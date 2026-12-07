@@ -4297,6 +4297,7 @@ void EnemyMoveDeclFnPad55();
 // RECOVERY_BINDING: v1 {"evidence": ["git:ac587b44f8a4f670c7c73f0dfa434885adc49ebf:src/unrecovered/0056b5b0.cpp is deleted seed history; its original identity, full span, claims and useful lessons are retained here through the source writer.", "Pinned instructions establish distinct raw route/damage flags, integer stack priority, saved versus live callback reads, and original unguarded/uninitialized error paths.", "Complete selected, strategic, nonsea, sea and tactical continuations execute once; helpers do not introduce new original identities.", "Vehicle, prototype, PlayerData and Base fields use their real source owners; original matching and full runtime restoration obligations remain."], "reason": "Complete typed per-vehicle enemy movement owner with one path-dependent raw frame and genuine product owners; superseded executable forwarding and scaffold are removed together."}
 // kind game
 int __cdecl enemy_move(int veh_id) {
+    int dmg = 0;
     int w;
     // One variable per original frame slot; the original reuses several of
     // them for unrelated roles, and some paths read a slot this call has not
@@ -4376,7 +4377,7 @@ int __cdecl enemy_move(int veh_id) {
     k = plan == PLAN_RECONNAISANCE && has_abil(Vehs[veh_id].proto_id, 0x800);
     region_plan = PlayersData[faction_id].region_base_plan[region];
     {
-        int dmg = Vehs[veh_id].dmg_incurred;
+        dmg = Vehs[veh_id].dmg_incurred;
         if (dmg >= proto_power(veh_id) / 2) {
             damage = 4;
         } else if (dmg > proto_power(veh_id) / 3) {

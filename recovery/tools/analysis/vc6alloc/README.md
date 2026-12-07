@@ -2374,3 +2374,18 @@ from the first serve of each pass and counts the trace's served pieces given the
 unless `--no-base`). `step2.py walks S2.pkl` lists walk split markers against pass ends. `step2.py solve TRACE_DIR
 CORPUS_DIR ADDR S2.pkl [--kinds prio,drop] [--budget S]` is deltasearch's search with each state replayed through
 step 2 (Replay2; the tracecorpus and s2 compiles must be of the same source). Model and validation: BACKEND §108.1.
+
+## recipes.py: this week's landed recipes as dslevers constructs (lg r1, 2026-12-07)
+
+dslevers registers them with its own catalogue (`--wide recipes` = all of them function-wide; `--wide-cap N` per
+kind, spread over the function). boundctr (on_left_click f8ce68518e), splitdecl / armsplit (boom 69b019575c), deadzero
+(get_preferences 69b019575c), tailcopy (labs_line 4c8f5dcdbf), twinread (on_key_down 517f1990bb), rowctr
+(draw_commerce fa60ac0904), scope / hoist1 (setup_player e0c85dbf67, spot_all / enemy_strategy bf65fb99f5), padsweep
+(WORKAROUND(decl) dead locals, functions up to DSL_PAD_MAX_LINES lines). Each checks its own def-use textually;
+`dead_after` / `classify` walk the paths after a region (statement by statement, out of the owning statement, an
+if-chain's other arms skipped, loops and jumps conservative). The guard's third chance: GTAIL (sinking before CSE) for
+tailcopy, GIV (loop-reduce) for rowctr; a compound tail and rowctr's conditional step stay UNPROVED (screened, marked).
+dslevers no-trace mode: `levers UNIT 0xADDR [--facts FILE|JSON] --wide .. --lane N` (no deltas; facts from any model:
+{kind: prio- | prio+ | apart | block | drop | count- | count+ | order | layout | wide, names, lines, own, label, text});
+`agree DIR vNNN ..` measures image-target agreement of any lever dir from a traced compile.
+autoloop.py drives them per census function through its generator list (ds, wide, slot, focus, rrinv, prinv, step2).

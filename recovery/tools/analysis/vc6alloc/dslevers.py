@@ -224,8 +224,24 @@ def block_start(L, i, lo):
     return lo
 
 
+def unary_amp(c, name, parts=False):
+    """`&name` as an address-of (unary: after an operator, `(`, `,` or the start), not `a & name` or `a && name`"""
+    for m in re.finditer(r'&\s*%s\b' % re.escape(name), c):
+        j = m.start() - 1
+        while j >= 0 and c[j] in ' \t':
+            j -= 1
+        if j >= 0 and (c[j].isalnum() or c[j] in '_)]&'):
+            continue   # binary & or &&
+        if not parts and re.match(r'\s*(\[|\.|->|\()', c[m.end():]):
+            continue   # &name[..], &name.f: the address of a part (writes() counts it: a write through it)
+        return True
+    return False
+
+
 def writes(name, t):
-    return re.search(r'(?<![\w.>])%s\s*(=(?!=)|\+\+|--|[-+*/|&^%%]=|<<=|>>=)|(\+\+|--)\s*%s\b|&\s*%s\b(?!\s*[&)])' % ((re.escape(name),) * 3), code(t))
+    c = code(t)
+    return re.search(r'(?<![\w.>])%s\s*(=(?!=)|\+\+|--|[-+*/|&^%%]=|<<=|>>=)|(\+\+|--)\s*%s\b' % ((re.escape(name),) * 2), c) \
+        or unary_amp(c, name, True)
 
 
 def reads(name, t):
@@ -233,8 +249,7 @@ def reads(name, t):
 
 
 def addr_taken(name, L, span):
-    rx = re.compile(r'(?<![\w)\]&])&\s*%s\b(?!\s*[\[.(]|\s*->)' % re.escape(name))
-    return any(rx.search(code(L[k])) for k in range(span[0], span[1]))
+    return any(unary_amp(code(L[k]), name) for k in range(span[0], span[1]))
 
 
 def unbraced_body(L, i, lo):
@@ -814,6 +829,11 @@ GENS = [
     ('namesub', g_rs(lambda L, i: RR.gen_namesub(L, i, 'dsl_sub'))),
 ]
 
+# this week's landed recipes (recipes.py; each names its commit / BACKEND section)
+import recipes as RC
+RC.D = sys.modules[__name__]
+GENS += RC.GENS
+
 # which constructs a delta kind asks for first (all are generated; this orders them and the cap)
 PREF = {
     'prio-': ['inline', 'unpad', 'hoist', 'dename', 'merge', 'split', 'move', 'cf', 'shift', 'narrow', 'pad', 'name', 'nameidx', 'namesub', 'nameplain', 'nameall'],
@@ -822,6 +842,21 @@ PREF = {
     'block': ['hoist', 'unpad', 'name', 'nameidx', 'namesub', 'nameplain', 'narrow', 'split', 'move', 'pad', 'nameall', 'cf', 'inline', 'dename', 'merge', 'shift'],
     'drop': ['inline', 'unpad', 'hoist', 'dename', 'merge', 'move', 'cf', 'split', 'shift', 'narrow', 'name', 'nameidx', 'namesub', 'pad', 'nameplain', 'nameall'],
 }
+
+
+# the recipes by the direction they move a piece (fewer references / a shorter range first for prio- and drop; a new
+# candidate, a second read, a function-scope home for prio+ and block; a range boundary for apart)
+for _k, _r in {'prio-': ['twinread', 'scope', 'boundctr', 'deadzero', 'rowctr', 'tailcopy', 'splitdecl', 'armsplit', 'hoist1', 'padsweep'],
+               'prio+': ['hoist1', 'twinread', 'deadzero', 'boundctr', 'rowctr', 'tailcopy', 'scope', 'splitdecl', 'armsplit', 'padsweep'],
+               'apart': ['splitdecl', 'armsplit', 'scope', 'boundctr', 'twinread', 'rowctr', 'tailcopy', 'deadzero', 'hoist1', 'padsweep'],
+               'block': ['twinread', 'boundctr', 'hoist1', 'scope', 'rowctr', 'tailcopy', 'splitdecl', 'armsplit', 'deadzero', 'padsweep'],
+               'drop': ['scope', 'twinread', 'boundctr', 'tailcopy', 'rowctr', 'splitdecl', 'armsplit', 'deadzero', 'hoist1', 'padsweep'],
+               'count-': ['merge', 'inline', 'dename', 'twinread', 'scope', 'splitdecl', 'armsplit', 'boundctr', 'rowctr', 'unpad', 'move'],
+               'count+': ['twinread', 'name', 'nameidx', 'split', 'splitdecl', 'armsplit', 'hoist1', 'deadzero', 'move', 'pad'],
+               'order': ['deadzero', 'move', 'hoist1', 'scope', 'splitdecl', 'armsplit', 'padsweep', 'pad', 'twinread'],
+               'layout': ['tailcopy', 'cf', 'boundctr', 'rowctr', 'move'],
+               'wide': [g for g, _ in RC.GENS]}.items():
+    PREF[_k] = PREF.get(_k, []) + [g for g in _r if g not in PREF.get(_k, [])]
 
 
 def kind_key(kind, v):
@@ -833,6 +868,8 @@ def kind_key(kind, v):
         return 'block'
     if kind == 'drop':
         return 'drop'
+    if kind in PREF:
+        return kind   # a fact kind (--facts): count- / count+ / order / layout / wide / prio- ..
     return 'apart'
 
 
@@ -862,6 +899,35 @@ def replay(gid, label, text, i, span, names=()):
 
 
 # ------------------------------------------------------------------------------------------------ commands
+def setup_facts(a):
+    """no trace (lg r1): model facts from another source (autoloop's generators: slotpack keyfix / count facts, prinv
+    block levers, census focus lines) or none (`--wide` only). Each fact: {kind: prio- | prio+ | apart | block | drop |
+    count- | count+ | order | layout | wide, names: [locals], lines: [file lines], own: [lines], label, text}"""
+    addr = int(a.addr, 16)
+    unit = a.unit if a.unit.startswith('src/') else 'src/' + a.unit
+    path = a.src or (R + '/' + unit)
+    L = open(path, encoding='latin-1').read().split('\n')
+    sp = RR.fn_span(L, addr)
+    span = (sp[0] - 1, sp[1])
+    mk = next((re.match(r'// ORIGINAL: 0x%08X (\S+)' % addr, l) for l in L if l.startswith('// ORIGINAL: 0x%08X ' % addr)), None)
+    sym = mk.group(1) if mk else '?'
+    rows_fe = RR.fe_rows(unit, addr, path, a.lane)
+    facts = []
+    if a.facts:
+        facts = json.load(open(a.facts)) if os.path.exists(a.facts) else json.loads(a.facts)
+    rows = []
+    for n, x in enumerate(facts or [dict(kind='wide', label='wide')]):
+        fl = sorted(l for l in x.get('lines', ()) if span[0] < l <= span[1])
+        own = sorted(l for l in x.get('own', ()) if span[0] < l <= span[1])
+        names = [nm for nm in x.get('names', ()) if nm and local_decl(L, nm, span)] or list(x.get('names', ()))
+        for nm in names:   # a named fact with no lines: the name's references are its own lines
+            if not own and not x.get('lines'):
+                own = [k + 1 for k in range(span[0], span[1]) if reads(nm, L[k])][:40]
+        rows.append(dict(kind=x['kind'], i=n, value=x.get('value', -1 if x['kind'].endswith('-') else 1), label=x.get('label', x['kind']),
+                         src='fact', names=names, reg=None, npass=0, prio=0, focus=fl, own=own, reading=x.get('text', '')))
+    return addr, unit, dict(sym=sym, diff=rows_fe), path, L, span, rows
+
+
 def setup(a):
     addr = int(a.addr, 16)
     unit, f, tr, F, off = load(a.trace, a.corpus, addr)
@@ -915,9 +981,16 @@ def cmd_deltas(a):
 
 
 def cmd_levers(a):
-    addr, unit, f, tr, F, off, D, path, L, span = setup(a)
+    if a.wide:
+        a.wide = a.wide.replace('recipes', RC.ALL)
+    if a.facts or not a.trace:
+        addr, unit, f, path, L, span, rows = setup_facts(a)
+        off = 0
+        print('%s 0x%08X %s: fe rows %s (no trace: %d fact%s)' % (unit, addr, f['sym'][:60], f['diff'], len(rows), '' if len(rows) == 1 else 's'))
+    else:
+        addr, unit, f, tr, F, off, D, path, L, span = setup(a)
+        rows = describe(F, D, off, L, span)
     os.makedirs(a.out, exist_ok=True)
-    rows = describe(F, D, off, L, span)
     show(rows, L)
     out, seen = [], {hash('\n'.join(L))}
     for di, r in enumerate(rows):
@@ -951,13 +1024,19 @@ def cmd_levers(a):
         # function changes the live-through candidates of the piece's blocks (can_terraform's `result`: the delta
         # is `unfix _crop eax` at L2310-2318, the landed fix merges `result = order` at L2361-2387). Tagged to the
         # first delta; the screen's per-delta columns say which delta each one moves.
+        per = collections.defaultdict(list)
         for ln in range(span[0] + 1, span[1] + 1):
             for gid, lab, o in constructs(L, ln - 1, span, a.wide.split(','), ()):
                 h = hash('\n'.join(o))
                 if h in seen:
                     continue
                 seen.add(h)
-                out.append(dict(delta=0, dkind='wide', dlabel=rows[0]['label'], gid=gid, construct=lab, line=ln, src=o))
+                per[gid].append(dict(delta=0, dkind='wide', dlabel=rows[0]['label'], gid=gid, construct=lab, line=ln, src=o))
+        for gid, vs in per.items():
+            # more than --wide-cap of one kind: evenly over the function (the first N would leave its end out)
+            if len(vs) > a.wide_cap:
+                vs = [vs[k * len(vs) // a.wide_cap] for k in range(a.wide_cap)]
+            out += vs
     meta = []
     for n, v in enumerate(out):
         p = '%s/v%03d.cpp' % (a.out, n)
@@ -966,8 +1045,9 @@ def cmd_levers(a):
         meta.append(v)
     base = '%s/base.cpp' % a.out
     open(base, 'w', encoding='latin-1').write('\n'.join(L))
-    json.dump(dict(unit=unit, addr=addr, sym=f['sym'], rows=f['diff'], base=base, trace=os.path.abspath(a.trace),
-                   corpus=os.path.abspath(a.corpus), off=off, deltas=rows, variants=meta), open(a.out + '/levers.json', 'w'), indent=1, default=str)
+    json.dump(dict(unit=unit, addr=addr, sym=f['sym'], rows=f['diff'], base=base, trace=a.trace and os.path.abspath(a.trace),
+                   corpus=a.corpus and os.path.abspath(a.corpus), off=off, deltas=rows, variants=meta), open(a.out + '/levers.json', 'w'),
+              indent=1, default=str)
     print('%d variants in %s' % (len(meta), a.out))
     c = collections.Counter((v['delta'], v['gid']) for v in meta)
     for di, r in enumerate(rows):
@@ -995,6 +1075,22 @@ _SSA = None
 # so an inlined empty callee would let gvn merge loads across a call that really writes memory)
 GOPT = ('sroa,early-cse,instcombine<no-verify-fixpoint>,simplifycfg,loop-mssa(licm),gvn,instcombine<no-verify-fixpoint>,'
         'simplifycfg,early-cse,gvn,instcombine<no-verify-fixpoint>,instcombine<no-verify-fixpoint>,simplifycfg')
+
+# the third chance, for constructs that duplicate or merge code (recipes tailcopy: a join tail copied into every arm):
+# GOPT with simplifycfg sinking / hoisting identical instructions out of the arms, twice
+# (sinking first, before CSE gives one arm's copy an operand computed earlier and the others their own)
+GTAIL = 'simplifycfg<sink-common-insts>,simplifycfg<sink-common-insts>,simplifycfg<sink-common-insts>,' + GOPT + \
+    ',simplifycfg<sink-common-insts>,simplifycfg<sink-common-insts>'
+TAIL_GIDS = ('tailcopy', 'combo')
+# a function with a C++ cleanup makes the copied calls `invoke`s, which simplifycfg does not sink: GTAIL after lowering
+# every invoke to a call on both sides. Valid for tailcopy because the copies stay in the scope of the original tail
+# (recipes.gen_tailcopy refuses a tail that declares an object, whose destructor would run at the arm's end instead)
+GTAIL_NOEH = 'lower-invoke,simplifycfg,' + GTAIL
+# for constructs that respell an induction variable (recipes rowctr: `acc += P` per iteration -> `base + row * P`):
+# GOPT, then loop strength reduction rewrites both into one add recurrence (DSL_GIV overrides, for experiments)
+GIV = os.environ.get('DSL_GIV') or (GOPT + ',loop-simplify,lcssa,loop-mssa(licm),indvars,loop-reduce,instcombine<no-verify-fixpoint>,'
+                                     'early-cse,gvn,simplifycfg,instcombine<no-verify-fixpoint>')
+IV_GIDS = ('rowctr', 'combo')
 
 
 def ssa():
@@ -1119,8 +1215,18 @@ def ssa_shape(fn, rounds=10, texts=False, effects=False):
 VERDICTS = ['SAME', 'REORDER', 'EFFECTS', 'NONEQUIV']
 
 
+ANON = re.compile(r'\?A0x[0-9A-Fa-f]+@')
+
+
+def anon_norm(f):
+    """clang names an anonymous namespace after the compiled file (`?A0x441ECFFD@`): base and variant compile from
+    different files, so the same function would read as missing on one side"""
+    return {ANON.sub('?A0x@', k): ANON.sub('?A0x@', v) for k, v in f.items()}
+
+
 def ssa_verdict(fa, fb):
     """the worst of SAME / REORDER / EFFECTS / NONEQUIV over the functions of two compiles (+ that function)"""
+    fa, fb = anon_norm(fa), anon_norm(fb)
     worst, where = 0, ''
     for k in sorted(set(fa) | set(fb)):
         a, b = fa.get(k), fb.get(k)
@@ -1171,7 +1277,7 @@ def guard(J, todo, jobs=8):
         print('  guard: clang rejects the base (%s); variants unchecked' % (err or '').strip().splitlines()[-1:])
         return {v['path']: ('NOCHECK', 'base') for v in todo}
     import threading
-    lock, bopt = threading.Lock(), []
+    lock, bopt, bcache = threading.Lock(), [], {}
 
     def one(v):
         dg = re.sub(r'\D', '', os.path.basename(v['path'])) or '0'
@@ -1188,6 +1294,23 @@ def guard(J, todo, jobs=8):
             vo = ssa_verdict(bopt[0][0], ro[0])[0] if bopt[0] is not None and ro is not None else None
             if vo and vo != 'NONEQUIV':
                 return v['path'], (vo + '_OPT', where)
+            for gids, pipe, tag in ((TAIL_GIDS, GTAIL, 'TAIL'), (('tailcopy',), GTAIL_NOEH, 'TAILNOEH'), (IV_GIDS, GIV, 'IV')):
+                if v.get('gid') not in gids:
+                    continue
+                with lock:
+                    if tag not in bcache:
+                        bcache[tag] = comp(J['base'], 'b' + tag.lower(), pipe)[0]
+                rt, _ = comp(v['path'], tag.lower() + dg, pipe)
+                vt = ssa_verdict(bcache[tag][0], rt[0])[0] if bcache[tag] is not None and rt is not None else None
+                if vt and vt != 'NONEQUIV':
+                    return v['path'], (vt + '_' + tag, where)
+            if v.get('gid') in ('tailcopy', 'rowctr'):
+                # tailcopy: a whole compound statement copied into the arms (a loop, an if-chain) does not sink in IR;
+                # the copy is code-identical by construction (no capture, no jumps, checked textually).  rowctr: the
+                # counter steps where the accumulator stepped, so `base + row * P` equals it at every use (checked
+                # textually: one init, one step, invariant P and base); a conditional step is no SCEV recurrence, so
+                # loop-reduce cannot show it.  Both as cf: screened, marked
+                return v['path'], ('UNPROVED', where)
             if v.get('gid') == 'cf':
                 # cfsplit's operators are code-identical by construction; their join / phi structure is beyond this
                 # canonical form (a split `&&` gives a phi more edges): screened, marked
@@ -1281,8 +1404,8 @@ def cmd_screen(a):
         RS_ = list(ex.map(rows_of, todo))
     RS_.sort(key=lambda t: (t[1] if t[1] is not None else 1 << 20))
     meas = {}
-    ntr = len(RS_) if a.only else a.trace_top
-    if ntr:
+    ntr = len(RS_) if a.only and not a.no_trace else a.trace_top
+    if ntr and J.get('trace') and J.get('corpus'):
         f = None
         for u, ad, g in truth.corpus_iter(J['corpus'], False):
             if ad == addr:
@@ -1341,7 +1464,7 @@ def cmd_equiv(a):
         print('%s %s %s [%s] %s' % (os.path.basename(v['path'])[:-4], vd[0], vd[1], v['gid'], v['construct']))
         if vd[0] in ('SAME', 'NOCHECK'):
             continue
-        ps = GOPT if vd[0].endswith('_OPT') or a.opt else None
+        ps = GIV if vd[0].endswith('_IV') else GTAIL_NOEH if vd[0].endswith('_TAILNOEH') else GTAIL if vd[0].endswith('_TAIL') or a.tail else GOPT if vd[0].endswith('_OPT') or a.opt else None
         fs = []
         for path, tag in ((J['base'], 'eqb'), (v['path'], 'eqv')):
             t = open(path, encoding='latin-1').read()
@@ -1354,6 +1477,50 @@ def cmd_equiv(a):
                 if h not in Y and n < a.max_blocks:
                     print('-- %s:\n%s' % (tag, tx))
                     n += 1
+
+
+def cmd_agree(a):
+    """image-target agreement of some variants (any lever dir with levers.json: dslevers, facts / no-trace, rrinv):
+    traced compiles against the given census trace, aligned with the base trace (deltasearch.align).  Prints
+    `AGREE {name: [before, after, targets]}` and records `agree` in screen.json"""
+    J = json.load(open(a.out + '/levers.json'))
+    addr = J['addr'] if isinstance(J['addr'], int) else int(str(J['addr']), 16)
+    trace, corpus = a.trace or J.get('trace'), a.corpus or J.get('corpus')
+    if not trace or not corpus:
+        raise SystemExit('agree: no trace / corpus')
+    f = next((g for u, ad, g in truth.corpus_iter(corpus, False) if ad == addr), None)
+    if f is None:
+        raise SystemExit('agree: 0x%X not in the corpus' % addr)
+    (u_, s_), tr = DS.load_fn(trace, f['sym'])
+    FA = passmodel.PFn(tr)
+    tt = __import__('inverse').targets(f, tr)
+    tgt = {i: r for i, r in (tt[0] if tt else {}).items() if r and FA.S[i]['reg']}
+    J2 = dict(J, addr=addr, deltas=[], sym=f['sym'], base=J['base'] if os.path.exists(J.get('base') or '') else R + '/' + J['unit'])
+    V = {os.path.basename(v['path'])[:-4]: v['path'] for v in J['variants']}
+    lo, hi = map(int, a.lanes.split('-'))
+    import queue
+    Q = queue.Queue()
+    for l in range(lo, hi + 1):
+        if l != 21:
+            Q.put(l)
+
+    def one(nm):
+        l = Q.get()
+        try:
+            m = measure(J2, FA, tgt, V[nm], l, a.out + '/tr_' + nm)
+            return nm, (list(m['agree']) if m else None)
+        finally:
+            Q.put(l)
+    with ThreadPoolExecutor(max(1, Q.qsize())) as ex:
+        res = {k: v for k, v in ex.map(one, [n for n in a.names if n in V]) if v}
+    if os.path.exists(a.out + '/screen.json'):
+        S = json.load(open(a.out + '/screen.json'))
+        for r in S:
+            nm = os.path.basename(r['variant'])[:-4]
+            if nm in res:
+                r['agree'] = res[nm]
+        json.dump(S, open(a.out + '/screen.json', 'w'), indent=1, default=str)
+    print('AGREE %s' % json.dumps(res))
 
 
 def cmd_combine(a):
@@ -1395,10 +1562,12 @@ def cmd_greedy(a):
     S = json.load(open(a.out + '/screen.json'))
     base = J['rows']
     by = {}
+    wide = {v['path'] for v in J['variants'] if v.get('dkind') == 'wide'}
     for r in S:
         if r.get('rows') is None or r.get('gid') == 'combo' or r['rows'] >= base:
             continue
-        by.setdefault(r['delta'], []).append(r)
+        # function-wide constructs (--wide) all carry delta 0: the best per construct kind instead
+        by.setdefault(('wide', r['gid']) if r['variant'] in wide else r['delta'], []).append(r)
     picks = sorted((x for v in by.values() for x in sorted(v, key=lambda r: r['rows'])[:a.per_delta]), key=lambda r: r['rows'])
     if not picks:
         print('no single construct improves on %d rows' % base)
@@ -1414,8 +1583,8 @@ def cmd_greedy(a):
             print('  skip %s: %s' % (name(r), (o.stderr or o.stdout).strip().splitlines()[-1:]))
             continue
         vn = os.path.basename(o.stdout.strip().splitlines()[-1])[:-4]
-        subprocess.run(me + ['screen', J['unit'], '0x%08X' % J['addr'], '--out', a.out, '--lanes', a.lanes, '--only', vn, '--trace-top', '0'],
-                       capture_output=True, text=True)
+        subprocess.run(me + ['screen', J['unit'], '0x%08X' % J['addr'], '--out', a.out, '--lanes', a.lanes, '--only', vn, '--trace-top', '0']
+                       + ([] if a.trace else ['--no-trace']), capture_output=True, text=True)
         rr = next((x for x in json.load(open(a.out + '/screen.json')) if name(x) == vn), None)
         rows = rr['rows'] if rr else None
         keep = rows is not None and rows < cur_rows
@@ -1432,8 +1601,10 @@ def main(argv=None):
         p = sub.add_parser(nm)
         p.add_argument('unit')
         p.add_argument('addr')
-        p.add_argument('--trace', required=True)
-        p.add_argument('--corpus', required=True)
+        p.add_argument('--trace', help='tracecorpus dir (omit with --facts / for --wide only: no deltas)')
+        p.add_argument('--corpus')
+        p.add_argument('--facts', help='model facts without a trace: a JSON file or text (see setup_facts)')
+        p.add_argument('--lane', type=int, default=int(os.environ.get('FE_PFX_BASE', '10')), help='fe lane for the base rows (no trace)')
         p.add_argument('--ds', help='a deltasearch --json result (census fn/<addr>/ds.json)')
         p.add_argument('--deltas', help="deltas by hand: 'prio tmpfb6#ef -37; apart a#1 b#2; block t#3 edi'")
         p.add_argument('--src', help='the source the trace was made from (default: the unit)')
@@ -1442,7 +1613,9 @@ def main(argv=None):
             p.add_argument('--cap', type=int, default=60, help='constructs per delta')
             p.add_argument('--lines', type=int, default=40, help='focus lines per delta (own references first)')
             p.add_argument('--radius', type=int, default=0, help='also lines within N of the own references')
-            p.add_argument('--wide', default='', help='function-wide constructs too (e.g. merge,unpad,inline,hoist)')
+            p.add_argument('--wide', default='', help='function-wide constructs too (e.g. merge,unpad,inline,hoist; `recipes` = '
+                           'every recipes.py construct)')
+            p.add_argument('--wide-cap', type=int, default=60, help='function-wide constructs per kind')
     sc = sub.add_parser('screen')
     sc.add_argument('unit')
     sc.add_argument('addr')
@@ -1450,6 +1623,7 @@ def main(argv=None):
     sc.add_argument('--lanes', default='10-14')
     sc.add_argument('--trace-top', type=int, default=8, help='traced compiles for the N best by rows')
     sc.add_argument('--only', default='')
+    sc.add_argument('--no-trace', action='store_true', help='with --only: fe rows only (no traced compiles)')
     sc.add_argument('--no-guard', action='store_true', help='skip the clang SSA equivalence guard')
     sc.add_argument('--guard-jobs', type=int, default=8)
     sc.add_argument('--guard-only', action='store_true', help='equivalence verdicts only (no fe, nothing written)')
@@ -1458,7 +1632,14 @@ def main(argv=None):
     eqp.add_argument('names', nargs='+')
     eqp.add_argument('--guard-jobs', type=int, default=8)
     eqp.add_argument('--opt', action='store_true', help='show the blocks after the GOPT pipeline')
+    eqp.add_argument('--tail', action='store_true', help='show the blocks after the GTAIL pipeline (tail merging)')
     eqp.add_argument('--max-blocks', type=int, default=6)
+    ag = sub.add_parser('agree')
+    ag.add_argument('out')
+    ag.add_argument('names', nargs='+')
+    ag.add_argument('--trace')
+    ag.add_argument('--corpus')
+    ag.add_argument('--lanes', default='10-14')
     cb = sub.add_parser('combine')
     cb.add_argument('out')
     cb.add_argument('names', nargs='+')
@@ -1468,8 +1649,10 @@ def main(argv=None):
     gr.add_argument('--out', required=True)
     gr.add_argument('--lanes', default='10-14')
     gr.add_argument('--per-delta', type=int, default=2)
+    gr.add_argument('--trace', action='store_true', help='traced compiles of the combinations (default: fe rows only)')
     a = ap.parse_args(argv)
-    dict(deltas=cmd_deltas, levers=cmd_levers, screen=cmd_screen, equiv=cmd_equiv, combine=cmd_combine, greedy=cmd_greedy)[a.cmd](a)
+    dict(deltas=cmd_deltas, levers=cmd_levers, screen=cmd_screen, equiv=cmd_equiv, combine=cmd_combine, greedy=cmd_greedy,
+         agree=cmd_agree)[a.cmd](a)
 
 
 if __name__ == '__main__':

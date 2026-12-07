@@ -21464,3 +21464,191 @@ model `drop _near_y#42` (140/145: near_y of the else-branch loop, lines 2233-223
   before b73 (the header piece stores x and frame.left from ecx at 0x498D00/03, after labs_box_left_, i.e. ecx still
   live at L1820: the census first decision tmpb89#12e eax/ecx with its own ecx preference is the same fact at the
   head). No spelling reaches the cut; open as a re-split fact for frame's field webs.
+
+### 128 g1e r1: edge reloads traced, 0x10724dc7 marks the predecessor; the commit rematerializes (0x1074c92b) and forwards (0x10768e10) cut webs; battle_fight from pass 1 (g1e r1, 2026-12-07) **[read: RTM 0x10711a56 (edge reload insertion, 0x10711d13 / 0x10711d6a), 0x10711d85 (reload builder), 0x10724dc7, 0x1074c92b and its insertion loop 0x1074ce72-0x1074cec9, 0x10725d21, 0x10716a9e-0x10716cda (commit), 0x10768e10, 0x10722dc2, 0x10720d63 (pass-entry coalescer); traced: `step2.py trace` with eR / rV hooks on diplomacy_check (lane 3, `l3/trace/g1edc`), draw_map current source (lane 4, `g1edm`), battle_fight (lane 0, `g1ebf`); list-insertion / delete hooks (`g1e/r1/py/instrace.py`: 0x10702120, 0x1070210d, 0x1070130c, 0x107020fe, 0x1074c92b, 0x10712240) on diplomacy_check (lane 5, `g1edci`, `g1edci2`); step2 check / twins2 / solve; no compile screens land, no src change]**
+
+**Edge reloads in the trace (task from §125).** `step2.py trace` now logs every edge reload 0x10711a56 makes
+(`eR`: tuple, web, the block it goes in, the successor of an edge block, the predecessor whose exit it serves) and every
+site 0x10724dc7 handles (`rV` at 0x10724e43: web, the marked block, the reload's block, the reload tuple) into
+`s2['edge']` / `s2['rv']`; `trace --reuse` re-parses an existing log. The statement records cannot place these
+(106 of 115 diplomacy_check reload tuples are absent from the nearest re-split's records; the rest are reused pointers).
+
+**0x10724dc7 (read).** For each block of the web's range ([c+0x28] .. [c+0x30]) and each 0x163 tuple whose destination
+is the web with [op+0x11] & 0x80, it walks the block's PREDECESSOR list ([b+0xc], edge [+0xc] = from-block): if the web
+is in [pred+0x40] it puts a single-web marker at the top of the predecessor (after its leading label, 0x10724c87),
+sets [pred+0x18] |= 0x40000 and deletes the reload (0x107020fe). §125 had the marker on the successors.
+Traced: every rV marker block is the eR predecessor of its tuple (115/115 diplomacy_check, 3/3 draw_map).
+Model `Step2._edge_marks` (STEP2_REVEDGE, default on): the live reloads (latest eR per tuple, minus those a revisit of
+an earlier pass deleted) whose label is the web, or of the same variable when the web spans the predecessor and the
+reload's own piece no longer does: 56/60 diplomacy_check revisits exact with the trace's spans (rvlive.py), draw_map 3/3.
+check (all starting passes): diplomacy_check 2301 -> 2329/3416, draw_map current 682/701 and pixel_to_tile 196/204 unchanged.
+
+**The pass-2 cut of diplomacy_check: two commit-time rewrites (read, traced).** Both run inside the commit of the
+re-split's serve (between `chosen` 0x2090a and `commit` 0x20930), before the splitter walk, for webs of the walk's
+return set R:
+- 0x10768e10(c) (commit 0x10716af5, flag 4 clear): when the single definition D = [c+0x38] is cheap to redo
+  (0x1076835b, at most one register-less source, 0x10768571 cost test against 0x107152c2 + 0x10714c76) the web is
+  forwarded: 0x10722dc2 puts D's source into every use (or a clone of D before it), deletes D (ret 0x10723008) and
+  0x10711e52 deletes c; c leaves the batch (this is §117's "0x10768e10 true"). diplomacy_check serve 13:
+  tmp9bb#b2 = op12(k5, _faction#2c); its uses at b9 and b425 become _faction's.
+- 0x1074c92b(c) (commit 0x10716b59 / 0x10716cab / 0x10716cd5; flag 8 clear, [c+0x20] not empty, 0x10725d21(D):
+  not 0x163, one destination, no memory operand, register sources of kind 2 without the 0x10 flags): D is cloned
+  (0x10701ed1) in front of the web's uses in other blocks (0x10702120 from 0x1074ceaf), the use blocks get
+  [b+0x18] |= 0x40000, c+5 |= 0x10. c stays in the batch. Serve 13: tmpf20/22/24 = op12(k5, tmp9a2 / tmp9a0 / _faction)
+  cloned at b244 and b339, so the trace's tmp9a0#96 / tmp9a2#c7 / _faction#1a span b244/b339 and tmpf2x get the
+  single-block pieces [244] / [339]. The pass-entry coalescer 0x10720d63 (0x10720675) uses the same 0x10722dc2.
+
+Model (`Step2._clones`, `_pieces`): a statement-record tuple that copies a weighted definition (same op, source and
+destination labels) in another block (STEP2_REMAT), or a weighted use of a web whose definition is gone from a walked
+block (STEP2_FORWARD), is a reference of the web its operand names there, weighing 2 (the trace's pass-3 b244: 2 + 2).
+The clones come from the trace's statement records, so a re-split the trace did not make gets none (not synthesized).
+Pass-2 cut twins / new / missed 72 / 6 / 21 -> 82 / 2 / 11 (left: single-use constant and global pieces).
+check: diplomacy_check from pass 1 179 -> 184/247; over all starting passes 2329 -> 2264 (REMAT alone 2249, FORWARD
+alone 2329; the loss is late tie order among zero-weight pieces after starts 3-11 have already diverged, e.g. start 8
+first differs at its serve 200); draw_map 682, pixel_to_tile 196 unchanged. Kept on: the cut is the trace's.
+STEP2_CONSTKEEP=1 (a constant's lone use kept as a piece): 2221, off.
+
+**Next diplomacy_check divergence from pass 1** (serve 49): ?DiploScratchFA88@@3HA#153 (born pass 4, pieces
+[153,155,159]) served at P7 with priority 78 in the trace, 26 in the model: the trace weighs the piece's definition at
+b159 2 (pass 4, and pass 39's #3), its parent #be weighs it 0 at pass 2; #103's [161] keeps 0. The rule is unread.
+
+**battle_fight 0x00506AF0 (task 4, `l0/trace/g1ebf.s2.pkl`, 1276 serves, census-r2 tracecorpus).** step2 check:
+from pass 1 604/693 and the serve sequence agrees through serve 316 (passes 1-4); start 20 41/120, start 40 33/70,
+start 60 21/29 (each 0.5-2 min). First error: _att_faction#3a (inserted at weight pass 3, never re-inserted) is served
+at P4 with priority 36 in the model, at P5 with 25 in the trace (same register, edi).
+
+**Solve (task 3) with the new model.** diplomacy_check 140/145 with `prio tmpfb6#ef -37` (139 unchanged), draw_map
+current 57/63 with `prio tmp38e#54 -51`, pixel_to_tile current 16/22 with `prio sym23#7 +43`: the same best sets g1c/g1d
+reached and screened (dsl_dc, dsl_dmc, dsl_ptc: best = base rows), so no new dslevers screen was run and nothing lands.
+
+### 129 lg r1: autoloop generators, recipes.py, structural ranking
+
+## lg r1 (2026-12-07): autoloop widened: recipe constructs, more model sources, structural ranking
+
+Tooling only (no src edits). Patch: `lg-r1-tools.patch` against wip ac1e8629f8 (recovery/tools/analysis/autoloop.py,
+vc6alloc/dslevers.py, new vc6alloc/recipes.py).
+
+### 1. recipes.py: this week's landed recipes as dslevers constructs
+Each is behaviour-preserving by construction (textual def-use, conservative path walk `dead_after`: the rest of the
+block statement by statement, then after the owning statement, skipping an if-chain's other arms; a loop around the
+region with another reference, a switch, or an escaping break / continue / goto counts as a read; the end of the
+declaring block counts as dead) and goes through the SSA guard.
+
+| construct | recipe (commit / BACKEND) | form |
+|---|---|---|
+| boundctr | ReportWin::on_left_click f8ce68518e, BACKEND 120 | `for (int c = A; c <= v; ++c)`, v dead after -> `T dsl_last = v; for (v = A; v <= dsl_last; ++v)` |
+| splitdecl | boom 69b019575c | gen_split's role split with the new variable at function scope beside the old declaration (before / after) |
+| armsplit | boom 69b019575c (subset) | v written first in one arm of an if-chain, dead after the chain: that arm's role gets `v_2` (function scope) |
+| deadzero | PrefWin::get_preferences 69b019575c | inner-block `T v = E;` -> `v = E;` + dead `T v = 0;` before an earlier top-level declaration (one variable, or all such variables together) |
+| tailcopy | ReportWin::labs_line 4c8f5dcdbf | the 1..4 statements after a braced if-chain copied into every arm that falls through (+ a new `else`), shallow or into a nested complete chain's leaves |
+| twinread | ListBox::on_key_down 517f1990bb | a second `T dsl_twin = E;` (same member / global read) before / after `T v = E;`; last / first / all-but-first / one use switched |
+| rowctr | BaseWin::draw_commerce fa60ac0904, BACKEND 108.1 | `acc = B; .. acc += P;` -> drawn-row counter `dsl_row` from 0, `const T acc = base + dsl_row * P;` at the body top or the first use, base copied before the loop |
+| scope | setup_player e0c85dbf67 (BACKEND 118), spot_all / enemy_strategy bf65fb99f5 | `for (v = A;` of an outer v in a nested block -> `for (T v = A;` when the outer v is dead after the block |
+| hoist1 | setup_player offset2 bf65fb99f5 | `for (int v = A;` -> `for (v = A;` + `T v;` at the function top or before the preceding top-level declaration |
+| padsweep | boom 69b019575c (WORKAROUND(decl) dead-local policy) | 1..8, 16, 30 dead `int dsl_padK = 0;` at the body top or after one of its first 2 declarations; functions up to DSL_PAD_MAX_LINES (default 300; autoloop --pad-max-lines) |
+
+dslevers changes: recipes registered in GENS and PREF (also new fact kinds count- / count+ / order / layout / wide);
+`--wide recipes` expands to every recipe; `--wide-cap` (60 per kind); no-trace mode (`levers` without --trace, or
+`--facts FILE|JSON`: model facts {kind, names, lines, own, label, text} from any source; base rows from fe `--lane`);
+`screen --no-trace`; `greedy --trace` (combinations are no longer traced by default); greedy picks the best per
+construct kind among `--wide` variants (they all carry delta 0, so it used to combine only the two best); `agree DIR names` (image-target
+agreement of any lever dir from a traced compile; prints `AGREE {..}`, records `agree` in screen.json); `equiv --tail`.
+Guard: third chance GTAIL (simplifycfg sink-common-insts BEFORE CSE, then GOPT) for tailcopy / combo -> `*_TAIL`;
+GTAIL_NOEH (lower-invoke on both sides, then GTAIL) for tailcopy -> `*_TAILNOEH`: in a function with a C++ cleanup the
+copied calls are invokes, which simplifycfg does not sink (control_turn's tailcopy: UNPROVED -> SAME_TAILNOEH); valid
+because gen_tailcopy now refuses a tail that declares a class object (its destructor would move to the arm's end);
+GIV (GOPT + loop-reduce) for rowctr -> `*_IV`; a tailcopy that still differs (a compound tail: a loop or an if-chain
+does not sink) and rowctr (a conditional step is no SCEV add recurrence, so loop-reduce cannot relate `acc` and
+`base + row * P`) are UNPROVED (screened, marked, as cf).
+Fix: dslevers `writes()` / `addr_taken()` read `a && name` as an address-of `&name` (any local used after `&&` counted
+as written: on_key_down's old_top was never a twinread / inline / merge candidate). `unary_amp` now requires a unary
+position; `writes()` still counts `&name[..]` / `&name.f`.
+
+Fix: the guard read a function in an anonymous namespace as missing on one side (clang names it after the compiled
+file, `?A0x441ECFFD@` vs `?A0x1302B430@`): every variant of such a unit was NONEQUIV (jackal/caviar.cpp: all 11
+padsweeps). ssa_verdict normalises `?A0x..@`.
+Path walk: a loop around the region is re-entered from its top on the back edge; the walk classifies the loop
+header and body from the first statement (Console::on_key_click's `if (--passes > 0) .. else { passes = 1; }` inside
+`for (;;)`: armsplit had treated `passes` as dead after the chain; the guard caught it as NONEQUIV, now the generator
+declines).
+
+### 2. autoloop: pluggable generators
+GENERATORS = ds, wide, slot, focus, rrinv, prinv, step2 (`--gens`); each yields lever dirs in dslevers' format; per-generator
+state `OUT/<addr>/done.<gen>.json` (the old done.json is read as ds).
+- ds: unchanged (census ds.json -> levers --wide + screen + greedy)
+- wide: no model, `--wide recipes` (every census function, with or without a delta set)
+- slot: census `slot` -> facts: keyfix (count -> lo..hi), per-offset count differences (img vs ours, their lines), walk facts in
+  `need` (`X later: count a -> <= b`) -> count- / count+ on the named locals
+- focus: the census row's own requirement (phase / value / lines / need) as one fact: prio+- / drop / apart / block
+  (split, pass -> apart), layout (cross-jump rows), order (scheduler and edge-reload windows); 19 of census-r2's 63
+- rrinv: census ri.rr (round-robin event) -> rrinv levers + screen, then dslevers `equiv` on the variants that lower rows
+- prinv: census ri.first (piece + inversions) -> prinv (before, else --after) with --line-offset = census lineoff; each WIN
+  lever -> a fact on its block lines (+cand prio+, -cand / -ref count-, +ref count+, kind+- prio+-, depth layout)
+- step2: phase "step 2" / worklist rows (G1) -> step2 trace + solve --json -> dslevers --ds
+### 3. ranking
+check() per lever dir: the --top variants that lower rows plus --rung-probe variants that do not (queued only on a rung
+gain); relchk (no hit the base lacks: consider_designs' base already has 6 PERM hits, the PlayersData +3dc/+3ec pair,
+so "0 hits" failed every variant), unit markers (an AGENTS.md count-sensitive canary that moves is listed `c:ADDR`, not
+a failure: air_power's scope + deadzero combination moves enemy_move 0x0056B5B0), jt, frame / slots, rung (rungs.one on the same compile), equiv; agreement via `dslevers
+agree` when the census trace exists. Queue order rank_key: checks pass, rung not lower, rung gained, agreement gained,
+rows saved, smaller diff. `--recheck` reruns only the checks on the lever dirs already in OUT (after a check or ranking
+change; works on the single-generator loop's OUT/<addr>/lv too).
+
+### Calibration (parent revision -> construct generated and ranked)
+`git show <commit>^:<unit>` into r1/cal/NAME.parent.cpp, `dslevers levers --src .. --wide recipes` (no trace), screen
+(guard + fe rows, FE_SLIM=0, lanes 15-20), then r1/cal/rank.py (structural order: relchk, rung not lower, rung
+gained, rows; no agreement: the census traces are not of the parent trees). `_c` = construct-only parent (the landed
+unit with only this construct undone, when the commit mixed several changes). Logs: r1/cal/cal1.log, cal2.log,
+cal3.log (rankings).
+
+| recipe | parent | rows parent -> landed | construct generated (rows, guard) | structural rank |
+|---|---|---|---|---|
+| boundctr | on_left_click f8ce68518e^ | 29 -> 8 | yes, 8, SAME | #1 (rung 5 -> 7, relchk 0) |
+| scope | setup_player e0c85dbf67^ | 178 -> 143 | yes, 143, SAME | #1 (rung 4 -> 4) |
+| scope | enemy_strategy bf65fb99f5^ (L818) | 894 -> 880 | yes after the dead_after path rewrite (`classify`), 880, SAME | #1 (rung 4 -> 4) |
+| scope | spot_all bf65fb99f5^ | 619 -> 587 | yes, 587, SAME | #7: behind deadzero `y2` (267, rung 4 -> 4, SAME), a new lead (below) |
+| hoist1 | setup_player offset2 bf65fb99f5^ | 143 -> 140 | yes (with --wide-cap 200; the default cap is now spread over the function), 140, SAME | tied top: any new function-top local gives 140 here (a local-count effect, 39 variants at 140) |
+| deadzero | get_preferences 69b019575c^ | 58 -> 0 | yes (prefs+more together), 6, SAME (the landed 0 also loads `more` at the AV loop's top, a non-construct change) | #1 (rung 6 -> 7) |
+| twinread | on_key_down 517f1990bb^ (_c) | 122 -> 0 | yes (last use, before / after), 0, SAME_OPT | #1 (rung 3 -> 8) |
+| twinread | on_key_down 517f1990bb^ (full parent) | 90 -> 0 | yes, 73 (the commit also reorders `&&` operands and merges arms: not behaviour-preserving constructs) | #1 by rows |
+| rowctr | draw_commerce fa60ac0904^ | 2 -> 0 | yes (base before the loop, counter at the body top), 0, UNPROVED | #1 (rung 7 -> 8) |
+| padsweep | boom 69b019575c (_c: pads removed) | 13 -> 0 | yes, 30 after `any_window` (= landed) and 30/32 at top, 0, SAME (DSL_PAD_MAX_LINES=600: boom has 458 lines) | #1 (rung 6 -> 8) |
+| tailcopy | labs_line 4c8f5dcdbf^ | 471 -> 109 | yes (2 stmts into the leaves = landed), 109, SAME_TAIL | rows #6 (1-stmt tails give 89-96); all tailcopies are rung 4 -> 2 (calls: VC6 does not cross-jump every copy, as the commit says), so the structural order queues them FAIL(rung): the landed step would not pass today's "rung-worse does not land" |
+| splitdecl / armsplit | boom 69b019575c^ | 46 -> 0 | no: the landed four-variable split changes what the post-loop `if (psi)` reads in flic mode (uninitialised, as the image); no behaviour-preserving split exists, and armsplit / splitdecl correctly decline. Best guard-passing construct on the full parent: deadzero, 46 -> 38 | - |
+
+### Leads found by the wide generator (HEAD ac1e8629f8; not landed: tooling task; need measure / argchk / check-matches)
+- spot_all 0x005B6260: one function-scope `int y2 = 0;` (the two inner `int y2 = ..` become assignments): fe 586 -> 273,
+  rung 4 -> 4, jt 129 -> 56, differing frame slots 11 -> 7, relchk 0, no other stack.cpp marker moved, guard SAME.
+  r1/lead-spot_all-deadzero-y2.diff
+- consider_designs 0x00581260: `int proto_armor = 0;` at function scope (after new_armor) instead of the loop's
+  `int proto_armor;`: fe 117 -> 102, rung 4 -> 4, jt 8 -> 6, slots 7 -> 7, relchk 6/6 (the base's PERM pair only),
+  agreement 259 -> 259 / 260, guard SAME. r1/lead-consider_designs-deadzero-proto_armor.diff
+- control_turn 0x005275B0: the four statements after the `if (..) { .. for (..) {..} }` written in both arms (+ else):
+  fe 125 -> 122, rung 4 -> 4, relchk 0, guard SAME_TAILNOEH (and by hand: the arm's only jump binds to its inner
+  for). r1/lead-control_turn-tailcopy.diff
+- enemy_strategy 0x00561080: `int near_base = 0;` at function scope: 880 -> 877, rung 4 -> 4, jt 38 -> 36, relchk 0,
+  guard SAME. r1/lead-enemy_strategy-deadzero-near_base.diff
+- battle_fight 0x00506AF0: `int move_charge = 0;` moved up: 1567 -> 1565, rung 4 -> 4, relchk 0, guard SAME, agreement
+  396 -> 395 (weigh). r1/lead-battle_fight-deadzero-move_charge.diff
+- order_veh 0x005947C0: `int faction = 0;` moved up: 1624 -> 1621, rung 4 -> 4, jt 287 -> 284, relchk 0, guard SAME.
+  r1/lead-order_veh-deadzero-faction.diff
+- air_power 0x005678C0: deadzero `strike_range`: 313 -> 308, rung 4 -> 4, slots 8 -> 8, relchk 0, guard SAME.
+  r1/lead-air_power-deadzero-strike_range.diff
+- enemy_move 0x0056B5B0 (canary): deadzero `dmg`: 3340 -> 3309, rung 4 -> 4, jt 481 -> 469, slots 40 -> 39, relchk 0,
+  guard SAME, agreement 1339 -> 1337. r1/lead-enemy_move-deadzero-dmg.diff (enemy.cpp carries three leads: measure
+  together)
+(spot_all and consider_designs landed as main 2e0c516a9d.) Rejected by the checks: air_power 313 -> 230 (scope +
+deadzero combo; frame slots 8 -> 13), draw_labs 446 -> 356 (twinread; jt 15 -> 25), calculate_dimensions and
+battle_fight / order_veh tailcopies (rung 4 -> 2: calls), sub_5d35b0 33 -> 29 (slots 2 -> 3), base_build (deadzero
+1878 -> 1876 slots 98 -> 99; tailcopies agreement 725 -> 688 or rung 4 -> 2). Every census-r2 function has now been scanned (r1/wide-r2, wide-r2b, wide-small2, wide-all).
+The wide pass over census-r2's functions up to 67 rows found nothing below base (rescanned with the final def-use
+recipes, r1/wide-small2) (their residues are bytes /
+scheduler / edge-reload rungs); r1/wide-r2, r1/wide-r2b, r1/wide-r2c queues.
+
+### Limits
+- Agreement needs a census trace of the measured tree (autoloop --fresh); against census-r2 (e0c85dbf67) the units
+  changed since then align by line map only.
+- step2 generator: `step2.py trace` on lane 22 reported `SP3: no mapped address for hooks aG xF` (0 gate records); its
+  solve still runs (step-1 moves), so the G1 source is weaker than step2's own validation runs.
+- rrinv generator: rrinv's own screen has no guard; autoloop runs dslevers `equiv` on every variant whose rows moved.
+- UNPROVED (tailcopy with a compound tail, rowctr) is screened and queued as PASS-CHECKS(NEEDS-REVIEW, UNPROVED): read the diff.

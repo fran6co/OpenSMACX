@@ -687,6 +687,22 @@ class Step2(Predict):
             groups.setdefault(c, []).append(t)
         x = self.L.web(w, p - 1)
         refs = x[1]['refs'] if x else []
+        xtra = {}
+        if os.environ.get('STEP2_REMAT', '1') == '1':
+            # rematerialized definitions (0x1074c92b, g1e r1): the commit of a re-split clones a cut web's single
+            # register-only definition in front of its uses in other blocks; the clones are no weight-pass reference
+            # of the web or of the definition's source webs, but the pieces are cut around them (diplomacy_check
+            # pass 2: tmpf22 = op12(k5, tmp9a0) in b244 / b339; the trace's tmp9a0#96 and tmpf22#15d)
+            cl = self._clones(p); seen = {t for b, t, kd in refs}; extra = []
+            sm_op = {st['t']: st['op'] for ptr in order for st in sm.get(ptr, ())}
+            for ptr in order:
+                for st in sm.get(ptr, ()):
+                    if st['t'] in cl and st['t'] not in seen and st['t'] in comp:
+                        if any(mine(o) for o in st['dst']): extra.append((num[ptr], st['t'], 'd'))
+                        if any(mine(o) for o in st['src']): extra.append((num[ptr], st['t'], 'u'))
+            extra = list(dict.fromkeys(extra))
+            if extra: refs = list(refs) + extra
+            xtra = {t: sm_op.get(t, 0) for b, t, kd in extra}
         tref = self.trefs(w, p)
         # trace reference weights per tuple: the tracecorpus refs of a block, loads aside, zipped with the log's refs
         wt = {}; loads = collections.defaultdict(list)
@@ -732,7 +748,10 @@ class Step2(Predict):
                 # pass 2: single-use constant pieces const 0x20cc#142 [137], const 2#154 [144], ...; why the
                 # splitter keeps them is unread; g1d r1, STEP2_TWINKEEP=1: draw_map +9, diplomacy_check -30, off)
                 tw_ = self._tw.get((name_of(w), frozenset(R), p + 1))
-                if not (tw_ and os.environ.get('STEP2_TWINKEEP', '0') == '1' and self._twin_free(tw_)): continue
+                ck = os.environ.get('STEP2_CONSTKEEP', '0')
+                if ck != '0' and (w.startswith('const ') or (ck == 'all' and w.startswith('?'))):
+                    pass   # a constant's (a global's) lone use: its reload is the piece's definition (g1e r1, measured)
+                elif not (tw_ and os.environ.get('STEP2_TWINKEEP', '0') == '1' and self._twin_free(tw_)): continue
             n += 1
             lb = '%s@%d.%d' % (w, p, n)
             tr_ = {}
@@ -741,6 +760,9 @@ class Step2(Predict):
                     tr_[b] = list(tref.get(b, ()))          # the piece has every reference of the block: its weights
                 else:
                     tr_[b] = [y for t in dict.fromkeys(t for bb, t, kd in rr if bb == b) for y in wt.get(t, ())]
+            for b_, t_, kd_ in rr:
+                if t_ in xtra:   # a clone / forwarded reference weighs as an ordinary one (diplomacy_check P3 b244: 2 + 2)
+                    tr_.setdefault(b_, []).append((2, kd_ == 'd', xtra[t_], None))
             Lb = (livec.get(c, set()) - R) - {65535}
             self._ptrefs[lb] = tr_
             self._made[lb] = dict(parent=w, R=R, L=Lb, tuples=set(ts))
@@ -760,6 +782,55 @@ class Step2(Predict):
                 old = pc['label']; pc['label'] = tw; self._taken.add(tw)
                 self._ptrefs[tw] = self._ptrefs.pop(old); self._made[tw] = self._made.pop(old)
                 if old in self._edge: self._edge.discard(old); self._edge.add(tw)
+        return out
+
+    def _clones(self, p):
+        """the statement-record tuples that are copies of a web's weighted definition (same op, same source labels, same
+        destination label) in another block: 0x1074c92b's rematerialization clones -> {tuple: block number}"""
+        stm, succ, order, T0, num = self.stm_at(p)
+        if getattr(self, '_cl_p', None) == p: return self._cl
+        defs = {}; where = {}
+        for ptr in order:
+            for st in stm[ptr]:
+                where[st['t']] = ptr
+        sig = lambda st: (st['op'], tuple(o.get('label') for o in st['dst']), tuple(o.get('label') or ('k%d' % o['kind']) for o in st['src']))
+        for ptr in order:
+            for st in stm[ptr]:
+                if st['b9'] & 1 and st['op'] != 0x163 and st['dst'] and all(o.get('label') for o in st['dst']):
+                    defs.setdefault(sig(st), []).append((ptr, st['t']))
+        out = {}
+        for k_, xs in defs.items():
+            if len(xs) < 2: continue
+            lb = k_[1][0]
+            x = self.L.web(lb, p - 1)
+            if not x: continue
+            dts = {t for b, t, kd in x[1]['refs'] if kd == 'd'}
+            if not any(t in dts for ptr, t in xs): continue
+            for ptr, t in xs:
+                if t not in dts: out[t] = num[ptr]
+        if os.environ.get('STEP2_FORWARD', '1') == '1':
+            # 0x10768e10 (the commit, a cut web with flag 4 clear, g1e r1): a web whose single definition is cheap to
+            # redo is forwarded instead of split, its uses take the definition's source (0x10722dc2) and the web is
+            # deleted (0x10711e52), so it leaves the batch (diplomacy_check pass 2: tmp9bb = op12(k5, _faction), its
+            # b9 / b425 uses become _faction's). A weighted use tuple of a web no statement record names any more
+            present = set()
+            for ptr in order:
+                for st in stm[ptr]:
+                    for o in st['src'] + st['dst']:
+                        if o.get('label'): present.add(o['label'])
+            walked = {num[ptr] for ptr in order}
+            if p >= 1:
+                labs = set().union(*[set(P_) for P_ in self.L.passes[:p]])
+                for lb in labs:
+                    x_ = self.L.web(lb, p - 1)
+                    if not x_: continue
+                    d = x_[1]
+                    if lb in present or is_cut(lb) or not any(kd == 'd' for b, t, kd in d['refs']): continue
+                    # deleted, not merely unwalked: its definition's block is in the records without the definition
+                    if not any(kd == 'd' and t not in where and b in walked for b, t, kd in d['refs']): continue
+                    for b, t, kd in d['refs']:
+                        if kd == 'u' and t in where and t not in out: out[t] = num[where[t]]
+        self._cl_p = p; self._cl = out
         return out
 
     def _tw_tuples(self, pc, p):
@@ -830,6 +901,9 @@ class Step2(Predict):
         # the operand's web id ([cand+0x1c]) is the live one; its label is the tracer's name for the node pointer
         mine = (lambda o: o.get('cid') == wid) if wid is not None and os.environ.get('STEP2_REVCID', '1') == '1' else \
                (lambda o: bool(o.get('label')) and name_of(o['label']) == name_of(w))
+        if f6 and self.s2.get('edge') is not None and os.environ.get('STEP2_REVEDGE', '1') == '1':
+            mk = self._edge_marks(w, p)
+            if mk: return mk
         if f6:
             mk = set()
             for ptr in order:
@@ -844,6 +918,38 @@ class Step2(Predict):
             # unless STEP2_REVCUT=all (every live-in block, as 0x1074ffbb)
             if os.environ.get('STEP2_REVCUT', '1') != 'all': return None
         return {('start', num[ptr]) for ptr in lin if ptr in num}
+
+    def _span(self, lb, p):
+        if lb in self._made and self._made[lb].get('R'): return set(self._made[lb]['R'])
+        return self.L.blocks(lb, p - 1)
+
+    def _edge_marks(self, w, p):
+        """0x10724dc7 from the traced edge reloads (eR records, g1e r1): for each live edge reload whose destination
+        is the web, a single-web marker at the top of each predecessor of the reload's block the web is live out of:
+        the block whose exit the reload serves (the eR predecessor). A reload is live from its 0x10711a56 creation
+        until a revisit deletes it; one made for another piece of the same variable belongs to the web when the web
+        spans the predecessor and that piece no longer does (diplomacy_check 56/60, draw_map 3/3 revisits exact, with
+        the trace's own spans). Reloads created after the stepped pass are the trace's (like its statement lists).
+        -> {('start', block number)} or None"""
+        if not hasattr(self, '_eev'):
+            self._eev = sorted([('E', e['seq'], e) for e in self.s2['edge']] + [('R', r['seq'], r) for r in self.s2.get('rv', ())],
+                               key=lambda x: x[1])
+        i_end = next((i for i, s_ in enumerate(self.S) if s_['npass'] > p), len(self.S))
+        live = {}
+        for kind, sq, x in self._eev:
+            if kind == 'E':
+                if x['serve'] < i_end: live[x['t']] = x
+            elif x['npass'] < p: live.pop(x['t'], None)
+        sp = self._span(w, p); nm = name_of(w)
+        out = set()
+        for e in live.values():
+            lb = e['label']
+            if not lb or e['pnum'] == 65535: continue
+            if lb == w:
+                if not sp or e['pnum'] in sp: out.add(e['pnum'])
+            elif name_of(lb) == nm and e['pnum'] in sp and e['pnum'] not in self._span(lb, p):
+                out.add(e['pnum'])
+        return {('start', b) for b in out} or None
 
     def _splittable(self, lb, p):
         """0x1071700b's split test: [+6] & 1 (the weight pass 0x1071431d sets it at a 0x163 reload whose destination
@@ -1313,13 +1419,23 @@ def cmd_trace(a):
     # carries its web instead of the marker's other webs (BACKEND 114): tuple ebx, the web ebp
     pwlog.HOOKS = pwlog.HOOKS + [
         'aG 16151 - [esp+30] [esp+2c] [[esp+2c]+4] [[esp+2c]+10] [[esp+48]+6c] [esp+14] [esp+28] [esp+64] [esp+90]',
-        'xF 250d9 - ebx [[esp+10]] ' + T.cand('ebp')]
-    log = pwlog.run(a.lane, a.unit, a.addr, a.tag, a.src, True)
+        'xF 250d9 - ebx [[esp+10]] ' + T.cand('ebp'),
+        # the edge reloads of 0x10711a56 (g1e r1): tuple, web id, the block it is put in (an edge block made by
+        # 0x10713cd3 numbers 65535; its successor), the predecessor whose exit the reload serves. eR at 0x10711d13
+        # (just before 0x10711d16 flags the destination [op+0x11] |= 0x80; web id esi), eR at 0x10711d6a (the
+        # 0x10715074 path before 0x10711d71; the candidate in edi)
+        'eR 11d13 - eax esi ebp [ebp+6c] [[[ebp+8]+8]+6c] [esp+24] [[esp+24]+6c] ' + T.cand('[[eax+1c]+18]'),
+        'eR 11d6a - eax [[[eax+1c]+18]+1c] ebp [ebp+6c] [[[ebp+8]+8]+6c] [esp+24] [[esp+24]+6c] ' + T.cand('[[eax+1c]+18]'),
+        # 0x10724dc7 (a +6 & 1 revisit split) at an edge reload of the web: web id, the predecessor block of the
+        # reload's block that gets the marker, the reload's block, the reload tuple, the marker position node
+        'rV 24e43 - ebx esi [esi+6c] [esp+10] [[esp+10]+6c] ebp ecx ' + T.cand('[esp+14]')]
+    log = pwlog.run(a.lane, a.unit, a.addr, a.tag, a.src, not a.reuse)
     d = pwlog.parse(log); d['col'] = resplit.collect(log, order=True)
     g = []; k = -1; xf = []; names = {}
     # the worklist state step 2 reads at a divergence (g1d r1): each pick's flags [cand+4], each re-split's batch
     # (sx/bt) and the weight passes each web was inserted into the worklist at (0x15922)
     pf = []; bat = []; ins = {}; npass = 0
+    er = []; rv = []; idlab = {}   # edge reloads and 0x10724dc7's marker sites (g1e r1); web id -> latest label
     for name, v in T.parse(log):
         if name == 'class': npass += 1
         elif name == 'sx': bat.append((k, []))
@@ -1334,10 +1450,23 @@ def cmd_trace(a):
                           c14=c14 or 0, c28=c28 or 0))
         elif name == 'xF' and k >= 0:
             xf.append(dict(serve=k, t=v[0], web=T.label(T.Cand(v[2:]), names)))
-    d['gates'] = g; d['xf'] = xf; d['pflags'] = pf; d['batches'] = bat; d['ins'] = ins
+        elif name == 'eR':
+            t, wid, b, bn, sn, pb, pn = v[:7]; c_ = T.Cand(v[7:])
+            # before allocation (0x10711d13) the destination's candidate is a shared dummy: the label by web id
+            lab = T.label(c_, names) if c_.num == wid else idlab.get(wid)
+            er.append(dict(serve=k, npass=npass, seq=len(er) + len(rv), t=t, wid=wid, label=lab, block=b, bnum=(bn or 0) & 0xffff,
+                           succ=(sn or 0) & 0xffff, pred=pb, pnum=(pn or 0) & 0xffff, cand=c_.ptr))
+        elif name == 'rV':
+            wid, pb, pn, b, bn, t, pos = v[:7]; c_ = T.Cand(v[7:])
+            rv.append(dict(serve=k, npass=npass, seq=len(er) + len(rv), wid=wid, label=T.label(c_, names), pred=pb, pnum=(pn or 0) & 0xffff,
+                           block=b, bnum=(bn or 0) & 0xffff, t=t, pos=pos))
+        if name in ('refd', 'refs', 'pick', 'ins'):
+            c_ = T.Cand(v[3:] if name in ('refd', 'refs') else v[1:] if name == 'ins' else v)
+            if c_.num is not None: idlab[c_.num] = names.get(c_.ptr)
+    d['gates'] = g; d['xf'] = xf; d['pflags'] = pf; d['batches'] = bat; d['ins'] = ins; d['edge'] = er; d['rv'] = rv
     out = log[:-4] + '.s2.pkl'
     pickle.dump(d, open(out, 'wb'))
-    print('%s: %d serves, %d gate records, %d at demand = regs, %d post-pass operand transforms' % (out, len(d['serves']), len(g), sum(1 for x in g if x['demand'] == x['regs']), len(xf)))
+    print('%s: %d serves, %d gate records, %d at demand = regs, %d post-pass operand transforms, %d edge reloads, %d revisit edge markers' % (out, len(d['serves']), len(g), sum(1 for x in g if x['demand'] == x['regs']), len(xf), len(er), len(rv)))
 
 
 def match_trace(tr, s2, step, made, i0, regonly=True):
@@ -1438,6 +1567,7 @@ def main():
     ap = argparse.ArgumentParser()
     sp = ap.add_subparsers(dest='cmd')
     t = sp.add_parser('trace'); t.add_argument('lane'); t.add_argument('unit'); t.add_argument('addr'); t.add_argument('tag'); t.add_argument('--src')
+    t.add_argument('--reuse', action='store_true', help='parse an existing TAG.log again instead of tracing')
     c = sp.add_parser('check'); c.add_argument('trace'); c.add_argument('s2'); c.add_argument('--sym')
     c.add_argument('--from', dest='from_', type=int); c.add_argument('--only', type=int); c.add_argument('--show', type=int, default=0)
     c.add_argument('--verbose', action='store_true'); c.add_argument('--traced-carry', action='store_true'); c.add_argument('--no-base', action='store_true')
