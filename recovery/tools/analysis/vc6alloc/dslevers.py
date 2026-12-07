@@ -26,7 +26,12 @@ round-robin pick events; this does it for those deltas:
         fe rows (FE_SLIM=0) for every variant; a traced compile for the N best by rows (or --only): the served
         pieces aligned with the base trace (deltasearch.align) and, per delta, whether the targeted decision moved
         (prio / worklist / register / conflict / exclusion as measured), the image targets agreeing before -> after,
-        and how many other pieces changed register.
+        and how many other pieces changed register.  First an equivalence guard (clang /Od + mem2reg canonical SSA
+        against the base, analysis/ssaaudit.py; see "equivalence guard"): a NONEQUIV variant is listed and not
+        screened; REORDER / EFFECTS / *_OPT / UNPROVED / NOCHECK variants are screened and marked.  --no-guard,
+        --guard-only (verdicts only).
+  dslevers.py equiv DIR v004 ..   the equivalence guard's verdict (see "equivalence guard") with the canonical-SSA
+        blocks found on one side only
   dslevers.py combine DIR v004 v010 ...   several screened constructs together as a new variant
   dslevers.py greedy UNIT 0xADDR --out DIR [--lanes]   the best single per delta, combined best first while rows drop
 
@@ -227,6 +232,142 @@ def reads(name, t):
     return re.search(r'(?<![\w.>])%s\b' % re.escape(name), code(t))
 
 
+def addr_taken(name, L, span):
+    rx = re.compile(r'(?<![\w)\]&])&\s*%s\b(?!\s*[\[.(]|\s*->)' % re.escape(name))
+    return any(rx.search(code(L[k])) for k in range(span[0], span[1]))
+
+
+def unbraced_body(L, i, lo):
+    """line i is the body of an unbraced `if (..)` / `else` / `for (..)` / `while (..)` on the line above: a statement
+    inserted before it, or a declaration put on it, would change which statement the control owns"""
+    k = i - 1
+    while k >= lo and not code(L[k]).strip():
+        k -= 1
+    if k < lo:
+        return False
+    p = code(L[k]).strip()
+    return bool(re.match(r'(\}\s*)?(if|for|while|else\s+if)\b.*\)$', p) or re.match(r'(\}\s*)?else$', p) or p == 'do')
+
+
+def loop_ranges(L, span):
+    """[(first, last)] line indices of every loop body in the function: braced and one-statement for / while / do,
+    and a backward goto (label .. goto) as a loop"""
+    out = []
+    for k in range(span[0], span[1]):
+        c = code(L[k])
+        m = re.match(r'\s*(\}\s*)?(for|while|do)\b', c)
+        if m and not (m.group(2) == 'while' and re.match(r'\s*\}\s*while\b.*\)\s*;', c)):
+            if '{' in c[m.end():] or (k + 1 < span[1] and code(L[k + 1]).strip() == '{'):
+                out.append((k, block_end(L, k + 1 if '{' in c[m.end():] else k + 2, span[1])))
+            else:
+                out.append((k, min(k + 1, span[1] - 1)))
+        lm = re.match(r'\s*([A-Za-z_]\w*)\s*:(?!:)', c)
+        if lm and lm.group(1) not in ('default', 'public', 'private', 'protected'):
+            g = [j for j in range(k, span[1]) if re.search(r'\bgoto\s+%s\b' % lm.group(1), code(L[j]))]
+            if g:
+                out.append((k, max(g)))
+    return out
+
+
+def loops_of(loops, k):
+    return [(a, b) for a, b in loops if a <= k <= b]
+
+
+def depth_at(L, k, lo):
+    """brace depth at the start of line k (from the function's first line)"""
+    d = 0
+    for j in range(lo, k):
+        c = code(L[j])
+        d += c.count('{') - c.count('}')
+    return d
+
+
+def match_back(c, j):
+    """index of the bracket opening the one closing at c[j]"""
+    pair = {')': '(', ']': '['}[c[j]]
+    d = 0
+    for k in range(j, -1, -1):
+        if c[k] in ')]':
+            d += 1
+        elif c[k] in '([':
+            d -= 1
+            if d == 0:
+                return k if c[k] == pair else -1
+    return -1
+
+
+def postfix_start(c, p):
+    """start of the postfix-expression operand (name, number, call, subscript, member chain, parenthesised group)
+    ending just before p; None when there is none"""
+    j = p
+    while j > 0 and c[j - 1] in ' \t':
+        j -= 1
+    end = j
+    while j > 0:
+        ch = c[j - 1]
+        if ch in ')]':
+            o = match_back(c, j - 1)
+            if o < 0:
+                return None
+            j = o
+            continue
+        if ch.isalnum() or ch == '_':
+            while j > 0 and (c[j - 1].isalnum() or c[j - 1] == '_'):
+                j -= 1
+            if c[max(0, j - 2):j] in ('->', '::'):
+                j -= 2
+                continue
+            if j > 0 and c[j - 1] == '.':
+                j -= 1
+                continue
+        break
+    return j if j < end else None
+
+
+def prev_tok(c, j):
+    k = j
+    while k > 0 and c[k - 1] in ' \t':
+        k -= 1
+    if k == 0:
+        return ''
+    w = re.search(r'[A-Za-z_]\w*$', c[:k])
+    if w:
+        return w.group(0)
+    return c[k - 2:k] if k >= 2 and c[k - 2:k] in ('<<', '>>', '&&', '||', '->', '++', '--', '==', '!=', '<=', '>=') else c[k - 1]
+
+
+SHIFT_BOUND = {'', '(', '[', ',', '=', ';', '{', '?', ':', '&&', '||', '==', '!=', '<=', '>=', '<', '>', '|', '^',
+               'return', 'case'}
+
+
+def shift_left_start(c, p):
+    """start of the left operand of a shift operator at c[p] (everything back to an operator that binds looser than
+    `<<`, at bracket depth 0); None on a chained shift or an ambiguous `&`"""
+    j = p
+    while j > 0:
+        ch = c[j - 1]
+        if ch in ')]':
+            o = match_back(c, j - 1)
+            if o < 0:
+                return None
+            j = o
+            continue
+        t = prev_tok(c, j)
+        k = j
+        while k > 0 and c[k - 1] in ' \t':
+            k -= 1
+        if t in ('<<', '>>'):
+            return None
+        if t in SHIFT_BOUND or (t == '&' and re.search(r'[\w)\]]\s*$', c[:k - 1])):
+            if t in ('return', 'case'):
+                return k
+            return k
+        j = k - len(t) if t else 0
+        if j <= 0:
+            return 0
+    return 0
+
+
 def gen_inline(L, i, span):
     """`T v = E;` at i, v never written again in the function: every use of v in its block -> (E) (a named local
     whose value the back end then shares as a CSE temporary: base_terraform's fungus `value`, BACKEND 107.11)"""
@@ -242,17 +383,33 @@ def gen_inline(L, i, span):
     uses = [k for k in range(i + 1, end) if reads(v, L[k])]
     if not uses or any(writes(v, L[k]) for k in range(i + 1, end)):
         return
-    if calls and len(uses) > 1:
+    if calls and sum(len(re.findall(r'(?<![\w.>])%s\b' % re.escape(v), code(L[k]))) for k in uses) > 1:
         return   # a call duplicated changes the call multiset
     # E's operands unchanged between the definition and the last use
     ids = set(re.findall(r'(?<![\w.>])([A-Za-z_]\w*)\b', E)) - {'sizeof', 'int', 'char', 'unsigned'}
-    if any(writes(x, L[k]) for k in range(i + 1, uses[-1]) for x in ids):
+    if any(writes(x, L[k]) for k in range(i + 1, uses[-1] + 1) for x in ids):
+        return
+    # a use inside a loop that does not contain the definition sees E re-evaluated every iteration
+    for a, b in loop_ranges(L, span):
+        if not (a <= i <= b) and any(a <= k <= b for k in uses) and any(writes(x, L[k]) for k in range(a, b + 1) for x in ids):
+            return
+    # E reads memory (a global, member, subscript or dereference): no call or store to memory before the last use
+    mem = any(local_decl(L, x, span) is None for x in ids if not re.fullmatch(r'\d\w*', x)) or re.search(r'\[|->|\*\s*\w', E)
+    if mem and any(has_call(L[k]) or re.search(r'(\]|->\w+|\.\w+|\*\w+)\s*(%s)' % ASSIGN_OP.pattern, code(L[k]))
+                   for k in range(i + 1, uses[-1])):
         return
     ex = '(%s)' % E if re.search(r'[-+*/|&<>?^%]', E) else E
     out = L[:i] + L[i + 1:]
     for k in uses:
         out[k - 1] = re.sub(r'(?<![\w.>])%s\b' % re.escape(v), lambda _: ex, out[k - 1])
     yield 'inline L%d `%s` at %d use%s' % (i + 1, v, len(uses), '' if len(uses) == 1 else 's'), out
+
+
+KEYW = {'if', 'while', 'for', 'switch', 'return', 'sizeof', 'case', 'else', 'do'}
+
+
+def has_call(t):
+    return any(m.group(1) not in KEYW for m in re.finditer(r'([A-Za-z_]\w*)\s*\(', code(t)))
 
 
 def local_decl(L, v, span):
@@ -269,7 +426,10 @@ def local_decl(L, v, span):
 
 def gen_merge(L, i, span):
     """`r = v;` or `T r = v;` at i, r and v locals: r removed, v used in its place (a copy / alias / result local:
-    can_terraform's `result = order`, BACKEND 107.21).  Also drops a now-empty `else { }`."""
+    can_terraform's `result = order`, BACKEND 107.21).  Also drops a now-empty `else { }`.
+    Behaviour-preserving only when every read of r still sees the value v had at i (def-use, textual and
+    conservative): same type, no address taken, r's other definitions come where v is dead, v is not redefined
+    while r is still read, no loop carries a redefinition of v back to a read of r, and v's scope covers r's uses."""
     c = code(L[i])
     m = ASSIGN.match(c) or DECLX.match(c)
     if not m:
@@ -283,6 +443,38 @@ def gen_merge(L, i, span):
     dr, dv = local_decl(L, r, span), local_decl(L, src, span)
     if dr is None or dv is None:
         return
+    if dr[1].replace('const ', '').strip() != dv[1].replace('const ', '').strip():
+        return   # `char r = v;` truncates
+    if addr_taken(r, L, span) or addr_taken(src, L, span):
+        return
+    loops = loop_ranges(L, span)
+    lines = range(span[0], span[1])
+    r_reads = [k for k in lines if k != i and reads(r, L[k]) and not (ASSIGN.match(code(L[k])) and ASSIGN.match(code(L[k])).group(2) == r
+                                                                  and not reads(r, ASSIGN.match(code(L[k])).group(3)))
+               and not (DECLX.match(L[k]) and DECLX.match(L[k]).group(3) == r and not reads(r, DECLX.match(L[k]).group(4)))
+               and not (DECL0.match(L[k]) and DECL0.match(L[k]).group(3) == r)]
+    r_defs = [k for k in lines if k != i and (writes(r, L[k]) or (DECLX.match(L[k]) and DECLX.match(L[k]).group(3) == r))]
+    v_defs = [k for k in lines if k != i and (writes(src, L[k]) or (DECLX.match(L[k]) and DECLX.match(L[k]).group(3) == src))]
+    v_reads = [k for k in lines if reads(src, L[k]) and not (DECL0.match(L[k]) and DECL0.match(L[k]).group(3) == src)]
+    for w in r_defs:
+        # w becomes a write of v: v must be dead from there on (no later read, no read in a loop around w)
+        if any(k > w for k in v_reads) or any(any(a <= k <= b for k in v_reads) for a, b in loops_of(loops, w)):
+            return
+    for k in v_defs:
+        if k > i and any(x > k for x in r_reads):
+            return   # v redefined while r is still read
+        for a, b in loops_of(loops, k):
+            if a <= i <= b or any(a <= x <= b for x in r_reads):
+                return   # a loop carries the new v back to r's value
+    for x in r_reads:
+        if x < i and not any(a <= x <= b and a <= i <= b for a, b in loops):
+            return   # r read before the copy (an earlier value)
+    # v's declaration scope must cover every reference of r
+    if dv[0] >= span[0]:
+        ve = block_end(L, dv[0] + 1, span[1])
+        vs = block_start(L, dv[0], span[0])
+        if any(not (vs <= k <= ve) for k in r_reads + r_defs + [i]):
+            return
     out = list(L)
     rx = re.compile(r'(?<![\w.>])%s\b' % re.escape(r))
     for k in range(span[0], span[1]):
@@ -320,7 +512,10 @@ def drop_empty_else(L):
 def gen_split(L, i, span):
     """`v = E;` at i (a reassignment of a local declared earlier): v's role from here to the next write of v in the
     enclosing block becomes a new local `T v_2 = E;` (one long-lived variable split in two webs: goody_box,
-    base_terraform altitude/temperature/elevation, draw_production column)"""
+    base_terraform altitude/temperature/elevation, draw_production column).
+    The role must end where no read can still see the value: at a plain write of v in the same block and depth (not
+    under an `if`), or at the end of the block when the first reference of v after it is such a write in the
+    enclosing block; no break / continue / goto / label / case inside the role, no loop carrying the value back."""
     c = code(L[i])
     m = ASSIGN.match(c)
     if not m:
@@ -329,36 +524,48 @@ def gen_split(L, i, span):
     d = local_decl(L, v, span)
     if d is None or d[0] >= i:
         return
+    if unbraced_body(L, i, span[0]) or addr_taken(v, L, span):
+        return
     ty = d[1].replace('const ', '')
     if re.search(r'(?<![\w.>])%s\b' % re.escape(v), m.group(3)):
         return   # v = f(v): not a new role
+    bs = block_start(L, i, span[0])
     end = block_end(L, i + 1, span[1])
+    dep = depth_at(L, i, span[0])
+    plain = lambda k: (ASSIGN.match(code(L[k])) and ASSIGN.match(code(L[k])).group(2) == v
+                       and not reads(v, ASSIGN.match(code(L[k])).group(3)))
     stop = end
     for k in range(i + 1, end):
-        if writes(v, L[k]) and ASSIGN.match(code(L[k])) and not reads(v, ASSIGN.match(code(L[k])).group(3)):
-            stop = k
-            break
-        if writes(v, L[k]) and not ASSIGN.match(code(L[k])):
-            return   # v += .. inside the role: keep it simple
-    # v must not be read after the block before its next plain write, nor inside a loop that carries it back
-    for k in range(end, span[1]):
-        if reads(v, L[k]):
-            mm = ASSIGN.match(code(L[k]))
-            if mm and mm.group(2) == v and not reads(v, mm.group(3)):
+        if writes(v, L[k]):
+            if plain(k) and block_start(L, k, span[0]) == bs and depth_at(L, k, span[0]) == dep and not unbraced_body(L, k, span[0]):
+                stop = k
                 break
-            if stop == end:
+            return   # a conditional rewrite (the value still flows past it) or `v += ..` inside the role
+    region = range(i + 1, stop)
+    if any(re.search(r'\b(break|continue|goto)\b', code(L[k])) or re.match(r'\s*(case\b.*|default\s*|[A-Za-z_]\w*\s*):(?!:)', code(L[k]))
+           for k in region):
+        return
+    if stop == end:
+        # the value can leave the block: the next reference after it must be a plain write in the enclosing block
+        nxt = next((k for k in range(end + 1, span[1]) if reads(v, L[k]) or writes(v, L[k])), None)
+        if nxt is not None:
+            if not (plain(nxt) and depth_at(L, nxt, span[0]) == dep - 1 and block_start(L, nxt, span[0]) == block_start(L, bs, span[0])
+                    and not unbraced_body(L, nxt, span[0])):
                 return
-            break
-    bs = block_start(L, i, span[0])
-    if re.search(r'\b(for|while|do)\b', code(L[bs])) and any(reads(v, L[k]) for k in range(bs + 1, i)):
-        return   # loop-carried
+            if any(re.search(r'\b(break|continue|goto)\b', code(L[k])) for k in range(end, nxt)):
+                return
+    for a, b in loop_ranges(L, span):
+        if a <= i <= b and any(reads(v, L[k]) for k in range(a, i)):
+            return   # loop-carried: a read before i in the loop sees the previous iteration's value
     nv = v + '_2'
     if any(re.search(r'\b%s\b' % nv, l) for l in L[span[0]:span[1]]):
         return
+    if not any(reads(v, L[k]) for k in region):
+        return   # nothing to rename: the split would only drop the assignment
     out = list(L)
     out[i] = '%s%s %s = %s;' % (m.group(1), ty, nv, m.group(3).strip())
     rx = re.compile(r'(?<![\w.>])%s\b' % re.escape(v))
-    for k in range(i + 1, stop):
+    for k in region:
         out[k] = sub_code(rx, nv, out[k])
     yield 'split L%d `%s` -> `%s` to L%d' % (i + 1, v, nv, stop + 1), out
 
@@ -384,26 +591,51 @@ def gen_narrow(L, i, span):
 
 
 def gen_shift(L, i, span):
+    """`*= 2^k` <-> `<<= k`, `* 2^k` <-> `<< k`, parenthesised so the operand binds as before (`a + b * 2 - 2` ->
+    `a + (b << 1) - 2`, never `a + b << 1 - 2`)"""
     c = code(L[i])
     rest = L[i][len(c):]
+    tail_ok = lambda e: re.match(r'\s*[;),]', c[e:]) is not None   # the number is the whole right-hand side
     for mm in re.finditer(r'\*=\s*(\d+)\b', c):
         n = int(mm.group(1))
-        if n >= 2 and n & (n - 1) == 0:
+        if n >= 2 and n & (n - 1) == 0 and tail_ok(mm.end()):
             new = c[:mm.start()] + '<<= %d' % (n.bit_length() - 1) + c[mm.end():]
             yield 'shift L%d `*= %d` -> `<<=`' % (i + 1, n), L[:i] + [new + rest] + L[i + 1:]
     for mm in re.finditer(r'<<=\s*(\d+)\b', c):
-        new = c[:mm.start()] + '*= %d' % (1 << int(mm.group(1))) + c[mm.end():]
-        yield 'shift L%d `<<= %s` -> `*=`' % (i + 1, mm.group(1)), L[:i] + [new + rest] + L[i + 1:]
-    for mm in re.finditer(r'(?<![*<])\*\s*(\d+)\b(?!\s*=)', c):
+        if tail_ok(mm.end()):
+            new = c[:mm.start()] + '*= %d' % (1 << int(mm.group(1))) + c[mm.end():]
+            yield 'shift L%d `<<= %s` -> `*=`' % (i + 1, mm.group(1)), L[:i] + [new + rest] + L[i + 1:]
+    for mm in re.finditer(r'(?<![*<=/])\*\s*(\d+)\b(?![\w.]|\s*=)', c):
         n = int(mm.group(1))
-        if n >= 2 and n & (n - 1) == 0:
-            new = c[:mm.start()] + '<< %d' % (n.bit_length() - 1) + c[mm.end():]
-            # `a + b << k` binds differently: only when the left operand is atomic
-            left = c[:mm.start()].rstrip()
-            if re.search(r'[\w\])]$', left) and not re.search(r'[-+]\s*[\w.\[\]>]+$', left):
-                yield 'shift L%d `* %d` -> `<<`' % (i + 1, n), L[:i] + [new + rest] + L[i + 1:]
-    for mm in re.finditer(r'<<\s*(\d+)\b(?!=)', c):
-        new = c[:mm.start()] + '* %d' % (1 << int(mm.group(1))) + c[mm.end():]
+        if n < 2 or n & (n - 1):
+            continue
+        s0 = postfix_start(c, mm.start())
+        if s0 is None:
+            continue
+        t = prev_tok(c, s0)
+        # the postfix operand must be the whole left operand of `*`: no unary / cast / multiplicative operator before it
+        if t not in SHIFT_BOUND and t not in ('+', '-', '<<', '>>', '&', 'return'):
+            continue
+        if t == '&' and not re.search(r'[\w)\]]\s*&\s*$', c[:s0]):
+            continue
+        if t in ('+', '-') and re.search(r'(^|[^\w)\]\s])\s*[-+]\s*$', c[:s0]):
+            continue   # a unary sign binds tighter than `*`
+        new = c[:s0] + '(' + c[s0:mm.start()].rstrip() + ' << %d)' % (n.bit_length() - 1) + c[mm.end():]
+        yield 'shift L%d `* %d` -> `<<`' % (i + 1, n), L[:i] + [new + rest] + L[i + 1:]
+    for mm in re.finditer(r'(?<![<])<<\s*(\d+)\b(?!\s*=)', c):
+        # the number must be the whole right operand: what follows binds looser than `<<` (not + - * / %)
+        if not re.match(r'\s*($|[;),?:\]}=!<>&|^])', c[mm.end():]) or re.match(r'\s*(<<|>>)', c[mm.end():]):
+            continue
+        s0 = shift_left_start(c, mm.start())
+        if s0 is None:
+            continue
+        seg = c[s0:mm.start()]
+        left = seg.strip()
+        if not left:
+            continue
+        lead = seg[:len(seg) - len(seg.lstrip())]
+        lx = left if postfix_start(left, len(left)) == 0 else '(%s)' % left
+        new = c[:s0] + lead + '(%s * %d)' % (lx, 1 << int(mm.group(1))) + c[mm.end():]
         yield 'shift L%d `<< %s` -> `*`' % (i + 1, mm.group(1)), L[:i] + [new + rest] + L[i + 1:]
 
 
@@ -437,6 +669,13 @@ def gen_move(L, i, span, reach=3):
                 # a declaration's own type names are not values
                 if (lhs & other) - {'int', 'unsigned', 'char', 'short', 'const'} or (olhs & me) - {'int', 'unsigned', 'char', 'short', 'const'}:
                     break
+            # a call does not pass another call or a memory access (it may read or write it): only reorders of
+            # local-only statements, or a call past statements on locals
+            def memory(t):
+                ids = set(re.findall(r'(?<![\w.>])([A-Za-z_]\w*)\b', code(t))) - KEYW - {'int', 'unsigned', 'char', 'short', 'const'}
+                return any(local_decl(L, x, span) is None and not re.fullmatch(r'[A-Z_0-9]+', x) for x in ids) or re.search(r'\[|->|\*\s*\w', code(t))
+            if (has_call(L[i]) and (has_call(L[k]) or memory(L[k]))) or (has_call(L[k]) and memory(L[i])):
+                break
             n += 1
             out = list(L)
             line = out.pop(i)
@@ -498,31 +737,61 @@ def gen_hoist(L, i, span):
         yield 'hoist L%d `%s` (function scope, every loop)' % (i + 1, v), out
         return
     m = re.search(r'\bfor\s*\(\s*(\w+)\s*=', c)
-    if m and local_decl(L, m.group(1), span):
+    d = m and local_decl(L, m.group(1), span)
+    if d:
         v = m.group(1)
-        yield 'own L%d `%s` (loop-scoped)' % (i + 1, v), L[:i] + [L[i].replace(m.group(0), 'for (int %s =' % v, 1)] + L[i + 1:]
+        # the loop's own variable only when no reference outside the loop can see it: every other reference sits in
+        # a loop that re-initialises v (`for (v = ..`); same declared type (an `unsigned` counter stays unsigned)
+        loops = loop_ranges(L, span)
+        mine = next(((a, b) for a, b in loops if a == i), None)
+        if mine is None or addr_taken(v, L, span):
+            return
+        reinit = [(a, b) for a, b in loops if (a, b) != mine and re.search(r'\bfor\s*\(\s*%s\s*=' % re.escape(v), code(L[a]))]
+        for k in range(span[0], span[1]):
+            if k == d[0] or mine[0] <= k <= mine[1] or not reads(v, L[k]):
+                continue
+            if not any(a <= k <= b for a, b in reinit):
+                return
+        ty = d[1].replace('const ', '').strip()
+        out = L[:i] + [L[i].replace(m.group(0), 'for (%s %s =' % (ty, v), 1)] + L[i + 1:]
+        dm = DECL0.match(L[d[0]])
+        if not reinit and dm and dm.group(3) == v:
+            out[d[0]] = None   # `int v;` now unused (VC6's leaking for-init would redefine it)
+        elif reinit:
+            return   # the other loops still need the function-scope v, which the leaking for-init redefines
+        yield 'own L%d `%s` (loop-scoped)' % (i + 1, v), [x for x in out if x is not None]
 
 
 IDX = re.compile(r'(?<![\w.>])([A-Za-z_]\w*(?:(?:\.|->)\w+)*\[[^\[\]]+\](?:(?:\.|->)\w+(?:\[[^\[\]]+\])?)*)')
 
 
+ASSIGN_OP = re.compile(r'(<<=|>>=|[-+*/%&|^]=|(?<![=!<>])=(?!=))')
+
+
 def gen_nameidx(L, i, span):
     """an indexed read (`RadiusOffsetX[i]`, `Bases[id].x`) on a one-line statement named in a local just before it
-    (a new candidate; the index's temporary loses references in the block)"""
+    (a new candidate; the index's temporary loses references in the block).  Reads only: never an assignment target
+    (`x[i] &= ..` keeps its store), an incremented or address-taken operand, a read behind && / || / ?:, or a
+    statement owned by an unbraced control line."""
     c = code(L[i])
     if not STMT.match(L[i]) and not re.match(r'\s*if\s*\(', c):
         return
-    if re.match(r'\s*(return|case|for|while|else|\})\b', c):
+    if re.match(r'\s*(return|case|for|while|else|\})\b', c) or unbraced_body(L, i, span[0]):
         return
     ind = re.match(r'\s*', L[i]).group(0)
-    eq = re.search(r'(?<![=!<>+\-*/|&^])=(?!=)', c)
-    start = eq.end() if eq else 0
+    eqs = list(ASSIGN_OP.finditer(c))
+    start = eqs[-1].end() if eqs else 0
     seen = set()
     for m in IDX.finditer(c, start):
         e = m.group(1)
         if e in seen:
             continue
         seen.add(e)
+        after, before = c[m.end(1):], c[:m.start(1)]
+        if re.match(r'\s*(\+\+|--|\(|\[|\.|->)', after) or re.search(r'(\+\+|--|&)\s*$', before):
+            continue   # a write, a call through it, a longer access, or its address
+        if re.search(r'&&|\|\||\?', before):
+            continue   # hoisting past a short circuit would change behaviour
         ty = RR.member_type(e.split('[')[0]) if '.' not in e and '->' not in e else RR.member_type(e)
         ty = 'int' if ty.endswith('[]') or '*' in ty else ty
         new = c[:m.start(1)] + 'dsl_idx' + c[m.end(1):] + L[i][len(c):]
@@ -705,6 +974,229 @@ def cmd_levers(a):
         print('  delta %d %s %s: %s' % (di, r['kind'], r['label'], ', '.join('%s %d' % (g, n) for (d, g), n in sorted(c.items()) if d == di)))
 
 
+# ------------------------------------------------------------------------------------------------ equivalence guard
+# Every variant must be the same program as the base.  The generators check def-use textually; the guard is the
+# independent net (AP r1 found textual rewrites that changed behaviour: an unparenthesised shift, a merge onto a
+# live local, a split that dropped an assignment, a hoisted compound-assignment target).  Both whole units are
+# compiled with clang-cl at /Od + mem2reg (analysis/ssaaudit.py; every other marked body stubbed), and the
+# function's SSA is compared in a canonical form with dead pure values removed:
+#   SAME      per block, the same values (WL hashes) and the same order of memory operations / calls
+#   REORDER   the same values, memory operations or calls in another order (equivalent unless they alias: a
+#             `move` or a named read hoisted past a call; read the diff)
+#   EFFECTS   the same memory operations, calls and branches (whole operand trees), pure values computed elsewhere
+#             (an expression written at its use in a loop condition)
+#   *_OPT     not equal at /Od but after a simplification pipeline (GOPT: a `cf` split, a load inlined at a use
+#             with no call or store between)
+#   UNPROVED  a `cf` variant that still differs (phi / join structure): screened, marked; read it
+#   NONEQUIV  values differ: a dropped / added store or call, an operand that changed: not screened
+#   NOCHECK   clang rejected one side (no verdict; screened, marked)
+_SSA = None
+# the simplification pipeline of the second chance: ssaaudit's --opt without inlining (the other bodies are stubbed,
+# so an inlined empty callee would let gvn merge loads across a call that really writes memory)
+GOPT = ('sroa,early-cse,instcombine<no-verify-fixpoint>,simplifycfg,loop-mssa(licm),gvn,instcombine<no-verify-fixpoint>,'
+        'simplifycfg,early-cse,gvn,instcombine<no-verify-fixpoint>,instcombine<no-verify-fixpoint>,simplifycfg')
+
+
+def ssa():
+    global _SSA
+    if _SSA is None:
+        import ssaaudit as S
+        if not os.path.isdir(S.TERRAIN) and os.environ.get('OPENSMACX_MAIN'):
+            S.TERRAIN = os.path.join(os.environ['OPENSMACX_MAIN'], 'build', 'recovery', 'preparation', 'terrain-data')
+        _SSA = S
+    return _SSA
+
+
+EFFECT = re.compile(r'(call|invoke|store|load|atomicrmw|cmpxchg|fence)\b')
+DEFN = re.compile(r'^\s*%("[^"]+"|[-\w.$]+) = (.*)$')
+
+
+def prune(fn):
+    """drop SSA values nobody uses whose instruction has no effect (a dead read of a named stand-in, a pad's load)"""
+    S = ssa()
+    lines = fn.split('\n')
+    while True:
+        uses = collections.Counter()
+        defs = {}
+        for k, ln in enumerate(lines[1:], 1):
+            m = DEFN.match(ln)
+            body = m.group(2) if m else ln
+            for x in S.REF.findall(body):
+                uses[x] += 1
+            if m:
+                defs[m.group(1)] = (k, m.group(2))
+        dead = {k for n, (k, t) in defs.items() if not uses[n] and not re.match(r'(call|invoke|store|atomicrmw|cmpxchg|fence|load volatile)\b', t)}
+        if not dead:
+            return '\n'.join(lines)
+        lines = [l for k, l in enumerate(lines) if k not in dead]
+
+
+INV = {'ne': 'eq', 'sge': 'slt', 'sle': 'sgt', 'uge': 'ult', 'ule': 'ugt'}
+BR = re.compile(r'^(\s*)br i1 (%[-\w.$"]+), label (%[-\w.$"]+), label (%[-\w.$"]+)(.*)$')
+
+
+def norm_branches(fn):
+    """`br (a >= b) T F` -> `br (a < b) F T` (one predicate of each inverse pair), so an inverted condition with
+    swapped arms (`cf nelse`) reads the same"""
+    S = ssa()
+    lines = fn.split('\n')
+    uses = collections.Counter(x for ln in lines[1:] for x in S.REF.findall(DEFN.match(ln).group(2) if DEFN.match(ln) else ln))
+    at = {DEFN.match(ln).group(1): k for k, ln in enumerate(lines) if DEFN.match(ln)}
+    for k, ln in enumerate(lines):
+        m = BR.match(ln)
+        if not m:
+            continue
+        c = m.group(2)[1:]
+        j = at.get(c)
+        if j is None or uses[c] != 1:
+            continue
+        mc = re.match(r'^(\s*%\S+ = icmp )(\w+) (\w+) ([^,]+), (-?\d+|[^,\s]+)(.*)$', lines[j])
+        if not mc:
+            continue
+        pred, ty, x, y, rest = mc.group(2), mc.group(3), mc.group(4), mc.group(5), mc.group(6)
+        swap = False
+        if re.fullmatch(r'-?\d+', y):
+            C = int(y)
+            # non-strict -> strict against the next constant (instcombine writes `x >= 0` as `x > -1`)
+            pred, C = {'sge': ('sgt', C - 1), 'sle': ('slt', C + 1), 'uge': ('ugt', C - 1), 'ule': ('ult', C + 1)}.get(pred, (pred, C))
+            if pred in ('ne', 'sgt', 'ugt'):
+                pred, C, swap = {'ne': ('eq', C), 'sgt': ('slt', C + 1), 'ugt': ('ult', C + 1)}[pred] + (True,)
+            y = str(C)
+        elif pred in INV:
+            pred, swap = INV[pred], True
+        lines[j] = '%s%s %s %s, %s%s' % (mc.group(1), pred, ty, x, y, rest)
+        if swap:
+            lines[k] = '%sbr i1 %s, label %s, label %s%s' % (m.group(1), m.group(2), m.group(4), m.group(3), m.group(5))
+    return '\n'.join(lines)
+
+
+TERM = re.compile(r'(br|switch|ret|unreachable|resume|indirectbr|invoke)\b')
+
+
+def ssa_shape(fn, rounds=10, texts=False, effects=False):
+    """block-order-free canonical form: [(block hash, ordered effect hashes)] sorted; a block's hash covers its
+    phis and values (as multisets) and, through branch operands, its successors.  effects: a block's hash covers
+    only its memory operations, calls and terminator (with their whole operand trees), so a pure value computed in
+    another block (an expression written at its use, LICM-able) reads the same"""
+    S = ssa()
+    fn = norm_branches(prune(fn))
+    args, blocks = S.parse(fn)
+    kind = {x: 'arg%d' % n for n, x in enumerate(args)}
+    blab = {lab: n for n, (lab, _) in enumerate(blocks)}
+    # poison flags carry no value (instcombine writes `x * 4` as `shl nsw x, 2`, a source `x << 2` as `shl x, 2`)
+    def flags(t):
+        t = re.sub(r'\b(nsw|nuw|exact|disjoint|samesign|nnan|ninf|nsz|arcp|contract|afn|reassoc|fast|inbounds) ', '', t)
+        m = re.match(r'mul (i\d+) %_, (\d+)$', t)
+        if m and int(m.group(2)) > 1 and int(m.group(2)) & (int(m.group(2)) - 1) == 0:
+            t = 'shl %s %%_, %d' % (m.group(1), int(m.group(2)).bit_length() - 1)   # `x * 4` is `x << 2`
+        return t
+    insts = [(bi, name, flags(S.REF.sub('%_', text)), S.REF.findall(text)) for bi, (lab, ins) in enumerate(blocks) for name, text in ins]
+    hb = ['E' if n == 0 else 'B' for n in range(len(blocks))]
+    hv = {}
+    for _ in range(rounds):
+        def val(x):
+            if x in kind:
+                return kind[x]
+            if x in blab:
+                return 'L' if texts else 'L' + hb[blab[x]]   # texts: block-local hashes (a diff names the changed blocks only)
+            return hv.get(x, '?')
+        hi = [S._h(t, [val(x) for x in o]) for bi, n, t, o in insts]
+        hv = {n: h for h, (bi, n, t, o) in zip(hi, insts) if n}
+        per = collections.defaultdict(list)
+        for h, (bi, n, t, o) in zip(hi, insts):
+            if not effects or EFFECT.match(t) or TERM.match(t):
+                per[bi].append(h)
+        hb = [S._h('E' if n == 0 else 'B', sorted(per[n])) for n in range(len(blocks))]
+    eff = collections.defaultdict(list)
+    for h, (bi, n, t, o) in zip(hi, insts):
+        if EFFECT.match(t):
+            eff[bi].append(h)
+    if texts:
+        return {hb[n]: '\n'.join('  %s%s' % ('%' + nm + ' = ' if nm else '', tx) for nm, tx in blocks[n][1]) for n in range(len(blocks))}
+    return sorted((hb[n], tuple(eff[n])) for n in range(len(blocks)))
+
+
+VERDICTS = ['SAME', 'REORDER', 'EFFECTS', 'NONEQUIV']
+
+
+def ssa_verdict(fa, fb):
+    """the worst of SAME / REORDER / EFFECTS / NONEQUIV over the functions of two compiles (+ that function)"""
+    worst, where = 0, ''
+    for k in sorted(set(fa) | set(fb)):
+        a, b = fa.get(k), fb.get(k)
+        if a == b:
+            continue
+        if a is None or b is None:
+            return 'NONEQUIV', k
+        r = 3
+        for eff in (False, True):
+            sa, sb = ssa_shape(a, effects=eff), ssa_shape(b, effects=eff)
+            if sa == sb:
+                r = 2 if eff else 0
+                break
+            if sorted(x[0] for x in sa) == sorted(x[0] for x in sb):
+                r = 1
+                break
+        if r > worst:
+            worst, where = r, k
+        if r == 3:
+            break
+    return VERDICTS[worst], where
+
+
+def guard(J, todo, jobs=8):
+    """{variant path: (verdict, detail)} for the variants against J's base"""
+    S = ssa()
+    rel = J['unit'] if J['unit'].startswith('src/') else 'src/' + J['unit']
+    root = S.export(None)
+    mark = '0x%08X' % J['addr']
+
+    stub = [True]
+
+    def comp(path, tag, passes=None):
+        t = open(path, encoding='latin-1').read()
+        # a VC6 implicit-int definition at column 0 (`tut_check(int flag) {`): clang wants the `int`
+        t = re.sub(r'(?m)^(?=[A-Za-z_]\w*\([^;{}]*\)\s*\{)(?!(?:if|for|while|switch|return)\b)', 'int ', t)
+        b = S.bodies(t).get(mark)
+        if b is None:
+            return None, 'no marked body'
+        return S.variant(root, rel, t, tag, stub_keep=b[0] if stub[0] else None, passes=passes)
+
+    base, err = comp(J['base'], 'base')
+    if base is None:
+        # stubbing can expose a VC6 implicit-int definition (`tut_check(int flag) {}`): the whole unit instead
+        stub[0] = False
+        base, err = comp(J['base'], 'base')
+    if base is None:
+        print('  guard: clang rejects the base (%s); variants unchecked' % (err or '').strip().splitlines()[-1:])
+        return {v['path']: ('NOCHECK', 'base') for v in todo}
+    import threading
+    lock, bopt = threading.Lock(), []
+
+    def one(v):
+        dg = re.sub(r'\D', '', os.path.basename(v['path'])) or '0'
+        tag = 'v' + dg   # ssaaudit strips `_ssa<letters><digits>_` from symbol names
+        r, e = comp(v['path'], tag)
+        if r is None:
+            return v['path'], ('NOCHECK', ' '.join(re.findall(r'error: [^\n]*', e or ''))[:120])
+        vd, where = ssa_verdict(base[0], r[0])
+        if vd == 'NONEQUIV':
+            with lock:
+                if not bopt:
+                    bopt.append(comp(J['base'], 'baseo', GOPT)[0])
+            ro, _ = comp(v['path'], 'ov' + dg, GOPT)
+            vo = ssa_verdict(bopt[0][0], ro[0])[0] if bopt[0] is not None and ro is not None else None
+            if vo and vo != 'NONEQUIV':
+                return v['path'], (vo + '_OPT', where)
+            if v.get('gid') == 'cf':
+                # cfsplit's operators are code-identical by construction; their join / phi structure is beyond this
+                # canonical form (a split `&&` gives a phi more edges): screened, marked
+                return v['path'], ('UNPROVED', where)
+        return v['path'], (vd, where)
+    with ThreadPoolExecutor(jobs) as ex:
+        return dict(ex.map(one, todo))
+
+
 # ------------------------------------------------------------------------------------------------ screen
 def measure(J, FA, tgt, path, lane, out):
     """traced compile of a variant -> per-delta measured movement and the image-target agreement"""
@@ -761,6 +1253,21 @@ def cmd_screen(a):
     old = {}
     if os.path.exists(a.out + '/screen.json'):
         old = {r['variant']: r for r in json.load(open(a.out + '/screen.json'))}
+    eq = {}
+    if not a.no_guard:
+        need = [v for v in todo if a.only or not (old.get(v['path'], {}).get('equiv'))]
+        eq = {p: tuple(x) for p, x in ((v['path'], old[v['path']]['equiv']) for v in todo if v not in need)}
+        eq.update(guard(J, need, a.guard_jobs))
+        bad = [v for v in todo if eq.get(v['path'], ('',))[0] == 'NONEQUIV']
+        cnt = collections.Counter(x[0] for x in eq.values())
+        print('guard: %s' % ', '.join('%s %d' % kv for kv in sorted(cnt.items())))
+        for v in bad:
+            print('  NONEQUIV %-5s [%s] %s (%s)' % (os.path.basename(v['path'])[:-4], v['gid'], v['construct'][:70], eq[v['path']][1][:50]))
+        todo = [v for v in todo if eq.get(v['path'], ('',))[0] != 'NONEQUIV']
+        if a.guard_only:
+            for v in todo:
+                print('  %-8s %-5s [%s] %s' % (eq[v['path']][0], os.path.basename(v['path'])[:-4], v['gid'], v['construct'][:80]))
+            return
 
     def rows_of(v):
         if v['path'] in old and old[v['path']].get('rows') is not None and not a.only:
@@ -807,11 +1314,46 @@ def cmd_screen(a):
             others = [x for n, x in enumerate(md['deltas']) if n != v['delta'] and x.get('moved')]
             if others:
                 txt += '; also moved: ' + ', '.join('%s %s' % (x['kind'], x['label']) for x in others)
-        print('  %-5s rows %-5s [d%d %s %s] %-60s %s' % (os.path.basename(v['path'])[:-4], rows, v['delta'], v['dkind'], v['dlabel'][:14],
-                                                       v['construct'][:60], txt))
-        res.append(dict(variant=v['path'], rows=rows, measured=md, delta=v['delta'], gid=v['gid'], construct=v['construct'], line=v['line']))
+        ev = eq.get(v['path'], ('',))[0]
+        print('  %-5s rows %-5s [d%d %s %s] %-60s %s%s' % (os.path.basename(v['path'])[:-4], rows, v['delta'], v['dkind'], v['dlabel'][:14],
+                                                         v['construct'][:60], txt, (' [%s]' % ev) if ev and ev != 'SAME' else ''))
+        res.append(dict(variant=v['path'], rows=rows, measured=md, delta=v['delta'], gid=v['gid'], construct=v['construct'], line=v['line'],
+                        equiv=eq.get(v['path'])))
+    for p_, e_ in eq.items():
+        if e_[0] == 'NONEQUIV':
+            v = next(x for x in J['variants'] if x['path'] == p_)
+            res.append(dict(variant=p_, rows=None, measured=None, delta=v['delta'], gid=v['gid'], construct=v['construct'], line=v['line'],
+                            equiv=e_))
     old.update({r['variant']: r for r in res})
     json.dump(sorted(old.values(), key=lambda r: r['variant']), open(a.out + '/screen.json', 'w'), indent=1, default=str)
+
+
+def cmd_equiv(a):
+    """the guard's verdict for some variants, with the blocks found on one side only (canonical SSA)"""
+    J = json.load(open(a.out + '/levers.json'))
+    S = ssa()
+    todo = [v for v in J['variants'] if os.path.basename(v['path'])[:-4] in a.names]
+    res = guard(J, todo, a.guard_jobs)
+    rel = J['unit'] if J['unit'].startswith('src/') else 'src/' + J['unit']
+    root, mark = S.export(None), '0x%08X' % J['addr']
+    for v in todo:
+        vd = res[v['path']]
+        print('%s %s %s [%s] %s' % (os.path.basename(v['path'])[:-4], vd[0], vd[1], v['gid'], v['construct']))
+        if vd[0] in ('SAME', 'NOCHECK'):
+            continue
+        ps = GOPT if vd[0].endswith('_OPT') or a.opt else None
+        fs = []
+        for path, tag in ((J['base'], 'eqb'), (v['path'], 'eqv')):
+            t = open(path, encoding='latin-1').read()
+            fs.append(S.variant(root, rel, t, tag, stub_keep=S.bodies(t)[mark][0], passes=ps)[0][0])
+        fn = vd[1] if vd[1] in fs[0] else next(iter(fs[0]))
+        A, B = ssa_shape(fs[0].get(fn, ''), texts=True), ssa_shape(fs[1].get(fn, ''), texts=True)
+        n = 0
+        for tag, X, Y in (('base only', A, B), ('variant only', B, A)):
+            for h, tx in X.items():
+                if h not in Y and n < a.max_blocks:
+                    print('-- %s:\n%s' % (tag, tx))
+                    n += 1
 
 
 def cmd_combine(a):
@@ -908,6 +1450,15 @@ def main(argv=None):
     sc.add_argument('--lanes', default='10-14')
     sc.add_argument('--trace-top', type=int, default=8, help='traced compiles for the N best by rows')
     sc.add_argument('--only', default='')
+    sc.add_argument('--no-guard', action='store_true', help='skip the clang SSA equivalence guard')
+    sc.add_argument('--guard-jobs', type=int, default=8)
+    sc.add_argument('--guard-only', action='store_true', help='equivalence verdicts only (no fe, nothing written)')
+    eqp = sub.add_parser('equiv')
+    eqp.add_argument('out')
+    eqp.add_argument('names', nargs='+')
+    eqp.add_argument('--guard-jobs', type=int, default=8)
+    eqp.add_argument('--opt', action='store_true', help='show the blocks after the GOPT pipeline')
+    eqp.add_argument('--max-blocks', type=int, default=6)
     cb = sub.add_parser('combine')
     cb.add_argument('out')
     cb.add_argument('names', nargs='+')
@@ -918,7 +1469,7 @@ def main(argv=None):
     gr.add_argument('--lanes', default='10-14')
     gr.add_argument('--per-delta', type=int, default=2)
     a = ap.parse_args(argv)
-    dict(deltas=cmd_deltas, levers=cmd_levers, screen=cmd_screen, combine=cmd_combine, greedy=cmd_greedy)[a.cmd](a)
+    dict(deltas=cmd_deltas, levers=cmd_levers, screen=cmd_screen, equiv=cmd_equiv, combine=cmd_combine, greedy=cmd_greedy)[a.cmd](a)
 
 
 if __name__ == '__main__':

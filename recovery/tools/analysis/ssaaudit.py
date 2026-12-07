@@ -231,7 +231,7 @@ def stub_others(txt, keep):
     return txt
 
 
-def compile_ll(root, src, out, dbg=False):
+def compile_ll(root, src, out, dbg=False, passes=None):
     cmd = ['clang-cl', '--target=i686-pc-windows-msvc', '-fms-compatibility-version=12.00', '-fms-extensions',
            '-fms-compatibility', '-fdelayed-template-parsing', '-w', '/TP',
            '/I' + root + '/cmake/vc6-include', '/I' + root + '/src', '/I' + TERRAIN, '/I' + root + '/src/uv',
@@ -242,7 +242,7 @@ def compile_ll(root, src, out, dbg=False):
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode:
         return None, (r.stdout + r.stderr)[-3000:]
-    r = subprocess.run(['opt', '-S', '-passes=' + PASSES, out + '.0', '-o', out], capture_output=True, text=True)
+    r = subprocess.run(['opt', '-S', '-passes=' + (passes or PASSES), out + '.0', '-o', out], capture_output=True, text=True)
     os.remove(out + '.0')
     if r.returncode:
         return None, r.stderr[-2000:]
@@ -375,7 +375,7 @@ def write_diff(path, fa, fb, names):
                                                'old', 'new', n=2))
 
 
-def variant(root, rel, text, tag, dbg=False, stub_keep=None):
+def variant(root, rel, text, tag, dbg=False, stub_keep=None, passes=None):
     """compile `text` as unit `rel` of tree `root` (written beside the original so includes resolve)"""
     if stub_keep is not None:
         text = stub_others(text, stub_keep)
@@ -384,7 +384,7 @@ def variant(root, rel, text, tag, dbg=False, stub_keep=None):
     p = os.path.join(d, '_ssa%s_' % tag + os.path.basename(rel))
     open(p, 'w', encoding='latin-1').write(forscope(text))
     try:
-        return compile_ll(root, p, os.path.join(root, '_ssa%s.ll' % tag), dbg=dbg)
+        return compile_ll(root, p, os.path.join(root, '_ssa%s.ll' % tag), dbg=dbg, passes=passes)
     finally:
         os.remove(p)
 

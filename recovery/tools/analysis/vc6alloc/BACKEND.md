@@ -21073,3 +21073,72 @@ the image computes dest_x first, so the order is wrong; rejected), v041 196 (a d
 **Open.** draw_map's constant arms: the trace cuts const 0#21 (b52-91) into one piece per switch arm and one for the join b89-91;
 run_start joins them through b89's entry (every arm delivers; must-availability refuted), so the piece builder's join rule for
 constants is unread (0x107240bd / 0x10724278). 0x1071715c's push-to-head and the +6&1 / +7 split terms are not modelled.
+
+### 122 dslevers: behaviour-preserving levers and an SSA equivalence guard (df r1, 2026-12-07) **[dslevers generators fixed; `screen` guard (clang-cl /Od + mem2reg via analysis/ssaaudit.py, canonical SSA); verified with --guard-only on AP's r1 sweep and on fresh levers for give_hints, draw_expenses, tour, gen_terrain_poly, spot_all; no VC6 rows changed]**
+
+Patch: df/r1/dslevers_guard.diff (dslevers.py; ssaaudit.py gains a `passes=` argument on compile_ll/variant).
+
+Generator fixes (AP r1 found the defects):
+- shift: `* 2^k` -> `(L << k)` with L the whole postfix left operand (no unary/cast/`*`/`/` before it); `<< k` ->
+  `(L * 2^k)` with L the whole shift operand (stops at operators looser than `<<`; a chained shift is refused);
+  `*=`/`<<=` only when the number is the whole right side. `a + b * 2 - 2` now gives `a + (b << 1) - 2`.
+- merge `r = v`: same declared type, neither address-taken, r's other definitions only where v is dead, v not
+  redefined while r is read, no loop carrying a redefinition of v to r, v's scope covers r. (draw_expenses
+  `merge v into mineral` and tour's x/y merges are no longer generated.)
+- split: the role ends at a plain write in the same block and depth (not under an unbraced control), or at block
+  end when the next reference after it is such a write in the enclosing block; no break/continue/goto/label/case
+  in the role; no loop-carried read; refused when nothing is renamed (the old form only dropped the assignment:
+  tour `lower`, `fungus`, gen_terrain_poly `delta`).
+- nameidx: never an assignment target (compound too: spot_all `Vehs[].visibility &=`), an incremented/address-taken
+  access, a read behind && / || / ?:, or a statement under an unbraced control.
+- inline: occurrences (not lines) count for a call; operands not written up to and including the last use, nor in a
+  loop around a use; a memory-reading E needs no call or memory store before the last use.
+- own (hoist reverse): only when every reference outside the loop sits in a loop that re-initialises v, keeping
+  v's declared type (gen_terrain_poly `own local_40` changed an unsigned counter and a later read); the now-unused
+  `int v;` is dropped (it used to stay and VC6 rejected the redefinition; give_hints `own bonus_i` still fails:
+  C2362, a later `goto terra_shown` skips the initialisation, so the original's index is not for-scoped).
+- move: a call never passes another call or a non-local access (tour's goody_at/crop_yield swap).
+
+Guard (`screen`, before fe): both units compiled with clang-cl (ssaaudit's front-end fixes; other marked bodies
+stubbed; a column-0 implicit-int definition gets `int`; whole unit if the stubbed base fails); the function's SSA
+compared block-order-free (WL hashes, block hashes from contents and successors), dead pure values pruned,
+poison flags dropped, `mul 2^k` = `shl k`, branch predicates canonicalised (`x >= 0` / `x > -1` / inverted arms).
+Verdicts: SAME; REORDER (same values, memory ops/calls in another order); EFFECTS (same stores, loads, calls and
+branches with whole operand trees; pure values computed elsewhere); *_OPT (equal after sroa/early-cse/instcombine/
+licm/gvn/simplifycfg, no inlining since other bodies are stubs); UNPROVED (`cf` variants still differing: phi/join
+structure); NOCHECK (clang rejects the variant: undeclared names, VC6 for-scope redefinitions; these fail fe too);
+NONEQUIV (not screened). `dslevers.py equiv DIR vNNN [--opt]` prints the blocks on one side only. ~0.4 s/variant.
+
+Confirmation (`screen --guard-only`):
+- AP's r1 variants: give_hints v131 (`<< 1 - 2`), gen_terrain_poly v016-v021 (`corner << 2 + k`) and v024 (split),
+  draw_expenses v083 and five other merges onto live locals, tour v033/v036 (splits) and 18 x/y merges, spot_all
+  v008 (`&=` store dropped) are all NONEQUIV.
+- Fresh levers from the fixed generators (same census inputs): none of those constructs is generated; remaining
+  NONEQUIV: `narrow` type changes (tour score/level: real value changes), rrinv `namesub` hoisting a call out of
+  `||` (spot_all v011/v012: a real bug of rrinv.gen_namesub, not fixed here), rotsearch `name` of a float as `int`
+  (draw_expenses v033/v035: real), and conservative ones: `name`/`namesub` of ABS() inside max() (instcombine
+  canonicalises the two abs forms differently), inline of a memory read into a ternary arm or behind || (give_hints
+  current_proto, tour proto_id/y_adj, gen_terrain_poly t).
+Limits: SSA equality is about clang's front end; REORDER is equivalent only without aliasing; UNPROVED/NOCHECK carry
+no proof. rotsearch/rrinv generators (name, nameall, nameplain, namesub, dename) are not changed; the guard is their net.
+
+### 122.2 give_hints 0x00511BB0: the bonus-loop spill is a cursor_y re-split fact, no code-neutral spelling yet (df r1, 2026-12-07) **[fe FE_SLIM=0 lanes 6-14 on 18 hand spellings and the 109-variant dslevers --wide sweep (guarded, trace-top 6); census-r2 trace read with passmodel/deltasearch; no compiler disassembly]**
+
+- What the image does: at 0x512D4E it loads cursor_y ([ebp-8]) into edi before the loop and keeps it through the
+  loop and on into the fungus code after it (0x512EB1 `imul eax, edi` for map_loc(cursor_x, cursor_y)); y -> ebx,
+  x -> esi, cursor_x reread from [ebp-4] per iteration, so the bonus offset has no register and lives in [ebp-0x18]
+  (the slot the radius/worm/native offsets share). The spill is a consequence, not the fact.
+- Ours (census-r2 trace): at the worklist-2 re-split (trigger local784#81) the cursor_y web is cut into
+  #103 (L2343-2677) and #10b (L2750-2994); the bonus-loop reference (L2702) belongs to no piece (memory operand).
+  _y#36 (bonus y) takes edi in worklist 1 (prio 146), the offset tmpf57#12e takes ebx late (wl 25, prio -65).
+  The census deltasearch best set's `block _y#36 edi` is exactly this: the image has a cursor_y piece over
+  L2702-2994 in edi before worklist 1.
+- Tried, all >= 530 rows (base 530): bonus/native index in a block, both, for-int scoping (C2362 with the later
+  goto), shared native_i index (534), x/y statement order (547), operand orders (530), non-const x/y (530),
+  `bonus_i++` (530), declaration moves (530), cursor_y/cursor_x copy local `cy = cursor_y` before the loop used in
+  the loop and after it, or after it only (534: VC6 copy-propagates the copy, the listing is unchanged), cursor
+  declaration swap (546), non-const cursor_x/cursor_y (530). dslevers --wide sweep (109 variants, 1 NONEQUIV):
+  nothing below 530 (best 530, 13 at 531-533).
+- Open: what gives the bonus-loop/fungus stretch of cursor_y its own early piece. A copy is propagated away; the
+  next things to model are the worklist-1 order (y#36 before any cursor_y piece) with deltasearch `split`/`lift`
+  targeted at a cursor_y piece over b198-b219 plus the fungus blocks, and the Mac twin's shape of this tail.
