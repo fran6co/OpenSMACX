@@ -20,7 +20,9 @@ are most of them:
                markers into pieces: a web's references group by the run they fall in.
 
 Inputs: a tracecorpus pickle entry (tr) and an s2 pickle: pwlog.py's statement records plus the range walk's
-end-of-tuple gate records (aG, 0x16151), made by `step2.py trace` in one compile.
+end-of-tuple gate records (aG, 0x16151), made by `step2.py trace` in one compile; since g1d r1 also each pick's flags
+(`pflags`), each re-split's batch (`batches`) and the worklist insertions (`ins`): the worklist state at a divergence
+(older pickles: .opensmacx/work/g1d/r1/addpf.py adds them from the log).
 
     uv run python step2.py trace LANE UNIT 0xADDR TAG [--src ALT.cpp]   -> l<LANE>/trace/TAG.s2.pkl
     uv run python step2.py check TR.pkl S2.pkl [--from P]              stepping with no edit from the first serve
@@ -97,6 +99,17 @@ class Step2(Predict):
             if q < firstq.get(lb, 1 << 30): firstq[lb] = q
         for lb, q in firstq.items():
             self._tw.setdefault((name_of(lb), frozenset(rb[(q, lb)]) - {65535}, q), lb)
+        if os.environ.get('STEP2_REBORN2', '0') == '1':
+            # a reused id (the label of a web the trace cut, given to a new piece of the same name): its reference set
+            # at the first weighting after the change is a trace piece too (draw_map _draw_type#2a [96,117] at pass 17,
+            # const 0#8 [79,82,85] at pass 8). Refuted (g1d r1): draw_map 650 -> 621, diplomacy_check -16; off by default
+            qs = collections.defaultdict(list)
+            for (q, lb) in rb: qs[lb].append(q)
+            for lb, xs in qs.items():
+                xs.sort()
+                for a_, b_ in zip(xs, xs[1:]):
+                    Ra, Rb = rb[(a_, lb)] - {65535}, rb[(b_, lb)] - {65535}
+                    if Rb and Ra != Rb: self._tw.setdefault((name_of(lb), frozenset(Rb), b_), lb)
         if os.environ.get('STEP2_REBIRTH', '0') == '1':
             # a web id the compiler frees is reused by a later piece of the same name (draw_map const 0#9: [59,60] at
             # pass 1, [92..117] at pass 2): a reference set disjoint from the label's previous one is a new piece
@@ -118,6 +131,13 @@ class Step2(Predict):
         self._mem = set()
         self.postpass_on = os.environ.get('STEP2_POSTPASS', '1') == '1'
         self.events = []     # (pass, kind, detail) of the stepping
+        # the trace's pick flags ([cand+4]: +6 & 1 = an edge reload 0x10711a56 put in for the web, +7 = its 0x164
+        # stores and flagged uses; 0x1071431d), per label with the pass of the pick (s2['pflags'], g1d addpf.py)
+        self.pf = collections.defaultdict(list)
+        for i, (lb, f) in enumerate(s2.get('pflags', ())):
+            if i < len(self.S) and self.S[i]['label'] == lb: self.pf[lb].append((self.S[i]['npass'], f))
+        self._edge = set()   # predicted pieces with an edge reload (run_start 'edge' starts)
+        self._remn = {}
 
     # -- inputs from the nearest traced re-split
     def _split_serves(self):
@@ -180,6 +200,16 @@ class Step2(Predict):
                 own[(name_of(d), t)] = r
         return own
 
+    def _regof(self, own, o):
+        """an operand's predicted register: the decided piece referencing its tuple; a reload tuple (0x163) an earlier
+        re-split put in is no weight-pass reference, so its own label's register (draw_map b78: the reload of _dy#1c
+        takes ebx from const 0#21's free set, the trace's pm2 at b78's end; g1d r1)"""
+        if o['ck'] != 2 or not o.get('label'): return REGN.get(o['reg'])
+        r = own.get((name_of(o['label']), o.get('_t')))
+        if r is None and os.environ.get('STEP2_REGOF_LABEL', '1') == '1' and o['label'] in self.decided:
+            r = self.reg.get(o['label'])
+        return r
+
     def _rewrite(self, stm, w, wid, p):
         """a copy of stm whose operands of web w carry wid (and _t, the tuple)"""
         nm = name_of(w); ts = self.tuples(w, p)
@@ -204,16 +234,28 @@ class Step2(Predict):
         """Predict._rem, except for a trace web the trace never served: its logged initial set (fixed and hard
         registers already out), less the registers of the decided pieces that took them from it (the trace's commit
         lists for its pieces, Live for predicted ones)"""
-        if lb in self.rem: return self.rem[lb]
         j = self.F.lab2i.get(lb)
+        if lb in self.rem: return self.rem[lb]
         if (j is None or not self.S[j]['reg']) and lb in self.cls:
-            x = set(self.cls[lb])
+            # a reused id (cut at pass q, alive again after it): its own logged set and commits are the ones after q,
+            # the earlier ones are the old web's (draw_map const 0#21: the pass-5 commit of _old_y#f took ebx from the
+            # old web; the pass-7 web still has ebx and _dy#1c starves it; g1d r1)
+            q = getattr(self, '_cutq', {}).get(lb) if os.environ.get('STEP2_REUSE_REM', '1') == '1' else None
+            x = set(self.cls[lb]); iref = -1
+            if q is not None:
+                for i, sv in enumerate(self.serves):
+                    if i < len(self.S) and self.S[i]['npass'] > q and lb in sv['webs']:
+                        x = set(sv['left'][lb]) | ({sv['reg']} if sv['reg'] else set()); iref = i; break
+                if iref < 0 and os.environ.get('STEP2_REUSE_FRESH', '1') == '1':
+                    # no log of the new web yet: its class less the base and the decided neighbours (Predict's rule)
+                    self.rem.pop(lb, None)
+                    return Predict._rem(self, lb, p)
             for d in self.decided:
                 r = self.reg.get(d)
                 if not r or r not in x: continue
                 jd = self.F.lab2i.get(d)
                 if jd is not None and not is_cut(d):
-                    if lb in self.serves[jd]['webs']: x.discard(r)
+                    if lb in self.serves[jd]['webs'] and (q is None or jd > iref): x.discard(r)
                 elif self.L.interferes(lb, d, p - 1): x.discard(r)
             self.rem[lb] = x
             return x
@@ -289,8 +331,22 @@ class Step2(Predict):
                         if o['kind'] == 1 and o['ck'] == 2 and o.get('label'):
                             self._ix[name_of(o['label'])].append((ptr, i, 'p' if o['fl'] & 0xf else 'd', o['label'], st['t']))
         ev = {}
-        for ptr, i, k, lab, t in self._ix.get(nm, ()):
-            if t in ts or lab == w:
+        xs = self._ix.get(nm, ())
+        x0 = self.L.web(w, p - 1)
+        span0 = ({b for b in x0[1]['live']} | {b for b, t, kd in x0[1]['refs']}) if x0 else set()
+        # an operand label is the tracer's name for the node pointer: a reused pointer can carry a label it held
+        # before (draw_map current source, pass 14: `const 0#1c` on b88 operands outside const 0#1c's blocks, the walk
+        # of const 0#31 carried it and ended the pass; g1d r1). A label match counts inside the web's blocks only.
+        lspan = (lambda ptr: num[ptr] in span0 or num[ptr] == 65535) if os.environ.get('STEP2_LABELSPAN', '1') == '1' else (lambda ptr: True)
+        for n_, (ptr, i, k, lab, t) in enumerate(xs):
+            mine = t in ts or (lab == w and lspan(ptr))
+            if not mine and k == 'd' and os.environ.get('STEP2_RELOADDEF', '1') == '1' and stm[ptr][i]['op'] == 0x163:
+                # a reload an earlier re-split put in front of a run carries the parent's label: it is the definition
+                # of the piece whose reference comes next in the block (draw_map const 0#1d at pass 8: the reload of
+                # `const 0#21` before its b72 use; the walk's live set has no const 0#1d above it; g1d r1)
+                nx = next((y for y in xs[n_ + 1:] if y[0] == ptr), None)
+                mine = nx is not None and nx[2] == 'u' and (nx[4] in ts or (nx[3] == w and lspan(ptr)))
+            if mine:
                 e = ev.setdefault(ptr, [])
                 if (i, k) not in e: e.append((i, k))
         for ptr in ev: ev[ptr].sort(key=lambda x: (x[0], x[1] != 'u'))
@@ -430,6 +486,8 @@ class Step2(Predict):
         stm, succ, order, T0, num = self.stm_at(p)
         cls = set(trig_cls or REG6)
         webs = list(dict.fromkeys(list(starved) + (list(batch) if batch is not None else [w for t, ws, loc in walk for w in ws])))
+        self._cutting = set(webs); self._taken = set()
+        self._cutall = getattr(self, '_cutall', set()) | set(webs)
         region = [w for w in starved if not (self.nblocks < 100 or len([x for x in starved if self._class(x) == self._class(w)]) < 3)]
         out = []
         rmk = {}; rbare = {}
@@ -451,8 +509,8 @@ class Step2(Predict):
             got = super().cut(region, p, trig_cls)
             for pc in got:   # a region piece equal to a trace piece keeps its label (as the per-web pieces do)
                 tw = self._tw.get((name_of(pc['parent']), frozenset(pc['R']) - {65535}, p + 1))
-                if tw and tw not in self.decided and tw not in self.alive and tw not in self._made:
-                    pc['label'] = tw
+                if tw and self._twin_free(tw):
+                    pc['label'] = tw; self._taken.add(tw)
                 self._made[pc['label']] = dict(parent=pc['parent'], R=set(pc['R']), L=set(pc['L']),
                                                tuples={t for b, t, kd in pc['refs']})
             out += got
@@ -501,7 +559,7 @@ class Step2(Predict):
                 # single marker before the use that finds no register left (modelled as the per-web placer's
                 # statement rule run on that block alone)
                 own = self._owner(p)
-                regof = lambda o: (own.get((name_of(o['label']), o.get('_t'))) if o['ck'] == 2 and o.get('label') else REGN.get(o['reg']))
+                regof = lambda o: self._regof(own, o)
                 bo = [pt for pt in order if num[pt] in rbare[w]]
                 swt = {b: [dict(st, src=[dict(o, _t=st['t']) for o in st['src']], dst=[dict(o, _t=st['t']) for o in st['dst']]) for st in sts] for b, sts in sm.items()}
                 mk = perweb_rule(wid, self._class(w), bo, swt, {}, T0, lambda st: st.get('_c'), flags=0, regof=regof)
@@ -512,7 +570,7 @@ class Step2(Predict):
             # 20 -> 22 with served outcomes unchanged; STEP2_RPW=1 restores both)
             if w in starved and not (w in rmk and os.environ.get('STEP2_RPW', '0') == '0'):
                 own = self._owner(p)
-                regof = lambda o: (own.get((name_of(o['label']), o.get('_t'))) if o['ck'] == 2 and o.get('label') else REGN.get(o['reg']))
+                regof = lambda o: self._regof(own, o)
                 swt = {b: [dict(st, src=[dict(o, _t=st['t']) for o in st['src']], dst=[dict(o, _t=st['t']) for o in st['dst']]) for st in sts] for b, sts in sm.items()}
                 carries0 = lambda st: st.get('_c') or (tw is not None and st['mk'] is not None and has(st, tw))
                 mk = perweb_rule(wid, self._class(w), order, swt, succ, T0, carries0, flags=0, regof=regof)
@@ -526,6 +584,70 @@ class Step2(Predict):
             self.events.append((p, 'pieces', w, [(pc['label'], sorted(pc['R']), sorted(pc['L'])) for pc in got]))
             out += got
         return out
+
+    def benefit(self, lb, p):
+        """Predict.benefit, except for a label the trace serves at a later pass than p: its weighting at or before p
+        (the served benefit is the one of its last weighting; diplomacy_check _faction#2c: 0 at its pass-25 serve, > 0
+        at the pass-1 weighting, so the walk post-pass 0x10724f3c drops it from the pass-1 batch as traced; g1d r1)"""
+        if lb not in getattr(self, '_ben_new', {}) and os.environ.get('STEP2_BENPASS', '1') == '1':
+            i = self.F.lab2i.get(lb)
+            if i is not None:
+                # a label picked several times (flagged revisits, reused ids): its pick in this pass when there is one
+                # (diplomacy_check pass 43: const 4#74 weighs 2 at its -1063 revisit, -13 at its first pick)
+                if not hasattr(self, '_picks'):
+                    self._picks = collections.defaultdict(list)
+                    for k, s_ in enumerate(self.S): self._picks[s_['label']].append(k)
+                same = [k for k in self._picks[lb] if self.S[k]['npass'] == p]
+                if same and os.environ.get('STEP2_BENPICK', '1') == '1':
+                    return self.S[same[0]]['benefit'] + self.d['dben'].get(i, 0)
+            if i is not None and self.S[i]['npass'] > p:
+                qs = [q for q in self.F.passes if q <= p and any(lb in b['R'] for b in self.F.passes[q])]
+                if qs:
+                    return sum(b['ben'].get(lb, 0) for b in self.F.passes[max(qs)]) + self.d['dben'].get(i, 0)
+        return Predict.benefit(self, lb, p)
+
+    def _pick(self, lb, av, nb, p):
+        """Predict._pick; for a piece the trace served, a neighbour newly down to one register only counts when the
+        trace's own set for it at that serve was larger: one the trace logged with the same single register and did
+        not note is not counted by the scoring (diplomacy_check tmp10cd#151, pass 3: four ?DiploScratch globals at
+        {esi}, no note, esi taken; g1d r1; STEP2_ONENEW=0 restores)"""
+        i = self.F.lab2i.get(lb)
+        if os.environ.get('STEP2_ONENEW', '1') != '1' or i is None or self.S[i].get('score') is None or not self.S[i]['reg']:
+            return Predict._pick(self, lb, av, nb, p)
+        noted = {who for kind, who, r, v in self.S[i]['nb']}
+        keep = []
+        for w in nb:
+            if w in noted or w in self.decided: keep.append(w); continue
+            sv = self.serves[i] if i < len(self.serves) else None
+            tl = None
+            for k in range(i, -1, -1):   # the trace's set for w just before serve i
+                if w in self.serves[k]['webs']:
+                    tl = set(self.serves[k]['left'][w]) | ({self.serves[k]['reg']} if k == i and self.serves[k]['reg'] else set())
+                    break
+            if tl is not None and len(tl) == 1 and self._rem(w, p) == tl: continue
+            keep.append(w)
+        return Predict._pick(self, lb, av, keep, p)
+
+    def _key(self, lb):
+        """the worklist tie-break ([cand+0x40]) at equal priority: a label the trace served has its own key (draw_map
+        current source, pass 4: local17#16 key 131 before _damage#23 key 103 at priority 46; the name's first key,
+        228 for _damage, put _damage#23 first and starved local17#16; g1d r1); otherwise its name's"""
+        if os.environ.get('STEP2_OWNKEY', '1') == '1':
+            j = self.F.lab2i.get(lb)
+            if j is not None and self.S[j].get('key') is not None and not is_cut(lb): return self.S[j]['key']
+        return self.keyof.get(self.name(lb), 0)
+
+    def _twin_free(self, tw):
+        """a trace label a predicted piece may take: not taken by this cut, and either a web this cut removes (the
+        compiler reuses a cut web's id for a piece of the same name: draw_map _draw_type#2a at pass 16, const 0#8 at
+        pass 7; STEP2_TWINREUSE=1, off by default: neutral on draw_map) or no live, decided or predicted piece"""
+        if tw in getattr(self, '_taken', ()): return False
+        if os.environ.get('STEP2_TWINREUSE', '0') == '1':
+            if tw in getattr(self, '_cutting', ()): return True
+            # an id freed by an earlier cut (the model's, or the trace's before the stepping: getattr _cutq) is free
+            # again once nothing alive holds it (draw_map const 0#9 [92..117] at pass 2)
+            if tw not in self.alive and (tw in getattr(self, '_cutall', ()) or tw in getattr(self, '_cutq0', ())): return True
+        return tw not in self.decided and tw not in self.alive and tw not in self._made
 
     def _pieces(self, w, wid, m, sm, order, num, p, carries):
         """the run_start components as pieces: each reference tuple goes to the run it falls in"""
@@ -559,6 +681,7 @@ class Step2(Predict):
             if cur is not None and ptr in aout and (ptr, 'out') in piece:
                 union(cur, piece[(ptr, 'out')])
         comp = {t: find(c) for t, c in comp.items()}
+        edgec = {find(piece[(b_, 'in')]) for p_, k_, b_ in m['starts'] if k_ == 'edge' and (b_, 'in') in piece}
         groups = collections.OrderedDict()
         for t, c in comp.items():
             groups.setdefault(c, []).append(t)
@@ -573,6 +696,23 @@ class Step2(Predict):
             ys = [y for y in xs if y[2] not in (355, 356)]
             for t, y in zip(byb.get(b, []), ys): wt.setdefault(t, []).append(y)
             loads[b] = [y for y in xs if y[2] in (355, 356)]
+        nm = name_of(w)
+        def reloaded(ts):
+            # a reload an earlier re-split put in front of the use defines the run: the piece is a reload and a use,
+            # not a lone use that goes to memory (draw_map current source, pass 14: _draw_type#5a's [101] and [106]
+            # pieces; g1d r1; off by default: draw_map +3, diplomacy_check -14; STEP2_RELOADPIECE=1)
+            if os.environ.get('STEP2_RELOADPIECE', '0') != '1': return False
+            pid = int(w.rsplit('#', 1)[1], 16) if '#' in w and not is_cut(w) else None
+            # the reload's destination is the parent web: its live id ([cand+0x1c]) when the parent is a trace web
+            isw = (lambda o: o.get('cid') == pid or o.get('cid') == wid) if pid is not None and os.environ.get('STEP2_RELOADCID', '1') == '1' \
+                else (lambda o: bool(o.get('label')) and name_of(o['label']) == nm)
+            for ptr in order:
+                sts = sm.get(ptr, ())
+                for i_, st in enumerate(sts):
+                    if st['op'] != 0x163 or not any(o['kind'] == 1 and isw(o) for o in st['dst']): continue
+                    nx = next((y for y in sts[i_ + 1:] if any(o['kind'] == 1 and o.get('label') and name_of(o['label']) == nm for o in y['src'] + y['dst'])), None)
+                    if nx is not None and nx['t'] in ts: return True
+            return False
         out = []
         n = 0
         livec = collections.defaultdict(set)
@@ -581,8 +721,18 @@ class Step2(Predict):
             R = {b for b, t, kd in refs if t in ts} - {65535}
             if not R: continue
             rr = [(b, t, kd) for b, t, kd in refs if t in ts]
-            if all(kd == 'd' for b, t, kd in rr): continue
-            if len(rr) < 2 and not any(kd == 'd' for b, t, kd in rr): continue
+            if all(kd == 'd' for b, t, kd in rr) and not (os.environ.get('STEP2_DEFSTORE', '1') == '1' and w.startswith('?') and
+                                                          any(y[2] == 356 for b in R for y in tref.get(b, ()))):
+                # a global's definition with its 0x164 store behind it is a piece (diplomacy_check pass 3: the global
+                # stores ?DiploScratchFA3C#14e [7], #14d [8], #149 [14], #148 [16]; g1d r1. For every web:
+                # pixel_to_tile 196 -> 192)
+                continue
+            if len(rr) < 2 and not any(kd == 'd' for b, t, kd in rr) and not reloaded(ts):
+                # a lone use goes to memory, unless the trace has that very piece at the next pass (diplomacy_check
+                # pass 2: single-use constant pieces const 0x20cc#142 [137], const 2#154 [144], ...; why the
+                # splitter keeps them is unread; g1d r1, STEP2_TWINKEEP=1: draw_map +9, diplomacy_check -30, off)
+                tw_ = self._tw.get((name_of(w), frozenset(R), p + 1))
+                if not (tw_ and os.environ.get('STEP2_TWINKEEP', '0') == '1' and self._twin_free(tw_)): continue
             n += 1
             lb = '%s@%d.%d' % (w, p, n)
             tr_ = {}
@@ -594,6 +744,7 @@ class Step2(Predict):
             Lb = (livec.get(c, set()) - R) - {65535}
             self._ptrefs[lb] = tr_
             self._made[lb] = dict(parent=w, R=R, L=Lb, tuples=set(ts))
+            if c in edgec: self._edge.add(lb)
             out.append(dict(label=lb, parent=w, R=R, L=Lb, refs=rr, trefs=tr_))
         # references gone to memory inside a piece's span stay the piece's (weight 0; the trace lists them in its R)
         inpc = set().union(*[pc['R'] | pc['L'] for pc in out]) if out else set()
@@ -604,24 +755,114 @@ class Step2(Predict):
                     pc['Z'] = pc.get('Z', set()) | {b}; break
         for pc in out:
             tw = self._tw.get((name_of(w), frozenset(pc['R']), p + 1))
-            if tw and tw not in self.decided and tw not in self.alive and tw not in self._made:
-                old = pc['label']; pc['label'] = tw
+            if not tw and os.environ.get('STEP2_TWINTUPLES', '1') == '1': tw = self._tw_tuples(pc, p)
+            if tw and self._twin_free(tw):
+                old = pc['label']; pc['label'] = tw; self._taken.add(tw)
                 self._ptrefs[tw] = self._ptrefs.pop(old); self._made[tw] = self._made.pop(old)
+                if old in self._edge: self._edge.discard(old); self._edge.add(tw)
         return out
+
+    def _tw_tuples(self, pc, p):
+        """a trace piece born at pass p + 1 with the predicted piece's reference tuples, under another name: the
+        piece's node can name a temporary (draw_map pass 10: the pieces of _source_x#32 / _source_y#33 over b50 / b53
+        are tmp212#14 / tmp17f#8; g1d r1)"""
+        L = self.L
+        if p >= len(L.passes): return None
+        ts = {t for b, t, kd in pc['refs']}
+        if not ts: return None
+        for lb, d in L.passes[p].items():
+            if is_cut(lb) or lb in self._made or lb not in self.F.lab2i: continue
+            if name_of(lb) == name_of(pc['parent']) and os.environ.get('STEP2_TWINTUPLES', '1') != 'all': continue
+            if p - 1 < len(L.passes) and p >= 1 and lb in L.passes[p - 1]: continue
+            if {t for b, t, kd in d['refs']} == ts: return lb
+        return None
 
     def _requeue(self, rest, flagged, p):
         """0x10717220's worklist order: flagged (revisited) pieces after the unvisited ones, the non-constants by weight
         (benefit, highest first), then the constants in the order they were put back"""
+        if os.environ.get('STEP2_REQUEUE', '1') == '1':
+            # read (g1d r1): a non-constant goes before the first flagged node whose weight is >= its own and before
+            # any flagged constant: ascending weight, the later flagged first among equals; a constant is appended at
+            # the end (draw_map pass 14: local6#d, local6#c, _current_pixel_y#2a (-2) before _draw_type#5a (0))
+            ft = getattr(self, '_flt', {})
+            nc = sorted([x for x in flagged if not x.startswith('const ')], key=lambda x: ((self.benefit(x, p) or 0), -ft.get(x, 0)))
+            cs = sorted([x for x in flagged if x.startswith('const ')], key=lambda x: ft.get(x, 0))
+            return list(rest) + nc + cs
         nc = sorted([x for x in flagged if not x.startswith('const ')], key=lambda x: -(self.benefit(x, p) or 0))
         return list(rest) + nc + [x for x in flagged if x.startswith('const ')]
 
+    def _push(self, lb, p, ben):
+        """0x1071715c (called by 0x1071700b when !(c+6 & 1)): weight + the load cost (0x10714c76 under /Ot: 1 for a
+        constant, 2 otherwise) > 0 and a copy-preference partner (list [+0x34]) whose register [+0x1c] is still in
+        the piece's set [+0x20], the strongest ([+8]) first: the set becomes that register and the weight 1. The
+        partners are not traced; their registers come from the trace's own preferences of the label (the pushed
+        serve's own note: draw_map const 0#19 ecx, diplomacy_check const 0#1c eax, const 0#147 ebx; g1d r1)
+        -> the register or None"""
+        fl = [f for q, f in self.pf.get(lb, ())]
+        if fl and lb not in self._made and (fl[-1] >> 16) & 1: return None
+        if lb in self._edge: return None
+        if ben + (1 if lb.startswith('const ') else 2) <= 0: return None
+        pref = collections.Counter()
+        for j, s_ in enumerate(self.S):
+            if s_['label'] == lb:
+                for r, v in (s_.get('own') or {}).items(): pref[r] = max(pref[r], v)
+        for r, v in (self.F.pref.get(lb) or {}).items(): pref[r] = max(pref[r], v)
+        rem = set(self._rem(lb, p))
+        if os.environ.get('STEP2_PUSHAV', '1') == '1':
+            # the trace's own pushed serve of the label in this pass: its one register was in the set (the model's
+            # Live-based set can have lost it: diplomacy_check pass 43, const 0#1c eax, const 0#147 ebx)
+            for k, s_ in enumerate(self.S):
+                if s_['label'] == lb and s_['npass'] == p and s_['reg'] and len(s_.get('avail') or ()) == 1: rem |= set(s_['avail'])
+        c = [(v, r) for r, v in pref.items() if r in rem and v > 0]
+        if not c: return None
+        return max(c, key=lambda x: (x[0], -ORDER.index(x[1]) if x[1] in ORDER else 0))[1]
+
+    def _revisit_marks(self, w, p):
+        """the markers of a no-register revisit split (read, g1d r1): without +6 & 1, 0x1074ffbb puts a single-web
+        marker at the top of every block of the web's range it is live into ([b+0x40]); with it, 0x10724dc7 finds the
+        web's edge reloads (0x163, destination [op+0x11] & 0x80), deletes them and puts the marker at the top of each
+        successor of their block that the web is live into. -> {('start', block number)}"""
+        stm, succ, order, T0, num = self.stm_at(p)
+        ev, lin, lout = self.web_live(w, p)
+        fl = [f for q, f in self.pf.get(w, ()) if q <= p] or [f for q, f in self.pf.get(w, ())]
+        f6 = ((fl[-1] >> 16) & 1) if fl and w not in self._made else (w in self._edge)
+        wid = int(w.rsplit('#', 1)[1], 16) if '#' in w and not is_cut(w) else None
+        # the operand's web id ([cand+0x1c]) is the live one; its label is the tracer's name for the node pointer
+        mine = (lambda o: o.get('cid') == wid) if wid is not None and os.environ.get('STEP2_REVCID', '1') == '1' else \
+               (lambda o: bool(o.get('label')) and name_of(o['label']) == name_of(w))
+        if f6:
+            mk = set()
+            for ptr in order:
+                for st in stm.get(ptr, ()):
+                    # the operand labels of the edge blocks are often a reused pointer's older name: match the name,
+                    # the web is the one live into the successor
+                    if st['op'] == 0x163 and any(o['kind'] == 1 and o['fl'] & 0x8000 and mine(o) for o in st['dst']):
+                        for q in succ.get(ptr, ()):
+                            if q in lin: mk.add(('start', num[q]))
+            if mk: return mk
+            # no edge reload found (the edge blocks' operand labels are unreliable): the per-web path as before,
+            # unless STEP2_REVCUT=all (every live-in block, as 0x1074ffbb)
+            if os.environ.get('STEP2_REVCUT', '1') != 'all': return None
+        return {('start', num[ptr]) for ptr in lin if ptr in num}
+
     def _splittable(self, lb, p):
-        """0x1071700b's split test, approximated: the piece's first and last blocks differ ([+0x28] != [+0x30]; the
-        [+6] & 1 and [+7] terms are not modelled)"""
+        """0x1071700b's split test: [+6] & 1 (the weight pass 0x1071431d sets it at a 0x163 reload whose destination
+        has [op+0x11] & 0x80, which only the edge reloads of 0x10711a56 set), or the first and last blocks differ
+        ([+0x28] != [+0x30], approximated as references in >= 2 blocks) and byte [+7] > 0 (one per source operand in a
+        0x164 store tuple, and per flagged use passing 0x107142f8). A trace web: its own pick flags; a predicted piece:
+        run_start's edge starts and its 0x164 references (g1d r1; draw_map's 10 flagged no-register revisits: 10/10,
+        the blocks-only test 7/10)"""
         if lb in self.nosplit: return False
         x = self.L.web(lb, p - 1)
         bs = {b for b, t, kd in x[1]['refs']} - {65535} if x else set()
-        return len(bs) >= 2
+        if os.environ.get('STEP2_SPLITTEST', '1') == '0': return len(bs) >= 2
+        fl = [f for q, f in self.pf.get(lb, ()) if q <= p] or [f for q, f in self.pf.get(lb, ())]
+        if fl and lb not in self._made:
+            f6 = (fl[-1] >> 16) & 1; f7 = (fl[-1] >> 24) & 0xff
+        else:
+            f6 = lb in self._edge
+            f7 = sum(1 for xs in self.trefs(lb, p).values() for y in xs if y[2] == 356)
+        return bool(f6 or (len(bs) >= 2 and f7 > 0))
 
     def force_cut(self, w, R, P, p):
         """a split delta: web w cut at the boundary of blocks R (a start marker on each block of R entered from outside, an end marker on each block of R left to outside) at the
@@ -695,6 +936,14 @@ class Step2(Predict):
             prio += n * f * max(0, w)
         for b in pc['L']:
             prio -= self.nb_cur.get(b, 1) * self.f_cur.get(b, 1)
+        if os.environ.get('STEP2_TWINW', '1') == '1' and not is_cut(pc['label']):
+            # a twin of a trace piece: the trace's own weighting of it at this pass (draw_map current source, pass 8:
+            # const 0#43 [89-91] weighs 2 in the trace, -1 from the parent's split weights; its last-register note on
+            # local304#4f then moves that serve from edi to ebx as traced; g1d r1)
+            bs = [b for b in self.F.passes.get(p, ()) if pc['label'] in b.get('ben', {})]
+            if bs: ben = sum(b['ben'][pc['label']] for b in bs)
+            js = [j for j, s_ in enumerate(self.S) if s_['label'] == pc['label'] and s_['npass'] == p and s_.get('prio') is not None]
+            if js: prio = self.S[js[0]]['prio']
         self.P[(p, pc['label'])] = prio; self._pq[pc['label']].append(p)
         self._ben_new = getattr(self, '_ben_new', {}); self._ben_new[pc['label']] = ben
 
@@ -736,26 +985,70 @@ class Step2(Predict):
         for i, t in enumerate(self.flat[:div]):
             if S[i]['split']:
                 for lb, _, _ in t.get('cuts', ()): cutq[lb] = max(cutq.get(lb, 0), S[i]['npass'])
+        if os.environ.get('STEP2_BATCHCUT', '1') == '1':
+            # every web of a traced re-split batch (sx/bt, s2['batches']) is cut there, the no-register revisit
+            # batches (0x10724dc7 / 0x1074ffbb, no markers logged) included (diplomacy_check pass 38: 60 webs of
+            # earlier passes, never served, stayed alive in the worklist; g1d r1)
+            for k, labs in self.s2.get('batches', ()):
+                if 0 <= k < div:
+                    for lb in labs: cutq[lb] = max(cutq.get(lb, 0), S[k]['npass'])
         reuse = os.environ.get('STEP2_REUSE', '1') == '1'
+        # a weighed web that never entered the worklist (no 0x15922 insertion in the trace: diplomacy_check's
+        # ?DiploScratch* globals, sym603#82) is no candidate (s2['ins'], g1d addpf.py; STEP2_INS=0 restores)
+        insd = self.s2.get('ins') if os.environ.get('STEP2_INS', '1') == '1' else None
+        self._cutq = {lb: q for lb, q in cutq.items() if any(lb in L.passes[k] for k in range(q, min(p, len(L.passes))))}
+        self._cutq0 = {lb for lb in cutq if lb not in self._cutq}
+        for lb in self._cutq: self.rem.pop(lb, None)
         for k in range(min(p, len(L.passes))):
             for lb in L.passes[k]:
                 if lb in F.lab2i or lb in decided or lb in alive: continue
                 if lb in cutq and (not reuse or k + 1 <= cutq[lb]): continue
+                # (and after its last traced cut: a reused id weighed again need not be a candidate again,
+                # diplomacy_check ?DiploScratchFA60#a: inserted at 3, cut at 17, weighed at 39, never inserted again)
+                if insd is not None and not any(cutq.get(lb, 0) < q <= p for q in insd.get(lb, ())): continue
                 if self.prio(lb, p) is None: continue
                 alive.add(lb); work.append(lb)
         out = []
         revisit = os.environ.get('STEP2_REVISIT', '1') == '1'
-        if not hasattr(self, 'flag40'): self.flag40 = set(); self.nosplit = set()
+        if not hasattr(self, 'flag40'): self.flag40 = set(); self.nosplit = set(); self.pushed = set(); self._flt = {}
+        if revisit and os.environ.get('STEP2_FLAGGED', '1') == '1' and self.s2.get('pflags'):
+            # the trace's worklist at the divergence keeps the pieces a first no-register visit put back flagged
+            # (0x1071700b: +5 |= 0x40, 0x10717220), across pass ends: a pick before it with no register, no split,
+            # no 0x40 yet, that the trace picks again or cuts in a batch later and not before the divergence
+            # (diplomacy_check pass 38: ?DiploScratchFA4C#140, flagged at an earlier pass, is the revisit that ends
+            # it; the model had it decided; g1d r1)
+            pfl = self.s2['pflags']; bats = self.s2.get('batches', ())
+            for i in range(min(div, len(pfl))):
+                lb = S[i]['label']
+                if S[i]['reg'] is not None or S[i]['split'] or (pfl[i][1] >> 8) & 0x40 or lb in alive and lb not in decided: continue
+                if any(S[j]['label'] == lb for j in range(i + 1, div)) or any(i <= k < div and lb in l for k, l in bats): continue
+                if not (any(S[j]['label'] == lb for j in range(div, len(S))) or any(k >= div and lb in l for k, l in bats)): continue
+                decided.discard(lb); self.flag40.add(lb); alive.add(lb); self._flt[lb] = i
+                if lb not in work: work.append(lb)
+            self.alive = alive
+        if os.environ.get('STEP2_REINS', '1') == '1' and self.s2.get('ins'):
+            # a label picked before the divergence and inserted into the worklist again after its last pick is a new
+            # web under a reused id (diplomacy_check const 0#130: picked at passes 22 and 41, inserted at 42, the
+            # first serve of pass 43; g1d r1)
+            insd_ = self.s2['ins']; lastp = {}
+            for i in range(div): lastp[S[i]['label']] = S[i]['npass']
+            for lb, q0 in lastp.items():
+                if lb in decided and any(q0 < q <= p for q in insd_.get(lb, ())):
+                    decided.discard(lb); alive.add(lb); self.reg.pop(lb, None); self.rem.pop(lb, None)
+                    self.flag40.discard(lb)
+                    self._cutq[lb] = max(self._cutq.get(lb, 0), q0)   # its register set: the logs after the re-insertion
+                    if lb not in work: work.append(lb)
+            self.alive = alive
         for lb, R, P in self.dsplit:
             if lb not in work or lb in decided: continue
             pcs = self.force_cut(lb, set(R), P, p)
             if pcs is None: continue
             work = [w for w in work if w != lb] + [pc['label'] for pc in pcs]
-            alive = (alive | {pc['label'] for pc in pcs}) - {lb}
+            alive = (alive - {lb}) | {pc['label'] for pc in pcs}
             self.alive = alive
         while p <= last_pass:
             order = sorted(work, key=lambda lb: (-(self.prio(lb, p) if self.prio(lb, p) is not None else -10 ** 6),
-                                                 -self.keyof.get(self.name(lb), 0)))
+                                                 -self._key(lb)))
             trig = None
             if revisit:
                 order = self._requeue([lb for lb in order if lb not in self.flag40], [lb for lb in order if lb in self.flag40], p)
@@ -763,19 +1056,28 @@ class Step2(Predict):
             while k_ < len(order):
                 lb = order[k_]; k_ += 1
                 ben = self.benefit(lb, p); av = self._avail(lb, p) if ben > 0 else []
+                if not av and revisit and lb not in self.pushed and os.environ.get('STEP2_PUSH', '1') == '1':
+                    r_ = self._push(lb, p, ben)
+                    if r_:
+                        # 0x1071715c: weight 1, the one register, back at the worklist head: served again at once
+                        self.pushed.add(lb)
+                        out.append(dict(npass=p, label=lb, reg=None, split=False, prio=self.prio(lb, p), benefit=ben))
+                        self.events.append((p, 'push', lb, r_))
+                        av = [r_]; ben = 1
                 if not av and revisit:
                     # 0x1071700b, the no-register path: a first visit goes back into the worklist flagged (+5 |= 0x40),
                     # after the unvisited pieces (0x10717220); a flagged piece's visit re-splits it when it can be split,
                     # with every later flagged piece of the same kind (constant or not) that can be, else it is memory
                     if lb not in self.flag40 and k_ < len(order):
-                        self.flag40.add(lb)
+                        self.flag40.add(lb); self._flt[lb] = len(S) + len(self._flt)
                         order = order[:k_] + self._requeue([x for x in order[k_:] if x not in self.flag40],
                                                            [x for x in order[k_:] if x in self.flag40] + [lb], p)
                         out.append(dict(npass=p, label=lb, reg=None, split=False, prio=self.prio(lb, p), benefit=ben))
                         continue
                     if self._splittable(lb, p):
                         cst = lb.startswith('const ')
-                        batch = list(dict.fromkeys([lb] + [x for x in order[k_:] if x in self.flag40 and x.startswith('const ') == cst and self._splittable(x, p)]))
+                        wle0 = (lambda x: (self.benefit(x, p) or 0) <= 0) if os.environ.get('STEP2_REVW', '1') == '1' else (lambda x: True)
+                        batch = list(dict.fromkeys([lb] + [x for x in order[k_:] if x in self.flag40 and x.startswith('const ') == cst and wle0(x) and self._splittable(x, p)]))
                         o = dict(npass=p, label=lb, reg=None, split=True, prio=self.prio(lb, p), benefit=ben,
                                  starved=list(batch), walk=[], batch=batch, revisit=True)
                         out.append(o); decided.add(lb)
@@ -793,7 +1095,22 @@ class Step2(Predict):
                 inter = lambda w: ((lb, w) in self.tconf) if (known and not is_cut(w) and w in self.tlabels) else L.interferes(lb, w, p - 1)
                 nb = [w for w in alive if w != lb and (w not in decided or self.reg.get(w) is None) and inter(w)]
                 r = self._pick(lb, av, nb, p)
+                if os.environ.get('STEP2_REMFIRST', '1') == '1':
+                    # the neighbours' sets before this serve is decided (else _rem, first called below, already takes
+                    # r out of a web whose set is computed from the commits and the starve is missed; g1d r1)
+                    for w in nb: self._rem(w, p)
                 self.reg[lb] = r; decided.add(lb)
+                jl = F.lab2i.get(lb)
+                if jl is not None and r and r == S[jl]['reg'] and os.environ.get('STEP2_REMLIVE', '1') == '1':
+                    # Predict._rem gives a later trace piece back a register an earlier trace serve holds while the
+                    # model has not decided it; once it is decided with that register, take it out again (it is no
+                    # neighbour by the trace's commit lists, so the starve loop does not; diplomacy_check
+                    # _regions#75 kept tmpb3f#cd's ecx; g1d r1)
+                    for w, x in self.rem.items():
+                        jw = F.lab2i.get(w)
+                        if jw is not None and jw > jl and S[jw]['reg'] and r in x and r not in S[jw]['avail'] and w not in decided \
+                                and L.interferes(w, lb, p - 1):
+                            x.discard(r)
                 starved = []
                 for w in nb:
                     x = self._rem(w, p)
@@ -817,8 +1134,18 @@ class Step2(Predict):
             cut = set(trig[1]) | set(trig[3])
             carried_over = [lb for lb in order if lb not in decided and lb not in cut]
             self._part = p - 1
-            pieces = self.cut2(trig[1], trig[2], p, self._class(trig[0]), batch=trig[3])
+            rev = bool(out and out[-1].get('revisit')) and os.environ.get('STEP2_REVCUT', '1') == '1'
+            if rev:
+                self._force = {w: mk for w, mk in ((w, self._revisit_marks(w, p)) for w in trig[3]) if mk is not None}
+            try:
+                pieces = self.cut2(trig[1], trig[2], p, self._class(trig[0]), batch=trig[3])
+            finally:
+                if rev: self._force = {}
             self._recount(cut, pieces, p)
+            for pc in pieces:   # a reused label is a new piece: unvisited, undecided
+                if pc['label'] in cut:
+                    decided.discard(pc['label']); self.flag40.discard(pc['label']); self.nosplit.discard(pc['label'])
+                    self.pushed.discard(pc['label']); self.reg.pop(pc['label'], None); self.rem.pop(pc['label'], None)
             if out and out[-1].get('revisit'):
                 # a revisit cut that gives a piece its parent's references back has not split it: memory next time
                 for pc in pieces:
@@ -829,7 +1156,7 @@ class Step2(Predict):
                 self.events.append((p, 'prio', pc['label'], self.P.get((p + 1, pc['label'])), self._ben_new.get(pc['label']),
                                     [(b, self.nb_cur.get(b), self.f_cur.get(b), sum(x[0] for x in pc['trefs'].get(b, []))) for b in sorted(pc['R'])], sorted(pc['L']), sorted(pc.get('Z', ()))))
             work = carried_over + [pc['label'] for pc in pieces]
-            alive = (alive | {pc['label'] for pc in pieces}) - cut
+            alive = (alive - cut) | {pc['label'] for pc in pieces}
             self.alive = alive
             p += 1
         return out
@@ -990,10 +1317,16 @@ def cmd_trace(a):
     log = pwlog.run(a.lane, a.unit, a.addr, a.tag, a.src, True)
     d = pwlog.parse(log); d['col'] = resplit.collect(log, order=True)
     g = []; k = -1; xf = []; names = {}
+    # the worklist state step 2 reads at a divergence (g1d r1): each pick's flags [cand+4], each re-split's batch
+    # (sx/bt) and the weight passes each web was inserted into the worklist at (0x15922)
+    pf = []; bat = []; ins = {}; npass = 0
     for name, v in T.parse(log):
+        if name == 'class': npass += 1
+        elif name == 'sx': bat.append((k, []))
+        elif name == 'bt' and bat: bat[-1][1].append(names.get(v[0], '?%x' % (v[0] or 0)))
         if name in ('refd', 'refs'): T.label(T.Cand(v[3:]), names)
-        elif name == 'ins': T.label(T.Cand(v[1:]), names)
-        if name == 'pick': k += 1; T.label(T.Cand(v), names)
+        elif name == 'ins': ins.setdefault(T.label(T.Cand(v[1:]), names), []).append(npass)
+        if name == 'pick': k += 1; c_ = T.Cand(v); pf.append((T.label(c_, names), c_.flags or 0))
         elif name == 'aG' and k >= 0:
             cp, tp, op, f10, blk, c14, c28, c64, c90 = (list(v) + [None] * 9)[:9]
             g.append(dict(serve=k, cand=cp, t=tp, op=(op or 0) & 0xffff, flag=((f10 or 0) >> 16) & 0xff,
@@ -1001,7 +1334,7 @@ def cmd_trace(a):
                           c14=c14 or 0, c28=c28 or 0))
         elif name == 'xF' and k >= 0:
             xf.append(dict(serve=k, t=v[0], web=T.label(T.Cand(v[2:]), names)))
-    d['gates'] = g; d['xf'] = xf
+    d['gates'] = g; d['xf'] = xf; d['pflags'] = pf; d['batches'] = bat; d['ins'] = ins
     out = log[:-4] + '.s2.pkl'
     pickle.dump(d, open(out, 'wb'))
     print('%s: %d serves, %d gate records, %d at demand = regs, %d post-pass operand transforms' % (out, len(d['serves']), len(g), sum(1 for x in g if x['demand'] == x['regs']), len(xf)))
@@ -1016,6 +1349,9 @@ def match_trace(tr, s2, step, made, i0, regonly=True):
         lb = o['label']
         if lb in made and is_cut(lb): lb = (name_of(made[lb]['parent']), frozenset(made[lb]['R']))
         stepped[lb].append(o)
+    if regonly:   # a pushed piece (0x1071715c) is picked twice: the no-register visit is not a register serve
+        for lb, xs in stepped.items():
+            stepped[lb] = [o for j, o in enumerate(xs) if o['reg'] or not any(y['reg'] and y['npass'] == o['npass'] for y in xs[j + 1:])]
     used = collections.Counter(); ok = bad = miss = 0; bads = []; misses = []
     for i in range(i0, len(S)):
         lb = S[i]['label']

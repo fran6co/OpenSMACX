@@ -21253,3 +21253,149 @@ are pass-history (G1) facts:
   at 0x6266D1 but the loop's pointer/y/minimum registers rotate (33-40); volatile on the test only: 9.
 - **veh_draw (3).** `faction != global` 4; volatile global read 39.
 - **Video::decode_frame (4).** Not re-screened beyond the dead-local sweeps (re-split copies through ebp, §102.9).
+
+### 125 g1d r1: the piece builder has no constant rule; draw_map's constant arms are the per-web placer on a starved reused id; the no-register path read out (split test, push-to-head, flagged re-insert order, the revisit splitters); the trace's worklist state in step 2 (g1d r1, 2026-12-07) **[read: RTM 0x10723db6 (splitter walk), 0x107240bd (fixpoints), 0x10724278 (piece nodes), 0x107251b9, 0x1071700b, 0x1071715c, 0x10714c76, 0x10717220, 0x10724dc7, 0x1074ffbb, 0x1071431d (the +6 / +7 writers); traced: g1d/r1/py/pbtrace.py (ab/ac 0x24178/0x241e2 dataflow sets per block and batch bit, wr 0x23bec, pf 0x24482 + step2 records) on draw_map with the census-r2 source (lane 2, `l2/trace/g1dm1.*`) and the current source (lane 5, `l5/trace/g1dmc.*`), pixel_to_tile current (lane 0, `l0/trace/g1dptc.*`); tracecorpus + corpus of the current mapwin.cpp (lanes 3-4, `g1d/r1/cur/mapwin`); s2 pickles with pick flags, batches and insertions (`*.s2f.pkl`, `g1d/r1/addpf.py`); step2 check / solve / twins2; dslevers levers + screen (FE_SLIM=0, lanes 0-5) on draw_map (66 variants) and pixel_to_tile (26); no src change lands]**
+
+**The piece builder (read).** Nothing in it depends on the web kind (g1c's open question):
+- 0x10723db6 (backward per block, per batch bit): `up` [+0x30], `seen` [+0x34], `last` [+0x2c] as §102.27, plus
+  [+0x50] (a marker carrying the web with no definition or `[op+0x11] & 0x10` use above it; also a kind-2 operand
+  whose base is the web) and [+0x54] (definitions, 0x10-flagged uses). Returns the OR of the batch definitions' [op+0xc].
+- 0x107240bd: live and avail as modelled; when the walk returned non-zero, a third backward fixpoint
+  in = [+0x50] | (out & ~[+0x54]), out left in [+0x50] (its consumer is not read; 0x10724278 does not use it).
+- 0x10724278: per web, its blocks [w+0x28] .. [w+0x30] in list order: an entry node joins each predecessor's exit
+  node already made; a transparent block's exit joins its successors' entry nodes (back edges). Plain union-find.
+
+**draw_map's constant arms are the per-web placer's.** Traced at the pass-7 re-split (batch = const 0#21 alone):
+`seen` at b78, b85, b88 (below their uses) and b89 (above its use), all `single(1072597b / 10725c44)` markers: the
+trigger _dy#1c starves const 0#21. The model had it as a walk-batch web only (one piece over b72-91). Causes, fixed:
+- `_rem` of a reused id took the old web's history (its first logged set; the pass-5 commit of _old_y#f took ebx).
+  Now its logged set after the cut and later commits only (`STEP2_REUSE_REM`); and the neighbours' sets are taken
+  before the serve is marked decided (`STEP2_REMFIRST`; else `_rem` removed the serve's own register first).
+- the placer's register of a reload tuple: _dy#1c's 0x163 reload at b78's end is no weight-pass reference, so ebx
+  stayed free (`Step2._regof`: the operand's own label's register, `STEP2_REGOF_LABEL`).
+P7 twins / new / missed 2/1/4 -> 6/1/0.
+- A reload put in front of a run carries the parent's label: it is the definition of the piece whose use follows
+  (`web_live`, `STEP2_RELOADDEF`; draw_map P8: the walk of tmp1a1#44 no longer carries const 0#1d, the trigger is
+  tmp55e#7c as traced); a piece of a reload and one use is kept (`_pieces`, `STEP2_RELOADPIECE`, off: draw_map +3, diplomacy_check -14).
+- An operand label is the tracer's name for a node pointer; a reused pointer carries an older name. Label matches count
+  inside the web's blocks only (`STEP2_LABELSPAN`; draw_map current source P14: `const 0#1c` on b88 operands made
+  const 0#31's walk end the pass).
+- A predicted piece with the reference tuples of a trace piece born at the next pass under another name takes its
+  label (`_tw_tuples`, `STEP2_TWINTUPLES`; _source_x#32 / _source_y#33 -> tmp212#14 / tmp17f#8). Same-name tuple twins
+  (`=all`) and reused ids as twins (`STEP2_REBORN2`, `STEP2_TWINREUSE`) are refuted (with every other fix: draw_map 686 -> 645, diplomacy_check 2137 -> 2121).
+- A predicted piece that is a twin of a trace piece takes the trace's own weighting of it at that pass (benefit from
+  the weight table, priority from its serve in that pass; `STEP2_TWINW`): draw_map current pass 8, const 0#43
+  [89-91] weighs 2 in the trace and -1 from its parent's split weights, and its last-register note moves
+  local304#4f from edi to ebx as traced.
+- A lone use whose group the model sends to memory is kept as a piece when the trace has that very piece (name,
+  blocks) at the next pass (`STEP2_TWINKEEP`). This is a trace input, not a read rule: diplomacy_check's pass-2 cut
+  keeps single-use constant pieces (const 0x20cc#142 [137], const 2#154 [144], const 0x400000#149 [15], ...) and why
+  the splitter keeps them is unread. P2 twins / new / missed 72 / 6 / 21 -> 88 / 6 / 5, but served outcomes
+  draw_map 698 -> 707, diplomacy_check 2273 -> 2243: off by default.
+- The worklist tie-break at equal priority is the label's own key [cand+0x40] when the trace served it
+  (`Step2._key`, `STEP2_OWNKEY`; current draw_map P4: local17#16 key 131 before _damage#23 key 103).
+
+**The no-register path 0x1071700b (read, modelled).**
+- Split test: `+6 & 1` or (first block != last block and `+7` > 0). The weight pass 0x1071431d sets `+6 |= 1` at a
+  0x163 tuple whose destination has `[op+0x11] & 0x80`, which only the edge reloads of 0x10711a56 set (0x10711d16 /
+  0x10711d71); `+7` counts source operands in 0x164 stores (0x10714599) and flagged uses passing 0x107142f8
+  (0x107145df). `Step2._splittable` uses the trace's pick flags for a trace web, run_start's edge starts and its 0x164
+  references for a predicted piece (`STEP2_SPLITTEST`). draw_map's 10 flagged revisits: 10/10 (blocks-only 7/10).
+- 0x1071715c, first, when `!(c+6 & 1)`: weight + the load cost (0x10714c76 under /Ot: 1 constant, 2 otherwise) > 0
+  and a copy-preference partner (list [+0x34]) whose register [+0x1c] is in the set [+0x20], strongest [+8] first:
+  the set becomes that register, weight 1, back at the head, served at once. Traced: draw_map const 0#19 (current:
+  const 0#24) ecx, diplomacy_check const 0#1c eax and const 0#147 ebx. `Step2._push` (partners from the label's own
+  preference notes, `STEP2_PUSH`); match_trace ignores the pushed piece's no-register visit. The trace's own pushed
+  serve (one available register) adds that register to the set the push tests (`STEP2_PUSHAV`; the Live-based set
+  had lost eax for diplomacy_check const 0#1c at pass 43).
+- 0x10717220 (re-insert of a first visit): a constant is appended at the end; a non-constant goes before the first
+  flagged node whose weight is >= its own and before any flagged constant. So the flagged region is ascending
+  weight, the later flagged first among equals, constants FIFO after (draw_map P14: local6#d, local6#c,
+  _current_pixel_y#2a (-2) before _draw_type#5a (0); diplomacy_check P41: the six -4 pieces in reverse flagging
+  order). `_requeue` (`STEP2_REQUEUE`; was: highest weight first).
+- The batch: every later worklist piece with weight <= 0, the same constant-ness, flag 0x40 and a passing split
+  test (`STEP2_REVW` adds the weight test). The splitters: 0x1074ffbb (no `+6 & 1`) puts a single-web marker at the
+  top of every block of the web's range it is live into ([b+0x40]); 0x10724dc7 (`+6 & 1`) finds the web's edge
+  reloads, deletes them and puts the marker at the top of each successor of their block that the web is live into.
+  `_revisit_marks` (`STEP2_REVCUT`); the edge blocks' operand labels are mostly a reused pointer's older name, so for
+  `+6 & 1` webs with no reload found the per-web path stays (`=all` uses every live-in block: draw_map +4,
+  diplomacy_check -33). diplomacy_check P38: the model's batch is the traced 27 webs exactly.
+
+**The trace's worklist at the divergence (s2f pickles: `addpf.py S2 LOG OUT`).** `pflags` (each pick's [cand+4]),
+`batches` (sx/bt: every web each re-split cut), `ins` (0x15922 worklist insertions per weight pass).
+- `STEP2_BATCHCUT`: every traced batch web is cut there (the revisit batches log no markers).
+- `STEP2_INS`: a weighed web never inserted is no candidate (diplomacy_check's ?DiploScratch* globals, sym603#82
+  stayed alive and served in every later pass).
+- `STEP2_FLAGGED`: a first no-register visit before the divergence that the trace picks again or cuts later is in
+  the worklist flagged (diplomacy_check P38's trigger ?DiploScratchFA4C#140 was flagged at an earlier pass).
+- A reused id weighed again after its cut is a candidate only if inserted again after the cut (?DiploScratchFA60#a:
+  inserted at 3, cut at 17, weighed at 39, never inserted again); a label picked before the divergence and inserted
+  again after its last pick is a new web (`STEP2_REINS`; const 0#130, the first serve of pass 43), its register set
+  from the logs after the re-insertion, else Predict's rule (`STEP2_REUSE_FRESH`).
+- A label picked several times has, at a pass where the trace picks it, that pick's benefit (`STEP2_BENPICK`;
+  const 4#74 weighs 2 at its pass-43 revisit, -13 at its first pick).
+
+**diplomacy_check from pass 1 (first divergences, fixed in order).**
+- The pass-1 walk post-pass kept _faction#2c in the batch: its benefit was taken from its pass-25 serve (0), so it was
+  not in Z. A label the trace serves at a later pass now has its weighting at or before the stepped pass
+  (`Step2.benefit`, `STEP2_BENPASS`). The pass-1 batch is the traced 31 webs.
+- _regions#75 (P2) got ecx: Predict._rem gives a later trace piece back the register of an earlier trace serve the model
+  has not decided yet (tmpb3f#cd); computed early (the REMFIRST prefetch makes that common), the cached set kept ecx
+  after tmpb3f#cd took it, and the trace's commit lists do not make them neighbours. Deciding a piece with its traced
+  register now takes that register out of the later trace pieces it interferes with that the trace did not give it
+  (`STEP2_REMLIVE`; recomputing the set on every change instead cost draw_map 683 -> 652).
+- tmp10cd#151 (P3) took edi for esi: four ?DiploScratch globals were down to {esi} in the trace too, and its score
+  has no note for them; Predict._pick's "newly down to one register" bonus counted them. A neighbour the trace logged
+  with the same single register and did not note is not counted (`Step2._pick`, `STEP2_ONENEW`).
+- The pass-3 cut missed four single-block pieces of ?DiploScratchFA3C (a definition and its 0x164 store each): a
+  global's definition with its store behind it is a piece (`STEP2_DEFSTORE`; for every web, pixel_to_tile 196 -> 192).
+  P3 twins / missed 5 / 7 -> 11 / 1. The next divergence is the pass-2 region cut (72 twins, 6 new, 21 missed).
+
+**Served outcomes (`step2.py check`, every starting pass).** census-r2 source (g1b's traces, s2f):
+
+| change | pixel_to_tile | draw_map | diplomacy_check |
+|---|---|---|---|
+| g1c | 196/204 | 623/742 | 2081/3416 |
+| reused-id `_rem` + REMFIRST | 196 | 638 | 2077 |
+| + reload register in the placer | 196 | 650 | 2083 |
+| + split test, push-to-head | 196 | 650 | 2083 |
+| + reload definitions | 196 | 656 | 2071 |
+| + tuple twins | 196 | 678 | 2089 |
+| + batch cuts, insertions | 196 | 678 | 2127 |
+| + flagged worklist | 196 | 679 | 2152 |
+| + requeue order, label span, push matching, own key, revisit splitters | 196 | 683 | 2151 |
+| + benefit at the stepped pass, REMLIVE, ONENEW, global def+store pieces | 196 | 686 | 2177 |
+| + twin weights | 196 | 698 | 2273 |
+| + re-insertions, pick benefits | 196 | 698 | 2294 |
+| + the pushed serve's register (final defaults) | 196 | 699 | 2301 |
+
+Current source (7e7c54227c; draw_map 194 rows, pixel_to_tile 111): draw_map 658/701 -> 682/701, pixel_to_tile
+196/204. diplomacy_check from pass 1: 167 -> 179/247, agreeing through serve 48 (was 11).
+
+Cut accuracy (twins2 twins / new / missed): draw_map census-r2 24/16/19 -> 35/12/8, current 37/5/10 -> 38/7/9;
+diplomacy_check 305/74/314 (g1c) -> 379/131/240.
+
+**Solve and screens.** `step2.py solve` with the corrected model reaches the same best sets as g1c: draw_map 60/66
+(`prio tmp38e#54 -51`, alt `+ prio local15#10 +10`), pixel_to_tile 16/22 (`prio sym23#7 +43`, alts with sym23#15 /
+tmp163#2e), on both sources. dslevers --wide (merge,unpad,inline,hoist,dename,own, radius 3) on the current source:
+draw_map 66 variants, best 194 = base (23 do not compile: unpad of a still-used local); pixel_to_tile 26, best 111 =
+base. diplomacy_check (census-r2 = current faction.cpp): the older model's best set is `split tmp1039#f4` at b78-80
+(lines 2192-2196, 121/123), a middle one `prio tmpfb6#ef -37` (131/135, screened before by dl / ap), the twin-weight
+model `drop _near_y#42` (140/145: near_y of the else-branch loop, lines 2233-2238, out of a register; alts with
+`prio local6a5#92`; the final model gives the same set). dslevers on `split tmp1039#f4; prio tmpfb6#ef -37; prio tmp1039#f4 -16` (62 variants) and on
+`drop _near_y#42; prio local6a5#92 +6 / -12` (43): best 227 = base both. Nothing lands; no src change.
+
+**Open.**
+- diplomacy_check from pass 1 now agrees through serve 48; the next error is the pass-2 region cut (72 twins / 6 new /
+  21 missed; 16 of the missed are single-use pieces the model sends to memory, see STEP2_TWINKEEP). Its pattern: after the cut the weighting has new references at b244 and b339, the op-0x12 tuples
+  `tmpf2x = op(tmp9a0 / tmp9a2 / _faction)` (lines 330, 456). The statements were there at pass 2 (s2 records) but the
+  pass-1 weighting has no reference of tmp9a0#a7 / tmp9a2#a9 / _faction#2c in those blocks, only tmpf20#e7's copy; once
+  tmpf20/22/24 are cut, the trace's pieces tmp9a0#96 / tmp9a2#c7 / _faction#1a include b244 and b339 and tmpf2x get
+  single-block pieces there. The op-0x12 tuples are not in b244's pass-1 statement records (only the copies
+  `tmp11c1 = tmpf22` etc.): they appear after the pass-1 re-split / pass-1 serving. Leads (partly read):
+  0x10712240 is a tuple rewriter switching on the op (jump table 0x10712b48) that writes op 0x12 at 0x107124b5; it is
+  reached through 0x107121d7 <- 0x1071205b from the memory path 0x10715583 (a web sent to memory) and from
+  0x10717782 / 0x10721174. The weight pass tests op-0x12 definitions with 0x10715275 (0x10714895).
+- 0x10724dc7's markers need the edge reloads; the s2 records of the edge blocks (65535) carry other webs' ids (the
+  statement lists merge several re-splits): log the edge reload's node at 0x10711d16 to place them.
+- draw_map current source: P7 (local304#4f ebx->edi, const 0#31) and P9 (tmp3c8#8 [18] for the model's [18, 23]).
