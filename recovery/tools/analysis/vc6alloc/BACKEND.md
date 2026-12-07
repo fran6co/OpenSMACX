@@ -21142,3 +21142,80 @@ no proof. rotsearch/rrinv generators (name, nameall, nameplain, namesub, dename)
 - Open: what gives the bonus-loop/fungus stretch of cursor_y its own early piece. A copy is propagated away; the
   next things to model are the worklist-1 order (y#36 before any cursor_y piece) with deltasearch `split`/`lift`
   targeted at a cursor_y piece over b198-b219 plus the fungus blocks, and the Mac twin's shape of this tail.
+
+### mk3 r1 (r61): the exit-test IV pick is a deepest-use score with a newest-first tie; SocialWin::init's preheader rules out the r2 route
+
+**Where the pick is.** 0x10745c14 is IV elimination; the exit-test IV is chosen later, from 0x107474d5 (the driver
+phase after it): per exit test 0x10761edf -> 0x1076226d -> 0x107622da. 0x107622da walks the basic IV's derived-IV
+list `[biv+0x34]` (newest first) and keeps the entry with the largest score 0x1076363a (`cmp eax,[best]; jle`:
+strictly greater, so ties keep the earlier = newer entry), then descends into the winner (0x1076209f rewrites one
+level per step) until no child scores.
+
+- Score S(c, d) (0x1076363a, d = 1 at the top): `x` = c's other operand (0x10763619: the operand that is not the
+  parent). -1 if 0x107635db(x) (x not a constant, not a static/global address, not a flagged temp). Otherwise
+  `d` if c has a real use (0x107636a8: a use node whose `[+4]+0x13 != 4`) else -1, maxed with S(child, d + 1) over c's
+  own derived IVs (0x107624ba: child op 0x179/0x17b on c). So S = depth of the deepest really-used IV under c.
+- Hooks: `Pk 622da - edx [edx+1c]`, `Sc 6234c - eax [edi+1c] [ebx+1c] [esp+14] [esi+18]`, `Rw 6209f - [[ebx]+1c]`
+  (mk3/r1/tools/tr.sh).
+
+SocialWin::init effect loop (biv faction_id, sym 2):
+
+| source | list (newest first): sym(multiplier)=score | pick | latch webs |
+|---|---|---|---|
+| base | d4b(*0x10 cell)=1 d47(*4 label)=1 d41(*0xb4c button)=1 d3d(-1)=-1 d3b(*0x68 effect)=2 | effect | b#12d c#12f e#130 (fe 2) |
+| r2 (`row = index*4`, cell = row*4) | d45(*4 label+row; child d6a cell)=2 d42=1 d3f=-1 d3d(*0x68)=2 | tie -> row (cell test) | b#12c e#12e c#130 (fe 14) |
+| E3 (effect pointer local) | d47(*4)=2 d44=1 d41(*0x68)=3 ... | effect (depth 3) | b c e (fe 2) |
+
+**Creation order (why the tie goes the wrong way).** Round-1 SR candidates are pushed in tuple order
+(0x107445b2 onto `[0x107ae210]`) and popped LIFO (0x10746928), so the later tuple is created first. Expressions in
+`index` (a phi after the join) are made as index temps and re-based onto faction_id in the SR's second phase
+(0x10746aa8..: creators 0x10746cfb / 0x10746de1 / 0x10746e69), after every direct candidate: they come out newest.
+Round 2 (restart 0x10746d98) repeats both. So with equal depth the newest-root tie-break and the round-2 id order
+point opposite ways for any cell written after the join: the cell's root is newer (wins the tie) and its round-2 IV
+is also newer (the image's id order). The two agree only when the effect root is created after the row root.
+
+- Forms that make the effect root newer exist (decks mk3/r1/sw/d4, d6): arms `index = ..; set2 =
+  SocialEffects[X].set2; row = index * 4; strcat(StringTemp, set2);` with X index-based in arm 2 (`[index + 1]`) or in
+  both, cell = tutRects2_ + row*4 after the join. The pick is the effect and the latch reloads b, e, c. fe 15: arm 2's
+  adjusts come button first and the three IV slots rotate. With the button pointer also set in the arms (deck d5,
+  E1_iprbs) arm 2 matches but the button becomes an address IV (fe 12).
+- **They contradict the image.** Every form with the effect IV's symbol before the cell's (r2, d3 E1C3, d4, d7
+  E1_R2a) also moves the preheader setups to b, e, c (`xor edi; mov ecx,<r>; xor ebx`; stores -0x28/-0x30/-0x2C
+  or -0x30/-0x2C/-0x28), because SR appends setups in symbol order (§98). The image's preheader is base's:
+  `xor edi; xor ebx; mov ecx,<r>`, stores b -0x30, c -0x28, e -0x2C. So the image's SR symbol order is b < c < e,
+  as ours, and its latch order b, e, c is the piece-id (stack pop) fact of §107.16, not a symbol or LFTR fact. The
+  r2 direction (a cell IV created after the effect's) is closed: whatever LFTR picks, it breaks the preheader.
+- Why no symbol order can do it: SR appends each setup when it creates the temporary, so setup order = symbol
+  order, and first-generation web ids follow symbol order (pass 1 of base: 90 temporaries, 0 inversions). The
+  image's preheader b, c, e then fixes the image's parents at b < c < e, as ours. Its latch order b, e, c must come
+  from a later generation: one of the three latch webs re-split once more or less before the latch re-split
+  (BACKEND 108.2's first option), a G1 pass-end fact.
+- User pointer IV for the effect (deck u1, 5 loop forms): fe 13-19; the test becomes `jb` (pointer compare) and the
+  effect takes the lowest id. The image's `jl` shows its test is the replaced `faction_id < 11`.
+- Depth instead of order (effect depth 3 by a `RulesSocialEffect *` local): its IV comes a round later than the
+  cell's, so c < e again (deck d7: fe 2-21).
+- A code-neutral probe of the code before the loop (where §107.16's id-stack lever lives): swapping the two edge
+  stores in each header-toggle block (deck h1, 12 sets) is code-neutral only for blocks 1 and 5 (fe 2); the latch
+  webs and the 2 rows stay.
+- Edge-statement respellings in the six toggle blocks (deck h2: commuted, `+= 0x14` split, `+ -0x14`; 33 variants):
+  all fe 2 (they fold to the same IL).
+- 156 spellings screened (decks d1-d7, h1, h2, u1; fe FE_SLIM=0, lanes 15-25). Nothing lands.
+
+**ReportWin::on_left_click (8, unchanged).** `vc6trace --explain`: the entry row is `_selected#25` (pass 8, own
+preference esi:5) taking esi because nothing served earlier holds esi there. id has two webs: `_id#1a` (the
+`selected - 1024` chain, worklist 1, esi, b18-47/54-57) and `_id#22` (`id = selected`, b17, 58-60, 64, worklist 9,
+esi). The image's `mov esi,eax` / `lea esi,[eax-0x400]` keeps the two webs apart (an in-place `-= 1024` would merge
+them and lose the lea), so the image decides `_id#22` before `_selected#25` (worklist <= 8), which leaves eax to the
+load. A worklist fact (mk's `split _id#1a b18-22 -> worklist 9` / `unown _selected#25 esi`). pop_click's `push 0` x3: pass-16 const 0#1b piece (edi) covers blocks
+1..155 including the pop_click block 63 (3 refs) and the psych block 64 (4 refs); the image serves 64 (push edi) but
+not 63. Fourteen spellings of the pop_click argument, the `selected >= 0` test and the shift branch (decks
+mk3/r1/olc/p5, p6), and a block-scoped `int id = selected - 1024;` in the >= 1024 branch (p7: the selected load still
+coalesces into esi): 8 or worse (ternary inverted 12, `> -1` 10, pos local after zoom 12, `& 0x8000` 25). Both rows
+are pass-history (G1) facts:
+- reginverse --resplit "const 0" (olc/resplit_const0.txt): the pass-16 piece is the pass-7 per-web placer's piece
+  (`const 0#5`, single markers b1,73 / b37,53-57,94,134) re-created unchanged; it holds b59, b63 and b64 together.
+  By pass 7 the only piece busy in b59-b64 is `_this#9` (ebx, pass 1); `_id#22` (esi), `_selected#b` and the
+  ternary's eax temporaries come at passes 8-9. So the placer sees free {esi, edi} there and places no marker before
+  b63. The image's immediates need b63 cut out of that piece: a different pass history, not a spelling.
+- Sweeps (lanes 15-19 / 22-25): cfsplit (14 sites), condsplit, armswap (25 tried), copysweep: none below 8; deck p8
+  (if/else and negated ternaries: join predecessor order) 8-13, the pushes stay `push edi` in all.
