@@ -21399,3 +21399,37 @@ model `drop _near_y#42` (140/145: near_y of the else-branch loop, lines 2233-223
 - 0x10724dc7's markers need the edge reloads; the s2 records of the edge blocks (65535) carry other webs' ids (the
   statement lists merge several re-splits): log the edge reload's node at 0x10711d16 to place them.
 - draw_map current source: P7 (local304#4f ebx->edi, const 0#31) and P9 (tmp3c8#8 [18] for the model's [18, 23]).
+
+### gx r1 (r62): draw_labs' L2294 slot fact is an `ids[0] + 1 != 0` test; draw_tech's rect is a drop + two region pieces; probe step 2 (gx r1, 2026-12-07) **[fe decks gx/r1/dt d1-d3 (26 spellings), gx/r1/dl d1-d2 (9); dslevers levers+screen (census-r2 ds, --wide; and `prio _rect#49 -3`, 86 variants on draw_tech; census ds `drop _y#a3`, 42 on draw_labs); deltasearch solve --target `_rect#49=mem`, `const 0#8a=ebx`; dead-local sweeps n 0-40, 44-128/4 (si deadsweep) on all three; census.py --only on the draw_labs variant; rungs.py; step2.py trace/check/solve (g1d patch) on probe; Mac twins (maccalldiff --dis); relchk/argchk; lanes 6-14, FE_SLIM=0]**
+
+- **ReportWin::draw_labs (446 -> 661 rows, rung 5 -> 5, slot refs 10 -> 8).** The census need "{ids} and -0x18 trade
+  references at L2294" is the `tech != -1` test: the image reads ids[0]'s home, `mov ecx,[ebp-0x88]; lea eax,[ecx+1];
+  test eax,eax; je` (0x49A2F7), not tech's -0x18. `if (ids[0] + 1 != 0)` (the spelling the ids[1] test at L2060
+  already uses) reproduces the site exactly; `ids[0] != -1` copy-propagates back to tech (446, no change). rungs:
+  slots refs 10 -> 8, layout/frame/calls unchanged; whole unit: no other marker moves; relchk/argchk 0 hits. The
+  +215 rows are register rows after the test (49A3xx-49A6xx: eax/edx at 0x49A3AA, then diff alignment) and an extra
+  dead edi load of ids[0] at the loop exit (0x499C7E). Re-run census on the variant: the ids fact is gone; the next
+  need is {frame} vs -0x14/-0x28/-0x30/-0x54 at L1784-2027; deltasearch still solves fully with `drop _y#a3`
+  (156/156). Structure-first patch (draw_labs_ids0.patch); coordinator decides.
+- draw_labs `drop _y#a3`: the image's y value lives in ecx as the expression temporary and y's own web is dropped.
+  Copy/embedded-assignment/order spellings (`int cy = ...; y = cy;` at all/some uses, `(y = ...)` inside the bottom
+  store, x/y swap) are all copy-propagated to the same code (661 on the variant). dslevers' 42 levers: all 446.
+- Dead locals: draw_labs 444 at n >= 100 (count only, not landed); draw_tech flat 227; probe best at n = 0.
+- **PickTech::draw_tech (227, no land).** The image keeps rect in ecx at 0x484CD5-0x484D1E (L305-314) and reloads it
+  from [ebp+0xc] at every later use (b23 twice, icon, vehicle); [ebp+0xc] is later reused (0x485650), so rect is
+  an ordinary candidate, not address-taken. deltasearch with `--target _rect#49=mem --target 'const 0#8a=ebx'`
+  (71/72): `drop _rect#49` (benefit 22 -> <= 0; uses b23 +12, b6 +6, b3 +2, b41 +2, b50 +2) + `split _rect#49` at
+  b3 and at b23 (the two short pieces), const 0 left. No spelling reaches this: a second pointer, `RECT *&` alias,
+  `(void)&rect`, acc_val_probe(rect) at each site, rect reassignment, veh-site forms (227-305); dslevers on the
+  census delta and on `prio _rect#49 -3` (86 variants) best 224 only by moving page_x_ after page_pen_y_ (against
+  the image's store order: rejected). The image's b23 spills a `rect->top` CSE to [ebp-0x10]; removing the
+  acc_val_probe stand-in gives the CSE (one top load) but in edx, 280 rows: the stand-in hides the rect fact.
+  The open fact stays a benefit/spill-cost one: rect's long web must cost more than its 22.
+- **probe (487, no land).** step2 (g1d patch applied locally) trace on lane 8 (`vc6trace/l8/trace/gxpr.s2.pkl`, 959
+  serves). check from passes 1-4: base 234-253/441 -> step2 271-312/418-441 agreeing (step 2 clearly better than step 1,
+  unmatched 137 -> 45-73). solve (budget 900 s, prio/drop/split): 239 targets (131 left out: the no-edit stepping misses
+  them), 235 agree unchanged, best 236 with `prio tmp2080#8f -36` (b822-823, L1821-1829, the propose_proto block of the
+  `action == -1` arm) or `prio tmp29b1#2a7 +36`; the first disagreement `_human_mask#11f eax->ecx` (and tmp2623#262,
+  tmp2080#8f) stays: step 2 does not reach the image's first decisions either. dslevers --wide on the two deltas: 22
+  variants, best 492 (above base). The G2 ceiling holds with step 2; next model gap is the 131 targets the no-edit
+  stepping misses (pass ends from pass 1: 103 either way).

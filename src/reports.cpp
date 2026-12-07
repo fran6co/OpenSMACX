@@ -2291,7 +2291,9 @@ void ReportWin::draw_labs() {
             labs_text_height_ += 0x3A - report_line_height_;
         }
 
-        if (tech != -1) {
+        // 0x49A2F7: the image tests ids[0]'s own home ([ebp-0x88], `lea eax,[ecx+1]; test eax,eax`),
+        // not tech's (-0x18): the same `+ 1 != 0` spelling as the ids[1] test.
+        if (ids[0] + 1 != 0) {
             // 0x49A308..0x49A376: host text configuration.
             if (!datalink) {
                 host->Buffer::set_text_color(0xE1, -1, 1, 1);
