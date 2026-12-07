@@ -21713,3 +21713,32 @@ scheduler / edge-reload rungs); r1/wide-r2, r1/wide-r2b, r1/wide-r2c queues.
   either, so the priority comes from elsewhere: not fixed, step2.py unchanged); the
   constant pieces' benefit (head const 0 [b1..b11]) comes out <= 0 in the stepping, so the image's ebx zero cannot
   be reproduced in the model yet.
+
+## 131 xj: r66 layout-rung and G11 screens (no landing)
+
+Worktree r66-xj (wip d2d19a0761), lanes 22-25/34-38, FE_SLIM=0. All results are fe.py screens.
+
+1. Console::menu_proc 0x0051BC70 (140). All 140 rows are one fact: the const-0 `edi` piece crosses the join at
+   0x51C23B. 133 rows are `!>` jumps into our extra `xor edi,edi`; the other 7 are that xor plus 6 `push edi`
+   where the image has `push 0`. The census's 9.3b row at 0x51D14D is a downstream size shift of the same piece,
+   not a separate cross-jump fact. Screens: second-switch zeros as default arguments 140; the four labels
+   (flatten_done/grid_done/base_grid_done/base_names_done) placed before the switch with backward gotos (B1) 139;
+   a jump-to-next goto chain (B4) 139; other label orders (B2/B3) 32 (rung-worse: toggle tails merge);
+   `break` instead of goto 31-32 (rung-worse, same merge); toggle cases moved to switch end/start 174/289.
+   reginverse/resplit trace of B1: the label blocks still list the toggle goto first as predecessor
+   (b279<-b133, b280<-b137, b281<-b141, b282<-b149), so they join region 2 and the const-0 piece spans the
+   join. In the image the toggle tails have no outside jump into them, so the original had distinct targets
+   per toggle; the construct that keeps those label blocks out of the toggle region is still unknown.
+2. ReportWin::on_key_click 0x00498280 (20). Image keeps bodies only for rotate case 2, case 7 and the
+   report(8) tail; cases 3-6 and 8 merge whole into the F-key chain copies. Rotate switch placed after the
+   scroll tail (Mac twin order) 20 (same object); with per-case returns / chain returns / F-key switch 79-168;
+   a report_security twin inlined with goto/return/else-goto at one site 20 or 76-89; a `ufin` common label 68.
+   Remaining fact is still the §102.12 modal-list reversal parity.
+3. TexHeap::configure 0x00635050 (5). Loop-site stand-ins (arm stores, split stores, one clear, early return)
+   7-27; volatile stores 4 (known); an unreferenced label between the stores changes nothing.
+4. base_terraform 0x004ECBF0 (4): two `test al,cl` operand-load orders at the two `human_mask_ & faction_bit`
+   sites, reversed in opposite directions (temp-key mod 1024 hypothesis). Dead-local pad sweep 1-160 at body top
+   and before `int8_t pop` (see bt/top.txt, bt/site.txt): no count goes below 4 (top: n=1 4, n=2-3 5, n>=4 83-97; site: n=1 4, others 5-18). Writing either or both sites (and the third at 5384) as `faction_bit & human_mask_` compiles to the same 4 rows: the order is not source-operand order. No win.
+5. Console::terraform 0x004D3470 (2): 13 more ABS spellings of the negative arm (explicit `level - 3`, `level + -3`, `-3 + level`, `0 - (3 - level)`, `(RadiusRange + 1)[...]`, `1 + ABS(...)`, `ABS(-level + 3)`, if/negate local, inverted tests) give 2, 3, 11, 15, 18, 35: the front end folds them all to the same tree; `add eax,-3` is a back-end choice (§124 R-priority/const-3 candidate). sub_5cdd10 / upgrade / Caviar::init / upgrade / Caviar::init: no new spelling beyond §102.1/§107.16/§124 analysis
+   (terraform: R priority >=16 or no const-3 candidate in b171; sub_5cdd10 needs left_prev's local number
+   to wrap into 0x800-0x807).
