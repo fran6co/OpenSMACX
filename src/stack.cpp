@@ -521,6 +521,7 @@ void __cdecl spot_all(int veh_id, int toggle) {
         || (is_sensor(x0, y0) && whose_territory(faction_id, x0, y0, 0, 0) == faction_id);
     int low_terrain = is_ocean(x0, y0);
     int encounter_mask = 0;
+    int y2 = 0;
     int radius_tier = 0;
     if (!faction_id) {
         Vehs[veh_id].visibility &= map_loc(x0, y0)->visibility;
@@ -543,7 +544,7 @@ void __cdecl spot_all(int veh_id, int toggle) {
                 v_30 = 0;
                 for (int j = 0; j < 25; j++) {
                     int x2 = wrap_map_x(x + RadiusOffsetX[j]);
-                    int y2 = y + RadiusOffsetY[j];
+                    y2 = y + RadiusOffsetY[j];
                     if (!on_map(x2, y2)) {
                         continue;
                     }
@@ -663,7 +664,7 @@ void __cdecl spot_all(int veh_id, int toggle) {
         int hidden = 0;
         for (int k = 0; k < 8; k++) {
             int x2 = wrap_map_x(x + VehMoveDeltaX[k]);
-            int y2 = y + VehMoveDeltaY[k];
+            y2 = y + VehMoveDeltaY[k];
             if (!on_map(x2, y2)) {
                 continue;
             }

@@ -2310,6 +2310,7 @@ void __cdecl consider_designs(int faction_id) {
     int reactor = best_reactor(faction_id);
     int reactor_power = 2 << reactor;
     int new_armor = -1;
+    int proto_armor = 0;
     int new_weapon = -1;
     // The image keeps one slot ([ebp-0x10]) for the armor scan index, the
     // plan-1 factor (read again in the offensive block), the offensive armor
@@ -2384,7 +2385,6 @@ void __cdecl consider_designs(int faction_id) {
                 continue;
             }
             int weapon;
-            int proto_armor;
             switch (VehPrototypes[faction_id * MaxVehProtoFactionNum + i].plan) {
             case PLAN_OFFENSIVE:
             case PLAN_AIR_SUPERIORITY:
