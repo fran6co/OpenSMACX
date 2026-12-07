@@ -57,8 +57,37 @@ def relchk_hits(unit, addr, src, lane):
     return int(m.group(1)) if m else None
 
 
+def frame_slots(unit, addr, src, lane):
+    """(frame size img, ours, slot offsets that differ) via framescan's frame/slots on one compile of src."""
+    sys.path.insert(0, R + '/recovery/tools')
+    sys.path.insert(0, A)
+    import fe as FE_
+    import framescan as FS
+    text = open(src or (R + '/' + unit), encoding='latin-1').read()
+    c, err = FE_.compile_unit(unit, src or (R + '/' + unit), str(lane))
+    if c is None:
+        return None
+    idn = FE_.ident(text, int(addr, 16))
+    if not idn:
+        return None
+    sym, lo, hi = idn
+    try:
+        s = c.function(sym)
+    except Exception:
+        return None
+    I = FS.insns(FE_.imgbytes(lo, hi), lo)
+    O = FS.insns(c.sections[s.section - 1].data, 0)
+    fi, fo = FS.frame(I), FS.frame(O)
+    si = FS.slots(I, fi[0], fi[2], fi[3])
+    so = FS.slots(O, fo[0], fo[2], fo[3])
+    bad = sum(1 for k in set(si) | set(so) if k not in si or k not in so or si[k][0] != so[k][0] or si[k][2] != so[k][2])
+    return fi[0], fo[0], bad
+
+
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument('--fresh', action='store_true', help='re-run rungs.py + census.py on HEAD into OUT/census first')
+    ap.add_argument('--no-greedy', action='store_true')
     ap.add_argument('--census', required=True)
     ap.add_argument('--out', required=True)
     ap.add_argument('--lanes', default='34-38')
@@ -69,6 +98,12 @@ def main():
     a = ap.parse_args()
     lo, hi = map(int, a.lanes.split('-'))
     os.makedirs(a.out, exist_ok=True)
+    if a.fresh:
+        lanes = ','.join(str(x) for x in range(lo, hi + 1))
+        run(['uv', 'run', 'python', A + '/rungs.py', '--out', a.out + '/rungs', '--jobs', str(hi - lo + 1), '--pfx-base', str(lo)], lo, 7200)
+        run(['uv', 'run', 'python', A + '/census.py', 'run', '--rungs', a.out + '/rungs/rungs.json', '--lanes', lanes,
+             '--out', a.out + '/census'], lo, 14400)
+        a.census = a.out + '/census'
     C = json.load(open(a.census + '/census.json'))          # {addr: census row}
     FA = {x['addr'].upper(): x for x in json.load(open(a.census + '/feall.json'))}   # unit, rows (diff), sym
     rows = [dict(addr=ad.upper(), unit=FA[ad.upper()]['unit'], rows=FA[ad.upper()]['diff'], sym=FA[ad.upper()]['sym'])
@@ -103,6 +138,10 @@ def main():
         rc, out = run(['uv', 'run', 'python', A + '/vc6alloc/dslevers.py', 'screen', unit, '0x' + addr, '--out', W + '/lv',
                        '--lanes', a.lanes, '--trace-top', '0'], lo)
         open(W + '/screen.log', 'w').write(out)
+        if not a.no_greedy:   # combine the best construct per delta while rows drop (combos land in screen.json)
+            rc, out = run(['uv', 'run', 'python', A + '/vc6alloc/dslevers.py', 'greedy', unit, '0x' + addr, '--out', W + '/lv',
+                           '--lanes', a.lanes], lo)
+            open(W + '/greedy.log', 'w').write(out)
         try:
             S = json.load(open(W + '/lv/screen.json'))
             base = json.load(open(W + '/lv/levers.json'))['rows']
@@ -112,22 +151,27 @@ def main():
         cands = sorted((s for s in S if s.get('rows') is not None and s['rows'] < base), key=lambda s: s['rows'])[:a.top]
         marks = unit_markers(unit)
         base_fe = fe_rows(unit, marks, None, lo)
+        base_fs = frame_slots(unit, addr, None, lo)
         found = []
         for s in cands:
-            v = s['variant']
+            v = os.path.abspath(os.path.join(R, s['variant']))
             noneq = 'NONEQUIV' in json.dumps(s)
             hits = relchk_hits(unit, addr, v, lo)
             vf = fe_rows(unit, marks, v, lo)
             moved = [m for m in marks if m.upper() != addr and base_fe.get(m.upper(), (None, None, 0))[:2] != vf.get(m.upper(), (None, None, 0))[:2]]
             jt0 = base_fe.get(addr, (0, 0, 0))[2]
             jt1 = vf.get(addr, (0, 0, 0))[2]
-            ok = hits == 0 and not moved and jt1 <= jt0 and not noneq
+            vfs = frame_slots(unit, addr, v, lo)
+            # frame rung: |img - ours| must not grow; slot rung: differing slot offsets must not grow
+            slot_ok = bool(base_fs and vfs) and abs(vfs[0] - vfs[1]) <= abs(base_fs[0] - base_fs[1]) and vfs[2] <= base_fs[2]
+            ok = hits == 0 and not moved and jt1 <= jt0 and not noneq and slot_ok
             d = ''.join(difflib.unified_diff(open(R + '/' + unit, encoding='latin-1').read().splitlines(True),
                                              open(v, encoding='latin-1').read().splitlines(True), 'a/' + unit, 'b/' + unit))
             dp = '%s/%s.diff' % (W, os.path.basename(v)[:-4])
             open(dp, 'w').write(d)
             found.append(dict(addr=addr, unit=unit, sym=r.get('sym', r.get('function', '')), base=base, rows=s['rows'],
                               construct=s.get('construct'), relchk=hits, moved=moved, jt=(jt0, jt1), noneq=noneq,
+                              slots=(base_fs[2] if base_fs else None, vfs[2] if vfs else None),
                               status=('NONEQUIV' if noneq else 'PASS-CHECKS(NEEDS-REVIEW)' if ok else 'FAIL'), diff=dp))
         json.dump(found, open(done, 'w'), indent=1)
         queue += found
@@ -137,11 +181,12 @@ def main():
 
 def write_queue(out, queue):
     q = sorted(queue, key=lambda x: (x['status'] != 'PASS-CHECKS(NEEDS-REVIEW)', -(x['base'] - x['rows'])))
-    L = ['# autoloop queue', '', '| addr | function | rows | status | relchk | moved | jt | construct | diff |', '|---|---|---|---|---|---|---|---|---|']
+    L = ['# autoloop queue', '', '| addr | function | rows | status | relchk | moved | jt | slots | construct | diff |', '|---|---|---|---|---|---|---|---|---|---|']
     for x in q:
-        L.append('| %s | %s | %s -> %s | %s | %s | %s | %s->%s | %s | %s |' % (
+        sl = x.get('slots') or (None, None)
+        L.append('| %s | %s | %s -> %s | %s | %s | %s | %s->%s | %s->%s | %s | %s |' % (
             x['addr'], str(x['sym'])[:40], x['base'], x['rows'], x['status'], x['relchk'], ','.join(x['moved']) or '-',
-            x['jt'][0], x['jt'][1], str(x['construct'])[:60], x['diff']))
+            x['jt'][0], x['jt'][1], sl[0], sl[1], str(x['construct'])[:60], x['diff']))
     open(out + '/queue.md.tmp', 'w').write('\n'.join(L) + '\n')
     os.replace(out + '/queue.md.tmp', out + '/queue.md')
 
