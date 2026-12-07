@@ -21742,3 +21742,80 @@ Worktree r66-xj (wip d2d19a0761), lanes 22-25/34-38, FE_SLIM=0. All results are 
 5. Console::terraform 0x004D3470 (2): 13 more ABS spellings of the negative arm (explicit `level - 3`, `level + -3`, `-3 + level`, `0 - (3 - level)`, `(RadiusRange + 1)[...]`, `1 + ABS(...)`, `ABS(-level + 3)`, if/negate local, inverted tests) give 2, 3, 11, 15, 18, 35: the front end folds them all to the same tree; `add eax,-3` is a back-end choice (§124 R-priority/const-3 candidate). sub_5cdd10 / upgrade / Caviar::init / upgrade / Caviar::init: no new spelling beyond §102.1/§107.16/§124 analysis
    (terraform: R priority >=16 or no const-3 candidate in b171; sub_5cdd10 needs left_prev's local number
    to wrap into 0x800-0x807).
+
+## 132 sa: the seven class-a slot functions of r66; draw_status's base x reuses `col` (38 -> 34, membership exact); config_game's hoisted `1 - start` held by a volatile stand-in (53 -> 52); the rest stay at the slot rung (sa r66, 2026-12-07) **[fe decks under .opensmacx/work/sa/r1/{dn,cg,st,s35,s39,tw,pm} (about 330 variants, lanes 6-14, FE_SLIM=0); rungs.py per variant (sa/r1/tools/rungv.sh); slotpack need --refs on time_warp and config_game; tracecorpus through trv.py on draw_nutrients; Mac twin (`maccalldiff.py --dis`) of draw_status and draw_nutrients; dead-local sweeps n=0..40 on all seven; relchk/argchk and feall --all init.cpp on the landed change]**
+
+**config_game 0x589D30 (53 -> 52, rungs [5,7] both, slot refs 6 both).**
+- The image hoists `1 - start` out of the JENN282 search: it stores the temporary to [ebp-0x2C] (0x58B546) and
+  reloads it on every pass (0x58B596 `mov ecx,[ebp-0x2C]; add ecx,edi`). slotpack need: that home is shared
+  with `picked` (`_picked ... image -44 with _bias`).
+- No plain spelling gives the hoist. VC6 rebuilds the test as `attempt - start + 1` from every spelling of it
+  (`attempt + (1 - start)`, `attempt - (start - 1)`, `attempt - start < 7`, `8 > ...`: all 53). `attempt < start + 7`
+  does hoist, but it hoists `start + 7` (75).
+- Mac-twin counter forms: `for (k = 1; k < 8; ++k)` with `i = (k + start - 1) % 7`, in five operand orders and
+  in for/<=/do shapes, give 120-121. VC6 does not strength-reduce an index that feeds `%`.
+- With an explicit `attempt` beside a `k` counter, the counter becomes a countdown (86-88).
+- A named `int bias = 1 - start` gives the image's loop code, but bias takes ebx, `pick` is spilled, and the
+  function drops to rung 4 (94).
+- `volatile int bias = 1 - start;` (marked WORKAROUND(volatile)) keeps bias in memory, as the image keeps its
+  temporary. It reproduces the store and the per-pass reload (52). The remaining loop rows are the temporary's
+  register (image eax, ours edx) and the `inc edi` placement (the volatile load is a scheduling barrier).
+- relchk 0 hits, argchk 0 hits. feall --all init.cpp: only config_game moves (68/69 fe-exact before and after).
+
+**sub_5d35b0 0x5D35B0 (33, unchanged).**
+- The image steps `selected` in memory: [ebp-4], packed with the table-init index. Ours keeps a separate
+  `source_row` cursor in esi.
+- `volatile` on `selected` (stepped) gives the memory stepping, but the variable gets its own slot and runtime
+  is homed: frame 0x14 -> 0x18 (66). On `source_row` it gives 91. Address-taken forms (`&selected` kept in a
+  dead local, `(void)&selected`, a reference) do not keep it out of registers (90).
+- Loop spellings (int row, while, for-increment, index offset, pitch added before the call) give 29-88.
+  `step_order` (source_row stepped before destination) is 29 rows, but slot refs go 4 -> 6: not landed.
+
+**sub_5d3980 0x5D3980 (70, unchanged).** Writing the read16 argument directly (`read16(packet + N)`, no `p`
+store) at some sites: raw_count site only 68 (slot refs 8 = base), packed/index sites 66 (slot refs 8 -> 10).
+Declaring p before flagOK changes nothing (32 combinations). The image's order (flagOK -4, cursor homes -8)
+is still membership.
+
+**StatusWin::draw_status 0x4B6570 (38 -> 34, rungs [5,6,7] both, slot refs 2 both, slotpack membership moves 2 -> 0).**
+- The base-neighbour scan now stores the base x in `col` (`col = Bases[base_id].x;` before the loop, then
+  `wrap_map_x(col + VehMoveDeltaX[i])`). `col` is first written later, at the text lines (L772), so this is
+  behaviour-neutral.
+- This replaces the hoisted temporary that took alt's home. The image homes the base x in col's slot [ebp-0x14]
+  (0x4B67E9) and the flat bit in alt's [ebp-0x1c], and the 0x4B67E9..0x4B6804 rows now match.
+- Lever (§3.9 candidate): when the image homes a loop-hoisted value in a named variable's slot while that
+  variable is dead, reuse the variable for the value. One reused variable carries its own count and reach; a
+  temporary's tie with a twin is decided by its last reference. The same pattern is a1's time_warp `y`
+  (§110). `alt` for the base x gives 38.
+- relchk 0, argchk 0. feall --all statwin.cpp: only draw_status moves (29/30 fe-exact before and after).
+- Not landed, tried after the `col` change:
+  - Mac-twin tail (`item_x += item_width + 5`, no max_width at the clip rect): 65. The `item_x + item_width`
+    CSE homes at [ebp+0xc] and item_y at -0x24, which swaps the image's homes.
+  - `offset_rect` or a named step for the tail: 67. Two aggregate homes swap (spot_rect/digits, -0x88/-0x78).
+  - Re-spelling the `veh_top` call site (x*13 copy rows): 34-594.
+- Clip rectangle (0x4B82BD-0x4B82EE): the image keeps the first `area.right` store and reloads it for `+= 2`.
+- Spellings that do not keep that store, all canonicalized to 38: chained stores, `max_width = area.right`,
+  `expand_rect(&area, 2, 0)`, `(&area)->right`, a RECT* local.
+- Spellings with a separate `area.bottom = item_y + row` store followed by `+= 2` change the whole function's
+  allocation (540-553).
+- A volatile store or load through `*(volatile LONG *)&area.right` costs 782-842.
+- Without the max_width reuse (the Mac twin has none), the clip block is unchanged and slots move (67).
+
+**time_warp 0x5AEDE0 (87, unchanged).**
+- slotpack --refs: symb (the Bases[base_id] offset spill) has the same seven references on both sides
+  (L431, 465, 467, 512, 525, 538, 543), so the walk fact `symb count 7 -> <= 6` has no source change behind it.
+- `_quality` has 7 (four of them folded) and get_plan's `_i` has 6.
+- One veh_init call with a nested ternary, or a `unit` local, costs 278-281: the image has the two calls.
+
+**NetDaemon::process_message 0x534400 (48, unchanged).**
+- The first register row (0x535E74) is DeletionList::ack's inlined mask test. The image computes `mask & ack`
+  into the mask register and re-reads the mask for the compare.
+- Operand orders and casts of `(ack & mask) == mask`: 48. `mask == (ack & mask)` gives 47 but breaks the
+  out-of-line ack (0x52DD50, BYTE_EXACT): not landed.
+
+**BaseWin::draw_nutrients 0x411240 (74, unchanged; lead recorded in sa/HANDOFF.md).**
+- v10 (no width/height locals before the branch, height after the search) clears the register rung: rungs
+  [5,6,7] -> [5,7]. But changed slots go 8 -> 20, so it is worse at the slot rung and does not land.
+- tracecorpus: tmp28b, the width CSE, is served whole into ebx at pass 4 (priority 123; v10 97) and ends the
+  pass. A named b20 intermediate (`span = growth_cost * columns`) lets `top` win pass 2 (202), but the function
+  stays at rung 4 (108). deltasearch proposes only "drop tmp28b": a G1 re-split fact.
+- A volatile `width` loses the -0x44 pooling with row (82-154).

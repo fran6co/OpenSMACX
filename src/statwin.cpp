@@ -554,14 +554,13 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                           .diplo_treaties[ConsoleGlobal.faction_id_] & 1)
                     || spying(Bases[base_id].faction_id_current);
                 if (!a5) {
-                    // PARKED (w2b r46): the image homes the hoisted base x in col's
-                    // slot [ebp-0x14] and the MapIsFlat bit in alt's [ebp-0x1c]
-                    // (0x4B67E9); ours swaps them. slotmodel: both temporaries
-                    // count 2, and the image walks the flat bit (sym13) first, i.e.
-                    // its last counted reference is earlier than base x's (sym12).
-                    // Single count lead: sym12 +5 or +6 (6 -> 2 rows).
+                    // The image homes the base x in col's slot [ebp-0x14] (0x4B67E9)
+                    // and the MapIsFlat bit in alt's [ebp-0x1c]: col is reused for
+                    // the base x here (it is next written at the text lines). As a
+                    // hoisted temporary the two swap homes (sa r66).
+                    col = Bases[base_id].x;
                     for (int i = 0; i < 8; i++) {
-                        int x2 = wrap_map_x(Bases[base_id].x + VehMoveDeltaX[i]);
+                        int x2 = wrap_map_x(col + VehMoveDeltaX[i]);
                         int y2 = Bases[base_id].y + VehMoveDeltaY[i];
                         if (on_map(x2, y2)
                             && veh_who(x2, y2) == ConsoleGlobal.faction_id_) {
