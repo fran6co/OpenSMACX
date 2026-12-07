@@ -21026,3 +21026,50 @@ Each arm loading `steps` for itself forwards the positive-arm copy (no `mov eax,
 
 **Buffer::draw_pie (5).** A named count copy (`const int remaining = X -= count;` or after the subtraction) in
 free_data's and/or release_hdc's surface arm is neutral (6 variants, 5).
+
+### 121 g1c r1: step 2 cut fixes (global labels, region webs without the per-web placer, reused web ids) and the no-register path 0x1071700b (flagged revisits re-split); `split` deltas in `step2.py solve` (g1c r1, 2026-12-06) **[read: RTM 0x1071700b (no-register path), 0x1071715c, 0x10717220 (flagged re-insert), the worklist head 0x1079d864 in 0x10720610; traced inputs reused: g1b's b3ptt/b3dm/b3dc s2+bt pickles with the census-r2 tracecorpus pickles (same source); step2 check/solve, twins2; dslevers levers+screen on pixel_to_tile (7 variants) and draw_map (100 variants, lanes 0-5, FE_SLIM=0); no src change lands]**
+
+**Model fixes (`step2.py`, `passmodel.py`).** Served outcomes from every starting pass (`step2.py check`, no edit):
+
+| change | pixel_to_tile | draw_map | diplomacy_check |
+|---|---|---|---|
+| g1b (post-pass) | 196/204 | 619/742 | 1916/3416 |
+| `is_cut`: a predicted piece is `web@p.n`; global labels (`?DiploFriction@@3HA#b1`) carry `@` and were taken for predicted pieces (no old markers, no trace conflict list, no twin label) | 196 | 619 | 1955 |
+| a web the region partition cuts no longer also gets the per-web placer's markers (`STEP2_RPW=1` restores) | 196 | 619 | 2039 |
+| reused web ids: a label cut at an earlier re-split that exists again after it is alive (draw_map const 0#21: cut at pass 5, the pass-7 piece over b52-91; Step2 and Predict's alive set; `STEP2_REUSE=0` restores) | 196 | 620 | 2050 |
+| the no-register path 0x1071700b (below; `STEP2_REVISIT=0` restores) | 196 | 623 | 2081 |
+
+Cut accuracy (twins2, fixed for global labels; twins / new / trace pieces not made): draw_map 20/17/23 -> 24/16/19 (P7 trigger now
+`_dy#1c` as traced, was `tmp16f#41`); diplomacy_check 271/92/348 -> 305/74/314 (before the revisit rule); pixel_to_tile 38/3/11 -> 38/7/11.
+Refuted: twin labels for reborn ids (`STEP2_REBIRTH=1`: draw_map 619 -> 616, local1a#1e takes the old serve's data);
+must-availability at joins in run_start (`STEP2_AVAND=const|all`: draw_map twins 24 -> 17 / 11, pixel_to_tile 38 -> 32 / 26).
+
+**The no-register path 0x1071700b (read).** The worklist is the list at 0x1079d864 (next at +0x14), so "deferred" pieces go back
+into it. For a piece c with weight [+0x3c] <= 0 (or no register):
+- `!(c+6 & 1)` and 0x1071715c(c) (weight + the 0x10714c76 cost > 0 and an entry of the list at [+0x34] whose [+0x1c] set meets [+0x20], the one with the largest [+8], not read further; it edits [+0x20] and sets weight 1): pushed at the head, served again at once (not modelled);
+- else if `c+5 & 0x40` clear and the worklist is not empty: `c+5 |= 0x40`, re-inserted by 0x10717220: after the unvisited pieces;
+  among the flagged, non-constants by weight, constants (kind 0xd) appended at the end. This is the trace's second serve of the same
+  label at a per-function sentinel priority (-10 pixel_to_tile, -15 draw_map, -1063 diplomacy_check);
+- else (a flagged piece, or the list empty): when `c+6 & 1` or (first block [+0x28] != last block [+0x30] and byte [+7] > 0) it is
+  split (0x10724dc7 / 0x1074ffbb) together with every later worklist piece with weight <= 0, the same constant-ness, flag 0x40 and the same
+  split test; the set is returned and the serving loop passes it to the splitter (a pass end with no walk marker and no starved web:
+  the trace's reg-None triggers, 2/11 in pixel_to_tile, 3/17 draw_map, 6/44 diplomacy_check); otherwise memory (0x10715583, 0x10716d02).
+Model (`Step2._requeue`, `_splittable`, default on): flagged pieces requeued as above; split test approximated as "references in >= 2
+blocks" (+6&1 and +7 not modelled); the batch goes through cut2 as starved webs; a revisit cut that returns the parent's references
+unchanged marks the piece unsplittable (else it loops). pixel_to_tile from pass 1 now ends pass 10 at `tmp160#4` (batch itself) as traced;
+pass 11 picks `const 0#c@8.1` before the traced `const 0#a` (same batch otherwise).
+
+**`split` in `step2.py solve`.** Replay2 passes deltasearch's `split (i, R, P)` to Step2 (`force_cut`): the web is cut when the
+stepping starts, a start marker on each R block entered from outside and an end marker on each R block left to outside; R pieces
+are memory when P is None, otherwise their order is the stepping's own (P > the current worklist is not enforced). Default kinds
+`prio,drop,split`. Results (full model): pixel_to_tile 14 -> 17/22 (`prio sym23#7 +43`; the five `split _tile_x#26` moves are proposed
+and gain nothing); draw_map 55 -> 56/64 (`prio tmp38e#54 -51`); diplomacy_check: see SUMMARY (dc_solve3.txt).
+
+**Screens (dslevers --wide merge,unpad,inline,hoist,dename,own).** pixel_to_tile (`prio sym23#7 +43`): 7 variants, none below 112.
+draw_map (census ds 7 deltas + `prio tmp38e#54 -51`): 100 variants; v060 198 (dest_x/dest_y swapped: matches the two registers but
+the image computes dest_x first, so the order is wrong; rejected), v041 196 (a damage-pointer declaration moved: 1231 diff lines,
+6 registers moved, image targets 61 -> 57; a reshuffle, rejected). Nothing lands.
+
+**Open.** draw_map's constant arms: the trace cuts const 0#21 (b52-91) into one piece per switch arm and one for the join b89-91;
+run_start joins them through b89's entry (every arm delivers; must-availability refuted), so the piece builder's join rule for
+constants is unread (0x107240bd / 0x10724278). 0x1071715c's push-to-head and the +6&1 / +7 split terms are not modelled.

@@ -547,7 +547,7 @@ def run_summary(wid, stm_b, carries):
     return up, seen, last
 
 
-def run_start(wid, order, stm, succ, carries, summ=None):
+def run_start(wid, order, stm, succ, carries, summ=None, avand=False):
     """The piece builder after the splitter's walk (0x107240bd, 0x10724278, 0x107244da; read from the code and checked
     on enemy_strategy's 61 re-splits, w3m r1): which blocks each new piece of web `wid` covers, and so where its runs
     start. Inputs as perweb_rule (pwlog.py statement records: order, stm, succ by block record, carries(stmt));
@@ -584,7 +584,7 @@ def run_start(wid, order, stm, succ, carries, summ=None):
     while ch:
         ch = False
         for b in order:
-            i = b in lin and any(p in aout for p in preds[b])
+            i = b in lin and (all if avand else any)(p in aout for p in preds[b]) and bool(preds[b])
             if i and b not in ain:
                 ain.add(b); ch = True
                 if b not in seen and b in lout and b not in aout: aout.add(b)
@@ -1327,6 +1327,18 @@ class Predict:
             if s['k'] + 1 in (p - 1, p): alive |= set(s['webs'])
         cut = {w for i, s in enumerate(self.serves[:div]) if S[i]['split'] for w in s['webs'] if not s['left'][w]}
         cut |= {lb for i, t in enumerate(self.flat[:div]) if S[i]['split'] for lb, _, _ in t.get('cuts', ())}
+        if os.environ.get('STEP2_REUSE', '1') == '1':
+            # a cut web's id can be reused by a later piece of the same name (draw_map const 0#21: cut at the pass-5
+            # re-split, the pass-7 piece over b52-91 again): it is cut only if it does not exist after that cut
+            cutq = {}
+            for i, s in enumerate(self.serves[:div]):
+                if S[i]['split']:
+                    for w in s['webs']:
+                        if not s['left'][w]: cutq[w] = max(cutq.get(w, 0), S[i]['npass'])
+            for i, t in enumerate(self.flat[:div]):
+                if S[i]['split']:
+                    for lb, _, _ in t.get('cuts', ()): cutq[lb] = max(cutq.get(lb, 0), S[i]['npass'])
+            cut = {w for w in cut if not any(w in L.passes[k] for k in range(cutq.get(w, 0), min(p, len(L.passes))))}
         alive = {w for w in alive if (w not in decided or w in changed) and w not in cut}
         self.rem = rem; self.decided = decided; self.alive = alive
         for c in changed:   # a decided piece whose register changed gives the old one back to the webs it excluded
