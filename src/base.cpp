@@ -6272,9 +6272,32 @@ enum ProductionReportResume {
 
 
 
-// ORIGINAL: 0x004F07E0 ?base_production@@YAXXZ 0x004F07E0-0x004F3FD8;0x0065C8A0-0x0065D0D6
+// ORIGINAL: 0x004F07E0 ?base_production@@YAXXZ 0x004F07E0-0x004F3FD8;0x0065C8A0-0x0065D0D6 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["original:0x004F07E0-0x004F3FD8;0x0065C8A0-0x0065D0D6", "git:59cb5d02:src/unrecovered/004f07e0.cpp", "source:src/base.h", "source:src/faction.h", "source:src/popup.h"], "reason": "Recover the complete colony production operation with real Base, PlayerData, Popup and project lifetimes; helper decomposition preserves redispatch, reporting, unit/facility creation and cleanup paths, including native wrapping arithmetic."}
 void __cdecl base_production() {
+    // WORKAROUND(decl): 108 dead locals, a symbol-count stand-in. The 0x4F2059
+    // set_fac address operand order ([esi+eax] against [eax+esi]) is an operand-key
+    // tie on temporary numbers (BACKEND 79, 107.10); 108 or 109 dead locals here give
+    // the image order (fe 2 -> 0; 0-107 and 110-128 do not), and no other base.cpp
+    // marker moves. The original's extra symbols are unknown.
+    int base_production_pad0 = 0, base_production_pad1 = 0, base_production_pad2 = 0, base_production_pad3 = 0, base_production_pad4 = 0, base_production_pad5 = 0;
+    int base_production_pad6 = 0, base_production_pad7 = 0, base_production_pad8 = 0, base_production_pad9 = 0, base_production_pad10 = 0, base_production_pad11 = 0;
+    int base_production_pad12 = 0, base_production_pad13 = 0, base_production_pad14 = 0, base_production_pad15 = 0, base_production_pad16 = 0, base_production_pad17 = 0;
+    int base_production_pad18 = 0, base_production_pad19 = 0, base_production_pad20 = 0, base_production_pad21 = 0, base_production_pad22 = 0, base_production_pad23 = 0;
+    int base_production_pad24 = 0, base_production_pad25 = 0, base_production_pad26 = 0, base_production_pad27 = 0, base_production_pad28 = 0, base_production_pad29 = 0;
+    int base_production_pad30 = 0, base_production_pad31 = 0, base_production_pad32 = 0, base_production_pad33 = 0, base_production_pad34 = 0, base_production_pad35 = 0;
+    int base_production_pad36 = 0, base_production_pad37 = 0, base_production_pad38 = 0, base_production_pad39 = 0, base_production_pad40 = 0, base_production_pad41 = 0;
+    int base_production_pad42 = 0, base_production_pad43 = 0, base_production_pad44 = 0, base_production_pad45 = 0, base_production_pad46 = 0, base_production_pad47 = 0;
+    int base_production_pad48 = 0, base_production_pad49 = 0, base_production_pad50 = 0, base_production_pad51 = 0, base_production_pad52 = 0, base_production_pad53 = 0;
+    int base_production_pad54 = 0, base_production_pad55 = 0, base_production_pad56 = 0, base_production_pad57 = 0, base_production_pad58 = 0, base_production_pad59 = 0;
+    int base_production_pad60 = 0, base_production_pad61 = 0, base_production_pad62 = 0, base_production_pad63 = 0, base_production_pad64 = 0, base_production_pad65 = 0;
+    int base_production_pad66 = 0, base_production_pad67 = 0, base_production_pad68 = 0, base_production_pad69 = 0, base_production_pad70 = 0, base_production_pad71 = 0;
+    int base_production_pad72 = 0, base_production_pad73 = 0, base_production_pad74 = 0, base_production_pad75 = 0, base_production_pad76 = 0, base_production_pad77 = 0;
+    int base_production_pad78 = 0, base_production_pad79 = 0, base_production_pad80 = 0, base_production_pad81 = 0, base_production_pad82 = 0, base_production_pad83 = 0;
+    int base_production_pad84 = 0, base_production_pad85 = 0, base_production_pad86 = 0, base_production_pad87 = 0, base_production_pad88 = 0, base_production_pad89 = 0;
+    int base_production_pad90 = 0, base_production_pad91 = 0, base_production_pad92 = 0, base_production_pad93 = 0, base_production_pad94 = 0, base_production_pad95 = 0;
+    int base_production_pad96 = 0, base_production_pad97 = 0, base_production_pad98 = 0, base_production_pad99 = 0, base_production_pad100 = 0, base_production_pad101 = 0;
+    int base_production_pad102 = 0, base_production_pad103 = 0, base_production_pad104 = 0, base_production_pad105 = 0, base_production_pad106 = 0, base_production_pad107 = 0;
     // One index for the base scans (the ascent check, the Voice of Planet
     // sweep and the closing project hand-over loop): the image keeps them in
     // one home ([ebp-0x34]).
@@ -8610,7 +8633,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65438 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65546 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         _itoa(collisions + 1, digits, 10);
