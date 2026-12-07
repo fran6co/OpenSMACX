@@ -4473,12 +4473,17 @@ void __cdecl control_turn() {
                                     break;
                                 }
                             }
+                            ConsoleInfoWin.set_timer_suppression(0);
+                            ConsoleGlobal.cover_window_.Win::hide();
+                            ConsoleStatusWin.on_redraw();
+                            WorldClimateWorldWin.redraw_flags_ |= 4;
+                        } else {
+                            ConsoleInfoWin.set_timer_suppression(0);
+                            ConsoleGlobal.cover_window_.Win::hide();
+                            ConsoleStatusWin.on_redraw();
+                            WorldClimateWorldWin.redraw_flags_ |= 4;
                         }
 
-                        ConsoleInfoWin.set_timer_suppression(0);
-                        ConsoleGlobal.cover_window_.Win::hide();
-                        ConsoleStatusWin.on_redraw();
-                        WorldClimateWorldWin.redraw_flags_ |= 4;
                         WorldClimateWorldWin.show_all();
                         WorldClimateWorldWin.redraw();
                         MainInterfaceGlobal.string_box_.Win::show(0);

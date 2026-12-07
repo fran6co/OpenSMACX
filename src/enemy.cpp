@@ -313,6 +313,7 @@ void __cdecl enemy_strategy(int faction_id) {
     int v_2c;
     int x_40;
     int base_id;
+    int near_base = 0;
     int veh_id;
     int colony_count = 0;
     int transports = 0;
@@ -389,7 +390,7 @@ void __cdecl enemy_strategy(int faction_id) {
             }
             add_goal(faction_id, AI_GOAL_ATTACK, priority, x, y, -1);
             if (on_map(Bases[base_id].landing_x, Bases[base_id].landing_y)) {
-                int near_base = base_find(Bases[base_id].landing_x, Bases[base_id].landing_y);
+                near_base = base_find(Bases[base_id].landing_x, Bases[base_id].landing_y);
                 if (near_base >= 0
                     && Bases[near_base].faction_id_current == Bases[base_id].faction_id_current
                     && terraform_cost(Bases[base_id].landing_x, Bases[base_id].landing_y, faction_id)
@@ -3075,9 +3076,9 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
         }
         return -2;
     }
+    int strike_range = 0;
     int faction_id = Vehs[veh_id].faction_id;
     int here_region = region_at(*a4, *a5);
-    int strike_range;
     int return_range;
     int i;
     int odds;

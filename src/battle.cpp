@@ -2713,13 +2713,13 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
     int local_base = 0;     // [ebp-0x84] alien hit a LOCAL base -> interlude at the end
     int intercepted = 0;    // [ebp-0x34] interceptor() result
     int captured = 0;       // [ebp-0x50] marine detachment captured the stack (0x50991A)
+    int move_charge = 0;
     int def_faction;        // [ebp-0x0c]
     int att_faction;        // [ebp-0x10]
     int att_strength;       // [ebp-0x14] battle_compute offense out
     int def_id;             // [ebp-0x18] best defender; bombard: stack walker
     int def_strength;       // [ebp-0x1c] battle_compute defense out
     int base_id;            // [ebp-0x20] base_at(target) or -1
-    int move_charge;        // [ebp-0x24] movement charged for the attack
     int src_y;              // [ebp-0x28] attacker tile y
     int src_x;              // [ebp-0x2c] attacker tile x
     int booty_count;        // [ebp-0x30] battle_kill 3rd out

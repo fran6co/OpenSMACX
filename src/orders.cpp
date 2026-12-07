@@ -456,6 +456,7 @@ int __cdecl order_veh(int veh_id, int direction, int mode) {
     int y;
     int v;
     int selector = 0;
+    int faction = 0;
     int flag_68 = 0;
     int flag_74 = 0;
     int flag_6c = 0;
@@ -500,7 +501,6 @@ int __cdecl order_veh(int veh_id, int direction, int mode) {
     // spotted at 13 gives 32 or worse. A greedy single-count search stops at 25.
     // So the grouping needs several count or interference facts at once, not
     // one tie.
-    int faction;
     int dest_x;
     int dest_y;
     int src_x;
