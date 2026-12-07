@@ -21219,3 +21219,37 @@ are pass-history (G1) facts:
   b63. The image's immediates need b63 cut out of that piece: a different pass history, not a spelling.
 - Sweeps (lanes 15-19 / 22-25): cfsplit (14 sites), condsplit, armswap (25 tried), copysweep: none below 8; deck p8
   (if/else and negated ternaries: join predecessor order) 8-13, the pushes stay `push edi` in all.
+
+### 124 Round r61: the 2026-12-07 stand-in policy on the small functions; base_production exact with 108 dead locals (si r1, 2026-12-07) **[fe decks si/mr d1-d5 (on_redraw, 27), si/okc d1 (on_key_click, 11), si/m5 d1 (sub_5cdd10, 7), si/tf d1-d4 (terraform, 27), si/ns d1 (NSP initialize, 7), si/be d1 (base_ecology, 9), si/up d1 (upgrade, 5); dead-local sweeps si/tools/deadsweep.py (top of body, n 0-40, 44-128 step 4; 17 functions) and si/tools/posscan.py (n 1,2,3,4,6,8 or 1,2,4 dead locals before every statement; 17 functions); whole-unit si/tools/unitcmp.py; relchk/argchk; FE_SLIM=0, lanes 34-38]**
+
+- **base_production 0x4F07E0: 2 -> 0.** 108 (or 109) dead `int padK = 0;` locals at the top of the body give the
+  image's set_fac operand order at 0x4F2059 (the §79/§107.10 operand-key tie on temporary numbers). 0-107 give 2-9,
+  110 gives 3, 116-128 give 83-103. Before the HQ loop no count 0-128 helps; posscan's 1/2/4 at every statement never
+  goes below 2. Whole base.cpp: only base_production changes. Landed as a WORKAROUND(decl) under the new policy.
+- **Top-of-body dead-local sweeps (n 0-128) move nothing below baseline** in on_redraw, sub_5cdd10, sub_5cae80,
+  upgrade, terraform, base_terraform, base_ecology, veh_draw, decode_frame, draw_pie, configure, Caviar::init,
+  polygon, polygon_dest, on_key_click, goody_box (best 12 at n=0, 13 at 18) and NSP initialize. In the game units the
+  rows jump by tens to hundreds from a few pads on (inline budget / numbering), so the count space is ragged.
+- **posscan** (dead locals before each statement): no function improves.
+- **MonuWin::on_redraw (2).** A volatile copy local (`volatile int rest`) gets its own unpacked slot (frame +4: 95-134).
+  Writing the copy into `type`'s home through `*(volatile int *)&type` (type is dead after the counting loop):
+  `if ((VT = last) != 0)` with bound `type + 1` gives 4 rows, the image's store to -0x10 and the -0x10 reload at the
+  loop bound, but the volatile assignment's value is re-read for the test (`mov ecx,[ebp-0x10]; test ecx,ecx`).
+  Comma forms keep count in a register (45); any volatile read at the bound 99-141; `volatile last` 91-114.
+- **Console::terraform (2).** `add eax,-3`: ABS rewrites (18), ternaries with `level + -3` (2-3), named/const delta
+  locals (2-35), and an inline `v + k` helper with k = -3 (204-241: the extra inline spends /Ob2 budget and a Popup
+  teardown goes out of line; __forceinline the same).
+- **Console::upgrade (2).** Bit local / bit-first spellings 2; human_mask local 14; volatile mask 12; byte casts 39.
+- **Console::on_key_click (10), site 2.** Copies of raw/key, a dead local, a duplicate store, unsigned raw: all 10
+  (copy propagation); volatile raw 17.
+- **sub_5cdd10 (2).** Operand/sum orders 2; fresh coefficient local 57 (as §107.11).
+- **NetSessionPickerWin::initialize (28).** dy self-assignment, duplicate store, two-step, copy and dead init: all 28
+  (the extra reference does not survive to the allocator).
+- **base_ecology (18).** event_y spellings (operand swap, y/dy/index locals, two-step) 18; a volatile y read 103.
+- **TexHeap::configure (5 -> 4, optional patch).** Volatile stores of count_/capacity_ at the in-loop shutdown site
+  still use VC6's scratch zero (`xor eax,eax`); one volatile count_ store moves the xor after `pop edi` (4 rows).
+  Plain write-out 5. The image's immediates stay open.
+- **polygon / polygon_dest (9).** `maximum_y = *(volatile int *)&vertices[vertex].y` produces the image's y re-read
+  at 0x6266D1 but the loop's pointer/y/minimum registers rotate (33-40); volatile on the test only: 9.
+- **veh_draw (3).** `faction != global` 4; volatile global read 39.
+- **Video::decode_frame (4).** Not re-screened beyond the dead-local sweeps (re-split copies through ebp, §102.9).
