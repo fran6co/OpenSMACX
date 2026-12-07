@@ -705,9 +705,8 @@ void __cdecl spot_all(int veh_id, int toggle) {
     int v = veh_top(veh_id);
     do {
         if (v < 0) break;
-        int owner = Vehs[v].faction_id;
-        if (owner != faction_id) {
-            spot_stack(v, owner);
+        if (Vehs[v].faction_id != faction_id) {
+            spot_stack(v, Vehs[v].faction_id);
         }
         v = Vehs[v].next_veh_id_stack;
     } while (v >= 0);
