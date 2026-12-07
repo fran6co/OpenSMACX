@@ -21433,3 +21433,34 @@ model `drop _near_y#42` (140/145: near_y of the else-branch loop, lines 2233-223
   tmp2080#8f) stays: step 2 does not reach the image's first decisions either. dslevers --wide on the two deltas: 22
   variants, best 492 (above base). The G2 ceiling holds with step 2; next model gap is the 131 targets the no-edit
   stepping misses (pass ends from pass 1: 103 either way).
+
+### gy r1 (r63): draw_tech's rect benefit is fixed by its 13 field reads; draw_labs' y fact is frame.left's post-escape piece (gy r1, 2026-12-07) **[tracecorpus per variant (gy/tools/trv.py, lanes 6-14, FE_SLIM=0): draw_tech decks gy/r1/dt d1-d3 (15 spellings), draw_labs gy/r1/dl d1-d5 (20); prinv on gx's cen1 reports trace and on the current picktech trace; deltasearch solve with `--target _rect#49=mem`, `_category#15=ebx`, `_y#a3=ecx`; dslevers levers --wide + screen (42 variants, guard) on draw_labs; rungs.py on 7 draw_tech variants; dslevers levers --wide + screen on the draw_tech `--target _rect#49=mem _category#15=ebx` deltas (92 variants, best 224 = the rejected page_x_ move, all others 227-234); Mac twins read (gx dt_mac/dl_mac); no src change lands]**
+
+- **PickTech::draw_tech (227, rung 5, slot refs 6; no land).** rect's benefit 22 is its 13 field reads, weight 2
+  each: b3 entry load -2 + right/left +4, b6 (page_x_/pen_y/bottom) +6, b23 (the `item_count_ > 8` wrap) +12, b41
+  icon +2, b50 vehicle +2, pass-2 reload b44 -2. Inline helpers that take the pointer (`gy_set_page(this, rect)`
+  for L302-315, `gy_rw/gy_rh(rect)` in the wrap) are copy-propagated back to rect: refs 13 and benefit 22 unchanged
+  (228-281). `(void)&rect` is discarded by the front end (no change). So no reference-count lever exists: the image's
+  rect is weaker only through the allocation order. deltasearch with `--target _rect#49=mem --target
+  _category#15=ebx` (71/72): drop rect + split at b23 + `order _category#15`: category (`const int category`, refs
+  b20 def, b21 push, b27 push + index) is never reached in ours (pass-1 priority 56, ends unserved at worklist 17
+  behind `const 0#20`); the image holds it in ebx from 0x484F0C to 0x48500F, after the entry zero and before metric.
+  The ebx sequence const 0 | category | metric is the image's fact; rect's pieces (ecx b3-b6, eax per statement in
+  b23) are what is left once ebx is held. Stand-in removals are all rung-equal (slot refs 6): acc_val_probe 280
+  (gives the single top load, kept in edx), the draw_tech_icon_mono wrapper 229 (pass-1 trigger becomes a prio-120
+  local; rect stays ebx), page_left 228, all three 283.
+- **ReportWin::draw_labs (661, rung 5; no land).** prinv `tmpbfa#13c _y#a3` (lab_height_'s datalink-arm temporary
+  against y, both worklist 24, 56 vs 59): y = b74 9x4 + b75 6x2 + b78 7x2 - 3 live-through. 13 single levers win,
+  and `--replay` gives the image for each (y None, tmpbfa#13c and #13b edi): any one candidate fewer in b74 (8
+  candidates: this, tech, datalink, const 0 of `!datalink`, frame.left/right/bottom pieces, the rect1_.bottom
+  temporary), y's def or one y use there removed/copy-form, or one more candidate/lab_height_ use in the datalink
+  arm b78. All are present in the image's b74 too, and every y spelling (copy forms, Mac store order y/bottom/x/right,
+  `chart_top` copy, `frame.right - x`, x in the loop) compiles to the same code. deltasearch with `--target
+  _y#a3=ecx` (157/157, one delta): `apart localb#1f / _y#a3` over b74-b78, alt `split localb#1f at b74-b78 ->
+  memory`. localb#1f is frame.left's piece (pass 10, prio 177, ecx), one piece over b2 (the header, L1759-1785) and
+  b73-b82 (after the box_sprite(&frame) escape: reload at b73, both b74 uses, the lab_x_ loop L2025) with an edge
+  reload. The image keeps frame.left in memory after the escape (loaded into edx in b74, re-read in the loop: the
+  -0x5c count fact 8 vs 7) and y's value in ecx. So the fact is where frame.left's web is cut: the image ends it
+  before b73 (the header piece stores x and frame.left from ecx at 0x498D00/03, after labs_box_left_, i.e. ecx still
+  live at L1820: the census first decision tmpb89#12e eax/ecx with its own ecx preference is the same fact at the
+  head). No spelling reaches the cut; open as a re-split fact for frame's field webs.
