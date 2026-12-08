@@ -124,7 +124,10 @@ def cmd_trace(a):
     os.makedirs(env['TMPDIR'], exist_ok=True)
     py = ['uv', 'run', 'python']
     jobs = []
+    for l in lanes:   # step2/idsim traces write into the lane's trace/ dir (r90: those dirs get cleaned)
+        os.makedirs(MAIN + '/.opensmacx/work/vc6trace/l%d/trace' % l, exist_ok=True)
     for u in sorted({x[1] for x in suite}):
+        if a.reuse_tc and os.path.exists(D + '/tc/' + u.replace('/', '__') + '.pkl'): continue
         jobs.append(('tc', u, py + [H + '/tracecorpus.py', MAIN + '/.opensmacx/work/vc6trace/l%d', u, '--out', D + '/tc']))
     for name, unit, addr, sym in suite:
         jobs.append(('s2', name, py + [H + '/step2.py', 'trace', '%d', unit, addr, 'fid_' + name]))
@@ -343,6 +346,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = ap.add_subparsers(dest='cmd')
     t = sp.add_parser('trace'); t.add_argument('dir'); t.add_argument('--lanes', required=True); t.add_argument('--only')
+    t.add_argument('--reuse-tc', action='store_true', help='keep DIR/tc unit pickles that exist (same tree)')
     r = sp.add_parser('run'); r.add_argument('dir'); r.add_argument('--only'); r.add_argument('--jobs', type=int, default=8)
     r.add_argument('--env', action='append'); r.add_argument('--json'); r.add_argument('--show', type=int, default=0)
     r.add_argument('--quick', action='store_true', help='the fast six only (QUICK)')

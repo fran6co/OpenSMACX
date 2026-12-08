@@ -24206,3 +24206,168 @@ exact; no patch is delivered. Each item names the deck so the next worker does n
 - h1/h1b (mm2/): roles swapped, so the parameter `count` holds left_prev and the coefficient is a fresh loop local `coef`. This gives 72 rows; the frame homes and the prologue (`lea ebx,[eax+0x1b]`) move.
 - Before the right_prev move, every route left `_count#f` ebx -> ecx. The image's prologue keeps count in eax and puts `count + 0x1b` in a new ecx web (`lea`); the move restores this with a fresh coefficient.
 - Other attempts: inline table reads (k1/k2: 72-138 rows) and reusing `hi` (k3: 60).
+
+## 159 ef2: replay fidelity 2406 -> 2615 (0.8328 -> 0.9052): byte path, class cap, later life, partition class and successor joins, edge markers, reused-id guard, own-list placer, definition-first live-in, reused-id twins; marker post-pass sharing read (ef2 r90, 2026-12-08) **[fidelity.py on traces r1/fid5 (all hooks, wip b7dc57fc0b, lanes 6-14); `trace --reuse-tc`; new trace hooks aG [esp+60], pP 0x1072505d, bY/bR/bC/bW/bM (byte path); scratch probes ef2/r1/py: rs.py, rmk.py, lfit.py, cutcmp.py, held.py, rgcmp.py, stv.py, pick.py, abdiff.py; step2 solve on goody_box / enemy_strategy / order_veh]**
+
+Tools-only (patch `ef2-tools.patch`: step2.py, passmodel.py, fidelity.py). Every rule is a `STEP2_*` switch; the
+accepted ones are on by default. Acceptance: suite final register agreement does not drop and the targeted
+first disagreement moves later.
+
+**Trace.** fid5 retraces the suite with new hooks (the r87 hooks plus):
+- `aG` also logs `[esp+60]` (the count of register-less candidate source operands, constants included, flag
+  `+0x11 & 0x10` clear) at the d=r gate 0x10716151;
+- `pP 2505d`: the post-pass's tuple byte `+0x12` test (only `== 1` is processed);
+- byte path 0x10716494..: `bY` entry (count `[esp+58]`), `bR` (class cut to {esi, edi} at 0x107164ce), `bC`
+  (0x107164e0 / 0x1078e697: tuple flag |= 2, cut with count > 3), `bW` / `bM` (0x1074cf61: per web, class cut or
+  carried in the byte marker).
+fidelity.py now creates the lane trace/ dirs and `trace --reuse-tc` skips the tracecorpus step.
+
+**Suite (fid5, from pass 1, final register assignments of 2889).**
+
+| step | final | FIDELITY | PREFIX | effect |
+|---|---|---|---|---|
+| base (r87 rules) | 2406 | 0.8328 | 1143 | |
+| + STEP2_PPSHARE | 2406 | 0.8328 | 1143 | neutral, faithful |
+| + STEP2_BYTEPATH | 2427 | 0.8401 | 1139 | goody_box prefix 61 -> 99; order_veh pass-2 batch = trace |
+| + STEP2_CLASSCAP | 2445 | 0.8463 | 1207 | goody_box prefix 99 -> 167, final 243 |
+| + STEP2_LATERLIFE (ef r87 rule, now on) | 2458 | 0.8508 | - | give_hints 210 -> 220; no function drops |
+| + STEP2_RGCLS | 2522 | 0.8730 | 1211 | enemy_strategy 386 -> 446; goody_box 167 -> 171 |
+| + STEP2_EDGEMK | 2561 | 0.8865 | 1427 | enemy_strategy prefix 70 -> 218 (455), order_veh 82 -> 126, goody_box 167 -> 195, dc @178 piece/missing -> reg/avail |
+| + STEP2_REMCUT | 2569 | 0.8892 | 1432 | order_veh prefix 126 -> 131, final 504 -> 514; give_hints -2 |
+| + STEP2_PWOWN (ef r87 rule, now on) | 2577 | 0.8920 | 1447 | draw_map prefix 67 -> 82; order_veh 514 -> 523; goody_box -1 |
+| + STEP2_RGSUCC | 2582 | 0.8937 | 1450 | goody_box prefix 195 -> 198, final 249 -> 254 |
+| + STEP2_LIVEINDEF | 2591 | 0.8969 | 1454 | dc prefix 178 -> 182 (219 -> 222), ov +3, es +2, give_hints +1 |
+| + STEP2_REUSECUT=2 | 2615 | 0.9052 | 1445 | dc 222 -> 232, es 457 -> 467, draw_map prefix 82 -> 98; **pixel_to_tile prefix 50 -> 25** (final 32/32 kept) |
+| + STEP2_REUSEQ=2 | **2615** | **0.9052** | **1470** | pixel_to_tile prefix 25 -> 50 (exact again) |
+
+First disagreements now: dc piece/missing @182 (P13), battle_fight piece/missing @439 (P6), draw_map cut/shape @98
+(P14), give_hints cut/shape @112 (P8), enemy_strategy cut/shape @218 (P20), order_veh piece/missing @131 (P6),
+tour passend/extra @42 (P3), goody_box piece/missing @198 (P25), pixel_to_tile exact. communicate (opt-in, at
+2569): 373/479, prefix 17 (ef r87: 374/479 on fid0).
+
+**Accepted rules.**
+
+- **STEP2_PPSHARE** (post-pass 0x10724f3c, read 0x10724fc1-0x107250c5). The second loop walks the *other*
+  markers and collects the M&Z webs another marker also carries. Only when some are shared does W.benefit > 0
+  skip the marker; otherwise M loses M&Z and R loses only the unshared webs. Also: a marker is processed only if
+  its tuple byte +0x12 is exactly 1 (0x1072505d); tuples with byte-path flag 2 are skipped.
+- **STEP2_BYTEPATH** (0x10716494..). Entered when the walked piece is live into the block and a byte value is
+  present. With count 3 and the piece's class meeting [0x107ac190] = {esi, edi}, the class is cut to that set and
+  no marker is made; otherwise 0x1074cf61 makes a byte marker (live undecided webs with fewer than 2 operand
+  candidates get their class cut to {esi, edi}, the others are carried) and the tuple flag gets |= 2 (merging into
+  an existing marker when the tuple already has a flag). Count > 3 goes straight to the cut (0x1078e697). The
+  model applies the trace's own byte events per serve (`bR`, `bW`, `bC`, `bM`); STEP2_BYTEMK=0 drops the markers.
+- **STEP2_CLASSCAP.** `_rem` intersects with the web's class (and the byte cuts): a register outside a web's
+  class was being offered back by the commit lists.
+- **STEP2_LATERLIFE** (ef r87's rejected rule). With the byte path and the class cap no suite function drops.
+  give_hints `_this#112`, served at 112 in its second life, is starved by `_y#2a`'s edi at the pass-6 end.
+- **STEP2_RGCLS.** The region partition (0x107251e5) uses the region webs' class, not the trigger's.
+  diplomacy_check pass 11: trigger `_other_history#b1` is byte class {eax, ebx, ecx, edx}; the five starved webs are
+  REG6; the traced partition has b178 held {eax, ebx, ecx, edx, esi}, free {edi}, region 1. With the trigger's class
+  the model found nothing free there and cut the region at 178.
+- **STEP2_EDGEMK.** A region edge marker whose source has more than one successor goes into the edge block (the
+  65535 record between source and target) when there is one, else at the target's start, and only for a target
+  that is the source's own successor. Before, it went to the start of every block numbered like the target; for
+  target 65535 that meant every pseudo block. diplomacy_check pass 11: `?DiploScratchFA3C#38`'s 215 -> 221 marker
+  sat at b221's start and cut the run 210 / 214 -> 221 the trace keeps (#153 [168, 210, 214, 215, 221]); the
+  traced 0x10725518 / 0x10725570 markers are in 65535 blocks.
+- **STEP2_REMCUT.** Trace labels are name#id, and the compiler reuses ids after a cut. STEP2_REMLIVE takes a
+  register out of a web's set when the web's later trace serve did not have it; it now skips a later serve of the
+  same label when the trace's batches (s2 `batches`) cut the label between this serve and that one. order_veh
+  pass 2: `_veh_id#37` is cut by the serve-81 split; the label's serve 660 (pass 49, avail {esi}) is another
+  `_veh_id` piece. Its avail took ebx out of #37's set, so #37 left the starved list that the traced partition has
+  it in.
+
+- **STEP2_PWOWN** (ef r87's rule: the per-web placer walks its own re-split's block list): with the rules above the
+  suite gains (2569 -> 2577).
+- **STEP2_RGSUCC** (region rule 0x107251e5). When no predecessor region takes the block, the successor edges
+  ([B+0xc]) are tried with the same test: the stm successor order first, then the edge lists. Every one of the
+  15 traced joins that no tried predecessor explains (goody_box 12, enemy_strategy 3) joins a successor's region,
+  one visited earlier through a loop back edge. Example: goody_box pass 7, b139 joins b140's region 6, so
+  `_x#155` / `_y#165`'s definitions in b139 stay with their b140 uses.
+- **STEP2_LIVEINDEF** (passmodel `Live.interval`). A web whose first reference in a block, in walk order, is only
+  a definition is not live into that block for the overlap test, whatever the weight log's live-in flag says.
+  diplomacy_check pass 13: `tmpbec#da` is defined at b221's fourth tuple, after the last use of the pass-12 piece
+  [210, 214, 215, 221]. The log marks it live in, so the piece lost eax; the trace gives eax to it as
+  `?DiploScratchFA3C#148`.
+- **STEP2_REUSECUT=2** (reused ids). A label whose reference set at a later weighting is disjoint from its
+  previous one names a new web. That set becomes a twin key, the label is free again for a model piece equal to
+  it, and the renamed piece drops the old web's `_rem` / `xcls` / `reg`. Example: draw_map `const 0#14`, [19] at
+  pass 5 and [10, 28, 30] at pass 6. No function's final drops. The one regression is pixel_to_tile's prefix
+  50 -> 25: its reborn `const 0#22` still reads the old web's label-keyed trace data (`tconf`, `S`, the `left`
+  sets) and is starved at serve 25. Routing its interference through Live does not change that. Neither does
+  pointing `lab2i` at the reborn serve, nor keeping only the new web's commit conflict pairs.
+
+  What the trace shows: the new `const 0#22` has {ebx, ecx, edx} after serve 24 (pass 7), and the commit of
+  serve 25 (`_out_tile_x#6` ecx) does not list it. Its later commits (serves 37 and 46, memory) pair it with
+  `#6`. The model takes ecx out at 25 and starves it. Why the trace does not take ecx there is unread. =1 (reuse only after a traced cut) is the weaker form, 2591 -> 2576.
+
+**Rejected (off by default, kept behind switches).**
+
+- STEP2_C60=1 (n60 from the traced `[esp+60]` less the undecided constant sources): goody_box -4, the rest
+  neutral. It explains tour's extra `tmp76b#11d` (the snapshot's last-use flag changes after a cut). Only together
+  with STEP2_RSOWN=1 does tour move (42 -> 50, final 155 -> 165).
+- STEP2_RSOWN=1 / `batch` (run_start over the pass's own re-split block list): faithful. It fixes tour const
+  0#df exactly, draw_map 67 -> 82, and goody_box's L symmetric difference falls 854 -> 39. But the suite loses
+  14-44 per function (dc 215 -> 201, bf 614 -> 588, es 386 -> 342, goody_box prefix 167 -> 116), so it is
+  exposing compensating errors elsewhere. On the final state RSOWN+C60 gives 2582 -> 2489: tour 42 -> 50 (+10)
+  and give_hints +6, but goody_box prefix 198 -> 193, bf -47, es -22, ov -17, dc -11.
+- STEP2_AVGFP=1 (greatest-fixpoint availability in run_start): no effect.
+- STEP2_DEFIFR=1 (passmodel `Live.interferes` at definitions instead of interval overlap): quick 956 -> 955.
+- STEP2_BASEALL=1 (passmodel `_base`: a register held by every traced partition in the block, and unexplained
+  in at least one, is the block's own). Held sets match the trace better (goody_box pass 7: 6 -> 1 differing
+  records), but quick 967 -> 964, and with RGSUCC 969 -> 966. The b139 join it was meant to fix is a successor
+  join (RGSUCC).
+- STEP2_PSEUDOMK=1 (a region marker on a pseudo record goes into that record's own statement list; the partition
+  records are the stm block keys): enemy_strategy prefix 218 -> 227, but the suite drops 2569 -> 2563 (bf -5). On
+  the final state it gives 2591 -> 2580.
+- Tested again on the new state, still rejected: CONSTKEEP (quick 956 -> 949), RELOADPIECE (neutral),
+  REBORN2 / REBORN2+TWINREUSE (967 -> 959 / 958).
+- STEP2_REUSEQ=1 (default =2 narrows it to a renamed label that no later trace commit lists: accepted, see the
+  table; =1 applies it to every renamed reborn label takes its logged set from the commits after the cut, as
+  STEP2_REUSE_REM does): pixel_to_tile prefix 25 -> 50 (exact again), but the suite drops 2615 -> 2596 (dc 232 -> 222,
+  es 467 -> 458). Pass-filtered conflict pairs (REUSEGEN) and Live interference for reborn labels: no effect, removed.
+- STEP2_REUSECUT=1 (superseded by =2). A label the trace cuts (s2 `batches`) and that has references again at a later pass names a
+  new piece there. Its first reference set after the cut becomes a twin key, the label is free again, and the
+  renamed piece drops the old web's `_rem` / `xcls` / `reg`. Full suite 2591 -> 2576:
+  - gains: give_hints prefix 112 -> 147 (219 -> 230), dc 222 -> 230;
+  - losses: order_veh -18, enemy_strategy -12, pixel_to_tile prefix 50 -> 25.
+
+  The losses come from the trace's other label-keyed data (`F.lab2i`, `tconf`, `tlabels`, `S`). pixel_to_tile's
+  `const 0#22` [3, 4], reborn at pass 7, inherits the old [28..37] web's trace conflicts and is starved at serve
+  25. Pointing `lab2i` at the reborn serve, and keeping only the new web's commit conflict pairs, changes
+  nothing.
+- Not kept: reload blocks (0x163 in the run) added to piece R (quick 956 -> 907; as twin key only, neutral).
+
+**Open (first disagreements read).**
+
+- **Label reuse (largest open item).** name#id is not unique across passes: the compiler reuses a cut web's id.
+  Examples are `?DiploScratchFA3C#148` (a pass-3 piece [14] and the pass-13 piece [210, 214, 215, 221]),
+  give_hints `_this#112`, and pixel_to_tile `const 0#22`. REMCUT handles one consumer (REMLIVE). REUSECUT=2 renames the reborn
+  piece (+24). The trace data the piece reads is still the old web's (pixel_to_tile const 0#22; give_hints
+  `_this#112` is not renamed, and REUSECUT=1 renames it, prefix 112 -> 147). The next step is generation-qualified labels
+  in the trace data itself. A generation cannot be keyed on traced cuts alone: draw_map `const 0#14` is [19] at
+  pass 5 and [10, 28, 30] at pass 6 with no batch cutting #14, and the latter is the @82 disagreement. Detect the
+  id change at the source instead (the web pointer behind the id), as name#id~n (tracecorpus blocks / served, s2 records / serves /
+  col / batches), so that every label-keyed structure separates the two webs.
+- **give_hints @112.** Also label reuse. `_this#112` is [326] at pass 6 and the [1..162] piece at pass 8. The
+  model's piece is unlabelled, so it is scored from its neighbours' own copy preferences and picks ebx. With the
+  trace's score for `_this#112` (eax 13, ecx -1), edi and ebx tie and edi wins (REUSECUT shows this: prefix
+  112 -> 147). After LIVEINDEF, `tmpa22#9d` is no longer a neighbour.
+- **enemy_strategy @218.** At pass 19, `tmp1932#f3`'s run 115 -> 119 is cut by an edge marker ('edge', 118, 119)
+  that comes from a pseudo-record marker (see PSEUDOMK).
+- **goody_box @198** (P25, `tmpbd5#df`): not read. The b139 region join that blocked @195 is explained by
+  RGSUCC.
+- **battle_fight @439** (P6). The trace serves `tmp21f1#52` [201] (def op 18 + store + use). The label appears
+  first at pass 5 with no earlier tmp21f1 web, so a commit at pass 4 creates the temporary, and the model never
+  creates it. Not read further.
+- **order_veh @82 (before EDGEMK).** The `_selector#2a` single piece #c2 with reloads; it now passes through
+  @131.
+
+**Inverse solver** (step2 solve, kinds prio, drop, split, block, unnote, on the current model): goody_box 204/204
+targets agree with 0 deltas (fe rows 2, 15 left out); enemy_strategy 355/355 with 0 deltas (fe rows 530, 40
+left out). On the final model (REUSECUT=2, REUSEQ=2) goody_box agrees on 210/210 with 0 deltas (9 left
+out; solve/goody_box.final2.txt) and enemy_strategy on 364/364 with 0 deltas (31 left out). The image's disagreements lie beyond the replay's agreeing prefix, so there is nothing for an applier
+yet. order_veh: see solve/order_veh.txt. ap's misses.md (gen_terrain_poly, tour) is not modelled yet. tour's
+realised edit is a store move, read by the solver as `drop tmpa62` (the `unnote` reading is the right one), and
+`block _elevated edi` stays unrealised.

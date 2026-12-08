@@ -288,7 +288,7 @@ def pred_order(parts):
     return preds
 
 
-def region_rule(steps, cls, held_of, preds):
+def region_rule(steps, cls, held_of, preds, succs=None):
     """0x107251e5: blocks in visit order; a block with no free register gets no region; otherwise it joins the
     first predecessor region (edge order) whose held set lacks one of its free registers, else opens a new
     region. A region's held set is the union of its blocks' held sets. -> [(step, decision)]"""
@@ -302,6 +302,15 @@ def region_rule(steps, cls, held_of, preds):
             r = reg.get(p)
             if r and free - rheld[r]:
                 j = r; break
+        if j is None and succs is not None:
+            # STEP2_RGSUCC (ef2 r90): then the successor edges ([B+0xc]): a successor already in a region (a loop
+            # back edge's target, visited first) whose held set lacks one of the free registers. All 15 traced
+            # joins in goody_box / enemy_strategy that no tried predecessor explains join a successor's region
+            # (goody_box pass 7 b139 -> b140's region 6)
+            for y in succs.get(st['b'], ()):
+                r = reg.get(y)
+                if r and free - rheld[r]:
+                    j = r; break
         d = ('gj', j) if j else ('gn', n + 1)
         if not j: n += 1; j = n
         reg[st['b']] = j; rheld[j] |= held
@@ -581,6 +590,18 @@ def run_start(wid, order, stm, succ, carries, summ=None, avand=False):
             if o and b not in lout: lout.add(b); ch = True
             if o and b not in seen and b not in lin: lin.add(b); ch = True
     ain = set(); aout = last & lout; ch = True
+    if os.environ.get('STEP2_AVGFP', '0') == '1':
+        # (test, ef2 r90) availability as the greatest fixpoint: start from every live block available and drop
+        # blocks with no delivering predecessor until stable (a loop's back edge delivers unless shown otherwise)
+        ain = set(b for b in lin if preds[b]); aout = (((ain - seen) | last) & lout)
+        while ch:
+            ch = False
+            for b in order:
+                i = b in lin and (all if avand else any)(p in aout for p in preds[b]) and bool(preds[b])
+                if not i and b in ain: ain.discard(b); ch = True
+                o = b in lout and (b in last or (b in ain and b not in seen))
+                if not o and b in aout: aout.discard(b); ch = True
+        ch = False
     while ch:
         ch = False
         for b in order:
@@ -741,6 +762,17 @@ class Live:
             return (-1, self.BIG) if b in d['live'] else None
         rng = self.blocks(lb, k)
         start = -1 if b in d.get('livein', ()) else min(ps)
+        if start == -1 and os.environ.get('STEP2_LIVEINDEF', '1') == '1':
+            # STEP2_LIVEINDEF (ef2 r90): a web whose first reference in the block (walk order) is a definition only
+            # (no use at that tuple) is not live into it for the overlap, whatever the weight log's live-in flag says
+            # (diplomacy_check pass 13: tmpbec#da is defined at b221's fourth tuple, after the pass-12 piece
+            # [210, 214, 215, 221]'s last use; the log marks it live in, so the piece lost eax, which the trace
+            # gives it as ?DiploScratchFA3C#148)
+            fr = [(self.pos(b, j, t), kd) for bb, t, kd in d['refs'] if bb == b and self.pos(b, j, t) is not None]
+            if fr:
+                p0 = min(x for x, _ in fr)
+                if all(kd == 'd' for x, kd in fr if x == p0): start = p0
+        
         end = self.BIG if any(x > b for x in rng) else max(ps)
         return (start, end)
 
@@ -748,6 +780,24 @@ class Live:
         wa, wb = self.web(a, k), self.web(b, k)
         if not wa or not wb: return False
         j = max(wa[0], wb[0])
+        if os.environ.get('STEP2_DEFIFR', '0') == '1':
+            # (ef2 r90) interference made at definitions (the conflict sets of a backward liveness walk): a and b
+            # interfere when one is defined where the other is live after the definition; two webs that are only
+            # live into a block together do not (give_hints pass 8: _this#112's last use and tmpa22#9d's definition
+            # are one copy tuple in b162 and the weight pass has tmpa22 live into b162; the trace's commit of
+            # _this#112 lists no tmpa22). Webs with no definition in the shared blocks fall back to the overlap
+            sh = self.blocks(a, k) & self.blocks(b, k)
+            anydef = False
+            for x, y, wx in ((a, b, wa), (b, a, wb)):
+                for blk in sh:
+                    iy = self.interval(y, k, blk, j)
+                    for bb, t, kd in wx[1]['refs']:
+                        if bb != blk or kd != 'd': continue
+                        pd = self.pos(blk, j, t)
+                        if pd is None: continue
+                        anydef = True
+                        if iy and iy[0] <= pd < iy[1]: return True
+            if anydef: return False
         for blk in self.blocks(a, k) & self.blocks(b, k):
             ia, ib = self.interval(a, k, blk, j), self.interval(b, k, blk, j)
             if ia and ib and ia[0] < ib[1] and ib[0] < ia[1]:
@@ -1204,7 +1254,7 @@ class Predict:
     # -- inputs
     def _base(self):
         """per block: the registers its traced held sets carry that no served piece explains (calls, fixed registers)"""
-        base = {}
+        base = {}; allh = {}; unex = collections.defaultdict(set)
         for k, sv in enumerate(self.col[1]):
             for t in sv:
                 for P in t.get('parts', ()):
@@ -1214,6 +1264,17 @@ class Predict:
                         busy = {self.S[j]['reg'] for j in range(i + 1) if self.S[j]['reg'] and b in self.S[j]['mblocks']}
                         x = set(e[2]) - busy
                         base[b] = base[b] & x if b in base else x
+                        allh[b] = allh[b] & set(e[2]) if b in allh else set(e[2]); unex[b] |= x
+        if os.environ.get('STEP2_BASEALL', '0') == '1':
+            # STEP2_BASEALL (ef2 r90): a register every traced partition holds in the block, and that no served piece
+            # explains in at least one of them, is the block's own (a call's scratch registers): one partition where
+            # a piece's mblocks also cover the block no longer drops it (goody_box b139: edx, the pass-7 partition
+            # has it held and free {esi}; the model's base lacked edx, free {edx, esi} opened a region there and cut
+            # _x#155's definition from its use in b140). Held sets then match the trace's in 373/374 goody_box pass-7
+            # records (was 368), but quick suite 967 -> 964 (dc -2, tour -1) and b139 still opens a region: the trace
+            # joins region 6 with both tried predecessor regions holding its only free esi (one of 12 such joins in
+            # 2,700 traced steps, unread). Off by default
+            for b in allh: base[b] = allh[b] & unex[b]
         return base
 
     def _inject(self, w):
@@ -1677,7 +1738,21 @@ class Predict:
             order = sorted(known, key=lambda st: AT[st['b']]['pos'])
             it = iter(order)
             steps = [next(it) if st['b'] in AT else st for st in steps]
-        res = region_rule(steps, set(cls), held_of, {})
+        sx = None
+        if os.environ.get('STEP2_RGSUCC', '1') == '1':
+            sx = collections.defaultdict(list)
+            try: sc0 = self.stm_at(part + 1)[1] if hasattr(self, 'stm_at') else {}
+            except ValueError: sc0 = {}
+            for b_, ys in sc0.items():   # the block's own successor list first (its order), then the edge lists
+                for y in ys:
+                    if y is not None and y not in sx[b_]: sx[b_].append(y)
+            for st in steps:
+                for x in (st.get('preds') or ()):
+                    if st['b'] not in sx[x]: sx[x].append(st['b'])
+            for y, ps in G['po'].items():
+                for x in ps:
+                    if y not in sx[x]: sx[x].append(y)
+        res = region_rule(steps, set(cls), held_of, {}, sx)
         # BACKEND 104.16: the marker step, on block records with this partition's edge lists (a pseudo record is a
         # node of its own); markers on real blocks by number, a marker on a pseudo record as the edges it cuts
         recreg = {st['b']: d[1] for st, d in res if d}
@@ -1708,6 +1783,13 @@ class Predict:
         for kind, r in mk:
             if num(r) is None: continue
             if num(r) != 65535: self._markers.add((kind, num(r))); continue
+            if os.environ.get('STEP2_PSEUDOMK', '0') == '1' and hasattr(self, 'stm_at') and r in self.stm_at(part + 1)[0]:
+                # STEP2_PSEUDOMK (ef2 r90): a marker on a pseudo record stays in that edge block (the partition's
+                # records are the statement lists' block records): enemy_strategy pass 19, the traced 0x10725518 /
+                # 0x10725570 markers in 65535 blocks; as the edges it cuts, ('edge', 118, 119) put one at b119's start
+                # and cut tmp1932#f3's run 115 -> 119. enemy_strategy prefix 218 -> 227, but suite final 2569 -> 2563
+                # (battle_fight 635 -> 630, enemy_strategy 455 -> 454): off by default
+                self._markers.add(('p' + kind, r)); continue
             ins = reals(r, lambda x: rp.get(x) or po(x), set()) if kind == 'end' else [num(x) for x in (rp.get(r) or po(r))]
             outs = [num(y) for y in rs.get(r, ())] if kind == 'end' else reals(r, lambda x: rs.get(x, ()), set())
             for x in ins:
