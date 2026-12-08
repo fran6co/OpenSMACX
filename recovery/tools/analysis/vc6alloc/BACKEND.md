@@ -21819,3 +21819,55 @@ is still membership.
   pass. A named b20 intermediate (`span = growth_cost * columns`) lets `top` win pass 2 (202), but the function
   stays at rung 4 (108). deltasearch proposes only "drop tmp28b": a G1 re-split fact.
 - A volatile `width` loses the -0x44 pooling with row (82-154).
+
+## 133 rr: forward-substitution joins and round-robin creation order (r67)
+
+1. **The join lever (draw_energy 85 -> 0).** VC6 forward-substitutes a single-def, single-use local into its
+   use when no control-flow join lies between them. The image's `odd = maint & 1` gets its own home
+   ([ebp-4]) and is tested after two say_num calls. Ours substituted it as a byte read of maint, and
+   `volatile` cost a pick that rotated the whole arm. A dead `if (join) { StringTemp[1] = 0; }` on a
+   zero local (function scope or block local, both work) between the def and the test keeps the local
+   a candidate and folds away afterwards: 0 rows. Forms that fold too early and do nothing: `if (0)`,
+   do/while(0), switch, an empty `if (x) {}`, `goto` to the next line. A `for`/`while` join also works
+   but shifts the unit's label counter and breaks canary ReportIF::on_iface_button_clicked; the `if`
+   form does not. Marked WORKAROUND(decl).
+2. **Limits of the join lever.** It only fixes forward substitution. Measured no-gain or worse:
+   - on_status panel.right double read: it is a load CSE, not a substitution. Any join in the straight-line
+     frame block costs 21-34 rows, so the volatile stays.
+   - sat_attack attacker reload: 120 rows; here the dead block survives as code.
+   - diplomacy_check `other` reload: +1 row.
+   - MonuWin::on_redraw count copy: 2 rows (a coalesce into the `count - 1` CSE temporary, not a substitution).
+   - decode_frame video_copy_rect ebp copies: 4 rows.
+   - Console::on_key_click raw/key: 10 rows.
+3. **Round-robin creation order (draw_sat 20 -> 0).** `FlatButton *button = &flatButtonsD_[i];` defined
+   before `init` creates the i*3 (0xB4C) element temporary before the rect edge loads. Call
+   `flatButtonsD_[i].init(...)` on the element first and take the pointer afterwards: the picks match.
+   On on_status's leader loop the latch IV order (image: sprites +0xc before buttons +0xb4c) follows
+   the same rule only through a named `Sprite **sprites = faction_button_sprites_[slot];` with init
+   called on the element first (r1/os/d12 r1: latch rows gone). That swaps the preheader inits
+   instead: positions [esi+0x5c] come before sprites [esi+0x5334]; the image has the reverse. The
+   total is 15 against the base 13. Decl position, an array reference, a const pointer, flat indexing
+   and a positions pointer do not move the preheader order (r1/os/d10-d15). This is the same shape as
+   BACKEND "mk3 r1 (r61)" (SocialWin::init): SR appends setups in symbol order, so a symbol order that
+   fixes the latch breaks the preheader. The image's latch order is a later-generation piece-id
+   (re-split) G1 fact. Stop deck-searching on_status's latch.
+4. **Console::on_key_click (10 = 3 rows + 7 `!>` jumps into them).** At 0x51B081 the image loads a2 into edx
+   (raw) and copies it to eax (key); ours loads into eax (key) and copies to edx. Fifteen declaration,
+   initialization, ternary and if/else forms (r1/okc/d9, d10), `key = raw & ~0x30000`, and joins all stay at 10. This is a coalesce-direction
+   fact, not a spelling.
+5. **ReportWin::on_left_click (8).**
+   - Site 1: `id = selected` is kept as eax->esi with the cmp before the copy. Ours coalesces the two.
+     Nine spellings stay at 8; `int sel` without the id copy gives 30.
+   - Site 2: the image pushes immediate 0s where ours pushes const-0 edi. This is a G1 constant-register fact.
+6. **BasePop::exec (178).** Without the dialogs() accessor, the item_list access folds to `[edx+esi+0x229c]`
+   as in the image (184), but the &dialogs_ ebp web and const 0 in ebx stay. Deletion diagnostics:
+   - the web needs both the item_list test and attach/show;
+   - with no item test, const 0 moves to ebp.
+
+   This is a G1/Z fact, as PARKED (w2b r34).
+7. **consider_designs (G3, 102), side screen.** A join at each statement of the armor-budget block
+   (veh.cpp 2711-2745) stays at 102 everywhere. Its leading rows are an image memory-resident [ebp-0x14]
+   that ours keeps in edx, which is not a substitution.
+8. **Suggestion for autoloop.** Screen a dead `if` join at the def/use gap wherever the image gives a
+   single-use local its own home across calls and ours substitutes it. joinscan.py
+   (.opensmacx/work/rr/tools) inserts one at every statement boundary of a line range.

@@ -2966,7 +2966,7 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
 /*
 Purpose: Draw the energy page's five-panel frame and calculate the faction's
          underlying accounts. Text, row breakdowns and selection are pending.
-// ORIGINAL: 0x0049BCD0 ?draw_energy@ReportWin@@QAEXXZ 0x0049BCD0-0x0049D481 FILE
+// ORIGINAL: 0x0049BCD0 ?draw_energy@ReportWin@@QAEXXZ 0x0049BCD0-0x0049D481 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/0049bcd0.cpp", "src/reportwin.h", "src/socialwin.cpp"], "reason": "Recover the energy-page frame and shared accounting through owned ReportWin geometry and the typed energy computation; preserve the remaining row and selection work explicitly."}
 // TRIED: byte-exact prologue - the six local RECTs the original packs into overlapping/aliased ebp slots (shared fields between the six box_sprite calls) are instead six independent RECT locals here, so the frame layout differs from the first instruction on; 765/1663 mnemonics matched (80% rebuilt/original count), all string-building "report line" blocks, the diplomacy/loan loop, both base-relations branches and the ListBox/Dialog vbtable-relative subobject calls are transcribed field-for- field and call-for-call from the disassembly (cross-checked, not just taken from Ghidra). The two `mov ecx,[x]; mov edx, [ecx+8]; ...` virtual-base lookups are reproduced as raw pointer arithmetic rather than through ListBox's own `dialog_` member, since that field's offset is unverified.
 // size      6065 bytes
@@ -2983,8 +2983,10 @@ void ReportWin::draw_energy() {
     // One `odd` for both maintenance loops: the image keeps the two `maint & 1`
     // values in one home whose 4 counted references rank it with `other`'s
     // slot at [ebp-4] (slotmodel.py: per-loop locals put it at [ebp-0xC]).
-    // WORKAROUND(volatile): see the base-mode loop.
-    volatile int odd;
+    // WORKAROUND(decl): see the base-mode loop; `join` is never set and
+    // only gives each loop's `odd` test a control-flow join.
+    int odd;
+    int join = 0;
     const int faction = ReportIfGlobal.report_faction_id_;
     int base_id;
     int facility;
@@ -3289,19 +3291,31 @@ void ReportWin::draw_energy() {
                 const int maint = fac_maint(facility, ReportIfGlobal.report_faction_id_);
                 if (has_project(SP_SELF_AWARE_COLONY, ReportIfGlobal.report_faction_id_)) {
                     total += maint;
-                    // WORKAROUND(volatile): the image computes `maint & 1`
-                    // into its own home ([ebp-4], 0x49CECA/0x49D235) and
-                    // keeps maint in edi. A plain local is rematerialised
-                    // at the test as a byte read of maint (`mov al,[maint];
-                    // test al,1`), and that byte use keeps maint out of
-                    // esi/edi (MATCHING_GUIDE 2.7 rule 4j): maint goes to
-                    // memory and the loop index takes edi. const/non-const,
-                    // function scope, BOOL, `!= 0` and `maint /= 2` forms
-                    // all fold the same way; so do (w3 r98) the comma form
-                    // inside say_num's argument, `% 2` (local, direct, != 0),
-                    // and an inline helper taking maint or (half, odd).
                     odd = maint & 1;
                     say_num(maint / 2);
+                    // WORKAROUND(decl): the image computes `maint & 1` before
+                    // the say_num calls (0x49CEC8, eax: a candidate, no
+                    // round-robin pick) into its own home ([ebp-4]) and tests
+                    // it after them. Straight-line, VC6 substitutes a plain
+                    // odd into the test as a byte read of maint (`mov al,
+                    // [maint]; test al,1`, maint then lives in memory), and a
+                    // volatile odd costs a pick (edx) that rotates the rest of
+                    // the arm (85 rows). A control-flow join between the
+                    // definition and the test stops the substitution (rr r1:
+                    // a real branch there leaves only its own rows); this
+                    // dead test of a zero local makes the join and folds
+                    // away after it (0 rows; a `for`/`while` form does too but
+                    // moves the unit's label counter and breaks the canary
+                    // ReportIF::on_iface_button_clicked). Also tried, all
+                    // folded the same:
+                    // const/non-const, function scope, BOOL, `!= 0`, `% 2`,
+                    // `maint /= 2`, the comma form, an inline helper, the
+                    // has_project result reused as odd, `odd = maint; odd &=
+                    // 1`, do/while(0), switch and if (0) blocks, `goto` to the
+                    // next line, `if (odd) {}`, `if (maint != maint)`.
+                    if (join) {
+                        StringTemp[1] = 0;
+                    }
                     if (odd) {
                         strcat(StringTemp, ".5");
                     }
@@ -3354,9 +3368,12 @@ void ReportWin::draw_energy() {
                 const int maint = fac_maint(facility, ReportIfGlobal.report_faction_id_);
                 if (has_project(SP_SELF_AWARE_COLONY, ReportIfGlobal.report_faction_id_)) {
                     total += maint;
-                    // WORKAROUND(volatile): as in the base-mode loop above.
                     odd = maint & 1;
                     say_num(maint / 2);
+                    // WORKAROUND(decl): the join, as in the base-mode loop.
+                    if (join) {
+                        StringTemp[1] = 0;
+                    }
                     if (odd) {
                         strcat(StringTemp, ".5");
                     }
@@ -3452,11 +3469,11 @@ static inline int draw_ops_value(int v) { return v; }
 // The page's own literals, read from the push operands at the same offsets of
 // the pinned body (masked exact): "[" +0x27C, "-" +0x312, "]" +0x3D9,
 // "(!)" +0x7E8, "/" +0xC8D.
-// RECOVERY_LITERAL: v1 0x006870A8 0x006870AA $SG62349 0x0049D540
-// RECOVERY_LITERAL: v1 0x006870AC 0x006870AE $SG62351 0x0049D540
-// RECOVERY_LITERAL: v1 0x006870B0 0x006870B2 $SG62364 0x0049D540
-// RECOVERY_LITERAL: v1 0x006870B4 0x006870B8 $SG62388 0x0049D540
-// RECOVERY_LITERAL: v1 0x006870B8 0x006870BA $SG62411 0x0049D540
+// RECOVERY_LITERAL: v1 0x006870A8 0x006870AA $SG62352 0x0049D540
+// RECOVERY_LITERAL: v1 0x006870AC 0x006870AE $SG62354 0x0049D540
+// RECOVERY_LITERAL: v1 0x006870B0 0x006870B2 $SG62367 0x0049D540
+// RECOVERY_LITERAL: v1 0x006870B4 0x006870B8 $SG62391 0x0049D540
+// RECOVERY_LITERAL: v1 0x006870B8 0x006870BA $SG62414 0x0049D540
 void ReportWin::draw_ops() {
     // [ebp-0x10] (imgmerge.py, par-6): the image keeps the queue item cost and both citizen loop indexes in one home
     int v_10;
@@ -3998,11 +4015,11 @@ void ReportWin::draw_projects() {
 // ORIGINAL: 0x0049F350 ?draw_sat@ReportWin@@QAEXXZ 0x0049F350-0x0049FE1E BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/unrecovered/0049f350.cpp", "source:src/reportwin.h", "source:src/reportif.h", "image:original ReportWin instructions, callbacks and lifecycle evidence"], "reason": "Recover this report-window operation in its genuine owner using typed members, natural subobject lifetimes and shared source-owned state; retained catalogue identity and spans remain distinct from current emitted symbols."}
 // The image calls sqrt out of line here (0x49FC32, 0x49FC69).
-// RECOVERY_LITERAL: v1 0x006870DC 0x006870DE $SG62556 0x0049F350
-// RECOVERY_LITERAL: v1 0x006870E0 0x006870E2 $SG62557 0x0049F350
-// RECOVERY_LITERAL: v1 0x006870E4 0x006870E6 $SG62599 0x0049F350
-// RECOVERY_LITERAL: v1 0x006870E8 0x006870F6 $SG62608 0x0049F350
-// RECOVERY_LITERAL: v1 0x006870F8 0x00687106 $SG62609 0x0049F350
+// RECOVERY_LITERAL: v1 0x006870DC 0x006870DE $SG62559 0x0049F350
+// RECOVERY_LITERAL: v1 0x006870E0 0x006870E2 $SG62560 0x0049F350
+// RECOVERY_LITERAL: v1 0x006870E4 0x006870E6 $SG62602 0x0049F350
+// RECOVERY_LITERAL: v1 0x006870E8 0x006870F6 $SG62611 0x0049F350
+// RECOVERY_LITERAL: v1 0x006870F8 0x00687106 $SG62612 0x0049F350
 // draw_sat's floating constants are the linker-folded VC6 __real COMDATs
 // 0x0066D8BC..0x0066D8E0 (6.28f, -0.125, 0.125, 0.0625f, 700.0f, 1.0), read
 // from the operands at the same offsets of the pinned body (masked exact) and
@@ -6175,9 +6192,9 @@ int ReportIF::on_iface_dialog_item_back_draw(::GraphicWin *, int, int, RECT *) {
 // The three log_say texts are this handler's own copies in the pinned image
 // (0x687280, 0x687298, 0x6872B8; on_left_click keeps a separate EDBC copy at
 // 0x686F04). The image's advanced-governor text ends in "set".
-// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG63383 0x004A6330
-// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG63398 0x004A6330
-// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG63409 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG63386 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG63401 0x004A6330
+// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG63412 0x004A6330
 // symbol    ?on_iface_button_clicked@ReportIF@@UAEXH@Z
 void ReportIF::on_iface_button_clicked(int button) {
     int row;
@@ -6429,27 +6446,27 @@ void ReportIF::on_iface_group_clicked(int group, int, int item) {
 // RECOVERY_LITERAL: v2 merged 0x00682E94 0x00682E97 ??_C@_02HFBK@?3?5?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG63524 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG63525 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG63526 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG63535 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG63536 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG63539 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG63548 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG63549 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG63552 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG63580 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG63581 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG63582 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG63585 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG63586 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG63587 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG63590 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG63591 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG63592 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG63595 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG63596 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG63597 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG63527 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG63528 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG63529 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG63538 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG63539 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG63542 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG63551 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG63552 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG63555 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG63583 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG63584 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG63585 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG63588 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG63589 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG63590 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG63593 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG63594 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG63595 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG63598 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG63599 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG63600 0x004A7000
 void ReportIF::draw_labs() {
     char lab_text[80];   // [ebp-0xC8]
     char text[80];       // [ebp-0x78]
@@ -7471,7 +7488,7 @@ void ReportIF::close_projects() {
 // (cw_gt probe); the original helper at this site is unknown.
 template <class A, class B> inline int cw_gt(A a, B b) { return a > b; }
 
-// ORIGINAL: 0x004AA970 ?draw_sat@ReportIf@@QAEXXZ 0x004AA970-0x004AB54B
+// ORIGINAL: 0x004AA970 ?draw_sat@ReportIf@@QAEXXZ 0x004AA970-0x004AB54B BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004aa970.cpp", "source:src/reportif.h", "source:src/reportwin.h"], "reason": "Retained original identity maps to ReportIf's satellite panel, including its member rectangles and ReportWin help-selection control. Original scratch addresses are empty-string source starts, not writable destination arrays with inferred bounds."}
 // symbol    ?draw_sat@ReportIF@@QAEXXZ
 // TRIED: raw offset casts on `this` (opaque ReportIF class, no fields declared) mirroring the two near-identical D3C-mode/else-mode text panels and the button-creation loop; matches 10 instructions before diverging. The per-faction Players-array index scaling (idx*0x167 for byte-offset 0x304, matching src/faction.h's adj_name_faction) reused from 0x0053D360's introduce().
@@ -7678,26 +7695,19 @@ void ReportIF::draw_sat() {
                 }
                 set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
                 RECT *r = &draw_workspace_rect_;
-                FlatButton *button = &flatButtonsD_[i];
                 // The edges are read through a pointer, not the member (w4f r103, BACKEND 104.8):
                 // through the member, VC6 forwards set_rectangle_dimensions' stored right into the
                 // width and loads top twice. The image reloads right and loads top and left once,
                 // through edi. Together with the counter changes above (i for the two hide loops),
-                // this also gives the 0x4AB418 has_fac order. OPEN: the image loads top before
-                // left (ecx, edx; i*3 in eax). Ours loads left first in every spelling tried
-                // (member/pointer mixes, the RECT overload, local twins reading top first).
-                // (Before w4f r103.) Edges spelled at the call (not the RECT overload): the
-                // image reads top before left here; 25 -> 17 fe rows.
-                // PARKED (w2b r36): one round-robin step. The image's i*3 at
-                // 0x4AB37F is in ecx (first fit); ours t81d is in edx (round
-                // robin), and its pointer is one step ahead since t82b
-                // (reginverse). These stay at 13 or worse: the RECT overload,
-                // top-first inline twins, draw_x_/draw_y_ edges, a reference or
-                // helper for the button, and the name local folded, joined or
-                // made a ternary.
-                button->init(StringTemp, i + 65, r->left, r->top,
+                // this also gives the 0x4AB418 has_fac order.
+                // init is called on the array element and the button pointer is taken after it
+                // (rr r1): with the pointer defined first its i*3 is created before the edges and
+                // the round robin puts left/i*3/top in ecx/edx/eax; the image creates top, left,
+                // then i*3 (ecx, edx, eax at 0x4AB37C..0x4AB382). 20 -> 0 fe rows.
+                flatButtonsD_[i].init(StringTemp, i + 65, r->left, r->top,
                              rect_width(r), rect_height(r),
                              &MainInterfaceGlobal, 0);
+                FlatButton *button = &flatButtonsD_[i];
                 button->Buffer::set_font(&TutWinBaseWindow.font1_, 0, 0, 0);
                 button->redraw();
                 button->hide();
