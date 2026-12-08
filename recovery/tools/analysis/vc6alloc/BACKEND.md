@@ -24532,3 +24532,106 @@ Re-solves on the final sources: order_veh (1476, old model) 305/316, the same si
 at L583 (the artifact-menu cost; realising it grows the frame, misses.md); enemy_strategy (528) 306/306, no
 delta. With ef2's committed model (78692cba00 step2/passmodel/fidelity): tour 119/121 and diplomacy_check
 180/188 with no delta in budget; pixel_to_tile 19/27 with 4 reference-dropping deltas (no spelling lead).
+
+## 161 sp: r94 stack-slot family: walk/count facts named per target, the packer model confirmed on process_message, no landing (sp r94, 2026-12-08) **[slotpack need/ties/--refs on all 7 targets (r1/need, lanes 0-5/15-20, FE_SLIM=0, TMPDIR on disk); vc6trace --refs raw stkref read of process_message (lane 0); fs's snap/single tools copied to sp/tools (paths fixed) + new pairs.py (pairs of single count changes); ap's sweep tools (cmpswap, cmpswap2, inlall, dzsweep, armswap, cmpconst, movesweep, movesweep --all-simple: about 1,200 variants, r1/sw/<fn>/<tool>/res.txt); hand decks r1/pm (28), r1/sd (7), r1/g6 (4), r1/tw (1), r1/sy (10), r1/dn (2); rungs.py (sp/tools/rungv.sh) on time_warp; tracecorpus + corpus + deltasearch solve with --target on sub_5d35b0 (r1/dsd)]**
+
+Worktree r94-sp (wip 56baebde36). Baselines (fe, FE_SLIM=0): time_warp 79, draw_nutrients 74, config_game 52,
+process_message 48, sub_5d3980 70, sub_5d35b0 33, synch 76. Nothing landed; no patch.
+
+### The tie rule, checked on the raw trace (process_message)
+
+- stkref events (0x34b5d sources, 0x34bff destinations) for next_faction (1301 loop) arrive in stack.c's block order
+  6f, 75, 76, 76 (4 refs), then sym8 (the `&process_slots_[slot]` IV spill home) 77, 10079, then next_faction's 5th
+  at 10079, then sym8's 3rd-5th at 1007a/1007b. Both end at 5; next_faction reaches 5 first and stays ahead (0x35188
+  passes only on a strictly greater count). This is slotpack's "tie: the earlier last reference" rule; the model is
+  right here. The image needs sym8 walked first (it then takes the first parameter home, next_faction the other).
+- The emitted code around both loops is identical (same four next_faction stores/loads, same three sym8 accesses), so
+  the image's count must differ in a reference the listing does not show. ours' 4th next_faction reference is the
+  found arm's `mov eax, edi` (0x53520D): at stack.c time a reload (0x163) of next_faction's home after the
+  write-back store, turned into a register copy later. If the image's tuple read edi (the loop piece continuing into
+  the found arm), its count is 4 and the image layout follows (single.py: next_faction 5->4 fixes its pair; the same
+  holds for next_faction~2/syma in the 0x2301 loop). So the fact is the found-arm piece boundary of next_faction (a
+  re-split fact), not a slot spelling.
+- Screened without a flip (rows 48-111, slot rows unchanged): 9 inner-loop spellings (pointer local, while, continue,
+  `< player_count_ + 1`, function-scope index, operand swap, cast name), 5 outer-loop spellings (goto found label,
+  function-scope next_faction, three `continue` tests, mask local, while), copies of next_faction in the found arm
+  (const/non-const, all uses or says only), and `slot` as the 1301 inner index (s1, 49; it stays in a register, so the
+  model's other single fact, next_faction interfering with `slot`, does not appear).
+
+### Single and pair count what-ifs (sp/tools/single.py, pairs.py on slotpack's leftover trace)
+
+| function | moves | best single | best pair |
+|---|---|---|---|
+| time_warp | 7 | `_i` (get_plan at L507) 6->7 or `_i~2` 6->7: 4 | `_i 6->7` + `naval_proto 3->{1,2,4}`: 2 (sym1e, naval_proto) |
+| config_game | 9 | symd 3->4: 6 | `_special_a 7->4` + `symc 3->5`: 4 |
+| process_message | 4 | next_faction 5->4, sym8 5->6 (per loop): 2 | both loops: 0 |
+| synch | 4 | symd 4->3 / syme 4->5: 2 | `symd 4->3` + `symc 4->3`: 1 |
+| sub_5d3980 | 5 | raw_count 5->2: 2 | `raw_count 5->2` + `header_bytes 2->4`: 1 |
+| sub_5d35b0 | 4 | selected 4->5: 1 (output_pitch is a misbound row) | - |
+| draw_nutrients | 0 (order only) | - | - |
+
+- **time_warp**: the naval_proto join (PARKED 0x5AF155) carries 3 of the 7 moves: `(short)get_plan(...)` (c1) gives the
+  image's join and 7 -> 4 moves (naval_proto, sym2b, cy fixed), but rungs: blocks 377/376, jmp 43/42 (base 377/377,
+  43/43), fe 222: rung-4 worse, not landed. The remaining `_i` +1 is the opening_proto get_plan instance's index
+  (image 5 visible refs at -0x1c, ours 5 at -0xc plus one more counted); symb's 7 references are visible in both, so
+  the census's "symb count 7 -> <= 6" reading is the other side of the same tie.
+- **sub_5d35b0**: the image steps `selected` itself in memory ([ebp-4], 6 accesses) with pitch in edi. deltasearch
+  (tracecorpus/corpus of movie_media_decoder.cpp, `--target _output_pitch@L6163-6168=edi _source_row@...=mem
+  _row@...=esi`): 31/32 with `drop _source_row#34` (benefit 14 -> <= 0) plus `order _output_pitch#9` before its
+  trigger. Spellings: volatile stepped `selected` (v2) gives [ebp-4] stepped in memory but frame 0x14 -> 0x18
+  (volatile opens its own slot, no sharing with `index`), 66; volatile source_row 91; stepped selected 90;
+  `(void)&selected` is dropped by the front end (33).
+- **synch 0x8D staging loop** (the open -0x28/-0x24 pair): the image's inner loop runs on a `j*0x2c` IV in eax
+  (`cmp eax,0xb0; jl`), the dest model_effect address is NOT strength-reduced (`lea edi,[ecx+eax+base]` with
+  k*0xd4 reloaded from [ebp+0xc] every iteration), while dest preq_tech, src preq_tech and src model_effect are
+  pointer IVs (stage-based). Ours shares one k*0xd4+j*0x2c IV for both model copies and counts j down
+  (`dec; jne`). Tried (r1/sy a-j2): stage->model_effect[j] (frame 0x80, 147), order swap (146), memcpy (413), row
+  form for preq (78, frame 0x7c, outer k*0xd4 IV as in the image but inner still pointer/countdown), per-iteration
+  `stage = &social_category[k]` (85), all-row form (124, frame 0x74). None reproduces the unreduced dest address.
+- **sub_5d3980**: `raw_bytes = raw_count << 4` as its own variable (r1-r3): 100 rows, moves 5 -> 6. Rejected.
+- **draw_nutrients**: no `height` local (PARKED's image form: height computed in the search arm, recomputed for the
+  division): 93 rows, frame equal; the image's width-in-esi / rows-in-memory allocation still differs (h1/h2).
+
+### Later screens (22:00-22:30)
+
+- **sub_5d3980: the image's loop-1 registers need a separate bit pointer, and that breaks the frame.** The image
+  computes `lea edx,[esi+0xc]` into a new register (packet stays in esi, then esi becomes bit_position) and keeps
+  that pointer in edx through the motion loop and the row-offset loop (whose temporaries it spills to [ebp-0xc] /
+  [ebp-0x10] to leave edx alone), then `add edx,edi` for `+= header_bytes`. Ours updates the packet parameter in
+  place (`add esi,0xc`) with bit_position in edx. A local `bits = packet + 0xc` advanced by `bits += header_bytes`
+  (q3, q6-q8: any declaration point) gives the image's loop-1 registers exactly, but spills bits to [ebp-4]
+  across the second loop: rows 70 -> 84, rungs [5,6,7] -> [3,..] (frame 0x1c -> 0x20, blocks 41 -> 44, one new
+  jmp). deltasearch (the asm-marker filter bypassed by renaming the corpus unit): on q3 the replay agrees with
+  all 29 targets; with `_bits@L156-180=edx` the piece is never reached (worklist 3, prio 39, benefit 12): an
+  order fact. `bits = packet + 0xc; packet = bits + header_bytes` forms are 140. Rejected.
+- **config_game's kept `special_b = 0` (0x58B375)** is dead in the image as well (all paths re-store it, see
+  MATCHING_GUIDE 4.0zt). Six more initializer spellings (chained either way, reordered, with `pick`): all drop it
+  (52). Not a spelling fact.
+- **synch 0x8D, read from the image with addresses:** `[ebp-0x28]` starts at 0x93AD90 (the staging row's
+  preq_tech, stage pointer), src preq `edx` (+4), src model `[ebp-0x24]` = stage+0x20 (+0x2c), dest preq
+  `[ebp-0x20]` = k*0xd4 + 0x94B004 (+4), dest model `lea edi,[k*0xd4 + j*0x2c + 0x94B024]` with k*0xd4 in the
+  parameter home [ebp+0xc] and j*0x2c in eax (`cmp eax,0xb0`). So every operand except the destination
+  model_effect is strength-reduced, and k survives as k*0xd4 (outer test `cmp ecx,0x350`). Screened (r1/sy
+  k1-k4, m1-m5): model-first statement order (k2, 75: contradicts the image's preq store before the rep movsd;
+  rejected), stage++ in the body (145), a `cat = &SocialCategories[k]` row pointer for one or both destinations
+  (91-142), memcpy (413). None keeps k with an unreduced destination.
+  Full product (r1/sy/sw, 28 variants: dest preq/model through `SocialCategories[k]` or a `cat` row pointer,
+  src preq/model through the walked `stage` or the staging row, stage walked in the for-increment or set per
+  outer pass): best is the current source (76); next 78 (src model also through stage, frame 0x7c).
+- **sub_5d35b0 tail constant:** a shifted local (`(last << 22) | 6`, `(step << 22) | 6`, `step << 26`), the
+  constant address `block_prefix[48]`, and inline helpers (`prefix_word(-16)`, `prefix_word(0xfc000000)`,
+  `prefix_put(prefix, ...)`) all fold to `mov [..],0xfc000006` (33). Adds to 106.20's list.
+- **Task B (ef3 solve sets, r1/misses.md):** TutWin::tut_win `drop _y#13`: dslevers (2 namesub variants) and four
+  hand spellings do not move it; own deltasearch with the image's flags (ebx) and x/y (memory) as targets needs
+  drop y + drop x + an order fact for the late flags piece. Video::decode_frame: 0 deltas.
+
+### Sweeps
+
+ap's sweep tools over all seven functions (about 1,200 variants): no variant below base on any target
+(best = base: g6 70, sd 33, dn 74, sy 76, tw 79, cg 52, pm 48).
+
+### Tools (sp/tools)
+
+- `pairs.py SNAP.pkl [N]`: pairs of single count changes among the N best singles, ranked by membership moves.
+- snap.py/single.py/explain.py/refbind.py/wi.py/orderfit2.py: fs's tools with paths pointing at this worktree.
+- scr.sh / rungv.sh / rp.py: ap's screen and rungs wrappers for this worktree.
