@@ -22266,3 +22266,102 @@ agreement prefix (serve 404/437 of 1276).
    functions a join screen needs a count-neutral form. Existing function-scope locals as the condition
    (`near_base`, `colony_count`, `transports`, `attackers`, `rival_transports`, `best_score`, `abandon` at the
    sea site) are not provably zero there: the dead body survives as code (1014-1117).
+
+## 139 al: r72 stand-in screens on the 18 small residuals; no landing; draw_pie's join-reload order is a piece-id fact that stand-ins only toggle between two of three rotations (al r72, 2026-12-08) **[fe decks al/r1/{si,mr,tf,up,gb,cv,dp,df,olc,ok,os,bt,sd}/d*.py (about 2,300 variants incl. a 257-variant 2-D pad sweep and a 480-variant random stand-in subset search), FE_SLIM=0, lanes 6-14, TMPDIR on disk; dslevers levers + screen (--wide recipes) on polygon_dest; reloadmodel trace + joins on draw_pie (base, a rotated variant, 48 random-subset variants, lanes 6-14) and SocialWin::init; worktree r72-al at wip 80de33c96d; no src change lands]**
+
+Base rows (fe, FE_SLIM=0) at 80de33c96d equal the census: SocialWin::init 2, MonuWin::on_redraw 2, Console::upgrade 2,
+Console::terraform 2, sub_5cdd10 2, Video::decode_frame 4, base_terraform 4, Buffer::draw_pie 5, TexHeap::configure 5,
+sub_5cae80 6, Caviar::init 7, ReportWin::on_left_click 8, polygon/polygon_dest 9, Console::on_key_click 10, goody_box 12,
+ReportIF::on_status 13, base_ecology 18. Nothing below base in any deck.
+
+1. **Buffer::draw_pie (5): the join reloads after change_color are created in ascending piece id (reloadmodel R1).**
+   - Trace (base): B43 <- P40, critical edge, new block: `_this#17 _area#3c _dc#4a` (and ~15 other loads). The image's
+     order is area, dc, this, so `this` needs an id above area's and dc's.
+   - Float stand-ins (a named `sin(angle)` double, a named `amount * 6.28f`, a named quotient, `float x = ratio; ratio = x;`)
+     in sets of three or more move dc to a popped free id: `_dc#14 _this#17 _area#3c` (rotation dc, this, area; still 5
+     rows). In 48 traced random subsets of 26 stand-ins (float and int named intermediates, dead joins at five
+     statements, decl swaps) `this` stays at #17-#19 and `area` at #3c-#3e (they shift together with the web count), and
+     dc is either #14 or #4a/#4b. 311 classified fe variants show only those two orders. The third rotation (area first)
+     needs area's piece below this's: not a stand-in fact. Dead `int` pads (top, before get_hdc, before change_color;
+     1-6) are inert.
+2. **goody_box (12).** 2-D sweep: GoodyBoxDeclFnPad 0-63 x dead locals at body top 0-3 (257 variants): rows 12 (28),
+   13 (32), 16-17 (region read lost); the five `kind = N` edge-reload pairs (10 rows) never flip. Loop-head joins,
+   condition splits, a `Veh *` local, decl orders of retry/x/y/faction_id (24 permutations), non-const faction_id: 12 or
+   worse.
+3. **SocialWin::init (2).** Latch IV reload order (buttons, rects, effects vs image buttons, effects, rects): arm forms,
+   named/pointer effect reads, cell/button decl orders, RECT reference, `int id`, continue as else-if, index at function
+   scope, dead joins (10 positions): 2 or worse. The latch loads are not edge reloads (reloadmodel joins has none at
+   0xEBE-0xEC4; they are the initial build's after-call reloads).
+4. **MonuWin::on_redraw (2).** Role reuse of `type`/`row` for the decremented count (10 forms) is copy-propagated (2). A
+   volatile store into type's/row's home after the arm gives the image's -0x10 home but at the join (4); any volatile
+   store before the `if` (6 placements) costs 37-93.
+5. **Console::terraform (2).** 15 more spellings of the negative arm (separate result local, two-arm if, copy then
+   in-place, ternary, join) give 2 or 11-70. Reading: the image's result web is separate from `level` and from `3 - level`
+   (the positive arm copies ecx -> eax) and takes eax by copy preference from `level`; a separate local coalesces with
+   `3 - level` instead (`lea ecx,[eax-3]`, 11).
+6. **Console::upgrade (2, count canary).** Any dead initialised local at the top or in the loop (constant or
+   variable-only spend chains, 1-24 terms) removes the const-0 `edi` piece: 24 rows. Bit local 2.
+7. **sub_5cdd10 (2).** 2028-2051 dead locals before left_prev (the 0x800 local-number wrap of §107.11): 85 rows; 100-1500:
+   14-85. The dead locals change the FPO function's allocation; the wrap is not reachable this way.
+8. **base_terraform (4).** Inline helper twins of `human_mask_ & faction_bit` at the bore and/or condenser site (four
+   helper bodies, 12 variants): 4, the inline is transparent. Dead locals between the two sites (1-160) also flip the
+   earlier `lea` operand order (0x4ED116, 0x4ECE1D): the locals are numbered function-wide; the two sites never flip.
+   Variable spend chains between the sites (1-80 terms): 4, inert.
+9. **Caviar::init (7).** Shadow-vector z copied late (float or uint32 type-punned, z loaded at the pointer site, four
+   store positions): 11-15; the scheduler issues the z store early regardless (no dependence keeps it at the end).
+10. **Others, all at base or worse:** decode_frame (moving decompress_flags/previous before the copy, a RECT pointer, copy
+    locals and a dead join inside video_copy_rect: 4-85); on_left_click (id/selected copy forms, a `sel` local, joins, the
+    id copy moved into the else chain: 8-26); on_key_click (12 raw/key/mode forms incl. joins: 10-25); on_status (a named
+    early `right` with and without joins: 25-30; one or two `(void)*(volatile int *)&G` round-robin picks at seven
+    positions in the frame block: 70-89); polygon_dest (dslevers 89 variants: best 9).
+
+11. **draw_pie, the free-id stack (r72 second half).** The first re-split (pass 2) creates its pieces in ascending
+    parent id, each popping the free-id stack (LIFO). In the base trace the last pushes before it are
+    `del 50`, `del 52` (unnamed webs of two compiler symbols, 0x350 and 0x359, each with two webs; the
+    survivors #51/#53 are served in blocks 0x32-0x33). The pops are 52, 50, 18, 17, 11, 43, 3c, 3b, 45, 4e, 4a, ...,
+    so `this` gets #17, area #3c, dc #4a. One or two more pushes on top give this > dc > area (the image's order):
+    the r67 "two more deletions" reading is confirmed by the stack arithmetic (al/r1/stk.py prints both lists).
+    - What the two webs are is not settled. Removing `change_color(&remap, ...)`, `free_data(1)` or
+      `release_hdc(1)` removes both (all three also move the /Ob2 budget: 244-392 rows). They are not:
+      the budget probes' `x` (extra probes 1-16 arms x 1-2 calls: ids unchanged, 5-35 rows), return
+      temporaries (inline wrappers around change_color, `(void)`, `if (...) {}`: ids unchanged), a3/a4 first webs
+      (separate `w`/`h` locals keep both), a1/a2 (asm reads, or a1/a2 reassigned before get_data: ids unchanged),
+      multi-return pass-through helpers on pixel/a3/a4/remainder (one more web, no more deletions).
+    - Likely identity (listing, not proven): the two symbols' surviving webs are served ebx (reg 3) in
+      blocks 0x32-0x33, and ebx holds the inlinee `this` copies: `mov ebx,[ebp-4]` before the expanded
+      change_color (0x328) and at the join for the expanded release_hdc (0x46c). Forwarding inline members
+      through a derived `struct DrawPieAccess : Buffer` (fill, change_color, release_hdc, get_hdc wrappers) are
+      transparent: ids and rows unchanged (5).
+    - **Who takes the first two pops (52, 50): const 0.** The raw `new` events at the re-split (log 1811-1812)
+      carry symbol c5cea4, kind 0x100d, value 0: `const 0#1` (refs 27, live 1-54) is cut in two, and its parent
+      id is the lowest, so its pieces are created first. Then this (#18, #17), amount, total, area, ... With
+      const 0 ordered after `this` (or not cut here) the same stack gives this #50 > dc #4a > area #3c: exactly
+      the image's order. So the two-deletion reading and the const-0 reading are the same arithmetic.
+    - const 0 is web #1 because the first build creates constant webs in source tuple order (log 20-45:
+      0 from `area == 0`, 16 from `return 16`, 2, NULL_PEN 8, BLACK_PEN 7), keeps const 0 and deletes the others
+      (order 3 5 4 2); `this` then pops #2. `if (!area)`, `area == NULL`, `!amount`: ids unchanged (5).
+      For the image's order `this` would need an id below const 0's, or const 0 not live across the
+      change_color __asm block; neither is reachable without changing code.
+    - So no stand-in found; a twin of the 6-argument change_color would need a buffer.h declaration
+      (protected members) and the temps are not identified. Decks al/r1/pr/d1-d8.py.
+12. **Console::terraform (2).** 27 more: a constant through a local `k`, `level + ~2`, `- 3u`, `(char)-3`,
+    `(short)-3`, `0xFFFFFFFD`, `-3 - -level`, `ABS(-(level - 3))`, index forms (`RadiusRange[ABS(..) + 1]`,
+    pointer forms, `p = &RadiusRange[1]`): 2 or 6-42. `add eax,-3` is not a front-end literal form.
+13. **ReportWin::on_left_click (8).** The pop_click `push 0` x3 (ours `push edi`, the const-0 web) sit after the
+    ternary join; 12 forms (position local, if/else, duplicated calls per arm, goto join, `false`/`'\0'` zeros, a
+    `BaseWin *` local, inverted tests): 8-15. Dead-local pads 1-64 (plain and initialised) at the top: 8, 39, 44.
+14. **goody_box (12): the edge-reload pair is not a stack-depth fact.** al/r1/sim.py replays new/del as a LIFO free-id
+    stack over the whole trace and reproduces every id (0 mismatches). At the epoch-6 re-split (log line 92480) the
+    stack holds one ascending deletion run of about 58 ids (199 132 127 ... 76 75 74 ... c); the tmp's piece pops
+    first (#199) and faction_id's 35th (#75). Inside one monotonic run the first-created piece always gets the
+    higher id, so no extra or missing deletion flips the pair; the image needs the tmp's piece created after
+    faction_id's, i.e. a different parent order from earlier epochs. Not a stand-in target.
+15. **Dead-local pads are inert on seven more targets.** 40 variants each (1-16, 24, 32, 48, 64 locals at the body
+    top, plain and initialised): on_key_click 10, decode_frame 4, Caviar::init 7, polygon 9, polygon_dest 9 (all
+    at base); on_status 13 or 21-34; base_ecology 18 or 44-228. None goes below base (al/r1/pad/).
+16. **polygon / polygon_dest (9).** Loop spellings (a `Vert *` local, a `y` local with and without the re-read,
+    swapped tests and stores): 9-34. A volatile re-read of y (`WORKAROUND(volatile)`) gives the image's
+    `mov ebx,[ecx]` re-read and matching instructions, but the three loop registers rotate (ours: pointer edx,
+    y ecx, minimum edi; the image: ecx, edi, edx): 33. Six decl orders and 44 pads on top of it: 33-34.
+
+Not landed: nothing. TexHeap::configure's volatile 5 -> 4 (§124) was not re-screened.
