@@ -22538,3 +22538,110 @@ battle_fight deck: 186 variants from g1g lv2, bf lv3 and bf v.
 5. **Landing.** Patch es/r1/enemy_strategy_open_helpers_sea.patch: enemy_strategy 877 -> 709, rung 4 -> 4 (jmp
    82 -> 83 = image, blocks 863 -> 864, diff groups 5 -> 3), relchk 0/578, argchk 0/115. Whole unit (feall --all
    enemy.cpp, FE_SLIM=0): LOST 0, GAINED 0; enemy_move (count canary) 3309 -> 3320; air_power 308 unchanged.
+
+## 142 id2: piece-id order tool (idorder.py); goody_box 12 -> 2 by naming its CSE temporary; draw_pie and SocialWin stay allocation history
+
+r75, 2026-12-08, worktree r75-id at 60a119440e, lanes 6-14. Model the blocker of goody_box
+0x0057A660, Buffer::draw_pie 0x005DEFE0 and SocialWin::init 0x004B2740 (edge-reload groups are
+emitted in ascending piece id; the image's order needs other ids).
+
+### Tool: recovery/tools/analysis/vc6alloc/idorder.py (+ idsim.py replay knobs)
+
+- `trace <unit> <addr> --tag T --lane L`: vc6trace run with idsim's hooks plus the refd/refs
+  line hook (`[[esp+14]+10]`, relative to the PROC's first `; N :` line minus 1), so every web
+  and piece carries its def/use source lines.
+- `groups <log>`: the live edge-reload groups (reloadmodel R1) with piece ids.
+- `lineage <log> --want 'A<B'`: each target's generations (pass, creation run, rank inside
+  the run, creator 0x243f3 / 0x3f163 / 18963, parent), the shared re-split, the stack top
+  before it (id: pusher), and the deletion run just before it.
+- `solve <log> --want 'A<B[,C<D]' [--pairs] [--ghosts] [--no-pre]`: replays the free list
+  under single interventions (pairs with --pairs) and lists those that give the wanted
+  order in every group, by kind, with a cost (pair flips outside the target pairs):
+  pre (sweep order of single-use constants/addresses), decl (first-build symbol order;
+  `decl*` = realisable as a dead first assignment of a named local), skip (web absent),
+  alias (parent not re-split), swap (neighbouring serving/tuple order), ghost (extra
+  web created at a run start and dying in a later deletion run), extra (+-n stack depth),
+  key (parent order in a re-split; needs an earlier-generation fact).
+  Each result is mapped back to source lines (parents' temporaries/locals, their
+  def/use lines, which deletions free which ids).
+- `diff <logA> <logB>`: records only in A or B, sweep-order differences, first event
+  divergence, the wanted groups in both (line-mapped by difflib).
+- `screen <unit> <addr> --deck D.py --want ... --base <log> --lanes 6-14 --out DIR`: writes
+  each deck variant (`V = {name: [(old, new)]}`), traces it, runs fe (FE_SLIM=0), maps the
+  targets by (pass, lines) and writes screen.txt (rows, wanted groups, real vs predicted ids).
+- idsim.py gained replay knobs EXTRA_AT, SKIP, ALIAS, PREORDER, GHOST_NEW/GHOST_DEL; the
+  plain replay stays exact on all three traces.
+
+### Validation
+
+- Prediction = reality on 204 traced variants: draw_pie with `if (unused == V) return 0;`
+  before the area test, 13 values: `this` is #17 for V mod 64 in {0,1,8..15}, #11 for 2..7,
+  #50 (the image's order) for 16..63, incl. wraps 65/66/69/80; 191 dead `x = 0;` declaration
+  hoists: predicted ids identical to the traced ids in 191/191. 214 uninitialised hoists
+  are inert (a declaration without an assignment does not number the local).
+- Consistent with al's m1 float stand-ins (dc#14 rotation reproduced), a2's KEYOVR and the
+  generation-parity reading of goody_box.
+
+### Per function (replay levers; none realised code-neutrally)
+
+- draw_pie (want area < dc < this; rows 5): pre (a bucket>=16 single-use constant first, or
+  const 0's first IL use later), extra +2..4 before the tmp350/tmp359 deletions (pos 121/123),
+  ghosts dying with the float deletions, key. decl: only `this` (not realisable).
+  Screens (all rows 5, ids unchanged): dead local / dead parameter store / probe argument /
+  `(void)` expression / empty `if` with constants 16,17,20,32,48,63 (dead constants never
+  reach the sweep list, 30 variants); 8 spellings of the `area == 0` test (front-end
+  canonical). Only code-changing constants (v1) move the ids. A named
+  copy `Buffer *self = this` for the member calls (v7, 6 positions x const) is propagated
+  into `this` (ids unchanged, 11 rows). v8: named copies of the Ellipse operands, captured
+  DeleteObject / change_color results, casts: inert.
+- SocialWin::init (want tmpd41 < tmpd60 < tmpd4b, button < effect < cell; rows 2): the pass-21
+  latch re-split takes the 6th-8th ids of a stack filled by serving deferrals (8ec84) of the
+  shared tutRects1_[3..8]/tutRect11_/12_ address pieces. Levers cost 0: swap the t29/t30
+  address pieces' deferral or pass-3 creation, swap the cell/effect SR temps' first-build
+  numbering (L2517/2518), -2 stack at 603..608, or one more deferral. decl*: none (all are
+  temporaries). Screens: d1/d1b RECT/int overload sites (56), d2/d2b early rect store spellings
+  (147), d3 toggle init address spellings `tutRects1_ + k` / named pointer / paren (63):
+  rows 2 or worse, order never flips; d3 is fully inert. The image loop has three
+  strength-reduced temporaries (button offset edi -0x30, effect pointer ecx -0x2c, also the
+  loop test, cell offset ebx -0x28); naming the cell one by hand (d4: byte-offset or pointer
+  induction variable) rewrites the loop (64-68 rows); hoisting `cell` is inert (copy).
+  d5/d6 (body use order, merged strcat tail, `set2`/effect pointer locals): the button and
+  cell temporaries renumber but the effect temporary (the one that also replaces the loop
+  test) is always created last; merged tail 24 rows.
+- goody_box (want tmpba0#199 < faction_id#75; 5 census windows; rows 12): tmpba0 (the
+  Vehs[veh_id] offset temp) and faction_id alternate parity across four re-splits
+  (pass 1 last of 75 -> pass 5 last of 56 -> pass 6 first of 111), because the CSE
+  temporary is numbered after every local, so its pass-0 piece is the last parent.
+  solve's first-build lever `decl tmp12c6#199 before sym@d20794` (cost 10) says: number the
+  offset earlier. Realised by naming it (WORKAROUND(decl)):
+  `const int veh_off = veh_id * (int)sizeof(Veh);` with every `Vehs[veh_id]` read as
+  `(*(Veh *)((char *)Vehs + veh_off))` (a local GOODY_VEH macro). The chain becomes
+  pass 0 #68 (1st) -> pass 1 64th -> pass 5 51st -> pass 6 8th: veh_off#11b < faction_id#147
+  in all six groups; the ten `mov esi, [ebp-8]` reload rows go. The case 11 region read
+  (count-sensitive canary) then needs pads 0, 1, 8, 15, 18, 40, 43, 49 or 54 (was 6): pads 0
+  -> the six GoodyBoxDeclFnPad declarations go (marker kept). fe FE_SLIM=0 12 -> 2, size
+  3172 = image; relchk 402 checked 0 hits, argchk 145 checked 0 hits; the other 12 goals.cpp
+  functions unchanged. The 2 rows left are pre-existing `test` operand orders
+  (0x0057BEF4, 0x0057CAED). Partial routing fails (5-7 of 28 uses: 6/16 rows, 10+: 700);
+  a pointer/reference local (`Veh *veh`, 84 rows) or a parameter copy `const int idx =
+  veh_id` (best 6 over pads 0..63) does not do it; `0x34` literal: 6/16.
+  Negative screens: region/cost spellings (g1), entry load order / constness (g2); the two
+  `test` orders through open-coded / swapped is_human/alive masks (g8, front end canonical;
+  MATCHING_GUIDE commutative key between two temporaries); a named mask local (g9) leaves
+  both and adds a `lea` row.
+- Not a blanket rule: the same named-offset rewrite applied blindly to the 18 other
+  non-exact functions with >= 4 `GlobalArray[param]` uses (12 measurable) makes every one
+  worse (e.g. veh.cpp 0x00581260 102 -> 195..3225 rows). Use it only where solve's first-build
+  lever names the temporary.
+### Reading
+
+draw_pie's and SocialWin's orders are fixed by re-split/starvation history (which webs a pass starves and
+how many ids earlier deletions pushed), not by declaration or literal spelling: of 266
+SocialWin and 38 neutral draw_pie variants, the code-neutral ones leave the ids unchanged
+(the front end folds them to the same IL) and the ones that move ids also change code. goody_box shows the
+realisable form of a first-build lever on a temporary: replace the CSE temporary by a named
+local of the same value (solve now prints that hint). Census scan (all census-r2
+fn/*/sched.txt for swapped frame-home / immediate reload pairs): only these three
+functions carry the fact. Next lever, if any:
+an allocation-history change (a starved web's weight or a different pass trigger), i.e.
+a code change in the same function that is otherwise required.

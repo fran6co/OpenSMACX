@@ -589,16 +589,9 @@ void __cdecl monolith(int veh_id) {
 // WORKAROUND(decl): goody_box's case 11 region read (0x0057C358, the cached MapTiles
 // load before `mov eax, edx`) follows the unit symbol counter (BACKEND 21/22): with the
 // role variables below, pads 6-9, 14, 15, 27, 39, 45 or 59 give the image order (16 -> 12;
-// w2v r148, FE_SLIM=0). The five `kind = N` re-entry blocks that reload the Vehs[veh_id]
-// offset temp and faction_id (0x0057AA0E ...) are an edge-reload id tie that no pad 0..63
-// fixes any more (before the role variables, 25 or 42 did).
+// w2v r148, FE_SLIM=0). With the named vehicle offset in goody_box (id2 r75) pads
+// 0, 1, 8, 15, 18, 40, 43, 49 or 54 give it (FE_SLIM=0, 12 -> 2 rows).
 // CANARY-PADS: function GoodyBoxDeclFnPad
-void GoodyBoxDeclFnPad0();
-void GoodyBoxDeclFnPad1();
-void GoodyBoxDeclFnPad2();
-void GoodyBoxDeclFnPad3();
-void GoodyBoxDeclFnPad4();
-void GoodyBoxDeclFnPad5();
 
 // ORIGINAL: 0x0057A660 ?goody_box@@YAHHH@Z 0x0057A660-0x0057CDE6
 // RECOVERY_BINDING: v1 {"evidence": ["task:goody-box-owner", "pinned:57A660..57CDE6 whole dispatcher; original two-int ABI, unused second parameter and seed findings preserved.", "pinned:A8D2 live vehicle x/y retry reload; spawned vehicle prototype/chassis triad read after veh_init; separate event9 and cases12..17 radius paths.", "pinned:B4D8..B874 relocation stack_veh/stack_put/render/focus/spot_all order;CC16..CDE6 retry/resource/overflow gates;A9A1 GameRules reload.", "source:existing Veh/PlayerData/Base/Map/technology declarations and bounded shared radius arrays; map-window public draw_tile_fixup APIs own original render calls.", "historical seed:src/unrecovered/0057a660.cpp mapping and parsed dispatch findings retained."], "reason": "Recover the complete original pod outcome dispatcher through source-owned vehicle, faction, base, technology and map state; retain original identity/spans and historical seed findings, without executable calls or raw storage aliases."}
@@ -608,10 +601,15 @@ void GoodyBoxDeclFnPad5();
 // the copy after case 5's sea pop, MATCHING_GUIDE 3.7 "Shared return host"); only the
 // artifact and retry exits are their own `return 0`, as their private epilogue copies show.
 int __cdecl goody_box(int veh_id, int type) {
+    // WORKAROUND(decl): the vehicle offset is a named local, numbered at entry rather than
+    // as a late CSE temporary; its re-split pieces then take the image's ids and the five
+    // `kind = N` re-entry blocks reload it after faction_id (0x0057AA0E ..., idorder r75).
+    const int veh_off = veh_id * (int)sizeof(Veh);
+#define GOODY_VEH (*(Veh *)((char *)Vehs + veh_off))
     int retry = 0;
-    int x = Vehs[veh_id].x;
-    int y = Vehs[veh_id].y;
-    const int faction_id = Vehs[veh_id].faction_id;
+    int x = GOODY_VEH.x;
+    int y = GOODY_VEH.y;
+    const int faction_id = GOODY_VEH.faction_id;
     const int is_sea = is_ocean(x, y);
     if (do_unity_crash(x, y, faction_id)) {
         return 0;
@@ -660,16 +658,16 @@ int __cdecl goody_box(int veh_id, int type) {
     } else if ((!(bits & 0x20) || (tile->climate & ~0x1F) < 0x40) && !is_sea) {
         int odds = (BaseFindDist > 12 && PlayersData[faction_id].region_total_bases[region])
             ? 20 : 40;
-        if ((VehPrototypes[Vehs[veh_id].proto_id].plan == 9
+        if ((VehPrototypes[GOODY_VEH.proto_id].plan == 9
              && (BaseFindDist < 12 || GameDataStateStorage.fields_.turn_current_num_ < 40))
-            || VehPrototypes[Vehs[veh_id].proto_id].plan == 8) {
+            || VehPrototypes[GOODY_VEH.proto_id].plan == 8) {
             odds += 10;
         }
         kind = rnd(odds, "GOODY2");
     } else {
 reroll:
-        x = Vehs[veh_id].x;
-        y = Vehs[veh_id].y;
+        x = GOODY_VEH.x;
+        y = GOODY_VEH.y;
         kind = rnd(14, "GOODY3");
         if (!retry) {
             retry = 1;
@@ -687,8 +685,8 @@ reroll:
     }
 
     for (;;) {
-    if (VehPrototypes[Vehs[veh_id].proto_id].plan == 12 && !rnd(3, "GOODY5")
-        && !(Vehs[veh_id].flags & 0x20)) {
+    if (VehPrototypes[GOODY_VEH.proto_id].plan == 12 && !rnd(3, "GOODY5")
+        && !(GOODY_VEH.flags & 0x20)) {
         kind = 9999;
     }
     switch (kind) {
@@ -791,7 +789,7 @@ reroll:
             continue;
         }
         if (IsMultiplayerNet) goto reroll;
-        if (VehPrototypes[Vehs[veh_id].proto_id].plan == 12) goto reroll;
+        if (VehPrototypes[GOODY_VEH.proto_id].plan == 12) goto reroll;
         if (GameDataStateStorage.fields_.game_rules_ & 0x1000000
             && GameDataStateStorage.fields_.diff_level_current_ <= 1) {
             goto reroll;
@@ -805,9 +803,9 @@ reroll:
         k = 0;
         const int region = region_at(x, y);
         int radius;
-        if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_LAND
-            && VehPrototypes[Vehs[veh_id].proto_id].plan != 8) {
-            radius = (VehPrototypes[Vehs[veh_id].proto_id].plan != 9 ? 16 : 0) + 8;
+        if (Chassis[VehPrototypes[GOODY_VEH.proto_id].chassis_id].triad == TRIAD_LAND
+            && VehPrototypes[GOODY_VEH.proto_id].plan != 8) {
+            radius = (VehPrototypes[GOODY_VEH.proto_id].plan != 9 ? 16 : 0) + 8;
         } else {
             if (!rnd(2, "GAHOODY2")) goto reroll;
             radius = 8;
@@ -838,12 +836,12 @@ reroll:
             NetMsg::pop(is_sea ? "GOODYWAVE" : "GOODYGATE",
                         is_sea ? 0 : "stars_sm.pcx");
         }
-        Vehs[veh_id].moves_expended = 0;
-        Vehs[veh_id].order = 0;
-        Vehs[veh_id].state &= 0xFCFFFDFF;
+        GOODY_VEH.moves_expended = 0;
+        GOODY_VEH.order = 0;
+        GOODY_VEH.state &= 0xFCFFFDFF;
         stack_put(stack_veh(veh_id, 1), tx, ty);
-        if (Vehs[veh_id].faction_id == ConsoleGlobal.faction_id_) {
-            draw_tile_fixup(x, y, has_abil(Vehs[veh_id].proto_id, ABL_DEEP_RADAR), 2);
+        if (GOODY_VEH.faction_id == ConsoleGlobal.faction_id_) {
+            draw_tile_fixup(x, y, has_abil(GOODY_VEH.proto_id, ABL_DEEP_RADAR), 2);
         } else {
             draw_tile(x, y, 2);
         }
@@ -921,7 +919,7 @@ reroll:
             }
         }
         PlayersData[faction_id].goody_artifacts++;
-        if (VehPrototypes[Vehs[veh_id].proto_id].plan == 12) goto reroll;
+        if (VehPrototypes[GOODY_VEH.proto_id].plan == 12) goto reroll;
         const int artifact_id = veh_init(BSC_ALIEN_ARTIFACT, faction_id, x, y);
         if (artifact_id < 0) {
             return 0;
@@ -1038,8 +1036,8 @@ reroll:
                     > (PlayersData[faction_id].current_num_bases + 1) / 2
                 || PlayersData[faction_id].proto_id_active[unit_id] > 1)) {
             kind = rand() % 2 + 12;
-            x = Vehs[veh_id].x;
-            y = Vehs[veh_id].y;
+            x = GOODY_VEH.x;
+            y = GOODY_VEH.y;
             continue;
         }
         int level = 0;
@@ -1301,7 +1299,7 @@ reroll:
         }
         if (is_sea) {
             if (kind > static_cast<int>(GameDataStateStorage.fields_.game_state_ >> 20 & 1) + 12) goto reroll;
-            Vehs[veh_id].moves_expended += Rules.move_rate_roads;
+            GOODY_VEH.moves_expended += Rules.move_rate_roads;
         }
         found = 0;
         // Mac twin shape (goody_box 0x1045F8..0x104868): every failed spawn
@@ -1375,10 +1373,10 @@ reroll:
     case 18: {
         if (is_sea) {
             if (rnd(4, "GOODY11")) goto reroll;
-        } else if (!Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating) {
+        } else if (!Weapon[VehPrototypes[GOODY_VEH.proto_id].weapon_id].offense_rating) {
             goto reroll;
         }
-        if (VehPrototypes[Vehs[veh_id].proto_id].plan == 12) goto reroll;
+        if (VehPrototypes[GOODY_VEH.proto_id].plan == 12) goto reroll;
         if (IsMultiplayerNet) {
             found = 0;
             for (int i = 1; i < MaxPlayerNum; i++) {
@@ -1397,12 +1395,12 @@ reroll:
             }
             if (!found) goto reroll;
         }
-        const int clone_id = veh_init(Vehs[veh_id].proto_id, faction_id, x, y);
+        const int clone_id = veh_init(GOODY_VEH.proto_id, faction_id, x, y);
         if (clone_id < 0) goto reroll;
         Vehs[clone_id].home_base_id = -1;
-        Vehs[clone_id].morale = Vehs[veh_id].morale;
-        Vehs[clone_id].dmg_incurred = Vehs[veh_id].dmg_incurred;
-        parse_says(0, VehPrototypes[Vehs[veh_id].proto_id].veh_name, -1, -1);
+        Vehs[clone_id].morale = GOODY_VEH.morale;
+        Vehs[clone_id].dmg_incurred = GOODY_VEH.dmg_incurred;
+        parse_says(0, VehPrototypes[GOODY_VEH.proto_id].veh_name, -1, -1);
         if (is_local) {
             NetMsg::pop("GOODYCLONE", "clone_sm.pcx");
         }
@@ -1449,6 +1447,7 @@ reroll:
     return 0;
     }
 }
+#undef GOODY_VEH
 
 /*
 Purpose: Determine whether a faction is able to jump up the tech tree for the specified tech.

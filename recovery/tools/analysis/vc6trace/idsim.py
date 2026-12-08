@@ -45,6 +45,20 @@ import sys, os, re, argparse, subprocess, collections
 #     with that entity (n more pieces deleted before the re-split)
 KEYOVR = {}
 EXTRA_BEFORE = {}
+# idorder.py (id2 r75) knobs: script position -> n (n > 0: n more ids pushed, i.e. n more webs deleted, just before the run
+# that starts there; n < 0: n fewer ids on the stack, i.e. n more records created first); SKIP: entity indices that do not
+# exist (a temporary or web absent from the source: no pop, no push); ALIAS: entity indices that keep their parent's id
+# (not re-split there: the parent is not deleted, the piece is not created); PREORDER: creation order (entity indices) of
+# the constants and addresses before the sweep, in place of the trace's
+EXTRA_AT = {}
+SKIP = set()
+ALIAS = set()
+PREORDER = None
+# ghost webs (idorder.py): GHOST_NEW[k] = [g, ...] are created (pop / fresh) just before script position k;
+# GHOST_DEL[k] = [g, ...] are deleted with the deletion run that starts at k (sorted with it when it is id-ordered).
+# g: any object with a unique (negative) .idx
+GHOST_NEW = {}
+GHOST_DEL = {}
 HERE = os.path.dirname(os.path.abspath(__file__))
 HOOKS = [   # own names, one instruction after the tracer's hooks of the same events: the proxy keeps one hook per address
     'ikc 1c38f - [edx+8] [edx+18] [[edx+14]+28] [[[[edx+14]+8]]+28] [[[[[edx+14]+8]]]+18]:s [[[edx+14]]+18]:s',
@@ -218,7 +232,9 @@ class Model:
         sid = {}; nxt = 1; shiftn = len(extra) if extra_first else 0
         order = []                                    # creation order of the pre-sweep candidates
         ex = [('x', k) for k in extra]
-        seq = (ex if extra_first else []) + [e for e in s.pre if e.idx not in drop] + ([] if extra_first else ex)
+        pre = s.pre if PREORDER is None else [s.ents[i] for i in PREORDER]
+        seq = (ex if extra_first else []) + [e for e in pre if e.idx not in drop] + ([] if extra_first else ex)
+        apar = set(s.ents[i].rpar.idx for i in ALIAS if s.ents[i].rpar is not None)
         swl = []
         for it in seq:
             if isinstance(it, tuple): swl.append(((it[1] & 0xffffffff) % 64, -(-1000 + nxt), nxt)); nxt += 1
@@ -245,6 +261,14 @@ class Model:
                     nx = min([t for t in s.ties if t > pos] + [len(s.script)]) if TIES else len(s.script); queue = [(pos, nx)]; pos = nx
                 continue
             op, e, _ = s.script[k]
+            for g in GHOST_NEW.get(k, ()):
+                sid[g.idx] = stack.pop() if stack else nxt
+                if sid[g.idx] == nxt: nxt += 1
+            xn = EXTRA_AT.get(k, 0)
+            for _n in range(xn): stack.append(nxt); nxt += 1
+            for _n in range(-xn):
+                if stack: stack.pop()
+                else: nxt += 1
             if op == 'new':
                 j = s.nruns.get(k, k + 1); grp = [x[1] for x in s.script[k:j]]
                 if j - k > 1:
@@ -255,15 +279,20 @@ class Model:
                 for _x0 in grp[:1]:
                     for _n in range(EXTRA_BEFORE.get(_x0.idx, 0)): stack.append(nxt); nxt += 1
                 for x in grp:
+                    if x.idx in SKIP: continue
+                    if x.idx in ALIAS and x.rpar is not None and x.rpar.idx in sid:
+                        sid[x.idx] = sid[x.rpar.idx]; s.stream.append(('new', sid[x.idx], x)); continue
                     sid[x.idx] = stack.pop() if stack else nxt
                     if sid[x.idx] == nxt: nxt += 1
                     s.stream.append(('new', sid[x.idx], x))
                 k = j
             else:
-                j, asc = runs.get(k, (k + 1, False)); grp = [x[1] for x in s.script[k:j]]
+                j, asc = runs.get(k, (k + 1, False)); grp = [x[1] for x in s.script[k:j]] + [g for g in GHOST_DEL.get(k, ()) if g.idx in sid]
                 if asc: grp.sort(key=lambda x: sid.get(x.idx, 1 << 30))
                 for x in grp:
+                    if x.idx in SKIP: continue
                     s.stream.append(('del', sid.get(x.idx, -1), x))
+                    if x.idx in apar: continue          # its id lives on in the piece that is not split off
                     if x.idx in sid: stack.append(sid[x.idx])
                 k = j
         for tag, groups in (('d', s.meets), ('r', s.reloads)):
