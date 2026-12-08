@@ -518,10 +518,13 @@ int __cdecl order_veh(int veh_id, int direction, int mode) {
         ConsoleGlobal.field_23BE4_ = 0;
     else
         ConsoleGlobal.vehicle_order_ui_state() = 0;
-    src_y = Vehs[veh_id].y;
-    group_count_at_entry = GameDataStateStorage.fields_.vehicle_current_count_;
+    // Entry order: the image loads x, y, faction in that order (0x59483A-0x594848)
+    // and stores x, faction, y; with src_y first ours loads y first (1623 -> 1556,
+    // slots 38 -> 36, masked registers 594 -> 552, blocks/jumps equal).
     src_x = Vehs[veh_id].x;
+    group_count_at_entry = GameDataStateStorage.fields_.vehicle_current_count_;
     faction = Vehs[veh_id].faction_id;
+    src_y = Vehs[veh_id].y;
     if (direction < 0)
         direction = 8;
     dest_x = wrap_map_x(src_x + VehMoveDeltaX[direction]);
@@ -754,6 +757,9 @@ L_595083:
                     if (!has_abil(Vehs[veh_id].proto_id, ABL_AMPHIBIOUS)) {
                         if (faction == ConsoleGlobal.faction_id_
                                 && (NetDaemonNet.action_mode_ & 1) != 0) {
+                            // WORKAROUND(inline): the image evaluates abil_index into a temporary here
+                            // too (0x59678E); with all five temporaries order_veh passes VC6's total-size
+                            // ceiling and the vehicle-count return's ??_DStringList is called out of line.
                             parse_say(0, Ability[abil_index(ABL_AMPHIBIOUS)].name, -1, -1);
                             NetMsgPrimary.pop("AMPHIBBASE", 5000, 0, NULL);
                         }
@@ -772,6 +778,9 @@ L_595083:
                             && !stack_check(veh_id, 2, PLAN_NAVAL_TRANSPORT, -1, -1)) {
                         if (faction == ConsoleGlobal.faction_id_
                                 && (NetDaemonNet.action_mode_ & 1) != 0) {
+                            // WORKAROUND(inline): the image evaluates abil_index into a temporary here
+                            // too (0x596843); with all five temporaries order_veh passes VC6's total-size
+                            // ceiling and the vehicle-count return's ??_DStringList is called out of line.
                             parse_say(0, Ability[abil_index(ABL_AMPHIBIOUS)].name, -1, -1);
                             NetMsgPrimary.pop("AMPHIBBASE2", 5000, 0, NULL);
                         }
@@ -807,7 +816,11 @@ L_595083:
                         || (PlayersData[faction].diff_level <= 1
                             && (++OrderVehTutorialNoticeCounter & 3) == 1))) {
 
-                parse_say(0, Ability[abil_index(ABL_CLOAKED)].name, -1, -1);
+                // abil_index is called before parse_say's constant pushes at every image
+                // site (0x596E22: push 0x20 / call, then push -1, push -1, one add esp,0x14):
+                // a named temporary (MATCHING_GUIDE: `int a = f(k); g(0, T[a].name, -1, -1)`).
+                int ability = abil_index(ABL_CLOAKED);
+                parse_say(0, Ability[ability].name, -1, -1);
                 quick_zoc(src_x, src_y, faction, dest_x, dest_y, &zoc_x1, &zoc_y1);
                 quick_zoc(dest_x, dest_y, faction, src_x, src_y, &zoc_x2, &zoc_y2);
                 TutorialWindow.tut_map("ZOCMSG", zoc_x1, zoc_y1, veh_id, NULL, 0, zoc_x2, zoc_y2);
@@ -1005,7 +1018,8 @@ L_59512c:
                 && !stack_check(target_veh, 6, ABL_CARRIER, -1, -1)) {
                 if (faction == ConsoleGlobal.faction_id_
                         && (NetDaemonNet.action_mode_ & 1) != 0) {
-                    parse_say(0, Ability[abil_index(ABL_AIR_SUPERIORITY)].name, -1, -1);
+                    int ability = abil_index(ABL_AIR_SUPERIORITY);
+                    parse_say(0, Ability[ability].name, -1, -1);
                     NetMsgPrimary.pop("FIGHTERRULE", 5000, 0, NULL);
                 }
                 if (Vehs[veh_id].state & 0x4200)
@@ -1263,8 +1277,9 @@ L_59724d:
                 // Mac witness (order_veh__Fiii +0x2ce0): case 1's body comes
                 // before the default's.
                 veh_id = GameDataStateStorage.fields_.vehicle_selection_follow_limit_;
-                dest_y = src_y;
+                // Mac twin order (0x16955C: dest_x, then dest_y): 1556 -> 1553.
                 dest_x = src_x;
+                dest_y = src_y;
                 flag_74 = 1;
                 goody = 0;
                 goto L_598cb9;
@@ -1289,7 +1304,8 @@ L_596052:
                         && !stack_check(veh_id, 2, PLAN_NAVAL_TRANSPORT, -1, -1)) {
                     if (faction == ConsoleGlobal.faction_id_
                             && (NetDaemonNet.action_mode_ & 1) != 0) {
-                        parse_say(0, Ability[abil_index(ABL_AMPHIBIOUS)].name, -1, -1);
+                        int ability = abil_index(ABL_AMPHIBIOUS);
+                        parse_say(0, Ability[ability].name, -1, -1);
                         veh_battle_msg("AMPHIBBASE2", NULL);
                     }
                     goto done;

@@ -23156,3 +23156,57 @@ Result: no source change lands; battle_fight stays at 1523 rows, rung 4. The tie
    It finds `apart` facts in gen_terrain_poly (`_a10` / `_a9`), draw_labs (`tmpb89` / `tmpb81`) and order_veh
    (`tmp1dd0` / `tmp1df6`). draw_sat's census-r2 tie was an `apart` fact, fixed since by a range-order change
    (89d81395ba).
+
+## 147 kt: order_veh entry order and abil_index temporaries (1623 -> 1544); the key tie has no source lever (r82 kt)
+
+order_veh 0x005947C0 (src/orders.cpp), base wip ccd50b42c1: 1623 rows, rung 4 -> 1544, rung 4.
+
+- **prioties `key` tie (`_owner#1ec` / `_target_veh#1f0`, prio 64, block 471 = second SPOTTED
+  block).** The key is the ordinal of the LAST definition in the liveness walk, and the walk follows
+  flow-graph block order, not source text. target_veh's key 1279 comes from `target_veh = veh_init(..)`
+  (worm spawn), owner's 763 from `owner = Vehs[target_veh].faction_id`. Moving the owner block
+  textually after the worm code (p1a 1629, p1b 1868 rung 1) keeps owner at 763. Only dropping the
+  veh_init definition (separate `worm` local) flips the pair to the image's registers, but the image
+  stores veh_init's result into target_veh's home ([ebp-0x20] at 0x595724) and the Mac twin keeps it in
+  r17 (target_veh): unfaithful. The pair differs by priority/pass, not key. census on the landed
+  source still names `prio _target_veh#1f0 -1` (class c, G1).
+- **Landed: entry order.** The image loads x, y, faction (0x59483A-0x594848) and stores x, faction, y.
+  Source `src_x; group_count_at_entry; faction; src_y` gives 1623 -> 1556: slot refs 38 -> 36, masked
+  registers 594 -> 552, blocks/jumps equal. All 8 orders with x before y and group not first give
+  1556; the Mac twin's f, g, x, y gives 1725.
+- **Landed: `dest_x = src_x` before `dest_y = src_y`** in the follow-limit branch (Mac twin
+  0x16955C stores dest_x first): 1556 -> 1553, masked registers 552 -> 548.
+- **Landed: abil_index temporaries (MATCHING_GUIDE "a nested call inside a call with constant
+  arguments").** At all five `parse_say(0, Ability[abil_index(X)].name, -1, -1)` sites the image calls
+  abil_index first and pushes -1, -1 after it with one `add esp,0x14` (0x59678E, 0x596843, 0x59697A,
+  0x596E22, 0x5972DC); ours pushed -1, -1 first and popped the inner call separately.
+  `int ability = abil_index(X);` at the CLOAKED, AIR_SUPERIORITY and late AMPHIBBASE2 sites:
+  1553 -> 1544, masked registers 548 -> 534, blocks/jumps/slot refs equal. Any four or all five
+  temporaries put order_veh over VC6's total-size ceiling (MATCHING_GUIDE 2.8): rung 2, the
+  vehicle-count return calls ??_DStringList out of line. Budget steps 0/1/3 do not help (0/1 break EH
+  depth); a function-scope `ability` is the same; turning the late `veh_battle_msg("AMPHIBBASE2")`
+  into a direct pop restores the calls but moves a 20-block run (blocks 1203, jmp 135). The other
+  three-site sets reach 1540 rows with masked registers ~630. So the original is smaller elsewhere by
+  about two temporaries; the two early AMPHIBBASE sites stay nested, marked WORKAROUND(inline).
+  The ring counter on top of this gives 1710 (other band).
+- **Lead: ring-scan counter.** The image strength-reduces the 25-step sensor ring counter
+  (cmp ebx,0x24 at 0x5956A0; add ebx,4 / cmp ebx,0x64 at 0x5956BD) and never stores it; ours keeps
+  `territory` live (inc / cmp 0x19 / store to its home). A dead local as counter reproduces the
+  image loop. `cost` (already the counter of a later `for (cost = 0; cost <= 100; ...)`) is the best
+  choice: 1555, slot refs 36, masked registers 553 (+5 over b2; 1710 on b3). height/width 1586,
+  zoc_* ~1750, v 1721, block-scoped `int i` high band. Optional structural patch for b2 only.
+- **Lead: `Facility[-q]` in the artifact popup cost.** The image negates the queue value before the
+  cost_factor call and keeps it in edi (0x594B64). Only a variable holding -q reproduces it (local,
+  `cost`, `v` or `x`): blocks 1210 -> 1197 (image 1193), jmp 132, but frame +4 (0x5414 -> 0x5418,
+  rung 3, ~1880 rows): one more slot after repacking (flag_68 stops sharing with is_built, a
+  `1 << faction` CSE temp becomes a memory symbol). Replacing is_human sites by faction_bit masks
+  (popup, all, early) keeps the frame at 0x5418. Operand-swapped spellings (`Facility[..].cost *
+  cost_factor`, `0 - q`, `&Facility[0] - q`) compile identically to the base. Not landable.
+- **Remaining layout fact** (xjmodel, 43/44 9.3b exact): image 0x595734 keeps a reload copy that ours
+  cross-jumps into, because ours reloads the Vehs row into esi at the has_abil call (image uses edx
+  and reloads esi just before the jmp at 0x59529C). Register-driven; the first reginverse decision is
+  `tmp1d70#1a2` (Bases row) edi vs ebx over lines 568-623; deltasearch needs a value holding edi there
+  (image: -q, then text in edi), i.e. the Facility[-q] lead above.
+- Screened with no gain on the landed source: slotsub --image, dslevers (156 variants), macorder
+  --show (64), adjacent statement swaps, per-site get_triad / is_human -> faction_bit spellings,
+  padany (0 pads best), braces.
