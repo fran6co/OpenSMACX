@@ -58,22 +58,58 @@ sys.path.insert(0, H)
 # name, unit, address, decorated symbol. Chosen to span the non-exact functions the G1 work is about (r87):
 # re-split-heavy large functions, the per-web small ones, and the id-order case.
 SUITE = [
-    ('diplomacy_check', 'src/faction.cpp', '0x0053A980', '?diplomacy_check@@YAXHHH@Z'),
-    ('battle_fight', 'src/battle.cpp', '0x00506AF0', '?battle_fight@@YAHHHHHHHPAH@Z'),
+    # ef3 r93 (coordinator / user decision 2026-12-08): the register-allocation-class functions (census G1-G6) of at
+    # most ~450 rows, autoloop-r4/census/summary.md. Headline metric: how many of them the model predicts completely
+    # (every final register assignment agrees); total agreement is the secondary number
     ('draw_map', 'src/mapwin.cpp', '0x0046A550', '?draw_map@MapWin@@QAEXH@Z'),
     ('pixel_to_tile', 'src/mapwin.cpp', '0x00463040', '?pixel_to_tile@MapWin@@QAEHHHPAH0@Z'),
+    ('tour', 'src/tutor.cpp', '0x004BC6E0', '?tour@TutWin@@QAEXXZ'),
+    ('go_to', 'src/console_commands.cpp', '0x004D61A0', '?go_to@Console@@QAEXHHH@Z'),
+    ('BasePop::exec', 'src/jackal/basepop.cpp', '0x00602600', '?exec@BasePop@@QAEHHP6AHXZ@Z'),
+    ('BasePop::calculate_dimensions', 'src/jackal/basepop.cpp', '0x00603800', '?calculate_dimensions@BasePop@@QAEHXZ'),
     ('give_hints', 'src/console.cpp', '0x00511BB0', None),
+    ('diplomacy_check', 'src/faction.cpp', '0x0053A980', '?diplomacy_check@@YAXHHH@Z'),
+    ('consider_designs', 'src/veh.cpp', '0x00581260', '?consider_designs@@YAXH@Z'),
+    ('probe', 'src/probe.cpp', '0x0059F120', '?probe@@YAHHHHH@Z'),
+    ('prune_protos', 'src/veh.cpp', '0x0057F4B0', '?prune_protos@@YAXHHH@Z'),
+    ('ReportIF::on_status', 'src/reports.cpp', '0x004A41D0', '?on_status@ReportIf@@QAEXH@Z'),
+    ('Console::on_key_click', 'src/console.cpp', '0x005178C0', '?on_key_click@Console@@QAEHHH@Z'),
+    ('NetSessionPickerWin::initialize', 'src/jackal/net_session_picker.cpp', '0x0063BF10',
+     '?initialize@NetSessionPickerWin@@QAEHPAVNet@@PADPAVFont@@HHH@Z'),
+    ('Video::decode_frame', 'src/jackal/video.cpp', '0x00637910', '?decode_frame@Video@@QAEHH@Z'),
+    ('veh_draw', 'src/draw.cpp', '0x005594F0', '?veh_draw@@YAHPAUBuffer@@HHHHHH@Z'),
+    ('polygon', 'src/jackal/polygon.cpp', '0x00626620', '?polygon@@YAHPAUBuffer@@PAUVert@@HH@Z'),
+    ('polygon_dest', 'src/jackal/polygon.cpp', '0x00626E10', '?polygon_dest@@YAHPAUBuffer@@PAUVert@@HPAE@Z'),
+    ('TutWin::tut_win', 'src/tutor.cpp', '0x004BDFE0', '?tut_win@TutWin@@QAEHPAUGraphicWin@@PBDHHPAUSprite@@HHH@Z'),
+    ('air_power', 'src/enemy.cpp', '0x005678C0', '?air_power@@YAHHHHPAH0@Z'),
+    ('spot_all', 'src/stack.cpp', '0x005B6260', '?spot_all@@YAXHH@Z'),
+    ('setup_player', 'src/setup.cpp', '0x005B0E00', '?setup_player@@YAHHHH@Z'),
+    ('control_turn', 'src/control.cpp', '0x005275B0', '?control_turn@@YAXXZ'),
+]
+# regression only (`run --regress`): the big functions and goody_box (byte-exact since 78692cba00); communicate,
+# base_build and gen_terrain_poly with --with-big
+REGRESS = [
+    ('battle_fight', 'src/battle.cpp', '0x00506AF0', '?battle_fight@@YAHHHHHHHPAH@Z'),
     ('enemy_strategy', 'src/enemy.cpp', '0x00561080', None),
     ('order_veh', 'src/orders.cpp', '0x005947C0', None),
-    ('tour', 'src/tutor.cpp', '0x004BC6E0', '?tour@TutWin@@QAEXXZ'),
     ('goody_box', 'src/goals.cpp', '0x0057A660', '?goody_box@@YAHHH@Z'),
-    ('communicate', 'src/faction.cpp', '0x0054FFD0', '?communicate@@YAXHHH@Z'),
 ]
+BIG = [
+    ('communicate', 'src/faction.cpp', '0x0054FFD0', '?communicate@@YAXHHH@Z'),
+    ('base_build', 'src/base_build.cpp', '0x004F81A0', '?base_build@@YAHHPAH00@Z'),
+    ('gen_terrain_poly', 'src/mapwin.cpp', '0x004632D0', '?gen_terrain_poly@MapWin@@QAAHPAUBuffer@@PAUMapWin@@HHHHHHHH@Z'),
+]
+ALL = SUITE + REGRESS + BIG
 IDS = {'goody_box'}
-# the fast part of the suite (each under a minute alone) for iterating on a rule; accept a rule on the whole suite
-QUICK = ['diplomacy_check', 'draw_map', 'pixel_to_tile', 'give_hints', 'tour', 'goody_box']          # suite entries that also get an idsim trace (ids column)
+# the fast part of the suite for iterating on a rule; accept a rule on the whole suite (and --regress)
+QUICK = ['diplomacy_check', 'draw_map', 'pixel_to_tile', 'give_hints', 'tour']
 MAIN = os.environ.get('OPENSMACX_MAIN', '/home/fran6co/code/OpenSMACX')
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(H))))
+
+
+def fname(name):
+    """a suite name as a file name / trace tag (Class::method -> Class__method)"""
+    return name.replace('::', '__')
 
 
 def lanes_of(s):
@@ -97,28 +133,28 @@ def _pick_sym(fns, name, sym, s2):
 def extract(D, suite):
     """the function's own tracecorpus entry (DIR/fn/NAME.tr.pkl), so a run loads megabytes, not the unit"""
     for name, unit, addr, sym in suite:
-        tp = D + '/tc/' + unit.replace('/', '__') + '.pkl'; sp = D + '/fn/%s.s2.pkl' % name
+        tp = D + '/tc/' + unit.replace('/', '__') + '.pkl'; sp = D + '/fn/%s.s2.pkl' % fname(name)
         if not (os.path.exists(tp) and os.path.exists(sp)): print('missing', name); continue
         fns = pickle.load(open(tp, 'rb')); s2 = pickle.load(open(sp, 'rb'))
         k = _pick_sym(fns, name, sym, s2)
         if k is None: print('no tracecorpus entry for', name); continue
-        pickle.dump(dict(fns[k], sym=k), open(D + '/fn/%s.tr.pkl' % name, 'wb'))
+        pickle.dump(dict(fns[k], sym=k), open(D + '/fn/%s.tr.pkl' % fname(name), 'wb'))
 
 
 def cmd_adopt(a):
     """take an existing step2 trace (and tracecorpus unit pickle) of the same tree into DIR"""
     import shutil
     D = os.path.abspath(a.dir); os.makedirs(D + '/tc', exist_ok=True); os.makedirs(D + '/fn', exist_ok=True)
-    ent = next(x for x in SUITE if x[0] == a.name)
+    ent = next(x for x in ALL if x[0] == a.name)
     if a.tc: shutil.copy(a.tc, D + '/tc/' + ent[1].replace('/', '__') + '.pkl')
-    shutil.copy(a.s2, D + '/fn/%s.s2.pkl' % a.name)
+    shutil.copy(a.s2, D + '/fn/%s.s2.pkl' % fname(a.name))
     extract(D, [ent])
 
 
 def cmd_trace(a):
     D = os.path.abspath(a.dir); os.makedirs(D + '/tc', exist_ok=True); os.makedirs(D + '/fn', exist_ok=True)
     only = set(a.only.split(',')) if a.only else None
-    suite = [x for x in SUITE if not only or x[0] in only]
+    suite = [x for x in (ALL if a.all else SUITE + REGRESS) if not only or x[0] in only]
     lanes = lanes_of(a.lanes)
     env = dict(os.environ, TMPDIR=os.environ.get('TMPDIR', MAIN + '/build/tmp-fidelity'))
     os.makedirs(env['TMPDIR'], exist_ok=True)
@@ -130,9 +166,9 @@ def cmd_trace(a):
         if a.reuse_tc and os.path.exists(D + '/tc/' + u.replace('/', '__') + '.pkl'): continue
         jobs.append(('tc', u, py + [H + '/tracecorpus.py', MAIN + '/.opensmacx/work/vc6trace/l%d', u, '--out', D + '/tc']))
     for name, unit, addr, sym in suite:
-        jobs.append(('s2', name, py + [H + '/step2.py', 'trace', '%d', unit, addr, 'fid_' + name]))
+        jobs.append(('s2', name, py + [H + '/step2.py', 'trace', '%d', unit, addr, 'fid_' + fname(name)]))
         if name in IDS:
-            jobs.append(('ids', name, py + [H + '/../vc6trace/idsim.py', 'trace', MAIN + '/.opensmacx/work/vc6trace/l%d', unit, addr, '--tag', 'fidid_' + name]))
+            jobs.append(('ids', name, py + [H + '/../vc6trace/idsim.py', 'trace', MAIN + '/.opensmacx/work/vc6trace/l%d', unit, addr, '--tag', 'fidid_' + fname(name)]))
     free = list(lanes); run = []; t0 = time.time()
     logs = D + '/log'; os.makedirs(logs, exist_ok=True)
     while jobs or run:
@@ -140,7 +176,7 @@ def cmd_trace(a):
             kind, what, cmd = jobs.pop(0); lane = free.pop(0)
             cmd = [c % lane if '%d' in c else c for c in cmd]
             e = dict(env, FE_PFX_BASE=str(lane), FE_JOBS='1', VC6TRACE_LANE=str(lane))
-            f = open('%s/%s_%s.log' % (logs, kind, what.replace('/', '_')), 'w')
+            f = open('%s/%s_%s.log' % (logs, kind, fname(what).replace('/', '_')), 'w')
             run.append((subprocess.Popen(cmd, cwd=ROOT, env=e, stdout=f, stderr=subprocess.STDOUT), lane, kind, what))
         time.sleep(2)
         for r in list(run):
@@ -148,11 +184,11 @@ def cmd_trace(a):
                 run.remove(r); free.append(r[1])
                 print('%6.0fs %s %s lane %d exit %d' % (time.time() - t0, r[2], r[3], r[1], r[0].returncode), flush=True)
                 if r[2] == 's2':
-                    src = MAIN + '/.opensmacx/work/vc6trace/l%d/trace/fid_%s.s2.pkl' % (r[1], r[3])
-                    if os.path.exists(src): os.replace(src, D + '/fn/%s.s2.pkl' % r[3])
+                    src = MAIN + '/.opensmacx/work/vc6trace/l%d/trace/fid_%s.s2.pkl' % (r[1], fname(r[3]))
+                    if os.path.exists(src): os.replace(src, D + '/fn/%s.s2.pkl' % fname(r[3]))
                 if r[2] == 'ids':
-                    src = MAIN + '/.opensmacx/work/vc6trace/l%d/trace/fidid_%s.log' % (r[1], r[3])
-                    if os.path.exists(src): os.replace(src, D + '/fn/%s.ids.log' % r[3])
+                    src = MAIN + '/.opensmacx/work/vc6trace/l%d/trace/fidid_%s.log' % (r[1], fname(r[3]))
+                    if os.path.exists(src): os.replace(src, D + '/fn/%s.ids.log' % fname(r[3]))
     extract(D, suite)
     stamp = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     dirty = subprocess.run(['git', 'status', '--porcelain', '--', 'src'], cwd=ROOT, capture_output=True, text=True).stdout
@@ -242,7 +278,7 @@ def classify(tr, st, made, k):
 def run_one(D, name, show):
     import step2
     t0 = time.time()
-    tp, sp = D + '/fn/%s.tr.pkl' % name, D + '/fn/%s.s2.pkl' % name
+    tp, sp = D + '/fn/%s.tr.pkl' % fname(name), D + '/fn/%s.s2.pkl' % fname(name)
     if not (os.path.exists(tp) and os.path.exists(sp)): return dict(name=name, error='no traces')
     tr = pickle.load(open(tp, 'rb')); s2 = pickle.load(open(sp, 'rb'))
     S = tr['served']
@@ -278,7 +314,7 @@ def run_one(D, name, show):
             r['window'].append('%4d | P%-3s %-30s %-5s %6s %s | P%-3s %-30s %-5s %6s %s' % (
                 j, o.get('npass'), str(o.get('label'))[:30], o.get('reg'), o.get('prio'), 'S' if o.get('split') else ' ',
                 t.get('npass'), str(t.get('label'))[:30], t.get('reg'), t.get('prio'), 'S' if t.get('split') else ' '))
-    il = D + '/fn/%s.ids.log' % name
+    il = D + '/fn/%s.ids.log' % fname(name)
     if os.path.exists(il):
         sys.path.insert(0, os.path.dirname(H) + '/vc6trace')
         import idsim as IS
@@ -295,25 +331,30 @@ def cmd_run(a):
     for kv in a.env or ():
         k, _, v = kv.partition('='); os.environ[k] = v
     D = os.path.abspath(a.dir)
-    only = a.only.split(',') if a.only else (QUICK if a.quick else [x[0] for x in SUITE])
-    if not a.with_communicate and not a.only: only = [n for n in only if n != 'communicate']
+    only = a.only.split(',') if a.only else (QUICK if a.quick else [x[0] for x in SUITE] +
+            ([x[0] for x in REGRESS] if a.regress or a.with_big else []) + ([x[0] for x in BIG] if a.with_big else []))
+    only = [n for n in only if os.path.exists(D + '/fn/%s.s2.pkl' % fname(n)) or print('no trace:', n)]
     from concurrent.futures import ProcessPoolExecutor
     t0 = time.time()
     # the slow replays first (serves), so the pool's wall time is the slowest one's
     def size(n):
-        try: return os.path.getsize(D + '/fn/%s.s2.pkl' % n)
+        try: return os.path.getsize(D + '/fn/%s.s2.pkl' % fname(n))
         except OSError: return 0
     order = sorted(only, key=lambda n: -size(n))
     with ProcessPoolExecutor(a.jobs) as ex:
         got = dict(zip(order, ex.map(run_one, [D] * len(order), order, [a.show] * len(order))))
     res = [got[n] for n in only]
+    suite = {x[0] for x in SUITE}
+    sres = [r for r in res if r['name'] in suite and 'error' not in r]
+    complete = sum(1 for r in sres if r.get('final_n') and r['final_ok'] == r['final_n'])
+    s_ok = sum(r.get('final_ok', 0) for r in sres); s_n = sum(r.get('final_n', 0) for r in sres)
     tot_ok = sum(r.get('final_ok', 0) for r in res); tot_n = sum(r.get('final_n', 0) for r in res)
     pre = sum(r.get('prefix', 0) for r in res); ns = sum(r.get('serves', 0) for r in res)
     kinds = collections.Counter(); lost = collections.Counter()
-    print('%-16s %6s %7s %12s %8s  %s' % ('function', 'serves', 'prefix', 'final', 'ids', 'first disagreement'))
+    print('%-31s %6s %7s %12s %8s  %s' % ('function', 'serves', 'prefix', 'final', 'ids', 'first disagreement'))
     for r in res:
         if 'error' in r:
-            print('%-16s ERROR %s' % (r['name'], r['error'])); continue
+            print('%-31s ERROR %s' % (r['name'], r['error'])); continue
         f = r['first']
         if f:
             kinds[f['kind']] += 1; lost[f['kind']] += r['serves'] - r['prefix']
@@ -321,15 +362,17 @@ def cmd_run(a):
             if f.get('piece'): fd += ' [prio of %s]' % f['piece']
             if f.get('why'): fd += ' (%s)' % f['why']
         else: fd = 'exact'
-        print('%-16s %6d %7d %5d/%-6d %8s  %s' % (r['name'], r['serves'], r['prefix'], r['final_ok'], r['final_n'],
+        print('%-31s %6d %7d %5d/%-6d %8s  %s' % (r['name'], r['serves'], r['prefix'], r['final_ok'], r['final_n'],
               '%d/%d' % (r['ids_ok'], r['ids_n']) if 'ids_n' in r else '-', fd))
         for w in r.get('window', ()): print('      ' + w)
     print()
+    print('COMPLETE %d/%d suite functions fully predicted   SUITE %d/%d final (%.4f)' % (
+        complete, len(sres), s_ok, s_n, s_ok / s_n if s_n else 0))
     print('FIDELITY %.4f  (%d/%d final register assignments)   PREFIX %d/%d serves   (%.0f s)' % (
         tot_ok / tot_n if tot_n else 0, tot_ok, tot_n, pre, ns, time.time() - t0))
     print('first-disagreement kinds:', ', '.join('%s %d (%d serves behind)' % (k, v, lost[k]) for k, v in sorted(kinds.items(), key=lambda kv: (-kv[1], -lost[kv[0]]))))
     if a.json:
-        json.dump(dict(fidelity=tot_ok / tot_n if tot_n else 0, final_ok=tot_ok, final_n=tot_n, prefix=pre, serves=ns,
+        json.dump(dict(complete=complete, suite_ok=s_ok, suite_n=s_n, fidelity=tot_ok / tot_n if tot_n else 0, final_ok=tot_ok, final_n=tot_n, prefix=pre, serves=ns,
                        env=a.env or [], kinds=dict(kinds), functions=res), open(a.json, 'w'), indent=1, default=str)
 
 
@@ -338,7 +381,7 @@ def cmd_diff(a):
     for n in A:
         x, y = A[n], B.get(n, {})
         if 'error' in x or 'error' in y: print(n, 'error'); continue
-        print('%-16s prefix %5d -> %-5d final %5d -> %-5d  %s -> %s' % (n, x['prefix'], y['prefix'], x['final_ok'], y['final_ok'],
+        print('%-31s prefix %5d -> %-5d final %5d -> %-5d  %s -> %s' % (n, x['prefix'], y['prefix'], x['final_ok'], y['final_ok'],
               (x['first'] or {}).get('kind'), (y['first'] or {}).get('kind')))
 
 
@@ -347,10 +390,12 @@ def main():
     sp = ap.add_subparsers(dest='cmd')
     t = sp.add_parser('trace'); t.add_argument('dir'); t.add_argument('--lanes', required=True); t.add_argument('--only')
     t.add_argument('--reuse-tc', action='store_true', help='keep DIR/tc unit pickles that exist (same tree)')
+    t.add_argument('--all', action='store_true', help='also BIG (communicate, base_build, gen_terrain_poly)')
     r = sp.add_parser('run'); r.add_argument('dir'); r.add_argument('--only'); r.add_argument('--jobs', type=int, default=8)
     r.add_argument('--env', action='append'); r.add_argument('--json'); r.add_argument('--show', type=int, default=0)
     r.add_argument('--quick', action='store_true', help='the fast six only (QUICK)')
-    r.add_argument('--with-communicate', action='store_true', help='communicate is in the suite but slow; off by default')
+    r.add_argument('--regress', action='store_true', help='also the regression functions (REGRESS)')
+    r.add_argument('--with-big', action='store_true', help='also REGRESS and BIG (communicate, base_build, gen_terrain_poly)')
     o = sp.add_parser('adopt'); o.add_argument('dir'); o.add_argument('name'); o.add_argument('s2'); o.add_argument('--tc')
     d = sp.add_parser('diff'); d.add_argument('a'); d.add_argument('b')
     a = ap.parse_args()

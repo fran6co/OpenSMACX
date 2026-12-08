@@ -43,6 +43,11 @@ REGN = {1: 'eax', 2: 'ecx', 3: 'edx', 4: 'ebx', 5: 'esp', 6: 'ebp', 7: 'esi', 8:
 SYN0 = 0x7ff00000
 
 
+def T_label_id(lb):
+    """the hex id of a trace label name#id[~generation] (vc6trace.label_id; STEP2_GENLAB)"""
+    return int(lb.rsplit('#', 1)[1].split('~', 1)[0], 16)
+
+
 def name_of(lb):
     return lb.split('#', 1)[0]
 
@@ -112,6 +117,7 @@ class Step2(Predict):
         # the trace's pieces by (name, reference blocks at their first weighting, that weighting): a predicted piece
         # equal to one keeps its label (and so the trace's per-serve data: notes, walk, available set)
         self._tw = {}
+        self._twalt = collections.defaultdict(list)   # every trace piece per twin key (STEP2_TWALT)
         self._reborn = {}
         rb =collections.defaultdict(set)
         for b in tr['blocks']:
@@ -120,13 +126,25 @@ class Step2(Predict):
         firstq = {}
         for (q, lb) in rb:
             if q < firstq.get(lb, 1 << 30): firstq[lb] = q
+        tws = os.environ.get('STEP2_TWSERVED', '1') == '1'
+        served = {x['label'] for x in self.S} if tws else ()
         for lb, q in firstq.items():
-            self._tw.setdefault((name_of(lb), frozenset(rb[(q, lb)]) - {65535}, q), lb)
+            key = (name_of(lb), frozenset(rb[(q, lb)]) - {65535}, q)
+            # STEP2_TWSERVED (ef3 r93): two trace pieces with the same name, blocks and first weighting (generations
+            # of one candidate) are told apart by which one the trace serves (NetSessionPickerWin::initialize pass 4:
+            # local1c5#4 and local1c5#2b both [9]; only #2b is served, at pass 5)
+            if tws and key in self._tw and self._tw[key] not in served and lb in served: self._tw[key] = lb
+            self._tw.setdefault(key, lb)
+            self._twalt[key].append(lb)
         self._cutk = collections.defaultdict(list)   # label -> the trace serves whose re-split batch cuts it
         for k_, labs in s2.get('batches', ()):
             for x in labs: self._cutk[x].append(k_)
         self._reuse = set()
-        if os.environ.get('STEP2_REUSECUT', '2') == '1':
+        # ef3 r93: with generation-qualified trace labels (STEP2_GENLAB, vc6trace.label) a reused id is a label of its
+        # own (name#id~n), so REUSECUT / REUSEQ never fire on such traces (suite identical with them on or off); they
+        # stay for traces made without generations. Default 0 (=2 was ef2's default)
+        REUSECUT = os.environ.get('STEP2_REUSECUT', '0')
+        if REUSECUT == '1':
             # STEP2_REUSECUT (ef2 r90): a label the trace cuts (s2 batches) and that has references again at a later
             # pass names a new piece there (the compiler reuses the cut web's id): its first reference set after the
             # cut is a twin key, and the label is free again for it (diplomacy_check ?DiploScratchFA3C#148: [14] at
@@ -148,7 +166,7 @@ class Step2(Predict):
                     if nx is None: continue
                     key = (name_of(lb), frozenset(rb[(nx, lb)]) - {65535}, nx)
                     if key not in self._tw: self._tw[key] = lb; self._reuse.add((lb, nx))
-        if os.environ.get('STEP2_REUSECUT', '2') == '2':
+        if REUSECUT == '2':
             # STEP2_REUSECUT=2 (default, ef2 r90): any label whose reference set at a later weighting is disjoint from
             # its previous one is a reused id (draw_map const 0#14: [19] at pass 5, [10, 28, 30] at pass 6, no traced
             # cut). Full suite 2591 -> 2615 (dc 222 -> 232, es 457 -> 467, draw_map prefix 82 -> 98), no function's
@@ -341,6 +359,12 @@ class Step2(Predict):
             # local82c#e1, a byte web {eax, ebx}: edi came back from local836#e7's own pending serve, so its 'one' note
             # lost its 6400 and local836#e7 took ebx, the trace edi at serve 99)
             c = self._class(lb)
+            j = self.F.lab2i.get(lb)
+            if os.environ.get('STEP2_CLASSAV', '1') == '1' and j is not None and self.S[j]['label'] == lb:
+                # STEP2_CLASSAV (ef3 r93): the web's byte class (wflags) is not the piece's: a register in the trace's
+                # own available set for this serve is in its class (control_turn symd35#39, wflags 0x8c: a pass-10
+                # piece served esi from {ecx, edx, esi})
+                c = c | set(self.S[j]['avail'])
             if not x <= c: x &= c
         return x
 
@@ -525,10 +549,30 @@ class Step2(Predict):
     def live_after(self, w, p, ptr, i):
         ev, lin, lout = self.web_live(w, p)
         e = [(j, k) for j, k in ev.get(ptr, ()) if j > i]
+        if e and e[0][1] in 'up' and os.environ.get('STEP2_MKSTART', '1') == '1':
+            # STEP2_MKSTART (ef3 r93): a split marker (op 434) of an earlier re-split between t and the next use that
+            # carries the web's id or the id of another web of its name starts the piece there (the use is the
+            # marker's reload): not live after t (TutWin::tut_win pass 4, b51: markers after tuples 9 and 10 carry
+            # const 5#12; the model's const 5#47 [use at 12] was carried by _y#13's walk marker after 9, the trace's not)
+            stm = self._stm[0]
+            ids = self._name_ids(name_of(w))
+            for j in range(i + 1, e[0][0]):
+                st = stm[ptr][j]
+                if st['op'] == 434 and st['mk'] and any(has(st, x) for x in ids): return False
         if e: return e[0][1] in 'up'
         if ptr not in lout: return False
         before = [(j, k) for j, k in ev.get(ptr, ()) if j <= i]
         return bool(before) or ptr in lin
+
+    def _name_ids(self, nm):
+        """the web ids of every trace label with this name (STEP2_MKSTART)"""
+        if not hasattr(self, '_nids'):
+            self._nids = collections.defaultdict(set)
+            for x in set(self.tlabels) | set(self.F.lab2i):
+                if '#' in x and not is_cut(x):
+                    try: self._nids[name_of(x)].add(T_label_id(x))
+                    except ValueError: pass
+        return self._nids.get(nm, set())
 
     def carried(self, t, p, lb, block=None):
         """webs a split marker after tuple t carries (0x10724e7c): the walk's live set copied, minus the tuple's own
@@ -570,6 +614,12 @@ class Step2(Predict):
                 if not const: n60 += 1
                 cand.append(w)
             if const: out.append(w)
+        if t in self.G60 and os.environ.get('STEP2_C60CAP', '0') == '1':
+            # STEP2_C60CAP (ef3 r93): the traced [esp+60] counts the register-less candidate sources, constants
+            # included, at the gate; the split path's constant loop (0x107163f9) counts it down, so it adds at most
+            # that many constants (TutWin::tut_win serve 20: c60 0 at both demand = regs tuples of b51, the model
+            # carried const 5#47@4.1 and ended pass 4 there; the trace makes no marker)
+            out = out[:max(0, self.G60[t])]
         g = self.G.get(t)
         if t in self.G60 and os.environ.get('STEP2_C60', '0') == '1':
             # STEP2_C60 (ef2 r90): the traced [esp+60] less the constant sources the split path's loop counts down
@@ -664,7 +714,7 @@ class Step2(Predict):
         """pieces of the starved webs (per-web placer when it applies) and of the webs the walk markers carry.
         walk = [(tuple, [webs])]"""
         stm, succ, order, T0, num = self.stm_at(p)
-        cls = set(trig_cls or REG6)
+        cls = set(trig_cls or self.full)
         webs = list(dict.fromkeys(list(starved) + (list(batch) if batch is not None else [w for t, ws, loc in walk for w in ws])))
         self._cutting = set(webs); self._taken = set(); self._dropped = []; self._cutp = p + 1
         self._cutall = getattr(self, '_cutall', set()) | set(webs)
@@ -675,7 +725,7 @@ class Step2(Predict):
             # the region partition's markers (Predict.regions on the predicted held sets, BACKEND 104.16) as marker
             # statements; the region webs' pieces then come from the splitter like the others (walk markers too)
             self._k = p - 1; self._part = p - 1
-            byte = [w for w in region if self._class(w) != set(REG6)]
+            byte = [w for w in region if self._class(w) != self.full]
             for part in ([byte, [w for w in region if w not in byte]] if byte else [region]):
                 if not part: continue
                 # STEP2_RGCLS (ef2 r90): the partition's register class is the region webs' own, not the trigger's
@@ -693,7 +743,7 @@ class Step2(Predict):
         if region:
             got = super().cut(region, p, trig_cls)
             for pc in got:   # a region piece equal to a trace piece keeps its label (as the per-web pieces do)
-                tw = self._tw.get((name_of(pc['parent']), frozenset(pc['R']) - {65535}, p + 1))
+                tw = self._tw_get((name_of(pc['parent']), frozenset(pc['R']) - {65535}, p + 1), pc, p)
                 if tw and self._twin_free(tw):
                     pc['label'] = tw; self._taken.add(tw)
                 self._made[pc['label']] = dict(parent=pc['parent'], R=set(pc['R']), L=set(pc['L']),
@@ -708,7 +758,7 @@ class Step2(Predict):
             ts = self.tuples(w, p)
             if not ts: continue
             sw = self._rewrite(stm, w, wid, p)
-            tw = None if (w in self._made and w not in self.F.lab2i) or is_cut(w) else (int(w.rsplit('#', 1)[1], 16) if '#' in w else None)
+            tw = None if (w in self._made and w not in self.F.lab2i) or is_cut(w) else (T_label_id(w) if '#' in w else None)
             # the walk's split markers exist before the placer runs (they end or reset its walks): insert them first
             sm = {b: list(sts) for b, sts in sw.items()}
             k = 0
@@ -821,7 +871,8 @@ class Step2(Predict):
         """Predict.benefit, except for a label the trace serves at a later pass than p: its weighting at or before p
         (the served benefit is the one of its last weighting; diplomacy_check _faction#2c: 0 at its pass-25 serve, > 0
         at the pass-1 weighting, so the walk post-pass 0x10724f3c drops it from the pass-1 batch as traced; g1d r1)"""
-        if lb not in getattr(self, '_ben_new', {}) and os.environ.get('STEP2_BENPASS', '1') == '1':
+        twin = lb in getattr(self, '_ben_new', {}) and not is_cut(lb) and os.environ.get('STEP2_TWINBEN', '1') == '1'
+        if (lb not in getattr(self, '_ben_new', {}) or twin) and os.environ.get('STEP2_BENPASS', '1') == '1':
             i = self.F.lab2i.get(lb)
             if i is not None:
                 # a label picked several times (flagged revisits, reused ids): its pick in this pass when there is one
@@ -832,6 +883,7 @@ class Step2(Predict):
                 same = [k for k in self._picks[lb] if self.S[k]['npass'] == p]
                 if same and os.environ.get('STEP2_BENPICK', '1') == '1':
                     return self.S[same[0]]['benefit'] + self.d['dben'].get(i, 0)
+            if twin: return Predict.benefit(self, lb, p)
             if i is not None and self.S[i]['npass'] > p:
                 qs = [q for q in self.F.passes if q <= p and any(lb in b['R'] for b in self.F.passes[q])]
                 if qs:
@@ -883,7 +935,7 @@ class Step2(Predict):
         if os.environ.get('STEP2_TIEID', '1') != '1': return ()
         b, k = self._ins.get(lb, (0, 0))
         if is_cut(lb) or '#' not in lb: return (-b, -k)
-        try: return (-b, -int(lb.rsplit('#', 1)[1], 16))
+        try: return (-b, -T_label_id(lb))
         except ValueError: return (-b, -k)
 
     def _key(self, lb):
@@ -988,7 +1040,7 @@ class Step2(Predict):
             # not a lone use that goes to memory (draw_map current source, pass 14: _draw_type#5a's [101] and [106]
             # pieces; g1d r1; off by default: draw_map +3, diplomacy_check -14; STEP2_RELOADPIECE=1)
             if os.environ.get('STEP2_RELOADPIECE', '0') != '1': return False
-            pid = int(w.rsplit('#', 1)[1], 16) if '#' in w and not is_cut(w) else None
+            pid = T_label_id(w) if '#' in w and not is_cut(w) else None
             # the reload's destination is the parent web: its live id ([cand+0x1c]) when the parent is a trace web
             isw = (lambda o: o.get('cid') == pid or o.get('cid') == wid) if pid is not None and os.environ.get('STEP2_RELOADCID', '1') == '1' \
                 else (lambda o: bool(o.get('label')) and name_of(o['label']) == nm)
@@ -1073,14 +1125,14 @@ class Step2(Predict):
                 if min(span) < b < max(span):
                     pc['Z'] = pc.get('Z', set()) | {b}; break
         for pc in out:
-            tw = self._tw.get((name_of(w), frozenset(pc['R']), p + 1))
+            tw = self._tw_get((name_of(w), frozenset(pc['R']), p + 1), pc, p)
             if not tw and os.environ.get('STEP2_TWINTUPLES', '1') == '1': tw = self._tw_tuples(pc, p)
             if tw and self._twin_free(tw):
                 old = pc['label']; pc['label'] = tw; self._taken.add(tw)
                 if (tw, p + 1) in self._reuse:   # STEP2_REUSECUT: the reused id's earlier web leaves no state behind
                     for d_ in (self.rem, self.xcls): d_.pop(tw, None)
                     self.reg.pop(tw, None)
-                    rq = os.environ.get('STEP2_REUSEQ', '2')
+                    rq = os.environ.get('STEP2_REUSEQ', '0')
                     if hasattr(self, '_cutq') and (rq == '1' or rq == '2' and not any(
                             tw in sv['webs'] for sv in self.serves[self.F.lab2i.get(tw, 0) + 1:])):
                         # its logged set is the new web's: the commits after this cut (STEP2_REUSE_REM's rule;
@@ -1175,6 +1227,22 @@ class Step2(Predict):
         self._cl_p = p; self._cl = out
         return out
 
+    def _tw_get(self, key, pc, p):
+        """the twin of a predicted piece. STEP2_TWALT (ef3 r93): when several trace pieces share the key (one block
+        cut into two pieces at its second definition: NetSessionPickerWin::initialize pass 6, tmp26d#22 and tmp26d#45
+        both [11]), take the free one whose reference tuples equal the piece's, else the first free one"""
+        tw = self._tw.get(key)
+        alt = self._twalt.get(key, ())
+        if len(alt) < 2 or os.environ.get('STEP2_TWALT', '1') != '1': return tw
+        free = [lb for lb in alt if self._twin_free(lb)]
+        if not free: return tw
+        L = self.L; ts = {t for b, t, kd in pc['refs']}
+        if p < len(L.passes):
+            for lb in free:
+                d = L.passes[p].get(lb)
+                if d and {t for b, t, kd in d['refs']} == ts: return lb
+        return tw if tw in free else free[0]
+
     def _tw_tuples(self, pc, p):
         """a trace piece born at pass p + 1 with the predicted piece's reference tuples, under another name: the
         piece's node can name a temporary (draw_map pass 10: the pieces of _source_x#32 / _source_y#33 over b50 / b53
@@ -1239,12 +1307,20 @@ class Step2(Predict):
         ev, lin, lout = self.web_live(w, p)
         fl = [f for q, f in self.pf.get(w, ()) if q <= p] or [f for q, f in self.pf.get(w, ())]
         f6 = ((fl[-1] >> 16) & 1) if fl and w not in self._made else (w in self._edge)
-        wid = int(w.rsplit('#', 1)[1], 16) if '#' in w and not is_cut(w) else None
+        wid = T_label_id(w) if '#' in w and not is_cut(w) else None
         # the operand's web id ([cand+0x1c]) is the live one; its label is the tracer's name for the node pointer
         mine = (lambda o: o.get('cid') == wid) if wid is not None and os.environ.get('STEP2_REVCID', '1') == '1' else \
                (lambda o: bool(o.get('label')) and name_of(o['label']) == name_of(w))
         if f6 and self.s2.get('edge') is not None and os.environ.get('STEP2_REVEDGE', '1') == '1':
             mk = self._edge_marks(w, p)
+            if mk: return mk
+        if f6 and os.environ.get('STEP2_RVMARK', '1') == '1' and self.s2.get('rv'):
+            # STEP2_RVMARK (ef3 r93): the trace's own 0x10724dc7 marker sites (rV records) for this web at this pass:
+            # the predecessor block of each deleted edge reload's block gets the marker (BasePop::exec pass 5: _x#e's
+            # reloads in b100 / b101 put the marker at b102, so b102's use leaves the piece [91, 95, 96, 97] as traced;
+            # the reloads predate the traced eR records, so _edge_marks found none)
+            mk = {('start', r['pnum']) for r in self.s2['rv'] if r['npass'] == p and r['pnum'] != 65535 and
+                  (r.get('label') == w or (wid is not None and r['wid'] == wid and r.get('label') and name_of(r['label']) == name_of(w)))}
             if mk: return mk
         if f6:
             mk = set()
@@ -1682,7 +1758,32 @@ class Step2(Predict):
                     # no register match: globals, or a definition that costs 2). A fit, the gate itself is unread; g1g r1
                     tr0 = self._ptrefs.get(lb) or self.trefs(lb, p)
                     zfree = any(x[1] and x[0] == 0 and x[2] not in (355, 356) for xs in tr0.values() for x in xs)
+                    if zfree and os.environ.get('STEP2_ZSINGLE', '1') == '1':
+                        # STEP2_ZSINGLE (ef3 r93): the serve gate's weight-0 exception (0x10720935, BACKEND 100.27):
+                        # one block ([c+0x28] == [c+0x30]) and more than 2 references. Traced over the 30-function
+                        # suite: 111 weight-0 non-constant pieces with a free definition get a register, all one
+                        # block with refs > 2; the 55 multi-block ones never do (Console::on_key_click tmp201e#5f
+                        # [399..403], BasePop::exec _x#e)
+                        bs_ = {b for b, xs in tr0.items() if b != 65535 and any(x[2] not in (355, 356) for x in xs)}
+                        nref = sum(1 for xs in tr0.values() for x in xs if x[2] not in (355, 356))
+                        zfree = len(bs_) == 1 and nref > 2
                 bym = self._bytepath(lb, p)
+                jd = F.lab2i.get(lb)
+                if ben > 0 and jd is not None and S[jd]['label'] == lb and S[jd].get('out') == 'deferred' and \
+                        os.environ.get('STEP2_DEFER', '1') == '1':
+                    # STEP2_DEFER (ef3 r93): 0x1072096b, before the register choice: a piece without flag 0x400 (+4)
+                    # goes through 0x107683e3, which can delete the candidate (0x10711e52) and return nonzero; the
+                    # serve then moves on (0x10720888) with no register and no no-register path. Taken from the
+                    # trace's own outcome ('chkr' hook): 10 suite serves, 8 of them flags 0x2002 (NetSessionPickerWin::
+                    # initialize tmp26d#22 / tmp277#49, ReportIF::on_status tmpbdd#19 / tmpb8b#35); what 0x1076835b
+                    # tests is unread. STEP2_DEFERDEL: the deleted candidate leaves the live set, so a later range walk
+                    # does not meet it (ReportIF::on_status serve 137: the model's walk at sym116e#15f starved the
+                    # deferred tmpb8b#35 and ended pass 22; the trace goes on)
+                    out.append(dict(npass=p, label=lb, reg=None, split=False, prio=self.prio(lb, p), benefit=ben))
+                    decided.add(lb)
+                    if os.environ.get('STEP2_DEFERDEL', '1') == '1':
+                        alive = alive - {lb}; self.alive = alive
+                    continue
                 av = self._avail(lb, p) if ben > 0 or zfree else []
                 if not av and revisit and lb not in self.pushed and os.environ.get('STEP2_PUSH', '1') == '1':
                     r_ = self._push(lb, p, ben)
@@ -1765,6 +1866,7 @@ class Step2(Predict):
                 for t, blk in hits:
                     ws = self.carried(t, p, lb, blk)
                     if ws: walk.append((t, ws, self.locate(t, blk)))
+                if bym and not hasattr(self, '_stm'): self.stm_at(p)   # (ef3: a byte marker before any walk, prune_protos)
                 for t, ws in bym:   # a byte marker joins the split marker after the same tuple, else is one more
                     k2 = next((k for k, x in enumerate(walk) if x[0] == t), None)
                     if k2 is not None: walk[k2] = (t, list(dict.fromkeys(walk[k2][1] + ws)), walk[k2][2])
@@ -2022,6 +2124,12 @@ def cmd_trace(a):
         # 0x10724dc7 (a +6 & 1 revisit split) at an edge reload of the web: web id, the predecessor block of the
         # reload's block that gets the marker, the reload's block, the reload tuple, the marker position node
         'rV 24e43 - ebx esi [esi+6c] [esp+10] [[esp+10]+6c] ebp ecx ' + T.cand('[esp+14]')]
+    # the SP3 back end's addresses of the hooks above (ef3 r93: c2match.py RTM -> SP3, unique 6-grams). Without them
+    # an SP3 unit (jackal/*) traced no gates, byte path, post-pass or edge reloads, and the model's walk found no
+    # demand = regs tuple (polygon serve 9, NetSessionPickerWin::initialize serve 22: traced walk cuts, no gate)
+    pwlog.SP3D.update({0x16151: 0x23f49, 0x250d9: 0x40221, 0x2505d: 0x401a5, 0x16494: 0x2428c, 0x164ce: 0x242c6,
+                       0x164e0: 0x242d8, 0x8e697: 0x8e877, 0x4d0c5: 0x4c684, 0x4d06a: 0x4c629, 0x11d13: 0x21151,
+                       0x11d6a: 0x211a8, 0x24e43: 0x3ff8b})
     log = pwlog.run(a.lane, a.unit, a.addr, a.tag, a.src, not a.reuse)
     d = pwlog.parse(log); d['col'] = resplit.collect(log, order=True)
     g = []; k = -1; xf = []; pp = []; by = []; names = {}
@@ -2030,6 +2138,7 @@ def cmd_trace(a):
     pf = []; bat = []; ins = {}; npass = 0
     er = []; rv = []; idlab = {}   # edge reloads and 0x10724dc7's marker sites (g1e r1); web id -> latest label
     for name, v in T.parse(log):
+        if name == 'new': T.newgen(v, names)
         if name == 'class': npass += 1
         elif name == 'sx': bat.append((k, []))
         elif name == 'bt' and bat: bat[-1][1].append(names.get(v[0], '?%x' % (v[0] or 0)))

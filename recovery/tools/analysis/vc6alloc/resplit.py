@@ -117,6 +117,7 @@ def collect(log, order=False):
     names = {}; passes = []; served = []; cur = None; pend = []; curblk = None; last = {}; orders = []
     blkno = {}; origin = {}; builder = None; bits = {}; batch = 0; sblk = None; mkof = {}; sbrec = None
     for name, v in T.parse(log):
+        if name == 'new': T.newgen(v, names)
         if name == 'blk' and v[0] is not None and v[1] is not None: blkno[v[0]] = v[1] & 0xffff
         if name in ('me', 'm1'): builder = (name, v[0] or 0, v[1] or 0)
         elif name == 'mc' and builder: origin[v[0]] = _origin(builder); mkof[v[0]] = builder

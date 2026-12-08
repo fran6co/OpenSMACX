@@ -55,6 +55,7 @@ def structured(ev):
     pend = None
     clines = collections.defaultdict(list)
     for name, v in ev:
+        if name == 'new': VT.newgen(v, names)
         if name == 'class':
             npass += 1
         elif name in ('refd', 'refs'):

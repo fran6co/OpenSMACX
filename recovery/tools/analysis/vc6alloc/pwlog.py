@@ -110,6 +110,7 @@ def parse(log):
     names = {}; serves = []; cur = None; blk = None; pwc = None; bnum = {}
     nl = len(NODE) * NN; live = []; curp = None; m1 = None
     for name, v in T.parse(log):
+        if name == 'new': T.newgen(v, names)
         if name == 'class': live.append(collections.defaultdict(lambda: dict(live=set(), livein=set())))
         elif name == 'blk' and live: curp = v[0]
         elif name in ('upd', 'updl', 'thru') and live:
@@ -203,7 +204,7 @@ def blame(d, trig, web, lo=0, hi=1 << 30):
     si = next(i for i, s in enumerate(d['serves']) if s['name'] == trig and s['split'])
     s, stm, succ, order, T0, num = inputs(d, si)
     call = next((c for c in s['pw'] if c['web'] == web), None)
-    wid = call['wid'] if call else int(web.rsplit('#', 1)[1], 16)
+    wid = call['wid'] if call else T.label_id(web)
     cls = set(call['cls']) if call else {'eax', 'ecx', 'edx', 'ebx', 'esi', 'edi'}
     mkn = s.get('mkn', {})
     why = []
@@ -232,9 +233,9 @@ def runs(d, trig, web, lo=0, hi=1 << 30):
     import passmodel as PM
     si = next(i for i, s in enumerate(d['serves']) if s['name'] == trig and s['split'])
     x = next(x for L in d['col'][1] for x in L if x.get('split') and x['name'] == trig)
-    mk = {(m[3], int(m[0].rsplit('#', 1)[1], 16)) for m in x.get('mk', []) if '#' in m[0]}
+    mk = {(m[3], T.label_id(m[0])) for m in x.get('mk', []) if '#' in m[0]}
     s, stm, succ, order, T0, num = inputs(d, si); stm = walk_once(stm)
-    wid = int(web.rsplit('#', 1)[1], 16)
+    wid = T.label_id(web)
     m = PM.run_start(wid, order, stm, succ, lambda st: (st['t'], wid) in mk)
     comp = collections.defaultdict(set)
     for (b, io), c in m['piece'].items(): comp[c].add(num[b])

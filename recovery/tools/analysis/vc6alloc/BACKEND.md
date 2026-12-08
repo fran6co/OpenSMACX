@@ -24893,3 +24893,48 @@ traced pieces of base_terraform's faction_bit at pass 20.
 ### Dictionary
 r1/priority_dictionary.{json,md} (15 entries, dx format; built by r1/mkdict.py). Probes p/c01-c05 under
 pr/probes/p, run through tools/pp.py.
+
+## 164 ef3: generation labels, ten replay rules, SP3 hook map; suite COMPLETE 1 -> 8 of 23
+
+- Labels: a candidate record pointer is reused with the same id across webs, so traced `name#id` merged distinct
+  incarnations. The trace now counts the `new` hook (0x1071193f) per label base and labels incarnation n as
+  `name#id~n` (STEP2_GENLAB=1). REUSECUT / REUSEQ / LATERLIFE / REMCUT / REUSE_REM / REMLIVE_LATER no longer change
+  any suite result; REUSECUT and REUSEQ now default 0. GENLAB alone: SUITE 3658 -> 3700, PREFIX 2437 -> 2596.
+- New rules (default on):
+  - TWINBEN: a re-cut piece uses the benefit traced for it in that pass (draw_map complete: const 0#24 weighs -1 in
+    the table but is picked at 0).
+  - ZSINGLE: a weight-0 serve (0x10720935) gets a register only if it is used in exactly one block with more than
+    2 non-pseudo refs (mined: 111/111 registers single-block; 55/55 multi-block stay in memory).
+  - MKSTART: a walk marker (op 434) for the web's name between a use and the next use ends liveness (tut_win).
+  - EBP: frameless SP3 functions allocate ebp as a seventh register (decode_frame complete, BasePop::exec +7).
+  - RVMARK: revisit split markers come from the trace's rV records (0x10724dc7) when eR has none (BasePop::exec,
+    polygon, polygon_dest complete).
+  - TWSERVED / TWALT: twin-key ties go to the label the trace serves, and, when one block holds two trace pieces,
+    to the one with equal reference tuples. This made NetSessionPickerWin::initialize complete; probe +19,
+    on_status +17.
+  - CLASSAV: a register in the trace's own avail set widens the web's byte class cap (control_turn symd35#39 esi;
+    order_veh +4).
+  - DEFER / DEFERDEL: the 0x1072096b pre-check. A piece without flag 0x400 goes through 0x107683e3, which can delete
+    the candidate (0x10711e52); the serve then moves on with no register. The outcome is taken from the trace's
+    'chkr' hook, and the deleted piece leaves the live set. This adds prefix only (+50). 8/10 such serves have
+    flags 0x2002; 0x1076835b is unread.
+- SP3 traces (jackal/*) had none of ef2's hooks (gates, byte path, post-pass, edge reloads, rV). cmd_trace now maps
+  them to SP3 addresses (c2match.py 6-grams). polygon gates 0 -> 392.
+- Final (runs/final2, all 30 functions): COMPLETE 1/23 -> 8/23. The complete functions are pixel_to_tile, draw_map,
+  Video::decode_frame, TutWin::tut_win, BasePop::exec, polygon, polygon_dest and NetSessionPickerWin::initialize.
+  SUITE 3658 -> 3839/4275, total 6919 -> 7046/8194, PREFIX 2437 -> 3377. The only suite loss to a rule is
+  go_to 153 -> 151 (MKSTART).
+- Solves are in ef3/r1/solve/:
+  - TutWin__tut_win: drop _y#13.
+  - draw_map: 3 deltas, 63/67.
+  - Video__decode_frame: 0 deltas.
+  - BasePop__exec: 0 deltas, 105/105.
+  - polygon / polygon_dest: 4 deltas, 15/15.
+  - NetSessionPickerWin__initialize: 0 deltas, 36/36.
+  - pixel_to_tile: 4 deltas, 19/27.
+- Open first disagreements:
+  - veh_draw @60: the model cuts const 1#9b at pass 6 as [67,92],[94]; the trace cuts it as [87,92,94],[1,52],[67].
+  - ReportIF::on_status @152: walk.
+  - control_turn @178: the trace's pass ends at tmpca4#3d.
+  calculate_dimensions @69 (pick ebx vs edi; trace score edi 900 vs model); go_to @70 (esi vs ebx, const 0#103
+  pref esi 1 not weighed); control_turn @65 cut/shape; on_key_click @245 cut/shape.

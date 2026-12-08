@@ -207,13 +207,40 @@ def label(c, names):
     if kind == 0xd: n = 'const %s' % ('?' if c.cval is None else '%d' % s32(c.cval) if s32(c.cval) < 4096 else '0x%x' % c.cval)
     elif n is None: n = {3: 'tmp', 4: 'local', 5: 'param'}.get(kind, 'sym') + '%s' % ('%x' % c.symno if c.symno is not None else '?')
     n = '%s#%x' % (n, c.num or 0)
+    if GENLAB:
+        # STEP2_GENLAB (ef3 r93): the compiler reuses a candidate record and its id after deleting a web
+        # (0x10711e52) and making a new one (0x1071193f, hook `new`), with no cut in between at times (draw_map
+        # const 0#14: new at pass 4, del + new at pass 5). Each record incarnation is a generation: the n-th
+        # incarnation (n > 0) of a label (named as the `new` event names it) reads name#id~n, so every
+        # label-keyed structure separates the webs. Numbered at `new` time, so every parser that feeds the `new`
+        # events through newgen() agrees, whichever events it labels.
+        k = names.get('\0inc', {}).get(c.ptr)
+        if k: n = '%s~%d' % (n, k)
     names[c.ptr] = n
     return n
+GENLAB = os.environ.get('STEP2_GENLAB', '1') == '1'
+def newgen(v, names):
+    """a `new` event (0x1071193f: id, symbol, name, kind, value, -, symno, record): the record's labels from here on
+    carry the generation of this incarnation (STEP2_GENLAB)"""
+    if not GENLAB or len(v) < 8 or v[7] is None: return
+    nm = v[2] if isinstance(v[2], str) and v[2] else None; kind = (v[3] or 0) & 0xff
+    if kind == 0xd: nm = 'const %s' % ('?' if v[4] is None else '%d' % s32(v[4]) if s32(v[4]) < 4096 else '0x%x' % v[4])
+    elif nm is None: nm = {3: 'tmp', 4: 'local', 5: 'param'}.get(kind, 'sym') + '%s' % ('%x' % v[6] if v[6] is not None else '?')
+    n0 = '%s#%x' % (nm, v[0] or 0)
+    g = names.setdefault('\0gen', {}); k = g.get(n0, 0); g[n0] = k + 1
+    names.setdefault('\0inc', {})[v[7]] = k
+def base_label(lb):
+    """name#id without the generation suffix"""
+    return lb.split('~', 1)[0] if '~' in lb.rsplit('#', 1)[-1] else lb
+def label_id(lb):
+    """the hex id of a name#id[~n] label"""
+    return int(lb.rsplit('#', 1)[1].split('~', 1)[0], 16)
 def report(ev, show_refs):
     names = {}; out = []; cls = None; block_refs = []; prefs = []; npass = 0
     slots = []; walk = []; inl = []; temps = []; xj = []; sched = []; members = []; stk = collections.OrderedDict(); cblocks = {}; busy = collections.defaultdict(lambda: collections.defaultdict(set)); curblk = None; pend = []
     served = []; cur = None
     for name, v in ev:
+        if name == 'new': newgen(v, names)
         if name == 'fn': out.append('FUNCTION %s' % v[0])
         elif name == 'class':
             cls = v[0]; npass += 1; out.append('\n== register class %d: weight pass %d ==' % (cls, npass))
@@ -691,7 +718,7 @@ def plsec(ev, tmap, labs, lst):
     for name, v in ev:
         if name == 'pl1': recs.append(dict(kind='move (jmp followed by a label)', j=v[0], lab=v[1], blk=(v[2] or 0) & 0xffff, first=v[3]))
         elif name == 'plj': cur = dict(kind=None, j=v[0], lab=v[1], blk=(v[2] or 0) & 0xffff); recs.append(cur)
-        elif name == 'plnm' and cur: cur['inner'] = v[1]; cur['prevk'] = (v[3] or 0) & 0xff; cur['prevop'] = v[4]
+        elif name == 'plnm' and cur: v = list(v) + [None] * 5; cur['inner'] = v[1]; cur['prevk'] = (v[3] or 0) & 0xff; cur['prevop'] = v[4]
         elif name == 'plsz' and cur: cur['size'] = v[1]; cur['thr'] = v[2]; cur['kind'] = 'copy' if s32(v[1]) <= v[2] else 'kept (block %d bytes > %d)' % (v[1], v[2])
         elif name == 'plcl' and cur and 'first' not in cur: cur['first'] = v[0]
         elif name == 'plmv' and cur: cur['kind'] = 'move'; cur['first'] = v[2]

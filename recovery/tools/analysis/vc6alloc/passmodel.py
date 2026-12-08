@@ -661,6 +661,10 @@ def run_start(wid, order, stm, succ, carries, summ=None, avand=False):
 
 # ------------------------------------------------------------------ step 2b: the visit set (BACKEND 91)
 REG6 = ('eax', 'ecx', 'edx', 'ebx', 'esi', 'edi')
+# STEP2_EBP (ef3 r93): a function compiled without a frame pointer (the SP3 jackal units: Video::decode_frame,
+# BasePop::exec, NetSessionPickerWin::initialize) allocates ebp as a seventh register: the trace's available sets
+# list it and serves take it. The full class of such a function is REG6 + ebp (Predict.full)
+EBP = os.environ.get('STEP2_EBP', '1') == '1'
 
 
 def conflicts(log):
@@ -673,7 +677,7 @@ def conflicts(log):
     serves = []; cls = {}
     for k, sv in enumerate(served):
         for t in sv:
-            reg = t['out'] if t['out'] in REG6 else None
+            reg = t['out'] if t['out'] in REG6 or (t['out'] == 'ebp' and EBP) else None
             d = t.get('displaced', [])
             for lb, e, left in d:
                 if lb not in cls: cls[lb] = set(left) | ({reg} if reg else set())
@@ -1242,6 +1246,8 @@ class Predict:
         self.keyof = {}
         for s in self.S: self.keyof.setdefault(s['name'], s['key'])
         self.serves, self.cls = conflicts(col)
+        self.full = set(REG6)
+        if EBP and any('ebp' in (s.get('avail') or ()) for s in self.S): self.full.add('ebp')
         self.wflags = {}
         for s in self.serves: self.wflags.update(s['wflags'])
         self.base = self._base()
@@ -1559,7 +1565,7 @@ class Predict:
 
     def _class(self, lb):
         A = self.wflags.get(lb, (0, 0))
-        return {'eax', 'ecx', 'edx', 'ebx'} if (A[0] & 0x80 and A[1] != 0xd) else set(REG6)
+        return {'eax', 'ecx', 'edx', 'ebx'} if (A[0] & 0x80 and A[1] != 0xd) else set(getattr(self, 'full', REG6))
 
     def _rem(self, lb, p):
         """a web's remaining registers. A piece the trace served: its traced available set, corrected for the decided
@@ -1826,10 +1832,10 @@ class Predict:
         group holding the web's entry load aside) or with definitions only gets no piece, its references go to
         memory"""
         self._k = p - 1
-        cls = trig_cls or set(REG6)
+        cls = trig_cls or set(getattr(self, 'full', REG6))
         out = []
         groups_of = {}; markers_of = {}
-        byte = [w for w in starved if self._class(w) != set(REG6)]
+        byte = [w for w in starved if self._class(w) != set(getattr(self, 'full', REG6))]
         for part in ([byte, [w for w in starved if w not in byte]] if byte else [starved]):
             if not part: continue
             rg = self.regions(part, self._class(part[0]) if part is byte else cls)
