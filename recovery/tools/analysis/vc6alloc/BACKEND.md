@@ -22742,3 +22742,268 @@ a code change in the same function that is otherwise required.
     masked registers 57 -> 63), TutWin::tour's six that are not reused (191 -> 193, slot refs 8 -> 10). The
     consider_designs `chassis = pick_chassis(...)` tail copy (a64339adda) undone: 102 -> 185, masked registers
     66 -> 91 (kept).
+
+## 144 bz: battle_fight's withdraw wrap is not a body-size fact; the pad variants reach it only through the battle_kill_chaff site's two clamp calls; three IL facts land (`int8_t pop` 0x50AE2B, an in-place proto_id read 0x50A94B, the per-arm `keep` division 0x50876A) (bz r76, 2026-12-08) **[g1i's step2 traces g1in21/g1in20 and new ones (vc6trace l3/l4 bzcur, bzdcur) read with c8all.py / batches.py / passserves.py (bz/r1/py); fe + wrap + callee-diff screens (bz/r1/py/scr.py) over pad, chaff-site, veh_health-site, chaff-twin and 246 rules.py rewrites (fnsweep candidates), lanes 0-5, FE_SLIM=0, TMPDIR on disk; rungs.py per variant and unit-wide; relchk/argchk; Mac twin `maccalldiff --dis battle_fight`; denamesweep, armwo, joinout, mergescan, tailcopyscan; three src changes land, 1562 -> 1523]**
+
+battle_fight 0x00506AF0, starting at 1562 rows, rung 4. §140 left open how 21-24 dead `if (0)` pads reach the image's
+withdraw wrap (0x509403).
+
+**The pads do not reach the wrap. The battle_kill_chaff site does.**
+- Pads are backend-neutral once the call multiset is held. With the chaff site's inner reactor clamp forced back
+  inline (a twin of veh_health with a `__forceinline` reactor helper), 20 and 21 pads compile byte-identical
+  (1568 rows), with no wrap.
+- Making both clamps of the chaff site's veh_health calls (twin `range_x` for the outer and the inner) gives the
+  wrap at 18, 20 and 21 pads (window 30/31, 1582-1591 rows).
+- All four of g1i's wrap pad counts change the same site:
+  - 21 and 22 pads: the extra `range` call is the inner clamp at 0x50AB5B;
+  - 23 and 24 pads: the out-of-line reactor_power is also at the chaff site (0x50AB58), next to the outer range
+    (0x50AB85) that the image calls too.
+- The image has the inner clamp expanded there (0x50AB3E-0x50AB71 equals ours), so no faithful source reaches the
+  wrap this way.
+- Only the two-call form flips it:
+  - inner clamp as a call and outer clamp expanded (c12, c20ool): no wrap;
+  - one dummy call in the loop: no wrap;
+  - no inner clamp at all: no wrap;
+  - nine other IL edits of a chaff twin (loop shapes, `short`/`int` next, operand and arm orders): no wrap.
+- Elsewhere, wraps are rare:
+  - each of the 30 battle_fight veh_health sites made out of line by itself: 0 wraps;
+  - 246 single-site rules.py rewrites of battle_fight (ifswap, elifswap, stmtswap, cmpswap, unname, iftern): 1 wrap,
+    and that one breaks the call multiset (r015, 344 calls).
+
+**The route in the traces.**
+- n20 has the same batch history as the current source:
+  - loop const 8 [611,619,623] in the pass-58 `_ry` batch;
+  - then const 8 and sym59c#96 in the 22-web pass-59 `_withdraw` batch, giving sym59c [592,593].
+- n21 and bzdcur (current source with both chaff clamps as calls) take another route:
+  - sym59c#96 is starved at pass 55-56 (tmp1a64 batch, 21 webs);
+  - the `_withdraw` batch shrinks to 12 webs (pass 57-58), where const 8 loses its b623 reference ([611,619]) and is
+    served alone one pass later;
+  - sym59c is re-cut at pass 59-60 into [591,592,593,598], ecx: the image's piece.
+  - This fits §140: const 8 is cut before sym59c's partition.
+- The two routes split at pass 4. The pass-4 serves of bzcur and bzdcur are the same sequence up to the batch
+  trigger:
+  - bzcur: one more temporary (ecx), then `_old_def_faction` takes ebx (36-web batch);
+  - bzdcur: battle_kill_chaff's loop variable `_next_id` takes ebx first (30-web batch). In bzcur, `_next_id`
+    triggers at pass 16; in n21 at pass 6.
+- So the wrap follows how early the chaff loop's `next_id` web wins ebx.
+  - The bzcur/bzdcur tracecorpus pickles (bz/r1/tc) show a priority tie in bzdcur: `_next_id#182` prio 22
+    (benefit 20, key 5655) against `_old_def_faction#1d7` prio 22 (benefit 6, key 3801). The higher key goes first.
+  - In bzcur, `_next_id` stays below 22 at that pass (it is served at npass 17, prio 6). The inner clamp's blocks
+    are live-through blocks of `next_id` at loop weight, and removing them raises its priority to the tie.
+  - The image's chaff loop has the same blocks (next_id is loaded at the loop top, 0x50AB2E, and the 0x5061B0 copy is
+    exact with this body). So this route needs `_old_def_faction` (or an earlier web) to differ, not the chaff loop.
+    Our trace cannot tell whether the image takes this route at all.
+
+**Every expanded-call wrap variant puts a call at 0x50AB5B; the type variants keep every call site.**
+- callat.py lists the per-site call placement. The second rules deck (101 variants) adds `expand:veh_health`,
+  hand-writing one level of veh_health at a site. At 8 of 30 sites it gives the wrap with the call multiset equal
+  (1575-1910 rows; blocks 1110, jmp 172-173).
+  - Each of them moves /Ob2 budget: the hand-written site expands its reactor clamp, where the image calls it
+    (0x508069 or 0x506EDD), and the chaff site's inner clamp 0x50AB5B becomes the call instead.
+  - So with the multiset held, the wrap still tracks 0x50AB5B.
+- The src_x and src_y narrow-type variants (t073 uint16 src_x, t066 uint8 src_y) keep every range call site equal
+  to the current source and still give the wrap (1286 and 1297 rows). So the wrap is reachable with every call in
+  place. Their trace (vc6trace l3 bzt073) takes a third route:
+  - the same history as bzcur through pass 29;
+  - at pass 30 an extra `_veh_id` piece is served (edi);
+  - at pass 34 the tmp1aa3 batch (35 webs) starves sym59c#96 together with `_withdraw#87`;
+  - a 12-web `_withdraw` batch at pass 51 cuts const 8;
+  - sym59c is re-cut at pass 60 into the image's piece.
+- Common to all three routes: sym59c#96 is starved before the loop's `_withdraw` batch, and not with it, and that
+  batch then holds const 8 among about 12 webs. In the current history, both sit in the 22-web pass-59 batch.
+  This is the target for the next round. It is set by the src_x/src_y/veh_id webs upstream of pass 30 (cf. the r52
+  boom-region note: the image's src_x/src_y are in edi/ebx), not by anything in the withdraw loop.
+
+**0x50AE2B: `pop` is a byte temporary (lands, 1562 -> 1559).**
+- The image loads the population byte into cl and widens a copy: `mov cl,[pop]; movsx eax,cl; inc eax; cdq; ...;
+  sub cl,al`. Ours had `int pop`, which widens at the load (`movsx ecx,[pop]; lea eax,[ecx+1]`).
+- `int8_t pop` (or `char`) gives the image's sequence. Results:
+  - battle_fight 1562 -> 1559, rung 4;
+  - blocks 1107/1111, jcc 679/676, jmp 166/170, frame 0x138 and slots 47/47 unchanged;
+  - rungs.py over battle.cpp: no other function moves;
+  - relchk 0 hits, argchk 0 hits;
+  - no wrap.
+- The same scan finds no other register sign or zero extension that differs: 18 sites on each side.
+- Mac twin (0x956F8): `lbz r0,6(r18); extsb r3,r0; addi; srawi; addze; ...; subf r0,r3,r0; stbu r0`. The
+  unextended byte stays live for the store, which also supports a byte temporary.
+
+**Facts screened, not landed.**
+- 0x50ABD3: `bombard_boomed -= booty_count + kill_count;` (and the `kill + booty` order) gives the image's
+  `add edx,ecx; sub eax,edx`. The written `t = bb - (booty + kill)` is reassociated to sub/sub.
+  - On top of `int8_t pop` (v/q3c, patch bz-battle-pop+q3.patch): 1559 -> 1563 rows, rung 4, blocks 1111 unchanged,
+    jmp 170 -> 171, relchk 0, argchk 0.
+  - The one new jmp is a reload jump at the pact-sweep loop latch 0x5078C9 (`jmp` over `mov eax,[ebp-0x10]`), far
+    from the edit. So the cost is allocation, and the local IL fact is the image's.
+  - Not landed, because the jmp count moves away from the image. It is the coordinator's call.
+- r013 (ifswap of the attacker-destroyed `single` arms, 0x509CA9) gives 1520 rows, blocks 1110 and jmp 169, but puts
+  the non-duel arm first. The image puts the duel arm first (0x509CB4 `cmp eax,2`), so it is not faithful. Its
+  register- and slot-masked diff is unchanged (759 vs 761 rows), so the gain is alignment.
+- Other image-only code-selection rows were each traced to allocation:
+  - memory-operand byte tests (0x508480, 0x50909C);
+  - read-modify-write against load/sub/store (0x507E3A, 0x508312), which follows whether the vehicle pointer is in
+    a register;
+  - zero registers (`cmp ecx,esi`, 0x508F86 and 0x50A4C3);
+  - the marine `(hp+1)/2` tail copy (0x508E23);
+  - the boom-clamp tail copy (0x509BA8, target_y in ebx);
+  - base_id in esi (0x507B85).
+- Local-type deck (bz/r1/v/ty: 74 battle_fight locals x int8/uint8/int16/uint16/unsigned, 372 variants):
+  - 17 variants give the image's wrap with the call multiset equal: src_x and src_y as uint8/uint16 (1286-1297
+    rows, jcc 679/679, but jmp 172 and blocks 1115), old_def_faction (1611; blocks 1109, jcc 679, jmp 169), home,
+    def_step, target_veh.
+  - None is faithful. The image stores src_x/src_y (0x506B92) and old_def_faction (0x509753, [ebp+0xc]) as
+    widened dwords, which needs int.
+  - It shows how strongly the history depends on these webs: a narrow type changes every use's IL into a conversion.
+  - Below 1559 with calls equal and no wrap: lvl int8 1517, dmg uint8 1519, atk_left int8 1527, v_proto int8 1538.
+    These are not screened for faithfulness.
+- Spellings that reuse `dir` for old_def_faction or atk_left (the image keeps both in dir's home): 1557-1570, no
+  wrap.
+
+- Declaration order is neutral, so symbol numbering is not the tie lever. The deck (bz/r1/v/dc) moves each of 46
+  battle_fight local declarations to the top and to the bottom of the list (91 variants). 83 give 1559, the rest
+  1560-1568, and none gives the wrap.
+- Global operand census (bz/r1/py/gcnt.py, gseq.py): per global and displacement, image and ours agree except
+  Vehs.dmg_incurred (45/42), Vehs.proto_id (104/103), VehPrototypes +39/+42 (one each) and ConsoleGlobal.faction_id_
+  (26/27).
+  - The missing loads are all in the 0x509D42/0x509DC8/0x509E48 veh_health copies, which ours cross-jumps (r51).
+  - The extra faction compare is the same tail.
+  - So no operand-level IL fact is left outside the r51/r52 allocation region.
+- Unmatched-jump census (bz/r1/py/jmpd.py): the other jmp differences are loop-entry `jmp` over a 3-byte reload
+  (0x508550, 0x508BF2, 0x508D79, 0x508E30 and similar). These are web-split placement, not control flow.
+- old_def_faction is in ebx in the image as well (0x509745 `mov bl`, 0x5098C5 `cmp ebx,[faction]`), and captor is in
+  esi. So the pass-4 `_old_def_faction` ebx serve is shared with the image, and only `_next_id`'s side of the tie
+  could differ.
+
+- A fresh withdraw-scan counter (rules freshctr: `for (int withdraw_f1 = 0; ...)` at 0x509400) gives 1537 rows,
+  rung 4, layout and calls unchanged, and no wrap. It is not faithful:
+  - The image's counter shares the budget's home ([ebp-0x24]). It stores 0 there at 0x509400, reloads at 0x5094D9,
+    stores ebx back at 0x509609, then `withdraw = 0` at 0x50961D.
+  - The current source reproduces that pattern in ours' withdraw home (+0x20), and the fresh counter never stores.
+  - The row gain comes from rx moving into +0x20, the image's rx home.
+  - The other rewrites in that deck (ternary->if, contract:*, armdup, gotoelse) were 1559 or worse.
+- Slot census (bz/r1/py/slotcnt.py): ours loads src_x and src_y from memory 3 more times each (15/17 against the
+  image's 12/14). This is the r52 boom region, where the image keeps them in edi/ebx.
+
+- 0x50A94B: `v_proto` is not a named local. With rules `unname` (`Vehs[stack_id].proto_id` written at each use;
+  bz/r1/v/u205) the collateral loop takes the image's registers:
+  - proto_id is a temporary in eax (`movsx eax,word [ecx+proto]`), the VehPrototypes row is in esi (reused at
+    0x50AA4C `mov al,[esi+plan]`), and stack_id is in edi;
+  - the named int keeps v_proto in esi and the row in edi, with stack_id in ebx.
+  - Results: 1559 -> 1539 rows, rung 4, calls equal, frame and slots equal, relchk 0, argchk 0, no wrap.
+  - Blocks 1111 -> 1112 and jmp 170 -> 172. The new jumps are outside the loop:
+    - the pact-sweep latch 0x5078C9, where the image reloads ecx then eax (0x5078C3/C6, falling through) and
+      ours reloads eax, ecx and jumps over an eax-only block;
+    - one at 0x509F00.
+  - q3 adds the same 0x5078C9 latch jump.
+  - Together (pop + q3 + v_proto, bz-battle-pop+q3+vproto.patch): 1524 rows, rung 4, blocks 1112, jmp 171.
+  - Not landed under the rung rule (block counts move away from the image). Each local change reproduces the image's
+    code, and the cost is reload order at one latch.
+  - A better spelling comes from denamesweep (`dename-use:v_proto#1`, bz/r1/v/vu1): write only the triad test's
+    subscript in place (`Chassis[VehPrototypes[Vehs[stack_id].proto_id].chassis_id]`) and keep `v_proto` for the
+    plan compares.
+    - It gives the same image registers in the loop.
+    - Results: 1559 -> 1526 rows, rung 4, jcc 676 and jmp 170 unchanged, blocks 1111 -> 1112, frame and slots
+      equal, relchk 0, argchk 0.
+    - rungs over battle.cpp: only battle_fight moves.
+    - Adding q3 to it: 1532, jmp 172.
+    - LANDS (patch bz-battle-pop+vproto.patch, with pop): rungs `--blocks` shows that the extra block is the image's
+      own loop-entry reload block 0x50A948 (`mov ebx,[ebp+0x20]` ahead of the loop head 0x50A94B).
+      - The `delete img 0x50A948` alignment row disappears and no row is added. Total 1562 -> 1526.
+      - u205 and q3 instead add a new row (the 0x5078C9 latch jmp).
+- denamesweep over battle_fight (324 sites, one step, lanes 0-5) has one larger hit: `dename-nametop` of
+  `PlayersData[att_faction].diff_level` at 0x507A17, 1310 rows.
+  - It breaks the frame (312 -> 308, rung 3), so it does not land.
+  - Ours is locally identical to the image there, and the image loads that field after the first test (0x507A96).
+  - The rows come from slot offsets. The frame loses the -0x98 spill slot (0x507A31), and many named slots then line
+    up with the image's.
+  - So our slot permutation is off by one 4-byte slot for a large group of locals (att_strength -0x18 against the
+    image's -0x14, for example). This is a slot-rung fact (below rung 4), recorded for the slot work.
+
+- Slot map (bz/r1/py/slotmap.py maps image slots to ours through aligned rows): 17 slots differ in cur.
+  - Image -0x24 (withdraw) is ours +0x20, and the chain shifts by one: the image's src_x/src_y -0x2c/-0x28 are ours
+    -0x28/-0x24, then -0x48..-0x34 move.
+  - att_strength and def_id are swapped (-0x14 and -0x18).
+  - Writing withdraw as move_charge (v/mc, disjoint lives) moves it to -0x2c and still leaves 19 slots differing
+    (1565 rows).
+  - Guide 2.7 (slot order follows weighted home references) puts this downstream of the allocation history above.
+
+- denamesweep on vu1 (use/before/reuse/move rules, 317 sites, greedy 3 steps): one key gain, `dename-hoist3:d2i`
+  (`d2i` loaded at the pact-sweep loop top). It brings jcc/jmp closer (jmp 168) but costs 2109 rows. It is not
+  faithful: the image loads `diplo_treaties[i]` after the pact test (0x50786D), and the hoist changes the loop's code
+  to strength-reduced row pointers. The search is flat after it.
+
+- 0x50864B..0x50876A: each `keep` arm divides (`keep = (... + 99) / 100;` per arm; armwo `s:29885:1` with
+  `keep /= 100;` per arm is the same code). It LANDS, 1526 -> 1523.
+  - The image's arms each end in `imul; add eax,0x63; mov ecx,eax; jmp 0x50876A`, and only the division is the
+    merged tail.
+  - The single `keep /= 100` after the join merged `add ecx,0x63` as well.
+  - The Mac twin (0x928D4-0x92980) divides in both arms.
+  - rungs `--blocks`: the `insert img 0x5087EC` row is gone, and blocks return to 1111. relchk 0, argchk 0, and
+    rungs over the unit change only battle_fight.
+- joinout (11 variants) and the other armwo spellings (54 variants): no gain. mergescan and tailcopyscan list only
+  the known r51/r52 tails.
+
+- Lead: the r51 cross-jump region follows the upstream PlayersData row webs. On the landed source, loading
+  `PlayersData[att_faction].diff_level` at the top of the 0x507A17 block (nametop, v/nt3; also v/df/D and F) gives:
+  - jcc 679, equal to the image;
+  - the outcome-display jump buckets 0x509900-0x509E00 equal to the image's (the 0x509D42/0x509DC8 copies no longer
+    merge);
+  - 1062 rows.
+  It is not faithful, for three reasons:
+  - the image loads that field after the first test (0x507A96);
+  - the def row spill moves from the image's [ebp-0x98] (0x507A31, reloaded at 0x50AD6B) to -0x74, with extra
+    reloads at 0x507B70/0x507BAB;
+  - the frame drops to 308 (rung 3).
+  Named copies placed where the image loads (v/df/A-C, E) are neutral (1528-1539). So the r51 merge is reachable
+  through allocation history set around 0x507A17-0x507BAB, not through the outcome-display source.
+
+- On the landed source:
+  - armwo (53 variants) and denamesweep (324 sites with pairs) are flat, apart from nametop (above);
+  - fnbeam's new rules (assigntest, localreuse, localsplit, inlineidx, neqzero, perarm; 92 sites, depth 1) give one
+    key gain: dropping the `!= 0` at the 0x507BCF has_fac test. It drops the frame to 304 (rung 3), as the source
+    comment there says, so it does not land;
+  - q3 on the landed source: 1529, jmp 172.
+
+- Collateral loop 0x50A94B (ctrscan): the image keeps the half_x CSE (`[ebp+0x20]`, 0x50A129) in ebx over the loop
+  (0x50A948) and re-reads MapTiles (`[0x94a30c]`) every pass. Ours hoists `MapStorage.tiles_` into ebx and loads
+  half_x into edx in the loop.
+  - A screen-only probe (map.h restored afterwards) declared MapTiles, and then every MapStorage metadata alias, as
+    separate extern globals instead of MapStorageWindow members. It gives 1532 (jmp 172) and 1526 (jmp 171).
+  - So the struct window's single symbol is not the lever for this tie or for the wrap.
+
+- Masked-hunk census on the landed source (bz/r1/out/hunks_land3.txt): the remaining non-reload differences are
+  - the top two compiler-temporary slots swapped throughout: the image's [ebp-4] is the Vehs[veh_id] row, ours is
+    [ebp-8] (slot order follows weighted home references);
+  - zero-register compares (`cmp ecx,esi` against `test ecx,ecx`, 0x508F86/0x508FDA/0x508FEF/0x50A4C3) and
+    zero-register stores (0x508FE5/0x508FEA);
+  - memory-operand forms (0x508480, 0x50909C, 0x50A5FB, 0x507E3A/0x508312);
+  - the marine tail copy (0x508E23), the r51 outcome-display region, and the wrap.
+  None is a local IL difference.
+
+Late screens on land3 (05:10-05:30), all flat:
+- stmtmove K=3 over battle_fight: the only gains reorder the withdraw tests. Moving `withdraw == 0` after the
+  decrement gives 1389 rows, and veh_health first gives 1391. The image tests [ebp-0x24] first (0x50936C `je
+  0x5090D7`), then veh_health, then `sub; jg` (0x5093DE), so both are unfaithful (and change behaviour). The
+  other hits are 1501-1522 call reorders (say_stats_3 after parse_says(4, StringTemp) breaks the StringTemp
+  dependency; the image and the Mac twin keep source order).
+- def_odds operand order (0x50708E: image `imul eax,ebx; imul eax,[ebp-0x1c]`, ours the reverse): all six
+  spellings give identical code. VC6 canonicalises the product, so the order follows which operand is enregistered.
+- 0x507BDE-0x507C5C: ours keeps base_id ([ebp-0x20]) in esi across the has_fac block and adds a reload join
+  (`mov esi,[ebp-0x20]; jmp`). The image reloads it from its home. This is allocation (base_id's web), not IL.
+
+- condsplit (133 sites, nested/merged short-circuit forms): best 1523, flat.
+- conjswap (223 operand orders): the only row gain is L3276 `||` with the first two operands swapped (1518, same
+  key). The image tests the attacker's faction/flags first and the visibility byte second (0x508401-0x50842E),
+  so the swap is unfaithful. The jcc-closer variants (distance 5) cost 1572+ rows and swap the image's test order.
+
+- cmpflip (219 sites): the variants that reach jcc 679 all flip the marine home test (x@3569: Vehs faction ==
+  Bases faction). That gives 1596 rows, blocks 1109 and jmp 171, but the image reads `mov dl, Bases[home]; cmp dl,
+  Vehs[...]` (0x5097DF), which land3 already matches locally, so the flip is unfaithful and moves jcc only by
+  perturbation. x@3136 (1522, regswap) gives `cmp global, att_faction`, but the image compares att_faction with
+  the global loaded first (0x507CCD); that is load order, which is allocation.
+
+- localinplace (9 named-copy candidates, 15 spellings): best 1523, flat. att_proto ALL breaks the frame (+4).
+
+No route to the wrap that keeps the image's calls has been found. Next:
+- model the pass-4 `_next_id` / `_old_def_faction` ebx ordering in passmodel (priority = benefit/size of the two
+  webs, from bz/r1/tc);
+- or find an IL difference upstream of pass 4 that lowers `_old_def_faction` or raises `_next_id`.

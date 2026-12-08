@@ -3323,7 +3323,7 @@ L_50835D:
                 int keep;   // esi
                 if (!(base_id < 0 && !(map_loc(target_x, target_y)->bit & BIT_BUNKER))) {
                     // 0x508712
-                    keep = (100 - Rules.max_pct_dmg_art_vs_unit_base_bnkr) * proto_power(def_id) + 99;
+                    keep = ((100 - Rules.max_pct_dmg_art_vs_unit_base_bnkr) * proto_power(def_id) + 99) / 100;
                 } else {
                     // 0x5086A2: `100 - pct` is computed into eax before
                     // proto_power's plan test, unlike the bunker arm at 0x508712:
@@ -3331,9 +3331,10 @@ L_50835D:
                     int spared = 100 - (get_triad(def_id) == TRIAD_LAND
                                             ? Rules.max_pct_dmg_art_vs_units_open
                                             : Rules.max_pct_dmg_art_vs_units_sea);
-                    keep = proto_power(def_id) * spared + 99;
+                    keep = (proto_power(def_id) * spared + 99) / 100;
                 }
-                keep /= 100;   // 0x50876A
+                // 0x50876A: each arm divides; VC6 tail-merges only the division (the image's
+                // arms end in `add 0x63; mov ecx,eax; jmp`), and the Mac twin divides in both
                 // 0x50876F
                 for (; dmg > 0; dmg--) {
                     if (veh_health(def_id) - dmg >= keep) {   // 0x5087B5 calls range
@@ -3880,8 +3881,9 @@ L_50835D:
             // veh_top(def_id) inlined; the first prev-link read goes through [ebp-0x08]
             for (stack_id = veh_top(def_id); stack_id >= 0; stack_id = veh_down(stack_id)) {   // next inlined at 0x50AACD
                 int v_proto = Vehs[stack_id].proto_id;
-                // 0x50A94B
-                if (Chassis[VehPrototypes[v_proto].chassis_id].triad == TRIAD_LAND
+                // 0x50A94B: the triad test reads proto_id in place (a temporary in eax, the
+                // prototype row in esi, stack_id in edi); v_proto serves the plan tests
+                if (Chassis[VehPrototypes[Vehs[stack_id].proto_id].chassis_id].triad == TRIAD_LAND
                     && is_ocean(target_x, target_y)   // sea tile
                     && base_who(target_x, target_y) < 0                        // inlined
                     && !(Vehs[stack_id].order == ORDER_SENTRY_BOARD
@@ -3961,8 +3963,11 @@ L_50835D:
                 base_reset(base_id, 0);
             }
             if (nerve_gas != 0) {
-                // 0x50AE2B: nerve_gas becomes the number of citizens killed
-                int pop = Bases[base_id].population_size;
+                // 0x50AE2B: nerve_gas becomes the number of citizens killed.
+                // pop is a byte temporary: the image loads it into cl and widens
+                // a copy (`mov cl; movsx eax,cl; inc eax`); an int local widens at
+                // the load (`movsx ecx; lea eax,[ecx+1]`).
+                int8_t pop = Bases[base_id].population_size;
                 nerve_gas = (pop + 1) / 2;
                 Bases[base_id].population_size = pop - nerve_gas;   // byte
                 if (is_objective(base_id)) {
