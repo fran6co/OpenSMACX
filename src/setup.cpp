@@ -785,6 +785,11 @@ void __cdecl time_warp() {
                 }
             }
         }
+        // WORKAROUND(volatile): a dead out-of-line call keeps `naval_proto` address-taken (dx
+        // addrdead lever, BACKEND 163) and emits no code. With it the image's naval_proto join
+        // appears (0x5AF155 `or eax, -1` + store, the PARKED join of BACKEND 161) without the
+        // `(short)get_plan` spelling: fe 79 -> 51. Found by es r97 escdeck sweep.
+        if (0) memset(&naval_proto, 0, 0);
     }
     GameDataStateStorage.fields_.turn_current_num_ = scenario_turn;
 }

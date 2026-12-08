@@ -3617,6 +3617,11 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                         if (stack_check(unit_id, 1, -1, -1, -1) - artifacts != 1) {
                             odds /= 2;
                         }
+                        // WORKAROUND(volatile): a dead out-of-line call keeps `artifacts` address-taken
+                        // (dx addrdead lever, BACKEND 163) and emits no code; with it this function's rows
+                        // go from 166 to 161 with no new difference (0x5697F8..0x56986C, `add edi, edi` /
+                        // `imul edi` take the image's registers). Found by es r97 escdeck sweep.
+                        if (0) memset(&artifacts, 0, 0);
                     } else {
                         continue;
                     }

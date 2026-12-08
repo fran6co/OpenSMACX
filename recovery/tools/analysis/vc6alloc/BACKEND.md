@@ -24938,3 +24938,55 @@ pr/probes/p, run through tools/pp.py.
   - control_turn @178: the trace's pass ends at tmpca4#3d.
   calculate_dimensions @69 (pick ebx vs edi; trace score edi 900 vs model); go_to @70 (esi vs ebx, const 0#103
   pref esi 1 not weighed); control_turn @65 cut/shape; on_key_click @245 cut/shape.
+
+## 165 es: dead-escape sweep (dx addrdead / pr escdeck) over the non-exact set: air_power, diplomacy_check and time_warp land as marked stand-ins; most functions do not move (es r97, 2026-12-08) **[pr's escdeck.py/insitu.py copied to es/tools with paths fixed, plus `--name`, `--for` (for-init locals, inserted at the end of the enclosing block: VC6 scope), unique anchors that also extend forward, and a FIRST deck flag; combo.py (pairs of the K best movers, anchor + every single); sweep.sh/csweep.sh drivers; verify.sh (rungs.py, feall --all, relchk, argchk); FE_SLIM=0, lanes 22-25/34-38, TMPDIR on disk; about 2,400 variants in r1/esc]**
+
+### Result
+- **air_power 0x005678C0: 166 -> 161** (`if (0) memset(&artifacts, 0, 0);`, es_air_power.patch). Rungs identical, no new
+  difference row (it fixes 0x5697F8..0x56986C). enemy_move (count canary) moves 3317 -> 3305. Spelling alternatives
+  (inline expression 186, negated local 283, `!= artifacts + 1` 166) do not reach it.
+- **diplomacy_check 0x0053A980: 179 -> 160** (`tile`, es_diplomacy_check.patch). Rungs identical; 27 rows fixed, 8 new
+  (imul/sar order at 0x53AE51, 0x53AEDF, 0x53B05C, 0x53C239). tile + fight = 155 (not taken).
+- **time_warp 0x005AEDE0: 79 -> 51** (`naval_proto`, es_time_warp.patch). The escape gives the image's naval_proto join
+  at 0x5AF155 (`or eax,-1` then the store) that section 161 reached only with `(short)get_plan` (fe 222). Layout counts move
+  from 377/377 and 43/43 to 377/376 and 43/42. The base's equal counts were two compensating errors: an extra `jmp` in
+  ours after the join, which is now gone, and the image's tail copy at 0x5B019C, still missing. The first misaligned block
+  moves from 935 to 5046. The coordinator decides whether this counts as no worse at rung 4.
+- All three: feall --all LOST 0, relchk/argchk no new hits.
+
+### Measured negatives and rejections
+- No single, pair or for-scope escape lowers: SocialWin::init, MonuWin::on_redraw, veh_draw, decode_frame,
+  TexHeap::configure, draw_pie, Caviar::init, polygon, polygon_dest, Console::on_key_click, ReportIF::on_status,
+  base_ecology, NetSessionPickerWin::initialize, draw_status, sub_5d35b0, prune_protos, config_game, sub_5d3980, go_to,
+  BasePop::exec/calculate_dimensions, social_ai, ReportWin::on_key_click, setup_player, control_turn, sub_5cc940,
+  spot_all, draw_tech, draw_expenses, probe, communicate, synch, process_message, pixel_to_tile (r1/sweep*.log).
+- Rows lower, but the change is rejected:
+  - draw_labs `button` 448 -> 318, rung 5 same. The image keeps button in edi at 0x49977C..0x4997CB; the escape puts it
+    in [ebp-4], so it contradicts its own site.
+  - consider_designs `upgraded` 96 -> 78. jmp 45/45 -> 45/46, and a new jump-target difference at 0x582EFB.
+  - menu_proc `command` 140 -> 82. The image keeps command in ebx; layout b:tgt -> b:jmp.
+  - enemy_strategy `best_cost` 528 -> 522. Blocks 862/864 -> 862/865.
+  - order_veh `faction_bit` 1476 -> 1422 and base_build `l_f0` 1608 -> 1530 fall to **rung 2**: the dead call changes /Ob2
+    inlining. order_veh's StringList destructor becomes a `??_D` call; base_build's base_build_budget_probe goes out of line.
+    So an `if (0) memset` costs inline budget even though it emits no code.
+  - battle_fight `captured` 1502 -> 1415 falls to **rung 3** (frame 308 -> 312). An escaped local gets a home of its own
+    and cannot share a slot.
+- Pairs found by the larger-set sweep are also rejected. draw_tech `rect`+`count` 210 -> 202 falls from rung 5 to rung 3
+  (frame). probe `dist`+`tc_level` 483 -> 472 changes layout from 1051/1051 and 156/156 to 1050 and 155. Further stand-ins on the
+  landed three: air_power +owner 160, diplomacy_check +fight 155 (+near_x 152), time_warp none.
+- Small, not landed: draw_nutrients `total` 74 -> 73, give_hints for-scope `site_i` 94 -> 93.
+- dx-owned, report only (proposal diffs r1/proposal_dx_*.diff; rungs measured in a scratch copy, files restored):
+  tour `terrain` 165 -> 154 (rungs identical, 12 rows fixed, 0 new: clean), tour `fungus`+`fungus_x` 154 (8 new rows);
+  draw_map `old_x` 194 -> 185 (rungs identical, 17 fixed / 14 new). feall LOST 0 for each.
+- polygon/polygon_dest (ef3 deltas: tmp15b#1f prio -44, edx blocked for tmp15b/_buffer/_minimum_vertex): see r1/misses.md.
+  No escape or traced spelling reaches the prediction. The only priority move is a store swap (60 -> 48, fe 34).
+
+### Tool note
+Until the fix, verify.sh ran relchk/argchk with FE_PFX_BASE 35/36 and the default FE_JOBS 8. argchk compiles the
+unit's member units on consecutive lanes from that base, so lanes above 38 could be used; for enemy.cpp and faction.cpp
+the compile failed (TypeError). Corrected to base 34 and FE_JOBS=5; every final check above uses the corrected lanes.
+
+### Rule of thumb
+An escape is a candidate only where the image keeps the variable out of registers at its own sites. Check
+the rows the variant adds, not just the total: air_power adds none, while draw_labs and menu_proc add rows at the escaped
+variable's own uses.
