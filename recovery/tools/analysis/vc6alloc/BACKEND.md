@@ -24075,3 +24075,134 @@ exact; no patch is delivered. Each item names the deck so the next worker does n
 9. **config_game frame slots.** `slotpack need`: 9 membership moves among spill homes sym8/sym10/symc/symd/syma/syme
    and _picked; cheapest single facts are a walk-order count change on symd/sym8 or register facts on _picked/symc
    (kept in memory over another home's range). Not screened.
+
+## 158 g11: commutative operand order is decided in lowering by a key sort (value numbers by first occurrence, symbols by number); goody_box and sub_5cdd10 exact; mem-mem tests are spill order, terraform's `add r,-k` an allocator tie
+
+**Where the order is decided.**
+- Pass order in main 0x10758287: each pass ends at the abort check 0x107010e7; `[esp]` there names the pass that just finished. Lowering 0x1070bb6b runs twice: pass 1 near the start, pass 2 just before the check whose `[esp]` is 107584d2. color.c 0x10720610 runs between the checks 10758675 and 10758688. regasg 0x107335c3 runs after 10758688.
+- In both lowering passes, each statement goes through 1070754b/1070758a -> 107092cb, then 10709ad3. 107092cb re-keys the operands recursively. For a commutative opcode (0x10705a0f) it merge-sorts the source list (0x1070ae06, comparator 0x1070af30) in descending key order. Hook rva 9451: eax = new head, ebx = tuple.
+- Keys:
+  - a tree temp (operand kind 1/2 whose symbol+0x14 points to its defining tuple) takes its definition's key, 0x01ll.... for a sub-expression;
+  - a CSE/value-number temp (+0x14 = 0) and a local or parameter both take 0x10000 | ((n << 6) & 0xffff) for value numbers, or 0x10000 | n*32 for symbols (hashed from n = 0x800 on, as opord.key_of). So only n mod 1024 (value numbers) or the symbol number counts;
+  - global memory takes 0x2xxxx.
+- 10709ad3 materialises the second source first when key1 > key2, but keeps the list order.
+- **Register-register ops:** the pass-2 order is final. The first list operand is the one the MS listing prints first: a `test`'s ModRM reg field (capstone and fe print it second), or the destination of `and/or/xor/add/imul`.
+- **Value numbers** are given in statement order (the function's IL order, mostly source order; tempnum.py --lines maps them) at the expression's first occurrence. Later occurrences reuse the number, even across calls and distant cases. A source change far from the site therefore flips the site: it only has to move where the expression first occurs.
+- **Parameters are numbered before locals, in reverse declaration order** (sub_5cdd10's first parameter `count` is #8). Locals follow in declaration order. A block-scoped `for (int i ...)` adds a symbol. Reusing a function-scope variable removes one, and that renumbers every later symbol (scheduler and lea ties move: goody gained 14 rows from one extra local).
+
+- **Tool: `vc6trace/cmord.py`** (r1/tools.patch). It runs `cmord.py $S <unit> <0xADDR> [--src ALT] [--off OFF...]` and lists every commutative two-register instruction of the final listing with:
+  - its pass-2 sorted operands (tree temporary, global, symbol #n, or value number n, with keys);
+  - which register the listing prints first;
+  - for value-number pairs, the shifts d that reverse the pair.
+  - A memory operand is flagged as spill-order decided (§104.35).
+  - On the original goals.cpp it reproduces both goody sites: 0x1894 (value numbers e13 > d92) and 0x248d (f23 > e14). On upgrade's L837 it flags the memory operand.
+
+- **Census for scheduling (outside G11; census/swaps.py over ap/r1/feall_final.json's 84 non-exact functions, then cmord at each hit).** Rows where the image and ours differ only by the order of a commutative register-register instruction:
+  - `test`, a pure order swap, decided by a key:
+    - NetDaemon::process_message 0x0053614A (L5070): value number 165b vs symbol #138a (hashed key 0x7142). Reverses for a value-number shift of -603..-150 or +421..+874.
+    - probe 0x005A1821 (L1069): value number 1ede vs symbol #527. Reverses for -734..-75 or +290..+949.
+  - `test` with a global mask, spill order (§104.35), not a key: enemy_move 0x005732DD (L6936), base_build L3277/L3536.
+  - `add/and/or/imul` swaps change the destination register. They are a key flip only if both values sit in the same registers in the image:
+    - draw_labs: 4 sites;
+    - enemy_move: 6 sites, including value-number pairs at L6704 and L7952;
+    - base_build: imul L1217, a value number vs a symbol;
+    - battle_fight: L3893;
+    - communicate: L8046, L8059 and L9999, all one value number 21ef;
+    - diplomacy_check: L2110;
+    - enemy_strategy 0x00562E38: not traced, lane 34 has no traced toolchain.
+  - Outputs are in `g11/census/` (swaps.txt and cm_*.txt).
+  - process_message's `and` at 0x00535E74 is a different shape (the image reloads cl before the cmp), not an order swap.
+
+**goody_box 0x0057A660: exact (2 -> 0), r1/goals.patch.**
+- Site 1, 0x0057BEF4 (case 10, `!is_human(other)`): the list was (bit e13, human-mask zero-extension d92). d92 had first occurred at line 916, in case 6's `is_human(i)` loop. The image needs the mask number above e13 mod 1024. The mask must therefore first occur after case 10's `is_alive(other)` makes `1 << other`.
+  - Removing line 915's is_human proved it (x1).
+  - A `const uint8_t human_mask` copy before the loop gives the image's code at 916: hoisted `mov dl,byte`, and the 8-bit `test dl,bl` is unchanged. It has no zero-extension value number, so site 1 flips.
+- Site 2, 0x0057CAED (case 18, `alive_mask_ & (1 << i)`): the list was (bit f23, alive e14 from case 10). With case 6 and case 18 both using the function-scope `i`, case 18's `1 << i` reuses case 6's number d71, which is below e14, so it flips.
+- The local and the two `for (i = ...)` loops are net -1 symbol. That restores every count-shifted row of the local alone (z2: 16 rows), leaving 0.
+  - Equivalent forms that failed: a count-neutral form (only the 914 loop) fixes site 1 only. A case-10 `alive_mask` local fixes both sites but adds 3 rows at 0x0057C358 (count shift).
+  - Type spellings at 915 (casts to unsigned/short/long/int, signed char, `(BYTE)` shift, `>> i & 1`) either keep the shared number or change the code (narrowed `shl bl,cl`, movsx).
+- Checks: relchk and argchk clean; feall --all goals.cpp LOST 0 GAINED 1 (13/13).
+
+**Mem-mem tests (Console::upgrade 0x004D06C0, base_terraform 0x004ECBF0): the sort is not final. The spill order of two same-round pieces decides the order (§104.35).**
+- In both functions every site sorts the same way: mask global first (0x2xxxx), then the bit (a local or CSE temporary, 0x1xxxx). In the final code, the operand loaded second is the ModRM reg field.
+  - At the usual site the mask is the rewrite's temporary or plain memory, so the bit is loaded first and the mask second: the list order is kept.
+  - At the exception site the bit's piece and the mask's piece drop out of the live set in the same round. The spill walk visits pieces in ascending id, so the bit (lower id) is spilled first. The legaliser swaps the list to put memory first, then loads the mask, so the mask is loaded first.
+- **base_terraform.** All nine `human_mask_ & faction_bit` sites were mapped (at.sh; tuples d3ece0, d9e9dc, dabddc, e5e6d4, ee7f28, db85b0, ed6774). Every one sorts (0x2047a mask, 0x10140 faction_bit #a).
+  - Ours swaps only at 0x004EEB43 (L5361, bore). The image swaps only at 0x004EEC79 (L5378, condenser).
+  - `idsim show` lists ours' pair: "dropped webs loaded in front of one tuple: `_faction_bit#dd sym@e2f168#e2`" (the mask is e2f168). That is the L5361 tuple.
+  - In the raw trace (vc6trace/l23/trace/g11btid.log), piece #dd (`_faction_bit`, symbol #a) and piece #e2 (symbol #23 kind 7, the GameDataStateStorage mask) are both dropped in one ascending drop run. That run follows the 43rd of about 50 re-splits (log lines 160698/160706), and again two re-splits later (162262/162270).
+  - This is the §104.35 sequence. Moving the pair to L5378 needs a different re-split history; no source change tried here moved it.
+  - So the image has this same-round drop at L5378 and not at L5361: a re-split fact, the same class as upgrade.
+  - `idsim pads`: pads 0-63 all behave like pad 0. `idsim what`: removing any single-use constant gives no id-ordered change.
+  - Earlier reading, superseded: the +0x1c operand link (L5361's mask points to $L63974) only goes with this; it is not the cause. deltasearch agrees 259/259 on served pieces, because the pair is unserved.
+  - Spellings tried, all 4 rows:
+    - bt/b1-b6, e1-e4: operand order, `1 << faction`, is_human, casts;
+    - h1-h5: five spellings of the L5384 use;
+    - j1-j6: per-site `faction_bit & mask` and `!is_human(faction)` at L5361, L5378 or both.
+    - mv1-mv5: the `pop` / `no_raise` statements (moved, BOOL, operands swapped, `<= pop`, explicit if). These give 4-130 rows, and the pair stays at L5361.
+    - cfsplit (87 single-site control-flow respellings): none below 4.
+- **upgrade** (count canary, untouched): §104.35 already traced it as an id-stack fact (bit #85 is spilled before mask #af at L837).
+  - a1-a5 (a local `const uint8_t human_mask` copy, the goody_box lever, outside or inside the loop, at one or both is_human sites) give 2, 178, 190, 24 and 2 rows. The goody lever does not apply, because the order here is not decided by a key.
+  - up/m1-m5 (the `int human = mask & bit` statement moved to five earlier positions in the loop) give 60-450 rows.
+- Why keys cannot help here: at reload time the pieces take ids from the recycled stack in operand-list order, and the list is the §79 key order with the mask (0x2xxxx) first. Only a bit operand keyed above 0x2xxxx would pop first, which means a tree temporary or a global, and the code would change. idsim lists ids #dd (bit) and #e2 (mask) in one deletion run.
+- No source lever found.
+
+**Console::terraform 0x004D3470 `add eax,-3` (2 rows): an allocator serving-order fact.**
+- VC6 prints `add r,-k` when `T = x - k` writes a new web T that got x's register (lea r,[r-k] -> add). `x -= k` in place gives `sub`.
+  - Probes q1/q2: `int d = ABS(3 - level); level = d; ...; use(level)` gives `add eax,-3` because the copy back to a live `level` gives d an eax preference.
+  - In context, d (`_dist`, u2) has priority 12, below tmp9d7 (`3 - level`) and level at 16. It takes ecx by its copy preference from the positive arm, which gives `lea ecx,[eax-3]` (11 rows).
+  - The image needs d decided first: priority >= 16, where its key 5c0 wins the tie.
+- deltasearch (corpus and tracecorpus of u2, `--target _dist#ce=eax`) finds one delta, 103/103: `unown _dist#ce`, i.e. dist loses its copy preference for ecx. That happens if tmp9d7 is decided after dist (priority below 12, or 12, since dist's key 5c0 wins the tie), or if the image has no such copy.
+  - The explicit form w1 (`int dist = 3 - level; if (dist < 0) dist = level - 3;`) has no copy. But dist then has 5 refs (priority 26) and is decided before level, and level's unserved eax:2 preference adds eax +1 to dist's score, so dist takes ecx again (11 rows).
+  - The image needs both conditions at once: no ecx copy preference, and dist decided after level#69. No spelling found.
+- **The tie, measured (u2 weight pass).** Priority = sum over use blocks of n_b x (sum of reference weights) (BACKEND 106.22).
+  - Block 171 (`mov ecx,3; sub ecx,eax; js`) has n_b = 3 because `const 3#f` is a candidate there (its web also holds the lower test's `cmp eax,3`).
+  - Totals: tmp9d7 = 3 x 4 + 2 x 2 = 16; level#69 = 6 + 3 x 2 + 2 x 2 = 16; dist = 3 x (2 x 2) = 12.
+  - With n_b = 2 in block 171: tmp9d7 12, level#69 14, dist 12. The order becomes level, then dist (key 5c0 beats 5bd), then tmp9d7. dist is then decided with no copy partner coloured, takes eax, and tmp9d7 takes ecx: the image.
+  - **Confirmed by m1:** u2 (`const int dist = ABS(3 - level)`) plus the lower test written `level <= 2`, so the 3 in `mov ecx,3` becomes a single-use constant and is swept. fe 2 rows: only `cmp eax,2; jg` against the image's `cmp eax,3; jge`. The image's `mov eax,ecx` / `add eax,-3` are reproduced exactly.
+  - **Where the third reference comes from.** The `level < 3` test leaves two references to `const 3#f`: the `cmp` in b170, and a w -1 entry in b166, the alt_at/clamp block (a join hoist, as in §100.x). Together with `mov ecx,3` in b171 that makes a candidate, and b171 gets n_b 3.
+    - The raise branch's `cmp eax,3` is not in this web: r1 (`level >= 4`) keeps the same three references.
+    - With the test constant not 3, the allocation matches. e5 `level + 1 < 4` reproduces `mov eax,ecx` / `add eax,-3`, but emits `lea edx,[eax+1]; cmp edx,4` (10 rows).
+    - Late-folded spellings give the same as u2 or worse:
+      - k1 `level < steps + 2`: 11 rows, folded to the same constant;
+      - k4/k7 `int limit = 3` in the test: 46 rows;
+      - k5/k8 (limit in the subtraction), e1-e3, e7, e8 (`2 - level + 1` etc.), k6: 42 rows. The ABS is unchanged; there is a count shift at 0x004D5115 (`xor ebx,ebx` zero store).
+    - Clamp CFG spellings: v1 explicit if/else 177 rows; v2 `level = range(level,0,6)` 31 rows.
+    - **Correction: the sweep rule says the image keeps `const 3` as a candidate too.** Probes `g11/cp/s1-s6` (idsim show, `*` = swept):
+      - the constant survives when one eligible use lies on a path after another use: s1/s3 (`cmp 3` then `3 - l` in either arm), s5 (`3 - l` then `cmp 3`), s6 (sibling `3 - l`/`l - 3` then a `cmp 3` after the join);
+      - it is swept when its uses lie only on disjoint paths: s2 (raise `l > 3` and lower `3 - l`, which is m1's shape) and s4 (two `cmp 3` in sibling arms).
+      - The image's lower arm has `cmp eax,3` and then `mov ecx,3` on one path, so its const 3 is a candidate as in u2, and b171 has n_b 3 there as well.
+      - So m1's n_b = 2 route is not the image's. The image must reach dist >= tmp9d7 another way, either more weight for dist or less for tmp9d7/level. Open.
+      - deltasearch (`--target _dist#ce=eax`, depth 3) still gives only `unown _dist#ce`: the copy partner tmp9d7 (worklist 4, priority 16) must be decided after dist. So the image either has dist at 16 or more (a tie it wins on key 5c0), tmp9d7 at 11 or less, or tmp9d7 born in a later worklist (a re-split piece).
+      - Blocks 172-174 each have n_b 2 (dist plus one other). One more candidate in two of them would give dist 16.
+  - So this is the earlier prinv reading ("the two 3s as separate candidates"), now with the arithmetic.
+  - What is missing is a test spelling that keeps `cmp eax,3; jge` but does not put that 3 into the web of the `mov ecx,3`. These failed:
+    - typed constants (3L, (short)3, (char)3, (long)level, 3u: n1-n8, 11-46 rows);
+    - the raise test `level >= 4` (m2/m3).
+    - The raise branch's own `cmp eax,3` does not interfere (m1 keeps it).
+- Condition spellings x1-x5 (`level - 3 < 0`, `3 - level > 0`, `3 > level`, `level <= 2`): 2-41 rows.
+- 17 in-context spellings failed (t1-t6, u1-u7, w1-w6: new local, copy-back, steps as the temp, index forms, explicit if/else, function-scope level). Results: baseline 2, others 11-46.
+
+**sub_5cdd10 0x005CDD10: exact (2 -> 0), r1/movie_media.patch.**
+- **The fix.** The coefficient becomes a block local `int coef`, numbered after left_prev, so the sort puts it first at 0x5CDE1D. `right_prev = next_right;` moves from the end of the inner loop to between the `output[2]` and `output[3]` stores, mirroring the left channel.
+- How the fix was found: dslevers on g2 with the deltasearch deltas (`drop _right_prev#16`; `apart tmp1d9#2c _count#f`). Its `move` of the right_prev update gave 8 rows on g2 (v006). The same move on every fresh-coefficient variant f1-f7 gives 0 rows.
+- The move removes the right_prev piece that the final-store use created at the pass-4 re-split, and with it the count ebx cascade.
+- Checks: relchk and argchk clean; feall --all movie_media.cpp LOST 0, GAINED 1, MOVED 0.
+- History (the route before the fix):
+- The imul at 0x5CDE1D (`count * left_prev`, both stack operands) sorts by symbol key. Parameters are numbered #1-#8 in reverse declaration order, so `count` is #8. Locals start at #9, and left_prev is #a, packed into `input`'s dead home [esp+0x54].
+- The image loads count first, so its coefficient key must exceed left_prev's. Two spellings do that:
+  - a coefficient local numbered above #a: f1-f7 give 57 rows at every declaration position;
+  - left_prev held in parameter #7 itself (`int input`; the walking pointer becomes a local `in`; the caller casts): g1-g5 give 61-65 rows. **The 0x5CDE1D imul then matches the image**, and the frame homes are the image's (left_prev in parameter 7's own home).
+- Both lose through the same cascade. At pass 4, `_right_prev` re-splits into a piece with 3 refs and benefit 2 (base: 2 refs, benefit 0, not served). That piece takes ecx, so tmp1d2/tmp1f3 move to ebx. `_count#f` (the prologue piece) then takes ebx by copy preference, where base serves it eax with no preference. The result is `push ebx` in the prologue and `mov ebx,[count]`.
+  - What would have to differ: the right_prev piece at pass 4 must stay unserved with benefit <= 0. That is a re-split region fact, not tested further.
+- deltasearch on g2 (its own corpus and tracecorpus): replay 12/14; the best single delta gives 13/14:
+  - `drop _right_prev#16` (benefit 2 -> <= 0). Its +2 comes from the use in b24, the final stores at L1740-1743; b1 and b22 add 0.
+  - Still left: `_count#f` ebx -> ecx. The image's prologue count piece is ecx (`lea ecx,[eax+0x1b]`).
+  - So g2 is two allocator deltas from the image. The imul order and frame homes are already right.
+- deltasearch on f6 (a fresh coefficient local, 57 rows): replay 15/17; the best single delta gives 16/17:
+  - `apart _hi#17 / _right_prev#19` over b4 (L1692-1708).
+  - `_count#f` ebx -> ecx is still left, as in g2.
+  - Declaration-order variants of g2 (g6-g9) give 61, 61, 61 and 87 rows: no movement.
+- h1/h1b (mm2/): roles swapped, so the parameter `count` holds left_prev and the coefficient is a fresh loop local `coef`. This gives 72 rows; the frame homes and the prologue (`lea ebx,[eax+0x1b]`) move.
+- Before the right_prev move, every route left `_count#f` ebx -> ecx. The image's prologue keeps count in eax and puts `count + 0x1b` in a new ecx web (`lea`); the move restores this with a fresh coefficient.
+- Other attempts: inline table reads (k1/k2: 72-138 rows) and reusing `hi` (k3: 60).

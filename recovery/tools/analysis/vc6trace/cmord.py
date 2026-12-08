@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+"""cmord.py <scratch> <unit> <0xADDR> [--src ALT.cpp] [--tag T] [--off OFF ...] [--all]
+   cmord.py <scratch> --file probe.cpp '<decorated name>' [...]
+The operand order of commutative instructions in one function: the lowering sort that decides it, per final
+listing instruction (BACKEND "(next) g11", g11 r91).
+
+VC6 lowering (0x1070bb6b) runs twice. Both runs re-key every operand and merge-sort the source list of a
+commutative tuple in descending key order (0x107092cb, hook at rva 0x9451). For a register-register instruction
+the list after the second run is final: its first operand is the one the MS listing prints first (a test's ModRM
+reg field, which capstone and fe print second; the destination of and/or/xor/add/imul). Keys:
+  0x01xxxxxx                 a tree temporary: the key of its defining tuple;
+  0x2xxxx                    global memory;
+  0x10000 | n*32             a local or parameter, n = symbol number (hashed from n = 0x800 on, opord.key_of) (parameters numbered last-to-first, then
+                             locals in declaration order; a block-scoped `for (int i ...)` is a new symbol);
+  0x10000 | ((n<<6) & 0xffff) a CSE / value-number temporary, n = value number (given at the expression's first
+                             occurrence in statement order and reused function-wide; only n mod 1024 counts).
+So a pair flips by renumbering: a value number moves when the expressions numbered before its first
+occurrence change. When both operands are memory the order is not final here: a later spill of two same-round
+pieces decides it (BACKEND 104.35); such instructions say so.
+Prints each sorted tuple of the final listing (two-register forms only, unless --all) with both operands and,
+when a value-number temporary is involved, the shifts d of that number that would reverse the pair. --swaps runs
+fe first and keeps only the instructions whose operands the image has reversed (fe prints the r/m operand first,
+so a reversed pair there is a reversed pair in the listing too).
+Run from the tracer's directory or set VC6TRACE_HOME to it; lane VC6TRACE_LANE."""
+import sys, os, re, subprocess, argparse
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import vc6trace as V
+
+HOOKS = ['srt 9451 - ebx [ebx+4] [eax+8] [eax+c] [[eax+14]+1c] [[eax+14]+14] [[eax]+8] [[eax]+c] [[[eax]+14]+1c] [[[eax]+14]+14]',
+         'pbb bb6b - edx']
+REG = r'(?:e?[abcd]x|[abcd][lh]|e?[sd]i|e?bp)'
+COMM = {'test', 'and', 'or', 'xor', 'add', 'imul', 'adc'}
+TWO = re.compile(r'^(\w+)\s+(%s)\s*,\s*(%s)$' % (REG, REG))
+
+
+def kind(key, n, dfn):
+    """(label, class, number) of one sorted operand"""
+    if key is None: return ('?', None, None)
+    if key >= 0x1000000: return ('tree temp key %x' % key, 'tree', None)
+    if 0x20000 <= key < 0x30000: return ('global key %x' % key, 'glob', None)
+    low = key & 0xffff
+    if n is not None and not dfn:
+        if (n << 6) & 0xffff == low: return ('value number %x key %x' % (n, key), 'vn', n)
+        if skey(n) == low: return ('symbol #%x key %x' % (n, key), 'sym', n)
+    return ('key %x (n %s)' % (key, '?' if n is None else '%x' % n), None, n)
+
+
+def skey(n):
+    """a symbol's key: n*32 below 0x800, hashed above (opord.key_of)"""
+    h = (n >> 16) ^ (n & 0xffff)
+    return (((h & 0x7ff) << 5) ^ ((h << 5) >> 16)) & 0xffff
+
+
+def vkey(c, n):
+    return ((n << 6) & 0xffff) if c == 'vn' else skey(n)
+
+
+def flips(a, b):
+    """shifts d of a value number (a's, b's, or both when both are value numbers) that reverse a before b"""
+    out = []
+    for who in ('first', 'second', 'both'):
+        if who == 'first' and a[1] != 'vn': continue
+        if who == 'second' and b[1] != 'vn': continue
+        if who == 'both' and not (a[1] == 'vn' and b[1] == 'vn'): continue
+        ds = []
+        for d in range(-1023, 1024):
+            na = a[2] + (d if who in ('first', 'both') else 0); nb = b[2] + (d if who in ('second', 'both') else 0)
+            if na < 0 or nb < 0: continue
+            if vkey(b[1], nb) > vkey(a[1], na): ds.append(d)
+        rs = []; i = 0
+        while i < len(ds):
+            j = i
+            while j + 1 < len(ds) and ds[j + 1] == ds[j] + 1: j += 1
+            rs.append('%+d..%+d' % (ds[i], ds[j])); i = j + 1
+        out.append('%s %s' % (who, ', '.join(rs[:3]) if rs else 'never'))
+    return out
+
+
+def swaps(a):
+    """our listing offsets (hex) where fe shows the image with the same commutative instruction, operands reversed"""
+    env = dict(os.environ, FE_SLIM=os.environ.get('FE_SLIM', '0'))
+    cmd = ['uv', 'run', 'python', os.path.join(V.ROOT, 'recovery/tools/fe.py'), a.unit, a.func, '--ctx', '0']
+    if a.src: cmd += ['--src', os.path.abspath(a.src)]
+    p = subprocess.run(cmd, cwd=V.ROOT, env=env, capture_output=True, text=True)
+    out = []
+    for l in p.stdout.splitlines():
+        if not l.startswith('!!') or '|' not in l: continue
+        img, ours = (x.strip() for x in l[3:].split('|', 1))
+        mi = re.match(r'[0-9a-f]+ (.*)$', img); mo = re.match(r'([0-9a-f]+)\s+(.*)$', ours)
+        if not mi or not mo: continue
+        ti, to = TWO.match(mi.group(1).replace(', ', ',').replace(',', ', ')), TWO.match(mo.group(2))
+        if ti and to and ti.group(1) == to.group(1) in COMM and ti.group(2) == to.group(3) and ti.group(3) == to.group(2) \
+                and ti.group(2) != ti.group(3):
+            out.append(mo.group(1))
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser(); ap.add_argument('scratch'); ap.add_argument('unit', nargs='?'); ap.add_argument('func')
+    ap.add_argument('--file'); ap.add_argument('--src'); ap.add_argument('--tag'); ap.add_argument('--flags')
+    ap.add_argument('--off', nargs='*', default=[], help='listing offsets (hex) to report; default all')
+    ap.add_argument('--all', action='store_true', help='also memory and immediate forms')
+    ap.add_argument('--swaps', action='store_true', help='unit mode: run fe (FE_SLIM=0, your FE_PFX_BASE) and report only the '
+                    'instructions whose operands the image has in the other order')
+    a = ap.parse_args()
+    if a.swaps:
+        if a.file: sys.exit('--swaps needs a unit and an address')
+        a.off = a.off or swaps(a)
+        if not a.off: print('no commutative register-register swap against the image'); return
+    S = os.path.abspath(a.scratch)
+    tag = a.tag or ('cm_' + re.sub(r'\W', '', a.func)[-12:])
+    cmd = ['uv', 'run', 'python', os.environ.get('VC6TRACE_HOME', HERE) + '/vc6trace.py', S]
+    cmd += ['--file', os.path.abspath(a.file), a.func] if a.file else [a.unit, a.func]
+    if a.src: cmd += ['--src', os.path.abspath(a.src)]
+    if a.flags: cmd += ['--flags', a.flags]
+    cmd += ['--tag', tag]
+    for h in HOOKS: cmd += ['--hook', h]
+    p = subprocess.run(cmd, capture_output=True, text=True)
+    log = '%s/trace/%s.log' % (S, tag); asm = '%s/trace/%s.asm' % (S, tag)
+    if not os.path.exists(log): sys.exit('trace failed:\n' + (p.stdout + p.stderr)[-1500:])
+    if a.file: name = a.func
+    else:
+        src = os.path.abspath(a.src) if a.src else os.path.join(V.ROOT, a.unit)
+        name = V.decorated(open(src, errors='replace').read(), int(a.func, 16)) if a.func.lower().startswith('0x') else a.func
+    ev = V.parse(log); text = {}
+    lst = dict(lines=V.listing_lines(asm, name, text), text=text)
+    tmap, _ = V.emission(ev, lst)
+    srt = {}; npass = 0
+    for nm, v in ev:
+        if nm == 'pbb': npass = v[0] or npass
+        elif nm == 'srt' and len(v) >= 10:
+            # v: ebx(tuple) [ebx+4] [eax+8] key1 n1 def1 [[eax]+8] key2 n2 def2 (vc6trace drops none; '?' = None)
+            srt.setdefault(v[0], {})[npass] = v
+    want = {int(x, 16) for x in a.off}
+    rows = []
+    for t, by in srt.items():
+        w = tmap.get(t)
+        if not w or w.get('off') is None: continue
+        if want and w['off'] not in want: continue
+        txt = w.get('text', '')
+        two = TWO.match(txt)
+        if not want and 2 not in by: continue   # sorted in pass 1 only: not the final list
+        if not want and not a.all and not (two and two.group(1) in COMM and two.group(2) != two.group(3)): continue
+        last = by[max(by)]
+        A = kind(last[3], last[4], last[5]); B = kind(last[7], last[8], last[9])
+        mem = A[1] == 'glob' or B[1] == 'glob'
+        rows.append((w['off'], txt, max(by), A, B, mem, by))
+    rows.sort()
+    print('%d sorted tuples in the final listing of %s (%s)' % (len(rows), name, 'all forms' if a.all or want else 'two-register forms'))
+    for off, txt, ps, A, B, mem, by in rows:
+        ln = lst['lines'].get(off, ('?', ''))[0]
+        print('@%x L%s  %-28s pass%d: first [%s]  second [%s]%s' % (off, ln, txt, ps, A[0], B[0], '\n      memory operand: not final here, the spill order of the two pieces decides (BACKEND 104.35)' if mem else ''))
+        if TWO.match(txt):
+            r = TWO.match(txt)
+            print('      listing first = %s (%s), second = %s' % (r.group(2), 'reg field' if r.group(1) == 'test' else 'destination', r.group(3)))
+        if A[1] in ('vn', 'sym') and B[1] in ('vn', 'sym') and 'vn' in (A[1], B[1]):
+            print('      reverses for value-number shift d: ' + '; '.join(flips(A, B)))
+        elif A[1] == 'sym' and B[1] == 'sym':
+            print('      two symbols: reverses only by renumbering (symbol numbers %x, %x)' % (A[2], B[2]))
+    print('\nlisting: %s   raw log: %s' % (asm, log))
+
+
+if __name__ == '__main__': main()

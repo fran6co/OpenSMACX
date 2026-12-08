@@ -37,6 +37,14 @@ proxy has to be rebuilt with `build.sh` after an update.
     uv run python vc6trace.py $S <unit> <0xADDR> --diff ALT.cpp [--decisions] [--ndiff N]
     uv run python vc6trace.py $S <unit> <0xADDR> [--src ALT.cpp] --explain
 
+    uv run python cmord.py $S <unit> <0xADDR> [--src ALT.cpp] [--off OFF ...] [--all] [--swaps]   # commutative operand order
+
+`cmord.py` prints, for each commutative two-register instruction of the final listing, the lowering sort that
+fixes its operand order (BACKEND "(next) g11"): both operands with their kind and key (tree temporary, global,
+symbol number, value number), which register the listing prints first, and for value-number temporaries the shifts that reverse
+the pair. Sites with a memory operand are marked: the spill order decides those (BACKEND 104.35). `--swaps` runs
+fe first and keeps only the instructions whose operands the image has in the other order.
+
 `--diff` traces two source texts of the unit (A = the unit or `--src`, B = ALT) and prints the first decisions
 that differ, in pipeline order (inline tests, then per allocation pass the weights and the candidates served,
 then temporaries, stack counts, slots, cross-jumps). Candidate numbers, temporary numbers, tuple addresses and

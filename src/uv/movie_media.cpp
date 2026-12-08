@@ -1665,7 +1665,7 @@ extern "C" void __cdecl sub_5cdb90(int count, int *cursor, int *predictor,
   *output_cursor = (unsigned int)output;
 }
 
-// ORIGINAL: 0x005CDD10 sub_5cdd10 0x005CDD10-0x005CDF93
+// ORIGINAL: 0x005CDD10 sub_5cdd10 0x005CDD10-0x005CDF93 BYTE_EXACT
 // symbol    _sub_5cdd10
 // kind      game
 // TRIED: homed into general.cpp (its real TU) 2026-09-03 and reverted for one reason:
@@ -1674,8 +1674,7 @@ extern "C" void __cdecl sub_5cdb90(int count, int *cursor, int *predictor,
 // pairs; a pair's first byte holds the first left/right samples (high/low
 // nibble), its second byte the next two. Arguments 3/4 are the left
 // channel's (predictor, accumulator), 5/6 the right's, as for sub_5cdb90.
-// Left: register choice for the block header's filter/shift nibbles
-// (24 instructions); the input argument is the walking pointer as in 5CDB90.
+// The input argument is the walking pointer, as in 5CDB90.
 extern "C" void __cdecl sub_5cdd10(int count, int *cursor,
                                    int *left_predictor, int *left_accumulator,
                                    int *right_predictor, int *right_accumulator,
@@ -1694,11 +1693,11 @@ extern "C" void __cdecl sub_5cdd10(int count, int *cursor,
       unsigned int hi = header >> 4;
       input = input + 2;
       unsigned int lo = header & 0xf;
-      // The dead byte count holds the left filter's first coefficient (its
-      // register web; a fresh local: 11 fe rows, this: 2). Table a is read
-      // first, as in sub_5cdb90 (the image stores it first, edx).
-      // OPEN (fe 2): 0x5CDE1D's imul order is a variable-key leaf (BACKEND 79): param count #8 sorts after left_prev #a; a fresh local flips it but its web takes ebx (fe 57).
-      count = media_decoder_lookup_a[hi];
+      // Table a is read first, as in sub_5cdb90 (the image stores it first,
+      // edx). coef is a local numbered after left_prev, so the commutative
+      // sort puts it first at 0x5CDE1D's imul (BACKEND g11 r91; reusing the
+      // parameter count, #8, sorted it second).
+      int coef = media_decoder_lookup_a[hi];
       int hi_b = media_decoder_lookup_b[hi];
       int lo_a = media_decoder_lookup_a[lo];
       int lo_b = media_decoder_lookup_b[lo];
@@ -1707,7 +1706,7 @@ extern "C" void __cdecl sub_5cdd10(int count, int *cursor,
       short *end = output + 0x38;
       while (output < end) {
         int sample_left = ((((int)((*input & 0xf0) << 0x18)) >> shift_hi) +
-                           hi_b * left_last + count * left_prev + 0x80) >> 8;
+                           hi_b * left_last + coef * left_prev + 0x80) >> 8;
         int sample_right = (((int)((unsigned int)*input << 0x1c) >> shift_lo) +
                             lo_b * right_last + lo_a * right_prev + 0x80) >> 8;
         if (sample_left < -0x8000) sample_left = -0x8000;
@@ -1719,7 +1718,7 @@ extern "C" void __cdecl sub_5cdd10(int count, int *cursor,
         left_last = sample_left;
         right_last = sample_right;
         int next_left = ((((int)((input[1] & 0xf0) << 0x18)) >> shift_hi) +
-                         sample_left * count + hi_b * left_prev + 0x80) >> 8;
+                         sample_left * coef + hi_b * left_prev + 0x80) >> 8;
         int next_right = (((int)((unsigned int)input[1] << 0x1c) >> shift_lo) +
                           sample_right * lo_a + lo_b * right_prev + 0x80) >> 8;
         if (next_left < -0x8000) next_left = -0x8000;
@@ -1728,10 +1727,12 @@ extern "C" void __cdecl sub_5cdd10(int count, int *cursor,
         else if (next_right > 0x7fff) next_right = 0x7fff;
         left_prev = next_left;
         output[2] = (short)next_left;
+        // Updated between the two stores: written after the loop's last
+        // store, its web took ecx and moved count to ebx (BACKEND g11 r91).
+        right_prev = next_right;
         output[3] = (short)next_right;
         output += 4;
         input += 2;
-        right_prev = next_right;
       }
       --blocks;
     } while (blocks != 0);

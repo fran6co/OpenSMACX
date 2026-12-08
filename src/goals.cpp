@@ -593,7 +593,74 @@ void __cdecl monolith(int veh_id) {
 // 0, 1, 8, 15, 18, 40, 43, 49 or 54 give it (FE_SLIM=0, 12 -> 2 rows).
 // CANARY-PADS: function GoodyBoxDeclFnPad
 
-// ORIGINAL: 0x0057A660 ?goody_box@@YAHHH@Z 0x0057A660-0x0057CDE6
+// goody_box's string literals are unpooled `$SG` copies in this TU, numbered in source
+// order; each binding below names the image copy whose bytes equal the literal text
+// (terminator included) at the corresponding use in the pinned span.
+// RECOVERY_LITERAL: v1 0x0068EC74 0x0068EC82 $SG61907 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EC84 0x0068EC92 $SG61908 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EC94 0x0068ECA1 $SG61909 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068ECA4 0x0068ECB2 $SG61922 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068ECB4 0x0068ECBF $SG61923 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068ECC0 0x0068ECCE $SG61936 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068ECD0 0x0068ECDB $SG61937 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068ECDC 0x0068ECE6 $SG61938 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068ECFC 0x0068ED09 $SG61959 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068ED0C 0x0068ED17 $SG61960 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068ED18 0x0068ED22 $SG61962 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068ED40 0x0068ED4D $SG61998 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068ED50 0x0068ED5A $SG61999 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068ED5C 0x0068ED66 $SG62000 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068ED68 0x0068ED75 $SG62029 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068ED78 0x0068ED83 $SG62030 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068ED84 0x0068ED91 $SG62032 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068ED94 0x0068ED9F $SG62033 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EDA0 0x0068EDAF $SG62060 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EDB0 0x0068EDBE $SG62061 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EDC0 0x0068EDCF $SG62063 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EDD0 0x0068EDDE $SG62064 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EDF0 0x0068EDFC $SG62077 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EDFC 0x0068EE08 $SG62078 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EE24 0x0068EE30 $SG62143 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EE30 0x0068EE38 $SG62144 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EE38 0x0068EE44 $SG62146 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EE44 0x0068EE4C $SG62147 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EE4C 0x0068EE5A $SG62150 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EE5C 0x0068EE65 $SG62151 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EE68 0x0068EE76 $SG62153 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EE78 0x0068EE81 $SG62154 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EE9C 0x0068EEAA $SG62164 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EEAC 0x0068EEB6 $SG62165 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EEB8 0x0068EEC6 $SG62167 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EEC8 0x0068EED2 $SG62168 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EEE0 0x0068EEEA $SG62200 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EEEC 0x0068EEEE $SG62202 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EEF0 0x0068EEFE $SG62204 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EF00 0x0068EF0E $SG62206 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EF2C 0x0068EF38 $SG62250 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EF38 0x0068EF42 $SG62251 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EF44 0x0068EF51 $SG62257 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EF54 0x0068EF60 $SG62258 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EF60 0x0068EF6D $SG62260 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EF70 0x0068EF7A $SG62261 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EF7C 0x0068EF8A $SG62263 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EF8C 0x0068EF96 $SG62264 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EF98 0x0068EFA6 $SG62266 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EFA8 0x0068EFB3 $SG62267 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EFCC 0x0068EFD8 $SG62313 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EFD8 0x0068EFE8 $SG62314 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EFE8 0x0068EFF2 $SG62315 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068EFF4 0x0068EFFF $SG62316 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068F000 0x0068F00C $SG62318 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068F00C 0x0068F01C $SG62319 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068F01C 0x0068F026 $SG62320 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068F028 0x0068F033 $SG62321 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068F03C 0x0068F049 $SG62355 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068F04C 0x0068F057 $SG62356 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068F058 0x0068F067 $SG62359 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068F068 0x0068F074 $SG62360 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068F074 0x0068F082 $SG62375 0x0057A660
+// RECOVERY_LITERAL: v1 0x0068F084 0x0068F092 $SG62376 0x0057A660
+// ORIGINAL: 0x0057A660 ?goody_box@@YAHHH@Z 0x0057A660-0x0057CDE6 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:goody-box-owner", "pinned:57A660..57CDE6 whole dispatcher; original two-int ABI, unused second parameter and seed findings preserved.", "pinned:A8D2 live vehicle x/y retry reload; spawned vehicle prototype/chassis triad read after veh_init; separate event9 and cases12..17 radius paths.", "pinned:B4D8..B874 relocation stack_veh/stack_put/render/focus/spot_all order;CC16..CDE6 retry/resource/overflow gates;A9A1 GameRules reload.", "source:existing Veh/PlayerData/Base/Map/technology declarations and bounded shared radius arrays; map-window public draw_tile_fixup APIs own original render calls.", "historical seed:src/unrecovered/0057a660.cpp mapping and parsed dispatch findings retained."], "reason": "Recover the complete original pod outcome dispatcher through source-owned vehicle, faction, base, technology and map state; retain original identity/spans and historical seed findings, without executable calls or raw storage aliases."}
 // Rewritten from the image 2026-11-08 (0.86 full-text): the redirect cases continue a real
 // dispatch loop, which is what makes VC6 lay their checks out before the case bodies.
@@ -911,8 +978,13 @@ reroll:
         }
         if (is_sea && stack_check(veh_id, 8, -1, -1, -1) <= 0) goto reroll;
         if (IsMultiplayerNet && !(GameDataStateStorage.fields_.game_state_ & 0x40000)) {
-            for (int i = 1; i < MaxPlayerNum; i++) {
-                if (i != faction_id && is_human(i)
+            // A local copy, not is_human(): the mask's zero-extension must not get its value
+            // number here, or case 10's `!is_human(other)` (0x0057BEF4) sorts its operands the
+            // other way. This loop and case 18's reuse the function-scope `i`; sharing `1 << i`
+            // orders case 18's alive test (0x0057CAED). VC6 operand sort, BACKEND g11 r91.
+            const uint8_t human_mask = GameDataStateStorage.fields_.lock_masks_.human_mask_;
+            for (i = 1; i < MaxPlayerNum; i++) {
+                if (i != faction_id && (human_mask & (1 << i))
                     && PlayersData[faction_id].goody_artifacts > PlayersData[i].goody_artifacts) {
                     goto reroll;
                 }
@@ -1379,7 +1451,7 @@ reroll:
         if (VehPrototypes[GOODY_VEH.proto_id].plan == 12) goto reroll;
         if (IsMultiplayerNet) {
             found = 0;
-            for (int i = 1; i < MaxPlayerNum; i++) {
+            for (i = 1; i < MaxPlayerNum; i++) {
                 if (GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << i) && is_human(i) && i != faction_id) {
                     if (is_sea) {
                         if (PlayersData[i].naval_census_packed >= PlayersData[faction_id].naval_census_packed) {
