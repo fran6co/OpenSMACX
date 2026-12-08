@@ -288,6 +288,7 @@ def report(ev, show_refs):
         elif name in ('xja', 'xjb'): xj.append((name, v))
         elif name == 'swin': sched.append(collections.OrderedDict())
         elif name == 'srdy' and sched and v[0] not in sched[-1]:
+            v = [x if isinstance(x, int) else 0 for x in v[:5]]   # an unreadable word logs as text (goody_box, ef r87)
             sched[-1][v[0]] = ((v[2] or 0) >> 16, v[4] or 0, (v[2] or 0) & 0xffff, v[1] or 0, v[3] or 0)
         elif name in ('sjoin', 'snew'): members.append((v[1], v[0], name == 'snew'))
         elif name == 'stkref':

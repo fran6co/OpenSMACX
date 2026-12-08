@@ -23747,3 +23747,274 @@ battle.cpp, orders.cpp (order_veh moved to another worker).
 - `spdeck.py UNIT ADDR DECK OUT`: deck of source functions -> slotpack need + fe rows + snap per variant
   (lane 34 has no CL.EXE; use 22-25, 35-38).
 - `rungv.sh OUT variant.cpp..`: rungs.py on a scratch copy (fs/rt), so the worktree is never touched.
+
+## 154 sl2: second merge/split round on the r81 targets; order_veh 1544 -> 1487 (artillery count split, cost reaches its image home -0x2C), give_hints 95 -> 94 (two scans' y into the function-scope y); the other rolesplit/slotsub moves contradict the image's homes (sl2 r88, 2026-12-08) **[slotsub --from --image / --same over the 17 targets (feall_tgt.json); rolesplit --from --merge over 12 small targets (lanes 3-5); rolesplit --singles on order_veh (566 moves, then a second pass on the landed variant with --prior) and base_build (151 splits); slotpack need on 14 targets (r1/need); imgmerge --plan/--sites to check every kept move against the image's homes; rungs.py per candidate (sl2/tools/rungv.sh); relchk/argchk/feall --all on the landed ones; lanes 0-5, FE_SLIM=0, TMPDIR on disk; worktree r88-sl at wip f32842f164]**
+
+Method: as §151, but every move a tool keeps is checked with `imgmerge --plan` (which image slot each of our
+names pairs with) before and after, and with `imgmerge --sites` where a merge or split joins or separates names.
+A move that puts two image homes into one name, or moves a role out of the home the image stores it in, is
+rejected even when rows drop. slotpack need's "count X -> <= Y" key facts picked the split candidates.
+
+### Landed (one patch each, against f32842f164)
+
+- **order_veh 0x005947C0: 1544 -> 1487** (rung 4 both; blocks 1193/1210, jcc 871, jmp 133/134, frame 0x5414
+  unchanged; rungs slot refs 36 -> 34, masked regs 534 -> 485; imgmerge slot-map diff 51 -> 43). Found by
+  `rolesplit --singles` (cost@1772, the best single after the src_y merge, below). slotpack need on base had
+  `_cost count 31 -> 29` as a key fact. The artillery count (L1772..L1797: `= 0`, `++` per adjacent artillery,
+  `if (count)` and the moves charge) is its own name `arty_count`, WORKAROUND(decl):
+  - with it, `cost` moves from our -0x1C to -0x2C, its image home (the "Also open: cost here uses -0x1C"
+    note at L471 of orders.cpp). Image stores at -0x2C: 0x598338 (worm retry `cost = 0`, eax = faction = 0)
+    and 0x5987CB (artillery count `= 0`).
+  - `arty_count` itself packs at -0x30 with ok/probed (slotpack membership 10 -> 11 moves): the image keeps
+    it at -0x2C with cost. One membership miss remains; the r72 note (artillery count own variable = 1590
+    rows, at -0x30) is the same packing, now a gain because the entry order and abil temporaries landed.
+  - Lifetime: arty_count is defined at L1772 before its three uses, all inside the `dest_ocean` arm; cost had
+    no later read (its last reference was L1797). relchk 0/898, argchk 0/391; feall --all orders.cpp: only
+    order_veh moves.
+  - Rejected: `cost@1674>src_y` (the worm retry loop counter renamed into src_y, also 1487, greedy's first
+    pick): the image stores that counter at -0x2C (0x598338), cost's home, not src_y's. Greedy on top of it
+    adds `v@2051+2>owner` and `x@1714+2>probed` (1484). A second --singles pass on the landed variant (150 best
+    prior moves) finds only `x@912+3>mode` (1484, slot diff +1: x into the `mode` parameter's home). Not taken.
+  A full `--merge --singles` pass on the landed variant (620 moves) ends at `arty_count>src_y + x@2092+3>src_ocean`:
+  the first puts the artillery count back outside the -0x2C home (rejected as above); the second alone is
+  1487 -> 1485 (same slot refs 34, masked 485 -> 484), but the goal-point x it renames is never stored in the
+  image (0x5999A1..0x5999F5 keep it in ecx, reloading dest_x/dest_y from -0x14/-0x10): no home to cite. Not taken.
+- **Console::give_hints 0x00511BB0: 95 -> 94** (rung 4 both; blocks 370/372, jcc 259, jmp 25/26; slot refs
+  14 -> 10, masked regs 37 -> 33). The enemy-vehicle scan (L2957) and territory-edge scan (L2993) assign the
+  function-scope `y` instead of declaring `const int y`. slotsub `--image` KEEP (-0x10: y + y@2957 + y@2993);
+  slotpack need on base listed `_y~2`/`_y~3` at our -0x24 against image -0x10 with best_site and y. Both scans
+  define y before every use and nothing reads y after them. Also merging the exploration and enemy-base scans'
+  y (L2891, L2916) gives 97. relchk 0/370, argchk 0/116; feall --all console.cpp: only give_hints moves.
+  Round 2 (`--image`, `--same` on the result): nothing below 94. The rolesplit tree's `proto_id@2347` (the first
+  hint's proto_id as its own name) is neutral on the landed variant (94, same rungs).
+
+### Rejected after the image check
+
+- TutWin::tour (rolesplit tree, 191 -> 161: `index@1379>fungus_x + fungus>best_score + cursor_x@1375`).
+  Alone: index@1379>fungus_x 171, fungus>best_score 191, cursor_x@1375 196. The first loop's direction is
+  stored at [ebp-0x1C] (0x4BC7E1, read 0x4BC92A), index's image home; fungus_x's is -0x2C. fungus (-0x28) and
+  best_score (-0x38) are two image homes. Base already pairs every image -0x1C access with index (plan).
+- setup_player (rolesplit tree, 90 -> 71: `other>best + region@1619`). other>best alone is 70: `other` pairs
+  with image -0x10 (with best_offset, top_faction, defense), `best` with -0x1C: two homes. region@1619 alone
+  is 110 (the image keeps the coastal region in region's home, 0x5B2D3D `mov [ebp-0x24],edi`).
+  slotpack need also binds the multiplayer `learned` counter (L1555, ours: the dead `retry` parameter's
+  home +0x10) to image -0x14 with `attempts`; renaming it into the function-scope `attempts` is 90 -> 108
+  (same rungs, masked 89 -> 105; our attempts sits at -0x1C, not -0x14). Rejected.
+- enemy_strategy: tree best `v_3c@1416>colony_count + base_id@1143>colony_count` (530 -> 501), sv2's rejected
+  pair (three image homes). slotsub `--image` `top@423+veh_id` 529 but slot diff 61 -> 65. slotpack need's key
+  fact `_base_id count 46 -> 23..27`: the safe splits (base_id@937 552, @1143 557, @937+2 574, @360+4 961) are
+  all worse; @360/@657 are refused (block-local base_id declarations at L627/L791 shadow it).
+  need binds the census `threat` (L860) to image -0x4 with v_4 (0x5629AF zeroes [ebp-4] first of the nine);
+  as v_4 (the role is disjoint: v_4's uses are L371..405 and L1055..1102): 530 -> 587, slot refs 48 -> 50,
+  imgmerge slot-map diff unchanged at 61 (the plan already pairs -0x4 with threat). Rejected. best_score into
+  veh_id's -0x8 home is not disjoint (veh_id is used at L836..838 and L1005..1007 inside best_score's range).
+- draw_expenses: tree best is sv2's `count@3270>total`. The image's -0x10 holds count (nutrient section) and
+  bar (mineral/energy bars) and -0x24 the `max(1, unit - 1)` temporaries; ours already pairs -0x10 with
+  count/bar. Making the nutrient bar width an inline max and the bar counters `count` (one name for -0x10):
+  442 (slot refs 26 -> 36); inline max with a separate bar: 420 (30). Image -0x50 is energy_cost
+  (0x412C4B) and -0x70 energy (0x412C71): our energy/energy_cost order is a key-order fact (need: energy
+  count 11 -> 6..7, energy_cost 10 -> 11..12), not a role.
+- gen_terrain_poly (the local_c0/local_2c swap is a count tie: both count 4, decided by the later last
+  reference, local_c0 L4473 vs local_2c L4375): our local_c0 (the sv2 flag+region merge) and local_2c have swapped homes: ours local_c0
+  sits at -0x24 with tile_bit2_ptr/magtube_drawn (image -0x28 holds local_2c there, 0x463629/0x463DB6) and
+  local_2c at -0xBC (image: local_c0, 0x464031/0x4651BE). need: `_local_c0 count 19 -> 14..15`. Splitting
+  either role back off (local_c0@3954, @4461) gives 1142 (the pre-sv2 state). sv2's leftover moves
+  local_98>local_88 and local_40@3625: 1087 (slot -1). Open: a count fact.
+- base_build: `--singles` over the 151 safe splits: only l_108@3296+2 (1614, slot diff 606 -> 599). Not
+  taken. `--merge --singles` over the first 700 of 5885 moves (ordered by the split log): greedy
+  `need>mineral_surplus + l_90>weight + l_108@3296+2 + l_c8>mineral_intake` (key 2219 -> 1963). The first alone
+  is 1613 -> 1489 (rungs: same blocks/jcc/jmp, slot refs 110 -> 106, masked 937 -> 820; imgmerge slot-map
+  diff 119 -> 109), but it joins two image homes: the mineral surplus stays in base_id's dead parameter
+  home (0x4F88C0 `mov [ebp+8],eax`, 0x4F899F; ours moves it to -0x24), need is -0x24 (0x4FD95A `mov
+  [ebp-0x24],0x10000`). Rejected; it is a count signal for the L166 PARKED note (need wants +4 counts):
+  the census `plan` (L636..687) is also stored in -0x24 by the image (0x4F8EE1, 0x4F8F6E, 0x4F91DF; ours
+  -0xA4), but plan into need is 1618 (slot-map diff 119 unchanged). Open: the remaining -0x24 count. The other greedy merges
+  remove an image home: `l_90>weight` 1597 and `l_c8>mineral_intake` 1610 empty -0x90 (13 image accesses) and
+  -0xC8 (7). Rejected.
+- air_power: need has one order fact (target_y/target_x/odds slots reversed: image odds -0x18, target_y
+  -0x20). Declaration order of the four is neutral (166, enemy_move 3317 at every order). The tree's
+  `val2@3178>i` is rejected (val2's image home is -0x24, 0x567BFC; i's is not). slotsub `--same` hoists the two
+  block-local y (L3179, L3326) into one function-scope y: 166 -> 161 with identical rungs (slot refs 10, masked
+  114 -> 109; enemy_move 3317); a second round adds k or dist hoists (159). No image slot distinguishes the
+  spellings (the y's are register values), so these are declaration-count effects: listed, not landed.
+- draw_labs: tree best `v_4@2352+2 + v_18@2007` (its key 467 -> 461). fe: v_4@2352+2 449, v_18@2007 504 (the
+  pre-sv2 state: the image stores the selected tech in v_18's -0x18 home, 0x499533). Rejected.
+- time_warp: need's "_i interferes with _naval_proto" (image: one home -0x1C); get_plan is inlined
+  (no call to 0x5AED50 in the image), naval_proto's definition dominates its uses; not resolved. Closing
+  naval_proto's block before the base pass (braces around L504..L697) is identical (79, same rungs).
+- BasePop::exec / calculate_dimensions: slotpack need's trace fails (SP3 unit: the traced SP3 copy is
+  not built on lanes 0/1).
+
+## 155 ef: allocator replay fidelity driver, five replay rules, two trace-probe fixes (r87)
+
+**Tool.** `recovery/tools/analysis/vc6alloc/fidelity.py` (new). It replays a fixed suite with `Step2.run(start=0)`: from pass 1, with no trace re-seeding. Per function it reports:
+- the prefix (serves agreeing in order, piece and register);
+- the first disagreement (serve, pass, pieces, kind);
+- final register agreement (`match_trace`);
+- the idsim id replay, for goody_box.
+
+The suite total is `FIDELITY`, the number no rule may lower. A ranked list of first-disagreement kinds follows it.
+
+The suite is:
+- diplomacy_check
+- battle_fight
+- draw_map
+- pixel_to_tile
+- give_hints
+- enemy_strategy
+- order_veh
+- tour
+- goody_box
+- communicate (opt-in, slow)
+
+The tool is deterministic (it re-execs with `PYTHONHASHSEED=0`). The full suite takes 2-5 min with 8 jobs; `--quick` takes about 35 s.
+
+Commands:
+- `trace DIR --lanes 6-14` (traces of the current tree);
+- `adopt`;
+- `run DIR [--quick|--only] [--env STEP2_X=..] [--json] [--show K]`;
+- `diff`.
+
+**Suite numbers** (final register assignments, from pass 1; traces fid0 at wip 046cb1c647; fid1/fid2/fid3 retrace the functions each probe fix touches):
+
+| step | FIDELITY | final | PREFIX |
+|---|---|---|---|
+| base (before any ef rule) | 0.8194 | 2368/2890 | - |
+| + STEP2_CLSNOTE | 0.8266 | 2389 | 1107/5178 |
+| + STEP2_TIEID | 0.8266 | 2389 | 1117 |
+| + STEP2_DEDUPWORK | 0.8266 | 2389 | 1126 (pixel_to_tile exact: prefix 50/50, final 32/32) |
+| + STEP2_RLTUPLE | 0.8298 | 2398 | 1126 |
+| + pwlog NSUCC=16 (goody_box retraced) | 0.8374 | 2420 | 1128 (goody_box 196 -> 218, prefix 59 -> 61) |
+| + resplit GF_PREDS 14 -> 40 (dc, es, ov, tour, goody_box retraced; fid2) | 0.8453 | 2443 | 1144 (tour 144 -> 155, prefix 26 -> 42; goody_box 218 -> 229) |
+| + GF_PREDS 96 (ov, goody_box retraced again: their largest lists are 79 / 74; fid3) | 0.8460 | 2445 | 1144 (goody_box 229 -> 231) |
+| + STEP2_RSUCC (marker step sees each block's own successor list) | 0.8460 | 2445 | 1144 (neutral; marker sets closer to the trace) |
+
+communicate (opt-in, 1467 serves): 374/479 final (0.7808), prefix 17, on both the fid0 trace and a retrace with both probe fixes. Its first disagreement is piece/missing @17 P4: the trace serves `_communicate_territory_base_id#8c` (eax) in pass 4; the model serves it in another pass.
+
+**Accepted rules.** All of them are on by default and behind switches.
+
+- **STEP2_CLSNOTE.** A serve's 'one' note for web W can name a register r other than the serve's register. When it does at W's first commit, W's logged class is `{r}`.
+  - Example: give_hints `_cursor_y#127`.
+  - Effect: give_hints final 209 -> 230, prefix 34 -> 118.
+- **STEP2_TIEID.** At equal priority and tie key, the later worklist insertion is served first, and within one insertion the higher id. Model pieces use their place in the cut list (idsim rule 6).
+  - Example: pixel_to_tile pass 7, `sym23#26/#24/#23`.
+- **STEP2_DEDUPWORK.** A carried-over piece enters the next worklist once.
+  - Example: pixel_to_tile served pieces twice.
+- **STEP2_RLTUPLE.** A made piece's edge reloads (the RL blocks) are tuples of its web for later passes.
+  - Effect: goody_box 191 -> 196, enemy_strategy 401 -> 405.
+- **STEP2_RSUCC** (`passmodel.Predict.regions`, on). The marker step's successor lists now add the block's own successor list from the splitter's block records. Before, a block whose only exit leads to a block no partition record names (the return block) had no successor edge and got no end marker.
+  - Example: give_hints pass 9. The model now also has the trace's 0x107255d1 end markers at b10, 14, 67, 94, 100, 104, 107, 111, 125, 160 and 165 (blocks the region partition assigns the same regions as the trace).
+  - Suite: neutral (2445 -> 2445), every first disagreement unchanged. Kept as a faithful-input fix.
+
+**Rejected rules.**
+- **STEP2_LATERLIFE.** A trace web whose register serve belongs to a later life uses its own logged set. It moved enemy_strategy's prefix 65 -> 70 but lowered final 401 -> 377. It stays off.
+- **BIRTHLIVE.** It dropped diplomacy_check's prefix 178 -> 18 and was removed.
+- **STEP2_PPBEN** (off). It applies the post-pass benefit test to a lone marker too.
+  - Evidence: order_veh pass 1, b306. The model turns `_faction#c3` (benefit 698) into memory and drops 29 webs from the marker, `_territory#ad` among them. The trace keeps them, which is order_veh's root of `_territory#1b0` piece/missing.
+  - Result: order_veh 477 -> 497, but diplomacy_check 209 -> 162, because its traced pass-1 transform also has W benefit > 0. Suite 2420 -> 2388.
+  - The traced transforms (xf, 14 over the suite) show no shape that separates order_veh's untransformed b306 tuple: same op 0x2f, the same ck-3 first source as battle_fight `_def_id#287`.
+- **STEP2_PWOWN** (off). The per-web placer walks only the blocks of its own re-split's list.
+  - Evidence: draw_map pass 9, `tmp3c8#1e`. b18's successor b19 is in no record of that re-split. The model's list, filled from other re-splits, walked 19 -> 21 -> 23 with ebx free and lost the trace's pm1 at b23.
+  - Result: draw_map prefix 67 -> 82, PREFIX 1128 -> 1143, but final 2420 -> 2412 (battle_fight -6, order_veh -2, tour -1, goody_box +1). Rejected by the no-lowering rule. On fid3 the result is the same: 2445 -> 2437, PREFIX 1144 -> 1159. Every loss is behind an unchanged first disagreement, so it is post-divergence drift; a coordinator may still prefer it.
+- **Single forward availability pass** in `run_start` (test only, no switch kept). It aims at tour's `const 0#df` (above): with one pass, availability does not come back around loop back edges.
+  - Quick suite: 949 -> 933 (goody_box -13, diplomacy_check -2, give_hints -1), with draw_map prefix 67 -> 82.
+  - tour is unchanged, so that is not tour's cause.
+- **First-predecessor join** in `run_start` (test only, no switch kept). An available entry joins only its first delivering predecessor; another delivering predecessor with a different piece gets an edge reload.
+  - Quick suite: 949 -> 883 (diplomacy_check prefix 178 -> 17, goody_box 231 -> 192).
+  - So the full join is right in general, and tour's `#c7`/`#ca` split comes from elsewhere.
+
+**Probe fix.** The splitter's block probe (`sb`, 0x10723dd1) read 5 successor nodes. goody_box b53 is a switch with 14 successors, so cases b54, b58 and b69 had no predecessor:
+- `run_start` found no delivering predecessor on the b69..b94 path;
+- the b94 use of `_kind` went to memory;
+- the trace's `_kind#107` has b94.
+
+`pwlog.NSUCC = 16` fixes it. goody_box goes 196 -> 218 and its prefix 59 -> 61. No other suite function has a block with 5 successors, but every s2 trace made before this fix is suspect for switch-heavy functions.
+
+**Probe fix 2.** The region partition's `gf` probe read 14 predecessor edges per block. Five suite functions hit the cap:
+- diplomacy_check: 11 blocks;
+- enemy_strategy: 14;
+- order_veh: 9;
+- tour: 2;
+- goody_box: 5.
+
+In tour, the return block b299 has about 40 predecessors. The marker step (`region_markers`) therefore never saw b238-298 as foreign predecessors of b299 and placed no end markers there. The trace has an end marker at every one of those blocks, which is tour's `_this` cut/shape at serve 26.
+
+`resplit.GF_PREDS = 96` fixes it. After the retrace, the largest predecessor list is 24-79 (fid3). tour's first disagreement is now passend/extra @42 (`tmp782#d2`, walk).
+
+Both probe fixes are trace-input bugs, not model rules. Every existing s2 trace of a function with a switch or a wide join should be retraced.
+
+**Inverse (goal 3).** pixel_to_tile is exact in the model. The step-2 inverse (`step2.py solve`) reaches the image's 25 targets as follows:
+- 16 with no edit;
+- 20 with 5 deltas: prio `local11#12` -43, prio `_left#e` +7, unown `_column#9` ecx, block `_tile_x#18` ecx, block `_left#e` eax.
+
+The dslevers levers and FE_SLIM=0 screen (39 variants, lanes 6-13) moved none of those deltas. The best result was fe rows 112 -> 111, which is noise, so nothing landed.
+
+The new IL edit kind "add a copy" (`--kinds ..,copy`, a tie-level own preference for the image's register) does not help: the beam stalls at 18/25 with 1 delta (ptt_solve4).
+
+**Open first disagreements** (fid3):
+
+| function | kind | serve | what differs |
+|---|---|---|---|
+| diplomacy_check | cut/shape | 178 | The pass-12 cut of FA3C#37 makes [210] and [214]; the trace makes [168..221] and [304]. The model takes the per-web path because only 2 webs starved; const 512#24 is missing. |
+| battle_fight | piece/missing | 439 | `tmp21f1#52`, a fresh temp from a rewritten two-address def. |
+| draw_map | cut/shape | 67 | `tmp3c8`: the trace has an extra pm1 marker at b23. The per-web placer walks blocks outside its re-split's list; see PWOWN. |
+| give_hints | cut/shape | 118 | b153 and b154 are reload carriers: the trace's re-split lists only 0x163 reloads (`_cursor_x#66` and 6 more), the jump and the region marker. The trace's `_cursor_x#3b` takes them into one piece with [5..69] and [155, 160, 165]. The model makes `@9.1` [5..69] and `@9.3` [155..165] and drops the reload blocks. The trace's end markers at 153/154 (0x10725570) also carry `_cursor_x`, so the join comes from how the piece builder treats a predecessor whose only content is the piece's own edge reload. Read 0x10711a56 / run_start 'edge'. |
+| enemy_strategy | passend/missed | 65 | The later-life set; see LATERLIFE. |
+| order_veh | piece/missing | 124 | `_territory#1b0`. Its root is the pass-1 post-pass at b306; see PPBEN. |
+| tour | passend/extra | 42 | The model's walk at `sym23#106` (serve 41) carries two webs: `const 0#df@2.1`, and `tmp76b#11d` via `extra()`'s ebx count rule (n60 1 > c28 - c14 = 0 at t 13431616). Its b83/b85 demand tuples then split the pass. The trace's walk sees the same unflagged demand = regs tuples but makes no marker. `const 0#df@2.1` has the trace piece's R [108..200], but the model's L spans b66-106, where the piece is available from an earlier run. The trace piece starts at an edge reload (65535 in its R), so it is not live at b83/b85. The cause is the pass-2 cut, not liveness: the trace cuts `const 0#df` into `#c7` [108..171, edge] and `#ca` [192, 200]. The model's pass-2 walk marker at b172 is the trace's (same tuple, same 10 webs), but run_start joins [192, 200] with [108..171] through the loop back edge (202 -> 66..107 -> edge block -> 111). The trace puts an edge reload there instead. The first-predecessor join test fails, so the trace's rule is narrower. |
+| goody_box | reg/pick | 61 | `_base_id#8a`. Trace avail is `{edi}`; the model has `{eax, ebx, edi}`. |
+
+The goody_box case (trace avail `{edi}` against the model's `{eax, ebx, edi}`) is a wider gap: carried webs lose registers without a logged holder.
+- Over 6 functions, 13 of 473 carried serves lose a register that no logged commit and no base explains, and 4 more are only partly explained by the base.
+- The lost registers are mostly ebx, sometimes eax/ecx/edx, never esi/edi.
+- That register set is the byte-addressable one, which points at a byte-class exclusion (a neighbour needing an 8-bit register). This is untested.
+- 'One' notes do not separate the losses: 14 of 27 lost registers are noted, and so are 257 of 1215 kept ones.
+
+Scripts: `.opensmacx/work/ef/r1/py/carry*.py`.
+
+## 156 sm: sub_5cae80 exact through an inline success path (VC6 appends inlinee blocks after the caller's body; a tested result keeps ebp unwrapped) (sm r89, 2026-12-08) **[fe decks sm/r1/r89/{ca1-ca5}.py (about 20 structural variants, FE_SLIM=0, lanes 22-25/34-38, TMPDIR on disk); our disassembly with jump targets (sm/r1/r89/ours.py); relchk/argchk; feall --all movie_media.cpp before/after]**
+
+**sub_5cae80 0x005CAE80: 6 -> 0 (fe exact).**
+- §75.7/§149 read the 6 rows as the scheduler putting the shared exit's `xor eax,eax` ahead of the pops. The
+  jump targets say more: in the image the zero returns of the success path (0x5CAEF8, 0x5CAF29, 0x5CB034) jump
+  back to the exit block at 0x5CAECC, which the free path falls into and which sits *before* the success path
+  (0x5CAED3...); only `_endthread` falls into a duplicate exit (0x5CB03F). Ours laid the exit out last
+  (0x1C7), so the free path got its own epilogue copy, scheduled with its `add esp,4` (esp latency: the xor
+  fills the slot ahead of the pops). So the residue is block layout, not the scheduler.
+- VC6 lays the caller's blocks out with the epilogue last and appends an inlinee's blocks after them. Writing
+  the success path (`descriptor->runtime = runtime` .. `_endthread`) as a static inline helper gives the image's
+  layout and the image's exit order on the free path.
+- `else return helper(...);` alone gives 14: VC6 then shrink-wraps ebp (the InterlockedExchange pointer) around the
+  inlined region (`push ebp` at its entry, `pop ebp` in its own exit copies), as GraphicWin::fill's aggregate forms
+  did (§100.33). The split point of the helper (5 positions) does not matter (14), and a whole-body inline gives the
+  base layout (6).
+- `MediaDescriptor *started = helper(...); if (started != 0) return started;` (or a BOOL helper with
+  `if (helper(...)) return descriptor;`) is exact: the tested result keeps the helper's zero returns on the
+  caller's shared exit, so ebp has no wrappable region and is saved at entry.
+- Landed as `media_start_playback` (WORKAROUND(inline), name and signature provisional: the image has no
+  out-of-line copy). relchk 0, argchk 0; feall --all movie_media.cpp: GAINED 5CAE80, nothing lost or moved.
+- Lever (MATCHING_GUIDE candidate): when the image places a function's shared exit in the middle, with a
+  branch target region after it whose returns jump back to it and a duplicated epilogue at the very end, the
+  region after the exit is an inlined body. A `return helper()` shrink-wraps ebp if only that region uses ebp;
+  test the result in the caller instead.
+
+**Screened, no landing (all FE_SLIM=0):**
+- goody_box (2): pads (`int z = 0;` and `if (0) { int z.. = 0; }` blocks) before `other` (case 10) and before
+  case 11's `for (int i ...)`: the two `test` operand orders flip with the function's symbol count, but in
+  disjoint ranges (B pads 428..508: 0x57CAED right; 512..636: 0x57BEF4 right), and a third count-sensitive
+  site (0x57AE2A `lea ecx,[ebx+eax]`) flips wrong at B >= 428; above about 700 symbols the function jumps to
+  ~600 rows. `if (0)` blocks do number their locals (the dead code reaches the numbering).
+- veh_draw (3): 14 spellings of the L330 faction compare (casts, `!(a == b)`, `-`, `^`, volatile): 3-39.
+- TexHeap::configure (5): 17 zero spellings at the in-loop site (`0u`, `&= 0`, `*= 0`, `-= x`, chained,
+  memset, volatile on one or both stores) and three inline wrappers of `shutdown(); return 4;`: best 4
+  (volatile), the const-0 piece survives every form.
+- Console::terraform (2): 20 ABS result spellings (temp, named result, steps as the result, shared `level`
+  across both branches): 2 or 11-42.
+- base_ecology (18): best_index declaration position, dead locals before it, five event_y spellings: 18.
+- polygon (9): store order inside the two ifs (a global store first makes VC6 reload y, but after the store:
+  19-44); volatile re-read with pointer/Vert-local loops: 33-93.
+- sub_5d35b0 (33): stepping `selected` with 1-200 dead locals before it or at the top: 90.
+- sub_5cdd10 (2): `if (0)` locals before left_prev (1-2046): 2 at 1 and 8, otherwise 14-85.
+- Caviar::init (7): volatile stores before the normalise call (to test §149's window-cap reading): 18-32,
+  the after-call order does not move.
+- MonuWin::on_redraw (2): `last` as the function-scope `i` or `j`: 2.

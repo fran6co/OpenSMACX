@@ -1,0 +1,361 @@
+#!/usr/bin/env python3
+"""fidelity.py: one end-to-end fidelity number for the register-allocator replay over a FIXED suite of traced
+functions (ef r87, BACKEND "(next) ef").
+
+The replay is step2.Step2 (passmodel step 1 serving + step 2 pass ends, re-split pieces, the post-pass, revisits)
+run from the first serve of pass 1 with no trace re-seeding (`Step2.run(.., start=0)`): every pass end, cut and
+piece after the first serve is the model's own. Trace data the model still reads (weight tables of trace pieces,
+the trace's conflict edges, statement records, demand-6 tuples) is the model's input, not a restart.
+
+Per function it reports
+  prefix   serves agreeing in order (same piece, same register) from serve 0;
+  first    the first disagreement: serve index, pass, the model's and the trace's piece, and its kind (below);
+  final    final register-assignment agreement: trace register serves whose piece the model also serves with the
+           same register (step2.match_trace from serve 0; pieces matched by label, else by (name, reference
+           blocks)), over all trace register serves;
+  ids      (suite entries with an `ids` log) idsim's free-list replay against the traced piece ids: entities whose
+           simulated id equals the traced id (idorder/idsim, BACKEND 142). This is the trace's own script replayed,
+           not ids of the model's predicted pieces.
+and for the suite: FIDELITY = sum(final ok) / sum(final n) (the number a model rule must not lower), PREFIX = sum of
+prefixes, and the first-disagreement kinds ranked by count (then by summed prefix lost behind them).
+
+First-disagreement kinds (model serve o vs trace serve t at the first index where they differ):
+  reg/avail        same piece, the trace's register is not in the model's available set (exclusion / holder)
+  reg/pick         same piece, the trace's register is available: the colouring choice (score, notes)
+  reg/memory       same piece, the model keeps it in memory (benefit <= 0 or nothing available), the trace does not
+  reg/extra        same piece, the trace keeps it in memory, the model gives it a register
+  passend/missed   the trace's previous serve ended the pass (re-split), the model's did not
+  passend/extra    the model's previous serve ended the pass, the trace's did not
+  order/prio-new   both pieces exist on both sides; a priority differs and the differing piece is a model-made
+                   (cut) piece: the priority rules of a new piece (N_b, edge blocks, two-address cost)
+  order/prio       as above for a trace piece (a re-weighing the model does or does not do)
+  order/tie        same priorities on both sides: the tie key (+0x40) or the candidate id
+  cut/shape        the trace's piece is missing, and the model's cut made other pieces of the same web (the cut
+                   rule: markers, run_start, the batch)
+  piece/missing    the trace's piece is not in the model's worklist at that point (not made by the model's cut,
+                   not inserted, or decided earlier)
+  piece/extra      the model's piece is never served by the trace in that pass (a cut the trace does not make, a
+                   revisit / push the trace does not do)
+
+Suite traces are made from the CURRENT tree with `trace` (tracecorpus of each unit + `step2.py trace` of each
+function, one lane each, in parallel): DIR/tc/<unit>.pkl, DIR/fn/<name>.tr.pkl (the function's tracecorpus entry),
+DIR/fn/<name>.s2.pkl, DIR/meta.json (tree stamp). The run refuses a function whose tracecorpus serves and s2 serves
+differ (traces of different compiles). s2 traces made before pwlog.NSUCC = 16 keep 5 successors per block, which
+drops a switch's later cases (goody_box b53), and before resplit.GF_PREDS = 96 keep 14 predecessors per region
+partition step, which drops a wide join's later edges (tour b299): retrace such a function before comparing.
+
+    uv run python fidelity.py trace DIR --lanes 6-14 [--only NAME,..]     (~10 min; vc6trace lanes, VC6TRACE copies)
+    uv run python fidelity.py run DIR [--quick | --only NAME,..] [--jobs 8] [--env STEP2_X=0 ..] [--json OUT] [--show K]
+    uv run python fidelity.py adopt DIR NAME S2.pkl [--tc UNIT.pkl]        take a trace made by hand (same tree)
+    uv run python fidelity.py diff A.json B.json                           per-function change between two runs
+
+Determinism: the run sets PYTHONHASHSEED=0 (re-exec) so set iteration inside the model is the same every run.
+"""
+import sys, os, json, pickle, argparse, collections, subprocess, time
+H = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, H)
+
+# name, unit, address, decorated symbol. Chosen to span the non-exact functions the G1 work is about (r87):
+# re-split-heavy large functions, the per-web small ones, and the id-order case.
+SUITE = [
+    ('diplomacy_check', 'src/faction.cpp', '0x0053A980', '?diplomacy_check@@YAXHHH@Z'),
+    ('battle_fight', 'src/battle.cpp', '0x00506AF0', '?battle_fight@@YAHHHHHHHPAH@Z'),
+    ('draw_map', 'src/mapwin.cpp', '0x0046A550', '?draw_map@MapWin@@QAEXH@Z'),
+    ('pixel_to_tile', 'src/mapwin.cpp', '0x00463040', '?pixel_to_tile@MapWin@@QAEHHHPAH0@Z'),
+    ('give_hints', 'src/console.cpp', '0x00511BB0', None),
+    ('enemy_strategy', 'src/enemy.cpp', '0x00561080', None),
+    ('order_veh', 'src/orders.cpp', '0x005947C0', None),
+    ('tour', 'src/tutor.cpp', '0x004BC6E0', '?tour@TutWin@@QAEXXZ'),
+    ('goody_box', 'src/goals.cpp', '0x0057A660', '?goody_box@@YAHHH@Z'),
+    ('communicate', 'src/faction.cpp', '0x0054FFD0', '?communicate@@YAXHHH@Z'),
+]
+IDS = {'goody_box'}
+# the fast part of the suite (each under a minute alone) for iterating on a rule; accept a rule on the whole suite
+QUICK = ['diplomacy_check', 'draw_map', 'pixel_to_tile', 'give_hints', 'tour', 'goody_box']          # suite entries that also get an idsim trace (ids column)
+MAIN = os.environ.get('OPENSMACX_MAIN', '/home/fran6co/code/OpenSMACX')
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(H))))
+
+
+def lanes_of(s):
+    out = []
+    for part in s.split(','):
+        lo, _, hi = part.partition('-'); out += list(range(int(lo), int(hi or lo) + 1))
+    return out
+
+
+# ------------------------------------------------------------------ trace
+def _pick_sym(fns, name, sym, s2):
+    if sym and sym in fns: return sym
+    want = [s['name'] for s in s2['serves']] if s2 else None
+    cands = [k for k in fns if name.split('::')[-1] in k]
+    if want is not None:
+        for k in cands:
+            if [s['label'] for s in fns[k]['served']] == want: return k
+    return cands[0] if len(cands) == 1 else None
+
+
+def extract(D, suite):
+    """the function's own tracecorpus entry (DIR/fn/NAME.tr.pkl), so a run loads megabytes, not the unit"""
+    for name, unit, addr, sym in suite:
+        tp = D + '/tc/' + unit.replace('/', '__') + '.pkl'; sp = D + '/fn/%s.s2.pkl' % name
+        if not (os.path.exists(tp) and os.path.exists(sp)): print('missing', name); continue
+        fns = pickle.load(open(tp, 'rb')); s2 = pickle.load(open(sp, 'rb'))
+        k = _pick_sym(fns, name, sym, s2)
+        if k is None: print('no tracecorpus entry for', name); continue
+        pickle.dump(dict(fns[k], sym=k), open(D + '/fn/%s.tr.pkl' % name, 'wb'))
+
+
+def cmd_adopt(a):
+    """take an existing step2 trace (and tracecorpus unit pickle) of the same tree into DIR"""
+    import shutil
+    D = os.path.abspath(a.dir); os.makedirs(D + '/tc', exist_ok=True); os.makedirs(D + '/fn', exist_ok=True)
+    ent = next(x for x in SUITE if x[0] == a.name)
+    if a.tc: shutil.copy(a.tc, D + '/tc/' + ent[1].replace('/', '__') + '.pkl')
+    shutil.copy(a.s2, D + '/fn/%s.s2.pkl' % a.name)
+    extract(D, [ent])
+
+
+def cmd_trace(a):
+    D = os.path.abspath(a.dir); os.makedirs(D + '/tc', exist_ok=True); os.makedirs(D + '/fn', exist_ok=True)
+    only = set(a.only.split(',')) if a.only else None
+    suite = [x for x in SUITE if not only or x[0] in only]
+    lanes = lanes_of(a.lanes)
+    env = dict(os.environ, TMPDIR=os.environ.get('TMPDIR', MAIN + '/build/tmp-fidelity'))
+    os.makedirs(env['TMPDIR'], exist_ok=True)
+    py = ['uv', 'run', 'python']
+    jobs = []
+    for u in sorted({x[1] for x in suite}):
+        jobs.append(('tc', u, py + [H + '/tracecorpus.py', MAIN + '/.opensmacx/work/vc6trace/l%d', u, '--out', D + '/tc']))
+    for name, unit, addr, sym in suite:
+        jobs.append(('s2', name, py + [H + '/step2.py', 'trace', '%d', unit, addr, 'fid_' + name]))
+        if name in IDS:
+            jobs.append(('ids', name, py + [H + '/../vc6trace/idsim.py', 'trace', MAIN + '/.opensmacx/work/vc6trace/l%d', unit, addr, '--tag', 'fidid_' + name]))
+    free = list(lanes); run = []; t0 = time.time()
+    logs = D + '/log'; os.makedirs(logs, exist_ok=True)
+    while jobs or run:
+        while jobs and free:
+            kind, what, cmd = jobs.pop(0); lane = free.pop(0)
+            cmd = [c % lane if '%d' in c else c for c in cmd]
+            e = dict(env, FE_PFX_BASE=str(lane), FE_JOBS='1', VC6TRACE_LANE=str(lane))
+            f = open('%s/%s_%s.log' % (logs, kind, what.replace('/', '_')), 'w')
+            run.append((subprocess.Popen(cmd, cwd=ROOT, env=e, stdout=f, stderr=subprocess.STDOUT), lane, kind, what))
+        time.sleep(2)
+        for r in list(run):
+            if r[0].poll() is not None:
+                run.remove(r); free.append(r[1])
+                print('%6.0fs %s %s lane %d exit %d' % (time.time() - t0, r[2], r[3], r[1], r[0].returncode), flush=True)
+                if r[2] == 's2':
+                    src = MAIN + '/.opensmacx/work/vc6trace/l%d/trace/fid_%s.s2.pkl' % (r[1], r[3])
+                    if os.path.exists(src): os.replace(src, D + '/fn/%s.s2.pkl' % r[3])
+                if r[2] == 'ids':
+                    src = MAIN + '/.opensmacx/work/vc6trace/l%d/trace/fidid_%s.log' % (r[1], r[3])
+                    if os.path.exists(src): os.replace(src, D + '/fn/%s.ids.log' % r[3])
+    extract(D, suite)
+    stamp = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    dirty = subprocess.run(['git', 'status', '--porcelain', '--', 'src'], cwd=ROOT, capture_output=True, text=True).stdout
+    json.dump(dict(head=stamp, src_dirty=dirty.splitlines(), root=ROOT, when=time.strftime('%Y-%m-%d %H:%M')), open(D + '/meta.json', 'w'), indent=1)
+
+
+# ------------------------------------------------------------------ run
+def _key_model(o, made, is_cut, name_of):
+    lb = o['label']
+    if lb in made and is_cut(lb): return (name_of(made[lb]['parent']), frozenset(made[lb]['R']))
+    return lb
+
+
+def _key_trace(tr, i):
+    S = tr['served']; lb = S[i]['label']
+    qs = [b['npass'] for b in tr['blocks'] if b['npass'] <= S[i]['npass'] and lb in b['refs']]
+    if not qs: return lb, lb
+    q = max(qs)
+    return lb, (S[i]['name'], frozenset(int(b['num']) for b in tr['blocks'] if b['npass'] == q and lb in b['refs']) - {65535})
+
+
+def classify(tr, st, made, k):
+    import step2
+    S = tr['served']
+    if k >= len(st) or k >= len(S):
+        return dict(kind='length', detail='model %d serves, trace %d' % (len(st), len(S)))
+    o, t = st[k], S[k]
+    tl, tk = _key_trace(tr, k)
+    ok_ = _key_model(o, made, step2.is_cut, step2.name_of)
+    same = o['label'] == tl or ok_ == tk
+    d = dict(serve=k, npass_model=o['npass'], npass_trace=t['npass'], model=o['label'], trace=tl,
+             reg_model=o['reg'], reg_trace=t['reg'], prio_model=o.get('prio'), prio_trace=t.get('prio'))
+    if k > 0 and bool(st[k - 1].get('split')) != bool(S[k - 1].get('split')):
+        p = st[k - 1]
+        d['kind'] = 'passend/extra' if p.get('split') else 'passend/missed'
+        d['at'] = '%s (pass %d)' % (S[k - 1]['label'], S[k - 1]['npass'])
+        if p.get('split'):
+            d['why'] = ('starve ' + ','.join(p.get('starved') or [])) if p.get('starved') else ('walk' if p.get('walk') else ('revisit' if p.get('revisit') else 'batch'))
+        return d
+    if same:
+        if t['reg'] is None: d['kind'] = 'reg/extra'
+        elif o['reg'] is None: d['kind'] = 'reg/memory'
+        elif t['reg'] in (o.get('avail') or ()): d['kind'] = 'reg/pick'
+        else: d['kind'] = 'reg/avail'
+        d['avail_model'] = list(o.get('avail') or ()); d['avail_trace'] = list(t.get('avail') or ())
+        return d
+    # different pieces: where does each side serve the other's piece in this pass?
+    p = t['npass']
+    m_of_t = next((j for j in range(k, len(st)) if st[j]['npass'] == p and (st[j]['label'] == tl or _key_model(st[j], made, step2.is_cut, step2.name_of) == tk)), None)
+    t_of_o = None
+    for j in range(k, len(S)):
+        if S[j]['npass'] != p: continue
+        a_, b_ = _key_trace(tr, j)
+        if a_ == o['label'] or b_ == ok_: t_of_o = j; break
+    earlier = any(st[j]['label'] == tl for j in range(k))
+    if m_of_t is None:
+        # the model cut the same web into other pieces: a cut-shape fact (pieces of the trace piece's web name made at
+        # this pass's cut, with their reference blocks against the trace piece's)
+        nm = t['name']
+        def cutpass(lb):   # the pass whose end made a model piece (label web@P.n)
+            try: return int(lb.rsplit('@', 1)[1].split('.')[0])
+            except (IndexError, ValueError): return None
+        born = min([b['npass'] for b in tr['blocks'] if tl in b['refs']] or [p])
+        same_web = [j for j in range(k, len(st)) if step2.is_cut(st[j]['label']) and st[j]['label'] in made
+                    and step2.name_of(made[st[j]['label']]['parent']) == nm and (st[j]['npass'] == p or cutpass(st[j]['label']) == born - 1)]
+        if same_web:
+            d['kind'] = 'cut/shape'
+            d['why'] = 'model %s vs trace %s' % (' '.join('%s%s' % (st[j]['label'], sorted(made[st[j]['label']]['R'])) for j in same_web[:3]),
+                                                 sorted(tk[1]) if isinstance(tk, tuple) else tk)
+        else:
+            d['kind'] = 'piece/missing'; d['why'] = 'decided earlier' if earlier else ('model has no such piece' if not any(x['label'] == tl for x in st) else 'served in another pass')
+        return d
+    if t_of_o is None:
+        d['kind'] = 'piece/extra'; d['why'] = 'model-made' if step2.is_cut(o['label']) else 'trace piece served elsewhere'
+        return d
+    pm_t, pt_o = st[m_of_t].get('prio'), S[t_of_o].get('prio')
+    d['prio_model_of_trace'] = pm_t; d['prio_trace_of_model'] = pt_o
+    if pm_t == t.get('prio') and pt_o == o.get('prio'):
+        d['kind'] = 'order/tie'
+    else:
+        diff = o['label'] if pt_o != o.get('prio') else tl
+        d['kind'] = 'order/prio-new' if step2.is_cut(diff) or step2.is_cut(o['label']) else 'order/prio'
+        d['piece'] = diff
+    return d
+
+
+def run_one(D, name, show):
+    import step2
+    t0 = time.time()
+    tp, sp = D + '/fn/%s.tr.pkl' % name, D + '/fn/%s.s2.pkl' % name
+    if not (os.path.exists(tp) and os.path.exists(sp)): return dict(name=name, error='no traces')
+    tr = pickle.load(open(tp, 'rb')); s2 = pickle.load(open(sp, 'rb'))
+    S = tr['served']
+    if [s['label'] for s in S] != [s['name'] for s in s2['serves']]:
+        return dict(name=name, error='tracecorpus and s2 serves differ (%d / %d): different compiles' % (len(S), len(s2['serves'])))
+    M = step2.Step2(tr, s2)
+    try:
+        st = M.run(1 << 20, start=0)
+    except Exception as e:
+        import traceback
+        return dict(name=name, error='replay: %r' % e, tb=traceback.format_exc()[-1500:])
+    made = M._made
+    k = 0
+    while k < min(len(st), len(S)):
+        o, t = st[k], S[k]
+        tl, tk = _key_trace(tr, k)
+        if not ((o['label'] == tl or _key_model(o, made, step2.is_cut, step2.name_of) == tk) and o['reg'] == t['reg']): break
+        if bool(o.get('split')) != bool(t.get('split')): k += 1; break
+        k += 1
+    prefix = k
+    exact = prefix == len(S) == len(st)
+    # (a serve that agrees but ends the pass on one side only counts in the prefix; the pass end is the disagreement
+    # classified at the next serve)
+    first = None if exact else classify(tr, st, made, prefix)
+    ok, bad, miss, bads, misses = step2.match_trace(tr, s2, st, made, 0)
+    r = dict(name=name, sym=tr.get('sym'), serves=len(S), model_serves=len(st), passes=max(s['npass'] for s in S),
+             prefix=prefix, first=first, final_ok=ok, final_n=ok + bad + miss, final_bad=bad, final_miss=miss,
+             secs=round(time.time() - t0, 1))
+    if show:
+        r['window'] = []
+        for j in range(max(0, prefix - 2), min(max(len(st), len(S)), prefix + show)):
+            o = st[j] if j < len(st) else {}; t = S[j] if j < len(S) else {}
+            r['window'].append('%4d | P%-3s %-30s %-5s %6s %s | P%-3s %-30s %-5s %6s %s' % (
+                j, o.get('npass'), str(o.get('label'))[:30], o.get('reg'), o.get('prio'), 'S' if o.get('split') else ' ',
+                t.get('npass'), str(t.get('label'))[:30], t.get('reg'), t.get('prio'), 'S' if t.get('split') else ' '))
+    il = D + '/fn/%s.ids.log' % name
+    if os.path.exists(il):
+        sys.path.insert(0, os.path.dirname(H) + '/vc6trace')
+        import idsim as IS
+        m = IS.Model(il); sid, _ = m.replay()
+        ents = [e for e in m.ents if e.tid]
+        r['ids_ok'] = sum(1 for e in ents if sid.get(e.idx) == e.tid); r['ids_n'] = len(ents)
+    return r
+
+
+def cmd_run(a):
+    if os.environ.get('PYTHONHASHSEED') != '0':
+        os.environ['PYTHONHASHSEED'] = '0'
+        os.execv(sys.executable, [sys.executable] + sys.argv)
+    for kv in a.env or ():
+        k, _, v = kv.partition('='); os.environ[k] = v
+    D = os.path.abspath(a.dir)
+    only = a.only.split(',') if a.only else (QUICK if a.quick else [x[0] for x in SUITE])
+    if not a.with_communicate and not a.only: only = [n for n in only if n != 'communicate']
+    from concurrent.futures import ProcessPoolExecutor
+    t0 = time.time()
+    # the slow replays first (serves), so the pool's wall time is the slowest one's
+    def size(n):
+        try: return os.path.getsize(D + '/fn/%s.s2.pkl' % n)
+        except OSError: return 0
+    order = sorted(only, key=lambda n: -size(n))
+    with ProcessPoolExecutor(a.jobs) as ex:
+        got = dict(zip(order, ex.map(run_one, [D] * len(order), order, [a.show] * len(order))))
+    res = [got[n] for n in only]
+    tot_ok = sum(r.get('final_ok', 0) for r in res); tot_n = sum(r.get('final_n', 0) for r in res)
+    pre = sum(r.get('prefix', 0) for r in res); ns = sum(r.get('serves', 0) for r in res)
+    kinds = collections.Counter(); lost = collections.Counter()
+    print('%-16s %6s %7s %12s %8s  %s' % ('function', 'serves', 'prefix', 'final', 'ids', 'first disagreement'))
+    for r in res:
+        if 'error' in r:
+            print('%-16s ERROR %s' % (r['name'], r['error'])); continue
+        f = r['first']
+        if f:
+            kinds[f['kind']] += 1; lost[f['kind']] += r['serves'] - r['prefix']
+            fd = '%s @%d P%s: model %s %s / trace %s %s' % (f['kind'], f.get('serve', -1), f.get('npass_trace'), f.get('model'), f.get('reg_model'), f.get('trace'), f.get('reg_trace'))
+            if f.get('piece'): fd += ' [prio of %s]' % f['piece']
+            if f.get('why'): fd += ' (%s)' % f['why']
+        else: fd = 'exact'
+        print('%-16s %6d %7d %5d/%-6d %8s  %s' % (r['name'], r['serves'], r['prefix'], r['final_ok'], r['final_n'],
+              '%d/%d' % (r['ids_ok'], r['ids_n']) if 'ids_n' in r else '-', fd))
+        for w in r.get('window', ()): print('      ' + w)
+    print()
+    print('FIDELITY %.4f  (%d/%d final register assignments)   PREFIX %d/%d serves   (%.0f s)' % (
+        tot_ok / tot_n if tot_n else 0, tot_ok, tot_n, pre, ns, time.time() - t0))
+    print('first-disagreement kinds:', ', '.join('%s %d (%d serves behind)' % (k, v, lost[k]) for k, v in sorted(kinds.items(), key=lambda kv: (-kv[1], -lost[kv[0]]))))
+    if a.json:
+        json.dump(dict(fidelity=tot_ok / tot_n if tot_n else 0, final_ok=tot_ok, final_n=tot_n, prefix=pre, serves=ns,
+                       env=a.env or [], kinds=dict(kinds), functions=res), open(a.json, 'w'), indent=1, default=str)
+
+
+def cmd_diff(a):
+    A = {r['name']: r for r in json.load(open(a.a))['functions']}; B = {r['name']: r for r in json.load(open(a.b))['functions']}
+    for n in A:
+        x, y = A[n], B.get(n, {})
+        if 'error' in x or 'error' in y: print(n, 'error'); continue
+        print('%-16s prefix %5d -> %-5d final %5d -> %-5d  %s -> %s' % (n, x['prefix'], y['prefix'], x['final_ok'], y['final_ok'],
+              (x['first'] or {}).get('kind'), (y['first'] or {}).get('kind')))
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sp = ap.add_subparsers(dest='cmd')
+    t = sp.add_parser('trace'); t.add_argument('dir'); t.add_argument('--lanes', required=True); t.add_argument('--only')
+    r = sp.add_parser('run'); r.add_argument('dir'); r.add_argument('--only'); r.add_argument('--jobs', type=int, default=8)
+    r.add_argument('--env', action='append'); r.add_argument('--json'); r.add_argument('--show', type=int, default=0)
+    r.add_argument('--quick', action='store_true', help='the fast six only (QUICK)')
+    r.add_argument('--with-communicate', action='store_true', help='communicate is in the suite but slow; off by default')
+    o = sp.add_parser('adopt'); o.add_argument('dir'); o.add_argument('name'); o.add_argument('s2'); o.add_argument('--tc')
+    d = sp.add_parser('diff'); d.add_argument('a'); d.add_argument('b')
+    a = ap.parse_args()
+    if a.cmd == 'trace': cmd_trace(a)
+    elif a.cmd == 'run': cmd_run(a)
+    elif a.cmd == 'diff': cmd_diff(a)
+    elif a.cmd == 'adopt': cmd_adopt(a)
+    else: ap.print_help()
+
+
+if __name__ == '__main__':
+    main()

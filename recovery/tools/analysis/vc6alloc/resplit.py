@@ -59,7 +59,7 @@ def _nodes(r, n=2):
 # gf's predecessor records: the first GF_PREDS nodes of [block+8] (node+8 = block, node+4 = next). Four were too few:
 # a join with more predecessors lost its later edges (enemy_strategy's b246 has 10), so the marker step (region_markers
 # in Predict.regions) and region_rule missed them (w3k r4, BACKEND 102.23). 14 is the marker hooks' depth (104.16).
-GF_PREDS = 14
+GF_PREDS = 96   # 14 cut tour's b299 (a return block with ~40 predecessors; the trace's end markers at b238-298 missing), ef r87
 
 
 def _pred(i):

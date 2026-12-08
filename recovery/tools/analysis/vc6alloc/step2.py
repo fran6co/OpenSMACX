@@ -65,6 +65,12 @@ class Step2(Predict):
         # boundary when the stepping starts; P None makes the R pieces memory (benefit <= 0), any other P leaves their
         # order to the stepping (their own priority)
         self.dsplit = list((deltas or {}).get('split', ()))
+        # deltasearch `block` (R taken from the piece by a value the trace lacks: an added reference / holder) and
+        # `unnote` (a neighbour note, or with deltasearch.OWN + R the piece's own copy preference, gone: a copy
+        # removed) as (label, R) / (label, who); ef r87, the IL-edit kinds of the step-2 inverse
+        self.dblock = collections.defaultdict(set); self.dunnote = collections.defaultdict(set)
+        for lb, r in (deltas or {}).get('block', ()): self.dblock[lb].add(r)
+        for lb, who in (deltas or {}).get('unnote', ()): self.dunnote[lb].add(who)
         self._force = {}
         self.nblocks = len({int(b['num']) for b in tr['blocks']} - {65535})
         self.flat = [t for sv in s2['col'][1] for t in sv]
@@ -78,6 +84,21 @@ class Step2(Predict):
                 self.D.setdefault(g['t'], g['serve'])
                 if 'c28' in g: self.G.setdefault(g['t'], (g['c14'], g['c28']))
         self.flagged = set()
+        self._ins = {}       # label -> (insertion batch, place in it) for the tie order (_tieid)
+        if os.environ.get('STEP2_CLSNOTE', '1') == '1':
+            # a web's initial set (passmodel.conflicts) is its set after its first commit plus that serve's register;
+            # when the same serve noted the web down to one other register ('one' note), the web never had the serve's
+            # register: give_hints _cursor_y#127, born at the pass-1 cut, first committed at serve 34 (_y#54 ebx, left
+            # {edi}) with the note ('one', _cursor_y#127, edi): its set was {edi}, not {ebx, edi}; with ebx the model
+            # gave _y#54 edi (ef r87)
+            first = {}
+            for i, sv in enumerate(self.serves):
+                for w in sv['webs']: first.setdefault(w, i)
+            for i, s in enumerate(self.S):
+                if i >= len(self.serves): break
+                for kind, who, r, v in s.get('nb') or ():
+                    if kind == 'one' and first.get(who) == i and r != self.serves[i]['reg'] and r in self.cls.get(who, ()):
+                        self.cls[who] = {r}
         self.tconf = set(); self.tlabels = set()
         for k_, sv in enumerate(self.serves):
             a_ = sv['label']; self.tlabels.add(a_)
@@ -179,6 +200,7 @@ class Step2(Predict):
                     sts = u_
                 stm[ptr] = sts; succ[ptr] = list(sc); T0[ptr] = set(T); num[ptr] = b
                 if first: order.append(ptr)
+            if first: self._stm_own = set(order) if q == p else None
             first = False
         # blocks only other re-splits walked: after the chosen one's list, in block order
         rest = sorted((p_ for p_ in stm if p_ not in order), key=lambda x: (num[x], x))
@@ -192,7 +214,25 @@ class Step2(Predict):
 
     # -- webs
     def tuples(self, w, p):
-        if w in self._made: return self._made[w]['tuples']
+        if w in self._made:
+            m = self._made[w]
+            if m.get('RL') and os.environ.get('STEP2_RLTUPLE', '1') == '1':
+                # the edge reload the piece gets at the end of a one-successor predecessor (run_start 'edge' start,
+                # STEP2_RELOADS) is a reference of the piece at the next re-split: the 0x163 tuple of its name at that
+                # block's end in the current records (diplomacy_check const 512#8: the pass-11 cut's reload in b169;
+                # the pass-12 cut makes [169, 172, 217] of it, without the reload the [172, 217] run was lost; ef r87)
+                stm, succ, order, T0, num = self.stm_at(p)
+                key = (p, id(stm))
+                if m.get('_rlk') != key:
+                    nm = name_of(w); add = set()
+                    for ptr in order:
+                        if num.get(ptr) not in m['RL']: continue
+                        for st in stm.get(ptr, ()):
+                            if st['op'] == 0x163 and any(o['kind'] == 1 and o['ck'] == 2 and name_of(o.get('label') or '') == nm for o in st['dst']):
+                                add.add(st['t'])
+                    m['_rlk'] = key; m['_rlt'] = m['tuples'] | add
+                return m['_rlt']
+            return m['tuples']
         x = self.L.web(w, p - 1)
         return {t for b, t, kd in x[1]['refs']} if x else set()
 
@@ -241,12 +281,24 @@ class Step2(Predict):
         return o['kind'] == 1 and o['ck'] == 2 and o.get('label') and name_of(o['label']) == nm
 
     def _rem(self, lb, p):
+        x = self._rem0(lb, p)
+        if lb in self.dblock: x -= self.dblock[lb]   # (on every call: the set may be cached before the stepping)
+        return x
+
+    def _rem0(self, lb, p):
         """Predict._rem, except for a trace web the trace never served: its logged initial set (fixed and hard
         registers already out), less the registers of the decided pieces that took them from it (the trace's commit
         lists for its pieces, Live for predicted ones)"""
         j = self.F.lab2i.get(lb)
         if lb in self.rem: return self.rem[lb]
-        if (j is None or not self.S[j]['reg']) and lb in self.cls:
+        # a trace web whose register serve belongs to a later life of its id (inserted into the worklist again after
+        # this pass, before that serve) is a web the trace never served in this life: its own logged set, not that
+        # later serve's (enemy_strategy sym2a#192: inserted at passes 5 and 58, served at 58 with five registers; at
+        # pass 5 the commits left it {esi} and _region#5b's esi starved it, a pass end; ef r87, STEP2_LATERLIFE=0
+        # restores)
+        later = j is not None and self.S[j]['reg'] and lb in self.cls and os.environ.get('STEP2_LATERLIFE', '0') == '1' \
+            and any(p < q <= self.S[j]['npass'] for q in (self.s2.get('ins') or {}).get(lb, ()))
+        if (j is None or not self.S[j]['reg'] or later) and lb in self.cls:
             # a reused id (cut at pass q, alive again after it): its own logged set and commits are the ones after q,
             # the earlier ones are the old web's (draw_map const 0#21: the pass-5 commit of _old_y#f took ebx from the
             # old web; the pass-7 web still has ebx and _dy#1c starves it; g1d r1)
@@ -483,7 +535,11 @@ class Step2(Predict):
             if not e or ptr is None: continue
             W = self._c56(stm[ptr][i], P, p)
             if W is None: continue
-            if len(walk) > 1:
+            # STEP2_PPBEN=1: the benefit test for a lone marker too (order_veh pass 1 b306: the model turns _faction#c3
+            # (benefit 698) into memory and drops 29 webs from the marker, the trace cuts them, _territory#ad among them;
+            # order_veh 477 -> 497 but diplomacy_check 209 -> 162 (its pass-1 traced transform, W benefit > 0), suite
+            # 2420 -> 2388: rejected, off; ef r87)
+            if len(walk) > 1 or os.environ.get('STEP2_PPBEN', '0') == '1':
                 if (self.benefit(W, p) or 0) > 0: continue
             else:
                 R = [w for w in R if w not in e]
@@ -587,7 +643,15 @@ class Step2(Predict):
                 regof = lambda o: self._regof(own, o)
                 swt = {b: [dict(st, src=[dict(o, _t=st['t']) for o in st['src']], dst=[dict(o, _t=st['t']) for o in st['dst']]) for st in sts] for b, sts in sm.items()}
                 carries0 = lambda st: st.get('_c') or (tw is not None and st['mk'] is not None and has(st, tw))
-                mk = perweb_rule(wid, self._class(w), order, swt, succ, T0, carries0, flags=0, regof=regof)
+                po = order
+                if os.environ.get('STEP2_PWOWN', '0') == '1' and getattr(self, '_stm_own', None):
+                    # the placer walks the blocks of its own re-split's list only: a successor outside it is no block
+                    # to push (draw_map pass 9, tmp3c8#1e: b18's successor b19 is in no record of that re-split; the
+                    # model's list, filled from other re-splits, walked 19 -> 21 -> 23 with ebx free and lost the
+                    # trace's pm1 at b23; ef r87). Suite: draw_map prefix 67 -> 82, PREFIX 1128 -> 1143, but final
+                    # 2420 -> 2412 (battle_fight 614 -> 608, order_veh 477 -> 475, tour 144 -> 143): rejected, off
+                    po = [pt for pt in order if pt in self._stm_own]
+                mk = perweb_rule(wid, self._class(w), po, swt, succ, T0, carries0, flags=0, regof=regof)
                 for kind, pt, t in mk:
                     mark(pt, t if kind in ('pm1', 'pm3') else None, True)
                 self.events.append((p, 'perweb', w, [(k_, num[pt]) for k_, pt, t in mk]))
@@ -621,6 +685,20 @@ class Step2(Predict):
         return Predict.benefit(self, lb, p)
 
     def _pick(self, lb, av, nb, p):
+        i = self.F.lab2i.get(lb)
+        if lb not in self.dunnote or i is None: return self._pick0(lb, av, nb, p)
+        t = self.S[i]; sc = collections.Counter(t.get('score') or {}); own = dict(t['own']); nbs = []
+        for kind, who, r, v in t['nb']:
+            if who in self.dunnote[lb]: sc[r] -= v * (100 if kind == 'one' else 1)
+            else: nbs.append((kind, who, r, v))
+        for w in self.dunnote[lb]:
+            if w.startswith('@own:') and w[5:] in own: sc[w[5:]] += own.pop(w[5:])
+            elif w.startswith('@copy:'): r = w[6:]; own[r] = own.get(r, 0) + 1; sc[r] -= 1   # an added copy (ef r87)
+        self.S[i] = dict(t, score=dict(sc) if t.get('score') is not None else None, own=own, nb=nbs)
+        try: return self._pick0(lb, av, nb, p)
+        finally: self.S[i] = t
+
+    def _pick0(self, lb, av, nb, p):
         """Predict._pick; for a piece the trace served, a neighbour newly down to one register only counts when the
         trace's own set for it at that serve was larger: one the trace logged with the same single register and did
         not note is not counted by the scoring (diplomacy_check tmp10cd#151, pass 3: four ?DiploScratch globals at
@@ -641,6 +719,18 @@ class Step2(Predict):
             if tl is not None and len(tl) == 1 and self._rem(w, p) == tl: continue
             keep.append(w)
         return Predict._pick(self, lb, av, keep, p)
+
+    def _tieid(self, lb):
+        """the order at equal priority and tie key (STEP2_TIEID, ef r87): a batch enters the worklist in ascending id
+        and an equal entry goes in front of the ones already there, so the later insertion is served first and inside
+        one insertion the higher id (idsim rule 6). pixel_to_tile pass 7: sym23#26, #24, #23 at priority 10, key 22
+        (the pass-6 cut's pieces). A model-made piece has no id: its place in the cut's piece list stands in (pieces
+        are created in ascending parent id)"""
+        if os.environ.get('STEP2_TIEID', '1') != '1': return ()
+        b, k = self._ins.get(lb, (0, 0))
+        if is_cut(lb) or '#' not in lb: return (-b, -k)
+        try: return (-b, -int(lb.rsplit('#', 1)[1], 16))
+        except ValueError: return (-b, -k)
 
     def _key(self, lb):
         """the worklist tie-break ([cand+0x40]) at equal priority: a label the trace served has its own key (draw_map
@@ -817,6 +907,7 @@ class Step2(Predict):
                     # _att_faction#3a's 13 predicted edge reloads, the trace has 2)
                     pass
                 else: NE += 1; NEB.append((num.get(p_, 65535), num.get(b_, 65535)))
+            self._made[lb]['RL'] = set(RL)
             out.append(dict(label=lb, parent=w, R=R, L=Lb, refs=rr, trefs=tr_, RL=RL, NE=NE, NEB=NEB))
         # references gone to memory inside a piece's span stay the piece's (weight 0; the trace lists them in its R)
         inpc = set().union(*[pc['R'] | pc['L'] for pc in out]) if out else set()
@@ -1407,7 +1498,7 @@ class Step2(Predict):
             self.alive = alive
         while p <= last_pass:
             order = sorted(work, key=lambda lb: (-(self.prio(lb, p) if self.prio(lb, p) is not None else -10 ** 6),
-                                                 -self._key(lb)))
+                                                 -self._key(lb)) + self._tieid(lb))
             trig = None
             if revisit:
                 order = self._requeue([lb for lb in order if lb not in self.flag40], [lb for lb in order if lb in self.flag40], p)
@@ -1507,6 +1598,12 @@ class Step2(Predict):
                 break
             cut = set(trig[1]) | set(trig[3])
             carried_over = [lb for lb in order if lb not in decided and lb not in cut]
+            if os.environ.get('STEP2_DEDUPWORK', '1') == '1':
+                # a first no-register visit is requeued flagged while its served place stays in `order`: carried over
+                # twice it was visited twice at the next pass (pixel_to_tile pass 8: _tile_x#29 first-visited again
+                # at its pass-7 priority, then revisited; the trace revisits it once, at -10). The worklist holds a
+                # piece once (ef r87)
+                carried_over = list(dict.fromkeys(carried_over))
             self._part = p - 1
             rev = bool(out and out[-1].get('revisit')) and os.environ.get('STEP2_REVCUT', '1') == '1'
             if rev:
@@ -1550,6 +1647,8 @@ class Step2(Predict):
                     and len(xs) == 2 and len(ds) == 1 and ds[0][0] != 0 and ds[0][3] is None and all(x[2] not in (355, 356) for x in xs) and \
                     all(x[2] in (0x2f, 0x33) for x in xs if not x[1])
             work = carried_over + [pc['label'] for pc in pieces if not (loneq and lone_(pc))]
+            self._insb = getattr(self, '_insb', 0) + 1
+            for k_, pc in enumerate(pieces): self._ins[pc['label']] = (self._insb, k_)
             alive = (alive - cut) | {pc['label'] for pc in pieces}
             self.alive = alive
             p += 1
@@ -1583,8 +1682,9 @@ class Replay2:
         S = self.S
         dprio = dict(st.prio); dben = {i: -S[i]['benefit'] for i in st.drop}
         spl = sorted(getattr(st, 'split', ()) or (), key=repr)
-        touched = set(dprio) | set(dben) | {i for i, R, P in spl}
-        key = (tuple(sorted(dprio.items())), tuple(sorted(dben.items())), tuple(spl))
+        blk = sorted(getattr(st, 'block', ()) or ()); unn = sorted(getattr(st, 'unnote', ()) or ())
+        touched = set(dprio) | set(dben) | {i for i, R, P in spl} | {i for i, r in blk} | {i for i, w in unn}
+        key = (tuple(sorted(dprio.items())), tuple(sorted(dben.items())), tuple(spl), tuple(blk), tuple(unn))
         if key in self.cache: return self.cache[key]
         if not touched:
             P0 = 1
@@ -1593,7 +1693,8 @@ class Replay2:
             P0 = min(self.F.born[i] for i in touched)
         i0 = self.first.get(P0, 0)
         M = Step2(self.tr, self.s2, dict(E={}, dprio=dprio, dben=dben, new=[],
-                                         split=[(S[i]['label'], tuple(R), P) for i, R, P in spl]))
+                                         split=[(S[i]['label'], tuple(R), P) for i, R, P in spl],
+                                         block=[(S[i]['label'], r) for i, r in blk], unnote=[(S[i]['label'], w) for i, w in unn]))
         try:
             step = M.run(1 << 20, start=i0)
         except Exception:
@@ -1663,6 +1764,14 @@ def cmd_solve(a):
                 need = DS.eff(F_, st, y) - DS.eff(F_, st, x) + (0 if F_.S[x]['key'] > F_.S[y]['key'] else 1)
                 if need > 0:
                     out.add(('prio', x, need)); out.add(('prio', y, -need))
+        if 'copy' in keep:
+            # the IL edit "add a copy": the piece gains a copy preference for the image's register (a tie-level
+            # score term; ef r87)
+            for i in dis:
+                R = tgt_.get(i)
+                if R and F_.S[i]['reg'] and R != reg.get(i) and (i, DS.COPY + R) not in st.unnote:
+                    out.add(('unnote', i, DS.COPY + R))
+        if 'prio' in keep:
             for i in dis:   # the target over / under the trigger of its own and the previous worklist
                 P = F_.S[i]['npass']
                 for q in (P - 1, P):
@@ -1682,7 +1791,8 @@ def cmd_solve(a):
         # what the delta set does to the pass ends: the re-splits whose trigger or cut set differ from the trace
         P0 = min(F.born[i] for k, i, v in st.items())
         M = Step2(tr, s2, dict(E={}, dprio=dict(st.prio), dben={i: -F.S[i]['benefit'] for i in st.drop}, new=[],
-                               split=[(F.S[i]['label'], tuple(R), P) for i, R, P in st.split]))
+                               split=[(F.S[i]['label'], tuple(R), P) for i, R, P in st.split],
+                               block=[(F.S[i]['label'], r) for i, r in st.block], unnote=[(F.S[i]['label'], w) for i, w in st.unnote]))
         step = M.run(1 << 20, start=rp.first.get(P0, 0))
         base = Step2(tr, s2); step0 = base.run(1 << 20, start=rp.first.get(P0, 0))
         ends = lambda xs: [(o['npass'], o['label'], tuple(sorted(o.get('starved') or ())), len(o.get('walk') or ())) for o in xs if o['split']]

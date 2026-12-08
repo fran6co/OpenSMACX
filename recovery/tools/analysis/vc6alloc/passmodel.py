@@ -1688,6 +1688,16 @@ class Predict:
         for st, _ in res:   # a visited record's successors outside the partition: from the merged edge lists
             for y, ps in G['po'].items():
                 if st['b'] in ps and y not in rs[st['b']]: rs[st['b']].append(y)
+        if os.environ.get('STEP2_RSUCC', '1') == '1' and hasattr(self, 'stm_at'):
+            # the block's own successor list ([B+0xc], the splitter's block records): a successor no partition record
+            # names (the return block) is a foreign neighbour too, so a block that leaves only to it gets its end
+            # marker (give_hints pass 9: b10, 14, 19, 23, 67, ... -> the exit block; the traced 0x107255d1 markers;
+            # ef r87)
+            try: sc_ = self.stm_at(part + 1)[1]
+            except ValueError: sc_ = {}
+            for st, _ in res:
+                for y in sc_.get(st['b'], ()):
+                    if y is not None and y not in rs[st['b']]: rs[st['b']].append(y)
         mk = region_markers(recreg, rp, [st['b'] for st, d in res if not d], rs)
         num = lambda r: G['num'].get(r, r[1] if isinstance(r, tuple) else None)
         def reals(r, nxt, seen):

@@ -189,6 +189,7 @@ def synth_base(F, i):
     return base
 
 
+COPY = '@copy:'   # (step2 solve) an unnote of this prefix + R: the piece GAINS an own copy preference for R (add a copy)
 OWN = '@own:'   # an unnote of this prefix + R: the piece's own copy preference for R is dropped (unown)
 
 
@@ -885,6 +886,9 @@ def own_partners(F, i, R, extra=None):
 
 def read_unnote(F, i, who):
     S = F.S
+    if who.startswith(COPY):
+        return 'gains a copy preference for %s (+1, step2 solve only): an added copy between it and a value coloured %s ' \
+               'next to its range (IL edit "add a copy"; ef r87)' % (who[len(COPY):], who[len(COPY):])
     if who.startswith(OWN):
         R = who[len(OWN):]
         ps = own_partners(F, i, R)

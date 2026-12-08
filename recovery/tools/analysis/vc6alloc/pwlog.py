@@ -42,10 +42,20 @@ def oplist(head):
     return ' '.join(out)
 
 
+NSUCC = 16   # successor list nodes read per block: 5 truncated goody_box's switch blocks (b53: 5 of its cases; ef r87)
+
+
+def succs(p, n):
+    out = []
+    for i in range(n):
+        out.append('[%s+c]' % p); p = '[%s]' % p
+    return ' '.join(out)
+
+
 HOOKS = [
     'st 23fa3 - edi [edi+4] [edi+8] [edi+10] ' + nodes('[edi+14]', 4) + ' '
     + oplist('[edi+18]') + ' ' + oplist('[edi+1c]'),
-    'sb 23dd1 - ecx [ecx+8] [[[ecx+8]+8]+8] [[[[ecx+8]+8]+4]+8] [[[[[ecx+8]+8]+4]+4]+8] [[[[[[ecx+8]+8]+4]+4]+4]+8] [[[[[[[ecx+8]+8]+4]+4]+4]+4]+8] [[[[[[[[ecx+8]+8]+4]+4]+4]+4]+4]+8] [[ecx+8]+6c] ' + nodes('[[ecx+8]+24]') + ' [[[ecx+8]+c]+c] [[[[ecx+8]+c]]+c] [[[[[ecx+8]+c]]]+c] [[[[[[ecx+8]+c]]]]+c] [[[[[[[ecx+8]+c]]]]]+c]',
+    'sb 23dd1 - ecx [ecx+8] [[[ecx+8]+8]+8] [[[[ecx+8]+8]+4]+8] [[[[[ecx+8]+8]+4]+4]+8] [[[[[[ecx+8]+8]+4]+4]+4]+8] [[[[[[[ecx+8]+8]+4]+4]+4]+4]+8] [[[[[[[[ecx+8]+8]+4]+4]+4]+4]+4]+8] [[ecx+8]+6c] ' + nodes('[[ecx+8]+24]') + ' ' + succs('[[ecx+8]+c]', NSUCC),
     'pd 2561a - ' + nodes('edx') + ' [ecx+1c] ' + T.cand('ecx'),
     'pb 2588b - [ecx+1c] edx [[edx+6c]] [esp+8] ' + nodes('[esp+4]') + ' [edx+6c]',
     'pu 25941 - ebp ' + nodes('esi'),
@@ -118,7 +128,7 @@ def parse(log):
         elif name == 'resplit': cur['split'] = True
         elif name == 'sb':
             b = (v[8] or 0) & 0xffff; bnum[v[1]] = b
-            succ = [x for x in v[13:18] if x]
+            succ = [x for x in v[13:13 + NSUCC] if x]
             cur['blocks'].append((b, v[1], regs(v[9:13]), succ)); blk = cur['stm'].setdefault((b, v[1]), [])
         elif name == 'st' and blk is not None:
             t, op, b8, b10 = v[0:4]
