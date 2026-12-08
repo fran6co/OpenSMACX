@@ -154,7 +154,10 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     // scan 0..127 (L1998) an l_b4 web: the image keeps them in l_44's [ebp-0x44]
     // and l_b4's [ebp-0xb4] homes.
     int fac_id;     // facility loop index (was l_20)
-    int tally;      // one image home (rolesplit 2026-11-26): the project/region scan index (L489-788, was an i web), then the resource-bit tiles in the radius (was l_78)
+    int tally;      // the resource-bit tiles in the radius (was l_78); image home [ebp-0x78]
+    // WORKAROUND(decl): the project/region scan index (L509-L816, was an i web, merged into tally by the
+    // 2026-11-26 rolesplit) is its own name again, packed into tally's [ebp-0x78] home (rolesplit r81).
+    int scan_id;
     // One image home (rolesplit 2026-11-26): the facilities' governor priority
     // mask (was l_24) and the project rival-faction loop.
     // PARKED (w4 r73-74): the slot replay wants need +4 counts. The image emits
@@ -239,10 +242,13 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int l_5c;
     int l_58;
     int l_54;
+    int l_54b;  // WORKAROUND(decl): the stand-down threshold (L1818..L1909), its own name packed into l_54's [ebp-0x54] home (one name with l_54 outranks it: rolesplit r81)
     int l_50;
     int l_4c;
     int l_48;
+    int l_48b;  // WORKAROUND(decl): the air-superiority case's air count then base state (L1364..L1775), packed into l_48's [ebp-0x48] home (rolesplit r81)
     int l_44;
+    int l_44b;  // WORKAROUND(decl): the formers count and the stolen-data sum (L1742..L1944), packed into l_44's [ebp-0x44] home (rolesplit r81)
     int l_40;
     int l_3c;
     int l_38;
@@ -506,13 +512,13 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     // census on `[esi*4+project_base]` with i in esi and BaseIDCurrentSelected
     // hoisted into edi (a separate clearing loop lets VC6 strength-reduce
     // project_base[i] into a pointer that takes edi's place; MATCHING_GUIDE 2.7).
-    for (tally = 0; tally < 64; tally++) {
-        a_694[tally] = 0;
-        if (GameDataStateStorage.fields_.secret_project_[tally] == BaseIDCurrentSelected) {
+    for (scan_id = 0; scan_id < 64; scan_id++) {
+        a_694[scan_id] = 0;
+        if (GameDataStateStorage.fields_.secret_project_[scan_id] == BaseIDCurrentSelected) {
             l_148++;
         }
-        if (has_project(tally, l_8)) {
-            a_3e4[tally / 8]++;
+        if (has_project(scan_id, l_8)) {
+            a_3e4[scan_id / 8]++;
         }
     }
     if (l_b0 && BaseCurrent->surplus[RSC_NUTRIENTS] > 0 && mineral_surplus > 0
@@ -800,19 +806,19 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
         }
     }
     // Halve the statistics of plans 0-16 (plan 17 is left alone).
-    for (tally = 0; tally < 17; tally++) {
+    for (scan_id = 0; scan_id < 17; scan_id++) {
         for (j = 0; j < 3; j++) {
-            a_3c4[j + tally * 3] /= 2;
-            a_594[j + tally * 3] /= 2;
-            a_2ec[j + tally * 3] /= 2;
-            a_4bc[j + tally * 3] /= 2;
+            a_3c4[j + scan_id * 3] /= 2;
+            a_594[j + scan_id * 3] /= 2;
+            a_2ec[j + scan_id * 3] /= 2;
+            a_4bc[j + scan_id * 3] /= 2;
         }
     }
 
     // Naval goal.
     l_c4 = 0;
-    for (tally = 0; tally < 64; tally++) {
-        if (PlayersData[l_8].region_total_bases[tally] >= 3) {
+    for (scan_id = 0; scan_id < 64; scan_id++) {
+        if (PlayersData[l_8].region_total_bases[scan_id] >= 3) {
             l_c4++;
         }
     }
@@ -1361,8 +1367,8 @@ L_4f9e89:
     case 4:  // air superiority
         w *= 64;
         if (PlayersData[l_8].extension_words_[PD_AIR_SUPERIORITY_UNITS] * 2 >= PlayersData[l_8].extension_words_[PD_AIR_OFFENSIVE_UNITS]) {
-            l_48 = a_3c4[l_20 + l_2c * 3] + a_2ec[l_20 + l_2c * 3];
-            if (l_48 > PlayersData[l_8].enemy_air_attackers * 4 / 3) {
+            l_48b = a_3c4[l_20 + l_2c * 3] + a_2ec[l_20 + l_2c * 3];
+            if (l_48b > PlayersData[l_8].enemy_air_attackers * 4 / 3) {
                 w *= 2;
             }
         } else if (PlayersData[l_8].extension_words_[PD_AIR_SUPERIORITY_UNITS] < PlayersData[l_8].extension_words_[PD_AIR_OFFENSIVE_UNITS] / 2) {
@@ -1739,14 +1745,14 @@ L_4fba68:
         if (l_38) {
             goto L_4fd8f6;
         }
-        l_44 = a_4bc[l_20 + 27];  // formers of this triad in the region
-        if (!l_44 && !a_f6c[l_14] && GameDataStateStorage.fields_.turn_current_num_ < 25
+        l_44b = a_4bc[l_20 + 27];  // formers of this triad in the region
+        if (!l_44b && !a_f6c[l_14] && GameDataStateStorage.fields_.turn_current_num_ < 25
             && !l_30 && !l_64) {
             l_28 = 0;  // BUG(original): the need persists for the following units
         } else if (l_28 >= 3) {
             goto L_4fbd33;
         }
-        if (!l_44 && !a_f6c[l_14]) {
+        if (!l_44b && !a_f6c[l_14]) {
             if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
                 && (l_c == 8 || GameDataStateStorage.fields_.turn_current_num_ < 40)) {
                 w /= 16;
@@ -1766,13 +1772,13 @@ L_4fbd3d:
             w <<= 2;
         }
         if (!l_28 && !l_30) {
-            l_48 = BaseCurrent->state;
-            if (!(l_48 & 0x20)
+            l_48b = BaseCurrent->state;
+            if (!(l_48b & 0x20)
                 && a_4bc[l_20 + l_2c * 3] < PlayersData[l_8].region_total_bases[l_10]) {
                 if (l_c != 2 && (l_98 || l_58 || (!l_c0 && l_c > 2))) {
                     w /= 2;
                 }
-                if (l_c == 7 || (l_48 & 0x2000000)) {
+                if (l_c == 7 || (l_48b & 0x2000000)) {
                     if (!l_98 && !l_58 && l_c0) {
                         w /= 2;
                     } else {
@@ -1794,10 +1800,10 @@ L_4fbd3d:
         if (BaseCurrent->state & 0x20) {
             w *= 3;
         }
-        if (l_44 >= PlayersData[l_8].region_total_bases[l_10]) {
+        if (l_44b >= PlayersData[l_8].region_total_bases[l_10]) {
             goto L_4fd8f6;
         }
-        if (l_44 >= PlayersData[l_8].region_total_bases[l_10] * 2 / 3 && (!l_c || l_c == 2)) {
+        if (l_44b >= PlayersData[l_8].region_total_bases[l_10] * 2 / 3 && (!l_c || l_c == 2)) {
             w = w * 3 / 2;
         }
         if (!MapCloudCover) {
@@ -1815,24 +1821,24 @@ L_4fbd3d:
             && a_3c4[l_20 + l_2c * 3] + a_2ec[l_20 + l_2c * 3] > 1) {
             goto L_4fd8f6;
         }
-        l_54 = 0;
+        l_54b = 0;
         if (l_28 < 2 && GameDataStateStorage.fields_.diff_level_current_ > 2 && l_74 < 2) {
             if (!strcmp(Players[l_8].filename, "PEACE")) {
-                l_54 = 1;
+                l_54b = 1;
             }
             if (at_climax(l_8)) {
-                l_54++;
+                l_54b++;
             }
         }
         if (PlayersData[l_8].extension_words_[PD_FLAGS_EXT] & 8) {
-            l_54 += 2;
+            l_54b += 2;
         }
-        if (a_594[l_20 + l_2c * 3] > l_54) {
+        if (a_594[l_20 + l_2c * 3] > l_54b) {
             goto L_4fd8f6;
         }
         target = -1;
         // The stolen-data sum shares l_44's slot in the image (slot membership).
-        l_44 = 0;
+        l_44b = 0;
         l_a0 = 0;
         l_b4 = 0;
         for (i = 1; i < 8; i++) {
@@ -1840,7 +1846,7 @@ L_4fbd3d:
                 continue;
             }
             l_a0 += PlayersData[l_8].diplo_mind_control[i];
-            l_44 += PlayersData[l_8].stolen_data_count[i];
+            l_44b += PlayersData[l_8].stolen_data_count[i];
             if (!PlayersData[i].region_total_bases[l_10]) {
                 continue;
             }
@@ -1855,7 +1861,7 @@ L_4fbd3d:
                 if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << i)) && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)) {
                     continue;
                 }
-                if (!l_54) {
+                if (!l_54b) {
                     if (has_treaty(l_8, i, 0x1000000)) {
                         if (PlayersData[i].ranking < PlayersData[l_8].ranking) {
                             continue;
@@ -1906,7 +1912,7 @@ L_4fbd3d:
         k = (GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c) ? 4 : 2;
         w = range(PlayersData[l_8].tech_ranking / k - PlayersData[target].tech_ranking / k
                       + PlayersData[target].soc_effect_pending.values_[SocialEffect::PROBE]
-                      - l_bc - l_8c - l_b8 - l_54
+                      - l_bc - l_8c - l_b8 - l_54b
                       + a_4bc[l_20 + l_2c * 3] + bit_count(has_treaty(l_8, target, 7)) + 13,
                   1, 16)
             * w * 3 / (l_58 - l_60 + 3);
@@ -1941,7 +1947,7 @@ L_4fbd3d:
             if (!has_tech(Chassis[3].preq_tech, l_8)) {
                 goto L_4fd8f6;
             }
-            if (a_4bc[l_20 + l_2c * 3] && l_44 + l_a0 < 3) {
+            if (a_4bc[l_20 + l_2c * 3] && l_44b + l_a0 < 3) {
                 goto L_4fd8f6;
             }
             if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c) {

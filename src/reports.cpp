@@ -1729,6 +1729,10 @@ void ReportWin::on_group_clicked(int group, int, int state) {
 //   pass (-0x10) and the child index / host+0x444 (-0x0c) share slots in the
 //   image; block scopes are used below so VC6 can overlap them.
 void ReportWin::draw_labs() {
+    // [ebp-0x18] WORKAROUND(decl): one role variable for the header icon x, the saved
+    // bar right and the selected tech (image 0x498C93, 0x4991D3, 0x499533 store it;
+    // sv2 r81: ranks the home above [ebp-0x10]/[ebp-0xc], rows 504 -> 448).
+    int v_18;
     // One index (varset/same-name pass) for the column layout loop and the
     // child scan/draw loops below (rows 608 -> 563).
     int i;
@@ -1802,17 +1806,17 @@ void ReportWin::draw_labs() {
         frame.top = y;
         frame.right = rect1_.right + x;
         frame.bottom = y + 0x46;
-        int icon_x = x + 3;
+        v_18 = x + 3;
         // Header in left, top, right, bottom order (Mac twin 0x190D68-0x190D8C):
         // `frame.right - 3` is formed after icon_y's eax piece, so it takes
-        // eax and the shared `icon_x + 0x43` keeps ebx unspilled (0x498C9F).
-        header.left = icon_x + 0x43;
+        // eax and the shared `v_18 + 0x43` keeps ebx unspilled (0x498C9F).
+        header.left = v_18 + 0x43;
         int icon_y = y + 3;
         header.top = icon_y;
         header.right = frame.right - 3;
         // Genuine original: literal bottoms, not offsets from the frame.
         header.bottom = 0x2F;
-        bar.left = icon_x + 0x43;
+        bar.left = v_18 + 0x43;
         bar.top = 0x31;
         bar.right = frame.right - 3;
         bar.bottom = frame.bottom - 3;
@@ -1843,7 +1847,7 @@ void ReportWin::draw_labs() {
             // 0x498DFC..0x499079
             if (PlayersData[faction].tech_id_researching >= 0) {
                 g_TECH_ICON_SPRITES[PlayersData[faction].tech_id_researching].draw_mono(
-                    this, icon_x, icon_y,
+                    this, v_18, icon_y,
                     mandate_color(tech_category(PlayersData[faction].tech_id_researching)),
                     0x40,
                     g_TECH_ICON_SPRITES[PlayersData[faction].tech_id_researching].width());
@@ -1919,7 +1923,7 @@ void ReportWin::draw_labs() {
         case 2: Buffer::box_sprite(&bar, &InterfaceBoxStyles[44]); break;
         case 3: Buffer::box_sprite(&bar, &InterfaceBoxStyles[47]); break;
         }
-        int right = bar.right;
+        v_18 = bar.right;
         // The range() store of max into bar.right itself is elided by VC6,
         // matching the image's missing store on the `jg` path at 0x4991EF.
         {
@@ -1932,8 +1936,8 @@ void ReportWin::draw_labs() {
         {
             // UNSURE: the image swaps bar.right with the saved right edge
             // (store order: saved first, then bar.right).
-            int swapped = right;
-            right = bar.right;
+            int swapped = v_18;
+            v_18 = bar.right;
             bar.right = swapped;
         }
         switch (tech_category(PlayersData[faction].tech_id_researching)) {
@@ -1943,8 +1947,8 @@ void ReportWin::draw_labs() {
         case 3: Buffer::box_sprite(&bar, &InterfaceBoxStyles[45]); break;
         }
         {
-            int swapped = right;
-            right = bar.right;
+            int swapped = v_18;
+            v_18 = bar.right;
             bar.right = swapped;
         }
         Buffer::restore_clip();
@@ -1953,7 +1957,7 @@ void ReportWin::draw_labs() {
             // (0x499275), then forms the width term from the saved value.
             int prev = bar.left;
             bar.left = bar.right;
-            bar.right = range(bar.left + (right - prev) * EnergyLabsTotal / 100 / v_4_L1788, bar.left, right);
+            bar.right = range(bar.left + (v_18 - prev) * EnergyLabsTotal / 100 / v_4_L1788, bar.left, v_18);
         }
         Buffer::set_clip(&bar);
         expand_rect(&bar, 7, 7);
@@ -2000,7 +2004,7 @@ void ReportWin::draw_labs() {
     }
 
     // 0x499524..0x4995F2: chart geometry. rect1_ now holds the chart size.
-    int tech = selected_tech_;
+    v_18 = selected_tech_;
     x = frame.left;
     y = report_line_height_ + frame.bottom + 0xF;
     rect1_.right = frame.right - frame.left;
@@ -2042,14 +2046,14 @@ void ReportWin::draw_labs() {
         // per technology). Genuine original: the bound is tested before the
         // store, so a fifth match writes one past ids[] (into the
         // header RECT's left edge in the image frame); only four are drawn.
-        ids[0] = tech;
-        ids[1] = Technology[tech].preq_tech_1;
-        ids[2] = Technology[tech].preq_tech_2;
+        ids[0] = v_18;
+        ids[1] = Technology[v_18].preq_tech_1;
+        ids[2] = Technology[v_18].preq_tech_2;
         int count = 0;
         // One index for the scan and the child loops: the image keeps the
         // scan counter in the children's i slot [ebp-0xc] (packrev).
         for (i = 0; i < 0xB2 && count <= 4; i++) {
-            if ((&Technology[i >> 1].preq_tech_1)[i & 1] == tech) {
+            if ((&Technology[i >> 1].preq_tech_1)[i & 1] == v_18) {
                 // UNSURE: the image carries both count and a pointer.
                 ids[3 + count] = i >> 1;
                 count++;
@@ -2268,9 +2272,9 @@ void ReportWin::draw_labs() {
                                       -1, 1, 1);
         StringTemp[0] = 0;
         strcat(StringTemp, "[");
-        strcat(StringTemp, label_get(0x209 + tech_category(tech)));
+        strcat(StringTemp, label_get(0x209 + tech_category(v_18)));
         space();
-        say_num(tech_recurse(tech, 0));
+        say_num(tech_recurse(v_18, 0));
         strcat(StringTemp, "]");
         // Genuine original: report_line_height_ is added to the row result and then
         // taken back off y on both passes (0x49A235/0x49A268).
@@ -2288,10 +2292,10 @@ void ReportWin::draw_labs() {
             // reuses the tech * 0x2C home [ebp-0x34] of the width() call for the
             // sprite (0x0049A2A1), and the Mac twin draws and sizes through one
             // sprite pointer.
-            g_TECH_ICON_SPRITES[tech].draw_mono(host,
+            g_TECH_ICON_SPRITES[v_18].draw_mono(host,
                 x + (lab_text_width_ - 0x34) / 2 + 3, y + 3,
                 mandate_color(tech_category(ids[0])), 0x32,
-                g_TECH_ICON_SPRITES[tech].width());
+                g_TECH_ICON_SPRITES[v_18].width());
             y += 0x3A;
         } else {
             labs_text_height_ += 0x3A - report_line_height_;
@@ -2315,7 +2319,7 @@ void ReportWin::draw_labs() {
             // 0x49A37B..0x49A4E2: reactors.
             StringTemp[0] = 0;
             for (v_4_L1788 = 0; v_4_L1788 < 4; v_4_L1788++) {
-                if (Reactor[v_4_L1788].preq_tech == tech) {
+                if (Reactor[v_4_L1788].preq_tech == v_18) {
                     if (!StringTemp[0]) {
                         strcat(StringTemp, StringTable.get(Labels.strings_ptr[0x234 / 4]));
                         say_colon();
@@ -2346,7 +2350,7 @@ void ReportWin::draw_labs() {
             // 0x49A4E8..0x49A6B6: chassis.
             StringTemp[0] = 0;
             for (v_4 = 0; v_4 < 9; v_4++) {
-                if (Chassis[v_4].preq_tech == tech) {
+                if (Chassis[v_4].preq_tech == v_18) {
                     if (!StringTemp[0]) {
                         strcat(StringTemp, label_get(0x120 / 4));
                         say_colon();
@@ -2384,7 +2388,7 @@ void ReportWin::draw_labs() {
             // 0x49A6BC..0x49A8CA: weapons.
             StringTemp[0] = 0;
             for (v_4 = 0; v_4 < 26; v_4++) {
-                if (Weapon[v_4].preq_tech == tech) {
+                if (Weapon[v_4].preq_tech == v_18) {
                     if (!StringTemp[0]) {
                         strcat(StringTemp, label_get(0x124 / 4));
                         say_colon();
@@ -2427,7 +2431,7 @@ void ReportWin::draw_labs() {
             // 0x49A8D0..0x49AACA: armor.
             StringTemp[0] = 0;
             for (v_4 = 0; v_4 < 14; v_4++) {
-                if (Armor[v_4].preq_tech == tech) {
+                if (Armor[v_4].preq_tech == v_18) {
                     if (!StringTemp[0]) {
                         strcat(StringTemp, label_get(0x128 / 4));
                         say_colon();
@@ -2467,7 +2471,7 @@ void ReportWin::draw_labs() {
             // 0x49AAD0..0x49AC35: abilities.
             StringTemp[0] = 0;
             for (v_4 = 0; v_4 < 29; v_4++) {
-                if (Ability[v_4].preq_tech == tech) {
+                if (Ability[v_4].preq_tech == v_18) {
                     if (!StringTemp[0]) {
                         strcat(StringTemp, label_get(0x12C / 4));
                         say_colon();
@@ -2498,7 +2502,7 @@ void ReportWin::draw_labs() {
             StringTemp[0] = 0;
             for (v_4_L2454 = 0; v_4_L2454 < 64; v_4_L2454++) {
                 if ((VehPrototypes[v_4_L2454].flags & 1)
-                    && VehPrototypes[v_4_L2454].preq_tech == tech) {
+                    && VehPrototypes[v_4_L2454].preq_tech == v_18) {
                     if (!StringTemp[0]) {
                         strcat(StringTemp, StringTable.get(Labels.strings_ptr[0x318 / 4]));
                         say_colon();
@@ -2526,8 +2530,8 @@ void ReportWin::draw_labs() {
             // 0x49AD86..0x49AF76: facilities 1..133.
             StringTemp[0] = 0;
             for (v_4_L2454 = 1; v_4_L2454 < 134; v_4_L2454++) {
-                if (Facility[v_4_L2454].preq_tech == tech
-                    || Facility[v_4_L2454].free_tech == tech) {
+                if (Facility[v_4_L2454].preq_tech == v_18
+                    || Facility[v_4_L2454].free_tech == v_18) {
                     if (!StringTemp[0]) {
                         strcat(StringTemp, StringTable.get(Labels.strings_ptr[0x110 / 4]));
                         say_colon();
@@ -2536,7 +2540,7 @@ void ReportWin::draw_labs() {
                     }
                     // Genuine original: the opening parenthesis of the
                     // free-facility note precedes the facility name.
-                    if (Facility[v_4_L2454].free_tech == tech) {
+                    if (Facility[v_4_L2454].free_tech == v_18) {
                         paren_on();
                     }
                     if (!datalink) {
@@ -2550,7 +2554,7 @@ void ReportWin::draw_labs() {
                         LPSTR name = StringTable.get(Facility[v_4_L2454].name);
                         help_create_link(StringTemp, name, id);
                     }
-                    if (Facility[v_4_L2454].free_tech == tech) {
+                    if (Facility[v_4_L2454].free_tech == v_18) {
                         space();
                         strcat(StringTemp, label_get(0x4DC / 4));
                         paren_off();
@@ -2573,7 +2577,7 @@ void ReportWin::draw_labs() {
             StringTemp[0] = 0;
             for (v_4 = 0; v_4 < 4; v_4++) {
                 for (int j = 0; j < 4; j++) {
-                    if (tech == SocialCategories[v_4].preq_tech[j]) {
+                    if (v_18 == SocialCategories[v_4].preq_tech[j]) {
                         if (!StringTemp[0]) {
                             strcat(StringTemp, label_get(0x118 / 4));
                             say_colon();
@@ -2605,7 +2609,7 @@ void ReportWin::draw_labs() {
             // 0x49B083..0x49B162: citizens. Same per-match flush; no link.
             StringTemp[0] = 0;
             for (v_4 = 0; v_4 < 7; v_4++) {
-                if (Citizen[v_4].preq_tech == tech) {
+                if (Citizen[v_4].preq_tech == v_18) {
                     if (!StringTemp[0]) {
                         strcat(StringTemp, label_get(0x4CC / 4));
                         say_colon();
@@ -3470,11 +3474,11 @@ static inline int draw_ops_value(int v) { return v; }
 // The page's own literals, read from the push operands at the same offsets of
 // the pinned body (masked exact): "[" +0x27C, "-" +0x312, "]" +0x3D9,
 // "(!)" +0x7E8, "/" +0xC8D.
-// RECOVERY_LITERAL: v1 0x006870A8 0x006870AA $SG62353 0x0049D540
-// RECOVERY_LITERAL: v1 0x006870AC 0x006870AE $SG62355 0x0049D540
-// RECOVERY_LITERAL: v1 0x006870B0 0x006870B2 $SG62368 0x0049D540
-// RECOVERY_LITERAL: v1 0x006870B4 0x006870B8 $SG62392 0x0049D540
-// RECOVERY_LITERAL: v1 0x006870B8 0x006870BA $SG62415 0x0049D540
+// RECOVERY_LITERAL: v1 0x006870A8 0x006870AA $SG62351 0x0049D540
+// RECOVERY_LITERAL: v1 0x006870AC 0x006870AE $SG62353 0x0049D540
+// RECOVERY_LITERAL: v1 0x006870B0 0x006870B2 $SG62366 0x0049D540
+// RECOVERY_LITERAL: v1 0x006870B4 0x006870B8 $SG62390 0x0049D540
+// RECOVERY_LITERAL: v1 0x006870B8 0x006870BA $SG62413 0x0049D540
 void ReportWin::draw_ops() {
     // [ebp-0x10] (imgmerge.py, par-6): the image keeps the queue item cost and both citizen loop indexes in one home
     int v_10;
@@ -4016,11 +4020,11 @@ void ReportWin::draw_projects() {
 // ORIGINAL: 0x0049F350 ?draw_sat@ReportWin@@QAEXXZ 0x0049F350-0x0049FE1E BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/unrecovered/0049f350.cpp", "source:src/reportwin.h", "source:src/reportif.h", "image:original ReportWin instructions, callbacks and lifecycle evidence"], "reason": "Recover this report-window operation in its genuine owner using typed members, natural subobject lifetimes and shared source-owned state; retained catalogue identity and spans remain distinct from current emitted symbols."}
 // The image calls sqrt out of line here (0x49FC32, 0x49FC69).
-// RECOVERY_LITERAL: v1 0x006870DC 0x006870DE $SG62560 0x0049F350
-// RECOVERY_LITERAL: v1 0x006870E0 0x006870E2 $SG62561 0x0049F350
-// RECOVERY_LITERAL: v1 0x006870E4 0x006870E6 $SG62603 0x0049F350
-// RECOVERY_LITERAL: v1 0x006870E8 0x006870F6 $SG62612 0x0049F350
-// RECOVERY_LITERAL: v1 0x006870F8 0x00687106 $SG62613 0x0049F350
+// RECOVERY_LITERAL: v1 0x006870DC 0x006870DE $SG62558 0x0049F350
+// RECOVERY_LITERAL: v1 0x006870E0 0x006870E2 $SG62559 0x0049F350
+// RECOVERY_LITERAL: v1 0x006870E4 0x006870E6 $SG62601 0x0049F350
+// RECOVERY_LITERAL: v1 0x006870E8 0x006870F6 $SG62610 0x0049F350
+// RECOVERY_LITERAL: v1 0x006870F8 0x00687106 $SG62611 0x0049F350
 // draw_sat's floating constants are the linker-folded VC6 __real COMDATs
 // 0x0066D8BC..0x0066D8E0 (6.28f, -0.125, 0.125, 0.0625f, 700.0f, 1.0), read
 // from the operands at the same offsets of the pinned body (masked exact) and
@@ -6193,9 +6197,9 @@ int ReportIF::on_iface_dialog_item_back_draw(::GraphicWin *, int, int, RECT *) {
 // The three log_say texts are this handler's own copies in the pinned image
 // (0x687280, 0x687298, 0x6872B8; on_left_click keeps a separate EDBC copy at
 // 0x686F04). The image's advanced-governor text ends in "set".
-// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG63387 0x004A6330
-// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG63402 0x004A6330
-// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG63413 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG63385 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG63400 0x004A6330
+// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG63411 0x004A6330
 // symbol    ?on_iface_button_clicked@ReportIF@@UAEXH@Z
 void ReportIF::on_iface_button_clicked(int button) {
     int row;
@@ -6447,27 +6451,27 @@ void ReportIF::on_iface_group_clicked(int group, int, int item) {
 // RECOVERY_LITERAL: v2 merged 0x00682E94 0x00682E97 ??_C@_02HFBK@?3?5?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG63528 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG63529 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG63530 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG63539 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG63540 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG63543 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG63552 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG63553 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG63556 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG63584 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG63585 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG63586 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG63589 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG63590 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG63591 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG63594 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG63595 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG63596 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG63599 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG63600 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG63601 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG63526 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG63527 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG63528 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG63537 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG63538 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG63541 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG63550 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG63551 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG63554 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG63582 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG63583 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG63584 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG63587 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG63588 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG63589 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG63592 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG63593 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG63594 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG63597 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG63598 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG63599 0x004A7000
 void ReportIF::draw_labs() {
     char lab_text[80];   // [ebp-0xC8]
     char text[80];       // [ebp-0x78]

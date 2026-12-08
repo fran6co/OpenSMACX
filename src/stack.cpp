@@ -498,7 +498,9 @@ static inline void spot_all_pad() {}
 void __cdecl spot_all(int veh_id, int toggle) {
     // [ebp-0x2c] (imgmerge.py, par-6): both tile passes keep stack_fix(veh_at()) in one home; the three scans before them keep their y in y's home [ebp-0x14] (roles.py)
     int stack_id;
-    // [ebp-0x30] (imgmerge.py, par-6): the image keeps the sensor match flag and both base ids in one home
+    // [ebp-0x30] (imgmerge.py, par-6): both base ids (0x5B70D1, 0x5B7FE1). The sensor match flag
+    // (0x5B6509..0x5B68CC) shares the home by packing, as its own block-local: as one
+    // variable the summed references rank the home above stack_id's and y0's (sv2 r81).
     int v_30;
     int count = 0;
     int enc_a = 0;
@@ -538,10 +540,11 @@ void __cdecl spot_all(int veh_id, int toggle) {
             if (i >= (sensor ? 25 : 9) && (map_loc(x, y)->visible[0] & 0x200000)) {
                 continue;
             }
+            BOOL match;
             if (i < (sensor ? 25 : 9)) {
-                v_30 = 1;
+                match = 1;
             } else {
-                v_30 = 0;
+                match = 0;
                 for (int j = 0; j < 25; j++) {
                     int x2 = wrap_map_x(x + RadiusOffsetX[j]);
                     y2 = y + RadiusOffsetY[j];
@@ -551,24 +554,24 @@ void __cdecl spot_all(int veh_id, int toggle) {
                     if (j < 9) {
                         int owner = anything_at(x2, y2);
                         if (owner == faction_id) {
-                            v_30 = 1;
+                            match = 1;
                             break;
                         }
                         if (PlayersData[faction_id].diplo_treaties[owner] & DTREATY_PACT) {
                             for (int v = veh_at(x2, y2); v >= 0; v = Vehs[v].next_veh_id_stack) {
                                 if (Vehs[v].faction_id == faction_id) {
-                                    v_30 = 1;
+                                    match = 1;
                                     break;
                                 }
                             }
-                            if (v_30) {
+                            if (match) {
                                 break;
                             }
                         }
                     }
                     if (is_sensor(x2, y2)) {
                         if (map_loc(x2, y2)->territory == faction_id) {
-                            v_30 = 1;
+                            match = 1;
                             break;
                         }
                         int base_id = base_find(x0, y0);
@@ -578,13 +581,13 @@ void __cdecl spot_all(int veh_id, int toggle) {
                                 && (y0 - Bases[base_id].y == 0
                                     || ABS(y0 - Bases[base_id].y) == 2)
                                 && has_fac(FAC_GEOSYNC_SURVEY_POD, base_id, 0)) {
-                                v_30 = 1;
+                                match = 1;
                                 break;
                             }
                         }
                     }
                     if (base_who(x2, y2) == faction_id) {
-                        v_30 = 1;
+                        match = 1;
                         break;
                     }
                     int owner = veh_who(x2, y2);
@@ -596,7 +599,7 @@ void __cdecl spot_all(int veh_id, int toggle) {
                             // uint8_t, as the Mac twin (cmplwi r4,2 at 0x1CBD00): byte compares cmp cl,2 / cmp cl,1.
                             uint8_t triad2 = get_proto_triad(Vehs[v].proto_id);
                             if (triad2 == TRIAD_AIR || is_ocean(x, y) == (triad2 == TRIAD_SEA)) {
-                                v_30 = 1;
+                                match = 1;
                                 break;
                             }
                         }
@@ -604,10 +607,10 @@ void __cdecl spot_all(int veh_id, int toggle) {
                 }
             }
             if (map_loc(x, y)->visible[0] & 0x200000) {
-                if (v_30) {
+                if (match) {
                     radius_tier = max(radius_tier, i < 9 ? 1 : (i < 25 ? 2 : 3));
                 }
-            } else if (!v_30) {
+            } else if (!match) {
                 radius_tier = max(radius_tier, i < 9 ? 1 : (i < 25 ? 2 : 3));
             }
         }

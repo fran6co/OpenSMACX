@@ -23414,3 +23414,136 @@ order_veh 0x005947C0 (src/orders.cpp), base wip ccd50b42c1: 1623 rows, rung 4 ->
   177. dslevers (146): only v118 (on_adjust_button_width tail-copied into both arms) gives 111, but it adds a call
   site to [eax+0x174] that the image does not have (calls rung). Rejected.
 - **BasePop::exec 0x00602600 (178):** the parked entry-zero / &dialogs_ web (w2b r34 comment at L798); nothing new.
+
+## 151 sv2: role variables both ways (merge and split) over the non-exact list; enemy_strategy 709 -> 530, air_power 307 -> 166, spot_all 267 -> 183, gen_terrain_poly 1142 -> 1087, draw_labs 504 -> 447, base_build 1805 -> 1648 (r81)
+
+Worktree r81-sv, base 37607df8de. Lanes 6-14. FE_SLIM=0 for every row count. Tools: slotsub.py (`--from` tree
+sweeps with `--image` and `--same`; single-function rounds after each kept merge), imgmerge.py `--sites`,
+slotpack need, rungs.py per variant (sv2/tools/rungv.sh), framescan `--slots --equal`, relchk/argchk, feall --all.
+Skipped units (other owners): faction.cpp (so diplomacy_check), probe.cpp, console*.cpp, tutor.cpp, jackal/basepop.cpp,
+battle.cpp, orders.cpp (order_veh moved to another worker).
+
+### Method
+
+1. `slotsub.py --from FEALL.json --image` over the 41 functions left after the skips, then `--same`.
+2. For every KEEP: lifetimes checked by hand (every member's last use comes before the next member's first
+   definition, and no member is read across another's range, loops and back edges included); the image slot read
+   with `imgmerge.py --sites`; rungs.py run on base and variant (frame, blocks, jcc/jmp, slot refs, masked regs).
+3. A kept merge is written into the worktree and slotsub is run again on the function (`--image` sets depend on the
+   current alignment, so a merge exposes the next one). Note: `--src ALT` does not work with `--image`/`--same`
+   (the member `@LINE`s are read from the worktree file); copy the variant into the worktree instead.
+
+### Landed (one patch each)
+
+- **enemy_strategy 0x00561080: 709 -> 536** (rung 4 both; blocks 862/864, jcc 609, jmp 83/83, frame 0x288 equal;
+  rungs slot refs 58 -> 48, masked regs 606 -> 506). Four greedy rounds:
+  - [ebp-0x20]: nearest-base distance (L640, 0x56200E `mov [ebp-0x20],0x270f`), the region's base count
+    `my_bases` (0x562A0C) and the bridgehead best score (0x563101 / 0x563404): 709 -> 633.
+  - [ebp-0x3c]: the obsolete-design flag `better` (0x561A8F) and the goal's remaining priority `left`
+    (0x5642E9, 0x5643F6, 0x564759 idiv): 633 -> 570.
+  - [ebp-0x04]: the attack-goal priority (0x5611DD..0x561381) and the bridgehead tile score (0x563150..0x5633F5):
+    570 -> 561.
+  - [ebp-0x10]: one function-scope `region` for the unit census block-local, the region pass and the
+    assignment pass's block-local: 561 -> 536.
+  The variables are `v_20`, `v_3c`, `v_4` (WORKAROUND(decl), image addresses in the comments) and `region`.
+  After these, round 5 (`--image`) has no KEEP left beyond -2 rows; `--same` offers y@351+y@1227 and
+  dir@1048+dir@1283 (531 each, slot map unchanged): not taken. `x` into `x_40` was KEEP on rounds 3-4
+  (567/558, slot refs 44) but stops paying once `region` is merged.
+  Canary: enemy_move 0x0056B5B0 3320 -> 3301 (moved by the unit change; not retuned). air_power unchanged (307).
+  Round 6, rolesplit greedy (`--merge`) on top: best `v_3c@1413>colony_count+base_id@1140>colony_count+veh_id@1218`
+  536 -> 501 (slot refs 48 -> 44), but `imgmerge --plan` puts the image's colony_count at [ebp-0x60], base_id's
+  loops at [ebp-0x30] and `left` at [ebp-0x3c]: the two merges join three image homes into one name. Rejected.
+  Kept only the split: the retry reset loop's index (L1218) as `retry_id`, which the image keeps in a register
+  (no slot access; veh_id's [ebp-0x8] sites unchanged): 536 -> 530, masked regs 506 -> 500, slot map unchanged.
+  Final: 709 -> 530; enemy_move 3303 alone, 3317 with air_power.
+- **gen_terrain_poly 0x004632D0: 1142 -> 1087** (rung 4 both; blocks 783/783, frame 0x5bc; slot refs 60 -> 48,
+  masked 679 -> 620). The 0x10000 flag (0x464031 store, 0x4650E8 read) and the territory pass's center region
+  (0x4651BE store, 0x465277 read) are one variable at [ebp-0xbc]; the flag's last read (L4436) is before the
+  region's store. This partly reverses the round-53 rolesplit of the flag (it keeps the river-y and adjacent-base
+  splits). Second round: local_2c + magtube_drawn is SLOT only (+7 rows) and the source already records the image
+  keeping them apart; not taken. rolesplit greedy (`--merge`) on top: best `iVar6>result+local_98>local_88+
+  local_a4>a3+local_40@3625` 1087 -> 1002, rejected. `iVar6>result` changes behaviour: the gotos to the common exit
+  (L3897, L4604) return `result`, which must still be 0 there, after iVar6's writes (L3729..L3818); rolesplit's
+  lifetime check does not see a read through a goto to the return. Without it the other three moves give 1084, and
+  `local_a4>a3` stores into a parameter the image never writes (no [ebp+0x10] store near 0x4664xx). Not landed.
+- **ReportWin::draw_labs 0x00498B30: 504 -> 447, by a split** (rung 5 both; frame 0x218, blocks 279; masked regs
+  243 -> 174). Base: the image keeps accumulated/count/pass at [ebp-0x10] (0x498D6D, 0x4996EC, 0x49A061) and the
+  child index i at [ebp-0xc]; ours had them the other way round (rungs' slot-ref count was 4 only because the
+  counts coincide: i 35 = image -0x10's 35, the group 36 = image -0xc's 36). rolesplit's best move gives the
+  chassis and weapon scans' index (L2348..L2414) its own name (`v_4_L2348`), packed into v_4's [ebp-0x4]: the slot
+  order becomes the image's and every slot count is within 1 (-0x18 24/24, -0x10 34/35, -0xc 35/36, -0x4 54/53).
+  It adds one declaration and breaks the count canary ReportIF::on_iface_button_clicked 0x004A6330 (fe diff 2).
+  - Canary-safe alternative (draw_labs_alt_v18.patch, 448, LOST 0): one `v_18` for icon_x/right/tech (slotsub
+    KEEP). It fixes the same swap through rank but leaves -0x18 at 22/24 and -0x10 at 36/35. On top of v_18,
+    rolesplit's best is the v_4 split plus splitting tech back out of v_18, i.e. the split alone. The two fixes do
+    not stack (449).
+- **spot_all 0x005B6260: 267 -> 183, by a split** (rung 4 both; blocks 632/630, jcc 475, jmp 35, frame 0x64; slot refs
+  12 -> 8, masked regs 126 -> 40). `slotpack need` reported one key fact: `v_30` (the par-6 merge of the sensor
+  match flag and both base ids, image [ebp-0x30]) has 23 counted references and must have <= 12 to sit below
+  stack_id, y0 and two temporaries. The image's [ebp-0x30] does hold the flag (0x5B6509..0x5B68CC) and the base ids
+  (0x5B70D1, 0x5B7FE1), but as two variables packed into one home, not one name. The flag as its own block-local
+  (`BOOL match;` in the first radius loop) packs into [ebp-0x30] with the base ids, and the frame order now
+  matches the image (before: v_30 at -0x20, stack_id at -0x30). Splitting the base ids as well is worse (307;
+  the second pass alone 226). The declaration's place (loop block, function top, beside v_30) is neutral.
+  This is the inverse of the lever: a merged name whose summed count outranks the image's home is a packing that
+  should be two names. Check `slotpack need`'s "count X -> <= Y" key facts on earlier par-6 merges.
+
+- **air_power 0x005678C0: 307 -> 166, splits plus one merge** (rung 4 both; blocks 653/653, jcc 434, jmp 63,
+  frame 0x48; slot refs 16 -> 10, masked regs 257 -> 114). Found by `rolesplit.py --from` (tree greedy, `--merge`):
+  - the close flag (L3367 and the interception scan) and the risky flag (L3819) get names of their own (`close`,
+    `risky`); they pack into flag's [ebp-0x2c] (image 20 refs, ours 9 before -> 20 after; before, flag sat at -0x28);
+  - the interception scan and return-base loop index (L3542, two segments) is split off `i` (`unit_id`); it
+    packs into i's [ebp-0x14];
+  - round 2 (slotsub `--image`): `explore_y` merged into `unit_id` (the image's [ebp-0x14] holds the explore y
+    at 0x567BA3/0x567CED and i's scans): 179 -> 166, slot refs 12 -> 10. Kept under WORKAROUND(decl).
+  - Rejected: rolesplit's `val2@3682>target_x` (171 with it). The image stores the escort x to [ebp-0x24], val2's
+    home (0x569C4D), and the counts move the wrong way (val2 24 -> 22 against the image's 24, target_x 18 -> 20
+    against 18).
+  - `--same` on the result: every hoist is -3 rows at an unchanged slot map (the declaration count), not taken.
+  enemy_move canary: 3320 -> 3309 (air_power alone), 3317 with enemy_strategy as well.
+
+- **base_build 0x004F81A0: 1805 -> 1648, four splits** (rung 4 both; blocks 2144/2147, jcc 1440, jmp 215/217, frame
+  0x1f6c equal; imgmerge slot-map diff 133 -> 119; rungs slot refs 118 -> 110, masked regs 1158 -> 937). rolesplit
+  greedy (`--merge`): best `need>mineral_surplus+l_44@1742+2+l_54@1818+2+l_48@1364+2+tally@509+3` 1520. Kept the
+  four splits; each new name packs into its parent's image home (`imgmerge --plan`: -0x44 l_44 8 + l_44b 5, -0x48
+  l_48 10 + l_48b 2, -0x54 l_54 7 + l_54b 5, -0x78 tally 3 + scan_id), all WORKAROUND(decl):
+  - `scan_id`: the project/region scan index (L509, L809, L820 loops), which the 2026-11-26 rolesplit had merged
+    into tally;
+  - `l_44b`: the formers count (L1742) and the stolen-data sum (L1835..L1944);
+  - `l_48b`: the air-superiority case's air count (L1364) and base state (L1769..L1775);
+  - `l_54b`: the stand-down threshold (L1818..L1909).
+  Each web is defined before every use inside its own switch case (checked by hand against the gotos to
+  L_4fd8f6/L_4fc68f; the next uses of l_44/l_48 start with a store at L2008/L2009).
+  Rejected: `need>mineral_surplus` (1648 -> 1520 with it). The image keeps mineral_surplus in base_id's parameter
+  home [ebp+8] (0x4F88C0 store, 0x4F899F read) and need at [ebp-0x24]; the merge moves mineral_surplus to -0x24.
+  It is the PARKED "need wants +4 counts" fact bought with a role the image does not show.
+  A second splits-only greedy on top finds only `l_108@3289+2+l_50@1407` (-1 row); not taken.
+
+### Screened, not landed
+
+- base_build merges: the 24 `--image` subsets and 112 `--same` subsets are all worse (best 1815). Every frame
+  variable is already named by its image home (l_XX), so the remaining gain was in splits (above), not merges.
+  `slotpack need` did not finish in 30 min on this function.
+- draw_tech 0x00484C60: icon_color + fake_vehicle 210 -> 208, but slot refs 4 -> 8. Rejected (slot rung worse).
+- consider_designs: round + round@2845 102 -> 101 with the slot map 20 -> 36. Rejected.
+- air_power: `--same` y hoist 307 -> 303 with the slot map 56 -> 58.
+- rolesplit tree (`--from`, `--merge`, 22 functions with slot rows; results rolesplit_tree.txt):
+  - setup_player `scout@1697+2>attempts` 92 -> 74: attempts reaches the image's [ebp-0x14], but the attack id's
+    stores (L1697..L1722) have no [ebp-0x14] access in the image (imgmerge --sites), learned leaves -0x14, and
+    rungs slot refs go 12 -> 14. It is the PARKED "attempts needs +2 counted references" fact bought with a role
+    the image does not show. Rejected.
+  - draw_expenses `count@3270>total` 357 -> 336 at the same slot difference: clip/saved_clip swap and the
+    -0x78..-0x64 run shifts by one. Rejected.
+  - enemy_strategy (on base) 709 -> 650; the slotsub merges above give 536.
+  - No move: time_warp, consider_designs, draw_nutrients, process_message, synch, draw_map, pixel_to_tile,
+    sub_5d35b0, draw_tech, draw_status, sub_5cc940, MonuWin::on_redraw.
+- No KEEP from either sweep: time_warp, draw_nutrients, config_game, process_message, sub_5d3980, sub_5d35b0,
+  draw_status, spot_all, setup_player, draw_expenses, social_ai, prune_protos, draw_map, sub_5cc940.
+  `slotpack need` on time_warp, draw_nutrients, config_game, process_message, sub_5d3980, sub_5d35b0 and draw_status
+  lists only temporary packing (sym*), order keys or parameter-home packing; no named role pairs.
+  - sub_5d35b0: the image keeps `selected` (a pointer) in index's [ebp-4]: a pointer/int pair, which the
+    lever cannot merge (already PARKED in the source).
+  - time_warp: naval_proto sits in the image's [ebp-0x1c] group but is live across the whole round loop beside
+    v_1c, so it cannot be merged with it.
+- No count stand-ins became removable: draw_labs and gen_terrain_poly have no WORKAROUND(decl) count pads, and
+  enemy_strategy's one WORKAROUND(decl) (the bad_reg arm) is an instruction fact.
