@@ -2700,10 +2700,11 @@ L_4fd912:
         if ((BaseCurrent->surplus[RSC_NUTRIENTS] + 1) / range(Rules.nutrient_req_citizen, 1, 10)
                 + BaseCurrent->population_size
             >= lim) {
+            int8_t pop_now = BaseCurrent->population_size;
             value = range(lim
                                   - (Rules.nutrient_req_citizen / 2 + BaseCurrent->surplus[RSC_NUTRIENTS])
                                         / range(Rules.nutrient_req_citizen, 1, 10)
-                                  - BaseCurrent->population_size + 4,
+                                  - pop_now + 4,
                               1, 10);
             if (l_c > 2) {
                 value /= 2;

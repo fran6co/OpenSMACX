@@ -1059,6 +1059,7 @@ void __cdecl compute_faction_modifiers(int faction_id) {
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/005b0e00.cpp: canonical original identity, full spans and retained seed provenance", "source:src/faction.h: real faction record ownership and typed relationships", "source:recovery/tasks/faction-lifecycle-owner-closure.json: coordinator authorization and retained task baseline"], "reason": "The original faction setup operation belongs to the Faction owner; real Player/PlayerData records, prototype scoring, owned network state, shared game counters and named base/vehicle dependencies express creation and respawn paths without seed executable addresses."}
 // TRIED: full-body transcription from Ghidra hypothesis, corrected against raw disasm for: tech_ai/tech_achieved and abil_index/ has_tech dangling-outer-call pushes (same shape as time_warp's has_tech fold), veh_lift/veh_drop split (PROPOSAL: veh_lift should be `int veh_lift(int)`), CharUpperA reached through the IAT thunk at g_0066931c (matches src/recovered's established idiom), and per-field pointer widths across the ~230 referenced globals recovered from `movsx`/`test byte ptr` on the raw disassembly, since the scaffold's g_ globals are declared int* uniformly. All C2xxx NO_COMPILE errors from iterative verify_recovered_function.py runs were fixed; the final byte-tier measurement did not finish inside this session (a single VC6 /O2 pass on this body ran >12 minutes without completing - the same body compiles other optimisation levels' passes fine, so this reads as a slow pass, not a stuck one).
 int __cdecl setup_player(int faction, int conqueror, int retry) {
+    int other;
     int offset2;
     // WORKAROUND(decl): role variables shared as in the image's frame (slot packing, rs r78): one vehicle id
     // for both vehicle scans and the colony pod (image home -0x20), one `best` for the site score and the
@@ -1143,7 +1144,7 @@ int __cdecl setup_player(int faction, int conqueror, int retry) {
         // 5B11C2: rep stosd over the 11 pending effects.
         for (int effect = 0; effect < 11; ++effect) PlayersData[faction].soc_effect_pending.values_[effect] = 0;
         PlayersData[faction].soc_upheaval_cost_paid = 0;
-        for (int other = 0; other < 8; ++other) PlayersData[faction].secret_project_intel[other] = 0;
+        for (other = 0; other < 8; ++other) PlayersData[faction].secret_project_intel[other] = 0;
         PlayersData[faction].diff_level = is_human(faction) ? GameDataStateStorage.fields_.diff_level_current_ : 3;
         // 5B120E..5B124A: store order of the image.
         PlayersData[faction].integrity_blemishes = 0;
@@ -1202,7 +1203,7 @@ int __cdecl setup_player(int faction, int conqueror, int retry) {
     PlayersData[faction].hurry_cost_total = 0;
     PlayersData[faction].tech_cost = -1;
     PlayersData[faction].last_turn_new_base = GameDataStateStorage.fields_.turn_current_num_;
-    for (int other = 0; other < 8; ++other) {
+    for (other = 0; other < 8; ++other) {
         // 5B1413: the respawn arm (treaty_off) is the then-block.
         if (GameDataStateStorage.fields_.turn_current_num_ && conqueror != -282)
             treaty_off(faction, other, 0x9000ff48);

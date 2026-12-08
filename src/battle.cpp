@@ -3345,9 +3345,9 @@ L_50835D:
                 // 0x5087EC
                 if (allow_interceptor) {
                     bombard_boomed = 0;
-                    BattleDrawDefender = def_id;
                     Vehs[veh_id].visibility |= static_cast<uint8_t>(1 << def_faction);
                     BattleDrawAttacker = veh_id;
+                    BattleDrawDefender = def_id;
                     if (!ConsoleGlobal.focus(target_x, target_y, att_faction)) {
                         draw_tile(src_x, src_y, 2);
                         draw_tile(target_x, target_y, 2);

@@ -23547,3 +23547,63 @@ battle.cpp, orders.cpp (order_veh moved to another worker).
     v_1c, so it cannot be merged with it.
 - No count stand-ins became removable: draw_labs and gen_terrain_poly have no WORKAROUND(decl) count pads, and
   enemy_strategy's one WORKAROUND(decl) (the bad_reg arm) is an instruction fact.
+
+## 152 vd: consider_designs' armor-search step cost shares proto_armor's slot (102 -> 96); prune_protos, base_ecology, base_terraform, veh_draw and the Console pair unchanged (vd r85, 2026-12-08) **[FE_SLIM=0 decks on lanes 0-5 (vd/r1/cd d1-d17, about 700 spellings; vd/r1/pp d1; vd/r1/be d1); rungs.py and census.py on veh/base/draw; slotpack need on consider_designs (base and landed) and prune_protos; idorder trace/solve of consider_designs (vc6trace l2/l3); dslevers levers+screen on consider_designs and levers on prune_protos (vd/r1/dsl_cd, dsl_pp); relchk/argchk/feall on the landed candidate]**
+
+### consider_designs 0x00581260: landed (102 -> 96)
+- The step cost of the second land design's armor search (`Weapon[weapon].offense_rating / 2`, raised to
+  `defense + 1`) gets no slot of its own in the image: it is stored at [ebp-0x28] (0x582743), proto_armor's home.
+  proto_armor is last read inside the refit switch loop (L2477), so the role merge is lifetime-safe. Spelled as a
+  marked WORKAROUND(decl) reuse of proto_armor: slotpack membership moves 12 -> 9, fe 102 -> 96, rung 4 unchanged
+  (blocks and jumps equal), relchk only the pre-existing 6 PERM rows (ai_power/ai_fight load order), argchk 0/186,
+  feall src/veh.cpp: only consider_designs moves (32 exact unchanged).
+- Rung 4 is still the edge-reload group at 0x581BE5: `_armor_id#182` (land_armor through the inlined armor_budget)
+  must be numbered before `_weapon#94`. idorder solve names pre-const, extra -4 deletions or a later weapon
+  declaration; no spelling realises them: a land_weapon local (271), a first-loop index `int w` (185-191), dead
+  `weapon = 0` at 8 positions (179), dead land_armor inits (inert, 96).
+- The census on the landed tree is class c: `_reactor#1fe` holds esi at L2740 in ours (G3, a register the image
+  holds that no traced piece explains); the dslevers constructs for that delta (cf, hoist, inline, nameidx, namesub,
+  tailcopy, unpad: 19) and `--wide recipes` (116: deadzero, splitdecl, tailcopy, hoist1, scope, armsplit) do not go
+  below 96 (35 at 96, the rest 98-400+).
+- Merge screens (mdeck rounds, 147 + 139 + 179 host combinations): only cost -> proto_armor (96); faster ->
+  proto_armor 100; combat_armor -> proto_armor 166; a shared stand-in for s2c 95 (one row, not taken).
+- Rolesplit screens (d16 80, d17 93: each variable's live range given its own local): none below 96.
+- ai_power/ai_fight PERM rows (relchk, 6, unchanged by the patch; fe masks them). In the image every
+  `PlayersData[f].ai_fight`/`.ai_power` sum loads its operands in **spelling order**: L2609, L2959, L2999
+  (`fight + power`, 0x581F46, 0x583592, 0x583854) fight first; L2722, L2743, L2755 (`power + ...`, 0x5826B8,
+  0x5827EF, 0x582866) power first. Ours loads fight first at all six, and the spelling has no effect. One fixed
+  first-reference order (S4) cannot produce the image's pattern. Probes replace a field with a same-size neighbour
+  so the code shape stays the same (af/d1-d2, relchk deck runner vd/tools/rr.py), and they show the earlier power
+  references decide it:
+  - ai_power -> ai_wealth at L2453 only: 2743 and 2755 take the image's order (2 PERM left, at 2722).
+  - at both L2453 and L2467: with ai_growth, all three of 2722/2743/2755 are fixed but 2959/2999 flip to the
+    wrong order; with ai_wealth only 2743 is fixed, and 2959/2999 and 0x581838 go wrong.
+  - fight references (L2517, 2613, 2614, 2641) and the power references at 2579/2597 do not move it.
+  So it is a count or web property of the power references in the naval refit case, not S4's first reference.
+  Inline accessors at those sites (af/d3) change the code (218-232 rows). Spellings of the two refit sums
+  (af/d4: power first, regrouped, margin first or last; 15 variants) leave the six sites unchanged, and
+  `power + growth` at L2453 also breaks the local load order (0x5817D4/0x581838). Open: a code-neutral form
+  of the L2453/L2467 power reads.
+
+### Unchanged
+- prune_protos 0x0057F4B0 (39): slotpack 0 moves. Rung 4 (jmp 38/37) is §90.1's two-edge-block case, now located:
+  - The image's edge block 0x5801DB (`mov edi,[ebp-0x10]; mov ebx,[ebp-0xc]; jmp 0x58016B`) is the target of
+    0x5800F1, 0x580112 and 0x58011E. In the reloadmodel trace (vc6trace l1, `vdpp.log`) it is
+    `B202 <- P201 epoch 12 critical new block ?#4 ?#33`.
+  - The fall-through reload after the `proto_id_queue[m]` test, 0x580165, is in the opposite order
+    (ebx, then edi), so the two blocks cannot cross-jump.
+  - Ours has both in the order edi, ebx. All three edges retarget to the fall-through copy at 0xcab, and the
+    image's `jmp 0x5801E6` over the `mov esi,[ebp-8]` disappears with it.
+  - Per §90.1 the two load sets come from re-split generations of different parity in the image.
+  - Spellings of the inner `if` (pp/d3: or-chains, and-chains, nested, negated, else-if, split condition,
+    a PlayerData pointer) are front-end equal (39) or worse (42).
+  - Rid-region spellings (8) and the dslevers split constructs for `_rid#95` (23) reach nothing below 39.
+- base_ecology 0x004F67F0 (18): class a (scheduler window 49). Placements of event_x, event_y and spread give
+  18 at best. S4-order forms of event_y/x (be/d5) were also tried: `event_y = RadiusOffsetY[..]; event_y +=
+  BaseCurrent->y` and `RadiusOffsetX[..] + BaseCurrent->x` give 18; event_y before the x wrap gives 252; a dy
+  local before the wrap gives 293.
+- veh_draw (3): `faction != ConsoleGlobal.faction_id_` at L330 gives the image's `cmp` operand order, but our
+  registers are the reverse (global in ecx, faction in edx; the image has global in edx, faction in ecx). That
+  is 4 rows (§101.9-10).
+- base_terraform (4), Console::upgrade (2), Console::terraform (2): parked mechanisms of §107.13-14, §124 and
+  the Console::terraform section (lea-form subtraction, R needs +4 priority); not retried.
