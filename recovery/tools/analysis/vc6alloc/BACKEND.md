@@ -24864,3 +24864,32 @@ names a statement whose existence decides the site, a vc6trace dump of base and 
 pwlog pickle, with markers added (`--mark`, edge record pointers or `b<n>`), removed (`--nomark`) or references
 removed (`--drop-ref`), or registers given to webs (`--reg LABEL=REG`, a served candidate). It reproduces the
 traced pieces of base_terraform's faction_bit at pass 20.
+
+## 163 pr: priority dictionary; base_terraform exact by an escaped local (r96)
+
+### Result
+- base_terraform 0x004ECBF0 fe 4 -> 0 (pr_base_terraform.patch). `if (0) memset(&bonus, 0, 0);` at the end of
+  the per-square loop body, WORKAROUND(volatile). Escaping bonus removes it as a candidate from every block of the
+  loop (b225 n_b 22 -> 21, and so on), so food_want#192 falls from 6 to -2 and bore_x/bore_y (5) are served first, as in
+  the image. relchk 240/0, argchk 49/0, feall base.cpp LOST 0 / GAINED 1, no canary moved.
+  The spelling is coupled: `(void *)&bonus` or `(int)&bonus` also make base_terraform exact but take
+  base_production 0x004F07E0 to diff 3. unworked_rich escaped also gives 0, with the same coupling. Plain `&bonus` is clean.
+- This came from a sweep, not from a predicted term: tools/escdeck.py writes one dead-escape variant per
+  local/parameter (112 for base_terraform, 55 s through insitu.py --notrace on 8 lanes).
+
+### Measured negatives
+- on_left_click: 21 escape variants (cast and plain), best 8 = base. Correction to section 162: id#22 at 26 or 28 does not
+  move the head. The serve of `_bit#2b` in pass 7 ends the pass with a re-split. In the image-like trace (no L139),
+  `_selected#25` is served in a pass where `const 0#2e has only esi` is pending.
+  The open question is what makes bit's serve re-split.
+- Console::terraform (the u2 `dist` form): dist = 12 = b172+b173+b174 at n_b 2 each (cands dist/T, level/dist,
+  dist/steps). T = 16 (b171 n_b 3 x w4, plus b172). A tie at 16 would go to dist (key 5c0 > 5bd), so dist needs +4, that is
+  one more candidate in two of its three blocks. None exists code-neutrally: const -3 has no other use, and the i=0 of
+  b175 cannot move up. Nine result-temp spellings (r1/tf/d2.py: index, ptr+1, explicit ternaries, steps reuse,
+  dist+1) give 2, 11, 15 or 42 rows. 26 escape variants are all worse (33+).
+- tut_win: the proposal (dx addrdead + s5 CSE) stays at 53 rows, same rungs, masked 28 -> 23
+  (r1/proposal_tutor_dx_plus_s5.diff). Arm-1 spellings a1-a9 give 53-56. 20 escape variants on top: best 53.
+
+### Dictionary
+r1/priority_dictionary.{json,md} (15 entries, dx format; built by r1/mkdict.py). Probes p/c01-c05 under
+pr/probes/p, run through tools/pp.py.
