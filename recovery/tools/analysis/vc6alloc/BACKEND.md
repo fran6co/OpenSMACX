@@ -23607,3 +23607,143 @@ battle.cpp, orders.cpp (order_veh moved to another worker).
   is 4 rows (§101.9-10).
 - base_terraform (4), Console::upgrade (2), Console::terraform (2): parked mechanisms of §107.13-14, §124 and
   the Console::terraform section (lea-form subtraction, R needs +4 priority); not retried.
+
+## 153 fs: communicate's slots are variable identity, predicted from the packer walk (675 -> 638, membership moves 12 -> 2, slot refs 28 -> 16); diplomacy_check's threat sum is unnamed (227 -> 182, rung-5 refs 10 -> 8) (fs r86, 2026-12-08) **[slotpack need per variant (fs/tools/spdeck.py, lanes 22-25/35-38, FE_SLIM=0, TMPDIR on disk); new model tools fs/tools: snap.py, refbind.py, explain.py, orderfit2.py, countfit.py, mergefit.py, slotmerge.py, single.py, imgcount.py; rungs.py per variant (fs/tools/rungv.sh in a scratch copy fs/rt); decks fs/r1/d1-d6 (communicate, 36 variants), fs/r1/dc/d1-d2 (diplomacy_check, 17); relchk/argchk; feall --all faction.cpp]**
+
+### The model: which symbols share a slot (fs/tools)
+
+- **Per-reference image homes (refbind.py).** slotmodel's binder works by listing name, so compiler temporaries in a
+  parameter home (`8+[ebp]`, `12+[ebp]`) and some named locals stay unbound. refbind maps each counted stack
+  reference (stkref event -> emitted tuple -> our function offset) to its fe row and reads the image's `[ebp+-n]`
+  operand. On communicate it binds the late-contact tech IV (`&Technology[i].preq_tech_2`, ours +8, image -0x14 at
+  0x558210..0x5582CD) and the L8277 temporary (ours +0xc, image -0x14 at 0x55123A..). `wi.load` adds these
+  (2+ agreeing references) to slotpack's binding.
+- **explain.py (forced membership).** Replays stack.c's walk (parameter homes oldest first, then local slots newest
+  to oldest, else a new slot; SLOTS.md) with every bound symbol forced into its image slot. Per symbol it prints
+  `ok`, `CONFLICT` (the image slot holds a symbol it interferes with in ours: a live range to shorten) or
+  `NEWER-FREE` (a newer slot it does not interfere with exists, so the image needs either an interference with a
+  member of that slot or a different walk order). On the 675 tree: no CONFLICT except gift / the tech IV. So the
+  image's partition is feasible with our interference sets, and every difference is a walk-order fact.
+- **orderfit2.py (walk order).** Simulated annealing over the walk order of the size-4 locals, scored as
+  membership moves x 1000 + 20 x (pairs out of our order). It finds orders with 0 moves at Kendall distance
+  33-44. Every run moves the same few symbols:
+  - `communicate_stack_14` later, past gift_kind (count 9 -> about 6);
+  - `dialogue_flags` earlier, past stack_44 (count 5 -> 7-8);
+  - `gift` before the late tech IV (or the IV after gift).
+  So the slot problem is mostly the walk positions of three symbols.
+- **imgcount.py (per-slot visible counts).** For each image slot it compares the image's `[ebp+-n]` rows with the
+  visible references of our symbols bound there. All slots agree within 0-2, except -0x4c (dialogue_flags): the
+  image has 7 references, ours 4 visible + 1 folded. The two extra are image-only reloads, `mov ebx,[ebp-0x4c]` at
+  0x55091B and 0x550A26 (the GETOUT/GOAWAY visibility tests use ebx for `1 << faction_id`). So the image's
+  dialogue_flags count is 7, which is the walk position orderfit asks for.
+  - That is a register fact, not a slot fact. Ours keeps the `Bases[]` offset in ecx and spills it to +0xc
+    (0x5508CD); the image keeps it in edx and builds the mask in ebx.
+- **countfit / mergefit / slotmerge / single (count and merge what-ifs).**
+  - Free per-symbol count changes reach 0 moves only with 20+ changes, so counts are underdetermined.
+  - Merging the named members of one image slot (count = sum, interference = union, walk re-derived) gives
+    stack_14+truce_mine+late_offer_special(+report_rival) 12 -> 6 moves. This is the hypothesis the compiles
+    confirmed below.
+  - The merge model ignores the allocation changes a merge causes, so it is a screen; the compile decides.
+
+### communicate 0x0054FFD0: two landing steps
+
+1. **Two role splits (fe 675 -> 638, slot refs 28 -> 18, membership 12 -> 9, masked regs 378 -> 339).**
+   - The rival report's losing-region flag becomes `communicate_report_losing_region` (was the -0x3c flag
+     `communicate_stack_3c`, L10552-10563).
+   - The special-war rival scan's region count becomes `communicate_rival_region_count` (was
+     `communicate_stack_1c`, L9701-9768).
+   - Both roles start with a write and are read only inside their block. Every path into L9765 passes L9701:
+     the label `communicate_pact_offer_fallthrough` has no goto, and the if arm before the `else` ends in a goto.
+   - Either split alone: 701 / 680. The stack_14 late-role split (B) adds membership but gives 681-700 rows and
+     slot refs 22.
+2. **Four merges, marked WORKAROUND(decl) (membership 9 -> 2, slot refs 18 -> 16, fe 638 -> 638, masked regs
+   339 -> 343).**
+   - truce_mine, late_offer_special and report_rival merge into `communicate_stack_14`. The image homes all three
+     at -0x14 (0x556776, 0x556DAB, 0x557B61).
+   - report_min merges into `communicate_stack_44` (image -0x44: 0x557B54 `mov [ebp-0x44], 0x270f`, now equal).
+   - Each role starts with a write after the previous role's last read. late_offer_special's later reads
+     (L10183/10194) run only when `late_offer_eligible` is set, which happens only in the block that writes it.
+   - Screened on the 638 tree (d4/d5, 17 variants):
+     - late_offer_special alone 664; truce_mine alone 692; both 649 (3 moves).
+     - With report_rival as well: 665 (3 moves, refs 20); plus report_min -> stack_44: 638 (2 moves, refs 16).
+     - Merging into truce_mine instead of stack_14: 617-649 (6 moves, refs 18-20).
+     - report_third into truce_theirs / gift_kind / tech_price: 668-780, 5-8 moves.
+   - Every landed step: rung 4 with EH, calls, frame 21800, blocks 1375/1375, jcc 938/938 and jmp 173/173 equal
+     to base; the first layout mismatch is unchanged at [2379, 2386]. relchk 0 of 1390; argchk 0 of 1250.
+     feall --all faction.cpp: only communicate moves.
+- **Where it stops (N3 snapshot, single.py):**
+  - Order: key facts stack_20 / sym3 count 29 -> 26..27. These follow membership. The -0x14 slot needs the tech
+    IV and the L8277 temporary (+10 -> 38), the -0x18 slot needs report_third (+4), the -0x1c slot needs +2.
+  - report_third: predicted by dialogue_flags count 5 -> 7, the register fact above. In the model it is the only
+    single change that fixes it.
+  - gift and the IV: gift (count 4) must be walked before the IV (count 6) to take [ebp+8].
+    - The late best-value role written into best_value or ransom_size (G1/G2, 673) sends the IV out of +8, but it
+      lands in -0x18 (newer than -0x14): the image needs the -0x14 slot created after the -0x18 slot. That is an
+      opener walked after gift_kind (count 6, last reference L8716), which the merged stack_14 (count 26) is not.
+    - The separate-variable alternative (stack_14 role split, B) puts the opener there but breaks the truce /
+      report members. No variant tried satisfies both.
+- **Gift's late best-value role as its own local (d7, after landing):** 640 rows, 3 moves. The model is right that
+  the role belongs at +8 (image: with best_value) and gift's own role at +0xc. As a separate variable it lands in
+  -0x3c. So the late role is best_value's (G1, 673) or another +8 member, not a new variable.
+- **gift's two roles merged into image-slot partners (d8/d9, not landed):**
+  - Main role (energy/tech gift, L8669-8735) into communicate_stack_c (+0xc, as in the image) and the late
+    best-value role into communicate_best_value or communicate_ransom_size (+8): membership 2 -> 1 (only
+    report_third left).
+  - But fe 638 -> 669, rung-5 slot refs 16 -> 20, masked regs 343 -> 367; rungs 1-4 unchanged.
+  - Main role alone into stack_c: 636 rows, membership unchanged (2).
+  - Not landed: refs and membership disagree. This is the candidate if the coordinator ranks membership over refs.
+- **dialogue_flags reloads:** the image's ebx reloads at 0x55091B / 0x550A26 sit at the joins after the
+  `& 8` / `& 0x20` territory visibility tests. That is a live-range split (census: G1, passmodel step-2 gap).
+- **Lead (register rung, not tried):** make the GETOUT/GOAWAY visibility masks take ebx. That splits
+  dialogue_flags' ebx web as in the image (two reloads), removes our +0xc spill there, and by the model moves
+  report_third to -0x18.
+
+### diplomacy_check 0x0053A980: landed (227 -> 182)
+
+- **The change:** the threat scan's two stack counts are unnamed:
+  `threat = stack_check(veh_id, 2, 0, -1, -1) + threat + stack_check(veh_id, 2, 1, -1, -1);`
+- **Evidence:** slotpack bound `threat` to an image home through one misaligned row. The aligned image code
+  (0x0053AF46 `xor edi, edi`, 0x0053AFE4 `lea edi, [eax+edx]`) keeps threat in edi. The first count is spilled
+  over the second call (0x0053AFCF `mov edx, eax` / 0x0053AFD4 `mov [ebp-0x2c], edx`). With `first` named, VC6
+  gave edi to `first` and kept threat in memory (count 4). That threat home was the walk tie behind two of the
+  four membership moves.
+- **Result:**
+  - The window 0x53AFBB..0x53AFF3 is row-equal; the calls still run in image order (push 1 first).
+  - Membership 4 -> 2 moves; rung-5 slot refs 10 -> 8; masked register rows 81 -> 61; rung 4 unchanged (blocks
+    482/481, jmp 46/45, first layout mismatch at L2464).
+  - relchk: the same 2 PERM rows as base (0x53B421/0x53B42D PlayersData+304/+3e8 load order); argchk 0 of 15.
+- **Equivalent spellings:** all unnamed forms give 182 (`a + threat + b` in either call order, `threat += a + b`,
+  `threat = threat + a + b`). Every form with a named `first` gives 227; the two-statement `threat += a;
+  threat += b;` gives 183.
+- **Left: the two moves come from register facts.**
+  - sym23 is the else-scan's hoisted `MapIsFlat & 1` (image -0x24 at 0x53B029; ours -0x2c). It loses the tie to
+    sym24, ours -0x24, which is the base's y spilled over that loop. The image keeps y in esi (0x53AECD
+    `movsx esi`, 0x53B05A `mov eax, esi`) and x in edi, and has no such temporary. sym25 / sym26 at -0x48 are the
+    same kind of tie in the L2452 region.
+  - A named `int y` (dc/d3: all uses 210, map_loc only 182, near_y only 187, without near_y 183) does not change
+    it. That is a register-rung problem, after dm's L2464 jmp.
+
+### enemy_strategy 0x00561080 (sv2's; report only, no edit)
+
+- slotpack need on wip: 131 of 133 memory symbols bound, **47 membership moves**, 78 of 528 order pairs inverted
+  (r1/es/sp.txt). explain.py: 0 CONFLICT, 33 NEWER-FREE, 18 NEWSLOT. Our interference sets admit the image
+  partition, but it is not slot-only.
+- orderfit2 (2 seeds, 40k iterations) still leaves 18-20 moves at Kendall 132-195. The same set resists in both runs:
+  _top, _best_goal, _best_id, _best_id~2, _proto_id~2, _best_cost, _best_dist, _best_dist~2, _bridge_score, sym4b,
+  sym64, _goal_base, _goal_home, _x, _x_40, _full. Walk order alone cannot place them.
+- slotmerge: the best image-slot merge is _bridge_score+_best_dist~2+_best_cost (image -0x20), which leaves 47 -> 40
+  moves. Next come _my_bases+that (41), _base_id+_target_region+_goal_home+_goal_base (41) and
+  _other+_ocean+_best_id+_best_id~2+_best_goal (image -0x18, 41).
+- Prediction: the image's -0x18 and -0x20 slots each hold 5-6 roles that ours keeps as separate variables (the
+  same as communicate's -0x14). The best_* scan variables are the candidates for role identity, i.e. one variable
+  reused. Each merge alone is worth only about 6 moves, so they need a combined deck. The fs tools run on any snap.
+
+### Tools (fs/tools, scratch)
+
+- `snap.py LANE ADDR UNIT OUT.pkl`: after `slotpack need` on that lane, pickles syms, interference, kw, the
+  name binding, per-reference binding (refbind), ref_view and last references.
+- `explain.py SNAP`, `orderfit2.py SNAP iters seed lam`, `single.py SNAP` (every +-1..4 count change and every
+  added interference pair), `slotmerge.py SNAP` (image-slot merge subsets), `imgcount.py SNAP FE`.
+- `spdeck.py UNIT ADDR DECK OUT`: deck of source functions -> slotpack need + fe rows + snap per variant
+  (lane 34 has no CL.EXE; use 22-25, 35-38).
+- `rungv.sh OUT variant.cpp..`: rungs.py on a scratch copy (fs/rt), so the worktree is never touched.
