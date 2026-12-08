@@ -1973,39 +1973,41 @@ L_5a2dcd:
                 }
                 popp(StringTemp, is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx", 0);
             }
-            for (int veh_id_loop = GameDataStateStorage.fields_.vehicle_current_count_ - 1;
-                 veh_id_loop >= 0; veh_id_loop--) {
-                if (veh_id_loop < GameDataStateStorage.fields_.vehicle_current_count_
-                    && Vehs[veh_id_loop].faction_id == faction_tgt) {
-                    int dist = vector_dist(Vehs[veh_id_loop].x, Vehs[veh_id_loop].y,
+            // WORKAROUND(decl): the image keeps this loop index in the dead veh_id_tgt
+            // parameter home [ebp+0x10] (slotpack: veh_id_loop image home 16).
+            for (veh_id_tgt = GameDataStateStorage.fields_.vehicle_current_count_ - 1;
+                 veh_id_tgt >= 0; veh_id_tgt--) {
+                if (veh_id_tgt < GameDataStateStorage.fields_.vehicle_current_count_
+                    && Vehs[veh_id_tgt].faction_id == faction_tgt) {
+                    int dist = vector_dist(Vehs[veh_id_tgt].x, Vehs[veh_id_tgt].y,
                         Bases[base_id].x, Bases[base_id].y);
                     if (dist <= 1
-                        && (!dist || base_who(Vehs[veh_id_loop].x, Vehs[veh_id_loop].y) < 0)) {
-                        PlayersData[faction_tgt].proto_id_active[Vehs[veh_id_loop].proto_id]--;
-                        if (Vehs[veh_id_loop].proto_id > 0x40) {
+                        && (!dist || base_who(Vehs[veh_id_tgt].x, Vehs[veh_id_tgt].y) < 0)) {
+                        PlayersData[faction_tgt].proto_id_active[Vehs[veh_id_tgt].proto_id]--;
+                        if (Vehs[veh_id_tgt].proto_id > 0x40) {
                             int new_proto = propose_proto(faction,
-                                VehPrototypes[Vehs[veh_id_loop].proto_id].chassis_id,
-                                VehPrototypes[Vehs[veh_id_loop].proto_id].weapon_id,
-                                VehPrototypes[Vehs[veh_id_loop].proto_id].armor_id,
-                                VehPrototypes[Vehs[veh_id_loop].proto_id].ability_flags,
-                                VehPrototypes[Vehs[veh_id_loop].proto_id].reactor_id, -2,
-                                VehPrototypes[Vehs[veh_id_loop].proto_id].veh_name);
+                                VehPrototypes[Vehs[veh_id_tgt].proto_id].chassis_id,
+                                VehPrototypes[Vehs[veh_id_tgt].proto_id].weapon_id,
+                                VehPrototypes[Vehs[veh_id_tgt].proto_id].armor_id,
+                                VehPrototypes[Vehs[veh_id_tgt].proto_id].ability_flags,
+                                VehPrototypes[Vehs[veh_id_tgt].proto_id].reactor_id, -2,
+                                VehPrototypes[Vehs[veh_id_tgt].proto_id].veh_name);
                             if (new_proto >= 0) {
-                                Vehs[veh_id_loop].proto_id = (int16_t)new_proto;
+                                Vehs[veh_id_tgt].proto_id = (int16_t)new_proto;
                             }
                         }
-                        Vehs[veh_id_loop].faction_id = (uint8_t)faction;
-                        Vehs[veh_id_loop].home_base_id = (int16_t)base_id;
-                        Vehs[veh_id_loop].moves_expended = 0;
-                        PlayersData[faction].proto_id_active[Vehs[veh_id_loop].proto_id]++;
-                        if (Chassis[VehPrototypes[Vehs[veh_id_loop].proto_id].chassis_id].range) {
-                            Vehs[veh_id_loop].terraforming_turns = 0;
+                        Vehs[veh_id_tgt].faction_id = (uint8_t)faction;
+                        Vehs[veh_id_tgt].home_base_id = (int16_t)base_id;
+                        Vehs[veh_id_tgt].moves_expended = 0;
+                        PlayersData[faction].proto_id_active[Vehs[veh_id_tgt].proto_id]++;
+                        if (Chassis[VehPrototypes[Vehs[veh_id_tgt].proto_id].chassis_id].range) {
+                            Vehs[veh_id_tgt].terraforming_turns = 0;
                         }
-                        if (Vehs[veh_id_loop].order != ORDER_HOLD) {
-                            Vehs[veh_id_loop].order = ORDER_NONE;
+                        if (Vehs[veh_id_tgt].order != ORDER_HOLD) {
+                            Vehs[veh_id_tgt].order = ORDER_NONE;
                         }
-                        owner_set(Vehs[veh_id_loop].x, Vehs[veh_id_loop].y, faction);
-                        Vehs[veh_id_loop].visibility |= (uint8_t)(1 << faction_tgt);
+                        owner_set(Vehs[veh_id_tgt].x, Vehs[veh_id_tgt].y, faction);
+                        Vehs[veh_id_tgt].visibility |= (uint8_t)(1 << faction_tgt);
                     }
                 }
             }

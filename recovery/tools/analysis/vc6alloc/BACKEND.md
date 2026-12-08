@@ -23210,3 +23210,149 @@ order_veh 0x005947C0 (src/orders.cpp), base wip ccd50b42c1: 1623 rows, rung 4 ->
 - Screened with no gain on the landed source: slotsub --image, dslevers (156 variants), macorder
   --show (64), adjacent statement swaps, per-site get_triad / is_human -> faction_bit spellings,
   padany (0 pads best), braces.
+
+## 148 cm: go_to gets its own bombing-range local (86 -> 76, rung 4 -> 5), communicate four variable-identity fixes (838 -> 675, slotpack membership moves 25 -> 12) and probe's capture-loop index in the veh_id_tgt home (487 -> 483); its two-`says` arm is a slot fix that /Ob2 refuses; communicate, probe, menu_proc, tour and BasePop stay model gaps (cm r79, 2026-12-08) **[fe decks cm/r1/gt/d1-d12, cm/r1/cm, cm/r1/pr, cm/r1/mp, cm/r1/tw (FE_SLIM=0, lanes 22-25/34-38, TMPDIR on disk); rungs.py per variant (cm/tools/rungv.sh); census.py run (lanes 37/38: vc6trace l34 has no CL.EXE); inlinemap.py, inline/predict.py --show; Mac twin via maccalldiff --dis "Console::go_to"; cm/py/regsplit.py role-split deck generator; cm/py/tdsites.py expanded-teardown site counter; relchk/argchk; feall --all console_commands.cpp]**
+
+### go_to 0x004D61A0: landed
+
+- **The change:** the 128-path speed range is a separate `int max_dist`. Before, `base_id` was reused for it.
+- **Evidence:** the Mac twin keeps `base_id` in r30 and the speed result at 0x66f4(r1). The two values share only frame slot -0x18 in the image.
+- **What reuse did:** with `base_id` reused, VC6 merged the two roles into one web and kept it in edi over the item join. That cost edge reloads and one extra jmp.
+- **Result:**
+  - fe rows 86 -> 76.
+  - Rung 4 -> 5: blocks 225/225, jmp 43/43. EH, calls and frame were already equal.
+  - Masked register rows 62 -> 53; slot refs 8 -> 8.
+  - relchk 0 of 298; argchk 0 of 166.
+  - feall --all console_commands.cpp: only go_to moves.
+  - Not a count canary.
+- **What remains:** the census on the new tree is class a at the slot rung. base_id still has 5 slot references where the image has 3-4, all from the `_base_id#3f` edi piece at the join. deltasearch wants `drop _base_id#3f`: one use at b166 is worth +32, against three -8 edge loads.
+
+### go_to: base_id -> subject spellings (not landed)
+
+- slotpack key fact: base_id's weighted count 8 should be 3-4 (image home -0x18 with mask/max_dist). Spelling the order -1 arm's `Bases[base_id]` reads as `Bases[subject]` (cm/r1/gt2, 33 variants): the first four are neutral (copy propagation), L2367 alone gives 76 -> 71 at rung 5, everything else is worse (78-461).
+- Rejected: argchk shows the L2367 variant breaks the parse_says(1, ...) name argument. The image (and the landed tree) push the name_string address held at [ebp-0x14] from the L2351 call; with `subject` it is recomputed. Fewer rows, wrong program shape.
+
+### go_to lead (not landed): two `says` in the -3 arm
+
+- **The lead:** `if (state & 0x20000000) says(label_get(0x212)); else says(label_get(0x211));`.
+  - This is the Mac twin's shape: one says call per arm.
+  - It removes every slot row; slot refs fall to 4. At the best budget the masked rows go too.
+- **Why it is not landed:** it moves two /Ob2 decisions, and they always flip together:
+  - **B:** the ~Scroll nested in ~Popup at the 128-path `return` (source L2431, image 0x4d6d1c). The image expands it.
+  - **Y:** a deeper level in the closing teardown (image 0x4d6897). The image calls it out of line.
+- **Ternary form** (top 2-if probes k, `cm/r1/gt/d11`):
+  - k <= 5: Y expands; 436 rows.
+  - k = 6: both decisions right (the tree's tuning).
+  - k >= 7: B refused.
+  - So the window is exactly one probe wide.
+- **Two-says form:** the window closes. Every knob tried flips B and Y at the same step:
+  - top 2-if probes, sweeping 1-, 3- and 4-if bodies too (d5, d7);
+  - free probes between L2385 and L2431 (d8);
+  - one heavy probe of 3-12 ifs between B and the loop (d9). It has no effect on B or Y;
+  - charged probes before the closing brace (d10);
+  - free probes at the end and in the middle (d12);
+  - nested spend after B: a free wrapper around a 2-6-if probe, called 1-4 times at the end or in the middle (d14). Rule 5 says this should reach only the deeper levels, but B still flips with Y.
+  - Low spend (k = 0-1) gives B=E but Y=E: EH 37/37 with the same parent map, calls 158/158, frame equal, blocks 227/225 at the closing teardown, about 382 rows.
+  - High spend gives B=c: 34/37 EH states, 154/158 calls, 78-80 rows at best.
+- **Next step for this lead:** either find a knob that separates B from Y (the rule-8 predictor does not fit this function: ours fit 17-18), or find a different statement shape at the 128 return.
+
+### communicate 0x0054FFD0: landed
+
+- **The change:** the rival report's strongest-military scan gets its own local, `communicate_report_strongest`. Before, the -0x3c flag `communicate_stack_3c` was reused for it.
+  - The scan is at L10500-10515: reset to 0, compared, updated, and never read after the loop.
+  - `communicate_stack_3c` keeps its two flag roles: the pact flag at L8922/9723 (with the `= 0` initializer) and the region-superiority flag at L10541-10552.
+- **Result:**
+  - fe rows 838 -> 753.
+  - Rung 4 both: EH, calls, frame 21800, blocks 1375/1375 and jmp 173/173 equal; the first layout mismatch is unchanged at [2379, 2386].
+  - Slot refs 34 -> 32; masked register rows 524 -> 442.
+  - relchk 0 of 1388; argchk 0 of 1250.
+  - feall --all faction.cpp: only communicate moves (838 -> 675 with all four changes; relchk 0 of 1390 and argchk 0 of 1250 re-run on the final tree; final rung 4 with slot refs 28 and masked register rows 378).
+- **Alternatives, all worse than 753:**
+  - The other groupings of the three roles: each role separate (818), the two flag roles split apart (813-818), the scan together with the region flag (805).
+  - The region flag merged into another report local: 798-910.
+  - The scan merged into a local that is dead there: 753-767, no gain.
+- **Declaration position is neutral:** all 79 positions give 753.
+- **Second change (753 -> 749):** the late-contact best-tech scan (L10619-10673) keeps the best tech in `communicate_stack_c` and its best value in `communicate_gift`.
+  - Before, the value was in `stack_c` and the tech in `communicate_late_contact_best_tech`, a merge from round 53.
+  - The image homes the value at [ebp+8] (`mov [ebp+8], ebx` / `mov [ebp+8], eax` at 0x55820D/0x5582BB) and the tech at [ebp+0xc], which is stack_c's home.
+  - `communicate_gift` is dead after L8715. The unused declaration is removed.
+  - Slot refs 32 -> 30; masked register rows 442 -> 440; higher rungs equal.
+  - Other homes for the value, scored with the tech still in its own local / with the tech moved into stack_c:
+    - a new local: 764 / 760;
+    - bribe_half: 750 / 779;
+    - best_value: 845 / 841;
+    - gift_base: 753 / 827;
+    - ransom_size: 753 / 776.
+- **Third change (749 -> 699), marked WORKAROUND(decl):** one variable, `communicate_best_tech`, for the gift scan's best tech (L8645-8700), the loan rate (L9379-9392) and the loan payment (L9397-9427).
+  - The image homes all three at [ebp+0xc]. The code is straight-line: the rate is consumed into loan_factor before the payment is written.
+  - Membership moves 25 -> 17; masked register rows 440 -> 401.
+  - **Found by a screen:** for each of 18 locals that slotpack wants moved, try renaming it into every other local whose lifetime does not overlap (cm/py/mergedeck.py, 234 variants).
+  - Every merge involving the loan rate or payment gains (722-744). Merging both into gift_kind gives 698, but gift_kind's image home is -24.
+- **Fourth change (699 -> 675), marked WORKAROUND(decl):** `gift_base` merges into `best_value`; `wronged_count` and `special_war_smallest_population` merge into `ransom_size`.
+  - All five are homed at [ebp+8] in the image and have disjoint lifetimes that start with a write.
+  - Membership moves 17 -> 12; slot refs 30 -> 28; masked register rows 401 -> 378.
+  - The candidates came from slotpack's image-partner pairs (57 merges).
+  - Six groupings tie at 675; this is the smallest. A second partner round (21 merges) gives nothing below 675.
+  - These merges change the packer's inputs to reproduce the image homes; whether the original declared the variables separately is unknown, hence the WORKAROUND tag.
+- **Still to do:** slotpack still wants `communicate_stack_3c`'s weighted count lowered from 27 to 13-16.
+  - loan_factor (slotpack: count 2, wants 35-41, image home -20) merged into the image's -20 partners late_offer_special/report_rival/truce_mine/stack_14: 699-748 (cm/r1/cm6). The gift scan's tech value (L8660-8662) in its own local or in ransom_size/loan_factor/loan_total: 831-840, jmp 176 -> 177.
+  - Re-scored on the 675 tree, all worse: the region flag (L10552-10563) in a new local 701; the pact flag (L8933/9734) in a new local 716; the region flag merged into report_strongest 727, gift 721, best_value/ransom_size 735, best_tech 809.
+- **Other whole-role splits, no gain:**
+  - `stack_14`/`stack_1c` rival scan at L9690-9755: 820-853.
+  - `stack_48` report target: 831-845.
+  - The four `truce_other` loops: 753-775.
+  - `late_offer_range`'s second role: 767.
+  - The run-based screen (cm/py/rolesplit2.py) over all communicate locals: its only gains (`stack_14@8898-9357` at 732, `report_third@10540` at 750, `best_tech@8656` at 752) each drop the value that reaches the read from another write or from the initializer.
+
+### probe 0x0059F120: landed (487 -> 483)
+
+- **The change, marked WORKAROUND(decl):** the infiltration capture loop (L1976-2010) uses the dead `veh_id_tgt` parameter as its index; the `veh_id_loop` local is removed.
+  - slotpack: veh_id_loop's image home is +16 ([ebp+0x10], veh_id_tgt's), ours was +8.
+  - veh_id_tgt is not read after the covert-defense select (L1862-1866); no backward jump reaches the loop.
+- **Result:** fe 487 -> 483; rung 4 = 4 (blocks 1051/1051, jcc 650/650, jmp 156/156, first layout mismatch unchanged). relchk: 2 PERM rows (GameDataStateStorage+44/MapStorage+8 load order; base has 3 of the same class), no wrong target; argchk 0 of 684; feall --all probe.cpp: only probe moves.
+- **After the change:** slotpack moves 23 -> 22; what is left is packing order (found_mon/mask/weap/region/probe/is_built~14,15), not membership. Declaration order of the action-6 block's six locals is neutral (12 permutations, all 483). Moving found_mon or region into an initialized inner declaration: 526, jmp 158 -> 157; probe cannot move (C2362, a goto skips it). region merged into the dead probe (image homes both at -44): 706.
+- `cost` (two image homes, one reference at -28): its production-cost role (L781-798) or energy role (L1616-1638) in a fresh local 544-549, both 517; jmp 158 -> 156/157 (cm/r1/pr5).
+- **No gain:** also folding `veh_id_hit` (L1783-1797) or `morale_before` (L1924-1935) into veh_id_tgt: 493-537, jmp 158 -> 156/157 in some.
+- **Lead:** the energy-share `morale` (L1617-1619) is the image's [ebp+0xc] at 0x5a374e/0x5a375d (ours [ebp-0x20]); base_id is still read afterwards in C (L1629, L1863): both sides keep base_id in edi, so +0xc is a free parameter home. Merging this role into each function-scope local gives 492-611, a fresh local 545.
+
+### Earlier screens: communicate before the split, probe 0x0059F120 (no change)
+
+- **communicate, before the split:**
+  - Census class c, G1. The first decision is tmp2c7f#2be at L8232.
+  - xjmodel reports one 9.3b decision at 0x551325, but both sides keep the same `mov/mov/jmp` copy of `DiploScratchFA8C = DiploScratchF7E8`. Only the register differs.
+  - The image holds const 0 in ebx over 0x5512d0-0x5513a0, where ours holds `communicate_stack_c` there.
+  - Role splits, scored as fe rows from the 838 baseline:
+    - 14 region splits of `communicate_stack_c`: 856-1125.
+    - The regsplit deck (191 variants): its one gain, `stack_34@10048` at 790, drops a store.
+- **probe:**
+  - Census at the G2 ceiling.
+  - The rolesplit2 screen (37 variants): nothing below 487.
+  - Splitting cost/action gives 504-551 rows.
+  - regsplit (108 variants): its gain, `choice@1153` at 457, breaks semantics and adds a jmp.
+  - `morale` has three image homes: -52 (2 refs), -76 (3 refs) and +12 (2 refs). Its three roles (L1077-1096 top speed, L1489-1493 bust morale, L1617-1619 energy share) are clean, but every split is worse: 547-898 rows and jmp 158 -> 156. probe is ceiling-bound.
+
+### Other targets: no change
+
+- **rolesplit2 screens:** nothing below base on go_to (9 variants), tour (18), BasePop::exec (7). calculate_dimensions has no multi-write locals.
+
+- **menu_proc 0x0051BC70:**
+  - Class a, unchanged: the const-0 edi join.
+  - A trailing `return;` in the toggles is neutral. `break` gives 32 rows but merges the four tails, which is a call-rung break.
+- **TutWin::tour 0x004BC6E0:**
+  - slotpack: 53 of 53 bound symbols are in the image's partner slot (0 membership moves); only 21 order inversions remain. The "two homes" entries are single references.
+  - Class c, G1. `_elevated#b2` wants ebx, but the image holds edi over b112-b162: this is the carried MapTiles base the source comment already notes.
+  - Pass and ridge splits: 191-196 rows.
+- **BasePop:**
+  - calculate_dimensions 0x00603800: class c, G1. `_sprite#2` needs priority -1. This is the same need w3 r87 parked.
+  - exec 0x00602600: class c, G4 (round robin of temporaries).
+
+### Tools (scratch, cm/)
+
+- **cm/py/regsplit.py `SRC first last OUT_DECK.py`:** writes one variant per (variable, region) that renames one assignment's role into a fresh local.
+  - Check each hit for later reads before trusting it. The go_to hits `faction@2371` (66 rows) and `triad@2362` (67 rows) drop reads in the -1 and -2 paths.
+- **cm/py/tdsites.py FE...:** per fe file, counts the expanded ~Scroll teardowns (the vtable store to `[ebp-0x1e14]`) on each side and how many pair up. It sorts a budget deck by B/Y state before rows.
+- **cm/py/rolesplit2.py `SRC first last OUT_DECK.py`:** one variant per run from a plain write to the next plain write of a local, renamed into a fresh local.
+  - It is a screen: a hit is valid only if no read in the run is reached from a write outside it (gotos, loops, the declaration initializer).
+- **cm/py/wr.py `SRC first last VAR..`:** lists each local's sites, tagged as write, read, read-modify-write or declaration.
+- **cm/py/mergedeck.py `SRC first last OUT_DECK.py V1,.. T1,..`:** renames every reference of local V into local T when their lifetimes do not overlap in the text and V starts with a plain write.
+  - Filtering the pairs to slotpack's `moves` image partners (`slotpack.py need --json`) is what found the [ebp+0xc] and [ebp+8] merges.

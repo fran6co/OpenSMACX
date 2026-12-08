@@ -2324,6 +2324,11 @@ void Console::go_to(int subject, int order, int grouped) {
     int faction;
     int triad;
     int base_id;
+    // The bombing range is its own local, not base_id reused: the Mac twin
+    // keeps base_id in r30 and the speed result at 0x66f4(r1); the image only
+    // shares the frame slot -0x18. With base_id reused, VC6 kept base_id in
+    // edi over the item join (edge reloads, one more jmp; fe 86 -> 76).
+    int max_dist;
     int centre_x;
     int centre_y;
     int ids[512];
@@ -2410,10 +2415,10 @@ void Console::go_to(int subject, int order, int grouped) {
         } else if (order == 128) {
             switch (Chassis[VehPrototypes[Vehs[subject].proto_id].chassis_id].range) {
             case 1:
-                base_id = speed(subject, 0) / 2;
+                max_dist = speed(subject, 0) / 2;
                 break;
             default:
-                base_id = speed(subject, 0);
+                max_dist = speed(subject, 0);
                 break;
             }
             if (base_who(source_x, source_y) >= 0) {
@@ -2551,7 +2556,7 @@ void Console::go_to(int subject, int order, int grouped) {
                     }
                 } else if (triad == TRIAD_AIR) {
                     if (order == 128) {
-                        if (cursor_dist(centre_x, centre_y, Bases[id].x, Bases[id].y) > base_id) {
+                        if (cursor_dist(centre_x, centre_y, Bases[id].x, Bases[id].y) > max_dist) {
                             continue;
                         }
                     } else if (order >= 0) {
@@ -3196,8 +3201,8 @@ void Console::explore(int veh_id) {
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d8fa0.cpp", "source:src/alpha.h", "pinned:0x004D8FF4 dword value 3 store before supply_options at 0x004D8FFE", "source:src/netdaemon.h:flat member action_mode_ at NetDaemon+0x1B74", "source:src/console.cpp:supply_options reads the same source-owned action flags"], "reason": "Seed 004d8fa0 identifies the Console convoy order and lock lifecycle; typed Veh, Base and RulesResource records replace receiver and table offsets. The resource label run at 0x0094615C is Resource[0].name_plural, with the singular member selected for a yield of one. The original pre-panel dword value 3 write at 0x004D8FF4 targets the already-owned NetDaemonNet.action_mode_, whose singleton-relative offset 0x1B74 identifies 0x0093E904. Preserve that write before supply_options without adding duplicate storage or claiming full matching/acceptance."}
 // Original convoy pushes at 004D9057/004D911D select distinct writable strings.
 // Current NUL-terminated literals have separate complete COMDATs, not lifetime proof.
-// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG63947 0x004D8FA0
-// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG63955 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG63948 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG63956 0x004D8FA0
 void Console::convoy(int veh_id) {
     if (NetDaemonNet.lock_veh(&veh_id, 0, -1, -1, 0) != 0) {
         return;
@@ -3445,10 +3450,10 @@ void Console::assemble() { // 0x004D95F0
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004D9970 ?editor_on@Console@@QAEXXZ 0x004D9970-0x004D9AC5 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d9970.cpp: original identity and complete spans", "source:src/console.h: Console owner declarations and layout", "source:src/console.cpp: coupled navigation, selection and lifecycle caller relationships"], "reason": "The original Console operation is expressed by the corresponding real Console owner definition, using its recovered members and source-owned callees rather than the retained seed scaffold."}
-// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG64077 0x004D999D
-// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG64079 0x004D99B4
-// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG64082 0x004D99F9
-// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG64084 0x004D9A11
+// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG64078 0x004D999D
+// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG64080 0x004D99B4
+// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG64083 0x004D99F9
+// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG64085 0x004D9A11
 void Console::editor_on() {
     if ((IsMultiplayerNet || IsMultiplayerPBEM) &&
         !(GameDataStateStorage.fields_.game_state_ & 0x61) &&
@@ -6501,8 +6506,8 @@ static inline void natural_budget_probe(int x) {
 // ORIGINAL: 0x004E14D0 ?editor_natural@Console@@QAEXH@Z 0x004E14D0-0x004E1E99;0x0065C38C-0x0065C564 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004e14d0.cpp records the original entry and full body/unwind spans; retained seed is not accepted source structure.", "Task console-scenario-owner-wave and its native grants authorize the thirteen owner methods, typed persistent editor state, existing Popup item sorting, and genuine technology-bit storage. Original instructions resolve callee argument roles and field ownership; dual configured compiler trials and host controls are diagnostics, not acceptance."], "reason": "Recover the selected scenario-editor operation in its existing typed Console owner, retaining its original spans, seed provenance and historical obligations."}
 // TRIED: `Popup popup;` RAII local with explicit business logic (world_* feature placement switch for a1!=0; landmark search/removal for a1==0, edx==7 vs the second switch->bit-index path) converging on popup.close(); diverges at instr #0 (alloca-probe prologue). RETURN TYPE: the 1/2/3/4/5 values set by the second jump table (0x4E18D2) are consumed immediately as an array index into 0x66F8C4 (never reach `ret` in EAX) - void stands, not a status return.
-// RECOVERY_LITERAL: v1 0x00689180 0x00689189 $SG65000 0x004E14D0
-// RECOVERY_LITERAL: v1 0x0068918C 0x00689197 $SG65001 0x004E14D0
+// RECOVERY_LITERAL: v1 0x00689180 0x00689189 $SG65001 0x004E14D0
+// RECOVERY_LITERAL: v1 0x0068918C 0x00689197 $SG65002 0x004E14D0
 void Console::editor_natural(int place) {
     Popup popup;
     auto_undo();
