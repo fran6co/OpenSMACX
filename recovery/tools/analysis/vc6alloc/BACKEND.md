@@ -22111,3 +22111,91 @@ op 0x2f use) and fell to 337; restricting it to the model's clone definitions re
    IL, but nowhere for the better.
 5. **Use.** Keep running macmaskscan on functions that change (cheap, 1 s for all); a SPLIT lead is worth one screen
    in both forms. Do not deck-search condition spellings: they rarely reach the IL.
+
+## 137 bf: battle_fight's rung-4 layout is allocation, not branch structure; v067 is a budget/allocation shift; three new register facts read at the source level (bf r71, 2026-12-08) **[fe --all on wip daef5e49c0 (lanes 0-3, FE_SLIM=0, TMPDIR on disk); rungs.py per variant (bf/tools/rungv.sh); image/ours listings with jump targets (bf/r1/py/dump.py); jcc+call sequence diff with registers and frame slots masked (bf/r1/py/jccseq.py); probe functions appended to the unit (bf/r1/py/probe.py); Mac twin `maccalldiff.py --dis battle_fight`; census-r2 trace of battle.cpp read for the wrap and spared pieces; deltasearch solve with `--target` (two runs); dslevers levers + screen on the second run's deltas (lanes 0-5); fe decks bf/r1/v (w1-w3, s1-s10, k1-k4, t1-t4: 21 spellings); no src change lands]**
+
+battle_fight 0x00506AF0: 1565 rows, rung 4 (`b:mix+r`): blocks 1107/1111, jcc 679/676, jmp 166/170, calls,
+frame (0x138), EH all equal.
+
+**v067 is not the image's shape at L3060-3080.** At 0x507A17-0x507AD3 (the two difficulty `if`s) base already
+matches the image block for block. The only differences are the `[ebp-0x14]`/`[ebp-0x18]` att_strength slot and
+the att_bit slot. v067's listing there is further from the image: it reschedules the second test's Vehs/PlayersData
+offset into the first arm and adds a reload. Its 1565 -> 1361 is an allocation and /Ob2 budget shift over the whole
+function, and it moves the call rung (range 12/13, StatusWin::redraw 3/2, reset 2/1).
+
+**The control flow matches the image everywhere.** jccseq compares every `compare; jcc` pair and every call in
+layout order, with registers and `[ebp+d]` masked. The call sequence is identical (1029 vs 1026 entries). The jcc
+differences are:
+- spelling only (`test r,r` against `cmp [slot],r` or `cmp r,r`), from values held in different places: 13 sites;
+- 0x509418: the flat arm of the withdraw wrap (sense `je` against our `jne`), see below;
+- 0x509D5C-0x509D84 (3 jcc): the known 0x509D42 veh_health copy that the image tail-duplicates and ours
+  cross-jumps whole (r51). The `jmp`-ended join block of the first copy is duplicated into its three predecessors;
+- 0x50808C: veh_health's clamp in the GOODIDEA odds. The image computes into esi, which still holds the constant 0
+  from `xor esi,esi` (0x507EA9, the push-0 register). So the negative arm is empty (`js` goes straight to the join,
+  then `mov esi,0x270F; jg; mov esi,eax`). Ours uses ebx as the zero register and needs `xor esi,esi`.
+Each of the 27 block-signature diffs in rungs.json was read. Every one is a reload block at a join or loop head
+(`mov r,[slot]; jmp`), a store at a loop exit, or a tail copied or cross-jumped because the registers differ
+(0x507C1F base_id, 0x507E34 and 0x50830F veh pointer `[ebp-4]`/`[ebp-8]`, 0x508550, 0x5085CE, 0x5087EC dmg
+store, 0x5088C3, 0x508BD1 src_y, 0x508D79, 0x508E27, 0x509A85-0x509E48 the booms, 0x50A948). No source
+branch differs, so the layout rung cannot be closed by restructuring the source. It follows the G1 allocation.
+
+**Three register facts, read at the source level (none moved by a spelling):**
+- *Withdraw wrap, 0x509403.* The image's `mov ecx,[MapLongitudeBounds]` at the head of both arms is a served
+  piece of the global field (trace symbol `sym59c`) over the wrap and on_map's x bound (`cmp esi,ecx`, 0x50946A).
+  It starts in the arms because cl holds MapIsFlat in the test block. That load is what keeps the flat arm from
+  being cross-jumped into the `mov esi,eax` tail, so rx is stored per arm.
+  - Ours: sym59c is served only at pass 61 over b592-b593 (ecx), and the bounds test b598 reads memory. The flat
+    arm is empty, so `jne` goes to the shared tail.
+  - A probe loop (the same wrap, on_map test and calls) holds the field in ecx for the whole loop, reloading after
+    the calls, so the mechanism is the global piece, not PRE.
+  - Mac twin: x is wrapped in place (r31) with `mr r21,r31` (rx = x). on_map, is_ocean and map_loc use x;
+    zoc_move and goody_at use rx. Following that (rx/ry at the two calls): 1565, no change. `int x = wrap..; rx = x;`:
+    1560, blocks 1110, but in-place arms (`add esi,eax`), so not the image's wrap.
+- *spared, 0x5086A2.* The image puts `100 - pct` in eax and makes it the imul destination in each proto_power arm
+  (`imul eax,ecx; add eax,0x63; mov ecx,eax`), so those tails cannot cross-jump with the bunker arm's
+  `add ecx,0x63`. Ours puts spared in edx and the proto offset in eax (the image has the offset in ecx), and uses
+  `imul ecx,edx`, so the `+99` is shared. This is the solve's `prio _spared#82 +62`.
+  - Operand order (`spared * p`, `99 + ...`), spared reused as the destination, inline expression, a pct local,
+    function-scope or uint8/int16/unsigned spared, `100; -=` forms: 1565-1600, none flips the destination.
+- *0x50808C zero register:* see above (the esi/ebx role of the constant 0 in the GOODIDEA block).
+
+**deltasearch.** The `--target` on the wrap (`sym59c@589-598=ecx`) attaches to the existing b592-b593 piece, which is
+already ecx, so the model cannot state "one piece from the arms to the bounds test" as a target. It needs a split
+target on the pass-1 web `sym59c#96`. The run's best set (7 deltas, 399/413) is unrelated to the wrap: pass tmp1f19,
+apart/block tmp1a92 (L3333), block tmp1a45 (L3480), block _att_faction#364 (L3723-4233), block _veh_id#248
+(L3781), split tmp1a45. A third run targets the bounds test alone (`sym59c@598-598=ecx`). It finds the pass-1 web
+`sym59c#96` never served: weight pass 1, worklist 60, prio -309, benefit -24, range b513-b669 (85 blocks). It
+reaches no delta that serves it (the same 7-delta set, 399/414). So the image's piece b589-b598 is a re-split or
+region piece of a web whose whole benefit is negative. Ours makes that cut only at pass 61, and only over b592-b593.
+- dslevers levers + screen on the second run's deltas: 41 variants, lanes 0-5. Guard verdicts: SAME 28, SAME_OPT 6,
+  SAME_TAIL 2, REORDER_OPT 2, REORDER 1, UNPROVED 2. No delta moves (dprio +0 everywhere).
+  - v014 (`round_div` moved below `last_hit = 0`) gives 1562, rung 4, same block counts. The image stores last_hit
+    after round_div (0x508FEA), and v014 moves that store ahead (ours +0x24EB), so it is not faithful.
+  - v001 (named `veh_health(v)` at L3891) gives 1564 and jmp 171: a stand-in, not structural.
+  - Rest: 1565-1588.
+
+**Model reading of the wrap piece (step2, from pass 60; bf/r1/py/rgdump.py).**
+- The cut comes from pass 60. `_withdraw#397` (ebx, prio -118) starves 20 webs, sym59c#96 among them. The region
+  partition puts b586-b598 in one region (4). The pieces are still only b592-b593 (ecx, prio 40) and b668-b669
+  (edx), which match the trace.
+- The run is broken by markers at the ends of b595, b596, b597 and b598: each of these on_map tests has a `continue`
+  edge to the loop latch b623, and b623 is in region 7. So the b598 ref (the `x < bounds` test) is alone in its run
+  and goes to memory. The b591 ref is not in the piece either.
+- b623's predecessor edge order is [4 pseudo edge records (the continues of b599/b601/b602), b598, b595, b596,
+  b597, b622]. Its region comes from those first records.
+- The image's piece b589-b598 needs no marker between the arms and the bounds test. That means b623 (or its first
+  predecessor record) in the bounds-test region, or no foreign `continue` target behind b595-b598.
+- What-if (bf/r1/py/rghack.py, HACK=1) drops the four end markers. The pieces become sym59c#96@60.1 over
+  b591/592/593/598, live through b594-b597, prio 52, served ecx at pass 61. That is the image's piece: entry loads
+  on both arms, because the flat arm b589 reaches b595 inside the piece.
+- Region steps (bf/r1/py/rgsteps.py): b623 joins region 7 through its predecessor records. Those are pseudo edge
+  records: b599 -> region 8, b601 -> 5, b602 -> 9, and [b609,b607,b621,b620,b614] -> 7. These are edge blocks left
+  by earlier passes' reload placement, so the latch's region is allocation history, not a source edge order.
+  - Spellings that move the continue edges don't touch the wrap: `if (bounds) { rest }` gives 1567, the same wrap;
+    the De Morgan bounds test gives 1565.
+- This is the source-level question for the next round: the order and form of the withdraw loop's `continue` tests
+  (L3614-L3640) against the latch's edge order. No spelling of them was screened this round.
+
+No lead lands. Next: model the `sym59c` re-split cut (the image's piece b589-b598 against our pass-61 b592-b593) in
+step2; the wrap, the spared destination and the boom cross-jump all follow allocation decisions after the
+agreement prefix (serve 404/437 of 1276).
