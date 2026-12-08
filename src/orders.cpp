@@ -912,7 +912,11 @@ L_595083:
                     x = wrap_map_x(dest_x + RadiusOffsetX[territory]);
                     y = dest_y + RadiusOffsetY[territory];
                     if (on_map(x, y) && (is_sensor(x, y) || base_who(x, y) >= 0)) {
-                        if (territory < 9)
+                        // `9 > territory`: VC6 then strength-reduces this test with the
+                        // loop (the image's byte counter: cmp ebx,0x24 / add ebx,4 /
+                        // cmp ebx,0x64 at 0x5956A0..0x5956C0); `territory < 9` keeps
+                        // the counter unscaled (ap r90).
+                        if (9 > territory)
                             chance /= 4;
                         else
                             chance /= 2;

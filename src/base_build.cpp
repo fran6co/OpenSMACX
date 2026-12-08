@@ -140,12 +140,12 @@ static inline int base_build_budget_probe(int x) {
 // ORIGINAL: 0x004F81A0 ?base_build@@YAHHPAH00@Z 0x004F81A0-0x004FFFB8
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/unrecovered/004f81a0.cpp", "source:src/base.cpp:base_reset", "source:src/unrecovered/004f81a0.cpp: complete original identity/span and historical seed findings preserved", "Pinned image 01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf; original32280-byte span and68-selector/36-target facility dispatcher", "build/recovery/base-build-owner-resume-oct6/review-receipt-oct6.md: bounded independent review, not exhaustive or native acceptance", "recovery/tests/test_base_build_owner.py: actual-source bounded host/damage controls", "BaseSecretProject true64-word storage; historical scalar-member bindings remain unresolved primitive-array accessor interpretations"], "reason": "Recover complete build selection through real Base, faction, map, prototype, facility and project owners, preserving original unchecked indexes, arithmetic, lifecycle and output contracts. Prior source decision retained as history: Explicitly unfinished Base-owned dependency required to link the recovered base_reset caller; full 72-arm build-selection behavior remains in its seed"}
 // TRIED: mismatch #3 (call vs test) - this is the largest function in the batch (32280 bytes, a 72-entry switch reached via the jump table at 0x4FA56E documented in the brief, one arm per buildable unit/facility/project id) preceded by ~0x360 bytes of reactor/rules-bit eligibility computation and several 0x200/0x36-int array-zeroing blocks. Only the entry parameter normalization (a1<0 fold) plus set_base()/base_compute(1) are transcribed; the switch and its scoring tables are not modelled - the body returns the same -1/"no candidate" sentinel the original's accumulator starts in, rather than fabricate any of the 72 per-item eligibility rules.
-// WORKAROUND(decl): the three named locals tagged in the body
-// (mineral_intake, head, naval) each compile to the same code; together they
-// give the function the local-symbol count the frontier loop's operand order
-// needs (fe 1889 -> 1878; BACKEND 106.32). They must come before the
-// frontier loop's `x` (3-4 such locals; 5 or more lose it); which locals the
-// original named is unknown.
+// WORKAROUND(decl): the named local tagged in the body (naval) compiles to
+// the same code; it gives the function the local-symbol count the frontier
+// loop's operand order needs (fe 1889 -> 1878; BACKEND 106.32). It must come
+// before the frontier loop's `x`. Three such locals (mineral_intake, head,
+// naval) were needed then; on b7dc57fc0b one or two give 1611, three 1613,
+// none 1614 (ap r90). Which locals the original named is unknown.
 int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *out_score) {
     int sat_type;  // WORKAROUND(decl): base_build 0x004FED4D forms faction*0x833 + (type - 0x41) before scaling; only a local subscript keeps the -0x41 out of the displacement.
     // Short-lived roles with their own (light) variables; one l_XX name per role
@@ -489,8 +489,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     // A short-lived local: the image keeps it in base_id's dead parameter home
     // ([ebp+8], stored 0x4F88C0, reloaded 0x4F899F for the specialist test).
     int mineral_surplus = BaseCurrent->surplus[RSC_MINERALS];
-    int mineral_intake = BaseCurrent->intake_2[RSC_MINERALS];  // WORKAROUND(decl): named local, see above
-    l_e0 = mineral_intake + mineral_surplus * 2;
+    l_e0 = BaseCurrent->intake_2[RSC_MINERALS] + mineral_surplus * 2;
     if (out_score) {
         if (BaseCurrent->production_id_last <= -70
             && BaseCurrent->minerals_accumulated > Rules.retool_exemption) {
@@ -699,8 +698,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
         if (has_fac(FAC_COMMAND_CENTER, base_id, 0)) {
             continue;
         }
-        int head = veh_at(Bases[base_id].x, Bases[base_id].y);  // WORKAROUND(decl): named local, see above
-        int veh = stack_fix(head);
+        int veh = stack_fix(veh_at(Bases[base_id].x, Bases[base_id].y));
         // The per-base garrison need shares l_f0's home ([ebp-0xf0]) with the
         // selected base's garrison need below (roles.py).
         l_f0 = garrison_check(base_id);
@@ -2212,23 +2210,24 @@ L_4fc68f:
     // Else-branch of chunk 2's `if (l_28)` (0x4fcc7b): no defense need.
     if (VehPrototypes[l_14].plan <= 9 && BaseCurrent->intake_2[RSC_MINERALS]
         && (VehPrototypes[l_14].plan != 7 || l_c != 7)) {
-        int support = PlayersData[l_8].soc_effect_pending.values_[SocialEffect::SUPPORT];
+        // SUPPORT is read in each test (one CSE load, 0x4FCECC..0x4FCED5 builds
+        // it in eax from [ebp-4]); a `support` local takes edx for the base (ap r90).
         int cons = BaseCurrent->consumption[RSC_MINERALS];
         int free_units, extra;
-        if (support >= 3) {
+        if (PlayersData[l_8].soc_effect_pending.values_[SocialEffect::SUPPORT] >= 3) {
             free_units = BaseCurrent->population_size;
             extra = 1;
-        } else if (support <= -4) {
+        } else if (PlayersData[l_8].soc_effect_pending.values_[SocialEffect::SUPPORT] <= -4) {
             free_units = 0;
             extra = 2;
-        } else if (support <= -3) {
+        } else if (PlayersData[l_8].soc_effect_pending.values_[SocialEffect::SUPPORT] <= -3) {
             free_units = 0;
             extra = 1;
-        } else if (support == -2) {
+        } else if (PlayersData[l_8].soc_effect_pending.values_[SocialEffect::SUPPORT] == -2) {
             free_units = 1;
             extra = 1;
         } else {
-            free_units = support + 2;
+            free_units = PlayersData[l_8].soc_effect_pending.values_[SocialEffect::SUPPORT] + 2;
             extra = 1;
         }
         if (BaseCurrentForcesSupported >= free_units) {

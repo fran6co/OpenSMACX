@@ -24371,3 +24371,164 @@ out; solve/goody_box.final2.txt) and enemy_strategy on 364/364 with 0 deltas (31
 yet. order_veh: see solve/order_veh.txt. ap's misses.md (gen_terrain_poly, tour) is not modelled yet. tour's
 realised edit is a store move, read by the solver as `drop tmpa62` (the `unnote` reading is the right one), and
 `block _elevated edi` stays unrealised.
+
+## 160 ap: step2 solve delta sets applied to the G1 suite: tour 191 -> 165, diplomacy_check 182 -> 179, base_build 1613 -> 1611, pixel_to_tile 112 -> 111; most deltas unrealised (ap r90, 2026-12-08) **[step2 trace (sh/s2tr.sh, lanes 0-2/15-20) + `step2.py solve --kinds prio,drop,split,block,unnote` on all 11 targets at wip b7dc57fc0b (ap/r1/solve); dslevers levers+screen on every delta set (ap/r1/dsl/{cd,tour,dm,dc,ov,bf,gtp}) and no-trace `--wide recipes` rounds (dsl/w_*), FE_SLIM=0, lanes 0-5/15-20, TMPDIR on disk; rungs.py per candidate (ap/tools/rungv.sh); hand decks tour/ (6), gtp h1-h4; Mac twin maccalldiff --dis gen_terrain_poly; relchk/argchk/feall --all on the landed change]**
+
+Solve results (current tree, budget 600-1200 s):
+
+| function | targets (stepped) | no edit | best set | deltas |
+|---|---|---|---|---|
+| give_hints | 161 (24 left out) | 161 | 0 | - |
+| enemy_strategy | 306 (89 left out) | 306 | 0 | - |
+| calculate_dimensions | 62 | 58 | 60 | prio _sprite#2 -1, prio _scale#e +1 |
+| pixel_to_tile | 25 | 16 | 18 | prio _x_pixel#1 +6 (+14 alt; g1h §134 screened it) |
+| tour | 119 (11 left out) | 117 | 119 | drop tmpa62#e9 (dir*4 offset), block _elevated#b2 edi |
+| draw_map | 65 | 58 | 61 | prio tmp38e#54 -108, block tmp3ad#6c edi, block tmp16f#41 ecx |
+| diplomacy_check | 171 (29 left out) | 164 | 165 | unnote tmpb92#d5 <- DiploScratchFA78 |
+| order_veh | 319 | 308 | 309 | block tmp27c1#317 eax (L583 Facility cost) |
+| battle_fight | 349 | 341 | 342 | prio tmp2093#2ca +49 (L3333 spared ternary) |
+| gen_terrain_poly | 324 | 308 | 309 | block tmp1367#162 ecx (L3564 tile CSE) |
+| base_build | (solve did not finish in 1200 s on the 2,000-serve trace) | | | |
+
+give_hints and enemy_strategy: the model already agrees on every stepped target, so their residual is in the
+left-out targets (behind the §155 first disagreement) or outside registers.
+
+Landed (p_faction.diff): diplomacy_check 182 -> 179, `other_bases` hoisted to function scope with a dead zero
+(dslevers deadzero v046; `veh_id` gives the same 179, without `= 0` 182). Rungs unchanged, masked rows 61 -> 59;
+WORKAROUND(decl). The delta (unnote tmpb92#d5) does not move: this is a candidate/count effect, not the fact.
+
+Not landed:
+- gen_terrain_poly: store order local_84, local_38, local_8c (v008) gives the tile pointer the image's esi
+  (0x4634E3), 1087 -> 1064, rungs unchanged; contrary to the Mac twin's order (0x13DF58), so rejected. A named
+  `uint8_t` climate byte (v000, 1067) adds a byte spill slot [ebp-0x70] the image lacks.
+- tour: see misses.md (dir offset coalesced with the const-0 web).
+- calculate_dimensions: only the dm §150 tailcopy (111, extra call site) moves rows.
+- draw_map, order_veh, battle_fight: no construct below base.
+
+New tool: `ap/tools/movesweep.py SRC LO HI OUT [--all-simple]` moves every constant (or simple, call-free)
+assignment of a function to each other statement start of its own block, across lines that neither name the
+variable nor write its operands and hold no return/break/continue/goto/case; `ap/tools/scr.sh` screens a
+directory with `fe.py --batch` over several lanes. Over the 11 targets (about 3,800 moves) it found:
+- tour: `site_x = -1;` before `site_y = -1;` (the image stores [ebp-0x24] then [ebp-0x20], 0x4BCBC5): 191 -> 189,
+  landed; a 36-placement deck of the two loop-head zero stores found the `lower = 0` stand-in (see misses.md):
+  with both, 191 -> 165 and the register rung no longer differs.
+- every other sub-base move contradicts an image store order (calculate_dimensions popup_width_ past the kind
+  test 127 -> 124; battle_fight last_hit before round_div 1502 -> 1499; base_build's l_XXX zero block, whose
+  names are image homes in image order, 1611 -> 1608). Lesson: a statement move must be checked against the
+  image's store order before it is kept; most row gains from moves are slot/allocation side effects.
+
+Second-round solves on retraced sources (tour with the landed change, fid2; diplomacy_check at 179, fid3):
+tour 118/120 with no delta found (left: `_score#7d ecx->eax`, `sym167#111 ebx->edx`; the elevated/MapTiles
+edi/ebx swap is among the 12 left-out targets); diplomacy_check 160/166, the same `unnote tmpb92#d5 <-
+DiploScratchFA78` (five commerce-bonus spellings: else-if 178 adds a jmp the image lacks (its two `cmp eax,ecx`
+at 0x53B8DA/0x53B8E2 are two ifs); others 179-289). ef2's r90 rules (snapshot, fid5 traces) give the same delta
+sets for tour, draw_map, pixel_to_tile, give_hints, enemy_strategy.
+
+Wide-recipe rounds (dslevers no-trace `--wide recipes,...`) on the current tree:
+- base_build: folding any one of the three `WORKAROUND(decl): named local` stand-ins gives 1611 (count effect;
+  one or two kept 1611, three 1613, none 1614): landed with two folded (p_base_build.diff).
+- enemy_strategy: deadzero `v_2c = 0` 530 -> 522 but blocks 864 -> 865 (image 862): rung-4 metric worse, rejected.
+- battle_fight: tailcopy of the attacker difficulty test into both arms of the alien-attacker split (v063)
+  1502 -> 1106, masked rows 1001 -> 362, but it moves the /Ob2 budget (reactor_power out of line, one more
+  StatusWin::redraw/reset inlined; frame 312 -> 308): calls rung broken, rejected. The rows come from the
+  0x509800..0x50A800 chunk landing in image order (base: 203 rows at 0x509C00 alone), i.e. the §140/§144
+  withdraw-wrap layout, reached here only through a budget shift. Lead for the battle_fight owner.
+- give_hints (135), order_veh (116), gen_terrain_poly (167), tour (124): nothing below base.
+
+order_veh artifact-menu cost (0x594B5D): the image negates the facility id before `cost_factor` and holds it
+in edi over the call (the solve's `block tmp27c1 eax`). Spelling it so (`int fac = -id;` or reusing `cost`)
+gives those rows exactly but grows the frame by 4 (21524 -> 21528) and rows to ~1950: not landed; whichever
+web the original kept in memory instead is the open question (misses.md).
+
+Movesweep --all-simple round 2 (every simple statement, both directions) on order_veh, battle_fight,
+enemy_strategy, gen_terrain_poly, draw_map, and an uncapped deadzero sweep (dzsweep.py: every block-scope
+`T x = e;` hoisted to function scope with and without `= 0`) on all eleven functions: every row gain
+found contradicts the image's store order at the moved statement (order_veh m048 1397: triad before
+stealth's zero, image 0x5949B6 then 0x5949E9; gen_terrain_poly m175 982: a9 update before the
+cursor-history copy, image 0x464D23 after the rep movsd; battle_fight m024 1450: att_proto before the nerve
+gas bonus, image 0x507964; enemy_strategy m018 525: best_region before best_score, image 0x562FFC then
+0x563007). They are layout/code-size side effects, not landed. enemy_strategy m018 does bring the block count
+to the image's 862 (base 864) and slot refs 48 -> 46: a hint that the 0x562F40..0x563010 region wants one
+block fewer, through some other spelling. The deadzero sweep found nothing below base except
+enemy_strategy 522 (four locals, same block-count objection as v_2c).
+
+give_hints Mac-form lead (whose_territory(faction_id_, ..) re-reading the member): not tried further: the
+source comment records the image reads the faction once before the call and keeps it across it (0x5120B1),
+which the Mac form contradicts; the earlier test gave 95 -> 96.
+
+base_build solve (finished late, 1662 s): 486/497 with one delta, `block _t#190 eax` (L1571, the
+state-0x1000000 bonus). Image 0x4FB66F..0x4FB697: t (without the -1) in ecx, then `lea eax,[ecx-1]; test;
+setl dl; dec edx; and eax,edx`; ours folds the -1 into the chain (`dec eax; sets cl`). Spelling the -1 into
+the conditional (`score += (t - 1 < 0) ? 0 : t - 1;`, t9 `>= 0` form) gives the test/setl shape but t
+still lands in eax and rows 1611 -> 1622, masked 935 -> 1000 (same rungs): not landed. Seven other
+spellings (t--, named u, > / >= / <= forms) 1611..1847. Files ap/r1/bbt/.
+
+pixel_to_tile 112 -> 111 (p_mapwin.diff): dslevers --wide inline of `span` into the loop test; the hoisted
+invariant puts 0x46319A..0x4631AA in the image's order (masked 36 -> 30). The solve's `prio x_pixel +6`
+is not what moved; the remaining rows there are registers (image ecx/eax/edx, ours eax/edx/esi).
+Wide rounds on draw_map (153 variants) and calculate_dimensions (131) found nothing below base except
+calc_dims tailcopy v062 111 (SAME_TAIL; the extra-call variant rejected before).
+
+pixel_to_tile re-solve on the 111 source (fid4, corpus4): 20/27 with 6 deltas (`prio local10 -43`, ...),
+each dropping most of a web's references: not a spelling lead. Movesweep round on the new
+diplomacy_check / pixel_to_tile / give_hints / calculate_dimensions sources: nothing below base except
+moves that contradict a documented image store order (calc_dims m031/m040).
+
+Final feall --all vs b7dc57fc0b (all four patches): LOST 0, GAINED 0, MOVED 4 (tour 191 -> 165,
+diplomacy_check 182 -> 179, base_build 1613 -> 1611, pixel_to_tile 112 -> 111). No count canary moved
+(enemy_move unchanged).
+
+base_build 1611 -> 1608 (p_base_build.diff, second change): inlall.py (new: inline every use of a call-free
+`int x = e;` local in its scope) over all eleven functions; the `support` local of the unit-support
+ladder folds into its five tests (one CSE load) and 0x4FCEC0..0x4FCED5 match (base pointer in eax, the jne
+layout). Other inlall hits: battle_fight `ny` 1494 (masked 1001 -> 1022, slot refs 46 -> 48, jmp further:
+rejected); nothing else below base.
+
+order_veh 1487 -> 1476 (p_orders.diff): cmpswap.py (new: mirror one relational comparison, `a < b` ->
+`b > a`) over the eleven functions. The worm-ambush ring scan's `9 > territory` lets VC6 strength-reduce
+the test with the loop counter (the image's byte counter cmp ebx,0x24 / add ebx,4 / cmp ebx,0x64); rungs
+unchanged, masked 485 -> 480. A separate loop variable instead of territory's home: 1648-1653.
+Other cmpswap hits: gen_terrain_poly `3 <= (int)local_8c` / `3 > (int)local_8c` (0x4640D1 pair) 1087 ->
+1040, but the two tests stop sharing one compare (blocks 783 -> 785, jcc 507 -> 508; image 783/507) and the
+gain is slot order (local_8c's home moves): rejected, lead only. (The regex variant without the cast
+compiled `jb`: wrong signedness, discarded.) battle_fight `keep <= dmg` 1501 (-1, not examined further).
+
+enemy_strategy 530 -> 528 (p_enemy.diff): cmpswap2.py (== / != and cast operands) found `faction_id != i`
+in the war-target scan; 0x56352B `cmp edx,ecx` gives the operand order. Rejected cmpswap hits (each
+contradicts the image at the site, gain downstream only): base_build `l_8.armor < target.armor`
+(0x4FC4B0: image `cmp target,l8; jle`, the swap gives `cmp l8,target; jge`; 1608 -> 1574 from the
+0x4FC4C8 loop's registers, a lead: that loop wants ecx free after the compare), order_veh
+`ConsoleGlobal.faction_id_ == faction` (1476 -> 1468: loads match 0x597A37 but the cmp reverses; rest is
+jump displacement), gen_terrain_poly `(int)local_8c` mirrors (see above). Two base_build hits from
+cmpswap.py (`* 4 / 3`, `+ a_2ec[..]` operands) were regex artefacts that changed the expression: discarded.
+
+Measured-neutral (ap r90): mirroring a commutative binary (`a + b` -> `b + a`, also * & | ^; arithswap.py,
+1,060 variants over the eleven functions) never changes a row: VC6 canonicalises those operands.
+Relational mirrors do change code (cmpswap.py / cmpswap2.py): operand order of `<`/`>`/`==`/`!=` reaches
+the register choice and the loop strength reduction.
+
+Re-run of both comparison sweeps on the current sources (r1/cmr): no further genuine hit. battle_fight
+`ConsoleGlobal.faction_id_ == att_faction` (1501) and order_veh's twin (1468) match the row text with the
+roles swapped (see misses.md, global-first load order); base_build `l_8.weapon < target.weapon` (1605) and
+`l_50 == queue_production_id[0]` (1607) contradict the image's compare orientation.
+
+Arm swaps (armswap.py: `if (a op b) {X} else {Y}` -> `if (a !op b) {Y} else {X}`, 59 variants) give
+nothing below base beyond -1 noise. Ring-scan counter homes (order_veh, 25 other function-scope ints in
+place of territory): 1484..1496, territory (1476) stays.
+
+Constant-bound rewrites (cmpconst.py: `< C` <-> `<= C-1`, `>= C` <-> `> C-1`, 735 variants): no genuine
+hit. enemy_strategy: four unrelated sites (`> 75`, `< 0`, `< 0x18`, ..) all land on the same 522-row state
+with blocks 864 -> 865 (image 862), the same state as the deadzero `v_2c` variant: a hidden tie that many
+edits flip, with the block count moving away from the image, i.e. not the original's spelling. order_veh
+`base_id > -1` 1442 (blocks 1210 -> 1211, jmp 134 -> 135, masked 480 -> 508) and `PLANET < 1` 1453
+(register shift from 0x595A92 on, masked 480 -> 483): rejected. gen_terrain_poly `(int)local_8c > 2` /
+`<= 2`: the same 1040 slot-order state as the mirrors (layout worse).
+
+Last round on the changed sources (r1/fin): deadzero/inlall again on enemy_strategy (520/529: the 865-block
+state), base_build (>= 1608), order_veh (any of `seen`/`next`/`found` hoisted without init: 1474, masked
+480 -> 479, rungs same: a local-count effect; not landed as a new stand-in for -2 rows).
+
+Re-solves on the final sources: order_veh (1476, old model) 305/316, the same single delta `block tmp27ca eax`
+at L583 (the artifact-menu cost; realising it grows the frame, misses.md); enemy_strategy (528) 306/306, no
+delta. With ef2's committed model (78692cba00 step2/passmodel/fidelity): tour 119/121 and diplomacy_check
+180/188 with no delta in budget; pixel_to_tile 19/27 with 4 reference-dropping deltas (no spelling lead).

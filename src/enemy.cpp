@@ -1123,7 +1123,9 @@ void __cdecl enemy_strategy(int faction_id) {
         int enemy_score = -1;
         int enemy = -1;
         for (i = 1; i < MaxPlayerNum; i++) {
-            if (i != faction_id) {
+            // faction_id first: the image compares edx (faction_id) with ecx (i)
+            // at 0x56352B (ap r90).
+            if (faction_id != i) {
                 if (has_treaty(faction_id, i, 0xC14)
                     && (has_treaty(faction_id, i, 0x810)
                         || (attackers <= 3 && PlayersData[i].region_total_bases[best_region]))) {

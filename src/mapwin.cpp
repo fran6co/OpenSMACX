@@ -7547,7 +7547,10 @@ int MapWin::pixel_to_tile(int x_pixel, int y_pixel, int *out_tile_x,
     const int left = tile_center_dx_ * xrange(offset - 1);
     const int right = tile_center_dx_ * xrange(offset);
     x_pixel -= left;
-    const int span = right - left;
+    // No span local: `right - left` stays in the loop test and the compiler
+    // hoists it (image 0x46319A..0x4631AA: the right product, x_pixel's
+    // update, then the difference stored to [ebp-0x18]; a named local after
+    // x_pixel sinks the product below the x_pixel store, ap r90).
     int top;
     int bottom;
     do {
@@ -7568,7 +7571,7 @@ int MapWin::pixel_to_tile(int x_pixel, int y_pixel, int *out_tile_x,
             tile_x++;
             row++;
         }
-    } while ((bottom - top) * x_pixel <= (y_pixel - top) * span);
+    } while ((bottom - top) * x_pixel <= (y_pixel - top) * (right - left));
     row -= 2;
     *out_tile_x = wrap_map_x(tile_x);
     *out_tile_y = row;

@@ -1465,8 +1465,10 @@ void TutWin::tour() {
     wet_y = -1;
     wet_x = -1;
     dry_x = -1;
-    site_y = -1;
+    // site_x before site_y: the image stores [ebp-0x24] then [ebp-0x20]
+    // (0x4BCBC5/0x4BCBC8).
     site_x = -1;
+    site_y = -1;
     wettest = -1;
     hottest = -1;
     one_rock_score = -1;
@@ -1527,6 +1529,15 @@ void TutWin::tour() {
                 continue;
             }
             step = (goody_at(x, y) || bonus_at(x, y, 0) || (bit_at(x, y) & 0x2000)) ? 1 : 0;
+            // WORKAROUND(decl): statement-order stand-in (ap r90). The image stores
+            // lower's zero after the fungus test (0x4BCF56, with higher's); written
+            // there, our dir*4 induction offset joins the const-0 web (ebx, no xor
+            // before the loop) where the image starts it with `xor eax,eax`
+            // (0x4BCF5C), and the MapTiles base loses edi. Written before the
+            // crop_yield call the const 0 keeps the image's esi, the offset takes
+            // eax (191 -> 167 fe rows, register rung cleared). Step-2 solve:
+            // `drop tmpa62#e9; block _elevated#b2 edi` reach 119/119 targets.
+            lower = 0;
             yield = crop_yield(ConsoleGlobal.faction_id_, -1, x, y, 0);
             bits = map_loc(x, y)->bit;
             elevated = map_loc(x, y)->bit & 0x80;
@@ -1536,7 +1547,6 @@ void TutWin::tour() {
                 fungus = 0;
             }
             higher = 0;
-            lower = 0;
             // The image carries the MapTiles base across this loop (edi, 0x4BCEFF..0x4BCFC6); ours
             // re-reads it inside: which pre-loop global load is carried is an allocation priority contest.
             for (int dir = 0; dir < 8; dir++) {
