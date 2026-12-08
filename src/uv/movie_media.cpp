@@ -911,9 +911,8 @@ extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
     }
 
     BYTE *source;
-    BYTE *row; BYTE * row_L774;
     if ((runtime->descriptor->flags & 0x40) != 0) {
-      row_L774 = surface + runtime->output_rect_top_18 * pitch +
+      BYTE *row = surface + runtime->output_rect_top_18 * pitch +
             runtime->output_rect_left_14 * 4;
       if ((runtime->descriptor->flags & 0x30) != 0) pitch *= 2;
       source = packet + 8;
@@ -925,7 +924,7 @@ extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
           // second variable: VC6's strength-reduced induction variable sets
           // [ebp-8] in the inner loop's preheader after the width guard
           // (0x5CCF1E, 0x5CD030), and the block counts match (w2b r38).
-          BYTE *const block = row_L774 + block_x * 4;
+          BYTE *const block = row + block_x * 4;
           int run = *source++;
           if (run > 12) {
             sub_5cfaed(source, block, (int)pitch);
@@ -947,10 +946,10 @@ extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
           }
           source += run;
         }
-        row_L774 += pitch / 4 * 64;
+        row += pitch / 4 * 64;
       }
     } else {
-      row = surface + runtime->output_rect_top_18 * pitch +
+      BYTE *row = surface + runtime->output_rect_top_18 * pitch +
             runtime->output_rect_left_14 * 2;
       if ((runtime->descriptor->flags & 0x30) != 0) pitch *= 2;
       source = packet + 8;

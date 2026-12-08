@@ -285,8 +285,8 @@ MEASURED int __cdecl social_upheaval(int faction_id, SocialCategory *category_ne
         return 0;
     }
     change_count++;
-    int diff_lvl = is_human(faction_id) ? PlayersData[faction_id].diff_level : DLVL_LIBRARIAN;
-    int cost = change_count * change_count * change_count * diff_lvl;
+    int cost = change_count * change_count * change_count *
+        (is_human(faction_id) ? PlayersData[faction_id].diff_level : DLVL_LIBRARIAN);
     if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
         cost += cost / 2;
     }
