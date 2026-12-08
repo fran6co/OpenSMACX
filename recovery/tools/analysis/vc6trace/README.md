@@ -39,6 +39,17 @@ proxy has to be rebuilt with `build.sh` after an update.
 
     uv run python cmord.py $S <unit> <0xADDR> [--src ALT.cpp] [--off OFF ...] [--all] [--swaps]   # commutative operand order
 
+`pwwhat.py PKL TRIGGER WEB LO HI [--mark PTR|bN,..] [--nomark ..] [--drop-ref bN,..] [--reg LABEL=REG[@bN,..] ..] [--want KIND:bN,..]`
+(so r92) replays the per-web placer (passmodel.perweb_rule) and the piece builder (passmodel.run_start) for one web at
+one re-split of a `vc6alloc/pwlog.py trace` pickle, optionally with an extra marker carrying the web in the listed
+blocks (an edge block by its record pointer, or `b<number>`), existing markers removed, the web's references in a block
+removed, or a register given to another web's operands, everywhere or in the listed blocks (`@b60`); only definitions take a
+register from the walk, as in the placer.
+It prints the pieces, the run starts (`mem` = the use goes to memory, `exit`/`new` = it starts a piece) and the placer's
+markers. `--want mem:b620,exit:b645` searches instead: one extra marker in each block of LO..HI (edge blocks included),
+then all predecessor edges of each block together, and prints the sets that give every wanted start (under 1 s on
+base_terraform). Use it to ask which cut gives the image's pieces before looking for a source fact (BACKEND "(next) so").
+
 `cmord.py` prints, for each commutative two-register instruction of the final listing, the lowering sort that
 fixes its operand order (BACKEND "(next) g11"): both operands with their kind and key (tree temporary, global,
 symbol number, value number), which register the listing prints first, and for value-number temporaries the shifts that reverse

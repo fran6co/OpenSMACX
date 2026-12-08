@@ -24635,3 +24635,232 @@ ap's sweep tools over all seven functions (about 1,200 variants): no variant bel
 - `pairs.py SNAP.pkl [N]`: pairs of single count changes among the N best singles, ranked by membership moves.
 - snap.py/single.py/explain.py/refbind.py/wi.py/orderfit2.py: fs's tools with paths pointing at this worktree.
 - scr.sh / rungv.sh / rp.py: ap's screen and rungs wrappers for this worktree.
+
+## 162 so: the spill-order family read as placer runs and drop order; base_terraform's swap is a food_want/bore_y serve-order fact, on_left_click's head an id pass-boundary fact, upgrade's a tie-key drop order (so r92, 2026-12-08) **[traced: pwlog.py trace + resplit.py of base_terraform 0x4ECBF0 (lane 22), Console::upgrade 0x4D06C0 (lane 23), ReportWin::on_left_click 0x496E10 (lane 25); idsim traces of base_terraform and upgrade; vc6trace dumps of all three; `pwlog.py check` 28/31, 5/5, 9/9 placer calls exact; new `vc6trace/pwwhat.py` (placer + piece-builder what-if); fe decks `so/bt/d1` (864 declaration orders), `so/bt/d2` (16 Console-faction test spellings), `so/up/d1` (17 `count++` forms and places), `so/up/d2` (8 `count` declaration places/types), `so/bt/d3` (17 types), `so/olc/d1` (8 pop_click argument spellings), `so/bt/d5-d11` (about 50 solar-term, typed-constant, height and bore-stretch spellings), `so/olc/d2` (8 L139 spellings); removal sweeps (new `analysis/rmsweep.py`) of base_terraform, on_left_click, upgrade, Console::terraform, decode_frame, draw_status, on_redraw, on_status, base_ecology; vc6trace dumps of the base_terraform L454 and sub-ternary variants and the on_left_click L139 variant; dslevers no-trace screens of base_terraform (88), on_left_click (76), decode_frame (30); lanes 22-25 and 34-38, FE_SLIM=0; no src change lands]**
+
+**The rule for a mem-mem commutative test (`mask & bit`, both reloaded).**
+1. Lowering sorts the pair global-first (mask, bit), as BACKEND (next) g11 says.
+2. The listing's order flips only at a site where *both* operands still have a single-use piece when the last
+   re-split cuts them, so both are dropped in one round. Their reloads take ids from the recycled-id stack in
+   operand-list order (mask first). The spill walk then spills in ascending id. If bit id < mask id, the bit is
+   spilled first, the legaliser swaps the list, and the mask is loaded first (`mov al,[mask]; mov cl,[bit]`).
+   At every other site the bit is already memory (or the mask is), and the bit is loaded first.
+3. So two facts decide each site:
+   - **(a) piece survival:** is the bit's use at this tuple still in a register piece at the last cut? That is
+     decided by earlier re-splits, through the per-web placer's walks (BACKEND 75.5) and the piece builder's
+     `mem` rule. A use whose run has no second use goes to memory at once (`run_start` kind `mem`).
+   - **(b) id order:** the two pops take the two ids on top of the stack. The deletion run that pushed them
+     decides the order. If that run is a drop made while serving (caller 0x1708a), it follows the worklist:
+     priority descending, then tie key descending (the key of the parent range's defining tuple), then id.
+
+**base_terraform 0x4ECBF0 (4 rows): fact (a).** Ours swaps at L5361 (b620), the image at L5378 (b645).
+- The faction_bit pieces after each re-split (resplit.py): the piece d3 holds b620, b645, b653 (L5384) and b713.
+  The re-split after weight pass 20 (trigger `_bore_y#1f4` -> ebx; byte-class visit set = faction_bit#d3 and
+  const 1#23, fewer than 3 webs, so the per-web placer runs) gives piece #52 = b620 + b653. The b645 use goes to
+  memory. At pass 43 the mask (sym23#162: b578, b598, b620, b645, b653) and #52 are cut into single-use pieces,
+  and only b620 has both: bit #dd < mask #e2, so L5361 swaps.
+- Why b645 is dropped. The placer walks blocks in list order. b620's use finds no free register (the
+  terrain_avail call clobbers eax/ecx/edx; ebx is the trigger's), so a pm1 cut starts a run there. That walk goes
+  on through b621/b622, the edge blocks to b624, the condenser chain b624-b638 and the edge to b649, and reaches
+  b653's use first. b645's later walk (another pm1) gets through b646/b647, but their edge blocks into b649 get
+  pm5 markers (b649 is already owned by b620's walk). b645 is then its run's only use: `mem`.
+- What the image needs, from `pwwhat.py ... --mark 10084d8,1008568` (and `--want mem:b620,exit:b645`, which
+  finds the same with one marker at the end of b621 or of b624, or on the four edges into b624) (a marker carrying faction_bit on the
+  b621 -> b624 and b622 -> b624 edges): the pieces become `645-713`, with b620 `mem` and b645 `exit`. That is
+  exactly the image's pattern: the bit survives at L5378 (and L5384/L5420), and L5361 is normal. So the image's
+  pass-20 walk from b620 ends before b624. In the byte class, F must be empty somewhere on b620 -> b621/b622 -> edge
+  -> b624: eax, ecx and edx all taken there by served candidates (or an existing marker carrying the web). In ours
+  nothing in that path holds a byte register at pass 20 (T0 {ebx, edi, esi}).
+- Screens, all 4 rows unless noted: 864 orders of the bare declarations (tech/wealth/power, bore/cond x/y, i/x/y;
+  bore_x/bore_y tie at pass 20 on key 8ad/8ac, but the order does not move faction_bit's walk); 16 spellings of the
+  two `faction == ConsoleGlobal.faction_id_ && prefs` arms (operand swap 5-6, `!= 0` 4, prefs first 9-14).
+- **Which cut the image has (refined).** The pass-20 re-split runs two partitions. Partition 1 is the byte class:
+  only faction_bit#d3 and const 1#23, so the per-web placer. Partition 2 is the dword class (energy_need,
+  0x2000000, BaseCurrent, no_raise, sym4f0, MapLongitude, ...), a region partition whose region r12 is b620-622.
+  Its region markers sit exactly on the two edges b621 -> b624 and b622 -> b624 (e10084d8, e1008568; read from the
+  trace's marker sets) and carry the dword webs only. pwwhat shows that a marker carrying faction_bit there gives
+  the image. So the image's faction_bit is cut by a *region* partition at pass 20: either the byte class has 3 or
+  more webs in its pass-20 visit set (a third byte web displaced or starved by bore_y's ebx), or faction_bit is
+  in the dword partition. Region model check: region_rule on the traced pass-20 steps with the class cut to
+  eax/ecx/edx/ebx gives the same regions (r12 = b620-622 against r5 = b624-...), so a byte region partition would
+  place the same edge markers.
+- The other route is ruled out: S empty on b621/b622 needs eax, ecx and edx all held there at pass 20
+  (`pwwhat --reg sym4e8#cd=eax --reg sym4e9#ce=ecx --reg 'const 0x2000000#2d=edx'` gives the image). But those
+  three are 3-use global webs (one use per arm) that are never served (benefit -6/-10 at pass 28, negative in
+  pass 1). One or two of them is not enough (624-629 or unchanged).
+- Type screen (so/bt/d3, 17 variants) for a third byte web or a dword faction_bit: `faction_bit` as
+  unsigned/uint32_t/short and `pop` as char/signed char 4; `pop` uint8_t 13, int/int16_t 207-208; byte
+  faction_bit 227; byte bore_seen/cond_seen 366-371. None changes the pass-20 class sets without changing code.
+  so/bt/d4: `is_human(faction)` or `human_mask_ & (1 << faction)` at each of the nine mask sites, singly and all
+  together: all 4 (the front end folds them to the same tuples).
+- **The byte visit set, read from the trace (pwlog `displaced` lists).** faction_bit's register set is {ebx} from
+  pass 1 on: it is live across calls, so eax/ecx/edx never count for it, and esi/edi are not byte registers. It
+  is starved every time ebx is served over it (passes 1, 6, 7, 8, 10, 15, 19, 20). At pass 20 the trigger also
+  displaces two other byte-flagged webs (flag 0x80, not constants): the mask `sym23#6b` (flags 0x8c) and `_pop#c2`
+  (0x84). Both still have edx left (their eax was taken at pass 2, ecx at pass 16, ebx by bore_y), so they are not
+  starved, and the byte set is faction_bit alone. sym4e8/sym4e9 (flags 0x0c) and the constants go to the dword
+  partition.
+- **Prediction.** The image's pass-20 byte set has 3 webs: some piece served edx before pass 20 over both the
+  mask's and pop's ranges (and is re-split away later, since the final code has no such edx value). Then the byte
+  class gets a region partition, its region boundary at b622 -> b624 carries faction_bit, and L5378 swaps
+  instead of L5361. In ours no edx serve before pass 20 displaces either web.
+- **Model check of the prediction** (`so/tools/bytereg.py`, scratch): run passmodel.region_rule/region_markers on the
+  byte class over the blocks of {faction_bit#d3, sym23#6b, _pop#c2} (held sets from the traced pass-20 partition,
+  else T0 plus the block's register definitions). Regions: r13 = b620-622 with its out-edges, r10 = b601-608 and
+  b624-641, r14 = b642-713. The boundary markers fall at the ends of the two edges b621/b622 -> b624 (e10084d8,
+  e1008568), among others. Replaying faction_bit with the region end-markers gives b620 `mem`, b645 `exit` (piece
+  645-647,649-653) and b713 `mem`: the image's two sites (L5361 normal, L5378 swapped). So "a third byte web starved
+  at pass 20" is sufficient in the model. It would also re-cut the mask and pop, which is not modelled further.
+- **The serve order that decides it (removal sweep + trace, 21:50-22:20).** A removal sweep over the 189 simple
+  statements of base_terraform (`so/bt/rsw.py`, windows L5361/L5378) gives both sites the image's order for four
+  removals: L277 `worked_improved++`, two `add_goal` calls and L454 `value += farm ? -1 : 1` (total 10 rows: only
+  that line's own code). Traced (so_bt454 / so_btst): in the base, `_food_want#192` (the per-tile loop web, priority
+  6) re-splits at pass 19 before `_bore_y#1f4` (priority 5) at pass 20. With L454 gone, food_want's priority is 2,
+  bore_y re-splits first (pass 19), food_want after it (pass 21), and both faction_bit sites come out as in the image.
+  - How the order acts (pwwhat on both pickles reproduces both traces): with bore_y first, faction_bit's web at
+    bore_y's re-split is still the long web (pieces 176-604 and 622-711 in the variant's numbering, b622 = base
+    b624). Its walk from the earlier uses owns b622 onward first, so the L5361 use's later walk (pm1@b618) gets pm5
+    on the edges into b622 and is a one-use run: `mem` at L5361, and L5378 stays in the long piece. In the base,
+    food_want#192's re-split at pass 19 has already cut faction_bit (#df starved), so at pass 20 the web starts at
+    b600 and the L5361 walk is the one that owns b624 onward. This is the "region-like cut" the pass-20 analysis
+    above asked for, produced by the serve order instead of a third byte web.
+  - The 4 points come from block 240 (L385 `score = (sensor ? -1 : 1) + ...`): n_b 7 -> 6. Its `const -2#1bb`
+    (the `and ecx,-2` of the ternary) is a candidate only while the loop has three -2 uses (L377 `elevation - 2`,
+    L385, L455). Without L455's -2 it is not a candidate and n_b drops.
+  - Confirmation: `value -= farm ? 1 : -1` (and six equivalent sub spellings) gives 3 rows: both faction_bit sites
+    exact, only that line's `and ecx,2; dec; sub` instead of `and -2; inc; add`. `value += ...` spellings (types L,
+    U, UL, char, short, ==0, !=0, temp, reversed) stay 4; L385 typed variants 4-84; L377 height spellings 4-217.
+  - So the image needs food_want#192 at priority <= 4, or bore_y#1f4 at >= 6 (equal priorities serve the larger
+    key first: bore_y 0x8ac > food_want 0x447). The image has all three `-2` uses (0x4ED8D4, 0x4ED94F, 0x4EDD01), so
+    its const -2 is most likely a candidate too and the gap is elsewhere: one candidate fewer in a live-through
+    block of food_want's range (b225-b271), or in bore_y's b608-b622. Diagnostic const-1 changes in the bore
+    stretch (`energy_need >= 2`, `pop > 7`, `crappy(..) > 0`: so/bt/d11) do not flip the sites.
+  - The other side: `_bore_y#1f4` (and bore_x) is a depth-0 web from b607 to b623 (the `crappy(bore_x, bore_y)`
+    push). Its 5 is 18 (b607 n_b 9) minus one per candidate in each of b608-b622, plus 16 (b623 n_b 8). One fewer
+    candidate in that stretch gives a 6/6 tie (tie order not checked), two fewer gives 7 > 6. The stretch's
+    invisible candidates are constants: `const 1#d3` (b608, b614, b616, b617), `const 0#df` (b611, b619),
+    `const -64`/`const 128` (b609), `const 0x2000000` (b622).
+  - Also screened: a fresh per-tile local for the loop's `food_want` (`rain`, int/uint32_t; 25-29: the image homes
+    both roles at -0x18, so it is one variable); dslevers no-trace (`so/bt/dsl`, facts prio- food_want L4903-4992,
+    prio+ bore_y L5349-5356, `--wide recipes`): 88 variants, none below 4.
+  - Also screened: nine more solar-line spellings (`(farm ? 0 : 2) - 1`, `~0`, `+1`, `(farm ? -2 : 0) + 1`, ...: 4-73;
+    the `- 1`/`+ 1` forms fix both sites but fold the inc into a `lea`, 6 rows).
+- Next: list the edx serves of passes 1-19 and the ranges of sym23#6b/_pop#c2 to find which candidate's range
+  differs (ConsoleGlobal.faction_id_ is loaded into edx at L5385; BaseCurrent#69/#e4 take edx at pass 19 but miss
+  both webs).
+
+**Console::upgrade 0x4D06C0 (2 rows, count canary, untouched): fact (b) with fact (a) still open.**
+- The tmpadc (bit) pieces: pass 4 keeps b9, b57 (L837), b58, b99 (b60/b64 to memory); pass 17 gives #93 = b57-b58;
+  pass 18 (trigger `sym9b8#be` unserved) cuts bit #85 and mask #af to b57 only. Same-round drop: #85 < #af, swap.
+- Where #85/#af come from: during pass-18 serving two candidates are dropped (benefit <= 0, caller 0x1708a), in
+  worklist order: `tmpfd7#85` (the strength-reduced `&VehPrototypes[proto_id]` offset's piece in the loop latch b87,
+  `[ebp-0x1c]` += 52) and `_count#af` (`count++` in b86). Both have priority -167; the tie key decides,
+  0x2c8 (b87) > 0x2c1 (b86). Pushed #85 then #af; the mask pops #af, the bit #85.
+- So the image needs either the count piece dropped first (count's key above fd7's, or a higher priority), or
+  only one of them dropped there, or the bit's b57 use gone to memory before pass 18 (fact (a), as base_terraform).
+  The keys follow block order (b86 before b87) and the code fixes that order; `count++` placement is fixed by the
+  image too (so/up/d1: before `popup.item` 2 rows, after it 9 rows with the inc after the call, at the top 318).
+- Keys are per variable: every `_count` piece has key 0x2c1, every fd7 piece (and tmp101d) 0x2c8, the mask 0x2c3. So the
+  tie cannot flip by moving `count++` within its block; with faithful code count's last definition stays in b86,
+  before the latch b87.
+- Fact (a) for upgrade, from `pwwhat --want mem:b57`: one marker carrying the bit (tmpadc) at the end of b56 (the
+  `flags & 4` test just before L837) at the pass-4 placer call (`tmpaed#94`, web tmpadc#5b) or the `_faction_id#30`
+  call (tmpadc#2d) sends b57 to memory, and the pieces become 9-10,12,17-55,87-88,99. With b57 already memory the
+  last cut reloads only the mask there and L837 loads the bit first, as in the image.
+  The bit's walk has S = {ebx} only (it is live across calls). In ours ebx is first taken at b59 by the trigger
+  `tmpaed#94` (the `Vehs[veh_id].proto_id` CSE temporary, `movsx ebx,word [...]` at 0x4D0D39, served ebx at pass 4),
+  so the pm2 lands at the end of b59 and b57/b58 stay in the piece. The image needs ebx taken one block earlier, in
+  b56 (the `test al,4` block); the final code holds nothing in ebx there, so it would be a pass-4 candidate later
+  re-split away.
+- Both are revisits at pass 18: neither is weighted in that pass (count was last weighed at pass 16, 28; fd7 at
+  pass 17, 12), so both carry the revisit priority -167 and only the tie key orders them. Dropping only fd7 is not
+  enough: the stack then holds #72 under #85 and the bit still gets the lower id. The image needs count's drop
+  before fd7's. so/up/d2 (`int count = 0` before/after `choice`, before the loop, after `faction_id`; `unsigned`
+  3, `long` 2; moved inits 22-141) finds no source form.
+
+**ReportWin::on_left_click 0x496E10 (8 rows), read only.** Two facts:
+- 0x496F8B (4 rows) is §112 mechanism 2 (`unown _selected`), unchanged.
+- 0x4972FC (3 rows): ours pushes `edi` (const 0) to pop_click, the image `push 0`. Ours' `const 0#1b` (18 refs,
+  benefit 2, from the `bit = 0` / `count = 0` weights in b153/b155) is served edi at pass 16 and covers the pop_click
+  pushes (b63). The image's const 0 is in edi for the `selected >= 0` compare (0x4972D0) and the log_say pushes
+  (0x497327) but not for the pop_click pushes after the ternary join: its piece is cut around b63. A placer/run
+  question of the same kind. so/olc/d1: `false`, `0L`, `'\\0'`, `(int)NULL`, `0u`, a `position` local and an
+  if/else for the position: all 8 (the constant is one value-numbered web whatever the spelling). The pass-7
+  per-web walk (`pwwhat ... '_bit#2b' 'const 0#27'`) keeps b58-b73 in one piece (b58 -> b64 is a direct edge).
+  Block map (pass-7 statements): b59 = `selected >= 0` (`cmp [ebp-4],edi`, edi in both), b60 = soft_zoom + the
+  ternary test, b61/b62 = the arms, b63 = the join with pop_click's three const-0 pushes (`push 0` in the image),
+  b64 = the else arm (soft_zoom, log_say's three zeros, lock_base: `push edi` in both). So the image cuts b63 alone.
+  `--want new:b63` at the three const-0 placer calls (passes 6, 7, 9: `_proto_id#68`, `_bit#2b`, `_selected#25`)
+  finds one marker at the end of b59 or b60, or on both arms b61+b62: b63 then starts its own piece (left unserved:
+  immediates) while b58-b59 and b64 stay in the edi piece. The walk's S there is {esi} (passes 6-7) or {edi}
+  (pass 9). In the placer only definitions, hard sources and call clobbers take registers from S; a value held
+  live through the block does not. So the image needs a definition into esi (or the pass-9 edi) inside b59-b62
+  at those passes, or a smaller S on entry (S is shared along the walk). The final code has none: `push esi`
+  (the id) at 0x4972D9 is a use. `--reg _id#22=esi@b60` (block-scoped) changes nothing, as the model predicts.
+  The walk order at pass 6 is b58, b59, b64, b65, b60, b61, b62, b66, b63: an esi definition in the else arm's
+  b64-b66 would also empty the shared S before b60 or b63. Those blocks define edx, ecx and eax only (`i = 20` in
+  ecx, BaseCurrent in edx, resource_sqr_radius in eax); the first esi definition is `1 << i` in b67, visited
+  after b63. Not solved; the cut sites are the result.
+- **0x496F8B read as a pass boundary (removal sweep, `so/olc_rsw.res`).** Removing L139 `report_selection_ =
+  selected;` (the case-4 store before `reset()`) gives the image's head exactly (7 rows: the store itself and the
+  three pushes). Traced both (`so/olc/dA.txt`, `dB.txt`): the outcome is decided by `_id#22` (the `id = selected`
+  web, refs 3) at priority 24 in ours, 25 without the store.
+  - Ours: `_selected#25` (the head piece, 26) is served in pass 8 and takes esi (its copy preference); `_id#22`
+    (24) falls into pass 9 and coalesces onto esi: `mov esi,[ebp-4]; ...; add esi,-0x400`.
+  - At 25, id is served in selected's pass (pass 7 of B; id's own serve ends the pass). selected then scores esi
+    +197: an unserved `const 0#2e` neighbour "wants esi +2, has only esi +100*2" (not id). It takes eax, id takes
+    esi: the image's `mov eax,[ebp-4]; mov esi,eax; lea esi,[eax-0x400]`. In ours selected's own serve ends pass 8
+    (a re-split follows it) and no such const 0 neighbour is counted.
+  - The point is block 59 (`selected >= 0`, `cmp [ebp-4],edi`): n_b 2 in ours, 1 without the store. Ours has a
+    `_selected#23` web (refs 2 there) that runs from that compare along the `selected < 0` path to the L139
+    load; without the store the compare is no candidate. So the image's b59 selected reference is not joined
+    to the L139 load (or b59 has one candidate fewer for another reason).
+  - `_selected#23` is the web of every call-definition of the escaped `selected` in case 4 (w -2 refs in b37, b53,
+    b54, b56, b57, b59, b63, b72: soft_zoom, GetAsyncKeyState, lock_base, ...) that reaches the L139 load (b81),
+    plus the b59 compare. The b58 GetAsyncKeyState call reaches both b59 and (on `selected < 0`, image target
+    0x4973AE = the count loop) L139, so any source with both uses joins them. The other ways to 25: one more
+    candidate where id is referenced (b17, b60, b64; +2 each, 26 still shares the pass since the tie key puts
+    selected 0x6b first), none found.
+  - Screened (`so/olc/d2.py`): `*&selected`, `(&selected)[0]`, a `const int *` read, `selected + 0`,
+    `this->` (8 each, folded by the front end); the store before the count test (26); a ternary `field_5A04_`
+    (52); dslevers no-trace (`so/olc/dsl`: prio+ id at its four lines, prio- selected at b59/L139, `--wide
+    recipes`): 76 variants, none below 8.
+  - The other removals that fix only the pushes (0x4972FC): L202 `proto_id ^= report_selection_` (19),
+    L262 `sort_entries_[i].sorted_value = 0` (30), L220, L65 (137-141).
+
+**Removal sweeps of the others** (`so/tools/rsw.py`, one simple statement at a time, site windows):
+- Console::upgrade: only L227 (the ability list's `strcat(StringTemp, console_space_text())`) flips 0x4D0D11, at
+  126 rows (an inline-budget change, not a local lever).
+- Console::terraform: no removal fixes 0x4D48AA.
+- Video::decode_frame: no removal of its 26 statements makes the two `mov ebp` copies; L25 `log_say` and L33
+  `video_copy_rect` make it worse. dslevers no-trace on top/left (`so/df/dsl`, 30 variants): none below 4.
+
+- rmsweep on the rest (`so/rm/*.txt`): MonuWin::on_redraw (87 statements): the loop-bound reload site moves only
+  with removals that cost 39-118 (`_itoa`, `spot_.add`, a rect copy); ReportIF::on_status (257): no removal clears
+  either site (best L52 `frame.right = ...` 9 -> 7 at 59 rows); base_ecology (72): no removal moves the scheduler
+  window by more than one row.
+
+- crappy() (same-TU, expanded by /Ob2 into bore_y's b607-b623): six spellings that keep crappy exact (`++` for the
+  first `= 1`, `+= 1`, a late init, `== 0`, `!(..)`, unsigned) leave base_terraform at 4; a `Map *sq` local 4 (crappy
+  14), a ternary init 389 (`so/bt/d12-d13`).
+
+**rmsweep census of 14 small non-exact functions outside this lane** (`so/rmc/*.txt`, read-only screens on
+750d58a532, windows from fe's differing rows). Leads for their owners, none verified beyond the sweep:
+- Console::on_key_click 0x5178C0 (11): removing `name_landmark(-1, -1)` (one of its two calls; name_landmark is a
+  same-TU /Ob2 candidate) clears the 0x51B081 site (3 -> 0, total 10). An inline-budget effect is likely: check
+  the /Ob2 decisions before reading it as a register fact.
+- prune_protos 0x57F4B0 (39): removing `NetDaemonNet.unlock_base(base_id)` clears two of its four windows (116 total).
+- NetSessionPickerWin::initialize 0x63BF10 (28): removing `offset_rect(&rect, 0, dy)` gives 26, `rect.top = ...` 25.
+- SocialWin::init 0x4B2740 (2): 23 different removals clear the site (strcat/label_get, BaseButton::init, rect copies):
+  a count-like fact (symbol counter or budget), not a statement fact.
+- No window moves for draw_pie, TexHeap::configure, Caviar::init_class; only worse ones for Caviar::init, polygon,
+  polygon_dest, filefind_init, social_ai, sub_5d35b0, veh_draw (the last only through 230-row call removals).
+
+**Not reached:** MonuWin::on_redraw (BACKEND 101.11's 31 spellings stand), StatusWin::draw_status beyond 4b66da
+(`veh_stack_top`, a written-out int16 walk: 34), probe (process_message moved to worker sp).
+
+**Tool.** `analysis/rmsweep.py` (tools.patch): the windowed statement-removal sweep used above (diagnostic; a hit
+names a statement whose existence decides the site, a vc6trace dump of base and hit explains it). `vc6trace/pwwhat.py` (tools.patch): replays perweb_rule + run_start for one web at one re-split of a
+pwlog pickle, with markers added (`--mark`, edge record pointers or `b<n>`), removed (`--nomark`) or references
+removed (`--drop-ref`), or registers given to webs (`--reg LABEL=REG`, a served candidate). It reproduces the
+traced pieces of base_terraform's faction_bit at pass 20.

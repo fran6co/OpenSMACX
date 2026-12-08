@@ -1412,6 +1412,13 @@ an explicit `--pfx` is only needed to pick another lane.
   read a winner's declarations. `dbl=I/O` counts a register stored unchanged into two memory slots per side; `--dbl` lists
   them (the image-side check before trusting a site). Functions with no site are skipped. 2026-11-27 tree pass (r77c, 166
   non-exact functions, 1,117 sites + 12 J, about 30 min on 6 lanes): no structural gain, ties only; see 4.0zr.
+- `analysis/rmsweep.py <unit> <addr> --win LO-HI[,LO-HI..] [--lanes 22-25,34-38] [--max N] [--json F]` diagnostic
+  removal sweep (BACKEND "(next) so"): each simple expression statement of the function deleted alone, fe rows
+  (FE_SLIM=0) inside the image windows and in total; prints the variants whose window rows differ from the base. The
+  removals change behaviour: a hit names a statement whose existence decides the site, to be explained with a
+  vc6trace dump of base and hit (base_terraform's solar `value += farm ? -1 : 1` is a const -2 candidate that
+  sets `_food_want`'s priority; on_left_click's case-4 `report_selection_ = selected` joins b59's `selected` to a
+  call-def web and holds `_id` at 24). on_left_click (100 statements): 12 s on 9 lanes.
 - `analysis/storechk.py <unit> <addr[,..]> [--src ALT] [--all]` / `--tree [unit ..] [--json F] [--all]` one-sided
   store / read screen (MATCHING_GUIDE 4.0zt). A store the image keeps and ours drops means the variable is live in the
   original (a read our source lacks, or a scope / address-taken difference); a store only ours has can be an invented
