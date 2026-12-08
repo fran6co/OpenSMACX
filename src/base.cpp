@@ -8268,7 +8268,7 @@ void __cdecl base_ecology() {
             interlude(5, BaseCurrent->name_string, 1, 0);
         }
     }
-    if (!is_human(faction) && !rnd(2, "LEADERPLANET1")) {
+    if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction)) && !rnd(2, "LEADERPLANET1")) {
         int odds = GameDataStateStorage.fields_.diff_level_current_ + 1;
         if (rnd(odds, "LEADERPLANET2")) {
             PlayersData[faction].planet_ecology--;
@@ -8353,7 +8353,7 @@ void __cdecl base_ecology() {
             }
         }
     }
-    if (is_human(faction) || GameDataStateStorage.fields_.diff_level_current_ >= 4) {
+    if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction)) || GameDataStateStorage.fields_.diff_level_current_ >= 4) {
         // Global warming.
         GameDataStateStorage.fields_.ecology_event_accumulator_++;
         int sea_level = range(MapSeaLevel, 0, 100);

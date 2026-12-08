@@ -1538,7 +1538,7 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
         }
     }
 
-    if (!is_human(faction_id)) {
+    if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id))) {
         for (int i = 0; i < MaxVehProtoFactionNum; i++) {
             k = faction_id * MaxVehProtoFactionNum + i;
             if (!(VehPrototypes[k].flags & PROTO_ACTIVE)
@@ -2297,7 +2297,7 @@ void __cdecl consider_designs(int faction_id) {
         if (treaty & DTREATY_ATROCITY_VICTIM) {
             war_score += (PlayersData[i].atrocities + 2) / 3;
         } else if (treaty & DTREATY_WANT_REVENGE) {
-            if (is_human(i)
+            if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << i))
                 && (PlayersData[i].ranking > PlayersData[faction_id].ranking
                     || PlayersData[i].diplo_combat_recent[faction_id]
                        > PlayersData[faction_id].diplo_combat_recent[i])) {
@@ -2483,9 +2483,9 @@ void __cdecl consider_designs(int faction_id) {
     }
     // Threat bits from human rivals: 1 psi/Dream Twister, 2 psi/Neural Amplifier.
     uint32_t threats = 0;
-    if (Players[faction_id].rule_psi <= 0 && !is_human(faction_id)) {
+    if (Players[faction_id].rule_psi <= 0 && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id))) {
         for (int i = 1; i < MaxPlayerNum; i++) {
-            if (!is_human(i)) {
+            if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << i))) {
                 continue;
             }
             if (!great_satan(i, 0)) {
@@ -2516,11 +2516,11 @@ void __cdecl consider_designs(int faction_id) {
         add_abil(&ability, ABL_COMM_JAMMER, faction_id);
         if (PlayersData[faction_id].ai_fight < 0
             || (PlayersData[faction_id].soc_effect_pending.values_[SocialEffect::MORALE] < 0
-                && !is_human(faction_id))
+                && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id)))
             || Players[faction_id].rule_morale < 0) {
             add_abil(&ability, ABL_TRAINED, faction_id);
         }
-        if (!is_human(faction_id)
+        if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id))
             && (PlayersData[faction_id].enemy_best_psi_offense
                 >= PlayersData[faction_id].enemy_best_weapon_value * 2
                 || threats & 1)) {
@@ -2528,7 +2528,7 @@ void __cdecl consider_designs(int faction_id) {
         }
         if (has_tech(Ability[abil_bit(ABL_TRANCE)].preq_tech, faction_id)
             && (!ability || has_tech(Rules.tech_two_spec_abilities, faction_id))
-            && !is_human(faction_id)
+            && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id))
             && (threats
                 || (PlayersData[faction_id].planet_ecology >= 4
                     && PlayersData[faction_id].soc_effect_pending.values_[SocialEffect::MORALE] <= 0))) {
@@ -2555,7 +2555,7 @@ void __cdecl consider_designs(int faction_id) {
             propose_proto(faction_id, chassis, weapon, land_armor, ability, reactor, 2, 0);
         }
         if (has_tech(Ability[abil_bit(ABL_TRANCE)].preq_tech, faction_id)
-            && !(ability & ABL_TRANCE) && !is_human(faction_id)
+            && !(ability & ABL_TRANCE) && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id))
             && ((PlayersData[faction_id].planet_ecology >= 4
                  && PlayersData[faction_id].soc_effect_pending.values_[SocialEffect::MORALE] <= 0)
                 | threats)) {
@@ -2563,7 +2563,7 @@ void __cdecl consider_designs(int faction_id) {
             propose_proto(faction_id, chassis, weapon, land_armor, ability, reactor, 0x12, 0);
         }
         if (has_tech(Ability[abil_bit(ABL_AAA)].preq_tech, faction_id)
-            && !is_human(faction_id)
+            && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id))
             && (PlayersData[faction_id].enemy_air_attackers || PlayersData[faction_id].enemy_missiles)) {
             ability = ABL_AAA;
             propose_proto(faction_id, chassis, weapon, land_armor, ability, reactor, 0x14, 0);
@@ -2579,7 +2579,7 @@ void __cdecl consider_designs(int faction_id) {
                <= PlayersData[faction_id].ai_power + 5) {
             budget++;
         }
-        weapon = weapon_budget(faction_id, is_human(faction_id) ? 99 : budget, 0);
+        weapon = weapon_budget(faction_id, (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id)) ? 99 : budget, 0);
         int offense = Weapon[weapon].offense_rating;
         int limit = armor * reactor_power * 4 / offense;
         if (limit < 2 || offense < 2) {
@@ -2598,7 +2598,7 @@ void __cdecl consider_designs(int faction_id) {
             weapon_cost++;
         }
         weapon = weapon_budget(faction_id, weapon_cost, 0);
-        if (!is_human(faction_id)
+        if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id))
             && PlayersData[faction_id].enemy_air_attackers > PlayersData[faction_id].extension_words_[PD_AIR_OFFENSIVE_UNITS] * 2
             && PlayersData[faction_id].enemy_air_attackers > 1
             && PlayersData[faction_id].enemy_air_attackers > PlayersData[faction_id].extension_words_[PD_AIR_SUPERIORITY_UNITS]) {
@@ -2607,14 +2607,14 @@ void __cdecl consider_designs(int faction_id) {
         if (GameDataStateStorage.fields_.council_resolution_count_[8]
             > GameDataStateStorage.fields_.council_resolution_count_[9]
             && PlayersData[faction_id].ai_fight + PlayersData[faction_id].ai_power > 0
-            && !is_human(faction_id)) {
+            && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id))) {
             add_abil(&ability, ABL_NERVE_GAS, faction_id);
         }
         if (war_score && war_score > 1 - PlayersData[faction_id].ai_fight
-            && PlayersData[faction_id].ai_fight >= 0 && !is_human(faction_id)) {
+            && PlayersData[faction_id].ai_fight >= 0 && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id))) {
             add_abil(&ability, ABL_NERVE_GAS, faction_id);
         }
-        if (!is_human(faction_id)
+        if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id))
             && ((PlayersData[faction_id].enemy_best_psi_defense
                  >= PlayersData[faction_id].best_armor_value * 3 / 2
                  && PlayersData[faction_id].enemy_best_psi_defense
@@ -2640,7 +2640,7 @@ void __cdecl consider_designs(int faction_id) {
         if (!ability
             && (PlayersData[faction_id].ai_fight < 0
                 || (PlayersData[faction_id].soc_effect_pending.values_[SocialEffect::MORALE] < 0
-                    && !is_human(faction_id)))) {
+                    && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id))))) {
             add_abil(&ability, ABL_TRAINED, faction_id);
         }
         if (has_tech(Ability[abil_bit(ABL_ANTIGRAV_STRUTS)].preq_tech, faction_id)
@@ -2721,7 +2721,7 @@ void __cdecl consider_designs(int faction_id) {
             budget++;
         } while ((budget + 1) * 2 / reactor_power <= PlayersData[faction_id].ai_power + reactor * 2
                  + PlayersData[faction_id].ai_fight + 3);
-        if (is_human(faction_id)) {
+        if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id)) {
             budget = 99;
         }
         weapon = weapon_budget(faction_id, budget, 0);
@@ -2743,23 +2743,23 @@ void __cdecl consider_designs(int faction_id) {
             armor = better_armor;
         }
         if (war_score && war_score > 3 - PlayersData[faction_id].ai_fight
-            && PlayersData[faction_id].ai_fight >= 0 && !is_human(faction_id)) {
+            && PlayersData[faction_id].ai_fight >= 0 && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id))) {
             add_abil(&ability, ABL_NERVE_GAS, faction_id);
         }
         if (GameDataStateStorage.fields_.council_resolution_count_[8]
             > GameDataStateStorage.fields_.council_resolution_count_[9]
             && PlayersData[faction_id].ai_power + PlayersData[faction_id].ai_fight > 0
-            && !is_human(faction_id)) {
+            && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id))) {
             add_abil(&ability, ABL_NERVE_GAS, faction_id);
         }
-        if (!is_human(faction_id) && threats & 2) {
+        if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id)) && threats & 2) {
             add_abil(&ability, ABL_EMPATHIC, faction_id);
         }
         if (Players[faction_id].rule_morale < 0
             || (PlayersData[faction_id].ai_fight > 0
                 && PlayersData[faction_id].soc_effect_pending.values_[SocialEffect::INDUSTRY] >= 0)
             || (PlayersData[faction_id].soc_effect_pending.values_[SocialEffect::MORALE] < 0
-                && !is_human(faction_id))) {
+                && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id)))) {
             add_abil(&ability, ABL_TRAINED, faction_id);
         }
         if (has_tech(Ability[abil_bit(ABL_ANTIGRAV_STRUTS)].preq_tech, faction_id)
@@ -2781,13 +2781,13 @@ void __cdecl consider_designs(int faction_id) {
         if (Weapon[weapon_budget(faction_id, 2, 0)].offense_rating >= 2
             || DesignConsiderOverride
             || (has_tech(Ability[abil_bit(ABL_EMPATHIC)].preq_tech, faction_id)
-                && !is_human(faction_id))) {
+                && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id)))) {
             // The empath design's weapon reuses new_weapon, dead after the
             // refit switch (rolesplit merge: slot rows 50 -> 44, 140 -> 134).
             new_weapon = weapon_budget(faction_id, 1, 0);
             armor = armor_budget(faction_id, 1);
             if (has_tech(Ability[abil_bit(ABL_EMPATHIC)].preq_tech, faction_id)
-                && !is_human(faction_id)) {
+                && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id))) {
                 ability |= ABL_EMPATHIC;
                 if (has_tech(Rules.tech_two_spec_abilities, faction_id)) {
                     if (has_tech(Ability[abil_bit(ABL_ANTIGRAV_STRUTS)].preq_tech, faction_id)) {
@@ -2820,7 +2820,7 @@ void __cdecl consider_designs(int faction_id) {
         ability = 0;
         if (PlayersData[faction_id].enemy_air_attackers > PlayersData[faction_id].extension_words_[PD_AIR_SUPERIORITY_UNITS]
             && PlayersData[faction_id].enemy_air_attackers > PlayersData[faction_id].extension_words_[PD_AIR_OFFENSIVE_UNITS]
-            && !is_human(faction_id)) {
+            && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id))) {
             add_abil(&ability, ABL_AAA, faction_id);
         }
         add_abil(&ability, ABL_DEEP_RADAR, faction_id);
@@ -2881,13 +2881,13 @@ void __cdecl consider_designs(int faction_id) {
                 break;
             }
         }
-        if (is_human(faction_id)) {
+        if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id)) {
             weapon = weapon_budget(faction_id, 99, 0);
         }
         if (Weapon[weapon].offense_rating >= 1) {
             propose_proto(faction_id, chassis, weapon, armor, ability, reactor, 6, 0);
         }
-        if (!is_human(faction_id)) {
+        if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id))) {
             weapon = weapon_budget(faction_id, 1, 0);
             armor = armor_budget(faction_id, 99);
             ability = 0;
@@ -2947,13 +2947,13 @@ void __cdecl consider_designs(int faction_id) {
             add_abil(&ability, ABL_EMPATHIC, faction_id);
         }
         if (war_score && war_score > 5 - PlayersData[faction_id].ai_fight
-            && PlayersData[faction_id].ai_fight >= 0 && !is_human(faction_id)) {
+            && PlayersData[faction_id].ai_fight >= 0 && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id))) {
             add_abil(&ability, ABL_NERVE_GAS, faction_id);
         }
         if (GameDataStateStorage.fields_.council_resolution_count_[8]
             > GameDataStateStorage.fields_.council_resolution_count_[9]
             && PlayersData[faction_id].ai_fight + PlayersData[faction_id].ai_power > 0
-            && !is_human(faction_id)) {
+            && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id))) {
             add_abil(&ability, ABL_NERVE_GAS, faction_id);
         }
         if (has_tech(Ability[abil_bit(ABL_DEEP_RADAR)].preq_tech, faction_id)
@@ -2987,13 +2987,13 @@ void __cdecl consider_designs(int faction_id) {
             add_abil(&ability, ABL_EMPATHIC, faction_id);
         }
         if (war_score && war_score > 4 - PlayersData[faction_id].ai_fight
-            && PlayersData[faction_id].ai_fight >= 0 && !is_human(faction_id)) {
+            && PlayersData[faction_id].ai_fight >= 0 && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id))) {
             add_abil(&ability, ABL_NERVE_GAS, faction_id);
         }
         if (GameDataStateStorage.fields_.council_resolution_count_[8]
             > GameDataStateStorage.fields_.council_resolution_count_[9]
             && PlayersData[faction_id].ai_fight + PlayersData[faction_id].ai_power > 0
-            && !is_human(faction_id)) {
+            && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id))) {
             add_abil(&ability, ABL_NERVE_GAS, faction_id);
         }
         if (has_tech(Ability[abil_bit(ABL_DEEP_RADAR)].preq_tech, faction_id)

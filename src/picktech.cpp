@@ -297,9 +297,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
     page_state_ = 0;
     Buffer::set_text_color(MessageWinTextColor, 0, 1, 1);
     Buffer::set_text_color2(MessageWinTextColor, 0, 1, 1);
-    // WORKAROUND(decl): a named left edge (autoloop/dslevers namesub; one fewer differing row, original spelling unknown).
-    int page_left = rect->left;
-    page_width_ = rect->right - page_left;
+    page_width_ = rect->right - rect->left;
     title_baseline_ = title_font_.line_advance();
     // Mac twin 0x1714CC and image 0x484D07 store page_x_ before page_pen_y_
     // (0x484D07, then 0x484D18 and page_bottom_ at 0x484D28); written in that
@@ -415,9 +413,8 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
         const int loaded = technology_notes.load(
             "TECHSHORTS.TXT", StringTemp, 1, 0);
         if (loaded == 0) {
-            int notes_width = page_width_ - 8;
             page_pen_y_ = Buffer::write_strings(&technology_notes, page_x_ + 4,
-                                                 page_pen_y_, notes_width, 0);
+                                                 page_pen_y_, page_width_ - 8, 0);
             technology_notes.close();
         }
     page_state_ = 1;

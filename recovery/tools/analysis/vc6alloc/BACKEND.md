@@ -22645,3 +22645,100 @@ fn/*/sched.txt for swapped frame-home / immediate reload pairs): only these thre
 functions carry the fact. Next lever, if any:
 an allocation-history change (a starved web's weight or a different pass trigger), i.e.
 a code change in the same function that is otherwise required.
+
+## 143 hx: tuning constructs audited over the non-exact functions; order_veh needs no decl pads once its scans write x/y, base_build switches on b_50 (slot refs 196 -> 118), spot_all's loop shadow is stale, setup_player's tail copy was a layout break (rung 4 -> 5, handed over) (hx r77, 2026-12-08) **[fe decks hx/r1/d/* (FE_SLIM=0, lanes 22-25/34-38, TMPDIR on disk); rungs.py per variant (hx/tools/rungv.sh, rj.py); oc.py (open-code the invented header helpers inside one function); shadow.py (block declarations shadowing a function-scope one); tailscan.py (if/else arms ending in the same statements, empty else arms); hunkrev.py + hrall.sh (every `git log -L` hunk of a function since 2026-11-17 that still applies, reversed one at a time); Mac twins via maccalldiff --dis; relchk/argchk (--src); feall --all per touched unit]**
+
+1. **Invented header helpers (is_human, is_alive, get_triad, get_proto_triad, is_missile, ...).** §141 removed them
+   from enemy_strategy. Elsewhere they are mostly load-bearing at the call rung: open-coding every site moves the
+   /Ob2 budget and the named call multiset (EH map) changes.
+   - order_veh (12 is_human, 11 get_triad, 1 get_proto_triad): all open-coded 1621 -> 1895, rung 4 -> 1 (??_DStringList
+     expanded, FlatButton/BaseButton teardowns). Re-sizing the supply_options dead spend over steps 0..24 x probes 0..18
+     never restores rung 4 (best rung 2, 1837: the final ??1StringList stays ??_D). The WORKAROUND's own note says the
+     helpers "fixed the four early sites": they stand for real inline spending. Only the one get_proto_triad site
+     (L652) is neutral at the call rung.
+   - probe (30 is_human), control_turn (4 is_human), base_build (3 is_human), spot_all (get_triad/get_proto_triad):
+     open-coding breaks EH or the named calls (probe 487 -> 1825 rung 1; control_turn 122 -> 793 rung 1; base_build
+     1878 -> 2050 rung 2 (`range` 46/45); spot_all 273 -> 616..701).
+   - Neutral everywhere (rows and every rung equal; relchk/argchk 0 new hits; no other marker of the unit moves):
+     setup_player (7 is_human, 2 is_alive) and control_turn's is_alive (both handed over), air_power's is_human (on here_region, sic),
+     NetDaemon::process_message (3+3), base_ecology (2), consider_designs (28), prune_protos (1),
+     Console::on_key_click (1). These land as source cleanups (open_helpers_neutral.patch and the per-function
+     patches). time_warp's is_alive is not neutral (79 -> 89, masked registers 61 -> 65): kept.
+2. **setup_player: a tailcopy sink broke the block layout (patch handed to the setup.cpp owner, hx/r1/handover/).** a64339adda (tailcopy.py) sank `region = region_at(x, y)`
+   into both arms of `if (rule_flags & 0x100) score /= 3;`; a later round left an empty `} else { }` after the
+   vehicle scan (3a8c73d37b). Both undone: rows 138 -> 137 and **rung 4 -> 5** (blocks 577 -> 579 = image, jmp
+   52 -> 53 = image); slot refs 22 -> 24 and masked register rows 120 -> 131 are lower rungs. With the layout fixed,
+   restoring the helpers gives 136 rows but masked registers 133 (kept open-coded); the `offset2` hoist (bf65fb99f5)
+   is neutral either way and goes back to its loop; the e0c85dbf67 `attempts` loop shadow stays (without it 179,
+   slot refs 28).
+3. **order_veh: the OrderVehDeclFnPad block is replaced by the function's own x/y.** Seven scan loops declared
+   block-scoped `int x`/`int y` shadows of the function-scope x/y (the goal point and the 8-way loop already write
+   the function's x/y; no scan's value is read after its loop, so the merge is behaviour-preserving). Writing the
+   function's x/y there and dropping all 12 pad declarations: 1621 -> 1623, rung 4, blocks 1210, jmp 134, slot refs 38,
+   masked registers 594 (all equal). The count is still bimodal (0..63 extra declarations: 1623-1629 or 1791-1797),
+   so re-check after header batches; with no pads it sits in the low band. Other order_veh count tunes screened:
+   `int faction = 0` (7ed26a2630 dead zero) and the L652 get_proto_triad each flip to the 1790s band alone; both
+   together 1625 (masked registers 595): not applied. Reverting the ring scan's territory counter (3fa2fbb000) needs
+   pads again (1618 at 20 pads, 1788 at 0).
+4. **spot_all: the pre-scan's `for (int i` shadow (bf65fb99f5) is stale.** With the later y2 hoist (2e0c516a9d) the
+   function-scope `i` gives 273 -> 267, slot refs 14 -> 12, masked registers 132 -> 126, rung 4, blocks/jmp equal.
+   The y2 hoist itself is structural (block-scoped y2: 586, blocks 635 vs image 632, jmp 37 vs 35), but its `= 0` is
+   dead and neutral: dropped.
+5. **Dead `= 0` first definitions (7ed26a2630, 35e47dfe42).** Each one is a count tune with no store in the image:
+   air_power strike_range 308 -> 313 (masked registers 257 -> 261), order_veh faction (see 3), enemy_move dmg
+   3320 -> 3339 (blocks 3123 -> 3122 against the image's 3114 but jmp 262 -> 263, slot refs 80 -> 78; count canary, not
+   applied). control_turn's redraw tail copied into both arms (7ed26a2630): the Mac twin has one copy (one
+   Win::hide/StatusWin::on_redraw pair at 0xBA280 after both scans); one tail is 122 -> 125, rung 4, masked registers
+   63 -> 64: not applied (register rung worse), reported.
+6. **Other screens, no landing.** gen_terrain_poly: eight Ghidra leftover declarations that nothing reads (uVar1,
+   sVar2, uVar16, sVar9, bVar11, puVar8, bVar23, local_48b, three of them behind `(void)`) removed: 1150 -> 1149, all
+   rungs equal (lands as cleanup). base_build: the `for (int j` shadow at L1497 is neutral (masked registers +2, not
+   applied); the three WORKAROUND(decl) named locals cost 11 rows and masked registers 1183 -> 1189 (kept).
+   TutWin::tut_win's five tailcopy copies (a64339adda) undone: 67 -> 69, masked registers 41 -> 43 (kept).
+   Console::go_to's tailcopy synch_veh: undone 86 -> 230, rung 1 (EH): kept. consider_designs' three relchk PERM
+   hits (ai_growth/ai_power load order, 0x5826B8, 0x5827EF, 0x582866) are pre-existing; all 16 operand orders of the
+   four sums compile identically (a symbol-bucket fact, not source). probe's 55 ProbeTopPads: 0..63 pads give
+   487-544 (0 pads 534); no natural count found.
+7. **air_power: the c689f43a4d search ifswap is undone.** The search round inverted `if (base_who(...) < 0)` and
+   copied `odds /= 2` into a nested arm; the plain order (base check first, then the artifact/stack count compare)
+   gives 308 -> 307 with every rung equal, enemy_move/enemy_strategy unchanged.
+8. **Hunk reversal (every `git log -L` sub-hunk since 2026-11-17 that still applies, one at a time).** Leads that do
+   not land: menu_proc's break revert (140 -> 32 rows) cross-jumps the four prefs_save/draw_map tails into one copy
+   where the Mac twin and the image keep four (call rung); probe's 71bf2c7b97 revert (421) loses layout (blocks 1048
+   vs 1051, jmp 154 vs 156); gen_terrain_poly's c8d77a9d3b revert (1080) has worse slots and contradicts the twin's
+   three arms; pixel_to_tile's 6645ff revert reaches the image's jmp 9 but blocks 48 vs 47 and worse slots;
+   communicate's c7c6884f07 and base_build's 352968d975
+   reversals change which variable is read (semantics), rejected.
+9. **Lever-introduced locals and first mentions.** Console::give_hints' shared function-scope `y` (80de33c96d)
+   stays (block consts again: 95 -> 114, masked registers 37 -> 55) but its `= 0` is dead: dropped, all rungs equal.
+   PickTech::draw_tech's two named locals (cee333d7f3 `page_left` WORKAROUND(decl) namesub, 80de33c96d `notes_width`)
+   written out: 201 -> 210 rows but masked registers 77 -> 75, every higher rung equal: lands. Console::on_key_click's
+   `(void)(MapLongitudeBounds);` first mention (idlever premention) removed: 10 -> 11, one commutative `lea` operand
+   order, every rung through registers equal: lands. Kept as load-bearing: NetDaemon::process_message's
+   time_controls_selection_ first mention (without it 48 -> 71 and the layout rung drops, blocks 575 vs 574);
+   draw_labs' `reactor_name` (504 -> 713, masked registers +6); diplomacy_check's and ReportIF::on_status' volatile
+   reads (237 rows, jmp 44 vs 45; 13 -> 21, masked registers 10 -> 20); BasePop::exec's exec_attach_flags (178 ->
+   206, jmp 25 vs 26); consider_designs' `proto_armor = 0` (102 -> 117, jmp
+   45 vs 46). draw_labs' d2d19a0761 x/y revert (504 -> 446) is not taken: slot refs 4 -> 6 and the Mac twin stores
+   x/y there (0x190C34). veh_draw's third hand-written by_zoom (14) back to the call is register-equal at 3 -> 5
+   rows (optional); restoring all three costs masked registers 0 -> 5. config_game's 26 site pads, spot_all's 14
+   pads, probe_size_pad and draw_energy's `join` are measured budget/substitution stand-ins with no natural spelling
+   found yet: not touched.
+10. **base_build switches on b_50 again.** 2180a0796a spelled the plan switch on the loaded plan to save the byte
+    reload at 0x4FA55B (image `mov eax, edx`); reading b_50 back now gives 1878 -> 1805 with calls, frame and layout
+    equal and slot refs 196 -> 118, masked registers 1183 -> 1158: the slot rung wins, the 0x4FA55B reload stays
+    open. The other base_build reversals that lower rows on top of it either change which variable is read
+    (352968d975, 7cf01a90cb, a575f84a03: role facts) or contradict an image fact: b1025b99c3's armour compare
+    reverted gives 1771 but `jge` where the image has `cmp eax, edx; jle` at 0x4FC4B0.
+11. **Dead-zero sweep (one variant per `T name = 0;` declaration over 31 in-scope functions, about 150
+    variants).** Nearly every one is a real initialisation; the few that lower rows read the variable on some path
+    (draw_labs `count`, order_veh `seen`, gen_terrain_poly `magtube_drawn`, go_to `artifact`, enemy_strategy
+    `transports`, probe `found`): rejected. communicate's `communicate_late_offer_result = 0` is dead (both arms
+    assign) and code-neutral: left as is. enemy_strategy's `colony_count` is only ever incremented (never read);
+    dropping its `= 0` gives 709 -> 684 (slot refs 58 -> 56, masked registers 606 -> 582) but is an indeterminate
+    increment, not a source fact; deleting the counter outright gives 698 but blocks 865 against the image's 862
+    (base 864), so the increment is real code in the image's plan-8 arm: kept.
+12. **Count-tune named locals hold at the slot or register rung.** Written out: MapWin::draw_map's ten (194 -> 200,
+    masked registers 57 -> 63), TutWin::tour's six that are not reused (191 -> 193, slot refs 8 -> 10). The
+    consider_designs `chassis = pick_chassis(...)` tail copy (a64339adda) undone: 102 -> 185, masked registers
+    66 -> 91 (kept).

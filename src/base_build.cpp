@@ -1164,11 +1164,11 @@ L_4f9e89:
     b_50 = VehPrototypes[l_14].plan;
     // Plan switch (jump table 0x4fffb8). Its bodies for plans 9-11 lie in chunk 2 and
     // its end is 0x4fc68f (chunk 2), so `break` is spelled `goto L_4fc68f` here.
-    // The switch operand is the loaded plan, not b_50 read back: 0x4FA55B copies
-    // edx (`mov eax, edx`) where `switch (b_50)` reloads the byte slot. With one
-    // reference fewer, b_50 packs with l_50 and the has_fac is_built temporaries
-    // (image [ebp-0x50]).
-    switch (VehPrototypes[l_14].plan) {
+    // Switches on b_50 (hx r77): the loaded-plan operand (2180a0796a) saved the
+    // reload at 0x4FA55B (image `mov eax, edx`) but left 196 differing slot
+    // references; reading b_50 back gives 118 with layout and calls equal.
+    // The 0x4FA55B reload is open.
+    switch (b_50) {
     case 0:  // offense
         w *= (l_c <= 2 || ((l_c == 7 || l_38) && l_cc)) ? 32 : 64;
         if (l_88 && !l_5c

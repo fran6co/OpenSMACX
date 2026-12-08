@@ -422,27 +422,14 @@ static inline void order_veh_synch(int veh_id) {
 // No block, five blocks, or 7..16 steps with 0..34 blocks keep one teardown
 // a state deeper.
 // The statements the original had beyond ours are not identified.
-// WORKAROUND(decl): order_veh's register ties follow the unit symbol counter
-// (MATCHING_GUIDE 2.5). w1 r84 left one `static int order_veh_size_pad;` here
-// (1747 rows; without it 1908). w1 r94, after the batch-183 headers (1891 rows
-// with that one pad): a 0..63 sweep of pads here and at the unit top
-// (r94/padsw.py, FE_SLIM=0) reads the same at both positions, with the image's
-// named call multiset and frame 0x5414 at every count. 12 pads give 1726 rows
-// (other counts 1726-1892). Every other marker of the unit reads the same at
-// every count 0..63 (unitpad --at 0x005947C0). Re-tune after header batches.
-// CANARY-PADS: function OrderVehDeclFnPad
-void OrderVehDeclFnPad0();
-void OrderVehDeclFnPad1();
-void OrderVehDeclFnPad2();
-void OrderVehDeclFnPad3();
-void OrderVehDeclFnPad4();
-void OrderVehDeclFnPad5();
-void OrderVehDeclFnPad6();
-void OrderVehDeclFnPad7();
-void OrderVehDeclFnPad8();
-void OrderVehDeclFnPad9();
-void OrderVehDeclFnPad10();
-void OrderVehDeclFnPad11();
+// order_veh's register ties follow the unit symbol counter (MATCHING_GUIDE
+// 2.5). The OrderVehDeclFnPad declarations that tuned it (12, w1 r94, re-tuned
+// 2026-12-03) are gone (hx r77): the scan loops write the function's x/y (as
+// the goal point below already does) instead of fourteen block-scoped
+// shadows, and that count lands in the low band with no pad (fe 1623 against
+// 1621 with the 12 pads; rung, slot refs and masked register rows unchanged).
+// The band is still count-sensitive (about half of 0..63 extra declarations
+// give 1791-1797): re-check after header batches.
 // ORIGINAL: 0x005947C0 ?order_veh@@YAHHHH@Z 0x005947C0-0x0059A1AB;0x00660F47-0x00661200
 // symbol    ?order_veh@@YAHHHH@Z
 // kind      game
@@ -904,8 +891,8 @@ L_595083:
                 // The ring scan's counter reuses territory's home (regionreuse:
                 // 1442 -> 1435).
                 for (territory = 0; territory < 25; territory++) {
-                    int x = wrap_map_x(dest_x + RadiusOffsetX[territory]);
-                    int y = dest_y + RadiusOffsetY[territory];
+                    x = wrap_map_x(dest_x + RadiusOffsetX[territory]);
+                    y = dest_y + RadiusOffsetY[territory];
                     if (on_map(x, y) && (is_sensor(x, y) || base_who(x, y) >= 0)) {
                         if (territory < 9)
                             chance /= 4;
@@ -1466,8 +1453,8 @@ L_597538:
                                             veh_scoot(veh_id, src_x, src_y, direction + 8, 0);
                                             stack_put(veh_id, src_x, src_y);
                                             for (int i = 0; i < 8; i++) {
-                                                int x = wrap_map_x(dest_x + VehMoveDeltaX[i]);
-                                                int y = dest_y + VehMoveDeltaY[i];
+                                                x = wrap_map_x(dest_x + VehMoveDeltaX[i]);
+                                                y = dest_y + VehMoveDeltaY[i];
                                                 if (on_map(x, y)) {
                                                     spot_loc(x, y, faction);
                                                 }
@@ -1559,8 +1546,8 @@ L_597538:
                                         || (map_loc(dest_x, dest_y)->visibility & (1 << ConsoleGlobal.faction_id_)))
                                         && !spotted) {
                                     for (int i = 0; !spotted && i < 21; i++) {
-                                        int x = wrap_map_x(dest_x + RadiusOffsetX[i]);
-                                        int y = dest_y + RadiusOffsetY[i];
+                                        x = wrap_map_x(dest_x + RadiusOffsetX[i]);
+                                        y = dest_y + RadiusOffsetY[i];
                                         if (on_map(x, y)) {
                                             if (is_ocean(x, y) != is_ocean(dest_x, dest_y)
                                                     || region_at(x, y) == region_at(dest_x, dest_y)) {
@@ -1708,8 +1695,8 @@ L_597538:
                                 kill(veh_id);
                                 int seen = 0;
                                 for (int i = 0; i < 25; i++) {
-                                    int x = wrap_map_x(dest_x + RadiusOffsetX[i]);
-                                    int y = dest_y + RadiusOffsetY[i];
+                                    x = wrap_map_x(dest_x + RadiusOffsetX[i]);
+                                    y = dest_y + RadiusOffsetY[i];
                                     if (on_map(x, y)) {
                                         veh_id = stack_fix(veh_at(x, y));
                                         if (veh_id >= 0 && !Vehs[veh_id].faction_id) {
@@ -1768,8 +1755,8 @@ L_597538:
                                 // 5987c5
                                 cost = 0;
                                 for (int i = 0; i < 25; i++) {
-                                    int x = wrap_map_x(dest_x + RadiusOffsetX[i]);
-                                    int y = dest_y + RadiusOffsetY[i];
+                                    x = wrap_map_x(dest_x + RadiusOffsetX[i]);
+                                    y = dest_y + RadiusOffsetY[i];
                                     if (on_map(x, y)) {
                                         // The stack lookup lands in v before stack_fix (w1 r89): its copy is one
                                         // more counted use of v, which the image needs to serve v (esi) before
@@ -1826,8 +1813,8 @@ L_597538:
                                             && Vehs[veh_id].waypoint_y[0] == dest_y))) {
                                 int found = 0;
                                 for (int dir = 0; dir < 8; dir++) {
-                                    int x = wrap_map_x(dest_x + VehMoveDeltaX[dir]);
-                                    int y = dest_y + VehMoveDeltaY[dir];
+                                    x = wrap_map_x(dest_x + VehMoveDeltaX[dir]);
+                                    y = dest_y + VehMoveDeltaY[dir];
                                     if (on_map(x, y) && (!is_ocean(x, y) || base_who(x, y) >= 0)) {
                                         found = 1;
                                         break;
@@ -1981,8 +1968,8 @@ L_599154:
                                     && stack_check(veh_id, 1, -1, -1, -1) == 1
                                     && direction < 8) {
                                 for (int i = 0; i < 8; i++) {
-                                    int x = wrap_map_x(dest_x + VehMoveDeltaX[i]);
-                                    int y = dest_y + VehMoveDeltaY[i];
+                                    x = wrap_map_x(dest_x + VehMoveDeltaX[i]);
+                                    y = dest_y + VehMoveDeltaY[i];
                                     if (!on_map(x, y))
                                         continue;
                                     if (is_ocean(x, y))

@@ -521,7 +521,7 @@ void __cdecl spot_all(int veh_id, int toggle) {
         || (is_sensor(x0, y0) && whose_territory(faction_id, x0, y0, 0, 0) == faction_id);
     int low_terrain = is_ocean(x0, y0);
     int encounter_mask = 0;
-    int y2 = 0;
+    int y2;
     int radius_tier = 0;
     if (!faction_id) {
         Vehs[veh_id].visibility &= map_loc(x0, y0)->visibility;
@@ -529,7 +529,7 @@ void __cdecl spot_all(int veh_id, int toggle) {
     if ((GameDataStateStorage.fields_.game_more_preferences_ & 1)
         && faction_id == ConsoleGlobal.faction_id_
         && !(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) {
-        for (int i = 0; i < (sensor ? 49 : 25); i++) {
+        for (i = 0; i < (sensor ? 49 : 25); i++) {
             x = wrap_map_x(x0 + RadiusOffsetX[i]);
             y = y0 + RadiusOffsetY[i];
             if (!on_map(x, y)) {

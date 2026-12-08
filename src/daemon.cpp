@@ -4836,7 +4836,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
             int next_faction;
             for (next_faction = GameDataStateStorage.fields_.net_turn_faction_ + 1;
                  next_faction < 8; next_faction++) {
-                if (is_alive(next_faction) && is_human(next_faction)) {
+                if ((GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << next_faction)) && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << next_faction))) {
                     goto next_found;
                 }
             }
@@ -4855,7 +4855,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         }
         // Mac witness: the report is written inside the search loop.
         for (int next_faction = 1; next_faction < 8; next_faction++) {
-            if (is_alive(next_faction) && is_human(next_faction)
+            if ((GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << next_faction)) && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << next_faction))
                 && !(field_1B68_ & (1 << next_faction))) {
                 parse_says(0, get_title(next_faction), -1, -1);
                 parse_says(1, get_name(next_faction), -1, -1);
@@ -4903,7 +4903,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
                     // rows), the compare's operands swapped (71), the two cases swapped
                     // in source order (70; the slot order follows blocks).
                     for (int next_faction = 1; next_faction < 8; ++next_faction) {
-                        if (is_alive(next_faction) && is_human(next_faction)
+                        if ((GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << next_faction)) && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << next_faction))
                             && !(field_1B68_ & (1 << next_faction))) {
                             parse_says(0, get_title(next_faction), -1, -1);
                             parse_says(1, get_name(next_faction), -1, -1);

@@ -2340,7 +2340,7 @@ void Console::give_hints() {
     // The image reloads the selected vehicle after the visibility calls, then
     // keeps these signed coordinates through the whole function.
     const int cursor_x = Vehs[selected_vehicle_].x;
-    int y = 0;
+    int y;
     const int cursor_y = Vehs[selected_vehicle_].y;
     int proto_id;
     if ((Vehs[selected_vehicle_].state & 0x2000u) != 0) {
@@ -5251,10 +5251,6 @@ void Console::reset_turn_view() {
 // kind      game
 // symbol    ?on_key_click@Console@@UAEHHH@Z
 int Console::on_key_click(int a1, int a2) {
-    // WORKAROUND(decl): first mention; orders a late commutative operand pair
-    // (idlever premention, 37 -> 36 rows). The original's numbering source is
-    // unknown.
-    (void)(MapLongitudeBounds);
     // Frame slots (pinned image): [ebp-0x28] consumed, [ebp-0x18] report_log,
     // [ebp-0x24] normalized, [ebp-0x36] key_text, [ebp-0x2C] net_lock,
     // [ebp-0x20]/[ebp-0x30] x/y (mouse position, '&' repair coordinates, map
@@ -6241,7 +6237,7 @@ int Console::on_key_click(int a1, int a2) {
             if ((PlayersData[ConsoleGlobal.faction_id_].diplo_treaties[faction] & DTREATY_COMMLINK) != 0 ||
                 (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) != 0 ||
                 has_project(4, ConsoleGlobal.faction_id_) ||
-                (is_human(faction) && auto_contact() != 0)) {
+                ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction)) && auto_contact() != 0)) {
                 commlink_attempt(faction);
             }
         }
