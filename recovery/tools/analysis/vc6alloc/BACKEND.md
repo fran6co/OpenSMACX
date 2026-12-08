@@ -21871,3 +21871,59 @@ is still membership.
 8. **Suggestion for autoloop.** Screen a dead `if` join at the def/use gap wherever the image gives a
    single-use local its own home across calls and ours substitutes it. joinscan.py
    (.opensmacx/work/rr/tools) inserts one at every statement boundary of a line range.
+
+## 134 g1h: give_hints' bonus-loop tile test is the Mac twin's two tests (530 -> 114 with three local spellings); pixel_to_tile's corners are xrange (layout diffs 3 -> 1, slot refs 10 -> 6); tour / draw_map G1 facts screened, no construct found (g1h r68, 2026-12-08) **[fe decks g1h/r1/ptt d1-d4 (19 spellings), g1h/r1/tour d1 (5), lanes 6-14, FE_SLIM=0, TMPDIR on disk; rungs.py per variant (g1h/tools/rungv.sh); tracecorpus + corpus of mapwin/tutor/console with the patch (g1h/r1/cur1); step2 trace (vc6trace l8 g1hptt1, l12 g1htour1, l13 g1hgh1), step2 check / solve on pixel_to_tile and tour; fe decks g1h/r1/gh d1-d2 (8 spellings) and tour d2-d3 (7); census.py run --only on give_hints (lanes 6-9); dslevers levers + screen on pixel_to_tile (`prio _x_pixel#1 +14; prio sym23#7 +43`, 13 variants) and give_hints (`pass _this#7d 3; apart _this#7d tmpb80#be`, 184 variants incl. splitdecl/scope/tailcopy/deadzero/hoist1); Mac twins pixel_to_tile (0x13D7F8) and give_hints (0xA14C0) via maccalldiff --dis; relchk/argchk; feall --all mapwin.cpp]**
+
+**MapWin::pixel_to_tile 0x463040 (111 -> 112 rows, rung 4 -> 4; layout diffs 3 -> 1, blocks 48/47 -> 46/47,
+slot refs 10 -> 6, register-masked rows 46 -> 36).**
+- The image wraps both diamond corners in place (left on ecx with bounds edx, 0x463165-0x463177; right on eax with
+  bounds ecx, 0x463186-0x463198), the bounds read once per corner. The Mac twin wraps all four middle wraps in
+  place with the flat test first (`beq; b` skip form, 0x13D950-0x13D9B0).
+- Ours had `wrap_map_x` on the left and `wrap_x_in_place` on the right: the right corner was built in the bounds
+  register and copied out at an extra join block (`mov esi,eax; jmp; mov esi,[ebp-0x18]`), the left result went
+  through a `mov esi,edx` copy. `xrange` on both corners gives the image's corner shape exactly (modulo registers)
+  and removes the extra join. The old comment's "drops that jmp" was the right-corner join jmp that only
+  compensated the missing flat-arm jmp at 0x4630CC; jmp count 9/9 -> 8/9 is now the one real layout fact.
+- Pairings screened: left/right in {wrap_map_x, wrap_x_in_place, xrange}: xrange/xrange best (6 slot refs, 36
+  masked); wrap_x_in_place/xrange 111 rows but 8 slot refs / 45 masked; any wrap_map_x on the right keeps the join.
+  xrange (or wrap_x_in_place) on the first wrap (tile_x) or on the compare wrap: worse layout (blocks 45, the
+  image's flat-arm store pattern needs wrap_map_x there, as the source comment says).
+- relchk 0, argchk 0; feall --all mapwin.cpp: only pixel_to_tile moves (106/109 fe-exact before and after).
+- Left (register rung): step2 solve on the new trace reaches 19/25 with `prio _x_pixel#1 +14; prio sym23#7 +43`
+  (x_pixel image ecx / ours esi; tile_x#18 image esi / ours ecx). dslevers on those: nothing below base.
+  Operand orders of the two wrap arguments and of `row` all canonicalise to the same code. The -8/-0x14 homes of the
+  view_origin_x / tile_pixel_width CSE temporaries are swapped against the image (the 6 slot refs).
+
+**TutWin::tour 0x4BC6E0 (191, unchanged).** The image loads MapTiles into edi at 0x4BCEFF (inside the 1531
+map_loc) and keeps it across the dir loop (0x4BCFC6), so elevated takes ebx and the dir*4 counter eax; ours
+rematerialises MapTiles in the loop and the tile address piece (tmp77e#83, eax, b112-b144) and elevated (edi) take
+those registers. step2 solve: 107/108 only with `prio tmpa62#e9 -301` (no realistic construct). Spellings of the
+1531-1533 reads (bits reuse, order, crop_yield moves, `& 0xE0`): 191 or worse. Autoloop covered all generators.
+
+**Console::give_hints 0x511BB0 (530 -> 114 rows, rung 4 -> 4; first layout difference 3769 -> 5234, slot refs
+18 -> 14, register-masked rows 133 -> 55).**
+- The census fact (`pass _this#7d` worklist 3, the cursor_y bonus-loop piece of §122.2) was a whole-function
+  allocation shift with its cause far from both. The Mac twin's bonus loop (0xA2A64-0xA2A74) tests the tile bits
+  twice: `bit & 0x81E00850`, then `bit & 0x2000` (BIT_MONOLITH), each with its own branch. Ours had one mask
+  0x81E02850. Written as the Mac does (`(bit & 0x81E00850u) != 0 || (bit & BIT_MONOLITH) != 0`), VC6 still folds the
+  two into the image's single `test [eax+8],81E02850h` (0x512E23), but the allocation follows the image from the entry
+  on: `this` edi and cursor_x esi at 0x511BB9 / 0x511C1A, `this` read from its home in the empty-base loop with
+  MapWinTable[0] in esi, no reload join at 0x512A69. 530 -> 128. (The two-`if` form with `continue` between is the
+  same code.) So a folded test's IL shape is an allocation input: compare the Mac twin's condition structure
+  (separate `rlwinm.`/`andi.` tests on one load) with combined masks in our source. The same check found nothing in
+  tour (`bits & 0xA000`, Mac two tests: 191 unchanged) or gen_terrain_poly (`& 0x103` is one `andi.` in the Mac).
+- Then three local facts, each matching the image's code in its window: `best_site = 0` after the two -1 stores
+  (0x511F0A, -2 rows); the DEFENDIT2 test indexes `VehPrototypes[proto_id]` per field instead of a `const
+  VehPrototype &` (0x5128F4 `shl ecx,2` with absolute field addresses, -5); the colony scan's whose_territory result
+  named `owner` as the other two territory scans of the function (load order at the 0x512B8D join, -7). 114.
+- relchk 0, argchk 0; feall --all console.cpp: only give_hints moves (115 fe-exact before and after).
+- Left (census rerun on the new source, g1h/r1/cen1): first decision #219 `_site#8c` (pass 15, image esi, ours eax,
+  class-order tie); deltasearch 186/187 with no delta (G2 ceiling). The two radius loops after the fungus cards
+  mirror each other: in the colonization-site loop the image keeps the counter in edi (home -0x20) and cursor_y in
+  memory, in the enemy-vehicle loop the counter in memory (-0x18) and cursor_y in edi; ours has both swapped, plus a
+  hoisted MapLongitude in esi (0x51301C / 0x512EA9) the image reloads at use. Frame homes -0x10/-0x14/-0x18 are
+  permuted (14 slot rows). The Mac twin's loops have our shape. dslevers (`pass _this#7d 3`, `apart _this#7d
+  tmpb80#be`, 184 variants with splitdecl/scope/tailcopy/deadzero/hoist1) on the pre-fix source: nothing.
+
+**MapWin::draw_map 0x46A550 (194, unchanged).** tmp38e#54 is the view_origin_x_ CSE (defined L1864, refs to
+L1893); no new screen beyond g1b-g1e's `prio tmp38e#54 -51` sets. gen_terrain_poly not reached.

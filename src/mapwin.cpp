@@ -7546,15 +7546,15 @@ int MapWin::pixel_to_tile(int x_pixel, int y_pixel, int *out_tile_x,
     }
     // Pixel offsets of the diamond's left and right corners.
     const int offset = column - view_origin_x_;
-    const int left = tile_center_dx_ * wrap_map_x(offset - 1);
-    // The in-place wrap: with wrap_map_x or xrange here ours loses a jmp
-    // (8 against the image's 9); wrap_x_in_place keeps the image's jcc/jmp
-    // counts. The image wraps both corners in place (0x46316F/0x463177 on
-    // ecx, 0x463190/0x463198 on eax); ours still builds this one in the
-    // bounds register and copies it out at the join (register choice;
-    // wrap_x_in_place on the left corner as well makes both arms in place
-    // but drops that jmp again).
-    const int right = tile_center_dx_ * wrap_x_in_place(offset);
+    // Both corners are Mac xrange (the Mac twin wraps both in place,
+    // 0x13D950..0x13D9B0, with the flat test first): the image wraps them in
+    // place (0x46316F/0x463177 on ecx, 0x463190/0x463198 on eax) with the
+    // bounds read once per corner, as xrange does. wrap_map_x / wrap_x_in_place
+    // here built the result in the bounds register and copied it out at an
+    // extra join (blocks 48 vs 47, three layout differences, 10 slot rows);
+    // xrange leaves only the tile_x flat-arm jmp at 0x4630CC, a register fact.
+    const int left = tile_center_dx_ * xrange(offset - 1);
+    const int right = tile_center_dx_ * xrange(offset);
     x_pixel -= left;
     const int span = right - left;
     int top;

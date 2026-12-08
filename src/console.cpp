@@ -2398,9 +2398,9 @@ void Console::give_hints() {
         if (VehPrototypes[proto_id].plan == PLAN_COLONIZATION &&
             Chassis[chassis_id].triad == TRIAD_LAND &&
             (GameDataStateStorage.fields_.tutorial_completed_mask_ & 0x1000000u) == 0) {
-            best_site = 0;
             int best_x = -1;
             int best_y = -1;
+            best_site = 0;  // stored after the two -1 stores (0x511F0A)
             ConsoleGlobal.focus(cursor_x, cursor_y, ConsoleGlobal.faction_id_);
             for (int radius = 0; radius < 240; ++radius) {
                 // The image keeps `MapIsFlat & 1` in a frame local and lays
@@ -2421,7 +2421,8 @@ void Console::give_hints() {
                 // The faction is read once before whose_territory and kept
                 // across the call (0x5120B1).
                 const int faction = faction_id_;
-                if (whose_territory(faction, x, y, 0, 0) != faction) {
+                const int owner = whose_territory(faction, x, y, 0, 0);
+                if (owner != faction) {
                     continue;
                 }
                 if ((PlayersData[faction].flags & 0x200u) == 0 &&
@@ -2590,13 +2591,15 @@ void Console::give_hints() {
 
                         // 0x5128F7: defensive plan whose armor beats its weapon,
                         // and whose weapon offense is exactly 1.
+                        // Each field indexes VehPrototypes again (0x5128F4
+                        // `shl ecx,2` with absolute field addresses), no
+                        // prototype reference.
                         proto_id = Vehs[selected_vehicle_].proto_id;
-                        const VehPrototype &prototype = VehPrototypes[proto_id];
                         TutorialWindow.tut_map(
-                            prototype.plan == PLAN_DEFENSIVE &&
-                                    Armor[prototype.armor_id].defense_rating >
-                                        Weapon[prototype.weapon_id].offense_rating &&
-                                    Weapon[prototype.weapon_id].offense_rating == 1
+                            VehPrototypes[proto_id].plan == PLAN_DEFENSIVE &&
+                                    Armor[VehPrototypes[proto_id].armor_id].defense_rating >
+                                        Weapon[VehPrototypes[proto_id].weapon_id].offense_rating &&
+                                    Weapon[VehPrototypes[proto_id].weapon_id].offense_rating == 1
                                 ? "DEFENDIT2"
                                 : "DEFENDIT",
                             cursor_x, cursor_y, selected_vehicle_, 0,
@@ -2706,7 +2709,13 @@ void Console::give_hints() {
         if (anything_at(x, y) >= 0) {
             continue;
         }
-        if ((map_loc(x, y)->bit & 0x81E02850u) != 0) {
+        // Two tests, as the Mac twin makes them (0xA2A64..0xA2A74: the mask,
+        // then the monolith bit); VC6 folds them into the image's single
+        // `test [eax+8],81E02850h` (0x512E23), but the two-test IL is what
+        // moves the allocation to the image's (`this` edi and cursor_x esi
+        // from the entry on; 530 -> 128 rows).
+        if ((map_loc(x, y)->bit & 0x81E00850u) != 0 ||
+            (map_loc(x, y)->bit & BIT_MONOLITH) != 0) {
             continue;
         }
         if (goody_at(x, y) != 0) {
@@ -3534,7 +3543,7 @@ void Console::move_cursor(int direction) {
 // ORIGINAL: 0x00514990 ?quit_game@Console@@QAEXXZ 0x00514990-0x00514B2C BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/00514990.cpp: original identity and complete spans", "source:src/console.h: Console owner declarations and layout", "source:src/console.cpp: coupled navigation, selection and lifecycle caller relationships"], "reason": "The original Console operation is expressed by the corresponding real Console owner definition, using its recovered members and source-owned callees rather than the retained seed scaffold."}
 void Console::quit_game() {
-// RECOVERY_LITERAL: v1 0x0068A7E4 0x0068A7EF $SG63759 0x00514990
+// RECOVERY_LITERAL: v1 0x0068A7E4 0x0068A7EF $SG63760 0x00514990
     if (!X_pop((IsMultiplayerNet || IsMultiplayerPBEM) &&
                bit_count(GameDataStateStorage.fields_.lock_masks_.human_mask_) > 1
                    ? ConsoleReallyWimpOut : "REALLYQUIT", nullptr)) return;
@@ -3547,7 +3556,7 @@ void Console::quit_game() {
     if ((GameDataStateStorage.fields_.game_rules_ & 0x400) && !IsMultiplayerPBEM) auto_save();
     net_hang_up_if_net();
     ExitTurnLoop = 1;
-// RECOVERY_LITERAL: v1 0x0068A7F0 0x0068A818 $SG63763 0x00514990
+// RECOVERY_LITERAL: v1 0x0068A7F0 0x0068A818 $SG63764 0x00514990
     log_say("Quit***********************************", 0, 0, 0);
 }
 
@@ -3571,8 +3580,8 @@ void Console::retire_game() { // 0x00514B30
         (IsMultiplayerNet || IsMultiplayerPBEM) &&
         bit_count(GameDataStateStorage.fields_.lock_masks_.human_mask_ > 1) != 0;
     const char *const prompt = multiple_players ? retire_wimpout :
-// RECOVERY_LITERAL: v1 0x0068A828 0x0068A836 $SG63781 0x00514B30
-// RECOVERY_LITERAL: v1 0x0068A838 0x0068A845 $SG63782 0x00514B30
+// RECOVERY_LITERAL: v1 0x0068A828 0x0068A836 $SG63782 0x00514B30
+// RECOVERY_LITERAL: v1 0x0068A838 0x0068A845 $SG63783 0x00514B30
         (GameDataStateStorage.fields_.game_rules_ & RULES_IRONMAN) ? "REALLYRETIRE2" : "REALLYRETIRE";
     if (!X_pop(prompt, nullptr)) {
         return;
@@ -3604,7 +3613,7 @@ void Console::retire_game() { // 0x00514B30
     }
     GameRestartQueued = !closed_network;
     ExitTurnLoop = 1;
-// RECOVERY_LITERAL: v1 0x0068A848 0x0068A86C $SG63790 0x00514B30
+// RECOVERY_LITERAL: v1 0x0068A848 0x0068A86C $SG63791 0x00514B30
     log_say("Retire*****************************", 0, 0, 0);
 }
 
@@ -4602,7 +4611,7 @@ void Console::erase_landmark(int x_coord, int y_coord) {
 
     const int landmark_id = find_landmark(x_coord, y_coord, 1);
     if (landmark_id < 0) {
-// RECOVERY_LITERAL: v1 0x0068A994 0x0068A9A1 $SG64072 0x00516490
+// RECOVERY_LITERAL: v1 0x0068A994 0x0068A9A1 $SG64073 0x00516490
         NetMsgPrimary.pop("LANDMARKNONE", 5000, 0, nullptr);
         return;
     }
@@ -4613,7 +4622,7 @@ void Console::erase_landmark(int x_coord, int y_coord) {
     }
 
     parse_says(0, MapLandmark[landmark_id].name, -1, -1);
-// RECOVERY_LITERAL: v1 0x0068A9B0 0x0068A9BD $SG64075 0x00516490
+// RECOVERY_LITERAL: v1 0x0068A9B0 0x0068A9BD $SG64076 0x00516490
     if (X_pop("LANDMARKKILL", nullptr) == 0) {
         return;
     }
@@ -5016,25 +5025,25 @@ void Console::use_time_bonus() {
     if (!IsMultiplayerNet) return;
     if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10) &&
         GameDataStateStorage.fields_.net_turn_faction_ != ConsoleGlobal.faction_id_) {
-// RECOVERY_LITERAL: v1 0x0068AA48 0x0068AA50 $SG64203 0x00517060
+// RECOVERY_LITERAL: v1 0x0068AA48 0x0068AA50 $SG64204 0x00517060
         NetMsgPrimary.pop("SIMULNO", 5000, 0, nullptr);
         return;
     }
     const int faction = ConsoleGlobal.faction_id_;
     if (PlayersData[faction].time_bonus_count <= 0) {
         parse_num(0, TimeControl[selection].refresh);
-// RECOVERY_LITERAL: v1 0x0068AA50 0x0068AA5E $SG64206 0x00517060
+// RECOVERY_LITERAL: v1 0x0068AA50 0x0068AA5E $SG64207 0x00517060
         NetMsgPrimary.pop("NOTIMEBONUSES", 5000, 0, nullptr);
         return;
     }
     if (GameDataStateStorage.fields_.game_state_ & 0x800) {
-// RECOVERY_LITERAL: v1 0x0068AA60 0x0068AA6D $SG64208 0x00517060
+// RECOVERY_LITERAL: v1 0x0068AA60 0x0068AA6D $SG64209 0x00517060
         NetMsgPrimary.pop("NOBONUSATEND", 5000, 0, nullptr);
         return;
     }
     if ((GameDataStateStorage.fields_.game_state_ & 2) &&
         ((1u << faction_id_) & NetDaemonNet.primary_state_.trailing_words_[6])) {
-// RECOVERY_LITERAL: v1 0x0068AA70 0x0068AA7C $SG64210 0x00517060
+// RECOVERY_LITERAL: v1 0x0068AA70 0x0068AA7C $SG64211 0x00517060
         NetMsgPrimary.pop("NOBONUSDONE", 5000, 0, nullptr);
         return;
     }
