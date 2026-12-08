@@ -23382,3 +23382,35 @@ order_veh 0x005947C0 (src/orders.cpp), base wip ccd50b42c1: 1623 rows, rung 4 ->
 - sub_5cae80 0x5CAE80 (6): schedtrace confirms §75.7/75.9. The free path's exit copy is one window (`push; call free; add esp; xor; pops`); xor issues before the pops (esp latency 2). The copies differ, so post-scheduling cross-jumping cannot merge them. Also no: goto-fail labels (5 forms), early returns (23), inverted if/else (23), do/while(0) break (85), `return (MediaDescriptor *)0`.
 - sub_5cdd10 0x5CDD10 (2), NetSessionPickerWin::initialize 0x63BF10 (28), polygon 0x626620 / polygon_dest 0x626E10 (9 each): read against their OPEN/PARKED notes; no new lever found. For polygon: polygon_gouraud 0x626A00 (exact) keeps y in ecx through the same min/max loop; polygon's re-read at 0x6266D1 is the image cutting the y piece, with minimum_vertex in vertices' slot [ebp+0xc] on both sides.
 - fnsweep (default rules, 2 steps, FE_SLIM=0) on all nine targets, with the ternary and row-scope patches applied: every one is flat (social_ai 31/84 sites, sub_5cc940 183/45, sub_5cae80 6/6, TexHeap 5/12, Caviar 7/22, polygon and polygon_dest 9/29, NSP 28/19).
+
+## 150 dm: r84 screens on diplomacy_check, communicate, give_hints, tour, BasePop; no landing (dm r84, 2026-12-08) **[rungs.py + census.py run on the six targets (r1/rungs0, r1/census, lanes 22-25/35-38, FE_SLIM=0, TMPDIR on disk); fe decks dm/r1/{cd1,gh1,dc1,cm1,cm2}; dslevers levers+screen on calculate_dimensions (146), tour (164), diplomacy_check (158); rrinv levers on give_hints (0 variants); slotpack need on communicate and six merge variants (dm/tools/spv.sh); Mac twin maccalldiff --dis "Console::give_hints"; no src change lands]**
+
+- **communicate 0x0054FFD0 (675, rung 4, census: registers 364/366 targets agree, the rest is slots).** The
+  `communicate_stack_NN` names are the image offsets: the entry zero stores (0x54FFFD..0x55000F) write -0x20,
+  -0x38, -0x3c, -0x34, -0x54, -0x1c, -0x48 = stack_20/38/3c/34/54/1c/48; ours writes -0x18, -0x38, -0x20, -0x34,
+  -0x50, -0x2c, -0x48. Our -0x20 slot is {late_offer_special 5, rep_margin 3, report_strongest 3, stack_3c 6,
+  sym2c 4, sym2e 4, sym3e 3} = 28; the image's -0x3c slot holds stack_3c, rep_margin (0x555E77/0x555E89),
+  report_strongest (0x557B51..) and the late temp (0x55819E..) = 15, inside slotpack's 13..16. So the count fact is
+  three members leaving the slot: late_offer_special (image -0x14 group) and the spill temps sym2c/sym2e.
+  Screens: late_offer_special renamed into each -0x14 partner or other dead local (cm2): fe 681-764,
+  membership moves 13-15 (base 12); gift's scan or late-contact role into each +8 partner / new local (cm1):
+  fe 676-935, moves 12-14. Nothing lands; the spill temps' slots follow the packer walk, not a source name.
+- **give_hints 0x00511BB0 (95).** Census's first shape row is L2425: the image copies faction (`mov eax,edi;
+  push eax`) before whose_territory. The Mac twin (0xA1ACC) reads faction_id_ for the argument and again for the
+  compare: `if (whose_territory(faction_id_, x, y, 0, 0) != faction_id_) continue;` with faction_id_ in the two
+  tests after. That spelling removes the copy row (equivalent spellings with the `faction` local keep it, 95) but
+  adds a wrap `lea` operand-order row at 0x512CAC (96). The new row is not count-sensitive: padany gives 96/103 only.
+  Lead, not landed. rrinv levers: 0 variants (events at L2816, base_find args).
+- **diplomacy_check 0x0053A980 (227).** The L2464 jmp difference is `category = intense ? 5 : diff_level`. The image
+  keeps the result in ecx, its base register, so it cannot use the preload form `mov r,5; jne`. That is an
+  allocation fact. if/else spellings stay at 227. `if (!intense)` matches the jmp count (46/46) but inverts the arm
+  order, so it is wrong. A named local or the ternary inlined into the product gives 270. dslevers (158 variants):
+  none below 227.
+- **TutWin::tour 0x004BC6E0 (191).** dslevers on `_elevated#b2` (164 variants): only v055, which copies
+  `higher = 0` into both fungus arms (L1533), gives 190. The rung is unchanged (blocks 298/297, first mismatch
+  0x4BD154), and there is no Mac evidence for it, so it is not landed.
+- **BasePop::calculate_dimensions 0x00603800 (127).** Census: prio `_sprite#2` -1. Positions of the sprite
+  declaration give 153-162. Rereading sprite, testing the member, and operand swaps give 127 (copy-propagated) or
+  177. dslevers (146): only v118 (on_adjust_button_width tail-copied into both arms) gives 111, but it adds a call
+  site to [eax+0x174] that the image does not have (calls rung). Rejected.
+- **BasePop::exec 0x00602600 (178):** the parked entry-zero / &dialogs_ web (w2b r34 comment at L798); nothing new.
