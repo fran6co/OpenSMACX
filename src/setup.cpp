@@ -1060,6 +1060,12 @@ void __cdecl compute_faction_modifiers(int faction_id) {
 // TRIED: full-body transcription from Ghidra hypothesis, corrected against raw disasm for: tech_ai/tech_achieved and abil_index/ has_tech dangling-outer-call pushes (same shape as time_warp's has_tech fold), veh_lift/veh_drop split (PROPOSAL: veh_lift should be `int veh_lift(int)`), CharUpperA reached through the IAT thunk at g_0066931c (matches src/recovered's established idiom), and per-field pointer widths across the ~230 referenced globals recovered from `movsx`/`test byte ptr` on the raw disassembly, since the scaffold's g_ globals are declared int* uniformly. All C2xxx NO_COMPILE errors from iterative verify_recovered_function.py runs were fixed; the final byte-tier measurement did not finish inside this session (a single VC6 /O2 pass on this body ran >12 minutes without completing - the same body compiles other optimisation levels' passes fine, so this reads as a slow pass, not a stuck one).
 int __cdecl setup_player(int faction, int conqueror, int retry) {
     int offset2;
+    // WORKAROUND(decl): role variables shared as in the image's frame (slot packing, rs r78): one vehicle id
+    // for both vehicle scans and the colony pod (image home -0x20), one `best` for the site score and the
+    // defense value (-0x1c); the attack/fast prototype ids reuse scout (the faction home, [ebp+8]) and
+    // isolation (-0x30) below. Each pair is dead across the other's range; behaviour is unchanged.
+    int vehicle2;
+    int best;
     // 5B0E0F: failed is cleared before the first duplicate counter.
     int failed = 0;
     int duplicate = 0;
@@ -1318,12 +1324,8 @@ search:
             }
             ++score;  // 5B1914: shared by both arms.
         }
-        if (Players[faction].rule_flags & 0x100) {
-            score /= 3;
-            region = region_at(x, y);
-        } else {
-            region = region_at(x, y);
-        }
+        if (Players[faction].rule_flags & 0x100) score /= 3;
+        region = region_at(x, y);
         occupied = 0;
         for (int player = 1; player < 8; ++player)
             if (PlayersData[player].region_total_bases[region]) occupied |= 1 << player;
@@ -1331,13 +1333,12 @@ search:
             ? base_find(x, y, -1, region, -1, -1) : base_find(x, y);
         if (nearest < 0) BaseFindDist = 32;
         if (!GameDataStateStorage.fields_.turn_current_num_ || conqueror == -282) {
-            for (int vehicle2 = 0; vehicle2 < GameDataStateStorage.fields_.vehicle_current_count_; ++vehicle2) {
+            for (vehicle2 = 0; vehicle2 < GameDataStateStorage.fields_.vehicle_current_count_; ++vehicle2) {
                 if (region_at(Vehs[vehicle2].x, Vehs[vehicle2].y) != region) continue;
                 occupied |= 1 << Vehs[vehicle2].faction_id;
                 int distance = vector_dist(x, y, Vehs[vehicle2].x, Vehs[vehicle2].y);
                 if (distance < BaseFindDist) BaseFindDist = distance;
             }
-        } else {
         }
         ++attempts;
         if (attempts <= 1024 || (is_human(faction) && !GameDataStateStorage.fields_.turn_current_num_)) {
@@ -1381,7 +1382,7 @@ search:
     if (PlayersData[faction].flags & 0x1000) failed = 1;
     if (!failed || retry) {
         if (!GameDataStateStorage.fields_.turn_current_num_ || conqueror == -282) {
-            int best = -1, best_offset = 0;
+            best = -1; int best_offset = 0;
             // The scan counter is its own loop-scoped `attempts` (shadowing the placement
             // counter, which is not read after this point); the candidate y is kept in
             // nearest (-0x2c, 0x5B1F7C, 0x5B20E1). fe 178 -> 143 (dslevers, dl r1); the
@@ -1399,10 +1400,10 @@ search:
                 base_find(rx, nearest);
                 // Original 5B204E measures from the old centre, not from
                 // this candidate. Keep that quirk when choosing a site.
-                for (int vehicle3 = 0; vehicle3 < GameDataStateStorage.fields_.vehicle_current_count_; ++vehicle3) {
+                for (vehicle2 = 0; vehicle2 < GameDataStateStorage.fields_.vehicle_current_count_; ++vehicle2) {
                     // The four-argument vector_dist (Mac vector_dist__Fiiii), as at
                     // the vehicle2 scan above; the hand-expanded body cost one jmp.
-                    int distance = vector_dist(x, y, Vehs[vehicle3].x, Vehs[vehicle3].y);
+                    int distance = vector_dist(x, y, Vehs[vehicle2].x, Vehs[vehicle2].y);
                     if (distance < BaseFindDist) BaseFindDist = distance;
                 }
                 if (BaseFindDist < 6) continue;
@@ -1448,8 +1449,8 @@ search:
             GameDataStateStorage.fields_.game_state_ |= 1;
             return 0;
         }
-        PlayersData[faction].extension_words_[PD_PASSWORD_HASH] = 0;
         GameDataStateStorage.fields_.lock_masks_.alive_mask_ &= ~(1 << faction);
+        PlayersData[faction].extension_words_[PD_PASSWORD_HASH] = 0;
         uint32_t ranked_last = GameDataStateStorage.fields_.faction_rankings_[7];
         // The surviving top-ranked faction is its own variable (image home -0x10,
         // 0x5B232E/0x5B2374/0x5B2599), not the duplicate-name counter (-0xc).
@@ -1689,8 +1690,13 @@ search:
         }
     }
     if (GameDataStateStorage.fields_.turn_current_num_ && !failed && conqueror != -282) {
-        int defense_value = -1, defense = 2, attack_value = -1, attack = -1;
-        int fast_value = -1, fast = -1;
+        // best = defense value, scout = attack id, isolation = fast id (WORKAROUND(decl) above).
+        best = -1;
+        int defense = 2;
+        int attack_value = -1;
+        scout = -1;
+        int fast_value = -1;
+        isolation = -1;
         for (int prototype2 = 0; prototype2 < 512; ++prototype2) {
             VehPrototype &design = VehPrototypes[prototype2];
             if (!veh_avail(prototype2, faction, -1) || !Weapon[design.weapon_id].offense_rating) continue;
@@ -1699,27 +1705,26 @@ search:
                 if (Chassis[design.chassis_id].triad != 1) continue;
             } else if (Chassis[design.chassis_id].triad) continue;
             int value = armor_val(prototype2, faction) * 8 - weap_val(prototype2, faction);
-            if (value > defense_value) { defense_value = value; defense = prototype2; }
+            if (value > best) { best = value; defense = prototype2; }
             // 5B316D: weap_val is called before armor_val here.
             value = Chassis[design.chassis_id].speed + (weap_val(prototype2, faction) * 2 + armor_val(prototype2, faction)) * 2;
-            if (value > attack_value) { attack_value = value; attack = prototype2; }
+            if (value > attack_value) { attack_value = value; scout = prototype2; }
             value = Chassis[design.chassis_id].speed * 4 - weap_val(prototype2, faction) - armor_val(prototype2, faction);
-            if (value > fast_value && Chassis[design.chassis_id].speed > 1) { fast_value = value; fast = prototype2; }
+            if (value > fast_value && Chassis[design.chassis_id].speed > 1) { fast_value = value; isolation = prototype2; }
         }
         // 5B3210/5B32DA: two full call setups per test, tail-merged.
-        int colony;
-        if (Players[faction].rule_flags & 0x100) colony = veh_init(0x15, faction, x, y);
-        else colony = veh_init(0, faction, x, y);
+        if (Players[faction].rule_flags & 0x100) vehicle2 = veh_init(0x15, faction, x, y);
+        else vehicle2 = veh_init(0, faction, x, y);
         veh_init(defense, faction, x, y);
-        if (GameDataStateStorage.fields_.turn_current_num_ > 20 && fast >= 0) veh_init(fast, faction, x, y);
-        if (GameDataStateStorage.fields_.turn_current_num_ > 40 && attack >= 0) veh_init(attack, faction, x, y);
+        if (GameDataStateStorage.fields_.turn_current_num_ > 20 && isolation >= 0) veh_init(isolation, faction, x, y);
+        if (GameDataStateStorage.fields_.turn_current_num_ > 40 && scout >= 0) veh_init(scout, faction, x, y);
         if (GameDataStateStorage.fields_.turn_current_num_ > 60 && defense >= 0) veh_init(defense, faction, x, y);
-        if (GameDataStateStorage.fields_.turn_current_num_ > 80 && attack >= 0) veh_init(attack, faction, x, y);
+        if (GameDataStateStorage.fields_.turn_current_num_ > 80 && scout >= 0) veh_init(scout, faction, x, y);
         if (GameDataStateStorage.fields_.turn_current_num_ > 100) {
             if (Players[faction].rule_flags & 0x100) veh_init(0x15, faction, x, y);
             else veh_init(0, faction, x, y);
         }
-        veh_promote(colony);
+        veh_promote(vehicle2);
         PlayersData[faction].tech_ranking_credit = PlayersData[faction].tech_ranking * 3 / 4;
     }
     if (faction == ConsoleGlobal.faction_id_) {

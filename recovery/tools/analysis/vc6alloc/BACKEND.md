@@ -23007,3 +23007,98 @@ No route to the wrap that keeps the image's calls has been found. Next:
 - model the pass-4 `_next_id` / `_old_def_faction` ebx ordering in passmodel (priority = benefit/size of the two
   webs, from bz/r1/tc);
 - or find an IL difference upstream of pass 4 that lowers `_old_def_faction` or raises `_next_id`.
+
+## 145 rs: setup_player reaches the slot rung (140 -> 92); draw_expenses 411 -> 357 with one role variable and its decl stand-ins removed; control_turn 122 -> 117 with a named gender read (r78)
+
+Worktree r78-rs, base e65b655d6f. Lanes 6-14. FE_SLIM=0 for every row count.
+
+### setup_player 0x005B0E00: 140 -> 132 (rung 4 -> 5), then 92 with role variables
+
+1. **Tail copy and empty else removed (from hx's handover, without its helper opening).** The handover patch
+   opened `is_human`/`is_alive` into mask tests and scoped `offset2` as well (137). Only these two edits
+   matter: `region = region_at(x, y)` written once after `if (rule_flags & 0x100) score /= 3;`, where it had
+   been copied into both arms, and the empty `else {}` after the vehicle2 scan removed. Result: 136, blocks 579/579,
+   jmp 53/53, and rung 5 (the first difference is now slots). Opening the helpers and scoping `offset2` cost one
+   row, so leave both out. The Mac twin reads the region once (0x1BCD9C).
+2. **Password-hash clear after the alive-mask clear** (`extension_words_[PD_PASSWORD_HASH] = 0` moved below
+   `alive_mask_ &= ~(1 << faction)`): 136 -> 132. In the image, `mov [edi+X], 0` is scheduled between `shl dl,cl`
+   and `not dl` (0x5B2307) with an immediate 0. Our first-statement store took ecx, which still held a cached 0.
+   After both edits, deltasearch on the stand-alone file agrees on all 251 targets. Registers are done; of the 132 rows,
+   126 are frame offsets.
+3. **Frame-slot membership.** The frame is larger than 0x80, so slots are re-sorted (SLOTS.md); `slotpack need`
+   reports 17 membership moves. The image slot groups name role variables: one vehicle id for both vehicle scans
+   and the colony pod (-0x20); `best` together with `defense_value` (-0x1c); `fast` with `isolation` (-0x30);
+   `attack` with `scout` (faction home [ebp+8]). Written as one variable per group under WORKAROUND(decl):
+   132 -> 92 rows. Blocks, jumps and frame are unchanged. The rungs "slots" mismatch count goes 24 -> 12.
+   Measured order, each step on top of the previous: vehicle/colony merge 135, + best/defense_value + fast/isolation 95,
+   + attack/scout 92.
+   - Worse or neutral: `learned` into `attempts` (the image puts `learned` at -0x14 with the attempts counters:
+     need moves 17 -> 15, but 107 rows on top of the merges); one variable for other, top_faction, best_offset and
+     defense (122; each alone 102/106/128); `fast_value` into `nearest` (126); `limit` into `nearest` with the
+     declaration hoisted (133; the hoist alone gives 95); `attack_value` into `partners` (92, neutral). Twenty-four
+     declaration orders of `x, y, region, nearest, occupied, isolation` are all 92.
+   - Left over (non-slot): 0x5B1BB1, where `separation * MapAreaSqRoot` is formed in eax and copied to edi and ours
+     multiplies in edi (swapping the operands is neutral); and 0x5B2534, where the temp of `game_state_ |= 1` is in
+     eax in the image (`or al,1`) and in edi in ours.
+   - Slot facts still open in the 92 variant, from `spwhatif what`: temp sym19 (L1328/1336/1374) must be walked
+     after sym22; `isolation` must be walked after sym29, which counts against the fast merge.
+
+### draw_expenses 0x00412AA0: 411 -> 357 (rung 4 unchanged)
+
+- **One role variable and four WORKAROUND(decl) stand-ins removed.** Run `slotsub.py --image` on the base. Its only KEEP
+  is `bar_width` + `bar_count` (image slot -0x24): the nutrient bar width local also counts the mineral and energy
+  bars, and `bar_count` is dropped. Result: 411 -> 357, with the same frame, blocks and jumps and the rungs slot
+  mismatch going 30 -> 26. With that merge in place, the other four count stand-ins (nutrient_intake, mineral_intake,
+  energy_intake, fill_count) no longer matter: every subset of them gives 357, so they are removed and the 64-period
+  count sensitivity is gone. The patch names the variable `bar` and keeps a single WORKAROUND(decl). relchk/argchk
+  0 hits, feall LOST 0. A second slotsub pass (`--image` and `--same`) finds nothing more. The do-while and
+  acc_val_probe stand-ins are still needed: removing them on top gives 633, 1909 and 661.
+- deltasearch on 357 gives the same single fact as before (mineral_cost#fa apart from tmpb0#9 over b13-b15, L3178).
+  slotpack need: 11 membership moves.
+
+Earlier findings (on 411):
+
+- The census fact holds in both base and stand-in-free variants: keep `mineral_cost` apart from tmpb0#7
+  (the ABS(energy) arm temp) over b13-b15. In the image, energy stays in esi and nutrient in ebx through
+  `total` (0x412C31-0x412D5C); energy_cost [-0x50], count [-0x10] and mineral_cost [-0x84] stay in memory.
+  ABS(energy) is stored per arm to [-0x6c], and the neg arm sits out of line, which is the image's extra jmp
+  (71 against 70). Ours serves count#152 ecx and mineral_cost#f7 edx in pass 14 (prio 70, keys 40/35), then
+  energy_cost#f4 ebx in pass 15. That pass-15 serve starves nutrient#116 and energy#11b, which are cut into
+  short pieces.
+- **The stand-ins are loop-shape facts.** The image's nutrient bar loops are count-down `dec/jne` loops whose
+  counter is strength-reduced (0x4132CA/CD). The do-while plus `acc_val_probe` stand-ins give ours `inc/cmp/jl`
+  up-count loops. Plain `for` loops without acc_val_probe give the image's loop instructions, but the frame drops
+  0x128 -> 0x124 (49 against 50 slots; the missing slot is near -0x48..-0x3c) and rows rise to 625. Measured:
+  - acc_val_probe removed: 504;
+  - do-while replaced by `for`: 598;
+  - both: 625;
+  - five WORKAROUND(decl) locals removed: 420.
+  The likely missing slot is the image's inner-max spill [-0x24] in `total`, so the frame and the `total`
+  allocation are one fact. A stand-in-free source needs both.
+- Negative screens:
+  - dslevers screen: 194 variants, none below 411.
+  - Pads: period 64 (n = 0 or 64 gives 411; 8-17, 40 and 48 give 417; the rest 420).
+  - Operand-order swaps and def-order permutations of the `total` inputs: the Mac order is best.
+  - step2 solve: no move (118/119 agree; only tmpb0 esi->edx is left).
+
+### control_turn 0x005275B0: 122 -> 117 (rung 4 unchanged)
+
+- dslevers, with the census deltas, finds that a named `noun_gender` read before `parse_set` in the COMMCOMPLETE arm
+  (L4541) gives 117 (guard verdict REORDER: two field loads swap order, no side effects). Kept under
+  WORKAROUND(decl) as `int gender`. relchk/argchk 0, feall LOST 0 (no control.cpp canary moves). A second dslevers
+  round on 117 (unfix tmp765, unfix sym167, block tmp7c1, apart gender/local3a9) finds nothing; slotsub
+  `--image`/`--same` finds nothing.
+
+Earlier findings:
+
+- The rung-4 block difference (0x527C39, L4468) is BACKEND 95.1's: the image keeps faction in edi through both
+  search loops, bounds in ecx, faction_id_ compared from memory and the Bases offset spilled to [-0x24]. Ours spills
+  faction at the loop latch ([-0x2c]) and loads bounds into edi, which adds the `mov edi,[bounds]` blocks.
+- Hoisting the duplicated four-statement tail of `if (i >= base_count) {...} else {...}`: 125 rows, same rung.
+  hx's `is_alive` opening is neutral (122). Not adopted.
+
+### Tools (rs/tools, scratch)
+
+- slotp.sh: parallel fe `--src` and smap bijection-off per variant.
+- needv.sh: parallel `slotpack need` moves.
+- mkz.py (r1/hx): role-merge variant generator.
