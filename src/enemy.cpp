@@ -313,7 +313,6 @@ void __cdecl enemy_strategy(int faction_id) {
     int v_2c;
     int x_40;
     int base_id;
-    int near_base = 0;
     int veh_id;
     int colony_count = 0;
     int transports = 0;
@@ -390,7 +389,7 @@ void __cdecl enemy_strategy(int faction_id) {
             }
             add_goal(faction_id, AI_GOAL_ATTACK, priority, x, y, -1);
             if (on_map(Bases[base_id].landing_x, Bases[base_id].landing_y)) {
-                near_base = base_find(Bases[base_id].landing_x, Bases[base_id].landing_y);
+                int near_base = base_find(Bases[base_id].landing_x, Bases[base_id].landing_y);
                 if (near_base >= 0
                     && Bases[near_base].faction_id_current == Bases[base_id].faction_id_current
                     && terraform_cost(Bases[base_id].landing_x, Bases[base_id].landing_y, faction_id)
@@ -439,7 +438,7 @@ void __cdecl enemy_strategy(int faction_id) {
     }
 
     int self_bit = 1 << faction_id;
-    if (!is_human(faction_id)) {
+    if (!(self_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
         for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
             if (Bases[base_id].faction_id_current == faction_id
                 && Bases[base_id].queue_production_id[0] == -69) {
@@ -477,19 +476,19 @@ void __cdecl enemy_strategy(int faction_id) {
             if (VehPrototypes[Vehs[veh_id].proto_id].plan == 6) {
                 PlayersData[faction_id].enemy_naval_reactor_total += VehPrototypes[Vehs[veh_id].proto_id].reactor_id;
             }
-            if (get_triad(veh_id) == TRIAD_AIR) {
+            if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_AIR) {
                 if (!VehPrototypes[Vehs[veh_id].proto_id].plan
-                    && !is_missile(veh_id)
+                    && !Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].missile
                     && weap_val(Vehs[veh_id].proto_id, faction_id) >= PlayersData[faction_id].enemy_best_armor_value) {
                     PlayersData[faction_id].enemy_air_attackers++;
                 }
-                if (is_missile(veh_id)
+                if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].missile
                     && !planet_buster(veh_id)) {
                     PlayersData[faction_id].enemy_missiles++;
                 }
             }
             if (VehPrototypes[Vehs[veh_id].proto_id].plan == 9
-                && get_triad(veh_id) == TRIAD_SEA
+                && Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_SEA
                 && is_ocean(Vehs[veh_id].x, Vehs[veh_id].y)
                 && base_who(Vehs[veh_id].x, Vehs[veh_id].y) < 0
                 && ((Vehs[veh_id].faction_id == faction_id
@@ -516,7 +515,7 @@ void __cdecl enemy_strategy(int faction_id) {
             }
         }
         // Obsolete designs far from danger disband when a better one exists.
-        if (!is_human(faction_id)
+        if (!(self_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)
             && (VehPrototypes[Vehs[veh_id].proto_id].obsolete_factions & self_bit)
             && !ConsoleGlobal.upgrade(veh_id)
             && !((GameDataStateStorage.fields_.turn_current_num_ + veh_id) & 3)
@@ -542,7 +541,7 @@ void __cdecl enemy_strategy(int faction_id) {
                             && !(self_bit & VehPrototypes[other].obsolete_factions)
                             && VehPrototypes[other].plan == VehPrototypes[Vehs[veh_id].proto_id].plan
                             && Chassis[VehPrototypes[other].chassis_id].triad
-                                == get_triad(veh_id)
+                                == Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad
                             && weap_val(other, faction_id) > weap_val(proto_id, faction_id)) {
                             better = true;
                         }
@@ -556,7 +555,7 @@ void __cdecl enemy_strategy(int faction_id) {
                             && !(self_bit & VehPrototypes[other].obsolete_factions)
                             && VehPrototypes[other].plan == VehPrototypes[Vehs[veh_id].proto_id].plan
                             && Chassis[VehPrototypes[other].chassis_id].triad
-                                == get_triad(veh_id)
+                                == Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad
                             // BUG(original): arm_val is given prototype ids.
                             && arm_val(other, faction_id) > arm_val(proto_id, faction_id)) {
                             better = true;
@@ -572,7 +571,7 @@ void __cdecl enemy_strategy(int faction_id) {
             }
         }
         // Scouts in settled regions.
-        if (!is_human(faction_id)
+        if (!(self_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)
             && ((GameDataStateStorage.fields_.turn_current_num_ + veh_id) & 3)
             && GameDataStateStorage.fields_.turn_current_num_ > 25
             && proto_id == BSC_SCOUT_PATROL
@@ -586,7 +585,7 @@ void __cdecl enemy_strategy(int faction_id) {
             continue;
         }
         Vehs[veh_id].state &= 0xCFFFFFDB;
-        if (!is_human(faction_id)
+        if (!(self_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)
             && Vehs[veh_id].order == 1 && (triad || !ocean)) {
             Vehs[veh_id].order = 0;
         }
@@ -637,7 +636,7 @@ void __cdecl enemy_strategy(int faction_id) {
                 uint32_t mask = (triad != TRIAD_SEA) ? 0x20 : 0x80000;
                 uint32_t state = Bases[home_id].state;
                 if ((mask & state)
-                    && !is_human(faction_id)) {
+                    && !(self_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
                     int best_dist = 9999;
                     int best_id = -1;
                     for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_;
@@ -745,7 +744,7 @@ void __cdecl enemy_strategy(int faction_id) {
     if (transports > 1) {
         for (veh_id = 0; veh_id < GameDataStateStorage.fields_.vehicle_current_count_; veh_id++) {
             if (Vehs[veh_id].faction_id == faction_id) {
-                if (get_triad(veh_id) == TRIAD_SEA
+                if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_SEA
                     && VehPrototypes[Vehs[veh_id].proto_id].plan == 7
                     && (Vehs[veh_id].proto_id == BSC_UNITY_FOIL
                         || PlayersData[faction_id].proto_id_active[Vehs[veh_id].proto_id] >= 2)) {
@@ -819,7 +818,7 @@ void __cdecl enemy_strategy(int faction_id) {
         }
     }
     if (abandon) {
-        for (int veh_id = 0; veh_id < GameDataStateStorage.fields_.vehicle_current_count_; veh_id++) {
+        for (veh_id = 0; veh_id < GameDataStateStorage.fields_.vehicle_current_count_; veh_id++) {
             if (Vehs[veh_id].faction_id == faction_id && (Vehs[veh_id].state & 0x40000)) {
                 Vehs[veh_id].state |= 0x20000;
             }
@@ -1000,7 +999,7 @@ void __cdecl enemy_strategy(int faction_id) {
             target_region = -1;
         }
         if (PlayersData[faction_id].x_target < 0 && !abandon
-            && !is_human(faction_id)) {
+            && !(self_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
             if (PlayersData[faction_id].region_base_plan[region] < 2 && wars < 2
                 && !(PlayersData[faction_id].region_flags[region] & 0x4000)) {
                 int score = PlayersData[faction_id].region_total_bases[region] + 1000;
@@ -1021,7 +1020,7 @@ void __cdecl enemy_strategy(int faction_id) {
             }
         }
         // Raise a land bridge from the region's best shore towards another region.
-        if ((!is_human(faction_id)
+        if ((!(self_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)
              || (faction_id == ConsoleGlobal.faction_id_
                  && (GameDataStateStorage.fields_.game_preferences_ & PREF_AUTO_FORMER_RAISE_LWR_TERRAIN)))
             && PlayersData[faction_id].region_total_bases[region]
@@ -1097,14 +1096,14 @@ void __cdecl enemy_strategy(int faction_id) {
                 add_goal(faction_id, AI_GOAL_LANDING_SITE, 2, bridge_x, bridge_y, -1);
             }
         }
-        if (!is_human(faction_id)) {
+        if (!(self_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
             bases_reset(region, faction_id, PlayersData[faction_id].region_base_plan[region] == old_plan);
         }
     }
 
     // New attack target: the own base nearest an enemy base in the best region.
     if (best_region > 0 && best_region < 0x3F && !abandon
-        && !is_human(faction_id)
+        && !(self_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)
         && !(PlayersData[faction_id].flags & 0x20000000)) {
         int enemy_score = -1;
         int enemy = -1;
@@ -1163,7 +1162,7 @@ void __cdecl enemy_strategy(int faction_id) {
                 for (veh_id = 0; veh_id < GameDataStateStorage.fields_.vehicle_current_count_; veh_id++) {
                     if (!(Vehs[veh_id].faction_id != faction_id || (Vehs[veh_id].state & 0x60000)
                           || VehPrototypes[Vehs[veh_id].proto_id].plan > 2
-                          || get_triad(veh_id)
+                          || Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad
                           || has_abil(Vehs[veh_id].proto_id, ABL_DROP_POD)
                           || region_at(Vehs[veh_id].x, Vehs[veh_id].y) != best_region
                           || (Vehs[veh_id].order && Vehs[veh_id].order != 0x18))) {
@@ -1236,7 +1235,7 @@ void __cdecl enemy_strategy(int faction_id) {
             if (Vehs[veh_id].order >= 4 && Vehs[veh_id].order < 0x18) {
                 continue;
             }
-            if (is_human(faction_id)) {
+            if ((self_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
                 if (!(Vehs[veh_id].state & 0x200)) {
                     continue;
                 }
@@ -1269,11 +1268,10 @@ void __cdecl enemy_strategy(int faction_id) {
                     Vehs[veh_id].state |= 0x10000000;
                 }
             }
-            uint8_t triad = get_triad(veh_id);
+            uint8_t triad = Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad;
             if (triad != TRIAD_AIR) {
                 BOOL ocean = is_ocean(x_40, y);
-                BOOL sea = (triad == TRIAD_SEA);
-                if (ocean != sea) {
+                if (ocean != (triad == TRIAD_SEA)) {
                     if (base_who(x_40, y) < 0) {
                         continue;
                     }
@@ -1281,7 +1279,7 @@ void __cdecl enemy_strategy(int faction_id) {
                     for (int dir = 0; dir < 8; dir++) {
                         int nx = wrap_map_x(VehMoveDeltaX[dir] + x_40);
                         int ny = VehMoveDeltaY[dir] + y;
-                        if (on_map(nx, ny) && is_ocean(x_40, y) == sea) {
+                        if (on_map(nx, ny) && is_ocean(x_40, y) == (triad == TRIAD_SEA)) {
                             x_40 = nx;
                             y = ny;
                             region = region_at(x_40, y);
@@ -1493,7 +1491,7 @@ void __cdecl enemy_strategy(int faction_id) {
                 }
                 if (PlayersData[faction_id].goals[goal_id].type == AI_GOAL_PRIORITY_COMBAT) {
                     if (!has_abil(Vehs[veh_id].proto_id, ABL_ARTILLERY)
-                        || get_triad(veh_id)) {
+                        || Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad) {
                         continue;
                     }
                     cost /= 2;
@@ -1519,7 +1517,7 @@ void __cdecl enemy_strategy(int faction_id) {
                 int goal_base = base_at(goal_x, goal_y);
                 if (goal_base >= 0 && Bases[goal_base].faction_id_current == faction_id) {
                     Bases[goal_base].state |= 0x8000000;
-                    if (!is_human(faction_id)) {
+                    if (!(self_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
                         base_reset(goal_base, 0);
                     }
                 }

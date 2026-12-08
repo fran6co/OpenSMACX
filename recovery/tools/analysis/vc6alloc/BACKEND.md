@@ -22474,3 +22474,67 @@ battle_fight deck: 186 variants from g1g lv2, bf lv3 and bf v.
   pointer register is neither for nor against the stack_id variable; the PC frame is the evidence for that part.
 - Screened and rejected: `(uint8_t)stack_id` (keeps the widening), `int`/`uint32_t` plan locals (widening, 0x134), and
   two switch spellings (0x134, case order changes).
+
+## 141 es: enemy_strategy's missing count was three stand-in helpers and two count tunes; with them gone the §138 sea fact lands (877 -> 709, jmp 83/83) (es r74, 2026-12-08) **[fe decks es/r1/d/d0-d9, e1-e2 (about 230 variants, FE_SLIM=0, lanes 22-25/34-38, TMPDIR on disk); rungs.py per variant (es/tools/rungv.sh, enemy_strategy + enemy_move); framescan --slots; Mac twin 0x1889C-0x1C348 read by hand (g2's dump) and with macstruct/maccalldiff/macshape; relchk/argchk; feall --all enemy.cpp]**
+
+1. **The count signal.** §138's variant A (no `sea` local) is 980 and needs a count shift: top pads n = 15-17 give
+   860, n = 46-48 give 847, never blocks 862 (top pads n = 1..48 scanned: 941-1071 elsewhere). Pads at the end of the
+   function (total count only, IV keys) do nothing for n = 1-25 and give 939 from n = 26 on. So the ties are both
+   positional (local numbers) and total (chunked inline/IV numbers).
+2. **Natural splits do not supply it.** The imgmerge scratch splits (bridge counters `ay`/`ax`, assignment `x`) are
+   1042-1061 on A (790 on the final source), `owner` dropped (the Mac reloads `Bases[base_id].faction_id_current`
+   after has_treaty, 0x18B88, so the original probably had no owner local) 1108 on A / 930 on the final source.
+   Neither lands.
+3. **What does supply it: the W3q stand-in helpers (§102.36, 121dc0cf96) written out again.** `is_human`,
+   `get_triad` and `is_missile` are invented inline names (their header comments: "the image has no X - it open-codes
+   what this names"; is_human is WORKAROUND(inline)); §102.36 offered them "as a rows reduction, not as evidence
+   about the original's spelling". The Mac twin open-codes all three (no `bl`; `lbz human_mask` & the CSE'd
+   `1 << faction_id` at 0x3F4, e.g. 0x19408; Chassis triad/missile bytes at 0x191F0-0x19224, 0x1B99C). Written
+   out in enemy_strategy only (11 + 8 + 2 sites; the pre-121dc0cf96 text, `(self_bit & human_mask)`; operand order
+   is neutral), with A:
+
+   | source | rows | blocks img/ours | jmp img/ours | layout diff groups |
+   |---|---|---|---|---|
+   | base | 877 | 862/863 | 83/82 | 5 (b:jmp) |
+   | A | 980 | 862/871 | 83/85 | 7 |
+   | open-coded helpers, no A | 756 | 862/861 | 83/82 | 5 |
+   | A + open-coded helpers | 729 | 862/864 | 83/83 | 3 (b:tgt) |
+   | + `int veh_id` shadow of the abandon loop dropped (bf65fb99f5 count tune; the twin loop at L991 uses the function's veh_id) | **709** | 862/864 | 83/83 | 3 |
+   | + near_base back to its block (7ed26a2630 dead `= 0` tune) | 709 | 862/864 | 83/83 | 3 |
+   | that without A | 765 | | 83/82 | |
+
+   - The sea site, the triad join's plan piece (0x5622BE `mov edx,[ebp-0x24]` before `cmp eax,2`) and the base
+     loop's offset IV (0x561168 `[esi + Bases.x]`) all take the image's form. tr and mi alone each give 812 on A
+     and together 989: the effect is the inline-copy count, not the individual site.
+   - The result is not a pad band: top pads n = 1..64 on it give 691-851 (best n = 6: 691), end pads 748-788.
+   - Remaining layout groups: 0x5622F5 (the AIR arms' `mov edi,[ebp-0xc]` reload; image `mov eax; inc eax; mov` in
+     the plan == 4 arm; `++`, `+= 1`, `= x + 1` are identical code), 0x562F6B (L991 retreat block: image const-0
+     ecx for the two stores, ours a `[ebp-8]` reload and an extra reload block; loop variable forms neutral),
+     0x563E37 (sea-site dir loop exit reloads). All three are allocation/reload placement.
+   - Mac-form re-checks on the result: the dir loop re-reading the triad (Mac 0x1BA28) 830 and jmp 82; xrange for
+     wrap_map_x (Mac 0x1B9FC) 779; dropping `ocean` 710 (no count). Not applied.
+4. **What is left, read by the models on the result** (census.py --only, lanes 35-38: lane 34 has no traced
+   toolchain, so the first run's tracecorpus failed; reginverse, deltasearch, xjmodel): 499 served pieces with image
+   votes, **1 disagrees**: `_grow#be` (L959-963) takes eax, image ecx (copy preference to the `or` result; `settle =
+   grow | full`, `full |= grow; settle = full`, `settle = full; settle |= grow` and four `full |= ...` operand orders are
+   identical code). deltasearch: 385/386 targets replay unchanged; the one left is G3: the image holds edx over the
+   bridge scan's dir loop (L1044-1047, image dir in edx, xrange_abstract's bounds in esi; ours dir ecx, bounds edx);
+   nx/ny order and operand-order spellings are 709-713. xjmodel: no differing 9.3/9.4 decision (40/40). So the
+   remaining rows are mostly frame slots: 466 of the 678 differing rows differ only in an `[ebp-N]` offset (33
+   register-only, 102 one-sided). The slot maps agree up to the region loop (L833) and part from there
+   (best_score: image -8 with veh_id/top, ours -0x48; threat: image -4 with priority/score, ours -0x44; abandon:
+   image -0x38, ours -4); slotpack need lists 47 membership moves (es/r1/sp_need*.txt).
+   Further screens on the result, all no lever: block-scoped `int veh_id` on each of the other six veh_id loops
+   (729-805, two do not compile: the loop header already declares it), the retreat block's four stores in eight
+   orders/chained forms (708-710; the image's const-0 ecx is a free register, ours holds a reload), the bridge block's
+   five declarations in all 120 orders plus score/found/ex/ey hoisted (122 x 709: declaration order is neutral),
+   grow/settle as bare `&&`, if-set, nested if, `||`, folded into settle (709-1296; `if (full | grow) settle = 1`
+   699 but jcc 610, rejected). A 6-pad position scan localises the residual positional tie to the bridge scan's outer
+   loop header (pads before L1035 n = 6 only: 693; L1036 or later 709; n = 1-5 709, 7-8 701): a narrow band, not a
+   source count.
+   slotpack need (full run, r1/sp_need_full.txt): frame total 0x288 = image; the walk-order search needs counts no
+   source supplies (goal_base 2 -> >= 35, best_id~2 4 -> >= 19, plan 19 -> <= 10) and still leaves 18 moves; the best
+   single interference pair removes 3 of 47 moves. The packing residual is allocation history, not a spelling.
+5. **Landing.** Patch es/r1/enemy_strategy_open_helpers_sea.patch: enemy_strategy 877 -> 709, rung 4 -> 4 (jmp
+   82 -> 83 = image, blocks 863 -> 864, diff groups 5 -> 3), relchk 0/578, argchk 0/115. Whole unit (feall --all
+   enemy.cpp, FE_SLIM=0): LOST 0, GAINED 0; enemy_move (count canary) 3309 -> 3320; air_power 308 unchanged.
