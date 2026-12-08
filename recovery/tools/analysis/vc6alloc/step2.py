@@ -1075,6 +1075,7 @@ class Step2(Predict):
             self._force = {}
         if not pcs: return None
         self._recount([w], pcs, p)
+        self._mk_pseudo(pcs, p - 1)
         for pc in pcs:
             self._new_piece(pc, p)
             if P is None and pc['R'] <= R:
@@ -1212,6 +1213,98 @@ class Step2(Predict):
                 prio = self.F.base_prio[(p, pc['label'])]
         self.P[(p, pc['label'])] = prio; self._pq[pc['label']].append(p)
         self._ben_new = getattr(self, '_ben_new', {}); self._ben_new[pc['label']] = ben
+
+    # -- edge blocks a predicted cut makes, as records of the later partitions (g1i r1)
+    def _traced_edge(self):
+        """the trace's own edge blocks: {(pred num, target num)} over every traced partition's records"""
+        if not hasattr(self, '_tredge'):
+            G = self._records(); out = set()
+            for k, AT in G['at'].items():
+                for r, a in AT.items():
+                    for x in (a['preds'] or ()):
+                        if G['num'].get(x) == 65535:
+                            for y in (G['po'].get(x) or ()): out.add((G['num'].get(y), G['num'].get(r)))
+            self._tredge = out
+        return self._tredge
+
+    def _mk_pseudo(self, pieces, p):
+        """the new edge blocks of the rebuild after pass p's cut (0x10711a56 per join B, walking B's predecessor list
+        in order; a critical predecessor whose set of undelivered pieces is not empty gets a new edge block, put at the
+        FRONT of B's list (traced: 29 of 29 battle_fight joins with edge blocks list them first), unless its set equals
+        the set of the block made last for B in this call: then the edge is retargeted there (the block's own list
+        grows at the front). The partition 0x107251e5 visits the new block just before B, and B joins the region of its
+        first visited predecessor, so the newest edge block decides B's region (battle_fight b623, pass 60: the
+        epoch-0 block on the b609 group edges puts the latch in the call region, and the bounds tests b595-b598 get end
+        markers). Only edges the trace has no edge block on are added (STEP2_PSEUDO=0: none)."""
+        if os.environ.get('STEP2_PSEUDO', '1') != '1': return
+        G = self._records(); tre = self._traced_edge()
+        sets = collections.defaultdict(set)
+        for pc in pieces:
+            for e in pc.get('NEB', ()):
+                if e[0] != 65535 and e[1] != 65535 and e not in tre: sets[e].add(pc['label'])
+        if not sets: return
+        self._npseudo = getattr(self, '_npseudo', [])
+        for N in sorted({e[1] for e in sets}):
+            r = G['rec'].get(N)
+            if r is None: continue
+            last = None
+            for x in self._plist(r, p):
+                P_ = G['num'].get(x)
+                S_ = frozenset(sets.get((P_, N), ()))
+                if not S_: continue
+                if last is not None and last['set'] == S_:
+                    last['preds'].insert(0, x)
+                else:
+                    last = dict(id=('PS', p, N, P_), target=r, preds=[x], set=S_, made=p)
+                    self._npseudo.append(last)
+            self.events.append((p, 'pseudo', N, [(b['preds'], sorted(b['set'])) for b in self._npseudo if b['made'] == p and b['target'] == r]))
+
+    def _plist(self, r, p):
+        """record r's predecessor list at pass p: the traced list of the latest partition at or before it, with the
+        predicted edge blocks made before p in front (newest first) and their retargeted predecessors removed"""
+        G = self._records()
+        ks = [k for k in G['at'] if k <= p - 1]
+        AT = G['at'].get(max(ks), {}) if ks else {}
+        base = AT[r]['preds'] if r in AT and AT[r]['preds'] is not None else G['po'].get(r, ())
+        out = list(base)
+        for b in getattr(self, '_npseudo', ()):
+            if b['target'] != r or b['made'] >= p: continue
+            out = [b['id']] + [x for x in out if x not in b['preds']]
+        return out
+
+    def regions(self, part, cls):
+        nps = [b for b in getattr(self, '_npseudo', ()) if b['made'] < getattr(self, '_part', self._k) + 1]
+        if not nps: return Predict.regions(self, part, cls)
+        G = self._records(); p = getattr(self, '_part', self._k) + 1
+        ks = [k for k in G['at'] if k <= p - 1]
+        kk = max(ks) if ks else None
+        AT = G['at'].get(kk, {}) if kk is not None else {}
+        saved = []; added = []
+        def setp(d, k, v):
+            saved.append((d, k, d.get(k, KeyError))); d[k] = v
+        pin = G['pseudo_at'].setdefault(kk, set()) if kk is not None else set()
+        for r in {b['target'] for b in nps}:
+            pl = self._plist(r, p)
+            setp(G['po'], r, pl)
+            if r in AT:
+                a = dict(AT[r]); a['preds'] = pl; setp(AT, r, a)
+        for b in nps:
+            x = b['id']
+            setp(G['num'], x, 65535); setp(G['po'], x, list(b['preds']))
+            tn = G['num'].get(b['target'])
+            h = set(self.held(tn))
+            for y in b['preds']: h &= set(self.held(G['num'].get(y)))
+            setp(G['held'], x, h)
+            if b['target'] in AT:
+                setp(AT, x, dict(pos=AT[b['target']]['pos'] - 0.5 + 0.001 * len(added), held=h, preds=list(b['preds'])))
+            if x not in pin: pin.add(x); added.append(x)
+        try:
+            return Predict.regions(self, part, cls)
+        finally:
+            for d, k, v in reversed(saved):
+                if v is KeyError: d.pop(k, None)
+                else: d[k] = v
+            for x in added: pin.discard(x)
 
     # -- the stepping (Predict.run's second half with both pass-end rules)
     def run(self, last_pass, verbose=False, start=None):
@@ -1434,6 +1527,7 @@ class Step2(Predict):
                     if x and {b for b, t, kd in x[1]['refs']} - {65535} == set(pc['R']): self.nosplit.add(pc['label'])
             # the new edge blocks this cut's edge reloads make (one per edge; N_E = the pieces reloading there)
             self._cutedges = collections.Counter(e for pc in pieces for e in pc.get('NEB', ()))
+            self._mk_pseudo(pieces, p)
             for pc in pieces:
                 self._new_piece(pc, p + 1)
                 self.events.append((p, 'prio', pc['label'], self.P.get((p + 1, pc['label'])), self._ben_new.get(pc['label']),

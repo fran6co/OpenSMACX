@@ -22365,3 +22365,112 @@ ReportIF::on_status 13, base_ecology 18. Nothing below base in any deck.
     y ecx, minimum edi; the image: ecx, edi, edx): 33. Six decl orders and 44 pads on top of it: 33-34.
 
 Not landed: nothing. TexHeap::configure's volatile 5 -> 4 (§124) was not re-screened.
+
+## 140 g1i: battle_fight's withdraw wrap needs a newer edge block in front of the latch; epoch-0 edge blocks, the edge-block order and a step2 rule for predicted edge blocks; the image's const 8 is cut alone before the pass-60 partition (g1i r73, 2026-12-08) **[step2 on the census-r2 trace of battle.cpp (g1ebf.s2.pkl copy); C2REAL.DLL disassembly (0x10711a56, 0x10713cd3, 0x10717b24, 0x10717580, 0x1070bc20, 0x107178ed, 0x107251e5); what-if scripts g1i/r1/py (hist, rgwhat, pwwhat, splitwhat, delay, early, rheld); step2 check suite dc/dm/ptt/bf1/bf20/bf40/bf60 with STEP2_PSEUDO=0/1; fe + wrapchk decks g1i/r1/v (1), g1i/r1/v2 (17 spellings), lanes 0-5, FE_SLIM=0, TMPDIR on disk; one src change lands (0x50AA4C)]**
+
+battle_fight 0x00506AF0, the withdraw loop (0x5093F1-0x50960C). The image keeps MapLongitudeBounds in ecx from
+the wrap through the four bounds tests (0x509403-0x50946C). Ours: sym59c#96 is cut at the pass-60 region partition
+(trigger _withdraw#397, ebx). The end markers at b595-b598 leave the piece [592,593], served ecx at prio 40.
+
+**The edge blocks in front of the latch are made before pass 1.**
+- Edge blocks (num 65535, made by 0x10713cd3 from the edge-reload routine 0x10711a56) are always put at the FRONT
+  of the join's predecessor list (29 of 29 joins in the trace).
+- An edge is retargeted to the block made last for the same join in the same call when the two sets are equal; the
+  retargeted predecessor is prepended to that block's list.
+- The four blocks in front of b623 (P7cc [609,607,621,620,614], P73c [602], P6ac [601], P61c [599]) come from the
+  setup reload pass: 0x10717b24 calls 0x10711a56 with flag 0, before pass 1. Their edge set is J.[+0x40] - P.[+0x44].
+  - [+0x40] is live-in (0x10717580: backward, gen +0x30, kill +0x34) intersected with may-available (0x1070bc20:
+    forward, union over predecessors, restricted to live-in, gen +0x2c, kill +0x34). 0x107178ed does the intersection.
+  - The values are the cached memory loads killed by the zoc_move and goody_at calls: _def_strength, _att_strength,
+    IsMultiplayerNet, symfeb, syma1c, sym59c (MapLongitudeBounds itself) and MapLongitude.
+  - At npass 0 the edge record's `wid` is not a web id: resolve the reload tuple `t` in the statement records.
+- No call lies between the loop head and the bounds tests, so b595-b598 always deliver. Epoch 0 can never put a
+  block on a bounds edge.
+
+**Why the latch joins the call region.**
+- The region rule (0x107251e5) puts b623 in the first predecessor region whose held set lacks one of its free
+  registers. Its first predecessor is the newest edge block, P7cc, so b623 joins region 7 ({eax,ebx,ecx,edx};
+  b623 is free in esi/edi). The foreign predecessors b595-b598 then get end markers.
+- Skipping region 7 would need esi and edi held through the call region, and even then the next edge block
+  (P73c, region {ebx}) takes it. Our trace has no held-set route.
+- A region cut cannot make bounds->latch edge blocks on its own: b623, in another region, gets a start marker.
+
+**What gives the image's piece (model what-ifs).**
+- Any of these gives sym59c#96@60.1 R [591,592,593,598], live 594-597, served ecx at prio 44-48. That is the image's
+  piece: one live range from the wrap through the last bounds test.
+  - The latch's first predecessor is a bounds block (rgwhat WHAT=end).
+  - One NEW edge block sits on any bounds->b623 edge, made after the epoch-0 blocks (WHAT=pseudo=598, =595, or
+    =598,595,596,597).
+- These do not give the image's piece:
+  - sym59c cut alone at pass 60 ({591,598} and {592,593});
+  - sym59c kept whole at pass 60 and re-cut at pass 61 ([593,598]);
+  - b623 skipping its own predecessors.
+- The only web that produces that edge block is const 8 (refs b611 `cmp owner,8`, b619 `mov ecx,8`, b623
+  `cmp withdraw,8`). Cut alone, at the start of pass 60 or at the pass-59 cut (const 8#1ec), it gives NEB
+  (595..598->623), one edge block in front of b623, and then the image's sym59c piece.
+- No other web does it. Cut alone at pass 60, each of the other 21 webs of the pass-60 batch leaves sym59c at
+  [592,593]. Only _withdraw (the held trigger) and const 8 have references in b623.
+- Since pass 23 the loop's const 8 is a loop-local web (const 8#1ec, 38 blocks). The same cut alone at the end of
+  pass 48 or 49 also gives the image's piece (ecx at 48 and 44). Cut alone at the end of pass 50 the piece is right
+  ([592,593] served ecx at 48), but one pass later; at the end of pass 40 the model diverges.
+  The single-web batches of those passes (serves 790, 793 and 817) have triggers outside the loop (source lines
+  741-794 and 756-909), so none of them can starve const 8 in our history.
+- So the image's const 8 is cut alone before the pass-60 region partition. Our trace region-cuts it with 21 others.
+  That needs fewer than 3 starved webs of its class in its batch, which no local spelling reaches: the image batch
+  history differs upstream.
+- The walk-split route (a demand-6 tuple carrying const 8) is out of reach. Demand at b611/b619/b623 is 1-3 in
+  every serve of the trace.
+- 17 local spellings screened with fe and wrapchk (all WRAP=0): the bounds test as `||`, nested, unsigned and
+  on_map; ry ordering; `-angle + 8` and a ternary angle. Image and ours have the same constant-8 uses in the loop.
+
+**The size pad reaches the wrap (n21-n24): history, not a local construct.** wrapchk was run over every existing
+battle_fight deck: 186 variants from g1g lv2, bf lv3 and bf v.
+- Seven g1g lv2 tailcopy variants give the image's wrap window to within one row (30/31). v047 is the cleanest: it
+  only restructures the WORKAROUND(inline) dead `if (0)` size pads (18 pads -> 24 with a nested else).
+- A sweep of the flat pad count on the current source (r1/v3), wrap window and rows:
+
+  | pads | wrap window | rows |
+  | --- | --- | --- |
+  | 12-20 | 7/31 | 1560-1573 |
+  | 21 | 30/31 | 1571 |
+  | 22 | 30/31 | 1569 |
+  | 23 | 30/31 | 1583 |
+  | 24 | 30/31 | 1582 |
+
+- At 21+ pads the whole withdraw loop (76 rows from 0x509403) matches the image except slots and the
+  `lea esi,[eax+ecx]` operand order.
+- Every pad count that fixes the wrap also moves the call rung (rungs.py):
+  - 21 and 22 pads: veh_health's inner range at battle_kill_chaff's site (ours +0x4060, before 0x50AB85) goes out
+    of line (range 12 -> 13);
+  - 23 and 24 pads: reactor_power goes out of line;
+  - 20 pads: calls equal, no wrap.
+- So the wrap follows the /Ob2 budget state: the original body is bigger, and the pads stand in for that size.
+  The image has both the wrap and every call expanded, so none of these is the original. It does confirm that the
+  wrap is allocation history from outside the loop, not a loop spelling.
+- None lands: the call rung is above the register rung.
+
+**step2: predicted edge blocks become records (STEP2_PSEUDO, default on).**
+- A cut's predicted new edge blocks (its pieces' NEB edges not already traced) are grouped per join, using the
+  same retarget rule. They are put in front of the join's traced list for the later partitions, with held set
+  held(target) & held(preds).
+- `_plist` gives a join's list at a pass; the `regions` override patches the records in place and restores them
+  afterwards.
+- check suite, base -> new: dc 2426 -> 2441 of 3416; dm 690, ptt 204, bf1 608, bf20 39, bf40 34, bf60 21 unchanged.
+
+**0x50AA4C: the plan byte is compared directly, and stack_id is the collateral loop's variable (lands, rows 1565 -> 1562).**
+- The image compares the plan byte without widening it: `mov al,[esi+plan]; cmp al,0xc; je; cmp al,8 ...`. Ours
+  copied it into stack_id and widened it (`xor eax,eax; mov al; cmp eax,0xc`).
+- Comparing `VehPrototypes[v_proto].plan` directly, or through a uint8_t local, gives the four byte compares. But
+  stack_id then has no definition between `stack_id = def_id = best_defender()` and `stack_fix`, so it shares def_id's
+  slot: the image's slot 0x40 lands on def_id's, and the frame shrinks from 0x138 to 0x134 (rows 1565 -> 1621).
+- So the image defines stack_id inside that range somewhere else. Its loop variable is the one that fits:
+  `for (stack_id = veh_top(def_id); stack_id >= 0; stack_id = veh_down(stack_id))`. That gives the byte compares,
+  frame 0x138 and slots 47/47, with 1565 -> 1562 rows and rung 4 unchanged. No other battle.cpp function moves
+  (rungs.py over the unit), and relchk/argchk report 0 hits.
+- Behaviour is the same: stack_id is reassigned by `stack_fix(veh_at())` before its next use.
+- Mac twin (`maccalldiff --dis battle_fight`, 0x95140): `lbz r3,plan; cmplwi r3,0xc; ... addi r0,r3,-0xa;
+  clrlwi r0,r0,24; cmplwi r0,1`. The range test is truncated to a byte, so the operand is the byte field itself, not
+  an int copy. The Mac loop variable is r24 (`addi r24,r29,0` = def_id, then the prev walk). Its later reuse as a
+  pointer register is neither for nor against the stack_id variable; the PC frame is the evidence for that part.
+- Screened and rejected: `(uint8_t)stack_id` (keeps the widening), `int`/`uint32_t` plan locals (widening, 0x134), and
+  two switch spellings (0x134, case order changes).

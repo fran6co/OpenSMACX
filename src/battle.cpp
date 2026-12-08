@@ -3878,31 +3878,30 @@ L_50835D:
             // 0x50A904: damage the whole defending stack
             stack_veh(def_id, 0);
             // veh_top(def_id) inlined; the first prev-link read goes through [ebp-0x08]
-            for (int v = veh_top(def_id); v >= 0; v = veh_down(v)) {   // next inlined at 0x50AACD
-                int v_proto = Vehs[v].proto_id;
+            for (stack_id = veh_top(def_id); stack_id >= 0; stack_id = veh_down(stack_id)) {   // next inlined at 0x50AACD
+                int v_proto = Vehs[stack_id].proto_id;
                 // 0x50A94B
                 if (Chassis[VehPrototypes[v_proto].chassis_id].triad == TRIAD_LAND
                     && is_ocean(target_x, target_y)   // sea tile
                     && base_who(target_x, target_y) < 0                        // inlined
-                    && !(Vehs[v].order == ORDER_SENTRY_BOARD
-                         && Vehs[v].waypoint_x[0] != def_id
-                         && Vehs[v].waypoint_x[0] >= 0)) {
+                    && !(Vehs[stack_id].order == ORDER_SENTRY_BOARD
+                         && Vehs[stack_id].waypoint_x[0] != def_id
+                         && Vehs[stack_id].waypoint_x[0] >= 0)) {
                     // 0x50A9E0: a land unit carried at sea takes all its HP (byte add)
-                    Vehs[v].dmg_incurred += veh_health(v);
-                } else if (v != def_id) {
-                    // 0x50AA4C
-                    stack_id = VehPrototypes[v_proto].plan;
-                    if (stack_id == PLAN_ALIEN_ARTIFACT || stack_id == PLAN_COLONIZATION
-                        || stack_id == PLAN_INFO_WARFARE || stack_id == PLAN_SUPPLY_CONVOY) {
+                    Vehs[stack_id].dmg_incurred += veh_health(stack_id);
+                } else if (stack_id != def_id) {
+                    // 0x50AA4C: plan byte compared directly (cmp al); stack_id is the loop variable, slot apart from def_id
+                    if (VehPrototypes[v_proto].plan == PLAN_ALIEN_ARTIFACT || VehPrototypes[v_proto].plan == PLAN_COLONIZATION
+                        || VehPrototypes[v_proto].plan == PLAN_INFO_WARFARE || VehPrototypes[v_proto].plan == PLAN_SUPPLY_CONVOY) {
                         continue;   // 0x50AACD
                     }
                 }
                 // 0x50AA62: collateral damage. Psi weapons use the victim's reactor
                 int reactor = (Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating < 0)
-                                  ? VehPrototypes[Vehs[v].proto_id].reactor_id
+                                  ? VehPrototypes[Vehs[stack_id].proto_id].reactor_id
                                   : VehPrototypes[Vehs[veh_id].proto_id].reactor_id;
-                Vehs[v].dmg_incurred += reactor * 3;   // 8-bit imul/add
-                Vehs[v].state |= VSTATE_FOUGHT_THIS_TURN;
+                Vehs[stack_id].dmg_incurred += reactor * 3;   // 8-bit imul/add
+                Vehs[stack_id].state |= VSTATE_FOUGHT_THIS_TURN;
                 bombard_boomed++;
             }
 
