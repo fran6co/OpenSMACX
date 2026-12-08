@@ -24018,3 +24018,60 @@ Scripts: `.opensmacx/work/ef/r1/py/carry*.py`.
 - Caviar::init (7): volatile stores before the normalise call (to test §149's window-cap reading): 18-32,
   the after-call order does not move.
 - MonuWin::on_redraw (2): `last` as the function-scope `i` or `j`: 2.
+
+## 157 sm2: r90 small-residual screens — no landing; draw_pie join is a re-split/deletion-run fact, goody_box's two test swaps are the Console::upgrade key question, config_game's hoisted label load is reachable only with a round-robin shift
+
+Worktree r90-sm2 (wip b7dc57fc0b), all fe with FE_SLIM=0, decks under `.opensmacx/work/sm2/r1/sw/`. Nothing reached
+exact; no patch is delivered. Each item names the deck so the next worker does not repeat it.
+
+1. **SocialWin::init 0x4B2740 (2 rows, effect-loop latch: image reloads button < effect < cell).** padany 0-63: 2
+   everywhere, 4 at pads 17-19 and 59-61 (faction_id's reload moves instead). if(0)/dead pads, 9 loop-structure and
+   7 header/address spellings, all 512 subsets of the nine RECT-overload sites (min 2), 128 label_text/explicit
+   subsets (all 2). Every scale/base spelling of the cell/button addresses leaves the latch unchanged: the front end
+   canonicalises them. (sw2-sw8; probe/latch.py prints the latch.)
+2. **Console::terraform 0x4D3470 (2: image `add eax,-3`, ours `sub eax,3`).** ~50 ABS / result-variable / split
+   spellings: best 2; a separate result variable coalesces with the ecx temp and costs 11/15/42 (tf1-tf4).
+3. **MonuWin::on_redraw 0x4736E0 (2).** Volatile stand-ins 45-155 (mr1). Inline-return copies of `last`
+   (single/double-level identity, ternary, if-return, decrement helpers; mr2, mr3, 51 variants): single-return
+   helpers are neutral (2); two-return helpers 7 (the copy goes to [ebp-0x10] as in the image, but an extra
+   `jmp; xor eax,eax` arm and a reload from [ebp-0x10] appear); a result-local helper 95-96. So the image's
+   `mov [ebp-0x10], eax` before the `je` is not an inline-return copy either.
+4. **Buffer::draw_pie 0x5DEFE0 (5, join reload order: image area < dc < this).** Built the SP3 traced toolchain in
+   lane 22 (`l22/sp3`: copy l22's proxy `vc6t/BIN/C2.DLL` over `sp3/vc6t/BIN/C2.DLL`; the sp3 build.sh fails
+   compiling c2proxy.c without windows.h). `idorder.py solve --want '_area<_dc,_dc<_this'`: base satisfies 0/3
+   groups; single interventions cost 6+ ("extra +3/+4 deletions before tmp350's deletion run", constant first
+   use, parent order of this#17's re-split); cheapest pair cost 3 = extra +2 deletions @121 + `skip _center_x#b`.
+   Screened realisations: 114 combinations of nine float-web splits (dp3: root/quot/hf/turn/sinv/cosv/hw2/rr;
+   results 5-17; only two join rotations ever appear, this-area-dc and dc-this-area, never area first), 29 late
+   web variants for the radius sign arm (dp4: a third rotation this-dc-area appears; still 5-7), constant-order
+   spellings of the `return 16` (dp5: 5/7/22), probe arguments (all 5). The solver's cheapest pair names `skip _center_x#b`: dp6 (24 variants)
+   moves or removes center_x's web (late definition 37-39, a half_w split 5-7, a copy for the Pie args 5-7, a macro
+   113, recomputed Pie args 124-125); the join never reaches area first.
+5. **goody_box 0x57A660 (2: `test eax,esi` / `test eax,edx`, ours reversed).** Sites: `!is_human(other)` in case 10
+   and `alive_mask_ & (1 << i)` in the pod-war loop. 35 spellings (gb1: operand order, 1u/1, is_alive/is_human vs
+   written out, `>>` form) all 2 except the shift-right form (13): the order is not a spelling. A comparator trace
+   (hk/cmp.hooks: `af30 cmp - [ecx+c] [edx+c] ...`; the comparator takes ecx/edx, not stack args) shows the tree
+   simplifier sorting `1 << other` (sub-expression key 0x0102962d) before the masks (global memory 0x2d5fa /
+   0x21c1b), i.e. the image's order; ours inverts it later. Same open question as Console::upgrade's
+   `test dl, al` (section 40): which later pass orders a test whose bit side became a hoisted leaf.
+6. **config_game 0x589D30 (52).** The gender-label site (0x58AAC1, both copies) loads Labels.strings_ptr once
+   before the `je`, then `mov ecx,[eax+0xB8C]` / `[eax+0xB88]` per arm and one `push ecx`. Index/address/pointer
+   forms (cg1: 57-131), a named local, block local or inline helpers with the strings pointer local (cg2, cg3: 148-260
+   for one or both sites; each hoists the load, but the arm result coalesces into eax and the whole tail shifts by
+   one round-robin step), inline with the pointer as a parameter (cg4: 52 unchanged, or 253 with `+738` offsets),
+   full-statement if/else arms (cg5: 96-269; they also change the EH state numbering near 0x58A094, worse on the
+   top rung). The hoist itself is reachable; what is missing is a second web for the arm result (image ecx).
+   Frame slots (-0x2c/-0x1c/-0x20/-0x30) are the larger residual and were not attacked.
+7. **Other targets, negative.** Video::decode_frame: 7 helper shapes, 4. veh_draw: both compares' operand
+   orders x if/else nesting, 3-6. base_terraform: operand orders x faction compare (16), 4-6; padany flat 4.
+   TexHeap::configure: volatile 4, the in-loop `xor eax,eax` remains. base_ecology: 8 event_y spellings, 18-187.
+   sub_5d35b0: `(void)&selected` 90, volatile `selected` 66, one-element array / struct wrapper 90 (sd2).
+   Caviar::init (7): unchanged since BACKEND 101.13 (window 5 schedule); not re-screened. polygon/polygon_dest,
+   prune_protos, NetSessionPickerWin::initialize: read only; their PARKED notes (BACKEND 58, 75.13, 84.10-84.12)
+   still describe the residual.
+8. **SocialWin latch, re-traced (sm2sw.log).** `idorder solve --want 'tmpd41<tmpd60,tmpd60<tmpd4b'` (button < effect <
+   cell) gives cost-0 readings that all reduce to section 108.1's open fact: the effect IV (round-2 address temp on
+   fid*0x68) must be numbered before cell's round-1 scaled temp. Not a source spelling found here either.
+9. **config_game frame slots.** `slotpack need`: 9 membership moves among spill homes sym8/sym10/symc/symd/syma/syme
+   and _picked; cheapest single facts are a walk-order count change on symd/sym8 or register facts on _picked/symc
+   (kept in memory over another home's range). Not screened.
