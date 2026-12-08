@@ -167,6 +167,16 @@ class Step2(Predict):
                 if not first and ptr not in stm and b != 65535:
                     pass
                 sts = [x for x in s['stm'].get((b, ptr), []) if x['t'] not in drop and x['t'] not in mine]
+                if os.environ.get('STEP2_DEDUP', '1') == '1':
+                    # the splitter walks a block once per batch bit (0x10723db6) and the records append each walk: a
+                    # block's statements can be there twice (dc 854 / 5606, bf 4975 / 18793 block records). One copy:
+                    # a marker put after a tuple marked only its first copy, so the second copy's uses made a piece
+                    # (diplomacy_check pass 2: _faction_morale#2a@2.1 [142], the walk markers between its two uses)
+                    seen_ = set(); u_ = []
+                    for x in sts:
+                        if x['t'] in seen_: continue
+                        seen_.add(x['t']); u_.append(x)
+                    sts = u_
                 stm[ptr] = sts; succ[ptr] = list(sc); T0[ptr] = set(T); num[ptr] = b
                 if first: order.append(ptr)
             first = False
@@ -338,8 +348,12 @@ class Step2(Predict):
         # before (draw_map current source, pass 14: `const 0#1c` on b88 operands outside const 0#1c's blocks, the walk
         # of const 0#31 carried it and ended the pass; g1d r1). A label match counts inside the web's blocks only.
         lspan = (lambda ptr: num[ptr] in span0 or num[ptr] == 65535) if os.environ.get('STEP2_LABELSPAN', '1') == '1' else (lambda ptr: True)
+        # a rematerialization clone the commit of this very re-split puts in (0x1074c92b) is no definition of the web
+        # at the walk, which runs before the commit: matched by its label only, it is left out (diplomacy_check pass 11:
+        # tmpb55#d1 = k6 + tmp9a2 cloned into b292 ended its live range there; the walk of tmp11c6#11b carries it; g1g r1)
+        cl_ = self._clones(p) if os.environ.get('STEP2_CLONELIVE', '1') == '1' else {}
         for n_, (ptr, i, k, lab, t) in enumerate(xs):
-            mine = t in ts or (lab == w and lspan(ptr))
+            mine = t in ts or (lab == w and lspan(ptr) and t not in cl_)
             if not mine and k == 'd' and os.environ.get('STEP2_RELOADDEF', '1') == '1' and stm[ptr][i]['op'] == 0x163:
                 # a reload an earlier re-split put in front of a run carries the parent's label: it is the definition
                 # of the piece whose reference comes next in the block (draw_map const 0#1d at pass 8: the reload of
@@ -486,7 +500,7 @@ class Step2(Predict):
         stm, succ, order, T0, num = self.stm_at(p)
         cls = set(trig_cls or REG6)
         webs = list(dict.fromkeys(list(starved) + (list(batch) if batch is not None else [w for t, ws, loc in walk for w in ws])))
-        self._cutting = set(webs); self._taken = set()
+        self._cutting = set(webs); self._taken = set(); self._dropped = []
         self._cutall = getattr(self, '_cutall', set()) | set(webs)
         region = [w for w in starved if not (self.nblocks < 100 or len([x for x in starved if self._class(x) == self._class(w)]) < 3)]
         out = []
@@ -651,6 +665,7 @@ class Step2(Predict):
 
     def _pieces(self, w, wid, m, sm, order, num, p, carries):
         """the run_start components as pieces: each reference tuple goes to the run it falls in"""
+        succ_ = self.stm_at(p)[1]
         piece = m['piece']; ain = m['availin']; aout = m['availout']
         par = {}
         def find(x):
@@ -687,6 +702,15 @@ class Step2(Predict):
             groups.setdefault(c, []).append(t)
         x = self.L.web(w, p - 1)
         refs = x[1]['refs'] if x else []
+        if os.environ.get('STEP2_RECKIND', '1') == '1':
+            # a definition the current records no longer give the web (an earlier commit rewrote its two-address
+            # tuple's destination into a temporary and a store: diplomacy_check pass 2, _faction_history#30's `+=` in
+            # b29, k1 <- k5, #30, k1 then k2 <- k1; the pass-3 piece #11 weighs the use only, prio 32; g1g r1)
+            hasd = {}
+            for ptr in order:
+                for st in sm.get(ptr, ()):
+                    hasd[st['t']] = hasd.get(st['t'], False) or any(mine(o) for o in st['dst'])
+            refs = [r_ for r_ in refs if not (r_[2] == 'd' and hasd.get(r_[1]) is False)]
         xtra = {}
         if os.environ.get('STEP2_REMAT', '1') == '1':
             # rematerialized definitions (0x1074c92b, g1e r1): the commit of a re-split clones a cut web's single
@@ -742,7 +766,7 @@ class Step2(Predict):
                 # a global's definition with its 0x164 store behind it is a piece (diplomacy_check pass 3: the global
                 # stores ?DiploScratchFA3C#14e [7], #14d [8], #149 [14], #148 [16]; g1d r1. For every web:
                 # pixel_to_tile 196 -> 192)
-                continue
+                self._dropped.append((w, R)); continue
             if len(rr) < 2 and not any(kd == 'd' for b, t, kd in rr) and not reloaded(ts):
                 # a lone use goes to memory, unless the trace has that very piece at the next pass (diplomacy_check
                 # pass 2: single-use constant pieces const 0x20cc#142 [137], const 2#154 [144], ...; why the
@@ -751,23 +775,49 @@ class Step2(Predict):
                 ck = os.environ.get('STEP2_CONSTKEEP', '0')
                 if ck != '0' and (w.startswith('const ') or (ck == 'all' and w.startswith('?'))):
                     pass   # a constant's (a global's) lone use: its reload is the piece's definition (g1e r1, measured)
-                elif not (tw_ and os.environ.get('STEP2_TWINKEEP', '0') == '1' and self._twin_free(tw_)): continue
+                elif not (tw_ and os.environ.get('STEP2_TWINKEEP', '0') == '1' and self._twin_free(tw_)):
+                    self._dropped.append((w, R)); continue
             n += 1
             lb = '%s@%d.%d' % (w, p, n)
             tr_ = {}
             for b in sorted(R):
                 if set(byb.get(b, ())) <= set(ts):
                     tr_[b] = list(tref.get(b, ()))          # the piece has every reference of the block: its weights
+                    if os.environ.get('STEP2_KINDFIT', '1') == '1':
+                        # but only the kinds the current records still give it (with STEP2_RECKIND: diplomacy_check
+                        # pass 2, _faction_history#30's `+=` in b29, use and definition at pass 1; the pass-3 piece
+                        # #11 has the use only, prio 32; g1g r1)
+                        nd = sum(1 for bb, t, kd in rr if bb == b and kd == 'd'); nu = sum(1 for bb, t, kd in rr if bb == b and kd != 'd')
+                        rd = [y for y in tr_[b] if y[2] not in (355, 356) and y[1]]; ru = [y for y in tr_[b] if y[2] not in (355, 356) and not y[1]]
+                        if len(rd) > nd or len(ru) > nu:
+                            keep = set(map(id, rd[:nd] + ru[:nu]))
+                            tr_[b] = [y for y in tr_[b] if y[2] in (355, 356) or id(y) in keep]
                 else:
                     tr_[b] = [y for t in dict.fromkeys(t for bb, t, kd in rr if bb == b) for y in wt.get(t, ())]
             for b_, t_, kd_ in rr:
                 if t_ in xtra:   # a clone / forwarded reference weighs as an ordinary one (diplomacy_check P3 b244: 2 + 2)
                     tr_.setdefault(b_, []).append((2, kd_ == 'd', xtra[t_], None))
+            if os.environ.get('STEP2_RMWDEF', '1') == '1':
+                self._rmw_def(tr_, rr, byb, sm, order, num, mine)
             Lb = (livec.get(c, set()) - R) - {65535}
             self._ptrefs[lb] = tr_
             self._made[lb] = dict(parent=w, R=R, L=Lb, tuples=set(ts))
             if c in edgec: self._edge.add(lb)
-            out.append(dict(label=lb, parent=w, R=R, L=Lb, refs=rr, trefs=tr_))
+            # the edge reloads 0x10711a56 puts in for the piece (run_start 'edge' starts): into the predecessor's end
+            # when it has one successor (that block then names the piece: '+' with weight 0 in the next table, and
+            # counts in its N_b), else into a new edge block (battle_fight pass 3 b1100: const 0#17 and
+            # _def_faction#5a reloads, N_b 2 -> 4; g1g r1)
+            RL = set(); NE = 0; NEB = []
+            for p_, k_, b_ in m['starts']:
+                if k_ != 'edge' or (b_, 'in') not in piece or find(piece[(b_, 'in')]) != c: continue
+                if len(succ_.get(p_, ())) == 1 and num.get(p_, 65535) != 65535: RL.add(num[p_])
+                elif num.get(p_, 65535) == 65535 and os.environ.get('STEP2_EDGEPRED', '1') == '1':
+                    # a predecessor that is an earlier edge block: the records give it no predecessors, so run_start
+                    # never finds it delivering; the reload is no new edge block (battle_fight pass 2: 8 of
+                    # _att_faction#3a's 13 predicted edge reloads, the trace has 2)
+                    pass
+                else: NE += 1; NEB.append((num.get(p_, 65535), num.get(b_, 65535)))
+            out.append(dict(label=lb, parent=w, R=R, L=Lb, refs=rr, trefs=tr_, RL=RL, NE=NE, NEB=NEB))
         # references gone to memory inside a piece's span stay the piece's (weight 0; the trace lists them in its R)
         inpc = set().union(*[pc['R'] | pc['L'] for pc in out]) if out else set()
         for b in sorted({b for b, t, kd in refs} - inpc - {65535}):
@@ -783,6 +833,39 @@ class Step2(Predict):
                 self._ptrefs[tw] = self._ptrefs.pop(old); self._made[tw] = self._made.pop(old)
                 if old in self._edge: self._edge.discard(old); self._edge.add(tw)
         return out
+
+    def _rmw_def(self, tr_, rr, byb, sm, order, num, mine):
+        """the weight pass's definition cost of x in a two-address tuple x = x op y (0x1071483b: 0x10714c90 true and the
+        destination operand's [+0x10] & 0xf set -> 0, else 2): 0x10714c90 (ops whose table entry has no 0x800 bit,
+        L10714e25) is false when y is a memory operand (kind 2) or kind 5/6, so the definition weighs 2 once y's web
+        is in memory and 0 while it is a register candidate (diplomacy_check b159, line 232: ?DiploScratchFA88 += 
+        faction_force weighs 0 at passes 1-2 and 2 at pass 4 after _faction_force went to memory at pass 3; b161 with
+        a register y keeps 0; g1g r1). The parent's weighting carries the old cost: re-cost it for the piece."""
+        stt = {st['t']: st for ptr in order for st in sm.get(ptr, ())}
+        mem = lambda o: o['kind'] in (2, 5, 6) or (o['kind'] == 1 and o['ck'] == 2 and o.get('label') and o['label'] in self.decided
+                                                   and self.reg.get(o['label']) is None and not o['label'].startswith('const '))
+        for b in list(tr_):
+            ts = [t for t in byb.get(b, []) if t in {t_ for b_, t_, k_ in rr}]
+            ys = tr_[b]
+            ys_ = [y for y in ys if y[2] not in (355, 356)]
+            if len(ys_) != len(ts) * 1 and len(ys_) < len(ts): continue
+            out = []; k = 0
+            for y in ys:
+                if y[2] in (355, 356): out.append(y); continue
+                # the def reference of t comes after its use references (sources are walked first)
+                out.append(y)
+            # pair each def reference (weight 0) with its tuple: the defs in walk order
+            dts = [t for t in ts if t in stt and any(mine(o) for o in stt[t]['dst'])]
+            di = 0
+            for i, y in enumerate(out):
+                if y[2] in (355, 356) or not y[1]: continue
+                if di >= len(dts): break
+                st = stt[dts[di]]; di += 1
+                if y[0] != 0: continue
+                src = st['src']
+                if len(src) >= 2 and mine(src[0]) and any(mine(o) for o in st['dst']) and mem(src[1]):
+                    out[i] = (2,) + tuple(y[1:])
+            tr_[b] = out
 
     def _clones(self, p):
         """the statement-record tuples that are copies of a web's weighted definition (same op, same source labels, same
@@ -1016,6 +1099,58 @@ class Step2(Predict):
         for pc in pieces:
             for b in pc['R'] | pc.get('Z', set()):
                 if b in self.nb_cur: self.nb_cur[b] += 1
+        if os.environ.get('STEP2_NBREC', '1') == '1':
+            # N_b of the weight pass (0x10714465: the candidate webs referenced in the block, decided ones included, by
+            # the 0x1071498b / 0x10714633 bit set, plus the weighed ones) is the number of distinct webs the block's
+            # statements name: traced 2441 / 2445 diplomacy_check blocks against the re-split records of the same pass
+            # (the rest are rematerialized clones). The recount from the weight tables kept webs whose references were
+            # deleted (reloads, revisits) or decided since the last table: diplomacy_check b159 at pass 4 is 7, not 1
+            # (?DiploScratchFA88#153's priority 78, not 26; g1g r1). Here: the records of this re-split, cut webs out,
+            # the new pieces in
+            stm, succ, order, T0, num = self.stm_at(p)
+            cutl = set(cut); per = collections.defaultdict(set)
+            for pc in pieces:
+                # a constant's reference that no piece takes becomes an immediate (k7 in the next records: battle_fight
+                # const 2#53's b657 / b658 uses after the pass-2 cut): no web there
+                z = set() if pc['parent'].startswith('const ') else pc.get('Z', set())
+                for b in pc['R'] | z: per[b].add(pc['label'])
+                if os.environ.get('STEP2_RELOADS', '1') == '1':
+                    for b in pc.get('RL', ()): per[b].add(pc['label'])
+            if os.environ.get('STEP2_NBDROP', '1') == '1':
+                # a group the model sends to memory is still a web that names its blocks: weighed, never inserted
+                # (battle_fight pass 2: const 0#74 [1087], _target_x#57 [1086], _local_base#1 [217] ... 16 such pieces
+                # in the pass-3 table, no 0x15922 insertion; b1087's N_b 4 counts const 0#74; g1g r1)
+                for k_, (w_, R_) in enumerate(getattr(self, '_dropped', ())):
+                    for b in R_: per[b].add(('drop', w_, k_))
+            for ptr in order:
+                b = num[ptr]
+                if b == 65535: continue
+                labs = {o['label'] for st in stm[ptr] if st['b9'] & 1 for o in st['src'] + st['dst']
+                        if o['kind'] == 1 and o['ck'] == 2 and o.get('label')}
+                self.nb_cur[b] = len((labs - cutl) | per.get(b, set()))
+
+    def _edges_at(self, p):
+        """[(P, N, N_E, f_E)] for the edge blocks of the latest traced weight table at or before pass p"""
+        if not hasattr(self, '_edq'):
+            self._edq = collections.defaultdict(list); byq = collections.defaultdict(list)
+            for b in self.tr['blocks']: byq[int(b['npass'])].append(b)
+            for q, bl in byq.items():
+                for i, b in enumerate(bl):
+                    if int(b['num']) != 65535: continue
+                    P_ = next((int(bl[j]['num']) for j in range(i - 1, -1, -1) if int(bl[j]['num']) != 65535), None)
+                    N_ = next((int(bl[j]['num']) for j in range(i + 1, len(bl)) if int(bl[j]['num']) != 65535), None)
+                    self._edq[q].append((P_, N_, b['nb'], b['factor']))
+        qs = [q for q in self._edq if q <= p]
+        if os.environ.get('STEP2_EDGEUNION', '1') != '1':
+            return self._edq[max(qs)] if qs else []
+        # a table lists only the blocks some weighed web references or is live in: an edge block keeps the N_E of
+        # the latest table that lists it (diplomacy_check 156->157: in the pass-2 and pass-4 tables, not pass 3's)
+        ed = {}
+        for q in sorted(qs):
+            k_ = collections.Counter()
+            for P_, N_, n_, f_ in self._edq[q]:
+                k_[(P_, N_)] += 1; ed[(P_, N_, k_[(P_, N_)])] = (P_, N_, n_, f_)
+        return list(ed.values())
 
     def _new_piece(self, pc, p):
         """Predict._new_piece with n_b from the recount"""
@@ -1041,7 +1176,28 @@ class Step2(Predict):
                 if x[2] not in (355, 356): w += x[0]
             prio += n * f * max(0, w)
         for b in pc['L']:
+            if b in pc.get('RL', ()) and os.environ.get('STEP2_RELOADS', '1') == '1': continue   # '+' with weight 0
             prio -= self.nb_cur.get(b, 1) * self.f_cur.get(b, 1)
+        if os.environ.get('STEP2_EDGEL', '1') == '1':
+            # the edge blocks (65535, 0x10713cd3 / the edge reloads of 0x10711a56) the piece is live through are blocks
+            # of the weight pass too: -N_E f_E each. An edge block of the latest weight table at or before this pass,
+            # between numbered blocks P and N in the table's list order, is live through when P and N are both in the
+            # piece's span (traced 867 / 928 diplomacy_check, 1910 / 2079 battle_fight pieces exact; battle_fight
+            # _att_faction#3a at pass 3: -7 over six edge blocks, diplomacy_check ?DiploScratchFA88#153 at pass 4: -2;
+            # g1g r1)
+            span = pc['R'] | pc['L']
+            if os.environ.get('STEP2_EDGEQ', '1') == '1':
+                # the edge blocks before this cut (the table of the pass that ends here) and the ones its own edge
+                # reloads make; a piece is '+' (weight 0) in the edge blocks it reloads in (battle_fight pass 3:
+                # _att_faction#3a reloads at 1100->1101 and 1134->1135, live through five new ones of other pieces)
+                own = set(pc.get('NEB', ()))
+                eds = [(P_, N_, n_, f_) for P_, N_, n_, f_ in self._edges_at(p - 1)]
+                eds += [(P_, N_, n_, self.f_cur.get(P_, 1)) for (P_, N_), n_ in getattr(self, '_cutedges', {}).items()]
+                for P_, N_, n_, f_ in eds:
+                    if P_ in span and N_ in span and (P_, N_) not in own: prio -= n_ * f_
+            else:
+                for P_, N_, n_, f_ in self._edges_at(p):
+                    if P_ in span and N_ in span: prio -= n_ * f_
         if os.environ.get('STEP2_TWINW', '1') == '1' and not is_cut(pc['label']):
             # a twin of a trace piece: the trace's own weighting of it at this pass (draw_map current source, pass 8:
             # const 0#43 [89-91] weighs 2 in the trace, -1 from the parent's split weights; its last-register note on
@@ -1050,6 +1206,10 @@ class Step2(Predict):
             if bs: ben = sum(b['ben'][pc['label']] for b in bs)
             js = [j for j, s_ in enumerate(self.S) if s_['label'] == pc['label'] and s_['npass'] == p and s_.get('prio') is not None]
             if js: prio = self.S[js[0]]['prio']
+            elif bs and os.environ.get('STEP2_TWINP', '1') == '1' and (p, pc['label']) in self.F.base_prio:
+                # no serve of it at this pass: the trace's own weight table at this pass (battle_fight pass 3:
+                # _att_faction#3a [1099-1141] 25 in the table, served at pass 5; 36 from the parent's split; g1g r1)
+                prio = self.F.base_prio[(p, pc['label'])]
         self.P[(p, pc['label'])] = prio; self._pq[pc['label']].append(p)
         self._ben_new = getattr(self, '_ben_new', {}); self._ben_new[pc['label']] = ben
 
@@ -1161,7 +1321,16 @@ class Step2(Predict):
             k_ = 0
             while k_ < len(order):
                 lb = order[k_]; k_ += 1
-                ben = self.benefit(lb, p); av = self._avail(lb, p) if ben > 0 else []
+                ben = self.benefit(lb, p)
+                zfree = False
+                if ben == 0 and os.environ.get('STEP2_ZFREE', '1') == '1' and not lb.startswith('?') and not lb.startswith('const '):
+                    # weight 0 with a free two-address definition (0x10714c90: reload, use, def 0, store, use) still gets
+                    # a register for a local/temporary (traced: diplomacy_check tmp114e#159, _base_id#61, tmp1249#15,
+                    # battle_fight _att_strength#72, _withdraw#39e; 0 of the 15 weight <= 0 serves with a store and
+                    # no register match: globals, or a definition that costs 2). A fit, the gate itself is unread; g1g r1
+                    tr0 = self._ptrefs.get(lb) or self.trefs(lb, p)
+                    zfree = any(x[1] and x[0] == 0 and x[2] not in (355, 356) for xs in tr0.values() for x in xs)
+                av = self._avail(lb, p) if ben > 0 or zfree else []
                 if not av and revisit and lb not in self.pushed and os.environ.get('STEP2_PUSH', '1') == '1':
                     r_ = self._push(lb, p, ben)
                     if r_:
@@ -1214,8 +1383,14 @@ class Step2(Predict):
                     # _regions#75 kept tmpb3f#cd's ecx; g1d r1)
                     for w, x in self.rem.items():
                         jw = F.lab2i.get(w)
+                        # a later trace serve with r that conflicts with w by the trace's own edges takes r out of w in
+                        # its own turn (diplomacy_check tmp11c6#11b kept eax through serve 73, its preference note moving
+                        # tmpf24#15f to edx; g1g r1)
+                        later = os.environ.get('STEP2_REMLIVE_LATER', '1') == '1' and jw is not None and any(
+                            S[k]['reg'] == r and ((S[k]['label'], w) in self.tconf or (w, S[k]['label']) in self.tconf)
+                            for k in range(jl + 1, jw))
                         if jw is not None and jw > jl and S[jw]['reg'] and r in x and r not in S[jw]['avail'] and w not in decided \
-                                and L.interferes(w, lb, p - 1):
+                                and not later and L.interferes(w, lb, p - 1):
                             x.discard(r)
                 starved = []
                 for w in nb:
@@ -1257,11 +1432,30 @@ class Step2(Predict):
                 for pc in pieces:
                     x = self.L.web(pc['parent'], p - 1)
                     if x and {b for b, t, kd in x[1]['refs']} - {65535} == set(pc['R']): self.nosplit.add(pc['label'])
+            # the new edge blocks this cut's edge reloads make (one per edge; N_E = the pieces reloading there)
+            self._cutedges = collections.Counter(e for pc in pieces for e in pc.get('NEB', ()))
             for pc in pieces:
                 self._new_piece(pc, p + 1)
                 self.events.append((p, 'prio', pc['label'], self.P.get((p + 1, pc['label'])), self._ben_new.get(pc['label']),
                                     [(b, self.nb_cur.get(b), self.f_cur.get(b), sum(x[0] for x in pc['trefs'].get(b, []))) for b in sorted(pc['R'])], sorted(pc['L']), sorted(pc.get('Z', ()))))
-            work = carried_over + [pc['label'] for pc in pieces]
+            # a piece with one weight-pass reference (loads 0x163 and stores 0x164 aside) never enters the worklist (no
+            # 0x15922 insertion: diplomacy_check 170 of 174 such trace pieces, battle_fight 277 of 293; with two or
+            # more 416 of 420 and 986 of 988 do; ?DiploScratchFA98#14e, a global's definition and its store, was
+            # served at pass 11; g1g r1)
+            loneq = os.environ.get('STEP2_LONEQ', '1') == '1'
+            # nor does a one-block local piece whose references are a definition and one op 0x2f / 0x33 use, no load or
+            # store (the rematerialized copies: diplomacy_check tmpb50#24 [292], tmp9ed#2c, tmp9ed#29, tmpa0f#3d,
+            # battle_fight tmp1b1e#1f0, #1a4: 6 of 6; tmpb55#2a, use op 0x12, and the 9 op-0x12 definitions with an
+            # op 1 use are inserted). The model's definition must be the clone itself (no weight-pass tuple): its
+            # trefs carry no 0x164 store, and battle_fight _stack_id#344 (definition, store, op 0x2f use) is inserted
+            def lone_(pc):
+                xs = [x for b, ys in pc['trefs'].items() for x in ys]
+                if sum(1 for x in xs if x[2] not in (355, 356)) == 1: return True
+                ds = [x for x in xs if x[1]]
+                return os.environ.get('STEP2_LONEMOV', '1') == '1' and not pc['label'].startswith('?') and len(pc['trefs']) == 1 \
+                    and len(xs) == 2 and len(ds) == 1 and ds[0][0] != 0 and ds[0][3] is None and all(x[2] not in (355, 356) for x in xs) and \
+                    all(x[2] in (0x2f, 0x33) for x in xs if not x[1])
+            work = carried_over + [pc['label'] for pc in pieces if not (loneq and lone_(pc))]
             alive = (alive - cut) | {pc['label'] for pc in pieces}
             self.alive = alive
             p += 1

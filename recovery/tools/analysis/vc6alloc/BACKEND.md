@@ -21927,3 +21927,149 @@ those registers. step2 solve: 107/108 only with `prio tmpa62#e9 -301` (no realis
 
 **MapWin::draw_map 0x46A550 (194, unchanged).** tmp38e#54 is the view_origin_x_ CSE (defined L1864, refs to
 L1893); no new screen beyond g1b-g1e's `prio tmp38e#54 -51` sets. gen_terrain_poly not reached.
+
+### 130 g1g r1: the weight pass's N_b, edge blocks and two-address definition cost read; battle_fight from pass 1 agrees through serve 404 (rules) / 437 (with the trace's table priorities) (g1g r1, 2026-12-08) **[read: RTM 0x1071431d (weight pass: N_b at 0x1071442a-0x10714465, the use path 0x10714a48-0x10714afc, the definition path 0x1071483b-0x1071489e), 0x10714c90 (its op table 0x107150a0 / 0x107150bc: op 0x32 -> 0x10714ccf, no 0x800 bit -> L10714e25), 0x10714eeb; traced inputs reused: g1e's battle_fight s2 (`l0/trace/g1ebf`), diplomacy_check (`l3/trace/g1edc`), draw_map / pixel_to_tile current; event dump of the battle_fight log (`g1g/r1/bf_ev.pkl`); step2 check (all starts dc/dm/ptt, battle_fight from passes 1/20/40/60), solve on battle_fight; no compile screens land, no src change]**
+
+**Pass numbers.** The `class` counter that numbers `s2['ins']` equals the tracecorpus `npass` of every one of
+battle_fight's 1276 picks: the insertion passes are in step and STEP2_INS holds there (g1e's suspicion came from
+pieces weighed in one pass and served passes later).
+
+**battle_fight serve 317 (_att_faction#3a, model P4 prio 36, trace P5 prio 25).** The piece is the trace's
+(born at the pass-2 cut, weighed at pass 3, never re-weighed), so its priority is its pass-3 weighting; the model's
+own formula was 11 too high: 4 from N_b of three live-through blocks (b1100 4 vs 2, b1118 3 vs 2, b1121 5 vs 4) and
+7 from six edge blocks (65535) it is live through, which the model did not weigh at all. Both read and modelled:
+
+- **N_b** (0x10714465: popcount of the bit set of referenced non-candidate webs [esp+0x30] + the referenced
+  candidates list + the flagged live ones) is the number of distinct webs the block's statements name, decided or
+  not: 2441 / 2445 diplomacy_check blocks against the re-split records of the same pass (the four misses are
+  rematerialized clones). The model's recount kept webs whose references had gone since the last traced table
+  (deleted reloads, decided webs) and missed the cut's reloads. `STEP2_NBREC`: N_b of a block after a cut = the
+  records' labels minus the cut webs plus the pieces referencing it, with (a) a constant's reference no piece takes
+  dropped (it becomes an immediate, `k7` in the next records: const 2#53 at b657/b658), (b) the groups the model
+  sends to memory counted (`STEP2_NBDROP`: they are weighed, never inserted: 16 such pieces in battle_fight's
+  pass-3 table, const 0#74 [1087], _local_base#1 [217] ...), (c) the predecessor that receives a piece's edge reload
+  (run_start 'edge' start into a one-successor block) counted (`STEP2_RELOADS`; b1100: const 0#17 and
+  _def_faction#5a, N_b 2 -> 4), where the piece is '+' with weight 0 instead of live through.
+- **Edge blocks** are weight-pass blocks: -N_E f_E for each one a piece is live through. An edge block of a traced
+  table sits between numbered blocks P and N in the table's list order; "P and N both in the piece's span" gives the
+  traced 65535 live-through sets exactly for 867 / 928 diplomacy_check and 1910 / 2079 battle_fight pieces
+  (`STEP2_EDGEL`). `STEP2_EDGEQ`: the edge blocks before the cut (table of the ending pass) plus the new ones the cut's
+  own edge reloads make (one per CFG edge, N_E = the pieces reloading there), a piece not counted in its own.
+  _att_faction#3a: 36 -> 24 (traced 25; one new edge block too many at the b1122 join).
+- **Edge-block predecessors** (`STEP2_EDGEPRED`): the statement records give an existing edge block no predecessors,
+  so run_start never finds it delivering and puts an 'edge' start on it for every web live through it: the model
+  predicted 100+ edge reloads for long webs (battle_fight pass-2 cut, twin pieces: new-edge-block counts exact
+  15 / 56 -> 52 / 56; _att_faction#3a 13 -> 3, traced 2). Such a predecessor now makes no new edge block.
+
+**Two-address definitions (read, 0x1071483b / 0x10714c90).** A destination reference costs 0 when 0x10714c90 is true
+and the operand's [+0x10] & 0xf is set, else 2 (/Ot, 0x107152c2 / 0x10714eeb). For ops without the 0x800 table bit
+(op 0x32 among them) 0x10714c90 on the destination looks at the second source: kind 2 (memory) or 5/6 -> false. So
+`x = x op y` weighs its definition 0 while y is a register candidate and 2 once y is in memory: diplomacy_check
+b159 (`?DiploScratchFA88 += faction_force`, line 232): 0 at passes 1-2, 2 at pass 4 after _faction_force went to
+memory at pass 3; b161 (register y) keeps 0. That is g1e's "rule unread" at diplomacy_check serve 49. Modelled for
+predicted pieces (`STEP2_RMWDEF`); ?DiploScratchFA88#153's priority then needs only N_b (b159 7, not 1) and its edge
+block: 26 -> 78 as traced with the rules alone. Also read on the way: the use path calls the same 0x10714c90 on
+the source and, when true, sets the destination's [+0x11] |= 0x80 (the flag 0x10711a56's reload destinations carry).
+
+**Trace input `STEP2_TWINP`.** A predicted piece that is a twin of a trace piece served at a later pass takes the
+trace table's priority at the weighting pass (TWINW took it only from a serve at that very pass).
+
+**Checks (step2 check; dc / dm current / ptt current over all starting passes; bf from passes 1 / 20 / 40 / 60):**
+
+| model | dc | dm | ptt | bf 1 | bf 20 | bf 40 | bf 60 |
+|---|---|---|---|---|---|---|---|
+| g1e (base) | 2264 | 682 | 196 | 604 | 41 | 33 | 21 |
+| rules (NBREC, NBDROP, EDGEL, RMWDEF), TWINP=0 | 2253 | 682 | 200 | 595 | 37 | 28 | 21 |
+| + RELOADS, EDGEQ, EDGEPRED, TWINP=0 | 2271 | 690 | 202 | 592 | 41 | 34 | 21 |
+| + TWINP (final defaults) | 2311 | 690 | 204 | 610 | 41 | 27 | 21 |
+
+Agreement prefix from pass 1: battle_fight 316 -> 404 (rules) / 437 (defaults); diplomacy_check 48 -> 50 with
+TWINP; with the rules alone 32 (the next error below shows earlier once N_b is right).
+
+**Open.**
+- battle_fight serve 438 (defaults): tmp21f6#52 [201]. The pass-5 cut splits tmp1b21#1ad [201, 65535, 1084] into
+  [201] (a fresh temporary name, tmp21f6) and [1084] (entry load); no region or single-web marker in the records
+  carries its id. The model's region partition keeps one piece over b201-1084 (prio -2839). Unread.
+- battle_fight serve 405 (rules): _att_faction#3a 24 vs 25: the model's run_start predicts 13 edge reloads for it
+  (8 into existing edge blocks), the trace has two.
+- diplomacy_check serve 33 (rules): the model keeps _faction_morale#2a@2.1 [142] (two uses, b142 a bare block in the
+  model's regions); the trace keeps no piece of #2a after the pass-2 cut (never weighed again). The bare-block
+  single markers (0x1074d2e5) before each use are the likely cause; the model's per-web rule on b142 puts none.
+
+**Session 2 (00:20-, scratch dev4; every rule behind its own STEP2_* switch, default on unless noted).**
+Agreement prefix from pass 1 on diplomacy_check went 73 -> 161 in both TWINP modes. The trace counts behind each
+rule are over dc / bf / dm / ptt.
+- `STEP2_DEDUP` (stm_at): keep the first copy of each tuple per block. The statement records repeat a block once per
+  batch-bit walk (dc 854 of 5606 blocks, bf 4975 of 18793). This fixed NBDROP's _faction_morale#2a@2.1 error;
+  dc prefix 33 -> 44 (rules) / 73 (TWINP).
+- `STEP2_EDGEUNION` (`_edges_at`): the edge blocks are the union over every weight table up to p, keyed by
+  (P, N, k) and taking the latest nb. dc rules prefix 44 -> 73.
+- `STEP2_REMLIVE_LATER`: REMLIVE does not take r out of web w when a later trace serve, between the current serve
+  and w's own serve, holds r and conflicts with w by the trace's own edges. That later serve takes r out in its own
+  turn. Example: diplomacy_check tmp11c6#11b kept eax through serve 73, and its preference note moved tmpf24#15f to
+  edx. dc 73 -> 83 / 132. Using tconf only instead of Live is wrong (it broke _regions#75 at serve 12); that variant was
+  removed.
+- `STEP2_LONEQ`: a new piece with one weight-pass reference (0x163 / 0x164 aside) never enters the worklist (no
+  0x15922 insertion). Pieces with one reference: inserted dc 4 of 174, bf 16 of 293. Pieces with two or more:
+  inserted 416 of 420 and 986 of 988. The DEFSTORE global pieces (definition + store) are pieces, not queue
+  entries. dc 132 -> 154 (TWINP).
+  - `STEP2_LONEMOV` (being tuned): a one-block local piece made of a costed definition and one op-0x2f / 0x33 use,
+    with no load and no store, is not inserted either. These are the remat copies: dc tmpb50#24, tmp9ed#2c,
+    tmp9ed#29, tmpa0f#3d; bf tmp1b1e#1f0, #1a4. tmpb55#2a (use op 0x12) is inserted.
+- `STEP2_RECKIND` + `STEP2_KINDFIT`: a definition reference that the current records no longer give the web is
+  dropped. An earlier commit rewrote the two-address destination into a temporary plus a store: diplomacy_check
+  _faction_history#30 `+=` in b29. The block's trace weights are then trimmed to the kinds that remain, which gives
+  prio 32, not 48. Each rule is useless alone; together they take the rules mode 83 -> 154.
+- `STEP2_ZFREE`: a local or temporary of benefit 0 with a free two-address definition still gets a register.
+  Shape: reload, use, def 0, store, use. Fits 5 of 5 traced cases (dc tmp114e#159, _base_id#61, tmp1249#15;
+  bf _att_strength#72, _withdraw#39e). 0 of the 15 other benefit <= 0 serves with a store match it: those are
+  globals, or their definition costs 2. This is a fit; the gate in 0x1071700b is unread. The trace 'benefit' is
+  reproduced exactly from the weight tables, and every benefit > 0 serve has a register.
+- `STEP2_CLONELIVE` (web_live): a rematerialization clone made by this very re-split's commit, matched by label
+  only, is no definition at the walk. The walk runs before the commit. Example: tmpb55#d1 / tmpb50#ce at the
+  pass-11 walk of tmp11c6#11b, which were missing from the batch. dc 158 -> 161.
+
+**Open (session 2).**
+- battle_fight serve 438: tmp21f6#52 is a fresh temporary name. The pass-5 / pass-6 cut rewrote a two-address
+  definition, as in the RECKIND case, but here the temporary got a web of its own (refs at b201: def 0x12, use 0x2a,
+  def 0x2a, store, use 1). The model needs a "rewritten destination becomes a new web" piece. Unread.
+- diplomacy_check serve 178 (TWINP mode; the rules mode stops at 169, at const 0#f2): the trace's
+  ?DiploScratchFA3C#146 [210, 214, 215, 221] has two global stores (210, 214) and two uses (215, 221) in one piece.
+  The model's pass-12 cut of #37 makes one piece per definition, [210] and [214], and loses 215 / 221 / 304. A full
+  definition starts a new run in `_pieces`, but here both definitions reach the later uses: one web. Unread.
+- The scratch dev4 step2.py was truncated (94208 bytes) by a tmpfs write failure under memory pressure. Everything
+  was rebuilt on disk: r1/dev5 = dev4f (REMLIVE_LATER, LONEQ) + r1/dev5/apply.py.
+
+**Checks, session 2 (same harness):**
+
+| model | dc | dm | ptt | bf 1 | bf 20 | bf 40 | bf 60 |
+|---|---|---|---|---|---|---|---|
+| session 1 final (dev2), TWINP=0 | 2269 | 690 | 202 | 603 | 41 | 34 | 21 |
+| session 1 final (dev2) | 2311 | 690 | 204 | 610 | 41 | 27 | 21 |
+| + DEDUP, EDGEUNION (dev3) | 2311 | 690 | 204 | 610 | 41 | 27 | 21 |
+| + REMLIVE_LATER, LONEQ (dev4f) | 2298 | 690 | 204 | 609 | 37 | 34 | 21 |
+| + KINDFIT, RECKIND, ZFREE, CLONELIVE, LONEMOV (dev5), TWINP=0 | 2428 | 690 | 202 | 601 | 38 | 30 | 21 |
+| dev5 (defaults) | 2411 | 690 | 204 | 611 | 38 | 33 | 21 |
+| final (worktree; LONEMOV only for clone definitions), TWINP=0 | 2443 | 690 | 202 | 604 | 39 | 31 | 21 |
+| final (defaults) | 2426 | 690 | 204 | 608 | 39 | 34 | 21 |
+
+Final agreement prefixes from pass 1: diplomacy_check 169 (rules) / 178 (defaults), up from 73 / 73.
+battle_fight 405 / 438, unchanged. The first LONEMOV dropped battle_fight's _stack_id#344 (definition, store,
+op 0x2f use) and fell to 337; restricting it to the model's clone definitions restored 405 / 438.
+
+**Solve and screen (battle_fight).**
+- solve2 ran on the session-1 model: 3698 s, stopped on budget. It agrees on 346 of 357 targets with no edit.
+  Best set: one delta, `prio _spared#82 +62` (4 more refs in b363 / b371, lines 3333-3334), giving 347/357.
+- dslevers produced 129 variants: --ds plus --wide recipes, lanes 0-5, FE_SLIM=0, TMPDIR on disk, guard on.
+  Guard verdicts: NONEQUIV 18 (all deadzero), SAME 40, SAME_OPT 22, SAME_TAIL 12, REORDER_OPT 2, UNPROVED 35.
+  None of them moves the delta (dprio +0 everywhere).
+  - The screen's 1565 variants (deadzero src_y / src_x, hoist1 div) are no gain: a full-unit fe gives base 1565
+    too. The screen's base 1567 came from a different compile.
+  - v067 (tailcopy L3066: the human-handicap `if` duplicated into both arms of the preceding `if`) is
+    battle_fight 1565 -> 1361 rows, unit-clean, relchk / argchk clean, guard UNPROVED. It moves the first
+    differing rung 4 -> 2 (calls: range 12/13, StatusWin::redraw 3/2, reset 2/1), so it is no lead under
+    "structure first". The row drop suggests the image's arm structure around L3060-3080 differs from ours.
+    Read it as a lead for the control-flow shape, not as a spelling.
+- No deliverable lead (no lead-*.diff).
+- solve3 ran on the final model (budget 1800 s). Targets 352; 342 agree unchanged. The best set is the same
+  single delta, `prio _spared#82 +62` (343/352), so no new screen was run (lv2 already covers it).
