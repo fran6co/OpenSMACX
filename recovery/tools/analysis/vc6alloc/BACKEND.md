@@ -22199,3 +22199,70 @@ region piece of a web whose whole benefit is negative. Ours makes that cut only 
 No lead lands. Next: model the `sym59c` re-split cut (the image's piece b589-b598 against our pass-61 b592-b593) in
 step2; the wrap, the spared destination and the boom cross-jump all follow allocation decisions after the
 agreement prefix (serve 404/437 of 1276).
+
+## 138 g2: the §133 join lever screened over every remaining function; no landing (g2 r69, 2026-12-08) **[joinscan (rr's tool, extended: whole-body ranges from the ORIGINAL marker, histogram, below-mode listing, res.json) over 39 non-exact functions, about 17,000 variants, FE_SLIM=0, lanes 22-25/34-38 (g2/r1/js, g2/r1/jsall, scratch g2/scr/js_*); fe decks g2/r1/vd/d1-d3 (veh_draw, 13), g2/r1/cg/d1 (config_game, 5), g2/r1/gt/d1 (go_to, 33)]**
+
+1. **Screen.** One dead `{ int rr_join = 0; if (rr_join) { *(volatile char *)0 = 0; } }` after every statement
+   boundary of the whole body (draw_energy's form, block local). Functions: enemy_strategy, probe, veh_draw,
+   consider_designs, go_to and the 34 non-exact functions outside battle.cpp/mapwin.cpp/tutor.cpp/give_hints.
+   **No variant of any function goes below its base.** Per function (base / most common / minimum):
+   - Unmoved anywhere (base = mode = min): veh_draw 3, consider_designs 102 (whole body, not only 2711-2745),
+     probe 487 (min 487, mode 490), MonuWin::on_redraw 2, SocialWin::init 2, Console::upgrade 2, sub_5cdd10 2,
+     base_terraform 4, draw_pie 5, sub_5cae80 6, Caviar::init 7, polygon/polygon_dest 9, ReportWin::on_key_click 20,
+     NetSessionPickerWin::initialize 28, draw_status 34, sub_5d35b0 33, prune_protos 39, config_game 52,
+     draw_nutrients 74, synch 76, time_warp 87, menu_proc 140, setup_player 140, sub_5cc940 183, draw_tech 209,
+     draw_labs 713 (current tree), diplomacy_check 227.
+   - Count-sensitive (a join anywhere, even after the last statement, costs rows; on enemy_strategy a used block
+     local without any `if` costs the same, so the cost is the new symbol, not the join or its position): go_to 86 -> 446/448 everywhere, enemy_strategy 877 -> 990..1361 (mode 1006),
+     spot_all 273 -> 616, Console::terraform 2 -> 33/37, base_ecology 18 -> 95 after its first 45 boundaries,
+     process_message 48 -> 66, goody_box 12 -> 16, social_ai 36 -> 40, calculate_dimensions 127 -> 131,
+     draw_expenses 411 -> 420. In these the lever cannot be screened without a count-neutral join form.
+   - air_power 308 -> 304 at 194 scattered boundaries, including after the last statement: one load-order tie
+     at 0x567E01 (`[ebp-0xc]`, `[ebp-0x30]`, `[ebp-0x14]` reload order) that follows the unit's symbol count.
+     A pad, not a substitution fact; not landable.
+2. **Why it does not generalise.** The join only stops forward substitution of a *named* single-use local that ours
+   already has (draw_energy's `odd`). Every G2/G3 site here is either a value ours does not name at all (go_to
+   `_subject#56`, consider_designs `_reactor#1fe`/`[ebp-0x14]`), a priority margin between existing pieces
+   (veh_draw sym24/faction, §101.9-10), or a slot/home permutation (consider_designs' first rows are home
+   swaps -0x14/-0x28, -0x24/-0x38). The remaining WORKAROUND(volatile) sites are not substitutions either:
+   editor_natural's `y` is exact with it; config_game's `bias` (plain + join in four positions 94, volatile + join 52 = base).
+3. **veh_draw (3), side screens.** Narrow named intermediates in b81/b82 (`const uint8_t plan`, `(uint8_t)game_state_`,
+   `const int plan`, MG 3.9 lever 1): 3, 3, both 8 (the extra local moves 0x559F1E instead). Nested `if`, one merged
+   `||` test (41), `flags & 0x440` (7), `!(flags & 0x800)` for no_sprite (3), joins with a `label[3] = 0` body (14:
+   the body's reference to label moves 0x559C17). Parked as before.
+4. **go_to (86).** `Bases[subject]`/`set_base(subject)`/`lock_base(subject)` for any subset of the -1 arm's
+   first five base_id uses: 86 (subsets without the lock_base site) or 88; moving `base_id = subject` after them
+   152/176. Copy propagation makes the spellings equivalent; the `[ebp-0x18]` store-from-eax row is not a spelling.
+5. **enemy_strategy (877): the census's first decision is a forward substitution, and its fix is a source fact
+   that the unit's count ties hide.** At 0x563D5F (L1272-1276) the image keeps `triad` in cl, computes `ocean`
+   first (`setl bl`, ocean stays in ebx through the direction loop) and `triad == TRIAD_SEA` after it (`sete dl`,
+   home [ebp-0x4c]); the loop's `is_ocean(x_40, y) == sea` is the CSE `cmp ebx, [ebp-0x4c]`. Ours computes sea
+   first (its own home [ebp-0x30]) because the single-use `ocean` is forward-substituted into `ocean != sea`;
+   the census's `_triad#e4` eax/ecx pick is the consequence.
+   - Without the `sea` local (`if (ocean != (triad == TRIAD_SEA))`, and the loop `is_ocean(x_40, y) ==
+     (triad == TRIAD_SEA)`; patch r1/enemy_strategy_sea_A.NOLAND.patch) the site is row-for-row the image's
+     (only the homes -0x3c/-0x14 differ). Whole function 980, blocks 871 against the image's 862 (base 863).
+   - Mac twin (maccalldiff `--dis enemy_strategy`, 0x1B9A4-0x1BA58): `cmplwi r13,2` (triad), `bl is_ocean`, then
+     `subfic/cntlzw` of triad == 1 compared with the result directly, no sea local; in the direction loop it
+     re-reads the triad from the vehicle (`lha 0xa(r20)` ... `lbzx`, i.e. `get_triad(veh_id) == TRIAD_SEA`) before
+     the compare. Windows spellings: no ocean and no sea local, loop `== (triad == TRIAD_SEA)` 980 (= A); the
+     Mac's loop `get_triad(veh_id) == TRIAD_SEA` 1072 (both with and without the ocean local).
+   - A §133 join between ocean and sea does the same at the site (990, +1 symbol), as does
+     `BOOL sea = FALSE; if (triad == TRIAD_SEA) sea = TRUE;` (863, but it emits a jcc: blocks 867, not landable).
+   - Every ±1 local symbol in enemy_strategy costs 110-170 rows (one unused block local 1006; dropping the dead
+     `colony_count` 1043). File-scope pads before the function change nothing (n = 0..71 all 990): the ties
+     follow the function's local symbol numbers. Variant A plus n dead locals at the top: n = 15/16 860,
+     n = 46-48 855 (blocks 868, enemy_move 3309 -> 3313/3319), never at or below the image's block count.
+   - Where the count is missing (variant A plus n used block-local pads at one place): any single pad keeps 980.
+     At L420 (base loop) n = 15-17 gives 860-862 and n = 46 854, the same as pads at the top; at L700 n = 12-17
+     gives 875; at L849 n = 15 885; at L1213 (the vehicle loop) 949; at the sea site 941. So A sits 12-17
+     symbols short of a good band, and the shortfall is in symbols numbered before about L700 (a numbering
+     fact, not a total), too many for one missing named local: more likely temporaries from other source forms
+     in the first half of the function.
+   - So the sea fact is real but lands only with whatever else fixes enemy_strategy's local symbol count (the
+     L695 layout and §102.36 count clusters). Not applied. relchk/argchk on rb2: 0/509, 0/115.
+6. **Tooling.** g2/tools/fnrange.py (body range from the ORIGINAL marker and `// symbol` line), joinscan.py
+   (histogram, mode, below-mode listing, res.json, variant cleanup), jsall.sh (queue driver). For count-sensitive
+   functions a join screen needs a count-neutral form. Existing function-scope locals as the condition
+   (`near_base`, `colony_count`, `transports`, `attackers`, `rival_transports`, `best_score`, `abandon` at the
+   sea site) are not provably zero there: the dead body survives as code (1014-1117).
