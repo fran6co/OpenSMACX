@@ -23102,3 +23102,57 @@ Earlier findings:
 - slotp.sh: parallel fe `--src` and smap bijection-off per variant.
 - needv.sh: parallel `slotpack need` moves.
 - mkz.py (r1/hx): role-merge variant generator.
+
+## 146 pt: battle_fight's pass-1..4 tie (next_id / old_def_faction) is set by the chaff clamp's code, not by a tie fact; sym59c#96 always starves at the first ebx serve of the Vehs-row CSE piece, and every traced wrap route contradicts the image votes; prioties.py lists tie-decided colourings (pt r80, 2026-12-08) **[tracecorpus + passmodel on base, range twins and dslevers variants (pt/r1/tc); bz's bzland3/bzdcur/bzt073 step2 pickles and a new l2 ptv101 step2 trace, read with disp.py / nbstate.py / whatif.py (step2 what-if from a pass with a forced block or priority); reginverse on base and v054/v069/v083/v100/v101; fe + wrap + callee-diff screens (bz's scr.py, lanes 0-5, FE_SLIM=0); rungs.py per candidate; new prioties.py over autoloop-r4 and census-r2]**
+
+Result: no source change lands; battle_fight stays at 1523 rows, rung 4. The tie that bz reported is not the image's mechanism.
+
+1. **The tie.** The worklist order is (priority desc, tie key +0x40 desc, id). In bzdcur, `_next_id#182` (key 5655)
+   is served before `_old_def_faction#1d7` (key 3801) at priority 22 only because the chaff site's inner clamp is
+   a call there. With the image's chaff code (base), next_id's pass-1 priority is 6: 12 live-through loop blocks,
+   n_b sum 27, f=2. Twins that change the IL but keep the chaff code identical (chaffeq 62/62) keep priority 6.
+   Twins that change the code reach 10. No faithful construct brings next_id up to 22, so the tie never happens
+   with the image's code.
+2. **The starvation invariant.** In every history (base, dcur, t073, v101), sym59c#96 is down to {ebx} from pass
+   4-5. It starves at the first interfering serve that takes ebx. That serve is always a piece of the
+   `Vehs[..]` row CSE temporary:
+   - base: `_withdraw#3c6` (pass 59, in a batch with const 8, so the wrap is missed);
+   - dcur: `tmp1a64#4f` (pass 56);
+   - t073: `tmp1aa3#20b` (pass 35);
+   - v101: `tmp1a84#2b0` (pass 31).
+
+   In base, the long row piece `tmp1a84#3a3` (b525-766) has avail {esi, ebx}. Its ebx score is 14800 against
+   0 for esi, so only an esi holder decided before it would flip it. A step2 what-if with esi blocked starves
+   sym59c at pass 56 and cuts it to the wrap's shape. Long-horizon step2 does not follow dcur's later re-cut,
+   so it cannot confirm the whole route.
+3. **The image votes rule those routes out.** reginverse on base agrees with the image on every voted piece over
+   b513-669, including `tmp1a84#3a3` = esi (4 votes). Every traced wrap route instead puts a row-CSE piece in
+   ebx where the image has esi or edi (v101: `tmp1a84#2b0` ebx, image edi). The image's starving serve does
+   not show up in the votes.
+4. **What the image does in the window.** In the image, sym59c's loop piece is ecx, loaded in both arms of the
+   0x509403 wrap; the flat arm has `mov ecx,[MapLongitudeBounds]` for the later `cmp esi,ecx`. rx is stored
+   in each arm (`[ebp+0x20]`, the §86 form 1 spill). The best_dir wrap at 0x509923 is code-identical. So the
+   window is a register outcome (sym59c's piece and rx's spill), not a spelling.
+5. **Screens (all keep calls equal unless noted; none wraps faithfully):**
+   - 24 chaff-site range twins and 5 allow_interceptor display spellings: no wrap.
+   - dslevers facts screen (allow_interceptor/src_x/src_y display, atk_left; `--wide`), 136 variants: 18 wrap.
+     16 of them break the call multiset (tail copy, then the /Ob2 budget runs out). v100 and v101 duplicate
+     the capture-branch `log_say` and move old_def_faction to edi (image ebx), so they are unfaithful.
+   - rx spellings of the loop wrap:
+     - `rx = wrap; int x = rx`: 1523.
+     - rx used in place of x: 1536. Adding ry for y: 1532. Both still store at the join.
+     - `int x; rx = x = wrap` and `x = wrap; rx = x`: 1518 rows, blocks 1111 -> 1110 (image 1107). But they
+       wrap the argument in place (`add esi,eax`), and the image has a new register there, so they are wrong
+       against the image and do not land.
+6. **prioties.py** (vc6alloc) lists the image-register disagreements that a same-priority tie decides:
+   - `key`: the image gives the neighbour another register. The flip is "define X after Y".
+   - `apart`: the image gives both pieces the same register. This is a range fact, not a tie fact.
+   - `prio`: the pair is within `--near N` priority units.
+
+   Run over autoloop-r4, it finds `key` ties in:
+   - order_veh: `_owner` / `_target_veh`, prio 64, def lines ~1007/1004;
+   - enemy_move: `tmp6206` / `tmp6263`, prio 64; and `_i` / `_m_L6951`, prio 24, lines 7283/7281.
+
+   It finds `apart` facts in gen_terrain_poly (`_a10` / `_a9`), draw_labs (`tmpb89` / `tmpb81`) and order_veh
+   (`tmp1dd0` / `tmp1df6`). draw_sat's census-r2 tie was an `apart` fact, fixed since by a range-order change
+   (89d81395ba).
