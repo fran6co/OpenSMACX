@@ -1261,6 +1261,7 @@ class Predict:
     def _base(self):
         """per block: the registers its traced held sets carry that no served piece explains (calls, fixed registers)"""
         base = {}; allh = {}; unex = collections.defaultdict(set)
+        self._basek = {}
         for k, sv in enumerate(self.col[1]):
             for t in sv:
                 for P in t.get('parts', ()):
@@ -1269,6 +1270,7 @@ class Predict:
                         b = e[1]; i = self.F.lab2i.get(t['name'], 0)
                         busy = {self.S[j]['reg'] for j in range(i + 1) if self.S[j]['reg'] and b in self.S[j]['mblocks']}
                         x = set(e[2]) - busy
+                        self._basek.setdefault(b, []).append((k, x))
                         base[b] = base[b] & x if b in base else x
                         allh[b] = allh[b] & set(e[2]) if b in allh else set(e[2]); unex[b] |= x
         if os.environ.get('STEP2_BASEALL', '0') == '1':
@@ -1645,6 +1647,17 @@ class Predict:
                 j = self.F.lab2i.get(d)
                 bl = self.S[j]['mblocks'] if j is not None and self.S[j].get('mblocks') else self.L.blocks(d, 1 << 20)
                 for x in bl: self._busy[x].add(r)
+        k = getattr(self, '_part', None)
+        if k is not None and os.environ.get('STEP2_BASEAT', '1') == '1' and b in getattr(self, '_basek', {}):
+            # STEP2_BASEAT (ef4 r98): the block's own registers as of the traced partition of this pass (else the
+            # latest earlier one): a register every partition up to then leaves unexplained is held there even when a
+            # later served piece's marks cover the block (veh_draw b89: eax held and unexplained in the partitions
+            # of passes 1-6; the pass-13 one is explained by local22b#56 (eax), so the all-partition intersection
+            # dropped it and the pass-6 region 2 ran on through b89)
+            xs = [x for k_, x in self._basek[b] if k_ <= k]
+            if xs:
+                bk = set(xs[-1])
+                return bk | self._busy.get(b, set())
         return set(self.base.get(b, set())) | self._busy.get(b, set())
 
     def trefs(self, lb, p):

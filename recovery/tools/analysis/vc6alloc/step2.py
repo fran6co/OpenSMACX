@@ -587,6 +587,10 @@ class Step2(Predict):
         out = []
         for w in sorted(self.alive):
             if w == lb or (w in self.decided and self.reg.get(w)): continue
+            # STEP2_CARRYFLAG (ef4 r98): a web its first visit put back flagged with no register (0x1071700b) is not
+            # carried by a later serve's walk marker (ReportIF::on_status serve 151: tmp13d8#101, _other#163,
+            # tmp13d0#119, first-visited at 148-150; the trace's local8d4#dd makes no marker)
+            if os.environ.get('STEP2_CARRYFLAG', '1') == '1' and w in getattr(self, 'flag40', ()): continue
             if name_of(w) in opn and (t in self.tuples(w, p) or any(l == w for _, l in ops)): continue
             if self.live_after(w, p, ptr, i): out.append(w)
         if os.environ.get('STEP2_EXTRA', '1') == '1':
@@ -834,7 +838,7 @@ class Step2(Predict):
                     # On since ef2 r90: with RGCLS / EDGEMK / REMCUT the suite gains, 2569 -> 2577 (draw_map prefix
                     # 67 -> 82, order_veh 514 -> 523, goody_box 250 -> 249). STEP2_PWOWN=0 restores
                     po = [pt for pt in order if pt in self._stm_own]
-                mk = perweb_rule(wid, self._class(w), po, swt, succ, T0, carries0, flags=0, regof=regof)
+                mk = perweb_rule(wid, self._class(w), po, swt, succ, T0, carries0, flags=self._pwflags(w, p), regof=regof)
                 for kind, pt, t in mk:
                     mark(pt, t if kind in ('pm1', 'pm3') else None, True)
                 self.events.append((p, 'perweb', w, [(k_, num[pt]) for k_, pt, t in mk]))
@@ -1307,11 +1311,17 @@ class Step2(Predict):
         ev, lin, lout = self.web_live(w, p)
         fl = [f for q, f in self.pf.get(w, ()) if q <= p] or [f for q, f in self.pf.get(w, ())]
         f6 = ((fl[-1] >> 16) & 1) if fl and w not in self._made else (w in self._edge)
+        if fl and w in self._made and os.environ.get('STEP2_TWFLAGS6', '1') == '1' and any(q <= p for q, f in self.pf.get(w, ())):
+            # STEP2_TWFLAGS6 (ef4 r98): as STEP2_TWFLAGS in _splittable, a twin's [+6] & 1 is its traced pick's
+            # (BasePop::calculate_dimensions pass 5: const 0#64, flags 0x16c02, gets the rV marker at b112 and the
+            # trace's piece const 0#6c [112, 114])
+            f6 = (fl[-1] >> 16) & 1
         wid = T_label_id(w) if '#' in w and not is_cut(w) else None
         # the operand's web id ([cand+0x1c]) is the live one; its label is the tracer's name for the node pointer
         mine = (lambda o: o.get('cid') == wid) if wid is not None and os.environ.get('STEP2_REVCID', '1') == '1' else \
                (lambda o: bool(o.get('label')) and name_of(o['label']) == name_of(w))
-        if f6 and self.s2.get('edge') is not None and os.environ.get('STEP2_REVEDGE', '1') == '1':
+        rvfirst = os.environ.get('STEP2_RVFIRST', '1') == '1'
+        if f6 and self.s2.get('edge') is not None and os.environ.get('STEP2_REVEDGE', '1') == '1' and not rvfirst:
             mk = self._edge_marks(w, p)
             if mk: return mk
         if f6 and os.environ.get('STEP2_RVMARK', '1') == '1' and self.s2.get('rv'):
@@ -1321,6 +1331,12 @@ class Step2(Predict):
             # the reloads predate the traced eR records, so _edge_marks found none)
             mk = {('start', r['pnum']) for r in self.s2['rv'] if r['npass'] == p and r['pnum'] != 65535 and
                   (r.get('label') == w or (wid is not None and r['wid'] == wid and r.get('label') and name_of(r['label']) == name_of(w)))}
+            if mk: return mk
+        if rvfirst and f6 and self.s2.get('edge') is not None and os.environ.get('STEP2_REVEDGE', '1') == '1':
+            # STEP2_RVFIRST (ef4 r98): the trace's own rV marker sites for this web and pass before the eR-derived
+            # ones (BasePop::calculate_dimensions pass 6: const 0#79's rV markers at b67 / b74 / b75 give the trace's
+            # [66], [73], [76..91]; the eR-derived set cut it [66, 73, 76], [77..91])
+            mk = self._edge_marks(w, p)
             if mk: return mk
         if f6:
             mk = set()
@@ -1369,6 +1385,23 @@ class Step2(Predict):
                 out.add(e['pnum'])
         return {('start', b) for b in out} or None
 
+    def _pwflags(self, w, p):
+        """STEP2_PWFLAGS (ef4 r98): the per-web placer's flag byte, the web's [+6] (0x1072561a's argument; pwlog
+        checks the traced calls with it): bit 2 makes a call keep the free set (no pm3). The model passed 0; the web's
+        own flags come from its latest traced pick up to this pass, else from a traced placer call on the same label
+        (veh_draw pass 17: tmp37c#74, [+6] = 2, keeps the def and the use at b124 in one piece, the trace's tmp37c#1;
+        the model's two pm3 markers there left both in memory). 0 when the trace has no record of the label"""
+        if os.environ.get('STEP2_PWFLAGS', '1') != '1': return 0
+        fl = [f for q, f in self.pf.get(w, ()) if q <= p]
+        if fl: return (fl[-1] >> 16) & 0xff
+        if not hasattr(self, '_pwwfl'):
+            self._pwwfl = {}
+            for sv in self.s2.get('serves', ()):
+                for pw in sv.get('pw') or ():
+                    self._pwwfl.setdefault(pw['web'], pw['wfl'])
+        f = self._pwwfl.get(w)
+        return (f >> 16) & 0xff if f is not None else 0
+
     def _splittable(self, lb, p):
         """0x1071700b's split test: [+6] & 1 (the weight pass 0x1071431d sets it at a 0x163 reload whose destination
         has [op+0x11] & 0x80, which only the edge reloads of 0x10711a56 set), or the first and last blocks differ
@@ -1376,6 +1409,17 @@ class Step2(Predict):
         0x164 store tuple, and per flagged use passing 0x107142f8). A trace web: its own pick flags; a predicted piece:
         run_start's edge starts and its 0x164 references (g1d r1; draw_map's 10 flagged no-register revisits: 10/10,
         the blocks-only test 7/10)"""
+        twf = os.environ.get('STEP2_TWFLAGS', '2')
+        if twf != '0' and lb in self._made and any((q == p) if twf == '1' else (q <= p) for q, f in self.pf.get(lb, ())):
+            # STEP2_TWFLAGS (ef4 r98): a twin piece (model cut, trace label) picked by the trace carries the trace's
+            # own pick flags ([+6] & 1, [+7]) of its latest pick up to this pass, as a trace piece does; the nosplit
+            # guess and the model's edge set do not apply (=1: only a pick in this very pass). control_turn pass 10:
+            # tmpca4#3d (flags 0x2006c02, b77/b79/b88) is re-split as traced; pass 11: const 1#3c and const -1#3e~1
+            # (flags 0x12c02, an edge reload) join the revisit batch
+            fl = [f for q, f in self.pf[lb] if ((q == p) if twf == '1' else (q <= p))]
+            x = self.L.web(lb, p - 1)
+            bs = {b for b, t, kd in x[1]['refs']} - {65535} if x else set()
+            return bool((fl[-1] >> 16) & 1 or (len(bs) >= 2 and (fl[-1] >> 24) & 0xff > 0))
         if lb in self.nosplit: return False
         x = self.L.web(lb, p - 1)
         bs = {b for b, t, kd in x[1]['refs']} - {65535} if x else set()
@@ -2191,6 +2235,13 @@ def match_trace(tr, s2, step, made, i0, regonly=True):
     if regonly:   # a pushed piece (0x1071715c) is picked twice: the no-register visit is not a register serve
         for lb, xs in stepped.items():
             stepped[lb] = [o for j, o in enumerate(xs) if o['reg'] or not any(y['reg'] and y['npass'] == o['npass'] for y in xs[j + 1:])]
+            if os.environ.get('STEP2_MATCHREG', '1') == '1':
+                # STEP2_MATCHREG (ef4 r98, metric): the trace side counts register serves only, so a no-register visit
+                # that a later register serve of the same label follows (a first visit at an earlier pass, flagged
+                # and left in memory) is no register assignment either: control_turn const 3#d, None at pass 9 and
+                # esi at pass 12 (both as traced) was paired pass 9 <-> pass 12
+                xs = stepped[lb]
+                stepped[lb] = [o for j, o in enumerate(xs) if o['reg'] or not any(y['reg'] for y in xs[j + 1:])]
     used = collections.Counter(); ok = bad = miss = 0; bads = []; misses = []
     for i in range(i0, len(S)):
         lb = S[i]['label']

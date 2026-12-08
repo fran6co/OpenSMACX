@@ -25007,3 +25007,63 @@ variable's own uses.
 - BasePop::exec (178): the §62 function-wide `this+0x21d0` CSE web in ebp; nothing new tried.
 
 **Not run.** The pp, cv, df, vd and bp decks in rl/rs/, the on_key_click run sweep (rs/okc.py, 1,911 variants; it was still running at integration), and nsp/d3.py (scale_client_width bodies; a lane collision aborted it).
+
+## 167 ef4: twin flags, per-partition base, placer flags, rV markers first; suite COMPLETE 8 -> 11 of 23
+
+Traces: ef3's fid6g (r1/fid, unchanged); all numbers are `fidelity.py run --regress` on them (runs/*.json).
+Baseline (HEAD a458a90f60): COMPLETE 8/23, SUITE 3839/4275, PREFIX 3291.
+
+- STEP2_TWFLAGS (=2, default): a twin piece (model cut, trace label) uses the flags of its latest traced pick up to
+  this pass in `_splittable` (`[+6] & 1` edge reload, `[+7]`), not the model's `_edge` / `nosplit` guesses. control_turn
+  pass 10: tmpca4#3d (0x2006c02) is re-split as traced; pass 11: const 1#3c / const -1#3e~1 (0x12c02) join the revisit
+  batch. control_turn prefix 178 -> 184, go_to +1.
+- STEP2_MATCHREG (default, metric): match_trace drops a model no-register visit that a later register serve of the
+  same label follows; the trace side counts register serves only (control_turn const 3#d: None at pass 9, esi at pass
+  12 on both sides was paired 9 <-> 12). With TWFLAGS: control_turn 90/90.
+- STEP2_BASEAT (default, passmodel.held): a block's own registers are those of the traced partition of the current
+  pass (else the latest earlier one), not the intersection over every partition. veh_draw b89: eax is held and
+  unexplained in the partitions of passes 1-6; at pass 13 local22b#56 (eax) covers b89, so the intersection dropped
+  eax and region 2 ran on through b89 at pass 6. Alone: SUITE 3844 -> 3911 (veh_draw +8, calc_dims +8,
+  prune_protos +16, setup_player +32, probe +3); REGRESS order_veh 519 -> 516.
+- STEP2_PWFLAGS (default): the per-web placer gets the web's flag byte `[+6]` (from its latest traced pick, else a
+  traced placer call on the same label) instead of 0. Bit 2 keeps the free set across a call (no pm3). veh_draw pass
+  17: tmp37c#74 (`[+6]` = 2) keeps the def and use at b124 in one piece, which is the trace's tmp37c#1. The model's two pm3
+  markers left both in memory. `[+6] |= 2` is set at 0x1078e00e / 0x1078e02c / 0x1078e03f, inside the candidate builder
+  around 0x1071af..0x1071b3. Its condition (kind 3 symbols and others) has not been read.
+- STEP2_TWFLAGS6 (default): as TWFLAGS, in `_revisit_marks` (calc_dims pass 5: const 0#64 0x16c02 gets the rV marker at
+  b112 -> const 0#6c [112, 114]).
+- STEP2_RVFIRST (default): the trace's own rV marker sites (0x10724dc7) for the web and pass come before the
+  eR-derived `_edge_marks` (calc_dims pass 6: const 0#79 rV at b67/b74/b75 -> [66], [73], [76..91] as traced; the eR set
+  cut [66,73,76], [77..91]).
+- STEP2_CARRYFLAG (default): a web that its first visit put back flagged with no register is not carried by a later
+  walk marker (ReportIF::on_status serve 151). on_status +2, goody_box +1.
+- Result (runs/carryflag): COMPLETE 11/23 (control_turn, veh_draw, BasePop::calculate_dimensions new; draw_map prefix
+  now 115/115 too), SUITE 3915/4275, PREFIX 3567. REGRESS: order_veh 519 -> 516 (BASEAT), goody_box 256 -> 257.
+  BIG (runs/final, defaults): communicate 369 -> 376, base_build 580 -> 620, gen_terrain_poly 433 -> 432 (-1).
+  All 30 functions: total 7046 -> 7166/8194, PREFIX 3377 -> 3668.
+- Rejected (copy in ef4/step2.rgjoin.py): RGJOIN (join same-region runs of a region web) and BAREREF (no
+  bare-block markers for an unreferenced web). Console::on_key_click pass 24: the trace's _a2#e is a single piece over region 7
+  [447..600], with reloads at 441/447/455/462/463/465, across the bare b454/b455/b462/b463 and region-8 b464/b465.
+  run_start makes the 447 and 457 uses lone ('mem'). Both rules lowered diplomacy_check, draw_map and on_key_click.
+  Open: which splitter rule keeps one candidate across a region.
+- Decoded (not modelled): 0x107683e3, the DEFER pre-check. D = [c+0x38]. 0x1076835b(D, x=0, &out) walks D's
+  operands ([D+0x18], next = [op]). For each source (op+0x10 & 0x20), with sym = [op+0x18]:
+  - kind [sym+4] != 2: return 0;
+  - fl & 0x1000 (last use): return 0;
+  - sym != x and [sym+0x10] == 0: out = 0;
+  - otherwise [sym+0x1c] joins a bitset.
+  0x1076835b returns the set (0 when there are no sources).
+  The caller 0x107683e3 then does this:
+  - empty set: 0;
+  - out == 1 and flag 0x2000 clear: 0 (so 8/10 deferred serves carry 0x2002);
+  - cost = 0x10768571(D, c, set, 0); cost == 0: 0;
+  - out == 1: forward D into its uses (0x10722dc2) and delete c (0x10711e52);
+  - out == 0: each source candidate must weigh > 0, else 0; then c+0xc = min(source +0xc) - 1 and c+0x14 = c+0x18 = 0,
+    so c is requeued behind its sources.
+  0x10768571 (block walk, 0x10702317 / 0x107687a7 / 0x107687ea) is unread.
+- Open first disagreements: veh_draw is complete. on_status: walk at serve 151 still carries const 1#166 (not served
+  until pass 30). on_key_click @245: the region piece described above. diplomacy_check @231: the starve at const 6#3d.
+- Solves (r1/solve, corpus from a458a90f60):
+  - control_turn: 52 targets, 47 agree, 2 deltas -> 49/52 (`drop _gender#7b`, `block tmp7c1#a4 ecx`).
+  - veh_draw: 104/105 with 0 deltas (fe rows 3).
+  - calculate_dimensions: 64/70 with 0 deltas.
