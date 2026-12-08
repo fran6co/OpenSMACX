@@ -24990,3 +24990,20 @@ the compile failed (TypeError). Corrected to base 34 and FE_JOBS=5; every final 
 An escape is a candidate only where the image keeps the variable out of registers at its own sites. Check
 the rows the variant adds, not just the total: air_power adds none, while draw_labs and menu_proc add rows at the escaped
 variable's own uses.
+
+## 166 rl: removal-sweep leads followed up; NetSessionPickerWin::initialize 28 -> 25 by statement order (rl r99, 2026-12-09) **[rmsweep census (so/rmc); dependency-respecting order sweeps (rl/nsp/topo.py, rl/df/topo.py); straight-line run permutations (rl/tools/runsweep.py, decks rl/rs/); deck runner rl/tools/dk.py restarts a crashed lane; lanes 22-25/34-38, FE_SLIM=0]**
+
+**NetSessionPickerWin::initialize 0x0063BF10: 28 -> 25.** `const int dy` is computed right after `dx`, before `rect.left` and the dx shift. Found by sweeping all 1,511 dependency-respecting orders of the nine rect statements. The two 23-row orders (dy before dx) add a spill (339 instructions, rung 5) and were rejected. No stand-in.
+
+**Removal leads are not always the lever they look like.**
+- Console::on_key_click (11): the name_landmark lead is not an inline-budget effect; the call multiset is equal. Removing the call empties its arm, which merges with the consumed test after the switch and changes the flow graph. Moving `raw = a2` to the top clears 2 of 3 rows at 0x51B081 but gives raw its own frame slot (rung 3). 0x51B4E9 is the commutative-key fact (§158) inside the expanded move_cursor/wrap_map_x.
+- prune_protos (39): no local form of the unlock_base condition/call reproduces the removal's effect (4 spellings: 39-42).
+
+**Negatives.**
+- Video::decode_frame (4): about 26 spellings of video_copy_rect (fields, locals, a copy5 layer, type and cast forms, `const int &`) and all 1,259 dependency-respecting orders before ICDecompressEx stay at 4. The ebp copies are not a source-shape fact at this site.
+- polygon / polygon_dest (9): store orders in the two arms give 19-44.
+- veh_draw (3): faction compare operand swaps give 4-5 (key-sorted, §158).
+- SocialWin::init (2): the run-permutation sweep finds nothing below 2. 192 output lines failed and 24 L2207_* variants were skipped (their replacement text occurs twice), so the sweep is incomplete. The counter is the SR induction temporaries' id order (§107.16, §108.1, §142); 23 earlier removals clear it because the pass-21 re-split takes ids from a stack that the earlier tutRects deferrals fill.
+- BasePop::exec (178): the §62 function-wide `this+0x21d0` CSE web in ebp; nothing new tried.
+
+**Not run.** The pp, cv, df, vd and bp decks in rl/rs/, the on_key_click run sweep (rs/okc.py, 1,911 variants; it was still running at integration), and nsp/d3.py (scale_client_width bodies; a lane collision aborted it).

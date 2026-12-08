@@ -281,10 +281,14 @@ int NetSessionPickerWin::initialize(Net *network, char *caption,
   NetSessionPickerTail *tail = &tail_;
   rect.bottom = font->pixel_height() * 7 / 4 + tail->client_height_;
   const int dx = tail_.client_width_ - scale_client_width(10) - rect.right;
+  // r99 (rl): dy is computed right after dx, before rect.left and the dx
+  // shift. Of the 1,511 dependency-respecting orders of these nine
+  // statements this is the best one that keeps the frame and slots (28 -> 25
+  // fe rows); dy before dx gives 23 but adds a spill.
+  const int dy = (tail_.client_height_ - rect.bottom - margin_y) * 3;
   rect.left = tail_.client_width_;
   offset_rect(&rect, dx, 0);
   rect.top = tail_.client_height_;
-  const int dy = (tail_.client_height_ - rect.bottom - margin_y) * 3;
   offset_rect(&rect, 0, dy);
   // The three buttons go through BaseButton's RECT overload: its width and
   // height are the inline's own (0x0063C07E, 0x0063C0EF homes), and the label
