@@ -22073,3 +22073,41 @@ op 0x2f use) and fell to 337; restricting it to the model's clone definitions re
 - No deliverable lead (no lead-*.diff).
 - solve3 ran on the final model (budget 1800 s). Targets 352; 342 agree unchanged. The best set is the same
   single delta, `prio _spared#82 +62` (343/352), so no new screen was run (lv2 already covers it).
+
+## 136 mt: the §134 bit-test lever swept over every remaining function: no second hit; the split is an OROR IL-shape fact (not constants, not the symbol counter); most other condition spellings are IL-neutral (mt r70, 2026-12-08) **[macmaskscan.py (new) over the 87 non-exact census functions; masksplit.py (new) decks over 14 big targets (sweep1), 63 remaining owned functions (sweep2), 8 other-owner functions report-only (sweep3), about 300 variants, lanes 6-13, FE_SLIM=0, TMPDIR on disk; rungs.py on every row-changing variant (lane 14, 65 variants); give_hints mechanism and counter probes (mt/r1/ghm, ghp); condshape.py (new) eq0/ne0/De Morgan decks (mt/r1/cs, csw); Mac twins via maccalldiff --dis]**
+
+1. **Scanner.** `recovery/tools/analysis/macmaskscan.py` lists, per non-exact function, the Mac twin's record-form
+   mask tests (`andi.`/`andis.`/`rlwinm.`/`clrlwi.`/`and.` with a tracked constant) grouped by load, against our
+   body's constant `&` operands (enums/#defines resolved) and the image's multi-bit `test` immediates. Lead kinds:
+   SPLIT (Mac tests the bits of one of our masks separately), PART, MERGE (Mac has one mask we spell as two), FOLD /
+   IMGONLY (image immediate our source never spells). Masks passed as `has_treaty(.., K)` arguments are not seen.
+   On the 87 functions the real SPLIT leads were: order_veh `state & 0x4200` (x4), base_build `gov & 0xF200000`,
+   communicate `game_rules_ & 0x06000000`, diplomacy_check `(t & 0x18) == 8` and `treaty & 0x41`, draw_status
+   `bit & (FARM|MONOLITH)` / `(THERMAL_BORE|MONOLITH)`, base_terraform `items & (CONDENSER|ECH_MIRROR|THERMAL_BORE)`,
+   Console::on_key_click `game_state_ & 0x60`, tour `bits & 0xA000` (g1h), give_hints `state & 0x4200` (g1h: 121),
+   enemy_move `bits & 0x81208854` (g2). Most MERGE leads are else-if chains on one field (not merges).
+2. **Screens (fe rows, Mac order and both bit orders, `&&`-of-negations and `!(..||..)` forms).** No improvement in
+   any owned function: order_veh 1621 -> 1627..1809 (L1024 split: layout diffs 23 -> 21 but blocks 1193/1210 ->
+   1193/1211 and a 20-jcc replace run, so not structural), diplomacy_check 227 -> 227/238, base_build 1878 ->
+   1878..1886, communicate 838 -> 838, draw_status 34 (identical code), base_terraform 4 (L4881 split does not fold:
+   an extra jcc block), on_key_click 10. The generic deck (every boolean-context `(E & K)` with 2-5 bits split in
+   ascending/descending order, plus `--merge`) over all 77 owned non-exact functions: no variant below its base;
+   rungs on the 65 row-changing variants: no rung or layout improvement.
+   Other owners (report only): enemy_move L5649 `!(bits & 0x81208854)` written as the Mac's
+   `!(bits & 0x81208850) && !(bits & 4)` 3309 -> 3306 (mt/r1/em/A1.cpp; canary, g2); battle_fight, enemy_strategy,
+   air_power, probe, consider_designs, prune_protos, veh_draw: nothing below base.
+3. **Mechanism (give_hints, mt/r1/ghm).** Any two-test split of the bonus-loop mask gives 114-127: 0x81E02800 |
+   0x50 127, 0x80000000 | 0x01E02850 114, the two tests swapped 114, a duplicated third test 114; the combined mask
+   or `|| 0` 535; the two tests on a `const uint32_t` local 121. So it is the OROR shape over two memory reads, not the
+   constants. Extern-declaration pads before give_hints (1, 2, 3, 64, 65 on the combined form: all 535; 1, 64 on the
+   split form: 114, 63: 121) rule out the symbol counter. The same split folds to identical code in draw_status and
+   moves allocation (for the worse) in order_veh, so where it helps is not predictable from the source; the Mac twin
+   is the evidence, and only give_hints had it pay off.
+4. **Other condition spellings (`condshape.py`).** `!(E & K)` <-> `(E & K) == 0`, `(E & K) != 0` <-> `(E & K)`,
+   `!(a || b)` <-> `!a && !b`, one variant per site: 728 variants over 53 owned non-exact functions (mt/r1/csw,
+   `best.sh`); 12 change rows at all (most of those are value contexts, not conditions: excluded since), none goes
+   below its base. The front end canonicalises these spellings. Exception: setup_player L1374
+   `!turn && !(rules & 0x10)` inside a larger `||` -> `!(turn || rules & 0x10)` 140 -> 143, so De Morgan can reach the
+   IL, but nowhere for the better.
+5. **Use.** Keep running macmaskscan on functions that change (cheap, 1 s for all); a SPLIT lead is worth one screen
+   in both forms. Do not deck-search condition spellings: they rarely reach the IL.
