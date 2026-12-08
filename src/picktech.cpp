@@ -415,8 +415,9 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
         const int loaded = technology_notes.load(
             "TECHSHORTS.TXT", StringTemp, 1, 0);
         if (loaded == 0) {
+            int notes_width = page_width_ - 8;
             page_pen_y_ = Buffer::write_strings(&technology_notes, page_x_ + 4,
-                                                 page_pen_y_, page_width_ - 8, 0);
+                                                 page_pen_y_, notes_width, 0);
             technology_notes.close();
         }
     page_state_ = 1;

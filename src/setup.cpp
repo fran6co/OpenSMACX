@@ -431,8 +431,8 @@ void __cdecl time_warp() {
         if (Players[faction_id].rule_talent) ++Bases[base_id].population_size;
         if (Players[faction_id].rule_drone || Players[faction_id].rule_population)
             --Bases[base_id].population_size;
-        v_58 = 0;
         Bases[base_id].nutrients_accumulated = Bases[base_id].population_size * 10 / 2;
+        v_58 = 0;
         int start_region = region_at(Bases[base_id].x, Bases[base_id].y);
 
         const int research_effect =
