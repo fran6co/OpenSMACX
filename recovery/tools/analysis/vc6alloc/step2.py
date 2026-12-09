@@ -61,6 +61,28 @@ def has(st, w):
     return any(k is not None and bits is not None and k == w & ~0x1f and bits >> (w & 0x1f) & 1 for k, bits in st['mk'] or ())
 
 
+class _TaggedStm(dict):
+    """the statement lists with every operand tagged with its tuple (`_t`), built per block when the placer reads it
+    (perweb_rule / perweb_liveness use .get): copying every block for every starved web was most of cut2's own time"""
+    def __init__(self, sm):
+        super().__init__(); self._sm = sm
+    def _mk(self, b):
+        sts = self._sm[b]
+        v = [dict(st, src=[dict(o, _t=st['t']) for o in st['src']], dst=[dict(o, _t=st['t']) for o in st['dst']]) for st in sts]
+        dict.__setitem__(self, b, v); return v
+    def __getitem__(self, b):
+        return dict.__getitem__(self, b) if dict.__contains__(self, b) else self._mk(b)
+    def get(self, b, d=None):
+        if dict.__contains__(self, b): return dict.__getitem__(self, b)
+        return self._mk(b) if b in self._sm else d
+    def __contains__(self, b): return b in self._sm
+    def __iter__(self): return iter(self._sm)
+    def __len__(self): return len(self._sm)
+    def keys(self): return self._sm.keys()
+    def items(self): return ((b, self[b]) for b in self._sm)
+    def values(self): return (self[b] for b in self._sm)
+
+
 class Step2(Predict):
     def __init__(self, tr, s2, deltas=None, traced_carry=False):
         super().__init__(tr, s2['col'], deltas)
@@ -335,15 +357,22 @@ class Step2(Predict):
         nm = name_of(w); ts = self.tuples(w, p)
         # the web's references, plus the reload tuples (0x163) an earlier re-split put in for it (no weight-pass ref)
         m = lambda o, st: self._match(o, nm) and (st['t'] in ts or o.get('label') == w) and (w, st['t']) not in self._mem
-        out = {}
-        for b, sts in stm.items():
-            row = []
-            for st in sts:
-                if any(m(o, st) for o in st['src'] + st['dst']):
-                    st = dict(st, src=[dict(o, cid=wid) if m(o, st) else o for o in st['src']],
-                              dst=[dict(o, cid=wid) if m(o, st) else o for o in st['dst']])
-                row.append(st)
-            out[b] = row
+        # only the statements with an operand of this name can change: an index per statement-list object (the
+        # scan of every statement for every cut web was 8 s of enemy_move's pass-56..62 step)
+        ix = getattr(self, '_rwix', None)
+        if ix is None or ix[0] is not stm:
+            d = collections.defaultdict(list)
+            for b, sts in stm.items():
+                for i, st in enumerate(sts):
+                    for nm_ in {name_of(o['label']) for o in st['src'] + st['dst'] if o['kind'] == 1 and o['ck'] == 2 and o.get('label')}:
+                        d[nm_].append((b, i))
+            ix = self._rwix = (stm, d)
+        out = {b: list(sts) for b, sts in stm.items()}
+        for b, i in ix[1].get(nm, ()):
+            st = out[b][i]
+            if any(m(o, st) for o in st['src'] + st['dst']):
+                out[b][i] = dict(st, src=[dict(o, cid=wid) if m(o, st) else o for o in st['src']],
+                                 dst=[dict(o, cid=wid) if m(o, st) else o for o in st['dst']])
         return out
 
     @staticmethod
@@ -556,32 +585,50 @@ class Step2(Predict):
         x = self.L.web(w, p - 1)
         span = {b for b in (x[1]['live'] if x else ())} | {b for b, t, kd in (x[1]['refs'] if x else ())}
         inspan = lambda ptr: num[ptr] in span or num[ptr] == 65535
-        lin = {b for b in gen if inspan(b)}; ch = True
-        while ch:
-            ch = False
-            for b in reversed(order):
-                if b not in lin and b not in kill and inspan(b) and any(x in lin for x in succ.get(b, ())): lin.add(b); ch = True
-        lout = {b for b in order if any(x in lin for x in succ.get(b, ()))}
+        # the backward fixpoint over the listed blocks, as a worklist on their predecessors (the round-robin sweep
+        # repeated the whole order per added block: 45 s of enemy_move's 55 s pass-150 step)
+        if getattr(self, '_pred_of', (None,))[0] is not self._stm:
+            pr = collections.defaultdict(list)
+            for b in order:
+                for x in succ.get(b, ()): pr[x].append(b)
+            self._pred_of = (self._stm, pr)
+        pr = self._pred_of[1]
+        lin = {b for b in gen if inspan(b)}; q = list(lin)
+        while q:
+            x = q.pop()
+            for b in pr.get(x, ()):
+                if b not in lin and b not in kill and inspan(b): lin.add(b); q.append(b)
+        lout = {b for x in lin for b in pr.get(x, ())}
         self._wl[key] = (ev, lin, lout)
         return self._wl[key]
 
     def _later_reload(self, w, b, cur):
         """STEP2_LATERRL: the place (a fractional index into the current records `cur` of block b) of web w's reload
         found in another re-split's records of that block, or None"""
-        wid = T_label_id(w)
+        # the first matching reload does not depend on `cur`: found once per (web, block)
+        ck = getattr(self, '_lrl', None)
+        if ck is None: ck = self._lrl = {}
+        if (w, b) not in ck:
+            wid = T_label_id(w); hit = None
+            for q, si in self._split_serves():
+                s = self.s2['serves'][si]
+                for b_, ptr_, T, sc in s['blocks']:
+                    if b_ != b: continue
+                    sts = s['stm'].get((b_, ptr_), [])
+                    for j, st in enumerate(sts):
+                        if st['op'] != 355 or not any(o.get('label') == w or (o.get('cid') == wid and o.get('label') and
+                                                      name_of(o['label']) == name_of(w)) for o in st['dst']): continue
+                        hit = (sts, j); break
+                    if hit: break
+                if hit: break
+            ck[(w, b)] = hit
+        hit = ck[(w, b)]
+        if hit is None: return None
+        sts, j = hit
         pos_of = {st['t']: i for i, st in enumerate(cur)}
-        for q, si in self._split_serves():
-            s = self.s2['serves'][si]
-            for b_, ptr_, T, sc in s['blocks']:
-                if b_ != b: continue
-                sts = s['stm'].get((b_, ptr_), [])
-                for j, st in enumerate(sts):
-                    if st['op'] != 355 or not any(o.get('label') == w or (o.get('cid') == wid and o.get('label') and
-                                                  name_of(o['label']) == name_of(w)) for o in st['dst']): continue
-                    for k in range(j - 1, -1, -1):
-                        if sts[k]['t'] in pos_of: return pos_of[sts[k]['t']] + 0.5
-                    return -0.5
-        return None
+        for k in range(j - 1, -1, -1):
+            if sts[k]['t'] in pos_of: return pos_of[sts[k]['t']] + 0.5
+        return -0.5
 
     def live_after(self, w, p, ptr, i):
         ev, lin, lout = self.web_live(w, p)
@@ -863,7 +910,7 @@ class Step2(Predict):
                 own = self._owner(p)
                 regof = lambda o: self._regof(own, o)
                 bo = [pt for pt in order if num[pt] in rbare[w]]
-                swt = {b: [dict(st, src=[dict(o, _t=st['t']) for o in st['src']], dst=[dict(o, _t=st['t']) for o in st['dst']]) for st in sts] for b, sts in sm.items()}
+                swt = _TaggedStm(sm)
                 mk = perweb_rule(wid, self._class(w), bo, swt, {}, T0, lambda st: st.get('_c'), flags=0, regof=regof)
                 for kind, pt, t in mk:
                     if kind in ('pm1', 'pm3'): mark(pt, t, True)
@@ -873,7 +920,7 @@ class Step2(Predict):
             if w in starved and not (w in rmk and os.environ.get('STEP2_RPW', '0') == '0'):
                 own = self._owner(p)
                 regof = lambda o: self._regof(own, o)
-                swt = {b: [dict(st, src=[dict(o, _t=st['t']) for o in st['src']], dst=[dict(o, _t=st['t']) for o in st['dst']]) for st in sts] for b, sts in sm.items()}
+                swt = _TaggedStm(sm)
                 carries0 = lambda st: st.get('_c') or (tw is not None and st['mk'] is not None and has(st, tw))
                 po = order
                 if os.environ.get('STEP2_PWOWN', '1') == '1' and getattr(self, '_stm_own', None):
@@ -2178,6 +2225,10 @@ class Replay2:
         self.cache = {}
         self.F = passmodel.PFn(tr)
         self._bo = {}
+        # pass window (solve --passes / --lines): step only passes lo..hi; the serves before lo and after hi keep the
+        # trace's registers and order. A delta on a piece born before lo is replayed from lo (an approximation: the
+        # passes before lo, where a raised piece could have been served earlier, are not re-stepped).
+        self.win = None
 
     def blocks_of(self, i):
         if i not in self._bo:
@@ -2202,12 +2253,17 @@ class Replay2:
         else:
             # the earliest pass a changed piece exists in (a raised piece can be served before its own worklist)
             P0 = min(self.F.born[i] for i in touched)
+        last = 1 << 20; iend = len(S)
+        if self.win:
+            lo, hi = self.win; P0 = max(P0, lo); last = hi
+            iend = next((i for i in range(len(S)) if S[i]['npass'] > hi), len(S))
         i0 = self.first.get(P0, 0)
+        if i0 >= iend: i0 = iend
         M = Step2(self.tr, self.s2, dict(E={}, dprio=dprio, dben=dben, new=[],
                                          split=[(S[i]['label'], tuple(R), P) for i, R, P in spl],
                                          block=[(S[i]['label'], r) for i, r in blk], unnote=[(S[i]['label'], w) for i, w in unn]))
         try:
-            step = M.run(1 << 20, start=i0)
+            step = M.run(last, start=i0)
         except Exception:
             step = []
         reg = {i: S[i]['reg'] for i in range(i0)}
@@ -2217,7 +2273,9 @@ class Replay2:
         used = collections.Counter()
         pos = {}
         taken = set()
-        for i in range(i0, len(S)):
+        for i in range(iend, len(S)):
+            reg[i] = S[i]['reg']; pos[i] = (1 << 21) + i
+        for i in range(i0, iend):
             lb = S[i]['label']; k = used[lb]; used[lb] += 1
             xs = by.get(lb, [])
             if k < len(xs):
@@ -2226,7 +2284,7 @@ class Replay2:
                 reg[i] = None; pos[i] = 1 << 20
         # a trace piece the stepping cut differently: the stepped piece of the same symbol whose references overlap
         # its own most (the code that would carry the register)
-        for i in range(i0, len(S)):
+        for i in range(i0, iend):
             if pos[i] != 1 << 20: continue
             mine = self.blocks_of(i)
             best = None
@@ -2431,11 +2489,39 @@ def cmd_solve(a):
                 if tt[0].get(i) != r:
                     print('  candidate-web vote %s: %s -> %s' % (tr['served'][i]['label'], tt[0].get(i), r))
             tt = ({**tt[0], **ttv[0]}, tt[1])
+    inwin = lambda i: True
+    if a.passes or a.lines:
+        inl = lambda i: True
+        if a.lines:
+            l0, l1 = (int(x) for x in a.lines.split('-')); off = DS.LINE_OFF[0]
+            # a target belongs to the region when at least half of its reference lines are in it (a long web with a
+            # reference there, e.g. faction_id, would widen the window to the whole function), or when the trace
+            # gets it wrong and it has a reference there (plan at enemy_move's L_56ed87 is a long web)
+            inl0 = lambda i: (lambda ls: ls and 2 * sum(1 for l in ls if l0 <= l + off <= l1) >= len(ls))([l for l, _ in F.S[i]['lines']])
+            anyl = lambda i: any(l0 <= l + off <= l1 for l, _ in F.S[i]['lines'])
+            bad0 = {i for i in tt[0] if tt[0][i] != F.S[i]['reg'] and anyl(i)}
+            inl = lambda i: i in bad0 or inl0(i)
+        if a.passes:
+            lo, hi = (int(x) for x in a.passes.split('-'))
+        else:
+            # the window is set by the wrong targets there (else the agreeing ones)
+            near = sorted(bad0) or [i for i in tt[0] if inl0(i)]
+            if not near: sys.exit('step2 solve: no image target has a line in %s' % a.lines)
+            lo = max(1, min(F.S[i]['npass'] for i in near) - a.margin); hi = max(F.S[i]['npass'] for i in near) + a.margin
+            print('  window: %d targets on lines %s, passes %d-%d: %s' % (len(near), a.lines, lo, hi, ', '.join(
+                '%s@%d' % (F.S[i]['label'], F.S[i]['npass']) for i in sorted(near, key=lambda i: F.S[i]['npass']))))
+        rp.win = (lo, hi)
+        inwin = lambda i: lo <= F.S[i]['npass'] <= hi and inl(i)
+        tt = ({i: r for i, r in tt[0].items() if inwin(i)},) + tuple(tt[1:])
+        print('  window passes %d-%d: %d targets (%s); serves %d-%d of %d stepped' % (lo, hi, len(tt[0]),
+              ', '.join('%s@%d %s->%s' % (F.S[i]['label'], F.S[i]['npass'], F.S[i]['reg'], r) for i, r in sorted(tt[0].items())[:12]),
+              rp.first.get(lo, 0), next((i for i, s_ in enumerate(F.S) if s_['npass'] > hi), len(F.S)), len(F.S)))
     reg0, order0 = rp(F, DS.State())
     tgt = {i: r for i, r in tt[0].items() if F.S[i]['reg'] and reg0.get(i) == F.S[i]['reg']}
     bad = [i for i in tt[0] if i not in tgt]
     xt, xwhy = ({}, {}) if os.environ.get('STEP2_XTGT', '1') == '0' else extra_targets(f, tr, tt[0])
     for i, r in sorted(xt.items()):
+        if not inwin(i): continue
         if reg0.get(i) == F.S[i]['reg']:
             tgt[i] = r
             print('  extra target %s: ours %s -> image %s (%s)' % (F.S[i]['label'], F.S[i]['reg'] or 'memory',
@@ -2509,6 +2595,12 @@ def cmd_solve(a):
                     need = DS.eff(F_, st, t) - DS.eff(F_, st, i) + (0 if F_.S[i]['key'] > F_.S[t]['key'] else 1)
                     if need > 0: out.add(('prio', i, need))
                     elif need < 0: out.add(('prio', i, need - 1))
+        if rp.win:
+            # window mode: no deltas on pieces served before the window (their registers are the trace's); a piece
+            # born earlier and served in the window takes its delta from the window's first pass on
+            ix = lambda i: i if isinstance(i, tuple) else (i,)
+            i0 = rp.first.get(rp.win[0], 0)
+            out = {m for m in out if all(not isinstance(x, int) or x >= i0 for x in ix(m[1]))}
         return sorted(out, key=repr)
     DS.moves = moves2
     # an unserved (memory) target has no base register set: involved() reads its registers' order from it, so it
@@ -2556,8 +2648,10 @@ def cmd_solve(a):
         M = Step2(tr, s2, dict(E={}, dprio=dict(st.prio), dben=dben, new=[],
                                split=[(F.S[i]['label'], tuple(R), P) for i, R, P in st.split],
                                block=[(F.S[i]['label'], r) for i, r in st.block], unnote=[(F.S[i]['label'], w) for i, w in st.unnote]))
-        step = M.run(1 << 20, start=rp.first.get(P0, 0))
-        base = Step2(tr, s2); step0 = base.run(1 << 20, start=rp.first.get(P0, 0))
+        if rp.win: P0 = max(P0, rp.win[0])
+        last = rp.win[1] if rp.win else 1 << 20
+        step = M.run(last, start=rp.first.get(P0, 0))
+        base = Step2(tr, s2); step0 = base.run(last, start=rp.first.get(P0, 0))
         ends = lambda xs: [(o['npass'], o['label'], tuple(sorted(o.get('starved') or ())), len(o.get('walk') or ())) for o in xs if o['split']]
         e0, e1 = ends(step0), ends(step)
         print('  pass ends from pass %d: no edit %d, with the set %d' % (P0, len(e0), len(e1)))
@@ -2772,6 +2866,9 @@ def main():
     v = sp.add_parser('solve'); v.add_argument('trace'); v.add_argument('corpus'); v.add_argument('addr'); v.add_argument('s2')
     v.add_argument('--kinds', default='prio,drop,split'); v.add_argument('--beam', type=int, default=12); v.add_argument('--depth', type=int, default=6)
     v.add_argument('--budget', type=float, default=300); v.add_argument('--json'); v.add_argument('--show', type=int, default=12)
+    v.add_argument('--passes', help='step only this pass window LO-HI (the rest keeps the trace); targets inside it only')
+    v.add_argument('--lines', help='targets with a source line in A-B (absolute unit lines); the pass window around them')
+    v.add_argument('--margin', type=int, default=1, help='--lines: passes added on each side of the targets\' passes')
     a = ap.parse_args()
     if a.cmd == 'trace': cmd_trace(a)
     elif a.cmd == 'check': cmd_check(a)

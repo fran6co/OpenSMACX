@@ -2382,6 +2382,17 @@ register: reversed `cmp` operands no longer vote for ours); `STEP2_XTGT=0` turns
 Replay2. "outside the targets" lists the register rows no target can carry (temp / fixed / unbound / minority), so a
 0-delta result no longer reads as "nothing left".
 
+Large functions (em r105, 2026-12-09): `solve --passes LO-HI` steps only that pass window (Replay2.win; the serves
+before and after keep the trace's registers and order, and no deltas are offered on pieces served before LO; a delta
+on a piece born before LO acts from LO on, an approximation). `--lines A-B` (absolute unit lines) keeps the targets
+the trace gets wrong with a reference there plus the agreeing ones with half their lines there, and sets the window
+to their passes +- `--margin` (default 1); with `--passes` too, the window is explicit and the lines only pick the
+targets. The window line lists the targets (`label@pass ours->image`); a region whose wrong targets span many passes
+is best split by hand into `--passes` windows. Speed: Predict.trefs reads a per-trace label index instead of every
+block record, web_live's liveness fixpoint is a predecessor worklist, and _later_reload's reload search is cached per
+(web, block); stepping enemy_move's passes 150-153 went from 137 s to 18 s with identical stepped serves (passes
+40-44, 100-105 and 150-153 compared against the old code).
+
 ## tempinv.py: step 2's `temp` rows read against the trace's regasg pass (rg r105, 2026-12-09)
 
 `tempinv.py census TRACE CORPUS [--only ..] [--json]` splits the T-web register rows (binmodel's load-and-use webs,

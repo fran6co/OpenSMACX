@@ -58,6 +58,8 @@ import truth
 ORDER = inverse.ORDER
 
 
+_BLKIX = {}   # id(trace) -> (trace, label index), PFn._blk_by_lab
+
 class PFn(inverse.Fn):
     def __init__(self, tr):
         super().__init__(tr)
@@ -1329,9 +1331,19 @@ class Predict:
         if lb in getattr(self, '_ben_new', {}): return self._ben_new[lb]
         i = self.F.lab2i.get(lb)
         if i is not None: return self.S[i]['benefit'] + self.d['dben'].get(i, 0)
-        qs = [q for q in self.F.passes if q <= p and any(lb in b['R'] for b in self.F.passes[q])]
+        # passes whose blocks reference lb, indexed once per model (the scan over every pass's blocks per call was
+        # 28 s of enemy_move's pass-56..62 step); built at the first call, after __init__'s synth blocks
+        ix = getattr(self, '_benix', None)
+        if ix is None:
+            ix = self._benix = collections.defaultdict(list)
+            for q in sorted(self.F.passes):
+                seen = set()
+                for b in self.F.passes[q]:
+                    for l in b['R']:
+                        if l not in seen: seen.add(l); ix[l].append(q)
+        qs = [q for q in ix.get(lb, ()) if q <= p]
         if not qs: return 0
-        return sum(b['ben'].get(lb, 0) for b in self.F.passes[max(qs)])
+        return sum(b['ben'].get(lb, 0) for b in self.F.passes[qs[-1]])
 
     def name(self, lb): return lb.rsplit('#', 1)[0]
 
@@ -1668,6 +1680,18 @@ class Predict:
                 return bk | self._busy.get(b, set())
         return set(self.base.get(b, set())) | self._busy.get(b, set())
 
+    def _blk_by_lab(self):
+        """label -> {pass: [(block number, refs)]} over the trace's block records (built once per trace; trefs scanned
+        every record per call, 27 ms each on enemy_move's 2900 serves)"""
+        ix = _BLKIX.get(id(self.tr))
+        if ix is None or ix[0] is not self.tr:
+            d = collections.defaultdict(lambda: collections.defaultdict(list))
+            for r in self.tr['blocks']:
+                q = int(r['npass']); n = int(r['num'])
+                for l, xs in r['refs'].items(): d[l][q].append((n, xs))
+            ix = _BLKIX[id(self.tr)] = (self.tr, d)
+        return ix[1]
+
     def trefs(self, lb, p):
         """{block: [(weight, def, opcode, line)]} of a web's references at its latest weighting before pass p (entry
         loads included); the edit's new web: the moved references, an entry load in its first block"""
@@ -1679,7 +1703,7 @@ class Predict:
         qs = sorted(q for q in self._pq.get(lb, []) if q < p) or sorted(self._pq.get(lb, []))
         if not qs: return {}
         q = qs[-1]
-        return {int(r['num']): list(r['refs'][lb]) for r in self.tr['blocks'] if int(r['npass']) == q and lb in r['refs']}
+        return {n: list(xs) for n, xs in self._blk_by_lab().get(lb, {}).get(q, ())}
 
     def store_weight(self, b, line, p):
         """BACKEND 68: a store of a constant pays 1 when its destination is in memory, 0 when it is a register

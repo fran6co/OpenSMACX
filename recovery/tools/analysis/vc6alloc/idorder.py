@@ -8,9 +8,14 @@ image's load order, and say what in the source that is (id2 r75, BACKEND "id2").
   uv run python idorder.py screen  <unit> <0xADDR> --deck D.py --want 'A<B' --scratch S --lanes 6-14 --out DIR
                                                             trace + fe (FE_SLIM=0) every variant of a deck (V = {key: [(old, new)]},
                                                             al's format): rows, and whether the traced ids give the wanted order
-  uv run python idorder.py solve   <log> --want 'A<B' [--top N] [--pairs] [--src FILE]
+  uv run python idorder.py solve   <log> --want 'A<B' [--top N] [--pairs] [--src FILE] [--grid G] [--exhaustive] [--budget S]
                                                             single (and with --pairs two) replay interventions that give
-                                                            the wanted order, cheapest first, mapped to the source
+                                                            the wanted order, cheapest first, mapped to the source.
+                                                            The decl / pre-move families (one moved web, every target
+                                                            position: 3.2 million on enemy_move, which exhausted memory
+                                                            as a list) are streamed and scanned at G positions per web
+                                                            (default 24), bisected where neighbours differ; --exhaustive
+                                                            replays every position, --budget stops and reports
 
 Facts replayed (idsim.py, BACKEND 59, 85, 102.30, 108.2, 139.11/14): constants and addresses take ids 1.. in order
 of first appearance and the sweep deletes the single-use ones; every later deletion pushes its id on a LIFO free list
@@ -299,10 +304,9 @@ def interventions(t, pairs, pre=True):
             if e.kind == 'const' or (t.name(e).startswith('__imp_')): continue
             for j in range(hi - lo):
                 if j == i or j == i + 1: continue
-                order = list(range(hi - lo)); order.pop(i); order.insert(j if j < i else j - 1, i)
                 # realisable as a dead first assignment (`x = 0;`, declaration hoisted) of a named local: only earlier, after the parameters
                 ok = bool(e.name) and e.skind == 4 and lastpar < j < i
-                yield ('decl%s %s before %s' % ('*' if ok else '', t.name(e), t.name(ents[j])), dict(PERM=(lo, hi, order), PIJ=((i, j),)), (e, ents[j], ok))
+                yield ('decl%s %s before %s' % ('*' if ok else '', t.name(e), t.name(ents[j])), dict(FB=(lo, hi), PIJ=((i, j),)), (e, ents[j], ok))
     if pre:
         for e in t.m.swept: yield ('pre drop %s' % t.name(e), dict(drop=(e.idx,)), e)
         for v in range(64): yield ('pre add const (value mod 64 = %d) first' % v, dict(extra=(64 * 1000 + v,)), None)
@@ -311,8 +315,7 @@ def interventions(t, pairs, pre=True):
             if e.swept: continue
             for j in range(len(kept)):
                 if j == i: continue
-                o = [x.idx for x in kept]; o.pop(i); o.insert(j, e.idx)
-                yield ('pre move %s to place %d (before %s)' % (t.name(e), j, t.name(kept[j]) if j < len(kept) else 'end'), dict(PREORDER=o), e)
+                yield ('pre move %s to place %d (before %s)' % (t.name(e), j, t.name(kept[j]) if j < len(kept) else 'end'), dict(PREMOVE=(i, j)), e)
 
 
 class Ghost:
@@ -356,11 +359,18 @@ def apply(t, kw):
     for n in ('EXTRA_AT', 'KEYOVR'): getattr(IS, n).clear()
     IS.SKIP.clear(); IS.ALIAS.clear(); IS.PREORDER = None
     rk = {}; sw = kw.get('SWAP'); pm = kw.get('PERM'); saved = None
+    if pm is None and 'FB' in kw:                  # decl moves: the permutation is built here (one list per replay, not per intervention)
+        lo, hi = kw['FB']; L = list(range(hi - lo))
+        for i, j in kw['PIJ']:
+            L.remove(i); L.insert(L.index(j), i)
+        pm = (lo, hi, L)
+    if 'PREMOVE' in kw:
+        i, j = kw['PREMOVE']; o = [x.idx for x in t.m.pre]; e = o.pop(i); o.insert(j, e); kw = dict(kw, PREORDER=o)
     if sw is not None: t.m.script[sw], t.m.script[sw + 1] = t.m.script[sw + 1], t.m.script[sw]
     if pm is not None:
         lo, hi, order = pm; saved = t.m.script[lo:hi]; t.m.script[lo:hi] = [saved[i] for i in order]
     for k, v in kw.items():
-        if k in ('SWAP', 'PERM', 'PIJ'): continue
+        if k in ('SWAP', 'PERM', 'PIJ', 'FB', 'PREMOVE'): continue
         if k == 'EXTRA_AT': IS.EXTRA_AT.update(v)
         elif k == 'KEYOVR': IS.KEYOVR.update(v)
         elif k == 'SKIP': IS.SKIP.update(v)
@@ -437,17 +447,80 @@ def explain(t, lab, info):
     return ''
 
 
+def family(lab, info):
+    """decl / pre-move interventions of one moved entity form a family over target positions (None: a single one)"""
+    if lab.startswith('decl'): return ('decl', info[0].idx)
+    if lab.startswith('pre move'): return ('pre move', info.idx)
+    return None
+
+
+def scan_family(t, pairs, items, grid, evalf):
+    """Evaluate a family of moves of one entity at a grid of positions and bisect wherever two neighbouring evaluated
+    positions differ (target ids, satisfied groups or realisability), instead of replaying every position (enemy_move:
+    3.2 million first-build moves). Positions between two evaluated ones with the same outcome are taken to share it:
+    a move changes the entity's id relative to the entities it passes, so the outcome is a step function of the
+    position except where an unevaluated blip sits between equal neighbours (--exhaustive replays them all)."""
+    n = len(items); memo = {}
+    def at(k):
+        if k not in memo: memo[k] = evalf(items[k])
+        return memo[k]
+    pts = sorted(set(list(range(0, n, max(1, n // grid))) + [n - 1]))
+    stack = list(zip(pts, pts[1:]))
+    while stack:
+        lo, hi = stack.pop()
+        if hi - lo < 2 or at(lo)[0] == at(hi)[0]: continue
+        mid = (lo + hi) // 2; stack += [(lo, mid), (mid, hi)]
+    ks = sorted(memo)
+    out = []                                   # (outcome, first index, last index) per run of equal outcome
+    for k in ks:
+        if out and out[-1][0][0] == memo[k][0]: out[-1][2] = k
+        else: out.append([memo[k], k, k])
+    return out, len(memo)
+
+
 def cmd_solve(t, a):
+    import time
     pairs = t.want(a.want); ok0, tot = t.check(t.base_sid, pairs)
     print('target: %s; base satisfies %d of %d groups' % (', '.join('%s<%s' % (t.name(x), t.name(y)) for x, y in pairs), ok0, tot))
-    res = []; partial = []
-    ivs = list(interventions(t, pairs, pre=not a.no_pre)) + (list(ghost_ivs(t, pairs)) if a.ghosts else [])
-    for lab, kw, info in ivs:
-        sid = apply(t, kw); ok, _ = t.check(sid, pairs)
-        if ok == tot: res.append((t.cost(sid, pairs), lab, kw, info, hash(tuple(sorted((k, v) for k, v in sid.items() if k >= 0)))))
-        elif ok > ok0: partial.append((ok, -t.cost(sid, pairs), lab, kw, info))
+    res = []; partial = []; cand = []; tg = set(x.idx for pr in pairs for x in pr)
+    t0 = time.time(); nrep = [0]; ntried = [0]; stopped = [False]
+    def evalf(it):
+        lab, kw, info = it
+        sid = apply(t, kw); nrep[0] += 1; ok, _ = t.check(sid, pairs)
+        c = t.cost(sid, pairs) if ok == tot or ok > ok0 else None
+        h = hash(tuple(sorted((k, v) for k, v in sid.items() if k >= 0))) if ok == tot else None
+        moved = any(sid.get(i) != t.base_sid.get(i) for i in tg)
+        return ((ok, c, tuple(sid.get(i) for i in sorted(tg)), lab.startswith('decl*')), h, moved)
+    def take(it, out):
+        lab, kw, info = it; (ok, c, _, _), h, moved = out
+        if ok == tot: res.append((c, lab, kw, info, h))
+        elif ok > ok0: partial.append((ok, -c, lab, kw, info))
+        if a.pairs and moved and lab.split()[0] not in ('key', 'pre', 'ghost', 'decl', 'decl*'): cand.append(it)
+    def flush(buf):
+        if not buf: return
+        ntried[0] += len(buf)
+        if a.exhaustive or len(buf) <= a.grid:
+            for it in buf: take(it, evalf(it))
+            return
+        runs, _ = scan_family(t, pairs, buf, a.grid, evalf)
+        for out, i, j in runs:
+            it = buf[i]
+            if j > i: it = (it[0] + ' (same outcome through %s)' % buf[j][0].split(' before ', 1)[-1].split(' to place ', 1)[-1], it[1], it[2])
+            take(it, out)
+    ivs = interventions(t, pairs, pre=not a.no_pre)
+    if a.ghosts: ivs = itertools.chain(ivs, ghost_ivs(t, pairs))
+    buf = []; fam = None
+    for it in ivs:
+        if a.budget and time.time() - t0 > a.budget: stopped[0] = True; break
+        f = family(it[0], it[2])
+        if f is None or f != fam: flush(buf); buf = []; fam = f
+        if f is None:
+            ntried[0] += 1; take(it, evalf(it))
+        else: buf.append(it)
+    if not stopped[0]: flush(buf)
     res.sort(key=lambda r: (r[0], r[1]))
-    print('%d interventions tried; %d give the wanted order in every group; %d in more groups than the base' % (len(ivs), len(res), len(partial)))
+    print('%d interventions covered by %d replays in %.0f s%s; %d give the wanted order in every group; %d in more groups than the base' % (
+        ntried[0], nrep[0], time.time() - t0, ' (STOPPED at --budget, the rest not tried)' if stopped[0] else '', len(res), len(partial)))
     for kind in ('pre', 'decl', 'skip', 'alias', 'swap', 'ghost', 'extra', 'key'):
         rs = [r for r in res if r[1].startswith(kind)]
         if kind == 'decl': rs.sort(key=lambda r: (not r[1].startswith('decl*'), r[0]))
@@ -465,21 +538,12 @@ def cmd_solve(t, a):
         print('partial (groups satisfied / %d):' % tot)
         for ok, c, lab, kw, info in sorted(partial, key=lambda r: (-r[0], -r[1]))[:a.top]: print('  %d  cost %-3d %s' % (ok, -c, lab))
     if a.pairs:
-        print('\ntwo interventions (each moves a target piece\'s id on its own; no key/pre/ghost):')
-        tg = set(x.idx for pr in pairs for x in pr)
-        cand = []
-        for lab, kw, info in ivs:
-            if lab.split()[0] in ('key', 'pre', 'ghost', 'decl'): continue
-            sid = apply(t, kw)
-            if any(sid.get(i) != t.base_sid.get(i) for i in tg): cand.append((lab, kw, info))
+        print('\ntwo interventions (each moves a target piece\'s id on its own; no key/pre/ghost/decl):')
         print('  %d candidates' % len(cand))
         found = []
         for (l1, k1, i1), (l2, k2, i2) in itertools.combinations(cand, 2):
             if 'PIJ' in k1 and 'PIJ' in k2:          # two first-build moves: compose them
-                lo, hi, _ = k1['PERM']; L = list(range(hi - lo))
-                for i, j in k1['PIJ'] + k2['PIJ']:
-                    L.remove(i); L.insert(L.index(j), i)
-                kw = dict(PERM=(lo, hi, L))
+                kw = dict(FB=k1['FB'], PIJ=k1['PIJ'] + k2['PIJ'])
             elif set(k1) & set(k2): continue
             else: kw = dict(k1); kw.update(k2)
             sid = apply(t, kw); ok, _ = t.check(sid, pairs)
@@ -629,6 +693,9 @@ def main():
         if n == 'solve':
             p.add_argument('--top', type=int, default=15); p.add_argument('--pairs', action='store_true'); p.add_argument('--no-pre', action='store_true')
             p.add_argument('--ghosts', action='store_true', help='also one or two extra webs made at every run start and deleted in every later deletion run')
+            p.add_argument('--grid', type=int, default=24, help='decl / pre-move families: evaluated positions per moved entity before bisecting')
+            p.add_argument('--exhaustive', action='store_true', help='replay every decl / pre-move position (millions on a large function)')
+            p.add_argument('--budget', type=float, default=0, help='stop after this many seconds and report what was tried')
     p = sub.add_parser('diff'); p.add_argument('log'); p.add_argument('other'); p.add_argument('--want')
     p.add_argument('--srca', help="A's source (lines of B are mapped to A's)"); p.add_argument('--srcb')
     p = sub.add_parser('screen'); p.add_argument('unit'); p.add_argument('addr'); p.add_argument('--deck', required=True); p.add_argument('--want', required=True)
