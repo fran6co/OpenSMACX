@@ -1984,17 +1984,19 @@ void ReportWin::draw_labs() {
     rect1_.right = frame.right - frame.left;
     if (!datalink) {
         lab_y_[0] = (rect1_.bottom - lab_height_) / 2 + y;
-        // Store order in the image is center, lower, upper.
-        lab_y_[2] = lab_height_ + lab_y_[0] + 0x10;
+        // Image stores center, lower, upper (0x499574..0x499589); the
+        // source writes [1] before [2] in both arms, as the datalink arm
+        // does (gt2 r105: 245 -> 234).
         lab_y_[1] = lab_y_[0] - lab_height_ - 0x10;
+        lab_y_[2] = lab_height_ + lab_y_[0] + 0x10;
     } else {
         // Genuine original: the Datalink host shrinks the chart height by
         // 200 on non-800-wide screens only while placing the tiers, then
         // restores it.
         if (WinScreenWidth != 800) rect1_.bottom -= 200;
         lab_y_[0] = (rect1_.bottom - lab_height_) / 2 + y;
-        lab_y_[2] = lab_height_ + lab_y_[0] + 0x10;
         lab_y_[1] = lab_y_[0] - lab_height_ - 0x10;
+        lab_y_[2] = lab_height_ + lab_y_[0] + 0x10;
         if (WinScreenWidth != 800) rect1_.bottom += 200;
     }
     {
@@ -2370,12 +2372,15 @@ void ReportWin::draw_labs() {
                     }
                     if (!datalink) {
                         strcat(StringTemp, table_text(Weapon[v_4].name));
+                        TechnologyHelpEntryKind = 0x63;
                     } else {
                         DatalinkMain.construct_id(id, 6, v_4);
                         LPSTR name = StringTable.get(Weapon[v_4].name);
                         help_create_link(StringTemp, name, id);
+                        TechnologyHelpEntryKind = 0x63;
                     }
-                    TechnologyHelpEntryKind = 0x63;
+                    // gt2 r105: the kind store sits at the end of both link arms
+                    // (slot rung 10 -> 8 changed slots).
                     TechnologyHelpEntryName = Weapon[v_4].name;
                     space();
                     paren_on();
