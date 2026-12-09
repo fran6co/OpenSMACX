@@ -5355,14 +5355,131 @@ L_56e4a4:
             && !(Vehs[veh_id].state & 0x20)
             && !((uint8_t)faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)
             && damage < 4) {
-            // `||` goto (every term jumps, guide 3.7 "Label block placement"):
-            // L_56e6a9 stays after L_56e62d's block (0x56E6A9) and the
-            // whose_territory test is the fall-through (0x56E5E0). As one
-            // `(..) != 0` test it claims the label and the airdrop body was
-            // laid here, which also merged 0x56C2D1's return into 0x56EF00's.
-            if (!near_dist || (map_loc(x, y)->bit & 0x40000))
-                goto L_56e6a9;
-            if (whose_territory(faction_id, x, y, NULL, 0) == faction_id
+            // Mac twin order (maccalldiff): the airdrop search is the
+            // then-arm and the whose_territory go_to the else-if; the
+            // stay/defend test follows both at L_56e62d.
+            if (!near_dist || (map_loc(x, y)->bit & 0x40000)) {
+                dist = drop_range(faction_id);
+                best_score = 99999;
+                best_id = -1;
+                for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
+                    if (Bases[base_id].faction_id_current != faction_id) {
+                        if (!has_treaty(faction_id, Bases[base_id].faction_id_current, 1) && has_treaty(faction_id, Bases[base_id].faction_id_current, 0xC10)
+                            && !has_fac(29, base_id, 0)
+                            && !has_project(35, Bases[base_id].faction_id_current)
+                            && veh_who(Bases[base_id].x, Bases[base_id].y) < 0) {
+                            int d = cursor_dist(Bases[base_id].x, Bases[base_id].y, x, y);
+                            if (d <= dist)
+                                goto L_56e932;
+                            if (d < best_score) {
+                                best_score = d;
+                                best_id = base_id;
+                            }
+                        }
+                    }
+                }
+                if (best_id >= 0) {
+                    base_id = best_id;
+                    best_score = 99999;
+                    for (m = 0; m < GameDataStateStorage.fields_.base_current_count_; m++) {
+                        if (Bases[m].faction_id_current == faction_id
+                            && cursor_dist(Bases[m].x, Bases[m].y, Bases[best_id].x, Bases[best_id].y) <= dist
+                            && !stack_check(veh_at(Bases[m].x, Bases[m].y), 6, 16, -1, -1)) {
+                            if (cursor_dist(Bases[m].x, Bases[m].y, x, y) <= dist)
+                                goto L_56e96b;
+                            if (region_at(Bases[m].x, Bases[m].y) == region) {
+                                int d = cursor_dist(Bases[m].x, Bases[m].y, x, y);
+                                if (d < best_score) {
+                                    best_score = d;
+                                    go_to(veh_id, 0x69, Bases[m].x, Bases[m].y);
+                                }
+                            }
+                        }
+                    }
+                    goto L_56e62d;
+L_56e932:
+                    action_airdrop(veh_id, Bases[base_id].x, Bases[base_id].y, 3);
+                    return 1;
+L_56e96b:
+                    veh_skip(veh_id);
+                    action_airdrop(veh_id, Bases[m].x, Bases[m].y, 3);
+                    return 1;
+                } else {
+                    Vehs[veh_id].order = 0;
+                    if (PlayersData[faction_id].proto_id_active[proto_id] > 1) {
+                        n = -1;           // best drop y
+                        tile_owner = -1;  // best drop x
+                        for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
+                            owner = Bases[base_id].faction_id_current;
+                            if (owner != faction_id
+                                && !(has_treaty(faction_id, owner, 1))
+                                && (has_treaty(faction_id, owner, 0xC10))
+                                && !has_fac(29, base_id, 0)
+                                && !has_project(35, Bases[base_id].faction_id_current)) {
+                                score = Bases[base_id].population_size;
+                                if (PlayersData[owner].region_base_plan[region] == 7)
+                                    score *= 3;
+                                if (PlayersData[owner].region_base_plan[region] == 8)
+                                    score *= 2;
+                                if (!PlayersData[owner].region_base_plan[region])
+                                    score /= 2;
+                                other_id = stack_fix(veh_at(Bases[base_id].x, Bases[base_id].y));
+                                if (!stack_check(other_id, 2, 4, -1, -1)) {
+                                    j = stack_check(other_id, 16, -1, -1, -1);
+                                    for (m = 0; m < 24; m++) {
+                                        tx = xrange(Bases[base_id].x + RadiusOffsetX[m + 1]);
+                                        ty = Bases[base_id].y + RadiusOffsetY[m + 1];
+                                        if (on_map(tx, ty) && !is_ocean(tx, ty)) {
+                                            int d = cursor_dist(x, y, tx, ty);
+                                            if (d <= dist) {
+                                                int who = anything_at(tx, ty);
+                                                if (who < 0 || who == faction_id) {
+                                                    cand = rnd(8, "ENEMYSTUFF") + score;
+                                                    if (who == faction_id)
+                                                        cand = cand * 3 / 4;
+                                                    if (m < 8 && j > 1)
+                                                        cand /= 2;
+                                                    if (bit_at(tx, ty) & 0x1608050)
+                                                        cand *= 2;
+                                                    if (bit_at(tx, ty) & 4)
+                                                        cand = cand * 4 / 3;
+                                                    for (i = 0; i < 8; i++) {
+                                                        int x2 = xrange(tx + VehMoveDeltaX[i]);
+                                                        int y2 = ty + VehMoveDeltaY[i];
+                                                        if (on_map(x2, y2)) {
+                                                            if (whose_territory(faction_id, x2, y2, NULL, 0) == faction_id)
+                                                                cand = 0;
+                                                            other_id = stack_fix(veh_at(x2, y2));
+                                                            if (other_id >= 0) {
+                                                                if (Vehs[other_id].faction_id == faction_id) {
+                                                                    if (has_abil(Vehs[other_id].proto_id, 0x10))
+                                                                        cand += 32;
+                                                                } else if (Vehs[other_id].faction_id == owner
+                                                                           && VehPrototypes[Vehs[other_id].proto_id].plan <= 1) {
+                                                                    cand /= 2;
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                    if (cand > best_score) {
+                                                        best_score = cand;
+                                                        tile_owner = tx;
+                                                        n = ty;
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if (on_map(tile_owner, n)) {
+                            action_airdrop(veh_id, tile_owner, n, 3);
+                            return 1;
+                        }
+                    }
+                }
+            } else if (whose_territory(faction_id, x, y, NULL, 0) == faction_id
                 && Vehs[veh_id].order != 0x18 && home_base >= 0)
                 go_to(veh_id, 0x49, Bases[home_base].x, Bases[home_base].y);
         }
@@ -5379,133 +5496,6 @@ L_56e62d:
             stay = 1;
             defend = 1;
             goto L_57708a;
-L_56e6a9:
-            // Reached only from the drop-pod test above: pick an airdrop.
-            dist = drop_range(faction_id);
-            best_score = 99999;
-            best_id = -1;
-            for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
-                if (Bases[base_id].faction_id_current != faction_id) {
-                    if (!has_treaty(faction_id, Bases[base_id].faction_id_current, 1) && has_treaty(faction_id, Bases[base_id].faction_id_current, 0xC10)
-                        && !has_fac(29, base_id, 0)
-                        && !has_project(35, Bases[base_id].faction_id_current)
-                        && veh_who(Bases[base_id].x, Bases[base_id].y) < 0) {
-                        int d = cursor_dist(Bases[base_id].x, Bases[base_id].y, x, y);
-                        if (d <= dist)
-                            goto L_56e932;
-                        if (d < best_score) {
-                            best_score = d;
-                            best_id = base_id;
-                        }
-                    }
-                }
-            }
-            if (best_id >= 0) {
-                base_id = best_id;
-                best_score = 99999;
-                for (m = 0; m < GameDataStateStorage.fields_.base_current_count_; m++) {
-                    if (Bases[m].faction_id_current == faction_id
-                        && cursor_dist(Bases[m].x, Bases[m].y, Bases[best_id].x, Bases[best_id].y) <= dist
-                        && !stack_check(veh_at(Bases[m].x, Bases[m].y), 6, 16, -1, -1)) {
-                        if (cursor_dist(Bases[m].x, Bases[m].y, x, y) <= dist)
-                            goto L_56e96b;
-                        if (region_at(Bases[m].x, Bases[m].y) == region) {
-                            int d = cursor_dist(Bases[m].x, Bases[m].y, x, y);
-                            if (d < best_score) {
-                                best_score = d;
-                                go_to(veh_id, 0x69, Bases[m].x, Bases[m].y);
-                            }
-                        }
-                    }
-                }
-                goto L_56e62d;
-L_56e932:
-                action_airdrop(veh_id, Bases[base_id].x, Bases[base_id].y, 3);
-                return 1;
-L_56e96b:
-                veh_skip(veh_id);
-                action_airdrop(veh_id, Bases[m].x, Bases[m].y, 3);
-                return 1;
-            } else {
-                Vehs[veh_id].order = 0;
-                if (PlayersData[faction_id].proto_id_active[proto_id] > 1) {
-                    n = -1;           // best drop y
-                    tile_owner = -1;  // best drop x
-                    for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
-                        owner = Bases[base_id].faction_id_current;
-                        if (owner != faction_id
-                            && !(has_treaty(faction_id, owner, 1))
-                            && (has_treaty(faction_id, owner, 0xC10))
-                            && !has_fac(29, base_id, 0)
-                            && !has_project(35, Bases[base_id].faction_id_current)) {
-                            score = Bases[base_id].population_size;
-                            if (PlayersData[owner].region_base_plan[region] == 7)
-                                score *= 3;
-                            if (PlayersData[owner].region_base_plan[region] == 8)
-                                score *= 2;
-                            if (!PlayersData[owner].region_base_plan[region])
-                                score /= 2;
-                            other_id = stack_fix(veh_at(Bases[base_id].x, Bases[base_id].y));
-                            if (!stack_check(other_id, 2, 4, -1, -1)) {
-                                j = stack_check(other_id, 16, -1, -1, -1);
-                                for (m = 0; m < 24; m++) {
-                                    tx = xrange(Bases[base_id].x + RadiusOffsetX[m + 1]);
-                                    ty = Bases[base_id].y + RadiusOffsetY[m + 1];
-                                    if (on_map(tx, ty) && !is_ocean(tx, ty)) {
-                                        int d = cursor_dist(x, y, tx, ty);
-                                        if (d <= dist) {
-                                            int who = anything_at(tx, ty);
-                                            if (who < 0 || who == faction_id) {
-                                                cand = rnd(8, "ENEMYSTUFF") + score;
-                                                if (who == faction_id)
-                                                    cand = cand * 3 / 4;
-                                                if (m < 8 && j > 1)
-                                                    cand /= 2;
-                                                if (bit_at(tx, ty) & 0x1608050)
-                                                    cand *= 2;
-                                                if (bit_at(tx, ty) & 4)
-                                                    cand = cand * 4 / 3;
-                                                for (i = 0; i < 8; i++) {
-                                                    int x2 = xrange(tx + VehMoveDeltaX[i]);
-                                                    int y2 = ty + VehMoveDeltaY[i];
-                                                    if (on_map(x2, y2)) {
-                                                        if (whose_territory(faction_id, x2, y2, NULL, 0) == faction_id)
-                                                            cand = 0;
-                                                        other_id = stack_fix(veh_at(x2, y2));
-                                                        if (other_id >= 0) {
-                                                            if (Vehs[other_id].faction_id == faction_id) {
-                                                                if (has_abil(Vehs[other_id].proto_id, 0x10))
-                                                                    cand += 32;
-                                                            } else if (Vehs[other_id].faction_id == owner
-                                                                       && VehPrototypes[Vehs[other_id].proto_id].plan <= 1) {
-                                                                cand /= 2;
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                                if (cand > best_score) {
-                                                    best_score = cand;
-                                                    tile_owner = tx;
-                                                    n = ty;
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    if (on_map(tile_owner, n)) {
-                        action_airdrop(veh_id, tile_owner, n, 3);
-                        return 1;
-                    }
-                    goto L_56e62d;
-                } else
-                    // Last site reaching L_56e62d as `if (c) {..} else goto`
-                    // (not claiming): its block stays at 0x56E62D, after the
-                    // drop-pod go_to, instead of being laid after this body.
-                    goto L_56e62d;
-            }
         }
     }
 
