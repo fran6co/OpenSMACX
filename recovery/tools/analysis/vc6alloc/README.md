@@ -2389,9 +2389,12 @@ what step2 used to file as `temp`) by the trace: `regasg` (a traced regasg tempo
 and its lever class: count / class / held / hint), `piece` (no traced temporary, bound to a served piece of its
 register: an allocator target the vote missed) and `other`. `explain ... 0xADDR` adds the source lines, the `piece`
 targets and the scheduler-shifted definition targets (`shifted_targets`: our def equal, destination masked, to a
-unique image instruction within 6 rows). `levers ... 0xADDR --out DIR [--lanes 35-38]` writes holdmove variants for
-`hold` events (the statement holding R in the image moved below the pick's statement; same block only; moves past a
-call are flagged) and screens them with fe plus register-only rows (rows equal once registers are masked). The trace
+unique image instruction within 6 rows). `levers ... 0xADDR --out DIR [--lanes 35-38]` writes statement moves per
+regasg event: holdmove (`hold`: a statement between the R-holder's last reference and the pick moves below the pick),
+freemove (`free`: our R-holder's last statement moves above the pick, or its first below), countmove+/-c (`shift`:
+a statement with c round-robin picks, c = need mod 3, crosses the temporary's statement). Same block only, never past
+continue/break/return/goto, a textual dependency check on written lvalue paths (index reads stay visible), and moves
+past a call are flagged and screens them with fe plus register-only rows (rows equal once registers are masked). The trace
 must be of the working tree; `explain`/`census` read sources at a fidelity trace's meta.json head. With STEP2_TPIECE_TGT=1, step2
 solve takes the piece and shifted targets (STEP2_TSHIFT=0 drops the shifted ones); off by default because over the
 23-function suite they are noisy in large functions (enemy_strategy 350/350 -> 342/351, battle_fight 334 -> 324 in

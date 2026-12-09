@@ -245,18 +245,7 @@ def hold_holders(res, back=8):
     code = Xo['code']
     # IL lines, not listing lines: the /FAsc listing gives a scheduled run of statements one line (on_status
     # L5515-5518 all read 5518). A candidate web takes its served piece's tuple lines, a temporary its traced line.
-    m, _ = truth.match_side(Xo, res['tr'])
-    S = res['tr']['served']
-    off = res['tr'].get('_lineoff') or 0
-    tl = {x['w']['k']: [x['line']] for x in seq if x.get('w') is not None}
-
-    def il_lines(w):
-        if w['k'] in tl:
-            return tl[w['k']]
-        i = m.get(w['k'])
-        if i is not None and S[i]['reg'] == w['reg']:
-            return [l + off for l, _ in S[i]['lines'] if l < 60000]
-        return [code.lines[j] for j in w['refs'] if j in code.lines]
+    il_lines = _il_fn(res)
     out = []
     for r in res['rows']:
         if r['kind'] != 'regasg' or not any(e[0] == 'hold' for e in r['events']):
@@ -286,32 +275,163 @@ def stmt_end(L, i):
     return None
 
 
-def gen_holdmoves(src, res):
-    """variants: each holder's last-reference statement moved to just after the pick's statement (and, as a looser
-    form, after each simple statement between them: the image may keep it live only across the pick)"""
+_KW = {'if', 'while', 'for', 'switch', 'return', 'sizeof', 'else', 'int', 'char', 'const', 'unsigned', 'this'}
+
+
+def _names(t):
+    return set(re.findall(r'[A-Za-z_]\w*', re.sub(r'//.*', '', t))) - _KW
+
+
+def _lhs(t):
+    """the written lvalue path (`frame.bottom`, `Vehs[i].x`, `odds`), spaces removed; an index's names stay apart"""
     import rrinv
+    m = rrinv.SIMPLE.match(t)
+    if not m:
+        return set()
+    lv = re.sub(r'\s+', '', m.group(2))
+    lv = re.sub(r'^(?:(?:const|unsigned|signed|int|char|short|long|BOOL|LPSTR|uint\w*|int\w*)\b\**)+', '', lv)
+    return {re.sub(r'\[[^\]]*\]', '[]', lv)}
+
+
+def _mentions(path, text):
+    """does text name the lvalue path (`frame.bottom` against `frame.top + 20`: no; against `frame.bottom`: yes)"""
+    raw = re.sub(r'\s+', '', re.sub(r'//.*', '', text))
+    t = re.sub(r'\[[^\]]*\]', '[]', raw)
+    rx = r'(?<![\w.>])' + re.escape(path) + r'(?![\w])'
+    # the collapsed form matches an indexed path; the raw form keeps index reads visible (`plan[faction_bit]`)
+    return re.search(rx, t) is not None or ('[]' not in path and re.search(rx, raw) is not None)
+
+
+def stmt_start(L, i):
+    """index of the first line of the statement that line index i belongs to"""
+    k = i
+    while k > 0:
+        t = re.sub(r'//.*', '', L[k - 1]).rstrip()
+        if not t or t.endswith((';', '{', '}', ':')) or t.lstrip().startswith('#'):
+            break
+        k -= 1
+    return k
+
+
+def move_stmt(src, i, dst):
+    """move the single-line simple statement at index i so that it sits before line index dst (dst > i: after the
+    lines i+1 .. dst-1; dst < i: before line dst). Same block only, and a loose textual dependency check: the moved
+    statement's written names must not appear in the crossed lines, nor the crossed lines' written names in it.
+    -> (variant lines, crossed calls) | None"""
+    import rrinv
+    if not rrinv.SIMPLE.match(src[i]) or dst == i or dst == i + 1:
+        return None
+    lo, hi = (i + 1, dst) if dst > i else (dst, i)
+    crossed = src[lo:hi]
+    if not crossed or any(re.search(r'[{}]|\b(continue|break|return|goto)\b', re.sub(r'//.*', '', t)) or re.match(r'\s*(case\b|default\s*:|\w+\s*:\s*$)', t)
+                          for t in crossed):
+        return None
+    me_w = _lhs(src[i])
+    cw = set().union(*[_lhs(t) for t in crossed])
+    if any(_mentions(pth, t) for pth in me_w for t in crossed) or any(_mentions(pth, src[i]) for pth in cw):
+        return None
+    calls = sorted({c for t in crossed for c in re.findall(r'([A-Za-z_]\w*)\s*\(', re.sub(r'//.*', '', t)) if c not in _KW})
+    out = list(src)
+    line = out.pop(i)
+    out.insert(dst - 1 if dst > i else dst, line)
+    return out, calls
+
+
+def _il_fn(res):
+    import truth
+    Xo, seq = res['Xo'], res['seq']
+    code = Xo['code']
+    m, _ = truth.match_side(Xo, res['tr'])
+    S = res['tr']['served']
+    off = res['tr'].get('_lineoff') or 0
+    tl = {x['w']['k']: [x['line']] for x in seq if x.get('w') is not None}
+
+    def il_lines(w):
+        if w['k'] in tl:
+            return tl[w['k']]
+        i = m.get(w['k'])
+        if i is not None and S[i]['reg'] == w['reg']:
+            return [l + off for l, _ in S[i]['lines'] if l < 60000]
+        return [code.lines[j] for j in w['refs'] if j in code.lines]
+    return il_lines
+
+
+def gen_holdmoves(src, res, back=8):
+    """statement moves per regasg event of the function (rg r105-r106):
+      hold   the image keeps R busy at the pick, ours has R free: a statement between the R-holder's last reference
+             and the pick moves below the pick's statement (the image's IL runs it later)
+      free   the image has R free, a web of ours holds R across the pick: its last-reference statement (after the
+             pick) moves above the pick's statement, or its first statement (before) moves below it
+      count  shift+1 / shift+2 (the image has one more / one fewer round-robin pick before the temporary): a simple
+             statement with c round-robin picks, c = need (mod 3), crosses the temporary's statement: from after it
+             to before it adds c picks, from before it (inside the event window) to after it removes c
+    -> (label, variant lines)"""
+    import rrinv
+    seq, Xo = res['seq'], res['Xo']
+    il_lines = _il_fn(res)
+    rrat = collections.Counter(x['line'] for x in seq if x['path'] == 'rr' and x['line'] < 60000)
     seen = set()
-    for r, R, w, ll in hold_holders(res):
-        # the holder's last IL reference may be a temporary's definition line only (its consumer is another web):
-        # every simple statement from that line up to the pick's is a candidate for the one the image runs later
-        p = r['line'] - 1
-        pe = stmt_end(src, p)
+
+    def emit(kind, i, dst, why):
+        if (i, dst) in seen or not (0 <= i < len(src)) or not (0 <= dst <= len(src)):
+            return None
+        mv = move_stmt(src, i, dst)
+        if mv is None:
+            return None
+        seen.add((i, dst))
+        out, calls = mv
+        return ('%s L%d -> %s L%d (%s)%s `%s`' % (kind, i + 1, 'after' if dst > i else 'before', dst if dst > i else dst + 1, why,
+                (' CROSSES %s: check it does not touch the moved statement' % ','.join(calls[:3])) if calls else '',
+                src[i].strip()[:50]), out)
+
+    for r, R, w, ll in hold_holders(res, back):
+        p = stmt_start(src, r['line'] - 1)
+        pe = stmt_end(src, r['line'] - 1)
         if pe is None:
             continue
         for i in range(ll - 1, p):
-            if not rrinv.SIMPLE.match(src[i]) or (i, pe) in seen:
-                continue
-            if any(re.search(r'[{}]', re.sub(r'//.*', '', src[k])) for k in range(i + 1, pe + 1)):
-                continue   # same block only: never out of an if / loop body (tut_win L2196)
-            seen.add((i, pe))
-            out = list(src)
-            line = out.pop(i)
-            out.insert(pe, line)
-            calls = sorted({c for k in range(i + 1, pe + 1) for c in re.findall(r'([A-Za-z_]\w*)\s*\(', re.sub(r'//.*', '', src[k]))
-                            if c not in ('if', 'while', 'for', 'switch', 'return', 'sizeof')})
-            yield ('holdmove L%d -> after L%d (keeps %s live across #%d L%d)%s `%s`' % (
-                i + 1, pe + 1, R, r['seq'], r['line'], (' CROSSES %s: check it does not read the moved store' % ','.join(calls[:3])) if calls else '',
-                src[i].strip()[:50]), out)
+            v = emit('holdmove', i, pe + 1, 'keeps %s live across #%d L%d' % (R, r['seq'], r['line']))
+            if v: yield v
+    for r in res['rows']:
+        if r['kind'] != 'regasg':
+            continue
+        x = seq[r['seq']]
+        lp = r['line']
+        p, pe = stmt_start(src, lp - 1), stmt_end(src, lp - 1)
+        if pe is None:
+            continue
+        for k, dt, lo, hi in r['events']:
+            if k == 'free' and dt:
+                for w in Xo['webs']:
+                    if w['reg'] != dt:
+                        continue
+                    ls = [l for l in il_lines(w) if l is not None]
+                    if not ls or not (min(ls) <= lp <= max(ls)):
+                        continue
+                    why = 'frees %s at #%d L%d' % (dt, r['seq'], lp)
+                    last = max(ls) - 1
+                    if pe < last <= pe + back:
+                        v = emit('freemove', last, p, why)
+                        if v: yield v
+                    first = min(ls) - 1
+                    if p - back <= first < p:
+                        v = emit('freemove', first, pe + 1, why)
+                        if v: yield v
+            elif k.startswith('shift'):
+                need = 1 if k == 'shift+1' else 2   # picks to add, mod 3
+                a0 = seq[lo - 1]['line'] if lo > 0 else lp - back
+                # after -> before: adds c picks before the temporary
+                for i in range(pe + 1, min(len(src), pe + 1 + back)):
+                    c = rrat.get(i + 1, 0)
+                    if c and c % 3 == need:
+                        v = emit('countmove+%d' % c, i, p, 'one more pick before #%d L%d' % (r['seq'], lp))
+                        if v: yield v
+                # inside the window, before -> after: removes c picks
+                for i in range(max(0, min(a0, lp) - 1), p):
+                    c = rrat.get(i + 1, 0)
+                    if c and (-c) % 3 == need:
+                        v = emit('countmove-%d' % c, i, pe + 1, 'one pick fewer before #%d L%d' % (r['seq'], lp))
+                        if v: yield v
 
 
 def srcline(src, ln):
@@ -447,7 +567,7 @@ def cmd_levers(a):
     for v, (n, rr) in zip(J, rows):
         v['rows'], v['regrows'] = n, rr
     json.dump(dict(unit=res['unit'], addr=addr, base=base, variants=J), open(os.path.join(a.out, 'levers.json'), 'w'), indent=1)
-    print('%08X %s base rows %s (register-only %s), %d holdmove variants' % (addr, res['sym'][:50], base[0], base[1], len(J)))
+    print('%08X %s base rows %s (register-only %s), %d move variants' % (addr, res['sym'][:50], base[0], base[1], len(J)))
     for v in sorted(J, key=lambda v: (v['rows'] is None, v['rows'] or 0)):
         print('  %s rows %-5s reg-only %-4s %s' % (v['v'], v['rows'], v['regrows'], v['label']))
 
