@@ -2203,8 +2203,8 @@ int TutWin::tut_win(GraphicWin *owner, const char *text, int x, int y,
     if (flags == 0) {
         set_ok_text(label_get(219));
     } else {
-        set_ok_text(label_get(236));
-        set_cancel_text(label_get(235));
+        set_ok_text(label_text(236));
+        set_cancel_text(label_text(235));
     }
     if (flags != 6) {
         set_loc(x, y);
