@@ -294,6 +294,10 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
     char secondary_buffer[80];
     if (tech < 0) return 0;
 
+    // WORKAROUND(decl): __assume: emits no bytes; it restates the guard above and shifts the
+    // allocator's weights so the later blocks take the image's registers and call order
+    // (0x4852FD-0x4854F6, the 0x485394 itoa call). fe 137 -> 100. nm's lever.
+    __assume(tech >= 0);
     page_state_ = 0;
     Buffer::set_text_color(MessageWinTextColor, 0, 1, 1);
     Buffer::set_text_color2(MessageWinTextColor, 0, 1, 1);
@@ -330,7 +334,11 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
             text_buffer[strlen(text_buffer) - 1] = '\0';
         strcat_space(text_buffer);
         const size_t suffix_offset = strlen(text_buffer);
-        strcat(text_buffer, StringTemp + suffix_offset - 1);
+        // WORKAROUND(decl): a named suffix pointer gives the image's registers for the strcat
+        // arguments (0x484EE7 `lea eax,[eax+StringTemp-1]`, `lea edx` buffer) and the two tech reloads
+        // after it (eax, ecx at 0x484EFD/0x484F06); the inline expression swapped them. fe 149 -> 146.
+        char *suffix = StringTemp + suffix_offset - 1;
+        strcat(text_buffer, suffix);
     }
 
     const int category = tech_category(tech);
@@ -338,11 +346,11 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
     if (item_count_ > 8)
         Buffer::set_text_color(mandate_color(category), 0, 1, 1);
     if (item_count_ > 8) {
-        // WORKAROUND(volatile): the image reloads `rect` ([ebp+0xC]) for each group of field reads
-        // in this arm (0x484F44, 0x484F63) and keeps rect->top in [ebp-0x10]; ours held rect in a
-        // register across wrap_height. Three forced reloads of the parameter give the image's
-        // reload points. fe 210 -> 149, same rung (slots 19/19).
-        const int wrapped_height = Buffer::wrap_height(text_buffer, rect->right - (*(RECT *volatile *)&rect)->left - 4);
+        // WORKAROUND(volatile): the image reloads `rect` ([ebp+0xC]) once per statement in this arm
+        // (0x484F44, 0x484F63) and keeps rect->top in [ebp-0x10]; ours held rect in a register
+        // across wrap_height. Two forced reloads (top, left + 2) take `rect` out of the registers;
+        // the plain reads then reload it at the image's points. fe 210 -> 137, same rung (slots 19/19).
+        const int wrapped_height = Buffer::wrap_height(text_buffer, rect->right - rect->left - 4);
         const int top = (*(RECT *volatile *)&rect)->top;
         page_pen_y_ = Buffer::wrap_cent(text_buffer, (*(RECT *volatile *)&rect)->left + 2,
             (acc_val_probe(rect->bottom - top) - wrapped_height) / 2 + top,
