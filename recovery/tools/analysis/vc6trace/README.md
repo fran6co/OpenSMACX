@@ -692,6 +692,7 @@ always ascending (the sparse set's node chain is walked in chain order; not read
 | hooktrace.py | one traced compile of a unit with only the hooks of a hook file (`UNIT FN HOOKFILE --tag T`), for a back-end stage outside the allocator hook table, e.g. the global CSE hash and pass-2 test (BACKEND 104.25) |
 | testwidth.py | per `test [m], K` of one function: register free at the test after allocation, split, finlower narrowing (BACKEND 46) |
 | symcreate.py | every numbered symbol record of one function with its creating line, pool and inline expansion ("Symbol numbering") |
+| canarywin.py | count windows of the AGENTS.md count canaries: per canary, the residues of extra declarations before its marker (mod 64) and of extra named locals in its body (mod 32) that keep it fe-exact (`--only`, `--axes D,L`, `--out JSON` resumes); check a declaration or header change against every canary at once |
 | NOTES.md | back-end facts (addresses, structure offsets, algorithms) behind the hooks |
 
 ## Scheduler dependence edges and heights (r102e round 9, r121e)
