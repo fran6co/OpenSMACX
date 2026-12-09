@@ -1895,7 +1895,7 @@ void MapWin::draw_map(int draw_type) {
             // Mac twin (draw_map__6MapWinFi 0x1476F0..0x147890): each arm
             // writes the rect's x pair, then the y pair, then both x are
             // wrapped in place through the rect and the rect is copied to the
-            // damage. The first wrap's in-place spelling and the second's
+            // damage. The first wrap's wrap_map_x and the second's
             // xrange give the image's jcc/jmp counts (48/25).
             // NOTE: the y pair stays shared here, unlike the Mac twin. Moving it
             // into each arm (2026-12-03) adds this, rect.top and rect.bottom
@@ -1909,14 +1909,18 @@ void MapWin::draw_map(int draw_type) {
             const int rows = rows_below_ + rows_above_;  // WORKAROUND(decl): named local, see above
             rect.bottom = rows + rect.top;
             // r53: the image's first wrap stores rect.left in every arm, the flat
-            // arm too (`mov [ebp-8],ecx; jmp`, bounds loaded in both arms), where
-            // ours joins the store (blocks 110 vs 108). All nine pairings of
-            // wrap_x_in_place / xrange / wrap_map_x give 108 or 107 blocks.
+            // arm too (`mov [ebp-8],ecx; jmp`, bounds loaded in both arms).
+            // gt r105: wrap_map_x (its flat arm returns x, a separate result
+            // web) reproduces 0x46A695..0x46A6BC exactly, blocks 108 -> 109;
+            // wrap_x_in_place coalesced x with `left` and stored it before the
+            // flat test. The second wrap's per-arm store to [ebp-0xc]
+            // (0x46A6C9, `add ebx,edx`) is still missing: the image spills
+            // rect.right and holds the top in edi.
             // r54 (BACKEND 86): per-arm means the image spilled rect.left and
             // rect.right ([ebp-8]/[ebp-0xc], reloaded for *damage); ours keeps
             // them in ecx/eax. That is register priority, not a helper spelling.
             RECT *const damage = &horizontal_damage_;
-            const int left = wrap_x_in_place(rect.left);  // WORKAROUND(decl): named local, see above
+            const int left = wrap_map_x(rect.left);  // WORKAROUND(decl): named local, see above
             rect.left = left;
             rect.right = xrange(rect.right);
             *damage = rect;
