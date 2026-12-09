@@ -25,6 +25,11 @@ stand-ins, each tagged `// WORKAROUND(<kind>): <evidence>` so the cleanup pass f
                without volatile's reloads)
   S  decl      `__assume(x != 0)` / `__assume(x >= 0)` for a parameter (body top), a scalar local (after its
                declaration), or any of them before each loop: no bytes, but it moves allocation (nm r108, draw_pie)
+  R  real      (no WORKAROUND tag) block-scope declarations of one name merged into one function-scope variable
+               (all of them, then each alone), or a block local replaced by an existing function-scope variable of
+               the same type (renamed within its block; check liveness on a hit)
+  Q  decl      `x = x;` (no code; renumbers the web) for each parameter / scalar local after its declaration, before
+               each loop and before its first use; then pairs of the best lowering Q singles (nm3 r108)
   T  temporary per call argument that is itself a call / member chain: the argument hoisted into a named local right
                before the statement (a named temporary for a value: step2 / splitcopy "copy" facts)
 Every single (1 stand-in) is screened with fe (FE_SLIM=0: the counter must be the full compile's). Then up to
@@ -370,6 +375,159 @@ def gen_S(text, loc, cap=160):
     return out[:cap]
 
 
+FORDECL = re.compile(r'\bfor\s*\(\s*((?:const\s+|unsigned\s+|signed\s+)*[A-Za-z_]\w*(?:::\w+)*)\s*(\**)\s*([A-Za-z_]\w*)\s*=')
+
+
+def scoped_decls(text, loc):
+    """single-declarator scalar locals with their brace depth (1 = function scope) and enclosing block end:
+    [dict(name, type, depth, start, end, repl, scope_end, kind)]; `repl` is the statement without its type"""
+    _, b, e, _ = loc
+    m = code_mask(text)
+    depth = [0] * (e - b + 1)
+    dd = 0
+    for i in range(b, e + 1):
+        if m[i] == '{':
+            dd += 1
+        depth[i - b] = dd
+        if m[i] == '}':
+            dd -= 1
+
+    def block_end(pos):
+        d0 = depth[pos - b]
+        for i in range(pos, e + 1):
+            if m[i] == '}' and depth[i - b] == d0:
+                return i
+        return e
+    out = []
+    for d in locals_(text, loc):
+        if len(d['decls']) != 1:
+            continue
+        spec = d['spec'].strip()
+        if set(spec.split()) & {'static', 'const', 'volatile', 'struct', 'class'}:
+            continue
+        nm, pa, pb = d['decls'][0]
+        dt = text[pa:pb]
+        if '[' in dt or '(' in m[pa:pb].split('=')[0]:
+            continue
+        mm = re.match(r'[ \t]*((?:\*[ \t]*)*)([A-Za-z_]\w*)[ \t]*(=.*)?$', dt, re.S)
+        if not mm:
+            continue
+        ty = spec + (' ' + mm.group(1).replace(' ', '').replace('\t', '') if mm.group(1).strip() else '')
+        init = mm.group(3)
+        sst = d['sstart']
+        repl = ('%s %s;' % (nm, init.strip())) if init else ''
+        out.append(dict(name=nm, type=ty, depth=depth[sst - b], start=sst, end=d['end'] + 1, repl=repl,
+                        scope_end=block_end(sst), kind='decl', line=text.count('\n', 0, sst) + 1))
+    for x in FORDECL.finditer(m, b, e):
+        ty = x.group(1).strip() + (' ' + x.group(2) if x.group(2) else '')
+        if x.group(1).strip() in KW:
+            continue
+        out.append(dict(name=x.group(3), type=ty, depth=depth[x.start() - b], start=x.start(1), end=x.end(3),
+                        repl=x.group(3), scope_end=block_end(x.start()), kind='for', line=text.count('\n', 0, x.start()) + 1))
+    return out
+
+
+def apply_edits(text, edits):
+    for a_, b_, new in sorted(edits, key=lambda t: -t[0]):
+        text = text[:a_] + new + text[b_:]
+    return text
+
+
+def gen_R(text, loc, cap=120):
+    """real source restructurings (no WORKAROUND tag; time_warp, air_power, setup_player r108): (1) every block-scope
+    declaration of one name (same type) merged into one function-scope variable (or into the function-scope variable
+    of that name and type that already exists); (2) a block local replaced by an existing function-scope variable of
+    the same type, renamed within its block"""
+    _, b, e, _ = loc
+    m = code_mask(text)
+    D = scoped_decls(text, loc)
+    top = [d for d in D if d['depth'] == 1 and d['kind'] == 'decl']
+    inner = [d for d in D if not (d['depth'] == 1 and d['kind'] == 'decl')]
+    out = []
+    groups = {}
+    for d in inner:
+        groups.setdefault((d['name'], d['type']), []).append(d)
+    ind = '    '
+    for (nm, ty), ds in groups.items():
+        same = [t for t in top if t['name'] == nm]
+        if same and same[0]['type'] != ty:
+            continue
+        clash = [d for d in inner if d['name'] == nm and d['type'] != ty]
+        if clash:
+            continue
+        sets = [ds] + ([[d] for d in ds] if len(ds) > 1 else [])
+        for k, S_ in enumerate(sets):
+            edits = [(d['start'], d['end'], d['repl']) for d in S_]
+            if not same:
+                prior = [t for t in top if t['end'] <= S_[0]['start']]
+                at = prior[-1]['end'] if prior else b + 1
+                edits.append((at, at, '\n%s%s %s;' % (ind, ty, nm)))
+            t2 = apply_edits(text, edits)
+            what = 'all %d' % len(S_) if k == 0 else 'line %d' % S_[0]['line']
+            out.append(mk('R:merge:%s:%s' % (nm, 'all' if k == 0 else S_[0]['line']), 'real',
+                          'merge %s %s (%s) into function scope%s' % (ty, nm, what, ' (existing)' if same else ''), t2))
+    for d in inner:
+        for t in top:
+            if t['type'] != d['type'] or t['name'] == d['name'] or t['end'] > d['start']:
+                continue
+            if any(x['name'] == t['name'] and x is not t for x in D):
+                continue
+            edits = [(d['start'], d['end'], d['repl'].replace(d['name'], t['name'], 1))]
+            for r in re.finditer(r'(?<![\w.>:])%s\b' % re.escape(d['name']), m[d['end']:d['scope_end']]):
+                p0 = d['end'] + r.start()
+                edits.append((p0, p0 + len(d['name']), t['name']))
+            out.append(mk('R:reuse:%s->%s@%d' % (d['name'], t['name'], d['line']), 'real',
+                          'block local %s (line %d) reuses function-scope %s %s; check liveness' % (d['name'], d['line'], t['type'], t['name']),
+                          apply_edits(text, edits)))
+    return out[:cap]
+
+
+def gen_Q(text, loc, cap=400):
+    """`x = x;` dead self-assignments (no code, but they renumber the local's web; nm3 r108: time_warp 7 -> 3, go_to
+    25 -> 23) for every parameter and scalar local at three points: right after the declarations (a parameter: after
+    the function-scope declaration run; a local: after its own declaration), before each loop, and before the
+    statement of its first use. Each candidate carries its edit (`edit`) so pairs can be composed."""
+    _, b, e, _ = loc
+    m = code_mask(text)
+    ps = param_names(text, loc)
+    D = [d for d in scoped_decls(text, loc) if d['kind'] == 'decl']
+    top = [d for d in D if d['depth'] == 1]
+    lead_end = b + 1
+    for d in sorted(top, key=lambda d: d['start']):   # the leading declaration run
+        if m[lead_end:d['start']].strip() == '':
+            lead_end = d['end']
+        else:
+            break
+    names = [(nm, lead_end) for nm in ps] + [(d['name'], d['end']) for d in D]
+    loops = [x.start() for x in re.finditer(r'(?m)^[ \t]*(for|while|do)\b', m[:e]) if x.start() > b]
+
+    def stmt_start(pos):
+        ls = line_start(text, pos)
+        prev = m[:ls].rstrip()
+        return ls if prev and prev[-1] in ';{}' and not re.match(r'\s*(else|case|default)\b', m[ls:pos]) else None
+    sites = []
+    seen = set()
+    for nm, after in names:
+        if nm in seen:
+            continue   # one web per name: its first declaration
+        seen.add(nm)
+        sites.append((after, nm, 'decl', True))
+        for lp in loops:
+            if lp > after:
+                sites.append((lp, nm, 'loop@%d' % (text.count('\n', 0, lp) + 1), False))
+        for r in re.finditer(r'(?<![\w.>:])%s\b' % re.escape(nm), m[after:e]):
+            ss = stmt_start(after + r.start())
+            if ss is not None and ss >= after:
+                sites.append((ss, nm, 'use@%d' % (text.count('\n', 0, ss) + 1), False))
+                break
+    out = []
+    for at, nm, where, inline in sites:
+        stmt = '%s = %s; // WORKAROUND(decl): dead self-assignment renumbers the web of `%s`; standin.py Q axis.' % (nm, nm, nm)
+        ins = ('\n' + '    ' + stmt) if inline else (indent_of(text, at) + stmt + '\n')
+        out.append(dict(mk('Q:%s@%s' % (nm, where), 'decl', 'x = x: %s at %s' % (nm, where), text[:at] + ins + text[at:]), edit=(at, at, ins)))
+    return out[:cap]
+
+
 def demangle(name):
     """'?f@C@@...' -> ('f', 'C'), '?f@@...' -> ('f', None), '_f' -> ('f', None)"""
     m = re.match(r'\?([A-Za-z_]\w*)@(?:([A-Za-z_]\w*)@)?@', name)
@@ -646,10 +804,14 @@ def build_deck(unit, addr, text, axes, path):
             deck += gen_A(text, loc)
         elif ax == 'S':
             deck += gen_S(text, loc)
+        elif ax == 'R':
+            deck += gen_R(text, loc)
+        elif ax == 'Q':
+            deck += gen_Q(text, loc)
     return deck, loc, (dict(more_img), dict(more_ours))
 
 
-def run_one(unit, addr, out, axes='D,L,V,N,F,T', combine=3, jobs=4, log=print):
+def run_one(unit, addr, out, axes='D,L,V,N,F,T', combine=3, jobs=4, log=print, pair_top=8):
     unit = unit if unit.startswith('src/') else 'src/' + unit
     path = R + '/' + unit
     text = open(path, encoding='latin-1').read()
@@ -686,6 +848,22 @@ def run_one(unit, addr, out, axes='D,L,V,N,F,T', combine=3, jobs=4, log=print):
             for c in cdeck:
                 byk[c['key']] = c
             hits += [k for k, v in S2.items() if v[1]]
+    # pairs of the best Q singles (self-assignments compose: each carries its edit)
+    if not hits and any(c.get('edit') for c in deck):
+        bq = sorted((k for k, v in S.items() if k.startswith('Q:') and 0 <= v[0] < base[0]), key=lambda k: S[k][0])[:pair_top]
+        pdeck = []
+        for i in range(len(bq)):
+            for j in range(i + 1, len(bq)):
+                a1, a2 = byk[bq[i]], byk[bq[j]]
+                pdeck.append(dict(key='%s+%s' % (bq[i], bq[j]), kind='decl', evidence='%s + %s' % (a1['evidence'], a2['evidence']),
+                                  text=apply_edits(text, [a1['edit'], a2['edit']])))
+        if pdeck:
+            log('   Q pairs %d on %s' % (len(pdeck), bq), flush=True)
+            S3 = screen(unit, addr, pdeck, jobs)
+            res['combos'].update({k: v[0] for k, v in S3.items()})
+            for c in pdeck:
+                byk[c['key']] = c
+            hits += [k for k, v in S3.items() if v[1]]
     # the best variants that lower rows, kept as files (autoloop's standin generator checks them like other levers)
     allr = dict(res['singles'], **res['combos'])
     res['best'] = []
@@ -736,7 +914,7 @@ def main():
     ap.add_argument('a1')
     ap.add_argument('a2')
     ap.add_argument('--out', default=R + '/build/recovery/standin')
-    ap.add_argument('--axes', default='D,L,V,A,N,F,T')
+    ap.add_argument('--axes', default='D,L,V,A,N,F,T,R')
     ap.add_argument('--combine', type=int, default=3)
     ap.add_argument('--jobs', type=int, default=int(os.environ.get('FE_JOBS', '4')))
     ap.add_argument('--max-rows', type=int, default=10 ** 9)

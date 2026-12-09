@@ -160,7 +160,7 @@ def main():
             continue
         rp = '%s/%s.json' % (out, x['addr'])
         if os.path.exists(rp):
-            hits += [h for h in json.load(open(rp)) if h.get('verdict')]
+            hits += [dict(h, addr=x['addr'], sym=x['sym']) for h in json.load(open(rp)) if h.get('verdict')]
             continue
         addr = int(x['addr'], 16)
         cs = candidates(x['unit'], addr)[:a.cap]
