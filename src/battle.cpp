@@ -3329,10 +3329,13 @@ L_50835D:
                 } else {
                     // 0x5086A2: `100 - pct` is computed into eax before
                     // proto_power's plan test, unlike the bunker arm at 0x508712:
-                    // its own statement (inline it is evaluated after the test)
-                    int spared = 100 - (get_triad(def_id) == TRIAD_LAND
-                                            ? Rules.max_pct_dmg_art_vs_units_open
-                                            : Rules.max_pct_dmg_art_vs_units_sea);
+                    // its own statement (inline it is evaluated after the test).
+                    // 0x5086AA: `mov eax,0x64` sits before the triad branch, so each
+                    // arm subtracts its own percentage and VC6 merges the two `100 -`
+                    // (with `100 - (c ? a : b)` the constant is loaded after the join)
+                    int spared = (get_triad(def_id) == TRIAD_LAND
+                                            ? 100 - Rules.max_pct_dmg_art_vs_units_open
+                                            : 100 - Rules.max_pct_dmg_art_vs_units_sea);
                     keep = (proto_power(def_id) * spared + 99) / 100;
                 }
                 // 0x50876A: each arm divides; VC6 tail-merges only the division (the image's
