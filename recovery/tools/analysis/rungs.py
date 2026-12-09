@@ -423,6 +423,12 @@ def worker(unit, pfx):
         if rec is None:
             continue
         rec['claimed'] = 'BYTE_EXACT' in m.group(2)
+        # gt r105: a declared post-link image patch inside the span (RECOVERY_IMAGE_PATCH; recover measure masks
+        # it, as census.py does): its rows are the patch, not a source requirement
+        span = re.match(r'// ORIGINAL: 0x[0-9A-F]{8} \S+ 0x([0-9A-Fa-f]+)-0x([0-9A-Fa-f]+)', m.group(0))
+        lo, hi = int(span.group(1), 16), int(span.group(2), 16)
+        rec['patch'] = next(('%x-%x' % (int(q.group(1), 16), int(q.group(2), 16)) for q in re.finditer(
+            r'//\s*RECOVERY_IMAGE_PATCH: v1 (0x[0-9A-Fa-f]+) (0x[0-9A-Fa-f]+)', text) if lo <= int(q.group(1), 16) < hi), None)
         rec['canary'] = addr in CANARIES
         out.append(rec)
     need = [r for r in out if r.get('rung') == 4 and r['layout'].get('first')]
@@ -585,9 +591,12 @@ def main():
     out = ['rungs.py: %d markers, %d fe-exact, %d not exact, %d unmeasured' % (
         len(allr), sum(1 for r in allr if r.get('exact')), len(bad), sum(1 for r in allr if 'error' in r))]
     out.append('')
+    pat = [r for r in bad if r.get('patch')]
+    bad = [r for r in bad if not r.get('patch')]
     table([r for r in bad if not r['claimed']], 'non-exact functions (no BYTE_EXACT claim)', out)
     table([r for r in bad if r['canary']], 'count-sensitive canaries (AGENTS.md list) that are not fe-exact', out)
     table([r for r in bad if r['claimed'] and not r['canary']], 'broken claims (BYTE_EXACT marker, not fe-exact; includes the markers fe cannot measure in their own unit)', out)
+    table(pat, 'declared image patches (RECOVERY_IMAGE_PATCH in the span; recover measure masks them, not source work)', out)
     for r in allr:
         if 'error' in r:
             out.append('UNMEASURED %s %s %s %s' % (r.get('addr', ''), r['unit'], r.get('sym', ''), r['error'][:100]))
