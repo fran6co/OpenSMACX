@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""canarywin.py [--only NAME,..] [--axes D,L] [--out JSON] : count windows of the AGENTS.md count-sensitive canaries.
+"""canarywin.py [--only NAME,..] [--addrs 0xA,0xB] [--axes D,L] [--out JSON] : count windows of the AGENTS.md count-sensitive canaries.
 
 For each canary (name + address parsed from AGENTS.md "Measured members"; unit found by its ORIGINAL marker) two
 sweeps, each one fe deck (FE_SLIM=0, lanes FE_PFX_BASE.., FE_JOBS):
@@ -38,9 +38,11 @@ def ivals(xs):
         else: out.append([x, x])
     return ' '.join('%d' % a if a == b else '%d-%d' % (a, b) for a, b in out) or '-'
 ap = argparse.ArgumentParser(); ap.add_argument('--only'); ap.add_argument('--axes', default='D,L'); ap.add_argument('--out')
+ap.add_argument('--addrs', help='screen these functions (comma list of 0x addresses) instead of the AGENTS.md canaries')
 a = ap.parse_args()
+targets = [(x.strip(), x.strip()) for x in a.addrs.split(',')] if a.addrs else canaries()
 res = json.load(open(a.out)) if a.out and os.path.exists(a.out) else {}
-for name, addr in canaries():
+for name, addr in targets:
     if a.only and not any(o in name or o.lower() == addr.lower() for o in a.only.split(',')): continue
     unit, s, m = locate(addr)
     if not unit: print('%-36s %s no marker' % (name, addr)); continue
@@ -51,11 +53,17 @@ for name, addr in canaries():
         if ax in r: continue
         if ax == 'D':
             deck = [(n, s[:m] + ''.join('void FeCwDecl%d();\n' % i for i in range(n)) + s[m:]) for n in range(64)]
+        elif ax == 'T':
+            t = [mm.end() for mm in re.finditer(r'^#include[^\n]*\n', s[:m], re.M)]
+            t = t[-1] if t else 0
+            deck = [(n, s[:t] + ''.join('void FeCwDecl%d();\n' % i for i in range(n)) + s[t:]) for n in range(64)]
         else:
             b = body_open(s, m)
             deck = [(n, s[:b] + '\n' + ''.join('    int fecw%d = 0; (void)fecw%d;\n' % (i, i) for i in range(n)) + s[b:]) for n in range(32)]
         out = perm.run_deck(unit, addr, deck)
         r[ax] = {'exact': sorted(k for w, d, ex, k in out if ex), 'diff': {str(k): d for w, d, ex, k in out}}
         if a.out: json.dump(res, open(a.out, 'w'), indent=0)
-    print('%-34s %s %-28s D(mod64): %-22s L(mod32): %s' % (name[:34], addr, unit, ivals(r.get('D', {}).get('exact', [])),
-          ivals(r.get('L', {}).get('exact', []))), flush=True)
+    mn = lambda ax: min(r[ax]['diff'].values()) if ax in r and r[ax]['diff'] else '-'
+    print('%-34s %s %-28s base %s D(mod64): %-22s min %-4s L(mod32): %-14s min %s' % (name[:34], addr, unit,
+          r.get('D', {}).get('diff', {}).get('0', '-'), ivals(r.get('D', {}).get('exact', [])), mn('D'),
+          ivals(r.get('L', {}).get('exact', [])), mn('L')), flush=True)
