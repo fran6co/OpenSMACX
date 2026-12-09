@@ -2438,7 +2438,8 @@ tailcopy, GIV (loop-reduce) for rowctr; a compound tail and rowctr's conditional
 dslevers no-trace mode: `levers UNIT 0xADDR [--facts FILE|JSON] --wide .. --lane N` (no deltas; facts from any model:
 {kind: prio- | prio+ | apart | block | drop | count- | count+ | order | layout | wide, names, lines, own, label, text});
 `agree DIR vNNN ..` measures image-target agreement of any lever dir from a traced compile.
-autoloop.py drives them per census function through its generator list (ds, wide, slot, focus, rrinv, prinv, step2).
+autoloop.py drives them per census function through its generator list (ds, wide, slot, focus, rrinv, prinv, step2,
+standin: marked stand-ins from `analysis/standin.py`, sg r108).
 
 ## `step2.py solve --target`: explicit targets (gt r105 s2x.py, folded into step2 by em r105, 2026-12-09)
 

@@ -18,6 +18,9 @@ equivalence verdict):
   prinv  the first priority inversion (census ri.first: the piece and the pieces it must beat) -> prinv.py one-block
          levers -> dslevers facts on those blocks' lines (+cand / -cand / +ref / -ref / kind / depth)
   step2  passmodel step-2 solve (G1 rows: pass ends / re-splits) -> a deltasearch-format delta set -> dslevers
+  standin  marked stand-ins, not faithful spellings (standin.py: D/L declaration counts, volatile locals, noinline /
+         __forceinline twins, named temporaries; each tagged WORKAROUND(<kind>)); its fe-exact hits come pre-checked
+         (whole unit, relchk) and are listed with equiv STANDIN
 A generator that does not apply to a function (no delta set, no slot facts, no rr event ..) yields nothing.
 
 Every generator's best --top variants that lower rows, and up to --rung-probe that do not, go through the checks a
@@ -373,11 +376,37 @@ def gen_focus(ctx):
     return dsl_pipeline(ctx, d, ['--facts', d + '/facts.json', '--radius', '2'])
 
 
+def gen_standin(ctx):
+    """marked stand-ins (standin.py: D/L declaration counts, volatile locals, noinline / __forceinline twins, named
+    temporaries): an fe exact hit already passed standin's own whole-unit and relchk checks; the best variants that
+    lower rows go through the checks below like any lever"""
+    a, lo = ctx['a'], ctx['lo']
+    lo_, hi_ = map(int, a.lanes.split('-'))
+    d = ctx['W'] + '/standin'
+    os.makedirs(d, exist_ok=True)
+    rc, out = run(['uv', 'run', 'python', A + '/standin.py', 'run', ctx['unit'], '0x' + ctx['addr'], '--out', d, '--axes', a.standin_axes,
+                   '--jobs', str(hi_ - lo_ + 1)], lo, 7200)
+    open(d + '/standin.log', 'w').write(out)
+    try:
+        res = json.load(open('%s/%s/result.json' % (d, ctx['addr'])))
+    except (OSError, ValueError):
+        return []
+    S = [dict(variant=os.path.relpath(h['diff'][:-5] + '.cpp', R), rows=0, construct='%s %s' % (h['kind'], h['key']),
+              equiv=['STANDIN', h['evidence']]) for h in res.get('hits', ())]
+    S += [dict(variant=os.path.relpath(b['path'], R), rows=b['rows'], construct='%s %s' % (b['kind'], b['key']),
+               equiv=['STANDIN', b['evidence']]) for b in res.get('best', ())]
+    if not S or res.get('base') is None:
+        return []
+    json.dump(dict(rows=res['base'], source='standin.py'), open(d + '/levers.json', 'w'), indent=1)
+    json.dump(S, open(d + '/screen.json', 'w'), indent=1)
+    return [d]
+
+
 # where each generator leaves its lever dir under OUT/<addr> (--recheck)
-GEN_DIRS = [('ds', 'lv'), ('wide', 'wide'), ('slot', 'slot'), ('focus', 'focus'), ('rrinv', 'rr'), ('prinv', 'prinv'), ('step2', 'step2/lv')]
+GEN_DIRS = [('ds', 'lv'), ('wide', 'wide'), ('slot', 'slot'), ('focus', 'focus'), ('rrinv', 'rr'), ('prinv', 'prinv'), ('step2', 'step2/lv'), ('standin', 'standin')]
 
 GENERATORS = [('ds', gen_ds), ('wide', gen_wide), ('slot', gen_slot), ('focus', gen_focus), ('rrinv', gen_rrinv), ('prinv', gen_prinv),
-              ('step2', gen_step2)]
+              ('step2', gen_step2), ('standin', gen_standin)]
 
 
 # ------------------------------------------------------------------------------------------------ checks + ranking
@@ -486,6 +515,7 @@ def main():
     ap.add_argument('--recipes', default='recipes', help='constructs of the wide generator (dslevers --wide)')
     ap.add_argument('--pad-max-lines', type=int, default=300, help='padsweep only in functions up to this many lines')
     ap.add_argument('--step2-budget', type=int, default=300)
+    ap.add_argument('--standin-axes', default='D,L,V,A,N,F,T', help='standin generator axes (standin.py --axes)')
     ap.add_argument('--no-agree', action='store_true', help='skip the traced image-target agreement of checked candidates')
     ap.add_argument('--recheck', action='store_true', help='rerun only the checks on the lever dirs already in OUT (after a '
                     'check or ranking change; the generators are not rerun)')

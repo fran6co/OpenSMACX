@@ -173,6 +173,25 @@ an explicit `--pfx` is only needed to pick another lane.
   declarations and bisects to the ones the tie follows (`DECLPAD_STEP=2` halves the compiles); `who OUT.jsonl WHO.jsonl` runs
   it for every moving function. `padfree PF.jsonl [unit ...]` is the top sweep with the unit's CANARY-PADS / HEADER-PADS blocks
   emptied and `common OUT.jsonl PF.jsonl` asks whether one shift serves every unit (2026-11-19: no).
+- `analysis/standin.py run <unit> <0xADDR> [--axes D,P,L,V,A,N,F,T] [--out DIR] [--combine 3] [--jobs N]` /
+  `tree FEALL.json OUTDIR [--only ..] [--skip ..] [--max-rows N]` / `list <unit> <0xADDR>` (sg r108, 2026-12-09) marked
+  stand-in search (AGENTS.md "byte-exact first, workarounds allowed"): every candidate carries `// WORKAROUND(<kind>):`.
+  Axes: D 1..63 prototypes before the marker, P 1..63 after the last #include (symbol counter, period 64), L 1..31 dead
+  locals (locals pool, period 32), V `volatile` on one local declarator (multi-declarator lines split), A `(void)&x`
+  address-taken local, N one call site through `(*&f)` / `(obj->*&C::f)` for callees the image calls more than ours
+  (callees.py), F a `__forceinline` twin of a same-unit free callee ours calls more than the image, T one call argument
+  hoisted into a named temporary of its probed type (one compile with C2440 probes names every argument's type). fe
+  screen with FE_SLIM=0; the best non-pad singles are combined with the D and L sweeps; an fe-exact hit is accepted only
+  when a whole-unit fe pass loses no exact function (AGENTS.md canaries listed, not failures) and relchk adds no hit.
+  Writes OUT/<addr>/result.json, hit_*.cpp/.diff/.summary, best_*.cpp. autoloop.py runs it as its `standin` generator.
+  2026-12-09 first tree pass over the 50 non-exact functions: see the r108 sg notes.
+- `analysis/hdrtype.py run FEALL.json OUT [--lanes 4-7] [--only ..] [--max-rows N] [--cap 120]` / `list <unit> <0xADDR>`
+  (sg r108) header field-type screen: each scalar member (indented header declaration) a non-exact function touches
+  (`->f` / `.f`) gets the other signedness at the same width (int <-> unsigned int, int32_t <-> uint32_t, int16_t <->
+  uint16_t, uint8_t <-> int8_t, char <-> unsigned char, DWORD/BOOL/BYTE/WORD ..). Compiled in a private shadow copy of
+  src/ per lane (OUT/shadow<lane>; the checkout is never edited); a candidate that lowers the function's rows gets a
+  whole-tree `feall.py --all --root SHADOW` against the shadow's base (GAINED / LOST). Globals are left alone (their
+  type is mangled). OUT/hits.md, per-candidate header diffs.
 - `analysis/spellsweep.py <unit> <addr> [--write] [--rules ...] [--pairs]` raw-vs-helper screen of one function for the
   invented budget-only helpers (is_human, is_alive, is_alien_faction, map_tiles(), MapAbstract(); `table_fn`/`table_raw`
   for table_text against StringTable.get): every site alone, all sites, then greedy (`--pairs`: then opposite toggles
