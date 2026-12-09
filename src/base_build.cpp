@@ -271,9 +271,9 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     // WORKAROUND(decl): a dead self-assignment (no code) renumbers need's web; fixes 0x4FCCE3 and the
     // 0x4FF0BF..0x4FF16A block (fe 1601 -> 1578, relchk 0). The original's first mention of need is unknown.
     need = need;
-    // WORKAROUND(decl): counter-class: any of ~20 l_* locals works; a second dead self-assignment fixes
-    // the jump targets at 0x4F9C1E/0x4F9C2B/0x4F9C3E and the loads at 0x4F9E8F/0x4F9FD3 (fe 1578 -> 1571, relchk 0).
-    l_58 = l_58;
+    // WORKAROUND(decl): counter-class: any of l_100/l_30/l_38/l_c0/l_e8/l_f8 works; a second dead self-assignment
+    // fixes the jump targets at 0x4F9C1E/0x4F9C2B/0x4F9C3E and the loads at 0x4F9E8F/0x4F9FD3 (relchk 0).
+    l_100 = l_100;
     if (base_id < 0) {
         l_108 = 1;
         base_id = (base_id + 1 >= 0) ? base_id + 1 : -1 - base_id;
@@ -3076,8 +3076,10 @@ L_4fe99d:
             && (BaseCurrent->assimilation_turns_left || !l_140)) {
             value = range((8 - BaseCurrent->drone_total) * 2 - BaseCurrent->population_size / 2,
                           1, 16);
+            bonus = l_30;  // arm-order lever (gt2): the store at the end of both arms, tail-merged
+        } else {
+            bonus = l_30;
         }
-        bonus = l_30;
         break;
 
     case FAC_ROBOTIC_ASSEMBLY_PLANT:
