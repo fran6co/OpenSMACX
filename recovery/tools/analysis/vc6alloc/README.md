@@ -2425,3 +2425,9 @@ dslevers no-trace mode: `levers UNIT 0xADDR [--facts FILE|JSON] --wide .. --lane
 {kind: prio- | prio+ | apart | block | drop | count- | count+ | order | layout | wide, names, lines, own, label, text});
 `agree DIR vNNN ..` measures image-target agreement of any lever dir from a traced compile.
 autoloop.py drives them per census function through its generator list (ds, wide, slot, focus, rrinv, prinv, step2).
+
+## s2x.py: explicit targets for `step2.py solve` (gt r105, 2026-12-09)
+
+`S2X_TGT=IDX:REG|mem[,...] s2x.py solve TRACE_DIR CORPUS_DIR 0xADDR S2.pkl [options]` runs step2 solve with extra
+targets by served index. Use it where the image side is an immediate (an unserved constant piece), which the vote
+never targets. TexHeap::configure: `S2X_TGT=35:mem` -> 22/22 with one delta, `drop const 0#3` (benefit 1 -> <= 0).
