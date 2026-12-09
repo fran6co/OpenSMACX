@@ -4,7 +4,12 @@ order: number (+0x1c), pool kind, IL line, phase (read = before the function gat
 and later), name; inline call sites and free-list returns interleaved. README "Symbol numbering".
 
   symcreate.py LOG [--fn NAME] [--out F] [--expansions]          read a log traced with HOOKS
-  symcreate.py --run S UNIT ADDR [--tag T] [--fn NAME] [...]     trace with vc6trace.py first (VC6TRACE_LANE, scratch S)
+  symcreate.py --run S UNIT ADDR [--src ALT] [--tag T] [--fn NAME] [...]
+                                                                 trace with vc6trace.py first (VC6TRACE_LANE, scratch S)
+
+--src ALT traces ALT instead of the unit. ALT is compiled with the include paths of the checkout it lives in: a file
+inside another checkout (a worktree) is traced by that checkout's own vc6trace.py, because this tree's include path
+plus ALT's directory would bring two copies of the headers (C2084 redefinitions in vc6_compat.h).
 
 Line = IL line word [M+ac360] = source line - first line of the function + 1 (inline bodies count from their own
 first line). --expansions prints one row per inline call site: callee and the numbers its expansion took."""
@@ -19,12 +24,24 @@ HOOKS = ['alk 2677 a ecx [M+ac360]',               # allocator entry: pool kind 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('log', nargs='?'); ap.add_argument('--run', nargs=3, metavar=('S', 'UNIT', 'ADDR'))
-    ap.add_argument('--tag', default='symc'); ap.add_argument('--fn'); ap.add_argument('--out')
+    ap.add_argument('--tag', default='symc'); ap.add_argument('--fn'); ap.add_argument('--out'); ap.add_argument('--src')
     ap.add_argument('--expansions', action='store_true')
     a = ap.parse_args()
     if a.run:
         S, unit, addr = a.run
-        cmd = [sys.executable, os.path.join(HERE, 'vc6trace.py'), S, unit, addr, '--tag', a.tag]
+        tracer = os.path.join(HERE, 'vc6trace.py')
+        if a.src:
+            src = os.path.abspath(a.src); tree = os.path.dirname(src)
+            while tree != '/' and not os.path.exists(os.path.join(tree, 'recovery/tools/analysis/vc6trace/vc6trace.py')):
+                tree = os.path.dirname(tree)
+            own = os.path.join(tree, 'recovery/tools/analysis/vc6trace/vc6trace.py')
+            if tree != '/' and os.path.join(tree, unit) == src:
+                tracer = own; src = None          # the checkout's own unit: no --src needed
+            elif tree != '/':
+                tracer = own
+        else:
+            src = None
+        cmd = [sys.executable, tracer, S, unit, addr, '--tag', a.tag] + (['--src', src] if src else [])
         for h in HOOKS: cmd += ['--hook', h]
         subprocess.run(cmd, stdout=subprocess.DEVNULL, check=True)
         a.log = os.path.join(S, 'trace', a.tag + '.log')

@@ -2217,6 +2217,12 @@ gone references carry no instruction, so a source change can drop them without t
 needs many more references (draw_expenses `_energy_cost` 2 -> 11) says the symbol is in memory in the image where
 ours holds it in a register: a register-rung fact, not a slot edit. See BACKEND §101.1.
 
+**`spgreedy.py` (nm r105).** `spgreedy.py LOG ASM FE FSYM [--steps N]` takes spwhatif's inputs and applies the best
+single walk move repeatedly, printing each step (symbol, count, the symbol it now precedes) with the moves and
+inversions left. Use it when `spwhatif what` finds no single move that clears a membership move: the sequence shows
+which founder has to be walked earlier for a later symbol to join its slot (probe: `_found` before sym23 is the step
+that lets `_arm`/sym30 leave local_4c's slot; 17 -> 9 moves in five steps). About 4 minutes on a 150-symbol frame.
+
 **Parameter homes and count differences (w7b r1, BACKEND 101.5).** `need` now binds locals and spill homes
 that share a parameter's home (they are resolved to the listing's positive offset before `bind`; `N+[ebp]` operands
 bind like `-N+[ebp]`), and matches parameter slots for membership moves (frame order stays on locals). It then
