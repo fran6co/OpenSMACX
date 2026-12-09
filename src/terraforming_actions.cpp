@@ -221,7 +221,7 @@ extern int TerraformingActionsExternPad47;
 extern int TerraformingActionsExternPad48;
 #include "vector.h"  // VOX_VectAdd operates on actual three-float arrays.
 
-extern void __cdecl unspot_stack(int veh_id);
+extern void __cdecl unspot_stack(int veh_id);  // WORKAROUND(decl): unit-counter residue for action_give
 
 
 /*

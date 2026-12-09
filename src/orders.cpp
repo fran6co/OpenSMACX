@@ -71,7 +71,7 @@
 #include <mmsystem.h>
 #include "designwin.h" // Crawler animation advances while the design window is visible.
 
-extern void __cdecl unspot_stack(int veh_id);
+extern void __cdecl unspot_stack(int veh_id);  // WORKAROUND(decl): unit-counter residue for order_veh (rows, not exact)
 
 /*
 Purpose: Calculate the movement penalty/cost.
@@ -385,7 +385,7 @@ uint32_t VehOrderDelayCounter = 0;
 
 extern int __cdecl probe(int veh_id, int target_veh_id,
                          int target_base_id, int action);
-int break_treaty(int faction_id, int target_faction_id, int treaty);
+int break_treaty(int faction_id, int target_faction_id, int treaty);  // WORKAROUND(decl): unit-counter residue for order_veh (rows, not exact)
 
 
 // WORKAROUND(decl): name and home ours. order_veh's "synch_veh; await_synch"

@@ -167,62 +167,61 @@ void ConsoleCommandsDeclFnPad31();
 void ConsoleCommandsDeclFnPad32();
 
 
-void __cdecl base_kill(int base_id);
-int __cdecl wants_to_speak(int faction_id, int other_faction_id);
-void __cdecl action_oblit(int vehicle_id, int base_id);
-int __cdecl tut_check(int marker);
-int __cdecl diplo_lock(int code);
-void __cdecl diplo_unlock();
-void __cdecl kill(int veh_id);
-void __cdecl read_faction(int player_id);
+void __cdecl base_kill(int base_id);  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform (rows; whole removal also loses Console::corner_the_market)
+void __cdecl action_oblit(int vehicle_id, int base_id);  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform/Console::upgrade (rows; whole removal also loses Console::corner_the_market)
+int __cdecl tut_check(int marker);  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform (rows; whole removal also loses Console::corner_the_market)
+int __cdecl diplo_lock(int code);  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform (rows; whole removal also loses Console::corner_the_market)
+void __cdecl diplo_unlock();  // WORKAROUND(decl): unit-counter residue for Console::go_to (rows; whole removal also loses Console::corner_the_market)
+void __cdecl kill(int veh_id);  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform (rows; whole removal also loses Console::corner_the_market)
+void __cdecl read_faction(int player_id);  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform (rows; whole removal also loses Console::corner_the_market)
 int __cdecl veh_pick(int veh_id, const char *label, int flags);
-int __cdecl eliminate_player(int faction_id, int is_eliminated);
-int __cdecl veh_init(int prototype, int faction, int x, int y);
-void __cdecl draw_cursor();                               // 0x0046AE00
-int __cdecl veh_ready(int veh_id);                        // 0x005C1B70 ?veh_ready@@YAHH@Z
-int __cdecl tut_check(int veh_id);                            // 0x004BA5F0 ?tut_check@@YAHH@Z
-int __cdecl tut_check2(int veh_id);                           // 0x004BA650 ?tut_check2@@YAHH@Z
-int __cdecl save_game(int save_slot);                            // 0x005A9EB0 ?save_game@@YAHH@Z
-void __cdecl base_kill(int base_id);                      // 0x004E5250 ?base_kill@@YAXH@Z
-int __cdecl load_game(int save_slot, int faction_id);                    // 0x005AAAB0 ?load_game@@YAHHH@Z
-int __cdecl load_map();                                   // 0x005AB600 ?load_map@@YAHXZ
+int __cdecl eliminate_player(int faction_id, int is_eliminated);  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform/Console::upgrade (rows; whole removal also loses Console::corner_the_market)
+int __cdecl veh_init(int prototype, int faction, int x, int y);  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform (rows; whole removal also loses Console::corner_the_market)
+void __cdecl draw_cursor();                               // 0x0046AE00  // WORKAROUND(decl): unit-counter residue for Console::go_to (rows; whole removal also loses Console::corner_the_market)
+int __cdecl veh_ready(int veh_id);                        // 0x005C1B70 ?veh_ready@@YAHH@Z  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform (rows; whole removal also loses Console::corner_the_market)
+int __cdecl tut_check(int veh_id);                            // 0x004BA5F0 ?tut_check@@YAHH@Z  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform (rows; whole removal also loses Console::corner_the_market)
+int __cdecl tut_check2(int veh_id);                           // 0x004BA650 ?tut_check2@@YAHH@Z  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform (rows; whole removal also loses Console::corner_the_market)
+int __cdecl save_game(int save_slot);                            // 0x005A9EB0 ?save_game@@YAHH@Z  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform (rows; whole removal also loses Console::corner_the_market)
+void __cdecl base_kill(int base_id);                      // 0x004E5250 ?base_kill@@YAXH@Z  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform (rows; whole removal also loses Console::corner_the_market)
+int __cdecl load_game(int save_slot, int faction_id);                    // 0x005AAAB0 ?load_game@@YAHHH@Z  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform/Console::upgrade (rows; whole removal also loses Console::corner_the_market)
+int __cdecl load_map();                                   // 0x005AB600 ?load_map@@YAHXZ  // WORKAROUND(decl): unit-counter residue for Console::go_to (rows; whole removal also loses Console::corner_the_market)
 void __cdecl save_map();                                  // 0x005ABB90 ?save_map@@YAXXZ
 void __cdecl set_dirty();                                 // 0x00592A80 ?set_dirty@@YAXXZ
-int __cdecl size_of_planet(int planet_size);                       // 0x0058CED0 ?size_of_planet@@YAHH@Z
-int __cdecl supply_options(int veh_id, int base_id);               // 0x00593A00 ?supply_options@@YAHHH@Z
-void __cdecl veh_kill(int veh_id);                        // 0x005C08C0 ?veh_kill@@YAXH@Z
-int __cdecl veh_pick(int veh_id, const char *label, int flags);  // 0x0048D0D0 ?veh_pick@@YAHHPBDH@Z
+int __cdecl size_of_planet(int planet_size);                       // 0x0058CED0 ?size_of_planet@@YAHH@Z  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform (rows; whole removal also loses Console::corner_the_market)
+int __cdecl supply_options(int veh_id, int base_id);               // 0x00593A00 ?supply_options@@YAHHH@Z  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform/Console::upgrade (rows; whole removal also loses Console::corner_the_market)
+void __cdecl veh_kill(int veh_id);                        // 0x005C08C0 ?veh_kill@@YAXH@Z  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform (rows; whole removal also loses Console::corner_the_market)
+int __cdecl veh_pick(int veh_id, const char *label, int flags);  // 0x0048D0D0 ?veh_pick@@YAHHPBDH@Z  // WORKAROUND(decl): unit-counter residue for Console::upgrade (rows; whole removal also loses Console::corner_the_market)
 void __cdecl world_build();                               // 0x005C86E0 ?world_build@@YAXXZ
 void __cdecl world_fungus();                              // 0x005C3440 ?world_fungus@@YAXXZ
-int __cdecl veh_selectable(int veh_id);                       // 0x005C1A20 ?veh_selectable@@YAHH@Z
-int __cdecl eliminate_player(int faction_id, int is_eliminated);             // 0x005B3380 ?eliminate_player@@YAHHH@Z
+int __cdecl veh_selectable(int veh_id);                       // 0x005C1A20 ?veh_selectable@@YAHH@Z  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform (rows; whole removal also loses Console::corner_the_market)
+int __cdecl eliminate_player(int faction_id, int is_eliminated);             // 0x005B3380 ?eliminate_player@@YAHHH@Z  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform/Console::upgrade (rows; whole removal also loses Console::corner_the_market)
 int __cdecl veh_unmoved(int veh_id);                          // 0x005C1AB0 ?veh_unmoved@@YAHH@Z
-char *__cdecl get_pact_hood(int faction_id, int faction_id_with);              // 0x0058FB00 ?get_pact_hood@@YAPADHH@Z
-void __cdecl diplomacy_ends(int faction_id, int faction_id_with);              // 0x0053E470 ?diplomacy_ends@@YAXHH@Z
-int __cdecl diplo_lock(int faction_id);                           // 0x00539820 ?diplo_lock@@YAHH@Z
+char *__cdecl get_pact_hood(int faction_id, int faction_id_with);              // 0x0058FB00 ?get_pact_hood@@YAPADHH@Z  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform/Console::upgrade (rows; whole removal also loses Console::corner_the_market)
+void __cdecl diplomacy_ends(int faction_id, int faction_id_with);              // 0x0053E470 ?diplomacy_ends@@YAXHH@Z  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform/Console::upgrade (rows; whole removal also loses Console::corner_the_market)
+int __cdecl diplo_lock(int faction_id);                           // 0x00539820 ?diplo_lock@@YAHH@Z  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform (rows; whole removal also loses Console::corner_the_market)
 void __cdecl double_cross(int faction_id, int faction_id_with, int treaty);        // 0x0050BCC0 ?double_cross@@YAXHHH@Z
-int __cdecl upgrade_cost(int facility_id, int base_id, int flags);         // 0x004EFD50 ?upgrade_cost@@YAHHHH@Z
+int __cdecl upgrade_cost(int facility_id, int base_id, int flags);         // 0x004EFD50 ?upgrade_cost@@YAHHHH@Z  // WORKAROUND(decl): unit-counter residue for Console::upgrade (rows; whole removal also loses Console::corner_the_market)
 int __cdecl resource_yield(int x, int y, int resource_kind, int faction_id, int a5); // 0x004E7DC0 ?resource_yield@@YAHHHHHH@Z
-int __cdecl can_convoy(int faction_id, int veh_id);                   // 0x00564D90 ?can_convoy@@YAHHH@Z
+int __cdecl can_convoy(int faction_id, int veh_id);                   // 0x00564D90 ?can_convoy@@YAHHH@Z  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform/Console::upgrade (rows; whole removal also loses Console::corner_the_market)
 void __cdecl hall_of_fame(int is_retire);                        // 0x0044AE50 ?hall_of_fame@@YAXH@Z
-void __cdecl show_credits();                              // 0x00428DF0 ?show_credits@@YAXXZ
+void __cdecl show_credits();                              // 0x00428DF0 ?show_credits@@YAXXZ  // WORKAROUND(decl): unit-counter residue for Console::go_to (rows; whole removal also loses Console::corner_the_market)
 void __cdecl show_replay();                               // 0x005ADBF0 ?show_replay@@YAXXZ
-int __cdecl tech_advance(int tech_id);                         // 0x005BE530 ?tech_advance@@YAHH@Z
-void __cdecl social_select(int faction_id);                       // 0x005B5620 ?social_select@@YAXH@Z
+int __cdecl tech_advance(int tech_id);                         // 0x005BE530 ?tech_advance@@YAHH@Z  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform (rows; whole removal also loses Console::corner_the_market)
+void __cdecl social_select(int faction_id);                       // 0x005B5620 ?social_select@@YAXH@Z  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform (rows; whole removal also loses Console::corner_the_market)
 void __cdecl design_new_veh(int faction_id, int proto_id);              // 0x00583CB0 ?design_new_veh@@YAXHH@Z
-int __cdecl enemy_veh(int veh_id);                            // 0x00579240 ?enemy_veh@@YAHH@Z
+int __cdecl enemy_veh(int veh_id);                            // 0x00579240 ?enemy_veh@@YAHH@Z  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform (rows; whole removal also loses Console::corner_the_market)
 void __cdecl message_veh(int veh_id, int a2, int a3, int a4); // 0x00592E10 ?message_veh@@YAXHHHH@Z
-void __cdecl message_base(int base_id, int a2, char *text, int a4); // 0x00592E70 ?message_base@@YAXHHPADH@Z
-void __cdecl message_chat(int a1, int a2, char *text);    // 0x00593190 ?message_chat@@YAXHHPAD@Z
+void __cdecl message_base(int base_id, int a2, char *text, int a4); // 0x00592E70 ?message_base@@YAXHHPADH@Z  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform (rows; whole removal also loses Console::corner_the_market)
+void __cdecl message_chat(int a1, int a2, char *text);    // 0x00593190 ?message_chat@@YAXHHPAD@Z  // WORKAROUND(decl): unit-counter residue for Console::upgrade (rows; whole removal also loses Console::corner_the_market)
 void __cdecl message_landmark(int landmark_id, int a2, char *text, int a4, int a5, int a6, int a7); // 0x00593110
 void __cdecl monument(int base_id);                            // 0x00476A50 ?monument@@YAXH@Z
 void __cdecl quayle(int base_id);                              // 0x00496670 ?quayle@@YAXH@Z
-void __cdecl report_score(int faction_id);                        // 0x004ACB80 ?report_score@@YAXH@Z
-char *__cdecl get_phrase(int phrase_id, int faction_id);                 // 0x0058F810 ?get_phrase@@YAPADHH@Z
-char *__cdecl get_noun_phrase(int phrase_id, int faction_id);            // 0x0058F8B0 ?get_noun_phrase@@YAPADHH@Z
-int __cdecl popv(char *caption, const char *label, int vehicle, int flags);
-void __cdecl action_gate(int vehicle_id, int base_id);
-extern int __cdecl pop_wait();
+void __cdecl report_score(int faction_id);                        // 0x004ACB80 ?report_score@@YAXH@Z  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform (rows; whole removal also loses Console::corner_the_market)
+char *__cdecl get_phrase(int phrase_id, int faction_id);                 // 0x0058F810 ?get_phrase@@YAPADHH@Z  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform/Console::upgrade (rows; whole removal also loses Console::corner_the_market)
+char *__cdecl get_noun_phrase(int phrase_id, int faction_id);            // 0x0058F8B0 ?get_noun_phrase@@YAPADHH@Z  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform/Console::upgrade (rows; whole removal also loses Console::corner_the_market)
+int __cdecl popv(char *caption, const char *label, int vehicle, int flags);  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform (rows; whole removal also loses Console::corner_the_market)
+void __cdecl action_gate(int vehicle_id, int base_id);  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform/Console::upgrade (rows; whole removal also loses Console::corner_the_market)
+extern int __cdecl pop_wait();  // WORKAROUND(decl): unit-counter residue for Console::go_to (rows; whole removal also loses Console::corner_the_market)
 
 // Original go_to writes this flag around the PlanWindow selection callback.
 // RECOVERY_OBJECT: v1 0x00688348 ?GoToPreviewActive@@3HA
@@ -3212,8 +3211,8 @@ void Console::explore(int veh_id) {
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d8fa0.cpp", "source:src/alpha.h", "pinned:0x004D8FF4 dword value 3 store before supply_options at 0x004D8FFE", "source:src/netdaemon.h:flat member action_mode_ at NetDaemon+0x1B74", "source:src/console.cpp:supply_options reads the same source-owned action flags"], "reason": "Seed 004d8fa0 identifies the Console convoy order and lock lifecycle; typed Veh, Base and RulesResource records replace receiver and table offsets. The resource label run at 0x0094615C is Resource[0].name_plural, with the singular member selected for a yield of one. The original pre-panel dword value 3 write at 0x004D8FF4 targets the already-owned NetDaemonNet.action_mode_, whose singleton-relative offset 0x1B74 identifies 0x0093E904. Preserve that write before supply_options without adding duplicate storage or claiming full matching/acceptance."}
 // Original convoy pushes at 004D9057/004D911D select distinct writable strings.
 // Current NUL-terminated literals have separate complete COMDATs, not lifetime proof.
-// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG63949 0x004D8FA0
-// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG63957 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG63946 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG63954 0x004D8FA0
 void Console::convoy(int veh_id) {
     if (NetDaemonNet.lock_veh(&veh_id, 0, -1, -1, 0) != 0) {
         return;
@@ -3461,10 +3460,10 @@ void Console::assemble() { // 0x004D95F0
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004D9970 ?editor_on@Console@@QAEXXZ 0x004D9970-0x004D9AC5 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d9970.cpp: original identity and complete spans", "source:src/console.h: Console owner declarations and layout", "source:src/console.cpp: coupled navigation, selection and lifecycle caller relationships"], "reason": "The original Console operation is expressed by the corresponding real Console owner definition, using its recovered members and source-owned callees rather than the retained seed scaffold."}
-// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG64079 0x004D999D
-// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG64081 0x004D99B4
-// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG64084 0x004D99F9
-// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG64086 0x004D9A11
+// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG64076 0x004D999D
+// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG64078 0x004D99B4
+// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG64081 0x004D99F9
+// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG64083 0x004D9A11
 void Console::editor_on() {
     if ((IsMultiplayerNet || IsMultiplayerPBEM) &&
         !(GameDataStateStorage.fields_.game_state_ & 0x61) &&
@@ -6517,8 +6516,8 @@ static inline void natural_budget_probe(int x) {
 // ORIGINAL: 0x004E14D0 ?editor_natural@Console@@QAEXH@Z 0x004E14D0-0x004E1E99;0x0065C38C-0x0065C564 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004e14d0.cpp records the original entry and full body/unwind spans; retained seed is not accepted source structure.", "Task console-scenario-owner-wave and its native grants authorize the thirteen owner methods, typed persistent editor state, existing Popup item sorting, and genuine technology-bit storage. Original instructions resolve callee argument roles and field ownership; dual configured compiler trials and host controls are diagnostics, not acceptance."], "reason": "Recover the selected scenario-editor operation in its existing typed Console owner, retaining its original spans, seed provenance and historical obligations."}
 // TRIED: `Popup popup;` RAII local with explicit business logic (world_* feature placement switch for a1!=0; landmark search/removal for a1==0, edx==7 vs the second switch->bit-index path) converging on popup.close(); diverges at instr #0 (alloca-probe prologue). RETURN TYPE: the 1/2/3/4/5 values set by the second jump table (0x4E18D2) are consumed immediately as an array index into 0x66F8C4 (never reach `ret` in EAX) - void stands, not a status return.
-// RECOVERY_LITERAL: v1 0x00689180 0x00689189 $SG65002 0x004E14D0
-// RECOVERY_LITERAL: v1 0x0068918C 0x00689197 $SG65003 0x004E14D0
+// RECOVERY_LITERAL: v1 0x00689180 0x00689189 $SG64999 0x004E14D0
+// RECOVERY_LITERAL: v1 0x0068918C 0x00689197 $SG65000 0x004E14D0
 void Console::editor_natural(int place) {
     Popup popup;
     auto_undo();

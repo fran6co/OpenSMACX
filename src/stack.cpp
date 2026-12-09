@@ -625,9 +625,15 @@ void __cdecl spot_all(int veh_id, int toggle) {
         // The nexus test reads the tile through its own map_loc(), not `tile`:
         // the image reloads visible[0] at 0x005B6A77 for the `|= 0x400000`
         // below instead of keeping this load live (through `tile` VC6 CSEs it
-        // into esi). The dead `and edx,0x80001000` at 0x005B69FC (the Mac
-        // twin also keeps a dead `cmplwi 0x1000` here) is still open.
-        if ((map_loc(x, y)->visible[0] & 0x80002000) == 0x2000) {
+        // into esi). The image also computes the 0x1000 visibility test on the
+        // same load and drops it (dead `mov edx,ecx; and edx,0x80001000` at
+        // 0x005B69F4/0x005B69FC; the Mac twin keeps a dead `cmplwi 0x1000`):
+        // a test whose arms select the same value, folded only after the
+        // `and` is generated. The exact original spelling (likely a macro) is
+        // unknown; a plain test or an unused comparison is removed before
+        // code generation.
+        uint32_t visible = map_loc(x, y)->visible[0];
+        if (((((visible & 0x80001000) == 0x1000) ? visible : visible) & 0x80002000) == 0x2000) {
             count++;
         }
         // `i >= 9`, not `9 <= i`: the image compares i itself (0x005B6A0D

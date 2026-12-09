@@ -379,9 +379,9 @@ void __cdecl del_site(int faction_id, int type, int x, int y, int proximity) {
 int __cdecl popp(const char *title, const char *label, int channel,
                  const char *picture, int(__cdecl *callback)());
 
-extern void __cdecl spot_all(int veh_id, int mode);
+extern void __cdecl spot_all(int veh_id, int mode);  // WORKAROUND(decl): unit-counter residue for goody_box
 
-extern int __cdecl goody_box(int veh_id, int goody_id);
+extern int __cdecl goody_box(int veh_id, int goody_id);  // WORKAROUND(decl): unit-counter residue for goody_box
 
 
 /*

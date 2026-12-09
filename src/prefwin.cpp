@@ -161,7 +161,7 @@ void PrefWinDeclFnPad18();
 
 
 
-int __cdecl X_text_open(char *src_file_id, const char *section_id);
+int __cdecl X_text_open(char *src_file_id, const char *section_id);  // WORKAROUND(decl): unit-counter residue for PrefWin::init
 void __cdecl slide_show(GraphicWin *window, int mode);
 void __cdecl slide_hide(GraphicWin *window, int mode);
 // The process-wide preference window is a genuine PrefWin object. Its
