@@ -66,8 +66,6 @@ int __fastcall MediaRuntime::update_overlay(int show) {
 }
 
 // Typed dispatcher/waiter contracts owned by this translation unit.
-extern "C" int __fastcall sub_5c9ec0(MediaRuntime *runtime);
-extern "C" void __fastcall sub_5ca970(MediaRuntime *runtime);
 extern "C" int __fastcall sub_5ca310(MediaRuntime *runtime, int payload_bytes);
 // Product-owned declarations below use the actual owner headers so C++
 // linkage is not accidentally changed to C by this draft.
@@ -76,7 +74,6 @@ extern "C" int __fastcall sub_5ca310(MediaRuntime *runtime, int payload_bytes);
 // payload byte count retained from the just-read header, and one stack
 // argument selects the record kind. Preserve the product declaration's
 // C++ linkage until an authorized identity migration says otherwise.
-extern "C" char *__fastcall sub_5cf120(int code);
 
 // Mapped output worker implemented below; this forward declaration supplies
 // the CRT thread-entry contract, not a seed-only or placeholder dependency.
@@ -458,7 +455,6 @@ extern "C" void __fastcall sub_5cd980(MediaRuntime *, unsigned char *,
 extern "C" void __fastcall sub_5cda30(MediaRuntime *, unsigned char *,
                                       unsigned char *, unsigned char *, unsigned int);
 void __cdecl sub_5cfaed(unsigned char *, BYTE *, int);
-void __cdecl sub_5d02cc(unsigned char *, void *, int);
 int __fastcall sub_5d35b0(MediaRuntime *, const BYTE *, BYTE *, DWORD, int);
 extern "C" void __fastcall sub_5d3f50(MediaRuntime *);
 

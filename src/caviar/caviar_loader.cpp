@@ -117,7 +117,6 @@ static const char *const vox_msg_user_chunk = "Error reading user data chunk"; /
 // These operations share the configured Caviar callback table, not its
 // storage. Error staging stays in the engine owner. This source grouping
 // does not assert a recovered historical translation-unit boundary.
-extern "C" void __cdecl VOX_SetErrorMessage(const char *message);
 
 
 // The loader's two float constants, .rdata 0x00670FE8 and 0x00670FEC. The

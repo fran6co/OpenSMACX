@@ -1177,9 +1177,6 @@ int SelectPartWin::exec(int x, int y, int faction, int kind, int selected,
 }
 
 
-void __cdecl clear_bunglist(int faction);
-int __cdecl diplo_lock(int patience);
-void __cdecl diplo_unlock();
 extern uint32_t UpgradePromptAnswered; // base.cpp owns original90EA3C
 
 
@@ -1194,12 +1191,10 @@ extern uint32_t UpgradePromptAnswered; // base.cpp owns original90EA3C
 // out-of-bounds/runtime obligation, not made defined by the typed owner.
 
 // ---- shared seams and bindings the recovered bodies reach -----------------
-void __cdecl proto_sort_2(int faction);
 extern int ProtoSortCount;
 extern int ProtoSortIds[128];
 void __cdecl name_proto(char *name, int prototype, int faction, int chassis,
                        int weapon, int armor, int abilities, int reactor);
-int __cdecl X_text_open(char *src_file_id, const char *section_id);
 extern int DesignGridButtonIndex;
 
 // Distinct mutable loader-zero name inputs at 0x00733978 and 0x0073397C.
@@ -1271,8 +1266,6 @@ extern Wave g_MENU_UP_WAVE;
 
 // 0x005398E0 ?pop_wait@@YAHXZ - defined in faction.cpp (BYTE_EXACT); no
 // header declares it, and the editor popups pass it as their wait callback.
-int __cdecl pop_wait();
-int __cdecl tut_check2(int flag);
 /*
  * Pinned-image provenance for the retired immutable string aliases above:
  * original popup text/path references included name keys 0x683604/0x6835E8/
@@ -1881,7 +1874,7 @@ void DesignWin::draw_special_1(int redraw) {
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0x228 / 4));
     space();
-// RECOVERY_LITERAL: v1 0x00683554 0x00683556 $SG61504 0x00435B30
+// RECOVERY_LITERAL: v1 0x00683554 0x00683556 $SG61491 0x00435B30
     strcat(StringTemp, "1"); // Original first special-ability title numeral.
     CharUpperA(StringTemp);
     Buffer::set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
@@ -1927,7 +1920,7 @@ void DesignWin::draw_special_2(int redraw) {
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0x228 / 4));
     space();
-// RECOVERY_LITERAL: v1 0x00683560 0x00683562 $SG61517 0x00435DE0
+// RECOVERY_LITERAL: v1 0x00683560 0x00683562 $SG61504 0x00435DE0
     strcat(StringTemp, "2"); // Original second special-ability title numeral.
     CharUpperA(StringTemp);
     Buffer::set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
@@ -4018,7 +4011,7 @@ void DesignWin::select_name() {
     // The original prompt token at 0x006838F4 is DESIGNNAME.
 // The retained prototype-name prompt identifies DESIGNNAME independently of measurement.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x006838F4 0x006838FF $SG62351 0x0043BE30
+// RECOVERY_LITERAL: v1 0x006838F4 0x006838FF $SG62338 0x0043BE30
     if (X_pop_ask("DESIGNNAME", 31, name, 0, 0) == 0) {
         if (strlen(ParseStrBuffer[0].str) == 0) {
             prototype_name_[0] = 0;

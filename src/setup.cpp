@@ -1866,7 +1866,6 @@ void __cdecl clear_scenario() {
         ? Rules.normal_end_year_low_three_diff : Rules.normal_end_year_high_three_diff;
 }
 
-extern int __cdecl tech_advance(int faction_id);
 
 // ORIGINAL: 0x005B3920 ?setup_game@@YAXH@Z 0x005B3920-0x005B4201 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Retained setup owner full native seed and independent full-body review; corrected shared social-effect seen state and pre-callback player labels; actual-source setup controls; no historical byte claim copied."], "reason": "Recover complete game setup using actual source-owned reset storage, player construction and diplomacy initialization; preserve native callback order and final time-warp versus balance branch."}

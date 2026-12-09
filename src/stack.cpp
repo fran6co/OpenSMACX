@@ -1450,7 +1450,6 @@ Status: Complete
 */
 // Declared, never defined here (a definition would be inlined); the editor
 // command family calls it by name.
-void __cdecl veh_kill(int vehID);
 
 void __cdecl stack_kill(int a1) {
     if (a1 >= 0) {

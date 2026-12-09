@@ -3625,7 +3625,6 @@ struct PAINTSTRUCT_ {
 // Menu's real slot-90 contract is Menu::init(Win*), declared on Menu
 // and selected by the constructor-installed Menu table.
 
-void __cdecl wait_task();
 // The HDC acquire/release pair, recovered from the artifact that defined
 // it: the bodies that paint non-client areas all use it, and a macro
 // does not travel with a function body.
@@ -5479,7 +5478,7 @@ void __cdecl Win::add_parent(Win * window) {
 void Win::on_char(char param2, int param3) {
     *WinKeyRingCursor = param2;
     // typed_keys_differ is inlined (it reads the code backward from its end).
-// RECOVERY_LITERAL: v1 0x00696DF8 0x00696DFF $SG50565 0x005F5FB0
+// RECOVERY_LITERAL: v1 0x00696DF8 0x00696DFF $SG50564 0x005F5FB0
     if (!typed_keys_differ("mdebug", 6)) {
         // Toggle the debug window; hide() is inlined here.
         if (WinBubbleWindow.is_visible()) {
@@ -9334,7 +9333,7 @@ void Win::set_bubble_text(char * text, RECT * rect) {
             *caret = 0;
         }
         int line_width = WinBubbleFont->width(str) +
-// RECOVERY_LITERAL: v1 0x00696E00 0x00696E02 $SG51971 0x005F83D0
+// RECOVERY_LITERAL: v1 0x00696E00 0x00696E02 $SG51970 0x005F83D0
                          WinBubbleFont->width(" ") * 2;
         if (line_width > max_width) {
             max_width = line_width;

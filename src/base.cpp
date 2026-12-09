@@ -5770,7 +5770,6 @@ int __cdecl base_growth() {
 //          same defect in a different body.
 // ?draw_map@@YAXH@Z (mapwin.h) - declared here rather than included, so this
 // file's include graph and every claim that depends on it stay untouched.
-void __cdecl draw_map(int draw_type);
 
 void __cdecl do_upgrade(int faction_id, int proto_id_new, int proto_id_old) {
     int cost = upgrade_cost(faction_id, proto_id_new, proto_id_old)
@@ -6234,11 +6233,7 @@ BOOL __cdecl base_queue(int base_id) {
 extern int BaseProductionZoomRequested;
 extern int BaseProductionUnitCreationDisabled;
 extern uint32_t UpgradePromptAnswered;
-int __cdecl tech_advance(int faction_id);
-void __cdecl mon_secret_project(int faction_id, int project_id);
-void __cdecl help_project(int project_id);
 void __cdecl set_dirty();
-int __cdecl generators(int faction_id, int *count_out);
 
 
 static int base_yield_add(int left, int right);
@@ -8093,7 +8088,6 @@ void __cdecl base_maint() {
 
 // POP2 is implemented by the owning Popup API in apopup.cpp and declared in
 // popup.h.
-int __cdecl POP2(const char *caption, const char *image, int base_id);
 
 // The superseded partial scaffold was deleted after full owner recovery.
 // Its seed path below is historical Git provenance, not a source dependency.
@@ -8639,7 +8633,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65547 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65531 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         _itoa(collisions + 1, digits, 10);

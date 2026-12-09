@@ -105,23 +105,13 @@ static char EraseLandmarkDeniedKey[] = "LANDMARKNO";
 #include <cstdlib>
 #include <cstring>
 
-void __cdecl base_kill(int base_id);
-int __cdecl wants_to_speak(int faction_id, int other_faction_id);
 extern int ConsoleGroupAction;
 
 // assemble uses Popup's shared checkbox result word for Vehicle Groups;
 // do not duplicate the source-owned storage in apopup.cpp.
 extern int PopupWriteCheckState;
 // Existing free-function owners used by the commands below.
-void __cdecl action_oblit(int vehicle_id, int base_id);
-int __cdecl tut_check(int marker);
-int __cdecl diplo_lock(int code);
-void __cdecl diplo_unlock();
-void __cdecl kill(int veh_id);
-void __cdecl read_faction(int player_id);
 int __cdecl veh_pick(int veh_id, const char *label, int flags);
-int __cdecl eliminate_player(int faction_id, int is_eliminated);
-int __cdecl veh_init(int prototype, int faction, int x, int y);
 #include "worldwin.h"  // WorldClimateWorldWin - editor_flat / editor_clear redraw it
 #include "terraforming.h"  // Terraforming - destroy's option list reads its bit/label rows
 #include "buttongroup.h"  // ButtonGroup::set - the editor brush/paint selectors
@@ -185,7 +175,6 @@ int IfaceScreenWidth;  // 0x00939E5C
 uint32_t StatusFlags;
 
 
-void __cdecl draw_cursor();                               // 0x0046AE00
 void __cdecl ambience_veh(int vehicle);
 
 
@@ -199,49 +188,22 @@ void __cdecl ambience_veh(int vehicle);
 // are declared here so the console callers compile and measure; when the real
 // header lands, delete the line here. Their forwarders are at the end of
 // src/pending_bodies.cpp.
-int __cdecl veh_ready(int veh_id);                        // 0x005C1B70 ?veh_ready@@YAHH@Z
-int __cdecl tut_check(int veh_id);                            // 0x004BA5F0 ?tut_check@@YAHH@Z
-int __cdecl tut_check2(int veh_id);                           // 0x004BA650 ?tut_check2@@YAHH@Z
-int __cdecl save_game(int save_slot);                            // 0x005A9EB0 ?save_game@@YAHH@Z
-void __cdecl base_kill(int base_id);                      // 0x004E5250 ?base_kill@@YAXH@Z
-int __cdecl load_game(int save_slot, int faction_id);                    // 0x005AAAB0 ?load_game@@YAHHH@Z
-int __cdecl load_map();                                   // 0x005AB600 ?load_map@@YAHXZ
 void __cdecl save_map();                                  // 0x005ABB90 ?save_map@@YAXXZ
 // a2 is 0 at all three call sites and a3 is -1 at two of them; nothing in
 // the tree names either, so the forward declaration leaves them unnamed.
 void __cdecl set_dirty();                                 // 0x00592A80 ?set_dirty@@YAXXZ
-int __cdecl size_of_planet(int planet_size);                       // 0x0058CED0 ?size_of_planet@@YAHH@Z
-int __cdecl supply_options(int veh_id, int base_id);               // 0x00593A00 ?supply_options@@YAHHH@Z
-void __cdecl veh_kill(int veh_id);                        // 0x005C08C0 ?veh_kill@@YAXH@Z
-int __cdecl veh_pick(int veh_id, const char *label, int flags);  // 0x0048D0D0 ?veh_pick@@YAHHPBDH@Z
 void __cdecl world_build();                               // 0x005C86E0 ?world_build@@YAXXZ
 void __cdecl world_fungus();                              // 0x005C3440 ?world_fungus@@YAXXZ
-int __cdecl veh_selectable(int veh_id);                       // 0x005C1A20 ?veh_selectable@@YAHH@Z
-int __cdecl eliminate_player(int faction_id, int is_eliminated);             // 0x005B3380 ?eliminate_player@@YAHHH@Z
 int __cdecl veh_unmoved(int veh_id);                          // 0x005C1AB0 ?veh_unmoved@@YAHH@Z
-char *__cdecl get_pact_hood(int faction_id, int faction_id_with);              // 0x0058FB00 ?get_pact_hood@@YAPADHH@Z
-void __cdecl diplomacy_ends(int faction_id, int faction_id_with);              // 0x0053E470 ?diplomacy_ends@@YAXHH@Z
-int __cdecl diplo_lock(int faction_id);                           // 0x00539820 ?diplo_lock@@YAHH@Z
 void __cdecl double_cross(int faction_id, int faction_id_with, int treaty);        // 0x0050BCC0 ?double_cross@@YAXHHH@Z
-int __cdecl upgrade_cost(int facility_id, int base_id, int flags);         // 0x004EFD50 ?upgrade_cost@@YAHHHH@Z
 int __cdecl resource_yield(int x, int y, int resource_kind, int faction_id, int a5); // 0x004E7DC0 ?resource_yield@@YAHHHHHH@Z
-int __cdecl can_convoy(int faction_id, int veh_id);                   // 0x00564D90 ?can_convoy@@YAHHH@Z
 void __cdecl hall_of_fame(int is_retire);                        // 0x0044AE50 ?hall_of_fame@@YAXH@Z
-void __cdecl show_credits();                              // 0x00428DF0 ?show_credits@@YAXXZ
 void __cdecl show_replay();                               // 0x005ADBF0 ?show_replay@@YAXXZ
-int __cdecl tech_advance(int tech_id);                         // 0x005BE530 ?tech_advance@@YAHH@Z
-void __cdecl social_select(int faction_id);                       // 0x005B5620 ?social_select@@YAXH@Z
 void __cdecl design_new_veh(int faction_id, int proto_id);              // 0x00583CB0 ?design_new_veh@@YAXHH@Z
-int __cdecl enemy_veh(int veh_id);                            // 0x00579240 ?enemy_veh@@YAHH@Z
 void __cdecl message_veh(int veh_id, int a2, int a3, int a4); // 0x00592E10 ?message_veh@@YAXHHHH@Z
-void __cdecl message_base(int base_id, int a2, char *text, int a4); // 0x00592E70 ?message_base@@YAXHHPADH@Z
-void __cdecl message_chat(int a1, int a2, char *text);    // 0x00593190 ?message_chat@@YAXHHPAD@Z
 void __cdecl message_landmark(int landmark_id, int a2, char *text, int a4, int a5, int a6, int a7); // 0x00593110
 void __cdecl monument(int base_id);                            // 0x00476A50 ?monument@@YAXH@Z
 void __cdecl quayle(int base_id);                              // 0x00496670 ?quayle@@YAXH@Z
-void __cdecl report_score(int faction_id);                        // 0x004ACB80 ?report_score@@YAXH@Z
-char *__cdecl get_phrase(int phrase_id, int faction_id);                 // 0x0058F810 ?get_phrase@@YAPADHH@Z
-char *__cdecl get_noun_phrase(int phrase_id, int faction_id);            // 0x0058F8B0 ?get_noun_phrase@@YAPADHH@Z
 
 // 0x00939FD0, the tick counter auto_play_callback (below) drives: it counts
 // this up once per callback, and when it passes 100 it plays one turn for the
@@ -3547,7 +3509,7 @@ void Console::move_cursor(int direction) {
 // ORIGINAL: 0x00514990 ?quit_game@Console@@QAEXXZ 0x00514990-0x00514B2C BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/00514990.cpp: original identity and complete spans", "source:src/console.h: Console owner declarations and layout", "source:src/console.cpp: coupled navigation, selection and lifecycle caller relationships"], "reason": "The original Console operation is expressed by the corresponding real Console owner definition, using its recovered members and source-owned callees rather than the retained seed scaffold."}
 void Console::quit_game() {
-// RECOVERY_LITERAL: v1 0x0068A7E4 0x0068A7EF $SG63757 0x00514990
+// RECOVERY_LITERAL: v1 0x0068A7E4 0x0068A7EF $SG63662 0x00514990
     if (!X_pop((IsMultiplayerNet || IsMultiplayerPBEM) &&
                bit_count(GameDataStateStorage.fields_.lock_masks_.human_mask_) > 1
                    ? ConsoleReallyWimpOut : "REALLYQUIT", nullptr)) return;
@@ -3560,12 +3522,10 @@ void Console::quit_game() {
     if ((GameDataStateStorage.fields_.game_rules_ & 0x400) && !IsMultiplayerPBEM) auto_save();
     net_hang_up_if_net();
     ExitTurnLoop = 1;
-// RECOVERY_LITERAL: v1 0x0068A7F0 0x0068A818 $SG63761 0x00514990
+// RECOVERY_LITERAL: v1 0x0068A7F0 0x0068A818 $SG63666 0x00514990
     log_say("Quit***********************************", 0, 0, 0);
 }
 
-int __cdecl popv(char *caption, const char *label, int vehicle, int flags);
-void __cdecl action_gate(int vehicle_id, int base_id);
 
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -3584,8 +3544,8 @@ void Console::retire_game() { // 0x00514B30
         (IsMultiplayerNet || IsMultiplayerPBEM) &&
         bit_count(GameDataStateStorage.fields_.lock_masks_.human_mask_ > 1) != 0;
     const char *const prompt = multiple_players ? retire_wimpout :
-// RECOVERY_LITERAL: v1 0x0068A828 0x0068A836 $SG63779 0x00514B30
-// RECOVERY_LITERAL: v1 0x0068A838 0x0068A845 $SG63780 0x00514B30
+// RECOVERY_LITERAL: v1 0x0068A828 0x0068A836 $SG63676 0x00514B30
+// RECOVERY_LITERAL: v1 0x0068A838 0x0068A845 $SG63677 0x00514B30
         (GameDataStateStorage.fields_.game_rules_ & RULES_IRONMAN) ? "REALLYRETIRE2" : "REALLYRETIRE";
     if (!X_pop(prompt, nullptr)) {
         return;
@@ -3617,7 +3577,7 @@ void Console::retire_game() { // 0x00514B30
     }
     GameRestartQueued = !closed_network;
     ExitTurnLoop = 1;
-// RECOVERY_LITERAL: v1 0x0068A848 0x0068A86C $SG63788 0x00514B30
+// RECOVERY_LITERAL: v1 0x0068A848 0x0068A86C $SG63685 0x00514B30
     log_say("Retire*****************************", 0, 0, 0);
 }
 
@@ -4615,7 +4575,7 @@ void Console::erase_landmark(int x_coord, int y_coord) {
 
     const int landmark_id = find_landmark(x_coord, y_coord, 1);
     if (landmark_id < 0) {
-// RECOVERY_LITERAL: v1 0x0068A994 0x0068A9A1 $SG64070 0x00516490
+// RECOVERY_LITERAL: v1 0x0068A994 0x0068A9A1 $SG63967 0x00516490
         NetMsgPrimary.pop("LANDMARKNONE", 5000, 0, nullptr);
         return;
     }
@@ -4626,7 +4586,7 @@ void Console::erase_landmark(int x_coord, int y_coord) {
     }
 
     parse_says(0, MapLandmark[landmark_id].name, -1, -1);
-// RECOVERY_LITERAL: v1 0x0068A9B0 0x0068A9BD $SG64073 0x00516490
+// RECOVERY_LITERAL: v1 0x0068A9B0 0x0068A9BD $SG63970 0x00516490
     if (X_pop("LANDMARKKILL", nullptr) == 0) {
         return;
     }
@@ -5029,25 +4989,25 @@ void Console::use_time_bonus() {
     if (!IsMultiplayerNet) return;
     if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10) &&
         GameDataStateStorage.fields_.net_turn_faction_ != ConsoleGlobal.faction_id_) {
-// RECOVERY_LITERAL: v1 0x0068AA48 0x0068AA50 $SG64201 0x00517060
+// RECOVERY_LITERAL: v1 0x0068AA48 0x0068AA50 $SG64098 0x00517060
         NetMsgPrimary.pop("SIMULNO", 5000, 0, nullptr);
         return;
     }
     const int faction = ConsoleGlobal.faction_id_;
     if (PlayersData[faction].time_bonus_count <= 0) {
         parse_num(0, TimeControl[selection].refresh);
-// RECOVERY_LITERAL: v1 0x0068AA50 0x0068AA5E $SG64204 0x00517060
+// RECOVERY_LITERAL: v1 0x0068AA50 0x0068AA5E $SG64101 0x00517060
         NetMsgPrimary.pop("NOTIMEBONUSES", 5000, 0, nullptr);
         return;
     }
     if (GameDataStateStorage.fields_.game_state_ & 0x800) {
-// RECOVERY_LITERAL: v1 0x0068AA60 0x0068AA6D $SG64206 0x00517060
+// RECOVERY_LITERAL: v1 0x0068AA60 0x0068AA6D $SG64103 0x00517060
         NetMsgPrimary.pop("NOBONUSATEND", 5000, 0, nullptr);
         return;
     }
     if ((GameDataStateStorage.fields_.game_state_ & 2) &&
         ((1u << faction_id_) & NetDaemonNet.primary_state_.trailing_words_[6])) {
-// RECOVERY_LITERAL: v1 0x0068AA70 0x0068AA7C $SG64208 0x00517060
+// RECOVERY_LITERAL: v1 0x0068AA70 0x0068AA7C $SG64105 0x00517060
         NetMsgPrimary.pop("NOBONUSDONE", 5000, 0, nullptr);
         return;
     }
@@ -5204,7 +5164,6 @@ int ConsoleKeyCycleState = -2;
 extern int ConsoleNoMapOverrideLatch;
 
 extern int ConsoleNoMapOverrideLatch;
-extern int __cdecl pop_wait();
 
 void Console::reset_turn_view() {
     ambience(0x1E);

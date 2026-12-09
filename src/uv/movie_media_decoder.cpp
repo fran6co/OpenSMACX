@@ -72,8 +72,6 @@ MediaDecoderIdctStorage movie_media_idct_storage = {
 #include "movie_decoder_idct_storage.inc"
 };
 
-extern "C" void __cdecl sub_5d29e1(int *source, int *destination);
-extern "C" void __cdecl sub_5d2c0a(int *destination, int *source);
 
 
 
@@ -116,7 +114,6 @@ Status: Coverage transcription - unclaimed body (the original keeps the
 // 0x005CF150 is assembled from src/movie_media_decoder_uv.asm: it dispatches
 // through an eight-entry code-pointer table in UVA_DATA (0x009C9AA8), which
 // VC6 inline asm cannot emit. Its callers below name the assembled symbol.
-MediaTransformRegisterContinuation __cdecl sub_5cf150();
 
 // ORIGINAL: 0x005CF2F0 sub_5cf2f0 0x005CF2F0-0x005CF5C7 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["pinned terranx_original.exe SHA-256 01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf; mapped span 005CF2F0-005CF5C7", "original instruction/register dataflow: EBP bit buffer, EDI live bit cursor, ESI receiver; four 0x19 table lookups update +0x100, then two 0x18 lookups update +0x104/+0x108; after each helper call the next ESI/EBP/EDI are the returned clobbered registers", "5CF150 native eight-way dispatch targets at 005CF1CE/239/1AC/26A/1DB/226/1BC/26A; run keys 1 and 5 use distinct A8/A4/A0 indexed windows and distinct EDI update order", "movie_media_decoder.cpp shared typed bit-window/VLC helpers and MediaDecoderContext fields; coefficient table byte window is words+0x394 (128 bytes) and words+0x414 (256 bytes)", "mapped 005CF150 source definition consumes no stack arguments; original call sites set workspace operands but the callee uses shared source-owned conversion state", "recover inspect 005CF2F0 --callers: no callers among mapped spans; external/register-ABI caller remains unknown"], "reason": "Typed source owner for the mapped six-delta predictor decoder; the source API explicitly models the mutated cursor and real decoder context. This is not original custom-register ABI evidence or a byte-match claim."}

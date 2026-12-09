@@ -58,7 +58,6 @@ void __cdecl help_any();
 // RECOVERY_OBJECT: v3 0x008EA0B8 ?MapPanelGeometryWord008EA0B8@@3HA member ?WorldClimateWorldWin@@3VWorldWin@@A client_rect_.bottom
 WorldWin WorldClimateWorldWin;
 
-int __cdecl pop_expire();
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004C3A70 ?UNK1@WorldWin@@QAEXXZ 0x004C3A70-0x004C3AA9 BYTE_EXACT
