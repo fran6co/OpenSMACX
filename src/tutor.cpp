@@ -2067,7 +2067,7 @@ void __cdecl TutWin::base_draw(Sprite *, GraphicWin *window, int mode,
     ::base_draw(destination, base_id, pixel_x, pixel_y, 0, 0);
 }
 
-// ORIGINAL: 0x004BDFE0 ?tut_win@TutWin@@QAEHPAUGraphicWin@@PBDHHPAUSprite@@HHH@Z 0x004BDFE0-0x004BE643;0x00659CE0-0x00659CF2 FILE
+// ORIGINAL: 0x004BDFE0 ?tut_win@TutWin@@QAEHPAUGraphicWin@@PBDHHPAUSprite@@HHH@Z 0x004BDFE0-0x004BE643;0x00659CE0-0x00659CF2 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["seed:src/unrecovered/004bdfe0.cpp", "image:0x004bdfe0; original call/rectangle/lifetime review"], "reason": "Restore the original ownership-group implementation through real tutorial/editor windows, declared members and normal C++ lifecycle; retained seed extents include the associated exception cleanup where present."}
 // TRIED: real `Sprite localSprite;` (no explicit ctor/dtor calls, relying on the scaffold's Sprite having no declared destructor so none is emitted, matching the disassembly which never calls ~Sprite on the normal path) plus field-offset writes transcribed instruction-by-instruction (including the cdq/and-7 rounding idioms rewritten as `(val<0)?7:0` bias terms) compiles and reaches instruction #2 before diverging (no SEH try/finally frame is generated without a non-trivial local destructor, and the original's frame protects the Sprite constructor call).
 // symbol    ?tut_win@TutWin@@QAEHPAVGraphicWin@@PBDHHPAVSprite@@HHH@Z
@@ -2197,11 +2197,33 @@ int TutWin::tut_win(GraphicWin *owner, const char *text, int x, int y,
     }
     popup_flags_ = flags;
     arrow_shown_ = 1;
-    draw_arrow();
+    // WORKAROUND(inline): draw_arrow (0x004BDEA0) written out with its arguments
+    // as named locals. The image's expansion loads all five arguments of each
+    // window_line_raw call into registers before the pushes (0x4BE3BA-0x4BE3F3,
+    // 0x4BE40B-0x4BE42A); the plain `draw_arrow();` call expands with the loads
+    // between the pushes (r105 nm, 38 -> 21 rows with the locals in this order).
+    {
+        int ty = arrow_target_y_;
+        int ox = arrow_origin_x_;
+        int tx = arrow_target_x_;
+        int oy = arrow_origin_y_;
+        int color = PopupThemeWindowColor;
+        arrow_window_->window_line_raw(ox, oy, tx, ty, color, 2, 2);
+        int head = arrow2_origin_x_;
+        if (head >= 0) {
+            int hy = arrow2_origin_y_;
+            int hy2 = arrow2_target_y_;
+            int hx2 = arrow2_target_x_;
+            arrow_window_->window_line_raw(head, hy, hx2, hy2, PopupThemeWindowColor, 2, 2);
+        }
+    }
 
     start(TutorialPopupCaption, text, -1, 0, popup_flags, 0);
+    // The OK label is label_text like the other two: its value is an anonymous
+    // temporary on the round-robin register (edx at 0x4BE45F); label_get's
+    // named local took eax (r105 nm, 21 -> 0 rows).
     if (flags == 0) {
-        set_ok_text(label_get(219));
+        set_ok_text(label_text(219));
     } else {
         set_ok_text(label_text(236));
         set_cancel_text(label_text(235));
