@@ -1377,7 +1377,10 @@ L_4f9e89:
                 w /= 2;
             }
         }
-        if (PlayersData[l_8].enemy_air_attackers > a_3c4[l_20 + l_2c * 3] + a_2ec[l_20 + l_2c * 3]) {
+        // The air count again in l_48b: the image adds a_2ec into a_3c4's register and keeps
+        // a_2ec for the two tests (0x4FB01E-0x4FB032; r105 nm).
+        l_48b = a_3c4[l_20 + l_2c * 3] + a_2ec[l_20 + l_2c * 3];
+        if (PlayersData[l_8].enemy_air_attackers > l_48b) {
             if (!a_2ec[l_20 + l_2c * 3]) {
                 w /= 2;
             }
@@ -1386,7 +1389,7 @@ L_4f9e89:
                 if (!a_2ec[l_20 + l_2c * 3]) {
                     w /= 2;
                 }
-                if (PlayersData[l_8].enemy_air_attackers >= (a_3c4[l_20 + l_2c * 3] + a_2ec[l_20 + l_2c * 3]) * 2) {
+                if (PlayersData[l_8].enemy_air_attackers >= l_48b * 2) {
                     w /= 2;
                 }
                 w /= 2;
