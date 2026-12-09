@@ -2777,13 +2777,14 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
     // (whose outer range 0x50AB85 the image calls); 12-24 give the image's
     // range sites (fe 1908 -> 1713), 28 or more move other sites. The missing
     // spelling is unidentified; writing the nerve-gas owner out instead adds
-    // too much and expands the marine site's range (0x508F21) too.
+    // too much and expands the marine site's range (0x508F21) too. Within
+    // 12-20 the count moves only registers (bf r105f, on the per-arm keep:
+    // 1477-1487 rows, 15 the fewest; 21 or more outline 0x50AB5B's range).
     if (0) { nerve_gas = 0; }  if (0) { nerve_gas = 1; }  if (0) { nerve_gas = 2; }
     if (0) { nerve_gas = 3; }  if (0) { nerve_gas = 4; }  if (0) { nerve_gas = 5; }
     if (0) { nerve_gas = 6; }  if (0) { nerve_gas = 7; }  if (0) { nerve_gas = 8; }
     if (0) { nerve_gas = 9; }  if (0) { nerve_gas = 10; } if (0) { nerve_gas = 11; }
     if (0) { nerve_gas = 12; } if (0) { nerve_gas = 13; } if (0) { nerve_gas = 14; }
-    if (0) { nerve_gas = 15; } if (0) { nerve_gas = 16; } if (0) { nerve_gas = 17; }
 
     // 0x506B03: initial mode
     if (mode != 0 ||
