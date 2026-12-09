@@ -1346,8 +1346,6 @@ void TutWin::tour() {
     // needs its count at 7..8 (ours 4): a dead call taking its address
     // (probes t30, t34: no code, the local loses its webs) gives both;
     // 165 -> 156 fe rows, slot order inversions 21 -> 14, slot refs 6 -> 2.
-    if (0) memset(&fungus, 0, sizeof fungus);  // WORKAROUND(volatile): memory-resident fungus, see above
-    if (0) memset(&fungus_x, 0, sizeof fungus_x);  // WORKAROUND(volatile): memory-resident fungus_x (dx r95 census: 156 -> 150, rungs unchanged)
     if (tour_running_ != 0) {
         return;
     }
@@ -1475,8 +1473,9 @@ void TutWin::tour() {
     wet_y = -1;
     wet_x = -1;
     dry_x = -1;
-    // site_x before site_y: the image stores [ebp-0x24] then [ebp-0x20]
-    // (0x4BCBC5/0x4BCBC8).
+    // The image homes are site_x [ebp-0x20] and site_y [ebp-0x24] (the `site_x <= 0` reset reads
+    // and stores -0x20 first, 0x4BDB1F/0x4BDB3A). This -1 pair stores [ebp-0x24] then [ebp-0x20]
+    // (0x4BCBC5/0x4BCBC8); ours stores site_x first at the swapped homes (an equal-key slot tie).
     site_x = -1;
     site_y = -1;
     wettest = -1;
@@ -1796,6 +1795,12 @@ tour_cleanup:
     desktop_update();
     tour_running_ = 0;
     reset();
+    // WORKAROUND(volatile): memory-resident fungus (see the dx r95 note above the survey). The dead
+    // address-taking call sits here, not before the survey: there it made fungus and fungus_x live from
+    // the entry and blocked the image's slot sharing (sym32 with fungus, the survey temporary with
+    // fungus_x); here slotpack need gives the image membership (3 -> 0 moves, inversions 24 -> 9, all
+    // equal keys), sk r108. fungus_x needs no stand-in once the survey temporary shares its slot.
+    if (0) memset(&fungus, 0, sizeof fungus);
     return;
 
     // Written after the cleanup: the image's literals for this block follow

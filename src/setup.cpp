@@ -1367,10 +1367,13 @@ search:
         ++attempts;
         if (attempts <= 1024 || (is_human(faction) && !GameDataStateStorage.fields_.turn_current_num_)) {
             // 5B1B23: each arm forms map_loc and materialises an int test.
-            int bad_altitude = (Players[faction].rule_flags & 0x100)
+            // The sea-faction test is held in `other` (image -0x10, stored 0x5B1B20 and read back
+            // 0x5B1CAF), not a compiler temporary of its own (sk r108: slotpack need 15 -> 13 moves).
+            other = Players[faction].rule_flags & 0x100;
+            int bad_altitude = other
                 ? (map_loc(x, y)->climate & ~0x1F) > 0x40 : is_ocean(x, y);
             if (bad_altitude || ((map_loc(x, y)->bit & 0x20) && (map_loc(x, y)->climate & ~0x1F) >= 0x40)
-                || (!(Players[faction].rule_flags & 0x100) && (map_loc(x, y)->val3 & ~0x3F) > 0x40)) goto search;
+                || (!other && (map_loc(x, y)->val3 & ~0x3F) > 0x40)) goto search;
             // 5B1B93: 12 on a respawn, 6 when fresh; BaseFindDist on the left.
             // [S4] 5B1BAB: `imul eax,ebx` keeps MapAreaSqRoot in ebx for the
             // second test (5B1C5A `imul ecx,ebx`); a named multiplicand, as the
@@ -1383,7 +1386,7 @@ search:
             if (BaseFindDist < (16 - (attempts / 64)) * MapAreaSqRoot / 56
                 || ((!GameDataStateStorage.fields_.turn_current_num_ || conqueror == -282) && attempts < 900
                     && Continents[region].tile_count < 36 - (attempts / 64))) goto search;
-            if (!(Players[faction].rule_flags & 0x100)) {
+            if (!other) {
                 int handicap = is_human(faction) ? (6 - GameDataStateStorage.fields_.diff_level_current_) * 8 : 8;
                 if (Continents[region].open_terrain * (MapOceanCoverage + 1) / 2
                     < 24 + handicap - GameDataStateStorage.fields_.turn_current_num_ / 16 - attempts / 16) goto search;
@@ -1575,13 +1578,16 @@ search:
             tech_achieved(faction, 0x4f, 0, 0);
         }
         if (IsMultiplayerNet) {
-            int learned = 0;
+            // The research-bonus counter is the placement counter `attempts` again (image home -0x14
+            // with it, 0x5B2A22..0x5B2A85): as a block-local it packs with retry's parameter home (+0x10)
+            // under every walk order (sk r108, sporder.py), which the image never does.
+            attempts = 0;
             for (;;) {
                 int research = PlayersData[faction].soc_effect_base.values_[SocialEffect::RESEARCH] > 0 ? 1 : PlayersData[faction].soc_effect_base.values_[SocialEffect::RESEARCH] < 0 ? -1 : 0;
                 int morale = PlayersData[faction].soc_effect_base.values_[SocialEffect::MORALE] > 0 ? 1 : PlayersData[faction].soc_effect_base.values_[SocialEffect::MORALE] < 0 ? -1 : 0;
-                if (learned >= research - morale + 1) break;
+                if (attempts >= research - morale + 1) break;
                 tech_achieved(faction, tech_ai(faction), 0, 0);
-                ++learned;
+                ++attempts;
             }
             PlayersData[faction].energy_reserves += Players[faction].rule_energy / 2;
         }

@@ -3104,6 +3104,13 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
     int best;
     int target_x;
     int target_y;
+    // WORKAROUND(decl): roles split off target_x/target_y/val2 so the frame slots are created in the
+    // image's order: odds -0x18, target_x -0x1c, target_y -0x20, val2 -0x24 (frame 0x48, creation order;
+    // the founders' counts must not rise along that order, sk r108 slotpack need: 3 -> 0 inversions,
+    // fe 142 -> 98). target_x2 is the escort-strike x (image -0x24) and the adjacent-unit flag (image
+    // -0x1c): two image variables in one name; target_y2 is the escort-strike and base-strike y.
+    int target_x2;
+    int target_y2;
     // Function-scope scratch variables, one per image home (varset/slot timeline, par-6):
     // val   [ebp-0x0c] unseen count 0x567C3A, base pick 0x567D65/0x5693F2, tectonic and fungal
     //       base score 0x568117/0x56850D, drop-pod weight 0x568C10.., bombing score 0x56A3D9
@@ -3716,12 +3723,12 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
             if (!(on_alert && Vehs[veh_id].order_auto_type == ORDERA_ON_ALERT)
                 && (VehPrototypes[Vehs[veh_id].proto_id].plan
                     || (on_alert && Vehs[veh_id].order_auto_type == ORDERA_AUTOMATE_AIR_DEFENSE))) {
-                val2 = Vehs[val].x;
-                target_y = Vehs[val].y;
+                target_x2 = Vehs[val].x;
+                target_y2 = Vehs[val].y;
                 for (unit_id = 0; unit_id < GameDataStateStorage.fields_.base_current_count_; unit_id++) {
                     if (Bases[unit_id].faction_id_current == faction_id
                         || (has_treaty(faction_id, Bases[unit_id].faction_id_current, DTREATY_PACT))) {
-                        int dist = cursor_dist(val2, target_y, Bases[unit_id].x, Bases[unit_id].y);
+                        int dist = cursor_dist(target_x2, target_y2, Bases[unit_id].x, Bases[unit_id].y);
                         if (return_range >= dist && dist < best) {
                             best = dist;
                             go_to(veh_id, 'a', Bases[unit_id].x, Bases[unit_id].y);
@@ -3811,7 +3818,7 @@ base_attack:
         || (automated && Vehs[veh_id].order_auto_type == ORDERA_BOMBING_RUN)) {
         val2 = -1;
         best = 0;
-        target_y = -1;
+        target_y2 = -1;
         int risky_best;
         for (i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) {
             if (Bases[i].faction_id_current == faction_id
@@ -3842,19 +3849,19 @@ base_attack:
                 }
             }
             val = (Bases[i].population_size + PlayersData[faction_id].region_total_bases[map_loc(Bases[i].x, Bases[i].y)->region] * 2) << 5;
-            target_x = 0;
+            target_x2 = 0;
             for (int k = 1; k < 9; k++) {
                 int x_k = xrange(RadiusOffsetX[k] + Bases[i].x);
                 flag = RadiusOffsetY[k] + Bases[i].y;
                 if (on_map(x_k, flag) && map_loc(x_k, flag)->region == map_loc(Bases[i].x, Bases[i].y)->region
                     && veh_who(x_k, flag) == faction_id) {
                     val = val * 2 + 1;
-                    target_x = 1;
+                    target_x2 = 1;
                     break;
                 }
             }
             risky = 0;
-            if (!target_x
+            if (!target_x2
                 && !((Vehs[veh_id].state & 0x200) && Vehs[veh_id].order_auto_type == ORDERA_BOMBING_RUN)) {
                 if (PlayersData[faction_id].extension_words_[PD_AIR_OFFENSIVE_UNITS] < stack_check(veh_at(Bases[i].x, Bases[i].y), 1, -1, -1, -1) * 2) {
                     risky = 1;
@@ -3891,20 +3898,20 @@ base_attack:
                 best = val;
                 risky_best = risky;
                 val2 = Bases[i].x;
-                target_y = Bases[i].y;
+                target_y2 = Bases[i].y;
             }
         }
-        if (on_map(val2, target_y)) {
-            if (cursor_dist(*a4, *a5, val2, target_y) <= strike_range / 2) {
+        if (on_map(val2, target_y2)) {
+            if (cursor_dist(*a4, *a5, val2, target_y2) <= strike_range / 2) {
                 if (!risky_best) {
-                    go_to(veh_id, 'a', val2, target_y);
+                    go_to(veh_id, 'a', val2, target_y2);
                 }
             } else {
                 best = 9999;
                 for (i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) {
                     if (Bases[i].faction_id_current == faction_id
                         || (has_treaty(faction_id, Bases[i].faction_id_current, DTREATY_PACT))) {
-                        int dist = cursor_dist(val2, target_y, Bases[i].x, Bases[i].y);
+                        int dist = cursor_dist(val2, target_y2, Bases[i].x, Bases[i].y);
                         if (return_range >= dist && dist < best) {
                             best = dist;
                             go_to(veh_id, 'a', Bases[i].x, Bases[i].y);

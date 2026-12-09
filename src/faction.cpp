@@ -9083,7 +9083,7 @@ if (DiploScratchFAA8 >= 0 && DiploScratchFAA8 != 9999 && !communicate_stack_20 &
     !communicate_stack_38 && !(GameDataStateStorage.fields_.game_rules_ & 0x2000000) &&
     (!DiploScratchFAA0 || DiploScratchFA18 >= 0) &&
     (DiploScratchFAA0 < 2 ||
-     PlayersData[faction_id_with].tech_ranking / 2 < PlayersData[faction_id].tech_ranking / 2) &&
+     PlayersData[faction_id_with].tech_ranking / 2 + DiploScratchFAA0 < PlayersData[faction_id].tech_ranking / 2) &&
     !has_agenda(faction_id_with, faction_id, 0x2008) &&
     (!has_treaty(faction_id_with, faction_id, 0x40) || DiploScratchFA18 >= 0 ||
      PlayersData[faction_id_with].ranking > PlayersData[faction_id].ranking) &&
@@ -10190,7 +10190,7 @@ if (communicate_late_offer_eligible != 0) {
         strcmp(Players[faction_id_with].filename, "GAIANS") == 0 ? 1 : 0;
     const int commerce_difference = (PlayersData[faction_id_with].tech_commerce_bonus - PlayersData[faction_id].tech_commerce_bonus);
     communicate_late_offer_range = range(commerce_difference, 0, 99);
-    const int total_score = (((communicate_late_offer_amount + communicate_late_offer_range) + DiploScratchFA98 != 0 ? 1 : 0) + 5);
+    const int total_score = communicate_late_offer_amount + communicate_late_offer_range + (DiploScratchFA98 != 0 ? 1 : 0) + 5;
     if ((DiploScratchFA78 + DiploScratchFA2C) >= total_score) {
         communicate_late_offer_eligible = 0;
     }
@@ -10449,7 +10449,7 @@ if (PlayersData[faction_id].atrocities != 0) {
         // 0x96CDBC is PlayerData.ai_fight, not ai_growth.
         if (PlayersData[faction_id].atrocities <=
             (PlayersData[faction_id_with].ai_fight + 1) ||
-            (Players[faction_id].rule_flags & 0x80) != 0 ||
+            (Players[faction_id_with].rule_flags & 0x80) != 0 ||
             (has_treaty(faction_id_with, faction_id, 1) != 0 &&
              has_treaty(faction_id_with, faction_id, 0x02000000) != 0)) {
             goto communicate_late_contact_atrocity_done;

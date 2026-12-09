@@ -271,6 +271,9 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     // WORKAROUND(decl): a dead self-assignment (no code) renumbers need's web; fixes 0x4FCCE3 and the
     // 0x4FF0BF..0x4FF16A block (fe 1601 -> 1578, relchk 0). The original's first mention of need is unknown.
     need = need;
+    // WORKAROUND(decl): counter-class: any of ~20 l_* locals works; a second dead self-assignment fixes
+    // the jump targets at 0x4F9C1E/0x4F9C2B/0x4F9C3E and the loads at 0x4F9E8F/0x4F9FD3 (fe 1578 -> 1571, relchk 0).
+    l_58 = l_58;
     if (base_id < 0) {
         l_108 = 1;
         base_id = (base_id + 1 >= 0) ? base_id + 1 : -1 - base_id;

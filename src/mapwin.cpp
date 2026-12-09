@@ -1875,51 +1875,45 @@ void MapWin::draw_map(int draw_type) {
                 if (view_origin_x_ - old_x > columns) {
                     rect.left = view_origin_x_ - 1;
                     rect.right = MapLongitudeBounds - view_origin_x_ + rect.left + old_x + 2;
+                    rect.top = view_origin_y_;
                 } else {
                     rect.left = even_row_columns_ + odd_row_columns_ + old_x - 2;
                     rect.right = view_origin_x_ - old_x + rect.left + 2;
+                    rect.top = view_origin_y_;
                 }
             } else {
                 const int columns = even_row_columns_ + odd_row_columns_;  // WORKAROUND(decl): named local, see above
                 if (old_x - view_origin_x_ > columns) {
                     rect.left = even_row_columns_ + odd_row_columns_ + old_x - 1;
                     rect.right = MapLongitudeBounds - old_x + view_origin_x_ + rect.left;
+                    rect.top = view_origin_y_;
                 } else {
                     rect.left = view_origin_x_;
                     rect.right = rect.left - view_origin_x_ + old_x + 1;
+                    rect.top = view_origin_y_;
                 }
             }
-            // Mac twin (draw_map__6MapWinFi 0x1476F0..0x147890): each arm
-            // writes the rect's x pair, then the y pair, then both x are
-            // wrapped in place through the rect and the rect is copied to the
-            // damage. The first wrap's wrap_map_x and the second's
-            // xrange give the image's jcc/jmp counts (48/25).
-            // NOTE: the y pair stays shared here, unlike the Mac twin. Moving it
-            // into each arm (2026-12-03) adds this, rect.top and rect.bottom
-            // to every arm block, which lifts old_x above altitude_y (174 vs
-            // 160) in the first register pass. old_x then takes ebx and dy
-            // loses it, while the image keeps altitude_y in ebx (46A7F3..
-            // 46A832) and dy in ebx with its reload at 46AA0B. Without that
-            // reload, the first fill call merges into the shared one:
-            // 2 calls instead of 3, and 206 -> 385 rows.
-            rect.top = view_origin_y_;
             const int rows = rows_below_ + rows_above_;  // WORKAROUND(decl): named local, see above
             rect.bottom = rows + rect.top;
-            // r53: the image's first wrap stores rect.left in every arm, the flat
-            // arm too (`mov [ebp-8],ecx; jmp`, bounds loaded in both arms).
-            // gt r105: wrap_map_x (its flat arm returns x, a separate result
-            // web) reproduces 0x46A695..0x46A6BC exactly, blocks 108 -> 109;
-            // wrap_x_in_place coalesced x with `left` and stored it before the
-            // flat test. The second wrap's per-arm store to [ebp-0xc]
-            // (0x46A6C9, `add ebx,edx`) is still missing: the image spills
-            // rect.right and holds the top in edi.
-            // r54 (BACKEND 86): per-arm means the image spilled rect.left and
-            // rect.right ([ebp-8]/[ebp-0xc], reloaded for *damage); ours keeps
-            // them in ecx/eax. That is register priority, not a helper spelling.
+            // Mac twin (draw_map__6MapWinFi 0x1476F0..0x147890): each arm
+            // writes the rect's x pair, then the y pair, then both x are
+            // wrapped through the rect and the rect is copied to the damage.
+            // gt2 r105: here each leaf arm ends with the top store and the
+            // bottom is shared. VC6 merges the four identical top stores into
+            // the shared block (one load at 0x46A682), but the four arm
+            // definitions give rect.top's web the priority to hold a register
+            // across both wraps (image edi), so the left/right results spill
+            // per arm to [ebp-8]/[ebp-0xc] as in the image (rung 4b -> 5).
+            // Moving the whole y pair into the arms (2026-12-03, Mac twin)
+            // lifts old_x above altitude_y (163 vs 160): the first fill call
+            // merges into the shared one (calls 28/27, 373 rows).
+            // wrap_map_x for both wraps: the result's four defining arms give
+            // `right` 5 counted references, so it packs before old_x
+            // ([ebp-0xc] / [ebp-0x10]) as in the image; xrange's 4 do not.
             RECT *const damage = &horizontal_damage_;
             const int left = wrap_map_x(rect.left);  // WORKAROUND(decl): named local, see above
             rect.left = left;
-            const int right = xrange(rect.right);
+            const int right = wrap_map_x(rect.right);
             rect.right = right;
             *damage = rect;
             damage->left += -1;
@@ -1932,20 +1926,24 @@ void MapWin::draw_map(int draw_type) {
             vertical_damage_.right = 0;
             vertical_damage_.bottom = 0;
         } else {
+            // gt2 r105: each vertical arm writes the y pair, then the x pair
+            // (the horizontal arms write x first): 185 -> 138 rows with the
+            // same block layout; the order of the six other permutations
+            // gives 143-184.
             if (old_y < view_origin_y_) {
                 const int rows = rows_below_ + rows_above_;  // WORKAROUND(decl): named local, see above
                 rect.top = rows + old_y - 1;
-                rect.left = view_origin_x_;
-                const int columns = even_row_columns_ + odd_row_columns_;  // WORKAROUND(decl): named local, see above
-                rect.right = columns + rect.left;
                 rect.bottom = rect.top - old_y + view_origin_y_;
-            } else {
                 rect.left = view_origin_x_;
                 const int columns = even_row_columns_ + odd_row_columns_;  // WORKAROUND(decl): named local, see above
                 rect.right = columns + rect.left;
+            } else {
                 rect.top = view_origin_y_;
                 const int bottom = rect.top - view_origin_y_ + old_y;  // WORKAROUND(decl): named local, see above
                 rect.bottom = bottom;
+                rect.left = view_origin_x_;
+                const int columns = even_row_columns_ + odd_row_columns_;  // WORKAROUND(decl): named local, see above
+                rect.right = columns + rect.left;
             }
             // gt r105: the image wraps rect.right in place (0x46A7A0..0x46A7AC,
             // `add eax,edi` / `sub eax,edi` into the input's register) and
@@ -1991,10 +1989,11 @@ void MapWin::draw_map(int draw_type) {
         const int dy = old_pixel_y - current_pixel_y;
         // 46A8B8..46A8FA evaluates the four offsets left to right into
         // frame slots before converting `this` (null-checked) for the source.
+        // dest_x is computed before dest_y (0x46A8E3 tests dx first).
         const int source_x = dx < 0 ? -dx : 0;
         const int source_y = dy < 0 ? -dy : 0;
-        const int dest_y = dy > 0 ? dy : 0;
         const int dest_x = dx > 0 ? dx : 0;
+        const int dest_y = dy > 0 ? dy : 0;
         Buffer::copy(this, source_x, source_y, dest_x, dest_y,
                      Buffer::dib_.bmiHeader.biWidth,
                      -Buffer::dib_.bmiHeader.biHeight);
