@@ -3617,7 +3617,7 @@ L_50835D:
                 int x = rx = wrap_map_x(VehMoveDeltaX[withdraw] + target_x);
                 int y = VehMoveDeltaY[withdraw] + target_y;
                 ry = y;
-                if (!(y >= 0 && y < (int)MapLatitudeBounds && x >= 0 && x < (int)MapLongitudeBounds)) continue;
+                if (!on_map(x, y)) continue;
                 if (zoc_move(x, y, def_faction)) continue;
                 // 0x5094A9: the chassis triad byte stays in cl for both compares
                 if (get_triad(def_id) != TRIAD_AIR &&
