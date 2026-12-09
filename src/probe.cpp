@@ -36,6 +36,9 @@
 // faction_tgt / base_id edge reloads into the 0x5A2EB2 join (BACKEND 21-22): 0, 4, 15, 16,
 // 20, 24, 29, 41, 43, 47, 50, 52, 56 and 63 give the image's separate 0x5A3109 / 0x5A3111
 // blocks (jmp 156/156, 431-438 rows); only 63 also has relchk 0 hits (438 rows).
+// r105 nm round 5: 14, after the SUBVERT `reserves` local (one more symbol). Counts with the
+// image's join blocks: 4 6 7 8 14 15 17 23 24 25 44 46 53 58 62 (407-414 rows); relchk 0 only
+// at 14, 46 (413) and 62 (414).
 // HEADER-PADS: function ProbeTopPad
 
 void ProbeTopPad0();
@@ -52,55 +55,6 @@ void ProbeTopPad10();
 void ProbeTopPad11();
 void ProbeTopPad12();
 void ProbeTopPad13();
-void ProbeTopPad14();
-void ProbeTopPad15();
-void ProbeTopPad16();
-void ProbeTopPad17();
-void ProbeTopPad18();
-void ProbeTopPad19();
-void ProbeTopPad20();
-void ProbeTopPad21();
-void ProbeTopPad22();
-void ProbeTopPad23();
-void ProbeTopPad24();
-void ProbeTopPad25();
-void ProbeTopPad26();
-void ProbeTopPad27();
-void ProbeTopPad28();
-void ProbeTopPad29();
-void ProbeTopPad30();
-void ProbeTopPad31();
-void ProbeTopPad32();
-void ProbeTopPad33();
-void ProbeTopPad34();
-void ProbeTopPad35();
-void ProbeTopPad36();
-void ProbeTopPad37();
-void ProbeTopPad38();
-void ProbeTopPad39();
-void ProbeTopPad40();
-void ProbeTopPad41();
-void ProbeTopPad42();
-void ProbeTopPad43();
-void ProbeTopPad44();
-void ProbeTopPad45();
-void ProbeTopPad46();
-void ProbeTopPad47();
-void ProbeTopPad48();
-void ProbeTopPad49();
-void ProbeTopPad50();
-void ProbeTopPad51();
-void ProbeTopPad52();
-void ProbeTopPad53();
-void ProbeTopPad54();
-void ProbeTopPad55();
-void ProbeTopPad56();
-void ProbeTopPad57();
-void ProbeTopPad58();
-void ProbeTopPad59();
-void ProbeTopPad60();
-void ProbeTopPad61();
-void ProbeTopPad62();
 
 BOOL ProbeHasAlgoEnhancement;  // 0x00945B30
 uint32_t ProbeTargetFactionID;  // 0x00945B34
@@ -1156,7 +1110,8 @@ L_59fb64:
                 if (faction == ConsoleGlobal.faction_id_
                     && (NetDaemonNet.action_mode_ & 1)) {
                     parse_num(0, cost);
-                    parse_num(1, PlayersData[faction].energy_reserves);
+                    int reserves = PlayersData[faction].energy_reserves;
+                    parse_num(1, reserves);
                     success_rates(1, morale_veh(veh_id, 1, 0), 0, -1);
                     success_rates(2, morale_veh(veh_id, 1, 0), 1, -1);
                     popup.start("SUBVERT");

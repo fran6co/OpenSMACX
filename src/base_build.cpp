@@ -3262,8 +3262,9 @@ L_4ff11f:
         // The image keeps the project's facility id (`lea esi, [eax + 0x46]`,
         // 0x4FF2CE) as a value and indexes Facility by it (esi*48 at 0x4FF319);
         // Mac 0x1FFA40 holds it in r24 the same way. A folded `base_id + 70` index
-        // costs 160 rows. The later uses (l_50, the cost reads, l_d8, base_claimed)
-        // stay folded: switching any one of them to fac_id is worse.
+        // costs 160 rows. The three cost reads use it too (`imul r, [esi + cost]` at
+        // 0x4FF94A, 0x4FF9AD, 0x4FFAB8); l_50, l_d8 and the base_claimed / queue
+        // ids recompute base_id + 70 from [ebp+8] and stay folded.
         fac_id = base_id + FacilitySPStart;
         if (!facility_avail(fac_id, l_8, BaseIDCurrentSelected, 0)) {
             continue;
@@ -3445,14 +3446,14 @@ L_4ff11f:
             if (lost > 0
                 && (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
                     || (!out_score && (BaseCurrent->governor & 0x80000000)))) {
-                int cost = cost_factor(l_8, 1, -1) * Facility[base_id + FacilitySPStart].cost;
+                int cost = cost_factor(l_8, 1, -1) * Facility[fac_id].cost;
                 weight = (lost + cost) * weight / cost;  // no zero test here
             }
         }
         weight = (PlayersData[l_8].best_mineral_output + 8) * score * weight * 32
                  / ((l_58 - l_60 + 3) * (l_e0 + 8));
         if (l_14 != l_70) {
-            int cost = cost_factor(l_8, 1, -1) * Facility[base_id + FacilitySPStart].cost + 1;
+            int cost = cost_factor(l_8, 1, -1) * Facility[fac_id].cost + 1;
             weight += (cost - BaseCurrent->minerals_accumulated) * weight / cost;
         }
         weight = weight * (l_84 ? 2 : l_dc + 1) * 1024 / (PlayersData[l_8].energy_reserves + 1024);
@@ -3469,7 +3470,7 @@ L_4ff11f:
             && BaseCurrent->queue_production_id[0] == l_50) {
             l_ac /= 4;
             if (BaseCurrent->minerals_accumulated
-                >= cost_factor(l_8, 1, -1) * Facility[base_id + FacilitySPStart].cost) {
+                >= cost_factor(l_8, 1, -1) * Facility[fac_id].cost) {
                 weight /= 2;
                 if (l_28 < 3) {
                     l_28 = 0;
