@@ -8009,20 +8009,18 @@ L_5767ed:
         if (VehPrototypes[Vehs[veh_id].proto_id].category == 21) {
             // 0x5766ad: meet one of our colony pods out at sea ('C').
             best_score = 9999;
-            // A loop-scoped counter (like the other 'C' search's `int v`): its own candidate holds esi over
-            // the loop, so dist takes edi (image 0x5766B2; step2 solve: block esi for dist over b2492-b2504).
-            for (int v = 0; v < GameDataStateStorage.fields_.vehicle_current_count_; v++) {
-                if (Vehs[v].faction_id != faction_id) continue;
-                if (VehPrototypes[Vehs[v].proto_id].plan != 7) continue;
-                tx = Vehs[v].x;
-                ty = Vehs[v].y;
+            for (other_id = 0; other_id < GameDataStateStorage.fields_.vehicle_current_count_; other_id++) {
+                if (Vehs[other_id].faction_id != faction_id) continue;
+                if (VehPrototypes[Vehs[other_id].proto_id].plan != 7) continue;
+                tx = Vehs[other_id].x;
+                ty = Vehs[other_id].y;
                 if (!is_ocean(tx, ty)) continue;
                 if (base_who(tx, ty) >= 0) continue;
                 dist = cursor_dist(x, y, tx, ty);
                 if (dist) {
-                    if (stack_check(v, 2, 6, -1, -1)) continue;
+                    if (stack_check(other_id, 2, 6, -1, -1)) continue;
                     // BUG(original): the divisor is not guarded against zero.
-                    dist /= stack_check(v, 1, -1, -1, -1);
+                    dist /= stack_check(other_id, 1, -1, -1, -1);
                 }
                 if (dist < best_score) {
                     best_score = dist;
