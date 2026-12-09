@@ -2382,6 +2382,21 @@ register: reversed `cmp` operands no longer vote for ours); `STEP2_XTGT=0` turns
 Replay2. "outside the targets" lists the register rows no target can carry (temp / fixed / unbound / minority), so a
 0-delta result no longer reads as "nothing left".
 
+## tempinv.py: step 2's `temp` rows read against the trace's regasg pass (rg r105, 2026-12-09)
+
+`tempinv.py census TRACE CORPUS [--only ..] [--json]` splits the T-web register rows (binmodel's load-and-use webs,
+what step2 used to file as `temp`) by the trace: `regasg` (a traced regasg temporary, with rrinv's explaining event
+and its lever class: count / class / held / hint), `piece` (no traced temporary, bound to a served piece of its
+register: an allocator target the vote missed) and `other`. `explain ... 0xADDR` adds the source lines, the `piece`
+targets and the scheduler-shifted definition targets (`shifted_targets`: our def equal, destination masked, to a
+unique image instruction within 6 rows). `levers ... 0xADDR --out DIR [--lanes 35-38]` writes holdmove variants for
+`hold` events (the statement holding R in the image moved below the pick's statement; same block only; moves past a
+call are flagged) and screens them with fe plus register-only rows (rows equal once registers are masked). The trace
+must be of the working tree; `explain`/`census` read sources at a fidelity trace's meta.json head. With STEP2_TPIECE_TGT=1, step2
+solve takes the piece and shifted targets (STEP2_TSHIFT=0 drops the shifted ones); off by default because over the
+23-function suite they are noisy in large functions (enemy_strategy 350/350 -> 342/351, battle_fight 334 -> 324 in
+the budget). Its outside report always names regasg / tpiece / tother rows (STEP2_TPIECE=0: the old `temp`).
+
 ## recipes.py: this week's landed recipes as dslevers constructs (lg r1, 2026-12-07)
 
 dslevers registers them with its own catalogue (`--wide recipes` = all of them function-wide; `--wide-cap N` per

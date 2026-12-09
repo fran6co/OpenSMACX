@@ -2442,6 +2442,41 @@ def cmd_solve(a):
                                                                   r or 'memory', xwhy[i]))
         else:
             bad.append(i)
+    if os.environ.get('STEP2_TPIECE_TGT', '0') != '0':
+        # off by default: over the suite these targets are noisy in large functions (enemy_strategy 350/350 ->
+        # 342/351, battle_fight 334 -> 324 within the budget); turn on for one function (on_status, NSP)
+        # rg r105: a listing T web that the trace has no regasg temporary for but match_side binds to a served piece
+        # of its register is the allocator's (a CSE temporary / local): its image register is a target the vote
+        # missed (NSP tmp26b#21 eax -> edx: the lea of the 200-scale product)
+        import tempinv, rrinv
+        try:
+            _, _, _, seq_, _, Xo_, _ = rrinv.load(a.trace, a.corpus, addr)
+        except SystemExit:
+            seq_, Xo_ = None, None
+        if Xo_ is not None:
+            for i, r in sorted(tempinv.piece_targets(dict(rows=tempinv.classify(f, tr, seq_, Xo_))).items()):
+                if i in xt or not F.S[i]['reg'] or (i in tgt and tgt[i] != F.S[i]['reg']):
+                    continue   # a target that already moves the piece wins; one that keeps ours is overridden
+                if i in tgt:
+                    print('  T-piece override %s: the vote keeps ours %s, its T web\'s differing rows say %s' % (
+                        F.S[i]['label'], F.S[i]['reg'], r))
+                if reg0.get(i) == F.S[i]['reg']:
+                    tgt[i] = r
+                    print('  T-piece target %s: ours %s -> image %s (a T web the allocator coloured; tempinv)' % (
+                        F.S[i]['label'], F.S[i]['reg'], r))
+                else:
+                    bad.append(i)
+            if os.environ.get('STEP2_TSHIFT', '1') != '0':   # (only under STEP2_TPIECE_TGT=1)
+                # rg r105: a piece whose defining instruction the scheduler moved (the row pairing pairs it with a
+                # store): the image's same instruction a few rows away names its register (on_status sym116e)
+                for i, (r, ot, key) in sorted(tempinv.shifted_targets(f, tr, Xo_).items()):
+                    if i in xt or not F.S[i]['reg'] or (i in tgt and tgt[i] != F.S[i]['reg']):
+                        continue
+                    if reg0.get(i) == F.S[i]['reg']:
+                        tgt[i] = r
+                        print('  shifted-def target %s: ours %s -> image %s (`%s`; tempinv)' % (F.S[i]['label'], F.S[i]['reg'], r, ot))
+                    else:
+                        bad.append(i)
     # step 1's replay for comparison: what the step-1 inverse reaches with the same move kinds
     keep = set(a.kinds.split(','))
     real_moves = DS.moves
@@ -2486,11 +2521,33 @@ def cmd_solve(a):
                         a.addr, unit, sym[:60], a.kinds, f['diff'], len(bad)), realize_on=False))
     ag, st, reg, order, _ = res['best']
     of = outside_facts(f, tr, tgt)
+    if of and os.environ.get('STEP2_TPIECE', '1') != '0':
+        # rg r105: the `temp` kind split by the trace (tempinv): regasg temporaries with their pick event and lever
+        # class; T webs the allocator coloured (`piece`, now targets) and webs made after regasg (`other`)
+        import tempinv
+        try:
+            tres = tempinv.analyse(a.trace, a.corpus, addr)
+        except SystemExit:
+            tres = None
+        if tres is not None:
+            ktmp = {(r['line'], r['reg']): r for r in tres['rows']}
+            of2 = []
+            for k, lb, r, rv, ln in of:
+                if k == 'temp' and (ln, r) in ktmp:
+                    t = ktmp[(ln, r)]
+                    k = 'regasg' if t['kind'] == 'regasg' else ('tpiece' if t['kind'] == 'piece' else 'tother')
+                    if t['kind'] == 'regasg':
+                        lb = '#%d %s %s' % (t['seq'], '/'.join(t['lever']), ','.join('%s%s' % (e[0], ':' + e[1] if e[1] else '') for e in t['events'][:2]))
+                    elif t['kind'] == 'piece':
+                        lb = t['label']
+                of2.append((k, lb, r, rv, ln))
+            of = of2
+            print('  regasg levers: tempinv.py explain %s %s %s' % (a.trace, a.corpus, a.addr))
     if of:
         kc = collections.Counter(k for k, *_ in of)
         print('  outside the targets (register rows no target carries): %s' % ', '.join('%s %d' % x for x in kc.most_common()))
         for k, lb, r, rv, ln in sorted(of, key=lambda x: (x[0], x[4] or 0))[:a.show]:
-            print('    %-8s %-22s ours %s -> image %s  L%s' % (k, lb, r, ','.join('%s x%d' % x for x in sorted(rv.items())), ln))
+            print('    %-8s %-30s ours %s -> image %s  L%s' % (k, lb, r, ','.join('%s x%d' % x for x in sorted(rv.items())), ln))
     if st.cost():
         # what the delta set does to the pass ends: the re-splits whose trigger or cut set differ from the trace
         P0 = min(F.born[i] for k, i, v in st.items())
