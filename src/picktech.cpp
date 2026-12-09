@@ -338,9 +338,14 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
     if (item_count_ > 8)
         Buffer::set_text_color(mandate_color(category), 0, 1, 1);
     if (item_count_ > 8) {
-        const int wrapped_height = Buffer::wrap_height(text_buffer, rect->right - rect->left - 4);
-        page_pen_y_ = Buffer::wrap_cent(text_buffer, rect->left + 2,
-            (acc_val_probe(rect->bottom - rect->top) - wrapped_height) / 2 + rect->top,
+        // WORKAROUND(volatile): the image reloads `rect` ([ebp+0xC]) for each group of field reads
+        // in this arm (0x484F44, 0x484F63) and keeps rect->top in [ebp-0x10]; ours held rect in a
+        // register across wrap_height. Three forced reloads of the parameter give the image's
+        // reload points. fe 210 -> 149, same rung (slots 19/19).
+        const int wrapped_height = Buffer::wrap_height(text_buffer, rect->right - (*(RECT *volatile *)&rect)->left - 4);
+        const int top = (*(RECT *volatile *)&rect)->top;
+        page_pen_y_ = Buffer::wrap_cent(text_buffer, (*(RECT *volatile *)&rect)->left + 2,
+            (acc_val_probe(rect->bottom - top) - wrapped_height) / 2 + top,
             rect->right - rect->left - 4);
     } else {
         page_pen_y_ = Buffer::wrap_cent(text_buffer, page_x_ + 2,

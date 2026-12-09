@@ -616,34 +616,36 @@ void __cdecl time_warp() {
             }
 
             if (v_1c) {
-                int new_base_id = base_init(faction_id, best_x, best_y);
-                Bases[new_base_id].population_size =
+                // base_id again, not a new local: the image spills this base's offset to the
+                // start base's home [ebp-0xC] (slotpack: one symbol, 28 -> 7 rows).
+                base_id = base_init(faction_id, best_x, best_y);
+                Bases[base_id].population_size =
                     static_cast<int8_t>(expansion_count - round);
-                if (Bases[new_base_id].population_size > 2)
-                    set_fac(FAC_RECREATION_COMMONS, new_base_id, 1);
-                if (Bases[new_base_id].population_size > 3)
-                    set_fac(FAC_RECYCLING_TANKS, new_base_id, 1);
-                Bases[new_base_id].nutrients_accumulated =
-                    Bases[new_base_id].population_size * 10 / 2;
+                if (Bases[base_id].population_size > 2)
+                    set_fac(FAC_RECREATION_COMMONS, base_id, 1);
+                if (Bases[base_id].population_size > 3)
+                    set_fac(FAC_RECYCLING_TANKS, base_id, 1);
+                Bases[base_id].nutrients_accumulated =
+                    Bases[base_id].population_size * 10 / 2;
                 int garrison_proto = get_plan(faction_id, PLAN_DEFENSIVE);
                 if (garrison_proto < 0) garrison_proto = get_plan(faction_id, PLAN_COMBAT);
                 if (garrison_proto < 0) garrison_proto = BSC_SCOUT_PATROL;
                 veh_id = veh_init(garrison_proto, faction_id, best_x, best_y);
                 if (garrison_proto == BSC_MIND_WORMS) Vehs[veh_id].morale = 2;
                 Vehs[veh_id].order = ORDER_HOLD;
-                if (Bases[new_base_id].population_size > 2) {
+                if (Bases[base_id].population_size > 2) {
                     veh_id = veh_init(garrison_proto, faction_id, best_x, best_y);
                     if (garrison_proto == BSC_MIND_WORMS) Vehs[veh_id].morale = 2;
                     Vehs[veh_id].order = ORDER_HOLD;
                 }
-                if (PlayersData[faction_id].ai_growth || Bases[new_base_id].population_size > 3) {
+                if (PlayersData[faction_id].ai_growth || Bases[base_id].population_size > 3) {
                     if (Players[faction_id].rule_flags & RFLAG_AQUATIC)
                         veh_id = veh_init(BSC_SEA_FORMERS, faction_id, best_x, best_y);
                     else
                         veh_id = veh_init(BSC_FORMERS, faction_id, best_x, best_y);
                 }
                 if (region_at(best_x, best_y) != start_region
-                    && is_port(new_base_id, FALSE)
+                    && is_port(base_id, FALSE)
                     && !v_58) {
                     for (int dir = 0; dir < 8; ++dir) {
                         int sx = wrap_x_in_place(VehMoveDeltaX[dir] + best_x);

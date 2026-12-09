@@ -951,7 +951,7 @@ inline uint8_t __cdecl get_proto_triad(uint32_t proto_id) {
 // Written on the fields directly, not through get_proto_triad: the
 // forwarding layer was ours and pushed every read one /Ob2 level deeper
 // (MATCHING_GUIDE 2.1 "Depth before position"; battle_fight's call multiset).
-inline uint8_t __cdecl get_triad(uint32_t veh_id) {
+inline uint8_t __cdecl get_triad(int veh_id) {
     return Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad;
 }
 
