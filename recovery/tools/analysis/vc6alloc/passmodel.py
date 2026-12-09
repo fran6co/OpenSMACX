@@ -634,7 +634,15 @@ def run_start(wid, order, stm, succ, carries, summ=None, avand=False):
             for o in st['src']:                        # each operand is one use: a second one in the same tuple
                 if o['kind'] == 1 and o['ck'] == 2 and o['cid'] == wid:     # finds the first one's piece
                     ev.append(('U' if o['fl'] & 0xf else 'u', st['t']))
-            if ref(st['dst']): ev.append(('d', st['t']))
+            if ref(st['dst']): ev.append(('d', st['t']) if st['op'] != 0x163 else ('r', st['t']))
+        if ev and ev[-1][0] == 'r' and os.environ.get('STEP2_ENDRELOAD', '1') == '1':
+            # STEP2_ENDRELOAD (ef5 r100): an edge reload an earlier commit put at the block's end (0x10711a56, a
+            # predecessor with one successor) is no definition below a use: the use still joins the end piece
+            # (go_to pass 4, _order#17: b1 = marker, use 14001088, reload; the trace's #82 keeps [1, 11, ...],
+            # the model sent the use to memory and its piece lacked b1, so _order#bc had no twin and serve 70
+            # missed the 'one' note that moves _source_y#7e from ebx to esi)
+            ev = ev[:-1]
+        ev = [(('d' if k == 'r' else k), t) for k, t in ev]
         live = b in ain
         for i, (k, t) in enumerate(ev):
             if k == 'm': live = False

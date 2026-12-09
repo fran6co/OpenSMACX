@@ -25236,3 +25236,78 @@ Baseline (HEAD a458a90f60): COMPLETE 8/23, SUITE 3839/4275, PREFIX 3291.
   diplomacy_check 160, BasePop::exec 178, spot_all 183, control_turn 117 and every function under 30 rows: no order
   below base. Statement order is exhausted for them; their facts are the census's register / slot ones.
 - Whole tree after the three patches: feall --all LOST 0, GAINED 0, MOVED 3; no count canary moved.
+
+## 170 ef5: modelled DEFER, later reloads, def-only / folded pieces, ref remap, end reloads; suite COMPLETE 11 -> 13 of 23
+
+Traces: r1/fid7, a full retrace of all 30 functions at wip 1cb241a711 (faction/enemy/setup/NSP had changed since
+fid6g). All numbers are `fidelity.py run --regress --with-big` on fid7 (runs/*.json).
+Baseline (ef4 tools, the new switches off, runs/base7): COMPLETE 11/23, SUITE 3912/4277, PREFIX 3620.
+
+- STEP2_LATERRL (default): a reload (0x163) that the trace's weighting of a block lists but the current (earlier-pass)
+  records lack is the web's definition in that block. Its position comes from another re-split's record of the reload,
+  else just before the first use, else the block end (`_later_reload`, in `web_live`). ReportIF::on_status serve 151:
+  const 1#166's reload at the end of b41 exists only in the pass-30 records. on_status is now complete (239/239, prefix
+  152 -> 361).
+- STEP2_DEFERMODEL (default): predicts the outcome of 0x107683e3 / 0x1076835b from the definition tuple's sources
+  instead of replaying the trace's chkr outcome (`_defer`, `_defer_def`). A pick qualifies when its flags have neither
+  0x400 nor 0x1000000. Its 0x20 sources must all be ck 2, carry no 0x1000 flag and belong to exactly one web.
+  `out` is 1 when a decided piece of that web holds a register. When out = 1 the pick also needs flag 0x2000; when out
+  = 0 an undecided piece of the web needs benefit > 0. The cost function 0x10768571 is unread; "exactly one source
+  web" stands in for it. On fid it matches the replay: calc_dims, NSP, on_status, control_turn and decode_frame stay
+  exact.
+- STEP2_DEFONLY (default): pieces whose references are all definitions leave `alive` after the cut. On the traces there
+  are 770 such pieces; none is ever served or appears as a commit neighbour. diplomacy_check 224 -> 244.
+- STEP2_LOADFOLD (default): a non-global piece with exactly a definition (op 1, a kind-6 source and a kind-1 ck-2
+  source) and its next tuple using it (op 0x2f / 0x33, no kind-6 source) in one block never enters the worklist.
+  29/32 such pieces on the traces are never served. diplomacy_check prefix 245 -> 253.
+- STEP2_CARRYFLAG now defaults to 0. ef4's rule blocked diplomacy_check serve 252, where the trace carries the flagged
+  ?DiploScratchFA9C#29. LATERRL now fixes on_status, the case CARRYFLAG was built for. dc prefix 253 -> 281.
+- STEP2_C60=2 (new default): the traced [esp+60] count only caps the model's count of register-less sources;
+  it never raises it. Where the trace counts fewer, the snapshot's last-use flags are stale (give_hints serve 146
+  tmpa93#1f, serve 157 tmpaa4#153: the model's count of 1 made a walk marker and ended pass 13). Where the trace counts
+  more, the count is not the tuple's own sources (TutWin::tut_win serve 1: c60 = 2 at `_flags & k`, which has one
+  candidate source). give_hints becomes complete (243/243). ef2's =1 sets the traced count both ways and costs tut_win
+  37 -> 33 and goody_box 256 -> 252.
+- STEP2_REFREMAP (default, `_pieces`): when a weight-pass reference's tuple is absent from its block's current records
+  (an earlier commit rebuilt the statement), it maps to that block's unclaimed current reference of the same kind, in
+  order. The test is per block, because tuple storage is reused: in diplomacy_check pass 24 (tmp9ee#a9), the old use
+  tuples of b463 / b477 now name stores in b394 / b396. Before the fix the model dropped [461] as a lone use and left
+  477 out of [478, 486]; the trace cuts #5b [461, 463] and #e8 [477, 478, 486]. dc 244 -> 245, prefix 281 -> 282.
+- STEP2_ENDRELOAD (default, passmodel.run_start): an edge reload that an earlier commit put at a block's end
+  (0x10711a56, a predecessor with one successor) is not a definition below a use, so the use still joins the end
+  piece. go_to pass 4, _order#17: b1 holds a marker, the use 14001088, then the reload. The trace's #82 keeps
+  [1, 11, ...]; the model sent the use to memory. Its piece then lacked b1, so _order#bc had no twin, and serve 70
+  missed the 'one' note that moves _source_y#7e from ebx to esi. go_to 152 -> 167/170, prefix 70 -> 81.
+- STEP2_WALKFWD (default OFF): copy forwarding after the colouring range walk (0x1071669f -> 0x10768492 runs
+  0x1076835b on each collected copy and forwards out == 1 copies into their uses: 0x10722dc2, 0x10711e52). Case:
+  setup_player serve 50, where tmpdf8#13c gets ebx; tmp1845#167 = [tmpdf8 + k] (op 0x12, one definition, four uses
+  in b93) is never served in the trace, but the model serves it at 71. As modelled, the rule over-fires: on_status,
+  NSP and calc_dims lose their prefix. The walk's collection list (0x68(%esp), filled at 0x1071604b under
+  conditions at 0x10716019..0x10716040) is still unread.
+
+Result (runs/new3, defaults): COMPLETE 11 -> 13/23 (on_status and give_hints are new), SUITE 3912 -> 3966/4277,
+total 7164 -> 7211/8196, PREFIX 3620 -> 4127. No suite function was lost. REGRESS: goody_box 257 -> 256. BIG:
+base_build 620 -> 612. Bisected on base_build / goody_box: CARRYFLAG=0 costs 5 / 1, DEFERMODEL costs 2 / 0.
+Solves (r1/solve): on_status has 214/214 targets and give_hints 185/185, both with 0 deltas. The fe mismatch rows lie
+outside the replay's register choices.
+
+Rejected (measured):
+- STEP2_AVAND=const / all on diplomacy_check: 245 -> 213 / 175.
+- JOIN1, where an available join takes only its first delivering run and other runs get edge reloads (aimed at dc
+  pass 25, const 0#15~1: the trace keeps #134 [445, 447] apart from #12d): dc 185, go_to 136, give_hints 219
+  (r1/join1-rejected.diff). The code refutes it as well: 0x10724278 walks the predecessors' exit pieces ([+0x3c]); it
+  takes the first one and merges each different one into it (0x107242ed -> 0x107251b9). The dc difference must
+  therefore come from availability (446 delivering nothing in the trace), not from the join.
+
+Open, diagnosed:
+- diplomacy_check @282, P25: const 0#15~1. The markers equal the trace's (pm1 at 442 / 445, pm5 at 447 / 455 / 457),
+  but the model's run_start joins the 445 run with the 442 run at b450 (via 446 -> 450), while the trace keeps
+  [445, 447] apart. The join rule at 0x107240bd for two different delivering runs has not been read.
+- go_to @81, P9 region partition of _id#b7: the traced held sets match ([] for b163-173 at k 8). The trace puts
+  region markers at the ends of b163 / b166 / b171 (successors [65535, 164] ...) and leaves 164 / 167 / 172 as
+  memory. The model's EDGEMK puts the 163 / 166 / 169 / 171 -> 173 markers into the edge blocks instead.
+- tour @42: the model's sym23#106 walk names const 0#df@2.1, a model-made piece. STEP2_RSOWN=1 fixes that
+  (tour 158 -> 170/175, dc prefix 282 -> 294). Across the suite it loses: SUITE 3966 -> 3930, total 7211 -> 7039
+  (setup_player -21, enemy_strategy -33, communicate -38, base_build -32; runs/new3r). It stays off. The re-split's
+  own block list holds for tour's pass 2 but not in general.
+- NetSessionPickerWin @29: tmp252#2c, a load whose use is op 1, which LOADFOLD does not cover (still final-complete).

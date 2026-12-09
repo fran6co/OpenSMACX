@@ -65,6 +65,7 @@ class Step2(Predict):
     def __init__(self, tr, s2, deltas=None, traced_carry=False):
         super().__init__(tr, s2['col'], deltas)
         self.s2 = s2
+        self._fwd = set()   # STEP2_WALKFWD: candidates a walk forwarded away
         self.traced_carry = traced_carry
         # deltasearch `split` deltas (BACKEND 116) as [(label, R blocks, worklist P or None)]: the web is cut at R's
         # boundary when the stepping starts; P None makes the R pieces memory (benefit <= 0), any other P leaves their
@@ -530,8 +531,26 @@ class Step2(Predict):
             if mine:
                 e = ev.setdefault(ptr, [])
                 if (i, k) not in e: e.append((i, k))
+        if os.environ.get('STEP2_LATERRL', '1') == '1' and '#' in w and not is_cut(w):
+            # STEP2_LATERRL (ef5 r100): a reload (0x163) the trace's weighting lists for the web in a block (index -1:
+            # inserted since the records) that the current records lack is its definition there. The records of a
+            # re-split are made before its commit puts the reloads in, so a pass that reuses an earlier pass's records
+            # lacks them (ReportIF::on_status pass 22: const 1#166's reload at the end of b41 is in the pass-30 records
+            # only; the model had it live in through b41, and the walk of local8d4#dd carried it at tuple 20 and ended
+            # the pass; the trace makes no marker). Its place: after the nearest earlier tuple of another re-split's
+            # record that has it, else before the block's first use, else at the block end
+            tb = Predict.trefs(self, w, p)   # the trace's weighting (a twin's own table has the model's blocks)
+            rlb = {b for b, xs in tb.items() if b != 65535 and any(x[2] == 355 for x in xs)}
+            for ptr in order:
+                b = num[ptr]
+                if b not in rlb or any(k == 'd' for i, k in ev.get(ptr, ())): continue
+                pos = self._later_reload(w, b, stm[ptr])
+                if pos is None:
+                    us = [i for i, k in ev.get(ptr, ()) if k == 'u']
+                    pos = (min(us) - 0.5) if us else len(stm[ptr])
+                ev.setdefault(ptr, []).append((pos, 'd'))
         for ptr in ev: ev[ptr].sort(key=lambda x: (x[0], x[1] != 'u'))
-        gen = {b for b, e in ev.items() if e[0][1] in 'up' or any(k == 'u' for i, k in e if i == e[0][0])}
+        gen ={b for b, e in ev.items() if e[0][1] in 'up' or any(k == 'u' for i, k in e if i == e[0][0])}
         kill = {b for b, e in ev.items() if any(k == 'd' for i, k in e)}
         # a piece is live only inside its own blocks (it starts at a reload where it enters them)
         x = self.L.web(w, p - 1)
@@ -545,6 +564,24 @@ class Step2(Predict):
         lout = {b for b in order if any(x in lin for x in succ.get(b, ()))}
         self._wl[key] = (ev, lin, lout)
         return self._wl[key]
+
+    def _later_reload(self, w, b, cur):
+        """STEP2_LATERRL: the place (a fractional index into the current records `cur` of block b) of web w's reload
+        found in another re-split's records of that block, or None"""
+        wid = T_label_id(w)
+        pos_of = {st['t']: i for i, st in enumerate(cur)}
+        for q, si in self._split_serves():
+            s = self.s2['serves'][si]
+            for b_, ptr_, T, sc in s['blocks']:
+                if b_ != b: continue
+                sts = s['stm'].get((b_, ptr_), [])
+                for j, st in enumerate(sts):
+                    if st['op'] != 355 or not any(o.get('label') == w or (o.get('cid') == wid and o.get('label') and
+                                                  name_of(o['label']) == name_of(w)) for o in st['dst']): continue
+                    for k in range(j - 1, -1, -1):
+                        if sts[k]['t'] in pos_of: return pos_of[sts[k]['t']] + 0.5
+                    return -0.5
+        return None
 
     def live_after(self, w, p, ptr, i):
         ev, lin, lout = self.web_live(w, p)
@@ -590,7 +627,7 @@ class Step2(Predict):
             # STEP2_CARRYFLAG (ef4 r98): a web its first visit put back flagged with no register (0x1071700b) is not
             # carried by a later serve's walk marker (ReportIF::on_status serve 151: tmp13d8#101, _other#163,
             # tmp13d0#119, first-visited at 148-150; the trace's local8d4#dd makes no marker)
-            if os.environ.get('STEP2_CARRYFLAG', '1') == '1' and w in getattr(self, 'flag40', ()): continue
+            if os.environ.get('STEP2_CARRYFLAG', '0') == '1' and w in getattr(self, 'flag40', ()): continue
             if name_of(w) in opn and (t in self.tuples(w, p) or any(l == w for _, l in ops)): continue
             if self.live_after(w, p, ptr, i): out.append(w)
         if os.environ.get('STEP2_EXTRA', '1') == '1':
@@ -625,7 +662,17 @@ class Step2(Predict):
             # carried const 5#47@4.1 and ended pass 4 there; the trace makes no marker)
             out = out[:max(0, self.G60[t])]
         g = self.G.get(t)
-        if t in self.G60 and os.environ.get('STEP2_C60', '0') == '1':
+        c60m = os.environ.get('STEP2_C60', '2')
+        if t in self.G60 and c60m == '2':
+            # STEP2_C60=2 (ef5 r100, default): the traced [esp+60] as a cap only. Where the trace counts fewer
+            # register-less sources than the snapshot, the snapshot's last-use flags are stale (give_hints serve 146:
+            # tmpa93#1f, c60 0, the model's count 1 made a walk marker and ended pass 13; serve 157 tmpaa4#153 the
+            # same); where it counts more, the count is not the tuple's own sources (TutWin::tut_win serve 1: c60 2
+            # at a `_flags & k` tuple with one candidate source) and the model's count stands. =1 (ef2) takes the
+            # traced count both ways (tut_win 37 -> 33, goody_box 256 -> 252)
+            n60 = min(n60, self.G60[t] - sum(1 for o in st0['src'] if cur(o) is not None and cur(o) != lb and not self.reg.get(cur(o))
+                                             and o['width'] == 0xd and not o['fl'] & 0x1000))
+        if t in self.G60 and c60m == '1':
             # STEP2_C60 (ef2 r90): the traced [esp+60] less the constant sources the split path's loop counts down
             # (0x107163f9). The statement snapshot's flag +0x11 & 0x10 is the last-use flag of the snapshot's pieces:
             # after a cut it changes (tour serve 41, 0x...616: tmp76b's use is the last of #11d [83], c60 0, the
@@ -871,6 +918,73 @@ class Step2(Predict):
             out += got
         return out
 
+    def _defer_def(self, lb, p):
+        """STEP2_DEFERMODEL: the record of web lb's definition tuple among every re-split's records (the tuple is one
+        of lb's; its destination operand carries lb's name: the record can predate the cut that made lb, so the web
+        id there is the parent's), or None"""
+        if not hasattr(self, '_drecs'):
+            self._drecs = {}
+            for s in self.s2['serves']:
+                for (b, ptr), sts in (s['stm'] or {}).items():
+                    for st in sts:
+                        if st['dst']: self._drecs.setdefault(st['t'], st)
+        if '#' not in lb or is_cut(lb): return None
+        for t in self.tuples(lb, p):
+            st = self._drecs.get(t)
+            if st and any(o.get('label') and name_of(o['label']) == name_of(lb) for o in st['dst']): return st
+        return None
+
+    def _walk_fwd(self, w, p):
+        """STEP2_WALKFWD: the undecided alive candidates a register serve of w forwards away"""
+        out = []
+        tw = set(self.tuples(w, p)); nw = name_of(w)
+        for c in sorted(self.alive):
+            if c == w or c in self.decided or '#' not in c or is_cut(c) or c.startswith('const ') or c.startswith('?'): continue
+            fl = [f for q, f in self.pf.get(c, ()) if q <= p] or [f for q, f in self.pf.get(c, ())]
+            if fl and fl[-1] & 0x1000000: continue
+            st = self._defer_def(c, p)
+            if st is None or st['op'] != 18: continue
+            nd = sum(1 for t in self.tuples(c, p) if (self._drecs.get(t) or {}).get('dst') and
+                     any(o.get('label') and name_of(o['label']) == name_of(c) for o in self._drecs[t]['dst']))
+            if nd != 1: continue
+            srcs = [o for o in st['src'] if o['fl'] & 0x20]
+            if not srcs or any(o.get('ck') != 2 or o['fl'] & 0x1000 or not o.get('label') for o in srcs): continue
+            webs = {name_of(o['label']) for o in srcs}
+            if webs != {nw} or st['t'] not in tw and not any(name_of(o['label']) == nw for o in srcs): continue
+            out.append(c)
+        return out
+
+    def _defer(self, lb, p):
+        """STEP2_DEFERMODEL (ef5 r100): the 0x1072096b pre-check 0x107683e3 predicted instead of the trace's 'chkr'
+        outcome. A pick without flag 0x400 (+4) and without 0x1000000 whose one definition D ([c+0x38]) has its sources
+        (operand +0x10 & 0x20) walked by 0x1076835b: each must be a candidate symbol (kind 2) and not a last use
+        (+0x10 & 0x1000), else 0; out = 1 when every source web already has a register ([sym+0x10]). out == 1 needs
+        flag 0x2000; out == 0 needs every source candidate to weigh > 0 ([+0x3c]) and requeues c behind them. The cost
+        0x10768571 is unread: it is taken as nonzero for exactly one source web (suite, fid6g: 10/10 deferred have one
+        source web; control_turn tmp7b2#17/#15, 0x2002 with two registered sources, are not deferred). Fits all 22
+        suite picks without 0x400 / 0x1000000 with benefit > 0."""
+        fl = [f for q, f in self.pf.get(lb, ()) if q <= p] or [f for q, f in self.pf.get(lb, ())]
+        if not fl or fl[-1] & 0x400 or fl[-1] & 0x1000000: return False
+        f = fl[-1]
+        st = self._defer_def(lb, p)
+        if st is None: return False
+        srcs = [o for o in st['src'] if o['fl'] & 0x20]
+        if not srcs: return False
+        if any(o.get('ck') != 2 or o['fl'] & 0x1000 or o.get('cid') is None for o in srcs): return False
+        webs = {(name_of(o['label']) if o.get('label') else None, o['cid']) for o in srcs}
+        if len(webs) != 1: return False
+        def pieces(nm, cid):
+            return [w for w in set(self.alive) | set(self.decided) if '#' in w and name_of(w) == nm and
+                    (is_cut(w) or T_label_id(w) == cid)]
+        out = 1
+        for nm, cid in webs:
+            if not any(self.reg.get(w) for w in pieces(nm, cid) if w in self.decided): out = 0
+        if out and not f & 0x2000: return False
+        if not out:
+            for nm, cid in webs:
+                if not any((self.benefit(w, p) or 0) > 0 for w in pieces(nm, cid) if w not in self.decided): return False
+        return True
+
     def benefit(self, lb, p):
         """Predict.benefit, except for a label the trace serves at a later pass than p: its weighting at or before p
         (the served benefit is the one of its last weighting; diplomacy_check _faction#2c: 0 at its pass-25 serve, > 0
@@ -1004,6 +1118,28 @@ class Step2(Predict):
             groups.setdefault(c, []).append(t)
         x = self.L.web(w, p - 1)
         refs = x[1]['refs'] if x else []
+        if os.environ.get('STEP2_REFREMAP', '1') == '1':
+            # STEP2_REFREMAP (ef5 r100): a weight-pass reference whose tuple no current record has (an earlier commit
+            # rebuilt the statement) is the block's unclaimed current reference of the same kind, in order
+            # (diplomacy_check pass 24, tmp9ee#a9: the uses in b463 / b477 are 14560352 / 15076452 in the weight
+            # pass, 13639796 / 13627308 in the records; the model dropped [461] as a lone use and left 477 out of
+            # [478, 486]; the trace cuts #5b [461, 463] and #e8 [477, 478, 486]). Tuple storage is reused: the old
+            # addresses now name stores in b394 / b396, so the test is per block
+            cur_t = {}; allt = set()
+            for ptr in order:
+                for st in sm.get(ptr, ()):
+                    allt.add((num[ptr], st['t']))
+                    if not st['b9'] & 1: continue
+                    if any(mine(o) for o in st['src']): cur_t.setdefault((num[ptr], 'u'), []).append(st['t'])
+                    if any(mine(o) for o in st['dst']): cur_t.setdefault((num[ptr], 'd'), []).append(st['t'])
+            have = {t for b_, t, kd in refs}
+            free = {k: [t for t in v if t not in have] for k, v in cur_t.items()}
+            nr = []
+            for b_, t, kd in refs:
+                if (b_, t) not in allt and free.get((b_, 'd' if kd == 'd' else 'u')):
+                    t = free[(b_, 'd' if kd == 'd' else 'u')].pop(0)
+                nr.append((b_, t, kd))
+            refs = nr
         if os.environ.get('STEP2_RECKIND', '1') == '1':
             # a definition the current records no longer give the web (an earlier commit rewrote its two-address
             # tuple's destination into a temporary and a store: diplomacy_check pass 2, _faction_history#30's `+=` in
@@ -1793,6 +1929,7 @@ class Step2(Predict):
             k_ = 0
             while k_ < len(order):
                 lb = order[k_]; k_ += 1
+                if lb in self._fwd: continue
                 ben = self.benefit(lb, p)
                 zfree = False
                 if ben == 0 and os.environ.get('STEP2_ZFREE', '1') == '1' and not lb.startswith('?') and not lb.startswith('const '):
@@ -1813,7 +1950,9 @@ class Step2(Predict):
                         zfree = len(bs_) == 1 and nref > 2
                 bym = self._bytepath(lb, p)
                 jd = F.lab2i.get(lb)
-                if ben > 0 and jd is not None and S[jd]['label'] == lb and S[jd].get('out') == 'deferred' and \
+                dfm = os.environ.get('STEP2_DEFERMODEL', '1') == '1'
+                if ben > 0 and jd is not None and S[jd]['label'] == lb and \
+                        (self._defer(lb, p) if dfm else S[jd].get('out') == 'deferred') and \
                         os.environ.get('STEP2_DEFER', '1') == '1':
                     # STEP2_DEFER (ef3 r93): 0x1072096b, before the register choice: a piece without flag 0x400 (+4)
                     # goes through 0x107683e3, which can delete the candidate (0x10711e52) and return nonzero; the
@@ -1873,6 +2012,19 @@ class Step2(Predict):
                     # r out of a web whose set is computed from the commits and the starve is missed; g1d r1)
                     for w in nb: self._rem(w, p)
                 self.reg[lb] = r; decided.add(lb)
+                if r and os.environ.get('STEP2_WALKFWD', '0') == '1':
+                    # STEP2_WALKFWD (ef5 r100): the end of the colouring range walk (0x1071669f) hands the copies it
+                    # collected to 0x10768492, which runs 0x1076835b on each (x = the walked piece's symbol counts as
+                    # holding a register) and, when every source holds one (out == 1) and the cost is nonzero, forwards
+                    # the copy's definition into its uses (0x10722dc2) and deletes the candidate (0x10711e52): it is
+                    # never served (setup_player serve 50: tmpdf8#13c gets ebx; tmp1845#167 = [tmpdf8 + k], op 0x12,
+                    # one definition and four uses in b93, is forwarded: the later records use tmpdf8#13c there and
+                    # the trace never serves tmp1845#167; the model served it at 71). What the walk collects is
+                    # unread: taken as the undecided copies whose definition has the walked piece as a source; the
+                    # cost as in STEP2_DEFERMODEL (one source web)
+                    for c in self._walk_fwd(lb, p):
+                        decided.add(c); self._fwd.add(c); alive = alive - {c}; self.alive = alive
+                        self.events.append((p, 'fwd', c, lb))
                 jl = F.lab2i.get(lb)
                 if jl is not None and r and r == S[jl]['reg'] and os.environ.get('STEP2_REMLIVE', '1') == '1':
                     # Predict._rem gives a later trace piece back a register an earlier trace serve holds while the
@@ -1973,10 +2125,40 @@ class Step2(Predict):
                 return os.environ.get('STEP2_LONEMOV', '1') == '1' and not pc['label'].startswith('?') and len(pc['trefs']) == 1 \
                     and len(xs) == 2 and len(ds) == 1 and ds[0][0] != 0 and ds[0][3] is None and all(x[2] not in (355, 356) for x in xs) and \
                     all(x[2] in (0x2f, 0x33) for x in xs if not x[1])
-            work = carried_over + [pc['label'] for pc in pieces if not (loneq and lone_(pc))]
+            def fold_(pc):
+                # STEP2_LOADFOLD (ef5 r100): a one-block local piece that is a load (op 1 from a memory operand, kind 6,
+                # on a register-candidate base) whose one use is the very next tuple, an op 0x2f / 0x33 with no memory
+                # operand of its own, never enters the worklist: the load folds into the use (suite fid7, two-reference
+                # load pieces of this shape: 29 of 32 not inserted; diplomacy_check pass 19: tmpa0d#1b [463], the
+                # model served it ahead of the trace's tmp9c2#156). The fold itself (where the load goes) is unread
+                if os.environ.get('STEP2_LOADFOLD', '1') != '1' or pc['label'].startswith('?') or pc['label'].startswith('const '):
+                    return False
+                rr = pc['refs']
+                if len(rr) != 2 or len({b for b, t, kd in rr}) != 1 or sorted(kd for b, t, kd in rr) != ['d', 'u']: return False
+                td = next(t for b, t, kd in rr if kd == 'd'); tu = next(t for b, t, kd in rr if kd != 'd')
+                stm_ = self._stm[0]
+                for ptr, sts in stm_.items():
+                    ix = {st['t']: k for k, st in enumerate(sts)}
+                    if td not in ix or tu not in ix: continue
+                    i_, j_ = ix[td], ix[tu]
+                    if j_ <= i_ or any(x['b9'] & 1 for x in sts[i_ + 1:j_]): return False
+                    d_, u_ = sts[i_], sts[j_]
+                    if d_['op'] != 1 or u_['op'] not in (0x2f, 0x33): return False
+                    if not any(o['kind'] == 6 for o in d_['src']): return False
+                    if not any(o['kind'] == 1 and o.get('ck') == 2 for o in d_['src']): return False
+                    if any(o['kind'] == 6 for o in u_['src']): return False
+                    return True
+                return False
+            work = carried_over + [pc['label'] for pc in pieces if not (loneq and lone_(pc)) and not fold_(pc)]
             self._insb = getattr(self, '_insb', 0) + 1
             for k_, pc in enumerate(pieces): self._ins[pc['label']] = (self._insb, k_)
-            alive = (alive - cut) | {pc['label'] for pc in pieces}
+            # STEP2_DEFONLY (ef5 r100): a piece whose every reference is a definition (a global's definition and its
+            # store, a dead definition) is no live candidate: over the 30-function suite (fid7) the 770 such trace
+            # pieces are never served and never in a commit's neighbour list (lone use pieces are, 1,392 times), so no
+            # serve starves it (diplomacy_check pass 17: const 0#ac edx starved ?DiploScratchF7F0#70 / #72 / #73 and
+            # ?DiploScratchFA3C#149, def-only pieces of the pass-3 / pass-7 cuts, and ended the pass)
+            dfo = os.environ.get('STEP2_DEFONLY', '1') == '1'
+            alive = (alive - cut) | {pc['label'] for pc in pieces if not (dfo and pc['refs'] and all(kd == 'd' for b, t, kd in pc['refs']))}
             self.alive = alive
             p += 1
         return out
