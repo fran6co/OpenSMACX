@@ -437,12 +437,13 @@ void __cdecl time_warp() {
 
         const int research_effect =
             PlayersData[faction_id].soc_effect_base.values_[SocialEffect::RESEARCH];
+        // Each sign is formed before the next field is read (Mac 0x1B9B64; image
+        // 0x5AEF5F loads the morale value after the research sign).
+        int research_sign = research_effect > 0 ? 1 : (research_effect >= 0 ? 0 : -1);
         const int morale_effect =
             PlayersData[faction_id].soc_effect_base.values_[SocialEffect::MORALE];
-        int research_count =
-            ((research_effect > 0 ? 1 : (research_effect >= 0 ? 0 : -1))
-             - (morale_effect > 0 ? 1 : (morale_effect >= 0 ? 0 : -1)))
-            * research_adjustment + initial_research;
+        int morale_sign = morale_effect > 0 ? 1 : (morale_effect >= 0 ? 0 : -1);
+        int research_count = (research_sign - morale_sign) * research_adjustment + initial_research;
         AiResearchBatchActive = 1;
         for (int advance = 0; advance < research_count; ++advance) {
             PlayersData[faction_id].tech_id_researching = tech_ai(faction_id);
@@ -729,13 +730,18 @@ void __cdecl time_warp() {
                 if (Bases[other].faction_id_current != faction_id) continue;
                 int px = Bases[other].x;
                 int py = Bases[other].y;
-                if (region_at(px, py) != region_at(Bases[base_id].x, Bases[base_id].y)) continue;
+                // Base first: the image compares `cmp bl,[edx+..]` with the base's region loaded.
+                if (region_at(Bases[base_id].x, Bases[base_id].y) != region_at(px, py)) continue;
                 x = Bases[base_id].x;
                 y = Bases[base_id].y;
                 int path_len = 0;
-                int step = Paths.find(px, py, x, y, 0, -1,
-                    has_tech(Rules.tech_build_roads_fungus, faction_id) ? 0 : 4, -1);
-                while (step >= 0) {
+                // The Mac twin (0x1BAC58) loops find -> step test -> ++path_len <= 50: a
+                // do-while gives the image's exit edges (0x5B0196 / 0x5B019E); a while on step
+                // with the find repeated at the bottom merged them into one reload block.
+                do {
+                    int step = Paths.find(px, py, x, y, 0, -1,
+                        has_tech(Rules.tech_build_roads_fungus, faction_id) ? 0 : 4, -1);
+                    if (step < 0) break;
                     px = wrap_map_x(VehMoveDeltaX[step] + px);
                     py += VehMoveDeltaY[step];
                     if (px == x && py == y) break;
@@ -743,10 +749,7 @@ void __cdecl time_warp() {
                         map_loc(px, py)->bit |= BIT_ROAD;
                         synch_bit(px, py, faction_id);
                     }
-                    if (++path_len > 50) break;
-                    step = Paths.find(px, py, x, y, 0, -1,
-                        has_tech(Rules.tech_build_roads_fungus, faction_id) ? 0 : 4, -1);
-                }
+                } while (++path_len <= 50);
             }
             base_reset(base_id, 0);
         }

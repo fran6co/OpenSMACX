@@ -1610,11 +1610,10 @@ L_597538:
                                             || shift_down
                                             || (GameDataStateStorage.fields_.game_more_preferences_ & 0x80)
                                             || ((GameDataStateStorage.fields_.game_more_preferences_ & 0x40)
-                                                && ((faction == ConsoleGlobal.faction_id_
-                                                     && ((Vehs[veh_id].state & 0x4200)
-                                                         || Vehs[veh_id].order == ORDER_MOVE_TO))
-                                                    || (faction != ConsoleGlobal.faction_id_
-                                                        && triad == TRIAD_AIR)))) {
+                                                && (faction == ConsoleGlobal.faction_id_
+                                                    ? ((Vehs[veh_id].state & 0x4200)
+                                                       || Vehs[veh_id].order == ORDER_MOVE_TO)
+                                                    : triad == TRIAD_AIR))) {
                                         stealth = 0;
                                         ConsoleGlobal.vehicle_order_ui_state() = 1;
                                         if (faction == ConsoleGlobal.faction_id_) {
@@ -1622,14 +1621,15 @@ L_597538:
                                             ConsoleGlobal.cursor_next(dest_x, dest_y);
                                         }
                                     }
-                                    // 598072
-                                    if (spotted && !HIBYTE(GetAsyncKeyState(VK_CONTROL))
-                                            && (stealth
-                                                || !(GameDataStateStorage.fields_.game_preferences_ & 0x80000))) {
-                                        ConsoleGlobal.focus(src_x, src_y, faction);
-                                    }
                                 } else {
                                     stealth = 0;
+                                }
+                                // 598072: after the if/else, as in the Mac twin (0x16AA98); the
+                                // else arm then jumps straight to 5980a8 and sits after 598148.
+                                if (spotted && !HIBYTE(GetAsyncKeyState(VK_CONTROL))
+                                        && (stealth
+                                            || !(GameDataStateStorage.fields_.game_preferences_ & 0x80000))) {
+                                    ConsoleGlobal.focus(src_x, src_y, faction);
                                 }
                             }
                             // 5980a8

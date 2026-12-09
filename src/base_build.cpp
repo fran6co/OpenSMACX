@@ -412,7 +412,9 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
         }
         base_id = PlayersData[l_8].diplo_treaties[scan];  // param slot reused: treaty flags
         l_150 = base_id & 0x10;
-        if (l_150 || (is_human(scan) && (base_id & 8) && !(base_id & 1))) {
+        // The flag is tested, not l_150: the image's is_human misses join the
+        // `!l_150` re-test (0x4F8669) instead of threading past it.
+        if ((base_id & 0x10) || (is_human(scan) && (base_id & 8) && !(base_id & 1))) {
             for (j = 0; j < GameDataStateStorage.fields_.base_current_count_; j++) {
                 if (Bases[j].faction_id_current == l_8
                     && (Bases[j].faction_id_current == scan || (Bases[j].visibility & (1 << scan)))) {
@@ -2846,11 +2848,8 @@ L_4fd912:
         break;
 
     case FAC_FUSION_LAB:
-        // 0x4FE4CA: this arm jumps into the quantum lab's range call and
-        // bonus tail (0x4FE4EE); with the statements in the quantum order the
-        // quantum arm jumps back into this one instead.
-        bonus = l_40 | l_3c;
         value = range((6 - l_58) * 2 - BaseCurrent->intake_2[RSC_ENERGY] / 3, 1, 12);
+        bonus = l_40 | l_3c;
         break;
 
     case FAC_QUANTUM_LAB:

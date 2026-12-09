@@ -3093,24 +3093,26 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
                 att_strength = (PlayersData[def_faction].ranking + 8) * att_strength / 16;
             }
         }
-        // 0x507B85
-        if (base_id >= 0) {
-            if (def_faction == ConsoleGlobal.faction_id_) {
-                local_base = 1;
-            }
-            if (PlayersData[def_faction].current_num_bases <= 1) {
-                att_strength /= 2;
-            }
-            if (GameDataStateStorage.fields_.turn_current_num_ < 50) {
-                att_strength /= 2;
-            }
-            // 0x507BCF: inlined has_fac (its bitmask() out-params use [ebp+0x1c]/[ebp+0x20]).
-            // The test is a value (MATCHING_GUIDE 3.7): it gives the image's
-            // frame (0x138) and jump count.
-            if ((has_fac(FAC_HEADQUARTERS, base_id, 0) &&
-                PlayersData[def_faction].current_num_bases < 4) != 0) {
-                att_strength /= 2;
-            }
+    }
+    // 0x507B85: its own test of att_faction, as in the Mac twin (0x91B68 re-tests
+    // att_faction after the alien block); VC6 threads the first test past it, so
+    // the code is identical to the nested form.
+    if (att_faction == 0 && base_id >= 0) {
+        if (def_faction == ConsoleGlobal.faction_id_) {
+            local_base = 1;
+        }
+        if (PlayersData[def_faction].current_num_bases <= 1) {
+            att_strength /= 2;
+        }
+        if (GameDataStateStorage.fields_.turn_current_num_ < 50) {
+            att_strength /= 2;
+        }
+        // 0x507BCF: inlined has_fac (its bitmask() out-params use [ebp+0x1c]/[ebp+0x20]).
+        // The test is a value (MATCHING_GUIDE 3.7): it gives the image's
+        // frame (0x138) and jump count.
+        if ((has_fac(FAC_HEADQUARTERS, base_id, 0) &&
+            PlayersData[def_faction].current_num_bases < 4) != 0) {
+            att_strength /= 2;
         }
     }
 

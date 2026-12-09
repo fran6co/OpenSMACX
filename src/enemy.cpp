@@ -4865,7 +4865,7 @@ L_56c9e1:
             }
 L_56cdc1:
             owner = tile_owner;
-            if (((uint8_t)faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)
+            if ((faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)
                 || owner == faction_id || owner <= 0
                 || !(has_treaty(faction_id, owner, 8))) {
                 goto L_56d7fc;
@@ -4917,7 +4917,7 @@ L_56cf7a:
                     }
                 }
             }
-            if (!((uint8_t)faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)
+            if (!(faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)
                 && !home_dist
                 && Bases[home_base].queue_production_id[0] <= -0x46
                 && Bases[home_base].minerals_accumulated >= 100) {
