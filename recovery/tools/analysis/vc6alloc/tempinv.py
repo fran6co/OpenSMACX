@@ -25,6 +25,13 @@ shape, not the compiler's class. Against the trace a T web is one of:
         events (holdmove: a value the image keeps in R across the pick has its last statement moved below the pick's
         statement) screened with fe (FE_SLIM=0); the trace must be of the working tree
 
+  tempinv.py splitcopy TRACE_DIR CORPUS_DIR 0xADDR --s2 S2.pkl [--line L] [--src UNIT=ALT.cpp]   split-boundary
+        copies (gt r105): a named web's reference that the allocator served as its own piece after a re-split, so the
+        value reaches it by an edge copy from a sibling piece (`mov rB,rA`, draw_status 0x4B66DA). Per piece at the
+        line: its siblings, the re-split that cut the parent (trigger serve, starved webs, the parent's cut markers
+        between the pieces) and the piece's own pick (avail / score / own / neighbours), with the two flips: the
+        piece takes the sibling's register, or the cut between them goes
+
 Lever classes (what a source change must do to the state regasg reads at the pick, BACKEND 104):
   count  shift+1 / shift+2: one more / one fewer round-robin pick between two temporaries. Levers: name a value of
          the window in a local (-1 pick), write a named local's value in place (+1), table_text/label_get forms,
@@ -572,6 +579,80 @@ def cmd_levers(a):
         print('  %s rows %-5s reg-only %-4s %s' % (v['v'], v['rows'], v['regrows'], v['label']))
 
 
+def _base(lb):
+    return lb.split('#', 1)[0]
+
+
+def split_pieces(tr, s2, off, line=None):
+    """served pieces of named webs that follow a sibling piece of the same web key in block order, with no block
+    between them (the receiving side of a split boundary); -> [dict] (see cmd_splitcopy). Block numbers are the
+    serving pass' own; a starved parent is not a served label, so the re-split is found by the web's name."""
+    S = tr['served']
+    flat = [t for sv in s2['col'][1] for t in sv]
+    out = []
+    for i, p in enumerate(S):
+        if p['kind'] not in ('var', 'param', 'local') or not p['reg'] or not p['mblocks']:
+            continue
+        if line is not None and not any(l + off == line for l, _ in p['lines']):
+            continue
+        lo = min(b for b in p['mblocks'] if b != 65535)
+        sib = [(j, q) for j, q in enumerate(S) if j != i and q['key'] == p['key'] and _base(q['label']) == _base(p['label'])
+               and q['reg'] and q['reg'] != p['reg'] and q['mblocks'] and lo - 1 in q['mblocks']]
+        if not sib:
+            continue
+        j, q = max(sib, key=lambda jq: jq[1]['npass'])
+        batch = None
+        for k, names in s2['batches']:
+            if k >= i:
+                break
+            par = [n for n in names if _base(n) == _base(p['label'])]
+            if par:
+                batch = (k, par)
+        d = dict(i=i, piece=p, j=j, sib=q, batch=batch, cuts=[])
+        if batch:
+            k, par = batch
+            t = flat[k] if k < len(flat) else {}
+            d['trigger'] = (S[k]['label'], S[k]['reg'], t.get('starved'))
+            cuts = t.get('cuts')
+            if isinstance(cuts, str):
+                cuts = [(a, int(b), c) for a, b, c in re.findall(r"\('([^']+)', (\d+), '([^']+)'\)", cuts)]
+            d['cuts'] = sorted({(n, b, c) for n, b, c in (cuts or ()) if n in par and lo - 1 <= b <= lo})
+        out.append(d)
+    return out
+
+
+def cmd_splitcopy(a):
+    import pickle, rrinv
+    unit, f, tr, seq, off, Xo, src = rrinv.load(a.trace, a.corpus, int(a.addr, 16), a.src)
+    s2 = pickle.load(open(a.s2, 'rb'))
+    if [x['label'] for x in tr['served']] != [x['name'] for x in s2['serves']]:
+        print('warning: the trace and the s2 pickle serve different sequences (trace the same source)')
+    off = off or 0
+    rows = split_pieces(tr, s2, off, a.line)
+    if not rows:
+        print('no split piece of a named web%s' % ('' if a.line is None else ' at L%d' % a.line))
+    for d in rows:
+        p, q = d['piece'], d['sib']
+        print('%s %s pass %d blocks %s: piece of web key %s; sibling %s %s pass %d blocks %s' % (
+            p['label'], p['reg'], p['npass'], p['mblocks'][:8], p['key'], q['label'], q['reg'], q['npass'], q['mblocks'][:8]))
+        ls = sorted({l + off for l, _ in p['lines'] if l < 60000})
+        print('  lines %s%s' % (ls[:8], ('  | ' + srcline(src, ls[0]).strip()) if ls and src else ''))
+        if d['batch']:
+            k, par = d['batch']
+            trig, R, starved = d['trigger']
+            print('  cut by the re-split after serve %d (%s -> %s) of %s; starved %s' % (k, trig, R, ','.join(par), (starved or '')[:160]))
+            print('  cut markers of the parent at the boundary (web, block, kind; that partition\'s numbering): %s' % (
+                d['cuts'] or 'none recorded'))
+        print('  pick: avail %s score %s own %s neighbours %s' % (p['avail'], p['score'], p['own'], p['nb'][:4]))
+        print('  => a split-boundary copy %s <- %s at the piece boundary, not a regasg pick, an inline-parameter copy'
+              ' or a CSE piece.' % (p['reg'], q['reg']))
+        print('     flip A (pick): %s takes %s: %s' % (p['label'], q['reg'], 'available; it needs the lower score '
+              '(its own-preference %s and no neighbour toward %s decide it)' % (p['own'] or '{}', q['reg'])
+              if q['reg'] in p['avail'] else 'not available at its serve'))
+        print('     flip B (cut): no marker between the pieces (the re-split keeps the reference in %s\'s run)' % q['label'])
+        print('     the piece\'s pick and its siblings are also step2 targets: S2X_TGT=%d:%s' % (d['i'], q['reg']))
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = ap.add_subparsers(dest='cmd', required=True)
@@ -583,6 +664,10 @@ def main(argv=None):
     p.add_argument('trace'); p.add_argument('corpus'); p.add_argument('addr')
     p.add_argument('--src', action='append', default=[])
     p.set_defaults(fn=cmd_explain)
+    p = sp.add_parser('splitcopy')
+    p.add_argument('trace'); p.add_argument('corpus'); p.add_argument('addr'); p.add_argument('--s2', required=True)
+    p.add_argument('--line', type=int); p.add_argument('--src', action='append', default=[])
+    p.set_defaults(fn=cmd_splitcopy)
     p = sp.add_parser('levers')
     p.add_argument('trace'); p.add_argument('corpus'); p.add_argument('addr'); p.add_argument('--out', required=True)
     p.add_argument('--lanes', default='35-38', type=lambda t: tuple(map(int, t.split('-'))))
