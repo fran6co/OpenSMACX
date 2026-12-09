@@ -2426,8 +2426,9 @@ void Console::give_hints() {
                 if (owner != faction) {
                     continue;
                 }
-                if ((PlayersData[faction].flags & 0x200u) == 0 &&
-                    (map_loc(x, y)->visibility & (1 << faction)) == 0) {
+                // is_known's expansion (MAP_REVEALED or the visibility bit), not
+                // a hand copy of it: the same code.
+                if (!is_known(x, y, faction)) {
                     continue;
                 }
                 if ((map_loc(x, y)->bit & 0x20u) != 0 &&
@@ -2786,7 +2787,7 @@ void Console::give_hints() {
         if (!(site < 4 &&
             site < PlayersData[faction_id_].region_best_site[map_loc(cursor_x, cursor_y)->region])) {
         for (int site_i = 0; site_i < 21; ++site_i) {
-            const int x = wrap_map_x(cursor_x + RadiusOffsetX[site_i]);
+            const int x = xrange(cursor_x + RadiusOffsetX[site_i]);
             y = cursor_y + RadiusOffsetY[site_i];
             if (!on_map(x, y)) {
                 continue;

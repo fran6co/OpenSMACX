@@ -651,22 +651,7 @@ void Video::read_frame_process() {
   read_frame();
 }
 
-// WORKAROUND(inline): twin of Buffer::copy(Buffer *, RECT *) (buffer.cpp,
-// out of line there); decode_frame's image (0x637A37..0x637A64) expands it,
-// loading top before left and copying the parameters through ebp.
-// PARKED (w2b r33, SP3 trace): no register decision disagrees and no BACKEND 85
-// id tie; the two `mov ebp` copies (0x637A49, 0x637A4D) are a re-split shape
-// (BACKEND 75.4). No locals, left first, width/height locals and a two-level
-// twin all stay at 4 or worse.
-static inline int video_copy_rect(Buffer *source, Buffer *buffer, RECT *rect) {
-  const int top = rect->top;
-  const int left = rect->left;
-  return source->copy(buffer, left, top, left, top,
-                      rect->right - left, rect->bottom - top);
-}
-
-
-// ORIGINAL: 0x00637910 ?decode_frame@Video@@QAEHH@Z 0x00637910-0x00637C26 FILE
+// ORIGINAL: 0x00637910 ?decode_frame@Video@@QAEHH@Z 0x00637910-0x00637C26 FILE BYTE_EXACT
 // symbol    ?decode_frame@Video@@QAEHH@Z
 // REWRITTEN 2026-11-07 from the image (0.22 -> 0.92): peek writes straight
 //        into target_frame_/decode_output_flags_, the decode call is vfw.h's
@@ -707,7 +692,14 @@ int Video::decode_frame(int destination_index) {
         return 0;
       }
       if ((flags_ & 2) != 0 && decode_source_ != 0) {
-        video_copy_rect(decode_source_, &output_buffer_, &source_rect_);
+        // The fields are read here and the extents through win.h's inline
+        // rect_width/rect_height: their expanded re-reads of left/top become
+        // copies of the values already loaded for the pushes (the image's
+        // `mov ebp,eax; sub edi,ebp; mov ebp,edx; ... sub edi,ebp`).
+        decode_source_->copy(&output_buffer_, source_rect_.left,
+                             source_rect_.top, source_rect_.left,
+                             source_rect_.top, rect_width(&source_rect_),
+                             rect_height(&source_rect_));
       }
 
       const DWORD decompress_flags = destination_index ? ICDECOMPRESS_HURRYUP : 0;
@@ -773,7 +765,7 @@ int Video::read_frame() {
     result = frame_queue_.allocate(&position, 0,
                                   static_cast<unsigned int>(buffered_frame_), 1);
     if (result != 0) return 0;
-// RECOVERY_LITERAL: v1 0x00698918 0x00698925 $SG48130 0x00637C30
+// RECOVERY_LITERAL: v1 0x00698918 0x00698925 $SG48123 0x00637C30
     log_say("read_frame()", "Read data--still frame", buffered_frame_,
             frame_queue_.count(), 0);
   } else {
@@ -806,7 +798,7 @@ int Video::read_frame() {
 }
 
 
-// RECOVERY_LITERAL: v1 0x00698978 0x00698981 $SG48168 0x00637D70
+// RECOVERY_LITERAL: v1 0x00698978 0x00698981 $SG48161 0x00637D70
 // ORIGINAL: 0x00637D70 ?play_frame@Video@@QAEHXZ 0x00637D70-0x0063808D FILE BYTE_EXACT
 // symbol    ?play_frame@Video@@QAEHXZ
 // TRIED: prologue register order (large 797-byte function, many branches); landed as a structural transcription rather than chasing every register-allocation choice. Div-by-1000 modelled as plain unsigned int/1000 (VC6's own reciprocal-multiply idiom), not the 64-bit division Ghidra's decompile implied.

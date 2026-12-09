@@ -936,7 +936,14 @@ MEASURED inline int __cdecl site_at(int x, int y, int is_ocean_site) {   // 0057
     if (site != 0) {
         return site;
     }
+    // world_site's result goes back into `site` (give_hints 0x5130A0..0x5130CB:
+    // the inline's return value is its own piece, ecx, apart from site/generated
+    // in esi; with `return generated` they coalesce: 32 -> 10 fe rows there).
+    // The named copy stays: without `generated` every unit's symbol count
+    // drops by one (boom, capture_base, goody_box, action_give, draw_vehicle,
+    // game_data lost).
     const int generated = world_site(x, y, is_ocean_site);
-    site_set(x, y, generated);
-    return generated;
+    site = generated;
+    site_set(x, y, site);
+    return site;
 }

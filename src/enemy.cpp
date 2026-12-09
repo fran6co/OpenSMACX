@@ -3184,7 +3184,7 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                 }
                 val = 0;
                 for (int k = 0; k < 9; k++) {
-                    target_x = wrap_map_x(VehMoveDeltaX[k] + val2);
+                    target_x = xrange(VehMoveDeltaX[k] + val2);
                     target_y = VehMoveDeltaY[k] + y;
                     if (on_map(target_x, target_y) && !is_known(target_x, target_y, faction_id)) {
                         val++;
@@ -3263,7 +3263,7 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                         }
                     }
                     val = (Bases[i].population_size + 4) / 5 * 8;
-                    int x = wrap_map_x(Bases[i].x + 4);
+                    int x = xrange(Bases[i].x + 4);
                     int y = Bases[i].y;
                     if (!on_map(x, y)) {
                         goto stockpile;
@@ -3836,7 +3836,7 @@ base_attack:
             val = (Bases[i].population_size + PlayersData[faction_id].region_total_bases[map_loc(Bases[i].x, Bases[i].y)->region] * 2) << 5;
             target_x = 0;
             for (int k = 1; k < 9; k++) {
-                int x_k = wrap_x_in_place(RadiusOffsetX[k] + Bases[i].x);
+                int x_k = xrange(RadiusOffsetX[k] + Bases[i].x);
                 flag = RadiusOffsetY[k] + Bases[i].y;
                 if (on_map(x_k, flag) && map_loc(x_k, flag)->region == map_loc(Bases[i].x, Bases[i].y)->region
                     && veh_who(x_k, flag) == faction_id) {
