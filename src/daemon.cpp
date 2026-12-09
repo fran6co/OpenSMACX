@@ -4364,7 +4364,9 @@ inline void process_message_log_say(T0 p0, T1 p1, T2 p2, T3 p3, T4 p4) { log_say
 // WORKAROUND(decl): the seven named locals tagged in the body (local_id x3,
 // turn x3, label) each compile to the same code; together they give the
 // function the local-symbol count the 0x8240 case's `open_mask & field_1B7C_`
-// operand order and two test orders need (fe 53 -> 48; BACKEND 106.32). They
+// operand order (0x537CFD) and two test orders (0x5380B7, 0x538152) need
+// (fe 53 -> 48, BACKEND 106.32; rechecked after the 0x8240 `first` local was
+// dropped and the 0x2213 `sender` copy added: 43 with them, 48 without). They
 // must come before the 0x4B00 time-control arm (6-25 such locals work); the
 // 0xF06 case is braced for its local. Which locals the original named is
 // unknown.
@@ -4733,7 +4735,12 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         log_say("From Client: ACKNOWLEDGE", who, packet->payload_10_, 0);
         int idx = packet->payload_10_;
         who_2_idx(idx);
-        deletion_list_.ack(packet->sequence_, who);  // inlined (same TU), with find_owner_slot
+        // WORKAROUND(decl): a named copy of `who` for the inlined ack. Without it, dropping the 0x8240
+        // case's `first` local (which makes that site exact: payload_14_ shifted first, 0x537CE9) moves
+        // the inlined find_owner_slot loop's mask into cl (the image re-reads it per record, 0x535E20)
+        // and the ack compare's dl/cl (0x535E74); with it both match (fe 48 -> 43).
+        int sender = who;
+        deletion_list_.ack(packet->sequence_, sender);  // inlined (same TU), with find_owner_slot
         PlayerLock &record = locks_.records_[idx];
         if (!record.active()) {
             break;
@@ -5336,8 +5343,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         break;
 
     case 0x8240: {
-        const int first = packet->payload_10_;
-        unsigned int open_mask = (1u << first) | (1u << packet->payload_14_);
+        unsigned int open_mask = (1u << packet->payload_10_) | (1u << packet->payload_14_);
         int newly_opened = (open_mask & field_1B7C_) == 0;
         if (newly_opened) {
             faction_masks_[who] = open_mask;
