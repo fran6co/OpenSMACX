@@ -541,7 +541,9 @@ def main():
     units = [e['file'][len(fe.MAIN) + 1:] for e in cc if e['file'].startswith(fe.MAIN + '/src/')]
     units = [u for u in units if os.path.exists(fe.R + '/' + u)]
     if a.units:
-        units = [u for u in units if u in a.units or os.path.basename(u) in a.units]
+        # a unit may be named by path relative to the root (src/uv/x.cpp), to src/ (uv/x.cpp, as fe.py takes it)
+        # or by basename; the src/-relative form of a subdirectory unit was silently dropped (nj r105)
+        units = [u for u in units if u in a.units or u[len('src/'):] in a.units or os.path.basename(u) in a.units]
     if WANT:
         keep = []
         for u in units:
