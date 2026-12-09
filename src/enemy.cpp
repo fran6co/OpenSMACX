@@ -5646,11 +5646,11 @@ L_56ef2f:
                 }
             }
             {
-                uint32_t bits = bit_at(tx, ty);
-                // A block local, numbered late: the address sum pairs
-                // PlayersData's field with it first, so the two reads share
-                // nothing (`[eax+ecx+K]` at 0x56F522, 0x56F52D; BACKEND 65).
+                // region_at first: bits then keeps edx, and the region byte takes
+                // ecx (0x56F513-0x56F51C; step2 solve: block ecx for bits over b872-b880).
+                // The address sum still pairs the other way ([ecx+eax+K], image [eax+ecx+K]).
                 int here = region_at(tx, ty);
+                uint32_t bits = bit_at(tx, ty);
                 if (PlayersData[faction_id].region_total_bases[here]
                     && PlayersData[faction_id].region_base_plan[here] != 2
                     && !triad && !(bits & 0x80000000)) {
@@ -8009,18 +8009,20 @@ L_5767ed:
         if (VehPrototypes[Vehs[veh_id].proto_id].category == 21) {
             // 0x5766ad: meet one of our colony pods out at sea ('C').
             best_score = 9999;
-            for (other_id = 0; other_id < GameDataStateStorage.fields_.vehicle_current_count_; other_id++) {
-                if (Vehs[other_id].faction_id != faction_id) continue;
-                if (VehPrototypes[Vehs[other_id].proto_id].plan != 7) continue;
-                tx = Vehs[other_id].x;
-                ty = Vehs[other_id].y;
+            // A loop-scoped counter (like the other 'C' search's `int v`): its own candidate holds esi over
+            // the loop, so dist takes edi (image 0x5766B2; step2 solve: block esi for dist over b2492-b2504).
+            for (int v = 0; v < GameDataStateStorage.fields_.vehicle_current_count_; v++) {
+                if (Vehs[v].faction_id != faction_id) continue;
+                if (VehPrototypes[Vehs[v].proto_id].plan != 7) continue;
+                tx = Vehs[v].x;
+                ty = Vehs[v].y;
                 if (!is_ocean(tx, ty)) continue;
                 if (base_who(tx, ty) >= 0) continue;
                 dist = cursor_dist(x, y, tx, ty);
                 if (dist) {
-                    if (stack_check(other_id, 2, 6, -1, -1)) continue;
+                    if (stack_check(v, 2, 6, -1, -1)) continue;
                     // BUG(original): the divisor is not guarded against zero.
-                    dist /= stack_check(other_id, 1, -1, -1, -1);
+                    dist /= stack_check(v, 1, -1, -1, -1);
                 }
                 if (dist < best_score) {
                     best_score = dist;
