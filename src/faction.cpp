@@ -7921,9 +7921,12 @@ int communicate_territory_base_id;
 // One scratch for the scan counters, the energy amounts, the mood codes and
 // the late-contact best tech (round 53 rolesplit whole merge; communicate
 // slot rows 282 -> 243 with the two splits below). The late-contact scan
-// keeps the tech in this scratch and its best value in communicate_gift:
+// keeps the tech in this scratch and its best value in communicate_best_value:
 // the image homes the tech at [ebp+0xc] with this scratch and the value at
-// [ebp+8] (0x55820D, 0x5582BB); fe 753 -> 749, slot refs 32 -> 30.
+// [ebp+8] (0x55820D, 0x5582BB); fe 753 -> 749, slot refs 32 -> 30. r105 nm:
+// the value was communicate_gift; as communicate_best_value (an [ebp+8]
+// member) it keeps the loop's Technology cursor out of [ebp+8], which the
+// image homes at [ebp-0x14] (0x558210).
 int communicate_stack_c;
 int communicate_late_contact_bully_random, communicate_late_contact_choice;
 int communicate_late_contact_rank;
@@ -10634,7 +10637,7 @@ if (has_treaty(faction_id, faction_id_with, 1) != 0 &&
         (GameDataStateStorage.fields_.game_rules_ & 0x06000000) == 0 &&
         PlayersData[faction_id].tech_accumulated >=
             tech_rate(faction_id) / 2) {
-        communicate_gift = 0;
+        communicate_best_value = 0;
         communicate_stack_c = -1;
         for (communicate_late_contact_tech = 0;
              communicate_late_contact_tech < MaxTechnologyNum;
@@ -10666,8 +10669,8 @@ if (has_treaty(faction_id, faction_id_with, 1) != 0 &&
             // No 9999 cut-off here: the image (0x5582AC) compares tech_val's
             // result with the best value only, as the Mac twin does (0x220220).
             const int candidate_value = tech_val(communicate_late_contact_tech, faction_id_with, 0);
-            if (candidate_value > communicate_gift) {
-                communicate_gift = candidate_value;
+            if (candidate_value > communicate_best_value) {
+                communicate_best_value = candidate_value;
                 communicate_stack_c = communicate_late_contact_tech;
             }
         }
