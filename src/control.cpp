@@ -4224,7 +4224,7 @@ extern uint32_t FactionDiplomacyFlags[MaxPlayerNum];
 // save_game is declared by the real game owner header.
 void __cdecl crash_landing(int faction_id);
 
-// ORIGINAL: 0x005275B0 ?control_turn@@YAXXZ 0x005275B0-0x00528E94;0x0065D6DD-0x0065DB67 FILE
+// ORIGINAL: 0x005275B0 ?control_turn@@YAXXZ 0x005275B0-0x00528E94;0x0065D6DD-0x0065DB67 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:6167e270cb6ddcd091b2294560a31b1ec1372cef:src/unrecovered/005275b0.cpp: full original identity/spans and useful historical findings", "ConsoleInfoWin original object7AD2A0 owns suppression memberAC at7AD34C; native527A70/527C9E set1/0; init4592A0 and timer_proc459150 confirm ownership.", "OfferResetCells, PendingDiplomacyFlags and FactionDiplomacyFlags retain original flattened indexing through their actual typed owners.", "Initial text at93AA04/08/0C is proven loader-zero and only read by observed consumers; one-byte source bounds are lower-bound interpretations, not claims of complete original capacity or absence of indirect writers.", "Complete native cleanup-route review supports one real Popup owner; matching and exceptional cleanup restoration remain unfinished.", "recovery/tasks/control-turn-owner-oct5.json", "recovery/tests/test_control_turn_actual_source.py"], "reason": "Recover complete turn orchestration through existing genuine application owners and automatic Popup lifetime. Preserve original branch ordering and error behavior; all primary and exceptional spans remain restoration obligations, not a claim of current native lifetime/byte/runtime equivalence."}
 // TRIED: mismatch #11 near prologue (xor vs push) - popup/end_game_pop declared as real C++ locals rather than the original's staggered same-slot vtable-poke construction; the "big dialog" tail (Dialogs/Spot/ListBox/CheckBox/EditGroup/ SpriteBox/StringStruct x2/Sprite) is reached by raw offset casts into BasePop's own dialogs_/spot_/sprite_ members, not by a modelled derived class - faithful call order/args, not byte fidelity. Main loop, faction dispatch, diplomacy/ tech/council logic transcribed directly from the disasm.
 // WORKAROUND(inline): dead /Ob2 spend. The image tears its first return site
@@ -4311,34 +4311,9 @@ void __cdecl control_turn() {
 
         {
             int human_turn_shown = 0;
-            // OPEN (w1 r69): the image keeps `faction` in edi from 0x5276B0 to the
-            // increment (0x5282B5) with no home; edi is untouched from 0x527AA6 to
-            // 0x528209. Ours never serves the whole web in weight pass 1 (slotmodel
-            // dump: priority -672). It drops below zero in the `other` loop (block 75,
-            // after -256 in the password loop and the base/vehicle loops), so the later
-            // pieces live in -0x2C (stored here, reloaded before the is_alive test).
-            // Freed edi then goes to `other` and to the vehicle count. In the image,
-            // `other` lives in -0x2C with ecx only per use, and ConsoleGlobal.faction_id_
-            // is read from memory inside the base/vehicle loops (0x527BD5, 0x527C4E)
-            // because no register is left. The fix must raise the web's pass-1 priority:
-            // more references, or less live-through code inside the loop. `register` is
-            // neutral (127).
-            // r71: the CFG is the same as the image's (22 jumps each, same calls), so
-            // live-through blocks match. Writing the password loop as labels and
-            // gotos instead of `for (;;)` is neutral (127): depth follows the CFG,
-            // not the syntax. The emitted faction references also match. The
-            // difference must be in counted-but-deleted references, or in the
-            // web's extent.
-            // r72: the weight pass counts `faction` in 13 blocks of the loop: 4 in the
-            // human test, 5 at the password loop head, 5 in its compare/store block,
-            // 1-2 elsewhere. Each extra reference in the password loop head adds 48
-            // to the web's priority, so about 14 would be needed. These are all
-            // worse or neutral:
-            // - the inline spend stand-ins removed (still split, now at -0x28);
-            // - a `PlayerData *pd` (400 rows) or `int32_t *password_word` (418)
-            //   local for the password word. The Mac twin hoists
-            //   &PlayersData[faction] into r26 before the loop, but that is its own
-            //   loop-invariant hoisting, not evidence of a source pointer.
+            // `faction` stays in edi through the whole loop body (0x5276B0..0x5282B5).
+            // That needs the password loop in the Mac twin's flag form and `other`
+            // unserved (no `flags` local); see the notes at both loops.
             for (int faction = 0; faction < MaxPlayerNum; ++faction) {
                 if (!is_alive(faction) || faction < ControlTurnPhase) {
                     continue;
@@ -4401,61 +4376,64 @@ void __cdecl control_turn() {
                     do_all_draws();
                     MainInterfaceGlobal.string_box_.clear();
 
-                    // OPEN (w1 r67, fe 127): the image computes the password word's index
-                    // once before this loop (0x527AA6 `lea esi,[edi+edx*2]`) and keeps it in
-                    // esi for the compare and the store (0x527BAD); ours spills it to -0x28,
-                    // recomputes it for the store, and holds password_hash in esi. The first
-                    // shape row is earlier (0x5276AD): ours also stores `faction` to -0x2C at
-                    // the faction loop head. The Mac twin's flag loop (`again = 0; ...
-                    // while (again && !ExitTurnLoop)`, b9f44..ba170) as source gives 734 rows.
-                    for (;;) {
+                    // Mac twin's flag loop (0x118830..0x118A70). With `break` exits instead,
+                    // VC6 does not reuse the hoisted password-word index (0x527AA6 `lea
+                    // esi,[edi+edx*2]`) for the store at 0x527BAD: the store block leaves the
+                    // loop, so it recomputes the index, password_hash takes esi and `faction`
+                    // loses edi (nc r105).
+                    int again;
+                    do {
+                        again = 0;
                         popup.start(PopupStartCaption,
                                     PlayersData[faction].extension_words_[PD_PASSWORD_HASH] != 0 ? "SWITCHING2" : "SWITCHING",
                                     -1, 0, 0x800004, 0);
-                        if (popup.exec(0, 0) >= 0) {
-                            if (popup.input_poll_state() != 0) {
-                                GameDataStateStorage.fields_.net_turn_flags_ |= 0x40;
-                                if (save_game(0) != 0) {
-                                    GameDataStateStorage.fields_.net_turn_flags_ &= ~0x40;
-                                    if (ExitTurnLoop != 0) {
+                        if (popup.exec(0, 0) < 0) {
+                            again = 1;
+                        } else if (popup.input_poll_state() != 0) {
+                            GameDataStateStorage.fields_.net_turn_flags_ |= 0x40;
+                            if (save_game(0) != 0) {
+                                again = 1;
+                                GameDataStateStorage.fields_.net_turn_flags_ &= ~0x40;
+                                if (ExitTurnLoop != 0) {
+                                    return;
+                                }
+                                // WORKAROUND(inline): see control_turn_spend.
+                                control_turn_spend(30); control_turn_spend(31);
+                                control_turn_spend(32); control_turn_spend(33);
+                                control_turn_spend(34); control_turn_spend(35);
+                                control_turn_spend(36); control_turn_spend(37);
+                            } else {
+                                ExitTurnLoop = 1;
+                                GameRestartQueued = 0;
+                                ConsoleGlobal.Win::hide();
+                                return;
+                            }
+                        } else {
+                            password_hash = checksum_password(ParseStrBuffer[0].str);
+                            if (password_hash != static_cast<uint32_t>(PlayersData[faction].extension_words_[PD_PASSWORD_HASH])) {
+                                if (PlayersData[faction].extension_words_[PD_PASSWORD_HASH] == 0) {
+                                    if (X_pop_ask("VERIFYPASSWORD", 0x50, ControlTurnPasswordInitialText,
+                                                  static_cast<int (__cdecl *)()>(0), 0x800000) != 0) {
+                                        again = 1;
+                                    } else if (checksum_password(ParseStrBuffer[0].str) == password_hash) {
+                                        PlayersData[faction].extension_words_[PD_PASSWORD_HASH] = static_cast<int>(password_hash);
+                                    } else {
+                                        again = 1;
+                                    }
+                                } else {
+                                    again = 1;
+                                    if (++retry_count >= 3) {
+                                        GameDataStateStorage.fields_.net_turn_flags_ |= 0x40;
+                                        save_game(0);
+                                        ConsoleGlobal.Win::hide();
+                                        ExitTurnLoop = 1;
+                                        GameRestartQueued = 0;
                                         return;
                                     }
-                                    // WORKAROUND(inline): see control_turn_spend.
-                                    control_turn_spend(30); control_turn_spend(31);
-                                    control_turn_spend(32); control_turn_spend(33);
-                                    control_turn_spend(34); control_turn_spend(35);
-                                    control_turn_spend(36); control_turn_spend(37);
-                                    continue;
                                 }
-                                ExitTurnLoop = 1;
-                                GameRestartQueued = 0;
-                                ConsoleGlobal.Win::hide();
-                                return;
-                            }
-                            password_hash = checksum_password(ParseStrBuffer[0].str);
-                            if (password_hash == static_cast<uint32_t>(PlayersData[faction].extension_words_[PD_PASSWORD_HASH])) {
-                                break;
-                            }
-                            if (PlayersData[faction].extension_words_[PD_PASSWORD_HASH] == 0) {
-                                if (X_pop_ask("VERIFYPASSWORD", 0x50, ControlTurnPasswordInitialText,
-                                              static_cast<int (__cdecl *)()>(0), 0x800000) == 0
-                                    && checksum_password(ParseStrBuffer[0].str) == password_hash) {
-                                    PlayersData[faction].extension_words_[PD_PASSWORD_HASH] = static_cast<int>(password_hash);
-                                    break;
-                                }
-                            } else if (++retry_count >= 3) {
-                                GameDataStateStorage.fields_.net_turn_flags_ |= 0x40;
-                                save_game(0);
-                                ConsoleGlobal.Win::hide();
-                                ExitTurnLoop = 1;
-                                GameRestartQueued = 0;
-                                return;
                             }
                         }
-                        if (ExitTurnLoop != 0) {
-                            break;
-                        }
-                    }
+                    } while (again && !ExitTurnLoop);
                     if (ExitTurnLoop == 0) {
                         int i;
                         for (i = 0; i < GameDataStateStorage.fields_.base_current_count_; ++i) {
@@ -4528,19 +4506,19 @@ void __cdecl control_turn() {
                             FactionDiplomacyFlags[other] =
                                 PendingDiplomacyFlags[ConsoleGlobal.faction_id_][other];
                             PendingDiplomacyFlags[ConsoleGlobal.faction_id_][other] = 0;
+                            // FactionDiplomacyFlags[other] is read in each arm as in the Mac twin
+                            // (0x118EF8, 0x118FA8): a `flags` local is served and takes ebx from
+                            // const 0, where the image keeps `other` in memory (0x527F07).
                             if (other != ConsoleGlobal.faction_id_) {
-                                const uint32_t flags = FactionDiplomacyFlags[other];
                                 if (is_human(other)) {
-                                    if (flags != 0) {
+                                    if (FactionDiplomacyFlags[other] != 0) {
                                         if (OfferResetCells[ConsoleGlobal.faction_id_][other].state_[0] == 3) {
                                             OfferResetCells[ConsoleGlobal.faction_id_][other].state_[0] = 0;
                                             parse_set(Players[other].is_leader_female, 0);
                                             parse_says(0, Players[other].title_leader, -1, -1);
                                             parse_set(Players[other].is_leader_female, 0);
                                             parse_says(1, Players[other].name_leader, -1, -1);
-                                            // WORKAROUND(decl): named gender read (dslevers, rs r78: 122 -> 117).
-                                            int gender = Players[other].noun_gender;
-                                            parse_set(gender, Players[other].is_noun_plural);
+                                            parse_set(Players[other].noun_gender, Players[other].is_noun_plural);
                                             parse_says(2, Players[other].noun_faction, -1, -1);
                                             X_pop("COMMCOMPLETE", 0);
                                         } else {
@@ -4548,7 +4526,7 @@ void __cdecl control_turn() {
                                         }
                                     }
                                 } else {
-                                    if (flags != 0) {
+                                    if (FactionDiplomacyFlags[other] != 0) {
                                         communicate(ConsoleGlobal.faction_id_, other, 0);
                                     }
                                 }
@@ -4559,8 +4537,7 @@ void __cdecl control_turn() {
                         if (CouncilPbemGate != 0) {
                             council(ConsoleGlobal.faction_id_, 0, 0);
                         } else if (CouncilNotifyPluralSlots[ConsoleGlobal.faction_id_] != 0) {
-                            char *name = Proposal[CouncilNotifyFormSlots[ConsoleGlobal.faction_id_]].name;
-                            parse_say(0, name, -1, -1);
+                            parse_say(0, Proposal[CouncilNotifyFormSlots[ConsoleGlobal.faction_id_]].name, -1, -1);
                             if (CouncilNotifyFormSlots[ConsoleGlobal.faction_id_] != 0) {
                                 if (CouncilNotifyPluralSlots[ConsoleGlobal.faction_id_] == 1) {
                                     popp(ScriptPopupFile, "COUNCILHOTPASS", 0, "council_sm.pcx", 0);
@@ -4815,7 +4792,7 @@ void __cdecl net_upkeep() {
         do_all_tasks();
         if (net_upkeep_phase(NetUpkeepPhase) != 0) return;
     } else {
-// RECOVERY_LITERAL: v1 0x0068BBE4 0x0068BBFA $SG67075 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BBE4 0x0068BBFA $SG67079 0x005290A0
         log_say("Skipping upkeep synch", NetUpkeepPhase, 0, 0);
     }
 
@@ -4827,7 +4804,7 @@ void __cdecl net_upkeep() {
             const int bit = 1 << faction;
             if ((bit & GameDataStateStorage.fields_.lock_masks_.alive_mask_) != 0) {
                 while (PlayersData[faction].earned_techs_saved != 0) {
-// RECOVERY_LITERAL: v1 0x0068BBFC 0x0068BC0B $SG67085 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BBFC 0x0068BC0B $SG67089 0x005290A0
                     log_say("Upkeep Advance", Players[faction].name_leader,
                             faction, PlayersData[faction].earned_techs_saved, 0);
                     --PlayersData[faction].earned_techs_saved;
@@ -4840,7 +4817,7 @@ void __cdecl net_upkeep() {
                 }
                 if (PlayersData[faction].tech_accumulated != 0 &&
                     PlayersData[faction].tech_id_researching < 0) {
-// RECOVERY_LITERAL: v1 0x0068BC0C 0x0068BC19 $SG67090 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BC0C 0x0068BC19 $SG67094 0x005290A0
                     log_say("Set Research", faction, 0, 0);
                     PlayersData[faction].tech_id_researching =
                         tech_selection(static_cast<int>(faction));
@@ -4863,7 +4840,7 @@ void __cdecl net_upkeep() {
             }
             ++NetUpkeepPhase;
         } else {
-// RECOVERY_LITERAL: v1 0x0068BC1C 0x0068BC32 $SG67099 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BC1C 0x0068BC32 $SG67103 0x005290A0
             log_say("Skipping upkeep synch", NetUpkeepPhase, 0, 0);
             ++NetUpkeepPhase;
         }
@@ -4873,7 +4850,7 @@ void __cdecl net_upkeep() {
         }
     }
 
-// RECOVERY_LITERAL: v1 0x0068BC34 0x0068BC3C $SG67101 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BC34 0x0068BC3C $SG67105 0x005290A0
     NetMsgPrimary.pop("UPKEEP4", 0, 1, 0);
     {
         flags = 0;
@@ -4916,26 +4893,26 @@ void __cdecl net_upkeep() {
             if (net_upkeep_phase(NetUpkeepPhase) != 0) return;
             ++NetUpkeepPhase;
         } else {
-// RECOVERY_LITERAL: v1 0x0068BC3C 0x0068BC52 $SG67122 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BC3C 0x0068BC52 $SG67126 0x005290A0
             log_say("Skipping upkeep synch", NetUpkeepPhase, 0, 0);
             ++NetUpkeepPhase;
         }
     }
 
-// RECOVERY_LITERAL: v1 0x0068BC54 0x0068BC5C $SG67123 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BC54 0x0068BC5C $SG67127 0x005290A0
     NetMsgPrimary.pop("UPKEEP5", 0, 1, 0);
     for (i = 0; i < 8; ++i) {
         const int bit = 1 << i;
         if ((GameDataStateStorage.fields_.lock_masks_.alive_mask_ & bit) != 0 &&
             (GameDataStateStorage.fields_.lock_masks_.human_mask_ & bit) == 0) {
-// RECOVERY_LITERAL: v1 0x0068BC5C 0x0068BC68 $SG67129 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BC5C 0x0068BC68 $SG67133 0x005290A0
             log_say("Enemy turn ", i, 0, 0);
             enemy_turn(i);
         }
     }
     if (net_upkeep_phase(NetUpkeepPhase) != 0) return;
     ++NetUpkeepPhase;
-// RECOVERY_LITERAL: v1 0x0068BC68 0x0068BC70 $SG67131 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BC68 0x0068BC70 $SG67135 0x005290A0
     NetMsgPrimary.pop("UPKEEP6", 0, 1, 0);
     NetDaemonNet.deletion_list_.set_sequence_bits(0);
     for (i = 0; i < 0x18; ++i) {
@@ -4946,15 +4923,15 @@ void __cdecl net_upkeep() {
     if ((GameDataStateStorage.fields_.game_preferences_ & 2u) != 0) {
         if (BaseAtDebugPopupFlag != 0) {
             StringTemp[0] = 0;
-// RECOVERY_LITERAL: v1 0x0068BC70 0x0068BC89 $SG67137 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BC70 0x0068BC89 $SG67141 0x005290A0
             strcat(StringTemp, "k:\\breynolds\\multisaves\\");
-// RECOVERY_LITERAL: v1 0x0068BC8C 0x0068BC8F $SG67138 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BC8C 0x0068BC8F $SG67142 0x005290A0
             strcat(StringTemp, "AC");
             say_num(ConsoleGlobal.faction_id_);
-// RECOVERY_LITERAL: v1 0x0068BC90 0x0068BC96 $SG67139 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BC90 0x0068BC96 $SG67143 0x005290A0
             strcat(StringTemp, "multi");
             say_num(GameDataStateStorage.fields_.turn_current_num_);
-// RECOVERY_LITERAL: v1 0x0068BC98 0x0068BCAA $SG67140 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BC98 0x0068BCAA $SG67144 0x005290A0
             log_say("Writing save file", StringTemp, 0, 0, 0);
             save_daemon(StringTemp);
         } else {
@@ -4986,7 +4963,7 @@ void __cdecl net_upkeep() {
             for (int word = 0; word < NetTurnChecksumWords; ++word) {
                 if (NetTurnChecksums[word] == NetPeerTurnChecksums[faction][word]) continue;
                 if (flags == 0) {
-// RECOVERY_LITERAL: v1 0x0068BCAC 0x0068BCB4 $SG67160 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BCAC 0x0068BCB4 $SG67164 0x005290A0
                     NetMsgPrimary.pop("UPKEEP7", 0, 1, 0);
                 }
                 flags = 1;
@@ -4998,7 +4975,7 @@ void __cdecl net_upkeep() {
 
                 switch (word) {
                 case 0:
-// RECOVERY_LITERAL: v1 0x0068BCB4 0x0068BCD3 $SG67168 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BCB4 0x0068BCD3 $SG67172 0x005290A0
                     log_say("Failed GAME checksum - resynch", faction, NetTurnChecksums[word],
                             NetPeerTurnChecksums[faction][word]);
                     NetDaemonNet.synch(0, 0, 0, 0, 0, 1, 0x2101);
@@ -5007,7 +4984,7 @@ void __cdecl net_upkeep() {
                     while (NetDaemonNet.receive() != 0) { }
                     break;
                 case 1: {
-// RECOVERY_LITERAL: v1 0x0068BCD4 0x0068BCF6 $SG67176 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BCD4 0x0068BCF6 $SG67180 0x005290A0
                     log_say("Failed LEADERS checksum - resynch", faction, NetTurnChecksums[word],
                             NetPeerTurnChecksums[faction][word]);
                     int a = 0;
@@ -5026,7 +5003,7 @@ void __cdecl net_upkeep() {
                     break;
                 }
                 case 2:
-// RECOVERY_LITERAL: v1 0x0068BCF8 0x0068BD16 $SG67192 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BCF8 0x0068BD16 $SG67196 0x005290A0
                     log_say("Failed MAP checksum - resynch", faction, NetTurnChecksums[word],
                             NetPeerTurnChecksums[faction][word]);
                     NetDaemonNet.synch(0x1002, 0, 0, 0, 0, 1, 0x2101);
@@ -5035,7 +5012,7 @@ void __cdecl net_upkeep() {
                     while (NetDaemonNet.receive() != 0) { }
                     break;
                 case 3:
-// RECOVERY_LITERAL: v1 0x0068BD18 0x0068BD3B $SG67200 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BD18 0x0068BD3B $SG67204 0x005290A0
                     log_say("Failed VEHICLES checksum - resynch", faction, NetTurnChecksums[word],
                             NetPeerTurnChecksums[faction][word]);
                     NetDaemonNet.synch(0x25, 0, 0, 0, 0, 1, 0x2101);
@@ -5044,7 +5021,7 @@ void __cdecl net_upkeep() {
                     while (NetDaemonNet.receive() != 0) { }
                     break;
                 case 4:
-// RECOVERY_LITERAL: v1 0x0068BD3C 0x0068BD5C $SG67208 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BD3C 0x0068BD5C $SG67212 0x005290A0
                     log_say("Failed BASES checksum - resynch", faction, NetTurnChecksums[word],
                             NetPeerTurnChecksums[faction][word]);
                     NetDaemonNet.synch(0x26, 0, 0, 0, 0, 1, 0x2101);
@@ -5055,7 +5032,7 @@ void __cdecl net_upkeep() {
                 default:
                     // Original 0x00529B16 reloads the local checksum through
                     // the 0x0093A008 cursor, independently of peer row zero.
-// RECOVERY_LITERAL: v1 0x0068BD5C 0x0068BD81 $SG67216 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BD5C 0x0068BD81 $SG67220 0x005290A0
                     log_say("Failed MAP section chcksum - resynch", faction,
                             NetTurnChecksums[word], NetPeerTurnChecksums[faction][word]);
                     NetDaemonNet.synch(0x30, word - 5, 0, 0, 0, 1,
@@ -5073,7 +5050,7 @@ void __cdecl net_upkeep() {
             net_upkeep_phase(NetUpkeepPhase);
             return;
         }
-// RECOVERY_LITERAL: v1 0x0068BD84 0x0068BD9A $SG67221 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BD84 0x0068BD9A $SG67225 0x005290A0
         log_say("Skipping upkeep phase", NetUpkeepPhase, 0, 0);
     }
 }
@@ -5209,7 +5186,7 @@ void __cdecl net_end_of_turn() {
         }
     }
 
-// RECOVERY_LITERAL: v1 0x0068BD9C 0x0068BDB8 $SG67271 0x00529F30
+// RECOVERY_LITERAL: v1 0x0068BD9C 0x0068BDB8 $SG67275 0x00529F30
     log_say("Entering 'end of turn' loop",
             static_cast<int>(NetDaemonNet.factions_waiting_mask()),
             NetDaemonNet.field_1B68_,
@@ -5250,7 +5227,7 @@ void __cdecl net_end_of_turn() {
             }
             if (sent_finishing == 0 &&
                 static_cast<DWORD>(timeGetTime() - start_time) > 0x3E8) {
-// RECOVERY_LITERAL: v1 0x0068BDB8 0x0068BDC6 $SG67288 0x00529F30
+// RECOVERY_LITERAL: v1 0x0068BDB8 0x0068BDC6 $SG67292 0x00529F30
                 NetMsgPrimary.pop("FINISHINGTURN", 0, 0, nullptr);
                 sent_finishing = 1;
             }
@@ -5263,7 +5240,7 @@ void __cdecl net_end_of_turn() {
 
     if ((GameDataStateStorage.fields_.game_state_ & 2u) != 0) {
         if (NetDaemonNet.primary_state_.leading_words_[0] == 0) {
-// RECOVERY_LITERAL: v1 0x0068BDC8 0x0068BDD9 $SG67293 0x00529F30
+// RECOVERY_LITERAL: v1 0x0068BDC8 0x0068BDD9 $SG67297 0x00529F30
             log_say("Ready to proceed",
                     static_cast<int>(NetDaemonNet.factions_waiting_mask()),
                     GameDataStateStorage.fields_.lock_masks_.human_mask_, 0);
@@ -5306,7 +5283,7 @@ after_wait:
     }
 
 proceed_next_turn:
-// RECOVERY_LITERAL: v1 0x0068BDDC 0x0068BDFC $SG67314 0x00529F30
+// RECOVERY_LITERAL: v1 0x0068BDDC 0x0068BDFC $SG67318 0x00529F30
     log_say("--- Proceeding to next turn ---", 0, 0, 0);
     NetDaemonNet.primary_state_.trailing_words_[7] = 0;
     NetDaemonNet.field_1B6C_ = 0;
@@ -5323,18 +5300,18 @@ proceed_next_turn:
 
     if ((GameDataStateStorage.fields_.game_preferences_ & 2u) != 0 && BaseAtDebugPopupFlag != 0) {
         StringTemp[0] = 0;
-// RECOVERY_LITERAL: v1 0x0068BDFC 0x0068BE15 $SG67320 0x00529F30
+// RECOVERY_LITERAL: v1 0x0068BDFC 0x0068BE15 $SG67324 0x00529F30
         strcat(StringTemp, "k:\\breynolds\\multisaves\\");
-// RECOVERY_LITERAL: v1 0x0068BE18 0x0068BE1B $SG67321 0x00529F30
+// RECOVERY_LITERAL: v1 0x0068BE18 0x0068BE1B $SG67325 0x00529F30
         strcat(StringTemp, "AC");
         char number[80];
         _itoa(ConsoleGlobal.faction_id_, number, 10);
         strcat(StringTemp, number);
-// RECOVERY_LITERAL: v1 0x0068BE1C 0x0068BE20 $SG67323 0x00529F30
+// RECOVERY_LITERAL: v1 0x0068BE1C 0x0068BE20 $SG67327 0x00529F30
         strcat(StringTemp, "end");
         _itoa(GameDataStateStorage.fields_.turn_current_num_, number, 10);
         strcat(StringTemp, number);
-// RECOVERY_LITERAL: v1 0x0068BE20 0x0068BE32 $SG67324 0x00529F30
+// RECOVERY_LITERAL: v1 0x0068BE20 0x0068BE32 $SG67328 0x00529F30
         log_say("Writing save file", StringTemp, 0, 0, 0);
         save_daemon(StringTemp);
     }
@@ -5358,28 +5335,28 @@ void __cdecl net_control_turn() {
     ConsoleControlTurnActive = 1;
     MapBaseDisplayOverride = 1;
 
-// RECOVERY_LITERAL: v1 0x0068BE34 0x0068BE40 $SG67329 0x0052A2E0
+// RECOVERY_LITERAL: v1 0x0068BE34 0x0068BE40 $SG67333 0x0052A2E0
     if (prefs_get("Multi Debug", 0, 0) != 0 &&
-// RECOVERY_LITERAL: v1 0x0068BE40 0x0068BE4B $SG67330 0x0052A2E0
+// RECOVERY_LITERAL: v1 0x0068BE40 0x0068BE4B $SG67334 0x0052A2E0
         X_pop("MULTIDEBUG", 0) != 0) {
         StringTemp[0] = 0;
-// RECOVERY_LITERAL: v1 0x0068BE4C 0x0068BE5D $SG67331 0x0052A2E0
+// RECOVERY_LITERAL: v1 0x0068BE4C 0x0068BE5D $SG67335 0x0052A2E0
         strcat(StringTemp, "k:\\breynolds\\log");
         _itoa(ConsoleGlobal.faction_id_, log_path, 10);
         strcat(StringTemp, log_path);
-// RECOVERY_LITERAL: v1 0x0068BE60 0x0068BE65 $SG67332 0x0052A2E0
+// RECOVERY_LITERAL: v1 0x0068BE60 0x0068BE65 $SG67336 0x0052A2E0
         strcat(StringTemp, ".txt");
-// RECOVERY_LITERAL: v1 0x0068BE68 0x0068BE6B $SG67334 0x0052A2E0
+// RECOVERY_LITERAL: v1 0x0068BE68 0x0068BE6B $SG67338 0x0052A2E0
         FILE *file = fopen(StringTemp, "wt");
         if (file != 0) {
             fclose(file);
         } else {
             StringTemp[0] = 0;
-// RECOVERY_LITERAL: v1 0x0068BE6C 0x0068BE70 $SG67337 0x0052A2E0
+// RECOVERY_LITERAL: v1 0x0068BE6C 0x0068BE70 $SG67341 0x0052A2E0
             strcat(StringTemp, "log");
             _itoa(ConsoleGlobal.faction_id_, log_path, 10);
             strcat(StringTemp, log_path);
-// RECOVERY_LITERAL: v1 0x0068BE70 0x0068BE75 $SG67338 0x0052A2E0
+// RECOVERY_LITERAL: v1 0x0068BE70 0x0068BE75 $SG67342 0x0052A2E0
             strcat(StringTemp, ".txt");
         }
         Logging.init(StringTemp);
@@ -5396,7 +5373,7 @@ void __cdecl net_control_turn() {
     }
 
     for (;;) {
-// RECOVERY_LITERAL: v1 0x0068BE78 0x0068BE92 $SG67344 0x0052A2E0
+// RECOVERY_LITERAL: v1 0x0068BE78 0x0068BE92 $SG67348 0x0052A2E0
         log_say("(Clearing turn semaphore)",
                 NetDaemonNet.primary_state_.trailing_words_[6],
                 NetDaemonNet.field_1B68_, 0);
@@ -5630,9 +5607,9 @@ int __cdecl sub_52a980() {
 // in the current object. Both pinned bodies refer to these same original
 // starts; the bindings do not merge them with copies from other translation
 // units or claim linked retention.
-// RECOVERY_LITERAL: v1 0x0068BE94 0x0068BEDA $SG67411 0x0052A9B0
-// RECOVERY_LITERAL: v1 0x0068BEDC 0x0068BEE5 $SG67417 0x0052A9B0
-// RECOVERY_LITERAL: v1 0x0068BEE8 0x0068BEEC $SG67420 0x0052A9B0
+// RECOVERY_LITERAL: v1 0x0068BE94 0x0068BEDA $SG67415 0x0052A9B0
+// RECOVERY_LITERAL: v1 0x0068BEDC 0x0068BEE5 $SG67421 0x0052A9B0
+// RECOVERY_LITERAL: v1 0x0068BEE8 0x0068BEEC $SG67424 0x0052A9B0
 int __cdecl directplay_install_is_complete() {
     int result = 0;
     HKEY key;
