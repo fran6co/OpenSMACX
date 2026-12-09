@@ -636,6 +636,38 @@ image keeps a copy or uses another host (list head / whole-block rule), a refuse
 cross-jumps (bytes missing to s > 20). Deleted tuples' addresses can be reused by 9.4 clones, so a jump is
 only placed through the emission walk when it is still a `jmp` in its own block.
 
+## Symbol numbering: which statement creates symbol #N (symcreate.py, gt r105, 2026-12-09)
+
+Every count-class fact (lowering-sort operand order, BACKEND 36; the count-sensitive canaries; WORKAROUND(decl)
+names) comes down to the number at symbol+0x1c. `symcreate.py` lists every record C2 numbers for one function in
+creation order, with the IL line that created it (source line - first line of the function + 1; inline bodies count
+from their own first line), the phase (read, or post = inline expansion and later), the name, the inline call sites
+and the free-list returns:
+
+    VC6TRACE_LANE=$LANE uv run python symcreate.py --run $S src/console.cpp 0x00511BB0 --out gh.txt
+    uv run python symcreate.py $S/trace/symc.log --expansions     # one row per inline call site
+
+The model the traces show (give_hints, order_veh):
+- One running counter (reset per function at 0x10731dcb) hands out 32-number chunks to three pools, through the
+  allocator 0x10702677: tree temporaries (kind 3), locals and parameters (kinds 4/5), globals and statics (kinds
+  7/8). A pool opens its next chunk at whatever the counter has reached, so the pools interleave: one extra record
+  in a pool can move every later chunk of every pool by 32.
+- Named locals, parameters, globals and statics are numbered at their first mention during the read, in the pool
+  of their kind. A global mentioned only inside inline bodies is numbered at the first expansion that mentions it.
+- Inline parameters are locals-pool records taken from a LIFO free list (0x1079bc84) when the call is expanded and
+  pushed back (0x107059b9) after it, so a site's parameter number is whatever the previous expansions freed last.
+- Inline locals (base_who's tile/owner, anything_at's, xrange's longitude_bounds) are never freed: each one takes a
+  fresh record. Each expansion's result also takes a kind-4 record right after the frees.
+- A key interval from cmord.py (the image's operand order) therefore translates into "this many more or fewer
+  records of pool P before line L". For example, give_hints' `const int y` per loop (three read-time names) moves
+  the locals chunks, so L2681's wrap_map_x parameter comes from chunk 0x7c0 instead of the freed record 0x4ff.
+- A call whose result is discarded (`(void)xrange(x)`) is dropped by the front end and numbers nothing.
+
+Hooks it adds to vc6trace.py (C2 rvas): alk 2677 (allocator entry, kind in cl, line word [M+ac360]), alr at the
+nine allocator returns (record, number), fre 59b9 (free-list push), rst 31dcb (reset), plus the lowering-key hook
+for names. Wrap-site corpus and interval tools built on it (wrapscan, wrapkeys, keysolve, wrapscore) stay in
+`.opensmacx/work/gt/tools/`; they assume that corpus layout.
+
 ## Not covered
 
 The tie key's meaning is taken from BACKEND.md (ordinal of the defining tuple in the liveness walk), not
@@ -659,6 +691,7 @@ always ascending (the sparse set's node chain is walked in chain order; not read
 | xjmodel.py | cross-jumping (9.3a/9.3b) and block placement (9.4) replayed from the traced tuples, calibrated, and inverted against the image (round 28) |
 | hooktrace.py | one traced compile of a unit with only the hooks of a hook file (`UNIT FN HOOKFILE --tag T`), for a back-end stage outside the allocator hook table, e.g. the global CSE hash and pass-2 test (BACKEND 104.25) |
 | testwidth.py | per `test [m], K` of one function: register free at the test after allocation, split, finlower narrowing (BACKEND 46) |
+| symcreate.py | every numbered symbol record of one function with its creating line, pool and inline expansion ("Symbol numbering") |
 | NOTES.md | back-end facts (addresses, structure offsets, algorithms) behind the hooks |
 
 ## Scheduler dependence edges and heights (r102e round 9, r121e)
