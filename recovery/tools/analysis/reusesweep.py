@@ -17,7 +17,8 @@ its key beats the base and repeats (--iter rounds), so chained renames are found
 --screen-only skips the pairs the volatile screen cannot judge (packed slots, address-taken targets): on a
 giant function they cost hours (enemy_move: 1,405 such pairs; each variant's 17,440-row alignment takes about
 15 s and is serialised, so even the 450 screened pairs need about two hours).
-Env: FE_PFX_BASE (first lane prefix, default 21), FE_JOBS (lanes, default 5)."""
+Env: FE_PFX_BASE (first lane prefix, default 21), FE_JOBS (lanes, default 5);
+FE_LANES (comma list of lane prefixes, e.g. 25,34) overrides both."""
 import sys, os, re, io, json, argparse, collections, contextlib, threading, queue
 H = os.path.dirname(os.path.abspath(__file__))
 T_ = os.path.dirname(H)
@@ -31,6 +32,9 @@ import armwo
 
 PB = int(os.environ.get('FE_PFX_BASE', '21'))
 JOBS = int(os.environ.get('FE_JOBS', '5'))
+LANES = [int(x) for x in os.environ.get('FE_LANES', '').split(',') if x] or [PB + k for k in range(JOBS)]
+PB = LANES[0]
+ONLY = None  # --only REGEX: sweep only the pairs whose key matches
 KILL = '0x2468ACF'
 TYPES = ('int', 'BOOL')
 SCR = R + '/build/recovery/fe/reuse'
@@ -296,7 +300,7 @@ def run(unit, addr, deck):
         qu.put(item)
     res = {}
     def lane(k):
-        pfx = PB + k
+        pfx = LANES[k]
         path = '%s/v%d.cpp' % (SCR, pfx)
         while True:
             try:
@@ -308,7 +312,7 @@ def run(unit, addr, deck):
             with LOCK:  # capstone's decoder is shared: evaluate one at a time
                 r = fe.evaluate(c, text, addr) if c is not None else None
             res[key] = None if (r is None or 'error' in r) else r
-    th = [threading.Thread(target=lane, args=(k,)) for k in range(JOBS)]
+    th = [threading.Thread(target=lane, args=(k,)) for k in range(len(LANES))]
     [t.start() for t in th]
     [t.join() for t in th]
     return res
@@ -401,6 +405,9 @@ def sweep(unit, addr, write=False, top=6, log=print):
         log('  no pairs')
         return dict(base=base['diff'], best=None)
     keyed = {'%s@L%s->%s' % (L['name'], L['line'], T): (L, T) for L, T in ps}
+    if ONLY:
+        keyed = {k: v for k, v in keyed.items() if re.search(ONLY, k)}
+        ps = [p for p in ps if '%s@L%s->%s' % (p[0]['name'], p[0]['line'], p[1]) in keyed]
     bsig = ours_sig(base)
     vd, screened = volatile_dead(unit, addr, text, ps, log)
     rest = {k: p for k, p in keyed.items() if p[1] not in screened}
@@ -432,6 +439,7 @@ def sweep(unit, addr, write=False, top=6, log=print):
         if (x[0], x[1]) <= (bf, bsl):
             x[2] = cand_count(unit, vt[x[4]], addr, rres[x[4]])
     full = sorted([x for x in scored if x[2] is not None], key=lambda x: (x[0], x[1], x[2], x[3]))
+    log('  scored %d of %d dead (failed compiles dropped)' % (len(scored), len(dead)))
     log('  BASE frame %d slots %d cand %d rows %d (frame 0x%x)' % (bkey + (bfr,)))
     for x in scored[:12]:
         log('  %s frame %d slots %d cand %s rows %d%s' % (x[4], x[0], x[1], x[2], x[3], ' EXACT' if x[5] else ''))
@@ -467,9 +475,12 @@ def main():
     ap.add_argument('--json')
     ap.add_argument('--show')
     ap.add_argument('--screen-only', action='store_true')
+    ap.add_argument('--only', help='regex on pair keys name@Lline->target')
     a = ap.parse_args()
     global SCREEN_ONLY
     SCREEN_ONLY = a.screen_only
+    global ONLY
+    ONLY = a.only
     todo = []
     if a.frm:
         skip = {s.upper().replace('0X', '').zfill(8) for s in a.skip.split(',') if s}
