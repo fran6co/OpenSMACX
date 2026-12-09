@@ -2303,10 +2303,16 @@ static int go_to_budget_probe(int x) {
 // {5,15,27,30,32-34,38,39,41-43,49,52,55,56}, 103 {1-4,17,22,36,44-48},
 // 105 {20,21,24-26,29,50,51,53,57}; none exact (slot walk-order and register
 // ties, BACKEND 63.4), so go_to is a count-sensitive canary.
-// PARKED (w3 r91, BACKEND 84.23/84.24): slots only. The image puts the -3 arm's
-// has_fac `mask` in base_id's slot (-0x18), which needs it to interfere with
-// centre_x/y, region, count, syma and the sort's did_swap; initialising those
-// before the arm changes the block layout (fe 464-476), so the cause is open.
+// Slots (nc r105): base_id's home -0x18 needs its loop piece (`_base_id#3c`,
+// edi over the popup.item join) unserved; step2 solve names `drop _base_id#3c`
+// (benefit 8: one depth-2 use against three entry edges). The -3 arm's two
+// `says` calls (the Mac twin's shape, one per arm) give the join its fourth
+// entry; the slot map is then the image's. The two /Ob2 decisions that arm
+// moves (BACKEND 148: ~Scroll at the 128 return expanded, the closing
+// teardown's StringList level out of line) separate once the two
+// selection-callback reads name the public `dialogs_` member directly, as the
+// image's free popup drivers do (two fewer later inline sites before the
+// closing teardown), with seven probes: 76 -> 23 rows, rung 6.
 void Console::go_to(int subject, int order, int grouped) {
     // WORKAROUND(inline): budget spend, see go_to_budget_probe.
     go_to_budget_probe(9);
@@ -2315,6 +2321,7 @@ void Console::go_to(int subject, int order, int grouped) {
     go_to_budget_probe(12);
     go_to_budget_probe(13);
     go_to_budget_probe(14);
+    go_to_budget_probe(15);
     int artifact = 0;
     Popup popup;
     const unsigned int saved_flags = MapWinTable[0]->view_flags_;
@@ -2602,7 +2609,11 @@ void Console::go_to(int subject, int order, int grouped) {
             }
             if (order == -3) {
                 space();
-                says((Bases[id].state & 0x20000000) ? label_get(0x212) : label_get(0x211));
+                if (Bases[id].state & 0x20000000) {
+                    says(label_get(0x212));
+                } else {
+                    says(label_get(0x211));
+                }
             } else {
                 space();
                 say_label(0xFA);
@@ -2640,8 +2651,8 @@ void Console::go_to(int subject, int order, int grouped) {
             PlanWindow.close();
             break;
         }
-        popup.dialogs().set_selection_callback(goto_routine);
-        goto_routine(popup.dialogs().get_selected_id());
+        popup.dialogs_.set_selection_callback(goto_routine);
+        goto_routine(popup.dialogs_.get_selected_id());
         int selected = popup.exec();
         PlanWindow.close();
         if (selected < 0) {
@@ -3201,8 +3212,8 @@ void Console::explore(int veh_id) {
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d8fa0.cpp", "source:src/alpha.h", "pinned:0x004D8FF4 dword value 3 store before supply_options at 0x004D8FFE", "source:src/netdaemon.h:flat member action_mode_ at NetDaemon+0x1B74", "source:src/console.cpp:supply_options reads the same source-owned action flags"], "reason": "Seed 004d8fa0 identifies the Console convoy order and lock lifecycle; typed Veh, Base and RulesResource records replace receiver and table offsets. The resource label run at 0x0094615C is Resource[0].name_plural, with the singular member selected for a yield of one. The original pre-panel dword value 3 write at 0x004D8FF4 targets the already-owned NetDaemonNet.action_mode_, whose singleton-relative offset 0x1B74 identifies 0x0093E904. Preserve that write before supply_options without adding duplicate storage or claiming full matching/acceptance."}
 // Original convoy pushes at 004D9057/004D911D select distinct writable strings.
 // Current NUL-terminated literals have separate complete COMDATs, not lifetime proof.
-// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG63948 0x004D8FA0
-// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG63956 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG63949 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG63957 0x004D8FA0
 void Console::convoy(int veh_id) {
     if (NetDaemonNet.lock_veh(&veh_id, 0, -1, -1, 0) != 0) {
         return;
@@ -3450,10 +3461,10 @@ void Console::assemble() { // 0x004D95F0
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004D9970 ?editor_on@Console@@QAEXXZ 0x004D9970-0x004D9AC5 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d9970.cpp: original identity and complete spans", "source:src/console.h: Console owner declarations and layout", "source:src/console.cpp: coupled navigation, selection and lifecycle caller relationships"], "reason": "The original Console operation is expressed by the corresponding real Console owner definition, using its recovered members and source-owned callees rather than the retained seed scaffold."}
-// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG64078 0x004D999D
-// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG64080 0x004D99B4
-// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG64083 0x004D99F9
-// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG64085 0x004D9A11
+// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG64079 0x004D999D
+// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG64081 0x004D99B4
+// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG64084 0x004D99F9
+// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG64086 0x004D9A11
 void Console::editor_on() {
     if ((IsMultiplayerNet || IsMultiplayerPBEM) &&
         !(GameDataStateStorage.fields_.game_state_ & 0x61) &&
@@ -6506,8 +6517,8 @@ static inline void natural_budget_probe(int x) {
 // ORIGINAL: 0x004E14D0 ?editor_natural@Console@@QAEXH@Z 0x004E14D0-0x004E1E99;0x0065C38C-0x0065C564 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004e14d0.cpp records the original entry and full body/unwind spans; retained seed is not accepted source structure.", "Task console-scenario-owner-wave and its native grants authorize the thirteen owner methods, typed persistent editor state, existing Popup item sorting, and genuine technology-bit storage. Original instructions resolve callee argument roles and field ownership; dual configured compiler trials and host controls are diagnostics, not acceptance."], "reason": "Recover the selected scenario-editor operation in its existing typed Console owner, retaining its original spans, seed provenance and historical obligations."}
 // TRIED: `Popup popup;` RAII local with explicit business logic (world_* feature placement switch for a1!=0; landmark search/removal for a1==0, edx==7 vs the second switch->bit-index path) converging on popup.close(); diverges at instr #0 (alloca-probe prologue). RETURN TYPE: the 1/2/3/4/5 values set by the second jump table (0x4E18D2) are consumed immediately as an array index into 0x66F8C4 (never reach `ret` in EAX) - void stands, not a status return.
-// RECOVERY_LITERAL: v1 0x00689180 0x00689189 $SG65001 0x004E14D0
-// RECOVERY_LITERAL: v1 0x0068918C 0x00689197 $SG65002 0x004E14D0
+// RECOVERY_LITERAL: v1 0x00689180 0x00689189 $SG65002 0x004E14D0
+// RECOVERY_LITERAL: v1 0x0068918C 0x00689197 $SG65003 0x004E14D0
 void Console::editor_natural(int place) {
     Popup popup;
     auto_undo();
