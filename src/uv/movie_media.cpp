@@ -913,7 +913,7 @@ extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
       if ((runtime->descriptor->flags & 0x30) != 0) pitch *= 2;
       source = packet + 8;
       for (DWORD block_y = 0; block_y < runtime->descriptor->output_height_60;
-           block_y += 16) {
+           block_y += 16, row += pitch / 4 * 64) {
         for (DWORD block_x = 0; block_x < runtime->descriptor->output_width_64;
              block_x += 16) {
           // The block address is derived from the column, not stepped as a
@@ -942,7 +942,6 @@ extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
           }
           source += run;
         }
-        row += pitch / 4 * 64;
       }
     } else {
       BYTE *row = surface + runtime->output_rect_top_18 * pitch +
@@ -950,7 +949,7 @@ extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
       if ((runtime->descriptor->flags & 0x30) != 0) pitch *= 2;
       source = packet + 8;
       for (DWORD block_y = 0; block_y < runtime->descriptor->output_height_60;
-           block_y += 16) {
+           block_y += 16, row += pitch / 2 * 32) {
         for (DWORD block_x = 0; block_x < runtime->descriptor->output_width_64;
              block_x += 16) {
           BYTE *const block = row + block_x * 2;
@@ -975,7 +974,6 @@ extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
           }
           source += run;
         }
-        row += pitch / 2 * 32;
       }
     }
     break;
