@@ -3121,6 +3121,14 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
     // The close and risky flags are names of their own that pack into flag's home [ebp-0x2c]
     // (as one name the summed references rank it above [ebp-0x28]; sv2 r81).
     int close; int risky;
+    // One function-scope y for the explore, tectonic, fungal and waypoint scans (nj2 r10): the image
+    // multiplies `mov eax,[MapLongitude]; imul eax,y` at 0x568162, 0x568581, 0x568644 and 0x5691D4,
+    // the order of a local numbered below 31 (MATCHING_GUIDE 3.4); as block-locals they print y first.
+    int y;
+    // WORKAROUND(decl): two dead definitions keep the unit's local count; without them the explore
+    // wrap x stores into val2 in each wrap arm (0x567BFC); 0-1 or 4+ such defs move it (147-151 fe rows).
+    int count_pad0 = 0;
+    int count_pad1 = 0;
     if (!Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range) {
         return_range = speed(veh_id, 0) * 6;
         strike_range = return_range;
@@ -3178,7 +3186,7 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                 // arm (w1g r115).
                 int x = wrap_map_x(VehMoveDeltaX[dir] * half_range + *a4);
                 val2 = x;
-                int y = VehMoveDeltaY[dir] * half_range + *a5;
+                y = VehMoveDeltaY[dir] * half_range + *a5;
                 if (!on_map(val2, y)) {
                     continue;
                 }
@@ -3264,7 +3272,7 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                     }
                     val = (Bases[i].population_size + 4) / 5 * 8;
                     int x = xrange(Bases[i].x + 4);
-                    int y = Bases[i].y;
+                    y = Bases[i].y;
                     if (!on_map(x, y)) {
                         goto stockpile;
                     }
@@ -3325,7 +3333,7 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                     val = Bases[i].population_size << 3;
                     for (int k = 0; k < 21; k++) {
                         int x = wrap_map_x(RadiusOffsetX[k] + Bases[i].x);
-                        int y = RadiusOffsetY[k] + Bases[i].y;
+                        y = RadiusOffsetY[k] + Bases[i].y;
                         if (!on_map(x, y)) {
                             continue;
                         }
@@ -3520,7 +3528,7 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                 }
                 for (int dir = 0; dir < 8; dir++) {
                     int x = wrap_map_x(VehMoveDeltaX[dir] + Vehs[veh_id].waypoint_x[0]);
-                    int y = VehMoveDeltaY[dir] + Vehs[veh_id].waypoint_y[0];
+                    y = VehMoveDeltaY[dir] + Vehs[veh_id].waypoint_y[0];
                     if (on_map(x, y) && anything_at(x, y) < 0) {
                         *a4 = x;
                         *a5 = y;
