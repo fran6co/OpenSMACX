@@ -2004,11 +2004,11 @@ void ReportWin::draw_labs() {
     }
 
     // 0x499524..0x4995F2: chart geometry. rect1_ now holds the chart size.
-    x = frame.left;
-    rect1_.right = frame.right - frame.left;
     v_18 = selected_tech_;
     y = report_line_height_ + frame.bottom + 0xF;
     rect1_.bottom = energy_panel_rect_.bottom - y - 0x1E;
+    x = frame.left;
+    rect1_.right = frame.right - frame.left;
     if (!datalink) {
         lab_y_[0] = (rect1_.bottom - lab_height_) / 2 + y;
         // Store order in the image is center, lower, upper.

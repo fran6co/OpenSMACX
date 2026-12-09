@@ -3561,9 +3561,12 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
             territory_faction = (uint32_t)ConsoleGlobal.faction_id_;
         }
     }
-    local_8c = (uint32_t)(MapTiles[MapLongitude * a8 + local_14].climate >> 5);
+    // local_84 first, as the image (0x4634F2); local_38 before local_8c is against
+    // its order (0x463502 local_8c, 0x463508 local_38) but gives the image's esi
+    // tile pointer and split flags load at 0x46351D below (fe 1002 -> 979).
     local_84 = (MapTiles[MapLongitude * a8 + local_14].climate >> 3) & 3;
     local_38 = (uint32_t)(MapTiles[MapLongitude * a8 + local_14].val3 >> 6);
+    local_8c = (uint32_t)(MapTiles[MapLongitude * a8 + local_14].climate >> 5);
     // OPEN (w2b r62): the image's `mov edx, [flags]; test dh, 2` (0x46351D) is
     // BACKEND 46's split load: edx is free at the test because the image keeps
     // this tile's pointer (the MapLongitude * a8 + local_14 CSE, L3557-L3586) in
@@ -4333,8 +4336,11 @@ LAB_0046441f:
             MapCornerCopy[iVar5] = MapCornerScratch[iVar5];
         }
     }
-    a9 = a9 - local_78 * 2;
+    // Order against the image: it computes and stores a9 first (0x464D23-0x464D42).
+    // Writing a10 first gives the image's register tie for the two webs passed to
+    // the draw calls below (a9 in esi, a10 in edi, e.g. 0x465E1D); fe 1087 -> 1002.
     a10 = a10 - (local_44 + local_78);
+    a9 = a9 - local_78 * 2;
     // 0x464D45: the positive-scale block is the fall-through.
     if (MapWinCaptionScale > 0) {
         Sprite::set_global_scale(MapWinCaptionScale, MapWinCaptionDivisor);

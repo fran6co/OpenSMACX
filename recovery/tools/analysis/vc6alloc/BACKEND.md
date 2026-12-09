@@ -25183,3 +25183,56 @@ Baseline (HEAD a458a90f60): COMPLETE 8/23, SUITE 3839/4275, PREFIX 3291.
   &dialogs_ address web 178.
 - Tools: dsdict.py (addrdead, respell, volatile, tailmerge, hoistinv) wired into dslevers (PREF merge, `--wide dsdict`, guard
   UNPROVED for volatile/tailmerge) - p_tools.diff.
+
+## 169 pg: greedy statement-order search to convergence (gperm.py), setup_player rung 6 gone, draw_labs 268 -> 259 (pg r101, 2026-12-09)
+
+- Tool: .opensmacx/work/pg/tools/gperm.py UNIT ADDR OUT [--gate N] [--pairs K] [--xcall] (screen; never writes the
+  worktree). Extends permcensus.py: candidates are simple assignments, compound assignments, ++/--, and initialised
+  declarations (no call in the rhs); comment and blank lines may sit inside a run; window permutations (<= 4) plus single
+  moves (<= 8 places). A permutation is generated only if every pair whose order flips is independent: no shared
+  root, no field-name alias (`p->f` vs `q->f`), a whole-struct read (`cell = row_rect`) conflicts with a field store,
+  an unknown deref / array store conflicts with any memory read (local arrays excepted). Each round evaluates every
+  variant with fe --batch (FE_SLIM=0) spread over the lanes and applies the best strict improvement. --gate N runs
+  rungs.py on the best N improvements (serialised on a verification copy) and takes the first whose first rung,
+  block/jcc/jmp/tail balance, frame and slot-ref count are not worse. --pairs K: on a plateau, compose the best K
+  single variants (rows <= base + slack) two at a time. --xcall: move a local-pure assignment (plain non-address-taken
+  local or parameter target; rhs of such names and constants) across neighbouring simple statements, calls included,
+  that mention none of its names (sound without alias analysis). adcombo.py: addrdead seeds (adcensus placement,
+  single and pairs) followed by gperm from each seed.
+- Result on the census targets (52 functions, every one run to convergence): the order space of the small and
+  medium functions is exhausted. Plain greedy, plateau pairs, cross-call moves and addrdead + order found nothing
+  below base for 40 of them; the rest moved by 1-4 rows with a structure or store-order objection (below).
+- **Store order is the acceptance test for an order swap.** A row drop from an order swap is often alignment luck:
+  check the image's store order in the block first. Kept: setup_player (the compiled store order is unchanged and
+  equals the image's; the register rung disappears) and draw_labs (the swap reproduces the image's store order and
+  the block becomes exact). Not kept: probe 483 -> 477 (`home_base_id` before `faction_id`; the image stores
+  faction_id first at 0x5A4A20), draw_labs bar.left last (265; the image stores bar.left first at 0x498BEA),
+  sub_5d35b0 33 -> 29 (slot refs 4 -> 6), go_to 76 -> 75 (masked equal, dx), order_veh 1476 -> 1473 and
+  draw_expenses 331 -> 330 (noise), draw_nutrients 74 -> 72 (needs an addrdead WORKAROUND on `total` with no image
+  evidence that total lives in memory).
+- setup_player 0x005B0E00 90 -> 86, rungs [5,6,7] -> [5,7]: `EndgameExitReason = ...;` before
+  `game_state_ |= 1;` (both before `return 0`). The compiled stores keep the image order; what changes is the
+  register of the game_state value (eax, popped edi after it) - the first-reference order of the two globals'
+  expressions decides the register, not the store order.
+- draw_labs 0x00498B30 268 -> 259: the chart-geometry run written in the image's store order (v_18, y,
+  rect1_.bottom, x, rect1_.right); 0x499524-0x49955B exact. dx's greedy round had reached the intermediate order
+  (x, rect1_.right, v_18, ...) because its moves were limited to windows of 4.
+- gen_terrain_poly 0x004632D0 1087 -> 979 (two commented order stand-ins, both AGAINST the image store order, both
+  fixing a register tie far away; rungs unchanged): (1) `a10 = ...;` before `a9 = ...;` - a9 / a10 are the esi / edi
+  arguments of the draw calls after the landmark block (0x465E1D `push edi; push esi`), and the definition order
+  of the two parameter webs decides which gets which: ~100 rows in 0x465A00-0x466500, 14 rows lost at the swap.
+  (2) the tile byte run local_84, local_38, local_8c (image stores 84, 8c, 38): the image's esi tile pointer and the
+  split `mov edx, [flags]; test dh, 2` at 0x46351D (OPEN w2b r62) appear. Reading: these ties are decided by web /
+  candidate numbering, which follows first reference; the order the image's stores show is not the order its
+  definitions were numbered in. The true source fact is still open; the comments mark both as stand-ins.
+- The landmark quad runs (quad[i].x/.y, quad_z[i], three copies at L4200/L4235/L4265) score 922-963 when permuted
+  but are against the image's store order (0x4647C2..: source order) and the first copy's permutation merges a
+  block (783/782). Rejected; gperm --exclude keeps a greedy run off such a family.
+- The gate (rungs.py per candidate) is needed: the ungated greedy on gen_terrain_poly took a block-losing step in
+  round 2. Masked rows are not gated; draw_tech's page_x_ swap (210 -> 207, masked 75 -> 77) passes the gate but
+  is the order the source comment already rejects (image 0x484D07 stores page_x_ first).
+- Convergence census (all 52 targets, rows <= 450 also with windows of 5 and moves of 12): tour 122 (3180 variants),
+  time_warp 51, config_game 52, process_message 48, tut_win 50, draw_status 34, draw_map 194, menu_proc 140,
+  diplomacy_check 160, BasePop::exec 178, spot_all 183, control_turn 117 and every function under 30 rows: no order
+  below base. Statement order is exhausted for them; their facts are the census's register / slot ones.
+- Whole tree after the three patches: feall --all LOST 0, GAINED 0, MOVED 3; no count canary moved.

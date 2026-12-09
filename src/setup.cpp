@@ -1488,8 +1488,8 @@ search:
             if (conqueror || Language) X_pop("YOULOSE", 0);
             else X_pop("YOULOSE2", 0);
             if (faction == ConsoleGlobal.faction_id_) {
-                GameDataStateStorage.fields_.game_state_ |= 1;
                 EndgameExitReason = conqueror ? 7 : 15;
+                GameDataStateStorage.fields_.game_state_ |= 1;
                 return 0;
             }
         }
