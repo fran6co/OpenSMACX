@@ -3511,7 +3511,9 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     // Not zeroed at entry: the image's only entry store is result's.
     int crop_diff;
     int iVar5;
-    int iVar6;
+    // The dead `= 0` (no entry store is emitted) makes iVar6 one web from
+    // entry: 986 -> 892 fe rows, differing frame slots 30 -> 28 (sg r108).
+    int iVar6 = 0;
     int iVar7;
     int iVar13;
     int iVar19;
