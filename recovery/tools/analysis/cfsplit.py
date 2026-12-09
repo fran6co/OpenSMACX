@@ -117,19 +117,22 @@ def sites(t, lo, hi, grep):
         if mt.startswith('else', k): continue
         if grep and not re.search(grep, cond): continue
         body = t[rules.skipws(mt, q + 1):e]
-        ind = t[t.rfind('\n', 0, s) + 1:s]
+        # the line's indentation, not everything before the `if` (an `} else if` head gave `} else     if` / `} else }`)
+        ind = re.match(r'[ \t]*', t[t.rfind('\n', 0, s) + 1:s]).group(0)
+        # an `else if` head: only the in-place rewrites (and / and2 / nelse / nott) keep the chain's meaning
+        elsehead = re.search(r'\belse\s*$', mt[t.rfind('\n', 0, s) + 1:s]) is not None
         a = top_split(cond, '&&'); o = top_split(cond, '||')
         if a:
             yield s, e, 'if (%s) {\n%s    if (%s) %s\n%s}' % (a[0].strip(), ind, ' && '.join(x.strip() for x in a[1:]), body, ind), 'and'
             if len(a) > 2:
                 yield s, e, 'if (%s) {\n%s    if (%s) %s\n%s}' % (' && '.join(x.strip() for x in a[:-1]), ind, a[-1].strip(), body, ind), 'and2'
-        if o and re.match(r'\{\s*(continue|break|return[^;]*);\s*\}$', body.strip()):
+        if o and not elsehead and re.match(r'\{\s*(continue|break|return[^;]*);\s*\}$', body.strip()):
             yield s, e, '\n'.join(('%sif (%s) %s' % ('' if i == 0 else ind, x.strip(), body)) for i, x in enumerate(o)), 'orr'
         # mv: `[T ]X = E;` right before `if (A && B) S`, A without X -> `[T X;] if (A) { X = E; if (B) S } else X = E;`
         ls = t.rfind('\n', 0, s); ps = t.rfind('\n', 0, ls)
         prev = t[ps + 1:ls]
         mm = re.match(r'^(\s*)((?:const\s+)?[\w:<>\s\*&]+?\s+)?(\w+)\s*=\s*([^;=][^;]*);\s*$', prev)
-        if a and mm and not re.search(r'\b%s\b' % mm.group(3), a[0]) and '(' not in (mm.group(2) or ''):
+        if a and mm and not elsehead and not re.search(r'\b%s\b' % mm.group(3), a[0]) and '(' not in (mm.group(2) or ''):
             T_, X, E = (mm.group(2) or '').strip(), mm.group(3), mm.group(4).strip()
             T_ = T_.replace('const ', '').strip()
             decl = ('%s %s;\n%s' % (T_, X, ind)) if T_ else ''
@@ -139,7 +142,7 @@ def sites(t, lo, hi, grep):
         # guard: the if is the loop body's last statement, or sits right before its trailing `continue;`
         kk = k
         if mt.startswith('continue', kk): kk = rules.skipws(mt, mt.find(';', kk) + 1)
-        if mt[kk] == '}' and (loop_close(t, mt, kk) or mt.startswith('continue', rules.skipws(mt, kk + 1))):
+        if not elsehead and mt[kk] == '}' and (loop_close(t, mt, kk) or mt.startswith('continue', rules.skipws(mt, kk + 1))):
             b = body.strip()
             if b.startswith('{'):
                 inner = b[1:-1].strip('\n').split('\n')

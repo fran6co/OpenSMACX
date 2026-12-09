@@ -25311,3 +25311,268 @@ Open, diagnosed:
   (setup_player -21, enemy_strategy -33, communicate -38, base_build -32; runs/new3r). It stays off. The re-split's
   own block list holds for tour's pass 2 but not in general.
 - NetSessionPickerWin @29: tmp252#2c, a load whose use is op 1, which LOADFOLD does not cover (still final-complete).
+
+## 171 ly: ReportWin::on_key_click exact through the Mac twin's single-exit chain; menu_proc, prune_protos and Console::on_key_click read again, no landing (ly r104, 2026-12-09) **[fe decks ly/r1/rw/d1-d6.py, ly/r1/mp/d1-d5.py (dk.py with DK_KEEP), cfsplit on all four targets, rungs.py, fet.py (fe rows with jump targets on both sides), Mac twins via maccalldiff --dis; relchk/argchk; feall --all reports.cpp; lanes 22-25/34-38, FE_SLIM=0, TMPDIR on disk]**
+
+**ReportWin::on_key_click 0x00498280: 20 -> 0 (exact).** The function is now written in the Mac twin's shape
+(`.on_key_click__9ReportWinFii`, 0x1902AC): one `if (code == 0x70) .. else if (F-key range) {..} else if (0x21..0x28)
+{..} else if (escape keys) done();` chain with a single shared `return 1` (Mac 0x1906C4); the F-key chain as `if
+(cat == code - 0x6F) done(); else if (code == 0x71) goto labs; else if ...` with no return of its own; the scroll
+tail keeps its own `return 1` and the rotation switch sits after it (`rotate:` label, reached by `goto rotate` from
+0x25/0x27, falling out to the shared return). The 0x0D key keeps its own early return (Mac `li r3,1; b` epilogue).
+- This is the §102.12 parity: the F-key chain's and the switch's report_security j1's no longer meet on the old
+  stack of per-range `return 1` labels, so F7 hosts the shared set_modal arm (0x00498402) and case 7 the report
+  arm (0x0049850B), as in the image, while the case-8 and case 3..6 lists keep their order.
+- Variants: the same chain with F2 written out (Mac) 89, with `return 1` after the rotation switch 87 / 143, and
+  a static helper for the rotation switch 80-94. Early returns inside report_security (s1-s6) compile to the same
+  object (folded); the `== 5` arm order breaks report_security (15).
+- relchk 48/0, argchk 13/0. feall --all reports.cpp: exact 88 -> 88: count canary ReportIf::on_iface_button_clicked
+  0x004A6330 0 -> 2 (listed, not re-tuned).
+- **Lever:** when a cross-jump host differs and the Mac twin funnels the arms into one shared return, write that
+  single exit (else-if chain, one final return) instead of per-range `return`s. 75.15's per-arm/`done` screens never
+  tried the whole-function chain. Candidates from MATCHING_GUIDE's "Not found" host list (not tried, other owners):
+  base_yield 0x004E8930, action_destroy 0x004CAF94, time_warp 0x005AF155, Net::join_session 0x0062EA1F.
+
+**Console::menu_proc 0x0051BC70 (140), no change.**
+- Four labelled copies of the `(state & 0x40)` test, each `goto` the second switch (mp/d1.py v1-v4): 39-46 rows,
+  but the label copies cross-jump first and the toggle tails then merge (calls rung): rejected.
+- The second switch as a `static __forceinline` (or `inline`) helper (d2.py): 168, the edi zero piece stays.
+- Second switch with `break` / no default / `if (state & 0x40) { switch }` (d3.py): 140.
+- The Mac twin has empty first-switch cases 0x104, 0x202, 0x20E, 0x303 (branches straight to the join 0xADAA0);
+  adding them (d4.py): 140 / 142.
+- The top early returns as one else-if chain around the rest (d5.py): 140.
+- Mac shape checked: every first-switch case branches to one join (0xADAA0), no other exit; nothing new for the
+  101.4 constraint (four distinct targets, at most one empty label block after the exit).
+
+**prune_protos 0x0057F4B0 (39), no change.** The rung-4 row is the image's edge block 0x5801D9..0x5801E1 (`jmp; mov
+edi,[ebp-0x10]; mov ebx,[ebp-0xc]; jmp 0x58016B`) taking the three skip edges of the ability-flags block
+(0x5800F1/0x580112/0x58011E), while the fall-through path reloads ebx first (0x580165). Ours joins all of them at
+one reload pair (0xCAB). The Mac twin's statement shape of that region (0x10D8A4..0x10D924) is the source's; cfsplit:
+nothing below 39.
+
+**Console::on_key_click 0x005178C0 (11) is rung 6, not layout.** Its seven `!>` rows are jumps into 0x51B081, the
+register row (`mov edx,[ebp+0xc]` against our eax); targets are otherwise aligned (fet.py). cfsplit: nothing below 11.
+
+**ReportWin::on_key_click's old note in source** (w3 r96/r97, w2b r68) was removed with the respelling; the
+history stays here and in 75.15/84.29/84.30/102.12.
+
+**Tools (scratch, ly/tools):** dk.py (rl's deck runner, `DK_KEEP=DIR` writes every variant), fet.py (`fe --all` rows with
+both sides' jump targets: image absolute, ours offset), tg.py (image disassembly with targets).
+
+## 172 rs: the a-copy class read as two mechanisms; an inline re-read of a caller-held field is a codegen copy, not an allocator piece; Video::decode_frame exact (4 -> 0) (rs r103, 2026-12-09) **[corpus.py full tree (rs/r1/corpus, lanes 10-20, 26 s); new vc6alloc/copyshape.py (kept-copy census) and vc6alloc/inlreread.py (rect-extent helper sweep); vc6trace `--diff` and dump of video.cpp (lane 12); fe decks rs/r1/vd d1-d2 (12 spellings), cd/d1 (10), pg/d1-d3, nsp/d1 (5), FE_SLIM=0, lanes 10-20; relchk/argchk; feall --all]**
+
+**Census (copyshape.py).** A register copy `mov rB, rA` is classified by what follows it in straight-line order:
+`live` = rA is read again before it is written (the copy did not coalesce: two names of one value are live), with
+`live:1op` when rB's only use is the second operand of one ALU/compare instruction; `dead` = an ordinary move.
+On the 4,500+ fe-exact functions: dead 10,891 copies; live 5,700, of which `live:1op` is rare (16 copies in 14
+functions). Every `live:1op` source line read is the same construct: **a field the caller already holds (loaded,
+or just stored) is read again inside an inline expansion** and the inline's read becomes a copy:
+- PickWin::init L323 `header_panel_rect_.left + 0x15B` (caller, merges with edi) and `rect_width(&header_panel_rect_)`
+  in the same statement (inline: `mov ebx,edi; ... sub eax,ebx`);
+- DesignWin::init L4489 `column_x = auto_design_rect_.left` then `rect_width(&auto_design_rect_)`;
+- veh_scoot L594 (draw.cpp) `expand_rect` stores left/right, then `rect_width(&area[i])` copies both;
+- Win::do_tracking L6428 (store-forwarded `client_rect_.left`), draw_ops L7045, draw_sat L4071.
+
+**Mechanism (vc6trace `--diff`, decode_frame).** With the caller reading `source_rect_.left/top` and
+`rect_width/rect_height(&source_rect_)` expanded, the user locals `_top#13`/`_left#14` disappear: the field loads are
+global CSE temporaries (`tmp1a6#30` eax, `tmp1a8#31` edx, pass 4) shared by the pushes and the inlines' reads, and the
+inline's read of each becomes a copy statement whose destination is a code-generator temporary. That temporary is
+not an allocator candidate (no serve, no piece, no target): it takes a free register at code generation (ebp, which
+is free in b23 since `_frame_data`'s piece ended). This is why no replay target could express the image's
+`mov ebp,eax; sub edi,ebp; mov ebp,edx; ... sub edi,ebp` (rz r1 residual: "No target can express it", §102.9
+"no visible candidate in b23 starves top/left"): it was never a re-split. Spellings that keep the reads inside one
+inline level (`video_copy_rect` twin with or without locals, rect_width inside it: 4) or that use a local for the
+subtraction (`left`, `top`) merge the reads into one web; a `RECT *` local reading through a pointer also merges (4).
+Load order still matters: top before left (locals `top` then `left` with the helpers: 0; left first: 8).
+
+**Lever (MATCHING_GUIDE candidate).** A kept copy in the image (`mov rB,rA` with rA live after, rB used once as an
+operand) = the original re-read the field inside a header inline (rect_width/rect_height/set_rect/expand_rect or an
+accessor) while the caller holds the same field. Write the caller's reads as direct field reads (or locals) and the
+derived value through the header inline. The reverse (an extra copy of ours) = a field re-read in an inline that the
+original wrote in the caller's own expression. `inlreread.py UNIT ADDR` sweeps the rect-extent sites of a function
+both ways; on the 12 non-exact functions with such sites (draw_nutrients, draw_expenses, draw_labs, on_status,
+sub_5cc940, SocialWin::init, NSP::initialize, draw_tech, draw_status, veh_draw, draw_pie, MonuWin::on_redraw) no
+site moves below base: their extents are on local RECTs (stack aggregates are scalar-replaced, no copy) or the helper
+is already there.
+
+**Video::decode_frame 0x00637910: 4 -> 0 (fe exact).** The WORKAROUND(inline) `video_copy_rect` twin is removed; the
+call site is `decode_source_->copy(&output_buffer_, source_rect_.left, source_rect_.top, source_rect_.left,
+source_rect_.top, rect_width(&source_rect_), rect_height(&source_rect_))` (win.h's helpers; no stand-in). relchk 0,
+argchk 0, feall --all LOST 0 / GAINED 1.
+
+**The other a-copy rows are not this mechanism** (copyrows over the non-exact corpus; image copies that ours lacks at
+the aligned row, by kind):
+- polygon / polygon_dest (9 + 9): the reverse shape, a re-read (`mov ebx,[ecx]`) where ours copies (`mov ebx,ecx`):
+  §75.13's cut load-CSE piece. Writing the assignments through PolygonVertices folds to the parameter (9, as §107.24).
+  The volatile stand-in gives the image's instruction shape with min/pointer/y rotated (33); see the HANDOFF for the
+  declaration-order sweep on top of it.
+- BasePop::calculate_dimensions: the image's copies (`shl eax,1; mov edx,eax; mov eax,[dialog_width_]; sub eax,edx`,
+  L3685 and L3837) are dead copies from result targeting: the image's subtraction chains end in eax and the virtual
+  base offset is loaded into edx/ecx; ours CSEs `lea ecx,[esi+0x21d0]` (the `dialogs_.calculate_dimensions()`
+  receiver) with the vbptr load. The inline setters `Dialog::set_field_2C/30` for the five requested_* stores: 127 or
+  130 (no change of the CSE). Same family as BasePop::exec's tmp7c6 (rz).
+- NetSessionPickerWin::initialize (rz's, report only): the image's `mov eax,edx` at 0x63C062 is a live copy of the
+  `tail_.client_height_` CSE (edx kept for `rect.top = ... + dy` as `lea ebx,[eax+edx]`); ours reloads the field for
+  rect.top because `offset_rect(&rect, dx, 0)` (stores through the address-taken RECT) kills the CSE between dy and
+  rect.top. Assigning `rect.top` before that offset_rect gives the image's CSE and copy (`mov edx,ebx`) but rotates
+  ebx/edi at entry and spills dy (33 rows, nsp/o1/top_after_dy).
+- pixel_to_tile, control_turn, give_hints, base_build, order_veh, enemy_strategy, draw_map: the differing copies are
+  dead moves around calls / wrap arms (register choice), not kept copies.
+
+### Late probes (r103 rs, after the main section)
+- console.cpp 0x00511BB0 (owner of rz/others; report only): the image's `mov eax,edi; push eax` at 0x5120B8
+  (faction_id_ copy before whose_territory) is not reproduced by routing the call through a file-local
+  inline taking the faction (param order either way, field or local): 101 rows vs 94 base, copy still absent.
+  So not every live:push copy is the inline re-read; this one stays open.
+- decode_frame alternatives (locals, direct subtraction, extents first): all 4 rows; only the
+  rect_width/rect_height inline spelling closes it, which confirms the mechanism is the inline re-read.
+- NetSessionPickerWin::initialize 0x0063BF10 (rz's): of 228 orders with `rect.top = tail_.client_height_`
+  before the dx shift the best is 27; dropping the `tail` pointer local and keeping dy after the dx
+  offset gives 25 in 3 orders (n012356478 etc.), equal to base, with a different residue (the image's
+  ebx copy chain `mov ebx,edx; add ebx,ecx` is still missing, client_height_ read count img 3/ours 4).
+  No gain; leave to rz.
+- polygon trace (vol variant, tr_vol.txt): pass 1 serves _clip eax, _vertex eax, _minimum_y edi,
+  _maximum_y ebx with re-split; the image's min/max/pointer rotation is a priority tie at block 12
+  (_vertex 60 vs tmp156 30), not a copy. Parked.
+
+## 173 rz: give_hints 94 -> 10: its site scan is an xrange, and site_at's last arm reassigns `site`; step-2 target extraction re-solved over 24 suite functions; after the allocator, regasg temporaries block the most (rz r102, 2026-12-09) **[fe decks rz/r1/gh/d1-d4 (lanes 0-9, FE_SLIM=0); fidelity.py trace of give_hints after the change (rz/r1/fid_gh, lanes 0-1); step2.py solve on ef5/r1/fid7 (23 functions, rz/r1/solve_all) and on fid_gh (rz/r1/solve2); wrapsweep.py (350 single-site x-wrap rewrites over the plan_table functions) and twinsweep.py (224 map_loc-field / region_at / alt_at / alt_detail_at rewrites), rz/tools; rungs.py, relchk, argchk, unitexact on every kept variant]**
+
+**give_hints 0x00511BB0: 94 -> 32 -> 10.** Two facts.
+
+First (console.patch, 94 -> 32): the colonization-site scan (L2789) wraps x with `xrange` instead of `wrap_map_x`.
+- The step-2 solve on the old source named it before the source did: with candidate webs voting first, its one
+  unreachable target was `tmpf6e#41 ecx -> edi`, the site_i loop's SR offset (`add edi,4; cmp edi,0x54`). The image
+  keeps that offset in edi over the site loop and in memory over the enemy-vehicle loop; ours had the reverse. No
+  allocator delta reaches it, because the fact is the candidate set: xrange hoists MapLongitudeBounds into one
+  register and forms a new value per arm, which frees edi for the SR offset.
+- Reading for other functions: an unreachable register-vs-memory target on a loop's induction / SR web is a
+  candidate-set fact. Check the loop body's header-inline spellings (wrap twins first) before re-weighting.
+- Rungs: EH, calls and frame are equal. Layout is still rung 4, but the sub-rung moves from 4b:jmp+r to 4b:tgt
+  (jmp 25/25; the entry-reload head at +0x1576 is gone). relchk 0, argchk 0, and unitexact shows only give_hints
+  moving in console.cpp.
+- What is left (32 rows):
+  - Five xrange `lea r,[eax+edx]` (image) against ours `[edx+eax]`. This is the operand-order key, and spelling does
+    not move it: `longitude_bounds + x` in the body gives 32, and so does the global read directly.
+  - The site_at expansion at L2785: the solve on the fresh trace leaves `_generated#8d esi -> ecx`. The image holds the
+    inline's return in ecx (the `[ebp-0x18]` stores) and the inner site/generated values in esi. Ours coalesces the
+    return with generated in esi. Six spellings of the outer `site` are neutral or worse (d4: `const`, split
+    declaration, cast, `+ 0`, `unsigned` 38, best_site reused 40).
+  - The `mov eax, edi; push eax` argument copy at whose_territory (0x5120B8).
+  - One imul operand pair (0x512A22).
+- Single-site wrap swaps at the other eight sites leave it at 32, or make it worse (110 when native_i is xrange).
+
+Second (map_h.patch, 32 -> 10): site_at's last arm is `const int generated = world_site(..); site = generated;
+site_set(x, y, site); return site;`.
+- The fresh-trace solve's last target was `_generated#8d esi -> ecx`. The image keeps the expansion's return value as
+  its own piece: ecx, stored to `[ebp-0x18]` in each arm (0x51308D, 0x5130A0, 0x5130C6). The inner
+  `site` / `generated` value stays in esi, and the arm-2 / arm-3 `cmp esi, 4` read it.
+- With `return generated` ours coalesces the return value with generated, into esi.
+- Found with a local single-return twin of site_at in give_hints (d6):
+  - the guard-return + reassign form (h4) gives 23;
+  - with the early `return site` restored (h5) it gives 10.
+- `site = generated` keeps the header's symbol count. The form without `generated` loses six functions tree-wide
+  through the symbol counter (boom, capture_base, goody_box, action_give, DesignWin::draw_vehicle, game_data).
+- With the copy, feall --all shows LOST 0 and MOVED 2: give_hints 32 -> 10, enemy_strategy 528 -> 525.
+- site_at's own copy 0x005797D0 stays exact.
+- After both patches the step-2 solve on a fresh trace reaches 186/186. The 10 rows left are all non-allocator:
+  - the five xrange operand orders;
+  - `mov eax,edi; push eax` at whose_territory (11 spellings neutral);
+  - an imul operand pair;
+  - our cursor_x reload `mov esi,[ebp-4]` before the TERRAROAD tut_map. This reload is the extra block that keeps
+    the function on rung 4 (370/371). Five spellings of that test are neutral.
+- give_hints L2429's hand copy of is_known is now `!is_known(x, y, faction)`: the code is identical and unitexact
+  moves nothing. Writing setup_player's hand-written site_at expansion (L1416-1430) as `site_at(rx, nearest, 0)`
+  costs 5 rows (91, slot homes only), so it stays.
+- Lesson: when a solve target is a header inline's internal piece (a return value against an inner local), try the
+  inline's assignment / return spelling in a local twin first. It can be tested in one unit before the header changes
+  every unit's counter.
+
+**Wrap-twin sweep over the 54 plan_table functions (wrapsweep.py, 350 variants).** Each wrap_map_x / xrange /
+wrap_x_in_place site was rewritten alone to the two other spellings.
+- Kept:
+  - air_power: L3839 `x_k` to xrange takes its own rows from 3 to 0 (161 -> 155). Two site-neutral swaps (L3187,
+    L3266 to xrange) are tie side effects and bring the total to 151. Rung 4c and its counts are unchanged.
+  - diplomacy_check: L2208 to wrap_x_in_place gives 160 -> 150, with the site's own code identical either way, so it
+    is a tie lever only. twinsweep's one lead (L2182 `map_loc(..)->region` for region_at, 153) does not add to it (150).
+- Rejected:
+  - battle_fight L3612 to in_place (1502 -> 1486): the site itself turns wrong, because the image has the ternary
+    with stores per arm (H14 comment, 0x509403).
+  - gen_terrain_poly L3799 to xrange (979 -> 955): the blocks go from 783/783 to 783/784 (4c -> 4b:tgt).
+  - pixel_to_tile, both sites (111 -> 105): the blocks go from 46 to 45 against the image's 47.
+- Mixed, not kept: draw_map L1919 to wrap_map_x (194 -> 191). The blocks get closer (108 -> 109 of 110), but the
+  first order difference moves earlier.
+- No change in enemy_move (112 variants), setup_player, spot_all, order_veh, time_warp, tour, base_ecology, probe,
+  enemy_strategy or terraform.
+
+**Step-2 target extraction (tools.patch: step2.py solve).**
+- Candidate webs vote before listing temporaries (`STEP2_VFIRST`).
+- extra_targets adds memory targets in both directions, plus the def-anchored load vote (`STEP2_XTGT`).
+- Serve deltas go through Replay2.
+- involved() sees only served targets.
+- The "outside the targets" report lists the register rows that no target can carry.
+
+The re-solve, over the suite's 23 functions and give_hints:
+
+| function | deltas -> reached | left / outside |
+| --- | --- | --- |
+| veh_draw | `prio sym24#3c -2` -> 105/105 | §101.9 route (b)/(c) exactly; §101.10 closes (a); not landed |
+| polygon, polygon_dest | `prio tmp15b#1f -44`, block tmp15b/_buffer/_minimum_vertex edx -> 15/15 | the §62 y-reload reading (a new candidate holds edx) |
+| communicate | `block _commerce_difference eax` -> 285/288 | temp 53, minority 28 |
+| consider_designs | `block _reactor esi` -> 249/250 | §102.15's reactor candidate |
+| control_turn | `drop _gender` -> 48/52 | temp 13 |
+| give_hints (old, after xrange, after site_at) | 0 -> 184/185, 184/185, 186/186 | `tmpf6e#41 ecx->edi` (solved by xrange); `_generated#8d esi->ecx` (solved by site_at); then operand-order minority only |
+| BasePop::exec | 0 -> 105/106 | `tmp7c6 ebp -> memory` (§62: global CSE, no allocator delta); `local561#37` was a regasg temporary, now filtered |
+| calculate_dimensions | 0 -> 64/70 | six targets (const 0 split, sprite/scale swap) |
+| on_status, NSP::initialize, decode_frame, on_key_click, enemy_strategy, prune_protos, setup_player, tut_win | 0 -> all | outside only: temp / minority |
+| air_power, base_build, battle_fight, diplomacy_check, order_veh, probe, spot_all | 0 -> 2-21 short (budget) | big temp / minority counts |
+
+Summed over the 24 functions, the register rows that no allocator target carries are:
+- temp (regasg round-robin temporaries) 535 rows in 17 functions;
+- minority (a second image piece: re-split / copy) 248 in 16;
+- unbound 70 in 14;
+- fixed 10 in 6.
+
+Only 91 allocator targets stay unreached.
+
+**Ranked plan: which compiler stage blocks the remaining functions (plan_table.txt, 54 functions, rowcls classes).**
+
+By first differing rung:
+- 4 layout: 23 functions, 12,518 rows. The sub-rungs:
+  - b:jmp 7 functions (3,773 rows), merged or duplicated tails;
+  - b:tgt 7 (1,380), cross-jump depth;
+  - c 6 (2,464), block order;
+  - a+r enemy_move (3,305);
+  - b:mix+r battle_fight (1,502);
+  - b:jmp+r give_hints (94 -> 10, now b:tgt).
+- 5 slots: 13 functions, 1,070 rows.
+- 6 regs: 11 functions, 428 rows.
+- 7 bytes: 7 functions, 31 rows.
+
+Ranked, by what blocks the most after the allocator:
+1. **Block layout / tail merging (front end and optimiser CFG): 23 functions, 89% of the rows.** It comes before any
+   register stage, so allocator work on these functions is measured through a shifted alignment. Every rung-4b:jmp
+   function starts with a tail-merge fact.
+2. **regasg temporaries:** 535 uncarried register rows over 17 traced functions, and 1,322 rows by class over 25 of the
+   54. It is the largest stage downstream of the allocator, and the solver cannot express it (cls T is never served).
+   rrinv covers part of it. A predictive regasg model (temps hook data is already in tracecorpus `temps`) is the
+   next model to build.
+3. **Copy / re-split pieces:** 248 minority rows over 16 functions, and 2,601 rows by class over 27 functions. This is
+   rs's new module (decode_frame, calculate_dimensions).
+4. **Frame packer:** 2,739 rows by class over 21 functions. It is the first rung for 13 functions (1,070 rows).
+5. **Scheduler and operand order:** 115 + 1 rows by class, plus the xrange `lea` order in give_hints. These are small
+   and spelling-insensitive.
+
+The allocator itself (its targets) is 675 rows over 26 functions, and all but 91 targets are reachable by deltas.
+
+**Hand copies of is_known elsewhere.** The `PlayersData[f].flags & 0x200 || visibility & (1 << f)` copies were
+rewritten as is_known:
+- tour L1513: 122 -> 122.
+- draw_status L541 and L619: 34 -> 34 each.
+- order_veh L1570: 1476 -> 1479.
+These spellings are code-equivalent, so they are a cleanup-pass item only (a faithfulness question, not a rows lever).
+
+**Tool notes.**
+- dslevers' `cf` construct on veh_draw's L343 `else if (A && B)` produced invalid C++ (`} else }`, dsl_vd/v000.cpp).
+  The equivalence guard rejects it, but the construct should skip `else if` heads.
+- wrapsweep.py / twinsweep.py (rz/tools) are cheap screens: 350 / 224 variants in about 10 minutes on 10 lanes. Rerun
+  them whenever a function's loop holds an unreachable SR / memory target.

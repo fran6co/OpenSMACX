@@ -2190,6 +2190,8 @@ class Replay2:
     def __call__(self, F, st, extra=None):
         S = self.S
         dprio = dict(st.prio); dben = {i: -S[i]['benefit'] for i in st.drop}
+        # a serve delta (rz r102: memory targets): the piece's benefit raised by v, so the stepping serves it
+        dben.update({i: v for i, v in (getattr(st, 'serve', None) or {}).items() if i not in dben})
         spl = sorted(getattr(st, 'split', ()) or (), key=repr)
         blk = sorted(getattr(st, 'block', ()) or ()); unn = sorted(getattr(st, 'unnote', ()) or ())
         touched = set(dprio) | set(dben) | {i for i, R, P in spl} | {i for i, r in blk} | {i for i, w in unn}
@@ -2240,6 +2242,165 @@ class Replay2:
         return reg, order
 
 
+_SLOTOP = __import__('re').compile(r'^(?:dword|word|byte) ptr \[(?:ebp|esp) ?[+-] ?(?:0x[0-9a-f]+|\d+)\]$')
+_REGOP = __import__('re').compile(r'^(e[abcd]x|e[sd]i|ebp|[abcd][lh])$')
+
+
+_IMMOP = __import__('re').compile(r'^(-?0x[0-9a-f]+|-?\d+|<r>)$')
+_REGS = lambda t: set(__import__('re').findall(r'\b(e[abcd]x|e[sd]i|ebp)\b', t))
+
+
+def _disp(t):
+    import re
+    n = re.findall(r'([+-]) ?(0x[0-9a-f]+|\d+)\]', t)
+    return sum(int(v, 0) * (1 if sg == '+' else -1) for sg, v in n) if n else 0
+
+
+def _ops(t):
+    p = t.split(' ', 1)
+    return [x.strip() for x in p[1].split(',')] if len(p) > 1 else []
+
+
+def extra_targets(f, tr, tgt0):
+    """register-vs-memory facts inverse.targets omits (rz r102). inverse.targets only votes for pieces our trace
+    serves with a register, through webs of ours; the solve then reads "0 deltas" although the image keeps some of
+    our memory pieces in registers and some of our register pieces in memory.
+
+      ours memory -> image R  an image candidate web (cls V) that no register-bound web of ours pairs with
+                              (truthleads.match_webs) and whose reference lines fall mostly on the traced lines of one
+                              memory piece (its own lines at the weight pass, else the trace's line list); unique best
+      ours R -> image memory  a bound web of ours whose paired rows (same mnemonic, same operand count) name a frame
+                              slot where ours names its register, on most of those rows
+
+    -> ({served index: register or None (memory)}, {served index: reason}). deltasearch already treats a None target
+    as "keep it out of registers" and a register target of an unserved piece through its serve / lift moves."""
+    import re, binmodel, truth, truthleads, inverse
+    Xo = binmodel.extract(f, 'ours'); Xi = binmodel.extract(f, 'image')
+    if Xo is None or Xi is None:
+        return {}, {}
+    m, _ = truth.match_side(Xo, tr)
+    o2i = truthleads.match_webs(Xo, Xi, f['rows'])
+    S = tr['served']
+    d = tr.get('_lineoff') or 0
+    out = collections.defaultdict(collections.Counter)
+    why = collections.defaultdict(list)
+    pair = {c[0]: o[1] for fl, o, c in f['rows'] if o is not None and c is not None}
+    R32 = inverse.R32
+    for k, i in m.items():
+        if i in tgt0 and tgt0[i] != S[i]['reg']:
+            continue
+        w = Xo['webs'][k]
+        vm = vr = 0
+        for j in w['refs']:
+            ot = Xo['code'].ins[j][1]; it = pair.get(Xo['code'].ins[j][0])
+            if it is None or it.split(' ')[0] != ot.split(' ')[0]:
+                continue
+            A, B = _ops(ot), _ops(it)
+            if len(A) != len(B):
+                continue
+            for x, y in zip(A, B):
+                if _REGOP.match(x) and R32.get(x, x) == w['reg']:
+                    # the image names a frame slot or an immediate where ours names the register
+                    if _SLOTOP.match(y) or _IMMOP.match(y): vm += 1
+                    else: vr += 1
+                elif '[' in x and '[' in y and w['reg'] in _REGS(x) and w['reg'] not in _REGS(y) and \
+                        len(_REGS(y)) == len(_REGS(x)) and _disp(y) > _disp(x):
+                    # a folded address: ours [R + k], the image [base + k'] with a larger displacement (the address
+                    # is no candidate there: BasePop::exec's this+0x21d0 in ebp)
+                    vm += 1
+                elif '[' in x and w['reg'] in _REGS(x):
+                    vr += 1
+        if vm > vr:
+            out[i][None] += vm
+            why[i].append('%s web: %d paired rows name a slot, an immediate or a folded address (%d a register)' % (w['reg'], vm, vr))
+            continue
+        # the definition decides (a load's destination): when every other reference of the web sits on a textually
+        # equal row, a use there can still name the other register through a reversed commutative / compare operand
+        # order (veh_draw L332: `cmp ecx, edx` on both sides, global and faction swapped), so the per-row vote ties
+        # and inverse.targets keeps ours. The paired definition's destination is the image's register.
+        dif = [j for j in w['refs'] if pair.get(Xo['code'].ins[j][0]) not in (None, Xo['code'].ins[j][1])]
+        # candidate webs only: a listing temporary (cls T) that match_side bound to a piece by line is regasg's
+        # (give_hints L2816 `_site#2e`, exec L868 `local561#37` were such false targets)
+        if w['cls'] == 'V' and len(dif) == 1 and dif[0] in w['defs'] and len(w['refs']) > 1:
+            j = dif[0]; ot = Xo['code'].ins[j][1]; it = pair[Xo['code'].ins[j][0]]
+            A, B = _ops(ot), _ops(it)
+            if ot.split(' ')[0] == it.split(' ')[0] == 'mov' and len(A) == len(B) == 2 and A[1] == B[1] and \
+                    _REGOP.match(A[0]) and _REGOP.match(B[0]) and R32.get(A[0], A[0]) == w['reg'] != R32.get(B[0], B[0]):
+                out[i][R32.get(B[0], B[0])] += 1
+                why[i].append('%s web: its only differing row is its load, into %s in the image (the uses are equal rows)' % (w['reg'], B[0]))
+    own = {i: (inverse._own_lines(tr, i) or {l for l, _ in (s.get('lines') or ())}) for i, s in enumerate(S)}
+    mem = [i for i, s in enumerate(S) if not s['reg'] and own[i]]
+    # an image web is explained by any web of ours it pairs with in the same register (equal code; match_side may
+    # leave that web unbound), or by a register-bound candidate web of ours
+    explained = {q for k, q in o2i.items() if Xo['webs'][k]['reg'] == Xi['webs'][q]['reg'] or
+                 (k in m and Xo['webs'][k]['cls'] == 'V')}
+    eqi = {o[0] for fl, o, c in f['rows'] if fl == '  ' and o is not None}
+    for q, v in enumerate(Xi['webs']):
+        if v['cls'] != 'V' or q in explained:
+            continue
+        if all(Xi['code'].ins[j][0] in eqi for j in v['refs']):
+            continue   # equal rows: our code names the same register there
+        vl = collections.Counter(Xi['code'].lines[j] - d for j in v['refs'] if j in Xi['code'].lines)
+        if not vl:
+            continue
+        # a constant piece only explains an image web that defines a constant (xor r,r / mov r,imm)
+        kdef = all(re.match(r'(xor (\w+), \2|mov \w+, (0x[0-9a-f]+|-?\d+))$', Xi['texts'][j]) for j in v['defs']) and v['defs']
+        # line sets must be alike (Jaccard >= 1/4): a global or a long-lived piece whose lines cover half the
+        # function explains nothing by overlap alone
+        jac = lambda i: len(set(vl) & own[i]) / float(len(set(vl) | own[i]))
+        sc = sorted(((sum(n for l, n in vl.items() if l in own[i]), i) for i in mem
+                     if (kdef or S[i].get('kind') != 'const') and jac(i) >= 0.25), reverse=True)
+        if not sc or sc[0][0] * 2 <= sum(vl.values()) or (len(sc) > 1 and sc[1][0] == sc[0][0]):
+            continue
+        i = sc[0][1]
+        out[i][v['reg']] += sc[0][0]
+        why[i].append('image %s web (%d refs) on its lines' % (v['reg'], len(v['refs'])))
+    res = {i: c.most_common(1)[0][0] for i, c in out.items() if i not in tgt0 or tgt0[i] == S[i]['reg']}
+    return res, {i: '; '.join(why[i]) for i in res}
+
+
+def outside_facts(f, tr, tgt):
+    """register differences on rows the targets do not carry (rz r102): per web of ours, the paired rows (same shape)
+    whose register at the web's operand position differs from the image's, by kind:
+      temp     a listing temporary (binmodel cls T: regasg's round robin, rrinv; the replay never serves it)
+      fixed    a fixed-register web
+      unbound  a candidate web match_side binds to no served piece
+      minority a web bound to a target piece whose majority vote is ours (the image splits or copies the piece:
+               a re-split / coalescing fact; decode_frame's ebp copies)
+    -> [(kind, label or '-', ours reg, {image reg: rows}, line)]"""
+    import binmodel, truth, inverse
+    Xo = binmodel.extract(f, 'ours')
+    if Xo is None:
+        return []
+    m, _ = truth.match_side(Xo, tr)
+    S = tr['served']
+    pair = {c[0]: o[1] for fl, o, c in f['rows'] if o is not None and c is not None}
+    out = []
+    for w in Xo['webs']:
+        rv = collections.Counter()
+        for j in w['refs']:
+            ot = Xo['code'].ins[j][1]; it = pair.get(Xo['code'].ins[j][0])
+            if it is None or it == ot or inverse._shape(it) != inverse._shape(ot):
+                continue
+            to = [inverse.R32.get(x, x) for x in inverse._REGRX.findall(ot)]
+            ti = [inverse.R32.get(x, x) for x in inverse._REGRX.findall(it)]
+            if len(to) != len(ti):
+                continue
+            for x, y in zip(to, ti):
+                if x == w['reg'] and y != x:
+                    rv[y] += 1
+        if not rv:
+            continue
+        i = m.get(w['k'])
+        if w['cls'] == 'T': kind = 'temp'
+        elif w['cls'] == 'F': kind = 'fixed'
+        elif i is None: kind = 'unbound'
+        elif i in tgt and tgt[i] != w['reg']: continue   # a target carries it
+        else: kind = 'minority'
+        out.append((kind, S[i]['label'] if i is not None else '-', w['reg'], dict(rv), Xo['code'].lines.get(w['first'])))
+    return out
+
+
 def cmd_solve(a):
     import deltasearch as DS, truth, inverse
     addr = int(a.addr, 16)
@@ -2254,9 +2415,33 @@ def cmd_solve(a):
     rp = Replay2(tr, s2)
     tt = inverse.targets(f, tr)
     if not tt: sys.exit('step2 solve: no image targets')
+    if os.environ.get('STEP2_VFIRST', '1') != '0':
+        # candidate webs vote first (rz r102): match_side also binds listing temporaries (binmodel cls T, regasg's
+        # load-and-use webs) to a served piece of the same register and line, and their votes outnumber the piece's
+        # own web (give_hints' site_i SR offset tmpf6e#41: edi in the image, 4 T webs for ecx; veh_draw _faction#bb).
+        # A piece with a candidate-web vote takes that vote; pieces voted for only by temporaries keep theirs.
+        ms0 = truth.match_side
+        truth.match_side = lambda X, t: (lambda r: ({k: i for k, i in r[0].items() if X['webs'][k]['cls'] != 'T'}, r[1]))(ms0(X, t))
+        try:
+            ttv = inverse.targets(f, tr)
+        finally:
+            truth.match_side = ms0
+        if ttv:
+            for i, r in ttv[0].items():
+                if tt[0].get(i) != r:
+                    print('  candidate-web vote %s: %s -> %s' % (tr['served'][i]['label'], tt[0].get(i), r))
+            tt = ({**tt[0], **ttv[0]}, tt[1])
     reg0, order0 = rp(F, DS.State())
     tgt = {i: r for i, r in tt[0].items() if F.S[i]['reg'] and reg0.get(i) == F.S[i]['reg']}
     bad = [i for i in tt[0] if i not in tgt]
+    xt, xwhy = ({}, {}) if os.environ.get('STEP2_XTGT', '1') == '0' else extra_targets(f, tr, tt[0])
+    for i, r in sorted(xt.items()):
+        if reg0.get(i) == F.S[i]['reg']:
+            tgt[i] = r
+            print('  extra target %s: ours %s -> image %s (%s)' % (F.S[i]['label'], F.S[i]['reg'] or 'memory',
+                                                                  r or 'memory', xwhy[i]))
+        else:
+            bad.append(i)
     # step 1's replay for comparison: what the step-1 inverse reaches with the same move kinds
     keep = set(a.kinds.split(','))
     real_moves = DS.moves
@@ -2291,15 +2476,27 @@ def cmd_solve(a):
                     elif need < 0: out.add(('prio', i, need - 1))
         return sorted(out, key=repr)
     DS.moves = moves2
+    # an unserved (memory) target has no base register set: involved() reads its registers' order from it, so it
+    # sees only served targets; the serve / lift moves for the rest come from deltasearch.moves itself
+    inv0 = inverse.involved
+    inverse.involved = lambda F_, tgt_, *r, **k: inv0(F_, {i: R for i, R in tgt_.items() if F_.base[i] is not None}, *r, **k)
     res = DS.search(F, tgt, a.beam, a.depth, a.budget)
     print(DS.report(F, tgt, res, '%s %s %s: step-2 inverse (deltas %s replayed through the pass ends and re-cuts they '
                     'cause); fe rows %s; %d targets left out (the no-edit stepping misses them)' % (
                         a.addr, unit, sym[:60], a.kinds, f['diff'], len(bad)), realize_on=False))
     ag, st, reg, order, _ = res['best']
+    of = outside_facts(f, tr, tgt)
+    if of:
+        kc = collections.Counter(k for k, *_ in of)
+        print('  outside the targets (register rows no target carries): %s' % ', '.join('%s %d' % x for x in kc.most_common()))
+        for k, lb, r, rv, ln in sorted(of, key=lambda x: (x[0], x[4] or 0))[:a.show]:
+            print('    %-8s %-22s ours %s -> image %s  L%s' % (k, lb, r, ','.join('%s x%d' % x for x in sorted(rv.items())), ln))
     if st.cost():
         # what the delta set does to the pass ends: the re-splits whose trigger or cut set differ from the trace
         P0 = min(F.born[i] for k, i, v in st.items())
-        M = Step2(tr, s2, dict(E={}, dprio=dict(st.prio), dben={i: -F.S[i]['benefit'] for i in st.drop}, new=[],
+        dben = {i: -F.S[i]['benefit'] for i in st.drop}
+        dben.update({i: v for i, v in st.serve.items() if i not in dben})
+        M = Step2(tr, s2, dict(E={}, dprio=dict(st.prio), dben=dben, new=[],
                                split=[(F.S[i]['label'], tuple(R), P) for i, R, P in st.split],
                                block=[(F.S[i]['label'], r) for i, r in st.block], unnote=[(F.S[i]['label'], w) for i, w in st.unnote]))
         step = M.run(1 << 20, start=rp.first.get(P0, 0))

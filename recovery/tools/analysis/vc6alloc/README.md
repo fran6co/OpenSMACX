@@ -2374,6 +2374,13 @@ from the first serve of each pass and counts the trace's served pieces given the
 unless `--no-base`). `step2.py walks S2.pkl` lists walk split markers against pass ends. `step2.py solve TRACE_DIR
 CORPUS_DIR ADDR S2.pkl [--kinds prio,drop] [--budget S]` is deltasearch's search with each state replayed through
 step 2 (Replay2; the tracecorpus and s2 compiles must be of the same source). Model and validation: BACKEND §108.1.
+Target extraction in `solve` (rz r102): candidate webs vote before listing temporaries (`STEP2_VFIRST=0` turns it off:
+match_side's line binding lets regasg temporaries outvote the piece's own web); `extra_targets` adds memory targets
+both ways (an image web on a memory piece's own lines; our register web whose paired rows name a slot, an immediate or
+a folded `[base+K]`) and the def-anchored vote (a web whose only differing row is its load takes the image's load
+register: reversed `cmp` operands no longer vote for ours); `STEP2_XTGT=0` turns that off. `serve` deltas go through
+Replay2. "outside the targets" lists the register rows no target can carry (temp / fixed / unbound / minority), so a
+0-delta result no longer reads as "nothing left".
 
 ## recipes.py: this week's landed recipes as dslevers constructs (lg r1, 2026-12-07)
 
