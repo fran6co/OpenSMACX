@@ -161,6 +161,24 @@ def focus(F, kind, i, v, off):
         bs = [F.block_info(n) for n in sorted(DS.blocks_of(F, i))]
         fl = blines(bs, off)
         reading = '%s %s over its range (lines %s)' % (kind, v, rng_txt(fl))
+    elif kind == 'unown':
+        # cpprobe.py (ov r105): an own copy preference is a copy edge (an IL copy, or a two-address definition whose
+        # canonical source operand is the partner: `t = a op b`, `%`, `&`, an index offset `a * size`) to a partner
+        # COLOURED IN AN EARLIER SERVE. Operand order, declaration position and a via-temporary spelling of the same
+        # definition fold to one edge in the front end, so the realisers act on the partner instead: its pieces over
+        # the target's blocks (a later colouring or none: fewer references there, a split role, a memory read) or the
+        # data dependence (the value read from memory / from another name rather than computed from the partner).
+        reg = v.split()[0] if v else S[i]['reg']
+        mine = DS.blocks_of(F, i)
+        parts = [j for j, sj in enumerate(S) if j != i and sj.get('reg') == reg and F.q[j] is not None
+                 and F.q[i] is not None and (F.q[j], j) < (F.q[i], i) and DS.blocks_of(F, j) & mine]
+        fl = set(own)
+        lo, hi = (min(own), max(own)) if own else (0, 0)
+        for j in parts:
+            pl = ref_lines(F, S[j]['label'], F.q[j], off)
+            fl |= {l for l in pl if lo - 8 <= l <= hi + 8}
+        reading = 'unown %s: copy partners coloured %s before it over its blocks: %s; focus lines %s' % (
+            reg, reg, ', '.join(S[j]['label'] for j in parts) or 'none found', rng_txt(fl))
     elif kind == 'drop':
         bs = [b for b in bl if lab in b.get('ben', {})]
         fl = blines(bs, off)
@@ -846,6 +864,8 @@ PREF = {
     'apart': ['hoist', 'unpad', 'split', 'move', 'inline', 'merge', 'cf', 'dename', 'name', 'nameidx', 'namesub', 'narrow', 'pad', 'shift', 'nameplain', 'nameall'],
     'block': ['hoist', 'unpad', 'name', 'nameidx', 'namesub', 'nameplain', 'narrow', 'split', 'move', 'pad', 'nameall', 'cf', 'inline', 'dename', 'merge', 'shift'],
     'drop': ['inline', 'unpad', 'hoist', 'dename', 'merge', 'move', 'cf', 'split', 'shift', 'narrow', 'name', 'nameidx', 'namesub', 'pad', 'nameplain', 'nameall'],
+    # unown (cpprobe.py): act on the partner's pieces and the dependence, not on the copy's spelling (which folds)
+    'unown': ['split', 'move', 'dename', 'merge', 'inline', 'hoist', 'nameidx', 'cf', 'unpad', 'narrow', 'name', 'namesub', 'shift', 'pad', 'nameplain', 'nameall'],
 }
 
 
@@ -856,6 +876,7 @@ for _k, _r in {'prio-': ['twinread', 'scope', 'boundctr', 'deadzero', 'rowctr', 
                'apart': ['splitdecl', 'armsplit', 'scope', 'boundctr', 'twinread', 'rowctr', 'tailcopy', 'deadzero', 'hoist1', 'padsweep'],
                'block': ['twinread', 'boundctr', 'hoist1', 'scope', 'rowctr', 'tailcopy', 'splitdecl', 'armsplit', 'deadzero', 'padsweep'],
                'drop': ['scope', 'twinread', 'boundctr', 'tailcopy', 'rowctr', 'splitdecl', 'armsplit', 'deadzero', 'hoist1', 'padsweep'],
+               'unown': ['splitdecl', 'armsplit', 'twinread', 'scope', 'boundctr', 'tailcopy', 'rowctr', 'hoist1', 'deadzero', 'padsweep'],
                'count-': ['merge', 'inline', 'dename', 'twinread', 'scope', 'splitdecl', 'armsplit', 'boundctr', 'rowctr', 'unpad', 'move'],
                'count+': ['twinread', 'name', 'nameidx', 'split', 'splitdecl', 'armsplit', 'hoist1', 'deadzero', 'move', 'pad'],
                'order': ['deadzero', 'move', 'hoist1', 'scope', 'splitdecl', 'armsplit', 'padsweep', 'pad', 'twinread'],
@@ -878,6 +899,8 @@ def kind_key(kind, v):
         return 'block'
     if kind == 'drop':
         return 'drop'
+    if kind == 'unown':
+        return 'unown'
     if kind in PREF:
         return kind   # a fact kind (--facts): count- / count+ / order / layout / wide / prio- ..
     return 'apart'
