@@ -6,6 +6,9 @@ rung on which our compile differs from the image, in the project's comparison or
   1 EH      FuncInfo: unwind state count, parent chain, funclet (action) slots, try blocks   (ehcensus.img_fi/our_fi)
   2 calls   named call multiset: per callee image/our counts (a destructor or header inline that one side
             calls and the other expands shows as a count difference)                         (callees.diff)
+            and, with equal counts, per call site (`calls_site`): the two ordered call sequences aligned, a callee
+            with image-only sites at one place and ours-only sites at another = one site expanded on one side and
+            called on the other, compensated elsewhere (battle_fight 0x509020/0x50AB85 range, bf r105d)
   3 frame   local frame size, ebp/esp frame kind, EH registration                             (framescan.frame)
   4 layout  basic-block count, return-tail count, block-order signature (each block's
             terminator kind and target block, in layout order), prologue-save class a/b       (prosave.shape/classes)
@@ -318,6 +321,115 @@ def ehfmt(f):
     return 'ms=%d fn=%d try=%d' % (f['ms'], sum(f['act']), f['nt'])  # fn < ms: states without an action (phantom teardown)
 
 
+PUSH = []
+
+
+def pushkey(op):
+    """a pushed argument as its kind: a small immediate stays (the argument values that tell two sites apart),
+    a register, memory operand or address is masked (allocation and frame slots differ between moved copies)"""
+    op = op.strip()
+    if re.fullmatch(r'-?(0x[0-9a-f]{1,4}|\d+)', op):
+        return op
+    return 'M' if '[' in op else 'A' if re.fullmatch(r'0x[0-9a-f]+', op) else 'R'
+
+
+def call_seq_img(lo, hi):
+    """image call targets in address order: [(address, callee)] (callees.image_calls' names)"""
+    a2s, imp = callees.addr2sym(), callees.iat()
+    out = []
+    PUSH.clear()
+    for ins in fe.md.disasm(fe.imgbytes(lo, hi), lo):
+        if ins.mnemonic == 'push':
+            PUSH.append(pushkey(ins.op_str))
+        if ins.mnemonic != 'call':
+            continue
+        b = ins.bytes
+        if b[0] == 0xE8:
+            t = int(ins.op_str, 16)
+            if lo <= t < hi:
+                continue
+            out.append((ins.address, a2s.get(t, 'sub_%x' % t), tuple(PUSH[-6:])))
+        elif b[0] == 0xFF and b[1] == 0x15:
+            slot = callees.struct.unpack_from('<I', b, 2)[0]
+            out.append((ins.address, imp.get(slot, a2s.get(slot, callees._OBJ.get(slot, 'iat_%x' % slot))), tuple(PUSH[-6:])))
+        else:
+            out.append((ins.address, '<indirect>', ()))
+        PUSH.clear()
+    return out
+
+
+def call_seq_ours(c, sym, sec, end):
+    """our call targets in offset order: [(offset, callee)] (callees.our_calls' names)"""
+    rm = {r[0]: r for r in sec.relocations}
+    out = []
+    PUSH.clear()
+    for ins in fe.md.disasm(bytes(sec.data)[:end], 0):
+        if ins.mnemonic == 'push':
+            PUSH.append(pushkey(ins.op_str))
+        if ins.mnemonic != 'call':
+            continue
+        b = ins.bytes
+        at = ins.address + (1 if b[0] == 0xE8 else 2)
+        if at in rm and (b[0] == 0xE8 or (b[0] == 0xFF and b[1] == 0x15)):
+            sy = c.symbols.get(rm[at][1])
+            if sy and sy.name == sym:
+                continue
+            out.append((ins.address, callees.shared_name(callees.norm_ours(sy.name)) if sy else '?', tuple(PUSH[-6:])))
+        elif b[0] == 0xE8:
+            continue
+        else:
+            out.append((ins.address, '<indirect>', ()))
+        PUSH.clear()
+    return out
+
+
+def call_sites(SI, SO):
+    """ordered call sequences -> {callee: [[image-only addresses], [our-only offsets]]} for callees whose total
+    count is equal but whose sites do not align: an alignment `delete` (image calls, ours expands) and an `insert`
+    (ours calls, the image expands) of the same callee at different places.  A callee only inside `replace`
+    blocks on both sides (two calls trading places, a block-order fact) is not counted, and neither is a pair
+    within SITE_NEAR calls of each other in the alignment (a moved block carries its call a few calls away:
+    enemy_move 0x5730B8 at_goal), nor a pair whose pushed arguments are the same (registers and addresses masked:
+    a block moved further, enemy_move 0x5767E0 set_course).  A site swap pushes different arguments at the two
+    sites (battle_fight: range(.., 0, 9999) called by the image at 0x50AB85, range(.., 1, 100) by ours)."""
+    import difflib
+    A, B = [x[1] for x in SI], [x[1] for x in SO]
+    if A == B:
+        return {}
+    ci, co = collections.Counter(A), collections.Counter(B)
+    io, oo = collections.defaultdict(list), collections.defaultdict(list)
+    for t, i1, i2, j1, j2 in difflib.SequenceMatcher(None, A, B, autojunk=False).get_opcodes():
+        if t == 'equal':
+            continue
+        ra, rb = collections.Counter(A[i1:i2]), collections.Counter(B[j1:j2])
+        for i in range(i1, i2):
+            if ra[A[i]] > rb[A[i]]:  # not paired with the same callee inside this block of the alignment
+                io[A[i]].append((i, SI[i][0], SI[i][2]))
+        for j in range(j1, j2):
+            if rb[B[j]] > ra[B[j]]:  # (our call's place in the image sequence, our offset)
+                oo[B[j]].append((i1 + min(j - j1, max(i2 - i1 - 1, 0)), SO[j][0], SO[j][2]))
+    out = {}
+    for k in sorted(set(io) & set(oo)):
+        if ci[k] != co[k]:
+            continue
+        rest = list(oo[k])
+        far_i, far_o = [], []
+        for i, ai, pi in io[k]:  # each image-only site with the nearest ours-only one
+            if not rest:
+                break
+            # a moved block brings its call with the same pushed arguments (enemy_move 0x5767E0 set_course,
+            # moved past a loop); a near pair is a moved block too
+            same = [x for x in rest if x[2] == pi]
+            j = min(same or rest, key=lambda x: abs(x[0] - i))
+            rest.remove(j)
+            if abs(j[0] - i) > SITE_NEAR and j[2] != pi:
+                far_i.append(ai)
+                far_o.append(j[1])
+        if far_i:
+            out[k] = [far_i, far_o]
+    return out
+
+
 def one(c, text, unit, addr):
     idn = fe.ident(text, addr)
     if not idn:
@@ -351,11 +463,14 @@ def one(c, text, unit, addr):
     unnamed = bool(cd) and sub_i > 0 and all(v[1] > v[0] for v in rest.values()) and \
         sum(v[1] - v[0] for v in rest.values()) == sub_i
     rec['calls_unnamed'] = unnamed
-    if cd and not unnamed:
+    end = code_end(sec, s.section, c.symbols)
+    cs = {} if NOSITES else call_sites(call_seq_img(lo, hi), call_seq_ours(c, sym, sec, end))
+    rec['calls_site'] = cs
+    if (cd and not unnamed) or cs:
         diffs.append(2)
     # 3 frame
     I = framescan.insns(fe.imgbytes(lo, hi), lo)
-    O = framescan.insns(bytes(sec.data)[:code_end(sec, s.section, c.symbols)], 0)
+    O = framescan.insns(bytes(sec.data)[:end], 0)
     fi, fo = framescan.frame(I), framescan.frame(O)
     rec['frame'] = [list(fi[:3]), list(fo[:3])]
     if fi[:3] != fo[:3]:
@@ -454,6 +569,9 @@ def detail(r):
             else:
                 s += '; root states %d/%d' % (len(gi), len(go))
         return s
+    if k == 2 and not r['calls'] and r.get('calls_site'):
+        return 'sites: ' + ' '.join('%s img %s | ours %s' % (n[:38], ','.join('0x%X' % x for x in a), ','.join('+0x%x' % x for x in b))
+                                    for n, (a, b) in sorted(r['calls_site'].items()))
     if k == 2:
         it = sorted(r['calls'].items(), key=lambda kv: -abs(kv[1][0] - kv[1][1]))
         return ' '.join('%s %d/%d' % (n[:38], a, b) for n, (a, b) in it[:4]) + (' +%d' % (len(it) - 4) if len(it) > 4 else '')
@@ -521,6 +639,8 @@ def table(rs, title, out):
 
 WANT = set()
 BLOCKS = False
+NOSITES = os.environ.get('RUNGS_NO_SITES', '') == '1'
+SITE_NEAR = 4  # calls apart in the aligned sequences: nearer image-only/ours-only pairs are moved blocks
 
 
 def main():
@@ -534,10 +654,13 @@ def main():
     ap.add_argument('--top', type=int, default=8)
     ap.add_argument('--md', action='store_true')
     ap.add_argument('--blocks', action='store_true', help='rung 4: list every block-alignment difference under the line')
+    ap.add_argument('--no-sites', action='store_true', help='rung 2 by callee counts only (no per-site check; env RUNGS_NO_SITES=1)')
     ap.add_argument('--worker')
     ap.add_argument('--pfx')
     a = ap.parse_args()
     BLOCKS = a.blocks
+    if a.no_sites:
+        os.environ['RUNGS_NO_SITES'] = '1'  # the --worker children read it
     if a.addr:
         WANT = {int(x, 16) for x in a.addr.split(',')}
     if a.worker:
