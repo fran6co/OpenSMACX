@@ -2459,6 +2459,17 @@ def outside_facts(f, tr, tgt):
     return out
 
 
+def explicit_targets(specs):
+    """--target values (each a comma list of INDEX:REG or INDEX:mem) -> {served index: register or None (memory)}"""
+    out = {}
+    for spec in specs or ():
+        for item in filter(None, (s.strip() for s in spec.split(','))):
+            i, _, r = item.partition(':')
+            if not r: sys.exit('step2 solve: --target %r: want INDEX:REG or INDEX:mem' % item)
+            out[int(i)] = None if r == 'mem' else r
+    return out
+
+
 def cmd_solve(a):
     import deltasearch as DS, truth, inverse
     addr = int(a.addr, 16)
@@ -2521,8 +2532,13 @@ def cmd_solve(a):
         tgt = {i: r for i, r in tt[0].items() if F.S[i]['reg'] and reg0.get(i) == F.S[i]['reg']}
         bad = [i for i in tt[0] if i not in tgt]
         xt, xwhy = ({}, {}) if os.environ.get('STEP2_XTGT', '1') == '0' else extra_targets(f, tr, tt[0])
+        # --target IDX:REG|mem (gt r105's s2x.py): targets the vote cannot give, by served index (a piece the image
+        # leaves unserved as an immediate, e.g. TexHeap::configure's `const 0#3`); kept whatever the window
+        xt, xwhy = dict(xt), dict(xwhy)
+        for i, r in explicit_targets(a.target).items():
+            xt[i] = r; xwhy[i] = 'explicit (--target)'
         for i, r in sorted(xt.items()):
-            if not inwin(i): continue
+            if not inwin(i) and xwhy.get(i) != 'explicit (--target)': continue
             if reg0.get(i) == F.S[i]['reg']:
                 tgt[i] = r
                 print('  extra target %s: ours %s -> image %s (%s)' % (F.S[i]['label'], F.S[i]['reg'] or 'memory',
@@ -2894,6 +2910,7 @@ def main():
     v.add_argument('--budget', type=float, default=300); v.add_argument('--json'); v.add_argument('--show', type=int, default=12)
     v.add_argument('--passes', help='step only this pass window LO-HI (the rest keeps the trace); targets inside it only')
     v.add_argument('--lines', help='targets with a source line in A-B (absolute unit lines); the pass window around them')
+    v.add_argument('--target', action='append', default=[], help='explicit target INDEX:REG|mem (INDEX: position in the trace\'s served list; mem keeps the piece out of registers); repeatable or comma list')
     v.add_argument('--sweep', type=int, default=0, help='one solve per window of the wrong targets, windows at most N passes wide (cut at gaps); --budget each')
     v.add_argument('--sweep-from', type=int, default=0, help='--sweep: skip windows that end before this pass')
     v.add_argument('--sweep-to', type=int, default=0, help='--sweep: skip windows that start after this pass (shards)')
