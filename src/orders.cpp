@@ -598,7 +598,7 @@ L_5949b3:
                             parse_string(text, StringTemp);
                             popup.dialogs().item(StringTemp, 1);
                             rows++;
-                            if (!is_human(faction))
+                            if (!(static_cast<uint8_t>(faction_bit) & GameDataStateStorage.fields_.lock_masks_.human_mask_))
                                 Vehs[veh_id].terraforming_turns = 1;
                         }
                         text = text_get();
@@ -607,7 +607,7 @@ L_5949b3:
                             parse_string(text, StringTemp);
                             popup.dialogs().item(StringTemp, 1);
                             rows++;
-                            if (!is_human(faction))
+                            if (!(static_cast<uint8_t>(faction_bit) & GameDataStateStorage.fields_.lock_masks_.human_mask_))
                                 Vehs[veh_id].terraforming_turns = 1;
                         }
                         text = text_get();
@@ -619,7 +619,7 @@ L_5949b3:
                             parse_string(text, StringTemp);
                             popup.dialogs().item(StringTemp, 2);
                             rows++;
-                            if (!is_human(faction))
+                            if (!(static_cast<uint8_t>(faction_bit) & GameDataStateStorage.fields_.lock_masks_.human_mask_))
                                 Vehs[veh_id].terraforming_turns = 2;
                         }
                         text = text_get();
@@ -633,7 +633,7 @@ L_5949b3:
                             rows++;
                         }
                         if (rows > 1 && faction == ConsoleGlobal.faction_id_
-                            && is_human(faction)) {
+                            && (static_cast<uint8_t>(faction_bit) & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
                             Vehs[veh_id].terraforming_turns = popup.exec(0, NULL);
                             order_veh_synch(veh_id);
                         }
@@ -765,7 +765,8 @@ L_595083:
                             // WORKAROUND(inline): the image evaluates abil_index into a temporary here
                             // too (0x59678E); with all five temporaries order_veh passes VC6's total-size
                             // ceiling and the vehicle-count return's ??_DStringList is called out of line.
-                            parse_say(0, Ability[abil_index(ABL_AMPHIBIOUS)].name, -1, -1);
+                            int ability = abil_index(ABL_AMPHIBIOUS);
+                            parse_say(0, Ability[ability].name, -1, -1);
                             NetMsgPrimary.pop("AMPHIBBASE", 5000, 0, NULL);
                         }
                         goto done;
@@ -939,7 +940,11 @@ L_595083:
                         // spending is not identified. (2026-11-20: three, with the
                         // order_veh_size_pad blocks before the final return;
                         // 2026-11-25: two steps and four probes, see
-                        // order_veh_size_pad; w1 r84: no pad block left.)
+                        // order_veh_size_pad; w1 r84: no pad block left; r105: with the
+                        // Mac's faction_bit & human_mask at the four artifact-block sites
+                        // and the first AMPHIBBASE abil_index temporary, three steps and
+                        // four probes; other counts break EH or the closing teardown.)
+                        supply_options_budget_step(2);
                         supply_options_budget_step(2);
                         supply_options_budget_step(2);
                         supply_options_budget_probe(2);
