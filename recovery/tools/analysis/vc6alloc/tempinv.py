@@ -30,7 +30,9 @@ shape, not the compiler's class. Against the trace a T web is one of:
         value reaches it by an edge copy from a sibling piece (`mov rB,rA`, draw_status 0x4B66DA). Per piece at the
         line: its siblings, the re-split that cut the parent (trigger serve, starved webs, the parent's cut markers
         between the pieces) and the piece's own pick (avail / score / own / neighbours), with the two flips: the
-        piece takes the sibling's register, or the cut between them goes
+        piece takes the sibling's register, or the cut between them goes. Flip B is replayed on the traced partition
+        (passmodel.region_rule / region_markers): the boundary block's successor regions in predecessor-edge order,
+        and with `--free B=REG,..` the same partition with REG not held at block B (what a source change must free)
 
 Lever classes (what a source change must do to the state regasg reads at the pick, BACKEND 104):
   count  shift+1 / shift+2: one more / one fewer round-robin pick between two temporaries. Levers: name a value of
@@ -621,6 +623,35 @@ def split_pieces(tr, s2, off, line=None):
     return out
 
 
+def partition_whatif(s2, k, boundary, free=()):
+    """flip B of a split boundary: the region partition of the re-split after serve k, replayed from its traced
+    events with passmodel's rule (optionally with registers freed at blocks: free = [(block, reg)]). -> (markers at
+    the boundary block, {block: region}, the boundary block's successors with their predecessor lists)"""
+    import passmodel
+    flat = [t for sv in s2['col'][1] for t in sv]
+    parts = flat[k].get('parts') or []
+    if not parts or isinstance(parts, str):
+        return None
+    num = {}; steps = []
+    for e in parts[0]['ev']:
+        if e[0] == 'f':
+            num[e[4]] = e[1]
+            steps.append(dict(b=e[4], num=e[1], held=set(e[2]), preds=e[5]))
+    for st in steps:
+        for b, r in free:
+            if st['num'] == b:
+                st['held'].discard(r)
+    out = passmodel.region_rule(steps, set(passmodel.REG6) if hasattr(passmodel, 'REG6') else
+                                {'eax', 'ecx', 'edx', 'ebx', 'esi', 'edi'}, lambda st: st['held'], {})
+    reg = {st['b']: (d[1] if d else None) for st, d in out}
+    preds = {st['b']: st['preds'] for st in steps}
+    mk = passmodel.region_markers(reg, preds)
+    R = {num[b]: r for b, r in reg.items()}
+    at = sorted((kind, num.get(b)) for kind, b in mk if num.get(b) == boundary)
+    succ = [(num[b], [num.get(x, '?') for x in ps]) for b, ps in preds.items() if any(num.get(x) == boundary for x in ps)]
+    return at, R, succ
+
+
 def cmd_splitcopy(a):
     import pickle, rrinv
     unit, f, tr, seq, off, Xo, src = rrinv.load(a.trace, a.corpus, int(a.addr, 16), a.src)
@@ -650,6 +681,16 @@ def cmd_splitcopy(a):
               '(its own-preference %s and no neighbour toward %s decide it)' % (p['own'] or '{}', q['reg'])
               if q['reg'] in p['avail'] else 'not available at its serve'))
         print('     flip B (cut): no marker between the pieces (the re-split keeps the reference in %s\'s run)' % q['label'])
+        if d['batch']:
+            bnd = min(b for b in p['mblocks'] if b != 65535) - 1
+            free = [(int(x.split('=')[0]), x.split('=')[1]) for x in (a.free.split(',') if a.free else ())]
+            w = partition_whatif(s2, d['batch'][0], bnd, free)
+            if w:
+                at, R, succ = w
+                print('     partition replay%s: markers at b%d %s' % (' with %s freed' % a.free if free else '', bnd, at or 'none'))
+                for b, ps in succ:
+                    print('       successor b%d region %s; its predecessors in edge order %s' % (
+                        b, R.get(b), ' '.join('b%s(r%s)' % (x, R.get(x)) for x in ps)))
         print('     the piece\'s pick and its siblings are also step2 targets: S2X_TGT=%d:%s' % (d['i'], q['reg']))
 
 
@@ -667,6 +708,7 @@ def main(argv=None):
     p = sp.add_parser('splitcopy')
     p.add_argument('trace'); p.add_argument('corpus'); p.add_argument('addr'); p.add_argument('--s2', required=True)
     p.add_argument('--line', type=int); p.add_argument('--src', action='append', default=[])
+    p.add_argument('--free', help='B=REG,..: replay the cutting partition with REG not held at block B')
     p.set_defaults(fn=cmd_splitcopy)
     p = sp.add_parser('levers')
     p.add_argument('trace'); p.add_argument('corpus'); p.add_argument('addr'); p.add_argument('--out', required=True)
