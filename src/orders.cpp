@@ -1602,7 +1602,7 @@ L_597538:
                                                || ((GameDataStateStorage.fields_.game_preferences_ & 0x8000)
                                                    && has_treaty(ConsoleGlobal.faction_id_, faction, 1))
                                                || (base_id >= 0
-                                                   && Bases[base_id].faction_id_current != faction
+                                                   && faction != Bases[base_id].faction_id_current
                                                    && !has_treaty(faction, Bases[base_id].faction_id_current, 1)));
                                     shift_down = HIBYTE(GetAsyncKeyState(VK_SHIFT));
                                     if (shift_down) {

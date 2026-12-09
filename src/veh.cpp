@@ -2468,7 +2468,7 @@ void __cdecl consider_designs(int faction_id) {
                     }
                     if (upgrade) {
                         proto_armor = new_armor;
-                    } else if (proto_armor != new_armor && new_weapon != weapon) {
+                    } else if (proto_armor != new_armor && weapon != new_weapon) {
                         break;
                     }
                 }
