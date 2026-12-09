@@ -4806,7 +4806,7 @@ L_56c9e1:
         && Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating
         && veh_who(Bases[near_base].x, Bases[near_base].y) < 0
         && !(has_treaty(faction_id, Bases[near_base].faction_id_current, 7))
-        && is_ocean(Bases[near_base].x, Bases[near_base].y) == (triad == TRIAD_SEA)
+        && (triad == TRIAD_SEA) == is_ocean(Bases[near_base].x, Bases[near_base].y)
         && plan <= PLAN_TERRAFORMING) {
         near_hostile = 1;
         damage = 0;
@@ -4824,7 +4824,7 @@ L_56c9e1:
                  && (Vehs[veh_id].flags & 0x440) != 0x440)
                 || (Vehs[veh_id].visibility & (1 << Bases[near_base].faction_id_current)))) {
             if (home_base >= 0
-                && region_at(Bases[home_base].x, Bases[home_base].y) == region) {
+                && region == region_at(Bases[home_base].x, Bases[home_base].y)) {
                 go_to(veh_id, 0x77, Bases[home_base].x, Bases[home_base].y);
                 goto L_57707f;
             }
@@ -5281,7 +5281,7 @@ L_56de10:
                 }
                 best_score = 99999;
                 for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
-                    if (region_at(Bases[base_id].x, Bases[base_id].y) != region)
+                    if (region != region_at(Bases[base_id].x, Bases[base_id].y))
                         continue;
                     cand = cursor_dist(x, y, Bases[base_id].x, Bases[base_id].y) * 16;
                     if (Bases[base_id].faction_id_current != faction_id) {
@@ -6962,7 +6962,7 @@ L_5733d7:
             m = 0;
         }
         i = (at_sea ? at_goal(faction_id, 0x19, x, y) : at_goal(faction_id, 9, x, y))
-            || (Vehs[veh_id].waypoint_x[0] == x && Vehs[veh_id].waypoint_y[0] == y)
+            || (x == Vehs[veh_id].waypoint_x[0] && y == Vehs[veh_id].waypoint_y[0])
             || stack_check(veh_id, 9, 3, -1, -1)
             || (m && (Bases[home_base].resource_sqr_radius & (1 << m)));
         if ((map_loc(x, y)->bit & BIT_FUNGUS) && alt_at(x, y) >= ALT_OCEAN_SHELF && k
@@ -8502,7 +8502,7 @@ L_57717f:
                 score += stack_check(other_id, 14, -1, -1, -1) * 2;
             break;
         }
-        if (alt_at(tx, ty) > alt_at(x, y)
+        if (alt_at(x, y) < alt_at(tx, ty)
             && (Rules.combat_pct_atk_higher_elev || Rules.combat_pen_pct_atk_lwr_elev))
             score += 2;
     }
