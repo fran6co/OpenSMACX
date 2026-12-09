@@ -971,7 +971,10 @@ L_59fb64:
             cost = (PlayersData[faction_tgt].energy_reserves + 800) / (dist + 2)
                 * VehPrototypes[Vehs[veh_id_tgt].proto_id].cost;
             int human_mask = GameDataStateStorage.fields_.lock_masks_.human_mask_;
-            if (!(human_mask & (1 << faction)) && (human_mask & (1 << faction_tgt))
+            // The human bits through HUMAN_BIT, not the local: the image copies the
+            // mask for the CSE'd faction bit (0x005A1572 `mov ecx,eax; and ecx,edx`);
+            // through `human_mask` VC6 ands into the bit's register (r105 nm).
+            if (!HUMAN_BIT(faction) && HUMAN_BIT(faction_tgt)
                 && PlayersData[faction_tgt].diff_level > 3) {
                 cost = cost * 3 / PlayersData[faction_tgt].diff_level;
             }
