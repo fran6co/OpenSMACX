@@ -693,6 +693,7 @@ always ascending (the sparse set's node chain is walked in chain order; not read
 | testwidth.py | per `test [m], K` of one function: register free at the test after allocation, split, finlower narrowing (BACKEND 46) |
 | symcreate.py | every numbered symbol record of one function with its creating line, pool and inline expansion ("Symbol numbering") |
 | canarywin.py | count windows of the AGENTS.md count canaries: per canary, the residues of extra declarations before its marker (mod 64) and of extra named locals in its body (mod 32) that keep it fe-exact (`--only`, `--axes D,L`, `--out JSON` resumes); check a declaration or header change against every canary at once |
+| dupdecl.py | namespace-scope prototypes that redeclare a function the TU already declared (earlier in the file or in an included src header); `--write-variants DIR` writes each unit without them for a whole-unit fe pass |
 | NOTES.md | back-end facts (addresses, structure offsets, algorithms) behind the hooks |
 
 ## Scheduler dependence edges and heights (r102e round 9, r121e)
