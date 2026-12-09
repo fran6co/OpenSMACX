@@ -25067,3 +25067,119 @@ Baseline (HEAD a458a90f60): COMPLETE 8/23, SUITE 3839/4275, PREFIX 3291.
   - control_turn: 52 targets, 47 agree, 2 deltas -> 49/52 (`drop _gender#7b`, `block tmp7c1#a4 ecx`).
   - veh_draw: 104/105 with 0 deltas (fe rows 3).
   - calculate_dimensions: 64/70 with 0 deltas.
+
+## 168 dx: measured delta-kind dictionary (probes), dsdict generators, tut_win 67 -> 50, tour 165 -> 122, draw_labs 448 -> 268, draw_expenses 357 -> 331, base_build 1608 -> 1605; permcensus (dx r95, 2026-12-08) **[probe harness .opensmacx/work/dx/tools/probe.py (vc6trace --file, V=0 vs `#if V == n`, IL fact deltas: candidates, prio/benefit/refs/reg, serve order, stack counts, phantoms, slots, ids, const ids/sweep, temps, code); 41 probes probes/d/t01-t41; dslevers screens r1/dsl (tw1-tw5, dm1-dm2, pm1, ex1); fescr/rungs on tut_win, draw_map, process_message, polygon, BasePop::exec]**
+
+- Dictionary: r1/dictionary.json + dictionary.md, 35 entries (drop, split, block, slot +-1, phantom +-, count +-,
+  id order, symbol shift, order, measured-neutral). Each: transformation, IL effect, code effect, preconditions,
+  probe, generator. Priority kinds (prio +-k, tie, serve order) are pr's (priority_dictionary.json, same format).
+- **Dead address-taking keeps the address-taken flag (addrdead).** `if (0) f(&v);` emits nothing but the front end
+  has already marked v: a LOCAL loses every web (memory home); a PARAMETER keeps short pieces with every definition
+  written through to its home (store, then the value reused from the register), reads after calls reload (stk 1 ->
+  4, benefit 20 -> 10). Only a CALL argument keeps it: `int *p = &v` in dead code, `*(volatile int *)&v = 0`,
+  `v = *&v`, `(void)&v`, sizeof, inline T&/T* helpers do not (t29-t31, t34). Position in the text does not matter.
+  This is the only no-code drop found; volatile drops too but re-reads after every store.
+- **tut_win 0x004BDFE0 67 -> 50** (p_tutor.diff): `if (0) iface_rect(0, &x, &y);` (WORKAROUND(volatile); x and y
+  together, one alone 96/98) gives the image's write-through x/y homes (slot refs 6 -> 2), and Mac-shaped
+  `int lw = layout_width(); int lh = layout_height();` right after exec (Mac lwz r0/r7 there) puts the height load
+  first in arm 1 (60 -> 57; the loads stay in the arms; after the anchor arithmetic instead: 64). Rungs [5,6,7]
+  unchanged, relchk/argchk 0, feall: only tut_win moved. With pr's (r96) arm-2 respelling
+  `arrow_origin_y_ = arrow_target_y_ / 8 + lh;` 57 -> 50: every y/x arm row matches (masked 41 -> 21). Next is the
+  const-0 piece start (`test eax,eax` for `arrow_x >= 0`, ours `cmp eax,edi`): removing that reference moves our
+  piece start to the image's (n3, wrong code, 48), so it is a priority / re-split fact (pr).
+- **tour 0x004BC6E0 165 -> 156**: dsdict addrdead on `fungus` (applied by sweep r1/rs + slotpack's count fact
+  fungus 4 -> 7..8): the image keeps fungus in its home (immediate stores, re-reads); slot refs 6 -> 2, slot order
+  inversions 21 -> 14, rung 4 unchanged. Placed after the declarations (156; in the arms 160).
+- **addrdead census** (tools/adcensus.py, r1/census/all.{json,txt}): one `if (0) memset(&v, 0, sizeof v)` variant per
+  parameter/local of the 55 non-exact functions (feall_tree), fe --batch on 12 lanes. Below base: tour fungus_x
+  156 -> 150 (kept: rungs unchanged, masked 122 -> 116; fungus_y on top 172, rejected), Console::menu_proc command
+  140 -> 82, order_veh faction_bit 1476 -> 1395, base_build l_f0 1608 -> 1530 / l_c8 1573, draw_map old_x 185
+  (known slot side effect, rejected), base_terraform unworked_rich 4 -> 0 (stale base: already exact on wip, §163),
+  movie_media_decoder_g6 p 70 -> 67, enemy colony_count 528 -> 526, basewin total 74 -> 73. Candidates outside dx
+  units, rung-checked in r1/xc (measurement only): menu_proc command 140 -> 82 but rung 4 worse (jmp 133/133 ->
+  133/132) and rung 5 appears (slot refs 0 -> 2): not admissible as is, though it says `command` lives in its
+  home in the image; order_veh faction_bit and base_build l_f0 regress rung 2 (calls), and order_veh's frame grows
+  4: rejected. The rest (<= 3 rows) unchecked.
+- Round 2 of the census on tour (fungus_x kept): no further variable below 150. Count pads for tour's rain_kind
+  count fact (`int dsl_pad = rain_kind[0];` x1/x2 at its four use lines, r1/rk): all 150, measured-neutral (an
+  array's reference count does not move with a constant-index pad).
+- Pair census (`--pairs 25`, r1/census2/pairs.txt) over dx's units: only draw_map old_x + mouse_x / mouse_y
+  (185, the same slot side effect). menu_proc detail (r1/xc/mp_*.fe): the image reloads `command` into ebx at
+  several block heads (`mov ebx,[ebp+8]` 0x51BD6B / 0x51BD86 / 0x51BD9D) and keeps it there, so the parameter
+  is a split web in a register, not memory-only; addrdead removes our ebx web entirely (cmp [ebp+8]), which is
+  why rows fall while a jmp is lost. A re-split fact for the console.cpp owner, not an addrdead one.
+- Tools: permcensus.py and adcensus.py in recovery/tools/analysis/vc6alloc/; adcensus.py moved there (root-relative, TMPDIR-aware, --pairs; finds
+  multi-line signatures, which the first run skipped for tut_win, NetSessionPickerWin, buffer, caviar,
+  movie_media_decoder and battle_fight). The rerun: battle_fight captured 1502 -> 1418 but the frame shrinks 4
+  (rung 3 worse, r1/xc): rejected; the rest at base.
+- Pair census on tut_win (136 pairs) and NetSessionPickerWin (15): nothing below base. Id-order census
+  (tools/idcensus.py: each pure declaration of the leading run moved to its front / back; r1/census2/id.txt) on
+  dx's units: tour (108 variants), menu_proc-free daemon 00532E00 (20), gen_terrain_poly (2): all at base.
+  tut_win's remaining draw_arrow rows are scheduling: the image loads arrow_origin_y_ / _x_ (0x5390 / 0x538c)
+  into edi / ecx before the popup_flags_ store and flags into eax; ours loads them after, flags into ebx (pr).
+- **tour 150 -> 144: first-reference order sets array homes.** The init loop storing rain_kind first gives
+  the image's homes for rain_score / temp_score / rain_kind (-0xc8 / -0xbc / -0xdc) and its unrolled store order;
+  declaration order does nothing (idcensus). Statement-order permutations of short init runs are a cheap
+  screen (r1/perm, 5 variants). Scalar init moves (r1/mv, 242): none below 144.
+- **tour 144 -> 122: statement-order census** (tools/permcensus.py, every order of 2-3 consecutive independent
+  simple assignments, fe --batch per lane): greedy two_rock (134), one_rock (130), peak (126), two_rock again
+  (123), best_dir/best_score (122); rungs unchanged at every step. Store order inside a block is a slot-home
+  (first-reference) and register-order fact VC6 keeps, so short assignment runs are worth permuting before any
+  priority work. On dx's other units: gen_terrain_poly -1 only (SP3/VC5 unit); nothing else.
+- permcensus tree-wide (r1/census2/permtree.txt, 45 functions, maxrun 3), single swaps rung-checked (r1/xc,
+  measurement only; proposals in r1/proposals/, not applied):
+  ReportWin::draw_labs 0x00498B30 (reports.cpp) `labs_box_bottom_` before `labs_box_right_`: 448 -> 271, rungs
+  [5,6,7] unchanged, masked 183 -> 182 (the rows were a slot/register cascade from one store order);
+  BaseWin::draw_expenses 0x00412AA0 (basewin.cpp) `saved_clip` before `clip`: 357 -> 340, rungs unchanged;
+  enemy_move 0x0056B5B0 (enemy.cpp, a count canary) `keep_wp` before `near_hostile`: 3317 -> 3296, rung 4 jmp
+  261/260 -> 261/261, slot refs 80 -> 78. Smaller: picktech 210 -> 207, orders 1476 -> 1474, base_build
+  1608 -> 1606, console_commands 004D61A0 76 -> 75. Owners should rerun permcensus greedily after each swap
+  (tour needed five rounds).
+- After the coordinator freed the files: **draw_labs 448 -> 268** (p_reports.diff; a second maxrun-4 round added the
+  frame-setup run order, 271 -> 268) and **draw_expenses 357 -> 331**
+  (p_basewin.diff, saved_clip/clip plus `StringTemp[0] = 0;` before `line.left = 307;` in its three line blocks),
+  rungs unchanged, relchk/argchk 0, feall --all of both units: only the two moved. enemy_move on wip's enemy.cpp
+  (es changed it): base 3305; the old keep_wp swap is 3309 there; the new best (`coast_goal, no_moves, stay`)
+  3296 trades rung 4 (blocks 3114/3119 -> 3114/3121, jmp 261/260 -> 261/261): mixed, not taken (count canary too).
+  Small swaps rung-checked and not taken: PickTech::draw_tech 210 -> 207 (masked 75 -> 77), Console::go_to
+  76 -> 75 (masked equal), order_veh 1476 -> 1474 (masked 480 -> 482): within noise, masked rows rise.
+  maxrun-4 tree rerun (r1/census2/rest4.txt, fresh feall_tree2 bases on wip copies): base_build 1608 -> 1605
+  (`l_120 = 0` moved after `l_d4 = 0`, rungs unchanged, masked 935 -> 932: p_base_build.diff), nothing else new.
+  Second base_build round (maxrun 4, 771 variants): best 1604 (one row), not taken; draw_labs third round converged at 268. rl's dependence-blind decks (rl/rs) were not run.
+- control_turn 0x005275B0 (ef4 solve: `drop _gender#7b`, `block tmp7c1#a4 ecx` -> 49/52 targets): the drop's
+  dictionary realisations all fail: addrdead gender 374, gender inlined back 122 (the rs r78 named read is what
+  gave 117), split decl / const / pad / named plural 117. The block as a new candidate: `OfferResetCell *cell`
+  796, `Player *p` 273. dslevers --wide dsdict (r1/dsl/ct1, 68 variants): best `volatile password_hash` 114, but
+  the image holds password_hash in esi (comment at L4407), so volatile is wrong: rejected. Narrowing gender
+  (char 125, short 125, unsigned char 376, unsigned / BOOL 117) does not drop it either. control_turn stays 117.
+- es proposals: tour terrain addrdead (165 -> 154 alone) conflicts with fungus/fungus_x (226 combined, frame +4;
+  148 replacing them): not folded. draw_map old_x (194 -> 185, 17 fixed / 14 added rows): declined, the same slot
+  side effect dx measured (old_x's own rows do not improve). ef3 draw_map solve (3 deltas: prio tmp38e -108,
+  two blocks) was screened before (r1/dsl/dm1-dm2): no source realisation.
+- Id-order census tree-wide (12 functions have a pure declaration run): nothing below base. Pad (count +1)
+  census (tools/padcensus.py, `int dsl_pad_v = (int)v;` after the declaration, or with PADDEF=1 after v's first
+  plain definition) on dx's units: only gen_terrain_poly iVar6 at the declaration, 1087 -> 980, but that pad reads
+  iVar6 before any definition (live-in at entry, not a count fact) and rung 4 worsens (blocks 783/783 -> 783/786,
+  jmp 88/88 -> 88/90; r1/gtp): rejected. After-definition pads: all at base.
+  Tree-wide after-definition pads (r1/census2/paddef_tree.txt): only probe.cpp 0059F120 tech_id 483 -> 479 and
+  three -1s (so's unit, unchecked, weak). mapwin.cpp is an SP3/VC5 back-end unit (roles.py skips it), so the
+  VC6 6.0 levers carry less there.
+- Sweep of respell/addrdead over draw_map, pixel_to_tile, synch, process_message, polygon(_dest), BasePop::exec,
+  NetSessionPickerWin::initialize (r1/rs, about 700 variants): nothing else below base that survives the site check.
+- **Two-address destination needs the other operand live** (t35-t40): `y = a/8; G = y + lh` always codes
+  `add edx,eax; mov [y],eax; mov [G],edx`; the image's `mov [y],eax; add eax,edx; mov [G],eax` appears only when the
+  lh value is used again after the add (t39 V1/V4). Address-taking y, a local z, named lh, chained stores, `lh + y`,
+  `G = y; G += lh` all keep the first form. A ternary / φ local for the origin merges the store after the join and
+  fixes the x compare load but keeps the value in edi through the later arrow2 read (103). tut_win's remaining
+  arm-2 row was this; pr's respelling (the quotient re-spelled instead of y: a CSE temporary that dies in the add)
+  fixes it in tut_win, though the t42 probe keeps `add edx,eax` (context-dependent). New generator `respell`.
+- **Slot side effects look like wins.** volatile altitude_x/_y/old_y in draw_map (194 -> 169..173) and addrdead
+  old_x (185) move other symbols' slots; the image keeps those variables where ours does. Rejected: read the
+  touched variable's own rows before keeping any drop.
+- process_message: the +1 counted next_faction reference is a reload of the home at the found-arm piece boundary
+  (later a register copy): a re-split fact; addrdead/cf/pad/hoist (r1/dsl/pm1, 42 variants) all 48.
+- polygon/polygon_dest (ef3 solve: prio tmp15b -44 + three edx blocks): store order in the max arm (34), addrdead
+  minimum_vertex (43; it is already memory). BasePop::exec: 20 symbol-number pads (178 each), dslevers drop of the
+  &dialogs_ address web 178.
+- Tools: dsdict.py (addrdead, respell, volatile, tailmerge, hoistinv) wired into dslevers (PREF merge, `--wide dsdict`, guard
+  UNPROVED for volatile/tailmerge) - p_tools.diff.

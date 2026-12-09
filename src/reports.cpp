@@ -1792,8 +1792,8 @@ void ReportWin::draw_labs() {
         labs_box_left_ = (DatalinkMain.entry_clip_rect().right
                       - DatalinkMain.entry_clip_rect().left - 0xB0) / 2
             + frame.left;
-        labs_box_right_ = labs_box_left_ + 0xAA;
         labs_box_bottom_ = labs_box_top_ + 0xF0;
+        labs_box_right_ = labs_box_left_ + 0xAA;
     } else {
         // 0x498C5A..0x498D1A
         host = this;
@@ -2004,10 +2004,10 @@ void ReportWin::draw_labs() {
     }
 
     // 0x499524..0x4995F2: chart geometry. rect1_ now holds the chart size.
-    v_18 = selected_tech_;
     x = frame.left;
-    y = report_line_height_ + frame.bottom + 0xF;
     rect1_.right = frame.right - frame.left;
+    v_18 = selected_tech_;
+    y = report_line_height_ + frame.bottom + 0xF;
     rect1_.bottom = energy_panel_rect_.bottom - y - 0x1E;
     if (!datalink) {
         lab_y_[0] = (rect1_.bottom - lab_height_) / 2 + y;

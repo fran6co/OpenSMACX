@@ -834,6 +834,11 @@ import recipes as RC
 RC.D = sys.modules[__name__]
 GENS += RC.GENS
 
+# the measured transformation dictionary's constructs (dsdict.py, dx r95: delta kind -> source transformation)
+import dsdict as DX
+DX.D = sys.modules[__name__]
+GENS += DX.GENS
+
 # which constructs a delta kind asks for first (all are generated; this orders them and the cap)
 PREF = {
     'prio-': ['inline', 'unpad', 'hoist', 'dename', 'merge', 'split', 'move', 'cf', 'shift', 'narrow', 'pad', 'name', 'nameidx', 'namesub', 'nameplain', 'nameall'],
@@ -857,6 +862,11 @@ for _k, _r in {'prio-': ['twinread', 'scope', 'boundctr', 'deadzero', 'rowctr', 
                'layout': ['tailcopy', 'cf', 'boundctr', 'rowctr', 'move'],
                'wide': [g for g, _ in RC.GENS]}.items():
     PREF[_k] = PREF.get(_k, []) + [g for g in _r if g not in PREF.get(_k, [])]
+
+
+# dsdict's kinds: its first choices lead (drop -> volatile; count-/phantom- -> tailmerge; slot+1 -> hoistinv ..)
+for _k, _r in DX.PREF.items():
+    PREF[_k] = [g for g in _r if g in {gg for gg, _ in GENS}] + [g for g in PREF.get(_k, []) if g not in _r]
 
 
 def kind_key(kind, v):
@@ -982,7 +992,7 @@ def cmd_deltas(a):
 
 def cmd_levers(a):
     if a.wide:
-        a.wide = a.wide.replace('recipes', RC.ALL)
+        a.wide = a.wide.replace('recipes', RC.ALL).replace('dsdict', DX.ALL)
     if a.facts or not a.trace:
         addr, unit, f, path, L, span, rows = setup_facts(a)
         off = 0
@@ -1081,7 +1091,7 @@ GOPT = ('sroa,early-cse,instcombine<no-verify-fixpoint>,simplifycfg,loop-mssa(li
 # (sinking first, before CSE gives one arm's copy an operand computed earlier and the others their own)
 GTAIL = 'simplifycfg<sink-common-insts>,simplifycfg<sink-common-insts>,simplifycfg<sink-common-insts>,' + GOPT + \
     ',simplifycfg<sink-common-insts>,simplifycfg<sink-common-insts>'
-TAIL_GIDS = ('tailcopy', 'combo')
+TAIL_GIDS = ('tailcopy', 'tailmerge', 'combo')
 # a function with a C++ cleanup makes the copied calls `invoke`s, which simplifycfg does not sink: GTAIL after lowering
 # every invoke to a call on both sides. Valid for tailcopy because the copies stay in the scope of the original tail
 # (recipes.gen_tailcopy refuses a tail that declares an object, whose destructor would run at the arm's end instead)
@@ -1304,7 +1314,11 @@ def guard(J, todo, jobs=8):
                 vt = ssa_verdict(bcache[tag][0], rt[0])[0] if bcache[tag] is not None and rt is not None else None
                 if vt and vt != 'NONEQUIV':
                     return v['path'], (vt + '_' + tag, where)
-            if v.get('gid') in ('tailcopy', 'rowctr'):
+            if v.get('gid') == 'volatile':
+                # dsdict volatile: the same values, every access of the variable a memory operation (the guard's
+                # memory-op order differs by construction): screened, marked
+                return v['path'], ('UNPROVED', where)
+            if v.get('gid') in ('tailcopy', 'tailmerge', 'rowctr'):
                 # tailcopy: a whole compound statement copied into the arms (a loop, an if-chain) does not sink in IR;
                 # the copy is code-identical by construction (no capture, no jumps, checked textually).  rowctr: the
                 # counter steps where the accumulator stepped, so `base + row * P` equals it at every use (checked

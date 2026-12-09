@@ -1341,6 +1341,13 @@ void TutWin::tour() {
     int cursor_y;
     int step;
 
+    // dx r95: the image keeps fungus in its home (immediate stores 0x4BCF37,
+    // 0x4BD180/0x4BD18B, re-read at 0x4BD050/0x4BD1A5) and slotpack's walk
+    // needs its count at 7..8 (ours 4): a dead call taking its address
+    // (probes t30, t34: no code, the local loses its webs) gives both;
+    // 165 -> 156 fe rows, slot order inversions 21 -> 14, slot refs 6 -> 2.
+    if (0) memset(&fungus, 0, sizeof fungus);  // WORKAROUND(volatile): memory-resident fungus, see above
+    if (0) memset(&fungus_x, 0, sizeof fungus_x);  // WORKAROUND(volatile): memory-resident fungus_x (dx r95 census: 156 -> 150, rungs unchanged)
     if (tour_running_ != 0) {
         return;
     }
@@ -1369,8 +1376,11 @@ void TutWin::tour() {
 
     // THE OPENING DIRECTION: the visible land neighbour the cursor faces,
     // probed from a random start; cardinal steps and open land score best.
-    best_score = 0;
+    // dx r95: the statement orders here and in the survey's best-site updates
+    // (best_dir, one/two_rock, peak) follow the image's slot homes and store
+    // order (permcensus screen; tour 144 -> 122 fe rows, rungs unchanged).
     best_dir = 0;
+    best_score = 0;
     start = random(0, 8);
     cursor_x = ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_];
     for (step = 0; step < 8; step++) {
@@ -1479,10 +1489,12 @@ void TutWin::tour() {
     two_rock_score = -1;
     yield1_score = -1;
     yield2_score = -1;
+    // dx r95: rain_kind first gives the image's array homes (rain_score -0xc8,
+    // temp_score -0xbc, rain_kind -0xdc) and its store order (150 -> 144 fe rows).
     for (index = 0; index < 3; index++) {
-        rain_score[index] = -1;
-        temp_score[index] = -1;
         rain_kind[index] = -1;
+        temp_score[index] = -1;
+        rain_score[index] = -1;
     }
     for (cursor_x = 0; cursor_x < 2; cursor_x++) {
         for (index = 1; index < 21; index++) {
@@ -1594,15 +1606,15 @@ void TutWin::tour() {
                 } else if (rocks == 0x40) {
                     score = yield + score * 8;
                     if (score > one_rock_score && (!cursor_x || one_rock_x < 0)) {
-                        one_rock_x = x;
                         one_rock_score = score;
+                        one_rock_x = x;
                         one_rock_y = y;
                     }
                 } else if (rocks == 0x80) {
                     if (score > two_rock_score) {
-                        two_rock_y = y;
                         two_rock_score = score;
                         two_rock_x = x;
+                        two_rock_y = y;
                     }
                 }
             }
@@ -1622,8 +1634,8 @@ void TutWin::tour() {
             }
             if (level > highest) {
                 highest = level;
-                peak_x = x;
                 peak_y = y;
+                peak_x = x;
             }
             int temperature = map_loc(x, y)->climate & 7;
             // The image computes both from one climate byte here (0x4BD16E..0x4BD176:
@@ -2118,6 +2130,12 @@ int TutWin::tut_win(GraphicWin *owner, const char *text, int x, int y,
     }
 
     exec(1, 0);
+    // dx r95: the Mac twin loads the popup width and height right after
+    // exec (lwz r0, 0x317c / lwz r7, 0x3180) and uses them in both arms
+    // below; as named locals here they reproduce the image's arm-1 order
+    // (height loaded before screen_height): 60 -> 57 fe rows.
+    int lw = layout_width();
+    int lh = layout_height();
 
     int vertical_anchor = screen_height * 5 / 8;
     int horizontal_anchor = screen_width / 2;
@@ -2145,20 +2163,30 @@ int TutWin::tut_win(GraphicWin *owner, const char *text, int x, int y,
     // -23, because it is live through the five picture arms, and the const 0
     // piece (b52-84) at 1. New px/py locals, a chained store, swapped arm
     // orders and reversed compares leave y and x in registers (fe 72-78).
+    // dx r95: x and y behave as address-taken parameters (every definition
+    // written through to the home, the value kept in its register after the
+    // store, set_loc reloading both): a dead call taking their addresses
+    // reproduces that with no emitted code (probe t30: `if (0) f(&y)` keeps
+    // the address-taken flag the front end set; inline helpers and
+    // `(void)&y` do not). 67 -> 60 fe rows, slot refs 6 -> 2.
+    if (0) iface_rect(0, &x, &y);  // WORKAROUND(volatile): address-taken x/y stand-in, see above
     if (y <= vertical_anchor) {
-        y = screen_height - layout_height() - 8;
+        y = screen_height - lh - 8;
         arrow_origin_y_ = y;
     } else {
         y = arrow_target_y_ / 8;
-        arrow_origin_y_ = y + layout_height();
+        // pr r96: the origin re-uses the quotient, not y (y's register is a
+        // candidate VC6 never clobbers; the CSE temporary dies in the add,
+        // giving the image's `add eax, edx`): 57 -> 50 fe rows.
+        arrow_origin_y_ = arrow_target_y_ / 8 + lh;
     }
 
     if (x <= horizontal_anchor) {
-        arrow_origin_x_ = static_cast<int>(layout_width()) / 2 + 5;
+        arrow_origin_x_ = lw / 2 + 5;
         x = 5;
     } else {
-        arrow_origin_x_ = screen_width - static_cast<int>(layout_width()) / 2 - 5;
-        x = screen_width - layout_width() - 5;
+        arrow_origin_x_ = screen_width - lw / 2 - 5;
+        x = screen_width - lw - 5;
     }
 
     if (arrow_x >= 0) {

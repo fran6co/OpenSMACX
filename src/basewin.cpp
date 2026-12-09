@@ -3147,8 +3147,8 @@ void BaseWin::draw_expenses(int update_mode) {
         return;
     }
     font.init(DefaultFontFace, 12, 1);
-    clip = production_outer_rect_;
     saved_clip = Buffer::rect1_;
+    clip = production_outer_rect_;
     Buffer::set_clip(&clip);
     box.left = 23;
     box.top = 0;
@@ -3213,8 +3213,8 @@ void BaseWin::draw_expenses(int update_mode) {
     line.right -= 3;
     line.top += 3;
     line.bottom -= 3;
-    line.left = 307;
     StringTemp[0] = 0;
+    line.left = 307;
     if (v >= 0) {
         Buffer::set_text_color(TextColourTable[90], TextColourTable[91], 1, 1);
     } else {
@@ -3372,8 +3372,8 @@ void BaseWin::draw_expenses(int update_mode) {
     line.right -= 3;
     line.top += 3;
     line.bottom -= 3;
-    line.left = 307;
     StringTemp[0] = 0;
+    line.left = 307;
     if (v >= 0) {
         Buffer::set_text_color(TextColourTable[94], TextColourTable[95], 1, 1);
     } else {
@@ -3532,8 +3532,8 @@ void BaseWin::draw_expenses(int update_mode) {
     line.right -= 3;
     line.top += 3;
     line.bottom -= 3;
-    line.left = 307;
     StringTemp[0] = 0;
+    line.left = 307;
     if (v >= 0) {
         Buffer::set_text_color(TextColourTable[86], TextColourTable[87], 1, 1);
     } else {
