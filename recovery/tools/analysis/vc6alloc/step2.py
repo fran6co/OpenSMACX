@@ -2543,7 +2543,17 @@ def cmd_solve(a):
                 tgt[i] = r
                 print('  extra target %s: ours %s -> image %s (%s)' % (F.S[i]['label'], F.S[i]['reg'] or 'memory',
                                                                       r or 'memory', xwhy[i]))
+            elif xwhy.get(i) == 'explicit (--target)' and a.force_target:
+                # --force-target: an explicit target whose piece the no-edit replay gets wrong (replay register differs
+                # from the trace's) is kept anyway, scored from the replay's register; the search can still find the
+                # deltas that move it (a replay error on the piece itself, not on its neighbours)
+                tgt[i] = r
+                print('  forced target %s: ours %s (replay %s) -> image %s' % (F.S[i]['label'], F.S[i]['reg'] or 'memory',
+                                                                            reg0.get(i) or 'memory', r or 'memory'))
             else:
+                if xwhy.get(i) == 'explicit (--target)':
+                    print('  explicit target left out %s: ours %s, no-edit replay %s (use --force-target)' % (
+                        F.S[i]['label'], F.S[i]['reg'] or 'memory', reg0.get(i) or 'memory'))
                 bad.append(i)
         if os.environ.get('STEP2_TPIECE_TGT', '0') != '0':
             # off by default: over the suite these targets are noisy in large functions (enemy_strategy 350/350 ->
@@ -2910,6 +2920,7 @@ def main():
     v.add_argument('--budget', type=float, default=300); v.add_argument('--json'); v.add_argument('--show', type=int, default=12)
     v.add_argument('--passes', help='step only this pass window LO-HI (the rest keeps the trace); targets inside it only')
     v.add_argument('--lines', help='targets with a source line in A-B (absolute unit lines); the pass window around them')
+    v.add_argument('--force-target', action='store_true', help='keep explicit targets the no-edit replay gets wrong')
     v.add_argument('--target', action='append', default=[], help='explicit target INDEX:REG|mem (INDEX: position in the trace\'s served list; mem keeps the piece out of registers); repeatable or comma list')
     v.add_argument('--sweep', type=int, default=0, help='one solve per window of the wrong targets, windows at most N passes wide (cut at gaps); --budget each')
     v.add_argument('--sweep-from', type=int, default=0, help='--sweep: skip windows that end before this pass')
