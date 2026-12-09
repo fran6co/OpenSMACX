@@ -2246,7 +2246,7 @@ class Replay2:
         spl = sorted(getattr(st, 'split', ()) or (), key=repr)
         blk = sorted(getattr(st, 'block', ()) or ()); unn = sorted(getattr(st, 'unnote', ()) or ())
         touched = set(dprio) | set(dben) | {i for i, R, P in spl} | {i for i, r in blk} | {i for i, w in unn}
-        key = (tuple(sorted(dprio.items())), tuple(sorted(dben.items())), tuple(spl), tuple(blk), tuple(unn))
+        key = (tuple(sorted(dprio.items())), tuple(sorted(dben.items())), tuple(spl), tuple(blk), tuple(unn), self.win)
         if key in self.cache: return self.cache[key]
         if not touched:
             P0 = 1
@@ -2489,181 +2489,207 @@ def cmd_solve(a):
                 if tt[0].get(i) != r:
                     print('  candidate-web vote %s: %s -> %s' % (tr['served'][i]['label'], tt[0].get(i), r))
             tt = ({**tt[0], **ttv[0]}, tt[1])
-    inwin = lambda i: True
-    if a.passes or a.lines:
-        inl = lambda i: True
-        if a.lines:
-            l0, l1 = (int(x) for x in a.lines.split('-')); off = DS.LINE_OFF[0]
-            # a target belongs to the region when at least half of its reference lines are in it (a long web with a
-            # reference there, e.g. faction_id, would widen the window to the whole function), or when the trace
-            # gets it wrong and it has a reference there (plan at enemy_move's L_56ed87 is a long web)
-            inl0 = lambda i: (lambda ls: ls and 2 * sum(1 for l in ls if l0 <= l + off <= l1) >= len(ls))([l for l, _ in F.S[i]['lines']])
-            anyl = lambda i: any(l0 <= l + off <= l1 for l, _ in F.S[i]['lines'])
-            bad0 = {i for i in tt[0] if tt[0][i] != F.S[i]['reg'] and anyl(i)}
-            inl = lambda i: i in bad0 or inl0(i)
-        if a.passes:
-            lo, hi = (int(x) for x in a.passes.split('-'))
-        else:
-            # the window is set by the wrong targets there (else the agreeing ones)
-            near = sorted(bad0) or [i for i in tt[0] if inl0(i)]
-            if not near: sys.exit('step2 solve: no image target has a line in %s' % a.lines)
-            lo = max(1, min(F.S[i]['npass'] for i in near) - a.margin); hi = max(F.S[i]['npass'] for i in near) + a.margin
-            print('  window: %d targets on lines %s, passes %d-%d: %s' % (len(near), a.lines, lo, hi, ', '.join(
-                '%s@%d' % (F.S[i]['label'], F.S[i]['npass']) for i in sorted(near, key=lambda i: F.S[i]['npass']))))
-        rp.win = (lo, hi)
-        inwin = lambda i: lo <= F.S[i]['npass'] <= hi and inl(i)
-        tt = ({i: r for i, r in tt[0].items() if inwin(i)},) + tuple(tt[1:])
-        print('  window passes %d-%d: %d targets (%s); serves %d-%d of %d stepped' % (lo, hi, len(tt[0]),
-              ', '.join('%s@%d %s->%s' % (F.S[i]['label'], F.S[i]['npass'], F.S[i]['reg'], r) for i, r in sorted(tt[0].items())[:12]),
-              rp.first.get(lo, 0), next((i for i, s_ in enumerate(F.S) if s_['npass'] > hi), len(F.S)), len(F.S)))
-    reg0, order0 = rp(F, DS.State())
-    tgt = {i: r for i, r in tt[0].items() if F.S[i]['reg'] and reg0.get(i) == F.S[i]['reg']}
-    bad = [i for i in tt[0] if i not in tgt]
-    xt, xwhy = ({}, {}) if os.environ.get('STEP2_XTGT', '1') == '0' else extra_targets(f, tr, tt[0])
-    for i, r in sorted(xt.items()):
-        if not inwin(i): continue
-        if reg0.get(i) == F.S[i]['reg']:
-            tgt[i] = r
-            print('  extra target %s: ours %s -> image %s (%s)' % (F.S[i]['label'], F.S[i]['reg'] or 'memory',
-                                                                  r or 'memory', xwhy[i]))
-        else:
-            bad.append(i)
-    if os.environ.get('STEP2_TPIECE_TGT', '0') != '0':
-        # off by default: over the suite these targets are noisy in large functions (enemy_strategy 350/350 ->
-        # 342/351, battle_fight 334 -> 324 within the budget); turn on for one function (on_status, NSP)
-        # rg r105: a listing T web that the trace has no regasg temporary for but match_side binds to a served piece
-        # of its register is the allocator's (a CSE temporary / local): its image register is a target the vote
-        # missed (NSP tmp26b#21 eax -> edx: the lea of the 200-scale product)
-        import tempinv, rrinv
-        try:
-            _, _, _, seq_, _, Xo_, _ = rrinv.load(a.trace, a.corpus, addr)
-        except SystemExit:
-            seq_, Xo_ = None, None
-        if Xo_ is not None:
-            for i, r in sorted(tempinv.piece_targets(dict(rows=tempinv.classify(f, tr, seq_, Xo_))).items()):
-                if i in xt or not F.S[i]['reg'] or (i in tgt and tgt[i] != F.S[i]['reg']):
-                    continue   # a target that already moves the piece wins; one that keeps ours is overridden
-                if i in tgt:
-                    print('  T-piece override %s: the vote keeps ours %s, its T web\'s differing rows say %s' % (
-                        F.S[i]['label'], F.S[i]['reg'], r))
-                if reg0.get(i) == F.S[i]['reg']:
-                    tgt[i] = r
-                    print('  T-piece target %s: ours %s -> image %s (a T web the allocator coloured; tempinv)' % (
-                        F.S[i]['label'], F.S[i]['reg'], r))
-                else:
-                    bad.append(i)
-            if os.environ.get('STEP2_TSHIFT', '1') != '0':   # (only under STEP2_TPIECE_TGT=1)
-                # rg r105: a piece whose defining instruction the scheduler moved (the row pairing pairs it with a
-                # store): the image's same instruction a few rows away names its register (on_status sym116e)
-                for i, (r, ot, key) in sorted(tempinv.shifted_targets(f, tr, Xo_).items()):
+    def window(a, tt):
+        inwin = lambda i: True
+        if a.passes or a.lines:
+            inl = lambda i: True
+            if a.lines:
+                l0, l1 = (int(x) for x in a.lines.split('-')); off = DS.LINE_OFF[0]
+                # a target belongs to the region when at least half of its reference lines are in it (a long web with a
+                # reference there, e.g. faction_id, would widen the window to the whole function), or when the trace
+                # gets it wrong and it has a reference there (plan at enemy_move's L_56ed87 is a long web)
+                inl0 = lambda i: (lambda ls: ls and 2 * sum(1 for l in ls if l0 <= l + off <= l1) >= len(ls))([l for l, _ in F.S[i]['lines']])
+                anyl = lambda i: any(l0 <= l + off <= l1 for l, _ in F.S[i]['lines'])
+                bad0 = {i for i in tt[0] if tt[0][i] != F.S[i]['reg'] and anyl(i)}
+                inl = lambda i: i in bad0 or inl0(i)
+            if a.passes:
+                lo, hi = (int(x) for x in a.passes.split('-'))
+            else:
+                # the window is set by the wrong targets there (else the agreeing ones)
+                near = sorted(bad0) or [i for i in tt[0] if inl0(i)]
+                if not near: sys.exit('step2 solve: no image target has a line in %s' % a.lines)
+                lo = max(1, min(F.S[i]['npass'] for i in near) - a.margin); hi = max(F.S[i]['npass'] for i in near) + a.margin
+                print('  window: %d targets on lines %s, passes %d-%d: %s' % (len(near), a.lines, lo, hi, ', '.join(
+                    '%s@%d' % (F.S[i]['label'], F.S[i]['npass']) for i in sorted(near, key=lambda i: F.S[i]['npass']))))
+            rp.win = (lo, hi)
+            inwin = lambda i: lo <= F.S[i]['npass'] <= hi and inl(i)
+            tt = ({i: r for i, r in tt[0].items() if inwin(i)},) + tuple(tt[1:])
+            print('  window passes %d-%d: %d targets (%s); serves %d-%d of %d stepped' % (lo, hi, len(tt[0]),
+                  ', '.join('%s@%d %s->%s' % (F.S[i]['label'], F.S[i]['npass'], F.S[i]['reg'], r) for i, r in sorted(tt[0].items())[:12]),
+                  rp.first.get(lo, 0), next((i for i, s_ in enumerate(F.S) if s_['npass'] > hi), len(F.S)), len(F.S)))
+        reg0, order0 = rp(F, DS.State())
+        tgt = {i: r for i, r in tt[0].items() if F.S[i]['reg'] and reg0.get(i) == F.S[i]['reg']}
+        bad = [i for i in tt[0] if i not in tgt]
+        xt, xwhy = ({}, {}) if os.environ.get('STEP2_XTGT', '1') == '0' else extra_targets(f, tr, tt[0])
+        for i, r in sorted(xt.items()):
+            if not inwin(i): continue
+            if reg0.get(i) == F.S[i]['reg']:
+                tgt[i] = r
+                print('  extra target %s: ours %s -> image %s (%s)' % (F.S[i]['label'], F.S[i]['reg'] or 'memory',
+                                                                      r or 'memory', xwhy[i]))
+            else:
+                bad.append(i)
+        if os.environ.get('STEP2_TPIECE_TGT', '0') != '0':
+            # off by default: over the suite these targets are noisy in large functions (enemy_strategy 350/350 ->
+            # 342/351, battle_fight 334 -> 324 within the budget); turn on for one function (on_status, NSP)
+            # rg r105: a listing T web that the trace has no regasg temporary for but match_side binds to a served piece
+            # of its register is the allocator's (a CSE temporary / local): its image register is a target the vote
+            # missed (NSP tmp26b#21 eax -> edx: the lea of the 200-scale product)
+            import tempinv, rrinv
+            try:
+                _, _, _, seq_, _, Xo_, _ = rrinv.load(a.trace, a.corpus, addr)
+            except SystemExit:
+                seq_, Xo_ = None, None
+            if Xo_ is not None:
+                for i, r in sorted(tempinv.piece_targets(dict(rows=tempinv.classify(f, tr, seq_, Xo_))).items()):
                     if i in xt or not F.S[i]['reg'] or (i in tgt and tgt[i] != F.S[i]['reg']):
-                        continue
+                        continue   # a target that already moves the piece wins; one that keeps ours is overridden
+                    if i in tgt:
+                        print('  T-piece override %s: the vote keeps ours %s, its T web\'s differing rows say %s' % (
+                            F.S[i]['label'], F.S[i]['reg'], r))
                     if reg0.get(i) == F.S[i]['reg']:
                         tgt[i] = r
-                        print('  shifted-def target %s: ours %s -> image %s (`%s`; tempinv)' % (F.S[i]['label'], F.S[i]['reg'], r, ot))
+                        print('  T-piece target %s: ours %s -> image %s (a T web the allocator coloured; tempinv)' % (
+                            F.S[i]['label'], F.S[i]['reg'], r))
                     else:
                         bad.append(i)
-    # step 1's replay for comparison: what the step-1 inverse reaches with the same move kinds
-    keep = set(a.kinds.split(','))
-    real_moves = DS.moves
-    DS.run = rp
-    def moves2(F_, st, tgt_, reg, order, nfirst=3):
-        # step-1 moves of the kept kinds, plus priority moves across worklists: under step 2 a priority delta moves the
-        # piece over pass ends (the stepping decides where it is served), so a pair in different worklists is sized
-        # like a pair in one
-        out = {m for m in real_moves(F_, st, tgt_, reg, order, nfirst) if m[0] in keep}
-        dis, inv, pairs = inverse.involved(F_, tgt_, reg, order, nfirst)
-        if 'prio' in keep:
-            for x, y, rel, why in pairs:
-                if x in st.drop or y in st.drop: continue
-                need = DS.eff(F_, st, y) - DS.eff(F_, st, x) + (0 if F_.S[x]['key'] > F_.S[y]['key'] else 1)
-                if need > 0:
-                    out.add(('prio', x, need)); out.add(('prio', y, -need))
-        if 'copy' in keep:
-            # the IL edit "add a copy": the piece gains a copy preference for the image's register (a tie-level
-            # score term; ef r87)
-            for i in dis:
-                R = tgt_.get(i)
-                if R and F_.S[i]['reg'] and R != reg.get(i) and (i, DS.COPY + R) not in st.unnote:
-                    out.add(('unnote', i, DS.COPY + R))
-        if 'prio' in keep:
-            for i in dis:   # the target over / under the trigger of its own and the previous worklist
-                P = F_.S[i]['npass']
-                for q in (P - 1, P):
-                    t = next((j for j in range(len(F_.S)) if F_.S[j]['npass'] == q and F_.S[j]['split']), None)
-                    if t is None or t == i: continue
-                    need = DS.eff(F_, st, t) - DS.eff(F_, st, i) + (0 if F_.S[i]['key'] > F_.S[t]['key'] else 1)
-                    if need > 0: out.add(('prio', i, need))
-                    elif need < 0: out.add(('prio', i, need - 1))
-        if rp.win:
-            # window mode: no deltas on pieces served before the window (their registers are the trace's); a piece
-            # born earlier and served in the window takes its delta from the window's first pass on
-            ix = lambda i: i if isinstance(i, tuple) else (i,)
-            i0 = rp.first.get(rp.win[0], 0)
-            out = {m for m in out if all(not isinstance(x, int) or x >= i0 for x in ix(m[1]))}
-        return sorted(out, key=repr)
-    DS.moves = moves2
-    # an unserved (memory) target has no base register set: involved() reads its registers' order from it, so it
-    # sees only served targets; the serve / lift moves for the rest come from deltasearch.moves itself
-    inv0 = inverse.involved
-    inverse.involved = lambda F_, tgt_, *r, **k: inv0(F_, {i: R for i, R in tgt_.items() if F_.base[i] is not None}, *r, **k)
-    res = DS.search(F, tgt, a.beam, a.depth, a.budget)
-    print(DS.report(F, tgt, res, '%s %s %s: step-2 inverse (deltas %s replayed through the pass ends and re-cuts they '
-                    'cause); fe rows %s; %d targets left out (the no-edit stepping misses them)' % (
-                        a.addr, unit, sym[:60], a.kinds, f['diff'], len(bad)), realize_on=False))
-    ag, st, reg, order, _ = res['best']
-    of = outside_facts(f, tr, tgt)
-    if of and os.environ.get('STEP2_TPIECE', '1') != '0':
-        # rg r105: the `temp` kind split by the trace (tempinv): regasg temporaries with their pick event and lever
-        # class; T webs the allocator coloured (`piece`, now targets) and webs made after regasg (`other`)
-        import tempinv
-        try:
-            tres = tempinv.analyse(a.trace, a.corpus, addr)
-        except SystemExit:
-            tres = None
-        if tres is not None:
-            ktmp = {(r['line'], r['reg']): r for r in tres['rows']}
-            of2 = []
-            for k, lb, r, rv, ln in of:
-                if k == 'temp' and (ln, r) in ktmp:
-                    t = ktmp[(ln, r)]
-                    k = 'regasg' if t['kind'] == 'regasg' else ('tpiece' if t['kind'] == 'piece' else 'tother')
-                    if t['kind'] == 'regasg':
-                        lb = '#%d %s %s' % (t['seq'], '/'.join(t['lever']), ','.join('%s%s' % (e[0], ':' + e[1] if e[1] else '') for e in t['events'][:2]))
-                    elif t['kind'] == 'piece':
-                        lb = t['label']
-                of2.append((k, lb, r, rv, ln))
-            of = of2
-            print('  regasg levers: tempinv.py explain %s %s %s' % (a.trace, a.corpus, a.addr))
-    if of:
-        kc = collections.Counter(k for k, *_ in of)
-        print('  outside the targets (register rows no target carries): %s' % ', '.join('%s %d' % x for x in kc.most_common()))
-        for k, lb, r, rv, ln in sorted(of, key=lambda x: (x[0], x[4] or 0))[:a.show]:
-            print('    %-8s %-30s ours %s -> image %s  L%s' % (k, lb, r, ','.join('%s x%d' % x for x in sorted(rv.items())), ln))
-    if st.cost():
-        # what the delta set does to the pass ends: the re-splits whose trigger or cut set differ from the trace
-        P0 = min(F.born[i] for k, i, v in st.items())
-        dben = {i: -F.S[i]['benefit'] for i in st.drop}
-        dben.update({i: v for i, v in st.serve.items() if i not in dben})
-        M = Step2(tr, s2, dict(E={}, dprio=dict(st.prio), dben=dben, new=[],
-                               split=[(F.S[i]['label'], tuple(R), P) for i, R, P in st.split],
-                               block=[(F.S[i]['label'], r) for i, r in st.block], unnote=[(F.S[i]['label'], w) for i, w in st.unnote]))
-        if rp.win: P0 = max(P0, rp.win[0])
-        last = rp.win[1] if rp.win else 1 << 20
-        step = M.run(last, start=rp.first.get(P0, 0))
-        base = Step2(tr, s2); step0 = base.run(last, start=rp.first.get(P0, 0))
-        ends = lambda xs: [(o['npass'], o['label'], tuple(sorted(o.get('starved') or ())), len(o.get('walk') or ())) for o in xs if o['split']]
-        e0, e1 = ends(step0), ends(step)
-        print('  pass ends from pass %d: no edit %d, with the set %d' % (P0, len(e0), len(e1)))
-        for x in e1:
-            if x not in e0: print('    new   pass %d ends at %s (starves %s; %d walk markers)' % (x[0], x[1], ','.join(x[2]) or '-', x[3]))
-        for x in e0:
-            if x not in e1: print('    gone  pass %d end at %s' % (x[0], x[1]))
-        news = [o for o in step if is_cut(o['label']) or o['label'] not in {s_['label'] for s_ in F.S}]
-        for o in news[:a.show]:
-            print('    new piece %-30s pass %d -> %s' % (o['label'], o['npass'], o['reg']))
-    if a.json:
-        json.dump(DS.as_json(F, tgt, res), open(a.json, 'w'), indent=1)
+                if os.environ.get('STEP2_TSHIFT', '1') != '0':   # (only under STEP2_TPIECE_TGT=1)
+                    # rg r105: a piece whose defining instruction the scheduler moved (the row pairing pairs it with a
+                    # store): the image's same instruction a few rows away names its register (on_status sym116e)
+                    for i, (r, ot, key) in sorted(tempinv.shifted_targets(f, tr, Xo_).items()):
+                        if i in xt or not F.S[i]['reg'] or (i in tgt and tgt[i] != F.S[i]['reg']):
+                            continue
+                        if reg0.get(i) == F.S[i]['reg']:
+                            tgt[i] = r
+                            print('  shifted-def target %s: ours %s -> image %s (`%s`; tempinv)' % (F.S[i]['label'], F.S[i]['reg'], r, ot))
+                        else:
+                            bad.append(i)
+        # step 1's replay for comparison: what the step-1 inverse reaches with the same move kinds
+        keep = set(a.kinds.split(','))
+        if not hasattr(DS, '_moves0'): DS._moves0 = DS.moves   # (a sweep's later windows: not the previous moves2)
+        real_moves = DS._moves0
+        DS.run = rp
+        def moves2(F_, st, tgt_, reg, order, nfirst=3):
+            # step-1 moves of the kept kinds, plus priority moves across worklists: under step 2 a priority delta moves the
+            # piece over pass ends (the stepping decides where it is served), so a pair in different worklists is sized
+            # like a pair in one
+            out = {m for m in real_moves(F_, st, tgt_, reg, order, nfirst) if m[0] in keep}
+            dis, inv, pairs = inverse.involved(F_, tgt_, reg, order, nfirst)
+            if 'prio' in keep:
+                for x, y, rel, why in pairs:
+                    if x in st.drop or y in st.drop: continue
+                    need = DS.eff(F_, st, y) - DS.eff(F_, st, x) + (0 if F_.S[x]['key'] > F_.S[y]['key'] else 1)
+                    if need > 0:
+                        out.add(('prio', x, need)); out.add(('prio', y, -need))
+            if 'copy' in keep:
+                # the IL edit "add a copy": the piece gains a copy preference for the image's register (a tie-level
+                # score term; ef r87)
+                for i in dis:
+                    R = tgt_.get(i)
+                    if R and F_.S[i]['reg'] and R != reg.get(i) and (i, DS.COPY + R) not in st.unnote:
+                        out.add(('unnote', i, DS.COPY + R))
+            if 'prio' in keep:
+                for i in dis:   # the target over / under the trigger of its own and the previous worklist
+                    P = F_.S[i]['npass']
+                    for q in (P - 1, P):
+                        t = next((j for j in range(len(F_.S)) if F_.S[j]['npass'] == q and F_.S[j]['split']), None)
+                        if t is None or t == i: continue
+                        need = DS.eff(F_, st, t) - DS.eff(F_, st, i) + (0 if F_.S[i]['key'] > F_.S[t]['key'] else 1)
+                        if need > 0: out.add(('prio', i, need))
+                        elif need < 0: out.add(('prio', i, need - 1))
+            if rp.win:
+                # window mode: no deltas on pieces served before the window (their registers are the trace's); a piece
+                # born earlier and served in the window takes its delta from the window's first pass on
+                ix = lambda i: i if isinstance(i, tuple) else (i,)
+                i0 = rp.first.get(rp.win[0], 0)
+                out = {m for m in out if all(not isinstance(x, int) or x >= i0 for x in ix(m[1]))}
+            return sorted(out, key=repr)
+        DS.moves = moves2
+        # an unserved (memory) target has no base register set: involved() reads its registers' order from it, so it
+        # sees only served targets; the serve / lift moves for the rest come from deltasearch.moves itself
+        if not hasattr(inverse, '_involved0'): inverse._involved0 = inverse.involved
+        inv0 = inverse._involved0
+        inverse.involved = lambda F_, tgt_, *r, **k: inv0(F_, {i: R for i, R in tgt_.items() if F_.base[i] is not None}, *r, **k)
+        res = DS.search(F, tgt, a.beam, a.depth, a.budget)
+        print(DS.report(F, tgt, res, '%s %s %s: step-2 inverse (deltas %s replayed through the pass ends and re-cuts they '
+                        'cause); fe rows %s; %d targets left out (the no-edit stepping misses them)' % (
+                            a.addr, unit, sym[:60], a.kinds, f['diff'], len(bad)), realize_on=False))
+        ag, st, reg, order, _ = res['best']
+        of = outside_facts(f, tr, tgt)
+        if of and os.environ.get('STEP2_TPIECE', '1') != '0':
+            # rg r105: the `temp` kind split by the trace (tempinv): regasg temporaries with their pick event and lever
+            # class; T webs the allocator coloured (`piece`, now targets) and webs made after regasg (`other`)
+            import tempinv
+            try:
+                tres = tempinv.analyse(a.trace, a.corpus, addr)
+            except SystemExit:
+                tres = None
+            if tres is not None:
+                ktmp = {(r['line'], r['reg']): r for r in tres['rows']}
+                of2 = []
+                for k, lb, r, rv, ln in of:
+                    if k == 'temp' and (ln, r) in ktmp:
+                        t = ktmp[(ln, r)]
+                        k = 'regasg' if t['kind'] == 'regasg' else ('tpiece' if t['kind'] == 'piece' else 'tother')
+                        if t['kind'] == 'regasg':
+                            lb = '#%d %s %s' % (t['seq'], '/'.join(t['lever']), ','.join('%s%s' % (e[0], ':' + e[1] if e[1] else '') for e in t['events'][:2]))
+                        elif t['kind'] == 'piece':
+                            lb = t['label']
+                    of2.append((k, lb, r, rv, ln))
+                of = of2
+                print('  regasg levers: tempinv.py explain %s %s %s' % (a.trace, a.corpus, a.addr))
+        if of:
+            kc = collections.Counter(k for k, *_ in of)
+            print('  outside the targets (register rows no target carries): %s' % ', '.join('%s %d' % x for x in kc.most_common()))
+            for k, lb, r, rv, ln in sorted(of, key=lambda x: (x[0], x[4] or 0))[:a.show]:
+                print('    %-8s %-30s ours %s -> image %s  L%s' % (k, lb, r, ','.join('%s x%d' % x for x in sorted(rv.items())), ln))
+        if st.cost():
+            # what the delta set does to the pass ends: the re-splits whose trigger or cut set differ from the trace
+            P0 = min(F.born[i] for k, i, v in st.items())
+            dben = {i: -F.S[i]['benefit'] for i in st.drop}
+            dben.update({i: v for i, v in st.serve.items() if i not in dben})
+            M = Step2(tr, s2, dict(E={}, dprio=dict(st.prio), dben=dben, new=[],
+                                   split=[(F.S[i]['label'], tuple(R), P) for i, R, P in st.split],
+                                   block=[(F.S[i]['label'], r) for i, r in st.block], unnote=[(F.S[i]['label'], w) for i, w in st.unnote]))
+            if rp.win: P0 = max(P0, rp.win[0])
+            last = rp.win[1] if rp.win else 1 << 20
+            step = M.run(last, start=rp.first.get(P0, 0))
+            base = Step2(tr, s2); step0 = base.run(last, start=rp.first.get(P0, 0))
+            ends = lambda xs: [(o['npass'], o['label'], tuple(sorted(o.get('starved') or ())), len(o.get('walk') or ())) for o in xs if o['split']]
+            e0, e1 = ends(step0), ends(step)
+            print('  pass ends from pass %d: no edit %d, with the set %d' % (P0, len(e0), len(e1)))
+            for x in e1:
+                if x not in e0: print('    new   pass %d ends at %s (starves %s; %d walk markers)' % (x[0], x[1], ','.join(x[2]) or '-', x[3]))
+            for x in e0:
+                if x not in e1: print('    gone  pass %d end at %s' % (x[0], x[1]))
+            news = [o for o in step if is_cut(o['label']) or o['label'] not in {s_['label'] for s_ in F.S}]
+            for o in news[:a.show]:
+                print('    new piece %-30s pass %d -> %s' % (o['label'], o['npass'], o['reg']))
+        if a.json:
+            json.dump(DS.as_json(F, tgt, res), open(a.json, 'w'), indent=1)
+
+    if a.sweep:
+        # one solve per pass window of the targets the trace gets wrong (targets computed once): windows of at most
+        # --sweep passes, cut where the wrong targets leave a gap; each runs with --budget
+        wrong = sorted({F.S[i]['npass'] for i in tt[0] if tt[0][i] != F.S[i]['reg']})
+        wins = []
+        for q in wrong:
+            if wins and q - wins[-1][0] < a.sweep: wins[-1][1] = q
+            else: wins.append([q, q])
+        print('sweep: %d wrong targets in %d windows: %s' % (sum(1 for i in tt[0] if tt[0][i] != F.S[i]['reg']), len(wins),
+              ' '.join('%d-%d' % (lo, hi) for lo, hi in wins)))
+        for lo, hi in wins:
+            if a.sweep_from and hi < a.sweep_from: continue
+            if a.sweep_to and lo > a.sweep_to: continue
+            a.passes = '%d-%d' % (max(1, lo - a.margin), hi + a.margin); a.lines = None; a.json = None
+            print('\n=== window %s' % a.passes, flush=True)
+            try:
+                window(a, tt)
+            except Exception as ex:
+                print('  window %s failed: %r' % (a.passes, ex))
+            sys.stdout.flush()
+        return
+    window(a, tt)
 
 
 # ------------------------------------------------------------------ commands
@@ -2868,6 +2894,9 @@ def main():
     v.add_argument('--budget', type=float, default=300); v.add_argument('--json'); v.add_argument('--show', type=int, default=12)
     v.add_argument('--passes', help='step only this pass window LO-HI (the rest keeps the trace); targets inside it only')
     v.add_argument('--lines', help='targets with a source line in A-B (absolute unit lines); the pass window around them')
+    v.add_argument('--sweep', type=int, default=0, help='one solve per window of the wrong targets, windows at most N passes wide (cut at gaps); --budget each')
+    v.add_argument('--sweep-from', type=int, default=0, help='--sweep: skip windows that end before this pass')
+    v.add_argument('--sweep-to', type=int, default=0, help='--sweep: skip windows that start after this pass (shards)')
     v.add_argument('--margin', type=int, default=1, help='--lines: passes added on each side of the targets\' passes')
     a = ap.parse_args()
     if a.cmd == 'trace': cmd_trace(a)

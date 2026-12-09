@@ -58,6 +58,9 @@ PREORDER = None
 # GHOST_DEL[k] = [g, ...] are deleted with the deletion run that starts at k (sorted with it when it is id-ordered).
 # g: any object with a unique (negative) .idx
 GHOST_NEW = {}
+# STOP_WHEN (idorder solve, em r105): a set of entity indices; replay stops once all of them have an id (ids never
+# change after creation), so the returned sid holds the script up to there only and the signature is partial
+STOP_WHEN = None
 GHOST_DEL = {}
 HERE = os.path.dirname(os.path.abspath(__file__))
 HOOKS = [   # own names, one instruction after the tracer's hooks of the same events: the proxy keeps one hook per address
@@ -247,7 +250,7 @@ class Model:
         sig = []
         runs = {i: (j, asc) for i, j, asc in s.runs}
         k = 0; n = 0; queue = []          # script ranges still to replay; a tie group is ordered when the replay reaches it
-        pos = 0
+        pos = 0; stopped = False
         while True:
             if k >= n:
                 if queue: k, n = queue.pop(0); continue
@@ -286,6 +289,7 @@ class Model:
                     if sid[x.idx] == nxt: nxt += 1
                     s.stream.append(('new', sid[x.idx], x))
                 k = j
+                if STOP_WHEN and all(i in sid for i in STOP_WHEN): stopped = True; break
             else:
                 j, asc = runs.get(k, (k + 1, False)); grp = [x[1] for x in s.script[k:j]] + [g for g in GHOST_DEL.get(k, ()) if g.idx in sid]
                 if asc: grp.sort(key=lambda x: sid.get(x.idx, 1 << 30))
@@ -295,6 +299,7 @@ class Model:
                     if x.idx in apar: continue          # its id lives on in the piece that is not split off
                     if x.idx in sid: stack.append(sid[x.idx])
                 k = j
+        if stopped: return sid, ()
         for tag, groups in (('d', s.meets), ('r', s.reloads)):
             for t, grp in groups.items():
                 if tag == 'r' and s.has_asg and LIVE_ONLY: grp = [x for x in grp if s.live(x)]   # the piece, or a piece split from it, ends with a register

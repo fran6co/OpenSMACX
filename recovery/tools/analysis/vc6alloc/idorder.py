@@ -355,7 +355,15 @@ def first_build(t):
     return (0, hi) if hi > 1 else None
 
 
-def apply(t, kw):
+def apply(t, kw, stop=None):
+    """replay with the intervention kw; stop: entity indices after whose creation the replay may stop (idsim STOP_WHEN:
+    the ids of the rest are then missing, so check() only)"""
+    IS.STOP_WHEN = stop
+    try: return _apply(t, kw)
+    finally: IS.STOP_WHEN = None
+
+
+def _apply(t, kw):
     for n in ('EXTRA_AT', 'KEYOVR'): getattr(IS, n).clear()
     IS.SKIP.clear(); IS.ALIAS.clear(); IS.PREORDER = None
     rk = {}; sw = kw.get('SWAP'); pm = kw.get('PERM'); saved = None
@@ -486,7 +494,10 @@ def cmd_solve(t, a):
     t0 = time.time(); nrep = [0]; ntried = [0]; stopped = [False]
     def evalf(it):
         lab, kw, info = it
-        sid = apply(t, kw); nrep[0] += 1; ok, _ = t.check(sid, pairs)
+        # the target pieces' ids are final once they exist: replay up to there, and the whole script only for the
+        # interventions that are kept (cost and identity need every group)
+        sid = apply(t, kw, stop=tg if a.early else None); nrep[0] += 1; ok, _ = t.check(sid, pairs)
+        if a.early and (ok == tot or ok > ok0): sid = apply(t, kw)
         c = t.cost(sid, pairs) if ok == tot or ok > ok0 else None
         h = hash(tuple(sorted((k, v) for k, v in sid.items() if k >= 0))) if ok == tot else None
         moved = any(sid.get(i) != t.base_sid.get(i) for i in tg)
@@ -696,6 +707,7 @@ def main():
             p.add_argument('--grid', type=int, default=24, help='decl / pre-move families: evaluated positions per moved entity before bisecting')
             p.add_argument('--exhaustive', action='store_true', help='replay every decl / pre-move position (millions on a large function)')
             p.add_argument('--budget', type=float, default=0, help='stop after this many seconds and report what was tried')
+            p.add_argument('--no-early', dest='early', action='store_false', help='replay the whole script for every intervention (default: stop once the target pieces exist)')
     p = sub.add_parser('diff'); p.add_argument('log'); p.add_argument('other'); p.add_argument('--want')
     p.add_argument('--srca', help="A's source (lines of B are mapped to A's)"); p.add_argument('--srcb')
     p = sub.add_parser('screen'); p.add_argument('unit'); p.add_argument('addr'); p.add_argument('--deck', required=True); p.add_argument('--want', required=True)

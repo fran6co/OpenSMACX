@@ -2393,6 +2393,13 @@ block record, web_live's liveness fixpoint is a predecessor worklist, and _later
 (web, block); stepping enemy_move's passes 150-153 went from 137 s to 18 s with identical stepped serves (passes
 40-44, 100-105 and 150-153 compared against the old code).
 
+`solve --sweep N` (em r105): targets are computed once, then one solve per pass window of the targets the trace gets
+wrong (windows at most N passes wide, cut at gaps, +- `--margin`), each with `--budget`; `--sweep-from P` /
+`--sweep-to P` shard the window list over processes. Replay2's cache key includes the window. idorder solve stops each
+replay once the target pieces exist (idsim STOP_WHEN; ids never change after creation) and replays the whole script
+only for the kept interventions (`--no-early` turns it off; 8.3 -> 6.6 ms on enemy_move's group 171, identical on
+1200 sampled interventions).
+
 ## tempinv.py: step 2's `temp` rows read against the trace's regasg pass (rg r105, 2026-12-09)
 
 `tempinv.py census TRACE CORPUS [--only ..] [--json]` splits the T-web register rows (binmodel's load-and-use webs,
