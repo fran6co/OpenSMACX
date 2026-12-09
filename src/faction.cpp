@@ -8203,17 +8203,9 @@ if (!mode) {
     parse_says(2, get_title(faction_id), -1, -1);
     parse_says(3, get_name(faction_id), -1, -1);
     if (!communicate_stack_44) {
-        int treaties = PlayersData[faction_id_with].diplo_treaties[faction_id];
-        int patience_limit;
-        if (treaties & 0x10) {
-            patience_limit = 1;
-        } else if (treaties & 1) {
-            patience_limit = (treaties & 0x2000000) ? 500 : 6;
-        } else {
-            patience_limit = ((treaties & 2) != 0) - (DiploFriction + 3) / 8 + 3;
-        }
-        if (PlayersData[faction_id_with].diplo_patience[faction_id] >= patience_limit ||
-            (treaties & 0x140)) {
+        if (PlayersData[faction_id_with].diplo_patience[faction_id] >=
+                get_patience(faction_id, faction_id_with) ||
+            (PlayersData[faction_id_with].diplo_treaties[faction_id] & 0x140)) {
             if (!DiplomacyEndState) {
                 diplomacy_caption(faction_id, faction_id_with);
             }
@@ -8465,8 +8457,7 @@ if (!DiploScratchFA60 && !DiploScratchFA70) {
 if (DiploScratchF7D4 &&
     !(PlayersData[faction_id].diplo_treaties[DiploScratchF7D4] & 0x8000008) &&
     (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << DiploScratchF7D4)) ||
-     ((!IsMultiplayerNet || !Rules.tgl_human_always_contact_net) &&
-      (!IsMultiplayerPBEM || !Rules.tgl_humans_always_contact_pbem))) &&
+     !auto_contact()) &&
     !(PlayersData[faction_id].diplo_treaties[faction_id_with] & 0x31) &&
     !great_satan(faction_id, 0) &&
     (PlayersData[faction_id].ranking <= 5 ||
@@ -8529,7 +8520,10 @@ if (DiploScratchF7D4 &&
         // flags became `&&` values (the scratch if-assignments spent more).
         // w3 r120: five plus none since the menu blocks became an else-if
         // chain and BOTHFRIEND two arms (four plus two also matches).
-        communicate_budget_probe(0); communicate_budget_probe(0); communicate_budget_probe(0); communicate_budget_probe(0); communicate_budget_probe(0);
+        // r105 nm: four since the patience limit and the F7D4 contact test are
+        // get_patience / auto_contact calls again (both expand, as the Mac twin
+        // calls them at 218614 and 219418).
+        communicate_budget_probe(0); communicate_budget_probe(0); communicate_budget_probe(0); communicate_budget_probe(0);
         net_treaty_on(faction_id, DiploScratchF7D4, 0x8000008, 0);
         diplo_unlock();
         DiploScratchFA8C = DiploScratchF7D4;

@@ -32,6 +32,10 @@
 // 2026-11-27 (r69b): 62, the best rows (606; 35 had 603) among the counts where the two
 // `MapRandSeed + turn` sums load in the image's order (0x5A001C, 0x5A05D0: the bucket order of
 // MapStorage and GameDataStateStorage decides it, probes/leafpair/padseq.py).
+// 2026-12-09 (r105 nm): 63, after the bonus loops' `val` locals. The count also orders the
+// faction_tgt / base_id edge reloads into the 0x5A2EB2 join (BACKEND 21-22): 0, 4, 15, 16,
+// 20, 24, 29, 41, 43, 47, 50, 52, 56 and 63 give the image's separate 0x5A3109 / 0x5A3111
+// blocks (jmp 156/156, 431-438 rows); only 63 also has relchk 0 hits (438 rows).
 // HEADER-PADS: function ProbeTopPad
 
 void ProbeTopPad0();
@@ -89,6 +93,14 @@ void ProbeTopPad51();
 void ProbeTopPad52();
 void ProbeTopPad53();
 void ProbeTopPad54();
+void ProbeTopPad55();
+void ProbeTopPad56();
+void ProbeTopPad57();
+void ProbeTopPad58();
+void ProbeTopPad59();
+void ProbeTopPad60();
+void ProbeTopPad61();
+void ProbeTopPad62();
 
 BOOL ProbeHasAlgoEnhancement;  // 0x00945B30
 uint32_t ProbeTargetFactionID;  // 0x00945B34
@@ -1019,7 +1031,8 @@ L_59fb64:
             }
             for (int i = 0; i < Players[faction].faction_bonus_count; i++) {
                 if (Players[faction].faction_bonus_id[i] == RULE_PROBECOST) {
-                    cost = cost * Players[faction].faction_bonus_val1[i] / 100;
+                    int val = Players[faction].faction_bonus_val1[i];
+                    cost = cost * val / 100;
                 }
             }
             if (has_project(SP_NETHACK_TERMINUS, faction)) {
@@ -1058,7 +1071,7 @@ L_59fb64:
                 return 0;
             }
             if (has_abil(Vehs[veh_id_tgt].proto_id, ABL_POLY_ENCRYPTION)) {
-                cost <<= 1;
+                cost *= 2;
             }
             if (VehPrototypes[Vehs[veh_id_tgt].proto_id].plan != PLAN_COLONIZATION
                 && VehPrototypes[Vehs[veh_id_tgt].proto_id].plan != PLAN_TERRAFORMING) {
@@ -1197,7 +1210,8 @@ L_59fb64:
         }
         { for (int i = 0; i < Players[faction].faction_bonus_count; i++) {
             if (Players[faction].faction_bonus_id[i] == RULE_PROBECOST) {
-                cost = cost * Players[faction].faction_bonus_val1[i] / 100;
+                int val = Players[faction].faction_bonus_val1[i];
+                cost = cost * val / 100;
             }
         } }
         if (has_project(SP_NETHACK_TERMINUS, faction)) {
