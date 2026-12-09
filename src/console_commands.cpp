@@ -2339,6 +2339,9 @@ void Console::go_to(int subject, int order, int grouped) {
     int centre_y;
     int ids[512];
     int scores[512];
+    // WORKAROUND(decl): dead self-assignment, no code: numbers source_x's web early, which
+    // gives the image's esi/edi edge-reload order at 0x4D63CE.
+    source_x = source_x;
     GoToPreviewActive = 1;
     if (order == -1) {
         base_id = subject;

@@ -398,6 +398,10 @@ void __cdecl time_warp() {
     int veh_id;
     int x;
     int y;
+    // WORKAROUND(decl): dead self-assignments, no code. They number the x and y webs
+    // early (idorder: the loop-top edge-reload group `_x _y tmpd75` loads the offset IV
+    // first in the image, 0x5AF639; a value store would be live, x/y are read stale).
+    x = x; y = y;
     // No default: the image leaves all five uninitialized outside 0..2.
     switch (rnd(3, "SETUPMODE")) {
     case 0:
@@ -733,7 +737,9 @@ void __cdecl time_warp() {
                 int px = Bases[other].x;
                 int py = Bases[other].y;
                 // Base first: the image compares `cmp bl,[edx+..]` with the base's region loaded.
-                if (region_at(Bases[base_id].x, Bases[base_id].y) != region_at(px, py)) continue;
+                // WORKAROUND(decl): y re-read for the region (0x5B003C `mov edx,edi; imul edx,[MapLongitude]`,
+                // the CSE'd load as the inline argument); with py the multiply is scheduled early.
+                if (region_at(Bases[base_id].x, Bases[base_id].y) != region_at(px, Bases[other].y)) continue;
                 x = Bases[base_id].x;
                 y = Bases[base_id].y;
                 int path_len = 0;
