@@ -1762,6 +1762,15 @@ class Predict:
         kk = max(ks) if ks else None
         pin = G['pseudo_at'].get(kk, set()) if kk is not None and not getattr(self, 'no_pseudo', False) else set()
         AT = G['at'].get(kk, {}) if kk is not None else {}
+        if kk is not None and len(G.get('ats', {}).get(kk, ())) > 1 and os.environ.get('STEP2_PARTSEL', '1') == '1':
+            # STEP2_PARTSEL (bf2 r4): a pass with two partitions (the byte and the full class) keeps each one's own
+            # visit order and held sets; merged, the second's positions overwrote the first's and the order mixed
+            # (battle_fight pass 6, tmp23de#33b: the byte partition visits 82, 83, 84, 85, 86 at 81..85, the full one
+            # 78..84 at 85..91 without 85; merged, b85 came first, opened its own region and cut _mode#1f6 at [85],
+            # the trace keeps #2dc [20 .. 85, 144]). The partition with the most of this part's blocks is used
+            recs = [G['rec'].get(b) for b in blocks]
+            AT, pin1 = max(G['ats'][kk], key=lambda ap: sum(1 for r in recs if r is not None and r in ap[0]))
+            if pin: pin = pin1
         po = lambda r: AT[r]['preds'] if r in AT and AT[r]['preds'] is not None and not getattr(self, 'no_fpreds', False) else G['po'].get(r, ())
         for b in blocks:
             r = G['rec'].get(b)
@@ -1860,15 +1869,19 @@ class Predict:
                     if st['num'] == 65535: held[st['b']] = st['held']
                     else: rec[st['num']] = st['b']
             pseudo_at = collections.defaultdict(set); at = collections.defaultdict(dict)
+            ats = collections.defaultdict(list)   # each partition of a pass on its own (pass: [(at, pseudo set)])
             for k, _, steps in parts:
+                one = {}; ps1 = set()
                 for n, st in enumerate(steps):
-                    if st['num'] == 65535: pseudo_at[k].add(st['b'])
+                    if st['num'] == 65535: pseudo_at[k].add(st['b']); ps1.add(st['b'])
                     at[k][st['b']] = dict(pos=n, held=st['held'], preds=st.get('preds'))
+                    one[st['b']] = dict(pos=n, held=st['held'], preds=st.get('preds'))
+                ats[k].append((one, ps1))
             po = pred_order(parts)
             for _, _, steps in parts:   # the block record's own edge list (the `f` event), complete and in edge order
                 for st in steps:
                     if st.get('preds') is not None and not getattr(self, 'no_fpreds', False): po[st['b']] = list(st['preds'])
-            self._recs = dict(num=num, held=held, rec=rec, po=po, pseudo_at=dict(pseudo_at), at=dict(at))
+            self._recs = dict(num=num, held=held, rec=rec, po=po, pseudo_at=dict(pseudo_at), at=dict(at), ats=dict(ats))
         return self._recs
 
     def cut(self, starved, p, trig_cls=None):

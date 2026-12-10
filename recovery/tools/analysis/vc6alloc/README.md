@@ -2447,3 +2447,17 @@ standin: marked stand-ins from `analysis/standin.py`, sg r108).
 targets by served index; they are kept whatever the `--passes`/`--lines` window. `s2x.py` (`S2X_TGT=...`) is now a
 shim for it. Use it where the image side is an immediate (an unserved constant piece), which the vote
 never targets. TexHeap::configure: `S2X_TGT=35:mem` -> 22/22 with one delta, `drop const 0#3` (benefit 1 -> <= 0).
+
+## `step2.py solve --piece`: targets on pieces the trace never makes (bf2 r105, 2026-12-09)
+
+`--piece LABEL:BLOCKS:REG|mem` (repeatable; BLOCKS = `LO-HI` or a `+`-list of numbers and ranges, weight-pass block
+numbers; needs `--passes`) names a web the trace leaves unserved over a region (no served index, so `--target` cannot
+name it). Every replay of the solve cuts LABEL at the boundary of BLOCKS in the window's first pass (Replay2.pieces,
+Step2's `split` delta, which already existed as force_cut) and scores the stepped piece of that web covering BLOCKS
+most as a synthetic target (index len(served) + k). BLOCKS must be the contiguous region (every block between the
+references), else the cut makes no inside piece. `--piece-natural` drops the forced cut: the target is met only by a
+piece the stepping cuts itself, under prio/drop deltas. Piece moves: drop / lower the stepped pieces that hold REG over
+the blocks before ours (by the trace index of the web they were cut from). The no-edit target filter runs before the
+pieces are installed. battle_fight (t2 trace, passes 48-66): forcing src_x#3c~1 and src_y#1f7 at 687-826 and
+allow_interceptor#34 at 685-693 gives the image's three outcome-region registers (esi / edi / ebx) with no other delta,
+but costs 8 agreeing targets downstream (target_y#24e takes edi); `--piece-natural` (ps2) see notes.

@@ -693,8 +693,25 @@ class Step2(Predict):
             if lb_ in self.alive and t in self.tuples(lb_, p): return lb_
             nm = name_of(lb_)
             return next((w for w in sorted(self.alive) if name_of(w) == nm and t in self.tuples(w, p)), None)
+        def imm(o):
+            # STEP2_IMMCONST (bf2 r4): a register-less constant web's use is recorded as an immediate source (kind 7,
+            # cand = the value), not as its candidate; the split path still counts it as a constant source and the
+            # marker carries it (battle_fight serve 790, pass 47: tmp1a44#5's walk at b322 tuples op 46/47 `x op 1088`
+            # carries const 1088#391, whose tuples are exactly those two; the model made no marker and ran pass 47 on)
+            if o['kind'] != 7 or os.environ.get('STEP2_IMMCONST', '1') != '1': return None
+            for w in sorted(self.alive):
+                nm = name_of(w)
+                if not nm.startswith('const '): continue
+                try: v = int(nm.split(' ', 1)[1], 0)
+                except ValueError: continue
+                if (v - o['cand']) % (1 << 32) == 0 and t in self.tuples(w, p): return w
+            return None
         out = []; n60 = 0; cand = []
         for o in st0['src']:
+            w = imm(o)
+            if w is not None:
+                if w != lb and not self.reg.get(w) and w not in out: out.append(w)
+                continue
             w = cur(o)
             if w is None or w == lb or self.reg.get(w): continue
             const = o['width'] == 0xd
@@ -2229,6 +2246,32 @@ class Replay2:
         # trace's registers and order. A delta on a piece born before lo is replayed from lo (an approximation: the
         # passes before lo, where a raised piece could have been served earlier, are not re-stepped).
         self.win = None
+        # piece targets (solve --piece, bf2 r105): [(web label, blocks R, register or None, worklist P)]. Every replay
+        # cuts each web at R in pass P (a split delta every state carries) and reports the register of the stepped
+        # piece that covers R as the synthetic target index len(S) + k. last[key]: the stepped pieces of that replay
+        # (label, reg, prio, npass, blocks), read by the piece moves.
+        self.pieces = []
+        self.last = {}
+
+    def base_split(self):
+        return [(lb, tuple(sorted(R)), P) for lb, R, r, P in self.pieces if P is not None]
+
+    def piece_blocks(self, M, o):
+        lb = o['label']
+        if lb in M._made: return set(M._made[lb]['R'])
+        x = M.L.web(lb, o['npass'] - 1)
+        return {b for b, t, kd in x[1]['refs']} if x else set()
+
+    def piece_of(self, k, made):
+        """the stepped piece of piece target k: a piece of the target web (its label or a cut of it) whose blocks meet
+        R most, or None"""
+        lb, R, r, P = self.pieces[k]
+        best = None
+        for n, (l_, reg_, pr_, np_, bl_) in enumerate(made):
+            if l_ != lb and not l_.startswith(lb + '@'): continue
+            ov = len(bl_ & R)
+            if ov and (best is None or ov > best[0]): best = (ov, n)
+        return None if best is None else best[1]
 
     def blocks_of(self, i):
         if i not in self._bo:
@@ -2246,13 +2289,16 @@ class Replay2:
         spl = sorted(getattr(st, 'split', ()) or (), key=repr)
         blk = sorted(getattr(st, 'block', ()) or ()); unn = sorted(getattr(st, 'unnote', ()) or ())
         touched = set(dprio) | set(dben) | {i for i, R, P in spl} | {i for i, r in blk} | {i for i, w in unn}
-        key = (tuple(sorted(dprio.items())), tuple(sorted(dben.items())), tuple(spl), tuple(blk), tuple(unn), self.win)
+        key = self.key(st)
         if key in self.cache: return self.cache[key]
         if not touched:
             P0 = 1
         else:
             # the earliest pass a changed piece exists in (a raised piece can be served before its own worklist)
             P0 = min(self.F.born[i] for i in touched)
+        if self.base_split():
+            Pp = min(P for lb, R, P in self.base_split())
+            P0 = min(P0, Pp) if touched else Pp
         last = 1 << 20; iend = len(S)
         if self.win:
             lo, hi = self.win; P0 = max(P0, lo); last = hi
@@ -2260,7 +2306,7 @@ class Replay2:
         i0 = self.first.get(P0, 0)
         if i0 >= iend: i0 = iend
         M = Step2(self.tr, self.s2, dict(E={}, dprio=dprio, dben=dben, new=[],
-                                         split=[(S[i]['label'], tuple(R), P) for i, R, P in spl],
+                                         split=self.base_split() + [(S[i]['label'], tuple(R), P) for i, R, P in spl],
                                          block=[(S[i]['label'], r) for i, r in blk], unnote=[(S[i]['label'], w) for i, w in unn]))
         try:
             step = M.run(last, start=i0)
@@ -2295,9 +2341,25 @@ class Replay2:
                 if ov and (best is None or ov > best[0]): best = (ov, n, o)
             if best:
                 reg[i] = best[2]['reg']; pos[i] = best[1]; taken.add(id(best[2]))
-        order += sorted(range(i0, len(S)), key=lambda i: (pos[i], i))
+        if self.pieces:
+            made = [(o['label'], o['reg'], o.get('prio'), o['npass'], self.piece_blocks(M, o)) for o in step]
+            self.last[key] = made
+            for k in range(len(self.pieces)):
+                n = self.piece_of(k, made)
+                reg[len(S) + k] = made[n][1] if n is not None else None
+                pos[len(S) + k] = n if n is not None else 1 << 20
+        order += sorted([i for i in pos if i >= i0], key=lambda i: (pos[i], i))
         self.cache[key] = (reg, order)
         return reg, order
+
+    def key(self, st):
+        S = self.S
+        dprio = dict(st.prio); dben = {i: -S[i]['benefit'] for i in st.drop}
+        dben.update({i: v for i, v in (getattr(st, 'serve', None) or {}).items() if i not in dben})
+        spl = sorted(getattr(st, 'split', ()) or (), key=repr)
+        blk = sorted(getattr(st, 'block', ()) or ()); unn = sorted(getattr(st, 'unnote', ()) or ())
+        return (tuple(sorted(dprio.items())), tuple(sorted(dben.items())), tuple(spl), tuple(blk), tuple(unn), self.win,
+                tuple(self.base_split()))
 
 
 _SLOTOP = __import__('re').compile(r'^(?:dword|word|byte) ptr \[(?:ebp|esp) ?[+-] ?(?:0x[0-9a-f]+|\d+)\]$')
@@ -2470,6 +2532,55 @@ def explicit_targets(specs):
     return out
 
 
+def piece_targets(specs, P):
+    """--piece values LABEL:BLOCKS:REG|mem (BLOCKS: LO-HI or a +-list of numbers and LO-HI ranges, the weight-pass block
+    numbers of the region) -> [(label, R, register or None, worklist P)]"""
+    out = []
+    for spec in specs or ():
+        lb, bl, r = spec.rsplit(':', 2)
+        R = set()
+        for x in bl.split('+'):
+            lo, _, hi = x.partition('-')
+            R |= set(range(int(lo), int(hi or lo) + 1))
+        out.append((lb, R, None if r == 'mem' else r, P))
+    return out
+
+
+def piece_moves(F, rp, st, ptg, reg, keep):
+    """moves for piece targets not met in this state's replay: the stepped pieces that hold the target register over
+    the piece's blocks (served before it, or instead of it) dropped or lowered under it, by their trace index (a holder
+    the stepping made by a cut of a trace web takes that web's index: the delta acts on the web before the cut)"""
+    S = F.S; N = len(S)
+    made = rp.last.get(rp.key(st))
+    if not made: return set()
+    first = {}
+    i0 = rp.first.get(rp.win[0], 0) if rp.win else 0
+    for i in range(i0, N): first.setdefault(S[i]['label'], i)
+    out = set()
+    for i, R in ptg.items():
+        if reg.get(i) == R: continue
+        lb, B, r, P = rp.pieces[i - N]
+        n = rp.piece_of(i - N, made)
+        mine = made[n][4] if n is not None else B
+        pr = made[n][2] if n is not None else None
+        for m, (l_, reg_, pr_, np_, bl_) in enumerate(made):
+            if m == n or not (bl_ & mine): continue
+            j = first.get(l_.split('@', 1)[0])
+            if j is None: continue
+            if R is not None and reg_ == R and (n is None or m < n):
+                if 'drop' in keep and j not in st.drop and S[j]['reg']: out.add(('drop', j, None))
+                if 'prio' in keep and pr is not None and pr_ is not None and pr_ >= pr:
+                    out.add(('prio', j, pr - pr_ - 1))
+            elif R is not None and n is not None and reg_ == made[n][1] and m < n and 'prio' in keep and pr is not None and pr_ is not None:
+                # a piece served before ours on the register ours takes when R is held: raising it over ours is no help,
+                # lowering it under ours frees that register for ours (then the class order may pick R)
+                if pr_ >= pr: out.add(('prio', j, pr - pr_ - 1))
+            elif R is None and n is not None and made[n][1] and 'prio' in keep and pr_ is not None and pr is not None and m > n:
+                # a memory target: a later holder raised over ours takes the register first
+                out.add(('prio', j, pr - pr_ + 1))
+    return out
+
+
 def cmd_solve(a):
     import deltasearch as DS, truth, inverse
     addr = int(a.addr, 16)
@@ -2555,6 +2666,18 @@ def cmd_solve(a):
                     print('  explicit target left out %s: ours %s, no-edit replay %s (use --force-target)' % (
                         F.S[i]['label'], F.S[i]['reg'] or 'memory', reg0.get(i) or 'memory'))
                 bad.append(i)
+        if a.piece:
+            # piece targets (bf2 r105): a web the trace leaves in memory over a region gets a piece there (a split delta
+            # every state carries, cut in the window's first pass) that the image serves to REG
+            lo_ = rp.win[0] if rp.win else None
+            if lo_ is None: sys.exit('step2 solve: --piece needs --passes (the pass the web is cut in)')
+            rp.pieces = piece_targets(a.piece, None if a.piece_natural else lo_)
+            N_ = len(F.S)
+            for k, (lb, R, r, P) in enumerate(rp.pieces):
+                tgt[N_ + k] = r
+                print('  piece target %d: %s %s blocks %d-%d (%d) -> image %s' % (
+                    N_ + k, lb, 'no forced cut, a stepped cut piece over' if P is None else 'cut in pass %d at' % P,
+                    min(R), max(R), len(R), r or 'memory'))
         if os.environ.get('STEP2_TPIECE_TGT', '0') != '0':
             # off by default: over the suite these targets are noisy in large functions (enemy_strategy 350/350 ->
             # 342/351, battle_fight 334 -> 324 within the budget); turn on for one function (on_status, NSP)
@@ -2599,7 +2722,10 @@ def cmd_solve(a):
             # step-1 moves of the kept kinds, plus priority moves across worklists: under step 2 a priority delta moves the
             # piece over pass ends (the stepping decides where it is served), so a pair in different worklists is sized
             # like a pair in one
+            ptg = {i: r for i, r in tgt_.items() if i >= len(F_.S)}
+            tgt_ = {i: r for i, r in tgt_.items() if i < len(F_.S)}
             out = {m for m in real_moves(F_, st, tgt_, reg, order, nfirst) if m[0] in keep}
+            if ptg: out |= piece_moves(F_, rp, st, ptg, reg, keep)
             dis, inv, pairs = inverse.involved(F_, tgt_, reg, order, nfirst)
             if 'prio' in keep:
                 for x, y, rel, why in pairs:
@@ -2637,6 +2763,11 @@ def cmd_solve(a):
         inv0 = inverse._involved0
         inverse.involved = lambda F_, tgt_, *r, **k: inv0(F_, {i: R for i, R in tgt_.items() if F_.base[i] is not None}, *r, **k)
         res = DS.search(F, tgt, a.beam, a.depth, a.budget)
+        for nm_, rr_ in (('no edit', res['root']), ('best', res['best'])):
+            for k, (lb, R, r, P) in enumerate(rp.pieces):
+                print('  piece target %s (%s): %s -> image %s' % (lb, nm_, rr_[2].get(len(F.S) + k) or 'memory', r or 'memory'))
+        tgt_all = tgt
+        tgt = {i: r for i, r in tgt.items() if i < len(F.S)}
         print(DS.report(F, tgt, res, '%s %s %s: step-2 inverse (deltas %s replayed through the pass ends and re-cuts they '
                         'cause); fe rows %s; %d targets left out (the no-edit stepping misses them)' % (
                             a.addr, unit, sym[:60], a.kinds, f['diff'], len(bad)), realize_on=False))
@@ -2675,7 +2806,7 @@ def cmd_solve(a):
             dben = {i: -F.S[i]['benefit'] for i in st.drop}
             dben.update({i: v for i, v in st.serve.items() if i not in dben})
             M = Step2(tr, s2, dict(E={}, dprio=dict(st.prio), dben=dben, new=[],
-                                   split=[(F.S[i]['label'], tuple(R), P) for i, R, P in st.split],
+                                   split=rp.base_split() + [(F.S[i]['label'], tuple(R), P) for i, R, P in st.split],
                                    block=[(F.S[i]['label'], r) for i, r in st.block], unnote=[(F.S[i]['label'], w) for i, w in st.unnote]))
             if rp.win: P0 = max(P0, rp.win[0])
             last = rp.win[1] if rp.win else 1 << 20
@@ -2921,6 +3052,8 @@ def main():
     v.add_argument('--passes', help='step only this pass window LO-HI (the rest keeps the trace); targets inside it only')
     v.add_argument('--lines', help='targets with a source line in A-B (absolute unit lines); the pass window around them')
     v.add_argument('--force-target', action='store_true', help='keep explicit targets the no-edit replay gets wrong')
+    v.add_argument('--piece', action='append', default=[], help='piece target LABEL:BLOCKS:REG|mem (bf2 r105): cut web LABEL at blocks BLOCKS (LO-HI or a +-list) in the --passes window\'s first pass and want the piece there in REG; repeatable')
+    v.add_argument('--piece-natural', action='store_true', help='--piece without the forced cut: the target is met by a piece the stepping itself cuts from the web over the blocks (prio/drop deltas only)')
     v.add_argument('--target', action='append', default=[], help='explicit target INDEX:REG|mem (INDEX: position in the trace\'s served list; mem keeps the piece out of registers); repeatable or comma list')
     v.add_argument('--sweep', type=int, default=0, help='one solve per window of the wrong targets, windows at most N passes wide (cut at gaps); --budget each')
     v.add_argument('--sweep-from', type=int, default=0, help='--sweep: skip windows that end before this pass')
