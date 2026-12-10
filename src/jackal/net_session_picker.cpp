@@ -232,8 +232,13 @@ int NetSessionPickerWin::initialize(Net *network, char *caption,
 
   tail_.rows_visible_ = rows;
   net_ = network;
-  tail_.client_width_ = width;
+  // WORKAROUND(decl): sg r108: height is stored first. width and height tie at priority 112
+  // (pass 3) and the earlier first use wins the key (reginverse); this order
+  // gives width ebx and height edi, as in the image (0x0063BF5E/0x0063BF76).
+  // The image stores width (0x0063BF9D) before height (0x0063BFA6); this
+  // order swaps those two stores (scheduling rows) for the register rung.
   tail_.client_height_ = height;
+  tail_.client_width_ = width;
   const int margin_x = scale_client_width(10);
   const int margin_y = scale_client_height(10);
   int result = graphic_init(this, 0, 0, width, height, caption, 0x800,
