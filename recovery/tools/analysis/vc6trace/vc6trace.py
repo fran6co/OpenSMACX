@@ -13,7 +13,7 @@ the back end compiles the named function. Output, in the compiler's order: per r
 (number, loop depth, n_b), each candidate's reference weights, the block-end priority updates, then the
 serving order with priority / benefit / references / tie key and the register each candidate received.
 See README.md for the meaning of every column and NOTES.md for the back-end facts behind the hooks."""
-import sys, os, re, json, subprocess, argparse, collections
+import sys, os, re, json, subprocess, argparse, collections, gzip, shutil, time, ctypes
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(HERE))))
 MAIN = os.environ.get('OPENSMACX_MAIN', '/home/fran6co/code/OpenSMACX')
@@ -185,9 +185,84 @@ def write_cfg(path, name, extra=(), build='rtm', log=None):
                 ex = e['expr']; rva = int(e['to'], 16)
             f.write('b %x %s %s %s\n' % (rva, n, fl, ex))
     if dropped: sys.stderr.write('%s: no mapped address for hooks %s (left out)\n' % (build.upper(), ' '.join(sorted(set(dropped)))))
+def open_log(logpath):
+    """a trace log, plain or gzip (stream mode writes <tag>.log.gz; a plain path falls back to its .gz)"""
+    if not logpath.endswith('.gz') and not os.path.exists(logpath) and os.path.exists(logpath + '.gz'): logpath += '.gz'
+    return gzip.open(logpath, 'rt', errors='replace') if logpath.endswith('.gz') else open(logpath, errors='replace')
+
+
+def log_path(logpath):
+    """the existing form of a trace log path (plain, else .gz), or None"""
+    for q in (logpath, logpath + '.gz') if not logpath.endswith('.gz') else (logpath,):
+        if os.path.exists(q): return q
+    return None
+
+
+_FALLOC_PUNCH = 0x01 | 0x02   # FALLOC_FL_KEEP_SIZE | FALLOC_FL_PUNCH_HOLE
+
+
+def _punch(fd, length):
+    try:
+        libc = ctypes.CDLL(None, use_errno=True)
+        libc.fallocate(ctypes.c_int(fd), ctypes.c_int(_FALLOC_PUNCH), ctypes.c_longlong(0), ctypes.c_longlong(length))
+    except Exception: pass
+
+
+def stream_compile(argv, cwd, log, to_pass=None, min_free_gb=4.0):
+    """Stream mode (env VC6TRACE_STREAM=1): run the traced compile while tailing its raw log into <log>.gz.
+    The consumed part of the raw file is freed as it is read (hole punching), so no multi-GB file accumulates.
+    VC6TRACE_TO_PASS=N keeps only the first N weight passes (counted by `B class` lines; later lines are dropped,
+    the compile still runs to the end). The compile is killed if the log's file system drops under min_free_gb
+    (VC6TRACE_MIN_FREE_GB, default 4). Returns (CompletedProcess-like, gz path, note)."""
+    gz = log + '.gz'
+    for q in (log, gz):
+        if os.path.exists(q): os.remove(q)
+    p = subprocess.Popen(argv, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    out = []
+    import threading
+    th = threading.Thread(target=lambda: out.append(p.stdout.read()), daemon=True); th.start()
+    zf = None; fd = None; off = 0; punched = 0; buf = b''; npass = 0; note = ''; last_check = 0
+    CH = 1 << 22; PUNCH = 1 << 28
+    while True:
+        done = p.poll() is not None
+        if fd is None and os.path.exists(log):
+            fd = os.open(log, os.O_RDWR); zf = gzip.open(gz, 'wb', compresslevel=3)
+        got = 0
+        if fd is not None:
+            while True:
+                chunk = os.pread(fd, CH, off)
+                if not chunk: break
+                off += len(chunk); got += len(chunk); buf += chunk
+                lines = buf.split(b'\n'); buf = lines.pop()
+                keep = []
+                for l in lines:
+                    if l.startswith(b'B class '): npass += 1
+                    if to_pass is None or npass <= to_pass: keep.append(l)
+                if keep: zf.write(b'\n'.join(keep) + b'\n')
+                if off - punched >= PUNCH:
+                    _punch(fd, off & ~0xfff); punched = off & ~0xfff
+                if off - last_check >= (1 << 26):
+                    last_check = off
+                    if shutil.disk_usage(os.path.dirname(log)).free < min_free_gb * (1 << 30):
+                        p.kill(); note = 'aborted: under %.1f GB free' % min_free_gb; done = True; break
+        if note: break
+        if done and not got: break
+        if not got: time.sleep(0.05)
+    p.wait(); th.join(5)
+    if zf is not None:
+        if buf and (to_pass is None or npass <= to_pass): zf.write(buf + b'\n')
+        zf.close()
+    if fd is not None: os.close(fd)
+    if os.path.exists(log): os.remove(log)
+    if note: sys.stderr.write('vc6trace stream: %s (log kept to pass %d at %s)\n' % (note, npass, gz))
+    elif to_pass is not None and npass > to_pass: note = 'kept passes 1-%d of %d' % (to_pass, npass)
+    r = subprocess.CompletedProcess(argv, p.returncode, out[0] if out else '', '')
+    return r, (gz if zf is not None else None), note
+
+
 def parse(logpath):
     ev = []
-    for l in open(logpath, errors='replace'):
+    for l in open_log(logpath):
         if l.startswith('R '):   # return of a hook with the r flag: eax at the caller's return address
             p = l.split(); ev.append((p[1] + '.ret', [int(p[2].split('=')[1], 16)] if len(p) > 2 and '=' in p[2] else [None])); continue
         if not l.startswith('B ') or ' esp=' not in l: continue   # (a hook line the debugger printed without registers)
@@ -1188,14 +1263,22 @@ def run_trace(a, S, work, srcpath, tag, extra):
     cfg = '%s/%s.cfg' % (work, tag); log = '%s/%s.log' % (work, tag)
     w = lambda q: 'Z:' + q.replace('/', '\\')
     write_cfg(cfg, name, extra, build, log=w(log) if build == 'vc5' else None)
-    if os.path.exists(log): os.remove(log)
+    for q in (log, log + '.gz'):
+        if os.path.exists(q): os.remove(q)
     if build == 'vc5':   # C2.EXE in its own process: the launcher stands in for it and loads C5TRACE.DLL (../vc5trace)
         lane = os.environ['VC6TRACE_LANE']
         env = dict(os.environ, VC5TRACE=w(cfg), VC5SP3_BIN=TS + '/vc5t/BIN', VC5_PREFIX='%s/.opensmacx/wine/worker-%s' % (MAIN, lane),
                    VC6_PREFIX='%s/.opensmacx/wine/worker-%s' % (MAIN, lane))
         p = subprocess.run([ROOT + '/recovery/environment/vc6-cl'] + cmd, cwd=work, capture_output=True, text=True, env=env)
     else:
-        p = subprocess.run([HERE + '/run.sh', TS, cfg] + cmd, cwd=work, capture_output=True, text=True)
+        if os.environ.get('VC6TRACE_STREAM'):
+            tp = os.environ.get('VC6TRACE_TO_PASS'); mf = float(os.environ.get('VC6TRACE_MIN_FREE_GB', '4'))
+            p, gzlog, note = stream_compile([HERE + '/run.sh', TS, cfg] + cmd, work, log, int(tp) if tp else None, mf)
+            if note: sys.stderr.write('vc6trace stream: %s\n' % note)
+            if gzlog: log = gzlog
+            if note.startswith('aborted'): sys.exit('vc6trace stream: %s' % note)
+        else:
+            p = subprocess.run([HERE + '/run.sh', TS, cfg] + cmd, cwd=work, capture_output=True, text=True)
     msgs = p.stdout + p.stderr
     # compiler warnings (C4715, D4025 ...) are not failures: only a missing log or a real error is
     errs = [l for l in msgs.splitlines() if re.search(r'\b(error|fatal error) [CDL]\d{4}', l)]

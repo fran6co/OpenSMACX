@@ -87,7 +87,7 @@ def refold_events(log):
     """-> (candidates {instruction tuple: dict}, issue groups {tuple: (cycle, n, partner)}, split set)"""
     H = lambda v: int(v, 16) if v and v != '?' else 0
     cand = {}; cur = None; grp = {}; split = set(); cyc = 0
-    for l in open(log, errors='replace'):
+    for l in T.open_log(log):
         if not l.startswith('B ') and not l.startswith('R '): continue
         p = l.split()
         if len(p) < 3: continue

@@ -1,7 +1,10 @@
 """pwlog.py: the re-split's statement records and the per-web placer (BACKEND 75.5, 102.18; 0x1072561a/0x1072588b)
 of one function, for passmodel.perweb_rule (w3i r26).
 
-    uv run python pwlog.py trace LANE UNIT 0xADDR TAG [--src ALT.cpp] [--retrace]   -> l<LANE>/trace/TAG.log, TAG.pw.pkl
+    uv run python pwlog.py trace LANE UNIT 0xADDR TAG [--src ALT.cpp] [--retrace] [--to-pass N] [--min-free-gb G] [--raw]
+                                                                 -> l<LANE>/trace/TAG.log.gz (streamed, raw file freed as read;
+                                                                 --to-pass keeps weight passes 1..N; the compile is killed
+                                                                 under G GB free, default 4; --raw: old plain TAG.log), TAG.pw.pkl
     uv run python pwlog.py check TAG.pw.pkl [--show N]          perweb_rule against every traced placer call
     uv run python pwlog.py runs TAG.pw.pkl TRIGGER WEB [LO HI]   passmodel.run_start on WEB at TRIGGER's re-split: its
                                                                  pieces, the uses that start a run and the edge reloads
@@ -76,7 +79,7 @@ def regs(vals):
 def run(lane, unit, addr, tag, src=None, retrace=False):
     S = MAIN + '/.opensmacx/work/vc6trace/l%s' % lane
     work = S + '/trace'; log = work + '/' + tag + '.log'
-    if retrace or not os.path.exists(log):
+    if retrace or not T.log_path(log):
         os.environ['VC6TRACE_LANE'] = str(lane)
         mp = dict(json.load(open(HERE + '/../vc6trace/sp3_map.json')))
         mp.setdefault('hooks', {}); mp['hooks'].update({'%x' % k: '%x' % v for k, v in SP3D.items()})
@@ -88,9 +91,9 @@ def run(lane, unit, addr, tag, src=None, retrace=False):
         for h in [h for h in resplit.MARKER_HOOKS if h.split()[0] not in mine] + HOOKS:
             n, rva, fl, ex = (h.split(' ', 3) + [''])[:4]; extra.append((n, int(rva, 16), fl, ex))
         cwd = os.getcwd(); os.chdir(W)
-        T.run_trace(a, S, work, os.path.abspath(src) if src else None, tag, extra)
-        os.chdir(cwd)
-    return log
+        try: T.run_trace(a, S, work, os.path.abspath(src) if src else None, tag, extra)
+        finally: os.chdir(cwd)
+    return T.log_path(log) or log
 
 
 def opnodes(v):
@@ -252,9 +255,14 @@ if __name__ == '__main__':
     if cmd == 'trace':
         lane, unit, addr, tag = sys.argv[2:6]
         src = sys.argv[sys.argv.index('--src') + 1] if '--src' in sys.argv else None
+        # Stream mode by default: the raw log is tailed into <tag>.log.gz and freed as it is read (vc6trace
+        # stream_compile); --to-pass N keeps weight passes 1..N only; --raw keeps the old plain log.
+        if '--raw' not in sys.argv: os.environ['VC6TRACE_STREAM'] = '1'
+        if '--to-pass' in sys.argv: os.environ['VC6TRACE_TO_PASS'] = sys.argv[sys.argv.index('--to-pass') + 1]
+        if '--min-free-gb' in sys.argv: os.environ['VC6TRACE_MIN_FREE_GB'] = sys.argv[sys.argv.index('--min-free-gb') + 1]
         log = run(lane, unit, addr, tag, src, '--retrace' in sys.argv)
         d = parse(log); d['col'] = resplit.collect(log, order=True)
-        pickle.dump(d, open(log[:-4] + '.pw.pkl', 'wb'))
+        pickle.dump(d, open(re.sub(r'\.log(\.gz)?$', '', log) + '.pw.pkl', 'wb'))
         print('%s: %d serves, %d re-splits, %d per-web placer calls' % (log, len(d['serves']), sum(s['split'] for s in d['serves']), sum(len(s['pw']) for s in d['serves'])))
     elif cmd == 'check':
         c = check(pickle.load(open(sys.argv[2], 'rb')), int(sys.argv[sys.argv.index('--show') + 1]) if '--show' in sys.argv else 5)
