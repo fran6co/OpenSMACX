@@ -3117,7 +3117,10 @@ void BaseWin::draw_expenses(int update_mode) {
     RECT tile;
     RECT line;
     int count;  // the nutrient cost, then the bar counters
-    int unit;
+    // A float, converted at each use: the Mac twin keeps it in f31 for the whole function
+    // and converts it per use (fctiwz at 0x7A164, 0x7A6DC and before each bar loop). VC6
+    // keeps one __ftol (0x412DA4) and copies its result for unit * span (0x412DB3).
+    float unit;
     int v;
     int eq_x;
     int i;
@@ -3163,10 +3166,10 @@ void BaseWin::draw_expenses(int update_mode) {
 
     total = max(ABS(energy) + energy_cost,
                max(ABS(mineral) + mineral_cost, ABS(nutrient) + count));
-    unit = (int)max(1.0f, min(5.0f, 194.0f / total));
-    span = 194 / unit + 1;
+    unit = max(1.0f, min(5.0f, 194.0f / total));
+    span = 194 / (int)unit + 1;
     // WORKAROUND(decl): variable reuse; Mac twin inconclusive (per-live-range registers), site-checked
-    total = unit * span;
+    total = (int)unit * span;
 
     line.left = 169;
     line.top = 263;
@@ -3248,50 +3251,50 @@ void BaseWin::draw_expenses(int update_mode) {
     space();
     line.left = Buffer::write_l(StringTemp, &line);
     StringTemp[0] = 0;
-    int bar = max(1, unit - 1);
+    int bar = max(1, (int)unit - 1);
     set_rectangle_dimensions(&tile, line.left, (line.bottom - line.top - font.pixel_height()) / 2 + line.top, bar, font.pixel_height());
     count = 0;
     if (nutrient > 0) {
         for (i = 0; i < nutrient_cons; i++) {
             Buffer::tile(&sprites3_[0], tile.left, tile.top, tile.left, tile.top,
                          tile.right - tile.left, rect_height(&tile));
-            tile.left += unit;
-            tile.right += unit;
+            tile.left += (int)unit;
+            tile.right += (int)unit;
             count++;
         }
         for (i = 0; i < span - nutrient - nutrient_cons; i++) {
             fill(&tile, 0xF0);
-            tile.left += unit;
-            tile.right += unit;
+            tile.left += (int)unit;
+            tile.right += (int)unit;
             count++;
         }
         for (i = 0; i < nutrient; i++) {
             Buffer::tile(&sprites3_[1], tile.left, tile.top, tile.left, tile.top,
                          tile.right - tile.left, tile.bottom - tile.top);
-            tile.left += unit;
-            tile.right += unit;
+            tile.left += (int)unit;
+            tile.right += (int)unit;
             count++;
         }
     } else {
         for (i = 0; i < nutrient_cons; i++) {
             Buffer::tile(&sprites3_[0], tile.left, tile.top, tile.left, tile.top,
                          tile.right - tile.left, tile.bottom - tile.top);
-            tile.left += unit;
-            tile.right += unit;
+            tile.left += (int)unit;
+            tile.right += (int)unit;
             count++;
         }
         for (i = 0; i < ABS(nutrient); i++) {
             Buffer::tile(&sprite5_, tile.left, tile.top, tile.left, tile.top,
                          tile.right - tile.left, tile.bottom - tile.top);
-            tile.left += unit;
-            tile.right += unit;
+            tile.left += (int)unit;
+            tile.right += (int)unit;
             count++;
         }
     }
     for (i = count; i < span; i++) {
         fill(&tile, 0xF0);
-        tile.left += unit;
-        tile.right += unit;
+        tile.left += (int)unit;
+        tile.right += (int)unit;
     }
     line.left += total;
     StringTemp[0] = 0;
@@ -3396,27 +3399,27 @@ void BaseWin::draw_expenses(int update_mode) {
     Buffer::set_text_color(TextColourTable[94], TextColourTable[95], 1, 1);
     line.left = Buffer::write_l(StringTemp, &line);
     StringTemp[0] = 0;
-    set_rectangle_dimensions(&tile, line.left, (line.bottom - line.top - font.pixel_height()) / 2 + line.top, max(1, unit - 1), font.pixel_height());
+    set_rectangle_dimensions(&tile, line.left, (line.bottom - line.top - font.pixel_height()) / 2 + line.top, max(1, (int)unit - 1), font.pixel_height());
     count = 0;
     if (mineral > 0) {
         for (i = 0; i < mineral_cons; i++) {
             Buffer::tile(&sprites2_[0], tile.left, tile.top, tile.left, tile.top,
                          tile.right - tile.left, tile.bottom - tile.top);
-            tile.left += unit;
-            tile.right += unit;
+            tile.left += (int)unit;
+            tile.right += (int)unit;
             count++;
         }
         for (i = 0; i < span - mineral - mineral_cons; i++) {
             fill(&tile, 0xF0);
-            tile.left += unit;
-            tile.right += unit;
+            tile.left += (int)unit;
+            tile.right += (int)unit;
             count++;
         }
         for (i = 0; i < mineral; i++) {
             Buffer::tile(&sprites2_[1], tile.left, tile.top, tile.left, tile.top,
                          tile.right - tile.left, tile.bottom - tile.top);
-            tile.left += unit;
-            tile.right += unit;
+            tile.left += (int)unit;
+            tile.right += (int)unit;
             count++;
         }
     } else {
@@ -3426,22 +3429,22 @@ void BaseWin::draw_expenses(int update_mode) {
         for (i = 0; i < mineral_cons; i++) {
             Buffer::tile(&sprites2_[0], tile.left, tile.top, tile.left, tile.top,
                          tile.right - tile.left, tile.bottom - tile.top);
-            tile.left += unit;
-            tile.right += unit;
+            tile.left += (int)unit;
+            tile.right += (int)unit;
             count++;
         }
         for (i = 0; i < ABS(mineral); i++) {
             Buffer::tile(&sprite5_, tile.left, tile.top, tile.left, tile.top,
                          tile.right - tile.left, tile.bottom - tile.top);
-            tile.left += unit;
-            tile.right += unit;
+            tile.left += (int)unit;
+            tile.right += (int)unit;
             count++;
         }
     }
     for (i = count; i < span; i++) {
         fill(&tile, 0xF0);
-        tile.left += unit;
-        tile.right += unit;
+        tile.left += (int)unit;
+        tile.right += (int)unit;
     }
     line.left += total;
     StringTemp[0] = 0;
@@ -3552,27 +3555,27 @@ void BaseWin::draw_expenses(int update_mode) {
     space();
     line.left = Buffer::write_l(StringTemp, &line);
     StringTemp[0] = 0;
-    set_rectangle_dimensions(&tile, line.left, (line.bottom - line.top - font.pixel_height()) / 2 + line.top, max(1, unit - 1), font.pixel_height());
+    set_rectangle_dimensions(&tile, line.left, (line.bottom - line.top - font.pixel_height()) / 2 + line.top, max(1, (int)unit - 1), font.pixel_height());
     count = 0;
     if (energy >= 0) {
         for (i = 0; i < energy_ineff; i++) {
             Buffer::tile(&sprite5_, tile.left, tile.top, tile.left, tile.top,
                          tile.right - tile.left, tile.bottom - tile.top);
-            tile.left += unit;
-            tile.right += unit;
+            tile.left += (int)unit;
+            tile.right += (int)unit;
             count++;
         }
         for (i = 0; i < span - energy - energy_ineff; i++) {
             fill(&tile, 0xF0);
-            tile.left += unit;
-            tile.right += unit;
+            tile.left += (int)unit;
+            tile.right += (int)unit;
             count++;
         }
         for (i = 0; i < energy; i++) {
             Buffer::tile(&sprites1_[1], tile.left, tile.top, tile.left, tile.top,
                          tile.right - tile.left, tile.bottom - tile.top);
-            tile.left += unit;
-            tile.right += unit;
+            tile.left += (int)unit;
+            tile.right += (int)unit;
             count++;
         }
     } else {
@@ -3580,22 +3583,22 @@ void BaseWin::draw_expenses(int update_mode) {
         for (i = 0; i < energy_ineff; i++) {
             Buffer::tile(&sprite5_, tile.left, tile.top, tile.left, tile.top,
                          tile.right - tile.left, tile.bottom - tile.top);
-            tile.left += unit;
-            tile.right += unit;
+            tile.left += (int)unit;
+            tile.right += (int)unit;
             count++;
         }
         for (i = 0; i < ABS(energy); i++) {
             Buffer::tile(&sprite5_, tile.left, tile.top, tile.left, tile.top,
                          tile.right - tile.left, tile.bottom - tile.top);
-            tile.left += unit;
-            tile.right += unit;
+            tile.left += (int)unit;
+            tile.right += (int)unit;
             count++;
         }
     }
     for (i = count; i < span; i++) {
         fill(&tile, 0xF0);
-        tile.left += unit;
-        tile.right += unit;
+        tile.left += (int)unit;
+        tile.right += (int)unit;
     }
     line.left += total;
     eq_x = line.left;
@@ -4630,10 +4633,10 @@ setup:
                     parse_num(2, BaseCurrent->minerals_accumulated - proposed);
 
                     StringTemp[0] = 0;
-                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG64111 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG64154 0x00417040
                     strcat(StringTemp, "RETOOLPENALTY");
                     say_num(Rules.retool_strictness);
-                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG64113 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG64156 0x00417040
                     if (Rules.retool_exemption != 0) strcat(StringTemp, "A");
 
                     popup.start(PopupStartCaption, StringTemp, -1, 0, 0, 0);
@@ -4672,7 +4675,7 @@ setup:
             }
         }
 
-        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG64133 0x00417040
+        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG64176 0x00417040
         log_say("BASE: changed production", BaseIDCurrentSelected, a1,
                 BaseCurrent->queue_production_id[a1]);
         if (a1 == 0) {
@@ -5008,7 +5011,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64290 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64333 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;

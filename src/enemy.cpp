@@ -1347,8 +1347,8 @@ void __cdecl enemy_strategy(int faction_id) {
                 retreat = 1;
             }
             if (Vehs[veh_id].order == 2 && !retreat && base_who(x_40, y) >= 0) {
-                int artifacts = stack_check(veh_id, 2, 12, -1, -1);
-                if (stack_check(veh_id, 1, -1, -1, -1) - artifacts <= 1) {
+                // One expression, as the Mac twin 0x1bba4-0x1bbc4 (stack_check(1) first, no local).
+                if (stack_check(veh_id, 1, -1, -1, -1) - stack_check(veh_id, 2, 12, -1, -1) <= 1) {
                     continue;
                 }
                 if (plan == 2 || plan == 3 || plan == 1) {
@@ -3654,15 +3654,12 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                 odds = compute_odds(odds, faction_id, veh_id, unit_id, -2);
                 if (base_who(Vehs[unit_id].x, Vehs[unit_id].y) >= 0) {
                     if (VehPrototypes[Vehs[veh_id].proto_id].plan) {
-                        int artifacts = stack_check(unit_id, 0x13, -1, -1, -1);
-                        if (stack_check(unit_id, 1, -1, -1, -1) - artifacts != 1) {
+                        // One expression, as the Mac twin (0x21544-0x21580: both results in registers, no
+                        // local): VC6 calls the 0x13 count first and spills it as a temporary (image
+                        // 0x56983F `mov edx,eax` / [ebp-0x44], reload ecx), with unit_id in ebx for both.
+                        if (stack_check(unit_id, 1, -1, -1, -1) - stack_check(unit_id, 0x13, -1, -1, -1) != 1) {
                             odds /= 2;
                         }
-                        // WORKAROUND(volatile): a dead out-of-line call keeps `artifacts` address-taken
-                        // (dx addrdead lever, BACKEND 163) and emits no code; with it this function's rows
-                        // go from 166 to 161 with no new difference (0x5697F8..0x56986C, `add edi, edi` /
-                        // `imul edi` take the image's registers). Found by es r97 escdeck sweep.
-                        if (0) memset(&artifacts, 0, 0);
                     } else {
                         continue;
                     }
@@ -3867,8 +3864,8 @@ base_attack:
                 if (base_who(Vehs[target].x, Vehs[target].y) < 0) {
                     odds /= 2;
                 } else {
-                    int artifacts = stack_check(target, 0x13, -1, -1, -1);
-                    if (stack_check(target, 1, -1, -1, -1) - artifacts != 1) {
+                    // One expression, as the Mac twin 0x21f04-0x21f24 (stack_check(1) first, no local).
+                    if (stack_check(target, 1, -1, -1, -1) - stack_check(target, 0x13, -1, -1, -1) != 1) {
                         odds /= 2;
                     }
                 }

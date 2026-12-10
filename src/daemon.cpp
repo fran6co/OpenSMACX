@@ -3381,57 +3381,6 @@ static union {
     RulesSocialCategory social_category[MaxSocialCatNum];
 } NetDaemonRulesSyncStaging;
 
-// WORKAROUND(decl): synch's post-loop edge blocks hold faction1/faction2 loads in an
-// order set by their piece ids, which follow the unit symbol counter (BACKEND 21, 90.3).
-// Pads swept with padany.py (w2b r72, 2026-12-03): 44 gives the image's two edge blocks
-// and faction homes (262 -> 256 rows); every other marker of the unit is fe-exact at
-// every count 0..63 (unitpad --at 0x00532E00).
-// CANARY-PADS: function SynchDeclFnPad
-void SynchDeclFnPad0();
-void SynchDeclFnPad1();
-void SynchDeclFnPad2();
-void SynchDeclFnPad3();
-void SynchDeclFnPad4();
-void SynchDeclFnPad5();
-void SynchDeclFnPad6();
-void SynchDeclFnPad7();
-void SynchDeclFnPad8();
-void SynchDeclFnPad9();
-void SynchDeclFnPad10();
-void SynchDeclFnPad11();
-void SynchDeclFnPad12();
-void SynchDeclFnPad13();
-void SynchDeclFnPad14();
-void SynchDeclFnPad15();
-void SynchDeclFnPad16();
-void SynchDeclFnPad17();
-void SynchDeclFnPad18();
-void SynchDeclFnPad19();
-void SynchDeclFnPad20();
-void SynchDeclFnPad21();
-void SynchDeclFnPad22();
-void SynchDeclFnPad23();
-void SynchDeclFnPad24();
-void SynchDeclFnPad25();
-void SynchDeclFnPad26();
-void SynchDeclFnPad27();
-void SynchDeclFnPad28();
-void SynchDeclFnPad29();
-void SynchDeclFnPad30();
-void SynchDeclFnPad31();
-void SynchDeclFnPad32();
-void SynchDeclFnPad33();
-void SynchDeclFnPad34();
-void SynchDeclFnPad35();
-void SynchDeclFnPad36();
-void SynchDeclFnPad37();
-void SynchDeclFnPad38();
-void SynchDeclFnPad39();
-void SynchDeclFnPad40();
-void SynchDeclFnPad41();
-void SynchDeclFnPad42();
-void SynchDeclFnPad43();
-
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00532E00 0x0053412C 0x005341D4 0x00532E4E
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00532E00 0x005341D4 0x0053420C 0x005331E5
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00532E00 0x0053420C 0x005342B4 0x0053344D
@@ -4243,9 +4192,10 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
     // w2b r68-r72: the image enters this chain through two edge blocks (loop exit
     // 0x00533F78: opcode, faction2, faction1; zero-trip stub 0x00533F95: faction1,
     // faction2, opcode; jmp 0x00533F82). Their load order follows the faction
-    // pieces' ids, which follow the unit symbol counter; the SynchDeclFnPad block
-    // above gives both blocks and the faction homes (BACKEND 90.3). faction1 = a2
-    // must stay first in case 0x16: it wins eax by the tie key (90.2).
+    // pieces' ids, which follow the unit symbol counter (BACKEND 90.3). With the
+    // current body the unpadded counter gives both orders (sg r26: the 44-pad
+    // SynchDeclFnPad stand-in, tuned at w2b r72, now reverses the loop exit).
+    // faction1 = a2 must stay first in case 0x16: it wins eax by the tie key (90.2).
     if (opcode == 0) {
         prefs_use();
     } else if (opcode == 0x02) {
@@ -4355,13 +4305,6 @@ int NetDaemon::fixup_message(char * message) {
 }
 
 
-// WORKAROUND(inline): call-wrapping inline level around the PROJECT log_say
-// (vc6alloc search, swrap probe); the original helper is unknown. table_text
-// runs inside it (w2d r93, BACKEND 90.24): the image pushes related_id,
-// payload_14_ and the faction before the table_text call (0x53778E-0x5377A8),
-// and keeps related_id in +8 and the facility pointer in +0xc.
-template <class T0, class T1, class T2, class T3, class T4>
-inline void process_message_log_say(T0 p0, T1 p1, T2 p2, T3 p3, T4 p4) { log_say(p0, table_text(p1), p2, p3, p4); }
 // ORIGINAL: 0x00534400 ?process_message@NetDaemon@@QAEXPADKH@Z 0x00534400-0x005388B9;0x0065E0C2-0x0065E442 FILE
 // Historical seed status: the following TRIED describes the superseded
 // first-band-only body, not the dispatch arms now implemented below.
@@ -4613,14 +4556,23 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         // 0x0053780E lea r,[r+r*2+0xD2]; MATCHING_GUIDE 3.4).
         const int project_facility = FacilitySPStart + project_id;
         RulesFacility *project = &Facility[project_facility];
-        // The log line indexes Facility and re-reads payload_18_ itself (w2e
-        // r95, BACKEND 90.26): the image builds the pointer as lea eax,[edx+F]
-        // from the idx*48 temporary (0x537781-0x537792). Either one alone
-        // (`project->name`, or `related_id` as the last argument) serves the
-        // ack loop's mask byte in cl (case 0x2213, 0x535E1D), which the image
-        // re-reads per record.
-        process_message_log_say("Received PROJECT", Facility[project_facility].name,
-                                project_faction, packet->payload_14_, packet->payload_18_);
+        // The log line indexes Facility itself (w2e r95, BACKEND 90.26): the
+        // image builds the pointer as lea eax,[edx+F] from the idx*48
+        // temporary (0x537781-0x537792); `project->name` holds it instead.
+        // StringTable.get at the call, related_id last, as the Mac twin
+        // (process_message cebb0-cebf4: Strings::get, then log_say with r13):
+        // the image pushes related_id, payload_14_ and the faction, then sets
+        // ecx and loads the name (0x53778E-0x5377A8).
+        log_say("Received PROJECT", StringTable.get(Facility[project_facility].name),
+                project_faction, packet->payload_14_, related_id);
+        {
+            // WORKAROUND(decl): two dead locals stand in for the value and
+            // symbol numbers the removed call wrapper gave: the case 0x2301
+            // mask tests' `test eax,edx` order (0x5380B7, 0x538152) and the
+            // vtordisp stores' operand order (0x5384C8, 0x5384D7). 2-24 work.
+            int number_pad0 = 0;
+            int number_pad1 = 1;
+        }
         if (project_faction == ConsoleGlobal.faction_id_) {
             break;
         }
