@@ -3405,8 +3405,12 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                     int base_id = base_at(Vehs[i].x, Vehs[i].y);
                     close = 0;
                     int near_base;
-                    if (Vehs[i].order == 0x15 && is_ocean(Vehs[i].x, Vehs[i].y)
-                        && (near_base = base_find(Vehs[i].x, Vehs[i].y, faction_id)) >= 0
+                    // The vehicle's y goes through the named local y (here and at the three
+                    // unit_id sites below): the image multiplies `mov eax,[MapLongitude];
+                    // imul eax,y` at 0x5689B6/0x569476/0x56961D/0x5699DD, the form of a named
+                    // local passed to the inline (MATCHING_GUIDE 3.4, mulorder/inl.py).
+                    if (Vehs[i].order == 0x15 && is_ocean(Vehs[i].x, y = Vehs[i].y)
+                        && (near_base = base_find(Vehs[i].x, y, faction_id)) >= 0
                         && cursor_dist(Vehs[i].x, Vehs[i].y, Bases[near_base].x, Bases[near_base].y) <= 2) {
                         close = 1;
                     } else if ((Vehs[i].faction_id != faction_id || (Vehs[i].flags & 0x440) == 0x440)
@@ -3582,8 +3586,8 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
             if (faction_id == Vehs[unit_id].faction_id) {
                 if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_AIR_SUPERIORITY
                     && Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range != 1
-                    && base_who(Vehs[unit_id].x, Vehs[unit_id].y) < 0
-                    && !(map_loc(Vehs[unit_id].x, Vehs[unit_id].y)->bit & 0x40000)
+                    && base_who(Vehs[unit_id].x, y = Vehs[unit_id].y) < 0
+                    && !(map_loc(Vehs[unit_id].x, y)->bit & 0x40000)
                     && !stack_check(unit_id, 6, 0x80, -1, -1)
                     && !veh_moves(unit_id)
                     && !stack_check(unit_id, 2, PLAN_AIR_SUPERIORITY, -1, -1)
@@ -3609,8 +3613,8 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
             }
             close = 0;
             int near_base;
-            if (Vehs[unit_id].order == 0x15 && is_ocean(Vehs[unit_id].x, Vehs[unit_id].y)
-                && (near_base = base_find(Vehs[unit_id].x, Vehs[unit_id].y, faction_id)) >= 0
+            if (Vehs[unit_id].order == 0x15 && is_ocean(Vehs[unit_id].x, y = Vehs[unit_id].y)
+                && (near_base = base_find(Vehs[unit_id].x, y, faction_id)) >= 0
                 && cursor_dist(Vehs[unit_id].x, Vehs[unit_id].y, Bases[near_base].x, Bases[near_base].y) <= 2) {
                 close = 1;
             } else if ((Vehs[unit_id].faction_id != faction_id || (Vehs[unit_id].flags & 0x440) == 0x440)
@@ -3676,8 +3680,8 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
             }
             if ((Vehs[veh_id].state & 0x200)
                 && Vehs[veh_id].order_auto_type == ORDERA_AUTOMATE_AIR_DEFENSE) {
-                if (is_ocean(Vehs[unit_id].x, Vehs[unit_id].y)) {
-                    base_find(Vehs[unit_id].x, Vehs[unit_id].y, faction_id);
+                if (is_ocean(Vehs[unit_id].x, y = Vehs[unit_id].y)) {
+                    base_find(Vehs[unit_id].x, y, faction_id);
                     if (BaseFindDist > 2) {
                         continue;
                     }

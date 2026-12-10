@@ -3324,7 +3324,10 @@ L_50835D:
                 battle_compute(veh_id, def_id, &att_strength, &def_strength, 1);
                 int denom = range(Rules.artillery_dmg_denom * def_strength, 1, 9999999);   // ecx
                 int dmg_max = range(Rules.artillery_dmg_num * att_strength / denom + 1, 1, 999);   // esi
-                move_charge = rnd(dmg_max, "BATTLEDAMAGE");   // edi, then ebx
+                // a separate roll, copied into move_charge at the loop: the image keeps the roll in edi, copies it
+                // (`mov ebx,edi` 0x50876F) and tests the roll itself for the loop entry; the Mac twin has the same
+                // copy (`mr r27,r16` 0x92984) and adds the loop variable, not the roll, to dmg_incurred
+                int roll = rnd(dmg_max, "BATTLEDAMAGE");   // edi
                 // 0x50864B .. 0x50876A: never take the unit below `keep`
                 int keep;   // esi
                 if (!(base_id < 0 && !(map_loc(target_x, target_y)->bit & BIT_BUNKER))) {
@@ -3345,7 +3348,7 @@ L_50835D:
                 // 0x50876A: each arm divides; VC6 tail-merges only the division (the image's
                 // arms end in `add 0x63; mov ecx,eax; jmp`), and the Mac twin divides in both
                 // 0x50876F
-                for (; move_charge > 0; move_charge--) {
+                for (move_charge = roll; move_charge > 0; move_charge--) {
                     if (veh_health(def_id) - move_charge >= keep) {   // 0x5087B5 calls range
                         break;
                     }

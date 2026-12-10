@@ -2080,7 +2080,8 @@ L_599154:
                             }
 
                             // 59985a: an AI transport out of moves at sea sets a transport goal.
-                            if (!(static_cast<uint8_t>(1 << faction)
+                            // The shift is 32-bit in the image (0x59985A `mov eax,1; shl eax,cl`): no uint8_t cast.
+                            if (!((1 << faction)
                                   & GameDataStateStorage.fields_.lock_masks_.human_mask_)
                                     && VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_NAVAL_TRANSPORT
                                     && is_ocean(dest_x, dest_y)

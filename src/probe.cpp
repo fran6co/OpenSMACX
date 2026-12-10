@@ -431,6 +431,10 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
     // cost and the stolen energy: the image keeps them in one frame slot.
     int cost;
     Popup popup;
+    // WORKAROUND(decl): 8 dead defs shift the function's local counter (MATCHING_GUIDE 3.4
+    // ksweep); with val inlined at L991 they keep the 0x5A27AB/0x5A27B3 reload blocks apart
+    // (no pad: VC6 merges them, jt 9). nm4 r105 pad sweep K=0..31: K=8 398 rows, jt 8.
+    int ksw0 = 0; int ksw1 = 0; int ksw2 = 0; int ksw3 = 0; int ksw4 = 0; int ksw5 = 0; int ksw6 = 0; int ksw7 = 0;
     int local_58 = 0;
     int local_4c = 0;
     int is_alien = 0;
@@ -988,8 +992,9 @@ L_59fb64:
             }
             for (int i = 0; i < Players[faction].faction_bonus_count; i++) {
                 if (Players[faction].faction_bonus_id[i] == RULE_PROBECOST) {
-                    int val = Players[faction].faction_bonus_val1[i];
-                    cost = cost * val / 100;
+                    // The bonus value is read in place: the image folds it into the multiply
+                    // (0x5A1720 `imul esi,dword ptr [ecx]`), no named val.
+                    cost = cost * Players[faction].faction_bonus_val1[i] / 100;
                 }
             }
             if (has_project(SP_NETHACK_TERMINUS, faction)) {
