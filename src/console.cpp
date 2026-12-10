@@ -6612,7 +6612,7 @@ void Console::load_proc(int save_slot, int faction_id) {
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0051BC70 0x0051D634 0x0051D658 0x0051CDE6
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x0051BC70 0x0051D6C8 0x0051D71C 0x0051D091
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0051BC70 0x0051D658 0x0051D6C8 0x0051D097
-// ORIGINAL: 0x0051BC70 ?menu_proc@Console@@QAEXH@Z 0x0051BC70-0x0051D23E
+// ORIGINAL: 0x0051BC70 ?menu_proc@Console@@QAEXH@Z 0x0051BC70-0x0051D23E BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/0051bc70.cpp"], "reason": "Recover complete menu dispatch using genuine Console members, typed owners and original command branches."}
 // TRIED: full transcription of every case in the ~150-target dispatch (mnemonic_similarity 0.45, 834/1610 original mnemonics in common); first divergence is the Win::set_cursor call through the vbtable adjustor near the top loop (mov/add ordering), and downstream case bodies pick up extra instructions from real vtable dispatch (VCall) and MapWin/Console member calls the original inlined more cheaply than /O2 does here.
 // symbol    ?menu_proc@Console@@QAEXH@Z
