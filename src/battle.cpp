@@ -2826,12 +2826,10 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
         allow_interceptor &&
         (NetDaemonNet.action_mode_ & 2)) {
         // 0x506CD8: the faction is formed before att_faction is loaded (a value
-        // stored to a local first). Not def_faction: one name for both roles packs
-        // intercepted at -0x38. Reusing base_id (dead here) gives the image's -0x34
-        // (cm r10 merge deck; a separate atk_step also gave -0x38).
-        // WORKAROUND(decl): variable reuse; Mac twin inconclusive (per-live-range registers), site-checked
-        base_id = Vehs[target_veh].faction_id;
-        intercepted = interceptor(base_id, att_faction,
+        // stored to a local first; it stays in eax). A block-local name now gives
+        // the same code as the old base_id reuse (em r18).
+        int target_faction = Vehs[target_veh].faction_id;
+        intercepted = interceptor(target_faction, att_faction,
                                   target_x, target_y);
     }
 

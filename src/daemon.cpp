@@ -3763,16 +3763,26 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
                 i = total - 1;
             }
         } else {
-            if (!(i == total - 1 && remainder)) {
+            // The full-chunk arm is written twice (gt2 r140): VC6 allocates both
+            // copies, so i gets the extra costed references (pass-5 priority
+            // 20 -> 36) and is served esi before the pass-13 re-split, as in the
+            // image loop head 0x53337C-0x533409. Tail merging after allocation
+            // then folds the two copies into one (image 0x533427).
+            if (i == total - 1) {
+                if (remainder) {
+                    if (total == 1) {
+                        src = 0;
+                    } else {
+                        src = reinterpret_cast<char *>(total * 0x800 - 0x800);
+                    }
+                    size = remainder;
+                } else {
+                    src = reinterpret_cast<char *>(i * 0x800);
+                    size = 0x800;
+                }
+            } else {
                 src = reinterpret_cast<char *>(i * 0x800);
                 size = 0x800;
-            } else {
-                if (total == 1) {
-                    src = 0;
-                } else {
-                    src = reinterpret_cast<char *>(total * 0x800 - 0x800);
-                }
-                size = remainder;
             }
         }
 

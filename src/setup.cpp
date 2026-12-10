@@ -1127,12 +1127,6 @@ int __cdecl setup_player(int faction, int conqueror, int retry) {
         _itoa(duplicate + 1, number, 10);
         strcat(Players[faction].formal_name_faction, number);
     }
-    // WORKAROUND(decl): a dead store numbers a web before the base/vehicle loop counters (was `region = 0;`,
-    // idorder decl* _region, fe 89 -> 88; on `duplicate` it is 66 with the same effect and gates clean, cm r7). It moves
-    // the vehicle-scan exit reloads: ebx then edi as at 0x5B1ADD/0x5B1AE3, with both skip jumps
-    // (0x5B19EF, 0x5B1A03) landing past them (idorder decl* _region, cost 14). Costs the operand order of
-    // `separation * MapAreaSqRoot` (0x5B1BB1). fe 89 -> 88.
-    duplicate = 0;
     for (int base = GameDataStateStorage.fields_.base_current_count_ - 1; base >= 0; --base)
         if (Bases[base].faction_id_current == faction) base_kill(base);
     for (int vehicle = GameDataStateStorage.fields_.vehicle_current_count_ - 1; vehicle >= 0; --vehicle)

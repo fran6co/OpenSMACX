@@ -2094,10 +2094,6 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
     int blemishes = range(PlayersData[faction].integrity_blemishes
         - PlayersData[faction].diplo_favors[other], 0, 99);
     DiploScratchFA78 = blemishes;
-    // WORKAROUND(decl): function-scope `other_bases` with a dead zero store (the
-    // dslevers deadzero recipe, ap r90): diplomacy_check 182 -> 179 fe rows, the
-    // 0x53C132 jcc and the 0x53C239 reload land; without `= 0` it stays 182.
-    int other_bases = 0;
     int ideology = 0;
     int category = Players[other].soc_ideology_category[0];
     if (category >= 0 && Players[other].soc_ideology_model[0]
@@ -2262,7 +2258,7 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
             }
         }
         int faction_bases = PlayersData[faction].region_total_bases[region];
-        other_bases = PlayersData[other].region_total_bases[region];
+        int other_bases = PlayersData[other].region_total_bases[region];
         int faction_vehicles = PlayersData[faction].region_total_combat_vehs[region];
         int other_vehicles = PlayersData[other].region_total_combat_vehs[region];
         if ((!faction_vehicles && !faction_bases) || (!other_vehicles && !other_bases)) {

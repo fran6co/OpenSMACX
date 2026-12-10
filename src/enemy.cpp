@@ -3143,10 +3143,6 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
     // multiplies `mov eax,[MapLongitude]; imul eax,y` at 0x568162, 0x568581, 0x568644 and 0x5691D4,
     // the order of a local numbered below 31 (MATCHING_GUIDE 3.4); as block-locals they print y first.
     int y;
-    // WORKAROUND(decl): two dead definitions keep the unit's local count; without them the explore
-    // wrap x stores into val2 in each wrap arm (0x567BFC); 0-1 or 4+ such defs move it (147-151 fe rows).
-    int count_pad0 = 0;
-    int count_pad1 = 0;
     if (!Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range) {
         return_range = speed(veh_id, 0) * 6;
         strike_range = return_range;
@@ -3613,9 +3609,7 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                     && ((Chassis[VehPrototypes[Vehs[unit_id].proto_id].chassis_id].triad == TRIAD_AIR
                          && VehPrototypes[Vehs[unit_id].proto_id].plan != PLAN_AIR_SUPERIORITY)
                         || VehPrototypes[Vehs[unit_id].proto_id].plan == 7)) {
-                    // WORKAROUND(decl): named call argument for `*a4`; standin.py C axis.
-                    int standin_c44 = *a4;
-                    int dist = cursor_dist(standin_c44, *a5, Vehs[unit_id].x, Vehs[unit_id].y);
+                    int dist = cursor_dist(*a4, *a5, Vehs[unit_id].x, Vehs[unit_id].y);
                     int cost = dist * 2 + 1;
                     if (speed(veh_id, 0) / Rules.move_rate_roads < dist) {
                         cost <<= 2;

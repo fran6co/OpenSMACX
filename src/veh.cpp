@@ -2593,9 +2593,6 @@ void __cdecl consider_designs(int faction_id) {
         }
         weapon = weapon_budget(faction_id, (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id)) ? 99 : budget, 0);
         int offense = Weapon[weapon].offense_rating;
-        // WORKAROUND(volatile): slot-weight stand-in (sg r3): weapon's group outweighs armor's
-        // (image [ebp-0xC] weapon, [ebp-0x10] armor; ours had them swapped, 32 < 34).
-        (void)*(volatile int *)&weapon;
         int limit = armor * reactor_power * 4 / offense;
         if (limit < 2 || offense < 2) {
             offense = 2;
@@ -2698,11 +2695,6 @@ void __cdecl consider_designs(int faction_id) {
                     faster = true;
                 }
             }
-            // WORKAROUND(volatile): slot-weight stand-in (sg r3): faster leaves [ebp-0xC] so the
-            // inlined armor_budget scan index takes it, as in the image (0x5823F1..0x582454).
-            (void)*(volatile int *)&faster;
-            (void)*(volatile int *)&faster;
-            (void)*(volatile int *)&faster;
             better_armor = armor_budget(faction_id, Armor[armor].defense_rating + 1);
             if (Armor[better_armor].defense_rating > Armor[armor].defense_rating
                 && proto_cost(chassis, arty_weapon, better_armor, ability, reactor)

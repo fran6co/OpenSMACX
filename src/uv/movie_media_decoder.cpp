@@ -6144,6 +6144,7 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
   index = reinterpret_cast<int>(record_kind == 7
                                ? runtime->decoder_temporary_plane_b_65c
                                : runtime->decoder_temporary_plane_a_658);
+  BYTE *destination = output;
   for (DWORD y = 0; y < runtime->descriptor->output_height_60; y += 0x10) {
     for (DWORD x = 0; x < runtime->descriptor->output_width_64; x += 0x10) {
       const DWORD width = runtime->descriptor->output_width_64;
@@ -6153,16 +6154,17 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
                  reinterpret_cast<BYTE *>(reinterpret_cast<unsigned int *>(index) + half), width);
     }
   }
-  // The plane and the output are stepped in place, as in the image: it reloads
-  // the plane from [ebp-4] and the output from its parameter home [ebp+8], adds,
-  // and stores both back (0x5D3925..0x5D3952). Left: here the plane web is the
+  // The plane is stepped in place, as in the image (reload [ebp-4], add, store
+  // back, 0x5D3938..0x5D3952). The output goes through a `destination` copy: the
+  // image stores it into the parameter's own home (0x5D38C3/0x5D38C8, a local
+  // sharing [ebp+8]) and steps it there. Left: here the plane web is the
   // pass-1 edi piece (priority 128, row loop +84) and runtime goes to memory; the
   // image serves runtime ebx, row esi and the pitch edi, and leaves plane/output
   // unserved (px r18 trace tr_wB.txt).
   for (DWORD row = 0; row < runtime->descriptor->output_height_60 - 1; ++row) {
-    sub_5d2761(reinterpret_cast<unsigned int *>(index), reinterpret_cast<unsigned int *>(output),
+    sub_5d2761(reinterpret_cast<unsigned int *>(index), reinterpret_cast<unsigned int *>(destination),
                runtime->descriptor->output_width_64 >> 1);
-    output += output_pitch;
+    destination += output_pitch;
     index += (runtime->descriptor->output_width_64 >> 1) * 4;
   }
 
