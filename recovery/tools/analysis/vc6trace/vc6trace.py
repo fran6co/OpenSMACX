@@ -44,6 +44,7 @@ HOOKS = [
     ('score',  0x16771, '-',  'ebx [[[ebx+20]]+8] M+9d868:24 [[[ebx+34]+4]+1c] [[ebx+34]+8] [[[[ebx+34]]+4]+1c] [[[ebx+34]]+8] [[[[[ebx+34]]]+4]+1c] [[[[ebx+34]]]+8]'),
     ('nbpref', 0x167b7, '-',  'ebp edi [esi+8]'),              # an unserved neighbour prefers register edi
     ('nbone',  0x16823, '-',  'ebp esi [esp+1c]'),             # an unserved neighbour has only register esi left
+    ('nbv',    0x167e5, '-',  'ebp [ebp+3c] [ebp+1c] [[ebp]+1c] [[[ebp]]+18]:s [[[ebp+20]]+8]'),   # every conflict neighbour the pick visits: gate [+3c] > 0, id, its available mask (BACKEND 176)
     ('mark',   0x168d5, '-',  'ebx [esi+6c] edi esi'),              # the chosen register marked busy at the end of block esi
     ('mark',   0x168f4, '-',  'ebx [esi+6c] edi esi'),              # ... inside the block
     ('mark',   0x1690c, '-',  'ebx [esi+6c] edi esi'),              # ... at the block entry
@@ -1310,5 +1311,5 @@ if __name__ == '__main__':
         print(diff(stream, streamb, a.ndiff)); sys.exit(0)
     if a.explain:
         print(explain(a, S, work, tag, text)); sys.exit(0)
-    if a.raw: print(open(log).read())
+    if a.raw: print(open(log, errors='replace').read())
     print(text); print('\nlisting: %s/%s.asm   raw log: %s' % (work, tag, log))
