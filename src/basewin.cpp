@@ -2634,6 +2634,9 @@ void BaseWin::draw_nutrients(int update_mode) {
     rect = content;
     rect.bottom -= 2 * font_line_advance(font);
     int stored = BaseCurrent->nutrients_accumulated;
+    // The cell width is its own local, not growth_cost reused (the Mac twin's divw r29 at
+    // 0x78588 against cost_factor's r3): fe 85 -> 81, jt 4 -> 3 (bf2 r105).
+    int cell_width;
     int growth_cost = cost_factor(BaseCurrent->faction_id_current, 0,
                                   BaseIDCurrentSelected);
     int total = (BaseCurrent->population_size + 1) * growth_cost;
@@ -2660,23 +2663,23 @@ void BaseWin::draw_nutrients(int update_mode) {
     // (0x411550). Mac and image compute the top inset before the left one
     // (Mac r5 before r0, image esi at 0x411572 before eax at 0x411582) and
     // store left first.
-    // growth_cost is written in both arms (guide 5.14); VC6 cross-jumps the two
+    // cell_width is written in both arms (guide 5.14); VC6 cross-jumps the two
     // copies into one (0x411538), as the Mac's single divw at 0x78588 shows,
     // but the second reference gives rows the image's eax/edx pair with its home
     // [ebp-0x2c] (0x411528..0x411535) and settles the search arm (0x4114E8).
     if (rows * columns < total) {
         rows++;
-        growth_cost = width / columns;
+        cell_width = width / columns;
     } else {
-        growth_cost = width / columns;
+        cell_width = width / columns;
     }
     int cell_height = (rect.bottom - rect.top) / rows;
     RECT cell;
     int top = (rect.bottom - rect.top - cell_height * rows) / 2 + rect.top;
-    cell.left = (width - growth_cost * columns) / 2 + rect.left;
+    cell.left = (width - cell_width * columns) / 2 + rect.left;
     cell.top = top;
     // Mac sequence (2000-05-03): full cell edges first, then the inset.
-    cell.right = cell.left + growth_cost;
+    cell.right = cell.left + cell_width;
     cell.bottom = cell.top + cell_height;
     if (cell_height < 8) {
         cell.right--;
@@ -2713,8 +2716,8 @@ void BaseWin::draw_nutrients(int update_mode) {
                     Buffer::box(&cell, 0x95, 0x95);
                 }
             }
-            cell.left += growth_cost;
-            cell.right += growth_cost;
+            cell.left += cell_width;
+            cell.right += cell_width;
             index++;
             // Bug-for-bug: draws total + 1 cells before stopping.
             if (index > total) break;
@@ -4627,10 +4630,10 @@ setup:
                     parse_num(2, BaseCurrent->minerals_accumulated - proposed);
 
                     StringTemp[0] = 0;
-                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG64110 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG64111 0x00417040
                     strcat(StringTemp, "RETOOLPENALTY");
                     say_num(Rules.retool_strictness);
-                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG64112 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG64113 0x00417040
                     if (Rules.retool_exemption != 0) strcat(StringTemp, "A");
 
                     popup.start(PopupStartCaption, StringTemp, -1, 0, 0, 0);
@@ -4669,7 +4672,7 @@ setup:
             }
         }
 
-        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG64132 0x00417040
+        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG64133 0x00417040
         log_say("BASE: changed production", BaseIDCurrentSelected, a1,
                 BaseCurrent->queue_production_id[a1]);
         if (a1 == 0) {
@@ -5005,7 +5008,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64289 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64290 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;

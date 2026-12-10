@@ -7608,7 +7608,9 @@ int MapWin::pixel_to_tile(int x_pixel, int y_pixel, int *out_tile_x,
     // xrange leaves only the tile_x flat-arm jmp at 0x4630CC, a register fact.
     const int left = tile_center_dx_ * xrange(offset - 1);
     const int right = tile_center_dx_ * xrange(offset);
-    x_pixel -= left;
+    // The pixel offset from the left corner is its own local (Mac r24 = r6 - left at
+    // 0x13D9BC, r6 the margin-relative x): fe 125 -> 124, jt 17 -> 14 (bf2 r105).
+    int dx = x_pixel - left;
     // No span local: `right - left` stays in the loop test and the compiler
     // hoists it (image 0x46319A..0x4631AA: the right product, x_pixel's
     // update, then the difference stored to [ebp-0x18]; a named local after
@@ -7637,7 +7639,7 @@ int MapWin::pixel_to_tile(int x_pixel, int y_pixel, int *out_tile_x,
     // `bottom` a frame home ([ebp-0x10]; the image keeps it in ecx), which frees a register
     // so tile_x no longer shares the first wrap's input register: the flat arm then keeps
     // the image's `mov reg,eax; jmp` block (0x4630CA/0x4630CC, blocks 47/47).
-    } while (((*(int volatile *)&bottom) - top) * x_pixel <= (y_pixel - top) * (right - left));
+    } while (((*(int volatile *)&bottom) - top) * dx <= (y_pixel - top) * (right - left));
     row -= 2;
     *out_tile_x = wrap_map_x(tile_x);
     *out_tile_y = row;
