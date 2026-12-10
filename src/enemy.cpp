@@ -8064,33 +8064,36 @@ L_5767ed:
     // keeps it out of line at 0x5767ed).
     if (stay) goto L_577071;
     if (Vehs[veh_id].order == ORDER_MOVE_TO && Vehs[veh_id].move_to_ai_type == 'd') goto L_577071;
+    // Two plan tests as the Mac twin (0x2f16c, 0x2f2c8); the re-test lets the
+    // order byte loaded after the 'C' loop (cl, 0x57681D) serve 0x576835 too.
+    if (plan == 6 && VehPrototypes[Vehs[veh_id].proto_id].category == 21) {
+        // 0x5766ad: meet one of our colony pods out at sea ('C').
+        best_score = 9999;
+        for (other_id = 0; other_id < GameDataStateStorage.fields_.vehicle_current_count_; other_id++) {
+            if (Vehs[other_id].faction_id != faction_id) continue;
+            if (VehPrototypes[Vehs[other_id].proto_id].plan != 7) continue;
+            tx = Vehs[other_id].x;
+            ty = Vehs[other_id].y;
+            if (!is_ocean(tx, ty)) continue;
+            if (base_who(tx, ty) >= 0) continue;
+            dist = cursor_dist(x, y, tx, ty);
+            if (dist) {
+                if (stack_check(other_id, 2, 6, -1, -1)) continue;
+                // BUG(original): the divisor is not guarded against zero.
+                dist /= stack_check(other_id, 1, -1, -1, -1);
+            }
+            if (dist < best_score) {
+                best_score = dist;
+                go_to(veh_id, 'C', tx, ty);
+            }
+        }
+        if (Vehs[veh_id].order == ORDER_MOVE_TO) {
+            if (dist == 0) goto L_578b34;
+            goto L_577071;
+        }
+    }
     if (plan == 6) {
-        if (VehPrototypes[Vehs[veh_id].proto_id].category == 21) {
-            // 0x5766ad: meet one of our colony pods out at sea ('C').
-            best_score = 9999;
-            for (other_id = 0; other_id < GameDataStateStorage.fields_.vehicle_current_count_; other_id++) {
-                if (Vehs[other_id].faction_id != faction_id) continue;
-                if (VehPrototypes[Vehs[other_id].proto_id].plan != 7) continue;
-                tx = Vehs[other_id].x;
-                ty = Vehs[other_id].y;
-                if (!is_ocean(tx, ty)) continue;
-                if (base_who(tx, ty) >= 0) continue;
-                dist = cursor_dist(x, y, tx, ty);
-                if (dist) {
-                    if (stack_check(other_id, 2, 6, -1, -1)) continue;
-                    // BUG(original): the divisor is not guarded against zero.
-                    dist /= stack_check(other_id, 1, -1, -1, -1);
-                }
-                if (dist < best_score) {
-                    best_score = dist;
-                    go_to(veh_id, 'C', tx, ty);
-                }
-            }
-            if (Vehs[veh_id].order == ORDER_MOVE_TO) {
-                if (dist == 0) goto L_578b34;
-                goto L_577071;
-            }
-        } else if (Vehs[veh_id].order == ORDER_MOVE_TO && Vehs[veh_id].move_to_ai_type != '6') {
+        if (Vehs[veh_id].order == ORDER_MOVE_TO && Vehs[veh_id].move_to_ai_type != '6') {
             goto L_576a95;
         }
         if (Players[faction_id].rule_flags & RFLAG_AQUATIC) {
