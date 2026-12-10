@@ -805,10 +805,10 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
     // reference or pointer binds, a count local. Qualified-field set_width and
     // set_height (instead of set_field_2C/30) and BorderSizing spellings keep
     // them too. Open: which reference the original's entry block lacks.
-    // Through BasePop's own dialogs() accessor (basepop.h), the identity
-    // inline level the vc6alloc search had found as acc_obj_probe (w2b r35:
-    // the same object bytes).
-    if (dialogs().Dialog::item_list_.num() == 0) {
+    // A direct qualified member access: the image folds the item list's
+    // address into `[edx+esi+0x229c]` (0x00602643); through the dialogs()
+    // accessor the reference stays a separate base (`[edx+ebp+0xcc]`).
+    if (dialogs_.Dialog::item_list_.num() == 0) {
         dialogs_.kind_ = -1;
     }
     if (dialogs_.SpriteBox::list_.num() > 1 && external_window_ == 0) {

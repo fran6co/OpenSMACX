@@ -658,15 +658,16 @@ void __cdecl enemy_strategy(int faction_id) {
                     int best_id = -1;
                     for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_;
                          base_id++) {
-                        // The base's y goes through the free function-scope i: the image
-                        // multiplies `mov eax,[MapLongitude]; imul eax,ebx` at 0x562057, the
-                        // form of a named local passed to the inline (MATCHING_GUIDE 3.4).
+                        // The fields are read through the loop's base pointer, biased at y
+                        // as in the image (0x562050 `[eax]` y, `[eax-2]` x, `[edx+0x2e]` state,
+                        // `[eax+0xd2]` minerals). The imul operand order at 0x562057 is the
+                        // local-counter tie (MATCHING_GUIDE "imul operand order"), not a spelling.
                         if (base_id != Vehs[veh_id].home_base_id
-                            && region_at(Bases[base_id].x, i = Bases[base_id].y) == region
+                            && region_at(Bases[base_id].x, Bases[base_id].y) == region
                             && !(Bases[base_id].state & mask)
                             && Bases[base_id].surplus[RSC_MINERALS] < 2) {
                             int dist = vector_dist(Vehs[veh_id].x, Vehs[veh_id].y,
-                                                   Bases[base_id].x, i);
+                                                   Bases[base_id].x, Bases[base_id].y);
                             if (dist < v_20) {
                                 v_20 = dist;
                                 best_id = base_id;
@@ -4384,11 +4385,6 @@ int __cdecl enemy_move(int veh_id) {
     // to [ebp-0x44] (0x5774A6, read at 0x5774AC), while bias's other roles (L6940-7662) all
     // live in [ebp-0x4c]; the Mac keeps it in 0x424(r1), used only at 0x2FFF8/0x3007C.
     int scan_bias;
-    // The fungus ring scan's distance is its own variable, not dist: its live range (the ring
-    // loop, b158-201) is disjoint from dist's, and the image packs both into [ebp-0x38]. As one
-    // symbol the two roles made one 160-reference web, which kept r (0x56C0C4 `mov ebx,1`) out
-    // of ebx; split, r takes ebx and 411 rows across the function follow.
-    int scan_dist;
     // m also runs the two base/ring loops (L7120, L7336): the image packs that loop
     // index with m (slotpack membership) and m is dead across both loops (probe).
     // on_tgt is the best port's on-target flag; the image keeps it in tile_owner's
@@ -4674,10 +4670,10 @@ int __cdecl enemy_move(int veh_id) {
                         owner = anything_at(tx, ty);
                         // BUG(original): `dist` is tested before this scan ever
                         // writes it (uninitialised on the first hit).
-                        if (owner < 0 || (owner == faction_id && !scan_dist)) {
-                            scan_dist = vector_dist(x, y, tx, ty);
-                            if (!zoc_move(tx, ty, faction_id) && scan_dist < best_score) {
-                                best_score = scan_dist;
+                        if (owner < 0 || (owner == faction_id && !dist)) {
+                            dist = vector_dist(x, y, tx, ty);
+                            if (!zoc_move(tx, ty, faction_id) && dist < best_score) {
+                                best_score = dist;
                                 go_to(veh_id, 0x66, tx, ty);
                             }
                         }

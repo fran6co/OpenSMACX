@@ -6100,17 +6100,21 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
     uint32_t step;
     for (step = 0x400000; step < 0x4400000; step += 0x400000)
       *prefix++ = step | 6;
-    // PARKED (w2b r55): the image builds this last entry in registers:
-    // `mov eax,0xfc000000; mov ecx,0x9c450c; or al,6`, then the gate store, then
-    // `mov [ecx],eax` (0x5D37FE..0x5D3814). The address is the loop pointer's
-    // exit value as a constant, and the `|` is not folded. Ours folds to
-    // `mov [ecx],0xfc000006` on the live pointer. block_prefix[48] (with the
-    // gate store before or after, a literal, -0x4000000 or 0x3f << 26), a
-    // derived (0x400000 - step) (92) and one-pass loops (106..109) all fail;
-    // so does a do-while (33).
-    step = 0xfc000000;
-    movie_media_decoder_process_storage.decoder_table_init_gate_336c = 1;
-    *prefix = step | 6;
+    // The last entry is a loop that runs once (px r20): the image's
+    // `mov eax,0xfc000000; mov ecx,&block_prefix[48]; or al,6; <gate>; mov [ecx],eax`
+    // (0x5D37FE..0x5D3814) are the initial values of the loop's strength-reduced
+    // value and pointer, computed after constant folding. The `i >= 48` exit is
+    // resolved only after strength reduction (IV range), which then drops the back
+    // edge. A literal, block_prefix[48], an unconditional break or a plain
+    // one-trip loop all fold to `mov [..],0xfc000006` (VC6 probes px/r20).
+    // Left: the loop's temporaries raise the post-loop block's n_b 1 -> 4, so
+    // runtime's pass-1 priority drops 65 -> 62 and the plane (index) takes ebx
+    // (fe 30 -> 87); the folded-shape stand-ins above (index, row cursor) need re-tuning.
+    for (i = 48; i < 64; ++i) {
+      movie_media_decoder_process_storage.decoder_table_init_gate_336c = 1;
+      block_prefix[i] = ((i - 64) << 22) | 6;
+      if (i >= 48) break;
+    }
   }
 
   const DWORD accumulator =
@@ -6140,7 +6144,6 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
   index = reinterpret_cast<int>(record_kind == 7
                                ? runtime->decoder_temporary_plane_b_65c
                                : runtime->decoder_temporary_plane_a_658);
-  BYTE *destination = output;
   for (DWORD y = 0; y < runtime->descriptor->output_height_60; y += 0x10) {
     for (DWORD x = 0; x < runtime->descriptor->output_width_64; x += 0x10) {
       const DWORD width = runtime->descriptor->output_width_64;
@@ -6150,24 +6153,17 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
                  reinterpret_cast<BYTE *>(reinterpret_cast<unsigned int *>(index) + half), width);
     }
   }
-  // WORKAROUND(decl): a separate row cursor. Stepping `selected` itself makes
-  // it the hottest pointer: VC6 gives it edi, pushes the runtime out of ebx and
-  // homes both register parameters. The image keeps runtime in ebx, homes only
-  // `compressed` ([ebp-0x10]) and reads the plane from [ebp-4] in both loops
-  // (0x5D38E3, 0x5D3925), with the pitch in edi (0x5D3920): one stepped
-  // variable that stays in memory, which no spelling here reproduces yet.
-  // PARKED (w2b r41, slot rung): the image packs `selected` into index's slot
-  // [ebp-4] (6 accesses there: it is stepped in memory) before the table-init
-  // temporaries; ours has 4 and joins their slot [ebp-8]. Stepping `selected`
-  // makes it the pass-1 edi piece (priority 128: column loop A32 +64, row loop
-  // A14 +84) ahead of runtime, which the image keeps in ebx (fe 33 -> 90).
-  // A block scope around the two loops changes nothing.
-  unsigned int *source_row = reinterpret_cast<unsigned int *>(index);
+  // The plane and the output are stepped in place, as in the image: it reloads
+  // the plane from [ebp-4] and the output from its parameter home [ebp+8], adds,
+  // and stores both back (0x5D3925..0x5D3952). Left: here the plane web is the
+  // pass-1 edi piece (priority 128, row loop +84) and runtime goes to memory; the
+  // image serves runtime ebx, row esi and the pitch edi, and leaves plane/output
+  // unserved (px r18 trace tr_wB.txt).
   for (DWORD row = 0; row < runtime->descriptor->output_height_60 - 1; ++row) {
-    sub_5d2761(source_row, reinterpret_cast<unsigned int *>(destination),
+    sub_5d2761(reinterpret_cast<unsigned int *>(index), reinterpret_cast<unsigned int *>(output),
                runtime->descriptor->output_width_64 >> 1);
-    destination += output_pitch;
-    source_row += runtime->descriptor->output_width_64 >> 1;
+    output += output_pitch;
+    index += (runtime->descriptor->output_width_64 >> 1) * 4;
   }
 
   if (record_kind != 7) {

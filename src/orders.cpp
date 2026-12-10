@@ -587,7 +587,9 @@ L_5949b3:
                     parse_num(1, cost);
                     if (X_text_open(ScriptPopupFile, "ARTIFACTMENU") == 0) {
                         StringTemp[0] = 0;
-                        parse_string(text_get(), StringTemp);
+                        // The image calls text_get before pushing StringTemp (0x594BD0).
+                        LPSTR first = text_get();
+                        parse_string(first, StringTemp);
                         popup.dialogs().item(StringTemp, 0);
                         int rows = 1;
                         LPSTR text = text_get();
@@ -762,9 +764,7 @@ L_595083:
                     if (!has_abil(Vehs[veh_id].proto_id, ABL_AMPHIBIOUS)) {
                         if (faction == ConsoleGlobal.faction_id_
                                 && (NetDaemonNet.action_mode_ & 1) != 0) {
-                            // WORKAROUND(inline): the image evaluates abil_index into a temporary here
-                            // too (0x59678E); with all five temporaries order_veh passes VC6's total-size
-                            // ceiling and the vehicle-count return's ??_DStringList is called out of line.
+                            // The image evaluates abil_index into a temporary here (0x59678E).
                             int ability = abil_index(ABL_AMPHIBIOUS);
                             parse_say(0, Ability[ability].name, -1, -1);
                             NetMsgPrimary.pop("AMPHIBBASE", 5000, 0, NULL);
@@ -784,10 +784,11 @@ L_595083:
                             && !stack_check(veh_id, 2, PLAN_NAVAL_TRANSPORT, -1, -1)) {
                         if (faction == ConsoleGlobal.faction_id_
                                 && (NetDaemonNet.action_mode_ & 1) != 0) {
-                            // WORKAROUND(inline): the image evaluates abil_index into a temporary here
-                            // too (0x596843); with all five temporaries order_veh passes VC6's total-size
-                            // ceiling and the vehicle-count return's ??_DStringList is called out of line.
-                            parse_say(0, Ability[abil_index(ABL_AMPHIBIOUS)].name, -1, -1);
+                            // The image evaluates abil_index into a temporary here too (0x596843:
+                            // the call before parse_say's -1 pushes). With every temporary the unwind
+                            // map and named call multiset still equal the image's (sg r18).
+                            int ability = abil_index(ABL_AMPHIBIOUS);
+                            parse_say(0, Ability[ability].name, -1, -1);
                             NetMsgPrimary.pop("AMPHIBBASE2", 5000, 0, NULL);
                         }
                         goto done;
@@ -1753,15 +1754,20 @@ L_597538:
                                         base_kill(base_id);
                                         draw_map(1);
                                         eliminate_player(owner, 0);
-                                        draw_map(1);
-                                        goto done;
+                                        base_id = -1;
                                     }
                                 }
-                                if (cost > 100) {
-                                    Bases[base_id].minerals_accumulated = 0;
+                                // Mac twin (0x16B1C4..0x16B234): the killed base clears
+                                // base_id and one test picks the redraw.
+                                if (base_id >= 0) {
+                                    if (cost > 100) {
+                                        Bases[base_id].minerals_accumulated = 0;
+                                    }
+                                    draw_tile(Bases[base_id].x, Bases[base_id].y, 2);
+                                    TutWinBaseWindow.check_base(base_id);
+                                } else {
+                                    draw_map(1);
                                 }
-                                draw_tile(Bases[base_id].x, Bases[base_id].y, 2);
-                                TutWinBaseWindow.check_base(base_id);
                                 goto done;
                             }
                             // 5986ef

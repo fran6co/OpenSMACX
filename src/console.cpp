@@ -4077,16 +4077,14 @@ void Console::base_names() {
     // The 0x1000 / 0x2000 pair is the show-base-names / show-production
     // toggle: setting either forces 0x1000 on, clearing both clears it.
     const int flags = GameDataStateStorage.fields_.game_more_preferences_;
-    int new_flags;
     if (flags & 0x1000) {
-        new_flags = flags & 0xFFFFCFFF;
+        GameDataStateStorage.fields_.game_more_preferences_ = flags & 0xFFFFCFFF;
     } else if (flags & 0x2000) {
-        new_flags = flags | 0x1000;
+        GameDataStateStorage.fields_.game_more_preferences_ = flags | 0x1000;
     } else {
-        new_flags = flags | 0x2000;
+        GameDataStateStorage.fields_.game_more_preferences_ = flags | 0x2000;
     }
-    GameDataStateStorage.fields_.game_more_preferences_ = new_flags;
-    AlphaIniPrefs.more_preferences = new_flags;
+    AlphaIniPrefs.more_preferences = GameDataStateStorage.fields_.game_more_preferences_;
     prefs_save(0);
     ::draw_map(1);
 }
@@ -4137,9 +4135,8 @@ void Console::base_names() {
 
 
 void Console::toggle_flatten() {
-    const int flags = GameDataStateStorage.fields_.game_more_preferences_ ^ 0x10000;
-    GameDataStateStorage.fields_.game_more_preferences_ = flags;
-    if (flags & 0x10000) {
+    GameDataStateStorage.fields_.game_more_preferences_ ^= 0x10000;
+    if ((GameDataStateStorage.fields_.game_more_preferences_ & 0x10000) != 0) {
         alpha_menu_.check_menu_item(2, 0x209);
     } else {
         alpha_menu_.uncheck_menu_item(2, 0x209);
@@ -4195,9 +4192,8 @@ void Console::toggle_flatten() {
 
 
 void Console::toggle_grid() {
-    const int flags = GameDataStateStorage.fields_.game_preferences_ ^ 0x100;
-    GameDataStateStorage.fields_.game_preferences_ = flags;
-    if (flags & 0x100) {
+    GameDataStateStorage.fields_.game_preferences_ ^= 0x100;
+    if ((GameDataStateStorage.fields_.game_preferences_ & 0x100) != 0) {
         alpha_menu_.check_menu_item(2, 0x20A);
     } else {
         alpha_menu_.uncheck_menu_item(2, 0x20A);
@@ -4260,9 +4256,8 @@ void Console::toggle_grid() {
 
 
 void Console::toggle_base_grid() {
-    const int flags = GameDataStateStorage.fields_.game_preferences_ ^ 0x200;
-    GameDataStateStorage.fields_.game_preferences_ = flags;
-    if (flags & 0x200) {
+    GameDataStateStorage.fields_.game_preferences_ ^= 0x200;
+    if ((GameDataStateStorage.fields_.game_preferences_ & 0x200) != 0) {
         alpha_menu_.check_menu_item(2, 0x20B);
     } else {
         alpha_menu_.uncheck_menu_item(2, 0x20B);
@@ -4585,7 +4580,7 @@ void Console::erase_landmark(int x_coord, int y_coord) {
 
     const int landmark_id = find_landmark(x_coord, y_coord, 1);
     if (landmark_id < 0) {
-// RECOVERY_LITERAL: v1 0x0068A994 0x0068A9A1 $SG63972 0x00516490
+// RECOVERY_LITERAL: v1 0x0068A994 0x0068A9A1 $SG63968 0x00516490
         NetMsgPrimary.pop("LANDMARKNONE", 5000, 0, nullptr);
         return;
     }
@@ -4596,7 +4591,7 @@ void Console::erase_landmark(int x_coord, int y_coord) {
     }
 
     parse_says(0, MapLandmark[landmark_id].name, -1, -1);
-// RECOVERY_LITERAL: v1 0x0068A9B0 0x0068A9BD $SG63975 0x00516490
+// RECOVERY_LITERAL: v1 0x0068A9B0 0x0068A9BD $SG63971 0x00516490
     if (X_pop("LANDMARKKILL", nullptr) == 0) {
         return;
     }
@@ -4999,25 +4994,25 @@ void Console::use_time_bonus() {
     if (!IsMultiplayerNet) return;
     if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10) &&
         GameDataStateStorage.fields_.net_turn_faction_ != ConsoleGlobal.faction_id_) {
-// RECOVERY_LITERAL: v1 0x0068AA48 0x0068AA50 $SG64103 0x00517060
+// RECOVERY_LITERAL: v1 0x0068AA48 0x0068AA50 $SG64099 0x00517060
         NetMsgPrimary.pop("SIMULNO", 5000, 0, nullptr);
         return;
     }
     const int faction = ConsoleGlobal.faction_id_;
     if (PlayersData[faction].time_bonus_count <= 0) {
         parse_num(0, TimeControl[selection].refresh);
-// RECOVERY_LITERAL: v1 0x0068AA50 0x0068AA5E $SG64106 0x00517060
+// RECOVERY_LITERAL: v1 0x0068AA50 0x0068AA5E $SG64102 0x00517060
         NetMsgPrimary.pop("NOTIMEBONUSES", 5000, 0, nullptr);
         return;
     }
     if (GameDataStateStorage.fields_.game_state_ & 0x800) {
-// RECOVERY_LITERAL: v1 0x0068AA60 0x0068AA6D $SG64108 0x00517060
+// RECOVERY_LITERAL: v1 0x0068AA60 0x0068AA6D $SG64104 0x00517060
         NetMsgPrimary.pop("NOBONUSATEND", 5000, 0, nullptr);
         return;
     }
     if ((GameDataStateStorage.fields_.game_state_ & 2) &&
         ((1u << faction_id_) & NetDaemonNet.primary_state_.trailing_words_[6])) {
-// RECOVERY_LITERAL: v1 0x0068AA70 0x0068AA7C $SG64110 0x00517060
+// RECOVERY_LITERAL: v1 0x0068AA70 0x0068AA7C $SG64106 0x00517060
         NetMsgPrimary.pop("NOBONUSDONE", 5000, 0, nullptr);
         return;
     }
