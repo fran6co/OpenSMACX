@@ -5224,6 +5224,9 @@ int Console::on_key_click(int a1, int a2) {
     // checksum coordinates and the pan destinations share these two slots),
     // [ebp-0x540..-0x90] the sixteen say_num buffers of the checksum report.
     int consumed = 0;
+    // The Mac twin keeps this flag in its own frame slot (r1+0x1164, zeroed at entry
+    // and again before the a1 switch, set in the switch's default arm); VC6 folds it.
+    int unhandled = 0;
     Log report_log;
     int normalized;
     char key_text[2];
@@ -5527,39 +5530,40 @@ int Console::on_key_click(int a1, int a2) {
 
     if (consumed == 0) {
         // Table 0x51B7AC/0x51B7E0, input a1 - 0x2B.
+        unhandled = 0;
         switch (a1) {
         case 'Z':
             zoom(0x205, 0);
             flush_input();
-            return 1;
+            break;
         case 'X':
             zoom(0x206, 0);
             flush_input();
-            return 1;
+            break;
         case 'z':
             zoom(0x203, 0);
             flush_input();
-            return 1;
+            break;
         case 'x':
             zoom(0x204, 0);
             flush_input();
-            return 1;
+            break;
         case 't':
             survey();
-            return 1;
+            break;
         case 'e':
             if (net_lock == 0) {
                 social_select(ConsoleGlobal.faction_id_);
             }
-            return 1;
+            break;
         case 'u':
             if (net_lock == 0) {
                 design_new_veh(faction_id_, -1);
             }
-            return 1;
+            break;
         case 'c':
             center();  // 0x515400 expanded
-            return 1;
+            break;
         case 'D':
             if (net_lock == 0) {
                 if (ConsoleGlobal.cursor_active_ != 0 && ConsoleGlobal.selected_vehicle_ >= 0) {
@@ -5569,21 +5573,27 @@ int Console::on_key_click(int a1, int a2) {
                             ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_]);
                 }
             }
-            return 1;
+            break;
         case ',':
             if (net_lock == 0) {
                 corner_the_market();
             }
-            return 1;
+            break;
         case '=':
             if ((GameDataStateStorage.fields_.game_state_ & 0x10) != 0 ||
                 ScenarioSave.objective_req_victory < 0x2328 ||
                 ScenarioSave.objectives_sudden_death_victory < 0x2328) {
                 show_scen_objectives();
             }
-            return 1;
+            break;
         case '+':
             custom_my_faction();
+            break;
+        default:
+            unhandled = 1;
+            break;
+        }
+        if (unhandled == 0) {
             return 1;
         }
 
@@ -6637,7 +6647,7 @@ void Console::menu_proc(int command) {
                 return;
             }
         }
-// RECOVERY_LITERAL: v1 0x0068AD54 0x0068AD5F $SG64898 0x0051BC70
+// RECOVERY_LITERAL: v1 0x0068AD54 0x0068AD5F $SG64890 0x0051BC70
         log_say_hex("Menu Event", command, 0, 0);
     }
 
@@ -6706,7 +6716,7 @@ void Console::menu_proc(int command) {
         if (edit_lock() == 0) {
             set_move(0);
         } else {
-// RECOVERY_LITERAL: v1 0x0068AD70 0x0068AD7A $SG64942 0x0051BC70
+// RECOVERY_LITERAL: v1 0x0068AD70 0x0068AD7A $SG64934 0x0051BC70
             NetMsgPrimary.pop("PROTECTED", 5000, 0, nullptr);
         }
         break;
@@ -6784,7 +6794,7 @@ void Console::menu_proc(int command) {
     case 0x313:
         // Separate "PROTECTED" literal from case 0x200's (0x68AD7C vs 0x68AD70).
         if (edit_lock() != 0) {
-// RECOVERY_LITERAL: v1 0x0068AD7C 0x0068AD86 $SG64989 0x0051BC70
+// RECOVERY_LITERAL: v1 0x0068AD7C 0x0068AD86 $SG64981 0x0051BC70
             NetMsgPrimary.pop("PROTECTED", 5000, 0, nullptr);
         } else {
             activate(ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_],
@@ -6835,7 +6845,7 @@ void Console::menu_proc(int command) {
     case 0x724: TutorialWindow.set_tour_stage(7); TutorialWindow.tour(); break;
     case 0x725: TutorialWindow.set_tour_stage(6); TutorialWindow.tour(); break;
     case 0x800: chat(0); break;
-// RECOVERY_LITERAL: v1 0x0068AD60 0x0068AD6E $SG65030 0x0051BC70
+// RECOVERY_LITERAL: v1 0x0068AD60 0x0068AD6E $SG65022 0x0051BC70
     case 0x801: X_pop("VOICEOVERDATA", &pop_wait); break;
     case 0x802: MultiWindow.on_button_clicked(2); break;
     case 0x803: custom_my_faction(); break;
