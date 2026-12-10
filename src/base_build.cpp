@@ -3420,15 +3420,16 @@ L_4fef0c:
             && (GameDataStateStorage.fields_.game_rules_ & 0x800)) {
             weight /= 2;
             if (Facility[fac_id].preq_tech >= 0) {
-                // The rival scan's counter is l_34's home ([ebp-0x34]) (regionreuse: 2311 -> 2001).
-                for (l_34 = 1; l_34 < 8; l_34++) {
+                // The rival scan's counter is l_5c (image [ebp-0x5c] at 0x4FF681/0x4FF813/0x4FF823,
+                // the home of l_5c's stack_check result and faction loop), not l_34's [ebp-0x34].
+                for (l_5c = 1; l_5c < 8; l_5c++) {
                     // Image 0x4FF684 `cmp eax,[ebp-8]; je` to the increment: a separate
                     // continue test keeps l_8 out of a register across <VOICE/VOICE.
-                    if (l_34 == l_8) {
+                    if (l_5c == l_8) {
                         continue;
                     }
-                    if (PlayersData[l_34].ranking > PlayersData[l_8].ranking) {
-                        if (!has_tech(Facility[fac_id].preq_tech, l_34)) {
+                    if (PlayersData[l_5c].ranking > PlayersData[l_8].ranking) {
+                        if (!has_tech(Facility[fac_id].preq_tech, l_5c)) {
                             weight /= 2;
                         } else {
                             weight *= 2;
