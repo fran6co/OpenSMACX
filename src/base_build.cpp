@@ -1156,7 +1156,7 @@ L_4f9e89:
         base_build_budget_probe_small(1);  // WORKAROUND(inline)
         score = ((l_2c != 4) + 1) * l_48 + range(weight - 2, 0, 99) + l_b8;
         base_build_budget_probe(1);  // WORKAROUND(inline)
-        base_build_budget_probe_small(2);  // WORKAROUND(inline): puts the next line's range out of line, as the image calls it at 0x4FA280 (call multiset 266 = image)
+        base_build_budget_probe(2);  // WORKAROUND(inline): a full probe since a_130 lost its alias; puts the next line's range out of line, as the image calls it at 0x4FA280 (call multiset 266 = image)
         int s = range(8 - l_fc, 4, 8) * w / 8;
         w = range(veh_cost(l_14, BaseIDCurrentSelected, NULL) * cost_factor(l_8, 1, -1) * s
                            / (range(BaseCurrent->surplus[RSC_MINERALS], 1, 999) * 15),
