@@ -3590,8 +3590,7 @@ L_50835D:
                 if (marine <= 0 && (int)rnd(100, "DETACHMENT") < 50) {
                     // 0x50973A: the marine detachment captures the defender's stack
                     old_def_faction = Vehs[def_id].faction_id;
-                    // WORKAROUND(decl): variable reuse; Mac twin inconclusive (per-live-range registers), site-checked
-                    round_div = Vehs[veh_id].faction_id;
+                    captor = Vehs[veh_id].faction_id;
                     if (def_id >= 0) {
                         for (int c = veh_top(def_id); c >= 0; c = veh_down(c)) {   // edi
                             Vehs[c].faction_id = Vehs[veh_id].faction_id;
@@ -3615,12 +3614,12 @@ L_50835D:
                     } else {
                         draw_tile(target_x, target_y, 2);
                     }
-                    if (round_div == ConsoleGlobal.faction_id_) {
+                    if (captor == ConsoleGlobal.faction_id_) {
                         parse_says(1, get_adjective(old_def_faction), -1, -1);
                         popp(ScriptPopupFile, "WEMARINEDETACH", 0, "navun_sm.pcx", 0);
                     }
                     if (old_def_faction == ConsoleGlobal.faction_id_) {
-                        parse_says(1, get_adjective(round_div), -1, -1);
+                        parse_says(1, get_adjective(captor), -1, -1);
                         popp(ScriptPopupFile, "THEYMARINEDETACH", 0, "navun_sm.pcx", 0);
                     }
                     log_say("Detachment", 0, 0, 0);
