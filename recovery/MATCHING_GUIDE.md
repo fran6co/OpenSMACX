@@ -14213,3 +14213,20 @@ another reason (an operand order, Z/cmord keys) counts too, which is why time_wa
   (image ecx at 0x562E8D), and the L1012 reset block downstream loses an edge reload and a jmp (fe 485 -> 474).
 - Reordering the statements is not the same lever: it moves code. Mark a dead initialiser that only moves the number
   as WORKAROUND(decl).
+
+### 5.21 A reload that looks mid-block is a merged edge reload (sg r21)
+
+**Merge into 2.7, next to 5.17 and §57:**
+
+- A displaced piece's reload is always created at a block boundary: an edge reload (§57) in the edge block of each
+  critical edge, loads in ascending piece id. It is never placed "right after the conflict".
+- When a conditional branch's two successor edge blocks both begin with the same reload (it is the lowest-id load
+  in both), the second branch-optimiser run (5.17 head merge) keeps it once above the jcc and one edge block goes away.
+  The scheduler can then lift it further, up to the last use of whatever held the register.
+- Image fingerprint: the image has an extra edge block (`mov r,[home]` then a jmp or fall) where ours has the same
+  load in front of the `cmp/jcc`; or the reverse. The lever is the id order of the reloads in the edge blocks
+  (§104.35, §175), not the conflict.
+- Example: enemy_strategy L913. Ours reloads their_combat into ebx before `imul; cmp edx,0x32; jl` (0x1A85).
+  The image keeps two edge blocks (0x562B11 `mov edx,[region]; mov ebx,[their_combat]`, and 0x562B5B). The control
+  `> 49` (in place of `>= 50`) flips the ids and gives the image layout (fe 474 -> 464), but changes the compare,
+  so it is not the fix.

@@ -4235,18 +4235,22 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
         (mount_texture = *(volatile signed char *)&TerrainLandmarkStorageWindowData.mount_planet[local_94].texture) != -1) {
         const int rotation =
             TerrainLandmarkStorageWindowData.mount_planet[local_94].rotation;
+        // Grouped as in the Mac twin (0x13FE04-0x13FEB0): the four corner copies, then the
+        // four heights, with the indices written rotation + k. That keeps the four index
+        // temporaries live together, so they take ecx/edx/esi/eax as in the image
+        // (0x4647d5 lea edx, 0x464802 lea esi; em r22).
         quad[0].x = MapCornerScratch[rotation & 3].x;
         quad[0].y = MapCornerScratch[rotation & 3].y;
-        quad_z[0] = local_b8[rotation & 3];
         quad[1].x = MapCornerScratch[(rotation + 1) & 3].x;
         quad[1].y = MapCornerScratch[(rotation + 1) & 3].y;
+        quad[2].x = MapCornerScratch[(rotation + 2) & 3].x;
+        quad[2].y = MapCornerScratch[(rotation + 2) & 3].y;
+        quad[3].x = MapCornerScratch[(rotation + 3) & 3].x;
+        quad[3].y = MapCornerScratch[(rotation + 3) & 3].y;
+        quad_z[0] = local_b8[rotation & 3];
         quad_z[1] = local_b8[(rotation + 1) & 3];
-        quad[2].x = MapCornerScratch[(rotation - 2) & 3].x;
-        quad[2].y = MapCornerScratch[(rotation - 2) & 3].y;
-        quad_z[2] = local_b8[(rotation - 2) & 3];
-        quad[3].x = MapCornerScratch[(rotation - 1) & 3].x;
-        quad[3].y = MapCornerScratch[(rotation - 1) & 3].y;
-        quad_z[3] = local_b8[(rotation - 1) & 3];
+        quad_z[2] = local_b8[(rotation + 2) & 3];
+        quad_z[3] = local_b8[(rotation + 3) & 3];
         overlay_uv[0].x = 0;
         overlay_uv[0].y = 0;
         overlay_uv[1].x = 0x37;
@@ -4278,25 +4282,31 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
         (mesa_texture = *(volatile signed char *)&TerrainLandmarkStorageWindowData.sunny_mesa[local_94].texture) != -1) {
         const int rotation =
             TerrainLandmarkStorageWindowData.sunny_mesa[local_94].rotation;
+        // Grouped as in the Mac twin (0x13FE04-0x13FEB0): the four corner copies, then the
+        // four heights, with the indices written rotation + k. That keeps the four index
+        // temporaries live together, so they take ecx/edx/esi/eax as in the image
+        // (0x4647d5 lea edx, 0x464802 lea esi; em r22).
         quad[0].x = MapCornerScratch[rotation & 3].x;
         quad[0].y = MapCornerScratch[rotation & 3].y;
-        quad_z[0] = local_b8[rotation & 3];
         quad[1].x = MapCornerScratch[(rotation + 1) & 3].x;
         quad[1].y = MapCornerScratch[(rotation + 1) & 3].y;
+        quad[2].x = MapCornerScratch[(rotation + 2) & 3].x;
+        quad[2].y = MapCornerScratch[(rotation + 2) & 3].y;
+        quad[3].x = MapCornerScratch[(rotation + 3) & 3].x;
+        quad[3].y = MapCornerScratch[(rotation + 3) & 3].y;
+        quad_z[0] = local_b8[rotation & 3];
         quad_z[1] = local_b8[(rotation + 1) & 3];
-        quad[2].x = MapCornerScratch[(rotation - 2) & 3].x;
-        quad[2].y = MapCornerScratch[(rotation - 2) & 3].y;
-        quad_z[2] = local_b8[(rotation - 2) & 3];
-        quad[3].x = MapCornerScratch[(rotation - 1) & 3].x;
-        quad[3].y = MapCornerScratch[(rotation - 1) & 3].y;
-        quad_z[3] = local_b8[(rotation - 1) & 3];
-        overlay_uv[2].x = 0x37;
+        quad_z[2] = local_b8[(rotation + 2) & 3];
+        quad_z[3] = local_b8[(rotation + 3) & 3];
+        // Mac store order (0x140034-0x140054); it gives the image's mesa stores and
+        // local 0x37/zero registers (0x4649BB-0x4649F5; em r22).
         overlay_uv[1].x = 0;
         overlay_uv[1].y = 0;
+        overlay_uv[2].x = 0x37;
         overlay_uv[2].y = 0;
-        overlay_uv[0].x = 0;
         overlay_uv[3].x = 0x37;
         overlay_uv[3].y = 0x37;
+        overlay_uv[0].x = 0;
         overlay_uv[0].y = 0x37;
         g_SUNNY_MESA_TEXTURES[TerrainLandmarkStorageWindowData
                                   .sunny_mesa[local_94].texture]
@@ -4308,25 +4318,26 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
         if (texture != -1) {
             const int rotation = TerrainLandmarkStorageWindowData
                                      .garland_crater[local_94].rotation;
+            // Mac grouping as in the mount and mesa blocks (Mac 0x1400CC-0x140178).
             quad[0].x = MapCornerScratch[rotation & 3].x;
             quad[0].y = MapCornerScratch[rotation & 3].y;
-            quad_z[0] = local_b8[rotation & 3];
             quad[1].x = MapCornerScratch[(rotation + 1) & 3].x;
             quad[1].y = MapCornerScratch[(rotation + 1) & 3].y;
+            quad[2].x = MapCornerScratch[(rotation + 2) & 3].x;
+            quad[2].y = MapCornerScratch[(rotation + 2) & 3].y;
+            quad[3].x = MapCornerScratch[(rotation + 3) & 3].x;
+            quad[3].y = MapCornerScratch[(rotation + 3) & 3].y;
+            quad_z[0] = local_b8[rotation & 3];
             quad_z[1] = local_b8[(rotation + 1) & 3];
-            quad[2].x = MapCornerScratch[(rotation - 2) & 3].x;
-            quad[2].y = MapCornerScratch[(rotation - 2) & 3].y;
-            quad_z[2] = local_b8[(rotation - 2) & 3];
-            quad[3].x = MapCornerScratch[(rotation - 1) & 3].x;
-            quad[3].y = MapCornerScratch[(rotation - 1) & 3].y;
-            quad_z[3] = local_b8[(rotation - 1) & 3];
-            overlay_uv[2].x = 0x37;
+            quad_z[2] = local_b8[(rotation + 2) & 3];
+            quad_z[3] = local_b8[(rotation + 3) & 3];
             overlay_uv[1].x = 0;
             overlay_uv[1].y = 0;
+            overlay_uv[2].x = 0x37;
             overlay_uv[2].y = 0;
-            overlay_uv[0].x = 0;
             overlay_uv[3].x = 0x37;
             overlay_uv[3].y = 0x37;
+            overlay_uv[0].x = 0;
             overlay_uv[0].y = 0x37;
             g_GARLAND_CRATER_TEXTURES[texture].draw_trans(
                 buffer, quad, quad_z, 4, overlay_uv);
