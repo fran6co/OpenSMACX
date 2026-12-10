@@ -99,6 +99,10 @@ class Step2(Predict):
         self.dblock = collections.defaultdict(set); self.dunnote = collections.defaultdict(set)
         for lb, r in (deltas or {}).get('block', ()): self.dblock[lb].add(r)
         for lb, who in (deltas or {}).get('unnote', ()): self.dunnote[lb].add(who)
+        # piece-target copy deltas (bf2 r6, solve --piece with the 'copy' kind): (web label, blocks R, register): every
+        # stepped piece of the web (its label or a cut of it) whose blocks meet R gains an own copy preference for the
+        # register at its pick (an added copy, as the '@copy:' unnote of a trace piece)
+        self.dpcopy = list((deltas or {}).get('pcopy', ()))
         self._force = {}
         self.nblocks = len({int(b['num']) for b in tr['blocks']} - {65535})
         self.flat = [t for sv in s2['col'][1] for t in sv]
@@ -808,8 +812,12 @@ class Step2(Predict):
                 # (it skips the current list node) and collects the M&Z webs another marker also carries; only when
                 # some are shared does W.benefit > 0 skip the marker. Otherwise M loses M&Z and R loses the unshared
                 # ones (a shared web stays in R through the other marker)
+                # STEP2_PPORIG (bf2 r6): the other markers' sets as the walk made them, not as this loop already
+                # transformed them (gen_terrain_poly pass 55, sym36#1f6: markers b401 and b397 both carry _a5#11; the
+                # b401 marker became memory first, and tested against that, _a5#11 left the batch the trace keeps it in:
+                # its 14 webs. Suite fid7 unchanged, 5822)
                 others = set()
-                for j, x in enumerate(out):
+                for j, x in enumerate(walk if os.environ.get('STEP2_PPORIG', '1') == '1' else out):
                     if j != idx: others.update(x[1])
                 shared = [w for w in e if w in others]
                 if shared and (self.benefit(W, p) or 0) > 0: continue
@@ -1082,6 +1090,22 @@ class Step2(Predict):
         return Predict.benefit(self, lb, p)
 
     def _pick(self, lb, av, nb, p):
+        i = self.F.lab2i.get(lb)
+        if self.dpcopy:
+            mine = None
+            for w, R, r in self.dpcopy:
+                if (lb == w or lb.startswith(w + '@')) and r in av:
+                    if mine is None:
+                        mine = set(self._made[lb]['R']) if lb in self._made else {b for b, t, kd in (self.L.web(lb, p - 1) or (0, {'refs': ()}))[1]['refs']}
+                    if mine & set(R):
+                        # the added copy: own preference 1 for r (Predict._pick: sc[r] -= own); with no other notes it
+                        # wins the class-order tie
+                        self._xown = {r: 1}
+                        try: return self._pick_un(lb, av, nb, p)
+                        finally: self._xown = None
+        return self._pick_un(lb, av, nb, p)
+
+    def _pick_un(self, lb, av, nb, p):
         i = self.F.lab2i.get(lb)
         if lb not in self.dunnote or i is None: return self._pick0(lb, av, nb, p)
         t = self.S[i]; sc = collections.Counter(t.get('score') or {}); own = dict(t['own']); nbs = []
@@ -2009,14 +2033,32 @@ class Step2(Predict):
                     self._cutq[lb] = max(self._cutq.get(lb, 0), q0)   # its register set: the logs after the re-insertion
                     if lb not in work: work.append(lb)
             self.alive = alive
+        dpend = []
         for lb, R, P in self.dsplit:
-            if lb not in work or lb in decided: continue
+            if lb not in work or lb in decided:
+                # STEP2_DSPLIT_LATE (bf2 r6): a split delta on a web born after the stepping starts (a later re-split's
+                # piece: battle_fight tmp1a01#19~1, inserted at 42, const 0#85 at 46, the --piece targets of a pass-40
+                # window) is applied when the web is in the worklist at a pass start; before, it was dropped and the
+                # piece target read the uncut web
+                if os.environ.get('STEP2_DSPLIT_LATE', '1') == '1' and lb not in decided: dpend.append((lb, R, P))
+                continue
             pcs = self.force_cut(lb, set(R), P, p)
             if pcs is None: continue
             work = [w for w in work if w != lb] + [pc['label'] for pc in pcs]
             alive = (alive - {lb}) | {pc['label'] for pc in pcs}
             self.alive = alive
         while p <= last_pass:
+            for d_ in list(dpend):
+                lb, R, P = d_
+                if lb in decided: dpend.remove(d_); continue
+                if lb not in work: continue
+                dpend.remove(d_)
+                pcs = self.force_cut(lb, set(R), P, p)
+                if pcs is None: continue
+                work = [w for w in work if w != lb] + [pc['label'] for pc in pcs]
+                alive = (alive - {lb}) | {pc['label'] for pc in pcs}
+                self.alive = alive
+                self.events.append((p, 'dsplit_late', lb, [pc['label'] for pc in pcs]))
             order = sorted(work, key=lambda lb: (-(self.prio(lb, p) if self.prio(lb, p) is not None else -10 ** 6),
                                                  -self._key(lb)) + self._tieid(lb))
             trig = None
@@ -2320,6 +2362,10 @@ class Replay2:
         dben.update({i: v for i, v in (getattr(st, 'serve', None) or {}).items() if i not in dben})
         spl = sorted(getattr(st, 'split', ()) or (), key=repr)
         blk = sorted(getattr(st, 'block', ()) or ()); unn = sorted(getattr(st, 'unnote', ()) or ())
+        # a piece-target copy (bf2 r6): an unnote '@copy:R' on the synthetic index len(S) + k
+        pcopy = [(self.pieces[i - len(S)][0], tuple(sorted(self.pieces[i - len(S)][1])), w[len('@copy:'):])
+                 for i, w in unn if i >= len(S) and w.startswith('@copy:')]
+        unn = [(i, w) for i, w in unn if i < len(S)]
         touched = set(dprio) | set(dben) | {i for i, R, P in spl} | {i for i, r in blk} | {i for i, w in unn}
         key = self.key(st)
         if key in self.cache: return self.cache[key]
@@ -2339,7 +2385,8 @@ class Replay2:
         if i0 >= iend: i0 = iend
         M = Step2(self.tr, self.s2, dict(E={}, dprio=dprio, dben=dben, new=[],
                                          split=self.base_split() + [(S[i]['label'], tuple(R), P) for i, R, P in spl],
-                                         block=[(S[i]['label'], r) for i, r in blk], unnote=[(S[i]['label'], w) for i, w in unn]))
+                                         block=[(S[i]['label'], r) for i, r in blk], unnote=[(S[i]['label'], w) for i, w in unn],
+                                         pcopy=pcopy))
         try:
             step = M.run(last, start=i0)
         except Exception:
@@ -2592,6 +2639,10 @@ def piece_moves(F, rp, st, ptg, reg, keep):
     for i, R in ptg.items():
         if reg.get(i) == R: continue
         lb, B, r, P = rp.pieces[i - N]
+        if 'copy' in keep and R is not None and (i, '@copy:' + R) not in st.unnote:
+            # bf2 r6: the piece's register pick itself (no holder takes R; the class order or a note picks another):
+            # an added copy gives the piece an own preference for R
+            out.add(('unnote', i, '@copy:' + R))
         n = rp.piece_of(i - N, made)
         mine = made[n][4] if n is not None else B
         pr = made[n][2] if n is not None else None
@@ -2834,12 +2885,14 @@ def cmd_solve(a):
                 print('    %-8s %-30s ours %s -> image %s  L%s' % (k, lb, r, ','.join('%s x%d' % x for x in sorted(rv.items())), ln))
         if st.cost():
             # what the delta set does to the pass ends: the re-splits whose trigger or cut set differ from the trace
-            P0 = min(F.born[i] for k, i, v in st.items())
+            P0 = min([F.born[i] for k, i, v in st.items() if i < len(F.S)] or [rp.win[0] if rp.win else 1])
             dben = {i: -F.S[i]['benefit'] for i in st.drop}
             dben.update({i: v for i, v in st.serve.items() if i not in dben})
             M = Step2(tr, s2, dict(E={}, dprio=dict(st.prio), dben=dben, new=[],
                                    split=rp.base_split() + [(F.S[i]['label'], tuple(R), P) for i, R, P in st.split],
-                                   block=[(F.S[i]['label'], r) for i, r in st.block], unnote=[(F.S[i]['label'], w) for i, w in st.unnote]))
+                                   block=[(F.S[i]['label'], r) for i, r in st.block], unnote=[(F.S[i]['label'], w) for i, w in st.unnote if i < len(F.S)],
+                                   pcopy=[(rp.pieces[i - len(F.S)][0], tuple(sorted(rp.pieces[i - len(F.S)][1])), w[len('@copy:'):])
+                                          for i, w in st.unnote if i >= len(F.S) and w.startswith('@copy:')]))
             if rp.win: P0 = max(P0, rp.win[0])
             last = rp.win[1] if rp.win else 1 << 20
             step = M.run(last, start=rp.first.get(P0, 0))

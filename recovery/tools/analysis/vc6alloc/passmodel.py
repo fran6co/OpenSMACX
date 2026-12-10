@@ -1653,6 +1653,7 @@ class Predict:
                 if len(aw) == 1: sc[next(iter(aw))] += 100 * self.benefit(w, p)
             if i is not None:
                 for r, v in self.S[i]['own'].items(): sc[r] -= v
+        for r, v in (getattr(self, '_xown', None) or {}).items(): sc[r] -= v   # step2 piece-copy deltas (bf2 r6)
         return min(av, key=lambda r: (sc[r], ORDER.index(r)))
 
     # -- the cut

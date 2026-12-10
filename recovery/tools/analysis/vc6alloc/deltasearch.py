@@ -976,6 +976,9 @@ def report(F, tgt, res, head, realize_on=True):
     dis = [i for i in order0 if i in tgt and reg0.get(i) != tgt[i]]
     out.append('  disagree unchanged (serving order): %s' % ', '.join('%s %s->%s' % (S[i]['label'], reg0.get(i), tgt[i]) for i in dis[:12]))
     for kind, i, v in st.items():
+        if i >= len(S):   # a step2 piece target's synthetic index (bf2 r6: the piece-copy move)
+            out.append('  DELTA %s piece target %d: %s (an added copy: the piece prefers %s at its pick)' % (kind, i - len(S), v, v.split(':', 1)[-1]))
+            continue
         s = S[i]
         if kind == 'prio':
             out.append('  DELTA prio %-22s %+d (pass %d priority %d -> %d, benefit %d)' % (s['label'], v, s['npass'], s['prio'], s['prio'] + v, s['benefit']))
