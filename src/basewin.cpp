@@ -3265,20 +3265,14 @@ void BaseWin::draw_expenses(int update_mode) {
     set_rectangle_dimensions(&tile, line.left, (line.bottom - line.top - font.pixel_height()) / 2 + line.top, bar, font.pixel_height());
     count = 0;
     if (nutrient > 0) {
-        // A bottom-tested loop with its own entry guard (vc6alloc search, sr6:
-        // fixes the frame size).
-        i = 0;
-        if (i < nutrient_cons) {
-            do {
-                Buffer::tile(&sprites3_[0], tile.left, tile.top, tile.left, tile.top,
-                             tile.right - tile.left, rect_height(&tile));
-                tile.left += unit;
-                tile.right += unit;
-                count++;
-                i++;
-            } while (i < nutrient_cons);
+        for (i = 0; i < nutrient_cons; i++) {
+            Buffer::tile(&sprites3_[0], tile.left, tile.top, tile.left, tile.top,
+                         tile.right - tile.left, rect_height(&tile));
+            tile.left += unit;
+            tile.right += unit;
+            count++;
         }
-        for (i = 0; i < acc_val_probe(span - nutrient) - nutrient_cons; i++) {
+        for (i = 0; i < span - nutrient - nutrient_cons; i++) {
             fill(&tile, 0xF0);
             tile.left += unit;
             tile.right += unit;
@@ -4657,10 +4651,10 @@ setup:
                     parse_num(2, BaseCurrent->minerals_accumulated - proposed);
 
                     StringTemp[0] = 0;
-                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG64116 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG64110 0x00417040
                     strcat(StringTemp, "RETOOLPENALTY");
                     say_num(Rules.retool_strictness);
-                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG64118 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG64112 0x00417040
                     if (Rules.retool_exemption != 0) strcat(StringTemp, "A");
 
                     popup.start(PopupStartCaption, StringTemp, -1, 0, 0, 0);
@@ -4699,7 +4693,7 @@ setup:
             }
         }
 
-        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG64138 0x00417040
+        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG64132 0x00417040
         log_say("BASE: changed production", BaseIDCurrentSelected, a1,
                 BaseCurrent->queue_production_id[a1]);
         if (a1 == 0) {
@@ -5035,7 +5029,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64295 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64289 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;

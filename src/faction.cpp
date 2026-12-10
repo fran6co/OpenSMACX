@@ -9170,12 +9170,12 @@ if (DiploScratchFAA8 >= 0 && DiploScratchFAA8 != 9999 && !communicate_stack_20 &
             break;
         }
         if (communicate_stack_c >= 9 && communicate_stack_c < 12) {
-            communicate_tech_price = communicate_round_down_multiple(
-                tech_val(DiploScratchFAA8, faction_id, 1) *
-                        ((GameDataStateStorage.fields_.turn_current_num_ + 7) / 8) /
-                    (bit_count(GameDataStateStorage.fields_.game_tech_achieved_[DiploScratchFAA8]) + 1) +
-                    24,
-                25);
+            // Two statements: the image (0x554624) makes both inner calls before
+            // pushing 25, and the Mac twin stores the quotient first (0x21BEE4).
+            communicate_tech_price = tech_val(DiploScratchFAA8, faction_id, 1) *
+                    ((GameDataStateStorage.fields_.turn_current_num_ + 7) / 8) /
+                (bit_count(GameDataStateStorage.fields_.game_tech_achieved_[DiploScratchFAA8]) + 1);
+            communicate_tech_price = communicate_round_down_multiple(communicate_tech_price + 24, 25);
             parse_num(0, communicate_tech_price);
             popup.start(StringTemp, 0x100000);
             popup.set_picture(FactionDiplomacyPortraits[faction_id_with], 0, 0);
@@ -10177,8 +10177,7 @@ if (communicate_late_offer_eligible != 0) {
     communicate_late_offer_amount =
         communicate_stack_14 != 0 ||
         strcmp(Players[faction_id_with].filename, "GAIANS") == 0 ? 1 : 0;
-    const int commerce_difference = (PlayersData[faction_id_with].tech_commerce_bonus - PlayersData[faction_id].tech_commerce_bonus);
-    communicate_late_offer_range = range(commerce_difference, 0, 99);
+    communicate_late_offer_range = range(PlayersData[faction_id_with].tech_commerce_bonus - PlayersData[faction_id].tech_commerce_bonus, 0, 99);
     communicate_late_offer_amount = communicate_late_offer_amount + communicate_late_offer_range + (DiploScratchFA98 != 0 ? 1 : 0) + 5;
     if ((DiploScratchFA78 + DiploScratchFA2C) >= communicate_late_offer_amount) {
         communicate_late_offer_eligible = 0;
@@ -10667,20 +10666,24 @@ if (has_treaty(faction_id, faction_id_with, 1) != 0 &&
             // Native order: mark the peer's current research in the peer row,
             // parse it into slot 0, then mark/parse the selected tech in the
             // actor row/slot 1. Do not collapse or reorder these effects.
-            bitmask(PlayersData[faction_id_with].tech_id_researching,
+            // The loop variable carries both techs: the image keeps the peer's
+            // research in ebx for parse_say (0x558318), the Mac twin in r30.
+            communicate_late_contact_tech = PlayersData[faction_id_with].tech_id_researching;
+            bitmask(communicate_late_contact_tech,
                     &communicate_late_contact_tech_mask_offset,
                     &communicate_late_contact_tech_mask);
             PlayersData[faction_id_with].tech_pact_shared_goals[
                 communicate_late_contact_tech_mask_offset] |=
                     static_cast<uint32_t>(communicate_late_contact_tech_mask);
-            parse_say(0, Technology[PlayersData[faction_id_with].tech_id_researching].name, -1, -1);
-            bitmask(communicate_stack_c,
+            parse_say(0, Technology[communicate_late_contact_tech].name, -1, -1);
+            communicate_late_contact_tech = communicate_stack_c;
+            bitmask(communicate_late_contact_tech,
                     &communicate_late_contact_tech_mask_offset,
                     &communicate_late_contact_tech_mask);
             PlayersData[faction_id].tech_pact_shared_goals[
                 communicate_late_contact_tech_mask_offset] |=
                     static_cast<uint32_t>(communicate_late_contact_tech_mask);
-            parse_say(1, Technology[communicate_stack_c].name, -1, -1);
+            parse_say(1, Technology[communicate_late_contact_tech].name, -1, -1);
             X_pops("TEAMTECH", 0x00100000,
                          FactionDiplomacyPortraits[faction_id_with], pop_wait);
         }
