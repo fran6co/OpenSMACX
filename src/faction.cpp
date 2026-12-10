@@ -2315,8 +2315,8 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
     if (PlayersData[faction].current_num_bases && PlayersData[other].current_num_bases) {
         if (!has_treaty(other, faction, 0x20) && !has_agenda(other, faction, 0x200)) {
             DiploScratchFA88 -= PlayersData[faction].energy_surplus_total / PlayersData[faction].current_num_bases
-                * range(PlayersData[other].ai_wealth - PlayersData[faction].tech_commerce_bonus
-                    + PlayersData[other].tech_commerce_bonus - fight, 0, 99);
+                * range(PlayersData[other].tech_commerce_bonus - PlayersData[faction].tech_commerce_bonus
+                    + PlayersData[other].ai_wealth - fight, 0, 99);
             if (has_treaty(other, faction, 0x2000)) {
                 DiploScratchFA88 /= 2;
             }
@@ -2463,9 +2463,8 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
     if (PlayersData[faction].best_weapon_value >= PlayersData[other].best_weapon_value * 2) {
         DiploScratchFA60 = 0;
     }
-    category = intense ? 5 : PlayersData[faction].diff_level;
     // Original 53BA0F is SAR six, not a logical shift.
-    int amount = (category + 1) * (DiploScratchFA78 + 2) * (DiploFriction + 10)
+    int amount = ((intense ? 5 : PlayersData[faction].diff_level) + 1) * (DiploScratchFA78 + 2) * (DiploFriction + 10)
         * (ideology + 1) * DiploScratchFA88 >> 6;
     if (demand) {
         amount *= 2;
@@ -8134,7 +8133,8 @@ if (dialogue_flags & 0x2C) {
             diplo_unlock();
             parse_says(0, get_title(faction_id), -1, -1);
             parse_says(1, get_name(faction_id), -1, -1);
-            parse_says(2, get_insult_leader(faction_id), -1, -1);
+            char *insult_leader = get_insult_leader(faction_id);  // WORKAROUND(decl): named call argument (truth.py rot k=1 / sg standin C axis: the image computes it as a candidate, not an argument temporary)
+            parse_says(2, insult_leader, -1, -1);
             parse_says(3, get_adjective_insult_faction(faction_id), -1, -1);
             clear();
             says("OUTRAGE");
@@ -8304,7 +8304,8 @@ goto communicate_tech_greeting_done;
 }
 } else {
 
-parse_says(0, get_title(DiploScratchF7E8), -1, -1);
+char *title_8307 = get_title(DiploScratchF7E8);  // WORKAROUND(decl): named call argument (truth.py rot k=1 / sg standin C axis: the image computes it as a candidate, not an argument temporary)
+parse_says(0, title_8307, -1, -1);
 parse_says(1, get_name(DiploScratchF7E8), -1, -1);
 parse_says(2, get_noun(DiploScratchF7E8), -1, -1);
 parse_says(3, get_him_her(DiploScratchF7E8, 0), -1, -1);
@@ -10190,8 +10191,8 @@ if (communicate_late_offer_eligible != 0) {
         strcmp(Players[faction_id_with].filename, "GAIANS") == 0 ? 1 : 0;
     const int commerce_difference = (PlayersData[faction_id_with].tech_commerce_bonus - PlayersData[faction_id].tech_commerce_bonus);
     communicate_late_offer_range = range(commerce_difference, 0, 99);
-    const int total_score = communicate_late_offer_amount + communicate_late_offer_range + (DiploScratchFA98 != 0 ? 1 : 0) + 5;
-    if ((DiploScratchFA78 + DiploScratchFA2C) >= total_score) {
+    communicate_late_offer_amount = communicate_late_offer_amount + communicate_late_offer_range + (DiploScratchFA98 != 0 ? 1 : 0) + 5;
+    if ((DiploScratchFA78 + DiploScratchFA2C) >= communicate_late_offer_amount) {
         communicate_late_offer_eligible = 0;
     }
 }

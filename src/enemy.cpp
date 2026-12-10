@@ -3590,7 +3590,9 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                     && ((Chassis[VehPrototypes[Vehs[unit_id].proto_id].chassis_id].triad == TRIAD_AIR
                          && VehPrototypes[Vehs[unit_id].proto_id].plan != PLAN_AIR_SUPERIORITY)
                         || VehPrototypes[Vehs[unit_id].proto_id].plan == 7)) {
-                    int dist = cursor_dist(*a4, *a5, Vehs[unit_id].x, Vehs[unit_id].y);
+                    // WORKAROUND(decl): named call argument for `*a4`; standin.py C axis.
+                    int standin_c44 = *a4;
+                    int dist = cursor_dist(standin_c44, *a5, Vehs[unit_id].x, Vehs[unit_id].y);
                     int cost = dist * 2 + 1;
                     if (speed(veh_id, 0) / Rules.move_rate_roads < dist) {
                         cost <<= 2;
@@ -3829,7 +3831,9 @@ base_attack:
                 && (Bases[i].x != Vehs[veh_id].waypoint_x[1] || Bases[i].y != Vehs[veh_id].waypoint_y[1])) {
                 continue;
             }
-            int target = stack_fix(veh_at(Bases[i].x, Bases[i].y));
+            // WORKAROUND(decl): named call argument for `Bases[i].y`; standin.py C axis.
+            short standin_c75 = Bases[i].y;
+            int target = stack_fix(veh_at(Bases[i].x, standin_c75));
             if (target < 0) {
                 continue;
             }

@@ -285,10 +285,15 @@ int NetSessionPickerWin::initialize(Net *network, char *caption,
   // shift. Of the 1,511 dependency-respecting orders of these nine
   // statements this is the best one that keeps the frame and slots (28 -> 25
   // fe rows); dy before dx gives 23 but adds a spill.
-  const int dy = (tail_.client_height_ - rect.bottom - margin_y) * 3;
+  // gt2 r15: the image loads client_height_ twice, not three times: one load
+  // (0x0063C056) serves both dy and the top (0x0063C075 `lea ebx,[eax+edx]`),
+  // and left takes dx before right (0x0063C05E, 0x0063C060). Top set before
+  // the dx shift and dy after it gives that load count and add order
+  // (fe 25 -> 31, rows with registers masked 22 -> 20).
   rect.left = tail_.client_width_;
-  offset_rect(&rect, dx, 0);
   rect.top = tail_.client_height_;
+  offset_rect(&rect, dx, 0);
+  const int dy = (tail_.client_height_ - rect.bottom - margin_y) * 3;
   offset_rect(&rect, 0, dy);
   // The three buttons go through BaseButton's RECT overload: its width and
   // height are the inline's own (0x0063C07E, 0x0063C0EF homes), and the label
