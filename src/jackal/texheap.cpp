@@ -74,7 +74,11 @@ TexHeap *TexHeap::initialize(int count) {
 
 void TexHeap::shutdown() {
     release_allocations();
-    count_ = 0;
+    // WORKAROUND(volatile): configure's in-loop shutdown() site (0x635314) places the
+    // count_/capacity_ stores before the pops as the image does (configure 5 -> 4 fe rows,
+    // shutdown and the unit's other 4 exact unchanged). The remaining rows are the
+    // known const 0#3 register zero (xor eax) instead of the image's immediates.
+    *(volatile int *)&count_ = 0;
     capacity_ = 0;
 }
 
