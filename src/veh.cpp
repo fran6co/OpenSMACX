@@ -2809,9 +2809,9 @@ void __cdecl consider_designs(int faction_id) {
             || DesignConsiderOverride
             || (has_tech(Ability[abil_bit(ABL_EMPATHIC)].preq_tech, faction_id)
                 && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id)))) {
-            // The empath design's weapon reuses new_weapon, dead after the
-            // refit switch (rolesplit merge: slot rows 50 -> 44, 140 -> 134).
-            new_weapon = weapon_budget(faction_id, 1, 0);
+            // The empath design's weapon is `weapon` (image home [ebp-0xC], 0x582A38, the
+            // weapon group's slot); new_weapon's home is [ebp-0x14] (homes check, bf2 r108).
+            weapon = weapon_budget(faction_id, 1, 0);
             armor = armor_budget(faction_id, 1);
             if (has_tech(Ability[abil_bit(ABL_EMPATHIC)].preq_tech, faction_id)
                 && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id))) {
@@ -2838,7 +2838,7 @@ void __cdecl consider_designs(int faction_id) {
                     }
                 }
             }
-            propose_proto(faction_id, chassis, new_weapon, armor, ability, reactor,
+            propose_proto(faction_id, chassis, weapon, armor, ability, reactor,
                           (ability & ABL_TRANCE) ? 19 : 10, 0);
         }
     }
