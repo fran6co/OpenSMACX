@@ -2668,12 +2668,20 @@ void BaseWin::draw_nutrients(int update_mode) {
     // spilled temporary ([ebp-0x24], image ebx) and the width temporary ebx (image
     // esi): allocator ties, not source.
     int rows = total / columns;
-    if (rows * columns < total) rows++;
     // The image divides by columns (0x41153E) before it divides by rows
     // (0x411550). Mac and image compute the top inset before the left one
     // (Mac r5 before r0, image esi at 0x411572 before eax at 0x411582) and
     // store left first.
-    growth_cost = width / columns;
+    // growth_cost is written in both arms (guide 5.14); VC6 cross-jumps the two
+    // copies into one (0x411538), as the Mac's single divw at 0x78588 shows,
+    // but the second reference gives rows the image's eax/edx pair with its home
+    // [ebp-0x2c] (0x411528..0x411535) and settles the search arm (0x4114E8).
+    if (rows * columns < total) {
+        rows++;
+        growth_cost = width / columns;
+    } else {
+        growth_cost = width / columns;
+    }
     int cell_height = (rect.bottom - rect.top) / rows;
     RECT cell;
     int top = (rect.bottom - rect.top - cell_height * rows) / 2 + rect.top;
@@ -4631,10 +4639,10 @@ setup:
                     parse_num(2, BaseCurrent->minerals_accumulated - proposed);
 
                     StringTemp[0] = 0;
-                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG64109 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG64110 0x00417040
                     strcat(StringTemp, "RETOOLPENALTY");
                     say_num(Rules.retool_strictness);
-                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG64111 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG64112 0x00417040
                     if (Rules.retool_exemption != 0) strcat(StringTemp, "A");
 
                     popup.start(PopupStartCaption, StringTemp, -1, 0, 0, 0);
@@ -4673,7 +4681,7 @@ setup:
             }
         }
 
-        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG64131 0x00417040
+        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG64132 0x00417040
         log_say("BASE: changed production", BaseIDCurrentSelected, a1,
                 BaseCurrent->queue_production_id[a1]);
         if (a1 == 0) {
@@ -5009,7 +5017,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64288 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64289 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;
