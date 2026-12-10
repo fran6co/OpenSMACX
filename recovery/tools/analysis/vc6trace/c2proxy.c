@@ -17,6 +17,8 @@
  *                (first expr-free: logs eax at the caller's return address)
  *       expr:  reg | hex | [expr] | expr+expr | expr-expr | expr*hex
  *              suffix :s string at value, :N dump N (hex) bytes at value
+ *              :Z the members of the sparse bit set whose first node is the value (node: key +0,
+ *              next +4, 32 bits +8), e.g. [edi+40]:Z
  *              prefix w0=..w3= arm a 4-byte write watchpoint at value,
  *              W0=..W3= read/write watchpoint, x0=..x3= disarm
  *              maps  list committed private writable regions
@@ -169,6 +171,15 @@ static void log_exprs(const char *s, CONTEXT *c) {
                     lx((DWORD)(int)*(short *)(b + 0x6c) & 0xffff); lc('.'); if (n) lx(n); else lc('-'); lc('.');
                     lx(*(DWORD *)(b + 0x68) & 0xffff); lc(' ');
                     b = *(DWORD *)b;
+                }
+                lc('}'); }
+            else if (*s == 'Z') { /* sparse bit set walk from v = the set's first node (node: key +0, next +4, 32 bits +8):
+                                     the member indices in list order, hex (gt2 r27: the edge-reload sets of 0x10711a56) */
+                DWORD q = v, k = 0; s++; lc('{');
+                while (!ebad && q && k++ < 4096 && !IsBadReadPtr((void *)q, 0xc)) {
+                    DWORD key = *(DWORD *)q, bits = *(DWORD *)(q + 8), i;
+                    for (i = 0; i < 32; i++) if (bits & (1u << i)) { lx(key + i); lc(' '); }
+                    q = *(DWORD *)(q + 4);
                 }
                 lc('}'); }
             else if (*s == 'X') { /* full tuple walk from v (next at +0), one tup() per tuple; stops at null */
