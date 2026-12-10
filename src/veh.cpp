@@ -2532,8 +2532,12 @@ void __cdecl consider_designs(int faction_id) {
                     && PlayersData[faction_id].soc_effect_pending.values_[SocialEffect::MORALE] <= 0))) {
             ability |= ABL_TRANCE;
         }
-        weapon = weapon_budget(faction_id, 1, 0);
         int cost = 2;
+        // WORKAROUND(decl): a block-local `weapon` first assigned after `cost`
+        // numbers this web after cost/next (idorder: _weapon#40 before
+        // _next), so the exit_b edge block loads armor_id before weapon and
+        // keeps its own block (image 0x581BE5 `esi, ebx; jmp`).
+        int weapon = weapon_budget(faction_id, 1, 0);
         while (true) {
             int next = weapon_budget(faction_id, cost, 0);
             if (next == weapon) {
