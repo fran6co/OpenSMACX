@@ -1110,10 +1110,7 @@ void __cdecl Win::flip(RECT *area) {
         // signs on top and right the other way round, which grows the
         // rectangle where the image shrinks it - and the block below undid
         // the wrong two the same way.
-        WinBubbleRect.left += 1;
-        WinBubbleRect.right -= 1;
-        WinBubbleRect.top += 1;
-        WinBubbleRect.bottom -= 1;
+        expand_rect(&WinBubbleRect, -1, -1);
         Win::screen_buffer_.fill(&WinBubbleRect, WinBubbleFillColour);
         Win::screen_buffer_.set_font(WinBubbleFont, nullptr, nullptr, nullptr);
         Win::screen_buffer_.set_text_color(WinBubbleTextColour, -1, 1, 1);
@@ -1158,10 +1155,7 @@ void __cdecl Win::flip(RECT *area) {
         // block and the set_clip below it, so a run with no bubble text
         // performs neither. This tree ran both unconditionally, which moved
         // WinBubbleRect by one every frame.
-        WinBubbleRect.left -= 1;
-        WinBubbleRect.right += 1;
-        WinBubbleRect.top -= 1;
-        WinBubbleRect.bottom += 1;
+        expand_rect(&WinBubbleRect, 1, 1);
         if (area != nullptr) {
             Win::screen_buffer_.set_clip(&Win::screen_buffer_.rect2_);
         }
@@ -5174,10 +5168,7 @@ void Win::update_back_to_window(Buffer * buffer) {
 
     int dy = WinViewOriginY - rect.top;
     int dx = WinViewOriginX - rect.left;
-    rect.left += dx;
-    rect.right += dx;
-    rect.top += dy;
-    rect.bottom += dy;
+    offset_rect(&rect, dx, dy);
 
     this->update_screen(&rect, 0);
 
@@ -6260,10 +6251,7 @@ void Win::update_window(RECT * area) {
     int y = 0;
     client_to_screen(&x, &y);
     RECT r = *area;
-    r.left += x;
-    r.right += x;
-    r.top += y;
-    r.bottom += y;
+    offset_rect(&r, x, y);
     update_screen(&r, this);
 }
 
@@ -8784,10 +8772,7 @@ void Win::screen_to_client(RECT * rect) {
     int dx = 0;
     int dy = 0;
     screen_to_client(&dx, &dy);
-    rect->left += dx;
-    rect->right += dx;
-    rect->top += dy;
-    rect->bottom += dy;
+    offset_rect(rect, dx, dy);
 }
 
 // ORIGINAL: 0x005ECFE0 ?client_to_screen@Win@@QAEXPAURECT@@@Z 0x005ECFE0-0x005ED094 FILE BYTE_EXACT

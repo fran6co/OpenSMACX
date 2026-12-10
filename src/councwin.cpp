@@ -401,10 +401,7 @@ redraw:
 
     inner.top = line.bottom + 2;
     MainInterfaceGlobal.Buffer::box_sprite(&inner, &InterfaceBoxStyles[0]);
-    inner.left += 3;
-    inner.right -= 3;
-    inner.top += 3;
-    inner.bottom -= 3;
+    expand_rect(&inner, -3, -3);
     StringTemp[0] = '\0';
     char *name = Proposal[proposal_id_].name;
     strcat(StringTemp, StringTable.get(name));
@@ -689,10 +686,7 @@ void CouncWin::init(int proposal, int faction_id) {
             set_rect(bottom_row, 0x120, 0x93, 0x30b, 0xa7);
         }
         *panel = MainInterfaceGlobal.info_frame_rect();
-        panel->left -= -4;
-        panel->right += -4;
-        panel->top -= -4;
-        panel->bottom += -4;
+        expand_rect(panel, - 4, - 4);
         RECT rect = *panel;
         rect.left += 3;
         rect.right -= 3;
@@ -1056,10 +1050,7 @@ void CouncWin::on_redraw() {
     // One RECT serves the whole frame. The first inset frame is drawn on
     // the main interface, the rest on this window.
     RECT rect = MainInterfaceGlobal.info_frame_rect();
-    rect.left += 4;
-    rect.top += 4;
-    rect.right -= 4;
-    rect.bottom -= 4;
+    expand_rect(&rect, -4, -4);
     MainInterfaceGlobal.box_sprite(&rect, &InterfaceBoxStyles[3]);
 
     rect.left = 0x17;
@@ -1085,10 +1076,7 @@ void CouncWin::on_redraw() {
     rect = result_rect_;
     Buffer::box_sprite(&rect, &InterfaceBoxStyles[0]);
     StringTemp[0] = '\0';
-    rect.right -= 3;
-    rect.top += 3;
-    rect.left += 3;
-    rect.bottom -= 3;
+    expand_rect(&rect, -3, -3);
     ++rect.top;
     ++rect.bottom;
 

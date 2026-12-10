@@ -644,24 +644,15 @@ void Datalink::init() {
     box_sprite(&rect, &InterfaceBoxStyles[9]);
     box_sprite(&entry_update_rect, &InterfaceBoxStyles[3]);
     UnionRect(&rect, &topic_button_bounds_[17], &topic_button_bounds_[16]);
-    rect.left -= 3;
-    rect.right += 3;
-    rect.top -= 3;
-    rect.bottom += 3;
+    expand_rect(&rect, 3, 3);
     box_sprite(&rect, &InterfaceBoxStyles[3]);
     box_sprite(&category_rect_, &InterfaceBoxStyles[6]);
     UnionRect(&rect, &category_rect_, &list_panel_rect_);
-    rect.left -= 3;
-    rect.right += 3;
-    rect.top -= 3;
-    rect.bottom += 3;
+    expand_rect(&rect, 3, 3);
     box_sprite(&rect, &InterfaceBoxStyles[3]);
     rect = list_panel_rect_;
     box_sprite(&rect, &InterfaceBoxStyles[6]);
-    rect.left += 3;
-    rect.right -= 3;
-    rect.top += 3;
-    rect.bottom -= 3;
+    expand_rect(&rect, -3, -3);
 
     listBox_.init(&rect, static_cast<Heap *>(0));
     listBox_.field_8_ = 1;
@@ -729,10 +720,7 @@ void Datalink::init() {
     // width, then the call; the image subtracts both between the -1 and 0
     // pushes).
     rect = interface_update_rect_;
-    rect.left += 3;
-    rect.right -= 3;
-    rect.top += 3;
-    rect.bottom -= 3;
+    expand_rect(&rect, -3, -3);
     const int h1 = rect.bottom - rect.top;
     const int w1 = rect.right - rect.left;
     blurb_box_.init(rect.left, rect.top, w1,
@@ -745,10 +733,7 @@ void Datalink::init() {
 
     // [H] same order as above.
     rect = panel_rect_;
-    rect.left += 3;
-    rect.right -= 3;
-    rect.top += 3;
-    rect.bottom -= 3;
+    expand_rect(&rect, -3, -3);
     const int h2 = rect.bottom - rect.top;
     const int w2 = rect.right - rect.left;
     concept_box_.init(rect.left, rect.top, w2,
@@ -761,10 +746,7 @@ void Datalink::init() {
 
     // [H] same order as above.
     rect = lower_description_rect;
-    rect.left += 6;
-    rect.right -= 6;
-    rect.top += 6;
-    rect.bottom -= 6;
+    expand_rect(&rect, -6, -6);
     const int h3 = rect.bottom - rect.top;
     const int w3 = rect.right - rect.left;
     detail_box_.init(rect.left, rect.top, w3,
@@ -1066,10 +1048,7 @@ void Datalink::set_cat_all() {
     RECT rect = category_rect_;
     box_sprite(&rect, &InterfaceBoxStyles[6]);
 
-    rect.left += 3;
-    rect.right -= 3;
-    rect.top += 3;
-    rect.bottom -= 3;
+    expand_rect(&rect, -3, -3);
 
     set_text_color(0xE0, -1, 1, 1);
     set_font(&font3_, 0, 0, 0);
@@ -1117,10 +1096,7 @@ void Datalink::set_cat_unit() {
     RECT rect = category_rect_;
     box_sprite(&rect, &InterfaceBoxStyles[6]);
 
-    rect.left += 3;
-    rect.right -= 3;
-    rect.top += 3;
-    rect.bottom -= 3;
+    expand_rect(&rect, -3, -3);
 
     set_text_color(0xE0, -1, 1, 1);
     set_font(&font3_, 0, 0, 0);
@@ -1166,10 +1142,7 @@ void Datalink::set_cat_chassis() {
     RECT rect = category_rect_;
     box_sprite(&rect, &InterfaceBoxStyles[6]);
 
-    rect.left += 3;
-    rect.right -= 3;
-    rect.top += 3;
-    rect.bottom -= 3;
+    expand_rect(&rect, -3, -3);
 
     set_text_color(0xE0, -1, 1, 1);
     set_font(&font3_, 0, 0, 0);
@@ -1219,10 +1192,7 @@ void Datalink::set_cat_reactor() {
     RECT rect = category_rect_;
     box_sprite(&rect, &InterfaceBoxStyles[6]);
 
-    rect.left += 3;
-    rect.right -= 3;
-    rect.top += 3;
-    rect.bottom -= 3;
+    expand_rect(&rect, -3, -3);
 
     set_text_color(0xE0, -1, 1, 1);
     set_font(&font3_, 0, 0, 0);
@@ -1265,10 +1235,7 @@ void Datalink::set_cat_weapon() {
     RECT rect = category_rect_;
     box_sprite(&rect, &InterfaceBoxStyles[6]);
 
-    rect.left += 3;
-    rect.right -= 3;
-    rect.top += 3;
-    rect.bottom -= 3;
+    expand_rect(&rect, -3, -3);
 
     set_text_color(0xE0, -1, 1, 1);
     set_font(&font3_, 0, 0, 0);
@@ -1311,10 +1278,7 @@ void Datalink::set_cat_defense() {
     RECT rect = category_rect_;
     box_sprite(&rect, &InterfaceBoxStyles[6]);
 
-    rect.left += 3;
-    rect.right -= 3;
-    rect.top += 3;
-    rect.bottom -= 3;
+    expand_rect(&rect, -3, -3);
 
     set_text_color(0xE0, -1, 1, 1);
     set_font(&font3_, 0, 0, 0);
@@ -1357,10 +1321,7 @@ void Datalink::set_cat_ability() {
     RECT rect = category_rect_;
     box_sprite(&rect, &InterfaceBoxStyles[6]);
 
-    rect.left += 3;
-    rect.right -= 3;
-    rect.top += 3;
-    rect.bottom -= 3;
+    expand_rect(&rect, -3, -3);
 
     set_text_color(0xE0, -1, 1, 1);
     set_font(&font3_, 0, 0, 0);
@@ -1410,10 +1371,7 @@ void Datalink::set_cat_facility() {
     RECT rect = category_rect_;
     box_sprite(&rect, &InterfaceBoxStyles[6]);
 
-    rect.left += 3;
-    rect.right -= 3;
-    rect.top += 3;
-    rect.bottom -= 3;
+    expand_rect(&rect, -3, -3);
 
     set_text_color(0xE0, -1, 1, 1);
     set_font(&font3_, 0, 0, 0);
@@ -1471,10 +1429,7 @@ void Datalink::set_cat_project() {
     RECT rect = category_rect_;
     box_sprite(&rect, &InterfaceBoxStyles[6]);
 
-    rect.left += 3;
-    rect.right -= 3;
-    rect.top += 3;
-    rect.bottom -= 3;
+    expand_rect(&rect, -3, -3);
 
     set_text_color(0xE0, -1, 1, 1);
     set_font(&font3_, 0, 0, 0);
@@ -1546,10 +1501,7 @@ void Datalink::set_cat_tech() {
     RECT rect = category_rect_;
     box_sprite(&rect, &InterfaceBoxStyles[6]);
 
-    rect.left += 3;
-    rect.right -= 3;
-    rect.top += 3;
-    rect.bottom -= 3;
+    expand_rect(&rect, -3, -3);
 
     set_text_color(0xE0, -1, 1, 1);
     set_font(&font3_, 0, 0, 0);
@@ -1604,10 +1556,7 @@ void Datalink::set_cat_concept() {
     RECT rect = category_rect_;
     box_sprite(&rect, &InterfaceBoxStyles[6]);
 
-    rect.left += 3;
-    rect.right -= 3;
-    rect.top += 3;
-    rect.bottom -= 3;
+    expand_rect(&rect, -3, -3);
 
     set_text_color(0xE0, -1, 1, 1);
     set_font(&font3_, 0, 0, 0);
@@ -1661,10 +1610,7 @@ void Datalink::set_cat_adv_concept() {
     RECT rect = category_rect_;
     box_sprite(&rect, &InterfaceBoxStyles[6]);
 
-    rect.left += 3;
-    rect.right -= 3;
-    rect.top += 3;
-    rect.bottom -= 3;
+    expand_rect(&rect, -3, -3);
 
     set_text_color(0xE0, -1, 1, 1);
     set_font(&font3_, 0, 0, 0);
@@ -1721,10 +1667,7 @@ void Datalink::set_cat_social() {
     RECT rect = category_rect_;
     box_sprite(&rect, &InterfaceBoxStyles[6]);
 
-    rect.left += 3;
-    rect.right -= 3;
-    rect.top += 3;
-    rect.bottom -= 3;
+    expand_rect(&rect, -3, -3);
 
     set_text_color(0xE0, -1, 1, 1);
     set_font(&font3_, 0, 0, 0);
@@ -1771,10 +1714,7 @@ void Datalink::set_cat_effect() {
     RECT rect = category_rect_;
     box_sprite(&rect, &InterfaceBoxStyles[6]);
 
-    rect.left += 3;
-    rect.right -= 3;
-    rect.top += 3;
-    rect.bottom -= 3;
+    expand_rect(&rect, -3, -3);
 
     set_text_color(0xE0, -1, 1, 1);
     set_font(&font3_, 0, 0, 0);
@@ -1828,10 +1768,7 @@ void Datalink::set_cat_faction() {
     RECT rect = category_rect_;
     box_sprite(&rect, &InterfaceBoxStyles[6]);
 
-    rect.left += 3;
-    rect.right -= 3;
-    rect.top += 3;
-    rect.bottom -= 3;
+    expand_rect(&rect, -3, -3);
 
     set_text_color(0xE0, -1, 1, 1);
     set_font(&font3_, 0, 0, 0);
@@ -1882,10 +1819,7 @@ void Datalink::set_cat_terraform() {
     RECT rect = category_rect_;
     box_sprite(&rect, &InterfaceBoxStyles[6]);
 
-    rect.left += 3;
-    rect.right -= 3;
-    rect.top += 3;
-    rect.bottom -= 3;
+    expand_rect(&rect, -3, -3);
 
     set_text_color(0xE0, -1, 1, 1);
     set_font(&font3_, 0, 0, 0);

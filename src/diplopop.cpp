@@ -290,10 +290,7 @@ void DiploPop::stop() {
 void DiploPop::draw_bioscan() {
     RECT rect = bioscan_title_rect_;
     MainInterfaceGlobal.box_sprite(&rect, &InterfaceBoxStyles[6]);
-    rect.left += 3;
-    rect.right -= 3;
-    rect.top += 3;
-    rect.bottom -= 3;
+    expand_rect(&rect, -3, -3);
 
     MainInterfaceGlobal.set_font(&font3_, 0, 0, 0);
     MainInterfaceGlobal.set_text_color(0xA0, -1, 1, 1);
@@ -305,10 +302,7 @@ void DiploPop::draw_bioscan() {
     RECT *picture = &bioscan_picture_rect_;
     rect = *picture;
     MainInterfaceGlobal.box_sprite(&rect, &InterfaceBoxStyles[0]);
-    rect.left += 3;
-    rect.right -= 3;
-    rect.top += 3;
-    rect.bottom -= 3;
+    expand_rect(&rect, -3, -3);
 
     frame_sprite_->draw(&MainInterfaceGlobal, frame_sprite_->transparent_index(),
         bioscan_picture_rect_.right - frame_sprite_->width() * 2,
@@ -415,10 +409,7 @@ void DiploPop::draw_info() {
     do {
         r = box;
         MainInterfaceGlobal.box_sprite(&r, &InterfaceBoxStyles[0]);
-        r.left += 3;
-        r.right -= 3;
-        r.top += 3;
-        r.bottom -= 3;
+        expand_rect(&r, -3, -3);
 
         const int faction = panel == 0 ? counterpart_faction_
                                        : ConsoleGlobal.faction_id_;
@@ -448,10 +439,7 @@ void DiploPop::draw_info() {
         }
 
         MainInterfaceGlobal.set_text_color(0xA0, -1, 1, 1);
-        r.left += 3;
-        r.right -= 3;
-        r.top += 3;
-        r.bottom -= 3;
+        expand_rect(&r, -3, -3);
         int x = r.left;
         y += 3;
         Font *const body_font = &font2_;
@@ -531,10 +519,7 @@ void DiploPop::draw_hq() {
 
     area.bottom -= 4;
     MainInterfaceGlobal.box_sprite(&area, &InterfaceBoxStyles[0]);
-    area.left += 1;
-    area.right -= 1;
-    area.top += 1;
-    area.bottom -= 1;
+    expand_rect(&area, -1, -1);
     RECT text = area;
     text.bottom = text.top + 0x14;
 
@@ -569,20 +554,14 @@ void DiploPop::draw_hq() {
 void DiploPop::on_redraw() {
     MainInterfaceGlobal.restore_back(1);
     RECT rc = MainInterfaceGlobal.rect1_;
-    rc.left += 4;
-    rc.right -= 4;
-    rc.top += 4;
-    rc.bottom -= 4;
+    expand_rect(&rc, -4, -4);
     MainInterfaceGlobal.box_sprite(&rc, &InterfaceBoxStyles[3]);
 
     ::UnionRect(&rc, &MainInterfaceGlobal.rect2_,
                 &MainInterfaceGlobal.rect3_);
     ::UnionRect(&rc, &rc, &right_panel_button_rect_);
 
-    rc.left -= 3;
-    rc.right += 3;
-    rc.top -= 3;
-    rc.bottom += 3;
+    expand_rect(&rc, 3, 3);
     MainInterfaceGlobal.box_sprite(&rc, &InterfaceBoxStyles[21]);
 
     draw_bioscan();

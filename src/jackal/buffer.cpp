@@ -8501,10 +8501,7 @@ int Buffer::copy_to_window(Win *target, int source_x, int source_y,
     PaletteActive->set();
     int screen_x = 0, screen_y = 0;
     target->client_to_screen(&screen_x, &screen_y);
-    destination.left += screen_x;
-    destination.right += screen_x;
-    destination.top += screen_y;
-    destination.bottom += screen_y;
+    offset_rect(&destination, screen_x, screen_y);
     BitBlt(screen_dc, destination.left, destination.top, width, height,
            source_dc, source_x, source_y, SRCCOPY);
     ValidateRect(HandleMain, &destination);
@@ -8543,10 +8540,7 @@ int Buffer::copy_scaled_to_window(Win *target, RECT *destination_rect,
     PaletteActive->set();
     int screen_x = 0, screen_y = 0;
     target->client_to_screen(&screen_x, &screen_y);
-    destination.left += screen_x;
-    destination.right += screen_x;
-    destination.top += screen_y;
-    destination.bottom += screen_y;
+    offset_rect(&destination, screen_x, screen_y);
     int source_left, source_top, source_width, source_height;
     // WORKAROUND(inline): the same rectangle-extent helper as copy_scaled;
     // its expansion spends the /Ob2 budget that keeps sync_to_palette's

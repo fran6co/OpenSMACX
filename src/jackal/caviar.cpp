@@ -1324,10 +1324,7 @@ int Caviar::render(Buffer *buffer, int centre_x, int centre_y, int flags) {
     IntersectRect(&area, &area, &clip);
     int dy = 0x80 - centre_y;
     int dx = 0x80 - centre_x;
-    area.left += dx;
-    area.right += dx;
-    area.top += dy;
-    area.bottom += dy;
+    offset_rect(&area, dx, dy);
 
     // The record's fields are re-read through the global at every store.
     CaviarScene.created_->draw_.left_ = area.left;

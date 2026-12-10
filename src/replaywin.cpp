@@ -356,10 +356,7 @@ void ReplayWin::on_redraw() {
     title.bottom = title.top + 0x14;
     Buffer::box_sprite(&title, &InterfaceBoxStyles[6]);
 
-    title.left += 3;
-    title.right -= 3;
-    title.top += 3;
-    title.bottom -= 3;
+    expand_rect(&title, -3, -3);
     Buffer::set_font(MainInterfaceGlobal.primary_font(), 0, 0, 0);
     Buffer::set_text_color(TextColourTable[180], TextColourTable[181], 1, 1);
     char *const title_text = year_label_;
@@ -395,10 +392,7 @@ void ReplayWin::init() {
 
     rect.top += 0x17;
     rect.bottom -= 0x17;
-    rect.left += 3;
-    rect.right -= 3;
-    rect.top += 3;
-    rect.bottom -= 3;
+    expand_rect(&rect, -3, -3);
     map_win_.init(&rect, 0, 0x20);
     map_win_.GraphicWin::init(&rect, 0, 0x200020, this, 0, 0);
     map_win_.zoom_offset_ = zoom;

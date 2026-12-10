@@ -63,7 +63,7 @@ MediaDecoderTableStorage movie_media_decoder_tables = {
 // (movie_media_frame_bit_state) is retained on the cursor.
 // RECOVERY_OBJECT: v4 0x009C464C ?movie_media_frame_bit_state@@3UMovieDecoderBitState@@A target ?movie_media_frame_bit_cursor@@3PBEB
 const uint8_t *movie_media_frame_bit_cursor;
-// RECOVERY_OBJECT: v1 0x009C4650 ?movie_media_frame_bit_accumulator@@3IA
+// RECOVERY_OBJECT: v2 0x009C4650 0x009C4654 ?movie_media_frame_bit_accumulator@@3IA 0x005D3837
 uint32_t movie_media_frame_bit_accumulator;
 // RECOVERY_OBJECT: v1 0x009C4654 ?movie_media_frame_bit_count@@3HA
 int32_t movie_media_frame_bit_count;

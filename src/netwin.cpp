@@ -1773,10 +1773,7 @@ void NetWin::draw_custom_rules() {
         rect.left -= 0x19;
         if (row == 7) {
             // The second column: back to the top, 0x18A to the right.
-            rect.left += 0x18A;
-            rect.right += 0x18A;
-            rect.top -= 0xA0;
-            rect.bottom -= 0xA0;
+            offset_rect(&rect, 0x18A, -0xA0);
         } else {
             rect.top += 0x14;
             rect.bottom += 0x14;
@@ -2182,10 +2179,7 @@ void NetWin::draw_session_info() {
     RECT *panel = &setup_rects_[1];
     Buffer::box_sprite(panel, &InterfaceBoxStyles[0]);
     RECT field = *panel;
-    field.left += 4;
-    field.top += 4;
-    field.right -= 4;
-    field.bottom -= 4;
+    expand_rect(&field, -4, -4);
     Buffer::set_clip(&field);
     Buffer::set_text_color(0xDF, -1, 1, 1);
     Buffer::set_text_color2(0xE2, -1, 1, 1);
@@ -2525,10 +2519,7 @@ void NetWin::on_redraw() {
     // is centred in.
     RECT banner = setup_rects_[0];
     Buffer::box_sprite(&banner, &InterfaceBoxStyles[3]);
-    banner.left += 3;
-    banner.right -= 3;
-    banner.top += 3;
-    banner.bottom -= 3;
+    expand_rect(&banner, -3, -3);
     Buffer::box_sprite(&banner, &InterfaceBoxStyles[6]);
 
     StringTemp[0] = 0;

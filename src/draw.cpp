@@ -782,10 +782,7 @@ void __cdecl base_draw(Buffer *target, int base_id, int pixel_x, int pixel_y,
         }
         set_rect(&rect, 0, 0, BaseDrawFont->width(measure) + 5,
                  BaseDrawFont->pixel_height() + 4);
-        rect.left += pixel_x;
-        rect.right += pixel_x;
-        rect.top += pixel_y;
-        rect.bottom += pixel_y;
+        offset_rect(&rect, pixel_x, pixel_y);
 
         // A unit on the base tile hides the caption's faction colors; the
         // Mac evaluates the visibility chain as one value (0x55B417).

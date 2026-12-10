@@ -1469,10 +1469,7 @@ void BaseWin::draw_flash(int redraw_mode) {
     style.corner1_ = 0;
     MainInterfaceGlobal.box_sprite(&area, &style);
     UnionRect(&area, &flash_rect_a_, &flash_rect_b_);
-    area.left -= 3;
-    area.right += 3;
-    area.top -= 3;
-    area.bottom += 3;
+    expand_rect(&area, 3, 3);
     scratch.create_blank(6, 6, WinFillColour);
     style = InterfaceBoxStyles[3];
     style.corner0_ = &scratch;
@@ -2341,10 +2338,7 @@ void BaseWin::draw_garrison(int update_mode) {
                  frame_rect.bottom - frame_rect.top);
     MainInterfaceGlobal.box_sprite(&frame_rect, &InterfaceBoxStyles[3]);
 
-    frame_rect.left += 3;
-    frame_rect.right -= 3;
-    frame_rect.top += 3;
-    frame_rect.bottom -= 3;
+    expand_rect(&frame_rect, -3, -3);
 
     // Type 6 is the garrison's own highlight spot; the panel clears it before
     // it lays the row spots out again.
@@ -2466,10 +2460,7 @@ void BaseWin::draw_commerce(int update_mode) {
     // One RECT local serves the title and then the report panel (EBP-24).
     RECT report = commerce_title_rect_;
     Buffer::box_sprite(&report, &InterfaceBoxStyles[6]);
-    report.left += 3;
-    report.right -= 3;
-    report.top += 3;
-    report.bottom -= 3;
+    expand_rect(&report, -3, -3);
     Buffer::set_font(&font1_, nullptr, nullptr, nullptr);
     Buffer::set_text_color(TextColourTable[82], TextColourTable[83], 1, 1);
     StringTemp[0] = 0;
@@ -2485,10 +2476,7 @@ void BaseWin::draw_commerce(int update_mode) {
     Buffer::set_text_color(TextColourTable[104], TextColourTable[105], 1, 1);
     report = commerce_report_rect_;
     Buffer::box_sprite(&report, &InterfaceBoxStyles[0]);
-    report.left += 3;
-    report.right -= 3;
-    report.top += 3;
-    report.bottom -= 3;
+    expand_rect(&report, -3, -3);
     int faction = BaseCurrent->faction_id_current;
     // 0x410AF5: the report copy into the first rectangle is never read.
     rect = report;

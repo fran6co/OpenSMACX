@@ -936,10 +936,7 @@ void DiploWin::draw_who() {
         set_text_color(ChatItemIdTable[faction_id_], ChatShadowColors[faction_id_], 1, 1);
         RECT area = leader_rect_[0];
         box_sprite(&area, &InterfaceBoxStyles[6]);
-        area.left += 3;
-        area.right -= 3;
-        area.top += 3;
-        area.bottom -= 3;
+        expand_rect(&area, -3, -3);
         CharUpperA(StringTemp);
         write_cent_l(StringTemp, &area);
         area = portrait_rect_[0];
@@ -983,10 +980,7 @@ void DiploWin::draw_who() {
         }
         CharUpperA(StringTemp);
         map_colors(&area, ShadowColorTable);
-        area.left += 3;
-        area.right -= 3;
-        area.top += 3;
-        area.bottom -= 3;
+        expand_rect(&area, -3, -3);
         write_cent_l(StringTemp, &area);
     }
 }
@@ -1014,10 +1008,7 @@ void DiploWin::draw_whom() {
         set_text_color(ChatItemIdTable[faction_id_with_], ChatShadowColors[faction_id_with_], 1, 1);
         RECT area = leader_rect_[1];
         box_sprite(&area, &InterfaceBoxStyles[6]);
-        area.left += 3;
-        area.right -= 3;
-        area.top += 3;
-        area.bottom -= 3;
+        expand_rect(&area, -3, -3);
         CharUpperA(StringTemp);
         write_cent_l(StringTemp, &area);
         area = portrait_rect_[1];
@@ -1061,10 +1052,7 @@ void DiploWin::draw_whom() {
         }
         CharUpperA(StringTemp);
         map_colors(&area, ShadowColorTable);
-        area.left += 3;
-        area.right -= 3;
-        area.top += 3;
-        area.bottom -= 3;
+        expand_rect(&area, -3, -3);
         write_cent_l(StringTemp, &area);
     }
 }
@@ -1213,42 +1201,27 @@ void DiploWin::on_redraw() {
   MainInterfaceGlobal.restore_back(1);
 
   RECT area = MainInterfaceGlobal.right_frame_rect_;
-  area.left += 4;
-  area.right -= 4;
-  area.top += 4;
-  area.bottom -= 4;
+  expand_rect(&area, -4, -4);
   MainInterfaceGlobal.Buffer::box_sprite(&area, &InterfaceBoxStyles[3]);
 
   area = MainInterfaceGlobal.rect4_;
-  area.left += 4;
-  area.top += 4;
-  area.right -= 4;
-  area.bottom -= 4;
+  expand_rect(&area, -4, -4);
   MainInterfaceGlobal.Buffer::box_sprite(&area, &InterfaceBoxStyles[3]);
 
   UnionRect(&area, &portrait_rect_[0], &portrait_rect_[1]);
   UnionRect(&area, &area, &caption_rect_);
-  area.left -= 3;
-  area.right += 3;
-  area.top -= 3;
-  area.bottom += 3;
+  expand_rect(&area, 3, 3);
 
   Buffer::box_sprite(&area, &InterfaceBoxStyles[3]);
 
   UnionRect(&area, &button_rects_[2], &button_rects_[3]);
   UnionRect(&area, &area, &button_rects_[4]);
-  area.left -= 3;
-  area.right += 3;
-  area.top -= 3;
-  area.bottom += 3;
+  expand_rect(&area, 3, 3);
   Buffer::box_sprite(&area, &InterfaceBoxStyles[3]);
 
   area = trade_title_rect_;
   Buffer::box_sprite(&area, &InterfaceBoxStyles[6]);
-  area.left += 3;
-  area.right -= 3;
-  area.top += 3;
-  area.bottom -= 3;
+  expand_rect(&area, -3, -3);
   Buffer::set_font(find_font(14, 1), 0, 0, 0);
   Buffer::set_text_color(0x99, -1, 1, 1);
 
@@ -1261,10 +1234,7 @@ void DiploWin::on_redraw() {
 
   area = diplomacy_title_rect_;
   Buffer::box_sprite(&area, &InterfaceBoxStyles[6]);
-  area.left += 3;
-  area.right -= 3;
-  area.top += 3;
-  area.bottom -= 3;
+  expand_rect(&area, -3, -3);
   title = Language == 0 ? "DIPLOMACY"
                         : &DiploLocalizedDiplomacyTitle;
   Buffer::write_cent_l(title, &area);
@@ -1768,20 +1738,14 @@ void DiploWin::exec(int faction_id, int faction_id_with) {
   // 0x444421: MainInterface frames inset 7, each split into a 0x14 header
   // and the body 3 below it.
   rc = MainInterfaceGlobal.rect4_;
-  rc.left += 7;
-  rc.top += 7;
-  rc.right -= 7;
-  rc.bottom -= 7;
+  expand_rect(&rc, -7, -7);
   rect_EEC_ = rc;
   rect_EEC_.bottom = rect_EEC_.top + 0x14;
   rect_EFC_ = rc;
   rect_EFC_.top = rect_EEC_.bottom + 3;
 
   rc = MainInterfaceGlobal.right_frame_rect_;
-  rc.left += 7;
-  rc.top += 7;
-  rc.right -= 7;
-  rc.bottom -= 7;
+  expand_rect(&rc, -7, -7);
   rect_F0C_ = rc;
   rect_F0C_.bottom = rect_F0C_.top + 0x14;
   rect_F1C_ = rc;
@@ -1801,10 +1765,7 @@ void DiploWin::exec(int faction_id, int faction_id_with) {
 
   // 0x444572: chat transcript and the 0x14-tall edit line 3 below it.
   rc = MainInterfaceGlobal.rect1_;
-  rc.left += 4;
-  rc.top += 4;
-  rc.right -= 4;
-  rc.bottom -= 4;
+  expand_rect(&rc, -4, -4);
   rc.bottom -= 0x17;
   transcript_rect_ = rc;
   rc.top = rc.bottom + 3;

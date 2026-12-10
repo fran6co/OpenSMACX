@@ -197,10 +197,7 @@ void InfoWin::setup_text() {
     for (pane = active_pane_; pane < active_pane_ + 1; pane++) {
         rect = pane_rects_[pane];
         MainInterfaceGlobal.box_sprite(&rect, &InterfaceBoxStyles[18]);
-        rect.left += 3;
-        rect.right -= 3;
-        rect.top += 3;
-        rect.bottom -= 3;
+        expand_rect(&rect, -3, -3);
         k = 0;
 
         switch (pane_states_[pane] % 8) {
@@ -789,10 +786,7 @@ void InfoWin::init() {
     RECT pane = MainInterfaceGlobal.info_panel_frame();
     // The image narrows by 0x20 first, then insets every edge by 7.
     pane.right -= 0x20;
-    pane.left += 7;
-    pane.right -= 7;
-    pane.top += 7;
-    pane.bottom -= 7;
+    expand_rect(&pane, -7, -7);
     if (WinScreenWidth != 800) {
         pane.right = (pane.right - pane.left - 3) / 2 + pane.left;
         pane_rects_[0] = pane;

@@ -1193,10 +1193,7 @@ void SocialWin::draw_presets() {
     Buffer::set_clip(&panel);
     Buffer::box_sprite(&panel, &InterfaceBoxStyles[3]);
 
-    panel.left += 3;
-    panel.right -= 3;
-    panel.top += 3;
-    panel.bottom -= 3;
+    expand_rect(&panel, -3, -3);
 
     RECT title = panel;
     title.bottom = title.top + 0x14;
@@ -1677,10 +1674,7 @@ void SocialWin::draw_overview() {
 
     RECT panel = tooltipEffects_;
     MainInterfaceGlobal.Buffer::box_sprite(&panel, &InterfaceBoxStyles[3]);
-    panel.left += 3;
-    panel.top += 3;
-    panel.right -= 3;
-    panel.bottom -= 3;
+    expand_rect(&panel, -3, -3);
     RECT title_rect = panel;
     title_rect.bottom = title_rect.top + 20;
     MainInterfaceGlobal.Buffer::box_sprite(&title_rect, &InterfaceBoxStyles[6]);
@@ -1910,10 +1904,7 @@ void SocialWin::draw_mouseover() {
 
     RECT rect = tutRect9_;
     MainInterfaceGlobal.Buffer::box_sprite(&rect, &InterfaceBoxStyles[3]);
-    rect.left += 3;
-    rect.top += 3;
-    rect.right -= 3;
-    rect.bottom -= 3;
+    expand_rect(&rect, -3, -3);
     RECT title = rect;
     title.bottom = title.top + 20;
     MainInterfaceGlobal.Buffer::box_sprite(&title, &InterfaceBoxStyles[6]);
@@ -1947,10 +1938,7 @@ void SocialWin::draw_mouseover() {
     MainInterfaceGlobal.Buffer::box_sprite(&rect, &InterfaceBoxStyles[0]);
 
     if (hover_selection_ != -1) {
-        rect.left += 3;
-        rect.right -= 3;
-        rect.top += 3;
-        rect.bottom -= 3;
+        expand_rect(&rect, -3, -3);
 
         int count = 0;
         int effect;

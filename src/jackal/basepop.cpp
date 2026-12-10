@@ -1345,9 +1345,9 @@ char StringTemp[1032];   // 0x009B86A0
 // RECOVERY_OBJECT: v2 0x009B8AA8 0x009B8AB8 ?PopupStartCaption@@3PADA 0x006043D0
 char PopupStartCaption[16];  // 0x009B8AA8
 
-// RECOVERY_OBJECT: v1 0x009B8D80 ?BasePopDefaultOkText@@3PADA
+// RECOVERY_OBJECT: v2 0x009B8D80 0x009B8D84 ?BasePopDefaultOkText@@3PADA 0x0063C096
 char *BasePopDefaultOkText;      // 0x009B8D80
-// RECOVERY_OBJECT: v1 0x009B8D84 ?BasePopDefaultCancelText@@3PADA
+// RECOVERY_OBJECT: v2 0x009B8D84 0x009B8D88 ?BasePopDefaultCancelText@@3PADA 0x0063C144
 char *BasePopDefaultCancelText;  // 0x009B8D84
 
 // The image reads the popup allocator through the 0x00696ECC slot; the tree
@@ -1362,10 +1362,10 @@ char *BasePopDefaultCancelText;  // 0x009B8D84
 // The fallout pair (basepop.h) and the two singleton slots `init_class`
 // below allocates and `pops` (apopup.cpp) consumes - real storage, one name
 // per address. Zero-initialised dwords in the image, as here.
-// RECOVERY_OBJECT: v1 0x009B8D00 ?BasePopFalloutGate@@3HA
+// RECOVERY_OBJECT: v2 0x009B8D00 0x009B8D04 ?BasePopFalloutGate@@3HA 0x006036C1
 int BasePopFalloutGate;   // 0x009B8D00
-// Original on_modal at 0x00604A80 reads the flag that fallout at 0x00604A99 sets; start only.
-// RECOVERY_OBJECT: v1 0x009B8CFC ?BasePopFalloutFlag@@3HA
+// Original on_modal at 0x00604A80 reads the flag that fallout at 0x00604A99 sets.
+// RECOVERY_OBJECT: v2 0x009B8CFC 0x009B8D00 ?BasePopFalloutFlag@@3HA 0x0060375B
 int BasePopFalloutFlag;   // 0x009B8CFC
 
 
@@ -1875,7 +1875,7 @@ BasePopConfigCallback BasePopDefaultField3094;  // 0x009B8CF8
 
 // The dword immediately below the class-defaults table, file-backed and
 // shipped as -1. See the note beside the extern in basepop.h.
-// RECOVERY_OBJECT: v1 0x00696EC0 ?BasePopDefaultExecResult@@3IB
+// RECOVERY_OBJECT: v2 0x00696EC0 0x00696EC4 ?BasePopDefaultExecResult@@3IB 0x006037CF
 const uint32_t BasePopDefaultExecResult = 0xFFFFFFFF;  // 0x00696EC0
 
 // Where the last modal popup's client area started. See basepop.h.

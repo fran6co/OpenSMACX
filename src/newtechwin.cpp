@@ -187,10 +187,7 @@ void NewTechWin::on_redraw() {
                          -1, 1, 1);
 
     scratch = *rect;
-    scratch.left += 3;
-    scratch.right -= 3;
-    scratch.top += 3;
-    scratch.bottom -= 3;
+    expand_rect(&scratch, -3, -3);
     scratch.bottom = this->text_line_height() + scratch.top;
 
     StringTemp[0] = '\0';
@@ -444,10 +441,7 @@ void NewTechWin::exec(int technology_id, int other_faction_id) {
     }
 
     rect = *text_rect;
-    rect.left += 3;
-    rect.top += 3;
-    rect.right -= 3;
-    rect.bottom -= 3;
+    expand_rect(&rect, -3, -3);
     stringBox2_.init(rect.left, rect.top, rect.right - rect.left,
                      rect.bottom - rect.top, this, 0, -1);
     stringBox2_.Buffer::set_font(find_font(0xc, 0), find_font(0xc, 1),

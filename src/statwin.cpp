@@ -603,15 +603,9 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
 
     RECT area = MainInterfaceGlobal.status_right_rect();
     MainInterfaceGlobal.box_sprite(&area, &InterfaceBoxStyles[21]);
-    area.left += 3;
-    area.right -= 3;
-    area.top += 3;
-    area.bottom -= 3;
+    expand_rect(&area, -3, -3);
     MainInterfaceGlobal.box_sprite(&area, &InterfaceBoxStyles[18]);
-    area.left += 3;
-    area.right -= 3;
-    area.top += 3;
-    area.bottom -= 3;
+    expand_rect(&area, -3, -3);
     MainInterfaceGlobal.set_clip(&area);
     MainInterfaceGlobal.set_text_color(TextColourTable[18], TextColourTable[19], 1, 1);
 
@@ -985,15 +979,9 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
 
     area = MainInterfaceGlobal.status_hit_rect();
     MainInterfaceGlobal.box_sprite(&area, &InterfaceBoxStyles[21]);
-    area.left += 3;
-    area.right -= 3;
-    area.top += 3;
-    area.bottom -= 3;
+    expand_rect(&area, -3, -3);
     MainInterfaceGlobal.box_sprite(&area, &InterfaceBoxStyles[18]);
-    area.left += 3;
-    area.right -= 3;
-    area.top += 3;
-    area.bottom -= 3;
+    expand_rect(&area, -3, -3);
     if (!GameDataStateStorage.fields_.turn_current_num_) {
         return;
     }
@@ -1042,10 +1030,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
     area.bottom = item_y + row + 2;
     MainInterfaceGlobal.set_clip(&area);
     int drawn = 0;
-    area.left += 2;
-    area.right -= 2;
-    area.top += 2;
-    area.bottom -= 2;
+    expand_rect(&area, -2, -2);
     if (base_id >= 0) {
         drawn = 1;
         base_draw(&MainInterfaceGlobal, base_id, item_x + 11, item_y - 1, -8, 0x40);
@@ -1054,15 +1039,9 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
         spot_rect.right += 5;
         spot_.add(base_id, 11, &spot_rect);
         if (base_id == sel_base) {
-            area.left -= 2;
-            area.right += 2;
-            area.top -= 2;
-            area.bottom += 2;
+            expand_rect(&area, 2, 2);
             MainInterfaceGlobal.box(&area, 0xae, 0xae);
-            area.left += 2;
-            area.right -= 2;
-            area.top += 2;
-            area.bottom -= 2;
+            expand_rect(&area, -2, -2);
         }
         // item_x first, as the vehicle loop does (image 0x4B840A computes it
         // before the two area adds).
@@ -1077,15 +1056,9 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
          v = veh_down(v), drawn++) {
         // 0x4B8481: right before top in both adjustments (top's load is the
         // second temporary, eax; right's the third, ecx).
-        area.left -= 2;
-        area.right += 2;
-        area.top -= 2;
-        area.bottom += 2;
+        expand_rect(&area, 2, 2);
         MainInterfaceGlobal.set_clip(&area);
-        area.left += 2;
-        area.right -= 2;
-        area.top += 2;
-        area.bottom -= 2;
+        expand_rect(&area, -2, -2);
         veh_draw(&MainInterfaceGlobal, v, item_x + 11, item_y - 1, -8, 0x400, 0);
         veh_draw(&MainInterfaceGlobal, v, item_x, item_y - 1, 0, 0x1800, 0);
         MainInterfaceGlobal.set_font(&font1_, 0, 0, 0);
@@ -1123,15 +1096,9 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                                             font1_.descent() - row_pitch + area.bottom + 1,
                                             item_width);
         if (v == veh && iCityIndex_ < 0) {
-            area.left -= 2;
-            area.right += 2;
-            area.top -= 2;
-            area.bottom += 2;
+            expand_rect(&area, 2, 2);
             MainInterfaceGlobal.box(&area, 0xae, 0xae);
-            area.left += 2;
-            area.right -= 2;
-            area.top += 2;
-            area.bottom -= 2;
+            expand_rect(&area, -2, -2);
         }
         RECT spot_rect = area;
         spot_rect.right += 5;

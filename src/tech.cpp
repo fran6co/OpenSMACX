@@ -93,7 +93,7 @@ Wave g_WAVE_GENERAL;  // 0x00945ED0
 // RECOVERY_OBJECT: v2 0x00945F40 0x00945F44 ?TechAchievedGate@@3HA 0x005BB000
 int TechAchievedGate = 0;
 // The original 0x00945F44 zero-filled latch is raised by time_warp's AI research batch; tech_advance and base_change read it. Keep it distinct from TechAchievedGate (0x00945F40) and the upkeep phase at 0x00945F48.
-// RECOVERY_OBJECT: v1 0x00945F44 ?AiResearchBatchActive@@3HA
+// RECOVERY_OBJECT: v2 0x00945F44 0x00945F48 ?AiResearchBatchActive@@3HA 0x005AEF8F
 int AiResearchBatchActive = 0;
 
 // Per-technology faction-ownership bitsets, populated by the rules/game data

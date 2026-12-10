@@ -108,7 +108,7 @@ unsigned int NetDaemonProgressInterval;
 // storage from the shared interval at 0x93F668.
 // Evidence: pinned 0x00534E45 clears this independently; 0x00534E6D and
 // 0x00534EC9 read/sample/write this word. No containing allocation is inferred.
-// RECOVERY_OBJECT: v1 0x0093F66C ?NetDaemonProgressLastTick@@3IA
+// RECOVERY_OBJECT: v2 0x0093F66C 0x0093F670 ?NetDaemonProgressLastTick@@3IA 0x00534E45
 unsigned int NetDaemonProgressLastTick;
 extern int NetDaemonWaitTicks;
 
@@ -959,22 +959,22 @@ static void netdaemon_set_file_index_records(NetDaemonFileIndexRecord *records) 
     NetDaemonNet.file_index_records_ = records;
 }
 
-// RECOVERY_OBJECT: v1 0x0093F79C ?NetDaemonFileTransferMode@@3HA
+// RECOVERY_OBJECT: v2 0x0093F79C 0x0093F7A0 ?NetDaemonFileTransferMode@@3HA 0x0053477B
 int NetDaemonFileTransferMode;
-// RECOVERY_OBJECT: v1 0x0093F7A0 ?NetDaemonFileTransferAckMask@@3IA
+// RECOVERY_OBJECT: v2 0x0093F7A0 0x0093F7A4 ?NetDaemonFileTransferAckMask@@3IA 0x00534697
 uint32_t NetDaemonFileTransferAckMask;
-// RECOVERY_OBJECT: v1 0x0093F7A4 ?NetDaemonFileTransferCurrentFile@@3HA
+// RECOVERY_OBJECT: v2 0x0093F7A4 0x0093F7A8 ?NetDaemonFileTransferCurrentFile@@3HA 0x00534785
 int NetDaemonFileTransferCurrentFile;
-// RECOVERY_OBJECT: v1 0x0093F7A8 ?NetDaemonFileTransferChunkCount@@3HA
+// RECOVERY_OBJECT: v2 0x0093F7A8 0x0093F7AC ?NetDaemonFileTransferChunkCount@@3HA 0x00534A22
 int NetDaemonFileTransferChunkCount;
-// RECOVERY_OBJECT: v1 0x0093F7AC ?NetDaemonFileTransferProgress@@3HA
+// RECOVERY_OBJECT: v2 0x0093F7AC 0x0093F7B0 ?NetDaemonFileTransferProgress@@3HA 0x0053478B
 int NetDaemonFileTransferProgress;
-// RECOVERY_OBJECT: v1 0x0093F7B0 ?NetDaemonFileTransferReceiveBuffer@@3PAEA
+// RECOVERY_OBJECT: v2 0x0093F7B0 0x0093F7B4 ?NetDaemonFileTransferReceiveBuffer@@3PAEA 0x00534B3F
 unsigned char *NetDaemonFileTransferReceiveBuffer;
 // Native534773/534890 reset this independent four-byte word to-1 in F05/F07.
 // The pinned image initializes it to-1. No native .text consumer is known;
 // this descriptive source name does not establish its original semantic domain.
-// RECOVERY_OBJECT: v1 0x0068C11C ?NetDaemonTransferResetWord@@3HA
+// RECOVERY_OBJECT: v2 0x0068C11C 0x0068C120 ?NetDaemonTransferResetWord@@3HA 0x00534773
 int NetDaemonTransferResetWord = -1;
 
 // ORIGINAL: 0x0052ED40 ?send_files@NetDaemon@@QAEHXZ 0x0052ED40-0x0052F517;0x0065E0B0-0x0065E0C2 BYTE_EXACT
@@ -2955,7 +2955,7 @@ void NetDaemon::end_of_event(int faction_id, int turn_value) {
 // observed original slots until their meanings can be named conclusively.
 // Original faction-indexed reads establish the known eight game slots;
 // complete physical allocation is unresolved, hence a start-only binding.
-// RECOVERY_OBJECT: v1 0x0093F678 ?FactionDiplomacyFlags@@3PAIA
+// RECOVERY_OBJECT: v2 0x0093F678 0x0093F698 ?FactionDiplomacyFlags@@3PAIA 0x0053BE4C
 uint32_t FactionDiplomacyFlags[MaxPlayerNum];
 // setup_game clears exactly 64 DWORDs; DiploWin::exec sets a pair flag at
 // faction_id_with_ * 8 + faction_id_. net_control releases one current-faction
@@ -3356,7 +3356,7 @@ void __cdecl synch_display(int stage, int arg1, int arg2, int arg3) {
 
 // Observed network path window at 0x0093AC88, shared with send_files.
 // Complete allocation extent and producer migration remain unproved.
-// RECOVERY_OBJECT: v1 0x0093AC88 ?NetDaemonFileTransferPath@@3PADA
+// RECOVERY_OBJECT: v2 0x0093AC88 0x0093AD8C ?NetDaemonFileTransferPath@@3PADA 0x005337AB
 char NetDaemonFileTransferPath[0x104];
 
 

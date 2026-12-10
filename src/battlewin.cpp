@@ -223,14 +223,8 @@ void BattleWin::battle_report(int first_vehicle_id, int second_vehicle_id,
     RECT inner_rects[2];
     inner_rects[0] = battle_rects_[0];
     inner_rects[1] = battle_rects_[1];
-    inner_rects[0].left += 3;
-    inner_rects[0].right -= 3;
-    inner_rects[0].top += 3;
-    inner_rects[0].bottom -= 3;
-    inner_rects[1].left += 3;
-    inner_rects[1].right -= 3;
-    inner_rects[1].top += 3;
-    inner_rects[1].bottom -= 3;
+    expand_rect(&inner_rects[0], -3, -3);
+    expand_rect(&inner_rects[1], -3, -3);
     MainInterfaceGlobal.set_font(find_font(14, 1), 0, 0, 0);
 
     // Portrait of the first vehicle's faction (or native) in rect 2.
@@ -256,10 +250,7 @@ void BattleWin::battle_report(int first_vehicle_id, int second_vehicle_id,
     // copied top's store).
     y = y + portrait->height() + 3;
     RECT name_rect = battle_rects_[2];
-    name_rect.left += 3;
-    name_rect.right -= 3;
-    name_rect.top += 3;
-    name_rect.bottom -= 3;
+    expand_rect(&name_rect, -3, -3);
     name_rect.top = y;
     report_name_color(MainInterfaceGlobal, ChatItemIdTable[first_faction],
                       ChatShadowColors[first_faction], 1, 1);
@@ -284,10 +275,7 @@ void BattleWin::battle_report(int first_vehicle_id, int second_vehicle_id,
     portrait->draw(&MainInterfaceGlobal, portrait->transparent_index(), x, y, 1, 1);
     y = y + portrait->height() + 3;
     name_rect = battle_rects_[3];
-    name_rect.left += 3;
-    name_rect.right -= 3;
-    name_rect.top += 3;
-    name_rect.bottom -= 3;
+    expand_rect(&name_rect, -3, -3);
     name_rect.top = y;
     // Same spelling as the first name's colour: the image's argument loads
     // (0x42208F/0x42209C, eax then ecx) match the first block's (0x421F5D).

@@ -1313,10 +1313,7 @@ int Popup::on_draw_background() {
       window->box_sprite(&anchor, &InterfaceBoxStyles[0]);
     }
     outer = anchor;
-    outer.left -= 3;
-    outer.top -= 3;
-    outer.right += 3;
-    outer.bottom += 3;
+    expand_rect(&outer, 3, 3);
     window->box_sprite(&outer, &InterfaceBoxStyles[3]);
   } else {
   Buffer::restore_clip();
@@ -1410,10 +1407,7 @@ int Popup::on_draw_background() {
     outer = description;
   }
 
-  outer.left -= 3;
-  outer.right += 3;
-  outer.top -= 3;
-  outer.bottom += 3;
+  expand_rect(&outer, 3, 3);
   box_sprite(&outer, &InterfaceBoxStyles[3]);
   }
   return external_window_ == 0;

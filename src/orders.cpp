@@ -378,7 +378,7 @@ int __cdecl supply_options(int veh_id, int base_id) {
 // Movement tutorial and terrain-delay counters persist between orders. Native
 // accesses at 0x596962 and 0x5979F2 identify these four-byte windows; the
 // complete original allocations and original names remain unproved.
-// RECOVERY_OBJECT: v1 0x00945AF4 ?OrderVehTutorialNoticeCounter@@3HA
+// RECOVERY_OBJECT: v2 0x00945AF4 0x00945AF8 ?OrderVehTutorialNoticeCounter@@3HA 0x00596962
 int OrderVehTutorialNoticeCounter = 0;
 // RECOVERY_OBJECT: v1 0x00945AF8 ?VehOrderDelayCounter@@3IA
 uint32_t VehOrderDelayCounter = 0;

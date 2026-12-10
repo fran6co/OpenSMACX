@@ -635,7 +635,7 @@ void __cdecl buy_council_vote(int faction, int other, int proposal, int choice) 
 // Extent: compiled sizeof 0x4; next mapped object at 0x0093FA78.
 // RECOVERY_OBJECT: v2 0x0093FA74 0x0093FA78 ?DiploFriction@@3HA 0x00427F4F
 int DiploFriction;  // 0x0093FA74 // not always bounded, should it be 0-20?
-// RECOVERY_OBJECT: v1 0x0093FABC ?DiploFrictionFactionIDWith@@3IA
+// RECOVERY_OBJECT: v2 0x0093FABC 0x0093FAC0 ?DiploFrictionFactionIDWith@@3IA 0x0053A992
 uint32_t DiploFrictionFactionIDWith;  // 0x0093FABC
 // Extent: compiled sizeof 0x4; next mapped object at 0x0093FAC4.
 // RECOVERY_OBJECT: v2 0x0093FAC0 0x0093FAC4 ?DiploFrictionFactionID@@3IA 0x00456D16
@@ -1794,42 +1794,42 @@ int __cdecl pop_expire() {
     return 1;
 }
 
-// Original 0x005398F5/0x00539904 and 0x00539942/0x00539951 bracket wait_loop with 1/0; start only.
-// RECOVERY_OBJECT: v1 0x0093FAC4 ?PopupWaitActive@@3HA
+// Original 0x005398F5/0x00539904 and 0x00539942/0x00539951 bracket wait_loop with 1/0.
+// RECOVERY_OBJECT: v2 0x0093FAC4 0x0093FAC8 ?PopupWaitActive@@3HA 0x0053540C
 int PopupWaitActive;  // 0x0093FAC4
 // Original region walk clears indices1..127, deliberately retaining index0.
-// RECOVERY_OBJECT: v1 0x0093F818 ?DiplomacyRegionMask@@3PAIA
+// RECOVERY_OBJECT: v2 0x0093F818 0x0093FA18 ?DiplomacyRegionMask@@3PAIA 0x0053AE84
 uint32_t DiplomacyRegionMask[128];
-// RECOVERY_OBJECT: v1 0x0093F7B4 ?DiploScratchF7B4@@3HA
+// RECOVERY_OBJECT: v2 0x0093F7B4 0x0093F7B8 ?DiploScratchF7B4@@3HA 0x0055778C
 // communicate clears this DWORD at 55778A, writes one at 55782E, and tests
 // it at 55792C before the ordered agenda update at 557935. The broader
-// allocation/lifetime/meaning remain unproved; this is a start-only binding.
+// lifetime/meaning remain unproved; the bound is its DWORD access width.
 int DiploScratchF7B4;
 
 
-// RECOVERY_OBJECT: v1 0x0093F7B8 ?DiploScratchF7B8@@3HA
+// RECOVERY_OBJECT: v2 0x0093F7B8 0x0093F7BC ?DiploScratchF7B8@@3HA 0x0053B7B5
 int DiploScratchF7B8;
-// RECOVERY_OBJECT: v1 0x0093F7C8 ?DiploScratchF7C8@@3HA
+// RECOVERY_OBJECT: v2 0x0093F7C8 0x0093F7CC ?DiploScratchF7C8@@3HA 0x0053BC67
 int DiploScratchF7C8;
-// RECOVERY_OBJECT: v1 0x0093F7D4 ?DiploScratchF7D4@@3HA
+// RECOVERY_OBJECT: v2 0x0093F7D4 0x0093F7D8 ?DiploScratchF7D4@@3HA 0x0053BC55
 int DiploScratchF7D4;
-// RECOVERY_OBJECT: v1 0x0093F7D8 ?DiploScratchF7D8@@3HA
+// RECOVERY_OBJECT: v2 0x0093F7D8 0x0093F7DC ?DiploScratchF7D8@@3HA 0x0053BC5B
 int DiploScratchF7D8;
-// RECOVERY_OBJECT: v1 0x0093F7E0 ?DiploScratchF7E0@@3HA
+// RECOVERY_OBJECT: v2 0x0093F7E0 0x0093F7E4 ?DiploScratchF7E0@@3HA 0x0053AC2E
 int DiploScratchF7E0;
-// RECOVERY_OBJECT: v1 0x0093F7E4 ?DiploScratchF7E4@@3HA
+// RECOVERY_OBJECT: v2 0x0093F7E4 0x0093F7E8 ?DiploScratchF7E4@@3HA 0x0053AD4A
 int DiploScratchF7E4;
-// RECOVERY_OBJECT: v1 0x0093F7E8 ?DiploScratchF7E8@@3HA
+// RECOVERY_OBJECT: v2 0x0093F7E8 0x0093F7EC ?DiploScratchF7E8@@3HA 0x0053BC4F
 int DiploScratchF7E8;
-// RECOVERY_OBJECT: v1 0x0093F7F0 ?DiploScratchF7F0@@3HA
+// RECOVERY_OBJECT: v2 0x0093F7F0 0x0093F7F4 ?DiploScratchF7F0@@3HA 0x0053AAB1
 int DiploScratchF7F0;
-// RECOVERY_OBJECT: v1 0x0093F7F8 ?DiploScratchF7F8@@3HA
+// RECOVERY_OBJECT: v2 0x0093F7F8 0x0093F7FC ?DiploScratchF7F8@@3HA 0x0053AC3A
 int DiploScratchF7F8;
-// RECOVERY_OBJECT: v1 0x0093F7FC ?DiploScratchF7FC@@3HA
+// RECOVERY_OBJECT: v2 0x0093F7FC 0x0093F800 ?DiploScratchF7FC@@3HA 0x0053AC34
 int DiploScratchF7FC;
-// RECOVERY_OBJECT: v1 0x0093F808 ?DiploScratchF808@@3HA
+// RECOVERY_OBJECT: v2 0x0093F808 0x0093F80C ?DiploScratchF808@@3HA 0x0053BC70
 int DiploScratchF808;
-// RECOVERY_OBJECT: v1 0x0093FA24 ?DiploScratchFA24@@3HA
+// RECOVERY_OBJECT: v2 0x0093FA24 0x0093FA28 ?DiploScratchFA24@@3HA 0x0053C0EF
 int DiploScratchFA24;
 
 // Neutral cells written by battle_plans and read by battle_routine. The
@@ -1860,55 +1860,55 @@ char BattlePlansDistanceRejectedLabel[] = "BATTLENO";
 // RECOVERY_OBJECT: v1 0x0068DD84 ?BattlePlansSelectionLabel@@3PADA
 char BattlePlansSelectionLabel[] = "BATTLEYES";
 
-// RECOVERY_OBJECT: v1 0x0093FA2C ?DiploScratchFA2C@@3HA
+// RECOVERY_OBJECT: v2 0x0093FA2C 0x0093FA30 ?DiploScratchFA2C@@3HA 0x0053A9C7
 int DiploScratchFA2C;
-// RECOVERY_OBJECT: v1 0x0093FA38 ?DiploScratchFA38@@3HA
+// RECOVERY_OBJECT: v2 0x0093FA38 0x0093FA3C ?DiploScratchFA38@@3HA 0x0053BC61
 int DiploScratchFA38;
 // RECOVERY_OBJECT: v1 0x0093FA3C ?DiploScratchFA3C@@3HA
 int DiploScratchFA3C;
 // communicate clears this DWORD at 0x00550080; tech_trade reads it at
 // 0x005414ED and sets it at 0x0054200F. battle_plans reads it at 0x0054B2AA.
 // The initial image word is zero. This neutral scalar models the observed
-// accesses only: original allocation extent, meaning and full producer
-// lifecycle remain unverified. Neighboring bindings do not establish bounds.
-// RECOVERY_OBJECT: v1 0x0093FA48 ?DiploScratchFA48@@3HA
+// accesses only: meaning and full producer lifecycle remain unverified; the
+// bound is its DWORD access width.
+// RECOVERY_OBJECT: v2 0x0093FA48 0x0093FA4C ?DiploScratchFA48@@3HA 0x00550080
 int DiploScratchFA48;
-// RECOVERY_OBJECT: v1 0x0093FA4C ?DiploScratchFA4C@@3HA
+// RECOVERY_OBJECT: v2 0x0093FA4C 0x0093FA50 ?DiploScratchFA4C@@3HA 0x0053B7B0
 int DiploScratchFA4C;
-// RECOVERY_OBJECT: v1 0x0093FA50 ?DiploScratchFA50@@3HA
+// RECOVERY_OBJECT: v2 0x0093FA50 0x0093FA54 ?DiploScratchFA50@@3HA 0x0053A9BD
 int DiploScratchFA50;
-// RECOVERY_OBJECT: v1 0x0093FA54 ?DiploScratchFA54@@3HA
+// RECOVERY_OBJECT: v2 0x0093FA54 0x0093FA58 ?DiploScratchFA54@@3HA 0x0053AC25
 int DiploScratchFA54;
-// RECOVERY_OBJECT: v1 0x0093FA58 ?DiploScratchFA58@@3HA
+// RECOVERY_OBJECT: v2 0x0093FA58 0x0093FA5C ?DiploScratchFA58@@3HA 0x0053A9C2
 int DiploScratchFA58;
-// RECOVERY_OBJECT: v1 0x0093FA60 ?DiploScratchFA60@@3HA
+// RECOVERY_OBJECT: v2 0x0093FA60 0x0093FA64 ?DiploScratchFA60@@3HA 0x005755D8
 int DiploScratchFA60;
-// RECOVERY_OBJECT: v1 0x0093FA64 ?DiploScratchFA64@@3HA
+// RECOVERY_OBJECT: v2 0x0093FA64 0x0093FA68 ?DiploScratchFA64@@3HA 0x0053A9D1
 int DiploScratchFA64;
-// RECOVERY_OBJECT: v1 0x0093FA68 ?DiploScratchFA68@@3HA
+// RECOVERY_OBJECT: v2 0x0093FA68 0x0093FA6C ?DiploScratchFA68@@3HA 0x0053BC41
 int DiploScratchFA68;
-// RECOVERY_OBJECT: v1 0x0093FA70 ?DiploScratchFA70@@3HA
+// RECOVERY_OBJECT: v2 0x0093FA70 0x0093FA74 ?DiploScratchFA70@@3HA 0x0053C21E
 int DiploScratchFA70;
-// RECOVERY_OBJECT: v1 0x0093FA78 ?DiploScratchFA78@@3HA
+// RECOVERY_OBJECT: v2 0x0093FA78 0x0093FA7C ?DiploScratchFA78@@3HA 0x0053AB4D
 int DiploScratchFA78;
-// RECOVERY_OBJECT: v1 0x0093FA80 ?DiploScratchFA80@@3HA
+// RECOVERY_OBJECT: v2 0x0093FA80 0x0093FA84 ?DiploScratchFA80@@3HA 0x0053A9B8
 int DiploScratchFA80;
-// RECOVERY_OBJECT: v1 0x0093FA88 ?DiploScratchFA88@@3HA
+// RECOVERY_OBJECT: v2 0x0093FA88 0x0093FA8C ?DiploScratchFA88@@3HA 0x005A576C
 int DiploScratchFA88;
 // communicate clears this separate DWORD at 0x0055003B and writes it at
 // 0x005516C2; propose_pact/propose_treaty read it at 0x00543C01/0x00544EA9.
-// Initial image storage is zero. The provisional scalar/start binding does
-// not prove original allocation extent, semantics or complete lifecycle;
+// Initial image storage is zero. The bound is its DWORD access width; it does
+// not prove semantics or complete lifecycle;
 // do not alias it to the independently accessed neighboring scratch cells.
-// RECOVERY_OBJECT: v1 0x0093FA8C ?DiploScratchFA8C@@3HA
+// RECOVERY_OBJECT: v2 0x0093FA8C 0x0093FA90 ?DiploScratchFA8C@@3HA 0x0055003B
 int DiploScratchFA8C;
-// RECOVERY_OBJECT: v1 0x0093FA90 ?DiploScratchFA90@@3HA
+// RECOVERY_OBJECT: v2 0x0093FA90 0x0093FA94 ?DiploScratchFA90@@3HA 0x0053AA18
 int DiploScratchFA90;
-// RECOVERY_OBJECT: v1 0x0093FA98 ?DiploScratchFA98@@3HA
+// RECOVERY_OBJECT: v2 0x0093FA98 0x0093FA9C ?DiploScratchFA98@@3HA 0x005A5738
 int DiploScratchFA98;
-// RECOVERY_OBJECT: v1 0x0093FA9C ?DiploScratchFA9C@@3HA
+// RECOVERY_OBJECT: v2 0x0093FA9C 0x0093FAA0 ?DiploScratchFA9C@@3HA 0x0053BC47
 int DiploScratchFA9C;
-// RECOVERY_OBJECT: v1 0x0093FAA0 ?DiploScratchFAA0@@3HA
+// RECOVERY_OBJECT: v2 0x0093FAA0 0x0093FAA4 ?DiploScratchFAA0@@3HA 0x0053A9A9
 int DiploScratchFAA0;
 // Native tech_analysis initializes all four IDs to -1 before ranking offers.
 // Separate source-owned cells preserve the original sparse shared storage;
@@ -3063,10 +3063,10 @@ void __cdecl trade_maps(int faction_id, int other_faction_id) {
 
 // Native54C560 reads each independent DWORD after text callbacks. Initial
 // image words are zero; semantics and complete producer coverage stay open.
-// Start-only bindings do not assert complete original allocation extents.
-// RECOVERY_OBJECT: v1 0x0093F7DC ?DiploScratchF7DC@@3HA
+// Each is bounded by its DWORD access width.
+// RECOVERY_OBJECT: v2 0x0093F7DC 0x0093F7E0 ?DiploScratchF7DC@@3HA 0x005584EA
 int DiploScratchF7DC;
-// RECOVERY_OBJECT: v1 0x0093FA94 ?DiploScratchFA94@@3HA
+// RECOVERY_OBJECT: v2 0x0093FA94 0x0093FA98 ?DiploScratchFA94@@3HA 0x005584E5
 int DiploScratchFA94;
 // RECOVERY_OBJECT: v2 0x0093FAD0 0x0093FAD4 ?DiploScratchFAD0@@3HA 0x0054F420
 int DiploScratchFAD0;
@@ -4201,7 +4201,7 @@ int __cdecl base_swap(int faction_id_res, int faction_id_req) {
 
 
 // Provisional pact workflow gate; pinned signed-DWORD reads at544C7A..544C8E.
-// RECOVERY_OBJECT: v1 0x0093F7D0 ?DiplomacyProposalGateCount@@3HA
+// RECOVERY_OBJECT: v2 0x0093F7D0 0x0093F7D4 ?DiplomacyProposalGateCount@@3HA 0x00551808
 int DiplomacyProposalGateCount = 0;
 
 // ORIGINAL: 0x00543BC0 ?propose_pact@@YAHHH@Z 0x00543BC0-0x00544E36 BYTE_EXACT

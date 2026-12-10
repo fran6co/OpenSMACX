@@ -366,7 +366,7 @@ Console ConsoleGlobal;
 // and the matching destructors close them at exit. Declarations in time.h
 // beside their users.
 // Keep the Console timer lifecycles in their original domain order.
-// RECOVERY_OBJECT: v1 0x00939E88 ?ConsoleTimer@@3VTime@@A
+// RECOVERY_OBJECT: v2 0x00939E88 0x00939EB0 ?ConsoleTimer@@3VTime@@A 0x0051796E
 Time ConsoleTimer; // 0x00939E88
 // RECOVERY_OBJECT: v2 0x00915658 0x00915680 ?LineTimer@@3VTime@@A 0x0050F440
 // RECOVERY_OBJECT: v2 0x00915688 0x009156B0 ?BlinkTimer@@3VTime@@A 0x0050F440
@@ -5159,8 +5159,8 @@ void Console::veh_key(int key, int character, int command) {
 // RECOVERY_OBJECT: v1 0x00939FE0 ?ConsoleKeyByteRegion@@3PAEA
 unsigned char ConsoleKeyByteRegion[6] = {0};
 
-// Interlude selection dword read/written at 0x518871/0x5188AB, initially zero. Its complete original allocation and lifetime remain unverified.
-// RECOVERY_OBJECT: v1 0x00939FCC ?ConsoleInterludeSelection@@3HA
+// Interlude selection dword read/written at 0x518871/0x5188AB, initially zero, bounded by its DWORD width; its lifetime remains unverified.
+// RECOVERY_OBJECT: v2 0x00939FCC 0x00939FD0 ?ConsoleInterludeSelection@@3HA 0x00518871
 int ConsoleInterludeSelection = 0;
 
 // Key-cycle dword read/written at 0x5185CE-0x518674, initially -2 in the pinned PE. Adjacent DiploKnownTechColor is independent; full allocation and lifetime remain unverified.

@@ -159,10 +159,7 @@ void MainInterface::draw_edit_pane() {
     MainInterfaceGlobal.Buffer::set_text_color(TextColourTable[22], TextColourTable[23], 1, 1);
     MainInterfaceGlobal.Buffer::set_font(find_font(10, 0), find_font(10, 2), find_font(10, 1), 0);
     MainInterfaceGlobal.Buffer::box_sprite(&rect, &InterfaceBoxStyles[0]);
-    rect.left += 4;
-    rect.right -= 4;
-    rect.top += 4;
-    rect.bottom -= 4;
+    expand_rect(&rect, -4, -4);
     const int x = rect.left;
     int y = rect.top;
     char line[256];
@@ -838,8 +835,7 @@ void MainInterface::on_redraw() {
     RECT rect = info_panel_frame_;
     switch (button_group_[0].field_84_ - 1000) {
     case 0: {
-        rect.left += 4; rect.right -= 4;
-        rect.top += 4; rect.bottom -= 4;
+        expand_rect(&rect, -4, -4);
         box_sprite(&rect, &InterfaceBoxStyles[3]);
         ConsoleInfoWin.timer_.stop();
         InterfaceMessageWin.listBox_.show(0);
@@ -847,8 +843,7 @@ void MainInterface::on_redraw() {
         break;
     }
     case 1: {
-        rect.left += 4; rect.right -= 4;
-        rect.top += 4; rect.bottom -= 4;
+        expand_rect(&rect, -4, -4);
         box_sprite(&rect, &InterfaceBoxStyles[3]);
         box_sprite(&ConsoleInfoWin.pane_rects_[0], &InterfaceBoxStyles[18]);
         box_sprite(&ConsoleInfoWin.pane_rects_[1], &InterfaceBoxStyles[18]);
@@ -980,14 +975,12 @@ void MainInterface::set_date(char *) {
     set_text_color(MessageWinTextColor, MessageWinTextBackground, 1, 1);
     RECT rect;
     UnionRect(&rect, &date_rect_, &rect3_);
-    rect.left -= 3; rect.right += 3;
-    rect.top -= 3; rect.bottom += 3;
+    expand_rect(&rect, 3, 3);
     MainInterfaceGlobal.box_sprite(&rect, &InterfaceBoxStyles[21]);
     RECT outline = rect;
     MainInterfaceGlobal.box_sprite(&date_rect_, &InterfaceBoxStyles[18]);
     rect = date_rect_;
-    rect.left += 3; rect.top += 3;
-    rect.right -= 3; rect.bottom -= 3;
+    expand_rect(&rect, -3, -3);
     const int x = rect.left;
     int y = rect.top;
     StringTemp[0] = 0;

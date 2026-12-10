@@ -155,14 +155,14 @@ extern const unsigned char AltTemplateOcean[113] = {
 // Shared renderer corner coordinates, formerly duplicated by map.h in each TU.
 // Original get_alt reads signed dwords at (corner - 1) * 16 + neighbor * 4;
 // alt_get_ocean_detail and the polygon renderer use the same four-by-four rows.
-// RECOVERY_OBJECT: v1 0x00685EA0 ?CornerOffsetX@@3QAY03$$CBHA
+// RECOVERY_OBJECT: v2 0x00685EA0 0x00685EE0 ?CornerOffsetX@@3QAY03$$CBHA 0x00463FB9
 const int CornerOffsetX[4][4] = {
     { -2, -1,  0, -1 },
     { -1,  0,  1,  0 },
     {  0,  1,  2,  1 },
     { -1,  0,  1,  0 },
 };
-// RECOVERY_OBJECT: v1 0x00685EE0 ?CornerOffsetY@@3QAY03$$CBHA
+// RECOVERY_OBJECT: v2 0x00685EE0 0x00685F20 ?CornerOffsetY@@3QAY03$$CBHA 0x00463FBF
 const int CornerOffsetY[4][4] = {
     {  0, -1,  0,  1 },
     { -1, -2, -1,  0 },
@@ -6493,10 +6493,7 @@ int MapWin::compute_clip(int x, int y, int radius, RECT *clip) {
         if (radius == 0) {
             const int grow_y = (rect.bottom - rect.top) / 4;
             const int grow_x = (rect.right - rect.left) / 4;
-            rect.left -= grow_x;
-            rect.right += grow_x;
-            rect.top -= grow_y;
-            rect.bottom += grow_y;
+            expand_rect(&rect, grow_x, grow_y);
         }
         IntersectRect(clip, &rect, &rect2_);
     }

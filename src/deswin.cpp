@@ -975,10 +975,7 @@ int SelectPartWin::draw_part(int a1, int a2) {
         }
         Buffer::set_clip(&rect);
         Buffer::box_sprite(&rect, &InterfaceBoxStyles[a2 ? 2 : 0]);
-        rect.left += 3;
-        rect.right -= 3;
-        rect.top += 3;
-        rect.bottom -= 3;
+        expand_rect(&rect, -3, -3);
         int result;  // left uninitialised for an unknown part_kind_, as in the image
         switch (part_kind_) {
             case 0:
@@ -1443,15 +1440,9 @@ void DesignWin::draw_info() {
     font.init(DefaultFontFace, 0x12, 1);
 
     MainInterfaceGlobal.Buffer::box_sprite(&panel, &InterfaceBoxStyles[3]);
-    panel.left += 3;
-    panel.right -= 3;
-    panel.top += 3;
-    panel.bottom -= 3;
+    expand_rect(&panel, -3, -3);
     MainInterfaceGlobal.Buffer::box_sprite(&panel, &InterfaceBoxStyles[0]);
-    panel.left += 3;
-    panel.right -= 3;
-    panel.top += 3;
-    panel.bottom -= 3;
+    expand_rect(&panel, -3, -3);
 
     MainInterfaceGlobal.Buffer::set_text_color(0xE0, -1, 1, 1);
     MainInterfaceGlobal.Buffer::set_font(&font, 0, 0, 0);
@@ -2392,10 +2383,7 @@ void DesignWin::on_redraw() {
     MainInterfaceGlobal.Buffer::box_sprite(&frame_rect_, &InterfaceBoxStyles[3]);
     RECT caption = caption_rect_;
     MainInterfaceGlobal.Buffer::box_sprite(&caption, &InterfaceBoxStyles[6]);
-    caption.left += 3;
-    caption.right -= 3;
-    caption.top += 3;
-    caption.bottom -= 3;
+    expand_rect(&caption, -3, -3);
     StringTemp[0] = 0;
     MainInterfaceGlobal.Buffer::set_font(MainInterfaceGlobal.primary_font(), 0, 0, 0);
     strcat(StringTemp, label_get(0xA70 / 4));
@@ -2417,10 +2405,7 @@ void DesignWin::on_redraw() {
     UnionRect(&caption, &lower_panel_rows_[lower_panel_cancel],
               &lower_panel_rows_[lower_panel_done]);
     UnionRect(&caption, &caption, &lower_panel_rows_[lower_panel_rename]);
-    caption.left -= 3;
-    caption.right += 3;
-    caption.top -= 3;
-    caption.bottom += 3;
+    expand_rect(&caption, 3, 3);
     Buffer::box_sprite(&caption, &InterfaceBoxStyles[3]);
 }
 
@@ -4420,15 +4405,9 @@ int DesignWin::init() {
     // through its own pointer (lea ebx), and the caption bottom is kept in a
     // frame temporary for A80.
     RECT edge = MainInterfaceGlobal.right_frame_rect_;
-    edge.left += 4;
-    edge.top += 4;
-    edge.right -= 4;
-    edge.bottom -= 4;
+    expand_rect(&edge, -4, -4);
     frame_rect_ = edge;
-    edge.left += 3;
-    edge.top += 3;
-    edge.right -= 3;
-    edge.bottom -= 3;
+    expand_rect(&edge, -3, -3);
     caption_rect_ = edge;
     const int caption_bottom = caption_rect_.top + 21;
     caption_rect_.bottom = caption_bottom;
@@ -5144,10 +5123,7 @@ void DesignWin::draw_stack() {
         MainInterfaceGlobal.Buffer::box_sprite(&rc, &InterfaceBoxStyles[selector]);
         spot1_.add(proto_id, 0, rc.left, rc.top, rc.right - rc.left,
                    rc.bottom - rc.top);
-        rc.left += inset;
-        rc.right -= inset;
-        rc.top += inset;
-        rc.bottom -= inset;
+        expand_rect(&rc, -inset, -inset);
         MainInterfaceGlobal.Buffer::set_clip(&rc);
 
         if (!(VehPrototypes[proto_id].flags & PROTO_ACTIVE)) {
@@ -5163,10 +5139,7 @@ void DesignWin::draw_stack() {
 
             const int step = spacer + 2;
             x_base += step;
-            rc.left -= inset;
-            rc.right += inset;
-            rc.top -= inset;
-            rc.bottom += inset;
+            expand_rect(&rc, inset, inset);
             rc.left += step;
             rc.right += step;
             MainInterfaceGlobal.Buffer::restore_clip();
@@ -5244,10 +5217,7 @@ void DesignWin::draw_stack() {
 
             const int step = spacer + 2;
             x_base += step;
-            rc.left -= inset;
-            rc.right += inset;
-            rc.top -= inset;
-            rc.bottom += inset;
+            expand_rect(&rc, inset, inset);
             rc.left += step;
             rc.right += step;
         }
@@ -5286,15 +5256,9 @@ void DesignWin::draw_flash() {
     MainInterfaceGlobal.Buffer::set_clip(&preview_panel_rect_);
     RECT rc = preview_panel_rect_;
     MainInterfaceGlobal.Buffer::box_sprite(&rc, &InterfaceBoxStyles[3]);
-    rc.left += 3;
-    rc.right -= 3;
-    rc.top += 3;
-    rc.bottom -= 3;
+    expand_rect(&rc, -3, -3);
     MainInterfaceGlobal.Buffer::box_sprite(&rc, &InterfaceBoxStyles[0]);
-    rc.left += 3;
-    rc.right -= 3;
-    rc.top += 3;
-    rc.bottom -= 3;
+    expand_rect(&rc, -3, -3);
 
     // Only an active prototype (with its tech owned, for own-faction rows)
     // is drawn. Mac twin (2000): one condition branching to the shared

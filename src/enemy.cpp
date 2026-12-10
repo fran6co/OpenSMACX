@@ -3869,12 +3869,12 @@ base_attack:
                     continue;
                 }
             }
-            val = (Bases[i].population_size + PlayersData[faction_id].region_total_bases[map_loc(Bases[i].x, Bases[i].y)->region] * 2) << 5;
+            val = (Bases[i].population_size + PlayersData[faction_id].region_total_bases[region_at(Bases[i].x, Bases[i].y)] * 2) << 5;
             target_x2 = 0;
             for (int k = 1; k < 9; k++) {
                 int x_k = xrange(RadiusOffsetX[k] + Bases[i].x);
                 flag = RadiusOffsetY[k] + Bases[i].y;
-                if (on_map(x_k, flag) && map_loc(x_k, flag)->region == map_loc(Bases[i].x, Bases[i].y)->region
+                if (on_map(x_k, flag) && region_at(x_k, flag) == region_at(Bases[i].x, Bases[i].y)
                     && veh_who(x_k, flag) == faction_id) {
                     val = val * 2 + 1;
                     target_x2 = 1;
@@ -4960,7 +4960,7 @@ L_56cf7a:
                     return 1;
                 }
                 if (((has_fac(FAC_NETWORK_NODE, home_base, 0) && !(Bases[home_base].state & 0x400))
-                     || GameDataStateStorage.fields_.secret_project_.universal_translator() == home_base)) {
+                     || base_project(SP_UNIVERSAL_TRANSLATOR) == home_base)) {
                     if (study_artifact(veh_id)) {
                         return 1;
                     }
@@ -4984,7 +4984,7 @@ L_56cf7a:
             if (Bases[base_id].faction_id_current == faction_id
                 && region_at(Bases[base_id].x, Bases[base_id].y) == region) {
                 int sc = vector_dist(x, y, Bases[base_id].x, Bases[base_id].y);
-                if (GameDataStateStorage.fields_.secret_project_.universal_translator() != base_id
+                if (base_project(SP_UNIVERSAL_TRANSLATOR) != base_id
                     && (Bases[base_id].queue_production_id[0] >= -0x46
                         || Bases[base_id].minerals_accumulated < 100
                         || ((uint8_t)faction_bit

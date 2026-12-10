@@ -263,7 +263,7 @@ int FastUnitAnim;
 // Tutorial tour's original 0x945830 gate controls WorldClimateWorldWin's
 // restoration. It is source-owned, writable state with loader-zero initial
 // storage; no writer or larger object owner is established.
-// RECOVERY_OBJECT: v1 0x00945830 ?TutWinClimateGate945830@@3HA
+// RECOVERY_OBJECT: v2 0x00945830 0x00945834 ?TutWinClimateGate945830@@3HA 0x004BD365
 int TutWinClimateGate945830;
 
 // ORIGINAL: 0x00584D30 sub_584d30 0x00584D30-0x00584D52 BYTE_EXACT

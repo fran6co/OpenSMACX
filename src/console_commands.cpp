@@ -224,7 +224,7 @@ void __cdecl action_gate(int vehicle_id, int base_id);  // WORKAROUND(decl): uni
 extern int __cdecl pop_wait();  // WORKAROUND(decl): unit-counter residue for Console::go_to (rows; whole removal also loses Console::corner_the_market)
 
 // Original go_to writes this flag around the PlanWindow selection callback.
-// RECOVERY_OBJECT: v1 0x00688348 ?GoToPreviewActive@@3HA
+// RECOVERY_OBJECT: v2 0x00688348 0x0068834C ?GoToPreviewActive@@3HA 0x004D6203
 int GoToPreviewActive = 1;
 
 // Stateful selections shared between the scenario editor's vehicle and tech
@@ -372,7 +372,7 @@ static char console_disband_human_picture[] = "colfoun_sm.pcx";
 // RECOVERY_OBJECT: v1 0x00688930 _console_disband_human_caption
 static char console_disband_human_caption[] = "DISBAND";
 
-// RECOVERY_OBJECT: v1 0x0068834C ?GoToLastSelection@@3HA
+// RECOVERY_OBJECT: v2 0x0068834C 0x00688350 ?GoToLastSelection@@3HA 0x004D7775
 int GoToLastSelection = -1;
 
 // Distinct writable message cells consumed by the original artillery command.
@@ -4164,10 +4164,7 @@ void DipEdit::init(int faction_index) {
     rect.top += 4;
     rect.bottom = rect.top + 0x14;
     box_sprite(&rect, &InterfaceBoxStyles[0]);
-    rect.left += 3;
-    rect.right -= 3;
-    rect.top += 3;
-    rect.bottom -= 3;
+    expand_rect(&rect, -3, -3);
 
     set_font(find_font(0x10, 0), 0, 0, 0);
     set_text_color(TextColourTable[180], TextColourTable[181], 1, 1);
@@ -4185,10 +4182,7 @@ void DipEdit::init(int faction_index) {
     box_sprite(&rect, &InterfaceBoxStyles[0]);
 
     // The item area is the box just drawn, inset by the 3-pixel bevel.
-    rect.left += 3;
-    rect.right -= 3;
-    rect.top += 3;
-    rect.bottom -= 3;
+    expand_rect(&rect, -3, -3);
 
     // The list of rival factions: every index but our own, the selected one
     // re-armed last so the row ends up highlighted.
@@ -4253,10 +4247,7 @@ void DipEdit::init(int faction_index) {
     // right by (width + 2). flat_button2_ is the one control init never
     // touches - the image drives it from somewhere else.
     rect = rect2_;
-    rect.left += 4;
-    rect.right -= 4;
-    rect.top += 4;
-    rect.bottom -= 4;
+    expand_rect(&rect, -4, -4);
     rect.top = rect.bottom - 0x14;
     rect.right = (rect.right - rect.left + 2) / 4 + rect.left - 2;
 

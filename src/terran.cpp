@@ -201,7 +201,7 @@ char *DatalinkBlurbFile = "BLURBSX";
 // Shared storage closure belongs to the coordinator's original owners.
 // The pointer cell selects this observed NUL-terminated text-file identifier.
 // The allocation extent of the pointed-to original string is unresolved.
-// RECOVERY_OBJECT: v1 0x00691B08 ?InterludeTextFile@@3PADA
+// RECOVERY_OBJECT: v2 0x00691B08 0x00691B0C ?InterludeTextFile@@3PADA 0x00533D08
 // RECOVERY_LITERAL: v1 0x00691B70 0x00691B7B $SG65034 0x00459680
 char *InterludeTextFile = "INTERLUDEX";
 // Original691B0C contains pointer691B7C, whose file-backed text is SCRIPT.
@@ -259,7 +259,7 @@ LPCSTR CreditsFontFace = "Alpha Centauri";  // 0x00691B28 -> 0x00691BC4
 // RECOVERY_OBJECT: v2 0x00691B2C 0x00691B30 ?DefaultFontFace@@3PBDB 0x00408B8D
 // RECOVERY_LITERAL: v1 0x00691BD4 0x00691BDA $SG65047 0x00408B8D
 LPCSTR DefaultFontFace = "Arial";  // 0x00691B2C -> 0x00691BD4
-// RECOVERY_OBJECT: v1 0x00691B30 ?DefaultLargeFontFace@@3PBDB
+// RECOVERY_OBJECT: v2 0x00691B30 0x00691B34 ?DefaultLargeFontFace@@3PBDB 0x004B2FCC
 // RECOVERY_LITERAL: v1 0x00691BDC 0x00691BE9 $SG65049 0x00427230
 LPCSTR DefaultLargeFontFace = "Arial Narrow"; // 0x00691B30 -> 0x00691BDC
 // The original 0x691B34 pointer cell refers to the text at 0x691BEC.
@@ -302,7 +302,7 @@ RulesCitizen Citizen[MaxCitizenNum];                // 0x00946020
 
 // Logical faction0..7 indexing is independently observed; original
 // containing allocation bounds are not asserted.
-// RECOVERY_OBJECT: v1 0x00946138 ?TectonicDetonationCount@@3PAHA
+// RECOVERY_OBJECT: v2 0x00946138 0x00946158 ?TectonicDetonationCount@@3PAHA 0x005B1243
 int TectonicDetonationCount[8];
 // Convoy 004D907E/004D90EF and the rules parser independently identify this
 // existing resource-table start; lifetime remains open.
@@ -360,7 +360,7 @@ RulesWeapon Weapon[MaxWeaponNum];  // 0x0094AE60
 // THE FACTION/MAP RULES STORAGE (faction.h / map.h) - real zero-initialised
 // objects; the image's copies are uninitialised .data the rules walkers fill.
 // Original say_society at 0x00590A21 reads the category-row start at stride 0xD4; no full layout/extent claim.
-// RECOVERY_OBJECT: v1 0x0094B000 ?SocialCategories@@3PAURulesSocialCategory@@A
+// RECOVERY_OBJECT: v2 0x0094B000 0x0094B350 ?SocialCategories@@3PAURulesSocialCategory@@A 0x005338D5
 RulesSocialCategory SocialCategories[MaxSocialCatNum];      // 0x0094B000
 // Extent: compiled sizeof 0x14; its last field top_menu (0x0094B360) is
 // stored by prefs_load at 0x0059DE8E and read by map_menu/top_menu.
@@ -404,7 +404,7 @@ ProtoBung BungList[8][64];
 // natural container; reset's previous94CA18 view began inside record0.
 // RECOVERY_OBJECT: v2 0x0094CA08 0x0094F1A8 ?FactionMonuments@@3PAUMonumentFaction@@A 0x00476DA0
 MonumentFaction FactionMonuments[MaxPlayerNum];
-// RECOVERY_OBJECT: v1 0x0094F1B8 ?TimeControl@@3PAURulesTimeControl@@A
+// RECOVERY_OBJECT: v2 0x0094F1B8 0x0094F278 ?TimeControl@@3PAURulesTimeControl@@A 0x00533841
 RulesTimeControl TimeControl[MaxTimeControlNum];    // 0x0094F1B8
 // Bound: 14 x 0x10 records; loop ends at `cmp esi, 0x94f358` (0x0044BFE0), Technology's start.
 // RECOVERY_OBJECT: v2 0x0094F278 0x0094F358 ?Armor@@3PAURulesArmor@@A 0x0044BFE0

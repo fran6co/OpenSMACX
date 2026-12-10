@@ -55,7 +55,7 @@ GraphicWinCaptionDraw GraphicWinFieldA0CDefault;  // 0x009B33C0
 
 // Eleven borrowed Sprite defaults, originally in PE zero-fill. The loader
 // publishes them through set_def_nc_sprites after creating the frame assets.
-// RECOVERY_OBJECT: v1 0x009B3394 ?GraphicWinInitDefaults@@3UGraphicWinFrameDefaults@@A
+// RECOVERY_OBJECT: v2 0x009B3394 0x009B33C0 ?GraphicWinInitDefaults@@3UGraphicWinFrameDefaults@@A 0x006027F2
 GraphicWinFrameDefaults GraphicWinInitDefaults;
 
 
@@ -812,10 +812,7 @@ void GraphicWin::soft_update() {
     int x = 0, y = 0;
     RECT local = rect2_;
     Win::client_to_screen(&x, &y);
-    local.left += x;
-    local.right += x;
-    local.top += y;
-    local.bottom += y;
+    offset_rect(&local, x, y);
     InvalidateRect(HandleMain, &local, FALSE);
 }
 
@@ -835,10 +832,7 @@ void GraphicWin::soft_update(RECT *area) {
 
     int x = 0, y = 0;
     Win::client_to_screen(&x, &y);
-    local.left += x;
-    local.right += x;
-    local.top += y;
-    local.bottom += y;
+    offset_rect(&local, x, y);
     InvalidateRect(HandleMain, &local, FALSE);
 }
 
@@ -900,19 +894,13 @@ void GraphicWin::on_paint(RECT *area) {
             rectangle = parent->client_rect_;
             const int dy = -rectangle.top;
             const int dx = -rectangle.left;
-            rectangle.left += dx;
-            rectangle.right += dx;
-            rectangle.top += dy;
-            rectangle.bottom += dy;
+            offset_rect(&rectangle, dx, dy);
             parent->nonclient_to_screen(&rectangle);
         } else {
             rectangle = parent->outer_rect_;
             const int dy = -rectangle.top;
             const int dx = -rectangle.left;
-            rectangle.left += dx;
-            rectangle.right += dx;
-            rectangle.top += dy;
-            rectangle.bottom += dy;
+            offset_rect(&rectangle, dx, dy);
             parent->client_to_screen(&rectangle);
         }
         if (area != 0 && !IntersectRect(&rectangle, &rectangle, area)) {
@@ -921,10 +909,7 @@ void GraphicWin::on_paint(RECT *area) {
         if (WinBackBuffer != 0) {
             const int dy = -WinViewOriginY;
             const int dx = -WinViewOriginX;
-            rectangle.left += dx;
-            rectangle.right += dx;
-            rectangle.top += dy;
-            rectangle.bottom += dy;
+            offset_rect(&rectangle, dx, dy);
             WinBackBuffer->set_clip(&rectangle);
         } else {
             Win::screen_buffer_.set_clip(&rectangle);
@@ -1330,10 +1315,7 @@ void GraphicWin::overlay_nonclient(RECT *area) {
         }
         const int dy = -window_rect.top;
         const int dx = -window_rect.left;
-        clip.left += dx;
-        clip.right += dx;
-        clip.top += dy;
-        clip.bottom += dy;
+        offset_rect(&clip, dx, dy);
         Buffer::set_clip(&clip);
     } else {
         Buffer::restore_clip();

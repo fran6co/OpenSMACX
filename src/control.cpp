@@ -167,8 +167,9 @@ void TurnDeclFnPad9();
 void TurnDeclFnPad10();
 
 // Shared no-map interruption state observed in menu/key input and FLIC timer.
-// Start-only binding: original allocation extent and lifetime remain unverified.
-// RECOVERY_OBJECT: v1 0x0093A944 ?ConsoleNoMapOverrideLatch@@3HA
+// Bounded by its DWORD width between the bound neighbours at 0x0093A940 and
+// 0x0093A948; its lifetime remains unverified.
+// RECOVERY_OBJECT: v2 0x0093A944 0x0093A948 ?ConsoleNoMapOverrideLatch@@3HA 0x0051BC83
 int ConsoleNoMapOverrideLatch;
 
 // do_checksums(4), original 51E760, copies 0x54 bytes from its calculated
@@ -244,7 +245,7 @@ int MapBaseDisplayOverride;
 
 // Loop state globals; addresses and roles documented in
 // game.h next to each declaration.
-// RECOVERY_OBJECT: v1 0x0093A948 ?GameRestartQueued@@3HA
+// RECOVERY_OBJECT: v2 0x0093A948 0x0093A94C ?GameRestartQueued@@3HA 0x0051C04F
 int GameRestartQueued;  // 0x0093A948
 // RECOVERY_OBJECT: v2 0x0093A94C 0x0093A950 ?BaseAtDebugPopupFlag@@3HA 0x004E3B12
 int BaseAtDebugPopupFlag;  // 0x0093A94C

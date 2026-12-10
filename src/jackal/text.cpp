@@ -93,7 +93,7 @@ Text Txt(512);  // 0x009B7BA0
 // order. The pinned CRT table selects Txt construction at 0x00682680, then
 // the get/item pointer initializers at 0x00682684/0x00682688; the source
 // declarations below preserve that dependency without hand-written wrappers.
-// RECOVERY_OBJECT: v1 0x009B7D00 ?TextBufferGetPtr@@3PADA
+// RECOVERY_OBJECT: v2 0x009B7D00 0x009B7D04 ?TextBufferGetPtr@@3PADA 0x0059F911
 LPSTR TextBufferGetPtr = Txt.get_buffer_get();    // 0x009B7D00
 // RECOVERY_OBJECT: v1 0x009B7D04 ?TextBufferItemPtr@@3PADA
 LPSTR TextBufferItemPtr = Txt.get_buffer_item();  // 0x009B7D04
