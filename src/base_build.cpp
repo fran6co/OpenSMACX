@@ -3422,7 +3422,12 @@ L_4fef0c:
             if (Facility[fac_id].preq_tech >= 0) {
                 // The rival scan's counter is l_34's home ([ebp-0x34]) (regionreuse: 2311 -> 2001).
                 for (l_34 = 1; l_34 < 8; l_34++) {
-                    if (l_34 != l_8 && PlayersData[l_34].ranking > PlayersData[l_8].ranking) {
+                    // Image 0x4FF684 `cmp eax,[ebp-8]; je` to the increment: a separate
+                    // continue test keeps l_8 out of a register across <VOICE/VOICE.
+                    if (l_34 == l_8) {
+                        continue;
+                    }
+                    if (PlayersData[l_34].ranking > PlayersData[l_8].ranking) {
                         if (!has_tech(Facility[fac_id].preq_tech, l_34)) {
                             weight /= 2;
                         } else {
