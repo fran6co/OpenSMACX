@@ -905,6 +905,15 @@ class Step2(Predict):
                         if x[1] in sm: mark(x[1], None, True)
                     else:   # an edge marker: at the source's end when it has one successor, else the target's start
                         for pt in byn.get(x[1], ()):
+                            if (x[1] == 65535 and os.environ.get('STEP2_EDGESRC', '1') == '1'
+                                    and not any(num.get(y, 65535) == x[2] for y in succ.get(pt, ()))):
+                                # STEP2_EDGESRC (bf2 r5): an edge marker whose source is a pseudo block (65535) goes
+                                # only into the edge blocks that lead to its target; byn[65535] is every edge block of
+                                # the function, and the end marker went into all of them with one successor (battle_fight
+                                # pass 43: the region start of the pseudo record before b215 became ('edge', 65535, 215)
+                                # and cut const 0#3a3 in its edge block 0x1201650 between b246 and b308; the trace
+                                # keeps #25 [234..439] whole)
+                                continue
                             if len(succ.get(pt, ())) == 1: mark(pt, None, True)
                             elif os.environ.get('STEP2_EDGEMK', '1') == '1':
                                 # STEP2_EDGEMK (ef2 r90): the marker goes on the edge itself: into the edge block (a
@@ -1937,9 +1946,32 @@ class Step2(Predict):
         self._cutq = {lb: q for lb, q in cutq.items() if any(lb in L.passes[k] for k in range(q, min(p, len(L.passes))))}
         self._cutq0 = {lb for lb in cutq if lb not in self._cutq}
         for lb in self._cutq: self.rem.pop(lb, None)
+        gone = set()
+        if os.environ.get('STEP2_NEVERSRV', '1') == '1' and div > 0:
+            # STEP2_NEVERSRV (bf2 r5): every candidate of the worklist is served (a register or memory) or cut by a
+            # re-split before the function ends; a weighed web the trace never serves and never cuts was deleted (a
+            # copy forwarded into its uses, STEP2_WALKFWD). At a start past its deletion it is no candidate:
+            # gen_terrain_poly from pass 48, tmp1f72#1c5 / tmp1ed4#1be (copies of tmp1f66#1c4 / tmp1eba#1bc, served
+            # in passes 1-2; the later records read those webs at the copies' uses) stayed alive and took ecx / edx
+            # (a web cut and then inserted again, the id reused, counts from its last insertion: gen_terrain_poly
+            # _corner#91, cut in the pass-10 batch, inserted at 11, never served or cut again)
+            served_all = {sv['label'] for sv in S}
+            cut_at = collections.defaultdict(int)
+            for i, sv in enumerate(self.serves):
+                if S[i]['split']:
+                    for w_ in sv['webs']: cut_at[w_] = max(cut_at[w_], S[i]['npass'])
+            for i, t in enumerate(self.flat):
+                for lb_, _, _ in t.get('cuts', ()): cut_at[lb_] = max(cut_at[lb_], S[i]['npass'])
+            for k_, labs in self.s2.get('batches', ()):
+                for lb_ in labs: cut_at[lb_] = max(cut_at[lb_], S[k_]['npass'] if 0 <= k_ < len(S) else 0)
+            def last_ins(lb_):
+                q = (insd or {}).get(lb_) if insd is not None else None
+                return max(q) if q else 0
+            gone = {lb for k in range(min(p, len(L.passes))) for lb in L.passes[k]
+                    if lb not in served_all and (lb not in cut_at or last_ins(lb) > cut_at[lb])}
         for k in range(min(p, len(L.passes))):
             for lb in L.passes[k]:
-                if lb in F.lab2i or lb in decided or lb in alive: continue
+                if lb in F.lab2i or lb in decided or lb in alive or lb in gone: continue
                 if lb in cutq and (not reuse or k + 1 <= cutq[lb]): continue
                 # (and after its last traced cut: a reused id weighed again need not be a candidate again,
                 # diplomacy_check ?DiploScratchFA60#a: inserted at 3, cut at 17, weighed at 39, never inserted again)
