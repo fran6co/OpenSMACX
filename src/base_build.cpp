@@ -1160,7 +1160,7 @@ L_4f9e89:
         base_build_budget_probe(0);  // WORKAROUND(inline)
         base_build_budget_probe(1);  // WORKAROUND(inline)
         base_build_budget_probe(2);  // WORKAROUND(inline)
-        base_build_budget_probe(0);  // WORKAROUND(inline)
+        base_build_budget_probe_small(0);  // WORKAROUND(inline): cheap since the L1588 clamp spells its -1 (px r9)
         base_build_budget_probe_small(1);  // WORKAROUND(inline)
         score = ((l_2c != 4) + 1) * l_48 + range(n - 2, 0, 99) + l_b8;
         base_build_budget_probe(1);  // WORKAROUND(inline)
@@ -1584,8 +1584,8 @@ L_4fb650:
             int t = PlayersData[l_8].current_num_bases
                 - GameDataStateStorage.fields_.turn_current_num_
                     / ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c) ? 40 : 20)
-                - l_60 - l_a4 - 1;
-            score += (t < 0) ? 0 : t;
+                - l_60 - l_a4;
+            score += (t - 1 < 0) ? 0 : t - 1;  // image xor/test/setl/dec/and (0x4FB687)
         }
         w *= 5;
         if (BaseCurrent->population_size < 2
@@ -2392,7 +2392,7 @@ L_4fcf70:
         }
     }
     if (l_68 >= 0x100) {
-        w <<= 1;
+        w *= 2;
     }
     if (l_30 && Weapon[VehPrototypes[l_14].weapon_id].offense_rating && l_2c != 2) {
         w /= 2;
@@ -3499,7 +3499,7 @@ L_4ff11f:
                     goto L_4ffe94;
                 }
                 if (!l_84 || l_b0) {
-                    weight <<= 1;
+                    weight *= 2;
                 }
             }
         }

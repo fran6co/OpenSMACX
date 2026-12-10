@@ -8045,8 +8045,8 @@ if (communicate_stack_44) {
     if (category >= 0) {
         int model = Players[faction_id_with].soc_ideology_model[0];
         if (model) {
-            int pending = PlayersData[faction_id].soc_category_pending.models_[category];
-            if (pending && pending != model) {
+            communicate_bribe_result = PlayersData[faction_id].soc_category_pending.models_[category];
+            if (communicate_bribe_result && communicate_bribe_result != model) {
                 PlayersData[faction_id_with].diplo_friction[faction_id] = communicate_range(
                     PlayersData[faction_id_with].diplo_friction[faction_id] + 3, 0, 20);
                 if (DiploFrictionFactionID == faction_id_with &&

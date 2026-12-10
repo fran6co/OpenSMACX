@@ -1127,12 +1127,12 @@ int __cdecl setup_player(int faction, int conqueror, int retry) {
         _itoa(duplicate + 1, number, 10);
         strcat(Players[faction].formal_name_faction, number);
     }
-    // WORKAROUND(decl): a dead store numbers region's web before the base/vehicle loop counters. It moves
-    // the placement search's turn_current_num_ piece below the x>>1 spill's in the re-split that orders
+    // WORKAROUND(decl): a dead store numbers a web before the base/vehicle loop counters (was `region = 0;`,
+    // idorder decl* _region, fe 89 -> 88; on `duplicate` it is 66 with the same effect and gates clean, cm r7). It moves
     // the vehicle-scan exit reloads: ebx then edi as at 0x5B1ADD/0x5B1AE3, with both skip jumps
     // (0x5B19EF, 0x5B1A03) landing past them (idorder decl* _region, cost 14). Costs the operand order of
     // `separation * MapAreaSqRoot` (0x5B1BB1). fe 89 -> 88.
-    region = 0;
+    duplicate = 0;
     for (int base = GameDataStateStorage.fields_.base_current_count_ - 1; base >= 0; --base)
         if (Bases[base].faction_id_current == faction) base_kill(base);
     for (int vehicle = GameDataStateStorage.fields_.vehicle_current_count_ - 1; vehicle >= 0; --vehicle)
@@ -1739,13 +1739,13 @@ search:
             if (Players[faction].rule_flags & 0x100) {
                 if (Chassis[design.chassis_id].triad != 1) continue;
             } else if (Chassis[design.chassis_id].triad) continue;
-            int value = armor_val(prototype2, faction) * 8 - weap_val(prototype2, faction);
-            if (value > best) { best = value; defense = prototype2; }
+            failed = armor_val(prototype2, faction) * 8 - weap_val(prototype2, faction);
+            if (failed > best) { best = failed; defense = prototype2; }
             // 5B316D: weap_val is called before armor_val here.
-            value = Chassis[design.chassis_id].speed + (weap_val(prototype2, faction) * 2 + armor_val(prototype2, faction)) * 2;
-            if (value > attack_value) { attack_value = value; scout = prototype2; }
-            value = Chassis[design.chassis_id].speed * 4 - weap_val(prototype2, faction) - armor_val(prototype2, faction);
-            if (value > nearest && Chassis[design.chassis_id].speed > 1) { nearest = value; isolation = prototype2; }
+            failed = Chassis[design.chassis_id].speed + (weap_val(prototype2, faction) * 2 + armor_val(prototype2, faction)) * 2;
+            if (failed > attack_value) { attack_value = failed; scout = prototype2; }
+            failed = Chassis[design.chassis_id].speed * 4 - weap_val(prototype2, faction) - armor_val(prototype2, faction);
+            if (failed > nearest && Chassis[design.chassis_id].speed > 1) { nearest = failed; isolation = prototype2; }
         }
         // 5B3210/5B32DA: two full call setups per test, tail-merged.
         if (Players[faction].rule_flags & 0x100) vehicle2 = veh_init(0x15, faction, x, y);

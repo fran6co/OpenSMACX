@@ -3813,9 +3813,11 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
             }
         } else {
             for (iVar5 = 0; iVar5 < 8; ++iVar5) {
-                // r58: the in-place wrap here evens the block count (784 -> 783,
-                // the image's); wrap_map_x adds a block.
-                iVar19 = wrap_x_in_place(VehMoveDeltaX[iVar5] + a7);
+                // xrange (sg r108): the image wraps x in eax and returns into the
+                // bounds register (0x463C16 `add ecx,eax`), the in-range and
+                // subtract arms sharing the copy at 0x463C20 `mov ecx,eax`;
+                // wrap_x_in_place wraps in place (no copy), wrap_map_x adds a block.
+                iVar19 = xrange(VehMoveDeltaX[iVar5] + a7);
                 iVar6 = VehMoveDeltaY[iVar5] + a8;
                 if (on_map(iVar19, iVar6) && is_ocean(iVar19, iVar6)) {
                     if ((iVar5 & 1) != 0) {
