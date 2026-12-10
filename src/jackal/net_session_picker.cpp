@@ -232,13 +232,8 @@ int NetSessionPickerWin::initialize(Net *network, char *caption,
 
   tail_.rows_visible_ = rows;
   net_ = network;
-  // WORKAROUND(decl): sg r108: height is stored first. width and height tie at priority 112
-  // (pass 3) and the earlier first use wins the key (reginverse); this order
-  // gives width ebx and height edi, as in the image (0x0063BF5E/0x0063BF76).
-  // The image stores width (0x0063BF9D) before height (0x0063BFA6); this
-  // order swaps those two stores (scheduling rows) for the register rung.
-  tail_.client_height_ = height;
   tail_.client_width_ = width;
+  tail_.client_height_ = height;
   const int margin_x = scale_client_width(10);
   const int margin_y = scale_client_height(10);
   int result = graphic_init(this, 0, 0, width, height, caption, 0x800,
@@ -296,9 +291,18 @@ int NetSessionPickerWin::initialize(Net *network, char *caption,
   // the dx shift and dy after it gives that load count and add order
   // (fe 25 -> 31, rows with registers masked 22 -> 20).
   rect.left = tail_.client_width_;
-  rect.top = tail_.client_height_;
   offset_rect(&rect, dx, 0);
-  const int dy = (tail_.client_height_ - rect.bottom - margin_y) * 3;
+  // sg r108: the image's top is `lea ebx,[eax+edx]` (0x0063C075), defined after
+  // the dx shift's last register use of the right (ebx, homed at 0x0063C064):
+  // one client_height_ load serves dy and the top. Assigning rect.top before
+  // the dx shift starts the top's range early and splits the right before its
+  // shift (26 -> 13 fe rows, and width/height keep the image's registers with
+  // the stores in source order).
+  // WORKAROUND(decl): the named height_now; which local the original had is
+  // unknown (reading the member twice gives 37).
+  const int height_now = tail_.client_height_;
+  const int dy = (height_now - rect.bottom - margin_y) * 3;
+  rect.top = height_now;
   offset_rect(&rect, 0, dy);
   // The three buttons go through BaseButton's RECT overload: its width and
   // height are the inline's own (0x0063C07E, 0x0063C0EF homes), and the label
@@ -732,7 +736,7 @@ void __cdecl sub_63cdc0(GraphicWin *window, void *gate_context, int unused,
 int Sprite::init_class() {
     Buffer buf;
     int result;
-// RECOVERY_LITERAL: v1 0x00698CAC 0x00698CB7 $SG49733 0x0063CE20
+// RECOVERY_LITERAL: v1 0x00698CAC 0x00698CB7 $SG49734 0x0063CE20
     if (buf.load_pcx("jackal.pcx", 0, 10, 0xec) != 0) {
         result = NetSessionPickerWin::blank_sprite_.create_blank(0x10, 0x10, 9);
     } else {
