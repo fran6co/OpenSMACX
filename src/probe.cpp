@@ -1803,9 +1803,9 @@ L_5a2dcd:
         }
     }
     if (action == -1) {  // L_5a4101
-        PlayersData[faction_tgt].proto_id_active[Vehs[veh_id_tgt].proto_id]--;
-        if (Vehs[veh_id_tgt].proto_id > 0x40) {
-            int proto_id = Vehs[veh_id_tgt].proto_id;
+        int proto_id = Vehs[veh_id_tgt].proto_id;
+        PlayersData[faction_tgt].proto_id_active[proto_id]--;
+        if (proto_id > 0x40) {
             proto_id = propose_proto(faction, VehPrototypes[proto_id].chassis_id,
                 VehPrototypes[proto_id].weapon_id, VehPrototypes[proto_id].armor_id,
                 VehPrototypes[proto_id].ability_flags,
@@ -1815,8 +1815,8 @@ L_5a2dcd:
                 Vehs[veh_id_tgt].proto_id = (int16_t)proto_id;
             }
         }
-        Vehs[veh_id_tgt].faction_id = (uint8_t)faction;
         PlayersData[faction].proto_id_active[Vehs[veh_id_tgt].proto_id]++;
+        Vehs[veh_id_tgt].faction_id = (uint8_t)faction;
         PlayersData[faction].mind_control_total++;
         PlayersData[faction_tgt].diplo_mind_control[faction]++;
         owner_set(Vehs[veh_id_tgt].x, Vehs[veh_id_tgt].y, faction);

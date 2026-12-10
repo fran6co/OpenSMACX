@@ -2706,8 +2706,13 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
     // The artillery roll counter is its own variable: the image keeps it in ebx only (0x50876F..
     // 0x5087EA), never stored to move_charge's [ebp-0x24].
     int dmg;
-    int move_charge = 0;    // [ebp-0x24] move cost; also the withdraw HP budget
-                            //   (0x508C9F) and the withdraw scan index (0x509400)
+    // The withdraw HP budget (0x508C9F) and the withdraw scan index (0x509400) are their own
+    // locals; the packer gives all three move_charge's [ebp-0x24] (the Mac twin keeps the
+    // budget in r18 and the index in r28). As one variable the slot opened in move_charge's
+    // walk position and the re-sorted frame differed in 13 equal-key pairs (bf2 r105).
+    int scan;
+    int withdraw;
+    int move_charge = 0;    // [ebp-0x24] move cost
     int def_faction;        // [ebp-0x0c]
     int att_faction;        // [ebp-0x10]
     int att_strength;       // [ebp-0x14] battle_compute offense out
@@ -2761,9 +2766,6 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
     int bombard_boomed;     // [ebp+0x18] bombard display drew the boom
     // damaged_count (collateral-damaged unit count) is bombard_boomed itself ([ebp+0x18])
     int dir_i;              // [ebp+0x08] neighbour loop index
-    // The withdraw HP budget and scan index are move_charge itself: the image's
-    // [ebp-0x24] holds all three roles (bf2 r105, with the plain has_fac test
-    // below; under the old value-form test a separate `withdraw` measured better).
     // the interceptor() faction (0x506CD8) is atk_step, dead until the reactor test (rolesplit, round 54)
 
     // WORKAROUND(inline): caller size (dead blocks, no code; guide 2.8 rule 7
@@ -3471,7 +3473,7 @@ L_50835D:
     }
 
     // 0x508C99: withdraw threshold. speed(def_id) is called before speed(veh_id).
-    move_charge = 0;
+    withdraw = 0;
     if (speed(def_id, 1) > speed(veh_id, 1)
         && mode == 0
         && get_offense_rating(def_id) != 0
@@ -3484,7 +3486,7 @@ L_50835D:
         && base_id < 0
         && !(map_loc(target_x, target_y)->bit & (BIT_BUNKER | BIT_AIRBASE))
         && stack_check(def_id, 1, -1, -1, -1) == 1) {
-        move_charge = (veh_health(def_id) + 1) / 2;   // 0x508DFE calls range
+        withdraw = (veh_health(def_id) + 1) / 2;   // 0x508DFE calls range
     }
 
     // 0x508E30: marine detachment threshold
@@ -3621,24 +3623,24 @@ L_50835D:
                 }
             }
             // 0x50936C: withdrawal (the defender's HP, [ebp-0x08])
-            if (move_charge == 0) continue;
+            if (withdraw == 0) continue;
             if (veh_health(def_id) == 0) continue;
-            move_charge -= def_step;
-            if (move_charge > 0) continue;
+            withdraw -= def_step;
+            if (withdraw > 0) continue;
 
             // 0x5093F1: pick the free tile that turns furthest from the attack.
             // rx and the y (intercepted) are written for every examined direction.
             best_dir = -1;
             best_angle = 0;
-            for (move_charge = 0; move_charge < 8; move_charge++) {
+            for (scan = 0; scan < 8; scan++) {
                 // 0x509403: the ternary wrap (lea esi,[eax+ecx] / mov esi,eax into a
                 // new register, rx stored in each arm), not the in-place one (H14).
                 // x is wrapped into itself: the wrap's add takes x as its first
                 // operand only from a named local (0x509431 `lea esi,[eax+ecx]`);
                 // the helper's own operand order is neutral (bf2 r107, 28 units).
-                int x = VehMoveDeltaX[move_charge] + target_x;
+                int x = VehMoveDeltaX[scan] + target_x;
                 x = rx = wrap_map_x(x);
-                int y = VehMoveDeltaY[move_charge] + target_y;
+                int y = VehMoveDeltaY[scan] + target_y;
                 ry = y;
                 if (!(y >= 0 && y < (int)MapLatitudeBounds && x >= 0 && x < (int)MapLongitudeBounds)) continue;
                 if (zoc_move(x, y, def_faction)) continue;
@@ -3660,11 +3662,11 @@ L_50835D:
                     !has_treaty(who, def_faction, DTREATY_PACT)) continue;
                 // 0x5095CC: angular distance from the reversed attack direction
                 // 0x5095D4: ABS, non-negative arm inline, negative arm after the jmp
-                int angle = ABS(move_charge - (dir ^ 4)) & 7;
+                int angle = ABS(scan - (dir ^ 4)) & 7;
                 if (angle > 4) angle = 8 - angle;
                 if (angle > 2 && angle > best_angle) {
                     best_angle = angle;
-                    best_dir = move_charge;
+                    best_dir = scan;
                 }
             }
             // best_dir [ebp-0x74] and best_angle [ebp-0x8c] stay in memory without the
@@ -3680,7 +3682,7 @@ L_50835D:
                 disengaged = 1;
                 break;
             }
-            move_charge = 0;
+            withdraw = 0;
         } else {
             // 0x509629: the attacker takes atk_step (ties go to the defender)
             Vehs[veh_id].dmg_incurred += static_cast<uint8_t>(atk_step);
