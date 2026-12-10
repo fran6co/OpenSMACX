@@ -264,7 +264,6 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int l_8;
     int i, j; int scan;  // region/faction scan index (was an i web), then the weapon strategy value (was weap)
     uint32_t gov;
-    uint8_t b_50;
     int w, expanding, weight, value, bonus;  // w: the unit weight, then the facility weight scale (was l_34)
     // ---- chunk 0: 0x4F81A0-0x4F9C43 ----
     // Negative base ids select the base without the governor's priorities.
@@ -1171,14 +1170,12 @@ L_4f9e89:
     }
     }
     score++;
-    b_50 = VehPrototypes[l_14].plan;
     // Plan switch (jump table 0x4fffb8). Its bodies for plans 9-11 lie in chunk 2 and
     // its end is 0x4fc68f (chunk 2), so `break` is spelled `goto L_4fc68f` here.
-    // Switches on b_50 (hx r77): the loaded-plan operand (2180a0796a) saved the
-    // reload at 0x4FA55B (image `mov eax, edx`) but left 196 differing slot
-    // references; reading b_50 back gives 118 with layout and calls equal.
-    // The 0x4FA55B reload is open.
-    switch (b_50) {
+    // Reads the plan field, as the Mac does (lbz 0x2a(r13) at 0x1f9a54, kept in r0 for the
+    // convoy loop at 0x1fbd94); the image byte at [ebp-0x50] is VC6's CSE temp for that load, so the
+    // switch copies dl (0x4FA55B `mov eax, edx`) and the loop compares dl (0x4FC609).
+    switch (VehPrototypes[l_14].plan) {
     case 0:  // offense
         w *= (l_c <= 2 || ((l_c == 7 || l_38) && l_cc)) ? 32 : 64;
         if (l_88 && !l_5c
@@ -1986,7 +1983,7 @@ L_4fbd3d:
         // (l_34 is still 3 there).
         for (i = 0; i < GameDataStateStorage.fields_.vehicle_current_count_; i++) {
             if (Vehs[i].faction_id == l_8
-                && VehPrototypes[Vehs[i].proto_id].plan == b_50) {
+                && VehPrototypes[Vehs[i].proto_id].plan == VehPrototypes[l_14].plan) {
                 if (Vehs[i].home_base_id == BaseIDCurrentSelected) {
                     w *= 2;
                 }
