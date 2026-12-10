@@ -3922,11 +3922,14 @@ L_50835D:
             // 0x50AAE0: remove the stack's dead units
             battle_kill_chaff(def_id, &kill_count, &booty_count, &husk_energy,
                               veh_id, att_faction);
-            // 0x50ABD3 (sets/dec/and idiom)
+            // 0x50ABD3 (sets/dec/and idiom): a store into bombard_boomed, then the clamp.
+            // Written as `t = bombard_boomed - (booty + kill)` it compiles to
+            // `sub eax,booty; sub eax,kill`. With the store, kill and booty are loaded and
+            // added first and bombard_boomed is loaded last (0x50ABD3..0x50ABDE), the
+            // reloaded-member order of MATCHING_GUIDE's sum-order rule (sg 2026-12-10)
             {
-                // 0x50ABD9: kill is loaded first, then `booty + kill` is one add
-                int t = bombard_boomed - (booty_count + kill_count);
-                bombard_boomed = t < 0 ? 0 : t;
+                bombard_boomed -= booty_count + kill_count;
+                bombard_boomed = bombard_boomed < 0 ? 0 : bombard_boomed;
             }
             stack_id = stack_fix(veh_at(target_x, target_y));
             if (stack_id >= 0) {
