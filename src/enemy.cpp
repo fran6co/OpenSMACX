@@ -3479,12 +3479,14 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                         val *= 2;
                         pods++;
                     }
+                    // `val *= 2`, not `val <<= 1`: the shift form keeps val in memory here
+                    // (`shl [ebp-0xc],1`); the image holds it in eax across both tests (gt2 r32).
                     if (pods) {
                         if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << here_region)) {
-                            val <<= 1;
+                            val *= 2;
                         }
                         if (PlayersData[here_region].ranking == 7) {
-                            val <<= 1;
+                            val *= 2;
                         }
                     }
                     if (close) {
