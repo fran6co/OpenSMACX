@@ -540,8 +540,9 @@ def cmd_need(a):
                 continue
             mem = mates.get(x[0], [x[0]])
             want |= set(mem)
-            print('slot of %s: members %s, slot count %d; the key fact needs %+d (slot count %d..%d)' % (
-                x[0], ', '.join(mem), x[1], x[6] - x[1], x[6], x[7]))
+            print('slot of %s: members %s, slot count %d; the key fact needs %s (slot count %s..%s)' % (
+                x[0], ', '.join(mem), x[1], '%+d' % (x[6] - x[1]) if x[6] is not None else 'None',
+                x[6], 'inf' if x[7] is None else x[7]))
         print()
         print_refs(syms, ref_view(log, asm, fsym, syms), want, need)
     if a.json:

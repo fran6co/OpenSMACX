@@ -6573,12 +6573,12 @@ static inline int tile_near_damage(int x, int y, const RECT *vertical,
     near_vertical = *vertical;
     near_horizontal = *horizontal;
     near_vertical.left -= 2;
-    near_vertical.top -= 2;
     near_vertical.right += 2;
+    near_vertical.top -= 2;
     near_vertical.bottom += 2;
     near_horizontal.left -= 2;
-    near_horizontal.top -= 2;
     near_horizontal.right += 2;
+    near_horizontal.top -= 2;
     near_horizontal.bottom += 2;
     return (y >= near_vertical.top && y <= near_vertical.bottom &&
             (near_vertical.left > near_vertical.right && (MapIsFlat & 1) == 0
@@ -7439,14 +7439,9 @@ void MapWin::calculate_dimensions() {
         MapWinPrimaryCorner.bottom = y;
         const int rows = rows_above_;
         const int columns = odd_row_columns_;
-        MapWinPrimaryCorner.left -= columns;
-        MapWinPrimaryCorner.right += columns;
-        MapWinPrimaryCorner.top -= rows;
-        MapWinPrimaryCorner.bottom += rows;
-        MapWinPrimaryCorner.left += 4;
-        MapWinPrimaryCorner.right -= 4;
-        MapWinPrimaryCorner.top += 4;
-        MapWinPrimaryCorner.bottom -= 6;
+        expand_rect(&MapWinPrimaryCorner, columns, rows);
+        expand_rect(&MapWinPrimaryCorner, -4, -4);
+        MapWinPrimaryCorner.bottom -= 2;
     }
     if (odd_row_columns_ > MapLongitudeBounds / 2) {
         odd_row_columns_ = MapLongitudeBounds / 2;

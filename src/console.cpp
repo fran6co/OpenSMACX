@@ -6637,6 +6637,7 @@ void Console::menu_proc(int command) {
                 return;
             }
         }
+// RECOVERY_LITERAL: v1 0x0068AD54 0x0068AD5F $SG64898 0x0051BC70
         log_say_hex("Menu Event", command, 0, 0);
     }
 
@@ -6705,6 +6706,7 @@ void Console::menu_proc(int command) {
         if (edit_lock() == 0) {
             set_move(0);
         } else {
+// RECOVERY_LITERAL: v1 0x0068AD70 0x0068AD7A $SG64942 0x0051BC70
             NetMsgPrimary.pop("PROTECTED", 5000, 0, nullptr);
         }
         break;
@@ -6782,6 +6784,7 @@ void Console::menu_proc(int command) {
     case 0x313:
         // Separate "PROTECTED" literal from case 0x200's (0x68AD7C vs 0x68AD70).
         if (edit_lock() != 0) {
+// RECOVERY_LITERAL: v1 0x0068AD7C 0x0068AD86 $SG64989 0x0051BC70
             NetMsgPrimary.pop("PROTECTED", 5000, 0, nullptr);
         } else {
             activate(ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_],
@@ -6832,6 +6835,7 @@ void Console::menu_proc(int command) {
     case 0x724: TutorialWindow.set_tour_stage(7); TutorialWindow.tour(); break;
     case 0x725: TutorialWindow.set_tour_stage(6); TutorialWindow.tour(); break;
     case 0x800: chat(0); break;
+// RECOVERY_LITERAL: v1 0x0068AD60 0x0068AD6E $SG65030 0x0051BC70
     case 0x801: X_pop("VOICEOVERDATA", &pop_wait); break;
     case 0x802: MultiWindow.on_button_clicked(2); break;
     case 0x803: custom_my_faction(); break;

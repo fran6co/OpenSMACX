@@ -253,6 +253,22 @@ def test_missing_literal_block_or_image_is_refused(project):
         align_canaries(project, compiler=lambda *_: obj({FUNCTION: [1]}))
 
 
+def test_default_scan_skips_a_pad_block_without_canaries(project):
+    untagged = "// CANARY-PADS: function OtherPad\nvoid OtherPad0();\nvoid g() {}\n"
+    (project / "code/g.cc").write_text(untagged)
+    compiler = Counting(64 * 900 + 9)  # f.cc: two pads, residue 11, recorded set 10-12
+    report = run(project, compiler, {11})
+    assert report["result"] == "pass"
+    assert [unit["unit"] for unit in report["units"]] == ["code/f.cc"]
+    assert report["skipped"] == [{"unit": "code/g.cc", "line": 1, "pads": 1,
+                                  "reason": "CANARY-PADS block has no CANARY line above it; nothing to align"}]
+    assert (project / "code/g.cc").read_text() == untagged
+    with pytest.raises(ValueError, match="no CANARY line above it"):
+        run(project, compiler, {11}, units=["code/g.cc"])
+    block = parse_block(untagged, allow_untagged=True)
+    assert (block["count"], block["canaries"]) == (1, [])
+
+
 def test_rewrite_residues_replaces_only_the_named_line():
     text = unit_text(2, ending="\r\n")
     block = parse_block(text)

@@ -84,8 +84,17 @@ char TechName[80];
 // ORIGINAL: 0x005B9C30 _$E64 0x005B9C30-0x005B9C3A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT dispatcher 0x00644DEC-0x00644DFB supplies [0x00682000,0x006826CC) to 0x00644ED8, which calls each non-null dword. Slot 0x0068265C selects init 0x005B9C10, which registers exit callback 0x005B9C30.", "Original init span 0x005B9C10-0x005B9C26 and exit span 0x005B9C30-0x005B9C3A are independently disassembled; both identify receiver 0x00945ED0 and Wave constructor/destructor 0x004C66E0/0x004C67C0.", "Historical earlier wave.cpp physical COFF selected local STATIC init _$E66 via .CRT$XCU, relocating to g_WAVE_GENERAL, Wave construction, paired local fini _$E64 and atexit; fini relocates to the same object and Wave destruction. Native comparator can select these physical local function symbols.", "Independent pin/COFF/source review supports individual lifetime ownership. These mappings do not establish complete global initialization order, linked retained selection, full data layout, original debug names or runtime acceptance."], "reason": "Bind the original exit operation to the genuine compiler-emitted lifetime of source-owned g_WAVE_GENERAL. The local symbol identifies current emitted code, not an original debug name; no callback body is authored."}
 // symbol    _$E15
-// RECOVERY_OBJECT: v1 0x00945ED0 ?g_WAVE_GENERAL@@3VWave@@A
+// sizeof(Wave) is 0x6C by the g_CPU_WAVES array stride (0x0074C5F0, 45 x 0x6C);
+// the image's unreferenced dword at 0x00945F3C is not a Wave member.
+// RECOVERY_OBJECT: v2 0x00945ED0 0x00945F3C ?g_WAVE_GENERAL@@3VWave@@A 0x0058A8C3
 Wave g_WAVE_GENERAL;  // 0x00945ED0
+// The image's dword at 0x00945F3C is zero and has no reference. It sits
+// between g_WAVE_GENERAL and TechAchievedGate, which only a zero-initialised
+// definition ahead of TechAchievedGate reproduces:
+// VC6 lays out a unit's .bss as its uninitialised globals (name-hash order)
+// followed by its explicitly zero-initialised ones in definition order.
+// RECOVERY_OBJECT: v1 0x00945F3C ?TechUnreferenced945F3C@@3HA
+int TechUnreferenced945F3C = 0;
 
 
 // Native tech_achieved5BB496 and tech_advance5BE673 read this shared
@@ -922,7 +931,7 @@ void __cdecl tech_secret(int tech_id, int faction_id) {
     StringTemp[0] = '\0';
     // The independent tech_achieved announcement at 5BC490 appends the
     // same caption prefix from 6916F0; retain that shared literal identity.
-    // RECOVERY_LITERAL: v1 0x006916F0 0x006916FA $SG60330 0x005BB000
+    // RECOVERY_LITERAL: v1 0x006916F0 0x006916FA $SG60331 0x005BB000
     strcat(StringTemp, "THESECRET");
     say_num(faction_id != ConsoleGlobal.faction_id_);
     X_pop(StringTemp, 0);
@@ -1286,7 +1295,7 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
         tech_id == Terraforming[TERRA_FOREST].prerequisite_tech[0] && !IsMultiplayerNet) {
         parse_say(0, Technology[tech_id].name, -1, -1);
         // Original TREETIME argument at 0x005BBC5E; independent literal storage.
-        // RECOVERY_LITERAL: v1 0x0069178C 0x00691795 $SG60497 0x005BB000
+        // RECOVERY_LITERAL: v1 0x0069178C 0x00691795 $SG60498 0x005BB000
         X_pop(TutorialPopupCaption, "TREETIME", nullptr);
     }
 
@@ -2196,7 +2205,7 @@ int __cdecl tech_selection(int faction) {
             return PlayersData[faction].tech_id_researching;
         }
     }
-    // RECOVERY_LITERAL: v1 0x0069180C 0x00691818 $SG60851 0x005BE380
+    // RECOVERY_LITERAL: v1 0x0069180C 0x00691818 $SG60852 0x005BE380
     const int result = tech_pick(faction, 0, -1, 0);
     PlayersData[faction].tech_id_researching = result;
     if (IsMultiplayerNet != 0) {
@@ -2215,8 +2224,8 @@ int __cdecl tech_selection(int faction) {
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// RECOVERY_LITERAL: v1 0x00691828 0x00691845 $SG60880 0x005BE530
-// RECOVERY_LITERAL: v1 0x00691818 0x00691827 $SG60866 0x005BE530
+// RECOVERY_LITERAL: v1 0x00691828 0x00691845 $SG60881 0x005BE530
+// RECOVERY_LITERAL: v1 0x00691818 0x00691827 $SG60867 0x005BE530
 /*
 Purpose: Finish one faction's research turn: log the tech being researched,
          or when the faction finishes (no PBEM/human gate applies) commit

@@ -98,7 +98,7 @@ def register(commands):
                                  "measure BYTE_EXACT against the image; dry run unless --write")
     canary.add_argument("--root", type=Path, default=Path.cwd())
     canary.add_argument("--image", type=Path, required=True)
-    canary.add_argument("units", nargs="*", help="Units to check (default: every unit with a CANARY-PADS block)")
+    canary.add_argument("units", nargs="*", help="Units to check (default: every unit with a CANARY-PADS block; blocks without CANARY lines are skipped and listed)")
     canary.add_argument("--write", action="store_true",
                         help="Publish a pad count only after it measures BYTE_EXACT against the image")
     canary.add_argument("--sweep", action="store_true",

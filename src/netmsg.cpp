@@ -165,7 +165,9 @@ Status: Complete
 // RECOVERY_OBJECT: v2 0x00805338 0x0080A6EC ?NetMsgPrimary@@3VNetMsg@@A 0x0047A770
 NetMsg NetMsgPrimary(4096, 8, 0);
 // Original constructor/teardown47A7A0/47A7C0 identify this object.
-// RECOVERY_OBJECT: v1 0x007FFF80 ?NetMsgSecondary@@3VNetMsg@@A
+// The four bytes after it (0x00805334) are alignment padding: the compiled
+// object places NetMsgPrimary at +21432 too, and no NetMsg member reaches 0x53B4.
+// RECOVERY_OBJECT: v2 0x007FFF80 0x00805334 ?NetMsgSecondary@@3VNetMsg@@A 0x0051B63E
 NetMsg NetMsgSecondary(-5, 40, 1);
 
 // Superseded seed deleted; seed paths below are historical Git provenance.

@@ -25578,3 +25578,73 @@ These spellings are code-equivalent, so they are a cleanup-pass item only (a fai
   The equivalence guard rejects it, but the construct should skip `else if` heads.
 - wrapsweep.py / twinsweep.py (rz/tools) are cheap screens: 350 / 224 variants in about 10 minutes on 10 lanes. Rerun
   them whenever a function's loop holds an unreachable SR / memory target.
+
+## 174 sk: deferred no-register candidates queue LIFO at equal [+0x3c]; why Console::upgrade's mask pops count's id (sk r79, 2026-12-10) **[vc6trace --hook on 0x10715922 (sorted insert), 0x10724c3f (round list build), 0x1071700b (no-register entry), 0x1071705c/0x107170bc (head pushes); c2db dis of 0x10720610, 0x1071700b, 0x10717220, 0x10715922, 0x10716d02, 0x10715308, 0x1070233f; idorder traces on lanes 12-14, logs deleted; history .opensmacx/work/fn/Console_upgrade.md sk r77/r78]**
+This extends §104.35. Console::upgrade 0x4D0D11/0x4D0D14: the image loads the spilled bit first; ours loads the mask
+first.
+
+**The worklist (serving loop 0x10720610).**
+- The worklist head is [0x1079d864], a doubly linked list through [cand+0x14] (next) and [+0x18] (prev).
+  0x107208a2 pops the head. A candidate with [+0x3c] > 0 is served. Otherwise it goes to 0x1071700b.
+- A round rebuild (0x107207e6) keeps the unpicked remainder of the list, minus entries with `+5 & 2` (0x10724075).
+  It re-splits, reweighs (0x1071431d) and runs the spill walk 0x10715308. 0x10724c3f then inserts the new set's
+  members, in ascending id (0x1070233f), with the sorted insert 0x10715922.
+- 0x10715922 orders by priority [+0xc] descending, then by the own key [+0x40] descending (§125, "own key").
+  - The own key comes from the first build (0x1072011f) and pieces inherit it (0x10724b20 / 0x10724bed).
+  - For count's L939 piece it follows count++'s statement position: L842 0x1fd, L861 0x21b, L916 0x278,
+    L939 0x2c1.
+- 0x10716d02, which runs after a 0x1071700b drop, only rewrites the dropped web's operand flags (`+0x11 & 0x10`,
+  `+5 |= 0x80`). It queues nothing.
+
+**Deferral 0x1071700b -> 0x10717220 (the rule that decides the order).**
+- On its first no-register visit a candidate is not dropped. If `+5 & 0x40` is clear and the list is non-empty, it
+  gets `+5 |= 0x40` and 0x10717220 re-queues it into the deferred tail of the list (the entries with 0x40 set).
+- The tail is sorted by [+0x3c] ascending. An equal [+0x3c] goes in FRONT of the existing equals (0x107172a1 /
+  0x107172a6), so ties are LIFO. The deferred entry also copies its neighbour's priority [+0xc]
+  (`mov [edx+0xc], ecx`), so the whole tail shares one priority (upgrade: -167).
+- The second visit drops it (0x10717081 -> 0x10715583, return 0x1708a), unless `+6 & 1` or
+  (first block != last block and `+7` > 0) sends it to the split path.
+
+**Upgrade's chain, all traced.**
+1. Pass 4 creates count's piece #af (L939, prio 0x1c, key 0x2c1) and the proto temp's latch piece #85 (L827, prio
+   0xc, key 0x2c8). The pieces pop recycled ids in creation order; the latch pieces (0x10724b15) come last with the
+   lowest id.
+2. Count is picked first (priority 0x1c > 0xc) and deferred first. Proto is picked later and deferred later, with
+   [+0x3c] = -4 for both. LIFO puts proto ahead of count in the tail.
+3. In pass 18 the tail is reached: proto is dropped (pushes 85), then count (pushes af). The mask web e2 (-167, key
+   0x2c3) is split next. Its pieces pop the stack: the mask gets af, the bit gets 85. The higher id is
+   reloaded later (§104.35), so the mask loads first.
+- Control: r68 q4 (`count = 0` before the loop) raises count's key to 0x372 > 0x2c8 and still drops proto first.
+  The key never compares them, because both entries are already in the deferred tail.
+- The drops from the spill walk (0x1533f: refcount-1 pieces such as the mask's L862 piece and tmpfb7#7a) are a
+  separate run, in ascending id.
+
+**What would flip it, and whether the source can set it.**
+- Count deferred after proto. That needs count's piece picked after proto's: priority [+0xc] at or below proto's.
+  The weights are 0x1c and 0xc, set by the weight pass from the pieces' reference kinds: count is a memory
+  load/inc/store in one statement, proto is the latch add/store.
+  - Spellings with the same code do not move it: `++count`, `count += 1`, `count = count + 1`, count++ placement.
+  - `int next = count + 1` costs 6 rows.
+- Or count's [+0x3c] below proto's (both -4).
+- Or one more deferred no-register web, deferred between the two (picked after count and before proto, with
+  [+0x3c] = -4) and dropped after count with an id below af. No pass-4 piece fits: the pieces created after count are
+  L941 `choice` and the latch.
+- Status: not reachable by a code-identical spelling. Parked. Upgrade stays at 2 rows.
+
+**Use elsewhere.** Re-read with this rule (sk r80): neither battle_fight's tie groups nor draw_labs's L2017 home
+swap is an id-order case, so the rule gives them no lever.
+- battle_fight: the tie groups are stack.c packing ties among named locals at equal (size, count). The walk breaks
+  them by the stream position of the last counted reference (0x35188), not by any web id. move_charge's and
+  def_step's pseudo references sit in the combat loop's edge blocks, and move_charge, def_step and single are dead after the loop
+  (r72b). Drop order cannot move them.
+- draw_labs: sym10 (the `i*5` IV, tmpfbb) and sym13 (the merged pointer, tmpfea) differ in count (4 vs 3), not by a
+  tie. No 0x1708a drop touches either web. The IV's only drop is a refcount-1 piece #154 in the spill walk
+  (0x1533f), and it adds no counted reference. The fact needed is still a counted-reference one: the pointer at 4 or
+  more, or the IV at 3 or fewer.
+The rule's general statement, kept for future id-order ties:
+- For any pair of pieces whose ids come from a drop run of 0x1071700b, the drop order is:
+  - the deferral order: pick order, set by priority [+0xc];
+  - reversed among equal [+0x3c];
+  - not the own key or the id.
+- Pieces dropped by the spill walk 0x10715308 go in ascending id instead. Read the drop's return address in the trace
+  (0x1533f vs 0x1708a) to tell the two apart.

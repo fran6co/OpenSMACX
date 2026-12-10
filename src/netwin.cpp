@@ -117,6 +117,14 @@ void NetWinSessionOptionsState::receive_wire_block(const unsigned char *bytes) {
 // Native pick_pass passes these distinct zero-filled input bytes as X_pop_ask
 // initial text. Only one-byte start bindings are claimed; capacity and any
 // runtime writers remain unknown.
+// Image .bss order of this unit: PlanetSizeLabelCount 0x0080A6F0,
+// ExecAdjacentState 0x0080A6F4, NetWinDialog 0x0080A6F8 (ends 0x00811E2C),
+// an unreferenced zero dword at 0x00811E2C, then these two bytes and
+// WindowTitleInitialText at 0x00811E30/34/38, four bytes apart. The 4-byte
+// spacing puts all of them in VC6's name-ordered group of uninitialised
+// globals (zero-initialised chars would pack), so the original names fix this
+// order; ours (Title, PlanetSize, Exec, Prompt, Dialog, Verify) differ and the
+// 0x00811E2C dword has no definition yet. Left unnamed pending name evidence.
 // RECOVERY_OBJECT: v1 0x00811E30 ?NetWinPasswordPromptInitialText@@3DA
 char NetWinPasswordPromptInitialText;
 // RECOVERY_OBJECT: v1 0x00811E34 ?NetWinPasswordVerifyInitialText@@3DA

@@ -26,6 +26,9 @@ are numbered from zero; ``function`` pads are ``void <prefix><n>();`` and
 one for everything after the block, so the needed count is arithmetic: the
 smallest change that brings every canary of the block into its set. A unit may
 have at most one pad block, and its canaries must follow it in the TU.
+A pad block with no ``CANARY`` line keeps only its counter shift; the default
+scan (no unit list) skips it and lists it under ``skipped``, while a unit named
+on the command line must carry canaries.
 
 This is a matching aid, not evidence about the original's declarations: it
 keeps tie-breaks stable while the true declaration set is unknown.
@@ -98,8 +101,12 @@ def format_residues(values) -> str:
     return ",".join(str(low) if low == high else f"{low}-{high}" for low, high in runs)
 
 
-def parse_block(text: str, path: str = "<source>") -> dict | None:
-    """The unit's pad block, or None; malformed or repeated blocks are refused."""
+def parse_block(text: str, path: str = "<source>", *, allow_untagged: bool = False) -> dict | None:
+    """The unit's pad block, or None; malformed or repeated blocks are refused.
+
+    A block with no ``CANARY`` line above it is refused unless ``allow_untagged``; then it is
+    returned with an empty ``canaries`` list (a pad block kept for its counter shift alone).
+    """
     lines = text.split("\n")
     blocks = [index for index, line in enumerate(lines) if PADS.fullmatch(line.rstrip("\r"))]
     if not blocks:
@@ -122,7 +129,7 @@ def parse_block(text: str, path: str = "<source>") -> dict | None:
              if CANARY.fullmatch(line.rstrip("\r")) and number + 1 not in attached]
     if stray:
         raise ValueError(f"{path}: CANARY lines not attached to the pad block: {stray}")
-    if not canaries:
+    if not canaries and not allow_untagged:
         raise ValueError(f"{path}: CANARY-PADS block has no CANARY line above it")
     pattern = re.compile(re.escape(FORMS[kind]).replace(r"\{prefix\}", re.escape(prefix))
                          .replace(r"\{index\}", "([0-9]+)"))
@@ -319,13 +326,18 @@ def align_canaries(root: Path, *, units=None, image=None, write=False, sweep=Fal
     if unknown:
         raise ValueError("not configured build translation units: " + ", ".join(unknown))
     candidates = requested or sorted(name for name in build if Path(name).suffix in settings.unit_extensions)
-    raws, blocks = {}, {}
+    raws, blocks, skipped = {}, {}, []
     for unit in candidates:
         raw = (root / unit).read_bytes()
         if b"CANARY" not in raw:
             continue
-        block = parse_block(raw.decode("utf-8", errors="surrogateescape"), unit)
-        if block is not None:
+        # A unit named on the command line must carry canaries; in the default scan a pad block
+        # without CANARY lines (kept only for its counter shift) has nothing to align and is skipped.
+        block = parse_block(raw.decode("utf-8", errors="surrogateescape"), unit, allow_untagged=not requested)
+        if block is not None and not block["canaries"]:
+            skipped.append({"unit": unit, "line": block["line"], "pads": block["count"],
+                            "reason": "CANARY-PADS block has no CANARY line above it; nothing to align"})
+        elif block is not None:
             raws[unit], blocks[unit] = raw, block
     missing = [name for name in requested if name not in blocks]
     if missing:
@@ -428,6 +440,7 @@ def align_canaries(root: Path, *, units=None, image=None, write=False, sweep=Fal
               else Result.PASS)
     return {"schema_version": 1, "operation": "canary-sweep" if sweep else "canary",
             "result": result, "write": bool(write), "published": published, "units": reports,
+            "skipped": skipped,
             "limitations": ["a matching aid for counter-sensitive tie-breaks, not evidence of the "
                             "original declaration set",
                             "verdicts are masked-byte BYTE_EXACT against the pinned image, as measure reports"]}

@@ -1119,6 +1119,13 @@ raw field access where the original used inline accessors.
   unchanged. Renaming one object moved it. The image's .bss order is
   therefore a weak hint about original names. Do not rename to match it
   without other evidence.
+  Explicitly zero-initialised globals (`int x = 0;`, `char b[1] = {0};`)
+  are different (measured 2026-12-10, bf2): they follow all the
+  name-ordered ones, in definition order and without padding chars to 4.
+  Objects with constructors stay in the name-ordered group. So an
+  unreferenced zero dword between two zero-initialised neighbours (or after
+  the last name-ordered object) is a `= 0` definition at that point in the
+  file (tech 0x00945F3C, pickwin 0x00834D68).
 - **Shared frame slots.** Counters that share one frame slot in the image were
   one function-scope variable; declaration order cannot reproduce the slots.
   This holds across mutually exclusive sections of one function too: walk and
@@ -2122,12 +2129,15 @@ of its own and whether it found a free callee-saved register:
   (`pair_born`; s7 `dead_pa`). So "immediates in the image, `xor esi`
   + register stores in ours" means our constant shares a register the image's
   does not, and the reverse.
-- Z5 (high). Typed constants are separate webs: a float zero is always an
-  immediate; a char or bool zero is its own byte web (`gz0 = 0; gc0 = 0;`
-  stays two immediates even at full pressure, `pair_int_char`); short goes
-  with int (`mov [m],ax` in the piece); pointer, unsigned, enum, long and
-  `NULL` are the same web as int 0. Two adjacent char zero stores alone form
-  an `al` piece.
+- Z5 (high, gt2 r158, replaces the earlier per-type rule). The constant 0 is one web per function, whatever the C type of its uses:
+  int, unsigned, enum, long, pointer, `NULL`, `false`, short and char/bool zero stores and compares all reference
+  the same web. Only a float zero stays apart (always an immediate). The type acts only through the register
+  class: one byte use (`mov byte ptr [m], reg8`) in the web restricts it to a byte-addressable register.
+  Probes with four zero stores between calls (`ty.py`): int, short, pointer and any mix of them take edi
+  (`mov word ptr [m], di` for short); the same mix with one char store takes ebx (`mov byte ptr [m], bl`);
+  char-only gives `xor bl,bl`. So an image zero in ebx where ours is in esi/edi (or the reverse) can be a byte
+  store that is in one web and not the other. Two isolated char stores stay immediates because of the benefit
+  rule below, not because of the type.
 - Z6 (medium). Compares. A true constant register gives `cmp r,zreg` for an
   enregistered local and `cmp [m],zreg` for memory, but a call result in eax
   keeps `test eax,eax`. A zero-initialised *variable* in a callee-saved
@@ -14125,3 +14135,46 @@ flag-test bullet:**
   other form (and check the Mac twin's branch target: straight to the step means `continue`).
   Example: battle_fight's bombard walker (b280): def_id stays in esi over the back edge (0x508A17 -> 0x508550);
   rows 1165 -> 173, frame and jmp = image. Two volatile memset stand-ins tuned against the wrapped form went too.
+
+### 5.17 Arm heads hoisted after allocation (gt2 r150)
+
+**Merge into 2.7 (priority terms), next to 5.14 and the cross-jump notes (9.3a/9.3b):**
+
+- The second branch-optimiser run (after regasg and frame layout) has a head merge as well as the tail merge: 0x1073cdb9
+  keeps instructions that are identical after a conditional jump and after its label (when the label is reached only from
+  that jump) once, above the jump. Only flag-preserving instructions move (push, mov, lea). The hoist stops at the first
+  call or flag writer.
+- Like a cross-jump, the allocator sees both copies: `if (a) { f1(v); f1(1); } else { f1(v); f1(2); }` costs v twice
+  (priority 6 -> 8) and emits one `push esi` between the `test` and the `je` (probes/postalloc `hoist`, `hoist_g`).
+- Image fingerprint: pushes (or an arm's first store) between a `cmp`/`test` and its `jcc`. A store there can also be
+  the scheduler's, but a push run there is a hoisted call head. probes/postalloc/fp.py lists the sites, image vs ours.
+- What does not survive to allocation: redundant or implied tests (`else if` on the same condition, a nested repeat,
+  the goto form), identical-arm stores, plain copies and `__assume` are folded before allocation. Whole identical arms
+  merge but leave a dead `test` and the condition load. So a costed reference with no code is always a statement
+  written in two arms whose copies end up identical (a tail, 5.14, or a flag-free head, 5.17). It is never a single
+  extra use inside one block.
+- Census (2026-12-10, 49 non-exact functions): push-hoist and cross-jump counts are equal, image vs HEAD, in 44. The
+  other five (draw_expenses, diplomacy_check, communicate, enemy_move, order_veh) differ only where the registers or
+  reloads differ (e.g. an interleaved `mov ebx, eax`), not by a missing or extra statement copy.
+
+### 5.18 Constant-zero benefit and xor placement (gt2 r158)
+
+**Merge into Z1-Z15:**
+
+- Benefit rule (high, BACKEND §68.1). Whether a const-0 piece is kept in a register is decided by its benefit:
+  +1 for each memory store of 0 in the piece (a global, a field, an address-taken or EH-state local, byte stores
+  included), 0 for a pushed argument, a compare with 0 or a copy into a register candidate, -1 for the piece's
+  entry load and -1 for each edge reload. The piece is served only when the benefit is > 0. Pushes and
+  compares never pay, however many there are. A register that ends up holding only constants with a total <= 2 is given back
+  to immediates. The priority (when the piece is decided) is the usual block sum with stores weighing 1 and
+  everything else 0, so a long zero web is negative and is decided late, after the competing variables'
+  re-splits: its register is whichever one of its class is still free over the piece. Spelling levers: only
+  the number of memory zero stores (each changes code), an object with a destructor (EH-state store +1), an
+  inline setter storing 0 (+1, a call argument is 0). `= 0`, `= NULL`, `= false`, `(T *)0` are identical.
+
+- xor placement (high, BACKEND §68.2). Where the `xor r,r` goes: the entry load sits in the piece's first block, and a
+  reload is placed on every join edge where the piece is live on one predecessor and not on the other.
+  `jmp L; xor r,r` on one incoming edge (one side) against `xor r,r` at the join itself (the other side) means
+  the first side's piece starts before the join, the second side's at it. That start is a cut set by a
+  competing web's re-split (constpiece.py `want`), not by the zero uses. Look for the variable that holds the
+  register before the join.

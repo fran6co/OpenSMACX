@@ -424,7 +424,9 @@ RulesWorldbuilder WorldBuilder;
 // eight-byte records from the same interval. The counter advances in bytes.
 // RECOVERY_OBJECT: v2 0x00950324 0x00952324 ?ReplayEvents@@3PADA 0x005ADE80
 char ReplayEvents[0x2000];
-// RECOVERY_OBJECT: v1 0x00952328 ?Morale@@3PAURulesMorale@@A
+// Seven records end at PlansFullName (0x00952360), which say_stats 0x0057DC76
+// and read_rules 0x00587CE8 index as a separate pointer table.
+// RECOVERY_OBJECT: v2 0x00952328 0x00952360 ?Morale@@3PAURulesMorale@@A 0x005A46D3
 RulesMorale Morale[MaxMoraleNum];  // 0x00952328
 // The original four 0xC-byte reactor records directly precede the 0x34-byte
 // vehicle table. Keep these independent, zero-initialized arrays together;
@@ -593,6 +595,7 @@ RulesMight Might[MaxMightNum];                              // 0x0094C558
 LPSTR Mood[MaxMoodNum];                                     // 0x0094C9E4
 // RECOVERY_OBJECT: v2 0x0094F1A8 0x0094F1B4 ?Triad@@3PAPADA 0x0046D5D0
 LPSTR Triad[MaxTriadNum];  // 0x0094F1A8
+// RECOVERY_OBJECT: v2 0x00952360 0x0095239C ?PlansFullName@@3PAPADA 0x0057DC76
 LPSTR PlansFullName[MaxPlanNum];  // 0x00952360
 LPSTR Difficulty[MaxDiffNum];      // 0x0096C85C
 // setup_text operand fields for FactionRankingHistory+0x12/+0x20 at 0x00457C99/0x00457D94 (8000 x 2 bytes, after Proposal).
