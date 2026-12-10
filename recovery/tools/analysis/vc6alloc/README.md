@@ -1902,6 +1902,34 @@ a matching slot map. No variant moves the slot map while keeping the instruction
   reference without an instruction (4 counted, 4 listed). `|=` or `++` would carry +2 but change the
   instructions.
 
+### reginverse --follow: a replay delta through the later passes (sk r23, 2026-12-10)
+
+`--replay` re-serves one weight pass with the trace's availability frozen, so a piece that only exists from a later
+pass (a re-split piece) can never take the register a delta frees. `--follow TR.pkl S2.pkl` runs each `--replay`
+delta (separately) through step2's stepping (`step2.Replay2`): the trace up to the first pass the piece exists in,
+then step 2's own pass ends, cuts and carry-over to the end of the function. Each delta is compared with the same
+stepping and no delta, so the model's own drift cancels out. Inputs come from the same source:
+`tracecorpus.py SCRATCH src/UNIT.cpp --out DIR` (FE_PFX_BASE / FE_JOBS lanes) and
+`step2.py trace LANE src/UNIT.cpp 0xADDR TAG` (writes `l<LANE>/trace/TAG.s2.pkl`).
+
+Per delta it prints how many register serves the no-delta stepping reproduces from that start, and where it
+differs. It then prints the image-vote agreement before and after, and the moved pieces. A move of a piece the
+no-delta stepping already gets wrong is marked `[unreliable]`.
+
+**STEP2_UNSEEN** (on; the suite is unchanged, 30 functions, every prefix and final equal). A trace commit lists only
+the neighbours that are undecided and already exist. If a is served first and w is born at a later re-split, then
+neither commit can list the pair. Step 2 then took the missing `tconf` edge as "no interference". It now uses Live
+for such pairs. Without it, base_ecology's `tmp5dc#ae` (moved below the pass-1 trigger) took edx next to
+`tmp19a#120`, which had already been given edx.
+
+base_ecology (18 rows) is the case:
+- In b80, the image has `tmp5dc#ae` (L8195's `event_x >> 1` in is_ocean's map_loc, copied to the CSE home -0x20)
+  in esi and `tmp19a#120` (event_y's b80 piece, born at the pass-1 re-split) in edx. Ours is the other way round.
+- `--follow` gives exactly that swap, and nothing else moves, at `tmp5dc#ae=-50` (136 -> 86). This is the priority
+  of the pass-1 trigger `tmp5dc#af` (the spread loop's x>>1 temporary, key 202 above 190). At -49 nothing moves.
+- Raising the trigger (+51, +60) or `tmp19a#120` (+20, +60) moves nothing. The temporary has to fall into pass 2
+  below `tmp19a`.
+
 ### reginverse cross-shape rows (w4 round 10, 2026-12-02)
 
 `reginverse.py` also prints rows of equal mnemonic where one side has a register and the other a frame slot

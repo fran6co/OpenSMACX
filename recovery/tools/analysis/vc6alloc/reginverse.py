@@ -485,6 +485,7 @@ def main():
     ap.add_argument('--min-votes', type=int, default=2); ap.add_argument('--all', action='store_true'); ap.add_argument('--json'); ap.add_argument('--region', help='LO-HI: list served pieces whose blocks (referenced or live-through) carry source lines in LO..HI'); ap.add_argument('--piece', action='append', default=[], help='regex: print every served piece whose name matches, with its terms'); ap.add_argument('--replay', action='append', default=[], metavar='PIECE=+N[/+B]', help='re-serve the pass of the first decision with PIECE\'s priority changed by N and its benefit by B (PIECE=/B: benefit only; a served piece at benefit <= 0 drops out) (repeatable)')
     ap.add_argument('--resplit', action='append', default=None, metavar='NAME', help='re-split view (resplit.py, BACKEND 64): pieces before/after each re-split of the webs whose label contains NAME (repeatable; "" = every web), then stop')
     ap.add_argument('--log', help='with --resplit: read this vc6trace log instead of tracing')
+    ap.add_argument('--follow', nargs=2, metavar=('TR.pkl', 'S2.pkl'), help='with --replay: follow each delta through the later passes (step2.Replay2: the trace before the earliest pass the delta touches, then step 2\'s own pass ends, cuts and carry-over) instead of re-serving one pass. TR.pkl: tracecorpus.py of the unit (same source), S2.pkl: step2.py trace of the function')
     a = ap.parse_args()
     if a.resplit is not None:
         import resplit
@@ -765,6 +766,8 @@ def main():
             print('  %-40s agree %d of %d (was %d); moved: %s' % (' '.join(['%s%+d' % kv for kv in d.items()] + ['%s benefit%+d' % kv for kv in db.items()]), ok, len(img), okb,
                   ', '.join('%s %s->%s%s' % (n, b0.get(n), g[n], '' if n not in img else (' (image %s)' % img[n])) for n in moved[:8]) or 'none'))
             out['replays'].append(dict(delta=d, dben=db, agree=ok, was=okb, moved=moved))
+    if a.follow and a.replay:
+        out['follow'] = follow(a, sym, verdicts)
     out['cross'] = cross_shape(res, cands_at, '%s/%s.asm' % (work, tag), sym, lines, W, served, row, a.min_votes)
     out['refold'] = refold_rows(res, log, lines)
     if a.json: json.dump(out, open(a.json, 'w'), indent=1, default=str)
@@ -772,6 +775,46 @@ def main():
 
 FRAME = re.compile(r'(?:dword|word|byte) ptr \[ebp [-+] 0x[0-9a-f]+\]|(?:dword|word|byte) ptr \[ebp\]')
 LFRAME = re.compile(r'(?:DWORD|WORD|BYTE) PTR (?:([-\d]+)\+)?(_?[A-Za-z_][\w]*)?(?:\$\d+)?(?:\+\d+)?\[ebp\]')
+
+
+def follow(a, sym, verdicts):
+    """--follow (sk r23): each --replay delta through every later pass with step2's stepping (Replay2), compared
+    with the same stepping without the delta (the model's own drift from the trace cancels out). The no-delta
+    stepping is checked against the trace first, from the first pass a delta touches: what it does not reproduce is
+    listed, and a move of a piece the no-delta stepping already gets wrong is marked unreliable."""
+    import pickle
+    import step2, deltasearch as DS
+    tr = pickle.load(open(a.follow[0], 'rb')); tr = tr.get(sym, tr) if 'served' not in tr else tr
+    if 'served' not in tr: print('follow: %s not in %s' % (sym, a.follow[0])); return None
+    s2 = pickle.load(open(a.follow[1], 'rb'))
+    S = tr['served']
+    if [x['label'] for x in S] != [x['name'] for x in s2['serves']]:
+        print('follow: the tracecorpus and s2 serves differ (%d / %d): traces of different compiles' % (len(S), len(s2['serves']))); return None
+    ix = {}
+    for i, x in enumerate(S): ix.setdefault(x['label'], i)
+    img = {v['s']['name']: v['img'] for v in verdicts if v['n'] * 2 > v['total']}
+    rp = step2.Replay2(tr, s2); res = []
+    for x in a.replay:
+        k, v = x.split('='); pv, _, bv = v.partition('/')
+        if k not in ix: print('follow: %s is not a served piece of the trace' % k); continue
+        i = ix[k]; st = DS.State(prio={i: int(pv)} if pv else None)
+        if bv: st = st.with_('serve', i, S[i]['benefit'] + int(bv)) if S[i]['benefit'] + int(bv) > 0 else st.with_('drop', i)
+        P0 = rp.F.born[i]; i0 = rp.first.get(P0, 0)
+        z = DS.State(); z.prio = {i: 0}   # no edit, but the same start as the delta (Replay2 starts at the touched piece's birth pass)
+        b0, _ = rp(rp.F, z)
+        g, _ = rp(rp.F, st)
+        n = [j for j in range(i0, len(S)) if S[j]['reg']]
+        bad = [j for j in n if b0.get(j) != S[j]['reg']]
+        print('follow %s (from pass %d, trace index %d): the no-delta stepping reproduces %d of %d register serves%s' % (
+            x, P0, i0, len(n) - len(bad), len(n), '' if not bad else ' (differs at %s)' % ', '.join(
+                '%s P%d %s->%s' % (S[j]['label'], S[j]['npass'], S[j]['reg'], b0.get(j)) for j in bad[:6])))
+        mv = [j for j in range(len(S)) if g.get(j) != b0.get(j)]
+        ok0 = sum(1 for lb, r in img.items() if lb in ix and b0.get(ix[lb]) == r); ok1 = sum(1 for lb, r in img.items() if lb in ix and g.get(ix[lb]) == r)
+        print('  image votes agree %d -> %d of %d; moved: %s' % (ok0, ok1, len(img), ', '.join('%s P%d %s->%s%s%s' % (
+            S[j]['label'], S[j]['npass'], b0.get(j), g.get(j), '' if S[j]['label'] not in img else ' (image %s)' % img[S[j]['label']],
+            ' [unreliable]' if j in bad else '') for j in mv[:12]) or 'none'))
+        res.append(dict(delta=x, start=P0, base=(len(n) - len(bad), len(n)), agree=(ok0, ok1), moved=[S[j]['label'] for j in mv]))
+    return res
 
 
 def ops(t):

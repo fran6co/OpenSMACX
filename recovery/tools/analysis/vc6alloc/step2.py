@@ -138,6 +138,7 @@ class Step2(Predict):
             a_ = sv['label']; self.tlabels.add(a_)
             for w in sv['webs']:
                 self.tconf.add((a_, w)); self.tconf.add((w, a_)); self.tlabels.add(w)
+        self._unseen_on = os.environ.get('STEP2_UNSEEN', '1') == '1'
         for i, dv in (deltas or {}).get('dprio', {}).items():   # a priority delta moves the piece in every worklist
             lb = self.S[i]['label']
             for k in [k for k in self.P if k[1] == lb]: self.P[k] += dv
@@ -382,6 +383,21 @@ class Step2(Predict):
     @staticmethod
     def _match(o, nm):
         return o['kind'] == 1 and o['ck'] == 2 and o.get('label') and name_of(o['label']) == nm
+
+    def _unseen(self, a, w):
+        """STEP2_UNSEEN (sk r23): a pair of trace-served pieces that no trace commit could list. A commit lists the
+        neighbours still undecided AND already made; when a is served first and w is a re-split piece born after a's
+        pass (and w's commit no longer lists the decided a), the trace has no edge either way, so the missing tconf
+        edge is no evidence of non-interference: Live decides. base_ecology: tmp5dc#ae (pass 1, the BaseCurrent->y
+        temporary, b80) and tmp19a#120 (event_y's b80 piece, born at the pass-1 re-split); with the y temporary moved
+        below tmp19a both took edx."""
+        if not self._unseen_on: return False
+        F = self.F; ia = F.lab2i.get(a); iw = F.lab2i.get(w)
+        if ia is None or iw is None or ia == iw: return False
+        S = self.S
+        if iw > ia and F.born[iw] <= S[ia]['npass']: return False
+        if ia > iw and F.born[ia] <= S[iw]['npass']: return False
+        return True
 
     def _rem(self, lb, p):
         x = self._rem0(lb, p)
@@ -2142,7 +2158,7 @@ class Step2(Predict):
                 # the trace's conflict edges, both directions (a commit lists only the neighbours still undecided, so
                 # a reordered pair is found through the other piece's commit)
                 known = j is not None
-                inter = lambda w: ((lb, w) in self.tconf) if (known and not is_cut(w) and w in self.tlabels) else L.interferes(lb, w, p - 1)
+                inter = lambda w: ((lb, w) in self.tconf) if (known and not is_cut(w) and w in self.tlabels and not self._unseen(lb, w)) else L.interferes(lb, w, p - 1)
                 nb = [w for w in alive if w != lb and (w not in decided or self.reg.get(w) is None) and inter(w)]
                 r = self._pick(lb, av, nb, p)
                 if os.environ.get('STEP2_REMFIRST', '1') == '1':
