@@ -14114,3 +14114,14 @@ flag-test bullet:**
   removes, the original's chain is one site longer; count sites before adding a read.
   Example: draw_status keeps `col` stores at 0x4B7A28/0x4B7BEC, which needs a seventh max_width site. The Mac has six,
   so the WORKAROUND(decl) at the editor line stands for it (b279 comment).
+
+### 5.16 Wrapped loop bodies versus continue guards (bf2, b280)
+
+**Merge into 2.4 (loops), next to the loop-carried web notes:**
+
+- `for (...) { if (!(skip)) { body } }` and `for (...) { if (skip) continue; body }` give different block
+  graphs: the wrapped form puts the body in its own join region, which can split a loop-carried web and add a
+  back-edge reload plus a loop-entry jmp. If a loop shows an extra edge-reload block and one extra jmp, try the
+  other form (and check the Mac twin's branch target: straight to the step means `continue`).
+  Example: battle_fight's bombard walker (b280): def_id stays in esi over the back edge (0x508A17 -> 0x508550);
+  rows 1165 -> 173, frame and jmp = image. Two volatile memset stand-ins tuned against the wrapped form went too.

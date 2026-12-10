@@ -1465,14 +1465,14 @@ search:
             x = wrap_map_x(x + RadiusOffsetX[best_offset]);
             y += RadiusOffsetY[best_offset];
         }
-        if (retry) failed = 0;
     }
+    if (retry) failed = 0;
     // 5B227E..5B22A2: every rejected placement still respawns on a retry.
     if ((failed || (GameDataStateStorage.fields_.turn_current_num_ && conqueror != -282 && (GameDataStateStorage.fields_.game_rules_ & 1))
         || GameDataStateStorage.fields_.turn_current_num_ > 100) && !retry) {
         if (is_human(faction) && !IsMultiplayerNet) {
-            EndgameExitReason = 7;
             GameDataStateStorage.fields_.lock_masks_.alive_mask_ &= ~(1 << faction);
+            EndgameExitReason = 7;
             GameDataStateStorage.fields_.game_state_ |= 1;
             return 0;
         }

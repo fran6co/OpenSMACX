@@ -3163,7 +3163,12 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
             parse_says(1, Players[ConsoleGlobal.faction_id_].name_leader, -1, -1);
             g_BattleWin.stop_timer();
             if (popp(ScriptPopupFile, "BADIDEA", 0, "hasty_sm.pcx", 0)) {
-                goto L_508358;
+                // Each declined prompt resumes the timer itself, as in the Mac twin
+                // (0x91F08, 0x92440): VC6 hoists both arms' `mov ecx,&g_BattleWin`
+                // above the jne (0x507E19, 0x5082F8) and cross-jumps the two calls
+                // into 0x508358 (bf2 r106; a shared label kept the load inside).
+                g_BattleWin.pulse_timer();
+                goto L_50835D;
             }
             // 0x507E26
             g_BattleWin.pulse_timer();
@@ -3255,12 +3260,10 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
             ConsoleStatusWin.redraw();
             return 1;
         }
-        goto L_508358;
+        g_BattleWin.pulse_timer();   // merged with the BADIDEA arm's call (0x508358)
+        goto L_50835D;
     }
     goto L_50835D;
-
-L_508358:
-    g_BattleWin.pulse_timer();
 
 L_50835D:
     // 0x50835D: shared post-prompt tail
@@ -4114,7 +4117,10 @@ L_50b203:
                         int16_t f = Vehs[stack_id].flags;
                         int lvl = (f >> 3) & 3;
                         Vehs[stack_id].flags = f & ~(lvl << 3);
-                        Vehs[stack_id].flags |= range(lvl + 1, 0, 3) << 3;
+                        // WORKAROUND(decl): a named level, no Mac evidence: the image's round-robin registers from here to the
+                        // aftermath need one more temporary (0x50B2D5 ecx, not eax; bf2 r106).
+                        int up = range(lvl + 1, 0, 3);
+                        Vehs[stack_id].flags |= up << 3;
                         draw_tile(nx, ny, 2);
                     }
                 }
