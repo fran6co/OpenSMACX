@@ -7418,8 +7418,8 @@ L_574a88:
     hint = 0;
     // The garrison count reuses moved_count (one frame slot in the image).
     moved_count = 0;
-    m = 0;
     i = 0;
+    m = 0;
     j = 0;
     if (plan != PLAN_NAVAL_TRANSPORT) {
         goto L_5767ed;
@@ -7510,8 +7510,8 @@ L_574a88:
                         }
                         n++;
                     }
-                    hint++;
                     Vehs[other_id].order = ORDER_NONE;
+                    hint++;
                     i |= (VehPrototypes[Vehs[other_id].proto_id].plan == PLAN_COMBAT)
                         ? 7 : (1 << VehPrototypes[Vehs[other_id].proto_id].plan);
                 }
@@ -8132,11 +8132,11 @@ L_576a95:
                         if (!on_map(ax, ay)) continue;
                         if (is_ocean(ax, ay)) continue;
                         int bx = xrange(tx - RadiusOffsetX[spot]);
-                        garrison = ty - RadiusOffsetY[spot];
-                        if (!on_map(bx, garrison)) continue;
-                        if (is_ocean(bx, garrison)) continue;
+                        own_ground = ty - RadiusOffsetY[spot];
+                        if (!on_map(bx, own_ground)) continue;
+                        if (is_ocean(bx, own_ground)) continue;
                         int ar = region_at(ax, ay);
-                        int br = region_at(bx, garrison);
+                        int br = region_at(bx, own_ground);
                         if (PlayersData[faction_id].region_total_bases[ar] <= 1) continue;
                         if (PlayersData[faction_id].region_total_bases[br] > 1) continue;
                         for (owner = 1; owner < 8; owner++) {
@@ -8581,8 +8581,8 @@ L_57717f:
                 && (has_treaty(faction_id, Vehs[other_id].faction_id, 6))
                 && whose_territory(faction_id, Vehs[other_id].x, Vehs[other_id].y, 0, 0)
                        == faction_id) {
-                fights = 1;
                 score += 99;
+                fights = 1;
             } else {
                 if (plan == 7) {
                     if (stack_check(veh_id, 1, -1, -1, -1) > 1)
