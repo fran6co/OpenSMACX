@@ -4372,7 +4372,13 @@ int __cdecl enemy_move(int veh_id) {
     // site count and ray step in j's (slot inverse membership 76 -> 60 pairs
     // off); the heavier k/j now sort too early, a count question left open.
     int moved_count, spot, bias;
-    int region, dist, triad, k, keep_count, own_ground, plan, m, n; int m_L6951;
+    // m also runs the two base/ring loops (L7120, L7336): the image packs that loop
+    // index with m (slotpack membership) and m is dead across both loops (probe).
+    // on_tgt is the best port's on-target flag; the image keeps it in tile_owner's
+    // home [ebp-0x60] (0x5753b4 `mov [ebp-0x60],edx` from bias) as its own variable; with
+    // the m merge it keeps the 0x5780c5 reload block (jmp 261, blocks 3120 -> 3118).
+    int on_tgt;
+    int region, dist, triad, k, keep_count, own_ground, plan, m, n;
     int home_base, tile_owner, home_dist, faction_bit, hint, owner, at_sea;
     int best_id, near_dist, best_dir, near_hostile, region_plan, stay, damage;
     int zoc_owner, assault, near_base, remote_own, alt, retreat, proto_id;
@@ -4547,8 +4553,11 @@ int __cdecl enemy_move(int veh_id) {
         stay = 1;
         goto L_57707f;
     }
-    if ((Vehs[veh_id].state & 0x1000200) == 0x1000200
-        || ((Vehs[veh_id].state & 0x2000200) == 0x2000200
+    // WORKAROUND(decl): the image loads Vehs[veh_id].state once into edx and tests copies (0x56BD9B, truth.py rot:
+    // the round-robin pick at this test was one step off); j is dead here (probe) and only carries this test.
+    j = Vehs[veh_id].state;
+    if ((j & 0x1000200) == 0x1000200
+        || ((j & 0x2000200) == 0x2000200
             && Vehs[veh_id].patrol_current_point < Vehs[veh_id].waypoint_count)) {
         goto L_578de9;
     }
@@ -7114,23 +7123,23 @@ L_573942:
             }
             if (score) {
                 best_score = 9999;
-                for (m_L6951 = 0; m_L6951 < GameDataStateStorage.fields_.base_current_count_; m_L6951++) {
-                    if (Bases[m_L6951].faction_id_current == faction_id
-                        && region_at(Bases[m_L6951].x, Bases[m_L6951].y) == region) {
+                for (m = 0; m < GameDataStateStorage.fields_.base_current_count_; m++) {
+                    if (Bases[m].faction_id_current == faction_id
+                        && region_at(Bases[m].x, Bases[m].y) == region) {
                         int cnt = 0;
                         for (k = 0; k < 25; k++) {
-                            int bx = xrange(Bases[m_L6951].x + RadiusOffsetX[k]);
-                            int by = Bases[m_L6951].y + RadiusOffsetY[k];
+                            int bx = xrange(Bases[m].x + RadiusOffsetX[k]);
+                            int by = Bases[m].y + RadiusOffsetY[k];
                             if (on_map(bx, by) && region_at(bx, by) == region) {
                                 other_id = veh_at(bx, by);
                                 if (other_id >= 0) cnt += stack_check(other_id, 2, 9, -1, -1);
                             }
                         }
                         if (cnt < score) {
-                            dist = vector_dist(x, y, Bases[m_L6951].x, Bases[m_L6951].y) * (cnt + 1) * (cnt + 1);
+                            dist = vector_dist(x, y, Bases[m].x, Bases[m].y) * (cnt + 1) * (cnt + 1);
                             if (dist < best_score) {
                                 best_score = dist;
-                                base_id = m_L6951;
+                                base_id = m;
                             }
                         }
                     }
@@ -7330,9 +7339,9 @@ L_57460a:
             bias = 0;   // best tile's raw value
             best_score = 0;
             tile_owner = 0;   // previous ring's best score
-            for (m_L6951 = 0; m_L6951 < 9; m_L6951++) {
+            for (m = 0; m < 9; m++) {
                 k = 0;        // this ring's best score
-                for (i = m_L6951 ? RadiusRange[m_L6951 - 1] : 0; i < RadiusRange[m_L6951]; i++) {
+                for (i = m ? RadiusRange[m - 1] : 0; i < RadiusRange[m]; i++) {
                     tx = xrange(x + RadiusOffsetX[i]);
                     ty = y + RadiusOffsetY[i];
                     if (on_map(tx, ty) && region_at(tx, ty) == region) {
@@ -7568,10 +7577,8 @@ L_574a88:
                 if (space == veh_cargo(veh_id)
                     || (!home_dist && space >= veh_cargo(veh_id) / 2 && !(i & 0x100))) {
                     best_score = 9999;
-                    // The best port's on-target flag lives in tile_owner's home: the image keeps it at
-                    // [ebp-0x60] (0x5753b4 `mov [ebp-0x60],edx` from bias), not in j/auto_former's -0x30;
-                    // in auto_former it overlapped j's live range (L7529-7898). tile_owner is dead here.
-                    tile_owner = 0;
+                    // on_tgt: see its declaration (not auto_former: that overlapped j's live range).
+                    on_tgt = 0;
                     for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
                         if (Bases[base_id].faction_id_current != faction_id || !is_port(base_id, 0)) {
                             continue;
@@ -7642,14 +7649,14 @@ L_574a88:
                             best_id = base_id;
                             best_score = dist;
                             n = PlayersData[faction_id].region_base_plan[faction_bit];
-                            tile_owner = bias;
+                            on_tgt = bias;
                             go_to(veh_id, 'e', Bases[base_id].x, Bases[base_id].y);
                         }
                     }
                     {
-                        int limit = (tile_owner || n == 7) ? 6 : 2;
+                        int limit = (on_tgt || n == 7) ? 6 : 2;
                         limit = range(limit, 0, veh_cargo(veh_id));
-                        if (tile_owner || best_score <= veh_moves(veh_id) * limit / 2) {
+                        if (on_tgt || best_score <= veh_moves(veh_id) * limit / 2) {
                             assemble_passengers(best_id, n, limit);
                         }
                     }

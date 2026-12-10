@@ -3186,6 +3186,11 @@ int BasePop::UNK2() {
     return max_width;
 }
 
+// WORKAROUND(volatile): single-read helper for BasePop::calculate_dimensions (sg r6). The
+// inline return value gives dialog_width_'s read its own temporary (86 rows; the same read as
+// a direct volatile cast is 91). Remove with the register cleanup pass.
+inline uint32_t volatile_read(const uint32_t &x) { return *(const volatile uint32_t *)&x; }
+
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00603800 0x006042D4 0x006042FC 0x00603C85
 // ORIGINAL: 0x00603800 ?calculate_dimensions@BasePop@@QAEHXZ 0x00603800-0x006042D2 FILE
 // symbol    ?calculate_dimensions@BasePop@@UAEHXZ
@@ -3676,7 +3681,9 @@ int BasePop::calculate_dimensions() {
         // the base/index order of the six `[esi+edx+0x21D0]` operands
         // (0x00603B60..0x00603D3C); two zero stores leave all six reversed.
         picture_inset_x_ = 0;
-        picture_inset_y_ = picture_inset_x_;
+        // WORKAROUND(volatile): register stand-in (sg r6, with dialog_height_ / dialog_width_
+        // below): separate field loads move the register cascade toward the image's (122 -> 86).
+        picture_inset_y_ = *(volatile int *)&picture_inset_x_;
     }
 
     // The row pitch comes from the first button font's height, read whether
@@ -3837,7 +3844,9 @@ int BasePop::calculate_dimensions() {
 
     if (external_window_ != 0 && (popup_flags_ & 2) != 0) {
         // The dialog grew: run the layout a second time with the new height.
-        dialogs_.Dialog::requested_height_ = dialog_height_ - button_gap_ * 2 -
+        // WORKAROUND(volatile): register stand-in (sg r6): the image loads dialog_height_ into a
+        // register here (0x60404D `mov eax,[esi+0xa24]`).
+        dialogs_.Dialog::requested_height_ = *(volatile uint32_t *)&dialog_height_ - button_gap_ * 2 -
                                      button_height_ - text_height;
         result = dialogs_.calculate_dimensions();
         if (result != 0) {
@@ -3854,7 +3863,8 @@ int BasePop::calculate_dimensions() {
 
     if (external_window_ != 0) {
         dialogs_.Dialog::requested_width_ =
-            dialog_width_ - padding_ * 2 - margin_right_ - margin_left_;
+            // WORKAROUND(volatile): register stand-in (sg r6), see volatile_read.
+            volatile_read(dialog_width_) - padding_ * 2 - margin_right_ - margin_left_;
         int top = field_30D4_ > static_cast<int>(picture_inset_y_)
                      ? field_30D4_
                      : static_cast<int>(picture_inset_y_);

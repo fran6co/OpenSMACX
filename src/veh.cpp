@@ -2555,6 +2555,11 @@ void __cdecl consider_designs(int faction_id) {
         }
         if (Armor[land_armor].defense_rating > 1 || DesignConsiderOverride) {
             propose_proto(faction_id, chassis, weapon, land_armor, ability, reactor, 2, 0);
+            // WORKAROUND(volatile): slot-weight stand-in (sg r3). A dead volatile read adds
+            // stack references the front end keeps (self-assignments are dropped), so the
+            // land-block weapon joins the outer weapon's slot [ebp-0xC] as in the image
+            // (0x581B83/0x581BDD); pairs with the reads below. 168 -> 134, exit_b kept.
+            (void)*(volatile int *)&weapon;
         }
         if (has_tech(Ability[abil_bit(ABL_TRANCE)].preq_tech, faction_id)
             && !(ability & ABL_TRANCE) && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id))
@@ -2583,6 +2588,9 @@ void __cdecl consider_designs(int faction_id) {
         }
         weapon = weapon_budget(faction_id, (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id)) ? 99 : budget, 0);
         int offense = Weapon[weapon].offense_rating;
+        // WORKAROUND(volatile): slot-weight stand-in (sg r3): weapon's group outweighs armor's
+        // (image [ebp-0xC] weapon, [ebp-0x10] armor; ours had them swapped, 32 < 34).
+        (void)*(volatile int *)&weapon;
         int limit = armor * reactor_power * 4 / offense;
         if (limit < 2 || offense < 2) {
             offense = 2;
@@ -2685,6 +2693,11 @@ void __cdecl consider_designs(int faction_id) {
                     faster = true;
                 }
             }
+            // WORKAROUND(volatile): slot-weight stand-in (sg r3): faster leaves [ebp-0xC] so the
+            // inlined armor_budget scan index takes it, as in the image (0x5823F1..0x582454).
+            (void)*(volatile int *)&faster;
+            (void)*(volatile int *)&faster;
+            (void)*(volatile int *)&faster;
             better_armor = armor_budget(faction_id, Armor[armor].defense_rating + 1);
             if (Armor[better_armor].defense_rating > Armor[armor].defense_rating
                 && proto_cost(chassis, arty_weapon, better_armor, ability, reactor)
@@ -2699,7 +2712,11 @@ void __cdecl consider_designs(int faction_id) {
             add_abil(&ability, ABL_BLINK_DISPLACER, faction_id);
             add_abil(&ability, ABL_ANTIGRAV_STRUTS, faction_id);
             add_abil(&ability, ABL_DEEP_RADAR, faction_id);
-            proto_cost(chassis, arty_weapon, better_armor, ability, reactor);
+            // WORKAROUND(volatile): layout stand-in (sg r3). The volatile read keeps arty_weapon out
+            // of a register piece that started here and needed an edge reload at the join
+            // (`jmp; mov ebx,[ebp-0x14]`, jmp 46 vs 45); the image starts esi = [ebp-0x14] at
+            // both arty-round exits (0x5824B1, 0x5824CB) and pushes esi at 0x582548.
+            proto_cost(chassis, *(volatile int *)&arty_weapon, better_armor, ability, reactor);
         }
         if (has_tech(Ability[abil_bit(ABL_ARTILLERY)].preq_tech, faction_id)) {
             ability |= ABL_ARTILLERY;

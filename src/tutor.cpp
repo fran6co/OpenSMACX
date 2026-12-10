@@ -1660,7 +1660,11 @@ void TutWin::tour() {
             if (higher) {
                 fungus = 1;
                 if (lower) {
-                    fungus = 0;
+                    // WORKAROUND(volatile): the image stores both immediates to fungus's
+                    // home ([ebp-0x28], 0x4BD180/0x4BD18B) and reloads it for the score
+                    // (0x4BD1A5); a plain store keeps fungus in a register (edi) with a
+                    // write-through, which adds a join block (layout 297 -> 298 blocks).
+                    *(volatile int *)&fungus = 0;
                 }
             } else {
                 fungus = 0;

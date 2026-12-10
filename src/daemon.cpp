@@ -4214,8 +4214,11 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
                 RulesSocialCategory *stage = NetDaemonRulesSyncStaging.social_category;
                 for (k = 0; k < MaxSocialCatNum; k++, stage++) {
                     for (j = 0; j < 4; j++) {
-                        SocialCategories[k].preq_tech[j] = stage->preq_tech[j];
+                        // WORKAROUND(decl): the image copies preq_tech first (0x00533F0F, then the
+                        // rep movsd at 0x00533F28); this order gives its slot homes (slotpack: 4 -> 2
+                        // membership moves, the k*0xD4 IV in a2's home [ebp+0xc]; fe 76 -> 75).
                         SocialCategories[k].model_effect[j] = NetDaemonRulesSyncStaging.social_category[k].model_effect[j];
+                        SocialCategories[k].preq_tech[j] = stage->preq_tech[j];
                     }
                 }
                 break;
@@ -5371,7 +5374,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
                     int lobby_choice = message[0x13];
                     if (lobby_choice != -1) {
                         uint32_t owner = NetWinDialog.faction_records_->records_[lobby_choice].owner_;
-                        if (owner != *(uint32_t *)(message + 0x188) && owner != 0) {
+                        if (owner != 0 && owner != *(uint32_t *)(message + 0x188)) {
                             break;
                         }
                         // the lobby row scan counts on faction, dead here (rolesplit, round 54)

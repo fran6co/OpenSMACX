@@ -493,9 +493,15 @@ def one(c, text, unit, addr):
     mi = slotkey(framescan.slots(I, fi[0], fi[2], fi[3]))
     mo = slotkey(framescan.slots(O, fo[0], fo[2], fo[3]))
     oi, oo = {x[0] for x in mi}, {x[0] for x in mo}
+    # homes: aligned rows that differ only in their [ebp +/- d] slot (fe.slot_norm). Two variables whose homes are
+    # swapped leave the per-offset map equal (same widths and reference counts), so the map alone misses them
+    # (gt2 r37: polygon's backward/forward at -0x24/-0x48 read as rung 7)
+    homes = sorted({(o[1], c_[1]) for k, o, c_ in r.get('rows', ()) if k == '!!' and o is not None and c_ is not None
+                    and o[1] != c_[1] and fe.slot_norm(o[1]) == fe.slot_norm(c_[1])})
     rec['slots'] = dict(n=[len(mi), len(mo)], only_img=sorted(oi - oo)[:12], only_ours=sorted(oo - oi)[:12],
-                        refs=sum(1 for x in mi if x not in mo) + sum(1 for x in mo if x not in mi))
-    if mi != mo:
+                        refs=sum(1 for x in mi if x not in mo) + sum(1 for x in mo if x not in mi), homes=len(homes),
+                        home_rows=homes[:6])
+    if mi != mo or homes:
         diffs.append(5)
     # 6 registers
     A = [maskreg(x[1]) for x in LI]

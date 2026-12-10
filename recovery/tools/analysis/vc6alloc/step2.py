@@ -40,6 +40,52 @@ import passmodel
 from passmodel import Predict, perweb_rule, run_start, ORDER, REG6
 
 REGN = {1: 'eax', 2: 'ecx', 3: 'edx', 4: 'ebx', 5: 'esp', 6: 'ebp', 7: 'esi', 8: 'edi'}
+
+
+def bare_rule(wid, cls, order, stm, T0, regof, flags=0):
+    """STEP2_BARERULE (px r15): 0x1074d2e5, read from C2REAL.DLL. The region partition (0x107251e5, at 0x107252d7)
+    calls it for each starved web on a block where no register is free throughout (class - [b+0x4c] empty). Per block:
+    T = [b+0x24] (taken at entry), F = class - T. Per statement with b9 & 1: a use of the web (not in a 0x164 store)
+    with F empty gets a marker before it (0x10724c87 on the previous tuple; [b+0x18] |= 0x40000) and F = class - T;
+    a web source with a register and the last-use flag (fl 0x1000, not 0x80) leaves T; a hard register source of
+    width 3 with that flag leaves T, of another width leaves F; a call ([+0x12] & 2, web [+6] & 2 clear) keeps
+    only [0x107ac190] in F; a destination register leaves F and joins T (a hard one of width 3 only); a clobber set
+    (kind 0xa) leaves F; a full definition of the web (not a 0x163 reload) restarts F = class - T. Unlike the per-web
+    placer it starts with F full, never ends the walk and makes no call or block-end markers (base_build pass 31,
+    b36: const 0#aa's uses 34-46 keep a register; the call at 55 and the stores after it leave none, so the marker
+    goes before the use at 67, giving the trace's const 0#d8 / const 0#b9). -> [('pm1', block, tuple)]"""
+    cls = set(cls); out = []
+    for b in order:
+        T = set(T0.get(b, ())); F = cls - T
+        for st in stm.get(b, ()):
+            if not st['b9'] & 1: continue
+            if st['op'] != 0x164 and any(o['kind'] == 1 and o['ck'] == 2 and o['cid'] == wid for o in st['src']):
+                if not F:
+                    out.append(('pm1', b, st['t'])); F = cls - T
+            for o in st['src']:
+                if o['kind'] != 1: continue
+                r = regof(o); last = o['fl'] & 0x1000 and not o['fl'] & 0x80
+                if o['ck'] == 2:
+                    if r and last: T.discard(r)
+                elif o['ck'] == 1 and r:
+                    if o['width'] != 3: F.discard(r)
+                    elif last: T.discard(r)
+            if st['b12'] & 2 and not flags & 2:
+                F -= passmodel.CALLER_SAVED
+            for o in st['dst']:
+                if o['kind'] == 1:
+                    r = regof(o)
+                    if r and o['ck'] in (1, 2):
+                        F.discard(r)
+                        if o['ck'] == 2 or o['width'] == 3: T.add(r)
+                elif o['kind'] == 0xa:
+                    F -= set(o['set'] or ())
+            if st['op'] != 0x163:
+                for o in st['dst']:
+                    if o['kind'] == 1 and o['ck'] == 2 and o['cid'] == wid:
+                        if o['fl'] & 0xf: break
+                        F = cls - T
+    return out
 SYN0 = 0x7ff00000
 
 
@@ -648,6 +694,23 @@ class Step2(Predict):
                     us = [i for i, k in ev.get(ptr, ()) if k == 'u']
                     pos = (min(us) - 0.5) if us else len(stm[ptr])
                 ev.setdefault(ptr, []).append((pos, 'd'))
+        if os.environ.get('STEP2_EDGERL', '1') == '1':
+            # STEP2_EDGERL (px r15): a cut that ended before pass p put a reload of the web into an edge block whose
+            # current record predates the cut (the trace's edge record names the label and the tuple): the reload is
+            # the web's definition there, so it is not live into the edge block (base_build pass 34: the pass-33 cut
+            # reloads const 0#2fe in edge block 20760456, b1963 -> b1971, whose record is from pass 25; the model
+            # had it live out of b1963 and tmp304f#274's walk carried it; the trace makes no marker)
+            eix = self.__dict__.setdefault('_erlix', None)
+            if eix is None:
+                eix = self._erlix = collections.defaultdict(list)
+                for e in self.s2['edge']:
+                    if e.get('label'): eix[e['label']].append(e)
+            for e in eix.get(w, ()):
+                if e['npass'] >= p or e['block'] not in stm: continue
+                ptr = e['block']
+                if any(k == 'd' for i, k in ev.get(ptr, ())): continue
+                if any(st['t'] == e['t'] for st in stm[ptr]): continue
+                ev.setdefault(ptr, []).append((-0.5, 'd'))
         for ptr in ev: ev[ptr].sort(key=lambda x: (x[0], x[1] != 'u'))
         gen ={b for b, e in ev.items() if e[0][1] in 'up' or any(k == 'u' for i, k in e if i == e[0][0])}
         kill = {b for b, e in ev.items() if any(k == 'd' for i, k in e)}
@@ -937,7 +1000,7 @@ class Step2(Predict):
         self._cutall = getattr(self, '_cutall', set()) | set(webs)
         region = [w for w in starved if not (self.nblocks < 100 or len([x for x in starved if self._class(x) == self._class(w)]) < 3)]
         out = []
-        rmk = {}; rbare = {}
+        rmk = {}; rbare = {}; rcls = {}
         if region and getattr(self, 'region_runs', os.environ.get('STEP2_REGION_RUNS', '1') == '1'):
             # the region partition's markers (Predict.regions on the predicted held sets, BACKEND 104.16) as marker
             # statements; the region webs' pieces then come from the splitter like the others (walk markers too)
@@ -952,7 +1015,7 @@ class Step2(Predict):
                 rc = self._class(part[0]) if part is byte or os.environ.get('STEP2_RGCLS', '1') == '1' else cls
                 rg = self.regions(part, rc)
                 bare = {b for b, r in rg.items() if r is None}
-                for w in part: rmk[w] = set(self._markers); rbare[w] = bare
+                for w in part: rmk[w] = set(self._markers); rbare[w] = bare; rcls[w] = rc
             self.events.append((p, 'region', region))
             region = []
         for w, mk in self._force.items():
@@ -1047,7 +1110,10 @@ class Step2(Predict):
                 regof = lambda o: self._regof(own, o)
                 bo = [pt for pt in order if num[pt] in rbare[w]]
                 swt = _TaggedStm(sm)
-                mk = perweb_rule(wid, self._class(w), bo, swt, {}, T0, lambda st: st.get('_c'), flags=0, regof=regof)
+                if os.environ.get('STEP2_BARERULE', '1') == '1':
+                    mk = bare_rule(wid, rcls.get(w) or self._class(w), bo, swt, T0, regof, flags=self._pwflags(w, p))
+                else:
+                    mk = perweb_rule(wid, self._class(w), bo, swt, {}, T0, lambda st: st.get('_c'), flags=0, regof=regof)
                 for kind, pt, t in mk:
                     if kind in ('pm1', 'pm3'): mark(pt, t, True)
             # a web the region partition cuts gets its markers from the regions only (and the bare-block rule): the
@@ -1273,7 +1339,54 @@ class Step2(Predict):
         if os.environ.get('STEP2_OWNKEY', '1') == '1':
             j = self.F.lab2i.get(lb)
             if j is not None and self.S[j].get('key') is not None and not is_cut(lb): return self.S[j]['key']
+            if j is None and os.environ.get('STEP2_KEYEST', '1') == '1' and '#' in lb and not is_cut(lb) \
+                    and not lb.startswith('const ') and not lb.startswith('?'):
+                k = self._keyest(lb)
+                if k is not None: return k
         return self.keyof.get(self.name(lb), 0)
+
+    def _defpos(self, lb):
+        """[((block number, record), index)] of a trace web's definitions in the earliest statement record of each block"""
+        x = self.L.web(lb, 0)
+        if not x: return []
+        if not hasattr(self, '_tpos0'):
+            # one record per block number: the earliest re-split's (positions independent of the stepped pass)
+            self._tpos0 = {}; got = set()
+            for si, s in enumerate(self.s2['serves']):
+                for b, ptr, T, sc in (s['blocks'] or ()):
+                    if (b, ptr) in got: continue
+                    got.add((b, ptr))
+                    for i, st in enumerate(s['stm'].get((b, ptr), ())):
+                        self._tpos0.setdefault(st['t'], (b, ptr, i))
+        out = []
+        for b, t, kd in x[1]['refs']:
+            if kd != 'd': continue
+            y = self._tpos0.get(t)
+            if y is not None and y[0] == b: out.append(((y[0], y[1]), y[2]))
+        return out
+
+    def _keyest(self, lb):
+        """STEP2_KEYEST (px r15): the tie key of a web the trace never served. The key is the ordinal of the defining
+        tuple in the liveness walk 0x1071732f (blocks in list order, a block's tuples from last to first), so inside one
+        block a later definition has a smaller key. The name's key (another web's) stood in: base_build pass 33,
+        tmp304f#2d3 (defined in b1963 at index 8) took #2d4's 9859 and was served before _i#143 (b1963 index 2, key
+        9656), where the trace serves _i#143 and cuts #2d3 in that re-split's batch. A served web defined in the same
+        block (nearest index) gives the estimate key - (index difference); None when there is none"""
+        ck = self.__dict__.setdefault('_kest', {})
+        if lb in ck: return ck[lb]
+        if not hasattr(self, '_kdef'):
+            self._kdef = collections.defaultdict(list)
+            for s in self.S:
+                l_ = s['label']
+                if s.get('key') is None or is_cut(l_) or l_.startswith('const ') or l_.startswith('?'): continue
+                for b, i in self._defpos(l_): self._kdef[b].append((i, s['key']))
+        best = None
+        for b, i in self._defpos(lb):
+            for i2, k2 in self._kdef.get(b, ()):
+                d = abs(i - i2)
+                if best is None or d < best[0]: best = (d, k2 - (i - i2))
+        ck[lb] = best[1] if best else None
+        return ck[lb]
 
     def _twin_free(self, tw):
         """a trace label a predicted piece may take: not taken by this cut, and either a web this cut removes (the
@@ -2443,6 +2556,15 @@ class Step2(Predict):
             # trefs carry no 0x164 store, and battle_fight _stack_id#344 (definition, store, op 0x2f use) is inserted
             def lone_(pc):
                 xs = [x for b, ys in pc['trefs'].items() for x in ys]
+                if os.environ.get('STEP2_LONETW', '1') == '1' and p < len(self.L.passes):
+                    # STEP2_LONETW (px r15): a piece that is the trace's own (same label, same reference tuples at this
+                    # pass) is judged on the trace's weighting: the model's records can carry a reused tuple address
+                    # (base_build pass 13, tmp2ff4#fc [2111]: its definition 13635344 is an op 0x12 in the trace's
+                    # table, a 0x164 store in the records the model cut with, so the piece looked lone and never
+                    # entered the worklist; the trace inserts it at 14 and serves it at 67)
+                    d_ = self.L.passes[p].get(pc['label'])
+                    if d_ and {t for b, t, kd in d_['refs']} == {t for b, t, kd in pc['refs']}:
+                        xs = [x for b, ys in Predict.trefs(self, pc['label'], p + 1).items() for x in ys]
                 if sum(1 for x in xs if x[2] not in (355, 356)) == 1: return True
                 ds = [x for x in xs if x[1]]
                 return os.environ.get('STEP2_LONEMOV', '1') == '1' and not pc['label'].startswith('?') and len(pc['trefs']) == 1 \

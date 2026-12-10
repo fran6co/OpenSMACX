@@ -2713,7 +2713,11 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
     int local_base = 0;     // [ebp-0x84] alien hit a LOCAL base -> interlude at the end
     int intercepted = 0;    // [ebp-0x34] interceptor() result; then the withdraw candidate y (0x50944D)
     int captured = 0;       // [ebp-0x50] marine detachment captured the stack (0x50991A)
-    int move_charge = 0;
+    // The artillery roll counter is its own variable: the image keeps it in ebx only (0x50876F..
+    // 0x5087EA), never stored to move_charge's [ebp-0x24].
+    int dmg;
+    int move_charge = 0;    // [ebp-0x24] move cost; also the withdraw HP budget
+                            //   (0x508C9F) and the withdraw scan index (0x509400)
     int def_faction;        // [ebp-0x0c]
     int att_faction;        // [ebp-0x10]
     int att_strength;       // [ebp-0x14] battle_compute offense out
@@ -2763,10 +2767,9 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
     int bombard_boomed;     // [ebp+0x18] bombard display drew the boom
     // damaged_count (collateral-damaged unit count) is bombard_boomed itself ([ebp+0x18])
     int dir_i;              // [ebp+0x08] neighbour loop index
-    int withdraw;           // [ebp-0x24] withdraw HP budget (0x508C9F), then the
-                            //   withdraw scan index (0x509400). Its own variable:
-                            //   slot-map difference 249 -> 238. The image shares
-                            //   move_charge's slot; ours packs it at +0x1c (open)
+    // The withdraw HP budget and scan index are move_charge itself: the image's
+    // [ebp-0x24] holds all three roles (bf2 r105, with the plain has_fac test
+    // below; under the old value-form test a separate `withdraw` measured better).
     // the interceptor() faction (0x506CD8) is atk_step, dead until the reactor test (rolesplit, round 54)
 
     // WORKAROUND(inline): caller size (dead blocks, no code; guide 2.8 rule 7
@@ -3112,10 +3115,12 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
             att_strength /= 2;
         }
         // 0x507BCF: inlined has_fac (its bitmask() out-params use [ebp+0x1c]/[ebp+0x20]).
-        // The test is a value (MATCHING_GUIDE 3.7): it gives the image's
-        // frame (0x138) and jump count.
-        if ((has_fac(FAC_HEADQUARTERS, base_id, 0) &&
-            PlayersData[def_faction].current_num_bases < 4) != 0) {
+        // A plain test: the value form `(.. && ..) != 0` gave the frame 0x138 only
+        // by keeping base_id in esi from 0x507B85 to 0x507C5C, which the image
+        // never does (an extra join at 0x507C1F). The frame now comes from the
+        // memory-resident scan locals below.
+        if (has_fac(FAC_HEADQUARTERS, base_id, 0) &&
+            PlayersData[def_faction].current_num_bases < 4) {
             att_strength /= 2;
         }
     }
@@ -3285,10 +3290,14 @@ L_50835D:
         (Vehs[def_id].faction_id == ConsoleGlobal.faction_id_ &&
          (Vehs[def_id].flags & (VFLAG_LURKER | VFLAG_INVISIBLE)) != (VFLAG_LURKER | VFLAG_INVISIBLE)) ||
         (Vehs[def_id].visibility & (1 << ConsoleGlobal.faction_id_))) {
-        any_visible = 1;
+        *(volatile int *)&any_visible = 1;
     } else {
-        any_visible = 0;
+        *(volatile int *)&any_visible = 0;
     }
+    // WORKAROUND(volatile): the arm stores above are volatile. The image stores the immediates
+    // to [ebp-0x78] in each arm (0x50845B/0x508467), then reloads for the `|=` through a
+    // register (0x50849D: `mov ecx,[ebp+0x1c]; or ecx,eax`); plain stores join in edx
+    // and fold to `or [ebp+0x1c],edx`.
 
     // 0x50846E
     if (has_treaty(ConsoleGlobal.faction_id_, att_faction, DTREATY_PACT)
@@ -3296,6 +3305,10 @@ L_50835D:
             : (GameDataStateStorage.fields_.game_preferences_ & PREF_BSC_DONT_QUICK_MOVE_ENEMY_VEH)) {
         allow_interceptor |= any_visible;
     }
+    // WORKAROUND(volatile): a dead out-of-line call keeps `any_visible` address-taken
+    // (addrdead lever) and emits no code. The image stores it at [ebp-0x78]
+    // (0x50845B/0x508467) and reads it back for `|=` (0x50849D); ours kept it in edx.
+    if (0) memset(&any_visible, 0, 0);
 
     // 0x5084A8
     if (mode == 1) {
@@ -3324,7 +3337,7 @@ L_50835D:
                 battle_compute(veh_id, def_id, &att_strength, &def_strength, 1);
                 int denom = range(Rules.artillery_dmg_denom * def_strength, 1, 9999999);   // ecx
                 int dmg_max = range(Rules.artillery_dmg_num * att_strength / denom + 1, 1, 999);   // esi
-                // a separate roll, copied into move_charge at the loop: the image keeps the roll in edi, copies it
+                // a separate roll, copied into dmg at the loop: the image keeps the roll in edi, copies it
                 // (`mov ebx,edi` 0x50876F) and tests the roll itself for the loop entry; the Mac twin has the same
                 // copy (`mr r27,r16` 0x92984) and adds the loop variable, not the roll, to dmg_incurred
                 int roll = rnd(dmg_max, "BATTLEDAMAGE");   // edi
@@ -3348,8 +3361,8 @@ L_50835D:
                 // 0x50876A: each arm divides; VC6 tail-merges only the division (the image's
                 // arms end in `add 0x63; mov ecx,eax; jmp`), and the Mac twin divides in both
                 // 0x50876F
-                for (move_charge = roll; move_charge > 0; move_charge--) {
-                    if (veh_health(def_id) - move_charge >= keep) {   // 0x5087B5 calls range
+                for (dmg = roll; dmg > 0; dmg--) {
+                    if (veh_health(def_id) - dmg >= keep) {   // 0x5087B5 calls range
                         break;
                     }
                 }
@@ -3376,7 +3389,7 @@ L_50835D:
                     }
                 }
                 // 0x5088E6
-                Vehs[def_id].dmg_incurred += static_cast<uint8_t>(move_charge);
+                Vehs[def_id].dmg_incurred += static_cast<uint8_t>(dmg);
                 Vehs[def_id].state |= VSTATE_FOUGHT_THIS_TURN;
                 if (VehPrototypes[Vehs[def_id].proto_id].plan == PLAN_TERRAFORMING) {
                     Vehs[def_id].terraforming_turns = 0;
@@ -3459,7 +3472,7 @@ L_50835D:
     }
 
     // 0x508C99: withdraw threshold. speed(def_id) is called before speed(veh_id).
-    withdraw = 0;
+    move_charge = 0;
     if (speed(def_id, 1) > speed(veh_id, 1)
         && mode == 0
         && get_offense_rating(def_id) != 0
@@ -3472,7 +3485,7 @@ L_50835D:
         && base_id < 0
         && !(map_loc(target_x, target_y)->bit & (BIT_BUNKER | BIT_AIRBASE))
         && stack_check(def_id, 1, -1, -1, -1) == 1) {
-        withdraw = (veh_health(def_id) + 1) / 2;   // 0x508DFE calls range
+        move_charge = (veh_health(def_id) + 1) / 2;   // 0x508DFE calls range
     }
 
     // 0x508E30: marine detachment threshold
@@ -3609,20 +3622,20 @@ L_50835D:
                 }
             }
             // 0x50936C: withdrawal (the defender's HP, [ebp-0x08])
-            if (withdraw == 0) continue;
+            if (move_charge == 0) continue;
             if (veh_health(def_id) == 0) continue;
-            withdraw -= def_step;
-            if (withdraw > 0) continue;
+            move_charge -= def_step;
+            if (move_charge > 0) continue;
 
             // 0x5093F1: pick the free tile that turns furthest from the attack.
             // rx and the y (intercepted) are written for every examined direction.
             best_dir = -1;
             best_angle = 0;
-            for (withdraw = 0; withdraw < 8; withdraw++) {
+            for (move_charge = 0; move_charge < 8; move_charge++) {
                 // 0x509403: the ternary wrap (lea esi,[eax+ecx] / mov esi,eax into a
                 // new register, rx stored in each arm), not the in-place one (H14)
-                int x = rx = wrap_map_x(VehMoveDeltaX[withdraw] + target_x);
-                int y = VehMoveDeltaY[withdraw] + target_y;
+                int x = rx = wrap_map_x(VehMoveDeltaX[move_charge] + target_x);
+                int y = VehMoveDeltaY[move_charge] + target_y;
                 intercepted = y;
                 if (!(y >= 0 && y < (int)MapLatitudeBounds && x >= 0 && x < (int)MapLongitudeBounds)) continue;
                 if (zoc_move(x, y, def_faction)) continue;
@@ -3644,13 +3657,22 @@ L_50835D:
                     !has_treaty(who, def_faction, DTREATY_PACT)) continue;
                 // 0x5095CC: angular distance from the reversed attack direction
                 // 0x5095D4: ABS, non-negative arm inline, negative arm after the jmp
-                int angle = ABS(withdraw - (dir ^ 4)) & 7;
+                int angle = ABS(move_charge - (dir ^ 4)) & 7;
                 if (angle > 4) angle = 8 - angle;
                 if (angle > 2 && angle > best_angle) {
                     best_angle = angle;
-                    best_dir = withdraw;
+                    best_dir = move_charge;
                 }
             }
+            // WORKAROUND(volatile): dead out-of-line calls keep the scan's locals
+            // address-taken (addrdead lever, no code). The image writes the index back
+            // every iteration (0x509400, 0x509609) and reloads it after calls
+            // (0x5094D9), and keeps best_dir [ebp-0x74] and best_angle [ebp-0x8c] in
+            // memory; ours held all three in registers, which let best_angle and
+            // zoom_refresh pack into other slots (frame 0x130, image 0x138).
+            if (0) memset(&move_charge, 0, 0);
+            if (0) memset(&best_dir, 0, 0);
+            if (0) memset(&best_angle, 0, 0);
             // 0x509612
             if (best_dir >= 0) {
                 // 0x509923: the defender withdraws to best_dir
@@ -3660,7 +3682,7 @@ L_50835D:
                 disengaged = 1;
                 break;
             }
-            withdraw = 0;
+            move_charge = 0;
         } else {
             // 0x509629: the attacker takes atk_step (ties go to the defender)
             Vehs[veh_id].dmg_incurred += static_cast<uint8_t>(atk_step);

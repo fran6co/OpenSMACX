@@ -2,7 +2,7 @@
 """standin.py: marked stand-in search (sg r108, 2026-12-09; AGENTS.md "Byte-exact first, workarounds allowed").
 
     uv run python recovery/tools/analysis/standin.py run <unit> <0xADDR> [--out DIR] [--axes D,L,V,N,F,T,U,C,M,E]
-        [--combine 3] [--jobs N] [--rank rung|rows] [--lines LO-HI] [--per-name 16] [--pairs 8]
+        [--combine 3] [--jobs N] [--rank rung|rows] [--lines LO-HI] [--per-name 64] [--pairs 8]
     uv run python recovery/tools/analysis/standin.py tree FEALL.json OUTDIR [--max-rows N] [--only A,..] [--skip A,..]
     uv run python recovery/tools/analysis/standin.py list <unit> <0xADDR> [--axes ..]     (print the deck, no compile)
 
@@ -38,9 +38,13 @@ stand-ins, each tagged `// WORKAROUND(<kind>): <evidence>` so the cleanup pass f
   M  real      (no tag) equivalent arithmetic spellings of a statement: `x <<= k` / `x *= 2^k` / `x += x` /
                `x = x << k` / `x = x * 2^k` (gt2 r32 air_power 68 -> 53)
   E  decl      a dead member re-store `a[i].f = a[i].f;` before the statement of each member chain's first read
+  G  volatile  per read site of a member field (a name ending in `_`, alone or at the end of a `.`/`->`/`::` chain): that
+               read through an inline template `T standin_vread(const T &)` (a volatile load in its own temporary;
+               sg r108 BasePop::calculate_dimensions 122 -> 86, draw_map 151 -> 131). Not in the default axes.
 U, C, M, E and Q carry their edits, so the best --pairs N of them (ranked as below) are also screened in pairs.
 --rank rung (default, gt2 r37): one compile per variant gives fe rows and rungs.py's ladder (1 EH, 2 calls, 3 frame,
-4 layout, 5 slots, 6 regs, 7 bytes, 8 exact); variants rank by their first differing rung (higher first), then rows,
+4 layout, 5 slots, 6 regs, 7 bytes, 8 exact); variants rank by their first differing rung up to 5 (6 and 7 are one
+class), then rows,
 and a variant counts as better than the base on a higher rung even with more rows (AGENTS.md "Structure first").
 --rank rows keeps the fe-rows-only batch screen. --lines LO-HI keeps the stand-ins whose site is in that range.
 Every single (1 stand-in) is screened with fe (FE_SLIM=0: the counter must be the full compile's). Then up to
@@ -781,6 +785,8 @@ def scalars(text, loc):
     for nm, ty in param_types(text, loc):
         seen[nm] = (ty, loc[1] + 1)
     for d in scoped_decls(text, loc):
+        if d['name'] in seen and seen[d['name']] is None:
+            continue
         if d['name'] in seen and seen[d['name']][0] != d['type']:
             seen[d['name']] = None
         elif d['name'] not in seen:
@@ -834,7 +840,7 @@ def in_lines(text, ps):
     return [p0 for p0 in ps if LINES[0] <= text.count('\n', 0, p0) + 1 <= LINES[1]]
 
 
-def gen_U(text, loc, per_name=None, cap=400):
+def gen_U(text, loc, per_name=None, cap=1500):
     """per read site of a scalar local / parameter: `(*(T volatile *)&x)` there only (the use becomes a load from the
     frame slot and leaves the variable's web; sg r108 sub_5cc940, the image's separate later reload pieces)"""
     out = []
@@ -849,7 +855,46 @@ def gen_U(text, loc, per_name=None, cap=400):
     return out[:cap]
 
 
-def gen_C(text, loc, per_name=None, cap=300):
+def gen_G(text, loc, cap=600):
+    """per read site of a member field (`name_`, alone or ending a ./->/:: chain): the read goes through a per-variant
+    inline template volatile read (sg r108: the image's separate field loads; the U axis covers locals only)"""
+    p, b, e, _ = loc
+    m = code_mask(text)
+    out = []
+    for r in re.finditer(r'\b[A-Za-z_][A-Za-z_0-9]*_\b', m[b:e]):
+        st, en = b + r.start(), b + r.end()
+        j = st
+        while j > b and (m[j - 1].isalnum() or m[j - 1] in '_.:' or (m[j - 1] == '>' and m[j - 2] == '-') or
+                         (m[j - 1] == '-' and m[j] == '>')):
+            j -= 1
+        rest = m[en:en + 8].lstrip()
+        if rest[:1] in '.([' or rest[:2] in ('->', '::'):
+            continue
+        if WRITE_AFTER.match(m, en) or re.match(r'\s*(\+\+|--)', m[en:en + 4]):
+            continue
+        pre = m[max(b, j - 3):j].rstrip()
+        if pre.endswith('++') or pre.endswith('--') or (pre.endswith('&') and not pre.endswith('&&')):
+            continue
+        expr = text[j:en]
+        if not re.match(r'[A-Za-z_]', expr):
+            continue
+        k = len(out)
+        ln = text.count('\n', 0, st) + 1
+        helper = ('// WORKAROUND(volatile): single field read helper (standin.py G axis).\n'
+                  'template <class T> inline T standin_vread_%d(const T &x) { return *(const volatile T *)&x; }\n\n' % k)
+        ls = line_start(text, p)
+        ed = [(ls, ls, helper),
+              note_at(text, j, '// WORKAROUND(volatile): this read of `%s` as its own load (the image loads it '
+                               'separately); standin.py G axis.' % expr),
+              (j, en, 'standin_vread_%d(%s)' % (k, expr))]
+        out.append(dict(mk('G:%s@%d.%d' % (expr, ln, k), 'volatile', 'volatile field read of %s at line %d' % (expr, ln),
+                           apply_edits(text, ed)), edits=ed))
+        if len(out) >= cap:
+            break
+    return out
+
+
+def gen_C(text, loc, per_name=None, cap=1000):
     """per read site: a block-local copy `T standin_c = x;` right before the statement, the site reads the copy (a
     named temporary: a separate web for that use)"""
     _, b, e, _ = loc
@@ -1043,9 +1088,11 @@ def screen_rung(unit, addr, deck, jobs):
 
 
 def rank(v):
-    """sort key: rung first (higher = more structure equal), then rows"""
+    """sort key: structural rung first (1 EH .. 5 slots; higher = more structure equal), then rows. Rungs 6 (register
+    rows) and 7 (byte rows) count as one: a stand-in that adds instructions turns register-only rows into shape rows,
+    which reads as 7 without being closer"""
     rows, ex, rung = v[0], v[1], v[2]
-    return (-(8 if ex else (rung or 0)), rows)
+    return (-(8 if ex else min(rung or 0, 6)), rows)
 
 
 def better(v, base):
@@ -1095,6 +1142,8 @@ def build_deck(unit, addr, text, axes, path):
             deck += gen_M(text, loc)
         elif ax == 'E':
             deck += gen_E(text, loc)
+        elif ax == 'G':
+            deck += gen_G(text, loc)
     if LINES:
         lo, hi = LINES
         deck = [c for c in deck if (lambda mm: mm and lo <= int(mm.group(1)) <= hi)(re.search(r'@(\d+)', c['key']))]
@@ -1224,7 +1273,7 @@ def main():
                     'bytes), then rows. rows: fe rows only (perm batch, faster)')
     ap.add_argument('--lines', help='LO-HI: keep only stand-ins whose site line (the key\'s @line) is in LO..HI '
                     '(D/L/P/V/A/S have none and drop out)')
-    ap.add_argument('--per-name', type=int, default=16, help='U/C: read sites per variable (first N in the body or range)')
+    ap.add_argument('--per-name', type=int, default=64, help='U/C: read sites per variable (first N in the body or range)')
     ap.add_argument('--pairs', type=int, default=8, help='pair the best N singles that carry their edits')
     a = ap.parse_args()
     global RANK, LINES, PER_NAME
