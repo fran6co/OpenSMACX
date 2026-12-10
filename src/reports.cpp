@@ -1775,7 +1775,6 @@ void ReportWin::draw_labs() {
         lab_width_ = 0xBE;
         lab_height_ = 0x28;
         lab_text_width_ = 0xBE;
-        frame.left = x;
         frame.top = y;
         frame.right = rect1_.right + x;
         frame.bottom = y + 0x46;
@@ -1800,6 +1799,9 @@ void ReportWin::draw_labs() {
         labs_box_bottom_ = labs_box_top_ + 0xAE;
         labs_box_left_ = (rect1_.right - 0xBE) / 2 + x;
         labs_box_right_ = labs_box_left_ + 0xBE;
+        // frame.left is stored after the labs box (0x498D03): x stays live in ecx past
+        // `half + x`, so the sum keeps the half's eax (0x498CED `add eax,ecx`).
+        frame.left = x;
         energy_compute(faction, 0);
         v_4_L1788 = tech_rate(faction);
         // UNSURE: the image stores x, then y, around the accumulated load.
