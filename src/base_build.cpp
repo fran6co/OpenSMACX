@@ -1012,14 +1012,12 @@ L_4f9e89:
     a_114[2] = 999999;
     a_114[0] = 999999;
     a_114[1] = 999999;
-    // WORKAROUND(decl): a_130 must be address-exposed somewhere in the original:
-    // only then does VC6 keep unit_id (below) as its own web across the store
-    // through out_score, which gives the image's deferred ebx/edi pushes
-    // (0x4F81DD) and its esi return value (0x4FFEE4/0x4FFF9A/0x4FFFB1). Where the
-    // original exposed it is not known; this alias emits no code.
-    int *best_ids = a_130;
+    // Indexed, as the image stores a_130[i] (0x4FA010). The old `int *best_ids = a_130` alias
+    // (an address exposure for unit_id's web) pointer-stepped this loop; without it the
+    // deferred pushes (0x4F81DD) and the esi return (0x4FFEE4/0x4FFF9A/0x4FFFB1) still match.
+    // VC6 still strength-reduces the loop to a pointer here; that is open.
     for (i = 0; i < 3; i++) {
-        best_ids[i] = i ? 99999 : -69;
+        a_130[i] = i ? 99999 : -69;
     }
     // Mac witness: the unit loop is a `for` guarded by the vehicle cap
     // (its body keeps its old indentation).
@@ -2703,11 +2701,10 @@ L_4fd8f6:;
         if ((BaseCurrent->surplus[RSC_NUTRIENTS] + 1) / range(Rules.nutrient_req_citizen, 1, 10)
                 + BaseCurrent->population_size
             >= lim) {
-            int8_t pop_now = BaseCurrent->population_size;
             value = range(lim
                                   - (Rules.nutrient_req_citizen / 2 + BaseCurrent->surplus[RSC_NUTRIENTS])
                                         / range(Rules.nutrient_req_citizen, 1, 10)
-                                  - pop_now + 4,
+                                  - BaseCurrent->population_size + 4,
                               1, 10);
             if (l_c > 2) {
                 value /= 2;
