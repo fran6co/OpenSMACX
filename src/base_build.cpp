@@ -1009,14 +1009,11 @@ L_4f9e89:
         }
     } while (++l_44 < 49);
     // Best choices: a_114 scores, a_130 ids.
-    a_114[2] = 999999;
-    a_114[0] = 999999;
-    a_114[1] = 999999;
-    // Indexed, as the image stores a_130[i] (0x4FA010). The old `int *best_ids = a_130` alias
-    // (an address exposure for unit_id's web) pointer-stepped this loop; without it the
-    // deferred pushes (0x4F81DD) and the esi return (0x4FFEE4/0x4FFF9A/0x4FFFB1) still match.
-    // VC6 still strength-reduces the loop to a pointer here; that is open.
+    // One loop for both arrays, as the Mac twin (0x1F8F6C-0x1F8FD8: stwu 999999 and the
+    // -69/99999 store per iteration). VC6 then stores a_114 ahead of the loop (0x4F9FEF..)
+    // and indexes a_130[i] (0x4FA010); a separate a_130 loop is strength-reduced to a pointer.
     for (i = 0; i < 3; i++) {
+        a_114[i] = 999999;
         a_130[i] = i ? 99999 : -69;
     }
     // Mac witness: the unit loop is a `for` guarded by the vehicle cap
