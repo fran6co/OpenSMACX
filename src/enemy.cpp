@@ -3902,11 +3902,12 @@ base_attack:
                 val *= 2;
             }
             // region_at follows the two tests (image 0x56A585, after 0x56A566/0x56A572).
-            int base_region = region_at(Bases[i].x, Bases[i].y);
-            if (base_region == here_region) {
+            // The base's region reuses odds (dead here): one home with odds in the image (cm census).
+            odds = region_at(Bases[i].x, Bases[i].y);
+            if (odds == here_region) {
                 val *= 2;
             }
-            if (PlayersData[faction_id].region_base_plan[base_region] <= 2) {
+            if (PlayersData[faction_id].region_base_plan[odds] <= 2) {
                 val *= 4;
             }
             val /= (cursor_dist(*a4, *a5, Bases[i].x, Bases[i].y) - 1) / range(strike_range / 2, 1, 99) + 1;
