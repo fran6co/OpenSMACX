@@ -800,10 +800,9 @@ void __cdecl enemy_strategy(int faction_id) {
         if (base_id >= 0 && Bases[base_id].faction_id_current == faction_id) {
             int top = stack_fix(veh_at(Bases[base_id].x, Bases[base_id].y));
             if (top >= 0) {
-                // WORKAROUND(decl): variable reuse; Mac twin inconclusive (per-live-range registers), site-checked
-                colony_count = stack_check(top, 0xB, 0x60000, 0x40000, -1);
+                int count = stack_check(top, 0xB, 0x60000, 0x40000, -1);
                 int limit = range(PlayersData[faction_id].region_total_bases[target_region] * 2 / 3, 3, 8);
-                if (colony_count - bit_count(PlayersData[faction_id].target_assault_flags) >= limit) {
+                if (count - bit_count(PlayersData[faction_id].target_assault_flags) >= limit) {
                     y = 1;
                 }
                 if (PlayersData[faction_id].region_base_plan[target_region] == 2
@@ -812,11 +811,11 @@ void __cdecl enemy_strategy(int faction_id) {
                 }
                 if (PlayersData[faction_id].region_base_plan[target_region] > 2
                     && stack_check(top, 2, 7, -1, -1)) {
-                    if (colony_count >= PlayersData[faction_id].naval_census_packed / 0x400000 * 2) {
+                    if (count >= PlayersData[faction_id].naval_census_packed / 0x400000 * 2) {
                         y = 1;
                     }
                     if (stack_check(top, 2, 7, -1, -1) > 1
-                        && colony_count >= stack_check(top, 8, -1, -1, -1) + stack_check(top, 3, 0, -1, -1)) {
+                        && count >= stack_check(top, 8, -1, -1, -1) + stack_check(top, 3, 0, -1, -1)) {
                         y = 1;
                     }
                 }
@@ -1469,10 +1468,9 @@ void __cdecl enemy_strategy(int faction_id) {
                     }
                 }
                 if (PlayersData[faction_id].goals[goal_id].type == AI_GOAL_TERRAFORM_LAND) {
-                    // WORKAROUND(decl): variable reuse; Mac twin inconclusive (per-live-range registers), site-checked
-                    v_20 = PlayersData[faction_id].goals[goal_id].base_id;
-                    if (v_20 >= 0 && (Bases[v_20].state & 0x20)
-                        && Vehs[veh_id].home_base_id != v_20) {
+                    int goal_home = PlayersData[faction_id].goals[goal_id].base_id;
+                    if (goal_home >= 0 && (Bases[goal_home].state & 0x20)
+                        && Vehs[veh_id].home_base_id != goal_home) {
                         cost *= 3;
                     }
                     int closer = 0;
@@ -1484,8 +1482,8 @@ void __cdecl enemy_strategy(int faction_id) {
                             int dist = vector_dist(Vehs[other_id].x, Vehs[other_id].y,
                                 PlayersData[faction_id].goals[goal_id].x,
                                 PlayersData[faction_id].goals[goal_id].y) << 8;
-                            if (v_20 >= 0 && (Bases[v_20].state & 0x20)
-                                && Vehs[other_id].home_base_id != v_20) {
+                            if (goal_home >= 0 && (Bases[goal_home].state & 0x20)
+                                && Vehs[other_id].home_base_id != goal_home) {
                                 dist *= 3;
                             }
                             if (dist < cost) {
@@ -1497,7 +1495,7 @@ void __cdecl enemy_strategy(int faction_id) {
                     if (closer) {
                         continue;
                     }
-                    if (assigned[goal_id] && (v_20 < 0 || Vehs[veh_id].home_base_id != v_20)) {
+                    if (assigned[goal_id] && (goal_home < 0 || Vehs[veh_id].home_base_id != goal_home)) {
                         continue;
                     }
                 }

@@ -196,7 +196,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int l_11c;
     int l_118;
     int l_108;
-    int l_50;  // WORKAROUND(decl): variable reuse; Mac twin inconclusive (per-live-range registers), site-checked
+    int l_104;
     int l_100;
     int l_fc;
     int l_f8;
@@ -243,6 +243,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int l_58;
     int l_54;
     int l_54b;  // WORKAROUND(decl): the stand-down threshold (L1818..L1909), its own name packed into l_54's [ebp-0x54] home (one name with l_54 outranks it: rolesplit r81)
+    int l_50;
     int l_4c;
     int l_48;
     int l_48b;  // WORKAROUND(decl): the air-superiority case's air count then base state (L1364..L1775), packed into l_48's [ebp-0x48] home (rolesplit r81)
@@ -373,7 +374,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     l_118 = 0;
     l_ac = 0;
     l_ec = 0;
-    l_50 = 0;
+    l_104 = 0;
     l_124 = has_fac(FAC_SKUNKWORKS, BaseIDCurrentSelected, 0);
     l_a0 = 0;
     l_44 = 0;
@@ -494,9 +495,8 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     }
     // A short-lived local: the image keeps it in base_id's dead parameter home
     // ([ebp+8], stored 0x4F88C0, reloaded 0x4F899F for the specialist test).
-    // WORKAROUND(decl): variable reuse; Mac twin inconclusive (per-live-range registers), site-checked
-    need = BaseCurrent->surplus[RSC_MINERALS];
-    l_e0 = BaseCurrent->intake_2[RSC_MINERALS] + need * 2;
+    base_id = BaseCurrent->surplus[RSC_MINERALS];
+    l_e0 = BaseCurrent->intake_2[RSC_MINERALS] + base_id * 2;
     if (out_score) {
         if (BaseCurrent->production_id_last <= -70
             && BaseCurrent->minerals_accumulated > Rules.retool_exemption) {
@@ -527,7 +527,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
             a_3e4[scan_id / 8]++;
         }
     }
-    if (l_b0 && BaseCurrent->surplus[RSC_NUTRIENTS] > 0 && need > 0
+    if (l_b0 && BaseCurrent->surplus[RSC_NUTRIENTS] > 0 && base_id > 0
         && BaseCurrent->specialist_total - BaseCurrent->specialist_auto_count
                <= BaseCurrent->population_size / 4 + 1) {
         l_74 = 1;
@@ -550,9 +550,9 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
             if (PlayersData[l_8].base_id_atk_target == base_id
                 && (PlayersData[l_8].diplo_treaties[owner] & 0x10)) {
                 if (region_at(Bases[base_id].x, Bases[base_id].y) == l_10) {
-                    l_50 |= 2;
+                    l_104 |= 2;
                 } else if (l_c == 7) {
-                    l_50 |= 1;
+                    l_104 |= 1;
                 }
             }
             if (Bases[base_id].queue_production_id[0] == -FAC_ASCENT_TO_TRANSCENDENCE) {
@@ -1190,9 +1190,9 @@ L_4f9e89:
             && PlayersData[l_8].region_total_offensive_vehs[l_10] < guard_check(l_8, l_10)) {
             w /= 2;
         }
-        if (l_50 & 2) {
+        if (l_104 & 2) {
             w /= 2;
-        } else if (l_50 & 1) {
+        } else if (l_104 & 1) {
             w = w * 3 / 4;
         }
         if (l_38 && !fac_id) {
