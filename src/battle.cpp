@@ -2761,6 +2761,10 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
     // has_fac's `mask` out of odds_out's dead home: [ebp+0x20] in the image (0x507BCF),
     // -0x74 in ours. Plain, mask packs there; rx itself still lands at -0x34 against
     // the image's +0x20 (withdraw and captor take that home in ours; open, w1p r151).
+    // The withdraw candidate y is its own variable, not intercepted: the Mac twin keeps
+    // interceptor()'s result in a frame slot (0x5f0) and this y in r27 through the scan,
+    // withdraw and display. In the image it packs into intercepted's dead -0x34.
+    int ry;                 // withdraw candidate y
     int rx;                 // withdraw candidate x ([ebp+0x20] in the image, 0x50995A)
     int old_def_faction;    // [ebp+0x0c] defender faction before the capture
     int atk_left;           // [ebp+0x0c] attacker HP after the rounds (0..9999)
@@ -2787,7 +2791,7 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
     if (0) { nerve_gas = 3; }  if (0) { nerve_gas = 4; }  if (0) { nerve_gas = 5; }
     if (0) { nerve_gas = 6; }  if (0) { nerve_gas = 7; }  if (0) { nerve_gas = 8; }
     if (0) { nerve_gas = 9; }  if (0) { nerve_gas = 10; } if (0) { nerve_gas = 11; }
-    if (0) { nerve_gas = 12; } if (0) { nerve_gas = 13; } if (0) { nerve_gas = 14; }
+    if (0) { nerve_gas = 12; } if (0) { nerve_gas = 13; }
 
     // 0x506B03: initial mode
     if (mode != 0 ||
@@ -3639,7 +3643,7 @@ L_50835D:
                 // new register, rx stored in each arm), not the in-place one (H14)
                 int x = rx = wrap_map_x(VehMoveDeltaX[move_charge] + target_x);
                 int y = VehMoveDeltaY[move_charge] + target_y;
-                intercepted = y;
+                ry = y;
                 if (!(y >= 0 && y < (int)MapLatitudeBounds && x >= 0 && x < (int)MapLongitudeBounds)) continue;
                 if (zoc_move(x, y, def_faction)) continue;
                 // 0x5094A9: the chassis triad byte stays in cl for both compares
@@ -3673,15 +3677,16 @@ L_50835D:
             // (0x5094D9), and keeps best_dir [ebp-0x74] and best_angle [ebp-0x8c] in
             // memory; ours held all three in registers, which let best_angle and
             // zoom_refresh pack into other slots (frame 0x130, image 0x138).
-            if (0) memset(&move_charge, 0, 0);
+            // move_charge is no longer address-taken (gt2 r50): with ry split out, the
+            // index takes a register through the scan, as the image's ebx does (0x509403).
             if (0) memset(&best_dir, 0, 0);
             if (0) memset(&best_angle, 0, 0);
             // 0x509612
             if (best_dir >= 0) {
                 // 0x509923: the defender withdraws to best_dir
                 rx = wrap_map_x(VehMoveDeltaX[best_dir] + target_x);
-                intercepted = VehMoveDeltaY[best_dir] + target_y;
-                stack_put(stack_veh(def_id, 1), rx, intercepted);
+                ry = VehMoveDeltaY[best_dir] + target_y;
+                stack_put(stack_veh(def_id, 1), rx, ry);
                 disengaged = 1;
                 break;
             }
@@ -3708,8 +3713,8 @@ L_50835D:
     atk_left = veh_health(veh_id);
     if (allow_interceptor || any_visible) {
         draw_tile_fixup(src_x, src_y, target_x, target_y, 2, 2);   // 0x46B040
-        if (disengaged && (src_x != rx || src_y != intercepted) && (target_x != rx || target_y != intercepted)) {
-            draw_tile_fixup(rx, intercepted, 2, 2);
+        if (disengaged && (src_x != rx || src_y != ry) && (target_x != rx || target_y != ry)) {
+            draw_tile_fixup(rx, ry, 2, 2);
         }
         if (allow_interceptor) {   // 0x509A54
             ConsoleStatusWin.draw(veh_id, def_id, att_strength, def_strength, mode);
