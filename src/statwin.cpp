@@ -939,12 +939,16 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
         strcat(StringTemp, digits);
         paren_off();
         MainInterfaceGlobal.set_text_color(TextColourTable[18], TextColourTable[19], 1, 1);
-        // WORKAROUND(decl): one more width site after the bonus line. With
-        // the Mac twin's five sites only, the three-round dead-store limit
-        // also drops the fungus/ocean `col` stores and the rainfall store
-        // (636 fe rows); the image keeps them, so the original had one more
-        // removable read after the bonus line. Its place is not known: here
-        // or at the coordinate line below measure the same (126).
+        // WORKAROUND(decl): a seventh compare-select site of the dead
+        // max_width chain. VC6 removes a dead chain three branch layers deep
+        // (BACKEND 76); the image keeps `col` stores at the L868 and L893
+        // width lines (0x4B7A28/0x4B7A5D, 0x4B7BEC/0x4B7C1C) and never reads
+        // them, which needs one more removable site after the bonus line.
+        // The Mac twin has only six compare sites (0x1D2C1C, 0x1D2F38,
+        // 0x1D2FC8, 0x1D347C, 0x1D3648, 0x1D3700), never reads col (0x5CC)
+        // and discards this write_l's result (0x1D39A8), so the original's
+        // seventh site has no witness in either binary. The Mac form here
+        // gives 304 -> 302 blocks (with the elevation arms, 544 -> 175 rows).
         col = MainInterfaceGlobal.write_l(StringTemp, area.left + 2, area.bottom - row_pitch);
         if (max_width <= col) max_width = col;
     }

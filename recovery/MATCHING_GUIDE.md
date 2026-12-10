@@ -13884,3 +13884,233 @@ text-returning inlines (`strcat(StringTemp, f())`, WORKAROUND(inline)),
 and editor_edit_veh, draw_active and upgrade were re-measured with that
 form (2.8, "A shared-COMDAT separator that costs what the raw literal
 costs").
+
+## 5. Additions 2026-12-10 (to be merged into the sections each block names)
+
+
+### 5.1 Fake locals and CSE temps
+
+**Merge into 4.0zw, as a new bullet after "Compiled-form spellings":**
+
+- **Fake locals: a byte or dword slot can be VC6's CSE temp.** A source local that holds a field value only between
+  reads, with no call or store in between that could change the field, is usually VC6's CSE of the field load.
+  The original read the field at each use. Check the Mac twin: if it reads the field at each use (or keeps it only
+  in a register), drop the local and read the field directly. Keep the change if the site check passes, even when
+  rows rise.
+  - base_build's `b_50` (b264) is an example. The image's byte at `[ebp-0x50]` is the CSE temp of
+    `VehPrototypes[l_14].plan`. The Mac reads the field (`lbz r0,0x2a(r13)` at 0x1F9A54).
+    - Both sites became instruction-exact apart from the slot offset.
+    - Rows went 2033 -> 2123, because the upper frame shifted one slot. Kept under structure-first.
+  - Same class: base_build `pop_now` (b272; the image re-reads `movsx [ecx+6]` at 0x4FE037/0x4FE078).
+  - Same class: communicate's ideology category/model/effect locals (b266, found by cm's fake-local scanner: 91
+    candidates, 3 better). Also console.cpp's `new_flags`/`flags` copies in base_names and the toggle_* functions
+    (b277/b278).
+
+### 5.2 Stand-ins tuned against a wrong structure
+
+**Merge into 4.1 Stand-in debt, as a paragraph after the table:**
+
+**Re-test a stand-in after each structural fix in its function.** A WORKAROUND that once cut rows may only
+have compensated for a structure that was wrong at the time. Once the structure is fixed, the plain spelling can
+reproduce the image's instruction at the site, even when total rows rise. Remove it when the site check passes.
+Examples:
+- **base_build `best_ids` alias.** Its WORKAROUND(decl) was removed in b272. The plain `a_130[i]` still gave the
+  deferred pushes and the esi return.
+- **enemy_strategy's `i = Bases[base_id].y`** (named_i, 9bde2f66ba).
+  - It was added to get the imul operand order at 0x562057.
+  - b277: the fields are read through the loop's base pointer as in the image (`[eax]` y, `[eax-2]` x).
+  - The imul order is the local-counter tie, not a spelling.
+- **BasePop::calculate_dimensions's volatile zero copy** (sg r6, 122 -> 86).
+  - In b276 the plain `picture_inset_x_/y_ = 0` builds the image's const-0 register for both inset stores (see
+    item 12).
+  - fe 86 -> 102, rung unchanged.
+- **BasePop::exec's `dialogs()` accessor** (the acc_obj_probe identity level). b277: replaced by the direct
+  qualified member `dialogs_.Dialog::item_list_`. The image folds the address into `[edx+esi+0x229c]` (0x602643).
+  Through the accessor the reference stays a separate base.
+- **enemy_move's `scan_dist`** (b259, 3895 -> 3472). b277: removed. The `BUG(original)` comment says `dist` is
+  tested before the scan writes it. With a separate `scan_dist`, `!scan_dist` reads a different stale value. So the
+  split changed behaviour, and a row gain cannot justify it.
+  - Rule: a variable split or merge that changes what an uninitialised or stale read sees is a behaviour change.
+    Reject it whatever the rows say.
+
+### 5.3 Split versus merged loops, and strength reduction
+
+**Merge into 2.4 Linear subscripts (new bullet after "Spellings that don't match"), and add one line to the
+4.0zw "Compiled-form spellings" bullet "a second counter is often VC6's strength reduction":**
+
+- **One loop over two arrays stays indexed; a loop over one array is strength-reduced.** A small fixed loop
+  that writes only `a[i]` becomes a pointer walk (`add r,4`). When the same loop also stores into a second array,
+  VC6 handles the two differently:
+  - it hoists the constant stores ahead of the loop, unrolled in [2],[0],[1] order for n = 3;
+  - it keeps the other array indexed (`mov [ebp+eax*4-0x130],edx`).
+  - So an image with hoisted stores followed by an indexed loop means one merged source loop. Check the Mac twin.
+  - Example: base_build (b274) fills `a_114[i] = 999999; a_130[i] = i ? 99999 : -69;` in one loop. The Mac does
+    this at 0x1F8F6C-0x1F8FD8, and the image at 0x4F9FEF/0x4FA010. fe 1808 -> 1805; site check OK at L1017/1018.
+  - Before b274, b272's plain loop was still strength-reduced.
+- (4.0zw line) The converse also holds: an indexed image loop next to unrolled stores of a sibling array is one
+  merged source loop (b274).
+
+### 5.4 The break-loop exit value (one-trip loops fold before SR, exit tests resolve after)
+
+**Merge into 2.6 Other confirmed rules (new bullet). Cross-reference it from the one-trip text in 1.2's
+flag-test bullet:**
+
+- **Unfolded constants at a loop's exit are a one-trip loop's SR initial values.** The image can show:
+  - `mov eax,0xfc000000; mov ecx,&tbl[48]; or al,6; <gate store>; mov [ecx],eax`;
+  - a materialised counter exit value (`mov edx,0x31`) with no loop around them.
+  - Together these come from a loop that runs once, with an in-body exit test on the induction variable:
+    `for (i = 48; i < 64; ++i) { gate = 1; tbl[i] = ((i - 64) << 22) | 6; if (i >= 48) break; }`.
+- VC6's pass order explains the shape:
+  1. Early constant folding runs first.
+  2. Early one-trip removal follows. It removes only obvious one-trip forms: an unconditional `break`, an n = 1
+     counter, `while (!gate)`. Those give fully folded constants.
+  3. Strength reduction then makes the IV temps and their initial values, and test replacement runs.
+  4. Only then does the IV-range analysis resolve `i >= 48` as always true and drop the back edge.
+  5. Nothing re-folds the SR initial values.
+- Example: sub_5d35b0 (b277, break-loop) makes 0x5D37FE..0x5D3814 exact.
+  - Rows went 30 -> 87: the block's n_b changed, so `_runtime`'s pass-1 priority dropped 65 -> 62. Kept under
+    structure-first.
+  - Probes: `.opensmacx/work/px/r20/`; traces in `px/r18/`.
+
+### 5.5 In-place step versus a copy local (parameter self-copy)
+
+**Merge into 2.7's "Fresh locals for parameters stepped in place" (new sub-bullet at its end):**
+
+- **The converse: an image self-copy `mov eax,[ebp+8]; mov [ebp+8],eax` is a local that shares the parameter's
+  home.** VC6 packs a fresh local (`BYTE *destination = output;`) into the dead parameter's home, and the copy
+  survives as a load and store to the same slot. Stepping the parameter in place loses the copy.
+  - sub_5d35b0 (b277/b278): restoring `destination` reproduces the self-copy at 0x5D38C3. In the same function the
+    plane `index` is stepped in place (`index += (w >> 1) * 4`), as the image's single home shows.
+  - Read each stepped value's home in the image before choosing a fresh local or an in-place step.
+
+### 5.6 Statement order across calls
+
+**Merge into 4.0f Round 6, statement order from the Mac, as three new rules:**
+
+- **Where an inner call's result is evaluated before an outer call's arguments in the image, give it its own
+  statement in that order.** The Mac twin usually shows it as a stored temp. Three examples:
+  - **enemy_move's energy cost** (b270): the inner `range(terraform_cost..)` is computed into a temp first, then
+    the outer `range`, then `order = 0x14` just before `del_site`.
+    - Image 0x5731C1-0x57321C (one `add esp,0x2c`); Mac 0x2B888-0x2B8D0.
+  - **communicate's tech price** (b275): the round_down argument is split, so both inner calls come before
+    `push 25` (0x554624). The Mac stores the quotient first at 0x21BEE4.
+  - **order_veh's ARTIFACTMENU text_get** (b277/b278): `LPSTR first = text_get(); parse_string(first, StringTemp);`
+    calls text_get before StringTemp is pushed (0x594BD0). In the same batch, the two `abil_index` temporaries
+    lost their WORKAROUND(inline) tag. Every temporary now keeps the unwind map and the call multiset equal to
+    the image's (sg r18).
+
+### 5.7 Hand-written rect helpers
+
+**Merge into 4.0e Round 5, rect geometry from the Mac, extending its first rule:**
+
+- Hand-expanded rect arithmetic that the Mac spells as `set_rectangle_dimensions` / `expand_rect` should be
+  written with the helper. The helper's add pairs and store order are the image's. b276 has two examples:
+  - **draw_labs:** the first status box is `set_rectangle_dimensions(&box, x, y - 3, w, h + 3); expand_rect(&box,
+    3, 6);` (Mac 0x192448-0x1924CC). fe 201 -> 181.
+  - **draw_expenses:** the three title insets are `expand_rect(&title, -3, -3)`. Op order now matches the image at
+    0x4136D5 and 0x413FD0.
+
+### 5.8 Down-count loops
+
+**Merge into 2.4, the "What VC6 emits" bullet (it already says inner subscript-only counters become dec/jne):**
+
+- An image `dec r; jne` loop where the source has a guarded `do/while`, a probe-template subtraction or another
+  stand-in means the original was the plain `for` loop. VC6 turns it into the down-count itself.
+  - Example: draw_expenses' nutrient bar (b275) uses the same `for` loop and plain subtraction as its mineral and
+    energy blocks. Both loops now count down as in the image (0x4132FA, 0x413342).
+  - The frame stays 0x128, and BAD site lines went 12 -> 6. Rows rose 404 -> 630, kept under structure-first.
+  - Watch for an unused template left behind. Deleting it can move count canaries (acc_val_probe/pop_click).
+
+### 5.9 Else placement follows the edge reload (sg)
+
+**Merge into 4.0zw, next to "Store tail merge":**
+
+- **Where an else block lands is register-driven, not a spelling fact.** VC6 places an else arm (and
+  other join predecessors) after the block that pins an edge reload of a spilled piece; if ours spills a
+  different web, the arm moves with it. Before trying arm-order or test-inversion spellings for a layout
+  hunk, check whether the hunk's join carries an edge-reload block (`mov reg,[ebp-x]` alone at a join
+  entry). If it does, fix the allocation (or park it) instead of the spelling. Evidence: communicate's
+  image-only edge-reload block at 0x55091B (fn/communicate.md, r105) and spot_all's join reload
+  (fn/spot_all.md); arm-order decks there were neutral or worse.
+
+### 5.10 When a const-0 piece pays for itself (BACKEND §68)
+
+**Merge into 2.7, the "A loser constant still forms short pieces" bullet (append):**
+
+- **BACKEND §68.1 gives the exact test.** A const-0 piece's benefit is Σ w·2^depth over its references:
+  - +1 for each zero store to memory (global, field, address-taken local, byte stores too);
+  - 0 for each push, each compare with 0 and each copy into a register candidate;
+  - −1 for its entry load and each edge reload.
+  - It must also be reached before the range-walk cut, and its register must hold something else (a register that
+    holds only constants totalling <= 2 is given back).
+  - So only memory zero stores pay, and a zero region with only `push 0` arguments stays immediates.
+- Example: BasePop::calculate_dimensions (b276). The plain `= 0` stores (two memory zero stores) make ours build
+  the image's const-0 register for both inset stores and the two `cmp eax,reg`. The volatile stand-in had hidden
+  the stores. The remaining difference is the register choice (ebx against the image's ebp).
+
+### 5.11 Copy forwarding (BACKEND §86 rule 2(b)), sk's MonuWin controls
+
+**Merge into 3.9 Candidate-set levers that change no code (new bullet):**
+
+- **A forward copy survives only with a second reaching definition, an escape, or a conversion that emits code**
+  (BACKEND §86 2(b); §112 adds that a copy of a CSE temp can never be kept). Otherwise VC6 forwards the source into
+  every later use and both user variables vanish.
+  - In MonuWin::on_redraw, `_count#1a` and `_last#3e` are deleted at pass 0, and every use is the `count-1` CSE temp
+    (sk r70).
+  - sk's controls:
+    - `if (--count) {...} else { count = 0; }` keeps the copy and stores it right after the test, as in the image
+      (0x47643F). fe 5; the else arm costs `jmp; xor eax,eax`.
+    - `else count = last` is the same value number and is still forwarded.
+    - Moving the display loop out of `if (count)` (behaviour-identical) keeps the copy at no cost in the decrement
+      block. fe 28: count's home is -0x14 instead of -0x10.
+  - Gate any such spelling on behaviour first.
+  - Notes: `.opensmacx/work/fn/MonuWin_on_redraw.md` (sk r69/r70); patches sk/r70/mw_w1.patch, mw_x5.patch.
+
+### 5.12 Folded single-trip loops do not raise loop depth
+
+**Merge into 2.7, right after the n_b·2^depth formula, and into 1.2's flag-test bullet next to "a one-trip `for`
+... is removed after threading":**
+
+- **A one-trip wrapper does not raise loop depth.** `for (int once = 0; once < 1; ++once)`, `do {} while (0)` and
+  `for (;;) { ...; break; }` are folded before VC6's loop analysis. The blocks keep their depth byte (block+0x6e),
+  so the wrapper cannot raise a piece's 2^depth weight.
+  - gt2 r135 on NetDaemon::synch: all three wrappers gave fe 45, `_i` priority unchanged, depth bytes all 1.
+  - A wrapper changes allocation only through what it does to threading (1.2 (a)) or to the IV exit test (item 4).
+  - Single-trip loops from the Mac twin are kept for source fidelity even when the output is byte-identical:
+    communicate's ideology block (b268, 538 rows both).
+
+### 5.13 Webs come from definitions, not declarations
+
+**Merge into 4.0zw's "One home per symbol" bullet (append):**
+
+- **A new declaration does not create a new web.** VC6 already splits a variable's webs at each definition that no
+  earlier value reaches, so declaring a separate local for one role of a reused variable is neutral unless it also
+  changes a definition.
+  - sg r18 split communicate's PLEA amount out of `communicate_stack_c` (`int plea_amount`), with and without
+    a separate `plea_reserves`. Both gave the same registers and slots, plus one counter-tie operand-order row at
+    0x556795 (522 -> 523). Notes: `.opensmacx/work/sg/r18/cmA/cmS1/cmS2`.
+  - A home that differs needs a different definition or reference set, not a different name.
+  - Contrast: scan_dist (item 2) did change a definition reached by a stale read.
+
+### 5.14 Arms written twice raise priority with identical final code (gt2 r140)
+
+**Merge into 2.7 (priority terms), next to the cross-jump (9.3a/9.3b) notes:**
+
+- VC6 allocates before cross-jumping identical tails. A statement written in two arms counts as two costed
+  references for its webs, then 9.3a/b merges the copies, so the final code shows one. When a web needs about
+  +8..+16 priority and every reference is already aligned, look for an arm the original may have written twice.
+  Example: NetDaemon::synch (b278) `if (i == total - 1) { if (remainder) R else N } else N`: _i 20 -> 36,
+  the loop-head registers match, fe 45 -> 39, single N block at 0x533427. The Mac twin shows one arm (CodeWarrior
+  does not need the duplicate to reach the same shape), so the evidence is the allocation, not the twin.
+- The duplicate also raises every other web in the copied statement (synch's const 0x800 then beats remainder).
+  Duplicates that are not merged (draw_status a5/coordinate tests, probe p5/p6) are wrong.
+
+### 5.15 Dead compare chains: three branch layers per function (cm r17, BACKEND 76)
+
+**Merge into 2.x dead-store notes:**
+
+- VC6 deletes a dead compare-select chain (e.g. a running max that is never read) only three branch layers deep
+  from the end. Stores feeding the fourth layer from the end survive. If the image keeps dead stores that ours
+  removes, the original's chain is one site longer; count sites before adding a read.
+  Example: draw_status keeps `col` stores at 0x4B7A28/0x4B7BEC, which needs a seventh max_width site. The Mac has six,
+  so the WORKAROUND(decl) at the editor line stands for it (b279 comment).
