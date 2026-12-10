@@ -14178,3 +14178,24 @@ flag-test bullet:**
   the first side's piece starts before the join, the second side's at it. That start is a cut set by a
   competing web's re-split (constpiece.py `want`), not by the zero uses. Look for the variable that holds the
   register before the join.
+
+### 5.19 Strength-reduced base of a struct-array loop (px r36)
+
+When a loop reads several fields of `Array[i]`, VC6 strength-reduces one pointer and addresses the other fields
+relative to it, so all the displacements shift together (`[eax+4]/[eax+2]/[eax]` against `[eax+2]/[eax]/[eax-2]`).
+Which field becomes the base (high, controls `.opensmacx/work/px/r36/{a,b,c}.spec`, time_warp 0x5AEDE0):
+
+- **Most source references wins.** Count every reference to the field inside the loop, including re-reads that the
+  front end CSEs into one load or folds away. A field read twice beats fields read once.
+- **Ties go by IL consumption order**, not by declaration order. Copy propagation moves a `px = A[i].x` load to the
+  first use of `px`, so the argument order of the first call that consumes the values decides (cdecl arguments are
+  evaluated right to left): `sink(px, py)` and `sink(py, px)` give different bases, and an earlier use of a third
+  field (a leading test) changes which one wins again.
+- **An address use is not special.** A field compared straight from memory (`cmp cl,[eax+4]`) is the base only
+  when it has the most references.
+- **The first use in the source is not the key.** Swapping the two declarations leaves the base unchanged.
+
+Symptom: every displacement of one loop is off by the same field offset. Lever: add or remove one reference
+to a field (a dead compare `if (px != A[i].x) continue;` adds one and is folded). A re-read that the code needs for
+another reason (an operand order, Z/cmord keys) counts too, which is why time_warp's WORKAROUND(decl) re-read of
+`.y` moves the base to y.

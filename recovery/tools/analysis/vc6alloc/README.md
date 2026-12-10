@@ -1738,6 +1738,11 @@ scratch made by `vc6trace/build.sh S N` (default `.opensmacx/work/vc6trace/l<N>`
 toolchain; SP3 units need `S/sp3/vc6t`, see vc6trace). One traced compile
 (about 3 s plus the unit's compile time), then:
 
+`--src` from a git worktree (bf2, 2026-12-10): pass an ALT.cpp that lives outside any checkout's `src/`, e.g.
+a copy under `.opensmacx/work/<you>/`. The compile uses main's `-I` include paths, so an ALT.cpp inside a
+worktree's `src/` picks up that worktree's headers by its own directory as well as main's through `-I`, and the
+unit fails with C2084 (function already has a body) / C1506 (redefinition) instead of tracing.
+
 - (a) image register per piece: every candidate reference the tracer logs (refs/refd) is mapped through the
   emission walk to our final offset and through fe's alignment to the image row. On rows of equal shape
   (registers masked), the image register at the operand where ours has the piece's register is one vote; the

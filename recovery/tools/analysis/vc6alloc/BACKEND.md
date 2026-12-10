@@ -25648,3 +25648,90 @@ The rule's general statement, kept for future id-order ties:
   - not the own key or the id.
 - Pieces dropped by the spill walk 0x10715308 go in ascending id instead. Read the drop's return address in the trace
   (0x1533f vs 0x1708a) to tell the two apart.
+
+## 175 bf2: the order a re-split creates its pieces, and why SocialWin::init's walkers pop 4, 7, 9 (bf2, 2026-12-10) **[traced: reginverse `--resplit ""` with MARKER_HOOKS on socwin.cpp SocialWin::init 0x004B2740 (lane 11), the trace's "later deletions/creations" list, resplit.collect marker and displaced records; cpprobe two- and three-walker controls (bf2/lo specs b, e, g, n, p, k, m; lanes 10/11); fe decks bf2/lo/sw (A-G, H1-H6, J1-J5); logs deleted]**
+
+**Creation order of the pieces (new rule; it checks piece by piece in SocialWin::init's pass-15 and pass-21 re-splits).**
+The parents of a re-split (the visit set, §75.4) are deleted in visit order, so their ids are pushed on the id stack
+(§21). The pieces are then created, so ids are popped, in two phases:
+1. **Pieces that span more than one block** are created during the visit, parent by parent in visit order. Within one
+   parent they come in descending block order. Pass 21: `const 0#1b` makes `#be` (b58-67) in place. Pass 15:
+   `const 0#78` makes `#1b` (b48-67) before `#e1` (b12-42), and `const 0#e9` makes `#ef` (b56-58) before `#ed`
+   (b52-54).
+2. **Pieces confined to one block** are deferred until after the whole visit. They are created then, in ascending
+   block order, whatever their parent. Pass 15: `const 1#38` (b14), `tmpcc9#5e` (b40), `const 0#5c` (b45),
+   `tmpd09#21` (b47), `tmpcc9#15` (b47). Pass 21: `const 0#87~1` (b48), then `const 0#2a` (b54).
+
+A parent whose runs are all too short (§61.6: fewer than two references, or definitions only) gets no piece. Its id is
+still pushed, but nothing is popped for it.
+
+The edge reloads at a join come in ascending piece id (§22). So which pieces are multi-block, and how many come
+before a given parent in the visit, decide the reload order at a latch.
+
+**SocialWin::init (2 rows: the latch reloads cell before effect; the image has button, effect, cell, f).**
+- **The loop optimiser's numbering is not the cause.**
+  - Controls: walker temporaries of one family (all walking the loop counter, or all walking the if/else `index`)
+    are numbered in reverse order of use. Single-use probes fit both first and last use. When one walker is
+    used twice, the order follows last use. In the index family, the first-used walker gets the highest
+    number and becomes the loop-test (LFTR) walker.
+  - Every index-family walker is numbered before an f-family walker, whatever the use or declaration order.
+  - The preheader zero-init order equals symbol order (i_EBC, i_ECB). The else-arm corrections come in reverse
+    symbol order.
+  - The image inits button, cell, effect, and its else arm corrects cell then button. Both rows are fe-exact
+    with ours. So the image's symbols are button < cell < effect, as ours are (`tmpd41 < tmpd4b < tmpd60`).
+- **The re-split of `tmpd44#12e` (pass 21, ebx).**
+  - Visit set, in order: `_faction_id#16, const 0#1b, const 2#51, const 0#5b, _index#94, const 0#ed,
+    tmpd3f#12c, tmpd41#12d, tmpd4b#12f, tmpd60#130`.
+  - The stack pops bf, be, 5, 6, 3, 4, 7, 9, 87, 2a, which go to `_faction_id`, `const 0#1b` (b58-67),
+    `const 2`, `const 0#5b`, `const 0#ed`, the three walkers, and then the deferred single-block pieces of
+    `const 0#1b`.
+  - `_index` and `tmpd3f` get no piece.
+  - With exactly two more pops before `tmpd41`, the walkers get 9, 87, 2a: button 9 < effect 2a < cell 87, with
+    f bf last. That is the image's latch order exactly. No other shift of this stack gives it.
+- **Where the two pops can come from (per-web placer, §75.5; the function has under 100 blocks).**
+  - (a) `_index` and `tmpd3f` keep a piece: ruled out. Each is defined in both arms (b52, b53) and used once in
+    the join (b54). Markers stand at b53 (0x10725764) and around the b54 use (two 0x1072597b). The arms'
+    `strcat` call and the join's `CharUpperA` call empty `free` between definition and use. So every run is
+    definitions only or one use, and goes to memory. The image has the same calls and the same single loads
+    (`[ebp-0x24]`, `[ebp-0x20]`), so no code-neutral reference gives them a run of two or more.
+  - (b) Both deferred `const 0#1b` pieces become multi-block, so they are created in place: ruled out.
+    - The b48 run is cut inside b48 (0x1072597b, live-before). The next `#1b` use is in b54, past the arms'
+      calls.
+    - The b54 run ends at a block-end marker (0x10725c44) after the `set_bubble_text` and `add` calls.
+    - Extending either run needs a zero use in b49-b53 before the calls, or in b55. The image has neither.
+  - (c) Untested, and the remaining candidate: the visit set itself.
+    - The re-split also displaced `tmpd37#12a` (edi left), `tmp882#ff` and `tmp888#100` (eax ecx edx left).
+      All three have ids below `tmpd41`, but they keep a register, so they are not in the visit set.
+    - A web below `tmpd41` that is starved in the image and leaves two multi-block pieces (or two such webs
+      with one each) gives exactly the two pops. `tmpd37#12a` needs only edi taken before pass 21.
+- fe on the real function, all keeping 2 rows or worse:
+  - zero stores or `= 0` inits of `index` (dead, removed before the re-split);
+  - index-ref spellings: `0x11 + index`, `label_text(index + 0xCF4/4)`;
+  - an effect pointer before the `continue`, or `SocialEffects[index + 1]` in the else arm;
+  - the Mac shape (one `strcat` after the if/else): 24 rows;
+  - `StringTemp[0] = 0` before the if: 4 rows;
+  - cell assigned in the arms: a this-relative pointer walker; a user pointer walker: a different LFTR walker.
+
+## 176 sk: zero-score first picks have no hidden tie rule; calculate_dimensions, sub_5cc940 and polygon are holder/order facts (sk r86, 2026-12-10) **[c2db dis of 0x10716715 (RTM) and 0x107245c3 (SP3 C2REAL.DLL); class lists at 0x107a0a14 read from C2.DLL; vc6trace extra hook `nbv 0x167e5 - ebp [ebp+3c] [ebp+1c] [[ebp]+1c] [[[ebp]]+18]:s [[[ebp+20]]+8]` (SP3: 0x24693, given through VC6TRACE_SP3_MAP with a copied sp3_map.json, sk/r86/sp3_map_nb.json); extractor sk/r86/nbx.py; reginverse --piece; lanes 12-13, logs deleted]**
+- Question (coordinator): three parked first decisions have all scores 0 and the image takes a later register in class
+  order (calculate_dimensions `_sprite#9` ecx/ebx, sub_5cc940 `_top#2b` ecx/edx, polygon/polygon_dest y `tmp15b` ecx/edi).
+  Is there one tie input the model misses (a cursor, last freed, a clobber penalty)?
+- The pick reads nothing else (3.4 re-read on both builds, same 216 instructions): the 9-dword score table, the
+  candidate's available set (+0x20) and the class list at [0x107a0a14 + 4*class]. Only class 0 has a list
+  (1,2,3,7,8,4,6 = eax ecx edx esi edi ebx ebp); strict `<`, so ties go to the first. No cursor, no history, no call term.
+  The trace's `score` hook (0x16771) sits after both the neighbour loop and the own-preference loop, so its row is final.
+- The one input the trace did not print: the neighbour gate. A neighbour counts only if its [+0x3c] > 0 (0x107167ea `jle`),
+  and its guard only if it has exactly one register left (0x10714ffd == 1). The `nbv` hook lists every visited neighbour:
+  - sprite: _left/_top_extra/_divide/_scale {ecx,edi,ebx,ebp}, _right (6 regs), three unnamed webs {ebx,ebp} with
+    [+0x3c] -1/12/5. No single-register neighbour, gated or not.
+  - top: only `_surface#95/#96` {ecx,edx,edi}. None.
+- So each image register is a holder/order fact, not a tie rule:
+  - calculate_dimensions: the image serves `_scale#f` (ecx) and `_divide#e` (edi) before sprite, leaving {ebx,ebp}.
+    Replays: sprite -5 gives sprite ebx but swaps scale/divide (20/22); both must precede sprite, scale before divide.
+  - sub_5cc940: over top's range the image's ecx holds the case-3 flags dword (`mov ecx,[eax+4]; test cl,0x40` ...
+    `test cl,0x30`), served before top. Ours has no whole flags web there (split before pass 2; sg r108). The
+    surface pieces vote edx in the image (1 each), so they are not the holder.
+  - polygon / polygon_dest: the pointer IV tmp158 (ecx) is served before y (+48 needed; 102.10, px r33).
+- Controls: the replays reproduce our own registers (cd 24/24 in pass 1, mm 9/9 in pass 3), and the pick is an [A] read,
+  so there is no model fix. reginverse's "no score term: the class order decided" line is correct; the useful question is
+  "which piece holds the image's register in the image over this range", which its inversion and holder lines already ask.
