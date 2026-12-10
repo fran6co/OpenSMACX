@@ -3192,11 +3192,11 @@ void BaseWin::draw_expenses(int update_mode) {
     Buffer::write_cent_l(StringTemp, &title);
 
     v = BaseCurrent->intake_2[RSC_NUTRIENTS];
-    line.right -= 3;
-    line.top += 3;
-    line.bottom -= 3;
+    // Mac twin (0x7A324..0x7A358): left = 0x130 stored, then left += 3, right -= 3,
+    // top += 3, bottom -= 3: the expand_rect expansion. VC6 folds the left store to 307.
+    line.left = 304;
+    expand_rect(&line, -3, -3);
     StringTemp[0] = 0;
-    line.left = 307;
     if (v >= 0) {
         Buffer::set_text_color(TextColourTable[90], TextColourTable[91], 1, 1);
     } else {
@@ -3340,11 +3340,9 @@ void BaseWin::draw_expenses(int update_mode) {
     Buffer::write_cent_l(StringTemp, &title);
 
     v = BaseCurrent->intake_2[RSC_MINERALS];
-    line.right -= 3;
-    line.top += 3;
-    line.bottom -= 3;
+    line.left = 304;
+    expand_rect(&line, -3, -3);
     StringTemp[0] = 0;
-    line.left = 307;
     if (v >= 0) {
         Buffer::set_text_color(TextColourTable[94], TextColourTable[95], 1, 1);
     } else {
@@ -3498,11 +3496,9 @@ void BaseWin::draw_expenses(int update_mode) {
 
     // WORKAROUND(decl): variable reuse; Mac twin inconclusive (per-live-range registers), site-checked
     span = BaseCurrent->intake_2[RSC_ENERGY];
-    line.right -= 3;
-    line.top += 3;
-    line.bottom -= 3;
+    line.left = 304;
+    expand_rect(&line, -3, -3);
     StringTemp[0] = 0;
-    line.left = 307;
     if (span >= 0) {
         Buffer::set_text_color(TextColourTable[86], TextColourTable[87], 1, 1);
     } else {
