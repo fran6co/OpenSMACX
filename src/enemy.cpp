@@ -4380,6 +4380,10 @@ int __cdecl enemy_move(int veh_id) {
     // site count and ray step in j's (slot inverse membership 76 -> 60 pairs
     // off); the heavier k/j now sort too early, a count question left open.
     int moved_count, spot, bias;
+    // The nine-tile scan's ENEMYBIAS draw is its own variable, not bias: the image stores it
+    // to [ebp-0x44] (0x5774A6, read at 0x5774AC), while bias's other roles (L6940-7662) all
+    // live in [ebp-0x4c]; the Mac keeps it in 0x424(r1), used only at 0x2FFF8/0x3007C.
+    int scan_bias;
     // m also runs the two base/ring loops (L7120, L7336): the image packs that loop
     // index with m (slotpack membership) and m is dead across both loops (probe).
     // on_tgt is the best port's on-target flag; the image keeps it in tile_owner's
@@ -8311,10 +8315,10 @@ L_57717f:
         assault = 1;
         if (plan == 12) assault = 0;
     }
-    bias = rnd(9, "ENEMYBIAS");
+    scan_bias = rnd(9, "ENEMYBIAS");
     hint = 0;
     do {   // 0x5774ac
-    i = (hint + bias) % 9;
+    i = (hint + scan_bias) % 9;
     tx = xrange(x + RadiusOffsetX[i]);
     ty = y + RadiusOffsetY[i];
     if (!on_map(tx, ty)) goto L_578ae1;
