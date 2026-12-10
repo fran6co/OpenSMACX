@@ -2858,6 +2858,41 @@ register and re-forms the address. What it is, by kind of address:
   (custom_planet 0x0058C2A0: 11 rows at 44 pad counts with both addresses
   homed and `slot` dead, 373-412 at the other 20 with `slot` kept).
   BaseWin::init does not move with the counter.
+- **An image that re-reads the index where ours homes `&arr[i]` is a
+  refused forward** (high, traced; nm4 2026-12-10, enemy_move 0x574743,
+  BACKEND §128). Image: `mov edi,[ebp-0x2c]; mov ecx,[edi*4+K]` at the second
+  use. Ours: `lea eax,[esi*4+K]; mov [slot],eax` at the first use and
+  `mov ecx,[slot]; mov edx,[ecx]` at the second. The temporary is formed on
+  both sides; it differs only in how a re-split's commit handles it. When the
+  temporary's web is in a re-split's return set R, 0x10768e10 tries to forward it:
+  it puts the definition's source (`i`) into every use and deletes the web. It
+  refuses when:
+  - 0x1076835b: a source is not a candidate symbol, or the definition is the
+    source's last use (flag 0x1000). This is the usual case for the second of
+    two addresses on one index (`&X[i]`, `&Y[i]`: the Y definition ends `i`'s
+    piece);
+  - more than one source has no register;
+  - 0x10768571 (cost) walks the web's blocks after the definition. It refuses,
+    and sets flag 4 so the web is never retried, when a source operand there
+    carries the last-use flag, i.e. the source's current piece dies inside the
+    temporary's range. Otherwise it passes when uses x 1 + (2 + 2) >= the
+    per-use extra cost (5 >= 0 in every traced pass).
+  So the forward needs the index's PIECE (not the variable) live through the
+  temporary's whole range when the re-split that starves the temporary
+  commits. In enemy_move the loop counter `i` was cut twice before that
+  re-split (passes 4 and 6, triggered by the inlined `cursor_dist` locals
+  of a later loop in the same body, which `i` crosses only because the latch
+  reads it). That left `i`'s body piece ending at the `&RadiusOffsetY[i]`
+  definition, so both temporaries were refused and homed. The same symbols'
+  webs at another site were forwarded in the same compile. Spelling, the
+  copied index, the far site that shares the temp symbol, and the pad counter
+  do not change it: it is serve order (when the index is cut, and which
+  re-split starves the temporary). Hooks: `nm4/fw/fwtrace.py`
+  (0x10716b39 commit walk; 0x68e2c / 0x68e60 / 0x68e87 / 0x68e90 in
+  0x10768e10) and `fwtrace2.py` (0x68689 / 0x6872e / 0x6874a / 0x68796 inside
+  the cost). Lever: find the re-split that cuts the index inside the loop and
+  the one that starves the temporary. Then look for the source input that
+  orders them, not for a subscript spelling.
 
 Screen (`addrhome.py`, 50 s tree-wide). Slots: address or scaled-offset
 values stored to the frame and reloaded, by kind (Pg `lea [i*k+G]`, Po
