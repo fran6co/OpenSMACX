@@ -2752,15 +2752,11 @@ void __cdecl consider_designs(int faction_id) {
             if (Armor[armor].defense_rating >= Weapon[weapon].offense_rating - 1) {
                 break;
             }
-            // WORKAROUND(decl): the step cost reuses proto_armor, dead after
-            // the refit switch; with its own local the packer moves three more
-            // symbols off their image slots (slotpack membership 12 -> 9 moves,
-            // fe 102 -> 96). The image homes it at [ebp-0x28] (0x582743).
-            proto_armor = Weapon[weapon].offense_rating / 2;
-            if (proto_armor <= Armor[armor].defense_rating + 1) {
-                proto_armor = Armor[armor].defense_rating + 1;
+            int step_armor = Weapon[weapon].offense_rating / 2;
+            if (step_armor <= Armor[armor].defense_rating + 1) {
+                step_armor = Armor[armor].defense_rating + 1;
             }
-            int better_armor = armor_budget(faction_id, proto_armor);
+            int better_armor = armor_budget(faction_id, step_armor);
             if (Armor[better_armor].defense_rating <= Armor[armor].defense_rating
                 || proto_cost(chassis, weapon, better_armor, ability, reactor)
                    > PlayersData[faction_id].ai_power + PlayersData[faction_id].ai_fight
