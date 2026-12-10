@@ -625,14 +625,15 @@ void __cdecl enemy_strategy(int faction_id) {
         }
         // Defensive units in a base short of defenders join its garrison.
         if (plan <= 1 && !(Vehs[veh_id].state & 0x40000)) {
-            int base_id = base_at(Vehs[veh_id].x, Vehs[veh_id].y);
-            if (base_id < 0 && Vehs[veh_id].move_to_ai_type == 'F') {
-                base_id = Vehs[veh_id].home_base_id;
+            // WORKAROUND(decl): variable reuse; Mac twin inconclusive (per-live-range registers), site-checked
+            retry_id = base_at(Vehs[veh_id].x, Vehs[veh_id].y);
+            if (retry_id < 0 && Vehs[veh_id].move_to_ai_type == 'F') {
+                retry_id = Vehs[veh_id].home_base_id;
             }
-            if (base_id >= 0) {
-                int wanted = garrison_check(base_id);
-                int margin = defensive_check(base_id);
-                if (wanted > stack_check(veh_at(Bases[base_id].x, Bases[base_id].y), 0xB,
+            if (retry_id >= 0) {
+                int wanted = garrison_check(retry_id);
+                int margin = defensive_check(retry_id);
+                if (wanted > stack_check(veh_at(Bases[retry_id].x, Bases[retry_id].y), 0xB,
                                          0x10000000, 0x10000000, faction_id) + margin) {
                     Vehs[veh_id].state |= 0x10000000;
                 }
@@ -799,9 +800,10 @@ void __cdecl enemy_strategy(int faction_id) {
         if (base_id >= 0 && Bases[base_id].faction_id_current == faction_id) {
             int top = stack_fix(veh_at(Bases[base_id].x, Bases[base_id].y));
             if (top >= 0) {
-                int count = stack_check(top, 0xB, 0x60000, 0x40000, -1);
+                // WORKAROUND(decl): variable reuse; Mac twin inconclusive (per-live-range registers), site-checked
+                colony_count = stack_check(top, 0xB, 0x60000, 0x40000, -1);
                 int limit = range(PlayersData[faction_id].region_total_bases[target_region] * 2 / 3, 3, 8);
-                if (count - bit_count(PlayersData[faction_id].target_assault_flags) >= limit) {
+                if (colony_count - bit_count(PlayersData[faction_id].target_assault_flags) >= limit) {
                     y = 1;
                 }
                 if (PlayersData[faction_id].region_base_plan[target_region] == 2
@@ -810,11 +812,11 @@ void __cdecl enemy_strategy(int faction_id) {
                 }
                 if (PlayersData[faction_id].region_base_plan[target_region] > 2
                     && stack_check(top, 2, 7, -1, -1)) {
-                    if (count >= PlayersData[faction_id].naval_census_packed / 0x400000 * 2) {
+                    if (colony_count >= PlayersData[faction_id].naval_census_packed / 0x400000 * 2) {
                         y = 1;
                     }
                     if (stack_check(top, 2, 7, -1, -1) > 1
-                        && count >= stack_check(top, 8, -1, -1, -1) + stack_check(top, 3, 0, -1, -1)) {
+                        && colony_count >= stack_check(top, 8, -1, -1, -1) + stack_check(top, 3, 0, -1, -1)) {
                         y = 1;
                     }
                 }
@@ -1147,7 +1149,8 @@ void __cdecl enemy_strategy(int faction_id) {
         if (enemy > 0) {
             int coast_only = (enemy_score == 0x800);
             int best_dist = 9999;
-            int best_id = -1;
+            // WORKAROUND(decl): variable reuse; Mac twin inconclusive (per-live-range registers), site-checked
+            region = -1;
             for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
                 if (Bases[base_id].faction_id_current != faction_id) {
                     continue;
@@ -1171,12 +1174,12 @@ void __cdecl enemy_strategy(int faction_id) {
                 }
                 if (BaseFindDist < best_dist) {
                     best_dist = BaseFindDist;
-                    best_id = base_id;
+                    region = base_id;
                 }
             }
-            if (best_id >= 0) {
-                PlayersData[faction_id].x_target = Bases[best_id].x;
-                PlayersData[faction_id].y_target = Bases[best_id].y;
+            if (region >= 0) {
+                PlayersData[faction_id].x_target = Bases[region].x;
+                PlayersData[faction_id].y_target = Bases[region].y;
                 if (coast_only) {
                     PlayersData[faction_id].flags |= 0x800;
                 } else {
@@ -1466,9 +1469,10 @@ void __cdecl enemy_strategy(int faction_id) {
                     }
                 }
                 if (PlayersData[faction_id].goals[goal_id].type == AI_GOAL_TERRAFORM_LAND) {
-                    int goal_home = PlayersData[faction_id].goals[goal_id].base_id;
-                    if (goal_home >= 0 && (Bases[goal_home].state & 0x20)
-                        && Vehs[veh_id].home_base_id != goal_home) {
+                    // WORKAROUND(decl): variable reuse; Mac twin inconclusive (per-live-range registers), site-checked
+                    v_20 = PlayersData[faction_id].goals[goal_id].base_id;
+                    if (v_20 >= 0 && (Bases[v_20].state & 0x20)
+                        && Vehs[veh_id].home_base_id != v_20) {
                         cost *= 3;
                     }
                     int closer = 0;
@@ -1480,8 +1484,8 @@ void __cdecl enemy_strategy(int faction_id) {
                             int dist = vector_dist(Vehs[other_id].x, Vehs[other_id].y,
                                 PlayersData[faction_id].goals[goal_id].x,
                                 PlayersData[faction_id].goals[goal_id].y) << 8;
-                            if (goal_home >= 0 && (Bases[goal_home].state & 0x20)
-                                && Vehs[other_id].home_base_id != goal_home) {
+                            if (v_20 >= 0 && (Bases[v_20].state & 0x20)
+                                && Vehs[other_id].home_base_id != v_20) {
                                 dist *= 3;
                             }
                             if (dist < cost) {
@@ -1493,7 +1497,7 @@ void __cdecl enemy_strategy(int faction_id) {
                     if (closer) {
                         continue;
                     }
-                    if (assigned[goal_id] && (goal_home < 0 || Vehs[veh_id].home_base_id != goal_home)) {
+                    if (assigned[goal_id] && (v_20 < 0 || Vehs[veh_id].home_base_id != v_20)) {
                         continue;
                     }
                 }
@@ -5354,7 +5358,7 @@ L_56de10:
                                     continue;
                             }
                             if (has_treaty(faction_id, Bases[base_id].faction_id_current, 2))
-                                cand <<= 1;
+                                cand *= 2;
                             if (own_ground && has_treaty(faction_id, Bases[base_id].faction_id_current, 0x2000000))
                                 continue;
                             if (has_treaty(faction_id, Bases[base_id].faction_id_current, 7) && !has_treaty(faction_id, Bases[base_id].faction_id_current, 0x20)) {
@@ -5401,7 +5405,11 @@ L_56e4a4:
             // Mac twin order (maccalldiff): the airdrop search is the
             // then-arm and the whose_territory go_to the else-if; the
             // stay/defend test follows both at L_56e62d.
-            if (!near_dist || (map_loc(x, y)->bit & 0x40000)) {
+            // WORKAROUND(type): the image tests the byte at +0xA (`test byte ptr
+            // [esi+eax*4+0xa],4` at 0x56E5D5); VC6 keeps every other `bit & K` test
+            // in this function dword-wide (0x56D849, 0x578485, 0x578F92), and the
+            // Mac reads the dword. The original's byte-wide declaration is unknown.
+            if (!near_dist || (((uint8_t *)&map_loc(x, y)->bit)[2] & (BIT_AIRBASE >> 16))) {
                 dist = drop_range(faction_id);
                 best_score = 99999;
                 best_id = -1;
@@ -7351,17 +7359,17 @@ L_57460a:
                                 // BUG(original): offsets by i, not j, so the same
                                 // neighbour is examined nine times.
                                 int xx = xrange(tx + RadiusOffsetX[i]);
-                                j = ty + RadiusOffsetY[i];
-                                if (on_map(xx, j)) {
-                                    if (is_known(xx, j, faction_id)) {
-                                        owner = veh_who(xx, j);
+                                int yy = ty + RadiusOffsetY[i];
+                                if (on_map(xx, yy)) {
+                                    if (is_known(xx, yy, faction_id)) {
+                                        owner = veh_who(xx, yy);
                                         if (owner >= 0 && owner != faction_id) {
                                             value = 0;
                                             break;
                                         }
                                     } else {
                                         value++;
-                                        if (region_at(xx, j) == region) {
+                                        if (region_at(xx, yy) == region) {
                                             value += 15;
                                         }
                                     }
@@ -8505,8 +8513,10 @@ L_57717f:
             if (zoc_veh(tx, ty, faction_id))
                 score += defense_value(faction_id, tx, ty, veh_id, -1) * 2;
             if (friendly && !assault) {
-                score += stack_check(other_id, 2, 0, -1, -1) * 4
-                    - stack_check(other_id, 2, 2, -1, -1) * 2;
+                // Two statements: the image adds the *4 term before the second call
+                // (0x577EDC) and subtracts the *2 term after it (neg/lea).
+                score += stack_check(other_id, 2, 0, -1, -1) * 4;
+                score -= stack_check(other_id, 2, 2, -1, -1) * 2;
             }
             break;
         case 3:
@@ -8541,7 +8551,7 @@ L_57717f:
                 score += stack_check(other_id, 14, -1, -1, -1) * 2;
             break;
         }
-        if (alt_at(x, y) < alt_at(tx, ty)
+        if (alt_at(tx, ty) > alt_at(x, y)
             && (Rules.combat_pct_atk_higher_elev || Rules.combat_pen_pct_atk_lwr_elev))
             score += 2;
     }

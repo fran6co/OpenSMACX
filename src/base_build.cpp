@@ -196,7 +196,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int l_11c;
     int l_118;
     int l_108;
-    int l_104;
+    int l_50;  // WORKAROUND(decl): variable reuse; Mac twin inconclusive (per-live-range registers), site-checked
     int l_100;
     int l_fc;
     int l_f8;
@@ -243,7 +243,6 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int l_58;
     int l_54;
     int l_54b;  // WORKAROUND(decl): the stand-down threshold (L1818..L1909), its own name packed into l_54's [ebp-0x54] home (one name with l_54 outranks it: rolesplit r81)
-    int l_50;
     int l_4c;
     int l_48;
     int l_48b;  // WORKAROUND(decl): the air-superiority case's air count then base state (L1364..L1775), packed into l_48's [ebp-0x48] home (rolesplit r81)
@@ -374,7 +373,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     l_118 = 0;
     l_ac = 0;
     l_ec = 0;
-    l_104 = 0;
+    l_50 = 0;
     l_124 = has_fac(FAC_SKUNKWORKS, BaseIDCurrentSelected, 0);
     l_a0 = 0;
     l_44 = 0;
@@ -495,8 +494,9 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     }
     // A short-lived local: the image keeps it in base_id's dead parameter home
     // ([ebp+8], stored 0x4F88C0, reloaded 0x4F899F for the specialist test).
-    int mineral_surplus = BaseCurrent->surplus[RSC_MINERALS];
-    l_e0 = BaseCurrent->intake_2[RSC_MINERALS] + mineral_surplus * 2;
+    // WORKAROUND(decl): variable reuse; Mac twin inconclusive (per-live-range registers), site-checked
+    need = BaseCurrent->surplus[RSC_MINERALS];
+    l_e0 = BaseCurrent->intake_2[RSC_MINERALS] + need * 2;
     if (out_score) {
         if (BaseCurrent->production_id_last <= -70
             && BaseCurrent->minerals_accumulated > Rules.retool_exemption) {
@@ -527,7 +527,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
             a_3e4[scan_id / 8]++;
         }
     }
-    if (l_b0 && BaseCurrent->surplus[RSC_NUTRIENTS] > 0 && mineral_surplus > 0
+    if (l_b0 && BaseCurrent->surplus[RSC_NUTRIENTS] > 0 && need > 0
         && BaseCurrent->specialist_total - BaseCurrent->specialist_auto_count
                <= BaseCurrent->population_size / 4 + 1) {
         l_74 = 1;
@@ -550,9 +550,9 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
             if (PlayersData[l_8].base_id_atk_target == base_id
                 && (PlayersData[l_8].diplo_treaties[owner] & 0x10)) {
                 if (region_at(Bases[base_id].x, Bases[base_id].y) == l_10) {
-                    l_104 |= 2;
+                    l_50 |= 2;
                 } else if (l_c == 7) {
-                    l_104 |= 1;
+                    l_50 |= 1;
                 }
             }
             if (Bases[base_id].queue_production_id[0] == -FAC_ASCENT_TO_TRANSCENDENCE) {
@@ -1142,14 +1142,15 @@ L_4f9e89:
         // 0x4FA13E); a literal 2 would share a byte offset (shl eax,2).
         l_48 = a_3c4[fac_id + l_2c * 3];
         l_b8 = a_2ec[fac_id + l_2c * 3];
-        int n = (l_48 + l_b8 != 0) + 1;
+        // WORKAROUND(decl): variable reuse; Mac twin inconclusive (per-live-range registers), site-checked
+        weight = (l_48 + l_b8 != 0) + 1;
         if (l_c != 7 && l_2c != 5 && !l_38) {
-            if (PlayersData[l_8].x_target >= 0) n++;
-            if (l_c == 2) n++;
-            if (PlayersData[l_8].region_flags[l_10] & 0x400) n++;
-            n += a_1dc[2];
+            if (PlayersData[l_8].x_target >= 0) weight++;
+            if (l_c == 2) weight++;
+            if (PlayersData[l_8].region_flags[l_10] & 0x400) weight++;
+            weight += a_1dc[2];
         }
-        w = n * w;
+        w = weight * w;
         if (has_fac(FAC_AEROSPACE_COMPLEX, BaseIDCurrentSelected, 0)) {
             w = (l_ac + 2) * w / (l_ac + 3);
         }
@@ -1162,7 +1163,7 @@ L_4f9e89:
         base_build_budget_probe(2);  // WORKAROUND(inline)
         base_build_budget_probe_small(0);  // WORKAROUND(inline): cheap since the L1588 clamp spells its -1 (px r9)
         base_build_budget_probe_small(1);  // WORKAROUND(inline)
-        score = ((l_2c != 4) + 1) * l_48 + range(n - 2, 0, 99) + l_b8;
+        score = ((l_2c != 4) + 1) * l_48 + range(weight - 2, 0, 99) + l_b8;
         base_build_budget_probe(1);  // WORKAROUND(inline)
         int s = range(8 - l_fc, 4, 8) * w / 8;
         w = range(veh_cost(l_14, BaseIDCurrentSelected, NULL) * cost_factor(l_8, 1, -1) * s
@@ -1189,9 +1190,9 @@ L_4f9e89:
             && PlayersData[l_8].region_total_offensive_vehs[l_10] < guard_check(l_8, l_10)) {
             w /= 2;
         }
-        if (l_104 & 2) {
+        if (l_50 & 2) {
             w /= 2;
-        } else if (l_104 & 1) {
+        } else if (l_50 & 1) {
             w = w * 3 / 4;
         }
         if (l_38 && !fac_id) {

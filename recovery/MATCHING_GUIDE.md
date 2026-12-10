@@ -13753,6 +13753,41 @@ merges, does. So does an existing accessor applied to it.
   polygon (+48), the replay with the margin applied fixed only 21/23, 26/28, 5/8 and 4/6 pieces. A second
   inversion stays, so no single-margin stand-in can make those functions exact.
 
+### 4.0zw Site checks, compiled-form spellings and separate field loads (2026-12-10)
+
+- **Site check every spelling.** A spelling change counts only if the edited line itself
+  compiles to the image's instruction there. Row drops and even block-alignment gains
+  can be pure register side effects. Every census patch of 2026-12-10 and em's
+  enemy_move NAB (-180 rows, +20 aligned blocks) failed this check and was withdrawn.
+  Tools: `em/r13/site.py`, `nm4/idiom/sitecheck.py` (generalised), `cm/r9/site_cm.py`
+  under `.opensmacx/work/`.
+- VC6 forms: `x *= 2` gives `add r,r` or `lea`, and `x <<= 1` gives `shl`. `>= 0` and
+  `< 0` give `test; jl/jge`, while `> -1` gives `cmp -1; jle`. A dword `& 0x40000` is
+  never narrowed to a byte test, so an image `test byte [..+2],4` means the original
+  read a byte (enemy_move L5404).
+- **Block alignment** (`bf2/blk/blk.py`, `em/r13/blkimg.py`) beats raw block/jmp totals,
+  whose errors can cancel. It ignores constants and branch direction, so it still needs
+  the site check.
+- **Compiled-form spellings.** Our source sometimes spells what VC6 produced, not
+  what the original said. Compare loops with the Mac twin (`maccalldiff.py --dis`):
+  * a second counter is often VC6's strength reduction of one counter
+    (enemy_move hint loop);
+  * a hoisted loop bound may be written in the original's for-test;
+    VC6 hoists it itself;
+  * fields read into temps before a call may be read inside the call's
+    arguments in the original;
+  * an inline element loop may be the original's copy: synch 0x8D's
+    11-word loop gives the image's `rep movsd`.
+- **IV base rule.** When a loop walks an array of structs, VC6 bases the induction
+  pointer on the last-referenced field. Reorder the field reads to move the base
+  (enemy_move L4706: `[edx]` = y).
+- **Reused variables can be recovery bugs.** enemy_move's ring scan reused the loop
+  counter `j` as a y temp, so the loop ran once instead of nine times. The image keeps
+  a separate counter. Check the image before treating any variable reuse as original.
+- **Single-field volatile reads** (standin.py `--axes G`) help only where the image
+  really loads that field separately (calculate_dimensions, draw_map). They paid off on
+  2 of 24 register-rung functions.
+
 ### 4.1 Stand-in debt (2026-11-19 par-1, `analysis/workarounds.py`)
 
 `uv run python recovery/tools/analysis/workarounds.py --feall F [--table]
