@@ -14199,3 +14199,17 @@ Symptom: every displacement of one loop is off by the same field offset. Lever: 
 to a field (a dead compare `if (px != A[i].x) continue;` adds one and is folded). A re-read that the code needs for
 another reason (an operand order, Z/cmord keys) counts too, which is why time_warp's WORKAROUND(decl) re-read of
 `.y` moves the base to y.
+
+### 5.20 Locals are numbered at their first IL reference (sg r21)
+
+**Merge into 2.5 (symbol counters), next to the cmord key notes:**
+
+- C2 gives a local its symbol number when the IL first references it, not at its declaration (symcreate.py: each
+  number's IL line is the first assignment or read). A bare `int x;` placed earlier changes nothing; `int x = 0;`
+  (a dead store, deleted later) moves the number to that line.
+- This decides commutative operand order between two symbols (cmord: "two symbols: reverses only by renumbering"),
+  and so the destination register of `a | b`, `a + b`, etc. Example: enemy_strategy L986 `settle = full | grow`.
+  grow #853 sorted before full #850 made grow the `or` destination (eax). A dead `int grow = 0;` above full flips it
+  (image ecx at 0x562E8D), and the L1012 reset block downstream loses an edge reload and a jmp (fe 485 -> 474).
+- Reordering the statements is not the same lever: it moves code. Mark a dead initialiser that only moves the number
+  as WORKAROUND(decl).

@@ -974,12 +974,19 @@ void __cdecl enemy_strategy(int faction_id) {
             + (PlayersData[faction_id].current_num_bases > 4);
         int settle = 0;
         if (v_20) {
+            // WORKAROUND(decl): the dead initialiser gives grow a lower symbol number than full
+            // (C2 numbers a local at its first IL reference). `full | grow` then sorts full first, so
+            // full is the `or`'s destination (eax) and grow takes ecx (0x562E8D-0x562E9C; cmord: grow
+            // #853 sorted before full #850 without it). Downstream, the L1012 reset block gets the
+            // image's `xor ecx, ecx` zero stores and loses our edge reload and extra jmp (fe 485 -> 474).
+            // The original's spelling is unknown (the Mac folds full into settle's register).
+            int grow = 0;
             int full = (PlayersData[faction_id].region_best_site[region] < 2 && PlayersData[faction_id].region_total_bases[region]) ? 1 : 0;
             int good_tiles = PlayersData[faction_id].region_good_tiles[region];
             int free_tiles = good_tiles - PlayersData[faction_id].region_good_tiles_in_radius[region];
             full |= (PlayersData[faction_id].region_flags[region] & 8) | (v_20 >= 20) | (4 > free_tiles);
             // BUG(original): adds faction 0's count for the region.
-            int grow = ((PlayersData[faction_id].ai_growth - PlayersData[faction_id].ai_wealth + pressure)
+            grow = ((PlayersData[faction_id].ai_growth - PlayersData[faction_id].ai_wealth + pressure)
                             * v_20 * 2
                         > PlayersData[0].region_good_tiles[region] + good_tiles
                         && free_tiles / ((v_20 + 1) / 2) + PlayersData[faction_id].region_best_site[region] < pressure * 2) ? 1 : 0;
