@@ -6967,10 +6967,11 @@ L_572ffa:
             goto L_578f46;
         }
         if (at_goal(faction_id, 0x29, x, y) && !auto_former && alt <= 5) {
+            {
+                int cost = range(terraform_cost(x, y, faction_id), 0, PlayersData[faction_id].energy_reserves / 4);
+                PlayersData[faction_id].energy_reserves = range(PlayersData[faction_id].energy_reserves - cost, 0, 99999);
+            }
             Vehs[veh_id].order = 0x14;
-            PlayersData[faction_id].energy_reserves = range(PlayersData[faction_id].energy_reserves
-                - range(terraform_cost(x, y, faction_id), 0, PlayersData[faction_id].energy_reserves / 4),
-                0, 99999);
             del_site(faction_id, 8, x, y, 1);
             goto L_578f46;
         }

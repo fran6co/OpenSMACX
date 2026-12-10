@@ -1000,9 +1000,9 @@ void __cdecl spot_all(int veh_id, int toggle) {
                 wake_stack(stack_id);                 // 5B84A0 (call)
             }
             if (base_who(x0, y0) < 0) {                     // 5B84A8 ([ebp-0x54] = x0 >> 1)
-                // WORKAROUND(volatile): veh_id read from its home for the inlined spot_stack (image 0x5B84DE
-                // `mov edx,[ebp+8]`); standin.py U axis (gt2 r37).
-                spot_stack((*(int volatile *)&veh_id), stack_faction);               // 5B84DE..5B863D inlined
+                // Plain veh_id: the image indexes Vehs through the function's CSE'd offset
+                // [ebp-0x20] (0x5B84E9); a volatile read recomputed it and kept the copy in ebx.
+                spot_stack(veh_id, stack_faction);               // 5B84DE..5B863D inlined
             }
             if (!is_ocean(x, y) && stack_faction
                 && !(PlayersData[stack_faction].diplo_treaties[faction_id] & DTREATY_TREATY)) {
