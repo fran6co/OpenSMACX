@@ -232,7 +232,6 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int l_84;
     int l_80;
     int l_7c;
-    int l_78;
     int l_74;
     int l_70;
     int l_6c;
@@ -1035,7 +1034,8 @@ L_4f9e89:
     if (!fac_id && has_abil(l_14, 0x8000)) {
         l_2c = 16;
     }
-    l_78 = 0;
+    // WORKAROUND(decl): variable reuse; Mac twin inconclusive (per-live-range registers), site-checked; tally and the old l_78 flag share image [ebp-0x78]
+    tally = 0;
     l_90 = VehPrototypes[l_14].plan < 8;
     w = (VehPrototypes[l_14].cost + 2) << 8;
     // Triad switch. Case source order is sea, land, air: air is the dispatch
@@ -1274,7 +1274,7 @@ L_4f9e89:
         if (!l_28 && (l_e4 || !l_48)) {
             int lim;
             if ((!l_64 && !l_c && (a_176c[l_14] || a_f6c[l_14])) || l_c == 2) {
-                l_78 = 1;
+                tally = 1;
             }
             if (l_c == 7) {
                 lim = 1;
@@ -1282,12 +1282,12 @@ L_4f9e89:
                 lim = (Continents[l_10].tile_count + 199) / 200;
             }
             if (a_176c[l_14] + a_f6c[l_14] * 2 > lim && l_c != 8) {
-                l_78 = 1;
+                tally = 1;
             }
             if (a_176c[l_14] > PlayersData[l_8].current_num_bases
                     - range(GameDataStateStorage.fields_.turn_current_num_ / 50, 0,
                                  PlayersData[l_8].current_num_bases - 1)) {
-                l_78 = 1;
+                tally = 1;
             }
         }
         if ((l_c == 8 || !l_e8) && l_e8 < l_150 + l_64 * 2
@@ -1522,7 +1522,7 @@ L_4f9e89:
             }
             if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c) goto L_4fc68f;
             if (a_176c[l_14] > 1 || l_c == 2 || (PlayersData[l_8].region_flags[l_10] & 0x400)) {
-                l_78 = 1;
+                tally = 1;
             }
         }
         goto L_4fc68f;
@@ -1606,7 +1606,7 @@ L_4fb650:
         }
         if (PlayersData[l_8].region_flags[l_10] & 0x400) {
             w *= 2;
-            l_78 = 1;
+            tally = 1;
         }
         if (GameDataStateStorage.fields_.game_rules_ & 0x20000000) {
             w /= 2;
@@ -2180,7 +2180,7 @@ L_4fc68f:
         if (l_28 == 3
             && (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
                 || (BaseCurrent->governor & 0x1000))) {
-            l_78 = 1;
+            tally = 1;
         }
         goto L_4fcf6d;
     }
@@ -2425,7 +2425,7 @@ L_4fcf70:
         }
     }
     score *= w;
-    if (!l_78) {
+    if (!tally) {
         int s = score;
         if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c) {
             // Governor permission the unit's plan needs (jump table 0x500018).
