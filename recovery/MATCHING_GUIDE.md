@@ -3502,7 +3502,9 @@ value at its listing register); "choice" = values with two or three free registe
   slot_id renamed (other/tile_id/base_id), declared outside the loop, `j + fS`, `64*f + j`, const: all 1 row.
 - **`a - b + c`: which positive term heads the chain is BACKEND 158's operand key, not the spelling** (high, sg
   2026-12-10, probe `vc6alloc/probes/s_reassoc.spec`, `vc6trace/cmord.py`). Every reordering, bracketing or naming
-  of `top - b + vy` compiles to the same code; the subtraction is grouped with the highest-keyed positive term
+  of `top - b + vy` compiles to the same code; in every probe the subtraction is grouped with the highest-keyed
+  positive term (inferred from the outcomes: the grouping is made before lowering and is not traced; cmord shows
+  only the final add)
   and that group becomes the two-address destination (`sub r_x,b; add r_x,y`). Keys, highest first: a term whose
   value occurs only here stays a sub-expression (tree temporary, 0x01......) and heads; a memory read with no
   earlier occurrence in the function is a fresh load (0x2xxxx) and heads next; a value that occurs again (a named
@@ -3517,6 +3519,11 @@ value at its listing register); "choice" = values with two or three free registe
   cmord shows ours `add ecx,edx` = [tree temp (view_y - old_y), key 0x103e8e9] + [symbol #19 rect.top, key
   0x10320]: view_y's value number outranks rect.top's symbol key; the image groups with rect.top (`sub edx,ebx;
   add edx,edi`). No source form found yet.
+  Symbol-number pads only count when the function itself mentions the symbols: declarations, enums or unused
+  externs do not move C2's per-function numbers. Dead `if (0) { G[k] = 0; ... }` stores before the site do (8-9
+  mentions: fe-neutral), but the ~300 needed to move process_message's mask symbol (#138a) past its 0x165c value
+  number flip the test and rewrite the function from its entry (EH state, constants into registers): not a
+  usable stand-in at that size.
 - **Equal-width two-memory compares fold the later load** (medium, r85d): `F == P` with both int loads becomes
   `cmp [F],r` when P was loaded first and `cmp r,[P]` when F was; isolated probes (`vc6alloc/probes/s_cmpfold.spec`) fold neither
   (`mov; mov; cmp r,r`), so the order is a context decision. propose_proto 0x00580860 needs P first at
