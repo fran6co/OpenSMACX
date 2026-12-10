@@ -8119,11 +8119,11 @@ L_576a95:
                         if (!on_map(ax, ay)) continue;
                         if (is_ocean(ax, ay)) continue;
                         int bx = xrange(tx - RadiusOffsetX[spot]);
-                        int by = ty - RadiusOffsetY[spot];
-                        if (!on_map(bx, by)) continue;
-                        if (is_ocean(bx, by)) continue;
+                        garrison = ty - RadiusOffsetY[spot];
+                        if (!on_map(bx, garrison)) continue;
+                        if (is_ocean(bx, garrison)) continue;
                         int ar = region_at(ax, ay);
-                        int br = region_at(bx, by);
+                        int br = region_at(bx, garrison);
                         if (PlayersData[faction_id].region_total_bases[ar] <= 1) continue;
                         if (PlayersData[faction_id].region_total_bases[br] > 1) continue;
                         for (owner = 1; owner < 8; owner++) {
@@ -8759,9 +8759,9 @@ L_578b34:
             }
             {
                 // As at 0x56F522: `[ebx+eax+K]` twice (0x578CDB, 0x578CE5).
-                int here = region_at(tx, ty);
-                if (PlayersData[faction_id].region_total_bases[here]
-                    && PlayersData[faction_id].region_base_plan[here] != 2
+                home_base = region_at(tx, ty);
+                if (PlayersData[faction_id].region_total_bases[home_base]
+                    && PlayersData[faction_id].region_base_plan[home_base] != 2
                     && !triad)
                     continue;
             }
