@@ -13645,6 +13645,51 @@ kept store as a missing read:
   map_loc/BIT_FOREST, `!= 0`, on_map, nested/continue guards, non-const ny
   and ny-first all keep the dword test (1238-1272).
 
+### 4.0zk2 A load CSE re-read from memory: count the registers held through it (sg r108, 2026-12-10)
+
+Symptom: the image loads a field once into a register and tests it twice
+(`mov ecx,[eax+4]; test cl,0x40 ... test cl,0x30`). Ours tests memory each
+time (`test byte ptr [eax+4],0x40`, then `mov cl,byte ptr [eax+4]`).
+sub_5cc940 0x5CCED2 is the measured case.
+
+- **It is not the global CSE.** hooktrace with the BACKEND 104.25 hooks
+  gives the same records and the same pass-2 deletions on both sides.
+- **The web is cut.** The load-CSE web exists and survives the drop pass
+  (tmp4ba#4e: 4 references, benefit 8, priority 40). In pass 2 the colouring
+  walk of a higher-priority web (the descriptor pointer, tmp48d#41) reaches
+  demand = 6 at the row-address add in both arms (step2 `gates`). The web is
+  cut there, and the cut pieces re-read the field from memory (BACKEND 75.13).
+- **Why demand reaches 6.** Every tuple of that block counts one more than
+  in a variant that empties the other switch cases. The extra one is `_pitch`.
+  It is referenced in every case (39 references, priority 207), so it is
+  served in pass 1 and holds ebx through the region. In the variant it is
+  still unserved, so it does not count: the walk sees 5 and the web is not
+  cut (served whole to ecx, as in the image).
+  - Measured: in that variant, adding `sub_5d4020(runtime, surface,
+    alternate, (int)pitch)` to each emptied case brings the memory test back.
+    The same calls with `0` instead of `pitch` keep the dword CSE.
+  - Demand counts the registers held by already served webs live at the
+    tuple plus the tuple's own operands. Unserved webs that are only live
+    through the block do not count.
+- **Diagnostic.**
+  - Check `reginverse --region`: ours has no piece over the uses.
+  - In `step2.py trace` `gates`, look at the served webs live in that block
+    and at the walk that reaches demand = 6 there.
+  - A cause like this is upstream of the whole serving order, so spellings
+    at the site do not move it.
+- **Not the cause:**
+  - a cap on candidates or webs (the web is a normal candidate);
+  - a join with an earlier web of the same CSE (that web is separate);
+  - the 32-member-location cap of 100.36 (removing 8 locations is neutral).
+- **The same walk-cut rule covers polygon's y (BACKEND 75.13/102.10).** A
+  walk cuts only webs that are still unserved. In ours (step2 trace) y
+  `tmp15b#1f` is served fourth, to ecx, before any walk reaches 6 at b11.
+  The first walk to split is maximum_y's, at serve 9. So the image needs y
+  served after a walk that saturates b11, which is 75.13's "lower-priority
+  y". order_veh's faction_bit (sk r21c) has the image re-read and ours keep
+  the web; it has not been traced yet. Check the serve index of the web
+  against the first walk that reaches 6 in its blocks.
+
 ### 4.0zu Merged masks, and expressions written out at each use (w4 r48-r51, 2026-12-03)
 
 **Merged masks.** VC6 merges consecutive masked equalities on the same two operands,
