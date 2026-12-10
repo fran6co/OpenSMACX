@@ -3277,8 +3277,10 @@ L_4ff11f:
         // 0x4FF2CE) as a value and indexes Facility by it (esi*48 at 0x4FF319);
         // Mac 0x1FFA40 holds it in r24 the same way. A folded `base_id + 70` index
         // costs 160 rows. The three cost reads use it too (`imul r, [esi + cost]` at
-        // 0x4FF94A, 0x4FF9AD, 0x4FFAB8); l_50, l_d8 and the base_claimed / queue
-        // ids recompute base_id + 70 from [ebp+8] and stay folded.
+        // 0x4FF94A, 0x4FF9AD, 0x4FFAB8). The negated project ids are `-fac_id`: VC6
+        // rematerializes fac_id from [ebp+8] (`add/lea +0x46; neg`, 0x4FFB09, 0x4FFDB4,
+        // 0x4FFE34) where `-(base_id + 70)` folds to `-70 - base_id` and is CSE'd into
+        // one reloaded temp; Mac 0x200138 `neg r23, r24` negates fac_id too.
         fac_id = base_id + FacilitySPStart;
         if (!facility_avail(fac_id, l_8, BaseIDCurrentSelected, 0)) {
             continue;
@@ -3454,7 +3456,7 @@ L_4ff11f:
         // The project score is an l_ac web (image [ebp-0xac]: 0x4FFA96, 0x4FFD60)
         // and the project id an l_d8 web ([ebp-0xd8]: 0x4FFCC2, 0x4FFD08).
         l_ac = score * weight * 32;
-        l_50 = -(base_id + FacilitySPStart);
+        l_50 = -fac_id;
         {
             int lost = base_lose_minerals(BaseIDCurrentSelected, l_50);
             if (lost > 0
@@ -3495,7 +3497,7 @@ L_4ff11f:
         for (i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) {
             if (Bases[i].faction_id_current == l_8
                 && i != BaseIDCurrentSelected
-                && Bases[i].queue_production_id[0] == -(base_id + FacilitySPStart)) {
+                && Bases[i].queue_production_id[0] == -fac_id) {
                 if (region_at(Bases[i].x, Bases[i].y) != l_10) {
                     goto L_4ffe94;
                 }
@@ -3568,7 +3570,7 @@ L_4ff11f:
                     if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
                         || (BaseCurrent->governor & 0x40000)) {
                         if (out_score
-                            && base_claimed(-(base_id + FacilitySPStart), weight, l_64, l_3c, l_40, l_30)) {
+                            && base_claimed(-fac_id, weight, l_64, l_3c, l_40, l_30)) {
                             s = weight + 100000;
                         }
                         a_130[j] = -l_d8;
@@ -3584,7 +3586,7 @@ L_4ff11f:
                 if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
                     || (BaseCurrent->governor & 0x40000)) {
                     if (out_score
-                        && base_claimed(-(base_id + FacilitySPStart), weight, l_64, l_3c, l_40, l_30)) {
+                        && base_claimed(-fac_id, weight, l_64, l_3c, l_40, l_30)) {
                         s = weight + 100000;
                     }
                     if (s < a_114[j]) {
