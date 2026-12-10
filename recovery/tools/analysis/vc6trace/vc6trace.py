@@ -319,6 +319,7 @@ def report(ev, show_refs):
         elif name == 'swin': sched.append(collections.OrderedDict())
         elif name == 'srdy' and sched and v[0] not in sched[-1]:
             v = [x if isinstance(x, int) else 0 for x in v[:5]]   # an unreadable word logs as text (goody_box, ef r87)
+            v = v + [0] * (5 - len(v))   # a short srdy event (battle_fight b244, gt2 r50)
             sched[-1][v[0]] = ((v[2] or 0) >> 16, v[4] or 0, (v[2] or 0) & 0xffff, v[1] or 0, v[3] or 0)
         elif name in ('sjoin', 'snew'): members.append((v[1], v[0], name == 'snew'))
         elif name == 'stkref':
