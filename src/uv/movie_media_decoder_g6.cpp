@@ -84,21 +84,27 @@ int __fastcall sub_5d3980(MediaRuntime *runtime, unsigned char *packet) {
     // the top, after p, or in a block scope (76). No p at all, with
     // read16(packet + N): 90.
     int flagOK = 1;
-    const unsigned char *p = packet;
+    // One cursor per read (em r26): one shared p counts 12 and founds the first
+    // slot ahead of flagOK. Four cursors of count 3 give the image's walk
+    // (flagOK -4, cursors -8, component -0xc, ...); slotpack need 1 inversion ->
+    // 0. Left: raw_count counts 5 where the image walk needs <= 3. Splitting the
+    // shift into its own local, or writing raw_count * 16 at each use, drops the
+    // image's store of the shifted value at 0x5D3C33 and a block (rung 4).
+    const unsigned char *p0 = packet;
     unsigned char *const previous_frame = runtime->owned_heap_63c;
     runtime->owned_heap_63c = runtime->owned_heap_638;
     runtime->owned_heap_638 = previous_frame;
 
-    const DWORD motion_count = movie_packet_read16(p);
+    const DWORD motion_count = movie_packet_read16(p0);
     runtime->decoder_packet_value_620 = motion_count;
-    p = packet + 2;
-    DWORD raw_count = movie_packet_read16(p);
+    const unsigned char *p2 = packet + 2;
+    DWORD raw_count = movie_packet_read16(p2);
     runtime->decoder_packet_value_624 = raw_count;
-    p = packet + 4;
-    const DWORD packed_count = movie_packet_read16(p);
+    const unsigned char *p4 = packet + 4;
+    const DWORD packed_count = movie_packet_read16(p4);
     runtime->decoder_packet_value_628 = packed_count;
-    p = packet + 6;
-    const DWORD index_width = movie_packet_read16(p);
+    const unsigned char *p6 = packet + 6;
+    const DWORD index_width = movie_packet_read16(p6);
     runtime->decoder_packet_value_62c = index_width;
 
     if (motion_count != 0) {
@@ -182,8 +188,10 @@ int __fastcall sub_5d3980(MediaRuntime *runtime, unsigned char *packet) {
         if (raw_count != 0) {
             memcpy(runtime->decoded_pixel_blocks, packet, raw_count);
         }
-        bytes = packed_count * 8;
+        // packed_data before the packed size: the image stores it to its home
+        // first (0x5D3C5E, then the size at 0x5D3C61).
         const unsigned char *const packed_data = packet + raw_count;
+        bytes = packed_count * 8;
         if (bytes != 0) {
             unsigned char *block =
                 reinterpret_cast<unsigned char *>(runtime->decoded_pixel_blocks) +
