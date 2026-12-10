@@ -3135,9 +3135,10 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
         Bases[base_id].state |= BSTATE_UNK_100000;
     }
 
-    // 0x507CA4: local human odds prompts
+    // 0x507CA4: local human odds prompts. The int AND narrowed by `& 0xff` loads att_bit's
+    // byte first, then the mask byte (0x507CBC, also 0x50B81C); a byte cast of att_bit loads the mask first.
     if ((NetDaemonNet.action_mode_ & 1) && !intercepted &&
-        (static_cast<uint8_t>(att_bit) & GameDataStateStorage.fields_.lock_masks_.human_mask_) &&
+        ((att_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_) & 0xff) &&
         att_faction == ConsoleGlobal.faction_id_ && mode == 0 &&
         !Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].missile &&
         !(Vehs[veh_id].state & (VSTATE_AUTOMATED | VSTATE_EXPLORE))) {
@@ -4247,11 +4248,11 @@ L_50b203:
     // 0x50B765: the attacker survived; the vehicle in 0x9A64DC pays moves
     {
         int cur = GameDataStateStorage.fields_.vehicle_selection_follow_limit_;   // 0x9A64DC
-        if (Chassis[VehPrototypes[Vehs[cur].proto_id].chassis_id].triad == TRIAD_AIR) {
-            if (Chassis[VehPrototypes[Vehs[cur].proto_id].chassis_id].range != 1) {
-                veh_skip(cur);
-                Vehs[cur].moves_expended += Rules.move_rate_roads;   // byte add, 0x949738
-            }
+        // One && test: range == 1 falls to the sea test (0x50B7A2 -> 0x50B7C2), not past it.
+        if (Chassis[VehPrototypes[Vehs[cur].proto_id].chassis_id].triad == TRIAD_AIR
+            && Chassis[VehPrototypes[Vehs[cur].proto_id].chassis_id].range != 1) {
+            veh_skip(cur);
+            Vehs[cur].moves_expended += Rules.move_rate_roads;   // byte add, 0x949738
         } else if (Chassis[VehPrototypes[Vehs[cur].proto_id].chassis_id].triad == TRIAD_SEA) {
             veh_skip(cur);
             Vehs[cur].moves_expended += Rules.move_rate_roads;
@@ -4263,7 +4264,7 @@ L_50b203:
             result = 0;
         }
         // 0x50B81C
-        if (!(static_cast<uint8_t>(att_bit) & GameDataStateStorage.fields_.lock_masks_.human_mask_) &&
+        if (!((att_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_) & 0xff) &&
             base_id >= 0 && veh_who(target_x, target_y) < 0) {
             int c = VehPrototypes[Vehs[cur].proto_id].chassis_id;
             if (Chassis[c].triad == TRIAD_AIR && Chassis[c].range != 0
