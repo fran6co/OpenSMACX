@@ -3500,6 +3500,23 @@ value at its listing register); "choice" = values with two or three free registe
   CSE'd row is a symbol question (named local vs expression, which variable) before a register one.
   Not settled by it: tech_achieved's other row (`[edi+edx]` vs ours `[edx+edi]`, proto_id_active[slot_id]):
   slot_id renamed (other/tile_id/base_id), declared outside the loop, `j + fS`, `64*f + j`, const: all 1 row.
+- **`a - b + c`: which positive term heads the chain is BACKEND 158's operand key, not the spelling** (high, sg
+  2026-12-10, probe `vc6alloc/probes/s_reassoc.spec`, `vc6trace/cmord.py`). Every reordering, bracketing or naming
+  of `top - b + vy` compiles to the same code; the subtraction is grouped with the highest-keyed positive term
+  and that group becomes the two-address destination (`sub r_x,b; add r_x,y`). Keys, highest first: a term whose
+  value occurs only here stays a sub-expression (tree temporary, 0x01......) and heads; a memory read with no
+  earlier occurrence in the function is a fresh load (0x2xxxx) and heads next; a value that occurs again (a named
+  local, a scalarised struct field, a CSE'd member read, even one whose CSE was killed by a store, since value
+  numbers are reused function-wide) is a leaf ordered by its number: symbols n*32 (later-declared first), value
+  numbers (n << 6) mod 0x10000 (later first occurrence first, n mod 1024). Measured consequences: `top` used once
+  heads (`top = rows + b - 1` used once is even substituted and refolded to `rows + vy - 1`, no `sub`); `top`
+  used again (a later call argument, a struct copy of the field, a store) is a leaf and loses to a CSE'd `vy`
+  whose number is higher; a spill of top changes nothing (decided before allocation). Lever: when the image
+  groups the subtraction with the other term, look for a numbering fact (where each value first occurs, how many
+  symbols precede it) or a single-use fact, not an operand order. MapWin::draw_map vertical arm 1 (0x46A756):
+  cmord shows ours `add ecx,edx` = [tree temp (view_y - old_y), key 0x103e8e9] + [symbol #19 rect.top, key
+  0x10320]: view_y's value number outranks rect.top's symbol key; the image groups with rect.top (`sub edx,ebx;
+  add edx,edi`). No source form found yet.
 - **Equal-width two-memory compares fold the later load** (medium, r85d): `F == P` with both int loads becomes
   `cmp [F],r` when P was loaded first and `cmp r,[P]` when F was; isolated probes (`vc6alloc/probes/s_cmpfold.spec`) fold neither
   (`mov; mov; cmp r,r`), so the order is a context decision. propose_proto 0x00580860 needs P first at
