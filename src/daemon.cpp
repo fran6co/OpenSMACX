@@ -4740,12 +4740,10 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         log_say("From Client: ACKNOWLEDGE", who, packet->payload_10_, 0);
         int idx = packet->payload_10_;
         who_2_idx(idx);
-        // WORKAROUND(decl): a named copy of `who` for the inlined ack. Without it, dropping the 0x8240
-        // case's `first` local (which makes that site exact: payload_14_ shifted first, 0x537CE9) moves
-        // the inlined find_owner_slot loop's mask into cl (the image re-reads it per record, 0x535E20)
-        // and the ack compare's dl/cl (0x535E74); with it both match (fe 48 -> 43).
-        int sender = who;
-        deletion_list_.ack(packet->sequence_, sender);  // inlined (same TU), with find_owner_slot
+        // The inlined find_owner_slot loop's mask read (0x535E20) and the ack compare's dl/cl
+        // (0x535E74) follow the unit's symbol counter (count-sensitive canary). The former
+        // `int sender = who;` stand-in is dropped with the SLOWPOKE copy's own counter (gt2 r55).
+        deletion_list_.ack(packet->sequence_, who);  // inlined (same TU), with find_owner_slot
         PlayerLock &record = locks_.records_[idx];
         if (!record.active()) {
             break;
@@ -4872,9 +4870,9 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
                 parse_says(0, get_title(next_faction), -1, -1);
                 parse_says(1, get_name(next_faction), -1, -1);
                 parse_says(2, get_noun(next_faction), -1, -1);
-                for (slot = 1; slot <= player_count_; slot++) {
-                    if (process_slots_[slot].state_.identity_ == next_faction) {
-                        parse_says(3, process_slots_[slot].name_, -1, -1);
+                for (int named_slot = 1; named_slot <= player_count_; named_slot++) {
+                    if (process_slots_[named_slot].state_.identity_ == next_faction) {
+                        parse_says(3, process_slots_[named_slot].name_, -1, -1);
                     }
                 }
                 NetMsgPrimary.pop("SLOWPOKE", 5000, 0, 0);

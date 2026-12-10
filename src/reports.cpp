@@ -2384,15 +2384,14 @@ void ReportWin::draw_labs() {
                     }
                     if (!datalink) {
                         strcat(StringTemp, table_text(Weapon[v_4].name));
-                        TechnologyHelpEntryKind = 0x63;
                     } else {
                         DatalinkMain.construct_id(id, 6, v_4);
                         LPSTR name = StringTable.get(Weapon[v_4].name);
                         help_create_link(StringTemp, name, id);
-                        TechnologyHelpEntryKind = 0x63;
                     }
-                    // gt2 r105: the kind store sits at the end of both link arms
-                    // (slot rung 10 -> 8 changed slots).
+                    // One kind store after the link arms, as the image's single
+                    // store at 0x49A7CD (the per-arm pair compiled to two).
+                    TechnologyHelpEntryKind = 0x63;
                     TechnologyHelpEntryName = Weapon[v_4].name;
                     space();
                     paren_on();

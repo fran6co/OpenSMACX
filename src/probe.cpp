@@ -441,6 +441,7 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
     int ksw0 = 0; int ksw1 = 0; int ksw2 = 0; int ksw3 = 0; int ksw4 = 0; int ksw5 = 0; int ksw6 = 0; int ksw7 = 0; int ksw8 = 0; int ksw9 = 0; int ksw10 = 0;
     int local_58 = 0;
     int local_4c = 0;
+    int hq;
     int is_alien = 0;
     int local_64 = -1;
     int faction = Vehs[veh_id].faction_id;
@@ -1056,7 +1057,7 @@ L_59fb64:
                 }
                 int weap = weap_strat(VehPrototypes[Vehs[veh_id_tgt].proto_id].weapon_id, faction);
                 int arm = arm_strat(VehPrototypes[Vehs[veh_id_tgt].proto_id].armor_id, faction);
-                morale = Chassis[VehPrototypes[Vehs[veh_id_tgt].proto_id].chassis_id].speed;
+                int speed = Chassis[VehPrototypes[Vehs[veh_id_tgt].proto_id].chassis_id].speed;
                 int region = region_at(Vehs[veh_id_tgt].x, Vehs[veh_id_tgt].y);
                 if (PlayersData[faction].region_total_bases[region]) {
                     if (PlayersData[faction_tgt].region_force_rating[region]
@@ -1075,7 +1076,7 @@ L_59fb64:
                 if (arm > PlayersData[faction].best_armor_value) {
                     score /= 2;
                 }
-                if (morale > PlayersData[faction].best_land_speed) {
+                if (speed > PlayersData[faction].best_land_speed) {
                     score = score * 2 / 3;
                 }
                 if (has_treaty(faction, faction_tgt, DTREATY_TREATY)) {
@@ -1302,8 +1303,8 @@ L_5a2571:
                 if (local_4c) {
                     goto L_59fb64;
                 }
-                local_4c = has_fac(FAC_HEADQUARTERS, base_id, 0);
-                if (local_4c) {
+                hq = has_fac(FAC_HEADQUARTERS, base_id, 0);
+                if (hq) {
                     if (action != 1
                         && PlayersData[faction_tgt].tech_accumulated
                             >= PlayersData[faction_tgt].tech_cost / 2
@@ -1314,8 +1315,8 @@ L_5a2571:
                     }
                     if (ExpansionEnabled && !IsMultiplayerNet) {
                         found_mon = 0;
-                        local_4c = has_fac(FAC_HEADQUARTERS, base_id, 0);
-                        if (local_4c) {
+                        hq = has_fac(FAC_HEADQUARTERS, base_id, 0);
+                        if (hq) {
                             // records_[15 + 6] runs one past the declared array (image does)
                             for (int i = 0; i < 7; i++) {
                                 if (FactionMonuments[faction_tgt].records_[i + 15].achieved_
@@ -1332,8 +1333,7 @@ L_5a2571:
                             }
                             if (found_mon) {
                                 action = 8;
-                                local_4c = 1;
-                                goto L_59fb64;
+                                goto L_5a2aa4;
                             }
                         }
                     }
@@ -1464,17 +1464,18 @@ L_5a2dcd:
     }
     {
         int bonus;
+        int veh_morale;
         if ((action + 1) != 0) {
             bonus = has_fac(0x22, base_id, 0) ? 2 : 0;
         } else {
             bonus = 0;
         }
         if (morale_veh(veh_id, 1, 0) < 1) {
-            morale = 1;
+            veh_morale = 1;
         } else {
-            morale = morale_veh(veh_id, 1, 0);
+            veh_morale = morale_veh(veh_id, 1, 0);
         }
-        if ((int)rnd(morale / 2
+        if ((int)rnd(veh_morale / 2
                 - range(PlayersData[faction_tgt].soc_effect_active.values_[SocialEffect::PROBE]
                         + bonus, -2, 0) + 1, "PROBEBUST") < diff_modifier) {
             if (!ProbeHasAlgoEnhancement || ProbeTargetHasHSA || (probe_time() & 1)) {
@@ -1980,10 +1981,10 @@ L_5a2dcd:
                                 Vehs[veh_id_tgt].proto_id = (int16_t)new_proto;
                             }
                         }
+                        PlayersData[faction].proto_id_active[Vehs[veh_id_tgt].proto_id]++;
                         Vehs[veh_id_tgt].faction_id = (uint8_t)faction;
                         Vehs[veh_id_tgt].home_base_id = (int16_t)base_id;
                         Vehs[veh_id_tgt].moves_expended = 0;
-                        PlayersData[faction].proto_id_active[Vehs[veh_id_tgt].proto_id]++;
                         if (Chassis[VehPrototypes[Vehs[veh_id_tgt].proto_id].chassis_id].range) {
                             Vehs[veh_id_tgt].terraforming_turns = 0;
                         }
