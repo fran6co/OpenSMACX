@@ -13784,6 +13784,23 @@ merges, does. So does an existing accessor applied to it.
 - **Reused variables can be recovery bugs.** enemy_move's ring scan reused the loop
   counter `j` as a y temp, so the loop ran once instead of nine times. The image keeps
   a separate counter. Check the image before treating any variable reuse as original.
+- **One home per symbol (nm4, b249).** VC6 gives each source symbol exactly one frame
+  home; dead parameter homes are reused by packed locals (battle_fight: has_fac's mask
+  and rx share odds_out's +0x20). A merged variable whose own store and reload rows sit
+  in two image homes is a wrong merge, even when every line site-checks (the masked
+  site check ignores slots). Gate every reuse or merge with
+  `.opensmacx/work/nm4/reuse/homes.py` (or cm's `r10/homes2.py`); rows the image keeps in
+  registers give no evidence. Four b240 merges and b241's captor>round_div failed it.
+- **Store tail merge (sk r42).** A single store after an if/else join is usually VC6's
+  post-allocation merge of identical per-arm stores, not a value held across the arms.
+  It only forms when both arms leave the value in the same scratch register. If one arm
+  is a round-robin step off, name the value that the image treats as a candidate
+  (probe: `char *name = ...; strcat(dst, name);`).
+- **Shared expressions.** Spelling two sites the same lets VC6 CSE them, as in the image;
+  a temp stand-in can block it (enemy_move statecse, b245).
+- **Loop-invariant hoist (sg controls).** VC6 always hoists `var*4` into the preheader.
+  Whether the hoisted temp keeps a register against the loop bound is an allocation
+  tie that one extra value live across the loop tips (gen_terrain_poly).
 - **Single-field volatile reads** (standin.py `--axes G`) help only where the image
   really loads that field separately (calculate_dimensions, draw_map). They paid off on
   2 of 24 register-rung functions.
