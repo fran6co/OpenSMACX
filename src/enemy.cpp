@@ -7958,8 +7958,10 @@ L_575b27:
                     m = 1;
                     for (other_id = veh_top(veh_id); other_id >= 0;
                          other_id = veh_down(other_id)) {
-                        if (Vehs[other_id].home_base_id >= 0
-                            && region_at(Bases[Vehs[other_id].home_base_id].x, Bases[Vehs[other_id].home_base_id].y) == r) {
+                        // Local inferred from the image: it sign-extends before the test (movsx; test ecx,ecx at 0x576136).
+                        int other_home = Vehs[other_id].home_base_id;
+                        if (other_home >= 0
+                            && region_at(Bases[other_home].x, Bases[other_home].y) == r) {
                             m = 0;
                         }
                     }
