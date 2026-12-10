@@ -3129,8 +3129,10 @@ void BaseWin::draw_expenses(int update_mode) {
         return;
     }
     font.init(DefaultFontFace, 12, 1);
-    saved_clip = Buffer::rect1_;
+    // Mac order (clip, then saved_clip); the image copies production_outer_rect_
+    // first too (0x412B1B, then Buffer::rect1_ at 0x412B43).
     clip = production_outer_rect_;
+    saved_clip = Buffer::rect1_;
     Buffer::set_clip(&clip);
     box.left = 23;
     box.top = 0;
