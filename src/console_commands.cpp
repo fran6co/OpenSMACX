@@ -2286,12 +2286,7 @@ static int go_to_budget_probe(int x) {
     return x;
 }
 
-// WORKAROUND(inline): the Triad name passed to parse_say in go_to's -1 arm is a register
-// candidate in the image (truth.py rot: round-robin picks one step off at 0x4D63AC), i.e. a named
-// local or an inline wrapper's parameter, not an argument temporary. Which wrapper is unknown;
-// this one-site twin names it (nm3 r7: fe 23 -> 7, fixes the [ebp-0x14] reload order and the
-// -2 arm's faction pick too).
-inline void parse_say_tw(LPSTR s) { parse_say(0, s, -1, -1); }
+void __cdecl say_base(LPSTR base_str, int base_id);  // WORKAROUND(decl): unit-counter residue for Console::go_to (the slot of the removed parse_say_tw twin; without it 3 -> 5 rows)
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x004D61A0 0x004D7B3C 0x004D7B5C 0x004D6E48
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x004D61A0 0x004D7B5C 0x004D7BE0 0x004D6E42
 // ORIGINAL: 0x004D61A0 ?go_to@Console@@QAEXHHH@Z 0x004D61A0-0x004D7B3C;0x0065AD6A-0x0065AFD2
@@ -2345,9 +2340,9 @@ void Console::go_to(int subject, int order, int grouped) {
     int centre_y;
     int ids[512];
     int scores[512];
-    // WORKAROUND(decl): dead self-assignment, no code: numbers source_x's web early, which
+    // WORKAROUND(decl): dead self-assignment, no code: numbers source_y's web early, which
     // gives the image's esi/edi edge-reload order at 0x4D63CE.
-    source_x = source_x;
+    source_y = source_y;
     GoToPreviewActive = 1;
     if (order == -1) {
         base_id = subject;
@@ -2367,10 +2362,15 @@ void Console::go_to(int subject, int order, int grouped) {
         popup.start("DESTTRIAD", 0x40);
         for (int i = 0; i < MaxTriadNum; i++) {
             ::clear();
-            says(table_text(Triad[i]));
+            // WORKAROUND(inline): says() written out as strcat. The say_base argument is a named candidate in the image (first fit eax at
+            // 0x4D6352), and the loop body keeps the candidate count that says(table_text(..))
+            // gives: strcat written out drops says()'s inline parameter. One more candidate
+            // here lifts i over the Bases pointer (n_b 14 -> 15: i 127 -> 135 against 134).
+            strcat(StringTemp, table_text(Triad[i]));
             space();
             paren_on();
-            say_base(StringTemp, Bases[base_id].auto_forward_slots[i]);
+            int forward_id = Bases[base_id].auto_forward_slots[i];
+            say_base(StringTemp, forward_id);
             paren_off();
             popup.item(StringTemp, i);
         }
@@ -2378,7 +2378,7 @@ void Console::go_to(int subject, int order, int grouped) {
         if (triad < 0) {
             goto finish;
         }
-        parse_say_tw(Triad[triad]);
+        parse_say(0, Triad[triad], -1, -1);
         parse_says(1, Bases[base_id].name_string, -1, -1);
     } else if (order == -2) {
         source_x = ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_];
@@ -3220,8 +3220,8 @@ void Console::explore(int veh_id) {
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d8fa0.cpp", "source:src/alpha.h", "pinned:0x004D8FF4 dword value 3 store before supply_options at 0x004D8FFE", "source:src/netdaemon.h:flat member action_mode_ at NetDaemon+0x1B74", "source:src/console.cpp:supply_options reads the same source-owned action flags"], "reason": "Seed 004d8fa0 identifies the Console convoy order and lock lifecycle; typed Veh, Base and RulesResource records replace receiver and table offsets. The resource label run at 0x0094615C is Resource[0].name_plural, with the singular member selected for a yield of one. The original pre-panel dword value 3 write at 0x004D8FF4 targets the already-owned NetDaemonNet.action_mode_, whose singleton-relative offset 0x1B74 identifies 0x0093E904. Preserve that write before supply_options without adding duplicate storage or claiming full matching/acceptance."}
 // Original convoy pushes at 004D9057/004D911D select distinct writable strings.
 // Current NUL-terminated literals have separate complete COMDATs, not lifetime proof.
-// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG63949 0x004D8FA0
-// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG63957 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG63950 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG63958 0x004D8FA0
 void Console::convoy(int veh_id) {
     if (NetDaemonNet.lock_veh(&veh_id, 0, -1, -1, 0) != 0) {
         return;
@@ -3469,10 +3469,10 @@ void Console::assemble() { // 0x004D95F0
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004D9970 ?editor_on@Console@@QAEXXZ 0x004D9970-0x004D9AC5 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d9970.cpp: original identity and complete spans", "source:src/console.h: Console owner declarations and layout", "source:src/console.cpp: coupled navigation, selection and lifecycle caller relationships"], "reason": "The original Console operation is expressed by the corresponding real Console owner definition, using its recovered members and source-owned callees rather than the retained seed scaffold."}
-// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG64079 0x004D999D
-// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG64081 0x004D99B4
-// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG64084 0x004D99F9
-// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG64086 0x004D9A11
+// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG64080 0x004D999D
+// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG64082 0x004D99B4
+// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG64085 0x004D99F9
+// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG64087 0x004D9A11
 void Console::editor_on() {
     if ((IsMultiplayerNet || IsMultiplayerPBEM) &&
         !(GameDataStateStorage.fields_.game_state_ & 0x61) &&
@@ -6525,8 +6525,8 @@ static inline void natural_budget_probe(int x) {
 // ORIGINAL: 0x004E14D0 ?editor_natural@Console@@QAEXH@Z 0x004E14D0-0x004E1E99;0x0065C38C-0x0065C564 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004e14d0.cpp records the original entry and full body/unwind spans; retained seed is not accepted source structure.", "Task console-scenario-owner-wave and its native grants authorize the thirteen owner methods, typed persistent editor state, existing Popup item sorting, and genuine technology-bit storage. Original instructions resolve callee argument roles and field ownership; dual configured compiler trials and host controls are diagnostics, not acceptance."], "reason": "Recover the selected scenario-editor operation in its existing typed Console owner, retaining its original spans, seed provenance and historical obligations."}
 // TRIED: `Popup popup;` RAII local with explicit business logic (world_* feature placement switch for a1!=0; landmark search/removal for a1==0, edx==7 vs the second switch->bit-index path) converging on popup.close(); diverges at instr #0 (alloca-probe prologue). RETURN TYPE: the 1/2/3/4/5 values set by the second jump table (0x4E18D2) are consumed immediately as an array index into 0x66F8C4 (never reach `ret` in EAX) - void stands, not a status return.
-// RECOVERY_LITERAL: v1 0x00689180 0x00689189 $SG65002 0x004E14D0
-// RECOVERY_LITERAL: v1 0x0068918C 0x00689197 $SG65003 0x004E14D0
+// RECOVERY_LITERAL: v1 0x00689180 0x00689189 $SG65003 0x004E14D0
+// RECOVERY_LITERAL: v1 0x0068918C 0x00689197 $SG65004 0x004E14D0
 void Console::editor_natural(int place) {
     Popup popup;
     auto_undo();
