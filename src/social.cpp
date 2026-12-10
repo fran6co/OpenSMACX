@@ -447,6 +447,25 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
     // Four models for each of the four categories: 4^4 combinations.
     // A shift, like the best_combo >>= 2 decode below: `*= 4` gives the
     // counter ecx and combo_count eax; the image (0x5B4831) has the reverse.
+    // WORKAROUND(decl): value-number pad (sk r25, BACKEND 158 key sort). The second
+    // inline social_upheaval (L893 site) builds its cube on a copy of change_count in
+    // the image (0x5B5356 `mov ecx,eax`), which needs the difficulty ternary's value
+    // number shifted +21..+502 (cmord: 0x3eb vs change_count's symbol key 0x7880).
+    // The original evidently numbers more values before this point; which ones is
+    // unknown. 30..200 dead terms here all give 3 rows (5..25 and 300 do not).
+    int vn_pad =
+        faction_id * 3 + faction_id * 4 + faction_id * 5 + faction_id * 6 + faction_id * 7 + faction_id * 8 +
+        faction_id * 9 + faction_id * 10 + faction_id * 11 + faction_id * 12 + faction_id * 13 +
+        faction_id * 14 + faction_id * 15 + faction_id * 16 + faction_id * 17 + faction_id * 18 +
+        faction_id * 19 + faction_id * 20 + faction_id * 21 + faction_id * 22 + faction_id * 23 +
+        faction_id * 24 + faction_id * 25 + faction_id * 26 + faction_id * 27 + faction_id * 28 +
+        faction_id * 29 + faction_id * 30 + faction_id * 31 + faction_id * 32 + faction_id * 33 +
+        faction_id * 34 + faction_id * 35 + faction_id * 36 + faction_id * 37 + faction_id * 38 +
+        faction_id * 39 + faction_id * 40 + faction_id * 41 + faction_id * 42 + faction_id * 43 +
+        faction_id * 44 + faction_id * 45 + faction_id * 46 + faction_id * 47 + faction_id * 48 +
+        faction_id * 49 + faction_id * 50 + faction_id * 51 + faction_id * 52 + faction_id * 53 +
+        faction_id * 54 + faction_id * 55 + faction_id * 56 + faction_id * 57 + faction_id * 58 +
+        faction_id * 59 + faction_id * 60 + faction_id * 61 + faction_id * 62;
     int combo_count = MaxSocialModelNum;
     for (int i = 1; i < MaxSocialCatNum; i++) {
         combo_count <<= 2;

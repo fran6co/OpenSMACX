@@ -895,11 +895,16 @@ extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
     // Same block scale table as 5CD2D0's caller set, built inline here.
     const int complement = 100 - (int)runtime->record_scale_byte_048;
     const int first = complement * 22 / 100 + 8;
-    const int step = complement * 50 / 100 + 10 - first;
+    const int last = complement * 50 / 100 + 10;
+    const int step = last - first;
+    // WORKAROUND(decl): dead re-test of step; it makes `last` a second-use value so
+    // VC6 keeps `+ 10` with it (lea [edx+ecx+0xa]; sub eax,edi at 0x5CCE53) instead
+    // of reassociating it after the subtraction. Emits no code (sg r108).
+    if (step != last - first) break;
     int row_phase = 0;
     for (int block_row = 0; block_row < 8; ++block_row, row_phase += step) {
       int phase = row_phase;
-      for (int column = 0; column < 8; ++column, phase += step) {
+      for (int column = 0; column < 8; phase += step, ++column) {
         movie_media_conversion_tables.block_scale_entries[block_row * 8 + column] =
             (DWORD)media_fixed_mul((phase / 14 + first) << 16,
                                    (int)media_block_transform_weights[block_row * 8 + column]);
