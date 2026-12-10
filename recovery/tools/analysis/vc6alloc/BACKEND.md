@@ -3215,6 +3215,8 @@ be a sub-expression at that tuple (label >= 1), i.e. the image does not test the
 Tried: the mask through a separate extern struct (136 rows: other sites move) and through a flattened
 union field (still 2 rows).
 
+Superseded for the site itself by §104.35: the key sort puts the mask first in the image too (cmord: global 0x207fa vs value number 0xabc), and the 0x4D0D11 order is set later by the spill order of the two reload pieces (recycled ids bit 0x85 < mask 0xaf), not by a sub-expression operand (sg r19, 2026-12-10).
+
 **The hash part of the key (0x10709518, read).** Dispatch on the operand kind (byte +8, table 0x1070a1c0 /
 0x1070a1a0); all results are taken mod 0x10000, and `fold(v) = (v >> 16) ^ (v & 0xffff)`:
 - kinds 1-3, 22-31 (a symbol): `fold(n)` with n = symbol+0x1c, then `((h & 0x7ff) << 5) ^ (h >> 11)`

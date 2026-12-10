@@ -3328,98 +3328,99 @@ L_50835D:
         // sweep without storing (the stored value would be the same -1).
         // 0x508A0D: the step is inlined veh_down ([ebp-0x18] is the walker)
         for (def_id = veh_top(def_id); def_id >= 0; def_id = veh_down(def_id)) {
-            // 0x508550 ([ebp-0x08] rebased onto def_id). The skip test wraps
-            // the body rather than `continue`: a continue guard adds a loop
-            // entry jmp over a back-edge reload that the image lacks
-            // (jcc/jmp count distance 6 -> 5).
-            if (!(get_triad(def_id) == TRIAD_AIR &&
+            // 0x508550 ([ebp-0x08] rebased onto def_id). The skip test is a
+            // `continue` guard: the image keeps def_id in esi from the loop top
+            // through the skip test into battle_compute and carries the step's
+            // esi over the back edge (0x508A17 -> 0x508550). The old wrapping
+            // `if (!(..)) { body }` split def_id there (back-edge reload and a
+            // loop-entry jmp over it; bf2 r106: rows 1165 -> 220, jmp 169 -> 166).
+            if (get_triad(def_id) == TRIAD_AIR &&
                 !has_abil(Vehs[veh_id].proto_id, ABL_AIR_SUPERIORITY) &&
                 base_id < 0 &&
-                !(bit_at(target_x, target_y) & BIT_AIRBASE))) {
-                // 0x5085CE
-                veh_skip(veh_id);
-                battle_compute(veh_id, def_id, &att_strength, &def_strength, 1);
-                int denom = range(Rules.artillery_dmg_denom * def_strength, 1, 9999999);   // ecx
-                int dmg_max = range(Rules.artillery_dmg_num * att_strength / denom + 1, 1, 999);   // esi
-                // a separate roll, copied into dmg at the loop: the image keeps the roll in edi, copies it
-                // (`mov ebx,edi` 0x50876F) and tests the roll itself for the loop entry; the Mac twin has the same
-                // copy (`mr r27,r16` 0x92984) and adds the loop variable, not the roll, to dmg_incurred
-                int roll = rnd(dmg_max, "BATTLEDAMAGE");   // edi
-                // 0x50864B .. 0x50876A: never take the unit below `keep`
-                int keep;   // esi
-                if (!(base_id < 0 && !(map_loc(target_x, target_y)->bit & BIT_BUNKER))) {
-                    // 0x508712
-                    keep = ((100 - Rules.max_pct_dmg_art_vs_unit_base_bnkr) * proto_power(def_id) + 99) / 100;
-                } else {
-                    // 0x5086A2: the same shape as the bunker arm, `(100 - pct) * power`,
-                    // with the percentage picked by triad. `mov eax,0x64` sits before the
-                    // triad branch (0x5086AA), so each arm subtracts its own percentage and
-                    // VC6 merges the two `100 -`; with `100 - (c ? a : b)` the constant is
-                    // loaded after the join, and a separate `spared` local moves the
-                    // proto offset out of ecx
-                    keep = ((get_triad(def_id) == TRIAD_LAND
-                                 ? 100 - Rules.max_pct_dmg_art_vs_units_open
-                                 : 100 - Rules.max_pct_dmg_art_vs_units_sea)
-                            * proto_power(def_id) + 99) / 100;
+                !(bit_at(target_x, target_y) & BIT_AIRBASE)) continue;
+            // 0x5085CE
+            veh_skip(veh_id);
+            battle_compute(veh_id, def_id, &att_strength, &def_strength, 1);
+            int denom = range(Rules.artillery_dmg_denom * def_strength, 1, 9999999);   // ecx
+            int dmg_max = range(Rules.artillery_dmg_num * att_strength / denom + 1, 1, 999);   // esi
+            // a separate roll, copied into dmg at the loop: the image keeps the roll in edi, copies it
+            // (`mov ebx,edi` 0x50876F) and tests the roll itself for the loop entry; the Mac twin has the same
+            // copy (`mr r27,r16` 0x92984) and adds the loop variable, not the roll, to dmg_incurred
+            int roll = rnd(dmg_max, "BATTLEDAMAGE");   // edi
+            // 0x50864B .. 0x50876A: never take the unit below `keep`
+            int keep;   // esi
+            if (!(base_id < 0 && !(map_loc(target_x, target_y)->bit & BIT_BUNKER))) {
+                // 0x508712
+                keep = ((100 - Rules.max_pct_dmg_art_vs_unit_base_bnkr) * proto_power(def_id) + 99) / 100;
+            } else {
+                // 0x5086A2: the same shape as the bunker arm, `(100 - pct) * power`,
+                // with the percentage picked by triad. `mov eax,0x64` sits before the
+                // triad branch (0x5086AA), so each arm subtracts its own percentage and
+                // VC6 merges the two `100 -`; with `100 - (c ? a : b)` the constant is
+                // loaded after the join, and a separate `spared` local moves the
+                // proto offset out of ecx
+                keep = ((get_triad(def_id) == TRIAD_LAND
+                             ? 100 - Rules.max_pct_dmg_art_vs_units_open
+                             : 100 - Rules.max_pct_dmg_art_vs_units_sea)
+                        * proto_power(def_id) + 99) / 100;
+            }
+            // 0x50876A: each arm divides; VC6 tail-merges only the division (the image's
+            // arms end in `add 0x63; mov ecx,eax; jmp`), and the Mac twin divides in both
+            // 0x50876F
+            for (dmg = roll; dmg > 0; dmg--) {
+                if (veh_health(def_id) - dmg >= keep) {   // 0x5087B5 calls range
+                    break;
                 }
-                // 0x50876A: each arm divides; VC6 tail-merges only the division (the image's
-                // arms end in `add 0x63; mov ecx,eax; jmp`), and the Mac twin divides in both
-                // 0x50876F
-                for (dmg = roll; dmg > 0; dmg--) {
-                    if (veh_health(def_id) - dmg >= keep) {   // 0x5087B5 calls range
-                        break;
-                    }
-                }
+            }
 
-                // 0x5087EC
-                if (allow_interceptor) {
-                    bombard_boomed = 0;
-                    Vehs[veh_id].visibility |= static_cast<uint8_t>(1 << def_faction);
-                    BattleDrawAttacker = veh_id;
-                    BattleDrawDefender = def_id;
-                    if (!ConsoleGlobal.focus(target_x, target_y, att_faction)) {
-                        draw_tile(src_x, src_y, 2);
-                        draw_tile(target_x, target_y, 2);
-                    }
-                    g_BattleWin.set_iface_mode();
-                    g_BattleWin.clear();
-                    ConsoleStatusWin.draw(veh_id, def_id, att_strength, def_strength, 1);
-                    ConsoleStatusWin.set_field_15D4(1);
-                    flush_input();
-                    // 0x50889E: inlined veh_down (`test; jl`, then movsx/test)
-                    if (keep == 0 || Vehs[def_id].dmg_incurred != keep || veh_down(def_id) < 0) {
-                        boom(target_x, target_y, 0);
-                        bombard_boomed = 1;
-                    }
-                }
-                // 0x5088E6
-                Vehs[def_id].dmg_incurred += static_cast<uint8_t>(dmg);
-                Vehs[def_id].state |= VSTATE_FOUGHT_THIS_TURN;
-                if (VehPrototypes[Vehs[def_id].proto_id].plan == PLAN_TERRAFORMING) {
-                    Vehs[def_id].terraforming_turns = 0;
-                }
-                if (base_id < 0) {
-                    Vehs[def_id].state |= VSTATE_ATTACKED_IN_FIELD;
-                }
-                // 0x508936
-                if (allow_interceptor) {
-                    ConsoleStatusWin.draw(veh_id, def_id, att_strength, def_strength, 1);
+            // 0x5087EC
+            if (allow_interceptor) {
+                bombard_boomed = 0;
+                Vehs[veh_id].visibility |= static_cast<uint8_t>(1 << def_faction);
+                BattleDrawAttacker = veh_id;
+                BattleDrawDefender = def_id;
+                if (!ConsoleGlobal.focus(target_x, target_y, att_faction)) {
+                    draw_tile(src_x, src_y, 2);
                     draw_tile(target_x, target_y, 2);
-                    BattleDrawAttacker = -1;
-                    BattleDrawDefender = -1;
-                    if (GameDataStateStorage.fields_.game_more_preferences_ & MPREF_ADV_PAUSE_AFTER_BATTLES) {
-                        g_BattleWin.stop_timer();
-                        popp(ScriptPopupFile, "BATTLEPAUSE", 0, "batwon_sm.pcx", 0);
-                        g_BattleWin.pulse_timer();
-                        if (ConsoleGroupAction) {
-                            GameDataStateStorage.fields_.game_more_preferences_ &= ~MPREF_ADV_PAUSE_AFTER_BATTLES;
-                            prefs_save(0);
-                        }
-                    } else if (!HIBYTE(GetAsyncKeyState(VK_SHIFT))   // 0x5089DF: xor edx,edx / mov dl,ah
-                               && !(GameDataStateStorage.fields_.game_preferences_ & PREF_ADV_FAST_BATTLE_RESOLUTION)
-                               && !IsMultiplayerNet && bombard_boomed) {
-                        clock_wait(200);
+                }
+                g_BattleWin.set_iface_mode();
+                g_BattleWin.clear();
+                ConsoleStatusWin.draw(veh_id, def_id, att_strength, def_strength, 1);
+                ConsoleStatusWin.set_field_15D4(1);
+                flush_input();
+                // 0x50889E: inlined veh_down (`test; jl`, then movsx/test)
+                if (keep == 0 || Vehs[def_id].dmg_incurred != keep || veh_down(def_id) < 0) {
+                    boom(target_x, target_y, 0);
+                    bombard_boomed = 1;
+                }
+            }
+            // 0x5088E6
+            Vehs[def_id].dmg_incurred += static_cast<uint8_t>(dmg);
+            Vehs[def_id].state |= VSTATE_FOUGHT_THIS_TURN;
+            if (VehPrototypes[Vehs[def_id].proto_id].plan == PLAN_TERRAFORMING) {
+                Vehs[def_id].terraforming_turns = 0;
+            }
+            if (base_id < 0) {
+                Vehs[def_id].state |= VSTATE_ATTACKED_IN_FIELD;
+            }
+            // 0x508936
+            if (allow_interceptor) {
+                ConsoleStatusWin.draw(veh_id, def_id, att_strength, def_strength, 1);
+                draw_tile(target_x, target_y, 2);
+                BattleDrawAttacker = -1;
+                BattleDrawDefender = -1;
+                if (GameDataStateStorage.fields_.game_more_preferences_ & MPREF_ADV_PAUSE_AFTER_BATTLES) {
+                    g_BattleWin.stop_timer();
+                    popp(ScriptPopupFile, "BATTLEPAUSE", 0, "batwon_sm.pcx", 0);
+                    g_BattleWin.pulse_timer();
+                    if (ConsoleGroupAction) {
+                        GameDataStateStorage.fields_.game_more_preferences_ &= ~MPREF_ADV_PAUSE_AFTER_BATTLES;
+                        prefs_save(0);
                     }
+                } else if (!HIBYTE(GetAsyncKeyState(VK_SHIFT))   // 0x5089DF: xor edx,edx / mov dl,ah
+                           && !(GameDataStateStorage.fields_.game_preferences_ & PREF_ADV_FAST_BATTLE_RESOLUTION)
+                           && !IsMultiplayerNet && bombard_boomed) {
+                    clock_wait(200);
                 }
             }
         }
@@ -3668,16 +3669,10 @@ L_50835D:
                     best_dir = move_charge;
                 }
             }
-            // WORKAROUND(volatile): dead out-of-line calls keep the scan's locals
-            // address-taken (addrdead lever, no code). The image writes the index back
-            // every iteration (0x509400, 0x509609) and reloads it after calls
-            // (0x5094D9), and keeps best_dir [ebp-0x74] and best_angle [ebp-0x8c] in
-            // memory; ours held all three in registers, which let best_angle and
-            // zoom_refresh pack into other slots (frame 0x130, image 0x138).
-            // move_charge is no longer address-taken (gt2 r50): with ry split out, the
-            // index takes a register through the scan, as the image's ebx does (0x509403).
-            if (0) memset(&best_dir, 0, 0);
-            if (0) memset(&best_angle, 0, 0);
+            // best_dir [ebp-0x74] and best_angle [ebp-0x8c] stay in memory without the
+            // former dead-memset stand-ins once def_id's bombard walker matches: the
+            // image packs best_dir with the damage arm's spill temp (0x50921D), which an
+            // address-taken best_dir could not share (bf2 r106: frame 0x13C -> 0x138).
             // 0x509612
             if (best_dir >= 0) {
                 // 0x509923: the defender withdraws to best_dir

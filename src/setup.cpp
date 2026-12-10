@@ -1537,7 +1537,7 @@ search:
         if (!strcmp(StringTemp, "ANGELS")) PlayersData[faction].extension_words_[PD_FLAGS_EXT] |= 8;
         if (Players[faction].rule_flags & 0x100) { PlayersData[faction].extension_words_[PD_FLAGS_EXT] |= 4; PlayersData[faction].flags |= 0x8000000; }
         if (Players[faction].rule_flags & 0x80) { PlayersData[faction].extension_words_[PD_FLAGS_EXT] |= 0x10; PlayersData[faction].flags |= 0x10000000; }
-        if (!strcmp(StringTemp, "DRONE")) PlayersData[faction].extension_words_[PD_FLAGS_EXT] = (PlayersData[faction].extension_words_[PD_FLAGS_EXT] & ~8) | 2;
+        if (!strcmp(StringTemp, "DRONE")) { PlayersData[faction].extension_words_[PD_FLAGS_EXT] |= 2; PlayersData[faction].extension_words_[PD_FLAGS_EXT] &= ~8; }
         if (Continents[region].tile_count < 250 && rand() % 3 == 0) PlayersData[faction].extension_words_[PD_FLAGS_EXT] |= 4;
         if (PlayersData[faction].ai_fight >= 0 && rand() % 4 == 0) PlayersData[faction].extension_words_[PD_FLAGS_EXT] |= 0x10;
         if (rand() % 6 == 0) PlayersData[faction].extension_words_[PD_FLAGS_EXT] |= 2;
