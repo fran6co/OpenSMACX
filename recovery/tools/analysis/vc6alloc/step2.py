@@ -268,6 +268,13 @@ class Step2(Predict):
         re-split of pass p (else the nearest earlier, else later one), without the markers that re-split made; blocks
         it did not walk come from the other re-splits (latest at or before p first)"""
         if getattr(self, '_stm_p', None) == p: return self._stm
+        memo = getattr(self, '_stm_memo', None)
+        if memo is None: memo = self._stm_memo = {}
+        if p in memo and os.environ.get('STEP2_STMMEMO', '1') == '1':
+            # STEP2_STMMEMO (px r13): the records of pass p are a function of p; keep each pass's (and its derived
+            # caches' identity) instead of rebuilding when the stepping alternates between passes
+            self._stm, self._stm_own, self._bof = memo[p]; self._stm_p = p
+            return self._stm
         ss = self._split_serves()
         if not ss: raise ValueError('step2: the s2 pickle has no statement records')
         own = [si for q, si in ss if q == p]
@@ -307,6 +314,7 @@ class Step2(Predict):
         self._bof = {}
         for ptr in order:   # tuple memory is reused between re-splits: the chosen re-split's own blocks first
             for i, st in enumerate(stm[ptr]): self._bof.setdefault(st['t'], (ptr, i))
+        memo[p] = (self._stm, self._stm_own, self._bof)
         return self._stm
 
     # -- webs
@@ -364,20 +372,27 @@ class Step2(Predict):
         m = lambda o, st: self._match(o, nm) and (st['t'] in ts or o.get('label') == w) and (w, st['t']) not in self._mem
         # only the statements with an operand of this name can change: an index per statement-list object (the
         # scan of every statement for every cut web was 8 s of enemy_move's pass-56..62 step)
-        ix = getattr(self, '_rwix', None)
-        if ix is None or ix[0] is not stm:
+        ix = self._slot('_slot_rwix', stm)
+        if ix is None:
             d = collections.defaultdict(list)
             for b, sts in stm.items():
                 for i, st in enumerate(sts):
                     for nm_ in {name_of(o['label']) for o in st['src'] + st['dst'] if o['kind'] == 1 and o['ck'] == 2 and o.get('label')}:
                         d[nm_].append((b, i))
-            ix = self._rwix = (stm, d)
-        out = {b: list(sts) for b, sts in stm.items()}
+            ix = self._slot('_slot_rwix', stm, (stm, d))
+        # STEP2_COW (px r13): the copy shares every block's list with stm except the rewritten ones (`_rwchg`);
+        # cut2 copies a block's list before inserting a marker into it
+        cow = os.environ.get('STEP2_COW', '1') == '1'
+        out = dict(stm) if cow else {b: list(sts) for b, sts in stm.items()}
+        chg = set()
         for b, i in ix[1].get(nm, ()):
             st = out[b][i]
             if any(m(o, st) for o in st['src'] + st['dst']):
+                if cow and b not in chg: out[b] = list(out[b])
+                chg.add(b)
                 out[b][i] = dict(st, src=[dict(o, cid=wid) if m(o, st) else o for o in st['src']],
                                  dst=[dict(o, cid=wid) if m(o, st) else o for o in st['dst']])
+        self._rwchg = chg
         return out
 
     @staticmethod
@@ -545,7 +560,9 @@ class Step2(Predict):
         if key in self._wl: return self._wl[key]
         stm, succ, order, T0, num = self.stm_at(p)
         nm = name_of(w); ts = self.tuples(w, p)
-        if getattr(self, '_ix_of', None) is not self._stm:
+        _c = self._slot('_slot_ix', self._stm)
+        if _c is not None: self._ix = _c
+        else:
             # operand index of the current statement lists: name -> [(record, index, kind, label, tuple)]
             self._ix_of = self._stm; self._ix = collections.defaultdict(list)
             for ptr in order:
@@ -557,6 +574,7 @@ class Step2(Predict):
                     for o in st['dst']:
                         if o['kind'] == 1 and o['ck'] == 2 and o.get('label'):
                             self._ix[name_of(o['label'])].append((ptr, i, 'p' if o['fl'] & 0xf else 'd', o['label'], st['t']))
+            self._slot('_slot_ix', self._stm, self._ix)
         ev = {}
         xs = self._ix.get(nm, ())
         x0 = self.L.web(w, p - 1)
@@ -590,9 +608,14 @@ class Step2(Predict):
             # record that has it, else before the block's first use, else at the block end
             tb = Predict.trefs(self, w, p)   # the trace's weighting (a twin's own table has the model's blocks)
             rlb = {b for b, xs in tb.items() if b != 65535 and any(x[2] == 355 for x in xs)}
-            for ptr in order:
+            byn = self._slot('_slot_byn', self._stm)
+            if byn is None:
+                byn = collections.defaultdict(list)
+                for ptr in order: byn[num[ptr]].append(ptr)
+                self._slot('_slot_byn', self._stm, byn)
+            for ptr in sorted((ptr for b in rlb for ptr in byn.get(b, ())), key=self._slot_pos(order).__getitem__):
                 b = num[ptr]
-                if b not in rlb or any(k == 'd' for i, k in ev.get(ptr, ())): continue
+                if any(k == 'd' for i, k in ev.get(ptr, ())): continue
                 pos = self._later_reload(w, b, stm[ptr])
                 if pos is None:
                     us = [i for i, k in ev.get(ptr, ()) if k == 'u']
@@ -607,12 +630,12 @@ class Step2(Predict):
         inspan = lambda ptr: num[ptr] in span or num[ptr] == 65535
         # the backward fixpoint over the listed blocks, as a worklist on their predecessors (the round-robin sweep
         # repeated the whole order per added block: 45 s of enemy_move's 55 s pass-150 step)
-        if getattr(self, '_pred_of', (None,))[0] is not self._stm:
+        if self._slot('_slot_preds', self._stm) is None:
             pr = collections.defaultdict(list)
             for b in order:
                 for x in succ.get(b, ()): pr[x].append(b)
-            self._pred_of = (self._stm, pr)
-        pr = self._pred_of[1]
+            self._slot('_slot_preds', self._stm, pr)
+        pr = self._slot('_slot_preds', self._stm)
         lin = {b for b in gen if inspan(b)}; q = list(lin)
         while q:
             x = q.pop()
@@ -650,7 +673,34 @@ class Step2(Predict):
             if sts[k]['t'] in pos_of: return pos_of[sts[k]['t']] + 0.5
         return -0.5
 
+    def _live_maybe(self, w, p, ptr):
+        """STEP2_LIVEPRE (px r13): False when web_live(w, p) cannot put an event in ptr or have ptr live out: no
+        operand of w's name in ptr, no LATERRL reload block there, and no successor inside w's span (lin is inside it)"""
+        if getattr(self, '_wl_p', None) == p and (w, p) in self._wl: return True
+        stm, succ, order, T0, num = self.stm_at(p)
+        c = self._slot('_slot_lpre', self._stm)
+        if c is None:
+            nix = collections.defaultdict(set)
+            for ptr_ in order:
+                for st in stm[ptr_]:
+                    if not st['b9'] & 1: continue
+                    for o in st['src'] + st['dst']:
+                        if o['kind'] == 1 and o['ck'] == 2 and o.get('label'): nix[name_of(o['label'])].add(ptr_)
+            c = self._slot('_slot_lpre', self._stm, (self._stm, nix, {}))
+        if ptr in c[1].get(name_of(w), ()): return True
+        x = self.L.web(w, p - 1)
+        span = ({b for b in x[1]['live']} | {b for b, t, kd in x[1]['refs']}) if x else set()
+        if any(num.get(y) in span or num.get(y) == 65535 for y in succ.get(ptr, ())): return True
+        if os.environ.get('STEP2_LATERRL', '1') == '1' and '#' in w and not is_cut(w):
+            k = (w, p)
+            if k not in c[2]:
+                tb = Predict.trefs(self, w, p)
+                c[2][k] = {b for b, xs in tb.items() if b != 65535 and any(y[2] == 355 for y in xs)}
+            if num[ptr] in c[2][k]: return True
+        return False
+
     def live_after(self, w, p, ptr, i):
+        if os.environ.get('STEP2_LIVEPRE', '1') == '1' and not self._live_maybe(w, p, ptr): return False
         ev, lin, lout = self.web_live(w, p)
         e = [(j, k) for j, k in ev.get(ptr, ()) if j > i]
         if e and e[0][1] in 'up' and os.environ.get('STEP2_MKSTART', '1') == '1':
@@ -899,13 +949,21 @@ class Step2(Predict):
             sw = self._rewrite(stm, w, wid, p)
             tw = None if (w in self._made and w not in self.F.lab2i) or is_cut(w) else (T_label_id(w) if '#' in w else None)
             # the walk's split markers exist before the placer runs (they end or reset its walks): insert them first
-            sm = {b: list(sts) for b, sts in sw.items()}
+            cow = os.environ.get('STEP2_COW', '1') == '1'
+            if cow:
+                sm = dict(sw); own_ = set(self._rwchg)
+            else:
+                sm = {b: list(sts) for b, sts in sw.items()}; own_ = None
+            def W(pt):
+                if own_ is not None and pt not in own_:
+                    sm[pt] = list(sm[pt]); own_.add(pt)
+                return sm[pt]
             k = 0
             def mark(pt, t, before):
                 nonlocal k
                 k += 1
                 M = dict(t=('M', p, n, k), op=0, b8=0x1b, b9=0, b12=0, mk=None, src=[], dst=[], _c=True)
-                sts = sm[pt]
+                sts = W(pt)
                 if t is None:
                     sts.insert(max(len(sts) - 1, 0), M); return
                 i = next((x for x, st in enumerate(sts) if st['t'] == t), None)
@@ -919,12 +977,12 @@ class Step2(Predict):
                     if x[0] == 'start':
                         for pt in byn.get(x[1], ()):
                             M = dict(t=('R', p, n, x), op=0, b8=0x1b, b9=0, b12=0, mk=None, src=[], dst=[], _c=True)
-                            sm[pt].insert(0, M)
+                            W(pt).insert(0, M)
                     elif x[0] == 'end':
                         for pt in byn.get(x[1], ()): mark(pt, None, True)
                     elif x[0] == 'pstart':   # STEP2_PSEUDOMK: a pseudo record's own statement list
                         if x[1] in sm:
-                            sm[x[1]].insert(0, dict(t=('R', p, n, x), op=0, b8=0x1b, b9=0, b12=0, mk=None, src=[], dst=[], _c=True))
+                            W(x[1]).insert(0, dict(t=('R', p, n, x), op=0, b8=0x1b, b9=0, b12=0, mk=None, src=[], dst=[], _c=True))
                     elif x[0] == 'pend':
                         if x[1] in sm: mark(x[1], None, True)
                     else:   # an edge marker: at the source's end when it has one successor, else the target's start
@@ -949,10 +1007,10 @@ class Step2(Predict):
                                 for qt in succ.get(pt, ()):
                                     nq = num.get(qt, 65535)
                                     if nq == x[2] or (nq == 65535 and x[2] != 65535 and any(num.get(y) == x[2] for y in succ.get(qt, ()))):
-                                        sm[qt].insert(0, dict(t=('R', p, n, x), op=0, b8=0x1b, b9=0, b12=0, mk=None, src=[], dst=[], _c=True))
+                                        W(qt).insert(0, dict(t=('R', p, n, x), op=0, b8=0x1b, b9=0, b12=0, mk=None, src=[], dst=[], _c=True))
                             else:
                                 for qt in byn.get(x[2], ()):
-                                    sm[qt].insert(0, dict(t=('R', p, n, x), op=0, b8=0x1b, b9=0, b12=0, mk=None, src=[], dst=[], _c=True))
+                                    W(qt).insert(0, dict(t=('R', p, n, x), op=0, b8=0x1b, b9=0, b12=0, mk=None, src=[], dst=[], _c=True))
             if w in rbare and rbare[w] and os.environ.get('STEP2_BARE', '1') == '1':
                 # 0x1074d2e5: in a visited block with no region the partition walks the statements itself and puts a
                 # single marker before the use that finds no register left (modelled as the per-web placer's
@@ -1009,8 +1067,11 @@ class Step2(Predict):
                     refd = {pt for pt in order if any(o['kind'] == 1 and o['ck'] == 2 and o.get('cid') == wid
                                                       for st in sm.get(pt, ()) for o in st['src'] + st['dst'])}
                     ro = [pt for pt in order if pt in self._stm_own or pt in refd]
-            m = run_start(wid, ro, sm, succ, carries, avand=(av == 'all' or (av == 'const' and w.startswith('const '))))
-            got = self._pieces(w, wid, m, sm, order, num, p, carries)
+            # the blocks a web's run can see: its rewritten references, the inserted markers and the traced marker
+            # statements (`carries`); every other block is transparent (STEP2_COW, px r13)
+            hot = (own_ | self._mkblocks(stm, tw)) if own_ is not None else None
+            m = run_start(wid, ro, sm, succ, carries, avand=(av == 'all' or (av == 'const' and w.startswith('const '))), hot=hot)
+            got = self._pieces(w, wid, m, sm, order, num, p, carries, hot=hot)
             self.events.append((p, 'pieces', w, [(pc['label'], sorted(pc['R']), sorted(pc['L'])) for pc in got]))
             out += got
         return out
@@ -1100,7 +1161,15 @@ class Step2(Predict):
                     return self.S[same[0]]['benefit'] + self.d['dben'].get(i, 0)
             if twin: return Predict.benefit(self, lb, p)
             if i is not None and self.S[i]['npass'] > p:
-                qs = [q for q in self.F.passes if q <= p and any(lb in b['R'] for b in self.F.passes[q])]
+                ix = getattr(self, '_benix', None)
+                if ix is None:   # Predict.benefit's index of the passes whose blocks reference a label
+                    ix = self._benix = collections.defaultdict(list)
+                    for q in sorted(self.F.passes):
+                        seen = set()
+                        for b in self.F.passes[q]:
+                            for l in b['R']:
+                                if l not in seen: seen.add(l); ix[l].append(q)
+                qs = [q for q in ix.get(lb, ()) if q <= p]
                 if qs:
                     return sum(b['ben'].get(lb, 0) for b in self.F.passes[max(qs)]) + self.d['dben'].get(i, 0)
         return Predict.benefit(self, lb, p)
@@ -1192,9 +1261,54 @@ class Step2(Predict):
             if tw not in self.alive and (tw in getattr(self, '_cutall', ()) or tw in getattr(self, '_cutq0', ())): return True
         return tw not in self.decided and tw not in self.alive and tw not in self._made
 
-    def _pieces(self, w, wid, m, sm, order, num, p, carries):
-        """the run_start components as pieces: each reference tuple goes to the run it falls in"""
-        succ_ = self.stm_at(p)[1]
+    def _slot(self, name, key, val=None):
+        """a cache derived from a statement-list object (STEP2_STMMEMO keeps one per pass): keyed by the objects'
+        identity, holding them so the ids stay theirs"""
+        d = self.__dict__.setdefault(name, {})
+        k = tuple(map(id, key)) if isinstance(key, tuple) else id(key)
+        if val is None:
+            x = d.get(k)
+            return None if x is None else x[1]
+        d[k] = (key, val); return val
+
+    def _slot_pos(self, order):
+        pos = self._slot('_slot_posd', order)
+        if pos is None: pos = self._slot('_slot_posd', order, {x: n for n, x in enumerate(order)})
+        return pos
+
+    def _mkblocks(self, stm, tw):
+        """the blocks of a statement-list object with a traced marker statement carrying web id tw (`carries`)"""
+        if tw is None: return set()
+        c = self._slot('_slot_mkb', stm)
+        if c is None:
+            c = self._slot('_slot_mkb', stm, (stm, [(b, st) for b, sts in stm.items() for st in sts if st['mk'] is not None], {}))
+        if tw not in c[2]:
+            c[2][tw] = {b for b, st in c[1] if has(st, tw)}
+        return c[2][tw]
+
+    def _tix(self, stm, order):
+        """per statement-list object: tuple -> the blocks holding it, in list order (a tuple can sit in two blocks)"""
+        c = self._slot('_slot_tix', (stm, order))
+        if c is None:
+            d = collections.defaultdict(list)
+            for ptr in order:
+                for st in stm.get(ptr, ()):
+                    if not d[st['t']] or d[st['t']][-1] != ptr: d[st['t']].append(ptr)
+            c = self._slot('_slot_tix', (stm, order), (stm, order, d))
+        return c[2]
+
+    def _last_st(self, sm, stm, order, t):
+        """the statement of tuple t that a {t: st} map over sm in list order keeps (its last occurrence)"""
+        ps = self._tix(stm, order).get(t)
+        if not ps: return None
+        for st in reversed(sm.get(ps[-1], ())):
+            if st['t'] == t: return st
+        return None
+
+    def _pieces(self, w, wid, m, sm, order, num, p, carries, hot=None):
+        """the run_start components as pieces: each reference tuple goes to the run it falls in. hot (STEP2_COW): the
+        blocks that can hold a reference or a carrying marker; the others are transparent and only join their pieces"""
+        stm0, succ_ = self.stm_at(p)[:2]
         piece = m['piece']; ain = m['availin']; aout = m['availout']
         par = {}
         def find(x):
@@ -1205,7 +1319,7 @@ class Step2(Predict):
         local = 0
         mine = lambda o: o['kind'] == 1 and o['ck'] == 2 and o['cid'] == wid
         for ptr in order:
-            sts = sm.get(ptr, ())
+            sts = sm.get(ptr, ()) if hot is None or ptr in hot else ()
             cur = piece.get((ptr, 'in')) if ptr in ain else None
             for i, st in enumerate(sts):
                 if not st['b9'] & 1:
@@ -1239,7 +1353,11 @@ class Step2(Predict):
             # [478, 486]; the trace cuts #5b [461, 463] and #e8 [477, 478, 486]). Tuple storage is reused: the old
             # addresses now name stores in b394 / b396, so the test is per block
             cur_t = {}; allt = set()
+            rb = {b_ for b_, t, kd in refs}
             for ptr in order:
+                if hot is not None and ptr not in hot:
+                    if num[ptr] in rb: allt.update((num[ptr], st['t']) for st in sm.get(ptr, ()))
+                    continue
                 for st in sm.get(ptr, ()):
                     allt.add((num[ptr], st['t']))
                     if not st['b9'] & 1: continue
@@ -1258,9 +1376,19 @@ class Step2(Predict):
             # tuple's destination into a temporary and a store: diplomacy_check pass 2, _faction_history#30's `+=` in
             # b29, k1 <- k5, #30, k1 then k2 <- k1; the pass-3 piece #11 weighs the use only, prio 32; g1g r1)
             hasd = {}
-            for ptr in order:
-                for st in sm.get(ptr, ()):
-                    hasd[st['t']] = hasd.get(st['t'], False) or any(mine(o) for o in st['dst'])
+            if hot is None:
+                for ptr in order:
+                    for st in sm.get(ptr, ()):
+                        hasd[st['t']] = hasd.get(st['t'], False) or any(mine(o) for o in st['dst'])
+            else:
+                # a mine() destination sits only in a rewritten (hot) block; elsewhere a tuple's presence gives False
+                tix = self._tix(stm0, order)
+                for ptr in order:
+                    if ptr not in hot: continue
+                    for st in sm.get(ptr, ()):
+                        hasd[st['t']] = hasd.get(st['t'], False) or any(mine(o) for o in st['dst'])
+                for b_, t, kd in refs:
+                    if kd == 'd' and t not in hasd and t in tix: hasd[t] = False
             refs = [r_ for r_ in refs if not (r_[2] == 'd' and hasd.get(r_[1]) is False)]
         xtra = {}
         if os.environ.get('STEP2_REMAT', '1') == '1':
@@ -1269,14 +1397,20 @@ class Step2(Predict):
             # of the web or of the definition's source webs, but the pieces are cut around them (diplomacy_check
             # pass 2: tmpf22 = op12(k5, tmp9a0) in b244 / b339; the trace's tmp9a0#96 and tmpf22#15d)
             cl = self._clones(p); seen = {t for b, t, kd in refs}; extra = []
-            sm_op = {st['t']: st['op'] for ptr in order for st in sm.get(ptr, ())}
+            if hot is None:
+                sm_op = {st['t']: st['op'] for ptr in order for st in sm.get(ptr, ())}
+            else:
+                sm_op = None
             for ptr in order:
+                if hot is not None and ptr not in hot: continue
                 for st in sm.get(ptr, ()):
                     if st['t'] in cl and st['t'] not in seen and st['t'] in comp:
                         if any(mine(o) for o in st['dst']): extra.append((num[ptr], st['t'], 'd'))
                         if any(mine(o) for o in st['src']): extra.append((num[ptr], st['t'], 'u'))
             extra = list(dict.fromkeys(extra))
             if extra: refs = list(refs) + extra
+            if sm_op is None:
+                sm_op = {t: (lambda st_: st_['op'] if st_ is not None else 0)(self._last_st(sm, stm0, order, t)) for b, t, kd in extra}
             xtra = {t: sm_op.get(t, 0) for b, t, kd in extra}
         tref = self.trefs(w, p)
         # trace reference weights per tuple: the tracecorpus refs of a block, loads aside, zipped with the log's refs
@@ -1349,7 +1483,7 @@ class Step2(Predict):
                 if t_ in xtra:   # a clone / forwarded reference weighs as an ordinary one (diplomacy_check P3 b244: 2 + 2)
                     tr_.setdefault(b_, []).append((2, kd_ == 'd', xtra[t_], None))
             if os.environ.get('STEP2_RMWDEF', '1') == '1':
-                self._rmw_def(tr_, rr, byb, sm, order, num, mine)
+                self._rmw_def(tr_, rr, byb, sm, order, num, mine, hot=hot, stm0=stm0)
             Lb = (livec.get(c, set()) - R) - {65535}
             self._ptrefs[lb] = tr_
             self._made[lb] = dict(parent=w, R=R, L=Lb, tuples=set(ts))
@@ -1398,14 +1532,20 @@ class Step2(Predict):
                 if old in self._edge: self._edge.discard(old); self._edge.add(tw)
         return out
 
-    def _rmw_def(self, tr_, rr, byb, sm, order, num, mine):
+    def _rmw_def(self, tr_, rr, byb, sm, order, num, mine, hot=None, stm0=None):
         """the weight pass's definition cost of x in a two-address tuple x = x op y (0x1071483b: 0x10714c90 true and the
         destination operand's [+0x10] & 0xf set -> 0, else 2): 0x10714c90 (ops whose table entry has no 0x800 bit,
         L10714e25) is false when y is a memory operand (kind 2) or kind 5/6, so the definition weighs 2 once y's web
         is in memory and 0 while it is a register candidate (diplomacy_check b159, line 232: ?DiploScratchFA88 += 
         faction_force weighs 0 at passes 1-2 and 2 at pass 4 after _faction_force went to memory at pass 3; b161 with
         a register y keeps 0; g1g r1). The parent's weighting carries the old cost: re-cost it for the piece."""
-        stt = {st['t']: st for ptr in order for st in sm.get(ptr, ())}
+        if hot is None:
+            stt = {st['t']: st for ptr in order for st in sm.get(ptr, ())}
+        else:
+            stt = {}
+            for b_, t_, k_ in rr:
+                st_ = self._last_st(sm, stm0, order, t_)
+                if st_ is not None: stt[t_] = st_
         mem = lambda o: o['kind'] in (2, 5, 6) or (o['kind'] == 1 and o['ck'] == 2 and o.get('label') and o['label'] in self.decided
                                                    and self.reg.get(o['label']) is None and not o['label'].startswith('const '))
         for b in list(tr_):
@@ -2198,11 +2338,12 @@ class Step2(Predict):
                             # avail {esi} took ebx out of #37's set and #37 left the starved list the trace's partition
                             # has it in)
                             continue
-                        later = os.environ.get('STEP2_REMLIVE_LATER', '1') == '1' and jw is not None and any(
+                        if not (jw is not None and jw > jl and S[jw]['reg'] and r in x and r not in S[jw]['avail'] and w not in decided):
+                            continue
+                        later = os.environ.get('STEP2_REMLIVE_LATER', '1') == '1' and any(
                             S[k]['reg'] == r and ((S[k]['label'], w) in self.tconf or (w, S[k]['label']) in self.tconf)
                             for k in range(jl + 1, jw))
-                        if jw is not None and jw > jl and S[jw]['reg'] and r in x and r not in S[jw]['avail'] and w not in decided \
-                                and not later and L.interferes(w, lb, p - 1):
+                        if not later and L.interferes(w, lb, p - 1):
                             x.discard(r)
                 starved = []
                 for w in nb:

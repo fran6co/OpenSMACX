@@ -558,7 +558,7 @@ def run_summary(wid, stm_b, carries):
     return up, seen, last
 
 
-def run_start(wid, order, stm, succ, carries, summ=None, avand=False):
+def run_start(wid, order, stm, succ, carries, summ=None, avand=False, hot=None):
     """The piece builder after the splitter's walk (0x107240bd, 0x10724278, 0x107244da; read from the code and checked
     on enemy_strategy's 61 re-splits, w3m r1): which blocks each new piece of web `wid` covers, and so where its runs
     start. Inputs as perweb_rule (pwlog.py statement records: order, stm, succ by block record, carries(stmt));
@@ -578,7 +578,12 @@ def run_start(wid, order, stm, succ, carries, summ=None, avand=False):
             only use, 0x10724ce3); [(p, 'edge', b)]: a predecessor p of an available block b that
             does not deliver the piece gets a reload on the edge p -> b (0x10711a56; into p's end when p has one
             successor, else into a new edge block)."""
-    summ = summ or {b: run_summary(wid, stm.get(b, ()), carries) for b in order}
+    # hot (step2 STEP2_COW): the blocks that can reference the web or carry a marker; the others summarize to
+    # (False, False, False) and have no events, so they are not walked
+    F3 = (False, False, False)
+    if hot is not None and summ is None and os.environ.get('STEP2_COW', '1') == '1':
+        return _run_start_hot(wid, order, stm, succ, carries, avand, hot)
+    summ = summ or {b: (run_summary(wid, stm.get(b, ()), carries) if hot is None or b in hot else F3) for b in order}
     preds = collections.defaultdict(list)
     for b in order:
         for x in succ.get(b, ()):
@@ -629,7 +634,7 @@ def run_start(wid, order, stm, succ, carries, summ=None, avand=False):
     ref = lambda ops: any(o['kind'] == 1 and o['ck'] == 2 and o['cid'] == wid for o in ops)
     for b in order:
         ev = []                                        # the web's events in program order: 'm', 'u', 'd'
-        for st in stm.get(b, ()):
+        for st in (stm.get(b, ()) if hot is None or b in hot else ()):
             if not st['b9'] & 1:
                 if st['b8'] == 0x1b and carries(st): ev.append(('m', st['t']))
                 continue
@@ -663,6 +668,102 @@ def run_start(wid, order, stm, succ, carries, summ=None, avand=False):
                 starts.append((b, kind, t))
                 live = kind != 'mem'
         if not stm and b in lin and b not in ain and summ[b][0]: starts.append((b, 'use', None))
+        if b in ain:
+            for p in preds[b]:
+                if p not in aout: starts.append((p, 'edge', b))
+    return dict(livein=lin, liveout=lout, availin=ain, availout=aout, piece=piece, starts=starts)
+
+
+_PREDC = [None]
+
+
+def _run_start_hot(wid, order, stm, succ, carries, avand, hot):
+    """run_start with the blocks outside `hot` transparent (no reference, no carrying marker): the same least
+    fixpoints as worklists from the hot blocks, and the per-block walks over hot / available blocks only (px r13;
+    identical output, base_build's re-split pieces 3x faster)"""
+    c = _PREDC[0]
+    if c is None or c[0] is not order or c[1] is not succ:
+        ins = set(order); preds = collections.defaultdict(list); pos = {}
+        for n, b in enumerate(order):
+            pos[b] = n
+            for x in succ.get(b, ()):
+                if x in ins: preds[x].append(b)
+        c = _PREDC[0] = (order, succ, preds, pos)
+    preds, pos = c[2], c[3]
+    summ = {}
+    for b in hot:
+        if b in pos: summ[b] = run_summary(wid, stm.get(b, ()), carries)
+    up = {b for b, x in summ.items() if x[0]}; seen = {b for b, x in summ.items() if x[1]}
+    last = {b for b, x in summ.items() if x[2]}
+    lin = set(up); lout = set(); q = list(lin)
+    while q:
+        x = q.pop()
+        for b in preds.get(x, ()):
+            lout.add(b)
+            if b not in seen and b not in lin: lin.add(b); q.append(b)
+    ain = set(); aout = last & lout
+    if os.environ.get('STEP2_AVGFP', '0') == '1':
+        raise ValueError('run_start hot path: STEP2_AVGFP unsupported')
+    agg = all if avand else any
+    q = [b for b in lin if preds.get(b)]
+    while q:
+        nq = set()
+        for b in q:
+            if b in ain or b not in lin: continue
+            pr = preds.get(b, ())
+            if pr and agg(p in aout for p in pr):
+                ain.add(b)
+                if b not in seen and b in lout and b not in aout: aout.add(b)
+                for y in succ.get(b, ()):
+                    if y in lin and y not in ain: nq.add(y)
+                # an aout change can also enable any successor; ain change alone matters only via aout
+        q = list(nq)
+    par = {}
+
+    def find(x):
+        # the same roots as run_start's find; path halving only shortens the chains
+        while par.setdefault(x, x) != x:
+            px = par[x]; gp = par.setdefault(px, px); par[x] = gp; x = gp
+        return x
+
+    def union(a, b_): par[find(a)] = find(b_)
+    for b in sorted(ain | aout, key=pos.__getitem__):
+        if b in ain:
+            for p in preds[b]:
+                if p in aout: union((b, 'in'), (p, 'out'))
+            if b in aout and b not in seen: union((b, 'in'), (b, 'out'))
+        if b in aout: find((b, 'out'))
+    piece = {k: find(k) for k in list(par)}
+    starts = []
+    ref = lambda ops: any(o['kind'] == 1 and o['ck'] == 2 and o['cid'] == wid for o in ops)
+    for b in sorted((hot & set(pos)) | ain, key=pos.__getitem__):
+        ev = []
+        for st in (stm.get(b, ()) if b in hot else ()):
+            if not st['b9'] & 1:
+                if st['b8'] == 0x1b and carries(st): ev.append(('m', st['t']))
+                continue
+            for o in st['src']:
+                if o['kind'] == 1 and o['ck'] == 2 and o['cid'] == wid:
+                    ev.append(('U' if o['fl'] & 0xf else 'u', st['t']))
+            if ref(st['dst']): ev.append(('d', st['t']) if st['op'] != 0x163 else ('r', st['t']))
+        if ev and ev[-1][0] == 'r' and os.environ.get('STEP2_ENDRELOAD', '1') == '1':
+            ev = ev[:-1]
+        ev = [(('d' if k == 'r' else k), t) for k, t in ev]
+        live = b in ain
+        for i, (k, t) in enumerate(ev):
+            if k == 'm': live = False
+            elif k == 'd': live = True
+            elif not live and k == 'U':
+                starts.append((b, 'new', t)); live = True
+            elif not live:
+                below = [x for x, _ in ev[i + 1:]]
+                tail = below[:next((j for j, x in enumerate(below) if x not in 'uU'), len(below))]
+                cut = len(tail) < len(below)
+                to_end = not cut and b in aout
+                kind = 'exit' if to_end else ('new' if tail else 'mem')
+                starts.append((b, kind, t))
+                live = kind != 'mem'
+        if not stm and b in lin and b not in ain and summ.get(b, (False,))[0]: starts.append((b, 'use', None))
         if b in ain:
             for p in preds[b]:
                 if p not in aout: starts.append((p, 'edge', b))
