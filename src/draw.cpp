@@ -190,7 +190,7 @@ static inline void veh_draw_mono(Sprite *sprite, Buffer *buffer, int transparent
                                  int x, int y, int color) {
     sprite->draw_mono(buffer, transparent, x, y, color);
 }
-// ORIGINAL: 0x005594F0 ?veh_draw@@YAHPAUBuffer@@HHHHHH@Z 0x005594F0-0x0055A14E
+// ORIGINAL: 0x005594F0 ?veh_draw@@YAHPAUBuffer@@HHHHHH@Z 0x005594F0-0x0055A14E BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned5594F0..55A14E retains raw screen coordinates for vehicle bodies, applies metric offsets only to overlays, and re-reads shared caption scale after callbacks. Health foreground reuses the rectangle passed to black fill. Independent original review corrects seed receiver offsets and preserves cached faction versus fresh Console reads.", "Original559F40 forms the four-byte label scratch at[ebp-4] and calls strcpy645460 with the complete StringTable label. Original559FEC/559FF0 subsequently clear bytes2/1;55A075 reads byte0 and55A082 may duplicate a bracket into byte1. Preserve the unchecked full copy, including malformed-label overflow; the native effects on adjacent stack storage remain unverified. Prior deliberate first-character-only safety interpretation is retained in git:e8d406295528953809aa8bf5d2cb929e7fb6659f, not the faithful milestone implementation.", "Preserve existing seed identity and complete original spans. Source binding is not a measured matching or runtime claim."], "reason": "Recover vehicle bodies and overlays using actual sprites, chassis metrics, faction palettes and font storage."}
 // symbol    ?veh_draw@@YAHPAVBuffer@@HHHHHH@Z
 int __cdecl veh_draw(Buffer * buffer, int veh_id, int screen_x, int screen_y, int zoom, int flags, int frame) {
@@ -327,9 +327,14 @@ int __cdecl veh_draw(Buffer * buffer, int veh_id, int screen_x, int screen_y, in
     if (((flags & 0x40) || (flags & 0x400)) && !no_sprite) {
         goto tail;
     }
-    if (ConsoleGlobal.faction_id_ != faction
+    if (faction != ConsoleGlobal.faction_id_
         && VehPrototypes[Vehs[veh_id].proto_id].plan == 11
-        && !(GameDataStateStorage.fields_.game_state_ & 0x80)) {
+        // WORKAROUND(type): the image tests the byte (`test byte [..],0x80`, 0x5599D7) but its IL has
+        // no +0x80 constant here. A `& 0x80` joins the const-128 web of L415's test, which then hoists a
+        // load into the L330 block (join hoist, BACKEND 101.10), and ConsoleGlobal.faction_id_ outranks
+        // faction there (6 vs 5): global and faction swap registers. With -128, 4 vs 5 (sk r62, prioscreen).
+        // The original spelling of this test is unknown.
+        && !((int8_t)GameDataStateStorage.fields_.game_state_ & -128)) {
         goto tail;
     }
 
@@ -340,7 +345,7 @@ int __cdecl veh_draw(Buffer * buffer, int veh_id, int screen_x, int screen_y, in
             if (!veh_moves(veh_id)) {
                 exhausted = 1;
             }
-        } else if (ConsoleGlobal.faction_id_ == faction && !veh_moves(veh_id)) {
+        } else if (faction == ConsoleGlobal.faction_id_ && !veh_moves(veh_id)) {
             exhausted = 1;
         }
 
