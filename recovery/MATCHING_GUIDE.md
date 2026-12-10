@@ -3524,6 +3524,17 @@ value at its listing register); "choice" = values with two or three free registe
   mentions: fe-neutral), but the ~300 needed to move process_message's mask symbol (#138a) past its 0x165c value
   number flip the test and rewrite the function from its entry (EH state, constants into registers): not a
   usable stand-in at that size.
+  Value-number pads move only in blocks of 32 (nm4, 2026-12-10): a dead local that sums many terms
+  (`int vn_pad = a*3 + a*4 + ...`, or `(a ^ K) + ...`, the best yield at about 2.5 per term) shifts every value
+  number in the function by a multiple of 32, whether it sits before the site, after it or at the function's
+  end. A site's number mod 32 is fixed by its position in its block: communicate's site stayed 0x..0f through
+  15 variants (0x220f to 0x25cf), diplomacy_check's moved 0x9ae -> 0xa2e/0xa4e. Only once the pad has already
+  rewritten the function does the residue move (process_message 0x165c -> 0x16bf at 160 terms, fe 43 -> 102+).
+  A window that needs another residue (communicate 0x2400..0x2408, diplomacy_check 18..21 mod 32) is out of
+  reach for a dead pad; it needs a real change in the code that creates the values. Reachable windows still cost rows, because the
+  shift reorders every value-number/symbol tie in the function (a pad at the end costs as much as one before
+  the site: communicate +150 rows at +128, 1200+ at +512). Below about 15 to 30 terms the pad is dropped and
+  changes nothing.
 - **Equal-width two-memory compares fold the later load** (medium, r85d): `F == P` with both int loads becomes
   `cmp [F],r` when P was loaded first and `cmp r,[P]` when F was; isolated probes (`vc6alloc/probes/s_cmpfold.spec`) fold neither
   (`mov; mov; cmp r,r`), so the order is a context decision. propose_proto 0x00580860 needs P first at
