@@ -165,6 +165,22 @@ class Step2(Predict):
                 if g.get('c60') is not None: self.G60.setdefault(g['t'], g['c60'])
         self.flagged = set()
         self._ins = {}       # label -> (insertion batch, place in it) for the tie order (_tieid)
+        if os.environ.get('STEP2_PSEUDOPRED', '1') == '1':
+            # STEP2_PSEUDOPRED (px r16): a region marker on a pseudo record whose edge list names another pseudo record
+            # (ins / outs 65535) stays in that record (Predict.regions' STEP2_PSEUDOMK, for this case only). As edges
+            # it became ('edge', 65535, Y), and the cut put it into every edge block that leads to Y: base_build pass
+            # 70, the start marker of 0x1912e10 (preds 0x12bfba8, a pseudo record, and b1871; region 46, b1873 45)
+            # also cut the edge blocks from b1870 and b1869 (region 45, no marker in the trace), so const 0#2eb's use
+            # at b1870 left the trace's piece const 0#305 [1870, 1873..1883]
+            def pmk(self_, part, kind, r, ins, outs, rp, rs):
+                e = set(ins if kind == 'start' else outs)
+                v = os.environ.get('STEP2_PSEUDOPRED_V', 'mixed')
+                if v == 'any': return 65535 in ins or 65535 in outs
+                if v == 'start': return kind == 'start' and 65535 in ins
+                # (and only where the edges were made: a record with no successor or no predecessor got none;
+                # setup_player pass 1, 0xeef4e8: start marker, no successor list, ins {65535, 263, 264})
+                return 65535 in e and len(e) > 1 and bool(ins) and bool(outs)
+            self._pmk_pred = pmk
         if os.environ.get('STEP2_CLSNOTE', '1') == '1':
             # a web's initial set (passmodel.conflicts) is its set after its first commit plus that serve's register;
             # when the same serve noted the web down to one other register ('one' note), the web never had the serve's
@@ -1328,6 +1344,13 @@ class Step2(Predict):
         are created in ascending parent id)"""
         if os.environ.get('STEP2_TIEID', '1') != '1': return ()
         b, k = self._ins.get(lb, (0, 0))
+        if lb not in self._ins and os.environ.get('STEP2_TIEINS', '1') == '1':
+            # STEP2_TIEINS (px r16): a trace piece the stepping did not insert keeps the trace's own insertion (the last
+            # s2['ins'] pass up to the stepped pass), on the same scale as the stepped pieces (the pass they enter):
+            # base_build from pass 69, tmp24ff#455 (inserted at 6) and #460 (at 4), priority 16, key 41: the later
+            # insertion is served first, as the trace does at pass 87; both stood at 0 and the higher id #460 went first
+            q = [x for x in (self.s2.get('ins') or {}).get(lb, ()) if x <= getattr(self, '_curp', 10 ** 9)]
+            if q: b = max(q)
         if is_cut(lb) or '#' not in lb: return (-b, -k)
         try: return (-b, -T_label_id(lb))
         except ValueError: return (-b, -k)
@@ -1381,6 +1404,20 @@ class Step2(Predict):
                 if s.get('key') is None or is_cut(l_) or l_.startswith('const ') or l_.startswith('?'): continue
                 for b, i in self._defpos(l_): self._kdef[b].append((i, s['key']))
         best = None
+        if os.environ.get('STEP2_KEYBLK', '1') == '1':
+            # STEP2_KEYBLK (px r16): a web defined in several blocks takes its key from one of them only; a block
+            # whose served webs agree on key + index (two or more) is such a key block, the others are not
+            # (base_build pass 82: b417, _i#13b 2138 @1, tmp3aed#3e9 2137 @2, tmp3aa7#3e1 2134 @5, all 2139; b406
+            # gives 2140 / 2143 / 2137. tmp3aeb#3e8 (b417 @3) is 2136, served after tmp3aed#3e9 as the trace does;
+            # the nearest-index rule read b406 and gave 2138)
+            for b, i in self._defpos(lb):
+                c = collections.Counter(k2 + i2 for i2, k2 in self._kdef.get(b, ()))
+                if not c: continue
+                C, n = c.most_common(1)[0]
+                if n >= 2 and (best is None or n > best[0]): best = (n, C - i)
+            if best is not None:
+                ck[lb] = best[1]
+                return ck[lb]
         for b, i in self._defpos(lb):
             for i2, k2 in self._kdef.get(b, ()):
                 d = abs(i - i2)
@@ -2356,6 +2393,7 @@ class Step2(Predict):
                 alive = (alive - {lb}) | {pc['label'] for pc in pcs}
                 self.alive = alive
                 self.events.append((p, 'dsplit_late', lb, [pc['label'] for pc in pcs]))
+            self._curp = p
             order = sorted(work, key=lambda lb: (-(self.prio(lb, p) if self.prio(lb, p) is not None else -10 ** 6),
                                                  -self._key(lb)) + self._tieid(lb))
             trig = None
@@ -2592,11 +2630,25 @@ class Step2(Predict):
                     if not any(o['kind'] == 6 for o in d_['src']): return False
                     if not any(o['kind'] == 1 and o.get('ck') == 2 for o in d_['src']): return False
                     if any(o['kind'] == 6 for o in u_['src']): return False
+                    if os.environ.get('STEP2_FOLDLAST', '1') == '1':
+                        # STEP2_FOLDLAST (px r16): over the fid7 suite's 20 pieces of this shape the 16 folded ones all
+                        # have the last-use flag on the use's source (fl 0x8000 / 0x1000); base_build tmp3d69#43c and
+                        # diplomacy_check tmp9cc#66 (fl 0x10) are inserted. A word load (width 4) into an op 0x33 with
+                        # a dword destination is inserted too (base_build _l_48b#95 / #106, served at pass 95; one
+                        # case, control_turn's word loads into op 0x2f fold)
+                        us = [o for o in u_['src'] if o['kind'] == 1 and o.get('label') == pc['label'] or
+                              (o['kind'] == 1 and o.get('ck') == 2 and o.get('cid') is not None and
+                               any(o.get('cid') == x.get('cid') for x in d_['dst']))]
+                        if us and not any(o['fl'] & 0x9000 for o in us): return False
+                        if u_['op'] == 0x33 and any(x['kind'] == 1 and x['width'] == 4 for x in d_['dst']) and \
+                                any(x['kind'] == 1 and x.get('ck') == 1 and x['width'] == 3 for x in u_['dst']):
+                            return False
                     return True
                 return False
             work = carried_over + [pc['label'] for pc in pieces if not (loneq and lone_(pc)) and not fold_(pc)]
             self._insb = getattr(self, '_insb', 0) + 1
-            for k_, pc in enumerate(pieces): self._ins[pc['label']] = (self._insb, k_)
+            for k_, pc in enumerate(pieces):
+                self._ins[pc['label']] = (p + 1 if os.environ.get('STEP2_TIEINS', '1') == '1' else self._insb, k_)
             # STEP2_DEFONLY (ef5 r100): a piece whose every reference is a definition (a global's definition and its
             # store, a dead definition) is no live candidate: over the 30-function suite (fid7) the 770 such trace
             # pieces are never served and never in a commit's neighbour list (lone use pieces are, 1,392 times), so no

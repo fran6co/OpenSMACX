@@ -1337,7 +1337,7 @@ void TutWin::tour() {
     int best_score;
     int best_dir;
     int start;
-    int cursor_x;
+    int pass;
     int cursor_y;
     int step;
 
@@ -1380,13 +1380,15 @@ void TutWin::tour() {
     best_dir = 0;
     best_score = 0;
     start = random(0, 8);
-    cursor_x = ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_];
+    // No hoisted cursor x: the Mac twin rereads cursor_history_x_ in this loop
+    // (0x1DF970) and for TERRAFORMER (0x1DFE44); the pass counter below is its own
+    // local (fe 80 -> 66, slot homes 28 -> 17).
     for (step = 0; step < 8; step++) {
         // The direction is `index` (image home [ebp-0x1C] at 0x4BC7E1, the survey ring's
         // index), not `lower`.
         index = (step + start) % 8;
         int dx = VehMoveDeltaX[index];  // WORKAROUND(decl): named local, see above
-        x = wrap_map_x(cursor_x + dx);
+        x = wrap_map_x(ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_] + dx);
         y = ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_] + VehMoveDeltaY[index];
         if (on_map(x, y) && MapWinTable[0]->tile_in_view(x, y, 2) && !is_ocean(x, y)) {
             int score = 8;
@@ -1443,7 +1445,7 @@ void TutWin::tour() {
         }
     } else if (tour_stage_ == 3 && ConsoleGlobal.selected_vehicle_ >= 0
                && Vehs[ConsoleGlobal.selected_vehicle_].proto_id == 1) {
-        if (!tut_map("TERRAFORMER", cursor_x, ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_], ConsoleGlobal.selected_vehicle_,
+        if (!tut_map("TERRAFORMER", ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_], ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_], ConsoleGlobal.selected_vehicle_,
                      0, 2, -1, -1)) {
             goto tour_cleanup;
         }
@@ -1495,7 +1497,7 @@ void TutWin::tour() {
         temp_score[index] = -1;
         rain_score[index] = -1;
     }
-    for (cursor_x = 0; cursor_x < 2; cursor_x++) {
+    for (pass = 0; pass < 2; pass++) {
         for (index = 1; index < 21; index++) {
             int center_x = ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_];  // WORKAROUND(decl): named local, see above
             x = xrange(center_x + RadiusOffsetX[index]);
@@ -1604,7 +1606,7 @@ void TutWin::tour() {
                     }
                 } else if (rocks == 0x40) {
                     score = yield + score * 8;
-                    if (score > one_rock_score && (!cursor_x || one_rock_x < 0)) {
+                    if (score > one_rock_score && (!pass || one_rock_x < 0)) {
                         one_rock_score = score;
                         one_rock_x = x;
                         one_rock_y = y;

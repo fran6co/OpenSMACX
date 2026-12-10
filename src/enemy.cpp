@@ -4703,9 +4703,9 @@ L_56c30f:
         if (Bases[base_id].faction_id_current == faction_id
             || ((has_treaty(faction_id, Bases[base_id].faction_id_current, 1))
                 && (near_dist || Bases[near_base].faction_id_current == faction_id))) {
-            n = Bases[base_id].y;
-            int bx = Bases[base_id].x;
-            if (region_at(bx, n) == region) {
+            if (region_at(Bases[base_id].x, Bases[base_id].y) == region) {
+                int bx = Bases[base_id].x;
+                n = Bases[base_id].y;
                 int px = x;
                 int py = y;
                 i = 0;
@@ -5670,8 +5670,7 @@ L_56ef2f:
     }
     best_score = 0;
     best_id = -1;
-    n = home_dist ? 25 : 81;
-    for (i = 0; i < n; i++) {
+    for (i = 0; i < (home_dist ? 25 : 81); i++) {
         tx = xrange(x + RadiusOffsetX[i]);
         ty = y + RadiusOffsetY[i];
         if (!on_map(tx, ty)) {
@@ -7272,10 +7271,9 @@ L_5741cf:
                 }
             }
             j = 0;
-            hint = 0;
-            for (bias = 3; bias > -5; hint++, bias--) {
+            for (hint = 0; hint < 8; hint++) {
                 dir = (Vehs[veh_id].facing
-                       + ((Vehs[veh_id].state & 0x80000000) ? hint - 3 : bias) + 8) % 8;
+                       + ((Vehs[veh_id].state & 0x80000000) ? hint - 3 : -(hint - 3)) + 8) % 8;
                 tx = xrange(x + VehMoveDeltaX[dir]);
                 ty = y + VehMoveDeltaY[dir];
                 if (!j) {

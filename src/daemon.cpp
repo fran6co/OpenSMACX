@@ -3755,6 +3755,7 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
             // loop's k*0xD4 IV (29 refs vs our 12) with an unreduced model_effect
             // destination and a `cmp eax,0xb0` j*0x2C test; 16 spellings of that
             // loop give 256-435 rows, none with both.
+            // Resolved by the Mac twin's element loop for model_effect (case 0x8D).
             if (header->index == total - 1) {
                 field_1BBC_ &= ~(1 << header->faction);
                 i = total - 1;
@@ -4208,17 +4209,18 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
             }
             case 0x8D: {
                 // Image 0x00533EEE walks a stage pointer (0x93AD90 += 0xD4)
-                // like the neighbouring cases; reading model_effect through
-                // the staging row gives the image's frame (0x7C; the plain
-                // stage walk is 0x80, the plain row form 0x78).
+                // like the neighbouring cases, for both copies.
                 RulesSocialCategory *stage = NetDaemonRulesSyncStaging.social_category;
                 for (k = 0; k < MaxSocialCatNum; k++, stage++) {
                     for (j = 0; j < 4; j++) {
-                        // WORKAROUND(decl): the image copies preq_tech first (0x00533F0F, then the
-                        // rep movsd at 0x00533F28); this order gives its slot homes (slotpack: 4 -> 2
-                        // membership moves, the k*0xD4 IV in a2's home [ebp+0xc]; fe 76 -> 75).
-                        SocialCategories[k].model_effect[j] = NetDaemonRulesSyncStaging.social_category[k].model_effect[j];
                         SocialCategories[k].preq_tech[j] = stage->preq_tech[j];
+                        // An element loop, as in the Mac twin (synch 0xCD744-0xCD7E8:
+                        // preq_tech first, then 11 words unrolled by 8); VC6 turns it
+                        // into the image's rep movsd (0x00533F28). fe 75 -> 47.
+                        for (int m = 0; m < 11; m++) {
+                            SocialCategories[k].model_effect[j].values_[m] =
+                                stage->model_effect[j].values_[m];
+                        }
                     }
                 }
                 break;

@@ -1414,7 +1414,8 @@ search:
     if (PlayersData[faction].flags & 0x1000) failed = 1;
     if (!failed || retry) {
         if (!GameDataStateStorage.fields_.turn_current_num_ || conqueror == -282) {
-            best = -1; int best_offset = 0;
+            // best_offset is stored before best (image 0x5B1F35, then 0x5B1F38).
+            int best_offset = 0; best = -1;
             // The scan counter is its own loop-scoped `attempts` (shadowing the placement
             // counter, which is not read after this point); the candidate y is kept in
             // nearest (-0x2c, 0x5B1F7C, 0x5B20E1). fe 178 -> 143 (dslevers, dl r1); the
