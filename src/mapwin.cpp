@@ -1871,9 +1871,13 @@ void MapWin::draw_map(int draw_type) {
             horizontal_damage_.bottom = 0;
         } else {
             if (old_x < view_origin_x_) {
+                // WORKAROUND(decl): view_origin_x_ held in a named local for the
+                // seam test and the first store of each arm (gt2, step2 piece solve:
+                // a value the trace lacks holds eax over this arm); 151 -> 131.
+                const int vx = view_origin_x_;
                 const int columns = even_row_columns_ + odd_row_columns_;  // WORKAROUND(decl): named local, see above
-                if (view_origin_x_ - old_x > columns) {
-                    rect.left = view_origin_x_ - 1;
+                if (vx - old_x > columns) {
+                    rect.left = vx - 1;
                     rect.right = MapLongitudeBounds - view_origin_x_ + rect.left + old_x + 2;
                     rect.top = view_origin_y_;
                 } else {
@@ -1882,10 +1886,11 @@ void MapWin::draw_map(int draw_type) {
                     rect.top = view_origin_y_;
                 }
             } else {
+                const int vx = view_origin_x_;  // WORKAROUND(decl): see the first arm
                 const int columns = even_row_columns_ + odd_row_columns_;  // WORKAROUND(decl): named local, see above
-                if (old_x - view_origin_x_ > columns) {
+                if (old_x - vx > columns) {
                     rect.left = even_row_columns_ + odd_row_columns_ + old_x - 1;
-                    rect.right = MapLongitudeBounds - old_x + view_origin_x_ + rect.left;
+                    rect.right = MapLongitudeBounds - old_x + vx + rect.left;
                     rect.top = view_origin_y_;
                 } else {
                     rect.left = view_origin_x_;
@@ -1926,28 +1931,27 @@ void MapWin::draw_map(int draw_type) {
             vertical_damage_.right = 0;
             vertical_damage_.bottom = 0;
         } else {
-            // gt2 r105: each vertical arm writes the y pair, then the x pair
-            // (the horizontal arms write x first): 185 -> 138 rows with the
-            // same block layout; the order of the six other permutations
-            // gives 143-184.
+            // gt2 r105: the image computes columns and right inside each arm
+            // (0x46A738..0x46A758 and 0x46A75E..0x46A774, with different load
+            // orders) and computes bottom after them. Identical x-pair tails are
+            // tail-merged by VC6 into one copy at the join, so each arm ends
+            // with its own bottom.
+            // WORKAROUND(decl): an extra local symbol flips register ties here
+            // (157 -> 151; any unused const local does it).
             if (old_y < view_origin_y_) {
                 const int rows = rows_below_ + rows_above_;  // WORKAROUND(decl): named local, see above
                 rect.top = rows + old_y - 1;
-                rect.bottom = rect.top - old_y + view_origin_y_;
-                // WORKAROUND(decl): one more block-scope local symbol flips the result-register tie of the
-                // inlined set_rectangle_dimensions at 0x46A9C7 (`add eax,ebx` into the right, left kept in eax);
-                // any extra local (even an unused const) does it, so the original's extra symbol is unknown.
-                const int view_x = view_origin_x_;
-                rect.left = view_x;
                 const int columns = even_row_columns_ + odd_row_columns_;  // WORKAROUND(decl): named local, see above
-                rect.right = columns + view_x;
+                rect.right = columns + view_origin_x_;
+                rect.left = view_origin_x_;
+                rect.bottom = rect.top - old_y + view_origin_y_;
             } else {
+                const int columns = even_row_columns_ + odd_row_columns_;  // WORKAROUND(decl): named local, see above
+                rect.right = columns + view_origin_x_;
                 rect.top = view_origin_y_;
+                rect.left = view_origin_x_;
                 const int bottom = rect.top - view_origin_y_ + old_y;  // WORKAROUND(decl): named local, see above
                 rect.bottom = bottom;
-                rect.left = view_origin_x_;
-                const int columns = even_row_columns_ + odd_row_columns_;  // WORKAROUND(decl): named local, see above
-                rect.right = columns + rect.left;
             }
             // gt r105: the image wraps rect.right in place (0x46A7A0..0x46A7AC,
             // `add eax,edi` / `sub eax,edi` into the input's register) and
@@ -5193,37 +5197,37 @@ void MapWin::gen_overlays(int x, int y) {
         int color = 0xFF;
         switch (PlayersData[faction].goals[goal_index].type) {
         case 0:
-// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62520 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62521 0x004688E0
             strcat(StringTemp, "a");
             color = 0xF9;
             break;
         case 2:
-// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62522 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62523 0x004688E0
             strcat(StringTemp, "d");
             color = 0xFB;
             break;
         case 9:
-// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62524 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62525 0x004688E0
             strcat(StringTemp, "f");
             color = 0xFA;
             break;
         case 8:
-// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62526 0x004688E0
+// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62527 0x004688E0
             strcat(StringTemp, "c");
             color = 0xFE;
             break;
         case 6:
-// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62528 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62529 0x004688E0
             strcat(StringTemp, "n");
             color = 0xFC;
             break;
         case 41:
-// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62530 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62531 0x004688E0
             strcat(StringTemp, "^");
             color = 0xFF;
             break;
         case 3:
-// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62532 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62533 0x004688E0
             strcat(StringTemp, "s");
             color = 0xFD;
             break;
@@ -6006,11 +6010,11 @@ static inline int click_probe(int x) {
 // that the complete owner body below remains partial; retain the detailed seed
 // observations and their obligations as history.
 // TRIED: GENUINELY PARTIAL - literal register-machine transliteration (same technique as 0x00547C10/0x00448D90: raw EBP(n)-mapped buffer standing in for the Popup/Scroll/2xFlatButton ensemble, original_method<> calls for their lifecycle, goto per basic block) but covers roughly the first ~1/4 of the function only (asm 0x0046D5D0-0x0046DD86 of a 0x46D5D0-0x46EB38+ span: the SEH-free prologue, the AlphaMenu/InfoWin/StatusWin/TutWin reset calls, the editor-mode/key-state checks, Console::edit_lock gate, pixel_to_tile click resolution, the world-climate redraw dispatch, and the NetDaemon base-lock + Dialogs base-picker + port_to_port confirmation flow, each with its own full Popup-cleanup early-exit). Every remaining branch (unit orders, right-click menu, build/terraform dispatch, and the shared tail at 0x46EB38) is UNWRITTEN - the two forward labels it would reach (LAB_0046eac4, LAB_0046eb38) are stubbed empty and the function returns there instead. Left this way rather than guessing the remaining ~3/4: every call/branch actually present above is a faithful, push-order- verified transcription, not invented filler. 1643 rebuilt bytes against 5528 scored original bytes.
-// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62874 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62875 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x0046D5D0
-// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62893 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62894 0x0046D5D0
 void MapWin::click(int pixel_x, int pixel_y, int button) {
     Popup popup;
     if (ignore_next_click_ != 0) {
