@@ -2822,10 +2822,12 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
         allow_interceptor &&
         (NetDaemonNet.action_mode_ & 2)) {
         // 0x506CD8: the faction is formed before att_faction is loaded (a value
-        // stored to a local first). Its own variable, not def_faction: one name
-        // for both roles packs intercepted at -0x38 instead of the image's -0x34.
-        atk_step = Vehs[target_veh].faction_id;
-        intercepted = interceptor(atk_step, att_faction,
+        // stored to a local first). Not def_faction: one name for both roles packs
+        // intercepted at -0x38. Reusing base_id (dead here) gives the image's -0x34
+        // (cm r10 merge deck; a separate atk_step also gave -0x38).
+        // WORKAROUND(decl): variable reuse; Mac twin inconclusive (per-live-range registers), site-checked
+        base_id = Vehs[target_veh].faction_id;
+        intercepted = interceptor(base_id, att_faction,
                                   target_x, target_y);
     }
 
@@ -3584,7 +3586,8 @@ L_50835D:
                 if (marine <= 0 && (int)rnd(100, "DETACHMENT") < 50) {
                     // 0x50973A: the marine detachment captures the defender's stack
                     old_def_faction = Vehs[def_id].faction_id;
-                    captor = Vehs[veh_id].faction_id;
+                    // WORKAROUND(decl): variable reuse; Mac twin inconclusive (per-live-range registers), site-checked
+                    round_div = Vehs[veh_id].faction_id;
                     if (def_id >= 0) {
                         for (int c = veh_top(def_id); c >= 0; c = veh_down(c)) {   // edi
                             Vehs[c].faction_id = Vehs[veh_id].faction_id;
@@ -3608,12 +3611,12 @@ L_50835D:
                     } else {
                         draw_tile(target_x, target_y, 2);
                     }
-                    if (captor == ConsoleGlobal.faction_id_) {
+                    if (round_div == ConsoleGlobal.faction_id_) {
                         parse_says(1, get_adjective(old_def_faction), -1, -1);
                         popp(ScriptPopupFile, "WEMARINEDETACH", 0, "navun_sm.pcx", 0);
                     }
                     if (old_def_faction == ConsoleGlobal.faction_id_) {
-                        parse_says(1, get_adjective(captor), -1, -1);
+                        parse_says(1, get_adjective(round_div), -1, -1);
                         popp(ScriptPopupFile, "THEYMARINEDETACH", 0, "navun_sm.pcx", 0);
                     }
                     log_say("Detachment", 0, 0, 0);
