@@ -4256,7 +4256,14 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
         overlay_uv[3].x = 0;
         overlay_uv[3].y = 0x37;
         // 0x464888: the draw_trans call is the fall-through block.
-        if (local_94 != 0) {
+        // WORKAROUND(decl): inferred from the image (sg r20): the draw_color_key arm keeps the
+        // `[edi*2]` index (0x4648D4). Against a literal 0 VC6 folds
+        // local_94 == 0 into that arm's index (`[<r>]`, probes in any
+        // spelling: != 0, (unsigned), address-taken, global); against a value
+        // known zero only from the enclosing `local_70 == 0` test it does not,
+        // and still compares with the zero register. The Mac twin compares
+        // with a literal 0 (0x13FEE0), so the original operand is unknown.
+        if (local_94 != local_70) {
             g_MOUNT_PLANET_TEXTURES[TerrainLandmarkStorageWindowData
                                         .mount_planet[local_94].texture]
                 .draw_trans(buffer, quad, quad_z, 4, overlay_uv);
