@@ -3643,10 +3643,14 @@ int BasePop::calculate_dimensions() {
     // The left value is a local: the image keeps it in a frame slot
     // ([esp+0x10]) to the requested-width sum below, while the right one
     // is read again from default_margin_right_.
-    const int left = default_margin_left_;
-    margin_left_ = left;
-    margin_right_ = default_margin_right_;
+    // gt2 r105: the image loads sprite, left and right first (0x6039CB..0x6039D7: ebx, ecx, eax),
+    // then tests sprite and stores both margins; sprite read first and right held in a local
+    // give that order (fe 127 -> 122, masked rows 53 -> 51).
     Sprite *const sprite = caller_sprite_;
+    const int left = default_margin_left_;
+    const int right = default_margin_right_;  // WORKAROUND(decl): named, see above
+    margin_left_ = left;
+    margin_right_ = right;
     // PARKED (w3 r87): registers only. The image keeps const 0 in ebp, sprite in
     // ebx and scale in ecx (ours ebx/ecx/ebp); sprite needs one priority less
     // (BACKEND 84.18/84.19). No b15/b16 spelling adds a candidate: num locals,

@@ -143,7 +143,10 @@ int __fastcall sub_5d3980(MediaRuntime *runtime, unsigned char *packet) {
     }
 
     if (flagOK != 0) {
-        const int header_bytes =
+        // One `bytes` for the header size and the packed-block size: the image
+        // homes both at [ebp-8] (0x5D3C29 reads the header size, 0x5D3C61 stores
+        // the packed size there); slot model 5 -> 2 membership moves.
+        int bytes =
             (static_cast<int>(motion_count * 20 + 0x1f) >> 3) & ~3;
         const DWORD component_count = motion_count * 2;
         // WORKAROUND(decl): the image keeps the payload cursor in edx for its
@@ -174,14 +177,14 @@ int __fastcall sub_5d3980(MediaRuntime *runtime, unsigned char *packet) {
                 runtime->motion_coordinates[i].x;
         }
 
-        packet += header_bytes;
+        packet += bytes;
         raw_count <<= 4;
         if (raw_count != 0) {
             memcpy(runtime->decoded_pixel_blocks, packet, raw_count);
         }
-        const DWORD packed_bytes = packed_count * 8;
+        bytes = packed_count * 8;
         const unsigned char *const packed_data = packet + raw_count;
-        if (packed_bytes != 0) {
+        if (bytes != 0) {
             unsigned char *block =
                 reinterpret_cast<unsigned char *>(runtime->decoded_pixel_blocks) +
                 raw_count;
@@ -227,7 +230,7 @@ int __fastcall sub_5d3980(MediaRuntime *runtime, unsigned char *packet) {
         const DWORD blocks = (runtime->descriptor->output_width_64 *
                               runtime->descriptor->output_height_60) >> 4;
         if ((index_width * blocks + 0x1f) & 0xffffffe0) {
-            sub_5d439f(runtime->motion_block_indices, packed_data + packed_bytes,
+            sub_5d439f(runtime->motion_block_indices, packed_data + bytes,
                        blocks, index_width);
         }
         sub_5d4448(runtime->motion_block_indices, runtime->owned_heap_63c,

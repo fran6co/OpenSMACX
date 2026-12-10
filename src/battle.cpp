@@ -3040,7 +3040,10 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
     // 0x5078E2: nerve gas bonus (inlined add_bat; label_get runs unconditionally)
     if (nerve_gas) {
         att_strength += att_strength / 2;
-        add_bat(0, 50, StringTable.get(Labels.strings_ptr[0x155]));
+        // WORKAROUND(decl): named call argument for `StringTable.get(Labels.strings_ptr[0x155])` (sg chain7, standin.py C axis):
+        // battle_fight 1438 -> 1432
+        char * standin_c18 = StringTable.get(Labels.strings_ptr[0x155]);
+        add_bat(0, 50, standin_c18);
     }
 
     // 0x507944

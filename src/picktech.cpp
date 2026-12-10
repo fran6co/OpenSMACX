@@ -33,10 +33,6 @@
 #include <string.h>
 #include "win_pointer.h"
 
-// WORKAROUND(inline): identity inline levels found by the vc6alloc search
-// (acc probes); the original accessors at these sites are unknown.
-template <class T> inline T acc_val_probe(const T &v) { return v; }
-
 void __cdecl help_any();
 int __cdecl tut_check2(int);
 extern char *TutorialPopupCaption;
@@ -347,14 +343,17 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
         Buffer::set_text_color(mandate_color(category), 0, 1, 1);
     if (item_count_ > 8) {
         // WORKAROUND(volatile): the image reloads `rect` ([ebp+0xC]) once per statement in this arm
-        // (0x484F44, 0x484F63) and keeps rect->top in [ebp-0x10]; ours held rect in a register
-        // across wrap_height. Two forced reloads (top, left + 2) take `rect` out of the registers;
-        // the plain reads then reload it at the image's points. fe 210 -> 137, same rung (slots 19/19).
+        // (0x484F44, 0x484F63); ours held rect in a register across wrap_height. One forced read
+        // of the pointer takes it out of the registers. At 0x484F63 the image then reads top and
+        // left first (top kept in [ebp-0x10], left in ecx for both `left + 2` and `right - left`),
+        // so both are named here (gt2: 100 -> 97 with the cross-jump at 0x484F9A fixed).
         const int wrapped_height = Buffer::wrap_height(text_buffer, rect->right - rect->left - 4);
-        const int top = (*(RECT *volatile *)&rect)->top;
-        page_pen_y_ = Buffer::wrap_cent(text_buffer, (*(RECT *volatile *)&rect)->left + 2,
-            (acc_val_probe(rect->bottom - top) - wrapped_height) / 2 + top,
-            rect->right - rect->left - 4);
+        RECT *const r = *(RECT *volatile *)&rect;
+        const int left = r->left;
+        const int top = r->top;
+        page_pen_y_ = Buffer::wrap_cent(text_buffer, left + 2,
+            (r->bottom - top - wrapped_height) / 2 + top,
+            r->right - left - 4);
     } else {
         page_pen_y_ = Buffer::wrap_cent(text_buffer, page_x_ + 2,
                                       page_pen_y_, page_width_ - 6);
@@ -364,7 +363,15 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
     Buffer::set_font(&title_font_, &body_font_primary_, &body_font_secondary_, 0);
     Buffer::set_text_color(mandate_color(category), 0, 1, 1);
     StringTemp[0] = '\0';
-    strcat(StringTemp, StringTable.get(Mandate[category].name_caps));
+    // WORKAROUND(decl): the image's round-robin scratch picks (truth.py rot) show that the value
+    // passed to StringTable.get / _itoa / veh_fake here and in the rule-table loops below is a
+    // register candidate (it takes the dying operand's register, eax first, and does not move the
+    // round-robin pointer), i.e. a named local or an inline wrapper's parameter in the original,
+    // not an argument temporary: 0x48500F `mov ebx,[ebx*8+..]`, 0x485259, 0x4859CF, 0x485A10,
+    // 0x485A44, 0x485B32, 0x485C28, 0x485C5D and the cost and reactor sites (gt2 r105, fe 97 -> 2). Which wrapper is unknown,
+    // so each site names its value.
+    char *const caps = Mandate[category].name_caps;
+    strcat(StringTemp, StringTable.get(caps));
     strcat_space(StringTemp);
     _itoa(requirement_count, number_buffer, 10);
     strcat(StringTemp, number_buffer);
@@ -411,7 +418,8 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
     // Genuine original: never true (the Mac twin 0x171A10 tests both).
     if (tech >= 0x61 && tech < 0x59) {
         page_pen_y_ += row_pitch_;
-        const int fake_vehicle = veh_fake(tech - 0x61, faction_id_);
+        const int unit = tech - 0x61;  // WORKAROUND(decl): candidate, see caps above
+        const int fake_vehicle = veh_fake(unit, faction_id_);
         veh_draw(this, fake_vehicle, (page_width_ - by_zoom(100, metric)) / 2 + rect->left,
                  page_pen_y_, metric, 0, 0);
         page_pen_y_ += by_zoom(0x4B, metric) + row_pitch_;
@@ -545,7 +553,8 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
             if (SocialCategories[category_id].preq_tech[model] == tech) {
                 StringTemp[0] = '\0';
                 strcat(StringTemp, "{");
-                strcat(StringTemp, StringTable.get(SocialCategories[category_id].name[model]));
+                char *const name = SocialCategories[category_id].name[model];  // WORKAROUND(decl): candidate, see caps above
+                strcat(StringTemp, StringTable.get(name));
                 strcat(StringTemp, "}");
                 UNK1(StringTemp);
             }
@@ -559,10 +568,11 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
             strcat(StringTemp, table_text(Chassis[chassis_id].offsv_1_name));
             strcat_space(StringTemp);
             paren_on(StringTemp);
-            strcat(StringTemp, StringTable.get(Triad[Chassis[chassis_id].triad]));
+            char *const triad_name = Triad[Chassis[chassis_id].triad];  // WORKAROUND(decl): candidate, see caps above
+            strcat(StringTemp, StringTable.get(triad_name));
             strcat_space(StringTemp);
-            _itoa(static_cast<int>(Chassis[chassis_id].speed),
-                  number_buffer, 10);
+            const int speed = Chassis[chassis_id].speed;  // WORKAROUND(decl): candidate, see caps above
+            _itoa(speed, number_buffer, 10);
             strcat(StringTemp, number_buffer);
             paren_off(StringTemp);
             strcat(StringTemp, "}");
@@ -580,7 +590,8 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
             if (Armor[armor_id].defense_rating < 0) {
                 say_label(0x310 / 4);
             } else {
-                _itoa(static_cast<int>(Armor[armor_id].defense_rating), number_buffer, 10);
+                const int defense = Armor[armor_id].defense_rating;  // WORKAROUND(decl): candidate, see caps above
+                _itoa(defense, number_buffer, 10);
                 strcat(StringTemp, number_buffer);
                 paren_off(StringTemp);
                 strcat(StringTemp, "}");
@@ -600,18 +611,20 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
                 if (Weapon[weapon_id].offense_rating < 0) {
                     say_label(0x310 / 4);
                 } else {
-                    _itoa(static_cast<int>(Weapon[weapon_id].offense_rating), number_buffer, 10);
+                    const int offense = Weapon[weapon_id].offense_rating;  // WORKAROUND(decl): candidate, see caps above
+                    _itoa(offense, number_buffer, 10);
                     strcat(StringTemp, number_buffer);
                 }
             } else {
                 text_buffer[0] = '\0';
-                strcat(text_buffer, StringTable.get(Labels.strings_ptr[0x200 / 4]));
+                char *const label = Labels.strings_ptr[0x200 / 4];  // WORKAROUND(decl): candidate, see caps above
+                strcat(text_buffer, StringTable.get(label));
                 // Native485C81 retains only the label's first byte.
                 text_buffer[1] = '\0';
                 strcat(StringTemp, text_buffer);
                 strcat_space(StringTemp);
-                _itoa(static_cast<int>(static_cast<uint8_t>(Weapon[weapon_id].cost)),
-                      secondary_buffer, 10);
+                const int cost = static_cast<uint8_t>(Weapon[weapon_id].cost);  // WORKAROUND(decl): candidate, see caps above
+                _itoa(cost, secondary_buffer, 10);
                 strcat(StringTemp, secondary_buffer);
             }
             paren_off(StringTemp);
@@ -623,7 +636,8 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
     for (int reactor_id = 0; reactor_id < MaxReactorNum; ++reactor_id) {
         if (Reactor[reactor_id].preq_tech == tech) {
             StringTemp[0] = '\0';
-            strcat(StringTemp, StringTable.get(Reactor[reactor_id].name));
+            char *const reactor_name = Reactor[reactor_id].name;  // WORKAROUND(decl): candidate, see caps above
+            strcat(StringTemp, StringTable.get(reactor_name));
             strcat_space(StringTemp);
             paren_on(StringTemp);
             // Native485D8B truncates this label to one byte too.

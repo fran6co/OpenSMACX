@@ -6012,6 +6012,12 @@ void __fastcall sub_5d2e70(BYTE *coefficient_block,
 int __fastcall sub_5d35b0(MediaRuntime *runtime,
                           const BYTE *compressed, BYTE *output,
                           DWORD output_pitch, int record_kind) {
+  // WORKAROUND(type): one int-typed `index` for the table-init arms and the
+  // selected plane pointer. The image keeps both in [ebp-4] (index stores in
+  // the four arms; the plane read at 0x5D38E3/0x5D3925); separate locals put
+  // the plane with the table-init temporaries at [ebp-8] (slot model: 4 -> 1
+  // membership moves, rungs slot refs 4 -> 2, fe 33 -> 30).
+  int index;
   if (movie_media_decoder_process_storage.plane_allocation_gate_3368 == 0) {
     movie_media_decoder_process_storage.plane_allocation_gate_3368 = 1;
     runtime->decoder_coefficient_plane_654 = static_cast<unsigned int *>(
@@ -6050,10 +6056,9 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
     // gives that field the extra reference; with only the `code` local the
     // pointer anchors at the selector (+8) and the end compare is +8 off.
     int r;
-    // One `index` for all four arms: its 8 counted references walk ahead of
-    // the record pointers (4 each), so its slot opens first at [ebp-4], as in
-    // the image (w1 r48; per-arm locals count 2 each and land at [ebp-8]).
-    int index;
+    // One `index` for all four arms (function scope, see above): its counted
+    // references walk ahead of the record pointers (4 each), so its slot opens
+    // first at [ebp-4], as in the image (w1 r48; per-arm locals count 2 each).
     for (r = 0; r < 94; ++r) {
       const int length = static_cast<int>(records[r].word_before_cursor);
       const int code = static_cast<int>(records[r].word_at_cursor);
@@ -6132,9 +6137,9 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
         scale_source[k]);
   }
 
-  unsigned int *selected = record_kind == 7
+  index = reinterpret_cast<int>(record_kind == 7
                                ? runtime->decoder_temporary_plane_b_65c
-                               : runtime->decoder_temporary_plane_a_658;
+                               : runtime->decoder_temporary_plane_a_658);
   BYTE *destination = output;
   for (DWORD y = 0; y < runtime->descriptor->output_height_60; y += 0x10) {
     for (DWORD x = 0; x < runtime->descriptor->output_width_64; x += 0x10) {
@@ -6142,7 +6147,7 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
       const DWORD half = (width * y + x) >> 1;
       sub_5d2e70(reinterpret_cast<BYTE *>(
                      runtime->decoder_coefficient_plane_654 + half),
-                 reinterpret_cast<BYTE *>(selected + half), width);
+                 reinterpret_cast<BYTE *>(reinterpret_cast<unsigned int *>(index) + half), width);
     }
   }
   // WORKAROUND(decl): a separate row cursor. Stepping `selected` itself makes
@@ -6157,7 +6162,7 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
   // makes it the pass-1 edi piece (priority 128: column loop A32 +64, row loop
   // A14 +84) ahead of runtime, which the image keeps in ebx (fe 33 -> 90).
   // A block scope around the two loops changes nothing.
-  unsigned int *source_row = selected;
+  unsigned int *source_row = reinterpret_cast<unsigned int *>(index);
   for (DWORD row = 0; row < runtime->descriptor->output_height_60 - 1; ++row) {
     sub_5d2761(source_row, reinterpret_cast<unsigned int *>(destination),
                runtime->descriptor->output_width_64 >> 1);
