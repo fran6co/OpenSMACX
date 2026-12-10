@@ -2324,41 +2324,31 @@ Status: MISMATCH.
 MEASURED inline void __cdecl battle_kill_chaff(int veh_id, int *attacker_out,
                                int *defender_out, int *odds_out, int killer_id,
                                int credit_faction) {
-    if (veh_id < 0) {
-        return;
-    }
-    int idx = veh_id;
-    short next = Vehs[idx].prev_veh_id_stack;
-    while (next >= 0) {
-        idx = next;
-        next = Vehs[idx].prev_veh_id_stack;
-    }
-    if (idx < 0) {
-        return;
-    }
-    int cur = idx;
-    for (;;) {
-        int next_id = Vehs[cur].next_veh_id_stack;
+    // The parameter itself walks the stack, from veh_top up, as in the Mac twin
+    // (battle_fight's inline, 0x951E4..0x952CC: one register for the argument,
+    // the top and the walker). The separate idx/cur copies kept the standalone
+    // exact but gave battle_fight's expansion an extra eax copy (0x50AAE0;
+    // bf2 r108: 115 -> 107, this copy unchanged).
+    veh_id = veh_top(veh_id);
+    while (veh_id >= 0) {
+        int next_id = Vehs[veh_id].next_veh_id_stack;
         // veh_health, not its written-out expansion: battle_fight's copy
         // (0x50AB85) calls the outer range(.., 0, 9999) out of line, its
         // /Ob2 size ceiling falling between the two ranges; written out, the
         // outer clamp was caller code and the ceiling moved past two has_fac
         // sites (inlinemap 346 -> 348 calls, as the image). This copy stays exact.
-        if (veh_health(cur) <= 0 || !Vehs[cur].faction_id) {
-            if (battle_kill(cur, attacker_out, defender_out, odds_out,
+        if (veh_health(veh_id) <= 0 || !Vehs[veh_id].faction_id) {
+            if (battle_kill(veh_id, attacker_out, defender_out, odds_out,
                             killer_id, credit_faction) != 0) {
-                if (killer_id > cur) {
+                if (killer_id > veh_id) {
                     --killer_id;
                 }
-                if (next_id > cur) {
+                if (next_id > veh_id) {
                     --next_id;
                 }
             }
         }
-        cur = next_id;
-        if (next_id < 0) {
-            break;
-        }
+        veh_id = next_id;
     }
 }
 
@@ -3641,8 +3631,12 @@ L_50835D:
             best_angle = 0;
             for (move_charge = 0; move_charge < 8; move_charge++) {
                 // 0x509403: the ternary wrap (lea esi,[eax+ecx] / mov esi,eax into a
-                // new register, rx stored in each arm), not the in-place one (H14)
-                int x = rx = wrap_map_x(VehMoveDeltaX[move_charge] + target_x);
+                // new register, rx stored in each arm), not the in-place one (H14).
+                // x is wrapped into itself: the wrap's add takes x as its first
+                // operand only from a named local (0x509431 `lea esi,[eax+ecx]`);
+                // the helper's own operand order is neutral (bf2 r107, 28 units).
+                int x = VehMoveDeltaX[move_charge] + target_x;
+                x = rx = wrap_map_x(x);
                 int y = VehMoveDeltaY[move_charge] + target_y;
                 ry = y;
                 if (!(y >= 0 && y < (int)MapLatitudeBounds && x >= 0 && x < (int)MapLongitudeBounds)) continue;

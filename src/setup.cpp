@@ -1420,7 +1420,7 @@ search:
                 if (!on_map(rx, nearest)) continue;
                 Map &candidate = *map_loc(rx, nearest);
                 int altitude = candidate.climate & ~0x1F;
-                if ((altitude < 0x60) != ((Players[faction].rule_flags >> 8) & 1)
+                if ((altitude < 0x60) != ((Players[faction].rule_flags & 0x100) ? 1 : 0)
                     || candidate.region != region || altitude >= 0xa0
                     || ((candidate.bit & 0x20) && altitude >= 0x40)
                     || anything_at(rx, nearest) >= 0) continue;
