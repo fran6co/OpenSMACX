@@ -4491,15 +4491,15 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
         territory_faction =
             whose_territory(ConsoleGlobal.faction_id_, a7, a8, 0, 0);
         if ((int)territory_faction >= 0) {
-            // 0x465185..0x46519F: byte 0 as an immediate, dwords at +1/+5
-            // and byte +9 from the zero register: the shape of a
-            // `char[10] = {0}` initializer, but stored into the 0x100-byte
-            // table at [ebp-0x4c8] (the frame gap up to rocky_uv, and the
-            // table draw_mask_dest takes beside the 256-entry colour rows).
-            // WORKAROUND(type): a block `uint8_t[10] = {0}` gets its own
-            // 12-byte slot at [ebp-0x8c] and leaves the frame 0x100 short;
-            // `memset(territory_mask, 0, 10)` stores dword/dword/word.
-            for (int clear = 0; clear < 10; clear++) {
+            // 0x465185..0x46519F: byte 0 as an immediate, then bytes 1..9
+            // (dwords at +1/+5, byte +9) from the zero register: a separate
+            // [0] store and a 1..9 clear loop. The Mac twin agrees (0x140B58:
+            // one store, the 1..8 run CodeWarrior unrolls, and the remainder
+            // loop from 9 to 10, all into the 0x100-byte table at 0x7DC(r1),
+            // 0x100 below coast_remap as here). A 0..9 loop stores
+            // dword/dword/word at +0/+4/+8 instead.
+            territory_mask[0] = 0;
+            for (int clear = 1; clear < 10; clear++) {
                 territory_mask[clear] = 0;
             }
             local_44 = 0;
