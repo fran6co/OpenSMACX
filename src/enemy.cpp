@@ -7566,10 +7566,10 @@ L_574a88:
                 if (space == veh_cargo(veh_id)
                     || (!home_dist && space >= veh_cargo(veh_id) / 2 && !(i & 0x100))) {
                     best_score = 9999;
-                    // The best port's on-target flag reuses the dead terraformer flag
-                    // (rolesplit merge, SSA-identical): as its own variable it weighs
-                    // the tile_owner home and shifts every heavier home by one slot.
-                    auto_former = 0;
+                    // The best port's on-target flag lives in tile_owner's home: the image keeps it at
+                    // [ebp-0x60] (0x5753b4 `mov [ebp-0x60],edx` from bias), not in j/auto_former's -0x30;
+                    // in auto_former it overlapped j's live range (L7529-7898). tile_owner is dead here.
+                    tile_owner = 0;
                     for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
                         if (Bases[base_id].faction_id_current != faction_id || !is_port(base_id, 0)) {
                             continue;
@@ -7640,14 +7640,14 @@ L_574a88:
                             best_id = base_id;
                             best_score = dist;
                             n = PlayersData[faction_id].region_base_plan[faction_bit];
-                            auto_former = bias;
+                            tile_owner = bias;
                             go_to(veh_id, 'e', Bases[base_id].x, Bases[base_id].y);
                         }
                     }
                     {
-                        int limit = (auto_former || n == 7) ? 6 : 2;
+                        int limit = (tile_owner || n == 7) ? 6 : 2;
                         limit = range(limit, 0, veh_cargo(veh_id));
-                        if (auto_former || best_score <= veh_moves(veh_id) * limit / 2) {
+                        if (tile_owner || best_score <= veh_moves(veh_id) * limit / 2) {
                             assemble_passengers(best_id, n, limit);
                         }
                     }
