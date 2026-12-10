@@ -840,10 +840,10 @@ L_595083:
                 y = dest_y + VehMoveDeltaY[dir];
                 if (!on_map(x, y))
                     continue;
-                int spotted = stack_fix(veh_at(x, y));
-                if (spotted >= 0 && Vehs[spotted].faction_id != faction
-                        && !has_treaty(faction, Vehs[spotted].faction_id, 1)
-                        && !(faction_bit & Vehs[spotted].visibility)) {
+                mode = stack_fix(veh_at(x, y));
+                if (mode >= 0 && Vehs[mode].faction_id != faction
+                        && !has_treaty(faction, Vehs[mode].faction_id, 1)
+                        && !(faction_bit & Vehs[mode].visibility)) {
                     spot_loc(x, y, faction);
                     probed = 1;
                 }
