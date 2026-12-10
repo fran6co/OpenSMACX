@@ -8017,8 +8017,6 @@ int communicate_stack_54 = 0;
 int communicate_stack_1c = 0;
 int communicate_offer_result;
 int communicate_stack_48 = 0;
-// stand-in: the image calls range out of line in these early frictions.
-int (__cdecl *const communicate_range)(int, int, int) = range;
 Popup popup;
 PopupDialogFactionID = faction_id_with;
 DiplomacyActive = 1;
@@ -8046,23 +8044,13 @@ if (communicate_stack_44) {
         if (Players[faction_id_with].soc_ideology_model[0]) {
             communicate_bribe_result = PlayersData[faction_id].soc_category_pending.models_[Players[faction_id_with].soc_ideology_category[0]];
             if (communicate_bribe_result && communicate_bribe_result != Players[faction_id_with].soc_ideology_model[0]) {
-                PlayersData[faction_id_with].diplo_friction[faction_id] = communicate_range(
-                    PlayersData[faction_id_with].diplo_friction[faction_id] + 3, 0, 20);
-                if (DiploFrictionFactionID == faction_id_with &&
-                    DiploFrictionFactionIDWith == faction_id) {
-                    DiploFriction += 3;
-                }
+                cause_friction(faction_id_with, faction_id, 3);
             }
         }
     }
     if (Players[faction_id_with].soc_ideology_effect[0] >= 0 &&
         PlayersData[faction_id].soc_effect_pending.values_[Players[faction_id_with].soc_ideology_effect[0]] < 0) {
-        PlayersData[faction_id_with].diplo_friction[faction_id] = communicate_range(
-            PlayersData[faction_id_with].diplo_friction[faction_id] + 3, 0, 20);
-        if (DiploFrictionFactionID == faction_id_with &&
-            DiploFrictionFactionIDWith == faction_id) {
-            DiploFriction += 3;
-        }
+        cause_friction(faction_id_with, faction_id, 3);
     }
 }
 diplomacy_check(faction_id, faction_id_with, 1);
@@ -8120,12 +8108,7 @@ if (dialogue_flags & 0x2C) {
             X_pops("BOTHOUT", 0x100000,
                    FactionDiplomacyPortraits[faction_id_with], pop_wait);
         } else {
-            PlayersData[faction_id_with].diplo_friction[faction_id] = communicate_range(
-                PlayersData[faction_id_with].diplo_friction[faction_id] + 10, 0, 20);
-            if (DiploFrictionFactionID == faction_id_with &&
-                DiploFrictionFactionIDWith == faction_id) {
-                DiploFriction += 10;
-            }
+            cause_friction(faction_id_with, faction_id, 10);
             diplo_lock(0);
             net_double_cross(faction_id, faction_id_with, -1, 1);
             diplo_unlock();
@@ -8517,7 +8500,10 @@ if (DiploScratchF7D4 &&
         // r105 nm: four since the patience limit and the F7D4 contact test are
         // get_patience / auto_contact calls again (both expand, as the Mac twin
         // calls them at 218614 and 219418).
-        communicate_budget_probe(0); communicate_budget_probe(0); communicate_budget_probe(0); communicate_budget_probe(0);
+        // cm r11: three since the three early frictions are cause_friction calls again
+        // (each expands; range stays out of line inside them, as in the image), not a
+        // hand copy through a range pointer; the Mac twin calls cause_friction at 217e98, 217ed4 and 218214.
+        communicate_budget_probe(0); communicate_budget_probe(0); communicate_budget_probe(0);
         net_treaty_on(faction_id, DiploScratchF7D4, 0x8000008, 0);
         diplo_unlock();
         DiploScratchFA8C = DiploScratchF7D4;
