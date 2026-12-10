@@ -4557,11 +4557,10 @@ int __cdecl enemy_move(int veh_id) {
         stay = 1;
         goto L_57707f;
     }
-    // WORKAROUND(decl): the image loads Vehs[veh_id].state once into edx and tests copies (0x56BD9B, truth.py rot:
-    // the round-robin pick at this test was one step off); j is dead here (probe) and only carries this test.
-    j = Vehs[veh_id].state;
-    if ((j & 0x1000200) == 0x1000200
-        || ((j & 0x2000200) == 0x2000200
+    // Vehs[veh_id].state, not a copy: L_578de9 reuses this test's `state & 0x1000200` (eax, 0x578E14) and the
+    // state word (edx), so the patrol compare takes cl/bl (0x56BDC3).
+    if ((Vehs[veh_id].state & 0x1000200) == 0x1000200
+        || ((Vehs[veh_id].state & 0x2000200) == 0x2000200
             && Vehs[veh_id].patrol_current_point < Vehs[veh_id].waypoint_count)) {
         goto L_578de9;
     }

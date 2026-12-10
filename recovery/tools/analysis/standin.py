@@ -810,6 +810,9 @@ def read_uses(text, loc, nm, after):
             continue
         if WRITE_AFTER.match(m, p1) or re.match(r'\s*[\[(]', m[p1:p1 + 4]):
             continue
+        mem = re.match(r'(?:\s*(?:\.|->)\s*\w+)+', m[p1:p1 + 200])
+        if mem and WRITE_AFTER.match(m, p1 + mem.end()):
+            continue   # a member write (`x.f -= 3`): the copy would take the store
         ls = line_start(text, p0)
         if DECL.match(m, ls) and re.search(r'\b%s\s*(=|;|,|\[)' % re.escape(nm), m[ls:p1 + 3]) and \
                 re.match(r'\s*[\w:<>*& \t]+\b%s\b' % re.escape(nm), m[ls:p1]):

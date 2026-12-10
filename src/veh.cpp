@@ -1817,7 +1817,11 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
                          && found && !processed)
                         || (found && (!options
                                       || !NetDaemonNet.lock_base(base_id, 0, -1, -1)))) {
-                        if (!IsMultiplayerNet && faction_id == ConsoleGlobal.faction_id_
+                        // WORKAROUND(volatile): faction_id read as a memory load, as the image does here (0x580395
+                        // `mov eax,[ebp+8]`, unchanged). The extra load tuple shifts the temporary numbering that orders
+                        // the rid/m offset pieces (sk r17 idorder), giving the image's edge-reload order at the 0x58016B join
+                        // (0x580165 `ebx, edi` and the 0x5801DB jcc-edge block): jmp 37 -> 38 as the image, fe 39 -> 37.
+                        if (!IsMultiplayerNet && (*(int volatile *)&faction_id) == ConsoleGlobal.faction_id_
                             && !processed) {
                             {
                                 StringTemp[0] = '\0';
