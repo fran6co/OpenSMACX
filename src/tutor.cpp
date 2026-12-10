@@ -1377,8 +1377,10 @@ void TutWin::tour() {
     // dx r95: the statement orders here and in the survey's best-site updates
     // (best_dir, one/two_rock, peak) follow the image's slot homes and store
     // order (permcensus screen; tour 144 -> 122 fe rows, rungs unchanged).
-    best_dir = 0;
+    // best_score before best_dir: the image stores [ebp-0x38] then [ebp-0x30] (0x4BC77D/0x4BC780,
+    // scheduled into the random() call) (nm4).
     best_score = 0;
+    best_dir = 0;
     start = random(0, 8);
     // No hoisted cursor x: the Mac twin rereads cursor_history_x_ in this loop
     // (0x1DF970) and for TERRAFORMER (0x1DFE44); the pass counter below is its own
@@ -1477,9 +1479,10 @@ void TutWin::tour() {
     dry_x = -1;
     // The image homes are site_x [ebp-0x20] and site_y [ebp-0x24] (the `site_x <= 0` reset reads
     // and stores -0x20 first, 0x4BDB1F/0x4BDB3A). This -1 pair stores [ebp-0x24] then [ebp-0x20]
-    // (0x4BCBC5/0x4BCBC8); ours stores site_x first at the swapped homes (an equal-key slot tie).
-    site_x = -1;
+    // (0x4BCBC5/0x4BCBC8): site_y's statement comes first (nm4; VC6 keeps the source order of
+    // the -1 stores it schedules into the L1498 loop head).
     site_y = -1;
+    site_x = -1;
     wettest = -1;
     hottest = -1;
     one_rock_score = -1;

@@ -389,14 +389,9 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     l_a8 = 0;
     l_cc = 0;
     l_140 = 0;
-    if (!l_c) {
-        l_70 = 1;
-    } else {
-        l_70 = 0;
-        if (l_c == 2) {
-            l_70 = 1;
-        }
-    }
+    // One boolean store (Mac 0x1F696C `li r0,1; cmpwi r21,0; beq; cmpwi r21,2; beq; li r0,0`);
+    // VC6 emits it as `mov [l_70],0` / `mov [l_70],1` with one shared 1-store (0x4F8537/0x4F8543).
+    l_70 = !l_c || l_c == 2;
 
     // Pact partner (a human one preferred).
     l_94 = -1;

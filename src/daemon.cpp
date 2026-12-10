@@ -4209,9 +4209,10 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
             }
             case 0x8D: {
                 // Image 0x00533EEE walks a stage pointer (0x93AD90 += 0xD4)
-                // like the neighbouring cases, for both copies.
+                // like the neighbouring cases, for both copies. stage steps before k: the
+                // image stores the stage pointer, then the k*0xD4 offset (0x533F5E/0x533F61).
                 RulesSocialCategory *stage = NetDaemonRulesSyncStaging.social_category;
-                for (k = 0; k < MaxSocialCatNum; k++, stage++) {
+                for (k = 0; k < MaxSocialCatNum; stage++, k++) {
                     for (j = 0; j < 4; j++) {
                         SocialCategories[k].preq_tech[j] = stage->preq_tech[j];
                         // An element loop, as in the Mac twin (synch 0xCD744-0xCD7E8:

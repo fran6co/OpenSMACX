@@ -2418,8 +2418,9 @@ void __cdecl consider_designs(int faction_id) {
                                   VehPrototypes[faction_id * MaxVehProtoFactionNum + i].category, 0);
                 } else {
                     armor = (reactor == 1) ? 2 : 1;
-                    int combat_weapon = VehPrototypes[faction_id * MaxVehProtoFactionNum + i].weapon_id;
-                    int offense = Weapon[combat_weapon].offense_rating;
+                    // WORKAROUND(decl): variable reuse; Mac twin inconclusive (per-live-range registers), site-checked
+                    round = VehPrototypes[faction_id * MaxVehProtoFactionNum + i].weapon_id;
+                    int offense = Weapon[round].offense_rating;
                     int limit = armor * reactor_power * 4 / offense;
                     if (limit < 2 || offense < 2) {
                         offense = 2;
@@ -2427,7 +2428,7 @@ void __cdecl consider_designs(int faction_id) {
                         offense = limit;
                     }
                     if (Armor[new_armor].defense_rating <= offense) {
-                        propose_proto(faction_id, VehPrototypes[faction_id * MaxVehProtoFactionNum + i].chassis_id, combat_weapon, new_armor,
+                        propose_proto(faction_id, VehPrototypes[faction_id * MaxVehProtoFactionNum + i].chassis_id, round, new_armor,
                                       VehPrototypes[faction_id * MaxVehProtoFactionNum + i].ability_flags, reactor,
                                       VehPrototypes[faction_id * MaxVehProtoFactionNum + i].category, 0);
                     }

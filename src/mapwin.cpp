@@ -3450,7 +3450,6 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     int triangle_light[4];
     RECT text_rect;
     uint32_t local_11c;
-    int coastal_mask[4];
     // [ebp-0xf4]: zeroed before the Random constructor (0x4632F6), so it is
     // initialized at its declaration ahead of local_rand.
     int result = 0;
@@ -3777,24 +3776,28 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
         }
         }
     }
-    // coastal_mask[0]'s clear is in both arms (sg r108, armdeck sink: 830 -> 797).
-    if (local_1c != 0) {
-        *tile_bit2_ptr = *tile_bit2_ptr & 0xffdfffff;
-        coastal_mask[0] = 0;
-    } else {
-        *tile_bit2_ptr = *tile_bit2_ptr | 0x200000;
-        coastal_mask[0] = 0;
-    }
-
     // THE CORNER MASKS: which corners of a land tile touch ocean (the
     // coastline gate), and the three 8-neighbour texture masks.
-    coastal_mask[1] = 0;
-    coastal_mask[2] = 0;
+    // coastal_mask is an aggregate-initialised array declared here (sk r54).
+    // The Mac twin (0x13E804) clears the four masks as separate statements
+    // (`li r0,0` each), then all of coastal_mask from one `li r3,0`, after
+    // the arms: an initializer, not four assignments. In VC6 the
+    // initializer's zero fill uses a scratch register outside the const-0
+    // web: the image's two zero registers (edx for the masks from the join
+    // at 0x463603, ecx for the locals, the local_18 test and the first loop's
+    // index). Plain stores share one web (all edx, a block and a loop lost).
+    // OPEN: the explicit 0 for [0] still joins the locals' web (ecx); the
+    // image stores [0] from edx with the fill.
+    if (local_1c != 0) {
+        *tile_bit2_ptr = *tile_bit2_ptr & 0xffdfffff;
+    } else {
+        *tile_bit2_ptr = *tile_bit2_ptr | 0x200000;
+    }
     local_28 = 0;
     local_40 = 0;
     local_2c = 0;
     local_30 = 0;
-    coastal_mask[3] = 0;
+    int coastal_mask[4] = {0};
     local_20 = a6 & 0x80000000;
     if (local_20 == 0) {
         if (local_18 != 0) {
