@@ -3,6 +3,8 @@
 
     uv run python markertrace.py SCRATCH UNIT 0xADDR [--src ALT.cpp] [--block B] [--web RE]
     uv run python markertrace.py --log LOG UNIT 0xADDR ...
+    uv run python markertrace.py SCRATCH UNIT 0xADDR --meet [--web RE] [--block B]
+    uv run python markertrace.py SCRATCH UNIT 0xADDR --pairs [--block B] [--passes LO-HI]
 
 At demand = registers the range walk 0x107159af calls 0x10724e7c (at 0x10716355: ecx = the tuple, edx = the walk's
 live web set [esp+20], arg1 = [esp+8c], arg2 = a fresh empty set). Read from the disassembly (C2REAL.DLL sha1
@@ -55,6 +57,70 @@ MEET_HOOKS = [
     ('mA', 0x23e56, '-', 'edi ' + chunks('ecx', MEET_CHUNKS) + ' ' + chunks('edx', MEET_CHUNKS)),
     ('mM', 0x23e64, '-', 'edi [esp+2c] ' + chunks('ecx', MEET_CHUNKS) + ' ' + chunks('edx', MEET_CHUNKS)),
 ]
+
+
+# --pairs: the reconciliation 0x10724f3c at the end of a range walk. Per marker tuple T (flag +0x12 == 1, set meeting
+# the walk's set) 0x10725c56(T) returns a related tuple R (0 = none; for a split marker, the op-0x149 operand read of
+# T's block). The union of the other markers' sets meeting T's (inner loop, 0x10724fd9) is intersected with T's set;
+# the common webs are SUBTRACTED from T's marker (0x1072509d) when that intersection is empty or R's operand
+# candidate ([R+0x18]) has benefit [+0x3c] <= 0 (0x10724ff8-0x1072500e); otherwise T keeps them and cuts there.
+PAIR_HOOKS = [
+    ('mE', 0x24e7c, '-', 'ecx [ecx+4] [ecx+10] [[esp+54]+6c]'),
+    # after 0x10725c56: ebx = T, eax = R (0 = no pairing)
+    ('mP', 0x2506e, '-', 'ebx [ebx+4] eax [eax+4] [eax+18]'),
+    # the gate: [edi] = the intersection (0 = empty), ebp = R's operand candidate
+    ('mQ', 0x25009, '-', '[edi] ' + VT.cand('ebp')),
+    # inner loop: ebp = another marker's list node, [ebp+4] its tuple
+    ('mI', 0x24fd9, '-', 'ebp [ebp+4] [[ebp+4]+4]'),
+    ('mR', 0x250a3, '-', '[ebx] [esp+10] ebp [[esp+10]+4] ' + chunks('edx', MEET_CHUNKS)),
+]
+
+
+def pairs(events, block=None, passes=None):
+    """per reconciliation step: T (block, opcode), R, the gate (intersection, R's operand, benefit), the other
+    markers met and the webs removed from T's marker"""
+    box = {}
+
+    class M(AV.Model):
+        def __init__(s):
+            super().__init__(); box['m'] = s
+
+    tblk = {}
+    out = []
+
+    def feed():
+        for name, v in events:
+            if name not in ('mE', 'mP', 'mQ', 'mI', 'mR'):
+                yield name, v
+                continue
+            m = box['m']
+            if passes and not passes[0] <= m.npass <= passes[1]:
+                continue
+            if name == 'mE':
+                tblk[v[0]] = ((v[3] or 0) & 0xffff, v[1] or 0)
+            elif name == 'mP':
+                out.append(dict(npass=m.npass, tuple=v[0] or 0, op=v[1] or 0, block=tblk.get(v[0], (-1,))[0],
+                                related=v[2] or 0, rop=v[3] or 0, gate=None, others=[], removed=None))
+            elif out and name == 'mQ':
+                c = VT.Cand(v[1:14])
+                out[-1]['gate'] = (bool(v[0]), m.names.get(c.ptr, '%x' % (c.ptr or 0)), c.benefit)
+            elif out and name == 'mI':
+                out[-1]['others'].append((tblk.get(v[1], (-1,))[0], v[2] or 0))
+            elif out and name == 'mR':
+                byid = {}
+                for p, lb in m.names.items():
+                    if isinstance(lb, str) and '#' in lb:
+                        try: byid[VT.label_id(lb)] = lb
+                        except ValueError: pass
+                out[-1]['removed'] = [byid.get(i, '#%x' % i) for i in members(v[4:4 + 2 * MEET_CHUNKS])]
+
+    old = AV.Model
+    AV.Model = M
+    try:
+        AV.analyze(feed())
+    finally:
+        AV.Model = old
+    return [d for d in out if block is None or d['block'] == block]
 
 
 def meet(events, block=None, web=None):
@@ -177,16 +243,32 @@ def main():
     ap.add_argument('scratch', nargs='?'); ap.add_argument('unit'); ap.add_argument('addr')
     ap.add_argument('--src'); ap.add_argument('--log'); ap.add_argument('--block', type=int); ap.add_argument('--web')
     ap.add_argument('--meet', action='store_true', help='the re-split walk\'s first meeting of each marker (MEET_HOOKS)')
+    ap.add_argument('--pairs', action='store_true', help='the end-of-walk marker reconciliation (PAIR_HOOKS)')
+    ap.add_argument('--passes', help='LO-HI weight passes (--pairs)')
     a = ap.parse_args()
     if a.log:
         log = a.log
     else:
         lane = os.environ.get('VC6TRACE_LANE')
         if not lane: sys.exit('set VC6TRACE_LANE')
-        AV.MINE[:] = MEET_HOOKS if a.meet else HOOKS
+        AV.MINE[:] = PAIR_HOOKS if a.pairs else MEET_HOOKS if a.meet else HOOKS
         log, _ = AV.trace(os.path.abspath(a.scratch), a.unit, a.addr, lane, a.src, tag='mk_%s_%s%s' % (
             os.path.basename(a.unit).split('.')[0], a.addr, '_' + os.path.basename(a.src).split('.')[0] if a.src else ''))
         print('log', log)
+    if a.pairs:
+        rng = tuple(int(x) for x in a.passes.split('-')) if a.passes else None
+        for d in pairs(AV.events_of(log), a.block, rng):
+            g = d['gate']
+            print('pass %-3d blk %-4d tuple %x op %-4x related %s%s' % (
+                d['npass'], d['block'], d['tuple'], d['op'], '%x op %x' % (d['related'], d['rop']) if d['related'] else 'none',
+                ('  gate: intersection %s, R operand %s benefit %s -> %s' % (
+                    'nonempty' if g[0] else 'EMPTY', g[1], g[2],
+                    'subtract' if not g[0] or (g[2] or 0) <= 0 else 'keep')) if g else ''))
+            if d['others']:
+                print('    met: %s' % ' '.join('b%d/op%x' % o for o in d['others']))
+            if d['removed'] is not None:
+                print('    removed: %s' % ' '.join(d['removed']))
+        return
     if a.meet:
         for d in meet(AV.events_of(log), a.block, a.web):
             f = (lambda L: [x for x in L if re.search(a.web, x)]) if a.web else (lambda L: L)
