@@ -734,12 +734,16 @@ extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
     break;
   }
 
-  // OPEN (0x5CC9F3): the image stores [esi+0x14] before [esi+0x18]. Writing
-  // left_14 first matches those bytes, but zero then lives in ebx for top_18's
-  // later reads and the two imul rows at 0x5CCEDE/0x5CCFF0 read [esi+0x18]
-  // from memory (fe 190 -> 196, masked registers 62 -> 67), so it stays unlanded.
+  // The image stores [esi+0x14] before [esi+0x18] (0x5CC9F3). Writing left_14
+  // first changes top_18's member operand key (cmord 0x18007 -> 0x10007); it
+  // then sorts below pitch (#1c2, 0x13840), so the top*pitch products at
+  // 0x5CCEDE/0x5CCFF0 load pitch first (cmord). With top_18 written first,
+  // its key stays 0x18007 (sg r108).
+  // WORKAROUND(decl): the first top_18 store is dead (the later one replaces
+  // it); it only keeps top_18 mentioned before left_14. Emits no code.
   runtime->output_rect_top_18 = 0;
   runtime->output_rect_left_14 = 0;
+  runtime->output_rect_top_18 = 0;
   runtime->output_rect_extent_0c = runtime->descriptor->output_width_64;
   runtime->output_rect_height_10 = runtime->descriptor->output_height_60;
   if ((runtime->descriptor->flags & 0x40) != 0) runtime->output_rect_extent_0c <<= 1;
