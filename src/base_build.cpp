@@ -243,6 +243,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int l_58;
     int l_54;
     int l_54b;  // WORKAROUND(decl): the stand-down threshold (L1818..L1909), its own name packed into l_54's [ebp-0x54] home (one name with l_54 outranks it: rolesplit r81)
+    int l_54c;  // highest orbital defense of the others (L1418..L1434). Its own variable: the Mac's base x (0x23b4) has one store, so x and this max are two roles; VC6 packs both into [ebp-0x54]
     int l_50;
     int l_4c;
     int l_48;
@@ -1414,14 +1415,14 @@ L_4f9e89:
         if (!a_3c4[fac_id + l_2c * 3] && a_2ec[fac_id + l_2c * 3] < 2) {
             w /= 2;
         }
-        l_54 = 4;  // highest orbital defense of the others
+        l_54c = 4;  // highest orbital defense of the others
         l_44 = 0;  // a target faction halved the weight already
         for (l_50 = 1; l_50 < 8; l_50++) {
             if (l_50 != l_8
                 && (!has_treaty(l_8, l_50, 1)
                     || (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << l_50)))) {
-                if (l_54 <= PlayersData[l_50].satellites_[3]) {
-                    l_54 = PlayersData[l_50].satellites_[3];
+                if (l_54c <= PlayersData[l_50].satellites_[3]) {
+                    l_54c = PlayersData[l_50].satellites_[3];
                 }
                 if (!l_44 && (has_treaty(l_8, l_50, 0x30) || PlayersData[l_50].major_atrocities)
                     && PlayersData[l_8].planet_busters < PlayersData[l_50].satellites_[3] + 1) {
@@ -1430,7 +1431,7 @@ L_4f9e89:
                 }
             }
         }
-        if (PlayersData[l_8].planet_busters > l_54) goto L_4fd8f6;
+        if (PlayersData[l_8].planet_busters > l_54c) goto L_4fd8f6;
         if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)) {
             if (PlayersData[l_8].extension_words_[PD_FLAGS_EXT] & 0x10) {
                 w /= 2;
