@@ -2654,10 +2654,9 @@ void BaseWin::draw_nutrients(int update_mode) {
     int total = (BaseCurrent->population_size + 1) * growth_cost;
     int surplus = BaseCurrent->surplus[RSC_NUTRIENTS];
     int width = rect.right - rect.left;
-    int height = rect.bottom - rect.top;
     int columns;
     if (growth_cost * 2 < rect.right - rect.left) {
-        for (columns = growth_cost; total / columns * 2 > height;
+        for (columns = growth_cost; total / columns * 2 > rect.bottom - rect.top;
              columns *= 2) {
         }
     } else {
@@ -2665,16 +2664,12 @@ void BaseWin::draw_nutrients(int update_mode) {
         }
         columns += 2;
     }
-    // PARKED (w2b r43): the image keeps rows in [ebp-0x2c] (idiv/imul read it there)
-    // and recomputes rect.bottom - rect.top before the cell_height division
-    // (0x41153A); its height for the column search is ebx. Spelling the height
-    // into the test or the division alone compiles to the base code; dropping
-    // the `height` local makes VC6 spill a CSE temporary instead (fe 79 -> 99).
-    // w2b r44: rect's address escapes (set_clip(&rect)) and the search calls
-    // nothing. Without `height` ours does recompute at the division as the image
-    // does; the search's hoisted copy is then a spilled temporary ([ebp-0x24],
-    // image ebx), and the width temporary (tmp28b, pass 3) takes ebx where the
-    // image has esi: it needs +42 against tmpdc#6d.
+    // No height local: the Mac twin (0x7852C, 0x7858C) and the image (0x4114E8,
+    // 0x41153A) both compute rect.bottom - rect.top in the column-search arm and
+    // again for the cell_height division (and the top inset reuses that one).
+    // History: w2b r43/r44 parked this because the hoisted search copy then takes a
+    // spilled temporary ([ebp-0x24], image ebx) and the width temporary ebx (image
+    // esi): allocator ties, not source.
     int rows = total / columns;
     if (rows * columns < total) rows++;
     // The image divides by columns (0x41153E) before it divides by rows
@@ -2682,7 +2677,7 @@ void BaseWin::draw_nutrients(int update_mode) {
     // (Mac r5 before r0, image esi at 0x411572 before eax at 0x411582) and
     // store left first.
     growth_cost = width / columns;
-    int cell_height = height / rows;
+    int cell_height = (rect.bottom - rect.top) / rows;
     RECT cell;
     int top = (rect.bottom - rect.top - cell_height * rows) / 2 + rect.top;
     cell.left = (width - growth_cost * columns) / 2 + rect.left;
@@ -3197,10 +3192,7 @@ void BaseWin::draw_expenses(int update_mode) {
         title.left = production_outer_rect_.left + 3;
     }
     Buffer::box_sprite(&title, &InterfaceBoxStyles[6]);
-    title.left += 3;
-    title.right -= 3;
-    title.top += 3;
-    title.bottom -= 3;
+    expand_rect(&title, -3, -3);
     Buffer::set_text_color(TextColourTable[90], TextColourTable[91], 1, 1);
     StringTemp[0] = 0;
     strcat(StringTemp, StringTable.get(Labels.strings_ptr[520]));
@@ -3348,10 +3340,7 @@ void BaseWin::draw_expenses(int update_mode) {
     expenses_help_rects_[2] = row;
     title.right = 296;
     Buffer::box_sprite(&title, &InterfaceBoxStyles[6]);
-    title.left += 3;
-    title.top += 3;
-    title.right -= 3;
-    title.bottom -= 3;
+    expand_rect(&title, -3, -3);
     Buffer::set_text_color(TextColourTable[94], TextColourTable[95], 1, 1);
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(40));
@@ -3508,10 +3497,7 @@ void BaseWin::draw_expenses(int update_mode) {
     title.right = 296;
     title.left = production_outer_rect_.left + 3;
     Buffer::box_sprite(&title, &InterfaceBoxStyles[6]);
-    title.left += 3;
-    title.top += 3;
-    title.right -= 3;
-    title.bottom -= 3;
+    expand_rect(&title, -3, -3);
     Buffer::set_text_color(TextColourTable[86], TextColourTable[87], 1, 1);
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(36));
@@ -4651,10 +4637,10 @@ setup:
                     parse_num(2, BaseCurrent->minerals_accumulated - proposed);
 
                     StringTemp[0] = 0;
-                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG64110 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG64109 0x00417040
                     strcat(StringTemp, "RETOOLPENALTY");
                     say_num(Rules.retool_strictness);
-                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG64112 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG64111 0x00417040
                     if (Rules.retool_exemption != 0) strcat(StringTemp, "A");
 
                     popup.start(PopupStartCaption, StringTemp, -1, 0, 0, 0);
@@ -4693,7 +4679,7 @@ setup:
             }
         }
 
-        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG64132 0x00417040
+        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG64131 0x00417040
         log_say("BASE: changed production", BaseIDCurrentSelected, a1,
                 BaseCurrent->queue_production_id[a1]);
         if (a1 == 0) {
@@ -5029,7 +5015,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64289 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64288 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;

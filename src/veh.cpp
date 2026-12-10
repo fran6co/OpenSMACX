@@ -2890,10 +2890,9 @@ void __cdecl consider_designs(int faction_id) {
             }
             if ((new_armor != armor
                 && Armor[new_armor].defense_rating > Armor[armor].defense_rating) != 0) {
-                int margin = 5;
-                if (reactor * 2 - reactor / 2 >= 5) {
-                    margin = reactor * 2 - reactor / 2;
-                }
+                // Ternary, as in the Mac twin (0x110A78): the image compares with an
+                // immediate 5 (0x582FD4), not the register holding the default.
+                int margin = reactor * 2 - reactor / 2 < 5 ? 5 : reactor * 2 - reactor / 2;
                 if (proto_cost(chassis, weapon, new_armor, ability, reactor)
                     <= PlayersData[faction_id].ai_power + PlayersData[faction_id].ai_growth
                        + margin) {

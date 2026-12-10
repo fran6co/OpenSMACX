@@ -3676,14 +3676,11 @@ int BasePop::calculate_dimensions() {
         const int scaled_height = sprite->iHeight_ * scale / divide;  // WORKAROUND(decl): named local, see above
         picture_inset_y_ = scaled_height;
     } else {
-        // x first: the image stores 0x30D8 then 0x30DC (0x00603A3E/0x00603A44).
-        // y copies x: the folded load of x is the member reference that sets
-        // the base/index order of the six `[esi+edx+0x21D0]` operands
-        // (0x00603B60..0x00603D3C); two zero stores leave all six reversed.
+        // x first: the image stores 0x30D8 then 0x30DC (0x00603A3E/0x00603A44),
+        // both from the const-0 register (`xor ebp,ebp` at 0x00603A2F, which
+        // also serves the `cmp ..,ebp` tests at 0x00603A59/0x00603A97).
         picture_inset_x_ = 0;
-        // WORKAROUND(volatile): register stand-in (sg r6, with dialog_height_ / dialog_width_
-        // below): separate field loads move the register cascade toward the image's (122 -> 86).
-        picture_inset_y_ = *(volatile int *)&picture_inset_x_;
+        picture_inset_y_ = 0;
     }
 
     // The row pitch comes from the first button font's height, read whether

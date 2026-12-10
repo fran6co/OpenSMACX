@@ -2238,10 +2238,8 @@ void ReportWin::draw_labs() {
         if (pass) {
             x = labs_box_left_;
             y = (labs_box_bottom_ + labs_box_top_ - labs_text_height_) / 2;
-            box.right = x + lab_text_width_ + 3;
-            box.left = x - 3;
-            box.bottom = labs_text_height_ + y + 6;
-            box.top = y - 9;
+            set_rectangle_dimensions(&box, x, y - 3, lab_text_width_, labs_text_height_ + 3);
+            expand_rect(&box, 3, 6);
             host->Buffer::box_sprite(&box, &InterfaceBoxStyles[3]);
             expand_rect(&box, -3, -3);
             host->Buffer::box_sprite(&box, &InterfaceBoxStyles[0]);
