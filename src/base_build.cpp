@@ -1751,7 +1751,9 @@ L_4fba68:
         } else if (l_28 >= 3) {
             goto L_4fbd33;
         }
-        if (!l_44b && !a_f6c[l_14]) {
+        // The image's `l_28 = 0` path jumps to this test (0x4FBCE3 -> 0x4FBCEB) instead of past it: the
+        // test reads the array, not l_44b, so jump threading cannot prove it.
+        if (!a_4bc[fac_id + 27] && !a_f6c[l_14]) {
             if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
                 && (l_c == 8 || GameDataStateStorage.fields_.turn_current_num_ < 40)) {
                 w /= 16;
