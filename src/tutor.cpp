@@ -1635,8 +1635,8 @@ void TutWin::tour() {
             }
             if (level > highest) {
                 highest = level;
-                peak_y = y;
                 peak_x = x;
+                peak_y = y;
             }
             int temperature = map_loc(x, y)->climate & 7;
             // The image computes both from one climate byte here (0x4BD16E..0x4BD176:

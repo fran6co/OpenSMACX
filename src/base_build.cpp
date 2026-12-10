@@ -933,7 +933,6 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     }
     // falls through to chunk 1 at 0x4F9C43
     // ---- chunk 1: 0x4f9c43-0x4fb622 ----
-L_4f9c43:
     // Normal need: lower it when the region looks safe.
     if (l_c == 8
         || (l_c == 7 && (PlayersData[l_8].current_num_bases < 4 || !l_f4))
@@ -2011,7 +2010,6 @@ L_4fbd3d:
             w /= 2;
         }
         w = w * 768 / BaseCurrent->population_size;
-L_4fc68d:
         break;
     }
 // L_4fc68f is required: replacing its 18 `goto L_4fc68f;` with `break;` costs fe 2680 -> 2902
@@ -2513,8 +2511,7 @@ L_4fd8f6:;
     // Facility loop: for (fac_id = 1; fac_id < 70; fac_id++); increment/test at 0x4ff11f (chunk 4).
     fac_id = 1;
     for (; fac_id < 70; fac_id++) {
-L_4fd912:
-    if (!facility_avail(fac_id, l_8, BaseIDCurrentSelected, 0)) goto L_4ff11f;
+    if (!facility_avail(fac_id, l_8, BaseIDCurrentSelected, 0)) continue;
     l_14 = 0;
     l_90 = 0;
     l_6c = BaseCurrent->specialist_total - BaseCurrent->specialist_auto_count;
@@ -3007,7 +3004,6 @@ L_4fd912:
 
         // case FAC_PRESSURE_DOME (26), continued from chunk 3 (0x4fe949):
         // the base is below the current sea level.
-L_4fe99d:
         if (PlayersData[l_8].flags & 0x80000) {
             value = 0;
             break;
@@ -3235,8 +3231,6 @@ L_4fef0c:
             a_130[slot] = -fac_id;
         }
     }
-L_4ff11f:
-    ;
     }   // end of the facility loop (for fac_id = 1; fac_id < 70; fac_id++), opened in chunk 3
 
     // Secret projects.
@@ -3499,7 +3493,8 @@ L_4ff11f:
                 && i != BaseIDCurrentSelected
                 && Bases[i].queue_production_id[0] == -fac_id) {
                 if (region_at(Bases[i].x, Bases[i].y) != l_10) {
-                    goto L_4ffe94;
+                    weight = -1;  // Mac 0x2003E0 `li r31, -1; b`; VC6 threads it past `weight < 0`
+                    break;
                 }
                 if (!l_84 || l_b0) {
                     weight *= 2;
@@ -3597,8 +3592,6 @@ L_4ff11f:
                 }
             }
         }
-L_4ffe94:
-        ;
     }
 L_4ffea4:
     if (out_secondary) {
