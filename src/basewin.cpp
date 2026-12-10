@@ -3494,34 +3494,36 @@ void BaseWin::draw_expenses(int update_mode) {
     CharUpperA(StringTemp);
     Buffer::write_cent_l(StringTemp, &title);
 
-    // WORKAROUND(decl): variable reuse; Mac twin inconclusive (per-live-range registers), site-checked
-    span = BaseCurrent->intake_2[RSC_ENERGY];
+    // v, as in the other two sections: span must survive for the energy bar
+    // loops (the image rereads the original span at 0x414469 and never stores
+    // the intake, 0x41406C).
+    v = BaseCurrent->intake_2[RSC_ENERGY];
     line.left = 304;
     expand_rect(&line, -3, -3);
     StringTemp[0] = 0;
-    if (span >= 0) {
+    if (v >= 0) {
         Buffer::set_text_color(TextColourTable[86], TextColourTable[87], 1, 1);
     } else {
         Buffer::set_text_color(TextColourTable[110], TextColourTable[111], 1, 1);
     }
-    if (span < 0) {
+    if (v < 0) {
         strcat(StringTemp, "-");
         line.left = Buffer::write_l(StringTemp, &line);
         StringTemp[0] = 0;
     }
-    if (ABS(span) < 100 && span >= 0) {
+    if (ABS(v) < 100 && v >= 0) {
         _itoa(0, number, 10);
         strcat(StringTemp, number);
         line.left = Buffer::write_l(StringTemp, &line);
         StringTemp[0] = 0;
     }
-    if (ABS(span) < 10) {
+    if (ABS(v) < 10) {
         _itoa(0, number, 10);
         strcat(StringTemp, number);
         line.left = Buffer::write_l(StringTemp, &line);
         StringTemp[0] = 0;
     }
-    _itoa(ABS(span), number, 10);
+    _itoa(ABS(v), number, 10);
     strcat(StringTemp, number);
     line.left = Buffer::write_l(StringTemp, &line);
     StringTemp[0] = 0;
