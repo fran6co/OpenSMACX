@@ -997,15 +997,26 @@ extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
       decode_blocks(runtime, packet + 8, surface, alternate, pitch);
     } else if ((runtime->descriptor->flags & 0x40) == 0 &&
                runtime->descriptor->pixel_format.total_component_bits <= 0x10) {
-      BYTE *destination = surface + runtime->output_rect_top_18 * pitch +
-                          runtime->output_rect_left_14 * 2;
+      // WORKAROUND(volatile): the image forms top*pitch + surface in the product's
+      // register with surface loaded as a temporary (0x5CD146 `mov ecx,[esi+0x18];
+      // mov edi,[ebp-0xc]; imul ecx,ebx; ... add ecx,edi`). A plain `surface +`
+      // becomes surface's own in-place piece (ours `add ecx,edx` into surface), one
+      // round-robin temporary fewer, so every scratch register after case 4 (case 1
+      // compare 0x5CD1AB, the case 1/2/5-7 argument loads, the Unlock vtable loads) is
+      // one step off on the eax/ecx/edx cursor. The volatile read keeps surface a load
+      // temporary and the column term goes to the argument; that restores the cursor
+      // (rows after case 4 exact). Left: the column lea after the 0x30 test and
+      // eax/ecx swapped in this arm (sg r108).
+      BYTE *destination = (BYTE *)(runtime->output_rect_top_18 * pitch) + (DWORD)*(BYTE *volatile *)&surface;
       if ((runtime->descriptor->flags & 0x30) != 0) pitch *= 2;
-      sub_5cd8d0(runtime, packet + 8, destination, alternate, pitch);
+      sub_5cd8d0(runtime, packet + 8, destination + runtime->output_rect_left_14 * 2,
+                 alternate, pitch);
     } else {
-      BYTE *destination = surface + runtime->output_rect_top_18 * pitch +
-                          runtime->output_rect_left_14 * 4;
+      // WORKAROUND(volatile): as in the arm above.
+      BYTE *destination = (BYTE *)(runtime->output_rect_top_18 * pitch) + (DWORD)*(BYTE *volatile *)&surface;
       if ((runtime->descriptor->flags & 0x30) != 0) pitch *= 2;
-      sub_5cd980(runtime, packet + 8, destination, alternate, pitch);
+      sub_5cd980(runtime, packet + 8, destination + runtime->output_rect_left_14 * 4,
+                 alternate, pitch);
     }
     break;
   case 1:
