@@ -1479,10 +1479,7 @@ int MainInterfaceTileFlag;
 // widens one pixel back to the left.
 static inline void restore_back_strip(RECT *rect, int widen) {
     RECT r = *rect;
-    ++r.left;
-    --r.right;
-    ++r.top;
-    --r.bottom;
+    expand_rect(&r, -1, -1);
     r.left -= widen;
     MainInterfaceGlobal.Buffer::tile(InterfaceBoxStyles[9].mask_, r.left, r.top, r.left, r.top,
                                      r.right - r.left, r.bottom - r.top);

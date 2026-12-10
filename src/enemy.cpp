@@ -5075,51 +5075,51 @@ L_56d372:
     for (k = 0; k < 289; k++) {
         tx = xrange(x + RadiusOffsetX[k]);
         ty = y + RadiusOffsetY[k];
-        if (!on_map(tx, ty) || region_at(tx, ty) != region)
-            continue;
-        if (triad != 2 && (is_ocean(tx, ty)) != (triad == 1))
-            continue;
-        if (!can_convoy(tx, ty))
-            continue;
-        if (!bonus_at(tx, ty, 0) && rocky_at(tx, ty) < 2
-            && alt_at(tx, ty) < ALT_3_LEVELS_ABOVE_SEA)
-            continue;
-        if (whose_territory(faction_id, tx, ty, NULL, 0) != faction_id)
-            continue;
-        base_find(tx, ty, faction_id);
-        if (BaseFindDist <= 2)
-            continue;
-        for (other_id = 0; other_id < GameDataStateStorage.fields_.vehicle_current_count_; other_id++) {
-            if ((Vehs[other_id].faction_id == faction_id
-                && VehPrototypes[Vehs[other_id].proto_id].plan == 10
-                && other_id != veh_id) != 0) {
-                if (Vehs[other_id].x == tx && Vehs[other_id].y == ty && Vehs[other_id].order == 3)
-                    goto L_56d72d;
-                // BUG(original): compares this unit's own waypoint, not other_id's.
-                if (Vehs[other_id].order == 0x18 && Vehs[veh_id].waypoint_x[0] == tx
-                    && Vehs[veh_id].waypoint_y[0] == ty)
-                    goto L_56d72d;
-            }
-        }
-        {
-            int d = cursor_dist(x, y, tx, ty);
-            int yield = 1;
-            best_id = 0;
-            for (int rt = 0; rt < 3; rt++) {
-                int v = resource_yield(rt, faction_id, Vehs[veh_id].home_base_id, tx, ty) * 2;
-                if (rt == 1)
-                    v++;
-                if (v >= yield) {
-                    yield = v;
-                    best_id = rt;
+        if (on_map(tx, ty) && region_at(tx, ty) == region) {
+            if (triad != 2 && (is_ocean(tx, ty)) != (triad == 1))
+                continue;
+            if (!can_convoy(tx, ty))
+                continue;
+            if (!bonus_at(tx, ty, 0) && rocky_at(tx, ty) < 2
+                && alt_at(tx, ty) < ALT_3_LEVELS_ABOVE_SEA)
+                continue;
+            if (whose_territory(faction_id, tx, ty, NULL, 0) != faction_id)
+                continue;
+            base_find(tx, ty, faction_id);
+            if (BaseFindDist <= 2)
+                continue;
+            for (other_id = 0; other_id < GameDataStateStorage.fields_.vehicle_current_count_; other_id++) {
+                if ((Vehs[other_id].faction_id == faction_id
+                    && VehPrototypes[Vehs[other_id].proto_id].plan == 10
+                    && other_id != veh_id) != 0) {
+                    if (Vehs[other_id].x == tx && Vehs[other_id].y == ty && Vehs[other_id].order == 3)
+                        goto L_56d72d;
+                    // BUG(original): compares this unit's own waypoint, not other_id's.
+                    if (Vehs[other_id].order == 0x18 && Vehs[veh_id].waypoint_x[0] == tx
+                        && Vehs[veh_id].waypoint_y[0] == ty)
+                        goto L_56d72d;
                 }
             }
-            int value = (yield << 9) - d;
-            if (value > best_score) {
-                best_score = value;
-                go_to(veh_id, 0x76, tx, ty);
-                if (!k)
-                    goto L_56d74a;
+            {
+                int d = cursor_dist(x, y, tx, ty);
+                int yield = 1;
+                best_id = 0;
+                for (int rt = 0; rt < 3; rt++) {
+                    int v = resource_yield(rt, faction_id, Vehs[veh_id].home_base_id, tx, ty) * 2;
+                    if (rt == 1)
+                        v++;
+                    if (v >= yield) {
+                        yield = v;
+                        best_id = rt;
+                    }
+                }
+                int value = (yield << 9) - d;
+                if (value > best_score) {
+                    best_score = value;
+                    go_to(veh_id, 0x76, tx, ty);
+                    if (!k)
+                        goto L_56d74a;
+                }
             }
         }
 L_56d72d:

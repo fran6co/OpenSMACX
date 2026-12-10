@@ -1450,7 +1450,7 @@ static const char StrScenarioObjectivesPopup[] = "OBJECTIVES";
 // RECOVERY_OBJECT: v1 0x0068AA18 _StrScenarioObjectivesTitle
 static char StrScenarioObjectivesTitle[] = "SCENARIO";
 // One Console-owned confirmation string is shared by the original quit/new/menu/key callers.
-// RECOVERY_OBJECT: v1 0x0068A7D4 _ConsoleReallyWimpOut
+// RECOVERY_OBJECT: v2 0x0068A7D4 0x0068A7E2 _ConsoleReallyWimpOut 0x0051BFAD
 static const char ConsoleReallyWimpOut[] = "REALLYWIMPOUT";
 // RECOVERY_OBJECT: v2 0x0068A8E0 0x0068A8ED ?ConsoleStrTerraSurvey2@@3PADA 0x00515530
 char ConsoleStrTerraSurvey2[] = "TERRASURVEY2";  // 0x0068A8E0
@@ -6730,7 +6730,11 @@ void Console::menu_proc(int command) {
     case 0x211: name_landmark(-1, -1); break;
     case 0x20D: reset_status_and_initialize_desktop(); break;  // 0x515430 expanded
     case 0x212: erase_landmark(-1, -1); break;
-    case 0x215: toggle_patrol(); break;         // 0x515EF0 expanded
+    // toggle_patrol's loop leaves ebx/edi dirty, and the image sends it to the
+    // `mov ebx,[ebp+8]` pad before the join (0x51C238) with no const-0 reload:
+    // it shares base_names' join label (sg r11 g6). With `break` VC6 re-zeroes
+    // edi at the join and the second switch's six `push 0` become `push edi`.
+    case 0x215: toggle_patrol(); goto base_names_done;  // 0x515EF0 expanded
     case 0x213: go_to(-1, -2, 0); break;
     case 0x214: center(); break;                // 0x515400 expanded
     case 0x216: prev_cursor(); break;
@@ -6741,9 +6745,18 @@ void Console::menu_proc(int command) {
         break;
     case 0x304:
         // The image tests offense_rating (Weapon+0x8) at 0x0051C81C.
-        if (Chassis[VehPrototypes[Vehs[selected_vehicle_].proto_id].chassis_id].triad == TRIAD_AIR &&
-            Weapon[VehPrototypes[Vehs[selected_vehicle_].proto_id].weapon_id].offense_rating != 0) {
-            automate(selected_vehicle_, 0xC);
+        // The default arm is written twice (MATCHING_GUIDE 5.14): VC6 costs both
+        // automate(sel, 3) copies before cross-jumping them into one
+        // (0x51C835, as in the image), which keeps the selected_vehicle_ CSE at
+        // priority 32 over tmp80a (sg r11: it needs +2 once patrol shares the
+        // join). The Mac twin shows one arm (0xAD4AC), as CodeWarrior needs no
+        // duplicate; the evidence is the allocation.
+        if (Chassis[VehPrototypes[Vehs[selected_vehicle_].proto_id].chassis_id].triad == TRIAD_AIR) {
+            if (Weapon[VehPrototypes[Vehs[selected_vehicle_].proto_id].weapon_id].offense_rating != 0) {
+                automate(selected_vehicle_, 0xC);
+            } else {
+                automate(selected_vehicle_, 3);
+            }
         } else {
             automate(selected_vehicle_, 3);
         }

@@ -231,10 +231,7 @@ int __cdecl veh_draw(Buffer * buffer, int veh_id, int screen_x, int screen_y, in
         rect.right -= half;
         const int frame_color = strcmp(Players[faction].search_key, "SPARTANS") == 0 ? 44 : 0;
         buffer->box(&rect, frame_color, frame_color);
-        rect.left++;
-        rect.right--;
-        rect.top++;
-        rect.bottom--;
+        expand_rect(&rect, -1, -1);
         buffer->fill(&rect, InfoFactionTextColors[faction]);
         return 0;
     }
@@ -729,10 +726,7 @@ void __cdecl base_draw(Buffer *target, int base_id, int pixel_x, int pixel_y,
         rect.bottom += shift;
         int border = strcmp(Players[faction].search_key, "SPARTANS") == 0 ? 44 : 0;
         target->box(&rect, border, border);
-        ++rect.left;
-        --rect.right;
-        ++rect.top;
-        --rect.bottom;
+        expand_rect(&rect, -1, -1);
         target->fill(&rect, InfoFactionTextColors[faction]);
         return;
     }
@@ -822,10 +816,7 @@ void __cdecl base_draw(Buffer *target, int base_id, int pixel_x, int pixel_y,
             int border = strcmp(Players[faction].search_key, "SPARTANS") == 0
                 ? InfoFactionShadowColors[faction] : 0;
             target->box(&rect, border, border);
-            ++rect.left;
-            --rect.right;
-            ++rect.top;
-            --rect.bottom;
+            expand_rect(&rect, -1, -1);
             target->fill(&rect, InfoFactionTextColors[faction]);
             target->set_font(BaseDrawFont, 0, 0, 0);
             target->set_text_color(strcmp(Players[faction].search_key, "SPARTANS") == 0
@@ -837,10 +828,7 @@ void __cdecl base_draw(Buffer *target, int base_id, int pixel_x, int pixel_y,
             ++rect.bottom;
         } else {
             target->box(&rect, 0, 0);
-            ++rect.left;
-            --rect.right;
-            ++rect.top;
-            --rect.bottom;
+            expand_rect(&rect, -1, -1);
             target->set_font(BaseDrawFont, 0, 0, 0);
             target->set_text_color(ChatItemIdTable[faction], -1, 1, 1);
             target->write_l(caption, rect.left + 2, rect.top + 1);

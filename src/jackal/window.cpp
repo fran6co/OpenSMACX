@@ -5954,7 +5954,7 @@ void Win::on_redraw_nc(RECT * area, int flags) {
             r = size;
             for (i = 0; i < (int)this->bevel_width_; i++) {
                 this->buffer1_->box(&r, this->frame_light_color_, this->frame_dark_color_);
-                r.left++; r.right--; r.top++; r.bottom--;
+                expand_rect(&r, -1, -1);
             }
             r = frame;
             for (j = 0; j < (int)this->bevel_width_; j++) {
@@ -6000,7 +6000,7 @@ void Win::on_redraw_nc(RECT * area, int flags) {
             offset_rect(&r, 0, (this->client_rect_.top - this->client_rect_.bottom) + bottomThick);
             for (i = 0; i < (int)this->bevel_width_; i++) {
                 this->buffer4_->box(&r, this->frame_light_color_, this->frame_dark_color_);
-                r.left++; r.right--; r.top++; r.bottom--;
+                expand_rect(&r, -1, -1);
             }
             r = frame;
             offset_rect(&r, 0, (this->client_rect_.top - this->client_rect_.bottom) + bottomThick);
@@ -6033,7 +6033,7 @@ void Win::on_redraw_nc(RECT * area, int flags) {
             offset_rect(&r, 0, -capHeight);
             for (i = 0; i < (int)this->bevel_width_; i++) {
                 this->buffer3_->box(&r, this->frame_light_color_, this->frame_dark_color_);
-                r.left++; r.right--; r.top++; r.bottom--;
+                expand_rect(&r, -1, -1);
             }
             r = frame;
             offset_rect(&r, 0, -capHeight);
@@ -6070,7 +6070,7 @@ void Win::on_redraw_nc(RECT * area, int flags) {
             offset_rect(&r, (this->client_rect_.left - this->client_rect_.right) + this->border_thickness_, -capHeight);
             for (i = 0; i < (int)this->bevel_width_; i++) {
                 this->buffer2_->box(&r, this->frame_light_color_, this->frame_dark_color_);
-                r.left++; r.right--; r.top++; r.bottom--;
+                expand_rect(&r, -1, -1);
             }
             r = frame;
             offset_rect(&r, (this->client_rect_.left - this->client_rect_.right) + this->border_thickness_, -capHeight);

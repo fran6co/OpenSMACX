@@ -1057,10 +1057,7 @@ void ListBox::draw_item(int index) {
         for (int edge = 0; edge < static_cast<int>(Dialog::frame_width_); ++edge) {
             Buffer::box(&border, static_cast<int>(Dialog::frame_color1_),
                         static_cast<int>(Dialog::frame_color2_));
-            ++border.left;
-            --border.right;
-            ++border.top;
-            --border.bottom;
+            expand_rect(&border, -1, -1);
         }
     }
 
@@ -1167,10 +1164,7 @@ void ListBox::draw_item(int index) {
             for (int edge = 0; edge < static_cast<int>(field_2C_); ++edge) {
                 Buffer::box(&row, static_cast<int>(field_24_),
                             static_cast<int>(field_28_));
-                ++row.left;
-                --row.right;
-                ++row.top;
-                --row.bottom;
+                expand_rect(&row, -1, -1);
             }
         }
     }
@@ -1260,10 +1254,7 @@ void ListBox::on_redraw() {
     for (int edge = 0; edge < listbox_frame_edge_count(Dialog::frame_width_); ++edge) {
         Buffer::box(&border, static_cast<int>(Dialog::frame_color1_),
                     static_cast<int>(Dialog::frame_color2_));
-        ++border.left;
-        --border.right;
-        ++border.top;
-        --border.bottom;
+        expand_rect(&border, -1, -1);
     }
 
     if (Dialog::item_list_.num() == 0) return;

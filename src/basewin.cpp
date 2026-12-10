@@ -1881,10 +1881,7 @@ void BaseWin::draw_production(int update_mode) {
             --cell.right;
             --cell.bottom;
         } else {
-            ++cell.left;
-            --cell.right;
-            ++cell.top;
-            --cell.bottom;
+            expand_rect(&cell, -1, -1);
         }
         RECT row_cell = cell;
         int cell_index = 0;
@@ -2689,10 +2686,7 @@ void BaseWin::draw_nutrients(int update_mode) {
         cell.right--;
         cell.bottom--;
     } else {
-        cell.left++;
-        cell.right--;
-        cell.top++;
-        cell.bottom--;
+        expand_rect(&cell, -1, -1);
     }
     RECT row_rect = cell;
     int index = 0;

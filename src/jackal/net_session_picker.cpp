@@ -590,10 +590,7 @@ void NetSessionPickerWin::draw_selected_rows() {
   for (int row = 0; row < tail_.rows_visible_; row++) {
     for (int column = 0; column < tail_.boxes_per_row_; column++) {
       Buffer::box(&rect, tail_.row_box_color_a_, tail_.row_box_color_b_);
-      ++rect.left;
-      --rect.right;
-      ++rect.top;
-      --rect.bottom;
+      expand_rect(&rect, -1, -1);
     }
     expand_rect(&rect, tail_.boxes_per_row_, tail_.boxes_per_row_);
     rect.top += tail_.row_height_;

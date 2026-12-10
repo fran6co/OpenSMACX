@@ -1731,10 +1731,7 @@ void CouncWin::draw_leader(int factionID) {
     spot_.add(factionID, rank, &rect);
 
     Buffer::box_sprite(&rect, &InterfaceBoxStyles[0]);
-    ++rect.left;
-    --rect.right;
-    ++rect.top;
-    --rect.bottom;
+    expand_rect(&rect, -1, -1);
 
     Buffer *buffer = this;
     Sprite *backing = leader_portraits_[factionID][GameDataStateStorage.fields_.governor_faction_ == factionID ? 1 : 0];

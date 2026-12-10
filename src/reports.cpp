@@ -3617,10 +3617,7 @@ void ReportWin::draw_ops() {
                     // UNSURE: inset/restore statement order. Image shrink
                     // stores left, bottom, right, top; restore loads/stores
                     // left, right, top, bottom.
-                    ++icon.left;
-                    --icon.right;
-                    ++icon.top;
-                    --icon.bottom;
+                    expand_rect(&icon, -1, -1);
                     Buffer::box_sprite(&icon, &InterfaceBoxStyles[36 + 3 * priority]);
                     --icon.left;
                     ++icon.right;

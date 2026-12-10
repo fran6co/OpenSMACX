@@ -280,10 +280,7 @@ void EditBox::on_redraw() {
     RECT area = rect2_;
     for (int i = 0; i < frame_width_; i++) {
         Buffer::box(&area, frame_color1_, frame_color2_);
-        area.left++;
-        area.right--;
-        area.top++;
-        area.bottom--;
+        expand_rect(&area, -1, -1);
     }
     expand_rect(&area, frame_width_ - field_B34_, frame_width_);
     const int y = -(Buffer::text_line_height() + dib_.bmiHeader.biHeight) >> 1;

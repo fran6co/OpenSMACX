@@ -547,10 +547,7 @@ void InfoWin::setup_text() {
                     rect.bottom = rect.top + height;
                     MainInterfaceGlobal.box(&rect, InfoFactionShadowColors[i],
                                             InfoFactionShadowColors[i]);
-                    rect.left++;
-                    rect.right--;
-                    rect.top++;
-                    rect.bottom--;
+                    expand_rect(&rect, -1, -1);
                     MainInterfaceGlobal.fill(&rect, InfoFactionTextColors[i]);
                     rect.left--;
                     rect.right++;
