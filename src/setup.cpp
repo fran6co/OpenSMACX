@@ -1076,6 +1076,11 @@ void __cdecl compute_faction_modifiers(int faction_id) {
 // TRIED: full-body transcription from Ghidra hypothesis, corrected against raw disasm for: tech_ai/tech_achieved and abil_index/ has_tech dangling-outer-call pushes (same shape as time_warp's has_tech fold), veh_lift/veh_drop split (PROPOSAL: veh_lift should be `int veh_lift(int)`), CharUpperA reached through the IAT thunk at g_0066931c (matches src/recovered's established idiom), and per-field pointer widths across the ~230 referenced globals recovered from `movsx`/`test byte ptr` on the raw disassembly, since the scaffold's g_ globals are declared int* uniformly. All C2xxx NO_COMPILE errors from iterative verify_recovered_function.py runs were fixed; the final byte-tier measurement did not finish inside this session (a single VC6 /O2 pass on this body ran >12 minutes without completing - the same body compiles other optimisation levels' passes fine, so this reads as a slow pass, not a stuck one).
 int __cdecl setup_player(int faction, int conqueror, int retry) {
     int other;
+    int sea;
+    // WORKAROUND(decl): one name for the friction bound, the nearest base / candidate y and the fast
+    // design's value, as the image's -0x2c slot holds all three (slotpack need 13 -> 4 membership moves,
+    // sk r108 merge.py); each role is assigned before it is read, behaviour is unchanged.
+    int nearest;
     int offset2;
     // WORKAROUND(decl): role variables shared as in the image's frame (slot packing, rs r78): one vehicle id
     // for both vehicle scans and the colony pod (image home -0x20), one `best` for the site score and the
@@ -1233,8 +1238,8 @@ int __cdecl setup_player(int faction, int conqueror, int retry) {
         else {
             // 5B143E: treaties, then merc.
             PlayersData[faction].diplo_merc[other] = PlayersData[faction].diplo_treaties[other] = 0;
-            int limit = ((GameDataStateStorage.fields_.game_rules_ & 0x40) ? 5 : GameDataStateStorage.fields_.diff_level_current_) * 3 + 8;
-            PlayersData[faction].diplo_friction[other] = range(rnd(limit, "SETUP1"), 1, 16);
+            nearest = ((GameDataStateStorage.fields_.game_rules_ & 0x40) ? 5 : GameDataStateStorage.fields_.diff_level_current_) * 3 + 8;
+            PlayersData[faction].diplo_friction[other] = range(rnd(nearest, "SETUP1"), 1, 16);
             // 5B1490: unk1, wrongs, betrayed, patience, spoke, unk4, unk3.
             PlayersData[faction].diplo_betrayed[other] = PlayersData[faction].diplo_wrongs[other] = PlayersData[faction].diplo_favors[other] = 0;
             PlayersData[faction].diplo_patience[other] = 0;
@@ -1286,7 +1291,7 @@ int __cdecl setup_player(int faction, int conqueror, int retry) {
     }
 
     int attempts = 0;
-    int x, y, nearest, occupied, isolation;
+    int x, y, occupied, isolation;
     // PARKED (setup_player, slot rung): the image pairs `duplicate` with the faction*0x59C
     // temporary at -0xC and `attempts` alone at -0x14; that needs attempts -2 or duplicate +2
     // counted references with no instruction, which no source form found supplies (W2b r21).
@@ -1367,13 +1372,13 @@ search:
         ++attempts;
         if (attempts <= 1024 || (is_human(faction) && !GameDataStateStorage.fields_.turn_current_num_)) {
             // 5B1B23: each arm forms map_loc and materialises an int test.
-            // The sea-faction test is held in `other` (image -0x10, stored 0x5B1B20 and read back
-            // 0x5B1CAF), not a compiler temporary of its own (sk r108: slotpack need 15 -> 13 moves).
-            other = Players[faction].rule_flags & 0x100;
-            int bad_altitude = other
+            // The sea-faction test is its own local `sea` (image -0x10, stored 0x5B1B20 and read back
+            // 0x5B1CAF), not a temporary nor `other` (sk r108, with `nearest`: need 13 -> 4 moves, offsets 7 -> 6).
+            sea = Players[faction].rule_flags & 0x100;
+            int bad_altitude = sea
                 ? (map_loc(x, y)->climate & ~0x1F) > 0x40 : is_ocean(x, y);
             if (bad_altitude || ((map_loc(x, y)->bit & 0x20) && (map_loc(x, y)->climate & ~0x1F) >= 0x40)
-                || (!other && (map_loc(x, y)->val3 & ~0x3F) > 0x40)) goto search;
+                || (!sea && (map_loc(x, y)->val3 & ~0x3F) > 0x40)) goto search;
             // 5B1B93: 12 on a respawn, 6 when fresh; BaseFindDist on the left.
             // [S4] 5B1BAB: `imul eax,ebx` keeps MapAreaSqRoot in ebx for the
             // second test (5B1C5A `imul ecx,ebx`); a named multiplicand, as the
@@ -1386,7 +1391,7 @@ search:
             if (BaseFindDist < (16 - (attempts / 64)) * MapAreaSqRoot / 56
                 || ((!GameDataStateStorage.fields_.turn_current_num_ || conqueror == -282) && attempts < 900
                     && Continents[region].tile_count < 36 - (attempts / 64))) goto search;
-            if (!other) {
+            if (!sea) {
                 int handicap = is_human(faction) ? (6 - GameDataStateStorage.fields_.diff_level_current_) * 8 : 8;
                 if (Continents[region].open_terrain * (MapOceanCoverage + 1) / 2
                     < 24 + handicap - GameDataStateStorage.fields_.turn_current_num_ / 16 - attempts / 16) goto search;
@@ -1725,7 +1730,7 @@ search:
         int defense = 2;
         int attack_value = -1;
         scout = -1;
-        int fast_value = -1;
+        nearest = -1;
         isolation = -1;
         for (int prototype2 = 0; prototype2 < 512; ++prototype2) {
             VehPrototype &design = VehPrototypes[prototype2];
@@ -1740,7 +1745,7 @@ search:
             value = Chassis[design.chassis_id].speed + (weap_val(prototype2, faction) * 2 + armor_val(prototype2, faction)) * 2;
             if (value > attack_value) { attack_value = value; scout = prototype2; }
             value = Chassis[design.chassis_id].speed * 4 - weap_val(prototype2, faction) - armor_val(prototype2, faction);
-            if (value > fast_value && Chassis[design.chassis_id].speed > 1) { fast_value = value; isolation = prototype2; }
+            if (value > nearest && Chassis[design.chassis_id].speed > 1) { nearest = value; isolation = prototype2; }
         }
         // 5B3210/5B32DA: two full call setups per test, tail-merged.
         if (Players[faction].rule_flags & 0x100) vehicle2 = veh_init(0x15, faction, x, y);

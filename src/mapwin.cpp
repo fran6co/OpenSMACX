@@ -3768,15 +3768,17 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
         }
         }
     }
+    // coastal_mask[0]'s clear is in both arms (sg r108, armdeck sink: 830 -> 797).
     if (local_1c != 0) {
         *tile_bit2_ptr = *tile_bit2_ptr & 0xffdfffff;
+        coastal_mask[0] = 0;
     } else {
         *tile_bit2_ptr = *tile_bit2_ptr | 0x200000;
+        coastal_mask[0] = 0;
     }
 
     // THE CORNER MASKS: which corners of a land tile touch ocean (the
     // coastline gate), and the three 8-neighbour texture masks.
-    coastal_mask[0] = 0;
     coastal_mask[1] = 0;
     coastal_mask[2] = 0;
     local_28 = 0;
@@ -4157,8 +4159,10 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
                         OceanCornerShades[iVar5 * 4 + 1] >= 0x10 ||
                         OceanCornerShades[iVar5 * 4 + 2] >= 0x10 ||
                         OceanCornerShades[iVar5 * 4 + 3] >= 0x10) {
-                        ocean_zvals[0] = OceanCornerShades[iVar5 * 4 + 0] - 0x10;
+                        // [1] before [0] (sg r108): the image's loads/stores at
+                        // 0x46462D-0x464655 follow (892 -> 830).
                         ocean_zvals[1] = OceanCornerShades[iVar5 * 4 + 1] - 0x10;
+                        ocean_zvals[0] = OceanCornerShades[iVar5 * 4 + 0] - 0x10;
                         ocean_zvals[2] = OceanCornerShades[iVar5 * 4 + 2] - 0x10;
                         ocean_zvals[3] = OceanCornerShades[iVar5 * 4 + 3] - 0x10;
                         // 0x46468B pushes the literal 0x41: no shade select

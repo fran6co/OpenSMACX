@@ -66,6 +66,14 @@ preservation. Never fix an original bug. Read `AGENTS.md` ("Current mode" and
     original hand-written assembly only.
   - A stand-in is kept if it reproduces a structural property of the image
     (frame, calls, layout), exact or not. Tag it `// WORKAROUND(<inline|noinline|type|decl|volatile>): <evidence>`.
+    - Frame-slot counts (slotpack) cannot be nudged with code-free stand-ins:
+      the stack packer counts post-optimisation tuples, so dead references
+      (`x = x;`, `if (0) x = *(volatile int *)&x;`) are gone before it counts
+      (sk r108, tour 0x004BC6E0 and sub_5D3980: unchanged). A live read counts
+      but emits its instruction. Only references that late cross-jumping removes
+      count without code. A count fact therefore needs a real source change:
+      a role split or merge (a shared variable sums its members' counts), or a
+      reference the image also has.
   - Never edit `ORIGINAL:` lines or `BYTE_EXACT` tokens or compiler flags. Add no
     tests or JSON.
   - Time-box each hypothesis. Check `git log -p -S'<name>'` for earlier attempts

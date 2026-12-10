@@ -2711,7 +2711,7 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
     int pact_report = 0;    // [ebp-0x44] 1 VENDETTAREPORT, 2 PACTATTACKED, 3 PACTATTACKING
     int disengaged = 0;     // [ebp-0x64] defender withdrew (0x509979)
     int local_base = 0;     // [ebp-0x84] alien hit a LOCAL base -> interlude at the end
-    int intercepted = 0;    // [ebp-0x34] interceptor() result
+    int intercepted = 0;    // [ebp-0x34] interceptor() result; then the withdraw candidate y (0x50944D)
     int captured = 0;       // [ebp-0x50] marine detachment captured the stack (0x50991A)
     int move_charge = 0;
     int def_faction;        // [ebp-0x0c]
@@ -2723,7 +2723,7 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
     int src_y;              // [ebp-0x28] attacker tile y
     int src_x;              // [ebp-0x2c] attacker tile x
     int booty_count;        // [ebp-0x30] battle_kill 3rd out
-    int ry;                 // [ebp-0x34] withdraw candidate y
+    // the withdraw candidate y is `intercepted` itself ([ebp-0x34] in the image, both roles)
     int kill_count;         // [ebp-0x38] battle_kill 2nd out
     int nerve_gas;          // [ebp-0x3c] nerve-gas flag; 0x50AE3D reuses it as the
                             //   citizens-killed count (the same nonzero test follows)
@@ -3321,7 +3321,7 @@ L_50835D:
                 battle_compute(veh_id, def_id, &att_strength, &def_strength, 1);
                 int denom = range(Rules.artillery_dmg_denom * def_strength, 1, 9999999);   // ecx
                 int dmg_max = range(Rules.artillery_dmg_num * att_strength / denom + 1, 1, 999);   // esi
-                int dmg = rnd(dmg_max, "BATTLEDAMAGE");   // edi, then ebx
+                move_charge = rnd(dmg_max, "BATTLEDAMAGE");   // edi, then ebx
                 // 0x50864B .. 0x50876A: never take the unit below `keep`
                 int keep;   // esi
                 if (!(base_id < 0 && !(map_loc(target_x, target_y)->bit & BIT_BUNKER))) {
@@ -3342,8 +3342,8 @@ L_50835D:
                 // 0x50876A: each arm divides; VC6 tail-merges only the division (the image's
                 // arms end in `add 0x63; mov ecx,eax; jmp`), and the Mac twin divides in both
                 // 0x50876F
-                for (; dmg > 0; dmg--) {
-                    if (veh_health(def_id) - dmg >= keep) {   // 0x5087B5 calls range
+                for (; move_charge > 0; move_charge--) {
+                    if (veh_health(def_id) - move_charge >= keep) {   // 0x5087B5 calls range
                         break;
                     }
                 }
@@ -3370,7 +3370,7 @@ L_50835D:
                     }
                 }
                 // 0x5088E6
-                Vehs[def_id].dmg_incurred += static_cast<uint8_t>(dmg);
+                Vehs[def_id].dmg_incurred += static_cast<uint8_t>(move_charge);
                 Vehs[def_id].state |= VSTATE_FOUGHT_THIS_TURN;
                 if (VehPrototypes[Vehs[def_id].proto_id].plan == PLAN_TERRAFORMING) {
                     Vehs[def_id].terraforming_turns = 0;
@@ -3609,7 +3609,7 @@ L_50835D:
             if (withdraw > 0) continue;
 
             // 0x5093F1: pick the free tile that turns furthest from the attack.
-            // rx/ry are written for every examined direction.
+            // rx and the y (intercepted) are written for every examined direction.
             best_dir = -1;
             best_angle = 0;
             for (withdraw = 0; withdraw < 8; withdraw++) {
@@ -3617,7 +3617,7 @@ L_50835D:
                 // new register, rx stored in each arm), not the in-place one (H14)
                 int x = rx = wrap_map_x(VehMoveDeltaX[withdraw] + target_x);
                 int y = VehMoveDeltaY[withdraw] + target_y;
-                ry = y;
+                intercepted = y;
                 if (!(y >= 0 && y < (int)MapLatitudeBounds && x >= 0 && x < (int)MapLongitudeBounds)) continue;
                 if (zoc_move(x, y, def_faction)) continue;
                 // 0x5094A9: the chassis triad byte stays in cl for both compares
@@ -3649,8 +3649,8 @@ L_50835D:
             if (best_dir >= 0) {
                 // 0x509923: the defender withdraws to best_dir
                 rx = wrap_map_x(VehMoveDeltaX[best_dir] + target_x);
-                ry = VehMoveDeltaY[best_dir] + target_y;
-                stack_put(stack_veh(def_id, 1), rx, ry);
+                intercepted = VehMoveDeltaY[best_dir] + target_y;
+                stack_put(stack_veh(def_id, 1), rx, intercepted);
                 disengaged = 1;
                 break;
             }
@@ -3677,8 +3677,8 @@ L_50835D:
     atk_left = veh_health(veh_id);
     if (allow_interceptor || any_visible) {
         draw_tile_fixup(src_x, src_y, target_x, target_y, 2, 2);   // 0x46B040
-        if (disengaged && (src_x != rx || src_y != ry) && (target_x != rx || target_y != ry)) {
-            draw_tile_fixup(rx, ry, 2, 2);
+        if (disengaged && (src_x != rx || src_y != intercepted) && (target_x != rx || target_y != intercepted)) {
+            draw_tile_fixup(rx, intercepted, 2, 2);
         }
         if (allow_interceptor) {   // 0x509A54
             ConsoleStatusWin.draw(veh_id, def_id, att_strength, def_strength, mode);
