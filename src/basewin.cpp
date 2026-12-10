@@ -3128,7 +3128,7 @@ void BaseWin::draw_expenses(int update_mode) {
     RECT title;
     RECT tile;
     RECT line;
-    int count;  // the nutrient cost, then the nutrient bar count
+    int count;  // the nutrient cost, then the bar counters
     int unit;
     int v;
     int eq_x;
@@ -3260,8 +3260,6 @@ void BaseWin::draw_expenses(int update_mode) {
     space();
     line.left = Buffer::write_l(StringTemp, &line);
     StringTemp[0] = 0;
-    // WORKAROUND(decl): one named local for the nutrient bar width and the
-    // mineral/energy bar counters (image slot -0x24 holds both; rs r78, 411 -> 357).
     int bar = max(1, unit - 1);
     set_rectangle_dimensions(&tile, line.left, (line.bottom - line.top - font.pixel_height()) / 2 + line.top, bar, font.pixel_height());
     count = 0;
@@ -3422,27 +3420,27 @@ void BaseWin::draw_expenses(int update_mode) {
     line.left = Buffer::write_l(StringTemp, &line);
     StringTemp[0] = 0;
     set_rectangle_dimensions(&tile, line.left, (line.bottom - line.top - font.pixel_height()) / 2 + line.top, max(1, unit - 1), font.pixel_height());
-    bar = 0;
+    count = 0;
     if (mineral > 0) {
         for (i = 0; i < mineral_cons; i++) {
             Buffer::tile(&sprites2_[0], tile.left, tile.top, tile.left, tile.top,
                          tile.right - tile.left, tile.bottom - tile.top);
             tile.left += unit;
             tile.right += unit;
-            bar++;
+            count++;
         }
         for (i = 0; i < span - mineral - mineral_cons; i++) {
             fill(&tile, 0xF0);
             tile.left += unit;
             tile.right += unit;
-            bar++;
+            count++;
         }
         for (i = 0; i < mineral; i++) {
             Buffer::tile(&sprites2_[1], tile.left, tile.top, tile.left, tile.top,
                          tile.right - tile.left, tile.bottom - tile.top);
             tile.left += unit;
             tile.right += unit;
-            bar++;
+            count++;
         }
     } else {
         if (mineral < 0) {
@@ -3453,17 +3451,17 @@ void BaseWin::draw_expenses(int update_mode) {
                          tile.right - tile.left, tile.bottom - tile.top);
             tile.left += unit;
             tile.right += unit;
-            bar++;
+            count++;
         }
         for (i = 0; i < ABS(mineral); i++) {
             Buffer::tile(&sprite5_, tile.left, tile.top, tile.left, tile.top,
                          tile.right - tile.left, tile.bottom - tile.top);
             tile.left += unit;
             tile.right += unit;
-            bar++;
+            count++;
         }
     }
-    for (i = bar; i < span; i++) {
+    for (i = count; i < span; i++) {
         fill(&tile, 0xF0);
         tile.left += unit;
         tile.right += unit;
@@ -3580,27 +3578,27 @@ void BaseWin::draw_expenses(int update_mode) {
     line.left = Buffer::write_l(StringTemp, &line);
     StringTemp[0] = 0;
     set_rectangle_dimensions(&tile, line.left, (line.bottom - line.top - font.pixel_height()) / 2 + line.top, max(1, unit - 1), font.pixel_height());
-    bar = 0;
+    count = 0;
     if (energy >= 0) {
         for (i = 0; i < energy_ineff; i++) {
             Buffer::tile(&sprite5_, tile.left, tile.top, tile.left, tile.top,
                          tile.right - tile.left, tile.bottom - tile.top);
             tile.left += unit;
             tile.right += unit;
-            bar++;
+            count++;
         }
         for (i = 0; i < span - energy - energy_ineff; i++) {
             fill(&tile, 0xF0);
             tile.left += unit;
             tile.right += unit;
-            bar++;
+            count++;
         }
         for (i = 0; i < energy; i++) {
             Buffer::tile(&sprites1_[1], tile.left, tile.top, tile.left, tile.top,
                          tile.right - tile.left, tile.bottom - tile.top);
             tile.left += unit;
             tile.right += unit;
-            bar++;
+            count++;
         }
     } else {
         deficit = 1;
@@ -3609,17 +3607,17 @@ void BaseWin::draw_expenses(int update_mode) {
                          tile.right - tile.left, tile.bottom - tile.top);
             tile.left += unit;
             tile.right += unit;
-            bar++;
+            count++;
         }
         for (i = 0; i < ABS(energy); i++) {
             Buffer::tile(&sprite5_, tile.left, tile.top, tile.left, tile.top,
                          tile.right - tile.left, tile.bottom - tile.top);
             tile.left += unit;
             tile.right += unit;
-            bar++;
+            count++;
         }
     }
-    for (i = bar; i < span; i++) {
+    for (i = count; i < span; i++) {
         fill(&tile, 0xF0);
         tile.left += unit;
         tile.right += unit;
