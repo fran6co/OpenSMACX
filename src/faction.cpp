@@ -8040,17 +8040,21 @@ int communicate_stack_50 =
 int communicate_stack_14 = 0;
 DiplomacyContactResult = mode ? 3 : 0;
 if (communicate_stack_44) {
-    if (Players[faction_id_with].soc_ideology_category[0] >= 0) {
-        if (Players[faction_id_with].soc_ideology_model[0]) {
-            communicate_bribe_result = PlayersData[faction_id].soc_category_pending.models_[Players[faction_id_with].soc_ideology_category[0]];
-            if (communicate_bribe_result && communicate_bribe_result != Players[faction_id_with].soc_ideology_model[0]) {
-                cause_friction(faction_id_with, faction_id, 3);
+    // The Mac twin walks the ideology pair with an index (0x217e44-0x217ee0, `cmpwi r30, 1`), one
+    // trip; VC6 folds it, so the image is the same with or without the loop.
+    for (int i = 0; i < 1; ++i) {
+        if (Players[faction_id_with].soc_ideology_category[i] >= 0) {
+            if (Players[faction_id_with].soc_ideology_model[i]) {
+                communicate_bribe_result = PlayersData[faction_id].soc_category_pending.models_[Players[faction_id_with].soc_ideology_category[i]];
+                if (communicate_bribe_result && communicate_bribe_result != Players[faction_id_with].soc_ideology_model[i]) {
+                    cause_friction(faction_id_with, faction_id, 3);
+                }
             }
         }
-    }
-    if (Players[faction_id_with].soc_ideology_effect[0] >= 0 &&
-        PlayersData[faction_id].soc_effect_pending.values_[Players[faction_id_with].soc_ideology_effect[0]] < 0) {
-        cause_friction(faction_id_with, faction_id, 3);
+        if (Players[faction_id_with].soc_ideology_effect[i] >= 0 &&
+            PlayersData[faction_id].soc_effect_pending.values_[Players[faction_id_with].soc_ideology_effect[i]] < 0) {
+            cause_friction(faction_id_with, faction_id, 3);
+        }
     }
 }
 diplomacy_check(faction_id, faction_id_with, 1);
