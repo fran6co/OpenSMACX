@@ -13664,6 +13664,14 @@ merges, does. So does an existing accessor applied to it.
 - Most density-key rises on large frames are memory references made by
   register decisions (a value the image keeps in memory), not source counts.
   Check the register picture before searching counts with imgorder.py (w4 r68).
+- A no-op reference does not raise a web's priority (sk r20, 2026-12-10). When reginverse reports
+  "rival R needs +N: one more use in block B", the cheap stand-ins all compile to identical code:
+  `x = x;`, `x += 0;`, `x |= 0;`, `x = x + 0;`, `x = *(volatile int *)&x;` (on a parameter) and
+  `+ (x - x)` inside a live expression (pixel_to_tile 111 for all six). They are deleted before the
+  weight pass counts references, unlike the CSE-deleted references of 2.7b. Also check reginverse's replay
+  row before searching: at calculate_dimensions (+5), social_ai (+9), pixel_to_tile (+12) and
+  polygon (+48), the replay with the margin applied fixed only 21/23, 26/28, 5/8 and 4/6 pieces. A second
+  inversion stays, so no single-margin stand-in can make those functions exact.
 
 ### 4.1 Stand-in debt (2026-11-19 par-1, `analysis/workarounds.py`)
 
