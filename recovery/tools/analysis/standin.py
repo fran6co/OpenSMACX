@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """standin.py: marked stand-in search (sg r108, 2026-12-09; AGENTS.md "Byte-exact first, workarounds allowed").
 
-    uv run python recovery/tools/analysis/standin.py run <unit> <0xADDR> [--out DIR] [--axes D,L,V,N,F,T]
-        [--combine 3] [--jobs N]
+    uv run python recovery/tools/analysis/standin.py run <unit> <0xADDR> [--out DIR] [--axes D,L,V,N,F,T,U,C,M,E]
+        [--combine 3] [--jobs N] [--rank rung|rows] [--lines LO-HI] [--per-name 16] [--pairs 8]
     uv run python recovery/tools/analysis/standin.py tree FEALL.json OUTDIR [--max-rows N] [--only A,..] [--skip A,..]
     uv run python recovery/tools/analysis/standin.py list <unit> <0xADDR> [--axes ..]     (print the deck, no compile)
 
@@ -32,6 +32,17 @@ stand-ins, each tagged `// WORKAROUND(<kind>): <evidence>` so the cleanup pass f
                each loop and before its first use; then pairs of the best lowering Q singles (nm3 r108)
   T  temporary per call argument that is itself a call / member chain: the argument hoisted into a named local right
                before the statement (a named temporary for a value: step2 / splitcopy "copy" facts)
+  U  volatile  per read site of a scalar local / parameter: that one read spelled `(*(T volatile *)&x)` (a load from
+               the frame slot outside the variable's web; the image's separate later reload pieces; sg r108 sub_5cc940)
+  C  decl      per read site: a block-local copy `T standin_cN = x;` before the statement, the site reads the copy
+  M  real      (no tag) equivalent arithmetic spellings of a statement: `x <<= k` / `x *= 2^k` / `x += x` /
+               `x = x << k` / `x = x * 2^k` (gt2 r32 air_power 68 -> 53)
+  E  decl      a dead member re-store `a[i].f = a[i].f;` before the statement of each member chain's first read
+U, C, M, E and Q carry their edits, so the best --pairs N of them (ranked as below) are also screened in pairs.
+--rank rung (default, gt2 r37): one compile per variant gives fe rows and rungs.py's ladder (1 EH, 2 calls, 3 frame,
+4 layout, 5 slots, 6 regs, 7 bytes, 8 exact); variants rank by their first differing rung (higher first), then rows,
+and a variant counts as better than the base on a higher rung even with more rows (AGENTS.md "Structure first").
+--rank rows keeps the fe-rows-only batch screen. --lines LO-HI keeps the stand-ins whose site is in that range.
 Every single (1 stand-in) is screened with fe (FE_SLIM=0: the counter must be the full compile's). Then up to
 --combine singles that lower rows are each combined with the D and L sweeps (a pad on top of a volatile ..).
 A hit (fe exact) is verified: a whole-unit fe pass of every ORIGINAL marker in the unit must lose no fe-exact function
@@ -741,6 +752,217 @@ def gen_T(text, loc, unit, cap=60):
     return out
 
 
+# ------------------------------------------------------------------------------------------------ per-use stand-ins
+WRITE_AFTER = re.compile(r'\s*(?:=(?!=)|\+=|-=|\*=|/=|%=|<<=|>>=|&=|\|=|\^=|\+\+|--)')
+
+
+def param_types(text, loc):
+    """[(name, type)] of the scalar parameters (type = the parameter text before its name)"""
+    _, b, _, sig = loc
+    m = code_mask(text)
+    o = m.find('(', sig)
+    if o < 0 or o > b:
+        return []
+    c = match_close(m, o, '(', ')')
+    out, a_ = [], o + 1
+    for k in top_commas(m, o + 1, c) + [c]:
+        seg = text[a_:k]
+        mm = re.search(r'([A-Za-z_]\w*)\s*$', m[a_:k])
+        if mm and len(m[a_:k].split()) >= 2 and mm.group(1) not in KW and '[' not in seg and '(' not in seg and '&' not in seg:
+            out.append((mm.group(1), ' '.join(seg[:mm.start()].split())))
+        a_ = k + 1
+    return out
+
+
+def scalars(text, loc):
+    """[(name, type, first position the name is in scope)]: parameters and single-declarator scalar locals (one per
+    name: a name declared twice with different types is skipped)"""
+    seen, out = {}, []
+    for nm, ty in param_types(text, loc):
+        seen[nm] = (ty, loc[1] + 1)
+    for d in scoped_decls(text, loc):
+        if d['name'] in seen and seen[d['name']][0] != d['type']:
+            seen[d['name']] = None
+        elif d['name'] not in seen:
+            seen[d['name']] = (d['type'], d['end'])
+    return [(nm, v[0], v[1]) for nm, v in seen.items() if v]
+
+
+def read_uses(text, loc, nm, after):
+    """positions of plain reads of `nm` in the body after `after`: not a member, not address-taken, not written
+    (assignment, compound assignment, ++/--), not a declarator"""
+    _, b, e, _ = loc
+    m = code_mask(text)
+    out = []
+    for r in re.finditer(r'(?<![\w.>:~])%s\b' % re.escape(nm), m[after:e]):
+        p0 = after + r.start()
+        p1 = p0 + len(nm)
+        pre = m[max(b, p0 - 3):p0].rstrip()
+        if pre.endswith('&') and not pre.endswith('&&'):
+            continue
+        if pre.endswith('++') or pre.endswith('--') or pre.endswith('->') or pre.endswith('.'):
+            continue
+        if WRITE_AFTER.match(m, p1) or re.match(r'\s*[\[(]', m[p1:p1 + 4]):
+            continue
+        ls = line_start(text, p0)
+        if DECL.match(m, ls) and re.search(r'\b%s\s*(=|;|,|\[)' % re.escape(nm), m[ls:p1 + 3]) and \
+                re.match(r'\s*[\w:<>*& \t]+\b%s\b' % re.escape(nm), m[ls:p1]):
+            continue   # the declarator itself
+        out.append(p0)
+    return out
+
+
+def stmt_begin(m, b, pos):
+    """start of the statement holding pos: after the last ';', '{' or '}' before it"""
+    j = max(m.rfind(';', b, pos), m.rfind('{', b, pos), m.rfind('}', b, pos))
+    j += 1
+    while j < pos and m[j] in ' \t\r\n':
+        j += 1
+    return j
+
+
+def note_at(text, pos, msg):
+    """an edit inserting a `// WORKAROUND(..)` line above the line of pos"""
+    ls = line_start(text, pos)
+    return (ls, ls, indent_of(text, ls) + msg + '\n')
+
+
+def in_lines(text, ps):
+    """positions inside --lines (all without it)"""
+    if not LINES:
+        return ps
+    return [p0 for p0 in ps if LINES[0] <= text.count('\n', 0, p0) + 1 <= LINES[1]]
+
+
+def gen_U(text, loc, per_name=None, cap=400):
+    """per read site of a scalar local / parameter: `(*(T volatile *)&x)` there only (the use becomes a load from the
+    frame slot and leaves the variable's web; sg r108 sub_5cc940, the image's separate later reload pieces)"""
+    out = []
+    for nm, ty, after in scalars(text, loc):
+        for k, p0 in enumerate(in_lines(text, read_uses(text, loc, nm, after))[:per_name or PER_NAME]):
+            ln = text.count('\n', 0, p0) + 1
+            ed = [note_at(text, p0, '// WORKAROUND(volatile): this read of `%s` as a memory load (the image reloads it '
+                                    'here); standin.py U axis.' % nm),
+                  (p0, p0 + len(nm), '(*(%s volatile *)&%s)' % (ty, nm))]
+            out.append(dict(mk('U:%s@%d.%d' % (nm, ln, k), 'volatile', 'volatile read of %s at line %d' % (nm, ln),
+                               apply_edits(text, ed)), edits=ed))
+    return out[:cap]
+
+
+def gen_C(text, loc, per_name=None, cap=300):
+    """per read site: a block-local copy `T standin_c = x;` right before the statement, the site reads the copy (a
+    named temporary: a separate web for that use)"""
+    _, b, e, _ = loc
+    m = code_mask(text)
+    out = []
+    n = 0
+    for nm, ty, after in scalars(text, loc):
+        for k, p0 in enumerate(in_lines(text, read_uses(text, loc, nm, after))[:per_name or PER_NAME]):
+            ss = stmt_begin(m, b, p0)
+            ls = line_start(text, ss)
+            if m[ls:ss].strip() or re.match(r'(for|while|do|else|case|default)\b', m[ss:]) or ss < after:
+                continue
+            if re.search(r'(?<![\w.>:])%s\b%s' % (re.escape(nm), WRITE_AFTER.pattern), m[ss:p0]):
+                continue
+            ln = text.count('\n', 0, p0) + 1
+            c = 'standin_c%d' % n
+            n += 1
+            ind = indent_of(text, ls)
+            ed = [(ls, ls, '%s// WORKAROUND(decl): block-local copy of `%s` for this use; standin.py C axis.\n%s%s %s = %s;\n'
+                   % (ind, nm, ind, ty, c, nm)), (p0, p0 + len(nm), c)]
+            out.append(dict(mk('C:%s@%d.%d' % (nm, ln, k), 'decl', 'copy of %s for its use at line %d' % (nm, ln),
+                               apply_edits(text, ed)), edits=ed))
+    return out[:cap]
+
+
+SHIFT_ASSIGN = re.compile(r'([A-Za-z_][\w.\[\]>-]*)\s*<<=\s*(\d+)\s*;')
+MUL_ASSIGN = re.compile(r'([A-Za-z_][\w.\[\]>-]*)\s*\*=\s*(\d+)\s*;')
+ADD_SELF = re.compile(r'([A-Za-z_][\w.\[\]>-]*)\s*\+=\s*([A-Za-z_][\w.\[\]>-]*)\s*;')
+SELF_OP = re.compile(r'([A-Za-z_][\w.\[\]>-]*)\s*=\s*([A-Za-z_][\w.\[\]>-]*)\s*(<<|\*)\s*(\d+)\s*;')
+
+
+def gen_M(text, loc):
+    """equivalent arithmetic spellings of one statement (real, no tag; gt2 r32 air_power: `val *= 2` for `val <<= 1`,
+    68 -> 53): `x <<= k` / `x *= 2^k` / `x += x` / `x = x << k` / `x = x * 2^k`"""
+    _, b, e, _ = loc
+    m = code_mask(text)
+    out = []
+
+    def forms(x, k):
+        f = ['%s <<= %d;' % (x, k), '%s *= %d;' % (x, 1 << k), '%s = %s << %d;' % (x, x, k), '%s = %s * %d;' % (x, x, 1 << k)]
+        if k == 1:
+            f.append('%s += %s;' % (x, x))
+        return f
+    sites = []
+    for r in SHIFT_ASSIGN.finditer(m, b, e):
+        sites.append((r.start(), r.end(), r.group(1), int(r.group(2))))
+    for r in MUL_ASSIGN.finditer(m, b, e):
+        v = int(r.group(2))
+        if v > 1 and v & (v - 1) == 0:
+            sites.append((r.start(), r.end(), r.group(1), v.bit_length() - 1))
+    for r in ADD_SELF.finditer(m, b, e):
+        if r.group(1) == r.group(2):
+            sites.append((r.start(), r.end(), r.group(1), 1))
+    for r in SELF_OP.finditer(m, b, e):
+        v = int(r.group(4))
+        if r.group(1) == r.group(2) and (r.group(3) == '<<' or (v > 1 and v & (v - 1) == 0)):
+            sites.append((r.start(), r.end(), r.group(1), v if r.group(3) == '<<' else v.bit_length() - 1))
+    for a_, b_, x, k in sites:
+        cur = ' '.join(text[a_:b_].split())
+        ln = text.count('\n', 0, a_) + 1
+        for j, f in enumerate(forms(x, k)):
+            if f.replace(' ', '') == cur.replace(' ', ''):
+                continue
+            ed = [(a_, b_, f)]
+            out.append(dict(mk('M:%s@%d.%d' % (x, ln, j), 'real', '`%s` for `%s` at line %d' % (f, cur, ln), apply_edits(text, ed)),
+                            edits=ed))
+    return out
+
+
+MEMBER = re.compile(r'(?<![\w.>\]])([A-Za-z_]\w*(?:\[[^\[\]\n()]*\])?(?:\s*(?:\.|->)\s*[A-Za-z_]\w*(?:\[[^\[\]\n()]*\])?)+)(?![\w\[]|\s*\()')
+
+
+def gen_E(text, loc, cap=60):
+    """dead member re-store `a.b = a.b;` before the statement of the member's first read (the store is kept: the
+    field's value is loaded and stored there, an extra memory reference ordering the later reads)"""
+    _, b, e, _ = loc
+    m = code_mask(text)
+    out, seen = [], set()
+    for r in MEMBER.finditer(m, b + 1, e):
+        ch = re.sub(r'\s+', '', text[r.start():r.end()])
+        if ch in seen or WRITE_AFTER.match(m, r.end()) or '++' in ch or '--' in ch:
+            continue
+        pre = m[max(b, r.start() - 2):r.start()]
+        if pre.endswith('&') and not pre.endswith('&&'):
+            continue
+        seen.add(ch)
+        ss = stmt_begin(m, b, r.start())
+        ls = line_start(text, ss)
+        if m[ls:ss].strip() or re.match(r'(for|while|do|else|case|default)\b', m[ss:]):
+            continue
+        ln = text.count('\n', 0, r.start()) + 1
+        ind = indent_of(text, ls)
+        ed = [(ls, ls, '%s%s = %s; // WORKAROUND(decl): dead member re-store; standin.py E axis.\n' % (ind, ch, ch))]
+        out.append(dict(mk('E:%s@%d' % (ch, ln), 'decl', 'dead re-store of %s before line %d' % (ch, ln), apply_edits(text, ed)),
+                        edits=ed))
+        if len(out) >= cap:
+            break
+    return out
+
+
+def edits_of(c):
+    return c.get('edits') or ([c['edit']] if c.get('edit') else None)
+
+
+def compatible(e1, e2):
+    """two edit lists that touch disjoint text (insertions at one point may share it)"""
+    for a1, b1, _ in e1:
+        for a2, b2, _ in e2:
+            if a1 < b2 and a2 < b1:
+                return False
+    return True
+
+
 # ------------------------------------------------------------------------------------------------ screen
 def unit_fe(unit, src, addrs):
     """{addr: (exact, diff)} for every marker, one fe compile"""
@@ -769,9 +991,66 @@ def relchk(unit, addr, src):
     return int(m.group(1)) if m else None
 
 
+RANK = 'rows'
+LINES = None
+PER_NAME = 16
+
+
 def screen(unit, addr, deck, jobs):
+    """{key: (rows, exact, rung)}; rung = the first differing rung of rungs.py (1 EH .. 7 bytes, 8 = fe exact), None
+    with --rank rows"""
+    if RANK == 'rung':
+        return screen_rung(unit, addr, deck, jobs)
     res = perm.run_deck(unit, '0x%08X' % addr, [(c['key'], c['text']) for c in deck], jobs)
-    return {k: (dd, ex) for w, dd, ex, k in res}
+    return {k: (dd, ex, None) for w, dd, ex, k in res}
+
+
+def screen_rung(unit, addr, deck, jobs):
+    """one compile per variant, fe rows and rungs.one's rung ladder from the same object; one lane per job
+    (FE_PFX_BASE + k)"""
+    import rungs
+    from concurrent.futures import ThreadPoolExecutor
+    d = R + '/build/recovery/standin/lanes'
+    os.makedirs(d, exist_ok=True)
+    base = int(os.environ.get('FE_PFX_BASE', '21'))
+
+    def lane(k):
+        out = {}
+        path = '%s/l%d.cpp' % (d, base + k)
+        for i in range(k, len(deck), jobs):
+            c = deck[i]
+            open(path, 'w', encoding='latin-1').write(c['text'])
+            obj, err = fe.compile_unit(unit, path, str(base + k))
+            if obj is None:
+                out[c['key']] = (9999, False, 0)
+                continue
+            try:
+                rec = rungs.one(obj, c['text'], unit, addr)
+            except Exception:
+                rec = None
+            if not rec or rec.get('error'):
+                out[c['key']] = (9999, False, 0)
+            elif rec.get('exact'):
+                out[c['key']] = (0, True, 8)
+            else:
+                out[c['key']] = (rec['diff'], False, rec['rung'])
+        return out
+    res = {}
+    with ThreadPoolExecutor(jobs) as ex:
+        for o in ex.map(lane, range(jobs)):
+            res.update(o)
+    return res
+
+
+def rank(v):
+    """sort key: rung first (higher = more structure equal), then rows"""
+    rows, ex, rung = v[0], v[1], v[2]
+    return (-(8 if ex else (rung or 0)), rows)
+
+
+def better(v, base):
+    """a variant that beats the base: a higher first rung, or the same rung with fewer rows"""
+    return v[0] >= 0 and v[0] < 9999 and rank(v) < rank(base)
 
 
 def build_deck(unit, addr, text, axes, path):
@@ -808,6 +1087,17 @@ def build_deck(unit, addr, text, axes, path):
             deck += gen_R(text, loc)
         elif ax == 'Q':
             deck += gen_Q(text, loc)
+        elif ax == 'U':
+            deck += gen_U(text, loc)
+        elif ax == 'C':
+            deck += gen_C(text, loc)
+        elif ax == 'M':
+            deck += gen_M(text, loc)
+        elif ax == 'E':
+            deck += gen_E(text, loc)
+    if LINES:
+        lo, hi = LINES
+        deck = [c for c in deck if (lambda mm: mm and lo <= int(mm.group(1)) <= hi)(re.search(r'@(\d+)', c['key']))]
     return deck, loc, (dict(more_img), dict(more_ours))
 
 
@@ -820,21 +1110,23 @@ def run_one(unit, addr, out, axes='D,L,V,N,F,T', combine=3, jobs=4, log=print, p
     rj = W + '/result.json'
     if os.path.exists(rj):
         return json.load(open(rj))
-    base = screen(unit, addr, [dict(key='base', text=text)], 1).get('base', (None, False))
+    base = screen(unit, addr, [dict(key='base', text=text)], 1).get('base', (None, False, None))
     deck, loc, cd = build_deck(unit, addr, text, axes.split(','), path)
-    log('== %s %08X base %s deck %d (%s) calls %s' % (unit, addr, base[0], len(deck),
+    log('== %s %08X base %s rung %s deck %d (%s) calls %s' % (unit, addr, base[0], base[2], len(deck),
         ' '.join('%s:%d' % (k, v) for k, v in collections.Counter(c['key'][0] for c in deck).items()), cd), flush=True)
-    res = dict(unit=unit, addr='%08X' % addr, base=base[0], n=len(deck), singles={}, combos={}, hits=[], calls=cd)
+    res = dict(unit=unit, addr='%08X' % addr, base=base[0], base_rung=base[2], n=len(deck), singles={}, combos={}, rungs={},
+               hits=[], calls=cd)
     if not deck:
         json.dump(res, open(rj, 'w'), indent=1)
         return res
     S = screen(unit, addr, deck, jobs)
     res['singles'] = {k: v[0] for k, v in S.items()}
+    res['rungs'] = {k: v[2] for k, v in S.items()}
     byk = {c['key']: c for c in deck}
     hits = [k for k, v in S.items() if v[1]]
     # combos: the best singles that lower rows (not D/L themselves) under the D and L sweeps
     if not hits and combine and base[0]:
-        best = sorted((k for k, v in S.items() if v[0] < base[0] and v[0] >= 0 and k[0] not in 'DLP'), key=lambda k: S[k][0])[:combine]
+        best = sorted((k for k, v in S.items() if better(v, base) and k[0] not in 'DLP'), key=lambda k: rank(S[k]))[:combine]
         cdeck = []
         for k in best:
             t1 = byk[k]['text']
@@ -845,33 +1137,40 @@ def run_one(unit, addr, out, axes='D,L,V,N,F,T', combine=3, jobs=4, log=print, p
             log('   combos %d on %s' % (len(cdeck), best), flush=True)
             S2 = screen(unit, addr, cdeck, jobs)
             res['combos'] = {k: v[0] for k, v in S2.items()}
+            res['rungs'].update({k: v[2] for k, v in S2.items()})
+            S.update(S2)
             for c in cdeck:
                 byk[c['key']] = c
             hits += [k for k, v in S2.items() if v[1]]
-    # pairs of the best Q singles (self-assignments compose: each carries its edit)
-    if not hits and any(c.get('edit') for c in deck):
-        bq = sorted((k for k, v in S.items() if k.startswith('Q:') and 0 <= v[0] < base[0]), key=lambda k: S[k][0])[:pair_top]
+    # pairs of the best singles that carry their edits (Q, U, C, M, E compose), ranked rung first
+    if not hits and any(edits_of(c) for c in deck):
+        bq = sorted((k for k, v in S.items() if k in byk and edits_of(byk[k]) and better(v, base)), key=lambda k: rank(S[k]))[:pair_top]
         pdeck = []
         for i in range(len(bq)):
             for j in range(i + 1, len(bq)):
                 a1, a2 = byk[bq[i]], byk[bq[j]]
-                pdeck.append(dict(key='%s+%s' % (bq[i], bq[j]), kind='decl', evidence='%s + %s' % (a1['evidence'], a2['evidence']),
-                                  text=apply_edits(text, [a1['edit'], a2['edit']])))
+                e1, e2 = edits_of(a1), edits_of(a2)
+                if not compatible(e1, e2):
+                    continue
+                pdeck.append(dict(key='%s+%s' % (bq[i], bq[j]), kind=a1['kind'] if a1['kind'] == a2['kind'] else a1['kind'] + '+' + a2['kind'],
+                                  evidence='%s + %s' % (a1['evidence'], a2['evidence']), text=apply_edits(text, e1 + e2)))
         if pdeck:
-            log('   Q pairs %d on %s' % (len(pdeck), bq), flush=True)
+            log('   pairs %d on %s' % (len(pdeck), bq), flush=True)
             S3 = screen(unit, addr, pdeck, jobs)
             res['combos'].update({k: v[0] for k, v in S3.items()})
+            res['rungs'].update({k: v[2] for k, v in S3.items()})
+            S.update(S3)
             for c in pdeck:
                 byk[c['key']] = c
             hits += [k for k, v in S3.items() if v[1]]
     # the best variants that lower rows, kept as files (autoloop's standin generator checks them like other levers)
     allr = dict(res['singles'], **res['combos'])
     res['best'] = []
-    for k in sorted((k for k, v in allr.items() if 0 <= v < (base[0] or 0) and k in byk), key=lambda k: allr[k])[:5]:
+    for k in sorted((k for k in allr if k in byk and k in S and better(S[k], base)), key=lambda k: rank(S[k]))[:5]:
         vp = '%s/best_%s.cpp' % (W, re.sub(r'[^\w]+', '_', k))
         open(vp, 'w', encoding='latin-1').write(byk[k]['text'])
-        res['best'].append(dict(key=k, rows=allr[k], kind=byk[k]['kind'], evidence=byk[k]['evidence'], path=vp))
-    log('   best singles %s; fe-exact %d' % (sorted(res['singles'].items(), key=lambda kv: kv[1])[:5], len(hits)), flush=True)
+        res['best'].append(dict(key=k, rows=allr[k], rung=S[k][2], kind=byk[k]['kind'], evidence=byk[k]['evidence'], path=vp))
+    log('   best %s; fe-exact %d' % (['%s rows %s rung %s' % (b_['key'], b_['rows'], b_['rung']) for b_ in res['best']], len(hits)), flush=True)
     if hits:
         marks = sorted({m.group(1) for m in re.finditer(r'// ORIGINAL: 0x([0-9A-Fa-f]{8})', text)})
         ub = unit_fe(unit, path, marks)
@@ -920,7 +1219,19 @@ def main():
     ap.add_argument('--max-rows', type=int, default=10 ** 9)
     ap.add_argument('--only', default='')
     ap.add_argument('--skip', default='')
+    ap.add_argument('--rank', choices=['rung', 'rows'], default='rung', help='rung: one compile per variant gives rows and '
+                    'the rungs.py ladder; variants rank by first differing rung (EH, calls, frame, layout, slots, regs, '
+                    'bytes), then rows. rows: fe rows only (perm batch, faster)')
+    ap.add_argument('--lines', help='LO-HI: keep only stand-ins whose site line (the key\'s @line) is in LO..HI '
+                    '(D/L/P/V/A/S have none and drop out)')
+    ap.add_argument('--per-name', type=int, default=16, help='U/C: read sites per variable (first N in the body or range)')
+    ap.add_argument('--pairs', type=int, default=8, help='pair the best N singles that carry their edits')
     a = ap.parse_args()
+    global RANK, LINES, PER_NAME
+    RANK = a.rank
+    PER_NAME = a.per_name
+    if a.lines:
+        LINES = tuple(int(x) for x in a.lines.split('-'))
     if a.cmd == 'list':
         unit = a.a1 if a.a1.startswith('src/') else 'src/' + a.a1
         text = open(R + '/' + unit, encoding='latin-1').read()
@@ -930,7 +1241,7 @@ def main():
             print(c['key'], c['kind'], c['evidence'])
         return 0
     if a.cmd == 'run':
-        r = run_one(a.a1, int(a.a2, 16), a.out, a.axes, a.combine, a.jobs)
+        r = run_one(a.a1, int(a.a2, 16), a.out, a.axes, a.combine, a.jobs, pair_top=a.pairs)
         return 0 if any(h['ok'] for h in r['hits']) else 1
     rows = [x for x in json.load(open(a.a1)) if not x['exact'] and x['diff'] > 0 and x['diff'] <= a.max_rows]
     only = {x.upper().replace('0X', '').zfill(8) for x in a.only.split(',') if x}
@@ -939,7 +1250,7 @@ def main():
         if (only and x['addr'] not in only) or x['addr'] in skip:
             continue
         try:
-            r = run_one(x['unit'], int(x['addr'], 16), a.a2, a.axes, a.combine, a.jobs)
+            r = run_one(x['unit'], int(x['addr'], 16), a.a2, a.axes, a.combine, a.jobs, pair_top=a.pairs)
         except Exception as e:   # one function's failure never stops the tree
             print('   ERROR %s %r' % (x['addr'], e), flush=True)
             continue

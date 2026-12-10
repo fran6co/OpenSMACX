@@ -917,12 +917,13 @@ extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
 
     BYTE *source;
     if ((runtime->descriptor->flags & 0x40) != 0) {
-      BYTE *row = surface + runtime->output_rect_top_18 * pitch +
+      // WORKAROUND(volatile): this read of `surface` as a memory load (the image reloads it here); standin.py U axis.
+      BYTE *row = (*(BYTE * volatile *)&surface) + runtime->output_rect_top_18 * pitch +
             runtime->output_rect_left_14 * 4;
       if ((runtime->descriptor->flags & 0x30) != 0) pitch *= 2;
       source = packet + 8;
       for (DWORD block_y = 0; block_y < runtime->descriptor->output_height_60;
-           block_y += 16, row += pitch / 4 * 64) {
+           row += pitch / 4 * 64, block_y += 16) {
         for (DWORD block_x = 0; block_x < runtime->descriptor->output_width_64;
              block_x += 16) {
           // The block address is derived from the column, not stepped as a
@@ -953,12 +954,13 @@ extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
         }
       }
     } else {
-      BYTE *row = surface + runtime->output_rect_top_18 * pitch +
+      // WORKAROUND(volatile): this read of `surface` as a memory load (the image reloads it here); standin.py U axis.
+      BYTE *row = (*(BYTE * volatile *)&surface) + runtime->output_rect_top_18 * pitch +
             runtime->output_rect_left_14 * 2;
       if ((runtime->descriptor->flags & 0x30) != 0) pitch *= 2;
       source = packet + 8;
       for (DWORD block_y = 0; block_y < runtime->descriptor->output_height_60;
-           block_y += 16, row += pitch / 2 * 32) {
+           row += pitch / 2 * 32, block_y += 16) {
         for (DWORD block_x = 0; block_x < runtime->descriptor->output_width_64;
              block_x += 16) {
           BYTE *const block = row + block_x * 2;

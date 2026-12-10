@@ -273,14 +273,14 @@ class Step2(Predict):
         if p in memo and os.environ.get('STEP2_STMMEMO', '1') == '1':
             # STEP2_STMMEMO (px r13): the records of pass p are a function of p; keep each pass's (and its derived
             # caches' identity) instead of rebuilding when the stepping alternates between passes
-            self._stm, self._stm_own, self._bof = memo[p]; self._stm_p = p
+            self._stm, self._stm_own, self._bof, self._succ_live = memo[p]; self._stm_p = p
             return self._stm
         ss = self._split_serves()
         if not ss: raise ValueError('step2: the s2 pickle has no statement records')
         own = [si for q, si in ss if q == p]
         rank = sorted(ss, key=lambda x: (0 if x[0] == p else 1 if x[0] < p else 2, -x[0] if x[0] <= p else x[0]))
         stm = {}; succ = {}; order = []; T0 = {}; num = {}
-        mine = set()
+        mine = set(); srcs = {}
         for si in own:
             mine |= {m[3] for m in self.flat[si].get('mk', ())}
         first = True
@@ -302,19 +302,46 @@ class Step2(Predict):
                         if x['t'] in seen_: continue
                         seen_.add(x['t']); u_.append(x)
                     sts = u_
-                stm[ptr] = sts; succ[ptr] = list(sc); T0[ptr] = set(T); num[ptr] = b
+                stm[ptr] = sts; succ[ptr] = list(sc); T0[ptr] = set(T); num[ptr] = b; srcs[ptr] = si
                 if first: order.append(ptr)
             if first: self._stm_own = set(order) if q == p else None
             first = False
         # blocks only other re-splits walked: after the chosen one's list, in block order
         rest = sorted((p_ for p_ in stm if p_ not in order), key=lambda x: (num[x], x))
         order += rest
+        esp = os.environ.get('STEP2_EDGESPLICE', 'live'); succ0 = succ
+        if esp in ('1', 'live'):
+            # STEP2_EDGESPLICE (px r14): a block whose record comes from a re-split before a cut that put an edge
+            # block on one of its exits still lists the old successor. Each edge record of a cut that ended before
+            # pass p (block = the new edge block, succ = the exit's source block number, pred = its destination)
+            # re-points that exit to the new block when another re-split's records have it (base_build pass 29:
+            # b2020's record is from pass 14; the pass-24 cut's edge block 20779760, on the b2020 -> 20761032 exit,
+            # reloads const 0#3da~1, so the piece is not live out of b2020 and tmp304f#2d4's walk makes no marker)
+            # 'live' (default) re-points only the liveness of web_live / _live_maybe: fid7 0.8835 -> 0.8846, PREFIX
+            # 4131 -> 4139, tour prefix 42 -> 50 (158 -> 167), no function lower. '1' re-points every
+            # consumer (the piece builder and placers too): 0.8868, PREFIX 4265, base_build 609 -> 618, order_veh
+            # 527 -> 550, but consider_designs 310 -> 298, spot_all 323 -> 320. STEP2_EDGESPLICE=0 restores
+            succ = {k: list(v) for k, v in succ.items()}
+            for e in sorted(self.s2['edge'], key=lambda e: e['seq']):
+                if e['npass'] >= p or e['bnum'] != 65535: continue
+                nb_, dst = e['block'], e['pred']
+                if nb_ not in stm or dst == nb_: continue
+                for ptr in order:
+                    if num[ptr] != e['succ'] or ptr == nb_: continue
+                    if os.environ.get('STEP2_EDGESPLICE_AGE', '1') == '1' and srcs.get(ptr, -1) > e['serve']: continue
+                    sc_ = succ.get(ptr, [])
+                    if dst in sc_ and nb_ not in sc_:
+                        sc_[sc_.index(dst)] = nb_
+                        if dst not in succ.get(nb_, ()): succ[nb_] = [dst]
+            self._succ_live = None
+            if esp == 'live': self._succ_live = succ; succ = succ0
+        else: self._succ_live = None
         self._stm_p = p
         self._stm = (stm, succ, order, T0, num)
         self._bof = {}
         for ptr in order:   # tuple memory is reused between re-splits: the chosen re-split's own blocks first
             for i, st in enumerate(stm[ptr]): self._bof.setdefault(st['t'], (ptr, i))
-        memo[p] = (self._stm, self._stm_own, self._bof)
+        memo[p] = (self._stm, self._stm_own, self._bof, self._succ_live)
         return self._stm
 
     # -- webs
@@ -632,8 +659,9 @@ class Step2(Predict):
         # repeated the whole order per added block: 45 s of enemy_move's 55 s pass-150 step)
         if self._slot('_slot_preds', self._stm) is None:
             pr = collections.defaultdict(list)
+            sl_ = getattr(self, '_succ_live', None) or succ
             for b in order:
-                for x in succ.get(b, ()): pr[x].append(b)
+                for x in sl_.get(b, ()): pr[x].append(b)
             self._slot('_slot_preds', self._stm, pr)
         pr = self._slot('_slot_preds', self._stm)
         lin = {b for b in gen if inspan(b)}; q = list(lin)
@@ -690,7 +718,7 @@ class Step2(Predict):
         if ptr in c[1].get(name_of(w), ()): return True
         x = self.L.web(w, p - 1)
         span = ({b for b in x[1]['live']} | {b for b, t, kd in x[1]['refs']}) if x else set()
-        if any(num.get(y) in span or num.get(y) == 65535 for y in succ.get(ptr, ())): return True
+        if any(num.get(y) in span or num.get(y) == 65535 for y in (getattr(self, '_succ_live', None) or succ).get(ptr, ())): return True
         if os.environ.get('STEP2_LATERRL', '1') == '1' and '#' in w and not is_cut(w):
             k = (w, p)
             if k not in c[2]:
