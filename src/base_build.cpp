@@ -245,8 +245,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int l_54c;  // highest orbital defense of the others (L1418..L1434). Its own variable: the Mac's base x (0x23b4) has one store, so x and this max are two roles; VC6 packs both into [ebp-0x54]
     int l_50;
     int l_4c;
-    int l_48;
-    int l_48b;  // WORKAROUND(decl): the air-superiority case's air count then base state (L1364..L1775), packed into l_48's [ebp-0x48] home (rolesplit r81)
+    int l_48;  // also the air-superiority count (L1371..L1393) and the base state (L1779..L1785): the image keeps the state in [ebp-0x48] and tests it there (0x4FBD90, 0x4FBDED)
     int l_44;
     int l_44b;  // WORKAROUND(decl): the formers count and the stolen-data sum (L1742..L1944), packed into l_44's [ebp-0x44] home (rolesplit r81)
     int l_40;
@@ -1159,6 +1158,7 @@ L_4f9e89:
         base_build_budget_probe_small(1);  // WORKAROUND(inline)
         score = ((l_2c != 4) + 1) * l_48 + range(weight - 2, 0, 99) + l_b8;
         base_build_budget_probe(1);  // WORKAROUND(inline)
+        base_build_budget_probe_small(2);  // WORKAROUND(inline): puts the next line's range out of line, as the image calls it at 0x4FA280 (call multiset 266 = image)
         int s = range(8 - l_fc, 4, 8) * w / 8;
         w = range(veh_cost(l_14, BaseIDCurrentSelected, NULL) * cost_factor(l_8, 1, -1) * s
                            / (range(BaseCurrent->surplus[RSC_MINERALS], 1, 999) * 15),
@@ -1368,8 +1368,8 @@ L_4f9e89:
     case 4:  // air superiority
         w *= 64;
         if (PlayersData[l_8].extension_words_[PD_AIR_SUPERIORITY_UNITS] * 2 >= PlayersData[l_8].extension_words_[PD_AIR_OFFENSIVE_UNITS]) {
-            l_48b = a_3c4[fac_id + l_2c * 3] + a_2ec[fac_id + l_2c * 3];
-            if (l_48b > PlayersData[l_8].enemy_air_attackers * 4 / 3) {
+            l_48 = a_3c4[fac_id + l_2c * 3] + a_2ec[fac_id + l_2c * 3];
+            if (l_48 > PlayersData[l_8].enemy_air_attackers * 4 / 3) {
                 w *= 2;
             }
         } else if (PlayersData[l_8].extension_words_[PD_AIR_SUPERIORITY_UNITS] < PlayersData[l_8].extension_words_[PD_AIR_OFFENSIVE_UNITS] / 2) {
@@ -1378,10 +1378,10 @@ L_4f9e89:
                 w /= 2;
             }
         }
-        // The air count again in l_48b: the image adds a_2ec into a_3c4's register and keeps
+        // The air count again in l_48: the image adds a_2ec into a_3c4's register and keeps
         // a_2ec for the two tests (0x4FB01E-0x4FB032; r105 nm).
-        l_48b = a_3c4[fac_id + l_2c * 3] + a_2ec[fac_id + l_2c * 3];
-        if (PlayersData[l_8].enemy_air_attackers > l_48b) {
+        l_48 = a_3c4[fac_id + l_2c * 3] + a_2ec[fac_id + l_2c * 3];
+        if (PlayersData[l_8].enemy_air_attackers > l_48) {
             if (!a_2ec[fac_id + l_2c * 3]) {
                 w /= 2;
             }
@@ -1390,7 +1390,7 @@ L_4f9e89:
                 if (!a_2ec[fac_id + l_2c * 3]) {
                     w /= 2;
                 }
-                if (PlayersData[l_8].enemy_air_attackers >= l_48b * 2) {
+                if (PlayersData[l_8].enemy_air_attackers >= l_48 * 2) {
                     w /= 2;
                 }
                 w /= 2;
@@ -1776,13 +1776,13 @@ L_4fbd3d:
             w <<= 2;
         }
         if (!l_28 && !l_30) {
-            l_48b = BaseCurrent->state;
-            if (!(l_48b & 0x20)
+            l_48 = BaseCurrent->state;
+            if (!(l_48 & 0x20)
                 && a_4bc[fac_id + l_2c * 3] < PlayersData[l_8].region_total_bases[l_10]) {
                 if (l_c != 2 && (l_98 || l_58 || (!l_c0 && l_c > 2))) {
                     w /= 2;
                 }
-                if (l_c == 7 || (l_48b & 0x2000000)) {
+                if (l_c == 7 || (l_48 & 0x2000000)) {
                     if (!l_98 && !l_58 && l_c0) {
                         w /= 2;
                     } else {
