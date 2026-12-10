@@ -8042,12 +8042,10 @@ int communicate_stack_50 =
 int communicate_stack_14 = 0;
 DiplomacyContactResult = mode ? 3 : 0;
 if (communicate_stack_44) {
-    int category = Players[faction_id_with].soc_ideology_category[0];
-    if (category >= 0) {
-        int model = Players[faction_id_with].soc_ideology_model[0];
-        if (model) {
-            communicate_bribe_result = PlayersData[faction_id].soc_category_pending.models_[category];
-            if (communicate_bribe_result && communicate_bribe_result != model) {
+    if (Players[faction_id_with].soc_ideology_category[0] >= 0) {
+        if (Players[faction_id_with].soc_ideology_model[0]) {
+            communicate_bribe_result = PlayersData[faction_id].soc_category_pending.models_[Players[faction_id_with].soc_ideology_category[0]];
+            if (communicate_bribe_result && communicate_bribe_result != Players[faction_id_with].soc_ideology_model[0]) {
                 PlayersData[faction_id_with].diplo_friction[faction_id] = communicate_range(
                     PlayersData[faction_id_with].diplo_friction[faction_id] + 3, 0, 20);
                 if (DiploFrictionFactionID == faction_id_with &&
@@ -8057,9 +8055,8 @@ if (communicate_stack_44) {
             }
         }
     }
-    int effect = Players[faction_id_with].soc_ideology_effect[0];
-    if (effect >= 0 &&
-        PlayersData[faction_id].soc_effect_pending.values_[effect] < 0) {
+    if (Players[faction_id_with].soc_ideology_effect[0] >= 0 &&
+        PlayersData[faction_id].soc_effect_pending.values_[Players[faction_id_with].soc_ideology_effect[0]] < 0) {
         PlayersData[faction_id_with].diplo_friction[faction_id] = communicate_range(
             PlayersData[faction_id_with].diplo_friction[faction_id] + 3, 0, 20);
         if (DiploFrictionFactionID == faction_id_with &&
