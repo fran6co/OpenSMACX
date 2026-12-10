@@ -421,6 +421,8 @@ static inline int probe_frame_budget_probe(int x) {
 // closing teardown at 0x5A5509). The free-inline spellings above shrink the
 // caller and move that stop later; 36-48 blocks put it back (36 kept: the
 // image's block and jump counts, 1051 and 156, where 40 gives 1049 and 154;
+// sk r42: 32 since the named action-2 strcat sources, where 36 calls
+// probe_frame_budget_probe out of line;
 // with 6-17 the return-1 site keeps an expanded ~Popup). The statements the
 // original had beyond ours are not identified.
 static int probe_size_pad;
@@ -431,10 +433,12 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
     // cost and the stolen energy: the image keeps them in one frame slot.
     int cost;
     Popup popup;
-    // WORKAROUND(decl): 8 dead defs shift the function's local counter (MATCHING_GUIDE 3.4
+    // WORKAROUND(decl): 11 dead defs shift the function's local counter (MATCHING_GUIDE 3.4
     // ksweep); with val inlined at L991 they keep the 0x5A27AB/0x5A27B3 reload blocks apart
     // (no pad: VC6 merges them, jt 9). nm4 r105 pad sweep K=0..31: K=8 398 rows, jt 8.
-    int ksw0 = 0; int ksw1 = 0; int ksw2 = 0; int ksw3 = 0; int ksw4 = 0; int ksw5 = 0; int ksw6 = 0; int ksw7 = 0;
+    // sk r42 re-sweep with the named action-2 strcat sources and 32 size pads: K=11 383,
+    // relchk PERM 2 as before (K=9 380 also flips the 0x5A001C seed+turn load pair).
+    int ksw0 = 0; int ksw1 = 0; int ksw2 = 0; int ksw3 = 0; int ksw4 = 0; int ksw5 = 0; int ksw6 = 0; int ksw7 = 0; int ksw8 = 0; int ksw9 = 0; int ksw10 = 0;
     int local_58 = 0;
     int local_4c = 0;
     int is_alien = 0;
@@ -494,7 +498,6 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
     if (0) { probe_size_pad = 20; } if (0) { probe_size_pad = 21; } if (0) { probe_size_pad = 22; } if (0) { probe_size_pad = 23; }
     if (0) { probe_size_pad = 24; } if (0) { probe_size_pad = 25; } if (0) { probe_size_pad = 26; } if (0) { probe_size_pad = 27; }
     if (0) { probe_size_pad = 28; } if (0) { probe_size_pad = 29; } if (0) { probe_size_pad = 30; } if (0) { probe_size_pad = 31; }
-    if (0) { probe_size_pad = 32; } if (0) { probe_size_pad = 33; } if (0) { probe_size_pad = 34; } if (0) { probe_size_pad = 35; }
 
     ProbeTargetHasHSA = 0;
     ProbeHasAlgoEnhancement = 0;
@@ -746,12 +749,16 @@ L_59fb64:
     prod_name[0] = '\0';
     {
         if (Bases[base_id].queue_production_id[0] >= 0) {
-            strcat(prod_name,
-                   VehPrototypes[Bases[base_id].queue_production_id[0]].veh_name);
+            // Both strcat sources are named (sk r42): the image's argument takes the dying
+            // index register without moving the scratch cursor (0x5A054E `lea eax`), so it is
+            // a candidate, not a temporary; with both arms on the image's cursor the cost
+            // results meet in ecx and VC6 merges the two stores into one at the join (0x5A05B7).
+            char *name = VehPrototypes[Bases[base_id].queue_production_id[0]].veh_name;
+            strcat(prod_name, name);
             cost = VehPrototypes[Bases[base_id].queue_production_id[0]].cost;
         } else {
-            strcat(prod_name, StringTable.get(
-                Facility[-Bases[base_id].queue_production_id[0]].name));
+            LPSTR label = Facility[-Bases[base_id].queue_production_id[0]].name;
+            strcat(prod_name, StringTable.get(label));
             cost = Facility[-Bases[base_id].queue_production_id[0]].cost;
         }
         int rnd_amount;
