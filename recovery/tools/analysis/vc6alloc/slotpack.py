@@ -359,7 +359,12 @@ def walk_search(syms, kw, imgoff, steps=12, out=print):
     for _ in range(steps):
         best = None
         loc = [i for i in cur if Sx[i]['kind'] != 5]
-        for x in loc:
+        xs = loc
+        if len(loc) > 60:   # large frame (base_build 184 symbols): move only the symbols of the current
+            # membership moves; all pairs would be ~33k packer replays per step
+            mv = {r[0] for r in compare_layout(syms, SM.replay(syms, order=cur, **kw), imgoff, out=lambda *q: None)['moves']}
+            xs = [i for i in loc if N[i] in mv]
+        for x in xs:
             for y in loc:
                 if x == y or Sx[x]['size'] != Sx[y]['size']:
                     continue

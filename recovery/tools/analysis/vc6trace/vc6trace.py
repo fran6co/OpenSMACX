@@ -212,10 +212,13 @@ def _punch(fd, length):
 def stream_compile(argv, cwd, log, to_pass=None, min_free_gb=4.0):
     """Stream mode (env VC6TRACE_STREAM=1): run the traced compile while tailing its raw log into <log>.gz.
     The consumed part of the raw file is freed as it is read (hole punching), so no multi-GB file accumulates.
+    VC6TRACE_KEEP=a,b keeps only the `B` lines of those hooks (slotmodel: sintf,sintp,stot,sqs,sflg,slotb,stkref,em,emz).
     VC6TRACE_TO_PASS=N keeps only the first N weight passes (counted by `B class` lines; later lines are dropped,
     the compile still runs to the end). The compile is killed if the log's file system drops under min_free_gb
     (VC6TRACE_MIN_FREE_GB, default 4). Returns (CompletedProcess-like, gz path, note)."""
     gz = log + '.gz'
+    # VC6TRACE_KEEP=name,name: keep only these hooks' `B` lines (the other hooks still fire; their lines are dropped)
+    KEEP = {k.encode() for k in os.environ['VC6TRACE_KEEP'].split(',')} if os.environ.get('VC6TRACE_KEEP') else None
     for q in (log, gz):
         if os.path.exists(q): os.remove(q)
     p = subprocess.Popen(argv, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
@@ -238,6 +241,7 @@ def stream_compile(argv, cwd, log, to_pass=None, min_free_gb=4.0):
                 keep = []
                 for l in lines:
                     if l.startswith(b'B class '): npass += 1
+                    if KEEP is not None and l.startswith(b'B ') and l.split(b' ', 2)[1] not in KEEP: continue
                     if to_pass is None or npass <= to_pass: keep.append(l)
                 if keep: zf.write(b'\n'.join(keep) + b'\n')
                 if off - punched >= PUNCH:

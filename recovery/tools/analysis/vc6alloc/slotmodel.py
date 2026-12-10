@@ -98,7 +98,9 @@ def _bits(dumps):
 
 def parse_log(path):
     syms = collections.OrderedDict(); totals = []; qs = []; offs = {}; flags = None
-    for l in open(path, errors='replace'):
+    sys.path.insert(0, os.path.dirname(TRACE))
+    import vc6trace as V
+    for l in V.open_log(path):   # plain or stream-mode .gz
         if not l.startswith('B '):
             continue
         name = l.split()[1]
@@ -421,8 +423,23 @@ def image_offsets(fe, asm, sym, loffs=None):
     image offsets on fe-aligned rows with the same mnemonic, and the source lines"""
     ins = listing_rows(asm, sym)
     img = collections.defaultdict(collections.Counter); lines = collections.defaultdict(set)
-    for l in open(fe):
+    FL = open(fe).read().split('\n')
+    st = re.compile(r'\s*[0-9a-f]+\s+mov dword ptr \[ebp [-+] [^]]+\], [a-z]+\s*$')
+    def _store(l):
+        if not l.startswith('!!') or '|' not in l:
+            return False
+        a, b = l[2:].split('|', 1)
+        return bool(st.match(a)) and bool(st.match(b))
+    run = set(j for j, l in enumerate(FL) if _store(l) and
+              ((j > 0 and _store(FL[j - 1])) or (j + 1 < len(FL) and _store(FL[j + 1]))))
+    for j, l in enumerate(FL):
         if '|' not in l:
+            continue
+        if j in run:
+            # a run of differing register stores to the frame (entry zero inits `mov [ebp-x],edi`, paired stores
+            # before a jmp) is aligned by position, and the two compilers order such runs by different slots:
+            # order_veh t1's entry run paired the image's flag_68 (-0x68) with our flag_74 and flag_6c (-0x6c)
+            # with our flag_68 (sk r103).  The run's symbols bind through their other rows.
             continue
         a, b = l[2:].split('|', 1)
         ra = re.findall(r'ebp ([-+]) (0x[0-9a-f]+|[0-9]+)\]', a); rb = re.findall(r'ebp ([-+]) (0x[0-9a-f]+|[0-9]+)\]', b)
@@ -432,6 +449,13 @@ def image_offsets(fe, asm, sym, loffs=None):
             oa = re.sub(r'ebp [-+] (?:0x[0-9a-f]+|[0-9]+)', 'S', a).split()[1:2]
             ob = re.sub(r'ebp [-+] (?:0x[0-9a-f]+|[0-9]+)', 'S', b).split()[1:2]
             if oa != ob:
+                continue
+            ib0 = int(rb[0][1], 0) * (-1 if rb[0][0] == '-' else 1)
+            if l.startswith('!') and (ia > 0) != (ib0 > 0):
+                # a differing row that pairs a parameter home with a local home is an fe misalignment far more
+                # often than a local living in a dead parameter's home (order_veh t1: image `mov ecx,[ebp+8]`
+                # veh_id against our `mov ecx,[ebp-0x88]` zoc_x2 bound zoc_x2 to +8; sk r103).  A real shared
+                # parameter home still binds through the equal rows.
                 continue
             t, ln = ins.get(int(mo.group(1), 16), ('', None))
             nm = re.findall(r'(\$?\w+\$\d*)\[ebp|(-?\d+)\+\[ebp\]', t)   # N+[ebp]: a temporary in a parameter's home
