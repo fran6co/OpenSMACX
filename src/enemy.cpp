@@ -3102,6 +3102,13 @@ move_direction:
 // RECOVERY_BINDING: v1 {"evidence": ["git:a50869c814a45a64bd9129441505354050a1c934:src/unrecovered/005678c0.cpp complete original identity/span and historical lessons", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x005678C0-0x0056A89E full native body and independently reviewed field/callback/branch evidence.", "source:src/veh.cpp and existing veh/map/base/game/netdaemon declarations; existing TU-local seven-argument battle_fight overload, no fake wrapper or executable-address dependency."], "reason": "Complete aircraft and missile movement/target selection through actual vehicle, map, player and base owners; original nullness, callbacks and range/ordering behavior retained."}
 // TRIED: MISMATCH #4 mov/push at prologue; full-body transcription from Ghidra hypothesis, corrected against raw disasm for: veh_at (declared 2-arg, several call sites showed 6 - a dangling outer push for the immediately-following stack_check(int,int,int,int,int) 5-arg call), veh_lift/veh_drop split (PROPOSAL: veh_lift should be `int veh_lift(int)`, its mangled YAX return hides a real value the caller forwards into veh_drop's first arg), and the VEH struct field widths (short at 0x952828/2a/3c/3e/44/46, byte at 0x952836/38/39/4d/4e/4f/50/51/53) recovered from `movsx word/byte ptr [reg+ADDR]` on every g_009528xx access, since the scaffold's g_ globals are declared int* uniformly.
 int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
+    // WORKAROUND(decl): one dead local stands in for a symbol the original numbers before the
+    // wrap_map_x expansion at L3208. Without it the expansion's local (#82c) keys below the other
+    // operand (#3d) and the commutative wrap add flips (`add edx,ecx`, image `add ecx,edx` at
+    // 0x567BEA), which splits the val2 store into each arm (image: one join store at 0x567BFC).
+    // The one-expression stack_check test (Mac twin) removed `artifacts`, the symbol that kept
+    // this order before. cmord: two symbols, reverses only by renumbering.
+    int symbol_pad = 0;
     if (Vehs[veh_id].order == ORDER_MOVE_TO
         && (Vehs[veh_id].waypoint_x[0] != *a4 || Vehs[veh_id].waypoint_y[0] != *a5)) {
         if (a3 && VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_AIR_SUPERIORITY) {

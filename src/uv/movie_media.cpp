@@ -1000,17 +1000,17 @@ extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
       decode_blocks(runtime, packet + 8, surface, alternate, pitch);
     } else if ((runtime->descriptor->flags & 0x40) == 0 &&
                runtime->descriptor->pixel_format.total_component_bits <= 0x10) {
-      // Plain surface read: the image computes the whole destination before the 0x30 test
-      // (0x5CD146-0x5CD156). Left: surface is the in-place destination of the sum (ours
-      // `add ecx,edx`, image `add ecx,edi` into the product), one round-robin step off after case 4.
-      BYTE *destination = surface + runtime->output_rect_top_18 * pitch + runtime->output_rect_left_14 * 2;
+      // surface is advanced in place (it is dead after the switch): the image computes
+      // the destination before the 0x30 test (0x5CD146-0x5CD156) and passes surface's
+      // own web, with no separate destination local (fe 54 -> 16, sg r27).
+      surface += runtime->output_rect_top_18 * pitch + runtime->output_rect_left_14 * 2;
       if ((runtime->descriptor->flags & 0x30) != 0) pitch *= 2;
-      sub_5cd8d0(runtime, packet + 8, destination,
+      sub_5cd8d0(runtime, packet + 8, surface,
                  alternate, pitch);
     } else {
-      BYTE *destination = surface + runtime->output_rect_top_18 * pitch + runtime->output_rect_left_14 * 4;
+      surface += runtime->output_rect_top_18 * pitch + runtime->output_rect_left_14 * 4;
       if ((runtime->descriptor->flags & 0x30) != 0) pitch *= 2;
-      sub_5cd980(runtime, packet + 8, destination,
+      sub_5cd980(runtime, packet + 8, surface,
                  alternate, pitch);
     }
     break;

@@ -2683,10 +2683,12 @@ void __cdecl consider_designs(int faction_id) {
         armor = armor_budget(faction_id, 1);
         int better_armor;
         for (round = 0; round < 100; round++) {
+            // One changed flag, as the Mac twin (r29 cleared at 0x10FE28, set by both arms,
+            // `if (!r29) break` at 0x10FF8C); the second chassis pick passes speed + 1 (0x10FE48).
             BOOL faster = false;
             int alt_chassis;
             if (Chassis[chassis].speed == 1
-                && (alt_chassis = pick_chassis(faction_id, TRIAD_LAND, 2)) >= 0
+                && (alt_chassis = pick_chassis(faction_id, TRIAD_LAND, Chassis[chassis].speed + 1)) >= 0
                 && alt_chassis != chassis) {
                 if ((proto_cost(alt_chassis, arty_weapon, armor, ability, reactor) <= reactor + 5
                      && proto_cost(alt_chassis, arty_weapon, armor, ability, reactor) <= proto_cost(chassis, arty_weapon, armor, ability, reactor) + (faction_id & 1) + 1)
@@ -2700,7 +2702,9 @@ void __cdecl consider_designs(int faction_id) {
                 && proto_cost(chassis, arty_weapon, better_armor, ability, reactor)
                    <= proto_cost(chassis, arty_weapon, armor, ability, reactor)) {
                 armor = better_armor;
-            } else if (!faster) {
+                faster = true;
+            }
+            if (!faster) {
                 break;
             }
         }
