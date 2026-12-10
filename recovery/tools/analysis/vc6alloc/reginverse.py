@@ -153,7 +153,7 @@ def refold_rows(res, log, lines):
             g = grp.get(t)
             print('  %x L%s image `%s; %s`, ours `%s`' % (off, lines.get(off, ('?',))[0], rows[i][1][1], rows[j][1][1], rows[q][2][1]))
             print('    ours: %s; %s' % (refold_verdict(c) if c else 'no re-fold candidate record',
-                  'the split load before it issued alone' if c and grp.get(c['ld'], (0, 1))[1] == 1 else 'scheduler group of the load: %s' % (grp.get(c['ld']) if c else '?')))
+                  'the split load before it issued alone' if c and grp.get(c['ld'], (0, 1))[1] == 1 else 'scheduler group of the load: %s' % ((grp.get(c['ld']) if c else '?'),)))
             print('    the image needs the load to survive: an IL temporary (no split; e.g. the value already in a temporary at')
             print('    that point), or the split load issued in a pair (a free 2nd instruction it can pair with, not depending')
             print('    on it), or the instruction itself issued in a pair (flag 4 cleared on the instruction).')
@@ -722,7 +722,7 @@ def main():
         rows_ = report_ties(m_, sid_, ties_)
         f_ = out.get('first') or {}
         names_ = set([f_.get('piece')] + [h['name'] for h in f_.get('holders', []) + f_.get('inversions', [])]) - {None}
-        def tid_of(nm): return int(nm.rsplit('#', 1)[1], 16) if nm and '#' in nm else None
+        def tid_of(nm): return int(nm.rsplit('#', 1)[1].split('~')[0], 16) if nm and '#' in nm else None
         ftids = {tid_of(n) for n in names_}
         print('id-order ties among pieces that take a register: %d' % len(rows_))
         for t, line in rows_:
