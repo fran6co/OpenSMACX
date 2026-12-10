@@ -2149,7 +2149,7 @@ int SocialWin::on_button_text_draw(GraphicWin *window, char *text, int button_id
  *          category grid, the effect column, the energy locks and the six
  *          header toggles - each with its label and bubble text. A negative
  *          faction id builds without the tutorial hand-off.
-// ORIGINAL: 0x004B2740 ?init@SocialWin@@QAEXH@Z 0x004B2740-0x004B3C7D;0x00659A0A-0x00659A1F FILE
+// ORIGINAL: 0x004B2740 ?init@SocialWin@@QAEXH@Z 0x004B2740-0x004B3C7D;0x00659A0A-0x00659A1F FILE BYTE_EXACT
 // TRIED: full-function transcription (~1448 instructions, sim 0.57 vs
 //        original at /O2 /Oy-); diverges at instr #9. Receivers for member
 //        calls were traced by hand from `mov ecx,...` immediately preceding
@@ -2546,6 +2546,8 @@ void SocialWin::init(int faction_id) {
         // all nine the tutRect9_ copy and the 0x1F274 load get separate bits
         // and 0x4B2C83 moves. Seven or eight sites fit; which one the original
         // wrote out is not evidenced (every single site measures the same).
+        // Two toggles now use the five-argument form (BACKEND 175) and the
+        // lock reads go through a local pointer to keep the count in range.
         static_cast<BaseButton *>(button)->init(StringTemp, 0x10,
             tutRect11_.left, tutRect11_.top, tutRect11_.right - tutRect11_.left,
             tutRect11_.bottom - tutRect11_.top, this, 0);
@@ -2584,27 +2586,36 @@ void SocialWin::init(int faction_id) {
     }
 
     // Each lock links its own sprite pointers to the two lock sprites.
+    // WORKAROUND(decl): the lock boxes are read through a local pointer, so
+    // their six field reads leave the `this` alias group (BACKEND 102.7).
+    // That offsets the eight direct reads the two toggles below add; without
+    // it the tutRects1_[0] copy and the tooltipPsych_ reload share bit 31 and
+    // 0x4B2F27 loses its order. The bytes are the same; any one, two or all
+    // three locks measure the same.
     // 0x4B380F/0x4B3849/0x4B387B: each lock's address is formed first and
     // the sprite stores go through it ([reg+0xA24], [reg+0xA28]).
     {
         CheckButton *lock = &energyLockButtons_[0];
         lock->unchecked_sprite_ = &energyAllocLock_[0];
         lock->checked_sprite_ = &energyAllocLock_[1];
-        lock->init(tutRects1_[0].left, tutRects1_[0].top,
+        const RECT *box = &tutRects1_[0];
+        lock->init(box->left, box->top,
             &MainInterfaceGlobal, 0);
     }
     {
         CheckButton *lock = &energyLockButtons_[1];
         lock->unchecked_sprite_ = &energyAllocLock_[0];
         lock->checked_sprite_ = &energyAllocLock_[1];
-        lock->init(tutRects1_[1].left, tutRects1_[1].top,
+        const RECT *box = &tutRects1_[1];
+        lock->init(box->left, box->top,
             &MainInterfaceGlobal, 0);
     }
     {
         CheckButton *lock = &energyLockButtons_[2];
         lock->unchecked_sprite_ = &energyAllocLock_[0];
         lock->checked_sprite_ = &energyAllocLock_[1];
-        lock->init(tutRects1_[2].left, tutRects1_[2].top,
+        const RECT *box = &tutRects1_[2];
+        lock->init(box->left, box->top,
             &MainInterfaceGlobal, 0);
     }
     // 0x4B38AD: a counted loop over the three locks.
@@ -2625,7 +2636,15 @@ void SocialWin::init(int faction_id) {
     }
     {
         FlatButton *toggle = &flatButtons_[30];
-        static_cast<BaseButton *>(toggle)->init(0, 0x1e, &tutRects1_[4], &MainInterfaceGlobal, 0);
+        // WORKAROUND(decl): five-argument form for two of the six toggles
+        // (BACKEND 175). The RECT overload shares the tutRects1_[4] address
+        // with the panel copy above, which leaves a toggle-block piece that is
+        // deferred and frees its id just before the effect loop's re-split;
+        // the image needs exactly two of those ids gone (latch 0x4B35FE:
+        // button, effect, cell, f). Any two of [4]..[8] measure the same.
+        static_cast<BaseButton *>(toggle)->init(0, 0x1e, tutRects1_[4].left, tutRects1_[4].top,
+            tutRects1_[4].right - tutRects1_[4].left, tutRects1_[4].bottom - tutRects1_[4].top,
+            &MainInterfaceGlobal, 0);
         toggle->hide();
         toggle->set_report_icons(&energyAllocArrow_[3], &energyAllocArrow_[4],
             &energyAllocArrow_[5]);
@@ -2634,7 +2653,15 @@ void SocialWin::init(int faction_id) {
     }
     {
         FlatButton *toggle = &flatButtons_[31];
-        static_cast<BaseButton *>(toggle)->init(0, 0x1f, &tutRects1_[5], &MainInterfaceGlobal, 0);
+        // WORKAROUND(decl): five-argument form for two of the six toggles
+        // (BACKEND 175). The RECT overload shares the tutRects1_[5] address
+        // with the panel copy above, which leaves a toggle-block piece that is
+        // deferred and frees its id just before the effect loop's re-split;
+        // the image needs exactly two of those ids gone (latch 0x4B35FE:
+        // button, effect, cell, f). Any two of [4]..[8] measure the same.
+        static_cast<BaseButton *>(toggle)->init(0, 0x1f, tutRects1_[5].left, tutRects1_[5].top,
+            tutRects1_[5].right - tutRects1_[5].left, tutRects1_[5].bottom - tutRects1_[5].top,
+            &MainInterfaceGlobal, 0);
         toggle->hide();
         toggle->set_report_icons(&energyAllocArrow_[0], &energyAllocArrow_[1],
             &energyAllocArrow_[2]);
