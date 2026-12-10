@@ -3485,7 +3485,9 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                     }
                     // `val *= 2`, not `val <<= 1`: the shift form keeps val in memory here
                     // (`shl [ebp-0xc],1`); the image holds it in eax across both tests (gt2 r32).
-                    if (pods) {
+                    // WORKAROUND(volatile): pods read from its home here (image 0x568D46 `mov ecx,[ebp+0x10];
+                    // test ecx,ecx` after both arms); standin.py U axis (gt2 r37).
+                    if ((*(int volatile *)&pods)) {
                         if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << here_region)) {
                             val *= 2;
                         }
@@ -3597,7 +3599,11 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
         // -0x14 at 0x569404..0x569B26, the slot of every Bases[i] scan);
         // target_x keeps -0x1c (0x567C6B..0x569144, 0x56A488).
         for (unit_id = 0; unit_id < GameDataStateStorage.fields_.vehicle_current_count_; unit_id++) {
-            if (faction_id == Vehs[unit_id].faction_id) {
+            // WORKAROUND(volatile): faction_id read from its home at the loop head (image 0x569416
+            // `mov eax,[ebp-8]`; `cmp eax,edx`): the head load is its own piece, so the else-if's
+            // `Vehs.faction_id != faction_id` test reloads ecx at 0x5696D4 on every path, as the image
+            // (ours had ecx live from the head and a split block at the order test's jne target).
+            if ((*(int volatile *)&faction_id) == Vehs[unit_id].faction_id) {
                 if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_AIR_SUPERIORITY
                     && Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range != 1
                     && base_who(Vehs[unit_id].x, y = Vehs[unit_id].y) < 0
