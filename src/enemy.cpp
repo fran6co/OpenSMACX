@@ -4384,6 +4384,11 @@ int __cdecl enemy_move(int veh_id) {
     // to [ebp-0x44] (0x5774A6, read at 0x5774AC), while bias's other roles (L6940-7662) all
     // live in [ebp-0x4c]; the Mac keeps it in 0x424(r1), used only at 0x2FFF8/0x3007C.
     int scan_bias;
+    // The fungus ring scan's distance is its own variable, not dist: its live range (the ring
+    // loop, b158-201) is disjoint from dist's, and the image packs both into [ebp-0x38]. As one
+    // symbol the two roles made one 160-reference web, which kept r (0x56C0C4 `mov ebx,1`) out
+    // of ebx; split, r takes ebx and 411 rows across the function follow.
+    int scan_dist;
     // m also runs the two base/ring loops (L7120, L7336): the image packs that loop
     // index with m (slotpack membership) and m is dead across both loops (probe).
     // on_tgt is the best port's on-target flag; the image keeps it in tile_owner's
@@ -4669,10 +4674,10 @@ int __cdecl enemy_move(int veh_id) {
                         owner = anything_at(tx, ty);
                         // BUG(original): `dist` is tested before this scan ever
                         // writes it (uninitialised on the first hit).
-                        if (owner < 0 || (owner == faction_id && !dist)) {
-                            dist = vector_dist(x, y, tx, ty);
-                            if (!zoc_move(tx, ty, faction_id) && dist < best_score) {
-                                best_score = dist;
+                        if (owner < 0 || (owner == faction_id && !scan_dist)) {
+                            scan_dist = vector_dist(x, y, tx, ty);
+                            if (!zoc_move(tx, ty, faction_id) && scan_dist < best_score) {
+                                best_score = scan_dist;
                                 go_to(veh_id, 0x66, tx, ty);
                             }
                         }

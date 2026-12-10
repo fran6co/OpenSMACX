@@ -3175,7 +3175,8 @@ void BaseWin::draw_expenses(int update_mode) {
                max(ABS(mineral) + mineral_cost, ABS(nutrient) + count));
     unit = (int)max(1.0f, min(5.0f, 194.0f / total));
     span = 194 / unit + 1;
-    width = unit * span;
+    // WORKAROUND(decl): variable reuse; Mac twin inconclusive (per-live-range registers), site-checked
+    total = unit * span;
 
     line.left = 169;
     line.top = 263;
@@ -3311,7 +3312,7 @@ void BaseWin::draw_expenses(int update_mode) {
         tile.left += unit;
         tile.right += unit;
     }
-    line.left += width;
+    line.left += total;
     StringTemp[0] = 0;
     strcat(StringTemp, "  =  ");
     v = nutrient;
@@ -3466,7 +3467,7 @@ void BaseWin::draw_expenses(int update_mode) {
         tile.left += unit;
         tile.right += unit;
     }
-    line.left += width;
+    line.left += total;
     StringTemp[0] = 0;
     strcat(StringTemp, "  =  ");
     v = mineral;
@@ -3523,35 +3524,36 @@ void BaseWin::draw_expenses(int update_mode) {
     CharUpperA(StringTemp);
     Buffer::write_cent_l(StringTemp, &title);
 
-    v = BaseCurrent->intake_2[RSC_ENERGY];
+    // WORKAROUND(decl): variable reuse; Mac twin inconclusive (per-live-range registers), site-checked
+    span = BaseCurrent->intake_2[RSC_ENERGY];
     line.right -= 3;
     line.top += 3;
     line.bottom -= 3;
     StringTemp[0] = 0;
     line.left = 307;
-    if (v >= 0) {
+    if (span >= 0) {
         Buffer::set_text_color(TextColourTable[86], TextColourTable[87], 1, 1);
     } else {
         Buffer::set_text_color(TextColourTable[110], TextColourTable[111], 1, 1);
     }
-    if (v < 0) {
+    if (span < 0) {
         strcat(StringTemp, "-");
         line.left = Buffer::write_l(StringTemp, &line);
         StringTemp[0] = 0;
     }
-    if (ABS(v) < 100 && v >= 0) {
+    if (ABS(span) < 100 && span >= 0) {
         _itoa(0, number, 10);
         strcat(StringTemp, number);
         line.left = Buffer::write_l(StringTemp, &line);
         StringTemp[0] = 0;
     }
-    if (ABS(v) < 10) {
+    if (ABS(span) < 10) {
         _itoa(0, number, 10);
         strcat(StringTemp, number);
         line.left = Buffer::write_l(StringTemp, &line);
         StringTemp[0] = 0;
     }
-    _itoa(ABS(v), number, 10);
+    _itoa(ABS(span), number, 10);
     strcat(StringTemp, number);
     line.left = Buffer::write_l(StringTemp, &line);
     StringTemp[0] = 0;
@@ -3622,7 +3624,7 @@ void BaseWin::draw_expenses(int update_mode) {
         tile.left += unit;
         tile.right += unit;
     }
-    line.left += width;
+    line.left += total;
     eq_x = line.left;
     StringTemp[0] = 0;
     strcat(StringTemp, "  =  ");
