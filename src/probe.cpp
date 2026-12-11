@@ -433,13 +433,6 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
     // cost and the stolen energy: the image keeps them in one frame slot.
     int cost;
     Popup popup;
-    // WORKAROUND(decl): 11 dead defs shift the function's local counter (MATCHING_GUIDE 3.4
-    // ksweep); with val inlined at L991 they keep the 0x5A27AB/0x5A27B3 reload blocks apart
-    // (no pad: VC6 merges them, jt 9). nm4 r105 pad sweep K=0..31: K=8 398 rows, jt 8.
-    // sk r42 re-sweep with the named action-2 strcat sources and 32 size pads: K=11 383,
-    // relchk PERM 2 as before (K=9 380 also flips the 0x5A001C seed+turn load pair). nm4 re-sweep
-    // after the folded bonus multiply: K=13 211 (K=17 211; K=8-12 lose the two reload-block jumps).
-    int ksw0 = 0; int ksw1 = 0; int ksw2 = 0; int ksw3 = 0; int ksw4 = 0; int ksw5 = 0; int ksw6 = 0; int ksw7 = 0; int ksw8 = 0; int ksw9 = 0; int ksw10 = 0; int ksw11 = 0; int ksw12 = 0;
     int local_58 = 0;
     int local_4c = 0;
     int hq;
@@ -500,6 +493,13 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
     if (0) { probe_size_pad = 20; } if (0) { probe_size_pad = 21; } if (0) { probe_size_pad = 22; } if (0) { probe_size_pad = 23; }
     if (0) { probe_size_pad = 24; } if (0) { probe_size_pad = 25; } if (0) { probe_size_pad = 26; } if (0) { probe_size_pad = 27; }
     if (0) { probe_size_pad = 28; } if (0) { probe_size_pad = 29; } if (0) { probe_size_pad = 30; } if (0) { probe_size_pad = 31; }
+    // WORKAROUND(inline): 6 more size blocks replace the former 13 dead `kswN = 0` locals
+    // (the local-counter pad): the same caller size (get_name expansions, frame and jt 6
+    // unchanged) without their symbols, which renumbers the L582-596 has_fac `offset`
+    // symbols above the base product (value number 1e66): the image's [offset + base]
+    // at 0x59F9BD/0x59F9FE/0x59FA7F (bf2, cmord --folded). fe 202 -> 201.
+    if (0) { probe_size_pad = 32; } if (0) { probe_size_pad = 33; } if (0) { probe_size_pad = 34; } if (0) { probe_size_pad = 35; }
+    if (0) { probe_size_pad = 36; } if (0) { probe_size_pad = 37; }
 
     ProbeTargetHasHSA = 0;
     ProbeHasAlgoEnhancement = 0;

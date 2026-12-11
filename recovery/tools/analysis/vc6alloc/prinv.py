@@ -74,6 +74,17 @@ def find(served, name):
             return s
     sys.exit('no served piece %r' % name)
 
+
+def find_any(f, name, P):
+    """a served piece, or (em r58) a never-served piece named exactly: it is weighed in the latest weight pass
+    <= P that references it (P = --pass, its birth worklist); key 0, priority = the model's."""
+    for s in f['served']:
+        if s['label'] == name or s['label'].startswith(name):
+            return s
+    if P and any(name in b['refs'] for b in f['blocks'] if b['npass'] <= P):
+        return dict(label=name, prio=None, key=0, npass=P, reg='-', unserved=True)
+    sys.exit('no served piece %r (an unserved piece needs its exact label and --pass)' % name)
+
 PEN = (0x163, 0x164)
 
 
@@ -197,13 +208,14 @@ def main():
                     'at AT')
     ap.add_argument('--combos', type=int, default=2); ap.add_argument('--show', type=int, default=30)
     ap.add_argument('--line-offset', type=int, default=0, help='add to the trace\'s line numbers (source file line - trace line)')
+    ap.add_argument('--ranges', help='print each piece\'s priority summed per block range (LO-HI,LO-HI..)')
     ap.add_argument('--blocks', action='store_true', help='print each piece\'s per-block terms')
     ap.add_argument('--replay', action='store_true', help='replay each winning lever with passmodel (every '
                     'piece of the weighing passes shifted by the lever, not only A and B) and print the registers')
     a = ap.parse_args()
     name, f = load(a.pkl, a.func)
-    sA = find(f['served'], a.A); A = sA['label']
-    sBs = [find(f['served'], b) for b in a.B]; Bs = [s['label'] for s in sBs]
+    sA = find_any(f, a.A, a.P); A = sA['label']
+    sBs = [find_any(f, b, a.P) for b in a.B]; Bs = [s['label'] for s in sBs]
     P = a.P or sA['npass']
     passes = {}
     def pass_of(lab, np):
@@ -221,9 +233,18 @@ def main():
     for s in [sA] + sBs:
         Pz = PZ[s['label']]
         m = Pz.prio(s['label']); pr[s['label']] = m
+        if s.get('unserved'):
+            s['prio'] = m   # never served: no traced priority, the model's stands in
         print('  weighed in pass %d' % Pz.P, end='')
         print('  %-22s traced prio %5d key %4x pass %d reg %-5s | model %5d%s' % (
             s['label'], s['prio'], s['key'], s['npass'], s['reg'], m, '' if m == s['prio'] or Pz.P < s['npass'] and a.at else '  (MODEL DIFFERS)'))
+        if a.ranges:
+            # (em r58) the priority summed over block ranges, e.g. --ranges 4-34,35-62,63-136
+            for rg in a.ranges.split(','):
+                lo, hi = (int(x) for x in rg.split('-'))
+                ps = [p for p in Pz.parts(s['label']) if lo <= p[0] <= hi]
+                print('      b%d-%d  %+d  (%d referenced, %d live-through)' % (lo, hi, sum(p[5] for p in ps),
+                      sum(1 for p in ps if p[1] == 'ref'), sum(1 for p in ps if p[1] == 'thru')))
         if a.blocks:
             for n, k, nb, fb, c, v in Pz.parts(s['label']):
                 print('      b%-4d %-4s n_b %2d f %d cost %2d -> %+d   lines %s' % (n, k, nb, fb, c, v, [l + a.line_offset for l in Pz.lines[n][:6]]))
