@@ -283,29 +283,16 @@ int NetSessionPickerWin::initialize(Net *network, char *caption,
   const uint32_t button_height_product = static_cast<uint32_t>(font->pixel_height()) * 7;
   rect.bottom = static_cast<int32_t>(button_height_product) / 4 + tail->client_height_;
   const int dx = tail_.client_width_ - scale_client_width(10) - rect.right;
-  // r99 (rl): dy is computed right after dx, before rect.left and the dx
-  // shift. Of the 1,511 dependency-respecting orders of these nine
-  // statements this is the best one that keeps the frame and slots (28 -> 25
-  // fe rows); dy before dx gives 23 but adds a spill.
-  // gt2 r15: the image loads client_height_ twice, not three times: one load
-  // (0x0063C056) serves both dy and the top (0x0063C075 `lea ebx,[eax+edx]`),
-  // and left takes dx before right (0x0063C05E, 0x0063C060). Top set before
-  // the dx shift and dy after it gives that load count and add order
-  // (fe 25 -> 31, rows with registers masked 22 -> 20).
-  rect.left = tail_.client_width_;
-  rect.left += dx;
-  rect.right += dx;
-  // sg r108: the image's top is `lea ebx,[eax+edx]` (0x0063C075), defined after
-  // the dx shift's last register use of the right (ebx, homed at 0x0063C064):
-  // one client_height_ load serves dy and the top. Assigning rect.top before
-  // the dx shift starts the top's range early and splits the right before its
-  // shift (26 -> 13 fe rows, and width/height keep the image's registers with
-  // the stores in source order).
-  // WORKAROUND(decl): the named height_now; which local the original had is
-  // unknown (reading the member twice gives 37).
+  // One client_height_ read feeds both dy and the top (0x0063C056,
+  // 0x0063C075). Initialize the top before the horizontal rectangle shift;
+  // both shifts use the same helper as the subsequent button-row steps.
+  // WORKAROUND(decl): height_now preserves that shared read; the original
+  // local or access path is unknown (separate member reads lose the CSE).
   const int height_now = tail_.client_height_;
-  const int dy = (height_now - rect.bottom - margin_y) * 3;
   rect.top = height_now;
+  rect.left = tail_.client_width_;
+  offset_rect(&rect, dx, 0);
+  const int dy = (height_now - rect.bottom - margin_y) * 3;
   offset_rect(&rect, 0, dy);
   // The three buttons go through BaseButton's RECT overload: its width and
   // height are the inline's own (0x0063C07E, 0x0063C0EF homes), and the label
