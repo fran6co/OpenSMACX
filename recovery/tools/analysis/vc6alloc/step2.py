@@ -319,6 +319,11 @@ class Step2(Predict):
         self._mem = set()
         self.postpass_on = os.environ.get('STEP2_POSTPASS', '1') == '1'
         self.events = []     # (pass, kind, detail) of the stepping
+        self._edge_birth = {}
+        for edge in s2.get('edge', ()):
+            if edge['bnum'] == 65535:
+                block, birth = edge['block'], edge['npass']
+                self._edge_birth[block] = min(self._edge_birth.get(block, birth), birth)
         # the trace's pick flags ([cand+4]: +6 & 1 = an edge reload 0x10711a56 put in for the web, +7 = its 0x164
         # stores and flagged uses; 0x1071431d), per label with the pass of the pick (s2['pflags'], g1d addpf.py)
         self.pf = collections.defaultdict(list)
@@ -351,14 +356,14 @@ class Step2(Predict):
         if p in memo and os.environ.get('STEP2_STMMEMO', '1') == '1':
             # STEP2_STMMEMO (px r13): the records of pass p are a function of p; keep each pass's (and its derived
             # caches' identity) instead of rebuilding when the stepping alternates between passes
-            self._stm, self._stm_own, self._bof, self._succ_live = memo[p]; self._stm_p = p
+            self._stm, self._stm_own, self._bof, self._succ_live, self._stm_sources = memo[p]; self._stm_p = p
             return self._stm
         ss = self._split_serves()
         if not ss: raise ValueError('step2: the s2 pickle has no statement records')
         own = [si for q, si in ss if q == p]
         rank = sorted(ss, key=lambda x: (0 if x[0] == p else 1 if x[0] < p else 2, -x[0] if x[0] <= p else x[0]))
         stm = {}; succ = {}; order = []; T0 = {}; num = {}
-        mine = set(); srcs = {}
+        mine = set(); srcs = {}; provenance = {}
         for si in own:
             mine |= {m[3] for m in self.flat[si].get('mk', ())}
         first = True
@@ -367,6 +372,10 @@ class Step2(Predict):
             drop = {m[3] for m in self.flat[si].get('mk', ())} if q >= p else set()
             for b, ptr, T, sc in s['blocks']:
                 if ptr in stm: continue
+                # Fallback snapshots can come from later passes. A recorded
+                # edge creation bounds when its block can enter the graph.
+                if b == 65535 and self._edge_birth.get(ptr, p) > p:
+                    continue
                 if not first and ptr not in stm and b != 65535:
                     pass
                 sts = [x for x in s['stm'].get((b, ptr), []) if x['t'] not in drop and x['t'] not in mine]
@@ -381,6 +390,7 @@ class Step2(Predict):
                         seen_.add(x['t']); u_.append(x)
                     sts = u_
                 stm[ptr] = sts; succ[ptr] = list(sc); T0[ptr] = set(T); num[ptr] = b; srcs[ptr] = si
+                provenance[ptr] = dict(npass=q, serve=si)
                 if first: order.append(ptr)
             if first: self._stm_own = set(order) if q == p else None
             first = False
@@ -419,7 +429,8 @@ class Step2(Predict):
         self._bof = {}
         for ptr in order:   # tuple memory is reused between re-splits: the chosen re-split's own blocks first
             for i, st in enumerate(stm[ptr]): self._bof.setdefault(st['t'], (ptr, i))
-        memo[p] = (self._stm, self._stm_own, self._bof, self._succ_live)
+        self._stm_sources = provenance
+        memo[p] = (self._stm, self._stm_own, self._bof, self._succ_live, self._stm_sources)
         return self._stm
 
     # -- webs
@@ -1508,6 +1519,8 @@ class Step2(Predict):
         if os.environ.get('STEP2_DOMAIN_AUDIT', '0') == '1' and self._stm_own is not None:
             excluded = outside_reference_blocks(wid, self._stm_own, sm, order, num)
             if excluded:
+                for block in excluded:
+                    block['snapshot'] = self._stm_sources.get(block['pointer'])
                 self.events.append((p, 'outside-domain', w, excluded))
         stm0, succ_ = self.stm_at(p)[:2]
         piece = m['piece']; ain = m['availin']; aout = m['availout']

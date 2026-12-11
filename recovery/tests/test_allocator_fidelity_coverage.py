@@ -77,3 +77,25 @@ def test_domain_audit_keeps_later_symptoms_out_of_earlier_pass_counts():
     assert matched["by_divergence_pass"] == {"no_divergence": 3}
     unknown = fidelity.summarize_domain_audit(events, {"kind": "piece/extra"})
     assert unknown["by_divergence_pass"] == {"unknown_pass": 3}
+
+
+def test_snapshot_cache_excludes_an_edge_before_its_recorded_creation(monkeypatch):
+    import step2
+    monkeypatch.setenv("STEP2_EDGESPLICE", "0")
+    replay = object.__new__(step2.Step2)
+    replay._ss = [(1, 0), (4, 1)]
+    replay._edge_birth = {20: 3}
+    replay.flat = [{"mk": []}, {"mk": []}]
+    replay.s2 = {"serves": [
+        {"blocks": [(1, 10, set(), [])], "stm": {(1, 10): [{"t": 101}]}},
+        {"blocks": [(65535, 20, set(), [])], "stm": {(65535, 20): [{"t": 202}]}},
+    ]}
+
+    before = replay.stm_at(1)
+    assert set(before[0]) == {10}
+    assert replay._stm_sources == {10: {"npass": 1, "serve": 0}}
+    after = replay.stm_at(4)
+    assert set(after[0]) == {10, 20}
+    assert replay._stm_sources[20] == {"npass": 4, "serve": 1}
+    assert replay.stm_at(1) is before
+    assert replay._stm_sources == {10: {"npass": 1, "serve": 0}}

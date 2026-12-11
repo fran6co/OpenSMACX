@@ -57,7 +57,8 @@ Use --env STEP2_DOMAIN_AUDIT=1 to count piece-building calls whose statement
 snapshots contain references outside the current re-split's recorded block
 domain. JSON includes up to twenty examples per function, with pass, web,
 block number and pointer. Edge blocks can share number 65535, so retain their
-pointers when comparing examples. These findings diagnose snapshot consistency;
+pointers when comparing examples. Each excluded block also identifies the pass
+and serve that supplied its statement snapshot. These findings diagnose snapshot consistency;
 they do not establish which recorded references the compiler should retain.
 Counts distinguish earlier, same, and later passes relative to the first replay
 divergence. A finding in the same pass still requires instruction-order analysis
