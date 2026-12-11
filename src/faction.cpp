@@ -7941,6 +7941,10 @@ int communicate_late_offer_range;
 int communicate_local_menu_mode;
 int communicate_rival_faction;
 int communicate_special_war_region;
+// WORKAROUND(decl): a dead self-assignment, no code. It numbers the region counter early (guide 5.20), so the
+// special-war scan's `PlayersData[rival].region_total_bases[region]` compare puts the hoisted row address first:
+// 0x555D5F `cmp byte ptr [ecx+ebx],0` as in the image (ours had [ebx+ecx]). Original spelling unknown.
+communicate_special_war_region = communicate_special_war_region;
 int communicate_special_war_selected_base_id;
 char *communicate_patience_ptr;
 

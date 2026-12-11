@@ -2012,7 +2012,12 @@ class Step2(Predict):
             for q in succ.get(ptr, ()):
                 b = num.get(q)
                 if b is None or b == 65535 or a == 65535: continue
-                if a not in R and b in R: mk.add(('start', b))
+                if os.environ.get('STEP2_FORCEGAP', '0') == '1':
+                    # em r35b (test): mark the gap's boundary instead of R's. A block of R entered both from R and
+                    # from the gap keeps the piece from its R predecessors; the gap edge gets a reload.
+                    if a in R and b not in R: mk.add(('start', b))
+                    elif a not in R and b in R: mk.add(('end', a))
+                elif a not in R and b in R: mk.add(('start', b))
                 elif a in R and b not in R: mk.add(('end', a))
         self._force = {w: mk}
         try:
@@ -2701,9 +2706,13 @@ class Replay2:
         lb, R, r, P = self.pieces[k]
         best = None
         for n, (l_, reg_, pr_, np_, bl_) in enumerate(made):
-            if l_ != lb and not l_.startswith(lb + '@'): continue
+            # em r35: a forced cut that equals the compiler's own cut is a no-op, and the stepped piece keeps the
+            # compiler's piece label (spot_all: --piece _v_30#194 over #38's blocks steps as _v_30#38, edi). Such a
+            # piece is another id of the same symbol, so match by name too; the label family wins a tie.
+            fam = l_ == lb or l_.startswith(lb + '@')
+            if not fam and name_of(l_) != name_of(lb): continue
             ov = len(bl_ & R)
-            if ov and (best is None or ov > best[0]): best = (ov, n)
+            if ov and (best is None or (ov, fam) > best[0]): best = ((ov, fam), n)
         return None if best is None else best[1]
 
     def blocks_of(self, i):

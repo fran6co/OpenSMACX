@@ -361,12 +361,15 @@ void __cdecl enemy_strategy(int faction_id) {
     for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
         int x = Bases[base_id].x;
         int y = Bases[base_id].y;
-        uint32_t owner = Bases[base_id].faction_id_current;
-        if (faction_id != owner) {
+        // No owner local: the Mac twin re-reads the owner byte for the second has_treaty
+        // (0x18b88 `lbz r4,4(r13)` after the first call), and the image forms the treaty
+        // index in the owner's register (0x5611B4 `add edx, eax`).
+        if (faction_id != Bases[base_id].faction_id_current) {
             if (!((1 << faction_id) & Bases[base_id].visibility)) {
                 continue;
             }
-            if (!has_treaty(faction_id, owner, 0xC10) || has_treaty(faction_id, owner, DTREATY_PACT)) {
+            if (!has_treaty(faction_id, Bases[base_id].faction_id_current, 0xC10)
+                || has_treaty(faction_id, Bases[base_id].faction_id_current, DTREATY_PACT)) {
                 continue;
             }
             v_4 = 1;
@@ -1419,7 +1422,10 @@ void __cdecl enemy_strategy(int faction_id) {
                         continue;
                     }
                 }
-                int goal_base = base_at(PlayersData[faction_id].goals[goal_id].x,
+                // WORKAROUND(decl): the goal's base reuses base_id. Image [ebp-0x30] holds
+                // base_id, target_region and this value; as its own 2-reference symbol the
+                // packer walks it after base_id, which then shares y's slot (slotpack need).
+                base_id = base_at(PlayersData[faction_id].goals[goal_id].x,
                     PlayersData[faction_id].goals[goal_id].y);
                 int cost = vector_dist(x_40, y, PlayersData[faction_id].goals[goal_id].x,
                     PlayersData[faction_id].goals[goal_id].y) << 8;
@@ -1427,8 +1433,8 @@ void __cdecl enemy_strategy(int faction_id) {
                 // own block after the then arm's jmp (0x5642DA jmp; 0x5642DC xor).
                 int taken;
                 if (!retreat
-                    && (goal_base < 0 || Bases[goal_base].faction_id_current != faction_id
-                        || !Bases[goal_base].assembly_turns)) {
+                    && (base_id < 0 || Bases[base_id].faction_id_current != faction_id
+                        || !Bases[base_id].assembly_turns)) {
                     taken = assigned[goal_id];
                 } else {
                     taken = 0;
@@ -1476,9 +1482,10 @@ void __cdecl enemy_strategy(int faction_id) {
                     }
                 }
                 if (PlayersData[faction_id].goals[goal_id].type == AI_GOAL_TERRAFORM_LAND) {
-                    int goal_home = PlayersData[faction_id].goals[goal_id].base_id;
-                    if (goal_home >= 0 && (Bases[goal_home].state & 0x20)
-                        && Vehs[veh_id].home_base_id != goal_home) {
+                    // WORKAROUND(decl): base_id again, same [ebp-0x30] evidence as the goal's base.
+                    base_id = PlayersData[faction_id].goals[goal_id].base_id;
+                    if (base_id >= 0 && (Bases[base_id].state & 0x20)
+                        && Vehs[veh_id].home_base_id != base_id) {
                         cost *= 3;
                     }
                     int closer = 0;
@@ -1490,8 +1497,8 @@ void __cdecl enemy_strategy(int faction_id) {
                             int dist = vector_dist(Vehs[other_id].x, Vehs[other_id].y,
                                 PlayersData[faction_id].goals[goal_id].x,
                                 PlayersData[faction_id].goals[goal_id].y) << 8;
-                            if (goal_home >= 0 && (Bases[goal_home].state & 0x20)
-                                && Vehs[other_id].home_base_id != goal_home) {
+                            if (base_id >= 0 && (Bases[base_id].state & 0x20)
+                                && Vehs[other_id].home_base_id != base_id) {
                                 dist *= 3;
                             }
                             if (dist < cost) {
@@ -1503,7 +1510,7 @@ void __cdecl enemy_strategy(int faction_id) {
                     if (closer) {
                         continue;
                     }
-                    if (assigned[goal_id] && (goal_home < 0 || Vehs[veh_id].home_base_id != goal_home)) {
+                    if (assigned[goal_id] && (base_id < 0 || Vehs[veh_id].home_base_id != base_id)) {
                         continue;
                     }
                 }
