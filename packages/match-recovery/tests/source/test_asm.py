@@ -311,6 +311,19 @@ def test_a_name_the_compiler_does_not_emit_is_an_error():
             obj, "?set_font@Buffer@@QAEHPAVFont@@PAVFont@@PAVFont@@PAVFont@@@Z")
 
 
+def test_shared_section_stops_at_the_next_procedure_but_not_at_a_label():
+    first = b"\x40\x48\xc3"
+    second = b"\x41\xc3"
+    untyped = coff([("first", first[:1]), ("label", first[1:]), ("second", second)])
+    symbol_table_at, = struct.unpack_from("<I", untyped, 8)
+    typed = bytearray(untyped)
+    struct.pack_into("<H", typed, symbol_table_at + 2 * 18 + 14, 0x20)
+
+    assert asm._coff_function_masked(bytes(typed), "first")[0] == first
+    assert asm._coff_function_masked(bytes(typed), "second")[0] == second
+    assert asm._coff_function_masked(untyped, "first")[0] == first + second
+
+
 def test_the_underscore_form_still_counts_as_the_same_name():
     """`extern "C"` decorates with a leading underscore and that is the same
     symbol, not a guess about a different one."""

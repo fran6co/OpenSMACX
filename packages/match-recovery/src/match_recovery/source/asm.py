@@ -566,15 +566,19 @@ def text_symbols(obj: bytes) -> list[tuple[str, int, int]]:
     which entry is right: guessing belongs in the migration that writes the
     fact, never in what measures.
     """
+    candidates, _ = _legacy_symbol_index(bytes(obj))
     return [(name, value, section) for name, value, section, storage
-            in _subject_candidates(obj) if storage == 2]
+            in candidates if storage == 2]
 
 
-def _subject_candidates(obj: bytes) -> list[tuple[str, int, int, int]]:
-    """Legacy external .text candidates plus local definitions to validate.
+@functools.lru_cache(maxsize=1)
+def _legacy_symbol_index(obj: bytes):
+    """Index the historical selector's candidates and procedure boundaries.
 
     A local definition is not yet a function or an independently bounded body.
     Keep its storage class so selection cannot prefer a same-named external.
+    Index boundaries separately: only COFF procedure symbols bound a body in
+    a section shared by several procedures. Labels and jump tables do not.
     """
     machine, n_sections, _ts, sym_ptr, n_syms, _opt, _ch = \
         struct.unpack_from("<HHIIIHH", obj, 0)
@@ -594,17 +598,19 @@ def _subject_candidates(obj: bytes) -> list[tuple[str, int, int, int]]:
         return field.rstrip(b"\x00").decode()
 
     code = [_is_code_section(obj, index, names[index]) for index in range(n_sections)]
-    out, i = [], 0
+    candidates, procedures, i = [], {}, 0
     while i < n_syms:
         off = sym_ptr + i * 18
         name = sym_name(obj[off:off + 8])
-        value, section_no, _type, storage, n_aux = \
+        value, section_no, kind, storage, n_aux = \
             struct.unpack_from("<IhHBB", obj, off + 8)
+        if kind == 0x20 and section_no > 0:
+            procedures.setdefault(section_no - 1, []).append(value)
         if 0 < section_no <= len(names) and (
                 storage == 3 or storage == 2 and code[section_no - 1]):
-            out.append((name, value, section_no - 1, storage))
+            candidates.append((name, value, section_no - 1, storage))
         i += 1 + n_aux
-    return out
+    return tuple(candidates), procedures
 
 
 IMAGE_SCN_CNT_CODE = 0x00000020
@@ -623,28 +629,6 @@ def _is_code_section(obj: bytes, index: int, name: str) -> bool:
     (characteristics,) = struct.unpack_from("<I", obj, 20 + index * 40 + 36)
     wanted = IMAGE_SCN_CNT_CODE | IMAGE_SCN_MEM_EXECUTE
     return characteristics & wanted == wanted
-
-
-def _next_function_offset(obj: bytes, section: int, value: int) -> int | None:
-    """The next function symbol after `value` in the same object section.
-
-    `/Gy` puts each compiled function in its own COMDAT, so the section end
-    is the function end. An assembler module puts several procedures in one
-    segment; each one ends where the next declared procedure (COFF function
-    type 0x20) begins. Labels and jump-table symbols are not functions and
-    never cut a body short.
-    """
-    _machine, _n_sections, _ts, sym_ptr, n_syms, _opt, _ch = \
-        struct.unpack_from("<HHIIIHH", obj, 0)
-    following, i = [], 0
-    while i < n_syms:
-        off = sym_ptr + i * 18
-        other, section_no, kind, _storage, n_aux = \
-            struct.unpack_from("<IhHBB", obj, off + 8)
-        if section_no - 1 == section and kind == 0x20 and other > value:
-            following.append(other)
-        i += 1 + n_aux
-    return min(following, default=None)
 
 
 def _local_function_masked(raw: bytes, name: str, *,
@@ -710,17 +694,7 @@ def _coff_function_masked(obj: bytes, symbol: str, emitted: str = "",
     by the symbol, from the symbol's value to the section's end, trailing
     NOP/INT3 padding stripped. With `/Gy` each function is its own COMDAT
     section, so the section end is the function end."""
-    _machine, n_sections = struct.unpack_from("<HH", obj, 0)
-    sections = []
-    for i in range(n_sections):
-        off = 20 + i * 40
-        name = obj[off:off + 8].rstrip(b"\x00").decode()
-        raw_size, raw_ptr = struct.unpack_from("<II", obj, off + 16)
-        reloc_ptr, = struct.unpack_from("<I", obj, off + 24)
-        n_relocs, = struct.unpack_from("<H", obj, off + 32)
-        sections.append((name, raw_size, raw_ptr, reloc_ptr, n_relocs))
-
-    candidates = _subject_candidates(obj)
+    candidates, procedures = _legacy_symbol_index(bytes(obj))
 
     # ONE RULE, AND IT READS A FACT. `emitted` is what the annotation says
     # this tree's compiler produces for the piece; `name` is what the IMAGE
@@ -764,8 +738,11 @@ def _coff_function_masked(obj: bytes, symbol: str, emitted: str = "",
         raise SpanComparisonRefused(
             "complete function measurement requires one original image span")
     _name, value, sec, _storage = matches[0]
-    _sec_name, raw_size, raw_ptr, reloc_ptr, n_relocs = sections[sec]
-    end_offset = _next_function_offset(obj, sec, value)
+    section_at = 20 + sec * 40
+    raw_size, raw_ptr, reloc_ptr = struct.unpack_from("<III", obj, section_at + 16)
+    n_relocs, = struct.unpack_from("<H", obj, section_at + 32)
+    end_offset = min((offset for offset in procedures.get(sec, ()) if offset > value),
+                     default=None)
     code = obj[raw_ptr + value:raw_ptr + (raw_size if end_offset is None else min(raw_size, end_offset))]
     end = len(code)
     while end > 0 and code[end - 1] in (0x90, 0xCC):
