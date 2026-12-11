@@ -1874,13 +1874,26 @@ class Predict:
             AT, pin1 = max(G['ats'][kk], key=lambda ap: sum(1 for r in recs if r is not None and r in ap[0]))
             if pin: pin = pin1
         po = lambda r: AT[r]['preds'] if r in AT and AT[r]['preds'] is not None and not getattr(self, 'no_fpreds', False) else G['po'].get(r, ())
+        def add_pseudo(root):
+            # A visited edge record may itself have a visited edge predecessor.
+            # Keep that chain; otherwise a region seen by the native predecessor
+            # walk is absent when the child tries to join it. AT restores the
+            # compiler's visit order below. Use an explicit stack for cycles.
+            todo = [(root, False)]
+            while todo:
+                r, finish = todo.pop()
+                if finish:
+                    steps.append(dict(b=r, num=65535, preds=list(po(r)), pseudo=True))
+                    continue
+                if G['num'].get(r) != 65535 or r in added or r not in pin: continue
+                added.add(r)
+                todo.append((r, True))
+                todo.extend((x, False) for x in reversed(po(r)))
         for b in blocks:
             r = G['rec'].get(b)
             if r is not None:
                 for x in po(r):
-                    if G['num'].get(x) == 65535 and x not in added and x in pin:
-                        added.add(x)
-                        steps.append(dict(b=x, num=65535, preds=list(po(x)), pseudo=True))
+                    add_pseudo(x)
             if r is not None:
                 def real(x, seen):   # a pseudo record outside this partition: its own predecessors (as before)
                     if G['num'].get(x) != 65535 or x in added: return [x]

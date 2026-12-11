@@ -207,14 +207,21 @@ an end marker would kill the reload defining its b212/b213 uses. Retaining
 the start marker reproduces all seven native block-summary and availability
 observations across the edge block and b208..b213. Numeric-edge fallback is
 still available when the physical pseudo record has no statement snapshot.
+The visited pseudo domain includes ancestors reached through other visited
+pseudo records, not only direct predecessors of numbered blocks. The region
+join must see those ancestors' assignments in native visit order. Omitting one
+caused a setup edge record to choose region 4 instead of native region 3,
+losing the end marker at b293 and joining its constant uses to b294's piece.
+Traversal is iterative and cycle-safe; records outside the selected native
+partition's visited set are not added.
 
 With `STEP2_WALKFWD=1 STEP2_SPILL_REBUILD=1 STEP2_RELOADPIECE=1`, current RTM
 `control_turn` replay agrees on all 200 serves, pass boundaries and 89 final
 register assignments. This is compiler replay, not byte equality against the
 original game. The other current controls remain complete except setup,
-which has 291/296 final agreement and a first sequence divergence at serve 351.
+which has 291/296 final agreement and a first sequence divergence at serve 390.
 The saved 23-function corpus with default options has 12 complete replays,
-3989/4277 final agreement and canonical prefix sum 3765; unresolved functions
+4165/4277 final agreement and canonical prefix sum 4473; unresolved functions
 and experimental paths still prevent a general allocator fidelity claim.
 
 The command ends with coverage counts for collection checks, collected copies,

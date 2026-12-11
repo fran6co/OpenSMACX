@@ -76,3 +76,35 @@ def test_region_edge_marker_preserves_the_side_of_existing_reloads(monkeypatch, 
     replay._pieces = pieces
     assert replay.cut2(names, [], 1, replay.full) == []
     assert checked == names
+
+
+@pytest.mark.parametrize('cycle', [False, True])
+@pytest.mark.parametrize('parent_visited', [False, True])
+def test_visited_pseudo_ancestors_participate_in_the_region_join(monkeypatch, cycle, parent_visited):
+    monkeypatch.setenv('STEP2_PSEUDOMK', '1')
+    monkeypatch.setenv('STEP2_PARTSEL', '1')
+    monkeypatch.setenv('STEP2_RGSUCC', '1')
+    monkeypatch.setenv('STEP2_RSUCC', '1')
+    # 1 -> edge A -> edge B -> 2. A is not a direct predecessor of a
+    # numbered block, but B must see A's already assigned region.
+    predecessors = {10: [], 30: [10, 40] if cycle else [10], 40: [30], 20: [40]}
+    successors = {r: [] for r in predecessors}
+    for r, parents in predecessors.items():
+        for parent in parents:
+            successors[parent].append(r)
+    visit = [10, 30, 40, 20]
+    held = {10: {'eax'}, 30: set(), 40: set(), 20: set()}
+    graph = dict(
+        rec={1: 10, 2: 20}, num={10: 1, 20: 2, 30: 65535, 40: 65535},
+        po=predecessors, held=held, pseudo_at={0: {30, 40} if parent_visited else {40}},
+        at={0: {r: dict(pos=i, held=held[r], preds=predecessors[r]) for i, r in enumerate(visit)}},
+    )
+    replay = object.__new__(step2.Predict)
+    replay._k = replay._part = 0
+    replay._preds = lambda: {1: [], 2: [1]}
+    replay._records = lambda: graph
+    replay.L = SimpleNamespace(blocks=lambda name, epoch: {1, 2, 65535})
+    replay.held = lambda block: held[{1: 10, 2: 20}[block]]
+    replay.stm_at = lambda phase: ({r: [] for r in visit}, successors, visit, {}, graph['num'])
+    assert replay.regions(['web#1'], {'eax', 'ecx'}) == {1: 1, 2: 1 if parent_visited else 2}
+    assert (replay._markers == set()) is parent_visited
