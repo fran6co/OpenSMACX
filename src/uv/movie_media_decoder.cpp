@@ -6012,11 +6012,8 @@ void __fastcall sub_5d2e70(BYTE *coefficient_block,
 int __fastcall sub_5d35b0(MediaRuntime *runtime,
                           const BYTE *compressed, BYTE *output,
                           DWORD output_pitch, int record_kind) {
-  // WORKAROUND(type): one int-typed `index` for the table-init arms and the
-  // selected plane pointer. The image keeps both in [ebp-4] (index stores in
-  // the four arms; the plane read at 0x5D38E3/0x5D3925); separate locals put
-  // the plane with the table-init temporaries at [ebp-8] (slot model: 4 -> 1
-  // membership moves, rungs slot refs 4 -> 2, fe 33 -> 30).
+  // The image shares [ebp-4] between this table index and the later plane
+  // pointer (0x5D38E3/0x5D3925); their lifetimes do not overlap.
   int index;
   if (movie_media_decoder_process_storage.plane_allocation_gate_3368 == 0) {
     movie_media_decoder_process_storage.plane_allocation_gate_3368 = 1;
@@ -6141,9 +6138,9 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
         scale_source[k]);
   }
 
-  index = reinterpret_cast<int>(record_kind == 7
-                               ? runtime->decoder_temporary_plane_b_65c
-                               : runtime->decoder_temporary_plane_a_658);
+  unsigned int *selected = record_kind == 7
+      ? runtime->decoder_temporary_plane_b_65c
+      : runtime->decoder_temporary_plane_a_658;
   BYTE *destination = output;
   for (DWORD y = 0; y < runtime->descriptor->output_height_60; y += 0x10) {
     for (DWORD x = 0; x < runtime->descriptor->output_width_64; x += 0x10) {
@@ -6151,7 +6148,7 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
       const DWORD half = (width * y + x) >> 1;
       sub_5d2e70(reinterpret_cast<BYTE *>(
                      runtime->decoder_coefficient_plane_654 + half),
-                 reinterpret_cast<BYTE *>(reinterpret_cast<unsigned int *>(index) + half), width);
+                 reinterpret_cast<BYTE *>(selected + half), width);
     }
   }
   // The plane is stepped in place, as in the image (reload [ebp-4], add, store
@@ -6162,10 +6159,10 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
   // image serves runtime ebx, row esi and the pitch edi, and leaves plane/output
   // unserved (px r18 trace tr_wB.txt).
   for (DWORD row = 0; row < runtime->descriptor->output_height_60 - 1; ++row) {
-    sub_5d2761(reinterpret_cast<unsigned int *>(index), reinterpret_cast<unsigned int *>(destination),
+    sub_5d2761(selected, reinterpret_cast<unsigned int *>(destination),
                runtime->descriptor->output_width_64 >> 1);
     destination += output_pitch;
-    index += (runtime->descriptor->output_width_64 >> 1) * 4;
+    selected += runtime->descriptor->output_width_64 >> 1;
   }
 
   if (record_kind != 7) {
