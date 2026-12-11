@@ -8,7 +8,8 @@ piece after the first serve is the model's own. Trace data the model still reads
 the trace's conflict edges, statement records, demand-6 tuples) is the model's input, not a restart.
 
 Per function it reports
-  prefix   serves agreeing in order (same piece, same register) from serve 0;
+  prefix   serves agreeing in order (same piece, register and allocation pass) from serve 0; a pass-end
+           disagreement stops the prefix after the otherwise matching serve;
   first    the first disagreement: serve index, pass, the model's and the trace's piece, and its kind (below);
   final    final register-assignment agreement: trace register serves whose piece the model also serves with the
            same register (step2.match_trace from serve 0; pieces matched by label, else by (name, reference
@@ -16,8 +17,9 @@ Per function it reports
   ids      (suite entries with an `ids` log) idsim's free-list replay against the traced piece ids: entities whose
            simulated id equals the traced id (idorder/idsim, BACKEND 142). This is the trace's own script replayed,
            not ids of the model's predicted pieces.
-and for the suite: FIDELITY = sum(final ok) / sum(final n) (the number a model rule must not lower), PREFIX = sum of
-prefixes, and the first-disagreement kinds ranked by count (then by summed prefix lost behind them).
+and for the suite: FIDELITY = sum(final ok) / sum(final n), PREFIX = sum of prefixes, and the first-disagreement
+kinds ranked by count (then by summed prefix lost behind them). COMPLETE also requires the serving sequence
+and pass boundaries to agree. Structural agreement takes precedence over these totals.
 
 First-disagreement kinds (model serve o vs trace serve t at the first index where they differ):
   reg/avail        same piece, the trace's register is not in the model's available set (exclusion / holder)
@@ -26,6 +28,7 @@ First-disagreement kinds (model serve o vs trace serve t at the first index wher
   reg/extra        same piece, the trace keeps it in memory, the model gives it a register
   passend/missed   the trace's previous serve ended the pass (re-split), the model's did not
   passend/extra    the model's previous serve ended the pass, the trace's did not
+  pass/index       the matching serves occur in different allocation passes
   order/prio-new   both pieces exist on both sides; a priority differs and the differing piece is a model-made
                    (cut) piece: the priority rules of a new piece (N_b, edge blocks, two-address cost)
   order/prio       as above for a trace piece (a re-weighing the model does or does not do)
@@ -260,10 +263,25 @@ def _key_trace(tr, i):
     return lb, (S[i]['name'], frozenset(int(b['num']) for b in tr['blocks'] if b['npass'] == q and lb in b['refs']) - {65535})
 
 
+def _pass_end_detail(model, traced):
+    result = dict(kind='passend/extra' if model.get('split') else 'passend/missed',
+                  at='%s (pass %d)' % (traced['label'], traced['npass']))
+    if model.get('split'):
+        result['why'] = ('starve ' + ','.join(model.get('starved') or [])) if model.get('starved') else \
+                        ('walk' if model.get('walk') else ('revisit' if model.get('revisit') else 'batch'))
+    return result
+
+
 def classify(tr, st, made, k):
     import step2
     S = tr['served']
     if k >= len(st) or k >= len(S):
+        if 0 < k <= min(len(st), len(S)) and bool(st[k - 1].get('split')) != bool(S[k - 1].get('split')):
+            previous, traced = st[k - 1], S[k - 1]
+            return dict(_pass_end_detail(previous, traced), serve=k - 1,
+                        npass_model=previous['npass'], npass_trace=traced['npass'],
+                        model=previous['label'], trace=traced['label'],
+                        reg_model=previous['reg'], reg_trace=traced['reg'], terminal=True)
         return dict(kind='length', detail='model %d serves, trace %d' % (len(st), len(S)))
     o, t = st[k], S[k]
     tl, tk = _key_trace(tr, k)
@@ -272,11 +290,10 @@ def classify(tr, st, made, k):
     d = dict(serve=k, npass_model=o['npass'], npass_trace=t['npass'], model=o['label'], trace=tl,
              reg_model=o['reg'], reg_trace=t['reg'], prio_model=o.get('prio'), prio_trace=t.get('prio'))
     if k > 0 and bool(st[k - 1].get('split')) != bool(S[k - 1].get('split')):
-        p = st[k - 1]
-        d['kind'] = 'passend/extra' if p.get('split') else 'passend/missed'
-        d['at'] = '%s (pass %d)' % (S[k - 1]['label'], S[k - 1]['npass'])
-        if p.get('split'):
-            d['why'] = ('starve ' + ','.join(p.get('starved') or [])) if p.get('starved') else ('walk' if p.get('walk') else ('revisit' if p.get('revisit') else 'batch'))
+        d.update(_pass_end_detail(st[k - 1], S[k - 1]))
+        return d
+    if o['npass'] != t['npass']:
+        d['kind'] = 'pass/index'
         return d
     if same:
         if t['reg'] is None: d['kind'] = 'reg/extra'
@@ -325,6 +342,27 @@ def classify(tr, st, made, k):
     return d
 
 
+def compare_serves(tr, predicted, made):
+    """The canonical prefix and first disagreement, including pass boundaries."""
+    import step2
+    served = tr['served']
+    k = 0
+    while k < min(len(predicted), len(served)):
+        model, traced = predicted[k], served[k]
+        label, key = _key_trace(tr, k)
+        same = model['label'] == label or _key_model(model, made, step2.is_cut, step2.name_of) == key
+        if not (same and model['reg'] == traced['reg'] and model['npass'] == traced['npass']):
+            break
+        if bool(model.get('split')) != bool(traced.get('split')):
+            k += 1
+            break
+        k += 1
+    boundary_differs = (0 < k <= min(len(predicted), len(served)) and
+                       bool(predicted[k - 1].get('split')) != bool(served[k - 1].get('split')))
+    exact = k == len(served) == len(predicted) and not boundary_differs
+    return k, None if exact else classify(tr, predicted, made, k)
+
+
 def run_one(D, name, show):
     import step2
     t0 = time.time()
@@ -343,18 +381,9 @@ def run_one(D, name, show):
         import traceback
         return dict(name=name, error='replay: %r' % e, tb=traceback.format_exc()[-1500:])
     made = M._made
-    k = 0
-    while k < min(len(st), len(S)):
-        o, t = st[k], S[k]
-        tl, tk = _key_trace(tr, k)
-        if not ((o['label'] == tl or _key_model(o, made, step2.is_cut, step2.name_of) == tk) and o['reg'] == t['reg']): break
-        if bool(o.get('split')) != bool(t.get('split')): k += 1; break
-        k += 1
-    prefix = k
-    exact = prefix == len(S) == len(st)
     # (a serve that agrees but ends the pass on one side only counts in the prefix; the pass end is the disagreement
     # classified at the next serve)
-    first = None if exact else classify(tr, st, made, prefix)
+    prefix, first = compare_serves(tr, st, made)
     ok, bad, miss, bads, misses = step2.match_trace(tr, s2, st, made, 0)
     r = dict(name=name, sym=tr.get('sym'), serves=len(S), model_serves=len(st), passes=max(s['npass'] for s in S),
              prefix=prefix, first=first, final_ok=ok, final_n=ok + bad + miss, final_bad=bad, final_miss=miss,
@@ -401,7 +430,7 @@ def cmd_run(a):
     print('COVERAGE %d/%d requested functions replayed; %d errors' % (len(res) - errors, len(only), errors))
     suite = {x[0] for x in SUITE}
     sres = [r for r in res if r['name'] in suite and 'error' not in r]
-    complete = sum(1 for r in sres if r.get('final_n') and r['final_ok'] == r['final_n'])
+    complete = sum(1 for r in sres if r.get('final_n') and r['final_ok'] == r['final_n'] and r.get('first') is None)
     s_ok = sum(r.get('final_ok', 0) for r in sres); s_n = sum(r.get('final_n', 0) for r in sres)
     tot_ok = sum(r.get('final_ok', 0) for r in res); tot_n = sum(r.get('final_n', 0) for r in res)
     pre = sum(r.get('prefix', 0) for r in res); ns = sum(r.get('serves', 0) for r in res)
@@ -415,6 +444,7 @@ def cmd_run(a):
             kinds[f['kind']] += 1; lost[f['kind']] += r['serves'] - r['prefix']
             fd = '%s @%d P%s: model %s %s / trace %s %s' % (f['kind'], f.get('serve', -1), f.get('npass_trace'), f.get('model'), f.get('reg_model'), f.get('trace'), f.get('reg_trace'))
             if f.get('piece'): fd += ' [prio of %s]' % f['piece']
+            if f.get('at'): fd += ' after ' + f['at']
             if f.get('why'): fd += ' (%s)' % f['why']
         else: fd = 'exact'
         print('%-31s %6d %7d %5d/%-6d %8s  %s' % (r['name'], r['serves'], r['prefix'], r['final_ok'], r['final_n'],

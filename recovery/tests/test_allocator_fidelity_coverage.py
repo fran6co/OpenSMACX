@@ -7,6 +7,7 @@ import pickle
 import shutil
 import subprocess
 import sys
+from types import SimpleNamespace
 
 import pytest
 
@@ -15,6 +16,67 @@ SCRIPT = Path(__file__).resolve().parents[1] / "tools/analysis/vc6alloc/fidelity
 spec = importlib.util.spec_from_file_location("allocator_fidelity", SCRIPT)
 fidelity = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(fidelity)
+
+
+def served(label='web#1', *, phase=1, split=False):
+    return dict(label=label, name=label.split('#')[0], reg='eax', npass=phase, split=split, prio=0)
+
+
+def test_canonical_comparison_includes_matching_pass_boundaries():
+    rows = [served(split=True), served('tail#2', phase=2)]
+    assert fidelity.compare_serves(dict(served=rows, blocks=[]), rows, {}) == (2, None)
+
+
+@pytest.mark.parametrize('model_split,kind', [(False, 'passend/missed'), (True, 'passend/extra')])
+def test_terminal_pass_boundary_mismatch_cannot_be_reported_exact(model_split, kind):
+    traced = [served(split=not model_split)]
+    prefix, first = fidelity.compare_serves(dict(served=traced, blocks=[]), [served(split=model_split)], {})
+    assert prefix == 1
+    assert first['kind'] == kind
+    assert first['terminal'] is True
+    assert first['at'] == 'web#1 (pass 1)'
+
+
+def test_equal_registers_in_different_passes_are_not_exact():
+    prefix, first = fidelity.compare_serves(dict(served=[served(phase=2)], blocks=[]), [served()], {})
+    assert prefix == 0
+    assert first['kind'] == 'pass/index'
+
+
+def test_missed_boundary_is_reported_before_later_piece_disagreement():
+    traced = [served(split=True), served('tail#2', phase=2)]
+    model = [served(), served('other#3')]
+    prefix, first = fidelity.compare_serves(dict(served=traced, blocks=[]), model, {})
+    assert prefix == 1
+    assert first['kind'] == 'passend/missed'
+    assert first['at'] == 'web#1 (pass 1)'
+
+
+def test_shorter_sequence_without_boundary_evidence_is_a_length_difference():
+    prefix, first = fidelity.compare_serves(dict(served=[served(), served('tail#2')], blocks=[]), [served()], {})
+    assert prefix == 1
+    assert first['kind'] == 'length'
+
+
+def test_complete_count_requires_the_serving_sequence_as_well_as_final_assignments(monkeypatch, tmp_path):
+    import concurrent.futures
+    _, first = fidelity.compare_serves(dict(served=[served(split=True)], blocks=[]), [served()], {})
+    row = dict(name='tour', serves=1, prefix=1, final_ok=1, final_n=1, first=first)
+
+    class Pool:
+        def __enter__(self): return self
+        def __exit__(self, *args): pass
+        def map(self, function, *args): return iter([row])
+
+    monkeypatch.setenv('PYTHONHASHSEED', '0')
+    monkeypatch.setattr(concurrent.futures, 'ProcessPoolExecutor', lambda jobs: Pool())
+    output = tmp_path / 'result.json'
+    args = SimpleNamespace(env=[], dir=str(tmp_path), only='tour', quick=False,
+                           regress=False, with_big=False, jobs=2, show=False, json=str(output))
+    assert fidelity.cmd_run(args) == 0
+    report = json.loads(output.read_text())
+    assert report['final_ok'] == report['final_n'] == 1
+    assert report['complete'] == 0
 
 
 def test_compressed_trace_loads_and_plain_trace_has_precedence(tmp_path):
