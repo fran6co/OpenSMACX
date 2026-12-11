@@ -776,8 +776,10 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
         // (0x4F9570, 0x4F95AF).
         fac_id = Chassis[VehPrototypes[Vehs[l_4c].proto_id].chassis_id].triad;
         int plan = VehPrototypes[Vehs[l_4c].proto_id].plan;
-        if (plan == 7
-            && (veh_cargo(l_4c) < 2 || veh_cargo(l_4c) < PlayersData[l_8].naval_census_packed / 0x400000)) {
+        if (plan == 7 && veh_cargo(l_4c) < 2) {
+            plan = 15;
+        }
+        if (plan == 7 && veh_cargo(l_4c) < PlayersData[l_8].naval_census_packed / 0x400000) {
             plan = 15;
         }
         if (!fac_id && has_abil(Vehs[l_4c].proto_id, 0x8000)) {

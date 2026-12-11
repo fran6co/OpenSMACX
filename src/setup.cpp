@@ -373,7 +373,7 @@ int __cdecl get_plan(int faction_id, int plan) {
     return -1;
 }
 
-// ORIGINAL: 0x005AEDE0 ?time_warp@@YAXXZ 0x005AEDE0-0x005B0412
+// ORIGINAL: 0x005AEDE0 ?time_warp@@YAXXZ 0x005AEDE0-0x005B0412 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Independent pinned full-span review by report_draw_labs_review; retained game-setup-owner-wave full body and actual-source controls for three profiles, land/aquatic sites, path modes and native relocation."], "reason": "Recover complete accelerated-start setup with typed faction, base, prototype, map and Path owners; preserve callback-sensitive region rereads and native facility/path order. External unfinished callees remain explicit."}
 // TRIED: MISMATCH #0 push/sub at prologue; full-body transcription from Ghidra hypothesis, corrected against raw disasm for: has_tech arg counts (Ghidra folded a dangling outer-call push into two call sites), Path::find(8 ints) called through g_00945b00, veh_lift/veh_drop split (veh_lift returns a value the mangled YAX hid; PROPOSAL: veh_lift should be `int veh_lift(int)`), and per-field pointer widths (short/byte) recovered from `movsx word/byte ptr` on every g_0097d0xx/g_009ab8xx/g_0096xxxx access since the scaffold's g_ globals are declared int* uniformly.
 // Rewritten from the image 2026-11-11 (0.70 -> 0.966): the nine prototype scans
@@ -735,11 +735,11 @@ void __cdecl time_warp() {
                 if (base_id == other) continue;
                 if (Bases[other].faction_id_current != faction_id) continue;
                 int px = Bases[other].x;
-                int py = Bases[other].y;
+                const int16_t other_y = Bases[other].y;
+                int py = other_y;
                 // Base first: the image compares `cmp bl,[edx+..]` with the base's region loaded.
-                // WORKAROUND(decl): y re-read for the region (0x5B003C `mov edx,edi; imul edx,[MapLongitude]`,
-                // the CSE'd load as the inline argument); with py the multiply is scheduled early.
-                if (region_at(Bases[base_id].x, Bases[base_id].y) != region_at(px, Bases[other].y)) continue;
+                // The region lookup uses the signed field value that initializes the path cursor.
+                if (region_at(Bases[base_id].x, Bases[base_id].y) != region_at(px, other_y)) continue;
                 x = Bases[base_id].x;
                 y = Bases[base_id].y;
                 int path_len = 0;
