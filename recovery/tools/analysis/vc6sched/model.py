@@ -7,7 +7,7 @@ Predictors (each returns the predicted emission order of a prepared window's nod
   replay     approximate cycle loop: two instructions per cycle, no pairing or unit limits (a baseline)
   replay_g5  the exact /G5 cycle loop read from C2.DLL (0x1073bf95 / 0x1073c17b / 0x1073c3e5 / 0x1073c59c): unit
              occupancy, U/V pairing classes per opcode, soft (folded) edges; see README. For a /G6 unit use
-             G5.for_unit(unit): the same loop with the second slot refused"""
+             G5.for_unit(unit): the same loop with ordinary pairing refused"""
 import json, os, re, collections
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -73,10 +73,12 @@ class G5:
         u = bytes.fromhex(ptab[2].replace(' ', ''))
         s.limit = [int.from_bytes(u[i * 12:i * 12 + 2], 'little') for i in range(len(u) // 12)]
 
-    def for_unit(s, unit):
-        """the machine model the unit is compiled for: /G6 units issue one instruction per cycle (no second slot;
-        w3 r119: the /G5 replay with pairing refused reproduces every window of the exact /G6 functions)"""
-        if unit not in g6_units():
+    def for_unit(s, unit, cpu=None):
+        """Use the captured CPU target, or the compilation database for legacy traces."""
+        if cpu is not None and cpu not in ('5', '6'):
+            raise ValueError(f"{unit}: scheduler replay does not support /G{cpu}")
+        is_g6 = cpu == '6' if cpu is not None else unit in g6_units()
+        if not is_g6:
             return s
         import copy
         m = copy.copy(s); m.pair = lambda a, b: False; m.g6 = True

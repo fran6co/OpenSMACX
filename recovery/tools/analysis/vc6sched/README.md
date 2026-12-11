@@ -11,6 +11,7 @@ Diagnostic only: it compiles through the vc6trace stand-in C2.DLL and banks noth
     S=<scratch>; (cd ../vc6trace && ./build.sh $S <lane>)          # once: the traced toolchain (vc6trace README)
     export FE_PFX_BASE=<lane0> FE_JOBS=<n>
     uv run python schedtrace.py $S ALL --jobs $FE_JOBS --out $S/corpus   # every RTM unit, all functions: ~1.5 min, ~90 MB
+    uv run python evaluate.py $S/corpus --show 5 --json $S/replay.json # audit captured issue order, cycles and execution units
     uv run python ../../feall.py --all --out $S/feall.json             # exactness per marker
     uv run python evaluate.py $S/corpus $S/feall.json [--show N]       # accuracy on the exact corpus
     uv run python apply.py $S/corpus $S/feall.json [--addr A] [-v] [--json OUT]   # residues of the non-exact functions
@@ -26,6 +27,33 @@ Diagnostic only: it compiles through the vc6trace stand-in C2.DLL and banks noth
 | apply.py | fe alignment of ours with the image, window -> image order, single-change hypothesis search, one class per window |
 | stmtswap.py | moves the source line of a `pos` hypothesis before/after the other line (simple statements in one block) and measures |
 | preheader.py | named-local stores against loop-optimiser setups (BACKEND 98): `calibrate` counts, in tuple order, the windows with a setup and a named store; `sweep` lists apply.py windows whose image moves a named store across a setup |
+
+With only the corpus path, `evaluate.py` needs no match report or original executable.
+It reports per-build and per-CPU agreement against the compiler's recorded issues, including
+nodes that ultimately emit no bytes. Exit 0 means every window agrees, 1 means a replay
+difference, and 2 means the input could not be evaluated. To audit a standalone C++ probe,
+pass `--src probe.cpp` to `schedtrace.py` with a configured unit whose compiler flags
+you want to reuse.
+
+New traces record the active opcode table, execution-unit limits, and CPU target from the
+compiler recipe. On the timing probe, the main unit limits are 1 under `/G5` and 3 under
+`/G6`, which changes when a multiply or divide releases the units to other instructions.
+The older hook ran only under `/G5`. Recapture older traces that lack a
+table before running the standalone audit. With an older trace that has a table but lacks
+the CPU target, the audit reports that it used the current recipe to infer the target.
+
+For a reproducible timing probe, run these commands from the repository root with
+`S` set to your traced toolchain directory and `FE_PFX_BASE` set to your lane.
+The configured units supply the compiler options. Both compiles use the same
+synthetic source file.
+
+```sh
+uv run python recovery/tools/analysis/vc6sched/schedtrace.py "$S" \
+  src/reports.cpp src/uv/movie_media_decoder_g6.cpp \
+  --src recovery/tools/analysis/probes/sched/timing_profiles.cpp \
+  --out "$S/timing-probe"
+uv run python recovery/tools/analysis/vc6sched/evaluate.py "$S/timing-probe" --show 5
+```
 
 ## The scheduler (read from C2.DLL 12.00.8168; addresses at the preferred base)
 
@@ -81,8 +109,8 @@ instructions of a window with no path of hard edges between them.
 | **replay_g5** | held-out | | **1.0000** | **1.0000** (5,349/5,349) | **1.0000** (667/667) |
 
 Issue cycles agree for 99.89 % (train) / 100 % (held-out) of nodes. Every remaining miss was in
-`src/uv/movie_media_decoder_g6.cpp`, the one unit compiled `/G6`. **`/G6` (r119):** the same cycle loop with the
-second issue slot refused (one instruction per cycle; the traced `ld` term is negative there, -1 above -2, which the
+`src/uv/movie_media_decoder_g6.cpp`, the one unit compiled `/G6`. **`/G6` (r119):** the same cycle loop with ordinary
+pairing refused (the traced `ld` term is negative there, -1 above -2, which the
 traced `prio` already carries). `model.G5.for_unit(unit)` returns that model for a unit whose compile_commands entry
 has `/G6`; evaluate.py and apply.py select it per unit. All 25 windows of the three exact `/G6` functions (11 with
 independent pairs) reproduce; a width-1 list schedule without the cycle loop gets 23/25.

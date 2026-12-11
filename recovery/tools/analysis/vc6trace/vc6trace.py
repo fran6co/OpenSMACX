@@ -958,7 +958,7 @@ def diff(sa, sb, limit):
         shown += 1
         if shown >= limit: break
     return '\n'.join(out) if out else 'no decision differs'
-def unit_command(unit, src, obj, lst):
+def unit_command(unit, src, obj, lst, *, with_build=False):
     cc = json.load(open(MAIN + '/build/compile_commands.json')); cmd = None
     for e in cc:
         if e['file'] == MAIN + '/' + unit: cmd = e['command'].split()
@@ -966,17 +966,21 @@ def unit_command(unit, src, obj, lst):
     comp = [t for t in cmd if t.startswith('--compiler=')]
     if comp and comp[0] not in ('--compiler=vc6sp3', '--compiler=vc5sp3'):
         sys.exit('%s is compiled by another back end (%s); the tracer handles the VC6 RTM and SP3 C2.DLL and the VC5 SP3 C2.EXE only' % (unit, comp[0]))
-    unit_command.build = {'--compiler=vc6sp3': 'sp3', '--compiler=vc5sp3': 'vc5'}[comp[0]] if comp else 'rtm'
-    if os.environ.get('VC6TRACE_BUILD') in ('rtm', 'sp3'): unit_command.build = os.environ['VC6TRACE_BUILD']   # trace a unit through the other back end (diagnostic)
+    build = {'--compiler=vc6sp3': 'sp3', '--compiler=vc5sp3': 'vc5'}[comp[0]] if comp else 'rtm'
+    if os.environ.get('VC6TRACE_BUILD') in ('rtm', 'sp3'): build = os.environ['VC6TRACE_BUILD']   # trace a unit through the other back end (diagnostic)
     out = []
     for t in cmd[1:]:
-        if t.startswith('--compiler=') and unit_command.build != 'vc5': continue   # the traced copy (VC6_ROOT) is selected by run.sh
+        if t.startswith('--compiler=') and build != 'vc5': continue   # the traced copy (VC6_ROOT) is selected by run.sh
         if t.startswith('/Fo'): t = '/Fo' + obj
         elif t.startswith('/Fd') or t.startswith('--repro-root') or t == '/W4': continue
         elif t == MAIN + '/' + unit: t = src
         else: t = t.replace(MAIN + '/src', ROOT + '/src')
         out.append(t)
-    return out + ['/FAsc', '/Fa' + lst]
+    out += ['/FAsc', '/Fa' + lst]
+    if with_build:
+        return out, build
+    unit_command.build = build
+    return out
 def decorated(unit_text, addr):
     sys.path.insert(0, ROOT + '/recovery/tools'); import fe
     r = fe.ident(unit_text, addr)

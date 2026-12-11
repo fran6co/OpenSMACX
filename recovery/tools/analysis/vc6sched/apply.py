@@ -206,7 +206,7 @@ def main():
     ap.add_argument('--src', help='with one --unit: trace and measure this alternative source of the unit instead (needs --tracer)')
     ap.add_argument('--tracer', help='the traced toolchain scratch (vc6trace/build.sh)')
     a = ap.parse_args()
-    M0 = M = model.G5(data.ptab(a.cdir)); addrs = set(x.upper().replace('0X', '') for x in a.addr.split(',')) if a.addr else None
+    addrs = set(x.upper().replace('0X', '') for x in a.addr.split(',')) if a.addr else None
     cdir = a.cdir
     if a.src:
         import schedtrace as T
@@ -214,14 +214,17 @@ def main():
         for old in os.listdir(cdir):
             if old.endswith('.json.gz'): os.remove(os.path.join(cdir, old))
         print(*T.trace_unit(os.path.abspath(a.tracer), a.unit[0], a.src, cdir, a.pfx))
-    fns = [f for f in data.corpus(cdir, a.feall, 'nonexact') if (not a.unit or f[0] in a.unit) and (not addrs or f[2]['addr'] in addrs) and 0 < f[2]['diff'] <= a.max_diff]
+    fns = [f for f in data.corpus(cdir, a.feall, 'nonexact', with_machine=True) if (not a.unit or f[0] in a.unit) and (not addrs or f[2]['addr'] in addrs) and 0 < f[2]['diff'] <= a.max_diff]
     rep = []; tot = collections.Counter()
-    for u, s, info, ws in sorted(fns, key=lambda f: f[2]['diff']):
+    tables = {}
+    for u, s, info, ws, cpu, table in sorted(fns, key=lambda f: f[2]['diff']):
         res, err = our_rows(u, info['addr'], a.pfx, a.src)
         if res is None or 'rows' not in res: print('%s %s: %s' % (info['addr'], s, err or res)); continue
         rows = res['rows']; pos_of = {r[2][0]: k for k, r in enumerate(rows) if r[2] is not None}
         frec = dict(addr=info['addr'], sym=s, unit=u, diff=res['diff'], windows=[])
-        M = M0.for_unit(u)
+        if u not in tables:
+            tables[u] = model.G5(table or data.ptab(a.cdir)).for_unit(u, cpu)
+        M = tables[u]
         for wi, w in enumerate(ws):
             nodes = w['nodes']
             if [i for i, c, uu in model.replay_g5(nodes, M)] != sorted(range(len(nodes)), key=lambda i: nodes[i]['seq']): tot['replay-miss'] += 1

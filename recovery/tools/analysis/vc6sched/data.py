@@ -78,18 +78,24 @@ def load_exact(feall):
     return ex
 
 
-def corpus(cdir, feall, want='exact'):
+def traces(cdir):
+    for path in sorted(glob.glob(os.path.join(cdir, '*.json.gz'))):
+        yield loadj(path)
+
+
+def corpus(cdir, feall, want='exact', *, with_machine=False):
     """yield (unit, sym, feinfo, [prepared windows]) for functions with a marker; want = exact | nonexact | all"""
     fe = load_exact(feall)
-    for path in sorted(glob.glob(cdir + '/*.json.gz')):
-        d = loadj(path); u = d['unit']
+    for d in traces(cdir):
+        u = d['unit']
         for sym, ws in d['funcs'].items():
             info = fe.get((u, sym))
             if info is None: info = fe.get((u, sym[:40]))   # fe's census cuts symbols at 40 characters (772 of them)
             if info is None: continue
             if want == 'exact' and not info['exact']: continue
             if want == 'nonexact' and info['exact']: continue
-            yield u, sym, info, [prep(w) for w in ws]
+            row = (u, sym, info, [prep(w) for w in ws])
+            yield (*row, d.get('cpu'), d.get('ptab')) if with_machine else row
 
 
 def ptab(cdir):

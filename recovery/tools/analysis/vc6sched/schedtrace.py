@@ -5,7 +5,7 @@
 
 <scratch> holds the traced toolchain (vc6trace/build.sh <scratch> <lane>). Lanes: FE_PFX_BASE..+FE_JOBS-1
 (one compile per lane at a time). Per unit it writes <out>/<unit-tag>.json.gz (the listing stays in <out>/work/<unit-tag>/u.asm):
-  {unit, funcs: {decorated name: [window, ...]}}
+  {unit, build, cpu, ptab, funcs: {decorated name: [window, ...]}}
   window = {nodes: [{n, pos, h, load, prio, early, cyc, t, op, lat, off, text, line}], edges: [[a, b, lat, kind]],
             rules: [[a, b, kind, rule-rva, resource]]}
 `off` is the node's final offset in the function (None: tuple deleted or not emitted), `cyc` the issue cycle,
@@ -25,7 +25,7 @@ HOOKS = [
     ('spair', 0x3c1e5, '-', 'esi [esp+10] eax [M+9f248]'),     # slot test result (ax < 0: refused) for node esi in slot k
     ('srel', 0x3c10c, '-', 'ecx [ecx+8] [ecx+c] [ecx+14] [ecx+10]'),   # edge released at its producer's issue: final latency, soft byte (+0x16)
     ('ssoft', 0x3c1f9, '-', 'esi eax'),                        # 0x1073c4ad: 1 = waits for a soft predecessor
-    ('ptab', 0x3c3e5, '1', '[M+99278]:f30 [M+99224] M+991d0:60'),   # once: per-opcode pairing class table
+    ('ptab', 0x3c17b, '1', '[M+99278]:f30 [M+99224] M+991d0:60'),   # common cycle loop, after the active CPU table is selected
     ('slat', 0x3b6c8, '-', 'edx eax [eax+c] [eax+14] [eax+10]'),
     ('shgt', 0x3b6eb, '-', 'edx esi [edx+36] [edx+1c] [edx+38]'),
     ('sedge', 0x3b21f, '-', 'ecx edx [esp+4] [esp]-M ebx-M ebp-M [[ebx]+18]:s [[ebp]+18]:s [[[edi+14]]+18]:s [[[[esi]+14]]+18]:s'),
@@ -37,7 +37,7 @@ HOOKS = [
 # SP3 (Jackal units) back end: the same code at other addresses (c2match.py; data addresses are unchanged)
 SP3 = {0x58355: 0x68269, 0x3a715: 0x3825e, 0x3c255: 0x3981f, 0x3b6c8: 0x38c92, 0x3b6eb: 0x38cb5, 0x3b21f: 0x389c3,
        0x3f36a: 0x3cd75, 0x3f35d: 0x3cd68, 0x3f31c: 0x3cd27, 0x3f336: 0x3cd41, 0x3f34d: 0x3cd58,
-       0x3c1e5: 0x397af, 0x3c1f9: 0x397c3, 0x3c3e5: 0x399af, 0x3c10c: 0x396d6}
+       0x3c1e5: 0x397af, 0x3c1f9: 0x397c3, 0x3c17b: 0x39745, 0x3c10c: 0x396d6}
 
 
 def listing(asm):
@@ -141,17 +141,19 @@ def trace_unit(S, unit, src, outdir, lane):
     obj, asm, log, cfg = work + '/u.obj', work + '/u.asm', work + '/u.log', work + '/u.cfg'
     src = os.path.abspath(src) if src else VT.ROOT + '/' + unit
     try:
-        cmd = VT.unit_command(unit, src, obj, asm)
+        cmd, build = VT.unit_command(unit, src, obj, asm, with_build=True)
     except SystemExit as e:
         return unit, 'skip: %s' % e
-    build = VT.unit_command.build; TS = S if build == 'rtm' else S + '/sp3'
+    cpu = next((arg[-1] for arg in reversed(cmd)
+                if arg.upper() in ('/G3', '/G4', '/G5', '/G6', '-G3', '-G4', '-G5', '-G6')), '5')
+    TS = S if build == 'rtm' else S + '/sp3'
     if build == 'sp3' and not os.path.exists(TS + '/vc6t/BIN/C2REAL.DLL'): return unit, 'skip: no traced SP3 copy in ' + TS
     with open(cfg, 'w') as f:
         for n, rva, fl, ex in HOOKS: f.write('b %x %s %s %s\n' % (SP3[rva] if build == 'sp3' else rva, n, fl, ex))
     if os.path.exists(log): os.remove(log)
     env = dict(os.environ, VC6TRACE_LANE=str(lane))
     p = subprocess.run([os.path.join(os.path.dirname(HERE), 'vc6trace', 'run.sh'), TS, cfg] + cmd, cwd=work, capture_output=True, text=True, env=env)
-    if not os.path.exists(log) or not os.path.exists(asm): return unit, 'fail: %s' % (p.stdout + p.stderr)[-400:]
+    if p.returncode or not os.path.exists(log) or not os.path.exists(asm): return unit, 'fail: %s' % (p.stdout + p.stderr)[-400:]
     ev = VT.parse(log); L = listing(asm); funcs = {}
     ptab = [v for n, v in ev if n == 'ptab']
     for name, fev in split_funcs(ev):
@@ -160,7 +162,8 @@ def trace_unit(S, unit, src, outdir, lane):
         ws = windows(fev, tmap, L[name])
         if ws: funcs[name] = ws
     with gzip.open(os.path.join(outdir, tag + '.json.gz'), 'wt') as f:
-        json.dump(dict(unit=unit, build=build, funcs=funcs, ptab=ptab[0] if ptab else None), f, separators=(',', ':'))
+        json.dump(dict(unit=unit, build=build, cpu=cpu, funcs=funcs, ptab=ptab[0] if ptab else None),
+                  f, separators=(',', ':'))
     for x in (log, obj) if not os.environ.get('VC6SCHED_KEEP') else ():
         if os.path.exists(x): os.remove(x)
     return unit, 'ok %d functions' % len(funcs)
