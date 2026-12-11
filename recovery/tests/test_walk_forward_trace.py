@@ -90,3 +90,23 @@ def test_definition_cost_report_compares_the_runtime_return():
         ("wfdefinition.ret", [7]),
     ], False)
     assert "observed 7, predicted 7" in report
+    assert trace.report.forwarding["compared_costs"] == 1
+    assert trace.report.forwarding["mismatched_costs"] == 0
+
+
+def test_cost_audit_counts_disagreements_and_missing_returns():
+    trace.report([
+        ("wfdefinition", [0, 0x12, 0, 128, 1]),
+        ("wfdefinition.ret", [6]),
+        ("wfdefinition", [0, 0x12, 0, 0, 0]),
+    ], False)
+    assert trace.report.forwarding["compared_costs"] == 1
+    assert trace.report.forwarding["mismatched_costs"] == 1
+    assert trace.report.forwarding["unreturned_costs"] == 1
+
+
+def test_rejection_only_trace_reports_zero_cost_coverage():
+    trace.report([("wfcheck", [42, 100, 0x400, 0, 100])], False)
+    assert trace.report.forwarding["collection_checks"] == 1
+    assert trace.report.forwarding["candidate flag 0x400"] == 1
+    assert trace.report.forwarding.get("compared_costs", 0) == 0

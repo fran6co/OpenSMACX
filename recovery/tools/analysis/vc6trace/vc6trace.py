@@ -366,6 +366,7 @@ def label_id(lb):
 def report(ev, show_refs):
     names = {}; out = []; cls = None; block_refs = []; prefs = []; npass = 0
     definition_costs = []
+    forwarding = collections.Counter()
     slots = []; walk = []; inl = []; temps = []; xj = []; sched = []; members = []; stk = collections.OrderedDict(); cblocks = {}; busy = collections.defaultdict(lambda: collections.defaultdict(set)); curblk = None; pend = []
     served = []; cur = None
     for name, v in ev:
@@ -398,27 +399,38 @@ def report(ev, show_refs):
         elif name == 'wfcheck':
             destination, current_tuple, flags, register, definition = v
             reason = walk_forward_gate(flags, register, definition, current_tuple)
+            forwarding['collection_checks'] += 1
+            forwarding[reason] += 1
             out.append('  walk forwarding candidate %s tuple %x: %s' %
                        (names.get(destination, hex(destination or 0)), current_tuple or 0, reason))
         elif name == 'wfself':
             out.append('  walk forwarding tuple %x: %s' %
                        (v[0] or 0, 'destination also read' if v[1] else 'source check passed'))
         elif name == 'wfcollect':
+            forwarding['collected'] += 1
             out.append('  walk forwarding collected tuple %x destination %s' %
                        (v[0] or 0, names.get(v[1], hex(v[1] or 0))))
         elif name == 'wfforward':
+            forwarding['applied'] += 1
             out.append('  walk forwarding applied tuple %x destination %s' %
                        (v[0] or 0, names.get(v[1], hex(v[1] or 0))))
         elif name == 'wfcost':
+            forwarding['cost_calls'] += 1
             out.append('  walk forwarding cost check tuple %x destination %s' %
                        (v[0] or 0, names.get(v[1], hex(v[1] or 0))))
         elif name == 'wfcost.ret':
             out.append('  walk forwarding cost result: %s' %
                        ('unreadable' if v[0] is None else 'accepted' if v[0] else 'rejected'))
         elif name == 'wfdefinition':
+            forwarding['definition_calls'] += 1
             definition_costs.append(None if None in v else walk_forward_definition_cost(*v))
         elif name == 'wfdefinition.ret':
             predicted = definition_costs.pop() if definition_costs else None
+            if predicted is None or v[0] is None:
+                forwarding['unmeasured_costs'] += 1
+            else:
+                forwarding['compared_costs'] += 1
+                forwarding['mismatched_costs'] += predicted != v[0]
             out.append('  walk forwarding definition cost: observed %s, predicted %s' %
                        (v[0], predicted))
         elif name == 'wfscore':
@@ -633,6 +645,8 @@ def report(ev, show_refs):
                 end = min([x['line0'] for x in served if x['line0'] > sv['line0']] + [len(out)])
                 stream += out[sv['line0']:end]
     stream += sec.get('temps', []) + sec.get('stk', []) + sec.get('weights', []) + sec.get('slots', []) + sec.get('xj', []) + sec.get('ids', []) + sec.get('xjd', []) + sec.get('place', []) + sec.get('issue', [])
+    forwarding['unreturned_costs'] = len(definition_costs)
+    report.forwarding = dict(forwarding)
     report.stream = stream; report.served = served; report.slots = sec.get('slots', []); report.names = names
     return '\n'.join(out)
 KINDS = {0x0c: 'insn', 0x0f: 'ret', 0x11: 'jump', 0x13: 'switch', 0x16: 'mark', 0x17: 'entry', 0x18: 'end', 0x19: 'begin', 0x1a: 'label'}
@@ -1408,3 +1422,9 @@ if __name__ == '__main__':
         print(explain(a, S, work, tag, text)); sys.exit(0)
     if a.raw: print(open(log, errors='replace').read())
     print(text); print('\nlisting: %s/%s.asm   raw log: %s' % (work, tag, log))
+    if a.walk_forward:
+        counts = report.forwarding
+        print('walk forwarding coverage: ' + json.dumps(counts, sort_keys=True))
+        if not counts.get('compared_costs'):
+            print('No definition-cost comparison was exercised.')
+        sys.exit(1 if counts.get('mismatched_costs') or counts.get('unreturned_costs') else 0)

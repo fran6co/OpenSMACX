@@ -65,6 +65,13 @@ its prediction with the runtime return whenever that routine executes. The
 signed displacement boundaries and special cases have synthetic test controls.
 Successful forwarding has not yet been reproduced by the supplied probe.
 
+The command ends with coverage counts for collection checks, collected copies,
+applied transformations, and definition-cost comparisons. It explicitly reports
+when no definition-cost comparison ran. An observed definition cost that differs
+from the model, or a cost call with a missing return, makes the command exit 1.
+Exit 0 alone establishes neither positive-path coverage nor complete forwarding
+model accuracy. Inspect the coverage counts.
+
     uv run python vc6trace.py $S <unit> <0xADDR> [--refs]            # the dump
     uv run python vc6trace.py $S <unit> <0xADDR> --diff ALT.cpp [--decisions] [--ndiff N]
     uv run python vc6trace.py $S <unit> <0xADDR> [--src ALT.cpp] --explain
