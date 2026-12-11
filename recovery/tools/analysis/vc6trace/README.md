@@ -178,6 +178,19 @@ approximation; locals and unknown kinds cannot borrow it. General spill
 rewrites and remaining source cases still need modeling; neither current
 trace is complete with this option.
 
+Split correspondence prefers a unique complete multiset of `(block, tuple,
+reference kind)` over a block/name fallback with different references. A split
+can create a different temporary symbol: the current control's `tmp766` run is
+created as `tmpcac` through RTM `0x24bdb` (return RVA `0x24be0`). Another `tmp766`
+run shares its block but has different references. The earlier renamed-tuple
+route existed, but its fallback-only placement hid this case. Ambiguous matches,
+earlier candidates and already modeled pieces do not establish a new identity.
+This changes correspondence, not cut geometry or native register outcomes.
+Current experimental control replay reaches prefix 101 and 88/89 final register
+agreement; the remaining miss is `sym164`. The saved 23-function corpus reaches
+4003/4277 (probe gains two assignments); the other four current controls are
+unchanged.
+
 The command ends with coverage counts for collection checks, collected copies,
 applied transformations, definition-cost and use-fold comparisons, and cost-return
 comparisons. It explicitly reports when no definition-cost comparison ran.

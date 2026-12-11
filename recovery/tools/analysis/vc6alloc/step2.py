@@ -1778,7 +1778,6 @@ class Step2(Predict):
                     pc['Z'] = pc.get('Z', set()) | {b}; break
         for pc in out:
             tw = self._tw_get((name_of(w), frozenset(pc['R']), p + 1), pc, p)
-            if not tw and os.environ.get('STEP2_TWINTUPLES', '1') == '1': tw = self._tw_tuples(pc, p)
             if tw and self._twin_free(tw):
                 old = pc['label']; pc['label'] = tw; self._taken.add(tw)
                 if (tw, p + 1) in self._reuse:   # STEP2_REUSECUT: the reused id's earlier web leaves no state behind
@@ -1888,33 +1887,42 @@ class Step2(Predict):
     def _tw_get(self, key, pc, p):
         """the twin of a predicted piece. STEP2_TWALT (ef3 r93): when several trace pieces share the key (one block
         cut into two pieces at its second definition: NetSessionPickerWin::initialize pass 6, tmp26d#22 and tmp26d#45
-        both [11]), take the free one whose reference tuples equal the piece's, else the first free one"""
+        both [11]), take the free one whose references equal the piece's, else the first free one. A unique renamed
+        run with complete reference identity outranks a block/name fallback with different references."""
         tw = self._tw.get(key)
         alt = self._twalt.get(key, ())
-        if len(alt) < 2 or os.environ.get('STEP2_TWALT', '1') != '1': return tw
-        free = [lb for lb in alt if self._twin_free(lb)]
-        if not free: return tw
-        L = self.L; ts = {t for b, t, kd in pc['refs']}
-        if p < len(L.passes):
-            for lb in free:
-                d = L.passes[p].get(lb)
-                if d and {t for b, t, kd in d['refs']} == ts: return lb
-        return tw if tw in free else free[0]
+        refs = collections.Counter(pc['refs'])
+        table = self.L.passes[p] if p < len(self.L.passes) else {}
+        if len(alt) >= 2 and os.environ.get('STEP2_TWALT', '1') == '1':
+            free = [lb for lb in alt if self._twin_free(lb)]
+            if free:
+                exact = [lb for lb in free if lb in table and collections.Counter(table[lb]['refs']) == refs]
+                tw = exact[0] if len(exact) == 1 else tw if tw in free else free[0]
+        if os.environ.get('STEP2_TWINTUPLES', '1') == '1':
+            # A block/name twin can belong to another run in that block.
+            # The splitter may give this run a different temporary symbol;
+            # prefer its unique complete reference identity over that guess.
+            d = table.get(tw)
+            if not tw or not d or collections.Counter(d['refs']) != refs:
+                exact = self._tw_tuples(pc, p)
+                if exact: tw = exact
+        return tw
 
     def _tw_tuples(self, pc, p):
         """a trace piece born at pass p + 1 with the predicted piece's reference tuples, under another name: the
         piece's node can name a temporary (draw_map pass 10: the pieces of _source_x#32 / _source_y#33 over b50 / b53
-        are tmp212#14 / tmp17f#8; g1d r1)"""
+        are tmp212#14 / tmp17f#8; g1d r1). Require a unique multiset of (block, tuple, kind), not just tuple addresses."""
         L = self.L
         if p >= len(L.passes): return None
-        ts = {t for b, t, kd in pc['refs']}
-        if not ts: return None
+        refs = collections.Counter(pc['refs'])
+        if not refs: return None
+        matches = []
         for lb, d in L.passes[p].items():
             if is_cut(lb) or lb in self._made or lb not in self.F.lab2i: continue
             if name_of(lb) == name_of(pc['parent']) and os.environ.get('STEP2_TWINTUPLES', '1') != 'all': continue
             if p - 1 < len(L.passes) and p >= 1 and lb in L.passes[p - 1]: continue
-            if {t for b, t, kd in d['refs']} == ts: return lb
-        return None
+            if collections.Counter(d['refs']) == refs: matches.append(lb)
+        return matches[0] if len(matches) == 1 else None
 
     def _requeue(self, rest, flagged, p):
         """0x10717220's worklist order: flagged (revisited) pieces after the unvisited ones, the non-constants by weight
