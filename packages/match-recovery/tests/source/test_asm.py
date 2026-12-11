@@ -709,6 +709,10 @@ def test_the_object_names_its_own_table_start():
     """The first table byte is the lowest FORWARD self-section DIR32 target;
     the table's own entries point back and do not count."""
     record = SimpleNamespace(symbol="_f", name="f")
+    obj = bytearray(a_switch_object())
+    assert asm._object_table_start(obj, record, len(SWITCH_OBJECT)) == 12
+    obj[:] = a_switch_object(table_label=14)
+    assert asm._object_table_start(obj, record, len(SWITCH_OBJECT)) == 14
     assert asm._object_table_start(a_switch_object(), record, len(SWITCH_OBJECT)) == 12
 
 

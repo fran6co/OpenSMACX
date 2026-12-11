@@ -876,6 +876,13 @@ def build_reference_targets(functions, objects=()) -> ReferenceTargets:
         local={key: next(iter(values)) for key, values in local.items() if len(values) == 1})
 
 
+@functools.lru_cache(maxsize=1)
+def _object_records(obj: bytes) -> CoffRecords:
+    # The cache key is the compiler's complete, immutable output. Each call
+    # still obtains its object through the compiler before selecting a subject.
+    return CoffRecords(obj)
+
+
 def _selected_subject(obj: bytes, record: DecompilationState):
     """(records, symbol) for the record's selected body, or None if unclear.
 
@@ -883,7 +890,7 @@ def _selected_subject(obj: bytes, record: DecompilationState):
     reproduced unambiguously the caller learns nothing from the object.
     """
     try:
-        parsed = CoffRecords(obj)
+        parsed = _object_records(bytes(obj))
     except ValueError:
         return None
     wanted = record.symbol or record.name
@@ -1524,7 +1531,8 @@ def compare_asm(original: Listing, compiled: Listing) -> AsmComparison:
     # is more than 1% of a 200+ item sequence - `mov`, `push`, `call` - so a
     # large body scored near zero however close it was (0x004986D0: 0.07
     # with the heuristic, 0.79 without, on the same listings).
-    similarity = difflib.SequenceMatcher(
+    same_mnemonics = original.mnemonics == compiled.mnemonics
+    similarity = 1.0 if same_mnemonics else difflib.SequenceMatcher(
         None, original.mnemonics, compiled.mnemonics, autojunk=False).ratio()
 
     # THE TAIL IS PART OF THE ANSWER. A body whose instructions all agree
@@ -1550,7 +1558,7 @@ def compare_asm(original: Listing, compiled: Listing) -> AsmComparison:
     elif original.shapes == compiled.shapes:
         verdict = Tier.SHAPE_EXACT
         constants = differing_constants(original, compiled)
-    elif original.mnemonics == compiled.mnemonics:
+    elif same_mnemonics:
         verdict = Tier.MNEMONIC_ONLY
     else:
         verdict = Tier.MISMATCH
@@ -2569,7 +2577,7 @@ def compare_unit(records, exe: Path | str, source: Path | str,
     Different subjects may need different trials. One unresolved subject never
     discards measured siblings. The caller owns whole-project input freshness
     and publication; this function also refuses changed candidate/marker files.
-    No objects, scores or failures are cached across calls.
+    No compiler results, verdicts or failures are reused across calls.
 
     `diagnostics=True` (measure/diff only, never recording) attaches a
     non-authoritative `diagnostic_comparison` to refused, unscored or
