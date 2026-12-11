@@ -28,6 +28,10 @@ Prints each sorted tuple of the final listing (two-register forms only, unless -
 when a value-number temporary is involved, the shifts d of that number that would reverse the pair. --swaps runs
 fe first and keeps only the instructions whose operands the image has reversed (fe prints the r/m operand first,
 so a reversed pair there is a reversed pair in the listing too).
+--folded (with --off) also reports the address additions folded into a memory operand (`[base+index+disp]`):
+they are sorted, then deleted, so the emission walk cannot place them; each is placed between the emitted tuples
+sorted before and after it in the same lowering run (narrowest window first), with its operand keys and the
+value-number or symbol shifts that reverse it (bf2, probe 0x59F9BD: value number 1e66 vs has_fac's offset symbol).
 Run from the tracer's directory or set VC6TRACE_HOME to it; lane VC6TRACE_LANE."""
 import sys, os, re, subprocess, argparse
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -109,6 +113,50 @@ def flips(a, b):
     return out
 
 
+def folded(srt, seq, tmap, lky, lst, want):
+    """address additions folded into a memory operand (`[base + index + disp]`): the add tuple is sorted like any
+    commutative tuple, its first operand becomes the base, then it is deleted and never emitted, so the emission walk
+    cannot place it. A lowering run visits the tuples in block order, so a deleted sorted tuple lies between the emitted
+    tuples sorted just before and just after it; each wanted offset gets the deleted additions whose window holds it,
+    narrowest first (a window of one source line is the expansion itself)."""
+    def off(t):
+        w = tmap.get(t); return w.get('off') if w else None
+    hits = {o: [] for o in want}
+    for p, ts in sorted(seq.items()):
+        emitted = [(i, off(t)) for i, t in enumerate(ts) if off(t) is not None]
+        for i, t in enumerate(ts):
+            if off(t) is not None or srt[t].get(p) is None: continue
+            lo = ([o for j, o in emitted if j < i] or [-1])[-1]; hi = ([o for j, o in emitted if j > i] or [1 << 30])[0]
+            if lo > hi: lo, hi = hi, lo
+            for o in want:
+                if lo < o <= hi: hits[o].append((hi - lo, p, t, lo, hi))
+    print('\nfolded address additions (deleted after sorting), per wanted offset, narrowest window first:')
+    ln = lambda o: lst['lines'].get(o, ('?', ''))[0]
+    for o in sorted(want):
+        rows = sorted(x for x in hits[o] if srt[x[2]][x[1]][1] in (0x16d,))   # opcode 0x16d: the integer add
+        print('@%x L%s  %s' % (o, ln(o), lst['text'].get(o, '')))
+        if not rows: print('      none'); continue
+        rows = [x for x in rows if x[1] == max(srt[x[2]])] or rows   # its last sort is the one that counts
+        for w, p, t, lo, hi in rows[:3]:
+            v = srt[t][p]; ix = lky.get((t, p), {})
+            A = kind(v[3], v[4], v[5], ix.get(v[3])); B = kind(v[7], v[8], v[9], ix.get(v[7]))
+            print('      t%x pass%d window @%x..@%x (L%s..L%s): first (base) [%s]  second [%s]' % (t, p, lo, hi, ln(lo), ln(hi), A[0], B[0]))
+            if A[1] in ('vn', 'sym', 'ix') and B[1] in ('vn', 'sym', 'ix') and \
+                    ('vn' in (A[1], B[1]) or any(q[1] == 'ix' and q[2][2] == 3 for q in (A, B))):
+                print('        reverses for value-number shift d: ' + '; '.join(flips(A, B)))
+            elif A[1] == 'sym' and B[1] == 'sym':
+                print('        two symbols: reverses only by renumbering (symbol numbers %x, %x)' % (A[2], B[2]))
+            for who, q, r in (('first', A, B), ('second', B, A)):
+                if q[1] != 'sym' or r[1] not in ('vn', 'sym', 'ix'): continue
+                ds = [d for d in range(1, 2048) if (vkey('sym', q[2] + d) > vkey(r[1], r[2])) != (who == 'first')]
+                rs = []; i = 0
+                while i < len(ds):
+                    j = i
+                    while j + 1 < len(ds) and ds[j + 1] == ds[j] + 1: j += 1
+                    rs.append('+%d..+%d' % (ds[i], ds[j])); i = j + 1
+                print('        reverses for d symbols created before the %s operand only (symbol pads): %s' % (who, ', '.join(rs[:3]) or 'never'))
+
+
 def swaps(a):
     """our listing offsets (hex) where fe shows the image with the same commutative instruction, operands reversed"""
     env = dict(os.environ, FE_SLIM=os.environ.get('FE_SLIM', '0'))
@@ -133,6 +181,9 @@ def main():
     ap.add_argument('--file'); ap.add_argument('--src'); ap.add_argument('--tag'); ap.add_argument('--flags')
     ap.add_argument('--off', nargs='*', default=[], help='listing offsets (hex) to report; default all')
     ap.add_argument('--all', action='store_true', help='also memory and immediate forms')
+    ap.add_argument('--folded', action='store_true', help='with --off: also the address additions folded into a memory operand '
+                    '(sorted, then deleted, so never emitted): each is placed in the window between the emitted tuples sorted '
+                    'before and after it in the same lowering run; narrowest windows first')
     ap.add_argument('--swaps', action='store_true', help='unit mode: run fe (FE_SLIM=0, your FE_PFX_BASE) and report only the '
                     'instructions whose operands the image has in the other order')
     a = ap.parse_args()
@@ -158,7 +209,7 @@ def main():
     ev = V.parse(log); text = {}
     lst = dict(lines=V.listing_lines(asm, name, text), text=text)
     tmap, _ = V.emission(ev, lst)
-    srt = {}; npass = 0; lky = {}
+    srt = {}; npass = 0; lky = {}; seq = {}
     for nm, v in ev:
         if nm == 'pbb': npass = v[0] or npass
         elif nm == 'lky' and len(v) >= 9 and v[2] is not None and v[2] & 0xff == 6:
@@ -167,6 +218,7 @@ def main():
         elif nm == 'srt' and len(v) >= 10:
             # v: ebx(tuple) [ebx+4] [eax+8] key1 n1 def1 [[eax]+8] key2 n2 def2 (vc6trace drops none; '?' = None)
             srt.setdefault(v[0], {})[npass] = v
+            seq.setdefault(npass, []).append(v[0])
     want = {int(x, 16) for x in a.off}
     rows = []
     for t, by in srt.items():
@@ -195,6 +247,8 @@ def main():
             print('      reverses for value-number shift d: ' + '; '.join(flips(A, B)))
         elif A[1] == 'sym' and B[1] == 'sym':
             print('      two symbols: reverses only by renumbering (symbol numbers %x, %x)' % (A[2], B[2]))
+    if a.folded and want:
+        folded(srt, seq, tmap, lky, lst, want)
     print('\nlisting: %s   raw log: %s' % (asm, log))
 
 
