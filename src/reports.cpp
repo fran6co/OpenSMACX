@@ -2020,15 +2020,18 @@ void ReportWin::draw_labs() {
     }
     {
         // 0x4995F4..0x499660: the x and four-child y columns are walked by
-        // one pointer.
-        for (i = 0; i < 3; i++) {
+        // one pointer. The x step is v_4 (image home [ebp-0x4], 0x4995FC..
+        // 0x49965D) and ends the loop (`cmp eax,0xf` on it); as a compiler
+        // i*5 temporary it packed into [ebp-0x10] and the column pointer
+        // into [ebp-0x4] (slotpack explain, gt2 r105).
+        for (i = 0, v_4 = 0; v_4 < 15; i++, v_4 += 5) {
             lab_y_[i + 3] =
                 (i - 1) * (lab_height_ + 0x10)
                 - (lab_height_ + 0x10) / 2
                 + lab_y_[0];
             lab_x_[i] = frame.left + 5
                 + (rect1_.right - lab_width_) * i / 2
-                - i * 5;
+                - v_4;
         }
     }
     lab_x_[1] = labs_box_left_;

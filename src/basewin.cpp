@@ -2652,12 +2652,9 @@ void BaseWin::draw_nutrients(int update_mode) {
         }
         columns += 2;
     }
-    // No height local: the Mac twin (0x7852C, 0x7858C) and the image (0x4114E8,
-    // 0x41153A) both compute rect.bottom - rect.top in the column-search arm and
-    // again for the cell_height division (and the top inset reuses that one).
-    // History: w2b r43/r44 parked this because the hoisted search copy then takes a
-    // spilled temporary ([ebp-0x24], image ebx) and the width temporary ebx (image
-    // esi): allocator ties, not source.
+    // The Mac twin (0x7852C, 0x7858C) and the image (0x4114E8, 0x41153A) both
+    // compute rect.bottom - rect.top in the column-search arm and again for the
+    // cell_height division; the top inset reuses the second (see `height` below).
     int rows = total / columns;
     // The image divides by columns (0x41153E) before it divides by rows
     // (0x411550). Mac and image compute the top inset before the left one

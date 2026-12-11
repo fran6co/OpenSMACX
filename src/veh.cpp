@@ -1889,7 +1889,11 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
                     }
                 }
             }
-            if (processed && IsMultiplayerNet && faction_id == ConsoleGlobal.faction_id_) {
+            // An early `continue`, not a wrapping if: the three tests jump straight to the
+            // increment (0x580600, 0x58060D, 0x58061D -> 0x58082E), and the popup tail then
+            // reaches the join with no faction_id reload block.
+            if (!processed || !IsMultiplayerNet || faction_id != ConsoleGlobal.faction_id_) continue;
+            {
                 {
                     StringTemp[0] = '\0';
                     ::strcat(StringTemp, VehPrototypes[m].veh_name);
@@ -2698,11 +2702,15 @@ void __cdecl consider_designs(int faction_id) {
                 }
             }
             better_armor = armor_budget(faction_id, Armor[armor].defense_rating + 1);
-            if (Armor[better_armor].defense_rating > Armor[armor].defense_rating
-                && proto_cost(chassis, arty_weapon, better_armor, ability, reactor)
-                   <= proto_cost(chassis, arty_weapon, armor, ability, reactor)) {
-                armor = better_armor;
-                faster = true;
+            // Two nested tests, not one `&&`: both false edges reach `if (!faster)`, and the
+            // nested form lets arty_weapon's esi piece run from the cost pair through the loop
+            // exits (reloads at 0x582477, 0x5824B1 and 0x5824CB, no extra join block).
+            if (Armor[better_armor].defense_rating > Armor[armor].defense_rating) {
+                if (proto_cost(chassis, arty_weapon, better_armor, ability, reactor)
+                    <= proto_cost(chassis, arty_weapon, armor, ability, reactor)) {
+                    armor = better_armor;
+                    faster = true;
+                }
             }
             if (!faster) {
                 break;
@@ -2713,11 +2721,7 @@ void __cdecl consider_designs(int faction_id) {
             add_abil(&ability, ABL_BLINK_DISPLACER, faction_id);
             add_abil(&ability, ABL_ANTIGRAV_STRUTS, faction_id);
             add_abil(&ability, ABL_DEEP_RADAR, faction_id);
-            // WORKAROUND(volatile): layout stand-in (sg r3). The volatile read keeps arty_weapon out
-            // of a register piece that started here and needed an edge reload at the join
-            // (`jmp; mov ebx,[ebp-0x14]`, jmp 46 vs 45); the image starts esi = [ebp-0x14] at
-            // both arty-round exits (0x5824B1, 0x5824CB) and pushes esi at 0x582548.
-            proto_cost(chassis, *(volatile int *)&arty_weapon, better_armor, ability, reactor);
+            proto_cost(chassis, arty_weapon, better_armor, ability, reactor);
         }
         if (has_tech(Ability[abil_bit(ABL_ARTILLERY)].preq_tech, faction_id)) {
             ability |= ABL_ARTILLERY;
