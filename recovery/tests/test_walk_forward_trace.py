@@ -38,3 +38,29 @@ def test_collection_and_applied_forwarding_are_reported_separately():
     assert "source check passed" in report
     assert "collected tuple 64 destination 0x2a" in report
     assert "applied tuple 64 destination 0x2a" in report
+
+
+@pytest.mark.parametrize(
+    "definition_cost,uses,extra_cost,folded_cost,expected",
+    [
+        (3, 4, 0, 12, (12, True)),
+        (3, 4, 0, 13, (12, False)),
+        (3, 4, 2, 13, (14, True)),
+        (0x40000000, 2, 0, 0, (-0x80000000, False)),
+        (0, 0, 0xffffffff, 0xffffffff, (-1, True)),
+    ],
+)
+def test_forward_cost_uses_the_compiler_signed_comparison(
+    definition_cost, uses, extra_cost, folded_cost, expected
+):
+    assert trace.walk_forward_score(definition_cost, uses, extra_cost, folded_cost) == expected
+
+
+def test_cost_report_keeps_arithmetic_and_function_return_visible():
+    report = trace.report([
+        ("wfcost", [100, 42]),
+        ("wfscore", [3, 4, 2, 13, 42, 100]),
+        ("wfcost.ret", [1]),
+    ], False)
+    assert "3 * 4 + 2 = 14 versus 13, accepted" in report
+    assert "cost result: accepted" in report

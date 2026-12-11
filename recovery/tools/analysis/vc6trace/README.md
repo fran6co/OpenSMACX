@@ -51,6 +51,14 @@ that back end. Captured compiler output and logs stay in the tracer's scratch di
 The supplied probe exercises the candidate-flag rejection gate. A successful
 collection or forwarding path requires another probe.
 
+The same option traces entry and return of the forwarding cost routine and,
+when reached, its final arithmetic comparison. It prints definition cost times
+use count plus extra cost against the accumulated folded-use cost. The comparison
+uses signed 32-bit arithmetic, including overflow. Early cost rejection can return
+before this arithmetic hook. The helper `walk_forward_score` reproduces this
+final comparison from captured terms. Deriving those terms from arbitrary
+expressions still needs calibration.
+
     uv run python vc6trace.py $S <unit> <0xADDR> [--refs]            # the dump
     uv run python vc6trace.py $S <unit> <0xADDR> --diff ALT.cpp [--decisions] [--ndiff N]
     uv run python vc6trace.py $S <unit> <0xADDR> [--src ALT.cpp] --explain

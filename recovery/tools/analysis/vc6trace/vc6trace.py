@@ -26,6 +26,8 @@ WALK_FORWARD_HOOKS = [
     ('wfself', 0x1603e, '-', 'ebx eax'),
     ('wfcollect', 0x1604b, '-', 'ebx [[ebx+1c]+18]'),
     ('wfforward', 0x68535, '-', 'esi edi'),
+    ('wfcost', 0x68571, 'r', 'ecx edx'),
+    ('wfscore', 0x68785, '-', 'eax [esp+1c] [esp+3c] [esp+20] [esp+14] [esp+24]'),
 ]
 
 
@@ -40,6 +42,12 @@ def walk_forward_gate(flags, register, definition, current_tuple):
     if definition != current_tuple:
         return 'another defining tuple'
     return 'check source operand list'
+
+
+def walk_forward_score(definition_cost, uses, extra_cost, folded_cost):
+    """Cost comparison at RTM 0x10768785, with signed 32-bit arithmetic."""
+    total = s32((definition_cost * uses + extra_cost) & 0xffffffff)
+    return total, total >= s32(folded_cost & 0xffffffff)
 
 
 HOOKS = [
@@ -384,6 +392,21 @@ def report(ev, show_refs):
         elif name == 'wfforward':
             out.append('  walk forwarding applied tuple %x destination %s' %
                        (v[0] or 0, names.get(v[1], hex(v[1] or 0))))
+        elif name == 'wfcost':
+            out.append('  walk forwarding cost check tuple %x destination %s' %
+                       (v[0] or 0, names.get(v[1], hex(v[1] or 0))))
+        elif name == 'wfcost.ret':
+            out.append('  walk forwarding cost result: %s' %
+                       ('unreadable' if v[0] is None else 'accepted' if v[0] else 'rejected'))
+        elif name == 'wfscore':
+            definition_cost, uses, extra_cost, folded_cost, destination, current_tuple = v
+            if None in (definition_cost, uses, extra_cost, folded_cost):
+                out.append('  walk forwarding cost arithmetic unreadable')
+            else:
+                total, accepted = walk_forward_score(definition_cost, uses, extra_cost, folded_cost)
+                out.append('  walk forwarding cost tuple %x: %d * %d + %d = %d versus %d, %s' %
+                           (current_tuple or 0, definition_cost, uses, extra_cost, total,
+                            s32(folded_cost), 'accepted' if accepted else 'rejected'))
         elif name == 'pref':
             def side(p, k, n): return names.get(p, 'cand#%x' % (n or 0)) if (k or 0) & 0xff == 2 else REGS.get(n, 'reg%s' % n)
             prefs.append('%s ~ %s' % (side(v[0], v[1], v[2]), side(v[3], v[4], v[5])))
