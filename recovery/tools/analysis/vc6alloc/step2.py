@@ -1697,8 +1697,10 @@ class Step2(Predict):
                 # stores ?DiploScratchFA3C#14e [7], #14d [8], #149 [14], #148 [16]; g1d r1. For every web:
                 # pixel_to_tile 196 -> 192)
                 self._dropped.append((w, R)); continue
-            if len(rr) < 2 and not any(kd == 'd' for b, t, kd in rr) and not reloaded(ts):
-                # a lone use goes to memory, unless the trace has that very piece at the next pass (diplomacy_check
+            # An edge reload introduced by this cut defines the piece even
+            # though it is absent from the pre-commit statement snapshot.
+            if len(rr) < 2 and not any(kd == 'd' for b, t, kd in rr) and c not in edgec and not reloaded(ts):
+                # A lone use goes to memory, unless the trace has that very piece at the next pass (diplomacy_check
                 # pass 2: single-use constant pieces const 0x20cc#142 [137], const 2#154 [144], ...; why the
                 # splitter keeps them is unread; g1d r1, STEP2_TWINKEEP=1: draw_map +9, diplomacy_check -30, off)
                 tw_ = self._tw.get((name_of(w), frozenset(R), p + 1))
