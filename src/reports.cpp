@@ -5481,48 +5481,43 @@ void ReportIF::on_status(int mode) {
             ReportInterfaceStatusReentry = 0;
             return;
         }
-        // WORKAROUND(decl): value-number pad (bf2, value numbers mod 1024). Without the
-        // portrait pointer (b312) two commutative operand pairs order by value number:
-        // the selector's `draw_x_ + width / 3` (0x4A4A69, `add edx,eax`) and the category
-        // positions load (0x4A42CC, `[edx+eax]`). Their keys are (vn << 6) & 0xffff, and
-        // width / 3 sits at vn 0xc18, just past a 1024 wrap. 256 dead terms shift the
-        // function's value numbers so both take the image's order (fe 17 -> 10); every
-        // other size from 160 to 800 terms leaves 0x4A42CC or 0x4A57E3 swapped. The
-        // values the original numbered here are unknown. Left: 0x4A57E3's byte-table
-        // load (`[eax+edx+table]`) swaps at this shift.
-        int vn_pad =
-            mode * 3 + mode * 4 + mode * 5 + mode * 6 + mode * 7 + mode * 8 + mode * 9 + mode * 10 +
-            mode * 11 + mode * 12 + mode * 13 + mode * 14 + mode * 15 + mode * 16 + mode * 17 + mode * 18 +
-            mode * 19 + mode * 20 + mode * 21 + mode * 22 + mode * 23 + mode * 24 + mode * 25 + mode * 26 +
-            mode * 27 + mode * 28 + mode * 29 + mode * 30 + mode * 31 + mode * 32 + mode * 33 + mode * 34 +
-            mode * 35 + mode * 36 + mode * 37 + mode * 38 + mode * 39 + mode * 40 + mode * 41 + mode * 42 +
-            mode * 43 + mode * 44 + mode * 45 + mode * 46 + mode * 47 + mode * 48 + mode * 49 + mode * 50 +
-            mode * 51 + mode * 52 + mode * 53 + mode * 54 + mode * 55 + mode * 56 + mode * 57 + mode * 58 +
-            mode * 59 + mode * 60 + mode * 61 + mode * 62 + mode * 63 + mode * 64 + mode * 65 + mode * 66 +
-            mode * 67 + mode * 68 + mode * 69 + mode * 70 + mode * 71 + mode * 72 + mode * 73 + mode * 74 +
-            mode * 75 + mode * 76 + mode * 77 + mode * 78 + mode * 79 + mode * 80 + mode * 81 + mode * 82 +
-            mode * 83 + mode * 84 + mode * 85 + mode * 86 + mode * 87 + mode * 88 + mode * 89 + mode * 90 +
-            mode * 91 + mode * 92 + mode * 93 + mode * 94 + mode * 95 + mode * 96 + mode * 97 + mode * 98 +
-            mode * 99 + mode * 100 + mode * 101 + mode * 102 + mode * 103 + mode * 104 + mode * 105 + mode * 106 +
-            mode * 107 + mode * 108 + mode * 109 + mode * 110 + mode * 111 + mode * 112 + mode * 113 + mode * 114 +
-            mode * 115 + mode * 116 + mode * 117 + mode * 118 + mode * 119 + mode * 120 + mode * 121 + mode * 122 +
-            mode * 123 + mode * 124 + mode * 125 + mode * 126 + mode * 127 + mode * 128 + mode * 129 + mode * 130 +
-            mode * 131 + mode * 132 + mode * 133 + mode * 134 + mode * 135 + mode * 136 + mode * 137 + mode * 138 +
-            mode * 139 + mode * 140 + mode * 141 + mode * 142 + mode * 143 + mode * 144 + mode * 145 + mode * 146 +
-            mode * 147 + mode * 148 + mode * 149 + mode * 150 + mode * 151 + mode * 152 + mode * 153 + mode * 154 +
-            mode * 155 + mode * 156 + mode * 157 + mode * 158 + mode * 159 + mode * 160 + mode * 161 + mode * 162 +
-            mode * 163 + mode * 164 + mode * 165 + mode * 166 + mode * 167 + mode * 168 + mode * 169 + mode * 170 +
-            mode * 171 + mode * 172 + mode * 173 + mode * 174 + mode * 175 + mode * 176 + mode * 177 + mode * 178 +
-            mode * 179 + mode * 180 + mode * 181 + mode * 182 + mode * 183 + mode * 184 + mode * 185 + mode * 186 +
-            mode * 187 + mode * 188 + mode * 189 + mode * 190 + mode * 191 + mode * 192 + mode * 193 + mode * 194 +
-            mode * 195 + mode * 196 + mode * 197 + mode * 198 + mode * 199 + mode * 200 + mode * 201 + mode * 202 +
-            mode * 203 + mode * 204 + mode * 205 + mode * 206 + mode * 207 + mode * 208 + mode * 209 + mode * 210 +
-            mode * 211 + mode * 212 + mode * 213 + mode * 214 + mode * 215 + mode * 216 + mode * 217 + mode * 218 +
-            mode * 219 + mode * 220 + mode * 221 + mode * 222 + mode * 223 + mode * 224 + mode * 225 + mode * 226 +
-            mode * 227 + mode * 228 + mode * 229 + mode * 230 + mode * 231 + mode * 232 + mode * 233 + mode * 234 +
-            mode * 235 + mode * 236 + mode * 237 + mode * 238 + mode * 239 + mode * 240 + mode * 241 + mode * 242 +
-            mode * 243 + mode * 244 + mode * 245 + mode * 246 + mode * 247 + mode * 248 + mode * 249 + mode * 250 +
-            mode * 251 + mode * 252 + mode * 253 + mode * 254 + mode * 255 + mode * 256 + mode * 257 + mode * 258;
+        // WORKAROUND(decl): VC6 orders commutative operands by a key derived
+        // from the value number modulo 1024. The 256 dead unsigned XOR terms
+        // reproduce the operand order at 0x4A42CC, 0x4A4A69 and 0x4A57E3.
+        // The original source of these value numbers is unknown.
+        unsigned int vn_pad =
+            mode * 3u ^ mode * 4u ^ mode * 5u ^ mode * 6u ^ mode * 7u ^ mode * 8u ^ mode * 9u ^ mode * 10u ^
+            mode * 11u ^ mode * 12u ^ mode * 13u ^ mode * 14u ^ mode * 15u ^ mode * 16u ^ mode * 17u ^ mode * 18u ^
+            mode * 19u ^ mode * 20u ^ mode * 21u ^ mode * 22u ^ mode * 23u ^ mode * 24u ^ mode * 25u ^ mode * 26u ^
+            mode * 27u ^ mode * 28u ^ mode * 29u ^ mode * 30u ^ mode * 31u ^ mode * 32u ^ mode * 33u ^ mode * 34u ^
+            mode * 35u ^ mode * 36u ^ mode * 37u ^ mode * 38u ^ mode * 39u ^ mode * 40u ^ mode * 41u ^ mode * 42u ^
+            mode * 43u ^ mode * 44u ^ mode * 45u ^ mode * 46u ^ mode * 47u ^ mode * 48u ^ mode * 49u ^ mode * 50u ^
+            mode * 51u ^ mode * 52u ^ mode * 53u ^ mode * 54u ^ mode * 55u ^ mode * 56u ^ mode * 57u ^ mode * 58u ^
+            mode * 59u ^ mode * 60u ^ mode * 61u ^ mode * 62u ^ mode * 63u ^ mode * 64u ^ mode * 65u ^ mode * 66u ^
+            mode * 67u ^ mode * 68u ^ mode * 69u ^ mode * 70u ^ mode * 71u ^ mode * 72u ^ mode * 73u ^ mode * 74u ^
+            mode * 75u ^ mode * 76u ^ mode * 77u ^ mode * 78u ^ mode * 79u ^ mode * 80u ^ mode * 81u ^ mode * 82u ^
+            mode * 83u ^ mode * 84u ^ mode * 85u ^ mode * 86u ^ mode * 87u ^ mode * 88u ^ mode * 89u ^ mode * 90u ^
+            mode * 91u ^ mode * 92u ^ mode * 93u ^ mode * 94u ^ mode * 95u ^ mode * 96u ^ mode * 97u ^ mode * 98u ^
+            mode * 99u ^ mode * 100u ^ mode * 101u ^ mode * 102u ^ mode * 103u ^ mode * 104u ^ mode * 105u ^ mode * 106u ^
+            mode * 107u ^ mode * 108u ^ mode * 109u ^ mode * 110u ^ mode * 111u ^ mode * 112u ^ mode * 113u ^ mode * 114u ^
+            mode * 115u ^ mode * 116u ^ mode * 117u ^ mode * 118u ^ mode * 119u ^ mode * 120u ^ mode * 121u ^ mode * 122u ^
+            mode * 123u ^ mode * 124u ^ mode * 125u ^ mode * 126u ^ mode * 127u ^ mode * 128u ^ mode * 129u ^ mode * 130u ^
+            mode * 131u ^ mode * 132u ^ mode * 133u ^ mode * 134u ^ mode * 135u ^ mode * 136u ^ mode * 137u ^ mode * 138u ^
+            mode * 139u ^ mode * 140u ^ mode * 141u ^ mode * 142u ^ mode * 143u ^ mode * 144u ^ mode * 145u ^ mode * 146u ^
+            mode * 147u ^ mode * 148u ^ mode * 149u ^ mode * 150u ^ mode * 151u ^ mode * 152u ^ mode * 153u ^ mode * 154u ^
+            mode * 155u ^ mode * 156u ^ mode * 157u ^ mode * 158u ^ mode * 159u ^ mode * 160u ^ mode * 161u ^ mode * 162u ^
+            mode * 163u ^ mode * 164u ^ mode * 165u ^ mode * 166u ^ mode * 167u ^ mode * 168u ^ mode * 169u ^ mode * 170u ^
+            mode * 171u ^ mode * 172u ^ mode * 173u ^ mode * 174u ^ mode * 175u ^ mode * 176u ^ mode * 177u ^ mode * 178u ^
+            mode * 179u ^ mode * 180u ^ mode * 181u ^ mode * 182u ^ mode * 183u ^ mode * 184u ^ mode * 185u ^ mode * 186u ^
+            mode * 187u ^ mode * 188u ^ mode * 189u ^ mode * 190u ^ mode * 191u ^ mode * 192u ^ mode * 193u ^ mode * 194u ^
+            mode * 195u ^ mode * 196u ^ mode * 197u ^ mode * 198u ^ mode * 199u ^ mode * 200u ^ mode * 201u ^ mode * 202u ^
+            mode * 203u ^ mode * 204u ^ mode * 205u ^ mode * 206u ^ mode * 207u ^ mode * 208u ^ mode * 209u ^ mode * 210u ^
+            mode * 211u ^ mode * 212u ^ mode * 213u ^ mode * 214u ^ mode * 215u ^ mode * 216u ^ mode * 217u ^ mode * 218u ^
+            mode * 219u ^ mode * 220u ^ mode * 221u ^ mode * 222u ^ mode * 223u ^ mode * 224u ^ mode * 225u ^ mode * 226u ^
+            mode * 227u ^ mode * 228u ^ mode * 229u ^ mode * 230u ^ mode * 231u ^ mode * 232u ^ mode * 233u ^ mode * 234u ^
+            mode * 235u ^ mode * 236u ^ mode * 237u ^ mode * 238u ^ mode * 239u ^ mode * 240u ^ mode * 241u ^ mode * 242u ^
+            mode * 243u ^ mode * 244u ^ mode * 245u ^ mode * 246u ^ mode * 247u ^ mode * 248u ^ mode * 249u ^ mode * 250u ^
+            mode * 251u ^ mode * 252u ^ mode * 253u ^ mode * 254u ^ mode * 255u ^ mode * 256u ^ mode * 257u ^ mode * 258u;
         report_scroll_blocked_ = 1;
         field_1E234_ = 1;
         window.scroll_visible_ = 0;
@@ -5809,17 +5804,17 @@ void ReportIF::on_status(int mode) {
         buttonGroup3_.init(0x6A, 0);
         for (int other = 1; other < 8; ++other) {
             if (other != ConsoleGlobal.faction_id_) {
-                int elevators = 0;
+                int survey_pods = 0;
                 for (int base = 0; base < GameDataStateStorage.fields_.base_current_count_; ++base) {
-                    if ((Bases[base].faction_id_current == other && has_fac(41, base, 0)) != 0) {
-                        ++elevators;
+                    if ((Bases[base].faction_id_current == other && has_fac(FAC_GEOSYNC_SURVEY_POD, base, 0)) != 0) {
+                        ++survey_pods;
                     }
                 }
-                if (has_tech(Facility[65].preq_tech, other)
+                if (has_tech(Facility[FAC_SKY_HYDRO_LAB].preq_tech, other)
                     || PlayersData[other].satellites_[0] + PlayersData[other].satellites_[1]
                            + PlayersData[other].satellites_[2] + PlayersData[other].satellites_[3]
-                           + elevators
-                    || has_tech(Facility[41].preq_tech, other)) {
+                           + survey_pods
+                    || has_tech(Facility[FAC_GEOSYNC_SURVEY_POD].preq_tech, other)) {
                     StringTemp[0] = 0;
                     strcat(StringTemp, get_noun(other));
                     set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_,
