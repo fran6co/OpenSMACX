@@ -1071,6 +1071,7 @@ class Step2(Predict):
         cls = set(trig_cls or self.full)
         webs = list(dict.fromkeys(list(starved) + (list(batch) if batch is not None else [w for t, ws, loc in walk for w in ws])))
         self._cutting = set(webs); self._taken = set(); self._dropped = []; self._cutp = p + 1
+        self._dead_definitions = []
         self._cutall = getattr(self, '_cutall', set()) | set(webs)
         region = [w for w in starved if not (self.nblocks < 100 or len([x for x in starved if self._class(x) == self._class(w)]) < 3)]
         out = []
@@ -1701,6 +1702,14 @@ class Step2(Predict):
             rr = [(b, t, kd) for b, t, kd in refs if t in ts]
             if all(kd == 'd' for b, t, kd in rr) and not (os.environ.get('STEP2_DEFSTORE', '1') == '1' and w.startswith('?') and
                                                           any(y[2] == 356 for b in R for y in tref.get(b, ()))):
+                # Preserve the statement dependency even when a definition-only
+                # piece never reaches the register worklist. Spilling its sole
+                # definition can queue an unallocated source for a new split.
+                if len(rr) == 1:
+                    st = self._last_st(sm, stm0, order, rr[0][1])
+                    if st is not None and st['op'] == 0x12 and len(st['dst']) == 1 and mine(st['dst'][0]):
+                        self._dead_definitions.append(dict(parent=w, block=rr[0][0], statement=st,
+                                                           kind=self.wflags.get(w, (0, 0))[1]))
                 # a global's definition with its 0x164 store behind it is a piece (diplomacy_check pass 3: the global
                 # stores ?DiploScratchFA3C#14e [7], #14d [8], #149 [14], #148 [16]; g1d r1. For every web:
                 # pixel_to_tile 196 -> 192)
@@ -2194,6 +2203,32 @@ class Step2(Predict):
                 self.events.append((p, 'spill', pc['label'], benefit))
         return spilled
 
+    def _spill_rebuild_candidates(self, pieces, p):
+        """RTM 0x1588d: deletion of a sole definition dirties an unallocated source.
+
+        Experimental subset: a temporary (symbol kind 3), opcode 0x12 with one
+        candidate destination, and sources represented by this cut's new pieces.
+        The operand +0xc deletion gate is not captured in legacy snapshots;
+        locals and unknown kinds must not borrow the temporary approximation.
+        No general dead-code or multi-destination spill rewrite is claimed here.
+        """
+        if os.environ.get('STEP2_SPILL_REBUILD', '0') != '1': return []
+        pending = []
+        for dead in getattr(self, '_dead_definitions', ()):
+            if dead['kind'] != 3: continue
+            st = dead['statement']
+            for operand in st['src']:
+                if operand.get('kind') != 1 or operand.get('ck') != 2 or not operand.get('label'):
+                    continue
+                if operand.get('reg') or self.reg.get(operand['label']): continue
+                for pc in pieces:
+                    if pc['parent'] != operand['label'] or not any(t == st['t'] for b, t, kd in pc['refs']):
+                        continue
+                    if pc['label'] not in pending:
+                        pending.append(pc['label'])
+                        self.events.append((p, 'spill-rebuild', pc['label'], dead['parent'], st['t']))
+        return pending
+
     def _new_piece(self, pc, p):
         """Predict._new_piece with n_b from the recount"""
         if not hasattr(self, 'nb_cur'): return Predict._new_piece(self, pc, p)
@@ -2507,10 +2542,12 @@ class Step2(Predict):
             self._curp = p
             order = sorted(work, key=lambda lb: (-(self.prio(lb, p) if self.prio(lb, p) is not None else -10 ** 6),
                                                  -self._key(lb)) + self._tieid(lb))
-            trig = None
+            pending = [w for w in getattr(self, '_spill_pending', ()) if w in work and w not in decided]
+            self._spill_pending = []
+            trig = (pending[0], [], [], pending) if pending else None
             if revisit:
                 order = self._requeue([lb for lb in order if lb not in self.flag40], [lb for lb in order if lb in self.flag40], p)
-            k_ = 0
+            k_ = len(order) if pending else 0
             while k_ < len(order):
                 lb = order[k_]; k_ += 1
                 if lb in self._fwd: continue
@@ -2670,7 +2707,7 @@ class Step2(Predict):
                 # piece once (ef r87)
                 carried_over = list(dict.fromkeys(carried_over))
             self._part = p - 1
-            rev = bool(out and out[-1].get('revisit')) and os.environ.get('STEP2_REVCUT', '1') == '1'
+            rev = not pending and bool(out and out[-1].get('revisit')) and os.environ.get('STEP2_REVCUT', '1') == '1'
             if rev:
                 self._force = {w: mk for w, mk in ((w, self._revisit_marks(w, p)) for w in trig[3]) if mk is not None}
             try:
@@ -2682,7 +2719,7 @@ class Step2(Predict):
                 if pc['label'] in cut:
                     decided.discard(pc['label']); self.flag40.discard(pc['label']); self.nosplit.discard(pc['label'])
                     self.pushed.discard(pc['label']); self.reg.pop(pc['label'], None); self.rem.pop(pc['label'], None)
-            if out and out[-1].get('revisit'):
+            if not pending and out and out[-1].get('revisit'):
                 # a revisit cut that gives a piece its parent's references back has not split it: memory next time
                 for pc in pieces:
                     x = self.L.web(pc['parent'], p - 1)
@@ -2695,6 +2732,7 @@ class Step2(Predict):
                 self.events.append((p, 'prio', pc['label'], self.P.get((p + 1, pc['label'])), self._ben_new.get(pc['label']),
                                     [(b, self.nb_cur.get(b), self.f_cur.get(b), sum(x[0] for x in pc['trefs'].get(b, []))) for b in sorted(pc['R'])], sorted(pc['L']), sorted(pc.get('Z', ()))))
             spilled = self._spill_new_pieces(pieces, p + 1)
+            self._spill_pending = self._spill_rebuild_candidates(pieces, p + 1)
             # a piece with one weight-pass reference (loads 0x163 and stores 0x164 aside) never enters the worklist (no
             # 0x15922 insertion: diplomacy_check 170 of 174 such trace pieces, battle_fight 277 of 293; with two or
             # more 416 of 420 and 986 of 988 do; ?DiploScratchFA98#14e, a global's definition and its store, was

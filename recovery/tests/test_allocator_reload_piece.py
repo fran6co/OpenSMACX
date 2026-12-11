@@ -66,3 +66,32 @@ def test_postweight_spill_keeps_other_piece_shapes_for_their_existing_paths():
     replay._ben_new = {piece['label']: -1 for piece in pieces}
     replay.events = []
     assert replay._spill_new_pieces(pieces, 2) == set()
+
+
+@pytest.mark.parametrize('kind,register,expected', [(3, None, ['source#8']), (3, 1, []),
+                                                  (4, None, []), (0, None, [])])
+def test_spilled_definition_retains_its_unallocated_source_dependency(monkeypatch, kind, register, expected):
+    monkeypatch.setenv('STEP2_REMAT', '0')
+    monkeypatch.setenv('STEP2_SPILL_REBUILD', '1')
+    temporary = dict(kind=1, ck=2, cid=7, label='temporary#7', fl=0x10)
+    source = dict(kind=1, ck=2, cid=6, label='source#6', fl=0x30, reg=register)
+    definition = dict(t=100, op=0x12, b8=0xc, b9=1, src=[source], dst=[temporary])
+    statements, successors, order, numbers = {10: [definition]}, {10: []}, [10], {10: 0}
+    flow = step2.run_start(7, order, statements, successors, lambda statement: False)
+    replay = object.__new__(step2.Step2)
+    replay._stm = statements, successors, order, {}, numbers
+    replay.stm_at = lambda phase: replay._stm
+    replay.L = SimpleNamespace(web=lambda label, phase: (0, dict(refs=[(0, 100, 'd')])), passes=[{}, {}])
+    replay.trefs = lambda label, phase: {0: [(2, True, 0x12, None)]}
+    replay._dead_definitions, replay._dropped = [], []
+    replay.wflags = {'temporary#7': (0, kind)}
+    replay.reg, replay.events = {}, []
+
+    assert replay._pieces('temporary#7', 7, flow, statements, order, numbers, 1,
+                          lambda statement: False) == []
+    assert replay._dead_definitions[0]['statement'] is definition
+    pieces = [dict(label='source#8', parent='source#6', refs=[(0, 100, 'u'), (0, 200, 'u')]),
+              dict(label='source#9', parent='source#6', refs=[(0, 300, 'u')])]
+    assert replay._spill_rebuild_candidates(pieces, 2) == expected
+    monkeypatch.setenv('STEP2_SPILL_REBUILD', '0')
+    assert replay._spill_rebuild_candidates(pieces, 2) == []

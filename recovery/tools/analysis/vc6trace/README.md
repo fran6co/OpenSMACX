@@ -135,8 +135,8 @@ count. Older logs and the VC5 mapping report an unknown caller. Fidelity's
 them away. In a current `control_turn` trace, integer pass 2 has zero picks and
 one re-split, between the first 31 picks and the next pick in pass 3. Its caller
 is the allocator rebuild path (RTM return RVA `0x2081f`), not initial weighting
-(`0x206ed`). Modeling that additional cut is still required; equal registers
-across the gap do not make the replay complete.
+(`0x206ed`). Equal registers across the gap do not make the replay complete;
+the experimental spill rebuild below predicts this additional cut.
 
 Reparsing a full statement log also produces `split_snapshots`: one statement
 and block snapshot per re-split, with its allocation pass, preceding serve
@@ -146,12 +146,28 @@ two re-splits after the same pick separate, including tuple addresses reused
 with different contents. The legacy `serves` view remains available; captures
 without epoch snapshots retain its approximation. No recompilation is needed
 when the retained log already contains the statement hooks. Capturing the
-extra epoch does not yet predict the pending candidates that trigger it.
+extra epoch alone does not predict the pending candidates that trigger it.
 The current `control_turn` control narrows that transition: RTM `0x1588d`
 queues `_other` while spilling a one-reference `tmp7b3` definition with positive
-benefit (opcode `0x12`). The model drops definition-only pieces before this
-stage, so it also misses deletion of that tuple and the dependent candidate's
-rebuild. The earlier nonpositive-benefit reload rule does not cover this case.
+benefit (opcode `0x12`). The earlier nonpositive-benefit reload rule does not
+cover this case.
+
+`STEP2_SPILL_REBUILD=1` retains dependencies of definition-only temporary pieces
+and schedules the dependent source's re-split before picking another candidate.
+It covers opcode `0x12`, one destination, and sources represented by the same
+cut's new pieces. In the current `control_turn` trace it predicts the native
+empty pass, extending the canonical prefix from 31 to 71 serves and final
+register agreement from 81/89 to 87/89. With experimental forwarding enabled,
+the other four current controls are unchanged, including setup 291/296.
+The saved 23-function legacy corpus is unchanged at 4001/4277.
+
+This remains off by default. Native deletion also requires a nonzero destination
+operand field `+0xc` and a matching source/destination allocation class. Legacy
+snapshots do not capture those fields. The current temporary-kind approximation
+must not be applied to locals or unknown symbol kinds: a setup `_rx` definition
+has operand `+0xc == 0`, and the native compiler does not queue its source.
+General spill rewrites, remaining sources and those operand gates still need
+modeling; the current trace is not complete even with this option.
 
 The command ends with coverage counts for collection checks, collected copies,
 applied transformations, definition-cost and use-fold comparisons, and cost-return
