@@ -118,6 +118,15 @@ from these observations. Its inherited `wflags` table merges later trace flags;
 using that merged class can incorrectly dispatch an earlier cut to the per-web
 path. Missing or unreadable class observations retain the legacy approximation.
 
+Step-2 retains a single-use split piece when dataflow requires an edge reload
+definition. After reweighting, its post-weight spill stage removes these pieces
+from the live and insertion sets when their benefit is zero or negative; their
+creation remains available for diagnostics. This models the one-use reload case
+of RTM `0x10715308`, not its separate two-reference folding path. A native
+`faction.cpp` control checked 188 low-reference decisions without disagreement.
+The wider replay still has unresolved piece, cut, register and pass boundaries;
+this control does not establish complete allocator fidelity.
+
 The command ends with coverage counts for collection checks, collected copies,
 applied transformations, definition-cost and use-fold comparisons, and cost-return
 comparisons. It explicitly reports when no definition-cost comparison ran.

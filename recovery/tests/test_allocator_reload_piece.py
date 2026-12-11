@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools/analysis/vc6alloc'))
 import step2
@@ -35,4 +36,33 @@ def test_lone_use_survives_when_dataflow_requires_an_edge_reload(monkeypatch):
     assert piece['refs'] == [(2, 300, 'u')]
     assert piece['R'] == {2}
     assert piece['RL'] == {1}
+    assert piece['reload_definition'] is True
     assert replay._dropped == []
+
+    replay.events = []
+    replay._ben_new = {piece['label']: -1}
+    assert replay._spill_new_pieces([piece], 2) == {piece['label']}
+    assert piece['label'] in replay._made
+
+
+@pytest.mark.parametrize('benefit,spilled', [(-1, True), (0, True), (3, False), (None, False)])
+def test_postweight_spill_distinguishes_unprofitable_and_positive_reload_pieces(benefit, spilled):
+    replay = object.__new__(step2.Step2)
+    piece = dict(label='const#7', refs=[(2, 300, 'u')], reload_definition=True)
+    replay._ben_new = {piece['label']: benefit}
+    replay.events = []
+    dropped = replay._spill_new_pieces([piece], 2)
+    assert (piece['label'] in dropped) is spilled
+    assert bool(replay.events) is spilled
+
+
+def test_postweight_spill_keeps_other_piece_shapes_for_their_existing_paths():
+    replay = object.__new__(step2.Step2)
+    pieces = [
+        dict(label='two#1', refs=[(1, 100, 'u'), (2, 300, 'u')], reload_definition=True),
+        dict(label='ordinary#2', refs=[(2, 300, 'u')]),
+        dict(label='definition#3', refs=[(2, 300, 'd')], reload_definition=True),
+    ]
+    replay._ben_new = {piece['label']: -1 for piece in pieces}
+    replay.events = []
+    assert replay._spill_new_pieces(pieces, 2) == set()

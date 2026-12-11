@@ -1750,7 +1750,8 @@ class Step2(Predict):
                     pass
                 else: NE += 1; NEB.append((num.get(p_, 65535), num.get(b_, 65535)))
             self._made[lb]['RL'] = set(RL)
-            out.append(dict(label=lb, parent=w, R=R, L=Lb, refs=rr, trefs=tr_, RL=RL, NE=NE, NEB=NEB))
+            out.append(dict(label=lb, parent=w, R=R, L=Lb, refs=rr, trefs=tr_, RL=RL, NE=NE, NEB=NEB,
+                            reload_definition=c in edgec))
         # references gone to memory inside a piece's span stay the piece's (weight 0; the trace lists them in its R)
         inpc = set().union(*[pc['R'] | pc['L'] for pc in out]) if out else set()
         for b in sorted({b for b, t, kd in refs} - inpc - {65535}):
@@ -2172,6 +2173,18 @@ class Step2(Predict):
             for P_, N_, n_, f_ in self._edq[q]:
                 k_[(P_, N_)] += 1; ed[(P_, N_, k_[(P_, N_)])] = (P_, N_, n_, f_)
         return list(ed.values())
+
+    def _spill_new_pieces(self, pieces, p):
+        """The low-benefit, one-use reload case of RTM's post-weight spill walk 0x10715308."""
+        spilled = set()
+        for pc in pieces:
+            if not pc.get('reload_definition') or len(pc['refs']) != 1 or pc['refs'][0][2] != 'u':
+                continue
+            benefit = getattr(self, '_ben_new', {}).get(pc['label'])
+            if benefit is not None and benefit <= 0:
+                spilled.add(pc['label'])
+                self.events.append((p, 'spill', pc['label'], benefit))
+        return spilled
 
     def _new_piece(self, pc, p):
         """Predict._new_piece with n_b from the recount"""
@@ -2673,6 +2686,7 @@ class Step2(Predict):
                 self._new_piece(pc, p + 1)
                 self.events.append((p, 'prio', pc['label'], self.P.get((p + 1, pc['label'])), self._ben_new.get(pc['label']),
                                     [(b, self.nb_cur.get(b), self.f_cur.get(b), sum(x[0] for x in pc['trefs'].get(b, []))) for b in sorted(pc['R'])], sorted(pc['L']), sorted(pc.get('Z', ()))))
+            spilled = self._spill_new_pieces(pieces, p + 1)
             # a piece with one weight-pass reference (loads 0x163 and stores 0x164 aside) never enters the worklist (no
             # 0x15922 insertion: diplomacy_check 170 of 174 such trace pieces, battle_fight 277 of 293; with two or
             # more 416 of 420 and 986 of 988 do; ?DiploScratchFA98#14e, a global's definition and its store, was
@@ -2694,7 +2708,8 @@ class Step2(Predict):
                     d_ = self.L.passes[p].get(pc['label'])
                     if d_ and {t for b, t, kd in d_['refs']} == {t for b, t, kd in pc['refs']}:
                         xs = [x for b, ys in Predict.trefs(self, pc['label'], p + 1).items() for x in ys]
-                if sum(1 for x in xs if x[2] not in (355, 356)) == 1: return True
+                if sum(1 for x in xs if x[2] not in (355, 356)) == 1:
+                    return not (pc.get('reload_definition') and self._ben_new.get(pc['label'], 0) > 0)
                 ds = [x for x in xs if x[1]]
                 return os.environ.get('STEP2_LONEMOV', '1') == '1' and not pc['label'].startswith('?') and len(pc['trefs']) == 1 \
                     and len(xs) == 2 and len(ds) == 1 and ds[0][0] != 0 and ds[0][3] is None and all(x[2] not in (355, 356) for x in xs) and \
@@ -2736,7 +2751,8 @@ class Step2(Predict):
                             return False
                     return True
                 return False
-            work = carried_over + [pc['label'] for pc in pieces if not (loneq and lone_(pc)) and not fold_(pc)]
+            work = carried_over + [pc['label'] for pc in pieces if pc['label'] not in spilled and
+                                   not (loneq and lone_(pc)) and not fold_(pc)]
             self._insb = getattr(self, '_insb', 0) + 1
             for k_, pc in enumerate(pieces):
                 self._ins[pc['label']] = (p + 1 if os.environ.get('STEP2_TIEINS', '1') == '1' else self._insb, k_)
@@ -2746,7 +2762,8 @@ class Step2(Predict):
             # serve starves it (diplomacy_check pass 17: const 0#ac edx starved ?DiploScratchF7F0#70 / #72 / #73 and
             # ?DiploScratchFA3C#149, def-only pieces of the pass-3 / pass-7 cuts, and ended the pass)
             dfo = os.environ.get('STEP2_DEFONLY', '1') == '1'
-            alive = (alive - cut) | {pc['label'] for pc in pieces if not (dfo and pc['refs'] and all(kd == 'd' for b, t, kd in pc['refs']))}
+            alive = (alive - cut) | {pc['label'] for pc in pieces if pc['label'] not in spilled and
+                                   not (dfo and pc['refs'] and all(kd == 'd' for b, t, kd in pc['refs']))}
             self.alive = alive
             p += 1
         return out
