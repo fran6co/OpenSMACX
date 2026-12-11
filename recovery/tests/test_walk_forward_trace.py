@@ -64,10 +64,91 @@ def test_cost_report_keeps_arithmetic_and_function_return_visible():
     ], False)
     assert "3 * 4 + 2 = 14 versus 13, accepted" in report
     assert "cost result: accepted" in report
+    assert trace.report.forwarding["compared_scores"] == 1
+    assert not trace.forwarding_audit_failed(trace.report.forwarding)
+
+
+def test_cost_audit_rejects_a_runtime_result_that_disagrees_with_the_score():
+    trace.report([
+        ("wfcost", [100, 42]),
+        ("wfscore", [3, 4, 2, 13, 42, 100]),
+        ("wfcost.ret", [0]),
+    ], False)
+    assert trace.report.forwarding["mismatched_scores"] == 1
+    assert trace.forwarding_audit_failed(trace.report.forwarding)
+
+
+@pytest.mark.parametrize("event,reason", list(trace.WALK_FORWARD_REJECTIONS.items()))
+def test_early_cost_rejections_are_classified_and_checked_against_the_return(event, reason):
+    report = trace.report([
+        ("wfcost", [100, 42]),
+        (event, [42, 200, 300]),
+        ("wfcost.ret", [0]),
+    ], False)
+    assert reason in report
+    assert trace.report.forwarding["early_cost_rejections"] == 1
+    assert trace.report.forwarding[reason] == 1
+    assert trace.report.forwarding.get("arithmetic_checks", 0) == 0
+    assert not trace.forwarding_audit_failed(trace.report.forwarding)
+
+
+@pytest.mark.parametrize("events,counter", [
+    ([("wfcost", [100, 42])], "unreturned_cost_checks"),
+    ([("wfcost.ret", [0])], "unpaired_cost_returns"),
+    ([("wfscore", [3, 4, 2, 13, 42, 100])], "unpaired_score_checks"),
+])
+def test_cost_audit_refuses_incomplete_call_and_score_pairing(events, counter):
+    trace.report(events, False)
+    assert trace.report.forwarding[counter] == 1
+    assert trace.forwarding_audit_failed(trace.report.forwarding)
+
+
+@pytest.mark.parametrize("flags,slot_28,source,slot_2c,count,opcode,expected", [
+    (0, 100, 100, 200, 1, 0x14e, True),
+    (0, 100, 100, 0, 2, 0x14e, True),
+    (0, 100, 100, 200, 2, 0x14e, False),
+    (0, 100, 200, 0, 2, 0x14c, False),
+    (0, 0, 200, 0, 2, 0x14c, True),
+    (0, 0, 200, 0, 2, 0x14e, False),
+    (1, 0, 200, 0, 1, 0x14c, False),
+    (8, 0, 200, 0, 1, 0x14c, False),
+    (0x100, 0, 200, 0, 1, 0x14c, True),
+    (0, 100, 200, 300, 0xffffffff, 0x14e, True),
+])
+def test_use_fold_predicate_slot_constraints_and_signed_source_count(
+    flags, slot_28, source, slot_2c, count, opcode, expected
+):
+    assert trace.walk_forward_foldable(flags, slot_28, source, slot_2c, count, opcode) is expected
+
+
+def test_use_fold_audit_checks_runtime_returns_and_missing_returns():
+    report = trace.report([
+        ("wffoldable", [0, 100, 100, 0, 2, 0x14c]),
+        ("wffoldable.ret", [0]),
+        ("wffoldable", [0, 100, 100, 0, 2, 0x14c]),
+    ], False)
+    assert "use fold: observed 0, predicted 1" in report
+    assert trace.report.forwarding["compared_folds"] == 1
+    assert trace.report.forwarding["mismatched_folds"] == 1
+    assert trace.report.forwarding["unreturned_folds"] == 1
+    assert trace.forwarding_audit_failed(trace.report.forwarding)
+
+
+@pytest.mark.parametrize("events,counter", [
+    ([("wfcost", [100, 42]), ("wfcost.ret", [0])], "unmeasured_score_returns"),
+    ([("wffoldable", [None, 0, 100, 0, 1, 0x14c]),
+      ("wffoldable.ret", [1])], "unmeasured_folds"),
+    ([("wfdefinition", [None, 0x12, 0, 0, 0]),
+      ("wfdefinition.ret", [1])], "unmeasured_costs"),
+])
+def test_unreadable_inputs_cannot_pass_runtime_calibration(events, counter):
+    trace.report(events, False)
+    assert trace.report.forwarding[counter] == 1
+    assert trace.forwarding_audit_failed(trace.report.forwarding)
 
 
 @pytest.mark.parametrize(
-    "size_mode,opcode,base,displacement,index,expected",
+    "speed_mode,opcode,base,displacement,index,expected",
     [
         (1, 0x12, 1, 0x1000, 1, 1),
         (0, 0x14e, 1, 0x1000, 1, 3),
@@ -80,8 +161,8 @@ def test_cost_report_keeps_arithmetic_and_function_return_visible():
         (0, 0x12, 1, 0, 0, 6),
     ],
 )
-def test_definition_cost_address_boundaries(size_mode, opcode, base, displacement, index, expected):
-    assert trace.walk_forward_definition_cost(size_mode, opcode, base, displacement, index) == expected
+def test_definition_cost_address_boundaries(speed_mode, opcode, base, displacement, index, expected):
+    assert trace.walk_forward_definition_cost(speed_mode, opcode, base, displacement, index) == expected
 
 
 def test_definition_cost_report_compares_the_runtime_return():

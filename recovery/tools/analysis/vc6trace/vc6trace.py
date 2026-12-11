@@ -30,7 +30,25 @@ WALK_FORWARD_HOOKS = [
     ('wfscore', 0x68785, '-', 'eax [esp+1c] [esp+3c] [esp+20] [esp+14] [esp+24]'),
     ('wfdefinition', 0x687fc, 'r',
      '[M+ac0b0] [[ecx+18]+4] [[ecx+18]+20] [[ecx+18]+24] [[ecx+18]+2c]'),
+    ('wfsource_last', 0x8eb8e, '-', '[esp+14] ecx'),
+    ('wfclobber', 0x6874a, '-', '[esp+14] ebp esi'),
+    ('wffoldreject', 0x68763, '-', '[esp+14] edi esi'),
+    ('wffoldable', 0x687a7, 'r', '[ecx+10] [ecx+28] edx [ecx+2c] [esp+4] [ecx+4]'),
 ]
+WALK_FORWARD_REJECTIONS = {
+    'wfsource_last': 'source candidate flag 0x1000',
+    'wfclobber': 'source lifetime interference',
+    'wffoldreject': 'use cannot fold the definition',
+}
+
+
+def forwarding_audit_failed(counts):
+    return any(counts.get(key, 0) for key in (
+        'mismatched_costs', 'unreturned_costs', 'mismatched_scores',
+        'unreturned_cost_checks', 'unpaired_cost_returns', 'unpaired_score_checks',
+        'mismatched_folds', 'unreturned_folds', 'unmeasured_costs',
+        'unmeasured_folds', 'unmeasured_score_returns',
+    ))
 
 
 def walk_forward_gate(flags, register, definition, current_tuple):
@@ -52,9 +70,9 @@ def walk_forward_score(definition_cost, uses, extra_cost, folded_cost):
     return total, total >= s32(folded_cost & 0xffffffff)
 
 
-def walk_forward_definition_cost(size_mode, opcode, base, displacement, index):
-    """Definition-cost routine at RTM 0x107687fc."""
-    if size_mode:
+def walk_forward_definition_cost(speed_mode, opcode, base, displacement, index):
+    """Definition-cost routine at RTM 0x107687fc; 0x107ac0b0 is /Ot."""
+    if speed_mode:
         return 1
     if opcode == 0x14e:
         return 3
@@ -64,6 +82,21 @@ def walk_forward_definition_cost(size_mode, opcode, base, displacement, index):
     else:
         cost = 3 if displacement else 2
     return cost + bool(index)
+
+
+def walk_forward_foldable(flags, operand_28, source_operand, operand_2c, source_count, opcode):
+    """Use-fold predicate at RTM 0x107687a7, including its cold tails.
+
+    Operand names retain their offsets in the use expression. The caller passes
+    the operand it wants replaced and a signed count of the definition's sources.
+    """
+    if flags & 0xf:
+        return False
+    if s32(source_count & 0xffffffff) <= 1:
+        return True
+    if operand_28 == source_operand:
+        return not operand_2c
+    return not operand_28 and opcode != 0x14e
 
 
 HOOKS = [
@@ -366,6 +399,8 @@ def label_id(lb):
 def report(ev, show_refs):
     names = {}; out = []; cls = None; block_refs = []; prefs = []; npass = 0
     definition_costs = []
+    cost_checks = []
+    fold_checks = []
     forwarding = collections.Counter()
     slots = []; walk = []; inl = []; temps = []; xj = []; sched = []; members = []; stk = collections.OrderedDict(); cblocks = {}; busy = collections.defaultdict(lambda: collections.defaultdict(set)); curblk = None; pend = []
     served = []; cur = None
@@ -416,11 +451,30 @@ def report(ev, show_refs):
                        (v[0] or 0, names.get(v[1], hex(v[1] or 0))))
         elif name == 'wfcost':
             forwarding['cost_calls'] += 1
+            cost_checks.append(dict(expected=None))
             out.append('  walk forwarding cost check tuple %x destination %s' %
                        (v[0] or 0, names.get(v[1], hex(v[1] or 0))))
         elif name == 'wfcost.ret':
+            check = cost_checks.pop() if cost_checks else None
+            if check is None:
+                forwarding['unpaired_cost_returns'] += 1
+            elif check['expected'] is None or v[0] is None:
+                forwarding['unmeasured_score_returns'] += 1
+            else:
+                forwarding['compared_scores'] += 1
+                forwarding['mismatched_scores'] += int(check['expected']) != v[0]
             out.append('  walk forwarding cost result: %s' %
                        ('unreadable' if v[0] is None else 'accepted' if v[0] else 'rejected'))
+        elif name in WALK_FORWARD_REJECTIONS:
+            reason = WALK_FORWARD_REJECTIONS[name]
+            forwarding['early_cost_rejections'] += 1
+            forwarding[reason] += 1
+            if cost_checks:
+                cost_checks[-1]['expected'] = False
+            else:
+                forwarding['unpaired_score_checks'] += 1
+            out.append('  walk forwarding cost early rejection: %s (destination %s)' %
+                       (reason, names.get(v[0], hex(v[0] or 0))))
         elif name == 'wfdefinition':
             forwarding['definition_calls'] += 1
             definition_costs.append(None if None in v else walk_forward_definition_cost(*v))
@@ -433,12 +487,29 @@ def report(ev, show_refs):
                 forwarding['mismatched_costs'] += predicted != v[0]
             out.append('  walk forwarding definition cost: observed %s, predicted %s' %
                        (v[0], predicted))
+        elif name == 'wffoldable':
+            forwarding['fold_calls'] += 1
+            fold_checks.append(None if None in v else walk_forward_foldable(*v))
+        elif name == 'wffoldable.ret':
+            predicted = fold_checks.pop() if fold_checks else None
+            if predicted is None or v[0] is None:
+                forwarding['unmeasured_folds'] += 1
+            else:
+                forwarding['compared_folds'] += 1
+                forwarding['mismatched_folds'] += int(predicted) != v[0]
+            out.append('  walk forwarding use fold: observed %s, predicted %s' %
+                       (v[0], None if predicted is None else int(predicted)))
         elif name == 'wfscore':
             definition_cost, uses, extra_cost, folded_cost, destination, current_tuple = v
             if None in (definition_cost, uses, extra_cost, folded_cost):
                 out.append('  walk forwarding cost arithmetic unreadable')
             else:
                 total, accepted = walk_forward_score(definition_cost, uses, extra_cost, folded_cost)
+                if cost_checks:
+                    cost_checks[-1]['expected'] = accepted
+                else:
+                    forwarding['unpaired_score_checks'] += 1
+                forwarding['arithmetic_checks'] += 1
                 out.append('  walk forwarding cost tuple %x: %d * %d + %d = %d versus %d, %s' %
                            (current_tuple or 0, definition_cost, uses, extra_cost, total,
                             s32(folded_cost), 'accepted' if accepted else 'rejected'))
@@ -646,6 +717,8 @@ def report(ev, show_refs):
                 stream += out[sv['line0']:end]
     stream += sec.get('temps', []) + sec.get('stk', []) + sec.get('weights', []) + sec.get('slots', []) + sec.get('xj', []) + sec.get('ids', []) + sec.get('xjd', []) + sec.get('place', []) + sec.get('issue', [])
     forwarding['unreturned_costs'] = len(definition_costs)
+    forwarding['unreturned_cost_checks'] = len(cost_checks)
+    forwarding['unreturned_folds'] = len(fold_checks)
     report.forwarding = dict(forwarding)
     report.stream = stream; report.served = served; report.slots = sec.get('slots', []); report.names = names
     return '\n'.join(out)
@@ -1427,4 +1500,4 @@ if __name__ == '__main__':
         print('walk forwarding coverage: ' + json.dumps(counts, sort_keys=True))
         if not counts.get('compared_costs'):
             print('No definition-cost comparison was exercised.')
-        sys.exit(1 if counts.get('mismatched_costs') or counts.get('unreturned_costs') else 0)
+        sys.exit(int(forwarding_audit_failed(counts)))

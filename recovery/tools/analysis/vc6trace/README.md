@@ -59,16 +59,39 @@ before this arithmetic hook. The helper `walk_forward_score` reproduces this
 final comparison from captured terms. Deriving those terms from arbitrary
 expressions still needs calibration.
 
-`walk_forward_definition_cost` models the definition-cost routine's size mode,
-special opcode, base, signed displacement, and index cases. The trace compares
-its prediction with the runtime return whenever that routine executes. The
+`walk_forward_definition_cost` models the definition-cost routine's `/Ot` mode,
+special opcode, base, signed displacement, and index cases. `/Ot` sets the
+compiler global at `0x107ac0b0` and gives a constant definition cost of one.
+The trace compares its prediction with the runtime return whenever that routine executes. The
 signed displacement boundaries and special cases have synthetic test controls.
-Successful forwarding has not yet been reproduced by the supplied probe.
+Successful forwarding has not yet been reproduced by the supplied probe. The
+current project compile of `setup_player` provides a larger positive-path diagnostic:
+
+```sh
+VC6TRACE_LANE=7 uv run python recovery/tools/analysis/vc6trace/vc6trace.py \
+  "$S" src/setup.cpp 0x005B0E00 --walk-forward
+```
+
+`walk_forward_foldable` models the use-fold predicate at `0x107687a7`, including
+its cold tails. It checks the use expression's low flag nibble, operand slots
+at `+0x28` and `+0x2c`, signed definition-source count, and special opcode.
+Each runtime return is compared with the prediction. Early cost rejections are
+classified as a source candidate flag, source lifetime interference, or an
+illegal use fold. The final arithmetic prediction and these early rejections
+are checked against the cost routine's return.
+The cost routine also serves the defer precheck, so its call count can exceed
+the number of copies collected by the range walk.
+
+The saved allocator statement snapshots omit these use-expression slots.
+This diagnostic does not enable `STEP2_WALKFWD`; applying the predicate in
+that replay requires capturing the slots at the relevant allocation pass.
 
 The command ends with coverage counts for collection checks, collected copies,
-applied transformations, and definition-cost comparisons. It explicitly reports
-when no definition-cost comparison ran. An observed definition cost that differs
-from the model, or a cost call with a missing return, makes the command exit 1.
+applied transformations, definition-cost and use-fold comparisons, and cost-return
+comparisons. It explicitly reports when no definition-cost comparison ran.
+A predicted definition cost, use-fold decision, or final result that disagrees
+with the compiler makes the command exit 1. Unreadable comparisons, unpaired
+cost scores/returns, and cost or fold calls with missing returns also fail.
 Exit 0 alone establishes neither positive-path coverage nor complete forwarding
 model accuracy. Inspect the coverage counts.
 
