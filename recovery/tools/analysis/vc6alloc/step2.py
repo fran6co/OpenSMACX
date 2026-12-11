@@ -1237,8 +1237,20 @@ class Step2(Predict):
             if c == w or c in self.decided or '#' not in c or is_cut(c) or c.startswith('const ') or c.startswith('?'): continue
             observed_flags = [f for q, f in self.pf.get(c, ()) if q <= p]
             # The range walk rejects flag 0x400 before collecting a copy.
-            # A later observation cannot establish this gate at an earlier pass.
-            if observed_flags and observed_flags[-1] & 0x400:
+            # Weight-pass observations precede every serve and also cover
+            # candidates that are never picked. A later pick cannot establish
+            # this collection gate at pass entry.
+            entries = self.s2.get('entry_flags', {})
+            if entries:
+                # Retained candidates need not be reweighted in later passes.
+                # A previous pass's pick is later than that pass's entry;
+                # current-pass picks can still be in the model's future.
+                known = [(q, 0, flags[c]) for q, flags in entries.items() if q <= p and c in flags]
+                known += [(q, 1, f) for q, f in self.pf.get(c, ()) if q < p]
+                collection_flags = max(known, key=lambda x: (x[0], x[1]))[2] if known else None
+            else:
+                collection_flags = observed_flags[-1] if observed_flags else None
+            if collection_flags is not None and collection_flags & 0x400:
                 continue
             fl = observed_flags or [f for q, f in self.pf.get(c, ())]
             if fl and fl[-1] & 0x1000000: continue

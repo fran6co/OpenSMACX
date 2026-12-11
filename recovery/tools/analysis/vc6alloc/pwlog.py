@@ -153,11 +153,22 @@ def parse(log):
     names = {}; serves = []; cur = None; blk = None; pwc = None; bnum = {}
     nl = len(NODE) * NN; nm = len(MEMORY_FIELDS) * NN
     live = []; curp = None; m1 = None; memory_capture = False; forwarding = []; forwarding_context = []
+    entry_flags = {}; entry_open = False
+    flag_offsets = dict(refd=3, refs=3, upd=2, updl=2, thru=1, ins=1)
     for name, v in T.parse(log):
         if name.startswith('wf'):
             forwarding.append((name, v))
             forwarding_context.append(dict(npass=len(live), serve=len(serves) - 1))
         if name == 'new': T.newgen(v, names)
+        if name == 'class':
+            entry_open = True
+            entry_flags[len(live) + 1] = {}
+        elif name == 'pick':
+            entry_open = False
+        if entry_open and name in flag_offsets:
+            candidate = T.Cand(v[flag_offsets[name]:])
+            if candidate.ptr is not None and candidate.num is not None:
+                entry_flags[len(live)][T.label(candidate, names)] = candidate.flags
         if name == 'class': live.append(collections.defaultdict(lambda: dict(live=set(), livein=set())))
         elif name == 'blk' and live: curp = v[0]
         elif name in ('upd', 'updl', 'thru') and live:
@@ -209,7 +220,7 @@ def parse(log):
                 elif name in ('pm1', 'pm2', 'pm3', 'pmg', 'pmx', 'pdef', 'pmh', 'pmi'): B['ev'].append((name, v[0]))
                 elif name in ('pm4', 'pm5'): B['ev'].append((name, (v[1] or 0) & 0xffff))
                 elif name == 'pe': B['ev'].append(('end', regs(v[2:6])))
-    result = dict(serves=serves, live=[{lb: dict(d) for lb, d in L.items()} for L in live])
+    result = dict(serves=serves, live=[{lb: dict(d) for lb, d in L.items()} for L in live], entry_flags=entry_flags)
     if memory_capture:
         result['memory_capture'] = 'operand-slots-v1'
         result['forwarding_events'] = forwarding

@@ -102,14 +102,22 @@ def test_snapshot_cache_excludes_an_edge_before_its_recorded_creation(monkeypatc
     assert replay._stm_sources == {10: {"npass": 1, "serve": 0}}
 
 
-@pytest.mark.parametrize("observations,expected", [
-    ([], ["copy#2"]),
-    ([(1, 0x400)], []),
-    ([(2, 0x400)], []),
-    ([(3, 0x400)], ["copy#2"]),
-    ([(1, 0x400), (2, 0)], ["copy#2"]),
+@pytest.mark.parametrize("observations,entry,expected", [
+    ([], {}, ["copy#2"]),
+    ([(1, 0x400)], {}, []),
+    ([(2, 0x400)], {}, []),
+    ([(3, 0x400)], {}, ["copy#2"]),
+    ([(1, 0x400), (2, 0)], {}, ["copy#2"]),
+    ([], {2: {"copy#2": 0x400}}, []),
+    ([], {3: {"copy#2": 0x400}}, ["copy#2"]),
+    ([(1, 0x400)], {2: {"copy#2": 0}}, ["copy#2"]),
+    ([(1, 0x400)], {2: {"copy#2": None}}, ["copy#2"]),
+    ([], {1: {"copy#2": 0x400}}, []),
+    ([(1, 0)], {1: {"copy#2": 0x400}}, ["copy#2"]),
+    ([(1, 0x400)], {1: {"copy#2": 0}}, []),
+    ([(2, 0x400)], {1: {"copy#2": 0}}, ["copy#2"]),
 ])
-def test_forwarding_flag_gate_uses_only_observations_available_at_the_pass(observations, expected):
+def test_forwarding_flag_gate_uses_only_observations_available_at_the_pass(observations, entry, expected):
     import step2
     statement = dict(
         t=123, op=18,
@@ -118,6 +126,7 @@ def test_forwarding_flag_gate_uses_only_observations_available_at_the_pass(obser
     )
     replay = SimpleNamespace(
         alive={"held#1", "copy#2"}, decided=set(),
+        s2=dict(entry_flags=entry),
         pf={"copy#2": observations},
         tuples=lambda web, current_pass: {123},
         _defer_def=lambda web, current_pass: statement,

@@ -104,6 +104,16 @@ This mode does not enable `STEP2_WALKFWD`. Statement snapshots are still taken
 at re-splits, so they can precede a fold check by several allocation passes.
 Their validity at the predicted decision remains a separate obligation.
 
+Step-2 and pwlog captures also save `entry_flags`: candidate flags observed in
+the weighting and insertion tables before the first pick of each allocation
+pass. These include candidates that are never picked. Retained candidates need
+not appear in later weighting tables, so the experimental `0x400` collection gate uses
+the latest available entry observation or a pick from a completed earlier pass.
+It excludes current-pass picks when entry observations are available. Legacy
+captures without this table retain the older pick-only approximation.
+The table can be recovered by reparsing an existing full log with `--reuse`.
+It does not require the optional memory-operand hooks.
+
 The command ends with coverage counts for collection checks, collected copies,
 applied transformations, definition-cost and use-fold comparisons, and cost-return
 comparisons. It explicitly reports when no definition-cost comparison ran.

@@ -97,6 +97,28 @@ def test_reused_capture_must_pass_runtime_calibration(monkeypatch):
         pwlog.validate_memory_capture(result)
 
 
+@pytest.mark.parametrize("event,prefix", [
+    ("refd", [1, 123, 18]), ("refs", [1, 123, 18]),
+    ("upd", [1, 1]), ("updl", [1, 1]), ("thru", [1]), ("ins", [0]),
+])
+def test_entry_flags_cover_unserved_candidates_without_reading_later_serves(monkeypatch, event, prefix):
+    candidate = [10, 4, 5, 6, 7, 0x400, 0, 100, 8, 3, "copy", 9, 0]
+    cleared = list(candidate)
+    cleared[5] = 0
+    held = [20, 4, 5, 6, 7, 0, 0, 200, 8, 3, "held", 10, 0]
+    events = [
+        ("class", [0]), ("blk", [900, 3, 1, 1]),
+        (event, prefix + candidate),
+        ("pick", held), ("ins", [0] + cleared),
+        ("class", [0]), ("ins", [0] + cleared),
+        ("pick", held), ("ins", [0] + candidate),
+    ]
+    monkeypatch.setattr(pwlog.T, "parse", lambda path: iter(events))
+    result = pwlog.parse("unused.log")
+    assert result['entry_flags'] == {1: {'copy#9': 0x400}, 2: {'copy#9': 0}}
+    assert all(serve['name'] != 'copy#9' for serve in result['serves'])
+
+
 @pytest.mark.parametrize("extension", [".log", ".log.gz"])
 def test_step2_trace_writes_the_same_pickle_name_for_plain_and_compressed_logs(monkeypatch, tmp_path, extension):
     import pwlog as trace_log
