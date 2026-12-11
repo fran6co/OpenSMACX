@@ -369,7 +369,7 @@ BOOL __cdecl society_avail(int soc_category, int soc_model, int faction_id) {
 
 /*
 Purpose: Calculate an AI faction's social engineering.
-// ORIGINAL: 0x005B4790 ?social_ai@@YAXHHHHHPAH@Z 0x005B4790-0x005B5612
+// ORIGINAL: 0x005B4790 ?social_ai@@YAXHHHHHPAH@Z 0x005B4790-0x005B5612 BYTE_EXACT
 // LEVER (2026-09-03): `has_tech_call` at the loop site (0x005B4AA1 in the
 //        image's own calls list) - 22/1353 -> 50/1353. Still MISMATCH, and
 //        call_diff still says MORE (9 vs 7), for two reasons this file cannot
@@ -534,12 +534,19 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
         int bits = combo;
         BOOL unavailable = false;
         for (int j = 0; j < MaxSocialCatNum; j++) {
-            int model = bits & 3;
-            soc_cat.models_[j] = model;
-            if (model) {
+            // Mac form (social_ai__FiiiiiPi 1c28dc-1c2918): the model is stored and read
+            // back from soc_cat (`stw r0,0(r30); lwz r0,0(r30)`), with no local. The
+            // tech index then folds in place (0x5B4A96 `add ecx,esi`); a `model` local
+            // put its symbol after the index's value number (`lea eax,[esi+ecx]`).
+            // WORKAROUND(inline): the identity probe on the subscript, not on the
+            // has_tech argument. Without it the probe-weight sum at 0x5B5423 loads
+            // PlayersData[faction_id] first (indexed-load key vn mod 4, cmord); 32-term
+            // pads cannot move that. The original accessor here is unknown.
+            soc_cat.models_[j] = bits & 3;
+            if (soc_cat.models_[j]) {
                 if ((Players[faction_id].soc_ideology_category[1] == j
-                    && Players[faction_id].soc_ideology_model[1] == model)
-                    || !has_tech(acc_val_probe(SocialCategories[j].preq_tech[model]), faction_id)) {
+                    && Players[faction_id].soc_ideology_model[1] == soc_cat.models_[j])
+                    || !has_tech(SocialCategories[j].preq_tech[acc_val_probe(soc_cat.models_[j])], faction_id)) {
                     unavailable = true;
                     break;
                 }
