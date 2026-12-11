@@ -59,3 +59,21 @@ def test_domain_audit_preserves_distinct_edge_blocks():
         dict(block=65535, pointer=20, references=1),
         dict(block=65535, pointer=30, references=1),
     ]
+
+
+def test_domain_audit_keeps_later_symptoms_out_of_earlier_pass_counts():
+    events = [
+        (3, "outside-domain", "early", []),
+        (4, "outside-domain", "same", []),
+        (5, "outside-domain", "late", []),
+        (2, "pieces", "unrelated", []),
+    ]
+    report = fidelity.summarize_domain_audit(events, {"npass_trace": 4})
+    assert report["cuts_with_outside_references"] == 3
+    assert report["by_divergence_pass"] == {
+        "earlier_pass": 1, "same_pass": 1, "later_pass": 1,
+    }
+    matched = fidelity.summarize_domain_audit(events, None)
+    assert matched["by_divergence_pass"] == {"no_divergence": 3}
+    unknown = fidelity.summarize_domain_audit(events, {"kind": "piece/extra"})
+    assert unknown["by_divergence_pass"] == {"unknown_pass": 3}

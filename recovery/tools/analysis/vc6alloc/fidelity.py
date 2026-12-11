@@ -59,6 +59,9 @@ domain. JSON includes up to twenty examples per function, with pass, web,
 block number and pointer. Edge blocks can share number 65535, so retain their
 pointers when comparing examples. These findings diagnose snapshot consistency;
 they do not establish which recorded references the compiler should retain.
+Counts distinguish earlier, same, and later passes relative to the first replay
+divergence. A finding in the same pass still requires instruction-order analysis
+before assigning a causal role.
 
 Determinism: the run sets PYTHONHASHSEED=0 (re-exec) so set iteration inside the model is the same every run.
 """
@@ -81,6 +84,25 @@ def load_trace(path):
         return pickle.loads(decoded.stdout)
     with open(path, 'rb') as stream:
         return pickle.load(stream)
+
+
+def summarize_domain_audit(events, first):
+    outside = [event for event in events if event[1] == 'outside-domain']
+    first_pass = first.get('npass_trace') if first else None
+    counts = collections.Counter()
+    for p, _, _, _ in outside:
+        phase = ('no_divergence' if first is None else
+                 'unknown_pass' if first_pass is None else
+                 'earlier_pass' if p < first_pass else
+                 'same_pass' if p == first_pass else 'later_pass')
+        counts[phase] += 1
+    return dict(
+        cuts_with_outside_references=len(outside),
+        first_divergence_pass=first_pass,
+        by_divergence_pass=dict(counts),
+        examples=[dict(npass=p, web=web, excluded=blocks)
+                  for p, _, web, blocks in outside[:20]],
+    )
 
 # name, unit, address, decorated symbol. Chosen to span the non-exact functions the G1 work is about (r87):
 # re-split-heavy large functions, the per-web small ones, and the id-order case.
@@ -337,12 +359,7 @@ def run_one(D, name, show):
              prefix=prefix, first=first, final_ok=ok, final_n=ok + bad + miss, final_bad=bad, final_miss=miss,
              secs=round(time.time() - t0, 1))
     if os.environ.get('STEP2_DOMAIN_AUDIT', '0') == '1':
-        outside = [event for event in M.events if event[1] == 'outside-domain']
-        r['domain_audit'] = dict(
-            cuts_with_outside_references=len(outside),
-            examples=[dict(npass=p, web=web, excluded=blocks)
-                      for p, _, web, blocks in outside[:20]],
-        )
+        r['domain_audit'] = summarize_domain_audit(M.events, first)
     if show:
         r['window'] = []
         for j in range(max(0, prefix - 2), min(max(len(st), len(S)), prefix + show)):
@@ -405,6 +422,8 @@ def cmd_run(a):
         if 'domain_audit' in r:
             print('      %d piece-building calls have references outside the recorded block domain' %
                   r['domain_audit']['cuts_with_outside_references'])
+            print('      timing against first divergent pass: ' +
+                  json.dumps(r['domain_audit']['by_divergence_pass'], sort_keys=True))
     print()
     print('COMPLETE %d/%d suite functions fully predicted   SUITE %d/%d final (%.4f)' % (
         complete, len(sres), s_ok, s_n, s_ok / s_n if s_n else 0))
