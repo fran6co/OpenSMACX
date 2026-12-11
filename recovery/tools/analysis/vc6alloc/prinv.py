@@ -99,8 +99,11 @@ class Pass:
         self.lines = {}
         self.cands = {}
         self.defs = collections.defaultdict(dict)   # label -> {num: (direct defs, copy defs)}
-        for b in self.blocks:
-            n = b['num']
+        for i, b in enumerate(self.blocks):
+            # (em r59) the unnumbered blocks all carry num 65535: keyed by num they overwrote each other's n_b/f
+            # and pooled their references, which mis-weighed every piece live through them (12 of 279 served
+            # pieces off, up to 119). Each gets its own key past the numbered range.
+            n = b['num'] if b['num'] != 65535 else 100000 + i
             self.nb[n] = b['nb']; self.f[n] = b['factor']
             self.cands[n] = {l for l, rs in b['refs'].items() if any(r[2] not in PEN for r in rs)}
             self.lines[n] = sorted({r[3] for rs in b['refs'].values() for r in rs if len(r) > 3 and r[3] is not None})
