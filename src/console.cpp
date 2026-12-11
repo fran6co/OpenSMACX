@@ -6049,9 +6049,15 @@ int Console::on_key_click(int a1, int a2) {
                 say_num(static_cast<int>(Bases[enum_id].spec[1]));
                 says(" Spec 1");
                 report_log.say(StringTemp, 0, 0, 0, 0);
+                // WORKAROUND(decl): a named pointer to the facility bytes, so the load's address is
+                // symbol + symbol: built is numbered before facility and sorts second, giving the image's
+                // `mov al,[edi+esi+0x8c]` (0x519B9A, index first). Indexing Bases[enum_id] directly
+                // leaves the hoisted tree temporary first (`[esi+edi+0x8c]`). The Mac twin (0xAA64C)
+                // strength-reduces both loops to pointers, so it does not show the PC spelling.
+                const uint8_t *built = Bases[enum_id].facilities_built;
                 for (int facility = 0; facility < 9; ++facility) {
                     ::clear();
-                    say_num(Bases[enum_id].facilities_built[facility]);
+                    say_num(built[facility]);
                     says(" Fac");
                     say_num(facility);
                     report_log.say(StringTemp, 0, 0, 0, 0);
@@ -6647,7 +6653,7 @@ void Console::menu_proc(int command) {
                 return;
             }
         }
-// RECOVERY_LITERAL: v1 0x0068AD54 0x0068AD5F $SG64890 0x0051BC70
+// RECOVERY_LITERAL: v1 0x0068AD54 0x0068AD5F $SG64891 0x0051BC70
         log_say_hex("Menu Event", command, 0, 0);
     }
 
@@ -6716,7 +6722,7 @@ void Console::menu_proc(int command) {
         if (edit_lock() == 0) {
             set_move(0);
         } else {
-// RECOVERY_LITERAL: v1 0x0068AD70 0x0068AD7A $SG64934 0x0051BC70
+// RECOVERY_LITERAL: v1 0x0068AD70 0x0068AD7A $SG64935 0x0051BC70
             NetMsgPrimary.pop("PROTECTED", 5000, 0, nullptr);
         }
         break;
@@ -6794,7 +6800,7 @@ void Console::menu_proc(int command) {
     case 0x313:
         // Separate "PROTECTED" literal from case 0x200's (0x68AD7C vs 0x68AD70).
         if (edit_lock() != 0) {
-// RECOVERY_LITERAL: v1 0x0068AD7C 0x0068AD86 $SG64981 0x0051BC70
+// RECOVERY_LITERAL: v1 0x0068AD7C 0x0068AD86 $SG64982 0x0051BC70
             NetMsgPrimary.pop("PROTECTED", 5000, 0, nullptr);
         } else {
             activate(ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_],
@@ -6845,7 +6851,7 @@ void Console::menu_proc(int command) {
     case 0x724: TutorialWindow.set_tour_stage(7); TutorialWindow.tour(); break;
     case 0x725: TutorialWindow.set_tour_stage(6); TutorialWindow.tour(); break;
     case 0x800: chat(0); break;
-// RECOVERY_LITERAL: v1 0x0068AD60 0x0068AD6E $SG65022 0x0051BC70
+// RECOVERY_LITERAL: v1 0x0068AD60 0x0068AD6E $SG65023 0x0051BC70
     case 0x801: X_pop("VOICEOVERDATA", &pop_wait); break;
     case 0x802: MultiWindow.on_button_clicked(2); break;
     case 0x803: custom_my_faction(); break;
