@@ -127,6 +127,17 @@ of RTM `0x10715308`, not its separate two-reference folding path. A native
 The wider replay still has unresolved piece, cut, register and pass boundaries;
 this control does not establish complete allocator fidelity.
 
+The weighting-entry hook also records its caller RVA (RTM and SP3). Structured
+tracecorpus output retains every epoch in `weight_passes`, including epochs with
+no picks: register class, caller, first serve index, serve count and re-split
+count. Older logs and the VC5 mapping report an unknown caller. Fidelity's
+`pass/index` diagnostic includes intervening empty epochs without renumbering
+them away. In a current `control_turn` trace, integer pass 2 has zero picks and
+one re-split, between the first 31 picks and the next pick in pass 3. Its caller
+is the allocator rebuild path (RTM return RVA `0x2081f`), not initial weighting
+(`0x206ed`). Modeling that additional cut is still required; equal registers
+across the gap do not make the replay complete.
+
 The command ends with coverage counts for collection checks, collected copies,
 applied transformations, definition-cost and use-fold comparisons, and cost-return
 comparisons. It explicitly reports when no definition-cost comparison ran.

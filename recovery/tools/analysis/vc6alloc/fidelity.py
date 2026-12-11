@@ -294,6 +294,13 @@ def classify(tr, st, made, k):
         return d
     if o['npass'] != t['npass']:
         d['kind'] = 'pass/index'
+        # Empty weighting passes are real compiler epochs, not serving passes
+        # to renumber away. Preserve their caller when diagnosing the gap.
+        previous_pass = S[k - 1]['npass'] if k else 0
+        between = [q for q in tr.get('weight_passes', ())
+                   if previous_pass < q['npass'] < t['npass'] and q['serves'] == 0]
+        if between:
+            d['empty_weight_passes'] = between
         return d
     if same:
         if t['reg'] is None: d['kind'] = 'reg/extra'

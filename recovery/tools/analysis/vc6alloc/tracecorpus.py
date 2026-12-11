@@ -2,7 +2,7 @@
 """tracecorpus.py SCRATCH [unit ...] --out DIR [--src UNIT=ALT.cpp] [--keep]
 Ground truth for vc6alloc v8: every function of each unit through the traced back end (../vc6trace, build.sh
 first), ONE compile per unit with the hooks active for all functions, parsed into DIR/<unit-with-__>.pkl =
-{decorated name: dict(blocks, served, walk, slots, temps)}:
+{decorated name: dict(blocks, served, walk, slots, temps, weight_passes)}:
 
   blocks  weight pass 1 (and later passes) per block: (pass, number, depth, n_b, {candidate label: [(weight, is
           definition, opcode, source line)]})
@@ -14,6 +14,8 @@ first), ONE compile per unit with the hooks active for all functions, parsed int
   temps   regasg.c: per temporary needing a register (pointer register before, hint, temp id, busy = registers
           another temporary occupies at that moment) and the register
           each received, in the compiler's order
+  weight_passes  every weighting epoch, including those with no picks: class, caller RVA (unknown in older logs
+          and the VC5 mapping), first serve index, serve count and re-split count
 
 Lanes FE_PFX_BASE .. +FE_JOBS-1.  The raw logs are deleted unless --keep."""
 import sys, os, re, json, pickle, argparse, subprocess, collections, struct
@@ -48,6 +50,7 @@ def structured(ev):
     cur = None
     refs = collections.OrderedDict()
     npass = 0
+    weight_passes = []
     marks = collections.defaultdict(set)
     walk = []
     slots = []
@@ -58,6 +61,9 @@ def structured(ev):
         if name == 'new': VT.newgen(v, names)
         if name == 'class':
             npass += 1
+            weight_passes.append(dict(npass=npass, register_class=v[0],
+                                      caller_rva=v[1] if len(v) > 1 else None,
+                                      first_serve=len(served), serves=0, resplits=0))
         elif name in ('refd', 'refs'):
             c = VT.Cand(v[3:16])
             ln = v[16] + 1 if len(v) > 16 and v[16] is not None else None
@@ -90,6 +96,8 @@ def structured(ev):
             if kind in (4, 5) and isinstance(c.name, str) and c.name:
                 cur['kind'] = 'param' if kind == 5 else 'var'
             served.append(cur)
+            if weight_passes:
+                weight_passes[-1]['serves'] += 1
         elif name == 'mark':
             marks[v[0]].add(((v[1] or 0) & 0xffff, v[2], v[3] if len(v) > 3 else None))
         elif name == 'score' and cur:
@@ -117,8 +125,11 @@ def structured(ev):
                     s['reg'] = VT.REGS.get(v[2], 'reg%s' % v[2])
                     s['out'] = 'reg'
                     break
-        elif name == 'resplit' and cur:
-            cur['split'] = True
+        elif name == 'resplit':
+            if weight_passes:
+                weight_passes[-1]['resplits'] += 1
+            if cur:
+                cur['split'] = True
         elif name == 'slotsym':
             walk.append((v[1] if isinstance(v[1], str) and v[1] else 'sym%x' % (v[4] or 0), v[2], (v[3] or 0) & 0xff))
         elif name == 'slot':
@@ -153,7 +164,8 @@ def structured(ev):
         # block records (the pseudo blocks numbered 65535 are several; passmodel's region model needs them apart)
         s['mrecs'] = sorted({m[2] for m in marks.get(s['ptr'], ()) if m[2]})
         s['lines'] = clines.get(s['ptr'], [])
-    return dict(blocks=blocks, served=served, walk=walk, slots=slots, temps=temps)
+    return dict(blocks=blocks, served=served, walk=walk, slots=slots, temps=temps,
+                weight_passes=weight_passes)
 
 
 def trace_unit(S, unit, lane, outdir, src=None, keep=False):

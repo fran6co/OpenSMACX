@@ -43,6 +43,34 @@ def test_equal_registers_in_different_passes_are_not_exact():
     assert first['kind'] == 'pass/index'
 
 
+def test_empty_weighting_epoch_is_preserved_and_explains_a_pass_gap():
+    import tracecorpus
+    candidate = [1, 8, 2, 2, 0, 0, 0, 123, 1, 13, '', 1, 0]
+    traced = tracecorpus.structured([
+        ('class', [0, 0x206ed]), ('pick', candidate), ('resplit', [100]),
+        ('class', [0, 0x2081f]), ('resplit', [200]),
+        ('class', [0, 0x2081f]), ('pick', candidate),
+    ])
+    assert traced['weight_passes'] == [
+        dict(npass=1, register_class=0, caller_rva=0x206ed, first_serve=0, serves=1, resplits=1),
+        dict(npass=2, register_class=0, caller_rva=0x2081f, first_serve=1, serves=0, resplits=1),
+        dict(npass=3, register_class=0, caller_rva=0x2081f, first_serve=1, serves=1, resplits=0),
+    ]
+    model = [dict(row) for row in traced['served']]
+    model[1]['npass'] = 2
+    prefix, first = fidelity.compare_serves(traced, model, {})
+    assert prefix == 1
+    assert first['kind'] == 'pass/index'
+    assert first['empty_weight_passes'] == [traced['weight_passes'][1]]
+
+
+def test_legacy_weighting_epoch_has_no_fabricated_caller():
+    import tracecorpus
+    traced = tracecorpus.structured([('class', [0]), ('class', [1])])
+    assert [q['caller_rva'] for q in traced['weight_passes']] == [None, None]
+    assert [q['serves'] for q in traced['weight_passes']] == [0, 0]
+
+
 def test_missed_boundary_is_reported_before_later_piece_disagreement():
     traced = [served(split=True), served('tail#2', phase=2)]
     model = [served(), served('other#3')]

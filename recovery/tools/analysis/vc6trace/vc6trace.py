@@ -101,7 +101,7 @@ def walk_forward_foldable(flags, operand_28, source_operand, operand_2c, source_
 
 HOOKS = [
     ('fn',     0x58355, 'g',  '[[eax]+18]:s'),            # function IL read: activate on the name
-    ('class',  0x1431d, '-',  'edx'),                      # weight pass entry, edx = register class
+    ('class',  0x1431d, '-',  'edx [esp]-M'),              # register class, weighting caller RVA
     ('blk',    0x14465, '-',  '[esp+28] [[esp+28]+6c] esi [esp+24]'),   # block end: n_b before the depth factor
     ('refd',   0x1486c, '-',  'eax [esp+14] [[esp+14]+4] ' + cand('esi')),  # reference in a destination list
     ('refs',   0x14ad3, '-',  'edi [esp+14] [[esp+14]+4] ' + cand('esi')),  # reference in a source list
