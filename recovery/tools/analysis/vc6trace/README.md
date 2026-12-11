@@ -33,6 +33,24 @@ proxy has to be rebuilt with `build.sh` after an update.
 
 ## Modes
 
+`--walk-forward` adds VC6 RTM range-walk copy collection diagnostics. It reports
+the candidate flag, assigned-register and defining-tuple gates, the source-list
+self-reference check, collection, and actual application of forwarding. Collection
+can succeed while the later forwarding cost check declines the transformation.
+This trace exposes the conditions that the experimental `STEP2_WALKFWD` replay
+currently approximates.
+
+```sh
+VC6TRACE_LANE=7 uv run python recovery/tools/analysis/vc6trace/vc6trace.py \
+  "$S" --file recovery/tools/analysis/probes/postalloc/walk_forward.cpp \
+  '?copy_probe@@YAHPAHH@Z' --walk-forward
+```
+
+The hook offsets have been inspected for VC6 RTM. This option currently requires
+that back end. Captured compiler output and logs stay in the tracer's scratch directory.
+The supplied probe exercises the candidate-flag rejection gate. A successful
+collection or forwarding path requires another probe.
+
     uv run python vc6trace.py $S <unit> <0xADDR> [--refs]            # the dump
     uv run python vc6trace.py $S <unit> <0xADDR> --diff ALT.cpp [--decisions] [--ndiff N]
     uv run python vc6trace.py $S <unit> <0xADDR> [--src ALT.cpp] --explain

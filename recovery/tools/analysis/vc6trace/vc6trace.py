@@ -21,6 +21,27 @@ MAIN = os.environ.get('OPENSMACX_MAIN', '/home/fran6co/code/OpenSMACX')
 # name -> (rva, flags, expressions). Addresses are relative to the C2.DLL image base (VC6 RTM, 12.00.8168).
 CAND = '[%s+c] [%s+3c] [%s+24] [%s+40] [%s+4] [%s+10] [%s] [[%s]+1c] [[%s]+4] [[[%s]]+18]:s [%s+1c] [[[%s]+28]+18]'
 def cand(r): return r + ' ' + CAND.replace('%s', r)
+WALK_FORWARD_HOOKS = [
+    ('wfcheck', 0x16019, '-', 'eax ebx [eax+4] [eax+10] [eax+38]'),
+    ('wfself', 0x1603e, '-', 'ebx eax'),
+    ('wfcollect', 0x1604b, '-', 'ebx [[ebx+1c]+18]'),
+    ('wfforward', 0x68535, '-', 'esi edi'),
+]
+
+
+def walk_forward_gate(flags, register, definition, current_tuple):
+    """Collection gates before the compiler checks the source operand list."""
+    if None in (flags, register, definition, current_tuple):
+        return 'unreadable'
+    if flags & 0x400:
+        return 'candidate flag 0x400'
+    if register:
+        return 'destination already assigned'
+    if definition != current_tuple:
+        return 'another defining tuple'
+    return 'check source operand list'
+
+
 HOOKS = [
     ('fn',     0x58355, 'g',  '[[eax]+18]:s'),            # function IL read: activate on the name
     ('class',  0x1431d, '-',  'edx'),                      # weight pass entry, edx = register class
@@ -349,6 +370,20 @@ def report(ev, show_refs):
             c = Cand(v[1:]); label(c, names)
         elif name == 'pick':
             c = Cand(v); cur = dict(c=c, name=label(c, names), out='?', cls=cls, npass=npass); served.append(cur)
+        elif name == 'wfcheck':
+            destination, current_tuple, flags, register, definition = v
+            reason = walk_forward_gate(flags, register, definition, current_tuple)
+            out.append('  walk forwarding candidate %s tuple %x: %s' %
+                       (names.get(destination, hex(destination or 0)), current_tuple or 0, reason))
+        elif name == 'wfself':
+            out.append('  walk forwarding tuple %x: %s' %
+                       (v[0] or 0, 'destination also read' if v[1] else 'source check passed'))
+        elif name == 'wfcollect':
+            out.append('  walk forwarding collected tuple %x destination %s' %
+                       (v[0] or 0, names.get(v[1], hex(v[1] or 0))))
+        elif name == 'wfforward':
+            out.append('  walk forwarding applied tuple %x destination %s' %
+                       (v[0] or 0, names.get(v[1], hex(v[1] or 0))))
         elif name == 'pref':
             def side(p, k, n): return names.get(p, 'cand#%x' % (n or 0)) if (k or 0) & 0xff == 2 else REGS.get(n, 'reg%s' % n)
             prefs.append('%s ~ %s' % (side(v[0], v[1], v[2]), side(v[3], v[4], v[5])))
@@ -1267,6 +1302,10 @@ def run_trace(a, S, work, srcpath, tag, extra):
         if not os.path.exists(TS + '/vc5t/BIN/C2REAL.EXE'):
             sys.exit('VC5 unit: build the traced VC5 SP3 copy first: mkdir -p %s/src5/BIN && cp ~/opt/vc5/SP3BIN/* %s/src5/BIN/ && '
                      'VC5_SRC=%s/src5 ../vc5trace/build.sh %s <lane>' % (TS, TS, TS, TS))
+    if getattr(a, 'walk_forward', False):
+        if build != 'rtm':
+            sys.exit('--walk-forward currently requires the VC6 RTM back end')
+        extra = [*extra, *WALK_FORWARD_HOOKS]
     run_trace.build = build
     SP3_RET.clear(); SP3_RET.update(SP3_RETS if build == 'sp3' else {})
     cfg = '%s/%s.cfg' % (work, tag); log = '%s/%s.log' % (work, tag)
@@ -1305,6 +1344,8 @@ if __name__ == '__main__':
     ap.add_argument('--refs', action='store_true'); ap.add_argument('--tag'); ap.add_argument('--hook', action='append', default=[], help='extra hook "name rva flags exprs"')
     ap.add_argument('--diff', metavar='ALT', help='trace ALT too and print the first decisions that differ (A = --src or the unit, B = ALT)'); ap.add_argument('--ndiff', type=int, default=3); ap.add_argument('--decisions', action='store_true', help='with --diff: compare outcomes only (served candidates, temporaries, slots, merges, inlines), not the weight arithmetic')
     ap.add_argument('--explain', action='store_true', help='compare with the image through fe and explain the first register disagreement')
+    ap.add_argument('--walk-forward', action='store_true',
+                    help='trace copy collection gates and applied forwarding in VC6 RTM')
     a = ap.parse_args(); S = os.path.abspath(a.scratch); work = S + '/trace'; os.makedirs(work, exist_ok=True)
     extra = []
     for h in a.hook:
