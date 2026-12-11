@@ -1,0 +1,47 @@
+"""Saved allocator traces must retain requested replay coverage."""
+
+import importlib.util
+import json
+from pathlib import Path
+import pickle
+import shutil
+import subprocess
+import sys
+
+import pytest
+
+
+SCRIPT = Path(__file__).resolve().parents[1] / "tools/analysis/vc6alloc/fidelity.py"
+spec = importlib.util.spec_from_file_location("allocator_fidelity", SCRIPT)
+fidelity = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(fidelity)
+
+
+def test_compressed_trace_loads_and_plain_trace_has_precedence(tmp_path):
+    executable = shutil.which("zstd")
+    if executable is None:
+        pytest.skip("zstd is required for retained compressed traces")
+    path = tmp_path / "trace.pkl"
+    compressed = subprocess.run(
+        [executable, "-c"], input=pickle.dumps({"saved": 1}),
+        check=True, capture_output=True,
+    )
+    Path(str(path) + ".zst").write_bytes(compressed.stdout)
+    assert fidelity.load_trace(str(path)) == {"saved": 1}
+    path.write_bytes(pickle.dumps({"saved": 2}))
+    assert fidelity.load_trace(str(path)) == {"saved": 2}
+
+
+def test_requested_missing_trace_stays_in_report_and_fails(tmp_path):
+    report = tmp_path / "report.json"
+    run = subprocess.run(
+        [sys.executable, str(SCRIPT), "run", str(tmp_path),
+         "--only", "tour", "--jobs", "2", "--json", str(report)],
+        capture_output=True, text=True,
+    )
+    assert run.returncode == 1, run.stderr
+    result = json.loads(report.read_text())
+    assert (result["requested"], result["replayed"], result["errors"]) == (1, 0, 1)
+    row, = result["functions"]
+    assert row["name"] == "tour"
+    assert "trace loading:" in row["error"]

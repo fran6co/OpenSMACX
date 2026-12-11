@@ -49,11 +49,31 @@ partition step, which drops a wide join's later edges (tour b299): retrace such 
     uv run python fidelity.py adopt DIR NAME S2.pkl [--tc UNIT.pkl]        take a trace made by hand (same tree)
     uv run python fidelity.py diff A.json B.json                           per-function change between two runs
 
+Saved run inputs may be plain .pkl or .pkl.zst (zstd executable required).
+An available plain trace takes precedence. Missing requested traces remain error
+rows in the report. Trace loading or replay errors make run exit 1.
+
 Determinism: the run sets PYTHONHASHSEED=0 (re-exec) so set iteration inside the model is the same every run.
 """
 import sys, os, json, pickle, argparse, collections, subprocess, time
 H = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, H)
+
+
+def trace_path(path):
+    if os.path.isfile(path):
+        return path
+    compressed = path + '.zst'
+    return compressed if os.path.isfile(compressed) else path
+
+
+def load_trace(path):
+    path = trace_path(path)
+    if path.endswith('.zst'):
+        decoded = subprocess.run(['zstd', '-dc', '--', path], check=True, capture_output=True)
+        return pickle.loads(decoded.stdout)
+    with open(path, 'rb') as stream:
+        return pickle.load(stream)
 
 # name, unit, address, decorated symbol. Chosen to span the non-exact functions the G1 work is about (r87):
 # re-split-heavy large functions, the per-web small ones, and the id-order case.
@@ -279,8 +299,10 @@ def run_one(D, name, show):
     import step2
     t0 = time.time()
     tp, sp = D + '/fn/%s.tr.pkl' % fname(name), D + '/fn/%s.s2.pkl' % fname(name)
-    if not (os.path.exists(tp) and os.path.exists(sp)): return dict(name=name, error='no traces')
-    tr = pickle.load(open(tp, 'rb')); s2 = pickle.load(open(sp, 'rb'))
+    try:
+        tr, s2 = load_trace(tp), load_trace(sp)
+    except (OSError, ValueError, pickle.UnpicklingError, EOFError, subprocess.CalledProcessError) as error:
+        return dict(name=name, error=f'trace loading: {error}')
     S = tr['served']
     if [s['label'] for s in S] != [s['name'] for s in s2['serves']]:
         return dict(name=name, error='tracecorpus and s2 serves differ (%d / %d): different compiles' % (len(S), len(s2['serves'])))
@@ -333,17 +355,18 @@ def cmd_run(a):
     D = os.path.abspath(a.dir)
     only = a.only.split(',') if a.only else (QUICK if a.quick else [x[0] for x in SUITE] +
             ([x[0] for x in REGRESS] if a.regress or a.with_big else []) + ([x[0] for x in BIG] if a.with_big else []))
-    only = [n for n in only if os.path.exists(D + '/fn/%s.s2.pkl' % fname(n)) or print('no trace:', n)]
     from concurrent.futures import ProcessPoolExecutor
     t0 = time.time()
     # the slow replays first (serves), so the pool's wall time is the slowest one's
     def size(n):
-        try: return os.path.getsize(D + '/fn/%s.s2.pkl' % fname(n))
+        try: return os.path.getsize(trace_path(D + '/fn/%s.s2.pkl' % fname(n)))
         except OSError: return 0
     order = sorted(only, key=lambda n: -size(n))
     with ProcessPoolExecutor(a.jobs) as ex:
         got = dict(zip(order, ex.map(run_one, [D] * len(order), order, [a.show] * len(order))))
     res = [got[n] for n in only]
+    errors = sum('error' in row for row in res)
+    print('COVERAGE %d/%d requested functions replayed; %d errors' % (len(res) - errors, len(only), errors))
     suite = {x[0] for x in SUITE}
     sres = [r for r in res if r['name'] in suite and 'error' not in r]
     complete = sum(1 for r in sres if r.get('final_n') and r['final_ok'] == r['final_n'])
@@ -373,7 +396,9 @@ def cmd_run(a):
     print('first-disagreement kinds:', ', '.join('%s %d (%d serves behind)' % (k, v, lost[k]) for k, v in sorted(kinds.items(), key=lambda kv: (-kv[1], -lost[kv[0]]))))
     if a.json:
         json.dump(dict(complete=complete, suite_ok=s_ok, suite_n=s_n, fidelity=tot_ok / tot_n if tot_n else 0, final_ok=tot_ok, final_n=tot_n, prefix=pre, serves=ns,
+                       requested=len(only), replayed=len(res) - errors, errors=errors,
                        env=a.env or [], kinds=dict(kinds), functions=res), open(a.json, 'w'), indent=1, default=str)
+    return int(not res or errors != 0)
 
 
 def cmd_diff(a):
@@ -400,11 +425,11 @@ def main():
     d = sp.add_parser('diff'); d.add_argument('a'); d.add_argument('b')
     a = ap.parse_args()
     if a.cmd == 'trace': cmd_trace(a)
-    elif a.cmd == 'run': cmd_run(a)
+    elif a.cmd == 'run': return cmd_run(a)
     elif a.cmd == 'diff': cmd_diff(a)
     elif a.cmd == 'adopt': cmd_adopt(a)
     else: ap.print_help()
 
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())
