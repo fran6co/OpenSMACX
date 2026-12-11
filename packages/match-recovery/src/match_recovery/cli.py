@@ -153,9 +153,9 @@ def _slotted(args):
 
     recovery/project.json may declare ``"parallel": {"resources": <pool file>,
     "jobs": N, "environment": {VAR: <checkout-relative path>}}``; the
-    environment entries only fill variables the caller left unset. Without an
-    explicit --jobs, a pool that cannot supply the slots now falls back to one
-    serial job with a note; an explicit request refuses instead.
+    environment entries only fill variables the caller left unset. An explicit
+    pool inherits the configured job count unless --jobs overrides it. Only a
+    fully defaulted request may fall back to serial execution on lease failure.
     """
     from contextlib import ExitStack
     from .resources import resource_environments
@@ -172,7 +172,7 @@ def _slotted(args):
         for name, value in (config.get("environment") or {}).items():
             if not os.environ.get(name):
                 os.environ[name] = str((root / value).resolve())
-    jobs = args.jobs if explicit_jobs else (int(config.get("jobs", 1)) if defaulted else 1)
+    jobs = args.jobs if explicit_jobs else (int(config.get("jobs", 1)) if config is not None else 1)
     if type(jobs) is not int or jobs < 1:
         raise ValueError("--jobs must be a positive integer")
     args.jobs = jobs

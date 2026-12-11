@@ -283,14 +283,19 @@ def _slotted_args(root, jobs=None, resources=None):
                               resource_timeout=0)
 
 
-def test_measurement_commands_default_to_the_project_parallel_pool(pool, monkeypatch):
+@pytest.mark.parametrize("alternate_pool", [False, True])
+def test_measurement_commands_use_the_project_job_count(pool, monkeypatch, alternate_pool):
     root, config = pool
     project = json.loads((root / "recovery/project.json").read_text())
     project["parallel"] = {"resources": "recovery/resources.json", "jobs": 2}
+    resources = None
+    if alternate_pool:
+        resources = Path("recovery/alternate-pool.json")
+        (root / project["parallel"]["resources"]).rename(root / resources)
     (root / "recovery/project.json").write_text(json.dumps(project))
     seen = []
     monkeypatch.setattr(cli, "_dispatch", lambda args: seen.append((args.jobs, getattr(args, "leased_slots", None))) or 0)
-    assert cli._slotted(_slotted_args(root)) == 0
+    assert cli._slotted(_slotted_args(root, resources=resources)) == 0
     jobs, leased = seen[0]
     assert jobs == 2 and [name for name, _ in leased] == ["slot-0", "slot-1"]
     assert len({environment["TEST_COMPILER_SLOT"] for _, environment in leased}) == 2
@@ -309,6 +314,9 @@ def test_default_pool_falls_back_serially_but_an_explicit_request_refuses(pool, 
     assert seen == [(1, None)]
     with pytest.raises(ValueError, match="busy or interrupted"):
         cli._slotted(_slotted_args(root, jobs=2))
+    with pytest.raises(ValueError, match="busy or interrupted"):
+        cli._slotted(_slotted_args(root, resources=Path("recovery/resources.json")))
+    assert seen == [(1, None)]
 
 
 def test_parallel_environment_fills_only_unset_variables(pool, monkeypatch, tmp_path):
