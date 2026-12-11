@@ -14327,3 +14327,23 @@ another reason (an operand order, Z/cmord keys) counts too, which is why time_wa
   The image keeps two edge blocks (0x562B11 `mov edx,[region]; mov ebx,[their_combat]`, and 0x562B5B). The control
   `> 49` (in place of `>= 50`) flips the ids and gives the image layout (fe 474 -> 464), but changes the compare,
   so it is not the fix.
+
+### 5.22 A constant's store weight is re-read at every weighting (gt2 r110)
+
+Extends 5.18 (high, base_build tracecorpus; BACKEND §68.1):
+
+- **The rule.** A constant piece is served exactly when its benefit is > 0. This held for all 568 const serves, with no
+  exception.
+- **The store weight is not fixed when the piece is born.**
+  - A store of the constant weighs 0 while its destination is a register candidate in that pass's table.
+  - It weighs +1 once the destination's pieces have left the table (decided to memory or dropped).
+  - Evidence: 30 base_build stores flip 0 -> 1 at exactly the pass their destination label drops out (t221-235 between
+    passes 28 and 31). Of the 615 const stores with a candidate destination in the table, all but one weigh 0.
+- **Consequence.** The same zero stores make a piece cut early unprofitable and a piece cut late profitable.
+  - base_build L766-769 (`l_68 = 0; l_e4 = 0; l_e8 = 0;` and the for init `l_4c = 0`): cut at pass 31 the piece weighs 0 (only l_4c's store
+    pays, the entry load costs 1) and the zeros are immediates.
+  - Cut after pass 94, by when l_68, l_e4 and l_e8 are decided to memory, the same piece weighs 3 and takes eax, as in the image.
+  - When an image keeps a zero in a register over stores the model calls 0-weight, check when the piece is cut, not
+    the stores.
+- **Tool.** step2 cut pieces used to keep the parent's table weights. `STEP2_REWEIGH=1` (gt2_step2_reweigh.patch)
+  re-weighs a const store to +1 when no live piece defines its destination.

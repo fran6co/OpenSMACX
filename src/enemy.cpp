@@ -315,13 +315,16 @@ void __cdecl enemy_strategy(int faction_id) {
     // remaining priority (0x5642E9).
     int v_3c;
     // [ebp-0x20] WORKAROUND(decl): the nearest-base distance (0x56200E), the region's
-    // base count (0x562A0C) and the best bridgehead score (0x563101).
+    // base count (0x562A0C), the best bridgehead score (0x563101) and the goal pass's
+    // best cost per unit (L1371; own name: smap bijection-off 131 -> 156, sk r117).
     int v_20;
     // Function-scope scratch variables named by their image home (imgmerge.py, par-6):
     // v_2c  [ebp-0x2c] the abstract-map row of the bridgehead search
-    // x_40  [ebp-0x40] the abstract-map column and the assignment pass's unit x.
-    // The census's x and triad and the goal cost are own locals in the same homes; merged,
-    // they left faction_id in edi over the attack-target block (BACKEND 102.39).
+    // x_40  [ebp-0x40] the abstract-map column, the census's unit x (L527) and the
+    // assignment pass's unit x. WORKAROUND(decl) for the census x: its own name moves 22
+    // slot-membership rows (smap bijection-off 109 vs 131, sk r117); merged, only the imul
+    // operand order at 0x56430A/0x564375 changes (BACKEND 102.39 saw faction_id in edi then).
+    // triad and the goal cost stay own locals: folded into v_2c they cost membership.
     int v_2c;
     int x_40;
     int y;
@@ -334,6 +337,10 @@ void __cdecl enemy_strategy(int faction_id) {
     // counters and 0x564041 one home, [ebp-0x34]; separate names cost 28 slot-membership rows
     // (smap bijection-off 184 -> 156, sk r116). The original's name is unknown.
     int retry_id;
+    // WORKAROUND(decl): the census's unit prototype (L534) and the goal pass's (L1401)
+    // are one name; the image packs both in [ebp-0x1c] (smap bijection-off 109 -> 106,
+    // same code with frame offsets masked, sk r117). The original's name is unknown.
+    int proto_v;
     int colony_count = 0;
     int transports = 0;
     int transport_cap = 2;
@@ -524,14 +531,14 @@ void __cdecl enemy_strategy(int faction_id) {
             continue;
         }
 
-        int x = Vehs[veh_id].x;
+        x_40 = Vehs[veh_id].x;  // WORKAROUND(decl): the census x is x_40, see the declaration
         y = Vehs[veh_id].y;
-        region = region_at(x, y);
-        BOOL ocean = is_ocean(x, y);
-        int proto_id = Vehs[veh_id].proto_id;
-        int plan = VehPrototypes[proto_id].plan;
-        int triad = Chassis[VehPrototypes[proto_id].chassis_id].triad;
-        PlayersData[faction_id].proto_id_active[proto_id]++;
+        region = region_at(x_40, y);
+        BOOL ocean = is_ocean(x_40, y);
+        proto_v = Vehs[veh_id].proto_id;
+        int plan = VehPrototypes[proto_v].plan;
+        int triad = Chassis[VehPrototypes[proto_v].chassis_id].triad;
+        PlayersData[faction_id].proto_id_active[proto_v]++;
         if (Vehs[veh_id].year_end_lurking) {
             if (!--Vehs[veh_id].year_end_lurking) {
                 Vehs[veh_id].flags &= 0xFBBF;
@@ -551,10 +558,10 @@ void __cdecl enemy_strategy(int faction_id) {
                 && VehPrototypes[Vehs[veh_id].proto_id].plan != PlayersData[faction_id].region_base_plan[region]
                 && (VehPrototypes[Vehs[veh_id].proto_id].plan != 3 || PlayersData[faction_id].region_base_plan[region] != 8
                     || Vehs[veh_id].order == 2)
-                && (base_who(x, y) < 0 || stack_check(veh_id, 1, faction_id, -1, -1) > 1)
-                && !is_ocean(x, y)
+                && (base_who(x_40, y) < 0 || stack_check(veh_id, 1, faction_id, -1, -1) > 1)
+                && !is_ocean(x_40, y)
                 && PlayersData[faction_id].region_base_plan[region] != 2
-                && !zoc_sea(x, y, faction_id)) {
+                && !zoc_sea(x_40, y, faction_id)) {
                 v_3c = false;
                 uint8_t veh_plan = VehPrototypes[Vehs[veh_id].proto_id].plan;
                 if (veh_plan <= 1) {
@@ -565,7 +572,7 @@ void __cdecl enemy_strategy(int faction_id) {
                             && VehPrototypes[other].plan == VehPrototypes[Vehs[veh_id].proto_id].plan
                             && Chassis[VehPrototypes[other].chassis_id].triad
                                 == Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad
-                            && weap_val(other, faction_id) > weap_val(proto_id, faction_id)) {
+                            && weap_val(other, faction_id) > weap_val(proto_v, faction_id)) {
                             v_3c = true;
                         }
                     }
@@ -580,7 +587,7 @@ void __cdecl enemy_strategy(int faction_id) {
                             && Chassis[VehPrototypes[other].chassis_id].triad
                                 == Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad
                             // BUG(original): arm_val is given prototype ids.
-                            && arm_val(other, faction_id) > arm_val(proto_id, faction_id)) {
+                            && arm_val(other, faction_id) > arm_val(proto_v, faction_id)) {
                             v_3c = true;
                         }
                     }
@@ -597,12 +604,12 @@ void __cdecl enemy_strategy(int faction_id) {
         if (!(self_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)
             && ((GameDataStateStorage.fields_.turn_current_num_ + veh_id) & 3)
             && GameDataStateStorage.fields_.turn_current_num_ > 25
-            && proto_id == BSC_SCOUT_PATROL
+            && proto_v == BSC_SCOUT_PATROL
             && (PlayersData[faction_id].region_base_plan[region] == 7 || Vehs[veh_id].order == 2)
-            && (base_who(x, y) < 0 || stack_check(veh_id, 0xE, faction_id, -1, -1) > 1)
-            && !is_ocean(x, y)
+            && (base_who(x_40, y) < 0 || stack_check(veh_id, 0xE, faction_id, -1, -1) > 1)
+            && !is_ocean(x_40, y)
             && PlayersData[faction_id].region_base_plan[region] != 2
-            && !zoc_sea(x, y, faction_id)
+            && !zoc_sea(x_40, y, faction_id)
             && Vehs[veh_id].move_to_ai_type != '1') {
             kill(veh_id);
             continue;
@@ -612,7 +619,7 @@ void __cdecl enemy_strategy(int faction_id) {
             && Vehs[veh_id].order == 1 && (triad || !ocean)) {
             Vehs[veh_id].order = 0;
         }
-        if (ocean && !triad && base_who(x, y) < 0) {
+        if (ocean && !triad && base_who(x_40, y) < 0) {
             if (stack_check(veh_id, 2, 7, -1, -1)) {
                 if (Vehs[veh_id].order != 1) {
                     sleep(veh_id);
@@ -624,7 +631,7 @@ void __cdecl enemy_strategy(int faction_id) {
                 continue;
             }
         }
-        if (!ocean && triad == TRIAD_SEA && base_who(x, y) < 0) {
+        if (!ocean && triad == TRIAD_SEA && base_who(x_40, y) < 0) {
             if (!(Vehs[veh_id].flags & 0x20)) {
                 veh_kill(veh_id);
             }
@@ -699,7 +706,7 @@ void __cdecl enemy_strategy(int faction_id) {
         } else if (plan == 11) {
             PlayersData[faction_id].region_flags[region] |= 0x1000;
         } else if (plan == 3) {
-            if (base_who(x, y) < 0) {
+            if (base_who(x_40, y) < 0) {
                 PlayersData[faction_id].region_flags[region] |= 0x2000;
             }
         }
@@ -1368,7 +1375,7 @@ void __cdecl enemy_strategy(int faction_id) {
             if (plan == 9 && (Vehs[veh_id].flags & 0x800)) {
                 continue;
             }
-            int best_cost = 99999;
+            v_20 = 99999;  // WORKAROUND(decl): the best cost is v_20, see the declaration
             int best_goal = -1;
             // No `Goal &` reference: the image forms the row as an offset without the
             // table base (0x564051 `lea ebx, [ecx + edx]`, spilled to [ebp-0x5C]) and
@@ -1395,8 +1402,8 @@ void __cdecl enemy_strategy(int faction_id) {
                     i = PlayersData[faction_id].goals[goal_id].y)) {
                     continue;
                 }
-                int proto_id = Vehs[veh_id].proto_id;
-                uint8_t goal_triad = Chassis[VehPrototypes[proto_id].chassis_id].triad;
+                proto_v = Vehs[veh_id].proto_id;
+                uint8_t goal_triad = Chassis[VehPrototypes[proto_v].chassis_id].triad;
                 if (goal_triad == TRIAD_AIR) {
                     continue;
                 }
@@ -1404,7 +1411,7 @@ void __cdecl enemy_strategy(int faction_id) {
                     i) != (goal_triad == TRIAD_SEA)) {
                     continue;
                 }
-                if (VehPrototypes[proto_id].category == 0x15) {
+                if (VehPrototypes[proto_v].category == 0x15) {
                     continue;
                 }
                 if (!plan) {
@@ -1422,7 +1429,7 @@ void __cdecl enemy_strategy(int faction_id) {
                         continue;
                     }
                 } else if (plan == 3) {
-                    if (has_abil(proto_id, ABL_EMPATHIC)) {
+                    if (has_abil(proto_v, ABL_EMPATHIC)) {
                         continue;
                     }
                 }
@@ -1542,8 +1549,8 @@ void __cdecl enemy_strategy(int faction_id) {
                     }
                     cost /= 2;
                 }
-                if (cost / v_3c < best_cost) {
-                    best_cost = cost / v_3c;
+                if (cost / v_3c < v_20) {
+                    v_20 = cost / v_3c;
                     best_goal = goal_id;
                 }
             }

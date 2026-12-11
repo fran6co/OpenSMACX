@@ -2124,8 +2124,24 @@ class Step2(Predict):
         for b in sorted(pc['R']):
             n, f = self.nb_cur.get(b, 1), self.f_cur.get(b, 1); w = 0
             for x in pc['trefs'].get(b, []):
-                ben += x[0] * f
-                if x[2] not in (355, 356): w += x[0]
+                w0 = x[0]
+                if const and x[2] == 1 and w0 == 0 and os.environ.get('STEP2_REWEIGH', '0') == '1':
+                    # gt2 r109: a store of the constant weighs 0 only while its destination is a register candidate
+                    # in the table; VC6 re-weighs it to +1 once the destination's pieces have left it (base_build
+                    # corpus: 30 const stores flip 0 -> 1 exactly when their destination label drops out, e.g. t221-235
+                    # p28 -> p31). The parent's table weight is stale for a later cut: base_build const 0#14f~1 cut at
+                    # 281-283 in pass 95 weighs 3 (l_68/l_e4/l_e8 decided by pass 94) and takes eax as in the image;
+                    # with the parent's weights it weighs 0 and goes to memory
+                    if not hasattr(self, '_tdefs'):
+                        self._tdefs = collections.defaultdict(set)
+                        for bb in self.tr['blocks']:
+                            for l_, rr in bb['refs'].items():
+                                for y in rr:
+                                    if y[1]: self._tdefs[y[3]].add(l_)
+                    al = getattr(self, 'alive', set())
+                    if not any(l_ in al for l_ in self._tdefs.get(x[3], ())): w0 = 1
+                ben += w0 * f
+                if x[2] not in (355, 356): w += w0
             prio += n * f * max(0, w)
         for b in pc['L']:
             if b in pc.get('RL', ()) and os.environ.get('STEP2_RELOADS', '1') == '1': continue   # '+' with weight 0
