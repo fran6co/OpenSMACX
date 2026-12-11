@@ -162,10 +162,8 @@ cover this case.
 and schedules the dependent source's re-split before picking another candidate.
 It covers opcode `0x12`, one destination, and sources represented by the same
 cut's new pieces. In the current `control_turn` trace it predicts the native
-empty pass, extending the canonical prefix from 31 to 71 serves and final
-register agreement from 81/89 to 87/89. With experimental forwarding enabled,
-the other four current controls are unchanged, including setup 291/296.
-The saved 23-function legacy corpus is unchanged at 4001/4277.
+empty pass: RTM `0x1588d` queues `_other` after deleting the sole `tmp7b3`
+definition. This transition requires a rebuild before any further register pick.
 
 This remains off by default. Extended captures enforce native deletion's
 nonzero destination `reference` and matching source/destination allocation
@@ -175,8 +173,7 @@ the same serving sequences and the same replay results with these gates: the
 control temporary has a nonzero binding, while the setup `_rx` definition has
 zero and does not queue its source. Legacy snapshots still use the temporary-kind
 approximation; locals and unknown kinds cannot borrow it. General spill
-rewrites and remaining source cases still need modeling; neither current
-trace is complete with this option.
+rewrites and remaining source cases still need modeling.
 
 Split correspondence prefers a unique complete multiset of `(block, tuple,
 reference kind)` over a block/name fallback with different references. A split
@@ -186,27 +183,34 @@ run shares its block but has different references. The earlier renamed-tuple
 route existed, but its fallback-only placement hid this case. Ambiguous matches,
 earlier candidates and already modeled pieces do not establish a new identity.
 This changes correspondence, not cut geometry or native register outcomes.
-Current experimental control replay reaches prefix 101 and 88/89 final register
-agreement; the remaining miss is `sym164`. The saved 23-function corpus reaches
-4003/4277 (probe gains two assignments); the other four current controls are
-unchanged.
 
 `STEP2_RELOADPIECE=1` retains a single-use run when an existing `0x163` reload
 belongs to its dataflow component. The definition may be in a predecessor block;
 a nearby reload across a split marker is not evidence. This replaces the old
 same-block next-use guess. In current `control_turn`, the reload in b51 defines
 `sym26`'s lone use in b52. Keeping that piece lets the next marker post-pass
-transform `sym26` rather than wrongly cutting the live `sym164` range. With
-forwarding and spill rebuild also enabled, all 89 final native register
-assignments agree and the canonical prefix reaches 135 serves. An extra
-constant piece remains, so the replay is not complete.
+transform `sym26` rather than wrongly cutting the live `sym164` range.
 
-Reload retention remains off by default. With it enabled, the older 23-function
-corpus gives 3951/4277 final agreement, versus 3958/4277 with its previous
-same-block guess (the seven changed assignments are in diplomacy_check after
-its earlier divergence). Neither opt-in result replaces the default corpus's
-4003/4277. These differences remain weighting/spill modeling work; they do not
-justify dropping the reload definition proven by dataflow.
+Reload retention remains off by default: broader weighting/spill approximations
+still produce disagreements when it is enabled. Those disagreements do not
+justify dropping a reload definition proven by dataflow.
+
+A region marker on an existing edge block belongs after its old reloads and
+before the edge jump, not at the top. Otherwise those reloads revive a cut
+value and create false availability through successor blocks. Native flow
+calibration of current `control_turn` identified exactly this error: the model
+gave `const 1` a live end in an edge block where RTM's summary had none, then
+created an extra piece for b110. Correct placement no longer creates that piece;
+the native `0x11a0f` hook confirms its use becomes an immediate instead.
+
+With `STEP2_WALKFWD=1 STEP2_SPILL_REBUILD=1 STEP2_RELOADPIECE=1`, current RTM
+`control_turn` replay agrees on all 200 serves, pass boundaries and 89 final
+register assignments. This is compiler replay, not byte equality against the
+original game. The other current controls remain complete except setup,
+which has 291/296 final agreement and a first sequence divergence at serve 344.
+The saved 23-function corpus with default options has 12 complete replays,
+4003/4277 final agreement and canonical prefix sum 3212; unresolved functions
+and experimental paths still prevent a general allocator fidelity claim.
 
 The command ends with coverage counts for collection checks, collected copies,
 applied transformations, definition-cost and use-fold comparisons, and cost-return

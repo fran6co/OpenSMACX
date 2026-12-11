@@ -1173,7 +1173,15 @@ class Step2(Predict):
                                 for qt in succ.get(pt, ()):
                                     nq = num.get(qt, 65535)
                                     if nq == x[2] or (nq == 65535 and x[2] != 65535 and any(num.get(y) == x[2] for y in succ.get(qt, ()))):
-                                        W(qt).insert(0, dict(t=('R', p, n, x), op=0, b8=0x1b, b9=0, b12=0, mk=None, src=[], dst=[], _c=True))
+                                        if nq == 65535:
+                                            # This is an existing edge block:
+                                            # cut after its old reloads, before
+                                            # the edge jump. A top marker would
+                                            # let those reloads revive the run.
+                                            terminal = next((st for st in reversed(sm.get(qt, ())) if st['b9'] & 1), None)
+                                            mark(qt, terminal['t'] if terminal and terminal['op'] == 0x10 else None, True)
+                                        else:
+                                            W(qt).insert(0, dict(t=('R', p, n, x), op=0, b8=0x1b, b9=0, b12=0, mk=None, src=[], dst=[], _c=True))
                             else:
                                 for qt in byn.get(x[2], ()):
                                     W(qt).insert(0, dict(t=('R', p, n, x), op=0, b8=0x1b, b9=0, b12=0, mk=None, src=[], dst=[], _c=True))
