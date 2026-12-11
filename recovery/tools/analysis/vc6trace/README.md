@@ -82,9 +82,27 @@ are checked against the cost routine's return.
 The cost routine also serves the defer precheck, so its call count can exceed
 the number of copies collected by the range walk.
 
-The saved allocator statement snapshots omit these use-expression slots.
-This diagnostic does not enable `STEP2_WALKFWD`; applying the predicate in
-that replay requires capturing the slots at the relevant allocation pass.
+Legacy allocator statement snapshots omit these use-expression slots. Capture
+them with the optional RTM mode in the existing step-2 tracer:
+
+```sh
+VC6TRACE_STREAM=1 uv run python recovery/tools/analysis/vc6alloc/step2.py \
+  trace 7 src/reports.cpp 0x004A41D0 fold_inputs --memory-operands
+```
+
+Use a fresh tag for the first capture; `--reuse` reparses a saved log.
+Both plain and compressed logs produce `TAG.s2.pkl`. Memory operands retain
+their node identities, flags, opcode, base, displacement, and address slots.
+`memory_complete` is false when a list exceeds the five captured operands or
+an address field is unreadable. Legacy records retain their original format.
+`forwarding_events` and aligned `forwarding_context` entries preserve the
+runtime diagnostics and their allocation pass and serve index. The fold hook
+also records the operand and tuple identity for comparison with snapshots.
+Runtime outcomes are calibration evidence, not replay decisions.
+
+This mode does not enable `STEP2_WALKFWD`. Statement snapshots are still taken
+at re-splits, so they can precede a fold check by several allocation passes.
+Their validity at the predicted decision remains a separate obligation.
 
 The command ends with coverage counts for collection checks, collected copies,
 applied transformations, definition-cost and use-fold comparisons, and cost-return

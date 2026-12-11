@@ -33,7 +33,7 @@ The model's inputs that are still the trace's: the demand-6 tuples (a changed fu
 statement lists and block entry sets of the nearest traced re-split, and old markers. A predicted piece that the trace
 never had carries no old marker.
 """
-import sys, os, collections, pickle, argparse, json
+import sys, os, collections, pickle, argparse, json, re
 H = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, H)
 import passmodel
@@ -3398,8 +3398,11 @@ def cmd_trace(a):
     pwlog.SP3D.update({0x16151: 0x23f49, 0x250d9: 0x40221, 0x2505d: 0x401a5, 0x16494: 0x2428c, 0x164ce: 0x242c6,
                        0x164e0: 0x242d8, 0x8e697: 0x8e877, 0x4d0c5: 0x4c684, 0x4d06a: 0x4c629, 0x11d13: 0x21151,
                        0x11d6a: 0x211a8, 0x24e43: 0x3ff8b})
-    log = pwlog.run(a.lane, a.unit, a.addr, a.tag, a.src, not a.reuse)
-    d = pwlog.parse(log); d['col'] = resplit.collect(log, order=True)
+    log = pwlog.run(a.lane, a.unit, a.addr, a.tag, a.src, not a.reuse, memory=a.memory_operands)
+    d = pwlog.parse(log)
+    if a.memory_operands:
+        pwlog.validate_memory_capture(d)
+    d['col'] = resplit.collect(log, order=True)
     g = []; k = -1; xf = []; pp = []; by = []; names = {}
     # the worklist state step 2 reads at a divergence (g1d r1): each pick's flags [cand+4], each re-split's batch
     # (sx/bt) and the weight passes each web was inserted into the worklist at (0x15922)
@@ -3442,7 +3445,7 @@ def cmd_trace(a):
             c_ = T.Cand(v[3:] if name in ('refd', 'refs') else v[1:] if name == 'ins' else v)
             if c_.num is not None: idlab[c_.num] = names.get(c_.ptr)
     d['gates'] = g; d['xf'] = xf; d['pp'] = pp; d['byte'] = by; d['pflags'] = pf; d['batches'] = bat; d['ins'] = ins; d['edge'] = er; d['rv'] = rv
-    out = log[:-4] + '.s2.pkl'
+    out = re.sub(r'\.log(?:\.gz)?$', '.s2.pkl', log)
     pickle.dump(d, open(out, 'wb'))
     print('%s: %d serves, %d gate records, %d at demand = regs, %d post-pass operand transforms, %d edge reloads, %d revisit edge markers' % (out, len(d['serves']), len(g), sum(1 for x in g if x['demand'] == x['regs']), len(xf), len(er), len(rv)))
 
@@ -3553,6 +3556,8 @@ def main():
     sp = ap.add_subparsers(dest='cmd')
     t = sp.add_parser('trace'); t.add_argument('lane'); t.add_argument('unit'); t.add_argument('addr'); t.add_argument('tag'); t.add_argument('--src')
     t.add_argument('--reuse', action='store_true', help='parse an existing TAG.log again instead of tracing')
+    t.add_argument('--memory-operands', action='store_true',
+                   help='capture RTM memory operand slots and forwarding decisions for fold-model diagnostics')
     c = sp.add_parser('check'); c.add_argument('trace'); c.add_argument('s2'); c.add_argument('--sym')
     c.add_argument('--from', dest='from_', type=int); c.add_argument('--only', type=int); c.add_argument('--show', type=int, default=0)
     c.add_argument('--verbose', action='store_true'); c.add_argument('--traced-carry', action='store_true'); c.add_argument('--no-base', action='store_true')

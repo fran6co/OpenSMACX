@@ -1,0 +1,116 @@
+"""Memory operand snapshots preserve slot identity and report missing evidence."""
+
+import importlib.util
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+
+SCRIPT = Path(__file__).resolve().parents[1] / "tools/analysis/vc6alloc/pwlog.py"
+spec = importlib.util.spec_from_file_location("pwlog_memory", SCRIPT)
+pwlog = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(pwlog)
+
+
+def snapshot(monkeypatch, *, extended=True, tail=0, flags=0x10, displacement=0, trim=0, full=False):
+    # A memory source refers to the second source-list node through slot +0x28.
+    source = [100, 6, flags, 4, 0, 0, 0, 0, 0, 0, 0]
+    source += [200, 1, 0x20, 4, 5, 2, 1, 0, 7, 0, 0]
+    source += ([210, 1, 0x20, 4, 5, 2, 1, 0, 7, 0, 0] * 3 if full
+               else [0] * (3 * len(pwlog.NODE)))
+    destination = [300, 6, 0x13, 4, 0, 0, 0, 0, 0, 0, 0]
+    destination += [0] * (4 * len(pwlog.NODE))
+    values = [123, 18, 0, 0] + [0] * 8 + source + destination
+    if extended:
+        values += [tail, 0]
+        values += [0x14c, 0, displacement, 200, 0] + [0] * 20
+        values += [0x14d, 456, 8, 400, 500] + [0] * 20
+    if trim:
+        values = values[:-trim]
+    block = [0] * 29
+    block[1], block[8] = 900, 3
+    events = [
+        ("pick", [1, 0, 1, 1, 1, 0, 0, 1, 7, 2, "probe", 9, 0]),
+        ("sb", block),
+        ("stm" if extended else "st", values),
+    ]
+    monkeypatch.setattr(pwlog.T, "parse", lambda path: iter(events))
+    result = pwlog.parse("unused.log")
+    statement, = result["serves"][0]["stm"][3, 900]
+    return result, statement
+
+
+def test_extended_snapshot_preserves_source_and_destination_operand_slots(monkeypatch):
+    result, statement = snapshot(monkeypatch)
+    assert result["memory_capture"] == "operand-slots-v1"
+    assert statement["memory_complete"] is True
+    source, candidate = statement["src"]
+    assert source["memory"] == dict(
+        opcode=0x14c, base=0, displacement=0, operand_28=200, operand_2c=0, flags=0x10,
+    )
+    assert source["memory"]["operand_28"] == candidate["node"]
+    destination, = statement["dst"]
+    assert destination["node"] == 300
+    assert destination["memory"] == dict(
+        opcode=0x14d, base=456, displacement=8, operand_28=400, operand_2c=500, flags=0x13,
+    )
+
+
+def test_legacy_snapshot_does_not_invent_memory_layout(monkeypatch):
+    result, statement = snapshot(monkeypatch, extended=False)
+    assert "memory_capture" not in result
+    assert "memory_complete" not in statement
+    assert all("memory" not in operand for operand in statement["src"] + statement["dst"])
+
+
+@pytest.mark.parametrize("missing", [dict(tail=600, full=True), dict(tail=None, full=True),
+                                    dict(flags=None), dict(displacement=None)])
+def test_truncated_lists_and_unreadable_fields_keep_memory_snapshot_incomplete(monkeypatch, missing):
+    _, statement = snapshot(monkeypatch, **missing)
+    assert statement["memory_complete"] is False
+
+
+def test_short_null_terminated_list_is_complete_when_deeper_pointer_reads_are_unreadable(monkeypatch):
+    _, statement = snapshot(monkeypatch, tail=None)
+    assert statement["memory_complete"] is True
+
+
+def test_truncated_extended_payload_cannot_be_read_as_a_legacy_snapshot(monkeypatch):
+    with pytest.raises(ValueError, match="incomplete memory statement snapshot"):
+        snapshot(monkeypatch, trim=1)
+
+
+def test_requesting_memory_capture_refuses_a_legacy_log(monkeypatch):
+    result, _ = snapshot(monkeypatch, extended=False)
+    with pytest.raises(ValueError, match="no memory operand snapshots"):
+        pwlog.validate_memory_capture(result)
+
+
+def test_reused_capture_must_pass_runtime_calibration(monkeypatch):
+    result, _ = snapshot(monkeypatch)
+    result['forwarding_events'] = [
+        ('wffoldable', [0x13, 100, 100, 0, 1, 0x14c]),
+        ('wffoldable.ret', [1]),
+    ]
+    with pytest.raises(ValueError, match="forwarding runtime calibration failed"):
+        pwlog.validate_memory_capture(result)
+
+
+@pytest.mark.parametrize("extension", [".log", ".log.gz"])
+def test_step2_trace_writes_the_same_pickle_name_for_plain_and_compressed_logs(monkeypatch, tmp_path, extension):
+    import pwlog as trace_log
+    import resplit
+    import step2
+    log = tmp_path / ("probe" + extension)
+    monkeypatch.setattr(trace_log, "HOOKS", list(trace_log.HOOKS))
+    monkeypatch.setattr(trace_log, "SP3D", dict(trace_log.SP3D))
+    monkeypatch.setattr(trace_log, "run", lambda *args, **kwargs: str(log))
+    monkeypatch.setattr(trace_log, "parse", lambda path: dict(serves=[], live=[]))
+    monkeypatch.setattr(trace_log.T, "parse", lambda path: [])
+    monkeypatch.setattr(resplit, "collect", lambda *args, **kwargs: ([], []))
+    args = SimpleNamespace(lane="7", unit="probe.cpp", addr="0", tag="probe", src=None,
+                           reuse=True, memory_operands=False)
+    step2.cmd_trace(args)
+    assert (tmp_path / "probe.s2.pkl").is_file()
+    assert not (tmp_path / "probe.lo.s2.pkl").exists()

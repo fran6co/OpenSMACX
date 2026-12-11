@@ -134,6 +134,15 @@ def test_use_fold_audit_checks_runtime_returns_and_missing_returns():
     assert trace.forwarding_audit_failed(trace.report.forwarding)
 
 
+def test_use_fold_capture_can_include_operand_and_tuple_identity():
+    trace.report([
+        ("wffoldable", [0x10, 100, 100, 0, 1, 0x14c, 200, 300]),
+        ("wffoldable.ret", [1]),
+    ], False)
+    assert trace.report.forwarding["compared_folds"] == 1
+    assert not trace.forwarding_audit_failed(trace.report.forwarding)
+
+
 @pytest.mark.parametrize("events,counter", [
     ([("wfcost", [100, 42]), ("wfcost.ret", [0])], "unmeasured_score_returns"),
     ([("wffoldable", [None, 0, 100, 0, 1, 0x14c]),

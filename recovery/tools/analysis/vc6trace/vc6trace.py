@@ -33,7 +33,7 @@ WALK_FORWARD_HOOKS = [
     ('wfsource_last', 0x8eb8e, '-', '[esp+14] ecx'),
     ('wfclobber', 0x6874a, '-', '[esp+14] ebp esi'),
     ('wffoldreject', 0x68763, '-', '[esp+14] edi esi'),
-    ('wffoldable', 0x687a7, 'r', '[ecx+10] [ecx+28] edx [ecx+2c] [esp+4] [ecx+4]'),
+    ('wffoldable', 0x687a7, 'r', '[ecx+10] [ecx+28] edx [ecx+2c] [esp+4] [ecx+4] ecx ebp'),
 ]
 WALK_FORWARD_REJECTIONS = {
     'wfsource_last': 'source candidate flag 0x1000',
@@ -489,7 +489,8 @@ def report(ev, show_refs):
                        (v[0], predicted))
         elif name == 'wffoldable':
             forwarding['fold_calls'] += 1
-            fold_checks.append(None if None in v else walk_forward_foldable(*v))
+            inputs = v[:6]
+            fold_checks.append(None if None in inputs else walk_forward_foldable(*inputs))
         elif name == 'wffoldable.ret':
             predicted = fold_checks.pop() if fold_checks else None
             if predicted is None or v[0] is None:
