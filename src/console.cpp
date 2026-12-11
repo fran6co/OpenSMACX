@@ -2287,7 +2287,7 @@ void Console::turn_hints() { // 0x00511800
 int __cdecl tut_check(int marker);  // WORKAROUND(decl): unit symbol-counter residue for give_hints' 0x512B87 join reloads (edi, ebx, esi); padany: 4 rows at pads 1-8, 11 at 0 (r105 nj)
 // WORKAROUND(decl): 2 dummy declarations move the unit symbol counter (period 64) to the image's tie; standin.py D axis, fe exact at 2.
 void StandinDecl_sg_0();void StandinDecl_sg_1();
-// ORIGINAL: 0x00511BB0 ?give_hints@Console@@QAEXXZ 0x00511BB0-0x00513B85
+// ORIGINAL: 0x00511BB0 ?give_hints@Console@@QAEXXZ 0x00511BB0-0x00513B85 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned511BB0..513B85; retained git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00511bb0.cpp; original vehicle-turn caller513BD5", "Initial state2000 branch511C37 encloses early cards and colonist scan; clearstate enters51222C. Tutorial stage511E71 is TutorialWindow+53C0 via set_tour_stage, not separate DesignTutorState73396C. Colonist tail uses ConsoleGlobal faction and always returns; scan ownership uses faction snapshot across whose_territory.", "Native51318A..197 evaluates unowned or own-faction candidate sites, skips hostile-owned ones. Enemy-base scan exhaustion5136AE..B7 continues enemyvehicle/territory hints, never explorationchecker. Matchingpod513596 enters5135E6; valid six-sprite index uses captured triad and bounded coordinates. Historical intermediate source added a defensive bounds check under an earlier permission; faithful-milestone recovery supersedes that deviation and restores the unchecked original dispatch.", "Shared terra epilogue5134E1..F5 calls tut_map then GameState|400; farm writes before its call. All33 distinct original caption literals independently read bounded from pinned data. Actual Sprite sizeof2C and existing banks govern indices; no fixed executable data/function aliases.", "recovery/tasks/console-scenario-owner-wave.json; complete-owner expansion and corrected native-flow history retained; actual-source host controls required", "Pinned 0x5134xx..0x5135E6 predecessor walks the eight RadiusBase offsets, wraps longitude on round maps, rejects y outside [0,MapLatitudeBounds) and x outside [0,MapLongitudeBounds), requires goody_at, and retains the first candidate whose terrain triad matches the selected vehicle.", "Pinned 0x5135E6 calls tut_check(0x2000) before any Unity sprite-index arithmetic; rejection returns immediately. On acceptance, 0x5135FB..0x513623 computes (5*y+7*x) / 3 with signed idiv and forms the captured sea/land discriminator plus 2*remainder; 0x513628..0x513639 performs the indexed table-address calculation and draw call with no intervening range branch.", "Current source's matching-pod inputs are captured only after give_hints_in_map accepts bounded coordinates; selected_is_sea is the captured sea/land discriminator and the native modulo result selects one of the six existing g_TER1_UNITY_POD_SPRITES. Preserve callback/checker ordering and the unchecked native indexed dispatch; do not add an invalid-index runtime scenario."], "reason": "Recover the complete Console tutorial-hint owner using typed vehicle/design/rules/map/faction storage, real tutorial windows and source-owned sprite banks. Preserve original identity, seed and historical obligations; no matching or runtime acceptance is implied. Restore the original unchecked Unity-pod dispatch after the checker; earlier behavior-fix permission is superseded by the faithful milestone."}
 // TRIED: literal per-instruction register simulation (eax/ebx/ecx/edx/esi/edi as locals) with goto-labeled control flow matching every branch target; not tried: reconstructing idiomatic per-block source (member/local variable reuse) that would let the compiler's CSE match the original's code size - rebuilt is 4555 bytes against 8149 original, same first divergence at the prologue (push vs sub), so the whole body likely needs restructuring, not a single-instruction fix.
 void Console::give_hints() {
@@ -2384,16 +2384,21 @@ void Console::give_hints() {
                 if (map_loc(x, y)->region != map_loc(cursor_x, cursor_y)->region) {
                     continue;
                 }
-                // The faction is read once before whose_territory and kept
-                // across the call (0x5120B1).
-                const int faction = faction_id_;
-                const int owner = whose_territory(faction, x, y, 0, 0);
-                if (owner != faction) {
+                // Mac form: faction_id_ is the argument and is read again for the
+                // compare. VC6 loads it once into edi (0x5120B1) and pushes a copy
+                // of it (0x5120B8 `mov eax,edi; push eax`); a named local is
+                // coalesced and pushed directly.
+                // WORKAROUND(decl): one dead symbol (symbol-number pad). With the
+                // two locals gone and no pad, 9 rows elsewhere (label order 0x5122DA.., operand order 0x512A22, load
+                // order 0x512B8D) move. Which symbol the original had is unknown.
+                int symbol_pad;
+                if (0) { symbol_pad = 0; }
+                if (whose_territory(faction_id_, x, y, 0, 0) != faction_id_) {
                     continue;
                 }
                 // is_known's expansion (MAP_REVEALED or the visibility bit), not
                 // a hand copy of it: the same code.
-                if (!is_known(x, y, faction)) {
+                if (!is_known(x, y, faction_id_)) {
                     continue;
                 }
                 if ((map_loc(x, y)->bit & 0x20u) != 0 &&

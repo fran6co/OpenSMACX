@@ -3580,6 +3580,18 @@ value at its listing register); "choice" = values with two or three free registe
   shift reorders every value-number/symbol tie in the function (a pad at the end costs as much as one before
   the site: communicate +150 rows at +128, 1200+ at +512). Below about 15 to 30 terms the pad is dropped and
   changes nothing.
+  The 1024 wrap makes a value-number pair a counter canary (bf2, 2026-12-11). The key is
+  `0x10000 | ((vn << 6) & 0xffff)`, larger first, so the order depends on vn mod 1024. A value just past
+  a multiple of 1024 has the smallest key in the function. An unrelated edit that adds or removes a few
+  dozen value numbers anywhere then reverses the pair, with no source fact at the site. Read both keys
+  with `cmord.py --all`: `reverses for value-number shift` gives the window for each operand alone and
+  for both together; a dead pad moves both together. Example, ReportIF::on_status 0x004A41D0: dropping
+  the invented `portrait` pointer (b312, Mac form, latch exact) added 32 value numbers. width/3 at
+  0x4A4A69 went 0xbf8 -> 0xc18 (key 0x1fe00 -> 0x10600), draw_x_ went 0xb4d -> 0xb6d, and the
+  `add edx,eax` turned. The `[edx+eax]` load at 0x4A42CC turned with it. The joint window is
+  +147..+999 (draw_x_ wraps instead). A 256-term dead pad fixes both but swaps 0x4A57E3; no size from
+  160 to 800 terms fixes all three. Treat such functions like the symbol-counter canaries: re-tune the
+  pad once, against final headers, and do not chase the pair per change.
 - **Equal-width two-memory compares fold the later load** (medium, r85d): `F == P` with both int loads becomes
   `cmp [F],r` when P was loaded first and `cmp r,[P]` when F was; isolated probes (`vc6alloc/probes/s_cmpfold.spec`) fold neither
   (`mov; mov; cmp r,r`), so the order is a context decision. propose_proto 0x00580860 needs P first at
@@ -11629,6 +11641,45 @@ Slot and order levers:
   reload pair.
 - **Declare a copy before its competitors** (106.16, draw_supported). The
   copy's piece is then decided first.
+
+Piece-id order (LIFO id stack; BACKEND 157, 174, 175; nm4 2026-12-11). Join edge
+reloads and some load pairs come out in ascending piece id, so the
+question is which piece gets the lower id. Ids are not assigned when a
+piece is made; they are taken from a last-in-first-out free stack:
+- Every deletion pushes its id, and every creation pops the top.
+- Pieces that span several blocks, made by a re-split (0x3f163/0x243f3),
+  are created in ascending parent id (descending blocks within a parent).
+  Single-block pieces (0x24be0) are created after the visit, in tuple
+  order.
+- So the id a piece gets is the stack entry at its position in the
+  creation order, counted from the top. The stack is the reverse of the
+  deletion run just before the creation run. Read both with
+  `idorder.py lineage LOG --want 'A<B'`, which prints the stack top and the
+  deletion run.
+- Deletion order depends on who deletes:
+  - The no-register drops (return 0x1708a) follow the section 174
+    deferral order: the pick order by priority [+0xc], reversed among
+    equal [+0x3c] (LIFO). The own key and the id do not decide it.
+  - The spill walk (0x1533f) drops in ascending id.
+  - Copy coalescing (0x233fd) deletes in temp order.
+  - Float locals that are never stored go in local order.
+- To flip a pair, change the stack, not the parents:
+  - add or remove deletions on top of the stack;
+  - change how many pieces are created ahead of the target in the
+    creation order;
+  - or swap the drop order of the two entries the targets pop.
+  - Run `idorder.py solve` for the cheapest such change, then trace a
+    realisation. Use a row screen only to reject a realisation: an
+    unchanged row count does not show the ids moved.
+- Facts that look like levers but are not:
+  - Dead stores, unused named literals and named single-use temporaries
+    never reach the backend constant table or the entity list.
+  - A coalesced copy that adds no code comes only from an inline
+    decrement-and-test (`x -= n; if (x <= 0)`), and its other arm emits a
+    `mov`.
+  - Parked on this rule: Buffer::draw_pie (it needs 2 more coalesced
+    deletions on top) and Console::upgrade (count's priority 0x1c against
+    the proto_id latch's 0xc).
 
 Not levers:
 - A constant used once outside loops is not a candidate.

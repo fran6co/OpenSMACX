@@ -13,7 +13,14 @@ reg field, which capstone and fe print second; the destination of and/or/xor/add
   0x10000 | n*32             a local or parameter, n = symbol number (hashed from n = 0x800 on, opord.key_of) (parameters numbered last-to-first, then
                              locals in declaration order; a block-scoped `for (int i ...)` is a new symbol);
   0x10000 | ((n<<6) & 0xffff) a CSE / value-number temporary, n = value number (given at the expression's first
-                             occurrence in statement order and reused function-wide; only n mod 1024 counts).
+                             occurrence in statement order and reused function-wide; only n mod 1024 counts);
+  0x10000 | ((t - 0x145 + fold(disp) + ((ikey & 0xff) << 8)) & 0xffff)
+                             an indexed memory operand (kind 6, `[index*s + global + disp]`; 0x10709584), t = its
+                             type word (+4; 0x14c for an int element), fold(d) = (d >> 16) ^ (d & 0xffff), ikey = the
+                             key of its index operand (+0x28). Only the index key's low byte counts: an index value
+                             number n gives (n mod 4) << 14 (int element, disp 0: 0x10007 / 0x14007 / 0x18007 /
+                             0x1c007), an index symbol (n mod 8) << 13. So such a load loses to a local (0x10000|n*32)
+                             only when its index value number is 0 mod 4 (sk r115, enemy_strategy L1078/L1079).
 So a pair flips by renumbering: a value number moves when the expressions numbered before its first
 occurrence change. When both operands are memory the order is not final here: a later spill of two same-round
 pieces decides it (BACKEND 104.35); such instructions say so.
@@ -27,16 +34,28 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import vc6trace as V
 
-HOOKS = ['srt 9451 - ebx [ebx+4] [eax+8] [eax+c] [[eax+14]+1c] [[eax+14]+14] [[eax]+8] [[eax]+c] [[[eax]+14]+1c] [[[eax]+14]+14]',
+HOOKS = ['lky 930d - ebx eax [esi+8] [esi+4] [esi+24] [[esi+28]+8] [[[esi+28]+14]+4] [[[esi+28]+14]+1c] [[[esi+28]+14]+14]',
+         'srt 9451 - ebx [ebx+4] [eax+8] [eax+c] [[eax+14]+1c] [[eax+14]+14] [[eax]+8] [[eax]+c] [[[eax]+14]+1c] [[[eax]+14]+14]',
          'pbb bb6b - edx']
 REG = r'(?:e?[abcd]x|[abcd][lh]|e?[sd]i|e?bp)'
 COMM = {'test', 'and', 'or', 'xor', 'add', 'imul', 'adc'}
 TWO = re.compile(r'^(\w+)\s+(%s)\s*,\s*(%s)$' % (REG, REG))
 
 
-def kind(key, n, dfn):
-    """(label, class, number) of one sorted operand"""
+def fold(d):
+    return ((d >> 16) ^ (d & 0xffff)) & 0xffff
+
+
+def kind(key, n, dfn, idx=None):
+    """(label, class, number) of one sorted operand; idx = (type, disp, index kind, index sym kind, index n, index def)
+    from the lky hook for an indexed memory operand (kind 6)"""
     if key is None: return ('?', None, None)
+    if idx and idx[0] is not None and idx[4] is not None and not idx[5]:
+        t, d, ik, isk, inn = idx[0] & 0xffff, idx[1] or 0, idx[2], idx[3], idx[4]
+        ikey = ((inn << 6) & 0xffff) if isk == 3 else skey(inn)
+        if 0x10000 | ((t - 0x145 + fold(d) + ((ikey & 0xff) << 8)) & 0xffff) == key:
+            return ('indexed load key %x (type %x disp %x, index %s %x)' % (key, t, d, 'value number' if isk == 3 else
+                    'symbol #', inn), 'ix', (t, d, isk, inn))
     if key >= 0x1000000: return ('tree temp key %x' % key, 'tree', None)
     if 0x20000 <= key < 0x30000: return ('global key %x' % key, 'glob', None)
     low = key & 0xffff
@@ -53,26 +72,39 @@ def skey(n):
 
 
 def vkey(c, n):
+    if c == 'ix':
+        t, d, isk, inn = n
+        ikey = ((inn << 6) & 0xffff) if isk == 3 else skey(inn)
+        return (t - 0x145 + fold(d) + ((ikey & 0xff) << 8)) & 0xffff
     return ((n << 6) & 0xffff) if c == 'vn' else skey(n)
+
+
+def shifted(c, n, d):
+    """a value number (or an indexed load's index value number) moved by d"""
+    if c == 'ix': return (n[0], n[1], n[2], n[3] + d) if n[2] == 3 else n
+    return n + d if c == 'vn' else n
 
 
 def flips(a, b):
     """shifts d of a value number (a's, b's, or both when both are value numbers) that reverse a before b"""
     out = []
     for who in ('first', 'second', 'both'):
-        if who == 'first' and a[1] != 'vn': continue
-        if who == 'second' and b[1] != 'vn': continue
-        if who == 'both' and not (a[1] == 'vn' and b[1] == 'vn'): continue
+        mv = lambda o: o[1] == 'vn' or (o[1] == 'ix' and o[2][2] == 3)
+        if who == 'first' and not mv(a): continue
+        if who == 'second' and not mv(b): continue
+        if who == 'both' and not (mv(a) and mv(b)): continue
         ds = []
         for d in range(-1023, 1024):
-            na = a[2] + (d if who in ('first', 'both') else 0); nb = b[2] + (d if who in ('second', 'both') else 0)
-            if na < 0 or nb < 0: continue
+            na = shifted(a[1], a[2], d if who in ('first', 'both') else 0)
+            nb = shifted(b[1], b[2], d if who in ('second', 'both') else 0)
+            if min(x for x in ((na,) if not isinstance(na, tuple) else (na[3],)) + ((nb,) if not isinstance(nb, tuple) else (nb[3],))) < 0: continue
             if vkey(b[1], nb) > vkey(a[1], na): ds.append(d)
         rs = []; i = 0
         while i < len(ds):
             j = i
             while j + 1 < len(ds) and ds[j + 1] == ds[j] + 1: j += 1
-            rs.append('%+d..%+d' % (ds[i], ds[j])); i = j + 1
+            rs.append((min(abs(ds[i]), abs(ds[j])) if ds[i] * ds[j] > 0 else 0, '%+d..%+d' % (ds[i], ds[j]))); i = j + 1
+        rs = [r for _, r in sorted(rs)]   # nearest shifts first (an indexed load flips every 4)
         out.append('%s %s' % (who, ', '.join(rs[:3]) if rs else 'never'))
     return out
 
@@ -126,9 +158,12 @@ def main():
     ev = V.parse(log); text = {}
     lst = dict(lines=V.listing_lines(asm, name, text), text=text)
     tmap, _ = V.emission(ev, lst)
-    srt = {}; npass = 0
+    srt = {}; npass = 0; lky = {}
     for nm, v in ev:
         if nm == 'pbb': npass = v[0] or npass
+        elif nm == 'lky' and len(v) >= 9 and v[2] is not None and v[2] & 0xff == 6:
+            # v: ebx(tuple) eax(key) kind type disp index-kind index-sym-kind index-n index-def
+            lky.setdefault((v[0], npass), {})[v[1]] = (v[3], v[4], v[5] and v[5] & 0xff, v[6], v[7], v[8])
         elif nm == 'srt' and len(v) >= 10:
             # v: ebx(tuple) [ebx+4] [eax+8] key1 n1 def1 [[eax]+8] key2 n2 def2 (vc6trace drops none; '?' = None)
             srt.setdefault(v[0], {})[npass] = v
@@ -143,7 +178,8 @@ def main():
         if not want and 2 not in by: continue   # sorted in pass 1 only: not the final list
         if not want and not a.all and not (two and two.group(1) in COMM and two.group(2) != two.group(3)): continue
         last = by[max(by)]
-        A = kind(last[3], last[4], last[5]); B = kind(last[7], last[8], last[9])
+        ix = lky.get((t, max(by)), {})
+        A = kind(last[3], last[4], last[5], ix.get(last[3])); B = kind(last[7], last[8], last[9], ix.get(last[7]))
         mem = A[1] == 'glob' or B[1] == 'glob'
         rows.append((w['off'], txt, max(by), A, B, mem, by))
     rows.sort()
@@ -154,7 +190,8 @@ def main():
         if TWO.match(txt):
             r = TWO.match(txt)
             print('      listing first = %s (%s), second = %s' % (r.group(2), 'reg field' if r.group(1) == 'test' else 'destination', r.group(3)))
-        if A[1] in ('vn', 'sym') and B[1] in ('vn', 'sym') and 'vn' in (A[1], B[1]):
+        if A[1] in ('vn', 'sym', 'ix') and B[1] in ('vn', 'sym', 'ix') and \
+                ('vn' in (A[1], B[1]) or any(o[1] == 'ix' and o[2][2] == 3 for o in (A, B))):
             print('      reverses for value-number shift d: ' + '; '.join(flips(A, B)))
         elif A[1] == 'sym' and B[1] == 'sym':
             print('      two symbols: reverses only by renumbering (symbol numbers %x, %x)' % (A[2], B[2]))
