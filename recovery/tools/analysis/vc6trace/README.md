@@ -195,21 +195,26 @@ Reload retention remains off by default: broader weighting/spill approximations
 still produce disagreements when it is enabled. Those disagreements do not
 justify dropping a reload definition proven by dataflow.
 
-A region marker on an existing edge block belongs after its old reloads and
-before the edge jump, not at the top. Otherwise those reloads revive a cut
-value and create false availability through successor blocks. Native flow
-calibration of current `control_turn` identified exactly this error: the model
-gave `const 1` a live end in an edge block where RTM's summary had none, then
-created an extra piece for b110. Correct placement no longer creates that piece;
-the native `0x11a0f` hook confirms its use becomes an immediate instead.
+Pseudo region markers retain their physical record and start/end kind by
+default (`STEP2_PSEUDOMK=1`; the older selective `STEP2_PSEUDOPRED` heuristic
+is off). Flattening both to a numbered edge loses which side of old reloads
+is cut. An end marker belongs after those reloads and before the edge jump;
+a start marker belongs before them. Native control flow calibration proves
+the former for `const 1` in `control_turn`: a top marker revives a cut value
+and creates a nonexistent piece for b110. The native `0x11a0f` hook confirms
+that use becomes an immediate instead. Setup's `_y` range proves the latter:
+an end marker would kill the reload defining its b212/b213 uses. Retaining
+the start marker reproduces all seven native block-summary and availability
+observations across the edge block and b208..b213. Numeric-edge fallback is
+still available when the physical pseudo record has no statement snapshot.
 
 With `STEP2_WALKFWD=1 STEP2_SPILL_REBUILD=1 STEP2_RELOADPIECE=1`, current RTM
 `control_turn` replay agrees on all 200 serves, pass boundaries and 89 final
 register assignments. This is compiler replay, not byte equality against the
 original game. The other current controls remain complete except setup,
-which has 291/296 final agreement and a first sequence divergence at serve 344.
+which has 291/296 final agreement and a first sequence divergence at serve 351.
 The saved 23-function corpus with default options has 12 complete replays,
-4003/4277 final agreement and canonical prefix sum 3212; unresolved functions
+3989/4277 final agreement and canonical prefix sum 3765; unresolved functions
 and experimental paths still prevent a general allocator fidelity claim.
 
 The command ends with coverage counts for collection checks, collected copies,

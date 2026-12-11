@@ -5,11 +5,14 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools/analysis/vc6alloc'))
 import step2
 
 
-def test_region_edge_marker_cuts_existing_reloads_before_the_edge_jump(monkeypatch):
+@pytest.mark.parametrize('marker_kind', ['edge', 'pstart', 'pend'])
+def test_region_edge_marker_preserves_the_side_of_existing_reloads(monkeypatch, marker_kind):
     monkeypatch.setenv('STEP2_REGION_RUNS', '1')
     monkeypatch.setenv('STEP2_COW', '1')
     monkeypatch.setenv('STEP2_EDGEMK', '1')
@@ -39,7 +42,7 @@ def test_region_edge_marker_cuts_existing_reloads_before_the_edge_jump(monkeypat
     replay.tuples = lambda name, phase: {100 + names.index(name), 200 + names.index(name)}
 
     def regions(names, registers):
-        replay._markers = {('edge', 1, 2)}
+        replay._markers = {('edge', 1, 2)} if marker_kind == 'edge' else {(marker_kind, 20)}
         return {}
     replay.regions = regions
 
@@ -58,10 +61,16 @@ def test_region_edge_marker_cuts_existing_reloads_before_the_edge_jump(monkeypat
     def pieces(name, wid, flow, stm, order, numbers, phase, carries, hot=None):
         edge = stm[20]
         marker = next(i for i, st in enumerate(edge) if st.get('_c'))
-        assert [st['t'] for st in edge[:marker]] == [100, 101, 102]
-        assert edge[marker + 1]['t'] == jump['t']
-        assert 30 not in flow['availin']
-        assert (30, 'mem', 200 + names.index(name)) in flow['starts']
+        if marker_kind == 'pstart':
+            assert marker == 0
+            assert [st['t'] for st in edge[1:4]] == [100, 101, 102]
+            assert 30 in flow['availin']
+            assert (30, 'mem', 200 + names.index(name)) not in flow['starts']
+        else:
+            assert [st['t'] for st in edge[:marker]] == [100, 101, 102]
+            assert edge[marker + 1]['t'] == jump['t']
+            assert 30 not in flow['availin']
+            assert (30, 'mem', 200 + names.index(name)) in flow['starts']
         checked.append(name)
         return []
     replay._pieces = pieces

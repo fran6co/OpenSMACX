@@ -181,7 +181,9 @@ class Step2(Predict):
                 if g.get('c60') is not None: self.G60.setdefault(g['t'], g['c60'])
         self.flagged = set()
         self._ins = {}       # label -> (insertion batch, place in it) for the tie order (_tieid)
-        if os.environ.get('STEP2_PSEUDOPRED', '1') == '1':
+        if os.environ.get('STEP2_PSEUDOPRED', '0') == '1':
+            # Legacy selective preservation. The default keeps every available
+            # pseudo record's start/end identity instead of flattening its edges.
             # STEP2_PSEUDOPRED (px r16): a region marker on a pseudo record whose edge list names another pseudo record
             # (ins / outs 65535) stays in that record (Predict.regions' STEP2_PSEUDOMK, for this case only). As edges
             # it became ('edge', 65535, Y), and the cut put it into every edge block that leads to Y: base_build pass
@@ -1131,7 +1133,12 @@ class Step2(Predict):
                 M = dict(t=('M', p, n, k), op=0, b8=0x1b, b9=0, b12=0, mk=None, src=[], dst=[], _c=True)
                 sts = W(pt)
                 if t is None:
-                    sts.insert(max(len(sts) - 1, 0), M); return
+                    index = max(len(sts) - 1, 0)
+                    if num.get(pt) == 65535:
+                        terminal = next((i for i in reversed(range(len(sts))) if sts[i]['b9'] & 1), None)
+                        if terminal is not None and sts[terminal]['op'] == 0x10:
+                            index = terminal
+                    sts.insert(index, M); return
                 i = next((x for x, st in enumerate(sts) if st['t'] == t), None)
                 if i is not None: sts.insert(i if before else i + 1, M)
             for t, ws, (pt, i) in walk:
@@ -1178,8 +1185,7 @@ class Step2(Predict):
                                             # cut after its old reloads, before
                                             # the edge jump. A top marker would
                                             # let those reloads revive the run.
-                                            terminal = next((st for st in reversed(sm.get(qt, ())) if st['b9'] & 1), None)
-                                            mark(qt, terminal['t'] if terminal and terminal['op'] == 0x10 else None, True)
+                                            mark(qt, None, True)
                                         else:
                                             W(qt).insert(0, dict(t=('R', p, n, x), op=0, b8=0x1b, b9=0, b12=0, mk=None, src=[], dst=[], _c=True))
                             else:

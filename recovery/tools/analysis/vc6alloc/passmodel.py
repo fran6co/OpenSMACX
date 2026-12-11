@@ -1947,14 +1947,14 @@ class Predict:
             if num(r) != 65535: self._markers.add((kind, num(r))); continue
             ins = reals(r, lambda x: rp.get(x) or po(x), set()) if kind == 'end' else [num(x) for x in (rp.get(r) or po(r))]
             outs = [num(y) for y in rs.get(r, ())] if kind == 'end' else reals(r, lambda x: rs.get(x, ()), set())
-            pm = os.environ.get('STEP2_PSEUDOMK', '0') == '1'
+            pm = os.environ.get('STEP2_PSEUDOMK', '1') == '1'
             if getattr(self, '_pmk_pred', None) is not None: pm = self._pmk_pred(self, part, kind, r, ins, outs, rp, rs)
             if pm and hasattr(self, 'stm_at') and r in self.stm_at(part + 1)[0]:
                 # STEP2_PSEUDOMK (ef2 r90): a marker on a pseudo record stays in that edge block (the partition's
                 # records are the statement lists' block records): enemy_strategy pass 19, the traced 0x10725518 /
                 # 0x10725570 markers in 65535 blocks; as the edges it cuts, ('edge', 118, 119) put one at b119's start
-                # and cut tmp1932#f3's run 115 -> 119. enemy_strategy prefix 218 -> 227, but suite final 2569 -> 2563
-                # (battle_fight 635 -> 630, enemy_strategy 455 -> 454): off by default
+                # and cut tmp1932#f3's run 115 -> 119. Earlier rejected on aggregate score; retain the physical
+                # record and start/end identity now. Flattening loses which side of old reloads the marker cuts.
                 self._markers.add(('p' + kind, r)); continue
             for x in ins:
                 for y in outs: self._markers.add(('edge', x, y))
