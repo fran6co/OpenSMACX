@@ -3410,7 +3410,11 @@ void BaseWin::draw_expenses(int update_mode) {
     Buffer::set_text_color(TextColourTable[94], TextColourTable[95], 1, 1);
     line.left = Buffer::write_l(StringTemp, &line);
     StringTemp[0] = 0;
-    set_rectangle_dimensions(&tile, line.left, (line.bottom - line.top - font.pixel_height()) / 2 + line.top, max(1, (int)unit - 1), font.pixel_height());
+    // WORKAROUND(decl): the nutrient and mineral widths share a home in the
+    // image (0x413261 and 0x413AF9). Reusing bar here restores count's home
+    // [ebp-0x10] at 0x4132AA.
+    bar = max(1, (int)unit - 1);
+    set_rectangle_dimensions(&tile, line.left, (line.bottom - line.top - font.pixel_height()) / 2 + line.top, bar, font.pixel_height());
     count = 0;
     if (mineral > 0) {
         for (i = 0; i < mineral_cons; i++) {
