@@ -8091,7 +8091,7 @@ void __cdecl base_maint() {
 
 // The superseded partial scaffold was deleted after full owner recovery.
 // Its seed path below is historical Git provenance, not a source dependency.
-// ORIGINAL: 0x004F67F0 ?base_ecology@@YAXXZ 0x004F67F0-0x004F79B3
+// ORIGINAL: 0x004F67F0 ?base_ecology@@YAXXZ 0x004F67F0-0x004F79B3 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/unrecovered/004f67f0.cpp; recovery/tasks/base-colony-economy-coverage-wave.json; recovery/tests/test_base_colony_production.py", "Pinned image 01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf, full original span 4F67F0..4F79B3.", "Native 4F6C73 reads faction difficulty, not ranking; 4F739B reads population total and 4F73B9 independently reloads ecology.", "Native callbacks are followed by live ecology reloads at 4F6E94/4F6EC2 (including the current viewer), 4F7024, 4F70C7, 4F715B, 4F73B9, 4F74A2/4F7512, 4F75B8 and 4F76EE; signed 32-bit climate arithmetic retains native wrapping.", "Native reuses the spread cursor for the 19-row terraforming scan; preserve that original cursor behavior rather than silently changing the event."], "reason": "Recover the complete ecology event owner using real Base, faction, map, terraforming, Vehicle and climate storage. Retain original seed and obligations; this is no new byte or game acceptance claim."}
 // symbol    ?base_ecology@@YAXXZ
 // TRIED: heavily time-boxed given batch budget - only the leading probability gate (faction-table accumulator update, a rand()%100 roll against a base-stat threshold, and the two disabling-flag checks) is transcribed; the ecology event itself, most of the function, is a deliberate stub. MISMATCH #0, prologue only.
@@ -8117,9 +8117,10 @@ void __cdecl base_ecology() {
     // One x serves the fungus scan and the volcano column: the image packs
     // both in -0xc (slot model, 174 -> 109 fe rows).
     int x;
+    int y;
     for (i = 1; i < 49; i++) {
         x = wrap_map_x(BaseCurrent->x + RadiusOffsetX[i]);
-        int y = BaseCurrent->y + RadiusOffsetY[i];
+        y = BaseCurrent->y + RadiusOffsetY[i];
         if (!on_map(x, y)) {
             continue;
         }
@@ -8181,18 +8182,19 @@ void __cdecl base_ecology() {
     // (as the Mac twin's r13), then copied to event_x; the spread loop below
     // reuses x. With x redefined there while event_x is live, the copy is not
     // propagated: event_x has one definition, stored once after the wrap's join
-    // (0x4F6C1C, home [ebp-0x1c]) as in the image. Open (18 rows, 0x4F6C19..):
-    // the y load takes edx and the RadiusOffsetY index esi; the image has the
-    // reverse (edx busy for the y temporary there).
+    // (0x4F6C1C, home [ebp-0x1c]) as in the image. The fungus scan, event
+    // and spread loop also reuse y. The SEASPREAD test uses x and y directly,
+    // which gives y edx at 0x4F6C19..0x4F6C35 and leaves esi for x >> 1.
     x = BaseCurrent->x + RadiusOffsetX[best_index];
     if (!(MapIsFlat & 1)) {
         if (x < 0) x += MapLongitudeBounds;
         else if (x >= MapLongitudeBounds) x -= MapLongitudeBounds;
     }
     int event_x = x;
-    int event_y = BaseCurrent->y + RadiusOffsetY[best_index];
+    y = BaseCurrent->y + RadiusOffsetY[best_index];
+    int event_y = y;
     int spread = 1;
-    if (is_ocean(event_x, event_y) && ecology >= 4) {
+    if (is_ocean(x, y) && ecology >= 4) {
         int chance = 10 - ecology / 8 - PlayersData[faction].diff_level;
         if (!rnd(chance, "SEASPREAD")) {
             spread = 9;
@@ -8200,7 +8202,7 @@ void __cdecl base_ecology() {
     }
     for (i = 0; i < spread; i++) {
         x = wrap_map_x(event_x + RadiusOffsetX[i]);
-        int y = event_y + RadiusOffsetY[i];
+        y = event_y + RadiusOffsetY[i];
         if (!on_map(x, y)) {
             continue;
         }
