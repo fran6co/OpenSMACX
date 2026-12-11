@@ -148,3 +148,37 @@ def test_spill_source_gate_uses_native_operand_binding_and_allocation_class(
         reference, destination_type, source_type, expected):
     assert step2.Step2._spill_source_gate(
         dict(reference=reference, type_word=destination_type), dict(type_word=source_type)) is expected
+
+
+@pytest.mark.parametrize('old_tuple_state', ['other_web', 'same_web', 'definition', 'inactive'])
+def test_reference_remap_requires_the_old_tuple_to_still_reference_this_web(monkeypatch, old_tuple_state):
+    monkeypatch.setenv('STEP2_REFREMAP', '1')
+    monkeypatch.setenv('STEP2_REMAT', '0')
+    monkeypatch.setenv('STEP2_RMWDEF', '0')
+    monkeypatch.setenv('STEP2_CONSTKEEP', '0')
+    monkeypatch.setenv('STEP2_TWINKEEP', '0')
+    operand = dict(kind=1, ck=2, cid=7, label='value#7', fl=0x10)
+    other = dict(operand, cid=8, label='other#8')
+    def statement(t, src=(), dst=(), active=True):
+        return dict(t=t, op=1, b8=0xc, b9=int(active), src=list(src), dst=list(dst))
+    old = statement(200, src=[operand] if old_tuple_state in ('same_web', 'inactive') else [other],
+                    active=old_tuple_state != 'inactive')
+    if old_tuple_state == 'definition':
+        old = statement(200, dst=[operand])
+    statements = {10: [statement(100, dst=[operand]), old,
+                       statement(300, src=[operand]), statement(400, src=[operand])]}
+    successors, order, numbers = {10: []}, [10], {10: 0}
+    flow = step2.run_start(7, order, statements, successors, lambda statement: False)
+    replay = object.__new__(step2.Step2)
+    replay._stm = statements, successors, order, {}, numbers
+    replay.stm_at = lambda phase: replay._stm
+    refs = [(0, 100, 'd'), (0, 200, 'u'), (0, 400, 'u')]
+    replay.L = SimpleNamespace(web=lambda label, phase: (0, dict(refs=refs)), passes=[{}, {}])
+    replay.trefs = lambda label, phase: {0: [(2, True, 1, None), (2, False, 1, None), (2, False, 1, None)]}
+    replay._dead_definitions, replay._dropped, replay._ptrefs, replay._made = [], [], {}, {}
+    replay._edge, replay._tw, replay._twalt = set(), {}, {}
+    piece, = replay._pieces('value#7', 7, flow, statements, order, numbers, 1, lambda statement: False)
+    expected_use = 200 if old_tuple_state == 'same_web' else 300
+    expected = [(0, expected_use, 'u'), (0, 400, 'u')]
+    if old_tuple_state != 'definition': expected.insert(0, (0, 100, 'd'))
+    assert piece['refs'] == expected

@@ -1614,8 +1614,9 @@ class Step2(Predict):
         x = self.L.web(w, p - 1)
         refs = x[1]['refs'] if x else []
         if os.environ.get('STEP2_REFREMAP', '1') == '1':
-            # STEP2_REFREMAP (ef5 r100): a weight-pass reference whose tuple no current record has (an earlier commit
-            # rebuilt the statement) is the block's unclaimed current reference of the same kind, in order
+            # STEP2_REFREMAP (ef5 r100): a weight-pass reference whose tuple no current record gives to this web
+            # (an earlier commit rebuilt or repurposed the statement) is the block's unclaimed current reference
+            # of the same kind, in order
             # (diplomacy_check pass 24, tmp9ee#a9: the uses in b463 / b477 are 14560352 / 15076452 in the weight
             # pass, 13639796 / 13627308 in the records; the model dropped [461] as a lone use and left 477 out of
             # [478, 486]; the trace cuts #5b [461, 463] and #e8 [477, 478, 486]). Tuple storage is reused: the old
@@ -1633,10 +1634,15 @@ class Step2(Predict):
                     if any(mine(o) for o in st['dst']): cur_t.setdefault((num[ptr], 'd'), []).append(st['t'])
             have = {t for b_, t, kd in refs}
             free = {k: [t for t in v if t not in have] for k, v in cur_t.items()}
+            present = {(b_, t, kd) for (b_, kd), ts in cur_t.items() for t in ts}
             nr = []
             for b_, t, kd in refs:
-                if (b_, t) not in allt and free.get((b_, 'd' if kd == 'd' else 'u')):
-                    t = free[(b_, 'd' if kd == 'd' else 'u')].pop(0)
+                kind = 'd' if kd == 'd' else 'u'
+                # Tuple storage can still exist in the block after being
+                # reused for another web or reference kind. Presence alone
+                # does not preserve this web's old weighting reference.
+                if ((b_, t) not in allt or (b_, t, kind) not in present) and free.get((b_, kind)):
+                    t = free[(b_, kind)].pop(0)
                 nr.append((b_, t, kd))
             refs = nr
         if os.environ.get('STEP2_RECKIND', '1') == '1':

@@ -215,11 +215,20 @@ losing the end marker at b293 and joining its constant uses to b294's piece.
 Traversal is iterative and cycle-safe; records outside the selected native
 partition's visited set are not added.
 
+Weight-pass reference remapping also checks that the current tuple still
+references the same web with the same use/definition kind. A tuple address
+remaining in a block is insufficient: compiler rewrites can repurpose its
+storage while moving the reference to another tuple. Remapping uses an
+unclaimed current reference of the same kind in that block, preserving a
+still-valid old reference. This restores setup's `sym301` range after its
+address expression is rebuilt.
+
 With `STEP2_WALKFWD=1 STEP2_SPILL_REBUILD=1 STEP2_RELOADPIECE=1`, current RTM
 `control_turn` replay agrees on all 200 serves, pass boundaries and 89 final
 register assignments. This is compiler replay, not byte equality against the
 original game. The other current controls remain complete except setup,
-which has 291/296 final agreement and a first sequence divergence at serve 390.
+which has 295/296 final agreement (no wrong assignments, one missing piece)
+and a first sequence divergence at serve 441.
 The saved 23-function corpus with default options has 12 complete replays,
 4165/4277 final agreement and canonical prefix sum 4473; unresolved functions
 and experimental paths still prevent a general allocator fidelity claim.
