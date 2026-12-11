@@ -415,6 +415,16 @@ def test_a_real_difference_survives_the_mask():
     assert compare_asm(listing(image), listing(obj, mask)).verdict == "MISMATCH"
 
 
+def test_masked_return_operand_still_affects_mnemonic_similarity():
+    original = listing(b"\xc2\x04\x00")
+    compiled = listing(b"\xc2\x08\x00", frozenset({1, 2}))
+
+    result = compare_asm(original, compiled)
+    assert result.verdict == "BYTE_EXACT"
+    assert result.matching_instructions == 1
+    assert result.mnemonic_similarity == 0.0
+
+
 def test_padding_is_stripped_from_both_sides():
     """A catalogued span may include COMDAT padding; the object's is already
     stripped, so the image's must be too or the lengths never agree."""

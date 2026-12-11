@@ -1347,11 +1347,14 @@ def _agree(original: Listing, compiled: Listing, index: int) -> bool:
     b = compiled.instructions[index]
     if a.size != b.size:
         return False
+    # Capstone's byte property copies the instruction on each access.
+    a_bytes, b_bytes = a.bytes, b.bytes
+    if a_bytes == b_bytes:
+        return True
     a_offset, b_offset = a.address - original.base, b.address - compiled.base
-    for step in range(a.size):
-        if a_offset + step in original.mask or b_offset + step in compiled.mask:
-            continue                       # one side or the other relocates it
-        if a.bytes[step] != b.bytes[step]:
+    for step, (left, right) in enumerate(zip(a_bytes, b_bytes)):
+        if (left != right and a_offset + step not in original.mask
+                and b_offset + step not in compiled.mask):
             return False
     return True
 
@@ -1443,16 +1446,26 @@ def _data_divergence(original: Listing, compiled: Listing) -> int | None:
     relocated; the byte-index table beside it is not, and that is the half
     a wrong `switch` would break.
     """
-    if len(original.data) != len(compiled.data):
+    original_data, compiled_data = original.data, compiled.data
+    if len(original_data) != len(compiled_data):
         return min(original.instruction_bytes, compiled.instruction_bytes)
+    if original_data == compiled_data:
+        return None
     start = original.instruction_bytes
-    for step in range(len(original.data)):
+    for step, (left, right) in enumerate(zip(original_data, compiled_data)):
         offset = start + step
-        if offset in original.mask or offset in compiled.mask:
-            continue
-        if original.data[step] != compiled.data[step]:
+        if left != right and offset not in original.mask and offset not in compiled.mask:
             return offset
     return None
+
+
+def _instruction_layout(listing: Listing) -> list:
+    """Offsets, sizes and mnemonic keys without constructing operand detail."""
+    return [
+        (address - listing.base, size, mnemonic, operands if mnemonic in _RET else "")
+        for address, size, mnemonic, operands
+        in _ENGINE.disasm_lite(listing.code[:listing.instruction_bytes], listing.base)
+    ]
 
 
 def compare_asm(original: Listing, compiled: Listing) -> AsmComparison:
@@ -1482,6 +1495,33 @@ def compare_asm(original: Listing, compiled: Listing) -> AsmComparison:
     instruction counts and context remain diagnostics, not code/data proof.
     """
     compiled = _split_at(compiled, original.instruction_bytes)
+    data_divergence = _data_divergence(original, compiled)
+    mask = original.mask | compiled.mask
+    whole_extent_equal = (
+        original.code == compiled.code
+        or (len(original.code) == len(compiled.code)
+            and all(left == right or offset in mask
+                    for offset, (left, right) in enumerate(zip(original.code, compiled.code))))
+    )
+    masked = len(mask)
+    if whole_extent_equal and data_divergence is None:
+        layout = _instruction_layout(original)
+        if layout == _instruction_layout(compiled):
+            # Equal boundaries make the extent's masked comparison valid for
+            # each instruction too. Rich operands are only needed on a miss.
+            count = len(layout)
+            return AsmComparison(
+                verdict=Tier.BYTE_EXACT,
+                compared_bytes=max(0, len(original.code) - masked),
+                masked_bytes=masked,
+                data_bytes=len(original.data),
+                original_instructions=count,
+                compiled_instructions=count,
+                matching_instructions=count,
+                mnemonic_similarity=1.0,
+                allocation_only="",
+                flags=compiled.flags)
+
     n, m = len(original.instructions), len(compiled.instructions)
     matching = 0
     first_divergence = None
@@ -1512,16 +1552,6 @@ def compare_asm(original: Listing, compiled: Listing) -> AsmComparison:
     similarity = 1.0 if same_mnemonics else difflib.SequenceMatcher(
         None, original.mnemonics, compiled.mnemonics, autojunk=False).ratio()
 
-    # THE TAIL IS PART OF THE ANSWER. A body whose instructions all agree
-    # and whose jump table does not has not reproduced the function.
-    data_divergence = _data_divergence(original, compiled)
-
-    mask = original.mask | compiled.mask
-    whole_extent_equal = (
-        len(original.code) == len(compiled.code)
-        and all(left == right or offset in mask
-                for offset, (left, right) in enumerate(zip(original.code, compiled.code)))
-    )
     constants: list = []
     diagnostic = ""
     if whole_extent_equal and data_divergence is None:
@@ -1545,7 +1575,6 @@ def compare_asm(original: Listing, compiled: Listing) -> AsmComparison:
     # of one that reproduced its table too.
     extent = (len(original.code) if len(original.data) == len(compiled.data)
               else original.instruction_bytes)
-    masked = len(original.mask | compiled.mask)
     return AsmComparison(
         verdict=verdict,
         compared_bytes=max(0, extent - masked),
