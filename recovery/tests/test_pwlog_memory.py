@@ -13,7 +13,8 @@ pwlog = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pwlog)
 
 
-def snapshot(monkeypatch, *, extended=True, tail=0, flags=0x10, displacement=0, trim=0, full=False):
+def snapshot(monkeypatch, *, extended=True, tail=0, flags=0x10, displacement=0, trim=0, full=False,
+             spill=False, reference=53, type_word=0xabcd1004):
     # A memory source refers to the second source-list node through slot +0x28.
     source = [100, 6, flags, 4, 0, 0, 0, 0, 0, 0, 0]
     source += [200, 1, 0x20, 4, 5, 2, 1, 0, 7, 0, 0]
@@ -26,6 +27,12 @@ def snapshot(monkeypatch, *, extended=True, tail=0, flags=0x10, displacement=0, 
         values += [tail, 0]
         values += [0x14c, 0, displacement, 200, 0] + [0] * 20
         values += [0x14d, 456, 8, 400, 500] + [0] * 20
+        if spill:
+            meta = 12 + 2 * len(pwlog.NODE) * pwlog.NN
+            extras = values[meta + 2:]
+            values = values[:meta + 2]
+            for i in range(2 * pwlog.NN):
+                values += extras[5 * i:5 * (i + 1)] + [reference, type_word]
     if trim:
         values = values[:-trim]
     block = [0] * 29
@@ -33,7 +40,7 @@ def snapshot(monkeypatch, *, extended=True, tail=0, flags=0x10, displacement=0, 
     events = [
         ("pick", [1, 0, 1, 1, 1, 0, 0, 1, 7, 2, "probe", 9, 0]),
         ("sb", block),
-        ("stm" if extended else "st", values),
+        ("stx" if spill else "stm" if extended else "st", values),
     ]
     monkeypatch.setattr(pwlog.T, "parse", lambda path: iter(events))
     result = pwlog.parse("unused.log")
@@ -62,6 +69,31 @@ def test_legacy_snapshot_does_not_invent_memory_layout(monkeypatch):
     assert "memory_capture" not in result
     assert "memory_complete" not in statement
     assert all("memory" not in operand for operand in statement["src"] + statement["dst"])
+
+
+def test_spill_snapshot_keeps_full_operand_class_and_binding_fields(monkeypatch):
+    result, statement = snapshot(monkeypatch, spill=True)
+    assert result['memory_capture'] == 'operand-slots-v2'
+    for operand in statement['src'] + statement['dst']:
+        assert operand['reference'] == 53
+        assert operand['type_word'] == 0x1004
+    assert statement['memory_complete'] is True
+    assert statement['spill_complete'] is True
+    _, legacy = snapshot(monkeypatch)
+    assert all('reference' not in operand and 'type_word' not in operand
+               for operand in legacy['src'] + legacy['dst'])
+
+
+def test_unreadable_spill_binding_is_preserved_without_weakening_memory_evidence(monkeypatch):
+    _, statement = snapshot(monkeypatch, spill=True, reference=None)
+    assert statement['dst'][0]['reference'] is None
+    assert statement['spill_complete'] is False
+    assert statement['memory_complete'] is True
+
+
+def test_truncated_spill_snapshot_cannot_fall_back_to_the_v1_layout(monkeypatch):
+    with pytest.raises(ValueError, match='incomplete memory statement snapshot'):
+        snapshot(monkeypatch, spill=True, trim=2 * len(pwlog.SPILL_FIELDS) * pwlog.NN)
 
 
 def split_snapshot_events(*, initial_pick=True):
@@ -175,7 +207,7 @@ def test_entry_flags_cover_unserved_candidates_without_reading_later_serves(monk
     assert all(serve['name'] != 'copy#9' for serve in result['serves'])
 
 
-@pytest.mark.parametrize("statement_event", ["st", "stm"])
+@pytest.mark.parametrize("statement_event", ["st", "stm", "stx"])
 def test_enriched_statements_preserve_the_marker_position_in_collected_order(monkeypatch, statement_event):
     import resplit
     held = [20, 4, 5, 6, 7, 0, 0, 200, 8, 3, "held", 10, 0]

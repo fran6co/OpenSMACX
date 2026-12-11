@@ -93,6 +93,12 @@ VC6TRACE_STREAM=1 uv run python recovery/tools/analysis/vc6alloc/step2.py \
 Use a fresh tag for the first capture; `--reuse` reparses a saved log.
 Both plain and compressed logs produce `TAG.s2.pkl`. Memory operands retain
 their node identities, flags, opcode, base, displacement, and address slots.
+New captures use the `stx` event and `operand-slots-v2` format. They also retain
+operand `reference` (`+0xc`) and the full 16-bit `type_word` (`+0xa`) for every
+operand, including register candidates. `spill_complete` reports whether those
+fields and both lists were fully captured. An unreadable field stays unknown;
+it does not become zero. Older `stm`/`operand-slots-v1` and plain `st` records
+remain readable without invented spill fields.
 `memory_complete` is false when a list exceeds the five captured operands or
 an address field is unreadable. Legacy records retain their original format.
 `forwarding_events` and aligned `forwarding_context` entries preserve the
@@ -161,13 +167,16 @@ register agreement from 81/89 to 87/89. With experimental forwarding enabled,
 the other four current controls are unchanged, including setup 291/296.
 The saved 23-function legacy corpus is unchanged at 4001/4277.
 
-This remains off by default. Native deletion also requires a nonzero destination
-operand field `+0xc` and a matching source/destination allocation class. Legacy
-snapshots do not capture those fields. The current temporary-kind approximation
-must not be applied to locals or unknown symbol kinds: a setup `_rx` definition
-has operand `+0xc == 0`, and the native compiler does not queue its source.
-General spill rewrites, remaining sources and those operand gates still need
-modeling; the current trace is not complete even with this option.
+This remains off by default. Extended captures enforce native deletion's
+nonzero destination `reference` and matching source/destination allocation
+class, using the type-word class table read from RTM `0x107a09b0`. Unsupported
+or unreadable entries do not qualify. Fresh control and setup traces preserve
+the same serving sequences and the same replay results with these gates: the
+control temporary has a nonzero binding, while the setup `_rx` definition has
+zero and does not queue its source. Legacy snapshots still use the temporary-kind
+approximation; locals and unknown kinds cannot borrow it. General spill
+rewrites and remaining source cases still need modeling; neither current
+trace is complete with this option.
 
 The command ends with coverage counts for collection checks, collected copies,
 applied transformations, definition-cost and use-fold comparisons, and cost-return

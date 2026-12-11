@@ -46,12 +46,13 @@ def oplist(head):
 
 
 MEMORY_FIELDS = ('opcode', 'base', 'displacement', 'operand_28', 'operand_2c')
+SPILL_FIELDS = ('reference', 'type_word')
 
 
 def memory_operands(head):
     out = []; p = head
     for i in range(NN):
-        out += ['[%s+%x]' % (p, offset) for offset in (4, 0x20, 0x24, 0x28, 0x2c)]
+        out += ['[%s+%x]' % (p, offset) for offset in (4, 0x20, 0x24, 0x28, 0x2c, 0xc, 0xa)]
         p = '[%s]' % p
     return p, ' '.join(out)
 
@@ -60,7 +61,7 @@ def statement_memory_hook(hook):
     """Append memory slots without changing the legacy statement payload."""
     source_tail, source = memory_operands('[edi+18]')
     dest_tail, dest = memory_operands('[edi+1c]')
-    return 'stm ' + hook.split(' ', 1)[1] + ' ' + ' '.join((source_tail, dest_tail, source, dest))
+    return 'stx ' + hook.split(' ', 1)[1] + ' ' + ' '.join((source_tail, dest_tail, source, dest))
 
 
 NSUCC = 16   # successor list nodes read per block: 5 truncated goody_box's switch blocks (b53: 5 of its cases; ef r87)
@@ -119,7 +120,7 @@ def run(lane, unit, addr, tag, src=None, retrace=False, memory=False):
     return T.log_path(log) or log
 
 
-def opnodes(v, memory=None):
+def opnodes(v, memory=None, spill=False):
     out = []
     for i in range(NN):
         x = v[i * len(NODE):(i + 1) * len(NODE)]
@@ -131,9 +132,15 @@ def opnodes(v, memory=None):
                         reg=reg if reg and 0 < reg < 64 else None, cid=cid, set=regs([sk, sb]) if kind == 0xa else None))
         if memory is not None:
             out[-1]['node'] = node
+            stride = len(MEMORY_FIELDS) + (len(SPILL_FIELDS) if spill else 0)
+            fields = memory[i * stride:(i + 1) * stride]
             if kind in (5, 6):
-                out[-1]['memory'] = dict(zip(MEMORY_FIELDS, memory[i * len(MEMORY_FIELDS):(i + 1) * len(MEMORY_FIELDS)]))
+                out[-1]['memory'] = dict(zip(MEMORY_FIELDS, fields[:len(MEMORY_FIELDS)]))
                 out[-1]['memory']['flags'] = fl
+            if spill:
+                out[-1].update(zip(SPILL_FIELDS, fields[len(MEMORY_FIELDS):]))
+                if out[-1]['type_word'] is not None:
+                    out[-1]['type_word'] &= 0xffff
     return out
 
 
@@ -153,7 +160,7 @@ def parse(log):
     names = {}; serves = []; cur = None; blk = None; pwc = None; bnum = {}
     split_snapshots = []; snapshot = None; snapshot_block = None
     nl = len(NODE) * NN; nm = len(MEMORY_FIELDS) * NN
-    live = []; curp = None; m1 = None; memory_capture = False; forwarding = []; forwarding_context = []
+    live = []; curp = None; m1 = None; memory_capture = False; spill_capture = False; forwarding = []; forwarding_context = []
     entry_flags = {}; entry_open = False
     flag_offsets = dict(refd=3, refs=3, upd=2, updl=2, thru=1, ins=1)
     for name, v in T.parse(log):
@@ -205,15 +212,18 @@ def parse(log):
                 if snapshot is not holder:
                     snapshot['blocks'].append((b, v[1], regs(v[9:13]), list(succ)))
                 snapshot_block = snapshot['stm'].setdefault((b, v[1]), [])
-        elif name in ('st', 'stm') and blk is not None:
+        elif name in ('st', 'stm', 'stx') and blk is not None:
             t, op, b8, b10 = v[0:4]
             meta = 12 + 2 * nl
-            if name == 'stm':
-                if len(v) != meta + 2 + 2 * nm:
+            if name in ('stm', 'stx'):
+                spill = name == 'stx'
+                count = nm + (len(SPILL_FIELDS) * NN if spill else 0)
+                if len(v) != meta + 2 + 2 * count:
                     raise ValueError('incomplete memory statement snapshot')
                 memory_capture = True
-                src = opnodes(v[12:12 + nl], v[meta + 2:meta + 2 + nm])
-                dst = opnodes(v[12 + nl:meta], v[meta + 2 + nm:])
+                spill_capture |= spill
+                src = opnodes(v[12:12 + nl], v[meta + 2:meta + 2 + count], spill=spill)
+                dst = opnodes(v[12 + nl:meta], v[meta + 2 + count:], spill=spill)
             else:
                 src = opnodes(v[12:12 + nl]); dst = opnodes(v[12 + nl:meta])
             for o in src + dst:
@@ -221,10 +231,14 @@ def parse(log):
             blk.insert(0, dict(t=t, op=(op or 0) & 0xffff, b8=(b8 or 0) & 0xff, b9=((b8 or 0) >> 8) & 0xff,
                                b12=((b10 or 0) >> 16) & 0xff, mk=[(v[4], v[5]), (v[6], v[7]), (v[8], v[9]), (v[10], v[11])] if ((b8 or 0) & 0xff) == 0x1b else None,
                                src=src, dst=dst))
-            if name == 'stm':
-                blk[0]['memory_complete'] = (operand_list_complete(v[12:12 + nl], v[meta]) and
-                    operand_list_complete(v[12 + nl:meta], v[meta + 1]) and
+            if name in ('stm', 'stx'):
+                lists_complete = (operand_list_complete(v[12:12 + nl], v[meta]) and
+                                  operand_list_complete(v[12 + nl:meta], v[meta + 1]))
+                blk[0]['memory_complete'] = (lists_complete and
                     all(None not in o['memory'].values() for o in src + dst if 'memory' in o))
+                if name == 'stx':
+                    blk[0]['spill_complete'] = (lists_complete and
+                        all(o[key] is not None for o in src + dst for key in SPILL_FIELDS))
             if snapshot_block is not None and snapshot_block is not blk:
                 snapshot_block.insert(0, blk[0])
         elif name == 'pd' and cur is not None:
@@ -241,7 +255,7 @@ def parse(log):
     result = dict(serves=serves, live=[{lb: dict(d) for lb, d in L.items()} for L in live], entry_flags=entry_flags,
                   split_snapshots=split_snapshots)
     if memory_capture:
-        result['memory_capture'] = 'operand-slots-v1'
+        result['memory_capture'] = 'operand-slots-v2' if spill_capture else 'operand-slots-v1'
         result['forwarding_events'] = forwarding
         result['forwarding_context'] = forwarding_context
     return result

@@ -68,13 +68,19 @@ def test_postweight_spill_keeps_other_piece_shapes_for_their_existing_paths():
     assert replay._spill_new_pieces(pieces, 2) == set()
 
 
-@pytest.mark.parametrize('kind,register,expected', [(3, None, ['source#8']), (3, 1, []),
-                                                  (4, None, []), (0, None, [])])
-def test_spilled_definition_retains_its_unallocated_source_dependency(monkeypatch, kind, register, expected):
+@pytest.mark.parametrize('kind,register,fields,expected', [
+    (3, None, {}, ['source#8']), (3, 1, {}, []), (4, None, {}, []), (0, None, {}, []),
+    (4, None, dict(reference=53, type_word=0x1004), ['source#8']),
+    (4, None, dict(reference=0, type_word=0x1004), []),
+    (3, None, dict(reference=None, type_word=0x1004), []),
+    (3, None, dict(reference=53, type_word=0x4004), []),
+])
+def test_spilled_definition_retains_its_unallocated_source_dependency(monkeypatch, kind, register, fields, expected):
     monkeypatch.setenv('STEP2_REMAT', '0')
     monkeypatch.setenv('STEP2_SPILL_REBUILD', '1')
     temporary = dict(kind=1, ck=2, cid=7, label='temporary#7', fl=0x10)
-    source = dict(kind=1, ck=2, cid=6, label='source#6', fl=0x30, reg=register)
+    temporary.update(fields)
+    source = dict(kind=1, ck=2, cid=6, label='source#6', fl=0x30, reg=register, type_word=0x1004)
     definition = dict(t=100, op=0x12, b8=0xc, b9=1, src=[source], dst=[temporary])
     statements, successors, order, numbers = {10: [definition]}, {10: []}, [10], {10: 0}
     flow = step2.run_start(7, order, statements, successors, lambda statement: False)
@@ -95,3 +101,15 @@ def test_spilled_definition_retains_its_unallocated_source_dependency(monkeypatc
     assert replay._spill_rebuild_candidates(pieces, 2) == expected
     monkeypatch.setenv('STEP2_SPILL_REBUILD', '0')
     assert replay._spill_rebuild_candidates(pieces, 2) == []
+
+
+@pytest.mark.parametrize('reference,destination_type,source_type,expected', [
+    (53, 0x1004, 0x1004, True), (53, 0x1004, 0x5007, True),
+    (53, 0x1004, 0x4004, False), (0, None, None, False),
+    (None, 0x1004, 0x1004, None), (53, None, 0x1004, None),
+    (53, 0x1004, 0xf004, None), (53, 0x6004, 0x6004, None),
+])
+def test_spill_source_gate_uses_native_operand_binding_and_allocation_class(
+        reference, destination_type, source_type, expected):
+    assert step2.Step2._spill_source_gate(
+        dict(reference=reference, type_word=destination_type), dict(type_word=source_type)) is expected

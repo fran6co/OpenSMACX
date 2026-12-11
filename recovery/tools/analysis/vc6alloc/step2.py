@@ -2203,24 +2203,43 @@ class Step2(Predict):
                 self.events.append((p, 'spill', pc['label'], benefit))
         return spilled
 
+    @staticmethod
+    def _spill_source_gate(destination, source):
+        """RTM's operand +0xc and allocation-class tests (0x15610/0x1584a).
+
+        Type words index the class table at 0x107a09b0 by their upper nibble.
+        Negative and unobserved table entries are not supported classes.
+        """
+        reference = destination.get('reference')
+        if reference == 0: return False
+        types = destination.get('type_word'), source.get('type_word')
+        if reference is None or None in types: return None
+        classes = (None, 0, 0, 0, 1, 0, None, 0, None, None, None)
+        indices = [word >> 12 for word in types]
+        if any(index >= len(classes) or classes[index] is None for index in indices): return None
+        return classes[indices[0]] == classes[indices[1]]
+
     def _spill_rebuild_candidates(self, pieces, p):
         """RTM 0x1588d: deletion of a sole definition dirties an unallocated source.
 
-        Experimental subset: a temporary (symbol kind 3), opcode 0x12 with one
-        candidate destination, and sources represented by this cut's new pieces.
-        The operand +0xc deletion gate is not captured in legacy snapshots;
-        locals and unknown kinds must not borrow the temporary approximation.
+        Experimental subset: opcode 0x12 with one candidate destination, and
+        sources represented by this cut's new pieces.
+        Extended snapshots use the operand +0xc and allocation-class gates.
+        Legacy locals and unknown kinds must not borrow the temporary approximation.
         No general dead-code or multi-destination spill rewrite is claimed here.
         """
         if os.environ.get('STEP2_SPILL_REBUILD', '0') != '1': return []
         pending = []
         for dead in getattr(self, '_dead_definitions', ()):
-            if dead['kind'] != 3: continue
             st = dead['statement']
+            destination = st['dst'][0]
+            captured = 'reference' in destination
+            if not captured and dead['kind'] != 3: continue
             for operand in st['src']:
                 if operand.get('kind') != 1 or operand.get('ck') != 2 or not operand.get('label'):
                     continue
                 if operand.get('reg') or self.reg.get(operand['label']): continue
+                if captured and self._spill_source_gate(destination, operand) is not True: continue
                 for pc in pieces:
                     if pc['parent'] != operand['label'] or not any(t == st['t'] for b, t, kd in pc['refs']):
                         continue
