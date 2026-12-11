@@ -6,6 +6,16 @@ to the non-exact ones: per window, which instructions the image orders different
 scheduler's inputs (tuple position, height, a dependence, the load flag) reproduces the image's order.
 Diagnostic only: it compiles through the vc6trace stand-in C2.DLL and banks nothing.
 
+`apply.py` also checks an adjacent full-register copy followed by a frame store
+when the image stores the copy's source instead of its destination. The
+`copy-source` hypothesis moves the store's true dependence to the source's
+producer, protects that source from later clobbers, and recomputes heights before
+replaying. It requires pure hard true edges in both captured graphs; partial
+registers, intervening tuples and unsupported dependencies are refused. This
+explains a source-register choice and its scheduling consequences together; it
+does not identify the C++ spelling that caused that choice. Ordinary edge and
+height hypotheses remain diagnostic alternatives, not evidence of valid value flow.
+
 ## Pipeline
 
     S=<scratch>; (cd ../vc6trace && ./build.sh $S <lane>)          # once: the traced toolchain (vc6trace README)

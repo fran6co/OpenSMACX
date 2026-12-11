@@ -22,12 +22,20 @@ SCRATCH = re.compile(r'\b(e?[acd]x|[acd][lh])\b')
 
 
 SLOT = re.compile(r'\[e[bs]p [-+] 0x[0-9a-f]+\]')
+STORE = re.compile(r'^(mov\s+.+\[[^]]+\],\s*)(eax|ebx|ecx|edx|esi|edi)$')
+COPY = re.compile(r'^mov\s+(eax|ebx|ecx|edx|esi|edi),\s*(eax|ebx|ecx|edx|esi|edi)$')
 
 
 def norm_r(t): return SCRATCH.sub('R', t)
 
 
 def norm_s(t): return SLOT.sub('[S]', t)
+
+
+def norm_store(t):
+    # Match a source-register substitution without equating different addresses,
+    # widths, or arbitrary callee-saved-register uses elsewhere in the window.
+    return STORE.sub(r'\1R', t)
 
 
 def our_rows(unit, addr, pfx, src=None):
@@ -54,7 +62,7 @@ def match_window(nodes, rows, pos_of):
         if k is None: continue
         r = rows[k]
         if r[0] != '!!' and r[1] is not None: m[x['i']] = r[1][0]; used.add(k)
-        elif r[1] is not None and (norm_s(r[1][1]) == norm_s(r[2][1]) or norm_r(r[1][1]) == norm_r(r[2][1])):
+        elif r[1] is not None and (norm_s(r[1][1]) == norm_s(r[2][1]) or norm_r(r[1][1]) == norm_r(r[2][1]) or norm_store(r[1][1]) == norm_store(r[2][1])):
             m[x['i']] = r[1][0]; used.add(k); textdiff = True   # a substitution in place (frame slot or scratch register), not a move
         else: pend.append((x['i'], k, r[2][1]))
     for strict in (True, False):
@@ -93,13 +101,60 @@ def with_heights(nodes, hedges, extra=(), drop=()):
     return y
 
 
-def hypotheses(w, M, target, limit=12):
+def copy_sources(w, image_text):
+    """Proven local aliases for an adjacent register-copy / frame-store pair.
+
+    Substitute the image's source, move the true dependence to the copy's
+    producer, and protect the new source from the same later clobbers as the
+    copy. Both height and release graphs must carry the pure true edges;
+    unsupported soft/mixed edges refuse this diagnostic.
+    """
+    nodes = w['nodes']; idx = {x['n']: x['i'] for x in nodes}
+    hedges = {(idx.get(e[0]), idx.get(e[1])): e for e in w['edges']}
+    for store in nodes:
+        i = store['i']; sm = STORE.fullmatch(store['text'] or '')
+        im = STORE.fullmatch(image_text.get(i, ''))
+        if not sm or not im or sm[2] == im[2]: continue
+        # A stack home store has no address dependence on the copied registers.
+        if not re.search(r'\[ebp(?:\s*[-+]\s*(?:0x[0-9a-f]+|[0-9]+))?\]', sm[1]): continue
+        if len(store['preds']) != 1: continue
+        # Removing the old source's anti edges needs a wider register-use model.
+        if any(s[2] & 2 or s[3] for s in store['succs']): continue
+        c, lat, kind, soft = store['preds'][0]
+        copy = nodes[c]; cm = COPY.fullmatch(copy['text'] or '')
+        if not cm or (cm[1], cm[2]) != (sm[2], im[2]): continue
+        if c + 1 != i or cm[1] == cm[2] or kind != 1 or soft: continue
+        if len(copy['preds']) != 1: continue
+        p, source_lat, kind, soft = copy['preds'][0]
+        if kind != 1 or soft: continue
+        if any(hedges.get(pair, [None] * 4)[3] != 1 for pair in ((p, c), (c, i))): continue
+        # Avoid assuming that the height and release passes use equal latency.
+        if hedges[p, c][2] != source_lat or hedges[c, i][2] != lat: continue
+        anti = [(j, delay, k, s) for j, delay, k, s in copy['succs'] if k & 2]
+        if any(s or delay != 0 or j <= i for j, delay, k, s in anti): continue
+        if any((c, j) not in hedges or not hedges[c, j][3] & 2 or hedges[c, j][2] != 0 for j, _, _, _ in anti): continue
+        extra = [(p, i, source_lat)]
+        for j, _, _, _ in anti:
+            if not any(s[0] == j for s in store['succs']): extra.append((i, j, 0))
+        ns = with_heights(nodes, w['edges'], extra=extra, drop={(c, i)})
+        ns[c]['succs'] = [s for s in ns[c]['succs'] if s[0] != i]
+        ns[i]['preds'] = []
+        for a, b, delay in extra:
+            k = 1 if a == p else 2
+            ns[a]['succs'].append((b, delay, k, 0)); ns[b]['preds'].append((a, delay, k, 0))
+        ns[i]['text'] = sm[1] + im[2]
+        yield ('copy-source', i, c, p, sm[2], im[2]), ns
+
+
+def hypotheses(w, M, target, limit=12, image_text=None):
     """single input changes whose replay gives `target` (image order of the matched nodes)"""
     nodes = w['nodes']; tset = set(target); out = []
 
     def ok(ns):
         o = [i for i in run(ns, M) if i in tset]
         return o == target
+    for h, ns in copy_sources(w, image_text or {}):
+        if ok(ns): out.append(h)
     tr = {i: k for k, i in enumerate(target)}
     # positions
     for x in nodes:
@@ -168,6 +223,7 @@ def sub_window(w, keep):
 def classify(nodes, swaps, hy, textdiff):
     """one word per window: what the residue most likely is"""
     kinds = set(h[0] for h in hy)
+    if 'copy-source' in kinds: return 'copy source (register alias changes the dependence graph)'
     if textdiff: return 'registers' if not kinds else 'registers+order'
     if not hy: return 'multi' if any(data.indep(nodes, i, j) for i, j in swaps) else 'graph'
     if 'pos' in kinds:
@@ -191,6 +247,7 @@ def kinds(k):
 
 def describe(h, nodes):
     t = lambda i: '[%s @%x L%s]' % (nodes[i]['text'], nodes[i]['off'] or 0, nodes[i]['line'])
+    if h[0] == 'copy-source': return 'copy-source %s -> %s: %s (alias from %s; true dependence moves to %s, source clobbers remain ordered)' % (h[4], h[5], t(h[1]), t(h[2]), t(h[3]))
     if h[0] == 'pos': return 'pos: %s %s %s (emit it %s in the code generator: statement / evaluation order)' % (t(h[1]), h[3], t(h[2]), h[3])
     if h[0] == 'h': return 'h%+d: %s (height %d -> %d: %s dependent chain below it)' % (h[2], t(h[1]), nodes[h[1]]['h'], nodes[h[1]]['h'] + h[2], 'a longer' if h[2] > 0 else 'a shorter')
     if h[0] == 'split': return 'split before %s (the image has a label here: the window ends; a join / jump target, block layout)' % t(h[1])
@@ -235,7 +292,13 @@ def main():
             rk = {i: k for k, i in enumerate(target)}
             swaps = [(i, j) for k, i in enumerate(ours) for j in ours[k + 1:] if rk[j] < rk[i]]
             ind = [(i, j) for i, j in swaps if data.indep(nodes, i, j)]
-            hy = hypotheses(w, M, target)
+            image_rows = {r[1][0]: r[1][1] for r in rows if r[1] is not None}
+            image_text = {}
+            for i, off in m.items():
+                original = STORE.fullmatch(image_rows[off])
+                current = STORE.fullmatch(rows[pos_of[nodes[i]['off']]][2][1])
+                if original and current and original[1] == current[1]: image_text[i] = image_rows[off]
+            hy = hypotheses(w, M, target, image_text=image_text)
             tot['windows'] += 1; tot['swapped pairs'] += len(swaps); tot['independent swapped pairs'] += len(ind)
             tot['explained windows'] += bool(hy); tot['textdiff windows'] += textdiff
             for h in hy: tot['hyp ' + h[0]] += 1
