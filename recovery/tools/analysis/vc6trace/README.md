@@ -113,6 +113,10 @@ It excludes current-pass picks when entry observations are available. Legacy
 captures without this table retain the older pick-only approximation.
 The table can be recovered by reparsing an existing full log with `--reuse`.
 It does not require the optional memory-operand hooks.
+Before a re-split, step-2 also refreshes the starved candidates' byte-class bit
+from these observations. Its inherited `wflags` table merges later trace flags;
+using that merged class can incorrectly dispatch an earlier cut to the per-web
+path. Missing or unreadable class observations retain the legacy approximation.
 
 The command ends with coverage counts for collection checks, collected copies,
 applied transformations, definition-cost and use-fold comparisons, and cost-return

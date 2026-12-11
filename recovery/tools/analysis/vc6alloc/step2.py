@@ -1033,9 +1033,32 @@ class Step2(Predict):
         return out, R
 
     # -- the cut
+    def _flags_before_pass(self, label, p):
+        """Entry observations and completed picks; legacy captures have pick-only input."""
+        entries = self.s2.get('entry_flags', {})
+        if entries:
+            known = [(q, 0, flags[label]) for q, flags in entries.items() if q <= p and label in flags]
+            known += [(q, 1, flags) for q, flags in self.pf.get(label, ()) if q < p]
+            return max(known, key=lambda x: (x[0], x[1]))[2] if known else None
+        known = [flags for q, flags in self.pf.get(label, ()) if q <= p]
+        return known[-1] if known else None
+
+    def _refresh_cut_classes(self, starved, p):
+        # Predict's merged wflags can contain a byte restriction from a later
+        # pass. Dispatch the cut with the class known before this pass's picks;
+        # newly created pieces then inherit that class through _new_piece.
+        if not self.s2.get('entry_flags'):
+            return
+        for label in starved:
+            flags = self._flags_before_pass(label, p)
+            if flags is not None:
+                previous, kind = self.wflags.get(label, (0, 0))
+                self.wflags[label] = ((previous & ~0x80) | ((flags >> 8) & 0x80), kind)
+
     def cut2(self, starved, walk, p, trig_cls, batch=None):
         """pieces of the starved webs (per-web placer when it applies) and of the webs the walk markers carry.
         walk = [(tuple, [webs])]"""
+        self._refresh_cut_classes(starved, p)
         stm, succ, order, T0, num = self.stm_at(p)
         cls = set(trig_cls or self.full)
         webs = list(dict.fromkeys(list(starved) + (list(batch) if batch is not None else [w for t, ws, loc in walk for w in ws])))
@@ -1240,16 +1263,7 @@ class Step2(Predict):
             # Weight-pass observations precede every serve and also cover
             # candidates that are never picked. A later pick cannot establish
             # this collection gate at pass entry.
-            entries = self.s2.get('entry_flags', {})
-            if entries:
-                # Retained candidates need not be reweighted in later passes.
-                # A previous pass's pick is later than that pass's entry;
-                # current-pass picks can still be in the model's future.
-                known = [(q, 0, flags[c]) for q, flags in entries.items() if q <= p and c in flags]
-                known += [(q, 1, f) for q, f in self.pf.get(c, ()) if q < p]
-                collection_flags = max(known, key=lambda x: (x[0], x[1]))[2] if known else None
-            else:
-                collection_flags = observed_flags[-1] if observed_flags else None
+            collection_flags = self._flags_before_pass(c, p)
             if collection_flags is not None and collection_flags & 0x400:
                 continue
             fl = observed_flags or [f for q, f in self.pf.get(c, ())]

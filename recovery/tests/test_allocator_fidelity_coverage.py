@@ -7,7 +7,6 @@ import pickle
 import shutil
 import subprocess
 import sys
-from types import SimpleNamespace
 
 import pytest
 
@@ -124,7 +123,8 @@ def test_forwarding_flag_gate_uses_only_observations_available_at_the_pass(obser
         src=[dict(fl=0x20, ck=2, label="held#1")],
         dst=[dict(label="copy#2")],
     )
-    replay = SimpleNamespace(
+    replay = object.__new__(step2.Step2)
+    replay.__dict__.update(
         alive={"held#1", "copy#2"}, decided=set(),
         s2=dict(entry_flags=entry),
         pf={"copy#2": observations},
@@ -133,3 +133,24 @@ def test_forwarding_flag_gate_uses_only_observations_available_at_the_pass(obser
         _drecs={123: statement},
     )
     assert step2.Step2._walk_fwd(replay, "held#1", 2) == expected
+
+
+@pytest.mark.parametrize("entry,picks,expected_class", [
+    ({12: {'_x#b1': 0x12d02}}, [], {'eax', 'ebx', 'ecx', 'edx', 'esi', 'edi'}),
+    ({20: {'_x#b1': 0x12d02}}, [], {'eax', 'ebx', 'ecx', 'edx'}),
+    ({12: {'_x#b1': 0x12d02}}, [(18, 0x8000)], {'eax', 'ebx', 'ecx', 'edx'}),
+    ({12: {'_x#b1': 0x12d02}}, [(19, 0x8000)], {'eax', 'ebx', 'ecx', 'edx', 'esi', 'edi'}),
+    ({12: {'_x#b1': None}}, [], {'eax', 'ebx', 'ecx', 'edx'}),
+    ({}, [], {'eax', 'ebx', 'ecx', 'edx'}),
+])
+def test_cut_class_uses_prepass_flags_instead_of_a_future_byte_restriction(entry, picks, expected_class):
+    import step2
+    replay = object.__new__(step2.Step2)
+    replay.s2 = dict(entry_flags=entry)
+    replay.pf = {'_x#b1': picks}
+    replay.wflags = {'_x#b1': (0xad, 4)}
+    replay.full = set(step2.REG6)
+    replay._refresh_cut_classes(['_x#b1'], 19)
+    assert replay._class('_x#b1') == expected_class
+    assert replay.wflags['_x#b1'][1] == 4
+    assert replay.wflags['_x#b1'][0] & ~0x80 == 0x2d
