@@ -329,6 +329,10 @@ void __cdecl enemy_strategy(int faction_id) {
     int veh_id;
     // The retry reset's index (L1218 loop) is its own name: the image keeps it in a register
     // and veh_id's [ebp-0x8] home is unchanged (530 vs 536 rows as one name).
+    // WORKAROUND(decl): the region pass's faction loop (0x5629E0) and the bridgehead dir loop
+    // (0x56315A) count with this same name: the image gives the retry base (0x561EC6), both
+    // counters and 0x564041 one home, [ebp-0x34]; separate names cost 28 slot-membership rows
+    // (smap bijection-off 184 -> 156, sk r116). The original's name is unknown.
     int retry_id;
     int colony_count = 0;
     int transports = 0;
@@ -881,11 +885,11 @@ void __cdecl enemy_strategy(int faction_id) {
         int contact = 0;
         int wars = 0;
         int hostile = 0;
-        for (int other = 1; other < MaxPlayerNum; other++) {
-            int their_combat = PlayersData[other].region_total_combat_vehs[region];
-            int their_force = PlayersData[other].region_force_rating[region];
-            int their_bases = PlayersData[other].region_total_bases[region];
-            if (has_treaty(faction_id, other, DTREATY_PACT)) {
+        for (retry_id = 1; retry_id < MaxPlayerNum; retry_id++) {
+            int their_combat = PlayersData[retry_id].region_total_combat_vehs[region];
+            int their_force = PlayersData[retry_id].region_force_rating[region];
+            int their_bases = PlayersData[retry_id].region_total_bases[region];
+            if (has_treaty(faction_id, retry_id, DTREATY_PACT)) {
                 their_combat *= 2;
                 their_bases *= 2;
             }
@@ -893,27 +897,27 @@ void __cdecl enemy_strategy(int faction_id) {
             total_bases += their_bases;
             if (their_bases) {
                 occupied++;
-                PlayersData[faction_id].region_flags[region] |= (faction_id != other) ? 0x20 : 0x10;
-                if (has_treaty(faction_id, other, DTREATY_VENDETTA)) {
+                PlayersData[faction_id].region_flags[region] |= (faction_id != retry_id) ? 0x20 : 0x10;
+                if (has_treaty(faction_id, retry_id, DTREATY_VENDETTA)) {
                     PlayersData[faction_id].region_flags[region] |= 0x40;
                 }
             } else if (!their_combat || my_force > their_force * 5) {
                 continue;
             }
-            if (faction_id == other) {
+            if (faction_id == retry_id) {
                 continue;
             }
-            if (has_treaty(faction_id, other, DTREATY_PACT)) {
+            if (has_treaty(faction_id, retry_id, DTREATY_PACT)) {
                 continue;
             }
-            if (!(has_treaty(faction_id, other, DTREATY_COMMLINK))) {
+            if (!(has_treaty(faction_id, retry_id, DTREATY_COMMLINK))) {
                 continue;
             }
             int reach;
             int path;
             if (GameDataStateStorage.fields_.turn_current_num_ > 1
                 && (Continents[region].tile_count >= 500
-                    || PlayersData[other].region_total_bases[region] * v_20 >= 50)
+                    || PlayersData[retry_id].region_total_bases[region] * v_20 >= 50)
                 && ((Continents[region].tile_count < 1000)
                     ? (GameDataStateStorage.fields_.turn_current_num_ + faction_id) & 7
                     : (GameDataStateStorage.fields_.turn_current_num_ + faction_id * 2) & 0xF)) {
@@ -924,10 +928,10 @@ void __cdecl enemy_strategy(int faction_id) {
                 reach = path;
             } else {
                 // A truth value too (Mac 0x1a690..0x1a6bc `clrlwi.` of the `||`).
-                reach = !their_bases || contiguous(faction_id, other, region, 0);
-                path = reach || contiguous(faction_id, other, region, 1);
+                reach = !their_bases || contiguous(faction_id, retry_id, region, 0);
+                path = reach || contiguous(faction_id, retry_id, region, 1);
             }
-            if (has_treaty(faction_id, other, 0xC10)) {
+            if (has_treaty(faction_id, retry_id, 0xC10)) {
                 if (path) {
                     contact++;
                 }
@@ -943,11 +947,11 @@ void __cdecl enemy_strategy(int faction_id) {
                 if (their_force >= my_force * 3 / 2 && v_20 > their_bases && path) {
                     PlayersData[faction_id].region_flags[region] |= 0x4000;
                 }
-                if (((1 << other) & GameDataStateStorage.fields_.lock_masks_.human_mask_)
+                if (((1 << retry_id) & GameDataStateStorage.fields_.lock_masks_.human_mask_)
                     && (reach || path)) {
                     for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_;
                          base_id++) {
-                        if (Bases[base_id].faction_id_current == other
+                        if (Bases[base_id].faction_id_current == retry_id
                             && Bases[base_id].faction_id_former == faction_id
                             && region_at(Bases[base_id].x, Bases[base_id].y) == region) {
                             PlayersData[faction_id].region_flags[region] |= 0x400;
@@ -955,7 +959,7 @@ void __cdecl enemy_strategy(int faction_id) {
                         }
                     }
                 }
-            } else if (v_20 && has_treaty(faction_id, other, 0x20) && their_force > my_combat) {
+            } else if (v_20 && has_treaty(faction_id, retry_id, 0x20) && their_force > my_combat) {
                 int level;
                 if (!((my_force > their_combat && their_bases && their_force < my_force * 2) || !path)) {
                     level = 1;
@@ -964,8 +968,8 @@ void __cdecl enemy_strategy(int faction_id) {
                 }
                 threat |= level;
             }
-            if (!(has_treaty(faction_id, other, 3))
-                || ((wants_to_attack(faction_id, other, 0) || wants_to_attack(other, faction_id, 0))
+            if (!(has_treaty(faction_id, retry_id, 3))
+                || ((wants_to_attack(faction_id, retry_id, 0) || wants_to_attack(retry_id, faction_id, 0))
                     && path)) {
                 hostile = 1;
             }
@@ -1074,9 +1078,9 @@ void __cdecl enemy_strategy(int faction_id) {
                     int found = -1;
                     int ex = expand(x_40);
                     int ey = expand(v_2c);
-                    for (int dir = 0; dir < 8; dir++) {
-                        int nx = xrange_abstract(x_40 + VehMoveDeltaX[dir]);
-                        int ny = v_2c + VehMoveDeltaY[dir];
+                    for (retry_id = 0; retry_id < 8; retry_id++) {
+                        int nx = xrange_abstract(x_40 + VehMoveDeltaX[retry_id]);
+                        int ny = v_2c + VehMoveDeltaY[retry_id];
                         if (!on_abstract(nx, ny)) {
                             continue;
                         }
@@ -1094,8 +1098,8 @@ void __cdecl enemy_strategy(int faction_id) {
                             }
                             int steps;
                             for (steps = 1; steps < 100; steps++) {
-                                int sx = xrange(tx + VehMoveDeltaX[dir]);
-                                int sy = ty + VehMoveDeltaY[dir];
+                                int sx = xrange(tx + VehMoveDeltaX[retry_id]);
+                                int sy = ty + VehMoveDeltaY[retry_id];
                                 if (!on_map(sx, sy) || is_ocean(sx, sy)) {
                                     break;
                                 }
@@ -1104,7 +1108,7 @@ void __cdecl enemy_strategy(int faction_id) {
                             }
                             if (steps < 100) {
                                 if (base_who(tx, ty) < 0) {
-                                    found = dir;
+                                    found = retry_id;
                                     v_4 += 4;
                                     site_x = tx;
                                     site_y = ty;

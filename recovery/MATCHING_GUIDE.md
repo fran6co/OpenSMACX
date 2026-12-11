@@ -3336,6 +3336,17 @@ The back end's own decisions were dumped for 7,635 functions and the rules below
   0x005594F0: naming `draw_mono`'s arguments changes a sum formed in another statement (0x559F1E) and nothing at the call;
   that is a symbol-number shift (BACKEND 36), not a class change, and is not kept. A function where every
   naming helps (social_ai) is the same.
+- *binary-read* **reginverse's "first fit / other" can be a round-robin pick** (px r51-r52,
+  NetDaemon::synch te49). reginverse labels a temporary "first fit / other" whenever the round-robin
+  pointer is the same before and after it, but a round-robin pick that skips two registers lands the
+  pointer back where it started (te49: P = edx, tries edx conf, eax conf, takes ecx, P = edx). Read the
+  real path from tracecorpus `temps[i]['tries']`: `rr` entries are round robin, `ff` first fit, `hint`
+  a hint. A temporary whose every try conflicts (t1278: seven `ff` conf) is evicted into a register and
+  makes no pick. Deleted temporaries still count: when the image is one pick ahead and no row between
+  differs, look for a block where the image's register is free and a temporary could be deleted later.
+  Most deleted loads (op 1) die in final lowering (0x10737E92, a load copied into a variable);
+  read-modify-write loads die at 0x1073FD14. Rule (BACKEND 4): hint, else round robin over
+  eax/ecx/edx skipping conflicts, else first fit, else evict.
 
   **Scheduling residue in a function that stores many members: count the distinct direct store targets**
   (round 9, `vc6trace.py --refs` edges). Up to 32 distinct `this->member = ..` targets the scheduler keeps

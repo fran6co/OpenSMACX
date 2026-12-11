@@ -274,7 +274,7 @@ int PickTech::on_key_click(int character, int key) {
     return 1;
 }
 
-// ORIGINAL: 0x00484C60 ?draw_tech@PickTech@@QAEHHPAURECT@@H@Z 0x00484C60-0x00485FBD;0x0065766C-0x006576A0
+// ORIGINAL: 0x00484C60 ?draw_tech@PickTech@@QAEHHPAURECT@@H@Z 0x00484C60-0x00485FBD;0x0065766C-0x006576A0 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x00484C60; retired seed git:288b790f:src/unrecovered/00484c60.cpp; constructor484AC0/destructor488690 establish native C5C ownership.", "image:66CFCC callbackslots17/19/22/25; native rule-bank and UI call sites retain owner and evaluation order.", "source:src/stringstruct.cpp historical484B80 transcription; the canonical caption owns Font line-advance and Buffer wrap semantics."], "reason": "Genuine GraphicWin-derived PickTech owner with four automatic Font members, source-owned rule/global references, real callback dispatch and lexical popup/list lifetimes."}
 // symbol    ?draw_tech@PickTech@@QAEHHPAUtagRECT@@H@Z
 // TRIED: full transcription of all branches/tables/calls (~95% of instructions); approximated the StringStruct/StringList entry-teardown loop (~0x00485EB0-0x00485F9C, ~9% of the function) as a simplified linked-list walk instead of the adjustor-thunk virtual dispatch the disassembly performs, since the scaffold's StringStruct/StringList carry no vtable to reproduce it exactly; find_font/mandate_color call sites re-derived from raw push/pop counts against the declared 2-arg/1-arg signatures rather than Ghidra's (wrong) 3-arg/4-arg attribution of leftover stack pushes.
@@ -342,18 +342,14 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
     if (item_count_ > 8)
         Buffer::set_text_color(mandate_color(category), 0, 1, 1);
     if (item_count_ > 8) {
-        // WORKAROUND(volatile): the image reloads `rect` ([ebp+0xC]) once per statement in this arm
-        // (0x484F44, 0x484F63); ours held rect in a register across wrap_height. One forced read
-        // of the pointer takes it out of the registers. At 0x484F63 the image then reads top and
-        // left first (top kept in [ebp-0x10], left in ecx for both `left + 2` and `right - left`),
-        // so both are named here (gt2: 100 -> 97 with the cross-jump at 0x484F9A fixed).
+        // Mac twin 0x171734-0x17178C reads every edge straight from rect, with no named
+        // left/top and no pointer copy. Written that way, rect->top here repeats the value read
+        // at 0x484D15, so the earlier `row_pitch_ + rect->top` takes the image's operand order
+        // (`mov edx,eax; add edx,[ecx+4]`).
         const int wrapped_height = Buffer::wrap_height(text_buffer, rect->right - rect->left - 4);
-        RECT *const r = *(RECT *volatile *)&rect;
-        const int left = r->left;
-        const int top = r->top;
-        page_pen_y_ = Buffer::wrap_cent(text_buffer, left + 2,
-            (r->bottom - top - wrapped_height) / 2 + top,
-            r->right - left - 4);
+        page_pen_y_ = Buffer::wrap_cent(text_buffer, rect->left + 2,
+            (rect->bottom - rect->top - wrapped_height) / 2 + rect->top,
+            rect->right - rect->left - 4);
     } else {
         page_pen_y_ = Buffer::wrap_cent(text_buffer, page_x_ + 2,
                                       page_pen_y_, page_width_ - 6);
