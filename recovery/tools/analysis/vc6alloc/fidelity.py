@@ -53,6 +53,13 @@ Saved run inputs may be plain .pkl or .pkl.zst (zstd executable required).
 An available plain trace takes precedence. Missing requested traces remain error
 rows in the report. Trace loading or replay errors make run exit 1.
 
+Use --env STEP2_DOMAIN_AUDIT=1 to count piece-building calls whose statement
+snapshots contain references outside the current re-split's recorded block
+domain. JSON includes up to twenty examples per function, with pass, web,
+block number and pointer. Edge blocks can share number 65535, so retain their
+pointers when comparing examples. These findings diagnose snapshot consistency;
+they do not establish which recorded references the compiler should retain.
+
 Determinism: the run sets PYTHONHASHSEED=0 (re-exec) so set iteration inside the model is the same every run.
 """
 import sys, os, json, pickle, argparse, collections, subprocess, time
@@ -329,6 +336,13 @@ def run_one(D, name, show):
     r = dict(name=name, sym=tr.get('sym'), serves=len(S), model_serves=len(st), passes=max(s['npass'] for s in S),
              prefix=prefix, first=first, final_ok=ok, final_n=ok + bad + miss, final_bad=bad, final_miss=miss,
              secs=round(time.time() - t0, 1))
+    if os.environ.get('STEP2_DOMAIN_AUDIT', '0') == '1':
+        outside = [event for event in M.events if event[1] == 'outside-domain']
+        r['domain_audit'] = dict(
+            cuts_with_outside_references=len(outside),
+            examples=[dict(npass=p, web=web, excluded=blocks)
+                      for p, _, web, blocks in outside[:20]],
+        )
     if show:
         r['window'] = []
         for j in range(max(0, prefix - 2), min(max(len(st), len(S)), prefix + show)):
@@ -388,6 +402,9 @@ def cmd_run(a):
         print('%-31s %6d %7d %5d/%-6d %8s  %s' % (r['name'], r['serves'], r['prefix'], r['final_ok'], r['final_n'],
               '%d/%d' % (r['ids_ok'], r['ids_n']) if 'ids_n' in r else '-', fd))
         for w in r.get('window', ()): print('      ' + w)
+        if 'domain_audit' in r:
+            print('      %d piece-building calls have references outside the recorded block domain' %
+                  r['domain_audit']['cuts_with_outside_references'])
     print()
     print('COMPLETE %d/%d suite functions fully predicted   SUITE %d/%d final (%.4f)' % (
         complete, len(sres), s_ok, s_n, s_ok / s_n if s_n else 0))

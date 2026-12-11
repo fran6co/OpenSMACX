@@ -45,3 +45,17 @@ def test_requested_missing_trace_stays_in_report_and_fails(tmp_path):
     row, = result["functions"]
     assert row["name"] == "tour"
     assert "trace loading:" in row["error"]
+
+
+def test_domain_audit_preserves_distinct_edge_blocks():
+    import step2
+    reference = dict(src=[dict(ck=2, cid=7)], dst=[])
+    unrelated = dict(src=[dict(ck=2, cid=8)], dst=[])
+    result = step2.outside_reference_blocks(
+        7, {10}, {10: [reference], 20: [reference], 30: [unrelated, reference]},
+        [10, 20, 30], {10: 1, 20: 65535, 30: 65535},
+    )
+    assert result == [
+        dict(block=65535, pointer=20, references=1),
+        dict(block=65535, pointer=30, references=1),
+    ]

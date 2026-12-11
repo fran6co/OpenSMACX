@@ -129,6 +129,22 @@ class _TaggedStm(dict):
     def values(self): return (self[b] for b in self._sm)
 
 
+def outside_reference_blocks(wid, own, statements, order, numbers):
+    """References outside the current re-split's recorded block domain."""
+    excluded = []
+    for block in order:
+        if block in own:
+            continue
+        references = sum(
+            any(operand.get('ck') == 2 and operand.get('cid') == wid
+                for operand in statement['src'] + statement['dst'])
+            for statement in statements.get(block, ())
+        )
+        if references:
+            excluded.append(dict(block=numbers[block], pointer=block, references=references))
+    return excluded
+
+
 class Step2(Predict):
     def __init__(self, tr, s2, deltas=None, traced_carry=False):
         super().__init__(tr, s2['col'], deltas)
@@ -1484,8 +1500,15 @@ class Step2(Predict):
         return None
 
     def _pieces(self, w, wid, m, sm, order, num, p, carries, hot=None):
-        """the run_start components as pieces: each reference tuple goes to the run it falls in. hot (STEP2_COW): the
-        blocks that can hold a reference or a carrying marker; the others are transparent and only join their pieces"""
+        """The run_start components as pieces, grouped by each reference's run.
+
+        hot (STEP2_COW) names the blocks that can hold references or carrying
+        markers. Other blocks are transparent and only join their pieces.
+        """
+        if os.environ.get('STEP2_DOMAIN_AUDIT', '0') == '1' and self._stm_own is not None:
+            excluded = outside_reference_blocks(wid, self._stm_own, sm, order, num)
+            if excluded:
+                self.events.append((p, 'outside-domain', w, excluded))
         stm0, succ_ = self.stm_at(p)[:2]
         piece = m['piece']; ain = m['availin']; aout = m['availout']
         par = {}
