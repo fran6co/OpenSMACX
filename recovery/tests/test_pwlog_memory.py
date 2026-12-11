@@ -119,6 +119,21 @@ def test_entry_flags_cover_unserved_candidates_without_reading_later_serves(monk
     assert all(serve['name'] != 'copy#9' for serve in result['serves'])
 
 
+@pytest.mark.parametrize("statement_event", ["st", "stm"])
+def test_enriched_statements_preserve_the_marker_position_in_collected_order(monkeypatch, statement_event):
+    import resplit
+    held = [20, 4, 5, 6, 7, 0, 0, 200, 8, 3, "held", 10, 0]
+    events = [
+        ("class", [0]), ("blk", [900, 3, 1, 1]), ("pick", held),
+        ("sb", [0, 900]),
+        (statement_event, [111, 1]), ("mb", [333, 0, 0]),
+        (statement_event, [222, 18]),
+    ]
+    monkeypatch.setattr(resplit.T, "parse", lambda path: iter(events))
+    _, served, _ = resplit.collect("unused.log", order=True)
+    assert served[0][0]['seq'] == {3: [[(222, 18), (333, 'M'), (111, 1)]]}
+
+
 @pytest.mark.parametrize("extension", [".log", ".log.gz"])
 def test_step2_trace_writes_the_same_pickle_name_for_plain_and_compressed_logs(monkeypatch, tmp_path, extension):
     import pwlog as trace_log

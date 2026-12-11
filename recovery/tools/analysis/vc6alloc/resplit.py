@@ -126,7 +126,7 @@ def collect(log, order=False):
             if v[1] == 1: batch += 1
             if names.get(v[0]): bits[(batch, v[1])] = names[v[0]]
         elif name == 'sb': sblk = blkno.get(v[1]); sbrec = None
-        elif name == 'st' and served and served[-1] and sblk is not None:
+        elif name in ('st', 'stm') and served and served[-1] and sblk is not None:
             sq = served[-1][-1].setdefault('seq', {})
             if sbrec is None: sbrec = []; sq.setdefault(sblk, []).append(sbrec)
             sbrec.insert(0, (v[0], v[1]))
