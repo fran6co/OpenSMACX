@@ -1235,7 +1235,12 @@ class Step2(Predict):
         tw = set(self.tuples(w, p)); nw = name_of(w)
         for c in sorted(self.alive):
             if c == w or c in self.decided or '#' not in c or is_cut(c) or c.startswith('const ') or c.startswith('?'): continue
-            fl = [f for q, f in self.pf.get(c, ()) if q <= p] or [f for q, f in self.pf.get(c, ())]
+            observed_flags = [f for q, f in self.pf.get(c, ()) if q <= p]
+            # The range walk rejects flag 0x400 before collecting a copy.
+            # A later observation cannot establish this gate at an earlier pass.
+            if observed_flags and observed_flags[-1] & 0x400:
+                continue
+            fl = observed_flags or [f for q, f in self.pf.get(c, ())]
             if fl and fl[-1] & 0x1000000: continue
             st = self._defer_def(c, p)
             if st is None or st['op'] != 18: continue
@@ -2550,8 +2555,9 @@ class Step2(Predict):
                     # never served (setup_player serve 50: tmpdf8#13c gets ebx; tmp1845#167 = [tmpdf8 + k], op 0x12,
                     # one definition and four uses in b93, is forwarded: the later records use tmpdf8#13c there and
                     # the trace never serves tmp1845#167; the model served it at 71). What the walk collects is
-                    # unread: taken as the undecided copies whose definition has the walked piece as a source; the
-                    # cost as in STEP2_DEFERMODEL (one source web)
+                    # approximated as the undecided copies whose definition has the walked piece as a source,
+                    # excluding observed flag 0x400 at the collection gate (0x10716019). The other collection gates
+                    # and cost remain approximate, as in STEP2_DEFERMODEL (one source web).
                     for c in self._walk_fwd(lb, p):
                         decided.add(c); self._fwd.add(c); alive = alive - {c}; self.alive = alive
                         self.events.append((p, 'fwd', c, lb))

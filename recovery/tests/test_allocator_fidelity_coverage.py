@@ -7,6 +7,7 @@ import pickle
 import shutil
 import subprocess
 import sys
+from types import SimpleNamespace
 
 import pytest
 
@@ -99,3 +100,27 @@ def test_snapshot_cache_excludes_an_edge_before_its_recorded_creation(monkeypatc
     assert replay._stm_sources[20] == {"npass": 4, "serve": 1}
     assert replay.stm_at(1) is before
     assert replay._stm_sources == {10: {"npass": 1, "serve": 0}}
+
+
+@pytest.mark.parametrize("observations,expected", [
+    ([], ["copy#2"]),
+    ([(1, 0x400)], []),
+    ([(2, 0x400)], []),
+    ([(3, 0x400)], ["copy#2"]),
+    ([(1, 0x400), (2, 0)], ["copy#2"]),
+])
+def test_forwarding_flag_gate_uses_only_observations_available_at_the_pass(observations, expected):
+    import step2
+    statement = dict(
+        t=123, op=18,
+        src=[dict(fl=0x20, ck=2, label="held#1")],
+        dst=[dict(label="copy#2")],
+    )
+    replay = SimpleNamespace(
+        alive={"held#1", "copy#2"}, decided=set(),
+        pf={"copy#2": observations},
+        tuples=lambda web, current_pass: {123},
+        _defer_def=lambda web, current_pass: statement,
+        _drecs={123: statement},
+    )
+    assert step2.Step2._walk_fwd(replay, "held#1", 2) == expected
