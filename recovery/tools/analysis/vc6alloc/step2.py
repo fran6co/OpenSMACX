@@ -341,9 +341,17 @@ class Step2(Predict):
         self.xcls = {}; self.b2 = set()
 
     # -- inputs from the nearest traced re-split
-    def _split_serves(self):
+    def _split_snapshots(self):
         if not hasattr(self, '_ss'):
-            self._ss = [(s['k'] + 1, si) for si, s in enumerate(self.s2['serves']) if s['stm']]
+            snapshots = self.s2.get('split_snapshots')
+            if snapshots:
+                self._ss = [s for s in snapshots if s['stm']]
+            else:
+                # Legacy logs attach snapshots to the most recent pick. They
+                # cannot separate re-splits with no intervening pick.
+                self._ss = [dict(s, npass=s['k'] + 1, serve=si,
+                                 markers={m[3] for m in self.flat[si].get('mk', ())})
+                            for si, s in enumerate(self.s2['serves']) if s['stm']]
         return self._ss
 
     def stm_at(self, p):
@@ -358,18 +366,19 @@ class Step2(Predict):
             # caches' identity) instead of rebuilding when the stepping alternates between passes
             self._stm, self._stm_own, self._bof, self._succ_live, self._stm_sources = memo[p]; self._stm_p = p
             return self._stm
-        ss = self._split_serves()
+        ss = self._split_snapshots()
         if not ss: raise ValueError('step2: the s2 pickle has no statement records')
-        own = [si for q, si in ss if q == p]
-        rank = sorted(ss, key=lambda x: (0 if x[0] == p else 1 if x[0] < p else 2, -x[0] if x[0] <= p else x[0]))
+        own = [s for s in ss if s['npass'] == p]
+        rank = sorted(ss, key=lambda s: (0 if s['npass'] == p else 1 if s['npass'] < p else 2,
+                                         -s['npass'] if s['npass'] <= p else s['npass']))
         stm = {}; succ = {}; order = []; T0 = {}; num = {}
         mine = set(); srcs = {}; provenance = {}
-        for si in own:
-            mine |= {m[3] for m in self.flat[si].get('mk', ())}
+        for s in own:
+            mine |= s['markers']
         first = True
-        for q, si in rank:
-            s = self.s2['serves'][si]
-            drop = {m[3] for m in self.flat[si].get('mk', ())} if q >= p else set()
+        for s in rank:
+            q, si = s['npass'], s['serve']
+            drop = s['markers'] if q >= p else set()
             for b, ptr, T, sc in s['blocks']:
                 if ptr in stm: continue
                 # Fallback snapshots can come from later passes. A recorded
@@ -787,8 +796,7 @@ class Step2(Predict):
         if ck is None: ck = self._lrl = {}
         if (w, b) not in ck:
             wid = T_label_id(w); hit = None
-            for q, si in self._split_serves():
-                s = self.s2['serves'][si]
+            for s in self._split_snapshots():
                 for b_, ptr_, T, sc in s['blocks']:
                     if b_ != b: continue
                     sts = s['stm'].get((b_, ptr_), [])

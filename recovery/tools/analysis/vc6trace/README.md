@@ -138,6 +138,21 @@ is the allocator rebuild path (RTM return RVA `0x2081f`), not initial weighting
 (`0x206ed`). Modeling that additional cut is still required; equal registers
 across the gap do not make the replay complete.
 
+Reparsing a full statement log also produces `split_snapshots`: one statement
+and block snapshot per re-split, with its allocation pass, preceding serve
+index (`-1` before the first pick), and newly emitted marker tuples. Step-2
+uses these epochs for statement selection and later-reload lookup. This keeps
+two re-splits after the same pick separate, including tuple addresses reused
+with different contents. The legacy `serves` view remains available; captures
+without epoch snapshots retain its approximation. No recompilation is needed
+when the retained log already contains the statement hooks. Capturing the
+extra epoch does not yet predict the pending candidates that trigger it.
+The current `control_turn` control narrows that transition: RTM `0x1588d`
+queues `_other` while spilling a one-reference `tmp7b3` definition with positive
+benefit (opcode `0x12`). The model drops definition-only pieces before this
+stage, so it also misses deletion of that tuple and the dependent candidate's
+rebuild. The earlier nonpositive-benefit reload rule does not cover this case.
+
 The command ends with coverage counts for collection checks, collected copies,
 applied transformations, definition-cost and use-fold comparisons, and cost-return
 comparisons. It explicitly reports when no definition-cost comparison ran.

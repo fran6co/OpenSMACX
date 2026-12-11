@@ -151,6 +151,7 @@ def operand_list_complete(values, tail):
 
 def parse(log):
     names = {}; serves = []; cur = None; blk = None; pwc = None; bnum = {}
+    split_snapshots = []; snapshot = None; snapshot_block = None
     nl = len(NODE) * NN; nm = len(MEMORY_FIELDS) * NN
     live = []; curp = None; m1 = None; memory_capture = False; forwarding = []; forwarding_context = []
     entry_flags = {}; entry_open = False
@@ -163,8 +164,17 @@ def parse(log):
         if name == 'class':
             entry_open = True
             entry_flags[len(live) + 1] = {}
+            snapshot = None; snapshot_block = None
         elif name == 'pick':
             entry_open = False
+            snapshot = None; snapshot_block = None
+        elif name == 'resplit':
+            snapshot = dict(npass=len(live), serve=len(serves) - 1,
+                            stm={}, blocks=[], markers=set())
+            split_snapshots.append(snapshot)
+            snapshot_block = None
+        elif name == 'mb' and snapshot is not None and v[1]:
+            snapshot['markers'].add(v[0])
         if entry_open and name in flag_offsets:
             candidate = T.Cand(v[flag_offsets[name]:])
             if candidate.ptr is not None and candidate.num is not None:
@@ -181,14 +191,20 @@ def parse(log):
         elif name == 'ins': T.label(T.Cand(v[1:]), names)
         elif name == 'pick':
             cur = dict(name=T.label(T.Cand(v), names), out='?', stm={}, blocks=[], pw=[], split=False, k=len(live) - 1); serves.append(cur)
-        elif cur is None: continue
+        elif cur is None and snapshot is None: continue
         elif name == 'assign':
-            if names.get(v[0]) == cur['name']: cur['out'] = T.REGS.get(v[2], v[2])
-        elif name == 'resplit': cur['split'] = True
+            if cur is not None and names.get(v[0]) == cur['name']: cur['out'] = T.REGS.get(v[2], v[2])
+        elif name == 'resplit':
+            if cur is not None: cur['split'] = True
         elif name == 'sb':
             b = (v[8] or 0) & 0xffff; bnum[v[1]] = b
             succ = [x for x in v[13:13 + NSUCC] if x]
-            cur['blocks'].append((b, v[1], regs(v[9:13]), succ)); blk = cur['stm'].setdefault((b, v[1]), [])
+            holder = cur if cur is not None else snapshot
+            holder['blocks'].append((b, v[1], regs(v[9:13]), succ)); blk = holder['stm'].setdefault((b, v[1]), [])
+            if snapshot is not None:
+                if snapshot is not holder:
+                    snapshot['blocks'].append((b, v[1], regs(v[9:13]), list(succ)))
+                snapshot_block = snapshot['stm'].setdefault((b, v[1]), [])
         elif name in ('st', 'stm') and blk is not None:
             t, op, b8, b10 = v[0:4]
             meta = 12 + 2 * nl
@@ -209,7 +225,9 @@ def parse(log):
                 blk[0]['memory_complete'] = (operand_list_complete(v[12:12 + nl], v[meta]) and
                     operand_list_complete(v[12 + nl:meta], v[meta + 1]) and
                     all(None not in o['memory'].values() for o in src + dst if 'memory' in o))
-        elif name == 'pd':
+            if snapshot_block is not None and snapshot_block is not blk:
+                snapshot_block.insert(0, blk[0])
+        elif name == 'pd' and cur is not None:
             c_ = T.Cand(v[5:]); pwc = dict(cls=regs(v[0:4]), wid=v[4], web=T.label(c_, names), wfl=c_.flags or 0, blocks=[]); cur['pw'].append(pwc)
         elif pwc is not None:
             if name == 'pb':
@@ -220,7 +238,8 @@ def parse(log):
                 elif name in ('pm1', 'pm2', 'pm3', 'pmg', 'pmx', 'pdef', 'pmh', 'pmi'): B['ev'].append((name, v[0]))
                 elif name in ('pm4', 'pm5'): B['ev'].append((name, (v[1] or 0) & 0xffff))
                 elif name == 'pe': B['ev'].append(('end', regs(v[2:6])))
-    result = dict(serves=serves, live=[{lb: dict(d) for lb, d in L.items()} for L in live], entry_flags=entry_flags)
+    result = dict(serves=serves, live=[{lb: dict(d) for lb, d in L.items()} for L in live], entry_flags=entry_flags,
+                  split_snapshots=split_snapshots)
     if memory_capture:
         result['memory_capture'] = 'operand-slots-v1'
         result['forwarding_events'] = forwarding

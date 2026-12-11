@@ -173,13 +173,14 @@ def test_snapshot_cache_excludes_an_edge_before_its_recorded_creation(monkeypatc
     import step2
     monkeypatch.setenv("STEP2_EDGESPLICE", "0")
     replay = object.__new__(step2.Step2)
-    replay._ss = [(1, 0), (4, 1)]
     replay._edge_birth = {20: 3}
     replay.flat = [{"mk": []}, {"mk": []}]
     replay.s2 = {"serves": [
         {"blocks": [(1, 10, set(), [])], "stm": {(1, 10): [{"t": 101}]}},
         {"blocks": [(65535, 20, set(), [])], "stm": {(65535, 20): [{"t": 202}]}},
     ]}
+    replay._ss = [dict(s, npass=p, serve=si, markers=set())
+                  for si, (p, s) in enumerate(zip((1, 4), replay.s2['serves']))]
 
     before = replay.stm_at(1)
     assert set(before[0]) == {10}
