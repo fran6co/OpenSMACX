@@ -1679,7 +1679,8 @@ class Step2(Predict):
         def reloaded(ts):
             # a reload an earlier re-split put in front of the use defines the run: the piece is a reload and a use,
             # not a lone use that goes to memory (draw_map current source, pass 14: _draw_type#5a's [101] and [106]
-            # pieces; g1d r1; off by default: draw_map +3, diplomacy_check -14; STEP2_RELOADPIECE=1)
+            # pieces; g1d r1; the older same-block guess measured draw_map +3, diplomacy_check -14).
+            # STEP2_RELOADPIECE=1 now requires component membership, including across block boundaries; still opt-in.
             if os.environ.get('STEP2_RELOADPIECE', '0') != '1': return False
             pid = T_label_id(w) if '#' in w and not is_cut(w) else None
             # the reload's destination is the parent web: its live id ([cand+0x1c]) when the parent is a trace web
@@ -1687,10 +1688,12 @@ class Step2(Predict):
                 else (lambda o: bool(o.get('label')) and name_of(o['label']) == nm)
             for ptr in order:
                 sts = sm.get(ptr, ())
-                for i_, st in enumerate(sts):
+                for st in sts:
                     if st['op'] != 0x163 or not any(o['kind'] == 1 and isw(o) for o in st['dst']): continue
-                    nx = next((y for y in sts[i_ + 1:] if any(o['kind'] == 1 and o.get('label') and name_of(o['label']) == nm for o in y['src'] + y['dst'])), None)
-                    if nx is not None and nx['t'] in ts: return True
+                    # The use can be in a successor block. Component membership
+                    # proves the reload defines this run without a same-block
+                    # next-use guess.
+                    if st['t'] in ts: return True
             return False
         out = []
         n = 0

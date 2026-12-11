@@ -191,6 +191,23 @@ agreement; the remaining miss is `sym164`. The saved 23-function corpus reaches
 4003/4277 (probe gains two assignments); the other four current controls are
 unchanged.
 
+`STEP2_RELOADPIECE=1` retains a single-use run when an existing `0x163` reload
+belongs to its dataflow component. The definition may be in a predecessor block;
+a nearby reload across a split marker is not evidence. This replaces the old
+same-block next-use guess. In current `control_turn`, the reload in b51 defines
+`sym26`'s lone use in b52. Keeping that piece lets the next marker post-pass
+transform `sym26` rather than wrongly cutting the live `sym164` range. With
+forwarding and spill rebuild also enabled, all 89 final native register
+assignments agree and the canonical prefix reaches 135 serves. An extra
+constant piece remains, so the replay is not complete.
+
+Reload retention remains off by default. With it enabled, the older 23-function
+corpus gives 3951/4277 final agreement, versus 3958/4277 with its previous
+same-block guess (the seven changed assignments are in diplomacy_check after
+its earlier divergence). Neither opt-in result replaces the default corpus's
+4003/4277. These differences remain weighting/spill modeling work; they do not
+justify dropping the reload definition proven by dataflow.
+
 The command ends with coverage counts for collection checks, collected copies,
 applied transformations, definition-cost and use-fold comparisons, and cost-return
 comparisons. It explicitly reports when no definition-cost comparison ran.

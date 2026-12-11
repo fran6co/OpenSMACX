@@ -45,6 +45,41 @@ def test_lone_use_survives_when_dataflow_requires_an_edge_reload(monkeypatch):
     assert piece['label'] in replay._made
 
 
+@pytest.mark.parametrize('barrier', [False, True])
+def test_existing_reload_must_belong_to_the_uses_dataflow_component(monkeypatch, barrier):
+    monkeypatch.setenv('STEP2_RELOADPIECE', '1')
+    monkeypatch.setenv('STEP2_REMAT', '0')
+    monkeypatch.setenv('STEP2_RMWDEF', '0')
+    monkeypatch.setenv('STEP2_CONSTKEEP', '0')
+    monkeypatch.setenv('STEP2_TWINKEEP', '0')
+    operand = dict(kind=1, ck=2, cid=7, label='value#7', fl=0x10)
+    reload = dict(t=100, op=0x163, b8=0xc, b9=1, src=[], dst=[operand])
+    marker = dict(t=150, op=434, b8=0x1b, b9=0, src=[], dst=[])
+    use = dict(t=200, op=1, b8=0xc, b9=1, src=[operand], dst=[])
+    if barrier:
+        # A nearby reload before a split marker does not define the new run.
+        statements, successors, numbers = {10: [reload, marker, use]}, {10: []}, {10: 0}
+    else:
+        # A predecessor reload does define the run even with no same-block use.
+        statements, successors, numbers = {10: [reload], 20: [use]}, {10: [20], 20: []}, {10: 0, 20: 1}
+    order = list(statements)
+    carries = lambda statement: statement is marker
+    flow = step2.run_start(7, order, statements, successors, carries)
+    replay = object.__new__(step2.Step2)
+    replay._stm = statements, successors, order, {}, numbers
+    replay.stm_at = lambda phase: replay._stm
+    refs = [(0 if barrier else 1, 200, 'u')]
+    replay.L = SimpleNamespace(web=lambda label, phase: (0, dict(refs=refs)), passes=[{}, {}])
+    replay.trefs = lambda label, phase: {refs[0][0]: [(2, False, 1, None)]}
+    replay._dropped, replay._ptrefs, replay._made = [], {}, {}
+    replay._edge, replay._tw, replay._twalt = set(), {}, {}
+    pieces = replay._pieces('value#7', 7, flow, statements, order, numbers, 1, carries)
+    assert len(pieces) == (0 if barrier else 1)
+    if not barrier:
+        assert pieces[0]['refs'] == refs
+        assert pieces[0]['reload_definition'] is False  # Existing definition, not a new edge reload.
+
+
 @pytest.mark.parametrize('benefit,spilled', [(-1, True), (0, True), (3, False), (None, False)])
 def test_postweight_spill_distinguishes_unprofitable_and_positive_reload_pieces(benefit, spilled):
     replay = object.__new__(step2.Step2)
