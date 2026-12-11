@@ -223,15 +223,27 @@ unclaimed current reference of the same kind in that block, preserving a
 still-valid old reference. This restores setup's `sym301` range after its
 address expression is rebuilt.
 
-With `STEP2_WALKFWD=1 STEP2_SPILL_REBUILD=1 STEP2_RELOADPIECE=1`, current RTM
-`control_turn` replay agrees on all 200 serves, pass boundaries and 89 final
-register assignments. This is compiler replay, not byte equality against the
-original game. The other current controls remain complete except setup,
-which has 295/296 final agreement (no wrong assignments, one missing piece)
-and a first sequence divergence at serve 441.
-The saved 23-function corpus with default options has 12 complete replays,
-4165/4277 final agreement and canonical prefix sum 4473; unresolved functions
-and experimental paths still prevent a general allocator fidelity claim.
+Native revisit markers (`rV`) also retain physical edge-block identity. Number
+65535 is not an absent marker: several edge records share it. A revisit's
+`pred` identifies the record that receives the start marker, provided its
+statement snapshot is available. Preserve it as `pstart` alongside numbered
+start markers, qualified by allocation pass and web. Discarding such a marker
+created a false `_conqueror` run in setup; retaining it also completes the
+saved go_to and consider_designs replays.
+
+With `STEP2_WALKFWD=1 STEP2_SPILL_REBUILD=1 STEP2_RELOADPIECE=1`, all five current
+controls agree on serving order, allocation passes, pass ends and final register
+assignments: control_turn (200 serves, 89 assignments), setup_player (506, 296),
+ReportIf::on_status (361, 239), BasePop::calculate_dimensions (124, 95), and
+NetSessionPickerWin::initialize (79, 59). This is compiler replay, not byte
+equality against the original game.
+
+The saved 23-function corpus with default options has 14 complete replays,
+4166/4277 final agreement and canonical prefix sum 4635. The same three
+experimental options on those older captures produce only 7 complete replays
+and 3941/4277 final agreement. They therefore remain opt-in: the five newer
+controls do not establish general model fidelity or equivalence of capture
+epochs. Unresolved functions and experimental paths remain obligations.
 
 The command ends with coverage counts for collection checks, collected copies,
 applied transformations, definition-cost and use-fold comparisons, and cost-return

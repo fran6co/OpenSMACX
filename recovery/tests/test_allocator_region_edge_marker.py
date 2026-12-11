@@ -108,3 +108,25 @@ def test_visited_pseudo_ancestors_participate_in_the_region_join(monkeypatch, cy
     replay.stm_at = lambda phase: ({r: [] for r in visit}, successors, visit, {}, graph['num'])
     assert replay.regions(['web#1'], {'eax', 'ecx'}) == {1: 1, 2: 1 if parent_visited else 2}
     assert (replay._markers == set()) is parent_visited
+
+
+@pytest.mark.parametrize('snapshot_present', [False, True])
+def test_native_revisit_keeps_the_physical_pseudo_marker_record(monkeypatch, snapshot_present):
+    monkeypatch.setenv('STEP2_RVMARK', '1')
+    monkeypatch.setenv('STEP2_RVFIRST', '1')
+    replay = object.__new__(step2.Step2)
+    stm = {10: [], 30: []}
+    if snapshot_present: stm[20] = []
+    replay.stm_at = lambda phase: (stm, {}, list(stm), {}, {10: 1, 20: 65535, 30: 65535})
+    replay.web_live = lambda name, phase: ({}, set(), set())
+    replay.pf = {'value#7': [(4, 0x10000)]}
+    replay._made = {}
+    replay.s2 = dict(edge=[], rv=[
+        dict(npass=4, wid=7, label='value#7', pred=10, pnum=1),
+        dict(npass=4, wid=7, label='value#7', pred=20, pnum=65535),
+        dict(npass=4, wid=8, label='other#8', pred=30, pnum=65535),
+        dict(npass=3, wid=7, label='value#7', pred=30, pnum=65535),
+        dict(npass=5, wid=7, label='value#7', pred=30, pnum=65535),
+    ])
+    expected = {('start', 1)} | ({('pstart', 20)} if snapshot_present else set())
+    assert replay._revisit_marks('value#7', 4) == expected

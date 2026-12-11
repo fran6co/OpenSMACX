@@ -2014,8 +2014,17 @@ class Step2(Predict):
             # the predecessor block of each deleted edge reload's block gets the marker (BasePop::exec pass 5: _x#e's
             # reloads in b100 / b101 put the marker at b102, so b102's use leaves the piece [91, 95, 96, 97] as traced;
             # the reloads predate the traced eR records, so _edge_marks found none)
-            mk = {('start', r['pnum']) for r in self.s2['rv'] if r['npass'] == p and r['pnum'] != 65535 and
-                  (r.get('label') == w or (wid is not None and r['wid'] == wid and r.get('label') and name_of(r['label']) == name_of(w)))}
+            mk = set()
+            for r in self.s2['rv']:
+                if r['npass'] != p or not (r.get('label') == w or
+                        (wid is not None and r['wid'] == wid and r.get('label') and name_of(r['label']) == name_of(w))):
+                    continue
+                if r['pnum'] != 65535:
+                    mk.add(('start', r['pnum']))
+                elif r['pred'] in stm:
+                    # Several edge records share number 65535. The native
+                    # revisit names the physical marker record, not a number.
+                    mk.add(('pstart', r['pred']))
             if mk: return mk
         if rvfirst and f6 and self.s2.get('edge') is not None and os.environ.get('STEP2_REVEDGE', '1') == '1':
             # STEP2_RVFIRST (ef4 r98): the trace's own rV marker sites for this web and pass before the eR-derived
