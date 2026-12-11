@@ -291,7 +291,8 @@ int NetSessionPickerWin::initialize(Net *network, char *caption,
   // the dx shift and dy after it gives that load count and add order
   // (fe 25 -> 31, rows with registers masked 22 -> 20).
   rect.left = tail_.client_width_;
-  offset_rect(&rect, dx, 0);
+  rect.left += dx;
+  rect.right += dx;
   // sg r108: the image's top is `lea ebx,[eax+edx]` (0x0063C075), defined after
   // the dx shift's last register use of the right (ebx, homed at 0x0063C064):
   // one client_height_ load serves dy and the top. Assigning rect.top before

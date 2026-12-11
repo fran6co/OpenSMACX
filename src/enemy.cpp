@@ -1012,7 +1012,7 @@ void __cdecl enemy_strategy(int faction_id) {
         if (settle) {
             PlayersData[faction_id].region_flags[region] |= 1;
         }
-        PlayersData[faction_id].region_base_plan[region] = (uint8_t)((settle == 0) + 7);
+        PlayersData[faction_id].region_base_plan[region] = settle ? 7 : 8;
         if (!contact && PlayersData[faction_id].region_total_bases[region]) {
             PlayersData[faction_id].region_flags[region] |= 0x100;
         } else {

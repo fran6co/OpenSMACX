@@ -3167,9 +3167,13 @@ void BaseWin::draw_expenses(int update_mode) {
     mineral_cost = BaseCurrent->inefficiency[RSC_MINERALS] + mineral_cons;
     mineral = BaseCurrent->surplus[RSC_MINERALS];
 
-    total = max(ABS(energy) + energy_cost,
-               max(ABS(mineral) + mineral_cost, ABS(nutrient) + count));
-    unit = max(1.0f, min(5.0f, 194.0f / total));
+    // WORKAROUND(volatile): the image reloads mineral_cost inside max
+    // (0x412CE1, 0x412D2D, 0x412D44). The memory read also restores the
+    // separate ABS(energy) arms at 0x412C8D and 0x412CB6.
+    // WORKAROUND(decl): the max result and bar span use [ebp-0x54] in the image.
+    span = max(ABS(energy) + energy_cost,
+               max(ABS(mineral) + (*(volatile int *)&mineral_cost), ABS(nutrient) + count));
+    unit = max(1.0f, min(5.0f, 194.0f / span));
     span = 194 / (int)unit + 1;
     // WORKAROUND(decl): variable reuse; Mac twin inconclusive (per-live-range registers), site-checked
     total = (int)unit * span;
@@ -4636,10 +4640,10 @@ setup:
                     parse_num(2, BaseCurrent->minerals_accumulated - proposed);
 
                     StringTemp[0] = 0;
-                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG64155 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG64159 0x00417040
                     strcat(StringTemp, "RETOOLPENALTY");
                     say_num(Rules.retool_strictness);
-                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG64157 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG64161 0x00417040
                     if (Rules.retool_exemption != 0) strcat(StringTemp, "A");
 
                     popup.start(PopupStartCaption, StringTemp, -1, 0, 0, 0);
@@ -4678,7 +4682,7 @@ setup:
             }
         }
 
-        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG64177 0x00417040
+        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG64181 0x00417040
         log_say("BASE: changed production", BaseIDCurrentSelected, a1,
                 BaseCurrent->queue_production_id[a1]);
         if (a1 == 0) {
@@ -5014,7 +5018,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64334 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64338 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;
