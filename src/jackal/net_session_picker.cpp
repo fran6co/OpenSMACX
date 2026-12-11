@@ -279,7 +279,9 @@ int NetSessionPickerWin::initialize(Net *network, char *caption,
   RECT rect;
   rect.right = scale_client_width(200) + tail_.client_width_;
   NetSessionPickerTail *tail = &tail_;
-  rect.bottom = font->pixel_height() * 7 / 4 + tail->client_height_;
+  // The image wraps the sevenfold product before dividing it as a signed value.
+  const uint32_t button_height_product = static_cast<uint32_t>(font->pixel_height()) * 7;
+  rect.bottom = static_cast<int32_t>(button_height_product) / 4 + tail->client_height_;
   const int dx = tail_.client_width_ - scale_client_width(10) - rect.right;
   // r99 (rl): dy is computed right after dx, before rect.left and the dx
   // shift. Of the 1,511 dependency-respecting orders of these nine
