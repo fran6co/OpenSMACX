@@ -3260,8 +3260,11 @@ void BaseWin::draw_expenses(int update_mode) {
     StringTemp[0] = 0;
     int bar = max(1, (int)unit - 1);
     set_rectangle_dimensions(&tile, line.left, (line.bottom - line.top - font.pixel_height()) / 2 + line.top, bar, font.pixel_height());
-    count = 0;
+    // WORKAROUND(decl): write the count reset in both arms. VC6 still emits
+    // one store at the split (0x4132AA), and the extra counted reference puts
+    // tile in its image home [ebp-0x34..-0x28] (0x4132A4..0x4132DB).
     if (nutrient > 0) {
+        count = 0;
         for (i = 0; i < nutrient_cons; i++) {
             Buffer::tile(&sprites3_[0], tile.left, tile.top, tile.left, tile.top,
                          tile.right - tile.left, rect_height(&tile));
@@ -3283,6 +3286,7 @@ void BaseWin::draw_expenses(int update_mode) {
             count++;
         }
     } else {
+        count = 0;
         for (i = 0; i < nutrient_cons; i++) {
             Buffer::tile(&sprites3_[0], tile.left, tile.top, tile.left, tile.top,
                          tile.right - tile.left, tile.bottom - tile.top);

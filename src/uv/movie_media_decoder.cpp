@@ -6112,7 +6112,7 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
     // (fe 30 -> 87); the folded-shape stand-ins above (index, row cursor) need re-tuning.
     for (i = 48; i < 64; ++i) {
       movie_media_decoder_process_storage.decoder_table_init_gate_336c = 1;
-      block_prefix[i] = ((i - 64) << 22) | 6;
+      block_prefix[i] = (static_cast<uint32_t>(i - 64) << 22) | 6u;
       if (i >= 48) break;
     }
   }
