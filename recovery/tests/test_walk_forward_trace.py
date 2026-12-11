@@ -64,3 +64,29 @@ def test_cost_report_keeps_arithmetic_and_function_return_visible():
     ], False)
     assert "3 * 4 + 2 = 14 versus 13, accepted" in report
     assert "cost result: accepted" in report
+
+
+@pytest.mark.parametrize(
+    "size_mode,opcode,base,displacement,index,expected",
+    [
+        (1, 0x12, 1, 0x1000, 1, 1),
+        (0, 0x14e, 1, 0x1000, 1, 3),
+        (0, 0x12, 0, 0, 0, 2),
+        (0, 0x12, 0, 0, 1, 3),
+        (0, 0x12, 0, 127, 0, 3),
+        (0, 0x12, 0, 128, 0, 6),
+        (0, 0x12, 0, 0xffffff80, 0, 3),
+        (0, 0x12, 0, 0xffffff7f, 1, 7),
+        (0, 0x12, 1, 0, 0, 6),
+    ],
+)
+def test_definition_cost_address_boundaries(size_mode, opcode, base, displacement, index, expected):
+    assert trace.walk_forward_definition_cost(size_mode, opcode, base, displacement, index) == expected
+
+
+def test_definition_cost_report_compares_the_runtime_return():
+    report = trace.report([
+        ("wfdefinition", [0, 0x12, 0, 128, 1]),
+        ("wfdefinition.ret", [7]),
+    ], False)
+    assert "observed 7, predicted 7" in report

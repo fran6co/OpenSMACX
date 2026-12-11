@@ -28,6 +28,8 @@ WALK_FORWARD_HOOKS = [
     ('wfforward', 0x68535, '-', 'esi edi'),
     ('wfcost', 0x68571, 'r', 'ecx edx'),
     ('wfscore', 0x68785, '-', 'eax [esp+1c] [esp+3c] [esp+20] [esp+14] [esp+24]'),
+    ('wfdefinition', 0x687fc, 'r',
+     '[M+ac0b0] [[ecx+18]+4] [[ecx+18]+20] [[ecx+18]+24] [[ecx+18]+2c]'),
 ]
 
 
@@ -48,6 +50,20 @@ def walk_forward_score(definition_cost, uses, extra_cost, folded_cost):
     """Cost comparison at RTM 0x10768785, with signed 32-bit arithmetic."""
     total = s32((definition_cost * uses + extra_cost) & 0xffffffff)
     return total, total >= s32(folded_cost & 0xffffffff)
+
+
+def walk_forward_definition_cost(size_mode, opcode, base, displacement, index):
+    """Definition-cost routine at RTM 0x107687fc."""
+    if size_mode:
+        return 1
+    if opcode == 0x14e:
+        return 3
+    displacement = s32(displacement & 0xffffffff)
+    if base or not -128 <= displacement <= 127:
+        cost = 6
+    else:
+        cost = 3 if displacement else 2
+    return cost + bool(index)
 
 
 HOOKS = [
@@ -349,6 +365,7 @@ def label_id(lb):
     return int(lb.rsplit('#', 1)[1].split('~', 1)[0], 16)
 def report(ev, show_refs):
     names = {}; out = []; cls = None; block_refs = []; prefs = []; npass = 0
+    definition_costs = []
     slots = []; walk = []; inl = []; temps = []; xj = []; sched = []; members = []; stk = collections.OrderedDict(); cblocks = {}; busy = collections.defaultdict(lambda: collections.defaultdict(set)); curblk = None; pend = []
     served = []; cur = None
     for name, v in ev:
@@ -398,6 +415,12 @@ def report(ev, show_refs):
         elif name == 'wfcost.ret':
             out.append('  walk forwarding cost result: %s' %
                        ('unreadable' if v[0] is None else 'accepted' if v[0] else 'rejected'))
+        elif name == 'wfdefinition':
+            definition_costs.append(None if None in v else walk_forward_definition_cost(*v))
+        elif name == 'wfdefinition.ret':
+            predicted = definition_costs.pop() if definition_costs else None
+            out.append('  walk forwarding definition cost: observed %s, predicted %s' %
+                       (v[0], predicted))
         elif name == 'wfscore':
             definition_cost, uses, extra_cost, folded_cost, destination, current_tuple = v
             if None in (definition_cost, uses, extra_cost, folded_cost):

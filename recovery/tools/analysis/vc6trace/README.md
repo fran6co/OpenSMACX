@@ -59,6 +59,12 @@ before this arithmetic hook. The helper `walk_forward_score` reproduces this
 final comparison from captured terms. Deriving those terms from arbitrary
 expressions still needs calibration.
 
+`walk_forward_definition_cost` models the definition-cost routine's size mode,
+special opcode, base, signed displacement, and index cases. The trace compares
+its prediction with the runtime return whenever that routine executes. The
+signed displacement boundaries and special cases have synthetic test controls.
+Successful forwarding has not yet been reproduced by the supplied probe.
+
     uv run python vc6trace.py $S <unit> <0xADDR> [--refs]            # the dump
     uv run python vc6trace.py $S <unit> <0xADDR> --diff ALT.cpp [--decisions] [--ndiff N]
     uv run python vc6trace.py $S <unit> <0xADDR> [--src ALT.cpp] --explain
