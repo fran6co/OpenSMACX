@@ -2220,13 +2220,14 @@ void __cdecl add_abil(int *ability_flags, int ability, int faction_id) {
 }
 
 enum DesignCategory {
+    CATEGORY_ARTILLERY = 1,
     CATEGORY_DEFENSE = 2,
+    CATEGORY_CONVENTIONAL = 0xD,
+    CATEGORY_STRATEGIC = 0xE,
     CATEGORY_TRANCE = 0x12,
     CATEGORY_AAA = 0x14,
-    CATEGORY_CONVENTIONAL = 0xD,
     CATEGORY_TECTONIC = 0x16,
     CATEGORY_FUNGAL = 0x17,
-    CATEGORY_STRATEGIC = 0xE,
 };
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00581260 0x00583C90 0x00583CAC 0x00581628
@@ -2235,9 +2236,10 @@ enum DesignCategory {
 // TRIED: mechanical register/stack-slot goto transliteration (304 labels, one 7-case switch off 0x0094A37D, 6375-line body): compiles, MISMATCH sim 0.80 on /O2 /Oy- framed. Cross-branch shared-push args (26 pushes never traced to a specific call by the linear model) are a known soft spot - values landed but not re-verified by hand past the two spots that broke arg *counts* outright.
 // kind      game
 void __cdecl consider_designs(int faction_id) {
-    // One round counter ([ebp-0x24], varset) for the land armor-upgrade search
-    // and the speed-chassis search (slot map 74 -> 54).
+    // The artillery, land and sea searches reuse [ebp-0x24] for the
+    // round number. The artillery and sea loops test [ebp-0x2C] for progress.
     int round;
+    BOOL upgraded;
     // Rewritten from the image 2026-11-08 block by block.
     FirstProposedPrototype = -1;
     int war_score = 0;
@@ -2264,11 +2266,8 @@ void __cdecl consider_designs(int faction_id) {
     int new_armor = -1;
     int proto_armor = 0;
     int new_weapon = -1;
-    // The image keeps one slot ([ebp-0x10]) for the armor scan index, the
-    // plan-1 factor (read again in the offensive block), the offensive armor
-    // and the later land/sea armor: one variable. The defensive land design's
-    // armor, the plan-1 armor and the naval refit armor each sit in [ebp-0x24]
-    // with other short values: separate variables (slot membership 87 -> 62).
+    // The scan index, combat factor and later armor choices share [ebp-0x10].
+    // Combat and naval refits keep their armor in proto_armor at [ebp-0x24].
     int armor;
     int weapon;
     int arty_weapon;
@@ -2349,7 +2348,7 @@ void __cdecl consider_designs(int faction_id) {
                 break;
             case PLAN_COMBAT:
                 if (new_weapon >= 0) {
-                    int combat_armor = VehPrototypes[faction_id * MaxVehProtoFactionNum + i].armor_id;
+                    proto_armor = VehPrototypes[faction_id * MaxVehProtoFactionNum + i].armor_id;
                     if (new_armor >= 0) {
                         armor = (reactor == 1) ? 2 : 1;
                         int offense = Weapon[new_weapon].offense_rating;
@@ -2360,17 +2359,16 @@ void __cdecl consider_designs(int faction_id) {
                             limit = offense;
                         }
                         if (Armor[new_armor].defense_rating <= limit) {
-                            combat_armor = new_armor;
+                            proto_armor = new_armor;
                         }
                     }
-                    propose_proto(faction_id, VehPrototypes[faction_id * MaxVehProtoFactionNum + i].chassis_id, new_weapon, combat_armor,
+                    propose_proto(faction_id, VehPrototypes[faction_id * MaxVehProtoFactionNum + i].chassis_id, new_weapon, proto_armor,
                                   VehPrototypes[faction_id * MaxVehProtoFactionNum + i].ability_flags, reactor,
                                   VehPrototypes[faction_id * MaxVehProtoFactionNum + i].category, 0);
                 } else {
                     armor = (reactor == 1) ? 2 : 1;
-                    // WORKAROUND(decl): variable reuse; Mac twin inconclusive (per-live-range registers), site-checked
-                    round = VehPrototypes[faction_id * MaxVehProtoFactionNum + i].weapon_id;
-                    int offense = Weapon[round].offense_rating;
+                    const int combat_weapon = VehPrototypes[faction_id * MaxVehProtoFactionNum + i].weapon_id;
+                    int offense = Weapon[combat_weapon].offense_rating;
                     int limit = armor * reactor_power * 4 / offense;
                     if (limit < 2 || offense < 2) {
                         offense = 2;
@@ -2378,7 +2376,7 @@ void __cdecl consider_designs(int faction_id) {
                         offense = limit;
                     }
                     if (Armor[new_armor].defense_rating <= offense) {
-                        propose_proto(faction_id, VehPrototypes[faction_id * MaxVehProtoFactionNum + i].chassis_id, round, new_armor,
+                        propose_proto(faction_id, VehPrototypes[faction_id * MaxVehProtoFactionNum + i].chassis_id, combat_weapon, new_armor,
                                       VehPrototypes[faction_id * MaxVehProtoFactionNum + i].ability_flags, reactor,
                                       VehPrototypes[faction_id * MaxVehProtoFactionNum + i].category, 0);
                     }
@@ -2509,8 +2507,8 @@ void __cdecl consider_designs(int faction_id) {
         } while (more);
         if (Armor[land_armor].defense_rating > 1 || DesignConsiderOverride) {
             propose_proto(faction_id, chassis, weapon, land_armor, ability, reactor, CATEGORY_DEFENSE, 0);
-            // WORKAROUND(volatile): three dead reads give VC6 the reference
-            // count for weapon at [ebp-0xC] and cost at [ebp-0x2C] (0x581B83).
+            // WORKAROUND(volatile): these extra loads after propose_proto keep
+            // weapon at [ebp-0xC] in the loop (0x581B83, 0x581BDD, 0x581BE8).
             (void)*(volatile int *)&weapon;
             (void)*(volatile int *)&weapon;
             (void)*(volatile int *)&weapon;
@@ -2634,7 +2632,7 @@ void __cdecl consider_designs(int faction_id) {
         for (round = 0; round < 100; round++) {
             // One changed flag, as the Mac twin (r29 cleared at 0x10FE28, set by both arms,
             // `if (!r29) break` at 0x10FF8C); the second chassis pick passes speed + 1 (0x10FE48).
-            BOOL faster = false;
+            upgraded = false;
             int alt_chassis;
             if (Chassis[chassis].speed == 1
                 && (alt_chassis = pick_chassis(faction_id, TRIAD_LAND, Chassis[chassis].speed + 1)) >= 0
@@ -2643,21 +2641,21 @@ void __cdecl consider_designs(int faction_id) {
                      && proto_cost(alt_chassis, arty_weapon, armor, ability, reactor) <= proto_cost(chassis, arty_weapon, armor, ability, reactor) + (faction_id & 1) + 1)
                     || proto_cost(alt_chassis, arty_weapon, armor, ability, reactor) <= proto_cost(chassis, arty_weapon, armor, ability, reactor)) {
                     chassis = alt_chassis;
-                    faster = true;
+                    upgraded = true;
                 }
             }
             better_armor = armor_budget(faction_id, Armor[armor].defense_rating + 1);
-            // Two nested tests, not one `&&`: both false edges reach `if (!faster)`, and the
-            // nested form lets arty_weapon's esi piece run from the cost pair through the loop
+            // Both false edges reach `if (!upgraded)`. Keeping the tests
+            // nested lets arty_weapon's esi piece run from the cost pair through the loop
             // exits (reloads at 0x582477, 0x5824B1 and 0x5824CB, no extra join block).
             if (Armor[better_armor].defense_rating > Armor[armor].defense_rating) {
                 if (proto_cost(chassis, arty_weapon, better_armor, ability, reactor)
                     <= proto_cost(chassis, arty_weapon, armor, ability, reactor)) {
                     armor = better_armor;
-                    faster = true;
+                    upgraded = true;
                 }
             }
-            if (!faster) {
+            if (!upgraded) {
                 break;
             }
         }
@@ -2674,7 +2672,7 @@ void __cdecl consider_designs(int faction_id) {
         if (Weapon[arty_weapon].offense_rating >= Armor[armor].defense_rating * 3
             || has_tech(Ability[abil_bit(ABL_ARTILLERY)].preq_tech, faction_id)
             || DesignConsiderOverride) {
-            propose_proto(faction_id, chassis, arty_weapon, armor, ability, reactor, 1, 0);
+            propose_proto(faction_id, chassis, arty_weapon, armor, ability, reactor, CATEGORY_ARTILLERY, 0);
         }
     }
     chassis = pick_chassis(faction_id, TRIAD_LAND, 3);
@@ -2811,9 +2809,9 @@ void __cdecl consider_designs(int faction_id) {
         }
         weapon = weapon_budget(faction_id, 1, 0);
         armor = armor_budget(faction_id, 1);
-        for (int round = 0; round < 100; round++) {
+        for (round = 0; round < 100; round++) {
             int next = weapon;
-            BOOL upgraded = false;
+            upgraded = false;
             for (int k = 1; k < 4 && next == weapon; k++) {
                 next = weapon_budget(faction_id, Weapon[weapon].offense_rating + k, 0);
             }
