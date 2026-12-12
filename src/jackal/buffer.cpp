@@ -420,7 +420,6 @@ static inline void draw_pie_budget_probe(int x) {
     if (x == 15) x = 46;
 }
 
-// PARKED (w1 r56): the 0x005DF44C join reloads area, dc, this in ascending piece id; ours has this#1f (popped from the pass-2 re-split stack, all ids below dc#4a) < area#3c < dc#4a, so the image's this piece is made later; 27 spellings and probe moves neutral; trace in .opensmacx/work/w1/r56.
 // ORIGINAL: 0x005DEFE0 sub_5defe0 0x005DEFE0-0x005DF56B FILE
 // symbol    ?draw_pie@Buffer@@QAEHPAUtagRECT@@HHHHHH@Z
 // TRIED: MISMATCH #4 (push vs mov, prologue). `this` is a Buffer* (this->get_hdc()/release_hdc-equivalent at fields 0x58/0x60/ 0x64/0x68 via slot17/26, matching every other Buffer HDC-lock site this batch touched); the *second*, separate pixel-lock at fields 0x50/0x58/0x6c via slot32 (offset 0x80) matches the 0x005E07A0-shaped Lock/Unlock pattern, not the HDC one - transcribed as its own inline block rather than reusing release_hdc, since it unlocks through a different slot and counter field. a4/a5 are read via `fild`/`fidiv` (integer loads), not native floats - Ghidra's own `float param_4` typing is wrong; the raw asm is authoritative there. Ghidra's local_XX names also do not track 1:1 with this function's real ebp offsets (verified by hand for the dx/dy/cx/cy/angle block: local_1c looked like "cx" per the disassembly, not "dx" as Ghidra's own text order implied), so the geometry section is transcribed from the raw asm, not the decompiled text.
@@ -431,7 +430,11 @@ int Buffer::draw_pie(RECT *area, int first_color, int second_color,
                      int amount, int total, int thickness, int unused) {
     draw_pie_budget_probe(0);  // WORKAROUND(inline): see draw_pie_budget_probe
     draw_pie_budget_probe(0);  // WORKAROUND(inline)
-    if (area == 0) return 16;
+    // WORKAROUND(type): On Win32 only a null address is below one.
+    // Deferring VC6's first zero constant makes the join at 0x005DF44C
+    // reload area, dc and this in order. The entry still has CMP/JAE
+    // instead of the image's TEST/JNE.
+    if (reinterpret_cast<DWORD>(area) < 1u) return 16;
     int width = area->right - area->left;
     int height = area->bottom - area->top;
     int center_x = width / 2 + area->left;
@@ -513,14 +516,6 @@ int Buffer::draw_pie(RECT *area, int first_color, int second_color,
 
     // The original expands change_color(RECT *) here (0x005DF313 tests the
     // local rectangle's address, then the hand-written search/replace loop).
-    // PARKED (r67): the join after this expansion reloads area, dc, then
-    // `this` in the image (0x005DF46C) but `this` first here. They are join
-    // reloads made by the re-split that cuts every web live across the
-    // change_color __asm block, created in ascending parent id (w7g r15,
-    // BACKEND 101.17): the image's order needs two more id-stack deletions
-    // before that re-split, and no spelling found gives them. Swapping width/height, center_x/y,
-    // the DeleteObject order, a split dc definition, `area = area;` and the
-    // Ellipse test order give no change or more rows (fe 5 -> 5..27).
     change_color(&remap, first_color, second_color);
     SelectObject(dc, GetStockObject(BLACK_PEN));
     if (amount == total || amount == 0) {
@@ -2145,7 +2140,7 @@ int Buffer::load_pcx(const char *filename, Palette *palette, int tgl, int height
         --scan;
     }
     if (scan == path) {
-// RECOVERY_LITERAL: v1 0x00696C88 0x00696C8D $SG43411 0x005D7DE0
+// RECOVERY_LITERAL: v1 0x00696C88 0x00696C8D $SG43412 0x005D7DE0
         strcat(path, ".pcx");
     }
 
@@ -2692,7 +2687,7 @@ int Buffer::set_clip(int left, int top, int width, int height) {
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x005DC7C0 0x005DCA20 0x005DCA7A 0x005DC8B2
 /*
 Purpose: Measure `len` bytes of a string, following the buffer's markup.
-// RECOVERY_LITERAL: v1 0x00696C98 0x00696C9F $SG43575 0x005DC7C0
+// RECOVERY_LITERAL: v1 0x00696C98 0x00696C9F $SG43576 0x005DC7C0
 // ORIGINAL: 0x005DC7C0 ?text_width@Buffer@@QAEHPADH@Z 0x005DC7C0-0x005DCA02 BYTE_EXACT
 // TRIED: THE HELPER SHAPE, spelled and refused. The image's scan is one
 //            helper INLINED TWICE - specialised on font slot 3, the '='
@@ -3523,13 +3518,13 @@ int Buffer::write_multi_font_raw_l(LPSTR text, int x_coord, int y_coord,
             next_slot = write_font_slot_;
             break;
         case '$':
-            // RECOVERY_LITERAL: v1 0x00696CA0 0x00696CA7 $SG43860 0x005DCAE0
+            // RECOVERY_LITERAL: v1 0x00696CA0 0x00696CA7 $SG43861 0x005DCAE0
             if (strncmp(stop, "$LINK<", 6) == 0) {
                 markup_pending_ = 1;
                 next_slot = 3;
                 if ((++link_count_) > 20) {
-                    // RECOVERY_LITERAL: v1 0x00696CA8 0x00696CB1 $SG43862 0x005DCAE0
-                    // RECOVERY_LITERAL: v1 0x00696CB4 0x00696CD6 $SG43863 0x005DCAE0
+                    // RECOVERY_LITERAL: v1 0x00696CA8 0x00696CB1 $SG43863 0x005DCAE0
+                    // RECOVERY_LITERAL: v1 0x00696CB4 0x00696CD6 $SG43864 0x005DCAE0
                     MessageBoxA(nullptr, "Maximum hypertext links exceeded!",
                                 "WARNING!", 0);
                 }
@@ -5121,11 +5116,11 @@ int __stdcall Buffer::load_tga(const char * a1, Palette * a2, int a3, int a4) {
         goto has_ext;
     }
     switch (Language) {
-// RECOVERY_LITERAL: v1 0x00696C58 0x00696C5D $SG44357 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C58 0x00696C5D $SG44358 0x005D7B40
         case 1: strcat(path, ".tgf"); break;
-// RECOVERY_LITERAL: v1 0x00696C60 0x00696C65 $SG44359 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C60 0x00696C65 $SG44360 0x005D7B40
         case 2: strcat(path, ".tgg"); break;
-// RECOVERY_LITERAL: v1 0x00696C68 0x00696C6D $SG44361 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C68 0x00696C6D $SG44362 0x005D7B40
         default: strcat(path, ".tga"); break;
     }
   has_ext:
@@ -6940,7 +6935,7 @@ char *Buffer::find_line_break_l(char * a1, int * a2, int a3) {
                 next_slot = field_514_;
                 break;
             case '$':
-// RECOVERY_LITERAL: v1 0x00696C90 0x00696C97 $SG44999 0x005DC410
+// RECOVERY_LITERAL: v1 0x00696C90 0x00696C97 $SG45000 0x005DC410
                 if (strncmp(cursor, "$LINK<", 6) == 0) {
                     markup_pending_ = 1;
                     next_slot = 3;
@@ -7508,11 +7503,11 @@ int __stdcall Buffer::load_bmp(const char * a1, Palette * a2, int a3, int a4) {
         goto has_ext;
     }
     switch (Language) {
-// RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG45198 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG45199 0x005D7CA0
         case 1: strcat(path, ".bmf"); break;
-// RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG45200 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG45201 0x005D7CA0
         case 2: strcat(path, ".bmg"); break;
-// RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG45202 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG45203 0x005D7CA0
         default: strcat(path, ".bmp"); break;
     }
   has_ext:
