@@ -6012,15 +6012,11 @@ void __fastcall sub_5d2e70(BYTE *coefficient_block,
 int __fastcall sub_5d35b0(MediaRuntime *runtime,
                           const BYTE *compressed, BYTE *output,
                           DWORD output_pitch, int record_kind) {
-  // WORKAROUND(type): the table index and selected plane use the same
-  // native home [ebp-4] (0x5D377A, 0x5D38B5, 0x5D3952). Their lifetimes
-  // are disjoint; this union preserves the home with their genuine types.
+  // The table index and selected plane have disjoint lifetimes; VC6 shares
+  // their native home [ebp-4] (0x5D377A, 0x5D38B5, 0x5D3952).
   // WORKAROUND(volatile): explicit stores below retain the native writebacks
-  // without preventing the ordinary reads from being strength-reduced.
-  union {
-    int index;
-    unsigned int *selected;
-  };
+  // without preventing the ordinary index reads from being strength-reduced.
+  int index;
   if (movie_media_decoder_process_storage.plane_allocation_gate_3368 == 0) {
     movie_media_decoder_process_storage.plane_allocation_gate_3368 = 1;
     runtime->decoder_coefficient_plane_654 = static_cast<unsigned int *>(
@@ -6141,6 +6137,7 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
         scale_source[k]);
   }
 
+  unsigned int *selected;
   if (record_kind == 7) {
     *(unsigned int *volatile *)&selected = runtime->decoder_temporary_plane_b_65c;  // WORKAROUND(volatile): native [ebp-4] store.
   } else {
@@ -6165,7 +6162,7 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
     sub_5d2761(selected, reinterpret_cast<unsigned int *>(destination),
                runtime->descriptor->output_width_64 >> 1);
     destination += output_pitch;
-    *(unsigned int *volatile *)&selected = selected + (runtime->descriptor->output_width_64 >> 1);  // WORKAROUND(volatile): native [ebp-4] store.
+    *(unsigned int *volatile *)&selected += runtime->descriptor->output_width_64 >> 1;  // WORKAROUND(volatile): native [ebp-4] read and writeback.
   }
 
   if (record_kind != 7) {
