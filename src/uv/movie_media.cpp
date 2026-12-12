@@ -666,7 +666,7 @@ extern "C" __declspec(naked) void __cdecl sub_5cd560(
 // area used by the native block converter.
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x005CC940 0x005CD28C 0x005CD2A8 0x005CC985
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x005CC940 0x005CD2A8 0x005CD2C4 0x005CCE0D
-// ORIGINAL: 0x005CC940 sub_5cc940 0x005CC940-0x005CD28C
+// ORIGINAL: 0x005CC940 sub_5cc940 0x005CC940-0x005CD28C BYTE_EXACT
 // symbol    @sub_5cc940@8
 // kind      game
 // TRIED: a DirectDraw surface-format-change/blit handler (COM vtable dispatch through IDirectDrawSurface-shaped interfaces, confirmed by the 0x887601c2/DDERR_SURFACELOST-style comparisons and the guidance's own COM-dispatch note). Landed: __fastcall signature (ecx=param_1, edx=param_2, matches `mov eax,edx; mov esi,ecx` at entry), the first switch's dispatch table resolved directly from the image at 0x5CD28C (parsed the PE section table by hand since no RESOLVED JUMP TABLE section was printed for this address: index->target is 0->0x5CC9D4, 1->0x5CC9EF, 2->0x5CC98C, 3->0x5CC9A7, 4..6->0x5CC9DD), the geometry/clip-flag field arithmetic (param_1[3..6]), the COM CreateSurface/QueryInterface/TestCooperativeLevel/Restore/Lock call sequence with real vtable slot numbers (0x10/0x14/0x18/0x1c/0x20 => the emitter's own slots 5,6,13,24,25,27,32) and real arguments, and the second switch's call-out shape to the already-catalogued blit helpers (sub_5cd8d0/5cd980/5cda30/5d35b0/5d4020/5d3980/5d3df0/5d3f50). Case 3 of the second switch is a pixel-format converter that packs 1/3/6 source bytes into 32-bit BGRA-ish words via byte-granularity CONCAT31 before calling sub_5cd560/5cd3b0 (16bpp) or sub_5d02cc/5cfaed (raw copy) - left as a placeholder (TRIED) rather than guess the per-run-type byte layout without more time.
@@ -916,13 +916,13 @@ extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
     }
 
     BYTE *source;
-    // Both arms read one `top` local: the image loads it once before the 0x40 test
-    // (0x5CCECF); with the product two leaves the case-3 loop rows match.
-    const DWORD top = runtime->output_rect_top_18;
+    // Offset the surface using the original pitch. Both formats start the
+    // row loop after the optional pitch doubling (0x5CCEF4, 0x5CD006).
     if ((runtime->descriptor->flags & 0x40) != 0) {
-      BYTE *row = surface + top * pitch +
-            runtime->output_rect_left_14 * 4;
+      surface += runtime->output_rect_top_18 * pitch +
+                 runtime->output_rect_left_14 * 4;
       if ((runtime->descriptor->flags & 0x30) != 0) pitch *= 2;
+      BYTE *row = surface;
       source = packet + 8;
       for (DWORD block_y = 0; block_y < runtime->descriptor->output_height_60;
            row += pitch / 4 * 64, block_y += 16) {
@@ -956,9 +956,10 @@ extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
         }
       }
     } else {
-      BYTE *row = surface + top * pitch +
-            runtime->output_rect_left_14 * 2;
+      surface += runtime->output_rect_top_18 * pitch +
+                 runtime->output_rect_left_14 * 2;
       if ((runtime->descriptor->flags & 0x30) != 0) pitch *= 2;
+      BYTE *row = surface;
       source = packet + 8;
       for (DWORD block_y = 0; block_y < runtime->descriptor->output_height_60;
            row += pitch / 2 * 32, block_y += 16) {
