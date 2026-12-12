@@ -107,11 +107,16 @@ int TexHeap::configure(int count) {
     }
     blocks_[0] = static_cast<Heap *>(mem_get(sizeof(Heap)));
     if (blocks_[0] == 0) {
-        shutdown();
+        // WORKAROUND(inline): with descriptor construction VC6 leaves a
+        // shutdown call here. The image expands the cleanup at 0x635126.
+        release_allocations();
+        count_ = 0;
+        capacity_ = 0;
         return 4;
     }
     // Actual address alignment, not an executable address or self offset.
     uintptr_t cursor = (reinterpret_cast<uintptr_t>(base_) & 0xffff0000) + 0x10000;
+    new (blocks_[0]) Heap(*this, 0);
     blocks_[0]->err_flags_ = 1;
     blocks_[0]->base_ = base_;
     blocks_[0]->current_ = base_;
@@ -123,6 +128,7 @@ int TexHeap::configure(int count) {
             shutdown();
             return 4;
         }
+        new (blocks_[index]) Heap(*this, index);
         blocks_[index]->err_flags_ = 1;
         blocks_[index]->base_ = reinterpret_cast<void *>(cursor);
         blocks_[index]->current_ = reinterpret_cast<void *>(cursor);
@@ -136,6 +142,7 @@ int TexHeap::configure(int count) {
         shutdown();
         return 4;
     }
+    new (blocks_[count]) Heap(*this, count);
     blocks_[count]->err_flags_ = 1;
     blocks_[count]->base_ = reinterpret_cast<void *>(cursor);
     blocks_[count]->current_ = reinterpret_cast<void *>(cursor);

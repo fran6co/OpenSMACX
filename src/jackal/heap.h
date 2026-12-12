@@ -22,22 +22,14 @@
   * Heap class: Handles managing or allocating memory.
   */
 class Heap {
-  // WORKAROUND(decl): TexHeap::configure 0x00635050 writes the descriptor
-  // fields directly (0.735 -> 0.992 vs the constructor spelling).
   friend struct TexHeap;
+  // TexHeap owns the arena. Start a descriptor's lifetime without allocating
+  // storage or clearing fields. The image reloads the table entry between
+  // field writes (0x6351F2..0x635225), so configure performs those writes.
+  // WORKAROUND(decl): the owner and slot identify the borrowed descriptor.
+  // Keeping both parameters preserves VC6 symbol numbering in dependent units.
+  explicit Heap(struct TexHeap &, int) {}
  public:
-  // Source-only lifetime helper for TexHeap's separately allocated descriptors.
-  // Pinned TexHeap::configure (0x00635050) initializes these fields inline:
-  // first block at 0x0063518F..0x006351CF, loop at 0x006351F2..0x00635225.
-  // No separate original constructor entry, overload or access visibility is
-  // established. These stores belong to configure's mapping, not a new function.
-  Heap(void *region, size_t size) {
-    err_flags_ = 1;
-    base_ = region;
-    current_ = region;
-    base_size_ = size;
-    free_size_ = size;
-  }
   // OUT OF LINE, and that is what `Strings` needs: its own constructor
   // opens `push esi; mov esi, ecx; call ?0Heap`, a real call to the base.
   // Defined in-class the compiler inlines it and the caller never matches.
