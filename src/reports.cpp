@@ -5560,17 +5560,17 @@ void ReportIF::on_status(int mode) {
         RECT &frame = window.report_frame_rect_;
         StringTemp[0] = 0;
         frame.top = panel.bottom + 7;
-        frame.bottom = frame.top + 20;
-        frame.left = panel.left + 75;
-        frame.right = frame.left + rect_width(&panel) - 150;
-        // WORKAROUND(volatile): the image reads panel.right twice, once for the
-        // width (0x4A439D, held in edi) and again for the centre (0x4A43C4); a
-        // plain read lets VC6 reuse the first load.
-        int center = ((*(volatile LONG *)&panel.right) + panel.left) / 2;
-        // PARKED (w2b r36): fe 13. The first register row is regasg temporary
-        // t16fa (panel.right, image edi, ours edx). reginverse finds no
-        // round-robin temporary off. Plain reads, a width local, a centre
-        // helper and a RECT pointer all give 21-27.
+        // WORKAROUND(decl): keeping these three results separate gives VC6
+        // the original code length up to the signed division at 0x4A43E4.
+        const LONG &bottom = frame.top + 20;
+        const LONG &left = panel.left + 75;
+        // WORKAROUND(volatile): the width and centre read panel.right
+        // separately. The bottom store precedes the left store at 0x4A43C9.
+        const LONG &width = static_cast<volatile LONG &>(panel.right) - panel.left;
+        static_cast<volatile LONG &>(frame.bottom) = bottom;
+        frame.left = left;
+        frame.right = left + width - 150;
+        int center = (panel.right + panel.left) / 2;
         strcat(StringTemp, label_get(0x21B));
         set_rectangle_dimensions(&draw_workspace_rect_, frame.left, frame.top,
                                  center - frame.left - 1, 20);
@@ -6226,9 +6226,9 @@ int ReportIF::on_iface_dialog_item_back_draw(::GraphicWin *, int, int, RECT *) {
 // The three log_say texts are this handler's own copies in the pinned image
 // (0x687280, 0x687298, 0x6872B8; on_left_click keeps a separate EDBC copy at
 // 0x686F04). The image's advanced-governor text ends in "set".
-// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG63367 0x004A6330
-// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG63382 0x004A6330
-// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG63393 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG63374 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG63389 0x004A6330
+// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG63400 0x004A6330
 // symbol    ?on_iface_button_clicked@ReportIF@@UAEXH@Z
 void ReportIF::on_iface_button_clicked(int button) {
     int row;
@@ -6480,27 +6480,27 @@ void ReportIF::on_iface_group_clicked(int group, int, int item) {
 // RECOVERY_LITERAL: v2 merged 0x00682E94 0x00682E97 ??_C@_02HFBK@?3?5?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG63508 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG63509 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG63510 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG63519 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG63520 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG63523 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG63532 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG63533 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG63536 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG63564 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG63565 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG63566 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG63569 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG63570 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG63571 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG63574 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG63575 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG63576 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG63579 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG63580 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG63581 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG63515 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG63516 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG63517 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG63526 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG63527 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG63530 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG63539 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG63540 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG63543 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG63571 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG63572 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG63573 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG63576 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG63577 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG63578 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG63581 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG63582 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG63583 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG63586 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG63587 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG63588 0x004A7000
 void ReportIF::draw_labs() {
     char lab_text[80];   // [ebp-0xC8]
     char text[80];       // [ebp-0x78]
