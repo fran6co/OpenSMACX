@@ -5238,6 +5238,7 @@ int Console::on_key_click(int a1, int a2) {
     int net_lock;
     int x;
     int y;
+    int raw;
 
     if (ExitTurnLoop != 0) {
         return 1;
@@ -6276,7 +6277,7 @@ int Console::on_key_click(int a1, int a2) {
             return 1;
         }
         prev_cursor();
-        goto map_keys;
+        break;
     case 0x70: DatalinkMain.exec(0x0E, 0); break;
     case 0x71: report_labs(); break;
     case 0x72: report_energy(); break;
@@ -6299,7 +6300,7 @@ int Console::on_key_click(int a1, int a2) {
             return 1;
         }
         next_cursor();
-        goto map_keys;
+        break;
     case 0x7B:
         MainInterfaceGlobal.on_iface_button_clicked(0x3EC);
         break;
@@ -6341,7 +6342,7 @@ int Console::on_key_click(int a1, int a2) {
             return 1;
         }
         name_landmark(-1, -1);
-        goto map_keys;
+        break;
     case 0x20041:
         set_auto_preferences();
         break;
@@ -6350,7 +6351,7 @@ int Console::on_key_click(int a1, int a2) {
             return 1;
         }
         go_to(-1, -2, 0);
-        goto map_keys;
+        break;
     case 0x20043:
         chat(0);
         break;
@@ -6359,7 +6360,7 @@ int Console::on_key_click(int a1, int a2) {
             return 1;
         }
         zoom(0x207, 0);
-        goto map_keys;
+        break;
     case 0x20051:
         goto quit_confirm;  // WORKAROUND(decl): see 0x10051; the original spelling is unknown
     case 0x20058:
@@ -6367,7 +6368,7 @@ int Console::on_key_click(int a1, int a2) {
             return 1;
         }
         zoom(0x208, 0);
-        goto map_keys;
+        break;
     case 0x20050: set_preferences(); break;
     case 0x2004F: set_adv_preferences(); break;
     case 0x20057: set_base_preferences(); break;
@@ -6401,7 +6402,7 @@ int Console::on_key_click(int a1, int a2) {
             return 1;
         }
         erase_landmark(-1, -1);
-        goto map_keys;
+        break;
     case 0x30047: toggle_base_grid(); break;    // 0x5156F0 expanded
     case 0x30041: toggle_dest(); break;         // 0x515740 expanded
     case 0x30073: show_credits(); break;
@@ -6411,17 +6412,14 @@ int Console::on_key_click(int a1, int a2) {
         return 1;
     }
 
-map_keys:
+    // The Mac handler keeps the input key in r22 and starts direction
+    // at -1 in r21 (0xABDA4). On Windows the direction occupies a2's
+    // stack slot (0x51B0B9). Keep the original key for the other handlers.
+    raw = a2;
     {
-        // 0x51B081: with the 0x20000 bit both high control bits are
-        // stripped for the key lookup only; veh_key/cursor_key below still
-        // receive the unmodified a2. The direction keys reuse a2 itself for
-        // the direction (the image stores it to a2's home at 0x51B0B9) and
-        // test the unmodified key through a copy kept in edx.
-        const int raw = a2;
-        const int mode = raw & 0x20000;
         int key = raw;
-        int scroll = 0;
+        const int mode = raw & 0x20000;
+        a2 = -1;
         if (mode != 0) {
             key &= ~0x30000;
         }
@@ -6468,7 +6466,6 @@ map_keys:
             if (y != map_window->center_y_) {
                 map_window->set_center(map_window->center_x_, y, 1);
             }
-            scroll = 1;
             break;
         }
         case 0x10028:
@@ -6481,7 +6478,6 @@ map_keys:
             if (y != map_window->center_y_) {
                 map_window->set_center(map_window->center_x_, y, 1);
             }
-            scroll = 1;
             break;
         }
         case 0x10025:
@@ -6491,7 +6487,6 @@ map_keys:
             if (x != map_window->center_x_) {
                 map_window->set_center(x, map_window->center_y_, 1);
             }
-            scroll = 1;
             break;
         }
         case 0x10027:
@@ -6501,18 +6496,10 @@ map_keys:
             if (x != map_window->center_x_) {
                 map_window->set_center(x, map_window->center_y_, 1);
             }
-            scroll = 1;
             break;
         }
-        default:
-            scroll = 1;
-            break;
         }
-        // 0x51B0B2: the a2 = 4 arm falls into the direction tail and the
-        // other direction arms jump to it; the scroll arms and unlisted keys
-        // skip it. A shared goto label is laid after the last goto instead
-        // (MATCHING_GUIDE 2.6, a flag-tested join; VC6 threads the jumps).
-        if (!scroll) {
+        if (a2 >= 0) {
             if (mode != 0 && (raw & 0x10000) != 0) {
                 if (a2 == 5) {
                     ConsoleStatusWin.arrow_left();
@@ -6560,7 +6547,7 @@ map_keys:
     if (ConsoleGlobal.cursor_active_ != 0) {
         if (edit_lock() == 0) {
             if (ConsoleGlobal.selected_vehicle_ >= 0) {
-                veh_key(a1, normalized, a2);
+                veh_key(a1, normalized, raw);
             }
             return 1;
         }
@@ -6568,7 +6555,7 @@ map_keys:
             reset_turn_view();
         }
     }
-    cursor_key(a1, normalized, a2);
+    cursor_key(a1, normalized, raw);
     return 1;
 
 close_messages:
@@ -6658,7 +6645,7 @@ void Console::menu_proc(int command) {
                 return;
             }
         }
-// RECOVERY_LITERAL: v1 0x0068AD54 0x0068AD5F $SG64891 0x0051BC70
+// RECOVERY_LITERAL: v1 0x0068AD54 0x0068AD5F $SG64881 0x0051BC70
         log_say_hex("Menu Event", command, 0, 0);
     }
 
@@ -6727,7 +6714,7 @@ void Console::menu_proc(int command) {
         if (edit_lock() == 0) {
             set_move(0);
         } else {
-// RECOVERY_LITERAL: v1 0x0068AD70 0x0068AD7A $SG64935 0x0051BC70
+// RECOVERY_LITERAL: v1 0x0068AD70 0x0068AD7A $SG64925 0x0051BC70
             NetMsgPrimary.pop("PROTECTED", 5000, 0, nullptr);
         }
         break;
@@ -6805,7 +6792,7 @@ void Console::menu_proc(int command) {
     case 0x313:
         // Separate "PROTECTED" literal from case 0x200's (0x68AD7C vs 0x68AD70).
         if (edit_lock() != 0) {
-// RECOVERY_LITERAL: v1 0x0068AD7C 0x0068AD86 $SG64982 0x0051BC70
+// RECOVERY_LITERAL: v1 0x0068AD7C 0x0068AD86 $SG64972 0x0051BC70
             NetMsgPrimary.pop("PROTECTED", 5000, 0, nullptr);
         } else {
             activate(ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_],
@@ -6856,7 +6843,7 @@ void Console::menu_proc(int command) {
     case 0x724: TutorialWindow.set_tour_stage(7); TutorialWindow.tour(); break;
     case 0x725: TutorialWindow.set_tour_stage(6); TutorialWindow.tour(); break;
     case 0x800: chat(0); break;
-// RECOVERY_LITERAL: v1 0x0068AD60 0x0068AD6E $SG65023 0x0051BC70
+// RECOVERY_LITERAL: v1 0x0068AD60 0x0068AD6E $SG65013 0x0051BC70
     case 0x801: X_pop("VOICEOVERDATA", &pop_wait); break;
     case 0x802: MultiWindow.on_button_clicked(2); break;
     case 0x803: custom_my_faction(); break;
