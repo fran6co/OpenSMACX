@@ -3668,17 +3668,14 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
 
     for (i = 0; i < total; i++) {
         if (!outgoing) {
-            if (header->index == total - 1 && remainder) {
-                // `size = remainder` (the chunk length) in each arm, not once after the inner if
-                // (w2c r82, BACKEND 90.13): the arms' larger candidate counts raise
-                // remainder's pass-2 priority -22 -> 16, so remainder and then
-                // `total - 1` (edi, as at image 0x53339D) end pass 9 before const 6,
-                // and `this` keeps the image's edi piece over the first switch.
-                // The image stores size in both arms (0x5333B9/0x5333CC); the Mac
-                // twin's single store at its join (cbe78) may be its own tail merge.
+            // WORKAROUND(volatile): the receiver reads the remainder from
+            // [ebp-0x10] for the test and again for the single chunk. The
+            // sender keeps it in edi across the chunk selection.
+            const volatile int &received_length = remainder;
+            if (header->index == total - 1 && received_length) {
                 if (total == 1) {
                     src = 0;
-                    size = remainder;
+                    size = received_length;
                 } else {
                     src = reinterpret_cast<char *>(total * 0x800 - 0x800);
                     size = remainder;
@@ -3721,10 +3718,11 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
                 if (remainder) {
                     if (total == 1) {
                         src = 0;
+                        size = remainder;
                     } else {
                         src = reinterpret_cast<char *>(total * 0x800 - 0x800);
+                        size = remainder;
                     }
-                    size = remainder;
                 } else {
                     src = reinterpret_cast<char *>(i * 0x800);
                     size = 0x800;
