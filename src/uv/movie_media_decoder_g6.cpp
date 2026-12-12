@@ -144,20 +144,17 @@ int __fastcall sub_5d3980(MediaRuntime *runtime, unsigned char *packet) {
         int bytes =
             (static_cast<int>(motion_count * 20 + 0x1f) >> 3) & ~3;
         const DWORD component_count = motion_count * 2;
-        // WORKAROUND(decl): the image keeps the payload cursor in edx for its
-        // whole life (lea edx,[esi+0xc] at 0x5D3B9A, never homed) and spills the
-        // row and coordinate pointers of the offset loop instead. A separate
-        // `data` local is coalesced with packet's register here, loses it to
-        // the bit position and is homed (frame 0x20 against 0x1C); advancing
-        // the parameter keeps the cursor in a register and gives the image's
-        // seven homes, in esi rather than edx.
-        packet += 0xc;
+        // A payload cursor distinct from the packet parameter stays in edx
+        // through both motion loops. Keep advancing that same cursor through
+        // the raw and packed sections, rather than introducing a packed-data
+        // pointer whose longer register lifetime displaces the packed count.
+        unsigned char *data = packet + 0xc;
         DWORD bit_position = component_count * 10 - 10;
         int *component = reinterpret_cast<int *>(runtime->motion_coordinates) +
                          component_count;
         for (DWORD remaining = component_count; remaining > 0; --remaining) {
             int value = *reinterpret_cast<const DWORD *>(
-                            packet + (bit_position >> 3)) >> (bit_position & 7);
+                            data + (bit_position >> 3)) >> (bit_position & 7);
             bit_position -= 10;
             value &= 0x3ff;
             if (value & 0x200) value |= 0xfffffc00;
@@ -172,24 +169,20 @@ int __fastcall sub_5d3980(MediaRuntime *runtime, unsigned char *packet) {
                 runtime->motion_coordinates[i].x;
         }
 
-        packet += bytes;
-        DWORD raw_bytes;
-        // WORKAROUND(volatile): retain the native shifted-size store at
-        // 0x5D3C33; use its value for the test/copy without another home read.
-        const DWORD copy_size =
-            (*(volatile DWORD *)&raw_bytes = raw_count << 4);
-        if (copy_size != 0) {
-            memcpy(runtime->decoded_pixel_blocks, packet, copy_size);
+        DWORD raw_bytes = raw_count << 4;
+        data += bytes;
+        if (raw_bytes != 0) {
+            memcpy(runtime->decoded_pixel_blocks, data, raw_bytes);
         }
-        // packed_data before the packed size: the image stores it to its home
-        // first (0x5D3C5E, then the size at 0x5D3C61).
-        const unsigned char *const packed_data = packet + raw_bytes;
+        // Advance the cursor before computing the packed size: the image
+        // homes them in that order (0x5D3C5E, then 0x5D3C61).
+        data += raw_bytes;
         bytes = packed_count * 8;
         if (bytes != 0) {
             unsigned char *block =
                 reinterpret_cast<unsigned char *>(runtime->decoded_pixel_blocks) +
                 raw_bytes;
-            const unsigned char *run = packed_data;
+            const unsigned char *run = data;
             for (int k = 0; k < static_cast<int>(packed_count); ++k) {
                 DWORD selectors = *reinterpret_cast<const DWORD *>(run + 4);
                 block[0xf] = run[selectors & 3];
@@ -231,7 +224,7 @@ int __fastcall sub_5d3980(MediaRuntime *runtime, unsigned char *packet) {
         const DWORD blocks = (runtime->descriptor->output_width_64 *
                               runtime->descriptor->output_height_60) >> 4;
         if ((index_width * blocks + 0x1f) & 0xffffffe0) {
-            sub_5d439f(runtime->motion_block_indices, packed_data + bytes,
+            sub_5d439f(runtime->motion_block_indices, data + bytes,
                        blocks, index_width);
         }
         sub_5d4448(runtime->motion_block_indices, runtime->owned_heap_63c,
