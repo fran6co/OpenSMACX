@@ -842,7 +842,10 @@ void RadioButton::close_class() {
 // records the table boundary, not a complete enclosing allocation or a
 // recovered historical C++ class name.
 // RECOVERY_GENERATED: v1 vbtable 0x00670590 0x0067059C ??_8RadioButton@@7B@ 0x0060D0E0
-// RECOVERY_GENERATED: v1 vtable 0x00669A58 ? ??_7RadioButton@@6B@ 0x0060D0E0
-// RECOVERY_GENERATED: v1 vtable 0x00669A64 ? ??_7RadioButton@@6BBuffer@@@ 0x0060D0E0
-// RECOVERY_GENERATED: v1 vtable 0x00669A6C ? ??_7RadioButton@@6BWin@@@ 0x0060D0E0
+// The constructor installs the three views at 60D154, 60D144 and
+// 60D138. Their 3, 2 and 90 code pointers run up to the next view,
+// with the final one ending at the Dialogs table at 669BD4.
+// RECOVERY_GENERATED: v1 vtable 0x00669A58 0x00669A64 ??_7RadioButton@@6B@ 0x0060D0E0
+// RECOVERY_GENERATED: v1 vtable 0x00669A64 0x00669A6C ??_7RadioButton@@6BBuffer@@@ 0x0060D0E0
+// RECOVERY_GENERATED: v1 vtable 0x00669A6C 0x00669BD4 ??_7RadioButton@@6BWin@@@ 0x0060D0E0
 // RECOVERY_LITERAL: v1 0x006970F8 0x00697103 $SG42951 0x0060E4D0

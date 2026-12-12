@@ -154,12 +154,12 @@ RECT WorldMapBounds;
 // RECOVERY_OBJECT: v2 0x00939F48 0x00939F68 ?MapPanelRects@@3PAUtagRECT@@A 0x0046FA20
 RECT MapPanelRects[2];
 
-// RECOVERY_OBJECT: v1 0x00915650 ?GoToSourceY@@3HA
+// RECOVERY_OBJECT: v2 0x00915650 0x00915654 ?GoToSourceY@@3HA 0x004D6E0D
 int GoToSourceY = 0;
 // Original go_to stores source X/Y at 4D6E01/4D6E0D; goto_routine
 // loads the independent dwords at 915680/915650 (4D60C2/4D60A8,
 // 4D6103/4D60FC). Both starts are initially zero-filled storage.
-// RECOVERY_OBJECT: v1 0x00915680 ?GoToSourceX@@3HA
+// RECOVERY_OBJECT: v2 0x00915680 0x00915684 ?GoToSourceX@@3HA 0x004D6E01
 int GoToSourceX = 0;
 // 0x009A64D8
 // 0x009A6800

@@ -2286,10 +2286,10 @@ static int go_to_budget_probe(int x) {
     return x;
 }
 
-void __cdecl say_base(LPSTR base_str, int base_id);  // WORKAROUND(decl): unit-counter residue for Console::go_to (the slot of the removed parse_say_tw twin; without it 3 -> 5 rows)
+void __cdecl say_base(LPSTR base_str, int base_id);  // WORKAROUND(decl): retain the downstream $SG literal numbers.
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x004D61A0 0x004D7B3C 0x004D7B5C 0x004D6E48
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x004D61A0 0x004D7B5C 0x004D7BE0 0x004D6E42
-// ORIGINAL: 0x004D61A0 ?go_to@Console@@QAEXHHH@Z 0x004D61A0-0x004D7B3C;0x0065AD6A-0x0065AFD2
+// ORIGINAL: 0x004D61A0 ?go_to@Console@@QAEXHHH@Z 0x004D61A0-0x004D7B3C;0x0065AD6A-0x0065AFD2 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004d61a0.cpp: original identity and complete spans", "source:src/console.h: Console owner declarations and layout", "source:src/console.cpp: coupled navigation, selection and lifecycle caller relationships"], "reason": "The original Console operation is expressed by the corresponding real Console owner definition, using its recovered members and source-owned callees rather than the retained seed scaffold."}
 // TRIED: full-function transcription (~95% of the call sequence by count) of a genuine multi-branch dispatcher: the a2==-1 multi-option popup, a2==-2 "next unit", a1<0/a2==-3 fake-veh "go home", the real-vehicle lock/cargo-check/base-at/action_home paths, the shared cursor-position tail, the 8-case jump-table message builder, the base-candidate eligibility+sort loop (fixed 512-entry stack arrays inferred from the frame span, not confirmed against a named constant), and the post-exec() a2 in {-2,-1,-3,default} redispatch. Confirmed via the exception funclet table (0x0065AD6A-0x0065AFD2) that every "standalone-looking" teardown local (2 FlatButton, Sprite, Heap, Spot, Dialogs, RadioButton/ListBox/EditGroup/SpriteBox/ CheckBox/Dialog/GraphicWin sub-objects, 2 StringStruct-shaped fields) is actually embedded inside Popup/BasePop/Scroll/ Dialogs at a fixed offset - so the whole function needs only one real local (`Popup popup;`) and the RAII lever applies to it alone. Approximated rather than exact: the per-pair diplomacy bit-matrix index feeding the eligibility test (0x004D7179-0x004D718B / 0x004D720B-0x004D721D), the speed-based "half speed" gate deep in that same loop (0x004D7382 area), and the name/distance tie-break in the candidate sort (0x004D706E-0x004D7124) - all replaced with a same-faction/plain-distance stand-in that keeps the same call shape. MISMATCH at instruction #12 (xor vs push), which is register/stack-slot allocation this early, not a logic fork.
 // The four psi-gate refusals are the netmsg.h header inline 0x0050B9C0
@@ -2310,9 +2310,35 @@ void __cdecl say_base(LPSTR base_str, int base_id);  // WORKAROUND(decl): unit-c
 // entry; the slot map is then the image's. The two /Ob2 decisions that arm
 // moves (BACKEND 148: ~Scroll at the 128 return expanded, the closing
 // teardown's StringList level out of line) separate once the two
-// selection-callback reads name the public `dialogs_` member directly, as the
-// image's free popup drivers do (two fewer later inline sites before the
-// closing teardown), with seven probes: 76 -> 23 rows, rung 6.
+// selection-callback reads name the public `dialogs_` member directly.
+// The separate lock argument below needs eight probes for that same split.
+// The .data run from colfoun_sm.pcx through Setting special veh orders
+// matches 688D30..688E18 including padding. The two Base Sort copies
+// follow OBLITOK and GATENODEST respectively. The five punctuation
+// literals share the existing merged string pool used by other units.
+// RECOVERY_LITERAL: v1 0x00688D50 0x00688D5A $SG63559 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688D5C 0x00688D66 $SG63573 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688D68 0x00688D73 $SG63595 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688D74 0x00688D7F $SG63598 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688D80 0x00688D89 $SG63601 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688D8C 0x00688D94 $SG63624 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688D94 0x00688D99 $SG63625 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688D9C 0x00688DA3 $SG63627 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DA4 0x00688DAB $SG63629 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DAC 0x00688DB3 $SG63631 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DB4 0x00688DBB $SG63633 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DBC 0x00688DC3 $SG63635 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DC4 0x00688DCB $SG63637 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DCC 0x00688DCE $SG63697 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DD0 0x00688DDB $SG63720 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DDC 0x00688DE6 $SG63725 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DE8 0x00688DFA $SG63736 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DFC 0x00688E17 $SG63741 0x004D61A0
+// RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x004D61A0
+// RECOVERY_LITERAL: v2 merged 0x00682E90 0x00682E93 ??_C@_02GIEM@?0?5?$AA@ 0x004D61A0
+// RECOVERY_LITERAL: v2 merged 0x00682E94 0x00682E97 ??_C@_02HFBK@?3?5?$AA@ 0x004D61A0
+// RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x004D61A0
+// RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x004D61A0
 void Console::go_to(int subject, int order, int grouped) {
     // WORKAROUND(inline): budget spend, see go_to_budget_probe.
     go_to_budget_probe(9);
@@ -2322,12 +2348,13 @@ void Console::go_to(int subject, int order, int grouped) {
     go_to_budget_probe(13);
     go_to_budget_probe(14);
     go_to_budget_probe(15);
+    go_to_budget_probe(16);
     int artifact = 0;
     Popup popup;
     const unsigned int saved_flags = MapWinTable[0]->view_flags_;
     int sorting = prefs_get("Base Sort", 0, 0);
     int source_x;
-    int source_y;
+    int source_y = 0;
     int faction;
     int triad;
     int base_id;
@@ -2340,17 +2367,18 @@ void Console::go_to(int subject, int order, int grouped) {
     int centre_y;
     int ids[512];
     int scores[512];
-    // WORKAROUND(decl): dead self-assignment, no code: numbers source_y's web early, which
-    // gives the image's esi/edi edge-reload order at 0x4D63CE.
-    source_y = source_y;
     GoToPreviewActive = 1;
     if (order == -1) {
+        // WORKAROUND(decl): keep the lock argument in ebx across set_base
+        // (0x4D6217), separate from the saved base_id in [ebp-0x18].
+        // The popup overwrites this temporary with the selected triad.
+        triad = subject;
         base_id = subject;
         faction = Bases[base_id].faction_id_current;
         source_x = Bases[base_id].x;
         source_y = Bases[base_id].y;
         set_base(base_id);
-        if (NetDaemonNet.lock_base(base_id, 0, -1, -1)) {
+        if (NetDaemonNet.lock_base(triad, 0, -1, -1)) {
             return;
         }
         if (!(saved_flags & 0x40000)) {
