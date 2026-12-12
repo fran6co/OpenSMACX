@@ -1635,12 +1635,12 @@ LPSTR VehBattleDisplayTerrain;
 int VehBasicBattleMorale[2];  // 0x00912420
 // The four consecutive stores in battle_init and battle_compute establish
 // the shared clear range. The two counters occupy the first eight bytes.
-// planet_busting sets the next word at 0x00500EE3 and clears it at 0x0050103C.
+// planet_busting sets the next word at 0x00500EE1 and clears it at 0x0050103A.
 // boom holds the last word while the callbacks at 0x0050EE4C and 0x0050EE89
 // test it. The original source declaration of this range is unknown.
 // RECOVERY_OBJECT: v5 0x00915614 0x0091561C ?VehBattleModCount@@3PAHA 0x0042287B member ?BattleStateWords@@3PAHA [0:2]
-// RECOVERY_OBJECT: v3 0x0091561C ?VehBattleUnkTgl@@3HA member ?BattleStateWords@@3PAHA [2]
-// RECOVERY_OBJECT: v3 0x00915620 ?TimerHoldFlag@@3HA member ?BattleStateWords@@3PAHA [3]
+// RECOVERY_OBJECT: v3 0x0091561C 0x00915620 ?VehBattleUnkTgl@@3HA 0x00500EE1 member ?BattleStateWords@@3PAHA [2]
+// RECOVERY_OBJECT: v3 0x00915620 0x00915624 ?TimerHoldFlag@@3HA 0x005054FD member ?BattleStateWords@@3PAHA [3]
 int BattleStateWords[4];
 // add_bat/battle_compute write indexed modifiers; battle_report reads them.
 // Extent: compiled sizeof 0x20; next mapped object 0x00915614, gap unreferenced.
