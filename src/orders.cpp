@@ -70,8 +70,7 @@
 #include "fx.h"
 #include <mmsystem.h>
 #include "designwin.h" // Crawler animation advances while the design window is visible.
-
-extern void __cdecl unspot_stack(int veh_id);  // WORKAROUND(decl): unit-counter residue for order_veh (rows, not exact)
+#include "aircraft_attrition.h"
 
 /*
 Purpose: Calculate the movement penalty/cost.
@@ -385,8 +384,6 @@ uint32_t VehOrderDelayCounter = 0;
 
 extern int __cdecl probe(int veh_id, int target_veh_id,
                          int target_base_id, int action);
-int break_treaty(int faction_id, int target_faction_id, int treaty);  // WORKAROUND(decl): unit-counter residue for order_veh (rows, not exact)
-
 
 // WORKAROUND(decl): name and home ours. order_veh's "synch_veh; await_synch"
 // pairs (seven sites) through one inline owner: written out, the frame is 4
@@ -407,21 +404,8 @@ static inline void order_veh_synch(int veh_id) {
 // the move itself. `mode` is stored as NetDaemonNet's order flags word and
 // read back from there (bits 0 and 1). Transcribed from the image in its
 // block order; the single Popup is the function's only automatic object.
-// WORKAROUND(inline): caller-size stand-in for order_veh (never stored; the
-// dead blocks below fold to no code). order_veh is over VC6's /Ob2 total-size
-// ceiling (MATCHING_GUIDE 2.8 rule 7): with three supply_options probes and 27
-// to 29 of these blocks before the final return, the unwind map and the named
-// call multiset equal the image's (the closing teardown calls ??1StringList
-// 0x0059A0xx, the vehicle-count return expands its ??_DStringList). 26 or fewer
-// leave the closing StringList expanded, 30 or more refuse ??_DStringList
-// (round 15 re-sweep; earlier windows 22-24, then 24-26, drifted with header
-// changes). 2026-11-25 (after the header-inline batches): one to three blocks
-// with two supply_options steps and four two-step probes at the worm site give
-// the image's unwind map and named call multiset (EH distance 1 -> 0, call
-// distance 5 -> 0, rows 1761 -> 1700); so do one block with 19 steps (1702).
-// No block, five blocks, or 7..16 steps with 0..34 blocks keep one teardown
-// a state deeper.
-// The statements the original had beyond ours are not identified.
+// The final teardown calls ~StringList, but the vehicle-count return
+// expands its destructor wrapper. The remaining probes are at the worm site.
 // order_veh's register ties follow the unit symbol counter (MATCHING_GUIDE
 // 2.5). The OrderVehDeclFnPad declarations that tuned it (12, w1 r94, re-tuned
 // 2026-12-03) are gone (hx r77): the scan loops write the function's x/y (as
@@ -930,26 +914,11 @@ L_595083:
                                                      ? BSC_SPORE_LAUNCHER : BSC_MIND_WORMS),
                                           0, dest_x, dest_y);
                     if (target_veh >= 0) {
-                        // WORKAROUND(inline): dead budget spend (supply_options' probe, see
-                        // its declaration). Without it the final teardown is 16 deep
-                        // against the image's 15. Two calls: with the has_treaty/is_human/
-                        // get_triad spellings (which fixed the four early sites) four
-                        // calls put order_veh over VC6's per-function size ceiling
-                        // (MATCHING_GUIDE 2.8 "Total-size ceiling") before the
-                        // vehicle-count return, whose ??_DStringList the image expands;
-                        // three or none leave the final teardown 16 deep. The original
-                        // spending is not identified. (2026-11-20: three, with the
-                        // order_veh_size_pad blocks before the final return;
-                        // 2026-11-25: two steps and four probes, see
-                        // order_veh_size_pad; w1 r84: no pad block left; r105: with the
-                        // Mac's faction_bit & human_mask at the four artifact-block sites
-                        // and the first AMPHIBBASE abil_index temporary, three steps and
-                        // four probes; other counts break EH or the closing teardown.)
+                        // WORKAROUND(inline): one step and two probes keep the
+                        // original StringList teardown calls after expanding
+                        // apply_aircraft_attrition. Three probes without the
+                        // step change the HeapNew and StringList calls.
                         supply_options_budget_step(2);
-                        supply_options_budget_step(2);
-                        supply_options_budget_step(2);
-                        supply_options_budget_probe(2);
-                        supply_options_budget_probe(2);
                         supply_options_budget_probe(2);
                         supply_options_budget_probe(2);
                         Vehs[veh_id].order = ORDER_NONE;
@@ -1940,19 +1909,7 @@ L_598cb9:
                                         if (Vehs[veh_id].terraforming_turns + 1
                                                 >= Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range) {
                                             // 599098: out of fuel.
-                                            Vehs[veh_id].state |= 0x4;
-                                            if (spotted)
-                                                boom(Vehs[veh_id].x, Vehs[veh_id].y, 0x80);
-                                            if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range == 1
-                                                    && VehPrototypes[Vehs[veh_id].proto_id].chassis_id == CHSI_COPTER) {
-                                                Vehs[veh_id].dmg_incurred +=
-                                                    VehPrototypes[Vehs[veh_id].proto_id].reactor_id * 3;
-                                            } else {
-                                                Vehs[veh_id].dmg_incurred += range(
-                                                    proto_power(veh_id) - Vehs[veh_id].dmg_incurred, 0, 9999);
-                                            }
-                                            if (range(proto_power(veh_id) - Vehs[veh_id].dmg_incurred, 0, 9999) <= 0) {
-                                                kill(veh_id);
+                                            if (apply_aircraft_attrition(veh_id, spotted)) {
                                                 if (spotted && faction == ConsoleGlobal.faction_id_)
                                                     NetMsgPrimary.pop("PLANECRASH", 5000, 0, NULL);
                                                 goto done;

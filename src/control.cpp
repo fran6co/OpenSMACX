@@ -21,37 +21,7 @@
 // rendezvous and control_game, in image order. The boundary is inferred from
 // the CRT init table and subject change; council.cpp follows without a marker.
 #define DIALOGS_DTOR_INLINE  // stand-in: see ~Dialogs in dialogs.h
-// WORKAROUND(decl): unit symbol-counter position (guide 2.5, "Bucket order of referenced
-// symbols"); declpad top sweep 2026-11-21 after the ClassList template. Re-tune after header batches.
 // HEADER-PADS: function TurnTopPad
-void TurnTopPad0();
-void TurnTopPad1();
-void TurnTopPad2();
-void TurnTopPad3();
-void TurnTopPad4();
-void TurnTopPad5();
-void TurnTopPad6();
-void TurnTopPad7();
-void TurnTopPad8();
-void TurnTopPad9();
-void TurnTopPad10();
-void TurnTopPad11();
-void TurnTopPad12();
-void TurnTopPad13();
-void TurnTopPad14();
-void TurnTopPad15();
-void TurnTopPad16();
-void TurnTopPad17();
-void TurnTopPad18();
-void TurnTopPad19();
-void TurnTopPad20();
-void TurnTopPad21();
-void TurnTopPad22();
-void TurnTopPad23();
-void TurnTopPad24();
-void TurnTopPad25();
-void TurnTopPad26();
-void TurnTopPad27();
 #include "stdafx.h"
 
 // Original read_tamper/set_tamper at 0x0051E000/0x0051E090 use these registry exports through the SDK.
@@ -135,36 +105,33 @@ void TurnTopPad27();
 #include "net_checksum_report.h"
 #include "font.h"
 #include "popup_fonts.h"
-// WORKAROUND(decl): counter alignment. end_of_game is a tie-break on the
-// front-end symbol counter modulo 64 (guide 2.5); `recover canary
-// src/control.cpp` computes the pad count (none needed now).
-// After the dead-helper batch (d64959c815), whole-unit fe sweep: all exact at 0-2, 7, 9-14, 19, 21-27,
-// 30-45 and 48-60 (faction_upkeep 0x00527290 flips at 3-6, 8, 15-18, 20; end_of_game at 28-29, 46-47, 61-63), so 38.
-// After the EditBox setters (par-5 round 5, 2026-11-19), whole-unit fe sweep: all exact at 1, 5-17, 21-23, 28,
-// 30-35, 40 and 42-63 (faction_upkeep 0x00527290 flips at 24-27, 29, 36-39, 41; end_of_game at 0, 2-4, 18-20),
-// so 50.
-// After header batches H1-H4 (e3964f871c), whole-unit fe sweep of this block: every fe-exact marker exact at 0, 2-7, 12,
-// 14-28, 30, 34-46 and 50-59 (end_of_game 0x00524870 flips at 29, 31-33, 47-49; faction_upkeep 0x00527290 at
-// 1, 8-11, 13, 60-63), so 21.
-// After header H8 (24288565af), whole-unit fe sweep of this block: every fe-exact marker and end_of_game exact at
-// 0-1, 3-5, 7-16, 19-20, 22-30, 35, 37-42, 47, 49, 51-53 and 56-63 (faction_upkeep 0x00527290 2 rows at 31-34,
-// 36, 43-44, 46), so 11.
+#include "aircraft_attrition.h"
+
+// WORKAROUND(decl): unidentified inline helper taking the tile coordinates
+// as parameters. The image copies x and y into fresh registers before the
+// base_who/airbase tile test (0x00525941..0x00525984); only an inline call
+// with (x, y) parameters reproduces that, the open-coded test computes the
+// tile address in place. Original name and home are unknown.
+static inline BOOL turn_air_unit_unsheltered(int x, int y) {
+    return base_who(x, y) < 0 && !(bit_at(x, y) & BIT_AIRBASE);
+}
+
+// Keep the exposure check separate from the crash. The two reactor
+// clamps inside apply_aircraft_attrition call range at 0x525A36 and
+// 0x525A92, while the enclosing health clamps expand in turn_upkeep.
+static inline BOOL turn_air_unit_exposed(int veh_id) {
+    return get_triad(veh_id) == TRIAD_AIR
+        && Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range
+        && veh_moves(veh_id)
+        && turn_air_unit_unsheltered(Vehs[veh_id].x, Vehs[veh_id].y)
+        && !stack_check(veh_id, 6, ABL_CARRIER, -1, -1);
+}
+
 // CANARY: 0x00524870 ?end_of_game@@YAHH@Z residues 0-5,7-9,11-12,14-18,22-30,32-45,48-63
 // After the random_events MapLongitudeBounds first mention (r50), unitpad sweep: all others exact at 3-10, 13-14,
 // 17-25, 27, 29, 33-40, 47-52, 57, 59-63 (end_of_game 0x00524870 6 rows at 0-2, 11-12, 15-16, 26, 28, 30-32, 45;
 // faction_upkeep 0x00527290 2 rows at 41-44, 46, 53-56, 58), so 10.
 // CANARY-PADS: function TurnDeclFnPad
-void TurnDeclFnPad0();
-void TurnDeclFnPad1();
-void TurnDeclFnPad2();
-void TurnDeclFnPad3();
-void TurnDeclFnPad4();
-void TurnDeclFnPad5();
-void TurnDeclFnPad6();
-void TurnDeclFnPad7();
-void TurnDeclFnPad8();
-void TurnDeclFnPad9();
-void TurnDeclFnPad10();
 
 // Shared no-map interruption state observed in menu/key input and FLIC timer.
 // Bounded by its DWORD width between the bound neighbours at 0x0093A940 and
@@ -368,18 +335,18 @@ Status: Coverage transcription - unclaimed body
 */
 void __cdecl read_tamper() {
     HKEY key;
-// RECOVERY_LITERAL: v1 0x0068AD88 0x0068ADCE $SG64996 0x0051E000
+// RECOVERY_LITERAL: v1 0x0068AD88 0x0068ADCE $SG64973 0x0051E000
     LONG status = RegCreateKeyExA(HKEY_LOCAL_MACHINE,
         "SOFTWARE\\Microsoft\\DirectPlay\\Applications\\Sid Meier's Alpha Centauri", 0, TamperReadClass, 0, 0xf003f, 0, &key, 0);
     if (status == 0) {
         DWORD value_type;
         DWORD byte_count = 4;
-// RECOVERY_LITERAL: v1 0x0068ADD0 0x0068ADD4 $SG65001 0x0051E000
+// RECOVERY_LITERAL: v1 0x0068ADD0 0x0068ADD4 $SG64978 0x0051E000
         RegQueryValueExA(key, "MVM", 0, &value_type,
                          reinterpret_cast<LPBYTE>(&TamperRegistryCursor),
                          &byte_count);
         byte_count = 0x4B0;
-// RECOVERY_LITERAL: v1 0x0068ADD4 0x0068ADD8 $SG65003 0x0051E000
+// RECOVERY_LITERAL: v1 0x0068ADD4 0x0068ADD8 $SG64980 0x0051E000
         RegQueryValueExA(key, "MVB", 0, &value_type,
                          reinterpret_cast<LPBYTE>(TamperRegistryRecords),
                          &byte_count);
@@ -391,15 +358,15 @@ void __cdecl read_tamper() {
 // RECOVERY_BINDING: v1 {"evidence": ["git:edbf268ff962712fadc389b8283e4c795b6d27a2:src/recovered/units/0051e090.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf", "recovery/tasks/game-logic-seed-owner-coverage.json"], "reason": "game.cpp beside its already-owned TamperWrite* strings, cursor and 50-record array; uses direct Windows registry APIs. Complete reviewed source translation; historical claims remain restoration obligations, not proof of current matching, linked preservation or game acceptance."}
 void __cdecl set_tamper() {
     HKEY key;
-// RECOVERY_LITERAL: v1 0x0068ADD8 0x0068AE1E $SG65009 0x0051E090
+// RECOVERY_LITERAL: v1 0x0068ADD8 0x0068AE1E $SG64986 0x0051E090
     const LONG status = RegCreateKeyExA(
         HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\DirectPlay\\Applications\\Sid Meier's Alpha Centauri", 0, TamperWriteClass, 0,
         0xF003F, 0, &key, 0);
     if (status == ERROR_SUCCESS) {
-// RECOVERY_LITERAL: v1 0x0068AE20 0x0068AE24 $SG65012 0x0051E090
+// RECOVERY_LITERAL: v1 0x0068AE20 0x0068AE24 $SG64989 0x0051E090
         RegSetValueExA(key, "MVM", 0, REG_BINARY,
                        reinterpret_cast<const BYTE *>(&TamperRegistryCursor), 4);
-// RECOVERY_LITERAL: v1 0x0068AE24 0x0068AE28 $SG65014 0x0051E090
+// RECOVERY_LITERAL: v1 0x0068AE24 0x0068AE28 $SG64991 0x0051E090
         RegSetValueExA(key, "MVB", 0, REG_BINARY,
                        reinterpret_cast<const BYTE *>(TamperRegistryRecords),
                        0x4B0);
@@ -550,33 +517,33 @@ void __cdecl sub_51e6f0(const char *text, int value) {
 }
 
 // The pinned body's 27 unpooled literals, in source order.
-// RECOVERY_LITERAL: v1 0x0068AE34 0x0068AE36 $SG65073 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068AE38 0x0068AE51 $SG65079 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068AE54 0x0068AE6C $SG65081 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068AE6C 0x0068AE89 $SG65083 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068AE8C 0x0068AEA8 $SG65085 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068AEA8 0x0068AEC7 $SG65087 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068AEC8 0x0068AED9 $SG65093 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068AEDC 0x0068AEF0 $SG65094 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068AEF0 0x0068AF00 $SG65095 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068AF00 0x0068AF15 $SG65096 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068AF18 0x0068AF2A $SG65097 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068AF2C 0x0068AF2E $SG65098 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068AF30 0x0068AF3D $SG65105 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068AF40 0x0068AF44 $SG65106 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068AF44 0x0068AF56 $SG65107 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068AF58 0x0068AF6D $SG65108 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068AF70 0x0068AF81 $SG65109 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068AF84 0x0068AF91 $SG65113 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068AF94 0x0068AFAC $SG65114 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068AFAC 0x0068AFC3 $SG65115 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068AFC4 0x0068AFD8 $SG65116 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068AFD8 0x0068AFF0 $SG65117 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068AFF0 0x0068B005 $SG65118 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068B008 0x0068B022 $SG65119 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068B024 0x0068B037 $SG65120 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068B038 0x0068B04E $SG65124 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068B050 0x0068B062 $SG65125 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068AE34 0x0068AE36 $SG65050 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068AE38 0x0068AE51 $SG65056 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068AE54 0x0068AE6C $SG65058 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068AE6C 0x0068AE89 $SG65060 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068AE8C 0x0068AEA8 $SG65062 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068AEA8 0x0068AEC7 $SG65064 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068AEC8 0x0068AED9 $SG65070 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068AEDC 0x0068AEF0 $SG65071 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068AEF0 0x0068AF00 $SG65072 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068AF00 0x0068AF15 $SG65073 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068AF18 0x0068AF2A $SG65074 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068AF2C 0x0068AF2E $SG65075 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068AF30 0x0068AF3D $SG65082 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068AF40 0x0068AF44 $SG65083 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068AF44 0x0068AF56 $SG65084 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068AF58 0x0068AF6D $SG65085 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068AF70 0x0068AF81 $SG65086 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068AF84 0x0068AF91 $SG65090 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068AF94 0x0068AFAC $SG65091 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068AFAC 0x0068AFC3 $SG65092 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068AFC4 0x0068AFD8 $SG65093 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068AFD8 0x0068AFF0 $SG65094 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068AFF0 0x0068B005 $SG65095 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068B008 0x0068B022 $SG65096 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068B024 0x0068B037 $SG65097 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068B038 0x0068B04E $SG65101 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068B050 0x0068B062 $SG65102 0x0051E760
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0051E760 0x0051F0A8 0x0051F0BC 0x0051E7AD
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0051E760
 // ORIGINAL: 0x0051E760 ?do_checksums@@YAXH@Z 0x0051E760-0x0051F0A7 BYTE_EXACT
@@ -782,84 +749,84 @@ void __cdecl wait_2() {
 // 0x0068B084..0x0068B499 in source order. Each binding was read from the pushed operand
 // at the same offset of the pinned body 0x0051F2E0-0x0052211D (masked
 // exact) and checked byte-for-byte against the image through its terminator.
-// RECOVERY_LITERAL: v1 0x0068B084 0x0068B091 $SG65183 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B094 0x0068B0A0 $SG65184 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B0A0 0x0068B0AD $SG65197 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B0B0 0x0068B0BB $SG65198 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B0BC 0x0068B0C9 $SG65209 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B0CC 0x0068B0DB $SG65210 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B0DC 0x0068B0E8 $SG65214 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B0E8 0x0068B0F3 $SG65215 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B0F4 0x0068B0FB $SG65237 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B0FC 0x0068B108 $SG65242 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B108 0x0068B10F $SG65245 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B110 0x0068B120 $SG65251 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B120 0x0068B12D $SG65253 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B130 0x0068B139 $SG65258 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B13C 0x0068B149 $SG65263 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B14C 0x0068B151 $SG65266 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B154 0x0068B166 $SG65271 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B168 0x0068B171 $SG65276 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B174 0x0068B180 $SG65281 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B180 0x0068B18B $SG65284 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B18C 0x0068B199 $SG65289 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B19C 0x0068B1AB $SG65296 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B1AC 0x0068B1B8 $SG65297 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B1B8 0x0068B1C7 $SG65300 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B1C8 0x0068B1D4 $SG65301 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B1D4 0x0068B1E3 $SG65310 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B1E4 0x0068B1F0 $SG65311 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B1F0 0x0068B1FF $SG65314 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B200 0x0068B20C $SG65315 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B20C 0x0068B21B $SG65332 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B21C 0x0068B228 $SG65333 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B228 0x0068B23A $SG65377 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B23C 0x0068B246 $SG65378 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B248 0x0068B256 $SG65395 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B258 0x0068B266 $SG65396 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B268 0x0068B276 $SG65397 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B278 0x0068B286 $SG65398 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B2A8 0x0068B2B4 $SG65401 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B2B4 0x0068B2BF $SG65411 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B2C0 0x0068B2CB $SG65412 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B2CC 0x0068B2D8 $SG65414 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B2D8 0x0068B2E3 $SG65415 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B2E4 0x0068B2F0 $SG65424 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B2F0 0x0068B2F9 $SG65425 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B2FC 0x0068B309 $SG65430 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B30C 0x0068B315 $SG65431 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B318 0x0068B326 $SG65437 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B328 0x0068B333 $SG65438 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B334 0x0068B342 $SG65443 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B344 0x0068B34E $SG65444 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B350 0x0068B35E $SG65447 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B360 0x0068B36A $SG65448 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B36C 0x0068B378 $SG65479 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B378 0x0068B37D $SG65480 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B380 0x0068B38C $SG65521 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B38C 0x0068B39A $SG65522 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B39C 0x0068B3A8 $SG65557 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B3A8 0x0068B3B0 $SG65558 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B3B0 0x0068B3BF $SG65592 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B3C0 0x0068B3C8 $SG65593 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B3C8 0x0068B3CF $SG65594 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B3D0 0x0068B3DE $SG65627 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B3E0 0x0068B3E7 $SG65628 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B3E8 0x0068B3EE $SG65629 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B3F0 0x0068B3FE $SG65636 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B400 0x0068B409 $SG65637 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B40C 0x0068B419 $SG65641 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B41C 0x0068B425 $SG65642 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B428 0x0068B436 $SG65656 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B438 0x0068B440 $SG65657 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B440 0x0068B44B $SG65659 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B44C 0x0068B454 $SG65660 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B454 0x0068B462 $SG65666 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B464 0x0068B46B $SG65667 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B46C 0x0068B477 $SG65669 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B478 0x0068B47F $SG65670 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B480 0x0068B489 $SG65702 0x0051F2E0
-// RECOVERY_LITERAL: v1 0x0068B48C 0x0068B499 $SG65736 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B084 0x0068B091 $SG65160 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B094 0x0068B0A0 $SG65161 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B0A0 0x0068B0AD $SG65174 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B0B0 0x0068B0BB $SG65175 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B0BC 0x0068B0C9 $SG65186 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B0CC 0x0068B0DB $SG65187 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B0DC 0x0068B0E8 $SG65191 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B0E8 0x0068B0F3 $SG65192 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B0F4 0x0068B0FB $SG65214 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B0FC 0x0068B108 $SG65219 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B108 0x0068B10F $SG65222 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B110 0x0068B120 $SG65228 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B120 0x0068B12D $SG65230 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B130 0x0068B139 $SG65235 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B13C 0x0068B149 $SG65240 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B14C 0x0068B151 $SG65243 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B154 0x0068B166 $SG65248 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B168 0x0068B171 $SG65253 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B174 0x0068B180 $SG65258 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B180 0x0068B18B $SG65261 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B18C 0x0068B199 $SG65266 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B19C 0x0068B1AB $SG65273 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B1AC 0x0068B1B8 $SG65274 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B1B8 0x0068B1C7 $SG65277 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B1C8 0x0068B1D4 $SG65278 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B1D4 0x0068B1E3 $SG65287 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B1E4 0x0068B1F0 $SG65288 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B1F0 0x0068B1FF $SG65291 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B200 0x0068B20C $SG65292 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B20C 0x0068B21B $SG65309 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B21C 0x0068B228 $SG65310 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B228 0x0068B23A $SG65354 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B23C 0x0068B246 $SG65355 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B248 0x0068B256 $SG65372 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B258 0x0068B266 $SG65373 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B268 0x0068B276 $SG65374 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B278 0x0068B286 $SG65375 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B2A8 0x0068B2B4 $SG65378 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B2B4 0x0068B2BF $SG65388 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B2C0 0x0068B2CB $SG65389 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B2CC 0x0068B2D8 $SG65391 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B2D8 0x0068B2E3 $SG65392 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B2E4 0x0068B2F0 $SG65401 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B2F0 0x0068B2F9 $SG65402 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B2FC 0x0068B309 $SG65407 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B30C 0x0068B315 $SG65408 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B318 0x0068B326 $SG65414 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B328 0x0068B333 $SG65415 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B334 0x0068B342 $SG65420 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B344 0x0068B34E $SG65421 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B350 0x0068B35E $SG65424 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B360 0x0068B36A $SG65425 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B36C 0x0068B378 $SG65456 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B378 0x0068B37D $SG65457 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B380 0x0068B38C $SG65498 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B38C 0x0068B39A $SG65499 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B39C 0x0068B3A8 $SG65534 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B3A8 0x0068B3B0 $SG65535 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B3B0 0x0068B3BF $SG65569 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B3C0 0x0068B3C8 $SG65570 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B3C8 0x0068B3CF $SG65571 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B3D0 0x0068B3DE $SG65604 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B3E0 0x0068B3E7 $SG65605 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B3E8 0x0068B3EE $SG65606 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B3F0 0x0068B3FE $SG65613 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B400 0x0068B409 $SG65614 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B40C 0x0068B419 $SG65618 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B41C 0x0068B425 $SG65619 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B428 0x0068B436 $SG65633 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B438 0x0068B440 $SG65634 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B440 0x0068B44B $SG65636 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B44C 0x0068B454 $SG65637 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B454 0x0068B462 $SG65643 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B464 0x0068B46B $SG65644 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B46C 0x0068B477 $SG65646 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B478 0x0068B47F $SG65647 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B480 0x0068B489 $SG65679 0x0051F2E0
+// RECOVERY_LITERAL: v1 0x0068B48C 0x0068B499 $SG65713 0x0051F2E0
 // WORKAROUND(decl): temporary spends for random_events (BACKEND 70, 70.1, 70.2).
 // Each term of a dead sum costs two compiler temporaries and emits no code.
 // The top spend (476 terms) moves the per-function symbol counter past 0x800
@@ -1458,7 +1425,7 @@ void __cdecl random_events(int mode) {
             } else {
                 for (v = GameDataStateStorage.fields_.vehicle_current_count_ - 1; v >= 0; v--) {
                     if (Vehs[v].x == x2 && Vehs[v].y == mode) {
-                        Vehs[v].dmg_incurred += range(proto_power(v) - Vehs[v].dmg_incurred, 0, 9999) / 2;
+                        Vehs[v].dmg_incurred += veh_health(v) / 2;
                     }
                 }
             }
@@ -3433,46 +3400,6 @@ int __cdecl end_of_game(int check_victory) {
     return 0;
 }
 
-// WORKAROUND(decl): unidentified inline helper taking the tile coordinates
-// as parameters. The image copies x and y into fresh registers before the
-// base_who/airbase tile test (0x00525941..0x00525984); only an inline call
-// with (x, y) parameters reproduces that, the open-coded test computes the
-// tile address in place. Original name and home are unknown.
-static inline BOOL turn_air_unit_unsheltered(int x, int y) {
-    return base_who(x, y) < 0 && !(map_loc(x, y)->bit & BIT_AIRBASE);
-}
-
-// WORKAROUND(decl): unidentified inline helpers around the fuel test and the
-// crash. Measured 2026-11-20 (par-1): the image calls range(reactor, 1, 100)
-// at both attrition sites (0x525A36, 0x525A92) and expands the outer
-// range(.., 0, 9999) there; written inline in turn_upkeep both reactor ranges
-// expand (37 rows), and dead pass-1 spend refuses them only from about 72
-// if-units placed in the loop (after the loop it refuses ascent first). The
-// fuel predicate plus a crash helper that owns the state store, the damage
-// and the kill test (veh_health at both sites) give the image's decisions
-// with no other change; the crash helper without the state store calls only
-// the first. Original names and spelling are unknown.
-static inline BOOL turn_air_unit_exposed(int veh_id) {
-    return get_triad(veh_id) == TRIAD_AIR
-        && Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range
-        && veh_moves(veh_id)
-        && turn_air_unit_unsheltered(Vehs[veh_id].x, Vehs[veh_id].y)
-        && !stack_check(veh_id, 6, 0x80, -1, -1);
-}
-
-static inline void turn_air_unit_crash(int veh_id) {
-    Vehs[veh_id].state |= 4;
-    if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range == 1
-        && VehPrototypes[Vehs[veh_id].proto_id].chassis_id == 6) {
-        Vehs[veh_id].dmg_incurred += VehPrototypes[Vehs[veh_id].proto_id].reactor_id * 3;
-    } else {
-        Vehs[veh_id].dmg_incurred += veh_health(veh_id);
-    }
-    if (veh_health(veh_id) <= 0) {
-        kill(veh_id);
-    }
-}
-
 // ORIGINAL: 0x005258C0 ?turn_upkeep@@YAXXZ 0x005258C0-0x0052602D BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:6e78872480ef8b4a486516e322f23e9f8652665d:src/unrecovered/005258c0.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf", "recovery/tasks/game-logic-seed-owner-coverage.json; preserve original extents and historical seed lessons. Ordinary owned literals have pinned content provenance, not exact original data-allocation claims."], "reason": "Recover end-turn aircraft attrition, climate, native-life/alien arrival, caretaker diplomacy and ordered alien-pair stores through genuine owners. Random-events remains an explicitly unfinished separate dependency; build continuity is not game behavior acceptance."}
 // TRIED: transcribed directly from Ghidra's decompile (already correct, self-consistent short*/uint* pointer arithmetic throughout), fixing only DAT_/FUN_ names against the catalogue (all ~25 callees were already declared with matching signatures) and CharUpperA (undeclared IAT slot at 0x66931C, called through a typed function-pointer global). MapWin::main_caption()'s receiver is `*g_007d3c3c`, confirmed against src/console.cpp's own use of the same slot. Framed build compiles and matches through instr #3 (mov vs push), sim 0.75 - not chased further, very large orchestration function, landed for coverage.
@@ -3485,7 +3412,7 @@ void __cdecl turn_upkeep() {
                 Vehs[vehicle_id].terraforming_turns++;
                 return;
             }
-            turn_air_unit_crash(vehicle_id);
+            apply_aircraft_attrition(vehicle_id, false);
         }
     }
 
@@ -4793,7 +4720,7 @@ void __cdecl net_upkeep() {
         do_all_tasks();
         if (net_upkeep_phase(NetUpkeepPhase) != 0) return;
     } else {
-// RECOVERY_LITERAL: v1 0x0068BBE4 0x0068BBFA $SG67079 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BBE4 0x0068BBFA $SG67043 0x005290A0
         log_say("Skipping upkeep synch", NetUpkeepPhase, 0, 0);
     }
 
@@ -4805,7 +4732,7 @@ void __cdecl net_upkeep() {
             const int bit = 1 << faction;
             if ((bit & GameDataStateStorage.fields_.lock_masks_.alive_mask_) != 0) {
                 while (PlayersData[faction].earned_techs_saved != 0) {
-// RECOVERY_LITERAL: v1 0x0068BBFC 0x0068BC0B $SG67089 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BBFC 0x0068BC0B $SG67053 0x005290A0
                     log_say("Upkeep Advance", Players[faction].name_leader,
                             faction, PlayersData[faction].earned_techs_saved, 0);
                     --PlayersData[faction].earned_techs_saved;
@@ -4818,7 +4745,7 @@ void __cdecl net_upkeep() {
                 }
                 if (PlayersData[faction].tech_accumulated != 0 &&
                     PlayersData[faction].tech_id_researching < 0) {
-// RECOVERY_LITERAL: v1 0x0068BC0C 0x0068BC19 $SG67094 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BC0C 0x0068BC19 $SG67058 0x005290A0
                     log_say("Set Research", faction, 0, 0);
                     PlayersData[faction].tech_id_researching =
                         tech_selection(static_cast<int>(faction));
@@ -4841,7 +4768,7 @@ void __cdecl net_upkeep() {
             }
             ++NetUpkeepPhase;
         } else {
-// RECOVERY_LITERAL: v1 0x0068BC1C 0x0068BC32 $SG67103 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BC1C 0x0068BC32 $SG67067 0x005290A0
             log_say("Skipping upkeep synch", NetUpkeepPhase, 0, 0);
             ++NetUpkeepPhase;
         }
@@ -4851,7 +4778,7 @@ void __cdecl net_upkeep() {
         }
     }
 
-// RECOVERY_LITERAL: v1 0x0068BC34 0x0068BC3C $SG67105 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BC34 0x0068BC3C $SG67069 0x005290A0
     NetMsgPrimary.pop("UPKEEP4", 0, 1, 0);
     {
         flags = 0;
@@ -4894,26 +4821,26 @@ void __cdecl net_upkeep() {
             if (net_upkeep_phase(NetUpkeepPhase) != 0) return;
             ++NetUpkeepPhase;
         } else {
-// RECOVERY_LITERAL: v1 0x0068BC3C 0x0068BC52 $SG67126 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BC3C 0x0068BC52 $SG67090 0x005290A0
             log_say("Skipping upkeep synch", NetUpkeepPhase, 0, 0);
             ++NetUpkeepPhase;
         }
     }
 
-// RECOVERY_LITERAL: v1 0x0068BC54 0x0068BC5C $SG67127 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BC54 0x0068BC5C $SG67091 0x005290A0
     NetMsgPrimary.pop("UPKEEP5", 0, 1, 0);
     for (i = 0; i < 8; ++i) {
         const int bit = 1 << i;
         if ((GameDataStateStorage.fields_.lock_masks_.alive_mask_ & bit) != 0 &&
             (GameDataStateStorage.fields_.lock_masks_.human_mask_ & bit) == 0) {
-// RECOVERY_LITERAL: v1 0x0068BC5C 0x0068BC68 $SG67133 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BC5C 0x0068BC68 $SG67097 0x005290A0
             log_say("Enemy turn ", i, 0, 0);
             enemy_turn(i);
         }
     }
     if (net_upkeep_phase(NetUpkeepPhase) != 0) return;
     ++NetUpkeepPhase;
-// RECOVERY_LITERAL: v1 0x0068BC68 0x0068BC70 $SG67135 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BC68 0x0068BC70 $SG67099 0x005290A0
     NetMsgPrimary.pop("UPKEEP6", 0, 1, 0);
     NetDaemonNet.deletion_list_.set_sequence_bits(0);
     for (i = 0; i < 0x18; ++i) {
@@ -4924,15 +4851,15 @@ void __cdecl net_upkeep() {
     if ((GameDataStateStorage.fields_.game_preferences_ & 2u) != 0) {
         if (BaseAtDebugPopupFlag != 0) {
             StringTemp[0] = 0;
-// RECOVERY_LITERAL: v1 0x0068BC70 0x0068BC89 $SG67141 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BC70 0x0068BC89 $SG67105 0x005290A0
             strcat(StringTemp, "k:\\breynolds\\multisaves\\");
-// RECOVERY_LITERAL: v1 0x0068BC8C 0x0068BC8F $SG67142 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BC8C 0x0068BC8F $SG67106 0x005290A0
             strcat(StringTemp, "AC");
             say_num(ConsoleGlobal.faction_id_);
-// RECOVERY_LITERAL: v1 0x0068BC90 0x0068BC96 $SG67143 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BC90 0x0068BC96 $SG67107 0x005290A0
             strcat(StringTemp, "multi");
             say_num(GameDataStateStorage.fields_.turn_current_num_);
-// RECOVERY_LITERAL: v1 0x0068BC98 0x0068BCAA $SG67144 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BC98 0x0068BCAA $SG67108 0x005290A0
             log_say("Writing save file", StringTemp, 0, 0, 0);
             save_daemon(StringTemp);
         } else {
@@ -4964,7 +4891,7 @@ void __cdecl net_upkeep() {
             for (int word = 0; word < NetTurnChecksumWords; ++word) {
                 if (NetTurnChecksums[word] == NetPeerTurnChecksums[faction][word]) continue;
                 if (flags == 0) {
-// RECOVERY_LITERAL: v1 0x0068BCAC 0x0068BCB4 $SG67164 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BCAC 0x0068BCB4 $SG67128 0x005290A0
                     NetMsgPrimary.pop("UPKEEP7", 0, 1, 0);
                 }
                 flags = 1;
@@ -4976,7 +4903,7 @@ void __cdecl net_upkeep() {
 
                 switch (word) {
                 case 0:
-// RECOVERY_LITERAL: v1 0x0068BCB4 0x0068BCD3 $SG67172 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BCB4 0x0068BCD3 $SG67136 0x005290A0
                     log_say("Failed GAME checksum - resynch", faction, NetTurnChecksums[word],
                             NetPeerTurnChecksums[faction][word]);
                     NetDaemonNet.synch(0, 0, 0, 0, 0, 1, 0x2101);
@@ -4985,7 +4912,7 @@ void __cdecl net_upkeep() {
                     while (NetDaemonNet.receive() != 0) { }
                     break;
                 case 1: {
-// RECOVERY_LITERAL: v1 0x0068BCD4 0x0068BCF6 $SG67180 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BCD4 0x0068BCF6 $SG67144 0x005290A0
                     log_say("Failed LEADERS checksum - resynch", faction, NetTurnChecksums[word],
                             NetPeerTurnChecksums[faction][word]);
                     int a = 0;
@@ -5004,7 +4931,7 @@ void __cdecl net_upkeep() {
                     break;
                 }
                 case 2:
-// RECOVERY_LITERAL: v1 0x0068BCF8 0x0068BD16 $SG67196 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BCF8 0x0068BD16 $SG67160 0x005290A0
                     log_say("Failed MAP checksum - resynch", faction, NetTurnChecksums[word],
                             NetPeerTurnChecksums[faction][word]);
                     NetDaemonNet.synch(0x1002, 0, 0, 0, 0, 1, 0x2101);
@@ -5013,7 +4940,7 @@ void __cdecl net_upkeep() {
                     while (NetDaemonNet.receive() != 0) { }
                     break;
                 case 3:
-// RECOVERY_LITERAL: v1 0x0068BD18 0x0068BD3B $SG67204 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BD18 0x0068BD3B $SG67168 0x005290A0
                     log_say("Failed VEHICLES checksum - resynch", faction, NetTurnChecksums[word],
                             NetPeerTurnChecksums[faction][word]);
                     NetDaemonNet.synch(0x25, 0, 0, 0, 0, 1, 0x2101);
@@ -5022,7 +4949,7 @@ void __cdecl net_upkeep() {
                     while (NetDaemonNet.receive() != 0) { }
                     break;
                 case 4:
-// RECOVERY_LITERAL: v1 0x0068BD3C 0x0068BD5C $SG67212 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BD3C 0x0068BD5C $SG67176 0x005290A0
                     log_say("Failed BASES checksum - resynch", faction, NetTurnChecksums[word],
                             NetPeerTurnChecksums[faction][word]);
                     NetDaemonNet.synch(0x26, 0, 0, 0, 0, 1, 0x2101);
@@ -5033,7 +4960,7 @@ void __cdecl net_upkeep() {
                 default:
                     // Original 0x00529B16 reloads the local checksum through
                     // the 0x0093A008 cursor, independently of peer row zero.
-// RECOVERY_LITERAL: v1 0x0068BD5C 0x0068BD81 $SG67220 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BD5C 0x0068BD81 $SG67184 0x005290A0
                     log_say("Failed MAP section chcksum - resynch", faction,
                             NetTurnChecksums[word], NetPeerTurnChecksums[faction][word]);
                     NetDaemonNet.synch(0x30, word - 5, 0, 0, 0, 1,
@@ -5051,7 +4978,7 @@ void __cdecl net_upkeep() {
             net_upkeep_phase(NetUpkeepPhase);
             return;
         }
-// RECOVERY_LITERAL: v1 0x0068BD84 0x0068BD9A $SG67225 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BD84 0x0068BD9A $SG67189 0x005290A0
         log_say("Skipping upkeep phase", NetUpkeepPhase, 0, 0);
     }
 }
@@ -5064,14 +4991,14 @@ void __cdecl mash_planes() {
         if (Chassis[initial_chassis_id].triad != TRIAD_AIR || Chassis[initial_chassis_id].range == 0) {
             continue;
         }
-        if (!range(speed(veh_id, false) - Vehs[veh_id].moves_expended, 0, 999)) {
+        if (!veh_moves(veh_id)) {
             continue;
         }
         if (base_who(Vehs[veh_id].x, Vehs[veh_id].y) >= 0) {
             continue;
         }
-        if ((bit_at(Vehs[veh_id].x, Vehs[veh_id].y) & 0x00040000) != 0 ||
-            stack_check(veh_id, 6, 0x80, -1, -1) != 0) {
+        if ((bit_at(Vehs[veh_id].x, Vehs[veh_id].y) & BIT_AIRBASE) != 0 ||
+            stack_check(veh_id, 6, ABL_CARRIER, -1, -1) != 0) {
             continue;
         }
 
@@ -5082,29 +5009,7 @@ void __cdecl mash_planes() {
             ConsoleGlobal.focus(Vehs[veh_id].x, Vehs[veh_id].y, owner);
             focused = 1;
         }
-        Vehs[veh_id].state |= 0x4;
-        if (focused) {
-            boom(Vehs[veh_id].x, Vehs[veh_id].y, 0x80);
-        }
-
-        // Native 0x529D43 begins a fresh prototype lookup after both possible
-        // callbacks. They may replace the selected vehicle's design.
-        if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range == 1
-            && VehPrototypes[Vehs[veh_id].proto_id].chassis_id == 6) {
-            Vehs[veh_id].dmg_incurred = static_cast<uint8_t>(Vehs[veh_id].dmg_incurred
-                + VehPrototypes[Vehs[veh_id].proto_id].reactor_id * 3);
-        } else {
-            // proto_power's body, on the prototype already selected above.
-            Vehs[veh_id].dmg_incurred = static_cast<uint8_t>(Vehs[veh_id].dmg_incurred + range(
-                (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_ALIEN_ARTIFACT
-                    ? 1 : range(VehPrototypes[Vehs[veh_id].proto_id].reactor_id, 1, 100) * 10)
-                - Vehs[veh_id].dmg_incurred, 0, 9999));
-        }
-
-        // The terminal check has another native prototype reload at 0x529DD9.
-        if (range(proto_power(veh_id) - Vehs[veh_id].dmg_incurred, 0, 9999) <= 0) {
-            kill(veh_id);
-        } else {
+        if (!apply_aircraft_attrition(veh_id, focused)) {
             Vehs[veh_id].terraforming_turns = 0;
             draw_tile(Vehs[veh_id].x, Vehs[veh_id].y, 2);
         }
@@ -5187,7 +5092,7 @@ void __cdecl net_end_of_turn() {
         }
     }
 
-// RECOVERY_LITERAL: v1 0x0068BD9C 0x0068BDB8 $SG67275 0x00529F30
+// RECOVERY_LITERAL: v1 0x0068BD9C 0x0068BDB8 $SG67233 0x00529F30
     log_say("Entering 'end of turn' loop",
             static_cast<int>(NetDaemonNet.factions_waiting_mask()),
             NetDaemonNet.field_1B68_,
@@ -5228,7 +5133,7 @@ void __cdecl net_end_of_turn() {
             }
             if (sent_finishing == 0 &&
                 static_cast<DWORD>(timeGetTime() - start_time) > 0x3E8) {
-// RECOVERY_LITERAL: v1 0x0068BDB8 0x0068BDC6 $SG67292 0x00529F30
+// RECOVERY_LITERAL: v1 0x0068BDB8 0x0068BDC6 $SG67250 0x00529F30
                 NetMsgPrimary.pop("FINISHINGTURN", 0, 0, nullptr);
                 sent_finishing = 1;
             }
@@ -5241,7 +5146,7 @@ void __cdecl net_end_of_turn() {
 
     if ((GameDataStateStorage.fields_.game_state_ & 2u) != 0) {
         if (NetDaemonNet.primary_state_.leading_words_[0] == 0) {
-// RECOVERY_LITERAL: v1 0x0068BDC8 0x0068BDD9 $SG67297 0x00529F30
+// RECOVERY_LITERAL: v1 0x0068BDC8 0x0068BDD9 $SG67255 0x00529F30
             log_say("Ready to proceed",
                     static_cast<int>(NetDaemonNet.factions_waiting_mask()),
                     GameDataStateStorage.fields_.lock_masks_.human_mask_, 0);
@@ -5284,7 +5189,7 @@ after_wait:
     }
 
 proceed_next_turn:
-// RECOVERY_LITERAL: v1 0x0068BDDC 0x0068BDFC $SG67318 0x00529F30
+// RECOVERY_LITERAL: v1 0x0068BDDC 0x0068BDFC $SG67276 0x00529F30
     log_say("--- Proceeding to next turn ---", 0, 0, 0);
     NetDaemonNet.primary_state_.trailing_words_[7] = 0;
     NetDaemonNet.field_1B6C_ = 0;
@@ -5301,18 +5206,18 @@ proceed_next_turn:
 
     if ((GameDataStateStorage.fields_.game_preferences_ & 2u) != 0 && BaseAtDebugPopupFlag != 0) {
         StringTemp[0] = 0;
-// RECOVERY_LITERAL: v1 0x0068BDFC 0x0068BE15 $SG67324 0x00529F30
+// RECOVERY_LITERAL: v1 0x0068BDFC 0x0068BE15 $SG67282 0x00529F30
         strcat(StringTemp, "k:\\breynolds\\multisaves\\");
-// RECOVERY_LITERAL: v1 0x0068BE18 0x0068BE1B $SG67325 0x00529F30
+// RECOVERY_LITERAL: v1 0x0068BE18 0x0068BE1B $SG67283 0x00529F30
         strcat(StringTemp, "AC");
         char number[80];
         _itoa(ConsoleGlobal.faction_id_, number, 10);
         strcat(StringTemp, number);
-// RECOVERY_LITERAL: v1 0x0068BE1C 0x0068BE20 $SG67327 0x00529F30
+// RECOVERY_LITERAL: v1 0x0068BE1C 0x0068BE20 $SG67285 0x00529F30
         strcat(StringTemp, "end");
         _itoa(GameDataStateStorage.fields_.turn_current_num_, number, 10);
         strcat(StringTemp, number);
-// RECOVERY_LITERAL: v1 0x0068BE20 0x0068BE32 $SG67328 0x00529F30
+// RECOVERY_LITERAL: v1 0x0068BE20 0x0068BE32 $SG67286 0x00529F30
         log_say("Writing save file", StringTemp, 0, 0, 0);
         save_daemon(StringTemp);
     }
@@ -5336,28 +5241,28 @@ void __cdecl net_control_turn() {
     ConsoleControlTurnActive = 1;
     MapBaseDisplayOverride = 1;
 
-// RECOVERY_LITERAL: v1 0x0068BE34 0x0068BE40 $SG67333 0x0052A2E0
+// RECOVERY_LITERAL: v1 0x0068BE34 0x0068BE40 $SG67291 0x0052A2E0
     if (prefs_get("Multi Debug", 0, 0) != 0 &&
-// RECOVERY_LITERAL: v1 0x0068BE40 0x0068BE4B $SG67334 0x0052A2E0
+// RECOVERY_LITERAL: v1 0x0068BE40 0x0068BE4B $SG67292 0x0052A2E0
         X_pop("MULTIDEBUG", 0) != 0) {
         StringTemp[0] = 0;
-// RECOVERY_LITERAL: v1 0x0068BE4C 0x0068BE5D $SG67335 0x0052A2E0
+// RECOVERY_LITERAL: v1 0x0068BE4C 0x0068BE5D $SG67293 0x0052A2E0
         strcat(StringTemp, "k:\\breynolds\\log");
         _itoa(ConsoleGlobal.faction_id_, log_path, 10);
         strcat(StringTemp, log_path);
-// RECOVERY_LITERAL: v1 0x0068BE60 0x0068BE65 $SG67336 0x0052A2E0
+// RECOVERY_LITERAL: v1 0x0068BE60 0x0068BE65 $SG67294 0x0052A2E0
         strcat(StringTemp, ".txt");
-// RECOVERY_LITERAL: v1 0x0068BE68 0x0068BE6B $SG67338 0x0052A2E0
+// RECOVERY_LITERAL: v1 0x0068BE68 0x0068BE6B $SG67296 0x0052A2E0
         FILE *file = fopen(StringTemp, "wt");
         if (file != 0) {
             fclose(file);
         } else {
             StringTemp[0] = 0;
-// RECOVERY_LITERAL: v1 0x0068BE6C 0x0068BE70 $SG67341 0x0052A2E0
+// RECOVERY_LITERAL: v1 0x0068BE6C 0x0068BE70 $SG67299 0x0052A2E0
             strcat(StringTemp, "log");
             _itoa(ConsoleGlobal.faction_id_, log_path, 10);
             strcat(StringTemp, log_path);
-// RECOVERY_LITERAL: v1 0x0068BE70 0x0068BE75 $SG67342 0x0052A2E0
+// RECOVERY_LITERAL: v1 0x0068BE70 0x0068BE75 $SG67300 0x0052A2E0
             strcat(StringTemp, ".txt");
         }
         Logging.init(StringTemp);
@@ -5374,7 +5279,7 @@ void __cdecl net_control_turn() {
     }
 
     for (;;) {
-// RECOVERY_LITERAL: v1 0x0068BE78 0x0068BE92 $SG67348 0x0052A2E0
+// RECOVERY_LITERAL: v1 0x0068BE78 0x0068BE92 $SG67306 0x0052A2E0
         log_say("(Clearing turn semaphore)",
                 NetDaemonNet.primary_state_.trailing_words_[6],
                 NetDaemonNet.field_1B68_, 0);
@@ -5608,9 +5513,9 @@ int __cdecl sub_52a980() {
 // in the current object. Both pinned bodies refer to these same original
 // starts; the bindings do not merge them with copies from other translation
 // units or claim linked retention.
-// RECOVERY_LITERAL: v1 0x0068BE94 0x0068BEDA $SG67415 0x0052A9B0
-// RECOVERY_LITERAL: v1 0x0068BEDC 0x0068BEE5 $SG67421 0x0052A9B0
-// RECOVERY_LITERAL: v1 0x0068BEE8 0x0068BEEC $SG67424 0x0052A9B0
+// RECOVERY_LITERAL: v1 0x0068BE94 0x0068BEDA $SG67373 0x0052A9B0
+// RECOVERY_LITERAL: v1 0x0068BEDC 0x0068BEE5 $SG67379 0x0052A9B0
+// RECOVERY_LITERAL: v1 0x0068BEE8 0x0068BEEC $SG67382 0x0052A9B0
 int __cdecl directplay_install_is_complete() {
     int result = 0;
     HKEY key;
