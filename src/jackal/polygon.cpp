@@ -133,7 +133,10 @@ int __cdecl setup_edge_poly(EdgeScanPoly *edge, int vertex) {
 // symbol    ?advance_flat_polygon_edge@@YAHPAUEdgeScanPoly@@@Z
 int __cdecl advance_flat_polygon_edge(EdgeScanPoly *edge) {
     if (--edge->remaining_rows == 0) {
-        return setup_edge_poly(edge, edge->next_vertex) != 0;
+        if (!setup_edge_poly(edge, edge->next_vertex)) {
+            return 0;
+        }
+        return 1;
     }
     edge->x += edge->x_step;
     edge->error += edge->remainder;
@@ -260,31 +263,11 @@ int __cdecl polygon(Buffer *buffer, Vert *vertices, int count, int color) {
                                         scan_out_line_poly(forward.x, backward.x);
                                     }
                                 }
-                                // Edge advance is open-coded: the image tests the
-                                // raw setup result, without advance's normalization.
-                                if (--backward.remaining_rows == 0) {
-                                    if (!setup_edge_poly(&backward, backward.next_vertex)) {
-                                        break;
-                                    }
-                                } else {
-                                    backward.x += backward.x_step;
-                                    backward.error += backward.remainder;
-                                    if (backward.error > 0) {
-                                        backward.x += backward.x_direction;
-                                        backward.error -= backward.height;
-                                    }
+                                if (!advance_flat_polygon_edge(&backward)) {
+                                    break;
                                 }
-                                if (--forward.remaining_rows == 0) {
-                                    if (!setup_edge_poly(&forward, forward.next_vertex)) {
-                                        break;
-                                    }
-                                } else {
-                                    forward.x += forward.x_step;
-                                    forward.error += forward.remainder;
-                                    if (forward.error > 0) {
-                                        forward.x += forward.x_direction;
-                                        forward.error -= forward.height;
-                                    }
+                                if (!advance_flat_polygon_edge(&forward)) {
+                                    break;
                                 }
                                 ++PolygonY.coordinate;
                             } while (PolygonY.coordinate < PolygonClipBottom.coordinate);
@@ -668,31 +651,11 @@ int __cdecl polygon_dest(Buffer *buffer, Vert *vertices, int count, unsigned cha
                                         scan_out_line_poly_dest(forward.x, backward.x);
                                     }
                                 }
-                                // Edge advance is open-coded: the image tests the
-                                // raw setup result, without advance's normalization.
-                                if (--backward.remaining_rows == 0) {
-                                    if (!setup_edge_poly(&backward, backward.next_vertex)) {
-                                        break;
-                                    }
-                                } else {
-                                    backward.x += backward.x_step;
-                                    backward.error += backward.remainder;
-                                    if (backward.error > 0) {
-                                        backward.x += backward.x_direction;
-                                        backward.error -= backward.height;
-                                    }
+                                if (!advance_flat_polygon_edge(&backward)) {
+                                    break;
                                 }
-                                if (--forward.remaining_rows == 0) {
-                                    if (!setup_edge_poly(&forward, forward.next_vertex)) {
-                                        break;
-                                    }
-                                } else {
-                                    forward.x += forward.x_step;
-                                    forward.error += forward.remainder;
-                                    if (forward.error > 0) {
-                                        forward.x += forward.x_direction;
-                                        forward.error -= forward.height;
-                                    }
+                                if (!advance_flat_polygon_edge(&forward)) {
+                                    break;
                                 }
                                 ++PolygonY.coordinate;
                             } while (PolygonY.coordinate < PolygonClipBottom.coordinate);
