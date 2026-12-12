@@ -33,9 +33,11 @@ an explicit `--pfx` is only needed to pick another lane.
   functions named by kept code, by macros or by header inline bodies (transitively; a named function of 80+
   statements is over the auto-inline cap and loses its body too). Each dropped definition is replaced in place
   by as many one-symbol prototypes as it took from the symbol counter (measured with `$SG` probes in one full
-  compile, cached by definition text), so literal numbers and counter ties are the full compile's; line numbers
-  are kept (`__LINE__`, /FAsc listings). The include prefix is precompiled once (`/Yc`, `#pragma hdrstop`) and
-  used with `/Yu` (`FE_SLIM_PCH=0` turns that off).
+  compile, cached by definition text). Line numbers are kept (`__LINE__`, /FAsc listings). The include prefix
+  is precompiled once (`/Yc`, `#pragma hdrstop`) and used with `/Yu` (`FE_SLIM_PCH=0` turns that off).
+  In 20 measured units, `/Yu` advanced the target's symbol counter by three. The reduced copy adds 61
+  declarations after the header to preserve the counter modulo 64 for register ties. Literal numbers
+  can therefore differ by 64. Use the full compiler for literal bindings.
   The first use for a function, kept/dropped set and surrounding source compiles the candidate both
   ways and compares the function's code sections with everything they reference (bytes, relocations, targets by
   name, literals/EH tables/funclets by content). Equal with the prefix -> slim+PCH; equal only without it ->

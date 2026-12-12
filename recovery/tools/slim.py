@@ -20,7 +20,7 @@ Reduction (line numbers are preserved, so __LINE__ and /FAsc listings still hold
            front end's symbol counter (the `$SG` number; register ties follow it modulo 64, MATCHING_GUIDE "The
            symbol counter modulo 64"). Measured, not modelled: one full compile with a probe (`char *p = "zq";`)
            on both sides of each definition reads the consumption off the probes' `$SG` numbers; cached by
-           definition text. Literal numbers of the target therefore equal the full compile's.
+           definition text. With /Yu the target counter is aligned modulo 64.
   headers  the reduced copy gets `#pragma hdrstop` behind its last top #include and is compiled /Yu against a
            precompiled prefix (/Yc once per unit, prefix text and header state; FE_SLIM_PCH=0 turns it off).
 Verdict (cached under <FE_SCRATCH>/slim per recipe, function, keep/drop sets and source outside the body): the
@@ -603,8 +603,15 @@ def include_sig(unit):
     return sig
 
 
-def hdrstop(text, cut):
-    return '\n#pragma hdrstop\n#line %d\n' % (text.count('\n', 0, cut) + 2)
+# /Yu advances the counter by three symbols at the target (measured with
+# $SG probes). Restore the residue before any user declarations. A matching
+# baseline alone can hide a register tie that changes on a body edit.
+_PCH_PADS = ''.join('void fe_pchpad%d();' % i for i in range(64 - 3))
+
+
+def hdrstop(text, cut, use=False):
+    pads = _PCH_PADS + '\n' if use else ''
+    return '\n#pragma hdrstop\n%s#line %d\n' % (pads, text.count('\n', 0, cut) + 2)
 
 
 def pch_for(unit, plan, pfx):
@@ -687,14 +694,14 @@ class Plan:
         context = _h(text[:target.body] + '\0' + text[target.end:])
         s.key = '%08X:%s:%s' % (addr, context, _h('|'.join('%s' % s.items[i].name for i in s.dropped) + '#' + '|'.join(
             '%s' % s.items[i].name for i in sorted(s.keep)) + '#' + '|'.join('%s' % s.items[i].name for i in sorted(s.protos))
-            + ('#pch' if PCH and s.cut is not None else '')))
+            + ('#pch' + _PCH_PADS if PCH and s.cut is not None else '')))
 
     def slim_text(s, gaps, pch=False):
         pads = {i: gaps[s.hash[i]] - (gaps['s:' + s.hash[i]] if i in s.protos else 0) for i in s.dropped}
         if pads and min(pads.values()) < 0:
             raise ValueError('a prototype takes more symbols than its definition')
         t = build(s.text, s.pp, s.items, s.keep, s.stub, pads)
-        return t[:s.cut] + hdrstop(t, s.cut) + t[s.cut + 1:] if pch else t
+        return t[:s.cut] + hdrstop(t, s.cut, use=True) + t[s.cut + 1:] if pch else t
 
     def write(s, path, gaps, pfx, pch=True):
         """the reduced copy at `path`, against the precompiled prefix when there is one and it is wanted"""
