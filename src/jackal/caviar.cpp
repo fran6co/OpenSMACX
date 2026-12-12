@@ -980,13 +980,23 @@ void __cdecl nullsub_195() {
 }
 
 
+static inline void caviar_shadow(float elevation, float azimuth, float &x, float &y, float &z) {
+    float sin_elevation = (float)sin(elevation);
+    float sin_azimuth = (float)sin(azimuth);
+    float cos_elevation = (float)cos(elevation);
+    float cos_azimuth = (float)cos(azimuth);
+    x = cos_azimuth * sin_elevation;
+    y = sin_azimuth * sin_elevation;
+    z = cos_elevation;
+}
+
 /*
 Purpose: Build the renderer's per-instance table and seed the scene state.
          Allocates the three destinations each of the 200 instances draws
          through - one colour byte, one vector, one matrix - seeds the
          rotation, the clipping defaults and the channel bounds, and marks the
          renderer switched on.
-// ORIGINAL: 0x00616DE0 ?init@Caviar@@QAEXXZ 0x00616DE0-0x00617013
+// ORIGINAL: 0x00616DE0 ?init@Caviar@@QAEXXZ 0x00616DE0-0x00617013 BYTE_EXACT
 // symbol    ?init@Caviar@@QAEHXZ
 // size      563 bytes
 // prototype void (__thiscall ?init@Caviar@@QAEXXZ)(Caviar* this)
@@ -1000,30 +1010,8 @@ Purpose: Build the renderer's per-instance table and seed the scene state.
 // VOX_Vect and a VOX_Matrix, and they land in the same three dwords the .cvr
 // loader fills with the engine's own handles.
 //
-// PLACED LAST so the file's `#pragma function(cos)` reaches it: the image
-// CALLS sin and cos here, and /Oi would compile cos to the FPU's own `fcos`.
-//
-// LEVER: the seven float seeds are typed float, not uint32_t with a memcpy -
-// this file's `#pragma function(memcpy)` (which set_shadow_table needs) turns
-// every 4-byte memcpy in init into a call, and 254 compiled instructions
-// against the image's 151 was that, not the body. With the fields typed for
-// what they hold the stores fold back to immediates, and the down vector at
-// +0x60 is copied whole into the shadow vector at +0x6c (a struct copy through
-// the `lea ebp,[esi+0x60]` pointer; the z store lands last, at 0x00616FEF).
-// Copying only x and y left the cos(1.0) seed in the shadow z.
-//
-// LEVER 2026-11-22: the body follows the Mac twin's statement order
-// (set_shadow_vector(1, 0) called, bounds/offset/scale stores, then
-// `light_vector_ = scene_offset_` before the 0, 0, -1 stores, the two
-// identity matrices row by row, shadow copy last): 45 -> 8 fe rows. The
-// zeroing through a copied pointer is that struct copy from the just-zeroed
-// scene offset. Left: VC5/VC6 schedules scene_rotation_[0][2]..[1][0] before
-// the shadow-copy loads; zeros-then-ones and shadow-copy positions are flat.
-// r9 (w7e, BACKEND 101.11): a VC6 SP3 unit, not VC5. Window 5 needs three facts at once:
-// loads right after rotation [0][1] (this pointer form), store x after all three loads
-// (a direct copy), and a z store with no edge to the 1.0f stores (a late direct copy).
-// r11 (BACKEND 101.13): unconfirmed. vc6trace merged SP3 window 5 across calls and shifted
-// x87 node texts, so the three-fact reading above needs a corrected SP3 window trace.
+// The image calls both sin and cos. The normalized light replaces all three
+// shadow components, including the initial cos(1.0) in z.
 Return Value: n/a
 Status: Complete
 */
@@ -1052,7 +1040,12 @@ int Caviar::init() {
 
     field_13CC_ = 0;
     field_108_ = 0x42C80000;
-    set_shadow_vector(1.0f, 0.0f);
+    // WORKAROUND(decl): A separate x pointer keeps VC6 from moving the
+    // instance_steps_ store ahead of the push at the normalization call.
+    float *shadow_x = scene_context_.shadow_vector_.values;
+    caviar_shadow(1.0f, 0.0f, *shadow_x,
+                  scene_context_.shadow_vector_.values[1],
+                  scene_context_.shadow_vector_.values[2]);
 
     camera_view_.camera_.scaling = 1.0f;
     camera_view_.bounds_.lead_[3] = 0;
@@ -1094,15 +1087,19 @@ int Caviar::init() {
     scene_context_.light_vector_.values[2] = -1.0f;
     vox_normalise_vector(scene_context_.light_vector_.values, scene_context_.light_vector_.values);
 
-    scene_context_.state_.scene_rotation_.values[0][0] = 1.0f;
+    VOX_Vect *light = &scene_context_.light_vector_;
+    // WORKAROUND(volatile): VC6 must release the argument space at
+    // 0x00616F7D before writing the first rotation element.
+    *static_cast<volatile float *>(&scene_context_.state_.scene_rotation_.values[0][0]) = 1.0f;
     scene_context_.state_.scene_rotation_.values[0][1] = 0;
-    {
-        // Read through a pointer: the image stores rotation [0][0] and [0][1]
-        // before the three light-vector loads; a direct member copy at any
-        // position lets VC6 hoist the loads (8 -> 7 fe rows).
-        VOX_Vect *light = &scene_context_.light_vector_;
-        scene_context_.shadow_vector_ = *light;
-    }
+
+    // WORKAROUND(type): The image loads all three words into integer
+    // registers before storing x and y, then stores z at 0x00616FEF.
+    const uint32_t x = *reinterpret_cast<const uint32_t *>(&light->values[0]);
+    const uint32_t y = *reinterpret_cast<const uint32_t *>(&light->values[1]);
+    const uint32_t z = *reinterpret_cast<const uint32_t *>(&light->values[2]);
+    *reinterpret_cast<uint32_t *>(&scene_context_.shadow_vector_.values[0]) = x;
+    *reinterpret_cast<uint32_t *>(&scene_context_.shadow_vector_.values[1]) = y;
     scene_context_.state_.scene_rotation_.values[0][2] = 0;
     scene_context_.state_.scene_rotation_.values[1][0] = 0;
     scene_context_.state_.scene_rotation_.values[1][1] = 1.0f;
@@ -1120,6 +1117,7 @@ int Caviar::init() {
     camera_view_.camera_.rotation.values[2][1] = 0;
     camera_view_.camera_.rotation.values[2][2] = 1.0f;
     scene_context_.shadow_enabled_ = 1;
+    *reinterpret_cast<uint32_t *>(&scene_context_.shadow_vector_.values[2]) = z;
     scene_context_.shadow_origin_adjustment_ = 0;
     field_4_ |= 1;
     return 0;
@@ -1896,13 +1894,9 @@ void Caviar::set_shadow_vector(float elevation, float azimuth) {
     // The trig names the angles: cos(elevation) is the vector's whole z
     // component and sin(elevation) scales the in-plane pair, so this angle
     // is measured from the z axis and azimuth around it.
-    float sin_elevation = (float)sin(elevation);
-    float sin_azimuth = (float)sin(azimuth);
-    float cos_elevation = (float)cos(elevation);
-    float cos_azimuth = (float)cos(azimuth);
-    scene_context_.shadow_vector_.values[0] = cos_azimuth * sin_elevation;
-    scene_context_.shadow_vector_.values[1] = sin_azimuth * sin_elevation;
-    scene_context_.shadow_vector_.values[2] = cos_elevation;
+    caviar_shadow(elevation, azimuth, scene_context_.shadow_vector_.values[0],
+                  scene_context_.shadow_vector_.values[1],
+                  scene_context_.shadow_vector_.values[2]);
 }
 
 
