@@ -78,7 +78,7 @@ void TexHeap::shutdown() {
     // count_/capacity_ stores before the pops as the image does (configure 5 -> 4 fe rows,
     // shutdown and the unit's other 4 exact unchanged). The remaining rows are the
     // known const 0#3 register zero (xor eax) instead of the image's immediates.
-    *(volatile int *)&count_ = 0;
+    static_cast<volatile uint32_t &>(count_) = 0;
     capacity_ = 0;
 }
 
@@ -90,12 +90,14 @@ void TexHeap::shutdown() {
 int TexHeap::configure(int count) {
     release_allocations();
     count_ = count;
-    capacity_ = (count + 1) << 16;
+    // The same 32-bit count plus one feeds both allocations (0x6350B4).
+    const uint32_t slots = count + 1u;
+    capacity_ = slots << 16;
     base_ = static_cast<unsigned char *>(mem_get(capacity_));
     if (base_ == 0) {
         return 4;
     }
-    blocks_ = static_cast<Heap **>(mem_get((count + 1) * sizeof(Heap *)));
+    blocks_ = static_cast<Heap **>(mem_get(slots * sizeof(Heap *)));
     if (blocks_ == 0) {
         if (base_ != 0) {
             free(base_);
