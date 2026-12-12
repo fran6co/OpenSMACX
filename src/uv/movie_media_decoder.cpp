@@ -6012,9 +6012,15 @@ void __fastcall sub_5d2e70(BYTE *coefficient_block,
 int __fastcall sub_5d35b0(MediaRuntime *runtime,
                           const BYTE *compressed, BYTE *output,
                           DWORD output_pitch, int record_kind) {
-  // The image shares [ebp-4] between this table index and the later plane
-  // pointer (0x5D38E3/0x5D3925); their lifetimes do not overlap.
-  int index;
+  // WORKAROUND(type): the table index and selected plane use the same
+  // native home [ebp-4] (0x5D377A, 0x5D38B5, 0x5D3952). Their lifetimes
+  // are disjoint; this union preserves the home with their genuine types.
+  // WORKAROUND(volatile): explicit stores below retain the native writebacks
+  // without preventing the ordinary reads from being strength-reduced.
+  union {
+    int index;
+    unsigned int *selected;
+  };
   if (movie_media_decoder_process_storage.plane_allocation_gate_3368 == 0) {
     movie_media_decoder_process_storage.plane_allocation_gate_3368 = 1;
     runtime->decoder_coefficient_plane_654 = static_cast<unsigned int *>(
@@ -6061,12 +6067,12 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
       const int code = static_cast<int>(records[r].word_at_cursor);
       const int selector = static_cast<int>(records[r].selector_word_at_plus8);
       if ((selector & 0xfc00) != 0) {
-        index = selector >> 7;
+        *(volatile int *)&index = selector >> 7;  // WORKAROUND(volatile): native [ebp-4] store.
         const int count = 1 << (9 - length);
         const int value = (((code & 0xfc00) | (static_cast<int>(records[r].word_at_cursor) << 16)) << 6) | length;
         for (int j = 0; j < count; ++j) primary[index + j] = value;
       } else {
-        index = selector >> 2;
+        *(volatile int *)&index = selector >> 2;  // WORKAROUND(volatile): native [ebp-4] store.
         const int count = 1 << (0x0e - length);
         const int value =
             (((code & 0xfc00) | (code << 16)) << 6) | (length - 6);
@@ -6078,13 +6084,13 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
       const int code = static_cast<int>(records[r].word_at_cursor);
       const int selector = static_cast<int>(records[r].selector_word_at_plus8);
       if ((selector & 0x8000) == 0) {
-        index = selector >> 7;
+        *(volatile int *)&index = selector >> 7;  // WORKAROUND(volatile): native [ebp-4] store.
         const int count = 1 << (0x11 - length);
         const int value =
             (((code & 0xfc00) | (static_cast<int>(records[r].word_at_cursor) << 16)) << 6) | (length - 9);
         for (int j = 0; j < count; ++j) secondary_a[index + j] = value;
       } else {
-        index = selector >> 10;
+        *(volatile int *)&index = selector >> 10;  // WORKAROUND(volatile): native [ebp-4] store.
         const int count = 1 << (0x0e - length);
         const int value =
             (((code & 0xfc00) | (code << 16)) << 6) | (length - 6);
@@ -6104,9 +6110,6 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
     // resolved only after strength reduction (IV range), which then drops the back
     // edge. A literal, block_prefix[48], an unconditional break or a plain
     // one-trip loop all fold to `mov [..],0xfc000006` (VC6 probes px/r20).
-    // Left: the loop's temporaries raise the post-loop block's n_b 1 -> 4, so
-    // runtime's pass-1 priority drops 65 -> 62 and the plane (index) takes ebx
-    // (fe 30 -> 87); the folded-shape stand-ins above (index, row cursor) need re-tuning.
     for (i = 48; i < 64; ++i) {
       movie_media_decoder_process_storage.decoder_table_init_gate_336c = 1;
       block_prefix[i] = (static_cast<uint32_t>(i - 64) << 22) | 6u;
@@ -6138,9 +6141,11 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
         scale_source[k]);
   }
 
-  unsigned int *selected = record_kind == 7
-      ? runtime->decoder_temporary_plane_b_65c
-      : runtime->decoder_temporary_plane_a_658;
+  if (record_kind == 7) {
+    *(unsigned int *volatile *)&selected = runtime->decoder_temporary_plane_b_65c;  // WORKAROUND(volatile): native [ebp-4] store.
+  } else {
+    *(unsigned int *volatile *)&selected = runtime->decoder_temporary_plane_a_658;  // WORKAROUND(volatile): native [ebp-4] store.
+  }
   BYTE *destination = output;
   for (DWORD y = 0; y < runtime->descriptor->output_height_60; y += 0x10) {
     for (DWORD x = 0; x < runtime->descriptor->output_width_64; x += 0x10) {
@@ -6154,15 +6159,13 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
   // The plane is stepped in place, as in the image (reload [ebp-4], add, store
   // back, 0x5D3938..0x5D3952). The output goes through a `destination` copy: the
   // image stores it into the parameter's own home (0x5D38C3/0x5D38C8, a local
-  // sharing [ebp+8]) and steps it there. Left: here the plane web is the
-  // pass-1 edi piece (priority 128, row loop +84) and runtime goes to memory; the
-  // image serves runtime ebx, row esi and the pitch edi, and leaves plane/output
-  // unserved (px r18 trace tr_wB.txt).
+  // sharing [ebp+8]) and steps it there. The image keeps runtime in ebx,
+  // row in esi, and pitch in edi; the selected plane remains in its home.
   for (DWORD row = 0; row < runtime->descriptor->output_height_60 - 1; ++row) {
     sub_5d2761(selected, reinterpret_cast<unsigned int *>(destination),
                runtime->descriptor->output_width_64 >> 1);
     destination += output_pitch;
-    selected += runtime->descriptor->output_width_64 >> 1;
+    *(unsigned int *volatile *)&selected = selected + (runtime->descriptor->output_width_64 >> 1);  // WORKAROUND(volatile): native [ebp-4] store.
   }
 
   if (record_kind != 7) {
