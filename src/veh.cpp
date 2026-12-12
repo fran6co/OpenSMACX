@@ -2219,7 +2219,15 @@ void __cdecl add_abil(int *ability_flags, int ability, int faction_id) {
     *ability_flags |= 1 << bit;
 }
 
-
+enum DesignCategory {
+    CATEGORY_DEFENSE = 2,
+    CATEGORY_TRANCE = 0x12,
+    CATEGORY_AAA = 0x14,
+    CATEGORY_CONVENTIONAL = 0xD,
+    CATEGORY_TECTONIC = 0x16,
+    CATEGORY_FUNGAL = 0x17,
+    CATEGORY_STRATEGIC = 0xE,
+};
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00581260 0x00583C90 0x00583CAC 0x00581628
 // ORIGINAL: 0x00581260 ?consider_designs@@YAXH@Z 0x00581260-0x00583C8F
@@ -2479,33 +2487,32 @@ void __cdecl consider_designs(int faction_id) {
                     && PlayersData[faction_id].soc_effect_pending.values_[SocialEffect::MORALE] <= 0))) {
             ability |= ABL_TRANCE;
         }
-        int cost = 2;
-        // WORKAROUND(decl): a block-local `weapon` first assigned after `cost`
-        // numbers this web after cost/next (idorder: _weapon#40 before
-        // _next), so the exit_b edge block loads armor_id before weapon and
-        // keeps its own block (image 0x581BE5 `esi, ebx; jmp`).
-        int weapon = weapon_budget(faction_id, 1, 0);
-        while (true) {
-            int next = weapon_budget(faction_id, cost, 0);
-            if (next == weapon) {
-                break;
+        int cost = 1;
+        int next = weapon_budget(faction_id, cost, 0);
+        // WORKAROUND(decl): keeping this selection local to the land design
+        // preserves the armor and weapon reloads at 0x581BE5.
+        int weapon = next;
+        cost++;
+        // Mac 0x10F5D8..0x10F648 continues only after accepting a new weapon.
+        // VC6 evaluates the current cost first (0x581BB3), then the candidate.
+        BOOL more;
+        do {
+            more = false;
+            next = weapon_budget(faction_id, cost, 0);
+            if (next != weapon
+                && proto_cost(chassis, next, land_armor, ability, reactor)
+                   <= proto_cost(chassis, weapon, land_armor, ability, reactor)) {
+                weapon = next;
+                cost++;
+                more = true;
             }
-            // Both costs compared directly (0x581BB3/0x581BCB): the image keeps
-            // the first in ebx and weapon in its home [ebp-0xC], with a reload
-            // block on the exit edge (0x581BE5); no named local holds it.
-            if (proto_cost(chassis, next, land_armor, ability, reactor)
-                > proto_cost(chassis, weapon, land_armor, ability, reactor)) {
-                break;
-            }
-            weapon = next;
-            cost++;
-        }
+        } while (more);
         if (Armor[land_armor].defense_rating > 1 || DesignConsiderOverride) {
-            propose_proto(faction_id, chassis, weapon, land_armor, ability, reactor, 2, 0);
-            // WORKAROUND(volatile): slot-weight stand-in (sg r3). A dead volatile read adds
-            // stack references the front end keeps (self-assignments are dropped), so the
-            // land-block weapon joins the outer weapon's slot [ebp-0xC] as in the image
-            // (0x581B83/0x581BDD); pairs with the reads below. 168 -> 134, exit_b kept.
+            propose_proto(faction_id, chassis, weapon, land_armor, ability, reactor, CATEGORY_DEFENSE, 0);
+            // WORKAROUND(volatile): three dead reads give VC6 the reference
+            // count for weapon at [ebp-0xC] and cost at [ebp-0x2C] (0x581B83).
+            (void)*(volatile int *)&weapon;
+            (void)*(volatile int *)&weapon;
             (void)*(volatile int *)&weapon;
         }
         if (has_tech(Ability[abil_bit(ABL_TRANCE)].preq_tech, faction_id)
@@ -2514,13 +2521,13 @@ void __cdecl consider_designs(int faction_id) {
                  && PlayersData[faction_id].soc_effect_pending.values_[SocialEffect::MORALE] <= 0)
                 | threats)) {
             ability = ABL_TRANCE;
-            propose_proto(faction_id, chassis, weapon, land_armor, ability, reactor, 0x12, 0);
+            propose_proto(faction_id, chassis, weapon, land_armor, ability, reactor, CATEGORY_TRANCE, 0);
         }
         if (has_tech(Ability[abil_bit(ABL_AAA)].preq_tech, faction_id)
             && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id))
             && (PlayersData[faction_id].enemy_air_attackers || PlayersData[faction_id].enemy_missiles)) {
             ability = ABL_AAA;
-            propose_proto(faction_id, chassis, weapon, land_armor, ability, reactor, 0x14, 0);
+            propose_proto(faction_id, chassis, weapon, land_armor, ability, reactor, CATEGORY_AAA, 0);
         }
         chassis = pick_chassis(faction_id, TRIAD_LAND, 1);
     }
@@ -2969,20 +2976,20 @@ void __cdecl consider_designs(int faction_id) {
         ability = 0;
         if (has_tech(Weapon[WPN_CONVENTIONAL_PAYLOAD].preq_tech, faction_id)) {
             propose_proto(faction_id, chassis, WPN_CONVENTIONAL_PAYLOAD, armor, ability,
-                          reactor, 0xD, 0);
+                          reactor, CATEGORY_CONVENTIONAL, 0);
         }
         if (has_tech(Weapon[WPN_TECTONIC_PAYLOAD].preq_tech, faction_id)) {
             propose_proto(faction_id, chassis, WPN_TECTONIC_PAYLOAD, armor, ability,
-                          reactor, 0x16, 0);
+                          reactor, CATEGORY_TECTONIC, 0);
         }
         if (has_tech(Weapon[WPN_FUNGAL_PAYLOAD].preq_tech, faction_id)) {
             propose_proto(faction_id, chassis, WPN_FUNGAL_PAYLOAD, armor, ability,
-                          reactor, 0x17, 0);
+                          reactor, CATEGORY_FUNGAL, 0);
         }
         for (weapon = 0; weapon < MaxWeaponNum; weapon++) {
             if (has_tech(Weapon[weapon].preq_tech, faction_id)
                 && Weapon[weapon].offense_rating >= 99) {
-                propose_proto(faction_id, chassis, weapon, armor, ability, reactor, 0xE, 0);
+                propose_proto(faction_id, chassis, weapon, armor, ability, reactor, CATEGORY_STRATEGIC, 0);
                 break;
             }
         }
