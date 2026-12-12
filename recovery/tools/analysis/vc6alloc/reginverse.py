@@ -497,6 +497,23 @@ def score_explain(s, ours, img, served, W):
     return res
 
 
+def later_margins(served, first, image, base):
+    """Move the first mismatch behind each later miscoloured piece in its pass.
+    Crossing only the first competitor can leave a three-register cycle unsolved.
+    Equal keys retain trace order in replay, so require a strict drop in that case."""
+    c = first['c']
+    margins = set()
+    for other in served:
+        name = other['name']
+        if other['npass'] != first['npass'] or name not in image or name not in base or image[name] == base[name]:
+            continue
+        h = other['c']
+        drop = c.prio - h.prio + int((c.key or 0) >= (h.key or 0))
+        if 0 < drop < c.prio:
+            margins.add(drop)
+    return sorted(margins)
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('unit'); ap.add_argument('addr'); ap.add_argument('--src')
     ap.add_argument('--scratch', default=os.environ.get('REGINV_SCRATCH')); ap.add_argument('--lane', default=os.environ.get('VC6TRACE_LANE'))
@@ -783,7 +800,22 @@ def main():
         sane = sum(1 for n in b0 if b0[n] == base.get(n)); okb = sum(1 for n in img if b0.get(n) == img[n])
         print('replay of weight pass(es) %s (%d pieces; the unmodified replay reproduces %d of our registers; %d of %d voted pieces agree with the image in the unmodified replay)%s:' % ('+'.join(map(str, sorted(npass))), len(b0), sane, okb, len(img), '' if sane == len(b0) else ' [UNRELIABLE: the replay does not reproduce our own colouring]'))
         out['replays'] = []; out['replay_voted'] = len(img); out['replay_sane'] = (sane, len(b0)); out['replay_base_agree'] = okb
-        for d, db in cands[:4]:
+        trials = cands[:4]
+        if not a.replay and sane == len(b0) and f.get('inversions'):
+            first = dis[0]
+            name = first['s']['name']
+            best = okb
+            extra = None
+            for drop in later_margins(served[first['i'] + 1:], first['s'], img, b0):
+                delta = {name: -drop}
+                g = replay(served, npass, delta)
+                agree = sum(g.get(n) == r for n, r in img.items())
+                if agree > best and g.get(name) == first['img']:
+                    best, extra = agree, delta
+                    if best == len(img): break
+            if extra and (extra, {}) not in trials:
+                trials.append((extra, {}))
+        for d, db in trials:
             g = replay(served, npass, d, db)
             ok = sum(1 for n in img if g.get(n) == img[n]); moved = sorted(n for n in g if g[n] != b0.get(n))
             print('  %-40s agree %d of %d (was %d); moved: %s' % (' '.join(['%s%+d' % kv for kv in d.items()] + ['%s benefit%+d' % kv for kv in db.items()]), ok, len(img), okb,
