@@ -79,6 +79,24 @@ def test_worker_reuses_only_current_successful_objects(mapped):
     assert len(calls(mapped)) == 6
 
 
+def test_cached_unit_refuses_compiler_changes_before_return(mapped, monkeypatch):
+    source = mapped / "engine/family.cc"
+    job = (mapped, "fixture", source, read_file(source), mapped / "original/input.exe",
+           (("first",),), frozenset(), (), None)
+    match_check._unit(job, invocation="changed")
+    compare = match_check.compare_unit
+
+    def change_after_reuse(*args, **kwargs):
+        result = compare(*args, **kwargs)
+        compiler(mapped, failure=True)
+        return result
+
+    monkeypatch.setattr(match_check, "compare_unit", change_after_reuse)
+    with pytest.raises(ValueError, match="compiler inputs changed during object reuse"):
+        match_check._unit(job, invocation="changed")
+    assert len(calls(mapped)) == 1
+
+
 def test_fresh_calls_never_reuse_a_previous_invocations_verdict(mapped):
     run(mapped)
     check(mapped)

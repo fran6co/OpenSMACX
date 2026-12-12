@@ -8,6 +8,7 @@ typed owners reached by actual COFF relocations from those roots.
 
 from __future__ import annotations
 
+from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -160,17 +161,37 @@ def select_evidence(functions, selected, objects, object_bindings, generated_bin
         reference_rows.append({"unit": unit, "symbol": symbol,
                                "storage_class": storage, "source": source})
 
-    literal_keys = {(item.unit, item.symbol) for item in all_literals}
+    # Keep duplicate candidates in declaration order. Static names can have
+    # a compiler suffix, so narrow those by owner before matching names.
+    external_objects = defaultdict(list)
+    unit_objects = defaultdict(list)
+    for item in all_objects:
+        if not item.target_local:
+            external_objects[item.emitted_symbol].append(item)
+        unit_objects[item.unit].append(item)
+    literal_index = {(item.unit, item.symbol): item for item in all_literals}
+
+    def by_symbol(items):
+        index = defaultdict(list)
+        for item in items:
+            index[item.symbol].append(item)
+        return index
+
+    generated_index = by_symbol(all_generated)
+    import_index = by_symbol(all_imports)
+    shared_index = by_symbol(all_shared)
 
     def object_matches(unit, symbol, storage):
-        if (unit, symbol) in literal_keys:
+        if (unit, symbol) in literal_index:
             # A declared TU literal resolves first in its own unit, exactly as
             # check_objects does; a same-name merged object is not borrowed.
-            return []
-        return [item for item in all_objects
-                if ((storage == 2 and not item.target_local and item.emitted_symbol == symbol)
-                    or (storage == 3 and item.unit == unit
-                        and static_name_matches(symbol, storage, item.emitted_symbol)))]
+            return ()
+        if storage == 2:
+            return external_objects.get(symbol, ())
+        if storage == 3:
+            return [item for item in unit_objects.get(unit, ())
+                    if static_name_matches(symbol, storage, item.emitted_symbol)]
+        return ()
 
     content_owners = {}
 
@@ -246,8 +267,8 @@ def select_evidence(functions, selected, objects, object_bindings, generated_bin
                     diagnostics.append({"result": Result.UNKNOWN, "unit": item.unit,
                                         "symbol": item.symbol, "reason": str(error)})
 
-            for item in all_generated:
-                if storage == 2 and item.symbol == symbol:
+            if storage == 2:
+                for item in generated_index.get(symbol, ()):
                     generated[item.symbol] = item
                     key = (item.path, item.symbol)
                     if key not in scanned_generated:
@@ -262,11 +283,9 @@ def select_evidence(functions, selected, objects, object_bindings, generated_bin
                         except ValueError as error:
                             diagnostics.append({"result": Result.UNKNOWN, "unit": item.path,
                                                 "symbol": item.symbol, "reason": str(error)})
-            for item in all_imports:
-                if storage == 2 and item.symbol == symbol:
+                for item in import_index.get(symbol, ()):
                     imports[item.symbol] = item
-            for item in all_shared:
-                if storage == 2 and item.symbol == symbol:
+                for item in shared_index.get(symbol, ()):
                     shared[item.symbol] = item
                     unit = item.object_unit
                     if unit is None:
@@ -294,9 +313,8 @@ def select_evidence(functions, selected, objects, object_bindings, generated_bin
                             diagnostics.append({"result": Result.UNKNOWN, "unit": copy_unit,
                                                 "symbol": item.symbol,
                                                 "reason": f"selected shared references could not be bounded: {error}"})
-            for item in all_literals:
-                if item.unit == unit and item.symbol == symbol:
-                    literals[(item.unit, item.symbol)] = item
+            if (unit, symbol) in literal_index:
+                literals[(unit, symbol)] = literal_index[unit, symbol]
 
     # Explicitly rooted evidence is required even when the selected body does
     # not itself contain a relocation to it.

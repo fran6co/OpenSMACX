@@ -60,6 +60,19 @@ def test_width_is_measured_not_assumed_four_bytes(type_index, value):
     assert proof(value, obj)["content"] == "pass"
 
 
+def test_debug_record_index_keeps_relocation_identity_and_checks_later_records():
+    obj = Coff(data_fixture())
+    debug = obj.sections[2]
+    obj.sections = (*obj.sections[:2], replace(debug, relocations=debug.relocations[::-1]))
+    assert data_layout(obj, "_g")["size"] == 4
+    obj.sections = (*obj.sections[:2], replace(debug, relocations=((16, 0, 10), (12, 1, 11))))
+    with pytest.raises(ValueError, match="exact SECTION/SECREL"):
+        data_layout(obj, "_g")
+    obj.sections = (*obj.sections[:2], replace(debug, data=debug.data + bytes(2)))
+    with pytest.raises(ValueError, match="invalid CodeView symbol record length"):
+        data_layout(obj, "_g")
+
+
 def test_narrow_object_never_consumes_its_neighbors_bytes():
     obj = Coff(data_fixture(b"\0\xff\xff\xff", type_index=0x70))
     row = proof(b"\0", obj)

@@ -55,8 +55,6 @@ def _unit(job, *, invocation=None):
         if key not in objects:
             objects[key] = compiler(source, arguments, trial)
         else:
-            if compiler.snapshot() != compiler.initial:
-                raise ValueError("compiler inputs changed before object reuse")
             hits += 1
         return objects[key]
 
@@ -64,6 +62,11 @@ def _unit(job, *, invocation=None):
                           compiler=compile_once if objects is not None else compiler,
                           fragment_pairs=fragment_pairs, root=root,
                           strict_command_for=lambda _path: (), targets=targets)
+    # Cached bytes depend only on the captured identity and source above.
+    # Bracket their use with the constructor snapshot and one exit check.
+    # Compiler still checks both sides of each real compiler invocation.
+    if hits and compiler.snapshot() != compiler.initial:
+        raise ValueError("compiler inputs changed during object reuse")
     return replace(result, compile_attempts=result.compile_attempts - hits,
                    reused_attempts=result.reused_attempts + hits)
 

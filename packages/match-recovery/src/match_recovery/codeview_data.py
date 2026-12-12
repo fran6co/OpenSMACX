@@ -12,6 +12,8 @@ decoration and its COFF neighbour only when the two agree unambiguously
 """
 
 import re
+from functools import lru_cache
+from types import MappingProxyType
 
 from .codeview import Cursor, _fields, _type_records, _unqualified_type
 from .pe_coff import static_name_matches
@@ -101,6 +103,40 @@ def storage_size(index, records, seen=frozenset()):
     return size
 
 
+@lru_cache(maxsize=2048)
+def _data_records(data, relocations, root):
+    """Index immutable symbol records by every referenced COFF symbol.
+
+    Validate framing for the whole stream. Linkage and layout checks belong
+    to the requested definition and must see even malformed relocation pairs.
+    """
+    cursor = Cursor(data)
+    if root and cursor.number("<I") != 2:
+        raise ValueError("unsupported CodeView symbol signature")
+    ordered = sorted(relocations)
+    position = 0
+    index = {}
+    while cursor.at < len(data):
+        start = cursor.at
+        size = cursor.number("<H")
+        if size < 2:
+            raise ValueError("invalid CodeView symbol record length")
+        record = Cursor(cursor.take(size))
+        leaf = record.number("<H")
+        if leaf not in (0x1007, 0x1008):
+            continue
+        sites = []
+        while position < len(ordered) and ordered[position][0] < cursor.at:
+            offset, symbol, kind = ordered[position]
+            position += 1
+            if offset >= start:
+                sites.append((offset - start, symbol, kind))
+        entry = (leaf, record.data[record.at:], tuple(sites))
+        for symbol in {site[1] for site in sites}:
+            index.setdefault(symbol, []).append(entry)
+    return MappingProxyType({key: tuple(rows) for key, rows in index.items()})
+
+
 def data_layout(obj, name):
     """Measure one TU's external or static definition through its debug identity.
 
@@ -130,34 +166,19 @@ def data_layout(obj, name):
         raise ValueError("requires one standalone CodeView symbol stream")
     matches = []
     for number, debug in debug_sections:
-        cursor = Cursor(debug.data)
-        if number in roots:
-            if cursor.number("<I") != 2:
+        root = number in roots
+        if not root:
+            if number not in obj.associations:
                 raise ValueError("unsupported CodeView symbol signature")
-        elif number in obj.associations:
-            # VC6 /Gy emits signatureless symbol-record fragments associated
-            # with each code COMDAT. The validated section ownership, not a
-            # guessed first word, distinguishes them from the signed root.
+            # VC6 /Gy emits signatureless fragments associated with code COMDATs.
             parent = obj.associations[number]
             while parent in obj.associations:
                 parent = obj.associations[parent]
             if not obj.sections[parent - 1].flags & 0x20:
                 raise ValueError("unsupported CodeView symbol fragment owner")
-        else:
-            raise ValueError("unsupported CodeView symbol signature")
-        while cursor.at < len(cursor.data):
-            start = cursor.at
-            size = cursor.number("<H")
-            if size < 2:
-                raise ValueError("invalid CodeView symbol record length")
-            record = Cursor(cursor.take(size))
-            leaf = record.number("<H")
-            if leaf not in (0x1007, 0x1008):  # S_LDATA32_ST, S_GDATA32_ST, not TLS/public records
-                continue
-            relocations = [(offset - start, index, kind) for offset, index, kind in debug.relocations
-                           if start <= offset < cursor.at]
-            if not any(index == symbol.index for _, index, _ in relocations):
-                continue
+        index = _data_records(bytes(debug.data), tuple(debug.relocations), root)
+        for leaf, payload, relocations in index.get(symbol.index, ()):
+            record = Cursor(payload)
             if leaf != (0x1007 if symbol.storage == 3 else 0x1008):
                 raise ValueError("CodeView data linkage disagrees with its COFF definition")
             if sorted(relocations) != [(8, symbol.index, 11), (12, symbol.index, 10)]:
