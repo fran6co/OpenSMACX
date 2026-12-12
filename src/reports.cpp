@@ -1005,17 +1005,18 @@ void ReportWin::on_left_click(int x, int y) {
             }
             return;
         case 4: {
-            int id;
-            id = selected;
-            if (selected >= 1024) {
-                id = selected - 1024;
-                if (id >= 1024) {
-                    id -= 1024;
-                    if (id >= 1024 && (id -= 1024,
-                            Bases[id].faction_id_current == ConsoleGlobal.faction_id_)) {
+            // The unadjusted spot is the zoom target on the psych paths.
+            // Higher spot ranges encode a base ID in steps of 1024.
+            const int spot = selected;
+            if (spot >= 1024) {
+                base_id = spot - 1024;
+                if (base_id >= 1024) {
+                    base_id -= 1024;
+                    if (base_id >= 1024 && (base_id -= 1024,
+                            Bases[base_id].faction_id_current == ConsoleGlobal.faction_id_)) {
                         log_say("Global EDBC base set", 0, 0, 0);
-                        if (!NetDaemonNet.lock_base(id, 0, -1, -1)) {
-                            TutWinBaseWindow.soft_zoom(id);
+                        if (!NetDaemonNet.lock_base(base_id, 0, -1, -1)) {
+                            TutWinBaseWindow.soft_zoom(base_id);
                             const uint32_t governor = BaseCurrent->governor;
                             if ((governor & 0x80000000u) && (governor & 0x8000000u)) {
                                 BaseCurrent->governor = governor & 0x7FFFFFFFu;
@@ -1034,62 +1035,62 @@ void ReportWin::on_left_click(int x, int y) {
                                 }
                                 TutWinBaseWindow.gov_activate();
                             }
-                            draw_radius(Bases[id].x, Bases[id].y, 2, 2);
-                            NetDaemonNet.unlock_base(id);
+                            draw_radius(Bases[base_id].x, Bases[base_id].y, 2, 2);
+                            NetDaemonNet.unlock_base(base_id);
                         }
                     } else {
-                        if (Bases[id].faction_id_current != ConsoleGlobal.faction_id_) return;
+                        if (Bases[base_id].faction_id_current != ConsoleGlobal.faction_id_) return;
                         // A plain copy of the address-taken payload: the image
                         // (0x00497125) and the Mac both hold it in a register
                         // across log_say instead of reloading it.
                         const int slot = payload;
-                        log_say("Reports left_click garrison", id, slot, 0);
-                        TutWinBaseWindow.soft_zoom(id);
+                        log_say("Reports left_click garrison", base_id, slot, 0);
+                        TutWinBaseWindow.soft_zoom(base_id);
                         TutWinBaseWindow.garrison_click(slot, x, y, 0);
                         return;
                     }
                 } else {
-                    if (Bases[id].faction_id_current != ConsoleGlobal.faction_id_) return;
+                    if (Bases[base_id].faction_id_current != ConsoleGlobal.faction_id_) return;
                     if (HIBYTE(GetAsyncKeyState(VK_SHIFT))) {
                         if (!HIBYTE(GetAsyncKeyState(VK_CONTROL))) {
                             for (int word = 0; word < 16; ++word) selected_bases_[word] = 0;
                         }
                         if (report_selection_ != 0) {
                             report_selection_ -= 1024;
-                            if (report_selection_ > id) {
-                                report_selection_ ^= id;
-                                id ^= report_selection_;
-                                report_selection_ ^= id;
+                            if (report_selection_ > base_id) {
+                                report_selection_ ^= base_id;
+                                base_id ^= report_selection_;
+                                report_selection_ ^= base_id;
                             }
-                            // id is the loop counter and the old id the bound: the
+                            // base_id is the loop counter and its old value the bound: the
                             // bound is a copy the front end cannot forward (the image
-                            // keeps it in [ebp+0xc] and the &Bases[id] pointer in esi).
-                            int last = id;
-                            for (id = report_selection_; id <= last; ++id) {
-                                if (Bases[id].faction_id_current == ConsoleGlobal.faction_id_) {
-                                    selected_bases_[id / 32] |= 1 << (id % 32);
+                            // keeps it in [ebp+0xc] and the &Bases[base_id] pointer in esi).
+                            int last = base_id;
+                            for (base_id = report_selection_; base_id <= last; ++base_id) {
+                                if (Bases[base_id].faction_id_current == ConsoleGlobal.faction_id_) {
+                                    selected_bases_[base_id / 32] |= 1u << (base_id % 32);
                                 }
                             }
                         } else {
                             for (int word = 0; word < 16; ++word) selected_bases_[word] = 0;
-                            selected_bases_[id / 32] |= 1 << (id % 32);
+                            selected_bases_[base_id / 32] |= 1u << (base_id % 32);
                         }
                     } else if (HIBYTE(GetAsyncKeyState(VK_CONTROL))) {
-                        selected_bases_[id / 32] ^= 1 << (id % 32);
+                        selected_bases_[base_id / 32] ^= 1u << (base_id % 32);
                     } else {
                         for (int word = 0; word < 16; ++word) selected_bases_[word] = 0;
-                        selected_bases_[id / 32] |= 1 << (id % 32);
+                        selected_bases_[base_id / 32] |= 1u << (base_id % 32);
                     }
                 }
             } else if (HIBYTE(GetAsyncKeyState(VK_SHIFT))) {
                 if (selected >= 0) {
-                    TutWinBaseWindow.soft_zoom(id);
+                    TutWinBaseWindow.soft_zoom(spot);
                     TutWinBaseWindow.pop_click(selected < BaseCurrent->specialist_total
                         ? BaseCurrent->specialist_total - selected - 1 : -1, 0, 0, 0);
                     base_compute(1);
                 }
             } else {
-                TutWinBaseWindow.soft_zoom(id);
+                TutWinBaseWindow.soft_zoom(spot);
                 log_say("Base report psych click", 0, 0, 0);
                 if (NetDaemonNet.lock_base(BaseIDCurrentSelected, 0, -1, -1)) return;
                 int i;
@@ -1104,7 +1105,7 @@ void ReportWin::on_left_click(int x, int y) {
             int bit = 0;
             int count = 0;
             for (; bit < 512; ++bit) {
-                if (selected_bases_[bit / 32] & (1 << (bit % 32))) ++count;
+                if (selected_bases_[bit / 32] & (1u << (bit % 32))) ++count;
             }
             if (count == 1) field_5A04_ = 1;
             else field_5A04_ = 0;
@@ -1165,7 +1166,7 @@ void ReportWin::on_left_click(int x, int y) {
                             || (ReportIfGlobal.field_1E244_ == 3
                                 && Weapon[VehPrototypes[id].weapon_id].offense_rating == 0)
                             || ReportIfGlobal.field_1E244_ == 4) {
-                            selected_prototypes_[row / 32] &= ~(1 << (row % 32));
+                            selected_prototypes_[row / 32] &= ~(1u << (row % 32));
                         }
                     }
                 }
@@ -1189,14 +1190,14 @@ void ReportWin::on_left_click(int x, int y) {
                             || (ReportIfGlobal.field_1E244_ == 3
                                 && Weapon[VehPrototypes[id].weapon_id].offense_rating == 0)
                             || ReportIfGlobal.field_1E244_ == 4) {
-                            selected_prototypes_[first / 32] |= 1 << (first % 32);
+                            selected_prototypes_[first / 32] |= 1u << (first % 32);
                         }
                     }
                 }
             } else if (HIBYTE(GetAsyncKeyState(VK_CONTROL))) {
                 int row = proto_id % 64;
                 if (proto_id >= 64) row += 64;
-                selected_prototypes_[row / 32] ^= 1 << (row % 32);
+                selected_prototypes_[row / 32] ^= 1u << (row % 32);
             } else {
                 for (int row = 0; row < 128; ++row) {
                     const int id = row < 64 ? row
@@ -1208,12 +1209,12 @@ void ReportWin::on_left_click(int x, int y) {
                         || (ReportIfGlobal.field_1E244_ == 3
                             && Weapon[VehPrototypes[id].weapon_id].offense_rating == 0)
                         || ReportIfGlobal.field_1E244_ == 4) {
-                        selected_prototypes_[row / 32] &= ~(1 << (row % 32));
+                        selected_prototypes_[row / 32] &= ~(1u << (row % 32));
                     }
                 }
                 row = proto_id % 64;
                 if (proto_id >= 64) row += 64;
-                selected_prototypes_[row / 32] |= 1 << (row % 32);
+                selected_prototypes_[row / 32] |= 1u << (row % 32);
             }
             report_selection_ = selected;
             reset();
