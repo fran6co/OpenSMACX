@@ -7565,15 +7565,13 @@ int MapWin::pixel_to_tile(int x_pixel, int y_pixel, int *out_tile_x,
     }
     // The image keeps two values: the tile column in [ebp-4]/esi and a copy
     // (0x4630ED) that becomes the corner offset below.
-    // wrap_map_x (flat test first, its own `x` result) rather than xrange:
-    // the flat arm then defines tile_x first, so the per-web placer starts
-    // tile_x's piece there and sends the three wrap arms to the home, as the
-    // image does (stores 0x4630DA/0x4630E5, reload 0x4630E8). Open: the flat
-    // arm's `mov esi,eax` (ours gives tile_x#26 ecx, the wrap input's
-    // register, so the arm empties and its je is inverted; the left corner's
-    // inline argument local13#14 needs +10 priority to take ecx first).
+    // WORKAROUND(volatile): the origin is saved at [ebp-8] (0x4630AA)
+    // and the divisor at [ebp-0x14] (0x4630B5). Force only the initial
+    // store so the second division can reuse the saved width.
+    int origin;
+    static_cast<volatile int &>(origin) = view_origin_x_;
     int tile_x =
-        wrap_map_x(view_origin_x_ + (x_pixel / tile_pixel_width_) * 2 + 1);
+        wrap_map_x(origin + (x_pixel / tile_pixel_width_) * 2 + 1);
     // r53: the Mac twin (0x13D86C) keeps the wrap result as the corner column
     // and forms the output tile from it (`+1` / `-1` per arm, column `++` in the
     // upper arm); that spelling evens the blocks (47/47) but drops the image's
@@ -7585,7 +7583,7 @@ int MapWin::pixel_to_tile(int x_pixel, int y_pixel, int *out_tile_x,
     // it as a compiler CSE temporary in its own frame slot ([ebp-0x10],
     // 0x463109) for the two corner products; a named copy is propagated
     // back to member reads and loses that slot (frame 0x14 vs 0x18).
-    if (wrap_map_x(view_origin_x_ +
+    if (wrap_map_x(origin +
                    ((x_pixel - tile_center_dx_) / tile_pixel_width_) * 2 + 1) ==
         tile_x) {
         tile_x++;
@@ -7598,7 +7596,7 @@ int MapWin::pixel_to_tile(int x_pixel, int y_pixel, int *out_tile_x,
         upper = 0;
     }
     // Pixel offsets of the diamond's left and right corners.
-    const int offset = column - view_origin_x_;
+    const int offset = column - origin;
     // Both corners are Mac xrange (the Mac twin wraps both in place,
     // 0x13D950..0x13D9B0, with the flat test first): the image wraps them in
     // place (0x46316F/0x463177 on ecx, 0x463190/0x463198 on eax) with the
@@ -7619,6 +7617,9 @@ int MapWin::pixel_to_tile(int x_pixel, int y_pixel, int *out_tile_x,
     // x_pixel sinks the product below the x_pixel store, ap r90).
     int top;
     int bottom;
+    // WORKAROUND(volatile): both arms update [ebp-4] in memory and the
+    // final wrap reloads it. Keeping these accesses separate preserves
+    // the flat branch at 0x4630CA without spilling bottom to [ebp-0x10].
     do {
         if (upper) {
             upper = 0;
@@ -7626,7 +7627,7 @@ int MapWin::pixel_to_tile(int x_pixel, int y_pixel, int *out_tile_x,
                   get_alt(tile_x, row, 1);
             bottom = (row - view_origin_y_ - 1) * tile_center_dy_ -
                      get_alt(tile_x, row, 2);
-            tile_x--;
+            static_cast<volatile int &>(tile_x)--;
             row++;
         } else {
             upper = 1;
@@ -7634,16 +7635,13 @@ int MapWin::pixel_to_tile(int x_pixel, int y_pixel, int *out_tile_x,
                   get_alt(tile_x, row, 2);
             bottom = (row - view_origin_y_) * tile_center_dy_ -
                      get_alt(tile_x, row, 3);
-            tile_x++;
+            static_cast<volatile int &>(tile_x)++;
             row++;
         }
-    // WORKAROUND(volatile): layout stand-in (rung 4 -> 5, sg r1). The volatile read gives
-    // `bottom` a frame home ([ebp-0x10]; the image keeps it in ecx), which frees a register
-    // so tile_x no longer shares the first wrap's input register: the flat arm then keeps
-    // the image's `mov reg,eax; jmp` block (0x4630CA/0x4630CC, blocks 47/47).
-    } while (((*(int volatile *)&bottom) - top) * x_pixel <= (y_pixel - top) * (right - left));
+    } while ((bottom - top) * x_pixel <= (y_pixel - top) * (right - left));
     row -= 2;
-    *out_tile_x = wrap_map_x(tile_x);
+    // WORKAROUND(volatile): reload the updated column after the loop.
+    *out_tile_x = wrap_map_x(static_cast<volatile int &>(tile_x));
     *out_tile_y = row;
     if (on_map(*out_tile_x, *out_tile_y)) {
         return 0;
