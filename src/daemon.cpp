@@ -4335,15 +4335,6 @@ int NetDaemon::fixup_message(char * message) {
 // calls     0x004048A0 0x00404900 0x00406380 0x004064D0 0x00406880 0x00424410 0x00424720 0x004271C0 0x00428350 0x004412F0 0x004413F0 0x00441490 0x004426F0 0x00442740 0x004429C0 0x00444D90 0x00446A00 0x0045C0B0 0x0046B190 0x00479330 0x0047A890 0x0047C970 0x00481AD0 0x00481DA0 0x00481FD0 0x00483420 0x0048C0A0 0x004ACBD0 0x004C96E0 0x004C9B00 0x004CA7F0 0x004CAA50 0x004CC360 0x004CD2F0 0x004CD4E0 0x004CE210 0x004CE790 0x004CEDE0 0x004CF380 0x004CF480 0x004CF740 0x004E25E0 0x004E2610 0x004E2660 0x004E26B0 0x004EFB50 0x00506A60 0x0050BA30 0x0050BCC0 0x00523C60 0x00532940 0x00532E00 0x00534330 0x00534400 0x00538FB0 0x00538FE0 0x0053C650 0x00543A20 0x00548F80 0x0054CF40 0x0055B760 0x0055B820 0x0055B870 0x0055BA80 0x0055BB30 0x0055BBA0 0x0055BC00 0x0057F1D0 0x0058FB00 0x0058FC50 0x0058FFA0 0x00590170 0x005901D0 0x00590240 0x005902C0 0x00590300 0x00590470 0x00592550 0x00592600 0x005926F0 0x00592EE0 0x005947C0 0x005B9C40 0x005BB000 0x005BF310 0x005BF420 0x005C0B00 0x005C89A0 0x005C89B0 0x005D4510 0x005D45B0 0x005D4DD0 0x005D5A70 0x005E3820 0x005EE280 0x005F7E90 0x005FA870 0x00600F00 0x00602600 0x00605370 0x00607040 0x00607DA0 0x00608E10 0x00609EC0 0x0060D1B0 0x0060E740 0x00610120 0x006108E0 0x00611A20 0x00612960 0x006169A0 0x00625810 0x00625E30 0x00625E50 0x00625EC0 0x00626250 0x006262F0 0x006263F0 0x006272F0 0x00628380 0x006283E0 0x00628650 0x006287C0 0x00630080 0x00630A00 0x00631A20 0x00634330 0x00644EF2 0x00645460 0x00645470 0x00645550 0x00645930 0x0064FC88
 // indirect  0x00534EC9 0x00534ED0 0x005374DF 0x00537F83 0x00538561 0x00538573 0x00538595 0x00538611 0x00538623 0x00538645 0x005386E0 0x005386F4 0x00538715 0x00538791 0x005387A5 0x005387C6
 
-// WORKAROUND(decl): the seven named locals tagged in the body (local_id x3,
-// turn x3, label) each compile to the same code; together they give the
-// function the local-symbol count the 0x8240 case's `open_mask & field_1B7C_`
-// operand order (0x537CFD) and two test orders (0x5380B7, 0x538152) need
-// (fe 53 -> 48, BACKEND 106.32; rechecked after the 0x8240 `first` local was
-// dropped and the 0x2213 `sender` copy added: 43 with them, 48 without). They
-// must come before the 0x4B00 time-control arm (6-25 such locals work); the
-// 0xF06 case is braced for its local. Which locals the original named is
-// unknown.
 void NetDaemon::process_message(char *message, unsigned long message_size, int sender_id) {
     // WORKAROUND(decl): both SLOWPOKE loops and the time-control case
     // use [ebp+0xC]. Sharing the local keeps the process-slot pointer
@@ -4411,8 +4402,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
             return;
         }
         NetDaemonTransferResetWord = -1;
-        int local_id = NetDaemonNet.local_player_id();  // WORKAROUND(decl): named local, see above
-        int local_index = NetDaemonNet.pid_2_idx(local_id);
+        int local_index = NetDaemonNet.pid_2_idx(NetDaemonNet.local_player_id());
         if (NetDaemonFileTransferCurrentFile >= 0) {
             packet->opcode_ = 0xF0A;
         } else {
@@ -4446,8 +4436,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         ++NetDaemonFileTransferProgress;
         NetDaemonFileTransferCurrentFile = (unsigned char)message[0x10];
         NetDaemonFileTransferChunkCount = packet->sequence_;
-        int local_id = NetDaemonNet.local_player_id();  // WORKAROUND(decl): named local, see above
-        packet->faction_ = NetDaemonNet.pid_2_idx(local_id);
+        packet->faction_ = NetDaemonNet.pid_2_idx(NetDaemonNet.local_player_id());
         packet->opcode_ = 0xF08;
         send_message(message, 0x14, sender_id);
         {
@@ -4524,8 +4513,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
                 if (NetDaemonNet.file_index_records_[packet->timestamp_].chunk_count ==
                     packet->sequence_ + 1) {
                     packet->opcode_ = 0xF0C;
-                    int local_id = NetDaemonNet.local_player_id();  // WORKAROUND(decl): named local, see above
-                    packet->faction_ = NetDaemonNet.pid_2_idx(local_id);
+                    packet->faction_ = NetDaemonNet.pid_2_idx(NetDaemonNet.local_player_id());
                     send_message(message, 0x20, sender_id);
                     if (NetDaemonNet.file_index_records_) {
                         free_if_set(NetDaemonNet.file_index_records_);
@@ -4808,8 +4796,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
             for (slot = 1; slot <= player_count_; slot++) {
                 int target = process_slots_[slot].state_.identity_;
                 if (target != ConsoleGlobal.faction_id_) {
-                    int turn = GameDataStateStorage.fields_.turn_current_num_;  // WORKAROUND(decl): named local, see above
-                    message_data(0x1301, target, who, 1, turn, 0);
+                    message_data(0x1301, target, who, 1, GameDataStateStorage.fields_.turn_current_num_, 0);
                 }
             }
         }
@@ -4928,8 +4915,8 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
             primary_state_.trailing_words_[7] |= bit;
             for (slot = 1; slot <= player_count_; ++slot) {
                 if (process_slots_[slot].state_.identity_ != ConsoleGlobal.faction_id_) {
-                    int turn = GameDataStateStorage.fields_.turn_current_num_;  // WORKAROUND(decl): named local, see above
-                    message_data(0x1303, process_slots_[slot].state_.identity_, who, 1, turn, 0);
+                    message_data(0x1303, process_slots_[slot].state_.identity_, who, 1,
+                                 GameDataStateStorage.fields_.turn_current_num_, 0);
                 }
             }
             MultiWindow.draw(0);
@@ -4994,8 +4981,8 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         MultiWindow.GraphicWin::redraw();
         parse_says(0, get_player_name(sender_id), -1, -1);
         parse_num(0, TimeControl[GameDataStateStorage.fields_.time_controls_selection_].extra);
-        const char *label = faction == ConsoleGlobal.faction_id_ ? "WEBONUSED" : "HEBONUSED";  // WORKAROUND(decl): named local, see above
-        NetMsgPrimary.pop(label, 5000, 0, 0);
+        NetMsgPrimary.pop(faction == ConsoleGlobal.faction_id_ ? "WEBONUSED" : "HEBONUSED",
+                          5000, 0, 0);
         break;
     }
 
@@ -5038,12 +5025,13 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
 
     case 0x2302: {
         log_say("From Client: WITHDRAW END-OF-TURN", who, 0, 0);
-        if (NetDaemonNet.factions_waiting_mask() != 0xFF &&
+        // WORKAROUND(inline): spelling out the first waiting-mask access
+        // keeps the operands of the 0x53614A test in image order.
+        if (NetDaemonNet.primary_state_.trailing_words_[6] != 0xFF &&
             (NetDaemonNet.factions_waiting_mask() & (1 << who)) &&
             packet->payload_10_ == GameDataStateStorage.fields_.turn_current_num_) {
             NetDaemonNet.factions_waiting_mask() &= ~(1 << who);
-            int turn = GameDataStateStorage.fields_.turn_current_num_;  // WORKAROUND(decl): named local, see above
-            message_data(0x1302, who, turn, 0, 0, 0);
+            message_data(0x1302, who, GameDataStateStorage.fields_.turn_current_num_, 0, 0, 0);
             for (slot = 1; slot <= player_count_; ++slot) {
                 if (process_slots_[slot].state_.identity_ != who &&
                     process_slots_[slot].state_.identity_ != ConsoleGlobal.faction_id_) {
