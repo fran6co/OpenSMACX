@@ -6060,35 +6060,35 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
     // first at [ebp-4], as in the image (w1 r48; per-arm locals count 2 each).
     for (r = 0; r < 94; ++r) {
       const int length = static_cast<int>(records[r].word_before_cursor);
-      const int code = static_cast<int>(records[r].word_at_cursor);
+      const uint32_t code = records[r].word_at_cursor;
       const int selector = static_cast<int>(records[r].selector_word_at_plus8);
       if ((selector & 0xfc00) != 0) {
         *(volatile int *)&index = selector >> 7;  // WORKAROUND(volatile): native [ebp-4] store.
         const int count = 1 << (9 - length);
-        const int value = (((code & 0xfc00) | (static_cast<int>(records[r].word_at_cursor) << 16)) << 6) | length;
+        const uint32_t value = (((code & 0xfc00) | (records[r].word_at_cursor << 16)) << 6) | length;
         for (int j = 0; j < count; ++j) primary[index + j] = value;
       } else {
         *(volatile int *)&index = selector >> 2;  // WORKAROUND(volatile): native [ebp-4] store.
         const int count = 1 << (0x0e - length);
-        const int value =
+        const uint32_t value =
             (((code & 0xfc00) | (code << 16)) << 6) | (length - 6);
         for (int j = 0; j < count; ++j) secondary_b[index + j] = value;
       }
     }
     for (r = 94; r < 222; ++r) {
       const int length = static_cast<int>(records[r].word_before_cursor) + 8;
-      const int code = static_cast<int>(records[r].word_at_cursor);
+      const uint32_t code = records[r].word_at_cursor;
       const int selector = static_cast<int>(records[r].selector_word_at_plus8);
       if ((selector & 0x8000) == 0) {
         *(volatile int *)&index = selector >> 7;  // WORKAROUND(volatile): native [ebp-4] store.
         const int count = 1 << (0x11 - length);
-        const int value =
-            (((code & 0xfc00) | (static_cast<int>(records[r].word_at_cursor) << 16)) << 6) | (length - 9);
+        const uint32_t value =
+            (((code & 0xfc00) | (records[r].word_at_cursor << 16)) << 6) | (length - 9);
         for (int j = 0; j < count; ++j) secondary_a[index + j] = value;
       } else {
         *(volatile int *)&index = selector >> 10;  // WORKAROUND(volatile): native [ebp-4] store.
         const int count = 1 << (0x0e - length);
-        const int value =
+        const uint32_t value =
             (((code & 0xfc00) | (code << 16)) << 6) | (length - 6);
         for (int j = 0; j < count; ++j) secondary_b[index + j] = value;
       }
@@ -6114,7 +6114,7 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
   }
 
   const DWORD accumulator =
-      (*reinterpret_cast<const unsigned short *>(compressed + 0x10) << 16) |
+      (static_cast<DWORD>(*reinterpret_cast<const unsigned short *>(compressed + 0x10)) << 16) |
       *reinterpret_cast<const unsigned short *>(compressed + 0x12);
   compressed += 0x14;
   movie_media_frame_bit_count = 0x20;
@@ -6124,16 +6124,19 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
   int32_t *const scale_source = movie_media_decoder_tables.scale_source_words;
   int32_t *const scale_output =
       movie_media_decoder_tables.decoded_coefficient_scale_words;
+  // The x86 multiply and shifts wrap at 32 bits. Only the fixed-point
+  // multiply interprets the resulting bit pattern as a signed factor.
   // The first factor is the inline's argument, not a named local: the image
   // loads it after the reader stores and homes it in the asm operand's slot
   // (0x5D383C..0x5D3850).
   scale_output[0] = media_fixed_mul(
-      movie_media_decoder_static_storage.transform_product_words[0] << 15,
+      static_cast<int32_t>(static_cast<uint32_t>(
+          movie_media_decoder_static_storage.transform_product_words[0]) << 15),
       movie_media_decoder_tables.scale_source_words[0]);
   for (int k = 1; k < 64; ++k) {
     scale_output[k] = media_fixed_mul(
-        movie_media_decoder_static_storage.transform_product_words[k] * bias
-            << 12,
+        static_cast<int32_t>(static_cast<uint32_t>(
+            movie_media_decoder_static_storage.transform_product_words[k]) * bias << 12),
         scale_source[k]);
   }
 
