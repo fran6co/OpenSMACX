@@ -393,31 +393,21 @@ int Buffer::copy(Buffer *buffer, int xCoord, int yCoord, int wx, int wy,
 }
 
 
-// WORKAROUND(inline): dead /Ob2 budget probe (folds to no code). The image
-// expands change_color(RECT *) and change_color(int...) here but calls the
-// no-argument get_data (0x005E3373 at 0x005DF39A) out of line, with a 0x58
-// frame; without this spend ours also expands get_data and its DDSURFACEDESC
-// (frame 0xC4). The original spelling that spent this budget is unknown.
-// The arm content is also a value-number-count stand-in (BACKEND 65.1).
-// Measured (w1 r12): an even number of assigning arms (the rest `{}`)
-// gives 10 fe rows, an odd number 12; the charge is the same.
-static inline void draw_pie_budget_probe(int x) {
-    if (x == 0) x = 1;
-    if (x == 1) x = 4;
-    if (x == 2) x = 7;
-    if (x == 3) x = 10;
-    if (x == 4) x = 13;
-    if (x == 5) x = 16;
-    if (x == 6) x = 19;
-    if (x == 7) x = 22;
-    if (x == 8) x = 25;
-    if (x == 9) x = 28;
-    if (x == 10) x = 31;
-    if (x == 11) x = 34;
-    if (x == 12) x = 37;
-    if (x == 13) x = 40;
-    if (x == 14) x = 43;
-    if (x == 15) x = 46;
+static inline HBRUSH palette_brush(int color) {
+    const PALETTEENTRY &entry = PaletteActive->entries()[color];
+    return CreateSolidBrush(RGB(entry.peRed, entry.peGreen, entry.peBlue));
+}
+
+static inline double pie_radius(int amount, int total, float half_width,
+                                float half_height, float ratio) {
+    float height_squared = half_height * half_height;
+    double numerator = height_squared * half_width * half_width;
+    double denominator = ratio * ratio * half_width * half_width
+        + height_squared;
+    double radius = sqrt(numerator / denominator);
+    radius += 0.5;
+    if (amount * 2 > total) radius = -radius;
+    return radius;
 }
 
 // ORIGINAL: 0x005DEFE0 sub_5defe0 0x005DEFE0-0x005DF56B FILE
@@ -428,15 +418,13 @@ static inline void draw_pie_budget_probe(int x) {
 //32-bit operations. CRT/x87 intermediate-status preservation remains unknown.
 int Buffer::draw_pie(RECT *area, int first_color, int second_color,
                      int amount, int total, int thickness, int unused) {
-    draw_pie_budget_probe(0);  // WORKAROUND(inline): see draw_pie_budget_probe
-    draw_pie_budget_probe(0);  // WORKAROUND(inline)
     // WORKAROUND(type): On Win32 only a null address is below one.
     // Deferring VC6's first zero constant makes the join at 0x005DF44C
     // reload area, dc and this in order. The entry still has CMP/JAE
     // instead of the image's TEST/JNE.
     if (reinterpret_cast<DWORD>(area) < 1u) return 16;
-    int width = area->right - area->left;
-    int height = area->bottom - area->top;
+    int width = rect_width(area);
+    int height = rect_height(area);
     int center_x = width / 2 + area->left;
     int center_y = height / 2 + area->top;
     if (amount == 0) first_color = second_color;
@@ -444,12 +432,14 @@ int Buffer::draw_pie(RECT *area, int first_color, int second_color,
 
     float width_float = static_cast<float>(width);
     float half_width = width_float * 0.5f;
-    float half_height = static_cast<float>(height) * 0.5f;
-    // Native66D8BC is6.28f, NOT an exact two-pi value.
-    double angle = amount * 6.28f / total;
+    float height_float = static_cast<float>(height);
+    float half_height = height_float * 0.5f;
+    // The constant at 0x0066D8BC is 6.28f.
+    float sweep = amount * 6.28f;
+    double angle = sweep / total;
     float sine_width = static_cast<float>(sin(angle) * width_float);
-    // cosine_width and height_squared below are float products the image
-    // keeps unrounded on the x87 stack (no store), with memory operands.
+    // The image keeps cosine_width and pie_radius's height_squared on
+    // the x87 stack without rounding through a memory store.
     float cosine_width = cos(angle) * width_float;
     int wedge_x = static_cast<int>(center_x + sine_width);
     int wedge_y = static_cast<int>(center_y - cosine_width);
@@ -458,21 +448,13 @@ int Buffer::draw_pie(RECT *area, int first_color, int second_color,
     RECT remap;
     remap.left = 0;
     remap.right = 0;
-    // Original does NOT initialize top/bottom outside the middle-half arm.
-    // Keep that original error path visible pending coordinator decision;
-    // do not mistake the old seed's four zero stores for native behavior.
+    // The original leaves top and bottom uninitialized outside the middle half.
     if ((amount * 4 >= total && amount * 4 <= total * 3) != 0) {
         if (amount * 2 == total) {
             remap = *area;
             remap.right = center_x;
         } else {
-            float height_squared = half_height * half_height;
-            double numerator = height_squared * half_width * half_width;
-            double denominator = ratio * ratio * half_width * half_width
-                + height_squared;
-            double radius = sqrt(numerator / denominator);
-            radius += 0.5;
-            if (amount * 2 > total) radius = -radius;
+            double radius = pie_radius(amount, total, half_width, half_height, ratio);
             remap = *area;
             remap.right = static_cast<int>(radius) + center_x;
         }
@@ -482,10 +464,8 @@ int Buffer::draw_pie(RECT *area, int first_color, int second_color,
     // prequery followed by get_hdc would incorrectly call the virtual twice.
     HDC dc = get_hdc();
     SetArcDirection(dc, AD_CLOCKWISE);
-    const PALETTEENTRY &first = PaletteActive->entries()[first_color];
-    HBRUSH first_brush = CreateSolidBrush(RGB(first.peRed, first.peGreen, first.peBlue));
-    const PALETTEENTRY &second = PaletteActive->entries()[second_color];
-    HBRUSH second_brush = CreateSolidBrush(RGB(second.peRed, second.peGreen, second.peBlue));
+    HBRUSH first_brush = palette_brush(first_color);
+    HBRUSH second_brush = palette_brush(second_color);
     HGDIOBJ old_brush = SelectObject(dc, first_brush);
     // The stock pen is passed straight through: a named `null_pen` local is
     // one more candidate in this block, which keeps thickness (served after
@@ -504,10 +484,7 @@ int Buffer::draw_pie(RECT *area, int first_color, int second_color,
     // offset_rect by -thickness, its dy a candidate in eax.
     offset_rect(area, 0, -thickness);
     // One fill(x, y, w, h, colour) call per arm, expanded: its SetRect and
-    // RECT are the per-arm strips the image builds (0x005DF2E3/0x005DF2FB),
-    // formerly written out here by hand. Same code; the two expansions spend
-    // /Ob2 budget the probes above stood in for (bf2 r109: with them one
-    // probe keeps get_data out of line, 7 fe rows against 5 with two).
+    // RECT are the per-arm strips the image builds (0x005DF2E3/0x005DF2FB).
     if (amount * 4 < total) {
         fill(area->left, center_y, width, thickness, second_color);
     } else {
@@ -2140,7 +2117,7 @@ int Buffer::load_pcx(const char *filename, Palette *palette, int tgl, int height
         --scan;
     }
     if (scan == path) {
-// RECOVERY_LITERAL: v1 0x00696C88 0x00696C8D $SG43412 0x005D7DE0
+// RECOVERY_LITERAL: v1 0x00696C88 0x00696C8D $SG43399 0x005D7DE0
         strcat(path, ".pcx");
     }
 
@@ -2687,7 +2664,7 @@ int Buffer::set_clip(int left, int top, int width, int height) {
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x005DC7C0 0x005DCA20 0x005DCA7A 0x005DC8B2
 /*
 Purpose: Measure `len` bytes of a string, following the buffer's markup.
-// RECOVERY_LITERAL: v1 0x00696C98 0x00696C9F $SG43576 0x005DC7C0
+// RECOVERY_LITERAL: v1 0x00696C98 0x00696C9F $SG43563 0x005DC7C0
 // ORIGINAL: 0x005DC7C0 ?text_width@Buffer@@QAEHPADH@Z 0x005DC7C0-0x005DCA02 BYTE_EXACT
 // TRIED: THE HELPER SHAPE, spelled and refused. The image's scan is one
 //            helper INLINED TWICE - specialised on font slot 3, the '='
@@ -3518,13 +3495,13 @@ int Buffer::write_multi_font_raw_l(LPSTR text, int x_coord, int y_coord,
             next_slot = write_font_slot_;
             break;
         case '$':
-            // RECOVERY_LITERAL: v1 0x00696CA0 0x00696CA7 $SG43861 0x005DCAE0
+            // RECOVERY_LITERAL: v1 0x00696CA0 0x00696CA7 $SG43848 0x005DCAE0
             if (strncmp(stop, "$LINK<", 6) == 0) {
                 markup_pending_ = 1;
                 next_slot = 3;
                 if ((++link_count_) > 20) {
-                    // RECOVERY_LITERAL: v1 0x00696CA8 0x00696CB1 $SG43863 0x005DCAE0
-                    // RECOVERY_LITERAL: v1 0x00696CB4 0x00696CD6 $SG43864 0x005DCAE0
+                    // RECOVERY_LITERAL: v1 0x00696CA8 0x00696CB1 $SG43850 0x005DCAE0
+                    // RECOVERY_LITERAL: v1 0x00696CB4 0x00696CD6 $SG43851 0x005DCAE0
                     MessageBoxA(nullptr, "Maximum hypertext links exceeded!",
                                 "WARNING!", 0);
                 }
@@ -5116,11 +5093,11 @@ int __stdcall Buffer::load_tga(const char * a1, Palette * a2, int a3, int a4) {
         goto has_ext;
     }
     switch (Language) {
-// RECOVERY_LITERAL: v1 0x00696C58 0x00696C5D $SG44358 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C58 0x00696C5D $SG44345 0x005D7B40
         case 1: strcat(path, ".tgf"); break;
-// RECOVERY_LITERAL: v1 0x00696C60 0x00696C65 $SG44360 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C60 0x00696C65 $SG44347 0x005D7B40
         case 2: strcat(path, ".tgg"); break;
-// RECOVERY_LITERAL: v1 0x00696C68 0x00696C6D $SG44362 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C68 0x00696C6D $SG44349 0x005D7B40
         default: strcat(path, ".tga"); break;
     }
   has_ext:
@@ -6935,7 +6912,7 @@ char *Buffer::find_line_break_l(char * a1, int * a2, int a3) {
                 next_slot = field_514_;
                 break;
             case '$':
-// RECOVERY_LITERAL: v1 0x00696C90 0x00696C97 $SG45000 0x005DC410
+// RECOVERY_LITERAL: v1 0x00696C90 0x00696C97 $SG44987 0x005DC410
                 if (strncmp(cursor, "$LINK<", 6) == 0) {
                     markup_pending_ = 1;
                     next_slot = 3;
@@ -7503,11 +7480,11 @@ int __stdcall Buffer::load_bmp(const char * a1, Palette * a2, int a3, int a4) {
         goto has_ext;
     }
     switch (Language) {
-// RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG45199 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG45186 0x005D7CA0
         case 1: strcat(path, ".bmf"); break;
-// RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG45201 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG45188 0x005D7CA0
         case 2: strcat(path, ".bmg"); break;
-// RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG45203 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG45190 0x005D7CA0
         default: strcat(path, ".bmp"); break;
     }
   has_ext:
