@@ -159,7 +159,6 @@ void ReportIfDeclFnPad26();
 void ReportIfDeclFnPad27();
 void ReportIfDeclFnPad28();
 void ReportIfDeclFnPad29();
-void ReportIfDeclFnPad30();
 #include "interface_fonts.h"
 #include "reportif.h"
 #include "base.h"    // BaseCurrentCount bounds the report's fixed sort workspace
@@ -964,6 +963,30 @@ void ReportWin::on_redraw() {
     Buffer::restore_clip();
 }
 
+// The security report lists predefined designs first, followed by the
+// selected faction's designs. Only the second half depends on the faction.
+static inline int report_prototype_id(int row, int faction) {
+    return row < MaxVehProtoFactionNum ? row
+        : faction * MaxVehProtoFactionNum + row - MaxVehProtoFactionNum;
+}
+
+static inline int report_prototype_row(int id) {
+    int row = id % MaxVehProtoFactionNum;
+    if (id >= MaxVehProtoFactionNum) row += MaxVehProtoFactionNum;
+    return row;
+}
+
+// Range selection compares each candidate with the clicked design's
+// triad. The report buttons instead compare with the displayed filter.
+static inline bool matches_report_selection(int id, int clicked, int filter) {
+    return (filter < 3
+            && Chassis[VehPrototypes[id].chassis_id].triad
+                == Chassis[VehPrototypes[clicked].chassis_id].triad
+            && Weapon[VehPrototypes[id].weapon_id].offense_rating != 0)
+        || (filter == 3 && Weapon[VehPrototypes[id].weapon_id].offense_rating == 0)
+        || filter == 4;
+}
+
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00496E10 0x00497A30 0x00497A48 0x00496E8F
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00496E10 0x00497A48 0x00497A58 0x0049708B
 // ORIGINAL: 0x00496E10 ?on_left_click@ReportWin@@QAEXHH@Z 0x00496E10-0x00497A30
@@ -1156,16 +1179,9 @@ void ReportWin::on_left_click(int x, int y) {
             int proto_id = selected;  // [ebp+0Ch] (y's slot)
             if (HIBYTE(GetAsyncKeyState(VK_SHIFT))) {
                 if (!HIBYTE(GetAsyncKeyState(VK_CONTROL))) {
-                    for (int row = 0; row < 128; ++row) {
-                        const int id = row < 64 ? row
-                            : ReportIfGlobal.report_faction_id_ * 64 + row - 64;
-                        if ((ReportIfGlobal.field_1E244_ < 3
-                                && Chassis[VehPrototypes[id].chassis_id].triad
-                                    == Chassis[VehPrototypes[proto_id].chassis_id].triad
-                                && Weapon[VehPrototypes[id].weapon_id].offense_rating != 0)
-                            || (ReportIfGlobal.field_1E244_ == 3
-                                && Weapon[VehPrototypes[id].weapon_id].offense_rating == 0)
-                            || ReportIfGlobal.field_1E244_ == 4) {
+                    for (int row = 0; row < 2 * MaxVehProtoFactionNum; ++row) {
+                        const int id = report_prototype_id(row, ReportIfGlobal.report_faction_id_);
+                        if (matches_report_selection(id, proto_id, ReportIfGlobal.field_1E244_)) {
                             selected_prototypes_[row / 32] &= ~(1u << (row % 32));
                         }
                     }
@@ -1175,45 +1191,27 @@ void ReportWin::on_left_click(int x, int y) {
                     proto_id ^= report_selection_;
                     report_selection_ ^= proto_id;
                 }
-                int first = report_selection_ % 64;
-                if (report_selection_ >= 64) first += 64;
-                int last = proto_id % 64;  // [ebp+8] (x's slot)
-                if (proto_id >= 64) last += 64;
+                int first = report_prototype_row(report_selection_);
+                int last = report_prototype_row(proto_id);  // [ebp+8] (x's slot)
                 for (; first <= last; ++first) {
                     if (ReportIfGlobal.report_faction_id_ == ConsoleGlobal.faction_id_) {
-                        const int id = first < 64 ? first
-                            : ReportIfGlobal.report_faction_id_ * 64 + first - 64;
-                        if ((ReportIfGlobal.field_1E244_ < 3
-                                && Chassis[VehPrototypes[id].chassis_id].triad
-                                    == Chassis[VehPrototypes[proto_id].chassis_id].triad
-                                && Weapon[VehPrototypes[id].weapon_id].offense_rating != 0)
-                            || (ReportIfGlobal.field_1E244_ == 3
-                                && Weapon[VehPrototypes[id].weapon_id].offense_rating == 0)
-                            || ReportIfGlobal.field_1E244_ == 4) {
+                        const int id = report_prototype_id(first, ReportIfGlobal.report_faction_id_);
+                        if (matches_report_selection(id, proto_id, ReportIfGlobal.field_1E244_)) {
                             selected_prototypes_[first / 32] |= 1u << (first % 32);
                         }
                     }
                 }
             } else if (HIBYTE(GetAsyncKeyState(VK_CONTROL))) {
-                int row = proto_id % 64;
-                if (proto_id >= 64) row += 64;
+                int row = report_prototype_row(proto_id);
                 selected_prototypes_[row / 32] ^= 1u << (row % 32);
             } else {
-                for (int row = 0; row < 128; ++row) {
-                    const int id = row < 64 ? row
-                        : ReportIfGlobal.report_faction_id_ * 64 + row - 64;
-                    if ((ReportIfGlobal.field_1E244_ < 3
-                            && Chassis[VehPrototypes[id].chassis_id].triad
-                                == Chassis[VehPrototypes[proto_id].chassis_id].triad
-                            && Weapon[VehPrototypes[id].weapon_id].offense_rating != 0)
-                        || (ReportIfGlobal.field_1E244_ == 3
-                            && Weapon[VehPrototypes[id].weapon_id].offense_rating == 0)
-                        || ReportIfGlobal.field_1E244_ == 4) {
+                for (int row = 0; row < 2 * MaxVehProtoFactionNum; ++row) {
+                    const int id = report_prototype_id(row, ReportIfGlobal.report_faction_id_);
+                    if (matches_report_selection(id, proto_id, ReportIfGlobal.field_1E244_)) {
                         selected_prototypes_[row / 32] &= ~(1u << (row % 32));
                     }
                 }
-                row = proto_id % 64;
-                if (proto_id >= 64) row += 64;
+                row = report_prototype_row(proto_id);
                 selected_prototypes_[row / 32] |= 1u << (row % 32);
             }
             report_selection_ = selected;
@@ -6332,8 +6330,8 @@ void ReportIF::on_iface_button_clicked(int button) {
         int proto_id;
         switch (button) {
         case 0xCF8: {
-            for (row = 0; row < 128; ++row) {
-                proto_id = row < 64 ? row : report_faction_id_ * 64 + row - 64;
+            for (row = 0; row < 2 * MaxVehProtoFactionNum; ++row) {
+                proto_id = report_prototype_id(row, report_faction_id_);
                 if ((field_1E244_ < 3
                      && Chassis[VehPrototypes[proto_id].chassis_id].triad == field_1E244_
                      && Weapon[VehPrototypes[proto_id].weapon_id].offense_rating)
@@ -6359,8 +6357,8 @@ void ReportIF::on_iface_button_clicked(int button) {
             break;
         }
         case 0xCF7: {
-            for (row = 0; row < 128; ++row) {
-                proto_id = row < 64 ? row : report_faction_id_ * 64 + row - 64;
+            for (row = 0; row < 2 * MaxVehProtoFactionNum; ++row) {
+                proto_id = report_prototype_id(row, report_faction_id_);
                 if ((field_1E244_ < 3
                      && Chassis[VehPrototypes[proto_id].chassis_id].triad == field_1E244_
                      && Weapon[VehPrototypes[proto_id].weapon_id].offense_rating)
@@ -6384,8 +6382,8 @@ void ReportIF::on_iface_button_clicked(int button) {
             break;
         }
         case 0xCF6: {
-            for (row = 0; row < 128; ++row) {
-                proto_id = row < 64 ? row : report_faction_id_ * 64 + row - 64;
+            for (row = 0; row < 2 * MaxVehProtoFactionNum; ++row) {
+                proto_id = report_prototype_id(row, report_faction_id_);
                 if ((field_1E244_ < 3
                      && Chassis[VehPrototypes[proto_id].chassis_id].triad == field_1E244_
                      && Weapon[VehPrototypes[proto_id].weapon_id].offense_rating)
@@ -7884,8 +7882,8 @@ void ReportIF::draw_security() {
         } else {
             MainInterfaceGlobal.Buffer::set_text_color(0x99, -1, 1, 1);
         }
-        for (int row = 0; row < 128; ++row) {
-            int prototype_id = row < 64 ? row : report_faction_id_ * 64 + row - 64;
+        for (int row = 0; row < 2 * MaxVehProtoFactionNum; ++row) {
+            int prototype_id = report_prototype_id(row, report_faction_id_);
             if (!(VehPrototypes[prototype_id].flags & 1)) continue;
             if (filter < 3) {
                 if (Chassis[VehPrototypes[prototype_id].chassis_id].triad != filter) continue;
