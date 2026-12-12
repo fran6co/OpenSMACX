@@ -190,6 +190,27 @@ MEASURED inline unsigned int __cdecl scan_out_line_poly(int left, int right) {
     }
 }
 
+// The Mac implementation reads both extrema through PolygonVertices.
+// WORKAROUND(volatile): keep the comparison load separate so VC6 walks Y
+// in ecx and reloads the maximum at 0x006266D1 and 0x00626EC1. The minimum
+// still reloads from memory where the image copies the comparison register.
+static inline void find_polygon_bounds(const volatile Vert *vertices, int count,
+                                       int &minimum_y, int &maximum_y, int &minimum_vertex) {
+    minimum_y = 32767;
+    maximum_y = -32765;
+    for (int vertex = 0; vertex < count; ++vertex) {
+        const int y = vertices[vertex].y;
+        if (y < minimum_y) {
+            minimum_y = PolygonVertices[vertex].y;
+            minimum_vertex = vertex;
+        }
+        if (y > maximum_y) {
+            maximum_y = PolygonVertices[vertex].y;
+            PolygonBottomVertex = vertex;
+        }
+    }
+}
+
 // Geometry follows the original signed, non-overflowing arithmetic domain.
 // A nonempty polygon must have a Y below 32767 and a Y above -32765 for
 // the original extrema search to establish both indices. Outside that
@@ -212,27 +233,13 @@ int __cdecl polygon(Buffer *buffer, Vert *vertices, int count, int color) {
         // The image tests the clip rectangle's address before reading it.
         RECT *clip = &buffer->rect1_;
         if (clip != 0) {
-            int maximum_y = -32765;
-            int minimum_vertex;
             PolygonClipRight = clip->right - 1;
             PolygonClipLeft = clip->left;
             PolygonClipBottom.coordinate = clip->bottom - 1;
             PolygonClipTop.coordinate = clip->top;
-            int minimum_y = 32767;
             {
-                for (int vertex = 0; vertex < count; ++vertex) {
-                    if (vertices[vertex].y < minimum_y) {
-                        minimum_y = vertices[vertex].y;
-                        minimum_vertex = vertex;
-                    }
-                    // Parked (w1 r41-42): the image re-reads y here (0x006266D1), a cut load-CSE piece (BACKEND 75.13); what cuts it is not found.
-                    // PARKED (w2b r33, SP3 trace): no BACKEND 85 id tie; the y piece's ecx is a class-order
-                    // pick that follows this re-read (the pointer in edi, `lea` for `add ecx, 4`).
-                    if (vertices[vertex].y > maximum_y) {
-                        maximum_y = vertices[vertex].y;
-                        PolygonBottomVertex = vertex;
-                    }
-                }
+                int minimum_y, maximum_y, minimum_vertex;
+                find_polygon_bounds(vertices, count, minimum_y, maximum_y, minimum_vertex);
                 if (minimum_y < maximum_y) {
                     EdgeScanPoly backward;
                     EdgeScanPoly forward;
@@ -633,27 +640,13 @@ int __cdecl polygon_dest(Buffer *buffer, Vert *vertices, int count, unsigned cha
         // The image tests the clip rectangle's address before reading it.
         RECT *clip = &buffer->rect1_;
         if (clip != 0) {
-            int maximum_y = -32765;
-            int minimum_vertex;
             PolygonClipRight = clip->right - 1;
             PolygonClipLeft = clip->left;
             PolygonClipBottom.coordinate = clip->bottom - 1;
             PolygonClipTop.coordinate = clip->top;
-            int minimum_y = 32767;
             {
-                for (int vertex = 0; vertex < count; ++vertex) {
-                    if (vertices[vertex].y < minimum_y) {
-                        minimum_y = vertices[vertex].y;
-                        minimum_vertex = vertex;
-                    }
-                    // Parked (w1 r41-42): the image re-reads y here (0x00626EC1), a cut load-CSE piece (BACKEND 75.13); what cuts it is not found.
-                    // PARKED (w2b r33, SP3 trace): no BACKEND 85 id tie; the y piece's ecx is a class-order
-                    // pick that follows this re-read (the pointer in edi, `lea` for `add ecx, 4`).
-                    if (vertices[vertex].y > maximum_y) {
-                        maximum_y = vertices[vertex].y;
-                        PolygonBottomVertex = vertex;
-                    }
-                }
+                int minimum_y, maximum_y, minimum_vertex;
+                find_polygon_bounds(vertices, count, minimum_y, maximum_y, minimum_vertex);
                 if (minimum_y < maximum_y) {
                     EdgeScanPoly backward;
                     EdgeScanPoly forward;
