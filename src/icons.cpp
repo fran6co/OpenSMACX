@@ -20,38 +20,9 @@
 // correspondence does not prove a historical translation-unit filename.
 
 #include "stdafx.h"
-// WORKAROUND(decl): load_box_sprites 0x00453A70 symbol-counter tie (guide 2.5). Header H14 (43a874da9a,
-// 8 symbols in map.h) moved it 6 -> 37 rows; no count of IconsDeclFnPad (after it) can reach it. Whole-unit
-// fe sweep of this block (IconsDeclFnPad at 14): every fe-exact marker exact at 0 and 31-35, load_box_sprites
-// 6 rows at 32, 33 and 35 (37 at 0, 31, 34), so 33. Re-tune after header batches.
-// Re-tuned after DiploWin::set_offer_state removal: all others exact at 6-18, 21-26; so 26.
-// After the set_specialist/say_num header batch (w4 r78), with IconsDeclFnPad at 2: whole-unit fe sweep of
-// this block: load_vehicles 0x00454270, load_interface 0x00455610 and every fe-exact marker exact at 1-2, 4-8,
-// 10-21 and 23, so 23.
-// HEADER-PADS: function IconsHeaderPad
-void IconsHeaderPad0();
-void IconsHeaderPad1();
-void IconsHeaderPad2();
-void IconsHeaderPad3();
-void IconsHeaderPad4();
-void IconsHeaderPad5();
-void IconsHeaderPad6();
-void IconsHeaderPad7();
-void IconsHeaderPad8();
-void IconsHeaderPad9();
-void IconsHeaderPad10();
-void IconsHeaderPad11();
-void IconsHeaderPad12();
-void IconsHeaderPad13();
-void IconsHeaderPad14();
-void IconsHeaderPad15();
-void IconsHeaderPad16();
-void IconsHeaderPad17();
-void IconsHeaderPad18();
-void IconsHeaderPad19();
-void IconsHeaderPad20();
-void IconsHeaderPad21();
-void IconsHeaderPad22();
+
+typedef unsigned char VoxelRow[256];
+
 #include "buffer.h"
 #include "graphicwin.h"
 #include "filemap.h"
@@ -72,8 +43,6 @@ void IconsHeaderPad22();
 #include "win.h"
 #include <string.h>
 #include <stdlib.h>
-#include "stringstruct.h"
-#include "general.h"
 #include "caviar.h"
 #include "worldwin.h"
 #include "crt_random_inline.h"
@@ -116,89 +85,40 @@ void IconsHeaderPad22();
 #include <ctype.h> // yearmotize preserves the original signed-byte CRT arguments.
 #include <stddef.h>
 #include <mmsystem.h>
-#include "xpops.h"  // X_pop
-#include "popup.h"  // Existing POP2 owner interface.
 #include "ambience.h"  // load_music, the startup faction ambience owner.
 #include "interface_palette.h"
 #include "sound.h"
-#include "netmsg.h"
 #include "basepop.h"  // BasePopDefaultField322C
-#include "buffer.h"  // g_PCX_PARSE_TEMP_BUFFER1
-#include "graphicwin.h"  // opening window's Buffer base and virtual update
-#include "sprite.h"  // Sprite::extract
-#include "texture.h" // Terrain-sheet texture assets.
 #include "basewin.h"  // BaseWin::close
-#include "console.h"  // ConsoleGlobal, ConsoleStatusWin
 #include "designwin.h"  // DesignWin::close
 #include "fx.h"  // g_FX
 #include "filebox.h"
 #include "prefwin.h"  // ConsolePrefWin.init needs the complete owner declaration.
 #include "lock.h"
 #include "main.h"  // CommandLineText
-#include "mapwin.h" // draw_tile, mapwin_system_shutdown
-#include "log.h"  // log_set_state
-#include "random.h"  // random_reseed
 #include "battlewin.h"  // the standing battle window
-#include "datalink.h"  // DatalinkMain
 #include "messagewin.h"  // the standing MessageWin
 #include "multidebug.h"  // MultiDebug, the standing debug window
-#include "netdaemon.h"  // NetDaemonNet
 #include "halloffame.h"
 #include "interlude.h"
 #include "quaylewin.h"
 #include "statuswin.h"  // StatusWin::close
-#include "strings.h"  // StringTable
-#include "text.h"  // text_open/text_get/text_item, TextBufferGetPtr
-#include "time.h"  // stop_timers
-#include "tutwin.h"  // TutWinDesWindow, TutWinBaseWindow, TutWinIfaceWindow
 #include "wave.h"  // g_WAVE_GENERAL
-#include "worldwin.h"  // WorldClimateWorldWin
-#include "diplowin.h"  // DiploWin::exec, homed here out of the archive
-#include "diplopop.h"  // DiplomacyPopup
 #include "vector.h"  // free three-float operations
 #include "newtechwin.h"  // Existing technology-popup sprite assets.
-#include "infowin.h"  // Shared faction text/shadow colors.
 #include "maininterface.h"  // Shared chat foreground/shadow colors.
 #include "pushbutton.h"
 #include "flatbutton.h"
-#include "councwin.h"  // game_data transfers the live council window fields
 #include "alphasave.h"
 #include "netwin.h"
 #include "deletionlist.h"
 #include "gamma.h"
-#include "alpha.h"  // prefs_get
-#include "strings.h" // source-owned shared filename buffer
-#include "multiwin.h"  // MultiWindow.draw requires its complete owner declaration.
 #include "spritebox.h"
 #include "net_class.h"
 #include <cstring>
 #include "heap.h"  // StringAllocationHeap
-#include "general.h"  // mem_get
-#include "faction.h"  // Players, for get_he_she below
-#include "alpha.h"  // Labels, same body
-#include "game.h"  // PronounBuffer, same body
 #include "reportwin.h"  // ReportWinGlobal owns the original 0x00876478 window
-#include "console.h"  // ConsoleGlobal owns the cursor history read by draw_cursor.
-#include "worldwin.h"  // WorldClimateWorldWin, the caption-painter guard
-#include "font.h"      // FontDefault
-#include "alpha.h"     // Labels
-#include "strings.h"   // StringTable
-#include "faction.h"   // Players
-#include "game.h"      // PronounBuffer
-#include "sprite.h"    // Sprite - the surface sprite the unit wrappers draw
-#include "veh.h"       // Vehs - the deletion list walks its 0x34-stride records
-#include "lock.h"      // LockEnableMask - the deletion-record occupancy mask
-#include "log.h"       // log_say - both deletion paths report through it
-#include "fx.h"        // FX - play is defined in this wave
 #include "pulldown.h"   // PullDown - the menu handlers are defined in this wave
-#include "reportwin.h"  // ReportWin - on_redraw is defined in this wave
-#include "diplopop.h"   // DiploPop - on_redraw is defined in this wave
-#include "mapwin.h"    // MapWin + MainInterfaceGlobal (0x007AE820)
-#include "map.h"       // MapIsFlat / MapLongitudeBounds - the cursor wrap
-#include "maininterface.h"  // MainInterface::restore_back - DiploPop's opener
-#include "win.h"       // Win::window_proc, the default path of PrevWndFunc
-#include "console.h"   // ConsoleGlobal - net_not_my_turn hands the view back
-#include "netdaemon.h" // NetDaemonNet - the turn wait pumps its net_tasks
 
 extern int __cdecl game_data(FILE *file, int load_request);
 extern StringList MessageWinDeferredBaseMessages[MaxPlayerNum];
@@ -1170,10 +1090,10 @@ Sprite g_UNUSED_SPRITE_VAR83;  // 0x007ACC20
 // RECOVERY_OBJECT: v2 0x0077A5C8 0x0077AA6C ?g_BASEWIN_SPRITES@@3PAVSprite@@A 0x00450D90
 Sprite g_BASEWIN_SPRITES[27];
 
-// RECOVERY_LITERAL: v1 0x00685148 0x00685150 $SG69291 0x00455400
-// RECOVERY_LITERAL: v1 0x00685158 0x00685165 $SG69305 0x00455400
-// RECOVERY_LITERAL: v1 0x0068511C 0x00685127 $SG69235 0x00454FC0
-// RECOVERY_LITERAL: v1 0x00685138 0x00685145 $SG69275 0x00454FC0
+// RECOVERY_LITERAL: v1 0x00685148 0x00685150 $SG69248 0x00455400
+// RECOVERY_LITERAL: v1 0x00685158 0x00685165 $SG69262 0x00455400
+// RECOVERY_LITERAL: v1 0x0068511C 0x00685127 $SG69192 0x00454FC0
+// RECOVERY_LITERAL: v1 0x00685138 0x00685145 $SG69232 0x00454FC0
 // Equal filename contents retain separate original source-owned storage.
 // RECOVERY_OBJECT: v2 0x00685064 0x00685071 _InterfaceIconSheetName 0x004547E0
 static char InterfaceIconSheetName[] = "NEWICONS.PCX";
@@ -1195,55 +1115,7 @@ static char CursorIconSheetName[] = "NEWICONS.PCX";
 // ORIGINAL: 0x0044CC80 _$E19 0x0044CC80-0x0044CC97 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x6820b4 selects initializer0x44cc50..0x44cc77, registering exit0x44cc80..0x44cc97. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x78e978 bound to?FactionsArt@@3PAUFactionArt@@A.", "Original startup instruction evidence: [[\"0x44cc50\", \"push\", \"0x456010\"], [\"0x44cc55\", \"push\", \"0x455f10\"], [\"0x44cc5a\", \"push\", \"8\"], [\"0x44cc5c\", \"push\", \"0x65c\"], [\"0x44cc61\", \"push\", \"0x78e978\"], [\"0x44cc66\", \"call\", \"0x6457c2\"], [\"0x44cc6b\", \"push\", \"0x44cc80\"], [\"0x44cc70\", \"call\", \"0x645398\"], [\"0x44cc75\", \"pop\", \"ecx\"], [\"0x44cc76\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x44cc80\", \"push\", \"0x456010\"], [\"0x44cc85\", \"push\", \"8\"], [\"0x44cc87\", \"push\", \"0x65c\"], [\"0x44cc8c\", \"push\", \"0x78e978\"], [\"0x44cc91\", \"call\", \"0x6456e4\"], [\"0x44cc96\", \"ret\", \"\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Earlier complete build-iveupb5l physical src/faction.cpp COFF selects _$E21 via .CRT$XCU, registering _$E19. Startup relocation targets: [\"??1FactionArt@@QAE@XZ\", \"??0FactionArt@@QAE@XZ\", \"?FactionsArt@@3PAUFactionArt@@A\", \"??_L@YGXPAXIHP6EX0@Z1@Z\", \"_$E19\", \"_atexit\"]; exit targets: [\"??1FactionArt@@QAE@XZ\", \"?FactionsArt@@3PAUFactionArt@@A\", \"??_M@YGXPAXIHP6EX0@Z@Z\"]. Actual linked helper occurs once at CRT slot0x63f240; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned ?FactionsArt@@3PAUFactionArt@@A; preserve complete original identity and remaining restoration/structure obligations."}
 // symbol    _$E23
-#include "stdafx.h"
-#include "worldwin.h"
-#include "general.h"
-#include "crt_random_inline.h"
 
-#include "time.h"
-#include "win.h"
-#include "faction.h"
-#include "tutwin.h"
-#include "alpha.h"
-#include "base.h"
-#include "council.h"
-#include "path.h"
-#include "councwin.h"
-#include "popup.h"
-#include "dialogs.h"
-#include "text.h"
-#include "game.h"
-#include "map.h"
-#include "probe.h"
-#include "technology.h"
-#include "veh.h"
-#include "netmsg.h"  // NetMsgPrimary, which the diplomacy bodies pop through
-#include "netdaemon.h"  // NetDaemonNet, message_data - the net_* writers
-#include "log.h"  // log_say, which the net_* writers announce each move with
-#include "console.h"  // ConsoleGlobal, which net_energy refreshes
-#include "tutorial_script.h"
-#include "socialwin.h"
-#include "mapwin.h"
-#include "multiwin.h"
-#include "planwin.h"
-#include "alphamovie.h"
-#include "strings.h"
-#include "xpops.h"
-#include "diplopop.h"
-#include "diplowin.h"
-#include "infowin.h"
-#include "reportif.h"
-#include "random.h"
-#include "replaywin.h"
-#include "datalink.h"
-
-
-void __cdecl interlude(int id, char *filename, int arg3, int arg4);  // WORKAROUND(decl): unit-counter residue for load_interface
-void __cdecl base_kill(int base);  // WORKAROUND(decl): unit-counter residue for load_interface
-void __cdecl kill(int vehicle);  // WORKAROUND(decl): unit-counter residue for load_interface
-void __cdecl clear_bunglist(int faction);  // WORKAROUND(decl): unit-counter residue for load_interface
-void __cdecl veh_kill(int vehicle);  // WORKAROUND(decl): unit-counter residue for load_vehicles
-int __cdecl veh_find(int x, int y, int faction, int exclude);  // WORKAROUND(decl): unit-counter residue for load_vehicles
 static int diplo_add(int a, int b);
 static int diplo_sub(int a, int b);
 static int diplo_mul(int a, int b);
@@ -2184,8 +2056,6 @@ extern int DiploScratchFA98;  // Diplomacy producer storage defined below.
 // ORIGINAL: 0x0044E5D0 _$E519 0x0044E5D0-0x0044E5E4 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x00682288 selects init 0x0044E5A0-0x0044E5C4, registering fini 0x0044E5D0-0x0044E5E4; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x00787E08; array count 5, stride 0xC, constructor/destructor 0x00616BC0/0x00456100, vector helpers 0x006457C2/0x006456E4.", "Earlier observation in the retired donor/seed: Physical COFF startup and registered-cleanup relocations identify this source-owned object. The adjacent symbol fact identifies this operation in src/caviar_objects.cpp; the genuine global definition and its declared class lifetime generate the code, not an authored callback.", "Current helper names are compiler-output interpretations, not original debug symbols. These individual bindings do not establish full initialization order, allocation extents, linked retained selection or runtime acceptance."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_CAVIARDATA_VAR5; no callback body is authored."}
 // symbol    _$E608
-#include "stdafx.h"
-#include "caviar.h"
 
 // ===== MANAGED GLOBALS - real objects, homed to their domain =====
 // In the shipped image these live at fixed data addresses and are
@@ -2198,7 +2068,6 @@ extern int DiploScratchFA98;  // Diplomacy producer storage defined below.
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x68228c selects initializer 0x44e5f0-0x44e606, which registers exit 0x44e610-0x44e61a; full independent instruction decode establishes both exclusive ends.", "Both original operations use the source-bound global storage 0x787fb8; scalar Texture constructor/destructor at 0x00619650/0x00619660.", "Earlier observation in the retired donor/seed: Physical startup-root, registered-cleanup and global relocations identify this source-owned object in src/texture_objects.cpp. The adjacent symbol fact names the compiler-emitted operation. Out-of-line class methods supply construction and teardown; no handwritten lifecycle callback or fixed-address object is substituted.", "These compiler-local names interpret current emission, not original debug names. This mapping does not establish full global order, linked retained selection, strict reference agreement or runtime acceptance."], "reason": "Bind the original startup operation to the compiler-generated lifetime of genuine source-owned g_RADIUS1_TEXTURE; no synthetic body is authored."}
 // symbol    _$E615
 
-
 // ORIGINAL: 0x0044E610 _$E17 0x0044E610-0x0044E61A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x68228c selects initializer 0x44e5f0-0x44e606, which registers exit 0x44e610-0x44e61a; full independent instruction decode establishes both exclusive ends.", "Both original operations use the source-bound global storage 0x787fb8; scalar Texture constructor/destructor at 0x00619650/0x00619660.", "Earlier observation in the retired donor/seed: Physical startup-root, registered-cleanup and global relocations identify this source-owned object in src/texture_objects.cpp. The adjacent symbol fact names the compiler-emitted operation. Out-of-line class methods supply construction and teardown; no handwritten lifecycle callback or fixed-address object is substituted.", "These compiler-local names interpret current emission, not original debug names. This mapping does not establish full global order, linked retained selection, strict reference agreement or runtime acceptance."], "reason": "Bind the original teardown operation to the compiler-generated lifetime of genuine source-owned g_RADIUS1_TEXTURE; no synthetic body is authored."}
 // symbol    _$E613
@@ -2206,7 +2075,6 @@ extern int DiploScratchFA98;  // Diplomacy producer storage defined below.
 // ORIGINAL: 0x0044E620 _$E24 0x0044E620-0x0044E636 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x682290 selects initializer 0x44e620-0x44e636, which registers exit 0x44e640-0x44e64a; full independent instruction decode establishes both exclusive ends.", "Both original operations use the source-bound global storage 0x75b858; scalar Texture constructor/destructor at 0x00619650/0x00619660.", "Earlier observation in the retired donor/seed: Physical startup-root, registered-cleanup and global relocations identify this source-owned object in src/texture_objects.cpp. The adjacent symbol fact names the compiler-emitted operation. Out-of-line class methods supply construction and teardown; no handwritten lifecycle callback or fixed-address object is substituted.", "These compiler-local names interpret current emission, not original debug names. This mapping does not establish full global order, linked retained selection, strict reference agreement or runtime acceptance."], "reason": "Bind the original startup operation to the compiler-generated lifetime of genuine source-owned g_RADIUS2_TEXTURE; no synthetic body is authored."}
 // symbol    _$E620
-
 
 // ORIGINAL: 0x0044E640 _$E22 0x0044E640-0x0044E64A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x682290 selects initializer 0x44e620-0x44e636, which registers exit 0x44e640-0x44e64a; full independent instruction decode establishes both exclusive ends.", "Both original operations use the source-bound global storage 0x75b858; scalar Texture constructor/destructor at 0x00619650/0x00619660.", "Earlier observation in the retired donor/seed: Physical startup-root, registered-cleanup and global relocations identify this source-owned object in src/texture_objects.cpp. The adjacent symbol fact names the compiler-emitted operation. Out-of-line class methods supply construction and teardown; no handwritten lifecycle callback or fixed-address object is substituted.", "These compiler-local names interpret current emission, not original debug names. This mapping does not establish full global order, linked retained selection, strict reference agreement or runtime acceptance."], "reason": "Bind the original teardown operation to the compiler-generated lifetime of genuine source-owned g_RADIUS2_TEXTURE; no synthetic body is authored."}
@@ -2355,8 +2223,6 @@ extern int DiploScratchFA98;  // Diplomacy producer storage defined below.
 // ORIGINAL: 0x0044EB80 _$E112 0x0044EB80-0x0044EB8A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x6822d8 selects initializer 0x44eb60-0x44eb76, which registers exit 0x44eb80-0x44eb8a; full independent instruction decode establishes both exclusive ends.", "Both original operations use the source-bound global storage 0x78dd80; scalar Texture constructor/destructor at 0x00619650/0x00619660.", "Earlier observation in the retired donor/seed: Physical startup-root, registered-cleanup and global relocations identify this source-owned object in src/texture_objects.cpp. The adjacent symbol fact names the compiler-emitted operation. Out-of-line class methods supply construction and teardown; no handwritten lifecycle callback or fixed-address object is substituted.", "These compiler-local names interpret current emission, not original debug names. This mapping does not establish full global order, linked retained selection, strict reference agreement or runtime acceptance."], "reason": "Bind the original teardown operation to the compiler-generated lifetime of genuine source-owned g_RAINFALL_SINGLE_TILE_TEXTURE; no synthetic body is authored."}
 // symbol    _$E708
-#include "stdafx.h"
-#include "texture.h"
 
 // 0x00684730 - the 53-entry coast-mask table draw_coast's remap comes from
 // (stride 8, one row per corner code). Values above 1 select bytes at
@@ -2435,7 +2301,6 @@ float PrefWinGammaCorrection = 1.0f;
 // supplies those operations and unwind actions exactly once.
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // Superseded seed deleted; seed paths below are historical Git provenance.
-
 
 // CRT slot6820B4 selects44CC50: construct eight elements at78E978 with
 // stride65C, then register44CC80 to destroy that same vector at exit.
@@ -3043,7 +2908,6 @@ VOX_Vect VehGunMountOffset;    // 0x007AC1B0
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x006823E0 selects init 0x0044FCA0-0x0044FCC4, registering fini 0x0044FCD0-0x0044FCE4; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x007A7940; array count 8, stride 0x2C, Sprite constructor/destructor 0x005E37E0/0x00406850 and vector iterators 0x006457C2/0x006456E4.", "Earlier owner physical COFF selects _$E546 via .CRT$XCU and registers _$E544, with relocations naming ?g_UNUSED_SPRITES_VAR01@@3PAVSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITES_VAR01; no callback body is authored."}
 // symbol    _$E1040
 
-
 // ORIGINAL: 0x0044FCD0 _$E544 0x0044FCD0-0x0044FCE4 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x006823E0 selects init 0x0044FCA0-0x0044FCC4, registering fini 0x0044FCD0-0x0044FCE4; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x007A7940; array count 8, stride 0x2C, Sprite constructor/destructor 0x005E37E0/0x00406850 and vector iterators 0x006457C2/0x006456E4.", "Earlier owner physical COFF selects _$E546 via .CRT$XCU and registers _$E544, with relocations naming ?g_UNUSED_SPRITES_VAR01@@3PAVSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITES_VAR01; no callback body is authored."}
 // symbol    _$E1038
@@ -3564,7 +3428,6 @@ VOX_Vect VehGunMountOffset;    // 0x007AC1B0
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x006824E4 selects init 0x00450910-0x00450934, registering fini 0x00450940-0x00450954; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x007A68F0; array count 3, stride 0x2C, Sprite constructor/destructor 0x005E37E0/0x00406850 and vector iterators 0x006457C2/0x006456E4.", "Earlier owner physical COFF selects _$E871 via .CRT$XCU and registers _$E869, with relocations naming ?g_UNUSED_SPRITES_VAR02@@3PAVSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITES_VAR02; no callback body is authored."}
 // symbol    _$E1365
 
-
 // ORIGINAL: 0x00450940 _$E869 0x00450940-0x00450954 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x006824E4 selects init 0x00450910-0x00450934, registering fini 0x00450940-0x00450954; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x007A68F0; array count 3, stride 0x2C, Sprite constructor/destructor 0x005E37E0/0x00406850 and vector iterators 0x006457C2/0x006456E4.", "Earlier owner physical COFF selects _$E871 via .CRT$XCU and registers _$E869, with relocations naming ?g_UNUSED_SPRITES_VAR02@@3PAVSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITES_VAR02; no callback body is authored."}
 // symbol    _$E1363
@@ -3572,7 +3435,6 @@ VOX_Vect VehGunMountOffset;    // 0x007AC1B0
 // ORIGINAL: 0x00450960 _$E876 0x00450960-0x00450984 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x006824E8 selects init 0x00450960-0x00450984, registering fini 0x00450990-0x004509A4; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x00789A90; array count 3, stride 0x2C, Sprite constructor/destructor 0x005E37E0/0x00406850 and vector iterators 0x006457C2/0x006456E4.", "Earlier owner physical COFF selects _$E876 via .CRT$XCU and registers _$E874, with relocations naming ?g_UNUSED_SPRITES_VAR03@@3PAVSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITES_VAR03; no callback body is authored."}
 // symbol    _$E1370
-
 
 // ORIGINAL: 0x00450990 _$E874 0x00450990-0x004509A4 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x006824E8 selects init 0x00450960-0x00450984, registering fini 0x00450990-0x004509A4; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x00789A90; array count 3, stride 0x2C, Sprite constructor/destructor 0x005E37E0/0x00406850 and vector iterators 0x006457C2/0x006456E4.", "Earlier owner physical COFF selects _$E876 via .CRT$XCU and registers _$E874, with relocations naming ?g_UNUSED_SPRITES_VAR03@@3PAVSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITES_VAR03; no callback body is authored."}
@@ -3582,7 +3444,6 @@ VOX_Vect VehGunMountOffset;    // 0x007AC1B0
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x006824EC selects init 0x004509B0-0x004509D4, registering fini 0x004509E0-0x004509F4; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x00792160; array count 3, stride 0x2C, Sprite constructor/destructor 0x005E37E0/0x00406850 and vector iterators 0x006457C2/0x006456E4.", "Earlier owner physical COFF selects _$E881 via .CRT$XCU and registers _$E879, with relocations naming ?g_UNUSED_SPRITES_VAR04@@3PAVSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITES_VAR04; no callback body is authored."}
 // symbol    _$E1375
 
-
 // ORIGINAL: 0x004509E0 _$E879 0x004509E0-0x004509F4 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x006824EC selects init 0x004509B0-0x004509D4, registering fini 0x004509E0-0x004509F4; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x00792160; array count 3, stride 0x2C, Sprite constructor/destructor 0x005E37E0/0x00406850 and vector iterators 0x006457C2/0x006456E4.", "Earlier owner physical COFF selects _$E881 via .CRT$XCU and registers _$E879, with relocations naming ?g_UNUSED_SPRITES_VAR04@@3PAVSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITES_VAR04; no callback body is authored."}
 // symbol    _$E1373
@@ -3590,7 +3451,6 @@ VOX_Vect VehGunMountOffset;    // 0x007AC1B0
 // ORIGINAL: 0x00450A00 _$E886 0x00450A00-0x00450A24 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x006824F0 selects init 0x00450A00-0x00450A24, registering fini 0x00450A30-0x00450A44; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x0075B0C8; array count 3, stride 0x2C, Sprite constructor/destructor 0x005E37E0/0x00406850 and vector iterators 0x006457C2/0x006456E4.", "Earlier owner physical COFF selects _$E886 via .CRT$XCU and registers _$E884, with relocations naming ?g_UNUSED_SPRITES_VAR05@@3PAVSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITES_VAR05; no callback body is authored."}
 // symbol    _$E1380
-
 
 // ORIGINAL: 0x00450A30 _$E884 0x00450A30-0x00450A44 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x006824F0 selects init 0x00450A00-0x00450A24, registering fini 0x00450A30-0x00450A44; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x0075B0C8; array count 3, stride 0x2C, Sprite constructor/destructor 0x005E37E0/0x00406850 and vector iterators 0x006457C2/0x006456E4.", "Earlier owner physical COFF selects _$E886 via .CRT$XCU and registers _$E884, with relocations naming ?g_UNUSED_SPRITES_VAR05@@3PAVSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITES_VAR05; no callback body is authored."}
@@ -3600,7 +3460,6 @@ VOX_Vect VehGunMountOffset;    // 0x007AC1B0
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x006824F4 selects init 0x00450A50-0x00450A74, registering fini 0x00450A80-0x00450A94; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x0075B8C8; array count 3, stride 0x2C, Sprite constructor/destructor 0x005E37E0/0x00406850 and vector iterators 0x006457C2/0x006456E4.", "Earlier owner physical COFF selects _$E891 via .CRT$XCU and registers _$E889, with relocations naming ?g_UNUSED_SPRITES_VAR06@@3PAVSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITES_VAR06; no callback body is authored."}
 // symbol    _$E1385
 
-
 // ORIGINAL: 0x00450A80 _$E889 0x00450A80-0x00450A94 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x006824F4 selects init 0x00450A50-0x00450A74, registering fini 0x00450A80-0x00450A94; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x0075B8C8; array count 3, stride 0x2C, Sprite constructor/destructor 0x005E37E0/0x00406850 and vector iterators 0x006457C2/0x006456E4.", "Earlier owner physical COFF selects _$E891 via .CRT$XCU and registers _$E889, with relocations naming ?g_UNUSED_SPRITES_VAR06@@3PAVSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITES_VAR06; no callback body is authored."}
 // symbol    _$E1383
@@ -3608,7 +3467,6 @@ VOX_Vect VehGunMountOffset;    // 0x007AC1B0
 // ORIGINAL: 0x00450AA0 _$E896 0x00450AA0-0x00450AC4 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x006824F8 selects init 0x00450AA0-0x00450AC4, registering fini 0x00450AD0-0x00450AE4; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x00787ED0; array count 3, stride 0x2C, Sprite constructor/destructor 0x005E37E0/0x00406850 and vector iterators 0x006457C2/0x006456E4.", "Earlier owner physical COFF selects _$E896 via .CRT$XCU and registers _$E894, with relocations naming ?g_UNUSED_SPRITES_VAR07@@3PAVSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITES_VAR07; no callback body is authored."}
 // symbol    _$E1390
-
 
 // ORIGINAL: 0x00450AD0 _$E894 0x00450AD0-0x00450AE4 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x006824F8 selects init 0x00450AA0-0x00450AC4, registering fini 0x00450AD0-0x00450AE4; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x00787ED0; array count 3, stride 0x2C, Sprite constructor/destructor 0x005E37E0/0x00406850 and vector iterators 0x006457C2/0x006456E4.", "Earlier owner physical COFF selects _$E896 via .CRT$XCU and registers _$E894, with relocations naming ?g_UNUSED_SPRITES_VAR07@@3PAVSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITES_VAR07; no callback body is authored."}
@@ -3618,7 +3476,6 @@ VOX_Vect VehGunMountOffset;    // 0x007AC1B0
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x006824FC selects init 0x00450AF0-0x00450B14, registering fini 0x00450B20-0x00450B34; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x007ACE80; array count 3, stride 0x2C, Sprite constructor/destructor 0x005E37E0/0x00406850 and vector iterators 0x006457C2/0x006456E4.", "Earlier owner physical COFF selects _$E901 via .CRT$XCU and registers _$E899, with relocations naming ?g_UNUSED_SPRITES_VAR08@@3PAVSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITES_VAR08; no callback body is authored."}
 // symbol    _$E1395
 
-
 // ORIGINAL: 0x00450B20 _$E899 0x00450B20-0x00450B34 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x006824FC selects init 0x00450AF0-0x00450B14, registering fini 0x00450B20-0x00450B34; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x007ACE80; array count 3, stride 0x2C, Sprite constructor/destructor 0x005E37E0/0x00406850 and vector iterators 0x006457C2/0x006456E4.", "Earlier owner physical COFF selects _$E901 via .CRT$XCU and registers _$E899, with relocations naming ?g_UNUSED_SPRITES_VAR08@@3PAVSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITES_VAR08; no callback body is authored."}
 // symbol    _$E1393
@@ -3627,7 +3484,6 @@ VOX_Vect VehGunMountOffset;    // 0x007AC1B0
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x00682500 selects init 0x00450B40-0x00450B64, registering fini 0x00450B70-0x00450B84; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x007920A8; array count 3, stride 0x2C, Sprite constructor/destructor 0x005E37E0/0x00406850 and vector iterators 0x006457C2/0x006456E4.", "Earlier owner physical COFF selects _$E906 via .CRT$XCU and registers _$E904, with relocations naming ?g_UNUSED_SPRITES_VAR09@@3PAVSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITES_VAR09; no callback body is authored."}
 // symbol    _$E1400
 
-
 // ORIGINAL: 0x00450B70 _$E904 0x00450B70-0x00450B84 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x00682500 selects init 0x00450B40-0x00450B64, registering fini 0x00450B70-0x00450B84; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x007920A8; array count 3, stride 0x2C, Sprite constructor/destructor 0x005E37E0/0x00406850 and vector iterators 0x006457C2/0x006456E4.", "Earlier owner physical COFF selects _$E906 via .CRT$XCU and registers _$E904, with relocations naming ?g_UNUSED_SPRITES_VAR09@@3PAVSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITES_VAR09; no callback body is authored."}
 // symbol    _$E1398
@@ -3635,7 +3491,6 @@ VOX_Vect VehGunMountOffset;    // 0x007AC1B0
 // ORIGINAL: 0x00450B90 _$E911 0x00450B90-0x00450BB4 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x00682504 selects init 0x00450B90-0x00450BB4, registering fini 0x00450BC0-0x00450BD4; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x007ACF08; array count 3, stride 0x2C, Sprite constructor/destructor 0x005E37E0/0x00406850 and vector iterators 0x006457C2/0x006456E4.", "Earlier owner physical COFF selects _$E911 via .CRT$XCU and registers _$E909, with relocations naming ?g_UNUSED_SPRITES_VAR10@@3PAVSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITES_VAR10; no callback body is authored."}
 // symbol    _$E1405
-
 
 // ORIGINAL: 0x00450BC0 _$E909 0x00450BC0-0x00450BD4 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x00682504 selects init 0x00450B90-0x00450BB4, registering fini 0x00450BC0-0x00450BD4; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x007ACF08; array count 3, stride 0x2C, Sprite constructor/destructor 0x005E37E0/0x00406850 and vector iterators 0x006457C2/0x006456E4.", "Earlier owner physical COFF selects _$E911 via .CRT$XCU and registers _$E909, with relocations naming ?g_UNUSED_SPRITES_VAR10@@3PAVSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned g_UNUSED_SPRITES_VAR10; no callback body is authored."}
@@ -3716,7 +3571,6 @@ VOX_Vect VehGunMountOffset;    // 0x007AC1B0
 // ORIGINAL: 0x00450D90 _$E961 0x00450D90-0x00450DB4 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x0068252C selects init 0x00450D90-0x00450DB4, registering fini 0x00450DC0-0x00450DD4; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x0077A5C8; array count 27, stride 0x2C, Sprite constructor/destructor 0x005E37E0/0x00406850 and vector iterators 0x006457C2/0x006456E4.", "Earlier owner physical COFF selects _$E961 via .CRT$XCU and registers _$E959, with relocations naming ?g_BASEWIN_SPRITES@@3PAVSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned g_BASEWIN_SPRITES; no callback body is authored."}
 // symbol    _$E1455
-
 
 // ORIGINAL: 0x00450DC0 _$E959 0x00450DC0-0x00450DD4 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x0068252C selects init 0x00450D90-0x00450DB4, registering fini 0x00450DC0-0x00450DD4; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x0077A5C8; array count 27, stride 0x2C, Sprite constructor/destructor 0x005E37E0/0x00406850 and vector iterators 0x006457C2/0x006456E4.", "Earlier owner physical COFF selects _$E961 via .CRT$XCU and registers _$E959, with relocations naming ?g_BASEWIN_SPRITES@@3PAVSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned g_BASEWIN_SPRITES; no callback body is authored."}
@@ -4012,24 +3866,19 @@ void __cdecl load_voxels() {
     }
     // The original signed divide-by-24 advances its numerator by 24 per row.
     int num = 0;
-    // WORKAROUND(decl): two dead reads keep load_vehicles (0x00454270, later
-    // in this unit) exact; the stand-in loop below shifts a unit-wide count
-    // tie that it follows (one read or none: 2 rows there).
-    (void)num;
-    (void)num;
-    // WORKAROUND(type): 0x4519CD stores [color+row] (a user row pointer, not the
-    // strength-reduced subscript) and 0x4519E8 tests it signed (jl); the real
-    // row loop spelling is unknown.
-    for (unsigned char *p = VoxelRowColorTables[0];
-         (int)p < (int)VoxelRowColorTables[24]; p += 256, num += 24) {
+    VoxelRow *const end = VoxelRowColorTables + 24;
+    // WORKAROUND(type): 0x4519E8 compares row addresses with a signed jl.
+    for (VoxelRow *row = VoxelRowColorTables;
+         reinterpret_cast<intptr_t>(row) < reinterpret_cast<intptr_t>(end);
+         ++row, num += 24) {
         for (int color = 0; color < 256; ++color) {
-            p[color] = (unsigned char)(num / 24);
+            (*row)[color] = static_cast<unsigned char>(num / 24);
         }
     }
 }
 
 // RECOVERY_OBJECT: v2 0x007A81A0 0x007A99A0 ?VoxelRowColorTables@@3PAY0BAA@EA 0x00451030
-unsigned char VoxelRowColorTables[24][256];
+VoxelRow VoxelRowColorTables[24];
 
 // Preserve the palette loader's original string instances. The same PCX name
 // used by load_vehicles is a different original object at 0x0068504C.
@@ -4050,7 +3899,6 @@ void __cdecl load_palette() {
     g_PALETTE2 = g_PALETTE1;
     gamma.exec(&g_PALETTE1, PrefWinGammaCorrection, 1);
 }
-
 
 // RECOVERY_OBJECT: v2 0x006846F8 0x0068472D _TerrainCoastRemapSource 0x00451C50
 static const unsigned char TerrainCoastRemapSource[] = {
@@ -4077,7 +3925,7 @@ void __cdecl load_terrain() {
     unsigned char remap[256];
 
     TextureRasterKey = 9;
-    // RECOVERY_LITERAL: v1 0x00684FBC 0x00684FC8 $SG68813 0x00451C50
+    // RECOVERY_LITERAL: v1 0x00684FBC 0x00684FC8 $SG68772 0x00451C50
     g_PCX_PARSE_TEMP_BUFFER1.load_pcx("TEXTURE.PCX", 0, 10, 236);
     scratch.init(28, 28, 0, 0);
     g_RADIUS1_TEXTURE.extract(&g_PCX_PARSE_TEMP_BUFFER1, 1, 571, 56, 56, 0);
@@ -4168,7 +4016,7 @@ void __cdecl load_terrain() {
         }
     }
 
-    // RECOVERY_LITERAL: v1 0x00684FC8 0x00684FD5 $SG68898 0x00451C50
+    // RECOVERY_LITERAL: v1 0x00684FC8 0x00684FD5 $SG68857 0x00451C50
     g_PCX_PARSE_TEMP_BUFFER1.load_pcx("RAINFALL.PCX", 0, 10, 236);
     sub_450ed0(&g_RAINFALL_DOUBLE_TILE_SPRITES[0], 1, 52, 100, 100);
     remapped[0].extract(&g_PCX_PARSE_TEMP_BUFFER1, 265, 2, 333, 113, 56, 0);
@@ -4202,7 +4050,7 @@ void __cdecl load_terrain() {
     remapped[0].draw(&scratch, remapped[0].transparent_index(), 0, 0, remap);
     g_RAINFALL_SINGLE_TILE_TEXTURE.extract(&scratch, 0, 0, 60, 60, 0);
 
-    // RECOVERY_LITERAL: v1 0x00684FD8 0x00684FE1 $SG68923 0x00451C50
+    // RECOVERY_LITERAL: v1 0x00684FD8 0x00684FE1 $SG68882 0x00451C50
     g_PCX_PARSE_TEMP_BUFFER1.load_pcx("glow.pcx", 0, 0, 256);
     sub_450e30(&g_GLOW_SPRITES[0], 1, 1);
     sub_450e30(&g_GLOW_SPRITES[1], 102, 1);
@@ -4232,7 +4080,7 @@ void __cdecl load_terrain() {
     sub_450e30(&g_FOSSIL_FIELD_RIDGE_SPRITES[4], 329, 84);
     sub_450e30(&g_FOSSIL_FIELD_RIDGE_SPRITES[3], 430, 84);
     sub_450e30(&g_FOSSIL_FIELD_RIDGE_SPRITES[2], 531, 84);
-    // RECOVERY_LITERAL: v1 0x00684FF4 0x00684FFD $SG68924 0x00451C50
+    // RECOVERY_LITERAL: v1 0x00684FF4 0x00684FFD $SG68883 0x00451C50
     g_PCX_PARSE_TEMP_BUFFER1.load_pcx("TER1.PCX", 0, 10, 236);
     scratch.init(100, 62, 0, 0);
     for (n = 0, x = 1; n < 3; ++n, x += 101) {
@@ -4287,55 +4135,6 @@ void __cdecl load_terrain() {
 
 // RECOVERY_OBJECT: v2 0x00787E54 0x00787E60 ?TerrainCoastPalette@@3PAEA 0x00451C50
 unsigned char TerrainCoastPalette[12];
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 // ORIGINAL: 0x00453710 ?load_faction_art@@YAXH@Z 0x00453710-0x00453A17 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["historical retired seed src/unrecovered/00453710.cpp", "recovery/tasks/ambience-faction-art-owner-oct5.json", "pinned complete original spans; fresh native owner compilation and actual-source behavior controls"], "reason": "Complete semantic recovery through genuine source-owned members, globals and lifetime operations; retain original defects and historical obligations. Current byte restoration remains unfinished."}
@@ -4441,15 +4240,13 @@ void __cdecl load_bases() {
     }
 }
 
-
-
 // ORIGINAL: 0x00453A70 ?load_box_sprites@@YAXXZ 0x00453A70-0x00453F6F BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Earlier observation in the retired donor/seed: Original453A70..453F6F and retained src/recovered/units/00453a70.cpp. Original455E35 calls this body from load_interface; that caller remains a separate unfinished startup dependency.", "Original453B43..453D4A advances three columns over seventeen rows, with 0x28-byte records and 0x588-byte mask buffers. Eight sprite pointers precede each current-mask get_pixel call; transparent masks publish null before close, and color7 follows either branch.", "Original453A82 loads interface.pcx. The complete body also extracts leading icons, popup edges/middle, tech arrows and six column-major new-tech icons, then closes the shared source canvas. Ignored return values remain ignored as in the original."], "reason": "The interface asset loader owns publication of 51 mutable shared panel-style records and populates existing Sprite/Buffer assets. Genuine member receivers replace the seed transcription's lost extraction and pixel-test receivers."}
 void __cdecl load_box_sprites() {
     Buffer &canvas = g_PCX_PARSE_TEMP_BUFFER1;
     // Original ignores failure and continues the full publication sequence.
     // Original 0x453A82 names this 14-byte NUL-terminated literal.
-    // RECOVERY_LITERAL: v1 0x00685014 0x00685022 $SG68990 0x00453A70
+    // RECOVERY_LITERAL: v1 0x00685014 0x00685022 $SG68949 0x00453A70
     canvas.load_pcx("interface.pcx", 0, 10, 236);
     extract_interface_box_sprite(g_IFACE_LOCK_SPRITES[0], 247, 71, 15, 19);
     extract_interface_box_sprite(g_IFACE_LOCK_SPRITES[1], 263, 71, 15, 19);
@@ -4538,57 +4335,6 @@ void __cdecl load_box_sprites() {
 // RECOVERY_OBJECT: v2 0x0078D528 0x0078DD20 ?InterfaceBoxStyles@@3PAUBoxSpriteParams@@A 0x00453A70
 BoxSpriteParams InterfaceBoxStyles[51];
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-// WORKAROUND(decl): counter alignment for load_vehicles 0x00454270 (count canary, guide 2.5, 3.6). After
-// header batches H1-H4 (e3964f871c), fe sweep of 0..63 prototypes here: load_vehicles exact at 22-23 only,
-// load_box_sprites 0x00453A70 keeps its 6 rows (a top-of-unit block gives 37 at 3-29) and load_interface
-// 0x00455610 its 5 (exact at 1-5 and 21; with 22 here, 43-47 prototypes before its marker also give it),
-// no other marker moves; pads right before load_vehicles never give it. So 22. After header batches H5-H6
-// (8105bd4f63), whole-unit fe sweep: load_vehicles exact at 18 only (load_interface 5 rows there, as at 22;
-// it is exact at 0, 16 and 60-63 where load_vehicles has 2), so 18. Re-tune after header batches.
-// After header H7 (1caa85171b), whole-unit fe sweep: load_vehicles exact at 0-14, 28-34, 48-52 and 57-63 with every
-// fe-exact marker kept; load_interface 0x00455610 also exact at 62 only (5-10 rows elsewhere), so 62.
-// After header H8 (24288565af), whole-unit fe sweep: load_interface 0x00455610 exact at 56 only (with every
-// fe-exact marker kept), so 56.
-// After header H9 (184da4804b), whole-unit fe sweep: load_interface 0x00455610 exact at 52 only (5-10 rows
-// elsewhere; load_vehicles exact there), so 52.
-// After header H10 (e154b5a33c), whole-unit fe sweep: load_interface 0x00455610 exact at 45 only (5-10 rows
-// elsewhere; every fe-exact marker kept there), so 45.
-// After header H11 (fe9d322807), whole-unit fe sweep: load_interface 0x00455610 exact at 42 only (5-10 rows
-// elsewhere; every fe-exact marker kept there), so 42.
-// After header H12 (74c245c22c), whole-unit fe sweep: load_vehicles 0x00454270 and load_interface 0x00455610 both
-// exact at 0 only (load_vehicles at 0-11, 29-35, 49-53 and 58-63; load_interface at 0 and 44-48; every fe-exact
-// marker kept), so 0 (empty block).
-// After load_palette dropped its gamma_percent local (round 37), whole-unit fe sweep: every claimed marker
-// exact at 1 only (load_interface 0x00455610 5-10 rows elsewhere), so 1.
-// After the header batch 28fe4fe002 (canary re-tune), whole-unit fe sweep of this block: every fe-exact marker,
-// load_interface 0x00455610 and load_vehicles 0x00454270 included, exact at 0-8 and 62-63; so 8.
-// After 1c8dc191ac (map.h), whole-unit fe sweep of this block: every fe-exact marker, load_interface 0x00455610
-// and load_vehicles 0x00454270 included, exact at 0-4 and 58-63; so 4.
-// After the set_specialist/say_num header batch (w4 r78), whole-unit fe sweep of this block: load_interface
-// 0x00455610 exact at 0-2, 21-25, 27-32, 40-52 and 54-63 (5-10 rows elsewhere), so 2; then the top block.
-// HEADER-PADS: function IconsDeclFnPad
-
-void IconsDeclFnPad0();
-void IconsDeclFnPad1();
 // ORIGINAL: 0x00453F70 ?load_flags@@YAXXZ 0x00453F70-0x00454261;0x0065513A-0x0065515A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason":"Recover the complete faction flag sprite loader with real local lifetimes and shared palette/asset owners.","evidence":["Original453F70..454261 and unwind65513A..65515A construct fourteen local Sprites and destroy successful constructions in reverse. UNITS extracts seven pairs at y700/731; FLAGS extracts the same locals at y1/32, with repeated recolors before each extraction.","Every faction receives fourteen copies from UNITS, each followed by foreground then shadow recoloring. FLAGS replaces only factions whose live Players.rule_flags contains RFLAG_ALIEN; no expansion-aware extra guard. Color entries are reloaded after the preceding service call.","The shared PCX buffer closes once on ordinary completion, not during local Sprite exception cleanup. All service return values are ignored. Existing empty placeholder and obsolete image-string aliases are replaced; separate original-only callers and asset startup remain unfinished."]}
 
@@ -4601,7 +4347,7 @@ static const char FlagUnitSheet[] = "UNITS.PCX";
 static const char VehicleUnitSheet[] = "UNITS.PCX";
 
 void __cdecl load_flags() {
-    // RECOVERY_LITERAL: v1 0x00685030 0x0068503A $SG69050 0x00453F70
+    // RECOVERY_LITERAL: v1 0x00685030 0x0068503A $SG69007 0x00453F70
     Sprite source[7][2];
     Buffer &sheet = g_PCX_PARSE_TEMP_BUFFER1;
     sheet.load_pcx(FlagUnitSheet, 0, 10, 236);
@@ -4646,14 +4392,12 @@ void __cdecl load_flags() {
     sheet.close();
 }
 
-
-
 // ORIGINAL: 0x00454270 ?load_vehicles@@YAXXZ 0x00454270-0x004547DB;0x0065515A-0x00655182 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original454270..4547DB plus unwind65515A..655182 constructs Sprite[2] then a singleton, and destroys them in reverse including partial unwind. All are real even though apparently unused; the shared PCX buffer is not a local lifetime.", "XI is9x16 sprites, XF is4 pairs of8 with receiver indices16*row+column and +8, not seed pointer+0x98. Original CRT construction/destruction independently bounds each Sprite bank. Four sheets perform244 extracts,74 Buffer recolors and37354 pixel queries before load_flags.", "Original palette loop only updates faction0, publishing each of four get_pixel results immediately into distinct eight-color owners. Two UNITS.PCX strings have distinct original storage685024 and685058; named constant arrays preserve the identities without old-image access or forced literal pooling.", "UNITS rows populate chassis9..18 with1,7 or3 variants; marker defaults and repeated get_pixel calls follow original order. The vertical marker scan uses sourceX-2/-1, not seed sourceY. Final chassis0..8 marker-Y stores target slot1 at4546CC while X uses slot0; no normalization or omitted ignored probes.", "load_flags is called after all marker scans; it closes the shared buffer once, followed by two further closes here. Service errors are ignored as in the original and exceptions only destroy locals. Existing unfinished loader/callee/runtime work remains separate; no byte claim or whole asset-startup acceptance."], "reason": "Recover the complete vehicle asset loader through genuine Sprite banks, chassis marker fields and shared palette owners."}
 void __cdecl load_vehicles() {
-    // RECOVERY_LITERAL: v1 0x0068503C 0x00685043 $SG69074 0x00454270
-    // RECOVERY_LITERAL: v1 0x00685044 0x0068504B $SG69092 0x00454270
-    // RECOVERY_LITERAL: v1 0x0068504C 0x00685058 $SG69099 0x00454270
+    // RECOVERY_LITERAL: v1 0x0068503C 0x00685043 $SG69031 0x00454270
+    // RECOVERY_LITERAL: v1 0x00685044 0x0068504B $SG69049 0x00454270
+    // RECOVERY_LITERAL: v1 0x0068504C 0x00685058 $SG69056 0x00454270
     // These apparently unused objects are real original lifetimes: two array
     // elements first, then a separate Sprite; exception cleanup reverses this.
     Sprite scratch[2];
@@ -4790,10 +4534,6 @@ void __cdecl load_vehicles() {
     // On exceptions there is no compensating close of the shared Buffer.
 }
 
-
-
-
-
 // ORIGINAL: 0x004547E0 ?load_icons@@YAXXZ 0x004547E0-0x00454D0C BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Earlier observation in the retired donor/seed: Full original4547E0..454D0C and retained seed src/recovered/units/004547e0.cpp establish the single no-argument loader, three sheet loads, recolor pairs before every extraction, all receivers/rectangles and unconditional terminal close.", "All service results are ignored. Original454B04 resets the arrow-column coordinate to104 before filler extraction. Menu and checkbox receivers belong to existing arrays, including checkbox element1 rather than separate75AF94 storage.", "Original per-asset CRT constructors/teardowns independently establish element counts and44-byte stride. Existing load_sprites startup and raw caption-icon publisher are separate unfinished ownership dependencies, not proof supplied by this binding."], "reason": "Complete original icon-sheet loader uses the existing shared PCX Buffer and thirteen existing Sprite groups. Recover ordinary C++ object/array accesses without original-address aliases or replacement assets."}
 void __cdecl load_icons() {
@@ -4837,7 +4577,7 @@ void __cdecl load_icons() {
     buffer.load_pcx(IconWreckSheetName, 0, 10, 236);
     sub_450ed0(&g_RED_ALIEN_HEAD_ICON_SPRITE, 768, 148, 28, 42);
 
-    // RECOVERY_LITERAL: v1 0x00685084 0x0068508E $SG69182 0x004547E0
+    // RECOVERY_LITERAL: v1 0x00685084 0x0068508E $SG69139 0x004547E0
     buffer.load_pcx("ICONS.PCX", 0, 10, 236);
     sub_450de0(&g_ICON_TILE_SQUARE_SPRITE, 1, 1);
 
@@ -4885,19 +4625,6 @@ void __cdecl load_icons() {
     // loads and extractions. Close occurs only after all 86 extraction attempts.
     buffer.close();
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 // ORIGINAL: 0x00454D10 ?load_misc@@YAXXZ 0x00454D10-0x00454FB6 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Earlier observation in the retired donor/seed: historical seed:src/recovered/units/00454d10.cpp", "task:asset-startup-loader-owner", "Native229 init receivers:89 tech,70 facility,64 project and6 battle Sprites;44-byte element stride; facility34..64 x prefix and >64 index-31; native files/dimensions/order. Existing Sprite storage is constructed in this owner, not original-address aliases."], "reason": "Recover the complete asset loader through source-owned C++ objects, arrays and normal lifecycle while retaining original mappings and historical findings; no asset/runtime acceptance claimed."}
@@ -4973,17 +4700,6 @@ void __cdecl load_misc() {
     g_BATTLE_SEALURK_SPRITE.iWidth_ = 0x60;
     g_BATTLE_SEALURK_SPRITE.iHeight_ = 0x73;
 }
-
-
-
-
-
-
-
-
-
-
-
 
 // ORIGINAL: 0x00454FC0 ?load_cursors@@YAXXZ 0x00454FC0-0x004553F3 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x00454FC0-0x004553F3 complete body; 0x00454FC6 reads DirectDraw state and skips on nonnull.", "image:0x00455006-0x00455049 scans 32 samples in each axis, including vertical row32; 0x00455099-0x0045509F publishes the last marker only after extraction.", "image:0x0045512E and 0x004551FB advance human receiver by four Sprite objects for the second variant. Original initializer/destructor loops at 0x0044F420-0x0044F693 independently establish citizen array extents.", "image:0x0068511C,0x00685128,0x00685138 contain independently inspected bounded filename strings CURSOR.PCX, NEWICONS.PCX and ALIENCIT.PCX."], "reason": "Populate genuine cursor and citizen Sprite arrays from the three asset sheets, preserving hotspot scanning, extraction order and original mode/failure behavior."}
@@ -5062,15 +4778,6 @@ void __cdecl load_cursors() {
     }
     g_PCX_PARSE_TEMP_BUFFER1.close();
 }
-
-
-
-
-
-
-
-
-
 
 // ORIGINAL: 0x00455400 ?load_cycling@@YAXXZ 0x00455400-0x004554C0 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["45540F guards both sections; 455432..45546B read three cycle arguments and call Palette init/start in order; 45547C..4554B9 accept ASCII-digit-led ocean lines with an eighty-entry bound and one trailing read. The retained seed and exact startup table remain available."], "reason": "The original ordered configuration loader owns palette cycle setup and writes the shared eighty-entry ocean shade table consumed by terrain generation."}
@@ -5184,7 +4891,6 @@ int InterfaceDefaultMetric;             // 0x0076DC8C
 int InterfaceTopLeftMetric;             // 0x0078DD7C
 // RECOVERY_OBJECT: v1 0x0078A30C ?InterfaceMidRightMetric@@3HA
 int InterfaceMidRightMetric;            // 0x0078A30C
-
 
 // ORIGINAL: 0x00455610 ?load_interface@@YAXH@Z 0x00455610-0x00455E41 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/unrecovered/00455610.cpp: retained original spans and seed history", "source:recovery/tasks/popup-font-configuration-owner-closure.json: coordinator-authorized ownership scope", "manual: independent frozen C++ review of original callback, font style order, palette, geometry and sprite assignments", "compiler:build/recovery/popup-font-physical-emission.json;build/recovery/interface-producer-physical.json: actual emitted symbols in both historical flag sets"], "reason": "Original-backed real font/default producer and consumer closure through source-owned storage and C++ classes; preserves seed extents and historical matching obligations without granting a new claim."}
@@ -5433,109 +5139,9 @@ FactionArt::FactionArt() {}
 // RECOVERY_BINDING: v1 {"evidence": ["Earlier observation in the retired donor/seed: Retained seed src/recovered/units/00456010.cpp supplies the original identity and both main/cleanup spans; complete original audit confirms the same member groups and their forward/reverse order.", "Original constructor455F10 and destructor456010 cover24 base Sprites,2 council logos,six individual Sprites,3 small report logos,2 report logos; current FactionArt declaration owns those objects with0x65C total extent.", "Original CRT6820B4 selects44CC50, which constructs8 elements at78E978 and registers44CC80 for reverse teardown. The compiled lifecycle is observed, but this binding is not a byte, exception-equivalence or linked-startup claim."], "reason": "Original FactionArt member construction/destruction has no additional application statements. Genuine C++ members own normal and partial-construction cleanup; the empty user body is not an unfinished placeholder."}
 FactionArt::~FactionArt() {}
 
-
-
 // ORIGINAL: 0x00456100 ??1CaviarData@@QAE@XZ 0x00456100-0x00456105 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original destructor span and its direct close target.", "Original model arrays and renderer embedding EH cleanup distinguish loaded-model and instance lifetimes.", "Fresh VC6 observations under both configured flag sets identify this natural emission host and preserve normal versus EH call targets."], "reason": "Genuine header-defined destructor in src/caviar.h; this translation unit naturally emits the original five-byte cleanup tail through real object lifetime use, without synthetic calls or forced exports."}
 // body      src/caviar.h
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 // Shared UI aggregate used by apopup.cpp, asave.cpp and newtechwin.cpp; its
 // pointer targets are the interface sprites and middle Buffer homed above. The

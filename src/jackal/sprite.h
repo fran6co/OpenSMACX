@@ -27,6 +27,8 @@ class RadioButton;  // controls may draw their selected-state sprites
 
 class Heap;
 
+const uint32_t TexHeapAlignment = 0x10000u;
+
 // One arena split into 64-KiB-bounded borrowed Heap regions. Native635050
 // allocates the pointer table separately; +8 is not a payload cursor.
 struct TexHeap {
@@ -51,7 +53,7 @@ struct TexHeap {
     void *get_tex_mem(int size);
     void shutdown();
  private:
-    void release_allocations();
+    void release_allocations(bool reset_sizes);
 };
 
 static_assert(sizeof(TexHeap) == 0x10, "Original sheet heap footprint");
@@ -415,13 +417,6 @@ extern Sprite g_IFACE_STD_POPUPS_BOT_RIGHT_SPRITE;
 // the counter in .bss at 0x009B6618 - zero at load - so the tree owns it as
 // a real zero-initialised global (sprite.cpp) rather than a raw address.
 extern int SpriteMemoryUsed;
-
-// Sprite allocations come from the executable's CRT, so they must be released
-// through its free rather than this module's. Tests outside the hybrid process
-// rebind this.
-typedef void *func_sprite_free(void *);
-
-
 
 // Uniform scaling ratio, temporarily substituted by the wider draw overloads.
 // These are not independent horizontal/vertical origins: both axes use N / D.

@@ -10,7 +10,7 @@
 
 // Heap metadata borrows the arena. Freeing its storage ends that lifetime;
 // invoking Heap::~Heap here would incorrectly free each interior region.
-inline void TexHeap::release_allocations() {
+inline void TexHeap::release_allocations(bool reset_sizes) {
     if (base_ != 0) {
         free(base_);
         base_ = 0;
@@ -27,7 +27,7 @@ inline void TexHeap::release_allocations() {
             }
         }
         // The clear is spelled in both arms (r38). Inlined, one clear after the
-        // test leaves configure's in-loop shutdown() site with a register zero
+        // test leaves configure's in-loop failure path with a register zero
         // for blocks_ (BACKEND 75.8); the arm stores cross-jump into the image's
         // single store, and the out-of-line copies are unchanged.
         if (blocks_ != 0) {
@@ -37,7 +37,12 @@ inline void TexHeap::release_allocations() {
             blocks_ = 0;
         }
     }
-
+    if (reset_sizes) {
+        // WORKAROUND(volatile): keep both clears before the register pops
+        // at 0x635322. VC6 still shares a register zero for the two stores.
+        static_cast<volatile uint32_t &>(count_) = 0;
+        capacity_ = 0;
+    }
 }
 
 // ORIGINAL: 0x00634FB0 ??0TexHeap@@QAE@XZ 0x00634FB0-0x00634FC0 BYTE_EXACT
@@ -73,26 +78,21 @@ TexHeap *TexHeap::initialize(int count) {
 
 
 void TexHeap::shutdown() {
-    release_allocations();
-    // WORKAROUND(volatile): configure's in-loop shutdown() site (0x635314) places the
-    // count_/capacity_ stores before the pops as the image does (configure 5 -> 4 fe rows,
-    // shutdown and the unit's other 4 exact unchanged). The remaining rows are the
-    // known const 0#3 register zero (xor eax) instead of the image's immediates.
-    static_cast<volatile uint32_t &>(count_) = 0;
-    capacity_ = 0;
+    release_allocations(true);
 }
 
-// PARKED (w1 r58): the in-loop shutdown() site (out of line at 0x6352B1) ends in a join block with count_/capacity_ = 0; the image stores two immediates, ours forms a scratch zero (`xor eax,eax`, MATCHING_GUIDE Z1/Z2); explicit stores, chained assignment, a Heap* local, single-clear release and `!p` tests are neutral or worse.
 // ORIGINAL: 0x00635050 ?UNK2@TexHeap@@QAEHH@Z 0x00635050-0x00635370
 // RECOVERY_BINDING: v1 {"evidence": ["task:texheap-owner", "Native634FB0fourwordinitialization;634FC0ignores635050statusandreturnsthis;635050arena/table/20byteHeapallocations;635370/6353C0/634FE0sharedmemberconsumers.", "historical source:src/unrecovered/00635050.cpp"], "reason": "Recover source-owned typed arena and Heap-pointer table, genuine constructor and borrowed-region Heap lifetimes; initializer returns the native receiver. Preserve allocation order and native omissions, without invented global ownership."}
 // symbol    ?configure@TexHeap@@QAEHH@Z
 // TRIED: MISMATCH #3 mov/push - the four-register prologue (ebx/ebp/esi/edi) the original uses for this heavily-inlined free/loop/alloc body is not reproduced by writing the four inlined cleanup sites as a shared macro; register pressure differs from the start.
 int TexHeap::configure(int count) {
-    release_allocations();
+    // Reconfiguration replaces both sizes immediately. A failure to allocate
+    // the arena or the table retains those new sizes.
+    release_allocations(false);
     count_ = count;
     // The same 32-bit count plus one feeds both allocations (0x6350B4).
     const uint32_t slots = count + 1u;
-    capacity_ = slots << 16;
+    capacity_ = slots * TexHeapAlignment;
     base_ = static_cast<unsigned char *>(mem_get(capacity_));
     if (base_ == 0) {
         return 4;
@@ -107,15 +107,12 @@ int TexHeap::configure(int count) {
     }
     blocks_[0] = static_cast<Heap *>(mem_get(sizeof(Heap)));
     if (blocks_[0] == 0) {
-        // WORKAROUND(inline): with descriptor construction VC6 leaves a
-        // shutdown call here. The image expands the cleanup at 0x635126.
-        release_allocations();
-        count_ = 0;
-        capacity_ = 0;
+        release_allocations(true);
         return 4;
     }
     // Actual address alignment, not an executable address or self offset.
-    uintptr_t cursor = (reinterpret_cast<uintptr_t>(base_) & 0xffff0000) + 0x10000;
+    uintptr_t cursor = (reinterpret_cast<uintptr_t>(base_) & ~(TexHeapAlignment - 1))
+                     + TexHeapAlignment;
     new (blocks_[0]) Heap(*this, 0);
     blocks_[0]->err_flags_ = 1;
     blocks_[0]->base_ = base_;
@@ -125,21 +122,21 @@ int TexHeap::configure(int count) {
     for (int index = 1; index < count; ++index) {
         blocks_[index] = static_cast<Heap *>(mem_get(sizeof(Heap)));
         if (blocks_[index] == 0) {
-            shutdown();
+            release_allocations(true);
             return 4;
         }
         new (blocks_[index]) Heap(*this, index);
         blocks_[index]->err_flags_ = 1;
         blocks_[index]->base_ = reinterpret_cast<void *>(cursor);
         blocks_[index]->current_ = reinterpret_cast<void *>(cursor);
-        blocks_[index]->base_size_ = 0xffff;
-        blocks_[index]->free_size_ = 0xffff;
-        cursor += 0x10000;
+        blocks_[index]->base_size_ = TexHeapAlignment - 1;
+        blocks_[index]->free_size_ = TexHeapAlignment - 1;
+        cursor += TexHeapAlignment;
     }
     // With count==0 the original overwrites (and leaks) descriptor zero.
     blocks_[count] = static_cast<Heap *>(mem_get(sizeof(Heap)));
     if (blocks_[count] == 0) {
-        shutdown();
+        release_allocations(true);
         return 4;
     }
     new (blocks_[count]) Heap(*this, count);
@@ -171,7 +168,7 @@ Status: Promoted from src/recovered/units/00635370.cpp.
 void *TexHeap::get_tex_mem(int size) {
     if (base_ != 0) {
         for (int index = 0; index < static_cast<int>(count_ + 1u); ++index) {
-            if ((reinterpret_cast<uintptr_t>(blocks_[index]->current_) & 0xffff) == 0 &&
+            if ((reinterpret_cast<uintptr_t>(blocks_[index]->current_) & (TexHeapAlignment - 1)) == 0 &&
                 blocks_[index]->free_size_ >= size) {
                 return blocks_[index]->get(size);
             }
