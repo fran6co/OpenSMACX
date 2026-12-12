@@ -137,7 +137,12 @@ int __fastcall sub_5d3980(MediaRuntime *runtime, unsigned char *packet) {
         if (runtime->decoded_pixel_blocks == 0) return 0;
     }
 
-    if (flagOK != 0) {
+    // The failed guard returns its tested value in eax; the decode arm
+    // reloads flagOK before the final call's stack cleanup (0x5D3DE3).
+    // WORKAROUND(volatile): retain that initial value copy and its separate
+    // result lifetime; VC6 otherwise merges it into a reload after the join.
+    int result = *(volatile int *)&flagOK;
+    if (result != 0) {
         // One `bytes` for the header size and the packed-block size: the image
         // homes both at [ebp-8] (0x5D3C29 reads the header size, 0x5D3C61 stores
         // the packed size there); slot model 5 -> 2 membership moves.
@@ -235,8 +240,9 @@ int __fastcall sub_5d3980(MediaRuntime *runtime, unsigned char *packet) {
                    runtime->descriptor->output_width_64,
                    runtime->descriptor->output_width_64 >> 2,
                    runtime->descriptor->output_height_60 >> 2);
+        result = flagOK;
     }
-    return flagOK;
+    return result;
 }
 
 // ORIGINAL: 0x005D3DF0 sub_5d3df0 0x005D3DF0-0x005D3F48 FILE BYTE_EXACT
