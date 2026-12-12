@@ -73,7 +73,7 @@ static inline DWORD movie_packet_read16(const unsigned char *p) {
 
 int __fastcall sub_5d3980(MediaRuntime *runtime, unsigned char *packet) {
     // The image homes flagOK at -4, the four read16 cursors at -8,
-    // raw_count at -0x14 and packed_count at -0x18. The packet's block count
+    // the raw block count at -0x14 and packed_count at -0x18. The packet's block count
     // and its later byte size are different locals whose dead homes can pack;
     // a shared count/size variable ranked ahead of the flag and cursors.
     int flagOK = 1;
@@ -87,8 +87,8 @@ int __fastcall sub_5d3980(MediaRuntime *runtime, unsigned char *packet) {
     const DWORD motion_count = movie_packet_read16(p0);
     runtime->decoder_packet_value_620 = motion_count;
     const unsigned char *p2 = packet + 2;
-    DWORD raw_count = movie_packet_read16(p2);
-    runtime->decoder_packet_value_624 = raw_count;
+    DWORD blocks = movie_packet_read16(p2);
+    runtime->decoder_packet_value_624 = blocks;
     const unsigned char *p4 = packet + 4;
     const DWORD packed_count = movie_packet_read16(p4);
     runtime->decoder_packet_value_628 = packed_count;
@@ -122,7 +122,7 @@ int __fastcall sub_5d3980(MediaRuntime *runtime, unsigned char *packet) {
         if (runtime->motion_pixel_offsets == 0) flagOK = 0;
     }
 
-    int block_count = packed_count + raw_count;
+    int block_count = packed_count + blocks;
     if (block_count != 0) {
         if (block_count > runtime->decoder_capacity_634 &&
             runtime->decoded_pixel_blocks != 0) {
@@ -174,7 +174,7 @@ int __fastcall sub_5d3980(MediaRuntime *runtime, unsigned char *packet) {
                 runtime->motion_coordinates[i].x;
         }
 
-        DWORD raw_bytes = raw_count << 4;
+        DWORD raw_bytes = blocks << 4;
         data += bytes;
         if (raw_bytes != 0) {
             memcpy(runtime->decoded_pixel_blocks, data, raw_bytes);
@@ -226,8 +226,10 @@ int __fastcall sub_5d3980(MediaRuntime *runtime, unsigned char *packet) {
             }
         }
 
-        const DWORD blocks = (runtime->descriptor->output_width_64 *
-                              runtime->descriptor->output_height_60) >> 4;
+        // WORKAROUND(decl): reuse the spent raw count for the frame count.
+        // At 0x5D3D7D VC6 copies ECX to ESI before multiplying by EAX.
+        blocks = (runtime->descriptor->output_width_64 *
+                  runtime->descriptor->output_height_60) >> 4;
         if ((index_width * blocks + 0x1f) & 0xffffffe0) {
             sub_5d439f(runtime->motion_block_indices, data + bytes,
                        blocks, index_width);
