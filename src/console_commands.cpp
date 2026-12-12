@@ -1517,19 +1517,17 @@ static inline void terraform_tech_message(int terraform_id, int is_sea) {
         veh_battle_msg("NOTUNTILTECH", nullptr);
     }
 }
-// WORKAROUND(inline): __forceinline twin of veh_moves (veh.h) for terraform's
-// multiplayer test. The image expands veh_moves there (no call) and holds its
-// veh_id parameter copy in esi across the speed() call; the address-taken
-// vehicle_id written out reloads it (fe 19 -> 5), the plain inline stays a
-// call (budget).
+// WORKAROUND(inline): this extra inline level keeps veh_moves expanded
+// in the multiplayer path and preserves the popup teardown at 0x004D517B.
+// A direct call leaves the teardown out of line.
 static __forceinline int terraform_veh_moves(int veh_id) {
-    return range(speed(veh_id, false) - Vehs[veh_id].moves_expended, 0, 999);
+    return veh_moves(veh_id);
 }
 void Console::terraform(int vehicle_id, int terraform_id) {
     Popup popup;
 
     const int proto_id = Vehs[vehicle_id].proto_id;
-    if (VehPrototypes[proto_id].plan != 9) {
+    if (VehPrototypes[proto_id].plan != PLAN_TERRAFORMING) {
         veh_battle_msg("NEEDTERRAFORMERS", nullptr);
         return;
     }
@@ -1537,8 +1535,8 @@ void Console::terraform(int vehicle_id, int terraform_id) {
     const int x = Vehs[vehicle_id].x;
     const int y = Vehs[vehicle_id].y;
     Map *const tile = map_loc(x, y);
-    const int is_sea = (tile->climate & ~0x1F) < 0x60;
-    const uint8_t triad = Chassis[VehPrototypes[proto_id].chassis_id].triad;
+    const int is_sea = terraform_altitude_bits(tile) < ALT_BIT_SHORE_LINE;
+    const uint8_t triad = get_proto_triad(proto_id);
     if (triad != TRIAD_AIR && is_sea != (triad == TRIAD_SEA)) {
         veh_battle_msg("TERRASEA", nullptr);
         return;
@@ -1552,16 +1550,16 @@ void Console::terraform(int vehicle_id, int terraform_id) {
             terraform_id = TERRA_MAGTUBE;
         }
     } else if (terraform_id == TERRA_FARM) {
-        if ((tile->bit & BIT_FUNGUS) != 0 && (tile->climate & ~0x1F) >= 0x40) {
+        if ((tile->bit & BIT_FUNGUS) != 0 && terraform_altitude_bits(tile) >= ALT_BIT_OCEAN_SHELF) {
             terraform_id = TERRA_REMOVE_FUNGUS;
-        } else if ((tile->bit & BIT_FARM) != 0 && (tile->climate & ~0x1F) >= 0x60 &&
+        } else if ((tile->bit & BIT_FARM) != 0 && terraform_altitude_bits(tile) >= ALT_BIT_SHORE_LINE &&
                    Terraforming[TERRA_SOIL_ENR].prerequisite_tech[is_sea] >= -1) {
             terraform_id = TERRA_SOIL_ENR;
         }
     }
 
     // order and order_sea are read as a two-entry run.
-    parse_say(6, Order[terraform_id + 4].order[is_sea], -1, -1); // parse_say, 0x004D3647
+    parse_say(6, Order[terraform_order(terraform_id)].order[is_sea], -1, -1); // parse_say, 0x004D3647
 
     if (Terraforming[terraform_id].prerequisite_tech[is_sea] < -1) {
         if (Terraforming[terraform_id].prerequisite_tech[!is_sea] < -1) {
@@ -1585,7 +1583,7 @@ void Console::terraform(int vehicle_id, int terraform_id) {
 
     if (!terrain_avail(terraform_id, is_sea, faction_id_) &&
         (terraform_id != TERRA_REMOVE_FUNGUS ||
-         !has_abil(Vehs[vehicle_id].proto_id, 0x2000))) {
+         !has_abil(Vehs[vehicle_id].proto_id, ABL_FUNGICIDAL))) {
         terraform_tech_message(terraform_id, is_sea);
         return;
     }
@@ -1612,13 +1610,13 @@ void Console::terraform(int vehicle_id, int terraform_id) {
         veh_battle_msg("NOTONMONOLITH", nullptr);
         return;
     }
-    if (is_sea && (map_loc(x, y)->climate & ~0x1F) < 0x40 &&
+    if (is_sea && terraform_altitude_bits(map_loc(x, y)) < ALT_BIT_OCEAN_SHELF &&
         terraform_id != TERRA_RAISE_LAND && terraform_id != TERRA_LOWER_LAND) {
         if ((Players[faction_id_].rule_flags & RFLAG_AQUATIC) == 0) {
             veh_battle_msg("LOWTIDAL", nullptr);
             return;
         }
-        if (!has_tech(0x3E, faction_id_)) {
+        if (!has_tech(TECH_ECOENG2, faction_id_)) {
             veh_battle_msg("NEEDADVECOENG", nullptr);
             return;
         }
@@ -1646,7 +1644,7 @@ void Console::terraform(int vehicle_id, int terraform_id) {
 
     // Fungus squares need the roads-in-fungus tech for a road and the
     // fungus-improvement tech for any other improvement.
-    if ((bit_at(x, y) & BIT_FUNGUS) != 0 && (map_loc(x, y)->climate & ~0x1F) >= 0x40) {
+    if ((bit_at(x, y) & BIT_FUNGUS) != 0 && terraform_altitude_bits(map_loc(x, y)) >= ALT_BIT_OCEAN_SHELF) {
         const uint32_t improvement = Terraforming[terraform_id].bit;
         if ((improvement & BIT_ROAD) != 0) {
             if (!has_tech(Rules.tech_build_roads_fungus, faction_id_)) {
@@ -1685,7 +1683,7 @@ void Console::terraform(int vehicle_id, int terraform_id) {
             const int adjacent_x = wrap_map_x(x + VehMoveDeltaX[i]);
             const int adjacent_y = y + VehMoveDeltaY[i];
             if (!on_map(adjacent_x, adjacent_y) ||
-                alt_at(adjacent_x, adjacent_y) < 3) {
+                alt_at(adjacent_x, adjacent_y) < ALT_SHORE_LINE) {
                 continue;
             }
             if (((map_loc(adjacent_x, adjacent_y)->bit) & BIT_THERMAL_BORE) != 0) {
@@ -1732,29 +1730,29 @@ void Console::terraform(int vehicle_id, int terraform_id) {
 
     case TERRA_RAISE_LAND:
     case TERRA_LOWER_LAND: {
-        if ((GameDataStateStorage.fields_.game_rules_ & 0x00800000u) != 0) {
+        if ((GameDataStateStorage.fields_.game_rules_ & RULES_SCN_NO_TERRAFORMING) != 0) {
             veh_battle_msg("NOTINSCENARIO", nullptr);
             return;
         }
         if (terraform_id == TERRA_RAISE_LAND) {
             const int level = map_loc(x, y)->climate & ~0x1F;
-            if (level < 0x60) {
-                if (level >= 0x40) {
+            if (level < ALT_BIT_SHORE_LINE) {
+                if (level >= ALT_BIT_OCEAN_SHELF) {
                     veh_battle_msg("SEATOOHIGH", nullptr);
                     return;
                 }
-            } else if (level >= 0xC0) {
+            } else if (level >= ALT_BIT_3_LEVELS_ABOVE_SEA) {
                 veh_battle_msg("TOOHIGH", nullptr);
                 return;
             }
         } else if (terraform_id == TERRA_LOWER_LAND) {
             const int level = map_loc(x, y)->climate & ~0x1F;
-            if (level < 0x60) {
+            if (level < ALT_BIT_SHORE_LINE) {
                 if (level == 0) {
                     // No return: the order is given anyway.
                     veh_battle_msg("SEATOOLOW", nullptr);
                 }
-            } else if (level <= 0x60) {
+            } else if (level <= ALT_BIT_SHORE_LINE) {
                 veh_battle_msg("TOOLOW", nullptr);
                 return;
             }
@@ -1793,20 +1791,20 @@ void Console::terraform(int vehicle_id, int terraform_id) {
 
         int steps = 1;
         if (terraform_id == TERRA_RAISE_LAND) {
-            const int level = range(alt_at(x, y) + 1, 0, 6);
-            if (level > 3) {
-                steps = RadiusRange[level - 3];
+            const int level = range(alt_at(x, y) + 1, ALT_OCEAN_TRENCH, ALT_3_LEVELS_ABOVE_SEA);
+            if (level > ALT_SHORE_LINE) {
+                steps = RadiusRange[level - ALT_SHORE_LINE];
             }
         } else {
-            int level = range(alt_at(x, y) - 1, 0, 6);
-            if (level < 3) {
+            int level = range(alt_at(x, y) - 1, ALT_OCEAN_TRENCH, ALT_3_LEVELS_ABOVE_SEA);
+            if (level < ALT_SHORE_LINE) {
                 // The game's ABS macro (alpha.h); the Mac twin takes |3 - level|
                 // too (0x000A4248 subfic/srawi/xor/subf). Same code as the
                 // spelled-out ternary; the image's negative arm still reads
                 // `add eax,-3` (0x004D48AA) where ours has `sub eax,3`: 28
                 // spellings (neg, -3 + x, CSE-d tests, locals, index forms,
                 // unsigned/short/char level, `(RadiusRange + 1)[...]`) tried.
-                level = ABS(3 - level);
+                level = ABS(ALT_SHORE_LINE - level);
                 steps = RadiusRange[level + 1];
             }
         }
@@ -1879,9 +1877,9 @@ void Console::terraform(int vehicle_id, int terraform_id) {
     }
     if (NetDaemonNet.exec_pending_ != 0 ||
         NetDaemonNet.lock_veh(&vehicle_id, 0, -1, -1, 0) == 0) {
-        Vehs[vehicle_id].order = static_cast<uint8_t>(terraform_id + 4);
+        Vehs[vehicle_id].order = static_cast<uint8_t>(terraform_id + ORDER_FARM);
         synch_veh(vehicle_id);
-        log_say("Issuing Vehicle Orders", vehicle_id, terraform_id + 4, 0);
+        log_say("Issuing Vehicle Orders", vehicle_id, terraform_id + ORDER_FARM, 0);
         if (IsMultiplayerNet) {
             if (terraform_veh_moves(vehicle_id)) {  // WORKAROUND(inline): see terraform_veh_moves
                 NetDaemonNet.action(vehicle_id, 1);
@@ -1891,7 +1889,7 @@ void Console::terraform(int vehicle_id, int terraform_id) {
         } else {
             NetDaemonNet.unlock_veh();
         }
-        log_say("Finished issuing orders", vehicle_id, terraform_id + 4, 0);
+        log_say("Finished issuing orders", vehicle_id, terraform_id + ORDER_FARM, 0);
         field_23BE4_ = 0;
     }
 }
