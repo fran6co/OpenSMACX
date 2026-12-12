@@ -5469,7 +5469,7 @@ void ReportIF::bl_anim() {
 }
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x004A41D0 0x004A5ED4 0x004A5EF8 0x004A5E12
-// ORIGINAL: 0x004A41D0 ?on_status@ReportIf@@QAEXH@Z 0x004A41D0-0x004A5ED2 FILE
+// ORIGINAL: 0x004A41D0 ?on_status@ReportIf@@QAEXH@Z 0x004A41D0-0x004A5ED2 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004a41d0.cpp retained original identity, full spans and seed history", "recovery/tasks/interface-contract-report-closure.json authorized coupled owner recovery", "original:0x4a41d0 complete control/data-access audit; ReportIf declarations and genuine ReportWin control storage"], "reason": "Recover ReportIf's status transition through its genuine SubInterface owner and ReportWin's embedded controls, following the retained original behavior. The source's emitted virtual symbol is recorded separately from the historical catalogue spelling."}
 // TRIED: full hand transcription from raw disassembly (not Ghidra, whose &DAT_x+idx*N pseudocode over-scales by 4x on 0x96cdac/0x96c9f8 - fixed here against the raw asm multiply chain and byte tests); covers close path (switch+jump table+loops), init path (7-button report loop, 4 button groups, single-column cef..cf8, has_tech/ bitmask channel grid, spying flags, 4-way spy-report geometry, scroll/report/slide tail). First divergence is instruction #3 (prologue 'mov'/'push' scheduling) - approximate throughout, not byte-verified block by block beyond the ones cited above.
 // symbol    ?on_status@ReportIF@@UAEXH@Z
@@ -5481,42 +5481,21 @@ void ReportIF::on_status(int mode) {
             return;
         }
         // WORKAROUND(decl): VC6 orders commutative operands by a key derived
-        // from the value number modulo 1024. The 256 dead unsigned XOR terms
+        // from the value number modulo 1024. The 72 dead unsigned XOR terms
         // reproduce the operand order at 0x4A42CC, 0x4A4A69 and 0x4A57E3.
         // The original source of these value numbers is unknown.
         unsigned int vn_pad =
-            mode * 3u ^ mode * 4u ^ mode * 5u ^ mode * 6u ^ mode * 7u ^ mode * 8u ^ mode * 9u ^ mode * 10u ^
-            mode * 11u ^ mode * 12u ^ mode * 13u ^ mode * 14u ^ mode * 15u ^ mode * 16u ^ mode * 17u ^ mode * 18u ^
-            mode * 19u ^ mode * 20u ^ mode * 21u ^ mode * 22u ^ mode * 23u ^ mode * 24u ^ mode * 25u ^ mode * 26u ^
-            mode * 27u ^ mode * 28u ^ mode * 29u ^ mode * 30u ^ mode * 31u ^ mode * 32u ^ mode * 33u ^ mode * 34u ^
-            mode * 35u ^ mode * 36u ^ mode * 37u ^ mode * 38u ^ mode * 39u ^ mode * 40u ^ mode * 41u ^ mode * 42u ^
-            mode * 43u ^ mode * 44u ^ mode * 45u ^ mode * 46u ^ mode * 47u ^ mode * 48u ^ mode * 49u ^ mode * 50u ^
-            mode * 51u ^ mode * 52u ^ mode * 53u ^ mode * 54u ^ mode * 55u ^ mode * 56u ^ mode * 57u ^ mode * 58u ^
-            mode * 59u ^ mode * 60u ^ mode * 61u ^ mode * 62u ^ mode * 63u ^ mode * 64u ^ mode * 65u ^ mode * 66u ^
-            mode * 67u ^ mode * 68u ^ mode * 69u ^ mode * 70u ^ mode * 71u ^ mode * 72u ^ mode * 73u ^ mode * 74u ^
-            mode * 75u ^ mode * 76u ^ mode * 77u ^ mode * 78u ^ mode * 79u ^ mode * 80u ^ mode * 81u ^ mode * 82u ^
-            mode * 83u ^ mode * 84u ^ mode * 85u ^ mode * 86u ^ mode * 87u ^ mode * 88u ^ mode * 89u ^ mode * 90u ^
-            mode * 91u ^ mode * 92u ^ mode * 93u ^ mode * 94u ^ mode * 95u ^ mode * 96u ^ mode * 97u ^ mode * 98u ^
-            mode * 99u ^ mode * 100u ^ mode * 101u ^ mode * 102u ^ mode * 103u ^ mode * 104u ^ mode * 105u ^ mode * 106u ^
-            mode * 107u ^ mode * 108u ^ mode * 109u ^ mode * 110u ^ mode * 111u ^ mode * 112u ^ mode * 113u ^ mode * 114u ^
-            mode * 115u ^ mode * 116u ^ mode * 117u ^ mode * 118u ^ mode * 119u ^ mode * 120u ^ mode * 121u ^ mode * 122u ^
-            mode * 123u ^ mode * 124u ^ mode * 125u ^ mode * 126u ^ mode * 127u ^ mode * 128u ^ mode * 129u ^ mode * 130u ^
-            mode * 131u ^ mode * 132u ^ mode * 133u ^ mode * 134u ^ mode * 135u ^ mode * 136u ^ mode * 137u ^ mode * 138u ^
-            mode * 139u ^ mode * 140u ^ mode * 141u ^ mode * 142u ^ mode * 143u ^ mode * 144u ^ mode * 145u ^ mode * 146u ^
-            mode * 147u ^ mode * 148u ^ mode * 149u ^ mode * 150u ^ mode * 151u ^ mode * 152u ^ mode * 153u ^ mode * 154u ^
-            mode * 155u ^ mode * 156u ^ mode * 157u ^ mode * 158u ^ mode * 159u ^ mode * 160u ^ mode * 161u ^ mode * 162u ^
-            mode * 163u ^ mode * 164u ^ mode * 165u ^ mode * 166u ^ mode * 167u ^ mode * 168u ^ mode * 169u ^ mode * 170u ^
-            mode * 171u ^ mode * 172u ^ mode * 173u ^ mode * 174u ^ mode * 175u ^ mode * 176u ^ mode * 177u ^ mode * 178u ^
-            mode * 179u ^ mode * 180u ^ mode * 181u ^ mode * 182u ^ mode * 183u ^ mode * 184u ^ mode * 185u ^ mode * 186u ^
-            mode * 187u ^ mode * 188u ^ mode * 189u ^ mode * 190u ^ mode * 191u ^ mode * 192u ^ mode * 193u ^ mode * 194u ^
-            mode * 195u ^ mode * 196u ^ mode * 197u ^ mode * 198u ^ mode * 199u ^ mode * 200u ^ mode * 201u ^ mode * 202u ^
-            mode * 203u ^ mode * 204u ^ mode * 205u ^ mode * 206u ^ mode * 207u ^ mode * 208u ^ mode * 209u ^ mode * 210u ^
-            mode * 211u ^ mode * 212u ^ mode * 213u ^ mode * 214u ^ mode * 215u ^ mode * 216u ^ mode * 217u ^ mode * 218u ^
-            mode * 219u ^ mode * 220u ^ mode * 221u ^ mode * 222u ^ mode * 223u ^ mode * 224u ^ mode * 225u ^ mode * 226u ^
-            mode * 227u ^ mode * 228u ^ mode * 229u ^ mode * 230u ^ mode * 231u ^ mode * 232u ^ mode * 233u ^ mode * 234u ^
-            mode * 235u ^ mode * 236u ^ mode * 237u ^ mode * 238u ^ mode * 239u ^ mode * 240u ^ mode * 241u ^ mode * 242u ^
-            mode * 243u ^ mode * 244u ^ mode * 245u ^ mode * 246u ^ mode * 247u ^ mode * 248u ^ mode * 249u ^ mode * 250u ^
-            mode * 251u ^ mode * 252u ^ mode * 253u ^ mode * 254u ^ mode * 255u ^ mode * 256u ^ mode * 257u ^ mode * 258u;
+            mode * 3u ^ mode * 4u ^ mode * 5u ^ mode * 6u ^ mode * 7u ^ mode * 8u ^ mode * 9u ^
+            mode * 10u ^ mode * 11u ^ mode * 12u ^ mode * 13u ^ mode * 14u ^ mode * 15u ^ mode * 16u ^
+            mode * 17u ^ mode * 18u ^ mode * 19u ^ mode * 20u ^ mode * 21u ^ mode * 22u ^ mode * 23u ^
+            mode * 24u ^ mode * 25u ^ mode * 26u ^ mode * 27u ^ mode * 28u ^ mode * 29u ^ mode * 30u ^
+            mode * 31u ^ mode * 32u ^ mode * 33u ^ mode * 34u ^ mode * 35u ^ mode * 36u ^ mode * 37u ^
+            mode * 38u ^ mode * 39u ^ mode * 40u ^ mode * 41u ^ mode * 42u ^ mode * 43u ^ mode * 44u ^
+            mode * 45u ^ mode * 46u ^ mode * 47u ^ mode * 48u ^ mode * 49u ^ mode * 50u ^ mode * 51u ^
+            mode * 52u ^ mode * 53u ^ mode * 54u ^ mode * 55u ^ mode * 56u ^ mode * 57u ^ mode * 58u ^
+            mode * 59u ^ mode * 60u ^ mode * 61u ^ mode * 62u ^ mode * 63u ^ mode * 64u ^ mode * 65u ^
+            mode * 66u ^ mode * 67u ^ mode * 68u ^ mode * 69u ^ mode * 70u ^ mode * 71u ^ mode * 72u ^
+            mode * 73u ^ mode * 74u;
         report_scroll_blocked_ = 1;
         field_1E234_ = 1;
         window.scroll_visible_ = 0;
@@ -5559,19 +5538,28 @@ void ReportIF::on_status(int mode) {
         RECT &panel = window.energy_panel_rect_;
         RECT &frame = window.report_frame_rect_;
         StringTemp[0] = 0;
-        frame.top = panel.bottom + 7;
-        // WORKAROUND(decl): keeping these three results separate gives VC6
-        // the original code length up to the signed division at 0x4A43E4.
-        const LONG &bottom = frame.top + 20;
+        // WORKAROUND(decl): the in-place adjustments keep the vertical edges
+        // in eax, the left edge in edx and the panel width in edi (0x4A439D).
+        const LONG &top = panel.bottom + 7;
+        frame.top = top;
+        LONG bottom = frame.top;
+        LONG &bottom_edge = bottom;
+        bottom_edge += 20;
         const LONG &left = panel.left + 75;
-        // WORKAROUND(volatile): the width and centre read panel.right
-        // separately. The bottom store precedes the left store at 0x4A43C9.
-        const LONG &width = static_cast<volatile LONG &>(panel.right) - panel.left;
-        static_cast<volatile LONG &>(frame.bottom) = bottom;
+        LONG width = panel.right;
+        LONG &span = width;
+        span -= panel.left;
+        frame.bottom = bottom;
+        // WORKAROUND(volatile): the centre reloads panel.right at 0x4A43C4.
+        LONG edge = static_cast<volatile LONG &>(panel.right);
         frame.left = left;
         frame.right = left + width - 150;
-        int center = (panel.right + panel.left) / 2;
-        strcat(StringTemp, label_get(0x21B));
+        edge += panel.left;
+        LONG &sum = edge;
+        // The label table is loaded before the signed division (0x4A43D8).
+        LPSTR *labels = Labels.strings_ptr;
+        int center = sum / 2;
+        strcat(StringTemp, StringTable.get(labels[0x21B]));
         set_rectangle_dimensions(&draw_workspace_rect_, frame.left, frame.top,
                                  center - frame.left - 1, 20);
         window.flatButton3_.init(StringTemp, 1, &draw_workspace_rect_, &window, 0);
@@ -5805,14 +5793,19 @@ void ReportIF::on_status(int mode) {
             if (other != ConsoleGlobal.faction_id_) {
                 int survey_pods = 0;
                 for (int base = 0; base < GameDataStateStorage.fields_.base_current_count_; ++base) {
-                    if ((Bases[base].faction_id_current == other && has_fac(FAC_GEOSYNC_SURVEY_POD, base, 0)) != 0) {
+                    // WORKAROUND(type): the unsigned index preserves the base
+                    // and facility offset order in the load at 0x4A57E3.
+                    const unsigned id = base;
+                    if (Bases[id].faction_id_current == other
+                        && has_fac(FAC_GEOSYNC_SURVEY_POD, id, 0)) {
                         ++survey_pods;
                     }
                 }
                 if (has_tech(Facility[FAC_SKY_HYDRO_LAB].preq_tech, other)
                     || PlayersData[other].satellites_[0] + PlayersData[other].satellites_[1]
                            + PlayersData[other].satellites_[2] + PlayersData[other].satellites_[3]
-                           + survey_pods
+                           // WORKAROUND(volatile): reload the pod count before satellites_[2] (0x4A5840).
+                           + static_cast<volatile int &>(survey_pods)
                     || has_tech(Facility[FAC_GEOSYNC_SURVEY_POD].preq_tech, other)) {
                     StringTemp[0] = 0;
                     strcat(StringTemp, get_noun(other));
@@ -6226,9 +6219,9 @@ int ReportIF::on_iface_dialog_item_back_draw(::GraphicWin *, int, int, RECT *) {
 // The three log_say texts are this handler's own copies in the pinned image
 // (0x687280, 0x687298, 0x6872B8; on_left_click keeps a separate EDBC copy at
 // 0x686F04). The image's advanced-governor text ends in "set".
-// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG63374 0x004A6330
-// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG63389 0x004A6330
-// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG63400 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG63380 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG63395 0x004A6330
+// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG63406 0x004A6330
 // symbol    ?on_iface_button_clicked@ReportIF@@UAEXH@Z
 void ReportIF::on_iface_button_clicked(int button) {
     int row;
@@ -6480,27 +6473,27 @@ void ReportIF::on_iface_group_clicked(int group, int, int item) {
 // RECOVERY_LITERAL: v2 merged 0x00682E94 0x00682E97 ??_C@_02HFBK@?3?5?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG63515 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG63516 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG63517 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG63526 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG63527 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG63530 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG63539 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG63540 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG63543 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG63571 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG63572 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG63573 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG63576 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG63577 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG63578 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG63581 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG63582 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG63583 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG63586 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG63587 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG63588 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG63521 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG63522 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG63523 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG63532 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG63533 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG63536 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG63545 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG63546 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG63549 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG63577 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG63578 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG63579 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG63582 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG63583 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG63584 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG63587 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG63588 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG63589 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG63592 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG63593 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG63594 0x004A7000
 void ReportIF::draw_labs() {
     char lab_text[80];   // [ebp-0xC8]
     char text[80];       // [ebp-0x78]
