@@ -2693,13 +2693,12 @@ void __cdecl consider_designs(int faction_id) {
         }
         weapon = weapon_budget(faction_id, budget, 0);
         for (; round < 100; round++) {
-            if (Armor[armor].defense_rating >= Weapon[weapon].offense_rating - 1) {
+            const int offense = Weapon[weapon].offense_rating;
+            const int defense = Armor[armor].defense_rating;
+            if (defense >= offense - 1) {
                 break;
             }
-            int step_armor = Weapon[weapon].offense_rating / 2;
-            if (step_armor <= Armor[armor].defense_rating + 1) {
-                step_armor = Armor[armor].defense_rating + 1;
-            }
+            const int step_armor = offense / 2 > defense + 1 ? offense / 2 : defense + 1;
             int better_armor = armor_budget(faction_id, step_armor);
             if (Armor[better_armor].defense_rating <= Armor[armor].defense_rating
                 || proto_cost(chassis, weapon, better_armor, ability, reactor)
