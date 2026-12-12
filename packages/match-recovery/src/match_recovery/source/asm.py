@@ -2704,15 +2704,24 @@ def compare_unit(records, exe: Path | str, source: Path | str,
             # A selection's evidence closure is the union of its roots'
             # closures and its checks are not attributed to roots. A passing
             # union therefore covers every member, but a non-passing one says
-            # nothing about a member whose own closure is complete. Re-verify
-            # each owner alone then, so its verdict never depends on which
-            # file-mates the caller happened to select.
+            # nothing about a member whose own closure is complete. Use passing
+            # body rows only to choose a smaller batch to re-verify. A failed
+            # batch never supplies an individual verdict or diagnostic.
             grouped = strict_for(selected_associated)
             strict_by_record = {}
-            for record in selected_associated:
-                strict_by_record[key(record)] = (
-                    grouped if grouped.get("result") == Result.PASS or len(selected_associated) == 1
-                    else strict_for([record]))
+            if grouped.get("result") == Result.PASS or len(selected_associated) == 1:
+                strict_by_record = {key(record): grouped for record in selected_associated}
+            else:
+                passing = {int(row["address"], 16) for row in grouped.get("functions", ())
+                           if row.get("result") == Result.PASS and row.get("address")}
+                subset = [record for record in selected_associated if record.address in passing]
+                if 1 < len(subset) < len(selected_associated):
+                    retried = strict_for(subset)
+                    if retried.get("result") == Result.PASS:
+                        strict_by_record = {key(record): retried for record in subset}
+                for record in selected_associated:
+                    if key(record) not in strict_by_record:
+                        strict_by_record[key(record)] = strict_for([record])
             for record in selected_associated:
                 strict = strict_by_record[key(record)]
                 row = next((candidate for candidate in strict.get("functions", [])

@@ -7,8 +7,11 @@ Nothing here banks, demotes, edits, or reuses a previous invocation's verdicts.
 """
 
 from collections import Counter, defaultdict
+from dataclasses import replace
+from functools import lru_cache, partial
 import hashlib
 from pathlib import Path
+from uuid import uuid4
 
 from .compiler import Compiler
 from .mapping_check import build_units
@@ -31,12 +34,38 @@ from .components import SystemImportManifest
 from .model import Origin
 
 
-def _unit(job):
+@lru_cache(maxsize=1)
+def _worker_objects(invocation):
+    """Private to one process and one check. Never share across compiler slots."""
+    return {}
+
+
+def _unit(job, *, invocation=None):
     root, profile, path, records, image, flags, shared, fragment_pairs, targets = job
-    return compare_unit(records, image, path, (), flags, shared,
-                        compiler=Compiler(root, profile=profile),
-                        fragment_pairs=fragment_pairs, root=root,
-                        strict_command_for=lambda _path: (), targets=targets)
+    compiler = Compiler(root, profile=profile)
+    objects = _worker_objects(invocation) if invocation is not None else None
+    identity = digest(compiler.initial) if objects is not None else None
+    hits = 0
+
+    def compile_once(source, arguments, trial):
+        nonlocal hits
+        # Strict reference checks request the same support objects from many
+        # different groups. The outer check guards the complete header tree.
+        key = identity, source, arguments, trial, hashlib.sha256(source.read_bytes()).digest()
+        if key not in objects:
+            objects[key] = compiler(source, arguments, trial)
+        else:
+            if compiler.snapshot() != compiler.initial:
+                raise ValueError("compiler inputs changed before object reuse")
+            hits += 1
+        return objects[key]
+
+    result = compare_unit(records, image, path, (), flags, shared,
+                          compiler=compile_once if objects is not None else compiler,
+                          fragment_pairs=fragment_pairs, root=root,
+                          strict_command_for=lambda _path: (), targets=targets)
+    return replace(result, compile_attempts=result.compile_attempts - hits,
+                   reused_attempts=result.reused_attempts + hits)
 
 
 def _key(record):
@@ -233,7 +262,8 @@ def check_matches(root: Path, image: Path, *, jobs: int = 1, units=None, scope=N
     if inputs() != before:
         raise ValueError("match inputs changed before compilation")
     from .source_permute import run_units
-    measurements = run_units(_unit, work, root=root, profile=settings.compiler_profile, jobs=jobs, slots=slots)
+    worker = partial(_unit, invocation=uuid4().hex) if slots and len(work) > 1 else _unit
+    measurements = run_units(worker, work, root=root, profile=settings.compiler_profile, jobs=jobs, slots=slots)
     if inputs() != before or database.read_bytes() != database_bytes:
         raise ValueError("source, image, history or compiler inputs changed during match checking")
     component_functions, component_checks = component_function_observations(

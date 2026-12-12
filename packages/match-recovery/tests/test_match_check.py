@@ -58,6 +58,27 @@ def test_no_claims_does_not_pass_or_bank_discoveries(mapped):
     assert (mapped / "engine/family.cc").read_bytes() == before
 
 
+def test_worker_reuses_only_current_successful_objects(mapped):
+    source = mapped / "engine/family.cc"
+
+    def measure(invocation, flag="first"):
+        job = (mapped, "fixture", source, read_file(source), mapped / "original/input.exe",
+               ((flag,),), frozenset(), (), None)
+        return match_check._unit(job, invocation=invocation)
+
+    assert measure("first").compile_attempts == 1
+    repeated = measure("first")
+    assert repeated.compile_attempts == 0 and repeated.reused_attempts == 2
+    assert measure("first", "second").compile_attempts == 1
+    assert measure("next").compile_attempts == 1
+    source.write_text(source.read_text() + "\n")
+    assert measure("next").compile_attempts == 1
+    compiler(mapped, failure=True)
+    assert measure("next").compile_attempts == 1
+    assert measure("next").compile_attempts == 1
+    assert len(calls(mapped)) == 6
+
+
 def test_fresh_calls_never_reuse_a_previous_invocations_verdict(mapped):
     run(mapped)
     check(mapped)

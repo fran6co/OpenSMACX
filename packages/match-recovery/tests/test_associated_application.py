@@ -651,6 +651,41 @@ def test_associated_owner_verdict_does_not_depend_on_selected_file_mates(tmp_pat
                      (claimed.address,), (unclaimed.address,)]
 
 
+@pytest.mark.parametrize("dependency_passes", [True, False])
+def test_failed_group_rechecks_passing_bodies_as_a_subset(tmp_path, monkeypatch, dependency_passes):
+    from match_recovery.source import asm
+
+    root, _task, raw = project(tmp_path)
+    associated = context()[3]
+    source = root / "code/unit.cc"
+    for shift in (0x80, 0x100):
+        mate = tuple(replace(row, unit="code/unit.cc",
+                             owner=replace(row.owner, address=row.owner.address + shift),
+                             span=Span(row.span.start + shift, row.span.end + shift),
+                             evidence=replace(row.evidence, address=row.evidence.address + shift))
+                     for row in associated)
+        owner = mate[0].owner.address
+        source.write_text(source.read_text() + "\n" + comments(mate)
+                          + f"// ORIGINAL: 0x{owner:X} _mate{shift} 0x{owner:X}-0x{owner + 0x16:X}\n")
+    records = tuple(read_file(source))
+    calls = []
+
+    def verify(_root, selection, *_args, **_kwargs):
+        calls.append(tuple(selection))
+        refused = records[-1] in selection or (not dependency_passes and records[1] in selection)
+        return {"result": Result.UNKNOWN if refused else Result.PASS,
+                "functions": [{"address": f"{r.address:08X}",
+                               "result": Result.UNKNOWN if r == records[-1] else Result.PASS}
+                              for r in selection]}
+
+    monkeypatch.setattr(asm, "verify_records", verify)
+    result = compare_unit(records, root / "image.exe", source, (), (("first",),),
+                          compiler=lambda *_: raw, root=root)
+    assert calls == [records, records[:2]] + ([(records[-1],)] if dependency_passes else [(r,) for r in records])
+    assert [row.verdict for _, row in result.results] == [
+        Tier.BYTE_EXACT, Tier.BYTE_EXACT if dependency_passes else Tier.REFUSED, Tier.REFUSED]
+
+
 def test_ordinary_rooted_comparison_does_not_scan_other_source_files(tmp_path):
     root, _task, raw = project(tmp_path)
     source = root / "code/unit.cc"
