@@ -1386,7 +1386,7 @@ activate:
     garrison_selection_marked_ = 1;
 }
 
-// ORIGINAL: 0x004D3470 ?terraform@Console@@QAEXHH@Z 0x004D3470-0x004D5277;0x0065A559-0x0065AB02 FILE
+// ORIGINAL: 0x004D3470 ?terraform@Console@@QAEXHH@Z 0x004D3470-0x004D5277;0x0065A559-0x0065AB02 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004d3470.cpp", "image:terranx_original.exe:0x004D3470", "image:terranx_original.exe:0x004D4973,0x004D4CA6"], "reason": "Recover terraforming through the Console receiver, Map bit storage, typed order descriptors and real vehicle/network lock lifecycle. Native lock failure refunds without unlocking; conflict names distinguish sea and land. Popup owns teardown, not handwritten vtable cleanup."}
 // TRIED: full-function transcription (all ~30 validation branches, the 6-way terraform-type switch incl. borehole/aquifer neighbor scans and the raise/lower-terrain payment+territory/treaty flow, the post-switch lock/exec/unlock tail) using validated Veh/Map/VehPrototype/Chassis record layouts from src/veh.h and src/map.h; Popup RAII lever (`Popup popup;` + plain `return;`) for all teardown/SEH machinery, never hand-written. MISMATCH #2: rebuilt frame is 4 bytes larger than the original's 0x5398, so every ebp-relative offset drifts from the prologue on - not a control-flow or call-order defect, a local-variable-count difference in the /O2 stack layout that was not tracked down further. Two inline uses of a materialized `VehRec *veh` pointer were already removed in favor of re-deriving `g_vehs[a1].field` at each site (matched the original's shape and recovered 8 of that 12-byte gap); the remaining 4 bytes are still open. Approximated without full confidence: the exact terraformID reassignment thresholds in the a2==0/a2==5 auto-select block, the case-0x10/0x11 payment/steps-count arithmetic, and which register (`edx`) still holds `altBits` vs a freshly reloaded value at a few of the later bit tests - transcribed as re-reads of tile fields rather than a persisted local where raw-disasm register lineage got ambiguous after ~40 intervening instructions.
 // WORKAROUND(inline): the two fungus-tech "StringTemp[0] = 0; say_tech;
@@ -1437,6 +1437,20 @@ static inline void terraform_tech_message(int terraform_id, int is_sea) {
         veh_battle_msg("NOTUNTILTECH", nullptr);
     }
 }
+
+// Both altitude changes use the same bounds. The lower clamp branches
+// to the zero case at 0x004D48A6 before the shore-distance lookup.
+static inline int terraform_clamp_level(int level) {
+    if (level >= ALT_OCEAN_TRENCH) {
+        if (level > ALT_3_LEVELS_ABOVE_SEA) {
+            level = ALT_3_LEVELS_ABOVE_SEA;
+        }
+    } else {
+        level = ALT_OCEAN_TRENCH;
+    }
+    return level;
+}
+
 // WORKAROUND(inline): this extra inline level keeps veh_moves expanded
 // in the multiplayer path and preserves the popup teardown at 0x004D517B.
 // A direct call leaves the teardown out of line.
@@ -1711,21 +1725,17 @@ void Console::terraform(int vehicle_id, int terraform_id) {
 
         int steps = 1;
         if (terraform_id == TERRA_RAISE_LAND) {
-            const int level = range(alt_at(x, y) + 1, ALT_OCEAN_TRENCH, ALT_3_LEVELS_ABOVE_SEA);
+            const int raised = alt_at(x, y) + 1;
+            const int level = terraform_clamp_level(raised);
             if (level > ALT_SHORE_LINE) {
                 steps = RadiusRange[level - ALT_SHORE_LINE];
             }
         } else {
-            int level = range(alt_at(x, y) - 1, ALT_OCEAN_TRENCH, ALT_3_LEVELS_ABOVE_SEA);
+            const int lowered = alt_at(x, y) - 1;
+            const int level = terraform_clamp_level(lowered);
             if (level < ALT_SHORE_LINE) {
-                // The game's ABS macro (alpha.h); the Mac twin takes |3 - level|
-                // too (0x000A4248 subfic/srawi/xor/subf). Same code as the
-                // spelled-out ternary; the image's negative arm still reads
-                // `add eax,-3` (0x004D48AA) where ours has `sub eax,3`: 28
-                // spellings (neg, -3 + x, CSE-d tests, locals, index forms,
-                // unsigned/short/char level, `(RadiusRange + 1)[...]`) tried.
-                level = ABS(ALT_SHORE_LINE - level);
-                steps = RadiusRange[level + 1];
+                const int distance = ABS(ALT_SHORE_LINE - level);
+                steps = RadiusRange[distance + 1];
             }
         }
 
@@ -2157,24 +2167,24 @@ void __cdecl Console::goto_routine(int base_id) {
 // matches 688D30..688E18 including padding. The two Base Sort copies
 // follow OBLITOK and GATENODEST respectively. The five punctuation
 // literals share the existing merged string pool used by other units.
-// RECOVERY_LITERAL: v1 0x00688D50 0x00688D5A $SG63247 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688D5C 0x00688D66 $SG63262 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688D68 0x00688D73 $SG63284 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688D74 0x00688D7F $SG63287 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688D80 0x00688D89 $SG63290 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688D8C 0x00688D94 $SG63313 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688D94 0x00688D99 $SG63314 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688D9C 0x00688DA3 $SG63316 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DA4 0x00688DAB $SG63318 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DAC 0x00688DB3 $SG63320 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DB4 0x00688DBB $SG63322 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DBC 0x00688DC3 $SG63324 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DC4 0x00688DCB $SG63326 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DCC 0x00688DCE $SG63386 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DD0 0x00688DDB $SG63409 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DDC 0x00688DE6 $SG63414 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DE8 0x00688DFA $SG63425 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DFC 0x00688E17 $SG63430 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688D50 0x00688D5A $SG63256 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688D5C 0x00688D66 $SG63271 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688D68 0x00688D73 $SG63293 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688D74 0x00688D7F $SG63296 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688D80 0x00688D89 $SG63299 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688D8C 0x00688D94 $SG63322 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688D94 0x00688D99 $SG63323 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688D9C 0x00688DA3 $SG63325 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DA4 0x00688DAB $SG63327 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DAC 0x00688DB3 $SG63329 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DB4 0x00688DBB $SG63331 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DBC 0x00688DC3 $SG63333 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DC4 0x00688DCB $SG63335 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DCC 0x00688DCE $SG63395 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DD0 0x00688DDB $SG63418 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DDC 0x00688DE6 $SG63423 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DE8 0x00688DFA $SG63434 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DFC 0x00688E17 $SG63439 0x004D61A0
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x004D61A0
 // RECOVERY_LITERAL: v2 merged 0x00682E90 0x00682E93 ??_C@_02GIEM@?0?5?$AA@ 0x004D61A0
 // RECOVERY_LITERAL: v2 merged 0x00682E94 0x00682E97 ??_C@_02HFBK@?3?5?$AA@ 0x004D61A0
@@ -3064,8 +3074,8 @@ void Console::explore(int veh_id) {
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d8fa0.cpp", "source:src/alpha.h", "pinned:0x004D8FF4 dword value 3 store before supply_options at 0x004D8FFE", "source:src/netdaemon.h:flat member action_mode_ at NetDaemon+0x1B74", "source:src/console.cpp:supply_options reads the same source-owned action flags"], "reason": "Seed 004d8fa0 identifies the Console convoy order and lock lifecycle; typed Veh, Base and RulesResource records replace receiver and table offsets. The resource label run at 0x0094615C is Resource[0].name_plural, with the singular member selected for a yield of one. The original pre-panel dword value 3 write at 0x004D8FF4 targets the already-owned NetDaemonNet.action_mode_, whose singleton-relative offset 0x1B74 identifies 0x0093E904. Preserve that write before supply_options without adding duplicate storage or claiming full matching/acceptance."}
 // Original convoy pushes at 004D9057/004D911D select distinct writable strings.
 // Current NUL-terminated literals have separate complete COMDATs, not lifetime proof.
-// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG63628 0x004D8FA0
-// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG63636 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG63637 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG63645 0x004D8FA0
 void Console::convoy(int veh_id) {
     if (NetDaemonNet.lock_veh(&veh_id, 0, -1, -1, 0) != 0) {
         return;
@@ -3313,10 +3323,10 @@ void Console::assemble() { // 0x004D95F0
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004D9970 ?editor_on@Console@@QAEXXZ 0x004D9970-0x004D9AC5 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d9970.cpp: original identity and complete spans", "source:src/console.h: Console owner declarations and layout", "source:src/console.cpp: coupled navigation, selection and lifecycle caller relationships"], "reason": "The original Console operation is expressed by the corresponding real Console owner definition, using its recovered members and source-owned callees rather than the retained seed scaffold."}
-// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG63758 0x004D999D
-// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG63760 0x004D99B4
-// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG63763 0x004D99F9
-// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG63765 0x004D9A11
+// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG63767 0x004D999D
+// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG63769 0x004D99B4
+// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG63772 0x004D99F9
+// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG63774 0x004D9A11
 void Console::editor_on() {
     if ((IsMultiplayerNet || IsMultiplayerPBEM) &&
         !(GameDataStateStorage.fields_.game_state_ & 0x61) &&
@@ -4760,21 +4770,7 @@ static void update_then_redraw_vehicle_editor_tile(const Veh &vehicle) {
 // out, with the old dead probes, the HOME cancel teardown was 9 states: two
 // ~FlatButton and a ~StringList stage short). Names and homes unknown; no
 // out-of-line copy in the image.
-static inline void editor_veh_set_home(int vehicle_id, int selected_base) {
-    if (selected_base == 9999) {
-        selected_base = -1;
-    }
-    Vehs[vehicle_id].home_base_id = static_cast<int16_t>(selected_base);
-    // y and x are read before the call in both setters: the image loads both ahead of
-    // `push 1`, so the faction arm cross-jumps into this tail at the loads (0x4DE374 ->
-    // 0x4DE650; BACKEND 80). WORKAROUND(decl): named locals may not be the original spelling.
-    // The image's loads may have been compiler temporaries: with these locals the teardown after
-    // the tails is one round-robin temporary off (0x4DE69C on). Revisit in cleanup.
-    int y = Vehs[vehicle_id].y;
-    int x = Vehs[vehicle_id].x;
-    ::draw_tile(x, y, 1);
-    ConsoleGlobal.update_data(0);
-}
+static inline void editor_veh_set_home(int vehicle_id, int selected_base);
 
 static inline void editor_veh_set_faction(int vehicle_id, int faction) {
     Vehs[vehicle_id].faction_id = static_cast<uint8_t>(faction);
@@ -5009,8 +5005,8 @@ void Console::editor_kill_veh(int veh_id) {
 // original spent this budget on something not yet identified. Of the 210
 // four-pair placements, pairs 2-4 and the draw_tile pair come closest to the
 // image's register choices (sites 2-4 still reuse eax where the image does not).
-static inline int veh_cursor_x() { return ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_]; }
-static inline int veh_cursor_y() { return ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_]; }
+static inline int veh_cursor_x();
+static inline int veh_cursor_y();
 // ORIGINAL: 0x004DED00 ?editor_veh@Console@@QAEXXZ 0x004DED00-0x004DF4E5;0x0065BD30-0x0065BE73 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004ded00.cpp records the original entry and full body/unwind spans; retained seed is not accepted source structure.", "Task console-scenario-owner-wave and its native grants authorize the thirteen owner methods, typed persistent editor state, existing Popup item sorting, and genuine technology-bit storage. Original instructions resolve callee argument roles and field ownership; dual configured compiler trials and host controls are diagnostics, not acceptance."], "reason": "Recover the selected scenario-editor operation in its existing typed Console owner, retaining its original spans, seed provenance and historical obligations."}
 // TRIED: real RAII locals (Popup for the outer/who dialogs, plus individually-declared Scroll/FlatButton/BasePop/Spot/ Dialogs/Dialog/StringStruct/Sprite/Heap locals for the tile-edit-window cleanup block) so VC6 emits the SEH prologue/epilogue and destructor cascade itself, with item()/veh_avail/veh_init/bit_set/synch_bit/draw_tile argument order verified against raw disasm; compiles, MISMATCH #2 (this function has ~15 embedded local aggregates sharing/reusing stack ranges across mutually exclusive branches - true byte-exactness needs the exact source-level object layout, not attempted further here).
@@ -6291,17 +6287,6 @@ void Console::editor_rockiness() {
     }
 }
 
-// WORKAROUND(inline): dead budget probe (folds to no code). editor_natural's
-// "no feature tile found" return tears down one Popup level deeper than the
-// image's unless one branchy inline unit is spent after the clearing loop; a
-// probe sweep matched the image's teardown sequence only there. No natural
-// spelling found yet. Round 41 (2026-11-25): the closing teardown needs more
-// charge from the same single site (MATCHING_GUIDE 2.8 rules 8-9): with
-// three tests it expands both ~ClassList<StringStruct> where the image calls
-// one; four (or more) give every teardown the image's calls (125 -> 101 fe
-// rows). A second site instead changes the early teardowns' count.
-static inline void natural_budget_probe(int x);
-
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x004E14D0 0x004E1E9C 0x004E1EDC 0x004E161B
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x004E14D0 0x004E1EDC 0x004E1F1C 0x004E18D2
 // ORIGINAL: 0x004E14D0 ?editor_natural@Console@@QAEXH@Z 0x004E14D0-0x004E1E99;0x0065C38C-0x0065C564 BYTE_EXACT
@@ -6449,7 +6434,7 @@ void Console::editor_natural(int place) {
                 }
             }
         }
-        natural_budget_probe(9);  // WORKAROUND(inline): see natural_budget_probe
+        console_budget_probe4(5);  // WORKAROUND(inline): preserve the Popup teardown depth.
     }
     world_climate();
     ::draw_map(1);
@@ -6693,8 +6678,6 @@ Status: Complete
 */
 
 
-// WORKAROUND(inline): keep these editor probe definitions after the callers.
-// Moving them above editor_natural swaps its loads at 0x004E199D.
 static int editor_tech_budget_probe(int x) {
     if (x == 0) x = 1;
     if (x == 1) x = 4;
@@ -6736,10 +6719,24 @@ static inline int custom_my_faction_budget_probe(int x) {
     return x;
 }
 
-static int natural_probe_sink;
-static inline void natural_budget_probe(int x) {
-    if (x == 1) natural_probe_sink = 3;
-    if (x == 2) natural_probe_sink = 5;
-    if (x == 3) natural_probe_sink = 7;
-    if (x == 4) natural_probe_sink = 9;
+// WORKAROUND(decl): defining these three helpers after the editor callers
+// preserves the load order at 0x004E199D and in corner_the_market.
+static inline int veh_cursor_x() { return ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_]; }
+
+static inline int veh_cursor_y() { return ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_]; }
+
+static inline void editor_veh_set_home(int vehicle_id, int selected_base) {
+    if (selected_base == 9999) {
+        selected_base = -1;
+    }
+    Vehs[vehicle_id].home_base_id = static_cast<int16_t>(selected_base);
+    // y and x are read before the call in both setters: the image loads both ahead of
+    // `push 1`, so the faction arm cross-jumps into this tail at the loads (0x4DE374 ->
+    // 0x4DE650; BACKEND 80). WORKAROUND(decl): named locals may not be the original spelling.
+    // The image's loads may have been compiler temporaries: with these locals the teardown after
+    // the tails is one round-robin temporary off (0x4DE69C on). Revisit in cleanup.
+    int y = Vehs[vehicle_id].y;
+    int x = Vehs[vehicle_id].x;
+    ::draw_tile(x, y, 1);
+    ConsoleGlobal.update_data(0);
 }
