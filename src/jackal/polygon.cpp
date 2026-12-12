@@ -190,33 +190,35 @@ MEASURED inline unsigned int __cdecl scan_out_line_poly(int left, int right) {
     }
 }
 
-// The Mac implementation reads both extrema through PolygonVertices.
-// WORKAROUND(volatile): keep the comparison load separate so VC6 walks Y
-// in ecx and reloads the maximum at 0x006266D1 and 0x00626EC1. The minimum
-// still reloads from memory where the image copies the comparison register.
-static inline void find_polygon_bounds(const volatile Vert *vertices, int count,
-                                       int &minimum_y, int &maximum_y, int &minimum_vertex) {
+// The Mac build scans PolygonVertices. On Win32 the minimum index replaces
+// the vertices argument only for a strict decrease (0x6266CA, 0x626EBA).
+// WORKAROUND(type): model that shared 32-bit slot explicitly. If no Y is
+// below 32767, the edge calls can receive the original pointer bits as an
+// index. The index stored here is never dereferenced as a pointer.
+static inline int find_polygon_bounds(Vert *&vertex_slot, int count,
+                                      int &minimum_y, int &maximum_y) {
+    // WORKAROUND(volatile): keep the Y comparison separate from the maximum
+    // reload at 0x6266D1 and 0x626EC1. The minimum still reloads instead of
+    // copying the comparison register.
+    const volatile Vert *vertices = PolygonVertices;
     minimum_y = 32767;
     maximum_y = -32765;
     for (int vertex = 0; vertex < count; ++vertex) {
         const int y = vertices[vertex].y;
         if (y < minimum_y) {
             minimum_y = PolygonVertices[vertex].y;
-            minimum_vertex = vertex;
+            vertex_slot = reinterpret_cast<Vert *>(vertex);
         }
         if (y > maximum_y) {
             maximum_y = PolygonVertices[vertex].y;
             PolygonBottomVertex = vertex;
         }
     }
+    return reinterpret_cast<int>(vertex_slot);
 }
 
 // Geometry follows the original signed, non-overflowing arithmetic domain.
-// A nonempty polygon must have a Y below 32767 and a Y above -32765 for
-// the original extrema search to establish both indices. Outside that
-// domain the original reuses a pointer as its minimum index or a stale
-// shared maximum index; malformed-input behavior has not been recovered.
-// No minimum-index-zero fallback or new clipping policy is implied here.
+// PolygonBottomVertex retains its previous value if no Y exceeds -32765.
 // ORIGINAL: 0x00626620 ?polygon@@YAHPAUBuffer@@PAUVert@@HH@Z 0x00626620-0x00626900 FILE
 // RECOVERY_BINDING: v1 {"evidence": ["5DA690 calls626620;626648 acquires Buffer storage before pitch/clip publication;6268E6 releases even failed acquisition. The original excludes right-1 and bottom-1 as limits."], "reason": "Buffer::poly directly calls this cdecl solid rasterizer with a Buffer, vertex array, count and color. The original uses two nine-field edges and shared non-reentrant scratch."}
 // symbol    ?polygon@@YAHPAVBuffer@@PAUVert@@HH@Z
@@ -238,8 +240,9 @@ int __cdecl polygon(Buffer *buffer, Vert *vertices, int count, int color) {
             PolygonClipBottom.coordinate = clip->bottom - 1;
             PolygonClipTop.coordinate = clip->top;
             {
-                int minimum_y, maximum_y, minimum_vertex;
-                find_polygon_bounds(vertices, count, minimum_y, maximum_y, minimum_vertex);
+                int minimum_y, maximum_y;
+                const int minimum_vertex = find_polygon_bounds(
+                    vertices, count, minimum_y, maximum_y);
                 if (minimum_y < maximum_y) {
                     EdgeScanPoly backward;
                     EdgeScanPoly forward;
@@ -645,8 +648,9 @@ int __cdecl polygon_dest(Buffer *buffer, Vert *vertices, int count, unsigned cha
             PolygonClipBottom.coordinate = clip->bottom - 1;
             PolygonClipTop.coordinate = clip->top;
             {
-                int minimum_y, maximum_y, minimum_vertex;
-                find_polygon_bounds(vertices, count, minimum_y, maximum_y, minimum_vertex);
+                int minimum_y, maximum_y;
+                const int minimum_vertex = find_polygon_bounds(
+                    vertices, count, minimum_y, maximum_y);
                 if (minimum_y < maximum_y) {
                     EdgeScanPoly backward;
                     EdgeScanPoly forward;
