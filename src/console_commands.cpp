@@ -152,10 +152,6 @@ void ConsoleCommandsDeclFnPad16();
 void ConsoleCommandsDeclFnPad17();
 void ConsoleCommandsDeclFnPad18();
 void ConsoleCommandsDeclFnPad19();
-void ConsoleCommandsDeclFnPad20();
-void ConsoleCommandsDeclFnPad21();
-void ConsoleCommandsDeclFnPad22();
-void ConsoleCommandsDeclFnPad23();
 
 
 void __cdecl base_kill(int base_id);  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform (rows; whole removal also loses Console::corner_the_market)
@@ -1512,14 +1508,16 @@ static inline void terraform_refund(Console *console, int payment) {
         console->update_data(0);
     }
 }
-// WORKAROUND(inline): an empty inline site, free, standing in for
-// unidentified inline sites between terraform's 28th and 29th teardowns
-// (2026-11-25 r44-a). Three of them, with the closing "issue the orders"
-// block written out (it was an invented inline owner), give the image's 130
-// EH states and its teardown split at sites 18-29 (MATCHING_GUIDE 2.8 rule
-// 8: each counts in later_j of the sites before it, so the 28th teardown
-// gets less room while the 29th keeps its own). Two or four miss.
-static inline void terraform_site() {}
+// The terraforming actions map to the contiguous vehicle orders starting
+// at ORDER_FARM. The borehole test and stack check use the same conversion.
+static inline int terraform_order(int action) {
+    return ORDER_FARM + action;
+}
+
+// The conflict checks use the high three climate bits in place.
+static inline int terraform_altitude_bits(const Map *tile) {
+    return tile->climate & ~0x1F;
+}
 
 // WORKAROUND(inline): the unavailable-tech message (tech name, then the
 // HASROAD/HASFARM/NOTUNTILTECH choice) as an inline owner over
@@ -1711,13 +1709,10 @@ void Console::terraform(int vehicle_id, int terraform_id) {
                 X_pop("TWOBOREHOLES", nullptr);
                 return;
             }
-            // WORKAROUND(inline): see terraform_site; with tile_bits named,
-            // this one keeps the TWOBOREHOLES teardown split (first site
-            // out of line, second expanded).
-            terraform_site();
             for (int veh = veh_at(adjacent_x, adjacent_y); veh >= 0;
                  veh = Vehs[veh].next_veh_id_stack) {
-                if (Vehs[veh].faction_id == faction_id_ && Vehs[veh].order == 0x12) {
+                if (Vehs[veh].faction_id == faction_id_
+                    && Vehs[veh].order == terraform_order(TERRA_THERMAL_BORE)) {
                     X_pop("TWOBOREHOLES", nullptr);
                     return;
                 }
@@ -1784,7 +1779,7 @@ void Console::terraform(int vehicle_id, int terraform_id) {
 
         int payment = 0;
         log_say("Want to terraform", faction_id_, 0, 0);
-        if (stack_check(vehicle_id, 9, terraform_id + 4, -1, -1) == 0) {
+        if (stack_check(vehicle_id, 9, terraform_order(terraform_id), -1, -1) == 0) {
             payment = terraform_cost(x, y, faction_id_);
             if (payment != 0) {
                 parse_num(0, payment);
@@ -1877,17 +1872,15 @@ void Console::terraform(int vehicle_id, int terraform_id) {
 
     if (terraform_id != TERRA_REMOVE_FUNGUS && terraform_id != TERRA_RAISE_LAND &&
         terraform_id != TERRA_LOWER_LAND) {
-        terraform_site();  // WORKAROUND(inline): see terraform_site
-        terraform_site();
-        terraform_site();
-        if ((map_loc(x, y)->climate & ~0x1F) >= 0x40) {
+        if (terraform_altitude_bits(map_loc(x, y)) >= ALT_BIT_OCEAN_SHELF) {
             const uint32_t conflict =
                 Terraforming[terraform_id].bit_incompatible & bit_at(x, y);
             if (conflict != 0) {
                 for (int i = 0; i < 20; ++i) {
                     if ((Terraforming[i].bit & conflict) != 0) {
                         // name and name_sea are read as a two-entry run.
-                        parse_say(0, Terraforming[i].name[(map_loc(x, y)->climate & ~0x1F) < 0x60], -1, -1); // 0x004D4CBF
+                        parse_say(0, Terraforming[i].name[
+                            terraform_altitude_bits(map_loc(x, y)) < ALT_BIT_SHORE_LINE], -1, -1); // 0x004D4CBF
                         if (X_pop("MIMIMI", nullptr) == 0) {
                             return;
                         }
