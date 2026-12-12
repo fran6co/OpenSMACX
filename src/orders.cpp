@@ -201,19 +201,10 @@ void __cdecl quick_zoc(int x_src, int y_src, int faction_id, int x_dst, int y_ds
     }
 }
 
-
-// WORKAROUND(inline): dead /Ob2 budget probes; supply_options_budget_step(2)
-// in supply_options folds to no code. A nested four-test spend anywhere
-// between the picture and the convoy items (recover permute --probe-sweep: 40
-// of 702 placements; every other size and form leaves both ??_D StringList
-// teardowns expanded) makes VC6 call ??_D (0x00406820) out of line at both
-// teardowns, as the image does. With NetDaemon's flat channel members that
-// spend is one step: the two-step supply_options_budget_probe(2) there leaves
-// its second step called out of line. The original spending is not
-// identified. Defined at the end of the unit: defined here, the two helpers
-// flip order_veh's layout.
-static int supply_options_budget_probe(int x);
-static int supply_options_budget_step(int x);
+static inline void supply_production_item(Popup& popup) {
+    parse_string(TextBufferGetPtr, StringTemp);
+    popup.item(StringTemp, 1);
+}
 
 // ORIGINAL: 0x00593A00 ?supply_options@@YAHHH@Z 0x00593A00-0x005947BF;0x00660BF0-0x00660F47 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:terranx_original.exe:0x593a00 hot and cold spans; private full-body native-order review and actual-source callback/lifetime controls.", "git:7f3107aa61899b2f1b5449bdac31cdb1d3d6952a:src/unrecovered/00593a00.cpp", "source:src/basepop.h:typed SpriteBox click callback at BasePop+3160; native CodeView and producer/consumer evidence."], "reason": "Recover the complete picker/supply operation through genuine Popup, Sprite, Veh, Base and network owners; preserve full original spans and seed findings without a new matching claim."}
@@ -283,7 +274,6 @@ int __cdecl supply_options(int veh_id, int base_id) {
     }
 
     text_get();
-    supply_options_budget_step(2); // WORKAROUND(inline): see its declaration
     clear();
     parse_string(TextBufferGetPtr, StringTemp);
     popup.item(StringTemp, 0);
@@ -294,8 +284,7 @@ int __cdecl supply_options(int veh_id, int base_id) {
         const int facility_id = -Bases[base_id].queue_production_id[0];
         queued_cost = cost_factor(owner, 1, -1) * Facility[facility_id].cost;
         parse_say(0, Facility[facility_id].name, -1, -1);
-        parse_string(TextBufferGetPtr, StringTemp);
-        popup.item(StringTemp, 1);
+        supply_production_item(popup);
         item_count = 2;
     }
 
@@ -305,8 +294,7 @@ int __cdecl supply_options(int veh_id, int base_id) {
         queued_cost = veh_cost(production, base_id, 0) * cost_factor(owner, 1, -1);
         if (production >= 64 && (VehPrototypes[production].flags & 4u) == 0) {
             parse_says(0, VehPrototypes[production].veh_name, -1, -1);
-            parse_string(TextBufferGetPtr, StringTemp);
-            popup.item(StringTemp, 1);
+            supply_production_item(popup);
             ++item_count;
         }
     }
@@ -399,13 +387,31 @@ static inline void order_veh_synch(int veh_id) {
     NetDaemonNet.await_synch();
 }
 
+static inline void artifact_link_item(Popup& popup, LPSTR text, int& rows,
+                                      int faction_bit, int veh_id) {
+    StringTemp[0] = 0;
+    parse_string(text, StringTemp);
+    popup.item(StringTemp, 1);
+    rows++;
+    if (!(static_cast<uint8_t>(faction_bit) & GameDataStateStorage.fields_.lock_masks_.human_mask_))
+        Vehs[veh_id].terraforming_turns = 1;
+}
+
+static inline void parse_veh_name(int slot, int veh_id) {
+    parse_says(slot, VehPrototypes[Vehs[veh_id].proto_id].veh_name, -1, -1);
+}
+
+static inline BOOL veh_has_abil(int veh_id, int ability_id) {
+    return has_abil(Vehs[veh_id].proto_id, ability_id);
+}
+
 // Vehicle movement: moves veh_id one step in `direction` (8 = in place),
 // resolving probes, native capture, artifacts, supply, ZOC, combat, fuel and
 // the move itself. `mode` is stored as NetDaemonNet's order flags word and
 // read back from there (bits 0 and 1). Transcribed from the image in its
 // block order; the single Popup is the function's only automatic object.
 // The final teardown calls ~StringList, but the vehicle-count return
-// expands its destructor wrapper. The remaining probes are at the worm site.
+// expands its destructor wrapper.
 // order_veh's register ties follow the unit symbol counter (MATCHING_GUIDE
 // 2.5). The OrderVehDeclFnPad declarations that tuned it (12, w1 r94, re-tuned
 // 2026-12-03) are gone (hx r77): the scan loops write the function's x/y (as
@@ -580,21 +586,11 @@ L_5949b3:
                         if (has_fac(FAC_NETWORK_NODE, base_id, 0)
                             && GameDataStateStorage.fields_.secret_project_.universal_translator() != base_id
                             && !(Bases[base_id].state & BSTATE_ARTIFACT_ALREADY_LINKED)) {
-                            StringTemp[0] = 0;
-                            parse_string(text, StringTemp);
-                            popup.dialogs().item(StringTemp, 1);
-                            rows++;
-                            if (!(static_cast<uint8_t>(faction_bit) & GameDataStateStorage.fields_.lock_masks_.human_mask_))
-                                Vehs[veh_id].terraforming_turns = 1;
+                            artifact_link_item(popup, text, rows, faction_bit, veh_id);
                         }
                         text = text_get();
                         if (GameDataStateStorage.fields_.secret_project_.universal_translator() == base_id) {
-                            StringTemp[0] = 0;
-                            parse_string(text, StringTemp);
-                            popup.dialogs().item(StringTemp, 1);
-                            rows++;
-                            if (!(static_cast<uint8_t>(faction_bit) & GameDataStateStorage.fields_.lock_masks_.human_mask_))
-                                Vehs[veh_id].terraforming_turns = 1;
+                            artifact_link_item(popup, text, rows, faction_bit, veh_id);
                         }
                         text = text_get();
                         if (Bases[base_id].queue_production_id[0] <= -70) {
@@ -638,7 +634,7 @@ L_5949b3:
                     && (bit_at(dest_x, dest_y) & BIT_AIRBASE) == 0) {
                 for (v = veh_top(veh_id); v >= 0; v = veh_down(v)) {
                     // Tests the mover, not the stack member (bug kept).
-                    if (has_abil(Vehs[veh_id].proto_id, ABL_CARRIER))
+                    if (veh_has_abil(veh_id, ABL_CARRIER))
                         goto L_596573;
                     if (VehPrototypes[Vehs[v].proto_id].plan == PLAN_SUPPLY_CONVOY
                             && get_triad(v) == TRIAD_AIR)
@@ -737,7 +733,7 @@ L_595083:
                 if (base_id < 0) {
                     if (target_veh < 0)
                         goto done;
-                    if (!has_abil(Vehs[veh_id].proto_id, ABL_AIR_SUPERIORITY))
+                    if (!veh_has_abil(veh_id, ABL_AIR_SUPERIORITY))
                         goto done;
                     if (!stack_check(target_veh, 0x12, -1, -1, -1))
                         goto done;
@@ -745,7 +741,7 @@ L_595083:
                         goto done;
                     goto L_59512c;
                 } else {
-                    if (!has_abil(Vehs[veh_id].proto_id, ABL_AMPHIBIOUS)) {
+                    if (!veh_has_abil(veh_id, ABL_AMPHIBIOUS)) {
                         if (faction == ConsoleGlobal.faction_id_
                                 && (NetDaemonNet.action_mode_ & 1) != 0) {
                             // The image evaluates abil_index into a temporary here (0x59678E).
@@ -760,10 +756,10 @@ L_595083:
                 // 5952c6: own unit/base on an ocean tile: transport check.
                 if (stack_check(target_veh, 8, faction, -1, -1) <= 0
                     && (base_id < 0
-                        || (!has_abil(Vehs[veh_id].proto_id, ABL_AMPHIBIOUS)
+                        || (!veh_has_abil(veh_id, ABL_AMPHIBIOUS)
                             && !stack_check(target_veh, 2, PLAN_NAVAL_TRANSPORT, -1, -1)
                             && !stack_check(veh_id, 2, PLAN_NAVAL_TRANSPORT, -1, -1)))) {
-                    if (base_id >= 0 && !has_abil(Vehs[veh_id].proto_id, ABL_AMPHIBIOUS)
+                    if (base_id >= 0 && !veh_has_abil(veh_id, ABL_AMPHIBIOUS)
                             && !stack_check(target_veh, 2, PLAN_NAVAL_TRANSPORT, -1, -1)
                             && !stack_check(veh_id, 2, PLAN_NAVAL_TRANSPORT, -1, -1)) {
                         if (faction == ConsoleGlobal.faction_id_
@@ -825,10 +821,10 @@ L_595083:
                 y = dest_y + VehMoveDeltaY[dir];
                 if (!on_map(x, y))
                     continue;
-                mode = stack_fix(veh_at(x, y));
-                if (mode >= 0 && Vehs[mode].faction_id != faction
-                        && !has_treaty(faction, Vehs[mode].faction_id, 1)
-                        && !(faction_bit & Vehs[mode].visibility)) {
+                const int neighbor = stack_fix(veh_at(x, y));
+                if (neighbor >= 0 && Vehs[neighbor].faction_id != faction
+                        && !has_treaty(faction, Vehs[neighbor].faction_id, 1)
+                        && !(faction_bit & Vehs[neighbor].visibility)) {
                     spot_loc(x, y, faction);
                     probed = 1;
                 }
@@ -866,7 +862,7 @@ L_595083:
             && (map_loc(dest_x, dest_y)->bit & BIT_FUNGUS)
             && (map_loc(dest_x, dest_y)->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF
             && !(map_loc(dest_x, dest_y)->bit & BIT_MAGTUBE)
-            && !((Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating == 0
+            && !((get_offense_rating(veh_id) == 0
                   || Vehs[veh_id].order == ORDER_MOVE_TO)
                  && has_project(SP_XENOEMPATYH_DOME, faction))
             && src_ocean == dest_ocean
@@ -889,7 +885,7 @@ L_595083:
                 if (map_loc(dest_x, dest_y)->bit & BIT_ROAD)
                     chance /= 2;
                 if (Vehs[veh_id].proto_id < 64
-                    && (Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating < 0
+                    && (get_offense_rating(veh_id) < 0
                         || Vehs[veh_id].proto_id == BSC_SPORE_LAUNCHER))
                     chance /= 2;
                 // The ring scan's counter reuses territory's home (regionreuse:
@@ -914,13 +910,6 @@ L_595083:
                                                      ? BSC_SPORE_LAUNCHER : BSC_MIND_WORMS),
                                           0, dest_x, dest_y);
                     if (target_veh >= 0) {
-                        // WORKAROUND(inline): one step and two probes keep the
-                        // original StringList teardown calls after expanding
-                        // apply_aircraft_attrition. Three probes without the
-                        // step change the HeapNew and StringList calls.
-                        supply_options_budget_step(2);
-                        supply_options_budget_probe(2);
-                        supply_options_budget_probe(2);
                         Vehs[veh_id].order = ORDER_NONE;
                         spot_stack(target_veh, faction);
                         draw_tile(dest_x, dest_y, 2);
@@ -928,7 +917,7 @@ L_595083:
                         if (faction == ConsoleGlobal.faction_id_) {
                             g_FX.play(13);
                             parse_says(0, get_adjective(owner), -1, -1);
-                            parse_says(1, VehPrototypes[Vehs[target_veh].proto_id].veh_name, -1, -1);
+                            parse_veh_name(1, target_veh);
                             NetMsgPrimary.pop(dest_ocean ? "ISLESPOTTED" : "WORMSSPOTTED", 5000, 0, NULL);
                         }
                         goto done;
@@ -971,7 +960,7 @@ L_59512c:
                 if (faction == ConsoleGlobal.faction_id_) {
                     g_FX.play(13);
                     parse_says(0, get_adjective(owner), -1, -1);
-                    parse_says(1, VehPrototypes[Vehs[target_veh].proto_id].veh_name, -1, -1);
+                    parse_veh_name(1, target_veh);
                     NetMsgPrimary.pop(owner ? "SPOTTED" : "SPOTTED0", 5000, 0, NULL);
                 }
                 goto done;
@@ -988,7 +977,7 @@ L_59512c:
                 draw_tile(dest_x, dest_y, 2);
                 g_FX.play(13);
                 parse_says(0, get_adjective(owner), -1, -1);
-                parse_says(1, VehPrototypes[Vehs[target_veh].proto_id].veh_name, -1, -1);
+                parse_veh_name(1, target_veh);
                 NetMsgPrimary.pop(owner ? "SPOTTED" : "SPOTTED0", 5000, 0, NULL);
                 goto done;
             }
@@ -998,7 +987,7 @@ L_59512c:
             if (map_loc(dest_x, dest_y)->bit & BIT_AIRBASE)
                 goto L_595734;
             if (stack_check(target_veh, 0x12, -1, -1, -1)
-                && !has_abil(Vehs[veh_id].proto_id, ABL_AIR_SUPERIORITY)
+                && !veh_has_abil(veh_id, ABL_AIR_SUPERIORITY)
                 && !stack_check(target_veh, 6, ABL_CARRIER, -1, -1)) {
                 if (faction == ConsoleGlobal.faction_id_
                         && (NetDaemonNet.action_mode_ & 1) != 0) {
@@ -1015,14 +1004,14 @@ L_59512c:
 L_595734:
             if (Vehs[veh_id].proto_id != BSC_SEALURK && src_ocean && !dest_ocean
                 && triad == TRIAD_SEA && !can_arty(Vehs[veh_id].proto_id, 1)
-                && Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating) {
+                && get_offense_rating(veh_id)) {
                 if (faction == ConsoleGlobal.faction_id_
                         && (NetDaemonNet.action_mode_ & 1) != 0)
                     NetMsgPrimary.pop("PSIBOMB", 5000, 0, NULL);
                 goto done;
             }
             if (src_ocean && triad == TRIAD_LAND
-                && !has_abil(Vehs[veh_id].proto_id, ABL_AMPHIBIOUS)
+                && !veh_has_abil(veh_id, ABL_AMPHIBIOUS)
                 && VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_INFO_WARFARE) {
                 {
                     int ability = abil_index(ABL_AMPHIBIOUS);
@@ -1042,7 +1031,7 @@ L_595734:
             if (Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].mode == WPN_MODE_INFOWAR
                 && stack_check(target_veh, 2, PLAN_INFO_WARFARE, -1, -1))
                 goto L_595a92;
-            if (Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating == 0) {
+            if (get_offense_rating(veh_id) == 0) {
                 if ((NetDaemonNet.action_mode_ & 1) != 0
                         && faction == ConsoleGlobal.faction_id_) {
                     g_FX.play(0x33);
@@ -1065,7 +1054,7 @@ L_595734:
                 int found_base = base_find(dest_x, dest_y);
                 if (found_base >= 0 && Bases[found_base].faction_id_current == faction) {
                     parse_says(0, get_adjective(owner), -1, -1);
-                    parse_says(1, VehPrototypes[Vehs[target_veh].proto_id].veh_name, -1, -1);
+                    parse_veh_name(1, target_veh);
                     parse_says(2, get_title(faction), -1, -1);
                     if (!is_human(faction))
                         goto L_596fbc;
@@ -1119,7 +1108,7 @@ L_595734:
                 }
                 if (faction == ConsoleGlobal.faction_id_) {
                     parse_says(0, get_adjective(owner), -1, -1);
-                    parse_says(1, VehPrototypes[Vehs[target_veh].proto_id].veh_name, -1, -1);
+                    parse_veh_name(1, target_veh);
                     parse_says(2, get_title(faction), -1, -1);
                     int picked;
                     if (Players[owner].rule_flags & RFLAG_ALIEN)
@@ -1138,7 +1127,7 @@ L_595a92:
                 && Vehs[veh_id].proto_id != BSC_MIND_WORMS) {
                 if (faction == ConsoleGlobal.faction_id_ && !stealth
                     && (NetDaemonNet.action_mode_ & 1)) {
-                    parse_says(0, VehPrototypes[Vehs[veh_id].proto_id].veh_name, -1, -1);
+                    parse_veh_name(0, veh_id);
                     parse_num(0, veh_moves(veh_id));
                     parse_num(1, Rules.move_rate_roads);
                     if (popp(ScriptPopupFile, "HASTY", 0, "bad_sm.pcx", NULL))
@@ -1218,7 +1207,7 @@ L_595e1b:
                 else
                     draw_tile(dest_x, dest_y, 2);
                 if (faction == ConsoleGlobal.faction_id_) {
-                    parse_says(0, VehPrototypes[Vehs[target_veh].proto_id].veh_name, -1, -1);
+                    parse_veh_name(0, target_veh);
                     if (Vehs[target_veh].proto_id == BSC_SPORE_LAUNCHER) {
                         if (PlayersData[faction].proto_id_active[BSC_SPORE_LAUNCHER] == 0)
                             popp(ScriptPopupFile, "WORMCAPTURE", 0, "sporlnch_sm.pcx", 0);
@@ -1283,7 +1272,7 @@ L_596052:
                 if (dest_ocean)
                     goto L_597345;
                 if (triad == TRIAD_LAND && target_veh < 0
-                        && !has_abil(Vehs[veh_id].proto_id, ABL_AMPHIBIOUS)
+                        && !veh_has_abil(veh_id, ABL_AMPHIBIOUS)
                         && base_who(src_x, src_y) >= 0
                         && !stack_check(veh_id, 2, PLAN_NAVAL_TRANSPORT, -1, -1)) {
                     if (faction == ConsoleGlobal.faction_id_
@@ -1312,7 +1301,7 @@ L_596052:
                     if ((NetDaemonNet.action_mode_ & 1) != 0) {
                         // Disembark dialog.
                         Vehs[veh_id].order = ORDER_NONE;
-                        parse_says(0, VehPrototypes[Vehs[veh_id].proto_id].veh_name, -1, -1);
+                        parse_veh_name(0, veh_id);
                         popup.start(PopupStartCaption, "DISEMBARK", -1, NULL, 0, NULL);
                         if (!X_text_open(ScriptPopupFile, "DISEMBARKERS")) {
                             text_get();
@@ -1326,7 +1315,7 @@ L_596052:
                                         if (veh_moves(v)) {
                                             last_moving = v;
                                             StringTemp[0] = '\0';
-                                            parse_says(1, VehPrototypes[Vehs[v].proto_id].veh_name, -1, -1);
+                                            parse_veh_name(1, v);
                                             parse_string(TextBufferGetPtr, StringTemp);
                                             popup.dialogs().item(StringTemp, v + 1);
                                         }
@@ -1370,14 +1359,14 @@ L_597350:
                                             goto done;
                                         }
                                     } else if (triad == TRIAD_LAND && dest_ocean
-                                            && !has_abil(Vehs[veh_id].proto_id, ABL_AMPHIBIOUS)) {
+                                            && !veh_has_abil(veh_id, ABL_AMPHIBIOUS)) {
                                         if (faction == ConsoleGlobal.faction_id_
                                                 && (NetDaemonNet.action_mode_ & 1)) {
                                             NetMsgPrimary.pop("LANDCONQUER", 5000, 0, 0);
                                         }
                                         goto done;
                                     }
-                                    if (!Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating) {
+                                    if (!get_offense_rating(veh_id)) {
                                         if (faction == ConsoleGlobal.faction_id_
                                                 && (NetDaemonNet.action_mode_ & 1)) {
                                             NetMsgPrimary.pop("COMBATCONQUER", 5000, 0, 0);
@@ -1427,7 +1416,7 @@ L_597538:
                                             || ((map_loc(dest_x, dest_y)->bit & BIT_FUNGUS)
                                                 && (map_loc(dest_x, dest_y)->climate & ~0x1F) >= 0x40
                                                 && (Vehs[veh_id].proto_id >= 64
-                                                    || Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating >= 0)
+                                                    || get_offense_rating(veh_id) >= 0)
                                                 && VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_TERRAFORMING
                                                 && VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_ALIEN_ARTIFACT
                                                 && target_veh < 0))
@@ -1682,7 +1671,7 @@ L_597538:
                                 // 59843a
                                 *StringTemp = 0;
                                 strcat(StringTemp, "WORMSATTACK");
-                                parse_says(2, VehPrototypes[Vehs[veh_id].proto_id].veh_name, -1, -1);
+                                parse_veh_name(2, veh_id);
                                 if (cost <= 100) {
                                     strcat(StringTemp, "1");
                                     set_fac(fac, base_id, 0);
@@ -1842,7 +1831,7 @@ L_597538:
                             }
                             // falls into L_598cb9
 L_598cb9:
-                            if (Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating == 0)
+                            if (get_offense_rating(veh_id) == 0)
                                 veh_demote(veh_id);
                             if (!faction) {
                                 if ((bit_at(dest_x, dest_y) & BIT_FUNGUS)
@@ -1948,7 +1937,7 @@ L_599154:
                             // 599154: monolith and supply pod.
                             if ((bit_at(dest_x, dest_y) & BIT_MONOLITH) && triad != TRIAD_AIR
                                     && (direction >= 0
-                                        || (Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating
+                                        || (get_offense_rating(veh_id)
                                             && (Vehs[veh_id].dmg_incurred || !(Vehs[veh_id].state & 0x100))))
                                     && !flag_6c)
                                 monolith(veh_id);
@@ -1986,7 +1975,7 @@ L_599154:
                                             parse_says(0, get_noun(Vehs[stack_id].faction_id), -1, -1);
                                             popp(ScriptPopupFile, "TOOKARTIFACT", 0, "artstolen_sm.pcx", NULL);
                                         } else if (Vehs[stack_id].faction_id == ConsoleGlobal.faction_id_) {
-                                            parse_says(0, VehPrototypes[Vehs[stack_id].proto_id].veh_name, -1, -1);
+                                            parse_veh_name(0, stack_id);
                                             parse_says(1, get_noun(faction), -1, -1);
                                             popp(ScriptPopupFile, "TAKENARTIFACT", 0, "artstolen_sm.pcx", NULL);
                                         }
@@ -2087,7 +2076,7 @@ L_599154:
                                 if ((Vehs[veh_id].state & 0x10000) && direction == (Vehs[veh_id].facing ^ 4))
                                     Vehs[veh_id].move_stall_count += 8;
                                 if (Vehs[veh_id].move_stall_count >= 0x20) {
-                                    parse_says(0, VehPrototypes[Vehs[veh_id].proto_id].veh_name, -1, -1);
+                                    parse_veh_name(0, veh_id);
                                     if (IsMultiplayerNet || X_pop("KEEPMOVING", NULL)) {
                                         Vehs[veh_id].order = ORDER_NONE;
                                         Vehs[veh_id].state &= 0xFCFFBDFF;
@@ -2149,17 +2138,4 @@ L_599b2a:
         }
     }
     return selector;
-}
-
-// WORKAROUND(inline): supply_options' dead budget probe (see its declaration).
-static int supply_options_budget_step(int x) {
-    if (x == 0) x = 1;
-    if (x == 1) x = 4;
-    if (x == 2) x = 7;
-    if (x == 3) x = 10;
-    return x;
-}
-static int supply_options_budget_probe(int x) {
-    if (supply_options_budget_step(x) == 0) return 1;
-    return supply_options_budget_step(x + 1);
 }
