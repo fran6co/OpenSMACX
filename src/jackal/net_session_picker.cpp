@@ -219,6 +219,22 @@ static inline int graphic_init(GraphicWin *win, int x, int y, int width,
   return win->init(x, y, width, height, title, flags, parent, 0, 0);
 }
 
+static inline int button_bottom(Font *font, const NetSessionPickerTail &client) {
+  // The sevenfold product wraps before the signed division.
+  const uint32_t product = static_cast<uint32_t>(font->pixel_height()) * 7;
+  return static_cast<int32_t>(product) / 4 + client.client_height_;
+}
+
+static inline void position_buttons(RECT *rect, int width, int height,
+                                    int margin_x, int margin_y) {
+  const int dx = width - margin_x - rect->right;
+  rect->top = height;
+  rect->left = width;
+  offset_rect(rect, dx, 0);
+  const int dy = (height - rect->bottom - margin_y) * 3;
+  offset_rect(rect, 0, dy);
+}
+
 // ORIGINAL: 0x0063BF10 sub_63bf10 0x0063BF10-0x0063C33F FILE
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned constructor/destructor calls and direct accesses establish the GraphicWin base, ordered Time/Heap/ListBox/PushButton/list members, and observed tail through +0x37A4. The descriptive owner name and complete original allocation remain unproved.", "The integer timer adapter checks nonzero context; the distinct nullary focus member does not. Pinned table 0x670DDC establishes slot 12 at 0x670E0C -> 0x63C9D0 and slot 44 at 0x670E8C -> 0x63C3A0. Automatic owner destruction replaces manual table staging and executable-address forwarding.", "The Net caller retains one automatic picker, original unchecked copies and invalid-node error paths, and password-pointer reloads after modal execution. Indirect event linkage, precise unwind correspondence, historical matching and full linked/runtime fidelity remain obligations."], "reason": "Typed session-picker ownership and its Net receiver-backed caller, preserving the original entries and compiler-generated lifetime identities."}
 // symbol    ?initialize@NetSessionPickerWin@@QAEHPAVNet@@PADPAVFont@@HHH@Z
@@ -243,57 +259,17 @@ int NetSessionPickerWin::initialize(Net *network, char *caption,
   center();
   Buffer::set_font(font, 0, 0, 0);
 
-  // The button column: a third of the client width wide and 7/4 line
-  // heights tall, then shifted to the right margin and down. The image's
-  // 0x14 frame is margin_x plus this RECT (left and right homed at +4/+0xC,
-  // 0x0063C064/0x0063C06A); the left is set after dx/dy and the shift is
-  // one offset_rect (with the four adds written out and left set first the
-  // RECT dissolved into registers and dead parameter slots: frame 8).
-  // The image reads client_height_ twice (0x0063C034 for the bottom,
-  // 0x0063C056 for the top and dy) and applies dx (left, right, right homed
-  // at 0x0063C064) before it computes dy: the horizontal and vertical shifts
-  // are separate, and the bottom's read does not share the later load.
-  // WORKAROUND(decl): the `tail` pointer is a stand-in for whatever second
-  // access path kept the two reads apart in the original.
-  // OPEN (w1 r75, fe 28): callsites.py marks the only remaining site,
-  // action_button_.init at 0x0063C0A2, as shape. reginverse finds no
-  // round-robin temporary that differs from the image. The first decision is
-  // the 200-scale product (`lea [ecx+ecx*4]`, tmp33c, pass 2, priority 150):
-  // ours takes eax by class order and the image takes edx, so the image holds
-  // eax over that range. The candidate holders are dy (pass 3) and
-  // tmp26b, which need +1 priority (tie at 150; key 0x99 > 0x63). The magic
-  // constant 0x1B4E81B5 has priority 0 and is a temporary. Ten spellings of
-  // rect.right (operand order, `+=`, a named width) and dy (`3 *`, `*= 3`,
-  // order against rect.top, operand order) compile to identical code.
-  // r77: the tie key is the ordinal of the range's creating tuple, counted
-  // with blocks forward and each block's tuples backward (BACKEND.md 4c).
-  // dy is defined after the 200-scale product in the same block (b9), so its
-  // key is always the smaller one. dy wins only with +1 priority, i.e. a
-  // fourth counted reference that survives optimisation, or if the product
-  // sits in an earlier block. Neither shows in the image (no branch between
-  // 0x0063BFF6 and 0x0063C070). Eight more spellings compile to identical code:
-  // dy or dx written inline in offset_rect, dy's shift written out (top
-  // first, bottom first, or top = height + dy), and dy as a non-const local
-  // multiplied in two steps. A dx inline in offset_rect gives 40 rows.
-  // rect.top read through `tail` gives 49.
+  // The button column starts at the lower right of the client area.
+  // The image loads the bottom's origin at 0x0063C034, then reads the
+  // height again at 0x0063C056 for both the top and the vertical shift.
+  // The separate inline helpers are inferred from these distinct reads.
+  // The 200-scale product still starts in eax instead of edx (0x0063C004).
   RECT rect;
   rect.right = scale_client_width(200) + tail_.client_width_;
-  NetSessionPickerTail *tail = &tail_;
-  // The image wraps the sevenfold product before dividing it as a signed value.
-  const uint32_t button_height_product = static_cast<uint32_t>(font->pixel_height()) * 7;
-  rect.bottom = static_cast<int32_t>(button_height_product) / 4 + tail->client_height_;
-  const int dx = tail_.client_width_ - scale_client_width(10) - rect.right;
-  // One client_height_ read feeds both dy and the top (0x0063C056,
-  // 0x0063C075). Initialize the top before the horizontal rectangle shift;
-  // both shifts use the same helper as the subsequent button-row steps.
-  // WORKAROUND(decl): height_now preserves that shared read; the original
-  // local or access path is unknown (separate member reads lose the CSE).
-  const int height_now = tail_.client_height_;
-  rect.top = height_now;
-  rect.left = tail_.client_width_;
-  offset_rect(&rect, dx, 0);
-  const int dy = (height_now - rect.bottom - margin_y) * 3;
-  offset_rect(&rect, 0, dy);
+  rect.bottom = button_bottom(font, tail_);
+  position_buttons(&rect, tail_.client_width_, tail_.client_height_,
+                   scale_client_width(10), margin_y);
+
   // The three buttons go through BaseButton's RECT overload: its width and
   // height are the inline's own (0x0063C07E, 0x0063C0EF homes), and the label
   // loads are not round-robin argument temporaries (40 -> 28 fe rows).
@@ -723,7 +699,7 @@ void __cdecl sub_63cdc0(GraphicWin *window, void *gate_context, int unused,
 int Sprite::init_class() {
     Buffer buf;
     int result;
-// RECOVERY_LITERAL: v1 0x00698CAC 0x00698CB7 $SG49734 0x0063CE20
+// RECOVERY_LITERAL: v1 0x00698CAC 0x00698CB7 $SG49746 0x0063CE20
     if (buf.load_pcx("jackal.pcx", 0, 10, 0xec) != 0) {
         result = NetSessionPickerWin::blank_sprite_.create_blank(0x10, 0x10, 9);
     } else {
