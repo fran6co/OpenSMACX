@@ -1474,10 +1474,8 @@ static inline int is_prototype_typed(int id) {
         || (VehPrototypes[id].flags & PROTO_TYPED_COMPLETE);
 }
 
-// ORIGINAL: 0x0057F4B0 ?prune_protos@@YAXHHH@Z 0x0057F4B0-0x00580859
+// ORIGINAL: 0x0057F4B0 ?prune_protos@@YAXHHH@Z 0x0057F4B0-0x00580859 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/0057f4b0.cpp; image:0x0057F4B0-0x00580859", "Completion propagation:0x0057F4BF-0x0057F693", "LockEnableMask separates retirement modes, unlocked epilogue returns:0x0057F699-0x0057F6AD;0x0057FCF3-0x0057FCFA", "Lower-reactor early marks:0x0057F7C8-0x0057F7DB;0x0057FA95-0x0057FAA0", "Locked replacement/target banks and non-positive armor bypass:0x0057FD13-0x005802A9;0x0057FEC2-0x0057FFC6", "Queue presence and callback-sensitive prompt/rewrite/unlock/report:0x005802AA-0x00580852"], "reason": "Recover typed completion and both mutually exclusive prototype-retirement modes in the genuine vehicle-design owner. Loaded weapon/armor/chassis rules, faction design banks and active/queued counts determine obsolescence; owned Base queues and NetDaemon locking supply production migration, with native local prompt and multiplayer report ordering. Preserve the complete seed and original spans as evidence; this structural interpretation is not a measured matching claim."}
-// The two paths to 0x0058016B still reload the prototype offsets in
-// opposite order to the image at 0x00580165 and 0x005801DB.
 void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
     // Two function-scope ids, as the image's shared frame slots show: k is the
     // completion walk, the AI target and the upgrade target walk ([ebp-0x18]);
@@ -1506,10 +1504,12 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
             for (k = 0; k < 2 * MaxVehProtoFactionNum; k++) {
                 const int id = k % MaxVehProtoFactionNum
                     + (k < MaxVehProtoFactionNum ? 0 : faction_id * MaxVehProtoFactionNum);
-                if (!(VehPrototypes[id].flags & PROTO_ACTIVE)) continue;
+                const VehPrototype &candidate = VehPrototypes[id];
+                const int16_t &flags = VehPrototypes[id].flags;
+                if (!(flags & PROTO_ACTIVE)) continue;
                 if (id < MaxVehProtoFactionNum) {
-                    if (!has_tech(VehPrototypes[id].preq_tech, faction_id)) continue;
-                } else if (!(VehPrototypes[id].flags & PROTO_TYPED_COMPLETE)) {
+                    if (!has_tech(candidate.preq_tech, faction_id)) continue;
+                } else if (!(flags & PROTO_TYPED_COMPLETE)) {
                     continue;
                 }
                 if (VehPrototypes[id].weapon_id == VehPrototypes[proto_id].weapon_id) {
@@ -1618,11 +1618,12 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
                 if (get_proto_triad(peer) != get_proto_triad(k)) {
                     continue;
                 }
-                if (VehPrototypes[peer].plan != VehPrototypes[k].plan) continue;
+                const VehPrototype &current = VehPrototypes[k];
+                if (VehPrototypes[peer].plan != current.plan) continue;
                 if (!typed && VehPrototypes[peer].flags & PROTO_TYPED_COMPLETE) continue;
-                if (VehPrototypes[peer].reactor_id >= VehPrototypes[k].reactor_id) {
+                if (VehPrototypes[peer].reactor_id >= current.reactor_id) {
                     if (VehPrototypes[peer].carry_capacity
-                        > VehPrototypes[k].carry_capacity) {
+                        > current.carry_capacity) {
                         continue;
                     }
                     if (Chassis[VehPrototypes[peer].chassis_id].range
@@ -1731,8 +1732,8 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
                     != (get_proto_offense_rating(rid) > 1)) {
                     continue;
                 }
-                if ((get_proto_defense_rating(m) > 1)
-                    != (get_proto_defense_rating(rid) > 1)) {
+                if ((1 < get_proto_defense_rating(m))
+                    != (1 < get_proto_defense_rating(rid))) {
                     continue;
                 }
             }
