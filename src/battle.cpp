@@ -475,7 +475,7 @@ int __cdecl planet_busting(int veh_id, int x, int y) {
     draw_radius(x, y, 0, 2);
     if (intercepted != 0) return intercepted;
 
-    PlanetBustingActive = 1;
+    BattleStateWords[BattlePlanetBusting] = 1;
     int blame_vehicle = -1;
     int blame_base = -1;
     for (int lower = 0; lower < bust_level; ++lower) {
@@ -514,7 +514,7 @@ int __cdecl planet_busting(int veh_id, int x, int y) {
         }
     }
 
-    PlanetBustingActive = 0;
+    BattleStateWords[BattlePlanetBusting] = 0;
     if (blame_base < 0) blame_base = blame_vehicle;
     draw_map(0);
     boom(x, y, 0x40);
@@ -951,7 +951,7 @@ void __cdecl add_bat(int type, int modifier, LPCSTR display_str) {
     if (!modifier) {
         return;
     }
-    if (VehBattleModCount[type] >= 4) {
+    if (BattleStateWords[type] >= 4) {
         return;
     }
     // A signed count tested in place (`jge`), then post-incremented: inlined
@@ -961,7 +961,7 @@ void __cdecl add_bat(int type, int modifier, LPCSTR display_str) {
     // (`lea ecx, [ecx + ecx*4]; shl ecx, 4; add ecx, 0x90f694`), where one
     // shared `index` local computes `(offset + 4) * 80` (`lea ecx, [ecx +
     // ecx*4 + 0x14]`); add_bat itself is exact either way.
-    int offset = VehBattleModCount[type]++;
+    int offset = BattleStateWords[type]++;
     VehBattleModifier[type * 4 + offset] = modifier;
     strcpy(VehBattleDisplay[type * 4 + offset], display_str);
 }
@@ -1633,16 +1633,15 @@ LPSTR VehBattleDisplayTerrain;
 // Extent: compiled sizeof 0x8; next mapped object at 0x00912428.
 // RECOVERY_OBJECT: v2 0x00912420 0x00912428 ?VehBasicBattleMorale@@3PAHA 0x004227DC
 int VehBasicBattleMorale[2];  // 0x00912420
-// Original battle_init at 0x00501D32 clears the start; add_bat at 0x00501D5D/0x00501D70 indexes counters; no bounds claim.
-// Extent: compiled sizeof 0x8; next mapped object at 0x0091561C.
-// RECOVERY_OBJECT: v2 0x00915614 0x0091561C ?VehBattleModCount@@3PAHA 0x0042287B
-int VehBattleModCount[2];  // 0x00915614
-// Original battle_init/planet_busting write 0x0091561C; kill and alt_set read it.
-// Provisional name (H13): planet_busting sets it (0x00500EE3) before
-// killing the stacks in the blast and clears it (0x0050103C) after; kill
-// skips its redraw and stack checks while it is set.
-// RECOVERY_OBJECT: v4 0x0091561C ?VehBattleUnkTgl@@3HA target ?PlanetBustingActive@@3HA
-BOOL PlanetBustingActive;  // 0x0091561C
+// The four consecutive stores in battle_init and battle_compute establish
+// the shared clear range. The two counters occupy the first eight bytes.
+// planet_busting sets the next word at 0x00500EE3 and clears it at 0x0050103C.
+// boom holds the last word while the callbacks at 0x0050EE4C and 0x0050EE89
+// test it. The original source declaration of this range is unknown.
+// RECOVERY_OBJECT: v5 0x00915614 0x0091561C ?VehBattleModCount@@3PAHA 0x0042287B member ?BattleStateWords@@3PAHA [0:2]
+// RECOVERY_OBJECT: v3 0x0091561C ?VehBattleUnkTgl@@3HA member ?BattleStateWords@@3PAHA [2]
+// RECOVERY_OBJECT: v3 0x00915620 ?TimerHoldFlag@@3HA member ?BattleStateWords@@3PAHA [3]
+int BattleStateWords[4];
 // add_bat/battle_compute write indexed modifiers; battle_report reads them.
 // Extent: compiled sizeof 0x20; next mapped object 0x00915614, gap unreferenced.
 // RECOVERY_OBJECT: v2 0x009155F0 0x00915610 ?VehBattleModifier@@3PAHA 0x004228A3
@@ -1983,7 +1982,7 @@ int __cdecl boom(int x, int y, int flags) {
         return 0;
     }
     const int play = flags & 1;
-    TimerHoldFlag = 1;
+    BattleStateWords[BattleTimerHold] = 1;
     if (play) {
         if (psi) {
             g_FX.play(0);
@@ -2168,7 +2167,7 @@ int __cdecl boom(int x, int y, int flags) {
         !IsMultiplayerNet) {
         clock_wait(0x32);
     }
-    TimerHoldFlag = 0;
+    BattleStateWords[BattleTimerHold] = 0;
     Sprite::set_global_scale(1, 1);
     return 1;
 }

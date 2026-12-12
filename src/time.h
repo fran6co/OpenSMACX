@@ -180,7 +180,9 @@ void __cdecl blink_timer(int a1);
 void __cdecl blink2_timer(int a1);
 void __cdecl line_timer(int a1);
 void __cdecl turn_timer(int a1);
-extern int TimerHoldFlag;      // 0x00915620
+// Index in BattleStateWords (veh.h). The timer callbacks test the same
+// word at 0x00915620 that boom sets and battle_init clears.
+static const int BattleTimerHold = 3;
 // Blink2's counter at 0x009392B4 is ConsoleGlobal.blink2_counter_.
 extern int PlanLineCounter;    // 0x00939FD4
 extern int TurnRedrawPending;  // 0x00703DE0

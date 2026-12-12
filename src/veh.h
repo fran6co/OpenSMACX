@@ -19,7 +19,7 @@
 #include <stdio.h>
 #include <stddef.h>
 #include <string.h>
-#include "time.h"  // battle_init resets the timer family's shared hold flag.
+#include "time.h"
 
 // Prototype history is privately owned by prototype_history.cpp. Its genuine
 // integer predicate return matches the original full-EAX caller protocol.
@@ -699,9 +699,12 @@ extern BOOL VehBitError;
 extern int VehBasicBattleMorale[2];  // 0x00912420
 extern int VehMoraleModifierCount;
 // Battle related globals
-// Fills to PlanetBustingActive: 2 * 4 ends exactly at 0x0091561C.
-extern int VehBattleModCount[2];  // 0x00915614 (signed: add_bat tests it with jge)
-extern BOOL PlanetBustingActive;  // 0x0091561C
+// battle_init clears four consecutive signed words at 0x00915614.
+// add_bat and battle_report index the first two by side. The last two
+// gate redraws during planet busting and timer callbacks during boom
+// (BattleTimerHold in time.h).
+static const int BattlePlanetBusting = 2;
+extern int BattleStateWords[4];
 // 2 types x 4 modifier slots (add_bat's `type * 4 + offset`), ends 0x00915610.
 extern int VehBattleModifier[8];  // 0x009155F0
 // Eight inline character rows, not string pointers: add_bat copies into
@@ -844,14 +847,11 @@ uint32_t __cdecl planet_buster2(int proto_id);
 
 uint32_t __cdecl planet_buster(int veh_id);
 
-// The image clears 0x00915614..0x00915620 with a fresh `xor eax,eax` and
-// four stores even where a zero register is live (battle_compute
-// 0x00501DB4): the unrolled form of a four-int array clear.
-// WORKAROUND(type): the four words are modelled as VehBattleModCount[2],
-// PlanetBustingActive and TimerHoldFlag (adjacent in link order).
+// Both 0x00501D32 and 0x00501DB6 clear all four words, including
+// the two flags. VC6 unrolls this loop into the four original stores.
 MEASURED inline void __cdecl battle_init() {
     for (int i = 0; i < 4; i++) {
-        VehBattleModCount[i] = 0;
+        BattleStateWords[i] = 0;
     }
 }
 

@@ -232,11 +232,7 @@ extern WorldWin WorldClimateWorldWin;  // 0x008E9F60
 // Console::cursor_on hands its elements to Win::set_cursor by address; the
 // definition and the 0x2c stride comment live in src/sprite.cpp.
 
-// The timer callbacks' shared state; declarations in time.h beside the
-// callbacks themselves. All four are zero-initialised .data in the image.
-// Original 0x0050EE4C/0x0050EE89/0x0050EF19 gate the timer callbacks on this shared value; start only.
-// RECOVERY_OBJECT: v1 0x00915620 ?TimerHoldFlag@@3HA
-int TimerHoldFlag;      // 0x00915620
+// The timer hold word shares battle_init's four-word clear in battle.cpp.
 // Blink2's counter at 0x009392B4 is ConsoleGlobal.blink2_counter_; its
 // historical object identity is retained beside ConsoleGlobal in console.cpp.
 // RECOVERY_OBJECT: v1 0x00939FD4 ?PlanLineCounter@@3HA
@@ -403,7 +399,7 @@ Time BlinkTimer,   // 0x00915688
 void __cdecl blink_timer(int a1) {
     (void)a1;
     if (WorldClimateSkipTerrainClear != 0) return;
-    if (TimerHoldFlag != 0) return;
+    if (BattleStateWords[BattleTimerHold] != 0) return;
 
     if (TutWinBaseWindow.is_visible() != 0) {
         TutorialWindow.draw_arrow();
@@ -572,7 +568,7 @@ void __cdecl blink2_timer(int a1) {
     if (TutWinSocWindow.is_visible() != 0) {
         return;
     }
-    if (TimerHoldFlag != 0) {
+    if (BattleStateWords[BattleTimerHold] != 0) {
         return;
     }
     if (ExitTurnLoop != 0) {
@@ -613,7 +609,7 @@ void __cdecl line_timer(int a1) {
     if (WorldClimateSkipTerrainClear != 0) {
         return;
     }
-    if (TimerHoldFlag != 0) {
+    if (BattleStateWords[BattleTimerHold] != 0) {
         return;
     }
     if (TutWinBaseWindow.is_visible() != 0) {
@@ -665,7 +661,7 @@ Status: Complete
 */
 void __cdecl turn_timer(int a1) {
     if (IsMultiplayerNet != 0) {
-        if (TimerHoldFlag == 0) {
+        if (BattleStateWords[BattleTimerHold] == 0) {
             if (TurnRedrawPending != 0) {
                 CouncilWindow.GraphicWin::redraw();
             }
@@ -796,7 +792,7 @@ void __cdecl go_reset() {
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/0050f170.cpp", "Pinned original image review controls route precedence, cursor sprite dispatch, signed zoom, actual API imports and original member/data dependencies. Bounded compile and host controls do not establish game acceptance."], "reason": "Recover the genuine MapWin/Console owner operation using typed members, actual shared storage, virtual base APIs and full original branch evidence; keep seed and historical obligations."}
 void __cdecl go_timer(int selection_mode) {
     GoTimer.close();
-    if (MapWinSelectedSlot < 0 || TimerHoldFlag != 0) return;
+    if (MapWinSelectedSlot < 0 || BattleStateWords[BattleTimerHold] != 0) return;
 
     int mouse_y;
     int mouse_x;

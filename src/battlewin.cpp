@@ -445,13 +445,13 @@ again:
     // Mac witness (0xD98 / 0xE0C): morale indexes with the comparison
     // itself, and `side` is computed after the morale row's wrap. The image
     // CSEs both into one sete (0x4227D5) kept in edi through the loop
-    // (0x42287B `[edi*4 + VehBattleModCount]`, no hoisted address, `i` at
+    // (0x42287B `[edi*4 + BattleStateWords]`, no hoisted address, `i` at
     // -0x18, row_y in ebx). A `side` declared before morale puts it in
-    // memory and hoists &VehBattleModCount[side] (reginverse: 3 -> 0
+    // memory and hoists &BattleStateWords[side] (reginverse: 3 -> 0
     // disagreeing pieces).
     const int side = first_vehicle_id == second_vehicle_id;
     StringTemp[0] = '\0';
-    for (int i = 0; i < (int)VehBattleModCount[side]; i++) {
+    for (int i = 0; i < BattleStateWords[side]; i++) {
         says(VehBattleDisplay[side * 4 + i]);
         space();
         if (VehBattleModifier[side * 4 + i] >= 0) {

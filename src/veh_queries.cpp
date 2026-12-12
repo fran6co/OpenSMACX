@@ -657,7 +657,7 @@ void __cdecl kill(int veh_id) {
     veh_kill(veh_id);
 killed:
     TutWinBaseWindow.check_base(home_base_id);
-    if (!PlanetBustingActive && on_map(x, y)) {
+    if (!BattleStateWords[BattlePlanetBusting] && on_map(x, y)) {
         if (faction_id == ConsoleGlobal.faction_id_
             && (!stack_check(veh_at(x, y), 1, faction_id, -1, -1) || worm)) {
             draw_radius(x, y, 2, 2);
