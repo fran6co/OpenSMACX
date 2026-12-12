@@ -6140,7 +6140,10 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
         scale_source[k]);
   }
 
-  unsigned int *selected;
+  unsigned int *plane;
+  // WORKAROUND(decl): the reference keeps the row cursor in [ebp-4]
+  // across sub_5d2761. Its update at 0x5D394D uses the preloaded pointer.
+  unsigned int *&selected = plane;
   if (record_kind == 7) {
     selected = runtime->decoder_temporary_plane_b_65c;
   } else {
@@ -6151,9 +6154,13 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
     for (DWORD x = 0; x < runtime->descriptor->output_width_64; x += 0x10) {
       const DWORD width = runtime->descriptor->output_width_64;
       const DWORD half = (width * y + x) >> 1;
+      // WORKAROUND(volatile): reload the plane for each block (0x5D38E3).
+      // VC6 still schedules this after the shifts and splits the LEA.
       sub_5d2e70(reinterpret_cast<BYTE *>(
                      runtime->decoder_coefficient_plane_654 + half),
-                 reinterpret_cast<BYTE *>(selected + half), width);
+                 reinterpret_cast<BYTE *>(
+                     static_cast<unsigned int *volatile &>(selected) + half),
+                 width);
     }
   }
   // The plane is stepped in place, as in the image (reload [ebp-4], add, store
@@ -6165,7 +6172,7 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
     sub_5d2761(selected, reinterpret_cast<unsigned int *>(destination),
                runtime->descriptor->output_width_64 >> 1);
     destination += output_pitch;
-    *(unsigned int *volatile *)&selected += runtime->descriptor->output_width_64 >> 1;  // WORKAROUND(volatile): native [ebp-4] read and writeback.
+    selected += runtime->descriptor->output_width_64 >> 1;
   }
 
   if (record_kind != 7) {
