@@ -394,6 +394,24 @@ def report_ties(m, sid, ties, focus=()):
 
 # ---- round-robin temporaries (BACKEND 4, 60) -----------------------------------------------------------------
 RR3 = ['eax', 'ecx', 'edx']
+
+
+def rr_outside(temps, rows):
+    """Aligned uses of a traced scratch register outside the image's rotation.
+    No cursor can imply these assignments. The image allocation path is unknown."""
+    aligned = {c[0]: (o[1], c[1]) for k, o, c in rows if k == '!!' and o and c}
+    for t in temps:
+        reg = t.get('regn')
+        if t.get('path') != 'round robin' or reg not in RR3 or t.get('off') not in aligned:
+            continue
+        image, ours = aligned[t['off']]
+        if shape(image) != shape(ours):
+            continue
+        targets = {full(i) for i, r in zip(T.REGRE.findall(image), T.REGRE.findall(ours)) if full(r) == reg}
+        if len(targets) == 1 and targets.isdisjoint(RR3):
+            yield dict(off=t['off'], temp=t['id'], ours=reg, image=targets.pop(), busy=t.get('busy'))
+
+
 def rr_check(temps, lines):
     """Replay the pointer: one cursor per function, reset to eax at the start, carried across blocks in the
     tuple walk; a round-robin pick leaves it on the register after the one taken; hint / first-fit picks and
@@ -711,8 +729,13 @@ def main():
         print('round robin: %d temporaries, %d round-robin picks; pointer carried across blocks: %s; skips over a busy-free register (conflict set): %d' % (
             len(temps_), nrr, 'yes' if not [b for b in bad_ if b[0] == 'pointer'] else 'NO (%d resets)' % len([b for b in bad_ if b[0] == 'pointer']), len([b for b in bad_ if b[0] == 'skip'])))
         rot_ = T.rotation(res['rows'], lines)
-        print('\n'.join(rot_) if rot_ else 'round robin: no round-robin temporary differs from the image')
-        out['rr'] = dict(n=len(temps_), picks=nrr, resets=len([b for b in bad_ if b[0] == 'pointer']), skips=len([b for b in bad_ if b[0] == 'skip']), first=next((l for l in rot_ if l.startswith('  first divergence')), None) if rot_ else None)
+        outside = list(rr_outside(temps_, res['rows']))
+        if outside:
+            x = outside[0]
+            print('round robin: alignments outside eax/ecx/edx: %d, first t%x at %x L%s: ours %s, image %s (trace busy mask: %s). Cursor changes alone cannot produce this register.' % (
+                len(outside), x['temp'] or 0, x['off'], lines.get(x['off'], ('?',))[0], x['ours'], x['image'], x['busy'] or 'empty'))
+        print('\n'.join(rot_) if rot_ else 'round robin: no divergence detected within eax/ecx/edx')
+        out['rr'] = dict(outside=outside, n=len(temps_), picks=nrr, resets=len([b for b in bad_ if b[0] == 'pointer']), skips=len([b for b in bad_ if b[0] == 'skip']), first=next((l for l in rot_ if l.startswith('  first divergence')), None) if rot_ else None)
     # id-order ties (equal priority and tie key in one worklist batch: served in descending id)
     try:
         m_, sid_, ties_ = id_ties(log)
