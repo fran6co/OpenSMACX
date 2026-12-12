@@ -1843,7 +1843,7 @@ Purpose: Run the destroy-order dialog on one vehicle: eligibility guards, the
 // as natural spends and do not reproduce it; the original's spend is not
 // identified. (Three since base_who was spelled with two early returns.)
 static inline int destroy_budget_probe1(int x) { if (x == 0) x = 1; return x; }
-static inline int destroy_budget_probe4(int x) {
+static inline int console_budget_probe4(int x) {
     if (x == 0) x = 1;
     if (x == 1) x = 4;
     if (x == 2) x = 7;
@@ -1961,7 +1961,7 @@ void Console::destroy(int veh_id) {
         }
     }
 
-    destroy_budget_probe4(5);  // WORKAROUND(inline): see destroy_budget_probe1
+    console_budget_probe4(5);  // WORKAROUND(inline): see destroy_budget_probe1
     destroy_budget_probe1(5);  // WORKAROUND(inline)
     destroy_budget_probe1(5);  // WORKAROUND(inline)
     destroy_budget_probe1(5);  // WORKAROUND(inline)
@@ -2739,13 +2739,6 @@ void Console::set_patrol(int veh_id) {
 // two of them in the DROPBASE arm give every ~Popup return site the
 // image's depth (2,2,2,2,2, nine of 5, then 2) and all 58 EH states; the
 // original's spend is not identified.
-static inline int use_ability_budget_probe4(int x) {
-    if (x == 0) x = 1;
-    if (x == 1) x = 4;
-    if (x == 2) x = 7;
-    if (x == 3) x = 10;
-    return x;
-}
 void Console::use_ability(int vehicle_id) {
     int entry_x;
     int entry_y;
@@ -2879,8 +2872,8 @@ void Console::use_ability(int vehicle_id) {
     if ((ability & 0x10) != 0) {
         if (base_who(entry_x, entry_y) < 0 &&
             !(bit_at(entry_x, entry_y) & BIT_AIRBASE)) {
-            use_ability_budget_probe4(5);  // WORKAROUND(inline): see use_ability_budget_probe4
-            use_ability_budget_probe4(5);  // WORKAROUND(inline): see use_ability_budget_probe4
+            console_budget_probe4(5);  // WORKAROUND(inline): see console_budget_probe4
+            console_budget_probe4(5);  // WORKAROUND(inline): see console_budget_probe4
             X_pop("DROPBASE", nullptr);
             return;
         }
@@ -3071,8 +3064,8 @@ void Console::explore(int veh_id) {
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d8fa0.cpp", "source:src/alpha.h", "pinned:0x004D8FF4 dword value 3 store before supply_options at 0x004D8FFE", "source:src/netdaemon.h:flat member action_mode_ at NetDaemon+0x1B74", "source:src/console.cpp:supply_options reads the same source-owned action flags"], "reason": "Seed 004d8fa0 identifies the Console convoy order and lock lifecycle; typed Veh, Base and RulesResource records replace receiver and table offsets. The resource label run at 0x0094615C is Resource[0].name_plural, with the singular member selected for a yield of one. The original pre-panel dword value 3 write at 0x004D8FF4 targets the already-owned NetDaemonNet.action_mode_, whose singleton-relative offset 0x1B74 identifies 0x0093E904. Preserve that write before supply_options without adding duplicate storage or claiming full matching/acceptance."}
 // Original convoy pushes at 004D9057/004D911D select distinct writable strings.
 // Current NUL-terminated literals have separate complete COMDATs, not lifetime proof.
-// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG63635 0x004D8FA0
-// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG63643 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG63628 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG63636 0x004D8FA0
 void Console::convoy(int veh_id) {
     if (NetDaemonNet.lock_veh(&veh_id, 0, -1, -1, 0) != 0) {
         return;
@@ -3320,10 +3313,10 @@ void Console::assemble() { // 0x004D95F0
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004D9970 ?editor_on@Console@@QAEXXZ 0x004D9970-0x004D9AC5 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d9970.cpp: original identity and complete spans", "source:src/console.h: Console owner declarations and layout", "source:src/console.cpp: coupled navigation, selection and lifecycle caller relationships"], "reason": "The original Console operation is expressed by the corresponding real Console owner definition, using its recovered members and source-owned callees rather than the retained seed scaffold."}
-// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG63765 0x004D999D
-// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG63767 0x004D99B4
-// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG63770 0x004D99F9
-// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG63772 0x004D9A11
+// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG63758 0x004D999D
+// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG63760 0x004D99B4
+// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG63763 0x004D99F9
+// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG63765 0x004D9A11
 void Console::editor_on() {
     if ((IsMultiplayerNet || IsMultiplayerPBEM) &&
         !(GameDataStateStorage.fields_.game_state_ & 0x61) &&
@@ -4666,32 +4659,7 @@ Purpose: Customise one faction's leader and faction names: pick the faction on
 // function's Popup teardown (found by recover permute --probe-sweep); the
 // original's spend is not identified. With the per-arm strcpy below, 21 to 25
 // tests give the image (2026-11-22; 20 was tuned for the ternary form).
-static inline int custom_my_faction_budget_probe(int x) {
-    if (x == 0) x = 1;
-    if (x == 1) x = 4;
-    if (x == 2) x = 7;
-    if (x == 3) x = 10;
-    if (x == 4) x = 13;
-    if (x == 5) x = 16;
-    if (x == 6) x = 19;
-    if (x == 7) x = 22;
-    if (x == 8) x = 25;
-    if (x == 9) x = 28;
-    if (x == 10) x = 31;
-    if (x == 11) x = 34;
-    if (x == 12) x = 37;
-    if (x == 13) x = 40;
-    if (x == 14) x = 43;
-    if (x == 15) x = 46;
-    if (x == 16) x = 49;
-    if (x == 17) x = 52;
-    if (x == 18) x = 55;
-    if (x == 19) x = 58;
-    if (x == 20) x = 61;
-    if (x == 21) x = 64;
-    if (x == 22) x = 67;
-    return x;
-}
+static inline int custom_my_faction_budget_probe(int x);
 void Console::custom_my_faction() {
     custom_my_faction_budget_probe(2);  // WORKAROUND(inline): see custom_my_faction_budget_probe
     Popup popup;
@@ -4829,13 +4797,6 @@ static inline void editor_veh_set_faction(int vehicle_id, int faction) {
 // the EDITVEH confirmation, three after the EDITVEH2 reads) that kept the
 // early teardowns but starved the closing one (100 -> 71 fe rows). Without
 // a charge (an empty site) the closing teardown stays short (96 rows).
-static inline int editor_edit_veh_budget_probe4(int x) {
-    if (x == 0) x = 1;
-    if (x == 1) x = 4;
-    if (x == 2) x = 7;
-    if (x == 3) x = 10;
-    return x;
-}
 void Console::editor_edit_veh(int vehicle_id) {
     Popup popup;
     auto_undo();
@@ -4989,7 +4950,7 @@ void Console::editor_edit_veh(int vehicle_id) {
             return;
         }
         editor_veh_set_faction(vehicle_id, faction);
-        editor_edit_veh_budget_probe4(5);  // WORKAROUND(inline): see editor_edit_veh_budget_probe4
+        console_budget_probe4(5);  // WORKAROUND(inline): see console_budget_probe4
     } else if (ConsoleGroupAction == 4) {
         popup.start(PopupStartCaption, "EDITVEHHOME", -1, nullptr, 0x42);
         StringTemp[0] = '\0';
@@ -5250,19 +5211,7 @@ void Console::editor_view() {
 // picker teardown grow one more state, 5-6 inline ~BasePop at the return
 // site, 16 regresses. The original spent this budget on something not yet
 // identified.
-static int editor_tech_budget_probe(int x) {
-    if (x == 0) x = 1;
-    if (x == 1) x = 4;
-    if (x == 2) x = 7;
-    if (x == 3) x = 10;
-    if (x == 4) x = 13;
-    if (x == 5) x = 16;
-    if (x == 6) x = 19;
-    if (x == 7) x = 22;
-    if (x == 8) x = 25;
-    if (x == 9) x = 28;
-    return x;
-}
+static int editor_tech_budget_probe(int x);
 
 // Historical seed finding: original 65BFBC is a borrowed-frame Popup cleanup at EBP-0x5398, not a standalone function; the isolated constant-null Popup pointer scaffold diverged at instruction 0 (7/11 bytes). Preserve as a failed standalone experiment, not candidate implementation.
 // ORIGINAL: 0x0065BFBC sub_65bfbc 0x0065BFBC-0x0065BFC7 FILE BYTE_EXACT
@@ -5614,6 +5563,23 @@ void Console::editor_save() {
 
 // Fixed-slot bindings carried from 004e0a00.cpp
 
+static inline void reset_editor_units_and_bases() {
+    GameDataStateStorage.fields_.vehicle_current_count_ = 0;
+    GameDataStateStorage.fields_.base_current_count_ = 0;
+    ConsoleGlobal.cursor_active_ = 0;
+    ConsoleGlobal.selected_vehicle_ = -1;
+}
+
+static inline void refresh_editor_climate() {
+    world_climate();
+    ::draw_map(1);
+}
+
+static inline void redraw_editor_map() {
+    ::draw_map(1);
+    WorldClimateWorldWin.GraphicWin::redraw();
+}
+
 // ORIGINAL: 0x004E0A00 ?editor_load@Console@@QAEXXZ 0x004E0A00-0x004E0A50 FILE BYTE_EXACT
 // size      80 bytes
 // prototype void (__thiscall ?editor_load@Console@@QAEXXZ)(Console* this)
@@ -5682,10 +5648,7 @@ void Console::editor_load() {
     }
     int flags = GameDataStateStorage.fields_.game_state_;
     flags |= 4;
-    GameDataStateStorage.fields_.vehicle_current_count_ = 0;
-    GameDataStateStorage.fields_.base_current_count_ = 0;
-    ConsoleGlobal.cursor_active_ = 0;
-    ConsoleGlobal.selected_vehicle_ = -1;
+    reset_editor_units_and_bases();
     GameDataStateStorage.fields_.game_state_ = flags;
     ::draw_map(1);
     ConsoleInfoWin.set_redraw_phase(7);
@@ -5843,8 +5806,7 @@ void Console::editor_set_brush() {
 void Console::editor_flat() {
     auto_undo();
     MapIsFlat ^= 1;
-    ::draw_map(1);
-    WorldClimateWorldWin.GraphicWin::redraw();
+    redraw_editor_map();
     if (MapIsFlat & 1) {
         X_pop(ConsoleStrMapFlat, (NullCallback)0);
         return;
@@ -5865,8 +5827,7 @@ Status: Complete
 void Console::editor_polar() {
     auto_undo();
     world_polar_caps();
-    world_climate();
-    ::draw_map(1);   // the FREE draw_map; see Console::editor_climate above
+    refresh_editor_climate();
 }
 
 /*
@@ -5882,12 +5843,7 @@ Status: Complete
 void Console::editor_climate() {
     auto_undo();
     if (!custom_planet(0, 0)) {
-        world_climate();
-        // QUALIFIED: `Console : MapWin` inherits `MapWin::draw_map`, so the
-        // unqualified name binds to the member and compiles a `__thiscall`
-        // where the image has a `__cdecl` call to the FREE draw_map at
-        // 0x0046B190. The `::` is what makes the two the same call.
-        ::draw_map(1);
+        refresh_editor_climate();
     }
 }
 
@@ -5906,10 +5862,7 @@ void Console::editor_climate() {
 
 void Console::editor_generate() {
     auto_undo();
-    GameDataStateStorage.fields_.vehicle_current_count_ = 0;
-    GameDataStateStorage.fields_.base_current_count_ = 0;
-    ConsoleGlobal.cursor_active_ = 0;
-    ConsoleGlobal.selected_vehicle_ = -1;
+    reset_editor_units_and_bases();
     Map *tile = MapTiles;
     for (int i = 0; i < MapArea; ++i, ++tile) {
         tile->bit &= ~(BIT_BASE_IN_TILE | BIT_VEH_IN_TILE);
@@ -5969,10 +5922,7 @@ void Console::editor_fast() {
     auto_undo();
     unsigned int state = GameDataStateStorage.fields_.game_state_ | 4;
     Map *base = MapTiles;
-    GameDataStateStorage.fields_.vehicle_current_count_ = 0;
-    GameDataStateStorage.fields_.base_current_count_ = 0;
-    ConsoleGlobal.cursor_active_ = 0;
-    ConsoleGlobal.selected_vehicle_ = -1;
+    reset_editor_units_and_bases();
     GameDataStateStorage.fields_.game_state_ = state;
     for (int i = 0; i < MapArea; i++) {
         base[i].bit &= 0xfffffffc;
@@ -6113,10 +6063,7 @@ void Console::editor_clear() {
     auto_undo();
     uint32_t pending_state = GameDataStateStorage.fields_.game_state_;
     pending_state |= STATE_UNK_4;
-    GameDataStateStorage.fields_.vehicle_current_count_ = 0;
-    GameDataStateStorage.fields_.base_current_count_ = 0;
-    ConsoleGlobal.cursor_active_ = 0;
-    ConsoleGlobal.selected_vehicle_ = -1;
+    reset_editor_units_and_bases();
     GameDataStateStorage.fields_.game_state_ = pending_state;
     map_wipe();
     size_of_planet(2);
@@ -6124,8 +6071,7 @@ void Console::editor_clear() {
     map_init();
     Paths.init();
     map_wipe();
-    ::draw_map(1);
-    WorldClimateWorldWin.GraphicWin::redraw();
+    redraw_editor_map();
 }
 
 // ORIGINAL: 0x004E1300 ?editor_clear_vehicles@Console@@QAEXXZ 0x004E1300-0x004E137F FILE BYTE_EXACT
@@ -6354,21 +6300,15 @@ void Console::editor_rockiness() {
 // three tests it expands both ~ClassList<StringStruct> where the image calls
 // one; four (or more) give every teardown the image's calls (125 -> 101 fe
 // rows). A second site instead changes the early teardowns' count.
-static int natural_probe_sink;
-static inline void natural_budget_probe(int x) {
-    if (x == 1) natural_probe_sink = 3;
-    if (x == 2) natural_probe_sink = 5;
-    if (x == 3) natural_probe_sink = 7;
-    if (x == 4) natural_probe_sink = 9;
-}
+static inline void natural_budget_probe(int x);
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x004E14D0 0x004E1E9C 0x004E1EDC 0x004E161B
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x004E14D0 0x004E1EDC 0x004E1F1C 0x004E18D2
 // ORIGINAL: 0x004E14D0 ?editor_natural@Console@@QAEXH@Z 0x004E14D0-0x004E1E99;0x0065C38C-0x0065C564 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004e14d0.cpp records the original entry and full body/unwind spans; retained seed is not accepted source structure.", "Task console-scenario-owner-wave and its native grants authorize the thirteen owner methods, typed persistent editor state, existing Popup item sorting, and genuine technology-bit storage. Original instructions resolve callee argument roles and field ownership; dual configured compiler trials and host controls are diagnostics, not acceptance."], "reason": "Recover the selected scenario-editor operation in its existing typed Console owner, retaining its original spans, seed provenance and historical obligations."}
 // TRIED: `Popup popup;` RAII local with explicit business logic (world_* feature placement switch for a1!=0; landmark search/removal for a1==0, edx==7 vs the second switch->bit-index path) converging on popup.close(); diverges at instr #0 (alloca-probe prologue). RETURN TYPE: the 1/2/3/4/5 values set by the second jump table (0x4E18D2) are consumed immediately as an array index into 0x66F8C4 (never reach `ret` in EAX) - void stands, not a status return.
-// RECOVERY_LITERAL: v1 0x00689180 0x00689189 $SG64688 0x004E14D0
-// RECOVERY_LITERAL: v1 0x0068918C 0x00689197 $SG64689 0x004E14D0
+// RECOVERY_LITERAL: v1 0x00689180 0x00689189 $SG64639 0x004E14D0
+// RECOVERY_LITERAL: v1 0x0068918C 0x00689197 $SG64640 0x004E14D0
 void Console::editor_natural(int place) {
     Popup popup;
     auto_undo();
@@ -6752,3 +6692,54 @@ Return Value: the forwarded call's
 Status: Complete
 */
 
+
+// WORKAROUND(inline): keep these editor probe definitions after the callers.
+// Moving them above editor_natural swaps its loads at 0x004E199D.
+static int editor_tech_budget_probe(int x) {
+    if (x == 0) x = 1;
+    if (x == 1) x = 4;
+    if (x == 2) x = 7;
+    if (x == 3) x = 10;
+    if (x == 4) x = 13;
+    if (x == 5) x = 16;
+    if (x == 6) x = 19;
+    if (x == 7) x = 22;
+    if (x == 8) x = 25;
+    if (x == 9) x = 28;
+    return x;
+}
+
+static inline int custom_my_faction_budget_probe(int x) {
+    if (x == 0) x = 1;
+    if (x == 1) x = 4;
+    if (x == 2) x = 7;
+    if (x == 3) x = 10;
+    if (x == 4) x = 13;
+    if (x == 5) x = 16;
+    if (x == 6) x = 19;
+    if (x == 7) x = 22;
+    if (x == 8) x = 25;
+    if (x == 9) x = 28;
+    if (x == 10) x = 31;
+    if (x == 11) x = 34;
+    if (x == 12) x = 37;
+    if (x == 13) x = 40;
+    if (x == 14) x = 43;
+    if (x == 15) x = 46;
+    if (x == 16) x = 49;
+    if (x == 17) x = 52;
+    if (x == 18) x = 55;
+    if (x == 19) x = 58;
+    if (x == 20) x = 61;
+    if (x == 21) x = 64;
+    if (x == 22) x = 67;
+    return x;
+}
+
+static int natural_probe_sink;
+static inline void natural_budget_probe(int x) {
+    if (x == 1) natural_probe_sink = 3;
+    if (x == 2) natural_probe_sink = 5;
+    if (x == 3) natural_probe_sink = 7;
+    if (x == 4) natural_probe_sink = 9;
+}
