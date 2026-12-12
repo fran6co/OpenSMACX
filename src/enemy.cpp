@@ -3625,136 +3625,139 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
         // The vehicle scan counts on unit_id, packed into the base-loop counter i's home (image home
         // -0x14 at 0x569404..0x569B26, the slot of every Bases[i] scan);
         // target_x keeps -0x1c (0x567C6B..0x569144, 0x56A488).
+        // Rejection edges share the increment latch at 0x569B1A. The inner
+        // scope keeps each jump outside initialized per-candidate locals.
         for (unit_id = 0; unit_id < GameDataStateStorage.fields_.vehicle_current_count_; unit_id++) {
-            // WORKAROUND(volatile): faction_id read from its home at the loop head (image 0x569416
-            // `mov eax,[ebp-8]`; `cmp eax,edx`): the head load is its own piece, so the else-if's
-            // `Vehs.faction_id != faction_id` test reloads ecx at 0x5696D4 on every path, as the image
-            // (ours had ecx live from the head and a split block at the order test's jne target).
-            if ((*(int volatile *)&faction_id) == Vehs[unit_id].faction_id) {
-                if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_AIR_SUPERIORITY
-                    && Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range != 1
-                    && base_who(Vehs[unit_id].x, y = Vehs[unit_id].y) < 0
-                    && !(map_loc(Vehs[unit_id].x, y)->bit & 0x40000)
-                    && !stack_check(unit_id, 6, 0x80, -1, -1)
-                    && !veh_moves(unit_id)
-                    && !stack_check(unit_id, 2, PLAN_AIR_SUPERIORITY, -1, -1)
-                    && ((Chassis[VehPrototypes[Vehs[unit_id].proto_id].chassis_id].triad == TRIAD_AIR
-                         && VehPrototypes[Vehs[unit_id].proto_id].plan != PLAN_AIR_SUPERIORITY)
-                        || VehPrototypes[Vehs[unit_id].proto_id].plan == 7)) {
-                    int dist = cursor_dist(*a4, *a5, Vehs[unit_id].x, Vehs[unit_id].y);
-                    int cost = dist * 2 + 1;
-                    if (speed(veh_id, 0) / Rules.move_rate_roads < dist) {
-                        cost <<= 2;
+            {
+                // WORKAROUND(volatile): faction_id read from its home at the loop head (image 0x569416
+                // `mov eax,[ebp-8]`; `cmp eax,edx`): the head load is its own piece, so the else-if's
+                // `Vehs.faction_id != faction_id` test reloads ecx at 0x5696D4 on every path, as the image
+                // (ours had ecx live from the head and a split block at the order test's jne target).
+                if ((*(int volatile *)&faction_id) == Vehs[unit_id].faction_id) {
+                    if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_AIR_SUPERIORITY
+                        && Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range != 1
+                        && base_who(Vehs[unit_id].x, y = Vehs[unit_id].y) < 0
+                        && !(map_loc(Vehs[unit_id].x, y)->bit & 0x40000)
+                        && !stack_check(unit_id, 6, 0x80, -1, -1)
+                        && !veh_moves(unit_id)
+                        && !stack_check(unit_id, 2, PLAN_AIR_SUPERIORITY, -1, -1)
+                        && ((Chassis[VehPrototypes[Vehs[unit_id].proto_id].chassis_id].triad == TRIAD_AIR
+                             && VehPrototypes[Vehs[unit_id].proto_id].plan != PLAN_AIR_SUPERIORITY)
+                            || VehPrototypes[Vehs[unit_id].proto_id].plan == 7)) {
+                        int dist = cursor_dist(*a4, *a5, Vehs[unit_id].x, Vehs[unit_id].y);
+                        int cost = dist * 2 + 1;
+                        if (speed(veh_id, 0) / Rules.move_rate_roads < dist) {
+                            cost <<= 2;
+                        }
+                        cost /= stack_check(unit_id, 1, -1, -1, -1) + 1;
+                        if (cost > val2) {
+                            goto next_intercept_unit;
+                        }
+                        val2 = cost;
+                        best = dist;
+                        val = unit_id;
                     }
-                    cost /= stack_check(unit_id, 1, -1, -1, -1) + 1;
-                    if (cost > val2) {
-                        continue;
+                    goto next_intercept_unit;
+                }
+                close = 0;
+                int near_base;
+                if (Vehs[unit_id].order == 0x15 && is_ocean(Vehs[unit_id].x, y = Vehs[unit_id].y)
+                    && (near_base = base_find(Vehs[unit_id].x, y, faction_id)) >= 0
+                    && cursor_dist(Vehs[unit_id].x, Vehs[unit_id].y, Bases[near_base].x, Bases[near_base].y) <= 2) {
+                    close = 1;
+                } else if ((Vehs[unit_id].faction_id != faction_id || (Vehs[unit_id].flags & 0x440) == 0x440)
+                           && !(Vehs[unit_id].visibility & (1 << faction_id))) {
+                    goto next_intercept_unit;
+                }
+                if (has_treaty(faction_id, Vehs[unit_id].faction_id, 7)) {
+                    goto next_intercept_unit;
+                }
+                if (Chassis[VehPrototypes[Vehs[unit_id].proto_id].chassis_id].triad != TRIAD_AIR) {
+                    if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_AIR_SUPERIORITY
+                        && (Vehs[veh_id].state & 0x200)
+                        && Vehs[veh_id].order_auto_type == ORDERA_ON_ALERT) {
+                        goto next_intercept_unit;
                     }
+                    odds = battle_fight(veh_id, 0, Vehs[unit_id].x, Vehs[unit_id].y, 0, 0, 0);
+                    odds = compute_odds(odds, faction_id, veh_id, unit_id, -2);
+                    if (base_who(Vehs[unit_id].x, Vehs[unit_id].y) >= 0) {
+                        if (VehPrototypes[Vehs[veh_id].proto_id].plan) {
+                            // One expression, as the Mac twin (0x21544-0x21580: both results in registers, no
+                            // local): VC6 calls the 0x13 count first and spills it as a temporary (image
+                            // 0x56983F `mov edx,eax` / [ebp-0x44], reload ecx), with unit_id in ebx for both.
+                            if (stack_check(unit_id, 1, -1, -1, -1) - stack_check(unit_id, 0x13, -1, -1, -1) != 1) {
+                                odds /= 2;
+                            }
+                        } else {
+                            goto next_intercept_unit;
+                        }
+                    }
+                    odds = odds * 2 / 3;
+                    if (close) {
+                        odds <<= 3;
+                    }
+                    if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_AIR_SUPERIORITY
+                        || !((Vehs[veh_id].state & 0x200)
+                             && Vehs[veh_id].order_auto_type == ORDERA_AUTOMATE_AIR_DEFENSE)) {
+                        odds /= 2;
+                    }
+                    // Reject low odds through the same latch as the other candidates.
+                    if (odds < 8) {
+                        goto next_intercept_unit;
+                    }
+                } else {
+                    if (VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_AIR_SUPERIORITY
+                        || base_who(Vehs[unit_id].x, Vehs[unit_id].y) >= 0
+                        || (map_loc(Vehs[unit_id].x, Vehs[unit_id].y)->bit & 0x40000)) {
+                        goto next_intercept_unit;
+                    }
+                }
+                if (PlayersData[faction_id].enemy_air_threat
+                    && PlayersData[faction_id].extension_words_[PD_AIR_OFFENSIVE_UNITS] < PlayersData[faction_id].enemy_air_threat * 2
+                    && whose_territory(faction_id, Vehs[unit_id].x, Vehs[unit_id].y, 0, 0) != faction_id) {
+                    int near_id = base_find(Vehs[unit_id].x, Vehs[unit_id].y);
+                    if ((near_id >= 0 && Bases[near_id].faction_id_current != faction_id) != 0) {
+                        goto next_intercept_unit;
+                    }
+                }
+                if ((Vehs[veh_id].state & 0x200)
+                    && Vehs[veh_id].order_auto_type == ORDERA_AUTOMATE_AIR_DEFENSE) {
+                    if (is_ocean(Vehs[unit_id].x, y = Vehs[unit_id].y)) {
+                        base_find(Vehs[unit_id].x, y, faction_id);
+                        if (BaseFindDist > 2) {
+                            goto next_intercept_unit;
+                        }
+                    } else if (whose_territory(faction_id, Vehs[unit_id].x, Vehs[unit_id].y, 0, 0) != faction_id) {
+                        goto next_intercept_unit;
+                    }
+                }
+                // The distance is held as the cost (image 0x569A91 ecx, scaled in
+                // place at 0x569AE7/0x569AF8/0x569B07) and copied out to dist
+                // (0x569AA4 `mov edi,ecx`), which best reads (w1g r114).
+                int cost = cursor_dist(*a4, *a5, Vehs[unit_id].x, Vehs[unit_id].y);
+                int dist = cost;
+                if (strike_range / 2 >= dist) {
+                    int region = region_at(Vehs[unit_id].x, Vehs[unit_id].y);
+                    if (PlayersData[faction_id].region_base_plan[region] == 2) {
+                        cost /= 2;
+                    } else if (!PlayersData[faction_id].region_total_bases[region]) {
+                        cost *= 2;
+                    }
+                    if (close) {
+                        cost = 0;  // 0x569B01 xor ecx before 0x569B03 xor edi
+                        dist = 0;
+                    }
+                } else {
+                    cost *= 2;
+                }
+                if (cost <= val2) {
                     val2 = cost;
                     best = dist;
                     val = unit_id;
                 }
-                continue;
             }
-            close = 0;
-            int near_base;
-            if (Vehs[unit_id].order == 0x15 && is_ocean(Vehs[unit_id].x, y = Vehs[unit_id].y)
-                && (near_base = base_find(Vehs[unit_id].x, y, faction_id)) >= 0
-                && cursor_dist(Vehs[unit_id].x, Vehs[unit_id].y, Bases[near_base].x, Bases[near_base].y) <= 2) {
-                close = 1;
-            } else if ((Vehs[unit_id].faction_id != faction_id || (Vehs[unit_id].flags & 0x440) == 0x440)
-                       && !(Vehs[unit_id].visibility & (1 << faction_id))) {
-                continue;
-            }
-            if (has_treaty(faction_id, Vehs[unit_id].faction_id, 7)) {
-                continue;
-            }
-            if (Chassis[VehPrototypes[Vehs[unit_id].proto_id].chassis_id].triad != TRIAD_AIR) {
-                if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_AIR_SUPERIORITY
-                    && (Vehs[veh_id].state & 0x200)
-                    && Vehs[veh_id].order_auto_type == ORDERA_ON_ALERT) {
-                    continue;
-                }
-                odds = battle_fight(veh_id, 0, Vehs[unit_id].x, Vehs[unit_id].y, 0, 0, 0);
-                odds = compute_odds(odds, faction_id, veh_id, unit_id, -2);
-                if (base_who(Vehs[unit_id].x, Vehs[unit_id].y) >= 0) {
-                    if (VehPrototypes[Vehs[veh_id].proto_id].plan) {
-                        // One expression, as the Mac twin (0x21544-0x21580: both results in registers, no
-                        // local): VC6 calls the 0x13 count first and spills it as a temporary (image
-                        // 0x56983F `mov edx,eax` / [ebp-0x44], reload ecx), with unit_id in ebx for both.
-                        if (stack_check(unit_id, 1, -1, -1, -1) - stack_check(unit_id, 0x13, -1, -1, -1) != 1) {
-                            odds /= 2;
-                        }
-                    } else {
-                        continue;
-                    }
-                }
-                odds = odds * 2 / 3;
-                if (close) {
-                    odds <<= 3;
-                }
-                if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_AIR_SUPERIORITY
-                    || !((Vehs[veh_id].state & 0x200)
-                         && Vehs[veh_id].order_auto_type == ORDERA_AUTOMATE_AIR_DEFENSE)) {
-                    odds /= 2;
-                }
-                // An empty then-arm with the continue in the else: the spelling
-                // `if (odds < 8) continue;` merges faction_id's loop piece and
-                // loses the image's fall blocks at 0x56970A/0x569936 (w1n r145).
-                if (odds >= 8) {
-                } else {
-                    continue;
-                }
-            } else {
-                if (VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_AIR_SUPERIORITY
-                    || base_who(Vehs[unit_id].x, Vehs[unit_id].y) >= 0
-                    || (map_loc(Vehs[unit_id].x, Vehs[unit_id].y)->bit & 0x40000)) {
-                    continue;
-                }
-            }
-            if (PlayersData[faction_id].enemy_air_threat
-                && PlayersData[faction_id].extension_words_[PD_AIR_OFFENSIVE_UNITS] < PlayersData[faction_id].enemy_air_threat * 2
-                && whose_territory(faction_id, Vehs[unit_id].x, Vehs[unit_id].y, 0, 0) != faction_id) {
-                int near_id = base_find(Vehs[unit_id].x, Vehs[unit_id].y);
-                if ((near_id >= 0 && Bases[near_id].faction_id_current != faction_id) != 0) {
-                    continue;
-                }
-            }
-            if ((Vehs[veh_id].state & 0x200)
-                && Vehs[veh_id].order_auto_type == ORDERA_AUTOMATE_AIR_DEFENSE) {
-                if (is_ocean(Vehs[unit_id].x, y = Vehs[unit_id].y)) {
-                    base_find(Vehs[unit_id].x, y, faction_id);
-                    if (BaseFindDist > 2) {
-                        continue;
-                    }
-                } else if (whose_territory(faction_id, Vehs[unit_id].x, Vehs[unit_id].y, 0, 0) != faction_id) {
-                    continue;
-                }
-            }
-            // The distance is held as the cost (image 0x569A91 ecx, scaled in
-            // place at 0x569AE7/0x569AF8/0x569B07) and copied out to dist
-            // (0x569AA4 `mov edi,ecx`), which best reads (w1g r114).
-            int cost = cursor_dist(*a4, *a5, Vehs[unit_id].x, Vehs[unit_id].y);
-            int dist = cost;
-            if (strike_range / 2 >= dist) {
-                int region = region_at(Vehs[unit_id].x, Vehs[unit_id].y);
-                if (PlayersData[faction_id].region_base_plan[region] == 2) {
-                    cost /= 2;
-                } else if (!PlayersData[faction_id].region_total_bases[region]) {
-                    cost *= 2;
-                }
-                if (close) {
-                    cost = 0;  // 0x569B01 xor ecx before 0x569B03 xor edi
-                    dist = 0;
-                }
-            } else {
-                cost *= 2;
-            }
-            if (cost <= val2) {
-                val2 = cost;
-                best = dist;
-                val = unit_id;
-            }
+        next_intercept_unit:
+            ;
         }
         if (val >= 0) {
             if (Vehs[val].faction_id == faction_id) {
