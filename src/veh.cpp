@@ -1471,10 +1471,29 @@ void __cdecl retire_proto(int prototype_id, int faction_id) {
     }
 }
 
+static inline void format_prototype(int proto_id, int slot) {
+    StringTemp[0] = '\0';
+    ::strcat(StringTemp, VehPrototypes[proto_id].veh_name);
+    space();
+    paren_on();
+    say_stats_2(StringTemp, proto_id);
+    if (VehPrototypes[proto_id].ability_flags != 0) {
+        space();
+        for (int ability_id = 0; ability_id < MaxAbilityNum; ++ability_id) {
+            if ((VehPrototypes[proto_id].ability_flags
+                 & (1u << ability_id)) == 0) continue;
+            ::strcat(StringTemp, table_text(
+                Ability[ability_id].abbreviation));
+        }
+    }
+    paren_off();
+    parse_says(slot, StringTemp, -1, -1);
+}
+
 // ORIGINAL: 0x0057F4B0 ?prune_protos@@YAXHHH@Z 0x0057F4B0-0x00580859
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/0057f4b0.cpp; image:0x0057F4B0-0x00580859", "Completion propagation:0x0057F4BF-0x0057F693", "LockEnableMask separates retirement modes, unlocked epilogue returns:0x0057F699-0x0057F6AD;0x0057FCF3-0x0057FCFA", "Lower-reactor early marks:0x0057F7C8-0x0057F7DB;0x0057FA95-0x0057FAA0", "Locked replacement/target banks and non-positive armor bypass:0x0057FD13-0x005802A9;0x0057FEC2-0x0057FFC6", "Queue presence and callback-sensitive prompt/rewrite/unlock/report:0x005802AA-0x00580852"], "reason": "Recover typed completion and both mutually exclusive prototype-retirement modes in the genuine vehicle-design owner. Loaded weapon/armor/chassis rules, faction design banks and active/queued counts determine obsolescence; owned Base queues and NetDaemon locking supply production migration, with native local prompt and multiplayer report ordering. Preserve the complete seed and original spans as evidence; this structural interpretation is not a measured matching claim."}
-// Rewritten from the image 2026-11-08 (0.85 full-text); remaining gaps are register ties.
-// PARKED (w3 r78-r81, BACKEND 84.10-84.12): layout 305/37 vs 306/38 from a pass-12 walk marker at the reactor test (L1762); service order not reachable by local spellings.
+// The two paths to 0x0058016B still reload the prototype offsets in
+// opposite order to the image at 0x00580165 and 0x005801DB.
 void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
     // Two function-scope ids, as the image's shared frame slots show: k is the
     // completion walk, the AI target and the upgrade target walk ([ebp-0x18]);
@@ -1685,6 +1704,9 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
             if (k >= MaxVehProtoFactionNum) {
                 m += faction_id * MaxVehProtoFactionNum;
             }
+            // WORKAROUND(decl): A separate id for the eligibility check keeps
+            // VC6's two reload paths at 0x00580165 and 0x005801DB distinct.
+            const int replacement_id = rid;
             if (k == rwalk) continue;
             if (!(VehPrototypes[m].flags & PROTO_ACTIVE)) continue;
             if (VehPrototypes[m].obsolete_factions & (1 << faction_id)) continue;
@@ -1697,8 +1719,8 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
             // A select, as the Mac twin (0x10D620..0x10D630 li 1 / li 0); VC6
             // emits the same `and; shr` as the shift spelling.
             int prototyped = (VehPrototypes[m].flags & 8) ? 1 : 0;
-            if (rid >= MaxVehProtoFactionNum
-                && !(VehPrototypes[rid].flags & PROTO_TYPED_COMPLETE)
+            if (replacement_id >= MaxVehProtoFactionNum
+                && !(VehPrototypes[replacement_id].flags & PROTO_TYPED_COMPLETE)
                 && (m < MaxVehProtoFactionNum
                     || VehPrototypes[m].flags & PROTO_TYPED_COMPLETE)) {
                 continue;
@@ -1817,48 +1839,10 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
                          && found && !processed)
                         || (found && (!options
                                       || !NetDaemonNet.lock_base(base_id, 0, -1, -1)))) {
-                        // WORKAROUND(volatile): faction_id read as a memory load, as the image does here (0x580395
-                        // `mov eax,[ebp+8]`, unchanged). The extra load tuple shifts the temporary numbering that orders
-                        // the rid/m offset pieces (sk r17 idorder), giving the image's edge-reload order at the 0x58016B join
-                        // (0x580165 `ebx, edi` and the 0x5801DB jcc-edge block): jmp 37 -> 38 as the image, fe 39 -> 37.
-                        if (!IsMultiplayerNet && (*(int volatile *)&faction_id) == ConsoleGlobal.faction_id_
+                        if (!IsMultiplayerNet && faction_id == ConsoleGlobal.faction_id_
                             && !processed) {
-                            {
-                                StringTemp[0] = '\0';
-                                ::strcat(StringTemp, VehPrototypes[m].veh_name);
-                                space();
-                                paren_on();
-                                say_stats_2(StringTemp, m);
-                                if (VehPrototypes[m].ability_flags != 0) {
-                                    space();
-                                    for (int ability_id = 0; ability_id < MaxAbilityNum; ++ability_id) {
-                                        if ((VehPrototypes[m].ability_flags
-                                             & (1u << ability_id)) == 0) continue;
-                                        ::strcat(StringTemp, table_text(
-                                            Ability[ability_id].abbreviation));
-                                    }
-                                }
-                                paren_off();
-                                parse_says(0, StringTemp, -1, -1);
-                            }
-                            {
-                                StringTemp[0] = '\0';
-                                ::strcat(StringTemp, VehPrototypes[rid].veh_name);
-                                space();
-                                paren_on();
-                                say_stats_2(StringTemp, rid);
-                                if (VehPrototypes[rid].ability_flags != 0) {
-                                    space();
-                                    for (int ability_id = 0; ability_id < MaxAbilityNum; ++ability_id) {
-                                        if ((VehPrototypes[rid].ability_flags
-                                             & (1u << ability_id)) == 0) continue;
-                                        ::strcat(StringTemp, table_text(
-                                            Ability[ability_id].abbreviation));
-                                    }
-                                }
-                                paren_off();
-                                parse_says(1, StringTemp, -1, -1);
-                            }
+                            format_prototype(m, 0);
+                            format_prototype(rid, 1);
                             int choice;
                             if (!(VehPrototypes[m].flags & 0x200) && !latch) {
                                 choice = X_pop("ASKPRODUPGRADE", 0);
@@ -1894,42 +1878,8 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
             // reaches the join with no faction_id reload block.
             if (!processed || !IsMultiplayerNet || faction_id != ConsoleGlobal.faction_id_) continue;
             {
-                {
-                    StringTemp[0] = '\0';
-                    ::strcat(StringTemp, VehPrototypes[m].veh_name);
-                    space();
-                    paren_on();
-                    say_stats_2(StringTemp, m);
-                    if (VehPrototypes[m].ability_flags != 0) {
-                        space();
-                        for (int ability_id = 0; ability_id < MaxAbilityNum; ++ability_id) {
-                            if ((VehPrototypes[m].ability_flags
-                                 & (1u << ability_id)) == 0) continue;
-                            ::strcat(StringTemp, table_text(
-                                Ability[ability_id].abbreviation));
-                        }
-                    }
-                    paren_off();
-                    parse_says(0, StringTemp, -1, -1);
-                }
-                {
-                    StringTemp[0] = '\0';
-                    ::strcat(StringTemp, VehPrototypes[rid].veh_name);
-                    space();
-                    paren_on();
-                    say_stats_2(StringTemp, rid);
-                    if (VehPrototypes[rid].ability_flags != 0) {
-                        space();
-                        for (int ability_id = 0; ability_id < MaxAbilityNum; ++ability_id) {
-                            if ((VehPrototypes[rid].ability_flags
-                                 & (1u << ability_id)) == 0) continue;
-                            ::strcat(StringTemp, table_text(
-                                Ability[ability_id].abbreviation));
-                        }
-                    }
-                    paren_off();
-                    parse_says(1, StringTemp, -1, -1);
-                }
+                format_prototype(m, 0);
+                format_prototype(rid, 1);
                 if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
                     popp(ScriptPopupFile, "PRODUPGRADE", 0, "alunit_sm.pcx", 0);
                 } else {
