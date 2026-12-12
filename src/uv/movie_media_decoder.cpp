@@ -6140,7 +6140,10 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
         scale_source[k]);
   }
 
-  unsigned int *selected;
+  unsigned int *plane;
+  // WORKAROUND(decl): the reference keeps the indexed block address in
+  // one LEA at 0x5D38ED while the row cursor stays in [ebp-4].
+  unsigned int *&selected = plane;
   if (record_kind == 7) {
     selected = runtime->decoder_temporary_plane_b_65c;
   } else {
@@ -6164,15 +6167,15 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
   // sharing [ebp+8]) and steps it there. The image keeps runtime in ebx,
   // row in esi, and pitch in edi; the selected plane remains in its home.
   for (DWORD row = 0; row < runtime->descriptor->output_height_60 - 1; ++row) {
-    sub_5d2761(selected, reinterpret_cast<unsigned int *>(destination),
-               runtime->descriptor->output_width_64 >> 1);
-    // WORKAROUND(volatile): keep the plane in [ebp-4] and compute the
-    // next row with a scaled address (0x5D3938, 0x5D394D, 0x5D3952).
+    // WORKAROUND(volatile): the image reads [ebp-4] on both sides
+    // of the row call and writes the next address after the compare.
     unsigned int *volatile &cursor = selected;
+    unsigned int *const input = cursor;
+    sub_5d2761(input, reinterpret_cast<unsigned int *>(destination),
+               runtime->descriptor->output_width_64 >> 1);
     unsigned int *const start = cursor;
-    const DWORD step = runtime->descriptor->output_width_64 >> 1;
     destination += output_pitch;
-    cursor = start + step;
+    selected = start + (runtime->descriptor->output_width_64 >> 1);
   }
 
   if (record_kind != 7) {
