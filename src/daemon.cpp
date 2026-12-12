@@ -329,8 +329,8 @@ void DeletionList::ack(int owner, int faction) {
     // The mask is read in place, not cached in a local: with the local,
     // process_message's inlined copy keeps it in cl across the inlined owner
     // search, where the image re-reads it per record (0x535E20). This body
-    // compiles the same either way. Open: that copy's compare re-reads the
-    // mask in the image (0x535E6E/0x535E76); ours reuses dl.
+    // compiles the same either way. Its inlined compare reads the mask
+    // twice at 0x535E6E and 0x535E76.
     if ((record.acknowledgements_ & GameDataStateStorage.fields_.lock_masks_.human_mask_)
         == GameDataStateStorage.fields_.lock_masks_.human_mask_) {
         record.acknowledgements_ = 0xFF;
@@ -4345,7 +4345,6 @@ int NetDaemon::fixup_message(char * message) {
 // 0xF06 case is braced for its local. Which locals the original named is
 // unknown.
 void NetDaemon::process_message(char *message, unsigned long message_size, int sender_id) {
-    (void)(GameDataStateStorage.fields_.time_controls_selection_); // WORKAROUND(decl): first mention (0x538xxx load order, idlever 78 -> 73)
     int slot;
     Popup popup;
     Filemap filemap;
@@ -4580,20 +4579,13 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         // ecx and loads the name (0x53778E-0x5377A8).
         log_say("Received PROJECT", StringTable.get(Facility[project_facility].name),
                 project_faction, packet->payload_14_, related_id);
-        {
-            // WORKAROUND(decl): two dead locals stand in for the value and
-            // symbol numbers the removed call wrapper gave: the case 0x2301
-            // mask tests' `test eax,edx` order (0x5380B7, 0x538152) and the
-            // vtordisp stores' operand order (0x5384C8, 0x5384D7). 2-24 work.
-            int number_pad0 = 0;
-            int number_pad1 = 1;
-        }
         if (project_faction == ConsoleGlobal.faction_id_) {
             break;
         }
-        if (packet->payload_14_ >= 0) {
-            if (packet->payload_14_ > 1) {
-                if (packet->payload_14_ == 2) {
+        const int phase = packet->payload_14_;
+        if (phase >= 0) {
+            if (phase > 1) {
+                if (phase == 2) {
                     parse_says(0, Players[project_faction].adj_name_faction, -1, -1);
                     const int related_facility = FacilitySPStart + related_id;
                     parse_say(1, Facility[related_facility].name, -1, -1);
@@ -4718,22 +4710,23 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         log_say("From Client: ACKNOWLEDGE", who, packet->payload_10_, 0);
         int idx = packet->payload_10_;
         who_2_idx(idx);
-        // The inlined find_owner_slot loop's mask read (0x535E20) and the ack compare's dl/cl
-        // (0x535E74) follow the unit's symbol counter (count-sensitive canary). The former
-        // `int sender = who;` stand-in is dropped with the SLOWPOKE copy's own counter (gt2 r55).
-        deletion_list_.ack(packet->sequence_, who);  // inlined (same TU), with find_owner_slot
+        // WORKAROUND(decl): naming the sender and project phase keeps
+        // both human mask reads in the inlined ack.
+        int sender = who;
+        deletion_list_.ack(packet->sequence_, sender);
         PlayerLock &record = locks_.records_[idx];
         if (!record.active()) {
             break;
         }
-        // 0x535EA9 tests the byte in memory and re-reads it for the store:
-        // the test is spelled on the array element, not through `record`
-        // (one shared spelling keeps the loaded byte in dl for the |=).
+        // WORKAROUND(volatile): the image tests bit zero in memory at
+        // 0x535EA9 and reads the byte again at 0x535EB8 for the update.
+        unsigned char &flags = record.active_;
         if (locks_.records_[idx].active_ & 1) {
             break;
         }
-        record.active_ |= (unsigned char)(1 << who);
-        if ((record.active_ & GameDataStateStorage.fields_.lock_masks_.human_mask_) !=
+        flags = static_cast<const volatile unsigned char &>(flags)
+            | (unsigned char)(1 << who);
+        if ((flags & GameDataStateStorage.fields_.lock_masks_.human_mask_) !=
             GameDataStateStorage.fields_.lock_masks_.human_mask_) {
             break;
         }
