@@ -4345,6 +4345,11 @@ int NetDaemon::fixup_message(char * message) {
 // 0xF06 case is braced for its local. Which locals the original named is
 // unknown.
 void NetDaemon::process_message(char *message, unsigned long message_size, int sender_id) {
+    // WORKAROUND(decl): both SLOWPOKE loops and the time-control case
+    // use [ebp+0xC]. Sharing the local keeps the process-slot pointer
+    // in [ebp+0x10] at 0x5352AF and 0x538216.
+    int scratch;
+    int &slow_faction = scratch;
     int slot;
     Popup popup;
     Filemap filemap;
@@ -4835,14 +4840,14 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
             break;
         }
         // Mac witness: the report is written inside the search loop.
-        for (int next_faction = 1; next_faction < 8; next_faction++) {
-            if ((GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << next_faction)) && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << next_faction))
-                && !(field_1B68_ & (1 << next_faction))) {
-                parse_says(0, get_title(next_faction), -1, -1);
-                parse_says(1, get_name(next_faction), -1, -1);
-                parse_says(2, get_noun(next_faction), -1, -1);
+        for (slow_faction = 1; slow_faction < 8; slow_faction++) {
+            if ((GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << slow_faction)) && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << slow_faction))
+                && !(field_1B68_ & (1 << slow_faction))) {
+                parse_says(0, get_title(slow_faction), -1, -1);
+                parse_says(1, get_name(slow_faction), -1, -1);
+                parse_says(2, get_noun(slow_faction), -1, -1);
                 for (int named_slot = 1; named_slot <= player_count_; named_slot++) {
-                    if (process_slots_[named_slot].state_.identity_ == next_faction) {
+                    if (process_slots_[named_slot].state_.identity_ == slow_faction) {
                         parse_says(3, process_slots_[named_slot].name_, -1, -1);
                     }
                 }
@@ -4870,27 +4875,14 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
                     && bit_count(GameDataStateStorage.fields_.lock_masks_.human_mask_) > 2) {
                     // Mac witness: the report is written inside the search
                     // loop, which breaks out to the shared redraw.
-                    // OPEN (w1 r81, slot rows 11): the image homes both search loops'
-                    // next_faction in message_size's slot (+0xC) and their slot-index
-                    // temporaries (sym8 here, syma in the 0x2301 loop) in sender_id's
-                    // (+0x10). Ours has them the other way round. The PAIR lead
-                    // (next_faction -1 per loop, 11 -> 3) is not a source fact: the image
-                    // emits the same next_faction stores and compare as ours (0x5351D3,
-                    // 0x535200, 0x53520F; 0x538146..), so its count cannot be lower. The
-                    // slot model's exact answer is tie order: sym8 before next_faction,
-                    // syma before sym8, project before idx (0 rows); last-reference
-                    // order decides it. Tried with no change: one case-scope next_faction
-                    // for the 0x2301 searches, `slot` instead of `named_slot` here (73 fe
-                    // rows), the compare's operands swapped (71), the two cases swapped
-                    // in source order (70; the slot order follows blocks).
-                    for (int next_faction = 1; next_faction < 8; ++next_faction) {
-                        if ((GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << next_faction)) && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << next_faction))
-                            && !(field_1B68_ & (1 << next_faction))) {
-                            parse_says(0, get_title(next_faction), -1, -1);
-                            parse_says(1, get_name(next_faction), -1, -1);
-                            parse_says(2, get_noun(next_faction), -1, -1);
+                    for (slow_faction = 1; slow_faction < 8; ++slow_faction) {
+                        if ((GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << slow_faction)) && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << slow_faction))
+                            && !(field_1B68_ & (1 << slow_faction))) {
+                            parse_says(0, get_title(slow_faction), -1, -1);
+                            parse_says(1, get_name(slow_faction), -1, -1);
+                            parse_says(2, get_noun(slow_faction), -1, -1);
                             for (int named_slot = 1; named_slot <= player_count_; ++named_slot) {
-                                if (process_slots_[named_slot].state_.identity_ == next_faction) {
+                                if (process_slots_[named_slot].state_.identity_ == slow_faction) {
                                     parse_says(3, process_slots_[named_slot].name_, -1, -1);
                                 }
                             }
@@ -5283,7 +5275,8 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
 
     case 0x4C02: {
         log_say("Received TIME CONTROL message", who, 0, 0);
-        int elapsed = GameDataStateStorage.fields_.turn_control_duration_milliseconds_
+        int &elapsed = slow_faction;
+        elapsed = GameDataStateStorage.fields_.turn_control_duration_milliseconds_
                       - NetDaemonWaitTicks;
         GameDataStateStorage.fields_.time_controls_selection_ = packet->payload_10_;
         set_time_controls();
