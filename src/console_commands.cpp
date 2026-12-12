@@ -133,25 +133,6 @@ void ConsoleCommandsTopPad6();
 // upgrade and terraform at 2 rows and go_to at 96 only at 3, 33 and 51, so 33.
 // CANARY-PADS: function ConsoleCommandsDeclFnPad
 void ConsoleCommandsDeclFnPad0();
-void ConsoleCommandsDeclFnPad1();
-void ConsoleCommandsDeclFnPad2();
-void ConsoleCommandsDeclFnPad3();
-void ConsoleCommandsDeclFnPad4();
-void ConsoleCommandsDeclFnPad5();
-void ConsoleCommandsDeclFnPad6();
-void ConsoleCommandsDeclFnPad7();
-void ConsoleCommandsDeclFnPad8();
-void ConsoleCommandsDeclFnPad9();
-void ConsoleCommandsDeclFnPad10();
-void ConsoleCommandsDeclFnPad11();
-void ConsoleCommandsDeclFnPad12();
-void ConsoleCommandsDeclFnPad13();
-void ConsoleCommandsDeclFnPad14();
-void ConsoleCommandsDeclFnPad15();
-void ConsoleCommandsDeclFnPad16();
-void ConsoleCommandsDeclFnPad17();
-void ConsoleCommandsDeclFnPad18();
-void ConsoleCommandsDeclFnPad19();
 
 
 void __cdecl base_kill(int base_id);  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform (rows; whole removal also loses Console::corner_the_market)
@@ -709,7 +690,7 @@ void Console::unload(int veh_id) {
 }
 
 
-// ORIGINAL: 0x004D06C0 ?upgrade@Console@@QAEHH@Z 0x004D06C0-0x004D2218;0x0065A090-0x0065A559
+// ORIGINAL: 0x004D06C0 ?upgrade@Console@@QAEHH@Z 0x004D06C0-0x004D2218;0x0065A090-0x0065A559 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004d06c0.cpp", "image:0x004D06C0-0x004D2218 and 0x0065A090-0x0065A559"], "reason": "Recover Console vehicle upgrade through real Popup lifetime, loaded design tables, faction-local candidate selection and live human/AI transaction state. Preserve the original seed and complete ordinary/unwind spans; native locks, callbacks, picture selection and completion publication identify the owner and argument roles."}
 // TRIED: mismatch #0 - Popup/BasePop declared as real C++ locals (Popup ctor + explicit close()) rather than the original's staggered same-slot vtable pokes; the 0x40-entry candidate scan uses Vehs[]/VehPrototypes[] (0x952828/0x9AB868, stride 0x34) by raw offset, and the "single auto-selected candidate" fast path is approximated (falls through rather than tracking which slot was picked) - faithful call order and eligibility conditions, not byte fidelity.
 int Console::upgrade(int veh_id) { // 0x004D06C0
@@ -800,12 +781,14 @@ int Console::upgrade(int veh_id) { // 0x004D06C0
             if (!(VehPrototypes[proto_id].flags & 1)) {
                 continue;
             }
-            // OPEN (w3 r89/r96, BACKEND 84.22/84.29): the image loads the CSE'd
-            // `1 << faction_id` slot before human_mask for this test (0x4D0D11); no
-            // operand order, raw or is_human spelling, or pad count moves it.
-            if (!(VehPrototypes[proto_id].flags & 4)
-                && !(is_human(faction_id))) {
-                continue;
+            if (!(VehPrototypes[proto_id].flags & 4)) {
+                // WORKAROUND(decl): the reference keeps the saved faction bit
+                // ahead of the human mask in the byte test at 0x4D0D11.
+                const uint32_t &faction_bit = 1u << faction_id;
+                if (!(static_cast<uint8_t>(faction_bit)
+                      & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
+                    continue;
+                }
             }
             if (VehPrototypes[proto_id].obsolete_factions & (1 << faction_id)) {
                 continue;
@@ -2284,24 +2267,24 @@ void __cdecl say_base(LPSTR base_str, int base_id);  // WORKAROUND(decl): retain
 // matches 688D30..688E18 including padding. The two Base Sort copies
 // follow OBLITOK and GATENODEST respectively. The five punctuation
 // literals share the existing merged string pool used by other units.
-// RECOVERY_LITERAL: v1 0x00688D50 0x00688D5A $SG63542 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688D5C 0x00688D66 $SG63556 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688D68 0x00688D73 $SG63578 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688D74 0x00688D7F $SG63581 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688D80 0x00688D89 $SG63584 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688D8C 0x00688D94 $SG63607 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688D94 0x00688D99 $SG63608 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688D9C 0x00688DA3 $SG63610 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DA4 0x00688DAB $SG63612 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DAC 0x00688DB3 $SG63614 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DB4 0x00688DBB $SG63616 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DBC 0x00688DC3 $SG63618 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DC4 0x00688DCB $SG63620 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DCC 0x00688DCE $SG63680 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DD0 0x00688DDB $SG63703 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DDC 0x00688DE6 $SG63708 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DE8 0x00688DFA $SG63719 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DFC 0x00688E17 $SG63724 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688D50 0x00688D5A $SG63527 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688D5C 0x00688D66 $SG63541 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688D68 0x00688D73 $SG63563 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688D74 0x00688D7F $SG63566 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688D80 0x00688D89 $SG63569 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688D8C 0x00688D94 $SG63592 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688D94 0x00688D99 $SG63593 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688D9C 0x00688DA3 $SG63595 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DA4 0x00688DAB $SG63597 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DAC 0x00688DB3 $SG63599 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DB4 0x00688DBB $SG63601 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DBC 0x00688DC3 $SG63603 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DC4 0x00688DCB $SG63605 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DCC 0x00688DCE $SG63665 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DD0 0x00688DDB $SG63688 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DDC 0x00688DE6 $SG63693 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DE8 0x00688DFA $SG63704 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DFC 0x00688E17 $SG63709 0x004D61A0
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x004D61A0
 // RECOVERY_LITERAL: v2 merged 0x00682E90 0x00682E93 ??_C@_02GIEM@?0?5?$AA@ 0x004D61A0
 // RECOVERY_LITERAL: v2 merged 0x00682E94 0x00682E97 ??_C@_02HFBK@?3?5?$AA@ 0x004D61A0
@@ -3216,8 +3199,8 @@ void Console::explore(int veh_id) {
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d8fa0.cpp", "source:src/alpha.h", "pinned:0x004D8FF4 dword value 3 store before supply_options at 0x004D8FFE", "source:src/netdaemon.h:flat member action_mode_ at NetDaemon+0x1B74", "source:src/console.cpp:supply_options reads the same source-owned action flags"], "reason": "Seed 004d8fa0 identifies the Console convoy order and lock lifecycle; typed Veh, Base and RulesResource records replace receiver and table offsets. The resource label run at 0x0094615C is Resource[0].name_plural, with the singular member selected for a yield of one. The original pre-panel dword value 3 write at 0x004D8FF4 targets the already-owned NetDaemonNet.action_mode_, whose singleton-relative offset 0x1B74 identifies 0x0093E904. Preserve that write before supply_options without adding duplicate storage or claiming full matching/acceptance."}
 // Original convoy pushes at 004D9057/004D911D select distinct writable strings.
 // Current NUL-terminated literals have separate complete COMDATs, not lifetime proof.
-// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG63933 0x004D8FA0
-// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG63941 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG63918 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG63926 0x004D8FA0
 void Console::convoy(int veh_id) {
     if (NetDaemonNet.lock_veh(&veh_id, 0, -1, -1, 0) != 0) {
         return;
@@ -3465,10 +3448,10 @@ void Console::assemble() { // 0x004D95F0
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004D9970 ?editor_on@Console@@QAEXXZ 0x004D9970-0x004D9AC5 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d9970.cpp: original identity and complete spans", "source:src/console.h: Console owner declarations and layout", "source:src/console.cpp: coupled navigation, selection and lifecycle caller relationships"], "reason": "The original Console operation is expressed by the corresponding real Console owner definition, using its recovered members and source-owned callees rather than the retained seed scaffold."}
-// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG64063 0x004D999D
-// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG64065 0x004D99B4
-// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG64068 0x004D99F9
-// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG64070 0x004D9A11
+// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG64048 0x004D999D
+// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG64050 0x004D99B4
+// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG64053 0x004D99F9
+// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG64055 0x004D9A11
 void Console::editor_on() {
     if ((IsMultiplayerNet || IsMultiplayerPBEM) &&
         !(GameDataStateStorage.fields_.game_state_ & 0x61) &&
@@ -6512,8 +6495,8 @@ static inline void natural_budget_probe(int x) {
 // ORIGINAL: 0x004E14D0 ?editor_natural@Console@@QAEXH@Z 0x004E14D0-0x004E1E99;0x0065C38C-0x0065C564 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004e14d0.cpp records the original entry and full body/unwind spans; retained seed is not accepted source structure.", "Task console-scenario-owner-wave and its native grants authorize the thirteen owner methods, typed persistent editor state, existing Popup item sorting, and genuine technology-bit storage. Original instructions resolve callee argument roles and field ownership; dual configured compiler trials and host controls are diagnostics, not acceptance."], "reason": "Recover the selected scenario-editor operation in its existing typed Console owner, retaining its original spans, seed provenance and historical obligations."}
 // TRIED: `Popup popup;` RAII local with explicit business logic (world_* feature placement switch for a1!=0; landmark search/removal for a1==0, edx==7 vs the second switch->bit-index path) converging on popup.close(); diverges at instr #0 (alloca-probe prologue). RETURN TYPE: the 1/2/3/4/5 values set by the second jump table (0x4E18D2) are consumed immediately as an array index into 0x66F8C4 (never reach `ret` in EAX) - void stands, not a status return.
-// RECOVERY_LITERAL: v1 0x00689180 0x00689189 $SG64986 0x004E14D0
-// RECOVERY_LITERAL: v1 0x0068918C 0x00689197 $SG64987 0x004E14D0
+// RECOVERY_LITERAL: v1 0x00689180 0x00689189 $SG64971 0x004E14D0
+// RECOVERY_LITERAL: v1 0x0068918C 0x00689197 $SG64972 0x004E14D0
 void Console::editor_natural(int place) {
     Popup popup;
     auto_undo();
