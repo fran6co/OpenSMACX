@@ -36,10 +36,12 @@ an explicit `--pfx` is only needed to pick another lane.
   compile, cached by definition text), so literal numbers and counter ties are the full compile's; line numbers
   are kept (`__LINE__`, /FAsc listings). The include prefix is precompiled once (`/Yc`, `#pragma hdrstop`) and
   used with `/Yu` (`FE_SLIM_PCH=0` turns that off).
-  It is never trusted unverified: the first use for a (function, kept/dropped set) compiles the candidate both
+  The first use for a function, kept/dropped set and surrounding source compiles the candidate both
   ways and compares the function's code sections with everything they reference (bytes, relocations, targets by
   name, literals/EH tables/funclets by content). Equal with the prefix -> slim+PCH; equal only without it ->
-  slim without PCH; otherwise the function is "unsafe" and always gets the full compile. The verdict is cached
+  slim without PCH; otherwise the function is "unsafe" and always gets the full compile. Edits inside the
+  target body can reuse this verdict with the same reduction plan. Changes elsewhere in the source file
+  trigger a fresh comparison because even dropped definitions can affect register ties. The verdict is cached
   under `<FE_SCRATCH>/slim/`; every `FE_SLIM_AUDIT`-th (50) slim evaluation of a function repeats the comparison
   on the current candidate and demotes on a miss. With `FE_SLIM=0`, or without `addr` (plain `fe.py`, `feall.py`,
   every other tool), nothing changes.

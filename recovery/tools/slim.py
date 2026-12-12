@@ -23,7 +23,7 @@ Reduction (line numbers are preserved, so __LINE__ and /FAsc listings still hold
            definition text. Literal numbers of the target therefore equal the full compile's.
   headers  the reduced copy gets `#pragma hdrstop` behind its last top #include and is compiled /Yu against a
            precompiled prefix (/Yc once per unit, prefix text and header state; FE_SLIM_PCH=0 turns it off).
-Verdict (cached on disk per unit recipe, function and kept/dropped name sets, under <FE_SCRATCH>/slim): the
+Verdict (cached under <FE_SCRATCH>/slim per recipe, function, keep/drop sets and source outside the body): the
 first use compiles the candidate both ways and compares the function's code sections and everything they
 reference: bytes, relocation offsets and kinds, targets by name, and compiler-made objects (literals, EH
 handlers, funclets, tables) by content. Unequal, unparseable or uncompilable -> "unsafe": that function always
@@ -680,8 +680,12 @@ class Plan:
             s.why = 'nothing to drop'       # (with a precompiled prefix the header time is still saved)
             return
         s.hash = {i: _h(text[s.items[i].start:s.items[i].end]) for i in s.dropped}
-        # the verdict is for (function, drop set): edits inside kept code or the target keep it
-        s.key = '%08X:%s' % (addr, _h('|'.join('%s' % s.items[i].name for i in s.dropped) + '#' + '|'.join(
+        # A dropped definition can change VC6 register ties in a later function
+        # even after measuring its new symbol count. Reuse the comparison only
+        # across edits to the target body with the same reduction plan.
+        target = s.items[s.tgt]
+        context = _h(text[:target.body] + '\0' + text[target.end:])
+        s.key = '%08X:%s:%s' % (addr, context, _h('|'.join('%s' % s.items[i].name for i in s.dropped) + '#' + '|'.join(
             '%s' % s.items[i].name for i in sorted(s.keep)) + '#' + '|'.join('%s' % s.items[i].name for i in sorted(s.protos))
             + ('#pch' if PCH and s.cut is not None else '')))
 
