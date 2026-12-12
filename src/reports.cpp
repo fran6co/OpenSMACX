@@ -1030,9 +1030,9 @@ void ReportWin::on_left_click(int x, int y) {
         case 4: {
             // The unadjusted spot is the zoom target on the psych paths.
             // Higher spot ranges encode a base ID in steps of 1024.
-            const int spot = selected;
-            if (spot >= 1024) {
-                base_id = spot - 1024;
+            base_id = selected;
+            if (base_id >= 1024) {
+                base_id -= 1024;
                 if (base_id >= 1024) {
                     base_id -= 1024;
                     if (base_id >= 1024 && (base_id -= 1024,
@@ -1107,13 +1107,13 @@ void ReportWin::on_left_click(int x, int y) {
                 }
             } else if (HIBYTE(GetAsyncKeyState(VK_SHIFT))) {
                 if (selected >= 0) {
-                    TutWinBaseWindow.soft_zoom(spot);
+                    TutWinBaseWindow.soft_zoom(base_id);
                     TutWinBaseWindow.pop_click(selected < BaseCurrent->specialist_total
                         ? BaseCurrent->specialist_total - selected - 1 : -1, 0, 0, 0);
                     base_compute(1);
                 }
             } else {
-                TutWinBaseWindow.soft_zoom(spot);
+                TutWinBaseWindow.soft_zoom(base_id);
                 log_say("Base report psych click", 0, 0, 0);
                 if (NetDaemonNet.lock_base(BaseIDCurrentSelected, 0, -1, -1)) return;
                 int i;
@@ -1132,7 +1132,11 @@ void ReportWin::on_left_click(int x, int y) {
             }
             if (count == 1) field_5A04_ = 1;
             else field_5A04_ = 0;
-            report_selection_ = selected;
+            // WORKAROUND(volatile): the report reloads the selection at
+            // 0x497403. A separate read keeps the original spot in eax
+            // for the compare and the copy to esi at 0x496F8B..0x496F93.
+            const volatile int &picked = selected;
+            report_selection_ = picked;
             reset();
             draw_ops();
             soft_update();
