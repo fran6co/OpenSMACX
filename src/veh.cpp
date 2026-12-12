@@ -163,32 +163,8 @@ int VehMoraleModifierCount; // only used by say_morale(), optimize to local var?
 // The original calls the CRT atan entry after storing a double argument;
 // the compiler's default fpatan intrinsic bypasses that rounding boundary.
 
-
-
-// Typed dependencies: capture_base/spot_all/goody_box have explicitly
-// unfinished bodies in their owners. Other helpers have product definitions;
-// their remaining recovery/reference obligations are not waived by this caller.
-extern int __cdecl act_of_aggression(int faction_id, int target_faction_id);  // WORKAROUND(decl): unit-counter residue for design_workshop
-extern void __cdecl unspot_stack(int veh_id);  // WORKAROUND(decl): unit-counter residue for design_workshop
-
-
-
-
-
-
-
-
-// ===== veh.cpp, P2 wave 2: the prototype-design and battle families =====
-
-
 int __cdecl battle_kill(int cur, int *attacker_out, int *defender_out,
                         int *odds_out, int killer_id, int credit_faction);
-
-
-
-// base_kill's forwarder lives in pending_bodies.cpp beside the other
-// unrecovered callees; no header claims it yet, so this file declares it.
-void __cdecl base_kill(int base_id);  // WORKAROUND(decl): unit-counter residue for design_workshop
 
 // consider_designs resets this scalar to -1; propose_proto records the
 // first selected prototype only while the scalar remains negative.
@@ -491,32 +467,32 @@ Status: Complete
 void __cdecl say_defense(LPSTR stat, int proto_id) {
     char num_buf[80];
     if (has_abil(proto_id, ABL_AAA)) {
-// RECOVERY_LITERAL: v1 0x0068F118 0x0068F11A $SG61716 0x0057D6D0
+// RECOVERY_LITERAL: v1 0x0068F118 0x0068F11A $SG61709 0x0057D6D0
         strcat(stat, "<");
     }
     int def_rating = armor_proto(proto_id, -1, 0);
     _itoa(def_rating, num_buf, 10);
     strcat(stat, num_buf);
     if (has_abil(proto_id, ABL_COMM_JAMMER)) {
-// RECOVERY_LITERAL: v1 0x0068F11C 0x0068F11E $SG61719 0x0057D6D0
+// RECOVERY_LITERAL: v1 0x0068F11C 0x0068F11E $SG61712 0x0057D6D0
         strcat(stat, "+");
     }
     if (has_abil(proto_id, ABL_TRANCE)) {
-// RECOVERY_LITERAL: v1 0x0068F120 0x0068F122 $SG61721 0x0057D6D0
+// RECOVERY_LITERAL: v1 0x0068F120 0x0068F122 $SG61714 0x0057D6D0
         strcat(stat, "t");
     }
     if (has_abil(proto_id, ABL_AAA)) {
-// RECOVERY_LITERAL: v1 0x0068F124 0x0068F126 $SG61723 0x0057D6D0
+// RECOVERY_LITERAL: v1 0x0068F124 0x0068F126 $SG61716 0x0057D6D0
         strcat(stat, ">");
     }
     if (VehPrototypes[proto_id].armor_id == ARM_PULSE_3_ARMOR
         || VehPrototypes[proto_id].armor_id == ARM_PULSE_8_ARMOR) {
-// RECOVERY_LITERAL: v1 0x0068F128 0x0068F12A $SG61726 0x0057D6D0
+// RECOVERY_LITERAL: v1 0x0068F128 0x0068F12A $SG61719 0x0057D6D0
         strcat(stat, "p");
     }
     if (VehPrototypes[proto_id].armor_id == ARM_RESONANCE_3_ARMOR
         || VehPrototypes[proto_id].armor_id == ARM_RESONANCE_8_ARMOR) {
-// RECOVERY_LITERAL: v1 0x0068F12C 0x0068F12E $SG61729 0x0057D6D0
+// RECOVERY_LITERAL: v1 0x0068F12C 0x0068F12E $SG61722 0x0057D6D0
         strcat(stat, "r");
     }
 }
@@ -549,29 +525,29 @@ void __cdecl say_stats_3(LPSTR stat, int proto_id) {
     char num_buf[80];
     int8_t off_rating = get_proto_offense_rating(proto_id);
     if (off_rating < 0) {
-// RECOVERY_LITERAL: v1 0x0068F130 0x0068F132 $SG61737 0x0057D7D0
+// RECOVERY_LITERAL: v1 0x0068F130 0x0068F132 $SG61730 0x0057D7D0
         strcat(stat, "?"); // PSI
     } else if (off_rating >= 99) {
-// RECOVERY_LITERAL: v1 0x0068F134 0x0068F136 $SG61740 0x0057D7D0
+// RECOVERY_LITERAL: v1 0x0068F134 0x0068F136 $SG61733 0x0057D7D0
         strcat(stat, "*");
     } else {
         say_offense(stat, proto_id);
     }
-// RECOVERY_LITERAL: v1 0x0068F138 0x0068F13A $SG61742 0x0057D7D0
+// RECOVERY_LITERAL: v1 0x0068F138 0x0068F13A $SG61735 0x0057D7D0
     strcat(stat, "-");
     if (get_proto_defense_rating(proto_id) < 0) {
-// RECOVERY_LITERAL: v1 0x0068F13C 0x0068F13E $SG61744 0x0057D7D0
+// RECOVERY_LITERAL: v1 0x0068F13C 0x0068F13E $SG61737 0x0057D7D0
         strcat(stat, "?");
     } else {
         say_defense(stat, proto_id);
     }
-// RECOVERY_LITERAL: v1 0x0068F140 0x0068F142 $SG61746 0x0057D7D0
+// RECOVERY_LITERAL: v1 0x0068F140 0x0068F142 $SG61739 0x0057D7D0
     strcat(stat, "-");
     int speed = speed_proto(proto_id) / Rules.move_rate_roads;
     _itoa(speed, num_buf, 10);
     strcat(stat, num_buf);
     if (VehPrototypes[proto_id].reactor_id > RECT_FISSION) {
-// RECOVERY_LITERAL: v1 0x0068F144 0x0068F146 $SG61749 0x0057D7D0
+// RECOVERY_LITERAL: v1 0x0068F144 0x0068F146 $SG61742 0x0057D7D0
         strcat(stat, "*");
         _itoa(VehPrototypes[proto_id].reactor_id, num_buf, 10);
         strcat(stat, num_buf);
@@ -1490,6 +1466,14 @@ static inline void format_prototype(int proto_id, int slot) {
     parse_says(slot, StringTemp, -1, -1);
 }
 
+// The Mac build materializes the same test as an int during completion
+// and AI pruning (0x10CCD0 and 0x10CF6C).
+// Predefined prototypes short-circuit before the flags read.
+static inline int is_prototype_typed(int id) {
+    return id < MaxVehProtoFactionNum
+        || (VehPrototypes[id].flags & PROTO_TYPED_COMPLETE);
+}
+
 // ORIGINAL: 0x0057F4B0 ?prune_protos@@YAXHHH@Z 0x0057F4B0-0x00580859
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/0057f4b0.cpp; image:0x0057F4B0-0x00580859", "Completion propagation:0x0057F4BF-0x0057F693", "LockEnableMask separates retirement modes, unlocked epilogue returns:0x0057F699-0x0057F6AD;0x0057FCF3-0x0057FCFA", "Lower-reactor early marks:0x0057F7C8-0x0057F7DB;0x0057FA95-0x0057FAA0", "Locked replacement/target banks and non-positive armor bypass:0x0057FD13-0x005802A9;0x0057FEC2-0x0057FFC6", "Queue presence and callback-sensitive prompt/rewrite/unlock/report:0x005802AA-0x00580852"], "reason": "Recover typed completion and both mutually exclusive prototype-retirement modes in the genuine vehicle-design owner. Loaded weapon/armor/chassis rules, faction design banks and active/queued counts determine obsolescence; owned Base queues and NetDaemon locking supply production migration, with native local prompt and multiplayer report ordering. Preserve the complete seed and original spans as evidence; this structural interpretation is not a measured matching claim."}
 // The two paths to 0x0058016B still reload the prototype offsets in
@@ -1500,10 +1484,15 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
     // m is the AI candidate and the upgrade target id ([ebp-0x8]).
     int k;
     int m;
-    // The Mac twin materialises both typed tests as values (0x10CCD0 and
-    // 0x10CF6C `clrlwi.` of the `||` result), so they are int locals here.
-    int prototype_typed = prototype_id < MaxVehProtoFactionNum
-        || VehPrototypes[prototype_id].flags & PROTO_TYPED_COMPLETE;
+    // AI pruning requires equality in the first group. The upgrade pass
+    // also compares bits outside both groups, including the high bits.
+    const uint32_t shared_ability_mask = ABL_AMPHIBIOUS | ABL_DROP_POD
+        | ABL_ANTIGRAV_STRUTS | ABL_ARTILLERY | ABL_POLICE_2X;
+    const uint32_t upgrade_exceptions = ABL_SUPER_TERRAFORMER | ABL_DEEP_RADAR
+        | ABL_COMM_JAMMER | ABL_EMPATHIC | ABL_FUNGICIDAL | ABL_TRANCE;
+    const uint32_t other_ability_mask = ~(shared_ability_mask | upgrade_exceptions);
+
+    int prototype_typed = is_prototype_typed(prototype_id);
     if (prototype_typed) {
         for (int i = 0; i < MaxVehProtoFactionNum; i++) {
             if (!(VehPrototypes[faction_id * MaxVehProtoFactionNum + i].flags & PROTO_ACTIVE)
@@ -1566,8 +1555,7 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
                 && !has_tech(VehPrototypes[k].preq_tech, faction_id)) {
                 continue;
             }
-            int typed = k < MaxVehProtoFactionNum
-                || VehPrototypes[k].flags & PROTO_TYPED_COMPLETE;
+            int typed = is_prototype_typed(k);
             if (typed) {
                 for (m = 0; m < MaxVehProtoFactionNum; m++) {
                     if (!(VehPrototypes[m].flags & PROTO_ACTIVE)) continue;
@@ -1602,13 +1590,13 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
                             continue;
                         }
                         if (Armor[VehPrototypes[m].armor_id].defense_rating <= 0) {
-                    if (VehPrototypes[m].armor_id != VehPrototypes[k].armor_id) {
-                        continue;
-                    }
-                } else if (armor_val(m, faction_id)
-                           > armor_val(k, faction_id)) {
-                    continue;
-                }
+                            if (VehPrototypes[m].armor_id != VehPrototypes[k].armor_id) {
+                                continue;
+                            }
+                        } else if (armor_val(m, faction_id)
+                                   > armor_val(k, faction_id)) {
+                            continue;
+                        }
                         if (Chassis[VehPrototypes[m].chassis_id].speed
                             > Chassis[VehPrototypes[k].chassis_id].speed) {
                             continue;
@@ -1618,8 +1606,8 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
                             < bit_count(VehPrototypes[m].ability_flags)) {
                             continue;
                         }
-                        if ((VehPrototypes[k].ability_flags & 0x408418)
-                            != (VehPrototypes[m].ability_flags & 0x408418)) {
+                        if ((VehPrototypes[k].ability_flags & shared_ability_mask)
+                            != (VehPrototypes[m].ability_flags & shared_ability_mask)) {
                             continue;
                         }
                     }
@@ -1657,13 +1645,13 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
                         continue;
                     }
                     if (Armor[VehPrototypes[peer].armor_id].defense_rating <= 0) {
-                    if (VehPrototypes[peer].armor_id != VehPrototypes[k].armor_id) {
+                        if (VehPrototypes[peer].armor_id != VehPrototypes[k].armor_id) {
+                            continue;
+                        }
+                    } else if (armor_val(peer, faction_id)
+                               > armor_val(k, faction_id)) {
                         continue;
                     }
-                } else if (armor_val(peer, faction_id)
-                           > armor_val(k, faction_id)) {
-                    continue;
-                }
                     if (Chassis[VehPrototypes[peer].chassis_id].speed
                         > Chassis[VehPrototypes[k].chassis_id].speed) {
                         continue;
@@ -1674,8 +1662,8 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
                             < bit_count(VehPrototypes[peer].ability_flags)) {
                         continue;
                     }
-                    if ((VehPrototypes[k].ability_flags & 0x408418)
-                        != (VehPrototypes[peer].ability_flags & 0x408418)) {
+                    if ((VehPrototypes[k].ability_flags & shared_ability_mask)
+                        != (VehPrototypes[peer].ability_flags & shared_ability_mask)) {
                         continue;
                     }
                 }
@@ -1730,21 +1718,21 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
                 continue;
             }
             if (Weapon[VehPrototypes[m].weapon_id].offense_rating <= 0) {
-                        if (VehPrototypes[m].weapon_id != VehPrototypes[rid].weapon_id) {
-                            continue;
-                        }
-                    } else if (Weapon[VehPrototypes[m].weapon_id].offense_rating
-                               > Weapon[VehPrototypes[rid].weapon_id].offense_rating) {
-                        continue;
-                    }
-            if (Armor[VehPrototypes[m].armor_id].defense_rating <= 0) {
-                    if (VehPrototypes[m].armor_id != VehPrototypes[rid].armor_id) {
-                        continue;
-                    }
-                } else if (armor_val(m, faction_id)
-                           > armor_val(rid, faction_id)) {
+                if (VehPrototypes[m].weapon_id != VehPrototypes[rid].weapon_id) {
                     continue;
                 }
+            } else if (Weapon[VehPrototypes[m].weapon_id].offense_rating
+                       > Weapon[VehPrototypes[rid].weapon_id].offense_rating) {
+                continue;
+            }
+            if (Armor[VehPrototypes[m].armor_id].defense_rating <= 0) {
+                if (VehPrototypes[m].armor_id != VehPrototypes[rid].armor_id) {
+                    continue;
+                }
+            } else if (armor_val(m, faction_id)
+                       > armor_val(rid, faction_id)) {
+                continue;
+            }
             if (VehPrototypes[m].plan != 3) {
                 if ((Weapon[VehPrototypes[m].weapon_id].offense_rating > 1)
                     != (Weapon[VehPrototypes[rid].weapon_id].offense_rating > 1)) {
@@ -1772,10 +1760,10 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
             if (VehPrototypes[m].ability_flags != VehPrototypes[rid].ability_flags) {
                 // Two masked equalities, as the Mac twin (0x10D8B8..0x10D8E4);
                 // VC6 merges them into `test eax, 0xFFFBD5FC` (0x5800FB).
-                if ((VehPrototypes[m].ability_flags & 0x408418)
-                        != (VehPrototypes[rid].ability_flags & 0x408418)
-                    || (VehPrototypes[m].ability_flags & 0xFFBB51E4)
-                        != (VehPrototypes[rid].ability_flags & 0xFFBB51E4)) {
+                if ((VehPrototypes[m].ability_flags & shared_ability_mask)
+                        != (VehPrototypes[rid].ability_flags & shared_ability_mask)
+                    || (VehPrototypes[m].ability_flags & other_ability_mask)
+                        != (VehPrototypes[rid].ability_flags & other_ability_mask)) {
                     continue;
                 }
                 // Reactor test first: the image branches on it (0x00580112 jb)
