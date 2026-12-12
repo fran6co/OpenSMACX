@@ -105,8 +105,8 @@ class FlatButton : public BaseButton {
   // buttons, not through set_slice_colours' receiver.
  public:
   uint32_t field_ABC_[3];
- private:
   BoxSpriteParams *border_styles_[3];  // 0xAC8, borrowed style records
+ private:
   // ReportIf4A431B..432F stores three borrowed Sprite pointers here;
   // constructor/close clear them without destroying the sprites.
   Sprite *field_AD4_[3];

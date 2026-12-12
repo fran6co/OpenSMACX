@@ -1678,6 +1678,14 @@ void ReportWin::on_group_clicked(int group, int, int state) {
     MainInterfaceGlobal.soft_update();
 }
 
+static inline void set_lab_button_border(FlatButton *button) {
+    button->border_styles_[0] = &InterfaceBoxStyles[27];
+    button->border_styles_[1] = &InterfaceBoxStyles[28];
+    // WORKAROUND(volatile): All six redraws load the vtable after the last style store.
+    static_cast<BoxSpriteParams *volatile &>(button->border_styles_[2]) = &InterfaceBoxStyles[29];
+    button->redraw();
+}
+
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00498B30 0x0049B1DC 0x0049B1EC 0x00499199
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00498B30 0x0049B1EC 0x0049B1FC 0x00499224
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00498B30 0x0049B1FC 0x0049B20C 0x004992F9
@@ -2082,10 +2090,7 @@ void ReportWin::draw_labs() {
                 if (has_tech(ids[1], faction)) {
                     button->set_text_color(0xFF, -1, 1, 1);
                 }
-                button->set_border_styles(&InterfaceBoxStyles[27],
-                                          &InterfaceBoxStyles[28],
-                                          &InterfaceBoxStyles[29]);
-                button->redraw();
+                set_lab_button_border(button);
                 set_rectangle_dimensions(&box, lab_x_[0] - 3,
                                          lab_y_[0] - 3, lab_width_ + 6,
                                          lab_height_ + 6);
@@ -2106,10 +2111,7 @@ void ReportWin::draw_labs() {
             if (has_tech(ids[1], faction)) {
                 button->set_text_color(0xFF, -1, 1, 1);
             }
-            button->set_border_styles(&InterfaceBoxStyles[27],
-                                      &InterfaceBoxStyles[28],
-                                      &InterfaceBoxStyles[29]);
-            button->redraw();
+            set_lab_button_border(button);
             set_rectangle_dimensions(&box, lab_x_[0] - 3,
                                      lab_y_[4] - 3, lab_width_ + 6,
                                      lab_height_ + 6);
@@ -2130,10 +2132,7 @@ void ReportWin::draw_labs() {
             if (has_tech(ids[2], faction)) {
                 button->set_text_color(0xFF, -1, 1, 1);
             }
-            button->set_border_styles(&InterfaceBoxStyles[27],
-                                      &InterfaceBoxStyles[28],
-                                      &InterfaceBoxStyles[29]);
-            button->redraw();
+            set_lab_button_border(button);
             set_rectangle_dimensions(&box, lab_x_[0] - 3,
                                      lab_y_[5] - 3, lab_width_ + 6,
                                      lab_height_ + 6);
@@ -2160,10 +2159,7 @@ void ReportWin::draw_labs() {
                 if (has_tech(ids[3 + i], faction)) {
                     button->set_text_color(0xFF, -1, 1, 1);
                 }
-                button->set_border_styles(&InterfaceBoxStyles[27],
-                                          &InterfaceBoxStyles[28],
-                                          &InterfaceBoxStyles[29]);
-                button->redraw();
+                set_lab_button_border(button);
                 set_rectangle_dimensions(&box, lab_x_[2] - 3,
                     lab_y_[count - 1 + i] - 3, lab_width_ + 6,
                     lab_height_ + 6);
@@ -2193,10 +2189,7 @@ void ReportWin::draw_labs() {
                 if (has_tech(ids[3 + i], faction)) {
                     button->set_text_color(0xFF, -1, 1, 1);
                 }
-                button->set_border_styles(&InterfaceBoxStyles[27],
-                                          &InterfaceBoxStyles[28],
-                                          &InterfaceBoxStyles[29]);
-                button->redraw();
+                set_lab_button_border(button);
                 set_rectangle_dimensions(&box, lab_x_[2] - 3,
                     lab_y_[(i - 1) * 2 * (i - 1) - (i == 0)] - 3,
                     lab_width_ + 6, lab_height_ + 6);
@@ -2220,10 +2213,7 @@ void ReportWin::draw_labs() {
                 if (has_tech(ids[3 + i], faction)) {
                     button->set_text_color(0xFF, -1, 1, 1);
                 }
-                button->set_border_styles(&InterfaceBoxStyles[27],
-                                          &InterfaceBoxStyles[28],
-                                          &InterfaceBoxStyles[29]);
-                button->redraw();
+                set_lab_button_border(button);
                 set_rectangle_dimensions(&box, lab_x_[2] - 3,
                     lab_y_[i + 4] - 3, lab_width_ + 6,
                     lab_height_ + 6);
@@ -3474,11 +3464,11 @@ static inline int draw_ops_value(int v) { return v; }
 // The page's own literals, read from the push operands at the same offsets of
 // the pinned body (masked exact): "[" +0x27C, "-" +0x312, "]" +0x3D9,
 // "(!)" +0x7E8, "/" +0xC8D.
-// RECOVERY_LITERAL: v1 0x006870A8 0x006870AA $SG62333 0x0049D540
-// RECOVERY_LITERAL: v1 0x006870AC 0x006870AE $SG62335 0x0049D540
-// RECOVERY_LITERAL: v1 0x006870B0 0x006870B2 $SG62348 0x0049D540
-// RECOVERY_LITERAL: v1 0x006870B4 0x006870B8 $SG62372 0x0049D540
-// RECOVERY_LITERAL: v1 0x006870B8 0x006870BA $SG62395 0x0049D540
+// RECOVERY_LITERAL: v1 0x006870A8 0x006870AA $SG62337 0x0049D540
+// RECOVERY_LITERAL: v1 0x006870AC 0x006870AE $SG62339 0x0049D540
+// RECOVERY_LITERAL: v1 0x006870B0 0x006870B2 $SG62352 0x0049D540
+// RECOVERY_LITERAL: v1 0x006870B4 0x006870B8 $SG62376 0x0049D540
+// RECOVERY_LITERAL: v1 0x006870B8 0x006870BA $SG62399 0x0049D540
 void ReportWin::draw_ops() {
     // [ebp-0x10] (imgmerge.py, par-6): the image keeps the queue item cost and both citizen loop indexes in one home
     int v_10;
@@ -4017,11 +4007,11 @@ void ReportWin::draw_projects() {
 // ORIGINAL: 0x0049F350 ?draw_sat@ReportWin@@QAEXXZ 0x0049F350-0x0049FE1E BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/unrecovered/0049f350.cpp", "source:src/reportwin.h", "source:src/reportif.h", "image:original ReportWin instructions, callbacks and lifecycle evidence"], "reason": "Recover this report-window operation in its genuine owner using typed members, natural subobject lifetimes and shared source-owned state; retained catalogue identity and spans remain distinct from current emitted symbols."}
 // The image calls sqrt out of line here (0x49FC32, 0x49FC69).
-// RECOVERY_LITERAL: v1 0x006870DC 0x006870DE $SG62540 0x0049F350
-// RECOVERY_LITERAL: v1 0x006870E0 0x006870E2 $SG62541 0x0049F350
-// RECOVERY_LITERAL: v1 0x006870E4 0x006870E6 $SG62583 0x0049F350
-// RECOVERY_LITERAL: v1 0x006870E8 0x006870F6 $SG62592 0x0049F350
-// RECOVERY_LITERAL: v1 0x006870F8 0x00687106 $SG62593 0x0049F350
+// RECOVERY_LITERAL: v1 0x006870DC 0x006870DE $SG62544 0x0049F350
+// RECOVERY_LITERAL: v1 0x006870E0 0x006870E2 $SG62545 0x0049F350
+// RECOVERY_LITERAL: v1 0x006870E4 0x006870E6 $SG62587 0x0049F350
+// RECOVERY_LITERAL: v1 0x006870E8 0x006870F6 $SG62596 0x0049F350
+// RECOVERY_LITERAL: v1 0x006870F8 0x00687106 $SG62597 0x0049F350
 // draw_sat's floating constants are the linker-folded VC6 __real COMDATs
 // 0x0066D8BC..0x0066D8E0 (6.28f, -0.125, 0.125, 0.0625f, 700.0f, 1.0), read
 // from the operands at the same offsets of the pinned body (masked exact) and
@@ -6223,9 +6213,9 @@ int ReportIF::on_iface_dialog_item_back_draw(::GraphicWin *, int, int, RECT *) {
 // The three log_say texts are this handler's own copies in the pinned image
 // (0x687280, 0x687298, 0x6872B8; on_left_click keeps a separate EDBC copy at
 // 0x686F04). The image's advanced-governor text ends in "set".
-// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG63380 0x004A6330
-// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG63395 0x004A6330
-// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG63406 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG63384 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG63399 0x004A6330
+// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG63410 0x004A6330
 // symbol    ?on_iface_button_clicked@ReportIF@@UAEXH@Z
 void ReportIF::on_iface_button_clicked(int button) {
     int row;
@@ -6477,27 +6467,27 @@ void ReportIF::on_iface_group_clicked(int group, int, int item) {
 // RECOVERY_LITERAL: v2 merged 0x00682E94 0x00682E97 ??_C@_02HFBK@?3?5?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG63521 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG63522 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG63523 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG63532 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG63533 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG63536 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG63545 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG63546 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG63549 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG63577 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG63578 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG63579 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG63582 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG63583 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG63584 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG63587 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG63588 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG63589 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG63592 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG63593 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG63594 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG63525 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG63526 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG63527 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG63536 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG63537 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG63540 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG63549 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG63550 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG63553 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG63581 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG63582 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG63583 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG63586 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG63587 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG63588 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG63591 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG63592 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG63593 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG63596 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG63597 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG63598 0x004A7000
 void ReportIF::draw_labs() {
     char lab_text[80];   // [ebp-0xC8]
     char text[80];       // [ebp-0x78]
