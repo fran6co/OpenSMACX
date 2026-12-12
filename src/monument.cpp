@@ -805,23 +805,15 @@ void MonuWin::on_redraw() {
       int last = count - 1;
       scratch_rect_ = icon_rects_[last / 2 * 2];
       sprites_3244_[last / 2 * 2].draw(this, scratch_rect_.left, scratch_rect_.top);
-      // PARKED (w1 r68, fe 2): the image stores the decremented count into its own
-      // home (0x47643F `mov [ebp-0x10],eax`) and reads it back for the loop bound
-      // (0x47649E); ours reuses `last`'s home (-0x14) for both. `count--;`, `count -= 1`,
-      // `(count = last) != 0`, no `last` local, and `last` throughout are all neutral
-      // (2 rows) or worse (`rest = count`: 27).
-      // r69: the three copy-forwarding breakers. `short count` gives the decrement a
-      // home of its own (-0x10) but also homes the counting loop and adds movsx (12);
-      // `short last` 22, `unsigned char count` 20; `&count` escaping to a call 149-152;
-      // the decrement through a call's return 19; `count` as the function-scope `row` 2.
-      // r9 (w7e, BACKEND 101.11): not interference. Ours deletes the `last` and post-decrement
-      // `count` webs into the `count - 1` CSE temporary; the image keeps `count = tmp` as an
-      // unforwarded copy (§58 rule 2b) packed with `type` at -0x10. 31 more spellings at 2 or worse.
-      if (--count) {
-        scratch_rect_ = icon_rects_[(count - 1) / 2 * 2 + 1];
-        sprites_3244_[(count - 1) / 2 * 2 + 1].draw(this, scratch_rect_.left, scratch_rect_.top);
+      // WORKAROUND(volatile): the first draw leaves last at [ebp-0x14].
+      // Reload it into type's now-free slot at [ebp-0x10] for the second
+      // draw and the loop bound (0x47643F and 0x47649E).
+      type = *(volatile int *)&last;
+      if (type) {
+        scratch_rect_ = icon_rects_[(type - 1) / 2 * 2 + 1];
+        sprites_3244_[(type - 1) / 2 * 2 + 1].draw(this, scratch_rect_.left, scratch_rect_.top);
       }
-      for (i = 0, j = 0; i < count + 1; i++, j++) {
+      for (i = 0, j = 0; i < type + 1; i++, j++) {
         if (!FactionMonuments[preview_faction_or_page_].records_[j + 15].achieved_) {
           j++;
           continue;
