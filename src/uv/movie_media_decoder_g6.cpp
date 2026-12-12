@@ -72,24 +72,13 @@ static inline DWORD movie_packet_read16(const unsigned char *p) {
 }
 
 int __fastcall sub_5d3980(MediaRuntime *runtime, unsigned char *packet) {
-    // PARKED (w2b r41, slot rung): the image orders flagOK -4, the read16 cursor
-    // homes -8, raw_count -0x14, packed_count -0x18; ours puts the cursor homes
-    // at -4 and flagOK at -0xc. Declaring p first (76), an in-body asm macro on p
-    // (98, rung 3) and a local copy in the inline (72; raw_count then joins the
-    // cursor slot) do not reproduce that order.
-    // r56: slotmodel inverse puts it in membership, not order: the image
-    // separates p from block_count, component and sym8, and header_bytes from
-    // packed_data (6 pairs that ours shares). Its best count change is p-4 /
-    // flagOK+4 (28 -> 14 rows). Neutral: component or block_count declared at
-    // the top, after p, or in a block scope (76). No p at all, with
-    // read16(packet + N): 90.
+    // The image homes flagOK at -4, the four read16 cursors at -8,
+    // raw_count at -0x14 and packed_count at -0x18. The packet's block count
+    // and its later byte size are different locals whose dead homes can pack;
+    // a shared count/size variable ranked ahead of the flag and cursors.
     int flagOK = 1;
-    // One cursor per read (em r26): one shared p counts 12 and founds the first
-    // slot ahead of flagOK. Four cursors of count 3 give the image's walk
-    // (flagOK -4, cursors -8, component -0xc, ...); slotpack need 1 inversion ->
-    // 0. Left: raw_count counts 5 where the image walk needs <= 3. Splitting the
-    // shift into its own local, or writing raw_count * 16 at each use, drops the
-    // image's store of the shifted value at 0x5D3C33 and a block (rung 4).
+    // One cursor per read (em r26): a shared cursor counts 12 references and
+    // takes the flag's home. Four cursors of count 3 retain the native packing.
     const unsigned char *p0 = packet;
     unsigned char *const previous_frame = runtime->owned_heap_63c;
     runtime->owned_heap_63c = runtime->owned_heap_638;
@@ -184,18 +173,22 @@ int __fastcall sub_5d3980(MediaRuntime *runtime, unsigned char *packet) {
         }
 
         packet += bytes;
-        raw_count <<= 4;
-        if (raw_count != 0) {
-            memcpy(runtime->decoded_pixel_blocks, packet, raw_count);
+        DWORD raw_bytes;
+        // WORKAROUND(volatile): retain the native shifted-size store at
+        // 0x5D3C33; use its value for the test/copy without another home read.
+        const DWORD copy_size =
+            (*(volatile DWORD *)&raw_bytes = raw_count << 4);
+        if (copy_size != 0) {
+            memcpy(runtime->decoded_pixel_blocks, packet, copy_size);
         }
         // packed_data before the packed size: the image stores it to its home
         // first (0x5D3C5E, then the size at 0x5D3C61).
-        const unsigned char *const packed_data = packet + raw_count;
+        const unsigned char *const packed_data = packet + raw_bytes;
         bytes = packed_count * 8;
         if (bytes != 0) {
             unsigned char *block =
                 reinterpret_cast<unsigned char *>(runtime->decoded_pixel_blocks) +
-                raw_count;
+                raw_bytes;
             const unsigned char *run = packed_data;
             for (int k = 0; k < static_cast<int>(packed_count); ++k) {
                 DWORD selectors = *reinterpret_cast<const DWORD *>(run + 4);
