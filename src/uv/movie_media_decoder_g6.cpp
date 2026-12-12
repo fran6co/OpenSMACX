@@ -43,7 +43,7 @@ extern "C" void __cdecl sub_5d271d(unsigned int *src, unsigned char *dst,
 extern "C" int __cdecl sub_5d427c(unsigned short *samples, unsigned char *steps,
                                   int a3);
 
-// ORIGINAL: 0x005D3980 sub_5d3980 0x005D3980-0x005D3DF0 FILE
+// ORIGINAL: 0x005D3980 sub_5d3980 0x005D3980-0x005D3DF0 FILE BYTE_EXACT
 // symbol    ?sub_5d3980@@YIHPAUMediaRuntime@@PAE@Z
 // TRIED: __fastcall(int *, unsigned int *) direct transcription of the Ghidra decompile (malloc/free node-buffer growth, 10-bit signed coefficient unpack, memcpy raw blocks, 2-bit nibble pixel expansion, two helper calls); diverges at insn #4 in the prologue register-save order, not in control flow
 // working copy - scaffold materialised by --work
@@ -175,8 +175,8 @@ int __fastcall sub_5d3980(MediaRuntime *runtime, unsigned char *packet) {
         }
 
         data += bytes;
-        const int raw_bytes = static_cast<int>(blocks << 4);
-        if (raw_bytes > 0) {
+        const DWORD raw_bytes = blocks * sizeof(MediaDecodedPixelBlock4x4);
+        if (raw_bytes != 0) {
             memcpy(runtime->decoded_pixel_blocks, data, raw_bytes);
         }
         // Advance the cursor before computing the packed size: the image
@@ -184,45 +184,43 @@ int __fastcall sub_5d3980(MediaRuntime *runtime, unsigned char *packet) {
         data += raw_bytes;
         bytes = packed_count * 8;
         if (bytes != 0) {
-            unsigned char *block =
-                reinterpret_cast<unsigned char *>(runtime->decoded_pixel_blocks) +
-                raw_bytes;
+            MediaDecodedPixelBlock4x4 *block = runtime->decoded_pixel_blocks + blocks;
             const unsigned char *run = data;
             for (int k = 0; k < static_cast<int>(packed_count); ++k) {
                 DWORD selectors = *reinterpret_cast<const DWORD *>(run + 4);
-                block[0xf] = run[selectors & 3];
+                block->pixels[0xf] = run[selectors & 3];
                 selectors >>= 2;
-                block[0xe] = run[selectors & 3];
+                block->pixels[0xe] = run[selectors & 3];
                 selectors >>= 2;
-                block[0xd] = run[selectors & 3];
+                block->pixels[0xd] = run[selectors & 3];
                 selectors >>= 2;
-                block[0xc] = run[selectors & 3];
+                block->pixels[0xc] = run[selectors & 3];
                 selectors >>= 2;
-                block[0xb] = run[selectors & 3];
+                block->pixels[0xb] = run[selectors & 3];
                 selectors >>= 2;
-                block[0xa] = run[selectors & 3];
+                block->pixels[0xa] = run[selectors & 3];
                 selectors >>= 2;
-                block[9] = run[selectors & 3];
+                block->pixels[9] = run[selectors & 3];
                 selectors >>= 2;
-                block[8] = run[selectors & 3];
+                block->pixels[8] = run[selectors & 3];
                 selectors >>= 2;
-                block[7] = run[selectors & 3];
+                block->pixels[7] = run[selectors & 3];
                 selectors >>= 2;
-                block[6] = run[selectors & 3];
+                block->pixels[6] = run[selectors & 3];
                 selectors >>= 2;
-                block[5] = run[selectors & 3];
+                block->pixels[5] = run[selectors & 3];
                 selectors >>= 2;
-                block[4] = run[selectors & 3];
+                block->pixels[4] = run[selectors & 3];
                 selectors >>= 2;
-                block[3] = run[selectors & 3];
+                block->pixels[3] = run[selectors & 3];
                 selectors >>= 2;
-                block[2] = run[selectors & 3];
+                block->pixels[2] = run[selectors & 3];
                 selectors >>= 2;
-                block[1] = run[selectors & 3];
+                block->pixels[1] = run[selectors & 3];
                 selectors >>= 2;
-                block[0] = run[selectors & 3];
+                block->pixels[0] = run[selectors & 3];
                 run += 8;
-                block += 0x10;
+                ++block;
             }
         }
 
