@@ -6140,10 +6140,7 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
         scale_source[k]);
   }
 
-  unsigned int *plane;
-  // WORKAROUND(decl): the reference keeps the row cursor in [ebp-4]
-  // across sub_5d2761. Its update at 0x5D394D uses the preloaded pointer.
-  unsigned int *&selected = plane;
+  unsigned int *selected;
   if (record_kind == 7) {
     selected = runtime->decoder_temporary_plane_b_65c;
   } else {
@@ -6151,16 +6148,14 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
   }
   BYTE *destination = output;
   for (DWORD y = 0; y < runtime->descriptor->output_height_60; y += 0x10) {
-    for (DWORD x = 0; x < runtime->descriptor->output_width_64; x += 0x10) {
-      const DWORD width = runtime->descriptor->output_width_64;
+    const MediaDescriptor *desc = runtime->descriptor;
+    for (DWORD x = 0; x < desc->output_width_64; x += 0x10) {
+      const DWORD width = desc->output_width_64;
       const DWORD half = (width * y + x) >> 1;
-      // WORKAROUND(volatile): reload the plane for each block (0x5D38E3).
-      // VC6 still schedules this after the shifts and splits the LEA.
       sub_5d2e70(reinterpret_cast<BYTE *>(
                      runtime->decoder_coefficient_plane_654 + half),
-                 reinterpret_cast<BYTE *>(
-                     static_cast<unsigned int *volatile &>(selected) + half),
-                 width);
+                 reinterpret_cast<BYTE *>(selected + half), width);
+      desc = runtime->descriptor;
     }
   }
   // The plane is stepped in place, as in the image (reload [ebp-4], add, store
@@ -6171,8 +6166,13 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
   for (DWORD row = 0; row < runtime->descriptor->output_height_60 - 1; ++row) {
     sub_5d2761(selected, reinterpret_cast<unsigned int *>(destination),
                runtime->descriptor->output_width_64 >> 1);
+    // WORKAROUND(volatile): keep the plane in [ebp-4] and compute the
+    // next row with a scaled address (0x5D3938, 0x5D394D, 0x5D3952).
+    unsigned int *volatile &cursor = selected;
+    unsigned int *const start = cursor;
+    const DWORD step = runtime->descriptor->output_width_64 >> 1;
     destination += output_pitch;
-    selected += runtime->descriptor->output_width_64 >> 1;
+    cursor = start + step;
   }
 
   if (record_kind != 7) {
