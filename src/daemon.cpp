@@ -3381,6 +3381,24 @@ static union {
     RulesSocialCategory social_category[MaxSocialCatNum];
 } NetDaemonRulesSyncStaging;
 
+// WORKAROUND(decl): naming the staged transfers keeps both diplomacy
+// reload orders at 0x533F78 and 0x533F95 with the single-chunk local.
+enum SyncOpcode {
+    SyncTechnology = 0x80,
+    SyncTerraforming = 0x83,
+    SyncTimeControl = 0x85,
+    SyncChassis = 0x86,
+    SyncReactor = 0x87,
+    SyncWeapon = 0x88,
+    SyncArmor = 0x89,
+    SyncAbility = 0x8A,
+    SyncFacility = 0x8B,
+    SyncCitizen = 0x8C,
+    SyncSocialCategories = 0x8D,
+    SyncDiplomacy = 0x16,
+    SyncMapRows = 0x30
+};
+
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00532E00 0x0053412C 0x005341D4 0x00532E4E
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00532E00 0x005341D4 0x0053420C 0x005331E5
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00532E00 0x0053420C 0x005342B4 0x0053344D
@@ -3535,7 +3553,7 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
     case 0x23:
         size = 0x14;
         break;
-    case 0x16:
+    case SyncDiplomacy:
         size = sizeof(wire);
         break;
     case 0x18:
@@ -3572,13 +3590,13 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
     case 0x29:
         size = 0x1000;
         break;
-    case 0x30:
+    case SyncMapRows:
         map_rows = MapLatitudeBounds / 16;
         size = map_rows;
         if (a2 == 15) size = MapLatitudeBounds - map_rows * 15;
         size = (MapLongitudeBounds >> 1) * size * sizeof(Map);
         break;
-    case 0x80:
+    case SyncTechnology:
         if (!outgoing && primary_state_.trailing_words_[2] >= 0) {
             NetMsgPrimary.pop("RULESYNCHTECH", 0, 1, 0);
             do_all_draws();
@@ -3592,7 +3610,7 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
     case 0x82:
         size = 0x7C;
         break;
-    case 0x83:
+    case SyncTerraforming:
         if (!outgoing && primary_state_.trailing_words_[2] == 1) {
             NetMsgPrimary.pop("RULESYNCHTERR", 0, 1, 0);
             do_all_draws();
@@ -3603,10 +3621,10 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
     case 0x84:
         size = 0x90;
         break;
-    case 0x85:
+    case SyncTimeControl:
         size = 0xC0;
         break;
-    case 0x86:
+    case SyncChassis:
         if (!outgoing && primary_state_.trailing_words_[2] == 2) {
             NetMsgPrimary.pop("RULESYNCHVEH", 0, 1, 0);
             do_all_draws();
@@ -3614,19 +3632,19 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
         }
         size = 0x510;
         break;
-    case 0x87:
+    case SyncReactor:
         size = 0x30;
         break;
-    case 0x88:
+    case SyncWeapon:
         size = 0x1A0;
         break;
-    case 0x89:
+    case SyncArmor:
         size = 0xE0;
         break;
-    case 0x8A:
+    case SyncAbility:
         size = 0x32C;
         break;
-    case 0x8B:
+    case SyncFacility:
         if (!outgoing && primary_state_.trailing_words_[2] == 3) {
             NetMsgPrimary.pop("RULESYNCHFAC", 0, 1, 0);
             do_all_draws();
@@ -3634,10 +3652,10 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
         }
         size = 0x1920;
         break;
-    case 0x8C:
+    case SyncCitizen:
         size = 0x118;
         break;
-    case 0x8D:
+    case SyncSocialCategories:
         if (!outgoing && primary_state_.trailing_words_[2] == 4) {
             NetMsgPrimary.close();
             do_all_draws();
@@ -3674,8 +3692,9 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
             const volatile int &received_length = remainder;
             if (header->index == total - 1 && received_length) {
                 if (total == 1) {
+                    const int bytes = received_length;
                     src = 0;
-                    size = received_length;
+                    size = bytes;
                 } else {
                     src = reinterpret_cast<char *>(total * 0x800 - 0x800);
                     size = remainder;
@@ -3701,7 +3720,7 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
             // loop's k*0xD4 IV (29 refs vs our 12) with an unreduced model_effect
             // destination and a `cmp eax,0xb0` j*0x2C test; 16 spellings of that
             // loop give 256-435 rows, none with both.
-            // Resolved by the Mac twin's element loop for model_effect (case 0x8D).
+            // Resolved by the Mac twin's element loop for model_effect (case SyncSocialCategories).
             if (header->index == total - 1) {
                 field_1BBC_ &= ~(1 << header->faction);
                 i = total - 1;
@@ -3801,7 +3820,7 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
         case 0x23:
             src += reinterpret_cast<int>(&Bases[a2].resource_sqr_radius);
             break;
-        case 0x16:
+        case SyncDiplomacy:
             faction1 = a2;
             faction2 = a3;
             src = reinterpret_cast<char *>(wire);
@@ -3861,81 +3880,81 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
         case 0x29:
             src += reinterpret_cast<int>(BungList);
             break;
-        case 0x30:
+        case SyncMapRows:
             y = map_rows * a2;
             src += reinterpret_cast<int>(&MapTiles[MapLongitude * y]);
             break;
-        case 0x80:
+        case SyncTechnology:
             if (outgoing) {
                 src += reinterpret_cast<int>(Technology);
             } else {
                 src += reinterpret_cast<int>(NetDaemonRulesSyncStaging.bytes);
             }
             break;
-        case 0x83:
+        case SyncTerraforming:
             if (outgoing) {
                 src += reinterpret_cast<int>(Terraforming);
             } else {
                 src += reinterpret_cast<int>(NetDaemonRulesSyncStaging.bytes);
             }
             break;
-        case 0x85:
+        case SyncTimeControl:
             if (outgoing) {
                 src += reinterpret_cast<int>(TimeControl);
             } else {
                 src += reinterpret_cast<int>(NetDaemonRulesSyncStaging.bytes);
             }
             break;
-        case 0x86:
+        case SyncChassis:
             if (outgoing) {
                 src += reinterpret_cast<int>(Chassis);
             } else {
                 src += reinterpret_cast<int>(NetDaemonRulesSyncStaging.bytes);
             }
             break;
-        case 0x87:
+        case SyncReactor:
             if (outgoing) {
                 src += reinterpret_cast<int>(Reactor);
             } else {
                 src += reinterpret_cast<int>(NetDaemonRulesSyncStaging.bytes);
             }
             break;
-        case 0x88:
+        case SyncWeapon:
             if (outgoing) {
                 src += reinterpret_cast<int>(Weapon);
             } else {
                 src += reinterpret_cast<int>(NetDaemonRulesSyncStaging.bytes);
             }
             break;
-        case 0x89:
+        case SyncArmor:
             if (outgoing) {
                 src += reinterpret_cast<int>(Armor);
             } else {
                 src += reinterpret_cast<int>(NetDaemonRulesSyncStaging.bytes);
             }
             break;
-        case 0x8A:
+        case SyncAbility:
             if (outgoing) {
                 src += reinterpret_cast<int>(Ability);
             } else {
                 src += reinterpret_cast<int>(NetDaemonRulesSyncStaging.bytes);
             }
             break;
-        case 0x8B:
+        case SyncFacility:
             if (outgoing) {
                 src += reinterpret_cast<int>(Facility);
             } else {
                 src += reinterpret_cast<int>(NetDaemonRulesSyncStaging.bytes);
             }
             break;
-        case 0x8C:
+        case SyncCitizen:
             if (outgoing) {
                 src += reinterpret_cast<int>(Citizen);
             } else {
                 src += reinterpret_cast<int>(NetDaemonRulesSyncStaging.bytes);
             }
             break;
-        case 0x8D:
+        case SyncSocialCategories:
             if (outgoing) {
                 src += reinterpret_cast<int>(SocialCategories);
             } else {
@@ -4055,7 +4074,7 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
     chunk_done:
         if (header->index == total - 1) {
             switch (opcode) {
-            case 0x80: {
+            case SyncTechnology: {
                 RulesTechnology *stage = NetDaemonRulesSyncStaging.technology;
                 for (k = 0; k < MaxTechnologyNum; k++, stage++) {
                     Technology[k].flags = stage->flags;
@@ -4068,7 +4087,7 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
                 }
                 break;
             }
-            case 0x83: {
+            case SyncTerraforming: {
                 RulesTerraforming *stage = NetDaemonRulesSyncStaging.terraforming;
                 for (k = 0; k < MaxTerrainNum; k++, stage++) {
                     for (j = 0; j < 2; j++) {
@@ -4080,7 +4099,7 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
                 }
                 break;
             }
-            case 0x85: {
+            case SyncTimeControl: {
                 RulesTimeControl *stage = NetDaemonRulesSyncStaging.time_control;
                 for (k = 0; k < MaxTimeControlNum; k++, stage++) {
                     LPSTR name = TimeControl[k].name;
@@ -4089,7 +4108,7 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
                 }
                 break;
             }
-            case 0x86: {
+            case SyncChassis: {
                 RulesChassis *stage = NetDaemonRulesSyncStaging.chassis;
                 for (k = 0; k < MaxChassisNum; k++, stage++) {
                     Chassis[k].speed = stage->speed;
@@ -4102,14 +4121,14 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
                 }
                 break;
             }
-            case 0x87: {
+            case SyncReactor: {
                 RulesReactor *stage = NetDaemonRulesSyncStaging.reactor;
                 for (k = 0; k < MaxReactorNum; k++, stage++) {
                     Reactor[k].preq_tech = stage->preq_tech;
                 }
                 break;
             }
-            case 0x88: {
+            case SyncWeapon: {
                 RulesWeapon *stage = NetDaemonRulesSyncStaging.weapon;
                 for (k = 0; k < MaxWeaponNum; k++, stage++) {
                     Weapon[k].offense_rating = stage->offense_rating;
@@ -4120,7 +4139,7 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
                 }
                 break;
             }
-            case 0x89: {
+            case SyncArmor: {
                 RulesArmor *stage = NetDaemonRulesSyncStaging.armor;
                 for (k = 0; k < MaxArmorNum; k++, stage++) {
                     Armor[k].defense_rating = stage->defense_rating;
@@ -4130,7 +4149,7 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
                 }
                 break;
             }
-            case 0x8A: {
+            case SyncAbility: {
                 RulesAbility *stage = NetDaemonRulesSyncStaging.ability;
                 for (k = 0; k < MaxAbilityNum; k++, stage++) {
                     Ability[k].cost_factor = stage->cost_factor;
@@ -4140,7 +4159,7 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
                 }
                 break;
             }
-            case 0x8B: {
+            case SyncFacility: {
                 RulesFacility *stage = NetDaemonRulesSyncStaging.facility;
                 for (k = 0; k < MaxFacilityNum; k++, stage++) {
                     LPSTR name = Facility[k].name;
@@ -4151,7 +4170,7 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
                 }
                 break;
             }
-            case 0x8C: {
+            case SyncCitizen: {
                 RulesCitizen *stage = NetDaemonRulesSyncStaging.citizen;
                 for (k = 0; k < MaxCitizenNum; k++, stage++) {
                     Citizen[k].preq_tech = stage->preq_tech;
@@ -4164,7 +4183,7 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
                 }
                 break;
             }
-            case 0x8D: {
+            case SyncSocialCategories: {
                 // Image 0x00533EEE walks a stage pointer (0x93AD90 += 0xD4)
                 // like the neighbouring cases, for both copies. stage steps before k: the
                 // image stores the stage pointer, then the k*0xD4 offset (0x533F5E/0x533F61).
@@ -4190,10 +4209,8 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
     // w2b r68-r72: the image enters this chain through two edge blocks (loop exit
     // 0x00533F78: opcode, faction2, faction1; zero-trip stub 0x00533F95: faction1,
     // faction2, opcode; jmp 0x00533F82). Their load order follows the faction
-    // pieces' ids, which follow the unit symbol counter (BACKEND 90.3). With the
-    // current body the unpadded counter gives both orders (sg r26: the 44-pad
-    // SynchDeclFnPad stand-in, tuned at w2b r72, now reverses the loop exit).
-    // faction1 = a2 must stay first in case 0x16: it wins eax by the tie key (90.2).
+    // pieces' ids, which follow the unit symbol counter (BACKEND 90.3).
+    // faction1 = a2 must stay first in case SyncDiplomacy: it wins eax by the tie key (90.2).
     if (opcode == 0) {
         prefs_use();
     } else if (opcode == 0x02) {
@@ -4206,7 +4223,7 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
         TutWinBaseWindow.check_base(a2);
     } else if (opcode == 0x11) {
         TutWinBaseWindow.check_veh(a2);
-    } else if (opcode == 0x16) {
+    } else if (opcode == SyncDiplomacy) {
         PlayersData[faction1].diplo_patience[faction2] = static_cast<char>(wire[0]);
         PlayersData[faction2].diplo_patience[faction1] = static_cast<char>(wire[1]);
         PlayersData[faction1].diplo_friction[faction2] = wire[2];
