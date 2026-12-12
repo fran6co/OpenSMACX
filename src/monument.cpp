@@ -272,7 +272,7 @@ int MonuWin::init() {
   return 0;
 }
 
-// ORIGINAL: 0x004736E0 ?on_redraw@MonuWin@@QAEXXZ 0x004736E0-0x00476704;0x006561EE-0x0065622D
+// ORIGINAL: 0x004736E0 ?on_redraw@MonuWin@@QAEXXZ 0x004736E0-0x00476704;0x006561EE-0x0065622D BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x004736E0; retired seed provenance git:d8200f17:src/unrecovered/004736e0.cpp; original spans and historical lessons retained.", "image:477C80/477B10 member order and36DC extent; primary66C880 slots12/17/19/25/44.", "image:476A50 binds singleton7F9F58 and independent count7FD634; Player59C and MonumentFaction4F4 strides.", "image:4737EE..475E58 localized owner/grammar cases; 472230/4736E0 resource, clipping, sprite and Spot accesses."], "reason": "Genuine GraphicWin-derived MonuWin owner with actual FlatButton/Spot/Buffer/Sprite members, real callback slots and automatic lifetimes; localized parser owner and grammar inputs follow the original branches rather than current-faction stand-ins."}
 // symbol    ?on_redraw@MonuWin@@UAEXXZ
 void MonuWin::on_redraw() {
@@ -805,13 +805,15 @@ void MonuWin::on_redraw() {
       int last = count - 1;
       scratch_rect_ = icon_rects_[last / 2 * 2];
       sprites_3244_[last / 2 * 2].draw(this, scratch_rect_.left, scratch_rect_.top);
-      // WORKAROUND(volatile): the first draw leaves last at [ebp-0x14].
-      // Reload it into type's now-free slot at [ebp-0x10] for the second
-      // draw and the loop bound (0x47643F and 0x47649E).
-      type = *(volatile int *)&last;
+      // WORKAROUND(decl): the zero arm keeps the loop bound in type's
+      // slot (-0x10) across the second draw, separate from last (-0x14).
+      // VC6 emits the test before the store at 0x47643F and no extra move.
+      type = count - 1;
       if (type) {
         scratch_rect_ = icon_rects_[(type - 1) / 2 * 2 + 1];
         sprites_3244_[(type - 1) / 2 * 2 + 1].draw(this, scratch_rect_.left, scratch_rect_.top);
+      } else {
+        type = last;
       }
       for (i = 0, j = 0; i < type + 1; i++, j++) {
         if (!FactionMonuments[preview_faction_or_page_].records_[j + 15].achieved_) {
