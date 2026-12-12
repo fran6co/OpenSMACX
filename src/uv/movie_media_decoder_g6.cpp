@@ -174,9 +174,9 @@ int __fastcall sub_5d3980(MediaRuntime *runtime, unsigned char *packet) {
                 runtime->motion_coordinates[i].x;
         }
 
-        DWORD raw_bytes = blocks << 4;
         data += bytes;
-        if (raw_bytes != 0) {
+        const int raw_bytes = static_cast<int>(blocks << 4);
+        if (raw_bytes > 0) {
             memcpy(runtime->decoded_pixel_blocks, data, raw_bytes);
         }
         // Advance the cursor before computing the packed size: the image
