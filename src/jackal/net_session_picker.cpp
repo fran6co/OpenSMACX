@@ -235,7 +235,7 @@ static inline void position_buttons(RECT *rect, int width, int height,
   offset_rect(rect, 0, dy);
 }
 
-// ORIGINAL: 0x0063BF10 sub_63bf10 0x0063BF10-0x0063C33F FILE
+// ORIGINAL: 0x0063BF10 sub_63bf10 0x0063BF10-0x0063C33F FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned constructor/destructor calls and direct accesses establish the GraphicWin base, ordered Time/Heap/ListBox/PushButton/list members, and observed tail through +0x37A4. The descriptive owner name and complete original allocation remain unproved.", "The integer timer adapter checks nonzero context; the distinct nullary focus member does not. Pinned table 0x670DDC establishes slot 12 at 0x670E0C -> 0x63C9D0 and slot 44 at 0x670E8C -> 0x63C3A0. Automatic owner destruction replaces manual table staging and executable-address forwarding.", "The Net caller retains one automatic picker, original unchecked copies and invalid-node error paths, and password-pointer reloads after modal execution. Indirect event linkage, precise unwind correspondence, historical matching and full linked/runtime fidelity remain obligations."], "reason": "Typed session-picker ownership and its Net receiver-backed caller, preserving the original entries and compiler-generated lifetime identities."}
 // symbol    ?initialize@NetSessionPickerWin@@QAEHPAVNet@@PADPAVFont@@HHH@Z
 // TRIED: not __stdcall(int,int,int) as the brief's fallback signature guessed - it's __thiscall(int,char*,Font*,int,int,int) returning int, 6 stack args popped by `ret 0x18`, cross-checked against Ghidra's param numbering (param_1 is `this`). Dialog init/ set_dialog_* calls do NOT address self+0xa50 directly: the embedded Dialog's real base is `self+0xa50+*(*(self+0xa50)+8)`, an owner/index indirection re-derived from the raw disasm since Ghidra's flattened `*(*piVar1+8)+OFFSET+param_1` addressing looked at first like a plain field write. slot062 (0xf8/4) called nullary, no retype needed. sim 0.85 at plain /O2; first divergence #53 is a register-vs-recompute choice in the width/height layout arithmetic, not chased further.
@@ -263,10 +263,10 @@ int NetSessionPickerWin::initialize(Net *network, char *caption,
   // The image loads the bottom's origin at 0x0063C034, then reads the
   // height again at 0x0063C056 for both the top and the vertical shift.
   // The separate inline helpers are inferred from these distinct reads.
-  // The 200-scale product still starts in eax instead of edx (0x0063C004).
   RECT rect;
-  rect.right = scale_client_width(200) + tail_.client_width_;
+  rect.right = scale_client_width(200);
   rect.bottom = button_bottom(font, tail_);
+  rect.right += tail_.client_width_;
   position_buttons(&rect, tail_.client_width_, tail_.client_height_,
                    scale_client_width(10), margin_y);
 
