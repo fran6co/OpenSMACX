@@ -25,23 +25,6 @@
 // on_button_clicked literal (0x00688F78) between editor_who and
 // editor_reset_faction. The filename is ours.
 #define DIALOGS_DTOR_INLINE  // stand-in: see ~Dialogs in dialogs.h
-// WORKAROUND(decl): unit symbol-counter position (guide 2.5, "Bucket order of referenced
-// symbols"); declpad top sweep 2026-11-21 after the ClassList template. Re-tune after header batches.
-// Canary re-tune after the header batches (wip ba02b9c16a), whole-unit fe sweep of this block: corner_the_market
-// 0x004E2000 exact at 25 counts; Console::upgrade 0x004D06C0 93 rows (115 elsewhere) and Console::go_to
-// 0x004D61A0 475 rows (not 477) together only at 6 and 17, both checked unit-wide, so 17.
-// r72a (terraform's tile_bits local, one more numbered local): corner exact at 0..16, upgrade 93
-// except 1/10/12/13/19, go_to 475 only at 3 (terraform 21 there), 477 at 2/6, else 482; so 2.
-// r88 (after editor_edit_veh's named argument locals): corner exact at 0, 7-21, 45, 57-63;
-// 7 and 60 keep terraform 2, go_to 96 and upgrade 2 (0: terraform 6, go_to 105); so 7.
-// HEADER-PADS: function ConsoleCommandsTopPad
-void ConsoleCommandsTopPad0();
-void ConsoleCommandsTopPad1();
-void ConsoleCommandsTopPad2();
-void ConsoleCommandsTopPad3();
-void ConsoleCommandsTopPad4();
-void ConsoleCommandsTopPad5();
-void ConsoleCommandsTopPad6();
 #include "stdafx.h"
 // Original Console::edit_lock at 0x004E1F40 queries this USER32 export through its import pointer.
 // RECOVERY_IMPORT: v1 __imp__GetKeyState@4 USER32.dll name:GetKeyState
@@ -68,7 +51,7 @@ void ConsoleCommandsTopPad6();
 #include "mapwin.h"
 #include "maininterface.h"
 #include "statuswin.h"
-#include "reportwin.h"
+#include "vehicle_text.h"
 #include "win.h"
 #include "fx.h"
 #include "graphicwin.h"
@@ -97,99 +80,36 @@ void ConsoleCommandsTopPad6();
 #include "buttongroup.h"
 #include "console_commands.h"
 #include "win_pointer.h"  // corner_the_market (0x4E2000) needs Win::grab_pointer's inline body visible in this TU
-// WORKAROUND(decl): counter alignment. corner_the_market's `add ecx, edx;
-// push ecx` (image) against `add edx, ecx; push edx` is a tie-break on the
-// front-end symbol counter modulo 64 (guide 2.5); `recover canary
-// src/console_commands.cpp` computes the pad count.
-// Re-tuned 2026-11-19 against the sprite.h/popup.h headers (whole-unit fe sweep of this block): exact at 62-2, 5-10,
-// 17-20 and 24-43, so 33 (Console::upgrade 147 rows).
-// After the ListBox one-value setters (listbox.h, h1-w2; DipEdit::init lost its `list` local): every fe-exact
-// function stays exact and terraform/go_to/upgrade keep their r27 rows (97/117/317) at 62 (60 also keeps go_to), so 62.
-// After header batches H1-H4 (e3964f871c), whole-unit fe sweep of this block: corner_the_market exact at 0-1, 7-20,
-// 28, 43-47 and 50-63; Console::upgrade 317 rows (336 at some counts, e.g. 62), terraform 97 (101), go_to
-// 117-126: all three at their best (317/97/117) with corner_the_market at 9-10, 13, 45-46, 51, 55, 57, so 10.
-// After header H7 (1caa85171b), whole-unit fe sweep of this block: every fe-exact marker and corner_the_market exact
-// at 14, 17-25 and 32-62; Console::upgrade/terraform/go_to at their best (317/97/476) only at 17-18 and 35, so 18.
-// After header H9 (184da4804b), whole-unit fe sweep of this block: every fe-exact marker and corner_the_market exact
-// at 8-9, 12-20 and 29-59; Console::upgrade/terraform/go_to at their best (317/97/476) only at 35, 54 and 59, so 35.
-// After header H11 (fe9d322807), whole-unit fe sweep of this block: every fe-exact marker and corner_the_market exact
-// at 4-34, 43-44, 50-52 and 55-56; Console::upgrade/terraform/go_to at their best (317/97/476) only at 5, 9 and 51, so 9.
-// After header H12 (74c245c22c), whole-unit fe sweep of this block: every fe-exact marker and corner_the_market exact
-// at 10-14 and 17-49; Console::upgrade/terraform/go_to at their best (317/97/476) only at 22-23, so 23.
-// r44-a (terraform's SOIL_ENR bit_at read written out as map_loc()->bit): every fe-exact marker exact at 0-16,
-// 20-34, 37, 46, 49-57; terraform 2 and upgrade 2 at 21 (go_to 475, 477 at 25), so 21.
-// CANARY: 0x004E2000 ?corner_the_market@Console@@QAEXXZ residues 1-4,11-33,37-45,48,60-63
-// After set_ai/editor_personality (5fc47160b4, canary re-tune), whole-unit fe sweep of this block: every fe-exact
-// marker, corner_the_market 0x004E2000 included, exact at 2-19, 22, 31, 34-42 and 49-62; so 22.
-// After editor_natural's search on `place` (two locals fewer), sweep: all others exact at 0, 4-21, 24, 33,
-// 36-44 and 51-63; so 21.
-// After editor_natural's center_x (one local more), sweep: all others exact at 3-20, 23, 32, 35-43 and 50-63;
-// so 20.
-// After 1c8dc191ac (map.h wrap_x_bounds_first and three console_commands edits), sweep: all others exact at
-// 3-16, 19, 28, 31-39 and 46-63; so 19.
-// After 316f67f4ce (map.h/dialog.h batch), sweep: all others exact at 3-17, 20, 29, 32-40 and 47-63; so 20.
-// After batch 161 (GraphicWin::client_to_screen_fwd): recover canary --sweep wrote 25 (Console::upgrade 2 -> 24 there);
-// whole-unit fe sweep: every fe-exact marker and corner_the_market exact at 2-10, 13, 25-28, 30-33 and 40-62;
-// upgrade and terraform at 2 rows and go_to at 96 only at 3, 33 and 51, so 33.
-// CANARY-PADS: function ConsoleCommandsDeclFnPad
-void ConsoleCommandsDeclFnPad0();
 
-
-void __cdecl base_kill(int base_id);  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform (rows; whole removal also loses Console::corner_the_market)
-void __cdecl action_oblit(int vehicle_id, int base_id);  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform/Console::upgrade (rows; whole removal also loses Console::corner_the_market)
-int __cdecl tut_check(int marker);  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform (rows; whole removal also loses Console::corner_the_market)
-int __cdecl diplo_lock(int code);  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform (rows; whole removal also loses Console::corner_the_market)
-void __cdecl diplo_unlock();  // WORKAROUND(decl): unit-counter residue for Console::go_to (rows; whole removal also loses Console::corner_the_market)
-void __cdecl kill(int veh_id);  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform (rows; whole removal also loses Console::corner_the_market)
-void __cdecl read_faction(int player_id);  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform (rows; whole removal also loses Console::corner_the_market)
 int __cdecl veh_pick(int veh_id, const char *label, int flags);
-int __cdecl eliminate_player(int faction_id, int is_eliminated);  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform/Console::upgrade (rows; whole removal also loses Console::corner_the_market)
-int __cdecl veh_init(int prototype, int faction, int x, int y);  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform (rows; whole removal also loses Console::corner_the_market)
-void __cdecl draw_cursor();                               // 0x0046AE00  // WORKAROUND(decl): unit-counter residue for Console::go_to (rows; whole removal also loses Console::corner_the_market)
-int __cdecl veh_ready(int veh_id);                        // 0x005C1B70 ?veh_ready@@YAHH@Z  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform (rows; whole removal also loses Console::corner_the_market)
-int __cdecl tut_check(int veh_id);                            // 0x004BA5F0 ?tut_check@@YAHH@Z  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform (rows; whole removal also loses Console::corner_the_market)
-int __cdecl tut_check2(int veh_id);                           // 0x004BA650 ?tut_check2@@YAHH@Z  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform (rows; whole removal also loses Console::corner_the_market)
-int __cdecl save_game(int save_slot);                            // 0x005A9EB0 ?save_game@@YAHH@Z  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform (rows; whole removal also loses Console::corner_the_market)
-void __cdecl base_kill(int base_id);                      // 0x004E5250 ?base_kill@@YAXH@Z  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform (rows; whole removal also loses Console::corner_the_market)
-int __cdecl load_game(int save_slot, int faction_id);                    // 0x005AAAB0 ?load_game@@YAHHH@Z  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform/Console::upgrade (rows; whole removal also loses Console::corner_the_market)
-int __cdecl load_map();                                   // 0x005AB600 ?load_map@@YAHXZ  // WORKAROUND(decl): unit-counter residue for Console::go_to (rows; whole removal also loses Console::corner_the_market)
 void __cdecl save_map();                                  // 0x005ABB90 ?save_map@@YAXXZ
 void __cdecl set_dirty();                                 // 0x00592A80 ?set_dirty@@YAXXZ
-int __cdecl size_of_planet(int planet_size);                       // 0x0058CED0 ?size_of_planet@@YAHH@Z  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform (rows; whole removal also loses Console::corner_the_market)
-int __cdecl supply_options(int veh_id, int base_id);               // 0x00593A00 ?supply_options@@YAHHH@Z  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform/Console::upgrade (rows; whole removal also loses Console::corner_the_market)
-void __cdecl veh_kill(int veh_id);                        // 0x005C08C0 ?veh_kill@@YAXH@Z  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform (rows; whole removal also loses Console::corner_the_market)
-int __cdecl veh_pick(int veh_id, const char *label, int flags);  // 0x0048D0D0 ?veh_pick@@YAHHPBDH@Z  // WORKAROUND(decl): unit-counter residue for Console::upgrade (rows; whole removal also loses Console::corner_the_market)
 void __cdecl world_build();                               // 0x005C86E0 ?world_build@@YAXXZ
 void __cdecl world_fungus();                              // 0x005C3440 ?world_fungus@@YAXXZ
-int __cdecl veh_selectable(int veh_id);                       // 0x005C1A20 ?veh_selectable@@YAHH@Z  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform (rows; whole removal also loses Console::corner_the_market)
-int __cdecl eliminate_player(int faction_id, int is_eliminated);             // 0x005B3380 ?eliminate_player@@YAHHH@Z  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform/Console::upgrade (rows; whole removal also loses Console::corner_the_market)
 int __cdecl veh_unmoved(int veh_id);                          // 0x005C1AB0 ?veh_unmoved@@YAHH@Z
-char *__cdecl get_pact_hood(int faction_id, int faction_id_with);              // 0x0058FB00 ?get_pact_hood@@YAPADHH@Z  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform/Console::upgrade (rows; whole removal also loses Console::corner_the_market)
-void __cdecl diplomacy_ends(int faction_id, int faction_id_with);              // 0x0053E470 ?diplomacy_ends@@YAXHH@Z  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform/Console::upgrade (rows; whole removal also loses Console::corner_the_market)
-int __cdecl diplo_lock(int faction_id);                           // 0x00539820 ?diplo_lock@@YAHH@Z  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform (rows; whole removal also loses Console::corner_the_market)
 void __cdecl double_cross(int faction_id, int faction_id_with, int treaty);        // 0x0050BCC0 ?double_cross@@YAXHHH@Z
-int __cdecl upgrade_cost(int facility_id, int base_id, int flags);         // 0x004EFD50 ?upgrade_cost@@YAHHHH@Z  // WORKAROUND(decl): unit-counter residue for Console::upgrade (rows; whole removal also loses Console::corner_the_market)
 int __cdecl resource_yield(int x, int y, int resource_kind, int faction_id, int a5); // 0x004E7DC0 ?resource_yield@@YAHHHHHH@Z
-int __cdecl can_convoy(int faction_id, int veh_id);                   // 0x00564D90 ?can_convoy@@YAHHH@Z  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform/Console::upgrade (rows; whole removal also loses Console::corner_the_market)
 void __cdecl hall_of_fame(int is_retire);                        // 0x0044AE50 ?hall_of_fame@@YAXH@Z
-void __cdecl show_credits();                              // 0x00428DF0 ?show_credits@@YAXXZ  // WORKAROUND(decl): unit-counter residue for Console::go_to (rows; whole removal also loses Console::corner_the_market)
 void __cdecl show_replay();                               // 0x005ADBF0 ?show_replay@@YAXXZ
-int __cdecl tech_advance(int tech_id);                         // 0x005BE530 ?tech_advance@@YAHH@Z  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform (rows; whole removal also loses Console::corner_the_market)
-void __cdecl social_select(int faction_id);                       // 0x005B5620 ?social_select@@YAXH@Z  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform (rows; whole removal also loses Console::corner_the_market)
 void __cdecl design_new_veh(int faction_id, int proto_id);              // 0x00583CB0 ?design_new_veh@@YAXHH@Z
-int __cdecl enemy_veh(int veh_id);                            // 0x00579240 ?enemy_veh@@YAHH@Z  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform (rows; whole removal also loses Console::corner_the_market)
 void __cdecl message_veh(int veh_id, int a2, int a3, int a4); // 0x00592E10 ?message_veh@@YAXHHHH@Z
-void __cdecl message_base(int base_id, int a2, char *text, int a4); // 0x00592E70 ?message_base@@YAXHHPADH@Z  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform (rows; whole removal also loses Console::corner_the_market)
-void __cdecl message_chat(int a1, int a2, char *text);    // 0x00593190 ?message_chat@@YAXHHPAD@Z  // WORKAROUND(decl): unit-counter residue for Console::upgrade (rows; whole removal also loses Console::corner_the_market)
 void __cdecl message_landmark(int landmark_id, int a2, char *text, int a4, int a5, int a6, int a7); // 0x00593110
 void __cdecl monument(int base_id);                            // 0x00476A50 ?monument@@YAXH@Z
 void __cdecl quayle(int base_id);                              // 0x00496670 ?quayle@@YAXH@Z
-void __cdecl report_score(int faction_id);                        // 0x004ACB80 ?report_score@@YAXH@Z  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform (rows; whole removal also loses Console::corner_the_market)
-char *__cdecl get_phrase(int phrase_id, int faction_id);                 // 0x0058F810 ?get_phrase@@YAPADHH@Z  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform/Console::upgrade (rows; whole removal also loses Console::corner_the_market)
-char *__cdecl get_noun_phrase(int phrase_id, int faction_id);            // 0x0058F8B0 ?get_noun_phrase@@YAPADHH@Z  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform/Console::upgrade (rows; whole removal also loses Console::corner_the_market)
-int __cdecl popv(char *caption, const char *label, int vehicle, int flags);  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform (rows; whole removal also loses Console::corner_the_market)
-void __cdecl action_gate(int vehicle_id, int base_id);  // WORKAROUND(decl): unit-counter residue for Console::go_to/Console::terraform/Console::upgrade (rows; whole removal also loses Console::corner_the_market)
-extern int __cdecl pop_wait();  // WORKAROUND(decl): unit-counter residue for Console::go_to (rows; whole removal also loses Console::corner_the_market)
+
+static inline void parse_base_name(int slot, int base_id) {
+    parse_says(slot, Bases[base_id].name_string, -1, -1);
+}
+
+// The destination picker uses an int result. get_triad's byte return
+// adds a mask at the triad read in this caller.
+static inline int go_to_triad(int vehicle) {
+    return Chassis[VehPrototypes[Vehs[vehicle].proto_id].chassis_id].triad;
+}
+
+static inline int go_to_plan(int vehicle) {
+    return VehPrototypes[Vehs[vehicle].proto_id].plan;
+}
 
 // Original go_to writes this flag around the PlanWindow selection callback.
 // RECOVERY_OBJECT: v2 0x00688348 0x0068834C ?GoToPreviewActive@@3HA 0x004D6203
@@ -2216,26 +2136,6 @@ void __cdecl Console::goto_routine(int base_id) {
     PlanWindow.on_redraw();
 }
 
-// WORKAROUND(inline): /Ob2 budget spend for Console::go_to, no code. Without
-// it the closing teardown expands ClassList<StringStruct>::remove_all
-// (0x00402970) in the StringList stage (EH state 0x21) and calls it from the
-// ClassList stage (0x18), a second copy of the base-stage tail at the end; the
-// image calls it at 0x004D6897 and expands it in the 0x18 stage, falling
-// through to `ret` at 0x004D6BA0 (MATCHING_GUIDE 2.1 "Two destructor stages").
-// Swept 192 probe shapes (1-6 ifs x 2-10 calls x 4 positions): only 6
-// expansions of this 2-if body, before the vehicle branch's psi-gate tests,
-// give the image's decisions (fe 475 -> 116 rows; 5 or 7 miss). Natural
-// spends tried: get_triad (uint8_t return, `and ecx, 0xFF` against the
-// image's `xor ecx, ecx; mov cl`), an int triad helper (+5 probes still
-// needed), has_treaty at both treaty tests (overshoots: the lock_base
-// return's ~Popup is called), region_at (no effect).
-static int go_to_budget_probe(int x) {
-    if (x == 0) x = 1;
-    if (x == 1) x = 2;
-    return x;
-}
-
-void __cdecl say_base(LPSTR base_str, int base_id);  // WORKAROUND(decl): retain the downstream $SG literal numbers.
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x004D61A0 0x004D7B3C 0x004D7B5C 0x004D6E48
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x004D61A0 0x004D7B5C 0x004D7BE0 0x004D6E42
 // ORIGINAL: 0x004D61A0 ?go_to@Console@@QAEXHHH@Z 0x004D61A0-0x004D7B3C;0x0065AD6A-0x0065AFD2 BYTE_EXACT
@@ -2243,15 +2143,8 @@ void __cdecl say_base(LPSTR base_str, int base_id);  // WORKAROUND(decl): retain
 // TRIED: full-function transcription (~95% of the call sequence by count) of a genuine multi-branch dispatcher: the a2==-1 multi-option popup, a2==-2 "next unit", a1<0/a2==-3 fake-veh "go home", the real-vehicle lock/cargo-check/base-at/action_home paths, the shared cursor-position tail, the 8-case jump-table message builder, the base-candidate eligibility+sort loop (fixed 512-entry stack arrays inferred from the frame span, not confirmed against a named constant), and the post-exec() a2 in {-2,-1,-3,default} redispatch. Confirmed via the exception funclet table (0x0065AD6A-0x0065AFD2) that every "standalone-looking" teardown local (2 FlatButton, Sprite, Heap, Spot, Dialogs, RadioButton/ListBox/EditGroup/SpriteBox/ CheckBox/Dialog/GraphicWin sub-objects, 2 StringStruct-shaped fields) is actually embedded inside Popup/BasePop/Scroll/ Dialogs at a fixed offset - so the whole function needs only one real local (`Popup popup;`) and the RAII lever applies to it alone. Approximated rather than exact: the per-pair diplomacy bit-matrix index feeding the eligibility test (0x004D7179-0x004D718B / 0x004D720B-0x004D721D), the speed-based "half speed" gate deep in that same loop (0x004D7382 area), and the name/distance tie-break in the candidate sort (0x004D706E-0x004D7124) - all replaced with a same-faction/plain-distance stand-in that keeps the same call shape. MISMATCH at instruction #12 (xor vs push), which is register/stack-slot allocation this early, not a logic fork.
 // The four psi-gate refusals are the netmsg.h header inline 0x0050B9C0
 // (veh_battle_msg, `pop(label, 5000, 0, icon)`), expanded; the waypoint
-// stores and sort buttons are written out. With these real owners only (no
-// invented go_to_* helpers) EH and the named call multiset equal the image's;
-// the closing teardown's remove_all call/expansion order needs the
-// go_to_budget_probe spend above.
-// Pad classes (w6 r29, padany: N dummy declarations before the marker, N mod
-// 64): fe 96 rows {0,6-14,16,18,19,23,28,31,35,37,40,54,58-63}, 98
-// {5,15,27,30,32-34,38,39,41-43,49,52,55,56}, 103 {1-4,17,22,36,44-48},
-// 105 {20,21,24-26,29,50,51,53,57}; none exact (slot walk-order and register
-// ties, BACKEND 63.4), so go_to is a count-sensitive canary.
+// stores and sort buttons are written out. The menu and vehicle helpers
+// keep the closing remove_all call at 0x004D6897 and the later expansion.
 // Slots (nc r105): base_id's home -0x18 needs its loop piece (`_base_id#3c`,
 // edi over the popup.item join) unserved; step2 solve names `drop _base_id#3c`
 // (benefit 8: one depth-2 use against three entry edges). The -3 arm's two
@@ -2260,50 +2153,40 @@ void __cdecl say_base(LPSTR base_str, int base_id);  // WORKAROUND(decl): retain
 // moves (BACKEND 148: ~Scroll at the 128 return expanded, the closing
 // teardown's StringList level out of line) separate once the two
 // selection-callback reads name the public `dialogs_` member directly.
-// The separate lock argument below needs eight probes for that same split.
 // The .data run from colfoun_sm.pcx through Setting special veh orders
 // matches 688D30..688E18 including padding. The two Base Sort copies
 // follow OBLITOK and GATENODEST respectively. The five punctuation
 // literals share the existing merged string pool used by other units.
-// RECOVERY_LITERAL: v1 0x00688D50 0x00688D5A $SG63527 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688D5C 0x00688D66 $SG63541 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688D68 0x00688D73 $SG63563 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688D74 0x00688D7F $SG63566 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688D80 0x00688D89 $SG63569 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688D8C 0x00688D94 $SG63592 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688D94 0x00688D99 $SG63593 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688D9C 0x00688DA3 $SG63595 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DA4 0x00688DAB $SG63597 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DAC 0x00688DB3 $SG63599 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DB4 0x00688DBB $SG63601 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DBC 0x00688DC3 $SG63603 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DC4 0x00688DCB $SG63605 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DCC 0x00688DCE $SG63665 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DD0 0x00688DDB $SG63688 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DDC 0x00688DE6 $SG63693 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DE8 0x00688DFA $SG63704 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DFC 0x00688E17 $SG63709 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688D50 0x00688D5A $SG63247 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688D5C 0x00688D66 $SG63262 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688D68 0x00688D73 $SG63284 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688D74 0x00688D7F $SG63287 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688D80 0x00688D89 $SG63290 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688D8C 0x00688D94 $SG63313 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688D94 0x00688D99 $SG63314 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688D9C 0x00688DA3 $SG63316 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DA4 0x00688DAB $SG63318 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DAC 0x00688DB3 $SG63320 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DB4 0x00688DBB $SG63322 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DBC 0x00688DC3 $SG63324 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DC4 0x00688DCB $SG63326 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DCC 0x00688DCE $SG63386 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DD0 0x00688DDB $SG63409 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DDC 0x00688DE6 $SG63414 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DE8 0x00688DFA $SG63425 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DFC 0x00688E17 $SG63430 0x004D61A0
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x004D61A0
 // RECOVERY_LITERAL: v2 merged 0x00682E90 0x00682E93 ??_C@_02GIEM@?0?5?$AA@ 0x004D61A0
 // RECOVERY_LITERAL: v2 merged 0x00682E94 0x00682E97 ??_C@_02HFBK@?3?5?$AA@ 0x004D61A0
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x004D61A0
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x004D61A0
 void Console::go_to(int subject, int order, int grouped) {
-    // WORKAROUND(inline): budget spend, see go_to_budget_probe.
-    go_to_budget_probe(9);
-    go_to_budget_probe(10);
-    go_to_budget_probe(11);
-    go_to_budget_probe(12);
-    go_to_budget_probe(13);
-    go_to_budget_probe(14);
-    go_to_budget_probe(15);
-    go_to_budget_probe(16);
     int artifact = 0;
     Popup popup;
     const unsigned int saved_flags = MapWinTable[0]->view_flags_;
     int sorting = prefs_get("Base Sort", 0, 0);
     int source_x;
-    int source_y = 0;
+    int source_y;
     int faction;
     int triad;
     int base_id;
@@ -2318,16 +2201,14 @@ void Console::go_to(int subject, int order, int grouped) {
     int scores[512];
     GoToPreviewActive = 1;
     if (order == -1) {
-        // WORKAROUND(decl): keep the lock argument in ebx across set_base
-        // (0x4D6217), separate from the saved base_id in [ebp-0x18].
-        // The popup overwrites this temporary with the selected triad.
-        triad = subject;
+        // The lock argument stays in ebx across set_base (0x4D6217).
+        const int lock_id = subject;
         base_id = subject;
         faction = Bases[base_id].faction_id_current;
         source_x = Bases[base_id].x;
         source_y = Bases[base_id].y;
         set_base(base_id);
-        if (NetDaemonNet.lock_base(triad, 0, -1, -1)) {
+        if (NetDaemonNet.lock_base(lock_id, 0, -1, -1)) {
             return;
         }
         if (!(saved_flags & 0x40000)) {
@@ -2335,15 +2216,11 @@ void Console::go_to(int subject, int order, int grouped) {
             MapWinTable[0]->view_flags_ |= 0x40000;
             ::draw_map(1);
         }
-        parse_says(0, Bases[base_id].name_string, -1, -1);
+        parse_base_name(0, base_id);
         popup.start("DESTTRIAD", 0x40);
         for (int i = 0; i < MaxTriadNum; i++) {
             ::clear();
-            // WORKAROUND(inline): says() written out as strcat. The say_base argument is a named candidate in the image (first fit eax at
-            // 0x4D6352), and the loop body keeps the candidate count that says(table_text(..))
-            // gives: strcat written out drops says()'s inline parameter. One more candidate
-            // here lifts i over the Bases pointer (n_b 14 -> 15: i 127 -> 135 against 134).
-            strcat(StringTemp, table_text(Triad[i]));
+            says(table_text(Triad[i]));
             space();
             paren_on();
             int forward_id = Bases[base_id].auto_forward_slots[i];
@@ -2356,7 +2233,7 @@ void Console::go_to(int subject, int order, int grouped) {
             goto finish;
         }
         parse_say(0, Triad[triad], -1, -1);
-        parse_says(1, Bases[base_id].name_string, -1, -1);
+        parse_base_name(1, base_id);
     } else if (order == -2) {
         source_x = ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_];
         source_y = ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_];
@@ -2379,11 +2256,9 @@ void Console::go_to(int subject, int order, int grouped) {
         faction = Vehs[subject].faction_id;
         source_x = Vehs[subject].x;
         source_y = Vehs[subject].y;
-        // Written out, not get_proto_triad(): the helper call moved the block
-        // layout (fe 519 -> 477 rows, local jump-target misses 42 -> 22).
-        triad = Chassis[VehPrototypes[Vehs[subject].proto_id].chassis_id].triad;
-        parse_says(0, VehPrototypes[Vehs[subject].proto_id].veh_name, -1, -1);
-        if (VehPrototypes[Vehs[subject].proto_id].plan == PLAN_ALIEN_ARTIFACT) {
+        triad = go_to_triad(subject);
+        parse_veh_name(0, subject);
+        if (go_to_plan(subject) == PLAN_ALIEN_ARTIFACT) {
             artifact = 1;
         }
         if (veh_cargo(subject) && stack_check(subject, 2, PLAN_ALIEN_ARTIFACT, -1, -1)) {
@@ -2400,7 +2275,7 @@ void Console::go_to(int subject, int order, int grouped) {
                 goto finish;
             }
             if (Bases[gate_base].state & 0x20000000) {
-                parse_says(0, Bases[gate_base].name_string, -1, -1);
+                parse_base_name(0, gate_base);
                 veh_battle_msg("GATEUSED", 0);
                 goto finish;
             }
@@ -2429,7 +2304,7 @@ void Console::go_to(int subject, int order, int grouped) {
         }
     }
     {
-    const int region = map_loc(source_x, source_y)->region;
+    const int region = region_at(source_x, source_y);
     const int ocean = is_ocean(source_x, source_y);
     PlanWindow.init(label_text(0x21A));
     GoToSourceX = source_x;
@@ -2861,10 +2736,9 @@ void Console::set_patrol(int veh_id) {
 // TRIED: `Popup popup;` RAII (same class this catalog's introduce() at 0x0053D360 established: BasePop(0x3230)+Scroll scroll_, dialogs_ blob at +0x21D0) reproduces the prologue and the per-branch close()+return teardown the compiler generates automatically; matches 21 instructions. The deep branch after the bit_count()>=2 dialog picker (engineer-terraform vs. drop-range-cursor path) is a best-effort shape, not verified instruction-by-instruction against the disasm - next pass should re-derive LAB_004d875a/LAB_004d8969 precisely before trusting it beyond MISMATCH.
 // WORKAROUND(inline): dead /Ob2 budget probes, not recovered code; constant
 // arguments fold them away. With has_treaty expanded and the closing switch,
-// three of them in the DROPBASE arm give every ~Popup return site the
+// two of them in the DROPBASE arm give every ~Popup return site the
 // image's depth (2,2,2,2,2, nine of 5, then 2) and all 58 EH states; the
 // original's spend is not identified.
-static inline int use_ability_budget_probe1(int x) { if (x == 0) x = 1; return x; }
 static inline int use_ability_budget_probe4(int x) {
     if (x == 0) x = 1;
     if (x == 1) x = 4;
@@ -3005,8 +2879,8 @@ void Console::use_ability(int vehicle_id) {
     if ((ability & 0x10) != 0) {
         if (base_who(entry_x, entry_y) < 0 &&
             !(bit_at(entry_x, entry_y) & BIT_AIRBASE)) {
-            use_ability_budget_probe4(5);  // WORKAROUND(inline): see use_ability_budget_probe1
-            use_ability_budget_probe4(5);  // WORKAROUND(inline): see use_ability_budget_probe1
+            use_ability_budget_probe4(5);  // WORKAROUND(inline): see use_ability_budget_probe4
+            use_ability_budget_probe4(5);  // WORKAROUND(inline): see use_ability_budget_probe4
             X_pop("DROPBASE", nullptr);
             return;
         }
@@ -3197,8 +3071,8 @@ void Console::explore(int veh_id) {
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d8fa0.cpp", "source:src/alpha.h", "pinned:0x004D8FF4 dword value 3 store before supply_options at 0x004D8FFE", "source:src/netdaemon.h:flat member action_mode_ at NetDaemon+0x1B74", "source:src/console.cpp:supply_options reads the same source-owned action flags"], "reason": "Seed 004d8fa0 identifies the Console convoy order and lock lifecycle; typed Veh, Base and RulesResource records replace receiver and table offsets. The resource label run at 0x0094615C is Resource[0].name_plural, with the singular member selected for a yield of one. The original pre-panel dword value 3 write at 0x004D8FF4 targets the already-owned NetDaemonNet.action_mode_, whose singleton-relative offset 0x1B74 identifies 0x0093E904. Preserve that write before supply_options without adding duplicate storage or claiming full matching/acceptance."}
 // Original convoy pushes at 004D9057/004D911D select distinct writable strings.
 // Current NUL-terminated literals have separate complete COMDATs, not lifetime proof.
-// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG63918 0x004D8FA0
-// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG63926 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG63635 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG63643 0x004D8FA0
 void Console::convoy(int veh_id) {
     if (NetDaemonNet.lock_veh(&veh_id, 0, -1, -1, 0) != 0) {
         return;
@@ -3446,10 +3320,10 @@ void Console::assemble() { // 0x004D95F0
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004D9970 ?editor_on@Console@@QAEXXZ 0x004D9970-0x004D9AC5 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d9970.cpp: original identity and complete spans", "source:src/console.h: Console owner declarations and layout", "source:src/console.cpp: coupled navigation, selection and lifecycle caller relationships"], "reason": "The original Console operation is expressed by the corresponding real Console owner definition, using its recovered members and source-owned callees rather than the retained seed scaffold."}
-// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG64048 0x004D999D
-// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG64050 0x004D99B4
-// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG64053 0x004D99F9
-// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG64055 0x004D9A11
+// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG63765 0x004D999D
+// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG63767 0x004D99B4
+// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG63770 0x004D99F9
+// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG63772 0x004D9A11
 void Console::editor_on() {
     if ((IsMultiplayerNet || IsMultiplayerPBEM) &&
         !(GameDataStateStorage.fields_.game_state_ & 0x61) &&
@@ -6493,8 +6367,8 @@ static inline void natural_budget_probe(int x) {
 // ORIGINAL: 0x004E14D0 ?editor_natural@Console@@QAEXH@Z 0x004E14D0-0x004E1E99;0x0065C38C-0x0065C564 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004e14d0.cpp records the original entry and full body/unwind spans; retained seed is not accepted source structure.", "Task console-scenario-owner-wave and its native grants authorize the thirteen owner methods, typed persistent editor state, existing Popup item sorting, and genuine technology-bit storage. Original instructions resolve callee argument roles and field ownership; dual configured compiler trials and host controls are diagnostics, not acceptance."], "reason": "Recover the selected scenario-editor operation in its existing typed Console owner, retaining its original spans, seed provenance and historical obligations."}
 // TRIED: `Popup popup;` RAII local with explicit business logic (world_* feature placement switch for a1!=0; landmark search/removal for a1==0, edx==7 vs the second switch->bit-index path) converging on popup.close(); diverges at instr #0 (alloca-probe prologue). RETURN TYPE: the 1/2/3/4/5 values set by the second jump table (0x4E18D2) are consumed immediately as an array index into 0x66F8C4 (never reach `ret` in EAX) - void stands, not a status return.
-// RECOVERY_LITERAL: v1 0x00689180 0x00689189 $SG64971 0x004E14D0
-// RECOVERY_LITERAL: v1 0x0068918C 0x00689197 $SG64972 0x004E14D0
+// RECOVERY_LITERAL: v1 0x00689180 0x00689189 $SG64688 0x004E14D0
+// RECOVERY_LITERAL: v1 0x0068918C 0x00689197 $SG64689 0x004E14D0
 void Console::editor_natural(int place) {
     Popup popup;
     auto_undo();

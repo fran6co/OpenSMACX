@@ -21,6 +21,7 @@
 // ends at the path TU's initializer); the original file name is unknown.
 #include "stdafx.h"
 #define DIALOGS_DTOR_INLINE  // stand-in: see ~Dialogs in dialogs.h
+#include "vehicle_text.h"
 #include "popup.h"
 #include "basepop.h"
 #include "text.h"
@@ -395,10 +396,6 @@ static inline void artifact_link_item(Popup& popup, LPSTR text, int& rows,
     rows++;
     if (!(static_cast<uint8_t>(faction_bit) & GameDataStateStorage.fields_.lock_masks_.human_mask_))
         Vehs[veh_id].terraforming_turns = 1;
-}
-
-static inline void parse_veh_name(int slot, int veh_id) {
-    parse_says(slot, VehPrototypes[Vehs[veh_id].proto_id].veh_name, -1, -1);
 }
 
 static inline BOOL veh_has_abil(int veh_id, int ability_id) {
