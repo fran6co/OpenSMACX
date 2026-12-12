@@ -6142,9 +6142,9 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
 
   unsigned int *selected;
   if (record_kind == 7) {
-    *(unsigned int *volatile *)&selected = runtime->decoder_temporary_plane_b_65c;  // WORKAROUND(volatile): native [ebp-4] store.
+    selected = runtime->decoder_temporary_plane_b_65c;
   } else {
-    *(unsigned int *volatile *)&selected = runtime->decoder_temporary_plane_a_658;  // WORKAROUND(volatile): native [ebp-4] store.
+    selected = runtime->decoder_temporary_plane_a_658;
   }
   BYTE *destination = output;
   for (DWORD y = 0; y < runtime->descriptor->output_height_60; y += 0x10) {
