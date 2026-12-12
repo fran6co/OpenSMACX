@@ -47,18 +47,20 @@ def _stamp(value):
     return (value.st_dev, value.st_ino, value.st_mode, value.st_size, value.st_mtime_ns, value.st_ctime_ns)
 
 
-def _tree_paths(root):
+def _tree_paths(root, entries):
     # pathlib globbing suppresses scan errors. Missing an unreadable directory
     # would silently omit headers that a compiler can open by known filename.
     pending, paths = [root], []
     while pending:
-        with os.scandir(pending.pop()) as entries:
-            for entry in entries:
-                path = Path(entry.path)
+        with os.scandir(pending.pop()) as children:
+            for entry in children:
+                path = entry.path
+                info = os.lstat(path)
+                entries[path] = _stamp(info)
                 paths.append(path)
-                if entry.is_dir(follow_symlinks=False):
+                if stat.S_ISDIR(info.st_mode):
                     pending.append(path)
-    return sorted(paths)
+    return paths
 
 
 def _inventory(description):
@@ -73,10 +75,11 @@ def _inventory(description):
                 raise ValueError("toolchain input requires a canonical absolute path")
             if not (path.is_file() if kind == "files" else path.is_dir()):
                 raise ValueError("declared toolchain input is missing or has the wrong kind")
-            paths = [path] if kind == "files" else _tree_paths(path)
+            # Keep the warm inventory in native paths. Construct Path objects
+            # only when a new inventory actually needs content hashing.
+            entries[str(path)] = _stamp(path.lstat())
+            paths = [str(path)] if kind == "files" else _tree_paths(path, entries)
             groups.append((kind, name, spelling, path, paths))
-            for item in (path, *paths):
-                entries[item] = _stamp(item.lstat())
     return groups, entries
 
 
@@ -189,9 +192,10 @@ def _observe(before, description, key, groups, entries, unchanged):
         root_parts = path.parts
         root_length = len(root_parts)
         contents = {}
-        for item in paths:
+        for filename in sorted(paths):
+            item = Path(filename)
             entry = item.lstat()
-            if _stamp(entry) != entries[item]:
+            if _stamp(entry) != entries[filename]:
                 raise ValueError("toolchain input changed before hashing")
             mode = entry.st_mode
             alias = stat.S_ISLNK(mode)

@@ -7,6 +7,8 @@ This proves compiler placement only; original layout expectations need evidence.
 """
 
 import struct
+from functools import lru_cache
+from typing import NamedTuple
 
 from match_recovery.pe_coff import Coff
 
@@ -188,7 +190,17 @@ def _type_records(obj: Coff):
         refusal = getattr(obj, "debug_type_twin_refusal", None)
         raise ValueError("requires one standalone CodeView type section"
                          + (f" (debug-typed twin refused: {refusal})" if refusal else ""))
-    cursor = Cursor(sections[0].data)
+    return _parse_types(bytes(sections[0].data))
+
+
+class _TypeRecord(NamedTuple):
+    data: bytes
+
+
+@lru_cache(maxsize=8)
+def _parse_types(data: bytes):
+    """Reuse only immutable standalone records. Each observer owns its cursor."""
+    cursor = Cursor(data)
     if cursor.number("<I") != 2:
         raise ValueError("unsupported CodeView type signature")
     records = []
@@ -204,8 +216,8 @@ def _type_records(obj: Coff):
         # index that either could mistake for a complete type stream.
         if leaf in (0x0013, 0x0014, 0x0016, 0x100E, 0x1501, 0x1509, 0x1515):
             raise ValueError("requires standalone CodeView types, not PCH or type servers")
-        records.append((leaf, record))
-    return records
+        records.append((leaf, _TypeRecord(record.data)))
+    return tuple(records)
 
 
 def _class_records(obj: Coff):
@@ -215,6 +227,7 @@ def _class_records(obj: Coff):
     for index, (leaf, record) in enumerate(records):
         if leaf not in (0x1004, 0x1005):
             continue
+        record = Cursor(record.data[2:])
         record.take(2)  # declared field count includes methods/bases
         properties = record.number("<H")
         field = record.number("<I")

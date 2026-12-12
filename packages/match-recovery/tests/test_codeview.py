@@ -28,6 +28,13 @@ def coff(blob=None, *, section=b".debug$T"):
 
 
 
+def test_repeated_layout_reads_keep_independent_cursors_and_results():
+    first = class_layout(Coff(coff()), "Widget")
+    first["members"].clear()
+    assert class_layout(Coff(coff(debug_types(offset=8))), "Widget")["members"] == {"slot_": 8}
+    assert class_layout(Coff(coff()), "Widget")["members"] == {"slot_": 4}
+
+
 def test_strict_standalone_class_layout():
     obj = Coff(coff())
     assert obj.sections[0].name == ".debug$T"
