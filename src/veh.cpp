@@ -1521,18 +1521,15 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
                 if (VehPrototypes[id].chassis_id == VehPrototypes[proto_id].chassis_id) {
                     chassis_done = 1;
                 }
-                if (Weapon[VehPrototypes[proto_id].weapon_id].offense_rating > 0
-                    && Weapon[VehPrototypes[id].weapon_id].offense_rating
-                        >= Weapon[VehPrototypes[proto_id].weapon_id].offense_rating) {
+                if (get_proto_offense_rating(proto_id) > 0
+                    && get_proto_offense_rating(id) >= get_proto_offense_rating(proto_id)) {
                     weapon_done = 1;
                 }
-                if (Armor[VehPrototypes[proto_id].armor_id].defense_rating > 0
-                    && Armor[VehPrototypes[id].armor_id].defense_rating
-                        >= Armor[VehPrototypes[proto_id].armor_id].defense_rating) {
+                if (get_proto_defense_rating(proto_id) > 0
+                    && get_proto_defense_rating(id) >= get_proto_defense_rating(proto_id)) {
                     armor_done = 1;
                 }
-                if (Chassis[VehPrototypes[proto_id].chassis_id].triad
-                        == Chassis[VehPrototypes[id].chassis_id].triad
+                if (get_proto_triad(proto_id) == get_proto_triad(id)
                     && Chassis[VehPrototypes[id].chassis_id].speed
                         >= Chassis[VehPrototypes[proto_id].chassis_id].speed) {
                     chassis_done = 1;
@@ -1561,35 +1558,33 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
                     if (!(VehPrototypes[m].flags & PROTO_ACTIVE)) continue;
                     if (m == k) continue;
                     if (m < MaxVehProtoFactionNum
-                        && (Weapon[VehPrototypes[m].weapon_id].offense_rating < 0
+                        && (get_proto_offense_rating(m) < 0
                             || m == BSC_SPORE_LAUNCHER)) {
                         continue;
                     }
                     if (VehPrototypes[m].category != VehPrototypes[k].category) continue;
-                    if (Chassis[VehPrototypes[m].chassis_id].triad
-                        != Chassis[VehPrototypes[k].chassis_id].triad) {
+                    if (get_proto_triad(m) != get_proto_triad(k)) {
                         continue;
                     }
                     if (VehPrototypes[m].plan != VehPrototypes[k].plan) continue;
                     if (VehPrototypes[m].reactor_id >= VehPrototypes[k].reactor_id
-                        || Weapon[VehPrototypes[m].weapon_id].offense_rating < 0) {
+                        || get_proto_offense_rating(m) < 0) {
                         if (Chassis[VehPrototypes[m].chassis_id].range
                             != Chassis[VehPrototypes[k].chassis_id].range) {
                             continue;
                         }
-                        if (Weapon[VehPrototypes[m].weapon_id].offense_rating <= 0) {
+                        if (get_proto_offense_rating(m) <= 0) {
                             if (VehPrototypes[m].weapon_id != VehPrototypes[k].weapon_id) {
                                 continue;
                             }
-                        } else if (Weapon[VehPrototypes[m].weapon_id].offense_rating
-                                   > Weapon[VehPrototypes[k].weapon_id].offense_rating) {
+                        } else if (get_proto_offense_rating(m) > get_proto_offense_rating(k)) {
                             continue;
                         }
                         if (VehPrototypes[m].carry_capacity
                             > VehPrototypes[k].carry_capacity) {
                             continue;
                         }
-                        if (Armor[VehPrototypes[m].armor_id].defense_rating <= 0) {
+                        if (get_proto_defense_rating(m) <= 0) {
                             if (VehPrototypes[m].armor_id != VehPrototypes[k].armor_id) {
                                 continue;
                             }
@@ -1620,8 +1615,7 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
                 if (!(VehPrototypes[peer].flags & PROTO_ACTIVE)) continue;
                 if (peer == k) continue;
                 if (VehPrototypes[peer].category != VehPrototypes[k].category) continue;
-                if (Chassis[VehPrototypes[peer].chassis_id].triad
-                    != Chassis[VehPrototypes[k].chassis_id].triad) {
+                if (get_proto_triad(peer) != get_proto_triad(k)) {
                     continue;
                 }
                 if (VehPrototypes[peer].plan != VehPrototypes[k].plan) continue;
@@ -1635,16 +1629,16 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
                         != Chassis[VehPrototypes[k].chassis_id].range) {
                         continue;
                     }
-                    int8_t peer_offense = Weapon[VehPrototypes[peer].weapon_id].offense_rating;
+                    int8_t peer_offense = get_proto_offense_rating(peer);
                     if (peer_offense <= 0) {
                         if (VehPrototypes[peer].weapon_id != VehPrototypes[k].weapon_id) {
                             continue;
                         }
                     } else if (peer_offense
-                               > Weapon[VehPrototypes[k].weapon_id].offense_rating) {
+                               > get_proto_offense_rating(k)) {
                         continue;
                     }
-                    if (Armor[VehPrototypes[peer].armor_id].defense_rating <= 0) {
+                    if (get_proto_defense_rating(peer) <= 0) {
                         if (VehPrototypes[peer].armor_id != VehPrototypes[k].armor_id) {
                             continue;
                         }
@@ -1699,7 +1693,7 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
             if (!(VehPrototypes[m].flags & PROTO_ACTIVE)) continue;
             if (VehPrototypes[m].obsolete_factions & (1 << faction_id)) continue;
             if (m < MaxVehProtoFactionNum
-                && (Weapon[VehPrototypes[m].weapon_id].offense_rating < 0
+                && (get_proto_offense_rating(m) < 0
                     || m == BSC_SPORE_LAUNCHER)) {
                 continue;
             }
@@ -1717,15 +1711,14 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
                 && VehPrototypes[m].reactor_id >= VehPrototypes[rid].reactor_id) {
                 continue;
             }
-            if (Weapon[VehPrototypes[m].weapon_id].offense_rating <= 0) {
+            if (get_proto_offense_rating(m) <= 0) {
                 if (VehPrototypes[m].weapon_id != VehPrototypes[rid].weapon_id) {
                     continue;
                 }
-            } else if (Weapon[VehPrototypes[m].weapon_id].offense_rating
-                       > Weapon[VehPrototypes[rid].weapon_id].offense_rating) {
+            } else if (get_proto_offense_rating(m) > get_proto_offense_rating(rid)) {
                 continue;
             }
-            if (Armor[VehPrototypes[m].armor_id].defense_rating <= 0) {
+            if (get_proto_defense_rating(m) <= 0) {
                 if (VehPrototypes[m].armor_id != VehPrototypes[rid].armor_id) {
                     continue;
                 }
@@ -1734,12 +1727,12 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
                 continue;
             }
             if (VehPrototypes[m].plan != 3) {
-                if ((Weapon[VehPrototypes[m].weapon_id].offense_rating > 1)
-                    != (Weapon[VehPrototypes[rid].weapon_id].offense_rating > 1)) {
+                if ((get_proto_offense_rating(m) > 1)
+                    != (get_proto_offense_rating(rid) > 1)) {
                     continue;
                 }
-                if ((Armor[VehPrototypes[m].armor_id].defense_rating > 1)
-                    != (Armor[VehPrototypes[rid].armor_id].defense_rating > 1)) {
+                if ((get_proto_defense_rating(m) > 1)
+                    != (get_proto_defense_rating(rid) > 1)) {
                     continue;
                 }
             }
@@ -1749,8 +1742,7 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
                 != Chassis[VehPrototypes[prototype_id].chassis_id].range) {
                 continue;
             }
-            if (Chassis[VehPrototypes[m].chassis_id].triad
-                != Chassis[VehPrototypes[rid].chassis_id].triad) {
+            if (get_proto_triad(m) != get_proto_triad(rid)) {
                 continue;
             }
             if (Chassis[VehPrototypes[m].chassis_id].speed
@@ -2222,10 +2214,17 @@ void __cdecl add_abil(int *ability_flags, int ability, int faction_id) {
 enum DesignCategory {
     CATEGORY_ARTILLERY = 1,
     CATEGORY_DEFENSE = 2,
+    CATEGORY_NAVAL_COMBAT = 6,
+    CATEGORY_AIR_ATTACK = 8,
+    CATEGORY_INTERCEPTOR = 9,
+    CATEGORY_DROP = 0xB,
+    CATEGORY_AMPHIBIOUS = 0xC,
     CATEGORY_CONVENTIONAL = 0xD,
     CATEGORY_STRATEGIC = 0xE,
+    CATEGORY_SEA_FORMER = 0xF,
     CATEGORY_TRANCE = 0x12,
     CATEGORY_AAA = 0x14,
+    CATEGORY_NAVAL_DEFENSE = 0x15,
     CATEGORY_TECTONIC = 0x16,
     CATEGORY_FUNGAL = 0x17,
 };
@@ -2507,11 +2506,6 @@ void __cdecl consider_designs(int faction_id) {
         } while (more);
         if (Armor[land_armor].defense_rating > 1 || DesignConsiderOverride) {
             propose_proto(faction_id, chassis, weapon, land_armor, ability, reactor, CATEGORY_DEFENSE, 0);
-            // WORKAROUND(volatile): these extra loads after propose_proto keep
-            // weapon at [ebp-0xC] in the loop (0x581B83, 0x581BDD, 0x581BE8).
-            (void)*(volatile int *)&weapon;
-            (void)*(volatile int *)&weapon;
-            (void)*(volatile int *)&weapon;
         }
         if (has_tech(Ability[abil_bit(ABL_TRANCE)].preq_tech, faction_id)
             && !(ability & ABL_TRANCE) && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id))
@@ -2615,11 +2609,11 @@ void __cdecl consider_designs(int faction_id) {
             }
             if (has_tech(Ability[abil_bit(ABL_DROP_POD)].preq_tech, faction_id)) {
                 propose_proto(faction_id, chassis, weapon, armor,
-                              ability | ABL_DROP_POD, reactor, 0xB, 0);
+                              ability | ABL_DROP_POD, reactor, CATEGORY_DROP, 0);
             }
             if (has_tech(Ability[abil_bit(ABL_AMPHIBIOUS)].preq_tech, faction_id)) {
                 propose_proto(faction_id, chassis, weapon, armor,
-                              ability | ABL_AMPHIBIOUS, reactor, 0xC, 0);
+                              ability | ABL_AMPHIBIOUS, reactor, CATEGORY_AMPHIBIOUS, 0);
             }
         }
     }
@@ -2850,7 +2844,7 @@ void __cdecl consider_designs(int faction_id) {
             weapon = weapon_budget(faction_id, 99, 0);
         }
         if (Weapon[weapon].offense_rating >= 1) {
-            propose_proto(faction_id, chassis, weapon, armor, ability, reactor, 6, 0);
+            propose_proto(faction_id, chassis, weapon, armor, ability, reactor, CATEGORY_NAVAL_COMBAT, 0);
         }
         if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id))) {
             weapon = weapon_budget(faction_id, 1, 0);
@@ -2862,7 +2856,7 @@ void __cdecl consider_designs(int faction_id) {
                 ability |= ABL_DEEP_RADAR;
             }
             if (Armor[armor].defense_rating > 1) {
-                propose_proto(faction_id, chassis, weapon, armor, ability, reactor, 0x15, 0);
+                propose_proto(faction_id, chassis, weapon, armor, ability, reactor, CATEGORY_NAVAL_DEFENSE, 0);
             }
         }
     }
@@ -2890,7 +2884,7 @@ void __cdecl consider_designs(int faction_id) {
             ability |= ABL_FUNGICIDAL;
         }
         if (new_armor >= 0) {
-            propose_proto(faction_id, chassis, new_armor, armor, ability, reactor, 0xF, 0);
+            propose_proto(faction_id, chassis, new_armor, armor, ability, reactor, CATEGORY_SEA_FORMER, 0);
         }
         ability = 0;
         new_armor = weapon_budget(faction_id, -8, 0);
@@ -2925,7 +2919,7 @@ void __cdecl consider_designs(int faction_id) {
             && (!ability || has_tech(Rules.tech_two_spec_abilities, faction_id))) {
             ability |= ABL_DEEP_RADAR;
         }
-        propose_proto(faction_id, chassis, weapon, armor, ability, reactor, 8, 0);
+        propose_proto(faction_id, chassis, weapon, armor, ability, reactor, CATEGORY_AIR_ATTACK, 0);
         weapon = weapon_budget(faction_id, 99, 0);
         ability = ABL_AIR_SUPERIORITY;
         if (has_tech(Ability[abil_bit(ABL_DEEP_RADAR)].preq_tech, faction_id)
@@ -2936,7 +2930,7 @@ void __cdecl consider_designs(int faction_id) {
                    && has_tech(Rules.tech_two_spec_abilities, faction_id)) {
             ability |= ABL_TRANCE;
         }
-        propose_proto(faction_id, chassis, weapon, armor, ability, reactor, 9, 0);
+        propose_proto(faction_id, chassis, weapon, armor, ability, reactor, CATEGORY_INTERCEPTOR, 0);
     }
     chassis = pick_chassis(faction_id, TRIAD_AIR, -2);
     if (chassis >= 0) {
@@ -3060,7 +3054,7 @@ extern uint32_t UpgradePromptAnswered;
 // EH map has 56 states, teardown sites (1,2,5,6,6,7+9,7+13), and its call
 // sequence expands ~Scroll at the action-0 return but not at the mode return,
 // and ~Dialogs/~StringList/~Heap one level further at the DESIGNNO and final
-// returns. Eleven probes (10..13 work; nine before the stepped prototype_id
+// returns. Ten probes (10..13 work; nine before the stepped prototype_id
 // below) after the action-0 return and one after the
 // DESIGNNO return reproduce both exactly (a 2-D probe grid; no other placement
 // does) once DESIGNNO goes through the veh_battle_msg wrapper (natural spend:
@@ -3166,7 +3160,7 @@ again:
     const uint32_t action = popup.input_poll_state();
     if (action == 0)
         return -1;
-    dw_probe(0);dw_probe(1);dw_probe(2);dw_probe(3);dw_probe(4);dw_probe(5);dw_probe(6);dw_probe(7);dw_probe(8);dw_probe(9);dw_probe(10);
+    dw_probe(0);dw_probe(1);dw_probe(2);dw_probe(3);dw_probe(4);dw_probe(5);dw_probe(6);dw_probe(7);dw_probe(8);dw_probe(9);
     if (action == 2) {
         if (X_pop_ask("DESIGNNAME", 31, VehPrototypes[selected].veh_name, 0, 0) != 0)
             return -1;
