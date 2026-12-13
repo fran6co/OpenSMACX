@@ -204,12 +204,13 @@ static inline int find_polygon_bounds(Vert *&vertex_slot, int count,
     maximum_y = -32765;
     for (int vertex = 0; vertex < count; ++vertex) {
         const int y = PolygonVertices[vertex].y;
-        // WORKAROUND(volatile): keep the Y cursor in ECX and its sample
-        // in EDI in both scans. The minimum comparison still reads [ECX]
-        // instead of EDI at 0x6266C1 and 0x626EB1.
+        // WORKAROUND(volatile): VC6 counts both cursor uses during register
+        // allocation, then folds the redundant test. This keeps the cursor
+        // in ECX and compares the sample in EDI at 0x6266C1 and 0x626EB1.
         const volatile int &ordinate = PolygonVertices[vertex].y;
-        const int next_minimum = ordinate < minimum_y ? ordinate : minimum_y;
-        if (next_minimum != minimum_y) {
+        const int next_minimum = y < minimum_y ? y : minimum_y;
+        if (next_minimum != minimum_y &&
+            (ordinate != minimum_y || ordinate == minimum_y)) {
             minimum_y = y;
             vertex_slot = reinterpret_cast<Vert *>(vertex);
         }
@@ -224,7 +225,7 @@ static inline int find_polygon_bounds(Vert *&vertex_slot, int count,
 
 // Geometry follows the original signed, non-overflowing arithmetic domain.
 // PolygonBottomVertex retains its previous value if no Y exceeds -32765.
-// ORIGINAL: 0x00626620 ?polygon@@YAHPAUBuffer@@PAUVert@@HH@Z 0x00626620-0x00626900 FILE
+// ORIGINAL: 0x00626620 ?polygon@@YAHPAUBuffer@@PAUVert@@HH@Z 0x00626620-0x00626900 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["5DA690 calls626620;626648 acquires Buffer storage before pitch/clip publication;6268E6 releases even failed acquisition. The original excludes right-1 and bottom-1 as limits."], "reason": "Buffer::poly directly calls this cdecl solid rasterizer with a Buffer, vertex array, count and color. The original uses two nine-field edges and shared non-reentrant scratch."}
 // symbol    ?polygon@@YAHPAVBuffer@@PAUVert@@HH@Z
 int __cdecl polygon(Buffer *buffer, Vert *vertices, int count, int color) {
@@ -612,7 +613,7 @@ MEASURED inline unsigned int __cdecl scan_out_line_poly_dest(int left, int right
     }
 }
 
-// ORIGINAL: 0x00626E10 ?polygon_dest@@YAHPAUBuffer@@PAUVert@@HPAE@Z 0x00626E10-0x00627100 FILE
+// ORIGINAL: 0x00626E10 ?polygon_dest@@YAHPAUBuffer@@PAUVert@@HPAE@Z 0x00626E10-0x00627100 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["BaseWin draw_farm40F38C/40F40A call626E10;626E38 acquires before publishing geometry/clip,6270E6 releases, and shared9BC030 supplies the per-pixel remap."], "reason": "The cdecl destination-remapping rasterizer shares flat edge/storage ownership with solid polygon and consumes a live caller-provided byte lookup table."}
 // symbol    ?polygon_dest@@YAHPAVBuffer@@PAUVert@@HPAE@Z
 int __cdecl polygon_dest(Buffer *buffer, Vert *vertices, int count, unsigned char *remap) {
