@@ -6019,9 +6019,14 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
   int index;
   if (movie_media_decoder_process_storage.plane_allocation_gate_3368 == 0) {
     movie_media_decoder_process_storage.plane_allocation_gate_3368 = 1;
-    runtime->decoder_coefficient_plane_654 = static_cast<unsigned int *>(
+    // WORKAROUND(decl): naming the allocation through a reference keeps
+    // runtime in EBX across the block and row loops without an extra spill.
+    unsigned int *coefficients;
+    unsigned int *&allocated = coefficients;
+    allocated = static_cast<unsigned int *>(
         calloc(1, runtime->descriptor->output_width_64 *
                       runtime->descriptor->output_height_60 * 4));
+    runtime->decoder_coefficient_plane_654 = coefficients;
     runtime->decoder_temporary_plane_a_658 = static_cast<unsigned int *>(
         calloc(1, runtime->descriptor->output_width_64 *
                       runtime->descriptor->output_height_60 * 4));
@@ -6140,17 +6145,21 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
         scale_source[k]);
   }
 
-  unsigned int *plane;
-  // WORKAROUND(decl): the reference keeps the indexed block address in
-  // one LEA at 0x5D38ED while the row cursor stays in [ebp-4].
-  unsigned int *&selected = plane;
+  unsigned int *selected;
+  // WORKAROUND(volatile): the plane B store and row input load keep the
+  // cursor in [ebp-4] without forcing an early stack pop after 0x5D392E.
+  unsigned int *volatile &cursor = selected;
   if (record_kind == 7) {
-    selected = runtime->decoder_temporary_plane_b_65c;
+    cursor = runtime->decoder_temporary_plane_b_65c;
   } else {
     selected = runtime->decoder_temporary_plane_a_658;
   }
   BYTE *destination = output;
-  for (DWORD y = 0; y < runtime->descriptor->output_height_60; y += 0x10) {
+  // WORKAROUND(decl): refresh the bound through a reference so Y stays in
+  // EDI at 0x5D38E0 and the plane address uses a single LEA at 0x5D38ED.
+  DWORD height;
+  DWORD &limit = height;
+  for (DWORD y = 0; y < (limit = runtime->descriptor->output_height_60); y += 0x10) {
     const MediaDescriptor *desc = runtime->descriptor;
     for (DWORD x = 0; x < desc->output_width_64; x += 0x10) {
       const DWORD width = desc->output_width_64;
@@ -6167,15 +6176,11 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
   // sharing [ebp+8]) and steps it there. The image keeps runtime in ebx,
   // row in esi, and pitch in edi; the selected plane remains in its home.
   for (DWORD row = 0; row < runtime->descriptor->output_height_60 - 1; ++row) {
-    // WORKAROUND(volatile): the image reads [ebp-4] on both sides
-    // of the row call and writes the next address after the compare.
-    unsigned int *volatile &cursor = selected;
     unsigned int *const input = cursor;
     sub_5d2761(input, reinterpret_cast<unsigned int *>(destination),
                runtime->descriptor->output_width_64 >> 1);
-    unsigned int *const start = cursor;
     destination += output_pitch;
-    selected = start + (runtime->descriptor->output_width_64 >> 1);
+    selected += runtime->descriptor->output_width_64 >> 1;
   }
 
   if (record_kind != 7) {
