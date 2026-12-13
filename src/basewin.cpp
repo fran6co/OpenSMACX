@@ -2656,36 +2656,27 @@ void BaseWin::draw_nutrients(int update_mode) {
     // compute rect.bottom - rect.top in the column-search arm and again for the
     // cell_height division; the top inset reuses the second (see `height` below).
     int rows = total / columns;
-    // The image divides by columns (0x41153E) before it divides by rows
-    // (0x411550). Mac and image compute the top inset before the left one
-    // (Mac r5 before r0, image esi at 0x411572 before eax at 0x411582) and
-    // store left first.
-    // cell_width is written in both arms (guide 5.14); VC6 cross-jumps the two
-    // copies into one (0x411538), as the Mac's single divw at 0x78588 shows,
-    // but the second reference gives rows the image's eax/edx pair with its home
-    // [ebp-0x2c] (0x411528..0x411535) and settles the search arm (0x4114E8).
+    // WORKAROUND(decl): copying the span in both arms keeps the width
+    // spill at 0x4114E3. VC6 merges the copies before the single division
+    // at 0x41153E and gives cell_width its own slot at [ebp-0x6C].
+    int grid_width;
     if (rows * columns < total) {
         rows++;
-        cell_width = width / columns;
+        grid_width = width;
     } else {
-        cell_width = width / columns;
+        grid_width = width;
     }
-    int cell_height = (rect.bottom - rect.top) / rows;
-    RECT cell;
-    // The inset reuses the cell_height difference (image `sub esi,eax` 0x411545,
-    // `mov eax,esi` 0x41155C; the Mac's r5 at 0x7858C). Written inline, VC6
-    // reassociates it to bottom - product - top and re-reads rect.bottom (rect
-    // 21 refs, image 20). Named before cell_height, the load is hoisted above the
-    // column search and the search copy spills (sg r30).
+    cell_width = grid_width / columns;
     int height = rect.bottom - rect.top;
+    int cell_height = (rect.bottom - rect.top) / rows;
+    int occupied = cell_width * columns;
     int top = (height - cell_height * rows) / 2 + rect.top;
-    // Express the occupied width in whole columns. VC6 shares the division
-    // at 0x41153E and reloads the original width from [ebp-0x44] at 0x41156B.
-    cell.left = (width - (width / columns) * columns) / 2 + rect.left;
+    RECT cell;
+    cell.left = (width - occupied) / 2 + rect.left;
+    cell.bottom = top + cell_height;
+    // WORKAROUND(volatile): reload the pitch into ECX at 0x411584.
+    cell.right = cell.left + static_cast<volatile int &>(cell_width);
     cell.top = top;
-    // Mac sequence (2000-05-03): full cell edges first, then the inset.
-    cell.right = cell.left + cell_width;
-    cell.bottom = cell.top + cell_height;
     if (cell_height < 8) {
         cell.right--;
         cell.bottom--;
@@ -4650,10 +4641,10 @@ setup:
                     parse_num(2, BaseCurrent->minerals_accumulated - proposed);
 
                     StringTemp[0] = 0;
-                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG64159 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG64162 0x00417040
                     strcat(StringTemp, "RETOOLPENALTY");
                     say_num(Rules.retool_strictness);
-                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG64161 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG64164 0x00417040
                     if (Rules.retool_exemption != 0) strcat(StringTemp, "A");
 
                     popup.start(PopupStartCaption, StringTemp, -1, 0, 0, 0);
@@ -4692,7 +4683,7 @@ setup:
             }
         }
 
-        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG64181 0x00417040
+        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG64184 0x00417040
         log_say("BASE: changed production", BaseIDCurrentSelected, a1,
                 BaseCurrent->queue_production_id[a1]);
         if (a1 == 0) {
@@ -5028,7 +5019,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64338 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64341 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;
