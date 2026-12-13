@@ -7566,12 +7566,13 @@ int MapWin::pixel_to_tile(int x_pixel, int y_pixel, int *out_tile_x,
     if (x_pixel < 0 || y_pixel < 0) {
         return 1;
     }
-    // WORKAROUND(volatile): save the origin at [ebp-8] and reload the
-    // divisor from [ebp-0x14] for the second division at 0x463112.
-    int origin;
-    static_cast<volatile int &>(origin) = view_origin_x_;
+    // WORKAROUND(volatile): the image loads both fields before saving
+    // the origin at 0x4630AA. Reload the origin for the first wrap and
+    // the divisor from [ebp-0x14] for the second division at 0x463112.
+    int origin = view_origin_x_;
     int width = tile_pixel_width_;
-    int tile_x = wrap_map_x(origin + (x_pixel / width) * 2 + 1);
+    int tile_x = wrap_map_x(static_cast<volatile int &>(origin) +
+                            (x_pixel / width) * 2 + 1);
     // The wrapped column is saved at [ebp-0x18] (0x4630ED). The lower
     // arm reloads that copy while decrementing the output tile in esi.
     int saved_column = tile_x;
@@ -7640,8 +7641,10 @@ int MapWin::pixel_to_tile(int x_pixel, int y_pixel, int *out_tile_x,
         }
     } while ((bottom - top) * x_pixel <= (y_pixel - top) * (right - left));
     row -= 2;
-    // WORKAROUND(volatile): reload the updated column after the loop.
-    *out_tile_x = wrap_map_x(static_cast<volatile int &>(tile_x));
+    // WORKAROUND(volatile): test the flat bit before reloading the
+    // column (0x463274..0x463276). VC6 folds the helper's flat test.
+    *out_tile_x = (MapIsFlat & 1) ? tile_x
+        : wrap_map_x(static_cast<volatile int &>(tile_x));
     *out_tile_y = row;
     if (on_map(*out_tile_x, *out_tile_y)) {
         return 0;
