@@ -105,10 +105,7 @@ int TexHeap::configure(int count) {
     }
     blocks_[0] = static_cast<Heap *>(mem_get(sizeof(Heap)));
     if (blocks_[0] == 0) {
-        release_allocations(false);
-        count_ = 0;
-    failed_descriptor:
-        capacity_ = 0;
+        release_allocations(true);
         return 4;
     }
     // Actual address alignment, not an executable address or self offset.
@@ -124,10 +121,9 @@ int TexHeap::configure(int count) {
         blocks_[index] = static_cast<Heap *>(mem_get(sizeof(Heap)));
         if (blocks_[index] == 0) {
             release_allocations(false);
-            // WORKAROUND(volatile): keep the immediate count clear at
-            // 0x635314 ahead of the pops. Sharing the capacity reset
-            // separates the clears. VC6 still zeros EBX for the second.
-            static_cast<volatile uint32_t &>(count_) = 0;
+            count_ = 0;
+            // Share the final reset so VC6 emits immediate clears at
+            // 0x635314 and 0x63531B without reloading zero into EBX.
             goto failed_descriptor;
         }
         new (blocks_[index]) Heap(*this, index);
@@ -141,7 +137,10 @@ int TexHeap::configure(int count) {
     // With count==0 the original overwrites (and leaks) descriptor zero.
     blocks_[count] = static_cast<Heap *>(mem_get(sizeof(Heap)));
     if (blocks_[count] == 0) {
-        release_allocations(true);
+        release_allocations(false);
+        count_ = 0;
+    failed_descriptor:
+        capacity_ = 0;
         return 4;
     }
     new (blocks_[count]) Heap(*this, count);
