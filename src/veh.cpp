@@ -2511,16 +2511,17 @@ void __cdecl consider_designs(int faction_id) {
         cost++;
         // Mac 0x10F5D8..0x10F648 continues only after accepting a new weapon.
         // VC6 evaluates the current cost first (0x581BB3), then the candidate.
-        BOOL more;
+        bool more;
         do {
             more = false;
             next = weapon_budget(faction_id, cost, 0);
-            if (next != choice
-                && proto_cost(chassis, next, land_armor, ability, reactor)
-                   <= proto_cost(chassis, choice, land_armor, ability, reactor)) {
-                choice = next;
-                cost++;
-                more = true;
+            if (next != choice) {
+                more = proto_cost(chassis, next, land_armor, ability, reactor)
+                    <= proto_cost(chassis, choice, land_armor, ability, reactor);
+                if (more) {
+                    choice = next;
+                    cost++;
+                }
             }
         } while (more);
         if (Armor[land_armor].defense_rating > 1 || DesignConsiderOverride) {
