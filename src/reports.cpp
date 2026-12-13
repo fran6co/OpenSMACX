@@ -1758,34 +1758,35 @@ void ReportWin::draw_labs() {
         x = DatalinkMain.entry_clip_rect().left + 3;
         y = DatalinkMain.entry_clip_rect().top + 3;
         frame.left = x;
-        frame.top = y;
         frame.bottom = y + 0x14;
         lab_width_ = 0x96;
         lab_height_ = 0x28;
         lab_text_width_ = 0xAA;
-        // WORKAROUND(decl): reading the clip edges through these references
-        // keeps y in EDX at 0x498B9B and the header clear in EAX at 0x498BD1.
-        const int right = DatalinkMain.entry_clip_rect().right;
-        int left, top;
-        int &clip_left = left;
-        clip_left = DatalinkMain.entry_clip_rect().left;
-        int &clip_top = top;
-        clip_top = DatalinkMain.entry_clip_rect().top;
-        const int bottom = DatalinkMain.entry_clip_rect().bottom;
-        // Genuine original: the Datalink host never draws the research
-        // header, but still clears its RECT and fills the bar RECT with
-        // inset/width/height values that are never read on this path.
-        // WORKAROUND(decl): the header is cleared through a zeroed block-local RECT copy. The image
-        // has no entry zero register (0x498B61 `test eax,eax`) and clears the header from a local
-        // `xor eax,eax` temporary (0x498BD1-0x498BDF); four member stores made one const-0 web
-        // from the datalink test through these stores (ours `xor edi,edi` at entry). fe 259 -> 245.
-        { RECT empty_rect = {0, 0, 0, 0}; header = empty_rect; }
+        frame.top = y;
+        // WORKAROUND(decl): a reference keeps the width in EDI while
+        // the height is computed in EDX (0x498BE8 and 0x498BFF).
+        int right;
+        int &clip_right = right;
+        clip_right = DatalinkMain.entry_clip_rect().right;
+        const int left = DatalinkMain.entry_clip_rect().left;
+        // The Datalink path still clears the unused header and fills the
+        // bar with the inset and dimensions.
+        // WORKAROUND(decl): sharing the implicitly zeroed fourth field
+        // keeps all four header stores in EAX at 0x498BD6..0x498BDF.
+        RECT blank = {0, 0, 0};
+        header.left = blank.bottom;
+        header.top = blank.bottom;
+        header.right = blank.bottom;
+        header.bottom = blank.bottom;
+        const int span = clip_right - left;
         bar.left = frame.left + 3;
-        const int span = right - clip_left;
         frame.right = frame.left + span - 6;
         bar.top = frame.top + 3;
+        const int top = DatalinkMain.entry_clip_rect().top;
+        const int bottom = DatalinkMain.entry_clip_rect().bottom;
+        const int height = bottom - top - 6;
         bar.right = span - 6;
-        bar.bottom = bottom - clip_top - 6;
+        bar.bottom = height;
         labs_box_top_ = frame.bottom + 0xA;
         // 0x498C36..0x498C4F: left is formed in eax, stored, and `+ 0xAA` is
         // added to that register for the right edge; the bottom (`add edi,
