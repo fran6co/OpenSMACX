@@ -1819,7 +1819,7 @@ void MapWin::on_resize(int, int) {
 // Tile damage uses inclusive Y and possibly wrapped X, unlike pixel RECTs.
 // The original's meaningful domain has live window/buffer objects and map
 // coordinates, dimensions and altitude sums representable as signed ints.
-// ORIGINAL: 0x0046A550 ?draw_map@MapWin@@QAEXH@Z 0x0046A550-0x0046AD51
+// ORIGINAL: 0x0046A550 ?draw_map@MapWin@@QAEXH@Z 0x0046A550-0x0046AD51 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original46A550..46AD51 and caller46B1D0; retired seed git:5605e9af:src/unrecovered/0046a550.cpp records this identity and exact span.", "Original46AC00..46ACCD establishes independent rectangle snapshots;46A940..46A95D translates four shared Vert values;46AD18/46AD42 dispatch through Win slots17/63.", "Original46A58D..46A5A7 snapshots old origin only for an existing incremental image; calculate_dimensions owns initialization on full rendering."], "reason": "MapWin owns this unadjusted-this map-scrolling controller; direct callers and its tile/damage members identify the owner. The original independently saves each tile region around two clipped generations, unlike the retained transcription seed."}
 // TRIED (retired seed git:5605e9af:src/unrecovered/0046a550.cpp): prologue diverges at #6 (orig 'push edi' before 'xor edi,edi', rebuilt reorders them) regardless of where the vbase/mapBuf virtual-base pointer is computed (top of function vs. first use) or where 'int edi' is declared/initialised; body is otherwise a full instruction-level transcription (goto per original jcc, register-named locals, stack slots as vXX locals) reaching 319/702 common mnemonics.
 // WORKAROUND(decl): named dimensions and wrap results affect VC6's
@@ -1941,9 +1941,10 @@ void MapWin::draw_map(int draw_type) {
                 rect.left = left;
                 top = rows + old_y - 1;
                 rect.right += window->odd_row_columns_;
-                // WORKAROUND(volatile): reload old_y from [ebp-4] for the
-                // subtraction at 0x46A756 after EBX holds the odd count.
-                const volatile int &previous_y = old_y;
+                // WORKAROUND(decl): reading through the reference lets VC6
+                // reload old_y at 0x46A750 before spilling rect.top.
+                rect.bottom = old_y;
+                const LONG &previous_y = rect.bottom;
                 rect.top = top;
                 bottom = top - previous_y;
                 rect.right += left;
