@@ -3583,13 +3583,9 @@ int BasePop::start(char *text_file, const char *text_label, int value,
 }
 
 
-// WORKAROUND(decl): the thirteen named locals tagged in the body
-// (scaled_width, scaled_height, width, list_height, dialog_kind,
-// line_height x2, wrapped, current x2, flushed, slack, gaps) each compile to
-// the same code; together they give the function the local-symbol count its
-// register choices need (fe 133 -> 127; BACKEND 106.32). The count is
-// position-free (12 such locals or 14 give 130); which locals the original
-// named is unknown.
+// WORKAROUND(decl): the tagged locals affect VC6's register choices as
+// a group (BACKEND 106.32). Keeping the last flush inline gives the
+// add followed by lea at 0x6041FB. The original names are unknown.
 int BasePop::calculate_dimensions() {
     // THE OWNER'S SURFACE, for every text call below. GraphicWin's Buffer
     // base sits 0x444 in, behind its Win base; calling the inherited method
@@ -3665,8 +3661,10 @@ int BasePop::calculate_dimensions() {
         // edge, its height the top one, both through the shared pair at
         // 0x3104/0x3108, and the top one adds the inset when the list is
         // showing anything.
-        int top_extra = 0;
-        if (unit_ids_.num() != 0) {
+        // The empty list already supplies zero. A separate initializer
+        // emits an extra xor before the count test at 0x6039F1.
+        int top_extra = unit_ids_.num();
+        if (top_extra != 0) {
             top_extra = button_gap_;
         }
         const int divide = picture_divisor_;
@@ -3680,7 +3678,7 @@ int BasePop::calculate_dimensions() {
         // both from the const-0 register (`xor ebp,ebp` at 0x00603A2F, which
         // also serves the `cmp ..,ebp` tests at 0x00603A59/0x00603A97).
         picture_inset_x_ = 0;
-        picture_inset_y_ = 0;
+        picture_inset_y_ = picture_inset_x_;
     }
 
     // The row pitch comes from the first button font's height, read whether
@@ -3689,7 +3687,11 @@ int BasePop::calculate_dimensions() {
 
     if (external_window_ != 0) {
         // THE EMBEDDED DIALOG VIRTUAL BASE, as a qualified member access.
-        const int width = dialog_width_ - padding_ * 2 - default_margin_right_ - left;  // WORKAROUND(decl): named local, see above
+        // WORKAROUND(volatile): the doubled padding leaves eax before
+        // dialog_width_ loads into eax (0x603A71..0x603A75).
+        // WORKAROUND(inline): isolate the right margin load at 0x603A6B.
+        const int width = dialog_width_ - static_cast<const volatile int &>(padding_) * 2
+                          - acc_val_probe(default_margin_right_) - left;
         dialogs_.Dialog::requested_width_ = width;
         const int shrink = field_30B0_ != 0 ? button_height_ : 0;
         int height = dialog_height_ - shrink - margin_bottom_ - margin_top_;
@@ -3820,8 +3822,7 @@ int BasePop::calculate_dimensions() {
         }
     }
 
-    const int flushed = owner_window_->wrap_height_flying_flush();  // WORKAROUND(decl): named local, see above
-    field_30D4_ += flushed;
+    field_30D4_ += owner_window_->wrap_height_flying_flush();
     const int text_height = field_30D4_;
 
     if (field_30B0_ != 0) {
@@ -3861,7 +3862,7 @@ int BasePop::calculate_dimensions() {
     if (external_window_ != 0) {
         dialogs_.Dialog::requested_width_ =
             // WORKAROUND(volatile): register stand-in (sg r6), see volatile_read.
-            volatile_read(dialog_width_) - padding_ * 2 - margin_right_ - margin_left_;
+            volatile_read(dialog_width_) - padding_ * 2 - margin_left_ - margin_right_;
         int top = field_30D4_ > static_cast<int>(picture_inset_y_)
                      ? field_30D4_
                      : static_cast<int>(picture_inset_y_);
@@ -3878,8 +3879,8 @@ int BasePop::calculate_dimensions() {
     // A second test, not a nested one: its false edge at 0x00604190 enters
     // the else arm at 0x006041D4, the same target as the first test's.
     if (external_window_ != 0) {
-        popup_height_ = dialog_height_;
         popup_width_ = dialog_width_;
+        popup_height_ = dialog_height_;
         if (dialogs_.kind_ == -1) {
             field_30C4_ = 0;
             dialogs_.Dialog::laid_out_height_ = 0;
