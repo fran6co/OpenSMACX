@@ -752,16 +752,16 @@ Purpose: Run the popup modally: size and position it, lay out its two caption
 // The same table's slot 62 (+0xF8) targets GraphicWin::redraw at 0x005D5A70;
 // the button setup invokes that inherited virtual member after set_font.
 // Preserve virtual dispatch through the real FlatButton/BaseButton/Win chain.
-// WORKAROUND(decl): the image copies BasePop's 27 default tile sprites into
-// each FlatButton as nine three-load/three-store groups (0x00602D6B..,
-// 0x006030E1.., 0x00603430..), the expansion of a three-argument tile-group
-// setter; the loop site re-reads its receiver from item_buttons_ per group.
-// FlatButton's header does not declare that setter yet.
+// WORKAROUND(volatile): the three button paths at 0x602D6B, 0x6030E1 and
+// 0x603430 read each sprite group in pressed, hover, normal order. Keep the
+// loads together and let the item loop fetch its button anew for each group.
 static inline void basepop_set_tiles(FlatButton *button, int group,
-                                     Sprite *normal, Sprite *hover,
-                                     Sprite *pressed) {
-    button->config[group * 3] = normal;
+                                     Sprite *const volatile *tiles) {
+    Sprite *pressed = tiles[group * 3 + 2];
+    Sprite *hover = tiles[group * 3 + 1];
+    Sprite *normal = tiles[group * 3];
     button->config[group * 3 + 1] = hover;
+    button->config[group * 3] = normal;
     button->config[group * 3 + 2] = pressed;
 }
 
@@ -1034,15 +1034,15 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
                 flat_button1_.init(ok_text_, -1, x, y,
                                    static_cast<int>(button_width_),
                                    static_cast<int>(button_height_), this, row_style);
-                            basepop_set_tiles(&flat_button1_, 0, default_block_[0], default_block_[1], default_block_[2]);
-                basepop_set_tiles(&flat_button1_, 1, default_block_[3], default_block_[4], default_block_[5]);
-                basepop_set_tiles(&flat_button1_, 2, default_block_[6], default_block_[7], default_block_[8]);
-                basepop_set_tiles(&flat_button1_, 3, default_block_[9], default_block_[10], default_block_[11]);
-                basepop_set_tiles(&flat_button1_, 4, default_block_[12], default_block_[13], default_block_[14]);
-                basepop_set_tiles(&flat_button1_, 5, default_block_[15], default_block_[16], default_block_[17]);
-                basepop_set_tiles(&flat_button1_, 6, default_block_[18], default_block_[19], default_block_[20]);
-                basepop_set_tiles(&flat_button1_, 7, default_block_[21], default_block_[22], default_block_[23]);
-                basepop_set_tiles(&flat_button1_, 8, default_block_[24], default_block_[25], default_block_[26]);
+                basepop_set_tiles(&flat_button1_, 0, default_block_);
+                basepop_set_tiles(&flat_button1_, 1, default_block_);
+                basepop_set_tiles(&flat_button1_, 2, default_block_);
+                basepop_set_tiles(&flat_button1_, 3, default_block_);
+                basepop_set_tiles(&flat_button1_, 4, default_block_);
+                basepop_set_tiles(&flat_button1_, 5, default_block_);
+                basepop_set_tiles(&flat_button1_, 6, default_block_);
+                basepop_set_tiles(&flat_button1_, 7, default_block_);
+                basepop_set_tiles(&flat_button1_, 8, default_block_);
                 basepop_button_font(&flat_button1_, button_font1_, button_font2_, button_font3_);
                 flat_button1_.set_text_color(button_color_a_, button_color_b_,
                                              button_color_c_, button_color_d_);
@@ -1071,15 +1071,15 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
                     item_ids_.next_text(),
                     index + 1, x, y, static_cast<int>(button_width_),
                     static_cast<int>(button_height_), this, row_style);
-                            basepop_set_tiles(item_buttons_[index], 0, default_block_[0], default_block_[1], default_block_[2]);
-                basepop_set_tiles(item_buttons_[index], 1, default_block_[3], default_block_[4], default_block_[5]);
-                basepop_set_tiles(item_buttons_[index], 2, default_block_[6], default_block_[7], default_block_[8]);
-                basepop_set_tiles(item_buttons_[index], 3, default_block_[9], default_block_[10], default_block_[11]);
-                basepop_set_tiles(item_buttons_[index], 4, default_block_[12], default_block_[13], default_block_[14]);
-                basepop_set_tiles(item_buttons_[index], 5, default_block_[15], default_block_[16], default_block_[17]);
-                basepop_set_tiles(item_buttons_[index], 6, default_block_[18], default_block_[19], default_block_[20]);
-                basepop_set_tiles(item_buttons_[index], 7, default_block_[21], default_block_[22], default_block_[23]);
-                basepop_set_tiles(item_buttons_[index], 8, default_block_[24], default_block_[25], default_block_[26]);
+                basepop_set_tiles(item_buttons_[index], 0, default_block_);
+                basepop_set_tiles(item_buttons_[index], 1, default_block_);
+                basepop_set_tiles(item_buttons_[index], 2, default_block_);
+                basepop_set_tiles(item_buttons_[index], 3, default_block_);
+                basepop_set_tiles(item_buttons_[index], 4, default_block_);
+                basepop_set_tiles(item_buttons_[index], 5, default_block_);
+                basepop_set_tiles(item_buttons_[index], 6, default_block_);
+                basepop_set_tiles(item_buttons_[index], 7, default_block_);
+                basepop_set_tiles(item_buttons_[index], 8, default_block_);
                 basepop_button_font(item_buttons_[index], button_font1_,
                                     button_font2_, button_font3_);
                 item_buttons_[index]->set_text_color(button_color_a_, button_color_b_,
@@ -1126,15 +1126,15 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
                 flat_button2_.init(cancel_text_, -2, x, y,
                                    static_cast<int>(button_width_),
                                    static_cast<int>(button_height_), this, row_style);
-                            basepop_set_tiles(&flat_button2_, 0, default_block_[0], default_block_[1], default_block_[2]);
-                basepop_set_tiles(&flat_button2_, 1, default_block_[3], default_block_[4], default_block_[5]);
-                basepop_set_tiles(&flat_button2_, 2, default_block_[6], default_block_[7], default_block_[8]);
-                basepop_set_tiles(&flat_button2_, 3, default_block_[9], default_block_[10], default_block_[11]);
-                basepop_set_tiles(&flat_button2_, 4, default_block_[12], default_block_[13], default_block_[14]);
-                basepop_set_tiles(&flat_button2_, 5, default_block_[15], default_block_[16], default_block_[17]);
-                basepop_set_tiles(&flat_button2_, 6, default_block_[18], default_block_[19], default_block_[20]);
-                basepop_set_tiles(&flat_button2_, 7, default_block_[21], default_block_[22], default_block_[23]);
-                basepop_set_tiles(&flat_button2_, 8, default_block_[24], default_block_[25], default_block_[26]);
+                basepop_set_tiles(&flat_button2_, 0, default_block_);
+                basepop_set_tiles(&flat_button2_, 1, default_block_);
+                basepop_set_tiles(&flat_button2_, 2, default_block_);
+                basepop_set_tiles(&flat_button2_, 3, default_block_);
+                basepop_set_tiles(&flat_button2_, 4, default_block_);
+                basepop_set_tiles(&flat_button2_, 5, default_block_);
+                basepop_set_tiles(&flat_button2_, 6, default_block_);
+                basepop_set_tiles(&flat_button2_, 7, default_block_);
+                basepop_set_tiles(&flat_button2_, 8, default_block_);
                 x -= button_gap_ + static_cast<int>(button_width_);
                 basepop_button_font(&flat_button2_, button_font1_, button_font2_, button_font3_);
                 flat_button2_.set_text_color(button_color_a_, button_color_b_,
