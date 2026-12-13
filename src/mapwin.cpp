@@ -1865,16 +1865,14 @@ void MapWin::draw_map(int draw_type) {
         // (Buffer+0x30) that nothing reads before it is overwritten.
         rect = Buffer::clip_rect();
 
-        // WORKAROUND(decl): carry the longitude bound in the right edge
-        // so the clip copy uses EDX for its address at 0x46A5DD. VC6
-        // loads it at 0x46A600. The image waits until 0x46A621.
-        rect.right = MapLongitudeBounds;
         if (old_x == view_origin_x_) {
             horizontal_damage_.left = 0;
             horizontal_damage_.top = 0;
             horizontal_damage_.right = 0;
             horizontal_damage_.bottom = 0;
         } else {
+            // Only horizontal motion needs the longitude bound (0x46A621).
+            rect.right = MapLongitudeBounds;
             // The Mac draw_map (0x1476F0..0x147890) finishes the rectangle
             // in each direction before wrapping both horizontal edges.
             if (old_x < view_origin_x_) {
@@ -1882,8 +1880,8 @@ void MapWin::draw_map(int draw_type) {
                 if (view_origin_x_ - old_x > columns) {
                     rect.left = view_origin_x_ - 1;
                     rect.right -= view_origin_x_;
-                    rect.right += old_x;
-                    rect.right += rect.left + 2;
+                    rect.right += rect.left;
+                    rect.right += old_x + 2;
                     rect.top = view_origin_y_;
                     rect.bottom = rows_below_ + rows_above_ + rect.top;
                 } else {
