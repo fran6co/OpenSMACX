@@ -3116,7 +3116,7 @@ move_direction:
 
 // Aircraft/missile movement and target selection, preserving the five-argument ABI.
 
-// ORIGINAL: 0x005678C0 ?air_power@@YAHHHHPAH0@Z 0x005678C0-0x0056A89E
+// ORIGINAL: 0x005678C0 ?air_power@@YAHHHHPAH0@Z 0x005678C0-0x0056A89E BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:a50869c814a45a64bd9129441505354050a1c934:src/unrecovered/005678c0.cpp complete original identity/span and historical lessons", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x005678C0-0x0056A89E full native body and independently reviewed field/callback/branch evidence.", "source:src/veh.cpp and existing veh/map/base/game/netdaemon declarations; existing TU-local seven-argument battle_fight overload, no fake wrapper or executable-address dependency."], "reason": "Complete aircraft and missile movement/target selection through actual vehicle, map, player and base owners; original nullness, callbacks and range/ordering behavior retained."}
 // TRIED: MISMATCH #4 mov/push at prologue; full-body transcription from Ghidra hypothesis, corrected against raw disasm for: veh_at (declared 2-arg, several call sites showed 6 - a dangling outer push for the immediately-following stack_check(int,int,int,int,int) 5-arg call), veh_lift/veh_drop split (PROPOSAL: veh_lift should be `int veh_lift(int)`, its mangled YAX return hides a real value the caller forwards into veh_drop's first arg), and the VEH struct field widths (short at 0x952828/2a/3c/3e/44/46, byte at 0x952836/38/39/4d/4e/4f/50/51/53) recovered from `movsx word/byte ptr [reg+ADDR]` on every g_009528xx access, since the scaffold's g_ globals are declared int* uniformly.
 int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
@@ -3251,8 +3251,13 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
             val = -1;
             best = -1;
             for (i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) {
-                if (Bases[i].faction_id_current == faction_id) {
-                    int dist = cursor_dist(*a4, *a5, Bases[i].x, Bases[i].y);
+                // WORKAROUND(decl): separate references keep the base pointer on y and
+                // reload the faction before the shared loop tail at 0x567DFE.
+                const int &owner = faction_id;
+                const Base &candidate = Bases[i];
+                const uint8_t &candidate_owner = candidate.faction_id_current;
+                if (candidate_owner == owner) {
+                    int dist = cursor_dist(*a4, *a5, candidate.x, candidate.y);
                     if (dist <= return_range) {
                         int value = rnd(dist + 1, "ENEMY2");
                         if (value > best) {
@@ -3623,11 +3628,7 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
         // scope keeps each jump outside initialized per-candidate locals.
         for (unit_id = 0; unit_id < GameDataStateStorage.fields_.vehicle_current_count_; unit_id++) {
             {
-                // WORKAROUND(volatile): faction_id read from its home at the loop head (image 0x569416
-                // `mov eax,[ebp-8]`; `cmp eax,edx`): the head load is its own piece, so the else-if's
-                // `Vehs.faction_id != faction_id` test reloads ecx at 0x5696D4 on every path, as the image
-                // (ours had ecx live from the head and a split block at the order test's jne target).
-                if ((*(int volatile *)&faction_id) == Vehs[unit_id].faction_id) {
+                if (faction_id == Vehs[unit_id].faction_id) {
                     // WORKAROUND(volatile): one reload at 0x5694C0 feeds all three calls in edi.
                     // Keep the existing vehicle address in esi for the inlined veh_moves read.
                     int escort_id;
@@ -3657,17 +3658,27 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                     }
                     goto next_intercept_unit;
                 }
+                int treaty_faction;
                 close = 0;
                 int near_base;
                 if (Vehs[unit_id].order == 0x15 && is_ocean(Vehs[unit_id].x, y = Vehs[unit_id].y)
                     && (near_base = base_find(Vehs[unit_id].x, y, faction_id)) >= 0
                     && cursor_dist(Vehs[unit_id].x, Vehs[unit_id].y, Bases[near_base].x, Bases[near_base].y) <= 2) {
                     close = 1;
-                } else if ((Vehs[unit_id].faction_id != faction_id || (Vehs[unit_id].flags & 0x440) == 0x440)
-                           && !(Vehs[unit_id].visibility & (1 << faction_id))) {
-                    goto next_intercept_unit;
+                    treaty_faction = faction_id;
+                } else {
+                    // WORKAROUND(volatile): reload at 0x5696D4. The flags branch carries
+                    // ecx into has_treaty, while the close and visible paths reload at 0x56970A.
+                    treaty_faction = static_cast<const volatile int &>(faction_id);
+                    if (Vehs[unit_id].faction_id != treaty_faction
+                        || (Vehs[unit_id].flags & 0x440) == 0x440) {
+                        if (!(Vehs[unit_id].visibility & (1 << treaty_faction))) {
+                            goto next_intercept_unit;
+                        }
+                        treaty_faction = faction_id;
+                    }
                 }
-                if (has_treaty(faction_id, Vehs[unit_id].faction_id, 7)) {
+                if (has_treaty(treaty_faction, Vehs[unit_id].faction_id, 7)) {
                     goto next_intercept_unit;
                 }
                 if (Chassis[VehPrototypes[Vehs[unit_id].proto_id].chassis_id].triad != TRIAD_AIR) {
@@ -3735,10 +3746,12 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                 int cost = cursor_dist(*a4, *a5, Vehs[unit_id].x, Vehs[unit_id].y);
                 int dist = cost;
                 if (strike_range / 2 >= dist) {
-                    int region = region_at(Vehs[unit_id].x, Vehs[unit_id].y);
-                    if (PlayersData[faction_id].region_base_plan[region] == 2) {
+                    // WORKAROUND(decl): reusing base_value keeps the player offset
+                    // first in both indexed reads at 0x569AD8 and 0x569AED.
+                    base_value = region_at(Vehs[unit_id].x, Vehs[unit_id].y);
+                    if (PlayersData[faction_id].region_base_plan[base_value] == 2) {
                         cost /= 2;
-                    } else if (!PlayersData[faction_id].region_total_bases[region]) {
+                    } else if (!PlayersData[faction_id].region_total_bases[base_value]) {
                         cost *= 2;
                     }
                     if (close) {
