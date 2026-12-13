@@ -969,9 +969,10 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
                                    owner_window_->pixel_width()) -
                                popup_width_) >> 1;
             } else if (loc_a_ < 0) {
-                popup_x_ =
-                    owner_window_->pixel_width() -
-                    popup_width_ + loc_a_;
+                // WORKAROUND(decl): keep the right-relative branch separate
+                // from the centered width calculation at 0x602AE2.
+                int offset_x = loc_a_;
+                popup_x_ = owner_window_->pixel_width() - popup_width_ + offset_x;
             } else {
                 popup_x_ = loc_a_;
             }
@@ -1165,15 +1166,18 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
                                               button_color_2c_, button_color_2d_);
                 flat_button2_.set_text_color3(button_color_3a_, button_color_3b_,
                                               button_color_3c_, button_color_3d_);
-                // WORKAROUND(volatile): the image alternates each load with
-                // its popup-relative store at 0x60362B..0x60366D.
-                volatile BasePop &popup = *this;
-                popup.flat_button2_.color_ = field_31A0_;
-                popup.flat_button2_.bevel_upper_ = field_31A4_;
-                popup.flat_button2_.bevel_lower_ = field_31A8_;
-                popup.flat_button2_.bevel_thickness_ = field_31AC_;
-                popup.flat_button2_.field_A94_ = field_31B0_;
-                popup.flat_button2_.field_A98_ = field_31B4_;
+                // WORKAROUND(decl): the pointer reference lets VC6 push
+                // show(0)'s argument at 0x603629 before alternating loads
+                // and stores for the six Cancel button fields.
+                BasePop *button_owner;
+                BasePop *&popup = button_owner;
+                popup = this;
+                popup->flat_button2_.color_ = field_31A0_;
+                popup->flat_button2_.bevel_upper_ = field_31A4_;
+                popup->flat_button2_.bevel_lower_ = field_31A8_;
+                popup->flat_button2_.bevel_thickness_ = field_31AC_;
+                popup->flat_button2_.field_A94_ = field_31B0_;
+                popup->flat_button2_.field_A98_ = field_31B4_;
                 flat_button2_.show(0);
             }
         }
