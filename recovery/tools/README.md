@@ -156,8 +156,9 @@ an explicit `--pfx` is only needed to pick another lane.
   `if (queue_count >= 777)` reports both.
 - `perm.py <unit> <addr> --lines A-B [--max N] [--win ...] [--apply K]` every order of the source
   lines A..B (36 candidates/s). `perm.run_deck(unit, addr, [(key, source_text), ...])` evaluates
-  any hand-built deck of whole-file variants. Failed evaluations keep the result
-  `((9999,), 9999, False, key)`. The runner prints the failure count and up to three
+  any hand-built deck of whole-file variants. Failed evaluations return
+  `((9999,), 9999, False, key)` with one 9999 per requested window in the first
+  tuple (one by default). The runner prints the failure count and up to three
   distinct diagnostics with example keys to stderr. `--apply` rejects failed variants.
 - `padsweep2.py <unit> <addr> [--write]` sweeps the CANARY-PADS count 0..63 in seconds.
 - `analysis/unitpad.py <unit> [--write] [--at ADDR] [--only a,b]` whole-unit sweep of the unit's pad block

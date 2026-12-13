@@ -5,6 +5,10 @@ variants.py-style use: --deck FILE (python file defining DECK = [(name, full_sou
 import sys,os,re,json,subprocess,argparse,itertools,random,threading
 from concurrent.futures import ThreadPoolExecutor
 R=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); S=os.path.dirname(os.path.abspath(__file__))
+def failed_score(win):
+    # Callers rank individual windows even in a deck with compile failures.
+    return (9999,) * (win.count(',') + 1 if win else 1), 9999, False
+
 def run_deck(unit,addr,deck,jobs=int(os.environ.get('FE_JOBS','14')),win=None):
     """deck: list of (key, source_text). Returns list of (win, diff, exact, key) sorted best first."""
     d=R+'/build/recovery/fe/perm'; os.makedirs(d,exist_ok=True)
@@ -22,7 +26,7 @@ def run_deck(unit,addr,deck,jobs=int(os.environ.get('FE_JOBS','14')),win=None):
             o=line.split()
             if len(o)<3 or o[1]=='FAIL':
                 failures.append((i,line.removeprefix('B FAIL').strip() or 'missing evaluator response'))
-                out.append(((9999,),9999,False,key))
+                out.append((*failed_score(win),key))
                 continue
             ex=o[-1]=='True'; dd=int(o[-2]); w=tuple(int(x) for x in o[1:-2]) or (0,)
             out.append((w,dd,ex,key))
@@ -67,7 +71,7 @@ if __name__=='__main__':
     print('tried',len(res))
     for w,dd,ex_,key in res[:a.top]: print(w,dd,ex_,key)
     if a.apply is not None:
-        if res[a.apply][:2]==((9999,),9999):
+        if res[a.apply][:3]==failed_score(a.win):
             ap.error('cannot apply a variant that failed evaluation')
         key=res[a.apply][3]; text=dict(deck)[key]
         open(R+'/'+unit,'w',encoding='latin-1').write(text); print('applied',key)
