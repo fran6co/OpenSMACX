@@ -3253,7 +3253,9 @@ void BaseWin::draw_expenses(int update_mode) {
     line.left = Buffer::write_l(StringTemp, &line);
     StringTemp[0] = 0;
     int bar = max(1, (int)unit - 1);
-    set_rectangle_dimensions(&tile, line.left, (line.bottom - line.top - font.pixel_height()) / 2 + line.top, bar, font.pixel_height());
+    int nutrient_height = rect_height(&line);
+    set_rectangle_dimensions(&tile, line.left,
+        (nutrient_height - font.pixel_height()) / 2 + line.top, bar, font.pixel_height());
     // WORKAROUND(decl): write the count reset in both arms. VC6 still emits
     // one store at the split (0x4132AA), and the extra counted reference puts
     // tile in its image home [ebp-0x34..-0x28] (0x4132A4..0x4132DB).
@@ -3418,7 +3420,9 @@ void BaseWin::draw_expenses(int update_mode) {
     // image (0x413261 and 0x413AF9). Reusing bar here restores count's home
     // [ebp-0x10] at 0x4132AA.
     bar = max(1, (int)unit - 1);
-    set_rectangle_dimensions(&tile, line.left, (line.bottom - line.top - font.pixel_height()) / 2 + line.top, bar, font.pixel_height());
+    int mineral_height = rect_height(&line);
+    set_rectangle_dimensions(&tile, line.left,
+        (mineral_height - font.pixel_height()) / 2 + line.top, bar, font.pixel_height());
     count = 0;
     if (mineral > 0) {
         for (i = 0; i < mineral_cons; i++) {
@@ -3574,7 +3578,10 @@ void BaseWin::draw_expenses(int update_mode) {
     space();
     line.left = Buffer::write_l(StringTemp, &line);
     StringTemp[0] = 0;
-    set_rectangle_dimensions(&tile, line.left, (line.bottom - line.top - font.pixel_height()) / 2 + line.top, max(1, (int)unit - 1), font.pixel_height());
+    width = max(1, (int)unit - 1);
+    int energy_height = rect_height(&line);
+    set_rectangle_dimensions(&tile, line.left,
+        (energy_height - font.pixel_height()) / 2 + line.top, width, font.pixel_height());
     count = 0;
     if (energy >= 0) {
         for (i = 0; i < energy_ineff; i++) {
@@ -4652,10 +4659,10 @@ setup:
                     parse_num(2, BaseCurrent->minerals_accumulated - proposed);
 
                     StringTemp[0] = 0;
-                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG64166 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG64169 0x00417040
                     strcat(StringTemp, "RETOOLPENALTY");
                     say_num(Rules.retool_strictness);
-                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG64168 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG64171 0x00417040
                     if (Rules.retool_exemption != 0) strcat(StringTemp, "A");
 
                     popup.start(PopupStartCaption, StringTemp, -1, 0, 0, 0);
@@ -4694,7 +4701,7 @@ setup:
             }
         }
 
-        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG64188 0x00417040
+        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG64191 0x00417040
         log_say("BASE: changed production", BaseIDCurrentSelected, a1,
                 BaseCurrent->queue_production_id[a1]);
         if (a1 == 0) {
@@ -5030,7 +5037,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64345 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64348 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;
