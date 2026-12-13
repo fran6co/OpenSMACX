@@ -4318,6 +4318,15 @@ int NetDaemon::fixup_message(char * message) {
 }
 
 
+// WORKAROUND(inline): retaining the updated byte through the comparison
+// gives the CL store and AL mask at 0x535EBC..0x535EC8.
+static inline bool acknowledge_lock(PlayerLock &record, int who) {
+    const unsigned char bits =
+        (record.active_ |= static_cast<unsigned char>(1u << who));
+    return (bits & GameDataStateStorage.fields_.lock_masks_.human_mask_) ==
+        GameDataStateStorage.fields_.lock_masks_.human_mask_;
+}
+
 // ORIGINAL: 0x00534400 ?process_message@NetDaemon@@QAEXPADKH@Z 0x00534400-0x005388B9;0x0065E0C2-0x0065E442 FILE
 // Historical seed status: the following TRIED describes the superseded
 // first-band-only body, not the dispatch arms now implemented below.
@@ -4705,25 +4714,28 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         // both human mask reads in the inlined ack.
         int sender = who;
         deletion_list_.ack(packet->sequence_, sender);
-        PlayerLock &record = locks_.records_[idx];
-        if (!record.active()) {
+        // WORKAROUND(decl): the pointer shares the sender's stack slot
+        // across active() and message_data (0x535E96 and 0x535EF5).
+        PlayerLock *record;
+        PlayerLock *&saved = record;
+        // WORKAROUND(volatile): keep the saved pointer separate from the
+        // receiver of active() and reload it for the final flag update.
+        static_cast<PlayerLock *volatile &>(saved) = &locks_.records_[idx];
+        if (!locks_.records_[idx].active()) {
             break;
         }
-        // WORKAROUND(volatile): the image tests bit zero in memory at
-        // 0x535EA9 and reads the byte again at 0x535EB8 for the update.
-        unsigned char &flags = record.active_;
-        if (locks_.records_[idx].active_ & 1) {
+
+        // WORKAROUND(volatile): test bit zero in memory at 0x535EA9,
+        // then read the flags again for the update at 0x535EB8.
+        if (static_cast<const volatile unsigned char &>(saved->active_) & 1) {
             break;
         }
-        flags = static_cast<const volatile unsigned char &>(flags)
-            | (unsigned char)(1 << who);
-        if ((flags & GameDataStateStorage.fields_.lock_masks_.human_mask_) !=
-            GameDataStateStorage.fields_.lock_masks_.human_mask_) {
+        if (!acknowledge_lock(*saved, who)) {
             break;
         }
         log_say("Sending EXEC DONE to", idx, 0, 0);
         message_data(0x1206, idx, 0, 0, 0, 0);
-        record.active_ |= 1;
+        static_cast<PlayerLock *volatile &>(saved)->active_ |= 1;
         break;
     }
 
