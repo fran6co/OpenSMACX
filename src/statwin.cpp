@@ -40,6 +40,7 @@
 #include "infowin.h"
 #include "win.h"
 #include "graphicwin.h"
+#include "rectangle_operations.h"
 #include "mapwin.h"  // MainInterfaceGlobal
 #include "alpha.h"
 #include "basewin.h"
@@ -728,35 +729,17 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                 if (max_width <= ocean_width) max_width = ocean_width;
                 line_y += row_pitch;
             }
-            // PARKED (w2b r46): the image flushes the pending pops (`add esp,0x10`,
-            // 0x4B72BB) before elev_at's pushes, so a block starts there. The Mac
-            // twin (0x1D2C38..0x1D2C94) has two arms, each a get + strcat + colon
-            // strcat, joined before elev_at; VC6 cross-jumps the arms' tails into
-            // the image's shape. With that spelling (w2b/r46_arms.patch) the pop
-            // matches and all 304 blocks are kept, but fe goes 42 -> 545. That is
-            // a register ripple: y#19 (pass 5, 104) now trails i#8c (108) for edi,
-            // since y is live through both arms; the jmp count (27 vs 28) follows
-            // from the cross-jumps that the register change spoils.
-            // w2b r56: re-measured on 61fff4bea2: the arms (r46_arms) are still
-            // 545 at rung 4 (c+d, jmp 27 vs 28, first +0x2AB) against the base
-            // 42 at rung 5, so not a layout win.
-            // w2b r47, on the arms base: y loses exactly 10 to the arms. Arm
-            // blocks b130/b131 go from n_b 1 to 3 (table_text's local and two
-            // const 0s) and the join b132 from 7 to 4: base -1-1+14, arms -3-3+8.
-            // i#8c is 108 in both. With i served first, ebx scores +1400
-            // (bits#8b's last-register guard), so i takes edi. These change
-            // nothing (fe 545 or worse):
-            // - label_text, StringTable.get, say_label or label_get in the arms;
-            // - the Mac-twin arms at the turns site (0x1D4184; fe 587, same margin);
-            // - a function-scope i shared by both loops;
-            // - expand_rect or offset_rect for the six 3-pixel insets.
-            // reginverse --replay of y +10 or i -10 moves no piece, so the
-            // order alone may not flip it: the score terms need a recompute.
+            // The Mac twin (0x1D2C38..0x1D2C94) appends the colon in
+            // each arm. VC6 merges the tails and pops both strcat calls
+            // at 0x4B72BB before pushing the coordinates for elev_at.
             StringTemp[0] = '\0';
-            // 0x004B727D: two branch loads joined before one get call.
-            strcat(StringTemp, table_text(alt >= 0 ? Labels.strings_ptr[0x2c / 4]
-                                                        : Labels.strings_ptr[0x30 / 4]));
-            say_colon();
+            if (alt >= 0) {
+                strcat(StringTemp, table_text(Labels.strings_ptr[0x2c / 4]));
+                say_colon();
+            } else {
+                strcat(StringTemp, table_text(Labels.strings_ptr[0x30 / 4]));
+                say_colon();
+            }
             int elevation = elev_at(x, y);
             elevation = ABS(elevation);
             _itoa(elevation, digits, 10);
@@ -1016,18 +999,15 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
         MainInterfaceGlobal.flat_button(10).show(0);
     }
     int item_x = area.left;
-    int item_y = area.top;
-    // PARKED (w2b r46): the image keeps the first `area.right` store and
-    // reloads it for `+= 2` (0x4B82C0, 0x4B82C6), storing max_width after
-    // area.left. Ours drops that store. Reordering, chained stores and
-    // expand_rect/offset_rect forms do not change that; expand_rect
-    // reslots the function (fe 618).
+    // The stack row's top reuses the second argument at [ebp+0xc]
+    // (stored at 0x4B82EB and read in the vehicle loop at 0x4B84CC).
+    int &item_y = a2;
+    item_y = area.top;
     max_width = item_x + item_width;
-    area.right = max_width;
-    area.left -= 2;
-    area.right += 2;
-    area.top -= 2;
-    area.bottom = item_y + row + 2;
+    // The unexpanded right edge is stored at 0x4B82C0 and reloaded
+    // at 0x4B82C6. Both draws use the original item coordinates.
+    set_rectangle_dimensions(&area, item_x, item_y, item_width, row);
+    expand_rect(&area, 2, 2);
     MainInterfaceGlobal.set_clip(&area);
     int drawn = 0;
     expand_rect(&area, -2, -2);
