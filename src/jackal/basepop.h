@@ -798,20 +798,8 @@ class BasePop : public GraphicWin {
   // argument, whose type is `Win *`. Same typing argument field_A3C_ above
   // carries; the four bytes do not move.
   Win *fallback_parent_window_;
-  // THE BUTTON-ROW BEVEL HELPER exec (0x00602600) runs at its three button
-  // sites, DEFINED IN-CLASS because the image has the six stores inline at
-  // all three - an out-of-line definition turns each site into a call the
-  // image does not make. The 27 tile stores beside it are basepop_set_tiles
-  // calls in exec (the in-class apply_button_config twin had no caller and
-  // was removed on 2026-11-19).
-  void apply_button_bevel(FlatButton *button) {
-    button->color_ = field_31A0_;
-    button->bevel_upper_ = field_31A4_;
-    button->bevel_lower_ = field_31A8_;
-    button->bevel_thickness_ = field_31AC_;
-    button->field_A94_ = field_31B0_;
-    button->field_A98_ = field_31B4_;
-  }
+  void apply_button_bevel();
+  int button_step() const { return button_gap_ + int(button_width_); }
 };
 
 // BasePop's caller wrappers (and Popup's in popup.h) are header inlines in

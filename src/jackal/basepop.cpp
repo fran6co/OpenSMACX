@@ -752,16 +752,44 @@ Purpose: Run the popup modally: size and position it, lay out its two caption
 // The same table's slot 62 (+0xF8) targets GraphicWin::redraw at 0x005D5A70;
 // the button setup invokes that inherited virtual member after set_font.
 // Preserve virtual dispatch through the real FlatButton/BaseButton/Win chain.
+// The OK button keeps its receiver across all six stores. The item
+// loop reloads the receiver and Cancel uses direct member stores.
+// WORKAROUND(decl): separate values keep EAX for each load and store
+// while ECX holds the show receiver at 0x602F54..0x602F9A.
+inline void BasePop::apply_button_bevel() {
+  FlatButton *button = &flat_button1_;
+  const uint32_t color = field_31A0_;
+  button->color_ = color;
+  const uint32_t bevel_upper = field_31A4_;
+  button->bevel_upper_ = bevel_upper;
+  const uint32_t bevel_lower = field_31A8_;
+  button->bevel_lower_ = bevel_lower;
+  const uint32_t bevel_thickness = field_31AC_;
+  button->bevel_thickness_ = bevel_thickness;
+  const uint32_t field_A94 = field_31B0_;
+  button->field_A94_ = field_A94;
+  const uint32_t field_A98 = field_31B4_;
+  button->field_A98_ = field_A98;
+}
+
 // WORKAROUND(volatile): the three button paths at 0x602D6B, 0x6030E1 and
 // 0x603430 read each sprite group in pressed, hover, normal order. Keep the
 // loads together and let the item loop fetch its button anew for each group.
 static inline void basepop_set_tiles(FlatButton *button, int group,
-                                     Sprite *const volatile *tiles) {
+                                     Sprite *const volatile *tiles,
+                                     bool normal_first = false) {
     Sprite *pressed = tiles[group * 3 + 2];
     Sprite *hover = tiles[group * 3 + 1];
     Sprite *normal = tiles[group * 3];
-    button->config[group * 3 + 1] = hover;
-    button->config[group * 3] = normal;
+    // WORKAROUND(inline): only the even item groups store normal first
+    // (0x6030F5, 0x603141, 0x60318D, 0x6031D9 and 0x603225).
+    if (normal_first) {
+        button->config[group * 3] = normal;
+        button->config[group * 3 + 1] = hover;
+    } else {
+        button->config[group * 3 + 1] = hover;
+        button->config[group * 3] = normal;
+    }
     button->config[group * 3 + 2] = pressed;
 }
 
@@ -1007,12 +1035,13 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
             if ((popup_flags_ & 0x10000) == 0) {
                 if ((popup_flags_ & 0x40) != 0) {
                     if (flags < 0) {
-                        x = flags - (button_gap_ +
-                                               static_cast<int>(button_width_));
+                        // WORKAROUND(inline): keep the OK offsets explicit.
+                        // Expanding button_step here also merges the two
+                        // owner-relative X paths at 0x602AE2..0x602AF8.
+                        x = flags - (button_gap_ + static_cast<int>(button_width_));
                     } else {
-                        x = flags + (button_gap_ +
-                                               static_cast<int>(button_width_)) *
-                                                  static_cast<int>(field_20F4_);
+                        x = flags + (button_gap_ + static_cast<int>(button_width_)) *
+                                        static_cast<int>(field_20F4_);
                     }
                 }
 
@@ -1022,11 +1051,13 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
                         ok_text_ = static_cast<char *>(
                             mem_get(strlen(BasePopDefaultOkText) + 1));
                         ok_text_[0] = 0;
-                        strcat(ok_text_, BasePopDefaultOkText);
+                        char *caption = ok_text_;
+                        strcat(caption, BasePopDefaultOkText);
                     } else {
                         ok_text_ = static_cast<char *>(mem_get(strlen("OK") + 1));
                         ok_text_[0] = 0;
-                        strcat(ok_text_, "OK");
+                        char *caption = ok_text_;
+                        strcat(caption, "OK");
                     }
                 }
 
@@ -1050,16 +1081,14 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
                                               button_color_2c_, button_color_2d_);
                 flat_button1_.set_text_color3(button_color_3a_, button_color_3b_,
                                               button_color_3c_, button_color_3d_);
-                apply_button_bevel(&flat_button1_);
+                apply_button_bevel();
                 flat_button1_.show(0);
             }
 
             // THE ITEM ROWS ALWAYS RESTART FROM THE ORIGIN.
             x = flags;
             if (flags < 0) {
-                x = flags -
-                    (button_gap_ + static_cast<int>(button_width_)) *
-                    (field_30B0_ - 1);
+                x = flags - button_step() * (field_30B0_ - 1);
             }
 
             // ONE ROW PER ITEM. item_buttons_ is the row the ctor clears with its
@@ -1071,15 +1100,15 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
                     item_ids_.next_text(),
                     index + 1, x, y, static_cast<int>(button_width_),
                     static_cast<int>(button_height_), this, row_style);
-                basepop_set_tiles(item_buttons_[index], 0, default_block_);
+                basepop_set_tiles(item_buttons_[index], 0, default_block_, true);
                 basepop_set_tiles(item_buttons_[index], 1, default_block_);
-                basepop_set_tiles(item_buttons_[index], 2, default_block_);
+                basepop_set_tiles(item_buttons_[index], 2, default_block_, true);
                 basepop_set_tiles(item_buttons_[index], 3, default_block_);
-                basepop_set_tiles(item_buttons_[index], 4, default_block_);
+                basepop_set_tiles(item_buttons_[index], 4, default_block_, true);
                 basepop_set_tiles(item_buttons_[index], 5, default_block_);
-                basepop_set_tiles(item_buttons_[index], 6, default_block_);
+                basepop_set_tiles(item_buttons_[index], 6, default_block_, true);
                 basepop_set_tiles(item_buttons_[index], 7, default_block_);
-                basepop_set_tiles(item_buttons_[index], 8, default_block_);
+                basepop_set_tiles(item_buttons_[index], 8, default_block_, true);
                 basepop_button_font(item_buttons_[index], button_font1_,
                                     button_font2_, button_font3_);
                 item_buttons_[index]->set_text_color(button_color_a_, button_color_b_,
@@ -1088,23 +1117,20 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
                                                       button_color_2c_, button_color_2d_);
                 item_buttons_[index]->set_text_color3(button_color_3a_, button_color_3b_,
                                                       button_color_3c_, button_color_3d_);
-                            item_buttons_[index]->color_ = field_31A0_;
+                item_buttons_[index]->color_ = field_31A0_;
                 item_buttons_[index]->bevel_upper_ = field_31A4_;
                 item_buttons_[index]->bevel_lower_ = field_31A8_;
                 item_buttons_[index]->bevel_thickness_ = field_31AC_;
                 item_buttons_[index]->field_A94_ = field_31B0_;
                 item_buttons_[index]->field_A98_ = field_31B4_;
                 item_buttons_[index]->show(0);
-                x += button_gap_ +
-                            static_cast<int>(button_width_);
+                x += button_step();
             }
 
             if ((popup_flags_ & 0x40) != 0) {
                 x = flags;
                 if (flags >= 0) {
-                    x = flags +
-                        (button_gap_ + static_cast<int>(button_width_)) *
-                        (field_30B0_ - 1);
+                    x = flags + button_step() * (field_30B0_ - 1);
                 }
 
                 // THE CANCEL CAPTION, or the default. The fallback sizes for
@@ -1135,7 +1161,10 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
                 basepop_set_tiles(&flat_button2_, 6, default_block_);
                 basepop_set_tiles(&flat_button2_, 7, default_block_);
                 basepop_set_tiles(&flat_button2_, 8, default_block_);
-                x -= button_gap_ + static_cast<int>(button_width_);
+                // WORKAROUND(decl): keep the step separate so X reloads in
+                // ECX between the final two tile writes at 0x603568.
+                const int &step = button_step();
+                x -= step;
                 basepop_button_font(&flat_button2_, button_font1_, button_font2_, button_font3_);
                 flat_button2_.set_text_color(button_color_a_, button_color_b_,
                                              button_color_c_, button_color_d_);
@@ -1143,12 +1172,15 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
                                               button_color_2c_, button_color_2d_);
                 flat_button2_.set_text_color3(button_color_3a_, button_color_3b_,
                                               button_color_3c_, button_color_3d_);
-                flat_button2_.color_ = field_31A0_;
-            flat_button2_.bevel_upper_ = field_31A4_;
-            flat_button2_.bevel_lower_ = field_31A8_;
-            flat_button2_.bevel_thickness_ = field_31AC_;
-            flat_button2_.field_A94_ = field_31B0_;
-            flat_button2_.field_A98_ = field_31B4_;
+                // WORKAROUND(volatile): the image alternates each load with
+                // its popup-relative store at 0x60362B..0x60366D.
+                volatile BasePop &popup = *this;
+                popup.flat_button2_.color_ = field_31A0_;
+                popup.flat_button2_.bevel_upper_ = field_31A4_;
+                popup.flat_button2_.bevel_lower_ = field_31A8_;
+                popup.flat_button2_.bevel_thickness_ = field_31AC_;
+                popup.flat_button2_.field_A94_ = field_31B0_;
+                popup.flat_button2_.field_A98_ = field_31B4_;
                 flat_button2_.show(0);
             }
         }
@@ -1875,7 +1907,9 @@ BasePopConfigCallback BasePopDefaultField3094;  // 0x009B8CF8
 const uint32_t BasePopDefaultExecResult = 0xFFFFFFFF;  // 0x00696EC0
 
 // Where the last modal popup's client area started. See basepop.h.
+// RECOVERY_OBJECT: v2 0x009B8DC4 0x009B8DC8 ?BasePopModalLeft@@3HA 0x00602600
 int BasePopModalLeft;  // 0x009B8DC4
+// RECOVERY_OBJECT: v2 0x009B8DC8 0x009B8DCC ?BasePopModalTop@@3HA 0x00602600
 int BasePopModalTop;   // 0x009B8DC8
 
 // THE LAST POPUP'S SCREEN EXTENT, the three slots immediately below
