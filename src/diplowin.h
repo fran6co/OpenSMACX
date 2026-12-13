@@ -119,7 +119,14 @@ class DiploWin : public GraphicWin, public SubInterface {
   uint32_t field_AAC_;  // 0xAAC
   uint32_t field_AB0_;  // 0xAB0
   int faction_id_;  // 0xAB4, the local party to the exchange
-  int32_t faction_id_with_;  // 0xAB8, the diplomacy counterpart used by offer/chat messages
+
+ public:
+  // The council and faction setters (0x4253F3, 0x558E31) write 0x73B790,
+  // the same counterpart that process_message compares at 0x53448F.
+  // RECOVERY_MEMBER: v1 DiploWin faction_id_with_ 0xAB8 0x004253F3
+  int32_t faction_id_with_;
+
+ private:
   uint32_t field_ABC_;  // 0xABC
   uint32_t field_AC0_;  // 0xAC0
   uint32_t field_AC4_;  // 0xAC4

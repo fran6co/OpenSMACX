@@ -458,7 +458,7 @@ extern int NetBusyCount;  // 0x0093F664, network exchanges currently in flight
 extern unsigned int NetDaemonProgressInterval;  // distinct 0x0093F668 dword
 extern unsigned int NetDaemonProgressLastTick;  // distinct 0x0093F66C dword
 extern int CommlinkPending;     // 0x007492CC
-extern int CommlinkFaction;     // 0x0073B790
+extern int NetDaemonWaitTicks;  // 0x0093A960, shared turn countdown
 
 // The wait-loop callees the daemon's lock and synch bodies poll through, so
 // those bodies can home here without dragging in the whole window stack.

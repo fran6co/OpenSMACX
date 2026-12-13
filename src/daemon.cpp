@@ -110,7 +110,6 @@ unsigned int NetDaemonProgressInterval;
 // 0x00534EC9 read/sample/write this word. No containing allocation is inferred.
 // RECOVERY_OBJECT: v2 0x0093F66C 0x0093F670 ?NetDaemonProgressLastTick@@3IA 0x00534E45
 unsigned int NetDaemonProgressLastTick;
-extern int NetDaemonWaitTicks;
 
 // send_game synchs replay records only when the recorder has bytes to send;
 // the counter and buffer are owned together by replaywin.cpp.
@@ -119,7 +118,6 @@ extern int NetDaemonWaitTicks;
 // (0x0052E370) sets it when a client leaves; a lock whose wait saw it comes
 // back with the "NOLOCK" popup instead of a lock.
 int NetPlayerDropped;  // 0x0093F65C
-int CommlinkFaction;   // 0x0073B790
 
 // The spock pair: synch (0x00532E00) raises 0x93F670 when it has something to
 // notify, check_spock sees it, arms 0x93F674 and calls help_spock
@@ -364,7 +362,7 @@ int DeletionList::convert(int veh_id, int new_owner) {
         }
     }
     if (original_id != veh_id) {
-// RECOVERY_LITERAL: v1 0x0068C120 0x0068C133 $SG62717 0x0052DDC0
+// RECOVERY_LITERAL: v1 0x0068C120 0x0068C133 $SG62716 0x0052DDC0
         log_say("DelConverted index", original_id, veh_id, 0);
     }
     return veh_id;
@@ -380,7 +378,7 @@ Purpose: Queue one vehicle deletion against its owner's deletion record.
 Status: Coverage transcription - unclaimed body
 */
 int DeletionList::add_deletion(int veh_id) {
-// RECOVERY_LITERAL: v1 0x0068C134 0x0068C145 $SG62722 0x0052DE70
+// RECOVERY_LITERAL: v1 0x0068C134 0x0068C145 $SG62721 0x0052DE70
     log_say("Deleting vehicle", veh_id, Vehs[veh_id].x, Vehs[veh_id].y);
 
     int slot = find_owner_slot(current_owner_);
@@ -1892,7 +1890,7 @@ int NetDaemon::lock(int target, int x, int y, int payload_18, int payload_1C, in
         if (veh_locked_ != 0) {
             return 1;
         }
-// RECOVERY_LITERAL: v1 0x0068C21C 0x0068C228 $SG63501 0x00530630
+// RECOVERY_LITERAL: v1 0x0068C21C 0x0068C228 $SG63500 0x00530630
         NetMsgPrimary.pop("MOVEPENDING", 0, 2, (const char *)0);
         return 1;
     }
@@ -2181,7 +2179,7 @@ void NetDaemon::unlock() {
     // 0x1BC8 and 0x1BCC are that entry's dword_[2], dword_[3], dword_[9] and
     // dword_[10]. Named through the declared member rather than a raw offset.
     if (IsMultiplayerNet != 0) {
-        // RECOVERY_LITERAL: v1 0x0068C2DC 0x0068C2F2 $SG63639 0x00530D00
+        // RECOVERY_LITERAL: v1 0x0068C2DC 0x0068C2F2 $SG63638 0x00530D00
         log_say("Client releasing lock", ConsoleGlobal.faction_id_, 0, 0);
         message_data(0x2212, 0, 0, 0, 0, 0);
         exec_pending_ = 0;
@@ -2196,8 +2194,8 @@ void NetDaemon::unlock() {
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x00530D50-0x00530E48"], "reason": "Recover the base-menu network guard through real Base records, shared turn state and NetDaemon lock-state members; original calls establish argument forwarding and log strings."}
 // Pinned arguments identify these NUL-terminated keys in the original;
 // the literal spans cover their text and terminators, not surrounding storage.
-// RECOVERY_LITERAL: v1 0x0068C2F4 0x0068C2FD $SG63647 0x00530D50
-// RECOVERY_LITERAL: v1 0x0068C300 0x0068C314 $SG63652 0x00530D50
+// RECOVERY_LITERAL: v1 0x0068C2F4 0x0068C2FD $SG63646 0x00530D50
+// RECOVERY_LITERAL: v1 0x0068C300 0x0068C314 $SG63651 0x00530D50
 int NetDaemon::lock_base(int base_id, int target, int payload_1C, int payload_20) {
     log_say("LockBase", FactionUpkeepActive, ConsoleControlTurnActive,
             BaseIDCurrentSelected);
@@ -2297,7 +2295,7 @@ void NetDaemon::unlock_base(int base_id) {
 // (2026-09-04).
 // Pinned arguments identify these NUL-terminated keys in the original;
 // the literal spans cover their text and terminators, not surrounding storage.
-// RECOVERY_LITERAL: v1 0x0068C340 0x0068C34C $SG63670 0x00531020
+// RECOVERY_LITERAL: v1 0x0068C340 0x0068C34C $SG63669 0x00531020
 int NetDaemon::lock_veh(int *veh_id, int target, int payload_1C,
                         int payload_20, int payload_18) {
     if (IsMultiplayerNet == 0) {
@@ -2623,7 +2621,7 @@ int NetDaemon::maybe_lock(int *veh_id, int flag, int payload_1C, int payload_20,
       ++move_requests_;
       // The image compares the count SIGNED here (`jle`), not unsigned.
       if (1 < move_requests_) {
-        // RECOVERY_LITERAL: v1 0x0068C474 0x0068C480 $SG63765 0x00531700
+        // RECOVERY_LITERAL: v1 0x0068C474 0x0068C480 $SG63764 0x00531700
         NetMsgPrimary.pop("MOVEPENDING", 0, 2, 0);
       }
     }
@@ -3262,12 +3260,12 @@ void __cdecl rebuild_base_bits() {
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00532C30 0x00532DA4 0x00532DC0 0x00532C47
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x00532C30 0x00532DC0 0x00532DF1 0x00532C41
-// RECOVERY_LITERAL: v1 0x0068C594 0x0068C5A5 $SG64226 0x00532C30
-// RECOVERY_LITERAL: v1 0x0068C5C8 0x0068C5DA $SG64232 0x00532C30
-// RECOVERY_LITERAL: v1 0x0068C584 0x0068C592 $SG64224 0x00532C30
-// RECOVERY_LITERAL: v1 0x0068C5A8 0x0068C5B7 $SG64228 0x00532C30
-// RECOVERY_LITERAL: v1 0x0068C5B8 0x0068C5C7 $SG64230 0x00532C30
-// RECOVERY_LITERAL: v1 0x0068C5DC 0x0068C5EB $SG64234 0x00532C30
+// RECOVERY_LITERAL: v1 0x0068C594 0x0068C5A5 $SG64225 0x00532C30
+// RECOVERY_LITERAL: v1 0x0068C5C8 0x0068C5DA $SG64231 0x00532C30
+// RECOVERY_LITERAL: v1 0x0068C584 0x0068C592 $SG64223 0x00532C30
+// RECOVERY_LITERAL: v1 0x0068C5A8 0x0068C5B7 $SG64227 0x00532C30
+// RECOVERY_LITERAL: v1 0x0068C5B8 0x0068C5C7 $SG64229 0x00532C30
+// RECOVERY_LITERAL: v1 0x0068C5DC 0x0068C5EB $SG64233 0x00532C30
 // ORIGINAL: 0x00532C30 ?synch_display@@YAXHHHH@Z 0x00532C30-0x00532DA2 FILE BYTE_EXACT
 // size      370 bytes
 // prototype 
@@ -4352,7 +4350,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
 
     // The masked file-transfer response band; 0x1501 bypasses interception.
     if ((type & 0xF00) == 0x500 && type != 0x1501
-        && (!CommlinkPending || CommlinkFaction != faction)) {
+        && (!CommlinkPending || DiploWindow.faction_id_with_ != faction)) {
         if (type == 0x1505) {
             return;
         }
@@ -5314,6 +5312,9 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         primary_state_.leading_words_[1] = 1;
         // fall through: 0x2F04 enters at 0x537d62
     case 0x2F04: {
+        // A case-local record keeps the opcode store before the flags
+        // argument at 0x00537EFB. Only the opcode is initialized.
+        MessageDataRecord notification;
         int lobby_slot = packet->faction_;
         if (packet->opcode_ & 0x2000) {
             int previous_faction;
@@ -5364,7 +5365,6 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         memcpy(&NetWinLobbyRows.rows_[lobby_slot], message + 0x10, sizeof(NetWinLobbyRow));
         if (primary_state_.leading_words_[0] != 0) {
             if (NetWinSessionData.fields_.mode_ == 2 || NetWinSessionData.fields_.mode_ == 3) {
-                MessageDataRecord notification;
                 notification.opcode_ = 0x0F0E;
                 NetDaemonNet.Net::send(&notification, sizeof(notification),
                                        process_slots_[lobby_slot].pid_, 1);
@@ -5570,7 +5570,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
             message_data(0x1504, sender, 0, 0, 0, 0);
             break;
         }
-        if (CommlinkPending && sender == CommlinkFaction && !DiploWindow.is_visible()) {
+        if (CommlinkPending && sender == DiploWindow.faction_id_with_ && !DiploWindow.is_visible()) {
             message_data(0x1502, sender, 0, 0, 0, 0);
             CommlinkPending = 1;
             diplo(ConsoleGlobal.faction_id_, sender);
@@ -5634,7 +5634,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
 
     case 0x1502:
         log_say("Received OPEN ACKNOWLEDGE", packet->faction_, 0, 0);
-        if (CommlinkPending && packet->faction_ != CommlinkFaction) {
+        if (CommlinkPending && packet->faction_ != DiploWindow.faction_id_with_) {
             message_data(0x1505, packet->faction_, 0, 0, 0, 0);
             break;
         }

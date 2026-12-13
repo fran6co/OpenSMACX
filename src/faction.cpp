@@ -4588,7 +4588,7 @@ void __cdecl commlink_attempt(int target_faction) {
     if (IsMultiplayerNet) {
         if ((uint8_t)target_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_) {
             CommlinkPending = 1;
-            CommlinkFaction = target_faction;
+            DiploWindow.faction_id_with_ = target_faction;
             message_data(0x1501, target_faction, local_faction, target_faction, 0, 0);
             GenderDefault = Players[target_faction].is_leader_female;
             PluralityDefault = 0;
@@ -4984,7 +4984,7 @@ void __cdecl demands_withdrawal(int faction_id, int faction_id_with) {
     }
 }
 // ORIGINAL: 0x005589E0 ?commlink_attempter@@YAHHH@Z 0x005589E0-0x00558C55 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence":["Pinned native instructions at 0x005589E0..0x00558C55: vendetta parser fields, key-state route, network waiting mask, CommlinkPending/CommlinkFaction selection and final channel-2 latch.","source:src/netdaemon.h CommlinkFaction/CommlinkPending and NetDaemonNet.lock_state_[2].payload_.flags; source:src/diplowin.h DiploWindow."],"reason":"Recover the complete commlink response gate in faction.cpp through typed player, daemon, console and DiploWindow owners; keep selected-faction reloads after parser callbacks and preserve the original seed history."}
+// RECOVERY_BINDING: v1 {"evidence":["Pinned native instructions at 0x005589E0..0x00558C55: vendetta parser fields, key-state route, network waiting mask, CommlinkPending and DiploWindow.faction_id_with_ selection and final channel-2 latch.","source:src/netdaemon.h CommlinkPending and NetDaemonNet.lock_state_[2].payload_.flags; source:src/diplowin.h DiploWindow.faction_id_with_ at +0xAB8."],"reason":"Recover the complete commlink response gate in faction.cpp through typed player, daemon, console and DiploWindow owners; keep selected-faction reloads after parser callbacks and preserve the original seed history."}
 // TRIED: straightforward translation matches from instr #3 on (prologue push/frame-pointer order); did not chase further given the three parse_says(chan, ptr, -1, -1) call sites and the shared 9bbfec/9bbff0 globals already reproduce the control flow.
 int __cdecl commlink_attempter(int faction_id, int contact_flags) {
     PopupDialogFactionID = contact_flags;
@@ -5022,15 +5022,15 @@ int __cdecl commlink_attempter(int faction_id, int contact_flags) {
     }
 
     if (CommlinkPending != 0) {
-        GenderDefault = Players[CommlinkFaction].is_leader_female;
+        GenderDefault = Players[DiploWindow.faction_id_with_].is_leader_female;
         PluralityDefault = 0;
-        parse_says(0, Players[CommlinkFaction].title_leader, -1, -1);
-        GenderDefault = Players[CommlinkFaction].is_leader_female;
+        parse_says(0, Players[DiploWindow.faction_id_with_].title_leader, -1, -1);
+        GenderDefault = Players[DiploWindow.faction_id_with_].is_leader_female;
         PluralityDefault = 0;
-        parse_says(1, Players[CommlinkFaction].name_leader, -1, -1);
+        parse_says(1, Players[DiploWindow.faction_id_with_].name_leader, -1, -1);
         const int response = X_pop("DIPLOALREADY", NULL);
         if (response == 0) return 1;
-        message_data(0x1505, CommlinkFaction, 0, 0, 0, 0);
+        message_data(0x1505, DiploWindow.faction_id_with_, 0, 0, 0, 0);
         DiploWindow.close();
         if (response > 1) return 1;
     }

@@ -93,6 +93,7 @@ static char EraseLandmarkDeniedKey[] = "LANDMARKNO";
 #include "lock.h"  // map_tile_bytes() - editor_clear_vehicles rewrites its records
 #include "log.h"  // log_say - the chat / message handlers report through it
 #include "netdaemon.h"  // synch_veh - the turn handlers resync vehicles
+#include "diplowin.h"
 
 #include "netmsg.h"  // NetMsgPrimary - the editor's ALREADYDONE/PROTECT* pops
 #include "tutwin.h"  // TutorialWindow - survey2 raises the map tutorial on it
@@ -3520,7 +3521,7 @@ void Console::move_cursor(int direction) {
 // ORIGINAL: 0x00514990 ?quit_game@Console@@QAEXXZ 0x00514990-0x00514B2C BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/00514990.cpp: original identity and complete spans", "source:src/console.h: Console owner declarations and layout", "source:src/console.cpp: coupled navigation, selection and lifecycle caller relationships"], "reason": "The original Console operation is expressed by the corresponding real Console owner definition, using its recovered members and source-owned callees rather than the retained seed scaffold."}
 void Console::quit_game() {
-// RECOVERY_LITERAL: v1 0x0068A7E4 0x0068A7EF $SG63667 0x00514990
+// RECOVERY_LITERAL: v1 0x0068A7E4 0x0068A7EF $SG64213 0x00514990
     if (!X_pop((IsMultiplayerNet || IsMultiplayerPBEM) &&
                bit_count(GameDataStateStorage.fields_.lock_masks_.human_mask_) > 1
                    ? ConsoleReallyWimpOut : "REALLYQUIT", nullptr)) return;
@@ -3533,7 +3534,7 @@ void Console::quit_game() {
     if ((GameDataStateStorage.fields_.game_rules_ & 0x400) && !IsMultiplayerPBEM) auto_save();
     net_hang_up_if_net();
     ExitTurnLoop = 1;
-// RECOVERY_LITERAL: v1 0x0068A7F0 0x0068A818 $SG63671 0x00514990
+// RECOVERY_LITERAL: v1 0x0068A7F0 0x0068A818 $SG64217 0x00514990
     log_say("Quit***********************************", 0, 0, 0);
 }
 
@@ -3555,8 +3556,8 @@ void Console::retire_game() { // 0x00514B30
         (IsMultiplayerNet || IsMultiplayerPBEM) &&
         bit_count(GameDataStateStorage.fields_.lock_masks_.human_mask_ > 1) != 0;
     const char *const prompt = multiple_players ? retire_wimpout :
-// RECOVERY_LITERAL: v1 0x0068A828 0x0068A836 $SG63681 0x00514B30
-// RECOVERY_LITERAL: v1 0x0068A838 0x0068A845 $SG63682 0x00514B30
+// RECOVERY_LITERAL: v1 0x0068A828 0x0068A836 $SG64227 0x00514B30
+// RECOVERY_LITERAL: v1 0x0068A838 0x0068A845 $SG64228 0x00514B30
         (GameDataStateStorage.fields_.game_rules_ & RULES_IRONMAN) ? "REALLYRETIRE2" : "REALLYRETIRE";
     if (!X_pop(prompt, nullptr)) {
         return;
@@ -3588,7 +3589,7 @@ void Console::retire_game() { // 0x00514B30
     }
     GameRestartQueued = !closed_network;
     ExitTurnLoop = 1;
-// RECOVERY_LITERAL: v1 0x0068A848 0x0068A86C $SG63690 0x00514B30
+// RECOVERY_LITERAL: v1 0x0068A848 0x0068A86C $SG64236 0x00514B30
     log_say("Retire*****************************", 0, 0, 0);
 }
 
@@ -4337,7 +4338,7 @@ void Console::chat(int target_faction) {
             if (target_faction > 0) {
                 if (faction != target_faction) continue;
             } else if (CommlinkPending) {
-                if (faction != CommlinkFaction) continue;
+                if (faction != DiploWindow.faction_id_with_) continue;
             } else if (!TurnRedrawPending &&
                        !(network.field_1BD0_ & bit)) {
                 continue;
@@ -4581,7 +4582,7 @@ void Console::erase_landmark(int x_coord, int y_coord) {
 
     const int landmark_id = find_landmark(x_coord, y_coord, 1);
     if (landmark_id < 0) {
-// RECOVERY_LITERAL: v1 0x0068A994 0x0068A9A1 $SG63968 0x00516490
+// RECOVERY_LITERAL: v1 0x0068A994 0x0068A9A1 $SG64514 0x00516490
         NetMsgPrimary.pop("LANDMARKNONE", 5000, 0, nullptr);
         return;
     }
@@ -4592,7 +4593,7 @@ void Console::erase_landmark(int x_coord, int y_coord) {
     }
 
     parse_says(0, MapLandmark[landmark_id].name, -1, -1);
-// RECOVERY_LITERAL: v1 0x0068A9B0 0x0068A9BD $SG63971 0x00516490
+// RECOVERY_LITERAL: v1 0x0068A9B0 0x0068A9BD $SG64517 0x00516490
     if (X_pop("LANDMARKKILL", nullptr) == 0) {
         return;
     }
@@ -4995,25 +4996,25 @@ void Console::use_time_bonus() {
     if (!IsMultiplayerNet) return;
     if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10) &&
         GameDataStateStorage.fields_.net_turn_faction_ != ConsoleGlobal.faction_id_) {
-// RECOVERY_LITERAL: v1 0x0068AA48 0x0068AA50 $SG64099 0x00517060
+// RECOVERY_LITERAL: v1 0x0068AA48 0x0068AA50 $SG64645 0x00517060
         NetMsgPrimary.pop("SIMULNO", 5000, 0, nullptr);
         return;
     }
     const int faction = ConsoleGlobal.faction_id_;
     if (PlayersData[faction].time_bonus_count <= 0) {
         parse_num(0, TimeControl[selection].refresh);
-// RECOVERY_LITERAL: v1 0x0068AA50 0x0068AA5E $SG64102 0x00517060
+// RECOVERY_LITERAL: v1 0x0068AA50 0x0068AA5E $SG64648 0x00517060
         NetMsgPrimary.pop("NOTIMEBONUSES", 5000, 0, nullptr);
         return;
     }
     if (GameDataStateStorage.fields_.game_state_ & 0x800) {
-// RECOVERY_LITERAL: v1 0x0068AA60 0x0068AA6D $SG64104 0x00517060
+// RECOVERY_LITERAL: v1 0x0068AA60 0x0068AA6D $SG64650 0x00517060
         NetMsgPrimary.pop("NOBONUSATEND", 5000, 0, nullptr);
         return;
     }
     if ((GameDataStateStorage.fields_.game_state_ & 2) &&
         ((1u << faction_id_) & NetDaemonNet.primary_state_.trailing_words_[6])) {
-// RECOVERY_LITERAL: v1 0x0068AA70 0x0068AA7C $SG64106 0x00517060
+// RECOVERY_LITERAL: v1 0x0068AA70 0x0068AA7C $SG64652 0x00517060
         NetMsgPrimary.pop("NOBONUSDONE", 5000, 0, nullptr);
         return;
     }
@@ -6641,7 +6642,7 @@ void Console::menu_proc(int command) {
                 return;
             }
         }
-// RECOVERY_LITERAL: v1 0x0068AD54 0x0068AD5F $SG64881 0x0051BC70
+// RECOVERY_LITERAL: v1 0x0068AD54 0x0068AD5F $SG65427 0x0051BC70
         log_say_hex("Menu Event", command, 0, 0);
     }
 
@@ -6710,7 +6711,7 @@ void Console::menu_proc(int command) {
         if (edit_lock() == 0) {
             set_move(0);
         } else {
-// RECOVERY_LITERAL: v1 0x0068AD70 0x0068AD7A $SG64925 0x0051BC70
+// RECOVERY_LITERAL: v1 0x0068AD70 0x0068AD7A $SG65471 0x0051BC70
             NetMsgPrimary.pop("PROTECTED", 5000, 0, nullptr);
         }
         break;
@@ -6788,7 +6789,7 @@ void Console::menu_proc(int command) {
     case 0x313:
         // Separate "PROTECTED" literal from case 0x200's (0x68AD7C vs 0x68AD70).
         if (edit_lock() != 0) {
-// RECOVERY_LITERAL: v1 0x0068AD7C 0x0068AD86 $SG64972 0x0051BC70
+// RECOVERY_LITERAL: v1 0x0068AD7C 0x0068AD86 $SG65518 0x0051BC70
             NetMsgPrimary.pop("PROTECTED", 5000, 0, nullptr);
         } else {
             activate(ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_],
@@ -6839,7 +6840,7 @@ void Console::menu_proc(int command) {
     case 0x724: TutorialWindow.set_tour_stage(7); TutorialWindow.tour(); break;
     case 0x725: TutorialWindow.set_tour_stage(6); TutorialWindow.tour(); break;
     case 0x800: chat(0); break;
-// RECOVERY_LITERAL: v1 0x0068AD60 0x0068AD6E $SG65013 0x0051BC70
+// RECOVERY_LITERAL: v1 0x0068AD60 0x0068AD6E $SG65559 0x0051BC70
     case 0x801: X_pop("VOICEOVERDATA", &pop_wait); break;
     case 0x802: MultiWindow.on_button_clicked(2); break;
     case 0x803: custom_my_faction(); break;

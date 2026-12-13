@@ -80,9 +80,6 @@ MultiWin MultiWindow;  // 0x007FD648
 Wave g_MULTIWIN_WAVE;  // 0x007FFF00
 
 
-// Existing source-owned storage, defined in daemon.cpp/game.cpp. The
-// original body reads the wait accumulator and turn-control word directly.
-extern int NetDaemonWaitTicks;
 extern int NetLocalTurnDone;
 extern int MultiWinState7FFF78;
 extern uint32_t MultiWinState7FFF7C;
@@ -297,7 +294,7 @@ void MultiWin::on_right_click(int x, int y) {
         parse_says(1, Players[faction].name_leader, -1, -1);
         parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
         parse_says(2, Players[faction].noun_faction, -1, -1);
-        // RECOVERY_LITERAL: v1 0x0068677C 0x00686787 $SG58419 0x00478150
+        // RECOVERY_LITERAL: v1 0x0068677C 0x00686787 $SG58418 0x00478150
         NetMsgPrimary.pop("ELIMINATED", 5000, 0, 0);
         return;
     }
