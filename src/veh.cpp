@@ -2236,7 +2236,7 @@ enum DesignCategory {
 };
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00581260 0x00583C90 0x00583CAC 0x00581628
-// ORIGINAL: 0x00581260 ?consider_designs@@YAXH@Z 0x00581260-0x00583C8F
+// ORIGINAL: 0x00581260 ?consider_designs@@YAXH@Z 0x00581260-0x00583C8F BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason":"Recover the complete AI prototype-selection operation through typed faction, rules, prototype and proposal owners, with the original signed faction argument and shared armor-scale lifetime across the strategy routes.","evidence":["Pinned original 0x00581260-0x00583C8F; native dispatch plans 0/4,1,2,6 and skipped 3/5; native negative-armor sentinel gate.","Independent full-owner and proposal-budget reviews; retained mechanical seed TRIED records its unverified shared-push argument history."]}
 // TRIED: mechanical register/stack-slot goto transliteration (304 labels, one 7-case switch off 0x0094A37D, 6375-line body): compiles, MISMATCH sim 0.80 on /O2 /Oy- framed. Cross-branch shared-push args (26 pushes never traced to a specific call by the linear model) are a known soft spot - values landed but not re-verified by hand past the two spots that broke arg *counts* outright.
 // kind      game
@@ -2369,10 +2369,16 @@ void __cdecl consider_designs(int faction_id) {
                         armor = (reactor == 1) ? 2 : 1;
                         int offense = Weapon[new_weapon].offense_rating;
                         int limit = armor * reactor_power * 4 / offense;
-                        if (limit < 2 || offense < 2) {
+                        if (limit >= 2) {
+                            if (offense >= 2) {
+                                if (limit > offense) {
+                                    limit = offense;
+                                }
+                            } else {
+                                limit = 2;
+                            }
+                        } else {
                             limit = 2;
-                        } else if (limit > offense) {
-                            limit = offense;
                         }
                         if (Armor[new_armor].defense_rating <= limit) {
                             proto_armor = new_armor;
@@ -2386,10 +2392,16 @@ void __cdecl consider_designs(int faction_id) {
                     const int combat_weapon = VehPrototypes[faction_id * MaxVehProtoFactionNum + i].weapon_id;
                     int offense = Weapon[combat_weapon].offense_rating;
                     int limit = armor * reactor_power * 4 / offense;
-                    if (limit < 2 || offense < 2) {
+                    if (limit >= 2) {
+                        if (offense >= 2) {
+                            if (limit <= offense) {
+                                offense = limit;
+                            }
+                        } else {
+                            offense = 2;
+                        }
+                    } else {
                         offense = 2;
-                    } else if (limit <= offense) {
-                        offense = limit;
                     }
                     if (Armor[new_armor].defense_rating <= offense) {
                         propose_proto(faction_id, VehPrototypes[faction_id * MaxVehProtoFactionNum + i].chassis_id, combat_weapon, new_armor,
@@ -2511,17 +2523,16 @@ void __cdecl consider_designs(int faction_id) {
         cost++;
         // Mac 0x10F5D8..0x10F648 continues only after accepting a new weapon.
         // VC6 evaluates the current cost first (0x581BB3), then the candidate.
-        bool more;
+        BOOL more;
         do {
             more = false;
             next = weapon_budget(faction_id, cost, 0);
-            if (next != choice) {
-                more = proto_cost(chassis, next, land_armor, ability, reactor)
-                    <= proto_cost(chassis, choice, land_armor, ability, reactor);
-                if (more) {
-                    choice = next;
-                    cost++;
-                }
+            if (next != choice
+                && proto_cost(chassis, next, land_armor, ability, reactor)
+                   <= proto_cost(chassis, choice, land_armor, ability, reactor)) {
+                choice = next;
+                cost++;
+                more = true;
             }
         } while (more);
         if (Armor[land_armor].defense_rating > 1 || DesignConsiderOverride) {
@@ -2698,9 +2709,10 @@ void __cdecl consider_designs(int faction_id) {
         // `mov [ebp-0x24], esi` with budget's zero) and enters that loop
         // without an init.
         round = 0;
+        const int &power = PlayersData[faction_id].ai_power;
         do {
             budget++;
-        } while ((budget + 1) * 2 / reactor_power <= PlayersData[faction_id].ai_power + reactor * 2
+        } while ((budget + 1) * 2 / reactor_power <= power + reactor * 2
                  + PlayersData[faction_id].ai_fight + 3);
         if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id)) {
             budget = 99;
@@ -2716,7 +2728,7 @@ void __cdecl consider_designs(int faction_id) {
             int better_armor = armor_budget(faction_id, step_armor);
             if (Armor[better_armor].defense_rating <= Armor[armor].defense_rating
                 || proto_cost(chassis, weapon, better_armor, ability, reactor)
-                   > PlayersData[faction_id].ai_power + PlayersData[faction_id].ai_fight
+                   > power + PlayersData[faction_id].ai_fight
                      + reactor + 3) {
                 break;
             }
@@ -2728,7 +2740,7 @@ void __cdecl consider_designs(int faction_id) {
         }
         if (GameDataStateStorage.fields_.council_resolution_count_[8]
             > GameDataStateStorage.fields_.council_resolution_count_[9]
-            && PlayersData[faction_id].ai_power + PlayersData[faction_id].ai_fight > 0
+            && power + PlayersData[faction_id].ai_fight > 0
             && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id))) {
             add_abil(&ability, ABL_NERVE_GAS, faction_id);
         }
