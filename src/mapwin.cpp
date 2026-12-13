@@ -1822,12 +1822,8 @@ void MapWin::on_resize(int, int) {
 // ORIGINAL: 0x0046A550 ?draw_map@MapWin@@QAEXH@Z 0x0046A550-0x0046AD51
 // RECOVERY_BINDING: v1 {"evidence": ["Original46A550..46AD51 and caller46B1D0; retired seed git:5605e9af:src/unrecovered/0046a550.cpp records this identity and exact span.", "Original46AC00..46ACCD establishes independent rectangle snapshots;46A940..46A95D translates four shared Vert values;46AD18/46AD42 dispatch through Win slots17/63.", "Original46A58D..46A5A7 snapshots old origin only for an existing incremental image; calculate_dimensions owns initialization on full rendering."], "reason": "MapWin owns this unadjusted-this map-scrolling controller; direct callers and its tile/damage members identify the owner. The original independently saves each tile region around two clipped generations, unlike the retained transcription seed."}
 // TRIED (retired seed git:5605e9af:src/unrecovered/0046a550.cpp): prologue diverges at #6 (orig 'push edi' before 'xor edi,edi', rebuilt reorders them) regardless of where the vbase/mapBuf virtual-base pointer is computed (top of function vs. first use) or where 'int edi' is declared/initialised; body is otherwise a full instruction-level transcription (goto per original jcc, register-named locals, stack slots as vXX locals) reaching 319/702 common mnemonics.
-// WORKAROUND(decl): the ten named locals tagged in the body (columns x4,
-// rows x2, left x2, right, bottom) each compile to the same code; together
-// they give the function the local-symbol count its register choices need
-// (fe 206 -> 200; BACKEND 106.32). The count is position-free (10-16 dead
-// locals at the end give the same); which locals the original named is
-// unknown.
+// WORKAROUND(decl): named dimensions and wrap results affect VC6's
+// register choices. The two damage rectangles share the scratch RECT.
 void MapWin::draw_map(int draw_type) {
     // Original46A563..46A57A zeroes [ebp-0x60] (vertical) before [ebp-0x40]
     // (horizontal): vertical_pixels is declared first.
@@ -1888,8 +1884,7 @@ void MapWin::draw_map(int draw_type) {
                 }
             } else {
                 const int columns = even_row_columns_ + odd_row_columns_;  // WORKAROUND(decl): named local, see above
-                const int delta = old_x - view_origin_x_;  // WORKAROUND(decl): named, 157 -> 151 (register ties)
-                if (delta > columns) {
+                if (old_x - view_origin_x_ > columns) {
                     rect.left = even_row_columns_ + odd_row_columns_ + old_x - 1;
                     rect.right = MapLongitudeBounds - old_x + view_origin_x_ + rect.left;
                     rect.top = view_origin_y_;
@@ -1899,8 +1894,7 @@ void MapWin::draw_map(int draw_type) {
                     rect.top = view_origin_y_;
                 }
             }
-            const int rows = rows_below_ + rows_above_;  // WORKAROUND(decl): named local, see above
-            rect.bottom = rows + rect.top;
+            rect.bottom = rows_below_ + rows_above_ + rect.top;
             // Mac twin (draw_map__6MapWinFi 0x1476F0..0x147890): each arm
             // writes the rect's x pair, then the y pair, then both x are
             // wrapped through the rect and the rect is copied to the damage.
@@ -1932,32 +1926,31 @@ void MapWin::draw_map(int draw_type) {
             vertical_damage_.right = 0;
             vertical_damage_.bottom = 0;
         } else {
-            // gt2 r105: the image computes columns and right inside each arm
-            // (0x46A738..0x46A758 and 0x46A75E..0x46A774, with different load
-            // orders) and computes bottom after them. Identical x-pair tails are
-            // tail-merged by VC6 into one copy at the join, so each arm ends
-            // with its own bottom.
-            // WORKAROUND(decl): an extra local symbol flips register ties here
-            // (157 -> 151; any unused const local does it).
+            // The two directions compute their own top and right. The
+            // bottom stays in EDX through both wraps (0x46A77D..0x46A7AC).
+            int bottom;
             if (old_y < view_origin_y_) {
-                const int rows = rows_below_ + rows_above_;  // WORKAROUND(decl): named local, see above
-                rect.top = rows + old_y - 1;
-                // WORKAROUND(volatile): register stand-in (sg r4). The image loads odd_row_columns_
-                // into its own register in this arm (0x46A748 `mov ebx,[+0x1DDCC]; add eax,ebx`);
-                // ours folded it into the add. 151 -> 131 (rung 5 unchanged: old_y's reload at
-                // 0x46A750 is still missing).
-                const int columns = even_row_columns_ + *(volatile int *)&odd_row_columns_;  // WORKAROUND(decl): named local, see above
-                rect.right = columns + view_origin_x_;
+                const int rows = rows_below_ + rows_above_;
+                const int top = rows + old_y - 1;
                 rect.left = view_origin_x_;
-                rect.bottom = rect.top - old_y + view_origin_y_;
+                // WORKAROUND(volatile): the columns are read separately
+                // into EAX and EBX at 0x46A738 and 0x46A748.
+                const volatile MapWin *window = this;
+                const int columns = window->even_row_columns_ + window->odd_row_columns_;
+                rect.right = columns + view_origin_x_;
+                rect.top = top;
+                // WORKAROUND(volatile): reload old_y from [ebp-4] after
+                // using EBX for the odd column count (0x46A750).
+                bottom = top - static_cast<const volatile int &>(old_y);
+                bottom += view_origin_y_;
             } else {
-                const int columns = even_row_columns_ + odd_row_columns_;  // WORKAROUND(decl): named local, see above
+                const int columns = even_row_columns_ + odd_row_columns_;
+                rect.left = view_origin_x_;
                 rect.right = columns + view_origin_x_;
                 rect.top = view_origin_y_;
-                rect.left = view_origin_x_;
-                const int bottom = rect.top - view_origin_y_ + old_y;  // WORKAROUND(decl): named local, see above
-                rect.bottom = bottom;
+                bottom = rect.top - view_origin_y_ + old_y;
             }
+            rect.bottom = bottom;
             // gt r105: the image wraps rect.right in place (0x46A7A0..0x46A7AC,
             // `add eax,edi` / `sub eax,edi` into the input's register) and
             // spills rect.top ([ebp-0x4c]) instead. A named `right` result is a
