@@ -4,6 +4,7 @@ Fast evaluator: raw-compile one unit (optionally from ALT source text), disassem
 COMDAT and the image span, and diff them with relocations masked.
 Summary line: 'FE <addr> <sym> exact=<bool> diff=<n> img=<n> ours=<n> ratio=<r>' (and 'WIN n n' with --win).
 --batch: read ALT source paths from stdin, one per line; print one 'B <win...> <diff> <exact>' line each.
+Failures print 'B FAIL'. With --batch-errors the first diagnostic follows on the same line.
 By default (FE_SLIM=0 turns it off) --batch, and every caller that passes compile_unit the function it evaluates, compiles a reduced
 copy of the unit when slim.py has shown it gives that function identical code; see slim.py.
 This is a screen only: confirm with `recover measure` and bank with `recover record`."""
@@ -350,19 +351,23 @@ def show(res,all_=False,ctx=1):
 def main():
     ap=argparse.ArgumentParser(); ap.add_argument('unit'); ap.add_argument('addr'); ap.add_argument('--src'); ap.add_argument('--all',action='store_true')
     ap.add_argument('--ctx',type=int,default=1); ap.add_argument('--pfx',default=PFX); ap.add_argument('--quiet',action='store_true'); ap.add_argument('--win',default=''); ap.add_argument('--batch',action='store_true')
+    ap.add_argument('--batch-errors',action='store_true')
     a=ap.parse_args()
     unit=a.unit if a.unit.startswith('src/') else 'src/'+a.unit
     addrs=[int(x,16) for x in a.addr.split(',')]
     wins=[tuple(int(x,16) for x in w.split('-')) for w in a.win.split(',')] if a.win else []
     if a.batch:
+        def fail(reason):
+            detail=str(reason or 'no diagnostic').splitlines()[0] if a.batch_errors else ''
+            print(('B FAIL '+detail).rstrip(),flush=True)
         seen=set()
         for line in sys.stdin:
             path=line.strip()
             if not path: continue
             c,err=compile_unit(unit,path,a.pfx,addrs[0],batch_seen=seen)
-            if c is None: print('B FAIL',flush=True); continue
+            if c is None: fail(err); continue
             r=evaluate(c,open(path,encoding='latin-1').read(),addrs[0],wins)
-            if 'error' in r: print('B FAIL',flush=True); continue
+            if 'error' in r: fail(r['error']); continue
             print('B',' '.join(str(x) for x in r['win']),r['diff'],r['exact'],flush=True)
         return
     srcpath=os.path.abspath(a.src) if a.src else R+'/'+unit

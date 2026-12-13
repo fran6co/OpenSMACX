@@ -9,23 +9,40 @@ def run_deck(unit,addr,deck,jobs=int(os.environ.get('FE_JOBS','14')),win=None):
     """deck: list of (key, source_text). Returns list of (win, diff, exact, key) sorted best first."""
     d=R+'/build/recovery/fe/perm'; os.makedirs(d,exist_ok=True)
     def lane(k):
-        cmd=['uv','run','python',S+'/fe.py',unit,addr,'--batch','--pfx',str(int(os.environ.get('FE_PFX_BASE','21'))+k)]
+        cmd=['uv','run','python',S+'/fe.py',unit,addr,'--batch','--batch-errors','--pfx',str(int(os.environ.get('FE_PFX_BASE','21'))+k)]
         if win: cmd+=['--win',win]
         p=subprocess.Popen(cmd,cwd=R,stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True)
         out=[]
+        failures=[]
         for i in range(k,len(deck),jobs):
             key,text=deck[i]; path='%s/l%d.cpp'%(d,int(os.environ.get('FE_PFX_BASE','21'))+k)  # per compiler prefix: concurrent decks never share a file
             open(path,'w',encoding='latin-1').write(text)
             p.stdin.write(path+'\n'); p.stdin.flush()
-            o=p.stdout.readline().split()
-            if len(o)<3 or o[1]=='FAIL': out.append(((9999,),9999,False,key)); continue
+            line=p.stdout.readline().strip()
+            o=line.split()
+            if len(o)<3 or o[1]=='FAIL':
+                failures.append((i,line.removeprefix('B FAIL').strip() or 'missing evaluator response'))
+                out.append(((9999,),9999,False,key))
+                continue
             ex=o[-1]=='True'; dd=int(o[-2]); w=tuple(int(x) for x in o[1:-2]) or (0,)
             out.append((w,dd,ex,key))
         p.stdin.close(); p.wait()
-        return out
+        return out,failures
     res=[]
+    failures=[]
     with ThreadPoolExecutor(jobs) as ex:
-        for o in ex.map(lane,range(jobs)): res+=o
+        for rows,errors in ex.map(lane,range(jobs)):
+            res.extend(rows)
+            failures.extend(errors)
+    if failures:
+        print(f'{unit} {addr} could not evaluate {len(failures)} of {len(deck)} variants',file=sys.stderr)
+        seen=set()
+        for i,reason in sorted(failures):
+            diagnostic=re.sub(r'^.*?\(\d+\) : ', '', reason)
+            if diagnostic in seen: continue
+            print(f'  {deck[i][0]!r}  {reason}',file=sys.stderr)
+            seen.add(diagnostic)
+            if len(seen)==3: break
     res.sort(key=lambda r:(r[0],r[1]))
     return res
 if __name__=='__main__':
@@ -50,5 +67,7 @@ if __name__=='__main__':
     print('tried',len(res))
     for w,dd,ex_,key in res[:a.top]: print(w,dd,ex_,key)
     if a.apply is not None:
+        if res[a.apply][:2]==((9999,),9999):
+            ap.error('cannot apply a variant that failed evaluation')
         key=res[a.apply][3]; text=dict(deck)[key]
         open(R+'/'+unit,'w',encoding='latin-1').write(text); print('applied',key)
