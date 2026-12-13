@@ -40,7 +40,6 @@
 #include "infowin.h"
 #include "win.h"
 #include "graphicwin.h"
-#include "rectangle_operations.h"
 #include "mapwin.h"  // MainInterfaceGlobal
 #include "alpha.h"
 #include "basewin.h"
@@ -714,17 +713,24 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
             MainInterfaceGlobal.set_text_color(TextColourTable[18], TextColourTable[19], 1, 1);
             if (alt < 0) {
                 StringTemp[0] = '\0';
+                // The three depth cases load the label offset into EAX
+                // and share the push and lookup at 0x4B721E.
+                LPSTR label;
                 switch (alt) {
                 case -1:
-                    strcat(StringTemp, label_get(0x564 / 4));
+                    label = Labels.strings_ptr[0x564 / 4];
                     break;
                 case -2:
-                    strcat(StringTemp, label_get(0x304 / 4));
+                    label = Labels.strings_ptr[0x304 / 4];
                     break;
                 case -3:
-                    strcat(StringTemp, label_get(0x568 / 4));
+                    label = Labels.strings_ptr[0x568 / 4];
                     break;
+                default:
+                    goto ocean_width_line;
                 }
+                strcat(StringTemp, StringTable.get(label));
+            ocean_width_line:
                 int ocean_width = MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
                 if (max_width <= ocean_width) max_width = ocean_width;
                 line_y += row_pitch;
@@ -772,7 +778,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
             int rocky = map_loc(x, y)->val3 >> 6;
             if (alt >= 0) {
                 StringTemp[0] = '\0';
-                strcat(StringTemp, label_get(0x164 / 4 + rocky));
+                strcat(StringTemp, StringTable.get(Labels.strings_ptr[0x164 / 4 + rocky]));
                 space();
                 strcat(StringTemp, "&");
                 space();
@@ -793,7 +799,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                 }
                 if ((map_loc(x, y)->visible[0] & 0x80000004) == BIT2_JUNGLE
                     && (map_loc(x, y)->climate & ~0x1F) >= ALT_BIT_SHORE_LINE) {
-                    strcat(StringTemp, table_text(Natural[2].name_short));
+                    strcat(StringTemp, StringTable.get(Natural[2].name_short));
                 }
                 if ((map_loc(x, y)->visible[0] & 0x80000008) == BIT2_URANIUM) {
                     strcat(StringTemp, StringTable.get(Natural[3].name_short));
@@ -999,22 +1005,25 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
         MainInterfaceGlobal.flat_button(10).show(0);
     }
     int item_x = area.left;
-    // The stack row's top reuses the second argument at [ebp+0xc]
-    // (stored at 0x4B82EB and read in the vehicle loop at 0x4B84CC).
-    int &item_y = a2;
-    item_y = area.top;
-    max_width = item_x + item_width;
-    // The unexpanded right edge is stored at 0x4B82C0 and reloaded
-    // at 0x4B82C6. Both draws use the original item coordinates.
-    set_rectangle_dimensions(&area, item_x, item_y, item_width, row);
-    expand_rect(&area, 2, 2);
+    int item_y = area.top;
+    area.right = item_x + item_width;
+    max_width = area.right;
+    area.bottom = item_y + row;
+    area.left -= 2;
+    area.right += 2;
+    area.top -= 2;
+    // The vehicle loop saves the original top in the second argument
+    // slot (0x4B82EB) before base_draw decrements EDI (0x4B833C).
+    int &vehicle_y = a2;
+    vehicle_y = item_y;
+    area.bottom += 2;
     MainInterfaceGlobal.set_clip(&area);
     int drawn = 0;
     expand_rect(&area, -2, -2);
     if (base_id >= 0) {
         drawn = 1;
-        base_draw(&MainInterfaceGlobal, base_id, item_x + 11, item_y - 1, -8, 0x40);
-        base_draw(&MainInterfaceGlobal, base_id, item_x, item_y - 1, 0, 0x1800);
+        base_draw(&MainInterfaceGlobal, base_id, item_x + 11, --item_y, -8, 0x40);
+        base_draw(&MainInterfaceGlobal, base_id, item_x, item_y, 0, 0x1800);
         RECT spot_rect = area;
         spot_rect.right += 5;
         spot_.add(base_id, 11, &spot_rect);
@@ -1040,8 +1049,8 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
         expand_rect(&area, 2, 2);
         MainInterfaceGlobal.set_clip(&area);
         expand_rect(&area, -2, -2);
-        veh_draw(&MainInterfaceGlobal, v, item_x + 11, item_y - 1, -8, 0x400, 0);
-        veh_draw(&MainInterfaceGlobal, v, item_x, item_y - 1, 0, 0x1800, 0);
+        veh_draw(&MainInterfaceGlobal, v, item_x + 11, vehicle_y - 1, -8, 0x400, 0);
+        veh_draw(&MainInterfaceGlobal, v, item_x, vehicle_y - 1, 0, 0x1800, 0);
         MainInterfaceGlobal.set_font(&font1_, 0, 0, 0);
         StringTemp[0] = '\0';
         if (Vehs[v].order >= 4 && Vehs[v].order < 0x18
