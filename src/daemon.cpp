@@ -3763,9 +3763,14 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
         case 0x24:
             src += reinterpret_cast<int>(&ScenarioSave);
             break;
-        case 0x04:
-            src += reinterpret_cast<int>(MapTiles);
+        case 0x04: {
+            // WORKAROUND(volatile): a separate tile load restores the registers
+            // at 0x533499..0x53358B. The image folds it into the add at 0x533480.
+            Map *const volatile &tiles = MapTiles;
+            src = reinterpret_cast<char *>(reinterpret_cast<uintptr_t>(src)
+                                         + reinterpret_cast<uintptr_t>(tiles));
             break;
+        }
         case 0x05:
             src += reinterpret_cast<int>(Continents);
             break;
