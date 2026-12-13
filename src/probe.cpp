@@ -39,6 +39,8 @@
 // r105 nm round 5: 14, after the SUBVERT `reserves` local (one more symbol). Counts with the
 // image's join blocks: 4 6 7 8 14 15 17 23 24 25 44 46 53 58 62 (407-414 rows); relchk 0 only
 // at 14, 46 (413) and 62 (414).
+// With turn + seed at both sites, 34 gives the original load order and sum registers
+// at 0x5A001C and 0x5A05D0. The order of the two loads differs between sites.
 // HEADER-PADS: function ProbeTopPad
 
 void ProbeTopPad0();
@@ -55,6 +57,26 @@ void ProbeTopPad10();
 void ProbeTopPad11();
 void ProbeTopPad12();
 void ProbeTopPad13();
+void ProbeTopPad14();
+void ProbeTopPad15();
+void ProbeTopPad16();
+void ProbeTopPad17();
+void ProbeTopPad18();
+void ProbeTopPad19();
+void ProbeTopPad20();
+void ProbeTopPad21();
+void ProbeTopPad22();
+void ProbeTopPad23();
+void ProbeTopPad24();
+void ProbeTopPad25();
+void ProbeTopPad26();
+void ProbeTopPad27();
+void ProbeTopPad28();
+void ProbeTopPad29();
+void ProbeTopPad30();
+void ProbeTopPad31();
+void ProbeTopPad32();
+void ProbeTopPad33();
 
 BOOL ProbeHasAlgoEnhancement;  // 0x00945B30
 uint32_t ProbeTargetFactionID;  // 0x00945B34
@@ -672,9 +694,8 @@ L_59fb64:
         }
         int tech_start;
         if (IsMultiplayerNet && is_human(faction)) {
-            random_reseed(MapRandSeed
-                          + GameDataStateStorage.fields_.turn_current_num_
-                          + faction);
+            random_reseed(GameDataStateStorage.fields_.turn_current_num_
+                          + MapRandSeed + faction);
             tech_start = random(0, MaxTechnologyNum);
             random_reseed(probe_time());
         } else {
@@ -765,9 +786,8 @@ L_59fb64:
         }
         int rnd_amount;
         if (IsMultiplayerNet && is_human(faction)) {
-            random_reseed(MapRandSeed
-                          + GameDataStateStorage.fields_.turn_current_num_
-                          + faction);
+            random_reseed(GameDataStateStorage.fields_.turn_current_num_
+                          + MapRandSeed + faction);
             rnd_amount = random(0, morale_veh(veh_id, 1, 0) / 2 + 2);
             random_reseed(probe_time());
         } else {
