@@ -766,7 +766,8 @@ def _verify_selection(root: Path, selected: frozenset[str], image_path: Path, *,
         *[item.symbol for item in (*generated_bindings, *import_bindings)]])
     from .component_targets import component_targets
     try:
-        dependency_targets, component_reports = component_targets(root, snapshot, image_data)
+        dependency_targets, component_reports = component_targets(
+            root, snapshot, image_data, selected=selected)
     except ValueError as error:
         raise ValueError(f"component dependency verification refused: {error}") from error
     context_units = validated_context_units(root, snapshot, settings)

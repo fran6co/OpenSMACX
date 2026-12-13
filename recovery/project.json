@@ -4,6 +4,12 @@
   "preparation": "recovery/prepare.json",
   "gate": "recovery/gate.json",
   "components": {
+    "vendor_targets": {
+      "zlib": {
+        "archive": ".opensmacx/dependencies/zlib-1.0.2.tar.gz",
+        "consumers": ["src/daemon.cpp"]
+      }
+    },
     "toolchain_archives": {
       "vc6-runtime": "/home/fran6co/opt/vc6/LIB/LIBCMT.LIB",
       "vc6-dxguid": "/home/fran6co/opt/vc6/LIB/DXGUID.LIB"

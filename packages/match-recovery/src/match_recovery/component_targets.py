@@ -89,7 +89,42 @@ def toolchain_function_targets(manifests, archives: dict, image_data: bytes, imp
             if len(values) == 1 and symbol not in imported}
 
 
-def component_targets(root: Path, snapshot: dict, image_data: bytes) -> tuple[dict, list]:
+def _vendor_exports(root, manifest, archive, image_data, imports, dependencies):
+    """Only unique external definitions from a fresh, fully verified vendor build."""
+    from .compiler import Compiler
+    from .component_binary import verify_component
+    from .components import source_integrity
+    from .pe_coff import Coff
+
+    integrity = source_integrity(root, manifest, archive)
+    if integrity["result"] != Result.PASS:
+        return {}, integrity
+    compiler = Compiler(root)
+    definitions = {}
+
+    def compile_unit(path, flags):
+        data = compiler(path, (), flags)
+        unit = path.relative_to(root / manifest.source_root).as_posix()
+        for symbol in Coff(data).symbols.values():
+            if symbol.storage == 2 and symbol.section > 0:
+                definitions.setdefault(symbol.name, []).append(unit)
+        return data
+
+    report = verify_component(root, manifest, image_data, compile_unit,
+                              import_bindings=imports, dependency_targets=dependencies)
+    if compiler.snapshot() != compiler.initial or source_integrity(root, manifest, archive) != integrity:
+        raise ValueError("vendor inputs changed during component verification")
+    report["source_integrity"] = integrity
+    exports = {}
+    if report["result"] == Result.PASS:
+        for row in report["functions"]:
+            if (definitions.get(row["symbol"]) == [row["unit"]]
+                    and all(row[key] == Result.PASS for key in ("result", "boundary", "bytes", "references"))):
+                exports[row["symbol"]] = int(row["address"], 16)
+    return exports, report
+
+
+def component_targets(root: Path, snapshot: dict, image_data: bytes, *, selected=None) -> tuple[dict, list]:
     """Return ({symbol: address or AbsoluteConstant}, reports) from fresh components.
 
     Configured archives whose verification does not pass contribute no
@@ -112,7 +147,10 @@ def component_targets(root: Path, snapshot: dict, image_data: bytes) -> tuple[di
         configured[kind] = value
     archives = configured["toolchain_archives"]
     system_archives = configured["system_import_archives"]
-    if not archives and not system_archives:
+    vendors = declared.get("vendor_targets", {}) if isinstance(declared, dict) else {}
+    if not isinstance(vendors, dict):
+        raise ValueError("vendor_targets must map component ids to archive and consumers")
+    if not archives and not system_archives and not vendors:
         return {}, []
     targets, reports = {}, []
     interpretations = {}
@@ -207,6 +245,29 @@ def component_targets(root: Path, snapshot: dict, image_data: bytes) -> tuple[di
                     if anchor.storage == 2:
                         interpretations.setdefault(anchor.name, []).append(
                             item.span.start + anchor.offset)
+    if vendors:
+        from .components import VendorManifest, local_path
+        units = {row["path"] for row in snapshot["records"]
+                 if selected is None or row["entity_id"] in selected}
+        manifests = [manifest for _, manifest in component_entries(snapshot)]
+        dependencies = None
+        for name, options in vendors.items():
+            if (not isinstance(options, dict) or set(options) != {"archive", "consumers"}
+                    or not isinstance(options["consumers"], list)
+                    or not all(isinstance(unit, str) for unit in options["consumers"])):
+                raise ValueError("vendor target needs an archive and a list of consumers")
+            if not units.intersection(options["consumers"]):
+                continue
+            manifest, = (m for m in manifests if isinstance(m, VendorManifest)
+                         and m.component.component_id == name)
+            if dependencies is None:
+                dependencies = {**thunk_targets, **toolchain_function_targets(
+                    manifests, archives, image_data, imports, dependency_targets=thunk_targets)}
+            exports, report = _vendor_exports(root, manifest, local_path(root, options["archive"]),
+                                              image_data, imports, dependencies)
+            reports.append(report)
+            for symbol, value in exports.items():
+                interpretations.setdefault(symbol, []).append(value)
     for symbol, values in interpretations.items():
         unique = set(values)
         if len(unique) != 1 or symbol in imported_names:
