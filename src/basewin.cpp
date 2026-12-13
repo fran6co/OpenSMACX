@@ -2601,7 +2601,7 @@ void BaseWin::draw_commerce(int update_mode) {
     Buffer::set_clip(&saved_clip);
 }
 
-// ORIGINAL: 0x00411240 ?draw_nutrients@BaseWin@@QAEXH@Z 0x00411240-0x00411973;0x00651B37-0x00651B4C
+// ORIGINAL: 0x00411240 ?draw_nutrients@BaseWin@@QAEXH@Z 0x00411240-0x00411973;0x00651B37-0x00651B4C BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00411240.cpp:1912-2151", "src/basewin.h:nutrient rectangles and sprites3_", "src/base.h:Base nutrients_accumulated and nutrient_surplus", "src/base.cpp:BaseIDCurrentSelected and cost_factor", "image:0x00682B20-0x00682B28 nutrient punctuation"], "reason": "Render the growth grid and caption through owned BaseWin rectangles, sprites, current Base and label table. Retain the instruction-level seed for restoration rather than hardcoding its self/global addresses."}
 // TRIED: literal transcription of Ghidra's (clean, non-SEH-mangled) pseudocode, mapping the three unlabelled thiscall calls (0x618EA0/0x618EE0/0x618F40) onto BaseWin's already-declared UNK4/UNK7/UNK6 slots by call-site position and declaring the other dozen FUN_ helpers as plain cdecl free functions (their true receiver/convention was not established) compiles and matches the arithmetic/branch structure, but the original installs a real SEH frame (fs:[0] chain) that this body does not reproduce since nothing here needs unwind-safety in the C++ source; diverges from the framed build around #2.
 void BaseWin::draw_nutrients(int update_mode) {
@@ -2669,15 +2669,15 @@ void BaseWin::draw_nutrients(int update_mode) {
     cell_width = grid_width / columns;
     int height = rect.bottom - rect.top;
     int cell_height = (rect.bottom - rect.top) / rows;
-    int occupied = cell_width * columns;
-    int top = (height - cell_height * rows) / 2 + rect.top;
-    int left = (width - occupied) / 2 + rect.left;
+    int occupied_width = cell_width * columns;
+    int occupied_height = cell_height * rows;
+    int top = (height - occupied_height) / 2 + rect.top;
+    int left = (width - occupied_width) / 2 + rect.left;
     RECT cell;
+    cell.left = left;
+    cell.right = left + cell_width;
     cell.bottom = top + cell_height;
     cell.top = top;
-    // WORKAROUND(volatile): the image reloads the pitch into ECX at 0x411584.
-    cell.right = left + static_cast<volatile int &>(cell_width);
-    cell.left = left;
     if (cell_height < 8) {
         cell.right--;
         cell.bottom--;
