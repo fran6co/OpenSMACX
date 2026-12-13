@@ -1046,13 +1046,14 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
         // item_x first, as the vehicle loop does (image 0x4B840A computes it
         // before the two area adds).
         item_x = max_width + 5;
-        area.left += item_width + 5;
-        area.right += item_width + 5;
+        const int step = item_width + 5;
+        area.left += step;
+        area.right += step;
     }
     if (!MainInterfaceStatusRedrawFlag && veh >= 0) {
         stack_sort_2(veh);
     }
-    for (int v = veh_top(veh); v >= 0 && drawn < col;
+    for (int v = veh_stack_top(veh); v >= 0 && drawn < col;
          v = veh_down(v), drawn++) {
         // 0x4B8481: right before top in both adjustments (top's load is the
         // second temporary, eax; right's the third, ecx).
