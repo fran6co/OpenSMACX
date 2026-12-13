@@ -3696,21 +3696,23 @@ int BasePop::calculate_dimensions() {
         // Without one the list's own edge competes with the drawn popup's
         // (the windef max macro: the edge expression is evaluated twice),
         // and control_x_ offsets it when it is set at all.
-        // WORKAROUND(decl): capturing the first arm's padding here keeps
-        // the dialog in EDI and frees EBP for control_x_ at 0x603BAE.
-        const int pad = padding_;
-        if (control_x_ == -1) {
-            popup_width_ = max(static_cast<int>(dialogs_.Dialog::laid_out_width()), picture_inset_x_) + pad * 2;
+        int width = control_x_;
+        if (width == -1) {
+            popup_width_ = max(static_cast<int>(dialogs_.Dialog::laid_out_width()), picture_inset_x_) + padding_ * 2;
         } else {
             const int edge = max(static_cast<int>(dialogs_.Dialog::laid_out_width()), picture_inset_x_);
-            popup_width_ = control_x_ + padding_ + edge;
+            // WORKAROUND(decl): the reference keeps the running width in
+            // EBP and folds the padding load into the add at 0x603C58.
+            int &offset = width;
+            offset += padding_;
+            offset += edge;
+            popup_width_ = offset;
         }
     }
     field_30C4_ = dialogs_.Dialog::laid_out_height_;
     // The kind decides which sub-dialog this popup configures. `double_click`
     // is the notification each of the three slots receives.
-    const int dialog_kind = dialogs_.kind_ + 1;  // WORKAROUND(decl): named local, see above
-    switch (dialog_kind) {
+    switch (dialogs_.kind_ + 1) {
       case 0:
         break;
       case 2:
