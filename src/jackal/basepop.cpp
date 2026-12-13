@@ -30,10 +30,6 @@
 #include "text.h"  // text_open / text_get / text_close - start's script reader
 #include <cstring>
 
-// WORKAROUND(inline): an identity inline level found by the vc6alloc search
-// (acc probe); the original accessor at this site is unknown.
-template <class T> inline T acc_val_probe(const T &v) { return v; }
-
 // RECOVERY_OBJECT: v2 0x009B8D7C 0x009B8D80 ?WinModalFocus@@3PAVWin@@A 0x0043F293
 Win *WinModalFocus;         // 0x009B8D7C
 
@@ -3613,7 +3609,8 @@ int BasePop::calculate_dimensions() {
     // popup draws into itself and the screen is wide.
     if (external_window_ != 0) {
         padding_ = 0;
-        button_gap_ = acc_val_probe(default_button_gap_);
+        const int gap = default_button_gap_;
+        button_gap_ = gap;
     } else if ((popup_flags_ & 0x400) == 0 && WinScreenWidth >= 0x400) {
         // SIGNED: the image's `cdq / sub eax,edx / sar eax,1` is the signed
         // divide, and the fields are the unsigned dwords they are stored in.
@@ -3669,11 +3666,11 @@ int BasePop::calculate_dimensions() {
 
     if (external_window_ != 0) {
         // THE EMBEDDED DIALOG VIRTUAL BASE, as a qualified member access.
+        const uint32_t right = default_margin_right_;
         // WORKAROUND(volatile): the doubled padding leaves eax before
         // dialog_width_ loads into eax (0x603A71..0x603A75).
-        // WORKAROUND(inline): isolate the right margin load at 0x603A6B.
         const int width = dialog_width_ - static_cast<const volatile int &>(padding_) * 2
-                          - acc_val_probe(default_margin_right_) - left;
+                          - right - left;
         dialogs_.Dialog::requested_width_ = width;
         const int shrink = field_30B0_ != 0 ? button_height_ : 0;
         int height = dialog_height_ - shrink - margin_bottom_ - margin_top_;
@@ -3893,10 +3890,11 @@ int BasePop::calculate_dimensions() {
     }
 
     // THE PUBLISHED EXTENT: the next popup opens below/behind this one.
-    // WORKAROUND(inline): isolate the picture inset so the padding
-    // loads into EDX at 0x604280. The other two loads remain reversed.
+    // WORKAROUND(decl): the reference keeps the margin load ahead
+    // of padding and the picture inset at 0x60427A.
+    const uint32_t &margin = margin_left_;
     BasePopDrawnRight = (owner_window_ != this ? popup_x_ : 0) +
-                        margin_left_ + padding_ + acc_val_probe(picture_inset_x_);
+                        margin + padding_ + picture_inset_x_;
     BasePopDrawnBottom = (owner_window_ != this ? popup_y_ : 0) +
                          padding_ + field_30D4_ + margin_top_;
     return 0;
