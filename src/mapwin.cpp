@@ -1871,17 +1871,21 @@ void MapWin::draw_map(int draw_type) {
             horizontal_damage_.right = 0;
             horizontal_damage_.bottom = 0;
         } else {
-            // Only horizontal motion needs the longitude bound (0x46A621).
-            rect.right = MapLongitudeBounds;
+            // VC6 hoists the shared longitude load to 0x46A621, keeping
+            // the flags from the horizontal motion test for 0x46A633.
             // The Mac draw_map (0x1476F0..0x147890) finishes the rectangle
             // in each direction before wrapping both horizontal edges.
             if (old_x < view_origin_x_) {
                 const int columns = even_row_columns_ + odd_row_columns_;
                 if (view_origin_x_ - old_x > columns) {
                     rect.left = view_origin_x_ - 1;
-                    rect.right -= view_origin_x_;
-                    rect.right += rect.left;
-                    rect.right += old_x + 2;
+                    // WORKAROUND(decl): the reference keeps the partial
+                    // sum in EDX through the addition at 0x46A644.
+                    int span;
+                    int &width = span;
+                    width = MapLongitudeBounds - view_origin_x_;
+                    width += rect.left;
+                    rect.right = width + old_x + 2;
                     rect.top = view_origin_y_;
                     rect.bottom = rows_below_ + rows_above_ + rect.top;
                 } else {
@@ -1893,18 +1897,17 @@ void MapWin::draw_map(int draw_type) {
                 }
             } else {
                 if (old_x - view_origin_x_ > even_row_columns_ + odd_row_columns_) {
+                    rect.right = MapLongitudeBounds - old_x;
                     rect.left = even_row_columns_ + odd_row_columns_ + old_x - 1;
-                    rect.right -= old_x;
                     rect.right += view_origin_x_;
                     rect.right += rect.left;
                     rect.top = view_origin_y_;
-                    rect.bottom = rows_below_ + rows_above_ + rect.top;
                 } else {
                     rect.left = view_origin_x_;
                     rect.right = rect.left - view_origin_x_ + old_x + 1;
                     rect.top = view_origin_y_;
-                    rect.bottom = rows_below_ + rows_above_ + rect.top;
                 }
+                rect.bottom = rows_below_ + rows_above_ + rect.top;
             }
             // The right wrap shares the unchanged result across the flat
             // and in-range paths. The damage address stays in EDX at 46A6DA.
@@ -5241,37 +5244,37 @@ void MapWin::gen_overlays(int x, int y) {
         int color = 0xFF;
         switch (PlayersData[faction].goals[goal_index].type) {
         case 0:
-// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62528 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62530 0x004688E0
             strcat(StringTemp, "a");
             color = 0xF9;
             break;
         case 2:
-// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62530 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62532 0x004688E0
             strcat(StringTemp, "d");
             color = 0xFB;
             break;
         case 9:
-// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62532 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62534 0x004688E0
             strcat(StringTemp, "f");
             color = 0xFA;
             break;
         case 8:
-// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62534 0x004688E0
+// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62536 0x004688E0
             strcat(StringTemp, "c");
             color = 0xFE;
             break;
         case 6:
-// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62536 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62538 0x004688E0
             strcat(StringTemp, "n");
             color = 0xFC;
             break;
         case 41:
-// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62538 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62540 0x004688E0
             strcat(StringTemp, "^");
             color = 0xFF;
             break;
         case 3:
-// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62540 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62542 0x004688E0
             strcat(StringTemp, "s");
             color = 0xFD;
             break;
@@ -6054,11 +6057,11 @@ static inline int click_probe(int x) {
 // that the complete owner body below remains partial; retain the detailed seed
 // observations and their obligations as history.
 // TRIED: GENUINELY PARTIAL - literal register-machine transliteration (same technique as 0x00547C10/0x00448D90: raw EBP(n)-mapped buffer standing in for the Popup/Scroll/2xFlatButton ensemble, original_method<> calls for their lifecycle, goto per basic block) but covers roughly the first ~1/4 of the function only (asm 0x0046D5D0-0x0046DD86 of a 0x46D5D0-0x46EB38+ span: the SEH-free prologue, the AlphaMenu/InfoWin/StatusWin/TutWin reset calls, the editor-mode/key-state checks, Console::edit_lock gate, pixel_to_tile click resolution, the world-climate redraw dispatch, and the NetDaemon base-lock + Dialogs base-picker + port_to_port confirmation flow, each with its own full Popup-cleanup early-exit). Every remaining branch (unit orders, right-click menu, build/terraform dispatch, and the shared tail at 0x46EB38) is UNWRITTEN - the two forward labels it would reach (LAB_0046eac4, LAB_0046eb38) are stubbed empty and the function returns there instead. Left this way rather than guessing the remaining ~3/4: every call/branch actually present above is a faithful, push-order- verified transcription, not invented filler. 1643 rebuilt bytes against 5528 scored original bytes.
-// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62882 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62884 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x0046D5D0
-// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62901 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62903 0x0046D5D0
 void MapWin::click(int pixel_x, int pixel_y, int button) {
     Popup popup;
     if (ignore_next_click_ != 0) {
