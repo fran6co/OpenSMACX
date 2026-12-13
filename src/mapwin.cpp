@@ -7566,20 +7566,16 @@ int MapWin::pixel_to_tile(int x_pixel, int y_pixel, int *out_tile_x,
     if (x_pixel < 0 || y_pixel < 0) {
         return 1;
     }
-    // The image keeps two values: the tile column in [ebp-4]/esi and a copy
-    // (0x4630ED) that becomes the corner offset below.
-    // WORKAROUND(volatile): the origin is saved at [ebp-8] (0x4630AA)
-    // and the divisor at [ebp-0x14] (0x4630B5). Force only the initial
-    // store so the second division can reuse the saved width.
+    // WORKAROUND(volatile): save the origin at [ebp-8] and reload the
+    // divisor from [ebp-0x14] for the second division at 0x463112.
     int origin;
     static_cast<volatile int &>(origin) = view_origin_x_;
-    int tile_x =
-        wrap_map_x(origin + (x_pixel / tile_pixel_width_) * 2 + 1);
-    // r53: the Mac twin (0x13D86C) keeps the wrap result as the corner column
-    // and forms the output tile from it (`+1` / `-1` per arm, column `++` in the
-    // upper arm); that spelling evens the blocks (47/47) but drops the image's
-    // copy home [ebp-0x18] (frame 0x14 vs 0x18, rung 3), so the copy stays.
-    int column = tile_x;
+    int width = tile_pixel_width_;
+    int tile_x = wrap_map_x(origin + (x_pixel / width) * 2 + 1);
+    // The wrapped column is saved at [ebp-0x18] (0x4630ED). The lower
+    // arm reloads that copy while decrementing the output tile in esi.
+    int saved_column = tile_x;
+    int column;
     int row = view_origin_y_ + (y_pixel / tile_pixel_height_) * 2 + 1;
     int upper;
     // No half-width local: the image reads tile_center_dx_ once here and keeps
@@ -7587,14 +7583,16 @@ int MapWin::pixel_to_tile(int x_pixel, int y_pixel, int *out_tile_x,
     // 0x463109) for the two corner products; a named copy is propagated
     // back to member reads and loses that slot (frame 0x14 vs 0x18).
     if (wrap_map_x(origin +
-                   ((x_pixel - tile_center_dx_) / tile_pixel_width_) * 2 + 1) ==
+                   ((x_pixel - tile_center_dx_) /
+                    static_cast<volatile int &>(width)) * 2 + 1) ==
         tile_x) {
+        column = saved_column + 1;
         tile_x++;
         row--;
         upper = 1;
-        column = tile_x;
     } else {
         tile_x--;
+        column = saved_column;
         row--;
         upper = 0;
     }
@@ -7620,9 +7618,8 @@ int MapWin::pixel_to_tile(int x_pixel, int y_pixel, int *out_tile_x,
     // x_pixel sinks the product below the x_pixel store, ap r90).
     int top;
     int bottom;
-    // WORKAROUND(volatile): both arms update [ebp-4] in memory and the
-    // final wrap reloads it. Keeping these accesses separate preserves
-    // the flat branch at 0x4630CA without spilling bottom to [ebp-0x10].
+    // WORKAROUND(volatile): qualify only the stores. Both arms update
+    // edx and share the store to [ebp-4] at 0x463251.
     do {
         if (upper) {
             upper = 0;
@@ -7630,7 +7627,7 @@ int MapWin::pixel_to_tile(int x_pixel, int y_pixel, int *out_tile_x,
                   get_alt(tile_x, row, 1);
             bottom = (row - view_origin_y_ - 1) * tile_center_dy_ -
                      get_alt(tile_x, row, 2);
-            static_cast<volatile int &>(tile_x)--;
+            static_cast<volatile int &>(tile_x) = tile_x - 1;
             row++;
         } else {
             upper = 1;
@@ -7638,7 +7635,7 @@ int MapWin::pixel_to_tile(int x_pixel, int y_pixel, int *out_tile_x,
                   get_alt(tile_x, row, 2);
             bottom = (row - view_origin_y_) * tile_center_dy_ -
                      get_alt(tile_x, row, 3);
-            static_cast<volatile int &>(tile_x)++;
+            static_cast<volatile int &>(tile_x) = tile_x + 1;
             row++;
         }
     } while ((bottom - top) * x_pixel <= (y_pixel - top) * (right - left));
