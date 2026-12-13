@@ -200,20 +200,19 @@ MEASURED inline unsigned int __cdecl scan_out_line_poly(int left, int right) {
 // index. The index stored here is never dereferenced as a pointer.
 static inline int find_polygon_bounds(Vert *&vertex_slot, int count,
                                       int &minimum_y, int &maximum_y) {
-    // WORKAROUND(volatile): keep the Y comparison separate from the maximum
-    // reload at 0x6266D1 and 0x626EC1. The minimum still reloads instead of
-    // copying the comparison register.
-    const volatile Vert *vertices = PolygonVertices;
     minimum_y = 32767;
     maximum_y = -32765;
     for (int vertex = 0; vertex < count; ++vertex) {
-        const int y = vertices[vertex].y;
-        if (y < minimum_y) {
-            minimum_y = PolygonVertices[vertex].y;
+        const int y = PolygonVertices[vertex].y;
+        const int next_minimum = minimum_y > y ? y : minimum_y;
+        if (next_minimum != minimum_y) {
+            minimum_y = next_minimum;
             vertex_slot = reinterpret_cast<Vert *>(vertex);
         }
         if (y > maximum_y) {
-            maximum_y = PolygonVertices[vertex].y;
+            // WORKAROUND(volatile): only the maximum reloads the coordinate
+            // from the vertex at 0x6266D1 and 0x626EC1.
+            maximum_y = static_cast<const volatile int &>(PolygonVertices[vertex].y);
             PolygonBottomVertex = vertex;
         }
     }
