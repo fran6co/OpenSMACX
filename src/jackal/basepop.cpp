@@ -3186,11 +3186,6 @@ int BasePop::UNK2() {
     return max_width;
 }
 
-// WORKAROUND(volatile): single-read helper for BasePop::calculate_dimensions (sg r6). The
-// inline return value gives dialog_width_'s read its own temporary (86 rows; the same read as
-// a direct volatile cast is 91). Remove with the register cleanup pass.
-inline uint32_t volatile_read(const uint32_t &x) { return *(const volatile uint32_t *)&x; }
-
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00603800 0x006042D4 0x006042FC 0x00603C85
 // ORIGINAL: 0x00603800 ?calculate_dimensions@BasePop@@QAEHXZ 0x00603800-0x006042D2 FILE
 // symbol    ?calculate_dimensions@BasePop@@UAEHXZ
@@ -3658,10 +3653,8 @@ int BasePop::calculate_dimensions() {
         const int top_extra = unit_ids_.num() ? button_gap_ : 0;
         const int scale = picture_scale_;
         const int divide = picture_divisor_;
-        const int scaled_width = sprite->iWidth_ * scale / divide;  // WORKAROUND(decl): named local, see above
-        picture_inset_x_ = scaled_width + padding_ + top_extra;
-        const int scaled_height = sprite->iHeight_ * scale / divide;  // WORKAROUND(decl): named local, see above
-        picture_inset_y_ = scaled_height;
+        picture_inset_x_ = (sprite->iWidth_ * scale / divide) + padding_ + top_extra;
+        picture_inset_y_ = sprite->iHeight_ * scale / divide;
     } else {
         // x first: the image stores 0x30D8 then 0x30DC (0x00603A3E/0x00603A44),
         // both from the const-0 register (`xor ebp,ebp` at 0x00603A2F, which
@@ -3706,17 +3699,17 @@ int BasePop::calculate_dimensions() {
         // Without one the list's own edge competes with the drawn popup's
         // (the windef max macro: the edge expression is evaluated twice),
         // and control_x_ offsets it when it is set at all.
-        // Sharing the padding read keeps the dialog in EDI across the
-        // layout call and frees EBP for control_x_ at 0x603BAE.
+        // WORKAROUND(decl): capturing the first arm's padding here keeps
+        // the dialog in EDI and frees EBP for control_x_ at 0x603BAE.
         const int pad = padding_;
         if (control_x_ == -1) {
             popup_width_ = max(static_cast<int>(dialogs_.Dialog::laid_out_width()), picture_inset_x_) + pad * 2;
         } else {
-            popup_width_ = control_x_ + pad + max(static_cast<int>(dialogs_.Dialog::laid_out_width()), picture_inset_x_);
+            const int edge = max(static_cast<int>(dialogs_.Dialog::laid_out_width()), picture_inset_x_);
+            popup_width_ = control_x_ + padding_ + edge;
         }
     }
-    const int list_height = dialogs_.Dialog::laid_out_height_;  // WORKAROUND(decl): named local, see above
-    field_30C4_ = list_height;
+    field_30C4_ = dialogs_.Dialog::laid_out_height_;
     // The kind decides which sub-dialog this popup configures. `double_click`
     // is the notification each of the three slots receives.
     const int dialog_kind = dialogs_.kind_ + 1;  // WORKAROUND(decl): named local, see above
@@ -3857,9 +3850,11 @@ int BasePop::calculate_dimensions() {
     }
 
     if (external_window_ != 0) {
-        dialogs_.Dialog::requested_width_ =
-            // WORKAROUND(volatile): register stand-in (sg r6), see volatile_read.
-            volatile_read(dialog_width_) - padding_ * 2 - margin_left_ - margin_right_;
+        // WORKAROUND(volatile): as in the first width calculation, the
+        // padding load precedes the dialog width (0x60409D..0x6040A3).
+        const int width = dialog_width_ - static_cast<const volatile int &>(padding_) * 2
+                          - margin_left_ - margin_right_;
+        dialogs_.Dialog::requested_width_ = width;
         int top = field_30D4_ > static_cast<int>(picture_inset_y_)
                      ? field_30D4_
                      : static_cast<int>(picture_inset_y_);
@@ -3898,8 +3893,10 @@ int BasePop::calculate_dimensions() {
     }
 
     // THE PUBLISHED EXTENT: the next popup opens below/behind this one.
+    // WORKAROUND(inline): isolate the picture inset so the padding
+    // loads into EDX at 0x604280. The other two loads remain reversed.
     BasePopDrawnRight = (owner_window_ != this ? popup_x_ : 0) +
-                        margin_left_ + padding_ + picture_inset_x_;
+                        margin_left_ + padding_ + acc_val_probe(picture_inset_x_);
     BasePopDrawnBottom = (owner_window_ != this ? popup_y_ : 0) +
                          padding_ + field_30D4_ + margin_top_;
     return 0;
