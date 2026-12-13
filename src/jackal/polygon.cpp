@@ -204,15 +204,18 @@ static inline int find_polygon_bounds(Vert *&vertex_slot, int count,
     maximum_y = -32765;
     for (int vertex = 0; vertex < count; ++vertex) {
         const int y = PolygonVertices[vertex].y;
-        const int next_minimum = minimum_y > y ? y : minimum_y;
+        // WORKAROUND(volatile): keep the Y cursor in ECX and its sample
+        // in EDI in both scans. The minimum comparison still reads [ECX]
+        // instead of EDI at 0x6266C1 and 0x626EB1.
+        const volatile int &ordinate = PolygonVertices[vertex].y;
+        const int next_minimum = ordinate < minimum_y ? ordinate : minimum_y;
         if (next_minimum != minimum_y) {
-            minimum_y = next_minimum;
+            minimum_y = y;
             vertex_slot = reinterpret_cast<Vert *>(vertex);
         }
         if (y > maximum_y) {
-            // WORKAROUND(volatile): only the maximum reloads the coordinate
-            // from the vertex at 0x6266D1 and 0x626EC1.
-            maximum_y = static_cast<const volatile int &>(PolygonVertices[vertex].y);
+            // The maximum reloads Y at 0x6266D1 and 0x626EC1.
+            maximum_y = ordinate;
             PolygonBottomVertex = vertex;
         }
     }
