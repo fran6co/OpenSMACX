@@ -3644,31 +3644,20 @@ int BasePop::calculate_dimensions() {
     // The left value is a local: the image keeps it in a frame slot
     // ([esp+0x10]) to the requested-width sum below, while the right one
     // is read again from default_margin_right_.
-    // gt2 r105: the image loads sprite, left and right first (0x6039CB..0x6039D7: ebx, ecx, eax),
-    // then tests sprite and stores both margins; sprite read first and right held in a local
-    // give that order (fe 127 -> 122, masked rows 53 -> 51).
-    Sprite *const sprite = caller_sprite_;
     const int left = default_margin_left_;
-    const int right = default_margin_right_;  // WORKAROUND(decl): named, see above
     margin_left_ = left;
-    margin_right_ = right;
-    // PARKED (w3 r87): registers only. The image keeps const 0 in ebp, sprite in
-    // ebx and scale in ecx (ours ebx/ecx/ebp); sprite needs one priority less
-    // (BACKEND 84.18/84.19). No b15/b16 spelling adds a candidate: num locals,
-    // ternaries, `> 0`, `+=`, sprite/scale/divide rereads all fold or move rows.
+    Sprite *const sprite = caller_sprite_;
+    margin_right_ = default_margin_right_;
+
     if (sprite != 0) {
         // The caller's picture scales the dialog: its width sets the left
         // edge, its height the top one, both through the shared pair at
         // 0x3104/0x3108, and the top one adds the inset when the list is
         // showing anything.
-        // The empty list already supplies zero. A separate initializer
-        // emits an extra xor before the count test at 0x6039F1.
-        int top_extra = unit_ids_.num();
-        if (top_extra != 0) {
-            top_extra = button_gap_;
-        }
-        const int divide = picture_divisor_;
+        // The empty arm shares the zero already in EBP at 0x6039F1.
+        const int top_extra = unit_ids_.num() ? button_gap_ : 0;
         const int scale = picture_scale_;
+        const int divide = picture_divisor_;
         const int scaled_width = sprite->iWidth_ * scale / divide;  // WORKAROUND(decl): named local, see above
         picture_inset_x_ = scaled_width + padding_ + top_extra;
         const int scaled_height = sprite->iHeight_ * scale / divide;  // WORKAROUND(decl): named local, see above
@@ -3717,10 +3706,13 @@ int BasePop::calculate_dimensions() {
         // Without one the list's own edge competes with the drawn popup's
         // (the windef max macro: the edge expression is evaluated twice),
         // and control_x_ offsets it when it is set at all.
+        // Sharing the padding read keeps the dialog in EDI across the
+        // layout call and frees EBP for control_x_ at 0x603BAE.
+        const int pad = padding_;
         if (control_x_ == -1) {
-            popup_width_ = max(static_cast<int>(dialogs_.Dialog::laid_out_width()), picture_inset_x_) + padding_ * 2;
+            popup_width_ = max(static_cast<int>(dialogs_.Dialog::laid_out_width()), picture_inset_x_) + pad * 2;
         } else {
-            popup_width_ = control_x_ + padding_ + max(static_cast<int>(dialogs_.Dialog::laid_out_width()), picture_inset_x_);
+            popup_width_ = control_x_ + pad + max(static_cast<int>(dialogs_.Dialog::laid_out_width()), picture_inset_x_);
         }
     }
     const int list_height = dialogs_.Dialog::laid_out_height_;  // WORKAROUND(decl): named local, see above
@@ -3750,8 +3742,12 @@ int BasePop::calculate_dimensions() {
         }
         break;
       case 9:
-        dialogs_.SpriteBox::field_68_ = sprite_click_callback_;   // 0x22a8
-        dialogs_.SpriteBox::double_click_callback_ = sprite_double_click_callback_;
+        // WORKAROUND(volatile): each store precedes the next callback
+        // load at 0x603CF6 and 0x603D02. VC6 otherwise groups the loads.
+        static_cast<SpriteBox::ClickCallback volatile &>(dialogs_.SpriteBox::field_68_) =
+            sprite_click_callback_;
+        static_cast<SpriteBox::ClickCallback volatile &>(dialogs_.SpriteBox::double_click_callback_) =
+            sprite_double_click_callback_;
         dialogs_.SpriteBox::set_redraw_callback(redraw_callback_);
         dialogs_.SpriteBox::field_20_ = picture_divisor_;               // 0x2260
         dialogs_.SpriteBox::field_1C_ = picture_scale_;               // 0x225c
