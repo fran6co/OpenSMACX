@@ -3660,6 +3660,10 @@ int BasePop::calculate_dimensions() {
         picture_inset_y_ = picture_inset_x_;
     }
 
+    // WORKAROUND(decl): the reference keeps both margins live for the
+    // subtractions at 0x603ABF and 0x603AC1. Their loads are still reversed.
+    const uint32_t &bottom = margin_bottom_;
+
     // The row pitch comes from the first button font's height, read whether
     // or not anything below runs - the image loads it before the guard.
     const int button_height = button_font1_->height_;
@@ -3673,7 +3677,7 @@ int BasePop::calculate_dimensions() {
                           - right - left;
         dialogs_.Dialog::requested_width_ = width;
         const int shrink = field_30B0_ != 0 ? button_height_ : 0;
-        int height = dialog_height_ - shrink - margin_bottom_ - margin_top_;
+        int height = dialog_height_ - shrink - bottom - margin_top_;
         if (external_window_ == 0 && (popup_flags_ & 0x400) == 0 &&
             WinScreenWidth >= 0x400) {
             height = (height * 3) / 2;
@@ -3766,13 +3770,11 @@ int BasePop::calculate_dimensions() {
     int wrap_kind = unit_ids_.current_flags();
     field_30D4_ = 0;
     if (wrap_kind == 3) {
-        const int line_height = owner_window_->text_line_height();  // WORKAROUND(decl): named local, see above
-        field_30D4_ += line_height;
+        field_30D4_ += owner_window_->text_line_height();
         owner_window_->wrap_height_flying(static_cast<char *>(0), text_left);
     } else if (wrap_kind == 2) {
         char *text = unit_ids_.current_text();
-        const int wrapped = owner_window_->wrap_height(text, text_left);  // WORKAROUND(decl): named local, see above
-        field_30D4_ += wrapped;
+        field_30D4_ += owner_window_->wrap_height(text, text_left);
         owner_window_->wrap_height_flying(static_cast<char *>(0), text_left);
     } else {
         char *text = unit_ids_.current_text();
@@ -3892,13 +3894,14 @@ int BasePop::calculate_dimensions() {
     }
 
     // THE PUBLISHED EXTENT: the next popup opens below/behind this one.
-    // WORKAROUND(decl): the reference keeps the margin load ahead
-    // of padding and the picture inset at 0x60427A.
+    // WORKAROUND(decl): the references keep the margin load ahead of
+    // padding at 0x60427A and the text height after padding at 0x6042B1.
+    const int &extent = field_30D4_;
     const uint32_t &margin = margin_left_;
     BasePopDrawnRight = (owner_window_ != this ? popup_x_ : 0) +
                         margin + padding_ + picture_inset_x_;
     BasePopDrawnBottom = (owner_window_ != this ? popup_y_ : 0) +
-                         padding_ + field_30D4_ + margin_top_;
+                         padding_ + extent + margin_top_;
     return 0;
 }
 
