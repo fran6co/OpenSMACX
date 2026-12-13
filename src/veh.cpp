@@ -1313,6 +1313,29 @@ int __cdecl weapon_budget(int faction_id, int condition, BOOL check_mode) {
     return weapon_id;
 }
 
+static inline int armor_budget_with_index(int faction_id, int max_cost, int &i) {
+    int best_defense = -1;
+    int armor_id = 0;
+    for (i = 0; i < MaxArmorNum; i++) {
+        if (has_tech(Armor[i].preq_tech, faction_id) && Armor[i].cost <= max_cost
+            && Armor[i].defense_rating >= 0) { // excludes PSI
+            int defense_compare;
+            if (faction_id >= 0 && !ExpansionEnabled && i > 9) {
+                defense_compare = 1; // Pulse + Resonance in non-expansion mode
+            } else {
+                defense_compare = Armor[i].defense_rating;
+            }
+            // This really only affects Pulse 8 Armor (Super Tensile Solids)
+            defense_compare *= 2;
+            if (defense_compare >= best_defense) {
+                best_defense = defense_compare;
+                armor_id = i;
+            }
+        }
+    }
+    return armor_id;
+}
+
 /*
 Purpose: Check against the faction's available tech for the best available armor meeting the cost
          requirement.
@@ -1343,26 +1366,8 @@ Return Value: Best armor available (0-13)
 Status: Complete
 */
 int __cdecl armor_budget(int faction_id, int max_cost) {
-    int best_defense = -1;
-    int armor_id = 0;
-    for (int i = 0; i < MaxArmorNum; i++) {
-        if (has_tech(Armor[i].preq_tech, faction_id) && Armor[i].cost <= max_cost
-            && Armor[i].defense_rating >= 0) { // excludes PSI
-            int defense_compare;
-            if (faction_id >= 0 && !ExpansionEnabled && i > 9) {
-                defense_compare = 1; // Pulse + Resonance in non-expansion mode
-            } else {
-                defense_compare = Armor[i].defense_rating;
-            }
-            // This really only affects Pulse 8 Armor (Super Tensile Solids)
-            defense_compare *= 2;
-            if (defense_compare >= best_defense) {
-                best_defense = defense_compare;
-                armor_id = i;
-            }
-        }
-    }
-    return armor_id;
+    int i;
+    return armor_budget_with_index(faction_id, max_cost, i);
 }
 
 
@@ -2458,6 +2463,10 @@ void __cdecl consider_designs(int faction_id) {
     }
     int ability;
     int chassis = pick_chassis(faction_id, TRIAD_LAND, 1);
+    // WORKAROUND(decl): the land weapon and the artillery armor scan
+    // share [ebp-0xC] (0x581B83, 0x5823F1). Using the outer weapon
+    // merges the two reload paths at 0x581BE5 and 0x581BED.
+    int choice;
     int land_armor;
     if (chassis < 0) {
         chassis = pick_chassis(faction_id, TRIAD_LAND, 1);
@@ -2487,9 +2496,7 @@ void __cdecl consider_designs(int faction_id) {
         }
         int cost = 1;
         int next = weapon_budget(faction_id, cost, 0);
-        // WORKAROUND(decl): keeping this selection local to the land design
-        // preserves the armor and weapon reloads at 0x581BE5.
-        int weapon = next;
+        choice = next;
         cost++;
         // Mac 0x10F5D8..0x10F648 continues only after accepting a new weapon.
         // VC6 evaluates the current cost first (0x581BB3), then the candidate.
@@ -2497,16 +2504,16 @@ void __cdecl consider_designs(int faction_id) {
         do {
             more = false;
             next = weapon_budget(faction_id, cost, 0);
-            if (next != weapon
+            if (next != choice
                 && proto_cost(chassis, next, land_armor, ability, reactor)
-                   <= proto_cost(chassis, weapon, land_armor, ability, reactor)) {
-                weapon = next;
+                   <= proto_cost(chassis, choice, land_armor, ability, reactor)) {
+                choice = next;
                 cost++;
                 more = true;
             }
         } while (more);
         if (Armor[land_armor].defense_rating > 1 || DesignConsiderOverride) {
-            propose_proto(faction_id, chassis, weapon, land_armor, ability, reactor, CATEGORY_DEFENSE, 0);
+            propose_proto(faction_id, chassis, choice, land_armor, ability, reactor, CATEGORY_DEFENSE, 0);
         }
         if (has_tech(Ability[abil_bit(ABL_TRANCE)].preq_tech, faction_id)
             && !(ability & ABL_TRANCE) && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id))
@@ -2514,13 +2521,13 @@ void __cdecl consider_designs(int faction_id) {
                  && PlayersData[faction_id].soc_effect_pending.values_[SocialEffect::MORALE] <= 0)
                 | threats)) {
             ability = ABL_TRANCE;
-            propose_proto(faction_id, chassis, weapon, land_armor, ability, reactor, CATEGORY_TRANCE, 0);
+            propose_proto(faction_id, chassis, choice, land_armor, ability, reactor, CATEGORY_TRANCE, 0);
         }
         if (has_tech(Ability[abil_bit(ABL_AAA)].preq_tech, faction_id)
             && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id))
             && (PlayersData[faction_id].enemy_air_attackers || PlayersData[faction_id].enemy_missiles)) {
             ability = ABL_AAA;
-            propose_proto(faction_id, chassis, weapon, land_armor, ability, reactor, CATEGORY_AAA, 0);
+            propose_proto(faction_id, chassis, choice, land_armor, ability, reactor, CATEGORY_AAA, 0);
         }
         chassis = pick_chassis(faction_id, TRIAD_LAND, 1);
     }
@@ -2639,7 +2646,7 @@ void __cdecl consider_designs(int faction_id) {
                     upgraded = true;
                 }
             }
-            better_armor = armor_budget(faction_id, Armor[armor].defense_rating + 1);
+            better_armor = armor_budget_with_index(faction_id, Armor[armor].defense_rating + 1, choice);
             // Both false edges reach `if (!upgraded)`. Keeping the tests
             // nested lets arty_weapon's esi piece run from the cost pair through the loop
             // exits (reloads at 0x582477, 0x5824B1 and 0x5824CB, no extra join block).
