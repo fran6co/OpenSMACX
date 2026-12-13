@@ -3006,6 +3006,8 @@ void __cdecl mapwin_terrain_fixup() {
 // table it indexes. The image seeds the dword at 0x0068A5CC with 0xffffffff -
 // no window selected - so the initialiser folds straight into .data and pays
 // no dynamic initialiser.
+// Console::on_key_click loads the entire slot into EDI at 0x517BF4.
+// RECOVERY_OBJECT: v2 0x0068A5CC 0x0068A5D0 ?MapWinSelectedSlot@@3HA 0x00517BF4
 int MapWinSelectedSlot = -1;
 
 /*

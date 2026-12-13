@@ -1735,7 +1735,10 @@ char LandmarkDefaultName[1] = {0};
 // The empty second string every debug danger() call passes: cursor_next
 // (5109B0), four on_key_click sites and faction's add_site (579B95) all push
 // this one zero-filled object, so it is named storage, not a per-site literal.
-// RECOVERY_OBJECT: v1 0x00939FF0 ?ConsoleEmptyText@@3PADA
+// The push at 0x518931 passes this to danger as a NUL-terminated string.
+// Its first byte is already NUL in the PE zero-fill region. Bound only
+// that initial string, with no assumption about trailing storage.
+// RECOVERY_OBJECT: v2 0x00939FF0 0x00939FF1 ?ConsoleEmptyText@@3PADA 0x00518931
 char ConsoleEmptyText[1] = {0};
 
 /*
@@ -5157,8 +5160,10 @@ void Console::veh_key(int key, int character, int command) {
 
 // Provisional original storage identities: access widths and initial values
 // are observed, but no complete allocation/lifetime interpretation is claimed.
-// Six individually stored bytes at 0x517930-0x51795D initially read as zero. Only the touched cells are known; original allocation extent, terminator and other consumers remain unverified.
-// RECOVERY_OBJECT: v1 0x00939FE0 ?ConsoleKeyByteRegion@@3PAEA
+// The six byte stores at 0x517930, 39, 42, 4B, 54 and 5D address
+// consecutive cells in the PE zero-fill region. This span covers those
+// cells only. No terminator or surrounding allocation is inferred.
+// RECOVERY_OBJECT: v2 0x00939FE0 0x00939FE6 ?ConsoleKeyByteRegion@@3PAEA 0x00517930
 unsigned char ConsoleKeyByteRegion[6] = {0};
 
 // Interlude selection dword read/written at 0x518871/0x5188AB, initially zero, bounded by its DWORD width; its lifetime remains unverified.
@@ -5166,7 +5171,7 @@ unsigned char ConsoleKeyByteRegion[6] = {0};
 int ConsoleInterludeSelection = 0;
 
 // Key-cycle dword read/written at 0x5185CE-0x518674, initially -2 in the pinned PE. Adjacent DiploKnownTechColor is independent; full allocation and lifetime remain unverified.
-// RECOVERY_OBJECT: v1 0x0068A5C8 ?ConsoleKeyCycleState@@3HA
+// RECOVERY_OBJECT: v2 0x0068A5C8 0x0068A5CC ?ConsoleKeyCycleState@@3HA 0x005185CE
 int ConsoleKeyCycleState = -2;
 extern int ConsoleNoMapOverrideLatch;
 
@@ -5188,6 +5193,78 @@ void Console::reset_turn_view() {
     menu_update();
 }
 
+// RECOVERY_LITERAL: v1 0x0068AA9C 0x0068AAA2 $SG64811 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AAA4 0x0068AAAE $SG64935 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AAB0 0x0068AABE $SG65006 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AAC0 0x0068AAD0 $SG65016 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AAD0 0x0068AADF $SG65022 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AAE0 0x0068AAEC $SG65024 0x005178C0
+// RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AAEC 0x0068AAEE $SG65030 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AAF0 0x0068AAF2 $SG65031 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AAF4 0x0068AAF6 $SG65032 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AAF8 0x0068AB03 $SG65033 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AB04 0x0068AB0D $SG65036 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AB10 0x0068AB15 $SG65037 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AB18 0x0068AB27 $SG65038 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AB28 0x0068AB2F $SG65052 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AB30 0x0068AB32 $SG65053 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AB34 0x0068AB45 $SG65054 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AB48 0x0068AB4A $SG65059 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AB4C 0x0068AB56 $SG65060 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AB58 0x0068AB65 $SG65061 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AB68 0x0068AB70 $SG65062 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AB70 0x0068AB78 $SG65063 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AB78 0x0068AB81 $SG65064 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AB84 0x0068AB8C $SG65070 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AB8C 0x0068AB98 $SG65075 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AB98 0x0068ABA8 $SG65081 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ABA8 0x0068ABB6 $SG65085 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ABB8 0x0068ABC8 $SG65089 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ABC8 0x0068ABD8 $SG65093 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ABD8 0x0068ABE4 $SG65097 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ABE4 0x0068ABF1 $SG65101 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ABF4 0x0068AC02 $SG65105 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AC04 0x0068AC06 $SG65106 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AC08 0x0068AC17 $SG65107 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AC18 0x0068AC1E $SG65119 0x005178C0
+// RECOVERY_LITERAL: v2 merged 0x00682E94 0x00682E97 ??_C@_02HFBK@?3?5?$AA@ 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AC20 0x0068AC22 $SG65120 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AC24 0x0068AC32 $SG65121 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AC34 0x0068AC37 $SG65136 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AC38 0x0068AC3A $SG65137 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AC3C 0x0068AC3E $SG65138 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AC40 0x0068AC42 $SG65139 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AC44 0x0068AC55 $SG65140 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AC58 0x0068AC5A $SG65145 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AC5C 0x0068AC5F $SG65146 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AC60 0x0068AC63 $SG65147 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AC64 0x0068AC6A $SG65148 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AC6C 0x0068AC74 $SG65149 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AC74 0x0068AC7E $SG65150 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AC80 0x0068AC8A $SG65151 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AC8C 0x0068AC98 $SG65152 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AC98 0x0068ACA0 $SG65153 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ACA0 0x0068ACA8 $SG65154 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ACA8 0x0068ACB0 $SG65156 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ACB0 0x0068ACB8 $SG65158 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ACB8 0x0068ACBD $SG65164 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ACC0 0x0068ACC2 $SG65165 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ACC4 0x0068ACD5 $SG65166 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ACD8 0x0068ACDA $SG65171 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ACDC 0x0068ACDF $SG65172 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ACE0 0x0068ACE3 $SG65173 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ACE4 0x0068ACEB $SG65174 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ACEC 0x0068ACF1 $SG65175 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ACF4 0x0068ACFC $SG65176 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ACFC 0x0068AD04 $SG65177 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AD04 0x0068AD0B $SG65178 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AD0C 0x0068AD12 $SG65179 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AD14 0x0068AD27 $SG65180 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AD28 0x0068AD32 $SG65264 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AD34 0x0068AD3D $SG65273 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AD40 0x0068AD48 $SG65392 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AD48 0x0068AD52 $SG65395 0x005178C0
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x005178C0 0x0051B690 0x0051B6CA 0x00517923
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x005178C0 0x0051B670 0x0051B690 0x00517929
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x005178C0 0x0051B6DC 0x0051B739 0x00517FD7
@@ -5215,7 +5292,7 @@ void Console::reset_turn_view() {
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x005178C0 0x0051BB5C 0x0051BB9F 0x0051B140
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x005178C0 0x0051BB48 0x0051BB5C 0x0051B146
 
-// ORIGINAL: 0x005178C0 ?on_key_click@Console@@QAEHHH@Z 0x005178C0-0x0051B66F;0x0065D4D0-0x0065D4E2
+// ORIGINAL: 0x005178C0 ?on_key_click@Console@@QAEHHH@Z 0x005178C0-0x0051B66F;0x0065D4D0-0x0065D4E2 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned entry 0x005178C0-0x0051B66F and EH span 0x0065D4D0-0x0065D4E2; receiver is the Console virtual GraphicWin subobject.", "Independent native entry/cursor/modal review: zero-tested mode-8 member, false-visible button handoff, normalized versus raw dispatch and unconditional confirmed single-player quit.", "Current VC6 emits the UAE virtual member and its own vtordisp thunk; retain the legacy QAE interpreted original name, not a hand-coded adjustment.", "MainInterfaceGlobal original7AE820; header button_group_[4] begins1E878 with stride94. Element3 is7CD254, its selection field84 is7CD2D8, and the following MainInterface field1EAC8 is7CD2E8.", "Pinned MainInterface constructor45EF10 constructs four ButtonGroups at+1E878 with ctor62B7C0 and dtor4325B0; destructor45EB80 tears down that same owned array. Noncompact init populates group3 with brush buttons1036..1041.", "Pinned MainInterface init4596CD clears its+1EAC8 member; Console key517A0B/517A93 reads that same original cell. The former ConsoleModalState7CD2E8 symbol retains its unbounded identity as a member binding next to MainInterfaceGlobal."], "reason": "Recover the complete Console key/event dispatcher in its genuine virtual MapWin/GraphicWin owner, with ordinary scoped Log lifetime and typed map, player, vehicle, modal-window and editor operations. Read the input gate from its genuine MainInterface member, not a duplicated standalone Console global; preserve independent reads, short-circuit order and clear_message behavior."}
 // kind      game
 // symbol    ?on_key_click@Console@@UAEHHH@Z
@@ -6217,7 +6294,8 @@ int Console::on_key_click(int a1, int a2) {
         }
         if (a2 >= '1' && a2 <= '6') {
             int faction = a2 - '0';
-            if (faction >= ConsoleGlobal.faction_id_) {
+            // Sharing the digit expression keeps the LEA at 0x51A451.
+            if (a2 - '0' >= ConsoleGlobal.faction_id_) {
                 ++faction;
             }
             if ((PlayersData[ConsoleGlobal.faction_id_].diplo_treaties[faction] & DTREATY_COMMLINK) != 0 ||
@@ -6357,7 +6435,10 @@ int Console::on_key_click(int a1, int a2) {
             return 1;
         }
         zoom(0x207, 0);
-        break;
+        // WORKAROUND(volatile): this arm already checked consumed. A separate
+        // read here lets VC6 merge the key loads into EDX at 0x51B081.
+        raw = static_cast<const volatile int &>(a2);
+        goto direction_keys;
     case 0x20051:
         goto quit_confirm;  // WORKAROUND(decl): see 0x10051; the original spelling is unknown
     case 0x20058:
@@ -6413,10 +6494,11 @@ int Console::on_key_click(int a1, int a2) {
     // at -1 in r21 (0xABDA4). On Windows the direction occupies a2's
     // stack slot (0x51B0B9). Keep the original key for the other handlers.
     raw = a2;
+direction_keys:
     {
-        int key = raw;
+        int key = a2;
         const int mode = raw & 0x20000;
-        a2 = -1;
+        int direction = -1;
         if (mode != 0) {
             key &= ~0x30000;
         }
@@ -6425,35 +6507,35 @@ int Console::on_key_click(int a1, int a2) {
         switch (key) {
         case 0x61:
         case 0x23:
-            a2 = 4;
+            direction = 4;
             break;
         case 0x21:
         case 0x69:
-            a2 = 0;
+            direction = 0;
             break;
         case 0x27:
         case 0x66:
-            a2 = 1;
+            direction = 1;
             break;
         case 0x22:
         case 0x63:
-            a2 = 2;
+            direction = 2;
             break;
         case 0x28:
         case 0x62:
-            a2 = 3;
+            direction = 3;
             break;
         case 0x25:
         case 0x64:
-            a2 = 5;
+            direction = 5;
             break;
         case 0x24:
         case 0x67:
-            a2 = 6;
+            direction = 6;
             break;
         case 0x26:
         case 0x68:
-            a2 = 7;
+            direction = 7;
             break;
         case 0x10026:
         case 0x10068: {
@@ -6496,11 +6578,11 @@ int Console::on_key_click(int a1, int a2) {
             break;
         }
         }
-        if (a2 >= 0) {
+        if (direction >= 0) {
             if (mode != 0 && (raw & 0x10000) != 0) {
-                if (a2 == 5) {
+                if (direction == 5) {
                     ConsoleStatusWin.arrow_left();
-                } else if (a2 == 1) {
+                } else if (direction == 1) {
                     ConsoleStatusWin.arrow_right();
                 }
                 return 1;
@@ -6513,7 +6595,7 @@ int Console::on_key_click(int a1, int a2) {
                         }
                         if (mode != 0) {
                             Vehs[selected_vehicle_].order = 0x19;
-                            Vehs[selected_vehicle_].waypoint_x[0] = static_cast<int16_t>(a2);
+                            Vehs[selected_vehicle_].waypoint_x[0] = static_cast<int16_t>(direction);
                             Vehs[selected_vehicle_].waypoint_x[1] = Vehs[selected_vehicle_].x;
                             Vehs[selected_vehicle_].waypoint_y[1] = Vehs[selected_vehicle_].y;
                             return 1;
@@ -6527,7 +6609,7 @@ int Console::on_key_click(int a1, int a2) {
                             field_23BE4_ = 0;
                             return 1;
                         }
-                        NetDaemonNet.order_veh(selected_vehicle_, a2, 0);
+                        NetDaemonNet.order_veh(selected_vehicle_, direction, 0);
                         return 1;
                     }
                     return 1;
@@ -6536,7 +6618,7 @@ int Console::on_key_click(int a1, int a2) {
                     reset_turn_view();
                 }
             }
-            move_cursor(a2);
+            move_cursor(direction);
             return 1;
         }
     }
@@ -6544,7 +6626,7 @@ int Console::on_key_click(int a1, int a2) {
     if (ConsoleGlobal.cursor_active_ != 0) {
         if (edit_lock() == 0) {
             if (ConsoleGlobal.selected_vehicle_ >= 0) {
-                veh_key(a1, normalized, raw);
+                veh_key(a1, normalized, a2);
             }
             return 1;
         }
@@ -6552,7 +6634,7 @@ int Console::on_key_click(int a1, int a2) {
             reset_turn_view();
         }
     }
-    cursor_key(a1, normalized, raw);
+    cursor_key(a1, normalized, a2);
     return 1;
 
 close_messages:
@@ -6642,7 +6724,7 @@ void Console::menu_proc(int command) {
                 return;
             }
         }
-// RECOVERY_LITERAL: v1 0x0068AD54 0x0068AD5F $SG65427 0x0051BC70
+// RECOVERY_LITERAL: v1 0x0068AD54 0x0068AD5F $SG65431 0x0051BC70
         log_say_hex("Menu Event", command, 0, 0);
     }
 
@@ -6711,7 +6793,7 @@ void Console::menu_proc(int command) {
         if (edit_lock() == 0) {
             set_move(0);
         } else {
-// RECOVERY_LITERAL: v1 0x0068AD70 0x0068AD7A $SG65471 0x0051BC70
+// RECOVERY_LITERAL: v1 0x0068AD70 0x0068AD7A $SG65475 0x0051BC70
             NetMsgPrimary.pop("PROTECTED", 5000, 0, nullptr);
         }
         break;
@@ -6789,7 +6871,7 @@ void Console::menu_proc(int command) {
     case 0x313:
         // Separate "PROTECTED" literal from case 0x200's (0x68AD7C vs 0x68AD70).
         if (edit_lock() != 0) {
-// RECOVERY_LITERAL: v1 0x0068AD7C 0x0068AD86 $SG65518 0x0051BC70
+// RECOVERY_LITERAL: v1 0x0068AD7C 0x0068AD86 $SG65522 0x0051BC70
             NetMsgPrimary.pop("PROTECTED", 5000, 0, nullptr);
         } else {
             activate(ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_],
@@ -6840,7 +6922,7 @@ void Console::menu_proc(int command) {
     case 0x724: TutorialWindow.set_tour_stage(7); TutorialWindow.tour(); break;
     case 0x725: TutorialWindow.set_tour_stage(6); TutorialWindow.tour(); break;
     case 0x800: chat(0); break;
-// RECOVERY_LITERAL: v1 0x0068AD60 0x0068AD6E $SG65559 0x0051BC70
+// RECOVERY_LITERAL: v1 0x0068AD60 0x0068AD6E $SG65563 0x0051BC70
     case 0x801: X_pop("VOICEOVERDATA", &pop_wait); break;
     case 0x802: MultiWindow.on_button_clicked(2); break;
     case 0x803: custom_my_faction(); break;

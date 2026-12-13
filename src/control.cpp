@@ -185,12 +185,11 @@ int NetPeerTurnChecksums[NetTurnChecksumPeerSlots][NetTurnChecksumWords];
  * check_spock, base_yield and base_doctors; sits immediately below
  * ConsoleControlTurnActive (0x0093A938) and near IsMultiplayerPBEM (0x0093A95C).
  * Provisional name (H13): the only writers are faction_upkeep's
- * `mov [0x0093A934], 1` at 0x0052729C (entry) and its store at 0x00527502
- * (exit), so it is set while a faction's upkeep runs.
+ * dword stores at 0x0052729A (entry) and 0x00527500 (exit). The three
+ * dword comparisons in Console::on_key_click start at 0x00518005,
+ * 0x0051805E and 0x00518085. The pinned PE zero-fills this word.
  */
-// Pinned NetDaemon::lock_base reads this source-owned int at 0x0093A934;
-// start-only binding, not an allocation extent or recovered writer.
-// RECOVERY_OBJECT: v4 0x0093A934 ?UnkGlobal0093A934@@3HA target ?FactionUpkeepActive@@3HA
+// RECOVERY_OBJECT: v4 0x0093A934 0x0093A938 ?UnkGlobal0093A934@@3HA 0x0052729A target ?FactionUpkeepActive@@3HA
 int FactionUpkeepActive;  // 0x0093A934
 // Shared by the turn loop and network lock guards. The original writers
 // are control_turn, net_end_of_turn and net_control_turn (see console.h).
