@@ -2671,12 +2671,13 @@ void BaseWin::draw_nutrients(int update_mode) {
     int cell_height = (rect.bottom - rect.top) / rows;
     int occupied = cell_width * columns;
     int top = (height - cell_height * rows) / 2 + rect.top;
+    int left = (width - occupied) / 2 + rect.left;
     RECT cell;
-    cell.left = (width - occupied) / 2 + rect.left;
     cell.bottom = top + cell_height;
-    // WORKAROUND(volatile): reload the pitch into ECX at 0x411584.
-    cell.right = cell.left + static_cast<volatile int &>(cell_width);
     cell.top = top;
+    // WORKAROUND(volatile): the image reloads the pitch into ECX at 0x411584.
+    cell.right = left + static_cast<volatile int &>(cell_width);
+    cell.left = left;
     if (cell_height < 8) {
         cell.right--;
         cell.bottom--;
@@ -4641,10 +4642,10 @@ setup:
                     parse_num(2, BaseCurrent->minerals_accumulated - proposed);
 
                     StringTemp[0] = 0;
-                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG64162 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG64163 0x00417040
                     strcat(StringTemp, "RETOOLPENALTY");
                     say_num(Rules.retool_strictness);
-                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG64164 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG64165 0x00417040
                     if (Rules.retool_exemption != 0) strcat(StringTemp, "A");
 
                     popup.start(PopupStartCaption, StringTemp, -1, 0, 0, 0);
@@ -4683,7 +4684,7 @@ setup:
             }
         }
 
-        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG64184 0x00417040
+        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG64185 0x00417040
         log_say("BASE: changed production", BaseIDCurrentSelected, a1,
                 BaseCurrent->queue_production_id[a1]);
         if (a1 == 0) {
@@ -5019,7 +5020,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64341 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64342 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;
