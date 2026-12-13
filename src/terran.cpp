@@ -397,7 +397,7 @@ ScenarioSaveState ScenarioSave;
 // faction histories, 64 records each. Initial loaded storage is zero.
 // Native clear57DF00 uses base94B558+5 then stores at -5..+2; the former
 // address alias started five bytes too early and corrupted the preceding data.
-// RECOVERY_OBJECT: v2 0x0094B558 0x0094C558 _BungList 0x0057DF00
+// RECOVERY_OBJECT: v4 0x0094B558 0x0094C558 _BungList 0x0057DF00 target ?BungList@@3PAY0EA@UProtoBung@@A
 ProtoBung BungList[8][64];
 // Eight faction blocks begin at94CA08, with21records at38 stride and
 // latest-type at+498. Founding/secrets/victory consumers establish the
@@ -576,6 +576,8 @@ char ScenarioSaveNameBuffer[256];
 // They were typed-pointer bindings into the image's address space until
 // converted to the objects themselves; the folded absolute addressing of
 // every use site is unchanged, the immediate now a relocation.
+// Sync opcode 0x84 transfers 0x90 bytes at 0x533273, ending at PlansShortName.
+// RECOVERY_OBJECT: v2 0x00945F50 0x00945FE0 ?ResourceInfo@@3PAURulesResourceinfo@@A 0x00533A6A
 RulesResourceinfo ResourceInfo[MaxResourceInfoNum]; // 0x00945F50
 LPSTR PlansShortName[MaxPlanNum];  // 0x00945FE0
 RulesCombatMode OffenseModes[MaxOffenseModeNum];  // 0x00946178

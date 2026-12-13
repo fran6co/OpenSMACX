@@ -3358,10 +3358,10 @@ void __cdecl synch_display(int stage, int arg1, int arg2, int arg3) {
 char NetDaemonFileTransferPath[0x104];
 
 
-// Persistent incoming-only staging shared by every rule transfer. The
-// observed required window is 0x1920; the image's complete allocation extent
-// remains unknown. This object is not cleared between calls.
-// RECOVERY_OBJECT: v1 0x0093AD8C _NetDaemonRulesSyncStaging
+// SyncFacility transfers 0x1920 bytes (0x533307). The loop at 0x533E70
+// copies 134 records of 0x30 bytes from this persistent receive buffer
+// into [0x9A4B68, 0x9A6488). Only that staging window is established.
+// RECOVERY_OBJECT: v2 0x0093AD8C 0x0093C6AC _NetDaemonRulesSyncStaging 0x00533E70
 // Each rule transfer stages one table here and the final chunk compacts it
 // into the live table, so the buffer is one union of the eleven tables.
 static union {
@@ -3402,7 +3402,7 @@ enum SyncOpcode {
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00532E00 0x0053420C 0x005342B4 0x0053344D
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00532E00 0x005342B4 0x005342EC 0x00533803
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00532E00 0x005342EC 0x00534324 0x00533CA4
-// ORIGINAL: 0x00532E00 ?synch@NetDaemon@@QAEXFHHHPADHF@Z 0x00532E00-0x00534129
+// ORIGINAL: 0x00532E00 ?synch@NetDaemon@@QAEXFHHHPADHF@Z 0x00532E00-0x00534129 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned532E00..534129; retained git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00532e00.cpp; independent jump-table and chunk/callback review.", "Opcode0 exact398-byte partition uses existing source objects and bounded fields; rule80..8D receive stages persist and compact into Alpha-owned fields only on the final chunk.", "Map destinations and diplomacy pair captured before callbacks; outgoing owners reread per chunk; changed base/vehicle notification suppresses scatter; sender mask is lock_state_[2].dword_[6].", "Path93AC88 send_files producer52ED40 remains pending. Stage93AD8C and game tail94B4D8 have observed window bounds only, not complete allocation extents.", "recovery/tasks/netdaemon-player-lifecycle-recovery.json; retained historical claims and prototype-history owner migration."], "reason": "Recover the complete synchronization protocol through genuine NetDaemon state and source-owned game, vehicle, faction, map and rule data. Wire serializers describe explicit member intervals, not an invented contiguous game object. Retain seed provenance and original identity; no matching or runtime acceptance is implied."}
 // TRIED: full transcription of both jump-table dispatches (size switch, address switch, tail array-compaction switch) and the chunk loop; MISMATCH #0 in the prologue (frame-size/local-order only), not in the dispatch logic - coverage is close to 100% of the original's ~4900 bytes, byte-exactness not chased further.
 // One switch sizes the transfer (and raises the receive-side progress
@@ -3411,6 +3411,25 @@ enum SyncOpcode {
 // Opcodes without an address case use the chunk offset itself as the address,
 // exactly as the image does. Diplomacy (0x16) travels through a local tuple
 // that is scattered back after the loop.
+// RECOVERY_LITERAL: v1 0x0068C5EC 0x0068C5F9 $SG64301 0x00532E00
+// RECOVERY_LITERAL: v1 0x0068C5FC 0x0068C60A $SG64312 0x00532E00
+// RECOVERY_LITERAL: v1 0x0068C60C 0x0068C61C $SG64316 0x00532E00
+// RECOVERY_LITERAL: v1 0x0068C61C 0x0068C62C $SG64320 0x00532E00
+// RECOVERY_LITERAL: v1 0x0068C62C 0x0068C63B $SG64331 0x00532E00
+// RECOVERY_LITERAL: v1 0x0068C63C 0x0068C64F $SG64333 0x00532E00
+// RECOVERY_LITERAL: v1 0x0068C650 0x0068C65E $SG64337 0x00532E00
+// RECOVERY_LITERAL: v1 0x0068C660 0x0068C673 $SG64342 0x00532E00
+// RECOVERY_LITERAL: v1 0x0068C674 0x0068C688 $SG64345 0x00532E00
+// RECOVERY_LITERAL: v1 0x0068C688 0x0068C699 $SG64355 0x00532E00
+// RECOVERY_LITERAL: v1 0x0068C69C 0x0068C6AB $SG64359 0x00532E00
+// RECOVERY_LITERAL: v1 0x0068C6AC 0x0068C6BA $SG64369 0x00532E00
+// RECOVERY_LITERAL: v1 0x0068C6BC 0x0068C6CA $SG64374 0x00532E00
+// RECOVERY_LITERAL: v1 0x0068C6CC 0x0068C6D9 $SG64379 0x00532E00
+// RECOVERY_LITERAL: v1 0x0068C6DC 0x0068C6E9 $SG64386 0x00532E00
+// RECOVERY_LITERAL: v1 0x0068C6EC 0x0068C702 $SG64576 0x00532E00
+// RECOVERY_LITERAL: v1 0x0068C704 0x0068C70D $SG64578 0x00532E00
+// RECOVERY_LITERAL: v1 0x0068C710 0x0068C723 $SG64600 0x00532E00
+// RECOVERY_LITERAL: v1 0x0068C724 0x0068C72D $SG64602 0x00532E00
 void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
                       int outgoing, int16_t flags) {
     int k;
@@ -3763,16 +3782,16 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
         case 0x24:
             src += reinterpret_cast<int>(&ScenarioSave);
             break;
-        case 0x04: {
-            // WORKAROUND(volatile): a separate tile load restores the registers
-            // at 0x533499..0x53358B. The image folds it into the add at 0x533480.
-            Map *const volatile &tiles = MapTiles;
-            src = reinterpret_cast<char *>(reinterpret_cast<uintptr_t>(src)
-                                         + reinterpret_cast<uintptr_t>(tiles));
+        case 0x04:
+            src += reinterpret_cast<int>(MapTiles);
             break;
-        }
         case 0x05:
             src += reinterpret_cast<int>(Continents);
+            break;
+        case 0x06:
+            // VC6 allocates this arm before merging it with 0x17. Sharing
+            // the labels changes the registers from 0x533499 through 0x53358B.
+            src += reinterpret_cast<int>(&PlayersData[a2]);
             break;
         case 0x07:
             src += reinterpret_cast<int>(&Players[a2]);
@@ -3849,7 +3868,6 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
                 wire[17] = PlayersData[a3].diplo_merc[a2];
             }
             break;
-        case 0x06:
         case 0x17:
             src += reinterpret_cast<int>(&PlayersData[a2]);
             break;
