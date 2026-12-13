@@ -1931,15 +1931,17 @@ void MapWin::draw_map(int draw_type) {
                 // reusing EAX for the even column count at 0x46A738.
                 const volatile MapWin *window = this;
                 const int rows = window->rows_below_ + window->rows_above_;
-                int columns = window->even_row_columns_;
-                rect.left = view_origin_x_;
+                rect.right = window->even_row_columns_;
+                const int left = view_origin_x_;
+                rect.left = left;
                 top = rows + old_y - 1;
-                columns += window->odd_row_columns_;
-                rect.right = columns + view_origin_x_;
+                rect.right += window->odd_row_columns_;
+                // WORKAROUND(volatile): reload old_y from [ebp-4] for the
+                // subtraction at 0x46A756 after EBX holds the odd count.
+                const volatile int &previous_y = old_y;
                 rect.top = top;
-                // WORKAROUND(volatile): reload old_y from [ebp-4] after
-                // using EBX for the odd column count (0x46A750).
-                bottom = top - static_cast<const volatile int &>(old_y);
+                bottom = top - previous_y;
+                rect.right += left;
                 bottom += view_origin_y_;
             } else {
                 const int columns = even_row_columns_ + odd_row_columns_;
