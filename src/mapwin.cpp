@@ -1860,53 +1860,49 @@ void MapWin::draw_map(int draw_type) {
         // (Buffer+0x30) that nothing reads before it is overwritten.
         rect = Buffer::clip_rect();
 
+        // WORKAROUND(decl): carry the longitude bound in the right edge
+        // so the clip copy uses EDX for its address at 0x46A5DD. VC6
+        // loads it at 0x46A600. The image waits until 0x46A621.
+        rect.right = MapLongitudeBounds;
         if (old_x == view_origin_x_) {
             horizontal_damage_.left = 0;
             horizontal_damage_.top = 0;
             horizontal_damage_.right = 0;
             horizontal_damage_.bottom = 0;
         } else {
+            // The Mac draw_map (0x1476F0..0x147890) finishes the rectangle
+            // in each direction before wrapping both horizontal edges.
             if (old_x < view_origin_x_) {
-                // gt2 r105: view_origin_x_ is a member read at every use. The image
-                // CSEs `view_origin_x_ - old_x` between the seam test and the else
-                // arm's right (0x46A650 `lea edx,[ebx+ecx+2]`) and does not fold
-                // `rect.left - view_origin_x_` in the second arm's else (0x46A66C):
-                // a named copy (the earlier vx stand-in) breaks both.
-                const int columns = even_row_columns_ + odd_row_columns_;  // WORKAROUND(decl): named local, see above
+                const int columns = even_row_columns_ + odd_row_columns_;
                 if (view_origin_x_ - old_x > columns) {
                     rect.left = view_origin_x_ - 1;
-                    rect.right = MapLongitudeBounds - view_origin_x_ + rect.left + old_x + 2;
+                    rect.right -= view_origin_x_;
+                    rect.right += old_x;
+                    rect.right += rect.left + 2;
                     rect.top = view_origin_y_;
+                    rect.bottom = rows_below_ + rows_above_ + rect.top;
                 } else {
-                    rect.left = even_row_columns_ + odd_row_columns_ + old_x - 2;
-                    rect.right = view_origin_x_ - old_x + rect.left + 2;
+                    const int left = columns + old_x - 2;
+                    rect.right = view_origin_x_ - old_x + left + 2;
+                    rect.left = left;
                     rect.top = view_origin_y_;
+                    rect.bottom = rows_below_ + rows_above_ + rect.top;
                 }
             } else {
-                const int columns = even_row_columns_ + odd_row_columns_;  // WORKAROUND(decl): named local, see above
-                if (old_x - view_origin_x_ > columns) {
+                if (old_x - view_origin_x_ > even_row_columns_ + odd_row_columns_) {
                     rect.left = even_row_columns_ + odd_row_columns_ + old_x - 1;
-                    rect.right = MapLongitudeBounds - old_x + view_origin_x_ + rect.left;
+                    rect.right -= old_x;
+                    rect.right += view_origin_x_;
+                    rect.right += rect.left;
                     rect.top = view_origin_y_;
+                    rect.bottom = rows_below_ + rows_above_ + rect.top;
                 } else {
                     rect.left = view_origin_x_;
                     rect.right = rect.left - view_origin_x_ + old_x + 1;
                     rect.top = view_origin_y_;
+                    rect.bottom = rows_below_ + rows_above_ + rect.top;
                 }
             }
-            rect.bottom = rows_below_ + rows_above_ + rect.top;
-            // Mac twin (draw_map__6MapWinFi 0x1476F0..0x147890): each arm
-            // writes the rect's x pair, then the y pair, then both x are
-            // wrapped through the rect and the rect is copied to the damage.
-            // gt2 r105: here each leaf arm ends with the top store and the
-            // bottom is shared. VC6 merges the four identical top stores into
-            // the shared block (one load at 0x46A682), but the four arm
-            // definitions give rect.top's web the priority to hold a register
-            // across both wraps (image edi), so the left/right results spill
-            // per arm to [ebp-8]/[ebp-0xc] as in the image (rung 4b -> 5).
-            // Moving the whole y pair into the arms (2026-12-03, Mac twin)
-            // lifts old_x above altitude_y (163 vs 160): the first fill call
-            // merges into the shared one (calls 28/27, 373 rows).
             // wrap_map_x for both wraps: the result's four defining arms give
             // `right` 5 counted references, so it packs before old_x
             // ([ebp-0xc] / [ebp-0x10]) as in the image; xrange's 4 do not.
