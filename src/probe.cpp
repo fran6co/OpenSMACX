@@ -434,6 +434,7 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
     Popup popup;
     int local_58 = 0;
     int local_4c = 0;
+    int found_monument;
     int hq;
     int is_alien = 0;
     int local_64 = -1;
@@ -492,13 +493,12 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
     if (0) { probe_size_pad = 20; } if (0) { probe_size_pad = 21; } if (0) { probe_size_pad = 22; } if (0) { probe_size_pad = 23; }
     if (0) { probe_size_pad = 24; } if (0) { probe_size_pad = 25; } if (0) { probe_size_pad = 26; } if (0) { probe_size_pad = 27; }
     if (0) { probe_size_pad = 28; } if (0) { probe_size_pad = 29; } if (0) { probe_size_pad = 30; } if (0) { probe_size_pad = 31; }
-    // WORKAROUND(inline): 5 more size blocks replace the former 13 dead `kswN = 0` locals
+    // WORKAROUND(inline): 3 more size blocks replace the former 13 dead `kswN = 0` locals
     // (the local-counter pad): keep the get_name expansions and frame size without their
     // symbols, which renumbers the has_fac `offset`
     // symbols above the base product (value number 1e66): the image's [offset + base]
     // at 0x59F9BD/0x59F9FE/0x59FA7F (bf2, cmord --folded). fe 202 -> 201.
-    if (0) { probe_size_pad = 32; } if (0) { probe_size_pad = 33; } if (0) { probe_size_pad = 34; } if (0) { probe_size_pad = 35; }
-    if (0) { probe_size_pad = 36; }
+    if (0) { probe_size_pad = 32; } if (0) { probe_size_pad = 33; } if (0) { probe_size_pad = 34; }
 
     ProbeTargetHasHSA = 0;
     ProbeHasAlgoEnhancement = 0;
@@ -591,17 +591,17 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
             }
             if (ExpansionEnabled && !IsMultiplayerNet) {
                 text_get();
-                int found = 0;
+                found_monument = 0;
                 if (has_fac(FAC_HEADQUARTERS, base_id, 0)) {
                     // Image reads seven records from 15: the last one,
                     // records_[21], is past the declared 21-record array
                     // (FactionMonuments+0x4A8, inside opaque_tail_prefix_).
                     for (int i = 15; i < 22; i++) {
                         if (FactionMonuments[faction_tgt].records_[i].achieved_) {
-                            found = 1;
+                            found_monument = 1;
                         }
                     }
-                    if (found) {
+                    if (found_monument) {
                         popup.item(TextBufferGetPtr, 8);
                     }
                 }
@@ -1144,7 +1144,10 @@ L_59fb64:
                 diff_modifier = choice - 1;
             }
             if (NetDaemonNet.action_mode_ & 2) {
-                PlayersData[faction].energy_reserves -= price;
+                // WORKAROUND(type): the image subtracts the price directly at 0x5A2002.
+                // Unsigned arithmetic keeps VC6 from negating the price and adding it.
+                PlayersData[faction].energy_reserves =
+                    (int)((unsigned)PlayersData[faction].energy_reserves - (unsigned)price);
                 if (faction == ConsoleGlobal.faction_id_) {
                     ConsoleGlobal.update_data(0); // image cross-jumps to 5a2dc1
                 }
@@ -1158,7 +1161,6 @@ L_59fb64:
         int human_mask;
         int region;
         int found;
-        int found_mon;
         cost = mind_control(base_id, faction, 0);
         if (cost < 0) {
             if (!is_human(faction)) {
@@ -1312,14 +1314,14 @@ L_5a2571:
                         action = 5;
                     }
                     if (ExpansionEnabled && !IsMultiplayerNet) {
-                        found_mon = 0;
+                        found_monument = 0;
                         hq = has_fac(FAC_HEADQUARTERS, base_id, 0);
                         if (hq) {
                             // records_[15 + 6] runs one past the declared array (image does)
                             for (int i = 0; i < 7; i++) {
                                 if (FactionMonuments[faction_tgt].records_[i + 15].achieved_
                                     && !(has_treaty(faction, i + 1, DTREATY_VENDETTA))) {
-                                    found_mon = 1;
+                                    found_monument = 1;
                                     if (local_64 == -1
                                         || (has_treaty(faction, i + 1, DTREATY_PACT))
                                         || ((has_treaty(faction, i + 1, DTREATY_TREATY))
@@ -1329,7 +1331,7 @@ L_5a2571:
                                     }
                                 }
                             }
-                            if (found_mon) {
+                            if (found_monument) {
                                 action = 8;
                                 goto L_5a2aa4;
                             }
