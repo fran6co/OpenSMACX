@@ -1922,17 +1922,19 @@ void MapWin::draw_map(int draw_type) {
             vertical_damage_.right = 0;
             vertical_damage_.bottom = 0;
         } else {
-            // The two directions compute their own top and right. The
-            // bottom stays in EDX through both wraps (0x46A77D..0x46A7AC).
+            // Both directions use the top coordinate to compute the bottom
+            // edge, which stays in EDX through both wraps (0x46A77D..0x46A7AC).
+            int top;
             int bottom;
             if (old_y < view_origin_y_) {
-                const int rows = rows_below_ + rows_above_;
-                const int top = rows + old_y - 1;
-                rect.left = view_origin_x_;
-                // WORKAROUND(volatile): the columns are read separately
-                // into EAX and EBX at 0x46A738 and 0x46A748.
+                // WORKAROUND(volatile): finish the row sum in EDX before
+                // reusing EAX for the even column count at 0x46A738.
                 const volatile MapWin *window = this;
-                const int columns = window->even_row_columns_ + window->odd_row_columns_;
+                const int rows = window->rows_below_ + window->rows_above_;
+                int columns = window->even_row_columns_;
+                rect.left = view_origin_x_;
+                top = rows + old_y - 1;
+                columns += window->odd_row_columns_;
                 rect.right = columns + view_origin_x_;
                 rect.top = top;
                 // WORKAROUND(volatile): reload old_y from [ebp-4] after
@@ -1943,8 +1945,9 @@ void MapWin::draw_map(int draw_type) {
                 const int columns = even_row_columns_ + odd_row_columns_;
                 rect.left = view_origin_x_;
                 rect.right = columns + view_origin_x_;
-                rect.top = view_origin_y_;
-                bottom = rect.top - view_origin_y_ + old_y;
+                top = view_origin_y_;
+                bottom = top - view_origin_y_ + old_y;
+                rect.top = top;
             }
             rect.bottom = bottom;
             // gt r105: the image wraps rect.right in place (0x46A7A0..0x46A7AC,
