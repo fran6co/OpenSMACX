@@ -71,10 +71,6 @@ void ReportIfTopPad43();
 void ReportIfTopPad44();
 void ReportIfTopPad45();
 void ReportIfTopPad46();
-void ReportIfTopPad47();
-void ReportIfTopPad48();
-void ReportIfTopPad49();
-void ReportIfTopPad50();
 #include "stdafx.h"
 // WORKAROUND(decl): on_iface_button_clicked 0x004A6330 counter alignment (guide 2.5, 3.6; history above the
 // old position after help_link.h).
@@ -1022,7 +1018,7 @@ void ReportWin::on_left_click(int x, int y) {
                     if (base_id >= 1024 && (base_id -= 1024,
                             Bases[base_id].faction_id_current == ConsoleGlobal.faction_id_)) {
                         // The log_say string operand at on_left_click + 0x1DD points here.
-                        // RECOVERY_LITERAL: v1 0x00686ED0 0x00686EE5 $SG61368 0x00496E10
+                        // RECOVERY_LITERAL: v1 0x00686ED0 0x00686EE5 $SG61364 0x00496E10
                         log_say("Global EDBC base set", 0, 0, 0);
                         if (!NetDaemonNet.lock_base(base_id, 0, -1, -1)) {
                             TutWinBaseWindow.soft_zoom(base_id);
@@ -1054,7 +1050,7 @@ void ReportWin::on_left_click(int x, int y) {
                         // across log_say instead of reloading it.
                         const int slot = payload;
                         // The log_say string operand at on_left_click + 0x311 points here.
-                        // RECOVERY_LITERAL: v1 0x00686EE8 0x00686F04 $SG61389 0x00496E10
+                        // RECOVERY_LITERAL: v1 0x00686EE8 0x00686F04 $SG61385 0x00496E10
                         log_say("Reports left_click garrison", base_id, slot, 0);
                         TutWinBaseWindow.soft_zoom(base_id);
                         TutWinBaseWindow.garrison_click(slot, x, y, 0);
@@ -1106,7 +1102,7 @@ void ReportWin::on_left_click(int x, int y) {
             } else {
                 TutWinBaseWindow.soft_zoom(base_id);
                 // The log_say string operand at on_left_click + 0x51B points here.
-                // RECOVERY_LITERAL: v1 0x00686F04 0x00686F1C $SG61433 0x00496E10
+                // RECOVERY_LITERAL: v1 0x00686F04 0x00686F1C $SG61429 0x00496E10
                 log_say("Base report psych click", 0, 0, 0);
                 if (NetDaemonNet.lock_base(BaseIDCurrentSelected, 0, -1, -1)) return;
                 int i;
@@ -1757,7 +1753,6 @@ void ReportWin::draw_labs() {
         // post-merge reads (0x499540, 0x499649) stay memory reads.
         x = DatalinkMain.entry_clip_rect().left + 3;
         y = DatalinkMain.entry_clip_rect().top + 3;
-        frame.left = x;
         frame.bottom = y + 0x14;
         lab_width_ = 0x96;
         lab_height_ = 0x28;
@@ -1779,25 +1774,27 @@ void ReportWin::draw_labs() {
         header.right = blank.bottom;
         header.bottom = blank.bottom;
         const int span = clip_right - left;
-        bar.left = frame.left + 3;
-        frame.right = frame.left + span - 6;
+        bar.left = x + 3;
+        frame.right = x + span - 6;
         bar.top = frame.top + 3;
         const int top = DatalinkMain.entry_clip_rect().top;
         const int bottom = DatalinkMain.entry_clip_rect().bottom;
-        const int height = bottom - top - 6;
         bar.right = span - 6;
-        bar.bottom = height;
-        labs_box_top_ = frame.bottom + 0xA;
-        // 0x498C36..0x498C4F: left is formed in eax, stored, and `+ 0xAA` is
-        // added to that register for the right edge; the bottom (`add edi,
-        // 0xF0` on the top's register) comes after it and both are stored
-        // right, then bottom.
-        // WORKAROUND(decl): named left; spelling it as `labs_box_right_ =
-        // labs_box_left_ + 0xAA` before the bottom gives this block but
-        // `add ecx, eax` and shifts the rest of the function (fe 400).
-        const int box_left = (DatalinkMain.entry_clip_rect().right
-                      - DatalinkMain.entry_clip_rect().left - 0xB0) / 2
-            + frame.left;
+        bar.bottom = bottom - top - 6;
+        // WORKAROUND(decl): keep the box top in EDI and the clip origin
+        // in EDX across the centering calculation (0x498C10..0x498C26).
+        int box_top, origin;
+        int &top_edge = box_top;
+        top_edge = frame.bottom + 0xA;
+        int &left_edge = origin;
+        // WORKAROUND(volatile): the image reloads both clip edges before
+        // storing labs_box_top_, even though the span was just computed.
+        const volatile RECT &clip = DatalinkMain.entry_clip_rect();
+        left_edge = clip.left;
+        int box_left = clip.right;
+        frame.left = x;
+        labs_box_top_ = top_edge;
+        box_left = (box_left - left_edge - 0xB0) / 2 + frame.left;
         labs_box_left_ = box_left;
         labs_box_right_ = box_left + 0xAA;
         labs_box_bottom_ = labs_box_top_ + 0xF0;
