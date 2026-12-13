@@ -515,13 +515,13 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
     if (0) { probe_size_pad = 20; } if (0) { probe_size_pad = 21; } if (0) { probe_size_pad = 22; } if (0) { probe_size_pad = 23; }
     if (0) { probe_size_pad = 24; } if (0) { probe_size_pad = 25; } if (0) { probe_size_pad = 26; } if (0) { probe_size_pad = 27; }
     if (0) { probe_size_pad = 28; } if (0) { probe_size_pad = 29; } if (0) { probe_size_pad = 30; } if (0) { probe_size_pad = 31; }
-    // WORKAROUND(inline): 6 more size blocks replace the former 13 dead `kswN = 0` locals
-    // (the local-counter pad): the same caller size (get_name expansions, frame and jt 6
-    // unchanged) without their symbols, which renumbers the L582-596 has_fac `offset`
+    // WORKAROUND(inline): 5 more size blocks replace the former 13 dead `kswN = 0` locals
+    // (the local-counter pad): keep the get_name expansions and frame size without their
+    // symbols, which renumbers the has_fac `offset`
     // symbols above the base product (value number 1e66): the image's [offset + base]
     // at 0x59F9BD/0x59F9FE/0x59FA7F (bf2, cmord --folded). fe 202 -> 201.
     if (0) { probe_size_pad = 32; } if (0) { probe_size_pad = 33; } if (0) { probe_size_pad = 34; } if (0) { probe_size_pad = 35; }
-    if (0) { probe_size_pad = 36; } if (0) { probe_size_pad = 37; }
+    if (0) { probe_size_pad = 36; }
 
     ProbeTargetHasHSA = 0;
     ProbeHasAlgoEnhancement = 0;
@@ -986,14 +986,8 @@ L_59fb64:
         } else {
             // 5a1460..5a16f4: inlined vulnerable() (x/y param temps in
             // [ebp-0x34]/[ebp-0x60]; has_fac and 2-arg vector_dist stay calls)
-            // PARKED (w3 r73-r78, BACKEND 84.3/84.7-84.9): the image keeps dist then cost in esi
-            // from here through the switch; ours gives esi to a pass-4 faction_tgt piece over
-            // L997-1004 (priority 276 vs cost 270). Block candidate counts match the image.
-            // w1 r86: the layout rung's two differences (1051/156 blocks/jmps against
-            // 1050/155) are this allocation too: a write-back block `mov [ebp-0x10],esi`
-            // at the RULE_PROBECOST loop exit (0x5A1742; cost lives in esi over the
-            // loop) and an edge-reload stub `mov esi,[ebp-0x14]; jmp` at 0x5A3109. Neither
-            // is a source block.
+            // The image keeps dist then cost in esi through the switch. The bonus
+            // loop writes cost back at 0x5A1742 before the later plan discount.
             int dist = vulnerable(faction_tgt, Vehs[veh_id_tgt].x, Vehs[veh_id_tgt].y);
             if (Vehs[veh_id_tgt].home_base_id >= 0
                 && has_fac(FAC_PUNISHMENT_SPHERE, Vehs[veh_id_tgt].home_base_id, 0)) {
@@ -1022,8 +1016,9 @@ L_59fb64:
             for (int i = 0; i < Players[faction].faction_bonus_count; i++) {
                 if (Players[faction].faction_bonus_id[i] == RULE_PROBECOST) {
                     // The bonus value is read in place: the image folds it into the multiply
-                    // (0x5A1720 `imul esi,dword ptr [ecx]`), no named val.
-                    cost = cost * Players[faction].faction_bonus_val1[i] / 100;
+                    // (0x5A1720 `imul esi,dword ptr [ecx]`), use a reference to avoid a copy.
+                    const int &bonus = Players[faction].faction_bonus_val1[i];
+                    cost = cost * bonus / 100;
                 }
             }
             if (has_project(SP_NETHACK_TERMINUS, faction)) {
@@ -1068,11 +1063,17 @@ L_59fb64:
                 && VehPrototypes[Vehs[veh_id_tgt].proto_id].plan != PLAN_TERRAFORMING) {
                 cost /= 2;
             }
+            // WORKAROUND(volatile): the plan discount writes directly to the cost slot at
+            // 0x5A17FC. Keeping the price in esi adds a reload block before 0x5A1D9E.
+            const volatile int &price = cost;
             parse_says(0, VehPrototypes[Vehs[veh_id_tgt].proto_id].veh_name, -1, -1);
             human_mask = GameDataStateStorage.fields_.lock_masks_.human_mask_;
-            if (!(human_mask & (1 << faction)) || (Vehs[veh_id].state & 0x200)) {
+            // WORKAROUND(volatile): reload the actor index at 0x5A1825. The image
+            // loads the full state word at 0x5A182E and tests dh before scoring.
+            if (!HUMAN_BIT(faction)
+                || (Vehs[static_cast<const volatile int &>(veh_id)].state & VSTATE_AUTOMATED)) {
                 int score = (PlayersData[faction].ai_power - PlayersData[faction].ai_wealth + 2)
-                    * cost * 4;
+                    * price * 4;
                 if (human_mask & (1 << faction_tgt)) {
                     score /= 2;
                 }
@@ -1135,7 +1136,7 @@ L_59fb64:
                 if (PlayersData[faction].energy_reserves < score) {
                     return 0;
                 }
-                if (PlayersData[faction].energy_reserves < cost) {
+                if (PlayersData[faction].energy_reserves < price) {
                     return 0;
                 }
             }
@@ -1146,13 +1147,13 @@ L_59fb64:
                 int choice;
                 if (faction == ConsoleGlobal.faction_id_
                     && (NetDaemonNet.action_mode_ & 1)) {
-                    parse_num(0, cost);
+                    parse_num(0, price);
                     int reserves = PlayersData[faction].energy_reserves;
                     parse_num(1, reserves);
                     success_rates(1, morale_veh(veh_id, 1, 0), 0, -1);
                     success_rates(2, morale_veh(veh_id, 1, 0), 1, -1);
                     popup.start("SUBVERT");
-                    if (PlayersData[faction].energy_reserves >= cost) {
+                    if (PlayersData[faction].energy_reserves >= price) {
                         popup.start("SUBVERTMENU", 0x80);
                     }
                     choice = popup.exec();
@@ -1166,7 +1167,7 @@ L_59fb64:
                 diff_modifier = choice - 1;
             }
             if (NetDaemonNet.action_mode_ & 2) {
-                PlayersData[faction].energy_reserves -= cost;
+                PlayersData[faction].energy_reserves -= price;
                 if (faction == ConsoleGlobal.faction_id_) {
                     ConsoleGlobal.update_data(0); // image cross-jumps to 5a2dc1
                 }
