@@ -3838,10 +3838,11 @@ int BasePop::calculate_dimensions() {
 
     if (external_window_ != 0 && (popup_flags_ & 2) != 0) {
         // The dialog grew: run the layout a second time with the new height.
-        // WORKAROUND(volatile): register stand-in (sg r6): the image loads dialog_height_ into a
-        // register here (0x60404D `mov eax,[esi+0xa24]`).
-        dialogs_.Dialog::requested_height_ = *(volatile uint32_t *)&dialog_height_ - button_gap_ * 2 -
-                                     button_height_ - text_height;
+        // WORKAROUND(volatile): the doubled gap moves from EAX to ECX
+        // at 0x60404B before dialog_height_ is loaded into EAX.
+        const int height = dialog_height_ - static_cast<const volatile int &>(button_gap_) * 2
+                           - button_height_ - text_height;
+        dialogs_.Dialog::requested_height_ = height;
         result = dialogs_.calculate_dimensions();
         if (result != 0) {
             return result;
