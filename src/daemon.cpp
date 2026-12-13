@@ -4350,6 +4350,11 @@ static inline bool acknowledge_lock(PlayerLock &record, int who) {
         GameDataStateStorage.fields_.lock_masks_.human_mask_;
 }
 
+// The lobby packet carries one row, or rows 1 through 7 for slot -1.
+static inline NetWinLobbyRow *lobby_row(char *message) {
+    return reinterpret_cast<NetWinLobbyRow *>(message + offsetof(MessageDataRecord, payload_10_));
+}
+
 // ORIGINAL: 0x00534400 ?process_message@NetDaemon@@QAEXPADKH@Z 0x00534400-0x005388B9;0x0065E0C2-0x0065E442 FILE
 // Historical seed status: the following TRIED describes the superseded
 // first-band-only body, not the dispatch arms now implemented below.
@@ -5360,10 +5365,10 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
             }
             if (NetWinSessionData.fields_.mode_ == 2 || NetWinSessionData.fields_.mode_ == 3) {
                 if (lobby_slot != -1) {
-                    int lobby_choice = message[0x13];
+                    int lobby_choice = lobby_row(message)->faction_or_color_;
                     if (lobby_choice != -1) {
                         uint32_t owner = NetWinDialog.faction_records_->records_[lobby_choice].owner_;
-                        if (owner != 0 && owner != *(uint32_t *)(message + 0x188)) {
+                        if (owner != 0 && owner != lobby_row(message)->owner_) {
                             break;
                         }
                         // the lobby row scan counts on faction, dead here (rolesplit, round 54)
@@ -5381,24 +5386,26 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
                         }
                     }
                     NetWinLobbyRows.rows_[lobby_slot].faction_or_color_ = (int8_t)lobby_choice;
-                    NetWinLobbyRows.rows_[lobby_slot].owner_ = *(uint32_t *)(message + 0x188);
+                    NetWinLobbyRows.rows_[lobby_slot].owner_ = lobby_row(message)->owner_;
                 }
             }
             if (lobby_slot != -1) {
-                if (message[0x13] != NetWinLobbyRows.rows_[lobby_slot].faction_or_color_
+                if (lobby_row(message)->faction_or_color_
+                        != NetWinLobbyRows.rows_[lobby_slot].faction_or_color_
                     || previous_faction != NetWinLobbyRows.rows_[lobby_slot].faction_or_color_) {
-                    NetWinDialog.fill_player(reinterpret_cast<NetWinLobbyRow *>(message + 0x10), message[0x13]);
+                    NetWinDialog.fill_player(lobby_row(message),
+                                             lobby_row(message)->faction_or_color_);
                 }
             }
             send_message(message, message_size, 0);
             break;
         }
         if (lobby_slot == -1) {
-            memcpy(&NetWinLobbyRows.rows_[1], message + 0x10, 0xA64);
+            memcpy(&NetWinLobbyRows.rows_[1], lobby_row(message), 7 * sizeof(NetWinLobbyRow));
             NetWinDialog.on_redraw();
             break;
         }
-        memcpy(&NetWinLobbyRows.rows_[lobby_slot], message + 0x10, sizeof(NetWinLobbyRow));
+        memcpy(&NetWinLobbyRows.rows_[lobby_slot], lobby_row(message), sizeof(NetWinLobbyRow));
         if (primary_state_.leading_words_[0] != 0) {
             if (NetWinSessionData.fields_.mode_ == 2 || NetWinSessionData.fields_.mode_ == 3) {
                 notification.opcode_ = 0x0F0E;
