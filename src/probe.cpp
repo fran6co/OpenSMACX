@@ -39,7 +39,7 @@
 // r105 nm round 5: 14, after the SUBVERT `reserves` local (one more symbol). Counts with the
 // image's join blocks: 4 6 7 8 14 15 17 23 24 25 44 46 53 58 62 (407-414 rows); relchk 0 only
 // at 14, 46 (413) and 62 (414).
-// With turn + seed at both sites, 34 gives the original load order and sum registers
+// With turn + seed at both sites, 11 gives the original load order and sum registers
 // at 0x5A001C and 0x5A05D0. The order of the two loads differs between sites.
 // HEADER-PADS: function ProbeTopPad
 
@@ -54,29 +54,6 @@ void ProbeTopPad7();
 void ProbeTopPad8();
 void ProbeTopPad9();
 void ProbeTopPad10();
-void ProbeTopPad11();
-void ProbeTopPad12();
-void ProbeTopPad13();
-void ProbeTopPad14();
-void ProbeTopPad15();
-void ProbeTopPad16();
-void ProbeTopPad17();
-void ProbeTopPad18();
-void ProbeTopPad19();
-void ProbeTopPad20();
-void ProbeTopPad21();
-void ProbeTopPad22();
-void ProbeTopPad23();
-void ProbeTopPad24();
-void ProbeTopPad25();
-void ProbeTopPad26();
-void ProbeTopPad27();
-void ProbeTopPad28();
-void ProbeTopPad29();
-void ProbeTopPad30();
-void ProbeTopPad31();
-void ProbeTopPad32();
-void ProbeTopPad33();
 
 BOOL ProbeHasAlgoEnhancement;  // 0x00945B30
 uint32_t ProbeTargetFactionID;  // 0x00945B34
@@ -451,8 +428,8 @@ static int probe_size_pad;
 // ORIGINAL: 0x0059F120 ?probe@@YAHHHHH@Z 0x0059F120-0x005A5837;0x006613D0-0x00661B3D
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original instructions establish distinct actor, target-base and fallback-vehicle roles, genuine PlayerData/Map/Base/Veh owners and one automatic Popup with class-owned teardown.", "The actor lock/state edge skips strategy scoring and energy checks before its shared mode/selector tail. Action-six raw UI results and normalized remote bit tests have distinct threshold stores; false edges retain the original path-local value, with no eager initialization.", "Bounded actual-source controls and native compilation are not full CFG, VC6 unwind-state, linked-preservation or game-runtime proof. Ordered comparison/reload fidelity and historical matching remain restoration obligations.", "Pinned5A292F..5A2961 operands96CD3C equal PlayersData96C9E0+35C, the signed tech_ranking word; trade_source actually begins36C, so its former+8 alias selected the wrong374 word. Preserve target rank/2 > actor rank/2+4 with truncation toward zero and the existing facility/action/pact short-circuit guards."], "reason": "Complete typed Probe action/UI owner in its existing translation unit, retaining the four-argument ABI and both original main/unwind spans."}
 int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
-    // One function-scope variable for the action cost, the vehicle subversion
-    // cost and the stolen energy: the image keeps them in one frame slot.
+    // Vehicle subversion and stolen energy share [ebp-0x10]. The production
+    // cost for sabotage occupies [ebp-0x1C] at 0x5A05B7 and 0x5A0651.
     int cost;
     Popup popup;
     int local_58 = 0;
@@ -771,6 +748,7 @@ L_59fb64:
     sabotage_id = 0;
     prod_name[0] = '\0';
     {
+        int production_cost;
         if (Bases[base_id].queue_production_id[0] >= 0) {
             // Both strcat sources are named (sk r42): the image's argument takes the dying
             // index register without moving the scratch cursor (0x5A054E `lea eax`), so it is
@@ -778,11 +756,11 @@ L_59fb64:
             // results meet in ecx and VC6 merges the two stores into one at the join (0x5A05B7).
             char *name = VehPrototypes[Bases[base_id].queue_production_id[0]].veh_name;
             strcat(prod_name, name);
-            cost = VehPrototypes[Bases[base_id].queue_production_id[0]].cost;
+            production_cost = VehPrototypes[Bases[base_id].queue_production_id[0]].cost;
         } else {
             LPSTR label = Facility[-Bases[base_id].queue_production_id[0]].name;
             strcat(prod_name, StringTable.get(label));
-            cost = Facility[-Bases[base_id].queue_production_id[0]].cost;
+            production_cost = Facility[-Bases[base_id].queue_production_id[0]].cost;
         }
         int rnd_amount;
         if (IsMultiplayerNet && is_human(faction)) {
@@ -794,7 +772,7 @@ L_59fb64:
             rnd_amount = rnd(morale_veh(veh_id, 1, 0) / 2 + 2, "SABCHANCE");
         }
         if (Bases[base_id].minerals_accumulated
-                < cost_factor(faction, 1, -1) * cost
+                < cost_factor(faction, 1, -1) * production_cost
             || rnd_amount) {
             int ofs = rnd(69, "PROBEFAC");
             for (int i = 1; i < 70; i++) {
@@ -1016,9 +994,8 @@ L_59fb64:
             for (int i = 0; i < Players[faction].faction_bonus_count; i++) {
                 if (Players[faction].faction_bonus_id[i] == RULE_PROBECOST) {
                     // The bonus value is read in place: the image folds it into the multiply
-                    // (0x5A1720 `imul esi,dword ptr [ecx]`), use a reference to avoid a copy.
-                    const int &bonus = Players[faction].faction_bonus_val1[i];
-                    cost = cost * bonus / 100;
+                    // at 0x5A1720 (`imul esi,dword ptr [ecx]`).
+                    cost = cost * Players[faction].faction_bonus_val1[i] / 100;
                 }
             }
             if (has_project(SP_NETHACK_TERMINUS, faction)) {
@@ -1768,10 +1745,13 @@ L_5a2dcd:
         if (flag20_count < 1) {
             flag20_count++;
         }
+        int known;
         if (PlayersData[faction_tgt].flags & 0x400) {
-            flag20_known++;
+            known = flag20_known + 1;
+        } else {
+            known = flag20_known;
         }
-        int known = range(flag20_known, 1, flag20_count);   // edx only
+        known = range(known, 1, flag20_count);
         PlayersData[faction_tgt].flags |= 0x400;
         int pop_loss = (flag20_count - known) * Bases[base_id].population_size / flag20_count;
         if (Bases[base_id].state & 0x20000) {
