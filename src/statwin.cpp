@@ -778,7 +778,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
             int rocky = map_loc(x, y)->val3 >> 6;
             if (alt >= 0) {
                 StringTemp[0] = '\0';
-                strcat(StringTemp, StringTable.get(Labels.strings_ptr[0x164 / 4 + rocky]));
+                strcat(StringTemp, label_get(0x164 / 4 + rocky));
                 space();
                 strcat(StringTemp, "&");
                 space();
@@ -791,36 +791,36 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                 if (max_width <= col) max_width = col;
                 line_y += row_pitch;
                 StringTemp[0] = '\0';
-                if ((map_loc(x, y)->visible[0] & 0x80000002) == BIT2_VOLCANO) {
+                if ((bit2_at(x, y) & 0x80000002) == BIT2_VOLCANO) {
                     strcat(StringTemp, StringTable.get(Natural[1].name_short));
                 }
-                if ((map_loc(x, y)->visible[0] & 0x80000001) == BIT2_CRATER) {
+                if ((bit2_at(x, y) & 0x80000001) == BIT2_CRATER) {
                     strcat(StringTemp, StringTable.get(Natural[0].name_short));
                 }
-                if ((map_loc(x, y)->visible[0] & 0x80000004) == BIT2_JUNGLE
+                if ((bit2_at(x, y) & 0x80000004) == BIT2_JUNGLE
                     && (map_loc(x, y)->climate & ~0x1F) >= ALT_BIT_SHORE_LINE) {
                     strcat(StringTemp, StringTable.get(Natural[2].name_short));
                 }
-                if ((map_loc(x, y)->visible[0] & 0x80000008) == BIT2_URANIUM) {
+                if ((bit2_at(x, y) & 0x80000008) == BIT2_URANIUM) {
                     strcat(StringTemp, StringTable.get(Natural[3].name_short));
                 }
-                if ((map_loc(x, y)->visible[0] & 0x80000040) == BIT2_DUNES) {
+                if ((bit2_at(x, y) & 0x80000040) == BIT2_DUNES) {
                     strcat(StringTemp, StringTable.get(Natural[6].name_short));
                 }
-                if ((map_loc(x, y)->visible[0] & 0x80000100) == BIT2_MESA) {
+                if ((bit2_at(x, y) & 0x80000100) == BIT2_MESA) {
                     strcat(StringTemp, StringTable.get(Natural[8].name_short));
                 }
-                if ((map_loc(x, y)->visible[0] & 0x80000200) == BIT2_CANYON) {
+                if ((bit2_at(x, y) & 0x80000200) == BIT2_CANYON) {
                     strcat(StringTemp, StringTable.get(Natural[9].name_short));
                 }
-                if ((map_loc(x, y)->visible[0] & 0x80000800) == BIT2_RIDGE) {
+                if ((bit2_at(x, y) & 0x80000800) == BIT2_RIDGE) {
                     strcat(StringTemp, StringTable.get(Natural[11].name_short));
                 }
-                if ((map_loc(x, y)->visible[0] & 0x80002000) == BIT2_NEXUS) {
+                if ((bit2_at(x, y) & 0x80002000) == BIT2_NEXUS) {
                     strcat(StringTemp, StringTable.get(Natural[13].name_short));
                 }
                 if (ExpansionEnabled
-                    && (map_loc(x, y)->visible[0] & 0x80004000) == BIT2_UNITY) {
+                    && (bit2_at(x, y) & 0x80004000) == BIT2_UNITY) {
                     strcat(StringTemp, StringTable.get(Natural[14].name_short));
                 }
                 if (strlen(StringTemp)) {
@@ -851,14 +851,14 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
             } else {
                 StringTemp[0] = '\0';
                 if (ExpansionEnabled
-                    && (map_loc(x, y)->visible[0] & 0x80008000) == BIT2_FOSSIL) {
+                    && (bit2_at(x, y) & 0x80008000) == BIT2_FOSSIL) {
                     strcat(StringTemp, StringTable.get(Natural[15].name_short));
                 }
-                if ((map_loc(x, y)->visible[0] & BIT2_FRESH)
+                if ((bit2_at(x, y) & BIT2_FRESH)
                     && (map_loc(x, y)->climate & ~0x1F) < ALT_BIT_SHORE_LINE) {
                     strcat(StringTemp, StringTable.get(Natural[7].name_short));
                 }
-                if ((map_loc(x, y)->visible[0] & 0x80000400) == BIT2_GEOTHERMAL) {
+                if ((bit2_at(x, y) & 0x80000400) == BIT2_GEOTHERMAL) {
                     strcat(StringTemp, StringTable.get(Natural[10].name_short));
                 }
                 if ((map_loc(x, y)->bit & BIT_FUNGUS)
