@@ -6030,7 +6030,8 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
                       runtime->descriptor->output_height_60 * 4));
   }
 
-  const int bias = static_cast<signed char>(compressed[0x0d]);
+  const MediaBlockFramePrefix *frame = reinterpret_cast<const MediaBlockFramePrefix *>(compressed);
+  const int bias = frame->scale_bias;
   const int record_mode = record_kind != 5;
   if (movie_media_decoder_process_storage.decoder_table_init_gate_336c == 0) {
     uint32_t *const primary = movie_media_decoder_tables.primary_symbol_words;
@@ -6114,9 +6115,8 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
   }
 
   const DWORD accumulator =
-      (static_cast<DWORD>(*reinterpret_cast<const unsigned short *>(compressed + 0x10)) << 16) |
-      *reinterpret_cast<const unsigned short *>(compressed + 0x12);
-  compressed += 0x14;
+      (static_cast<DWORD>(frame->bitstream_high) << 16) | frame->bitstream_low;
+  compressed += sizeof(*frame);
   movie_media_frame_bit_count = 0x20;
   movie_media_frame_bit_accumulator = accumulator;
   movie_media_frame_bit_cursor = compressed;

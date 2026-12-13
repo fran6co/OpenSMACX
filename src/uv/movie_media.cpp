@@ -728,10 +728,12 @@ extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
     break;
   case 5:
   case 6:
-  case 7:
-    runtime->descriptor->output_width_64 = *(SHORT *)(packet + 8);
-    runtime->descriptor->output_height_60 = *(SHORT *)(packet + 10);
+  case 7: {
+    const MediaBlockFramePrefix *frame = reinterpret_cast<const MediaBlockFramePrefix *>(packet);
+    runtime->descriptor->output_width_64 = frame->width;
+    runtime->descriptor->output_height_60 = frame->height;
     break;
+  }
   }
 
   // The image stores [esi+0x14] before [esi+0x18] (0x5CC9F3). Writing left_14

@@ -123,6 +123,29 @@ typedef char media_decoder_idct_butterfly_scratch_offset_check[
 typedef char media_decoder_pointer_slot_width_check[
     sizeof(void *) == sizeof(DWORD) ? 1 : -1];
 
+// Record kinds 5, 6 and 7 pass the same packet base to both stages.
+// 5CC9DD/5CC9E8 sign-extend the dimensions. 5D362C sign-extends the
+// scale bias. 5D381A/5D381E seed the bit reader with the high word first.
+#pragma pack(push, 1)
+struct MediaBlockFramePrefix {
+  uint8_t unresolved_00[8];
+  int16_t width;
+  int16_t height;
+  uint8_t unresolved_0c;
+  int8_t scale_bias;
+  uint8_t unresolved_0e[2];
+  uint16_t bitstream_high;
+  uint16_t bitstream_low;
+};
+#pragma pack(pop)
+typedef char media_block_frame_prefix_layout_check[
+    offsetof(MediaBlockFramePrefix, width) == 8 &&
+    offsetof(MediaBlockFramePrefix, height) == 10 &&
+    offsetof(MediaBlockFramePrefix, scale_bias) == 13 &&
+    offsetof(MediaBlockFramePrefix, bitstream_high) == 16 &&
+    offsetof(MediaBlockFramePrefix, bitstream_low) == 18 &&
+    sizeof(MediaBlockFramePrefix) == 0x14 ? 1 : -1];
+
 // Native accesses establish these two dwords inside MediaRuntime's currently
 // opaque +0x610..+0x637 interval. Proposed member delta (offsets from runtime):
 //   +0x610..617 remain unresolved
