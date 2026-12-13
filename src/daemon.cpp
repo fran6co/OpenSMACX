@@ -4355,6 +4355,9 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
     MessageDataRecord *packet = reinterpret_cast<MessageDataRecord *>(message);
     int sequence = packet->sequence_;
     int faction = packet->faction_;
+    // WORKAROUND(decl): binding the sender before the opcode keeps both
+    // human mask reads in DeletionList::ack at 0x535E6E and 0x535E76.
+    const int &ack_sender = who;
     unsigned short type = packet->opcode_;
 
     // The masked file-transfer response band; 0x1501 bypasses interception.
@@ -4710,32 +4713,30 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         log_say("From Client: ACKNOWLEDGE", who, packet->payload_10_, 0);
         int idx = packet->payload_10_;
         who_2_idx(idx);
-        // WORKAROUND(decl): naming the sender and project phase keeps
-        // both human mask reads in the inlined ack.
-        int sender = who;
-        deletion_list_.ack(packet->sequence_, sender);
-        // WORKAROUND(decl): the pointer shares the sender's stack slot
-        // across active() and message_data (0x535E96 and 0x535EF5).
+        deletion_list_.ack(packet->sequence_, ack_sender);
+        // WORKAROUND(decl): share the sender slot across active() and
+        // message_data, reloading it before stack cleanup at 0x535EF5.
         PlayerLock *record;
         PlayerLock *&saved = record;
-        // WORKAROUND(volatile): keep the saved pointer separate from the
-        // receiver of active() and reload it for the final flag update.
-        static_cast<PlayerLock *volatile &>(saved) = &locks_.records_[idx];
+        // WORKAROUND(volatile): save ECX at 0x535E96 while retaining
+        // the computed receiver for active().
+        static_cast<PlayerLock *volatile &>(record) = &locks_.records_[idx];
         if (!locks_.records_[idx].active()) {
             break;
         }
 
+        PlayerLock *owner = saved;
         // WORKAROUND(volatile): test bit zero in memory at 0x535EA9,
         // then read the flags again for the update at 0x535EB8.
-        if (static_cast<const volatile unsigned char &>(saved->active_) & 1) {
+        if (static_cast<const volatile unsigned char &>(owner->active_) & 1) {
             break;
         }
-        if (!acknowledge_lock(*saved, who)) {
+        if (!acknowledge_lock(*owner, who)) {
             break;
         }
         log_say("Sending EXEC DONE to", idx, 0, 0);
         message_data(0x1206, idx, 0, 0, 0, 0);
-        static_cast<PlayerLock *volatile &>(saved)->active_ |= 1;
+        owner->active_ |= 1;
         break;
     }
 
