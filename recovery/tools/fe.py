@@ -8,6 +8,7 @@ By default (FE_SLIM=0 turns it off) --batch, and every caller that passes compil
 copy of the unit when slim.py has shown it gives that function identical code; see slim.py.
 This is a screen only: confirm with `recover measure` and bank with `recover record`."""
 import sys, os, re, json, subprocess, struct, difflib, argparse, hashlib, bisect
+import threading
 R=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 MAIN=os.environ.get('OPENSMACX_MAIN', R if os.path.isdir(R+'/.opensmacx/wine') else '/home/fran6co/code/OpenSMACX')
 SCR=os.environ.get('FE_SCRATCH', R+'/build/recovery/fe')
@@ -27,17 +28,27 @@ def imgbytes(lo,hi):
         if va<=lo<va+vs: return _img[ro+lo-va:ro+hi-va]
 md=capstone.Cs(capstone.CS_ARCH_X86,capstone.CS_MODE_32)
 _CC=None
+_CC_LOCK=threading.Lock()
+def _load_compile_commands():
+    commands={}
+    with open(MAIN+'/build/compile_commands.json') as f:
+        for e in json.load(f):
+            commands[e['file'].replace(MAIN+'/src',R+'/src')]=[t.replace(MAIN+'/src',R+'/src') for t in e['command'].split()]
+    # A regroup can create units known only to the worktree.
+    if R!=MAIN and os.path.exists(R+'/build/compile_commands.json'):
+        with open(R+'/build/compile_commands.json') as f:
+            for e in json.load(f):
+                if e['file'] not in commands and e['file'].startswith(R+'/src'):
+                    commands[e['file']]=[t.replace(R,MAIN).replace(MAIN+'/src',R+'/src') for t in e['command'].split()]
+    return commands
+
 def compile_cmd(unit):
     global _CC
+    # Parallel screens must see the complete database on their first lookup.
     if _CC is None:
-        _CC={}
-        for e in json.load(open(MAIN+'/build/compile_commands.json')):
-            _CC[e['file'].replace(MAIN+'/src',R+'/src')]=[t.replace(MAIN+'/src',R+'/src') for t in e['command'].split()]
-        # a worktree's own compile database supplies the units the main one lacks (a unit created by a regroup)
-        if R!=MAIN and os.path.exists(R+'/build/compile_commands.json'):
-            for e in json.load(open(R+'/build/compile_commands.json')):
-                if e['file'] not in _CC and e['file'].startswith(R+'/src'):
-                    _CC[e['file']]=[t.replace(R,MAIN).replace(MAIN+'/src',R+'/src') for t in e['command'].split()]
+        with _CC_LOCK:
+            if _CC is None:
+                _CC=_load_compile_commands()
     return _CC.get(R+'/'+unit)
 SENT=0x5A5A5A5A
 def dis(data,org,relocs=(),lo=None,hi=None,selfsec=None,syms=None):
