@@ -3636,10 +3636,12 @@ int BasePop::calculate_dimensions() {
     // The left value is a local: the image keeps it in a frame slot
     // ([esp+0x10]) to the requested-width sum below, while the right one
     // is read again from default_margin_right_.
-    const int left = default_margin_left_;
-    margin_left_ = left;
     Sprite *const sprite = caller_sprite_;
+    // WORKAROUND(volatile): keep left in ECX across the right margin
+    // load at 0x6039D7 and reload it into ECX at 0x603A2B.
+    const int left = static_cast<const volatile uint32_t &>(default_margin_left_);
     margin_right_ = default_margin_right_;
+    margin_left_ = left;
 
     if (sprite != 0) {
         // The caller's picture scales the dialog: its width sets the left
@@ -3666,15 +3668,18 @@ int BasePop::calculate_dimensions() {
 
     // The row pitch comes from the first button font's height, read whether
     // or not anything below runs - the image loads it before the guard.
-    const int button_height = button_font1_->height_;
+    // WORKAROUND(decl): the pointer reference gives the EAX to EDX
+    // load sequence at 0x603A4A and leaves EAX free for the window test.
+    Font *font = button_font1_;
+    Font *&button_font = font;
+    const int button_height = button_font->height_;
 
     if (external_window_ != 0) {
         // THE EMBEDDED DIALOG VIRTUAL BASE, as a qualified member access.
-        const uint32_t right = default_margin_right_;
         // WORKAROUND(volatile): the doubled padding leaves eax before
         // dialog_width_ loads into eax (0x603A71..0x603A75).
         const int width = dialog_width_ - static_cast<const volatile int &>(padding_) * 2
-                          - right - left;
+                          - default_margin_right_ - left;
         dialogs_.Dialog::requested_width_ = width;
         const int shrink = field_30B0_ != 0 ? button_height_ : 0;
         int height = dialog_height_ - shrink - bottom - margin_top_;
@@ -3798,8 +3803,7 @@ int BasePop::calculate_dimensions() {
                 owner_window_->wrap_height_flying(static_cast<char *>(0),
                                                   text_left);
             } else if (kind == 3) {
-                const int line_height = owner_window_->text_line_height();  // WORKAROUND(decl): named local, see above
-                field_30D4_ += line_height;
+                field_30D4_ += owner_window_->text_line_height();
                 owner_window_->wrap_height_flying(static_cast<char *>(0),
                                                   text_left);
             } else {
