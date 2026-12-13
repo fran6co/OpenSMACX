@@ -1835,6 +1835,11 @@ void MapWin::draw_map(int draw_type) {
     // same variable is read back by the snapshot restores.
     RECT rect;
     RECT horizontal_pixels = {0, 0, 0, 0};
+    // WORKAROUND(decl): the wrapped edges occupy [ebp-8] and [ebp-0xc].
+    // After publishing the damage rectangle the same slots hold the
+    // current pixel Y and the X coordinate used by get_alt.
+    int left_edge;
+    int right_edge;
     // Uninitialised on purpose: the image only writes these slots when the
     // incremental flag is set (46A595..46A5A4); there is no zero store.
     int old_x;
@@ -1903,14 +1908,13 @@ void MapWin::draw_map(int draw_type) {
                     rect.bottom = rows_below_ + rows_above_ + rect.top;
                 }
             }
-            // wrap_map_x for both wraps: the result's four defining arms give
-            // `right` 5 counted references, so it packs before old_x
-            // ([ebp-0xc] / [ebp-0x10]) as in the image; xrange's 4 do not.
+            // The right wrap shares the unchanged result across the flat
+            // and in-range paths. The damage address stays in EDX at 46A6DA.
             RECT *const damage = &horizontal_damage_;
-            const int left = wrap_map_x(rect.left);  // WORKAROUND(decl): named local, see above
-            rect.left = left;
-            const int right = wrap_map_x(rect.right);
-            rect.right = right;
+            left_edge = wrap_map_x(rect.left);
+            rect.left = left_edge;
+            right_edge = xrange(rect.right);
+            rect.right = right_edge;
             *damage = rect;
             damage->left += -1;
             damage->right += 1;
@@ -1969,13 +1973,14 @@ void MapWin::draw_map(int draw_type) {
         }
 
         int current_pixel_x;
-        int current_pixel_y;
+        int &current_pixel_y = left_edge;
         tile_to_pixel(view_origin_x_, view_origin_y_,
                       &current_pixel_x, &current_pixel_y);
         // Conversion may change the origin. Cache it only after that call,
         // then retain the same tile through all four altitude queries.
         const int altitude_y = view_origin_y_;
-        const int altitude_x = view_origin_x_;
+        int &altitude_x = right_edge;
+        altitude_x = view_origin_x_;
         int altitude = get_alt(altitude_x, altitude_y, 4);
         altitude += get_alt(altitude_x, altitude_y, 3);
         altitude += get_alt(altitude_x, altitude_y, 2);
