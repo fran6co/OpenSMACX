@@ -79,7 +79,7 @@ void TexHeap::shutdown() {
     release_allocations(true);
 }
 
-// ORIGINAL: 0x00635050 ?UNK2@TexHeap@@QAEHH@Z 0x00635050-0x00635370
+// ORIGINAL: 0x00635050 ?UNK2@TexHeap@@QAEHH@Z 0x00635050-0x00635370 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:texheap-owner", "Native634FB0fourwordinitialization;634FC0ignores635050statusandreturnsthis;635050arena/table/20byteHeapallocations;635370/6353C0/634FE0sharedmemberconsumers.", "historical source:src/unrecovered/00635050.cpp"], "reason": "Recover source-owned typed arena and Heap-pointer table, genuine constructor and borrowed-region Heap lifetimes; initializer returns the native receiver. Preserve allocation order and native omissions, without invented global ownership."}
 // symbol    ?configure@TexHeap@@QAEHH@Z
 // TRIED: MISMATCH #3 mov/push - the four-register prologue (ebx/ebp/esi/edi) the original uses for this heavily-inlined free/loop/alloc body is not reproduced by writing the four inlined cleanup sites as a shared macro; register pressure differs from the start.
@@ -119,12 +119,17 @@ int TexHeap::configure(int count) {
     blocks_[0]->free_size_ = blocks_[0]->base_size_;
     for (int index = 1; index < count; ++index) {
         blocks_[index] = static_cast<Heap *>(mem_get(sizeof(Heap)));
+        // WORKAROUND(decl): VC6 folds the second null check after separating
+        // the immediate clears at 0x635314 and 0x63531B. The final descriptor
+        // failure still clears both sizes from EDI at 0x63529F and 0x6352A2.
+        Heap *const entry = blocks_[index];
         if (blocks_[index] == 0) {
-            release_allocations(false);
-            count_ = 0;
-            // Share the final reset so VC6 emits immediate clears at
-            // 0x635314 and 0x63531B without reloading zero into EBX.
-            goto failed_descriptor;
+            if (entry == 0) {
+                release_allocations(false);
+                count_ = 0;
+            }
+            capacity_ = 0;
+            return 4;
         }
         new (blocks_[index]) Heap(*this, index);
         blocks_[index]->err_flags_ = 1;
@@ -137,10 +142,7 @@ int TexHeap::configure(int count) {
     // With count==0 the original overwrites (and leaks) descriptor zero.
     blocks_[count] = static_cast<Heap *>(mem_get(sizeof(Heap)));
     if (blocks_[count] == 0) {
-        release_allocations(false);
-        count_ = 0;
-    failed_descriptor:
-        capacity_ = 0;
+        release_allocations(true);
         return 4;
     }
     new (blocks_[count]) Heap(*this, count);
