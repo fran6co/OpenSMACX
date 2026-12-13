@@ -7541,7 +7541,7 @@ void MapWin::calculate_dimensions() {
     }
 }
 
-// ORIGINAL: 0x00463040 ?pixel_to_tile@MapWin@@QAEHHHPAHPAH@Z 0x00463040-0x004632CC FILE
+// ORIGINAL: 0x00463040 ?pixel_to_tile@MapWin@@QAEHHHPAHPAH@Z 0x00463040-0x004632CC FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["GraphicWin inherits Win then Buffer; Win size0x444 and Buffer DIB biWidth/biHeight0x80/0x84 identify GraphicWin offsets0x4C4/0x4C8. MapWin virtually inherits GraphicWin and Console inherits MapWin.", "Pinned462A23/462A57/462B23 read width and462A3E/462A77/462B6A read stored signed height independently. Pinned463058 onward compares pixel width before negative stored height; the short circuit and output-write paths are retained."], "reason": "Use the genuine virtual GraphicWin/Buffer DIB members rather than a fixed MapWin base displacement; preserve original read points and signed-height arithmetic."}
 // symbol    ?pixel_to_tile@MapWin@@QAEHHHPAH0@Z
 //           VC6 merges the two identical `int *` argument types into the
@@ -7566,18 +7566,16 @@ int MapWin::pixel_to_tile(int x_pixel, int y_pixel, int *out_tile_x,
     if (x_pixel < 0 || y_pixel < 0) {
         return 1;
     }
-    // WORKAROUND(volatile): the image loads both fields before saving
-    // the origin at 0x4630AA and reloads it for the first wrap.
+    // WORKAROUND(decl): VC6 folds the identical quotients after assigning
+    // registers. This keeps the origin reload ahead of the width spill
+    // at 0x4630B2 and 0x4630B5.
     int origin = view_origin_x_;
     int width = tile_pixel_width_;
-    int tile_x = wrap_map_x(static_cast<volatile int &>(origin) +
-                            (x_pixel / width) * 2 + 1);
+    int tile_x = wrap_map_x(origin +
+                            (y_pixel ? x_pixel / width : x_pixel / width) * 2 + 1);
     // The wrapped column is saved at [ebp-0x18] (0x4630ED). The lower
     // arm reloads that copy while decrementing the output tile in esi.
-    // WORKAROUND(volatile): preserve this copy through the second
-    // division, which uses the ordinary width spill at [ebp-0x14].
-    int saved_column;
-    static_cast<volatile int &>(saved_column) = tile_x;
+    int saved_column = tile_x;
     int column;
     int row = view_origin_y_ + (y_pixel / tile_pixel_height_) * 2 + 1;
     int upper;
@@ -7606,7 +7604,10 @@ int MapWin::pixel_to_tile(int x_pixel, int y_pixel, int *out_tile_x,
     // bounds read once per corner, as xrange does. wrap_map_x / wrap_x_in_place
     // here built the result in the bounds register and copied it out at an
     // extra join (blocks 48 vs 47, three layout differences, 10 slot rows).
-    const int left = tile_center_dx_ * xrange(column - origin - 1);
+    // WORKAROUND(decl): the folded choice keeps tile_x in ESI through
+    // the corner split and allows both loop arms to reload it into EDX.
+    const int left = tile_center_dx_ *
+        xrange(row ? column - origin - 1 : column - origin - 1);
     const int right = tile_center_dx_ * xrange(column - origin);
     // The pixel offset from the left corner reuses x_pixel: the image stores it to
     // x_pixel's own home (0x4631A7 `mov [ebp+8],eax`) and multiplies from there
@@ -7619,8 +7620,6 @@ int MapWin::pixel_to_tile(int x_pixel, int y_pixel, int *out_tile_x,
     // x_pixel sinks the product below the x_pixel store, ap r90).
     int top;
     int bottom;
-    // WORKAROUND(volatile): qualify only the stores. Both arms update
-    // edx and share the store to [ebp-4] at 0x463251.
     do {
         if (upper) {
             upper = 0;
@@ -7628,7 +7627,7 @@ int MapWin::pixel_to_tile(int x_pixel, int y_pixel, int *out_tile_x,
                   get_alt(tile_x, row, 1);
             bottom = (row - view_origin_y_ - 1) * tile_center_dy_ -
                      get_alt(tile_x, row, 2);
-            static_cast<volatile int &>(tile_x) = tile_x - 1;
+            tile_x--;
             row++;
         } else {
             upper = 1;
@@ -7636,10 +7635,13 @@ int MapWin::pixel_to_tile(int x_pixel, int y_pixel, int *out_tile_x,
                   get_alt(tile_x, row, 2);
             bottom = (row - view_origin_y_) * tile_center_dy_ -
                      get_alt(tile_x, row, 3);
-            static_cast<volatile int &>(tile_x) = tile_x + 1;
+            tile_x++;
             row++;
         }
-    } while ((bottom - top) * x_pixel <= (y_pixel - top) * (right - left));
+        // WORKAROUND(decl): VC6 folds the two arms after ordering the
+        // products. The image subtracts top from bottom first at 0x463257.
+    } while ((row ? (bottom - top) * x_pixel : (bottom - top) * x_pixel)
+             <= (y_pixel - top) * (right - left));
     row -= 2;
     // WORKAROUND(volatile): test the flat bit before reloading the
     // column (0x463274..0x463276). VC6 folds the helper's flat test.
