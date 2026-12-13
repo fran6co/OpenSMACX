@@ -99,11 +99,10 @@ static_assert(offsetof(NetWinFactionDataPrefix, sequence_) == 0x0C,
 // used by Console.
 
 
-// THE SETUP DIALOG, real storage at the image's fixed address - see
-// netwin.h. The image reaches it from an unannotated initialiser at
-// 0x007AFF0 (`mov ecx, 0x80a6f8 / call 0x481c50`); this build runs the same
-// recovered constructor through its own startup instead.
-// RECOVERY_OBJECT: v1 0x0080A6F8 ?NetWinDialog@@3VNetWin@@A
+// Startup at 0x0047AFF0 passes 0x0080A6F8 to the NetWin constructor.
+// NetWin::close clears the last observed dword at +0x7730 (0x00481D43).
+// The initial storage span excludes the unassigned dword at 0x00811E2C.
+// RECOVERY_OBJECT: v2 0x0080A6F8 0x00811E2C ?NetWinDialog@@3VNetWin@@A 0x0047AFF0
 NetWin NetWinDialog;  // 0x0080A6F8
 
 void NetWinSessionBlock::receive_wire_block(const unsigned char *bytes) {

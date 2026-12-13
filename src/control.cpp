@@ -230,11 +230,10 @@ int CurrentFactionEnergyReserves;
 // Original 0x00442721/0x004713B3 test the shared PBEM mode value, not a pointer.
 // RECOVERY_OBJECT: v2 0x0093A95C 0x0093A960 ?IsMultiplayerPBEM@@3HA 0x00405276
 BOOL IsMultiplayerPBEM;  // 0x0093A95C // HotSeat / PBEM
-// Original 0x0093A960 accumulates the wait durations returned by the daemon's
-// map-order callbacks. Other writers/extent are not yet assigned to an owner.
-// The pinned loader initializes this observed dword to zero; its containing
+// The daemon accumulates wait ticks at 0x005366F5. MultiWin::draw_time reads
+// and writes the same dword at 0x00478C65 and 0x00478C86. Its containing
 // allocation and complete indirect writer set remain unknown.
-// RECOVERY_OBJECT: v1 0x0093A960 ?NetDaemonWaitTicks@@3HA
+// RECOVERY_OBJECT: v2 0x0093A960 0x0093A964 ?NetDaemonWaitTicks@@3HA 0x005366F5
 int NetDaemonWaitTicks;
 // 0x00443F10 latches this scalar from zero to one; 0x005290C4 clears it.
 // Its semantic name and broader containing storage remain unresolved.
