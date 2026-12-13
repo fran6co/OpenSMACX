@@ -1728,7 +1728,7 @@ void ReportWin::draw_labs() {
     // (C2 numbers at the first IL reference, guide 5.20). L1986 `turns + turn_current_num_` then
     // sorts turns first, so turns (ebx) is the add's destination as in the image (0x4994D0
     // `add ebx, ecx`; cmord: symbol #282 sorted before turns #b3 without it). Original spelling unknown.
-    int turn_number_anchor = GameDataStateStorage.fields_.turn_current_num_;
+    GameDataStateStorage.fields_.turn_current_num_;
     // The header icon x, the saved bar right and the selected tech are three locals; the
     // packer gives all three [ebp-0x18] (image 0x498C93, 0x4991D3, 0x499533 store it). As
     // one variable (sv2 r81) the bar right's 0x4990EF/0x4990FD went to [ebp-0xc] (bf2 r105).
@@ -1825,22 +1825,21 @@ void ReportWin::draw_labs() {
         int icon_y = y + 3;
         header.top = icon_y;
         header.right = frame.right - 3;
-        // Genuine original: literal bottoms, not offsets from the frame.
-        header.bottom = 0x2F;
         bar.left = icon_x + 0x43;
-        bar.top = 0x31;
         bar.right = frame.right - 3;
         bar.bottom = frame.bottom - 3;
-        labs_box_top_ = frame.bottom + 0x1D
+        const int box_top = frame.bottom + 0x1D
             + (ReportIfGlobal.monitor_mode_ ? 0x62 : 0);
-        // The bottom reuses the top's register (0x498CEF `add edi, 0xae`; the
-        // Mac twin keeps it in r3), not a reload of the member.
-        labs_box_bottom_ = labs_box_top_ + 0xAE;
+        labs_box_top_ = box_top;
         labs_box_left_ = (rect1_.right - 0xBE) / 2 + x;
-        labs_box_right_ = labs_box_left_ + 0xBE;
-        // frame.left is stored after the labs box (0x498D03): x stays live in ecx past
-        // `half + x`, so the sum keeps the half's eax (0x498CED `add eax,ecx`).
+        // Keep x live through the centering add at 0x498CED. The two
+        // literal edges follow frame.left at 0x498D03.
         frame.left = x;
+        header.bottom = 0x2F;
+        bar.top = 0x31;
+        labs_box_right_ = labs_box_left_ + 0xBE;
+        // The bottom reuses box_top in EDI at 0x498CEF (r3 on Mac).
+        labs_box_bottom_ = box_top + 0xAE;
         energy_compute(faction, 0);
         v_4_L1788 = tech_rate(faction);
         // UNSURE: the image stores x, then y, around the accumulated load.
