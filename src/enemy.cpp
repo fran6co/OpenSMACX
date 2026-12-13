@@ -3120,13 +3120,7 @@ move_direction:
 // RECOVERY_BINDING: v1 {"evidence": ["git:a50869c814a45a64bd9129441505354050a1c934:src/unrecovered/005678c0.cpp complete original identity/span and historical lessons", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x005678C0-0x0056A89E full native body and independently reviewed field/callback/branch evidence.", "source:src/veh.cpp and existing veh/map/base/game/netdaemon declarations; existing TU-local seven-argument battle_fight overload, no fake wrapper or executable-address dependency."], "reason": "Complete aircraft and missile movement/target selection through actual vehicle, map, player and base owners; original nullness, callbacks and range/ordering behavior retained."}
 // TRIED: MISMATCH #4 mov/push at prologue; full-body transcription from Ghidra hypothesis, corrected against raw disasm for: veh_at (declared 2-arg, several call sites showed 6 - a dangling outer push for the immediately-following stack_check(int,int,int,int,int) 5-arg call), veh_lift/veh_drop split (PROPOSAL: veh_lift should be `int veh_lift(int)`, its mangled YAX return hides a real value the caller forwards into veh_drop's first arg), and the VEH struct field widths (short at 0x952828/2a/3c/3e/44/46, byte at 0x952836/38/39/4d/4e/4f/50/51/53) recovered from `movsx word/byte ptr [reg+ADDR]` on every g_009528xx access, since the scaffold's g_ globals are declared int* uniformly.
 int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
-    // WORKAROUND(decl): one dead local stands in for a symbol the original numbers before the
-    // wrap_map_x expansion at L3208. Without it the expansion's local (#82c) keys below the other
-    // operand (#3d) and the commutative wrap add flips (`add edx,ecx`, image `add ecx,edx` at
-    // 0x567BEA), which splits the val2 store into each arm (image: one join store at 0x567BFC).
-    // The one-expression stack_check test (Mac twin) removed `artifacts`, the symbol that kept
-    // this order before. cmord: two symbols, reverses only by renumbering.
-    int symbol_pad = 0;
+    const int max_moves = 999;
     if (Vehs[veh_id].order == ORDER_MOVE_TO
         && (Vehs[veh_id].waypoint_x[0] != *a4 || Vehs[veh_id].waypoint_y[0] != *a5)) {
         if (a3 && VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_AIR_SUPERIORITY) {
@@ -3150,14 +3144,13 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
     // WORKAROUND(decl): roles split off target_x/target_y/val2 so the frame slots are created in the
     // image's order: odds -0x18, target_x -0x1c, target_y -0x20, val2 -0x24 (frame 0x48, creation order;
     // the founders' counts must not rise along that order, sk r108 slotpack need: 3 -> 0 inversions,
-    // fe 142 -> 98). target_x2 is the escort-strike x (image -0x24) and the adjacent-unit flag (image
-    // -0x1c): two image variables in one name; target_y2 is the escort-strike and base-strike y.
-    int target_x2;
+    // fe 142 -> 98). The adjacent-unit flag shares target_x's slot at -0x1c.
+    int friendly_nearby;
     int target_y2;
     // Function-scope scratch variables, one per image home (varset/slot timeline, par-6):
     // val   [ebp-0x0c] unseen count 0x567C3A, base pick 0x567D65/0x5693F2, tectonic and fungal
     //       base score 0x568117/0x56850D, drop-pod weight 0x568C10.., bombing score 0x56A3D9
-    // val2  [ebp-0x24] explore x 0x567BFC, nearest-base distance 0x56829B/0x56871F/0x568EA5,
+    // val2 and base_value [ebp-0x24] explore x 0x567BFC, nearest-base distance 0x56829B/0x56871F/0x568EA5,
     //       best cost 0x5693FC, escort x 0x569C4D, bombing target x 0x56A1EB/0x56A657
     // flag  [ebp-0x2c] explore pick x 0x567BA6, close 0x5689A2/0x569607, risky 0x56A499;
     //       also the bombing scan's neighbour y (0x56A41F, in edx): the image loads the
@@ -3167,6 +3160,7 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
     //       0x5693F9 and the return-base distance 0x56A758
     int val;
     int val2;
+    int base_value;
     int flag;
     // The close and risky flags are names of their own that pack into flag's home [ebp-0x2c]
     // (as one name the summed references rank it above [ebp-0x28]; sv2 r81).
@@ -3340,7 +3334,7 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                 }
                 if (cursor_dist(*a4, *a5, target_x, target_y)
                     > speed(veh_id, 0) / Rules.move_rate_roads - Rules.move_rate_roads) {
-                    val2 = 9999;
+                    base_value = 9999;
                     // BUG(original): walks every base slot, not just the live bases.
                     for (i = 0; i < MaxBaseNum; i++) {
                         if (Bases[i].faction_id_current != faction_id
@@ -3349,8 +3343,8 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                             continue;
                         }
                         int dist = cursor_dist(target_x, target_y, Bases[i].x, Bases[i].y);
-                        if (dist < val2) {
-                            val2 = dist;
+                        if (dist < base_value) {
+                            base_value = dist;
                             go_to(veh_id, 'M', Bases[i].x, Bases[i].y);
                         }
                     }
@@ -3408,7 +3402,7 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                 }
                 if (!(!(cursor_dist(*a4, *a5, target_x, target_y)
                     > speed(veh_id, 0) / Rules.move_rate_roads - Rules.move_rate_roads))) {
-                    val2 = 9999;
+                    base_value = 9999;
                     // BUG(original): walks every base slot, not just the live bases.
                     for (i = 0; i < MaxBaseNum; i++) {
                         if (Bases[i].faction_id_current != faction_id
@@ -3417,8 +3411,8 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                             continue;
                         }
                         int dist = cursor_dist(target_x, target_y, Bases[i].x, Bases[i].y);
-                        if (dist < val2) {
-                            val2 = dist;
+                        if (dist < base_value) {
+                            base_value = dist;
                             go_to(veh_id, 'M', Bases[i].x, Bases[i].y);
                         }
                     }
@@ -3483,8 +3477,8 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                             val = 4;
                         }
                     } else {
-                        odds /= 2;
                         val = 4;
+                        odds /= 2;
                         // PARKED (w3 r75-r78, BACKEND 84.6-84.9): the image keeps odds in edi
                         // here; ours loses edi to faction_id's b304 piece by 4 (24 vs 20).
                         // Positive test, the val = 2 arm first: b307 (the join) then takes the
@@ -3506,8 +3500,8 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                     // with the else-edge reload block behind its jmp (0x568D3E, w1m r143).
                     if (stack_check(i, 3, 2, -1, -1)
                         >= stack_check(i, 1, -1, -1, -1) - stack_check(i, 0x13, -1, -1, -1)) {
-                        odds *= 2;
                         val *= 2;
+                        odds *= 2;
                         pods++;
                     }
                     // `val *= 2`, not `val <<= 1`: the shift form keeps val in memory here
@@ -3634,13 +3628,17 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                 // `Vehs.faction_id != faction_id` test reloads ecx at 0x5696D4 on every path, as the image
                 // (ours had ecx live from the head and a split block at the order test's jne target).
                 if ((*(int volatile *)&faction_id) == Vehs[unit_id].faction_id) {
+                    // WORKAROUND(volatile): one reload at 0x5694C0 feeds all three calls in edi.
+                    // Keep the existing vehicle address in esi for the inlined veh_moves read.
+                    int escort_id;
                     if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_AIR_SUPERIORITY
                         && Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range != 1
-                        && base_who(Vehs[unit_id].x, y = Vehs[unit_id].y) < 0
-                        && !(map_loc(Vehs[unit_id].x, y)->bit & 0x40000)
-                        && !stack_check(unit_id, 6, 0x80, -1, -1)
-                        && !veh_moves(unit_id)
-                        && !stack_check(unit_id, 2, PLAN_AIR_SUPERIORITY, -1, -1)
+                        && base_who(target_x = Vehs[unit_id].x, target_y = Vehs[unit_id].y) < 0
+                        && !(map_loc(target_x, target_y)->bit & 0x40000)
+                        && !stack_check(escort_id = static_cast<const volatile int &>(unit_id),
+                                        6, 0x80, -1, -1)
+                        && !range(speed(escort_id, false) - Vehs[unit_id].moves_expended, 0, max_moves)
+                        && !stack_check(escort_id, 2, PLAN_AIR_SUPERIORITY, -1, -1)
                         && ((Chassis[VehPrototypes[Vehs[unit_id].proto_id].chassis_id].triad == TRIAD_AIR
                              && VehPrototypes[Vehs[unit_id].proto_id].plan != PLAN_AIR_SUPERIORITY)
                             || VehPrototypes[Vehs[unit_id].proto_id].plan == 7)) {
@@ -3774,12 +3772,12 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
             if (!(on_alert && Vehs[veh_id].order_auto_type == ORDERA_ON_ALERT)
                 && (VehPrototypes[Vehs[veh_id].proto_id].plan
                     || (on_alert && Vehs[veh_id].order_auto_type == ORDERA_AUTOMATE_AIR_DEFENSE))) {
-                target_x2 = Vehs[val].x;
+                val2 = Vehs[val].x;
                 target_y2 = Vehs[val].y;
                 for (unit_id = 0; unit_id < GameDataStateStorage.fields_.base_current_count_; unit_id++) {
                     if (Bases[unit_id].faction_id_current == faction_id
                         || (has_treaty(faction_id, Bases[unit_id].faction_id_current, DTREATY_PACT))) {
-                        int dist = cursor_dist(target_x2, target_y2, Bases[unit_id].x, Bases[unit_id].y);
+                        int dist = cursor_dist(val2, target_y2, Bases[unit_id].x, Bases[unit_id].y);
                         if (return_range >= dist && dist < best) {
                             best = dist;
                             go_to(veh_id, 'a', Bases[unit_id].x, Bases[unit_id].y);
@@ -3867,7 +3865,7 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
 base_attack:
     if (!VehPrototypes[Vehs[veh_id].proto_id].plan
         || (automated && Vehs[veh_id].order_auto_type == ORDERA_BOMBING_RUN)) {
-        val2 = -1;
+        base_value = -1;
         best = 0;
         target_y2 = -1;
         int risky_best;
@@ -3902,19 +3900,19 @@ base_attack:
                 }
             }
             val = (Bases[i].population_size + PlayersData[faction_id].region_total_bases[region_at(Bases[i].x, Bases[i].y)] * 2) << 5;
-            target_x2 = 0;
+            friendly_nearby = 0;
             for (int k = 1; k < 9; k++) {
                 int x_k = xrange(RadiusOffsetX[k] + Bases[i].x);
                 flag = RadiusOffsetY[k] + Bases[i].y;
                 if (on_map(x_k, flag) && region_at(x_k, flag) == region_at(Bases[i].x, Bases[i].y)
                     && veh_who(x_k, flag) == faction_id) {
                     val = val * 2 + 1;
-                    target_x2 = 1;
+                    friendly_nearby = 1;
                     break;
                 }
             }
             risky = 0;
-            if (!target_x2
+            if (!friendly_nearby
                 && !((Vehs[veh_id].state & 0x200) && Vehs[veh_id].order_auto_type == ORDERA_BOMBING_RUN)) {
                 if (PlayersData[faction_id].extension_words_[PD_AIR_OFFENSIVE_UNITS] < stack_check(veh_at(Bases[i].x, Bases[i].y), 1, -1, -1, -1) * 2) {
                     risky = 1;
@@ -3951,21 +3949,21 @@ base_attack:
             if (val >= best) {
                 best = val;
                 risky_best = risky;
-                val2 = Bases[i].x;
+                base_value = Bases[i].x;
                 target_y2 = Bases[i].y;
             }
         }
-        if (on_map(val2, target_y2)) {
-            if (cursor_dist(*a4, *a5, val2, target_y2) <= strike_range / 2) {
+        if (on_map(base_value, target_y2)) {
+            if (cursor_dist(*a4, *a5, base_value, target_y2) <= strike_range / 2) {
                 if (!risky_best) {
-                    go_to(veh_id, 'a', val2, target_y2);
+                    go_to(veh_id, 'a', base_value, target_y2);
                 }
             } else {
                 best = 9999;
                 for (i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) {
                     if (Bases[i].faction_id_current == faction_id
                         || (has_treaty(faction_id, Bases[i].faction_id_current, DTREATY_PACT))) {
-                        int dist = cursor_dist(val2, target_y2, Bases[i].x, Bases[i].y);
+                        int dist = cursor_dist(base_value, target_y2, Bases[i].x, Bases[i].y);
                         if (return_range >= dist && dist < best) {
                             best = dist;
                             go_to(veh_id, 'a', Bases[i].x, Bases[i].y);
