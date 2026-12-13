@@ -38,9 +38,7 @@ inline void TexHeap::release_allocations(bool reset_sizes) {
         }
     }
     if (reset_sizes) {
-        // WORKAROUND(volatile): keep both clears before the register pops
-        // at 0x635322. VC6 still shares a register zero for the two stores.
-        static_cast<volatile uint32_t &>(count_) = 0;
+        count_ = 0;
         capacity_ = 0;
     }
 }
@@ -107,7 +105,10 @@ int TexHeap::configure(int count) {
     }
     blocks_[0] = static_cast<Heap *>(mem_get(sizeof(Heap)));
     if (blocks_[0] == 0) {
-        release_allocations(true);
+        release_allocations(false);
+        count_ = 0;
+    failed_descriptor:
+        capacity_ = 0;
         return 4;
     }
     // Actual address alignment, not an executable address or self offset.
@@ -122,8 +123,12 @@ int TexHeap::configure(int count) {
     for (int index = 1; index < count; ++index) {
         blocks_[index] = static_cast<Heap *>(mem_get(sizeof(Heap)));
         if (blocks_[index] == 0) {
-            release_allocations(true);
-            return 4;
+            release_allocations(false);
+            // WORKAROUND(volatile): keep the immediate count clear at
+            // 0x635314 ahead of the pops. Sharing the capacity reset
+            // separates the clears. VC6 still zeros EBX for the second.
+            static_cast<volatile uint32_t &>(count_) = 0;
+            goto failed_descriptor;
         }
         new (blocks_[index]) Heap(*this, index);
         blocks_[index]->err_flags_ = 1;
