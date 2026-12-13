@@ -154,9 +154,6 @@ void ReportIfDeclFnPad23();
 void ReportIfDeclFnPad24();
 void ReportIfDeclFnPad25();
 void ReportIfDeclFnPad26();
-void ReportIfDeclFnPad27();
-void ReportIfDeclFnPad28();
-void ReportIfDeclFnPad29();
 #include "interface_fonts.h"
 #include "reportif.h"
 #include "base.h"    // BaseCurrentCount bounds the report's fixed sort workspace
@@ -1037,7 +1034,7 @@ void ReportWin::on_left_click(int x, int y) {
                     if (base_id >= 1024 && (base_id -= 1024,
                             Bases[base_id].faction_id_current == ConsoleGlobal.faction_id_)) {
                         // The log_say string operand at on_left_click + 0x1DD points here.
-                        // RECOVERY_LITERAL: v1 0x00686ED0 0x00686EE5 $SG61383 0x00496E10
+                        // RECOVERY_LITERAL: v1 0x00686ED0 0x00686EE5 $SG61380 0x00496E10
                         log_say("Global EDBC base set", 0, 0, 0);
                         if (!NetDaemonNet.lock_base(base_id, 0, -1, -1)) {
                             TutWinBaseWindow.soft_zoom(base_id);
@@ -1069,7 +1066,7 @@ void ReportWin::on_left_click(int x, int y) {
                         // across log_say instead of reloading it.
                         const int slot = payload;
                         // The log_say string operand at on_left_click + 0x311 points here.
-                        // RECOVERY_LITERAL: v1 0x00686EE8 0x00686F04 $SG61404 0x00496E10
+                        // RECOVERY_LITERAL: v1 0x00686EE8 0x00686F04 $SG61401 0x00496E10
                         log_say("Reports left_click garrison", base_id, slot, 0);
                         TutWinBaseWindow.soft_zoom(base_id);
                         TutWinBaseWindow.garrison_click(slot, x, y, 0);
@@ -1121,7 +1118,7 @@ void ReportWin::on_left_click(int x, int y) {
             } else {
                 TutWinBaseWindow.soft_zoom(base_id);
                 // The log_say string operand at on_left_click + 0x51B points here.
-                // RECOVERY_LITERAL: v1 0x00686F04 0x00686F1C $SG61448 0x00496E10
+                // RECOVERY_LITERAL: v1 0x00686F04 0x00686F1C $SG61445 0x00496E10
                 log_say("Base report psych click", 0, 0, 0);
                 if (NetDaemonNet.lock_base(BaseIDCurrentSelected, 0, -1, -1)) return;
                 int i;
@@ -2267,8 +2264,16 @@ void ReportWin::draw_labs() {
         CharUpperA(StringTemp);
         strcat(StringTemp, "]");
         if (pass) {
+            // WORKAROUND(decl): the edge references keep bottom in EAX and
+            // top in ECX until their sum at 0x49A087. The left edge then
+            // replaces the temporary top in x before the rectangle is built.
+            int bottom = labs_box_bottom_;
+            int &bottom_edge = bottom;
+            int &top_edge = x;
+            top_edge = labs_box_top_;
+            y = bottom_edge + top_edge;
             x = labs_box_left_;
-            y = (labs_box_bottom_ + labs_box_top_ - labs_text_height_) / 2;
+            y = (y - labs_text_height_) / 2;
             set_rectangle_dimensions(&box, x, y - 3, lab_text_width_, labs_text_height_ + 3);
             expand_rect(&box, 3, 6);
             host->Buffer::box_sprite(&box, &InterfaceBoxStyles[3]);
