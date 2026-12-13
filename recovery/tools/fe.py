@@ -234,7 +234,7 @@ def imgdis(lo,hi):
         O=dis(imgbytes(lo,hi),lo,(),lo,hi)
         _IMGC[(lo,hi)]=O
     return _IMGC[(lo,hi)]
-def compile_unit(unit,srcpath,pfx,addr=None):
+def compile_unit(unit,srcpath,pfx,addr=None,*,batch_seen=None):
     # addr: the one function the caller will evaluate. Unless FE_SLIM=0 the compile may then use a reduced copy
     # of the source that is shown to give that function the same code (slim.py); other functions of the
     # returned object are not meaningful. With FE_SLIM=0, or without addr, this is the plain unit compile.
@@ -242,7 +242,7 @@ def compile_unit(unit,srcpath,pfx,addr=None):
     if not cmd: return None,'unit not in compile_commands'
     if addr is not None and os.environ.get('FE_SLIM','1')!='0':
         import slim
-        srcpath=slim.resolve(unit,srcpath,pfx,addr)
+        srcpath=slim.resolve(unit,srcpath,pfx,addr,batch_seen=batch_seen)
     xtra=sys.modules['slim'].extra(srcpath) if 'slim' in sys.modules else []   # /Yu against slim's precompiled prefix
     tag=hashlib.md5((srcpath+str(pfx)).encode()).hexdigest()[:8]
     obj=f'{SCR}/{tag}.obj'; out=[]
@@ -355,10 +355,11 @@ def main():
     addrs=[int(x,16) for x in a.addr.split(',')]
     wins=[tuple(int(x,16) for x in w.split('-')) for w in a.win.split(',')] if a.win else []
     if a.batch:
+        seen=set()
         for line in sys.stdin:
             path=line.strip()
             if not path: continue
-            c,err=compile_unit(unit,path,a.pfx,addrs[0])
+            c,err=compile_unit(unit,path,a.pfx,addrs[0],batch_seen=seen)
             if c is None: print('B FAIL',flush=True); continue
             r=evaluate(c,open(path,encoding='latin-1').read(),addrs[0],wins)
             if 'error' in r: print('B FAIL',flush=True); continue

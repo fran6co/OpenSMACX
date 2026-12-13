@@ -24,11 +24,12 @@ Reduction (line numbers are preserved, so __LINE__ and /FAsc listings still hold
   headers  the reduced copy gets `#pragma hdrstop` behind its last top #include and is compiled /Yu against a
            precompiled prefix (/Yc once per unit, prefix text and header state; FE_SLIM_PCH=0 turns it off).
 Verdict (cached under <FE_SCRATCH>/slim per recipe, function, keep/drop sets and source outside the body): the
-first use compiles the candidate both ways and compares the function's code sections and everything they
+first reduction compiles the candidate both ways and compares the function's code sections and everything they
 reference: bytes, relocation offsets and kinds, targets by name, and compiler-made objects (literals, EH
 handlers, funclets, tables) by content. Unequal, unparseable or uncompilable -> "unsafe": that function always
 gets the full compile. Every FE_SLIM_AUDIT-th slim evaluation of a function (default 50, 0 = never) repeats the
-comparison on the current candidate and demotes the verdict if it fails.
+comparison on the current candidate and demotes the verdict if it fails. In fe --batch each worker
+compiles an uncached plan in full on first sight and checks reduction only if the plan recurs.
 A screen only, like fe: `recover measure` is the authority.
 
 CLI:  slim.py show <unit> <addr>                             what is kept / dropped, symbol counts, verdict
@@ -789,7 +790,7 @@ def judge(unit, plan, pfx, gaps, srcpath, full=None, pch=True):
     return dict(safe=bool(eq), why=why, pch=pch, dropped=len(plan.dropped), kept=len(plan.keep))
 
 
-def resolve(unit, srcpath, pfx, addr, text=None, force=False, full=None):
+def resolve(unit, srcpath, pfx, addr, text=None, force=False, full=None, *, batch_seen=None):
     """-> path to compile for the function at `addr`: a reduced copy, or `srcpath` (full compile)"""
     if not (ON or force):
         return srcpath
@@ -803,6 +804,12 @@ def resolve(unit, srcpath, pfx, addr, text=None, force=False, full=None):
         return srcpath
     cache = _load(unit)
     v = cache['verdict'].get(plan.key)
+    # Helper edits can give every candidate a different key. Comparing each
+    # one both ways under the unit lock serializes the whole deck for no reuse.
+    if v is None and batch_seen is not None and plan.key not in batch_seen:
+        batch_seen.add(plan.key)
+        STATS['full'] += 1
+        return srcpath
     need = plan.missing(cache['gaps'])
     if v is None or (v['safe'] and need):
         with _unitlock(unit):

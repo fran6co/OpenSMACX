@@ -41,7 +41,10 @@ an explicit `--pfx` is only needed to pick another lane.
   In 20 measured units, `/Yu` advanced the target's symbol counter by three. The reduced copy adds 61
   declarations after the header to preserve the counter modulo 64 for register ties. Literal numbers
   can therefore differ by 64. Use the full compiler for literal bindings.
-  The first use for a function, kept/dropped set and surrounding source compiles the candidate both
+  In `fe.py --batch`, each worker compiles a previously unseen, uncached plan in full and tries
+  reduction only if that plan recurs. This avoids serializing the workers on cache updates when
+  every candidate changes a shared helper. Cached verdicts apply immediately.
+  The first reduction for a function, kept/dropped set and surrounding source compiles the candidate both
   ways and compares the function's code sections with everything they reference (bytes, relocations, targets by
   name, literals/EH tables/funclets by content). Equal with the prefix -> slim+PCH; equal only without it ->
   slim without PCH; otherwise the function is "unsafe" and always gets the full compile. Edits inside the
