@@ -1899,7 +1899,9 @@ int BasePopModalTop;   // 0x009B8DC8
 //     stores `this` into it around the caller-sprite draw and writes it back
 //     to zero on the way out. Both writes are in on_redraw and nothing reads
 //     it, so the name says what it holds and no more.
+// RECOVERY_OBJECT: v2 0x009B8CE8 0x009B8CEC ?BasePopDrawnBottom@@3IA 0x00603800
 uint32_t BasePopDrawnBottom;  // 0x009B8CE8
+// RECOVERY_OBJECT: v2 0x009B8CEC 0x009B8CF0 ?BasePopDrawnRight@@3IA 0x00603800
 uint32_t BasePopDrawnRight;   // 0x009B8CEC
 BasePop *BasePopDrawnPopup;   // 0x009B8CF4
 
@@ -3183,7 +3185,7 @@ int BasePop::UNK2() {
 }
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00603800 0x006042D4 0x006042FC 0x00603C85
-// ORIGINAL: 0x00603800 ?calculate_dimensions@BasePop@@QAEHXZ 0x00603800-0x006042D2 FILE
+// ORIGINAL: 0x00603800 ?calculate_dimensions@BasePop@@QAEHXZ 0x00603800-0x006042D2 FILE BYTE_EXACT
 // symbol    ?calculate_dimensions@BasePop@@UAEHXZ
 // size      2770 bytes
 // prototype int (__thiscall ?calculate_dimensions@BasePop@@QAEHXZ)(BasePop* this)
@@ -3627,7 +3629,10 @@ int BasePop::calculate_dimensions() {
         margin_top_ = default_margin_top_;
         margin_bottom_ = default_margin_bottom_;
     } else {
-        margin_top_ = default_margin_top_;
+        // WORKAROUND(decl): this reference preserves the base/index
+        // order of the later Dialog accesses starting at 0x603B60.
+        const uint32_t &default_top = default_margin_top_;
+        margin_top_ = default_top;
         margin_bottom_ = default_margin_bottom_;
     }
 
@@ -3640,8 +3645,11 @@ int BasePop::calculate_dimensions() {
     // WORKAROUND(volatile): keep left in ECX across the right margin
     // load at 0x6039D7 and reload it into ECX at 0x603A2B.
     const int left = static_cast<const volatile uint32_t &>(default_margin_left_);
-    margin_right_ = default_margin_right_;
+    // WORKAROUND(decl): keep the right margin reload at 0x603A6B
+    // separate from the copy below.
+    const uint32_t &default_right = default_margin_right_;
     margin_left_ = left;
+    margin_right_ = default_margin_right_;
 
     if (sprite != 0) {
         // The caller's picture scales the dialog: its width sets the left
@@ -3662,10 +3670,6 @@ int BasePop::calculate_dimensions() {
         picture_inset_y_ = picture_inset_x_;
     }
 
-    // WORKAROUND(decl): the reference keeps both margins live for the
-    // subtractions at 0x603ABF and 0x603AC1. Their loads are still reversed.
-    const uint32_t &bottom = margin_bottom_;
-
     // The row pitch comes from the first button font's height, read whether
     // or not anything below runs - the image loads it before the guard.
     // WORKAROUND(decl): the pointer reference gives the EAX to EDX
@@ -3679,10 +3683,16 @@ int BasePop::calculate_dimensions() {
         // WORKAROUND(volatile): the doubled padding leaves eax before
         // dialog_width_ loads into eax (0x603A71..0x603A75).
         const int width = dialog_width_ - static_cast<const volatile int &>(padding_) * 2
-                          - default_margin_right_ - left;
+                          - default_right - left;
         dialogs_.Dialog::requested_width_ = width;
         const int shrink = field_30B0_ != 0 ? button_height_ : 0;
-        int height = dialog_height_ - shrink - bottom - margin_top_;
+        // WORKAROUND(decl): subtract through a reference to load the
+        // bottom margin before the top one at 0x603AAB and 0x603AB1.
+        int available_height = dialog_height_;
+        int &height = available_height;
+        height -= shrink;
+        height -= margin_bottom_;
+        height -= margin_top_;
         if (external_window_ == 0 && (popup_flags_ & 0x400) == 0 &&
             WinScreenWidth >= 0x400) {
             height = (height * 3) / 2;
@@ -3721,11 +3731,14 @@ int BasePop::calculate_dimensions() {
     field_30C4_ = dialogs_.Dialog::laid_out_height_;
     // The kind decides which sub-dialog this popup configures. `double_click`
     // is the notification each of the three slots receives.
+    // WORKAROUND(inline): these six dialogs() calls keep the side
+    // margins in distinct VC6 alias slots. Direct accesses here move
+    // the right margin store ahead of the left at 0x6039DF.
     switch (dialogs_.kind_ + 1) {
       case 0:
         break;
       case 2:
-        dialogs_.CheckBox::double_click_callback_ =
+        dialogs().CheckBox::double_click_callback_ =
             &BasePop::double_click;
         break;
       case 3:
@@ -3734,7 +3747,7 @@ int BasePop::calculate_dimensions() {
         } else {
             dialogs_.ListBox::set_selected_pos(0, 1);
         }
-        dialogs_.ListBox::double_click_callback_ =
+        dialogs().ListBox::double_click_callback_ =
             &BasePop::double_click;
         break;
       case 5:
@@ -3745,13 +3758,13 @@ int BasePop::calculate_dimensions() {
       case 9:
         // WORKAROUND(volatile): each store precedes the next callback
         // load at 0x603CF6 and 0x603D02. VC6 otherwise groups the loads.
-        static_cast<SpriteBox::ClickCallback volatile &>(dialogs_.SpriteBox::field_68_) =
+        static_cast<SpriteBox::ClickCallback volatile &>(dialogs().SpriteBox::field_68_) =
             sprite_click_callback_;
-        static_cast<SpriteBox::ClickCallback volatile &>(dialogs_.SpriteBox::double_click_callback_) =
+        static_cast<SpriteBox::ClickCallback volatile &>(dialogs().SpriteBox::double_click_callback_) =
             sprite_double_click_callback_;
         dialogs_.SpriteBox::set_redraw_callback(redraw_callback_);
         dialogs_.SpriteBox::field_20_ = picture_divisor_;               // 0x2260
-        dialogs_.SpriteBox::field_1C_ = picture_scale_;               // 0x225c
+        dialogs().SpriteBox::field_1C_ = picture_scale_;               // 0x225c
         break;
       default:
         if (value_ != -1) {
@@ -3759,7 +3772,7 @@ int BasePop::calculate_dimensions() {
         } else {
             dialogs_.Dialog::selected_position_ = 0;
         }
-        dialogs_.RadioButton::double_click_callback_ =
+        dialogs().RadioButton::double_click_callback_ =
             &BasePop::double_click;
         break;
     }
@@ -3807,12 +3820,10 @@ int BasePop::calculate_dimensions() {
                 owner_window_->wrap_height_flying(static_cast<char *>(0),
                                                   text_left);
             } else {
-                char *current = unit_ids_.current_text();  // WORKAROUND(decl): named local, see above
-                owner_window_->wrap_height_flying(current, text_left);
+                owner_window_->wrap_height_flying(unit_ids_.current_text(), text_left);
             }
         } else {
-            char *current = unit_ids_.current_text();  // WORKAROUND(decl): named local, see above
-            owner_window_->wrap_height_flying(current);
+            owner_window_->wrap_height_flying(unit_ids_.current_text());
         }
     }
 
@@ -3821,13 +3832,11 @@ int BasePop::calculate_dimensions() {
 
     if (field_30B0_ != 0) {
         // One row of slack per line, rounded to the font's four-byte grid.
-        const int slack = button_height * 8 - button_height;  // WORKAROUND(decl): named local, see above
-        button_height_ = slack / 4;
+        button_height_ = (button_height * 8 - button_height) / 4;
         // SIGNED: the image divides with `cdq / idiv`, and the fields are
         // stored as unsigned dwords, so every operand is widened here.
-        const int gaps = (field_30B0_ - 1) * button_gap_;  // WORKAROUND(decl): named local, see above
         button_width_ =
-            (popup_width_ - padding_ * 2 - gaps) /
+            (popup_width_ - padding_ * 2 - (field_30B0_ - 1) * button_gap_) /
             field_30B0_;
     } else {
         button_height_ = 0;
@@ -3847,6 +3856,10 @@ int BasePop::calculate_dimensions() {
         }
     }
 
+    // WORKAROUND(decl): bind the field here and read it after the hook.
+    // This keeps the right margin load at 0x6040A9 before the left.
+    const uint32_t &right_margin = margin_right_;
+
     // Slot 0x174 - the popup's own layout hook, run after the dialog settles.
     on_adjust_button_width();
 
@@ -3858,7 +3871,7 @@ int BasePop::calculate_dimensions() {
         // WORKAROUND(volatile): as in the first width calculation, the
         // padding load precedes the dialog width (0x60409D..0x6040A3).
         const int width = dialog_width_ - static_cast<const volatile int &>(padding_) * 2
-                          - margin_left_ - margin_right_;
+                          - margin_left_ - right_margin;
         dialogs_.Dialog::requested_width_ = width;
         int top = field_30D4_ > static_cast<int>(picture_inset_y_)
                      ? field_30D4_
@@ -3898,14 +3911,16 @@ int BasePop::calculate_dimensions() {
     }
 
     // THE PUBLISHED EXTENT: the next popup opens below/behind this one.
-    // WORKAROUND(decl): the references keep the margin load ahead of
-    // padding at 0x60427A and the text height after padding at 0x6042B1.
-    const int &extent = field_30D4_;
-    const uint32_t &margin = margin_left_;
-    BasePopDrawnRight = (owner_window_ != this ? popup_x_ : 0) +
-                        margin + padding_ + picture_inset_x_;
+    // WORKAROUND(decl): the running sum keeps the loads in margin,
+    // padding and inset order at 0x60427A.
+    uint32_t right = owner_window_ != this ? popup_x_ : 0;
+    uint32_t &edge = right;
+    edge += margin_left_;
+    edge += padding_;
+    edge += picture_inset_x_;
+    BasePopDrawnRight = edge;
     BasePopDrawnBottom = (owner_window_ != this ? popup_y_ : 0) +
-                         padding_ + extent + margin_top_;
+                         padding_ + field_30D4_ + margin_top_;
     return 0;
 }
 
