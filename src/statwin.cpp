@@ -459,7 +459,7 @@ StatusWin ConsoleStatusWin;  // 0x008C5568
 
 // Fixed-slot bindings carried from 004b6570.cpp
 
-// ORIGINAL: 0x004B6570 ?draw_status@StatusWin@@QAEXHHHHH@Z 0x004B6570-0x004B8825 FILE
+// ORIGINAL: 0x004B6570 ?draw_status@StatusWin@@QAEXHHHHH@Z 0x004B6570-0x004B8825 FILE BYTE_EXACT
 // DEFERRED: genuinely more tractable than this pass reached - frame is only 0xD8 bytes (no embedded C++ objects the way the other six addresses in this batch have; this is plain locals only), and the member map shows this function itself touches exactly ONE StatusWin field (vehicle_shown_, a plain store at 0x004B6588 - every other offset the tool lists belongs to a SIBLING StatusWin method shown for context, not to draw_status). The remaining size (8885B, 2569 instructions, 829 Ghidra lines) is volume, not structural depth: it is a base-stats HUD renderer, dominated by _strcat(86)/?get@Strings@@(35)/_strlen(28)/?write_l@Buffer@@(15)/ __itoa(12)/?set_text_color@Buffer@@(9) - build a label string, draw it - interleaved with ~25 one-off game-data queries (?mine_yield@@, ?energy_yield@@, ?base_at@@, ?veh_at@@, ?bonus_at@@, ?has_tech@@, ?spying@@, ?base_draw@@, ?kill_type@Spot@@, ...) each needing its own argument set read off the disassembly. Ghidra also reports five "Removing unreachable block" warnings, meaning its own CFG differs from the raw disassembly's in at least five places - a real structural question (dead branches from an inlined constant vs. a genuine goto target this decompile mis-collapsed), not yet checked.
 // UNBLOCKER: because per-call risk is genuinely low here (a wrong string
 //     ID or draw position does not cascade into unrelated fields, unlike
@@ -540,7 +540,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
             && !(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) {
             if (!(PlayersData[ConsoleGlobal.faction_id_].flags & 0x200)
                 && !(map_loc(x, y)->visibility & (1 << ConsoleGlobal.faction_id_))) {
-                veh = -1;
+                goto hide_vehicle;
             } else if (base_id >= 0) {
                 // The dead a5 argument is reused as the "seen" flag: the
                 // image keeps it in [ebp+0x18] and tests it after the
@@ -573,11 +573,12 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                        || (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
                        || (Bases[base_id].visibility & (1 << ConsoleGlobal.faction_id_)))
                       && a5)) {
-                    veh = -1;
+                    goto hide_vehicle;
                 }
             } else if (((Vehs[top].faction_id == ConsoleGlobal.faction_id_
                           && (Vehs[top].flags & 0x440) != 0x440)
                          || (Vehs[top].visibility & (1 << ConsoleGlobal.faction_id_))) == 0) {
+            hide_vehicle:
                 veh = -1;
             }
         }
