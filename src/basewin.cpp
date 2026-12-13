@@ -2636,7 +2636,7 @@ void BaseWin::draw_nutrients(int update_mode) {
     int stored = BaseCurrent->nutrients_accumulated;
     // The cell width is its own local, not growth_cost reused (the Mac twin's divw r29 at
     // 0x78588 against cost_factor's r3): fe 85 -> 81, jt 4 -> 3 (bf2 r105).
-    int cell_width = 0;  // WORKAROUND(decl): dead init renumbers cell_width's web (numbering only, no code; standin Q/A axes): slotpack need inversions 17 -> 11, cell_width count 5 -> 4, fe 64 -> 46
+    int cell_width;
     int growth_cost = cost_factor(BaseCurrent->faction_id_current, 0,
                                   BaseIDCurrentSelected);
     int total = (BaseCurrent->population_size + 1) * growth_cost;
@@ -2679,7 +2679,9 @@ void BaseWin::draw_nutrients(int update_mode) {
     // column search and the search copy spills (sg r30).
     int height = rect.bottom - rect.top;
     int top = (height - cell_height * rows) / 2 + rect.top;
-    cell.left = (width - cell_width * columns) / 2 + rect.left;
+    // Express the occupied width in whole columns. VC6 shares the division
+    // at 0x41153E and reloads the original width from [ebp-0x44] at 0x41156B.
+    cell.left = (width - (width / columns) * columns) / 2 + rect.left;
     cell.top = top;
     // Mac sequence (2000-05-03): full cell edges first, then the inset.
     cell.right = cell.left + cell_width;
