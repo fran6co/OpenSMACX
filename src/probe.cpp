@@ -39,7 +39,7 @@
 // r105 nm round 5: 14, after the SUBVERT `reserves` local (one more symbol). Counts with the
 // image's join blocks: 4 6 7 8 14 15 17 23 24 25 44 46 53 58 62 (407-414 rows); relchk 0 only
 // at 14, 46 (413) and 62 (414).
-// With turn + seed at both sites, 11 gives the original load order and sum registers
+// With turn + seed at both sites, 23 gives the original load order and sum registers
 // at 0x5A001C and 0x5A05D0. The order of the two loads differs between sites.
 // HEADER-PADS: function ProbeTopPad
 
@@ -54,6 +54,18 @@ void ProbeTopPad7();
 void ProbeTopPad8();
 void ProbeTopPad9();
 void ProbeTopPad10();
+void ProbeTopPad11();
+void ProbeTopPad12();
+void ProbeTopPad13();
+void ProbeTopPad14();
+void ProbeTopPad15();
+void ProbeTopPad16();
+void ProbeTopPad17();
+void ProbeTopPad18();
+void ProbeTopPad19();
+void ProbeTopPad20();
+void ProbeTopPad21();
+void ProbeTopPad22();
 
 BOOL ProbeHasAlgoEnhancement;  // 0x00945B30
 uint32_t ProbeTargetFactionID;  // 0x00945B34
@@ -435,6 +447,7 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
     int local_58 = 0;
     int local_4c = 0;
     int found_monument;
+    int region;
     int hq;
     int is_alien = 0;
     int local_64 = -1;
@@ -1057,7 +1070,7 @@ L_59fb64:
                 int weap = weap_strat(VehPrototypes[Vehs[veh_id_tgt].proto_id].weapon_id, faction);
                 int arm = arm_strat(VehPrototypes[Vehs[veh_id_tgt].proto_id].armor_id, faction);
                 int speed = Chassis[VehPrototypes[Vehs[veh_id_tgt].proto_id].chassis_id].speed;
-                int region = region_at(Vehs[veh_id_tgt].x, Vehs[veh_id_tgt].y);
+                region = region_at(Vehs[veh_id_tgt].x, Vehs[veh_id_tgt].y);
                 if (PlayersData[faction].region_total_bases[region]) {
                     if (PlayersData[faction_tgt].region_force_rating[region]
                         > PlayersData[faction].region_force_rating[region] / 2
@@ -1159,7 +1172,6 @@ L_59fb64:
         int cost;       // edi; chunk C (5a2ab3..) reads it
         int probe;
         int human_mask;
-        int region;
         int found;
         cost = mind_control(base_id, faction, 0);
         if (cost < 0) {
