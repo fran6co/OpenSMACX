@@ -21,10 +21,10 @@
 // kind      game
 // ORIGINAL: 0x005D71D0 sub_5d71d0 0x005D71D0-0x005D71E6 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned startup 0x005D71D0..0x005D71E6 constructs the Sprite at 0x009B3A50..0x009B3A7C and registers finalizer 0x005D71F0..0x005D720F. Cleanup publishes bit 2 of the same byte 0x009B37CC before Sprite::close at 0x005E3820; constructors do not reset the guard.", "Buffer::shared_sprite_ is ordinary class-static storage defined after the special-text array. Physical compiler output supplies the shared guard and registration edges; consumers access the actual typed Sprite directly.", "Original identities, full spans and historical claims remain unchanged. Static members add no instance fields. Current compiler symbols are binding facts, not historical debug names; complete original TU boundaries, linked storage placement and game fidelity remain unproved. Fresh strict measurement is required; this binding grants no claim."], "reason": "Bind the original lifetime to ordinary typed storage and its compiler-generated initialization/destruction, preserving guard, order and restoration obligations."}
-// symbol    _$E18
+// symbol    _$E21
 // ORIGINAL: 0x005D71F0 sub_5d71f0 0x005D71F0-0x005D720F FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned startup 0x005D71D0..0x005D71E6 constructs the Sprite at 0x009B3A50..0x009B3A7C and registers finalizer 0x005D71F0..0x005D720F. Cleanup publishes bit 2 of the same byte 0x009B37CC before Sprite::close at 0x005E3820; constructors do not reset the guard.", "Buffer::shared_sprite_ is ordinary class-static storage defined after the special-text array. Physical compiler output supplies the shared guard and registration edges; consumers access the actual typed Sprite directly.", "Original identities, full spans and historical claims remain unchanged. Static members add no instance fields. Current compiler symbols are binding facts, not historical debug names; complete original TU boundaries, linked storage placement and game fidelity remain unproved. Fresh strict measurement is required; this binding grants no claim."], "reason": "Bind the original lifetime to ordinary typed storage and its compiler-generated initialization/destruction, preserving guard, order and restoration obligations."}
-// symbol    _$E16
+// symbol    _$E19
 #include "stdafx.h"
 
 #include "buffer.h"
@@ -50,6 +50,9 @@
 // RECOVERY_IMPORT: v1 __imp__SetDIBColorTable@16 GDI32.dll name:SetDIBColorTable
 // RECOVERY_IMPORT: v1 __imp__SetTextColor@8 GDI32.dll name:SetTextColor
 // RECOVERY_IMPORT: v1 __imp__StretchBlt@44 GDI32.dll name:StretchBlt
+// RECOVERY_IMPORT: v1 __imp__SetArcDirection@8 GDI32.dll name:SetArcDirection
+// RECOVERY_IMPORT: v1 __imp__Pie@36 GDI32.dll name:Pie
+// RECOVERY_IMPORT: v1 __imp__Ellipse@20 GDI32.dll name:Ellipse
 
 /*
 Purpose: THE BLITTER. Copy a rectangle out of this buffer into `buffer`,
@@ -401,7 +404,10 @@ static inline HBRUSH palette_brush(int color) {
 static inline double pie_radius(int amount, int total, float half_width,
                                 float half_height, float ratio) {
     float height_squared = half_height * half_height;
-    double numerator = height_squared * half_width * half_width;
+    // WORKAROUND(type): the scale, half_width and cosine references keep
+    // the x87 operations intact and make area reload first at 0x005DF44C.
+    const float &scale = height_squared * half_width;
+    double numerator = scale * half_width;
     double denominator = ratio * ratio * half_width * half_width
         + height_squared;
     double radius = sqrt(numerator / denominator);
@@ -410,7 +416,7 @@ static inline double pie_radius(int amount, int total, float half_width,
     return radius;
 }
 
-// ORIGINAL: 0x005DEFE0 sub_5defe0 0x005DEFE0-0x005DF56B FILE
+// ORIGINAL: 0x005DEFE0 sub_5defe0 0x005DEFE0-0x005DF56B FILE BYTE_EXACT
 // symbol    ?draw_pie@Buffer@@QAEHPAUtagRECT@@HHHHHH@Z
 // TRIED: MISMATCH #4 (push vs mov, prologue). `this` is a Buffer* (this->get_hdc()/release_hdc-equivalent at fields 0x58/0x60/ 0x64/0x68 via slot17/26, matching every other Buffer HDC-lock site this batch touched); the *second*, separate pixel-lock at fields 0x50/0x58/0x6c via slot32 (offset 0x80) matches the 0x005E07A0-shaped Lock/Unlock pattern, not the HDC one - transcribed as its own inline block rather than reusing release_hdc, since it unlocks through a different slot and counter field. a4/a5 are read via `fild`/`fidiv` (integer loads), not native floats - Ghidra's own `float param_4` typing is wrong; the raw asm is authoritative there. Ghidra's local_XX names also do not track 1:1 with this function's real ebp offsets (verified by hand for the dx/dy/cx/cy/angle block: local_1c looked like "cx" per the disassembly, not "dx" as Ghidra's own text order implied), so the geometry section is transcribed from the raw asm, not the decompiled text.
 // All seven explicit arguments are native integers. Color indices require
@@ -429,7 +435,7 @@ int Buffer::draw_pie(RECT *area, int first_color, int second_color,
     else if (amount == total) second_color = first_color;
 
     float width_float = static_cast<float>(width);
-    float half_width = width_float * 0.5f;
+    const float &half_width = width_float * 0.5f;
     float height_float = static_cast<float>(height);
     float half_height = height_float * 0.5f;
     // The constant at 0x0066D8BC is 6.28f.
@@ -438,7 +444,8 @@ int Buffer::draw_pie(RECT *area, int first_color, int second_color,
     float sine_width = static_cast<float>(sin(angle) * width_float);
     // The image keeps cosine_width and pie_radius's height_squared on
     // the x87 stack without rounding through a memory store.
-    float cosine_width = cos(angle) * width_float;
+    const double &cosine = cos(angle);
+    float cosine_width = cosine * width_float;
     int wedge_x = static_cast<int>(center_x + sine_width);
     int wedge_y = static_cast<int>(center_y - cosine_width);
     float ratio = cosine_width / sine_width;
@@ -460,10 +467,14 @@ int Buffer::draw_pie(RECT *area, int first_color, int second_color,
     offset_rect(&remap, 0, thickness);
     // get_hdc itself performs the one native locked-pixels query. The seed
     // prequery followed by get_hdc would incorrectly call the virtual twice.
+    // WORKAROUND(decl): initializing the brushes before dc puts the dc
+    // reload before this at 0x005DF44F after the inlined change_color.
+    HBRUSH first_brush = 0;
+    HBRUSH second_brush = 0;
     HDC dc = get_hdc();
     SetArcDirection(dc, AD_CLOCKWISE);
-    HBRUSH first_brush = palette_brush(first_color);
-    HBRUSH second_brush = palette_brush(second_color);
+    first_brush = palette_brush(first_color);
+    second_brush = palette_brush(second_color);
     HGDIOBJ old_brush = SelectObject(dc, first_brush);
     // The stock pen is passed straight through: a named `null_pen` local is
     // one more candidate in this block, which keeps thickness (served after
@@ -2115,7 +2126,7 @@ int Buffer::load_pcx(const char *filename, Palette *palette, int tgl, int height
         --scan;
     }
     if (scan == path) {
-// RECOVERY_LITERAL: v1 0x00696C88 0x00696C8D $SG43398 0x005D7DE0
+// RECOVERY_LITERAL: v1 0x00696C88 0x00696C8D $SG43403 0x005D7DE0
         strcat(path, ".pcx");
     }
 
@@ -2662,7 +2673,7 @@ int Buffer::set_clip(int left, int top, int width, int height) {
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x005DC7C0 0x005DCA20 0x005DCA7A 0x005DC8B2
 /*
 Purpose: Measure `len` bytes of a string, following the buffer's markup.
-// RECOVERY_LITERAL: v1 0x00696C98 0x00696C9F $SG43562 0x005DC7C0
+// RECOVERY_LITERAL: v1 0x00696C98 0x00696C9F $SG43567 0x005DC7C0
 // ORIGINAL: 0x005DC7C0 ?text_width@Buffer@@QAEHPADH@Z 0x005DC7C0-0x005DCA02 BYTE_EXACT
 // TRIED: THE HELPER SHAPE, spelled and refused. The image's scan is one
 //            helper INLINED TWICE - specialised on font slot 3, the '='
@@ -3493,13 +3504,13 @@ int Buffer::write_multi_font_raw_l(LPSTR text, int x_coord, int y_coord,
             next_slot = write_font_slot_;
             break;
         case '$':
-            // RECOVERY_LITERAL: v1 0x00696CA0 0x00696CA7 $SG43847 0x005DCAE0
+            // RECOVERY_LITERAL: v1 0x00696CA0 0x00696CA7 $SG43852 0x005DCAE0
             if (strncmp(stop, "$LINK<", 6) == 0) {
                 markup_pending_ = 1;
                 next_slot = 3;
                 if ((++link_count_) > 20) {
-                    // RECOVERY_LITERAL: v1 0x00696CA8 0x00696CB1 $SG43849 0x005DCAE0
-                    // RECOVERY_LITERAL: v1 0x00696CB4 0x00696CD6 $SG43850 0x005DCAE0
+                    // RECOVERY_LITERAL: v1 0x00696CA8 0x00696CB1 $SG43854 0x005DCAE0
+                    // RECOVERY_LITERAL: v1 0x00696CB4 0x00696CD6 $SG43855 0x005DCAE0
                     MessageBoxA(nullptr, "Maximum hypertext links exceeded!",
                                 "WARNING!", 0);
                 }
@@ -5030,7 +5041,7 @@ void Buffer::box_sprite(RECT *rect, BoxSpriteParams *params) {
 // Exact native shared once-guard; constructor leaves its static zero intact.
 // ORIGINAL: 0x005D7170 sub_5d7170 0x005D7170-0x005D7194 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned 0x005D7170..0x005D7194 constructs ten stride-0x30 records at 0x009B37E0 through constructor 0x005E35D0 and registers finalizer 0x005D71A0..0x005D71C8. Cleanup publishes bit 1 of byte 0x009B37CC before reverse destruction through 0x005E35F0, retaining other bits.", "Buffer::special_texts_[10] is ordinary class-static storage, default initialized without braces. Compiler vector construction owns prefix unwind and reverse destruction. The element constructor deliberately leaves field24, field28 and color untouched; no value initialization or authored lifetime wrapper is introduced.", "Original identities, full spans and historical claims remain unchanged. Static members add no instance fields. Current compiler symbols are binding facts, not historical debug names; complete original TU boundaries, linked storage placement and game fidelity remain unproved. Fresh strict measurement is required; this binding grants no claim."], "reason": "Bind the original lifetime to ordinary typed storage and its compiler-generated initialization/destruction, preserving guard, order and restoration obligations."}
-// symbol    _$E13
+// symbol    _$E16
 // size      36 bytes
 // prototype 
 // callers   0   call targets   2
@@ -5041,7 +5052,7 @@ void Buffer::box_sprite(RECT *rect, BoxSpriteParams *params) {
 // guard bound below, preserving separate masks and reverse cleanup.
 // ORIGINAL: 0x005D71A0 sub_5d71a0 0x005D71A0-0x005D71C8 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned 0x005D7170..0x005D7194 constructs ten stride-0x30 records at 0x009B37E0 through constructor 0x005E35D0 and registers finalizer 0x005D71A0..0x005D71C8. Cleanup publishes bit 1 of byte 0x009B37CC before reverse destruction through 0x005E35F0, retaining other bits.", "Buffer::special_texts_[10] is ordinary class-static storage, default initialized without braces. Compiler vector construction owns prefix unwind and reverse destruction. The element constructor deliberately leaves field24, field28 and color untouched; no value initialization or authored lifetime wrapper is introduced.", "Original identities, full spans and historical claims remain unchanged. Static members add no instance fields. Current compiler symbols are binding facts, not historical debug names; complete original TU boundaries, linked storage placement and game fidelity remain unproved. Fresh strict measurement is required; this binding grants no claim."], "reason": "Bind the original lifetime to ordinary typed storage and its compiler-generated initialization/destruction, preserving guard, order and restoration obligations."}
-// symbol    _$E10
+// symbol    _$E13
 // size      40 bytes
 // prototype 
 // callers   0   call targets   1
@@ -5091,11 +5102,11 @@ int __stdcall Buffer::load_tga(const char * a1, Palette * a2, int a3, int a4) {
         goto has_ext;
     }
     switch (Language) {
-// RECOVERY_LITERAL: v1 0x00696C58 0x00696C5D $SG44344 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C58 0x00696C5D $SG44349 0x005D7B40
         case 1: strcat(path, ".tgf"); break;
-// RECOVERY_LITERAL: v1 0x00696C60 0x00696C65 $SG44346 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C60 0x00696C65 $SG44351 0x005D7B40
         case 2: strcat(path, ".tgg"); break;
-// RECOVERY_LITERAL: v1 0x00696C68 0x00696C6D $SG44348 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C68 0x00696C6D $SG44353 0x005D7B40
         default: strcat(path, ".tga"); break;
     }
   has_ext:
@@ -6910,7 +6921,7 @@ char *Buffer::find_line_break_l(char * a1, int * a2, int a3) {
                 next_slot = field_514_;
                 break;
             case '$':
-// RECOVERY_LITERAL: v1 0x00696C90 0x00696C97 $SG44986 0x005DC410
+// RECOVERY_LITERAL: v1 0x00696C90 0x00696C97 $SG44991 0x005DC410
                 if (strncmp(cursor, "$LINK<", 6) == 0) {
                     markup_pending_ = 1;
                     next_slot = 3;
@@ -7478,11 +7489,11 @@ int __stdcall Buffer::load_bmp(const char * a1, Palette * a2, int a3, int a4) {
         goto has_ext;
     }
     switch (Language) {
-// RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG45185 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG45190 0x005D7CA0
         case 1: strcat(path, ".bmf"); break;
-// RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG45187 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG45192 0x005D7CA0
         case 2: strcat(path, ".bmg"); break;
-// RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG45189 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG45194 0x005D7CA0
         default: strcat(path, ".bmp"); break;
     }
   has_ext:
