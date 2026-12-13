@@ -803,10 +803,7 @@ static inline void basepop_button_font(FlatButton *button, Font *font1,
     button->redraw();
 }
 
-// PARKED (w2b r33, SP3 trace): no BACKEND 85 id tie. The first differing
-// decision is the &dialogs_ address piece (esi+0x21d0, ours ebp from 0x602638),
-// which the image does not keep in a register; it would need +115 priority over
-// _style to take edi as the image does at 0x5dc. Priority/ref count, not a tie.
+#pragma intrinsic(memcpy)
 int BasePop::exec(int flags, int (__cdecl *callback)()) {
     // THE MAY-SHOW GATE. BasePop's own slot is `mov eax, 1 / ret`, so a plain
     // popup always passes and only a derived family can refuse.
@@ -815,23 +812,17 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
     }
     int x;
     int y;
-    int pump_result = 0;
+    // WORKAROUND(type): VC6 shares integer zero with the external_window_
+    // clear at 0x60277C. Positive float zero gives the immediate dword store
+    // at 0x602638 without reserving EBX for the intervening comparisons.
+    // WORKAROUND(volatile): keep the modal return in [esp+0x1C] at 0x60371A.
+    union {
+        float initial;
+        volatile int modal;
+    } answer = {0.0f};
 
-    // No items: no tab. More than one sprite and no external window: the
-    // sprite-picker kind, the 8 Dialogs::calculate_dimensions switches on.
-    // PARKED (w2b r34, SP3 trace): our entry zero (ebx, 0x3E-0x198) is not a
-    // spelling of a zero reference. It is const 0#a, a piece cut by the re-split
-    // after weight pass 3, which starts when the &dialogs_ address (tmp7c6, ebp)
-    // takes ebp. Its benefit is 1 (+2 stores, -1 entry). The image has no
-    // &dialogs_ web before attach/show (edi at 0x602BFC). Removing this
-    // item_list_ test removes both the address web and the ebx zero (the zero
-    // moves to ebp). These keep both: !x, <= 0, < 1, entry_count_, ListBox::,
-    // reference or pointer binds, a count local. Qualified-field set_width and
-    // set_height (instead of set_field_2C/30) and BorderSizing spellings keep
-    // them too. Open: which reference the original's entry block lacks.
-    // A direct qualified member access: the image folds the item list's
-    // address into `[edx+esi+0x229c]` (0x00602643); through the dialogs()
-    // accessor the reference stays a separate base (`[edx+ebp+0xcc]`).
+    // The item count uses the Dialog virtual base at 0x602632. The image
+    // recomputes &dialogs_ for attach at 0x602BC7. VC6 still hoists it here.
     if (dialogs_.Dialog::item_list_.num() == 0) {
         dialogs_.kind_ = -1;
     }
@@ -860,10 +851,12 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
     }
     if (flags == 0 && (popup_flags_ & 0x8000) == 0) {
         // THE PARENT AND THE STYLE WORD init is handed.
-        Win *parent = external_window_;
-        if (parent == 0) {
-            parent = fallback_parent_window_;
-        }
+        // WORKAROUND(decl): test ECX before copying the parent to EBX
+        // at 0x6027CA and keep the popup height reload at 0x602B2F.
+        Win *storage;
+        Win *&parent = storage;
+        parent = external_window_;
+        parent = parent ? parent : fallback_parent_window_;
         int style = static_cast<int>(popup_style_);
         if ((popup_flags_ & 0x20) != 0) {
             style |= 0x20;
@@ -1200,11 +1193,11 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
             Win *const saved_focus = WinModalFocus;
             WinModalFocus = this;
             if (external_window_ != 0) {
-                pump_result = external_window_->set_modal(
+                answer.modal = external_window_->set_modal(
                     (popup_flags_ >> 0x15) & 1, callback,
                     static_cast<Win *>(0));
             } else {
-                pump_result = set_modal((popup_flags_ >> 0x15) & 1,
+                answer.modal = set_modal((popup_flags_ >> 0x15) & 1,
                                         callback, static_cast<Win *>(0));
             }
             WinModalFocus = saved_focus;
@@ -1231,7 +1224,10 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
         }
 
         // THE ANSWER: what the pump said, or the selected item.
-        if (pump_result != 0) {
+        // Copy the representation so the nonmodal path reads the same
+        // four zero bytes without accessing an inactive union member.
+        memcpy(&result, &answer, sizeof(result));
+        if (result != 0) {
             if ((popup_flags_ & 0x40) != 0) {
                 return -1;
             }
@@ -1241,6 +1237,7 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
     }
     return 0;
 }
+#pragma function(memcpy)
 
 /*
 Purpose: Report whether the popup will accept a key click. Both this and
