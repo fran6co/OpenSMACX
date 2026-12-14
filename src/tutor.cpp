@@ -1290,7 +1290,9 @@ void TutWin::tour() {
     // terraformer cursor x is reused as the forest ring counter instead (one home, -0x34, frame 0x118).
     int site_x;
     int site_y;
-    int fungus;
+    // WORKAROUND(decl): the survey reuses [ebp-0x28] for the ridge bonus
+    // after roughness has consumed the fungus flag (0x4BD180).
+    union { int fungus; int ridge; };
     int fungus_x;
     int fungus_y;
     int wettest;
@@ -1548,11 +1550,14 @@ void TutWin::tour() {
             yield = crop_yield(ConsoleGlobal.faction_id_, -1, x, y, 0);
             bits = map_loc(x, y)->bit;
             elevated = map_loc(x, y)->bit & 0x80;
-            if ((bits & BIT_FUNGUS) && (map_loc(x, y)->climate & ~0x1F) >= 0x40) {
+            if (bits & BIT_FUNGUS) {
                 fungus = 1;
-            } else {
-                fungus = 0;
+                if ((map_loc(x, y)->climate & ~0x1F) >= 0x40) {
+                    goto checked_fungus;
+                }
             }
+            fungus = 0;
+        checked_fungus:
             higher = 0;
             lower = 0;
             for (int dir = 0; dir < 8; dir++) {
@@ -1641,12 +1646,12 @@ void TutWin::tour() {
             // 0x4BD0EE), and `lower` and `higher` get homes of their own (-0x3C, -0x44).
             int rough = fungus + step;
             if (higher && !lower) {
-                fungus = 1;
+                ridge = 1;
             } else {
-                fungus = 0;
+                ridge = 0;
             }
             int rockiness = map_loc(x, y)->val3 >> 6;  // WORKAROUND(decl): named local, see above
-            score = fungus - rough * 3 - rockiness - elevated
+            score = ridge - rough * 3 - rockiness - elevated
                     + (8 - lower) * 2;
             if (score > temp_score[temperature]) {
                 temp_x[temperature] = x;
