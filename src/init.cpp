@@ -2769,10 +2769,14 @@ static inline void config_game_site_pad() {}
 // position-free (6-21 dead locals at the top work); which locals the original
 // named is unknown.
 int __cdecl config_game(int mode) {
-    // [ebp-0x24]: one variable for both popup answers and the custom-faction
-    // count of the parse_factions block.
-    int answer_count;
+    // Both name dialogs keep their edit destinations through popup.exec().
+    char *faction_noun;
+    char *faction_adjective;
+    char *leader_title;
+    char *leader_adjective;
     Player *current_player;
+    int faction_count;
+    int response;
     Popup popup;
     SetupWin setup;
     int selected;       // [ebp-0x14]
@@ -3025,29 +3029,33 @@ select_faction:
                     }
                     {
                         char *label = StringTable.get(Labels.strings_ptr[176]);
-                        popup.dialogs().EditGroup::edit(label, Players[faction].noun_faction, 0x17);
+                        faction_noun = Players[faction].noun_faction;
+                        popup.dialogs().EditGroup::edit(label, faction_noun, 0x17);
                     }
                     {
                         char *label = StringTable.get(Labels.strings_ptr[177]);
-                        popup.dialogs().EditGroup::edit(label, Players[faction].adj_name_faction, 0x17);
+                        faction_adjective = Players[faction].adj_name_faction;
+                        popup.dialogs().EditGroup::edit(label, faction_adjective, 0x17);
                     }
                     {
                         char *label = StringTable.get(Labels.strings_ptr[483]);
-                        popup.dialogs().EditGroup::edit(label, Players[faction].title_leader, 0x17);
+                        leader_title = Players[faction].title_leader;
+                        popup.dialogs().EditGroup::edit(label, leader_title, 0x17);
                     }
                     {
                         char *label = StringTable.get(Labels.strings_ptr[484]);
-                        popup.dialogs().EditGroup::edit(label, Players[faction].adj_leader, 0x17);
+                        leader_adjective = Players[faction].adj_leader;
+                        popup.dialogs().EditGroup::edit(label, leader_adjective, 0x17);
                     }
                     {
                         char *label = StringTable.get(Labels.strings_ptr[485]);
                         popup.dialogs().EditGroup::edit(label, gender_text, 0x17);
                     }
-                    answer_count = popup.exec();
+                    response = popup.exec();
                     if (GameDataStateStorage.fields_.game_more_preferences_ & 0x4000)
                         g_WAVE_GENERAL.Sound::fade(0x7D0);
                     ConfigFactionPreview.close();
-                    if (answer_count < 0) goto select_faction;
+                    if (response < 0) goto select_faction;
                     if (!popup.input_poll_state()) break;
                     if (faction) {
                         read_faction(current_player, 0);
@@ -3056,10 +3064,10 @@ select_faction:
                 }
                 strcpy(Players[faction].name_leader, ParseStrBuffer[0].str);
                 strcpy(Players[faction].formal_name_faction, ParseStrBuffer[1].str);
-                strcpy(Players[faction].noun_faction, ParseStrBuffer[2].str);
-                strcpy(Players[faction].adj_name_faction, ParseStrBuffer[3].str);
-                strcpy(Players[faction].title_leader, ParseStrBuffer[4].str);
-                strcpy(Players[faction].adj_leader, ParseStrBuffer[5].str);
+                strcpy(faction_noun, ParseStrBuffer[2].str);
+                strcpy(faction_adjective, ParseStrBuffer[3].str);
+                strcpy(leader_title, ParseStrBuffer[4].str);
+                strcpy(leader_adjective, ParseStrBuffer[5].str);
                 current_player->is_leader_female = !_strnicmp(gender_text, StringTable.get(Labels.strings_ptr[739]), 1);
             }
         } else {
@@ -3181,28 +3189,32 @@ edit_names_expansion:
                 }
                 {
                     char *label = StringTable.get(Labels.strings_ptr[176]);
-                    popup.dialogs().EditGroup::edit(label, Players[picked].noun_faction, 0x17);
+                    faction_noun = Players[picked].noun_faction;
+                    popup.dialogs().EditGroup::edit(label, faction_noun, 0x17);
                 }
                 {
                     char *label = StringTable.get(Labels.strings_ptr[177]);
-                    popup.dialogs().EditGroup::edit(label, Players[picked].adj_name_faction, 0x17);
+                    faction_adjective = Players[picked].adj_name_faction;
+                    popup.dialogs().EditGroup::edit(label, faction_adjective, 0x17);
                 }
                 {
                     char *label = StringTable.get(Labels.strings_ptr[483]);
-                    popup.dialogs().EditGroup::edit(label, Players[picked].title_leader, 0x17);
+                    leader_title = Players[picked].title_leader;
+                    popup.dialogs().EditGroup::edit(label, leader_title, 0x17);
                 }
                 {
                     char *label = StringTable.get(Labels.strings_ptr[484]);
-                    popup.dialogs().EditGroup::edit(label, Players[picked].adj_leader, 0x17);
+                    leader_adjective = Players[picked].adj_leader;
+                    popup.dialogs().EditGroup::edit(label, leader_adjective, 0x17);
                 }
                 {
                     char *label = StringTable.get(Labels.strings_ptr[485]);
                     popup.dialogs().EditGroup::edit(label, gender_text, 0x17);
                 }
-                answer_count = popup.exec();
+                response = popup.exec();
                 if (GameDataStateStorage.fields_.game_more_preferences_ & 0x4000)
                     g_WAVE_GENERAL.Sound::fade(0x7D0);
-                if (answer_count < 0) {
+                if (response < 0) {
                     popup.close();
                     goto select_faction;
                 }
@@ -3216,10 +3228,10 @@ edit_names_expansion:
             PickWinGlobal.GraphicWin::close();
             strcpy(Players[picked].name_leader, ParseStrBuffer[0].str);
             strcpy(Players[picked].formal_name_faction, ParseStrBuffer[1].str);
-            strcpy(Players[picked].noun_faction, ParseStrBuffer[2].str);
-            strcpy(Players[picked].adj_name_faction, ParseStrBuffer[3].str);
-            strcpy(Players[picked].title_leader, ParseStrBuffer[4].str);
-            strcpy(Players[picked].adj_leader, ParseStrBuffer[5].str);
+            strcpy(faction_noun, ParseStrBuffer[2].str);
+            strcpy(faction_adjective, ParseStrBuffer[3].str);
+            strcpy(leader_title, ParseStrBuffer[4].str);
+            strcpy(leader_adjective, ParseStrBuffer[5].str);
             current_player->is_leader_female = !_strnicmp(gender_text, StringTable.get(Labels.strings_ptr[739]), 1);
             goto select_faction;
         }
@@ -3230,17 +3242,17 @@ parse_factions:
             int special_count;  // edi
             int special_a;      // [ebp-0x18]
             int special_b;      // [ebp-0x20]
-            int pick;
-            answer_count = 14;
+
+            faction_count = 14;
             special_count = 0;
             special_a = 0;
             special_b = 0;
-            pick = 0;
+
             first_special[0] = 0;
             if (!text_open(AlphaxFileID, "CUSTOMFACTIONS")) {
                 text_get();
                 while (*text_item()) {
-                    ++answer_count;
+                    ++faction_count;
                     text_get();
                 }
             }
@@ -3255,21 +3267,21 @@ parse_factions:
             if (special_count == 1) {
                 {
                     for (int i = 1; i < 8; ++i) {
-                        if (!strcmp(Players[i].filename, "JENN282")) pick = i;
+                        if (!strcmp(Players[i].filename, "JENN282")) special_b = i;
                     }
                 }
-                if (pick) {
+                if (special_b) {
                     if (text_open(AlphaxFileID, "NEWFACTIONS")) goto select_faction;
                     text_get();
                     for (int skip = 0; skip < 5; ++skip) text_get();
-                    strcpy(Players[pick].filename, text_item());
-                    if (!strcmp(Players[pick].filename, first_special)) {
+                    strcpy(Players[special_b].filename, text_item());
+                    if (!strcmp(Players[special_b].filename, first_special)) {
                         text_get();
-                        strcpy(Players[pick].filename, text_item());
+                        strcpy(Players[special_b].filename, text_item());
                     }
-                    strcpy(Players[pick].search_key, Players[pick].filename);
-                    read_faction(&Players[pick], 0);
-                    load_faction_art(pick);
+                    strcpy(Players[special_b].search_key, Players[special_b].filename);
+                    read_faction(&Players[special_b], 0);
+                    load_faction_art(special_b);
                 }
                 special_a = 0;
                 special_b = 0;
@@ -3278,37 +3290,21 @@ parse_factions:
                 ++special_count;
             }
             if (!special_count && rand() % 2) {
-                // PARKED (w1 r63): the image hoists `1 - start` out of this loop
-                // (0x58B546: `mov eax,1; sub eax,edi; mov [ebp-0x2C],eax`, then
-                // `add ecx,edi; cmp ecx,8` per pass), so `start` is never stored and
-                // -0x2C is that hoisted temporary, which shares a home with `picked`.
-                // Every spelling of this test is reassociated by the front end to
-                // `attempt - start + 1` (no invariant subtree); a separate counter
-                // `k` (the Mac twin's `for (k = 1; k < 8; ++k)`, i = (k + start - 1) % 7)
-                // becomes a countdown, and a named `bias = 1 - start` takes ebx from
-                // `pick` (105 fe rows). The construct that yields an eliminated test
-                // IV without the countdown is still open.
                 int start = rand() % 7;
                 int attempt = start;
                 // WORKAROUND(volatile): stands in for the hoisted `1 - start` temporary
                 // (image 0x58B546 stores it to [ebp-0x2C], 0x58B596 reloads it per pass).
-                volatile int bias = 1 - start;
+                int bias;
+                static_cast<volatile int &>(bias) = 1 - start;
                 do {
                     int i = attempt % 7;
                     if (!strcmp(Players[i + 1].filename, "JENN282")) {
                         if (!special_a) special_a = i + 1;
-                        else if (!pick) pick = i + 1;
+                        else if (!special_b) special_b = i + 1;
                     }
                     ++attempt;
                 } while (bias + attempt < 8);
-                special_b = pick;
-                // w1 r81: the slot model's best count change is special_b -2 (its two
-                // `gone` references are the cross-jumped zeroing copies after L3242 and
-                // L3274; 32 -> 18 slot rows with sym9 -1). The Mac twin zeroes both
-                // specials in all three places (0x12859C, 0x128688, 0x12869C), and
-                // dropping the redundant copies changes the code (123-127 fe rows),
-                // so that count is not the source fact. The residue is temporaries
-                // with two image homes (syma, symb, symc, sym8), as in the r63 note.
+
                 if (!special_a || !special_b) {
                     special_a = 0;
                     special_b = 0;
@@ -3330,7 +3326,9 @@ parse_factions:
                             read_faction(&Players[i], 0);
                             load_faction_art(i);
                         }
-                    } else if (special_b == i) {
+                    // WORKAROUND(volatile): the image spills the second pick at
+                    // 0x58B5A8 and compares its stack slot at 0x58B5BE.
+                    } else if (static_cast<volatile int &>(special_b) == i) {
                         if (text_open(AlphaxFileID, "NEWFACTIONS")) goto select_faction;
                         text_get();
                         for (int skip = 0; skip < 6; ++skip) text_get();
@@ -3345,7 +3343,7 @@ parse_factions:
                         do {
                             int residue;
                             do {
-                                residue = rand() % answer_count;
+                                residue = rand() % faction_count;
                             } while (residue == 12 || residue == 13);
                             switch (residue / 7) {
                         case 0:
@@ -3480,26 +3478,26 @@ static inline int custom_planet_budget_probe(int x) {
 // custom_planet's 20 unpooled $SG literals (the menu keys, picture names and
 // moon pictures), read from its pushed operands: 0x0068F754..0x0068F821 in
 // source order, each use its own copy.
-// RECOVERY_LITERAL: v1 0x0068F754 0x0068F75A $SG65469 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F75C 0x0068F767 $SG65476 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F768 0x0068F76D $SG65483 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F770 0x0068F77E $SG65485 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F780 0x0068F78A $SG65486 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F78C 0x0068F79A $SG65487 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F79C 0x0068F7A6 $SG65488 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7A8 0x0068F7B6 $SG65489 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7B8 0x0068F7C2 $SG65490 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7C4 0x0068F7CA $SG65491 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7CC 0x0068F7D2 $SG65493 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7D4 0x0068F7DF $SG65495 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7E0 0x0068F7E7 $SG65502 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7E8 0x0068F7F3 $SG65504 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7F4 0x0068F7F9 $SG65511 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7FC 0x0068F801 $SG65518 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F804 0x0068F80A $SG65520 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F80C 0x0068F812 $SG65522 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F814 0x0068F81B $SG65524 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F81C 0x0068F821 $SG65526 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F754 0x0068F75A $SG65475 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F75C 0x0068F767 $SG65482 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F768 0x0068F76D $SG65489 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F770 0x0068F77E $SG65491 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F780 0x0068F78A $SG65492 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F78C 0x0068F79A $SG65493 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F79C 0x0068F7A6 $SG65494 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7A8 0x0068F7B6 $SG65495 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7B8 0x0068F7C2 $SG65496 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7C4 0x0068F7CA $SG65497 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7CC 0x0068F7D2 $SG65499 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7D4 0x0068F7DF $SG65501 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7E0 0x0068F7E7 $SG65508 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7E8 0x0068F7F3 $SG65510 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7F4 0x0068F7F9 $SG65517 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7FC 0x0068F801 $SG65524 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F804 0x0068F80A $SG65526 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F80C 0x0068F812 $SG65528 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F814 0x0068F81B $SG65530 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F81C 0x0068F821 $SG65532 0x0058C2A0
 // ORIGINAL: 0x0058C2A0 ?custom_planet@@YAHHH@Z 0x0058C2A0-0x0058CE9C;0x006605A5-0x006607D7 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:newgame-menu-owner", "historical seed:src/unrecovered/0058c2a0.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:complete mapped native control flow", "source:existing SetupWin/Popup/Buffer/NetDaemon owner declarations; provisional bounded945820 and9B2074 objects, not raw image aliases"], "reason": "Source-owned new-game/menu family preserving complete original identity, auxiliary spans and historical seed findings; existing genuine object lifetimes and typed member owners. Unfinished bodies remain explicit, not implementation coverage."}
 // TRIED: exact 12-case image/message switch (jump table at 0x58ce9c) transcribed as a representative subset, not all 12 cases; Popup/SetupWin/Buffer[3] RAII locals reproduce the close cascade shape but not every StringStruct/list-walk detail.
@@ -3831,9 +3829,9 @@ static inline void map_menu_budget_probe(int x) {
 // map_menu's string operands, each read from the image's push operand at
 // 0x0058D710 ("MAPMENU"), 0x0058D840 ("maps\\xplanet.mp") and 0x0058D847
 // ("maps\\xplanetx.mp") and checked against the literal text in the body.
-// RECOVERY_LITERAL: v1 0x0068F8A0 0x0068F8A8 $SG65627 0x0058D6B0
-// RECOVERY_LITERAL: v1 0x0068F8A8 0x0068F8B8 $SG65645 0x0058D6B0
-// RECOVERY_LITERAL: v1 0x0068F8B8 0x0068F8C9 $SG65648 0x0058D6B0
+// RECOVERY_LITERAL: v1 0x0068F8A0 0x0068F8A8 $SG65633 0x0058D6B0
+// RECOVERY_LITERAL: v1 0x0068F8A8 0x0068F8B8 $SG65651 0x0058D6B0
+// RECOVERY_LITERAL: v1 0x0068F8B8 0x0068F8C9 $SG65654 0x0058D6B0
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0058D6B0 0x0058DB18 0x0058DB2C 0x0058D778
 // ORIGINAL: 0x0058D6B0 ?map_menu@@YAHH@Z 0x0058D6B0-0x0058DB17;0x00660989-0x00660A96 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:newgame-menu-owner", "historical seed:src/unrecovered/0058d6b0.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:complete mapped native control flow", "source:existing SetupWin/Popup/Buffer/NetDaemon owner declarations; provisional bounded945820 and9B2074 objects, not raw image aliases"], "reason": "Source-owned new-game/menu family preserving complete original identity, auxiliary spans and historical seed findings; existing genuine object lifetimes and typed member owners. Unfinished bodies remain explicit, not implementation coverage."}
@@ -4080,20 +4078,20 @@ do_cleanup:
 // top_menu's string operands, each read from the image's push operand and
 // checked against the literal text in the body; the repeated file names are
 // separate unpooled copies at distinct addresses.
-// RECOVERY_LITERAL: v1 0x0068F8F4 0x0068F908 $SG65734 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F908 0x0068F916 $SG65738 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F918 0x0068F926 $SG65739 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F928 0x0068F935 $SG65741 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F938 0x0068F945 $SG65742 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F948 0x0068F956 $SG65747 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F958 0x0068F966 $SG65748 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F968 0x0068F975 $SG65750 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F978 0x0068F985 $SG65751 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F988 0x0068F990 $SG65752 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F990 0x0068F998 $SG65753 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F998 0x0068F9A5 $SG65778 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F9A8 0x0068F9AE $SG65796 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F9B0 0x0068F9B9 $SG65797 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F8F4 0x0068F908 $SG65740 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F908 0x0068F916 $SG65744 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F918 0x0068F926 $SG65745 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F928 0x0068F935 $SG65747 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F938 0x0068F945 $SG65748 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F948 0x0068F956 $SG65753 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F958 0x0068F966 $SG65754 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F968 0x0068F975 $SG65756 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F978 0x0068F985 $SG65757 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F988 0x0068F990 $SG65758 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F990 0x0068F998 $SG65759 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F998 0x0068F9A5 $SG65784 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F9A8 0x0068F9AE $SG65802 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F9B0 0x0068F9B9 $SG65803 0x0058E360
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0058E360 0x0058EE34 0x0058EE4C 0x0058E758
 
 // ORIGINAL: 0x0058E360 ?top_menu@@YAHH@Z 0x0058E360-0x0058EE31;0x00660A96-0x00660BD7 BYTE_EXACT
@@ -4707,42 +4705,42 @@ char * __cdecl sub_58f4f0(char *output, int faction_id, int plurality, int gende
         gender = GenderDefault;
     }
     buffer[0] = 0;
-// RECOVERY_LITERAL: v1 0x0068FA70 0x0068FA73 $SG65886 0x0058F4F0
+// RECOVERY_LITERAL: v1 0x0068FA70 0x0068FA73 $SG65892 0x0058F4F0
     strcat(buffer, "$<");
     if (gender == 0) {
-// RECOVERY_LITERAL: v1 0x0068FA74 0x0068FA76 $SG65888 0x0058F4F0
+// RECOVERY_LITERAL: v1 0x0068FA74 0x0068FA76 $SG65894 0x0058F4F0
         strcat(buffer, "M");
     } else if (gender == 1) {
-// RECOVERY_LITERAL: v1 0x0068FA78 0x0068FA7A $SG65891 0x0058F4F0
+// RECOVERY_LITERAL: v1 0x0068FA78 0x0068FA7A $SG65897 0x0058F4F0
         strcat(buffer, "F");
     } else if (gender == 2) {
-// RECOVERY_LITERAL: v1 0x0068FA7C 0x0068FA7E $SG65894 0x0058F4F0
+// RECOVERY_LITERAL: v1 0x0068FA7C 0x0068FA7E $SG65900 0x0058F4F0
         strcat(buffer, "N");
     }
     if (plurality == 0) {
-// RECOVERY_LITERAL: v1 0x0068FA80 0x0068FA82 $SG65896 0x0058F4F0
+// RECOVERY_LITERAL: v1 0x0068FA80 0x0068FA82 $SG65902 0x0058F4F0
         strcat(buffer, "1");
     } else if (plurality == 1) {
-// RECOVERY_LITERAL: v1 0x0068FA84 0x0068FA86 $SG65899 0x0058F4F0
+// RECOVERY_LITERAL: v1 0x0068FA84 0x0068FA86 $SG65905 0x0058F4F0
         strcat(buffer, "2");
     }
-// RECOVERY_LITERAL: v1 0x0068FA88 0x0068FA8A $SG65900 0x0058F4F0
+// RECOVERY_LITERAL: v1 0x0068FA88 0x0068FA8A $SG65906 0x0058F4F0
     strcat(buffer, ":");
     strcat(buffer, Players[faction_id].adj_name_faction);
-// RECOVERY_LITERAL: v1 0x0068FA8C 0x0068FA8E $SG65901 0x0058F4F0
+// RECOVERY_LITERAL: v1 0x0068FA8C 0x0068FA8E $SG65907 0x0058F4F0
     strcat(buffer, ">");
     parse_string(buffer, parsed);
     return strcat(output, parsed);
 }
 
 
-// RECOVERY_LITERAL: v1 0x0068FAAC 0x0068FAAE $SG65926 0x0058F610
-// RECOVERY_LITERAL: v1 0x0068FAA0 0x0068FAA2 $SG65921 0x0058F610
-// RECOVERY_LITERAL: v1 0x0068FA98 0x0068FA9A $SG65915 0x0058F610
-// RECOVERY_LITERAL: v1 0x0068FA9C 0x0068FA9E $SG65918 0x0058F610
-// RECOVERY_LITERAL: v1 0x0068FA94 0x0068FA96 $SG65912 0x0058F610
-// RECOVERY_LITERAL: v1 0x0068FAA8 0x0068FAAA $SG65925 0x0058F610
-// RECOVERY_LITERAL: v1 0x0068FA90 0x0068FA93 $SG65910 0x0058F610
+// RECOVERY_LITERAL: v1 0x0068FAAC 0x0068FAAE $SG65932 0x0058F610
+// RECOVERY_LITERAL: v1 0x0068FAA0 0x0068FAA2 $SG65927 0x0058F610
+// RECOVERY_LITERAL: v1 0x0068FA98 0x0068FA9A $SG65921 0x0058F610
+// RECOVERY_LITERAL: v1 0x0068FA9C 0x0068FA9E $SG65924 0x0058F610
+// RECOVERY_LITERAL: v1 0x0068FA94 0x0068FA96 $SG65918 0x0058F610
+// RECOVERY_LITERAL: v1 0x0068FAA8 0x0068FAAA $SG65931 0x0058F610
+// RECOVERY_LITERAL: v1 0x0068FA90 0x0068FA93 $SG65916 0x0058F610
 // ORIGINAL: 0x0058F610 ?say_special@@YAXPADPADH@Z 0x0058F610-0x0058F6F6 BYTE_EXACT
 // LEVER: the eight fixed-address bindings are .rdata STRING LITERALS, read
 //         out of the image with image_data.py and spelled as the text, the
@@ -4847,32 +4845,32 @@ void __cdecl say_fac_special(char *output, char *text, int faction_id) {
     int gender = Players[faction_id].noun_gender;
 
     buffer[0] = 0;
-// RECOVERY_LITERAL: v1 0x0068FAB0 0x0068FAB3 $SG65936 0x0058F700
+// RECOVERY_LITERAL: v1 0x0068FAB0 0x0068FAB3 $SG65942 0x0058F700
     strcat(buffer, "$<");
 
     if (gender == 0) {
-// RECOVERY_LITERAL: v1 0x0068FAB4 0x0068FAB6 $SG65938 0x0058F700
+// RECOVERY_LITERAL: v1 0x0068FAB4 0x0068FAB6 $SG65944 0x0058F700
         strcat(buffer, "M");
     } else if (gender == 1) {
-// RECOVERY_LITERAL: v1 0x0068FAB8 0x0068FABA $SG65941 0x0058F700
+// RECOVERY_LITERAL: v1 0x0068FAB8 0x0068FABA $SG65947 0x0058F700
         strcat(buffer, "F");
     } else if (gender == 2) {
-// RECOVERY_LITERAL: v1 0x0068FABC 0x0068FABE $SG65944 0x0058F700
+// RECOVERY_LITERAL: v1 0x0068FABC 0x0068FABE $SG65950 0x0058F700
         strcat(buffer, "N");
     }
 
     if (plurality == 0) {
-// RECOVERY_LITERAL: v1 0x0068FAC0 0x0068FAC2 $SG65946 0x0058F700
+// RECOVERY_LITERAL: v1 0x0068FAC0 0x0068FAC2 $SG65952 0x0058F700
         strcat(buffer, "1");
     } else if (plurality == 1) {
-// RECOVERY_LITERAL: v1 0x0068FAC4 0x0068FAC6 $SG65949 0x0058F700
+// RECOVERY_LITERAL: v1 0x0068FAC4 0x0068FAC6 $SG65955 0x0058F700
         strcat(buffer, "2");
     }
 
-// RECOVERY_LITERAL: v1 0x0068FAC8 0x0068FACA $SG65950 0x0058F700
+// RECOVERY_LITERAL: v1 0x0068FAC8 0x0068FACA $SG65956 0x0058F700
     strcat(buffer, ":");
     strcat(buffer, text);
-// RECOVERY_LITERAL: v1 0x0068FACC 0x0068FACE $SG65951 0x0058F700
+// RECOVERY_LITERAL: v1 0x0068FACC 0x0068FACE $SG65957 0x0058F700
     strcat(buffer, ">");
 
     parse_string(buffer, parsed);
@@ -4900,7 +4898,7 @@ char *__cdecl get_phrase(int faction_id, int phrase_id) {
         if (ok != 0) {
             parse_says(0, search_key, -1, -1);
             parse_says(1, filename, -1, -1);
-// RECOVERY_LITERAL: v1 0x0068FAD0 0x0068FADB $SG65961 0x0058F810
+// RECOVERY_LITERAL: v1 0x0068FAD0 0x0068FADB $SG65967 0x0058F810
             X_pop("PLAYERFILE", 0);
             return StringTable.get(0);
         }
@@ -4943,7 +4941,7 @@ char *__cdecl get_noun_phrase(int faction_id, int phrase_id) {
         && (text_open(filename, filename) != 0)) {
         parse_says(0, search_key, -1, -1);
         parse_says(1, filename, -1, -1);
-// RECOVERY_LITERAL: v1 0x0068FADC 0x0068FAE7 $SG65974 0x0058F8B0
+// RECOVERY_LITERAL: v1 0x0068FADC 0x0068FAE7 $SG65980 0x0058F8B0
         X_pop("PLAYERFILE", 0);
         return StringTable.get(0);
     }
