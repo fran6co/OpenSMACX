@@ -394,7 +394,7 @@ static inline void artifact_link_item(Popup& popup, LPSTR text, int& rows,
     parse_string(text, StringTemp);
     popup.item(StringTemp, 1);
     rows++;
-    if (!(static_cast<uint8_t>(faction_bit) & GameDataStateStorage.fields_.lock_masks_.human_mask_))
+    if (!(faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_))
         Vehs[veh_id].terraforming_turns = 1;
 }
 
@@ -557,7 +557,10 @@ L_5949b3:
             && !(Vehs[veh_id].flags & 0x20)) {
             if (NetDaemonNet.action_mode_ & 1) {
                 Vehs[veh_id].terraforming_turns = 0;
-                if (base_id >= 0 && Bases[base_id].faction_id_current == faction) {
+                // 0x594AB7 reads the current base owner again after the order checks.
+                int base_owner;
+                if (base_id >= 0
+                    && (base_owner = Bases[base_id].faction_id_current) == faction) {
                     parse_says(0, Bases[base_id].name_string, -1, -1);
                     popup.start(PopupStartCaption, "ARTIFACT", -1, NULL, 0, NULL);
                     if (Buffer::get_pcx_dimensions("art_dis_sm.pcx", &width, &height) == 0
@@ -565,10 +568,11 @@ L_5949b3:
                         popup.select_owned_picture();
                     parse_num(0, Bases[base_id].minerals_accumulated);
                     int cost;
-                    if (Bases[base_id].queue_production_id[0] < 0)
-                        cost = cost_factor(faction, 1, -1)
-                             * Facility[-Bases[base_id].queue_production_id[0]].cost;
-                    else
+                    if (Bases[base_id].queue_production_id[0] < 0) {
+                        // 0x594B64 negates the queued ID before cost_factor.
+                        const int facility_id = -Bases[base_id].queue_production_id[0];
+                        cost = cost_factor(faction, 1, -1) * Facility[facility_id].cost;
+                    } else
                         cost = veh_cost(Bases[base_id].queue_production_id[0], base_id, NULL)
                              * cost_factor(faction, 1, -1);
                     parse_num(1, cost);
@@ -598,7 +602,7 @@ L_5949b3:
                             parse_string(text, StringTemp);
                             popup.dialogs().item(StringTemp, 2);
                             rows++;
-                            if (!(static_cast<uint8_t>(faction_bit) & GameDataStateStorage.fields_.lock_masks_.human_mask_))
+                            if (!(faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_))
                                 Vehs[veh_id].terraforming_turns = 2;
                         }
                         text = text_get();
@@ -612,7 +616,7 @@ L_5949b3:
                             rows++;
                         }
                         if (rows > 1 && faction == ConsoleGlobal.faction_id_
-                            && (static_cast<uint8_t>(faction_bit) & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
+                            && (faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
                             Vehs[veh_id].terraforming_turns = popup.exec(0, NULL);
                             order_veh_synch(veh_id);
                         }
