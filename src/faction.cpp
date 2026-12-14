@@ -2029,7 +2029,7 @@ static inline int radius_vehicle_owner(const Map *tile) {
     return owner >= 8 ? -1 : owner;
 }
 
-// ORIGINAL: 0x0053A980 ?diplomacy_check@@YAXHHH@Z 0x0053A980-0x0053C36E
+// ORIGINAL: 0x0053A980 ?diplomacy_check@@YAXHHH@Z 0x0053A980-0x0053C36E BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/unrecovered/0053a980.cpp", "source:src/faction.h", "image:0x0053A980-0x0053C36E complete instructions and independently inspected scratch uses"], "reason": "Recover the complete faction diplomacy evaluation through genuine social-category arrays, faction/base/vehicle records and source-owned shared evaluation state. Original signed divisions, retained region0 state, unchecked malformed indices and final agenda paths remain explicit; new start-only storage bindings retain allocation uncertainty."}
 // PARKED (w3 r107-r113, BACKEND 84.43-84.46): layout c+r is the base loop's head reload (L2171): ours holds
 // `other` and the base offset over the has_fac helper call, the image cuts the offset's web after it.
@@ -2102,6 +2102,9 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
     if (has_treaty(other, faction, 0x20) && fight < 0) {
         fight = -fight;
     }
+    // WORKAROUND(decl): Number the map stride before map_loc expands so
+    // VC6 multiplies ESI by the memory operand at 0x0053AEDB.
+    (void)MapLongitude;
     int maximum_bases[8];
     // One loop seeds maximum_bases and scans the allies, as in the Mac twin
     // (0x203694: the store sits inside the alive-mask scan); fe 577 -> 485.
@@ -2193,6 +2196,7 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
                 }
             }
         } else {
+            int near_y = 0;
             int scan_x = Bases[base_id].x;
             for (int i = 0; i < 21; ++i) {
                 // WORKAROUND(decl): Binding the unwrapped X temporary keeps
@@ -2200,7 +2204,7 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
                 const int &raw_x = scan_x + RadiusOffsetX[i];
                 int near_x = raw_x;
                 near_x = xrange(near_x);
-                int near_y = RadiusOffsetY[i] + Bases[base_id].y;
+                near_y = RadiusOffsetY[i] + Bases[base_id].y;
                 if (near_y < 0 || near_y >= (int)MapLatitudeBounds
                     || near_x < 0 || near_x >= (int)MapLongitudeBounds) {
                     continue;
@@ -2280,30 +2284,33 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
             DiploScratchFA88 -= (faction_force - other_vehicles) / divisor;
         }
     }
+    // WORKAROUND(decl): A local faction ID for these comparisons shifts
+    // VC6's loop value numbers so the facility offset comes first at 0x0053AE36.
+    const int our_side = faction;
     DiploScratchFA88 = (DiploScratchFA50 + 1) * DiploScratchFA88;
-    if (DiploScratchFA50 && !has_treaty(faction, other, 7)) {
+    if (DiploScratchFA50 && !has_treaty(our_side, other, 7)) {
         DiploScratchFA60 = 1;
     }
     if (DiploScratchFA64 && DiploScratchFA90) {
         DiploScratchFA60 = DiploScratchFA3C ? 2 : 3; // neg/sbb/add 3
     }
-    if (PlayersData[faction].current_num_bases && PlayersData[other].current_num_bases) {
-        if (!has_treaty(other, faction, 0x20) && !has_agenda(other, faction, 0x200)) {
-            DiploScratchFA88 -= PlayersData[faction].energy_surplus_total / PlayersData[faction].current_num_bases
-                * range(PlayersData[other].tech_commerce_bonus - PlayersData[faction].tech_commerce_bonus
+    if (PlayersData[our_side].current_num_bases && PlayersData[other].current_num_bases) {
+        if (!has_treaty(other, our_side, 0x20) && !has_agenda(other, our_side, 0x200)) {
+            DiploScratchFA88 -= PlayersData[our_side].energy_surplus_total / PlayersData[our_side].current_num_bases
+                * range(PlayersData[other].tech_commerce_bonus - PlayersData[our_side].tech_commerce_bonus
                     + PlayersData[other].ai_wealth - fight, 0, 99);
-            if (has_treaty(other, faction, 0x2000)) {
+            if (has_treaty(other, our_side, 0x2000)) {
                 DiploScratchFA88 /= 2;
             }
         } else {
             DiploScratchFA88 = (PlayersData[other].energy_surplus_total
-                * range(PlayersData[faction].tech_commerce_bonus - PlayersData[other].tech_commerce_bonus
+                * range(PlayersData[our_side].tech_commerce_bonus - PlayersData[other].tech_commerce_bonus
                     + fight, 0, 99)
                 / PlayersData[other].current_num_bases + DiploScratchFA88) * 2;
         }
     }
-    if (PlayersData[faction].best_weapon_value >= PlayersData[other].best_weapon_value * 3 / 2
-        || PlayersData[faction].best_weapon_value > PlayersData[other].best_armor_value * 2) {
+    if (PlayersData[our_side].best_weapon_value >= PlayersData[other].best_weapon_value * 3 / 2
+        || PlayersData[our_side].best_weapon_value > PlayersData[other].best_armor_value * 2) {
         DiploScratchFA98 *= 2;
     }
     if (faction_history >= other_history * 2) {
@@ -3651,7 +3658,7 @@ void __cdecl pact_of_brotherhood(int faction_id, int faction_id_with) {
 
 // The pact, transferred-map and tutorial paths select distinct script topics.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x0068D5D4 0x0068D5DD $SG63672 0x0053CAF0
+// RECOVERY_LITERAL: v1 0x0068D5D4 0x0068D5DD $SG63674 0x0053CAF0
     X_pops("MAKEPACT", 0x100000,
                  FactionDiplomacyPortraits[faction_id_with], pop_wait);
     if (IsMultiplayerNet != 0) {
@@ -3663,7 +3670,7 @@ void __cdecl pact_of_brotherhood(int faction_id, int faction_id_with) {
     }
 
     parse_says(0, get_pact(faction_id), -1, -1);
-// RECOVERY_LITERAL: v1 0x0068D5E0 0x0068D5EC $SG63675 0x0053CAF0
+// RECOVERY_LITERAL: v1 0x0068D5E0 0x0068D5EC $SG63677 0x0053CAF0
     X_pops("HERESTHEMAP", 0x100000,
                  FactionDiplomacyPortraits[faction_id_with], pop_wait);
     scan_prototypes(faction_id, faction_id_with);
@@ -3681,7 +3688,7 @@ void __cdecl pact_of_brotherhood(int faction_id, int faction_id_with) {
         PluralityDefault = 0;
         parse_says(2, Players[faction_id_with].name_leader, -1, -1);
         parse_says(3, Players[faction_id_with].adj_name_faction, -1, -1);
-// RECOVERY_LITERAL: v1 0x0068D5EC 0x0068D5F1 $SG63678 0x0053CAF0
+// RECOVERY_LITERAL: v1 0x0068D5EC 0x0068D5F1 $SG63680 0x0053CAF0
         X_pop(TutorialPopupCaption, "PACT", nullptr);
     }
 }
@@ -3734,7 +3741,7 @@ void __cdecl make_treaty(int faction_id, int faction_id_with) {
     StringTemp[0] = 0;
 // Treaty, commerce and withdrawal notifications retain their script-topic identities.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x0068D5F4 0x0068D5FF $SG63685 0x0053CE10
+// RECOVERY_LITERAL: v1 0x0068D5F4 0x0068D5FF $SG63687 0x0053CE10
     strcat(StringTemp, "MAKETREATY");
     char number[80];
     const int choice = static_cast<int>(random(0, 2));
@@ -3748,7 +3755,7 @@ void __cdecl make_treaty(int faction_id, int faction_id_with) {
             GenderDefault = Players[faction_id_with].noun_gender;
             PluralityDefault = Players[faction_id_with].is_noun_plural;
             parse_says(0, Players[faction_id_with].noun_faction, -1, -1);
-// RECOVERY_LITERAL: v1 0x0068D600 0x0068D609 $SG63692 0x0053CE10
+// RECOVERY_LITERAL: v1 0x0068D600 0x0068D609 $SG63694 0x0053CE10
             X_pop(TutorialPopupCaption, "COMMERCE", nullptr);
         }
     }
@@ -3758,7 +3765,7 @@ void __cdecl make_treaty(int faction_id, int faction_id_with) {
         PluralityDefault = Players[faction_id_with].is_noun_plural;
         parse_says(0, Players[faction_id_with].noun_faction, -1, -1);
         parse_says(1, Players[faction_id_with].adj_name_faction, -1, -1);
-// RECOVERY_LITERAL: v1 0x0068D60C 0x0068D618 $SG63694 0x0053CE10
+// RECOVERY_LITERAL: v1 0x0068D60C 0x0068D618 $SG63696 0x0053CE10
         NetMsgPrimary.pop("TIMETOLEAVE", 5000, 0, nullptr);
     }
 }
@@ -4899,13 +4906,13 @@ void __cdecl propose_trade_maps(int faction_id, int faction_id_with) {
         parse_says(0, Players[faction_id_with].adj_name_faction, -1, -1);
 // Map-trade refusal and proposal use separate script topics.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x0068DA60 0x0068DA68 $SG64116 0x00545D60
+// RECOVERY_LITERAL: v1 0x0068DA60 0x0068DA68 $SG64118 0x00545D60
         X_pops("REJMAPS", 0x100000,
                      FactionDiplomacyPortraits[faction_id_with], pop_wait);
         return;
     }
 
-// RECOVERY_LITERAL: v1 0x0068DA68 0x0068DA72 $SG64117 0x00545D60
+// RECOVERY_LITERAL: v1 0x0068DA68 0x0068DA72 $SG64119 0x00545D60
     X_pops("TRADEMAPS", 0x100000,
                  FactionDiplomacyPortraits[faction_id_with], pop_wait);
 
@@ -4940,17 +4947,17 @@ void __cdecl demands_withdrawal(int faction_id, int faction_id_with) {
 
     switch (response) {
     case 0:
-// RECOVERY_LITERAL: v1 0x0068D68C 0x0068D697 $SG64131 0x0053E4C0
+// RECOVERY_LITERAL: v1 0x0068D68C 0x0068D697 $SG64133 0x0053E4C0
         NetMsgPrimary.pop("WITHSUNYES", 5000, 0, 0);
         break;
     case 1:
-// RECOVERY_LITERAL: v1 0x0068D680 0x0068D68A $SG64133 0x0053E4C0
+// RECOVERY_LITERAL: v1 0x0068D680 0x0068D68A $SG64135 0x0053E4C0
         NetMsgPrimary.pop("WITHSUNNO", 5000, 0, 0);
         break;
     case 2:
 // The withdrawal response selects the war, refusal or acceptance script topic.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x0068D674 0x0068D67F $SG64135 0x0053E4C0
+// RECOVERY_LITERAL: v1 0x0068D674 0x0068D67F $SG64137 0x0053E4C0
         NetMsgPrimary.pop("WITHSUNWAR", 5000, 0, 0);
         break;
     default:
@@ -7674,11 +7681,11 @@ static int communicate_budget_probe4(int x) {
 }
 // make_a_proposal's string operands, each read from the image's push operand
 // and checked against the literal text in the body (unpooled, one copy each).
-// RECOVERY_LITERAL: v1 0x0068DF20 0x0068DF2B $SG65286 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF2C 0x0068DF3A $SG65288 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF3C 0x0068DF3E $SG65317 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF40 0x0068DF4C $SG65322 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF4C 0x0068DF5B $SG65326 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF20 0x0068DF2B $SG65288 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF2C 0x0068DF3A $SG65290 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF3C 0x0068DF3E $SG65319 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF40 0x0068DF4C $SG65324 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF4C 0x0068DF5B $SG65328 0x0054F420
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0054F420 0x0054FFAC 0x0054FFD0 0x0054FA67
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0054F420
 // ORIGINAL: 0x0054F420 ?make_a_proposal@@YAXHHH@Z 0x0054F420-0x0054FFAB;0x0065FD5F-0x0065FF4F BYTE_EXACT
