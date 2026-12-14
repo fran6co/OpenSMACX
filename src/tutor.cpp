@@ -1563,11 +1563,9 @@ void TutWin::tour() {
                 fungus = 0;
             }
             higher = 0;
-            // The image carries the MapTiles base across this loop (edi, 0x4BCEFF..0x4BCFC6); ours
-            // re-reads it inside: which pre-loop global load is carried is an allocation priority contest.
             for (int dir = 0; dir < 8; dir++) {
                 int dx = VehMoveDeltaX[dir];  // WORKAROUND(decl): named local, see above
-                int x_adj = wrap_map_x(x + dx);
+                int x_adj = wrap_x_in_place(x + dx);
                 int y_adj = VehMoveDeltaY[dir] + y;
                 if ((y_adj < 0 || y_adj >= MapLatitudeBounds || x_adj < 0
                     || x_adj >= MapLongitudeBounds) != 0) {
