@@ -1545,15 +1545,6 @@ void TutWin::tour() {
                 continue;
             }
             step = (goody_at(x, y) || bonus_at(x, y, 0) || (bit_at(x, y) & 0x2000)) ? 1 : 0;
-            // WORKAROUND(decl): statement-order stand-in (ap r90). The image stores
-            // lower's zero after the fungus test (0x4BCF56, with higher's); written
-            // there, our dir*4 induction offset joins the const-0 web (ebx, no xor
-            // before the loop) where the image starts it with `xor eax,eax`
-            // (0x4BCF5C), and the MapTiles base loses edi. Written before the
-            // crop_yield call the const 0 keeps the image's esi, the offset takes
-            // eax (191 -> 167 fe rows, register rung cleared). Step-2 solve:
-            // `drop tmpa62#e9; block _elevated#b2 edi` reach 119/119 targets.
-            lower = 0;
             yield = crop_yield(ConsoleGlobal.faction_id_, -1, x, y, 0);
             bits = map_loc(x, y)->bit;
             elevated = map_loc(x, y)->bit & 0x80;
@@ -1563,6 +1554,7 @@ void TutWin::tour() {
                 fungus = 0;
             }
             higher = 0;
+            lower = 0;
             for (int dir = 0; dir < 8; dir++) {
                 int dx = VehMoveDeltaX[dir];  // WORKAROUND(decl): named local, see above
                 int x_adj = wrap_x_in_place(x + dx);
@@ -1647,25 +1639,9 @@ void TutWin::tour() {
             // The tile is map_loc(x, y) at each read, not a `Map *tile` local: the image keeps
             // the tile pointer in the home of the earlier map_loc temporaries ([ebp-0x10],
             // 0x4BD0EE), and `lower` and `higher` get homes of their own (-0x3C, -0x44).
-            // 0x4BD180: the ridge flag reuses fungus's home [ebp-0x28] (read
-            // as fungus at 0x4BD10B), unlike the `higher && !lower` value at
-            // the first score (0x4BD047). The image tests higher first and
-            // stores 1 only on its true edge (`test; je Z; mov [ebp-0x28],1;
-            // test lower; je; Z: mov [ebp-0x28],0`): nested ifs whose two
-            // zero stores VC6 cross-jumps; the preset-1 form hoisted the 1
-            // above the higher test (control-flow order now equal, 212 ->
-            // 211). The sum fungus + step survives in [ebp-0x14] (0x4BD060,
-            // 0x4BD154).
             int rough = fungus + step;
-            if (higher) {
+            if (higher && !lower) {
                 fungus = 1;
-                if (lower) {
-                    // WORKAROUND(volatile): the image stores both immediates to fungus's
-                    // home ([ebp-0x28], 0x4BD180/0x4BD18B) and reloads it for the score
-                    // (0x4BD1A5); a plain store keeps fungus in a register (edi) with a
-                    // write-through, which adds a join block (layout 297 -> 298 blocks).
-                    *(volatile int *)&fungus = 0;
-                }
             } else {
                 fungus = 0;
             }
