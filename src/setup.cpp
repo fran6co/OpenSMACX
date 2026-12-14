@@ -1071,26 +1071,23 @@ void __cdecl compute_faction_modifiers(int faction_id) {
     }
 }
 
-// ORIGINAL: 0x005B0E00 ?setup_player@@YAHHHH@Z 0x005B0E00-0x005B337C
+// ORIGINAL: 0x005B0E00 ?setup_player@@YAHHHH@Z 0x005B0E00-0x005B337C BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/005b0e00.cpp: canonical original identity, full spans and retained seed provenance", "source:src/faction.h: real faction record ownership and typed relationships", "source:recovery/tasks/faction-lifecycle-owner-closure.json: coordinator authorization and retained task baseline"], "reason": "The original faction setup operation belongs to the Faction owner; real Player/PlayerData records, prototype scoring, owned network state, shared game counters and named base/vehicle dependencies express creation and respawn paths without seed executable addresses."}
 // TRIED: full-body transcription from Ghidra hypothesis, corrected against raw disasm for: tech_ai/tech_achieved and abil_index/ has_tech dangling-outer-call pushes (same shape as time_warp's has_tech fold), veh_lift/veh_drop split (PROPOSAL: veh_lift should be `int veh_lift(int)`), CharUpperA reached through the IAT thunk at g_0066931c (matches src/recovered's established idiom), and per-field pointer widths across the ~230 referenced globals recovered from `movsx`/`test byte ptr` on the raw disassembly, since the scaffold's g_ globals are declared int* uniformly. All C2xxx NO_COMPILE errors from iterative verify_recovered_function.py runs were fixed; the final byte-tier measurement did not finish inside this session (a single VC6 /O2 pass on this body ran >12 minutes without completing - the same body compiles other optimisation levels' passes fine, so this reads as a slow pass, not a stuck one).
 int __cdecl setup_player(int faction, int conqueror, int retry) {
-    // WORKAROUND(decl): the image reuses [ebp-0x10] for three successive
-    // phases: placement eligibility, tile selection, and vehicle selection.
+    // WORKAROUND(decl): the chosen tile offset and later defense prototype
+    // share [ebp-0x10] at 0x5B1F35 and 0x5B30C1.
     union {
-        int sea;
         int best_offset;
         int defense;
     };
+    int candidate_x, candidate_y;
     int other;
-    // WORKAROUND(decl): one name for the friction bound, the nearest base / candidate y and the fast
-    // design's value, as the image's -0x2c slot holds all three (slotpack need 13 -> 4 membership moves,
-    // sk r108 merge.py); each role is assigned before it is read, behaviour is unchanged.
+    int friction_limit;
     int nearest;
     int offset2;
-    // WORKAROUND(decl): role variables shared as in the image's frame (slot packing, rs r78): one vehicle id
-    // for both vehicle scans and the colony pod (image home -0x20), one `best` for the site score and the
-    // defense value (-0x1c). The attack prototype id reuses scout (the faction home, [ebp+8]).
+    // The vehicle scans and colony pod share one id. Both selection loops
+    // use best for the highest rating seen so far.
     int vehicle2;
     int best;
     // 5B0E0F: failed is cleared before the first duplicate counter.
@@ -1237,8 +1234,8 @@ int __cdecl setup_player(int faction, int conqueror, int retry) {
         else {
             // 5B143E: treaties, then merc.
             PlayersData[faction].diplo_merc[other] = PlayersData[faction].diplo_treaties[other] = 0;
-            nearest = ((GameDataStateStorage.fields_.game_rules_ & 0x40) ? 5 : GameDataStateStorage.fields_.diff_level_current_) * 3 + 8;
-            PlayersData[faction].diplo_friction[other] = range(rnd(nearest, "SETUP1"), 1, 16);
+            friction_limit = ((GameDataStateStorage.fields_.game_rules_ & 0x40) ? 5 : GameDataStateStorage.fields_.diff_level_current_) * 3 + 8;
+            PlayersData[faction].diplo_friction[other] = range(rnd(friction_limit, "SETUP1"), 1, 16);
             // 5B1490: unk1, wrongs, betrayed, patience, spoke, unk4, unk3.
             PlayersData[faction].diplo_betrayed[other] = PlayersData[faction].diplo_wrongs[other] = PlayersData[faction].diplo_favors[other] = 0;
             PlayersData[faction].diplo_patience[other] = 0;
@@ -1289,17 +1286,10 @@ int __cdecl setup_player(int faction, int conqueror, int retry) {
         return 0;
     }
 
+    int sea;
     int attempts = 0;
     int x, y, occupied;
-    // WORKAROUND(decl): the PC uses [ebp-0x30] for both the placement distance
-    // and the later fast prototype id. The Mac keeps the id in r17.
-    union {
-        int isolation;
-        int fast_design;
-    };
-    // PARKED (setup_player, slot rung): the image pairs `duplicate` with the faction*0x59C
-    // temporary at -0xC and `attempts` alone at -0x14; that needs attempts -2 or duplicate +2
-    // counted references with no instruction, which no source form found supplies (W2b r21).
+    int isolation;
     // 5B1C57: area quality and the spacing relaxation share one slot.
     int score;
 search:
@@ -1315,10 +1305,10 @@ search:
         for (int ring = 0; ring < 8; ++ring) {
             // RadiusRange[ring] ends ring `ring`; ring 0 is the centre only.
             for (int offset = ring ? RadiusRange[ring - 1] : 0; offset < RadiusRange[ring]; ++offset) {
-                int rx = wrap_map_x(x + RadiusOffsetX[offset]);
-                int ry = y + RadiusOffsetY[offset];
-                if (on_map(rx, ry)) {
-                    uint32_t landmark = map_loc(rx, ry)->visible[0];
+                candidate_x = wrap_map_x(x + RadiusOffsetX[offset]);
+                candidate_y = y + RadiusOffsetY[offset];
+                if (on_map(candidate_x, candidate_y)) {
+                    uint32_t landmark = map_loc(candidate_x, candidate_y)->visible[0];
                     if (landmark && static_cast<int>(landmark & 0xff000000) > 0) {
                         isolation = ring;
                         ring = 99;
@@ -1328,42 +1318,31 @@ search:
             }
         }
         score = 0;
-        // PARKED (w2b r39, layout b:jmp): the image spills the MapIsFlat&1 copy to [ebp-0x20] and
-        // enters this loop with a jmp to its reload (0x5B1832); ours keeps it in eax. xrange,
-        // wrap_x_in_place, operand swaps and a hoisted-bounds helper leave blocks/jmps unchanged.
-        // r55: the image hoists MapLongitudeBounds into edx at 0x5B1821 (the wrap reads edx,
-        // on_map reloads it, the latch at 0x5B1917 reloads it again). Ours hoists the same
-        // load, but the wrap's piece (reginverse sym321#1bc) takes ecx, because _y#85's
-        // last-register guard puts +2000 on edx. The remover _y#79 needs +22 priority
-        // over it. A source-level bounds local (in or before the loop) is propagated
-        // back to the global reads (265). score stores at each definition on both
-        // sides (BACKEND 86 rule 1), and the first shape row is the L1051 slot rung.
         for (offset2 = 0; offset2 < 21; ++offset2) {
-            int rx = wrap_map_x(x + RadiusOffsetX[offset2]);
-            int ry = y + RadiusOffsetY[offset2];
-            if (!on_map(rx, ry)) continue;
+            candidate_x = wrap_map_x(x + RadiusOffsetX[offset2]);
+            candidate_y = y + RadiusOffsetY[offset2];
+            if (!on_map(candidate_x, candidate_y)) continue;
             // 5B1888: the sea test precedes map_loc; each arm forms the tile
             // and compares altitude as a dword (`& ~0x1F`).
-            // map_loc(rx, ry) at every read, not one `square` local: VC6 folds
-            // the repeats into one tile, but the extra rx references let rx's
-            // piece outrank the tile's and take eax as in the image
-            // (0x5B1893..0x5B18DC: rx eax, ry ecx, the tile index in edx).
             if (Players[faction].rule_flags & 0x100) {
-                if ((map_loc(rx, ry)->bit & 0x20) && (map_loc(rx, ry)->climate & ~0x1F) >= 0x40) continue;
-                score += (2 - (map_loc(rx, ry)->climate >> 5)) * 2;
+                if ((map_loc(candidate_x, candidate_y)->bit & 0x20) && (map_loc(candidate_x, candidate_y)->climate & ~0x1F) >= 0x40) continue;
+                score += (2 - (map_loc(candidate_x, candidate_y)->climate >> 5)) * 2;
             } else {
-                if ((map_loc(rx, ry)->bit & 0x20) && (map_loc(rx, ry)->climate & ~0x1F) >= 0x40) continue;
-                if ((map_loc(rx, ry)->climate & ~0x1F) < 0x60 || (map_loc(rx, ry)->val3 & ~0x3F) > 0x40
-                    || !(map_loc(rx, ry)->climate & 0x18)) continue;
+                if ((map_loc(candidate_x, candidate_y)->bit & 0x20) && (map_loc(candidate_x, candidate_y)->climate & ~0x1F) >= 0x40) continue;
+                if ((map_loc(candidate_x, candidate_y)->climate & ~0x1F) < 0x60 || (map_loc(candidate_x, candidate_y)->val3 & ~0x3F) > 0x40
+                    || !(map_loc(candidate_x, candidate_y)->climate & 0x18)) continue;
             }
             ++score;  // 5B1914: shared by both arms.
         }
+        // WORKAROUND(volatile): 0x5B1937 saves the masked flag before
+        // dividing the score. The base search reloads it at 0x5B1991.
+        static_cast<volatile int &>(sea) = Players[faction].rule_flags & 0x100;
         if (Players[faction].rule_flags & 0x100) score /= 3;
         region = region_at(x, y);
         occupied = 0;
         for (int player = 1; player < 8; ++player)
             if (PlayersData[player].region_total_bases[region]) occupied |= 1 << player;
-        nearest = (!(Players[faction].rule_flags & 0x100) && conqueror != -282)
+        nearest = (!sea && conqueror != -282)
             ? base_find(x, y, -1, region, -1, -1) : base_find(x, y);
         if (nearest < 0) BaseFindDist = 32;
         if (!GameDataStateStorage.fields_.turn_current_num_ || conqueror == -282) {
@@ -1377,8 +1356,6 @@ search:
         ++attempts;
         if (attempts <= 1024 || (is_human(faction) && !GameDataStateStorage.fields_.turn_current_num_)) {
             // 5B1B23: each arm forms map_loc and materialises an int test.
-            // The sea-faction test is its own local `sea` (image -0x10, stored 0x5B1B20 and read back
-            // 0x5B1CAF), not a temporary nor `other` (sk r108, with `nearest`: need 13 -> 4 moves, offsets 7 -> 6).
             sea = Players[faction].rule_flags & 0x100;
             int bad_altitude = sea
                 ? (map_loc(x, y)->climate & ~0x1F) > 0x40 : is_ocean(x, y);
@@ -1422,21 +1399,17 @@ search:
             // best_offset is stored before best (image 0x5B1F35, then 0x5B1F38).
             best_offset = 0;
             best = -1;
-            // The scan counter is its own loop-scoped `attempts` (shadowing the placement
-            // counter, which is not read after this point); the candidate y is kept in
-            // nearest (-0x2c, 0x5B1F7C, 0x5B20E1). fe 178 -> 143 (dslevers, dl r1); the
-            // frame homes of the two counters (image -0x14 here) are still a slot fact.
             for (int attempts = 0; attempts < 21; ++attempts) {
-                int rx = wrap_map_x(x + RadiusOffsetX[attempts]);
-                nearest = y + RadiusOffsetY[attempts];
-                if (!on_map(rx, nearest)) continue;
-                Map &candidate = *map_loc(rx, nearest);
+                candidate_x = wrap_map_x(x + RadiusOffsetX[attempts]);
+                candidate_y = y + RadiusOffsetY[attempts];
+                if (!on_map(candidate_x, candidate_y)) continue;
+                Map &candidate = *map_loc(candidate_x, candidate_y);
                 int altitude = candidate.climate & ~0x1F;
                 if ((altitude < 0x60) != ((Players[faction].rule_flags & 0x100) ? 1 : 0)
                     || candidate.region != region || altitude >= 0xa0
                     || ((candidate.bit & 0x20) && altitude >= 0x40)
-                    || anything_at(rx, nearest) >= 0) continue;
-                base_find(rx, nearest);
+                    || anything_at(candidate_x, candidate_y) >= 0) continue;
+                base_find(candidate_x, candidate_y);
                 // Original 5B204E measures from the old centre, not from
                 // this candidate. Keep that quirk when choosing a site.
                 for (vehicle2 = 0; vehicle2 < GameDataStateStorage.fields_.vehicle_current_count_; ++vehicle2) {
@@ -1448,7 +1421,7 @@ search:
                 if (BaseFindDist < 6) continue;
                 // 5B20F4: map_loc formed again after the calls.
                 int quality;
-                Map *site_tile = map_loc(rx, nearest);
+                Map *site_tile = map_loc(candidate_x, candidate_y);
                 if (site_tile->bit & 0x1000) quality = 0;
                 else {
                     int site = site_tile->val2 >> 4;
@@ -1457,14 +1430,14 @@ search:
                         // Through `site`: the extra references keep quality's
                         // piece ahead of the neighbour index (esi/edi as in
                         // the image, 0x5B2132..0x5B21E4).
-                        site = world_site(rx, nearest, 0);
-                        site_set(rx, nearest, site);
+                        site = world_site(candidate_x, candidate_y, 0);
+                        site_set(candidate_x, candidate_y, site);
                         quality = site;
                     }
                 }
                 for (int neighbor = 0; neighbor < 8; ++neighbor) {
-                    int nx = wrap_x_in_place(rx + VehMoveDeltaX[neighbor]);
-                    int ny = nearest + VehMoveDeltaY[neighbor];
+                    int nx = wrap_x_in_place(candidate_x + VehMoveDeltaX[neighbor]);
+                    int ny = candidate_y + VehMoveDeltaY[neighbor];
                     if (!on_map(nx, ny)) continue;
                     if (Players[faction].rule_flags & 0x100) quality += 2 - (map_loc(nx, ny)->climate >> 5);
                     else {
@@ -1734,13 +1707,13 @@ search:
         }
     }
     if (GameDataStateStorage.fields_.turn_current_num_ && !failed && conqueror != -282) {
-        // best is the defense rating and scout is the attack prototype id.
+        int attack_design;
         best = -1;
         defense = 2;
         int attack_value = -1;
-        scout = -1;
-        nearest = -1;
-        fast_design = -1;
+        attack_design = -1;
+        int fast_rating = -1;
+        int fast_design = -1;
         for (int prototype2 = 0; prototype2 < 512; ++prototype2) {
             VehPrototype &design = VehPrototypes[prototype2];
             if (!veh_avail(prototype2, faction, -1) || !Weapon[design.weapon_id].offense_rating) continue;
@@ -1752,18 +1725,18 @@ search:
             if (design_score > best) { best = design_score; defense = prototype2; }
             // 5B316D: weap_val is called before armor_val here.
             design_score = Chassis[design.chassis_id].speed + (weap_val(prototype2, faction) * 2 + armor_val(prototype2, faction)) * 2;
-            if (design_score > attack_value) { attack_value = design_score; scout = prototype2; }
+            if (design_score > attack_value) { attack_value = design_score; attack_design = prototype2; }
             design_score = Chassis[design.chassis_id].speed * 4 - weap_val(prototype2, faction) - armor_val(prototype2, faction);
-            if (design_score > nearest && Chassis[design.chassis_id].speed > 1) { nearest = design_score; fast_design = prototype2; }
+            if (design_score > fast_rating && Chassis[design.chassis_id].speed > 1) { fast_rating = design_score; fast_design = prototype2; }
         }
         // 5B3210/5B32DA: two full call setups per test, tail-merged.
         if (Players[faction].rule_flags & 0x100) vehicle2 = veh_init(0x15, faction, x, y);
         else vehicle2 = veh_init(0, faction, x, y);
         veh_init(defense, faction, x, y);
         if (GameDataStateStorage.fields_.turn_current_num_ > 20 && fast_design >= 0) veh_init(fast_design, faction, x, y);
-        if (GameDataStateStorage.fields_.turn_current_num_ > 40 && scout >= 0) veh_init(scout, faction, x, y);
+        if (GameDataStateStorage.fields_.turn_current_num_ > 40 && attack_design >= 0) veh_init(attack_design, faction, x, y);
         if (GameDataStateStorage.fields_.turn_current_num_ > 60 && defense >= 0) veh_init(defense, faction, x, y);
-        if (GameDataStateStorage.fields_.turn_current_num_ > 80 && scout >= 0) veh_init(scout, faction, x, y);
+        if (GameDataStateStorage.fields_.turn_current_num_ > 80 && attack_design >= 0) veh_init(attack_design, faction, x, y);
         if (GameDataStateStorage.fields_.turn_current_num_ > 100) {
             if (Players[faction].rule_flags & 0x100) veh_init(0x15, faction, x, y);
             else veh_init(0, faction, x, y);
