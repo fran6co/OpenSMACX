@@ -1075,8 +1075,14 @@ void __cdecl compute_faction_modifiers(int faction_id) {
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/005b0e00.cpp: canonical original identity, full spans and retained seed provenance", "source:src/faction.h: real faction record ownership and typed relationships", "source:recovery/tasks/faction-lifecycle-owner-closure.json: coordinator authorization and retained task baseline"], "reason": "The original faction setup operation belongs to the Faction owner; real Player/PlayerData records, prototype scoring, owned network state, shared game counters and named base/vehicle dependencies express creation and respawn paths without seed executable addresses."}
 // TRIED: full-body transcription from Ghidra hypothesis, corrected against raw disasm for: tech_ai/tech_achieved and abil_index/ has_tech dangling-outer-call pushes (same shape as time_warp's has_tech fold), veh_lift/veh_drop split (PROPOSAL: veh_lift should be `int veh_lift(int)`), CharUpperA reached through the IAT thunk at g_0066931c (matches src/recovered's established idiom), and per-field pointer widths across the ~230 referenced globals recovered from `movsx`/`test byte ptr` on the raw disassembly, since the scaffold's g_ globals are declared int* uniformly. All C2xxx NO_COMPILE errors from iterative verify_recovered_function.py runs were fixed; the final byte-tier measurement did not finish inside this session (a single VC6 /O2 pass on this body ran >12 minutes without completing - the same body compiles other optimisation levels' passes fine, so this reads as a slow pass, not a stuck one).
 int __cdecl setup_player(int faction, int conqueror, int retry) {
+    // WORKAROUND(decl): the image reuses [ebp-0x10] for three successive
+    // phases: placement eligibility, tile selection, and vehicle selection.
+    union {
+        int sea;
+        int best_offset;
+        int defense;
+    };
     int other;
-    int sea;
     // WORKAROUND(decl): one name for the friction bound, the nearest base / candidate y and the fast
     // design's value, as the image's -0x2c slot holds all three (slotpack need 13 -> 4 membership moves,
     // sk r108 merge.py); each role is assigned before it is read, behaviour is unchanged.
@@ -1414,7 +1420,8 @@ search:
     if (!failed || retry) {
         if (!GameDataStateStorage.fields_.turn_current_num_ || conqueror == -282) {
             // best_offset is stored before best (image 0x5B1F35, then 0x5B1F38).
-            int best_offset = 0; best = -1;
+            best_offset = 0;
+            best = -1;
             // The scan counter is its own loop-scoped `attempts` (shadowing the placement
             // counter, which is not read after this point); the candidate y is kept in
             // nearest (-0x2c, 0x5B1F7C, 0x5B20E1). fe 178 -> 143 (dslevers, dl r1); the
@@ -1727,7 +1734,7 @@ search:
     if (GameDataStateStorage.fields_.turn_current_num_ && !failed && conqueror != -282) {
         // best is the defense rating and scout is the attack prototype id.
         best = -1;
-        int defense = 2;
+        defense = 2;
         int attack_value = -1;
         scout = -1;
         nearest = -1;
