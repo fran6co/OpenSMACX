@@ -1084,8 +1084,7 @@ int __cdecl setup_player(int faction, int conqueror, int retry) {
     int offset2;
     // WORKAROUND(decl): role variables shared as in the image's frame (slot packing, rs r78): one vehicle id
     // for both vehicle scans and the colony pod (image home -0x20), one `best` for the site score and the
-    // defense value (-0x1c); the attack/fast prototype ids reuse scout (the faction home, [ebp+8]) and
-    // isolation (-0x30) below. Each pair is dead across the other's range; behaviour is unchanged.
+    // defense value (-0x1c). The attack prototype id reuses scout (the faction home, [ebp+8]).
     int vehicle2;
     int best;
     // 5B0E0F: failed is cleared before the first duplicate counter.
@@ -1285,7 +1284,13 @@ int __cdecl setup_player(int faction, int conqueror, int retry) {
     }
 
     int attempts = 0;
-    int x, y, occupied, isolation;
+    int x, y, occupied;
+    // WORKAROUND(decl): the PC uses [ebp-0x30] for both the placement distance
+    // and the later fast prototype id. The Mac keeps the id in r17.
+    union {
+        int isolation;
+        int fast_design;
+    };
     // PARKED (setup_player, slot rung): the image pairs `duplicate` with the faction*0x59C
     // temporary at -0xC and `attempts` alone at -0x14; that needs attempts -2 or duplicate +2
     // counted references with no instruction, which no source form found supplies (W2b r21).
@@ -1720,13 +1725,13 @@ search:
         }
     }
     if (GameDataStateStorage.fields_.turn_current_num_ && !failed && conqueror != -282) {
-        // best = defense value, scout = attack id, isolation = fast id (WORKAROUND(decl) above).
+        // best is the defense rating and scout is the attack prototype id.
         best = -1;
         int defense = 2;
         int attack_value = -1;
         scout = -1;
         nearest = -1;
-        isolation = -1;
+        fast_design = -1;
         for (int prototype2 = 0; prototype2 < 512; ++prototype2) {
             VehPrototype &design = VehPrototypes[prototype2];
             if (!veh_avail(prototype2, faction, -1) || !Weapon[design.weapon_id].offense_rating) continue;
@@ -1740,13 +1745,13 @@ search:
             design_score = Chassis[design.chassis_id].speed + (weap_val(prototype2, faction) * 2 + armor_val(prototype2, faction)) * 2;
             if (design_score > attack_value) { attack_value = design_score; scout = prototype2; }
             design_score = Chassis[design.chassis_id].speed * 4 - weap_val(prototype2, faction) - armor_val(prototype2, faction);
-            if (design_score > nearest && Chassis[design.chassis_id].speed > 1) { nearest = design_score; isolation = prototype2; }
+            if (design_score > nearest && Chassis[design.chassis_id].speed > 1) { nearest = design_score; fast_design = prototype2; }
         }
         // 5B3210/5B32DA: two full call setups per test, tail-merged.
         if (Players[faction].rule_flags & 0x100) vehicle2 = veh_init(0x15, faction, x, y);
         else vehicle2 = veh_init(0, faction, x, y);
         veh_init(defense, faction, x, y);
-        if (GameDataStateStorage.fields_.turn_current_num_ > 20 && isolation >= 0) veh_init(isolation, faction, x, y);
+        if (GameDataStateStorage.fields_.turn_current_num_ > 20 && fast_design >= 0) veh_init(fast_design, faction, x, y);
         if (GameDataStateStorage.fields_.turn_current_num_ > 40 && scout >= 0) veh_init(scout, faction, x, y);
         if (GameDataStateStorage.fields_.turn_current_num_ > 60 && defense >= 0) veh_init(defense, faction, x, y);
         if (GameDataStateStorage.fields_.turn_current_num_ > 80 && scout >= 0) veh_init(scout, faction, x, y);
