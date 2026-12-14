@@ -2121,10 +2121,9 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
         + range(PlayersData[faction].soc_effect_pending.values_[SocialEffect::MORALE], -4, 4);
     // WORKAROUND(volatile): the image (0x0053ADA5) reloads `other` and recomputes
     // other*0x59c here; ours keeps the ideology test's Players[other] offset in a slot.
-    const int &opponent = other;
     int effect = range(PlayersData[other].soc_effect_pending.values_[SocialEffect::MORALE], -4, 4);
-    int rule = Players[static_cast<const volatile int &>(opponent)].rule_morale;
-    int other_morale = rule + 16 + effect;
+    const int &opponent = static_cast<int>(static_cast<const volatile int &>(other));
+    int other_morale = Players[opponent].rule_morale + 16 + effect;
     for (int clear_region = 1; clear_region < 128; clear_region++) {
         DiplomacyRegionMask[clear_region] = 0;
     }
