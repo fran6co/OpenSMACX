@@ -1451,7 +1451,7 @@ search:
                     }
                 }
                 for (int neighbor = 0; neighbor < 8; ++neighbor) {
-                    int nx = wrap_map_x(rx + VehMoveDeltaX[neighbor]);
+                    int nx = wrap_x_in_place(rx + VehMoveDeltaX[neighbor]);
                     int ny = nearest + VehMoveDeltaY[neighbor];
                     if (!on_map(nx, ny)) continue;
                     if (Players[faction].rule_flags & 0x100) quality += 2 - (map_loc(nx, ny)->climate >> 5);
