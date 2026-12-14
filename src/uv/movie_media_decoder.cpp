@@ -6121,6 +6121,7 @@ int __fastcall decode_mad_frame(MediaRuntime *runtime,
   unsigned int *row_plane = record_kind == 7
       ? runtime->decoder_temporary_plane_b_65c
       : runtime->decoder_temporary_plane_a_658;
+  unsigned int *source = row_plane;
   for (DWORD y = 0; y < runtime->descriptor->output_height_60; y += 16) {
     const MediaDescriptor *desc = runtime->descriptor;
     for (DWORD x = 0; x < desc->output_width_64; x += 16) {
@@ -6131,16 +6132,15 @@ int __fastcall decode_mad_frame(MediaRuntime *runtime,
     }
   }
 
+  BYTE *destination = output;
   if (runtime->descriptor->output_height_60 - 1 != 0) {
-    DWORD input_words = 0;
     DWORD row = 0;
     DWORD words = runtime->descriptor->output_width_64 >> 1;
     do {
-      sub_5d2761(row_plane + input_words,
-                 reinterpret_cast<unsigned int *>(output + row * output_pitch),
-                 words);
+      sub_5d2761(source, reinterpret_cast<unsigned int *>(destination), words);
+      destination += output_pitch;
       words = runtime->descriptor->output_width_64 >> 1;
-      input_words += words;
+      source += words;
       ++row;
     } while (row < runtime->descriptor->output_height_60 - 1);
   }
