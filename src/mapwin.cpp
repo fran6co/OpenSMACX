@@ -5144,8 +5144,9 @@ LAB_00465605:;
             text_rect.top = a10;
             text_rect.right = a9 + double_width * 2;
             text_rect.bottom = a10 + local_78 * 2;
-            const int lock_faction = (MapTiles[MapLongitude * a8 + local_14].val3 >> 3) & 7;
-            window->set_text_color(InfoFactionTextColors[lock_faction], 0, 1, 1);
+            const int color = InfoFactionTextColors[
+                (MapTiles[MapLongitude * a8 + local_14].val3 >> 3) & 7];
+            window->set_text_color(color, 0, 1, 1);
             window->set_font(&window->font_b_, 0, 0, 0);
             StringTemp[0] = 0;
             say_num((MapTiles[MapLongitude * a8 + local_14].val3 >> 3) & 7);
@@ -5157,8 +5158,9 @@ LAB_00465605:;
             text_rect.top = a10;
             text_rect.right = a9 + double_width * 2;
             text_rect.bottom = a10 + local_78 * 2;
-            const int lock_faction = (MapTiles[MapLongitude * a8 + local_14].val3 >> 3) & 7;
-            window->set_text_color(InfoFactionTextColors[lock_faction], 0, 1, 1);
+            const int color = InfoFactionTextColors[
+                (MapTiles[MapLongitude * a8 + local_14].val3 >> 3) & 7];
+            window->set_text_color(color, 0, 1, 1);
             window->set_font(&window->font_b_, 0, 0, 0);
             StringTemp[0] = 0;
             say_num((MapTiles[MapLongitude * a8 + local_14].val3 >> 3) & 7);
