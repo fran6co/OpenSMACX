@@ -6002,6 +6002,12 @@ void __fastcall sub_5d2e70(BYTE *coefficient_block,
 #undef MOVIE_BITS_CONSUME
 #undef MOVIE_BITS_REFILL
 
+static inline unsigned int *mad_reference_plane(const MediaRuntime *runtime,
+                                                int record_kind) {
+  return record_kind == 7 ? runtime->decoder_temporary_plane_b_65c
+                          : runtime->decoder_temporary_plane_a_658;
+}
+
 // Earlier recovery replaced the mapped 005D35B0 sentinel in movie_media.cpp.
 // Its argument roles come from the native call-site stack/register flow; the
 // current provisional integer-pointer signature is not carried forward.
@@ -6121,11 +6127,9 @@ int __fastcall decode_mad_frame(MediaRuntime *runtime,
         scale_source[k]);
   }
 
-  unsigned int *row_plane = record_kind == 7
-      ? runtime->decoder_temporary_plane_b_65c
-      : runtime->decoder_temporary_plane_a_658;
+  unsigned int *source = mad_reference_plane(runtime, record_kind);
+  unsigned int *const row_plane = mad_reference_plane(runtime, record_kind);
   BYTE *destination = output;
-  unsigned int *source = row_plane;
   for (DWORD y = 0; y < runtime->descriptor->output_height_60; y += 16) {
     const MediaDescriptor *desc = runtime->descriptor;
     for (DWORD x = 0; x < desc->output_width_64; x += 16) {
