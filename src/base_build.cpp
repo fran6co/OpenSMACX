@@ -3532,7 +3532,7 @@ L_4fef0c:
             && (!l_d4 || is_ocean(BaseCurrent->x, BaseCurrent->y) || a_3c4[30] + a_2ec[30] > 2)) {
             continue;
         }
-        l_d8 = base_id + FacilitySPStart;
+        l_d8 = fac_id;
         if (!has_fac_built(FAC_RECREATION_COMMONS)) {
             if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
                 || (BaseCurrent->governor & 0x10000)) {
