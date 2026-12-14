@@ -1894,21 +1894,23 @@ L_4fbd3d:
         } else {
             l_b8 = PlayersData[l_8].energy_reserves / range(PlayersData[target].energy_reserves, 100, 999999);
         }
+        int military_ratio;
         if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c) {
-            l_8c = 0;
+            military_ratio = 0;
         } else {
-            l_8c = PlayersData[target].mil_strength_1
+            military_ratio = PlayersData[target].mil_strength_1
                 / range(PlayersData[l_8].mil_strength_1, PlayersData[l_8].current_num_bases + 1, 999999);
         }
+        int target_difficulty;
         if (GameDataStateStorage.fields_.game_rules_ & 0x40) {
-            l_bc = 5;
+            target_difficulty = 5;
         } else {
-            l_bc = PlayersData[target].diff_level;
+            target_difficulty = PlayersData[target].diff_level;
         }
         k = (GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c) ? 4 : 2;
         w = range(PlayersData[l_8].tech_ranking / k - PlayersData[target].tech_ranking / k
                       + PlayersData[target].soc_effect_pending.values_[SocialEffect::PROBE]
-                      - l_bc - l_8c - l_b8 - l_54b
+                      - target_difficulty - military_ratio - l_b8 - l_54b
                       + a_4bc[fac_id + l_2c * 3] + bit_count(has_treaty(l_8, target, 7)) + 13,
                   1, 16)
             * w * 3 / (l_58 - l_60 + 3);
