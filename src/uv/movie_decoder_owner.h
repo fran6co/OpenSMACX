@@ -52,8 +52,9 @@ extern MediaDecoderProcessStorage movie_media_decoder_process_storage;
 // follow observed reads/writes, including the 0x009C384C default-fill subview
 // within primary_symbol_words[512]. The aggregate's outer sizeof is a source
 // view of those accesses, not proof of a single original allocation boundary.
-// The coefficient offset table is pinned initialized data; the other tables
-// are runtime-built/used windows and need one shared definition.
+// The IDCT prescale and coefficient offset tables both contain initialized
+// image data. The 64 prescale words at 009C324C duplicate the 8x8 table at
+// 00691F4C. The MAD frame decoder reads the copy at 009C324C.
 struct MediaDecoderTableStorage {
   int32_t decoded_coefficient_words[64];            // [009C314C,009C324C)
   int32_t scale_source_words[64];                   // [009C324C,009C334C)
