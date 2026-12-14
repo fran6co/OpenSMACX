@@ -113,9 +113,12 @@ def check_data(root: Path, image_path: Path, *, symbols=None, compiler=None):
         resolved_functions, _context_checks = qualify_context_targets(functions, objects)
         targets, _ = object_targets(bindings, objects)
         all_local_data_targets, _ = local_object_targets(bindings, objects)
+        # Bounded v4 aliases can also name file statics. The local resolver
+        # has already checked their same-owner CodeView storage extent.
         local_data_targets = {
             (item.unit, item.emitted_symbol): all_local_data_targets[(item.unit, item.emitted_symbol)]
-            for item in bindings if item.target_local
+            for item in bindings
+            if (item.target_local or (item.target_symbol is not None and item.span is not None))
             and (item.unit, item.emitted_symbol) in all_local_data_targets}
         active_literals = [b for b in literals if b.unit in objects or b.unit in errors]
         local_targets, checked_literals = check_literals(active_literals, objects, image, errors=errors)

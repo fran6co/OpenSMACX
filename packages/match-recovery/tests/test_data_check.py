@@ -63,6 +63,18 @@ def test_data_selection_uses_historical_id_while_compiler_resolves_current_targe
                    compiler=lambda *_: data_fixture(definition=b"_current"))
 
 
+@pytest.mark.parametrize("value, expected", [(7, "pass"), (8, "fail")])
+def test_bounded_alias_checks_same_owner_static_contents(project, value, expected):
+    source = project / "code/global.cc"
+    source.write_text("// RECOVERY_OBJECT: v4 0x401000 0x401004 _old 0x401010 target _g\n"
+                      "static int g = 7;\n")
+    report = check_data(project, project / "image.exe", symbols=["_old"],
+                        compiler=lambda *_: data_fixture(value.to_bytes(4, "little"), storage=3))
+    assert report["counts"] == {expected: 2}
+    assert all(row["definition"] == "pass" and row["content"] == expected
+               for row in report["objects"])
+
+
 def test_native_cli_checks_module_local_const_data_without_externalizing_it(project, monkeypatch, capsys):
     import match_recovery.data_check as module
     source = project / "code/global.cc"
