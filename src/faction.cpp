@@ -2147,7 +2147,8 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
             DiplomacyRegionMask[region_at(Bases[base_id].x, Bases[base_id].y)]
                 |= 1 << Bases[base_id].faction_id_current;
         }
-        int owner = Bases[base_id].faction_id_current;
+        const Base &home = Bases[base_id];
+        const uint8_t &owner = home.faction_id_current;
         if (owner == faction) {
             if (Bases[base_id].faction_id_former == other) {
                 DiploScratchFA2C++;
@@ -2163,7 +2164,7 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
         // The image tests the vehicle bit, 2, at 0x0053AEFC, 0x0053B0A4 and
         // 0x0053B0BF. The radius checks reuse the tile at 0x0053B08F.
         if (veh_who(x, Bases[base_id].y) >= 0) {
-            if (Bases[base_id].faction_id_current == faction) {
+            if (home.faction_id_current == faction) {
                 // The stack head is passed straight to stack_check: the image pushes
                 // stack_check's constants before calling veh_at (0x0053AF25..0x0053AF38).
                 // veh_id is the threat scan's vehicle below (fe 191 -> 184).
@@ -2192,7 +2193,6 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
                 }
             }
         } else {
-            const Base &home = Bases[base_id];
             for (int i = 0; i < 21; ++i) {
                 int near_x = x + RadiusOffsetX[i];
                 near_x = wrap_x_in_place(near_x);
@@ -2209,7 +2209,7 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
                 if (near_tile->region != map_loc(x, Bases[base_id].y)->region) {
                     continue;
                 }
-                if (home.faction_id_current == faction) {
+                if (Bases[base_id].faction_id_current == faction) {
                     if (radius_vehicle_owner(near_tile) == other) {
                         DiploScratchFA50++;
                         break;
