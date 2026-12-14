@@ -10531,8 +10531,8 @@ if ((has_treaty(faction_id, faction_id_with, 1) || has_treaty(faction_id_with, f
                             PlayersData[faction_id_with].region_total_combat_vehs[communicate_report_region] +
                             PlayersData[faction_id_with].region_force_rating[communicate_report_region] &&
                         contiguous(faction_id_with, communicate_stack_c, communicate_report_region, 0)) {
-                        communicate_stack_48 = communicate_stack_c;
                         communicate_stack_44 = PlayersData[communicate_stack_c].mil_strength_1;
+                        communicate_stack_48 = communicate_stack_c;
                         goto communicate_report_next;
                     }
                 }
