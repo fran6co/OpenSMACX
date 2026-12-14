@@ -636,7 +636,7 @@ L_5949b3:
                     && (bit_at(dest_x, dest_y) & BIT_AIRBASE) == 0) {
                 for (v = veh_top(veh_id); v >= 0; v = veh_down(v)) {
                     // Tests the mover, not the stack member (bug kept).
-                    if (veh_has_abil(veh_id, ABL_CARRIER))
+                    if (has_abil(Vehs[veh_id].proto_id, ABL_CARRIER))
                         goto L_596573;
                     if (VehPrototypes[Vehs[v].proto_id].plan == PLAN_SUPPLY_CONVOY
                             && get_triad(v) == TRIAD_AIR)
@@ -1960,7 +1960,7 @@ L_599154:
                                     && stack_check(veh_id, 1, -1, -1, -1) == 1
                                     && direction < 8) {
                                 for (int i = 0; i < 8; i++) {
-                                    x = wrap_map_x(dest_x + VehMoveDeltaX[i]);
+                                    x = xrange(dest_x + VehMoveDeltaX[i]);
                                     y = dest_y + VehMoveDeltaY[i];
                                     if (!on_map(x, y))
                                         continue;
