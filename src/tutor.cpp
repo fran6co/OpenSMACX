@@ -1262,9 +1262,8 @@ static inline void tour_iface_rect(RECT *rect, int *x, int *y) {
     MainInterfaceGlobal.client_to_screen(x, y);
 }
 
-// ORIGINAL: 0x004BC6E0 ?tour@TutWin@@QAEXXZ 0x004BC6E0-0x004BDCBE FILE
+// ORIGINAL: 0x004BC6E0 ?tour@TutWin@@QAEXXZ 0x004BC6E0-0x004BDCBE FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["seed:src/unrecovered/004bc6e0.cpp", "image:0x004bc6e0; original call/rectangle/lifetime review"], "reason": "Restore the original ownership-group implementation through real tutorial/editor windows, declared members and normal C++ lifecycle; retained seed extents include the associated exception cleanup where present."}
-// TRIED: full structural transcription of both scoring loops and the 10x tut_win/client_to_screen chain (from raw disasm, cross-checked against Ghidra); diverges at instr #33 (push vs mov) - register allocation for the phase-1 direction-search loop, not a logic gap.
 // Both scans call MapWin::tile_in_view(x, y, 2) on MapWinTable[0] (the image
 // keeps the inline parameter x in its own slot, [ebp-0x40], at 0x004BC843)
 // and wrap x through wrap_map_x; the three small tables are cleared by a
@@ -1276,12 +1275,6 @@ static inline void tour_iface_rect(RECT *rect, int *x, int *y) {
 // 0x004BDC43). Both arms of reset end in UNK1 (0x004BA720), which /Ob2
 // expands too; with the ten stores written out in each arm reset was too
 // costly to expand here.
-// WORKAROUND(decl): the eight named locals tagged in the body (center_x,
-// center_y, dx x2, altitude, rocks, terrain, rockiness) each compile to the
-// same code; together they give the function the local-symbol count its
-// register choices need (fe 200 -> 198; BACKEND 106.33). 6-10 such locals
-// work almost anywhere in the body; which locals the original named is
-// unknown.
 void TutWin::tour() {
     int x;
     int y;
@@ -1290,9 +1283,7 @@ void TutWin::tour() {
     // terraformer cursor x is reused as the forest ring counter instead (one home, -0x34, frame 0x118).
     int site_x;
     int site_y;
-    // WORKAROUND(decl): the survey reuses [ebp-0x28] for the ridge bonus
-    // after roughness has consumed the fungus flag (0x4BD180).
-    union { int fungus; int ridge; };
+    int fungus;
     int fungus_x;
     int fungus_y;
     int wettest;
@@ -1341,13 +1332,8 @@ void TutWin::tour() {
     int start;
     int pass;
     int cursor_y;
-    int step;
+    int direction;
 
-    // dx r95: the image keeps fungus in its home (immediate stores 0x4BCF37,
-    // 0x4BD180/0x4BD18B, re-read at 0x4BD050/0x4BD1A5) and slotpack's walk
-    // needs its count at 7..8 (ours 4): a dead call taking its address
-    // (probes t30, t34: no code, the local loses its webs) gives both;
-    // 165 -> 156 fe rows, slot order inversions 21 -> 14, slot refs 6 -> 2.
     if (tour_running_ != 0) {
         return;
     }
@@ -1376,23 +1362,13 @@ void TutWin::tour() {
 
     // THE OPENING DIRECTION: the visible land neighbour the cursor faces,
     // probed from a random start; cardinal steps and open land score best.
-    // dx r95: the statement orders here and in the survey's best-site updates
-    // (best_dir, one/two_rock, peak) follow the image's slot homes and store
-    // order (permcensus screen; tour 144 -> 122 fe rows, rungs unchanged).
-    // best_score before best_dir: the image stores [ebp-0x38] then [ebp-0x30] (0x4BC77D/0x4BC780,
-    // scheduled into the random() call) (nm4).
     best_score = 0;
     best_dir = 0;
     start = random(0, 8);
-    // No hoisted cursor x: the Mac twin rereads cursor_history_x_ in this loop
-    // (0x1DF970) and for TERRAFORMER (0x1DFE44); the pass counter below is its own
-    // local (fe 80 -> 66, slot homes 28 -> 17).
-    for (step = 0; step < 8; step++) {
-        // The direction is `index` (image home [ebp-0x1C] at 0x4BC7E1, the survey ring's
-        // index), not `lower`.
-        index = (step + start) % 8;
-        int dx = VehMoveDeltaX[index];  // WORKAROUND(decl): named local, see above
-        x = wrap_map_x(ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_] + dx);
+    // The Mac build rereads the cursor in this loop and for TERRAFORMER.
+    for (direction = 0; direction < 8; direction++) {
+        index = (direction + start) % 8;
+        x = wrap_map_x(ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_] + VehMoveDeltaX[index]);
         y = ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_] + VehMoveDeltaY[index];
         if (on_map(x, y) && MapWinTable[0]->tile_in_view(x, y, 2) && !is_ocean(x, y)) {
             int score = 8;
@@ -1479,10 +1455,7 @@ void TutWin::tour() {
     wet_y = -1;
     wet_x = -1;
     dry_x = -1;
-    // The image homes are site_x [ebp-0x20] and site_y [ebp-0x24] (the `site_x <= 0` reset reads
-    // and stores -0x20 first, 0x4BDB1F/0x4BDB3A). This -1 pair stores [ebp-0x24] then [ebp-0x20]
-    // (0x4BCBC5/0x4BCBC8): site_y's statement comes first (nm4; VC6 keeps the source order of
-    // the -1 stores it schedules into the L1498 loop head).
+    // The original initializes site_y before site_x at 0x4BCBC5.
     site_y = -1;
     site_x = -1;
     wettest = -1;
@@ -1495,8 +1468,6 @@ void TutWin::tour() {
     two_rock_score = -1;
     yield1_score = -1;
     yield2_score = -1;
-    // dx r95: rain_kind first gives the image's array homes (rain_score -0xc8,
-    // temp_score -0xbc, rain_kind -0xdc) and its store order (150 -> 144 fe rows).
     for (index = 0; index < 3; index++) {
         rain_kind[index] = -1;
         temp_score[index] = -1;
@@ -1504,10 +1475,8 @@ void TutWin::tour() {
     }
     for (pass = 0; pass < 2; pass++) {
         for (index = 1; index < 21; index++) {
-            int center_x = ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_];  // WORKAROUND(decl): named local, see above
-            x = xrange(center_x + RadiusOffsetX[index]);
-            int center_y = ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_];  // WORKAROUND(decl): named local, see above
-            y = center_y + RadiusOffsetY[index];
+            x = xrange(ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_] + RadiusOffsetX[index]);
+            y = ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_] + RadiusOffsetY[index];
             // Mac twin calls on_map here (tour 0x1E00F4); byte-identical to the
             // written-out bounds test.
             if (!on_map(x, y)) {
@@ -1546,7 +1515,7 @@ void TutWin::tour() {
                 fungus_y = y;
                 continue;
             }
-            step = (goody_at(x, y) || bonus_at(x, y, 0) || (bit_at(x, y) & 0x2000)) ? 1 : 0;
+            int special_tile = (goody_at(x, y) || bonus_at(x, y, 0) || (bit_at(x, y) & BIT_MONOLITH)) ? 1 : 0;
             yield = crop_yield(ConsoleGlobal.faction_id_, -1, x, y, 0);
             bits = map_loc(x, y)->bit;
             elevated = map_loc(x, y)->bit & 0x80;
@@ -1561,8 +1530,7 @@ void TutWin::tour() {
             higher = 0;
             lower = 0;
             for (int dir = 0; dir < 8; dir++) {
-                int dx = VehMoveDeltaX[dir];  // WORKAROUND(decl): named local, see above
-                int x_adj = wrap_x_in_place(x + dx);
+                int x_adj = wrap_x_in_place(x + VehMoveDeltaX[dir]);
                 int y_adj = VehMoveDeltaY[dir] + y;
                 if ((y_adj < 0 || y_adj >= MapLatitudeBounds || x_adj < 0
                     || x_adj >= MapLongitudeBounds) != 0) {
@@ -1572,8 +1540,7 @@ void TutWin::tour() {
                 if (altitude_adj < 0x60) {
                     continue;
                 }
-                int altitude = map_loc(x, y)->climate & ~0x1F;  // WORKAROUND(decl): named local, see above
-                if (altitude_adj > altitude) {
+                if (altitude_adj > (map_loc(x, y)->climate & ~0x1F)) {
                     if (!dir || dir >= 6) {
                         higher = 1;
                     }
@@ -1581,7 +1548,7 @@ void TutWin::tour() {
                         lower = 1;
                     }
                 }
-                if (altitude_adj < altitude) {
+                if (altitude_adj < (map_loc(x, y)->climate & ~0x1F)) {
                     if (!dir || dir >= 6) {
                         lower = 1;
                     }
@@ -1590,8 +1557,8 @@ void TutWin::tour() {
                     }
                 }
             }
-            int score = (higher && !lower) - (fungus + step) * 3 - elevated + (8 - lower) * 2;
-            if (!step) {
+            int score = (higher && !lower) - (fungus + special_tile) * 3 - elevated + (8 - lower) * 2;
+            if (!special_tile) {
                 int rocks = map_loc(x, y)->val3 & ~0x3F;
                 if (!rocks) {
                     if (score > flat_score) {
@@ -1616,16 +1583,14 @@ void TutWin::tour() {
             }
             int level = map_loc(x, y)->climate >> 5;
             if (level == 3) {
-                int terrain = (((4 - lower) * 2 - fungus - step) * 2 - higher) - elevated;  // WORKAROUND(decl): named local, see above
-                score = yield + terrain * 8;
-                int rocks = map_loc(x, y)->val3 & ~0x3F;  // WORKAROUND(decl): named local, see above
-                if (rocks > 0x40) {
+                score = yield + ((((4 - lower) * 2 - fungus - special_tile) * 2 - higher) - elevated) * 8;
+                if ((map_loc(x, y)->val3 & ~0x3F) > 0x40) {
                     score = 0;
                 }
                 if (score > alt_score) {
                     alt_score = score;
                     alt_x = x;
-                        alt_y = y;
+                    alt_y = y;
                 }
             }
             if (level > highest) {
@@ -1636,22 +1601,18 @@ void TutWin::tour() {
             int temperature = map_loc(x, y)->climate & 7;
             // The image computes both from one climate byte here (0x4BD16E..0x4BD176:
             // `and edx,7` / `shr esi,3; and esi,3`), as does the Mac twin (r5, 0x1E072C).
-            // PARKED (w2b r39): tour's only layout row is this reload; every jump pairs.
-            // One block is still short: the image reloads rough from [ebp-0x14] at the join
-            // before the highest test (0x4BD154), a register difference (elevated is in ebx
-            // there, edi here), not a source shape.
             int rainfall = (map_loc(x, y)->climate >> 3) & 3;
             // The tile is map_loc(x, y) at each read, not a `Map *tile` local: the image keeps
             // the tile pointer in the home of the earlier map_loc temporaries ([ebp-0x10],
             // 0x4BD0EE), and `lower` and `higher` get homes of their own (-0x3C, -0x44).
-            int rough = fungus + step;
+            int rough = fungus + special_tile;
+            int ridge;
             if (higher && !lower) {
                 ridge = 1;
             } else {
                 ridge = 0;
             }
-            int rockiness = map_loc(x, y)->val3 >> 6;  // WORKAROUND(decl): named local, see above
-            score = ridge - rough * 3 - rockiness - elevated
+            score = ridge - rough * 3 - (map_loc(x, y)->val3 >> 6) - elevated
                     + (8 - lower) * 2;
             if (score > temp_score[temperature]) {
                 temp_x[temperature] = x;
@@ -1684,7 +1645,7 @@ void TutWin::tour() {
                 || (temperature == coldest && score >= temp_score[temperature])) {
                 coldest = temperature;
             }
-            if (!step && !(bits & 0xA000)) {
+            if (!special_tile && !(bits & 0xA000)) {
                 if (yield == 1) {
                     if (score > yield1_score) {
                         yield1_score = score;
@@ -1780,12 +1741,6 @@ tour_cleanup:
     desktop_update();
     tour_running_ = 0;
     reset();
-    // WORKAROUND(volatile): memory-resident fungus (see the dx r95 note above the survey). The dead
-    // address-taking call sits here, not before the survey: there it made fungus and fungus_x live from
-    // the entry and blocked the image's slot sharing (sym32 with fungus, the survey temporary with
-    // fungus_x); here slotpack need gives the image membership (3 -> 0 moves, inversions 24 -> 9, all
-    // equal keys), sk r108. fungus_x needs no stand-in once the survey temporary shares its slot.
-    if (0) memset(&fungus, 0, sizeof fungus);
     return;
 
     // Written after the cleanup: the image's literals for this block follow
