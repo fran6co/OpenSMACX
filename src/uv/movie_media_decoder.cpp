@@ -6145,15 +6145,18 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
         scale_source[k]);
   }
 
-  unsigned int *selected;
+  unsigned int *row_plane;
   // WORKAROUND(volatile): the plane B store and row input load keep the
   // cursor in [ebp-4] without forcing an early stack pop after 0x5D392E.
-  unsigned int *volatile &cursor = selected;
+  unsigned int *volatile &cursor = row_plane;
   if (record_kind == 7) {
     cursor = runtime->decoder_temporary_plane_b_65c;
   } else {
-    selected = runtime->decoder_temporary_plane_a_658;
+    row_plane = runtime->decoder_temporary_plane_a_658;
   }
+  // The standalone uV player keeps the block base at [ebp-8] while the
+  // output cursor advances in [ebp-4]. The game shares their stack slot.
+  unsigned int *const block_plane = row_plane;
   BYTE *destination = output;
   // WORKAROUND(decl): refresh the bound through a reference so Y stays in
   // EDI at 0x5D38E0 and the plane address uses a single LEA at 0x5D38ED.
@@ -6166,7 +6169,7 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
       const DWORD half = (width * y + x) >> 1;
       sub_5d2e70(reinterpret_cast<BYTE *>(
                      runtime->decoder_coefficient_plane_654 + half),
-                 reinterpret_cast<BYTE *>(selected + half), width);
+                 reinterpret_cast<BYTE *>(block_plane + half), width);
       desc = runtime->descriptor;
     }
   }
@@ -6174,13 +6177,13 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
   // back, 0x5D3938..0x5D3952). The output goes through a `destination` copy: the
   // image stores it into the parameter's own home (0x5D38C3/0x5D38C8, a local
   // sharing [ebp+8]) and steps it there. The image keeps runtime in ebx,
-  // row in esi, and pitch in edi; the selected plane remains in its home.
+  // row in esi, and pitch in edi; the plane cursor remains in its home.
   for (DWORD row = 0; row < runtime->descriptor->output_height_60 - 1; ++row) {
     unsigned int *const input = cursor;
     sub_5d2761(input, reinterpret_cast<unsigned int *>(destination),
                runtime->descriptor->output_width_64 >> 1);
     destination += output_pitch;
-    selected += runtime->descriptor->output_width_64 >> 1;
+    row_plane += runtime->descriptor->output_width_64 >> 1;
   }
 
   if (record_kind != 7) {
