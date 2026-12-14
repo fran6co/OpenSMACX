@@ -3940,7 +3940,6 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
 
     // Four triangle fans, three vertices apiece (463E99-463F8B).
     int tri;
-    int corner;
     int fan_index;
     local_bc = 0;
     local_c4 = local_rand.get(0, 2);
@@ -3990,16 +3989,15 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     // 0x463FD3..0x465433: edge_uv lives in this block; numbuf, in the
     // sibling readout block, shares its frame bytes (-0x238 inside -0x268).
     Vert edge_uv[16];
-    // 463F9F-46401E initializes four quads, not eight vertices. The edge
-    // index is corner * 4 + k and the direction is written inline: VC6
-    // strength-reduces both (ecx steps by 8 and carries the outer test,
-    // esi = corner + k - 2 carries the inner one), eliminating k.
-    for (corner = 0; corner < 4; ++corner) {
+    // The fan, edge and lighting loops reuse the dead a5 slot for tri
+    // (0x463E92, 0x463F9A, 0x46400A). In the image ecx steps by 8
+    // through the four quads and esi carries tri + k - 2.
+    for (tri = 0; tri < 4; ++tri) {
         for (int k = 0; k < 4; ++k) {
-            edge_vertices[corner * 4 + k].x = CornerOffsetX[corner][(corner + k - 2) & 3] * local_78 + a9;
-            edge_vertices[corner * 4 + k].y = CornerOffsetY[corner][(corner + k - 2) & 3] * local_98 + a10;
-            edge_uv[corner * 4 + k].x = EdgeMidUVs[corner * 4 + k].x;
-            edge_uv[corner * 4 + k].y = EdgeMidUVs[corner * 4 + k].y;
+            edge_vertices[tri * 4 + k].x = CornerOffsetX[tri][(tri + k - 2) & 3] * local_78 + a9;
+            edge_vertices[tri * 4 + k].y = CornerOffsetY[tri][(tri + k - 2) & 3] * local_98 + a10;
+            edge_uv[tri * 4 + k].x = EdgeMidUVs[tri * 4 + k].x;
+            edge_uv[tri * 4 + k].y = EdgeMidUVs[tri * 4 + k].y;
         }
     }
     local_80 = 0;
@@ -5271,37 +5269,37 @@ void MapWin::gen_overlays(int x, int y) {
         int color = 0xFF;
         switch (PlayersData[faction].goals[goal_index].type) {
         case 0:
-// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62551 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62550 0x004688E0
             strcat(StringTemp, "a");
             color = 0xF9;
             break;
         case 2:
-// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62553 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62552 0x004688E0
             strcat(StringTemp, "d");
             color = 0xFB;
             break;
         case 9:
-// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62555 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62554 0x004688E0
             strcat(StringTemp, "f");
             color = 0xFA;
             break;
         case 8:
-// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62557 0x004688E0
+// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62556 0x004688E0
             strcat(StringTemp, "c");
             color = 0xFE;
             break;
         case 6:
-// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62559 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62558 0x004688E0
             strcat(StringTemp, "n");
             color = 0xFC;
             break;
         case 41:
-// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62561 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62560 0x004688E0
             strcat(StringTemp, "^");
             color = 0xFF;
             break;
         case 3:
-// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62563 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62562 0x004688E0
             strcat(StringTemp, "s");
             color = 0xFD;
             break;
@@ -6084,11 +6082,11 @@ static inline int click_probe(int x) {
 // that the complete owner body below remains partial; retain the detailed seed
 // observations and their obligations as history.
 // TRIED: GENUINELY PARTIAL - literal register-machine transliteration (same technique as 0x00547C10/0x00448D90: raw EBP(n)-mapped buffer standing in for the Popup/Scroll/2xFlatButton ensemble, original_method<> calls for their lifecycle, goto per basic block) but covers roughly the first ~1/4 of the function only (asm 0x0046D5D0-0x0046DD86 of a 0x46D5D0-0x46EB38+ span: the SEH-free prologue, the AlphaMenu/InfoWin/StatusWin/TutWin reset calls, the editor-mode/key-state checks, Console::edit_lock gate, pixel_to_tile click resolution, the world-climate redraw dispatch, and the NetDaemon base-lock + Dialogs base-picker + port_to_port confirmation flow, each with its own full Popup-cleanup early-exit). Every remaining branch (unit orders, right-click menu, build/terraform dispatch, and the shared tail at 0x46EB38) is UNWRITTEN - the two forward labels it would reach (LAB_0046eac4, LAB_0046eb38) are stubbed empty and the function returns there instead. Left this way rather than guessing the remaining ~3/4: every call/branch actually present above is a faithful, push-order- verified transcription, not invented filler. 1643 rebuilt bytes against 5528 scored original bytes.
-// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62905 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62904 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x0046D5D0
-// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62924 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62923 0x0046D5D0
 void MapWin::click(int pixel_x, int pixel_y, int button) {
     Popup popup;
     if (ignore_next_click_ != 0) {
