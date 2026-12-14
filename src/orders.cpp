@@ -989,7 +989,7 @@ L_59512c:
             if (map_loc(dest_x, dest_y)->bit & BIT_AIRBASE)
                 goto L_595734;
             if (stack_check(target_veh, 0x12, -1, -1, -1)
-                && !veh_has_abil(veh_id, ABL_AIR_SUPERIORITY)
+                && !has_abil(Vehs[veh_id].proto_id, ABL_AIR_SUPERIORITY)
                 && !stack_check(target_veh, 6, ABL_CARRIER, -1, -1)) {
                 if (faction == ConsoleGlobal.faction_id_
                         && (NetDaemonNet.action_mode_ & 1) != 0) {
@@ -1930,10 +1930,15 @@ L_598cb9:
                                 }
                                 goto L_599154;
 L_599121:
+                                {
+                                    // WORKAROUND(volatile): 0x599121 reads the vehicle ID separately
+                                    // from the reload at 0x599151 before the monolith check.
+                                    const int landing_id = static_cast<volatile int&>(veh_id);
                                     Vehs[veh_id].terraforming_turns = 0;
-                                    veh_skip(veh_id);
-                                    veh_demote(veh_id);
+                                    veh_skip(landing_id);
+                                    veh_demote(landing_id);
                                     draw_tile(Vehs[veh_id].x, Vehs[veh_id].y, 2);
+                                }
                             }
 L_599154:
                             // 599154: monolith and supply pod.
