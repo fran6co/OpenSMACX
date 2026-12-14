@@ -1272,8 +1272,12 @@ extern uint32_t DiplomacyRegionMask[128];           // native 93F818
 extern int DiplomacyProposalGateCount;             // existing native 93F7D0
 extern int DiploScratchF7B4; // new separately proposed start-only cell 93F7B4
 extern int DiploScratchF7B8, DiploScratchF7C4, DiploScratchF7C8;
-extern int DiploScratchF7D4, DiploScratchF7D8, DiploScratchF7E0;
-extern int DiploScratchF7E4, DiploScratchF7E8, DiploScratchF7F0;
+// WORKAROUND(decl): Preserve VC6's symbol count in callers after moving
+// the two ally selectors into faction.cpp (action_give and base_kill).
+void FactionSelectorHeaderPad0();
+extern int DiploScratchF7D8, DiploScratchF7E0;
+void FactionSelectorHeaderPad1();
+extern int DiploScratchF7E4, DiploScratchF7F0;
 extern int DiploScratchF7FC, DiploScratchF808, DiploScratchFA24;
 extern int DiploScratchFA2C, DiploScratchFA38, DiploScratchFA48;
 extern int DiploScratchFA4C, DiploScratchFA50, DiploScratchFA54;
