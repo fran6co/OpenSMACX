@@ -2195,10 +2195,12 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
         } else {
             int scan_x = Bases[base_id].x;
             for (int i = 0; i < 21; ++i) {
-                int near_x = scan_x + RadiusOffsetX[i];
+                // WORKAROUND(decl): Binding the unwrapped X temporary keeps
+                // the EBX and ESI reloads in image order at 0x0053C236.
+                const int &raw_x = scan_x + RadiusOffsetX[i];
+                int near_x = raw_x;
                 near_x = xrange(near_x);
-                const int &base_y = Bases[base_id].y;
-                int near_y = RadiusOffsetY[i] + base_y;
+                int near_y = RadiusOffsetY[i] + Bases[base_id].y;
                 if (near_y < 0 || near_y >= (int)MapLatitudeBounds
                     || near_x < 0 || near_x >= (int)MapLongitudeBounds) {
                     continue;
