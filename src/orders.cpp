@@ -571,7 +571,10 @@ L_5949b3:
                     if (Bases[base_id].queue_production_id[0] < 0) {
                         // 0x594B64 negates the queued ID before cost_factor.
                         const int facility_id = -Bases[base_id].queue_production_id[0];
-                        cost = cost_factor(faction, 1, -1) * Facility[facility_id].cost;
+                        // WORKAROUND(type): faction comes from a byte. Masking it keeps the
+                        // base in EBX and restores the mask reloads at 0x594C6A and 0x594CBF,
+                        // but adds an AND before cost_factor.
+                        cost = cost_factor(faction & 0xFF, 1, -1) * Facility[facility_id].cost;
                     } else
                         cost = veh_cost(Bases[base_id].queue_production_id[0], base_id, NULL)
                              * cost_factor(faction, 1, -1);
