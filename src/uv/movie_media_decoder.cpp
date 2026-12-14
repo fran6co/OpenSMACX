@@ -6012,21 +6012,11 @@ void __fastcall sub_5d2e70(BYTE *coefficient_block,
 int __fastcall decode_mad_frame(MediaRuntime *runtime,
                                 const BYTE *compressed, BYTE *output,
                                 DWORD output_pitch, int record_kind) {
-  // The table index and selected plane have disjoint lifetimes; VC6 shares
-  // their native home [ebp-4] (0x5D377A, 0x5D38B5, 0x5D3952).
-  // WORKAROUND(volatile): explicit stores below retain the native writebacks
-  // without preventing the ordinary index reads from being strength-reduced.
-  int index;
   if (movie_media_decoder_process_storage.plane_allocation_gate_3368 == 0) {
     movie_media_decoder_process_storage.plane_allocation_gate_3368 = 1;
-    // WORKAROUND(decl): naming the allocation through a reference keeps
-    // runtime in EBX across the block and row loops without an extra spill.
-    unsigned int *coefficients;
-    unsigned int *&allocated = coefficients;
-    allocated = static_cast<unsigned int *>(
+    runtime->decoder_coefficient_plane_654 = static_cast<unsigned int *>(
         calloc(1, runtime->descriptor->output_width_64 *
                       runtime->descriptor->output_height_60 * 4));
-    runtime->decoder_coefficient_plane_654 = coefficients;
     runtime->decoder_temporary_plane_a_658 = static_cast<unsigned int *>(
         calloc(1, runtime->descriptor->output_width_64 *
                       runtime->descriptor->output_height_60 * 4));
@@ -6051,48 +6041,44 @@ int __fastcall decode_mad_frame(MediaRuntime *runtime,
     for (i = 8; i < 16; ++i) primary[i] = 0x2f;
     for (i = 256; i < 384; ++i) primary[i] = 0x3f;
 
-    const MediaDecoderCodebookRecord *const records =
-        movie_media_decoder_static_storage.codebook_records;
-    // Index loops (the image's latch is a signed `jl`, 0x5D371C/0x5D37C1).
-    // VC6 strength-reduces records[r] into one pointer and anchors it at the
-    // field address referenced most: the image's pointer sits on
-    // word_at_cursor (loads -4/0/+8, end compare at records[94/222] + 4).
-    // WORKAROUND(decl): one extra (CSE'd) read of word_at_cursor per loop
-    // gives that field the extra reference; with only the `code` local the
-    // pointer anchors at the selector (+8) and the end compare is +8 off.
+    const int short_code_count = 94;
+    const int extended_code_count = 128;
     int r;
-    // One `index` for all four arms (function scope, see above): its counted
-    // references walk ahead of the record pointers (4 each), so its slot opens
-    // first at [ebp-4], as in the image (w1 r48; per-arm locals count 2 each).
-    for (r = 0; r < 94; ++r) {
-      const int length = static_cast<int>(records[r].word_before_cursor);
-      const uint32_t code = records[r].word_at_cursor;
-      const int selector = static_cast<int>(records[r].selector_word_at_plus8);
+    for (r = 0; r < short_code_count; ++r) {
+      const int length = static_cast<int>(
+          movie_media_decoder_static_storage.codebook_records[r].word_before_cursor);
+      const uint32_t code =
+          movie_media_decoder_static_storage.codebook_records[r].word_at_cursor;
+      const int selector = static_cast<int>(
+          movie_media_decoder_static_storage.codebook_records[r].selector_word_at_plus8);
       if ((selector & 0xfc00) != 0) {
-        *(volatile int *)&index = selector >> 7;  // WORKAROUND(volatile): native [ebp-4] store.
+        const int index = selector >> 7;
         const int count = 1 << (9 - length);
-        const uint32_t value = (((code & 0xfc00) | (records[r].word_at_cursor << 16)) << 6) | length;
+        const uint32_t value = (((code & 0xfc00) | (code << 16)) << 6) | length;
         for (int j = 0; j < count; ++j) primary[index + j] = value;
       } else {
-        *(volatile int *)&index = selector >> 2;  // WORKAROUND(volatile): native [ebp-4] store.
+        const int index = selector >> 2;
         const int count = 1 << (0x0e - length);
         const uint32_t value =
             (((code & 0xfc00) | (code << 16)) << 6) | (length - 6);
         for (int j = 0; j < count; ++j) secondary_b[index + j] = value;
       }
     }
-    for (r = 94; r < 222; ++r) {
-      const int length = static_cast<int>(records[r].word_before_cursor) + 8;
-      const uint32_t code = records[r].word_at_cursor;
-      const int selector = static_cast<int>(records[r].selector_word_at_plus8);
+    for (r = 0; r < extended_code_count; ++r) {
+      const int length = static_cast<int>(
+          movie_media_decoder_static_storage.codebook_records[short_code_count + r].word_before_cursor) + 8;
+      const uint32_t code =
+          movie_media_decoder_static_storage.codebook_records[short_code_count + r].word_at_cursor;
+      const int selector = static_cast<int>(
+          movie_media_decoder_static_storage.codebook_records[short_code_count + r].selector_word_at_plus8);
       if ((selector & 0x8000) == 0) {
-        *(volatile int *)&index = selector >> 7;  // WORKAROUND(volatile): native [ebp-4] store.
+        const int index = selector >> 7;
         const int count = 1 << (0x11 - length);
         const uint32_t value =
-            (((code & 0xfc00) | (records[r].word_at_cursor << 16)) << 6) | (length - 9);
+            (((code & 0xfc00) | (code << 16)) << 6) | (length - 9);
         for (int j = 0; j < count; ++j) secondary_a[index + j] = value;
       } else {
-        *(volatile int *)&index = selector >> 10;  // WORKAROUND(volatile): native [ebp-4] store.
+        const int index = selector >> 10;
         const int count = 1 << (0x0e - length);
         const uint32_t value =
             (((code & 0xfc00) | (code << 16)) << 6) | (length - 6);
@@ -6105,18 +6091,8 @@ int __fastcall decode_mad_frame(MediaRuntime *runtime,
     uint32_t step;
     for (step = 0x400000; step < 0x4400000; step += 0x400000)
       *prefix++ = step | 6;
-    // The last entry is a loop that runs once (px r20): the image's
-    // `mov eax,0xfc000000; mov ecx,&block_prefix[48]; or al,6; <gate>; mov [ecx],eax`
-    // (0x5D37FE..0x5D3814) are the initial values of the loop's strength-reduced
-    // value and pointer, computed after constant folding. The `i >= 48` exit is
-    // resolved only after strength reduction (IV range), which then drops the back
-    // edge. A literal, block_prefix[48], an unconditional break or a plain
-    // one-trip loop all fold to `mov [..],0xfc000006` (VC6 probes px/r20).
-    for (i = 48; i < 64; ++i) {
-      movie_media_decoder_process_storage.decoder_table_init_gate_336c = 1;
-      block_prefix[i] = (static_cast<uint32_t>(i - 64) << 22) | 6u;
-      if (i >= 48) break;
-    }
+    movie_media_decoder_process_storage.decoder_table_init_gate_336c = 1;
+    block_prefix[48] = 0xfc000006u;
   }
 
   const DWORD accumulator =
@@ -6129,11 +6105,6 @@ int __fastcall decode_mad_frame(MediaRuntime *runtime,
   int32_t *const scale_source = movie_media_decoder_tables.scale_source_words;
   int32_t *const scale_output =
       movie_media_decoder_tables.decoded_coefficient_scale_words;
-  // The x86 multiply and shifts wrap at 32 bits. Only the fixed-point
-  // multiply interprets the resulting bit pattern as a signed factor.
-  // The first factor is the inline's argument, not a named local: the image
-  // loads it after the reader stores and homes it in the asm operand's slot
-  // (0x5D383C..0x5D3850).
   scale_output[0] = media_fixed_mul(
       static_cast<int32_t>(static_cast<uint32_t>(
           movie_media_decoder_static_storage.transform_product_words[0]) << 15),
@@ -6145,45 +6116,30 @@ int __fastcall decode_mad_frame(MediaRuntime *runtime,
         scale_source[k]);
   }
 
-  unsigned int *row_plane;
-  // WORKAROUND(volatile): the plane B store and row input load keep the
-  // cursor in [ebp-4] without forcing an early stack pop after 0x5D392E.
-  unsigned int *volatile &cursor = row_plane;
-  if (record_kind == 7) {
-    cursor = runtime->decoder_temporary_plane_b_65c;
-  } else {
-    row_plane = runtime->decoder_temporary_plane_a_658;
-  }
-  // The standalone uV player keeps the block base at [ebp-8] while the
-  // output cursor advances in [ebp-4]. The game shares their stack slot.
-  unsigned int *const block_plane = row_plane;
-  BYTE *destination = output;
-  // WORKAROUND(decl): refresh the bound through a reference so Y stays in
-  // EDI at 0x5D38E0 and the plane address uses a single LEA at 0x5D38ED.
-  DWORD height;
-  DWORD &limit = height;
-  for (DWORD y = 0; y < (limit = runtime->descriptor->output_height_60); y += 0x10) {
-    const MediaDescriptor *desc = runtime->descriptor;
-    for (DWORD x = 0; x < desc->output_width_64; x += 0x10) {
-      const DWORD width = desc->output_width_64;
+  unsigned int *row_plane = record_kind == 7
+      ? runtime->decoder_temporary_plane_b_65c
+      : runtime->decoder_temporary_plane_a_658;
+  for (DWORD y = 0; y < runtime->descriptor->output_height_60; y += 16) {
+    for (DWORD x = 0; x < runtime->descriptor->output_width_64; x += 16) {
+      const DWORD width = runtime->descriptor->output_width_64;
       const DWORD half = (width * y + x) >> 1;
-      sub_5d2e70(reinterpret_cast<BYTE *>(
-                     runtime->decoder_coefficient_plane_654 + half),
-                 reinterpret_cast<BYTE *>(block_plane + half), width);
-      desc = runtime->descriptor;
+      sub_5d2e70(reinterpret_cast<BYTE *>(runtime->decoder_coefficient_plane_654 + half),
+                 reinterpret_cast<BYTE *>(row_plane + half), width);
     }
   }
-  // The plane is stepped in place, as in the image (reload [ebp-4], add, store
-  // back, 0x5D3938..0x5D3952). The output goes through a `destination` copy: the
-  // image stores it into the parameter's own home (0x5D38C3/0x5D38C8, a local
-  // sharing [ebp+8]) and steps it there. The image keeps runtime in ebx,
-  // row in esi, and pitch in edi; the plane cursor remains in its home.
-  for (DWORD row = 0; row < runtime->descriptor->output_height_60 - 1; ++row) {
-    unsigned int *const input = cursor;
-    sub_5d2761(input, reinterpret_cast<unsigned int *>(destination),
-               runtime->descriptor->output_width_64 >> 1);
-    destination += output_pitch;
-    row_plane += runtime->descriptor->output_width_64 >> 1;
+
+  if (runtime->descriptor->output_height_60 - 1 != 0) {
+    DWORD input_words = 0;
+    DWORD row = 0;
+    DWORD words = runtime->descriptor->output_width_64 >> 1;
+    do {
+      sub_5d2761(row_plane + input_words,
+                 reinterpret_cast<unsigned int *>(output + row * output_pitch),
+                 words);
+      words = runtime->descriptor->output_width_64 >> 1;
+      input_words += words;
+      ++row;
+    } while (row < runtime->descriptor->output_height_60 - 1);
   }
 
   if (record_kind != 7) {
