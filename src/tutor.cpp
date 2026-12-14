@@ -1595,10 +1595,7 @@ void TutWin::tour() {
                     }
                 }
             }
-            int score = higher && !lower;
-            score -= (fungus + step) * 3;
-            score -= elevated;
-            score += (8 - lower) * 2;
+            int score = (higher && !lower) - (fungus + step) * 3 - elevated + (8 - lower) * 2;
             if (!step) {
                 int rocks = map_loc(x, y)->val3 & ~0x3F;
                 if (!rocks) {
