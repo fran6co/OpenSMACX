@@ -7907,7 +7907,6 @@ void __cdecl communicate(int faction_id, int faction_id_with, int mode) {
 // Single shared function-scope declarations for the private whole-body
 // candidate and typed host harness. They are not an installed source edit.
 struct { char outrage[80], demand[80], goaway[80]; } dialogue_numbers;
-int communicate_stack_2c;
 int communicate_territory_base_id;
 // Both ransom base scans count on communicate_territory_base_id: the image
 // keeps its dead stores (0 before the guard at 0x553525/0x5561CF, the exit value
@@ -7936,10 +7935,6 @@ int communicate_late_offer_range;
 int communicate_local_menu_mode;
 int communicate_rival_faction;
 int communicate_special_war_region;
-// WORKAROUND(decl): a dead self-assignment, no code. It numbers the region counter early (guide 5.20), so the
-// special-war scan's `PlayersData[rival].region_total_bases[region]` compare puts the hoisted row address first:
-// 0x555D5F `cmp byte ptr [ecx+ebx],0` as in the image (ours had [ebx+ecx]). Original spelling unknown.
-communicate_special_war_region = communicate_special_war_region;
 int communicate_special_war_selected_base_id;
 char *communicate_patience_ptr;
 
@@ -8276,7 +8271,9 @@ if (communicate_stack_14 >= 0) {
     net_tech(faction_id, communicate_stack_14, faction_id_with, 0);
     DiploScratchF800 = -1;
 }
-net_energy(faction_id_with, -payment, faction_id, payment, 1);
+// WORKAROUND(volatile): Keep the credit at [ebp+0xc] and spill the debit
+// at [ebp-0x2c] for the two reloads after log_say (0x005512A7).
+net_energy(faction_id_with, -static_cast<const volatile int&>(payment), faction_id, payment, 1);
 communicate_stack_14 = 1;
 diplo_unlock();
 DiploScratchFA8C = DiploScratchF7E8;
