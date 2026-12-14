@@ -8108,8 +8108,7 @@ if (dialogue_flags & 0x2C) {
             diplo_unlock();
             parse_says(0, get_title(faction_id), -1, -1);
             parse_says(1, get_name(faction_id), -1, -1);
-            char *insult_leader = get_insult_leader(faction_id);  // WORKAROUND(decl): named call argument (truth.py rot k=1 / sg standin C axis: the image computes it as a candidate, not an argument temporary)
-            parse_says(2, insult_leader, -1, -1);
+            parse_says(2, get_insult_leader(faction_id), -1, -1);
             parse_says(3, get_adjective_insult_faction(faction_id), -1, -1);
             clear();
             says("OUTRAGE");

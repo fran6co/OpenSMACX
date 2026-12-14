@@ -1123,8 +1123,7 @@ MEASURED inline char *__cdecl get_adjective_insult_faction(int faction_id) {   /
     return Players[faction_id].adj_insult_faction;
 }
 MEASURED inline char *__cdecl get_insult_leader(int faction_id) {   // 00559160
-    PluralityDefault = 0;
-    GenderDefault = Players[faction_id].is_leader_female;
+    parse_set(Players[faction_id].is_leader_female, 0);
     return Players[faction_id].insult_leader;
 }
 
