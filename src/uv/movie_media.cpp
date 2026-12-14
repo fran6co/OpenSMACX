@@ -455,7 +455,6 @@ extern "C" void __fastcall sub_5cd980(MediaRuntime *, unsigned char *,
 extern "C" void __fastcall sub_5cda30(MediaRuntime *, unsigned char *,
                                       unsigned char *, unsigned char *, unsigned int);
 void __cdecl sub_5cfaed(unsigned char *, BYTE *, int);
-int __fastcall sub_5d35b0(MediaRuntime *, const BYTE *, BYTE *, DWORD, int);
 extern "C" void __fastcall sub_5d3f50(MediaRuntime *);
 
 // Native 16-bit block writer. Its scale/bank reads are views into the color
@@ -1031,8 +1030,8 @@ extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
   case 6:
   case 7:
     // The image passes the packet and surface base unadjusted.
-    sub_5d35b0(runtime, packet, surface, pitch,
-               (int)runtime->selected_record_kind_39c);
+    decode_mad_frame(runtime, packet, surface, pitch,
+                     (int)runtime->selected_record_kind_39c);
     break;
   }
 

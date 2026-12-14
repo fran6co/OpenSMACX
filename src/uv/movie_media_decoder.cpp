@@ -6007,11 +6007,11 @@ void __fastcall sub_5d2e70(BYTE *coefficient_block,
 // current provisional integer-pointer signature is not carried forward.
 // ORIGINAL: 0x005D35B0 sub_5d35b0 0x005D35B0-0x005D3980
 // RECOVERY_BINDING: v1 {"evidence": ["recovery/tasks/movie-decoder-owner-oct5.json", "pinned caller/body and shared-storage review; fresh VC6 public symbol", "Native caller supplies runtime in ECX, compressed packet in EDX, then destination, pitch, and record kind on stack; do not preserve provisional integer-pointer casts or emitted mangling as ABI evidence."], "reason": "Faithful semantic media decoder owner recovery with normalized custom-register helper interfaces. Original identities, spans and historical findings retained; no matching, runtime or game acceptance granted."}
-// symbol    ?sub_5d35b0@@YIHPAUMediaRuntime@@PBEPAEKH@Z
+// symbol    ?decode_mad_frame@@YIHPAUMediaRuntime@@PBEPAEKH@Z
 // TRIED: __fastcall(param_1,param_2) + 3 stack args (IDA's 3-arg __stdcall guess missed the two register params); the imul/shl/shr/adc fixed-point-multiply idiom is written as `__int64` products (VC6 keyword, not the forbidden `long long`) rather than replicating the exact carry sequence. MISMATCH #7, not chased.
-int __fastcall sub_5d35b0(MediaRuntime *runtime,
-                          const BYTE *compressed, BYTE *output,
-                          DWORD output_pitch, int record_kind) {
+int __fastcall decode_mad_frame(MediaRuntime *runtime,
+                                const BYTE *compressed, BYTE *output,
+                                DWORD output_pitch, int record_kind) {
   // The table index and selected plane have disjoint lifetimes; VC6 shares
   // their native home [ebp-4] (0x5D377A, 0x5D38B5, 0x5D3952).
   // WORKAROUND(volatile): explicit stores below retain the native writebacks

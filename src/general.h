@@ -268,10 +268,10 @@ int __cdecl sub_5d2834(unsigned int *param_1, int *param_2, int param_3);
 int __cdecl sub_5d2901(int *param_1, int *param_2, int *param_3, int param_4);
 void __fastcall sub_5d2e70(unsigned char *coefficient_block,
                            unsigned char *temporary_block, int row_width);
-int __fastcall sub_5d35b0(MediaRuntime *runtime,
-                          const unsigned char *compressed,
-                          unsigned char *destination,
-                          unsigned int output_pitch, int record_kind);
+int __fastcall decode_mad_frame(MediaRuntime *runtime,
+                                const unsigned char *compressed,
+                                unsigned char *destination,
+                                unsigned long output_pitch, int record_kind);
 int __fastcall sub_5d3980(MediaRuntime *runtime, unsigned char *packet);
 int __fastcall sub_5d3df0(MediaRuntime *runtime, unsigned char *frame_base);
 void __fastcall sub_5d4020(MediaRuntime *runtime, unsigned char *dest,
