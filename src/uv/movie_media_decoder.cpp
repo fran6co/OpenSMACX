@@ -6069,20 +6069,18 @@ int __fastcall decode_mad_frame(MediaRuntime *runtime,
           movie_media_decoder_static_storage.codebook_records[short_code_count + r].word_before_cursor) + 8;
       const uint32_t code =
           movie_media_decoder_static_storage.codebook_records[short_code_count + r].word_at_cursor;
-      int selector = static_cast<int>(
+      const int selector = static_cast<int>(
           movie_media_decoder_static_storage.codebook_records[short_code_count + r].selector_word_at_plus8);
       if ((selector & 0x8000) == 0) {
-        selector >>= 7;
         const int count = 1 << (0x11 - length);
         const uint32_t value =
             (((code & 0xfc00) | (code << 16)) << 6) | (length - 9);
-        for (int j = 0; j < count; ++j) secondary_a[selector + j] = value;
+        for (int j = 0; j < count; ++j) secondary_a[(selector >> 7) + j] = value;
       } else {
-        selector >>= 10;
         const int count = 1 << (0x0e - length);
         const uint32_t value =
             (((code & 0xfc00) | (code << 16)) << 6) | (length - 6);
-        for (int j = 0; j < count; ++j) secondary_b[selector + j] = value;
+        for (int j = 0; j < count; ++j) secondary_b[(selector >> 10) + j] = value;
       }
     }
 
