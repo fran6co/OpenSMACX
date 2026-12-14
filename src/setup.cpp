@@ -1706,12 +1706,14 @@ search:
         }
         if (Players[faction].rule_flags & 0x100) {
             if (!is_human(faction)) {
+                int design_slot = 0;
+                const int first_design = faction * 64;
                 int prototype = conqueror;
-                for (int local_proto2 = 0; local_proto2 < 64; ++local_proto2) {
-                    int index = faction * 64 + local_proto2;
+                for (; design_slot < 64; ++design_slot) {
+                    int index = first_design + design_slot;
                     if (!(VehPrototypes[index].flags & 1)) {
                         prototype = index;
-                        local_proto2 = 64;  // 5B2FD7: index forced, no jump out.
+                        design_slot = 64;  // 5B2FD7: index forced, no jump out.
                     }
                 }
                 // If no free design exists, the original retains conqueror
