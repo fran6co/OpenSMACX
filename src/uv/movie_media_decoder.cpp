@@ -6016,13 +6016,14 @@ int __fastcall decode_mad_frame(MediaRuntime *runtime,
     movie_media_decoder_process_storage.plane_allocation_gate_3368 = 1;
     runtime->decoder_coefficient_plane_654 = static_cast<unsigned int *>(
         calloc(1, runtime->descriptor->output_width_64 *
-                      runtime->descriptor->output_height_60 * 4));
+                      runtime->descriptor->output_height_60 * sizeof(unsigned int)));
     runtime->decoder_temporary_plane_a_658 = static_cast<unsigned int *>(
         calloc(1, runtime->descriptor->output_width_64 *
-                      runtime->descriptor->output_height_60 * 4));
-    runtime->decoder_temporary_plane_b_65c = static_cast<unsigned int *>(
-        calloc(1, runtime->descriptor->output_width_64 *
-                      runtime->descriptor->output_height_60 * 4));
+                      runtime->descriptor->output_height_60 * sizeof(unsigned int)));
+    const DWORD plane_bytes = runtime->descriptor->output_width_64 *
+                              runtime->descriptor->output_height_60 * sizeof(unsigned int);
+    runtime->decoder_temporary_plane_b_65c =
+        static_cast<unsigned int *>(calloc(1, plane_bytes));
   }
 
   const MediaBlockFramePrefix *frame = reinterpret_cast<const MediaBlockFramePrefix *>(compressed);
@@ -6043,25 +6044,26 @@ int __fastcall decode_mad_frame(MediaRuntime *runtime,
 
     const int short_code_count = 94;
     const int extended_code_count = 128;
+    int index;
     int r;
     for (r = 0; r < short_code_count; ++r) {
       const int length = static_cast<int>(
           movie_media_decoder_static_storage.codebook_records[r].word_before_cursor);
       const uint32_t code =
           movie_media_decoder_static_storage.codebook_records[r].word_at_cursor;
-      int selector = static_cast<int>(
+      const int selector = static_cast<int>(
           movie_media_decoder_static_storage.codebook_records[r].selector_word_at_plus8);
       if ((selector & 0xfc00) != 0) {
-        selector >>= 7;
+        index = selector >> 7;
         const int count = 1 << (9 - length);
         const uint32_t value = (((code & 0xfc00) | (code << 16)) << 6) | length;
-        for (int j = 0; j < count; ++j) primary[selector + j] = value;
+        for (int j = 0; j < count; ++j) primary[index + j] = value;
       } else {
-        selector >>= 2;
+        index = selector >> 2;
         const int count = 1 << (0x0e - length);
         const uint32_t value =
             (((code & 0xfc00) | (code << 16)) << 6) | (length - 6);
-        for (int j = 0; j < count; ++j) secondary_b[selector + j] = value;
+        for (int j = 0; j < count; ++j) secondary_b[index + j] = value;
       }
     }
     for (r = 0; r < extended_code_count; ++r) {
@@ -6072,15 +6074,17 @@ int __fastcall decode_mad_frame(MediaRuntime *runtime,
       const int selector = static_cast<int>(
           movie_media_decoder_static_storage.codebook_records[short_code_count + r].selector_word_at_plus8);
       if ((selector & 0x8000) == 0) {
+        index = selector >> 7;
         const int count = 1 << (0x11 - length);
         const uint32_t value =
             (((code & 0xfc00) | (code << 16)) << 6) | (length - 9);
-        for (int j = 0; j < count; ++j) secondary_a[(selector >> 7) + j] = value;
+        for (int j = 0; j < count; ++j) secondary_a[index + j] = value;
       } else {
+        index = selector >> 10;
         const int count = 1 << (0x0e - length);
         const uint32_t value =
             (((code & 0xfc00) | (code << 16)) << 6) | (length - 6);
-        for (int j = 0; j < count; ++j) secondary_b[(selector >> 10) + j] = value;
+        for (int j = 0; j < count; ++j) secondary_b[index + j] = value;
       }
     }
 
@@ -6118,11 +6122,12 @@ int __fastcall decode_mad_frame(MediaRuntime *runtime,
       ? runtime->decoder_temporary_plane_b_65c
       : runtime->decoder_temporary_plane_a_658;
   for (DWORD y = 0; y < runtime->descriptor->output_height_60; y += 16) {
-    for (DWORD x = 0; x < runtime->descriptor->output_width_64; x += 16) {
-      const DWORD width = runtime->descriptor->output_width_64;
-      const DWORD half = (width * y + x) >> 1;
+    const MediaDescriptor *desc = runtime->descriptor;
+    for (DWORD x = 0; x < desc->output_width_64; x += 16) {
+      const DWORD half = (desc->output_width_64 * y + x) >> 1;
       sub_5d2e70(reinterpret_cast<BYTE *>(runtime->decoder_coefficient_plane_654 + half),
-                 reinterpret_cast<BYTE *>(row_plane + half), width);
+                 reinterpret_cast<BYTE *>(row_plane + half), desc->output_width_64);
+      desc = runtime->descriptor;
     }
   }
 
