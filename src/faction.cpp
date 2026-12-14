@@ -8152,8 +8152,7 @@ if (dialogue_flags & 0x2C) {
         if (dialogue_flags & 0x10) {
             net_set_treaty(faction_id, faction_id_with, 0x400, 1, 1);
         }
-        const int owner = Bases[communicate_territory_base_id].faction_id_current;
-        if (owner != faction_id &&
+        if (Bases[communicate_territory_base_id].faction_id_current != faction_id &&
             !(Bases[communicate_territory_base_id].visibility & (1 << faction_id))) {
             spot_base(communicate_territory_base_id, faction_id);
             draw_tile(Bases[communicate_territory_base_id].x,
@@ -8251,16 +8250,17 @@ if (!DiploScratchF7E8 || !wants_to_speak(faction_id, faction_id_with)) {
 }
 if (PlayersData[DiploScratchF7E8].mil_strength_1 >=
         PlayersData[faction_id_with].mil_strength_1 * 2 &&
-    PlayersData[faction_id_with].energy_reserves >= 10) {
-communicate_plea_reserves = PlayersData[faction_id_with].energy_reserves;
-communicate_stack_c = communicate_round_down_multiple(communicate_plea_reserves / 2, 25);
-if (communicate_stack_c < 25) {
-    communicate_stack_c = communicate_plea_reserves;
+    (communicate_plea_reserves = PlayersData[faction_id_with].energy_reserves) >= 10) {
+int payment = communicate_round_down_multiple(communicate_plea_reserves / 2, 25);
+if (payment < 25) {
+    payment = communicate_plea_reserves;
     if (communicate_plea_reserves >= 25) {
-        communicate_stack_c = 25;
+        payment = 25;
     }
 }
-parse_num(0, communicate_stack_c);
+// WORKAROUND(volatile): The image reloads the payment from [ebp+0xc]
+// at 0x550F3A and uses EBX for zero through the dialogue setup.
+parse_num(0, static_cast<const volatile int&>(payment));
 parse_says(0, get_title(DiploScratchF7E8), -1, -1);
 parse_says(1, get_name(DiploScratchF7E8), -1, -1);
 parse_says(2, get_noun(DiploScratchF7E8), -1, -1);
@@ -8295,7 +8295,7 @@ if (communicate_stack_14 >= 0) {
     net_tech(faction_id, communicate_stack_14, faction_id_with, 0);
     DiploScratchF800 = -1;
 }
-net_energy(faction_id_with, -communicate_stack_c, faction_id, communicate_stack_c, 1);
+net_energy(faction_id_with, -payment, faction_id, payment, 1);
 communicate_stack_14 = 1;
 diplo_unlock();
 DiploScratchFA8C = DiploScratchF7E8;
@@ -9928,8 +9928,9 @@ if (has_treaty(faction_id_with, faction_id, 0x10) && wants_to_speak(faction_id, 
             && !DiploScratchFA24) {
             goto communicate_late_score_declined;
         }
-        if (DiploScratchF800 >= 0 &&
-            DiploScratchFA98 >= tech_val(DiploScratchF800, faction_id_with, 1) / 2 &&
+        const int pending = DiploScratchF800;
+        if (pending >= 0 &&
+            DiploScratchFA98 >= tech_val(pending, faction_id_with, 1) / 2 &&
             !DiploScratchFA24 && !DiploScratchFA70 &&
             !(GameDataStateStorage.fields_.game_rules_ & 0x2000000)) {
             for (;;) {
