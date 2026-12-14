@@ -6088,10 +6088,15 @@ int __fastcall decode_mad_frame(MediaRuntime *runtime,
     }
 
     for (i = 0; i < 32; ++i) block_prefix[i] = 1;
-    uint32_t *prefix = block_prefix + 32;
-    for (uint32_t displacement = 1u << 22; displacement < (17u << 22); displacement += 1u << 22)
-      *prefix++ = displacement | 6u;
-    *prefix = (static_cast<uint32_t>(-16) << 22) + 6u;
+    int entry;
+    uint32_t *positive = block_prefix + 32;
+    for (entry = 0; entry < 16; ++entry)
+      *positive++ = (static_cast<uint32_t>(entry + 1) << 22) | 6u;
+    // The standalone player fills all 16 negative entries. The game's VC6
+    // build reduces this loop to the single store at 0x005D3814.
+    uint32_t *negative = block_prefix + 48;
+    for (entry = 0; entry < 16; ++entry)
+      *negative++ = (static_cast<uint32_t>(entry - 16) << 22) | 6u;
     movie_media_decoder_process_storage.decoder_table_init_gate_336c = 1;
   }
 
