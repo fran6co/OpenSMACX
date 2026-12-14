@@ -4411,18 +4411,16 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
         }
     }
     const int cursor = ConsoleGlobal.cursor_history_index_;
-    if ((a7 == ConsoleGlobal.cursor_history_x_[cursor] &&
-        a8 == ConsoleGlobal.cursor_history_y_[cursor]) != 0) {
-        // Named index as above (0x464CFB, 0x464D07); a7/a8 first gives the image's load order.
+    if ((ConsoleGlobal.cursor_history_x_[cursor] == a7 &&
+        ConsoleGlobal.cursor_history_y_[cursor] == a8) != 0) {
         for (iVar5 = 0; iVar5 < 4; iVar5++) {
             MapCornerCopy[iVar5] = MapCornerScratch[iVar5];
         }
     }
-    // Order against the image: it computes and stores a9 first (0x464D23-0x464D42).
-    // Writing a10 first gives the image's register tie for the two webs passed to
-    // the draw calls below (a9 in esi, a10 in edi, e.g. 0x465E1D); fe 1087 -> 1002.
+    // 0x464D23..0x464D42 doubles the width before subtracting it
+    // and stores X first, as in the earlier coordinate update.
+    a9 = a9 - (local_78 << 1);
     a10 = a10 - (local_44 + local_78);
-    a9 = a9 - local_78 * 2;
     // 0x464D45: the positive-scale block is the fall-through.
     if (MapWinCaptionScale > 0) {
         Sprite::set_global_scale(MapWinCaptionScale, MapWinCaptionDivisor);
@@ -4449,7 +4447,8 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     if (local_30 != 0 && local_18 == 0 && local_70 == 0) {
         a5 = 0;  // the image's dead-slot mask
         for (int k = 0; k < 4; k++) {
-            int nx = wrap_map_x(RiverStepX[k] + a7);
+            const int dx = RiverStepX[k];
+            int nx = wrap_map_x(dx + a7);
             const int ny = RiverStepY[k] + a8;
             if (ny >= 0 && ny < MapLatitudeBounds && nx >= 0 &&
                 nx < MapLongitudeBounds) {
@@ -5274,37 +5273,37 @@ void MapWin::gen_overlays(int x, int y) {
         int color = 0xFF;
         switch (PlayersData[faction].goals[goal_index].type) {
         case 0:
-// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62559 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62560 0x004688E0
             strcat(StringTemp, "a");
             color = 0xF9;
             break;
         case 2:
-// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62561 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62562 0x004688E0
             strcat(StringTemp, "d");
             color = 0xFB;
             break;
         case 9:
-// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62563 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62564 0x004688E0
             strcat(StringTemp, "f");
             color = 0xFA;
             break;
         case 8:
-// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62565 0x004688E0
+// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62566 0x004688E0
             strcat(StringTemp, "c");
             color = 0xFE;
             break;
         case 6:
-// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62567 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62568 0x004688E0
             strcat(StringTemp, "n");
             color = 0xFC;
             break;
         case 41:
-// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62569 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62570 0x004688E0
             strcat(StringTemp, "^");
             color = 0xFF;
             break;
         case 3:
-// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62571 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62572 0x004688E0
             strcat(StringTemp, "s");
             color = 0xFD;
             break;
@@ -6087,11 +6086,11 @@ static inline int click_probe(int x) {
 // that the complete owner body below remains partial; retain the detailed seed
 // observations and their obligations as history.
 // TRIED: GENUINELY PARTIAL - literal register-machine transliteration (same technique as 0x00547C10/0x00448D90: raw EBP(n)-mapped buffer standing in for the Popup/Scroll/2xFlatButton ensemble, original_method<> calls for their lifecycle, goto per basic block) but covers roughly the first ~1/4 of the function only (asm 0x0046D5D0-0x0046DD86 of a 0x46D5D0-0x46EB38+ span: the SEH-free prologue, the AlphaMenu/InfoWin/StatusWin/TutWin reset calls, the editor-mode/key-state checks, Console::edit_lock gate, pixel_to_tile click resolution, the world-climate redraw dispatch, and the NetDaemon base-lock + Dialogs base-picker + port_to_port confirmation flow, each with its own full Popup-cleanup early-exit). Every remaining branch (unit orders, right-click menu, build/terraform dispatch, and the shared tail at 0x46EB38) is UNWRITTEN - the two forward labels it would reach (LAB_0046eac4, LAB_0046eb38) are stubbed empty and the function returns there instead. Left this way rather than guessing the remaining ~3/4: every call/branch actually present above is a faithful, push-order- verified transcription, not invented filler. 1643 rebuilt bytes against 5528 scored original bytes.
-// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62913 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62914 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x0046D5D0
-// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62932 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62933 0x0046D5D0
 void MapWin::click(int pixel_x, int pixel_y, int button) {
     Popup popup;
     if (ignore_next_click_ != 0) {
