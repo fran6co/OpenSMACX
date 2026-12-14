@@ -9266,8 +9266,9 @@ communicate_tech_give:
         }
         if (communicate_stack_c >= 14) {
             net_tech(faction_id_with, DiploScratchFA1C, faction_id, 1);
-            communicate_stack_c = 6;
+            goto communicate_give_extra_tech;
         } else if (communicate_stack_c == 12) {
+communicate_give_extra_tech:
             communicate_stack_c = 6;
         } else if ((DiploScratchFA50 || DiploScratchFAA0) && DiploScratchFA60 &&
                    DiploScratchFA18 >= 0) {
@@ -9282,7 +9283,7 @@ communicate_tech_give:
                 communicate_stack_c = 6;
                 clear();
                 says("DEMANDTECH");
-                say_num(6);
+                say_num(communicate_stack_c);
                 communicate_tech_result = X_pops(StringTemp, 0x100000,
                     FactionDiplomacyPortraits[faction_id_with], pop_wait);
                 if (communicate_tech_result <= 1) {
