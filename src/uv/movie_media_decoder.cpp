@@ -6002,16 +6002,10 @@ void __fastcall sub_5d2e70(BYTE *coefficient_block,
 #undef MOVIE_BITS_CONSUME
 #undef MOVIE_BITS_REFILL
 
-static inline unsigned int *mad_reference_plane(const MediaRuntime *runtime,
-                                                int record_kind) {
-  return record_kind == 7 ? runtime->decoder_temporary_plane_b_65c
-                          : runtime->decoder_temporary_plane_a_658;
-}
-
 // Earlier recovery replaced the mapped 005D35B0 sentinel in movie_media.cpp.
 // Its argument roles come from the native call-site stack/register flow; the
 // current provisional integer-pointer signature is not carried forward.
-// ORIGINAL: 0x005D35B0 sub_5d35b0 0x005D35B0-0x005D3980
+// ORIGINAL: 0x005D35B0 sub_5d35b0 0x005D35B0-0x005D3980 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["recovery/tasks/movie-decoder-owner-oct5.json", "pinned caller/body and shared-storage review; fresh VC6 public symbol", "Native caller supplies runtime in ECX, compressed packet in EDX, then destination, pitch, and record kind on stack; do not preserve provisional integer-pointer casts or emitted mangling as ABI evidence."], "reason": "Faithful semantic media decoder owner recovery with normalized custom-register helper interfaces. Original identities, spans and historical findings retained; no matching, runtime or game acceptance granted."}
 // symbol    ?decode_mad_frame@@YIHPAUMediaRuntime@@PBEPAEKH@Z
 // TRIED: __fastcall(param_1,param_2) + 3 stack args (IDA's 3-arg __stdcall guess missed the two register params); the imul/shl/shr/adc fixed-point-multiply idiom is written as `__int64` products (VC6 keyword, not the forbidden `long long`) rather than replicating the exact carry sequence. MISMATCH #7, not chased.
@@ -6127,16 +6121,20 @@ int __fastcall decode_mad_frame(MediaRuntime *runtime,
         scale_source[k]);
   }
 
-  unsigned int *source = mad_reference_plane(runtime, record_kind);
-  unsigned int *const row_plane = mad_reference_plane(runtime, record_kind);
+  unsigned int *source = record_kind == 7
+      ? runtime->decoder_temporary_plane_b_65c
+      : runtime->decoder_temporary_plane_a_658;
+  unsigned int *const row_plane = record_kind != 7
+      ? runtime->decoder_temporary_plane_a_658
+      : runtime->decoder_temporary_plane_b_65c;
   BYTE *destination = output;
   for (DWORD y = 0; y < runtime->descriptor->output_height_60; y += 16) {
-    const MediaDescriptor *desc = runtime->descriptor;
-    for (DWORD x = 0; x < desc->output_width_64; x += 16) {
-      const DWORD half = (desc->output_width_64 * y + x) >> 1;
+    DWORD width = runtime->descriptor->output_width_64;
+    for (DWORD x = 0; x < width; x += 16) {
+      const DWORD half = (width * y + x) >> 1;
       sub_5d2e70(reinterpret_cast<BYTE *>(runtime->decoder_coefficient_plane_654 + half),
-                 reinterpret_cast<BYTE *>(row_plane + half), desc->output_width_64);
-      desc = runtime->descriptor;
+                 reinterpret_cast<BYTE *>(row_plane + half), width);
+      width = runtime->descriptor->output_width_64;
     }
   }
 
