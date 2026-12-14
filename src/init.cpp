@@ -2739,7 +2739,7 @@ static inline void copy_leader_gender(char *destination, BOOL is_female) {
     }
 }
 
-// ORIGINAL: 0x00589D30 ?config_game@@YAHH@Z 0x00589D30-0x0058C29D;0x0066028A-0x006605A5
+// ORIGINAL: 0x00589D30 ?config_game@@YAHH@Z 0x00589D30-0x0058C29D;0x0066028A-0x006605A5 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["historical seed:src/unrecovered/00589d30.cpp; existing original identity and useful lessons preserved", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:589D30..58C29D and66028A..6605A5", "pinned:5898A0..589A24 typed cdecl(int) preview callback; ListBox dispatch retains current declaration", "source:BasePop +A44 value setter,+3100 input poll state; Popup picture/dialog/font and PickWin owned ListBox", "pinned:58A9BA passes zero-filled945834 initial string, allocation extent remains unknown", "source:recovery/tests/test_config_game_actual_source.py actual installed body, bounded API fixture and six compile-success runtime damage controls", "source:589870 initializer and589890 teardown identities now bind to the generated ConfigFactionPreview lifetime in this owner"], "reason": "Complete new-game rules, faction selection, custom naming, PBEM/network and world/setup flow with genuine Popup/SetupWin automatic local lifetimes and a source-owned shared preview. Original undefined and unchecked paths and historical main/cleanup spans remain restoration obligations; no byte or runtime acceptance is granted."}
 // TRIED: mismatch #0 - only the entry (a1&1 defaults shortcut) and the first two do_menu() results (0=default_rules toggle, 1=difficulty rules-flag encode) are transcribed from the 2618-instruction original; the disassembly shows several more do_menu() results driving a PickWin faction picker, Wave/Sound playback, EditGroup name entry and a time_controls_dialog that are NOT modelled - this body loops back to do_menu() for any other result rather than fabricating their bit-flag encodings.
 // WORKAROUND(inline): config_game_site_pad is an empty inline call site, not
@@ -3327,9 +3327,9 @@ parse_factions:
                             read_faction(&Players[i], 0);
                             load_faction_art(i);
                         }
-                    // WORKAROUND(volatile): the image spills the second pick at
-                    // 0x58B5A8 and compares its stack slot at 0x58B5BE.
-                    } else if (static_cast<volatile int &>(special_b) == i) {
+                        continue;
+                    }
+                    if (special_b == i) {
                         if (text_open(AlphaxFileID, "NEWFACTIONS")) goto select_faction;
                         text_get();
                         for (int skip = 0; skip < 6; ++skip) text_get();
@@ -3339,41 +3339,41 @@ parse_factions:
                             read_faction(&Players[i], 0);
                             load_faction_art(i);
                         }
-                    } else {
-                        int row;    // ebx
-                        do {
-                            int residue;
-                            do {
-                                residue = rand() % faction_count;
-                            } while (residue == 12 || residue == 13);
-                            switch (residue / 7) {
-                        case 0:
-                                if (text_open(AlphaxFileID, "FACTIONS")) goto select_faction;
-                                break;
-                        case 1:
-                                if (text_open(AlphaxFileID, "NEWFACTIONS")) goto select_faction;
-                                break;
-                        case 2:
-                                if (text_open(AlphaxFileID, "CUSTOMFACTIONS")) goto select_faction;
-                                break;
-                            }
-                            row = residue % 7;
-                            text_get();
-                            for (int skip = 0; skip < row; ++skip) text_get();
-                            strcpy(Players[i].filename, text_item());
-                            strcpy(Players[i].search_key, Players[i].filename);
-                            for (int other = 1; other < 8; ++other) {
-                                if (i != other && !strcmp(Players[i].filename, Players[other].filename)) {
-                                    row = -1;
-                                    other = 8;
-                                }
-                            }
-                            if (row + 1 && i) {
-                                read_faction(&Players[i], 0);
-                                load_faction_art(i);
-                            }
-                        } while (row == -1);
+                        continue;
                     }
+                    int row;    // ebx
+                    do {
+                        int residue;
+                        do {
+                            residue = rand() % faction_count;
+                        } while (residue == 12 || residue == 13);
+                        switch (residue / 7) {
+                    case 0:
+                            if (text_open(AlphaxFileID, "FACTIONS")) goto select_faction;
+                            break;
+                    case 1:
+                            if (text_open(AlphaxFileID, "NEWFACTIONS")) goto select_faction;
+                            break;
+                    case 2:
+                            if (text_open(AlphaxFileID, "CUSTOMFACTIONS")) goto select_faction;
+                            break;
+                        }
+                        row = residue % 7;
+                        text_get();
+                        for (int skip = 0; skip < row; ++skip) text_get();
+                        strcpy(Players[i].filename, text_item());
+                        strcpy(Players[i].search_key, Players[i].filename);
+                        for (int other = 1; other < 8; ++other) {
+                            if (i != other && !strcmp(Players[i].filename, Players[other].filename)) {
+                                row = -1;
+                                other = 8;
+                            }
+                        }
+                        if (row + 1 && i) {
+                            read_faction(&Players[i], 0);
+                            load_faction_art(i);
+                        }
+                    } while (row == -1);
                 }
             }
         }
@@ -3479,26 +3479,26 @@ static inline int custom_planet_budget_probe(int x) {
 // custom_planet's 20 unpooled $SG literals (the menu keys, picture names and
 // moon pictures), read from its pushed operands: 0x0068F754..0x0068F821 in
 // source order, each use its own copy.
-// RECOVERY_LITERAL: v1 0x0068F754 0x0068F75A $SG65477 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F75C 0x0068F767 $SG65484 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F768 0x0068F76D $SG65491 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F770 0x0068F77E $SG65493 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F780 0x0068F78A $SG65494 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F78C 0x0068F79A $SG65495 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F79C 0x0068F7A6 $SG65496 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7A8 0x0068F7B6 $SG65497 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7B8 0x0068F7C2 $SG65498 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7C4 0x0068F7CA $SG65499 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7CC 0x0068F7D2 $SG65501 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7D4 0x0068F7DF $SG65503 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7E0 0x0068F7E7 $SG65510 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7E8 0x0068F7F3 $SG65512 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7F4 0x0068F7F9 $SG65519 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7FC 0x0068F801 $SG65526 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F804 0x0068F80A $SG65528 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F80C 0x0068F812 $SG65530 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F814 0x0068F81B $SG65532 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F81C 0x0068F821 $SG65534 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F754 0x0068F75A $SG65474 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F75C 0x0068F767 $SG65481 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F768 0x0068F76D $SG65488 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F770 0x0068F77E $SG65490 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F780 0x0068F78A $SG65491 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F78C 0x0068F79A $SG65492 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F79C 0x0068F7A6 $SG65493 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7A8 0x0068F7B6 $SG65494 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7B8 0x0068F7C2 $SG65495 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7C4 0x0068F7CA $SG65496 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7CC 0x0068F7D2 $SG65498 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7D4 0x0068F7DF $SG65500 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7E0 0x0068F7E7 $SG65507 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7E8 0x0068F7F3 $SG65509 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7F4 0x0068F7F9 $SG65516 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7FC 0x0068F801 $SG65523 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F804 0x0068F80A $SG65525 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F80C 0x0068F812 $SG65527 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F814 0x0068F81B $SG65529 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F81C 0x0068F821 $SG65531 0x0058C2A0
 // ORIGINAL: 0x0058C2A0 ?custom_planet@@YAHHH@Z 0x0058C2A0-0x0058CE9C;0x006605A5-0x006607D7 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:newgame-menu-owner", "historical seed:src/unrecovered/0058c2a0.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:complete mapped native control flow", "source:existing SetupWin/Popup/Buffer/NetDaemon owner declarations; provisional bounded945820 and9B2074 objects, not raw image aliases"], "reason": "Source-owned new-game/menu family preserving complete original identity, auxiliary spans and historical seed findings; existing genuine object lifetimes and typed member owners. Unfinished bodies remain explicit, not implementation coverage."}
 // TRIED: exact 12-case image/message switch (jump table at 0x58ce9c) transcribed as a representative subset, not all 12 cases; Popup/SetupWin/Buffer[3] RAII locals reproduce the close cascade shape but not every StringStruct/list-walk detail.
@@ -3830,9 +3830,9 @@ static inline void map_menu_budget_probe(int x) {
 // map_menu's string operands, each read from the image's push operand at
 // 0x0058D710 ("MAPMENU"), 0x0058D840 ("maps\\xplanet.mp") and 0x0058D847
 // ("maps\\xplanetx.mp") and checked against the literal text in the body.
-// RECOVERY_LITERAL: v1 0x0068F8A0 0x0068F8A8 $SG65635 0x0058D6B0
-// RECOVERY_LITERAL: v1 0x0068F8A8 0x0068F8B8 $SG65653 0x0058D6B0
-// RECOVERY_LITERAL: v1 0x0068F8B8 0x0068F8C9 $SG65656 0x0058D6B0
+// RECOVERY_LITERAL: v1 0x0068F8A0 0x0068F8A8 $SG65632 0x0058D6B0
+// RECOVERY_LITERAL: v1 0x0068F8A8 0x0068F8B8 $SG65650 0x0058D6B0
+// RECOVERY_LITERAL: v1 0x0068F8B8 0x0068F8C9 $SG65653 0x0058D6B0
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0058D6B0 0x0058DB18 0x0058DB2C 0x0058D778
 // ORIGINAL: 0x0058D6B0 ?map_menu@@YAHH@Z 0x0058D6B0-0x0058DB17;0x00660989-0x00660A96 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:newgame-menu-owner", "historical seed:src/unrecovered/0058d6b0.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:complete mapped native control flow", "source:existing SetupWin/Popup/Buffer/NetDaemon owner declarations; provisional bounded945820 and9B2074 objects, not raw image aliases"], "reason": "Source-owned new-game/menu family preserving complete original identity, auxiliary spans and historical seed findings; existing genuine object lifetimes and typed member owners. Unfinished bodies remain explicit, not implementation coverage."}
@@ -4079,20 +4079,20 @@ do_cleanup:
 // top_menu's string operands, each read from the image's push operand and
 // checked against the literal text in the body; the repeated file names are
 // separate unpooled copies at distinct addresses.
-// RECOVERY_LITERAL: v1 0x0068F8F4 0x0068F908 $SG65742 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F908 0x0068F916 $SG65746 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F918 0x0068F926 $SG65747 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F928 0x0068F935 $SG65749 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F938 0x0068F945 $SG65750 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F948 0x0068F956 $SG65755 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F958 0x0068F966 $SG65756 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F968 0x0068F975 $SG65758 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F978 0x0068F985 $SG65759 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F988 0x0068F990 $SG65760 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F990 0x0068F998 $SG65761 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F998 0x0068F9A5 $SG65786 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F9A8 0x0068F9AE $SG65804 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F9B0 0x0068F9B9 $SG65805 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F8F4 0x0068F908 $SG65739 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F908 0x0068F916 $SG65743 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F918 0x0068F926 $SG65744 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F928 0x0068F935 $SG65746 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F938 0x0068F945 $SG65747 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F948 0x0068F956 $SG65752 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F958 0x0068F966 $SG65753 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F968 0x0068F975 $SG65755 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F978 0x0068F985 $SG65756 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F988 0x0068F990 $SG65757 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F990 0x0068F998 $SG65758 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F998 0x0068F9A5 $SG65783 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F9A8 0x0068F9AE $SG65801 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F9B0 0x0068F9B9 $SG65802 0x0058E360
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0058E360 0x0058EE34 0x0058EE4C 0x0058E758
 
 // ORIGINAL: 0x0058E360 ?top_menu@@YAHH@Z 0x0058E360-0x0058EE31;0x00660A96-0x00660BD7 BYTE_EXACT
@@ -4706,42 +4706,42 @@ char * __cdecl sub_58f4f0(char *output, int faction_id, int plurality, int gende
         gender = GenderDefault;
     }
     buffer[0] = 0;
-// RECOVERY_LITERAL: v1 0x0068FA70 0x0068FA73 $SG65894 0x0058F4F0
+// RECOVERY_LITERAL: v1 0x0068FA70 0x0068FA73 $SG65891 0x0058F4F0
     strcat(buffer, "$<");
     if (gender == 0) {
-// RECOVERY_LITERAL: v1 0x0068FA74 0x0068FA76 $SG65896 0x0058F4F0
+// RECOVERY_LITERAL: v1 0x0068FA74 0x0068FA76 $SG65893 0x0058F4F0
         strcat(buffer, "M");
     } else if (gender == 1) {
-// RECOVERY_LITERAL: v1 0x0068FA78 0x0068FA7A $SG65899 0x0058F4F0
+// RECOVERY_LITERAL: v1 0x0068FA78 0x0068FA7A $SG65896 0x0058F4F0
         strcat(buffer, "F");
     } else if (gender == 2) {
-// RECOVERY_LITERAL: v1 0x0068FA7C 0x0068FA7E $SG65902 0x0058F4F0
+// RECOVERY_LITERAL: v1 0x0068FA7C 0x0068FA7E $SG65899 0x0058F4F0
         strcat(buffer, "N");
     }
     if (plurality == 0) {
-// RECOVERY_LITERAL: v1 0x0068FA80 0x0068FA82 $SG65904 0x0058F4F0
+// RECOVERY_LITERAL: v1 0x0068FA80 0x0068FA82 $SG65901 0x0058F4F0
         strcat(buffer, "1");
     } else if (plurality == 1) {
-// RECOVERY_LITERAL: v1 0x0068FA84 0x0068FA86 $SG65907 0x0058F4F0
+// RECOVERY_LITERAL: v1 0x0068FA84 0x0068FA86 $SG65904 0x0058F4F0
         strcat(buffer, "2");
     }
-// RECOVERY_LITERAL: v1 0x0068FA88 0x0068FA8A $SG65908 0x0058F4F0
+// RECOVERY_LITERAL: v1 0x0068FA88 0x0068FA8A $SG65905 0x0058F4F0
     strcat(buffer, ":");
     strcat(buffer, Players[faction_id].adj_name_faction);
-// RECOVERY_LITERAL: v1 0x0068FA8C 0x0068FA8E $SG65909 0x0058F4F0
+// RECOVERY_LITERAL: v1 0x0068FA8C 0x0068FA8E $SG65906 0x0058F4F0
     strcat(buffer, ">");
     parse_string(buffer, parsed);
     return strcat(output, parsed);
 }
 
 
-// RECOVERY_LITERAL: v1 0x0068FAAC 0x0068FAAE $SG65934 0x0058F610
-// RECOVERY_LITERAL: v1 0x0068FAA0 0x0068FAA2 $SG65929 0x0058F610
-// RECOVERY_LITERAL: v1 0x0068FA98 0x0068FA9A $SG65923 0x0058F610
-// RECOVERY_LITERAL: v1 0x0068FA9C 0x0068FA9E $SG65926 0x0058F610
-// RECOVERY_LITERAL: v1 0x0068FA94 0x0068FA96 $SG65920 0x0058F610
-// RECOVERY_LITERAL: v1 0x0068FAA8 0x0068FAAA $SG65933 0x0058F610
-// RECOVERY_LITERAL: v1 0x0068FA90 0x0068FA93 $SG65918 0x0058F610
+// RECOVERY_LITERAL: v1 0x0068FAAC 0x0068FAAE $SG65931 0x0058F610
+// RECOVERY_LITERAL: v1 0x0068FAA0 0x0068FAA2 $SG65926 0x0058F610
+// RECOVERY_LITERAL: v1 0x0068FA98 0x0068FA9A $SG65920 0x0058F610
+// RECOVERY_LITERAL: v1 0x0068FA9C 0x0068FA9E $SG65923 0x0058F610
+// RECOVERY_LITERAL: v1 0x0068FA94 0x0068FA96 $SG65917 0x0058F610
+// RECOVERY_LITERAL: v1 0x0068FAA8 0x0068FAAA $SG65930 0x0058F610
+// RECOVERY_LITERAL: v1 0x0068FA90 0x0068FA93 $SG65915 0x0058F610
 // ORIGINAL: 0x0058F610 ?say_special@@YAXPADPADH@Z 0x0058F610-0x0058F6F6 BYTE_EXACT
 // LEVER: the eight fixed-address bindings are .rdata STRING LITERALS, read
 //         out of the image with image_data.py and spelled as the text, the
@@ -4846,32 +4846,32 @@ void __cdecl say_fac_special(char *output, char *text, int faction_id) {
     int gender = Players[faction_id].noun_gender;
 
     buffer[0] = 0;
-// RECOVERY_LITERAL: v1 0x0068FAB0 0x0068FAB3 $SG65944 0x0058F700
+// RECOVERY_LITERAL: v1 0x0068FAB0 0x0068FAB3 $SG65941 0x0058F700
     strcat(buffer, "$<");
 
     if (gender == 0) {
-// RECOVERY_LITERAL: v1 0x0068FAB4 0x0068FAB6 $SG65946 0x0058F700
+// RECOVERY_LITERAL: v1 0x0068FAB4 0x0068FAB6 $SG65943 0x0058F700
         strcat(buffer, "M");
     } else if (gender == 1) {
-// RECOVERY_LITERAL: v1 0x0068FAB8 0x0068FABA $SG65949 0x0058F700
+// RECOVERY_LITERAL: v1 0x0068FAB8 0x0068FABA $SG65946 0x0058F700
         strcat(buffer, "F");
     } else if (gender == 2) {
-// RECOVERY_LITERAL: v1 0x0068FABC 0x0068FABE $SG65952 0x0058F700
+// RECOVERY_LITERAL: v1 0x0068FABC 0x0068FABE $SG65949 0x0058F700
         strcat(buffer, "N");
     }
 
     if (plurality == 0) {
-// RECOVERY_LITERAL: v1 0x0068FAC0 0x0068FAC2 $SG65954 0x0058F700
+// RECOVERY_LITERAL: v1 0x0068FAC0 0x0068FAC2 $SG65951 0x0058F700
         strcat(buffer, "1");
     } else if (plurality == 1) {
-// RECOVERY_LITERAL: v1 0x0068FAC4 0x0068FAC6 $SG65957 0x0058F700
+// RECOVERY_LITERAL: v1 0x0068FAC4 0x0068FAC6 $SG65954 0x0058F700
         strcat(buffer, "2");
     }
 
-// RECOVERY_LITERAL: v1 0x0068FAC8 0x0068FACA $SG65958 0x0058F700
+// RECOVERY_LITERAL: v1 0x0068FAC8 0x0068FACA $SG65955 0x0058F700
     strcat(buffer, ":");
     strcat(buffer, text);
-// RECOVERY_LITERAL: v1 0x0068FACC 0x0068FACE $SG65959 0x0058F700
+// RECOVERY_LITERAL: v1 0x0068FACC 0x0068FACE $SG65956 0x0058F700
     strcat(buffer, ">");
 
     parse_string(buffer, parsed);
@@ -4899,7 +4899,7 @@ char *__cdecl get_phrase(int faction_id, int phrase_id) {
         if (ok != 0) {
             parse_says(0, search_key, -1, -1);
             parse_says(1, filename, -1, -1);
-// RECOVERY_LITERAL: v1 0x0068FAD0 0x0068FADB $SG65969 0x0058F810
+// RECOVERY_LITERAL: v1 0x0068FAD0 0x0068FADB $SG65966 0x0058F810
             X_pop("PLAYERFILE", 0);
             return StringTable.get(0);
         }
@@ -4942,7 +4942,7 @@ char *__cdecl get_noun_phrase(int faction_id, int phrase_id) {
         && (text_open(filename, filename) != 0)) {
         parse_says(0, search_key, -1, -1);
         parse_says(1, filename, -1, -1);
-// RECOVERY_LITERAL: v1 0x0068FADC 0x0068FAE7 $SG65982 0x0058F8B0
+// RECOVERY_LITERAL: v1 0x0068FADC 0x0068FAE7 $SG65979 0x0058F8B0
         X_pop("PLAYERFILE", 0);
         return StringTable.get(0);
     }
