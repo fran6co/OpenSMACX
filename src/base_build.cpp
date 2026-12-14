@@ -908,14 +908,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     l_9c_L870 = GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c;
     if (l_9c_L870 && BaseCurrent->minerals_accumulated > Rules.retool_exemption
         && !(BaseCurrent->state & 8)) {
-        if (!l_64 && !l_3c && !l_40) {
-            if (l_30) {
-                if (l_28 > 1) {
-                    l_28 = 1;
-                }
-                goto L_4f9e89;
-            }
-        } else {
+        if (l_64 || l_3c || l_40 || l_30) {
             if (l_30 || l_64) {
                 if (l_28 > 1) {
                     l_28 = 1;
