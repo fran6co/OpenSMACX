@@ -551,27 +551,30 @@ L_5949b3:
         if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_ALIEN_ARTIFACT
             && !(Vehs[veh_id].flags & 0x20)) {
             if (NetDaemonNet.action_mode_ & 1) {
+                // WORKAROUND(volatile): 0x594A94 reloads the base ID for the artifact
+                // menu. Keeping that ID live into the probe checks adds reload blocks.
+                const int menu_base_id = static_cast<volatile int&>(base_id);
                 Vehs[veh_id].terraforming_turns = 0;
                 // 0x594AB7 reads the current base owner again after the order checks.
                 int base_owner;
-                if (base_id >= 0
-                    && (base_owner = Bases[base_id].faction_id_current) == faction) {
-                    parse_says(0, Bases[base_id].name_string, -1, -1);
+                if (menu_base_id >= 0
+                    && (base_owner = Bases[menu_base_id].faction_id_current) == faction) {
+                    parse_says(0, Bases[menu_base_id].name_string, -1, -1);
                     popup.start(PopupStartCaption, "ARTIFACT", -1, NULL, 0, NULL);
                     if (Buffer::get_pcx_dimensions("art_dis_sm.pcx", &width, &height) == 0
                         && popup.owned_picture().init("art_dis_sm.pcx", width, height) == 0)
                         popup.select_owned_picture();
-                    parse_num(0, Bases[base_id].minerals_accumulated);
+                    parse_num(0, Bases[menu_base_id].minerals_accumulated);
                     int cost;
-                    if (Bases[base_id].queue_production_id[0] < 0) {
+                    if (Bases[menu_base_id].queue_production_id[0] < 0) {
                         // 0x594B64 negates the queued ID before cost_factor.
-                        const int facility_id = -Bases[base_id].queue_production_id[0];
+                        const int facility_id = -Bases[menu_base_id].queue_production_id[0];
                         // WORKAROUND(type): faction comes from a byte. Masking it keeps the
                         // base in EBX and restores the mask reloads at 0x594C6A and 0x594CBF,
                         // but adds an AND before cost_factor.
                         cost = cost_factor(faction & 0xFF, 1, -1) * Facility[facility_id].cost;
                     } else
-                        cost = veh_cost(Bases[base_id].queue_production_id[0], base_id, NULL)
+                        cost = veh_cost(Bases[menu_base_id].queue_production_id[0], menu_base_id, NULL)
                              * cost_factor(faction, 1, -1);
                     parse_num(1, cost);
                     if (X_text_open(ScriptPopupFile, "ARTIFACTMENU") == 0) {
@@ -582,19 +585,19 @@ L_5949b3:
                         popup.dialogs().item(StringTemp, 0);
                         int rows = 1;
                         LPSTR text = text_get();
-                        if (has_fac(FAC_NETWORK_NODE, base_id, 0)
-                            && GameDataStateStorage.fields_.secret_project_.universal_translator() != base_id
-                            && !(Bases[base_id].state & BSTATE_ARTIFACT_ALREADY_LINKED)) {
+                        if (has_fac(FAC_NETWORK_NODE, menu_base_id, 0)
+                            && GameDataStateStorage.fields_.secret_project_.universal_translator() != menu_base_id
+                            && !(Bases[menu_base_id].state & BSTATE_ARTIFACT_ALREADY_LINKED)) {
                             artifact_link_item(popup, text, rows, faction_bit, veh_id);
                         }
                         text = text_get();
-                        if (GameDataStateStorage.fields_.secret_project_.universal_translator() == base_id) {
+                        if (GameDataStateStorage.fields_.secret_project_.universal_translator() == menu_base_id) {
                             artifact_link_item(popup, text, rows, faction_bit, veh_id);
                         }
                         text = text_get();
-                        if (Bases[base_id].queue_production_id[0] <= -70) {
+                        if (Bases[menu_base_id].queue_production_id[0] <= -70) {
                             StringTemp[0] = 0;
-                            int facility = Bases[base_id].queue_production_id[0];
+                            int facility = Bases[menu_base_id].queue_production_id[0];
                             facility = ABS(facility);
                             parse_say(1, Facility[facility].name, -1, -1);
                             parse_string(text, StringTemp);
@@ -604,11 +607,11 @@ L_5949b3:
                                 Vehs[veh_id].terraforming_turns = 2;
                         }
                         text = text_get();
-                        if (Bases[base_id].queue_production_id[0] >= 0
-                            && Bases[base_id].queue_production_id[0] >= 64
-                            && !(VehPrototypes[Bases[base_id].queue_production_id[0]].flags & 4)) {
+                        if (Bases[menu_base_id].queue_production_id[0] >= 0
+                            && Bases[menu_base_id].queue_production_id[0] >= 64
+                            && !(VehPrototypes[Bases[menu_base_id].queue_production_id[0]].flags & 4)) {
                             StringTemp[0] = 0;
-                            parse_says(2, VehPrototypes[Bases[base_id].queue_production_id[0]].veh_name, -1, -1);
+                            parse_says(2, VehPrototypes[Bases[menu_base_id].queue_production_id[0]].veh_name, -1, -1);
                             parse_string(text, StringTemp);
                             popup.dialogs().item(StringTemp, 2);
                             rows++;
