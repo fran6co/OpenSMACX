@@ -1260,8 +1260,8 @@ L_4f9e89:
         }
         goto L_4fc68f;
     case 3: {  // reconnaissance
-        l_48 = has_abil(l_14, 0x40000);
-        if (!l_28 && (l_e4 || !l_48)) {
+        const int has_trance = has_abil(l_14, ABL_TRANCE);
+        if (!l_28 && (l_e4 || !has_trance)) {
             int lim;
             if ((!l_64 && !l_c && (a_176c[l_14] || a_f6c[l_14])) || l_c == 2) {
                 tally = 1;
@@ -1284,7 +1284,7 @@ L_4f9e89:
             && (l_64 || (!l_30 && !l_40 && !l_3c))
             && l_e8 < (PlayersData[l_8].current_num_bases + 1) / ((l_64 == 0) + 1)) {
             w *= 16;
-        } else if (l_48 && !l_e4) {
+        } else if (has_trance && !l_e4) {
             w *= 32;
             if (BaseCurrent->eco_damage && l_c != 2) {
                 w /= 2;
