@@ -423,14 +423,9 @@ static inline BOOL veh_has_abil(int veh_id, int ability_id) {
 int __cdecl order_veh(int veh_id, int direction, int mode) {
     // Function-scope declaration (declsplit, search.py): 1450 -> 1446.
     int shift_down;
-    // One counter home ([ebp-0x2c], varset/imgmerge): the move cost and the worm
-    // attack retry count (slot map 49 -> 42).
+    // The image shares [ebp-0x2c] between the move cost, the retry count
+    // and the coastal artillery count (0x5987CB).
     int cost;
-    // WORKAROUND(decl): the artillery count is a name of its own. The image stores it in
-    // cost's home too (0x5987CB `mov [ebp-0x2c],ecx`), but as one name with cost the summed
-    // references put cost at -0x1C (sl2 r88: cost moves to its image home -0x2C, the count
-    // packs at -0x30; fe 1544 -> 1487, slot map 51 -> 43).
-    int arty_count;
     int x;
     int y;
     int v;
@@ -724,8 +719,11 @@ L_5949b3:
                 }
                 if (GameDataStateStorage.fields_.vehicle_current_count_ != group_count_at_entry)
                     goto L_599b2a;
-                if (target_veh >= 0)
-                    owner = Vehs[target_veh].faction_id;
+                // WORKAROUND(volatile): 0x595068 reloads the target from [ebp-0x20]
+                // after probe. Keeping it in ESI moves the 0x59512C checks past the spawn loop.
+                const int target_after_probe = static_cast<volatile int&>(target_veh);
+                if (target_after_probe >= 0)
+                    owner = Vehs[target_after_probe].faction_id;
             }
         }
 
@@ -1751,7 +1749,7 @@ L_597538:
                             } else if (dest_ocean
                                     && get_triad(veh_id) == TRIAD_SEA) {
                                 // 5987c5
-                                arty_count = 0;
+                                cost = 0;
                                 for (int i = 0; i < 25; i++) {
                                     x = wrap_map_x(dest_x + RadiusOffsetX[i]);
                                     y = dest_y + RadiusOffsetY[i];
@@ -1768,15 +1766,15 @@ L_597538:
                                                     && ((Vehs[veh_id].faction_id == Vehs[v].faction_id
                                                          && (Vehs[veh_id].flags & 0x440) != 0x440)
                                                         || (Vehs[veh_id].visibility & (1 << Vehs[v].faction_id)))) {
-                                                arty_count++;
+                                                cost++;
                                                 territory = Vehs[v].faction_id;
                                                 spot_stack(v, faction);
                                             }
                                         }
                                     }
                                 }
-                                if (arty_count) {
-                                    Vehs[veh_id].moves_expended += arty_count * Rules.move_rate_roads;
+                                if (cost) {
+                                    Vehs[veh_id].moves_expended += cost * Rules.move_rate_roads;
                                     if (faction == ConsoleGlobal.faction_id_) {
                                         parse_says(0, get_adjective(territory), -1, -1);
                                         NetMsgPrimary.pop("GIBRALTAR", 5000, 0, 0);
