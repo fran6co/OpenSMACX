@@ -6020,10 +6020,9 @@ int __fastcall decode_mad_frame(MediaRuntime *runtime,
     runtime->decoder_temporary_plane_a_658 = static_cast<unsigned int *>(
         calloc(1, runtime->descriptor->output_width_64 *
                       runtime->descriptor->output_height_60 * sizeof(unsigned int)));
-    const DWORD plane_bytes = runtime->descriptor->output_width_64 *
-                              runtime->descriptor->output_height_60 * sizeof(unsigned int);
-    runtime->decoder_temporary_plane_b_65c =
-        static_cast<unsigned int *>(calloc(1, plane_bytes));
+    const DWORD plane_stride = runtime->descriptor->output_width_64 * sizeof(unsigned int);
+    runtime->decoder_temporary_plane_b_65c = static_cast<unsigned int *>(
+        calloc(1, runtime->descriptor->output_height_60 * plane_stride));
   }
 
   const MediaBlockFramePrefix *frame = reinterpret_cast<const MediaBlockFramePrefix *>(compressed);
