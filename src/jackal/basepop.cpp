@@ -629,7 +629,7 @@ Purpose: Run the popup modally: size and position it, lay out its two caption
          rows (plus one row per item), hand control to the window's modal
          pump with the caller's completion callback, and report which row the
          user settled on.
-// ORIGINAL: 0x00602600 ?exec@BasePop@@QAEHHP6AHXZ@Z 0x00602600-0x006037F5;0x00662E02-0x00662E17 FILE
+// ORIGINAL: 0x00602600 ?exec@BasePop@@QAEHHP6AHXZ@Z 0x00602600-0x006037F5;0x00662E02-0x00662E17 FILE BYTE_EXACT
 // size      4618 bytes
 // prototype int (__thiscall ?exec@BasePop@@QAEHHP6AHXZ@Z)(BasePop* this, int, int (__cdecl *)())
 // callers   87   call targets   24
@@ -803,6 +803,11 @@ static inline void basepop_button_font(FlatButton *button, Font *font1,
     button->redraw();
 }
 
+static inline int init_popup_window(GraphicWin *window, int width, int height,
+                                    LPSTR caption, int style, Win *parent, BorderSizing *border) {
+    return window->GraphicWin::init(0, 0, width, height, caption, style, parent, 0, border);
+}
+
 #pragma intrinsic(memcpy)
 int BasePop::exec(int flags, int (__cdecl *callback)()) {
     // THE MAY-SHOW GATE. BasePop's own slot is `mov eax, 1 / ret`, so a plain
@@ -822,7 +827,7 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
     } answer = {0.0f};
 
     // The item count uses the Dialog virtual base at 0x602632. The image
-    // recomputes &dialogs_ for attach at 0x602BC7. VC6 still hoists it here.
+    // computes &dialogs_ for attach at 0x602BC7.
     if (dialogs_.Dialog::item_list_.num() == 0) {
         dialogs_.kind_ = -1;
     }
@@ -883,10 +888,9 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
             // this twelve-byte handoff at offsets 0, 4 and 8.
             BorderSizing sizing = {caption_height_, border_thickness_,
                                    bottom_border_thickness_};
-            result = GraphicWin::init(0, 0, popup_width_,
-                                      layout_height(), owned_text_,
-                                      style | 0x800, parent,
-                                      static_cast<Menu *>(0), &sizing);
+            char *const caption = owned_text_;
+            result = init_popup_window(this, popup_width_, layout_height(), caption,
+                                       style | 0x800, parent, &sizing);
             if (result != 0) {
                 return result;
             }
