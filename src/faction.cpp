@@ -9560,7 +9560,7 @@ communicate_late_contact_stack_done:
         DiploScratchFA60 = 0;
         PlayersData[faction_id].diplo_favors[faction_id_with]--;
     } else if (PlayersData[faction_id].ranking > PlayersData[faction_id_with].ranking &&
-               DiploScratchFA2C > PlayersData[faction_id].integrity_blemishes &&
+               DiploScratchFA2C > PlayersData[faction_id].integrity_blemishes + DiploScratchF7FC &&
                !DiploScratchFAA0 && !DiploScratchFA50 &&
                has_treaty(faction_id_with, faction_id, 0x10) &&
                !has_agenda(faction_id_with, faction_id, 8) &&
@@ -9933,7 +9933,7 @@ if (has_treaty(faction_id_with, faction_id, 0x10) && wants_to_speak(faction_id, 
         }
         if ((DiploScratchF800 < 0 || DiploScratchFA98 < 4) && !DiploScratchFA24 &&
             !DiploScratchFA70) {
-            communicate_truce_energy = DiploScratchFA98 * 25;
+            communicate_truce_energy = DiploScratchFA98 * 100;
             if (communicate_truce_energy >= PlayersData[faction_id_with].energy_reserves) {
                 communicate_truce_energy = PlayersData[faction_id_with].energy_reserves;
             }
