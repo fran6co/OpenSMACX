@@ -6020,9 +6020,9 @@ int __fastcall decode_mad_frame(MediaRuntime *runtime,
     runtime->decoder_temporary_plane_a_658 = static_cast<unsigned int *>(
         calloc(1, runtime->descriptor->output_width_64 *
                       runtime->descriptor->output_height_60 * sizeof(unsigned int)));
-    const DWORD plane_stride = runtime->descriptor->output_width_64 * sizeof(unsigned int);
     runtime->decoder_temporary_plane_b_65c = static_cast<unsigned int *>(
-        calloc(1, runtime->descriptor->output_height_60 * plane_stride));
+        calloc(1, runtime->descriptor->output_width_64 *
+                      runtime->descriptor->output_height_60 * sizeof(unsigned int)));
   }
 
   const MediaBlockFramePrefix *frame = reinterpret_cast<const MediaBlockFramePrefix *>(compressed);
@@ -6089,11 +6089,10 @@ int __fastcall decode_mad_frame(MediaRuntime *runtime,
 
     for (i = 0; i < 32; ++i) block_prefix[i] = 1;
     uint32_t *prefix = block_prefix + 32;
-    uint32_t step;
-    for (step = 0x400000; step < 0x4400000; step += 0x400000)
-      *prefix++ = step | 6;
+    for (uint32_t displacement = 1u << 22; displacement < (17u << 22); displacement += 1u << 22)
+      *prefix++ = displacement + 6u;
+    *prefix = (static_cast<uint32_t>(-16) << 22) + 6u;
     movie_media_decoder_process_storage.decoder_table_init_gate_336c = 1;
-    block_prefix[48] = 0xfc000006u;
   }
 
   const DWORD accumulator =
