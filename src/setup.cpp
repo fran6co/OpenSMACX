@@ -1734,13 +1734,13 @@ search:
             if (Players[faction].rule_flags & 0x100) {
                 if (Chassis[design.chassis_id].triad != 1) continue;
             } else if (Chassis[design.chassis_id].triad) continue;
-            failed = armor_val(prototype2, faction) * 8 - weap_val(prototype2, faction);
-            if (failed > best) { best = failed; defense = prototype2; }
+            int design_score = armor_val(prototype2, faction) * 8 - weap_val(prototype2, faction);
+            if (design_score > best) { best = design_score; defense = prototype2; }
             // 5B316D: weap_val is called before armor_val here.
-            failed = Chassis[design.chassis_id].speed + (weap_val(prototype2, faction) * 2 + armor_val(prototype2, faction)) * 2;
-            if (failed > attack_value) { attack_value = failed; scout = prototype2; }
-            failed = Chassis[design.chassis_id].speed * 4 - weap_val(prototype2, faction) - armor_val(prototype2, faction);
-            if (failed > nearest && Chassis[design.chassis_id].speed > 1) { nearest = failed; isolation = prototype2; }
+            design_score = Chassis[design.chassis_id].speed + (weap_val(prototype2, faction) * 2 + armor_val(prototype2, faction)) * 2;
+            if (design_score > attack_value) { attack_value = design_score; scout = prototype2; }
+            design_score = Chassis[design.chassis_id].speed * 4 - weap_val(prototype2, faction) - armor_val(prototype2, faction);
+            if (design_score > nearest && Chassis[design.chassis_id].speed > 1) { nearest = design_score; isolation = prototype2; }
         }
         // 5B3210/5B32DA: two full call setups per test, tail-merged.
         if (Players[faction].rule_flags & 0x100) vehicle2 = veh_init(0x15, faction, x, y);
