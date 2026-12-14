@@ -3997,7 +3997,8 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     // through the four quads and esi carries tri + k - 2.
     for (tri = 0; tri < 4; ++tri) {
         for (int k = 0; k < 4; ++k) {
-            edge_vertices[tri * 4 + k].x = CornerOffsetX[tri][(tri + k - 2) & 3] * local_78 + a9;
+            const int x_step = CornerOffsetX[tri][(tri + k - 2) & 3];
+            edge_vertices[tri * 4 + k].x = x_step * local_78 + a9;
             edge_vertices[tri * 4 + k].y = CornerOffsetY[tri][(tri + k - 2) & 3] * local_98 + a10;
             edge_uv[tri * 4 + k].x = EdgeMidUVs[tri * 4 + k].x;
             edge_uv[tri * 4 + k].y = EdgeMidUVs[tri * 4 + k].y;
@@ -5074,9 +5075,9 @@ LAB_00465605:;
         // 0x466543: a6 & 8 is kept ([ebp+8]) for the corner test below.
         local_a4 = a6 & 8;
         if (local_a4 != 0) {
-            g_TER1_WHITE_ORG_YEL_TILE_SPRITES
-                [local_90 + (MapTiles[MapLongitude * a8 + local_14].climate & 7) * 2]
-                    .draw(buffer, a9, a10);
+            const int climate = MapTiles[MapLongitude * a8 + local_14].climate & 7;
+            g_TER1_WHITE_ORG_YEL_TILE_SPRITES[local_90 + climate * 2].draw(
+                buffer, a9, a10);
         }
         if (local_20 == 0 && (a6 & 0x10) != 0) {
             // 0x4665BA: the rainfall bits are read before local_90 moves.
@@ -5122,8 +5123,9 @@ LAB_00465605:;
             window->set_font(&window->font_b_, 0, 0, 0);
             // WORKAROUND(decl): the climate and dimension reads keep the
             // width at -0x74. Counting both pairs of stores before merging
-            // puts text_rect at -0xa4 and local_b8 at -0xb4.
-            if (local_8c | local_98 | local_78) {
+            // puts text_rect at -0xa4 and local_b8 at -0xb4. The extra
+            // X reference breaks the X/Y tie so ESI holds X from 0x465A7D.
+            if ((local_8c | local_98 | local_78) && a9) {
                 text_rect.left = a9;
                 text_rect.top = a10;
             } else {
@@ -5270,37 +5272,37 @@ void MapWin::gen_overlays(int x, int y) {
         int color = 0xFF;
         switch (PlayersData[faction].goals[goal_index].type) {
         case 0:
-// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62554 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62556 0x004688E0
             strcat(StringTemp, "a");
             color = 0xF9;
             break;
         case 2:
-// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62556 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62558 0x004688E0
             strcat(StringTemp, "d");
             color = 0xFB;
             break;
         case 9:
-// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62558 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62560 0x004688E0
             strcat(StringTemp, "f");
             color = 0xFA;
             break;
         case 8:
-// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62560 0x004688E0
+// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62562 0x004688E0
             strcat(StringTemp, "c");
             color = 0xFE;
             break;
         case 6:
-// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62562 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62564 0x004688E0
             strcat(StringTemp, "n");
             color = 0xFC;
             break;
         case 41:
-// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62564 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62566 0x004688E0
             strcat(StringTemp, "^");
             color = 0xFF;
             break;
         case 3:
-// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62566 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62568 0x004688E0
             strcat(StringTemp, "s");
             color = 0xFD;
             break;
@@ -6083,11 +6085,11 @@ static inline int click_probe(int x) {
 // that the complete owner body below remains partial; retain the detailed seed
 // observations and their obligations as history.
 // TRIED: GENUINELY PARTIAL - literal register-machine transliteration (same technique as 0x00547C10/0x00448D90: raw EBP(n)-mapped buffer standing in for the Popup/Scroll/2xFlatButton ensemble, original_method<> calls for their lifecycle, goto per basic block) but covers roughly the first ~1/4 of the function only (asm 0x0046D5D0-0x0046DD86 of a 0x46D5D0-0x46EB38+ span: the SEH-free prologue, the AlphaMenu/InfoWin/StatusWin/TutWin reset calls, the editor-mode/key-state checks, Console::edit_lock gate, pixel_to_tile click resolution, the world-climate redraw dispatch, and the NetDaemon base-lock + Dialogs base-picker + port_to_port confirmation flow, each with its own full Popup-cleanup early-exit). Every remaining branch (unit orders, right-click menu, build/terraform dispatch, and the shared tail at 0x46EB38) is UNWRITTEN - the two forward labels it would reach (LAB_0046eac4, LAB_0046eb38) are stubbed empty and the function returns there instead. Left this way rather than guessing the remaining ~3/4: every call/branch actually present above is a faithful, push-order- verified transcription, not invented filler. 1643 rebuilt bytes against 5528 scored original bytes.
-// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62908 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62910 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x0046D5D0
-// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62927 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62929 0x0046D5D0
 void MapWin::click(int pixel_x, int pixel_y, int button) {
     Popup popup;
     if (ignore_next_click_ != 0) {
