@@ -6090,7 +6090,7 @@ int __fastcall decode_mad_frame(MediaRuntime *runtime,
     for (i = 0; i < 32; ++i) block_prefix[i] = 1;
     uint32_t *prefix = block_prefix + 32;
     for (uint32_t displacement = 1u << 22; displacement < (17u << 22); displacement += 1u << 22)
-      *prefix++ = displacement + 6u;
+      *prefix++ = displacement | 6u;
     *prefix = (static_cast<uint32_t>(-16) << 22) + 6u;
     movie_media_decoder_process_storage.decoder_table_init_gate_336c = 1;
   }
@@ -6119,7 +6119,7 @@ int __fastcall decode_mad_frame(MediaRuntime *runtime,
   unsigned int *row_plane = record_kind == 7
       ? runtime->decoder_temporary_plane_b_65c
       : runtime->decoder_temporary_plane_a_658;
-  unsigned int *source = row_plane;
+  BYTE *destination = output;
   for (DWORD y = 0; y < runtime->descriptor->output_height_60; y += 16) {
     const MediaDescriptor *desc = runtime->descriptor;
     for (DWORD x = 0; x < desc->output_width_64; x += 16) {
@@ -6130,17 +6130,12 @@ int __fastcall decode_mad_frame(MediaRuntime *runtime,
     }
   }
 
-  BYTE *destination = output;
-  if (runtime->descriptor->output_height_60 - 1 != 0) {
-    DWORD row = 0;
-    DWORD words = runtime->descriptor->output_width_64 >> 1;
-    do {
-      sub_5d2761(source, reinterpret_cast<unsigned int *>(destination), words);
-      destination += output_pitch;
-      words = runtime->descriptor->output_width_64 >> 1;
-      source += words;
-      ++row;
-    } while (row < runtime->descriptor->output_height_60 - 1);
+  unsigned int *source = row_plane;
+  for (DWORD row = 0; row < runtime->descriptor->output_height_60 - 1; ++row) {
+    sub_5d2761(source, reinterpret_cast<unsigned int *>(destination),
+               runtime->descriptor->output_width_64 >> 1);
+    source += runtime->descriptor->output_width_64 >> 1;
+    destination += output_pitch;
   }
 
   if (record_kind != 7) {
