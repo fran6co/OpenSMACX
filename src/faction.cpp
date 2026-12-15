@@ -9676,10 +9676,10 @@ communicate_pact_offer_fallthrough:
     if (PlayersData[faction_id].global_reputation <= 3) {
         communicate_rep_margin = PlayersData[faction_id].global_reputation;
     }
-    const int shared_victory =
-        (GameDataStateStorage.fields_.game_rules_ & 0x1000) != 0 && (GameDataStateStorage.fields_.game_rules_ & 0x40) == 0;
     if (DiploScratchFA78 - communicate_rep_margin + DiploFriction >=
-        (war_flag ? 11 : 6) + shared_victory +
+        (war_flag ? 11 : 6) +
+            ((GameDataStateStorage.fields_.game_rules_ & 0x1000) != 0 &&
+             (GameDataStateStorage.fields_.game_rules_ & 0x40) == 0) +
             range(PlayersData[faction_id_with].tech_commerce_bonus -
                       PlayersData[faction_id].tech_commerce_bonus + 1, 0, 99) +
             (strcmp(Players[faction_id_with].filename, "HIVE") == 0) + (DiploScratchFA8C != 0)) {
