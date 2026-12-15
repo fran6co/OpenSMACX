@@ -1121,7 +1121,7 @@ L_59fb64:
             }
             return 0;
         }
-        for (bonus_index = 0; Players[faction].faction_bonus_count > bonus_index; bonus_index++) {
+        for (bonus_index = 0; bonus_index < Players[faction].faction_bonus_count; bonus_index++) {
             if (Players[faction].faction_bonus_id[bonus_index] == RULE_PROBECOST) {
                 cost = cost * Players[faction].faction_bonus_val1[bonus_index] / 100;
             }
@@ -1381,30 +1381,30 @@ L_5a2dcd:
             }
         } else if (sabotage_id == 0x62) {
             target_vehicle = veh_at(Bases[base_id].x, Bases[base_id].y);
-            if (target_vehicle < 0) {
-                // Image 0x5A34D7 `jl 0x5A5509`: the guard branches into the FRAMED
-                // arm's `return 1` block instead of getting its own state/-1 copy.
-                goto framed_ret;
-            }
-            for (; target_vehicle >= 0; target_vehicle = veh_down(target_vehicle)) {
-                if (VehPrototypes[Vehs[target_vehicle].proto_id].plan == 5) {
-                    if (Vehs[target_vehicle].faction_id == ConsoleGlobal.faction_id_) {
-                        parse_says(0, VehPrototypes[Vehs[target_vehicle].proto_id].veh_name, -1, -1);
-                        parse_says(1, get_adjective(faction), -1, -1);
-                        NetMsgPrimary.pop("BUSTMYPLANET",
-                                          is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx");
-                    } else if (faction == ConsoleGlobal.faction_id_) {
-                        parse_says(0, VehPrototypes[Vehs[target_vehicle].proto_id].veh_name, -1, -1);
-                        parse_says(2, get_adjective(Vehs[target_vehicle].faction_id), -1, -1);
-                        NetMsgPrimary.pop("BUSTYOURPLANET",
-                                          is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx");
+            if (target_vehicle >= 0) {
+                while (target_vehicle >= 0) {
+                    if (VehPrototypes[Vehs[target_vehicle].proto_id].plan == PLAN_PLANET_BUSTER) {
+                        if (Vehs[target_vehicle].faction_id == ConsoleGlobal.faction_id_) {
+                            parse_says(0, VehPrototypes[Vehs[target_vehicle].proto_id].veh_name, -1, -1);
+                            parse_says(1, get_adjective(faction), -1, -1);
+                            NetMsgPrimary.pop("BUSTMYPLANET",
+                                              is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx");
+                        } else if (faction == ConsoleGlobal.faction_id_) {
+                            parse_says(0, VehPrototypes[Vehs[target_vehicle].proto_id].veh_name, -1, -1);
+                            parse_says(2, get_adjective(Vehs[target_vehicle].faction_id), -1, -1);
+                            NetMsgPrimary.pop("BUSTYOURPLANET",
+                                              is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx");
+                        }
+                        kill(target_vehicle);
+                        if (veh_id > target_vehicle) {
+                            veh_id--;
+                        }
+                        break;
                     }
-                    kill(target_vehicle);
-                    if (veh_id > target_vehicle) {
-                        veh_id--;
-                    }
-                    break;
+                    target_vehicle = veh_down(target_vehicle);
                 }
+            } else {
+                return 1;
             }
         } else {
             set_fac(sabotage_id, base_id, 0);
@@ -2032,7 +2032,6 @@ L_5a4b28:
             NetMsgPrimary.pop("FRAMED",
                 is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx");
         }
-framed_ret:
         return 1;  // 5a5509 (C's L_5a5501 / L_5a5509 tails land here)
     }
     diplomacy_check(faction, faction_tgt, 0);
