@@ -374,20 +374,6 @@ uint32_t VehOrderDelayCounter = 0;
 extern int __cdecl probe(int veh_id, int target_veh_id,
                          int target_base_id, int action);
 
-// WORKAROUND(decl): name and home ours. order_veh's "synch_veh; await_synch"
-// pairs (seven sites) through one inline owner: written out, the frame is 4
-// bytes larger than the image's 0x5414 and 12 frame slots differ; through the
-// owner the frame is the image's and one slot differs (rungs.py). The pair
-// recurs across the tree (44 sites), so the original is likely a header
-// inline; no out-of-line copy in the image. The last site (the selector-0
-// tail after the vehicle-count return) is written out: through the owner
-// ours calls it there while the image expands it, and the /Ob2 decisions
-// after that return refuse even a free probe in ours.
-static inline void order_veh_synch(int veh_id) {
-    synch_veh(veh_id);
-    NetDaemonNet.await_synch();
-}
-
 static inline void artifact_link_item(Popup& popup, LPSTR text, int& rows,
                                       int faction_bit, int veh_id) {
     StringTemp[0] = 0;
@@ -551,30 +537,24 @@ L_5949b3:
         if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_ALIEN_ARTIFACT
             && !(Vehs[veh_id].flags & 0x20)) {
             if (NetDaemonNet.action_mode_ & 1) {
-                // WORKAROUND(volatile): 0x594A94 reloads the base ID for the artifact
-                // menu. Keeping that ID live into the probe checks adds reload blocks.
-                const int menu_base_id = static_cast<volatile int&>(base_id);
                 Vehs[veh_id].terraforming_turns = 0;
                 // 0x594AB7 reads the current base owner again after the order checks.
                 int base_owner;
-                if (menu_base_id >= 0
-                    && (base_owner = Bases[menu_base_id].faction_id_current) == faction) {
-                    parse_says(0, Bases[menu_base_id].name_string, -1, -1);
+                if (base_id >= 0
+                    && (base_owner = Bases[base_id].faction_id_current) == faction) {
+                    parse_says(0, Bases[base_id].name_string, -1, -1);
                     popup.start(PopupStartCaption, "ARTIFACT", -1, NULL, 0, NULL);
                     if (Buffer::get_pcx_dimensions("art_dis_sm.pcx", &width, &height) == 0
                         && popup.owned_picture().init("art_dis_sm.pcx", width, height) == 0)
                         popup.select_owned_picture();
-                    parse_num(0, Bases[menu_base_id].minerals_accumulated);
+                    parse_num(0, Bases[base_id].minerals_accumulated);
                     int cost;
-                    if (Bases[menu_base_id].queue_production_id[0] < 0) {
+                    if (Bases[base_id].queue_production_id[0] < 0) {
                         // 0x594B64 negates the queued ID before cost_factor.
-                        const int facility_id = -Bases[menu_base_id].queue_production_id[0];
-                        // WORKAROUND(type): faction comes from a byte. Masking it keeps the
-                        // base in EBX and restores the mask reloads at 0x594C6A and 0x594CBF,
-                        // but adds an AND before cost_factor.
-                        cost = cost_factor(faction & 0xFF, 1, -1) * Facility[facility_id].cost;
+                        const int facility_id = -Bases[base_id].queue_production_id[0];
+                        cost = cost_factor(faction, 1, -1) * Facility[facility_id].cost;
                     } else
-                        cost = veh_cost(Bases[menu_base_id].queue_production_id[0], menu_base_id, NULL)
+                        cost = veh_cost(Bases[base_id].queue_production_id[0], base_id, NULL)
                              * cost_factor(faction, 1, -1);
                     parse_num(1, cost);
                     if (X_text_open(ScriptPopupFile, "ARTIFACTMENU") == 0) {
@@ -585,19 +565,19 @@ L_5949b3:
                         popup.dialogs().item(StringTemp, 0);
                         int rows = 1;
                         LPSTR text = text_get();
-                        if (has_fac(FAC_NETWORK_NODE, menu_base_id, 0)
-                            && GameDataStateStorage.fields_.secret_project_.universal_translator() != menu_base_id
-                            && !(Bases[menu_base_id].state & BSTATE_ARTIFACT_ALREADY_LINKED)) {
+                        if (has_fac(FAC_NETWORK_NODE, base_id, 0)
+                            && GameDataStateStorage.fields_.secret_project_.universal_translator() != base_id
+                            && !(Bases[base_id].state & BSTATE_ARTIFACT_ALREADY_LINKED)) {
                             artifact_link_item(popup, text, rows, faction_bit, veh_id);
                         }
                         text = text_get();
-                        if (GameDataStateStorage.fields_.secret_project_.universal_translator() == menu_base_id) {
+                        if (GameDataStateStorage.fields_.secret_project_.universal_translator() == base_id) {
                             artifact_link_item(popup, text, rows, faction_bit, veh_id);
                         }
                         text = text_get();
-                        if (Bases[menu_base_id].queue_production_id[0] <= -70) {
+                        if (Bases[base_id].queue_production_id[0] <= -70) {
                             StringTemp[0] = 0;
-                            int facility = Bases[menu_base_id].queue_production_id[0];
+                            int facility = Bases[base_id].queue_production_id[0];
                             facility = ABS(facility);
                             parse_say(1, Facility[facility].name, -1, -1);
                             parse_string(text, StringTemp);
@@ -607,11 +587,11 @@ L_5949b3:
                                 Vehs[veh_id].terraforming_turns = 2;
                         }
                         text = text_get();
-                        if (Bases[menu_base_id].queue_production_id[0] >= 0
-                            && Bases[menu_base_id].queue_production_id[0] >= 64
-                            && !(VehPrototypes[Bases[menu_base_id].queue_production_id[0]].flags & 4)) {
+                        if (Bases[base_id].queue_production_id[0] >= 0
+                            && Bases[base_id].queue_production_id[0] >= 64
+                            && !(VehPrototypes[Bases[base_id].queue_production_id[0]].flags & 4)) {
                             StringTemp[0] = 0;
-                            parse_says(2, VehPrototypes[Bases[menu_base_id].queue_production_id[0]].veh_name, -1, -1);
+                            parse_says(2, VehPrototypes[Bases[base_id].queue_production_id[0]].veh_name, -1, -1);
                             parse_string(text, StringTemp);
                             popup.dialogs().item(StringTemp, 2);
                             rows++;
@@ -619,7 +599,8 @@ L_5949b3:
                         if (rows > 1 && faction == ConsoleGlobal.faction_id_
                             && (faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
                             Vehs[veh_id].terraforming_turns = popup.exec(0, NULL);
-                            order_veh_synch(veh_id);
+                            synch_veh(veh_id);
+                            NetDaemonNet.await_synch();
                         }
                     }
                 }
@@ -648,7 +629,8 @@ L_5949b3:
                     action_home(veh_id, 0);
                     if (Vehs[veh_id].order == ORDER_MOVE_TO) {
                         if (IsMultiplayerNet && !ConsoleControlTurnActive) {
-                            order_veh_synch(veh_id);
+                            synch_veh(veh_id);
+                            NetDaemonNet.await_synch();
                         }
                         return 0;   // 5964cf
                     }
@@ -704,7 +686,8 @@ L_5949b3:
                 if (probe(veh_id, base_id, -1, 1) && IsMultiplayerNet && !ConsoleControlTurnActive
                         && (NetDaemonNet.action_mode_ & 1) != 0
                         && (NetDaemonNet.action_mode_ & 2) == 0) {
-                    order_veh_synch(veh_id);
+                    synch_veh(veh_id);
+                    NetDaemonNet.await_synch();
                     return 1;   // 596667
                 }
                 goto done;
@@ -717,16 +700,14 @@ L_5949b3:
                     && !ConsoleControlTurnActive
                     && (NetDaemonNet.action_mode_ & 1)
                     && !(NetDaemonNet.action_mode_ & 2)) {
-                    order_veh_synch(veh_id);
+                    synch_veh(veh_id);
+                    NetDaemonNet.await_synch();
                     return 1;   // 5966f6
                 }
                 if (GameDataStateStorage.fields_.vehicle_current_count_ != group_count_at_entry)
                     goto L_599b2a;
-                // WORKAROUND(volatile): 0x595068 reloads the target from [ebp-0x20]
-                // after probe. Keeping it in ESI moves the 0x59512C checks past the spawn loop.
-                const int target_after_probe = static_cast<volatile int&>(target_veh);
-                if (target_after_probe >= 0)
-                    owner = Vehs[target_after_probe].faction_id;
+                if (target_veh >= 0)
+                    owner = Vehs[target_veh].faction_id;
             }
         }
 
@@ -848,7 +829,8 @@ L_595083:
                 if (!shown)
                     goto done;
                 if (IsMultiplayerNet && !ConsoleControlTurnActive) {
-                    order_veh_synch(veh_id);
+                    synch_veh(veh_id);
+                    NetDaemonNet.await_synch();
                     return 1;   // 596b32
                 }
             } else {
@@ -1493,7 +1475,8 @@ L_597538:
                                         Vehs[veh_id].state |= 0x8000;
                                         if ((NetDaemonNet.action_mode_ & 1)
                                                 && IsMultiplayerNet && !ConsoleControlTurnActive) {
-                                            order_veh_synch(veh_id);
+                                            synch_veh(veh_id);
+                                            NetDaemonNet.await_synch();
                                         }
                                         selector = 1;
                                         goto done;
@@ -1934,12 +1917,9 @@ L_598cb9:
                                 goto L_599154;
 L_599121:
                                 {
-                                    // WORKAROUND(volatile): 0x599121 reads the vehicle ID separately
-                                    // from the reload at 0x599151 before the monolith check.
-                                    const int landing_id = static_cast<volatile int&>(veh_id);
                                     Vehs[veh_id].terraforming_turns = 0;
-                                    veh_skip(landing_id);
-                                    veh_demote(landing_id);
+                                    veh_skip(veh_id);
+                                    veh_demote(veh_id);
                                     draw_tile(Vehs[veh_id].x, Vehs[veh_id].y, 2);
                                 }
                             }

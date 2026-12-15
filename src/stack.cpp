@@ -426,10 +426,7 @@ Purpose: Can this vehicle leave the stack on its own?
 Return Value: 0 no, 1 yes by ability or order, 2 yes - sea/peach tile.
 Status: MISMATCH.
 */
-// WORKAROUND(inline): spot_all expands this body at all three of its sites
-// (0x5B62D3, 0x5B7785, 0x5B81AB) while 0x5B61A0 keeps the standalone copy;
-// as a plain function our spot_all calls it instead.
-MEASURED inline int __cdecl veh_can_leave_stack(int veh_id) {
+int __cdecl veh_can_leave_stack(int veh_id) {
     if (has_abil(Vehs[veh_id].proto_id, 0x40) != 0) {
         return 1;
     }
@@ -448,27 +445,6 @@ MEASURED inline int __cdecl veh_can_leave_stack(int veh_id) {
     return 0;
 }
 
-
-
-// WORKAROUND(inline): free later /Ob2 sites for spot_all (empty bodies, no
-// code). spot_all's spot_stack and spot_base expansions take equal shares of
-// what is left (MATCHING_GUIDE 2.8 rule 8), and the image's decisions are
-// monotone in source order: S1-S3 call spot_tile and expand veh_top, the two
-// first spot_base copies call their spot_tile's on_map, S4-S5 expand
-// spot_tile and call veh_top, S6-S7 call on_map and expand veh_top, the
-// last copies expand everything. Plain spot_stack calls give that sequence
-// (named call multiset equal to the image) with 12 of these sites after the
-// base arm's spot_stack (0x5B737F; 6..18 work) and exactly 2 after the second
-// loop's spot_stack(stack_id) (0x5B8403); they stand for sites of the
-// original that ours lacks. The /Ob2 trace (w6b r18): S6's share is
-// (left - 157) / (1 + later sites) and must stay in [249, 274) for its veh_top
-// (69 after on_map 47 and spot_tile 133) to expand while its depth-3 on_map
-// stays a call; S7 has the same window. With the pre-scan's on_map expanded
-// (as in the image, 0x5B6445..) the third late site and the four dead
-// caller-size blocks of earlier rounds are no longer needed. Before round 15
-// S1-S3 were forced through a function-pointer spot_tile twin and three
-// on_map sites stayed expanded.
-static inline void spot_all_pad() {}
 
 
 // Transcribed from the image in its block order (2026-11-12): the faction's
@@ -793,9 +769,6 @@ void __cdecl spot_all(int veh_id, int toggle) {
                 // 0x5B72CE: spot_stack inlined (spot_tile call, veh_top inlined)
                 spot_stack(veh_id, Bases[v_30].faction_id_current);
             }
-            // WORKAROUND(inline): see spot_all_pad.
-            spot_all_pad(); spot_all_pad(); spot_all_pad(); spot_all_pad(); spot_all_pad(); spot_all_pad();
-            spot_all_pad(); spot_all_pad(); spot_all_pad(); spot_all_pad(); spot_all_pad(); spot_all_pad();
             // 0x5B737F
             if (triad == TRIAD_LAND
                 && !(PlayersData[Bases[v_30].faction_id_current].diplo_treaties[faction_id] & 7)
@@ -988,7 +961,6 @@ void __cdecl spot_all(int veh_id, int toggle) {
                 }
             }
         }
-        spot_all_pad(); spot_all_pad(); // WORKAROUND(inline): see spot_all_pad.
         // 5B8403: a deep-radar stack sees the moving unit.
         if (stack_id >= 0 && !leave
             && has_abil(Vehs[stack_id].proto_id, ABL_DEEP_RADAR)

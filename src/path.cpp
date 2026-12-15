@@ -101,15 +101,7 @@ void Path::shutdown() {
 }
 
 
-/*
- Purpose: Get the value from the map table for the specified coordinates.
- Original Offset: n/a (Optimized out of x86 binary, present in PPC)
- Return Value: Map table value
- Status: Complete
-*/
-inline int Path::get(int x, int y) {
-    return map_table_[(x >> 1) + (MapLongitudeBounds >> 1) * y];
-}
+#include "path_inline.h"
 
 /*
  Purpose: Set the value in the map table for the specified coordinates.

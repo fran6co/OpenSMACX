@@ -3078,18 +3078,6 @@ void BaseWin::draw_energy_alloc(int update_mode) {
 // ORIGINAL: 0x00412AA0 ?draw_expenses@BaseWin@@QAEXH@Z 0x00412AA0-0x00414B38;0x00651B61-0x00651B76
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x00412AA0; original spans remain load-bearing.", "Retired seed provenance git:ac469904:src/unrecovered/00412aa0.cpp; historical transcription conflicts remain evidence, not runtime targets.", "image:41E8D0 owns panel geometry; source:src/basewin.h owns real GraphicWin/Buffer and existing Base/Player/Veh/Rules receivers."], "reason": "Recover the complete BaseWin draw_expenses panel using genuine owned rectangles, automatic Font lifetime and existing application globals, retaining original branch/call order and unchecked input obligations."}
 // The image's absolute values are branchy (test; jl/jge; neg): alpha.h's ABS.
-// Parked (r33-34): the Mac twin (0x79FB8-0x7A104) confirms this `total` spelling:
-// nested max over ABS, with costs and count read in this order, and no guard on
-// the surplus values before it. Dropping both loop stand-ins gives the image's
-// loop shape but a 0x124 frame (image 0x128). VC6 then keeps energy_cost,
-// mineral_cost and count in registers through `total` (priority 62-70) where the
-// image keeps energy, nutrient and mineral (ours 41-47). Open hypotheses: live
-// ranges of the costs and count in the later bar sections, or a header
-// difference (BaseCurrent field types, declaration set).
-// The first layout row (0x412C8F) is the same decision: the image gives
-// ABS(energy) no register, so each arm stores [ebp-0x6c] and the negate arm
-// is laid out of line; ours coalesces it into esi (`jge; neg`, one store).
-
 void BaseWin::draw_expenses(int update_mode) {
     Font font;
     RECT saved_clip;
@@ -3113,7 +3101,8 @@ void BaseWin::draw_expenses(int update_mode) {
     RECT title;
     RECT tile;
     RECT line;
-    int count;  // the nutrient cost, then the bar counters
+    int nutrient_cost;
+    int count;
     // A float, converted at each use: the Mac twin keeps it in f31 for the whole function
     // and converts it per use (fctiwz at 0x7A164, 0x7A6DC and before each bar loop). VC6
     // keeps one __ftol (0x412DA4) and copies its result for unit * span (0x412DB3).
@@ -3155,21 +3144,16 @@ void BaseWin::draw_expenses(int update_mode) {
     energy = BaseCurrent->surplus[RSC_ENERGY];
     // Mac order (2000-05-03): the nutrient cost pair is read before the surplus.
     nutrient_cons = BaseCurrent->consumption[RSC_NUTRIENTS];
-    count = nutrient_cons + BaseCurrent->inefficiency[RSC_NUTRIENTS];
+    nutrient_cost = nutrient_cons + BaseCurrent->inefficiency[RSC_NUTRIENTS];
     nutrient = BaseCurrent->surplus[RSC_NUTRIENTS];
     mineral_cons = BaseCurrent->consumption[RSC_MINERALS];
     mineral_cost = BaseCurrent->inefficiency[RSC_MINERALS] + mineral_cons;
     mineral = BaseCurrent->surplus[RSC_MINERALS];
 
-    // WORKAROUND(volatile): the image reloads mineral_cost inside max
-    // (0x412CE1, 0x412D2D, 0x412D44). The memory read also restores the
-    // separate ABS(energy) arms at 0x412C8D and 0x412CB6.
-    // WORKAROUND(decl): the max result and bar span use [ebp-0x54] in the image.
-    span = max(ABS(energy) + energy_cost,
-               max(ABS(mineral) + (*(volatile int *)&mineral_cost), ABS(nutrient) + count));
-    unit = max(1.0f, min(5.0f, 194.0f / span));
+    const int largest = max(ABS(energy) + energy_cost,
+                            max(ABS(mineral) + mineral_cost, ABS(nutrient) + nutrient_cost));
+    unit = max(1.0f, min(5.0f, 194.0f / largest));
     span = 194 / (int)unit + 1;
-    // WORKAROUND(decl): variable reuse; Mac twin inconclusive (per-live-range registers), site-checked
     total = (int)unit * span;
 
     line.left = 169;
@@ -3233,7 +3217,7 @@ void BaseWin::draw_expenses(int update_mode) {
     strcat(StringTemp, " - ");
     line.left = Buffer::write_l(StringTemp, &line);
     StringTemp[0] = 0;
-    v = count;
+    v = nutrient_cost;
     if (v < 100) {
         _itoa(0, number, 10);
         strcat(StringTemp, number);
@@ -3256,11 +3240,8 @@ void BaseWin::draw_expenses(int update_mode) {
     int nutrient_height = rect_height(&line);
     set_rectangle_dimensions(&tile, line.left,
         (nutrient_height - font.pixel_height()) / 2 + line.top, bar, font.pixel_height());
-    // WORKAROUND(decl): write the count reset in both arms. VC6 still emits
-    // one store at the split (0x4132AA), and the extra counted reference puts
-    // tile in its image home [ebp-0x34..-0x28] (0x4132A4..0x4132DB).
+    count = 0;
     if (nutrient > 0) {
-        count = 0;
         for (i = 0; i < nutrient_cons; i++) {
             Buffer::tile(&sprites3_[0], tile.left, tile.top, tile.left, tile.top,
                          tile.right - tile.left, rect_height(&tile));
@@ -3282,7 +3263,6 @@ void BaseWin::draw_expenses(int update_mode) {
             count++;
         }
     } else {
-        count = 0;
         for (i = 0; i < nutrient_cons; i++) {
             Buffer::tile(&sprites3_[0], tile.left, tile.top, tile.left, tile.top,
                          tile.right - tile.left, tile.bottom - tile.top);
@@ -3338,18 +3318,8 @@ void BaseWin::draw_expenses(int update_mode) {
     Buffer::write_l(StringTemp, &line);
 
     // ---- Minerals (help rectangle 2) ----
-    // WORKAROUND(decl): VC6 merges the two advances but counts both
-    // before packing the frame. This places row at [ebp-0x80] and
-    // mineral_cost at [ebp-0x84]. Counting both operands keeps clip
-    // at [ebp-0xFC] and puts nutrient_cons and mineral_cons at
-    // [ebp-0x64] and [ebp-0x68]. The subtraction still survives.
-    if (static_cast<unsigned>(nutrient_cons) - clip.top) {
-        row.top += 21;
-        row.bottom += 21;
-    } else {
-        row.top += 21;
-        row.bottom += 21;
-    }
+    row.top += 21;
+    row.bottom += 21;
     line = row;
     title = row;
     expenses_help_rects_[2] = row;
@@ -3416,13 +3386,10 @@ void BaseWin::draw_expenses(int update_mode) {
     Buffer::set_text_color(TextColourTable[94], TextColourTable[95], 1, 1);
     line.left = Buffer::write_l(StringTemp, &line);
     StringTemp[0] = 0;
-    // WORKAROUND(decl): the nutrient and mineral widths share a home in the
-    // image (0x413261 and 0x413AF9). Reusing bar here restores count's home
-    // [ebp-0x10] at 0x4132AA.
-    bar = max(1, (int)unit - 1);
+    const int mineral_width = max(1, (int)unit - 1);
     int mineral_height = rect_height(&line);
     set_rectangle_dimensions(&tile, line.left,
-        (mineral_height - font.pixel_height()) / 2 + line.top, bar, font.pixel_height());
+        (mineral_height - font.pixel_height()) / 2 + line.top, mineral_width, font.pixel_height());
     count = 0;
     if (mineral > 0) {
         for (i = 0; i < mineral_cons; i++) {
@@ -4659,10 +4626,10 @@ setup:
                     parse_num(2, BaseCurrent->minerals_accumulated - proposed);
 
                     StringTemp[0] = 0;
-                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG64169 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG64165 0x00417040
                     strcat(StringTemp, "RETOOLPENALTY");
                     say_num(Rules.retool_strictness);
-                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG64171 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG64167 0x00417040
                     if (Rules.retool_exemption != 0) strcat(StringTemp, "A");
 
                     popup.start(PopupStartCaption, StringTemp, -1, 0, 0, 0);
@@ -4701,7 +4668,7 @@ setup:
             }
         }
 
-        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG64191 0x00417040
+        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG64187 0x00417040
         log_say("BASE: changed production", BaseIDCurrentSelected, a1,
                 BaseCurrent->queue_production_id[a1]);
         if (a1 == 0) {
@@ -5037,7 +5004,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64348 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64344 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;

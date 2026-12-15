@@ -104,34 +104,6 @@ int __cdecl base_claimed(int x, int y, int site1_free, int site2_free,
     return 0;
 }
 
-// WORKAROUND(inline): dead /Ob2 budget probe (constant arguments fold it to
-// no code). base_build is bound by VC6's per-function size ceiling
-// (MATCHING_GUIDE 2.8 rule 7); the image calls range from the military
-// arm's l_18 line (0x004FA280, 0x004FA2D9, 0x004FA2EC) and has_fac_built
-// from 0x004FA9E0 on, where ours expanded them. Four branchy expansions
-// right before that first refused site give the image's call multiset;
-// they replace six unreferenced range/has_project pointer locals that were
-// tuned as size pads (all six are dead with the probe in place). The
-// original's spend there is not identified.
-// Round 39b: after the header-inline batches six full expansions plus two
-// one-branch ones overspent; round 40: six full expansions (five before the
-// l_18 line, one after) and no one-branch probe give the image's call
-// multiset (equal to five full plus two one-branch, fe 3009 rows).
-// WORKAROUND(inline): a cheaper probe for the fifth site; the a_130 exposure
-// below costs one expansion, and with five full probes the sixth goes out of
-// line (one extra call), with four the l_18 range expands.
-static inline int base_build_budget_probe_small(int x) {
-    return x;
-}
-// The arm content is also a value-number-count stand-in (BACKEND 65.1).
-// Measured (w1 r12): two or three assigning arms 2680 fe rows, one 2902,
-// none 2904 (emptying arms changes the charge here).
-static inline int base_build_budget_probe(int x) {
-    if (x == 0) x = 1;
-    else if (x == 1) x = 3;
-    else if (x == 2) x = 7;
-    return x;
-}
 
 // Complete base_build was moved here from its retired seed:
 // src/unrecovered/004f81a0.cpp. Its original findings remain below.
@@ -140,24 +112,14 @@ static inline int base_build_budget_probe(int x) {
 // ORIGINAL: 0x004F81A0 ?base_build@@YAHHPAH00@Z 0x004F81A0-0x004FFFB8
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/unrecovered/004f81a0.cpp", "source:src/base.cpp:base_reset", "source:src/unrecovered/004f81a0.cpp: complete original identity/span and historical seed findings preserved", "Pinned image 01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf; original32280-byte span and68-selector/36-target facility dispatcher", "build/recovery/base-build-owner-resume-oct6/review-receipt-oct6.md: bounded independent review, not exhaustive or native acceptance", "recovery/tests/test_base_build_owner.py: actual-source bounded host/damage controls", "BaseSecretProject true64-word storage; historical scalar-member bindings remain unresolved primitive-array accessor interpretations"], "reason": "Recover complete build selection through real Base, faction, map, prototype, facility and project owners, preserving original unchecked indexes, arithmetic, lifecycle and output contracts. Prior source decision retained as history: Explicitly unfinished Base-owned dependency required to link the recovered base_reset caller; full 72-arm build-selection behavior remains in its seed"}
 // TRIED: mismatch #3 (call vs test) - this is the largest function in the batch (32280 bytes, a 72-entry switch reached via the jump table at 0x4FA56E documented in the brief, one arm per buildable unit/facility/project id) preceded by ~0x360 bytes of reactor/rules-bit eligibility computation and several 0x200/0x36-int array-zeroing blocks. Only the entry parameter normalization (a1<0 fold) plus set_base()/base_compute(1) are transcribed; the switch and its scoring tables are not modelled - the body returns the same -1/"no candidate" sentinel the original's accumulator starts in, rather than fabricate any of the 72 per-item eligibility rules.
-// WORKAROUND(decl): the named local tagged in the body (naval) compiles to
-// the same code; it gives the function the local-symbol count the frontier
-// loop's operand order needs (fe 1889 -> 1878; BACKEND 106.32). It must come
-// before the frontier loop's `x`. Three such locals (mineral_intake, head,
-// naval) were needed then; on b7dc57fc0b one or two give 1611, three 1613,
-// none 1614 (ap r90). Which locals the original named is unknown.
 int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *out_score) {
-    int sat_type;  // WORKAROUND(decl): base_build 0x004FED4D forms faction*0x833 + (type - 0x41) before scaling; only a local subscript keeps the -0x41 out of the displacement.
     // Short-lived roles with their own (light) variables; one l_XX name per role
     // packs the slots differently (frame packing, MATCHING_GUIDE 3.3).
     // The planet buster's halved flag (L1393) is an l_44 web and the weapon/armor
     // scan 0..127 (L1998) an l_b4 web: the image keeps them in l_44's [ebp-0x44]
     // and l_b4's [ebp-0xb4] homes.
     int fac_id;     // one image home [ebp-0x20]: the unit/prototype triad, then the facility loop index
-    int tally;      // the resource-bit tiles in the radius (was l_78); image home [ebp-0x78]
-    // WORKAROUND(decl): the project/region scan index (L509-L816, was an i web, merged into tally by the
-    // 2026-11-26 rolesplit) is its own name again, packed into tally's [ebp-0x78] home (rolesplit r81).
-    int scan_id;
+    int tally, skip_governor_check;
     // One image home (rolesplit 2026-11-26): the facilities' governor priority
     // mask (was l_24) and the project rival-faction loop.
     // PARKED (w4 r73-74): the slot replay wants need +4 counts. The image emits
@@ -241,13 +203,13 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int l_5c;
     int l_58;
     int l_54;
-    int l_54b;  // WORKAROUND(decl): the stand-down threshold (L1818..L1909), its own name packed into l_54's [ebp-0x54] home (one name with l_54 outranks it: rolesplit r81)
+    int stand_down_threshold;
     int l_54c;  // highest orbital defense of the others (L1418..L1434). Its own variable: the Mac's base x (0x23b4) has one store, so x and this max are two roles; VC6 packs both into [ebp-0x54]
     int l_50;
     int l_4c;
     int l_48;  // also the air-superiority count (L1371..L1393) and the base state (L1779..L1785): the image keeps the state in [ebp-0x48] and tests it there (0x4FBD90, 0x4FBDED)
     int l_44;
-    int l_44b;  // WORKAROUND(decl): the formers count and the stolen-data sum (L1742..L1944), packed into l_44's [ebp-0x44] home (rolesplit r81)
+    int formers_in_region, stolen_data_total;
     int l_40;
     int l_3c;
     int l_38;
@@ -265,12 +227,6 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int w, expanding, weight, value, bonus;  // w: the unit weight, then the facility weight scale (was l_34)
     // ---- chunk 0: 0x4F81A0-0x4F9C43 ----
     // Negative base ids select the base without the governor's priorities.
-    // WORKAROUND(decl): a dead self-assignment (no code) renumbers need's web; fixes 0x4FCCE3 and the
-    // 0x4FF0BF..0x4FF16A block (fe 1601 -> 1578, relchk 0). The original's first mention of need is unknown.
-    need = need;
-    // WORKAROUND(decl): counter-class: any of l_100/l_30/l_38/l_c0/l_e8/l_f8 works; a second dead self-assignment
-    // fixes the jump targets at 0x4F9C1E/0x4F9C2B/0x4F9C3E and the loads at 0x4F9E8F/0x4F9FD3 (relchk 0).
-    l_100 = l_100;
     if (base_id < 0) {
         l_108 = 1;
         base_id = (base_id + 1 >= 0) ? base_id + 1 : -1 - base_id;
@@ -511,13 +467,13 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     // census on `[esi*4+project_base]` with i in esi and BaseIDCurrentSelected
     // hoisted into edi (a separate clearing loop lets VC6 strength-reduce
     // project_base[i] into a pointer that takes edi's place; MATCHING_GUIDE 2.7).
-    for (scan_id = 0; scan_id < 64; scan_id++) {
-        a_694[scan_id] = 0;
-        if (GameDataStateStorage.fields_.secret_project_[scan_id] == BaseIDCurrentSelected) {
+    for (int project_id = 0; project_id < 64; project_id++) {
+        a_694[project_id] = 0;
+        if (GameDataStateStorage.fields_.secret_project_[project_id] == BaseIDCurrentSelected) {
             l_148++;
         }
-        if (has_project(scan_id, l_8)) {
-            a_3e4[scan_id / 8]++;
+        if (has_project(project_id, l_8)) {
+            a_3e4[project_id / 8]++;
         }
     }
     if (l_b0 && BaseCurrent->surplus[RSC_NUTRIENTS] > 0 && base_id > 0
@@ -809,19 +765,19 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
         }
     }
     // Halve the statistics of plans 0-16 (plan 17 is left alone).
-    for (scan_id = 0; scan_id < 17; scan_id++) {
+    for (int plan_index = 0; plan_index < 17; plan_index++) {
         for (j = 0; j < 3; j++) {
-            a_3c4[j + scan_id * 3] /= 2;
-            a_594[j + scan_id * 3] /= 2;
-            a_2ec[j + scan_id * 3] /= 2;
-            a_4bc[j + scan_id * 3] /= 2;
+            a_3c4[j + plan_index * 3] /= 2;
+            a_594[j + plan_index * 3] /= 2;
+            a_2ec[j + plan_index * 3] /= 2;
+            a_4bc[j + plan_index * 3] /= 2;
         }
     }
 
     // Naval goal.
     l_c4 = 0;
-    for (scan_id = 0; scan_id < 64; scan_id++) {
-        if (PlayersData[l_8].region_total_bases[scan_id] >= 3) {
+    for (int region_id = 0; region_id < 64; region_id++) {
+        if (PlayersData[l_8].region_total_bases[region_id] >= 3) {
             l_c4++;
         }
     }
@@ -831,8 +787,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     if (PlayersData[l_8].current_num_bases >= 20) {
         l_c4++;
     }
-    int naval = (l_a8 + 2) / 3;  // WORKAROUND(decl): named local, see above
-    l_c4 += naval;
+    l_c4 += (l_a8 + 2) / 3;
     if (has_project(SP_MARITIME_CONTROL_CENTER, l_8)) {
         l_c4 = l_c4 * 2 + 1;
     }
@@ -1023,8 +978,7 @@ L_4f9e89:
     if (!fac_id && has_abil(l_14, 0x8000)) {
         l_2c = 16;
     }
-    // WORKAROUND(decl): variable reuse; Mac twin inconclusive (per-live-range registers), site-checked; tally and the old l_78 flag share image [ebp-0x78]
-    tally = 0;
+    skip_governor_check = 0;
     l_90 = VehPrototypes[l_14].plan < 8;
     w = (VehPrototypes[l_14].cost + 2) << 8;
     // Triad switch. Case source order is sea, land, air: air is the dispatch
@@ -1125,15 +1079,14 @@ L_4f9e89:
         // 0x4FA13E); a literal 2 would share a byte offset (shl eax,2).
         l_48 = a_3c4[fac_id + l_2c * 3];
         l_b8 = a_2ec[fac_id + l_2c * 3];
-        // WORKAROUND(decl): variable reuse; Mac twin inconclusive (per-live-range registers), site-checked
-        weight = (l_48 + l_b8 != 0) + 1;
+        int air_weight = (l_48 + l_b8 != 0) + 1;
         if (l_c != 7 && l_2c != 5 && !l_38) {
-            if (PlayersData[l_8].x_target >= 0) weight++;
-            if (l_c == 2) weight++;
-            if (PlayersData[l_8].region_flags[l_10] & 0x400) weight++;
-            weight += a_1dc[2];
+            if (PlayersData[l_8].x_target >= 0) air_weight++;
+            if (l_c == 2) air_weight++;
+            if (PlayersData[l_8].region_flags[l_10] & 0x400) air_weight++;
+            air_weight += a_1dc[2];
         }
-        w = weight * w;
+        w = air_weight * w;
         if (has_fac(FAC_AEROSPACE_COMPLEX, BaseIDCurrentSelected, 0)) {
             w = (l_ac + 2) * w / (l_ac + 3);
         }
@@ -1141,14 +1094,7 @@ L_4f9e89:
             && (PlayersData[l_8].flags & 0x10000000)) {
             w /= 2;
         }
-        base_build_budget_probe(0);  // WORKAROUND(inline)
-        base_build_budget_probe(1);  // WORKAROUND(inline)
-        base_build_budget_probe(2);  // WORKAROUND(inline)
-        base_build_budget_probe_small(0);  // WORKAROUND(inline): cheap since the L1588 clamp spells its -1 (px r9)
-        base_build_budget_probe_small(1);  // WORKAROUND(inline)
-        score = ((l_2c != 4) + 1) * l_48 + range(weight - 2, 0, 99) + l_b8;
-        base_build_budget_probe(1);  // WORKAROUND(inline)
-        base_build_budget_probe(2);  // WORKAROUND(inline): a full probe since a_130 lost its alias; puts the next line's range out of line, as the image calls it at 0x4FA280 (call multiset 266 = image)
+        score = ((l_2c != 4) + 1) * l_48 + range(air_weight - 2, 0, 99) + l_b8;
         int s = range(8 - l_fc, 4, 8) * w / 8;
         w = range(veh_cost(l_14, BaseIDCurrentSelected, NULL) * cost_factor(l_8, 1, -1) * s
                            / (range(BaseCurrent->surplus[RSC_MINERALS], 1, 999) * 15),
@@ -1264,7 +1210,7 @@ L_4f9e89:
         if (!l_28 && (l_e4 || !has_trance)) {
             int lim;
             if ((!l_64 && !l_c && (a_176c[l_14] || a_f6c[l_14])) || l_c == 2) {
-                tally = 1;
+                skip_governor_check = 1;
             }
             if (l_c == 7) {
                 lim = 1;
@@ -1272,12 +1218,12 @@ L_4f9e89:
                 lim = (Continents[l_10].tile_count + 199) / 200;
             }
             if (a_176c[l_14] + a_f6c[l_14] * 2 > lim && l_c != 8) {
-                tally = 1;
+                skip_governor_check = 1;
             }
             if (a_176c[l_14] > PlayersData[l_8].current_num_bases
                     - range(GameDataStateStorage.fields_.turn_current_num_ / 50, 0,
                                  PlayersData[l_8].current_num_bases - 1)) {
-                tally = 1;
+                skip_governor_check = 1;
             }
         }
         if ((l_c == 8 || !l_e8) && l_e8 < l_150 + l_64 * 2
@@ -1512,7 +1458,7 @@ L_4f9e89:
             }
             if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c) goto L_4fc68f;
             if (a_176c[l_14] > 1 || l_c == 2 || (PlayersData[l_8].region_flags[l_10] & 0x400)) {
-                tally = 1;
+                skip_governor_check = 1;
             }
         }
         goto L_4fc68f;
@@ -1596,7 +1542,7 @@ L_4fb650:
         }
         if (PlayersData[l_8].region_flags[l_10] & 0x400) {
             w *= 2;
-            tally = 1;
+            skip_governor_check = 1;
         }
         if (GameDataStateStorage.fields_.game_rules_ & 0x20000000) {
             w /= 2;
@@ -1739,15 +1685,15 @@ L_4fba68:
         if (l_38) {
             goto L_4fd8f6;
         }
-        l_44b = a_4bc[fac_id + 27];  // formers of this triad in the region
-        if (!l_44b && !a_f6c[l_14] && GameDataStateStorage.fields_.turn_current_num_ < 25
+        formers_in_region = a_4bc[fac_id + 27];  // formers of this triad in the region
+        if (!formers_in_region && !a_f6c[l_14] && GameDataStateStorage.fields_.turn_current_num_ < 25
             && !l_30 && !l_64) {
             l_28 = 0;  // BUG(original): the need persists for the following units
         } else if (l_28 >= 3) {
             goto L_4fbd33;
         }
         // The image's `l_28 = 0` path jumps to this test (0x4FBCE3 -> 0x4FBCEB) instead of past it: the
-        // test reads the array, not l_44b, so jump threading cannot prove it.
+        // test reads the array, not formers_in_region, so jump threading cannot prove it.
         if (!a_4bc[fac_id + 27] && !a_f6c[l_14]) {
             if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
                 && (l_c == 8 || GameDataStateStorage.fields_.turn_current_num_ < 40)) {
@@ -1796,10 +1742,10 @@ L_4fbd3d:
         if (BaseCurrent->state & 0x20) {
             w *= 3;
         }
-        if (l_44b >= PlayersData[l_8].region_total_bases[l_10]) {
+        if (formers_in_region >= PlayersData[l_8].region_total_bases[l_10]) {
             goto L_4fd8f6;
         }
-        if (l_44b >= PlayersData[l_8].region_total_bases[l_10] * 2 / 3 && (!l_c || l_c == 2)) {
+        if (formers_in_region >= PlayersData[l_8].region_total_bases[l_10] * 2 / 3 && (!l_c || l_c == 2)) {
             w = w * 3 / 2;
         }
         if (!MapCloudCover) {
@@ -1817,24 +1763,24 @@ L_4fbd3d:
             && a_3c4[fac_id + l_2c * 3] + a_2ec[fac_id + l_2c * 3] > 1) {
             goto L_4fd8f6;
         }
-        l_54b = 0;
+        stand_down_threshold = 0;
         if (l_28 < 2 && GameDataStateStorage.fields_.diff_level_current_ > 2 && l_74 < 2) {
             if (!strcmp(Players[l_8].filename, "PEACE")) {
-                l_54b = 1;
+                stand_down_threshold = 1;
             }
             if (at_climax(l_8)) {
-                l_54b++;
+                stand_down_threshold++;
             }
         }
         if (PlayersData[l_8].extension_words_[PD_FLAGS_EXT] & 8) {
-            l_54b += 2;
+            stand_down_threshold += 2;
         }
-        if (a_594[fac_id + l_2c * 3] > l_54b) {
+        if (a_594[fac_id + l_2c * 3] > stand_down_threshold) {
             goto L_4fd8f6;
         }
         target = -1;
         // The stolen-data sum shares l_44's slot in the image (slot membership).
-        l_44b = 0;
+        stolen_data_total = 0;
         l_a0 = 0;
         l_b4 = 0;
         for (i = 1; i < 8; i++) {
@@ -1842,7 +1788,7 @@ L_4fbd3d:
                 continue;
             }
             l_a0 += PlayersData[l_8].diplo_mind_control[i];
-            l_44b += PlayersData[l_8].stolen_data_count[i];
+            stolen_data_total += PlayersData[l_8].stolen_data_count[i];
             if (!PlayersData[i].region_total_bases[l_10]) {
                 continue;
             }
@@ -1857,7 +1803,7 @@ L_4fbd3d:
                 if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << i)) && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)) {
                     continue;
                 }
-                if (!l_54b) {
+                if (!stand_down_threshold) {
                     if (has_treaty(l_8, i, 0x1000000)) {
                         if (PlayersData[i].ranking < PlayersData[l_8].ranking) {
                             continue;
@@ -1910,7 +1856,7 @@ L_4fbd3d:
         k = (GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c) ? 4 : 2;
         w = range(PlayersData[l_8].tech_ranking / k - PlayersData[target].tech_ranking / k
                       + PlayersData[target].soc_effect_pending.values_[SocialEffect::PROBE]
-                      - target_difficulty - military_ratio - l_b8 - l_54b
+                      - target_difficulty - military_ratio - l_b8 - stand_down_threshold
                       + a_4bc[fac_id + l_2c * 3] + bit_count(has_treaty(l_8, target, 7)) + 13,
                   1, 16)
             * w * 3 / (l_58 - l_60 + 3);
@@ -1945,7 +1891,7 @@ L_4fbd3d:
             if (!has_tech(Chassis[3].preq_tech, l_8)) {
                 goto L_4fd8f6;
             }
-            if (a_4bc[fac_id + l_2c * 3] && l_44b + l_a0 < 3) {
+            if (a_4bc[fac_id + l_2c * 3] && stolen_data_total + l_a0 < 3) {
                 goto L_4fd8f6;
             }
             if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c) {
@@ -2174,7 +2120,7 @@ L_4fc68f:
         if (l_28 == 3
             && (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
                 || (BaseCurrent->governor & 0x1000))) {
-            tally = 1;
+            skip_governor_check = 1;
         }
         goto L_4fcf6d;
     }
@@ -2419,7 +2365,7 @@ L_4fcf70:
         }
     }
     score *= w;
-    if (!tally) {
+    if (!skip_governor_check) {
         int s = score;
         if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c) {
             // Governor permission the unit's plan needs (jump table 0x500018).
@@ -3102,10 +3048,9 @@ L_4fd8f6:;
     case FAC_SKY_HYDRO_LAB:
     case FAC_NESSUS_MINING_STATION:
     case FAC_ORBITAL_POWER_TRANS:
-        sat_type = fac_id - FAC_SKY_HYDRO_LAB;
-        if (PlayersData[l_8].satellites_[sat_type]
+        if (PlayersData[l_8].satellites_[fac_id - FAC_SKY_HYDRO_LAB]
             < BaseCurrent->population_size) {
-            value = range((PlayersData[l_8].satellites_[sat_type]
+            value = range((PlayersData[l_8].satellites_[fac_id - FAC_SKY_HYDRO_LAB]
                            + (4 - l_98) * 2 + l_60) * 2 - BaseCurrent->population_size,
                           2, 16);
             if (fac_id == FAC_SKY_HYDRO_LAB && has_project(SP_CLONING_VATS, l_8)) {
