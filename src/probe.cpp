@@ -1295,7 +1295,10 @@ L_5a2dcd:
         if (!is_human(faction)) {
             if (morale_veh(veh_id, 1, 0) >= 5 && !diff_modifier && !is_human(faction_tgt)) {
                 for (mode = 1; mode < MaxPlayerNum; mode++) {
-                    if (mode != faction && mode != faction_tgt
+                    if (mode == faction) {
+                        continue;
+                    }
+                    if (mode != faction_tgt
                         && is_human(mode) && is_alive(mode)
                         && mode == GameDataStateStorage.fields_.top_human_faction_
                         && !(has_treaty(faction_tgt, mode, 0x10))
