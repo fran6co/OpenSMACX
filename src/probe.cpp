@@ -24,24 +24,6 @@
 #include "strings.h"
 #include "map.h"
 #include "faction_inline.h"  // has_treaty, expanded in corner_market
-// WORKAROUND(decl): 14 declarations preserve both multiplayer seed load
-// orders and the separate reload blocks at 0x5A3109 and 0x5A3111.
-// HEADER-PADS: function ProbeTopPad
-
-void ProbeTopPad0();
-void ProbeTopPad1();
-void ProbeTopPad2();
-void ProbeTopPad3();
-void ProbeTopPad4();
-void ProbeTopPad5();
-void ProbeTopPad6();
-void ProbeTopPad7();
-void ProbeTopPad8();
-void ProbeTopPad9();
-void ProbeTopPad10();
-void ProbeTopPad11();
-void ProbeTopPad12();
-void ProbeTopPad13();
 
 BOOL ProbeHasAlgoEnhancement;  // 0x00945B30
 uint32_t ProbeTargetFactionID;  // 0x00945B34
@@ -1749,21 +1731,20 @@ L_5a2dcd:
         if (++pop_loss >= Bases[base_id].population_size) {
             pop_loss = Bases[base_id].population_size - 1;
         }
-        for (int veh_id_hit = veh_at(Bases[base_id].x, Bases[base_id].y); veh_id_hit >= 0;
-             veh_id_hit = veh_down(veh_id_hit)) {
-            // [ebp-0x44] reused as the damage amount; rnd() result spilled to [ebp-0x54]
-            flag20_count = rnd((veh_health(veh_id_hit) + 1) / 2, NULL)
-                           + veh_health(veh_id_hit) / 2;
+        for (veh_id_tgt = veh_at(Bases[base_id].x, Bases[base_id].y); veh_id_tgt >= 0;
+             veh_id_tgt = veh_down(veh_id_tgt)) {
+            const unsigned roll = rnd((veh_health(veh_id_tgt) + 1) / 2, NULL);
+            int damage = roll + veh_health(veh_id_tgt) / 2;
             if (has_fac(0x11, base_id, 0)) {
-                flag20_count /= 2;
+                damage /= 2;
             }
             if (has_fac(0x12, base_id, 0)) {
-                flag20_count /= 2;
+                damage /= 2;
             }
             if (Bases[base_id].state & 0x20000) {
-                flag20_count /= 2;
+                damage /= 2;
             }
-            Vehs[veh_id_hit].dmg_incurred += flag20_count;
+            Vehs[veh_id_tgt].dmg_incurred += damage;
         }
         Bases[base_id].state |= 0x20000;
         if (pop_loss) {
