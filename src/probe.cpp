@@ -617,8 +617,7 @@ L_59fb64:
     int home_base_id;
     int sabotage_id;
     char prod_name[256];
-    int diff_modifier;
-    diff_modifier = 0;
+    int diff_modifier = 0;
     if (action == 1) {
         if (Bases[base_id].state & 0x40) {
             diff_modifier = 1;
@@ -1122,7 +1121,7 @@ L_59fb64:
             }
             return 0;
         }
-        for (bonus_index = 0; bonus_index < Players[faction].faction_bonus_count; bonus_index++) {
+        for (bonus_index = 0; Players[faction].faction_bonus_count > bonus_index; bonus_index++) {
             if (Players[faction].faction_bonus_id[bonus_index] == RULE_PROBECOST) {
                 cost = cost * Players[faction].faction_bonus_val1[bonus_index] / 100;
             }
@@ -2060,16 +2059,16 @@ framed_ret:
             if (faction == ConsoleGlobal.faction_id_) {
                 x_pops_minimal("EXCUSEDPACT", FactionDiplomacyPortraits[faction_tgt], 0);
             }
+            return 1;
+        }
+        if (faction == ConsoleGlobal.faction_id_) {
+            x_pops_minimal("USEDEXCUSE", FactionDiplomacyPortraits[faction_tgt], 0);
+        }
+        if (action < 6) {
+            pact_ends(faction, faction_tgt);
         } else {
-            if (faction == ConsoleGlobal.faction_id_) {
-                x_pops_minimal("USEDEXCUSE", FactionDiplomacyPortraits[faction_tgt], 0);
-            }
-            if (action < 6) {
-                pact_ends(faction, faction_tgt);
-            } else {
-                double_cross(faction, faction_tgt, -1);
-                treaty_on(faction, faction_tgt, 0x10);
-            }
+            double_cross(faction, faction_tgt, -1);
+            treaty_on(faction, faction_tgt, 0x10);
         }
         return 1;
     } else if (!has_treaty(faction_tgt, faction, 0x20) && action < 6
