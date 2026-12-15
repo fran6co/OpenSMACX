@@ -175,17 +175,16 @@ def load(log):
             if pend['dec'] is not None:
                 pend['dec']['loads'].append(pend)
             pend = None
-    # piece names and fates from the candidate ids: the last pick of an id after the load was made
+    # Only a pick of the same live instance can supply a missing name.
+    # VC6 recycles candidate ids even within a single resplit.
     # (pick = vc6trace cand(ecx): 0 ptr .. 10 name, 11 id)
-    picks = collections.defaultdict(list)
-    for i, (n, v) in enumerate(ev):
-        if n == 'pick' and len(v) > 11:
-            picks[v[11]].append((i, v))
+    picks = [(i, v) for i, (n, v) in enumerate(ev) if n == 'pick']
     for L in loads:
         if L['kind'] == 'edge-const' or not L['id']:
             L['name'] = None if L['kind'] == 'edge-const' else L['name']
             continue
-        for i, v in picks.get(L['id'], []):
+        for pick in ipicks.get(L['inst'], ()):
+            i, v = picks[pick]
             if i > L['i'] and isinstance(v[10], str) and v[10]:
                 L['name'] = L['name'] or v[10]
                 break
