@@ -1734,15 +1734,12 @@ L_5a2dcd:
     }
     {
         int reloc_base;
-        // The covert-ops defense lives in the dead veh_id_tgt parameter. The
-        // relocation base is its own short-lived local: the image keeps it in
-        // base_id's parameter home ([ebp+0xC]; slot membership 79 -> 62, r109d).
-        // 5a36ee..5a370d (C's address range) and 5a42ca/5a42cc are this ternary.
-        veh_id_tgt = ((action + 1) != 0)
+        int captured_vehicle;
+        int defense = ((action + 1) != 0)
             ? (has_fac(FAC_COVERT_OPS_CENTER, base_id, 0) ? 2 : 0) : 0;
         if ((int)rnd(morale_veh(veh_id, 1, 0)
                 - range(PlayersData[faction_tgt].soc_effect_active.values_[SocialEffect::PROBE]
-                    + veh_id_tgt, -2, 0),
+                    + defense, -2, 0),
                 "PROBESURVIVE") > diff_modifier) {
             reloc_base = base_find(Vehs[veh_id].x, Vehs[veh_id].y, faction);
             if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_SEA
@@ -1852,7 +1849,7 @@ L_5a2dcd:
                 }
                 popp(StringTemp, is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx", 0);
             }
-            for (int captured_vehicle = GameDataStateStorage.fields_.vehicle_current_count_ - 1;
+            for (captured_vehicle = GameDataStateStorage.fields_.vehicle_current_count_ - 1;
                  captured_vehicle >= 0; captured_vehicle--) {
                 if (captured_vehicle < GameDataStateStorage.fields_.vehicle_current_count_
                     && Vehs[captured_vehicle].faction_id == faction_tgt) {
