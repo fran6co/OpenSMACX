@@ -7916,6 +7916,7 @@ int communicate_late_contact_vendetta_response;
 int communicate_vendetta_text_variant;
 int communicate_late_offer_amount, communicate_late_offer_eligible;
 int popup_result;
+int treaty_result;
 // WORKAROUND(decl): Reuse the contact decision for the proposal response.
 // Separate results turn the comparisons with EBX at 551121 and 5515D1
 // into self-tests. The menu gate overwrites this before reading it.
@@ -9466,10 +9467,12 @@ communicate_social_break_pact:
     parse_says(3, get_noun(faction_id_with), -1, -1);
     clear();
     says("SOCIAL");
-    say_num(Players[faction_id_with].soc_ideology_category[communicate_stack_c]);
-    says("CAT");
-    say_num(PlayersData[faction_id].soc_category_pending.models_[
-        Players[faction_id_with].soc_ideology_category[communicate_stack_c]]);
+    {
+        const int &category = Players[faction_id_with].soc_ideology_category[communicate_stack_c];
+        say_num(category);
+        says("CAT");
+        say_num(PlayersData[faction_id].soc_category_pending.models_[category]);
+    }
     if (has_treaty(faction_id, faction_id_with, 1)) {
         says("PACT");
     } else {
@@ -10174,18 +10177,18 @@ if (communicate_late_offer_eligible != 0) {
             says("ALIEN");
         }
         says("FACTIONTREATY");
-        communicate_offer_result = popup_result = x_pops_caption_value(
+        communicate_offer_result = treaty_result = x_pops_caption_value(
             Players[faction_id_with].filename, StringTemp, 0x00100000,
             FactionDiplomacyPortraits[faction_id_with], pop_wait);
     } else {
         clear();
         says("OFFERTREATY");
         if (has_treaty(faction_id, faction_id_with, 4) == 0) says("2");
-        communicate_offer_result = popup_result = X_pops(
+        communicate_offer_result = treaty_result = X_pops(
             StringTemp, 0x00100000,
             FactionDiplomacyPortraits[faction_id_with], pop_wait);
     }
-    if (popup_result != 0 &&
+    if (treaty_result != 0 &&
         has_treaty(faction_id_with, faction_id, 0x20) == 0) {
         const int energy_limit = (DiploScratchFA98 * 50);
         const int peer_energy = PlayersData[faction_id_with].energy_reserves;
@@ -10198,10 +10201,10 @@ if (communicate_late_offer_eligible != 0) {
             parse_says(1, get_name(faction_id_with), -1, -1);
             parse_says(2, get_noun_phrase(faction_id, 9), -1, -1);
             parse_num(0, communicate_late_energy_offer);
-            popup_result = X_pops(
+            treaty_result = X_pops(
                 "ENERGYTREATY", 0x00100000,
                 FactionDiplomacyPortraits[faction_id_with], pop_wait);
-            if (popup_result == 0) {
+            if (treaty_result == 0) {
                 concession = 1;
                 communicate_offer_result = 0;
                 net_energy(faction_id_with, (0 - communicate_late_energy_offer),
