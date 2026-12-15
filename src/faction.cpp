@@ -7877,9 +7877,9 @@ int communicate_late_contact_bully_random, communicate_late_contact_choice;
 int communicate_late_contact_rank;
 int concession;
 // WORKAROUND(decl): pairing these locals keeps the contact flags at
-// -50h/-4Ch and the later weakest rival's ID and strength at -48h/-44h.
+// -50h/-4Ch.
 struct { int initial_war, flags; } contact_state;
-struct { int rival_or_flag, eligible_or_strength; } rival_state;
+int mild_response, contact_eligible;
 int communicate_late_contact_text_result;
 int communicate_late_contact_vendetta_response;
 int communicate_vendetta_text_variant;
@@ -7946,13 +7946,13 @@ concession = 0;
 // count share [ebp-0x1c] at 0x5536F3, 0x554C4B and 0x555D70.
 int offer_flag_or_amount = 0;
 int communicate_offer_result;
-rival_state.rival_or_flag = 0;
+mild_response = 0;
 Popup popup;
 PopupDialogFactionID = faction_id_with;
 DiplomacyActive = 1;
 DiploScratchFA8C = 0;
 const uint32_t &their_treaties = PlayersData[faction_id_with].diplo_treaties[faction_id];
-rival_state.eligible_or_strength =
+contact_eligible =
     !has_treaty(faction_id_with, faction_id, 0x8000000) ||
     (IsMultiplayerNet && (FactionDiplomacyFlags[faction_id_with] & 2));
 DiploScratchFA48 = 0;
@@ -7966,7 +7966,7 @@ int special_offer;
 int strongest_rival;
 int energy_requested = 0;
 DiplomacyContactResult = mode ? 3 : 0;
-if (rival_state.eligible_or_strength) {
+if (contact_eligible) {
     // The Mac twin walks the ideology pair with an index (0x217e44-0x217ee0, `cmpwi r30, 1`), one
     // trip; VC6 folds it, so the image is the same with or without the loop.
     for (int i = 0; i < 1; ++i) {
@@ -8118,7 +8118,7 @@ if (!mode) {
     }
     parse_says(2, get_title(faction_id), -1, -1);
     parse_says(3, get_name(faction_id), -1, -1);
-    if (!rival_state.eligible_or_strength) {
+    if (!contact_eligible) {
         if (PlayersData[faction_id_with].diplo_patience[faction_id] >=
                 get_patience(faction_id, faction_id_with) ||
             has_treaty(faction_id_with, faction_id, 0x140)) {
@@ -8277,7 +8277,7 @@ goto communicate_tech_greeting_done;
 } else {
 if (!(PlayersData[faction_id_with].diplo_agenda[faction_id] & 0x2408) &&
     !(their_treaties & 0x40) &&
-    (!DiploScratchFAA0 || rival_state.eligible_or_strength)) {
+    (!DiploScratchFAA0 || contact_eligible)) {
 if (DiploScratchF7E8 &&
     !(PlayersData[faction_id].diplo_treaties[DiploScratchF7E8] & 0x80) &&
     (DiploScratchFA60 || !DiploScratchFA80) &&
@@ -8848,7 +8848,7 @@ if (DiploScratchFA88 > 0 &&
         communicate_stack_c = 10;
     }
     if (!DiploScratchFA60 && !DiploScratchFA68) {
-        rival_state.rival_or_flag = 1;
+        mild_response = 1;
     }
     communicate_stack_3c = 1;
     say_num(communicate_stack_c);
@@ -8955,7 +8955,7 @@ if (DiploScratchFA88 > 0 &&
     }
 }
 communicate_post_contact_preparation:
-if (rival_state.eligible_or_strength && !communicate_stack_20 &&
+if (contact_eligible && !communicate_stack_20 &&
     (DiploScratchFAA8 >= 0 || communicate_stack_38) && !DiploScratchFA70 &&
     !DiploScratchFA98 &&
     (DiploScratchFA68 ||
@@ -9004,7 +9004,7 @@ if (DiploScratchFAA8 >= 0 && DiploScratchFAA8 != 9999 && !communicate_stack_20 &
          PlayersData[faction_id].tech_commerce_bonus ||
      GameDataStateStorage.fields_.faction_rankings_[7] == (uint32_t)faction_id ||
      offer_flag_or_amount || has_treaty(faction_id_with, faction_id, 0x20) ||
-     (!has_treaty(faction_id_with, faction_id, 2) && !rival_state.eligible_or_strength)) &&
+     (!has_treaty(faction_id_with, faction_id, 2) && !contact_eligible)) &&
     wants_to_speak(faction_id, faction_id_with)) {
     if (!has_treaty(faction_id_with, faction_id, 0x11)) {
         mention_prototypes(faction_id, faction_id_with);
@@ -9032,7 +9032,7 @@ if (DiploScratchFAA8 >= 0 && DiploScratchFAA8 != 9999 && !communicate_stack_20 &
         communicate_stack_c = random(0, 3);
         if (!DiploScratchFA60) {
             if (!DiploScratchFA68) {
-                rival_state.rival_or_flag = 1;
+                mild_response = 1;
             }
             communicate_stack_c = random(0, 3) + 9;
             if (has_treaty(faction_id_with, faction_id, 0x20) && !offer_flag_or_amount) {
@@ -9283,7 +9283,7 @@ if (PlayersData[faction_id].energy_reserves > PlayersData[faction_id_with].energ
      (has_treaty(faction_id, faction_id_with, 1) &&
       PlayersData[faction_id].ranking > PlayersData[faction_id_with].ranking)) &&
     (!DiploScratchFA60 || communicate_stack_20) && !energy_requested &&
-    (communicate_stack_20 || !communicate_stack_38 || rival_state.rival_or_flag ||
+    (communicate_stack_20 || !communicate_stack_38 || mild_response ||
      has_treaty(faction_id, faction_id_with, 1)) &&
     !has_treaty(faction_id, faction_id_with, 0x10) &&
     has_treaty(faction_id, faction_id_with, 0x10003) &&
@@ -9912,9 +9912,8 @@ communicate_late_truce_tech_complete:
             parse_says(0, get_title(faction_id), -1, -1);
             parse_says(1, get_name(faction_id), -1, -1);
             parse_num(0, PlayersData[faction_id_with].energy_reserves);
-            int tech;
             int available_techs = 0;
-            for (tech = 0; tech < MaxTechnologyNum; tech++) {
+            for (int tech = 0; tech < MaxTechnologyNum; tech++) {
                 if (has_tech(tech, faction_id_with) &&
                     !has_tech(tech, faction_id)) {
                     available_techs++;
@@ -9925,7 +9924,7 @@ communicate_late_truce_tech_complete:
                         FactionDiplomacyPortraits[faction_id_with], pop_wait)) {
                 concession = 1;
                 if (!(GameDataStateStorage.fields_.game_rules_ & 0x2000000)) {
-                    for (tech = 0; tech < MaxTechnologyNum; tech++) {
+                    for (int tech = 0; tech < MaxTechnologyNum; tech++) {
                         if (has_tech(tech, faction_id_with) &&
                             !has_tech(tech, faction_id)) {
                             net_tech(faction_id, tech, faction_id_with, 0);
@@ -10020,10 +10019,10 @@ communicate_late_score_declined:
 communicate_special_war_late_exit: // native 0x00556CDE
 // PRIVATE native-order source proposal for 0x00556CDE..0x00556D6D.
 // This joins the planetary offer continuation. The entry-result live-in is
-// the existing rival_state.eligible_or_strength value (the BOOL set at 0x550078).
+// the existing contact_eligible value (the BOOL set at 0x550078).
 // Scratch names below are existing source-owned cells; no semantic rename is
 // asserted by this fragment.
-if (rival_state.eligible_or_strength != 0 &&
+if (contact_eligible != 0 &&
     has_treaty(faction_id_with, faction_id, 0x10) == 0) {
     // Native passes peer, actor, the combined 0x10004 treaty value, wait=1.
     net_treaty_on(faction_id_with, faction_id, 0x10004, 1); // 0x00556CFE
@@ -10063,7 +10062,8 @@ if (has_treaty(faction_id, faction_id_with, 2) == 0 &&
         }
     }
     if (great_satan(faction_id, 0) == 0) {
-        if (PlayersData[faction_id].ranking <= 4 || PlayersData[faction_id_with].ranking <= 4) {
+        const int actor_rank = PlayersData[faction_id].ranking;
+        if (actor_rank <= 4 || PlayersData[faction_id_with].ranking <= 4) {
             communicate_late_offer_amount = (communicate_late_offer_amount + 1);
             if (DiploScratchF7FC == 0) {
                 communicate_late_offer_amount = (communicate_late_offer_amount + 1);
@@ -10167,7 +10167,7 @@ if (communicate_late_offer_eligible != 0) {
 // Native 0x5571E7..0x5575C7, preceding the retained vendetta matrix.
 }
 communicate_after_trade:
-if (rival_state.eligible_or_strength) {
+if (contact_eligible) {
     wants_to_speak(faction_id, faction_id_with);
 }
 if ((!DiplomacyEndState || !DiplomacyContactResult) && !mode) {
@@ -10179,7 +10179,7 @@ if (!communicate_stack_34) {
         parse_says(1, get_name(faction_id), -1, -1);
         parse_says(2, get_pacts(faction_id, faction_id_with), -1, -1);
         parse_says(3, get_pact(faction_id), -1, -1);
-        if (rival_state.rival_or_flag) {
+        if (mild_response) {
             if (has_treaty(faction_id_with, faction_id, 1)) {
                 X_pops("MILDPACT", 0x100000,
                        FactionDiplomacyPortraits[faction_id_with], pop_wait);
@@ -10409,10 +10409,9 @@ if (has_treaty(faction_id, faction_id_with, 1) != 0) {
 if ((has_treaty(faction_id, faction_id_with, 1) || has_treaty(faction_id_with, faction_id, 0x80)) &&
     !(contact_state.flags & 0x40)) {
     communicate_report_strongest = 0;
-    // WORKAROUND(decl): the weakest rival's strength (was communicate_report_min).
-    rival_state.eligible_or_strength = 9999;
+    int minimum_strength = 9999;
     int even_rival = 0;
-    rival_state.rival_or_flag = 0;
+    int weakest_rival = 0;
     strongest_rival = 0;
     for (other_faction = 1; other_faction < 8; other_faction++) {
         if ((GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << other_faction)) &&
@@ -10427,7 +10426,7 @@ if ((has_treaty(faction_id, faction_id_with, 1) || has_treaty(faction_id_with, f
                 communicate_report_strongest = PlayersData[other_faction].mil_strength_1;
                 strongest_rival = other_faction;
             }
-            if (PlayersData[other_faction].mil_strength_1 < rival_state.eligible_or_strength) {
+            if (PlayersData[other_faction].mil_strength_1 < minimum_strength) {
                 for (region = 1; region < 64; region++) {
                     if (!bad_reg(region) &&
                         PlayersData[faction_id_with].region_total_bases[region] &&
@@ -10436,13 +10435,13 @@ if ((has_treaty(faction_id, faction_id_with, 1) || has_treaty(faction_id_with, f
                             PlayersData[faction_id_with].region_total_combat_vehs[region] +
                             PlayersData[faction_id_with].region_force_rating[region] &&
                         contiguous(faction_id_with, other_faction, region, 0)) {
-                        rival_state.eligible_or_strength = PlayersData[other_faction].mil_strength_1;
-                        rival_state.rival_or_flag = other_faction;
+                        minimum_strength = PlayersData[other_faction].mil_strength_1;
+                        weakest_rival = other_faction;
                         goto communicate_report_next;
                     }
                 }
             }
-            if (rival_state.rival_or_flag != other_faction &&
+            if (weakest_rival != other_faction &&
                 strongest_rival != other_faction) {
                 even_rival = other_faction;
             }
@@ -10471,16 +10470,16 @@ communicate_report_next:;
             goto communicate_late_contact_map_done;
         }
     }
-    if (rival_state.rival_or_flag && !has_treaty(faction_id, faction_id_with, 0x2000)) {
+    if (weakest_rival && !has_treaty(faction_id, faction_id_with, 0x2000)) {
         for (region = 1; region < 128; region++) {
             if (!bad_reg(region) && DiplomacyRegionMask[region] &&
-                (1 << rival_state.rival_or_flag) &&
+                (1 << weakest_rival) &&
                 PlayersData[faction_id_with].region_force_rating[region] >
-                    PlayersData[rival_state.rival_or_flag].region_total_combat_vehs[region]) {
-                parse_says(0, get_adjective(rival_state.rival_or_flag), -1, -1);
-                parse_says(1, get_title(rival_state.rival_or_flag), -1, -1);
-                parse_says(2, get_name(rival_state.rival_or_flag), -1, -1);
-                parse_says(3, get_phrase(rival_state.rival_or_flag, 5), -1, -1);
+                    PlayersData[weakest_rival].region_total_combat_vehs[region]) {
+                parse_says(0, get_adjective(weakest_rival), -1, -1);
+                parse_says(1, get_title(weakest_rival), -1, -1);
+                parse_says(2, get_name(weakest_rival), -1, -1);
+                parse_says(3, get_phrase(weakest_rival, 5), -1, -1);
                 X_pops("REPORTWINNING", 0x100000,
                        FactionDiplomacyPortraits[faction_id_with], pop_wait);
                 goto communicate_late_contact_map_done;
