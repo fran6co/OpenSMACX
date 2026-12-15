@@ -476,7 +476,7 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
                 return 0;
             }
             text_get();
-            if (!(PlayersData[faction].diplo_treaties[faction_tgt] & 0x1000)) {
+            if (!has_treaty(faction, faction_tgt, 0x1000)) {
                 popup.item(TextBufferGetPtr, 0);
             }
             text_get();
@@ -987,8 +987,7 @@ L_59fb64:
                     && !(GameDataStateStorage.fields_.game_state_ & 0x200)
                     && !at_climax(faction)
                     && (has_treaty(faction, faction_tgt, DTREATY_UNK_1000000))
-                    && (PlayersData[faction].diplo_treaties[faction_tgt]
-                        & (DTREATY_TREATY | DTREATY_TRUCE))
+                    && has_treaty(faction, faction_tgt, DTREATY_TREATY | DTREATY_TRUCE)
                     && whose_territory(faction, Vehs[veh_id_tgt].x, Vehs[veh_id_tgt].y,
                                        nullptr, 0) != faction) {
                     return 0;
@@ -1146,16 +1145,14 @@ L_5a2571:
                         && ((has_treaty(faction, faction_tgt, DTREATY_ATROCITY_VICTIM))
                             || (GameDataStateStorage.fields_.council_resolution_count_[8]
                                     > GameDataStateStorage.fields_.council_resolution_count_[9]
-                                && (PlayersData[faction].diplo_treaties[faction_tgt]
-                                    & DTREATY_WANT_REVENGE)))
+                                && has_treaty(faction, faction_tgt, DTREATY_WANT_REVENGE)))
                         && PlayersData[faction].region_base_plan[region] == 2) {
                         action = 7;
                     }
                     if (Bases[base_id].population_size >= 4
                         && (PlayersData[faction].flags & 0x1000000)
                         && (!(has_treaty(faction, faction_tgt, 7))
-                            || (PlayersData[faction].diplo_treaties[faction_tgt]
-                                & DTREATY_WANT_REVENGE))) {
+                            || has_treaty(faction, faction_tgt, DTREATY_WANT_REVENGE))) {
                         action = 7;
                     }
                 }
@@ -1180,8 +1177,7 @@ L_5a2571:
                 if (Rules.tgl_probe_can_steal_tech) {
                     if (!(Bases[base_id].state & 0x40)
                         || morale_veh(veh_id, 1, 0) >= 4
-                        || (!action && (PlayersData[faction].diplo_treaties[faction_tgt]
-                                        & DTREATY_HAVE_INFILTRATOR))) {
+                        || (!action && has_treaty(faction, faction_tgt, DTREATY_HAVE_INFILTRATOR))) {
                         if (!found && PlayersData[faction_tgt].region_base_plan[region] != 2) {
                             action = 1;
                         }
@@ -1193,8 +1189,7 @@ L_5a2571:
                     && climactic_battle()
                     && (PlayersData[faction].ai_fight > 0
                         || (!PlayersData[faction].ai_fight
-                            && (PlayersData[faction].diplo_treaties[faction_tgt]
-                                & DTREATY_WANT_REVENGE)))
+                            && has_treaty(faction, faction_tgt, DTREATY_WANT_REVENGE)))
                     && (has_treaty(faction, faction_tgt, 0xC30))) {
                     action = 7;
                 }
@@ -1222,8 +1217,7 @@ L_5a2571:
                                     if (local_64 == -1
                                         || (has_treaty(faction, i + 1, DTREATY_PACT))
                                         || ((has_treaty(faction, i + 1, DTREATY_TREATY))
-                                            && !(PlayersData[faction].diplo_treaties[local_64 + 1]
-                                                 & DTREATY_PACT))) {
+                                            && !has_treaty(faction, local_64 + 1, DTREATY_PACT))) {
                                         local_64 = i + 1;
                                     }
                                 }
@@ -1329,11 +1323,10 @@ L_5a2dcd:
                     mode = 0;
                     for (int i = 1; i < MaxPlayerNum; i++) {
                         if (i != faction && i != faction_tgt
-                            && (PlayersData[faction].diplo_treaties[i] & 8)
-                            && is_alive(i)) {
+                            && has_treaty(faction, i, 8)
+                            && (GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1u << i))) {
                             mode++;
-                            parse_set(Players[i].is_leader_female, 0);
-                            parse_says(0, Players[i].title_leader, -1, -1);
+                            parse_says(0, get_title(i), -1, -1);
                             parse_says(1, get_name(i), -1, -1);
                             clear();
                             parse_string(TextBufferGetPtr, StringTemp);
