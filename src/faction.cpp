@@ -845,25 +845,6 @@ int __cdecl aah_ooga(int faction_id, int pact_faction_id) {
 /*
 Purpose: Check if the human controlled player is nearing the endgame.
 // ORIGINAL: 0x00539E40 ?climactic_battle@@YAHXZ 0x00539E40-0x00539EE4 BYTE_EXACT
-// LEVER (2026-09-03): two things closed it, 10/56 -> 56/56 BYTE_EXACT.
-//   1. `has_tech_call` at both sites, for the same reason aah_ooga needs it -
-//      the image CALLS 0x005B9F20 here and technology.h's MEASURED inline was
-//      being open-coded three instructions' worth per site.
-//   2. the SECOND loop counts in a signed `int` (named `player`, since VC6's
-//      for-scope leaks forbid a second `i`): the image's `cmp esi,8; jl` is a
-//      signed compare, and this tree's `uint32_t i` emitted `jb` - the one
-//      instruction left after the call fix. The FIRST loop stays `uint32_t`;
-//      the image walks the PlayersData pointer there (`add eax,0x20cc; cmp
-//      eax,0x97f0bc; jl`), so nothing in this tree's loop counter changes it.
-// PREVIOUS: the image never calls ascending(0) - it is a real 4-caller function
-//        elsewhere, but here it inlines to `base_project(SP_VOICE_OF_PLANET)
-//        != SP_Unbuilt` (base_project is already MEASURED inline in base.h).
-//        Swapping the call for that expression moved 14/56 -> 16/56 agreeing.
-//        Remaining divergence starts at instruction 0: the image loads
-//        (LockEnableMask & 0xFF)/TurnCurrentNum and walks PlayersData[1].. by a raw
-//        incrementing pointer through the first loop; this tree's compile
-//        still indexes by `i` and schedules differently from instruction 0.
-//        Plateaus here after the ascending() fix; not chased further.
 // size      164 bytes
 // prototype
 // callers   7   call targets   2
@@ -874,7 +855,7 @@ Return Value: Is human player nearing endgame? true/false
 Status: Complete
 */
 BOOL __cdecl climactic_battle() {
-    for (uint32_t i = 1; i < MaxPlayerNum; i++) {
+    for (int i = 1; i < MaxPlayerNum; i++) {
         if (is_human(i) && PlayersData[i].extension_words_[PD_CORNER_MARKET_TURN] > GameDataStateStorage.fields_.turn_current_num_) {
             return true; // Human controlled player initiated Corner Global Energy Market
         }
@@ -884,13 +865,7 @@ BOOL __cdecl climactic_battle() {
                      //       been effectively disabled as a design decision rather than a bug.
     }
     if (base_project(SP_VOICE_OF_PLANET) != SP_Unbuilt) {
-        // A signed counter this time: the image's `cmp esi,8; jl` on the
-        // second loop is signed where the first loop walks the PlayersData
-        // pointer, and VC6's for-scope leaks mean the two loops cannot both
-        // own an `i`.
         for (int player = 1; player < MaxPlayerNum; player++) {
-            // has_tech_call: the image CALLS 0x005B9F20 here (see the calls
-            // line) rather than open-coding the preq walk.
             if (is_human(player) && (has_tech(Facility[FAC_PSI_GATE].preq_tech, player)
                 || has_tech(Facility[FAC_VOICE_OF_PLANET].preq_tech, player))) {
                 return true; // Human controlled player has tech to build PSI Gates or VoP
