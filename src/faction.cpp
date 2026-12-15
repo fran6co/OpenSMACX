@@ -7920,7 +7920,6 @@ int communicate_tech_result;
 int communicate_loan_limit;
 int communicate_loan_term;
 int communicate_loan_total;
-int communicate_loan_balance;
 int communicate_loan_result;
 int communicate_truce_limit;
 int communicate_truce_tech;
@@ -7942,9 +7941,7 @@ int communicate_stack_34 = 0;
 // variables, not the earlier flags at -0x3c/-0x1c (round 53 rolesplit).
 int communicate_rep_margin;
 concession = 0;
-// WORKAROUND(decl): the early offer flag, loan principal and rival-region
-// count share [ebp-0x1c] at 0x5536F3, 0x554C4B and 0x555D70.
-int offer_flag_or_amount = 0;
+int force_demand = 0;
 int communicate_offer_result;
 mild_response = 0;
 Popup popup;
@@ -7961,6 +7958,7 @@ contact_state.initial_war =
     !has_treaty(faction_id, faction_id_with, 0x10000);
 int loan_factor;
 int war_flag;
+int rivals_with_shared_region;
 int truce_strength;
 int special_offer;
 int strongest_rival;
@@ -8773,7 +8771,7 @@ if ((great_satan(faction_id, 0) ||
     !has_agenda(faction_id, faction_id_with, 0x2000) &&
     (!has_treaty(faction_id, faction_id_with, 1) ||
      (!(GameDataStateStorage.fields_.game_rules_ & 0x1000) && !DiploScratchF808))) {
-    offer_flag_or_amount = 1;
+    force_demand = 1;
     if (!DiploScratchFA88 && PlayersData[faction_id].energy_reserves >= 125) {
         DiploScratchFA88 = communicate_round_down_multiple(
             PlayersData[faction_id].energy_reserves / 5, 25);
@@ -8790,7 +8788,7 @@ if (mode) {
            !(GameDataStateStorage.fields_.game_rules_ & 0x1000) && !DiploScratchF808 &&
            ((DiploScratchFA64 && DiploScratchFA90) || DiploScratchFA78 > 4 ||
             DiploFriction > 8)) {
-    offer_flag_or_amount = 1;
+    force_demand = 1;
 }
 if (DiploScratchFA88 > 0 &&
     PlayersData[faction_id].energy_reserves >= DiploScratchFA88 &&
@@ -8801,7 +8799,7 @@ if (DiploScratchFA88 > 0 &&
     (!has_treaty(faction_id, faction_id_with, 1) || DiploScratchFAA8 < 0 ||
      DiploScratchFA60) &&
     ((DiploScratchFA60 && !DiploScratchFA70) || communicate_stack_38 ||
-     (offer_flag_or_amount && PlayersData[faction_id].energy_reserves >= 125 &&
+     (force_demand && PlayersData[faction_id].energy_reserves >= 125 &&
       DiploScratchFAA8 < 0)) &&
     wants_to_speak(faction_id, faction_id_with)) {
     if (!has_treaty(faction_id_with, faction_id, 0x11)) {
@@ -8824,7 +8822,7 @@ if (DiploScratchFA88 > 0 &&
     says("DEMANDBRIBE");
     energy_requested = 1;
     communicate_stack_c = random(0, 4);
-    if (offer_flag_or_amount) {
+    if (force_demand) {
         communicate_stack_c = 8;
     }
     if (has_treaty(faction_id_with, faction_id, 0x20) &&
@@ -8999,11 +8997,11 @@ if (DiploScratchFAA8 >= 0 && DiploScratchFAA8 != 9999 && !communicate_stack_20 &
      PlayersData[faction_id_with].ranking > PlayersData[faction_id].ranking) &&
     (DiploScratchFA60 || !DiploScratchFA80) &&
     ((!DiploScratchFA98 && !has_treaty(faction_id_with, faction_id, 1)) ||
-     offer_flag_or_amount) &&
+     force_demand) &&
     (PlayersData[faction_id_with].tech_commerce_bonus <=
          PlayersData[faction_id].tech_commerce_bonus ||
      GameDataStateStorage.fields_.faction_rankings_[7] == (uint32_t)faction_id ||
-     offer_flag_or_amount || has_treaty(faction_id_with, faction_id, 0x20) ||
+     force_demand || has_treaty(faction_id_with, faction_id, 0x20) ||
      (!has_treaty(faction_id_with, faction_id, 2) && !contact_eligible)) &&
     wants_to_speak(faction_id, faction_id_with)) {
     if (!has_treaty(faction_id_with, faction_id, 0x11)) {
@@ -9035,11 +9033,11 @@ if (DiploScratchFAA8 >= 0 && DiploScratchFAA8 != 9999 && !communicate_stack_20 &
                 mild_response = 1;
             }
             communicate_stack_c = random(0, 3) + 9;
-            if (has_treaty(faction_id_with, faction_id, 0x20) && !offer_flag_or_amount) {
+            if (has_treaty(faction_id_with, faction_id, 0x20) && !force_demand) {
                 communicate_stack_c = 8;
             }
         }
-        if (great_satan(faction_id, 0) || offer_flag_or_amount) {
+        if (great_satan(faction_id, 0) || force_demand) {
             communicate_stack_c = 7;
         }
         if (has_treaty(faction_id_with, faction_id, 0x10)) {
@@ -9295,13 +9293,13 @@ if (PlayersData[faction_id].energy_reserves > PlayersData[faction_id_with].energ
       PlayersData[faction_id_with].energy_reserves <
           PlayersData[DiploScratchF7E8].energy_reserves * 3 / 4)) &&
     wants_to_speak(faction_id, faction_id_with)) {
-    offer_flag_or_amount = PlayersData[faction_id].energy_reserves / 2;
+    int principal = PlayersData[faction_id].energy_reserves / 2;
     communicate_loan_limit = (PlayersData[faction_id_with].energy_surplus_total -
                               PlayersData[faction_id_with].maint_cost_total) * 100;
-    if (offer_flag_or_amount >= communicate_loan_limit) {
-        offer_flag_or_amount = communicate_loan_limit;
+    if (principal >= communicate_loan_limit) {
+        principal = communicate_loan_limit;
     }
-    if (offer_flag_or_amount >= 50) {
+    if (principal >= 50) {
         int loan_rate = (PlayersData[faction_id_with].integrity_blemishes +
             (PlayersData[faction_id].tech_commerce_bonus -
              PlayersData[faction_id_with].tech_commerce_bonus) * 2 + 10) * 5;
@@ -9316,18 +9314,18 @@ if (PlayersData[faction_id].energy_reserves > PlayersData[faction_id_with].energ
             communicate_loan_term = 20;
         }
         loan_factor = loan_rate + 100;
-        communicate_loan_total = loan_factor * offer_flag_or_amount / 100;
+        communicate_loan_total = loan_factor * principal / 100;
         if (communicate_loan_total < communicate_loan_term) {
             communicate_loan_term = communicate_loan_total;
         }
         energy_amount = (communicate_loan_total + communicate_loan_term - 1) /
             (communicate_loan_term < 1 ? 1 : communicate_loan_term);
-        communicate_loan_balance = communicate_loan_term * energy_amount;
+        communicate_loan_total = communicate_loan_term * energy_amount;
         parse_says(0, get_title(faction_id), -1, -1);
         parse_says(1, get_name(faction_id), -1, -1);
         parse_says(2, get_title(faction_id_with), -1, -1);
         parse_says(3, get_name(faction_id_with), -1, -1);
-        parse_num(0, offer_flag_or_amount);
+        parse_num(0, principal);
         parse_num(1, energy_amount);
         parse_num(2, communicate_loan_term);
         clear();
@@ -9337,22 +9335,20 @@ if (PlayersData[faction_id].energy_reserves > PlayersData[faction_id_with].energ
             FactionDiplomacyPortraits[faction_id_with], pop_wait);
         if (communicate_loan_result) {
             if (communicate_loan_result == 2) {
-                offer_flag_or_amount /= 2;
-                communicate_loan_total = loan_factor * offer_flag_or_amount / 100;
+                principal /= 2;
+                communicate_loan_total = loan_factor * principal / 100;
                 if (communicate_loan_total < communicate_loan_term) {
                     communicate_loan_term = communicate_loan_total;
                 }
                 energy_amount = (communicate_loan_total + communicate_loan_term - 1) /
                     (communicate_loan_term < 1 ? 1 : communicate_loan_term);
-                communicate_loan_balance = communicate_loan_term * energy_amount;
+                communicate_loan_total = communicate_loan_term * energy_amount;
             }
             net_treaty_on(faction_id_with, faction_id, 0x5000000, 0);
-            net_energy(faction_id, -offer_flag_or_amount, faction_id_with,
-                       offer_flag_or_amount, 1);
-            net_loan(faction_id_with, faction_id, communicate_loan_balance,
-                     energy_amount);
+            net_energy(faction_id, -principal, faction_id_with, principal, 1);
+            net_loan(faction_id_with, faction_id, communicate_loan_total, energy_amount);
             cause_friction(faction_id_with, faction_id,
-                           -energy_value(offer_flag_or_amount));
+                           -energy_value(principal));
             communicate_stack_20 = 1;
         } else if (has_treaty(faction_id, faction_id_with, 1)) {
             cause_friction(faction_id_with, faction_id, 1);
@@ -9619,7 +9615,7 @@ if (has_treaty(faction_id_with, faction_id, 0x00000021) != 0 ||
     goto communicate_special_war_rival_gates; // native 0x00556113
 }
 communicate_special_war_rival_scan: // native 0x00555CC7
-offer_flag_or_amount = 0;
+rivals_with_shared_region = 0;
 war_flag = 0;
 candidate_faction = 1;
 do {
@@ -9642,7 +9638,7 @@ do {
                     communicate_special_war_region] != 0 &&
                 PlayersData[candidate_faction].region_total_bases[
                     communicate_special_war_region] != 0) {
-                ++offer_flag_or_amount;
+                ++rivals_with_shared_region;
                 break;
             }
         }
@@ -9683,7 +9679,7 @@ communicate_pact_offer_fallthrough:
     }
     // 0x00555F5B: the all-high-rank inner test jumps back into the rank test
     // (re-tested, not threaded), so the rank test is one nested if.
-    if (offer_flag_or_amount == 0 || DiploScratchFA54 != 0 || DiploScratchF7FC != 0
+    if (rivals_with_shared_region == 0 || DiploScratchFA54 != 0 || DiploScratchF7FC != 0
         || (DiploScratchFA98 == 0 && war_flag == 0 &&
             PlayersData[faction_id].ranking > 5 &&
             PlayersData[faction_id_with].ranking > 5)) {
@@ -9912,8 +9908,9 @@ communicate_late_truce_tech_complete:
             parse_says(0, get_title(faction_id), -1, -1);
             parse_says(1, get_name(faction_id), -1, -1);
             parse_num(0, PlayersData[faction_id_with].energy_reserves);
+            int tech;
             int available_techs = 0;
-            for (int tech = 0; tech < MaxTechnologyNum; tech++) {
+            for (tech = 0; tech < MaxTechnologyNum; tech++) {
                 if (has_tech(tech, faction_id_with) &&
                     !has_tech(tech, faction_id)) {
                     available_techs++;
@@ -9924,7 +9921,7 @@ communicate_late_truce_tech_complete:
                         FactionDiplomacyPortraits[faction_id_with], pop_wait)) {
                 concession = 1;
                 if (!(GameDataStateStorage.fields_.game_rules_ & 0x2000000)) {
-                    for (int tech = 0; tech < MaxTechnologyNum; tech++) {
+                    for (tech = 0; tech < MaxTechnologyNum; tech++) {
                         if (has_tech(tech, faction_id_with) &&
                             !has_tech(tech, faction_id)) {
                             net_tech(faction_id, tech, faction_id_with, 0);
@@ -10062,8 +10059,7 @@ if (has_treaty(faction_id, faction_id_with, 2) == 0 &&
         }
     }
     if (great_satan(faction_id, 0) == 0) {
-        const int actor_rank = PlayersData[faction_id].ranking;
-        if (actor_rank <= 4 || PlayersData[faction_id_with].ranking <= 4) {
+        if (PlayersData[faction_id].ranking <= 4 || PlayersData[faction_id_with].ranking <= 4) {
             communicate_late_offer_amount = (communicate_late_offer_amount + 1);
             if (DiploScratchF7FC == 0) {
                 communicate_late_offer_amount = (communicate_late_offer_amount + 1);
