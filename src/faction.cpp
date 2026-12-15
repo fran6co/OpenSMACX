@@ -7965,7 +7965,9 @@ int communicate_best_tech;
 // unknown. Merged, slotpack membership moves 17 -> 12 and fe 699 -> 675.
 int communicate_best_value;
 int communicate_tech_id;
-int communicate_gift;
+// WORKAROUND(decl): Sharing payment with the gift scan reproduces the
+// [ebp+0xc] reload before the tech loop. The original scope is uncertain.
+int payment;
 int communicate_news_faction;
 int communicate_ransom_base;
 int communicate_ransom_size;
@@ -8224,7 +8226,7 @@ if (!DiploScratchF7E8 || !wants_to_speak(faction_id, faction_id_with)) {
 if (PlayersData[DiploScratchF7E8].mil_strength_1 >=
         PlayersData[faction_id_with].mil_strength_1 * 2 &&
     (communicate_plea_reserves = PlayersData[faction_id_with].energy_reserves) >= 10) {
-int payment = communicate_round_down_multiple(communicate_plea_reserves / 2, 25);
+payment = communicate_round_down_multiple(communicate_plea_reserves / 2, 25);
 if (payment < 25) {
     payment = communicate_plea_reserves;
     if (communicate_plea_reserves >= 25) {
@@ -8647,13 +8649,13 @@ else if (DiploScratchFA38 && !has_treaty(faction_id, faction_id_with, 0x31) &&
         if (has_tech(communicate_tech_id, DiploScratchFA38) &&
             !has_tech(communicate_tech_id, faction_id) &&
             !has_tech(communicate_tech_id, faction_id_with)) {
-            // The tech value reuses communicate_gift, a variable read across
+            // The tech value reuses payment, a variable read across
             // calls later on: the image keeps the value in ebx and tech_id in
             // memory ([ebp-0x10]), which a short-lived value local does not
             // reproduce (w3 r105/r106, BACKEND 84.38/84.39).
-            communicate_gift = tech_val(communicate_tech_id, faction_id, 1);
-            if (communicate_gift > communicate_best_value) {
-                communicate_best_value = communicate_gift;
+            payment = tech_val(communicate_tech_id, faction_id, 1);
+            if (payment > communicate_best_value) {
+                communicate_best_value = payment;
                 communicate_best_tech = communicate_tech_id;
             }
         }
@@ -8667,14 +8669,14 @@ else if (DiploScratchFA38 && !has_treaty(faction_id, faction_id_with, 0x31) &&
     }
     if (PlayersData[faction_id].energy_reserves >= communicate_best_value) {
         communicate_gift_kind = 2;
-        communicate_gift = communicate_best_value +
+        payment = communicate_best_value +
             random(0, GameDataStateStorage.fields_.turn_current_num_ / 10 + 2) * 5;
-        if (communicate_gift > PlayersData[faction_id].energy_reserves) {
-            communicate_gift -= (unsigned)(communicate_gift -
+        if (payment > PlayersData[faction_id].energy_reserves) {
+            payment -= (unsigned)(payment -
                 PlayersData[faction_id].energy_reserves + 4) / 5 * 5;
         }
-        parse_num(0, communicate_gift);
-        if (communicate_gift <= 0) {
+        parse_num(0, payment);
+        if (payment <= 0) {
             communicate_gift_kind = 0;
         }
     }
@@ -8713,7 +8715,7 @@ else if (DiploScratchFA38 && !has_treaty(faction_id, faction_id_with, 0x31) &&
         break;
     case 2:
         cause_friction(faction_id_with, faction_id, -1);
-        net_energy(faction_id, -communicate_gift, faction_id_with, communicate_gift, 1);
+        net_energy(faction_id, -payment, faction_id_with, payment, 1);
         break;
     }
 } else if (DiploScratchF7C8 && !has_treaty(faction_id, faction_id_with, 0x30) &&
