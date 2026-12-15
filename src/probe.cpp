@@ -365,6 +365,7 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
     int defense;
     int target_vehicle;
     int menu_choice;
+    int turn;
     Popup popup;
     int local_58 = 0;
     int local_4c = 0;
@@ -391,6 +392,7 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
     int flag20_known;
     int tech_id;
     int action;
+    int ability_id;
     int home_base_id;
     int morale;
     if (is_ocean(Vehs[veh_id].x, Vehs[veh_id].y)
@@ -412,8 +414,8 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
         && !has_abil(Vehs[veh_id].proto_id, ABL_AMPHIBIOUS)) {
         if (faction == ConsoleGlobal.faction_id_ && mode && is_human(faction)
             && (NetDaemonNet.action_mode_ & 1)) {
-            action = abil_index(ABL_AMPHIBIOUS);
-            parse_say(0, Ability[action].name, -1, -1);
+            ability_id = abil_index(ABL_AMPHIBIOUS);
+            parse_say(0, Ability[ability_id].name, -1, -1);
             NetMsgPrimary.pop("PROBEABILAMPHIBIOUS2", 5000, 0, 0);
         }
         return 0;
@@ -589,7 +591,8 @@ L_59fb64:
         }
         int tech_start;
         if (IsMultiplayerNet && is_human(faction)) {
-            random_reseed(GameDataStateStorage.fields_.turn_current_num_ + MapRandSeed + faction);
+            turn = GameDataStateStorage.fields_.turn_current_num_;
+            random_reseed(turn + MapRandSeed + faction);
             tech_start = random(0, MaxTechnologyNum);
             random_reseed(probe_time());
         } else {
@@ -680,7 +683,8 @@ L_59fb64:
         }
         int rnd_amount;
         if (IsMultiplayerNet && is_human(faction)) {
-            random_reseed(GameDataStateStorage.fields_.turn_current_num_ + MapRandSeed + faction);
+            turn = GameDataStateStorage.fields_.turn_current_num_;
+            random_reseed(turn + MapRandSeed + faction);
             rnd_amount = random(0, morale_veh(veh_id, 1, 0) / 2 + 2);
             random_reseed(probe_time());
         } else {
@@ -859,8 +863,8 @@ L_59fb64:
             && !has_abil(Vehs[veh_id].proto_id, ABL_AIR_SUPERIORITY)) {
             if (faction == ConsoleGlobal.faction_id_ && mode && is_human(faction)
                 && (NetDaemonNet.action_mode_ & 1)) {
-                int ability = abil_index(ABL_AIR_SUPERIORITY);
-                parse_say(0, Ability[ability].name, -1, -1);
+                ability_id = abil_index(ABL_AIR_SUPERIORITY);
+                parse_say(0, Ability[ability_id].name, -1, -1);
                 NetMsgPrimary.pop("PROBEABILSUPERIORITY", 5000, 0, nullptr);
             }
             return 0;
