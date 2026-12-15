@@ -365,7 +365,7 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
     int found_monument;
     int region;
     int is_alien = 0;
-    int local_64 = -1;
+    int rescue_faction = -1;
     int faction = Vehs[veh_id].faction_id;
     // Constant-left: same test, but later sums fold the image's memory
     // operands (`add ecx,[eax+..]`, cmpflip 629 -> 619 rows).
@@ -525,7 +525,7 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
             Vehs[veh_id].probe_action = (uint8_t)action;
         } else {
             if (!is_human(faction)) {
-                goto L_5a2571;
+                goto choose_probe_action;
             }
             action = Vehs[veh_id].probe_action & 7;
         }
@@ -1053,7 +1053,7 @@ L_59fb64:
             goto L_5a2dcd;
         }
     } else if (action == 6) {
-        // No initializers: chunk A enters this block at L_5a2571.
+        // No initializers: chunk A enters this block at choose_probe_action.
         int probe;
         int human_mask;
         int found;
@@ -1067,7 +1067,7 @@ L_59fb64:
         }
         if (Players[faction_tgt].rule_flags & RFLAG_MINDCONTROL) {
             if (!is_human(faction)) {
-                goto L_5a2571; // image: 5a2574
+                goto choose_probe_action; // image: 5a2574
             }
             if (faction == ConsoleGlobal.faction_id_
                 && (NetDaemonNet.action_mode_ & 1)) {
@@ -1122,13 +1122,38 @@ L_59fb64:
             if (human_mask & (1 << faction_tgt)) {
                 if (PlayersData[faction].energy_reserves
                     < cost + range(PlayersData[faction].energy_reserves / 10, 0, 50) + 2) {
-                    goto L_5a2571; // image: 5a2574
+                    goto choose_probe_action; // image: 5a2574
                 }
             } else if (PlayersData[faction].energy_reserves
                        < (PlayersData[faction].ai_power - PlayersData[faction].ai_wealth + 3)
                            * cost * 2 / 3) {
-                // ---- 5a2571: AI action choice; also entered from chunk A (59fb46)
-L_5a2571:
+                goto choose_probe_action;
+
+check_rescue:
+                if (ExpansionEnabled && !IsMultiplayerNet) {
+                    found_monument = 0;
+                    if (has_fac(FAC_HEADQUARTERS, base_id, 0)) {
+                        // records_[15 + 6] runs one past the declared array (image does)
+                        for (int i = 0; i < 7; i++) {
+                            if (FactionMonuments[faction_tgt].records_[i + 15].achieved_
+                                && !(has_treaty(faction, i + 1, DTREATY_VENDETTA))) {
+                                found_monument = 1;
+                                if (rescue_faction == -1
+                                    || (has_treaty(faction, i + 1, DTREATY_PACT))
+                                    || ((has_treaty(faction, i + 1, DTREATY_TREATY))
+                                        && !has_treaty(faction, rescue_faction + 1, DTREATY_PACT))) {
+                                    rescue_faction = i + 1;
+                                }
+                            }
+                        }
+                        if (found_monument) {
+                            action = 8;
+                        }
+                    }
+                }
+                goto dispatch_probe_action;
+
+choose_probe_action:
                 action = (has_treaty(faction, faction_tgt, 0x30)) ? 2 : 0;
                 region = region_at(Bases[base_id].x, Bases[base_id].y);
                 if (has_treaty(faction, faction_tgt, 0x30)) {
@@ -1204,44 +1229,18 @@ L_5a2571:
                                 > PlayersData[faction].tech_ranking / 2 + 4)) {
                         action = 5;
                     }
-                    if (ExpansionEnabled && !IsMultiplayerNet) {
-                        found_monument = 0;
-                        const int is_hq = has_fac(FAC_HEADQUARTERS, base_id, 0);
-                        if (is_hq) {
-                            // records_[15 + 6] runs one past the declared array (image does)
-                            for (int i = 0; i < 7; i++) {
-                                if (FactionMonuments[faction_tgt].records_[i + 15].achieved_
-                                    && !(has_treaty(faction, i + 1, DTREATY_VENDETTA))) {
-                                    found_monument = 1;
-                                    if (local_64 == -1
-                                        || (has_treaty(faction, i + 1, DTREATY_PACT))
-                                        || ((has_treaty(faction, i + 1, DTREATY_TREATY))
-                                            && !has_treaty(faction, local_64 + 1, DTREATY_PACT))) {
-                                        local_64 = i + 1;
-                                    }
-                                }
-                            }
-                            if (found_monument) {
-                                action = 8;
-                                goto L_5a2aa4;
-                            }
-                        }
-                    }
-                    goto L_5a2aa4;
+                    goto check_rescue;
                 }
-                // ---- chunk C continues here at 5a2a58, still inside this
-                // else-if block (which ends at 5a2aa4: local_4c = 1; goto L_59fb64)
-    // ---- 5a2a58: else-arm of chunk B's `if (local_4c)` (5a28ee) ----
-    if ((has_treaty(faction, faction_tgt, 0x30)) != 0
-        && (PlayersData[faction_tgt].diff_level > 2 || !is_human(faction_tgt))
-        && PlayersData[faction_tgt].soc_effect_active.values_[SocialEffect::PROBE] < 3) {
-        action = 6;
-    }
-L_5a2aa4:
-    local_4c = 1;
-    goto L_59fb64;
-    }
-    }
+                if ((has_treaty(faction, faction_tgt, 0x30)) != 0
+                    && (PlayersData[faction_tgt].diff_level > 2 || !is_human(faction_tgt))
+                    && PlayersData[faction_tgt].soc_effect_active.values_[SocialEffect::PROBE] < 3) {
+                    action = 6;
+                }
+dispatch_probe_action:
+                local_4c = 1;
+                goto L_59fb64;
+            }
+        }
 
     // ---- 5a2ab0: thought control ----
     if (is_human(faction)) {
@@ -1586,53 +1585,53 @@ L_5a2dcd:
                     popup.item(StringTemp, FactionMonuments[faction_tgt].records_[k].word_8_);
                 }
             }
-            local_64 = popup.exec();
-            if (local_64 < 0) {
+            rescue_faction = popup.exec();
+            if (rescue_faction < 0) {
                 return 0;
             }
         }
-        // The image tests the -1 sentinel as `local_64 + 1` (lea/test at
+        // The image tests the -1 sentinel as `rescue_faction + 1` (lea/test at
         // 0x005A3C53), the spelling mon_killed_faction uses for the same
         // monument-record sentinel (0x00477A99, 0x00477AAC).
-        if (local_64 + 1 != 0) {
+        if (rescue_faction + 1 != 0) {
             home_base_id = Vehs[veh_id].home_base_id;
             if (home_base_id < 0) {
                 veh_kill(veh_id);
             }
-            GameDataStateStorage.fields_.lock_masks_.alive_mask_ |= (uint8_t)(1 << local_64);
-            setup_player(local_64, faction_tgt, 1);
+            GameDataStateStorage.fields_.lock_masks_.alive_mask_ |= (uint8_t)(1 << rescue_faction);
+            setup_player(rescue_faction, faction_tgt, 1);
             PlayersData[faction_tgt].extension_words_[PD_FACTIONS_ELIMINATED]--;
             for (int k = 15; k < 21; k++) {
                 if (FactionMonuments[faction_tgt].records_[k].achieved_
-                    && FactionMonuments[faction_tgt].records_[k].word_8_ == local_64) {
+                    && FactionMonuments[faction_tgt].records_[k].word_8_ == rescue_faction) {
                     FactionMonuments[faction_tgt].records_[k].achieved_ = 0;
                 }
             }
             if (faction == ConsoleGlobal.faction_id_ || faction_tgt == ConsoleGlobal.faction_id_) {
-                parse_says(0, get_title(local_64), -1, -1);
-                parse_says(1, get_name(local_64), -1, -1);
-                parse_says(2, get_noun(local_64), -1, -1);
+                parse_says(0, get_title(rescue_faction), -1, -1);
+                parse_says(1, get_name(rescue_faction), -1, -1);
+                parse_says(2, get_noun(rescue_faction), -1, -1);
                 NetMsgPrimary.pop("WILLYFREE", "fac_escape_sm.pcx");
             }
             if (!(GameDataStateStorage.fields_.game_rules_ & 0x2000000)) {
                 for (tech_id = 0; tech_id < MaxTechnologyNum; tech_id++) {
-                    if (has_tech(tech_id, local_64) && !has_tech(tech_id, faction)) {
-                        net_tech(faction, tech_id, local_64, 0);
+                    if (has_tech(tech_id, rescue_faction) && !has_tech(tech_id, faction)) {
+                        net_tech(faction, tech_id, rescue_faction, 0);
                     }
                 }
             }
             ConsoleInfoWin.redraw_phase_ = 0;
             ConsoleGlobal.update_data(0);
-            PlayersData[faction].diplo_friction[local_64] = 0;
-            net_treaty_off(local_64, faction, 0x20, 1);
-            net_treaty_on(faction, local_64, 0x0800000A, 0);
-            net_set_treaty(local_64, faction, 0x02000000, 1, 0);
-            net_treaty_on(local_64, faction, 0x01000001, 0);
-            PlayersData[local_64].diplo_patience[faction] = 0;
-            PlayersData[faction].diplo_spoke[local_64] = 0;
-            diplomacy_check(faction, local_64, 0);
+            PlayersData[faction].diplo_friction[rescue_faction] = 0;
+            net_treaty_off(rescue_faction, faction, 0x20, 1);
+            net_treaty_on(faction, rescue_faction, 0x0800000A, 0);
+            net_set_treaty(rescue_faction, faction, 0x02000000, 1, 0);
+            net_treaty_on(rescue_faction, faction, 0x01000001, 0);
+            PlayersData[rescue_faction].diplo_patience[faction] = 0;
+            PlayersData[faction].diplo_spoke[rescue_faction] = 0;
+            diplomacy_check(faction, rescue_faction, 0);
             PlayersData[faction].global_reputation++;
-            PlayersData[local_64].global_reputation++;
+            PlayersData[rescue_faction].global_reputation++;
         }
     }
     if (action == 7) {
