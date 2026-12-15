@@ -7996,6 +7996,10 @@ if (contact_state.flags & 0x2C) {
     if (!wants_to_speak(faction_id, faction_id_with)) {
         goto communicate_final_cleanup;
     }
+    // WORKAROUND(decl): one scratch for the owner and then the visibility
+    // bit keeps the base offset in EDX and restores the contact flag reloads
+    // at 0x55091B and 0x550A26. The original local declarations are unknown.
+    int owner_or_mask;
     if (contact_state.flags & 4) {
         territory(faction_id_with, faction_id, 0, &communicate_territory_base_id, 0);
         diplomacy_caption(faction_id, faction_id_with);
@@ -8061,11 +8065,14 @@ if (contact_state.flags & 0x2C) {
         if (contact_state.flags & 0x10) {
             net_set_treaty(faction_id, faction_id_with, 0x400, 1, 1);
         }
-        if (Bases[communicate_territory_base_id].faction_id_current != faction_id &&
-            !(Bases[communicate_territory_base_id].visibility & (1 << faction_id))) {
-            spot_base(communicate_territory_base_id, faction_id);
-            draw_tile(Bases[communicate_territory_base_id].x,
-                      Bases[communicate_territory_base_id].y, 2);
+        owner_or_mask = Bases[communicate_territory_base_id].faction_id_current;
+        if (owner_or_mask != faction_id) {
+            owner_or_mask = 1 << faction_id;
+            if (!(Bases[communicate_territory_base_id].visibility & owner_or_mask)) {
+                spot_base(communicate_territory_base_id, faction_id);
+                draw_tile(Bases[communicate_territory_base_id].x,
+                          Bases[communicate_territory_base_id].y, 2);
+            }
         }
         ConsoleGlobal.focus(Bases[communicate_territory_base_id].x,
                             Bases[communicate_territory_base_id].y, faction_id);
@@ -8077,11 +8084,15 @@ if (contact_state.flags & 0x2C) {
                FactionDiplomacyPortraits[faction_id_with], pop_wait);
     } else if (contact_state.flags & 0x20) {
         territory(faction_id_with, faction_id, 0, &communicate_territory_base_id, 0);
-        if (communicate_territory_base_id >= 0 &&
-            Bases[communicate_territory_base_id].faction_id_current != faction_id_with &&
-            !(Bases[communicate_territory_base_id].visibility & (1 << faction_id_with))) {
-            spot_base(communicate_territory_base_id, faction_id_with);
-            draw_map(1);
+        if (communicate_territory_base_id >= 0) {
+            owner_or_mask = Bases[communicate_territory_base_id].faction_id_current;
+            if (owner_or_mask != faction_id_with) {
+                owner_or_mask = 1 << faction_id_with;
+                if (!(Bases[communicate_territory_base_id].visibility & owner_or_mask)) {
+                    spot_base(communicate_territory_base_id, faction_id_with);
+                    draw_map(1);
+                }
+            }
         }
         parse_says(0, Bases[communicate_territory_base_id].name_string, -1, -1);
         parse_says(1, get_adjective(faction_id_with), -1, -1);
