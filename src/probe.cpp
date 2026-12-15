@@ -55,112 +55,6 @@ uint32_t ProbeTargetFactionID;
 BOOL ProbeTargetHasHSA;
 
 /*
-Purpose: Calculate how vulnerable the coordinates are for the specified faction based on how far
-         away this tile is from the faction's Headquarters.
-// ORIGINAL: 0x0059E980 ?vulnerable@@YAHHHH@Z 0x0059E980-0x0059EA73 BYTE_EXACT
-// size      243 bytes
-// prototype int (__cdecl ?vulnerable@@YAHHHH@Z)(int factionID, int xCoord, int yCoord)
-// callers   1   call targets   2
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     0x0050BA00 0x00644F3A
-// LEVER: moved here from base.cpp - the image places it directly before
-//        mind_control in this TU (0x0059E980..0x0059EA73).
-Return Value: Radial distance between coordinates and faction's HQ or 12 if no HQ/bases
-Status: Complete
-*/
-int __cdecl vulnerable(int faction_id, int x, int y) {
-    for (int i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) {
-        if (Bases[i].faction_id_current == faction_id && has_fac(FAC_HEADQUARTERS, i, 0)) {
-            return vector_dist(x, y, Bases[i].x, Bases[i].y);
-        }
-    }
-    return 12; // no bases or no HQ
-}
-
-/*
-Purpose: Calculate the cost for the faction to be able to mind control the specified base. The 3rd
-         parameter determines if this cost is for cornering the market (true) or via probe (false).
-// ORIGINAL: 0x0059EA80 ?mind_control@@YAHHHH@Z 0x0059EA80-0x0059EE42 BYTE_EXACT
-// size      962 bytes
-// prototype int (__cdecl ?mind_control@@YAHHHH@Z)(int baseID, int factionID, BOOL isCornerMarket)
-// callers   2   call targets   7
-// kind      game
-// flags     frame;sp_ready;purged_ok
-// calls     0x00421670 0x004F8090 0x0050BA00 0x005B8E10 0x005B9580 0x005BFE90 0x00644F3A
-Return Value: Mind control cost
-Status: Complete
-*/
-int __cdecl mind_control(int base_id, int faction_id, BOOL is_corner_market) {
-    int target_faction_id = Bases[base_id].faction_id_current;
-    int cost = vulnerable(target_faction_id, Bases[base_id].x, Bases[base_id].y);
-    if (cost <= 0) {
-        if (is_corner_market) {
-            cost = 1;
-        } else {
-            return -1;
-        }
-    }
-    if (has_fac(FAC_GENEJACK_FACTORY, base_id, 0)) {
-        cost *= 2;
-    }
-    if (has_fac(FAC_CHILDREN_CRECHE, base_id, 0)) {
-        cost /= 2; // Reduces base's vulnerability to enemy mind control
-    }
-    if (has_fac(FAC_PUNISHMENT_SPHERE, base_id, 0)) {
-        cost /= 2;
-    }
-    if (Bases[base_id].nerve_staple_turns_left) {
-        cost /= 2;
-    }
-    short y = Bases[base_id].y;
-    int veh_id = stack_fix(veh_at(Bases[base_id].x, y));
-    cost = ((stack_check(veh_id, 2, PLAN_COMBAT, -1, -1)
-        + stack_check(veh_id, 2, PLAN_OFFENSIVE, -1, -1))
-        * (stack_check(veh_id, 6, ABL_POLY_ENCRYPTION, -1, -1) + 1)
-        + (int)PlayersData[faction_id].mind_control_total / 4 + Bases[base_id].population_size)
-        * ((PlayersData[target_faction_id].energy_reserves
-            + PlayersData[target_faction_id].extension_words_[PD_CORNER_MARKET_ACTIVE] + 1200) / (cost + 4));
-    int human_mask = GameDataStateStorage.fields_.lock_masks_.human_mask_;
-    if (!(human_mask & (1 << faction_id)) && (human_mask & (1 << target_faction_id))) {
-        int diff = PlayersData[target_faction_id].diff_level;
-        if (diff > DLVL_LIBRARIAN) {
-            cost = (cost * 3) / diff;
-        }
-    }
-    if (is_corner_market) {
-        if (has_treaty(faction_id, target_faction_id, DTREATY_PACT)) {
-            cost /= 2;
-        }
-        if (has_treaty(faction_id, target_faction_id, DTREATY_TREATY)) {
-            cost /= 2;
-        }
-        int tech_comm_target = PlayersData[target_faction_id].tech_commerce_bonus;
-        tech_comm_target *= tech_comm_target;
-        int tech_comm_probe = PlayersData[faction_id].tech_commerce_bonus;
-        tech_comm_probe *= tech_comm_probe;
-        cost = (cost * (tech_comm_target + 1)) / (tech_comm_probe + 1);
-    } else if (has_treaty(faction_id, target_faction_id, DTREATY_PACT)) {
-        cost *= 2;
-    }
-    if (Bases[base_id].faction_id_former == faction_id) {
-        cost /= 2;
-    }
-    if (Bases[base_id].state & BSTATE_DRONE_RIOTS_ACTIVE) {
-        cost /= 2;
-    }
-    if (Bases[base_id].state & BSTATE_GOLDEN_AGE_ACTIVE) {
-        cost *= 2;
-    }
-    if (has_treaty(target_faction_id, faction_id, DTREATY_ATROCITY_VICTIM)) {
-        cost *= 2;
-    } else if (has_treaty(target_faction_id, faction_id, DTREATY_WANT_REVENGE)) {
-        cost += cost / 2;
-    }
-    return cost;
-}
-
-/*
 Purpose: Calculate the cost for the faction to corner the Global Energy Market (Economic Victory).
 // ORIGINAL: 0x0059EE50 ?corner_market@@YAHH@Z 0x0059EE50-0x0059EEDD BYTE_EXACT
 // size      141 bytes
@@ -281,6 +175,8 @@ int __cdecl success_rates(int id, int morale, int diff_modifier, int base_id) {
     return success_rate;
 }
 
+static inline unsigned faction_bit(int faction) { return 1u << faction; }
+
 // 0x005A58D0 (`jmp [__imp__timeGetTime@0]`, among probe's own COMDATs, called
 // only from probe): an inline wrapper around timeGetTime. /Ob2 expands it at
 // the two early random_reseed sites (import-slot calls in the image) and
@@ -330,7 +226,8 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
                          : !is_ocean(Vehs[veh_id_tgt].x, Vehs[veh_id_tgt].y))
         && get_triad(veh_id) != TRIAD_SEA
         && !has_abil(Vehs[veh_id].proto_id, ABL_AMPHIBIOUS)) {
-        if (faction == ConsoleGlobal.faction_id_ && mode && is_human(faction)
+        if (faction == ConsoleGlobal.faction_id_ && mode
+            && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))
             && (NetDaemonNet.action_mode_ & 1)) {
             ability = abil_index(ABL_AMPHIBIOUS);
             parse_say(0, Ability[ability].name, -1, -1);
@@ -342,7 +239,8 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
          || base_id >= 0 && is_ocean(Bases[base_id].x, Bases[base_id].y))
         && !is_ocean(Vehs[veh_id].x, Vehs[veh_id].y)
         && !has_abil(Vehs[veh_id].proto_id, ABL_AMPHIBIOUS)) {
-        if (faction == ConsoleGlobal.faction_id_ && mode && is_human(faction)
+        if (faction == ConsoleGlobal.faction_id_ && mode
+            && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))
             && (NetDaemonNet.action_mode_ & 1)) {
             ability = abil_index(ABL_AMPHIBIOUS);
             parse_say(0, Ability[ability].name, -1, -1);
@@ -355,7 +253,8 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
     if (has_abil(Vehs[veh_id].proto_id, ABL_ALGO_ENHANCEMENT)) {
         ProbeHasAlgoEnhancement = 1;
         if (has_project(SP_HUNTER_SEEKER_ALGO, faction_tgt)) {
-            if (!mode && is_human(faction)) {
+            if (!mode
+                && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))) {
                 return 0;
             }
             if ((NetDaemonNet.action_mode_ & 2) && mode) {
@@ -365,7 +264,7 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
             }
         }
     } else if (has_project(SP_HUNTER_SEEKER_ALGO, faction_tgt)) {
-        if (!mode && is_human(faction)) {
+        if (!mode && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))) {
             return 0;
         }
         if (!(NetDaemonNet.action_mode_ & 2) || !mode) {
@@ -398,7 +297,8 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
     }
 
     if (base_id >= 0) {
-        if (faction == ConsoleGlobal.faction_id_ && is_human(faction)
+        if (faction == ConsoleGlobal.faction_id_
+            && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))
             && (NetDaemonNet.action_mode_ & 1)) {
             parse_says(1, Players[faction_tgt].adj_name_faction, -1, -1);
             popup.start("PROBE", 0x40);
@@ -462,7 +362,7 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
             }
             Vehs[veh_id].probe_action = (uint8_t)action;
         } else {
-            if (!is_human(faction)) {
+            if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))) {
 choose_probe_action:
                 action = (has_treaty(faction, faction_tgt, 0x30)) ? 2 : 0;
                 region = region_at(Bases[base_id].x, Bases[base_id].y);
@@ -561,7 +461,8 @@ choose_probe_action:
                         }
                     }
                 } else if ((has_treaty(faction, faction_tgt, 0x30)) != 0
-                    && (PlayersData[faction_tgt].diff_level > 2 || !is_human(faction_tgt))
+                    && (PlayersData[faction_tgt].diff_level > 2
+                        || !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction_tgt)))
                     && PlayersData[faction_tgt].soc_effect_active.values_[SocialEffect::PROBE] < 3) {
                     action = 6;
                 }
@@ -590,7 +491,8 @@ L_59fb64:
                               is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx");
         }
     }
-    if (faction == ConsoleGlobal.faction_id_ && is_human(faction)
+    if (faction == ConsoleGlobal.faction_id_
+        && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))
         && (NetDaemonNet.action_mode_ & 1)
         && (has_treaty(faction, faction_tgt, 7))
         && (!(has_treaty(faction_tgt, faction, 1))
@@ -611,7 +513,8 @@ L_59fb64:
     if (action == 1) {
         if (Bases[base_id].state & 0x40) {
             diff_modifier = 1;
-            if (faction == ConsoleGlobal.faction_id_ && is_human(faction)
+            if (faction == ConsoleGlobal.faction_id_
+                && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))
                 && (NetDaemonNet.action_mode_ & 1)) {
                 parse_says(0, Bases[base_id].name_string, -1, -1);
                 success_rates(1, morale_veh(veh_id, 1, 0), -1, base_id);
@@ -626,7 +529,8 @@ L_59fb64:
             }
         }
         int tech_start;
-        if (IsMultiplayerNet && is_human(faction)) {
+        if (IsMultiplayerNet
+            && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))) {
             random_reseed(GameDataStateStorage.fields_.turn_current_num_ + MapRandSeed + faction);
             tech_start = random(0, MaxTechnologyNum);
             random_reseed(probe_time());
@@ -643,7 +547,8 @@ L_59fb64:
         if (i >= MaxTechnologyNum) {
             tech_id = 9999;
         }
-        if (faction == ConsoleGlobal.faction_id_ && is_human(faction)) {
+        if (faction == ConsoleGlobal.faction_id_
+            && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))) {
             success_rates(1, morale_veh(veh_id, 1, 0), diff_modifier, base_id);
             if (success_rates(2, morale_veh(veh_id, 1, 0), diff_modifier + 1,
                               base_id)) {
@@ -666,7 +571,7 @@ L_59fb64:
             }
         }
         if (tech_id == 9999 && (PlayersData[faction].flags & 0x200)) {
-            if (!is_human(faction)) {
+            if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))) {
                 action = (has_treaty(faction, faction_tgt, 0x30))
                     ? 2 : 0;
                 goto L_59fb64;
@@ -681,7 +586,8 @@ L_59fb64:
     } else if (action == 3) {
         if (Bases[base_id].state & 0x400000) {
             diff_modifier++;
-            if (faction == ConsoleGlobal.faction_id_ && is_human(faction)
+            if (faction == ConsoleGlobal.faction_id_
+                && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))
                 && (NetDaemonNet.action_mode_ & 1)) {
                 parse_says(0, Bases[base_id].name_string, -1, -1);
                 success_rates(1, morale_veh(veh_id, 1, 0), -1, base_id);
@@ -715,7 +621,8 @@ L_59fb64:
             production_cost = Facility[-Bases[base_id].queue_production_id[0]].cost;
         }
         int rnd_amount;
-        if (IsMultiplayerNet && is_human(faction)) {
+        if (IsMultiplayerNet
+            && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))) {
             random_reseed(GameDataStateStorage.fields_.turn_current_num_ + MapRandSeed + faction);
             rnd_amount = random(0, morale_veh(veh_id, 1, 0) / 2 + 2);
             random_reseed(probe_time());
@@ -741,7 +648,8 @@ L_59fb64:
                     break;
                 }
             }
-            if (!sabotage_id && !is_human(faction)) {
+            if (!sabotage_id
+                && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))) {
                 action = Bases[base_id].population_size > 3 ? 4 : 0;
                 goto L_59fb64;
             }
@@ -749,10 +657,11 @@ L_59fb64:
     }
 
     // L_5a074b
-    if (is_human(faction)) {
+    if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))) {
     success_rates(1, morale_veh(veh_id, 1, 0), diff_modifier, base_id);
     {
-        if (faction == ConsoleGlobal.faction_id_ && is_human(faction)
+        if (faction == ConsoleGlobal.faction_id_
+            && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))
             && (NetDaemonNet.action_mode_ & 1)) {
             if (success_rates(2, morale_veh(veh_id, 1, 0), diff_modifier + 1, base_id)) {
                 menu_choice = popp(ScriptPopupFile, "ADVVIRUS", 0,
@@ -769,7 +678,8 @@ L_59fb64:
         }
     }
     diff_modifier++;
-    if (faction == ConsoleGlobal.faction_id_ && is_human(faction)
+    if (faction == ConsoleGlobal.faction_id_
+        && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))
         && (NetDaemonNet.action_mode_ & 1)) {
         popup.start("VIRUS");
         if (stack_check(veh_at(Bases[base_id].x, Bases[base_id].y),
@@ -806,7 +716,8 @@ L_59fb64:
         goto L_5a2dcd;
     }
     if (has_fac(FAC_HEADQUARTERS, base_id, 0)) {
-        if (faction == ConsoleGlobal.faction_id_ && is_human(faction)
+        if (faction == ConsoleGlobal.faction_id_
+            && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))
             && (NetDaemonNet.action_mode_ & 1)) {
             parse_says(0, Bases[base_id].name_string, -1, -1);
             parse_says(1, Players[faction_tgt].adj_name_faction, -1, -1);
@@ -817,7 +728,8 @@ L_59fb64:
             }
         }
     } else if (sabotage_id == FAC_PERIMETER_DEFENSE || sabotage_id == FAC_TACHYON_FIELD) {
-    if (faction == ConsoleGlobal.faction_id_ && is_human(faction)
+    if (faction == ConsoleGlobal.faction_id_
+        && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))
         && (NetDaemonNet.action_mode_ & 1)) {
         parse_says(0, Bases[base_id].name_string, -1, -1);
         parse_say(1, Facility[sabotage_id].name, -1, -1);
@@ -830,7 +742,7 @@ L_59fb64:
     } else {
         goto L_5a2dcd;
     }
-    // ---- 5a0d96: last statement of the is_human(faction) arm of action 2
+    // ---- 5a0d96: last statement of the human player arm of action 2
     diff_modifier++;
     } else {
     if (morale_veh(veh_id, 1, 0) >= 5) {
@@ -856,13 +768,15 @@ L_59fb64:
     } else if (action == 5) {
         diff_modifier++;
         if (!success_rates(1, morale_veh(veh_id, 1, 0), diff_modifier, base_id)) {
-            if (faction == ConsoleGlobal.faction_id_ && is_human(faction)
+            if (faction == ConsoleGlobal.faction_id_
+                && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))
                 && (NetDaemonNet.action_mode_ & 1)) {
                 NetMsgPrimary.pop("NOASSASSIN", nullptr);
             }
             return 0;
         }
-        if (faction == ConsoleGlobal.faction_id_ && is_human(faction)
+        if (faction == ConsoleGlobal.faction_id_
+            && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))
             && (NetDaemonNet.action_mode_ & 1)
             && !popp(ScriptPopupFile, "ASSASSIN", 0,
                      is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx", nullptr)) {
@@ -871,12 +785,14 @@ L_59fb64:
     } else if (action == 8) {
         diff_modifier++;
         if (!success_rates(1, morale_veh(veh_id, 1, 0), diff_modifier, base_id)) {
-            if (faction == ConsoleGlobal.faction_id_ && is_human(faction)) {
+            if (faction == ConsoleGlobal.faction_id_
+                && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))) {
                 NetMsgPrimary.pop("NOFREEWILLY", nullptr);
             }
             return 0;
         }
-        if (faction == ConsoleGlobal.faction_id_ && is_human(faction)
+        if (faction == ConsoleGlobal.faction_id_
+            && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))
             && (NetDaemonNet.action_mode_ & 1)
             && !popp(ScriptPopupFile, "FREEWILLY", 0,
                      is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx", nullptr)) {
@@ -2087,7 +2003,111 @@ L_5a4b28:
     return 1;  // 5a5813/5a5816/5a5821: the function's final return
 }
 
+/*
+Purpose: Calculate how vulnerable the coordinates are for the specified faction based on how far
+         away this tile is from the faction's Headquarters.
+// ORIGINAL: 0x0059E980 ?vulnerable@@YAHHHH@Z 0x0059E980-0x0059EA73 BYTE_EXACT
+// size      243 bytes
+// prototype int (__cdecl ?vulnerable@@YAHHHH@Z)(int factionID, int xCoord, int yCoord)
+// callers   1   call targets   2
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     0x0050BA00 0x00644F3A
+// LEVER: moved here from base.cpp - the image places it directly before
+//        mind_control in this TU (0x0059E980..0x0059EA73).
+Return Value: Radial distance between coordinates and faction's HQ or 12 if no HQ/bases
+Status: Complete
+*/
+int __cdecl vulnerable(int faction_id, int x, int y) {
+    for (int i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) {
+        if (Bases[i].faction_id_current == faction_id && has_fac(FAC_HEADQUARTERS, i, 0)) {
+            return vector_dist(x, y, Bases[i].x, Bases[i].y);
+        }
+    }
+    return 12; // no bases or no HQ
+}
 
+/*
+Purpose: Calculate the cost for the faction to be able to mind control the specified base. The 3rd
+         parameter determines if this cost is for cornering the market (true) or via probe (false).
+// ORIGINAL: 0x0059EA80 ?mind_control@@YAHHHH@Z 0x0059EA80-0x0059EE42 BYTE_EXACT
+// size      962 bytes
+// prototype int (__cdecl ?mind_control@@YAHHHH@Z)(int baseID, int factionID, BOOL isCornerMarket)
+// callers   2   call targets   7
+// kind      game
+// flags     frame;sp_ready;purged_ok
+// calls     0x00421670 0x004F8090 0x0050BA00 0x005B8E10 0x005B9580 0x005BFE90 0x00644F3A
+Return Value: Mind control cost
+Status: Complete
+*/
+int __cdecl mind_control(int base_id, int faction_id, BOOL is_corner_market) {
+    int target_faction_id = Bases[base_id].faction_id_current;
+    int cost = vulnerable(target_faction_id, Bases[base_id].x, Bases[base_id].y);
+    if (cost <= 0) {
+        if (is_corner_market) {
+            cost = 1;
+        } else {
+            return -1;
+        }
+    }
+    if (has_fac(FAC_GENEJACK_FACTORY, base_id, 0)) {
+        cost *= 2;
+    }
+    if (has_fac(FAC_CHILDREN_CRECHE, base_id, 0)) {
+        cost /= 2; // Reduces base's vulnerability to enemy mind control
+    }
+    if (has_fac(FAC_PUNISHMENT_SPHERE, base_id, 0)) {
+        cost /= 2;
+    }
+    if (Bases[base_id].nerve_staple_turns_left) {
+        cost /= 2;
+    }
+    short y = Bases[base_id].y;
+    int veh_id = stack_fix(veh_at(Bases[base_id].x, y));
+    cost = ((stack_check(veh_id, 2, PLAN_COMBAT, -1, -1)
+        + stack_check(veh_id, 2, PLAN_OFFENSIVE, -1, -1))
+        * (stack_check(veh_id, 6, ABL_POLY_ENCRYPTION, -1, -1) + 1)
+        + (int)PlayersData[faction_id].mind_control_total / 4 + Bases[base_id].population_size)
+        * ((PlayersData[target_faction_id].energy_reserves
+            + PlayersData[target_faction_id].extension_words_[PD_CORNER_MARKET_ACTIVE] + 1200) / (cost + 4));
+    int human_mask = GameDataStateStorage.fields_.lock_masks_.human_mask_;
+    if (!(human_mask & (1 << faction_id)) && (human_mask & (1 << target_faction_id))) {
+        int diff = PlayersData[target_faction_id].diff_level;
+        if (diff > DLVL_LIBRARIAN) {
+            cost = (cost * 3) / diff;
+        }
+    }
+    if (is_corner_market) {
+        if (has_treaty(faction_id, target_faction_id, DTREATY_PACT)) {
+            cost /= 2;
+        }
+        if (has_treaty(faction_id, target_faction_id, DTREATY_TREATY)) {
+            cost /= 2;
+        }
+        int tech_comm_target = PlayersData[target_faction_id].tech_commerce_bonus;
+        tech_comm_target *= tech_comm_target;
+        int tech_comm_probe = PlayersData[faction_id].tech_commerce_bonus;
+        tech_comm_probe *= tech_comm_probe;
+        cost = (cost * (tech_comm_target + 1)) / (tech_comm_probe + 1);
+    } else if (has_treaty(faction_id, target_faction_id, DTREATY_PACT)) {
+        cost *= 2;
+    }
+    if (Bases[base_id].faction_id_former == faction_id) {
+        cost /= 2;
+    }
+    if (Bases[base_id].state & BSTATE_DRONE_RIOTS_ACTIVE) {
+        cost /= 2;
+    }
+    if (Bases[base_id].state & BSTATE_GOLDEN_AGE_ACTIVE) {
+        cost *= 2;
+    }
+    if (has_treaty(target_faction_id, faction_id, DTREATY_ATROCITY_VICTIM)) {
+        cost *= 2;
+    } else if (has_treaty(target_faction_id, faction_id, DTREATY_WANT_REVENGE)) {
+        cost += cost / 2;
+    }
+    return cost;
+}
 
 /*
 Purpose: Get the label string and concatenate it to the stringTemp buffer.
