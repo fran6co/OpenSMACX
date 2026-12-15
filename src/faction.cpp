@@ -8066,12 +8066,8 @@ if (contact_state.flags & 0x2C) {
             goto communicate_final_cleanup;
         }
     } else if (contact_state.flags & 8) {
-        // WORKAROUND(decl): Keeping both request bits across territory gives
-        // the post-call test at 0x550863 and both visibility shifts. The
-        // original keeps all flags and has no separate mask before the call.
-        const int withdrawal_flags = contact_state.flags & 0x18;
         territory(faction_id_with, faction_id, 0, &communicate_territory_base_id, 0);
-        if (withdrawal_flags & 0x10) {
+        if (contact_state.flags & 0x10) {
             net_set_treaty(faction_id, faction_id_with, 0x400, 1, 1);
         }
         if (Bases[communicate_territory_base_id].faction_id_current != faction_id &&
