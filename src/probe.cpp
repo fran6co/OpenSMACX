@@ -1288,26 +1288,26 @@ dispatch_probe_action:
 
     // ---- 5a2dcd: shared resolution ----
 L_5a2dcd:
-    mode = 0;
+    int framed_faction = 0;
     if ((action < 6 && action > 0) || action == 8) {
         if (!is_human(faction)) {
             if (morale_veh(veh_id, 1, 0) >= 5 && !diff_modifier && !is_human(faction_tgt)) {
-                for (mode = 1; mode < MaxPlayerNum; mode++) {
-                    if (mode == faction) {
+                for (framed_faction = 1; framed_faction < MaxPlayerNum; framed_faction++) {
+                    if (framed_faction == faction) {
                         continue;
                     }
-                    if (mode != faction_tgt
-                        && is_human(mode) && is_alive(mode)
-                        && mode == GameDataStateStorage.fields_.top_human_faction_
-                        && !(has_treaty(faction_tgt, mode, 0x10))
-                        && (has_treaty(faction_tgt, mode, 8))) {
+                    if (framed_faction != faction_tgt
+                        && is_human(framed_faction) && is_alive(framed_faction)
+                        && framed_faction == GameDataStateStorage.fields_.top_human_faction_
+                        && !(has_treaty(faction_tgt, framed_faction, 0x10))
+                        && (has_treaty(faction_tgt, framed_faction, 8))) {
                         break;
                     }
                 }
-                // natural loop exit goes straight to mode = 0 (5a2e97);
+                // natural loop exit goes straight to framed_faction = 0 (5a2e97);
                 // the break path tests < 8 then shares the tail at 5a30f6
-                if (mode >= MaxPlayerNum) {
-                    mode = 0;
+                if (framed_faction >= MaxPlayerNum) {
+                    framed_faction = 0;
                 }
             }
         } else if (!is_human(faction_tgt)) {
@@ -1321,14 +1321,14 @@ L_5a2dcd:
                     parse_string(TextBufferGetPtr, StringTemp);
                     popup.item(StringTemp, 0);
                     text_get();
-                    mode = 0;
+                    int candidate_count = 0;
                     for (int i = 1; i < MaxPlayerNum; i++) {
                         if (i == faction || i == faction_tgt) {
                             continue;
                         }
                         if (has_treaty(faction, i, 8)
                             && (GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1u << i))) {
-                            mode++;
+                            candidate_count++;
                             parse_says(0, get_title(i), -1, -1);
                             parse_says(1, get_name(i), -1, -1);
                             clear();
@@ -1336,18 +1336,18 @@ L_5a2dcd:
                             popup.item(StringTemp, i);
                         }
                     }
-                    if (mode) {
-                        mode = popup.exec();
+                    if (candidate_count) {
+                        framed_faction = popup.exec();
                     } else {
-                        mode = 0;
+                        framed_faction = 0;
                     }
                 }
-                Vehs[veh_id].probe_action |= mode << 5;
+                Vehs[veh_id].probe_action |= framed_faction << 5;
             } else {
-                mode = Vehs[veh_id].probe_action >> 5;
+                framed_faction = Vehs[veh_id].probe_action >> 5;
             }
         }
-        if (mode) {
+        if (framed_faction) {
             diff_modifier++;
         }
     }
@@ -1371,7 +1371,7 @@ L_5a2dcd:
                 - range(PlayersData[faction_tgt].soc_effect_active.values_[SocialEffect::PROBE]
                         + bonus, -2, 0) + 1, "PROBEBUST") < diff_modifier) {
             if (!ProbeHasAlgoEnhancement || ProbeTargetHasHSA || (probe_time() & 1)) {
-                mode = -mode;
+                framed_faction = -framed_faction;
                 if (faction == ConsoleGlobal.faction_id_) {
                     if (Players[faction].rule_flags & RFLAG_ALIEN) {
                         NetMsgPrimary.pop("BUSTED", "al_cap_sm.pcx");
@@ -1386,7 +1386,7 @@ L_5a2dcd:
                 goto L_5a4b15;
             }
         } else if (ProbeTargetHasHSA && (probe_time() & 1)) {
-            mode = -mode;
+            framed_faction = -framed_faction;
             if (faction == ConsoleGlobal.faction_id_) {
                 if (Players[faction].rule_flags & RFLAG_ALIEN) {
                     NetMsgPrimary.pop("BUSTED", "al_cap_sm.pcx");
@@ -1756,7 +1756,7 @@ L_5a2dcd:
                 }
                 if (ProbeTargetHasHSA && (probe_time() & 1)) {
                     reloc_base = -1;
-                    mode = -mode;
+                    framed_faction = -framed_faction;
                 }
             }
         } else if (!ProbeTargetHasHSA && ProbeHasAlgoEnhancement
@@ -1781,7 +1781,7 @@ L_5a2dcd:
             }
         } else {
             reloc_base = -1;
-            mode = -mode;
+            framed_faction = -framed_faction;
         }
         if (reloc_base < 0 && action == 8
             && VehPrototypes[Vehs[veh_id].proto_id].weapon_id != WPN_PROBE_TEAM) {
@@ -1912,25 +1912,25 @@ L_5a4b28:
         set_treaty(faction_tgt, faction, 0x420, 1);
         return 1;
     }
-    if (mode < 0 && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1u << -mode))) {
-        mode = -mode;
+    if (framed_faction < 0 && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1u << -framed_faction))) {
+        framed_faction = -framed_faction;
         if (faction == ConsoleGlobal.faction_id_) {
-            parse_says(0, get_title(mode), -1, -1);
-            parse_says(1, get_name(mode), -1, -1);
+            parse_says(0, get_title(framed_faction), -1, -1);
+            parse_says(1, get_name(framed_faction), -1, -1);
             if (Players[faction].rule_flags & RFLAG_ALIEN) {
                 NetMsgPrimary.pop("FRAMEFLOP", "al_cap_sm.pcx");
             } else {
                 NetMsgPrimary.pop("FRAMEFLOP", "capture_sm.pcx");
             }
         }
-        treaty_on(mode, faction, 0x10);
-        mode = -mode;
+        treaty_on(framed_faction, faction, 0x10);
+        framed_faction = -framed_faction;
     }
-    if (mode < 0 && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1u << -mode))) {
-        mode = -mode;
+    if (framed_faction < 0 && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1u << -framed_faction))) {
+        framed_faction = -framed_faction;
         parse_says(0, get_title(faction), -1, -1);
         parse_says(1, get_name(faction), -1, -1);
-        parse_says(2, get_pact_hood(faction, mode), -1, -1);
+        parse_says(2, get_pact_hood(faction, framed_faction), -1, -1);
         parse_says(3, get_noun(faction), -1, -1);
         parse_says(4, get_his_her(faction, 0), -1, -1);
         parse_says(5, get_him_her(faction, 0), -1, -1);
@@ -1938,38 +1938,38 @@ L_5a4b28:
         parse_says(7, get_name(faction_tgt), -1, -1);
         parse_says(8, get_noun(faction_tgt), -1, -1);
         if (IsMultiplayerNet) {
-            agenda_on(mode, faction, 0x20);
-            if (mode == ConsoleGlobal.faction_id_) {
+            agenda_on(framed_faction, faction, 0x20);
+            if (framed_faction == ConsoleGlobal.faction_id_) {
                 NetMsgPrimary.pop("HAVEFRAMEEXCUSE", 0);
             }
             if (faction == ConsoleGlobal.faction_id_) {
-                parse_says(0, get_title(mode), -1, -1);
-                parse_says(1, get_name(mode), -1, -1);
-                parse_says(2, get_noun(mode), -1, -1);
+                parse_says(0, get_title(framed_faction), -1, -1);
+                parse_says(1, get_name(framed_faction), -1, -1);
+                parse_says(2, get_noun(framed_faction), -1, -1);
                 if (Players[faction].rule_flags & RFLAG_ALIEN) {
                     NetMsgPrimary.pop("HASFRAMEEXCUSE", "al_cap_sm.pcx");
                 } else {
                     NetMsgPrimary.pop("HASFRAMEEXCUSE", "capture_sm.pcx");
                 }
             }
-        } else if (has_treaty(mode, faction, 1)) {
+        } else if (has_treaty(framed_faction, faction, 1)) {
             if ((Players[faction].rule_flags & RFLAG_ALIEN)
                     ? popp("PACTFRAMEEXCUSE", "al_cap_sm.pcx", 0)
                     : popp("PACTFRAMEEXCUSE", "capture_sm.pcx", 0)) {
-                pact_ends(faction, mode);
-                PlayersData[mode].diplo_spoke[faction] =
+                pact_ends(faction, framed_faction);
+                PlayersData[framed_faction].diplo_spoke[faction] =
                     GameDataStateStorage.fields_.turn_current_num_;
             }
         } else {
             if ((Players[faction].rule_flags & RFLAG_ALIEN)
                     ? popp("FRAMEEXCUSE", "al_cap_sm.pcx", 0)
                     : popp("FRAMEEXCUSE", "capture_sm.pcx", 0)) {
-                treaty_on(faction, mode, 0x10);
-                PlayersData[mode].diplo_spoke[faction] =
+                treaty_on(faction, framed_faction, 0x10);
+                PlayersData[framed_faction].diplo_spoke[faction] =
                     GameDataStateStorage.fields_.turn_current_num_;
             }
         }
-        mode = -mode;
+        framed_faction = -framed_faction;
     }
     if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1u << faction_tgt))) {
         parse_says(0, get_title(faction), -1, -1);
@@ -2077,10 +2077,10 @@ L_5a4b28:
         }
         return 1;
     }
-    if (mode > 0) {
-        treaty_on(faction_tgt, mode, 0x58);
-        set_treaty(faction_tgt, mode, 0x20, 1);
-        if (mode == ConsoleGlobal.faction_id_) {
+    if (framed_faction > 0) {
+        treaty_on(faction_tgt, framed_faction, 0x58);
+        set_treaty(faction_tgt, framed_faction, 0x20, 1);
+        if (framed_faction == ConsoleGlobal.faction_id_) {
             parse_says(0, get_title(faction_tgt), -1, -1);
             parse_says(1, get_name(faction_tgt), -1, -1);
             parse_says(2, get_noun(faction_tgt), -1, -1);
@@ -2091,9 +2091,9 @@ L_5a4b28:
             parse_says(0, get_title(faction_tgt), -1, -1);
             parse_says(1, get_name(faction_tgt), -1, -1);
             parse_says(2, get_noun(faction_tgt), -1, -1);
-            parse_says(3, get_title(mode), -1, -1);
-            parse_says(4, get_name(mode), -1, -1);
-            parse_says(5, get_noun(mode), -1, -1);
+            parse_says(3, get_title(framed_faction), -1, -1);
+            parse_says(4, get_name(framed_faction), -1, -1);
+            parse_says(5, get_noun(framed_faction), -1, -1);
             NetMsgPrimary.pop("FRAMED",
                 is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx");
         }
