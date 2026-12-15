@@ -7884,9 +7884,6 @@ int communicate_vendetta_text_variant;
 int communicate_late_offer_amount, communicate_late_offer_eligible;
 int popup_result;
 int treaty_result;
-// WORKAROUND(decl): Reuse the contact decision for the proposal response.
-// Separate results turn the comparisons with EBX at 551121 and 5515D1
-// into self-tests. The menu gate overwrites this before reading it.
 int proceed_with_contact;
 int communicate_special_war_region;
 int communicate_special_war_selected_base_id;
@@ -8244,9 +8241,9 @@ if (PlayersData[faction_id].diplo_treaties[DiploScratchF7E8] & 1) {
     parse_says(8, get_adjective_insult_faction(DiploScratchF7E8), -1, -1);
     parse_says(9, get_phrase(DiploScratchF7E8, 5), -1, -1);
 }
-proceed_with_contact = X_pops(StringTemp, 0x100000,
-                              FactionDiplomacyPortraits[faction_id_with], pop_wait);
-if (proceed_with_contact) {
+treaty_result = X_pops(StringTemp, 0x100000,
+                       FactionDiplomacyPortraits[faction_id_with], pop_wait);
+if (treaty_result) {
 diplo_lock(0);
 pact_of_brotherhood(faction_id, faction_id_with);
 net_treaty_off(faction_id, faction_id_with, 0x60, 0);
