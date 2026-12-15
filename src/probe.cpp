@@ -25,9 +25,12 @@
 #include "map.h"
 #include "faction_inline.h"  // has_treaty, expanded in corner_market
 
-BOOL ProbeHasAlgoEnhancement;  // 0x00945B30
-uint32_t ProbeTargetFactionID;  // 0x00945B34
-BOOL ProbeTargetHasHSA;  // 0x00945B38
+// RECOVERY_OBJECT: v2 0x00945B30 0x00945B34 ?ProbeHasAlgoEnhancement@@3HA 0x0059F3B7
+BOOL ProbeHasAlgoEnhancement;
+// RECOVERY_OBJECT: v2 0x00945B34 0x00945B38 ?ProbeTargetFactionID@@3IA 0x0059F1AD
+uint32_t ProbeTargetFactionID;
+// RECOVERY_OBJECT: v2 0x00945B38 0x00945B3C ?ProbeTargetHasHSA@@3HA 0x0059F3A9
+BOOL ProbeTargetHasHSA;
 
 /*
 Purpose: Calculate how vulnerable the coordinates are for the specified faction based on how far
