@@ -7940,9 +7940,6 @@ int communicate_gift_kind;
 // unknown. Merged, slotpack membership moves 17 -> 12 and fe 699 -> 675.
 int communicate_best_value;
 int communicate_tech_id;
-// WORKAROUND(decl): Sharing payment with the gift scan reproduces the
-// [ebp+0xc] reload before the tech loop. The original scope is uncertain.
-int payment;
 int communicate_news_faction;
 int communicate_ransom_base;
 int communicate_ransom_size;
@@ -8205,7 +8202,7 @@ if (PlayersData[DiploScratchF7E8].mil_strength_1 >=
 // WORKAROUND(decl): Spelling out the signed half keeps the debit in
 // [ebp-0x2c] at 0x551295. The original uses cdq/sub here instead.
 const int sign = energy_amount >> 31;
-payment = communicate_round_down_multiple((energy_amount - sign) >> 1, 25);
+int payment = communicate_round_down_multiple((energy_amount - sign) >> 1, 25);
 if (payment < 25) {
     payment = energy_amount;
     if (energy_amount >= 25) {
@@ -8603,13 +8600,9 @@ else if (DiploScratchFA38 && !has_treaty(faction_id, faction_id_with, 0x31) &&
         if (has_tech(communicate_tech_id, DiploScratchFA38) &&
             !has_tech(communicate_tech_id, faction_id) &&
             !has_tech(communicate_tech_id, faction_id_with)) {
-            // The tech value reuses payment, a variable read across
-            // calls later on: the image keeps the value in ebx and tech_id in
-            // memory ([ebp-0x10]), which a short-lived value local does not
-            // reproduce (w3 r105/r106, BACKEND 84.38/84.39).
-            payment = tech_val(communicate_tech_id, faction_id, 1);
-            if (payment > communicate_best_value) {
-                communicate_best_value = payment;
+            energy_amount = tech_val(communicate_tech_id, faction_id, 1);
+            if (energy_amount > communicate_best_value) {
+                communicate_best_value = energy_amount;
                 communicate_stack_c = communicate_tech_id;
             }
         }
@@ -8623,14 +8616,14 @@ else if (DiploScratchFA38 && !has_treaty(faction_id, faction_id_with, 0x31) &&
     }
     if (PlayersData[faction_id].energy_reserves >= communicate_best_value) {
         communicate_gift_kind = 2;
-        payment = communicate_best_value +
+        energy_amount = communicate_best_value +
             random(0, GameDataStateStorage.fields_.turn_current_num_ / 10 + 2) * 5;
-        if (payment > PlayersData[faction_id].energy_reserves) {
-            payment -= (unsigned)(payment -
+        if (energy_amount > PlayersData[faction_id].energy_reserves) {
+            energy_amount -= (unsigned)(energy_amount -
                 PlayersData[faction_id].energy_reserves + 4) / 5 * 5;
         }
-        parse_num(0, payment);
-        if (payment <= 0) {
+        parse_num(0, energy_amount);
+        if (energy_amount <= 0) {
             communicate_gift_kind = 0;
         }
     }
@@ -8669,7 +8662,7 @@ else if (DiploScratchFA38 && !has_treaty(faction_id, faction_id_with, 0x31) &&
         break;
     case 2:
         cause_friction(faction_id_with, faction_id, -1);
-        net_energy(faction_id, -payment, faction_id_with, payment, 1);
+        net_energy(faction_id, -energy_amount, faction_id_with, energy_amount, 1);
         break;
     }
 } else if (DiploScratchF7C8 && !has_treaty(faction_id, faction_id_with, 0x30) &&
@@ -9357,19 +9350,19 @@ if (PlayersData[faction_id].energy_reserves > PlayersData[faction_id_with].energ
         if (communicate_loan_total < communicate_loan_term) {
             communicate_loan_term = communicate_loan_total;
         }
-        payment = (communicate_loan_total + communicate_loan_term - 1) /
+        energy_amount = (communicate_loan_total + communicate_loan_term - 1) /
             (communicate_loan_term < 1 ? 1 : communicate_loan_term);
-        communicate_loan_balance = communicate_loan_term * payment;
+        communicate_loan_balance = communicate_loan_term * energy_amount;
         parse_says(0, get_title(faction_id), -1, -1);
         parse_says(1, get_name(faction_id), -1, -1);
         parse_says(2, get_title(faction_id_with), -1, -1);
         parse_says(3, get_name(faction_id_with), -1, -1);
         parse_num(0, offer_flag_or_amount);
-        parse_num(1, payment);
+        parse_num(1, energy_amount);
         parse_num(2, communicate_loan_term);
         clear();
         says("ASKFORLOAN");
-        say_num((payment != 1) + 1);
+        say_num((energy_amount != 1) + 1);
         communicate_loan_result = X_pops(StringTemp, 0x100000,
             FactionDiplomacyPortraits[faction_id_with], pop_wait);
         if (communicate_loan_result) {
@@ -9379,15 +9372,15 @@ if (PlayersData[faction_id].energy_reserves > PlayersData[faction_id_with].energ
                 if (communicate_loan_total < communicate_loan_term) {
                     communicate_loan_term = communicate_loan_total;
                 }
-                payment = (communicate_loan_total + communicate_loan_term - 1) /
+                energy_amount = (communicate_loan_total + communicate_loan_term - 1) /
                     (communicate_loan_term < 1 ? 1 : communicate_loan_term);
-                communicate_loan_balance = communicate_loan_term * payment;
+                communicate_loan_balance = communicate_loan_term * energy_amount;
             }
             net_treaty_on(faction_id_with, faction_id, 0x5000000, 0);
             net_energy(faction_id, -offer_flag_or_amount, faction_id_with,
                        offer_flag_or_amount, 1);
             net_loan(faction_id_with, faction_id, communicate_loan_balance,
-                     payment);
+                     energy_amount);
             cause_friction(faction_id_with, faction_id,
                            -energy_value(offer_flag_or_amount));
             communicate_stack_20 = 1;
