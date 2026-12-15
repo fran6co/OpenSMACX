@@ -7959,6 +7959,7 @@ Popup popup;
 PopupDialogFactionID = faction_id_with;
 DiplomacyActive = 1;
 DiploScratchFA8C = 0;
+const uint32_t &their_treaties = PlayersData[faction_id_with].diplo_treaties[faction_id];
 rival_state.eligible_or_strength =
     !has_treaty(faction_id_with, faction_id, 0x8000000) ||
     (IsMultiplayerNet && (FactionDiplomacyFlags[faction_id_with] & 2));
@@ -8142,7 +8143,7 @@ if (!mode) {
     wants_to_speak(faction_id, faction_id_with);
 }
 communicate_after_intro:
-communicate_pair_treaties = PlayersData[faction_id_with].diplo_treaties[faction_id];
+communicate_pair_treaties = their_treaties;
 if (communicate_pair_treaties & 0x40000) {
     DiploScratchFA60 = 1;
     DiploScratchFA88 = -1;
@@ -8277,7 +8278,7 @@ goto communicate_tech_greeting_done;
 
 } else {
 if (!(PlayersData[faction_id_with].diplo_agenda[faction_id] & 0x2408) &&
-    !(PlayersData[faction_id_with].diplo_treaties[faction_id] & 0x40) &&
+    !(their_treaties & 0x40) &&
     (!DiploScratchFAA0 || rival_state.eligible_or_strength)) {
 if (DiploScratchF7E8 &&
     !(PlayersData[faction_id].diplo_treaties[DiploScratchF7E8] & 0x80) &&
@@ -8288,7 +8289,7 @@ if (DiploScratchF7E8 &&
       PlayersData[faction_id_with].ranking <= 4 && !DiploScratchFA54 &&
       !DiploScratchF7FC) ||
      great_satan(DiploScratchF7E8, 0) ||
-     (PlayersData[faction_id_with].diplo_treaties[faction_id] & 1)) &&
+     (their_treaties & 1)) &&
     wants_to_speak(faction_id, faction_id_with)) {
     parse_says(0, get_pact(DiploScratchF7E8), -1, -1);
     parse_says(1, get_title(DiploScratchF7E8), -1, -1);
@@ -8336,9 +8337,9 @@ if (DiploScratchF7E8 &&
     says(communicate_demand_suffix);
     if (!X_pops(StringTemp, 0x100000,
                 FactionDiplomacyPortraits[faction_id_with], pop_wait)) {
-        if (PlayersData[faction_id_with].diplo_treaties[faction_id] & 1) {
+        if (their_treaties & 1) {
             communicate_stack_38 = 1;
-            if (PlayersData[faction_id_with].diplo_treaties[faction_id] & 0x2000) {
+            if (their_treaties & 0x2000) {
                 DiploScratchFA60 = 1;
             }
             communicate_demand_friction =
