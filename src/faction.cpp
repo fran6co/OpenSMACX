@@ -8184,7 +8184,8 @@ if (payment < 25) {
 }
 // WORKAROUND(volatile): The image reloads the payment from [ebp+0xc]
 // at 0x550F3A and uses EBX for zero through the dialogue setup.
-parse_num(0, static_cast<const volatile int&>(payment));
+const int displayed_payment = static_cast<const volatile int&>(payment);
+parse_num(0, displayed_payment);
 parse_says(0, get_title(DiploScratchF7E8), -1, -1);
 parse_says(1, get_name(DiploScratchF7E8), -1, -1);
 parse_says(2, get_noun(DiploScratchF7E8), -1, -1);
@@ -10065,8 +10066,7 @@ if (has_treaty(faction_id, faction_id_with, 2) == 0 &&
         }
     }
     if (great_satan(faction_id, 0) == 0) {
-        const int actor_rank = PlayersData[faction_id].ranking;
-        if (actor_rank <= 4 || PlayersData[faction_id_with].ranking <= 4) {
+        if (PlayersData[faction_id].ranking <= 4 || PlayersData[faction_id_with].ranking <= 4) {
             communicate_late_offer_amount = (communicate_late_offer_amount + 1);
             if (DiploScratchF7FC == 0) {
                 communicate_late_offer_amount = (communicate_late_offer_amount + 1);
