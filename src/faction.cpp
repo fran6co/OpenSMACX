@@ -7902,13 +7902,6 @@ int communicate_demand_variant;
 int communicate_demand_friction;
 int communicate_temp;
 int communicate_map_cost;
-// WORKAROUND(decl): one variable for the gift kind, the truce offer's "their" tech
-// and the rival report's third faction. The image homes all three at [ebp-0x18]
-// (0x55678C/0x5567F6 truce, 0x5577A2/0x5579B9 report; site-checked with homes.py);
-// as separate locals the packer put them at -0x24/-0x4c. Merged: slot membership
-// (smap bijection-off) 31 -> 22, fe 521 -> 485; EH, calls, frame and branch counts
-// unchanged. Whether the original declared one variable is unknown.
-int communicate_gift_kind;
 // WORKAROUND(decl): one variable for the gift scan's best value and the
 // gift base, and one (communicate_ransom_size) for the ransom size, the
 // special-war smallest population and the wronged count. The image homes
@@ -8555,7 +8548,7 @@ else if (DiploScratchFA38 && !has_treaty(faction_id, faction_id_with, 0x31) &&
     (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << DiploScratchFA38)) ||
      !auto_contact()) &&
     wants_to_speak(faction_id, faction_id_with)) {
-    communicate_gift_kind = 0;
+    int communicate_gift_kind = 0;
     parse_says(2, get_title(DiploScratchFA38), -1, -1);
     parse_says(3, get_name(DiploScratchFA38), -1, -1);
     parse_says(4, get_noun(DiploScratchFA38), -1, -1);
@@ -9869,14 +9862,14 @@ communicate_late_truce_tech_complete:
                                   PlayersData[faction_id_with].total_mil_veh) *
             (PlayersData[faction_id].diplo_combat_total[faction_id_with] +
              PlayersData[faction_id].diplo_combat_recent[faction_id_with]) / 4 + 1;
-        communicate_gift_kind = PlayersData[faction_id_with].diplo_combat_total[faction_id] +
+        int their_truce_strength = PlayersData[faction_id_with].diplo_combat_total[faction_id] +
             PlayersData[faction_id_with].diplo_combat_recent[faction_id] + 1;
         for (region = 0; region < 128; region++) {
             if (!PlayersData[faction_id_with].region_total_bases[region]) {
                 truce_strength +=
                     PlayersData[faction_id].region_force_rating[region] / 2;
             } else {
-                communicate_gift_kind +=
+                their_truce_strength +=
                     PlayersData[faction_id_with].region_force_rating[region] +
                     PlayersData[faction_id_with].region_total_combat_vehs[region];
                 truce_strength +=
@@ -9884,7 +9877,7 @@ communicate_late_truce_tech_complete:
                 for (other_faction = 1; other_faction < 8; other_faction++) {
                     if (has_treaty(other_faction, faction_id_with, 1) ||
                         !has_treaty(other_faction, faction_id, 0x10)) {
-                        communicate_gift_kind +=
+                        their_truce_strength +=
                             PlayersData[other_faction].region_force_rating[region];
                     }
                 }
@@ -9900,7 +9893,7 @@ communicate_late_truce_tech_complete:
                 }
                 if (PlayersData[faction_id_with].current_num_bases > 1 &&
                     (PlayersData[faction_id_with].current_num_bases >
-                         truce_strength / communicate_gift_kind ||
+                         truce_strength / their_truce_strength ||
                      PlayersData[faction_id_with].current_num_bases > 4 ||
                      PlayersData[faction_id_with].mil_strength_1 >=
                          PlayersData[faction_id].mil_strength_1)) {
@@ -10288,10 +10281,10 @@ for (ideology = 0; ideology < 1; ideology++) {
         parse_says(1, get_name(faction_id), -1, -1);
         clear();
         says("SOCIAL");
-        const int &category = Players[faction_id_with].soc_ideology_category[ideology];
-        say_num(category);
+        say_num(Players[faction_id_with].soc_ideology_category[ideology]);
         says("CAT");
-        pending_social_model = PlayersData[faction_id].soc_category_pending.models_[category];
+        pending_social_model = PlayersData[faction_id].soc_category_pending.models_[
+            Players[faction_id_with].soc_ideology_category[ideology]];
         if (pending_social_model == Players[faction_id_with].soc_ideology_model[ideology]) {
             goto communicate_social_good;
         }
@@ -10410,7 +10403,7 @@ if ((has_treaty(faction_id, faction_id_with, 1) || has_treaty(faction_id_with, f
     communicate_report_strongest = 0;
     // WORKAROUND(decl): the weakest rival's strength (was communicate_report_min).
     rival_state.eligible_or_strength = 9999;
-    communicate_gift_kind = 0;
+    int even_rival = 0;
     rival_state.rival_or_flag = 0;
     strongest_rival = 0;
     for (other_faction = 1; other_faction < 8; other_faction++) {
@@ -10443,7 +10436,7 @@ if ((has_treaty(faction_id, faction_id_with, 1) || has_treaty(faction_id_with, f
             }
             if (rival_state.rival_or_flag != other_faction &&
                 strongest_rival != other_faction) {
-                communicate_gift_kind = other_faction;
+                even_rival = other_faction;
             }
         }
 communicate_report_next:;
@@ -10486,16 +10479,16 @@ communicate_report_next:;
             }
         }
     }
-    if (communicate_gift_kind) {
+    if (even_rival) {
         for (region = 1; region < 128; region++) {
             if (!bad_reg(region) &&
-                PlayersData[communicate_gift_kind].region_total_bases[region] &&
+                PlayersData[even_rival].region_total_bases[region] &&
                 PlayersData[faction_id_with].region_total_bases[region]) {
-                parse_says(1, get_title(communicate_gift_kind), -1, -1);
-                parse_says(2, get_name(communicate_gift_kind), -1, -1);
-                parse_says(3, get_noun(communicate_gift_kind), -1, -1);
-                parse_says(4, get_adjective(communicate_gift_kind), -1, -1);
-                parse_says(5, get_noun_phrase(communicate_gift_kind, 8), -1, -1);
+                parse_says(1, get_title(even_rival), -1, -1);
+                parse_says(2, get_name(even_rival), -1, -1);
+                parse_says(3, get_noun(even_rival), -1, -1);
+                parse_says(4, get_adjective(even_rival), -1, -1);
+                parse_says(5, get_noun_phrase(even_rival, 8), -1, -1);
                 X_pops("REPORTEVEN", 0x100000,
                        FactionDiplomacyPortraits[faction_id_with], pop_wait);
                 goto communicate_late_contact_map_done;
