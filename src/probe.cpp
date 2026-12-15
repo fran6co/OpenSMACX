@@ -362,6 +362,7 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
     // Vehicle subversion, mind control and stolen energy share [ebp-0x10]. The production
     // cost for sabotage occupies [ebp-0x1C] at 0x5A05B7 and 0x5A0651.
     int cost;
+    int defense;
     int target_vehicle;
     int menu_choice;
     Popup popup;
@@ -1355,12 +1356,11 @@ L_5a2dcd:
         return 1;
     }
     {
-        int bonus;
         int veh_morale;
         if ((action + 1) != 0) {
-            bonus = has_fac(0x22, base_id, 0) ? 2 : 0;
+            defense = has_fac(FAC_COVERT_OPS_CENTER, base_id, 0) ? 2 : 0;
         } else {
-            bonus = 0;
+            defense = 0;
         }
         if (morale_veh(veh_id, 1, 0) < 1) {
             veh_morale = 1;
@@ -1369,7 +1369,7 @@ L_5a2dcd:
         }
         if ((int)rnd(veh_morale / 2
                 - range(PlayersData[faction_tgt].soc_effect_active.values_[SocialEffect::PROBE]
-                        + bonus, -2, 0) + 1, "PROBEBUST") < diff_modifier) {
+                        + defense, -2, 0) + 1, "PROBEBUST") < diff_modifier) {
             if (!ProbeHasAlgoEnhancement || ProbeTargetHasHSA || (probe_time() & 1)) {
                 framed_faction = -framed_faction;
                 if (faction == ConsoleGlobal.faction_id_) {
@@ -1659,8 +1659,8 @@ L_5a2dcd:
         }
         for (target_vehicle = veh_at(Bases[base_id].x, Bases[base_id].y); target_vehicle >= 0;
              target_vehicle = veh_down(target_vehicle)) {
-            const unsigned roll = rnd((veh_health(target_vehicle) + 1) / 2, NULL);
-            int damage = roll + veh_health(target_vehicle) / 2;
+            int damage = rnd((veh_health(target_vehicle) + 1) / 2, NULL)
+                + veh_health(target_vehicle) / 2;
             if (has_fac(0x11, base_id, 0)) {
                 damage /= 2;
             }
@@ -1731,8 +1731,11 @@ L_5a2dcd:
     }
     {
         int reloc_base;
-        int defense = ((action + 1) != 0)
-            ? (has_fac(FAC_COVERT_OPS_CENTER, base_id, 0) ? 2 : 0) : 0;
+        if ((action + 1) != 0) {
+            defense = has_fac(FAC_COVERT_OPS_CENTER, base_id, 0) ? 2 : 0;
+        } else {
+            defense = 0;
+        }
         if ((int)rnd(morale_veh(veh_id, 1, 0)
                 - range(PlayersData[faction_tgt].soc_effect_active.values_[SocialEffect::PROBE]
                     + defense, -2, 0),
