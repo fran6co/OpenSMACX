@@ -8212,7 +8212,8 @@ if (PlayersData[DiploScratchF7E8].mil_strength_1 >=
     (communicate_plea_reserves = PlayersData[faction_id_with].energy_reserves) >= 10) {
 // WORKAROUND(decl): Spelling out the signed half keeps the debit in
 // [ebp-0x2c] at 0x551295. The original uses cdq/sub here instead.
-const int half = (communicate_plea_reserves + (communicate_plea_reserves < 0)) >> 1;
+const int sign = communicate_plea_reserves >> 31;
+const int half = (communicate_plea_reserves - sign) >> 1;
 payment = communicate_round_down_multiple(half, 25);
 if (payment < 25) {
     payment = communicate_plea_reserves;
@@ -8233,7 +8234,7 @@ parse_says(8, get_adjective_insult_leader(DiploScratchF7E8), -1, -1);
 parse_says(9, get_phrase(DiploScratchF7E8, 2), -1, -1);
 clear();
 says("PLEA");
-if (PlayersData[faction_id].diplo_treaties[DiploScratchF7E8] & 1) {
+if (has_treaty(faction_id, DiploScratchF7E8, 1)) {
     says("PACT");
 }
 if (DiploScratchF800 >= 0) {
@@ -8248,8 +8249,7 @@ pact_of_brotherhood(faction_id, faction_id_with);
 net_treaty_off(faction_id, faction_id_with, 0x60, 0);
 net_double_cross(faction_id, DiploScratchF7E8, faction_id_with, 0);
 if (DiploScratchF800 >= 0) {
-    int pending_tech = DiploScratchF800;
-    net_tech(faction_id, pending_tech, faction_id_with, 0);
+    net_tech(faction_id, DiploScratchF800, faction_id_with, 0);
     DiploScratchF800 = -1;
 }
 communicate_stack_c = payment;
