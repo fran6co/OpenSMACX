@@ -8148,7 +8148,10 @@ if (PlayersData[DiploScratchF7E8].mil_strength_1 >=
     (reserves = PlayersData[faction_id_with].energy_reserves) >= 10) {
 int payment = communicate_round_down_multiple(reserves / 2, 25);
 if (payment < 25) {
-    payment = reserves < 25 ? reserves : 25;
+    payment = reserves;
+    if (reserves >= 25) {
+        payment = 25;
+    }
 }
 parse_num(0, payment);
 parse_says(0, get_title(DiploScratchF7E8), -1, -1);
