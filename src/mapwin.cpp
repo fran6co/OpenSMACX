@@ -3512,16 +3512,16 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     // The neighbour y of both tail scans (river and road): one home in the
     // image (slot membership, offb.py; bijection-off 67 -> 65 with the
     // magtube flag split below).
-    uint32_t local_34b;
+    int neighbor_y;
     // The tile flags read up front.
     uint32_t local_34c;
     Random local_rand;
     // Not zeroed at entry: the image's only entry store is result's.
     int crop_diff;
     int iVar5;
-    // The dead `= 0` (no entry store is emitted) makes iVar6 one web from
+    // The dead `= 0` (no entry store is emitted) makes j one web from
     // entry: 986 -> 892 fe rows, differing frame slots 30 -> 28 (sg r108).
-    int iVar6 = 0;
+    int j = 0;
     int scan_index;
     int iVar13;
     int iVar19;
@@ -3699,23 +3699,23 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
                 if (local_1c == 0 && ExpansionEnabled != 0) {
                     // Geosynchronous Survey Pods within the 81-square diamond.
                     for (scan_index = 0; scan_index < 81; ++scan_index) {
-                        iVar6 = RadiusOffsetY[scan_index];
+                        j = RadiusOffsetY[scan_index];
                         iVar19 = RadiusOffsetX[scan_index];
-                        iVar13 = (iVar6 - iVar19) >> 1;
-                        iVar5 = (iVar6 + iVar19) >> 1;
+                        iVar13 = (j - iVar19) >> 1;
+                        iVar5 = (j + iVar19) >> 1;
                         if (iVar13 * iVar13 + iVar5 * iVar5 < 25) {
                             iVar19 = wrap_map_x(iVar19 + a7);
-                            iVar5 = iVar6 + a8;
+                            iVar5 = j + a8;
                             // has_fac written out (w2b r59): the mask is local_30 ([ebp-0x2c],
                             // lea at 0x463B04), the slot every other local_30 role uses, and an
                             // address-taken local is never pooled with others, so it is not
                             // has_fac's own `mask`. is_built is materialized (0x463B34 `and cl,bl;
                             // neg cl; sbb ecx,ecx; neg ecx; mov [ebp-0x44],ecx`).
                             if (on_map(iVar19, iVar5) && base_who(iVar19, iVar5) == a4) {
-                                iVar6 = base_at(iVar19, iVar5);
+                                j = base_at(iVar19, iVar5);
                                 int offset;
                                 bitmask(FAC_GEOSYNC_SURVEY_POD, &offset, &local_30);
-                                BOOL is_built = (Bases[iVar6].facilities_built[offset] & local_30) != 0;
+                                BOOL is_built = (Bases[j].facilities_built[offset] & local_30) != 0;
                                 if (is_built) {
                                     local_1c = 1;
                                     break;
@@ -3759,9 +3759,9 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
                     // tables by that byte offset; a named direction local is
                     // indexed `[dir*4+..]` at each read instead.
                     iVar19 = wrap_map_x(VehMoveDeltaX[(iVar5 - 1) & 7] + a7);
-                    iVar6 = VehMoveDeltaY[(iVar5 - 1) & 7] + a8;
-                    if (on_map(iVar19, iVar6)) {
-                        neighbor = map_loc(iVar19, iVar6);
+                    j = VehMoveDeltaY[(iVar5 - 1) & 7] + a8;
+                    if (on_map(iVar19, j)) {
+                        neighbor = map_loc(iVar19, j);
                         if ((neighbor->bit & 0x20) != 0 &&
                             (neighbor->climate & ~0x1F) >= 0x40) {
                             fungus_mask |= 1 << iVar5;
@@ -3776,8 +3776,8 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
                 // subtract arms sharing the copy at 0x463C20 `mov ecx,eax`;
                 // wrap_x_in_place wraps in place (no copy), wrap_map_x adds a block.
                 iVar19 = xrange(VehMoveDeltaX[iVar5] + a7);
-                iVar6 = VehMoveDeltaY[iVar5] + a8;
-                if (on_map(iVar19, iVar6) && is_ocean(iVar19, iVar6)) {
+                j = VehMoveDeltaY[iVar5] + a8;
+                if (on_map(iVar19, j) && is_ocean(iVar19, j)) {
                     if ((iVar5 & 1) != 0) {
                         coastal_mask[((iVar5 >> 1) - 2) & 3] |= 2;
                     } else {
@@ -3790,9 +3790,9 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
             if (tile_rainfall != 0 || (tile_improvements & 0x20) != 0 || local_30 != 0) {
                 for (iVar5 = 0; iVar5 < 8; ++iVar5) {
                     iVar19 = wrap_map_x(VehMoveDeltaX[(iVar5 - 1) & 7] + a7);
-                    iVar6 = VehMoveDeltaY[(iVar5 - 1) & 7] + a8;
-                    if (on_map(iVar19, iVar6)) {
-                        neighbor = map_loc(iVar19, iVar6);
+                    j = VehMoveDeltaY[(iVar5 - 1) & 7] + a8;
+                    if (on_map(iVar19, j)) {
+                        neighbor = map_loc(iVar19, j);
                         if ((neighbor->bit & 0x20) != 0 &&
                             (neighbor->climate & ~0x1F) >= 0x40) {
                             fungus_mask |= 1 << iVar5;
@@ -3953,24 +3953,24 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     // Each triangle publishes its middle vertex and light as one corner
     // of the shared diamond.
     for (tri = 0; tri < 4; ++tri) {
-        for (corner = 0; corner < 3; ++corner) {
+        for (j = 0; j < 3; ++j) {
             if (tile_altitude >= 3 && window != 0) {
-                land_vertices[tri * 3 + corner].y -=
-                    window->get_alt(a7, a8, LandCornerId[tri * 3 + corner]);
+                land_vertices[tri * 3 + j].y -=
+                    window->get_alt(a7, a8, LandCornerId[tri * 3 + j]);
             }
             // 0x464115 re-tests the window after get_alt (Mac: two ifs).
             if (tile_altitude < 3) {
-                triangle_light[corner] = tri;
+                triangle_light[j] = tri;
             } else if (window != 0) {
                 if (local_1c != 0) {
-                    const int step = tri * 3 + corner;
-                    triangle_light[corner] =
+                    const int step = tri * 3 + j;
+                    triangle_light[j] =
                         window->get_point_light(a7, a8, LandCornerId[step]);
                 } else {
-                    triangle_light[corner] = UnworkedCornerLight;
+                    triangle_light[j] = UnworkedCornerLight;
                 }
             } else {
-                triangle_light[corner] = 0;
+                triangle_light[j] = 0;
             }
         }
         // Field stores, not a struct copy: the image's MapCornerScratch pointer is
@@ -4100,24 +4100,24 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     if ((a6 & 0x2000000) == 0) {
         for (iVar5 = 0; iVar5 < 4; iVar5++) {
             if (local_18 != 0 || coastal_mask[iVar5] != 0) {
-                for (int sub = 0; sub < 4; sub++) {
-                    OceanCornerShades[iVar5 * 4 + sub] = 0;
-                    const int direction = (sub + iVar5 - 2) & 3;
+                for (j = 0; j < 4; j++) {
+                    OceanCornerShades[iVar5 * 4 + j] = 0;
+                    const int direction = (j + iVar5 - 2) & 3;
                     const int dx = CornerOffsetX[iVar5][direction] * quarter_width;
-                    OceanCornerVerts[iVar5 * 4 + sub].x = dx + a9;
-                    OceanCornerVerts[iVar5 * 4 + sub].y =
+                    OceanCornerVerts[iVar5 * 4 + j].x = dx + a9;
+                    OceanCornerVerts[iVar5 * 4 + j].y =
                         CornerOffsetY[iVar5][direction] * local_98 + a10;
                     // 0x4645BD reads the shade before 0x4645C4/CA read the
                     // UV pair: the UV copy follows the call.
-                    OceanCornerShades[iVar5 * 4 + sub] =
+                    OceanCornerShades[iVar5 * 4 + j] =
                         OceanDetailShade[alt_get_ocean_detail(a7, a8, iVar5,
-                                                              sub)];
-                    ocean_uv[iVar5 * 4 + sub].x =
+                                                              j)];
+                    ocean_uv[iVar5 * 4 + j].x =
                         TerrainLandmarkStorageWindowData
-                            .ocean_corner_uvs[iVar5 * 4 + sub].x;
-                    ocean_uv[iVar5 * 4 + sub].y =
+                            .ocean_corner_uvs[iVar5 * 4 + j].x;
+                    ocean_uv[iVar5 * 4 + j].y =
                         TerrainLandmarkStorageWindowData
-                            .ocean_corner_uvs[iVar5 * 4 + sub].y;
+                            .ocean_corner_uvs[iVar5 * 4 + j].y;
                 }
                 if (local_18 != 0 && local_20 == 0) {
                     // 0x46460C: jge against 0x10, then four separate
@@ -4634,9 +4634,9 @@ LAB_00465605:;
         scan_index = 0;
         do {
             iVar5 = wrap_map_x(RiverStepX[scan_index] + a7);
-            local_34b = RiverStepY[scan_index] + a8;
-            if (on_map(iVar5, (int)local_34b)) {
-                a5 = MapTiles[MapLongitude * (int)local_34b + (iVar5 >> 1)].val3 & 7;
+            neighbor_y = RiverStepY[scan_index] + a8;
+            if (on_map(iVar5, neighbor_y)) {
+                a5 = MapTiles[MapLongitude * neighbor_y + (iVar5 >> 1)].val3 & 7;
                 if (a5 < 0) {
                     a5 = 0;
                 }
@@ -4644,10 +4644,10 @@ LAB_00465605:;
                     (PlayersData[a4].diplo_treaties[a5] & 8) == 0) {
                     a5 = 0;
                 }
-                uVar12 = (vector_dist(iVar5, (int)local_34b, MapFocusX, MapFocusY) <= 2) +
+                uVar12 = (vector_dist(iVar5, neighbor_y, MapFocusX, MapFocusY) <= 2) +
                                  a5 > 0
                     ? 1
-                    : ((vector_dist(iVar5, (int)local_34b, MapFocusX, MapFocusY) <= 2) +
+                    : ((vector_dist(iVar5, neighbor_y, MapFocusX, MapFocusY) <= 2) +
                                a5 < 0
                            ? -1
                            : 0);
@@ -4697,9 +4697,9 @@ LAB_00465605:;
                 iVar5 = 0;
                 do {
                     int road_x = wrap_map_x(VehMoveDeltaX[iVar5] + a7);
-                    local_34b = VehMoveDeltaY[iVar5] + a8;
-                    if (on_map(road_x, (int)local_34b)) {
-                        iVar19 = MapLongitude * (int)local_34b + (road_x >> 1);
+                    neighbor_y = VehMoveDeltaY[iVar5] + a8;
+                    if (on_map(road_x, neighbor_y)) {
+                        iVar19 = MapLongitude * neighbor_y + (road_x >> 1);
                         road_neighbor = &MapTiles[iVar19];
                         if ((road_neighbor->climate & ~0x1F) >= 0x60) {
                             // 0x465BD8: the signed `% 8` edge index is
@@ -4712,7 +4712,7 @@ LAB_00465605:;
                             } else {
                                 local_44 = road_neighbor->bit;
                             }
-                            int neighbor_base = base_at(road_x, (int)local_34b);
+                            int neighbor_base = base_at(road_x, neighbor_y);
                             if (neighbor_base >= 0 && a4 >= 0 &&
                                 Bases[neighbor_base].faction_id_current != a4 &&
                                 (Bases[neighbor_base].visibility & (1 << a4)) == 0) {
@@ -5184,37 +5184,37 @@ void MapWin::gen_overlays(int x, int y) {
         int color = 0xFF;
         switch (PlayersData[faction].goals[goal_index].type) {
         case 0:
-// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62531 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62523 0x004688E0
             strcat(StringTemp, "a");
             color = 0xF9;
             break;
         case 2:
-// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62533 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62525 0x004688E0
             strcat(StringTemp, "d");
             color = 0xFB;
             break;
         case 9:
-// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62535 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62527 0x004688E0
             strcat(StringTemp, "f");
             color = 0xFA;
             break;
         case 8:
-// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62537 0x004688E0
+// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62529 0x004688E0
             strcat(StringTemp, "c");
             color = 0xFE;
             break;
         case 6:
-// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62539 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62531 0x004688E0
             strcat(StringTemp, "n");
             color = 0xFC;
             break;
         case 41:
-// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62541 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62533 0x004688E0
             strcat(StringTemp, "^");
             color = 0xFF;
             break;
         case 3:
-// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62543 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62535 0x004688E0
             strcat(StringTemp, "s");
             color = 0xFD;
             break;
@@ -5997,11 +5997,11 @@ static inline int click_probe(int x) {
 // that the complete owner body below remains partial; retain the detailed seed
 // observations and their obligations as history.
 // TRIED: GENUINELY PARTIAL - literal register-machine transliteration (same technique as 0x00547C10/0x00448D90: raw EBP(n)-mapped buffer standing in for the Popup/Scroll/2xFlatButton ensemble, original_method<> calls for their lifecycle, goto per basic block) but covers roughly the first ~1/4 of the function only (asm 0x0046D5D0-0x0046DD86 of a 0x46D5D0-0x46EB38+ span: the SEH-free prologue, the AlphaMenu/InfoWin/StatusWin/TutWin reset calls, the editor-mode/key-state checks, Console::edit_lock gate, pixel_to_tile click resolution, the world-climate redraw dispatch, and the NetDaemon base-lock + Dialogs base-picker + port_to_port confirmation flow, each with its own full Popup-cleanup early-exit). Every remaining branch (unit orders, right-click menu, build/terraform dispatch, and the shared tail at 0x46EB38) is UNWRITTEN - the two forward labels it would reach (LAB_0046eac4, LAB_0046eb38) are stubbed empty and the function returns there instead. Left this way rather than guessing the remaining ~3/4: every call/branch actually present above is a faithful, push-order- verified transcription, not invented filler. 1643 rebuilt bytes against 5528 scored original bytes.
-// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62885 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62877 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x0046D5D0
-// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62904 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62896 0x0046D5D0
 void MapWin::click(int pixel_x, int pixel_y, int button) {
     Popup popup;
     if (ignore_next_click_ != 0) {
