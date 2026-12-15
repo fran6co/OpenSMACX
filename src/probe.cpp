@@ -1051,7 +1051,8 @@ L_59fb64:
                     score /= 2;
                 }
                 Map *tile = map_loc(Vehs[veh_id_tgt].x, Vehs[veh_id_tgt].y);
-                if ((tile->val3 & ~0x3F) >= TERRAIN_BIT_ROCKY
+                int terrain = tile->val3 & ~0x3F;
+                if (terrain > TERRAIN_BIT_ROLLING
                     || ((tile->bit & BIT_FUNGUS) && (tile->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF)
                     || (tile->bit & BIT_BUNKER)) {
                     score /= 2;
@@ -1076,8 +1077,7 @@ L_59fb64:
                 if (faction == ConsoleGlobal.faction_id_
                     && (NetDaemonNet.action_mode_ & 1)) {
                     parse_num(0, cost);
-                    int reserves = PlayersData[faction].energy_reserves;
-                    parse_num(1, reserves);
+                    parse_num(1, PlayersData[faction].energy_reserves);
                     success_rates(1, morale_veh(veh_id, 1, 0), 0, -1);
                     success_rates(2, morale_veh(veh_id, 1, 0), 1, -1);
                     popup.start("SUBVERT");
