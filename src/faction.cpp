@@ -7973,7 +7973,10 @@ int communicate_wronged_id;
 int communicate_bribe_half;
 int communicate_bribe_weasel;
 int communicate_bribe_multiplier;
-int communicate_bribe_result;
+// WORKAROUND(decl): The opening and closing ideology checks share
+// this temporary with the intervening bribe response. Separate locals
+// change the SOCIAL model lookup at 0x555491.
+int dialogue_value;
 int communicate_tech_price;
 int communicate_tech_result;
 // WORKAROUND(decl): The image uses [ebp-0x1c] for both the loan
@@ -8035,8 +8038,8 @@ if (communicate_stack_44) {
     for (int i = 0; i < 1; ++i) {
         if (Players[faction_id_with].soc_ideology_category[i] >= 0) {
             if (Players[faction_id_with].soc_ideology_model[i]) {
-                communicate_bribe_result = PlayersData[faction_id].soc_category_pending.models_[Players[faction_id_with].soc_ideology_category[i]];
-                if (communicate_bribe_result && communicate_bribe_result != Players[faction_id_with].soc_ideology_model[i]) {
+                dialogue_value = PlayersData[faction_id].soc_category_pending.models_[Players[faction_id_with].soc_ideology_category[i]];
+                if (dialogue_value && dialogue_value != Players[faction_id_with].soc_ideology_model[i]) {
                     cause_friction(faction_id_with, faction_id, 3);
                 }
             }
@@ -8962,19 +8965,19 @@ if (DiploScratchFA88 > 0 &&
         parse_says(9, get_noun_phrase(faction_id_with, 9), -1, -1);
         break;
     }
-    communicate_bribe_result = X_pops(StringTemp, 0x100000,
+    dialogue_value = X_pops(StringTemp, 0x100000,
                                       FactionDiplomacyPortraits[faction_id_with], pop_wait);
     // Mac witness (communicate__Fiii +0x3734..0x39d0): the pop-up result is
     // the bribe state; each refusal clears it and the pay/refuse split
     // follows one test of it, with the half-pay store inside the pay arm.
-    if (communicate_bribe_result == 2) {
+    if (dialogue_value == 2) {
         if (communicate_stack_c == 6) {
             if (random(0, 2) &&
                 (DiploScratchFA60 || (DiploScratchFA64 && DiploScratchFA90) ||
                  DiploScratchFA50 || DiploScratchFAA0)) {
                 X_pops("HALFBRIBE", 0x100000,
                        FactionDiplomacyPortraits[faction_id_with], pop_wait);
-                communicate_bribe_result = 0;
+                dialogue_value = 0;
             }
         } else {
             communicate_bribe_weasel = 0;
@@ -8984,28 +8987,28 @@ if (DiploScratchFA88 > 0 &&
                 communicate_bribe_weasel =
                     has_treaty(faction_id_with, faction_id, 0x400) ? 1 : random(0, 3);
                 if (!random(0, 2)) {
-                    communicate_bribe_result = 0;
+                    dialogue_value = 0;
                 }
             }
-            if (communicate_bribe_result && DiploScratchFA60
+            if (dialogue_value && DiploScratchFA60
                 && (communicate_bribe_weasel || !random(0, 2))) {
                 parse_says(6, get_insult_leader(faction_id_with), -1, -1);
                 if (!X_pops("WEASELOUT", 0x100000,
                            FactionDiplomacyPortraits[faction_id_with], pop_wait)) {
-                    communicate_bribe_result = 0;
+                    dialogue_value = 0;
                 } else {
-                    communicate_bribe_result = 1;
+                    dialogue_value = 1;
                 }
             }
-            if (communicate_bribe_result == 2) {
+            if (dialogue_value == 2) {
                 parse_num(2, communicate_bribe_half);
                 X_pops("WEASELEDOUT", 0x100000,
                        FactionDiplomacyPortraits[faction_id_with], pop_wait);
             }
         }
     }
-    if (communicate_bribe_result) {
-        if (communicate_bribe_result == 2) {
+    if (dialogue_value) {
+        if (dialogue_value == 2) {
             DiploScratchFA88 = communicate_bribe_half;
         }
         communicate_stack_20 = 1;
@@ -10383,13 +10386,12 @@ for (communicate_stack_c = 0; communicate_stack_c < 1; communicate_stack_c++) {
         says("SOCIAL");
         say_num(Players[faction_id_with].soc_ideology_category[communicate_stack_c]);
         says("CAT");
-        if (PlayersData[faction_id].soc_category_pending.models_[
-                Players[faction_id_with].soc_ideology_category[communicate_stack_c]] ==
-            Players[faction_id_with].soc_ideology_model[communicate_stack_c]) {
+        dialogue_value = PlayersData[faction_id].soc_category_pending.models_[
+            Players[faction_id_with].soc_ideology_category[communicate_stack_c]];
+        if (dialogue_value == Players[faction_id_with].soc_ideology_model[communicate_stack_c]) {
             goto communicate_social_good;
         }
-        if (PlayersData[faction_id].soc_category_pending.models_[
-                Players[faction_id_with].soc_ideology_category[communicate_stack_c]]) {
+        if (dialogue_value) {
             DiploScratchF7B4 = 1;
             if (!DiploScratchFA98 &&
                 (!has_treaty(faction_id_with, faction_id, 1) ||
