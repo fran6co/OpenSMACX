@@ -7893,20 +7893,10 @@ void __cdecl make_a_proposal(int faction_id, int other_faction_id,
 // binding/history below remains a historical restoration obligation.
 int communicate_round_down_multiple(int value, int step);
 
-// WORKAROUND(inline): VC6 swaps the GETOUT and GOAWAY buffers when all
-// four calls use say_num. Group the other three buffers in stack order.
-static inline void communicate_say_num(char *number, int value) {
-    _itoa(value, number, 10);
-    strcat(StringTemp, number);
-}
-
 // ORIGINAL: 0x0054FFD0 ?communicate@@YAXHHH@Z 0x0054FFD0-0x00558980;0x0065FF4F-0x0065FF64
 // RECOVERY_BINDING: v1 {"evidence": ["original:0x0054FFD0-0x00558980;0x0065FF4F-0x0065FF64", "source:src/unrecovered/0054ffd0.cpp:retained-seed", "task:base-colony-economy-coverage-wave:diplomacy-communicate-link-continuity-20261003", "Retired seed src/unrecovered/0054ffd0.cpp retains its complete original identity, hot/cold spans and historical findings in this owner", "SocialEffect.values_ is the genuine eleven-word indexed owner; original out-of-domain selector effects remain unresolved", "recovery/tests/test_communicate_owner.py: actual-source bounded behavior and mutation controls", "recovery/tasks/owner-coverage-wave-oct6.json"], "reason": "Recover the complete diplomacy conversation, topic and action paths through real faction, Base, social-effect array and UI owners, preserving original unchecked selectors, arithmetic, error and uninitialized-state behavior. Prior unfinished decision retained as history: Explicitly unfinished owner body for link continuity while complete communicate hot/cold behavior remains under recovery. The seed and original mapping are retained; this empty body does not implement diplomacy, reproduce its bytes or satisfy the pending dependency."}
 // TRIED: the seven-way relationship-topic greeting text build (war/ vendetta/truce/treaty/pact, chosen via has_treaty bits and distance, each with its own get_adjective_leader/ get_noun_phrase string chain and jump-table case 0-6) was collapsed to one generic diplomacy_caption() + say_num(0) call. The diplomacy_menu() result loop and its 8-way action dispatch (cases 0/1-2/3/4/5/6/7) were read from the raw disassembly (no Ghidra hypothesis was reliable there either) and reproduced with real callee names/order; the patience/ loop-exit condition nesting is approximated, not exact.
 void __cdecl communicate(int faction_id, int faction_id_with, int mode) {
-// Single shared function-scope declarations for the private whole-body
-// candidate and typed host harness. They are not an installed source edit.
-struct { char outrage[80], demand[80], goaway[80]; } dialogue_numbers;
 int communicate_territory_base_id;
 // Both ransom base scans count on communicate_territory_base_id: the image
 // keeps its dead stores (0 before the guard at 0x553525/0x5561CF, the exit value
@@ -7924,8 +7914,7 @@ int communicate_territory_base_id;
 int communicate_stack_c;
 int communicate_late_contact_bully_random, communicate_late_contact_choice;
 int communicate_late_contact_rank;
-int communicate_late_contact_tech, communicate_late_contact_tech_mask;
-int communicate_late_contact_tech_mask_offset;
+int communicate_late_contact_tech;
 int communicate_late_contact_text_result;
 int communicate_late_contact_vendetta_response;
 int communicate_vendetta_text_variant;
@@ -8117,7 +8106,7 @@ if (dialogue_flags & 0x2C) {
             parse_says(3, get_adjective_insult_faction(faction_id), -1, -1);
             clear();
             says("OUTRAGE");
-            communicate_say_num(dialogue_numbers.outrage, random(0, 3));
+            say_num(random(0, 3));
             X_pops(StringTemp, 0x100000,
                    FactionDiplomacyPortraits[faction_id_with], pop_wait);
             goto communicate_final_cleanup;
@@ -8138,7 +8127,7 @@ if (dialogue_flags & 0x2C) {
         parse_says(0, Bases[communicate_territory_base_id].name_string, -1, -1);
         clear();
         says("GOAWAY");
-        communicate_say_num(dialogue_numbers.goaway, random(0, 2));
+        say_num(random(0, 2));
         X_pops(StringTemp, 0x100000,
                FactionDiplomacyPortraits[faction_id_with], pop_wait);
     } else if (dialogue_flags & 0x20) {
@@ -8392,7 +8381,7 @@ if (DiploScratchF7E8 &&
     }
     clear();
     says("DEMANDATTACK");
-    communicate_say_num(dialogue_numbers.demand, communicate_demand_variant);
+    say_num(communicate_demand_variant);
     says(communicate_demand_suffix);
     if (!X_pops(StringTemp, 0x100000,
                 FactionDiplomacyPortraits[faction_id_with], pop_wait)) {
@@ -10650,20 +10639,15 @@ if (has_treaty(faction_id, faction_id_with, 1) != 0 &&
             // The loop variable carries both techs: the image keeps the peer's
             // research in ebx for parse_say (0x558318), the Mac twin in r30.
             communicate_late_contact_tech = PlayersData[faction_id_with].tech_id_researching;
-            bitmask(communicate_late_contact_tech,
-                    &communicate_late_contact_tech_mask_offset,
-                    &communicate_late_contact_tech_mask);
-            PlayersData[faction_id_with].tech_pact_shared_goals[
-                communicate_late_contact_tech_mask_offset] |=
-                    static_cast<uint32_t>(communicate_late_contact_tech_mask);
+            struct { int mask, offset; } tech_bits;
+            bitmask(communicate_late_contact_tech, &tech_bits.offset, &tech_bits.mask);
+            PlayersData[faction_id_with].tech_pact_shared_goals[tech_bits.offset] |=
+                static_cast<uint32_t>(tech_bits.mask);
             parse_say(0, Technology[communicate_late_contact_tech].name, -1, -1);
             communicate_late_contact_tech = communicate_stack_c;
-            bitmask(communicate_late_contact_tech,
-                    &communicate_late_contact_tech_mask_offset,
-                    &communicate_late_contact_tech_mask);
-            PlayersData[faction_id].tech_pact_shared_goals[
-                communicate_late_contact_tech_mask_offset] |=
-                    static_cast<uint32_t>(communicate_late_contact_tech_mask);
+            bitmask(communicate_late_contact_tech, &tech_bits.offset, &tech_bits.mask);
+            PlayersData[faction_id].tech_pact_shared_goals[tech_bits.offset] |=
+                static_cast<uint32_t>(tech_bits.mask);
             parse_say(1, Technology[communicate_late_contact_tech].name, -1, -1);
             X_pops("TEAMTECH", 0x00100000,
                          FactionDiplomacyPortraits[faction_id_with], pop_wait);
