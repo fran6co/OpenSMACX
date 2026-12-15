@@ -539,39 +539,33 @@ choose_probe_action:
                                 > PlayersData[faction].tech_ranking / 2 + 4)) {
                         action = 5;
                     }
-                    goto check_rescue;
-                }
-                if ((has_treaty(faction, faction_tgt, 0x30)) != 0
+                    if (ExpansionEnabled && !IsMultiplayerNet) {
+                        found_monument = 0;
+                        if (has_fac(FAC_HEADQUARTERS, base_id, 0)) {
+                            // records_[15 + 6] runs one past the declared array (image does)
+                            for (int i = 0; i < 7; i++) {
+                                if (FactionMonuments[faction_tgt].records_[i + 15].achieved_
+                                    && !(has_treaty(faction, i + 1, DTREATY_VENDETTA))) {
+                                    found_monument = 1;
+                                    if (rescue_faction == -1
+                                        || (has_treaty(faction, i + 1, DTREATY_PACT))
+                                        || ((has_treaty(faction, i + 1, DTREATY_TREATY))
+                                            && !has_treaty(faction, rescue_faction + 1, DTREATY_PACT))) {
+                                        rescue_faction = i + 1;
+                                    }
+                                }
+                            }
+                            if (found_monument) {
+                                action = 8;
+                            }
+                        }
+                    }
+                } else if ((has_treaty(faction, faction_tgt, 0x30)) != 0
                     && (PlayersData[faction_tgt].diff_level > 2 || !is_human(faction_tgt))
                     && PlayersData[faction_tgt].soc_effect_active.values_[SocialEffect::PROBE] < 3) {
                     action = 6;
                 }
-                goto dispatch_probe_action;
-check_rescue:
-                if (ExpansionEnabled && !IsMultiplayerNet) {
-                    found_monument = 0;
-                    if (has_fac(FAC_HEADQUARTERS, base_id, 0)) {
-                        // records_[15 + 6] runs one past the declared array (image does)
-                        for (int i = 0; i < 7; i++) {
-                            if (FactionMonuments[faction_tgt].records_[i + 15].achieved_
-                                && !(has_treaty(faction, i + 1, DTREATY_VENDETTA))) {
-                                found_monument = 1;
-                                if (rescue_faction == -1
-                                    || (has_treaty(faction, i + 1, DTREATY_PACT))
-                                    || ((has_treaty(faction, i + 1, DTREATY_TREATY))
-                                        && !has_treaty(faction, rescue_faction + 1, DTREATY_PACT))) {
-                                    rescue_faction = i + 1;
-                                }
-                            }
-                        }
-                        if (found_monument) {
-                            action = 8;
-                        }
-                    }
-                }
-dispatch_probe_action:
                 ai_action_dispatched = 1;
-                goto L_59fb64;
             } else {
                 action = Vehs[veh_id].probe_action & 7;
             }
