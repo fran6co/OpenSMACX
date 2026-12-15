@@ -10028,8 +10028,12 @@ communicate_late_truce_tech_complete:
             }
         }
         DiploScratchF7E4 = GameDataStateStorage.fields_.turn_current_num_;
+        // Keep the flag on each path so VC6 reloads the loan index at
+        // 0x00556BBE, after the optional notoriety message.
+        communicate_stack_34 = 1;
+    } else {
+        communicate_stack_34 = 1;
     }
-    communicate_stack_34 = 1;
     if (!has_treaty(faction_id, faction_id_with, 1)) {
         pledge_truce(faction_id, faction_id_with, 1);
     }
