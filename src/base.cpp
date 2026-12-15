@@ -4364,8 +4364,9 @@ static inline int wrap_x_unhoisted(int x) {
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004ec3f0.cpp original signature and complete span; independent pinned instruction review corrected magtube exception and destination population comparison; actual-source route and sensor controls."], "reason": "Base-domain connection planner follows same-region base paths and sensor fallback using existing typed Base, Map and Path owners."}
 // TRIED: MISMATCH #0 'push' vs 'sub' (prologue diverges; framed build sim 0.63, first real divergence at #3 'mov'/'movsx'). Base-to-base connection pathfinder: transcribed from the Ghidra pseudocode's control flow, but re-derived every call's ARGUMENT LIST from the raw disassembly rather than trusting Ghidra's - two of its renderings were wrong (has_tech's 3rd arg 0xffffffff is a hallucinated leftover register, the real call pushes 2 args matching the 2-arg catalogue signature; and the sensor-distance comparison used `sensorX` where the source clearly reads Y). Simplified the `neg/sbb/and/add` "tech ? 0 : 4" guard-value idiom to a ternary for readability - MISMATCH-tier regardless of that choice given the size.
 int __cdecl base_connect(int priority) {
+    const int base_x = BaseCurrent->x;
     int found = 0;
-    if (is_ocean(BaseCurrent->x, BaseCurrent->y)) {
+    if (is_ocean(base_x, BaseCurrent->y)) {
         return 0;
     }
     int best_dist = 9999;
@@ -6276,29 +6277,6 @@ enum ProductionReportResume {
 // ORIGINAL: 0x004F07E0 ?base_production@@YAXXZ 0x004F07E0-0x004F3FD8;0x0065C8A0-0x0065D0D6 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["original:0x004F07E0-0x004F3FD8;0x0065C8A0-0x0065D0D6", "git:59cb5d02:src/unrecovered/004f07e0.cpp", "source:src/base.h", "source:src/faction.h", "source:src/popup.h"], "reason": "Recover the complete colony production operation with real Base, PlayerData, Popup and project lifetimes; helper decomposition preserves redispatch, reporting, unit/facility creation and cleanup paths, including native wrapping arithmetic."}
 void __cdecl base_production() {
-    // WORKAROUND(decl): 108 dead locals, a symbol-count stand-in. The 0x4F2059
-    // set_fac address operand order ([esi+eax] against [eax+esi]) is an operand-key
-    // tie on temporary numbers (BACKEND 79, 107.10); 108 or 109 dead locals here give
-    // the image order (fe 2 -> 0; 0-107 and 110-128 do not), and no other base.cpp
-    // marker moves. The original's extra symbols are unknown.
-    int base_production_pad0 = 0, base_production_pad1 = 0, base_production_pad2 = 0, base_production_pad3 = 0, base_production_pad4 = 0, base_production_pad5 = 0;
-    int base_production_pad6 = 0, base_production_pad7 = 0, base_production_pad8 = 0, base_production_pad9 = 0, base_production_pad10 = 0, base_production_pad11 = 0;
-    int base_production_pad12 = 0, base_production_pad13 = 0, base_production_pad14 = 0, base_production_pad15 = 0, base_production_pad16 = 0, base_production_pad17 = 0;
-    int base_production_pad18 = 0, base_production_pad19 = 0, base_production_pad20 = 0, base_production_pad21 = 0, base_production_pad22 = 0, base_production_pad23 = 0;
-    int base_production_pad24 = 0, base_production_pad25 = 0, base_production_pad26 = 0, base_production_pad27 = 0, base_production_pad28 = 0, base_production_pad29 = 0;
-    int base_production_pad30 = 0, base_production_pad31 = 0, base_production_pad32 = 0, base_production_pad33 = 0, base_production_pad34 = 0, base_production_pad35 = 0;
-    int base_production_pad36 = 0, base_production_pad37 = 0, base_production_pad38 = 0, base_production_pad39 = 0, base_production_pad40 = 0, base_production_pad41 = 0;
-    int base_production_pad42 = 0, base_production_pad43 = 0, base_production_pad44 = 0, base_production_pad45 = 0, base_production_pad46 = 0, base_production_pad47 = 0;
-    int base_production_pad48 = 0, base_production_pad49 = 0, base_production_pad50 = 0, base_production_pad51 = 0, base_production_pad52 = 0, base_production_pad53 = 0;
-    int base_production_pad54 = 0, base_production_pad55 = 0, base_production_pad56 = 0, base_production_pad57 = 0, base_production_pad58 = 0, base_production_pad59 = 0;
-    int base_production_pad60 = 0, base_production_pad61 = 0, base_production_pad62 = 0, base_production_pad63 = 0, base_production_pad64 = 0, base_production_pad65 = 0;
-    int base_production_pad66 = 0, base_production_pad67 = 0, base_production_pad68 = 0, base_production_pad69 = 0, base_production_pad70 = 0, base_production_pad71 = 0;
-    int base_production_pad72 = 0, base_production_pad73 = 0, base_production_pad74 = 0, base_production_pad75 = 0, base_production_pad76 = 0, base_production_pad77 = 0;
-    int base_production_pad78 = 0, base_production_pad79 = 0, base_production_pad80 = 0, base_production_pad81 = 0, base_production_pad82 = 0, base_production_pad83 = 0;
-    int base_production_pad84 = 0, base_production_pad85 = 0, base_production_pad86 = 0, base_production_pad87 = 0, base_production_pad88 = 0, base_production_pad89 = 0;
-    int base_production_pad90 = 0, base_production_pad91 = 0, base_production_pad92 = 0, base_production_pad93 = 0, base_production_pad94 = 0, base_production_pad95 = 0;
-    int base_production_pad96 = 0, base_production_pad97 = 0, base_production_pad98 = 0, base_production_pad99 = 0, base_production_pad100 = 0, base_production_pad101 = 0;
-    int base_production_pad102 = 0, base_production_pad103 = 0, base_production_pad104 = 0, base_production_pad105 = 0, base_production_pad106 = 0, base_production_pad107 = 0;
     // One index for the base scans (the ascent check, the Voice of Planet
     // sweep and the closing project hand-over loop): the image keeps them in
     // one home ([ebp-0x34]).
@@ -6712,7 +6690,6 @@ production_again:
     BaseCurrent->minerals_accumulated_2 = BaseCurrent->minerals_accumulated;
     BaseCurrent->state |= BSTATE_PRODUCTION_DONE;
     BaseCurrent->state &= ~0x80000000u;
-    // OPEN (fe 5, 0x4F2059): set_fac's [i*0x134 + offset] order is the loop IV temporary (n=0x1cba) against _offset (sym 0xa0b); the image needs n mod 0x400 in 0x106..0x3ff (76-837 more temporaries; W2b r24).
     if (facility_id == FAC_HEADQUARTERS) {
         for (int i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) {
             if (Bases[i].faction_id_current == faction_id) {
@@ -8635,7 +8612,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65530 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65423 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         _itoa(collisions + 1, digits, 10);
