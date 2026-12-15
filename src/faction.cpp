@@ -8210,7 +8210,10 @@ if (!DiploScratchF7E8 || !wants_to_speak(faction_id, faction_id_with)) {
 if (PlayersData[DiploScratchF7E8].mil_strength_1 >=
         PlayersData[faction_id_with].mil_strength_1 * 2 &&
     (communicate_plea_reserves = PlayersData[faction_id_with].energy_reserves) >= 10) {
-payment = communicate_round_down_multiple(communicate_plea_reserves / 2, 25);
+// WORKAROUND(decl): Spelling out the signed half keeps the debit in
+// [ebp-0x2c] at 0x551295. The original uses cdq/sub here instead.
+const int half = (communicate_plea_reserves + (communicate_plea_reserves < 0)) >> 1;
+payment = communicate_round_down_multiple(half, 25);
 if (payment < 25) {
     payment = communicate_plea_reserves;
     if (communicate_plea_reserves >= 25) {
@@ -8249,13 +8252,8 @@ if (DiploScratchF800 >= 0) {
     net_tech(faction_id, pending_tech, faction_id_with, 0);
     DiploScratchF800 = -1;
 }
-// WORKAROUND(volatile): The credit stays in a register for local play and
-// reloads from [ebp+0xc] after log_say (0x005512A7). VC6 still writes the
-// credit back to that slot once more than the original before the branch.
-int amount = static_cast<const volatile int&>(payment);
-communicate_stack_c = amount;
-amount = -amount;
-net_energy(faction_id_with, amount, faction_id, communicate_stack_c, 1);
+communicate_stack_c = payment;
+net_energy(faction_id_with, -communicate_stack_c, faction_id, communicate_stack_c, 1);
 communicate_stack_14 = 1;
 diplo_unlock();
 DiploScratchFA8C = DiploScratchF7E8;
