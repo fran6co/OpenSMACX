@@ -2088,15 +2088,14 @@ framed_ret:
             x_pops_minimal(StringTemp, FactionDiplomacyPortraits[faction_tgt], 0);
         }
         return 1;
+    }
+    if (faction == ConsoleGlobal.faction_id_) {
+        x_pops_minimal("USEDEXCUSE", FactionDiplomacyPortraits[faction_tgt], 0);
+    }
+    if (action < 6) {
+        treaty_on(faction, faction_tgt, 0x10);
     } else {
-        if (faction == ConsoleGlobal.faction_id_) {
-            x_pops_minimal("USEDEXCUSE", FactionDiplomacyPortraits[faction_tgt], 0);
-        }
-        if (action < 6) {
-            treaty_on(faction, faction_tgt, 0x10);
-        } else {
-            double_cross(faction, faction_tgt, -1);
-        }
+        double_cross(faction, faction_tgt, -1);
     }
     return 1;  // 5a5813/5a5816/5a5821: the function's final return
 }
