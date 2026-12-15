@@ -3466,7 +3466,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     int local_9c;
     int local_98;
     int landmark_index;
-    int local_90;
+    uint32_t tile_value;
     int tile_altitude;
     int local_88;
     int tile_rainfall;
@@ -3500,7 +3500,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     int local_30;
     uint32_t jungle_mask;
     uint32_t moisture_mask;
-    uint32_t local_24;
+    uint32_t tile_improvements;
     uint32_t local_20;
     int local_1c;
     uint32_t local_18;
@@ -3582,21 +3582,18 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     if (a4 >= 0 && (PlayersData[a4].flags & 0x200) == 0) {
         // 0x463529 indexes `+0xC + 4 * a4` with no faction-zero branch:
         // visible[0] is the landmark word.
-        local_24 = MapTiles[MapLongitude * a8 + local_14].visible[a4];
+        tile_value = MapTiles[MapLongitude * a8 + local_14].visible[a4];
     } else {
-        local_24 = MapTiles[MapLongitude * a8 + local_14].bit;
+        tile_value = MapTiles[MapLongitude * a8 + local_14].bit;
     }
-    if (a3 >= -6 && (a6 & 0x80000000) == 0) {
-        local_90 = 0;
-    } else {
-        local_90 = 1;
-    }
+    tile_improvements = tile_value;
+    tile_value = (a3 >= -6 && (a6 & 0x80000000) == 0) ? 0 : 1;
     bVar10 = (uint8_t)a4;
     local_11c = a6 & 0x1000000;
     if (local_11c != 0) {
         tile_rainfall = 0;
         rockiness = 0;
-        local_24 = 0;
+        tile_improvements = 0;
         local_1c = local_70 = 1;
     } else {
         const int game_state = GameDataStateStorage.fields_.game_state_;
@@ -3609,7 +3606,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
              (1 << a4)) == 0) {
             tile_rainfall = 0;
             rockiness = 0;
-            local_24 = local_24 & 0xffffffdf;
+            tile_improvements = tile_improvements & 0xffffffdf;
             local_70 = 1;
             local_1c = 0;
         } else {
@@ -3749,7 +3746,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     local_20 = a6 & 0x80000000;
     if (local_20 == 0) {
         if (local_18 != 0) {
-            if ((local_24 & 0x20) != 0) {
+            if ((tile_improvements & 0x20) != 0) {
                 for (iVar5 = 0; iVar5 < 8; ++iVar5) {
                     // The direction is written at both subscripts: the image
                     // scales it once (`shl edi,2`, 0x463663) and indexes both
@@ -3784,7 +3781,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
                 }
             }
             local_30 = (uint32_t)((local_34c & 0x80000004) == 4);
-            if (tile_rainfall != 0 || (local_24 & 0x20) != 0 || local_30 != 0) {
+            if (tile_rainfall != 0 || (tile_improvements & 0x20) != 0 || local_30 != 0) {
                 for (iVar5 = 0; iVar5 < 8; ++iVar5) {
                     iVar19 = wrap_map_x(VehMoveDeltaX[(iVar5 - 1) & 7] + a7);
                     iVar6 = VehMoveDeltaY[(iVar5 - 1) & 7] + a8;
@@ -3900,7 +3897,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
             // Three arms, as in the Mac twin (0x13F044..0x13F0A4: one copy per arm);
             // VC6 cross-jumps the two plain copies, but stack.c counts all three, which
             // puts land_uv in the image's home (-0x1E8, above edge_uv and edge_vertices).
-            if (local_18 != 0 || (local_24 & 0x8000) != 0) {
+            if (local_18 != 0 || (tile_improvements & 0x8000) != 0) {
                 land_uv[vertex].x = LandCornerUVs[vertex].x;
                 land_uv[vertex].y = LandCornerUVs[vertex].y;
             } else if (tile_rainfall != 0 && local_20 == 0) {
@@ -3978,7 +3975,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
         local_b8[tri] = triangle_light[1];
         if (local_18 == 0 && (local_80 == 0 || (int)territory_faction <= 0) &&
             local_20 == 0) {
-            if ((local_24 & 0x8000) != 0 && (a6 & 1) != 0) {
+            if ((tile_improvements & 0x8000) != 0 && (a6 & 1) != 0) {
                 g_FARM_TEXTURES[tile_rainfall + 3 * local_c4].draw(
                     buffer, land_vertices + tri * 3, triangle_light, 3,
                     land_uv + tri * 3,
@@ -4390,7 +4387,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     if (local_20 == 0) {
         // THE FOREST OVERLAY (site 12): receiver = the four-corner forest
         // mask collected afresh here.
-        if ((local_24 & 0x200000) != 0 && tile_altitude >= 3 &&
+        if ((tile_improvements & 0x200000) != 0 && tile_altitude >= 3 &&
             (a6 & 1) != 0 && local_70 == 0) {
             uVar12 = 0;  // esi in the image
             for (int k = 0; k < 4; k++) {
@@ -4418,7 +4415,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
 
         // THE FUNGUS OVERLAY (site 13): receiver row from the 8-neighbour
         // land-with-fungus mask, +15 for water. The shade uses worked state.
-        if ((local_24 & 0x20) != 0 && tile_altitude >= 2 && local_70 == 0 &&
+        if ((tile_improvements & 0x20) != 0 && tile_altitude >= 2 && local_70 == 0 &&
             a3 > -10) {
             TextureRasterKey = 9;
             uVar12 = LandMoistureTable[fungus_mask][1];
@@ -4661,7 +4658,7 @@ LAB_00465605:;
     }
 
     // THE KELP FARM SPRITE (site 22).
-    if ((a6 & 1) != 0 && (local_24 & 0x8000) != 0 && local_18 != 0) {
+    if ((a6 & 1) != 0 && (tile_improvements & 0x8000) != 0 && local_18 != 0) {
         g_TER1_KELP_FARM_SPRITE.draw(
             buffer, a9, a10);
     }
@@ -4680,10 +4677,10 @@ LAB_00465605:;
             (Bases[local_88].visibility & (1 << a4)) == 0) {
             local_88 = -1;
         }
-        if (local_18 == 0 && ((local_24 & 4) != 0 || local_88 >= 0)) {
+        if (local_18 == 0 && ((tile_improvements & 4) != 0 || local_88 >= 0)) {
             // 0x465B29: a dword flag in the image ([ebp+0x28]), zeroed only
             // after the magtube bit test fails.
-            if (((local_24 & 8) != 0) || (local_a0 = 0, local_88 >= 0)) {
+            if (((tile_improvements & 8) != 0) || (local_a0 = 0, local_88 >= 0)) {
                 local_a0 = 1;
             }
             int road_connected = 0;
@@ -4763,7 +4760,7 @@ LAB_00465605:;
             }
         }
     }
-    if ((local_30 != 0 && (local_24 & 0x8000) != 0 && -8 < a3) ||
+    if ((local_30 != 0 && (tile_improvements & 0x8000) != 0 && -8 < a3) ||
         (a6 & 0x1000) != 0) {
         crop_diff = crop_yield(territory_faction, 0xffffffff, a7, a8, 0);
     }
@@ -4795,16 +4792,16 @@ LAB_00465605:;
     // receivers are the g_TER1_* band in flag order. Two blocks: the image
     // re-tests the flag at 0x465F14.
     if (local_30 != 0) {
-        if ((local_24 & 0x800) != 0 && -8 < a3 && local_18 == 0) {
+        if ((tile_improvements & 0x800) != 0 && -8 < a3 && local_18 == 0) {
             g_TER1_BUNKER_SPRITE.draw(
                 buffer, a9, a10);
         }
-        if ((local_24 & 0x40000) != 0 && -8 < a3 && local_18 == 0) {
+        if ((tile_improvements & 0x40000) != 0 && -8 < a3 && local_18 == 0) {
             g_TER1_AIRBASE_SPRITE.draw(
                 buffer, a9,
                 a10);
         }
-        if ((local_24 & 0x80000000) != 0 && -8 < a3) {
+        if ((tile_improvements & 0x80000000) != 0 && -8 < a3) {
             g_TER1_SENSOR_ARRAY_SPRITE.draw_dest(
                 buffer, g_TER1_SENSOR_ARRAY_SPRITE.transparent_index(),
                 a9, a10, ShadowColorTable);
@@ -4813,9 +4810,9 @@ LAB_00465605:;
     if (local_30 != 0) {
         // 0x465F29: the farm flag is kept ([ebp+0x14]) for the enricher
         // overlay test at 0x46610C.
-        local_9c = local_24 & 0x8000;
+        local_9c = tile_improvements & 0x8000;
         if (local_9c != 0 && -8 < a3 && local_18 == 0) {
-            if ((local_24 & 0x80000) != 0) {
+            if ((tile_improvements & 0x80000) != 0) {
                 iVar5 = range(crop_diff - 1, 0, 3);
                 g_TER1_SOIL_ENRICHER_SPRITES[iVar5].draw(
                     buffer,
@@ -4826,7 +4823,7 @@ LAB_00465605:;
                     buffer, a9, a10);
             }
         }
-        if ((local_24 & 0x10) != 0 && -8 < a3) {
+        if ((tile_improvements & 0x10) != 0 && -8 < a3) {
             if (local_18 != 0) {
                 if (ExpansionEnabled != 0 || tile_altitude == 2) {
                     g_TER1_MINING_PLATFORM_SPRITE.draw(
@@ -4840,7 +4837,7 @@ LAB_00465605:;
                     a10);
             }
         }
-        if ((local_24 & 0x40) != 0 && -8 < a3) {
+        if ((tile_improvements & 0x40) != 0 && -8 < a3) {
             if (local_18 != 0) {
                 if (ExpansionEnabled != 0 || tile_altitude == 2) {
                     g_TER1_TIDAL_HARNESS_SPRITE.draw(
@@ -4855,16 +4852,16 @@ LAB_00465605:;
                     a10);
             }
         }
-        if ((local_24 & 0x400000) != 0 && -8 < a3) {
+        if ((tile_improvements & 0x400000) != 0 && -8 < a3) {
             g_TER1_CONDENSER_SPRITE.draw(
                 buffer, a9,
                 a10);
         }
-        if ((local_24 & 0x800000) != 0 && -8 < a3) {
+        if ((tile_improvements & 0x800000) != 0 && -8 < a3) {
             g_TER1_ECHELON_MIRROR_SPRITE.draw(
                 buffer, a9, a10);
         }
-        if ((local_24 & 0x1000000) != 0 && -8 < a3) {
+        if ((tile_improvements & 0x1000000) != 0 && -8 < a3) {
             if ((MapTiles[MapLongitude * a8 + local_14].visible[0] & 0x80001000) ==
                 0x1000) {
                 g_TER1_BOREHOLE_CLUSTER_SPRITE.draw(
@@ -4876,7 +4873,7 @@ LAB_00465605:;
             }
         }
         if (local_9c != 0 && -8 < a3 && local_18 == 0 && crop_diff >= 5 &&
-            (local_24 & 0x80000) != 0) {
+            (tile_improvements & 0x80000) != 0) {
             g_TER1_SOIL_ENRICHER_SPRITES[0].draw(
                 buffer, a9, a10);
         }
@@ -4992,16 +4989,16 @@ LAB_00465605:;
         local_a4 = a6 & 8;
         if (local_a4 != 0) {
             const int climate = MapTiles[MapLongitude * a8 + local_14].climate & 7;
-            g_TER1_WHITE_ORG_YEL_TILE_SPRITES[local_90 + climate * 2].draw(
+            g_TER1_WHITE_ORG_YEL_TILE_SPRITES[tile_value + climate * 2].draw(
                 buffer, a9, a10);
         }
         if (local_20 == 0 && (a6 & 0x10) != 0) {
-            // 0x4665BA: the rainfall bits are read before local_90 moves.
+            // 0x4665BA: the rainfall bits are read before tile_value moves.
             iVar5 = (MapTiles[MapLongitude * a8 + local_14].climate >> 3) & 3;
-            if (local_90 != 0 && local_a4 != 0) {
-                local_90 = local_90 + 1;
+            if (tile_value != 0 && local_a4 != 0) {
+                tile_value = tile_value + 1;
             }
-            g_TER1_BOTTOM_LEFT_TILE_SPRITES[local_90 + iVar5 * 3].draw(
+            g_TER1_BOTTOM_LEFT_TILE_SPRITES[tile_value + iVar5 * 3].draw(
                 buffer,
                 a9, a10);
         }
@@ -5181,37 +5178,37 @@ void MapWin::gen_overlays(int x, int y) {
         int color = 0xFF;
         switch (PlayersData[faction].goals[goal_index].type) {
         case 0:
-// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62533 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62531 0x004688E0
             strcat(StringTemp, "a");
             color = 0xF9;
             break;
         case 2:
-// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62535 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62533 0x004688E0
             strcat(StringTemp, "d");
             color = 0xFB;
             break;
         case 9:
-// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62537 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62535 0x004688E0
             strcat(StringTemp, "f");
             color = 0xFA;
             break;
         case 8:
-// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62539 0x004688E0
+// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62537 0x004688E0
             strcat(StringTemp, "c");
             color = 0xFE;
             break;
         case 6:
-// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62541 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62539 0x004688E0
             strcat(StringTemp, "n");
             color = 0xFC;
             break;
         case 41:
-// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62543 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62541 0x004688E0
             strcat(StringTemp, "^");
             color = 0xFF;
             break;
         case 3:
-// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62545 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62543 0x004688E0
             strcat(StringTemp, "s");
             color = 0xFD;
             break;
@@ -5994,11 +5991,11 @@ static inline int click_probe(int x) {
 // that the complete owner body below remains partial; retain the detailed seed
 // observations and their obligations as history.
 // TRIED: GENUINELY PARTIAL - literal register-machine transliteration (same technique as 0x00547C10/0x00448D90: raw EBP(n)-mapped buffer standing in for the Popup/Scroll/2xFlatButton ensemble, original_method<> calls for their lifecycle, goto per basic block) but covers roughly the first ~1/4 of the function only (asm 0x0046D5D0-0x0046DD86 of a 0x46D5D0-0x46EB38+ span: the SEH-free prologue, the AlphaMenu/InfoWin/StatusWin/TutWin reset calls, the editor-mode/key-state checks, Console::edit_lock gate, pixel_to_tile click resolution, the world-climate redraw dispatch, and the NetDaemon base-lock + Dialogs base-picker + port_to_port confirmation flow, each with its own full Popup-cleanup early-exit). Every remaining branch (unit orders, right-click menu, build/terraform dispatch, and the shared tail at 0x46EB38) is UNWRITTEN - the two forward labels it would reach (LAB_0046eac4, LAB_0046eb38) are stubbed empty and the function returns there instead. Left this way rather than guessing the remaining ~3/4: every call/branch actually present above is a faithful, push-order- verified transcription, not invented filler. 1643 rebuilt bytes against 5528 scored original bytes.
-// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62887 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62885 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x0046D5D0
-// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62906 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62904 0x0046D5D0
 void MapWin::click(int pixel_x, int pixel_y, int button) {
     Popup popup;
     if (ignore_next_click_ != 0) {
