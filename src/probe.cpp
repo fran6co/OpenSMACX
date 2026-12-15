@@ -311,6 +311,7 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
     int busted_action = 0;
     int ai_action_dispatched = 0;
     int found_monument;
+    int dist;
     int region;
     int is_alien = 0;
     int rescue_faction = -1;
@@ -333,6 +334,8 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
     int action;
     int home_base_id;
     int morale;
+    int ability;
+    int bonus_index;
     if (is_ocean(Vehs[veh_id].x, Vehs[veh_id].y)
         && (base_id >= 0 ? !is_ocean(Bases[base_id].x, Bases[base_id].y)
                          : !is_ocean(Vehs[veh_id_tgt].x, Vehs[veh_id_tgt].y))
@@ -340,7 +343,7 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
         && !has_abil(Vehs[veh_id].proto_id, ABL_AMPHIBIOUS)) {
         if (faction == ConsoleGlobal.faction_id_ && mode && is_human(faction)
             && (NetDaemonNet.action_mode_ & 1)) {
-            int ability = abil_index(ABL_AMPHIBIOUS);
+            ability = abil_index(ABL_AMPHIBIOUS);
             parse_say(0, Ability[ability].name, -1, -1);
             NetMsgPrimary.pop("PROBEABILAMPHIBIOUS", 5000, 0, 0);
         }
@@ -352,7 +355,7 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
         && !has_abil(Vehs[veh_id].proto_id, ABL_AMPHIBIOUS)) {
         if (faction == ConsoleGlobal.faction_id_ && mode && is_human(faction)
             && (NetDaemonNet.action_mode_ & 1)) {
-            int ability = abil_index(ABL_AMPHIBIOUS);
+            ability = abil_index(ABL_AMPHIBIOUS);
             parse_say(0, Ability[ability].name, -1, -1);
             NetMsgPrimary.pop("PROBEABILAMPHIBIOUS2", 5000, 0, 0);
         }
@@ -529,7 +532,7 @@ L_59fb64:
         }
         int tech_start;
         if (IsMultiplayerNet && is_human(faction)) {
-            random_reseed(GameDataStateStorage.fields_.turn_current_num_ + MapRandSeed + faction);
+            random_reseed(MapRandSeed + GameDataStateStorage.fields_.turn_current_num_ + faction);
             tech_start = random(0, MaxTechnologyNum);
             random_reseed(probe_time());
         } else {
@@ -620,7 +623,7 @@ L_59fb64:
         }
         int rnd_amount;
         if (IsMultiplayerNet && is_human(faction)) {
-            random_reseed(GameDataStateStorage.fields_.turn_current_num_ + MapRandSeed + faction);
+            random_reseed(MapRandSeed + GameDataStateStorage.fields_.turn_current_num_ + faction);
             rnd_amount = random(0, morale_veh(veh_id, 1, 0) / 2 + 2);
             random_reseed(probe_time());
         } else {
@@ -799,7 +802,7 @@ L_59fb64:
             && !has_abil(Vehs[veh_id].proto_id, ABL_AIR_SUPERIORITY)) {
             if (faction == ConsoleGlobal.faction_id_ && mode && is_human(faction)
                 && (NetDaemonNet.action_mode_ & 1)) {
-                int ability = abil_index(ABL_AIR_SUPERIORITY);
+                ability = abil_index(ABL_AIR_SUPERIORITY);
                 parse_say(0, Ability[ability].name, -1, -1);
                 NetMsgPrimary.pop("PROBEABILSUPERIORITY", 5000, 0, nullptr);
             }
@@ -820,7 +823,7 @@ L_59fb64:
             // [ebp-0x34]/[ebp-0x60]; has_fac and 2-arg vector_dist stay calls)
             // The image keeps dist then cost in esi through the switch. The bonus
             // loop writes cost back at 0x5A1742 before the later plan discount.
-            int dist = vulnerable(faction_tgt, Vehs[veh_id_tgt].x, Vehs[veh_id_tgt].y);
+            dist = vulnerable(faction_tgt, Vehs[veh_id_tgt].x, Vehs[veh_id_tgt].y);
             if (Vehs[veh_id_tgt].home_base_id >= 0
                 && has_fac(FAC_PUNISHMENT_SPHERE, Vehs[veh_id_tgt].home_base_id, 0)) {
                 dist /= 2;
@@ -842,11 +845,11 @@ L_59fb64:
                 }
                 return 0;
             }
-            for (int i = 0; i < Players[faction].faction_bonus_count; i++) {
-                if (Players[faction].faction_bonus_id[i] == RULE_PROBECOST) {
+            for (bonus_index = 0; bonus_index < Players[faction].faction_bonus_count; bonus_index++) {
+                if (Players[faction].faction_bonus_id[bonus_index] == RULE_PROBECOST) {
                     // The bonus value is read in place: the image folds it into the multiply
                     // at 0x5A1720 (`imul esi,dword ptr [ecx]`).
-                    cost = cost * Players[faction].faction_bonus_val1[i] / 100;
+                    cost = cost * Players[faction].faction_bonus_val1[bonus_index] / 100;
                 }
             }
             if (has_project(SP_NETHACK_TERMINUS, faction)) {
@@ -966,7 +969,6 @@ L_59fb64:
                 return 1; // 5a1da9 falls into the 5a1e28 epilogue
             }
             if (is_human(faction)) {
-                int choice;
                 if (faction == ConsoleGlobal.faction_id_
                     && (NetDaemonNet.action_mode_ & 1)) {
                     parse_num(0, cost);
@@ -978,15 +980,15 @@ L_59fb64:
                     if (PlayersData[faction].energy_reserves >= cost) {
                         popup.start("SUBVERTMENU", 0x80);
                     }
-                    choice = popup.exec();
-                    if (!choice) {
+                    menu_choice = popup.exec();
+                    if (!menu_choice) {
                         return 0;
                     }
-                    Vehs[veh_id].probe_action |= (choice - 1u) << 3;
+                    Vehs[veh_id].probe_action |= (menu_choice - 1u) << 3;
                 } else {
-                    choice = (Vehs[veh_id].probe_action & 8) ? 2 : 1;
+                    menu_choice = (Vehs[veh_id].probe_action & 8) ? 2 : 1;
                 }
-                diff_modifier = choice - 1;
+                diff_modifier = menu_choice - 1;
             }
             if (NetDaemonNet.action_mode_ & 2) {
                 PlayersData[faction].energy_reserves -= cost;
@@ -1020,11 +1022,11 @@ L_59fb64:
             }
             return 0;
         }
-        { for (int i = 0; i < Players[faction].faction_bonus_count; i++) {
-            if (Players[faction].faction_bonus_id[i] == RULE_PROBECOST) {
-                cost = cost * Players[faction].faction_bonus_val1[i] / 100;
+        for (bonus_index = 0; bonus_index < Players[faction].faction_bonus_count; bonus_index++) {
+            if (Players[faction].faction_bonus_id[bonus_index] == RULE_PROBECOST) {
+                cost = cost * Players[faction].faction_bonus_val1[bonus_index] / 100;
             }
-        } }
+        }
         if (has_project(SP_NETHACK_TERMINUS, faction)) {
             cost = cost * 3 / 4;
         }
@@ -1130,7 +1132,8 @@ choose_probe_action:
                         int x = xrange(Bases[base_id].x + RadiusOffsetX[i]);
                         int y = Bases[base_id].y + RadiusOffsetY[i];
                         if (on_map(x, y) && !is_ocean(x, y)) {
-                            target_vehicle = stack_fix(veh_at(x, y));
+                            int vehicle = veh_at(x, y);
+                            target_vehicle = stack_fix(vehicle);
                             if (target_vehicle < 0 || Vehs[target_vehicle].faction_id != faction) {
                                 continue;
                             }
@@ -1792,7 +1795,7 @@ L_5a2dcd:
                  target_vehicle >= 0; target_vehicle--) {
                 if (target_vehicle < GameDataStateStorage.fields_.vehicle_current_count_
                     && Vehs[target_vehicle].faction_id == faction_tgt) {
-                    int dist = vector_dist(Vehs[target_vehicle].x, Vehs[target_vehicle].y,
+                    dist = vector_dist(Vehs[target_vehicle].x, Vehs[target_vehicle].y,
                         Bases[base_id].x, Bases[base_id].y);
                     if (dist <= 1
                         && (!dist || base_who(Vehs[target_vehicle].x, Vehs[target_vehicle].y) < 0)) {
