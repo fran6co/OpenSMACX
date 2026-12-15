@@ -8107,8 +8107,9 @@ if (contact_state.flags & 0x2C) {
             goto communicate_final_cleanup;
         }
     } else if (contact_state.flags & 8) {
+        const int shall_betray = contact_state.flags & 0x10;
         territory(faction_id_with, faction_id, 0, &communicate_territory_base_id, 0);
-        if (contact_state.flags & 0x10) {
+        if (shall_betray) {
             net_set_treaty(faction_id, faction_id_with, 0x400, 1, 1);
         }
         if (Bases[communicate_territory_base_id].faction_id_current != faction_id &&
@@ -8213,8 +8214,7 @@ if (PlayersData[DiploScratchF7E8].mil_strength_1 >=
 // WORKAROUND(decl): Spelling out the signed half keeps the debit in
 // [ebp-0x2c] at 0x551295. The original uses cdq/sub here instead.
 const int sign = communicate_plea_reserves >> 31;
-const int half = (communicate_plea_reserves - sign) >> 1;
-payment = communicate_round_down_multiple(half, 25);
+payment = communicate_round_down_multiple((communicate_plea_reserves - sign) >> 1, 25);
 if (payment < 25) {
     payment = communicate_plea_reserves;
     if (communicate_plea_reserves >= 25) {
