@@ -397,11 +397,28 @@ At each call site, callee size c, not `__forceinline`:
 - when expanded: total += c, and **budget -= c only when c > 40**. Callees
   of size 40 or less are free: they never use up the budget.
 
-The callee's own calls are then expanded by a recursive call with a share of
-the remaining budget (remaining / a divisor not identified); what that
-recursion consumed is subtracted from the caller's remaining budget and,
-with `/Ot`, added to total. `__forceinline` skips the size tests and does
-not count. A refused inline reports warning 4710 (4714 for forceinline).
+For an ordinary top-level expansion, the first nested test receives
+
+    floor((left_before - charge) / remaining_sites)
+
+Here `charge` is c when c > 40 and zero otherwise. Count the current
+top-level test and **all** later depth-1 tests, including refusals. Exclude
+depth-2 and deeper tests. This predicts the first nested budget at all 478
+observed transitions in four probe builds, base_build and enemy_move.
+To reproduce, use the ordered records from `budgetmap.trace_tests`. At
+each depth-1 record followed by depth 2, compare the formula with the
+second record's `left`. This check does not establish deeper-level division.
+
+For example, probe's ninth Popup teardown gives Scroll 33696 / 375
+rounded down to 89, below its cost of 94. The tenth gives 33110 / 338
+rounded down to 97. Removing 17 later top-level tests with those charges
+unchanged would expand the ninth. Adding 15 would refuse the tenth.
+Check both boundaries before changing inline helpers later in the function.
+
+What the recursion consumed is subtracted from the caller's remaining
+budget and, with `/Ot`, added to total. `__forceinline` skips the size
+tests and does not count. A refused inline reports warning 4710 (4714
+for forceinline).
 
 So "the /Ob2 budget" is three numbers: 2 x caller size (at least 1000), the
 free threshold 40, and the hard ceiling 35000 on the grown size. A stand-in
