@@ -4457,10 +4457,10 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
             for (int clear = 1; clear < 10; clear++) {
                 territory_mask[clear] = 0;
             }
-            local_44 = 0;
             // Original 0x0046517B/0x004651B2 reload the map width/base
             // after whose_territory, then cache the center's region (+3).
             const uint32_t center_region = MapTiles[MapLongitude * a8 + local_14].region;
+            local_44 = 0;
             for (int dir = 0; dir < 8; dir++) {
                 iVar5 = wrap_map_x(VehMoveDeltaX[dir] + a7);
                 iVar19 = VehMoveDeltaY[dir] + a8;
