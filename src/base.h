@@ -322,6 +322,8 @@ enum CitizenSpecialists {
     CITIZEN_TRANSCEND = 6,
 };
 
+const int ProductionQueueSize = 10;
+
 struct Base {
     // farm_compute loads these through BaseCurrent at 0x004E68BE..004E68CA.
     // RECOVERY_MEMBER: v1 Base x 0x0 0x004E68B0
@@ -361,7 +363,7 @@ struct Base {
     int eco_damage;
     int queue_size;
     // RECOVERY_MEMBER: v1 Base queue_production_id 0x50 0x004E80B0
-    int queue_production_id[10]; // items in the production queue
+    int queue_production_id[ProductionQueueSize]; // items in the production queue
     // Original 0x004E6C7A tests neighboring bases' worked-square bits here.
     // RECOVERY_MEMBER: v1 Base resource_sqr_radius 0x78 0x004E68B0
     int resource_sqr_radius; // worked tiles
@@ -823,16 +825,16 @@ MEASURED inline BOOL __cdecl has_fac(int facility_id, int base_id, int queue_cou
     if (facility_id >= FacilityRepStart) {
         return false;
     }
-    int offset;
+    int i;
     int mask;
-    bitmask(facility_id, &offset, &mask);
-    BOOL is_built = (Bases[base_id].facilities_built[offset] & mask) != 0;
-    if (is_built || !queue_count) {
+    bitmask(facility_id, &i, &mask);
+    BOOL is_built = (Bases[base_id].facilities_built[i] & mask) != 0;
+    if (is_built || queue_count == 0) {
         return is_built;
     } else {
         // BUG IN THE ORIGINAL: no upper bound on queue_count (queue_production_id
         // holds 10 entries); reproduced deliberately.
-        for (int i = 0; i < queue_count; i++) {
+        for (i = 0; i < queue_count; i++) {
             if (Bases[base_id].queue_production_id[i] == -facility_id) {
                 return true;
             }

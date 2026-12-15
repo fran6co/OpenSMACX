@@ -55,6 +55,30 @@ uint32_t ProbeTargetFactionID;
 BOOL ProbeTargetHasHSA;
 
 /*
+Purpose: Calculate how vulnerable the coordinates are for the specified faction based on how far
+         away this tile is from the faction's Headquarters.
+// ORIGINAL: 0x0059E980 ?vulnerable@@YAHHHH@Z 0x0059E980-0x0059EA73 BYTE_EXACT
+// size      243 bytes
+// prototype int (__cdecl ?vulnerable@@YAHHHH@Z)(int factionID, int xCoord, int yCoord)
+// callers   1   call targets   2
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     0x0050BA00 0x00644F3A
+// LEVER: moved here from base.cpp - the image places it directly before
+//        mind_control in this TU (0x0059E980..0x0059EA73).
+Return Value: Radial distance between coordinates and faction's HQ or 12 if no HQ/bases
+Status: Complete
+*/
+int __cdecl vulnerable(int faction_id, int x, int y) {
+    for (int i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) {
+        if (Bases[i].faction_id_current == faction_id && has_fac(FAC_HEADQUARTERS, i, 0)) {
+            return vector_dist(x, y, Bases[i].x, Bases[i].y);
+        }
+    }
+    return 12; // no bases or no HQ
+}
+
+/*
 Purpose: Calculate the cost for the faction to corner the Global Energy Market (Economic Victory).
 // ORIGINAL: 0x0059EE50 ?corner_market@@YAHH@Z 0x0059EE50-0x0059EEDD BYTE_EXACT
 // size      141 bytes
@@ -175,6 +199,13 @@ int __cdecl success_rates(int id, int morale, int diff_modifier, int base_id) {
     return success_rate;
 }
 
+// Values other than facility IDs in the sabotage menu.
+enum SabotageTarget {
+    SABOTAGE_PRODUCTION = 0,
+    SABOTAGE_PLANET_BUSTER = 98,
+    SABOTAGE_ABORT = 99
+};
+
 static inline unsigned faction_bit(int faction) { return 1u << faction; }
 
 // 0x005A58D0 (`jmp [__imp__timeGetTime@0]`, among probe's own COMDATs, called
@@ -184,12 +215,210 @@ static inline unsigned faction_bit(int faction) { return 1u << faction; }
 // 0x5A4434, 0x5A4466). Its original name and header are unknown.
 // ORIGINAL: 0x005A58D0 timeGetTime 0x005A58D0-0x005A58D6 FILE BYTE_EXACT
 // symbol    ?probe_time@@YAKXZ
-static inline DWORD probe_time() { return timeGetTime(); }
+inline DWORD probe_time() { return timeGetTime(); }
 
+// RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0059F120
+// RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x0059F120
+// RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x0059F120
+// RECOVERY_LITERAL: v1 0x006902CC 0x006902E0 $SG60612 0x0059F120
+// RECOVERY_LITERAL: v1 0x006902E0 0x006902F5 $SG60618 0x0059F120
+// RECOVERY_LITERAL: v1 0x006902F8 0x00690306 $SG60635 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690308 0x00690315 $SG60636 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690318 0x00690326 $SG60639 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690328 0x00690336 $SG60640 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690338 0x0069033E $SG60650 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690340 0x00690350 $SG60652 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690350 0x0069035D $SG60653 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690360 0x00690370 $SG60654 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690370 0x0069037D $SG60655 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690380 0x0069038A $SG60657 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690394 0x006903A4 $SG60730 0x0059F120
+// RECOVERY_LITERAL: v1 0x006903A4 0x006903B1 $SG60731 0x0059F120
+// RECOVERY_LITERAL: v1 0x006903B4 0x006903C5 $SG60732 0x0059F120
+// RECOVERY_LITERAL: v1 0x006903C8 0x006903D8 $SG60736 0x0059F120
+// RECOVERY_LITERAL: v1 0x006903D8 0x006903E5 $SG60737 0x0059F120
+// RECOVERY_LITERAL: v1 0x006903E8 0x006903F3 $SG60738 0x0059F120
+// RECOVERY_LITERAL: v1 0x006903F4 0x00690401 $SG60748 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690404 0x00690414 $SG60751 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690414 0x00690421 $SG60752 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690424 0x00690430 $SG60753 0x0059F120
+// RECOVERY_LITERAL: v1 0x0069043C 0x0069044C $SG60768 0x0059F120
+// RECOVERY_LITERAL: v1 0x0069044C 0x00690459 $SG60769 0x0059F120
+// RECOVERY_LITERAL: v1 0x0069045C 0x00690465 $SG60770 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690468 0x00690475 $SG60780 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690478 0x00690483 $SG60788 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690484 0x00690494 $SG60791 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690494 0x006904A1 $SG60792 0x0059F120
+// RECOVERY_LITERAL: v1 0x006904A4 0x006904AE $SG60793 0x0059F120
+// RECOVERY_LITERAL: v1 0x006904C8 0x006904D8 $SG60824 0x0059F120
+// RECOVERY_LITERAL: v1 0x006904D8 0x006904E5 $SG60825 0x0059F120
+// RECOVERY_LITERAL: v1 0x006904E8 0x006904F1 $SG60826 0x0059F120
+// RECOVERY_LITERAL: v1 0x006904F4 0x006904FA $SG60832 0x0059F120
+// RECOVERY_LITERAL: v1 0x006904FC 0x00690508 $SG60840 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690508 0x00690518 $SG60850 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690518 0x00690525 $SG60851 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690528 0x00690530 $SG60852 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690530 0x00690540 $SG60859 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690540 0x0069054D $SG60860 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690550 0x00690559 $SG60861 0x0059F120
+// RECOVERY_LITERAL: v1 0x0069055C 0x00690567 $SG60880 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690568 0x00690578 $SG60883 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690578 0x00690585 $SG60884 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690588 0x00690591 $SG60885 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690594 0x006905A0 $SG60891 0x0059F120
+// RECOVERY_LITERAL: v1 0x006905A0 0x006905B0 $SG60894 0x0059F120
+// RECOVERY_LITERAL: v1 0x006905B0 0x006905BD $SG60895 0x0059F120
+// RECOVERY_LITERAL: v1 0x006905C0 0x006905CA $SG60896 0x0059F120
+// RECOVERY_LITERAL: v1 0x006905CC 0x006905E1 $SG60905 0x0059F120
+// RECOVERY_LITERAL: v1 0x006905E4 0x006905EF $SG60911 0x0059F120
+// RECOVERY_LITERAL: v1 0x006905F0 0x006905FE $SG60919 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690600 0x00690609 $SG60936 0x0059F120
+// RECOVERY_LITERAL: v1 0x0069060C 0x00690614 $SG60974 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690614 0x00690620 $SG60976 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690620 0x0069062D $SG60993 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690630 0x00690639 $SG61013 0x0059F120
+// RECOVERY_LITERAL: v1 0x0069063C 0x0069064B $SG61023 0x0059F120
+// RECOVERY_LITERAL: v1 0x0069064C 0x0069065B $SG61025 0x0059F120
+// RECOVERY_LITERAL: v1 0x0069065C 0x00690668 $SG61026 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690668 0x0069066E $SG61049 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690670 0x0069067A $SG61051 0x0059F120
+// RECOVERY_LITERAL: v1 0x0069067C 0x00690686 $SG61073 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690688 0x00690696 $SG61078 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690698 0x0069069F $SG61079 0x0059F120
+// RECOVERY_LITERAL: v1 0x006906A0 0x006906AF $SG61081 0x0059F120
+// RECOVERY_LITERAL: v1 0x006906B0 0x006906B7 $SG61082 0x0059F120
+// RECOVERY_LITERAL: v1 0x006906B8 0x006906C6 $SG61090 0x0059F120
+// RECOVERY_LITERAL: v1 0x006906C8 0x006906CF $SG61091 0x0059F120
+// RECOVERY_LITERAL: v1 0x006906D0 0x006906DF $SG61093 0x0059F120
+// RECOVERY_LITERAL: v1 0x006906E0 0x006906E7 $SG61094 0x0059F120
+// RECOVERY_LITERAL: v1 0x006906E8 0x006906F1 $SG61103 0x0059F120
+// RECOVERY_LITERAL: v1 0x006906F4 0x006906FF $SG61105 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690700 0x00690702 $SG61106 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690704 0x00690706 $SG61107 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690708 0x00690718 $SG61108 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690718 0x00690725 $SG61109 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690728 0x00690733 $SG61112 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690734 0x0069073E $SG61115 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690740 0x00690742 $SG61116 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690744 0x00690746 $SG61117 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690748 0x00690758 $SG61120 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690758 0x00690765 $SG61121 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690768 0x00690778 $SG61130 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690778 0x00690785 $SG61131 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690788 0x00690795 $SG61132 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690798 0x006907A8 $SG61135 0x0059F120
+// RECOVERY_LITERAL: v1 0x006907A8 0x006907B5 $SG61136 0x0059F120
+// RECOVERY_LITERAL: v1 0x006907B8 0x006907C7 $SG61137 0x0059F120
+// RECOVERY_LITERAL: v1 0x006907C8 0x006907D1 $SG61142 0x0059F120
+// RECOVERY_LITERAL: v1 0x006907D4 0x006907D6 $SG61143 0x0059F120
+// RECOVERY_LITERAL: v1 0x006907D8 0x006907DA $SG61144 0x0059F120
+// RECOVERY_LITERAL: v1 0x006907DC 0x006907EC $SG61147 0x0059F120
+// RECOVERY_LITERAL: v1 0x006907EC 0x006907F9 $SG61148 0x0059F120
+// RECOVERY_LITERAL: v1 0x006907FC 0x00690808 $SG61152 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690808 0x00690818 $SG61155 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690818 0x00690825 $SG61156 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690828 0x00690832 $SG61157 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690834 0x00690840 $SG61158 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690840 0x00690850 $SG61161 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690850 0x0069085D $SG61162 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690860 0x0069086B $SG61163 0x0059F120
+// RECOVERY_LITERAL: v1 0x0069086C 0x00690879 $SG61164 0x0059F120
+// RECOVERY_LITERAL: v1 0x0069087C 0x0069088B $SG61172 0x0059F120
+// RECOVERY_LITERAL: v1 0x0069088C 0x00690899 $SG61173 0x0059F120
+// RECOVERY_LITERAL: v1 0x0069089C 0x006908A9 $SG61177 0x0059F120
+// RECOVERY_LITERAL: v1 0x006908AC 0x006908B9 $SG61178 0x0059F120
+// RECOVERY_LITERAL: v1 0x006908BC 0x006908CB $SG61183 0x0059F120
+// RECOVERY_LITERAL: v1 0x006908CC 0x006908D9 $SG61184 0x0059F120
+// RECOVERY_LITERAL: v1 0x006908DC 0x006908E9 $SG61188 0x0059F120
+// RECOVERY_LITERAL: v1 0x006908EC 0x006908F9 $SG61189 0x0059F120
+// RECOVERY_LITERAL: v1 0x006908FC 0x0069090A $SG61192 0x0059F120
+// RECOVERY_LITERAL: v1 0x0069090C 0x0069091C $SG61195 0x0059F120
+// RECOVERY_LITERAL: v1 0x0069091C 0x00690929 $SG61196 0x0059F120
+// RECOVERY_LITERAL: v1 0x0069092C 0x00690939 $SG61197 0x0059F120
+// RECOVERY_LITERAL: v1 0x0069093C 0x00690944 $SG61200 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690944 0x00690954 $SG61204 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690954 0x00690961 $SG61205 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690964 0x00690974 $SG61206 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690974 0x00690981 $SG61207 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690984 0x00690996 $SG61225 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690998 0x006909A2 $SG61226 0x0059F120
+// RECOVERY_LITERAL: v1 0x006909A4 0x006909B3 $SG61251 0x0059F120
+// RECOVERY_LITERAL: v1 0x006909B4 0x006909B6 $SG61253 0x0059F120
+// RECOVERY_LITERAL: v1 0x006909B8 0x006909BA $SG61255 0x0059F120
+// RECOVERY_LITERAL: v1 0x006909BC 0x006909CC $SG61256 0x0059F120
+// RECOVERY_LITERAL: v1 0x006909CC 0x006909D9 $SG61257 0x0059F120
+// RECOVERY_LITERAL: v1 0x006909DC 0x006909EC $SG61267 0x0059F120
+// RECOVERY_LITERAL: v1 0x006909EC 0x006909F9 $SG61268 0x0059F120
+// RECOVERY_LITERAL: v1 0x006909FC 0x00690A06 $SG61269 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690A08 0x00690A15 $SG61279 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690A18 0x00690A26 $SG61303 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690A28 0x00690A2A $SG61305 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690A2C 0x00690A3C $SG61308 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690A3C 0x00690A49 $SG61309 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690A4C 0x00690A58 $SG61316 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690A58 0x00690A5A $SG61318 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690A5C 0x00690A5E $SG61321 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690A60 0x00690A62 $SG61323 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690A64 0x00690A74 $SG61324 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690A74 0x00690A81 $SG61325 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690A84 0x00690A92 $SG61344 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690A94 0x00690AA1 $SG61345 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690AA4 0x00690AB0 $SG61346 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690AB0 0x00690ABF $SG61348 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690AC0 0x00690ACD $SG61349 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690AD0 0x00690ADC $SG61350 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690ADC 0x00690AEA $SG61362 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690AEC 0x00690AF6 $SG61363 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690AF8 0x00690B07 $SG61365 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690B08 0x00690B12 $SG61366 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690B14 0x00690B24 $SG61370 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690B24 0x00690B32 $SG61373 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690B34 0x00690B43 $SG61374 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690B44 0x00690B53 $SG61376 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690B54 0x00690B63 $SG61377 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690B64 0x00690B72 $SG61381 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690B74 0x00690B84 $SG61382 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690B84 0x00690B93 $SG61383 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690B94 0x00690BA4 $SG61384 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690BA4 0x00690BB2 $SG61387 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690BB4 0x00690BC0 $SG61388 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690BC0 0x00690BCF $SG61389 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690BD0 0x00690BDC $SG61390 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690BDC 0x00690BE3 $SG61396 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690BE4 0x00690BF2 $SG61400 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690BF4 0x00690C02 $SG61401 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690C04 0x00690C13 $SG61405 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690C14 0x00690C23 $SG61406 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690C24 0x00690C2E $SG61407 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690C30 0x00690C3D $SG61409 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690C40 0x00690C47 $SG61413 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690C48 0x00690C56 $SG61417 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690C58 0x00690C66 $SG61418 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690C68 0x00690C77 $SG61422 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690C78 0x00690C87 $SG61423 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690C88 0x00690C93 $SG61424 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690C94 0x00690C9B $SG61428 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690C9C 0x00690CAA $SG61432 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690CAC 0x00690CBA $SG61433 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690CBC 0x00690CCB $SG61437 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690CCC 0x00690CDB $SG61438 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690CDC 0x00690CE3 $SG61439 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690CE4 0x00690CF4 $SG61446 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690CF4 0x00690D01 $SG61447 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690D04 0x00690D0D $SG61448 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690D10 0x00690D20 $SG61450 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690D20 0x00690D2D $SG61451 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690D30 0x00690D37 $SG61452 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690D38 0x00690D43 $SG61456 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690D44 0x00690D4D $SG61458 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690D50 0x00690D5C $SG61462 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690D5C 0x00690D67 $SG61465 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690D68 0x00690D6D $SG61478 0x0059F120
+// RECOVERY_LITERAL: v1 0x00690D70 0x00690D7B $SG61481 0x0059F120
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0059F120 0x005A5838 0x005A5850 0x005A1795
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x0059F120 0x005A5850 0x005A5860 0x005A178F
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0059F120 0x005A5860 0x005A5878 0x005A23A7
-// ORIGINAL: 0x0059F120 ?probe@@YAHHHHH@Z 0x0059F120-0x005A5837;0x006613D0-0x00661B3D
+// ORIGINAL: 0x0059F120 ?probe@@YAHHHHH@Z 0x0059F120-0x005A5837;0x006613D0-0x00661B3D BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original instructions establish distinct actor, target-base and fallback-vehicle roles, genuine PlayerData/Map/Base/Veh owners and one automatic Popup with class-owned teardown.", "The actor lock/state edge skips strategy scoring and energy checks before its shared mode/selector tail. Action-six raw UI results and normalized remote bit tests have distinct threshold stores; false edges retain the original path-local value, with no eager initialization.", "Bounded actual-source controls and native compilation are not full CFG, VC6 unwind-state, linked-preservation or game-runtime proof. Ordered comparison/reload fidelity and historical matching remain restoration obligations.", "Pinned5A292F..5A2961 operands96CD3C equal PlayersData96C9E0+35C, the signed tech_ranking word; trade_source actually begins36C, so its former+8 alias selected the wrong374 word. Preserve target rank/2 > actor rank/2+4 with truncation toward zero and the existing facility/action/pact short-circuit guards."], "reason": "Complete typed Probe action/UI owner in its existing translation unit, retaining the four-argument ABI and both original main/unwind spans."}
 int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
     // Vehicle subversion, mind control and stolen energy share [ebp-0x10]. The production
@@ -220,7 +449,6 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
     int tech_id;
     int action;
     int ability;
-    int production_cost;
     if (is_ocean(Vehs[veh_id].x, Vehs[veh_id].y)
         && (base_id >= 0 ? !is_ocean(Bases[base_id].x, Bases[base_id].y)
                          : !is_ocean(Vehs[veh_id_tgt].x, Vehs[veh_id_tgt].y))
@@ -271,7 +499,7 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
             return 1;
         }
         if (faction == ConsoleGlobal.faction_id_) {
-            parse_says(0, Players[faction_tgt].adj_name_faction, -1, -1);
+            parse_says(0, get_adjective(faction_tgt), -1, -1);
             NetMsgPrimary.pop("HUNTERSEEKER", "huntsk_sm.pcx");
         } else if (faction_tgt == ConsoleGlobal.faction_id_) {
             parse_says(0, get_adjective(faction), -1, -1);
@@ -300,7 +528,7 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
         if (faction == ConsoleGlobal.faction_id_
             && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))
             && (NetDaemonNet.action_mode_ & 1)) {
-            parse_says(1, Players[faction_tgt].adj_name_faction, -1, -1);
+            parse_says(1, get_adjective(faction_tgt), -1, -1);
             popup.start("PROBE", 0x40);
             if (!Buffer::get_pcx_dimensions(
                     is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx",
@@ -506,7 +734,8 @@ L_59fb64:
         }
     }
 
-    int bonus_index;
+    // Index into the faction bonuses, then the covert ops defense bonus.
+    int bonus;
     int sabotage_id;
     char prod_name[256];
     int diff_modifier = 0;
@@ -604,7 +833,8 @@ L_59fb64:
     } else if (action == 2) {
 
     // action == 2 (5a051b)
-    sabotage_id = 0;
+    int production_cost;
+    sabotage_id = SABOTAGE_PRODUCTION;
     prod_name[0] = '\0';
     {
         if (Bases[base_id].queue_production_id[0] >= 0) {
@@ -638,7 +868,7 @@ L_59fb64:
                 if (fac == 1) {
                     if (stack_check(veh_at(Bases[base_id].x, Bases[base_id].y),
                                     2, 5, -1, -1)) {
-                        sabotage_id = 0x62;
+                        sabotage_id = SABOTAGE_PLANET_BUSTER;
                         break;
                     }
                 } else if ((fac != FAC_PRESSURE_DOME
@@ -684,7 +914,7 @@ L_59fb64:
         popup.start("VIRUS");
         if (stack_check(veh_at(Bases[base_id].x, Bases[base_id].y),
                         2, 5, -1, -1)) {
-            popup.item(StringTable.get(Labels.strings_ptr[0x404]), 0x62);
+            popup.item(StringTable.get(Labels.strings_ptr[0x404]), SABOTAGE_PLANET_BUSTER);
         }
         for (int fac = 1; fac < 70; fac++) {
             if (fac != 1
@@ -702,7 +932,7 @@ L_59fb64:
         paren_off();
         popup.item(StringTemp, 0);
         parse_it(ScriptPopupFile, "ABORTSTRING");
-        popup.item(StringTemp, 0x63);
+        popup.item(StringTemp, SABOTAGE_ABORT);
         sabotage_id = popup.exec();
         if (sabotage_id < 0) {
             return 0;
@@ -712,7 +942,7 @@ L_59fb64:
         // movsx at 5a0af5: the field is a signed char.
         sabotage_id = Vehs[veh_id].probe_sabotage_id;
     }
-    if (sabotage_id == 0x63) {
+    if (sabotage_id == SABOTAGE_ABORT) {
         goto L_5a2dcd;
     }
     if (has_fac(FAC_HEADQUARTERS, base_id, 0)) {
@@ -720,7 +950,7 @@ L_59fb64:
             && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))
             && (NetDaemonNet.action_mode_ & 1)) {
             parse_says(0, Bases[base_id].name_string, -1, -1);
-            parse_says(1, Players[faction_tgt].adj_name_faction, -1, -1);
+            parse_says(1, get_adjective(faction_tgt), -1, -1);
             success_rates(2, morale_veh(veh_id, 1, 0), diff_modifier + 1, base_id);
             if (!popp(ScriptPopupFile, "HQVIRUS", 0,
                       is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx", 0)) {
@@ -747,7 +977,7 @@ L_59fb64:
     } else {
     if (morale_veh(veh_id, 1, 0) >= 5) {
         if (stack_check(veh_at(Bases[base_id].x, Bases[base_id].y), 2, 5, -1, -1)) {
-            sabotage_id = 0x62;
+            sabotage_id = SABOTAGE_PLANET_BUSTER;
             diff_modifier++;
         } else if (has_fac(FAC_TACHYON_FIELD, base_id, 0)) {
             sabotage_id = FAC_TACHYON_FIELD;
@@ -805,10 +1035,11 @@ L_59fb64:
         }
         if (Chassis[VehPrototypes[Vehs[veh_id_tgt].proto_id].chassis_id].triad == TRIAD_AIR
             && !has_abil(Vehs[veh_id].proto_id, ABL_AIR_SUPERIORITY)) {
-            if (faction == ConsoleGlobal.faction_id_ && mode && is_human(faction)
+            if (faction == ConsoleGlobal.faction_id_ && mode
+                && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))
                 && (NetDaemonNet.action_mode_ & 1)) {
-                ability = abil_index(ABL_AIR_SUPERIORITY);
-                parse_say(0, Ability[ability].name, -1, -1);
+                int air_ability = abil_index(ABL_AIR_SUPERIORITY);
+                parse_say(0, Ability[air_ability].name, -1, -1);
                 NetMsgPrimary.pop("PROBEABILSUPERIORITY", 5000, 0, nullptr);
             }
             return 0;
@@ -818,7 +1049,8 @@ L_59fb64:
                 && (Weapon[VehPrototypes[Vehs[veh_id_tgt].proto_id].weapon_id].offense_rating < 0
                     || Vehs[veh_id_tgt].proto_id == 0x0F))) {
             // 5a201d
-            if (faction == ConsoleGlobal.faction_id_ && mode && is_human(faction)
+            if (faction == ConsoleGlobal.faction_id_ && mode
+                && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))
                 && (NetDaemonNet.action_mode_ & 1)) {
                 NetMsgPrimary.pop("ALIENPROBE", nullptr);
             }
@@ -837,9 +1069,9 @@ L_59fb64:
             // image's block and jump counts 3 short (1048/153 against 1051/156).
             cost = (PlayersData[faction_tgt].energy_reserves + 800) / (dist + 2)
                 * VehPrototypes[Vehs[veh_id_tgt].proto_id].cost;
-            const BOOL human = is_human(faction);
+            const BOOL human = (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction));
             if (!human
-                && is_human(faction_tgt)
+                && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction_tgt))
                 && PlayersData[faction_tgt].diff_level > 3) {
                 cost = cost * 3 / PlayersData[faction_tgt].diff_level;
             }
@@ -851,11 +1083,11 @@ L_59fb64:
                 }
                 return 0;
             }
-            for (bonus_index = 0; bonus_index < Players[faction].faction_bonus_count; bonus_index++) {
-                if (Players[faction].faction_bonus_id[bonus_index] == RULE_PROBECOST) {
+            for (bonus = 0; bonus < Players[faction].faction_bonus_count; bonus++) {
+                if (Players[faction].faction_bonus_id[bonus] == RULE_PROBECOST) {
                     // The bonus value is read in place: the image folds it into the multiply
                     // at 0x5A1720 (`imul esi,dword ptr [ecx]`).
-                    cost = cost * Players[faction].faction_bonus_val1[bonus_index] / 100;
+                    cost = cost * Players[faction].faction_bonus_val1[bonus] / 100;
                 }
             }
             if (has_project(SP_NETHACK_TERMINUS, faction)) {
@@ -901,11 +1133,11 @@ L_59fb64:
                 cost /= 2;
             }
             parse_says(0, VehPrototypes[Vehs[veh_id_tgt].proto_id].veh_name, -1, -1);
-            if (!is_human(faction)
+            if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))
                 || (Vehs[veh_id].state & VSTATE_AUTOMATED)) {
                 int score = (PlayersData[faction].ai_power - PlayersData[faction].ai_wealth + 2)
                     * cost * 4;
-                if (is_human(faction_tgt)) {
+                if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction_tgt))) {
                     score /= 2;
                 }
                 int weap = weap_strat(VehPrototypes[Vehs[veh_id_tgt].proto_id].weapon_id, faction);
@@ -974,7 +1206,7 @@ L_59fb64:
             if (!mode) {
                 return 1; // 5a1da9 falls into the 5a1e28 epilogue
             }
-            if (is_human(faction)) {
+            if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))) {
                 if (faction == ConsoleGlobal.faction_id_
                     && (NetDaemonNet.action_mode_ & 1)) {
                     parse_num(0, cost);
@@ -1004,17 +1236,18 @@ L_59fb64:
         }
     } else if (action == 6) {
         int probe;
+        int mind_control_level;
         int human_mask;
         cost = mind_control(base_id, faction, 0);
         if (cost < 0) {
-            if (!is_human(faction)) {
+            if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))) {
                 action = 1;
                 goto L_59fb64;
             }
             return 0;
         }
         if (Players[faction_tgt].rule_flags & RFLAG_MINDCONTROL) {
-            if (!is_human(faction)) {
+            if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))) {
                 goto choose_probe_action; // image: 5a2574
             }
             if (faction == ConsoleGlobal.faction_id_
@@ -1024,9 +1257,9 @@ L_59fb64:
             }
             return 0;
         }
-        for (bonus_index = 0; bonus_index < Players[faction].faction_bonus_count; bonus_index++) {
-            if (Players[faction].faction_bonus_id[bonus_index] == RULE_PROBECOST) {
-                cost = cost * Players[faction].faction_bonus_val1[bonus_index] / 100;
+        for (bonus = 0; Players[faction].faction_bonus_count > bonus; bonus++) {
+            if (Players[faction].faction_bonus_id[bonus] == RULE_PROBECOST) {
+                cost = cost * Players[faction].faction_bonus_val1[bonus] / 100;
             }
         }
         if (has_project(SP_NETHACK_TERMINUS, faction)) {
@@ -1054,7 +1287,7 @@ L_59fb64:
             cost *= 2;
             break;
         case 3:
-            if (!is_human(faction)) {
+            if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))) {
                 action = 1;
                 goto L_59fb64;
             }
@@ -1081,7 +1314,7 @@ L_59fb64:
         }
 
     // ---- 5a2ab0: thought control ----
-    if (is_human(faction)) {
+    if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))) {
         if (faction == ConsoleGlobal.faction_id_
             && (NetDaemonNet.action_mode_ & 1)) {
             parse_says(0, Bases[base_id].name_string, -1, -1);
@@ -1097,15 +1330,15 @@ L_59fb64:
             wave_it(0x20);
             popup.start("THOUGHTCONTROL");
             popup.start("THOUGHTMENU", 0x80);
-            menu_choice = popup.exec();
-            if (menu_choice <= 0) {
+            mind_control_level = popup.exec();
+            if (mind_control_level <= 0) {
                 return 0;
             }
-            Vehs[veh_id].probe_action |= (menu_choice - 1) << 3;
+            Vehs[veh_id].probe_action |= (mind_control_level - 1) << 3;
         } else {
-            menu_choice = (Vehs[veh_id].probe_action & 8) ? 2 : 1;
+            mind_control_level = (Vehs[veh_id].probe_action & 8) ? 2 : 1;
         }
-        if (menu_choice > 1) {
+        if (mind_control_level > 1) {
             diff_modifier = 1;
         }
     }
@@ -1122,18 +1355,19 @@ L_59fb64:
 
     // ---- 5a2dcd: shared resolution ----
 L_5a2dcd:
-    int defense;
     int home_base_id;
     int framed_faction = 0;
     if ((action < 6 && action > 0) || action == 8) {
-        if (!is_human(faction)) {
-            if (morale_veh(veh_id, 1, 0) >= 5 && !diff_modifier && !is_human(faction_tgt)) {
+        if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction))) {
+            if (morale_veh(veh_id, 1, 0) >= 5 && !diff_modifier
+                && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction_tgt))) {
                 for (framed_faction = 1; framed_faction < MaxPlayerNum; framed_faction++) {
                     if (framed_faction == faction) {
                         continue;
                     }
                     if (framed_faction != faction_tgt
-                        && is_human(framed_faction) && is_alive(framed_faction)
+                        && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(framed_faction))
+                        && is_alive(framed_faction)
                         && framed_faction == GameDataStateStorage.fields_.top_human_faction_
                         && !(has_treaty(faction_tgt, framed_faction, 0x10))
                         && (has_treaty(faction_tgt, framed_faction, 8))) {
@@ -1146,7 +1380,7 @@ L_5a2dcd:
                     framed_faction = 0;
                 }
             }
-        } else if (!is_human(faction_tgt)) {
+        } else if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit(faction_tgt))) {
             if (faction == ConsoleGlobal.faction_id_
                 && (NetDaemonNet.action_mode_ & 1)) {
                 popup.start("FRAME");
@@ -1193,9 +1427,9 @@ L_5a2dcd:
     {
         int veh_morale;
         if ((action + 1) != 0) {
-            defense = has_fac(FAC_COVERT_OPS_CENTER, base_id, 0) ? 2 : 0;
+            bonus = has_fac(FAC_COVERT_OPS_CENTER, base_id, 0) ? 2 : 0;
         } else {
-            defense = 0;
+            bonus = 0;
         }
         if (morale_veh(veh_id, 1, 0) < 1) {
             veh_morale = 1;
@@ -1204,7 +1438,7 @@ L_5a2dcd:
         }
         if ((int)rnd(veh_morale / 2
                 - range(PlayersData[faction_tgt].soc_effect_active.values_[SocialEffect::PROBE]
-                        + defense, -2, 0) + 1, "PROBEBUST") < diff_modifier) {
+                        + bonus, -2, 0) + 1, "PROBEBUST") < diff_modifier) {
             if (!ProbeHasAlgoEnhancement || ProbeTargetHasHSA || (probe_time() & 1)) {
                 framed_faction = -framed_faction;
                 if (faction == ConsoleGlobal.faction_id_) {
@@ -1267,12 +1501,12 @@ L_5a2dcd:
         Bases[base_id].state |= 0x40;
     }
     if (action == 2) {
-        if (sabotage_id == 99) {
+        if (sabotage_id == SABOTAGE_ABORT) {
             NetMsgPrimary.pop("VIRUSABORT", NULL);
             return 1;
         }
         clear();
-        if (sabotage_id == 0) {
+        if (sabotage_id == SABOTAGE_PRODUCTION) {
             Bases[base_id].minerals_accumulated_2 = 0;
             Bases[base_id].minerals_accumulated = 0;
             parse_says(0, prod_name, -1, -1);
@@ -1283,7 +1517,7 @@ L_5a2dcd:
             if (faction == ConsoleGlobal.faction_id_ || faction_tgt == ConsoleGlobal.faction_id_) {
                 NetMsgPrimary.pop(StringTemp, is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx");
             }
-        } else if (sabotage_id == 0x62) {
+        } else if (sabotage_id == SABOTAGE_PLANET_BUSTER) {
             target_vehicle = veh_at(Bases[base_id].x, Bases[base_id].y);
             if (target_vehicle >= 0) {
                 while (target_vehicle >= 0) {
@@ -1568,13 +1802,13 @@ L_5a2dcd:
     {
         int reloc_base;
         if ((action + 1) != 0) {
-            defense = has_fac(FAC_COVERT_OPS_CENTER, base_id, 0) ? 2 : 0;
+            bonus = has_fac(FAC_COVERT_OPS_CENTER, base_id, 0) ? 2 : 0;
         } else {
-            defense = 0;
+            bonus = 0;
         }
         if ((int)rnd(morale_veh(veh_id, 1, 0)
                 - range(PlayersData[faction_tgt].soc_effect_active.values_[SocialEffect::PROBE]
-                    + defense, -2, 0),
+                    + bonus, -2, 0),
                 "PROBESURVIVE") > diff_modifier) {
             reloc_base = base_find(Vehs[veh_id].x, Vehs[veh_id].y, faction);
             if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_SEA
@@ -2001,30 +2235,6 @@ L_5a4b28:
         double_cross(faction, faction_tgt, -1);
     }
     return 1;  // 5a5813/5a5816/5a5821: the function's final return
-}
-
-/*
-Purpose: Calculate how vulnerable the coordinates are for the specified faction based on how far
-         away this tile is from the faction's Headquarters.
-// ORIGINAL: 0x0059E980 ?vulnerable@@YAHHHH@Z 0x0059E980-0x0059EA73 BYTE_EXACT
-// size      243 bytes
-// prototype int (__cdecl ?vulnerable@@YAHHHH@Z)(int factionID, int xCoord, int yCoord)
-// callers   1   call targets   2
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     0x0050BA00 0x00644F3A
-// LEVER: moved here from base.cpp - the image places it directly before
-//        mind_control in this TU (0x0059E980..0x0059EA73).
-Return Value: Radial distance between coordinates and faction's HQ or 12 if no HQ/bases
-Status: Complete
-*/
-int __cdecl vulnerable(int faction_id, int x, int y) {
-    for (int i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) {
-        if (Bases[i].faction_id_current == faction_id && has_fac(FAC_HEADQUARTERS, i, 0)) {
-            return vector_dist(x, y, Bases[i].x, Bases[i].y);
-        }
-    }
-    return 12; // no bases or no HQ
 }
 
 /*

@@ -1807,7 +1807,7 @@ char BattlePlansSelectionLabel[] = "BATTLEYES";
 int DiploScratchFA2C;
 // RECOVERY_OBJECT: v2 0x0093FA38 0x0093FA3C ?DiploScratchFA38@@3HA 0x0053BC61
 int DiploScratchFA38;
-// RECOVERY_OBJECT: v1 0x0093FA3C ?DiploScratchFA3C@@3HA
+// RECOVERY_OBJECT: v2 0x0093FA3C 0x0093FA40 ?DiploScratchFA3C@@3HA 0x005A55B8
 int DiploScratchFA3C;
 // communicate clears this DWORD at 0x00550080; tech_trade reads it at
 // 0x005414ED and sets it at 0x0054200F. battle_plans reads it at 0x0054B2AA.
