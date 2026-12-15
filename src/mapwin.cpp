@@ -3598,130 +3598,133 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
         rockiness = 0;
         local_24 = 0;
         local_1c = local_70 = 1;
-    } else if ((GameDataStateStorage.fields_.game_rules_ & 0x100) != 0 &&
-               (GameDataStateStorage.fields_.game_state_ & 0x80) == 0 &&
-               // 0x4635C4: no observer guard; a4 == -1 reads the byte
-               // before PlayersData[0] like the shipped code.
-               (PlayersData[a4].flags & 0x200) == 0 &&
-               (MapTiles[MapLongitude * a8 + local_14].visibility &
-                (1 << a4)) == 0) {
-        tile_rainfall = 0;
-        rockiness = 0;
-        local_24 = local_24 & 0xffffffdf;
-        local_70 = 1;
-        local_1c = 0;
     } else {
-        local_70 = 0;
-        if ((GameDataStateStorage.fields_.game_state_ & 0x80) != 0 || a4 < 1 ||
-            (GameDataStateStorage.fields_.game_more_preferences_ & 1) == 0 ||
-            a3 <= -8) {
-            local_1c = 1;
+        const int game_state = GameDataStateStorage.fields_.game_state_;
+        if ((GameDataStateStorage.fields_.game_rules_ & 0x100) != 0 &&
+            (game_state & STATE_OMNISCIENT_VIEW) == 0 &&
+            // 0x4635C4: no observer guard; a4 == -1 reads the byte
+            // before PlayersData[0] like the shipped code.
+            (PlayersData[a4].flags & 0x200) == 0 &&
+            (MapTiles[MapLongitude * a8 + local_14].visibility &
+             (1 << a4)) == 0) {
+            tile_rainfall = 0;
+            rockiness = 0;
+            local_24 = local_24 & 0xffffffdf;
+            local_70 = 1;
+            local_1c = 0;
         } else {
-        local_1c = 0;
-        for (int radius = 0; radius < 25; ++radius) {
-            local_20 = wrap_map_x(RadiusOffsetX[radius] + a7);
-            iVar5 = RadiusOffsetY[radius] + a8;
-            if (on_map((int)local_20, iVar5)) {
-                if (radius < 9) {
-                    // 0x4637B9 indexes the treaty row with the no-owner -1
-                    // unguarded, as the shipped code does.
-                    const int owner = anything_at((int)local_20, iVar5);
-                    if (owner == a4) {
-                        local_1c = 1;
-                        break;
-                    }
-                    if (VehDrawPositionX >= 0 &&
-                        Vehs[VehDrawPositionVehicle].faction_id == a4 &&
-                        VehDrawPositionX == (int)local_20 &&
-                        VehDrawPositionY == iVar5) {
-                        local_1c = 1;
-                        break;
-                    }
-                    if ((PlayersData[a4].diplo_treaties[owner] & 1) != 0) {
-                        for (iVar19 = veh_at((int)local_20, iVar5); iVar19 >= 0;
-                             iVar19 = veh_down(iVar19)) {
-                            if (Vehs[iVar19].faction_id == a4) {
+            local_70 = 0;
+            if ((game_state & STATE_OMNISCIENT_VIEW) != 0 || a4 < 1 ||
+                (GameDataStateStorage.fields_.game_more_preferences_ & 1) == 0 ||
+                a3 <= -8) {
+                local_1c = 1;
+            } else {
+                local_1c = 0;
+                for (int radius = 0; radius < 25; ++radius) {
+                    local_20 = wrap_map_x(RadiusOffsetX[radius] + a7);
+                    iVar5 = RadiusOffsetY[radius] + a8;
+                    if (on_map((int)local_20, iVar5)) {
+                        if (radius < 9) {
+                            // 0x4637B9 indexes the treaty row with the no-owner -1
+                            // unguarded, as the shipped code does.
+                            const int owner = anything_at((int)local_20, iVar5);
+                            if (owner == a4) {
                                 local_1c = 1;
                                 break;
                             }
+                            if (VehDrawPositionX >= 0 &&
+                                Vehs[VehDrawPositionVehicle].faction_id == a4 &&
+                                VehDrawPositionX == (int)local_20 &&
+                                VehDrawPositionY == iVar5) {
+                                local_1c = 1;
+                                break;
+                            }
+                            if ((PlayersData[a4].diplo_treaties[owner] & 1) != 0) {
+                                for (iVar19 = veh_at((int)local_20, iVar5); iVar19 >= 0;
+                                     iVar19 = veh_down(iVar19)) {
+                                    if (Vehs[iVar19].faction_id == a4) {
+                                        local_1c = 1;
+                                        break;
+                                    }
+                                }
+                                if (local_1c != 0) {
+                                    break;
+                                }
+                            }
                         }
-                        if (local_1c != 0) {
-                            break;
+                        if (is_sensor((int)local_20, iVar5) != 0 &&
+                            map_loc((int)local_20, iVar5)->territory == a4) {
+                            local_1c = 1;
+                                break;
+                        }
+                        if (base_who((int)local_20, iVar5) == a4) {
+                            local_1c = 1;
+                                break;
+                        }
+                        if (VehDrawPositionX == (int)local_20 &&
+                            VehDrawPositionY == iVar5) {
+                            // 0x463888: the owner test indexes the global (v*13 in a
+                            // scratch register); the local copy's v*13 is formed again
+                            // in place and scaled at both proto reads (MATCHING_GUIDE
+                            // 2.7 "Index or address CSE").
+                            if (Vehs[VehDrawPositionVehicle].faction_id == a4) {
+                                const int draw_veh = VehDrawPositionVehicle;
+                                if (has_abil(Vehs[draw_veh].proto_id, ABL_DEEP_RADAR) != 0 &&
+                                    (Chassis[VehPrototypes[Vehs[draw_veh].proto_id].chassis_id].triad == '\x02' ||
+                                 local_18 ==
+                                     (uint32_t)(Chassis[VehPrototypes[Vehs[draw_veh].proto_id].chassis_id].triad == '\x01'))) {
+                                    local_1c = 1;
+                                    break;
+                                }
+                            }
+                        }
+                        // 0x463943: the no-owner -1 row is read unguarded as well.
+                        const int veh_owner = veh_who((int)local_20, iVar5);
+                        if (veh_owner == a4 ||
+                            (PlayersData[veh_owner].diplo_treaties[a4] & 1) != 0) {
+                            for (iVar19 = veh_top(veh_at((int)local_20, iVar5));
+                                 iVar19 >= 0; iVar19 = veh_down(iVar19)) {
+                                if (Vehs[iVar19].faction_id == a4 &&
+                                    has_abil(Vehs[iVar19].proto_id, ABL_DEEP_RADAR) != 0 &&
+                                    (Chassis[VehPrototypes[Vehs[iVar19].proto_id].chassis_id].triad == '\x02' ||
+                                     local_18 ==
+                                         (uint32_t)(Chassis[VehPrototypes[Vehs[iVar19].proto_id].chassis_id].triad == '\x01'))) {
+                                    local_1c = 1;
+                                    break;
+                                }
+                            }
                         }
                     }
                 }
-                if (is_sensor((int)local_20, iVar5) != 0 &&
-                    map_loc((int)local_20, iVar5)->territory == a4) {
-                    local_1c = 1;
-                        break;
-                }
-                if (base_who((int)local_20, iVar5) == a4) {
-                    local_1c = 1;
-                        break;
-                }
-                if (VehDrawPositionX == (int)local_20 &&
-                    VehDrawPositionY == iVar5) {
-                    // 0x463888: the owner test indexes the global (v*13 in a
-                    // scratch register); the local copy's v*13 is formed again
-                    // in place and scaled at both proto reads (MATCHING_GUIDE
-                    // 2.7 "Index or address CSE").
-                    if (Vehs[VehDrawPositionVehicle].faction_id == a4) {
-                        const int draw_veh = VehDrawPositionVehicle;
-                        if (has_abil(Vehs[draw_veh].proto_id, ABL_DEEP_RADAR) != 0 &&
-                            (Chassis[VehPrototypes[Vehs[draw_veh].proto_id].chassis_id].triad == '\x02' ||
-                         local_18 ==
-                             (uint32_t)(Chassis[VehPrototypes[Vehs[draw_veh].proto_id].chassis_id].triad == '\x01'))) {
-                            local_1c = 1;
-                            break;
-                        }
-                    }
-                }
-                // 0x463943: the no-owner -1 row is read unguarded as well.
-                const int veh_owner = veh_who((int)local_20, iVar5);
-                if (veh_owner == a4 ||
-                    (PlayersData[veh_owner].diplo_treaties[a4] & 1) != 0) {
-                    for (iVar19 = veh_top(veh_at((int)local_20, iVar5));
-                         iVar19 >= 0; iVar19 = veh_down(iVar19)) {
-                        if (Vehs[iVar19].faction_id == a4 &&
-                            has_abil(Vehs[iVar19].proto_id, ABL_DEEP_RADAR) != 0 &&
-                            (Chassis[VehPrototypes[Vehs[iVar19].proto_id].chassis_id].triad == '\x02' ||
-                             local_18 ==
-                                 (uint32_t)(Chassis[VehPrototypes[Vehs[iVar19].proto_id].chassis_id].triad == '\x01'))) {
-                            local_1c = 1;
-                            break;
+                if (local_1c == 0 && ExpansionEnabled != 0) {
+                    // Geosynchronous Survey Pods within the 81-square diamond.
+                    for (iVar7 = 0; iVar7 < 81; ++iVar7) {
+                        iVar6 = RadiusOffsetY[iVar7];
+                        iVar19 = RadiusOffsetX[iVar7];
+                        iVar13 = (iVar6 - iVar19) >> 1;
+                        iVar5 = (iVar6 + iVar19) >> 1;
+                        if (iVar13 * iVar13 + iVar5 * iVar5 < 25) {
+                            iVar19 = wrap_map_x(iVar19 + a7);
+                            iVar5 = iVar6 + a8;
+                            // has_fac written out (w2b r59): the mask is local_30 ([ebp-0x2c],
+                            // lea at 0x463B04), the slot every other local_30 role uses, and an
+                            // address-taken local is never pooled with others, so it is not
+                            // has_fac's own `mask`. is_built is materialized (0x463B34 `and cl,bl;
+                            // neg cl; sbb ecx,ecx; neg ecx; mov [ebp-0x44],ecx`).
+                            if (on_map(iVar19, iVar5) && base_who(iVar19, iVar5) == a4) {
+                                iVar6 = base_at(iVar19, iVar5);
+                                int offset;
+                                bitmask(FAC_GEOSYNC_SURVEY_POD, &offset, &local_30);
+                                BOOL is_built = (Bases[iVar6].facilities_built[offset] & local_30) != 0;
+                                if (is_built) {
+                                    local_1c = 1;
+                                    break;
+                                }
+                            }
                         }
                     }
                 }
             }
-        }
-        if (local_1c == 0 && ExpansionEnabled != 0) {
-            // Geosynchronous Survey Pods within the 81-square diamond.
-            for (iVar7 = 0; iVar7 < 81; ++iVar7) {
-                iVar6 = RadiusOffsetY[iVar7];
-                iVar19 = RadiusOffsetX[iVar7];
-                iVar13 = (iVar6 - iVar19) >> 1;
-                iVar5 = (iVar6 + iVar19) >> 1;
-                if (iVar13 * iVar13 + iVar5 * iVar5 < 25) {
-                    iVar19 = wrap_map_x(iVar19 + a7);
-                    iVar5 = iVar6 + a8;
-                    // has_fac written out (w2b r59): the mask is local_30 ([ebp-0x2c],
-                    // lea at 0x463B04), the slot every other local_30 role uses, and an
-                    // address-taken local is never pooled with others, so it is not
-                    // has_fac's own `mask`. is_built is materialized (0x463B34 `and cl,bl;
-                    // neg cl; sbb ecx,ecx; neg ecx; mov [ebp-0x44],ecx`).
-                    if (on_map(iVar19, iVar5) && base_who(iVar19, iVar5) == a4) {
-                        iVar6 = base_at(iVar19, iVar5);
-                        int offset;
-                        bitmask(FAC_GEOSYNC_SURVEY_POD, &offset, &local_30);
-                        BOOL is_built = (Bases[iVar6].facilities_built[offset] & local_30) != 0;
-                        if (is_built) {
-                            local_1c = 1;
-                            break;
-                        }
-                    }
-                }
-            }
-        }
         }
     }
     // THE CORNER MASKS: which corners of a land tile touch ocean (the
@@ -3925,8 +3928,9 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     for (tri = 0; tri < 4; ++tri) {
         for (corner = 0; corner < 4; ++corner) {
             const int x_step = CornerOffsetX[tri][(tri + corner - 2) & 3];
+            const int y_step = CornerOffsetY[tri][(tri + corner - 2) & 3];
             edge_vertices[tri * 4 + corner].x = x_step * quarter_width + a9;
-            edge_vertices[tri * 4 + corner].y = CornerOffsetY[tri][(tri + corner - 2) & 3] * local_98 + a10;
+            edge_vertices[tri * 4 + corner].y = y_step * local_98 + a10;
             edge_uv[tri * 4 + corner].x = EdgeMidUVs[tri * 4 + corner].x;
             edge_uv[tri * 4 + corner].y = EdgeMidUVs[tri * 4 + corner].y;
         }
@@ -5177,37 +5181,37 @@ void MapWin::gen_overlays(int x, int y) {
         int color = 0xFF;
         switch (PlayersData[faction].goals[goal_index].type) {
         case 0:
-// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62531 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62533 0x004688E0
             strcat(StringTemp, "a");
             color = 0xF9;
             break;
         case 2:
-// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62533 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62535 0x004688E0
             strcat(StringTemp, "d");
             color = 0xFB;
             break;
         case 9:
-// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62535 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62537 0x004688E0
             strcat(StringTemp, "f");
             color = 0xFA;
             break;
         case 8:
-// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62537 0x004688E0
+// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62539 0x004688E0
             strcat(StringTemp, "c");
             color = 0xFE;
             break;
         case 6:
-// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62539 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62541 0x004688E0
             strcat(StringTemp, "n");
             color = 0xFC;
             break;
         case 41:
-// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62541 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62543 0x004688E0
             strcat(StringTemp, "^");
             color = 0xFF;
             break;
         case 3:
-// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62543 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62545 0x004688E0
             strcat(StringTemp, "s");
             color = 0xFD;
             break;
@@ -5990,11 +5994,11 @@ static inline int click_probe(int x) {
 // that the complete owner body below remains partial; retain the detailed seed
 // observations and their obligations as history.
 // TRIED: GENUINELY PARTIAL - literal register-machine transliteration (same technique as 0x00547C10/0x00448D90: raw EBP(n)-mapped buffer standing in for the Popup/Scroll/2xFlatButton ensemble, original_method<> calls for their lifecycle, goto per basic block) but covers roughly the first ~1/4 of the function only (asm 0x0046D5D0-0x0046DD86 of a 0x46D5D0-0x46EB38+ span: the SEH-free prologue, the AlphaMenu/InfoWin/StatusWin/TutWin reset calls, the editor-mode/key-state checks, Console::edit_lock gate, pixel_to_tile click resolution, the world-climate redraw dispatch, and the NetDaemon base-lock + Dialogs base-picker + port_to_port confirmation flow, each with its own full Popup-cleanup early-exit). Every remaining branch (unit orders, right-click menu, build/terraform dispatch, and the shared tail at 0x46EB38) is UNWRITTEN - the two forward labels it would reach (LAB_0046eac4, LAB_0046eb38) are stubbed empty and the function returns there instead. Left this way rather than guessing the remaining ~3/4: every call/branch actually present above is a faithful, push-order- verified transcription, not invented filler. 1643 rebuilt bytes against 5528 scored original bytes.
-// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62885 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62887 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x0046D5D0
-// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62904 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62906 0x0046D5D0
 void MapWin::click(int pixel_x, int pixel_y, int button) {
     Popup popup;
     if (ignore_next_click_ != 0) {
