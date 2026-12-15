@@ -7882,7 +7882,7 @@ int initial_war;
 int mild_response, contact_eligible;
 int communicate_late_contact_vendetta_response;
 int communicate_vendetta_text_variant;
-int communicate_late_offer_amount, communicate_late_offer_eligible;
+int offer_value, communicate_late_offer_eligible;
 int popup_result;
 int treaty_result;
 int proceed_with_contact;
@@ -8518,7 +8518,6 @@ else if (DiploScratchFA38 && !has_treaty(faction_id, faction_id_with, 0x31) &&
     (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << DiploScratchFA38)) ||
      !auto_contact()) &&
     wants_to_speak(faction_id, faction_id_with)) {
-    int gift_value;
     int communicate_gift_kind = 0;
     parse_says(2, get_title(DiploScratchFA38), -1, -1);
     parse_says(3, get_name(DiploScratchFA38), -1, -1);
@@ -8530,9 +8529,9 @@ else if (DiploScratchFA38 && !has_treaty(faction_id, faction_id_with, 0x31) &&
         if (has_tech(tech_id, DiploScratchFA38) &&
             !has_tech(tech_id, faction_id) &&
             !has_tech(tech_id, faction_id_with)) {
-            gift_value = tech_val(tech_id, faction_id, 1);
-            if (gift_value > best_value) {
-                best_value = gift_value;
+            offer_value = tech_val(tech_id, faction_id, 1);
+            if (offer_value > best_value) {
+                best_value = offer_value;
                 choice = tech_id;
             }
         }
@@ -8546,13 +8545,13 @@ else if (DiploScratchFA38 && !has_treaty(faction_id, faction_id_with, 0x31) &&
     }
     if (PlayersData[faction_id].energy_reserves >= gift_base_amount) {
         communicate_gift_kind = 2;
-        gift_value = gift_base_amount +
+        offer_value = gift_base_amount +
             random(0, GameDataStateStorage.fields_.turn_current_num_ / 10 + 2) * 5;
-        while (gift_value > PlayersData[faction_id].energy_reserves) {
-            gift_value -= 5;
+        while (offer_value > PlayersData[faction_id].energy_reserves) {
+            offer_value -= 5;
         }
-        parse_num(0, gift_value);
-        if (gift_value <= 0) {
+        parse_num(0, offer_value);
+        if (offer_value <= 0) {
             communicate_gift_kind = 0;
         }
     }
@@ -8591,7 +8590,7 @@ else if (DiploScratchFA38 && !has_treaty(faction_id, faction_id_with, 0x31) &&
         break;
     case 2:
         cause_friction(faction_id_with, faction_id, -1);
-        net_energy(faction_id, -gift_value, faction_id_with, gift_value, 1);
+        net_energy(faction_id, -offer_value, faction_id_with, offer_value, 1);
         break;
     }
 } else if (DiploScratchF7C8 && !has_treaty(faction_id, faction_id_with, 0x30) &&
@@ -9990,38 +9989,38 @@ if (has_treaty(faction_id, faction_id_with, 2) == 0 &&
     communicate_late_offer_eligible = 1;
     special_offer =
         initial_war != 0 && has_treaty(faction_id, faction_id_with, 4) == 0;
-    communicate_late_offer_amount = (((PlayersData[faction_id].mil_strength_1 + 1) * (4 - PlayersData[faction_id_with].ai_fight)) * 2) / (PlayersData[faction_id_with].mil_strength_1 + 1);
+    offer_value = (((PlayersData[faction_id].mil_strength_1 + 1) * (4 - PlayersData[faction_id_with].ai_fight)) * 2) / (PlayersData[faction_id_with].mil_strength_1 + 1);
     // The pinned literal at 0x0068E2B0 is "GAIANS"; 0x00556E2F `jne` skips
     // the bonus for every other faction, so the Gaians get it.
     if (strcmp(Players[faction_id_with].filename, "GAIANS") == 0) {
-        communicate_late_offer_amount = (communicate_late_offer_amount + 2);
+        offer_value = (offer_value + 2);
     }
     if (special_offer != 0) {
-        communicate_late_offer_amount = (communicate_late_offer_amount + (3 - PlayersData[faction_id_with].ai_fight));
+        offer_value = (offer_value + (3 - PlayersData[faction_id_with].ai_fight));
     }
     if (PlayersData[faction_id].current_num_bases != 0 &&
         PlayersData[faction_id_with].tech_commerce_bonus >=
             PlayersData[faction_id].tech_commerce_bonus) {
-        communicate_late_offer_amount += PlayersData[faction_id].energy_surplus_total /
+        offer_value += PlayersData[faction_id].energy_surplus_total /
                                          PlayersData[faction_id].current_num_bases;
         if (PlayersData[faction_id_with].tech_commerce_bonus >
             PlayersData[faction_id].tech_commerce_bonus) {
-            communicate_late_offer_amount = (communicate_late_offer_amount + 1);
+            offer_value = (offer_value + 1);
         }
     }
     if (great_satan(faction_id, 0) == 0) {
         const int actor_rank = PlayersData[faction_id].ranking;
         if (actor_rank <= 4 || PlayersData[faction_id_with].ranking <= 4) {
-            communicate_late_offer_amount = (communicate_late_offer_amount + 1);
+            offer_value = (offer_value + 1);
             if (DiploScratchF7FC == 0) {
-                communicate_late_offer_amount = (communicate_late_offer_amount + 1);
+                offer_value = (offer_value + 1);
             }
         }
     }
 }
 if (communicate_late_offer_eligible != 0) {
     if ((DiploScratchFA98 == 0 &&
-         DiploFriction > communicate_late_offer_amount) ||
+         DiploFriction > offer_value) ||
         DiploScratchFA3C != 0) {
         communicate_late_offer_eligible = 0;
     }
