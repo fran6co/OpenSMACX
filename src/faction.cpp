@@ -7890,7 +7890,6 @@ int treaty_result;
 // Separate results turn the comparisons with EBX at 551121 and 5515D1
 // into self-tests. The menu gate overwrites this before reading it.
 int proceed_with_contact;
-int communicate_rival_faction;
 int communicate_special_war_region;
 int communicate_special_war_selected_base_id;
 char *communicate_patience_ptr;
@@ -7900,7 +7899,6 @@ int energy_amount;
 char communicate_demand_suffix[24];
 int communicate_demand_variant;
 int communicate_demand_friction;
-int communicate_temp;
 int communicate_map_cost;
 // WORKAROUND(decl): one variable for the gift scan's best value and the
 // gift base, and one (communicate_ransom_size) for the ransom size, the
@@ -7909,7 +7907,7 @@ int communicate_map_cost;
 // unknown. Merged, slotpack membership moves 17 -> 12 and fe 699 -> 675.
 int communicate_best_value;
 int communicate_tech_id;
-int communicate_news_faction;
+int candidate_faction;
 int communicate_ransom_base;
 int communicate_ransom_size;
 int communicate_wronged_id;
@@ -7996,10 +7994,8 @@ if (contact_state.flags & 0x2C) {
     if (!wants_to_speak(faction_id, faction_id_with)) {
         goto communicate_final_cleanup;
     }
-    // WORKAROUND(decl): one scratch for the owner and then the visibility
-    // bit keeps the base offset in EDX and restores the contact flag reloads
-    // at 0x55091B and 0x550A26. The original local declarations are unknown.
-    int owner_or_mask;
+    int base_owner;
+    int visibility_mask;
     if (contact_state.flags & 4) {
         territory(faction_id_with, faction_id, 0, &communicate_territory_base_id, 0);
         diplomacy_caption(faction_id, faction_id_with);
@@ -8065,10 +8061,10 @@ if (contact_state.flags & 0x2C) {
         if (contact_state.flags & 0x10) {
             net_set_treaty(faction_id, faction_id_with, 0x400, 1, 1);
         }
-        owner_or_mask = Bases[communicate_territory_base_id].faction_id_current;
-        if (owner_or_mask != faction_id) {
-            owner_or_mask = 1 << faction_id;
-            if (!(Bases[communicate_territory_base_id].visibility & owner_or_mask)) {
+        base_owner = Bases[communicate_territory_base_id].faction_id_current;
+        if (base_owner != faction_id) {
+            visibility_mask = 1 << faction_id;
+            if (!(Bases[communicate_territory_base_id].visibility & visibility_mask)) {
                 spot_base(communicate_territory_base_id, faction_id);
                 draw_tile(Bases[communicate_territory_base_id].x,
                           Bases[communicate_territory_base_id].y, 2);
@@ -8085,10 +8081,10 @@ if (contact_state.flags & 0x2C) {
     } else if (contact_state.flags & 0x20) {
         territory(faction_id_with, faction_id, 0, &communicate_territory_base_id, 0);
         if (communicate_territory_base_id >= 0) {
-            owner_or_mask = Bases[communicate_territory_base_id].faction_id_current;
-            if (owner_or_mask != faction_id_with) {
-                owner_or_mask = 1 << faction_id_with;
-                if (!(Bases[communicate_territory_base_id].visibility & owner_or_mask)) {
+            base_owner = Bases[communicate_territory_base_id].faction_id_current;
+            if (base_owner != faction_id_with) {
+                visibility_mask = 1 << faction_id_with;
+                if (!(Bases[communicate_territory_base_id].visibility & visibility_mask)) {
                     spot_base(communicate_territory_base_id, faction_id_with);
                     draw_map(1);
                 }
@@ -8679,33 +8675,33 @@ else if (DiploScratchFA38 && !has_treaty(faction_id, faction_id_with, 0x31) &&
 } else if (!has_treaty(faction_id, faction_id_with, 0x30) && !has_project(4, faction_id_with) &&
     PlayersData[faction_id_with].energy_reserves >=
         (GameDataStateStorage.fields_.turn_current_num_ / 25 + 1) * 10) {
-    for (communicate_news_faction = 1; communicate_news_faction < 8; communicate_news_faction++) {
-        if ((GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << communicate_news_faction)) &&
-            communicate_news_faction != faction_id &&
-            communicate_news_faction != faction_id_with &&
-            has_treaty(faction_id, communicate_news_faction, 8) &&
-            !has_treaty(faction_id_with, communicate_news_faction, 8) &&
-            !has_treaty(faction_id_with, communicate_news_faction, 0x10000000) &&
-            !wants_to_attack(communicate_news_faction, faction_id_with, 0) &&
-            !wants_to_attack(faction_id_with, communicate_news_faction, 0)) {
+    for (candidate_faction = 1; candidate_faction < 8; candidate_faction++) {
+        if ((GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << candidate_faction)) &&
+            candidate_faction != faction_id &&
+            candidate_faction != faction_id_with &&
+            has_treaty(faction_id, candidate_faction, 8) &&
+            !has_treaty(faction_id_with, candidate_faction, 8) &&
+            !has_treaty(faction_id_with, candidate_faction, 0x10000000) &&
+            !wants_to_attack(candidate_faction, faction_id_with, 0) &&
+            !wants_to_attack(faction_id_with, candidate_faction, 0)) {
             goto communicate_news_found;
         }
     }
     goto communicate_menu_continuation;
 communicate_news_found:
     if (wants_to_speak(faction_id, faction_id_with)) {
-        parse_says(0, get_title(communicate_news_faction), -1, -1);
-        parse_says(1, get_name(communicate_news_faction), -1, -1);
-        parse_says(2, get_adjective(communicate_news_faction), -1, -1);
+        parse_says(0, get_title(candidate_faction), -1, -1);
+        parse_says(1, get_name(candidate_faction), -1, -1);
+        parse_says(2, get_adjective(candidate_faction), -1, -1);
         energy_amount = (GameDataStateStorage.fields_.turn_current_num_ / 25 + 1) * 10;
         parse_num(0, energy_amount);
         // The Mac build has two payment paths (0x21A958 and 0x21A9D8).
         // VC6 merges their common tail after making its inline decisions.
-        if (Players[communicate_news_faction].rule_flags & 0x80) {
+        if (Players[candidate_faction].rule_flags & 0x80) {
             if (X_pops("ANYALIENNEWS", 0x100000,
                        FactionDiplomacyPortraits[faction_id_with], pop_wait)) {
-                net_set_treaty(faction_id_with, communicate_news_faction, 0x10000000, 1, 0);
-                net_treaty_on(faction_id_with, communicate_news_faction, 8, 0);
+                net_set_treaty(faction_id_with, candidate_faction, 0x10000000, 1, 0);
+                net_treaty_on(faction_id_with, candidate_faction, 8, 0);
                 net_energy(faction_id_with, -energy_amount, faction_id, energy_amount, 1);
                 energy_requested = 1;
                 cause_friction(faction_id_with, faction_id, -2);
@@ -8713,8 +8709,8 @@ communicate_news_found:
         } else {
             if (X_pops("ANYNEWS", 0x100000,
                        FactionDiplomacyPortraits[faction_id_with], pop_wait)) {
-                net_set_treaty(faction_id_with, communicate_news_faction, 0x10000000, 1, 0);
-                net_treaty_on(faction_id_with, communicate_news_faction, 8, 0);
+                net_set_treaty(faction_id_with, candidate_faction, 0x10000000, 1, 0);
+                net_treaty_on(faction_id_with, candidate_faction, 8, 0);
                 net_energy(faction_id_with, -energy_amount, faction_id, energy_amount, 1);
                 energy_requested = 1;
                 cause_friction(faction_id_with, faction_id, -2);
@@ -9625,16 +9621,16 @@ if (has_treaty(faction_id_with, faction_id, 0x00000021) != 0 ||
 communicate_special_war_rival_scan: // native 0x00555CC7
 offer_flag_or_amount = 0;
 war_flag = 0;
-communicate_rival_faction = 1;
+candidate_faction = 1;
 do {
-    if ((GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1u << (communicate_rival_faction))) &&
-        has_treaty(faction_id_with, communicate_rival_faction,
+    if ((GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1u << (candidate_faction))) &&
+        has_treaty(faction_id_with, candidate_faction,
                    0x00000010) != 0) {
-        if (has_treaty(faction_id, communicate_rival_faction,
+        if (has_treaty(faction_id, candidate_faction,
                        0x00000014) != 0) {
             war_flag = 1;
         }
-        if (has_treaty(faction_id, communicate_rival_faction,
+        if (has_treaty(faction_id, candidate_faction,
                        0x00000001) != 0) {
             goto communicate_special_war_rival_gates; // native 0x00555D29
         }
@@ -9644,15 +9640,15 @@ do {
             if (bad_reg(communicate_special_war_region) == 0 &&
                 PlayersData[faction_id_with].region_total_bases[
                     communicate_special_war_region] != 0 &&
-                PlayersData[communicate_rival_faction].region_total_bases[
+                PlayersData[candidate_faction].region_total_bases[
                     communicate_special_war_region] != 0) {
                 ++offer_flag_or_amount;
                 break;
             }
         }
     }
-    ++communicate_rival_faction;
-} while (communicate_rival_faction < 8);
+    ++candidate_faction;
+} while (candidate_faction < 8);
 if (war_flag < 0 ||
     great_satan(faction_id, 0) != 0 ||
     has_agenda(faction_id_with, faction_id, 0x00000400) != 0 ||
@@ -9916,8 +9912,9 @@ communicate_late_truce_tech_complete:
             parse_says(0, get_title(faction_id), -1, -1);
             parse_says(1, get_name(faction_id), -1, -1);
             parse_num(0, PlayersData[faction_id_with].energy_reserves);
+            int tech;
             int available_techs = 0;
-            for (int tech = 0; tech < MaxTechnologyNum; tech++) {
+            for (tech = 0; tech < MaxTechnologyNum; tech++) {
                 if (has_tech(tech, faction_id_with) &&
                     !has_tech(tech, faction_id)) {
                     available_techs++;
@@ -9928,7 +9925,7 @@ communicate_late_truce_tech_complete:
                         FactionDiplomacyPortraits[faction_id_with], pop_wait)) {
                 concession = 1;
                 if (!(GameDataStateStorage.fields_.game_rules_ & 0x2000000)) {
-                    for (int tech = 0; tech < MaxTechnologyNum; tech++) {
+                    for (tech = 0; tech < MaxTechnologyNum; tech++) {
                         if (has_tech(tech, faction_id_with) &&
                             !has_tech(tech, faction_id)) {
                             net_tech(faction_id, tech, faction_id_with, 0);
