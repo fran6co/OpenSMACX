@@ -8264,9 +8264,13 @@ if (DiploScratchF800 >= 0) {
     net_tech(faction_id, offer_scratch, faction_id_with, 0);
     DiploScratchF800 = -1;
 }
-// WORKAROUND(volatile): Keep the credit at [ebp+0xc] and spill the debit
-// at [ebp-0x2c] for the two reloads after log_say (0x005512A7).
-net_energy(faction_id_with, -static_cast<const volatile int&>(payment), faction_id, payment, 1);
+// WORKAROUND(volatile): The credit stays in a register for local play and
+// reloads from [ebp+0xc] after log_say (0x005512A7). VC6 still writes the
+// credit back to that slot once more than the original before the branch.
+int amount = static_cast<const volatile int&>(payment);
+communicate_stack_c = amount;
+amount = -amount;
+net_energy(faction_id_with, amount, faction_id, communicate_stack_c, 1);
 communicate_stack_14 = 1;
 diplo_unlock();
 DiploScratchFA8C = DiploScratchF7E8;
