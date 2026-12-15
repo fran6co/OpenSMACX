@@ -356,7 +356,7 @@ static inline DWORD probe_time() { return timeGetTime(); }
 // ORIGINAL: 0x0059F120 ?probe@@YAHHHHH@Z 0x0059F120-0x005A5837;0x006613D0-0x00661B3D
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original instructions establish distinct actor, target-base and fallback-vehicle roles, genuine PlayerData/Map/Base/Veh owners and one automatic Popup with class-owned teardown.", "The actor lock/state edge skips strategy scoring and energy checks before its shared mode/selector tail. Action-six raw UI results and normalized remote bit tests have distinct threshold stores; false edges retain the original path-local value, with no eager initialization.", "Bounded actual-source controls and native compilation are not full CFG, VC6 unwind-state, linked-preservation or game-runtime proof. Ordered comparison/reload fidelity and historical matching remain restoration obligations.", "Pinned5A292F..5A2961 operands96CD3C equal PlayersData96C9E0+35C, the signed tech_ranking word; trade_source actually begins36C, so its former+8 alias selected the wrong374 word. Preserve target rank/2 > actor rank/2+4 with truncation toward zero and the existing facility/action/pact short-circuit guards."], "reason": "Complete typed Probe action/UI owner in its existing translation unit, retaining the four-argument ABI and both original main/unwind spans."}
 int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
-    // Vehicle subversion and stolen energy share [ebp-0x10]. The production
+    // Vehicle subversion, mind control and stolen energy share [ebp-0x10]. The production
     // cost for sabotage occupies [ebp-0x1C] at 0x5A05B7 and 0x5A0651.
     int cost;
     Popup popup;
@@ -583,7 +583,7 @@ L_59fb64:
         }
         int tech_start;
         if (IsMultiplayerNet && is_human(faction)) {
-            random_reseed(GameDataStateStorage.fields_.turn_current_num_ + MapRandSeed + faction);
+            random_reseed(MapRandSeed + GameDataStateStorage.fields_.turn_current_num_ + faction);
             tech_start = random(0, MaxTechnologyNum);
             random_reseed(probe_time());
         } else {
@@ -675,7 +675,7 @@ L_59fb64:
         }
         int rnd_amount;
         if (IsMultiplayerNet && is_human(faction)) {
-            random_reseed(GameDataStateStorage.fields_.turn_current_num_ + MapRandSeed + faction);
+            random_reseed(MapRandSeed + GameDataStateStorage.fields_.turn_current_num_ + faction);
             rnd_amount = random(0, morale_veh(veh_id, 1, 0) / 2 + 2);
             random_reseed(probe_time());
         } else {
@@ -1054,7 +1054,6 @@ L_59fb64:
         }
     } else if (action == 6) {
         // No initializers: chunk A enters this block at L_5a2571.
-        int cost;       // edi; chunk C (5a2ab3..) reads it
         int probe;
         int human_mask;
         int found;
