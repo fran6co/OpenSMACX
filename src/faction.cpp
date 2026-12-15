@@ -7867,14 +7867,12 @@ void __cdecl communicate(int faction_id, int faction_id_with, int mode) {
 int best_trade_value;
 int smallest_population;
 int most_wrongs;
-int gift_tech;
 int greeting_variant;
 int response_variant;
 int pact_index;
 int owed_favor;
 int truce_demand;
 int trade_tech;
-int gift_candidate;
 int communicate_territory_base_id;
 // Both ransom base scans count on communicate_territory_base_id: the image
 // keeps its dead stores (0 before the guard at 0x553525/0x5561CF, the exit value
@@ -7901,7 +7899,6 @@ char communicate_demand_suffix[24];
 int communicate_demand_variant;
 int communicate_demand_friction;
 int communicate_map_cost;
-int best_gift_value;
 int communicate_tech_id;
 int candidate_faction;
 int ransom_base;
@@ -8533,20 +8530,21 @@ else if (DiploScratchFA38 && !has_treaty(faction_id, faction_id_with, 0x31) &&
     (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << DiploScratchFA38)) ||
      !auto_contact()) &&
     wants_to_speak(faction_id, faction_id_with)) {
+    int gift_value;
     int communicate_gift_kind = 0;
     parse_says(2, get_title(DiploScratchFA38), -1, -1);
     parse_says(3, get_name(DiploScratchFA38), -1, -1);
     parse_says(4, get_noun(DiploScratchFA38), -1, -1);
     parse_says(5, get_noun_phrase(DiploScratchFA38, 9), -1, -1);
-    gift_tech = -1;
-    best_gift_value = 0;
-    for (gift_candidate = 0; gift_candidate < MaxTechnologyNum; gift_candidate++) {
+    int gift_tech = -1;
+    int best_gift_tech_value = 0;
+    for (int gift_candidate = 0; gift_candidate < MaxTechnologyNum; gift_candidate++) {
         if (has_tech(gift_candidate, DiploScratchFA38) &&
             !has_tech(gift_candidate, faction_id) &&
             !has_tech(gift_candidate, faction_id_with)) {
-            const int candidate_value = tech_val(gift_candidate, faction_id, 1);
-            if (candidate_value > best_gift_value) {
-                best_gift_value = candidate_value;
+            gift_value = tech_val(gift_candidate, faction_id, 1);
+            if (gift_value > best_gift_tech_value) {
+                best_gift_tech_value = gift_value;
                 gift_tech = gift_candidate;
             }
         }
@@ -8560,14 +8558,13 @@ else if (DiploScratchFA38 && !has_treaty(faction_id, faction_id_with, 0x31) &&
     }
     if (PlayersData[faction_id].energy_reserves >= gift_base_amount) {
         communicate_gift_kind = 2;
-        energy_amount = gift_base_amount +
+        gift_value = gift_base_amount +
             random(0, GameDataStateStorage.fields_.turn_current_num_ / 10 + 2) * 5;
-        if (energy_amount > PlayersData[faction_id].energy_reserves) {
-            energy_amount -= (unsigned)(energy_amount -
-                PlayersData[faction_id].energy_reserves + 4) / 5 * 5;
+        while (gift_value > PlayersData[faction_id].energy_reserves) {
+            gift_value -= 5;
         }
-        parse_num(0, energy_amount);
-        if (energy_amount <= 0) {
+        parse_num(0, gift_value);
+        if (gift_value <= 0) {
             communicate_gift_kind = 0;
         }
     }
@@ -8606,7 +8603,7 @@ else if (DiploScratchFA38 && !has_treaty(faction_id, faction_id_with, 0x31) &&
         break;
     case 2:
         cause_friction(faction_id_with, faction_id, -1);
-        net_energy(faction_id, -energy_amount, faction_id_with, energy_amount, 1);
+        net_energy(faction_id, -gift_value, faction_id_with, gift_value, 1);
         break;
     }
 } else if (DiploScratchF7C8 && !has_treaty(faction_id, faction_id_with, 0x30) &&
