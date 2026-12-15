@@ -362,6 +362,7 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
     // Vehicle subversion, mind control and stolen energy share [ebp-0x10]. The production
     // cost for sabotage occupies [ebp-0x1C] at 0x5A05B7 and 0x5A0651.
     int cost;
+    int target_vehicle;
     int menu_choice;
     Popup popup;
     int local_58 = 0;
@@ -1188,11 +1189,11 @@ choose_probe_action:
                         int x = xrange(Bases[base_id].x + RadiusOffsetX[i]);
                         int y = Bases[base_id].y + RadiusOffsetY[i];
                         if (on_map(x, y) && !is_ocean(x, y)) {
-                            int veh_id_near = stack_fix(veh_at(x, y));
-                            if (veh_id_near < 0 || Vehs[veh_id_near].faction_id != faction) {
+                            target_vehicle = stack_fix(veh_at(x, y));
+                            if (target_vehicle < 0 || Vehs[target_vehicle].faction_id != faction) {
                                 continue;
                             }
-                            if (stack_check(veh_id_near, 4, faction, -1, -1)) {
+                            if (stack_check(target_vehicle, 4, faction, -1, -1)) {
                                 found = 1;
                                 action = 2;
                                 break;
@@ -1448,27 +1449,27 @@ L_5a2dcd:
                 NetMsgPrimary.pop(StringTemp, is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx");
             }
         } else if (sabotage_id == 0x62) {
-            veh_id_tgt = veh_at(Bases[base_id].x, Bases[base_id].y);
-            if (veh_id_tgt < 0) {
+            target_vehicle = veh_at(Bases[base_id].x, Bases[base_id].y);
+            if (target_vehicle < 0) {
                 // Image 0x5A34D7 `jl 0x5A5509`: the guard branches into the FRAMED
                 // arm's `return 1` block instead of getting its own state/-1 copy.
                 goto framed_ret;
             }
-            for (; veh_id_tgt >= 0; veh_id_tgt = veh_down(veh_id_tgt)) {
-                if (VehPrototypes[Vehs[veh_id_tgt].proto_id].plan == 5) {
-                    if (Vehs[veh_id_tgt].faction_id == ConsoleGlobal.faction_id_) {
-                        parse_says(0, VehPrototypes[Vehs[veh_id_tgt].proto_id].veh_name, -1, -1);
+            for (; target_vehicle >= 0; target_vehicle = veh_down(target_vehicle)) {
+                if (VehPrototypes[Vehs[target_vehicle].proto_id].plan == 5) {
+                    if (Vehs[target_vehicle].faction_id == ConsoleGlobal.faction_id_) {
+                        parse_says(0, VehPrototypes[Vehs[target_vehicle].proto_id].veh_name, -1, -1);
                         parse_says(1, get_adjective(faction), -1, -1);
                         NetMsgPrimary.pop("BUSTMYPLANET",
                                           is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx");
                     } else if (faction == ConsoleGlobal.faction_id_) {
-                        parse_says(0, VehPrototypes[Vehs[veh_id_tgt].proto_id].veh_name, -1, -1);
-                        parse_says(2, get_adjective(Vehs[veh_id_tgt].faction_id), -1, -1);
+                        parse_says(0, VehPrototypes[Vehs[target_vehicle].proto_id].veh_name, -1, -1);
+                        parse_says(2, get_adjective(Vehs[target_vehicle].faction_id), -1, -1);
                         NetMsgPrimary.pop("BUSTYOURPLANET",
                                           is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx");
                     }
-                    kill(veh_id_tgt);
-                    if (veh_id > veh_id_tgt) {
+                    kill(target_vehicle);
+                    if (veh_id > target_vehicle) {
                         veh_id--;
                     }
                     break;
@@ -1656,10 +1657,10 @@ L_5a2dcd:
         if (++pop_loss >= Bases[base_id].population_size) {
             pop_loss = Bases[base_id].population_size - 1;
         }
-        for (veh_id_tgt = veh_at(Bases[base_id].x, Bases[base_id].y); veh_id_tgt >= 0;
-             veh_id_tgt = veh_down(veh_id_tgt)) {
-            const unsigned roll = rnd((veh_health(veh_id_tgt) + 1) / 2, NULL);
-            int damage = roll + veh_health(veh_id_tgt) / 2;
+        for (target_vehicle = veh_at(Bases[base_id].x, Bases[base_id].y); target_vehicle >= 0;
+             target_vehicle = veh_down(target_vehicle)) {
+            const unsigned roll = rnd((veh_health(target_vehicle) + 1) / 2, NULL);
+            int damage = roll + veh_health(target_vehicle) / 2;
             if (has_fac(0x11, base_id, 0)) {
                 damage /= 2;
             }
@@ -1669,7 +1670,7 @@ L_5a2dcd:
             if (Bases[base_id].state & 0x20000) {
                 damage /= 2;
             }
-            Vehs[veh_id_tgt].dmg_incurred += damage;
+            Vehs[target_vehicle].dmg_incurred += damage;
         }
         Bases[base_id].state |= 0x20000;
         if (pop_loss) {
@@ -1730,7 +1731,6 @@ L_5a2dcd:
     }
     {
         int reloc_base;
-        int captured_vehicle;
         int defense = ((action + 1) != 0)
             ? (has_fac(FAC_COVERT_OPS_CENTER, base_id, 0) ? 2 : 0) : 0;
         if ((int)rnd(morale_veh(veh_id, 1, 0)
@@ -1845,39 +1845,39 @@ L_5a2dcd:
                 }
                 popp(StringTemp, is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx", 0);
             }
-            for (captured_vehicle = GameDataStateStorage.fields_.vehicle_current_count_ - 1;
-                 captured_vehicle >= 0; captured_vehicle--) {
-                if (captured_vehicle < GameDataStateStorage.fields_.vehicle_current_count_
-                    && Vehs[captured_vehicle].faction_id == faction_tgt) {
-                    int dist = vector_dist(Vehs[captured_vehicle].x, Vehs[captured_vehicle].y,
+            for (target_vehicle = GameDataStateStorage.fields_.vehicle_current_count_ - 1;
+                 target_vehicle >= 0; target_vehicle--) {
+                if (target_vehicle < GameDataStateStorage.fields_.vehicle_current_count_
+                    && Vehs[target_vehicle].faction_id == faction_tgt) {
+                    int dist = vector_dist(Vehs[target_vehicle].x, Vehs[target_vehicle].y,
                         Bases[base_id].x, Bases[base_id].y);
                     if (dist <= 1
-                        && (!dist || base_who(Vehs[captured_vehicle].x, Vehs[captured_vehicle].y) < 0)) {
-                        PlayersData[faction_tgt].proto_id_active[Vehs[captured_vehicle].proto_id]--;
-                        if (Vehs[captured_vehicle].proto_id > 0x40) {
+                        && (!dist || base_who(Vehs[target_vehicle].x, Vehs[target_vehicle].y) < 0)) {
+                        PlayersData[faction_tgt].proto_id_active[Vehs[target_vehicle].proto_id]--;
+                        if (Vehs[target_vehicle].proto_id > 0x40) {
                             int new_proto = propose_proto(faction,
-                                VehPrototypes[Vehs[captured_vehicle].proto_id].chassis_id,
-                                VehPrototypes[Vehs[captured_vehicle].proto_id].weapon_id,
-                                VehPrototypes[Vehs[captured_vehicle].proto_id].armor_id,
-                                VehPrototypes[Vehs[captured_vehicle].proto_id].ability_flags,
-                                VehPrototypes[Vehs[captured_vehicle].proto_id].reactor_id, -2,
-                                VehPrototypes[Vehs[captured_vehicle].proto_id].veh_name);
+                                VehPrototypes[Vehs[target_vehicle].proto_id].chassis_id,
+                                VehPrototypes[Vehs[target_vehicle].proto_id].weapon_id,
+                                VehPrototypes[Vehs[target_vehicle].proto_id].armor_id,
+                                VehPrototypes[Vehs[target_vehicle].proto_id].ability_flags,
+                                VehPrototypes[Vehs[target_vehicle].proto_id].reactor_id, -2,
+                                VehPrototypes[Vehs[target_vehicle].proto_id].veh_name);
                             if (new_proto >= 0) {
-                                Vehs[captured_vehicle].proto_id = (int16_t)new_proto;
+                                Vehs[target_vehicle].proto_id = (int16_t)new_proto;
                             }
                         }
-                        PlayersData[faction].proto_id_active[Vehs[captured_vehicle].proto_id]++;
-                        Vehs[captured_vehicle].faction_id = (uint8_t)faction;
-                        Vehs[captured_vehicle].home_base_id = (int16_t)base_id;
-                        Vehs[captured_vehicle].moves_expended = 0;
-                        if (Chassis[VehPrototypes[Vehs[captured_vehicle].proto_id].chassis_id].range) {
-                            Vehs[captured_vehicle].terraforming_turns = 0;
+                        PlayersData[faction].proto_id_active[Vehs[target_vehicle].proto_id]++;
+                        Vehs[target_vehicle].faction_id = (uint8_t)faction;
+                        Vehs[target_vehicle].home_base_id = (int16_t)base_id;
+                        Vehs[target_vehicle].moves_expended = 0;
+                        if (Chassis[VehPrototypes[Vehs[target_vehicle].proto_id].chassis_id].range) {
+                            Vehs[target_vehicle].terraforming_turns = 0;
                         }
-                        if (Vehs[captured_vehicle].order != ORDER_HOLD) {
-                            Vehs[captured_vehicle].order = ORDER_NONE;
+                        if (Vehs[target_vehicle].order != ORDER_HOLD) {
+                            Vehs[target_vehicle].order = ORDER_NONE;
                         }
-                        owner_set(Vehs[captured_vehicle].x, Vehs[captured_vehicle].y, faction);
-                        Vehs[captured_vehicle].visibility |= (uint8_t)(1 << faction_tgt);
+                        owner_set(Vehs[target_vehicle].x, Vehs[target_vehicle].y, faction);
+                        Vehs[target_vehicle].visibility |= (uint8_t)(1 << faction_tgt);
                     }
                 }
             }
