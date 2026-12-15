@@ -1574,7 +1574,7 @@ int __cdecl action_airdrop(int veh_id, int x, int y, int mode) {
     if (cursor_dist(Vehs[veh_id].x, Vehs[veh_id].y, x, y) > drop_range(faction_id)) {
         if (NetDaemonNet.action_mode_ & 1 && faction_id == ConsoleGlobal.faction_id_) {
             parse_num(0, Rules.max_airdrop_sans_orb_insert);
-            if (Players[faction_id].rule_flags & 0x80) {
+            if (Players[faction_id].rule_flags & 0x80u) {
 // RECOVERY_LITERAL: v1 0x00687E38 0x00687E47 $SG62190 0x004CC360
 // RECOVERY_LITERAL: v1 0x00687E48 0x00687E52 $SG62191 0x004CC360
                 NetMsgPrimary.pop("DROPRANGE", "al_drop_sm.pcx");
@@ -1588,7 +1588,7 @@ int __cdecl action_airdrop(int veh_id, int x, int y, int mode) {
     }
     if ((map_loc(x, y)->climate & ~0x1F) < ALT_BIT_SHORE_LINE) {
         if (NetDaemonNet.action_mode_ & 1 && faction_id == ConsoleGlobal.faction_id_) {
-            if (Players[faction_id].rule_flags & 0x80) {
+            if (Players[faction_id].rule_flags & 0x80u) {
 // RECOVERY_LITERAL: v1 0x00687E70 0x00687E7F $SG62197 0x004CC360
 // RECOVERY_LITERAL: v1 0x00687E80 0x00687E88 $SG62198 0x004CC360
                 NetMsgPrimary.pop("DROPSEA", "al_drop_sm.pcx");
@@ -1604,7 +1604,7 @@ int __cdecl action_airdrop(int veh_id, int x, int y, int mode) {
     if (owner >= 0 && owner != faction_id
         && !(PlayersData[faction_id].diplo_treaties[owner] & DTREATY_PACT)) {
         if (NetDaemonNet.action_mode_ & 1 && faction_id == ConsoleGlobal.faction_id_) {
-            if (Players[faction_id].rule_flags & 0x80) {
+            if (Players[faction_id].rule_flags & 0x80u) {
 // RECOVERY_LITERAL: v1 0x00687EA0 0x00687EAF $SG62205 0x004CC360
 // RECOVERY_LITERAL: v1 0x00687EB0 0x00687EB9 $SG62206 0x004CC360
                 NetMsgPrimary.pop("DROPUNIT", "al_drop_sm.pcx");
@@ -1618,7 +1618,7 @@ int __cdecl action_airdrop(int veh_id, int x, int y, int mode) {
     }
     if (!(Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating) && zoc_move(x, y, faction_id)) {
         if (NetDaemonNet.action_mode_ & 1 && faction_id == ConsoleGlobal.faction_id_) {
-            if (Players[faction_id].rule_flags & 0x80) {
+            if (Players[faction_id].rule_flags & 0x80u) {
 // RECOVERY_LITERAL: v1 0x00687ED8 0x00687EE7 $SG62212 0x004CC360
 // RECOVERY_LITERAL: v1 0x00687EE8 0x00687EF3 $SG62213 0x004CC360
                 NetMsgPrimary.pop("NONCOMDROP", "al_drop_sm.pcx");
@@ -1635,7 +1635,7 @@ int __cdecl action_airdrop(int veh_id, int x, int y, int mode) {
         && !(PlayersData[faction_id].diplo_treaties[owner] & DTREATY_PACT)) {
         if (!get_proto_offense_rating(Vehs[veh_id].proto_id)) {
             if (NetDaemonNet.action_mode_ & 1 && faction_id == ConsoleGlobal.faction_id_) {
-                if (Players[faction_id].rule_flags & 0x80) {
+                if (Players[faction_id].rule_flags & 0x80u) {
 // RECOVERY_LITERAL: v1 0x00687F10 0x00687F1F $SG62220 0x004CC360
 // RECOVERY_LITERAL: v1 0x00687F20 0x00687F2B $SG62221 0x004CC360
                     NetMsgPrimary.pop("NONCOMDROP", "al_drop_sm.pcx");
@@ -1666,7 +1666,7 @@ int __cdecl action_airdrop(int veh_id, int x, int y, int mode) {
                         || stack_check(veh_at(x_radius, y_radius), 2, PLAN_AIR_SUPERIORITY, -1, -1))) {
                     if (NetDaemonNet.action_mode_ & 1 && faction_id == ConsoleGlobal.faction_id_) {
                         parse_says(0, Bases[mode].name_string, -1, -1);
-                        if (Players[faction_id].rule_flags & 0x80) {
+                        if (Players[faction_id].rule_flags & 0x80u) {
 // RECOVERY_LITERAL: v1 0x00687F48 0x00687F55 $SG62237 0x004CC360
 // RECOVERY_LITERAL: v1 0x00687F58 0x00687F64 $SG62238 0x004CC360
                             NetMsgPrimary.pop("AIRDEFENSES", "alair_sm.pcx");
@@ -1739,7 +1739,7 @@ int __cdecl action_airdrop(int veh_id, int x, int y, int mode) {
             int base_id = base_find(x, y, -1, -1, -1, 1);
             parse_says(0, Bases[base_id].name_string, -1, -1);
             parse_says(1, get_noun(faction_id), -1, -1);
-            if (Players[faction_id].rule_flags & 0x80) {
+            if (Players[faction_id].rule_flags & 0x80u) {
                 popp(ScriptPopupFile, drop_range(faction_id) > Rules.max_airdrop_sans_orb_insert
 // RECOVERY_LITERAL: v1 0x00687F8C 0x00687F9B $SG62278 0x004CC360
 // RECOVERY_LITERAL: v1 0x00687F9C 0x00687FA8 $SG62279 0x004CC360

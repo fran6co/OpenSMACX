@@ -324,10 +324,10 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
     int flag20_known;
     int tech_id;
     int action;
-    int home_base_id;
     int morale;
     int ability;
-    int bonus_index;
+    int territory;
+    int production_cost;
     if (is_ocean(Vehs[veh_id].x, Vehs[veh_id].y)
         && (base_id >= 0 ? !is_ocean(Bases[base_id].x, Bases[base_id].y)
                          : !is_ocean(Vehs[veh_id_tgt].x, Vehs[veh_id_tgt].y))
@@ -613,6 +613,8 @@ L_59fb64:
         }
     }
 
+    int bonus_index;
+    int home_base_id;
     int sabotage_id;
     char prod_name[256];
     int diff_modifier;
@@ -711,7 +713,6 @@ L_59fb64:
     sabotage_id = 0;
     prod_name[0] = '\0';
     {
-        int production_cost;
         if (Bases[base_id].queue_production_id[0] >= 0) {
             // Both strcat sources are named (sk r42): the image's argument takes the dying
             // index register without moving the scratch cursor (0x5A054E `lea eax`), so it is
@@ -1039,7 +1040,7 @@ L_59fb64:
                     && !at_climax(faction)
                     && (has_treaty(faction, faction_tgt, DTREATY_UNK_1000000))
                     && has_treaty(faction, faction_tgt, DTREATY_TREATY | DTREATY_TRUCE)) {
-                    int territory = whose_territory(faction, Vehs[veh_id_tgt].x, Vehs[veh_id_tgt].y, nullptr, 0);
+                    territory = whose_territory(faction, Vehs[veh_id_tgt].x, Vehs[veh_id_tgt].y, nullptr, 0);
                     if (territory != faction) {
                         return 0;
                     }
@@ -1052,7 +1053,7 @@ L_59fb64:
                     score /= 2;
                 }
                 Map *tile = map_loc(Vehs[veh_id_tgt].x, Vehs[veh_id_tgt].y);
-                if ((map_loc(Vehs[veh_id_tgt].x, Vehs[veh_id_tgt].y)->val3 & ~0x3F) > TERRAIN_BIT_ROLLING
+                if ((map_loc(Vehs[veh_id_tgt].x, Vehs[veh_id_tgt].y)->val3 & ~0x3F) >= TERRAIN_BIT_ROCKY
                     || ((tile->bit & BIT_FUNGUS) && (tile->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF)
                     || (tile->bit & BIT_BUNKER)) {
                     score /= 2;

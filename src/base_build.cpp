@@ -2505,7 +2505,7 @@ L_4fd8f6:;
     case FAC_THERMOCLINE_TRANSDUCER: {
         score = l_60 - l_98 - l_58 + 4;
         if (fac_id != FAC_RECYCLING_TANKS) {
-            score -= (Players[l_8].rule_flags >> 7) & 2;
+            score -= (Players[l_8].rule_flags & RFLAG_AQUATIC) ? 2 : 0;
         }
         if (l_c == 7) {
             score--;

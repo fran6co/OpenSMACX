@@ -196,7 +196,7 @@ void __cdecl crash_landing(int faction_id) {
     crash_landing_budget_probe(4);
 
     clear();
-    const int fungus = (Players[ConsoleGlobal.faction_id_].rule_flags >> 7) & 1;
+    const int fungus = (Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_ALIEN) != 0;
     says(Players[ConsoleGlobal.faction_id_].filename);
     CharUpperA(StringTemp);
 

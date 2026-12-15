@@ -335,7 +335,7 @@ struct Player {
     int rule_sharetech;
     int rule_commerce;
     // RECOVERY_MEMBER: v1 Player rule_flags 0x508 0x0052BF60
-    uint32_t rule_flags;
+    int rule_flags;
     int faction_bonus_count;
     int faction_bonus_id[8];
     int faction_bonus_val1[8];
