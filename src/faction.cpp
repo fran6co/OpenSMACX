@@ -7975,10 +7975,7 @@ int communicate_wronged_id;
 int communicate_bribe_half;
 int communicate_bribe_weasel;
 int communicate_bribe_multiplier;
-// WORKAROUND(decl): The opening and closing ideology checks share
-// this temporary with the intervening bribe response. Separate locals
-// change the SOCIAL model lookup at 0x555491.
-int dialogue_value;
+int pending_social_model;
 int communicate_tech_price;
 int communicate_tech_result;
 // WORKAROUND(decl): The image uses [ebp-0x1c] for both the loan
@@ -8041,8 +8038,8 @@ if (communicate_stack_44) {
     for (int i = 0; i < 1; ++i) {
         if (Players[faction_id_with].soc_ideology_category[i] >= 0) {
             if (Players[faction_id_with].soc_ideology_model[i]) {
-                dialogue_value = PlayersData[faction_id].soc_category_pending.models_[Players[faction_id_with].soc_ideology_category[i]];
-                if (dialogue_value && dialogue_value != Players[faction_id_with].soc_ideology_model[i]) {
+                pending_social_model = PlayersData[faction_id].soc_category_pending.models_[Players[faction_id_with].soc_ideology_category[i]];
+                if (pending_social_model && pending_social_model != Players[faction_id_with].soc_ideology_model[i]) {
                     cause_friction(faction_id_with, faction_id, 3);
                 }
             }
@@ -8486,30 +8483,11 @@ if (DiploScratchF7D4 &&
         net_treaty_on(faction_id, faction_id_with, 0x1000000, 0);
         net_treaty_off(faction_id, faction_id_with, 0x800000, 0);
         net_double_cross(faction_id, DiploScratchF7D4, faction_id_with, 1);
-        // WORKAROUND(inline): spend the rest of the /Ob2 budget, so the image's
-        // first out-of-line calls (net_treaty_on, diplo_unlock at 0x5524D8)
-        // follow; nine probes all expand (eight leave both inline; fourteen
-        // emit five probe calls). Six eight-test probes leave this
-        // net_treaty_on expanded and a seventh is itself refused; five plus
-        // two four-test probes refuse it with no probe call, which gives the
-        // image's call multiset (net_treaty_on 23, treaty_on 7). After the
-        // lock-mask header batch (cheaper member paths) five plus two leave it
-        // expanded; four+4, six+1 and seven+0 refuse it (five+3 does not).
-        // The natural spend before this point is still unknown. Four plus two
-        // since the DEMANDATTACK clamp became range(), the METALIEN/PACT/
-        // ALIENHATRED literal choices per-arm calls, the bribe multiplier a
-        // store and a test, and the tech-price cases 9 and 10 separate (r15).
-        // r49d: five plus one since the closing net_set_agenda/net_set_treaty
-        // flags became `&&` values (the scratch if-assignments spent more).
-        // w3 r120: five plus none since the menu blocks became an else-if
-        // chain and BOTHFRIEND two arms (four plus two also matches).
-        // r105 nm: four since the patience limit and the F7D4 contact test are
-        // get_patience / auto_contact calls again (both expand, as the Mac twin
-        // calls them at 218614 and 219418).
-        // cm r11: three since the three early frictions are cause_friction calls again
-        // (each expands; range stays out of line inside them, as in the image), not a
-        // hand copy through a range pointer; the Mac twin calls cause_friction at 217e98, 217ed4 and 218214.
-        communicate_budget_probe(0); communicate_budget_probe(0); communicate_budget_probe(0);
+        // WORKAROUND(inline): VC6 stops inlining at the following treaty
+        // call (0x5524D8). The original inline budget is still unknown.
+        communicate_budget_probe(0);
+        communicate_budget_probe(0);
+        communicate_budget_probe4(0);
         net_treaty_on(faction_id, DiploScratchF7D4, 0x8000008, 0);
         diplo_unlock();
         DiploScratchFA8C = DiploScratchF7D4;
@@ -8781,22 +8759,29 @@ communicate_news_found:
         parse_says(0, get_title(communicate_news_faction), -1, -1);
         parse_says(1, get_name(communicate_news_faction), -1, -1);
         parse_says(2, get_adjective(communicate_news_faction), -1, -1);
-        communicate_stack_c = (GameDataStateStorage.fields_.turn_current_num_ / 25 + 1) * 10;
-        parse_num(0, communicate_stack_c);
+        const int news_cost = (GameDataStateStorage.fields_.turn_current_num_ / 25 + 1) * 10;
+        parse_num(0, news_cost);
+        // The Mac build has two payment paths (0x21A958 and 0x21A9D8).
+        // VC6 merges their common tail after making its inline decisions.
         if (Players[communicate_news_faction].rule_flags & 0x80) {
-            if (!X_pops("ANYALIENNEWS", 0x100000,
-                        FactionDiplomacyPortraits[faction_id_with], pop_wait)) {
-                goto communicate_menu_continuation;
+            if (X_pops("ANYALIENNEWS", 0x100000,
+                       FactionDiplomacyPortraits[faction_id_with], pop_wait)) {
+                net_set_treaty(faction_id_with, communicate_news_faction, 0x10000000, 1, 0);
+                net_treaty_on(faction_id_with, communicate_news_faction, 8, 0);
+                net_energy(faction_id_with, -news_cost, faction_id, news_cost, 1);
+                communicate_stack_14 = 1;
+                cause_friction(faction_id_with, faction_id, -2);
             }
-        } else if (!X_pops("ANYNEWS", 0x100000,
-                           FactionDiplomacyPortraits[faction_id_with], pop_wait)) {
-            goto communicate_menu_continuation;
+        } else {
+            if (X_pops("ANYNEWS", 0x100000,
+                       FactionDiplomacyPortraits[faction_id_with], pop_wait)) {
+                net_set_treaty(faction_id_with, communicate_news_faction, 0x10000000, 1, 0);
+                net_treaty_on(faction_id_with, communicate_news_faction, 8, 0);
+                net_energy(faction_id_with, -news_cost, faction_id, news_cost, 1);
+                communicate_stack_14 = 1;
+                cause_friction(faction_id_with, faction_id, -2);
+            }
         }
-        net_set_treaty(faction_id_with, communicate_news_faction, 0x10000000, 1, 0);
-        net_treaty_on(faction_id_with, communicate_news_faction, 8, 0);
-        net_energy(faction_id_with, -communicate_stack_c, faction_id, communicate_stack_c, 1);
-        communicate_stack_14 = 1;
-        cause_friction(faction_id_with, faction_id, -2);
     }
 }
 }
@@ -8972,19 +8957,19 @@ if (DiploScratchFA88 > 0 &&
         parse_says(9, get_noun_phrase(faction_id_with, 9), -1, -1);
         break;
     }
-    dialogue_value = X_pops(StringTemp, 0x100000,
-                                      FactionDiplomacyPortraits[faction_id_with], pop_wait);
+    int bribe_result = X_pops(StringTemp, 0x100000,
+                              FactionDiplomacyPortraits[faction_id_with], pop_wait);
     // Mac witness (communicate__Fiii +0x3734..0x39d0): the pop-up result is
     // the bribe state; each refusal clears it and the pay/refuse split
     // follows one test of it, with the half-pay store inside the pay arm.
-    if (dialogue_value == 2) {
+    if (bribe_result == 2) {
         if (communicate_stack_c == 6) {
             if (random(0, 2) &&
                 (DiploScratchFA60 || (DiploScratchFA64 && DiploScratchFA90) ||
                  DiploScratchFA50 || DiploScratchFAA0)) {
                 X_pops("HALFBRIBE", 0x100000,
                        FactionDiplomacyPortraits[faction_id_with], pop_wait);
-                dialogue_value = 0;
+                bribe_result = 0;
             }
         } else {
             communicate_bribe_weasel = 0;
@@ -8994,28 +8979,28 @@ if (DiploScratchFA88 > 0 &&
                 communicate_bribe_weasel =
                     has_treaty(faction_id_with, faction_id, 0x400) ? 1 : random(0, 3);
                 if (!random(0, 2)) {
-                    dialogue_value = 0;
+                    bribe_result = 0;
                 }
             }
-            if (dialogue_value && DiploScratchFA60
+            if (bribe_result && DiploScratchFA60
                 && (communicate_bribe_weasel || !random(0, 2))) {
                 parse_says(6, get_insult_leader(faction_id_with), -1, -1);
                 if (!X_pops("WEASELOUT", 0x100000,
                            FactionDiplomacyPortraits[faction_id_with], pop_wait)) {
-                    dialogue_value = 0;
+                    bribe_result = 0;
                 } else {
-                    dialogue_value = 1;
+                    bribe_result = 1;
                 }
             }
-            if (dialogue_value == 2) {
+            if (bribe_result == 2) {
                 parse_num(2, communicate_bribe_half);
                 X_pops("WEASELEDOUT", 0x100000,
                        FactionDiplomacyPortraits[faction_id_with], pop_wait);
             }
         }
     }
-    if (dialogue_value) {
-        if (dialogue_value == 2) {
+    if (bribe_result) {
+        if (bribe_result == 2) {
             DiploScratchFA88 = communicate_bribe_half;
         }
         communicate_stack_20 = 1;
@@ -10392,12 +10377,12 @@ for (communicate_stack_c = 0; communicate_stack_c < 1; communicate_stack_c++) {
         says("SOCIAL");
         say_num(Players[faction_id_with].soc_ideology_category[communicate_stack_c]);
         says("CAT");
-        dialogue_value = PlayersData[faction_id].soc_category_pending.models_[
+        pending_social_model = PlayersData[faction_id].soc_category_pending.models_[
             Players[faction_id_with].soc_ideology_category[communicate_stack_c]];
-        if (dialogue_value == Players[faction_id_with].soc_ideology_model[communicate_stack_c]) {
+        if (pending_social_model == Players[faction_id_with].soc_ideology_model[communicate_stack_c]) {
             goto communicate_social_good;
         }
-        if (dialogue_value) {
+        if (pending_social_model) {
             DiploScratchF7B4 = 1;
             if (!DiploScratchFA98 &&
                 (!has_treaty(faction_id_with, faction_id, 1) ||
