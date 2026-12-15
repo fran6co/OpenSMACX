@@ -7927,7 +7927,7 @@ int communicate_special_war_selected_base_id;
 char *communicate_patience_ptr;
 
 int communicate_pair_treaties;
-int communicate_plea_reserves;
+int energy_amount;
 char communicate_demand_suffix[24];
 int communicate_demand_variant;
 int communicate_demand_friction;
@@ -8211,16 +8211,17 @@ if (contact_state.flags & 0x40) {
 if (!DiploScratchF7E8 || !wants_to_speak(faction_id, faction_id_with)) {
     goto communicate_tech_greeting_done;
 }
+const PlayerData &peer = PlayersData[faction_id_with];
 if (PlayersData[DiploScratchF7E8].mil_strength_1 >=
-        PlayersData[faction_id_with].mil_strength_1 * 2 &&
-    (communicate_plea_reserves = PlayersData[faction_id_with].energy_reserves) >= 10) {
+        peer.mil_strength_1 * 2 &&
+    (energy_amount = peer.energy_reserves) >= 10) {
 // WORKAROUND(decl): Spelling out the signed half keeps the debit in
 // [ebp-0x2c] at 0x551295. The original uses cdq/sub here instead.
-const int sign = communicate_plea_reserves >> 31;
-payment = communicate_round_down_multiple((communicate_plea_reserves - sign) >> 1, 25);
+const int sign = energy_amount >> 31;
+payment = communicate_round_down_multiple((energy_amount - sign) >> 1, 25);
 if (payment < 25) {
-    payment = communicate_plea_reserves;
-    if (communicate_plea_reserves >= 25) {
+    payment = energy_amount;
+    if (energy_amount >= 25) {
         payment = 25;
     }
 }
@@ -8255,8 +8256,7 @@ if (DiploScratchF800 >= 0) {
     net_tech(faction_id, DiploScratchF800, faction_id_with, 0);
     DiploScratchF800 = -1;
 }
-communicate_stack_c = payment;
-net_energy(faction_id_with, -communicate_stack_c, faction_id, communicate_stack_c, 1);
+net_energy(faction_id_with, -payment, faction_id, payment, 1);
 communicate_stack_14 = 1;
 diplo_unlock();
 DiploScratchFA8C = DiploScratchF7E8;
@@ -8743,8 +8743,8 @@ communicate_news_found:
         parse_says(0, get_title(communicate_news_faction), -1, -1);
         parse_says(1, get_name(communicate_news_faction), -1, -1);
         parse_says(2, get_adjective(communicate_news_faction), -1, -1);
-        const int news_cost = (GameDataStateStorage.fields_.turn_current_num_ / 25 + 1) * 10;
-        parse_num(0, news_cost);
+        energy_amount = (GameDataStateStorage.fields_.turn_current_num_ / 25 + 1) * 10;
+        parse_num(0, energy_amount);
         // The Mac build has two payment paths (0x21A958 and 0x21A9D8).
         // VC6 merges their common tail after making its inline decisions.
         if (Players[communicate_news_faction].rule_flags & 0x80) {
@@ -8752,7 +8752,7 @@ communicate_news_found:
                        FactionDiplomacyPortraits[faction_id_with], pop_wait)) {
                 net_set_treaty(faction_id_with, communicate_news_faction, 0x10000000, 1, 0);
                 net_treaty_on(faction_id_with, communicate_news_faction, 8, 0);
-                net_energy(faction_id_with, -news_cost, faction_id, news_cost, 1);
+                net_energy(faction_id_with, -energy_amount, faction_id, energy_amount, 1);
                 communicate_stack_14 = 1;
                 cause_friction(faction_id_with, faction_id, -2);
             }
@@ -8761,7 +8761,7 @@ communicate_news_found:
                        FactionDiplomacyPortraits[faction_id_with], pop_wait)) {
                 net_set_treaty(faction_id_with, communicate_news_faction, 0x10000000, 1, 0);
                 net_treaty_on(faction_id_with, communicate_news_faction, 8, 0);
-                net_energy(faction_id_with, -news_cost, faction_id, news_cost, 1);
+                net_energy(faction_id_with, -energy_amount, faction_id, energy_amount, 1);
                 communicate_stack_14 = 1;
                 cause_friction(faction_id_with, faction_id, -2);
             }
@@ -9926,22 +9926,22 @@ communicate_late_truce_tech_complete:
              PlayersData[faction_id].diplo_combat_recent[faction_id_with]) / 4 + 1;
         communicate_gift_kind = PlayersData[faction_id_with].diplo_combat_total[faction_id] +
             PlayersData[faction_id_with].diplo_combat_recent[faction_id] + 1;
-        for (communicate_stack_c = 0; communicate_stack_c < 128; communicate_stack_c++) {
-            if (!PlayersData[faction_id_with].region_total_bases[communicate_stack_c]) {
+        for (communicate_report_region = 0; communicate_report_region < 128; communicate_report_region++) {
+            if (!PlayersData[faction_id_with].region_total_bases[communicate_report_region]) {
                 communicate_stack_14 +=
-                    PlayersData[faction_id].region_force_rating[communicate_stack_c] / 2;
+                    PlayersData[faction_id].region_force_rating[communicate_report_region] / 2;
             } else {
                 communicate_gift_kind +=
-                    PlayersData[faction_id_with].region_force_rating[communicate_stack_c] +
-                    PlayersData[faction_id_with].region_total_combat_vehs[communicate_stack_c];
+                    PlayersData[faction_id_with].region_force_rating[communicate_report_region] +
+                    PlayersData[faction_id_with].region_total_combat_vehs[communicate_report_region];
                 communicate_stack_14 +=
-                    PlayersData[faction_id].region_force_rating[communicate_stack_c];
+                    PlayersData[faction_id].region_force_rating[communicate_report_region];
                 for (communicate_truce_other = 1; communicate_truce_other < 8;
                      communicate_truce_other++) {
                     if (has_treaty(communicate_truce_other, faction_id_with, 1) ||
                         !has_treaty(communicate_truce_other, faction_id, 0x10)) {
                         communicate_gift_kind +=
-                            PlayersData[communicate_truce_other].region_force_rating[communicate_stack_c];
+                            PlayersData[communicate_truce_other].region_force_rating[communicate_report_region];
                     }
                 }
             }
@@ -10357,10 +10357,9 @@ for (communicate_stack_c = 0; communicate_stack_c < 1; communicate_stack_c++) {
         says("SOCIAL");
         say_num(Players[faction_id_with].soc_ideology_category[communicate_stack_c]);
         says("CAT");
-        const int desired_model = Players[faction_id_with].soc_ideology_model[communicate_stack_c];
         pending_social_model = PlayersData[faction_id].soc_category_pending.models_[
             Players[faction_id_with].soc_ideology_category[communicate_stack_c]];
-        if (pending_social_model == desired_model) {
+        if (pending_social_model == Players[faction_id_with].soc_ideology_model[communicate_stack_c]) {
             goto communicate_social_good;
         }
         if (pending_social_model) {
