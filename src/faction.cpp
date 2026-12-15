@@ -7864,15 +7864,12 @@ int communicate_round_down_multiple(int value, int step);
 // RECOVERY_BINDING: v1 {"evidence": ["original:0x0054FFD0-0x00558980;0x0065FF4F-0x0065FF64", "source:src/unrecovered/0054ffd0.cpp:retained-seed", "task:base-colony-economy-coverage-wave:diplomacy-communicate-link-continuity-20261003", "Retired seed src/unrecovered/0054ffd0.cpp retains its complete original identity, hot/cold spans and historical findings in this owner", "SocialEffect.values_ is the genuine eleven-word indexed owner; original out-of-domain selector effects remain unresolved", "recovery/tests/test_communicate_owner.py: actual-source bounded behavior and mutation controls", "recovery/tasks/owner-coverage-wave-oct6.json"], "reason": "Recover the complete diplomacy conversation, topic and action paths through real faction, Base, social-effect array and UI owners, preserving original unchecked selectors, arithmetic, error and uninitialized-state behavior. Prior unfinished decision retained as history: Explicitly unfinished owner body for link continuity while complete communicate hot/cold behavior remains under recovery. The seed and original mapping are retained; this empty body does not implement diplomacy, reproduce its bytes or satisfy the pending dependency."}
 // TRIED: the seven-way relationship-topic greeting text build (war/ vendetta/truce/treaty/pact, chosen via has_treaty bits and distance, each with its own get_adjective_leader/ get_noun_phrase string chain and jump-table case 0-6) was collapsed to one generic diplomacy_caption() + say_num(0) call. The diplomacy_menu() result loop and its 8-way action dispatch (cases 0/1-2/3/4/5/6/7) were read from the raw disassembly (no Ghidra hypothesis was reliable there either) and reproduced with real callee names/order; the patience/ loop-exit condition nesting is approximated, not exact.
 void __cdecl communicate(int faction_id, int faction_id_with, int mode) {
-int smallest_population;
-int most_wrongs;
 int greeting_variant;
-int response_variant;
-int pact_index;
-int owed_favor;
 int truce_demand;
-int best_tech_value;
-int selected_tech;
+// The response, ideology index, favor decision and technology selection
+// occupy the same word on separate dialogue paths.
+int choice;
+int best_value;
 int communicate_territory_base_id;
 // Both ransom base scans count on communicate_territory_base_id: the image
 // keeps its dead stores (0 before the guard at 0x553525/0x5561CF, the exit value
@@ -8166,8 +8163,9 @@ if (contact_flags & 0x40) {
                 says("TECH");
                 parse_say(4, Technology[DiploScratchF800].name, -1, -1);
             }
-            if (X_pops(StringTemp, 0x100000,
-                FactionDiplomacyPortraits[faction_id_with], pop_wait)) {
+            const int accepted = X_pops(StringTemp, 0x100000,
+                FactionDiplomacyPortraits[faction_id_with], pop_wait);
+            if (accepted) {
                 diplo_lock(0);
                 pact_of_brotherhood(faction_id, faction_id_with);
                 net_treaty_off(faction_id, faction_id_with, 0x60, 0);
@@ -8211,8 +8209,9 @@ if (contact_flags & 0x40) {
                 parse_says(8, get_adjective_insult_faction(DiploScratchF7E8), -1, -1);
                 parse_says(9, get_phrase(DiploScratchF7E8, 5), -1, -1);
             }
-            if (X_pops(StringTemp, 0x100000,
-                FactionDiplomacyPortraits[faction_id_with], pop_wait)) {
+            const int accepted = X_pops(StringTemp, 0x100000,
+                FactionDiplomacyPortraits[faction_id_with], pop_wait);
+            if (accepted) {
                 diplo_lock(0);
                 pact_of_brotherhood(faction_id, faction_id_with);
                 net_treaty_off(faction_id, faction_id_with, 0x60, 0);
@@ -8525,16 +8524,16 @@ else if (DiploScratchFA38 && !has_treaty(faction_id, faction_id_with, 0x31) &&
     parse_says(3, get_name(DiploScratchFA38), -1, -1);
     parse_says(4, get_noun(DiploScratchFA38), -1, -1);
     parse_says(5, get_noun_phrase(DiploScratchFA38, 9), -1, -1);
-    selected_tech = -1;
-    best_tech_value = 0;
+    choice = -1;
+    best_value = 0;
     for (tech_id = 0; tech_id < MaxTechnologyNum; tech_id++) {
         if (has_tech(tech_id, DiploScratchFA38) &&
             !has_tech(tech_id, faction_id) &&
             !has_tech(tech_id, faction_id_with)) {
             gift_value = tech_val(tech_id, faction_id, 1);
-            if (gift_value > best_tech_value) {
-                best_tech_value = gift_value;
-                selected_tech = tech_id;
+            if (gift_value > best_value) {
+                best_value = gift_value;
+                choice = tech_id;
             }
         }
     }
@@ -8565,8 +8564,8 @@ else if (DiploScratchFA38 && !has_treaty(faction_id, faction_id_with, 0x31) &&
         say_tech(DiploScratchFAA8, 1);
         parse_says(6, StringTemp, -1, -1);
     }
-    if (selected_tech >= 0) {
-        parse_say(8, Technology[selected_tech].name, -1, -1);
+    if (choice >= 0) {
+        parse_say(8, Technology[choice].name, -1, -1);
     }
     clear();
     if (Players[DiploScratchFA38].rule_flags & 0x80) {
@@ -8575,7 +8574,7 @@ else if (DiploScratchFA38 && !has_treaty(faction_id, faction_id_with, 0x31) &&
         says("METFRIEND");
     }
     say_num(communicate_gift_kind);
-    if (selected_tech >= 0) {
+    if (choice >= 0) {
         says("a");
     }
     if (!X_pops(StringTemp, 0x100000,
@@ -8687,14 +8686,14 @@ if (!has_treaty(faction_id_with, faction_id, 3) && !DiploScratchFA98 &&
     !communicate_stack_20 &&
     PlayersData[faction_id_with].mil_strength_1 > PlayersData[faction_id].mil_strength_1) {
     ransom_base = -1;
-    smallest_population = 999;
+    best_value = 999;
     for (communicate_territory_base_id = 0;
          communicate_territory_base_id < GameDataStateStorage.fields_.base_current_count_;
          communicate_territory_base_id++) {
         if (Bases[communicate_territory_base_id].faction_id_current == faction_id &&
             Bases[communicate_territory_base_id].faction_id_former == faction_id_with &&
-            Bases[communicate_territory_base_id].population_size < smallest_population) {
-            smallest_population = Bases[communicate_territory_base_id].population_size;
+            Bases[communicate_territory_base_id].population_size < best_value) {
+            best_value = Bases[communicate_territory_base_id].population_size;
             ransom_base = communicate_territory_base_id;
         }
     }
@@ -8984,25 +8983,25 @@ if (DiploScratchFAA8 >= 0 && DiploScratchFAA8 != 9999 && !communicate_stack_20 &
         }
         clear();
         says("DEMANDTECH");
-        response_variant = random(0, 3);
+        choice = random(0, 3);
         if (!DiploScratchFA60) {
             if (!DiploScratchFA68) {
                 mild_response = 1;
             }
-            response_variant = random(0, 3) + 9;
+            choice = random(0, 3) + 9;
             if (has_treaty(faction_id_with, faction_id, 0x20) && !force_demand) {
-                response_variant = 8;
+                choice = 8;
             }
         }
         if (great_satan(faction_id, 0) || force_demand) {
-            response_variant = 7;
+            choice = 7;
         }
         if (has_treaty(faction_id_with, faction_id, 0x10)) {
-            response_variant = (PlayersData[faction_id_with].diplo_combat_recent[faction_id] <=
+            choice = (PlayersData[faction_id_with].diplo_combat_recent[faction_id] <=
                                    PlayersData[faction_id].diplo_combat_recent[faction_id_with]) + 3;
         }
         if (has_treaty(faction_id_with, faction_id, 1)) {
-            response_variant = 5;
+            choice = 5;
         }
         if (has_treaty(faction_id_with, faction_id, 0x40) &&
             !has_treaty(faction_id_with, faction_id, 0x20)) {
@@ -9013,21 +9012,21 @@ if (DiploScratchFAA8 >= 0 && DiploScratchFAA8 != 9999 && !communicate_stack_20 &
                     clear();
                     say_tech(DiploScratchFA1C, 1);
                     parse_says(8, StringTemp, -1, -1);
-                    response_variant = 14;
+                    choice = 14;
                 }
                 if (DiploScratchFA28 >= 0) {
                     clear();
                     say_tech(DiploScratchFA28, 1);
                     parse_says(9, StringTemp, -1, -1);
-                    response_variant = 15;
+                    choice = 15;
                 }
             }
-            if (response_variant < 14) {
-                response_variant = (DiploScratchFA18 < 0) + 12;
+            if (choice < 14) {
+                choice = (DiploScratchFA18 < 0) + 12;
             }
         }
-        say_num(response_variant);
-        switch (response_variant) {
+        say_num(choice);
+        switch (choice) {
         case 0:
             parse_says(9, get_noun_phrase(faction_id, 8), -1, -1);
             break;
@@ -9045,7 +9044,7 @@ if (DiploScratchFAA8 >= 0 && DiploScratchFAA8 != 9999 && !communicate_stack_20 &
             parse_says(9, get_noun_phrase(faction_id_with, 9), -1, -1);
             break;
         }
-        if (response_variant >= 9 && response_variant < 12) {
+        if (choice >= 9 && choice < 12) {
             // Two statements: the image (0x554624) makes both inner calls before
             // pushing 25, and the Mac twin stores the quotient first (0x21BEE4).
             communicate_tech_price = tech_val(DiploScratchFAA8, faction_id, 1) *
@@ -9145,15 +9144,15 @@ if (DiploScratchFAA8 >= 0 && DiploScratchFAA8 != 9999 && !communicate_stack_20 &
     } else if (popup_result > 0) {
 communicate_tech_give:
         net_tech(faction_id_with, DiploScratchFAA8, faction_id, 1);
-        if (response_variant >= 15) {
+        if (choice >= 15) {
             net_tech(faction_id_with, DiploScratchFA28, faction_id, 1);
         }
-        if (response_variant >= 14) {
+        if (choice >= 14) {
             net_tech(faction_id_with, DiploScratchFA1C, faction_id, 1);
             goto communicate_give_extra_tech;
-        } else if (response_variant == 12) {
+        } else if (choice == 12) {
 communicate_give_extra_tech:
-            response_variant = 6;
+            choice = 6;
         } else if ((DiploScratchFA50 || DiploScratchFAA0) && DiploScratchFA60 &&
                    DiploScratchFA18 >= 0) {
             for (;;) {
@@ -9164,10 +9163,10 @@ communicate_give_extra_tech:
                 parse_says(2, get_name(faction_id), -1, -1);
                 parse_says(3, get_title(faction_id_with), -1, -1);
                 parse_says(4, get_name(faction_id_with), -1, -1);
-                response_variant = 6;
+                choice = 6;
                 clear();
                 says("DEMANDTECH");
-                say_num(response_variant);
+                say_num(choice);
                 popup_result = X_pops(StringTemp, 0x100000,
                     FactionDiplomacyPortraits[faction_id_with], pop_wait);
                 if (popup_result <= 1) {
@@ -9179,7 +9178,7 @@ communicate_give_extra_tech:
         if (popup_result) {
             DiploScratchFAA8 = DiploScratchFA18;
             DiploScratchFA18 = -1;
-            if (response_variant == 6) {
+            if (choice == 6) {
                 net_tech(faction_id_with, DiploScratchFAA8, faction_id, 1);
                 DiploScratchFAA8 = -1;
             }
@@ -9195,7 +9194,7 @@ communicate_give_extra_tech:
                 if (PlayersData[faction_id_with].diplo_patience[faction_id]) {
                     PlayersData[faction_id_with].diplo_patience[faction_id]--;
                 }
-                if (response_variant >= 9 && response_variant < 12) {
+                if (choice >= 9 && choice < 12) {
                     cause_friction(faction_id_with, faction_id,
                                    -(tech_val(DiploScratchFAA8, faction_id_with, 1) / 2));
                     if (!PlayersData[faction_id].diplo_favors[faction_id_with] ||
@@ -9204,7 +9203,7 @@ communicate_give_extra_tech:
                         PlayersData[faction_id].diplo_favors[faction_id_with]++;
                     }
                 }
-                if (response_variant >= 12 &&
+                if (choice >= 12 &&
                     PlayersData[faction_id].diplo_favors[faction_id_with]) {
                     PlayersData[faction_id].diplo_favors[faction_id_with]--;
                 }
@@ -9319,26 +9318,26 @@ if (!mode && !communicate_stack_20 &&
      has_agenda(faction_id_with, faction_id, 0x400)) &&
     has_agenda(faction_id_with, faction_id, 1) &&
     !has_agenda(faction_id, faction_id_with, 0x2000)) {
-    for (pact_index = 0; pact_index < 1; ++pact_index) {
-        if (Players[faction_id_with].soc_ideology_category[pact_index] >= 0 &&
-            Players[faction_id_with].soc_ideology_model[pact_index] &&
+    for (choice = 0; choice < 1; ++choice) {
+        if (Players[faction_id_with].soc_ideology_category[choice] >= 0 &&
+            Players[faction_id_with].soc_ideology_model[choice] &&
             PlayersData[faction_id].soc_category_pending.models_[
-                Players[faction_id_with].soc_ideology_category[pact_index]] &&
+                Players[faction_id_with].soc_ideology_category[choice]] &&
             PlayersData[faction_id].soc_category_pending.models_[
-                Players[faction_id_with].soc_ideology_category[pact_index]] !=
-                Players[faction_id_with].soc_ideology_model[pact_index]) {
+                Players[faction_id_with].soc_ideology_category[choice]] !=
+                Players[faction_id_with].soc_ideology_model[choice]) {
             goto communicate_social_break_pact;
         }
 }
 }
-owed_favor = 0;
+choice = 0;
 if (PlayersData[faction_id].diplo_favors[faction_id_with] &&
     PlayersData[faction_id].diplo_favors[faction_id_with] >
         PlayersData[faction_id].diplo_wrongs[faction_id_with] &&
     !has_treaty(faction_id_with, faction_id, 0x50) &&
     !has_agenda(faction_id_with, faction_id, 0x2008) &&
     !has_treaty(faction_id_with, faction_id, 0x40020)) {
-    owed_favor = 1;
+    choice = 1;
 }
 if (has_treaty(faction_id_with, faction_id, 1)) {
     if (communicate_stack_20) {
@@ -9370,16 +9369,16 @@ communicate_social_break_pact:
     parse_says(3, get_noun(faction_id_with), -1, -1);
     clear();
     says("SOCIAL");
-    say_num(Players[faction_id_with].soc_ideology_category[pact_index]);
+    say_num(Players[faction_id_with].soc_ideology_category[choice]);
     says("CAT");
     say_num(PlayersData[faction_id].soc_category_pending.models_[
-        Players[faction_id_with].soc_ideology_category[pact_index]]);
+        Players[faction_id_with].soc_ideology_category[choice]]);
     if (has_treaty(faction_id, faction_id_with, 1)) {
         says("PACT");
     } else {
         says("WAR");
     }
-    say_num(Players[faction_id_with].soc_ideology_model[pact_index]);
+    say_num(Players[faction_id_with].soc_ideology_model[choice]);
     X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[faction_id_with], pop_wait);
     if (has_treaty(faction_id, faction_id_with, 1)) {
         diplo_lock(0);
@@ -9395,7 +9394,7 @@ communicate_social_break_pact:
         GameDataStateStorage.fields_.turn_current_num_;
     goto communicate_final_cleanup;
 communicate_late_contact_rank_fallback:
-    if (owed_favor) {
+    if (choice) {
         DiploScratchFA60 = 0;
         PlayersData[faction_id].diplo_favors[faction_id_with]--;
         goto communicate_late_contact_rank_route_alt;
@@ -9423,7 +9422,7 @@ if (has_treaty(faction_id, faction_id_with, 1)) {
 communicate_late_contact_stack_done:
     DiploScratchFA60 = 0;
 } else if (DiploScratchFA60) {
-    if (owed_favor) {
+    if (choice) {
         DiploScratchFA60 = 0;
         PlayersData[faction_id].diplo_favors[faction_id_with]--;
     } else if (PlayersData[faction_id].ranking > PlayersData[faction_id_with].ranking &&
@@ -9692,15 +9691,15 @@ if (has_treaty(faction_id_with, faction_id, 0x00000010) == 0 ||
     goto communicate_special_war_ransom_finish; // native 0x005562D9
 }
 ransom_base = -1;
-smallest_population = 999;
+best_value = 999;
 for (communicate_territory_base_id = 0;
      communicate_territory_base_id < GameDataStateStorage.fields_.base_current_count_;
      communicate_territory_base_id++) {
     if (Bases[communicate_territory_base_id].faction_id_current == faction_id_with &&
         Bases[communicate_territory_base_id].faction_id_former == faction_id &&
         Bases[communicate_territory_base_id].population_size <
-            smallest_population) {
-        smallest_population =
+            best_value) {
+        best_value =
             Bases[communicate_territory_base_id].population_size;
         ransom_base = communicate_territory_base_id;
     }
@@ -10197,13 +10196,13 @@ if (!communicate_stack_34) {
 } else if (!has_treaty(faction_id_with, faction_id, 0x60) ||
            (!mode && DiploScratchFA78 < 5)) {
     communicate_wronged_id = -1;
-    most_wrongs = 0;
+    best_value = 0;
     for (other_faction = 1; other_faction < 8; other_faction++) {
         if (other_faction != faction_id && other_faction != faction_id_with &&
             !has_treaty(faction_id, other_faction, 0x10) &&
-            PlayersData[faction_id].diplo_wrongs[other_faction] > most_wrongs) {
+            PlayersData[faction_id].diplo_wrongs[other_faction] > best_value) {
             communicate_wronged_id = other_faction;
-            most_wrongs = PlayersData[faction_id].diplo_wrongs[other_faction];
+            best_value = PlayersData[faction_id].diplo_wrongs[other_faction];
         }
     }
     if (communicate_wronged_id >= 0) {
@@ -10471,8 +10470,8 @@ if (has_treaty(faction_id, faction_id_with, 1) != 0 &&
         (GameDataStateStorage.fields_.game_rules_ & 0x06000000) == 0 &&
         PlayersData[faction_id].tech_accumulated >=
             tech_rate(faction_id) / 2) {
-        best_tech_value = 0;
-        selected_tech = -1;
+        best_value = 0;
+        choice = -1;
         for (tech_id = 0;
              tech_id < MaxTechnologyNum;
              ++tech_id) {
@@ -10503,12 +10502,12 @@ if (has_treaty(faction_id, faction_id_with, 1) != 0 &&
             // No 9999 cut-off here: the image (0x5582AC) compares tech_val's
             // result with the best value only, as the Mac twin does (0x220220).
             const int candidate_value = tech_val(tech_id, faction_id_with, 0);
-            if (candidate_value > best_tech_value) {
-                best_tech_value = candidate_value;
-                selected_tech = tech_id;
+            if (candidate_value > best_value) {
+                best_value = candidate_value;
+                choice = tech_id;
             }
         }
-        if (selected_tech >= 0) {
+        if (choice >= 0) {
             // Native order: mark the peer's current research in the peer row,
             // parse it into slot 0, then mark/parse the selected tech in the
             // actor row/slot 1. Do not collapse or reorder these effects.
@@ -10520,7 +10519,7 @@ if (has_treaty(faction_id, faction_id_with, 1) != 0 &&
             PlayersData[faction_id_with].tech_pact_shared_goals[tech_bits.offset] |=
                 static_cast<uint32_t>(tech_bits.mask);
             parse_say(0, Technology[tech_id].name, -1, -1);
-            tech_id = selected_tech;
+            tech_id = choice;
             bitmask(tech_id, &tech_bits.offset, &tech_bits.mask);
             PlayersData[faction_id].tech_pact_shared_goals[tech_bits.offset] |=
                 static_cast<uint32_t>(tech_bits.mask);
