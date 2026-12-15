@@ -3597,8 +3597,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
         tile_rainfall = 0;
         rockiness = 0;
         local_24 = 0;
-        local_70 = 1;
-        local_1c = 1;
+        local_1c = local_70 = 1;
     } else if ((GameDataStateStorage.fields_.game_rules_ & 0x100) != 0 &&
                (GameDataStateStorage.fields_.game_state_ & 0x80) == 0 &&
                // 0x4635C4: no observer guard; a4 == -1 reads the byte
