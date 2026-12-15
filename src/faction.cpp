@@ -8107,9 +8107,12 @@ if (contact_state.flags & 0x2C) {
             goto communicate_final_cleanup;
         }
     } else if (contact_state.flags & 8) {
-        const int shall_betray = contact_state.flags & 0x10;
+        // WORKAROUND(decl): Keeping both request bits across territory gives
+        // the post-call test at 0x550863 and both visibility shifts. The
+        // original keeps all flags and has no separate mask before the call.
+        const int withdrawal_flags = contact_state.flags & 0x18;
         territory(faction_id_with, faction_id, 0, &communicate_territory_base_id, 0);
-        if (shall_betray) {
+        if (withdrawal_flags & 0x10) {
             net_set_treaty(faction_id, faction_id_with, 0x400, 1, 1);
         }
         if (Bases[communicate_territory_base_id].faction_id_current != faction_id &&
@@ -10354,9 +10357,10 @@ for (communicate_stack_c = 0; communicate_stack_c < 1; communicate_stack_c++) {
         says("SOCIAL");
         say_num(Players[faction_id_with].soc_ideology_category[communicate_stack_c]);
         says("CAT");
+        const int desired_model = Players[faction_id_with].soc_ideology_model[communicate_stack_c];
         pending_social_model = PlayersData[faction_id].soc_category_pending.models_[
             Players[faction_id_with].soc_ideology_category[communicate_stack_c]];
-        if (pending_social_model == Players[faction_id_with].soc_ideology_model[communicate_stack_c]) {
+        if (pending_social_model == desired_model) {
             goto communicate_social_good;
         }
         if (pending_social_model) {
