@@ -9684,8 +9684,8 @@ if (has_treaty(faction_id_with, faction_id, 0x00000021) != 0 ||
     goto communicate_special_war_rival_gates; // native 0x00556113
 }
 communicate_special_war_rival_scan: // native 0x00555CC7
-loan_amount_or_region_count = 0;
 loan_factor_or_war_flag = 0;
+loan_amount_or_region_count = 0;
 communicate_rival_faction = 1;
 do {
     if ((GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1u << (communicate_rival_faction))) &&
