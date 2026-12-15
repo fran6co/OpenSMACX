@@ -18,6 +18,22 @@
 #include "stdafx.h"
 
 #include "probe.h"
+#include "console.h"
+#include "council.h"
+#include "infowin.h"
+#include "random.h"
+#include "reportif.h"
+#include "tutwin.h"
+#include "xpops.h"
+
+#include "buffer.h"
+#include "dialogs.h"
+#include "netdaemon.h"
+#include "netmsg.h"
+#include "popup.h"
+#include "sprite.h"
+#include "text.h"
+
 #include "alpha.h"
 #include "base.h"
 #include "faction.h"
@@ -27,22 +43,6 @@
 #include "strings.h"
 #include "technology.h"
 #include "veh.h"
-
-#include "buffer.h"
-#include "random.h"
-
-#include "console.h"
-#include "council.h"
-#include "dialogs.h"
-#include "infowin.h"
-#include "netdaemon.h"
-#include "netmsg.h"
-#include "popup.h"
-#include "reportif.h"
-#include "sprite.h"
-#include "text.h"
-#include "tutwin.h"
-#include "xpops.h"
 
 #include <cstdlib>
 #include <cstring>
@@ -469,9 +469,118 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
             Vehs[veh_id].probe_action = (uint8_t)action;
         } else {
             if (!is_human(faction)) {
-                goto choose_probe_action;
+choose_probe_action:
+                action = (has_treaty(faction, faction_tgt, 0x30)) ? 2 : 0;
+                region = region_at(Bases[base_id].x, Bases[base_id].y);
+                if (has_treaty(faction, faction_tgt, 0x30)) {
+                    if (PlayersData[faction].region_base_plan[region]
+                        && Bases[base_id].talent_total == Bases[base_id].drone_total
+                        && !rnd(2, "PRAHOBE")
+                        && Bases[base_id].population_size > 3) {
+                        action = 4;
+                    }
+                }
+                if (has_flag10_tech) {
+                    if (Bases[base_id].population_size >= 6
+                        && ((has_treaty(faction, faction_tgt, DTREATY_ATROCITY_VICTIM))
+                            || (GameDataStateStorage.fields_.council_resolution_count_[8]
+                                    > GameDataStateStorage.fields_.council_resolution_count_[9]
+                                && has_treaty(faction, faction_tgt, DTREATY_WANT_REVENGE)))
+                        && PlayersData[faction].region_base_plan[region] == 2) {
+                        action = 7;
+                    }
+                    if (Bases[base_id].population_size >= 4
+                        && (PlayersData[faction].flags & 0x1000000)
+                        && (!(has_treaty(faction, faction_tgt, 7))
+                            || has_treaty(faction, faction_tgt, DTREATY_WANT_REVENGE))) {
+                        action = 7;
+                    }
+                }
+                int found = 0;
+                if (has_treaty(faction, faction_tgt, 0x30)) {
+                    for (int i = 0; i < 21; i++) {
+                        int x = xrange(Bases[base_id].x + RadiusOffsetX[i]);
+                        int y = Bases[base_id].y + RadiusOffsetY[i];
+                        if (on_map(x, y) && !is_ocean(x, y)) {
+                            target_vehicle = stack_fix(veh_at(x, y));
+                            if (target_vehicle < 0 || Vehs[target_vehicle].faction_id != faction) {
+                                continue;
+                            }
+                            if (stack_check(target_vehicle, 4, faction, -1, -1)) {
+                                found = 1;
+                                action = 2;
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (Rules.tgl_probe_can_steal_tech) {
+                    if (!(Bases[base_id].state & 0x40)
+                        || morale_veh(veh_id, 1, 0) >= 4
+                        || (!action && has_treaty(faction, faction_tgt, DTREATY_HAVE_INFILTRATOR))) {
+                        if (!found && PlayersData[faction_tgt].region_base_plan[region] != 2) {
+                            action = 1;
+                        }
+                    }
+                }
+                if (has_flag10_tech
+                    && Bases[base_id].population_size >= 4
+                    && aah_ooga(faction, faction) == faction_tgt
+                    && climactic_battle()
+                    && (PlayersData[faction].ai_fight > 0
+                        || (!PlayersData[faction].ai_fight
+                            && has_treaty(faction, faction_tgt, DTREATY_WANT_REVENGE)))
+                    && (has_treaty(faction, faction_tgt, 0xC30))) {
+                    action = 7;
+                }
+                if (ai_action_dispatched) {
+                    goto L_59fb64;
+                }
+                if (has_fac(FAC_HEADQUARTERS, base_id, 0)) {
+                    if (action != 1
+                        && PlayersData[faction_tgt].tech_accumulated
+                            >= PlayersData[faction_tgt].tech_cost / 2
+                        && ((has_treaty(faction, faction_tgt, 0x30))
+                            || PlayersData[faction_tgt].tech_ranking / 2
+                                > PlayersData[faction].tech_ranking / 2 + 4)) {
+                        action = 5;
+                    }
+                    goto check_rescue;
+                }
+                if ((has_treaty(faction, faction_tgt, 0x30)) != 0
+                    && (PlayersData[faction_tgt].diff_level > 2 || !is_human(faction_tgt))
+                    && PlayersData[faction_tgt].soc_effect_active.values_[SocialEffect::PROBE] < 3) {
+                    action = 6;
+                }
+                goto dispatch_probe_action;
+check_rescue:
+                if (ExpansionEnabled && !IsMultiplayerNet) {
+                    found_monument = 0;
+                    if (has_fac(FAC_HEADQUARTERS, base_id, 0)) {
+                        // records_[15 + 6] runs one past the declared array (image does)
+                        for (int i = 0; i < 7; i++) {
+                            if (FactionMonuments[faction_tgt].records_[i + 15].achieved_
+                                && !(has_treaty(faction, i + 1, DTREATY_VENDETTA))) {
+                                found_monument = 1;
+                                if (rescue_faction == -1
+                                    || (has_treaty(faction, i + 1, DTREATY_PACT))
+                                    || ((has_treaty(faction, i + 1, DTREATY_TREATY))
+                                        && !has_treaty(faction, rescue_faction + 1, DTREATY_PACT))) {
+                                    rescue_faction = i + 1;
+                                }
+                            }
+                        }
+                        if (found_monument) {
+                            action = 8;
+                        }
+                    }
+                }
+dispatch_probe_action:
+                ai_action_dispatched = 1;
+                goto L_59fb64;
+            } else {
+                action = Vehs[veh_id].probe_action & 7;
             }
-            action = Vehs[veh_id].probe_action & 7;
         }
     } else {
         action = -1;
@@ -995,10 +1104,8 @@ L_59fb64:
             goto L_5a2dcd;
         }
     } else if (action == 6) {
-        // No initializers: chunk A enters this block at choose_probe_action.
         int probe;
         int human_mask;
-        int found;
         cost = mind_control(base_id, faction, 0);
         if (cost < 0) {
             if (!is_human(faction)) {
@@ -1071,116 +1178,6 @@ L_59fb64:
                            * cost * 2 / 3) {
                 goto choose_probe_action;
 
-check_rescue:
-                if (ExpansionEnabled && !IsMultiplayerNet) {
-                    found_monument = 0;
-                    if (has_fac(FAC_HEADQUARTERS, base_id, 0)) {
-                        // records_[15 + 6] runs one past the declared array (image does)
-                        for (int i = 0; i < 7; i++) {
-                            if (FactionMonuments[faction_tgt].records_[i + 15].achieved_
-                                && !(has_treaty(faction, i + 1, DTREATY_VENDETTA))) {
-                                found_monument = 1;
-                                if (rescue_faction == -1
-                                    || (has_treaty(faction, i + 1, DTREATY_PACT))
-                                    || ((has_treaty(faction, i + 1, DTREATY_TREATY))
-                                        && !has_treaty(faction, rescue_faction + 1, DTREATY_PACT))) {
-                                    rescue_faction = i + 1;
-                                }
-                            }
-                        }
-                        if (found_monument) {
-                            action = 8;
-                        }
-                    }
-                }
-                goto dispatch_probe_action;
-
-choose_probe_action:
-                action = (has_treaty(faction, faction_tgt, 0x30)) ? 2 : 0;
-                region = region_at(Bases[base_id].x, Bases[base_id].y);
-                if (has_treaty(faction, faction_tgt, 0x30)) {
-                    if (PlayersData[faction].region_base_plan[region]
-                        && Bases[base_id].talent_total == Bases[base_id].drone_total
-                        && !rnd(2, "PRAHOBE")
-                        && Bases[base_id].population_size > 3) {
-                        action = 4;
-                    }
-                }
-                if (has_flag10_tech) {
-                    if (Bases[base_id].population_size >= 6
-                        && ((has_treaty(faction, faction_tgt, DTREATY_ATROCITY_VICTIM))
-                            || (GameDataStateStorage.fields_.council_resolution_count_[8]
-                                    > GameDataStateStorage.fields_.council_resolution_count_[9]
-                                && has_treaty(faction, faction_tgt, DTREATY_WANT_REVENGE)))
-                        && PlayersData[faction].region_base_plan[region] == 2) {
-                        action = 7;
-                    }
-                    if (Bases[base_id].population_size >= 4
-                        && (PlayersData[faction].flags & 0x1000000)
-                        && (!(has_treaty(faction, faction_tgt, 7))
-                            || has_treaty(faction, faction_tgt, DTREATY_WANT_REVENGE))) {
-                        action = 7;
-                    }
-                }
-                found = 0;
-                if (has_treaty(faction, faction_tgt, 0x30)) {
-                    for (int i = 0; i < 21; i++) {
-                        int x = xrange(Bases[base_id].x + RadiusOffsetX[i]);
-                        int y = Bases[base_id].y + RadiusOffsetY[i];
-                        if (on_map(x, y) && !is_ocean(x, y)) {
-                            target_vehicle = stack_fix(veh_at(x, y));
-                            if (target_vehicle < 0 || Vehs[target_vehicle].faction_id != faction) {
-                                continue;
-                            }
-                            if (stack_check(target_vehicle, 4, faction, -1, -1)) {
-                                found = 1;
-                                action = 2;
-                                break;
-                            }
-                        }
-                    }
-                }
-                if (Rules.tgl_probe_can_steal_tech) {
-                    if (!(Bases[base_id].state & 0x40)
-                        || morale_veh(veh_id, 1, 0) >= 4
-                        || (!action && has_treaty(faction, faction_tgt, DTREATY_HAVE_INFILTRATOR))) {
-                        if (!found && PlayersData[faction_tgt].region_base_plan[region] != 2) {
-                            action = 1;
-                        }
-                    }
-                }
-                if (has_flag10_tech
-                    && Bases[base_id].population_size >= 4
-                    && aah_ooga(faction, faction) == faction_tgt
-                    && climactic_battle()
-                    && (PlayersData[faction].ai_fight > 0
-                        || (!PlayersData[faction].ai_fight
-                            && has_treaty(faction, faction_tgt, DTREATY_WANT_REVENGE)))
-                    && (has_treaty(faction, faction_tgt, 0xC30))) {
-                    action = 7;
-                }
-                if (ai_action_dispatched) {
-                    goto L_59fb64;
-                }
-                if (has_fac(FAC_HEADQUARTERS, base_id, 0)) {
-                    if (action != 1
-                        && PlayersData[faction_tgt].tech_accumulated
-                            >= PlayersData[faction_tgt].tech_cost / 2
-                        && ((has_treaty(faction, faction_tgt, 0x30))
-                            || PlayersData[faction_tgt].tech_ranking / 2
-                                > PlayersData[faction].tech_ranking / 2 + 4)) {
-                        action = 5;
-                    }
-                    goto check_rescue;
-                }
-                if ((has_treaty(faction, faction_tgt, 0x30)) != 0
-                    && (PlayersData[faction_tgt].diff_level > 2 || !is_human(faction_tgt))
-                    && PlayersData[faction_tgt].soc_effect_active.values_[SocialEffect::PROBE] < 3) {
-                    action = 6;
-                }
-dispatch_probe_action:
-                ai_action_dispatched = 1;
-                goto L_59fb64;
             }
         }
 
