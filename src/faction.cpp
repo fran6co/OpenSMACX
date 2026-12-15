@@ -7886,7 +7886,6 @@ int popup_result;
 int treaty_result;
 int proceed_with_contact;
 int communicate_special_war_region;
-int communicate_special_war_selected_base_id;
 char *communicate_patience_ptr;
 
 int communicate_pair_treaties;
@@ -7895,16 +7894,10 @@ char communicate_demand_suffix[24];
 int communicate_demand_variant;
 int communicate_demand_friction;
 int communicate_map_cost;
-// WORKAROUND(decl): one variable for the gift scan's best value and the
-// gift base, and one (communicate_ransom_size) for the ransom size, the
-// special-war smallest population and the wronged count. The image homes
-// all five at [ebp+8]; which of them the original declared separately is
-// unknown. Merged, slotpack membership moves 17 -> 12 and fe 699 -> 675.
-int communicate_best_value;
+int best_value;
 int communicate_tech_id;
 int candidate_faction;
-int communicate_ransom_base;
-int communicate_ransom_size;
+int ransom_base;
 int communicate_wronged_id;
 int communicate_bribe_half;
 int communicate_bribe_weasel;
@@ -8558,28 +8551,28 @@ else if (DiploScratchFA38 && !has_treaty(faction_id, faction_id_with, 0x31) &&
     parse_says(4, get_noun(DiploScratchFA38), -1, -1);
     parse_says(5, get_noun_phrase(DiploScratchFA38, 9), -1, -1);
     communicate_stack_c = -1;
-    communicate_best_value = 0;
+    best_value = 0;
     for (communicate_tech_id = 0; communicate_tech_id < 89; communicate_tech_id++) {
         if (has_tech(communicate_tech_id, DiploScratchFA38) &&
             !has_tech(communicate_tech_id, faction_id) &&
             !has_tech(communicate_tech_id, faction_id_with)) {
             energy_amount = tech_val(communicate_tech_id, faction_id, 1);
-            if (energy_amount > communicate_best_value) {
-                communicate_best_value = energy_amount;
+            if (energy_amount > best_value) {
+                best_value = energy_amount;
                 communicate_stack_c = communicate_tech_id;
             }
         }
     }
-    communicate_best_value = (GameDataStateStorage.fields_.turn_current_num_ / 25 + 1) * 10;
+    int gift_base_amount = (GameDataStateStorage.fields_.turn_current_num_ / 25 + 1) * 10;
     if (PlayersData[faction_id].ranking < 5) {
-        communicate_best_value /= 2;
+        gift_base_amount /= 2;
     }
     if (PlayersData[faction_id].ranking == 7) {
-        communicate_best_value += communicate_best_value / 2;
+        gift_base_amount += gift_base_amount / 2;
     }
-    if (PlayersData[faction_id].energy_reserves >= communicate_best_value) {
+    if (PlayersData[faction_id].energy_reserves >= gift_base_amount) {
         communicate_gift_kind = 2;
-        energy_amount = communicate_best_value +
+        energy_amount = gift_base_amount +
             random(0, GameDataStateStorage.fields_.turn_current_num_ / 10 + 2) * 5;
         if (energy_amount > PlayersData[faction_id].energy_reserves) {
             energy_amount -= (unsigned)(energy_amount -
@@ -8719,20 +8712,20 @@ if (!has_treaty(faction_id_with, faction_id, 3) && !DiploScratchFA98 &&
     DiploScratchFA60 && !DiploScratchFA70 && !IsMultiplayerNet &&
     !communicate_stack_20 &&
     PlayersData[faction_id_with].mil_strength_1 > PlayersData[faction_id].mil_strength_1) {
-    communicate_ransom_base = -1;
-    communicate_ransom_size = 999;
+    ransom_base = -1;
+    best_value = 999;
     for (communicate_territory_base_id = 0;
          communicate_territory_base_id < GameDataStateStorage.fields_.base_current_count_;
          communicate_territory_base_id++) {
         if (Bases[communicate_territory_base_id].faction_id_current == faction_id &&
             Bases[communicate_territory_base_id].faction_id_former == faction_id_with &&
-            Bases[communicate_territory_base_id].population_size < communicate_ransom_size) {
-            communicate_ransom_size = Bases[communicate_territory_base_id].population_size;
-            communicate_ransom_base = communicate_territory_base_id;
+            Bases[communicate_territory_base_id].population_size < best_value) {
+            best_value = Bases[communicate_territory_base_id].population_size;
+            ransom_base = communicate_territory_base_id;
         }
     }
-    if (communicate_ransom_base >= 0 && wants_to_speak(faction_id, faction_id_with)) {
-        communicate_territory_base_id = communicate_ransom_base;
+    if (ransom_base >= 0 && wants_to_speak(faction_id, faction_id_with)) {
+        communicate_territory_base_id = ransom_base;
         parse_says(0, get_title(faction_id), -1, -1);
         parse_says(1, get_name(faction_id), -1, -1);
         parse_says(2, Bases[communicate_territory_base_id].name_string, -1, -1);
@@ -9730,25 +9723,25 @@ if (has_treaty(faction_id_with, faction_id, 0x00000010) == 0 ||
     wants_to_speak(faction_id, faction_id_with) == 0) {
     goto communicate_special_war_ransom_finish; // native 0x005562D9
 }
-communicate_special_war_selected_base_id = -1;
-communicate_ransom_size = 999;
+ransom_base = -1;
+best_value = 999;
 for (communicate_territory_base_id = 0;
      communicate_territory_base_id < GameDataStateStorage.fields_.base_current_count_;
      communicate_territory_base_id++) {
     if (Bases[communicate_territory_base_id].faction_id_current == faction_id_with &&
         Bases[communicate_territory_base_id].faction_id_former == faction_id &&
         Bases[communicate_territory_base_id].population_size <
-            communicate_ransom_size) {
-        communicate_ransom_size =
+            best_value) {
+        best_value =
             Bases[communicate_territory_base_id].population_size;
-        communicate_special_war_selected_base_id = communicate_territory_base_id;
+        ransom_base = communicate_territory_base_id;
     }
 }
-if (communicate_special_war_selected_base_id < 0 ||
+if (ransom_base < 0 ||
     !wants_to_speak(faction_id, faction_id_with)) {
     goto communicate_special_war_ransom_finish; // native 0x005562D9
 }
-communicate_territory_base_id = communicate_special_war_selected_base_id;
+communicate_territory_base_id = ransom_base;
 parse_says(0, get_title(faction_id), -1, -1);
 parse_says(1, get_name(faction_id), -1, -1);
 parse_says(2, Bases[communicate_territory_base_id].name_string, -1, -1);
@@ -10054,7 +10047,8 @@ if (has_treaty(faction_id, faction_id_with, 2) == 0 &&
         }
     }
     if (great_satan(faction_id, 0) == 0) {
-        if (PlayersData[faction_id].ranking <= 4 || PlayersData[faction_id_with].ranking <= 4) {
+        const int actor_rank = PlayersData[faction_id].ranking;
+        if (actor_rank <= 4 || PlayersData[faction_id_with].ranking <= 4) {
             communicate_late_offer_amount = (communicate_late_offer_amount + 1);
             if (DiploScratchF7FC == 0) {
                 communicate_late_offer_amount = (communicate_late_offer_amount + 1);
@@ -10239,13 +10233,13 @@ if (!communicate_stack_34) {
 } else if (!has_treaty(faction_id_with, faction_id, 0x60) ||
            (!mode && DiploScratchFA78 < 5)) {
     communicate_wronged_id = -1;
-    communicate_ransom_size = 0;
+    best_value = 0;
     for (other_faction = 1; other_faction < 8; other_faction++) {
         if (other_faction != faction_id && other_faction != faction_id_with &&
             !has_treaty(faction_id, other_faction, 0x10) &&
-            PlayersData[faction_id].diplo_wrongs[other_faction] > communicate_ransom_size) {
+            PlayersData[faction_id].diplo_wrongs[other_faction] > best_value) {
             communicate_wronged_id = other_faction;
-            communicate_ransom_size = PlayersData[faction_id].diplo_wrongs[other_faction];
+            best_value = PlayersData[faction_id].diplo_wrongs[other_faction];
         }
     }
     if (communicate_wronged_id >= 0) {
@@ -10513,7 +10507,7 @@ if (has_treaty(faction_id, faction_id_with, 1) != 0 &&
         (GameDataStateStorage.fields_.game_rules_ & 0x06000000) == 0 &&
         PlayersData[faction_id].tech_accumulated >=
             tech_rate(faction_id) / 2) {
-        communicate_best_value = 0;
+        best_value = 0;
         communicate_stack_c = -1;
         for (communicate_tech_id = 0;
              communicate_tech_id < MaxTechnologyNum;
@@ -10545,8 +10539,8 @@ if (has_treaty(faction_id, faction_id_with, 1) != 0 &&
             // No 9999 cut-off here: the image (0x5582AC) compares tech_val's
             // result with the best value only, as the Mac twin does (0x220220).
             const int candidate_value = tech_val(communicate_tech_id, faction_id_with, 0);
-            if (candidate_value > communicate_best_value) {
-                communicate_best_value = candidate_value;
+            if (candidate_value > best_value) {
+                best_value = candidate_value;
                 communicate_stack_c = communicate_tech_id;
             }
         }
