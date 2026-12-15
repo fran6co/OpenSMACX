@@ -317,11 +317,8 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
     if (Players[faction].rule_flags & RFLAG_ALIEN) {
         is_alien = 1;
     }
-    int diff_modifier;
-    int sabotage_id;
     int pcx_width;
     int pcx_height;
-    char prod_name[256];
     int has_flag10_tech;
     int flag20_count;
     int flag20_known;
@@ -378,7 +375,7 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
             return 1;
         }
         if (faction == ConsoleGlobal.faction_id_) {
-            parse_says(0, get_adjective(faction_tgt), -1, -1);
+            parse_says(0, Players[faction_tgt].adj_name_faction, -1, -1);
             NetMsgPrimary.pop("HUNTERSEEKER", "huntsk_sm.pcx");
         } else if (faction_tgt == ConsoleGlobal.faction_id_) {
             parse_says(0, get_adjective(faction), -1, -1);
@@ -406,7 +403,7 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
     if (base_id >= 0) {
         if (faction == ConsoleGlobal.faction_id_ && is_human(faction)
             && (NetDaemonNet.action_mode_ & 1)) {
-            parse_says(1, get_adjective(faction_tgt), -1, -1);
+            parse_says(1, Players[faction_tgt].adj_name_faction, -1, -1);
             popup.start("PROBE", 0x40);
             if (!Buffer::get_pcx_dimensions(
                     is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx",
@@ -501,16 +498,16 @@ choose_probe_action:
                     for (int i = 0; i < 21; i++) {
                         int x = xrange(Bases[base_id].x + RadiusOffsetX[i]);
                         int y = Bases[base_id].y + RadiusOffsetY[i];
-                        if (on_map(x, y) && !is_ocean(x, y)) {
-                            target_vehicle = stack_fix(veh_at(x, y));
-                            if (target_vehicle < 0 || Vehs[target_vehicle].faction_id != faction) {
-                                continue;
-                            }
-                            if (stack_check(target_vehicle, 4, faction, -1, -1)) {
-                                found = 1;
-                                action = 2;
-                                break;
-                            }
+                        if (!on_map(x, y)) continue;
+                        if (is_ocean(x, y)) continue;
+                        target_vehicle = stack_fix(veh_at(x, y));
+                        if (target_vehicle < 0 || Vehs[target_vehicle].faction_id != faction) {
+                            continue;
+                        }
+                        if (stack_check(target_vehicle, 4, faction, -1, -1)) {
+                            found = 1;
+                            action = 2;
+                            break;
                         }
                     }
                 }
@@ -616,6 +613,9 @@ L_59fb64:
         }
     }
 
+    int sabotage_id;
+    char prod_name[256];
+    int diff_modifier;
     diff_modifier = 0;
     if (action == 1) {
         if (Bases[base_id].state & 0x40) {
@@ -820,7 +820,7 @@ L_59fb64:
         if (faction == ConsoleGlobal.faction_id_ && is_human(faction)
             && (NetDaemonNet.action_mode_ & 1)) {
             parse_says(0, Bases[base_id].name_string, -1, -1);
-            parse_says(1, get_adjective(faction_tgt), -1, -1);
+            parse_says(1, Players[faction_tgt].adj_name_faction, -1, -1);
             success_rates(2, morale_veh(veh_id, 1, 0), 2, base_id);
             if (!popp(ScriptPopupFile, "HQVIRUS", 0,
                       is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx", 0)) {
@@ -1038,10 +1038,11 @@ L_59fb64:
                     && !(GameDataStateStorage.fields_.game_state_ & 0x200)
                     && !at_climax(faction)
                     && (has_treaty(faction, faction_tgt, DTREATY_UNK_1000000))
-                    && has_treaty(faction, faction_tgt, DTREATY_TREATY | DTREATY_TRUCE)
-                    && whose_territory(faction, Vehs[veh_id_tgt].x, Vehs[veh_id_tgt].y,
-                                       nullptr, 0) != faction) {
-                    return 0;
+                    && has_treaty(faction, faction_tgt, DTREATY_TREATY | DTREATY_TRUCE)) {
+                    int territory = whose_territory(faction, Vehs[veh_id_tgt].x, Vehs[veh_id_tgt].y, nullptr, 0);
+                    if (territory != faction) {
+                        return 0;
+                    }
                 }
                 if (weap < PlayersData[faction].best_weapon_value
                     && arm < PlayersData[faction].best_armor_value) {
@@ -1051,8 +1052,7 @@ L_59fb64:
                     score /= 2;
                 }
                 Map *tile = map_loc(Vehs[veh_id_tgt].x, Vehs[veh_id_tgt].y);
-                int terrain = tile->val3 & ~0x3F;
-                if (terrain > TERRAIN_BIT_ROLLING
+                if ((map_loc(Vehs[veh_id_tgt].x, Vehs[veh_id_tgt].y)->val3 & ~0x3F) > TERRAIN_BIT_ROLLING
                     || ((tile->bit & BIT_FUNGUS) && (tile->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF)
                     || (tile->bit & BIT_BUNKER)) {
                     score /= 2;
