@@ -299,7 +299,6 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
     // Vehicle subversion, mind control and stolen energy share [ebp-0x10]. The production
     // cost for sabotage occupies [ebp-0x1C] at 0x5A05B7 and 0x5A0651.
     int cost;
-    int defense;
     int target_vehicle;
     int menu_choice;
     Popup popup;
@@ -324,9 +323,7 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
     int flag20_known;
     int tech_id;
     int action;
-    int morale;
     int ability;
-    int territory;
     int production_cost;
     if (is_ocean(Vehs[veh_id].x, Vehs[veh_id].y)
         && (base_id >= 0 ? !is_ocean(Bases[base_id].x, Bases[base_id].y)
@@ -614,7 +611,6 @@ L_59fb64:
     }
 
     int bonus_index;
-    int home_base_id;
     int sabotage_id;
     char prod_name[256];
     int diff_modifier = 0;
@@ -842,7 +838,6 @@ L_59fb64:
     }
     // ---- 5a0d96: last statement of the is_human(faction) arm of action 2
     diff_modifier = 2;
-    goto L_5a2dcd;
     } else {
     if (morale_veh(veh_id, 1, 0) >= 5) {
         if (stack_check(veh_at(Bases[base_id].x, Bases[base_id].y), 2, 5, -1, -1)) {
@@ -862,7 +857,6 @@ L_59fb64:
             diff_modifier = 1;
         }
     }
-    goto L_5a2dcd;
     }
     // ---- 5a0ee6: else of `action == 2`
     } else if (action == 5) {
@@ -894,7 +888,6 @@ L_59fb64:
                      is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx", nullptr)) {
             return 0;
         }
-        goto L_5a2dcd;
     } else if (action == -1) {
         // 5a1252: target is a vehicle stack
         if (stack_check(veh_id_tgt, 1, -1, -1, -1) > 1) {
@@ -1037,7 +1030,7 @@ L_59fb64:
                     && !at_climax(faction)
                     && (has_treaty(faction, faction_tgt, DTREATY_UNK_1000000))
                     && has_treaty(faction, faction_tgt, DTREATY_TREATY | DTREATY_TRUCE)) {
-                    territory = whose_territory(faction, Vehs[veh_id_tgt].x, Vehs[veh_id_tgt].y, nullptr, 0);
+                    int territory = whose_territory(faction, Vehs[veh_id_tgt].x, Vehs[veh_id_tgt].y, nullptr, 0);
                     if (territory != faction) {
                         return 0;
                     }
@@ -1121,7 +1114,7 @@ L_59fb64:
             }
             return 0;
         }
-        for (bonus_index = 0; bonus_index < Players[faction].faction_bonus_count; bonus_index++) {
+        for (bonus_index = 0; Players[faction].faction_bonus_count > bonus_index; bonus_index++) {
             if (Players[faction].faction_bonus_id[bonus_index] == RULE_PROBECOST) {
                 cost = cost * Players[faction].faction_bonus_val1[bonus_index] / 100;
             }
@@ -1179,7 +1172,6 @@ L_59fb64:
 
     // ---- 5a2ab0: thought control ----
     if (is_human(faction)) {
-        int tc_level;
         if (faction == ConsoleGlobal.faction_id_
             && (NetDaemonNet.action_mode_ & 1)) {
             parse_says(0, Bases[base_id].name_string, -1, -1);
@@ -1195,15 +1187,15 @@ L_59fb64:
             wave_it(0x20);
             popup.start("THOUGHTCONTROL");
             popup.start("THOUGHTMENU", 0x80);
-            tc_level = popup.exec();
-            if (tc_level <= 0) {
+            menu_choice = popup.exec();
+            if (menu_choice <= 0) {
                 return 0;
             }
-            Vehs[veh_id].probe_action |= (tc_level - 1) << 3;
+            Vehs[veh_id].probe_action |= (menu_choice - 1) << 3;
         } else {
-            tc_level = (Vehs[veh_id].probe_action & 8) ? 2 : 1;
+            menu_choice = (Vehs[veh_id].probe_action & 8) ? 2 : 1;
         }
-        if (tc_level > 1) {
+        if (menu_choice > 1) {
             diff_modifier = 1;
         }
     }
@@ -1220,6 +1212,8 @@ L_59fb64:
 
     // ---- 5a2dcd: shared resolution ----
 L_5a2dcd:
+    int defense;
+    int home_base_id;
     int framed_faction = 0;
     if ((action < 6 && action > 0) || action == 8) {
         if (!is_human(faction)) {
@@ -1422,7 +1416,7 @@ L_5a2dcd:
     }
     if (action == 3) {
         cost = steal_energy(base_id);
-        morale = morale_veh(veh_id, 1, 0) * cost / 6;
+        int morale = morale_veh(veh_id, 1, 0) * cost / 6;
         // Two statements: the image calls rnd before pushing range's other arguments (one add esp, 0x24).
         cost = morale + (int)rnd(cost - morale, "PROBEENERGY") / 2;
         cost = range(cost, 0, PlayersData[faction_tgt].energy_reserves);
