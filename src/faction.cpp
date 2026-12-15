@@ -8168,17 +8168,14 @@ if (contact_state.flags & 0x40) {
 if (!DiploScratchF7E8 || !wants_to_speak(faction_id, faction_id_with)) {
     goto communicate_tech_greeting_done;
 }
-const PlayerData &peer = PlayersData[faction_id_with];
+int reserves;
 if (PlayersData[DiploScratchF7E8].mil_strength_1 >=
-        peer.mil_strength_1 * 2 &&
-    (energy_amount = peer.energy_reserves) >= 10) {
-// WORKAROUND(decl): Spelling out the signed half keeps the debit in
-// [ebp-0x2c] at 0x551295. The original uses cdq/sub here instead.
-const int sign = energy_amount >> 31;
-int payment = communicate_round_down_multiple((energy_amount - sign) >> 1, 25);
+        PlayersData[faction_id_with].mil_strength_1 * 2 &&
+    (reserves = PlayersData[faction_id_with].energy_reserves) >= 10) {
+int payment = communicate_round_down_multiple(reserves / 2, 25);
 if (payment < 25) {
-    payment = energy_amount;
-    if (energy_amount >= 25) {
+    payment = reserves;
+    if (payment >= 25) {
         payment = 25;
     }
 }
