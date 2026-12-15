@@ -3744,7 +3744,10 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     } else {
         *tile_bit2_ptr = *tile_bit2_ptr | 0x200000;
     }
-    moisture_mask = fungus_mask = jungle_mask = local_30 = 0;
+    moisture_mask = 0;
+    fungus_mask = 0;
+    jungle_mask = 0;
+    local_30 = 0;
     int coastal_mask[4] = {0};
     local_20 = a6 & 0x80000000;
     if (local_20 == 0) {
