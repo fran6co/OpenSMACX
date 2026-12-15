@@ -39,7 +39,7 @@
 // r105 nm round 5: 14, after the SUBVERT `reserves` local (one more symbol). Counts with the
 // image's join blocks: 4 6 7 8 14 15 17 23 24 25 44 46 53 58 62 (407-414 rows); relchk 0 only
 // at 14, 46 (413) and 62 (414).
-// With turn + seed at both sites, 23 gives the original load order and sum registers
+// With seed + turn at both sites, 23 gives the original load order
 // at 0x5A001C and 0x5A05D0. The order of the two loads differs between sites.
 // HEADER-PADS: function ProbeTopPad
 
@@ -684,8 +684,7 @@ L_59fb64:
         }
         int tech_start;
         if (IsMultiplayerNet && is_human(faction)) {
-            random_reseed(GameDataStateStorage.fields_.turn_current_num_
-                          + MapRandSeed + faction);
+            random_reseed(MapRandSeed + GameDataStateStorage.fields_.turn_current_num_ + faction);
             tech_start = random(0, MaxTechnologyNum);
             random_reseed(probe_time());
         } else {
@@ -777,8 +776,7 @@ L_59fb64:
         }
         int rnd_amount;
         if (IsMultiplayerNet && is_human(faction)) {
-            random_reseed(GameDataStateStorage.fields_.turn_current_num_
-                          + MapRandSeed + faction);
+            random_reseed(MapRandSeed + GameDataStateStorage.fields_.turn_current_num_ + faction);
             rnd_amount = random(0, morale_veh(veh_id, 1, 0) / 2 + 2);
             random_reseed(probe_time());
         } else {
@@ -1759,13 +1757,10 @@ L_5a2dcd:
         if (flag20_count < 1) {
             flag20_count++;
         }
-        int known;
         if (PlayersData[faction_tgt].flags & 0x400) {
-            known = flag20_known + 1;
-        } else {
-            known = flag20_known;
+            flag20_known++;
         }
-        known = range(known, 1, flag20_count);
+        int known = range(flag20_known, 1, flag20_count);
         PlayersData[faction_tgt].flags |= 0x400;
         int pop_loss = (flag20_count - known) * Bases[base_id].population_size / flag20_count;
         if (Bases[base_id].state & 0x20000) {
