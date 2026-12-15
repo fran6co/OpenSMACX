@@ -434,10 +434,10 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
             return 1;
         }
         if (faction == ConsoleGlobal.faction_id_) {
-            parse_says(0, Players[faction_tgt].adj_name_faction, -1, -1);
+            parse_says(0, get_adjective(faction_tgt), -1, -1);
             NetMsgPrimary.pop("HUNTERSEEKER", "huntsk_sm.pcx");
         } else if (faction_tgt == ConsoleGlobal.faction_id_) {
-            parse_says(0, Players[faction].adj_name_faction, -1, -1);
+            parse_says(0, get_adjective(faction), -1, -1);
             NetMsgPrimary.pop("HUNTERSEEKER2", "huntsk_sm.pcx");
         }
         kill(veh_id);
@@ -462,7 +462,7 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
     if (base_id >= 0) {
         if (faction == ConsoleGlobal.faction_id_ && is_human(faction)
             && (NetDaemonNet.action_mode_ & 1)) {
-            parse_says(1, Players[faction_tgt].adj_name_faction, -1, -1);
+            parse_says(1, get_adjective(faction_tgt), -1, -1);
             popup.start("PROBE", 0x40);
             if (!Buffer::get_pcx_dimensions(
                     is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx",
@@ -1322,8 +1322,10 @@ L_5a2dcd:
                     text_get();
                     mode = 0;
                     for (int i = 1; i < MaxPlayerNum; i++) {
-                        if (i != faction && i != faction_tgt
-                            && has_treaty(faction, i, 8)
+                        if (i == faction || i == faction_tgt) {
+                            continue;
+                        }
+                        if (has_treaty(faction, i, 8)
                             && (GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1u << i))) {
                             mode++;
                             parse_says(0, get_title(i), -1, -1);
