@@ -7864,7 +7864,6 @@ int communicate_round_down_multiple(int value, int step);
 // RECOVERY_BINDING: v1 {"evidence": ["original:0x0054FFD0-0x00558980;0x0065FF4F-0x0065FF64", "source:src/unrecovered/0054ffd0.cpp:retained-seed", "task:base-colony-economy-coverage-wave:diplomacy-communicate-link-continuity-20261003", "Retired seed src/unrecovered/0054ffd0.cpp retains its complete original identity, hot/cold spans and historical findings in this owner", "SocialEffect.values_ is the genuine eleven-word indexed owner; original out-of-domain selector effects remain unresolved", "recovery/tests/test_communicate_owner.py: actual-source bounded behavior and mutation controls", "recovery/tasks/owner-coverage-wave-oct6.json"], "reason": "Recover the complete diplomacy conversation, topic and action paths through real faction, Base, social-effect array and UI owners, preserving original unchecked selectors, arithmetic, error and uninitialized-state behavior. Prior unfinished decision retained as history: Explicitly unfinished owner body for link continuity while complete communicate hot/cold behavior remains under recovery. The seed and original mapping are retained; this empty body does not implement diplomacy, reproduce its bytes or satisfy the pending dependency."}
 // TRIED: the seven-way relationship-topic greeting text build (war/ vendetta/truce/treaty/pact, chosen via has_treaty bits and distance, each with its own get_adjective_leader/ get_noun_phrase string chain and jump-table case 0-6) was collapsed to one generic diplomacy_caption() + say_num(0) call. The diplomacy_menu() result loop and its 8-way action dispatch (cases 0/1-2/3/4/5/6/7) were read from the raw disassembly (no Ghidra hypothesis was reliable there either) and reproduced with real callee names/order; the patience/ loop-exit condition nesting is approximated, not exact.
 void __cdecl communicate(int faction_id, int faction_id_with, int mode) {
-int best_trade_value;
 int smallest_population;
 int most_wrongs;
 int greeting_variant;
@@ -7872,6 +7871,7 @@ int response_variant;
 int pact_index;
 int owed_favor;
 int truce_demand;
+int best_tech_value;
 int selected_tech;
 int communicate_territory_base_id;
 // Both ransom base scans count on communicate_territory_base_id: the image
@@ -7883,7 +7883,6 @@ int communicate_late_contact_rank;
 int concession;
 int initial_war;
 int mild_response, contact_eligible;
-int communicate_late_contact_text_result;
 int communicate_late_contact_vendetta_response;
 int communicate_vendetta_text_variant;
 int communicate_late_offer_amount, communicate_late_offer_eligible;
@@ -8067,8 +8066,7 @@ if (contact_flags & 0x2C) {
                 draw_map(1);
             }
         }
-        const char *base_name = Bases[communicate_territory_base_id].name_string;
-        parse_says(0, base_name, -1, -1);
+        parse_says(0, Bases[communicate_territory_base_id].name_string, -1, -1);
         parse_says(1, get_adjective(faction_id_with), -1, -1);
         X_pops("INOURTERRITORY2", 0x100000,
                FactionDiplomacyPortraits[faction_id_with], pop_wait);
@@ -8117,7 +8115,6 @@ if (!mode) {
     }
     wants_to_speak(faction_id, faction_id_with);
 }
-communicate_after_intro:
 communicate_pair_treaties = their_treaties;
 if (communicate_pair_treaties & 0x40000) {
     DiploScratchFA60 = 1;
@@ -8529,14 +8526,14 @@ else if (DiploScratchFA38 && !has_treaty(faction_id, faction_id_with, 0x31) &&
     parse_says(4, get_noun(DiploScratchFA38), -1, -1);
     parse_says(5, get_noun_phrase(DiploScratchFA38, 9), -1, -1);
     selected_tech = -1;
-    int best_gift_tech_value = 0;
+    best_tech_value = 0;
     for (tech_id = 0; tech_id < MaxTechnologyNum; tech_id++) {
         if (has_tech(tech_id, DiploScratchFA38) &&
             !has_tech(tech_id, faction_id) &&
             !has_tech(tech_id, faction_id_with)) {
             gift_value = tech_val(tech_id, faction_id, 1);
-            if (gift_value > best_gift_tech_value) {
-                best_gift_tech_value = gift_value;
+            if (gift_value > best_tech_value) {
+                best_tech_value = gift_value;
                 selected_tech = tech_id;
             }
         }
@@ -10474,7 +10471,7 @@ if (has_treaty(faction_id, faction_id_with, 1) != 0 &&
         (GameDataStateStorage.fields_.game_rules_ & 0x06000000) == 0 &&
         PlayersData[faction_id].tech_accumulated >=
             tech_rate(faction_id) / 2) {
-        best_trade_value = 0;
+        best_tech_value = 0;
         selected_tech = -1;
         for (tech_id = 0;
              tech_id < MaxTechnologyNum;
@@ -10506,8 +10503,8 @@ if (has_treaty(faction_id, faction_id_with, 1) != 0 &&
             // No 9999 cut-off here: the image (0x5582AC) compares tech_val's
             // result with the best value only, as the Mac twin does (0x220220).
             const int candidate_value = tech_val(tech_id, faction_id_with, 0);
-            if (candidate_value > best_trade_value) {
-                best_trade_value = candidate_value;
+            if (candidate_value > best_tech_value) {
+                best_tech_value = candidate_value;
                 selected_tech = tech_id;
             }
         }
@@ -10605,10 +10602,10 @@ if (IsMultiplayerNet != 0 && (GameDataStateStorage.fields_.game_state_ & 0x800) 
         }
         break;
     case 3:
-        communicate_late_contact_text_result = X_pops(
+        popup_result = X_pops(
             "REALLYBROKE", 0x00100000,
             FactionDiplomacyPortraits[faction_id_with], pop_wait);
-        if (communicate_late_contact_text_result == 0) {
+        if (popup_result == 0) {
             // Native re-enters after showing BROKEPACT and decrementing
             // the signed patience byte.
             parse_says(0, get_pact_hood(faction_id, faction_id_with), -1, -1);
