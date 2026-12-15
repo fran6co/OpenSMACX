@@ -936,16 +936,16 @@ L_59fb64:
             // image's block and jump counts 3 short (1048/153 against 1051/156).
             cost = (PlayersData[faction_tgt].energy_reserves + 800) / (dist + 2)
                 * VehPrototypes[Vehs[veh_id_tgt].proto_id].cost;
-            int human_mask = GameDataStateStorage.fields_.lock_masks_.human_mask_;
-            if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1u << faction))
-                && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1u << faction_tgt))
+            const BOOL human = is_human(faction);
+            if (!human
+                && is_human(faction_tgt)
                 && PlayersData[faction_tgt].diff_level > 3) {
                 cost = cost * 3 / PlayersData[faction_tgt].diff_level;
             }
             if (Players[faction_tgt].rule_flags & RFLAG_MINDCONTROL) {
-                if (faction == ConsoleGlobal.faction_id_ && (human_mask & (1 << faction)) && mode
+                if (faction == ConsoleGlobal.faction_id_ && human && mode
                     && (NetDaemonNet.action_mode_ & 1)) {
-                    parse_says(0, get_adjective(faction_tgt), -1, -1);
+                    parse_says(0, Players[faction_tgt].adj_name_faction, -1, -1);
                     NetMsgPrimary.pop("MINDIMMUNITY2", nullptr);
                 }
                 return 0;
@@ -985,9 +985,9 @@ L_59fb64:
             case 7:
             case 8:
             case 9:
-                if (faction == ConsoleGlobal.faction_id_ && (human_mask & (1 << faction)) && mode
+                if (faction == ConsoleGlobal.faction_id_ && human && mode
                     && (NetDaemonNet.action_mode_ & 1)) {
-                    parse_says(0, get_adjective(faction_tgt), -1, -1);
+                    parse_says(0, Players[faction_tgt].adj_name_faction, -1, -1);
                     NetMsgPrimary.pop("IMMUNITY", nullptr);
                 }
                 return 0;
@@ -1000,12 +1000,11 @@ L_59fb64:
                 cost /= 2;
             }
             parse_says(0, VehPrototypes[Vehs[veh_id_tgt].proto_id].veh_name, -1, -1);
-            human_mask = GameDataStateStorage.fields_.lock_masks_.human_mask_;
-            if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1u << faction))
+            if (!is_human(faction)
                 || (Vehs[veh_id].state & VSTATE_AUTOMATED)) {
                 int score = (PlayersData[faction].ai_power - PlayersData[faction].ai_wealth + 2)
                     * cost * 4;
-                if (human_mask & (1 << faction_tgt)) {
+                if (is_human(faction_tgt)) {
                     score /= 2;
                 }
                 int weap = weap_strat(VehPrototypes[Vehs[veh_id_tgt].proto_id].weapon_id, faction);
