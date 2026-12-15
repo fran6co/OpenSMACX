@@ -7912,7 +7912,6 @@ int communicate_territory_base_id;
 // keeps its dead stores (0 before the guard at 0x553525/0x5561CF, the exit value
 // at 0x553565/0x55620F) because &communicate_territory_base_id goes to
 // territory(), and the chosen base is copied into it before the RANSOM pops.
-// the get-out popup result is communicate_late_offer_range (rolesplit, round 54)
 // One scratch for the scan counters, the energy amounts, the mood codes and
 // the late-contact best tech (round 53 rolesplit whole merge; communicate
 // slot rows 282 -> 243 with the two splits below). The late-contact scan
@@ -7931,8 +7930,11 @@ int communicate_late_contact_text_result;
 int communicate_late_contact_vendetta_response;
 int communicate_vendetta_text_variant;
 int communicate_late_offer_amount, communicate_late_offer_eligible;
-int communicate_late_offer_range;
-int communicate_local_menu_mode;
+int popup_result;
+// WORKAROUND(decl): Reuse the contact decision for the proposal response.
+// Separate results turn the comparisons with EBX at 551121 and 5515D1
+// into self-tests. The menu gate overwrites this before reading it.
+int proceed_with_contact;
 int communicate_rival_faction;
 int communicate_special_war_region;
 int communicate_special_war_selected_base_id;
@@ -8081,13 +8083,13 @@ if (dialogue_flags & 0x2C) {
         clear();
         says("GETOUT");
         say_num(random(0, 5) + 1);
-        communicate_late_offer_range = X_pops(StringTemp, 0x100000,
-                            FactionDiplomacyPortraits[faction_id_with], pop_wait);
-        if (!communicate_late_offer_range) {
+        popup_result = X_pops(StringTemp, 0x100000,
+                              FactionDiplomacyPortraits[faction_id_with], pop_wait);
+        if (!popup_result) {
             diplo_lock(0);
             net_withdrawal(faction_id_with, faction_id, 1);
             diplo_unlock();
-        } else if (communicate_late_offer_range == 1) {
+        } else if (popup_result == 1) {
             if (DiploScratchFA60 &&
                 ((PlayersData[faction_id_with].diplo_treaties[faction_id] & 0x800) ||
                  !DiploScratchFA98) &&
@@ -8251,8 +8253,9 @@ if (DiploScratchF800 >= 0) {
     says("TECH");
     parse_say(4, Technology[DiploScratchF800].name, -1, -1);
 }
-if (X_pops(StringTemp, 0x100000,
-            FactionDiplomacyPortraits[faction_id_with], pop_wait)) {
+popup_result = X_pops(StringTemp, 0x100000,
+                      FactionDiplomacyPortraits[faction_id_with], pop_wait);
+if (popup_result) {
 diplo_lock(0);
 pact_of_brotherhood(faction_id, faction_id_with);
 net_treaty_off(faction_id, faction_id_with, 0x60, 0);
@@ -8306,8 +8309,9 @@ if (PlayersData[faction_id].diplo_treaties[DiploScratchF7E8] & 1) {
     parse_says(8, get_adjective_insult_faction(DiploScratchF7E8), -1, -1);
     parse_says(9, get_phrase(DiploScratchF7E8, 5), -1, -1);
 }
-if (X_pops(StringTemp, 0x100000,
-            FactionDiplomacyPortraits[faction_id_with], pop_wait)) {
+proceed_with_contact = X_pops(StringTemp, 0x100000,
+                              FactionDiplomacyPortraits[faction_id_with], pop_wait);
+if (proceed_with_contact) {
 diplo_lock(0);
 pact_of_brotherhood(faction_id, faction_id_with);
 net_treaty_off(faction_id, faction_id_with, 0x60, 0);
@@ -9611,13 +9615,13 @@ goto communicate_final_cleanup; // native 0x005587C8
 // its first goto (0x550522) but keeps the `= 1` arm at 0x5559CB and calls
 // has_treaty/has_agenda out of line, as every site after the budget runs out.
 communicate_introduction_conversation:
-communicate_local_menu_mode =
+proceed_with_contact =
     DiploScratchF7E4 < 0 || mode ||
     has_treaty(faction_id_with, faction_id, 0x2000) ||
     has_agenda(faction_id_with, faction_id, 4);
 communicate_late_contact_vendetta_after_set_mode: // native 0x005559D0
 if (DiploScratchFA60) {
-if (communicate_stack_38 == 0 && communicate_local_menu_mode == 0) {
+if (communicate_stack_38 == 0 && proceed_with_contact == 0) {
     goto communicate_final_cleanup; // native 0x005587C8
 }
 if (DiploScratchFA88 >= 0) {
@@ -9648,7 +9652,7 @@ communicate_vendetta_text_variant =
 if (great_satan(faction_id, 0) != 0 && random(0, 3) != 0) {
     communicate_vendetta_text_variant = random(0, 4) + 15;
 }
-if (communicate_local_menu_mode != 0 && DiploScratchFA88 >= 0) {
+if (proceed_with_contact != 0 && DiploScratchFA88 >= 0) {
     communicate_vendetta_text_variant = 14;
 }
 if (has_treaty(faction_id_with, faction_id, 0x00040000) != 0 &&
@@ -10187,25 +10191,24 @@ if (communicate_late_offer_eligible != 0) {
     parse_says(2, get_adjective_faction(faction_id), -1, -1);
     parse_says(3, get_name(faction_id_with), -1, -1);
     parse_says(4, get_title(faction_id_with), -1, -1);
-    int communicate_late_offer_result;
     if (communicate_stack_50 == 0) {
         clear();
         if ((Players[faction_id].rule_flags & RFLAG_ALIEN) != 0) {
             says("ALIEN");
         }
         says("FACTIONTREATY");
-        communicate_offer_result = communicate_late_offer_result = x_pops_caption_value(
+        communicate_offer_result = popup_result = x_pops_caption_value(
             Players[faction_id_with].filename, StringTemp, 0x00100000,
             FactionDiplomacyPortraits[faction_id_with], pop_wait);
     } else {
         clear();
         says("OFFERTREATY");
         if (has_treaty(faction_id, faction_id_with, 4) == 0) says("2");
-        communicate_offer_result = communicate_late_offer_result = X_pops(
+        communicate_offer_result = popup_result = X_pops(
             StringTemp, 0x00100000,
             FactionDiplomacyPortraits[faction_id_with], pop_wait);
     }
-    if (communicate_late_offer_result != 0 &&
+    if (popup_result != 0 &&
         has_treaty(faction_id_with, faction_id, 0x20) == 0) {
         const int energy_limit = (DiploScratchFA98 * 50);
         const int peer_energy = PlayersData[faction_id_with].energy_reserves;
@@ -10218,10 +10221,10 @@ if (communicate_late_offer_eligible != 0) {
             parse_says(1, get_name(faction_id_with), -1, -1);
             parse_says(2, get_noun_phrase(faction_id, 9), -1, -1);
             parse_num(0, communicate_late_energy_offer);
-            communicate_late_offer_result = X_pops(
+            popup_result = X_pops(
                 "ENERGYTREATY", 0x00100000,
                 FactionDiplomacyPortraits[faction_id_with], pop_wait);
-            if (communicate_late_offer_result == 0) {
+            if (popup_result == 0) {
                 communicate_stack_54 = 1;
                 communicate_offer_result = 0;
                 net_energy(faction_id_with, (0 - communicate_late_energy_offer),
