@@ -8139,113 +8139,106 @@ if (communicate_pair_treaties & 1) {
 }
 tech_analysis(faction_id, faction_id_with);
 if (contact_flags & 0x40) {
-if (!DiploScratchF7E8 || !wants_to_speak(faction_id, faction_id_with)) {
-    goto communicate_tech_greeting_done;
-}
-int reserves;
-if (PlayersData[DiploScratchF7E8].mil_strength_1 >=
-        PlayersData[faction_id_with].mil_strength_1 * 2 &&
-    (reserves = PlayersData[faction_id_with].energy_reserves) >= 10) {
-int payment = communicate_round_down_multiple(reserves / 2, 25);
-if (payment < 25) {
-    payment = reserves;
-    if (reserves >= 25) {
-        payment = 25;
+    if (DiploScratchF7E8 && wants_to_speak(faction_id, faction_id_with)) {
+        int reserves;
+        if (PlayersData[DiploScratchF7E8].mil_strength_1 >=
+            PlayersData[faction_id_with].mil_strength_1 * 2 &&
+            (reserves = PlayersData[faction_id_with].energy_reserves) >= 10) {
+            int payment = communicate_round_down_multiple(reserves / 2, 25);
+            if (payment < 25) {
+                payment = reserves;
+                if (reserves >= 25) {
+                    payment = 25;
+                }
+            }
+            parse_num(0, payment);
+            parse_says(0, get_title(DiploScratchF7E8), -1, -1);
+            parse_says(1, get_name(DiploScratchF7E8), -1, -1);
+            parse_says(2, get_noun(DiploScratchF7E8), -1, -1);
+            parse_says(3, get_pact_hood(faction_id, faction_id_with), -1, -1);
+            parse_says(5, get_pact_hood(faction_id, DiploScratchF7E8), -1, -1);
+            parse_says(6, get_his_her(DiploScratchF7E8, 0), -1, -1);
+            parse_says(8, get_adjective_insult_leader(DiploScratchF7E8), -1, -1);
+            parse_says(9, get_phrase(DiploScratchF7E8, 2), -1, -1);
+            clear();
+            says("PLEA");
+            if (has_treaty(faction_id, DiploScratchF7E8, 1)) {
+                says("PACT");
+            }
+            if (DiploScratchF800 >= 0) {
+                says("TECH");
+                parse_say(4, Technology[DiploScratchF800].name, -1, -1);
+            }
+            if (X_pops(StringTemp, 0x100000,
+                FactionDiplomacyPortraits[faction_id_with], pop_wait)) {
+                diplo_lock(0);
+                pact_of_brotherhood(faction_id, faction_id_with);
+                net_treaty_off(faction_id, faction_id_with, 0x60, 0);
+                net_double_cross(faction_id, DiploScratchF7E8, faction_id_with, 0);
+                if (DiploScratchF800 >= 0) {
+                    net_tech(faction_id, DiploScratchF800, faction_id_with, 0);
+                    DiploScratchF800 = -1;
+                }
+                net_energy(faction_id_with, -payment, faction_id, payment, 1);
+                energy_requested = 1;
+                diplo_unlock();
+                DiploScratchFA8C = DiploScratchF7E8;
+                DiploScratchF7E8 = 0;
+                DiploScratchFA98 = 0;
+                DiploScratchFA88 = 0;
+                DiploScratchFA68 = 0;
+                DiploScratchFA60 = 0;
+                communicate_stack_20 = 1;
+                DiploScratchFA4C = 0;
+                communicate_stack_34 = 1;
+            } else {
+                net_treaty_on(faction_id, faction_id_with, 0x800000, 0);
+                net_treaty_off(faction_id, faction_id_with, 0x1000000, 0);
+                DiploScratchF7B8 = DiploScratchF7E8;
+            }
+        } else {
+            parse_says(0, get_title(DiploScratchF7E8), -1, -1);
+            parse_says(1, get_name(DiploScratchF7E8), -1, -1);
+            parse_says(2, get_noun(DiploScratchF7E8), -1, -1);
+            parse_says(3, get_him_her(DiploScratchF7E8, 0), -1, -1);
+            parse_says(4, get_pact_hood(faction_id, faction_id_with), -1, -1);
+            parse_says(5, get_title(faction_id), -1, -1);
+            parse_says(6, get_pact(DiploScratchF7E8), -1, -1);
+            clear();
+            says("PROPOSE");
+            if (has_treaty(faction_id, DiploScratchF7E8, 1)) {
+                says("PACT");
+                parse_says(8, get_title(faction_id_with), -1, -1);
+                parse_says(9, get_phrase(DiploScratchF7E8, 2), -1, -1);
+            } else {
+                parse_says(8, get_adjective_insult_faction(DiploScratchF7E8), -1, -1);
+                parse_says(9, get_phrase(DiploScratchF7E8, 5), -1, -1);
+            }
+            if (X_pops(StringTemp, 0x100000,
+                FactionDiplomacyPortraits[faction_id_with], pop_wait)) {
+                diplo_lock(0);
+                pact_of_brotherhood(faction_id, faction_id_with);
+                net_treaty_off(faction_id, faction_id_with, 0x60, 0);
+                net_double_cross(faction_id, DiploScratchF7E8, faction_id_with, 1);
+                diplo_unlock();
+                DiploScratchFA8C = DiploScratchF7E8;
+                DiploScratchF7E8 = 0;
+                DiploScratchFA98 = 0;
+                DiploScratchFA88 = 0;
+                DiploScratchFA68 = 0;
+                DiploScratchFA60 = 0;
+                communicate_stack_20 = 1;
+                DiploScratchFA4C = 0;
+                communicate_stack_34 = 1;
+            } else {
+                net_treaty_on(faction_id, faction_id_with, 0x800000, 0);
+                net_treaty_off(faction_id, faction_id_with, 0x1000000, 0);
+                DiploScratchF7B8 = DiploScratchF7E8;
+            }
+        }
     }
-}
-parse_num(0, payment);
-parse_says(0, get_title(DiploScratchF7E8), -1, -1);
-parse_says(1, get_name(DiploScratchF7E8), -1, -1);
-parse_says(2, get_noun(DiploScratchF7E8), -1, -1);
-parse_says(3, get_pact_hood(faction_id, faction_id_with), -1, -1);
-parse_says(5, get_pact_hood(faction_id, DiploScratchF7E8), -1, -1);
-parse_says(6, get_his_her(DiploScratchF7E8, 0), -1, -1);
-parse_says(8, get_adjective_insult_leader(DiploScratchF7E8), -1, -1);
-parse_says(9, get_phrase(DiploScratchF7E8, 2), -1, -1);
-clear();
-says("PLEA");
-if (has_treaty(faction_id, DiploScratchF7E8, 1)) {
-    says("PACT");
-}
-if (DiploScratchF800 >= 0) {
-    says("TECH");
-    parse_say(4, Technology[DiploScratchF800].name, -1, -1);
-}
-if (X_pops(StringTemp, 0x100000,
-           FactionDiplomacyPortraits[faction_id_with], pop_wait)) {
-diplo_lock(0);
-pact_of_brotherhood(faction_id, faction_id_with);
-net_treaty_off(faction_id, faction_id_with, 0x60, 0);
-net_double_cross(faction_id, DiploScratchF7E8, faction_id_with, 0);
-if (DiploScratchF800 >= 0) {
-    net_tech(faction_id, DiploScratchF800, faction_id_with, 0);
-    DiploScratchF800 = -1;
-}
-net_energy(faction_id_with, -payment, faction_id, payment, 1);
-energy_requested = 1;
-diplo_unlock();
-DiploScratchFA8C = DiploScratchF7E8;
-DiploScratchF7E8 = 0;
-DiploScratchFA98 = 0;
-DiploScratchFA88 = 0;
-DiploScratchFA68 = 0;
-DiploScratchFA60 = 0;
-communicate_stack_20 = 1;
-DiploScratchFA4C = 0;
-communicate_stack_34 = 1;
-goto communicate_tech_greeting_done;
 } else {
-    net_treaty_on(faction_id, faction_id_with, 0x800000, 0);
-    net_treaty_off(faction_id, faction_id_with, 0x1000000, 0);
-    DiploScratchF7B8 = DiploScratchF7E8;
-    goto communicate_tech_greeting_done;
-}
-} else {
-
-parse_says(0, get_title(DiploScratchF7E8), -1, -1);
-parse_says(1, get_name(DiploScratchF7E8), -1, -1);
-parse_says(2, get_noun(DiploScratchF7E8), -1, -1);
-parse_says(3, get_him_her(DiploScratchF7E8, 0), -1, -1);
-parse_says(4, get_pact_hood(faction_id, faction_id_with), -1, -1);
-parse_says(5, get_title(faction_id), -1, -1);
-parse_says(6, get_pact(DiploScratchF7E8), -1, -1);
-clear();
-says("PROPOSE");
-if (PlayersData[faction_id].diplo_treaties[DiploScratchF7E8] & 1) {
-    says("PACT");
-    parse_says(8, get_title(faction_id_with), -1, -1);
-    parse_says(9, get_phrase(DiploScratchF7E8, 2), -1, -1);
-} else {
-    parse_says(8, get_adjective_insult_faction(DiploScratchF7E8), -1, -1);
-    parse_says(9, get_phrase(DiploScratchF7E8, 5), -1, -1);
-}
-if (X_pops(StringTemp, 0x100000,
-           FactionDiplomacyPortraits[faction_id_with], pop_wait)) {
-diplo_lock(0);
-pact_of_brotherhood(faction_id, faction_id_with);
-net_treaty_off(faction_id, faction_id_with, 0x60, 0);
-net_double_cross(faction_id, DiploScratchF7E8, faction_id_with, 1);
-diplo_unlock();
-DiploScratchFA8C = DiploScratchF7E8;
-DiploScratchF7E8 = 0;
-DiploScratchFA98 = 0;
-DiploScratchFA88 = 0;
-DiploScratchFA68 = 0;
-DiploScratchFA60 = 0;
-communicate_stack_20 = 1;
-DiploScratchFA4C = 0;
-communicate_stack_34 = 1;
-goto communicate_tech_greeting_done;
-} else {
-    net_treaty_on(faction_id, faction_id_with, 0x800000, 0);
-    net_treaty_off(faction_id, faction_id_with, 0x1000000, 0);
-    DiploScratchF7B8 = DiploScratchF7E8;
-    goto communicate_tech_greeting_done;
-}
-}
-
-} else {
-if (!(PlayersData[faction_id_with].diplo_agenda[faction_id] & 0x2408) &&
+if (!has_agenda(faction_id_with, faction_id, 0x2408) &&
     !has_treaty(faction_id_with, faction_id, 0x40) &&
     (!DiploScratchFAA0 || contact_eligible)) {
 if (DiploScratchF7E8 &&
@@ -8728,11 +8721,6 @@ if (!has_treaty(faction_id_with, faction_id, 3) && !DiploScratchFA98 &&
 }
 }
 
-communicate_post_ransom_call_gates:
-communicate_tech_greeting_done:
-communicate_shared_dialogue_outro:
-communicate_protective_treaty_done:
-communicate_after_proposal_menu:
 if (!(GameDataStateStorage.fields_.game_rules_ & 0x2000000)) {
     tech_trade(faction_id, faction_id_with, 1, 4, 4);
 }
