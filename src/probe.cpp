@@ -706,7 +706,6 @@ L_59fb64:
                 }
             }
         }
-        goto L_5a2dcd;
     } else if (action == 2) {
 
     // action == 2 (5a051b)
@@ -882,7 +881,6 @@ L_59fb64:
                      is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx", nullptr)) {
             return 0;
         }
-        goto L_5a2dcd;
     } else if (action == 8) {
         diff_modifier = 1;
         if (!success_rates(1, morale_veh(veh_id, 1, 0), 1, base_id)) {
@@ -1101,7 +1099,6 @@ L_59fb64:
                     ConsoleGlobal.update_data(0); // image cross-jumps to 5a2dc1
                 }
             }
-            goto L_5a2dcd;
         }
     } else if (action == 6) {
         int probe;
@@ -2055,9 +2052,11 @@ framed_ret:
                 say_num(1);
                 x_pops_minimal(StringTemp, FactionDiplomacyPortraits[faction_tgt], 0);
             }
-        } else if (action < 6
-                   && PlayersData[faction].ranking < PlayersData[faction_tgt].ranking
-                   && PlayersData[faction].ranking < 5) {
+            return 1;
+        }
+        if (action < 6
+            && PlayersData[faction].ranking < PlayersData[faction_tgt].ranking
+            && PlayersData[faction].ranking < 5) {
             if (faction == ConsoleGlobal.faction_id_) {
                 x_pops_minimal("EXCUSEDPACT", FactionDiplomacyPortraits[faction_tgt], 0);
             }
