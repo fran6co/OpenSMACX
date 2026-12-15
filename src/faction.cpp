@@ -8094,7 +8094,8 @@ if (contact_state.flags & 0x2C) {
                 }
             }
         }
-        parse_says(0, Bases[communicate_territory_base_id].name_string, -1, -1);
+        const char *base_name = Bases[communicate_territory_base_id].name_string;
+        parse_says(0, base_name, -1, -1);
         parse_says(1, get_adjective(faction_id_with), -1, -1);
         X_pops("INOURTERRITORY2", 0x100000,
                FactionDiplomacyPortraits[faction_id_with], pop_wait);
@@ -9420,12 +9421,10 @@ communicate_social_break_pact:
     parse_says(3, get_noun(faction_id_with), -1, -1);
     clear();
     says("SOCIAL");
-    {
-        const int &category = Players[faction_id_with].soc_ideology_category[communicate_stack_c];
-        say_num(category);
-        says("CAT");
-        say_num(PlayersData[faction_id].soc_category_pending.models_[category]);
-    }
+    say_num(Players[faction_id_with].soc_ideology_category[communicate_stack_c]);
+    says("CAT");
+    say_num(PlayersData[faction_id].soc_category_pending.models_[
+        Players[faction_id_with].soc_ideology_category[communicate_stack_c]]);
     if (has_treaty(faction_id, faction_id_with, 1)) {
         says("PACT");
     } else {
@@ -10055,12 +10054,11 @@ if (has_treaty(faction_id, faction_id_with, 2) == 0 &&
     if (special_offer != 0) {
         communicate_late_offer_amount = (communicate_late_offer_amount + (3 - PlayersData[faction_id_with].ai_fight));
     }
-    const int actor_base_count =
-        PlayersData[faction_id].current_num_bases;
-    if (actor_base_count != 0 &&
+    if (PlayersData[faction_id].current_num_bases != 0 &&
         PlayersData[faction_id_with].tech_commerce_bonus >=
             PlayersData[faction_id].tech_commerce_bonus) {
-        communicate_late_offer_amount = (communicate_late_offer_amount + PlayersData[faction_id].energy_surplus_total / actor_base_count);
+        communicate_late_offer_amount += PlayersData[faction_id].energy_surplus_total /
+                                         PlayersData[faction_id].current_num_bases;
         if (PlayersData[faction_id_with].tech_commerce_bonus >
             PlayersData[faction_id].tech_commerce_bonus) {
             communicate_late_offer_amount = (communicate_late_offer_amount + 1);
