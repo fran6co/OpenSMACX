@@ -8157,14 +8157,16 @@ if (contact_state.flags & 0x40) {
 if (!DiploScratchF7E8 || !wants_to_speak(faction_id, faction_id_with)) {
     goto communicate_tech_greeting_done;
 }
-int reserves;
+// WORKAROUND(decl): A separate threshold reference restores the debit spill
+// at 0x551295. VC6 still reads the reserves twice instead of once at 0x550EF4.
+const int &available = PlayersData[faction_id_with].energy_reserves;
 if (PlayersData[DiploScratchF7E8].mil_strength_1 >=
         PlayersData[faction_id_with].mil_strength_1 * 2 &&
-    (reserves = PlayersData[faction_id_with].energy_reserves) >= 10) {
-int payment = communicate_round_down_multiple(reserves / 2, 25);
+    available >= 10) {
+int payment = communicate_round_down_multiple(PlayersData[faction_id_with].energy_reserves / 2, 25);
 if (payment < 25) {
-    payment = reserves;
-    if (payment >= 25) {
+    payment = PlayersData[faction_id_with].energy_reserves;
+    if (PlayersData[faction_id_with].energy_reserves >= 25) {
         payment = 25;
     }
 }
