@@ -308,16 +308,14 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
     int target_vehicle;
     int menu_choice;
     Popup popup;
-    int local_58 = 0;
-    int local_4c = 0;
+    int busted_action = 0;
+    int ai_action_dispatched = 0;
     int found_monument;
     int region;
     int is_alien = 0;
     int rescue_faction = -1;
     int faction = Vehs[veh_id].faction_id;
-    // Constant-left: same test, but later sums fold the image's memory
-    // operands (`add ecx,[eax+..]`, cmpflip 629 -> 619 rows).
-    int faction_tgt = 0 <= base_id ? Bases[base_id].faction_id_current
+    int faction_tgt = base_id >= 0 ? Bases[base_id].faction_id_current
                                    : Vehs[veh_id_tgt].faction_id;
     ProbeTargetFactionID = faction_tgt;
     if (Players[faction].rule_flags & RFLAG_ALIEN) {
@@ -1163,7 +1161,7 @@ choose_probe_action:
                     && (has_treaty(faction, faction_tgt, 0xC30))) {
                     action = 7;
                 }
-                if (local_4c) {
+                if (ai_action_dispatched) {
                     goto L_59fb64;
                 }
                 if (has_fac(FAC_HEADQUARTERS, base_id, 0)) {
@@ -1183,7 +1181,7 @@ choose_probe_action:
                     action = 6;
                 }
 dispatch_probe_action:
-                local_4c = 1;
+                ai_action_dispatched = 1;
                 goto L_59fb64;
             }
         }
@@ -1322,7 +1320,7 @@ L_5a2dcd:
                     }
                 }
                 if (faction_tgt == ConsoleGlobal.faction_id_) {
-                    local_58 = action;
+                    busted_action = action;
                 }
                 kill(veh_id);
                 goto L_5a4b15;
@@ -1337,7 +1335,7 @@ L_5a2dcd:
                 }
             }
             if (faction_tgt == ConsoleGlobal.faction_id_) {
-                local_58 = action;
+                busted_action = action;
             }
             kill(veh_id);
             goto L_5a4b15;
@@ -1929,10 +1927,10 @@ L_5a4b28:
                 PlayersData[faction].integrity_blemishes++;
             }
             if (faction_tgt == ConsoleGlobal.faction_id_) {
-                if (local_58) {
+                if (busted_action) {
                     clear();
                     says("BUSTED");
-                    say_num(local_58);
+                    say_num(busted_action);
                     popup.start(StringTemp);
                     if (Players[faction].rule_flags & RFLAG_ALIEN) {
                         if (!Buffer::get_pcx_dimensions("al_cap_sm.pcx",
@@ -1950,7 +1948,7 @@ L_5a4b28:
                         }
                     }
                 }
-                popup.start("NETEXCUSE", local_58 ? 0x80 : 0);
+                popup.start("NETEXCUSE", busted_action ? 0x80 : 0);
                 popup.exec();
             }
             if (faction == ConsoleGlobal.faction_id_) {
@@ -1960,10 +1958,10 @@ L_5a4b28:
                 NetMsgPrimary.pop("HASNETEXCUSE", 0);
             }
         } else if (has_treaty(faction_tgt, faction, 1)) {
-            if (local_58) {
+            if (busted_action) {
                 clear();
                 says("BUSTED");
-                say_num(local_58);
+                say_num(busted_action);
                 popup.start(StringTemp);
                 if (Players[faction].rule_flags & RFLAG_ALIEN) {
                     if (!Buffer::get_pcx_dimensions("al_cap_sm.pcx",
@@ -1981,17 +1979,17 @@ L_5a4b28:
                     }
                 }
             }
-            popup.start("PACTEXCUSE", local_58 ? 0x80 : 0);
+            popup.start("PACTEXCUSE", busted_action ? 0x80 : 0);
             if (popup.exec()) {
                 pact_ends(faction, faction_tgt);
                 PlayersData[faction_tgt].diplo_spoke[faction] =
                     GameDataStateStorage.fields_.turn_current_num_;
             }
         } else {
-            if (local_58) {
+            if (busted_action) {
                 clear();
                 says("BUSTED");
-                say_num(local_58);
+                say_num(busted_action);
                 popup.start(StringTemp);
                 if (Players[faction].rule_flags & RFLAG_ALIEN) {
                     if (!Buffer::get_pcx_dimensions("al_cap_sm.pcx",
@@ -2009,7 +2007,7 @@ L_5a4b28:
                     }
                 }
             }
-            popup.start("EXCUSE", local_58 ? 0x80 : 0);
+            popup.start("EXCUSE", busted_action ? 0x80 : 0);
             if (popup.exec()) {
                 if (action < 6) {
                     treaty_on(faction, faction_tgt, 0x10);
