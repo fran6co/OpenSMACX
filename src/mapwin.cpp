@@ -3469,11 +3469,11 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     // [ebp-0x90]; the flag was a separate local_94b, w2b r59).
     int local_94;
     int local_90;
-    uint32_t local_8c;
+    int tile_altitude;
     int local_88;
-    uint32_t local_84;
+    int tile_rainfall;
     int local_80;
-    int local_78;
+    int quarter_width;
     int local_70;
     Vert overlay_uv[4];
     uint32_t territory_faction;
@@ -3482,7 +3482,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     int focus_y;
     uint32_t local_44;
     uint32_t fungus_mask;
-    uint32_t local_38;
+    int rockiness;
     // [ebp-0x2c]: one int for the 0x80000004 tile test, the geosync bitmask's mask (its
     // address goes to bitmask, so the image keeps it in memory: never cached,
     // no test replacement), the river edge counter and the a6 & 0x20 road-pass
@@ -3499,8 +3499,8 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     // its slot with the image's re-tests, but the 0x80000004 flag gets a register
     // and the second 8-way loop loses a block (782, fe 1398). The image also reloads it in the 8-way loop
     // (0x463D89) where ours caches it in edi: register pressure (the image holds
-    // x in esi, y in edi, local_84 in ebx there), and that missing reload is the
-    // count that ranks it below local_38 (-0x34 vs the image's -0x2c).
+    // x in esi, y in edi, tile_rainfall in ebx there), and that missing reload is the
+    // count that ranks it below rockiness (-0x34 vs the image's -0x2c).
     int local_30;
     uint32_t jungle_mask;
     uint32_t moisture_mask;
@@ -3562,7 +3562,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     // One store before the window test (Mac twin 0x13DE48 forms local_98*2
     // once, ahead of the get_alt arm); the image's store after the test at
     // 0x46343A is scheduling, not a per-arm copy.
-    local_78 = local_98 * 2;
+    quarter_width = local_98 * 2;
     if (window != 0) {
         local_44 = (window->get_alt(a7, a8, 4) + window->get_alt(a7, a8, 3) +
                     window->get_alt(a7, a8, 2) + window->get_alt(a7, a8, 1)) >> 2;
@@ -3577,12 +3577,12 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
             territory_faction = (uint32_t)ConsoleGlobal.faction_id_;
         }
     }
-    // local_84 first, as the image (0x4634F2); local_38 before local_8c is against
-    // its order (0x463502 local_8c, 0x463508 local_38) but gives the image's esi
+    // tile_rainfall first, as the image (0x4634F2); rockiness before tile_altitude is against
+    // its order (0x463502 tile_altitude, 0x463508 rockiness) but gives the image's esi
     // tile pointer and split flags load at 0x46351D below (fe 1002 -> 979).
-    local_84 = (MapTiles[MapLongitude * a8 + local_14].climate >> 3) & 3;
-    local_38 = (uint32_t)(MapTiles[MapLongitude * a8 + local_14].val3 >> 6);
-    local_8c = (uint32_t)(MapTiles[MapLongitude * a8 + local_14].climate >> 5);
+    tile_rainfall = (MapTiles[MapLongitude * a8 + local_14].climate >> 3) & 3;
+    rockiness = MapTiles[MapLongitude * a8 + local_14].val3 >> 6;
+    tile_altitude = MapTiles[MapLongitude * a8 + local_14].climate >> 5;
     // OPEN (w2b r62): the image's `mov edx, [flags]; test dh, 2` (0x46351D) is
     // BACKEND 46's split load: edx is free at the test because the image keeps
     // this tile's pointer (the MapLongitude * a8 + local_14 CSE, L3557-L3586) in
@@ -3613,8 +3613,8 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     bVar10 = (uint8_t)a4;
     local_11c = a6 & 0x1000000;
     if (local_11c != 0) {
-        local_84 = 0;
-        local_38 = 0;
+        tile_rainfall = 0;
+        rockiness = 0;
         local_24 = 0;
         local_70 = 1;
         local_1c = 1;
@@ -3625,8 +3625,8 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
                (PlayersData[a4].flags & 0x200) == 0 &&
                (MapTiles[MapLongitude * a8 + local_14].visibility &
                 (1 << a4)) == 0) {
-        local_84 = 0;
-        local_38 = 0;
+        tile_rainfall = 0;
+        rockiness = 0;
         local_24 = local_24 & 0xffffffdf;
         local_70 = 1;
         local_1c = 0;
@@ -3801,7 +3801,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
                 }
             }
             local_30 = (uint32_t)((local_34c & 0x80000004) == 4);
-            if (local_84 != 0 || (local_24 & 0x20) != 0 || local_30 != 0) {
+            if (tile_rainfall != 0 || (local_24 & 0x20) != 0 || local_30 != 0) {
                 // OPEN (w2b r59-r60): the image copies the wrapped x into esi
                 // (0x463D1A `mov esi,eax`) and builds y in edi. Not role reuse
                 // (reusedeck: no faithful rename moves it), not the wrap
@@ -3821,9 +3821,9 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
                             (neighbor->climate & ~0x1F) >= 0x60) {
                             jungle_mask |= 1 << iVar5;
                         }
-                        if (local_84 != 0 &&
+                        if (tile_rainfall != 0 &&
                             ((neighbor->climate & ~0x1F) < 0x60 ||
-                             ((neighbor->climate >> 3) & 3) >= (int)local_84)) {
+                             ((neighbor->climate >> 3) & 3) >= tile_rainfall)) {
                             moisture_mask |= 1 << iVar5;
                         }
                     }
@@ -3833,9 +3833,9 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     }
     // Reuse the scan index for the doubled width. Inlining the shift lets
     // VC6 spill this product across the readouts and grows the frame by four.
-    iVar5 = local_78 << 1;
+    iVar5 = quarter_width << 1;
     a9 = a9 + iVar5;
-    a10 = a10 + local_78;
+    a10 = a10 + quarter_width;
 
     // THE WIREFRAME EXIT: a far-out zoom or an unexplored tile draws only
     // the tile's diamond outline. The image places this block at
@@ -3852,7 +3852,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
                 for (int corner = 0; corner < 3; ++corner) {
                     const int step = tri * 3 + corner;
                     const int y_step = LandCornerYStep[step];
-                    const int pixel_x = LandCornerXStep[step] * local_78 + a9;
+                    const int pixel_x = LandCornerXStep[step] * quarter_width + a9;
                     const int pixel_y = y_step * local_98 + a10;
                     land_vertices[step].x = pixel_x;
                     land_vertices[step].y = pixel_y;
@@ -3914,7 +3914,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
             const int vertex = tri * 3 + corner;
             const int x_step = LandCornerXStep[vertex];
             const int y_step = LandCornerYStep[vertex];
-            const int pixel_x = x_step * local_78 + a9;
+            const int pixel_x = x_step * quarter_width + a9;
             const int pixel_y = y_step * local_98 + a10;
             land_vertices[vertex].x = pixel_x;
             land_vertices[vertex].y = pixel_y;
@@ -3925,17 +3925,17 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
             if (local_18 != 0 || (local_24 & 0x8000) != 0) {
                 land_uv[vertex].x = LandCornerUVs[vertex].x;
                 land_uv[vertex].y = LandCornerUVs[vertex].y;
-            } else if (local_84 != 0 && local_20 == 0) {
+            } else if (tile_rainfall != 0 && local_20 == 0) {
                 land_uv[vertex].x = LandCornerUVs[((LandMoistureTable[moisture_mask][1] + tri) & 3) * 3 + corner].x;
                 land_uv[vertex].y = LandCornerUVs[((LandMoistureTable[moisture_mask][1] + tri) & 3) * 3 + corner].y;
             } else {
                 land_uv[vertex].x = LandCornerUVs[vertex].x;
                 land_uv[vertex].y = LandCornerUVs[vertex].y;
             }
-            if (local_38 != 0) {
+            if (rockiness != 0) {
                 rocky_uv[vertex] = LandCornerUVs[vertex];
             }
-            if ((int)local_8c >= 3 && local_84 != 0) {
+            if (tile_altitude >= 3 && tile_rainfall != 0) {
                 moisture_texture = LandMoistureTable[moisture_mask][0];
             }
         }
@@ -3950,7 +3950,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     for (tri = 0; tri < 4; ++tri) {
         for (int k = 0; k < 4; ++k) {
             const int x_step = CornerOffsetX[tri][(tri + k - 2) & 3];
-            edge_vertices[tri * 4 + k].x = x_step * local_78 + a9;
+            edge_vertices[tri * 4 + k].x = x_step * quarter_width + a9;
             edge_vertices[tri * 4 + k].y = CornerOffsetY[tri][(tri + k - 2) & 3] * local_98 + a10;
             edge_uv[tri * 4 + k].x = EdgeMidUVs[tri * 4 + k].x;
             edge_uv[tri * 4 + k].y = EdgeMidUVs[tri * 4 + k].y;
@@ -3972,12 +3972,12 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     // of the shared diamond.
     for (tri = 0; tri < 4; ++tri) {
         for (corner = 0; corner < 3; ++corner) {
-            if ((int)local_8c >= 3 && window != 0) {
+            if (tile_altitude >= 3 && window != 0) {
                 land_vertices[tri * 3 + corner].y -=
                     window->get_alt(a7, a8, LandCornerId[tri * 3 + corner]);
             }
             // 0x464115 re-tests the window after get_alt (Mac: two ifs).
-            if ((int)local_8c < 3) {
+            if (tile_altitude < 3) {
                 triangle_light[corner] = tri;
             } else if (window != 0) {
                 if (local_1c != 0) {
@@ -4000,12 +4000,12 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
         if (local_18 == 0 && (local_80 == 0 || (int)territory_faction <= 0) &&
             local_20 == 0) {
             if ((local_24 & 0x8000) != 0 && (a6 & 1) != 0) {
-                g_FARM_TEXTURES[local_84 + 3 * local_c4].draw(
+                g_FARM_TEXTURES[tile_rainfall + 3 * local_c4].draw(
                     buffer, land_vertices + tri * 3, triangle_light, 3,
                     land_uv + tri * 3,
                     local_1c != 0 ? -1 : 0x41);
-                if (local_38 != 0) {
-                    g_ROCKY_TEXTURES[local_c4 + 2 * local_38 - 2].draw_trans_3(
+                if (rockiness != 0) {
+                    g_ROCKY_TEXTURES[local_c4 + 2 * rockiness - 2].draw_trans_3(
                         buffer, land_vertices + tri * 3, triangle_light, 3,
                         rocky_uv + tri * 3,
                         local_1c != 0 ? -1 : 0x41);
@@ -4019,7 +4019,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
                 } else {
                     // `sub eax, 0; je / dec; je / dec; jne` (0x464284) with
                     // the bodies laid out rainy, moist, flat.
-                    switch (local_84) {
+                    switch (tile_rainfall) {
                     case 2:
                         g_RAINY_LAND_TEXTURES[moisture_texture].draw(
                             buffer, land_vertices + tri * 3, triangle_light, 3,
@@ -4040,8 +4040,8 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
                         break;
                     }
                 }
-                if (local_38 != 0) {
-                    g_ROCKY_TEXTURES[local_c4 + 2 * local_38 - 2].draw_trans_3(
+                if (rockiness != 0) {
+                    g_ROCKY_TEXTURES[local_c4 + 2 * rockiness - 2].draw_trans_3(
                         buffer, land_vertices + tri * 3, triangle_light, 3,
                         rocky_uv + tri * 3,
                         local_1c != 0 ? -1 : 0x41);
@@ -4080,11 +4080,10 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
             // shared return. No shared fill local: the image computes each
             // arm's colour in its own register (ecx 0x46445B, edx 0x46446E).
             if ((a6 & 0x10) != 0) {
-                buffer->poly(MapCornerScratch, 4,
-                             ((MapTiles[MapLongitude * a8 + local_14].climate >> 3) & 3) *
-                                     2 + 0x95);
+                const int rainfall = (MapTiles[MapLongitude * a8 + local_14].climate >> 3) & 3;
+                buffer->poly(MapCornerScratch, 4, rainfall * 2 + 0x95);
             } else {
-                buffer->poly(MapCornerScratch, 4, (0xe - (int)local_8c) * 2);
+                buffer->poly(MapCornerScratch, 4, (0xe - tile_altitude) * 2);
             }
             TextureLightFloor = 0xffffff00;
             TextureLightCeiling = 0x100;
@@ -4122,7 +4121,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
                 for (int sub = 0; sub < 4; sub++) {
                     OceanCornerShades[iVar5 * 4 + sub] = 0;
                     const int direction = (sub + iVar5 - 2) & 3;
-                    const int dx = CornerOffsetX[iVar5][direction] * local_78;
+                    const int dx = CornerOffsetX[iVar5][direction] * quarter_width;
                     OceanCornerVerts[iVar5 * 4 + sub].x = dx + a9;
                     OceanCornerVerts[iVar5 * 4 + sub].y =
                         CornerOffsetY[iVar5][direction] * local_98 + a10;
@@ -4291,13 +4290,13 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
             quad_z[1] = local_b8[(rotation + 1) & 3];
             quad_z[2] = local_b8[(rotation + 2) & 3];
             quad_z[3] = local_b8[(rotation + 3) & 3];
+            overlay_uv[2].x = 0x37;
             overlay_uv[1].x = 0;
             overlay_uv[1].y = 0;
-            overlay_uv[2].x = 0x37;
             overlay_uv[2].y = 0;
+            overlay_uv[0].x = 0;
             overlay_uv[3].x = 0x37;
             overlay_uv[3].y = 0x37;
-            overlay_uv[0].x = 0;
             overlay_uv[0].y = 0x37;
             g_GARLAND_CRATER_TEXTURES[texture].draw_trans(
                 buffer, quad, quad_z, 4, overlay_uv);
@@ -4356,8 +4355,8 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     }
     // 0x464D23..0x464D42 doubles the width before subtracting it
     // and stores X first, as in the earlier coordinate update.
-    a9 = a9 - (local_78 << 1);
-    a10 = a10 - (local_44 + local_78);
+    a9 = a9 - (quarter_width << 1);
+    a10 = a10 - (local_44 + quarter_width);
     // 0x464D45: the positive-scale block is the fall-through.
     if (MapWinCaptionScale > 0) {
         Sprite::set_global_scale(MapWinCaptionScale, MapWinCaptionDivisor);
@@ -4412,7 +4411,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     if (local_20 == 0) {
         // THE FOREST OVERLAY (site 12): receiver = the four-corner forest
         // mask collected afresh here.
-        if ((local_24 & 0x200000) != 0 && (int)local_8c >= 3 &&
+        if ((local_24 & 0x200000) != 0 && tile_altitude >= 3 &&
             (a6 & 1) != 0 && local_70 == 0) {
             uVar12 = 0;  // esi in the image
             for (int k = 0; k < 4; k++) {
@@ -4440,7 +4439,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
 
         // THE FUNGUS OVERLAY (site 13): receiver row from the 8-neighbour
         // land-with-fungus mask, +15 for water. The shade uses worked state.
-        if ((local_24 & 0x20) != 0 && (int)local_8c >= 2 && local_70 == 0 &&
+        if ((local_24 & 0x20) != 0 && tile_altitude >= 2 && local_70 == 0 &&
             a3 > -10) {
             TextureRasterKey = 9;
             uVar12 = LandMoistureTable[fungus_mask][1];
@@ -4850,7 +4849,7 @@ LAB_00465605:;
         }
         if ((local_24 & 0x10) != 0 && -8 < a3) {
             if (local_18 != 0) {
-                if (ExpansionEnabled != 0 || (int)local_8c == 2) {
+                if (ExpansionEnabled != 0 || tile_altitude == 2) {
                     g_TER1_MINING_PLATFORM_SPRITE.draw(
                         buffer,
                         a9,
@@ -4864,7 +4863,7 @@ LAB_00465605:;
         }
         if ((local_24 & 0x40) != 0 && -8 < a3) {
             if (local_18 != 0) {
-                if (ExpansionEnabled != 0 || (int)local_8c == 2) {
+                if (ExpansionEnabled != 0 || tile_altitude == 2) {
                     g_TER1_TIDAL_HARNESS_SPRITE.draw(
                         buffer,
                         a9,
@@ -5040,10 +5039,11 @@ LAB_00465605:;
             StringTemp[0] = 0;
             uVar12 = site_at(a7, a8, 0);
             say_num(uVar12);
+            const int half_width = quarter_width << 1;
             text_rect.left = a9;
             text_rect.top = a10;
-            text_rect.bottom = a10 + local_78 * 2;
-            text_rect.right = a9 + local_78 * 4;
+            text_rect.right = a9 + half_width * 2;
+            text_rect.bottom = a10 + quarter_width * 2;
             window->set_text_color(
                 is_ocean(a7, a8) ? 0xFC : 0xFF,
                 0, 1, 1);
@@ -5059,20 +5059,21 @@ LAB_00465605:;
             say_num(Paths.get(a7, a8));
             window->set_text_color(0xff, 0, 1, 1);
             window->set_font(&window->font_b_, 0, 0, 0);
+            const int half_width = quarter_width << 1;
             text_rect.left = a9;
             text_rect.top = a10;
-            text_rect.right = a9 + local_78 * 4;
-            text_rect.bottom = a10 + local_78 * 2;
+            text_rect.right = a9 + half_width * 2;
+            text_rect.bottom = a10 + quarter_width * 2;
             window->write_cent_l(StringTemp, &text_rect);
         }
         // THE LOCK-FACTION READOUT, written out twice in the image (both
         // blocks identical, 0x466870 and 0x46699C - kept faithfully).
         if ((a6 & 0x80000) != 0 && (MapTiles[MapLongitude * a8 + local_14].val3 & 0x38) != 0) {
-            const int double_width = local_78 << 1;
+            const int half_width = quarter_width << 1;
             text_rect.left = a9;
             text_rect.top = a10;
-            text_rect.right = a9 + double_width * 2;
-            text_rect.bottom = a10 + local_78 * 2;
+            text_rect.right = a9 + half_width * 2;
+            text_rect.bottom = a10 + quarter_width * 2;
             const int color = InfoFactionTextColors[
                 (MapTiles[MapLongitude * a8 + local_14].val3 >> 3) & 7];
             window->set_text_color(color, 0, 1, 1);
@@ -5082,11 +5083,11 @@ LAB_00465605:;
             window->write_cent_l(StringTemp, &text_rect);
         }
         if ((a6 & 0x80000) != 0 && (MapTiles[MapLongitude * a8 + local_14].val3 & 0x38) != 0) {
-            const int double_width = local_78 << 1;
+            const int half_width = quarter_width << 1;
             text_rect.left = a9;
             text_rect.top = a10;
-            text_rect.right = a9 + double_width * 2;
-            text_rect.bottom = a10 + local_78 * 2;
+            text_rect.right = a9 + half_width * 2;
+            text_rect.bottom = a10 + quarter_width * 2;
             const int color = InfoFactionTextColors[
                 (MapTiles[MapLongitude * a8 + local_14].val3 >> 3) & 7];
             window->set_text_color(color, 0, 1, 1);
@@ -5201,37 +5202,37 @@ void MapWin::gen_overlays(int x, int y) {
         int color = 0xFF;
         switch (PlayersData[faction].goals[goal_index].type) {
         case 0:
-// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62539 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62531 0x004688E0
             strcat(StringTemp, "a");
             color = 0xF9;
             break;
         case 2:
-// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62541 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62533 0x004688E0
             strcat(StringTemp, "d");
             color = 0xFB;
             break;
         case 9:
-// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62543 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62535 0x004688E0
             strcat(StringTemp, "f");
             color = 0xFA;
             break;
         case 8:
-// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62545 0x004688E0
+// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62537 0x004688E0
             strcat(StringTemp, "c");
             color = 0xFE;
             break;
         case 6:
-// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62547 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62539 0x004688E0
             strcat(StringTemp, "n");
             color = 0xFC;
             break;
         case 41:
-// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62549 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62541 0x004688E0
             strcat(StringTemp, "^");
             color = 0xFF;
             break;
         case 3:
-// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62551 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62543 0x004688E0
             strcat(StringTemp, "s");
             color = 0xFD;
             break;
@@ -6014,11 +6015,11 @@ static inline int click_probe(int x) {
 // that the complete owner body below remains partial; retain the detailed seed
 // observations and their obligations as history.
 // TRIED: GENUINELY PARTIAL - literal register-machine transliteration (same technique as 0x00547C10/0x00448D90: raw EBP(n)-mapped buffer standing in for the Popup/Scroll/2xFlatButton ensemble, original_method<> calls for their lifecycle, goto per basic block) but covers roughly the first ~1/4 of the function only (asm 0x0046D5D0-0x0046DD86 of a 0x46D5D0-0x46EB38+ span: the SEH-free prologue, the AlphaMenu/InfoWin/StatusWin/TutWin reset calls, the editor-mode/key-state checks, Console::edit_lock gate, pixel_to_tile click resolution, the world-climate redraw dispatch, and the NetDaemon base-lock + Dialogs base-picker + port_to_port confirmation flow, each with its own full Popup-cleanup early-exit). Every remaining branch (unit orders, right-click menu, build/terraform dispatch, and the shared tail at 0x46EB38) is UNWRITTEN - the two forward labels it would reach (LAB_0046eac4, LAB_0046eb38) are stubbed empty and the function returns there instead. Left this way rather than guessing the remaining ~3/4: every call/branch actually present above is a faithful, push-order- verified transcription, not invented filler. 1643 rebuilt bytes against 5528 scored original bytes.
-// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62893 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62885 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x0046D5D0
-// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62912 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62904 0x0046D5D0
 void MapWin::click(int pixel_x, int pixel_y, int button) {
     Popup popup;
     if (ignore_next_click_ != 0) {
