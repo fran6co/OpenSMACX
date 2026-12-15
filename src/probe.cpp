@@ -353,48 +353,6 @@ static inline DWORD probe_time() { return timeGetTime(); }
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0059F120 0x005A5838 0x005A5850 0x005A1795
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x0059F120 0x005A5850 0x005A5860 0x005A178F
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0059F120 0x005A5860 0x005A5878 0x005A23A7
-// The image tests the human/alive mask bytes in place at every site.
-// WORKAROUND(inline): from the action dispatch (after the ninth ~Popup
-// teardown, the `action < 0` return) through the FRAME block's human test,
-// the 52 human/alive/treaty tests are spelled is_human/is_alive/has_treaty
-// (free inlines expanding to the same code). Their pass-2 reservations
-// refuse ~Scroll inside the first nine ~Popup teardowns, which the image
-// calls (0x59F34D..0x59FB1E), and leave the later 29 expanded (MATCHING_GUIDE
-// 2.8 "late free helpers"). Dead spend anywhere, or size, never refused those
-// sites; the raw macro before site 9, or helpers before it, cost ~Scroll
-// expansions. Which free inlines the original had there is not identified.
-#define HUMAN_BIT(f) (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << (f)))
-#define ALIVE_BIT(f) (GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << (f)))
-// WORKAROUND(inline): dead /Ob2 budget probe (constant arguments fold it to
-// no code). The image expands the FRAME popup's start and first item
-// (0x005A2F2B, 0x005A2FBE) and then calls parse_set, get_name,
-// BasePop::item and BasePop::exec in the accomplice loop (0x005A302B..
-// 0x005A30A4) and NetMsg::pop(label, pcx) at six later sites (L1506-1551);
-// ours expanded all of them. Two branchy expansions right after the first
-// item spend what the original spent there (named calls 59 -> 52; a third
-// is refused and called, 2026-11-22); the original's spend is not
-// identified. With them the first amphibious test's
-// is_human stand-in measured identical to HUMAN_BIT and was retired.
-static inline int probe_frame_budget_probe(int x) {
-    if (x == 0) x = 1;
-    else if (x == 1) x = 3;
-    else if (x == 2) x = 7;
-    return x;
-}
-
-
-// WORKAROUND(inline): caller-size stand-in for probe (never stored; the dead
-// blocks after the declarations fold to no code). probe is ceiling-bound
-// (MATCHING_GUIDE 2.8 rule 7): the image refuses ~Popup from the
-// `!(action_mode & 2)` return 1 after the FRAME block on (it joins the
-// closing teardown at 0x5A5509). The free-inline spellings above shrink the
-// caller and move that stop later; 36-48 blocks put it back (36 kept: the
-// image's block and jump counts, 1051 and 156, where 40 gives 1049 and 154;
-// sk r42: 32 since the named action-2 strcat sources, where 36 calls
-// probe_frame_budget_probe out of line;
-// with 6-17 the return-1 site keeps an expanded ~Popup). The statements the
-// original had beyond ours are not identified.
-static int probe_size_pad;
 // ORIGINAL: 0x0059F120 ?probe@@YAHHHHH@Z 0x0059F120-0x005A5837;0x006613D0-0x00661B3D
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original instructions establish distinct actor, target-base and fallback-vehicle roles, genuine PlayerData/Map/Base/Veh owners and one automatic Popup with class-owned teardown.", "The actor lock/state edge skips strategy scoring and energy checks before its shared mode/selector tail. Action-six raw UI results and normalized remote bit tests have distinct threshold stores; false edges retain the original path-local value, with no eager initialization.", "Bounded actual-source controls and native compilation are not full CFG, VC6 unwind-state, linked-preservation or game-runtime proof. Ordered comparison/reload fidelity and historical matching remain restoration obligations.", "Pinned5A292F..5A2961 operands96CD3C equal PlayersData96C9E0+35C, the signed tech_ranking word; trade_source actually begins36C, so its former+8 alias selected the wrong374 word. Preserve target rank/2 > actor rank/2+4 with truncation toward zero and the existing facility/action/pact short-circuit guards."], "reason": "Complete typed Probe action/UI owner in its existing translation unit, retaining the four-argument ABI and both original main/unwind spans."}
 int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
@@ -434,7 +392,7 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
                          : !is_ocean(Vehs[veh_id_tgt].x, Vehs[veh_id_tgt].y))
         && get_triad(veh_id) != TRIAD_SEA
         && !has_abil(Vehs[veh_id].proto_id, ABL_AMPHIBIOUS)) {
-        if (faction == ConsoleGlobal.faction_id_ && mode && HUMAN_BIT(faction)
+        if (faction == ConsoleGlobal.faction_id_ && mode && is_human(faction)
             && (NetDaemonNet.action_mode_ & 1)) {
             int ability = abil_index(ABL_AMPHIBIOUS);
             parse_say(0, Ability[ability].name, -1, -1);
@@ -446,7 +404,7 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
          || base_id >= 0 && is_ocean(Bases[base_id].x, Bases[base_id].y))
         && !is_ocean(Vehs[veh_id].x, Vehs[veh_id].y)
         && !has_abil(Vehs[veh_id].proto_id, ABL_AMPHIBIOUS)) {
-        if (faction == ConsoleGlobal.faction_id_ && mode && HUMAN_BIT(faction)
+        if (faction == ConsoleGlobal.faction_id_ && mode && is_human(faction)
             && (NetDaemonNet.action_mode_ & 1)) {
             action = abil_index(ABL_AMPHIBIOUS);
             parse_say(0, Ability[action].name, -1, -1);
@@ -454,28 +412,12 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
         }
         return 0;
     }
-    // WORKAROUND(inline): see probe_size_pad.
-    if (0) { probe_size_pad = 0; } if (0) { probe_size_pad = 1; } if (0) { probe_size_pad = 2; } if (0) { probe_size_pad = 3; }
-    if (0) { probe_size_pad = 4; } if (0) { probe_size_pad = 5; } if (0) { probe_size_pad = 6; } if (0) { probe_size_pad = 7; }
-    if (0) { probe_size_pad = 8; } if (0) { probe_size_pad = 9; } if (0) { probe_size_pad = 10; } if (0) { probe_size_pad = 11; }
-    if (0) { probe_size_pad = 12; } if (0) { probe_size_pad = 13; } if (0) { probe_size_pad = 14; } if (0) { probe_size_pad = 15; }
-    if (0) { probe_size_pad = 16; } if (0) { probe_size_pad = 17; } if (0) { probe_size_pad = 18; } if (0) { probe_size_pad = 19; }
-    if (0) { probe_size_pad = 20; } if (0) { probe_size_pad = 21; } if (0) { probe_size_pad = 22; } if (0) { probe_size_pad = 23; }
-    if (0) { probe_size_pad = 24; } if (0) { probe_size_pad = 25; } if (0) { probe_size_pad = 26; } if (0) { probe_size_pad = 27; }
-    if (0) { probe_size_pad = 28; } if (0) { probe_size_pad = 29; } if (0) { probe_size_pad = 30; } if (0) { probe_size_pad = 31; }
-    // WORKAROUND(inline): 3 more size blocks replace the former 13 dead `kswN = 0` locals
-    // (the local-counter pad): keep the get_name expansions and frame size without their
-    // symbols, which renumbers the has_fac `offset`
-    // symbols above the base product (value number 1e66): the image's [offset + base]
-    // at 0x59F9BD/0x59F9FE/0x59FA7F (bf2, cmord --folded). fe 202 -> 201.
-    if (0) { probe_size_pad = 32; } if (0) { probe_size_pad = 33; } if (0) { probe_size_pad = 34; }
-
     ProbeTargetHasHSA = 0;
     ProbeHasAlgoEnhancement = 0;
     if (has_abil(Vehs[veh_id].proto_id, ABL_ALGO_ENHANCEMENT)) {
         ProbeHasAlgoEnhancement = 1;
         if (has_project(SP_HUNTER_SEEKER_ALGO, faction_tgt)) {
-            if (!mode && HUMAN_BIT(faction)) {
+            if (!mode && is_human(faction)) {
                 return 0;
             }
             if ((NetDaemonNet.action_mode_ & 2) && mode) {
@@ -485,7 +427,7 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
             }
         }
     } else if (has_project(SP_HUNTER_SEEKER_ALGO, faction_tgt)) {
-        if (!mode && HUMAN_BIT(faction)) {
+        if (!mode && is_human(faction)) {
             return 0;
         }
         if (!(NetDaemonNet.action_mode_ & 2) || !mode) {
@@ -518,7 +460,7 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
     }
 
     if (base_id >= 0) {
-        if (faction == ConsoleGlobal.faction_id_ && HUMAN_BIT(faction)
+        if (faction == ConsoleGlobal.faction_id_ && is_human(faction)
             && (NetDaemonNet.action_mode_ & 1)) {
             parse_says(1, Players[faction_tgt].adj_name_faction, -1, -1);
             popup.start("PROBE", 0x40);
@@ -944,10 +886,7 @@ L_59fb64:
             cost = (PlayersData[faction_tgt].energy_reserves + 800) / (dist + 2)
                 * VehPrototypes[Vehs[veh_id_tgt].proto_id].cost;
             int human_mask = GameDataStateStorage.fields_.lock_masks_.human_mask_;
-            // The human bits through HUMAN_BIT, not the local: the image copies the
-            // mask for the CSE'd faction bit (0x005A1572 `mov ecx,eax; and ecx,edx`);
-            // through `human_mask` VC6 ands into the bit's register (r105 nm).
-            if (!HUMAN_BIT(faction) && HUMAN_BIT(faction_tgt)
+            if (!is_human(faction) && is_human(faction_tgt)
                 && PlayersData[faction_tgt].diff_level > 3) {
                 cost = cost * 3 / PlayersData[faction_tgt].diff_level;
             }
@@ -1008,17 +947,12 @@ L_59fb64:
                 && VehPrototypes[Vehs[veh_id_tgt].proto_id].plan != PLAN_TERRAFORMING) {
                 cost /= 2;
             }
-            // WORKAROUND(volatile): the plan discount writes directly to the cost slot at
-            // 0x5A17FC. Keeping the price in esi adds a reload block before 0x5A1D9E.
-            const volatile int &price = cost;
             parse_says(0, VehPrototypes[Vehs[veh_id_tgt].proto_id].veh_name, -1, -1);
             human_mask = GameDataStateStorage.fields_.lock_masks_.human_mask_;
-            // WORKAROUND(volatile): reload the actor index at 0x5A1825. The image
-            // loads the full state word at 0x5A182E and tests dh before scoring.
-            if (!HUMAN_BIT(faction)
-                || (Vehs[static_cast<const volatile int &>(veh_id)].state & VSTATE_AUTOMATED)) {
+            if (!is_human(faction)
+                || (Vehs[veh_id].state & VSTATE_AUTOMATED)) {
                 int score = (PlayersData[faction].ai_power - PlayersData[faction].ai_wealth + 2)
-                    * price * 4;
+                    * cost * 4;
                 if (human_mask & (1 << faction_tgt)) {
                     score /= 2;
                 }
@@ -1081,7 +1015,7 @@ L_59fb64:
                 if (PlayersData[faction].energy_reserves < score) {
                     return 0;
                 }
-                if (PlayersData[faction].energy_reserves < price) {
+                if (PlayersData[faction].energy_reserves < cost) {
                     return 0;
                 }
             }
@@ -1092,13 +1026,13 @@ L_59fb64:
                 int choice;
                 if (faction == ConsoleGlobal.faction_id_
                     && (NetDaemonNet.action_mode_ & 1)) {
-                    parse_num(0, price);
+                    parse_num(0, cost);
                     int reserves = PlayersData[faction].energy_reserves;
                     parse_num(1, reserves);
                     success_rates(1, morale_veh(veh_id, 1, 0), 0, -1);
                     success_rates(2, morale_veh(veh_id, 1, 0), 1, -1);
                     popup.start("SUBVERT");
-                    if (PlayersData[faction].energy_reserves >= price) {
+                    if (PlayersData[faction].energy_reserves >= cost) {
                         popup.start("SUBVERTMENU", 0x80);
                     }
                     choice = popup.exec();
@@ -1112,10 +1046,7 @@ L_59fb64:
                 diff_modifier = choice - 1;
             }
             if (NetDaemonNet.action_mode_ & 2) {
-                // WORKAROUND(type): the image subtracts the price directly at 0x5A2002.
-                // Unsigned arithmetic keeps VC6 from negating the price and adding it.
-                PlayersData[faction].energy_reserves =
-                    (int)((unsigned)PlayersData[faction].energy_reserves - (unsigned)price);
+                PlayersData[faction].energy_reserves -= cost;
                 if (faction == ConsoleGlobal.faction_id_) {
                     ConsoleGlobal.update_data(0); // image cross-jumps to 5a2dc1
                 }
@@ -1384,7 +1315,7 @@ L_5a2dcd:
                     mode = 0;
                 }
             }
-        } else if (!HUMAN_BIT(faction_tgt)) {
+        } else if (!is_human(faction_tgt)) {
             if (faction == ConsoleGlobal.faction_id_
                 && (NetDaemonNet.action_mode_ & 1)) {
                 popup.start("FRAME");
@@ -1394,13 +1325,12 @@ L_5a2dcd:
                     text_get();
                     parse_string(TextBufferGetPtr, StringTemp);
                     popup.item(StringTemp, 0);
-                    probe_frame_budget_probe(0);  // WORKAROUND(inline)
                     text_get();
                     mode = 0;
                     for (int i = 1; i < MaxPlayerNum; i++) {
                         if (i != faction && i != faction_tgt
                             && (PlayersData[faction].diplo_treaties[i] & 8)
-                            && ALIVE_BIT(i)) {
+                            && is_alive(i)) {
                             mode++;
                             parse_set(Players[i].is_leader_female, 0);
                             parse_says(0, Players[i].title_leader, -1, -1);
@@ -1636,7 +1566,7 @@ L_5a2dcd:
         }
     }
     if (action == 8) {
-        if (HUMAN_BIT(faction) && faction == ConsoleGlobal.faction_id_) {
+        if (is_human(faction) && faction == ConsoleGlobal.faction_id_) {
             parse_says(1, get_adjective(faction_tgt), -1, -1);
             popup.start("FREEWHO", 0x40);
             if (!Buffer::get_pcx_dimensions(is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx",
@@ -1923,41 +1853,39 @@ L_5a2dcd:
                 }
                 popp(StringTemp, is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx", 0);
             }
-            // WORKAROUND(decl): the image keeps this loop index in the dead veh_id_tgt
-            // parameter home [ebp+0x10] (slotpack: veh_id_loop image home 16).
-            for (veh_id_tgt = GameDataStateStorage.fields_.vehicle_current_count_ - 1;
-                 veh_id_tgt >= 0; veh_id_tgt--) {
-                if (veh_id_tgt < GameDataStateStorage.fields_.vehicle_current_count_
-                    && Vehs[veh_id_tgt].faction_id == faction_tgt) {
-                    int dist = vector_dist(Vehs[veh_id_tgt].x, Vehs[veh_id_tgt].y,
+            for (int captured_vehicle = GameDataStateStorage.fields_.vehicle_current_count_ - 1;
+                 captured_vehicle >= 0; captured_vehicle--) {
+                if (captured_vehicle < GameDataStateStorage.fields_.vehicle_current_count_
+                    && Vehs[captured_vehicle].faction_id == faction_tgt) {
+                    int dist = vector_dist(Vehs[captured_vehicle].x, Vehs[captured_vehicle].y,
                         Bases[base_id].x, Bases[base_id].y);
                     if (dist <= 1
-                        && (!dist || base_who(Vehs[veh_id_tgt].x, Vehs[veh_id_tgt].y) < 0)) {
-                        PlayersData[faction_tgt].proto_id_active[Vehs[veh_id_tgt].proto_id]--;
-                        if (Vehs[veh_id_tgt].proto_id > 0x40) {
+                        && (!dist || base_who(Vehs[captured_vehicle].x, Vehs[captured_vehicle].y) < 0)) {
+                        PlayersData[faction_tgt].proto_id_active[Vehs[captured_vehicle].proto_id]--;
+                        if (Vehs[captured_vehicle].proto_id > 0x40) {
                             int new_proto = propose_proto(faction,
-                                VehPrototypes[Vehs[veh_id_tgt].proto_id].chassis_id,
-                                VehPrototypes[Vehs[veh_id_tgt].proto_id].weapon_id,
-                                VehPrototypes[Vehs[veh_id_tgt].proto_id].armor_id,
-                                VehPrototypes[Vehs[veh_id_tgt].proto_id].ability_flags,
-                                VehPrototypes[Vehs[veh_id_tgt].proto_id].reactor_id, -2,
-                                VehPrototypes[Vehs[veh_id_tgt].proto_id].veh_name);
+                                VehPrototypes[Vehs[captured_vehicle].proto_id].chassis_id,
+                                VehPrototypes[Vehs[captured_vehicle].proto_id].weapon_id,
+                                VehPrototypes[Vehs[captured_vehicle].proto_id].armor_id,
+                                VehPrototypes[Vehs[captured_vehicle].proto_id].ability_flags,
+                                VehPrototypes[Vehs[captured_vehicle].proto_id].reactor_id, -2,
+                                VehPrototypes[Vehs[captured_vehicle].proto_id].veh_name);
                             if (new_proto >= 0) {
-                                Vehs[veh_id_tgt].proto_id = (int16_t)new_proto;
+                                Vehs[captured_vehicle].proto_id = (int16_t)new_proto;
                             }
                         }
-                        PlayersData[faction].proto_id_active[Vehs[veh_id_tgt].proto_id]++;
-                        Vehs[veh_id_tgt].faction_id = (uint8_t)faction;
-                        Vehs[veh_id_tgt].home_base_id = (int16_t)base_id;
-                        Vehs[veh_id_tgt].moves_expended = 0;
-                        if (Chassis[VehPrototypes[Vehs[veh_id_tgt].proto_id].chassis_id].range) {
-                            Vehs[veh_id_tgt].terraforming_turns = 0;
+                        PlayersData[faction].proto_id_active[Vehs[captured_vehicle].proto_id]++;
+                        Vehs[captured_vehicle].faction_id = (uint8_t)faction;
+                        Vehs[captured_vehicle].home_base_id = (int16_t)base_id;
+                        Vehs[captured_vehicle].moves_expended = 0;
+                        if (Chassis[VehPrototypes[Vehs[captured_vehicle].proto_id].chassis_id].range) {
+                            Vehs[captured_vehicle].terraforming_turns = 0;
                         }
-                        if (Vehs[veh_id_tgt].order != ORDER_HOLD) {
-                            Vehs[veh_id_tgt].order = ORDER_NONE;
+                        if (Vehs[captured_vehicle].order != ORDER_HOLD) {
+                            Vehs[captured_vehicle].order = ORDER_NONE;
                         }
-                        owner_set(Vehs[veh_id_tgt].x, Vehs[veh_id_tgt].y, faction);
-                        Vehs[veh_id_tgt].visibility |= (uint8_t)(1 << faction_tgt);
+                        owner_set(Vehs[captured_vehicle].x, Vehs[captured_vehicle].y, faction);
+                        Vehs[captured_vehicle].visibility |= (uint8_t)(1 << faction_tgt);
                     }
                 }
             }
@@ -1992,7 +1920,7 @@ L_5a4b28:
         set_treaty(faction_tgt, faction, 0x420, 1);
         return 1;
     }
-    if (mode < 0 && !HUMAN_BIT(-mode)) {
+    if (mode < 0 && !is_human(-mode)) {
         mode = -mode;
         if (faction == ConsoleGlobal.faction_id_) {
             parse_says(0, get_title(mode), -1, -1);
@@ -2006,7 +1934,7 @@ L_5a4b28:
         treaty_on(mode, faction, 0x10);
         mode = -mode;
     }
-    if (mode < 0 && HUMAN_BIT(-mode)) {
+    if (mode < 0 && is_human(-mode)) {
         mode = -mode;
         parse_says(0, get_title(faction), -1, -1);
         parse_says(1, get_name(faction), -1, -1);
@@ -2051,7 +1979,7 @@ L_5a4b28:
         }
         mode = -mode;
     }
-    if (HUMAN_BIT(faction_tgt)) {
+    if (is_human(faction_tgt)) {
         parse_says(0, get_title(faction), -1, -1);
         parse_says(1, get_name(faction), -1, -1);
         parse_says(2, get_pact_hood(faction, faction_tgt), -1, -1);
