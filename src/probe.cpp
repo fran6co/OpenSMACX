@@ -716,7 +716,7 @@ L_59fb64:
         if (faction == ConsoleGlobal.faction_id_ && is_human(faction)
             && (NetDaemonNet.action_mode_ & 1)) {
             parse_says(0, Bases[base_id].name_string, -1, -1);
-            parse_says(1, Players[faction_tgt].adj_name_faction, -1, -1);
+            parse_says(1, get_adjective(faction_tgt), -1, -1);
             success_rates(2, morale_veh(veh_id, 1, 0), 2, base_id);
             if (!popp(ScriptPopupFile, "HQVIRUS", 0,
                       is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx", 0)) {
@@ -833,14 +833,15 @@ L_59fb64:
             cost = (PlayersData[faction_tgt].energy_reserves + 800) / (dist + 2)
                 * VehPrototypes[Vehs[veh_id_tgt].proto_id].cost;
             int human_mask = GameDataStateStorage.fields_.lock_masks_.human_mask_;
-            if (!is_human(faction) && is_human(faction_tgt)
+            if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1u << faction))
+                && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1u << faction_tgt))
                 && PlayersData[faction_tgt].diff_level > 3) {
                 cost = cost * 3 / PlayersData[faction_tgt].diff_level;
             }
             if (Players[faction_tgt].rule_flags & RFLAG_MINDCONTROL) {
                 if (faction == ConsoleGlobal.faction_id_ && (human_mask & (1 << faction)) && mode
                     && (NetDaemonNet.action_mode_ & 1)) {
-                    parse_says(0, Players[faction_tgt].adj_name_faction, -1, -1);
+                    parse_says(0, get_adjective(faction_tgt), -1, -1);
                     NetMsgPrimary.pop("MINDIMMUNITY2", nullptr);
                 }
                 return 0;
@@ -882,7 +883,7 @@ L_59fb64:
             case 9:
                 if (faction == ConsoleGlobal.faction_id_ && (human_mask & (1 << faction)) && mode
                     && (NetDaemonNet.action_mode_ & 1)) {
-                    parse_says(0, Players[faction_tgt].adj_name_faction, -1, -1);
+                    parse_says(0, get_adjective(faction_tgt), -1, -1);
                     NetMsgPrimary.pop("IMMUNITY", nullptr);
                 }
                 return 0;
@@ -896,7 +897,7 @@ L_59fb64:
             }
             parse_says(0, VehPrototypes[Vehs[veh_id_tgt].proto_id].veh_name, -1, -1);
             human_mask = GameDataStateStorage.fields_.lock_masks_.human_mask_;
-            if (!is_human(faction)
+            if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1u << faction))
                 || (Vehs[veh_id].state & VSTATE_AUTOMATED)) {
                 int score = (PlayersData[faction].ai_power - PlayersData[faction].ai_wealth + 2)
                     * cost * 4;
