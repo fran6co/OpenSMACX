@@ -24,23 +24,8 @@
 #include "strings.h"
 #include "map.h"
 #include "faction_inline.h"  // has_treaty, expanded in corner_market
-// WORKAROUND(decl): unit symbol-counter position (guide 2.5) for probe 0x0059F120 (not yet exact). After header
-// H11 (fe9d322807), whole-unit fe sweep of this block: probe 691 rows at 24 and 47 (737 at 0, 691-750 elsewhere),
-// no other marker of the unit moves at any count, so 24. Re-tune after header batches.
-// 2026-11-29 (r46-wk3): 55 (583 rows; relchk 0 hits) - after later header batches 62 loaded the
-// two sums swapped again (relchk PERM at 0x5A001C/0x5A05D0); 55 is the best of the counts with 0 hits.
-// 2026-11-27 (r69b): 62, the best rows (606; 35 had 603) among the counts where the two
-// `MapRandSeed + turn` sums load in the image's order (0x5A001C, 0x5A05D0: the bucket order of
-// MapStorage and GameDataStateStorage decides it, probes/leafpair/padseq.py).
-// 2026-12-09 (r105 nm): 63, after the bonus loops' `val` locals. The count also orders the
-// faction_tgt / base_id edge reloads into the 0x5A2EB2 join (BACKEND 21-22): 0, 4, 15, 16,
-// 20, 24, 29, 41, 43, 47, 50, 52, 56 and 63 give the image's separate 0x5A3109 / 0x5A3111
-// blocks (jmp 156/156, 431-438 rows); only 63 also has relchk 0 hits (438 rows).
-// r105 nm round 5: 14, after the SUBVERT `reserves` local (one more symbol). Counts with the
-// image's join blocks: 4 6 7 8 14 15 17 23 24 25 44 46 53 58 62 (407-414 rows); relchk 0 only
-// at 14, 46 (413) and 62 (414).
-// With seed + turn at both sites, 23 gives the original load order
-// at 0x5A001C and 0x5A05D0. The order of the two loads differs between sites.
+// WORKAROUND(decl): 14 declarations preserve both multiplayer seed load
+// orders and the separate reload blocks at 0x5A3109 and 0x5A3111.
 // HEADER-PADS: function ProbeTopPad
 
 void ProbeTopPad0();
@@ -57,15 +42,6 @@ void ProbeTopPad10();
 void ProbeTopPad11();
 void ProbeTopPad12();
 void ProbeTopPad13();
-void ProbeTopPad14();
-void ProbeTopPad15();
-void ProbeTopPad16();
-void ProbeTopPad17();
-void ProbeTopPad18();
-void ProbeTopPad19();
-void ProbeTopPad20();
-void ProbeTopPad21();
-void ProbeTopPad22();
 
 BOOL ProbeHasAlgoEnhancement;  // 0x00945B30
 uint32_t ProbeTargetFactionID;  // 0x00945B34
@@ -448,7 +424,6 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
     int local_4c = 0;
     int found_monument;
     int region;
-    int hq;
     int is_alien = 0;
     int local_64 = -1;
     int faction = Vehs[veh_id].faction_id;
@@ -684,7 +659,7 @@ L_59fb64:
         }
         int tech_start;
         if (IsMultiplayerNet && is_human(faction)) {
-            random_reseed(MapRandSeed + GameDataStateStorage.fields_.turn_current_num_ + faction);
+            random_reseed(GameDataStateStorage.fields_.turn_current_num_ + MapRandSeed + faction);
             tech_start = random(0, MaxTechnologyNum);
             random_reseed(probe_time());
         } else {
@@ -776,7 +751,7 @@ L_59fb64:
         }
         int rnd_amount;
         if (IsMultiplayerNet && is_human(faction)) {
-            random_reseed(MapRandSeed + GameDataStateStorage.fields_.turn_current_num_ + faction);
+            random_reseed(GameDataStateStorage.fields_.turn_current_num_ + MapRandSeed + faction);
             rnd_amount = random(0, morale_veh(veh_id, 1, 0) / 2 + 2);
             random_reseed(probe_time());
         } else {
@@ -1313,8 +1288,7 @@ L_5a2571:
                 if (local_4c) {
                     goto L_59fb64;
                 }
-                hq = has_fac(FAC_HEADQUARTERS, base_id, 0);
-                if (hq) {
+                if (has_fac(FAC_HEADQUARTERS, base_id, 0)) {
                     if (action != 1
                         && PlayersData[faction_tgt].tech_accumulated
                             >= PlayersData[faction_tgt].tech_cost / 2
@@ -1325,8 +1299,8 @@ L_5a2571:
                     }
                     if (ExpansionEnabled && !IsMultiplayerNet) {
                         found_monument = 0;
-                        hq = has_fac(FAC_HEADQUARTERS, base_id, 0);
-                        if (hq) {
+                        const int is_hq = has_fac(FAC_HEADQUARTERS, base_id, 0);
+                        if (is_hq) {
                             // records_[15 + 6] runs one past the declared array (image does)
                             for (int i = 0; i < 7; i++) {
                                 if (FactionMonuments[faction_tgt].records_[i + 15].achieved_
