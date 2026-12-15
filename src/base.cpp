@@ -6274,6 +6274,10 @@ enum ProductionReportResume {
 
 
 
+static inline void clear_facility_bit(int base_id, int offset, int mask) {
+    Bases[base_id].facilities_built[offset] &= ~mask;
+}
+
 // ORIGINAL: 0x004F07E0 ?base_production@@YAXXZ 0x004F07E0-0x004F3FD8;0x0065C8A0-0x0065D0D6 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["original:0x004F07E0-0x004F3FD8;0x0065C8A0-0x0065D0D6", "git:59cb5d02:src/unrecovered/004f07e0.cpp", "source:src/base.h", "source:src/faction.h", "source:src/popup.h"], "reason": "Recover the complete colony production operation with real Base, PlayerData, Popup and project lifetimes; helper decomposition preserves redispatch, reporting, unit/facility creation and cleanup paths, including native wrapping arithmetic."}
 void __cdecl base_production() {
@@ -6693,7 +6697,9 @@ production_again:
     if (facility_id == FAC_HEADQUARTERS) {
         for (int i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) {
             if (Bases[i].faction_id_current == faction_id) {
-                set_fac(FAC_HEADQUARTERS, i, FALSE);
+                int offset, mask;
+                bitmask(facility_id, &offset, &mask);
+                clear_facility_bit(i, offset, mask);
             }
         }
     }
@@ -8612,7 +8618,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65423 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65430 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         _itoa(collisions + 1, digits, 10);
