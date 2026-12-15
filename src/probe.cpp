@@ -680,12 +680,12 @@ L_59fb64:
         goto L_5a2dcd;
     } else if (action == 3) {
         if (Bases[base_id].state & 0x400000) {
-            diff_modifier = 1;
+            diff_modifier++;
             if (faction == ConsoleGlobal.faction_id_ && is_human(faction)
                 && (NetDaemonNet.action_mode_ & 1)) {
                 parse_says(0, Bases[base_id].name_string, -1, -1);
                 success_rates(1, morale_veh(veh_id, 1, 0), -1, base_id);
-                if (!success_rates(2, morale_veh(veh_id, 1, 0), 1, base_id)) {
+                if (!success_rates(2, morale_veh(veh_id, 1, 0), diff_modifier, base_id)) {
                     NetMsgPrimary.pop("ADVENERGY1", 0);
                     return 0;
                 }
@@ -750,11 +750,11 @@ L_59fb64:
 
     // L_5a074b
     if (is_human(faction)) {
-    success_rates(1, morale_veh(veh_id, 1, 0), 0, base_id);
+    success_rates(1, morale_veh(veh_id, 1, 0), diff_modifier, base_id);
     {
         if (faction == ConsoleGlobal.faction_id_ && is_human(faction)
             && (NetDaemonNet.action_mode_ & 1)) {
-            if (success_rates(2, morale_veh(veh_id, 1, 0), 1, base_id)) {
+            if (success_rates(2, morale_veh(veh_id, 1, 0), diff_modifier + 1, base_id)) {
                 menu_choice = popp(ScriptPopupFile, "ADVVIRUS", 0,
                               is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx", 0);
             } else {
@@ -768,7 +768,7 @@ L_59fb64:
             goto L_5a2dcd;
         }
     }
-    diff_modifier = 1;
+    diff_modifier++;
     if (faction == ConsoleGlobal.faction_id_ && is_human(faction)
         && (NetDaemonNet.action_mode_ & 1)) {
         popup.start("VIRUS");
@@ -810,7 +810,7 @@ L_59fb64:
             && (NetDaemonNet.action_mode_ & 1)) {
             parse_says(0, Bases[base_id].name_string, -1, -1);
             parse_says(1, Players[faction_tgt].adj_name_faction, -1, -1);
-            success_rates(2, morale_veh(veh_id, 1, 0), 2, base_id);
+            success_rates(2, morale_veh(veh_id, 1, 0), diff_modifier + 1, base_id);
             if (!popp(ScriptPopupFile, "HQVIRUS", 0,
                       is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx", 0)) {
                 return 0;
@@ -821,7 +821,7 @@ L_59fb64:
         && (NetDaemonNet.action_mode_ & 1)) {
         parse_says(0, Bases[base_id].name_string, -1, -1);
         parse_say(1, Facility[sabotage_id].name, -1, -1);
-        success_rates(2, morale_veh(veh_id, 1, 0), 2, base_id);
+        success_rates(2, morale_veh(veh_id, 1, 0), diff_modifier + 1, base_id);
         if (!popp(ScriptPopupFile, "MILVIRUS", 0,
                   is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx", 0)) {
             return 0;
@@ -831,31 +831,31 @@ L_59fb64:
         goto L_5a2dcd;
     }
     // ---- 5a0d96: last statement of the is_human(faction) arm of action 2
-    diff_modifier = 2;
+    diff_modifier++;
     } else {
     if (morale_veh(veh_id, 1, 0) >= 5) {
         if (stack_check(veh_at(Bases[base_id].x, Bases[base_id].y), 2, 5, -1, -1)) {
             sabotage_id = 0x62;
-            diff_modifier = 1;
+            diff_modifier++;
         } else if (has_fac(FAC_TACHYON_FIELD, base_id, 0)) {
             sabotage_id = FAC_TACHYON_FIELD;
-            diff_modifier = 1;
+            diff_modifier++;
         } else if (has_fac(FAC_PERIMETER_DEFENSE, base_id, 0)) {
             sabotage_id = FAC_PERIMETER_DEFENSE;
-            diff_modifier = 1;
+            diff_modifier++;
         } else if (has_fac(FAC_CHILDREN_CRECHE, base_id, 0)) {
             sabotage_id = FAC_CHILDREN_CRECHE;
-            diff_modifier = 1;
+            diff_modifier++;
         } else if (has_fac(FAC_COMMAND_CENTER, base_id, 0)) {
             sabotage_id = FAC_COMMAND_CENTER;
-            diff_modifier = 1;
+            diff_modifier++;
         }
     }
     }
     // ---- 5a0ee6: else of `action == 2`
     } else if (action == 5) {
-        diff_modifier = 1;
-        if (!success_rates(1, morale_veh(veh_id, 1, 0), 1, base_id)) {
+        diff_modifier++;
+        if (!success_rates(1, morale_veh(veh_id, 1, 0), diff_modifier, base_id)) {
             if (faction == ConsoleGlobal.faction_id_ && is_human(faction)
                 && (NetDaemonNet.action_mode_ & 1)) {
                 NetMsgPrimary.pop("NOASSASSIN", nullptr);
@@ -869,8 +869,8 @@ L_59fb64:
             return 0;
         }
     } else if (action == 8) {
-        diff_modifier = 1;
-        if (!success_rates(1, morale_veh(veh_id, 1, 0), 1, base_id)) {
+        diff_modifier++;
+        if (!success_rates(1, morale_veh(veh_id, 1, 0), diff_modifier, base_id)) {
             if (faction == ConsoleGlobal.faction_id_ && is_human(faction)) {
                 NetMsgPrimary.pop("NOFREEWILLY", nullptr);
             }
@@ -1108,7 +1108,7 @@ L_59fb64:
             }
             return 0;
         }
-        for (bonus_index = 0; Players[faction].faction_bonus_count > bonus_index; bonus_index++) {
+        for (bonus_index = 0; bonus_index < Players[faction].faction_bonus_count; bonus_index++) {
             if (Players[faction].faction_bonus_id[bonus_index] == RULE_PROBECOST) {
                 cost = cost * Players[faction].faction_bonus_val1[bonus_index] / 100;
             }
