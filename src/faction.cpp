@@ -10148,13 +10148,6 @@ if (has_treaty(faction_id, faction_id_with, 2) == 0 &&
         }
     }
 }
-// PRIVATE provisional draft for 0x00556EEE..0x00556FA4. It depends on the
-// unresolved amount calculation in `late-contact-offer-score-556d6d-556eee.inc`
-// and must not be integrated until that native indexed source owner is resolved.
-// Requires the prior amount
-// fragment's function-scope offer locals plus
-// `int communicate_late_offer_range`. `communicate_late_offer_eligible`
-// is the continuation predicate consumed by the following UI fragment.
 if (communicate_late_offer_eligible != 0) {
     if ((DiploScratchFA98 == 0 &&
          DiploFriction > communicate_late_offer_amount) ||
@@ -10163,12 +10156,11 @@ if (communicate_late_offer_eligible != 0) {
     }
 }
 if (communicate_late_offer_eligible != 0) {
-    communicate_late_offer_amount =
-        offer_scratch != 0 ||
-        strcmp(Players[faction_id_with].filename, "GAIANS") == 0 ? 1 : 0;
-    communicate_late_offer_range = range(PlayersData[faction_id_with].tech_commerce_bonus - PlayersData[faction_id].tech_commerce_bonus, 0, 99);
-    communicate_late_offer_amount = communicate_late_offer_amount + communicate_late_offer_range + (DiploScratchFA98 != 0 ? 1 : 0) + 5;
-    if ((DiploScratchFA78 + DiploScratchFA2C) >= communicate_late_offer_amount) {
+    if ((DiploScratchFA78 + DiploScratchFA2C) >=
+        range(PlayersData[faction_id_with].tech_commerce_bonus -
+              PlayersData[faction_id].tech_commerce_bonus, 0, 99) +
+        (offer_scratch != 0 || strcmp(Players[faction_id_with].filename, "GAIANS") == 0 ? 1 : 0) +
+        (DiploScratchFA98 != 0 ? 1 : 0) + 5) {
         communicate_late_offer_eligible = 0;
     }
 }
