@@ -362,6 +362,7 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
     // Vehicle subversion, mind control and stolen energy share [ebp-0x10]. The production
     // cost for sabotage occupies [ebp-0x1C] at 0x5A05B7 and 0x5A0651.
     int cost;
+    int menu_choice;
     Popup popup;
     int local_58 = 0;
     int local_4c = 0;
@@ -586,7 +587,7 @@ L_59fb64:
         }
         int tech_start;
         if (IsMultiplayerNet && is_human(faction)) {
-            random_reseed(MapRandSeed + GameDataStateStorage.fields_.turn_current_num_ + faction);
+            random_reseed(GameDataStateStorage.fields_.turn_current_num_ + MapRandSeed + faction);
             tech_start = random(0, MaxTechnologyNum);
             random_reseed(probe_time());
         } else {
@@ -606,19 +607,18 @@ L_59fb64:
             success_rates(1, morale_veh(veh_id, 1, 0), diff_modifier, base_id);
             if (success_rates(2, morale_veh(veh_id, 1, 0), diff_modifier + 1,
                               base_id)) {
-                int choice;
                 if (!(NetDaemonNet.action_mode_ & 2)) {
-                    choice = popp(ScriptPopupFile, "DECIPHER", 0x40,
+                    menu_choice = popp(ScriptPopupFile, "DECIPHER", 0x40,
                                   is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx",
                                   0);
-                    if (choice < 0) {
+                    if (menu_choice < 0) {
                         return 0;
                     }
-                    Vehs[veh_id].probe_action |= choice << 3;
+                    Vehs[veh_id].probe_action |= menu_choice << 3;
                 } else {
-                    choice = (Vehs[veh_id].probe_action >> 3) & 1;
+                    menu_choice = (Vehs[veh_id].probe_action >> 3) & 1;
                 }
-                if (choice == 1) {
+                if (menu_choice == 1) {
                     diff_modifier++;
                     tech_id = -1;
                     goto L_5a2dcd;
@@ -678,7 +678,7 @@ L_59fb64:
         }
         int rnd_amount;
         if (IsMultiplayerNet && is_human(faction)) {
-            random_reseed(MapRandSeed + GameDataStateStorage.fields_.turn_current_num_ + faction);
+            random_reseed(GameDataStateStorage.fields_.turn_current_num_ + MapRandSeed + faction);
             rnd_amount = random(0, morale_veh(veh_id, 1, 0) / 2 + 2);
             random_reseed(probe_time());
         } else {
@@ -714,20 +714,19 @@ L_59fb64:
     if (is_human(faction)) {
     success_rates(1, morale_veh(veh_id, 1, 0), 0, base_id);
     {
-        int choice;
         if (faction == ConsoleGlobal.faction_id_ && is_human(faction)
             && (NetDaemonNet.action_mode_ & 1)) {
             if (success_rates(2, morale_veh(veh_id, 1, 0), 1, base_id)) {
-                choice = popp(ScriptPopupFile, "ADVVIRUS", 0,
+                menu_choice = popp(ScriptPopupFile, "ADVVIRUS", 0,
                               is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx", 0);
             } else {
-                choice = 0;
+                menu_choice = 0;
             }
-            Vehs[veh_id].probe_action |= choice << 3;
+            Vehs[veh_id].probe_action |= menu_choice << 3;
         } else {
-            choice = (Vehs[veh_id].probe_action >> 3) & 1;
+            menu_choice = (Vehs[veh_id].probe_action >> 3) & 1;
         }
-        if (!choice) {
+        if (!menu_choice) {
             goto L_5a2dcd;
         }
     }
@@ -1041,7 +1040,7 @@ L_59fb64:
                     if (!choice) {
                         return 0;
                     }
-                    Vehs[veh_id].probe_action |= (choice + 0x1F) << 3;
+                    Vehs[veh_id].probe_action |= (choice - 1u) << 3;
                 } else {
                     choice = (Vehs[veh_id].probe_action & 8) ? 2 : 1;
                 }
@@ -1263,14 +1262,11 @@ dispatch_probe_action:
             wave_it(0x20);
             popup.start("THOUGHTCONTROL");
             popup.start("THOUGHTMENU", 0x80);
-            int choice = popup.exec();
-            if (choice <= 0) {
+            tc_level = popup.exec();
+            if (tc_level <= 0) {
                 return 0;
             }
-            // image: add dl,0x1f; shl dl,3 (byte-folded -1); if this does not
-            // reproduce, spell it (choice + 0x1F) << 3
-            Vehs[veh_id].probe_action |= (choice - 1) << 3;
-            tc_level = choice;
+            Vehs[veh_id].probe_action |= (tc_level - 1) << 3;
         } else {
             tc_level = (Vehs[veh_id].probe_action & 8) ? 2 : 1;
         }
