@@ -3456,7 +3456,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     // The territory flag dies after 0x4650E8. The image reuses -0xbc for
     // the region at 0x4651BE. VC6 currently shares -0xb8 instead.
     uint32_t territory_flag;
-    uint32_t local_bc;
+    uint32_t moisture_texture;
     int local_b8[4];
     Vert quad[4];
     int quad_z[4];
@@ -3481,7 +3481,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     uint32_t skip_terrain;
     int focus_y;
     uint32_t local_44;
-    uint32_t local_40;
+    uint32_t fungus_mask;
     uint32_t local_38;
     // [ebp-0x2c]: one int for the 0x80000004 tile test, the geosync bitmask's mask (its
     // address goes to bitmask, so the image keeps it in memory: never cached,
@@ -3502,8 +3502,8 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     // x in esi, y in edi, local_84 in ebx there), and that missing reload is the
     // count that ranks it below local_38 (-0x34 vs the image's -0x2c).
     int local_30;
-    uint32_t local_2c;
-    uint32_t local_28;
+    uint32_t jungle_mask;
+    uint32_t moisture_mask;
     uint32_t local_24;
     uint32_t local_20;
     int local_1c;
@@ -3761,10 +3761,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     } else {
         *tile_bit2_ptr = *tile_bit2_ptr | 0x200000;
     }
-    local_28 = 0;
-    local_40 = 0;
-    local_2c = 0;
-    local_30 = 0;
+    moisture_mask = fungus_mask = jungle_mask = local_30 = 0;
     int coastal_mask[4] = {0};
     local_20 = a6 & 0x80000000;
     if (local_20 == 0) {
@@ -3781,7 +3778,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
                         neighbor = map_loc(iVar19, iVar6);
                         if ((neighbor->bit & 0x20) != 0 &&
                             (neighbor->climate & ~0x1F) >= 0x40) {
-                            local_40 |= 1 << iVar5;
+                            fungus_mask |= 1 << iVar5;
                         }
                     }
                 }
@@ -3817,17 +3814,17 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
                         neighbor = map_loc(iVar19, iVar6);
                         if ((neighbor->bit & 0x20) != 0 &&
                             (neighbor->climate & ~0x1F) >= 0x40) {
-                            local_40 |= 1 << iVar5;
+                            fungus_mask |= 1 << iVar5;
                         }
                         if (local_30 != 0 &&
                             (neighbor->visible[0] & 0x80000004) == 4 &&
                             (neighbor->climate & ~0x1F) >= 0x60) {
-                            local_2c |= 1 << iVar5;
+                            jungle_mask |= 1 << iVar5;
                         }
                         if (local_84 != 0 &&
                             ((neighbor->climate & ~0x1F) < 0x60 ||
                              ((neighbor->climate >> 3) & 3) >= (int)local_84)) {
-                            local_28 |= 1 << iVar5;
+                            moisture_mask |= 1 << iVar5;
                         }
                     }
                 }
@@ -3903,16 +3900,17 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     }
 
     // Four triangle fans, three vertices apiece (463E99-463F8B).
+    int corner;
     int tri;
     int fan_index;
-    local_bc = 0;
+    moisture_texture = 0;
     local_c4 = local_rand.get(0, 2);
     skip_terrain = a6 & 0x10000000;
     if (skip_terrain != 0) {
         goto LAB_00465605;
     }
     for (tri = 0; tri < 4; ++tri) {
-        for (int corner = 0; corner < 3; ++corner) {
+        for (corner = 0; corner < 3; ++corner) {
             const int vertex = tri * 3 + corner;
             const int x_step = LandCornerXStep[vertex];
             const int y_step = LandCornerYStep[vertex];
@@ -3925,18 +3923,20 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
             // VC6 cross-jumps the two plain copies, but stack.c counts all three, which
             // puts land_uv in the image's home (-0x1E8, above edge_uv and edge_vertices).
             if (local_18 != 0 || (local_24 & 0x8000) != 0) {
-                land_uv[vertex] = LandCornerUVs[vertex];
+                land_uv[vertex].x = LandCornerUVs[vertex].x;
+                land_uv[vertex].y = LandCornerUVs[vertex].y;
             } else if (local_84 != 0 && local_20 == 0) {
-                land_uv[vertex] = LandCornerUVs
-                    [((LandMoistureTable[local_28][1] + tri) & 3) * 3 + corner];
+                land_uv[vertex].x = LandCornerUVs[((LandMoistureTable[moisture_mask][1] + tri) & 3) * 3 + corner].x;
+                land_uv[vertex].y = LandCornerUVs[((LandMoistureTable[moisture_mask][1] + tri) & 3) * 3 + corner].y;
             } else {
-                land_uv[vertex] = LandCornerUVs[vertex];
+                land_uv[vertex].x = LandCornerUVs[vertex].x;
+                land_uv[vertex].y = LandCornerUVs[vertex].y;
             }
             if (local_38 != 0) {
                 rocky_uv[vertex] = LandCornerUVs[vertex];
             }
             if ((int)local_8c >= 3 && local_84 != 0) {
-                local_bc = LandMoistureTable[local_28][0];
+                moisture_texture = LandMoistureTable[moisture_mask][0];
             }
         }
     }
@@ -3971,7 +3971,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     // Each triangle publishes its middle vertex and light as one corner
     // of the shared diamond.
     for (tri = 0; tri < 4; ++tri) {
-        for (int corner = 0; corner < 3; ++corner) {
+        for (corner = 0; corner < 3; ++corner) {
             if ((int)local_8c >= 3 && window != 0) {
                 land_vertices[tri * 3 + corner].y -=
                     window->get_alt(a7, a8, LandCornerId[tri * 3 + corner]);
@@ -4021,13 +4021,13 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
                     // the bodies laid out rainy, moist, flat.
                     switch (local_84) {
                     case 2:
-                        g_RAINY_LAND_TEXTURES[local_bc].draw(
+                        g_RAINY_LAND_TEXTURES[moisture_texture].draw(
                             buffer, land_vertices + tri * 3, triangle_light, 3,
                             land_uv + tri * 3,
                             local_1c != 0 ? -1 : 0x41);
                         break;
                     case 1:
-                        g_MOIST_LAND_TEXTURES[local_bc].draw(
+                        g_MOIST_LAND_TEXTURES[moisture_texture].draw(
                             buffer, land_vertices + tri * 3, triangle_light, 3,
                             land_uv + tri * 3,
                             local_1c != 0 ? -1 : 0x41);
@@ -4397,13 +4397,13 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
             }
         }
         TextureRasterKey = 9;
-        uVar12 = LandMoistureTable[local_2c][1];
+        uVar12 = LandMoistureTable[jungle_mask][1];
         for (int e = 0; e < 4; e++) {
             overlay_uv[e].x = LandCornerUVs[(uVar12 & 3) * 3 + 1].x;
             overlay_uv[e].y = LandCornerUVs[(uVar12 & 3) * 3 + 1].y;
             uVar12++;
         }
-        g_JUNGLE_LAND_TEXTURES[LandMoistureTable[local_2c][0]].draw_color_key(
+        g_JUNGLE_LAND_TEXTURES[LandMoistureTable[jungle_mask][0]].draw_color_key(
             buffer, MapCornerScratch, 4, overlay_uv);
     }
 
@@ -4443,13 +4443,13 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
         if ((local_24 & 0x20) != 0 && (int)local_8c >= 2 && local_70 == 0 &&
             a3 > -10) {
             TextureRasterKey = 9;
-            uVar12 = LandMoistureTable[local_40][1];
+            uVar12 = LandMoistureTable[fungus_mask][1];
             for (int e = 0; e < 4; e++) {
                 overlay_uv[e].x = LandCornerUVs[(uVar12 & 3) * 3 + 1].x;
                 overlay_uv[e].y = LandCornerUVs[(uVar12 & 3) * 3 + 1].y;
                 uVar12++;
             }
-            g_FUNGUS_TEXTURES[LandMoistureTable[local_40][0] +
+            g_FUNGUS_TEXTURES[LandMoistureTable[fungus_mask][0] +
                               15 * (local_18 != 0)]
                 .draw_color_key(buffer, MapCornerScratch, 4, overlay_uv,
                                 local_1c != 0 ? -1 : 0x41);
@@ -4709,21 +4709,21 @@ LAB_00465605:;
                 local_a0 = 1;
             }
             local_94 = 0;
-            // The magtube flag is not local_2c: the image keeps local_2c's
+            // The magtube flag is not jungle_mask: the image keeps jungle_mask's
             // corner-mask role with tile_bit2_ptr and this flag elsewhere.
             int magtube_drawn = 0;
             {
-                int k = 0;
+                iVar5 = 0;
                 do {
-                    iVar5 = wrap_map_x(VehMoveDeltaX[k] + a7);
-                    local_34b = VehMoveDeltaY[k] + a8;
-                    if (on_map(iVar5, (int)local_34b)) {
-                        iVar19 = MapLongitude * (int)local_34b + (iVar5 >> 1);
+                    int road_x = wrap_map_x(VehMoveDeltaX[iVar5] + a7);
+                    local_34b = VehMoveDeltaY[iVar5] + a8;
+                    if (on_map(road_x, (int)local_34b)) {
+                        iVar19 = MapLongitude * (int)local_34b + (road_x >> 1);
                         road_neighbor = &MapTiles[iVar19];
                         if ((road_neighbor->climate & ~0x1F) >= 0x60) {
                             // 0x465BD8: the signed `% 8` edge index is
                             // formed before the tile bits are read.
-                            iVar13 = (k + 2) % 8;
+                            iVar13 = (iVar5 + 2) % 8;
                             // 0x465BFF: one [+0xC + 4*a4] read; faction 0
                             // reads the landmark word visible[0].
                             if (a4 >= 0) {
@@ -4731,13 +4731,13 @@ LAB_00465605:;
                             } else {
                                 local_44 = road_neighbor->bit;
                             }
-                            iVar5 = base_at(iVar5, (int)local_34b);
-                            if (iVar5 >= 0 && a4 >= 0 &&
-                                Bases[iVar5].faction_id_current != a4 &&
-                                (Bases[iVar5].visibility & (1 << a4)) == 0) {
-                                iVar5 = -1;
+                            int neighbor_base = base_at(road_x, (int)local_34b);
+                            if (neighbor_base >= 0 && a4 >= 0 &&
+                                Bases[neighbor_base].faction_id_current != a4 &&
+                                (Bases[neighbor_base].visibility & (1 << a4)) == 0) {
+                                neighbor_base = -1;
                             }
-                            if (((local_44 & 4) != 0) || iVar5 >= 0) {
+                            if (((local_44 & 4) != 0) || neighbor_base >= 0) {
                                 local_94 = 1;
                                 overlay_uv[0].x = 0;
                                 overlay_uv[0].y = 0;
@@ -4748,7 +4748,7 @@ LAB_00465605:;
                                 overlay_uv[3].x = 0;
                                 overlay_uv[3].y = 0x37;
                                 if (local_a0 != 0 &&
-                                    (((local_44 & 8) != 0) || iVar5 >= 0)) {
+                                    (((local_44 & 8) != 0) || neighbor_base >= 0)) {
                                     g_MAGTUBE_TEXTURES[iVar13 + 1].draw_trans(
                                         buffer, MapCornerScratch, local_b8, 4,
                                         overlay_uv);
@@ -4761,8 +4761,8 @@ LAB_00465605:;
                             }
                         }
                     }
-                    k = k + 1;
-                } while (k < 8);
+                    ++iVar5;
+                } while (iVar5 < 8);
             }
             if (local_88 < 0 &&
                 ((local_a0 != 0 && magtube_drawn == 0) || local_94 == 0)) {
