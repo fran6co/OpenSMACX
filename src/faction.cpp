@@ -7670,22 +7670,13 @@ static int communicate_budget_probe(int x) {
     if (x == 15) x = 16;
     return x;
 }
-// stand-in: a four-test budget probe for the finer step communicate needs
-// (see the probes before its INTRODUCEENEMY net_treaty_on).
-static int communicate_budget_probe4(int x) {
-    if (x == 1) x = 2;
-    if (x == 3) x = 4;
-    if (x == 5) x = 6;
-    if (x == 7) x = 8;
-    return x;
-}
 // make_a_proposal's string operands, each read from the image's push operand
 // and checked against the literal text in the body (unpooled, one copy each).
-// RECOVERY_LITERAL: v1 0x0068DF20 0x0068DF2B $SG65288 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF2C 0x0068DF3A $SG65290 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF3C 0x0068DF3E $SG65319 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF40 0x0068DF4C $SG65324 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF4C 0x0068DF5B $SG65328 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF20 0x0068DF2B $SG65281 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF2C 0x0068DF3A $SG65283 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF3C 0x0068DF3E $SG65312 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF40 0x0068DF4C $SG65317 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF4C 0x0068DF5B $SG65321 0x0054F420
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0054F420 0x0054FFAC 0x0054FFD0 0x0054FA67
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0054F420
 // ORIGINAL: 0x0054F420 ?make_a_proposal@@YAXHHH@Z 0x0054F420-0x0054FFAB;0x0065FD5F-0x0065FF4F BYTE_EXACT
@@ -8009,12 +8000,12 @@ PopupDialogFactionID = faction_id_with;
 DiplomacyActive = 1;
 DiploScratchFA8C = 0;
 rival_state.eligible_or_strength =
-    !(PlayersData[faction_id_with].diplo_treaties[faction_id] & 0x8000000) ||
+    !has_treaty(faction_id_with, faction_id, 0x8000000) ||
     (IsMultiplayerNet && (FactionDiplomacyFlags[faction_id_with] & 2));
 DiploScratchFA48 = 0;
 contact_state.initial_war =
-    (PlayersData[faction_id].diplo_treaties[faction_id_with] & 4) &&
-    !(PlayersData[faction_id].diplo_treaties[faction_id_with] & 0x10000);
+    has_treaty(faction_id, faction_id_with, 4) &&
+    !has_treaty(faction_id, faction_id_with, 0x10000);
 // WORKAROUND(decl): The loan multiplier and later war flag share a
 // home at [ebp-0x14] at 0x554CD7 and 0x555D14.
 int loan_factor_or_war_flag;
@@ -8083,9 +8074,9 @@ if (contact_state.flags & 0x2C) {
             diplo_unlock();
         } else if (popup_result == 1) {
             if (DiploScratchFA60 &&
-                ((PlayersData[faction_id_with].diplo_treaties[faction_id] & 0x800) ||
+                (has_treaty(faction_id_with, faction_id, 0x800) ||
                  !DiploScratchFA98) &&
-                ((PlayersData[faction_id_with].diplo_treaties[faction_id] & 0x20) ||
+                (has_treaty(faction_id_with, faction_id, 0x20) ||
                  (DiploFriction >= (5 - PlayersData[faction_id_with].ai_fight) * 3 &&
                   PlayersData[faction_id_with].mil_strength_1 >
                       PlayersData[faction_id].mil_strength_1))) {
@@ -8157,12 +8148,12 @@ if (!mode) {
         GameDataStateStorage.fields_.turn_current_num_;
     net_treaty_off(faction_id_with, faction_id, 0x4000000, 1);
     net_agenda_off(faction_id_with, faction_id, 0x100, 1);
-    if (!(PlayersData[faction_id_with].diplo_treaties[faction_id] & 0x10000) &&
+    if (!has_treaty(faction_id_with, faction_id, 0x10000) &&
         contact_state.flags < 4) {
         net_treaty_off(faction_id_with, faction_id, 4, 1);
     }
 } else {
-    if (PlayersData[faction_id].diplo_treaties[faction_id_with] & 0x2000) {
+    if (has_treaty(faction_id, faction_id_with, 0x2000)) {
         PlayersData[faction_id_with].diplo_patience[faction_id] = 0;
         net_treaty_off(faction_id_with, faction_id, 0x100, 1);
     }
@@ -8171,11 +8162,11 @@ if (!mode) {
     if (!rival_state.eligible_or_strength) {
         if (PlayersData[faction_id_with].diplo_patience[faction_id] >=
                 get_patience(faction_id, faction_id_with) ||
-            (PlayersData[faction_id_with].diplo_treaties[faction_id] & 0x140)) {
+            has_treaty(faction_id_with, faction_id, 0x140)) {
             if (!DiplomacyEndState) {
                 diplomacy_caption(faction_id, faction_id_with);
             }
-            if (PlayersData[faction_id].diplo_treaties[faction_id_with] & 3) {
+            if (has_treaty(faction_id, faction_id_with, 3)) {
                 parse_says(0, get_title(faction_id_with), -1, -1);
                 parse_says(1, get_name(faction_id_with), -1, -1);
                 X_pops("NOPATIENCEFRIEND", 0x100000,
@@ -8479,11 +8470,6 @@ if (DiploScratchF7D4 &&
         net_treaty_on(faction_id, faction_id_with, 0x1000000, 0);
         net_treaty_off(faction_id, faction_id_with, 0x800000, 0);
         net_double_cross(faction_id, DiploScratchF7D4, faction_id_with, 1);
-        // WORKAROUND(inline): VC6 stops inlining at the following treaty
-        // call (0x5524D8). The original inline budget is still unknown.
-        communicate_budget_probe4(0);
-        communicate_budget_probe4(0);
-        communicate_budget_probe4(0);
         net_treaty_on(faction_id, DiploScratchF7D4, 0x8000008, 0);
         diplo_unlock();
         DiploScratchFA8C = DiploScratchF7D4;
