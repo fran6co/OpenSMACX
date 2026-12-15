@@ -1128,8 +1128,7 @@ choose_probe_action:
                         int x = xrange(Bases[base_id].x + RadiusOffsetX[i]);
                         int y = Bases[base_id].y + RadiusOffsetY[i];
                         if (on_map(x, y) && !is_ocean(x, y)) {
-                            int vehicle = veh_at(x, y);
-                            target_vehicle = stack_fix(vehicle);
+                            target_vehicle = stack_fix(veh_at(x, y));
                             if (target_vehicle < 0 || Vehs[target_vehicle].faction_id != faction) {
                                 continue;
                             }
@@ -1633,8 +1632,9 @@ L_5a2dcd:
         }
     }
     if (action == -1) {  // L_5a4101
+        uint8_t *active_prototypes = PlayersData[faction_tgt].proto_id_active;
         int proto_id = Vehs[veh_id_tgt].proto_id;
-        PlayersData[faction_tgt].proto_id_active[proto_id]--;
+        active_prototypes[proto_id]--;
         if (proto_id > 0x40) {
             proto_id = propose_proto(faction, VehPrototypes[proto_id].chassis_id,
                 VehPrototypes[proto_id].weapon_id, VehPrototypes[proto_id].armor_id,
