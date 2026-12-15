@@ -18,12 +18,34 @@
 #include "stdafx.h"
 
 #include "probe.h"
+#include "alpha.h"
 #include "base.h"
+#include "faction.h"
 #include "game.h"
-#include "veh.h"
-#include "strings.h"
+#include "general.h"
 #include "map.h"
-#include "faction_inline.h"  // has_treaty, expanded in corner_market
+#include "strings.h"
+#include "technology.h"
+#include "veh.h"
+
+#include "buffer.h"
+#include "random.h"
+
+#include "console.h"
+#include "council.h"
+#include "dialogs.h"
+#include "infowin.h"
+#include "netdaemon.h"
+#include "netmsg.h"
+#include "popup.h"
+#include "reportif.h"
+#include "sprite.h"
+#include "text.h"
+#include "tutwin.h"
+#include "xpops.h"
+
+#include <cstdlib>
+#include <cstring>
 
 // RECOVERY_OBJECT: v2 0x00945B30 0x00945B34 ?ProbeHasAlgoEnhancement@@3HA 0x0059F3B7
 BOOL ProbeHasAlgoEnhancement;
@@ -259,33 +281,6 @@ int __cdecl success_rates(int id, int morale, int diff_modifier, int base_id) {
     return success_rate;
 }
 
-#include "popup.h"
-#include "dialogs.h"
-#include "netdaemon.h"
-#include "console.h"
-#include "council.h"
-#include "technology.h"
-#include "faction.h"
-#include "reportif.h"
-#include "infowin.h"
-#include "buffer.h"
-#include "sprite.h"
-
-#include "netmsg.h"
-#include "xpops.h"
-#include "general.h"
-#include "alpha.h"
-#include "text.h"
-#include "game.h"
-#include "base.h"
-#include "map.h"
-#include "faction_inline.h"  // has_treaty, expanded in corner_market
-#include "random.h"
-#include "veh.h"
-#include <cstdlib>
-#include <cstring>
-#include "tutwin.h"
-#include "crt_random_inline.h"
 // 0x005A58D0 (`jmp [__imp__timeGetTime@0]`, among probe's own COMDATs, called
 // only from probe): an inline wrapper around timeGetTime. /Ob2 expands it at
 // the two early random_reseed sites (import-slot calls in the image) and
@@ -532,7 +527,7 @@ L_59fb64:
         }
         int tech_start;
         if (IsMultiplayerNet && is_human(faction)) {
-            random_reseed(MapRandSeed + GameDataStateStorage.fields_.turn_current_num_ + faction);
+            random_reseed(GameDataStateStorage.fields_.turn_current_num_ + MapRandSeed + faction);
             tech_start = random(0, MaxTechnologyNum);
             random_reseed(probe_time());
         } else {
@@ -623,7 +618,7 @@ L_59fb64:
         }
         int rnd_amount;
         if (IsMultiplayerNet && is_human(faction)) {
-            random_reseed(MapRandSeed + GameDataStateStorage.fields_.turn_current_num_ + faction);
+            random_reseed(GameDataStateStorage.fields_.turn_current_num_ + MapRandSeed + faction);
             rnd_amount = random(0, morale_veh(veh_id, 1, 0) / 2 + 2);
             random_reseed(probe_time());
         } else {
