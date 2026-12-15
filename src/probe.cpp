@@ -56,78 +56,21 @@ int __cdecl vulnerable(int faction_id, int x, int y) {
     return 12; // no bases or no HQ
 }
 
-// WORKAROUND(inline): /Ob2 budget stand-in for mind_control. The image keeps
-// has_fac(FAC_HEADQUARTERS) (0x00421670) as a call inside its inlined copy of
-// vulnerable (0x0059EADB) while expanding the three depth-1 has_fac tests;
-// with plain `cost /= 2` spellings this unit expands that depth-2 has_fac as
-// well. Routing the first five halvings through this helper spends the
-// missing budget (five to seven uses all work; one to four leave the call
-// expanded). The original's spelling of the spend is unknown.
-static inline int mc_half(int value) {
-    return value / 2;
-}
-
 /*
 Purpose: Calculate the cost for the faction to be able to mind control the specified base. The 3rd
          parameter determines if this cost is for cornering the market (true) or via probe (false).
 // ORIGINAL: 0x0059EA80 ?mind_control@@YAHHHH@Z 0x0059EA80-0x0059EE42 BYTE_EXACT
-// Historical LEVER: a local forwarder once forced an out-of-line
-//   `vector_dist` call here while the helper remained inline in map.h. The
-//   canonical definition now lives in map.cpp and this caller uses it directly.
-//   MEASURED: the direct-call multiset went from 13
-//   (nine game calls plus FOUR `_abs`, because the inlined vector_dist brought its
-//   own two) to the image's exact 12 - three `bitmask`, `has_fac`, three
-//   `stack_check`, `stack_fix`, `veh_at`, `vector_dist`, two `_abs`. Similarity
-//   0.212 -> 0.244, compiled length 301 -> 315 against an image of 350. The E8's
-//   target is a relocation on both sides, so the forwarder's own name costs
-//   nothing. The tree's existing way of forcing an E8 - declare in a header,
-//   define in a .cpp, as `bitmask_call` / `bit_set_call` / `sleep_call` do - is
-//   the better home for this one, but it needs `map.h` and `map.cpp`.
-// LEVER: /Oi- IS THE FLAG SET THIS BODY WANTS, and the call list is what says so
-//   rather than the score: the image calls `_abs` out of line twice
-//   (0x00644F3A at 0x0059EB25 and 0x0059EB5B), which no /Oi build can produce.
-//   It also needs /Ob2, not /Ob0 - the image INLINES `x_dist` and
-//   `has_fac_built` (calling `bitmask` directly), and under /Ob0 this tree calls
-//   both by name. There is no /O2 /Ob0 /Oi- set, so no single set answers both.
-// TRIED: declaration order of `target_faction_id` / `target_x` / `target_y`.
-//   The image loads y, then faction, then x, which reads like a source order; all
-//   three permutations score exactly 22/350 and 0.244, so VC6 schedules those
-//   loads itself and the order in the source says nothing.
-// TRIED: the remaining gap is 35 instructions and it is one block, not spread
-//   out. `listing_diff` aligns everything up to image instruction 80 and
-//   everything from 286 on, and cannot align the 199 image instructions between -
-//   the three inlined `has_fac_built` bit tests, the four halvings, the
-//   stack_check arithmetic and the corner-market arm. That is a body-shape
-//   question that wants its own pass, not another spelling of the preamble.
 // size      962 bytes
 // prototype int (__cdecl ?mind_control@@YAHHHH@Z)(int baseID, int factionID, BOOL isCornerMarket)
 // callers   2   call targets   7
 // kind      game
 // flags     frame;sp_ready;purged_ok
 // calls     0x00421670 0x004F8090 0x0050BA00 0x005B8E10 0x005B9580 0x005BFE90 0x00644F3A
-// LEVER: the image never calls `vulnerable()` (0x0059E980) here at all - it
-//        is hand-inlined into mind_control, and at THIS call site the
-//        compiler keeps `has_fac(FAC_HEADQUARTERS, i, 0)` (0x00421670) and
-//        `vector_dist(dx, dy)` (0x004F8090) as REAL calls, unlike
-//        vulnerable()'s own standalone body (which folds has_fac_built's
-//        bitmask() and open-codes vector_dist's abs/largest/smallest math
-//        instead - see that function's own LEVER note). Hand-inlining the
-//        loop here, using has_fac (not has_fac_built) for the HQ check and
-//        the real 2-arg vector_dist(dx, dy) call, is what reaches the
-//        image's has_fac/abs/abs/vector_dist call sequence; a plain call to
-//        vulnerable() never appears in the image's call list for this
-//        function under any flag set. `is_human`/`has_treaty` are likewise
-//        hand-inlined at each use - both are already header `inline`, but
-//        VC6 declines to fold them into a function this large, so a plain
-//        call to either stood where the image has none.
-// NOTE: with vector_dist now a map.h inline, calling vulnerable() reproduces
-//        its inlined copy (0.666 -> 0.708). Remaining gap: the image keeps
-//        that copy's has_fac as a real call; this tree inlines it.
 Return Value: Mind control cost
 Status: Complete
 */
 int __cdecl mind_control(int base_id, int faction_id, BOOL is_corner_market) {
-    uint32_t target_faction_id = Bases[base_id].faction_id_current;
+    int target_faction_id = Bases[base_id].faction_id_current;
     int cost = vulnerable(target_faction_id, Bases[base_id].x, Bases[base_id].y);
     if (cost <= 0) {
         if (is_corner_market) {
@@ -140,13 +83,13 @@ int __cdecl mind_control(int base_id, int faction_id, BOOL is_corner_market) {
         cost *= 2;
     }
     if (has_fac(FAC_CHILDREN_CRECHE, base_id, 0)) {
-        cost = mc_half(cost); // Reduces base's vulnerability to enemy mind control
+        cost /= 2; // Reduces base's vulnerability to enemy mind control
     }
     if (has_fac(FAC_PUNISHMENT_SPHERE, base_id, 0)) {
-        cost = mc_half(cost);
+        cost /= 2;
     }
     if (Bases[base_id].nerve_staple_turns_left) {
-        cost = mc_half(cost);
+        cost /= 2;
     }
     short y = Bases[base_id].y;
     int veh_id = stack_fix(veh_at(Bases[base_id].x, y));
@@ -164,33 +107,32 @@ int __cdecl mind_control(int base_id, int faction_id, BOOL is_corner_market) {
         }
     }
     if (is_corner_market) {
-        if (PlayersData[faction_id].diplo_treaties[target_faction_id] & DTREATY_PACT) {
-            cost = mc_half(cost);
+        if (has_treaty(faction_id, target_faction_id, DTREATY_PACT)) {
+            cost /= 2;
         }
-        if (PlayersData[faction_id].diplo_treaties[target_faction_id] & DTREATY_TREATY) {
-            cost = mc_half(cost);
+        if (has_treaty(faction_id, target_faction_id, DTREATY_TREATY)) {
+            cost /= 2;
         }
         int tech_comm_target = PlayersData[target_faction_id].tech_commerce_bonus;
         tech_comm_target *= tech_comm_target;
         int tech_comm_probe = PlayersData[faction_id].tech_commerce_bonus;
         tech_comm_probe *= tech_comm_probe;
         cost = (cost * (tech_comm_target + 1)) / (tech_comm_probe + 1);
-    } else if (PlayersData[faction_id].diplo_treaties[target_faction_id] & DTREATY_PACT) {
+    } else if (has_treaty(faction_id, target_faction_id, DTREATY_PACT)) {
         cost *= 2;
     }
     if (Bases[base_id].faction_id_former == faction_id) {
         cost /= 2;
     }
-    uint32_t base_state = Bases[base_id].state;
-    if (base_state & BSTATE_DRONE_RIOTS_ACTIVE) {
+    if (Bases[base_id].state & BSTATE_DRONE_RIOTS_ACTIVE) {
         cost /= 2;
     }
-    if (base_state & BSTATE_GOLDEN_AGE_ACTIVE) {
+    if (Bases[base_id].state & BSTATE_GOLDEN_AGE_ACTIVE) {
         cost *= 2;
     }
-    if (PlayersData[target_faction_id].diplo_treaties[faction_id] & DTREATY_ATROCITY_VICTIM) {
+    if (has_treaty(target_faction_id, faction_id, DTREATY_ATROCITY_VICTIM)) {
         cost *= 2;
-    } else if (PlayersData[target_faction_id].diplo_treaties[faction_id] & DTREATY_WANT_REVENGE) {
+    } else if (has_treaty(target_faction_id, faction_id, DTREATY_WANT_REVENGE)) {
         cost += cost / 2;
     }
     return cost;
@@ -365,7 +307,6 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
     int defense;
     int target_vehicle;
     int menu_choice;
-    int turn;
     Popup popup;
     int local_58 = 0;
     int local_4c = 0;
@@ -392,7 +333,6 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
     int flag20_known;
     int tech_id;
     int action;
-    int ability_id;
     int home_base_id;
     int morale;
     if (is_ocean(Vehs[veh_id].x, Vehs[veh_id].y)
@@ -414,8 +354,8 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
         && !has_abil(Vehs[veh_id].proto_id, ABL_AMPHIBIOUS)) {
         if (faction == ConsoleGlobal.faction_id_ && mode && is_human(faction)
             && (NetDaemonNet.action_mode_ & 1)) {
-            ability_id = abil_index(ABL_AMPHIBIOUS);
-            parse_say(0, Ability[ability_id].name, -1, -1);
+            int ability = abil_index(ABL_AMPHIBIOUS);
+            parse_say(0, Ability[ability].name, -1, -1);
             NetMsgPrimary.pop("PROBEABILAMPHIBIOUS2", 5000, 0, 0);
         }
         return 0;
@@ -591,8 +531,7 @@ L_59fb64:
         }
         int tech_start;
         if (IsMultiplayerNet && is_human(faction)) {
-            turn = GameDataStateStorage.fields_.turn_current_num_;
-            random_reseed(turn + MapRandSeed + faction);
+            random_reseed(GameDataStateStorage.fields_.turn_current_num_ + MapRandSeed + faction);
             tech_start = random(0, MaxTechnologyNum);
             random_reseed(probe_time());
         } else {
@@ -683,8 +622,7 @@ L_59fb64:
         }
         int rnd_amount;
         if (IsMultiplayerNet && is_human(faction)) {
-            turn = GameDataStateStorage.fields_.turn_current_num_;
-            random_reseed(turn + MapRandSeed + faction);
+            random_reseed(GameDataStateStorage.fields_.turn_current_num_ + MapRandSeed + faction);
             rnd_amount = random(0, morale_veh(veh_id, 1, 0) / 2 + 2);
             random_reseed(probe_time());
         } else {
@@ -863,8 +801,8 @@ L_59fb64:
             && !has_abil(Vehs[veh_id].proto_id, ABL_AIR_SUPERIORITY)) {
             if (faction == ConsoleGlobal.faction_id_ && mode && is_human(faction)
                 && (NetDaemonNet.action_mode_ & 1)) {
-                ability_id = abil_index(ABL_AIR_SUPERIORITY);
-                parse_say(0, Ability[ability_id].name, -1, -1);
+                int ability = abil_index(ABL_AIR_SUPERIORITY);
+                parse_say(0, Ability[ability].name, -1, -1);
                 NetMsgPrimary.pop("PROBEABILSUPERIORITY", 5000, 0, nullptr);
             }
             return 0;
