@@ -1566,7 +1566,7 @@ L_5a2dcd:
         }
     }
     if (action == 8) {
-        if (is_human(faction) && faction == ConsoleGlobal.faction_id_) {
+        if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1u << faction)) && faction == ConsoleGlobal.faction_id_) {
             parse_says(1, get_adjective(faction_tgt), -1, -1);
             popup.start("FREEWHO", 0x40);
             if (!Buffer::get_pcx_dimensions(is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx",
@@ -1920,7 +1920,7 @@ L_5a4b28:
         set_treaty(faction_tgt, faction, 0x420, 1);
         return 1;
     }
-    if (mode < 0 && !is_human(-mode)) {
+    if (mode < 0 && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1u << -mode))) {
         mode = -mode;
         if (faction == ConsoleGlobal.faction_id_) {
             parse_says(0, get_title(mode), -1, -1);
@@ -1934,7 +1934,7 @@ L_5a4b28:
         treaty_on(mode, faction, 0x10);
         mode = -mode;
     }
-    if (mode < 0 && is_human(-mode)) {
+    if (mode < 0 && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1u << -mode))) {
         mode = -mode;
         parse_says(0, get_title(faction), -1, -1);
         parse_says(1, get_name(faction), -1, -1);
@@ -1979,7 +1979,7 @@ L_5a4b28:
         }
         mode = -mode;
     }
-    if (is_human(faction_tgt)) {
+    if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1u << faction_tgt))) {
         parse_says(0, get_title(faction), -1, -1);
         parse_says(1, get_name(faction), -1, -1);
         parse_says(2, get_pact_hood(faction, faction_tgt), -1, -1);
