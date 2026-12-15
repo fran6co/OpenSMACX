@@ -3519,9 +3519,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     // Not zeroed at entry: the image's only entry store is result's.
     int crop_diff;
     int iVar5;
-    // The dead `= 0` (no entry store is emitted) makes j one web from
-    // entry: 986 -> 892 fe rows, differing frame slots 30 -> 28 (sg r108).
-    int j = 0;
+    int j;
     int scan_index;
     int iVar13;
     int iVar19;
@@ -3557,8 +3555,8 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     if ((local_34c & 0x103) != 0) {
         landmark_index = MapTiles[MapLongitude * a8 + local_14].visible[0] >> 24;
     }
-    iVar5 = by_zoom(50, a3);
-    local_98 = (iVar5 + 1) / 4;
+    j = by_zoom(50, a3);
+    local_98 = (j + 1) / 4;
     // One store before the window test (Mac twin 0x13DE48 forms local_98*2
     // once, ahead of the get_alt arm); the image's store after the test at
     // 0x46343A is scheduling, not a per-arm copy.
@@ -3622,12 +3620,12 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
                 local_1c = 0;
                 for (scan_index = 0; scan_index < 25; ++scan_index) {
                     local_20 = wrap_map_x(RadiusOffsetX[scan_index] + a7);
-                    iVar5 = RadiusOffsetY[scan_index] + a8;
-                    if (on_map((int)local_20, iVar5)) {
+                    j = RadiusOffsetY[scan_index] + a8;
+                    if (on_map((int)local_20, j)) {
                         if (scan_index < 9) {
                             // 0x4637B9 indexes the treaty row with the no-owner -1
                             // unguarded, as the shipped code does.
-                            const int owner = anything_at((int)local_20, iVar5);
+                            const int owner = anything_at((int)local_20, j);
                             if (owner == a4) {
                                 local_1c = 1;
                                 break;
@@ -3635,12 +3633,12 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
                             if (VehDrawPositionX >= 0 &&
                                 Vehs[VehDrawPositionVehicle].faction_id == a4 &&
                                 VehDrawPositionX == (int)local_20 &&
-                                VehDrawPositionY == iVar5) {
+                                VehDrawPositionY == j) {
                                 local_1c = 1;
                                 break;
                             }
                             if ((PlayersData[a4].diplo_treaties[owner] & 1) != 0) {
-                                for (iVar19 = veh_at((int)local_20, iVar5); iVar19 >= 0;
+                                for (iVar19 = veh_at((int)local_20, j); iVar19 >= 0;
                                      iVar19 = veh_down(iVar19)) {
                                     if (Vehs[iVar19].faction_id == a4) {
                                         local_1c = 1;
@@ -3652,17 +3650,17 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
                                 }
                             }
                         }
-                        if (is_sensor((int)local_20, iVar5) != 0 &&
-                            map_loc((int)local_20, iVar5)->territory == a4) {
+                        if (is_sensor((int)local_20, j) != 0 &&
+                            map_loc((int)local_20, j)->territory == a4) {
                             local_1c = 1;
                                 break;
                         }
-                        if (base_who((int)local_20, iVar5) == a4) {
+                        if (base_who((int)local_20, j) == a4) {
                             local_1c = 1;
                                 break;
                         }
                         if (VehDrawPositionX == (int)local_20 &&
-                            VehDrawPositionY == iVar5) {
+                            VehDrawPositionY == j) {
                             // 0x463888: the owner test indexes the global (v*13 in a
                             // scratch register); the local copy's v*13 is formed again
                             // in place and scaled at both proto reads (MATCHING_GUIDE
@@ -3679,10 +3677,10 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
                             }
                         }
                         // 0x463943: the no-owner -1 row is read unguarded as well.
-                        const int veh_owner = veh_who((int)local_20, iVar5);
+                        const int veh_owner = veh_who((int)local_20, j);
                         if (veh_owner == a4 ||
                             (PlayersData[veh_owner].diplo_treaties[a4] & 1) != 0) {
-                            for (iVar19 = veh_top(veh_at((int)local_20, iVar5));
+                            for (iVar19 = veh_top(veh_at((int)local_20, j));
                                  iVar19 >= 0; iVar19 = veh_down(iVar19)) {
                                 if (Vehs[iVar19].faction_id == a4 &&
                                     has_abil(Vehs[iVar19].proto_id, ABL_DEEP_RADAR) != 0 &&
@@ -3699,23 +3697,23 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
                 if (local_1c == 0 && ExpansionEnabled != 0) {
                     // Geosynchronous Survey Pods within the 81-square diamond.
                     for (scan_index = 0; scan_index < 81; ++scan_index) {
-                        j = RadiusOffsetY[scan_index];
-                        iVar19 = RadiusOffsetX[scan_index];
-                        iVar13 = (j - iVar19) >> 1;
-                        iVar5 = (j + iVar19) >> 1;
-                        if (iVar13 * iVar13 + iVar5 * iVar5 < 25) {
-                            iVar19 = wrap_map_x(iVar19 + a7);
-                            iVar5 = j + a8;
+                        const int dy = RadiusOffsetY[scan_index];
+                        const int dx = RadiusOffsetX[scan_index];
+                        iVar13 = (dy - dx) >> 1;
+                        j = (dy + dx) >> 1;
+                        if (iVar13 * iVar13 + j * j < 25) {
+                            iVar19 = wrap_map_x(dx + a7);
+                            j = dy + a8;
                             // has_fac written out (w2b r59): the mask is local_30 ([ebp-0x2c],
                             // lea at 0x463B04), the slot every other local_30 role uses, and an
                             // address-taken local is never pooled with others, so it is not
                             // has_fac's own `mask`. is_built is materialized (0x463B34 `and cl,bl;
                             // neg cl; sbb ecx,ecx; neg ecx; mov [ebp-0x44],ecx`).
-                            if (on_map(iVar19, iVar5) && base_who(iVar19, iVar5) == a4) {
-                                j = base_at(iVar19, iVar5);
+                            if (on_map(iVar19, j) && base_who(iVar19, j) == a4) {
+                                const int base_id = base_at(iVar19, j);
                                 int offset;
                                 bitmask(FAC_GEOSYNC_SURVEY_POD, &offset, &local_30);
-                                BOOL is_built = (Bases[j].facilities_built[offset] & local_30) != 0;
+                                BOOL is_built = (Bases[base_id].facilities_built[offset] & local_30) != 0;
                                 if (is_built) {
                                     local_1c = 1;
                                     break;
@@ -5184,37 +5182,37 @@ void MapWin::gen_overlays(int x, int y) {
         int color = 0xFF;
         switch (PlayersData[faction].goals[goal_index].type) {
         case 0:
-// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62523 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62526 0x004688E0
             strcat(StringTemp, "a");
             color = 0xF9;
             break;
         case 2:
-// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62525 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62528 0x004688E0
             strcat(StringTemp, "d");
             color = 0xFB;
             break;
         case 9:
-// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62527 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62530 0x004688E0
             strcat(StringTemp, "f");
             color = 0xFA;
             break;
         case 8:
-// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62529 0x004688E0
+// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62532 0x004688E0
             strcat(StringTemp, "c");
             color = 0xFE;
             break;
         case 6:
-// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62531 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62534 0x004688E0
             strcat(StringTemp, "n");
             color = 0xFC;
             break;
         case 41:
-// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62533 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62536 0x004688E0
             strcat(StringTemp, "^");
             color = 0xFF;
             break;
         case 3:
-// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62535 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62538 0x004688E0
             strcat(StringTemp, "s");
             color = 0xFD;
             break;
@@ -5997,11 +5995,11 @@ static inline int click_probe(int x) {
 // that the complete owner body below remains partial; retain the detailed seed
 // observations and their obligations as history.
 // TRIED: GENUINELY PARTIAL - literal register-machine transliteration (same technique as 0x00547C10/0x00448D90: raw EBP(n)-mapped buffer standing in for the Popup/Scroll/2xFlatButton ensemble, original_method<> calls for their lifecycle, goto per basic block) but covers roughly the first ~1/4 of the function only (asm 0x0046D5D0-0x0046DD86 of a 0x46D5D0-0x46EB38+ span: the SEH-free prologue, the AlphaMenu/InfoWin/StatusWin/TutWin reset calls, the editor-mode/key-state checks, Console::edit_lock gate, pixel_to_tile click resolution, the world-climate redraw dispatch, and the NetDaemon base-lock + Dialogs base-picker + port_to_port confirmation flow, each with its own full Popup-cleanup early-exit). Every remaining branch (unit orders, right-click menu, build/terraform dispatch, and the shared tail at 0x46EB38) is UNWRITTEN - the two forward labels it would reach (LAB_0046eac4, LAB_0046eb38) are stubbed empty and the function returns there instead. Left this way rather than guessing the remaining ~3/4: every call/branch actually present above is a faithful, push-order- verified transcription, not invented filler. 1643 rebuilt bytes against 5528 scored original bytes.
-// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62877 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62880 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x0046D5D0
-// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62896 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62899 0x0046D5D0
 void MapWin::click(int pixel_x, int pixel_y, int button) {
     Popup popup;
     if (ignore_next_click_ != 0) {
