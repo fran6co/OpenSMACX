@@ -1076,14 +1076,17 @@ void __cdecl enemy_strategy(int faction_id) {
                         }
                         goal_priority += 2;
                         for (int k = 0; k < 8; k++) {
-                            j = wrap_map_x(ex + VehMoveDeltaX[k]);
+                            // xrange, as the Mac calls at all three enemy_strategy wraps
+                            // (xrange__Fi at 0x803f8, 0x80440, 0x80e98); same bytes as
+                            // wrap_map_x here, one tree-temp record chunk fewer.
+                            j = xrange(ex + VehMoveDeltaX[k]);
                             int ty = ey + VehMoveDeltaY[k];
                             if (!on_map(j, ty) || is_ocean(j, ty)) {
                                 continue;
                             }
                             int steps;
                             for (steps = 1; steps < 100; steps++) {
-                                movement = wrap_map_x(j + VehMoveDeltaX[index]);
+                                movement = xrange(j + VehMoveDeltaX[index]);
                                 ny = ty + VehMoveDeltaY[index];
                                 if (!on_map(movement, ny) || is_ocean(movement, ny)) {
                                     break;
@@ -1307,7 +1310,7 @@ void __cdecl enemy_strategy(int faction_id) {
                     }
                     // BUG(original): compares this tile's own altitude, never a neighbour's.
                     for (i = 0; i < 8; i++) {
-                        int nx = wrap_map_x(VehMoveDeltaX[i] + map_x);
+                        int nx = xrange(VehMoveDeltaX[i] + map_x);
                         int ny = VehMoveDeltaY[i] + y;
                         if (on_map(nx, ny) && is_ocean(map_x, y) == (get_triad(veh_id) == TRIAD_SEA)) {
                             map_x = nx;
