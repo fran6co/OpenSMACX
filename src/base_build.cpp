@@ -180,6 +180,11 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int l_c0;
     int l_bc;
     int preserve_count;  // Centauri Preserve count (never read; the Mac drops the increment at 0x1F79FC); shares l_bc's [ebp-0xbc] home
+    // preserve_count also holds the unit/facility mineral cost at L2381, L3150 and L3428: a
+    // shared early local. The image adds lost first at 0x4FD6CF, 0x4FEFAB and 0x4FF951
+    // (`lea eax,[lost+cost]`); a cost first mentioned at its own statement is numbered
+    // right after lost and sorts first. l_a0 and same_item_count, also dead there, give
+    // identical code.
     int l_b8;
     uint16_t rflags;
     int l_b4;
@@ -2373,8 +2378,8 @@ L_4fcf70:
             && (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
                 || (!out_score && (BaseCurrent->governor & 0x80000000)))
             && l_c != 2) {
-            int cost = veh_cost(l_14, BaseIDCurrentSelected, NULL) * cost_factor(l_8, 1, -1);
-            w = (lost + cost) * w / cost;
+            preserve_count = veh_cost(l_14, BaseIDCurrentSelected, NULL) * cost_factor(l_8, 1, -1);
+            w = (lost + preserve_count) * w / preserve_count;
         }
     }
     if (l_6c == 1 && l_c != 7) {
@@ -3142,9 +3147,9 @@ L_4fef0c:
         if (lost > 0
             && (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
                 || ((BaseCurrent->governor & 0x80000000) && !out_score))) {
-            int cost = cost_factor(l_8, 1, -1) * Facility[fac_id].cost;
-            if (cost) {
-                w = (lost + cost) * w / cost;
+            preserve_count = cost_factor(l_8, 1, -1) * Facility[fac_id].cost;
+            if (preserve_count) {
+                w = (lost + preserve_count) * w / preserve_count;
             }
         }
     }
@@ -3420,8 +3425,8 @@ L_4fef0c:
             if (lost > 0
                 && (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
                     || (!out_score && (BaseCurrent->governor & 0x80000000)))) {
-                int cost = cost_factor(l_8, 1, -1) * Facility[fac_id].cost;
-                weight = (lost + cost) * weight / cost;  // no zero test here
+                preserve_count = cost_factor(l_8, 1, -1) * Facility[fac_id].cost;
+                weight = (lost + preserve_count) * weight / preserve_count;  // no zero test here
             }
         }
         weight = (PlayersData[l_8].best_mineral_output + 8) * score * weight * 32
