@@ -4508,7 +4508,7 @@ int __cdecl enemy_move(int veh_id) {
         && Vehs[veh_id].y == PlayersData[faction_id].y_target) {
         defend = 1;
         stay = 1;
-        goto L_57707f;
+        goto L_577071;
     }
     // Vehs[veh_id].state, not a copy: L_578de9 reuses this test's `state & 0x1000200` (eax, 0x578E14) and the
     // state word (edx), so the patrol compare takes cl/bl (0x56BDC3).
@@ -4721,7 +4721,7 @@ L_56c30f:
             goto L_578f46;
         }
         if (triad == TRIAD_SEA && !is_ocean(x, y)) {
-            goto L_57717f;
+            goto L_577071;
         }
         best_score = 99999;
         for (ring = 2; ring <= (Vehs[veh_id].order_auto_type == 6 ? 6 : 3); ring++) {
@@ -4816,7 +4816,7 @@ L_56c9e1:
             if (home_base >= 0
                 && region == region_at(Bases[home_base].x, Bases[home_base].y)) {
                 go_to(veh_id, 0x77, Bases[home_base].x, Bases[home_base].y);
-                goto L_57707f;
+                goto L_577071;
             }
             if (!Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad) {
                 for (int d = 0; d < 8; d++) {
@@ -4838,7 +4838,7 @@ L_56c9e1:
     if ((Vehs[veh_id].state & 0x200) && Vehs[veh_id].order_auto_type == 0xB
         && triad != TRIAD_AIR) {
         stay = 1;
-        goto L_57707f;
+        goto L_577071;
     }
     if (Vehs[veh_id].move_to_ai_type == 0x46) {
         if (Vehs[veh_id].order != ORDER_MOVE_TO) {
@@ -4889,7 +4889,7 @@ L_56cf7a:
                 goto L_56cdc1;
             }
             go_to(veh_id, 0x46, Bases[base_id].x, Bases[base_id].y);
-            goto L_57707f;
+            goto L_577071;
         }
     }
     if (plan == PLAN_ALIEN_ARTIFACT) {
@@ -4955,7 +4955,7 @@ L_56cf7a:
             go_to(veh_id, 0x74, Bases[best_id].x, Bases[best_id].y);
             goto L_578f46;
         }
-        goto L_57707f;
+        goto L_577071;
     }
     // ---- chunk 1: 0x56d265-0x56ee44 ----
 L_56d265:
@@ -4979,7 +4979,7 @@ L_56d265:
         }
         if (best_id >= 0) {
             go_to(veh_id, 0x56, Bases[best_id].x, Bases[best_id].y);
-            goto L_57707f;
+            goto L_577071;
 L_56d372:
             Bases[base_id].minerals_accumulated += veh_cost(Vehs[veh_id].proto_id, -1, NULL) * 10;
             Bases[base_id].minerals_accumulated_2 = Bases[base_id].minerals_accumulated;
@@ -5011,7 +5011,7 @@ L_56d372:
         goto L_578f46;
     }
     if (Vehs[veh_id].order == 0x18)
-        goto L_57707f;
+        goto L_577071;
     best_score = 0;
     for (k = 0; k < 289; k++) {
         tx = xrange(x + RadiusOffsetX[k]);
@@ -5066,7 +5066,7 @@ L_56d372:
 L_56d72d:
         ;
     }
-    goto L_57707f;
+    goto L_577071;
 L_56d74a:
     Vehs[veh_id].order = 3;
     Vehs[veh_id].order_auto_type = (uint8_t)best_id;
@@ -5111,8 +5111,8 @@ L_56d7fc:
             Vehs[veh_id].move_to_ai_type = 0x64;
             stay = 1;
             if (triad == 1)
-                goto L_574a88;
-            goto L_57707f;
+                goto L_574a7e;
+            goto L_577071;
         }
         if (home_dist == 1 && (damage >= 4 || !(Bases[home_base].state & 0x200000))) {
             go_to(veh_id, 0x64, Bases[home_base].x, Bases[home_base].y);
@@ -5125,8 +5125,8 @@ L_56d7fc:
             || (has_treaty(faction_id, Bases[near_base].faction_id_current, 1))) {
             go_to(veh_id, 0x64, Bases[near_base].x, Bases[near_base].y);
             if (triad == 1)
-                goto L_574a88;
-            goto L_57707f;
+                goto L_574a7e;
+            goto L_577071;
         }
         if (damage >= 3
             && Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating
@@ -5156,7 +5156,7 @@ L_56d7fc:
             Vehs[veh_id].move_to_ai_type = 0x64;
             if (triad == 1) {
                 stay = 1;
-                goto L_574a88;
+                goto L_574a7e;
             }
             goto L_578b34;
 L_56dc57:
@@ -5165,10 +5165,10 @@ L_56dc57:
                 stay = 1;
                 Vehs[veh_id].move_to_ai_type = 0x64;
                 Vehs[veh_id].dmg_incurred = 0;
-                goto L_57708a;
+                goto L_577071;
             }
             go_to(veh_id, 0x64, tx, ty);
-            goto L_57708a;
+            goto L_577071;
         }
         if (damage >= 3 && !near_hostile && !triad && near_dist
             && !veh_cargo(veh_id) && !(Vehs[veh_id].state & 8)) {
@@ -5227,16 +5227,16 @@ L_56de10:
             if (Vehs[veh_id].order == 0x18) {
                 Vehs[veh_id].move_to_ai_type = 0x64;
                 if (triad == 1)
-                    goto L_574a88;
-                goto L_57707f;
+                    goto L_574a7e;
+                goto L_577071;
             }
         }
         if (home_base >= 0 && ((Vehs[veh_id].state & 8) || zoc_owner) && damage >= 4
             && get_there(veh_id, Bases[home_base].x, Bases[home_base].y)) {
             go_to(veh_id, 0x64, Bases[home_base].x, Bases[home_base].y);
             if (triad == 1)
-                goto L_574a88;
-            goto L_57707f;
+                goto L_574a7e;
+            goto L_577071;
         }
     }
 
@@ -5317,7 +5317,7 @@ L_56de10:
 L_56e434:
                         // Reached only from the adjacent-target scan above.
                         go_to(veh_id, 0x50, tx, ty);
-                        goto L_57707f;
+                        goto L_577071;
                     } else {
                         base_find(Bases[base_id].x, Bases[base_id].y, -1, -1, faction_id, -1);
                         cand += ((stack_check(veh_at(Bases[base_id].x, Bases[base_id].y), 2, 11, -1, -1)
@@ -5330,7 +5330,7 @@ L_56e4a4:
                     }
                 }
                 if (Vehs[veh_id].order == 0x18)
-                    goto L_57707f;
+                    goto L_577071;
                 kill(veh_id);
                 return 1;
             }
@@ -5484,7 +5484,7 @@ L_56e62d:
             }
             stay = 1;
             defend = 1;
-            goto L_57708a;
+            goto L_577071;
         }
     }
 
@@ -5503,7 +5503,7 @@ L_56ed87:
         if (air_result == -1) {
             if (Vehs[veh_id].x == Vehs[veh_id].waypoint_x[0] && Vehs[veh_id].y == Vehs[veh_id].waypoint_y[0]) {
                 stay = 1;
-                goto L_57707f;
+                goto L_577071;
             }
             owner = anything_at(Vehs[veh_id].waypoint_x[0], Vehs[veh_id].waypoint_y[0]);
             // BUG(original): with nothing at the waypoint, owner == -1 still indexes the treaty row.
@@ -5511,17 +5511,17 @@ L_56ed87:
                 || (has_treaty(faction_id, owner, DTREATY_PACT))) {
                 goto L_578f46;
             }
-            goto L_57707f;
+            goto L_577071;
         } else if (air_result == -2) {
             if (Vehs[veh_id].x != Vehs[veh_id].waypoint_x[0]
                 || Vehs[veh_id].y != Vehs[veh_id].waypoint_y[0]) {
                 goto L_578f46;
             }
             stay = 1;
-            goto L_57707f;
+            goto L_577071;
         } else if (air_result == -4) {
             stay = 1;
-            goto L_57707f;
+            goto L_577071;
         } else if (air_result == -3) {
             if ((Vehs[veh_id].state & 0x200) && Vehs[veh_id].order_auto_type == 10) {
                 Vehs[veh_id].order = ORDER_NONE;
@@ -5881,7 +5881,7 @@ L_56feee:
             goto L_578b26;
         }
         go_to(veh_id, 'b', xrange(x + RadiusOffsetX[best_dir]), y + RadiusOffsetY[best_dir]);
-        goto L_57000c;
+        goto L_570002;
     }
     if (best_dir < 9) {
         tx = xrange(x + RadiusOffsetX[best_dir]);
@@ -6216,7 +6216,7 @@ L_570bdb:
             base_id = base_find(x, y, faction_id, region, -1, -1);
             if (base_id >= 0) {
                 go_to(veh_id, 'k', Bases[base_id].x, Bases[base_id].y);
-                goto L_57717f;
+                goto L_577071;
             }
         }
     }
@@ -6342,7 +6342,7 @@ L_5711d4:
                 PlayersData[faction_id].region_flags[region] |= 0x2000;
             }
             go_to(veh_id, 'G', tx, ty);
-            goto L_57707f;
+            goto L_577071;
         }
     }
 L_57137d:
@@ -6410,7 +6410,7 @@ L_571579:
         defend = 1;
         stay = 1;
         if (hint) return 1;
-        goto L_57707f;
+        goto L_577071;
 L_571853:
         if (avail < garrison) add_goal(faction_id, 2, 2, x, y, -1);
         if ((avail > garrison && (plan != 2 || !j || avail > 2)) || assault || retreat) {
@@ -6425,11 +6425,11 @@ L_571853:
         defend = (avail <= 1) + 1;
         if (hint) return 1;
         if (plan != 2 || region_plan <= 2 || avail < garrison ||
-            (Bases[home_base].state & 0x4000000)) goto L_57707f;
+            (Bases[home_base].state & 0x4000000)) goto L_577071;
         // BUG(original)? region_total_combat_vehs is read from PlayersData[0].
         if (avail <= 1) {
-            if (PlayersData[0].region_total_combat_vehs[region]) goto L_57707f;
-            if (PlayersData[faction_id].flags & 0x10000) goto L_57707f;
+            if (PlayersData[0].region_total_combat_vehs[region]) goto L_577071;
+            if (PlayersData[faction_id].flags & 0x10000) goto L_577071;
         }
         goto L_571982;
     }
@@ -6475,9 +6475,9 @@ L_571982:
         if (Vehs[veh_id].order == 24) {
             stay = 0;
             defend = 0;
-            goto L_57707f;
+            goto L_577071;
         }
-        if (defend) goto L_57707f;
+        if (defend) goto L_577071;
         if (k) {
             for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
                 if (Bases[base_id].faction_id_current == faction_id &&
@@ -6655,12 +6655,12 @@ L_5725b0:
                         // best_id < 0 after the sea-escort scan
                         stay = 1;
                         Vehs[veh_id].move_to_ai_type = 0x34;
-                        goto L_57707f;
+                        goto L_577071;
 L_5725c9:
                         // zoc_move(...) || j <= 1
                         stay = 1;
                         Vehs[veh_id].move_to_ai_type = 0x34;
-                        goto L_57707f;
+                        goto L_577071;
 L_5725e2:
                         if (!zoc_move(x, y, faction_id)) {
                             best_score = -9999;
@@ -6738,7 +6738,7 @@ L_572922:
         || (zoc_owner
             && (faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)
             && (has_treaty(faction_id, zoc_owner - 1, 0x10)))) {
-        goto L_57707f;
+        goto L_577071;
     }
     auto_former = (Vehs[veh_id].state & 0x200) && VehPrototypes[Vehs[veh_id].proto_id].plan == 9
         && Vehs[veh_id].order_auto_type == 3;
@@ -6815,7 +6815,7 @@ L_572c77:
         if (cursor_dist(x, y, Bases[base_id].x, Bases[base_id].y) > 2
             && Vehs[veh_id].order != ORDER_MOVE_TO) {
             go_to(veh_id, 0x68, Bases[base_id].x, Bases[base_id].y);
-            if (Vehs[veh_id].order == ORDER_MOVE_TO) goto L_57707f;
+            if (Vehs[veh_id].order == ORDER_MOVE_TO) goto L_577071;
         }
     }
 L_572d66:
@@ -6871,7 +6871,7 @@ L_572ffa:
             if (Vehs[other_id].faction_id == faction_id
                 && VehPrototypes[Vehs[other_id].proto_id].plan == 8) {
                 go_to(veh_id, 0x23, Vehs[other_id].x, Vehs[other_id].y);
-                goto L_57707f;
+                goto L_577071;
             }
         }
     }
@@ -7135,7 +7135,7 @@ L_573942:
 L_573f3c:
                 ;
             }
-            if (Vehs[veh_id].order == ORDER_MOVE_TO) goto L_57707f;
+            if (Vehs[veh_id].order == ORDER_MOVE_TO) goto L_577071;
         }
         // 0x573f61
         if (!bias) {
@@ -7164,7 +7164,7 @@ L_573fd0:
                             }
                         }
                         go_to(veh_id, 's', tx, ty);
-                        goto L_57707f;
+                        goto L_577071;
                     }
                 }
             }
@@ -7181,7 +7181,7 @@ L_57408e:
                             > (GameDataStateStorage.fields_.turn_current_num_ <= 50) + 3
                         || zoc_moved) {
                         go_to(veh_id, 'b', Bases[b].x, Bases[b].y);
-                        goto L_57707f;
+                        goto L_577071;
                     }
                 }
             }
@@ -7352,7 +7352,7 @@ L_57460a:
                 tile_owner = k;
             }
             if (Vehs[veh_id].order == ORDER_MOVE_TO) {
-                goto L_57707f;
+                goto L_577071;
             }
         }
     }
@@ -7761,7 +7761,7 @@ L_574a88:
 L_575b27:
     if (no_moves) goto L_579201;
     if (stay) goto L_57717f;
-    if (Vehs[veh_id].order == ORDER_MOVE_TO && Vehs[veh_id].move_to_ai_type == 'd') goto L_57717f;
+    if (Vehs[veh_id].order == ORDER_MOVE_TO && Vehs[veh_id].move_to_ai_type == 'd') goto L_577071;
     // 0x575b5d `cmp al, al; je`: the re-test of `order != ORDER_MOVE_TO` below,
     // already known false on that path.
     if (Vehs[veh_id].order != ORDER_MOVE_TO && (i & 0x100) && j < 1) {
