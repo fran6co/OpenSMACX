@@ -728,10 +728,12 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
             continue;
         }
         l_68++;
+        // The plan first, then the triad (Mac 0x1F7EC8 `lbz r22,0x2a` before the
+        // chassis triad; image 0x4F9553 loads the plan into ebx first).
+        int plan = VehPrototypes[Vehs[l_4c].proto_id].plan;
         // The unit's triad is fac_id, as in the prototype loop: image [ebp-0x20]
         // (0x4F9570, 0x4F95AF).
         fac_id = Chassis[VehPrototypes[Vehs[l_4c].proto_id].chassis_id].triad;
-        int plan = VehPrototypes[Vehs[l_4c].proto_id].plan;
         if (plan == 7 && veh_cargo(l_4c) < 2) {
             plan = 15;
         }

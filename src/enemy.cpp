@@ -8676,78 +8676,75 @@ L_57717f:
 L_578ae1:
     ;
     } while (++hint < 9);   // nine-tile scan, opened in chunk 6 at 0x5774ac
-    // Post-scan.
-    if (!(!alt)) {
+    // Post-scan, in the Mac's text order (0x3194C-0x31BFC): the artillery
+    // search holds its DESTROY 2 arm and falls into the shared 'x' join.
+    if (alt) {
         if (planet_buster(veh_id)) {
             best_dir = -1;
             Vehs[veh_id].order = 0;
         }
-L_578b1c:
-        Vehs[veh_id].move_to_ai_type = 'x';
-L_578b26:
-        // One join: the image's 0x578B29 entry is only the paths that already hold the vehicle
-        // offset in esi skipping its reload. A second user label stacked here (`L_578b29:`) moved
-        // the branch lists and placement (jseq hunks 30 -> 22 without it).
-        if (best_dir < 0) {
-L_578b34:
-            Vehs[veh_id].state &= ~0x10000;
+    } else {
+        if (stay) {
+            best_dir = -1;
             Vehs[veh_id].order = 0;
+        }
+        if (keep_wp && Vehs[veh_id].order == 0x18)
             goto L_578f46;
-        }
-        goto L_578da8;
-    }
-    if (stay) {
-        best_dir = -1;
-        Vehs[veh_id].order = 0;
-    }
-    if (keep_wp && Vehs[veh_id].order == 0x18)
-        goto L_578f46;
-    if (can_arty(proto_id, 1) && !Vehs[veh_id].order
-        && (triad == 1 || !is_ocean(x, y) || !near_dist)) {
-        // own_ground is the radius index of this artillery search.
-        for (own_ground = 0; own_ground < 25; own_ground++) {
-            tx = xrange(x + RadiusOffsetX[own_ground]);
-            ty = y + RadiusOffsetY[own_ground];
-            if (!on_map(tx, ty))
-                continue;
-            if (is_ocean(tx, ty))
-                continue;
-            if (anything_at(tx, ty) >= 0)
-                continue;
-            {
-                int terr = whose_territory(faction_id, tx, ty, 0, 0);
-                if (terr < 0 || terr == faction_id
-                    || !(has_treaty(faction_id, terr, 0x10)))
+        if (can_arty(proto_id, 1) && !Vehs[veh_id].order
+            && (triad == 1 || !is_ocean(x, y) || !near_dist)) {
+            // own_ground is the radius index of this artillery search.
+            for (own_ground = 0; own_ground < 25; own_ground++) {
+                tx = xrange(x + RadiusOffsetX[own_ground]);
+                ty = y + RadiusOffsetY[own_ground];
+                if (!on_map(tx, ty))
                     continue;
-            }
-            {
-                // As at 0x56F522: `[ebx+eax+K]` twice (0x578CDB, 0x578CE5).
-                home_base = region_at(tx, ty);
-                if (PlayersData[faction_id].region_total_bases[home_base]
-                    && PlayersData[faction_id].region_base_plan[home_base] != 2
-                    && !triad)
+                if (is_ocean(tx, ty))
                     continue;
-            }
-            if ((map_loc(x, y)->bit & 0x1000) && (map_loc(x, y)->bit & 0x81208854))
-                goto L_578d33;
-        }
-    }
-    goto L_578b1c;
-L_578d33:
-    if (remote_own) {
-        log_say("Auto sending DESTROY2 message", veh_id, tx, ty);
+                if (anything_at(tx, ty) >= 0)
+                    continue;
+                {
+                    int terr = whose_territory(faction_id, tx, ty, 0, 0);
+                    if (terr < 0 || terr == faction_id
+                        || !(has_treaty(faction_id, terr, 0x10)))
+                        continue;
+                }
+                {
+                    // As at 0x56F522: `[ebx+eax+K]` twice (0x578CDB, 0x578CE5).
+                    home_base = region_at(tx, ty);
+                    if (PlayersData[faction_id].region_total_bases[home_base]
+                        && PlayersData[faction_id].region_base_plan[home_base] != 2
+                        && !triad)
+                        continue;
+                }
+                if ((map_loc(x, y)->bit & 0x1000) && (map_loc(x, y)->bit & 0x81208854)) {
+                    if (remote_own) {
+                        log_say("Auto sending DESTROY2 message", veh_id, tx, ty);
 L_578d5f:   // cross-jump entry (mid-call in the image); see notes
-        message_data(0x2413, veh_id, tx, ty, 0, 0);
+                        message_data(0x2413, veh_id, tx, ty, 0, 0);
 L_578d67:
-        NetDaemonNet.await_exec(1);
+                        NetDaemonNet.await_exec(1);
 L_578d73:
-        return 1;
-    }
-    log_say("Enemy doing ARTY DESTROY 2", veh_id, tx, ty);
+                        return 1;
+                    }
+                    log_say("Enemy doing ARTY DESTROY 2", veh_id, tx, ty);
 L_578d91:   // cross-jump entry (mid-call in the image); see notes
-    action_destroy(veh_id, 0, tx, ty);
+                    action_destroy(veh_id, 0, tx, ty);
 L_578d9c:
-    return 1;
+                    return 1;
+                }
+            }
+        }
+    }
+    Vehs[veh_id].move_to_ai_type = 'x';
+L_578b26:
+    // One join: the image's 0x578B29 entry is only the paths that already hold the vehicle
+    // offset in esi skipping its reload.
+    if (best_dir < 0) {
+L_578b34:
+        Vehs[veh_id].state &= ~0x10000;
+        Vehs[veh_id].order = 0;
+        goto L_578f46;
+    }
 L_578da8:
     tx = xrange(x + VehMoveDeltaX[best_dir]);
     ty = y + VehMoveDeltaY[best_dir];
