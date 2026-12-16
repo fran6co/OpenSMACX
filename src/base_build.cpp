@@ -1856,10 +1856,13 @@ L_4fbd3d:
         if (target == l_8) {
             goto L_4fd8f6;
         }
+        // Its own local (Mac stack home 0x2514; L1101/L2002 l_b8 live in registers there): numbered here, it sorts
+        // between stand_down_threshold and military_ratio, so the chain subtracts in source order as the image does.
+        int energy_ratio;
         if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c) {
-            l_b8 = 0;
+            energy_ratio = 0;
         } else {
-            l_b8 = PlayersData[l_8].energy_reserves / range(PlayersData[target].energy_reserves, 100, 999999);
+            energy_ratio = PlayersData[l_8].energy_reserves / range(PlayersData[target].energy_reserves, 100, 999999);
         }
         int military_ratio;
         if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c) {
@@ -1879,7 +1882,7 @@ L_4fbd3d:
         k = (GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c) ? 4 : 2;
         w = range(PlayersData[l_8].tech_ranking / k - PlayersData[target].tech_ranking / k
                       + PlayersData[target].soc_effect_pending.values_[SocialEffect::PROBE]
-                      - l_bc - military_ratio - l_b8 - stand_down_threshold
+                      - l_bc - military_ratio - energy_ratio - stand_down_threshold
                       + a_4bc[fac_id + l_2c * 3] + bit_count(has_treaty(l_8, target, 7)) + 13,
                   1, 16)
             * w * 3 / (l_58 - l_60 + 3);
