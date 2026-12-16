@@ -920,12 +920,11 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
                     && (l_a4 || PlayersData[l_8].current_num_bases < 3)
                     && !(BaseCurrent->state & 0x1000000)))) {
             l_28--;
-            // The base y is an l_48 web: image [ebp-0x48] (0x4F9DA5, 0x4F9DD9).
-            l_48 = BaseCurrent->y;
+            // The base y is read directly (Mac 0x1F8C14); its CSE temp spills to the shared [ebp-0x48] home (0x4F9DA5, 0x4F9DD9).
             l_9c_L870 = BaseCurrent->x;
             for (i = 0; i < 121; i++) {
                 int x = wrap_map_x(RadiusOffsetX[i] + l_9c_L870);
-                int y = RadiusOffsetY[i] + l_48;
+                int y = RadiusOffsetY[i] + BaseCurrent->y;
                 if (on_map(x, y)) {
                     Map *sq = map_loc(x, y);
                     if (sq->region == l_10
@@ -1082,9 +1081,11 @@ L_4f9e89:
         }
         w = range(8 - l_fc, 4, 8) * w / 8;
         int minerals = range(BaseCurrent->surplus[RSC_MINERALS], 1, 999);
-        w = range(veh_cost(l_14, BaseIDCurrentSelected, NULL) * cost_factor(l_8, 1, -1) * w
+        // Mac 0x1F9748: the scaled weight is its own value (r22), and so are the bounds.
+        int lo = w;
+        w = range(veh_cost(l_14, BaseIDCurrentSelected, NULL) * cost_factor(l_8, 1, -1) * lo
                          / (minerals * 15),
-                     w, w * 10);
+                     lo, lo * 10);
         break;
     }
     case 2: {
