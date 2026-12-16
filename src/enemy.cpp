@@ -5472,23 +5472,18 @@ L_56e96b:
                 && Vehs[veh_id].order != 0x18 && home_base >= 0)
                 go_to(veh_id, 0x49, Bases[home_base].x, Bases[home_base].y);
         }
+    }
 L_56e62d:
-        if (!home_dist && region_plan != plan) {
-            if (!Bases[home_base].assembly_turns) {
-                if (!stack_check(veh_id, 2, 7, -1, -1))
-                    goto L_56ed87;
-                if (plan == 9)
-                    goto L_56ed87;
-                if (plan == 1 && region_plan <= 2)
-                    goto L_56ef2f;
-            }
+    if (!triad && !home_dist && region_plan != plan) {
+        if (Bases[home_base].assembly_turns
+            || (stack_check(veh_id, 2, 7, -1, -1) && plan != 9
+                && (plan != 1 || region_plan > 2))) {
             stay = 1;
             defend = 1;
             goto L_577071;
         }
     }
 
-L_56ed87:
     if ((plan == 6 && (Vehs[veh_id].state & 0x200) && Vehs[veh_id].order_auto_type == 11)
         || triad == 2) {
         if (planet_buster(veh_id) && triad == 2) {
@@ -5534,7 +5529,6 @@ L_56ed87:
         goto L_578b26;
     }
 
-L_56ef2f:
     if (state_4000) {
         goto L_57460a;
     }
