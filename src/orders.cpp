@@ -384,10 +384,6 @@ static inline void artifact_link_item(Popup& popup, LPSTR text, int& rows,
         Vehs[veh_id].terraforming_turns = 1;
 }
 
-static inline BOOL veh_has_abil(int veh_id, int ability_id) {
-    return has_abil(Vehs[veh_id].proto_id, ability_id);
-}
-
 // Vehicle movement: moves veh_id one step in `direction` (8 = in place),
 // resolving probes, native capture, artifacts, supply, ZOC, combat, fuel and
 // the move itself. `mode` is stored as NetDaemonNet's order flags word and
@@ -719,7 +715,7 @@ L_595083:
                 if (base_id < 0) {
                     if (target_veh < 0)
                         goto done;
-                    if (!veh_has_abil(veh_id, ABL_AIR_SUPERIORITY))
+                    if (!has_abil(Vehs[veh_id].proto_id, ABL_AIR_SUPERIORITY))
                         goto done;
                     if (!stack_check(target_veh, 0x12, -1, -1, -1))
                         goto done;
@@ -727,7 +723,7 @@ L_595083:
                         goto done;
                     goto L_59512c;
                 } else {
-                    if (!veh_has_abil(veh_id, ABL_AMPHIBIOUS)) {
+                    if (!has_abil(Vehs[veh_id].proto_id, ABL_AMPHIBIOUS)) {
                         if (faction == ConsoleGlobal.faction_id_
                                 && (NetDaemonNet.action_mode_ & 1) != 0) {
                             // The image evaluates abil_index into a temporary here (0x59678E).
@@ -742,10 +738,10 @@ L_595083:
                 // 5952c6: own unit/base on an ocean tile: transport check.
                 if (stack_check(target_veh, 8, faction, -1, -1) <= 0
                     && (base_id < 0
-                        || (!veh_has_abil(veh_id, ABL_AMPHIBIOUS)
+                        || (!has_abil(Vehs[veh_id].proto_id, ABL_AMPHIBIOUS)
                             && !stack_check(target_veh, 2, PLAN_NAVAL_TRANSPORT, -1, -1)
                             && !stack_check(veh_id, 2, PLAN_NAVAL_TRANSPORT, -1, -1)))) {
-                    if (base_id >= 0 && !veh_has_abil(veh_id, ABL_AMPHIBIOUS)
+                    if (base_id >= 0 && !has_abil(Vehs[veh_id].proto_id, ABL_AMPHIBIOUS)
                             && !stack_check(target_veh, 2, PLAN_NAVAL_TRANSPORT, -1, -1)
                             && !stack_check(veh_id, 2, PLAN_NAVAL_TRANSPORT, -1, -1)) {
                         if (faction == ConsoleGlobal.faction_id_
@@ -998,7 +994,7 @@ L_595734:
                 goto done;
             }
             if (src_ocean && triad == TRIAD_LAND
-                && !veh_has_abil(veh_id, ABL_AMPHIBIOUS)
+                && !has_abil(Vehs[veh_id].proto_id, ABL_AMPHIBIOUS)
                 && VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_INFO_WARFARE) {
                 {
                     int ability = abil_index(ABL_AMPHIBIOUS);
@@ -1259,7 +1255,7 @@ L_596052:
                 if (dest_ocean)
                     goto L_597345;
                 if (triad == TRIAD_LAND && target_veh < 0
-                        && !veh_has_abil(veh_id, ABL_AMPHIBIOUS)
+                        && !has_abil(Vehs[veh_id].proto_id, ABL_AMPHIBIOUS)
                         && base_who(src_x, src_y) >= 0
                         && !stack_check(veh_id, 2, PLAN_NAVAL_TRANSPORT, -1, -1)) {
                     if (faction == ConsoleGlobal.faction_id_
@@ -1346,7 +1342,7 @@ L_597350:
                                             goto done;
                                         }
                                     } else if (triad == TRIAD_LAND && dest_ocean
-                                            && !veh_has_abil(veh_id, ABL_AMPHIBIOUS)) {
+                                            && !has_abil(Vehs[veh_id].proto_id, ABL_AMPHIBIOUS)) {
                                         if (faction == ConsoleGlobal.faction_id_
                                                 && (NetDaemonNet.action_mode_ & 1)) {
                                             NetMsgPrimary.pop("LANDCONQUER", 5000, 0, 0);
@@ -1489,6 +1485,9 @@ L_597538:
                                 }
                                 Vehs[veh_id].moves_expended += cost;
                                 Vehs[veh_id].state &= ~0x8040;
+                                // Mac 0x16A2B8: the source tile is tested twice (dead; folded by VC6).
+                                if (is_ocean(src_x, src_y) && !is_ocean(src_x, src_y) && triad == TRIAD_LAND)
+                                    veh_skip(veh_id);
                                 if (base_id >= 0 && owner != faction
                                         && !has_treaty(faction, owner, 1)) {
                                     if (has_treaty(owner, faction, 7)
