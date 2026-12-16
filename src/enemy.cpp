@@ -1395,7 +1395,7 @@ void __cdecl enemy_strategy(int faction_id) {
                         continue;
                     }
                 }
-                int goal_base = base_at(PlayersData[faction_id].goals[index].x,
+                int site_base = base_at(PlayersData[faction_id].goals[index].x,
                     PlayersData[faction_id].goals[index].y);
                 int cost = vector_dist(map_x, y, PlayersData[faction_id].goals[index].x,
                     PlayersData[faction_id].goals[index].y) << 8;
@@ -1403,8 +1403,8 @@ void __cdecl enemy_strategy(int faction_id) {
                 // own block after the then arm's jmp (0x5642DA jmp; 0x5642DC xor).
                 int taken;
                 if (!retreat
-                    && (goal_base < 0 || Bases[goal_base].faction_id_current != faction_id
-                        || !Bases[goal_base].assembly_turns)) {
+                    && (site_base < 0 || Bases[site_base].faction_id_current != faction_id
+                        || !Bases[site_base].assembly_turns)) {
                     taken = assigned[index];
                 } else {
                     taken = 0;
@@ -1452,7 +1452,7 @@ void __cdecl enemy_strategy(int faction_id) {
                     }
                 }
                 if (PlayersData[faction_id].goals[index].type == AI_GOAL_TERRAFORM_LAND) {
-                    goal_base = PlayersData[faction_id].goals[index].base_id;
+                    int goal_base = PlayersData[faction_id].goals[index].base_id;
                     if (goal_base >= 0 && (Bases[goal_base].state & 0x20)
                         && Vehs[veh_id].home_base_id != goal_base) {
                         cost *= 3;
