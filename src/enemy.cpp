@@ -301,13 +301,6 @@ void __cdecl enemy_capabilities(int faction_id) {
     }
 }
 
-// Both Mac builds test ownership again before the visibility mask
-// (0x7E220 and 0x24E0B0), even on the foreign-base path.
-static inline bool base_visible_to(int faction_id, int base_id) {
-    return Bases[base_id].faction_id_current == faction_id
-        || (Bases[base_id].visibility & (1 << faction_id));
-}
-
 // ORIGINAL: 0x00561080 ?enemy_strategy@@YAXH@Z 0x00561080-0x00564888
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned 0x00561080..0x00564888 instructions drive genuine PlayersData, Base, Veh, Map, Goal and Continent accesses; preserve original arithmetic, branch ordering and state mutations.", "The entry reset does not clear region_total_offensive_vehs; the later region 1..127 clear leaves index zero intact. Preserve the original prior-value behavior.", "Historical seed caution about scaled pointer indices remains above; former UNBLOCKER: cross-check indexed/scaled fields against pinned address and relocation evidence, not decompiler index arithmetic. No exactness or full-game acceptance claim."], "reason": "Complete typed faction strategy owner; source separation does not assert an original translation-unit boundary."}
 // DEFERRED: this is the AI military-planning engine (single `int factionID` param), not a UI or I/O function - 4239 instructions, 1875 Ghidra lines, frame 0x288 bytes (moderate: real locals, no giant embedded C++ object graph the way the Popup/Dialogs-heavy addresses in this batch have). Its call list is the opposite shape from goody_box/game_data: LOW repetition, many DISTINCT one- or two-off calls (?stack_check@@ 17x is the only high-frequency one; ?add_goal@@ 7x; then base_at/veh_at/weap_val/veh_cargo/is_coast/ has_abil/garrison_check/zoc_sea/weap_strat/wants_to_attack/ veh_kill/terraform_cost/stack_fix/planet_buster/kill/contiguous/ bitmask each 1-5x, plus 20x _abs). That is the same risk profile as tech_achieved (0x005BB000, deferred earlier in this batch for a confirmed hand-arithmetic error on scaled-pointer-index field offsets) rather than game_data's or goody_box's - bespoke per-site reasoning, not a mechanically repeatable pattern, so the same caution applies: a first hand pass is exactly where a wrong PlayersData/base/veh field offset would compile clean and be wrong.
@@ -370,7 +363,11 @@ void __cdecl enemy_strategy(int faction_id) {
         // (0x18b88 `lbz r4,4(r13)` after the first call), and the image forms the treaty
         // index in the owner's register (0x5611B4 `add edx, eax`).
         if (faction_id != Bases[search_id].faction_id_current) {
-            if (!base_visible_to(faction_id, search_id)) {
+            // Open-coded as in the Mac twin, which has no helper call here and tests
+            // ownership again before the visibility mask (0x18b54/0x18b5c; 0x7E220 and
+            // 0x24E0B0 in both Mac builds), even on the foreign-base path.
+            if (!(Bases[search_id].faction_id_current == faction_id
+                  || (Bases[search_id].visibility & (1 << faction_id)))) {
                 continue;
             }
             if (!has_treaty(faction_id, Bases[search_id].faction_id_current, 0xC10)
