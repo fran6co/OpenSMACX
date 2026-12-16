@@ -5398,8 +5398,11 @@ L_56d7fc:
                         if (Bases[m].faction_id_current == faction_id
                             && cursor_dist(Bases[m].x, Bases[m].y, Bases[best_id].x, Bases[best_id].y) <= dist
                             && !stack_check(veh_at(Bases[m].x, Bases[m].y), 6, 16, -1, -1)) {
-                            if (cursor_dist(Bases[m].x, Bases[m].y, x, y) <= dist)
-                                goto L_56e96b;
+                            if (cursor_dist(Bases[m].x, Bases[m].y, x, y) <= dist) {
+                                veh_skip(veh_id);
+                                action_airdrop(veh_id, Bases[m].x, Bases[m].y, 3);
+                                return 1;
+                            }
                             if (region_at(Bases[m].x, Bases[m].y) == region) {
                                 int d = cursor_dist(Bases[m].x, Bases[m].y, x, y);
                                 if (d < best_score) {
@@ -5410,10 +5413,6 @@ L_56d7fc:
                         }
                     }
                     goto L_56e62d;
-L_56e96b:
-                    veh_skip(veh_id);
-                    action_airdrop(veh_id, Bases[m].x, Bases[m].y, 3);
-                    return 1;
                 } else {
                     Vehs[veh_id].order = 0;
                     if (PlayersData[faction_id].proto_id_active[proto_id] > 1) {
@@ -5574,28 +5573,29 @@ L_56e62d:
                         break;
                     }
                 }
-                if (other_id >= 0) {
-                    dist = cursor_dist(x, y, tx, ty);
-                    if (Vehs[other_id].faction_id == faction_id) {
-                        // Three statements: the last one's `continue` is a direct jg
-                        // to the latch and the arm ends in a jmp (image 0x56F190).
-                        if (VehPrototypes[Vehs[other_id].proto_id].plan != PLAN_NAVAL_TRANSPORT) {
-                            continue;
-                        }
-                        if (veh_moves(other_id)) {
-                            continue;
-                        }
-                        if (stack_check(other_id, 2, 6, -1, -1)
-                            > (Vehs[other_id].x == x && Vehs[other_id].y == y)) {
-                            continue;
-                        }
-                    } else if (!(has_treaty(faction_id, Vehs[other_id].faction_id, DTREATY_VENDETTA))) {
+                if (other_id < 0) {
+                    continue;
+                }
+                dist = cursor_dist(x, y, tx, ty);
+                if (Vehs[other_id].faction_id == faction_id) {
+                    // Three statements: the last one's `continue` is a direct jg
+                    // to the latch and the arm ends in a jmp (image 0x56F190).
+                    if (VehPrototypes[Vehs[other_id].proto_id].plan != PLAN_NAVAL_TRANSPORT) {
                         continue;
                     }
-                    if (dist < best_score) {
-                        best_score = dist;
-                        go_to(veh_id, 'n', tx, ty);
+                    if (veh_moves(other_id)) {
+                        continue;
                     }
+                    if (stack_check(other_id, 2, 6, -1, -1)
+                        > (Vehs[other_id].x == x && Vehs[other_id].y == y)) {
+                        continue;
+                    }
+                } else if (!(has_treaty(faction_id, Vehs[other_id].faction_id, DTREATY_VENDETTA))) {
+                    continue;
+                }
+                if (dist < best_score) {
+                    best_score = dist;
+                    go_to(veh_id, 'n', tx, ty);
                 }
             }
         }
@@ -6016,177 +6016,161 @@ L_570002:
         goto L_570bdb;
     }
     best_score = 0;
-    ty = 0;
-    if (ty >= MapLatitudeBounds) {
-        goto L_570ad4;
-    }
-    // for (ty...) { for (tx = ty & 1; ...; tx += 2) { ... } }: the increments and
-    // loop tests live in chunk 3 (0x570aa9 / 0x570aaf / 0x570ac2).
-L_570456:
-    tx = ty & 1;
-    if (tx >= MapLongitudeBounds) {
-        goto L_570ac2;
-    }
-L_570466:
-    if (on_map(tx, ty)) {
-        if (region_at(tx, ty) != region) {
-            goto L_570aaf;
-        }
-        m = whose_territory(faction_id, tx, ty, NULL, 0);
-        if (!(region_plan != 8 && m != faction_id && m >= 0)) {
-            if (base_territory(faction_id, tx, ty) < 0) {
-                if ((!j || !((GameDataStateStorage.fields_.turn_current_num_ + faction_id) & 15))
-                    && (is_known(tx, ty, faction_id)
-                        || (GameDataStateStorage.fields_.diff_level_current_ > 3
-                            && !(faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)))
-                    && goody_at(tx, ty)) {
-                    int b = base_find(tx, ty);
-                    if ((b >= 0 && Bases[b].faction_id_current == faction_id) || m == faction_id) {
-                        add_site(faction_id, 3, (BaseFindDist < 6) + 1, tx, ty);
-                    }
+    for (ty = 0; ty < MapLatitudeBounds; ty++) {
+        for (tx = ty & 1; tx < MapLongitudeBounds; tx += 2) {
+            if (on_map(tx, ty)) {
+                if (region_at(tx, ty) != region) {
+                    continue;
                 }
-                if (is_ocean(tx, ty)) {
-                    goto L_570aaf;
-                }
-                if ((map_loc(tx, ty)->bit & 0x20) && alt_at(tx, ty) >= ALT_OCEAN_SHELF) {
-                    goto L_570aaf;
-                }
-                if (map_loc(tx, ty)->bit & 0x2000) {
-                    goto L_570aaf;
-                }
-                if (rocky_at(tx, ty) > 1) {
-                    goto L_570aaf;
-                }
-                if ((m == faction_id || m < 0) && !is_known(tx, ty, faction_id)) {
-                    // Unexplored tile: rate how much unknown land/pods lie around it.
-                    score = 0;
-                    // keep_count is strength-reduced by VC6: its slot holds 4*k (0..0x54).
-                    for (keep_count = 0; keep_count < 21; keep_count++) {
-                        int nx = xrange(tx + RadiusOffsetX[keep_count]);
-                        int ny = ty + RadiusOffsetY[keep_count];
-                        if (on_map(nx, ny) && region_at(nx, ny) == region) {
-                            if (at_site(faction_id, 3, nx, ny)) {
-                                score = 0;
-                                break;
-                            }
-                            if (is_known(nx, ny, faction_id)) {
-                                if ((GameDataStateStorage.fields_.diff_level_current_ > 3
-                                     && !(faction_bit
-                                          & GameDataStateStorage.fields_.lock_masks_.human_mask_))
-                                    || keep_count < 9) {
-                                    score |= 0x20;
-                                }
-                            } else {
-                                score++;
-                                if (goody_at(nx, ny)) {
-                                    score++;
-                                }
+                m = whose_territory(faction_id, tx, ty, NULL, 0);
+                if (!(region_plan != 8 && m != faction_id && m >= 0)) {
+                    if (base_territory(faction_id, tx, ty) < 0) {
+                        if ((!j || !((GameDataStateStorage.fields_.turn_current_num_ + faction_id) & 15))
+                            && (is_known(tx, ty, faction_id)
+                                || (GameDataStateStorage.fields_.diff_level_current_ > 3
+                                    && !(faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)))
+                            && goody_at(tx, ty)) {
+                            int b = base_find(tx, ty);
+                            if ((b >= 0 && Bases[b].faction_id_current == faction_id) || m == faction_id) {
+                                add_site(faction_id, 3, (BaseFindDist < 6) + 1, tx, ty);
                             }
                         }
-                    }
-                    if (score >= 0x21) {
-                        add_site(faction_id, 3, score >= 0x28 ? 3 : (score >= 0x23) + 1, tx, ty);
-                    }
-                }
-                if (region_plan != 8 && m != faction_id) {
-                    goto L_570aaf;
-                }
-                // keep_count's slot is written at 0x570758 with the byte offset
-                // faction_id*sizeof(PlayerData) + region*2 (VC6 CSE spill of the region_flags/region_good_tiles_in_radius
-                // element address, reused at 0x5708f7), not a source assignment.
-                if (!(!(PlayersData[faction_id].region_flags[region] & 0x80)
-                    && !is_coast(tx, ty, 0)
-                        && (Continents[region].open_terrain - PlayersData[faction_id].region_good_tiles_in_radius[region]) < 20)) {
-                    score = site_at(tx, ty, 0);
-                    if (score) {
-                        if (!(score < (8 - BaseFindDist) * 2
-                                    - (PlayersData[faction_id].region_total_bases[region] < 2 ? 2 : 0)
-                            && score < PlayersData[faction_id].region_best_site[region]
-                            && PlayersData[faction_id].region_total_bases[region]
-                                && PlayersData[faction_id].current_num_bases >= 2)) {
-                            // n: no better site in the surrounding ring.
-                            n = 1;
-                            // tile_owner is strength-reduced by VC6: its slot holds 4*k (0..0x60).
-                            for (tile_owner = 0; tile_owner < 24; tile_owner++) {
-                                int nx = xrange(tx + RadiusOffsetX[tile_owner + 1]);
-                                int ny = ty + RadiusOffsetY[tile_owner + 1];
-                                if (!on_map(nx, ny)) {
-                                    continue;
-                                }
-                                if (region_at(nx, ny) != region) {
-                                    continue;
-                                }
-                                if ((map_loc(nx, ny)->bit & 0x20) && alt_at(nx, ny) >= ALT_OCEAN_SHELF) {
-                                    continue;
-                                }
-                                if (map_loc(nx, ny)->bit & 0x2000) {
-                                    continue;
-                                }
-                                if (rocky_at(nx, ny) > 1) {
-                                    continue;
-                                }
-                                if (base_territory(faction_id, nx, ny) >= 0) {
-                                    continue;
-                                }
-                                if (bit_at(nx, ny) & 0x1000) {
-                                    continue;
-                                }
-                                {
-                                    int site = site_at(nx, ny, 0);
-                                    if (site < score || (site == score && !at_site(faction_id, 8, nx, ny))) {
-                                        continue;
+                        if (is_ocean(tx, ty)) {
+                            continue;
+                        }
+                        if ((map_loc(tx, ty)->bit & 0x20) && alt_at(tx, ty) >= ALT_OCEAN_SHELF) {
+                            continue;
+                        }
+                        if (map_loc(tx, ty)->bit & 0x2000) {
+                            continue;
+                        }
+                        if (rocky_at(tx, ty) > 1) {
+                            continue;
+                        }
+                        if ((m == faction_id || m < 0) && !is_known(tx, ty, faction_id)) {
+                            // Unexplored tile: rate how much unknown land/pods lie around it.
+                            score = 0;
+                            // keep_count is strength-reduced by VC6: its slot holds 4*k (0..0x54).
+                            for (keep_count = 0; keep_count < 21; keep_count++) {
+                                int nx = xrange(tx + RadiusOffsetX[keep_count]);
+                                int ny = ty + RadiusOffsetY[keep_count];
+                                if (on_map(nx, ny) && region_at(nx, ny) == region) {
+                                    if (at_site(faction_id, 3, nx, ny)) {
+                                        score = 0;
+                                        break;
                                     }
-                                }
-                                if (!(PlayersData[faction_id].region_flags[region] & 0x80)
-                                    && !is_coast(nx, ny, 0)
-                                    && (Continents[region].open_terrain
-                                             - PlayersData[faction_id].region_good_tiles_in_radius[region]) < 20) {
-                                    continue;
-                                }
-                                if (region_plan == 8 || whose_territory(faction_id, nx, ny, NULL, 0) == faction_id) {
-                                    n = 0;
-                                    break;
-                                }
-                            }
-                            {
-                                int s; // edi
-                                s = (score << 16) / (cursor_dist(x, y, tx, ty) + 1);
-                                if (n) {
-                                    if (s > best_score || is_known(tx, ty, faction_id) ||
-                                        (GameDataStateStorage.fields_.diff_level_current_ > 3 &&
-                                         !(faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_))) {
-                                        if (Paths.find(tx, ty, x, y, whose_territory(faction_id, tx, ty, NULL, 0),
-                                                       faction_id, 0x201, -1) >= 0) {
-                                            if (is_known(tx, ty, faction_id) ||
-                                                (GameDataStateStorage.fields_.diff_level_current_ > 3 &&
-                                                 !(faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_))) {
-                                                del_site(faction_id, 8, tx, ty, 2);
-                                                add_site(faction_id, 8, 2, tx, ty);
-                                                j++;
-                                            }
-                                            if (s > best_score) {
-                                                best_score = s;
-                                                if (!i && plan == 8) go_to(veh_id, 'c', tx, ty);
-                                            }
+                                    if (is_known(nx, ny, faction_id)) {
+                                        if ((GameDataStateStorage.fields_.diff_level_current_ > 3
+                                             && !(faction_bit
+                                                  & GameDataStateStorage.fields_.lock_masks_.human_mask_))
+                                            || keep_count < 9) {
+                                            score |= 0x20;
+                                        }
+                                    } else {
+                                        score++;
+                                        if (goody_at(nx, ny)) {
+                                            score++;
                                         }
                                     }
                                 }
                             }
-                            // Rotated map scan loops opened in chunk 2 (x step 2, y step 1).
+                            if (score >= 0x21) {
+                                add_site(faction_id, 3, score >= 0x28 ? 3 : (score >= 0x23) + 1, tx, ty);
+                            }
+                        }
+                        if (region_plan != 8 && m != faction_id) {
+                            continue;
+                        }
+                        // keep_count's slot is written at 0x570758 with the byte offset
+                        // faction_id*sizeof(PlayerData) + region*2 (VC6 CSE spill of the region_flags/region_good_tiles_in_radius
+                        // element address, reused at 0x5708f7), not a source assignment.
+                        if (!(!(PlayersData[faction_id].region_flags[region] & 0x80)
+                            && !is_coast(tx, ty, 0)
+                                && (Continents[region].open_terrain - PlayersData[faction_id].region_good_tiles_in_radius[region]) < 20)) {
+                            score = site_at(tx, ty, 0);
+                            if (score) {
+                                if (!(score < (8 - BaseFindDist) * 2
+                                            - (PlayersData[faction_id].region_total_bases[region] < 2 ? 2 : 0)
+                                    && score < PlayersData[faction_id].region_best_site[region]
+                                    && PlayersData[faction_id].region_total_bases[region]
+                                        && PlayersData[faction_id].current_num_bases >= 2)) {
+                                    // n: no better site in the surrounding ring.
+                                    n = 1;
+                                    // tile_owner is strength-reduced by VC6: its slot holds 4*k (0..0x60).
+                                    for (tile_owner = 0; tile_owner < 24; tile_owner++) {
+                                        int nx = xrange(tx + RadiusOffsetX[tile_owner + 1]);
+                                        int ny = ty + RadiusOffsetY[tile_owner + 1];
+                                        if (!on_map(nx, ny)) {
+                                            continue;
+                                        }
+                                        if (region_at(nx, ny) != region) {
+                                            continue;
+                                        }
+                                        if ((map_loc(nx, ny)->bit & 0x20) && alt_at(nx, ny) >= ALT_OCEAN_SHELF) {
+                                            continue;
+                                        }
+                                        if (map_loc(nx, ny)->bit & 0x2000) {
+                                            continue;
+                                        }
+                                        if (rocky_at(nx, ny) > 1) {
+                                            continue;
+                                        }
+                                        if (base_territory(faction_id, nx, ny) >= 0) {
+                                            continue;
+                                        }
+                                        if (bit_at(nx, ny) & 0x1000) {
+                                            continue;
+                                        }
+                                        {
+                                            int site = site_at(nx, ny, 0);
+                                            if (site < score || (site == score && !at_site(faction_id, 8, nx, ny))) {
+                                                continue;
+                                            }
+                                        }
+                                        if (!(PlayersData[faction_id].region_flags[region] & 0x80)
+                                            && !is_coast(nx, ny, 0)
+                                            && (Continents[region].open_terrain
+                                                     - PlayersData[faction_id].region_good_tiles_in_radius[region]) < 20) {
+                                            continue;
+                                        }
+                                        if (region_plan == 8 || whose_territory(faction_id, nx, ny, NULL, 0) == faction_id) {
+                                            n = 0;
+                                            break;
+                                        }
+                                    }
+                                    {
+                                        int s; // edi
+                                        s = (score << 16) / (cursor_dist(x, y, tx, ty) + 1);
+                                        if (n) {
+                                            if (s > best_score || is_known(tx, ty, faction_id) ||
+                                                (GameDataStateStorage.fields_.diff_level_current_ > 3 &&
+                                                 !(faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_))) {
+                                                if (Paths.find(tx, ty, x, y, whose_territory(faction_id, tx, ty, NULL, 0),
+                                                               faction_id, 0x201, -1) >= 0) {
+                                                    if (is_known(tx, ty, faction_id) ||
+                                                        (GameDataStateStorage.fields_.diff_level_current_ > 3 &&
+                                                         !(faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_))) {
+                                                        del_site(faction_id, 8, tx, ty, 2);
+                                                        add_site(faction_id, 8, 2, tx, ty);
+                                                        j++;
+                                                    }
+                                                    if (s > best_score) {
+                                                        best_score = s;
+                                                        if (!i && plan == 8) go_to(veh_id, 'c', tx, ty);
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    // Rotated map scan loops opened in chunk 2 (x step 2, y step 1).
+                                }
+                            }
                         }
                     }
                 }
             }
         }
     }
-
-L_570aaf:
-    tx += 2;
-    if (tx < MapLongitudeBounds) goto L_570466;
-L_570ac2:
-    ty++;
-    if (ty < MapLatitudeBounds) goto L_570456;
-L_570ad4:
     if ((plan != 3 && !i) != 0) {
         int count; // ebx; site_count itself is not written back
         count = j;
@@ -7714,26 +7698,27 @@ L_574a7e:
                 for (j = 0; j < 9; j++) {
                     tx = xrange(x + RadiusOffsetX[j]);
                     ty = y + RadiusOffsetY[j];
-                    if (on_map(tx, ty) && region_at(tx, ty) == region
-                        && (veh_who(tx, ty) < 0 || veh_who(tx, ty) == faction_id)) {
-                        score = 0;
-                        {
-                            int q;
-                            for (q = 0; q < 8; q++) {
-                                int xx = xrange(tx + RadiusOffsetX[q + 1]);
-                                int yy = ty + RadiusOffsetY[q + 1];
-                                if (on_map(xx, yy) && region_at(xx, yy) == land_region) {
-                                    if (base_who(xx, yy) > 0) {
-                                        score += 4;
-                                    }
-                                    score++;
+                    if (!on_map(tx, ty) || region_at(tx, ty) != region
+                        || (veh_who(tx, ty) >= 0 && veh_who(tx, ty) != faction_id)) {
+                        continue;
+                    }
+                    score = 0;
+                    {
+                        int q;
+                        for (q = 0; q < 8; q++) {
+                            int xx = xrange(tx + RadiusOffsetX[q + 1]);
+                            int yy = ty + RadiusOffsetY[q + 1];
+                            if (on_map(xx, yy) && region_at(xx, yy) == land_region) {
+                                if (base_who(xx, yy) > 0) {
+                                    score += 4;
                                 }
+                                score++;
                             }
                         }
-                        if (score > best_score) {
-                            best_dir = j - 1;
-                            best_score = score;
-                        }
+                    }
+                    if (score > best_score) {
+                        best_score = score;
+                        best_dir = j - 1;
                     }
                 }
             }
