@@ -4626,6 +4626,7 @@ int __cdecl enemy_move(int veh_id) {
                 goto L_578f46;
             }
             go_to(veh_id, 0x73, tx, ty);
+            return 0;
         }
     }
     // 0x56bf5f: the order_auto_type 6 / ability 0x2000 path.
