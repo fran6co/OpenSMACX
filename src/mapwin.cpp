@@ -3478,7 +3478,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     int quarter_width;
     int local_70;
     Vert overlay_uv[4];
-    uint32_t territory_faction;
+    int territory_faction;
     Map *road_neighbor;
     uint32_t skip_terrain;
     int focus_y;
@@ -3526,7 +3526,6 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     uint32_t uVar12;
     int32_t uVar15;
     Map *neighbor;
-    char cVar4;
     uint32_t uVar16b;
 
     // Own early epilogue at 0x463322: the on_map inline's last test falls
@@ -3565,11 +3564,11 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
         local_44 = 0;
     }
     a10 = a10 + (int)local_44;
-    territory_faction = (uint32_t)a4;
+    territory_faction = a4;
     if (a4 < 0) {
         territory_faction = MapTiles[MapLongitude * a8 + local_14].val3 & 7;
-        if ((int)territory_faction <= 0) {
-            territory_faction = (uint32_t)ConsoleGlobal.faction_id_;
+        if (territory_faction <= 0) {
+            territory_faction = ConsoleGlobal.faction_id_;
         }
     }
     // VC6 keeps the packed climate in EDX for altitude while extracting
@@ -3965,7 +3964,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
         MapCornerScratch[tri].x = land_vertices[tri * 3 + 1].x;
         MapCornerScratch[tri].y = land_vertices[tri * 3 + 1].y;
         local_b8[tri] = triangle_light[1];
-        if (local_18 == 0 && (local_80 == 0 || (int)territory_faction <= 0) &&
+        if (local_18 == 0 && (local_80 == 0 || territory_faction <= 0) &&
             local_20 == 0) {
             if ((tile_improvements & 0x8000) != 0 && (a6 & 1) != 0) {
                 g_FARM_TEXTURES[tile_rainfall + 3 * local_c4].draw(
@@ -4021,12 +4020,13 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     // THE SOLID-FILL EXIT: editor solid mode, known enemy
     // territory, or the no-terrain flag stops at one flat polygon.
     // The Mac twin has separate calls at 0x13F884 and 0x13F8F4.
-    // VC6 merges the two faction-colour lookups at 0x46441F.
+    // Carbon destroys Random separately on the editor, territory and climate
+    // returns (0x19C9BC, 0x19CA28, 0x19CAB4). VC6 merges the faction loads.
     if (local_11c != 0) {
         int fill;
         if (local_18 != 0) {
             fill = 0xa1;
-        } else if (territory_faction == 0xffffffff) {
+        } else if (territory_faction == -1) {
             fill = 0x11;
         } else {
             fill = InfoFactionTextColors[territory_faction];
@@ -4037,10 +4037,13 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
         return 1;
     }
     if (local_18 == 0) {
-        bool drawn = true;
-        if (local_80 != 0 && 0 < (int)territory_faction) {
+        if (local_80 != 0 && 0 < territory_faction) {
             buffer->poly(MapCornerScratch, 4, InfoFactionTextColors[territory_faction]);
-        } else if (local_20 != 0) {
+            TextureLightFloor = 0xffffff00;
+            TextureLightCeiling = 0x100;
+            return 1;
+        }
+        if (local_20 != 0) {
             // Mac twin (0x13F974/0x13F998): one poly call per arm, one
             // shared return. No shared fill local: the image computes each
             // arm's colour in its own register (ecx 0x46445B, edx 0x46446E).
@@ -4050,10 +4053,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
             } else {
                 buffer->poly(MapCornerScratch, 4, (0xe - tile_altitude) * 2);
             }
-        } else {
-            drawn = false;
-        }
-        if (drawn) {
+
             TextureLightFloor = 0xffffff00;
             TextureLightCeiling = 0x100;
             return 1;
@@ -4418,7 +4418,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
         local_20 == 0) {
         territory_faction =
             whose_territory(ConsoleGlobal.faction_id_, a7, a8, 0, 0);
-        if ((int)territory_faction >= 0) {
+        if (territory_faction >= 0) {
             // 0x465185..0x46519F: byte 0 as an immediate, then bytes 1..9
             // (dwords at +1/+5, byte +9) from the zero register: a separate
             // [0] store and a 1..9 clear loop. The Mac twin agrees (0x140B58:
@@ -4446,21 +4446,19 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
                           ~0x1F) < 0x60) &&
                     MapTiles[MapLongitude * iVar19 + (iVar5 >> 1)].region ==
                         center_region) {
-                    uVar12 = whose_territory(ConsoleGlobal.faction_id_, iVar5,
-                                             iVar19, 0, 0);
-                    if (territory_faction != uVar12) {
+                    if (territory_faction !=
+                        whose_territory(ConsoleGlobal.faction_id_, iVar5, iVar19, 0, 0)) {
                         local_44 = 1;
-                        cVar4 = (char)territory_faction;
                         if (((uint32_t)dir & 1) == 0) {
                             if (dir == 0) {
-                                territory_mask[8] = cVar4 + 1;
-                                territory_mask[2] = cVar4 + 1;
+                                territory_mask[8] = territory_faction + 1;
+                                territory_mask[2] = territory_faction + 1;
                             } else {
-                                territory_mask[dir] = cVar4 + 1;
-                                territory_mask[dir + 2] = cVar4 + 1;
+                                territory_mask[dir] = territory_faction + 1;
+                                territory_mask[dir + 2] = territory_faction + 1;
                             }
                         }
-                        territory_mask[dir + 1] = cVar4 + 1;
+                        territory_mask[dir + 1] = territory_faction + 1;
                     }
                 }
             }
@@ -5155,37 +5153,37 @@ void MapWin::gen_overlays(int x, int y) {
         int color = 0xFF;
         switch (PlayersData[faction].goals[goal_index].type) {
         case 0:
-// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62529 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62518 0x004688E0
             strcat(StringTemp, "a");
             color = 0xF9;
             break;
         case 2:
-// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62531 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62520 0x004688E0
             strcat(StringTemp, "d");
             color = 0xFB;
             break;
         case 9:
-// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62533 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62522 0x004688E0
             strcat(StringTemp, "f");
             color = 0xFA;
             break;
         case 8:
-// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62535 0x004688E0
+// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62524 0x004688E0
             strcat(StringTemp, "c");
             color = 0xFE;
             break;
         case 6:
-// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62537 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62526 0x004688E0
             strcat(StringTemp, "n");
             color = 0xFC;
             break;
         case 41:
-// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62539 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62528 0x004688E0
             strcat(StringTemp, "^");
             color = 0xFF;
             break;
         case 3:
-// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62541 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62530 0x004688E0
             strcat(StringTemp, "s");
             color = 0xFD;
             break;
@@ -5968,11 +5966,11 @@ static inline int click_probe(int x) {
 // that the complete owner body below remains partial; retain the detailed seed
 // observations and their obligations as history.
 // TRIED: GENUINELY PARTIAL - literal register-machine transliteration (same technique as 0x00547C10/0x00448D90: raw EBP(n)-mapped buffer standing in for the Popup/Scroll/2xFlatButton ensemble, original_method<> calls for their lifecycle, goto per basic block) but covers roughly the first ~1/4 of the function only (asm 0x0046D5D0-0x0046DD86 of a 0x46D5D0-0x46EB38+ span: the SEH-free prologue, the AlphaMenu/InfoWin/StatusWin/TutWin reset calls, the editor-mode/key-state checks, Console::edit_lock gate, pixel_to_tile click resolution, the world-climate redraw dispatch, and the NetDaemon base-lock + Dialogs base-picker + port_to_port confirmation flow, each with its own full Popup-cleanup early-exit). Every remaining branch (unit orders, right-click menu, build/terraform dispatch, and the shared tail at 0x46EB38) is UNWRITTEN - the two forward labels it would reach (LAB_0046eac4, LAB_0046eb38) are stubbed empty and the function returns there instead. Left this way rather than guessing the remaining ~3/4: every call/branch actually present above is a faithful, push-order- verified transcription, not invented filler. 1643 rebuilt bytes against 5528 scored original bytes.
-// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62883 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62872 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x0046D5D0
-// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62902 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62891 0x0046D5D0
 void MapWin::click(int pixel_x, int pixel_y, int button) {
     Popup popup;
     if (ignore_next_click_ != 0) {
