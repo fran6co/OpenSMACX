@@ -1529,7 +1529,7 @@ L_597538:
                                         y = dest_y + RadiusOffsetY[i];
                                         if (on_map(x, y)) {
                                             if (is_ocean(x, y) != is_ocean(dest_x, dest_y)
-                                                    || region_at(x, y) == region_at(dest_x, dest_y)) {
+                                                    || region_at(dest_x, dest_y) == region_at(x, y)) {
                                                 if (is_sensor(x, y)
                                                         && whose_territory(ConsoleGlobal.faction_id_, x, y, NULL, 0)
                                                            == ConsoleGlobal.faction_id_) {
