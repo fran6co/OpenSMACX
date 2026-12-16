@@ -221,6 +221,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int l_74;
     int l_70;
     int l_6c;
+    int specialist_count;  // the base's non-automatic specialists (L2490): its own local (Mac r19 at 0x1FD7C8; the l_6c flag has the Mac home 0x22DC)
     int l_68;
     int l_64;
     int l_60;
@@ -2487,7 +2488,7 @@ L_4fd8f6:;
     if (!facility_avail(fac_id, l_8, BaseIDCurrentSelected, 0)) continue;
     l_14 = 0;
     l_90 = 0;
-    l_6c = BaseCurrent->specialist_total - BaseCurrent->specialist_auto_count;
+    specialist_count = BaseCurrent->specialist_total - BaseCurrent->specialist_auto_count;
     bonus = l_40;
     best_weapon = 999;
     // The governor mask gains its facility bit with `|=` in each arm (Mac twin:
@@ -2711,7 +2712,7 @@ L_4fd8f6:;
 
     case FAC_RECREATION_COMMONS:
         if (l_74 < 2) {
-            best_weapon = (has_project(SP_VIRTUAL_WORLD, l_8) ? 6 : 7) - (l_74 + 2) * l_6c;
+            best_weapon = (has_project(SP_VIRTUAL_WORLD, l_8) ? 6 : 7) - (l_74 + 2) * specialist_count;
             bonus = l_40 | l_3c;
             if (PlayersData[l_8].diff_level > 3 && l_3c) {
                 bonus = 2;
@@ -2727,7 +2728,7 @@ L_4fd8f6:;
 
     case FAC_HOLOGRAM_THEATRE:
         if (l_74 < 2) {
-            best_weapon = 8 - (l_74 + 2) * l_6c;
+            best_weapon = 8 - (l_74 + 2) * specialist_count;
             if (has_project(SP_CLONING_VATS, l_8)) {
                 best_weapon /= 2;
             }
@@ -2763,7 +2764,7 @@ L_4fd8f6:;
 
     case FAC_PARADISE_GARDEN:
         if (l_74 < 2) {
-            best_weapon = 8 - l_6c;
+            best_weapon = 8 - specialist_count;
         } else {
             need = 0;
             best_weapon = -6;
@@ -2776,7 +2777,7 @@ L_4fd8f6:;
                           1, 10);
         if (has_project(SP_VIRTUAL_WORLD, l_8)) {
             if (l_74 < 2) {
-                int v = 6 - (l_74 + 2) * l_6c;
+                int v = 6 - (l_74 + 2) * specialist_count;
                 if (best_weapon >= v) {
                     best_weapon = v;
                 }
