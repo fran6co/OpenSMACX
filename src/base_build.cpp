@@ -606,25 +606,26 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
                 }
             }
         }
-        int item = Bases[base_id].queue_production_id[0];
-        if (item <= -70) {
-            a_694[-item - 70] |= l_1c;
+        // The production item is an l_14 web (in ebx): its prototype offset is l_14's CSE temp, homed with need at [ebp-0x24] (0x4F8EE1, 0x4F8F6E, 0x4F91DF).
+        l_14 = Bases[base_id].queue_production_id[0];
+        if (l_14 <= -70) {
+            a_694[-l_14 - 70] |= l_1c;
         }
-        // BUG(original): for facility items (item < 0) plan/triad are read from
-        // VehPrototypes[item] (before the table) and has_abil(item, 0x8000) may be called.
-        int plan = VehPrototypes[item].plan;
-        fac_id = Chassis[VehPrototypes[item].chassis_id].triad;
+        // BUG(original): for facility items (l_14 < 0) plan/triad are read from
+        // VehPrototypes[l_14] (before the table) and has_abil(l_14, 0x8000) may be called.
+        int plan = VehPrototypes[l_14].plan;
+        fac_id = Chassis[VehPrototypes[l_14].chassis_id].triad;
         if (plan == 7
-            && (VehPrototypes[item].carry_capacity < 2
-                || VehPrototypes[item].carry_capacity < PlayersData[l_8].naval_census_packed / 0x400000)) {
+            && (VehPrototypes[l_14].carry_capacity < 2
+                || VehPrototypes[l_14].carry_capacity < PlayersData[l_8].naval_census_packed / 0x400000)) {
             plan = 15;
         }
-        if (!fac_id && has_abil(item, 0x8000)) {
+        if (!fac_id && has_abil(l_14, 0x8000)) {
             plan = 16;
         }
-        if (item >= 0) {
-            a_3c4[fac_id + plan * 3] += (VehPrototypes[item].reactor_id >= l_100) + 1;
-            a_1f6c[item]++;
+        if (l_14 >= 0) {
+            a_3c4[fac_id + plan * 3] += (VehPrototypes[l_14].reactor_id >= l_100) + 1;
+            a_1f6c[l_14]++;
         }
         if (l_10 != region_at(Bases[base_id].x, Bases[base_id].y)) {
             continue;
@@ -663,7 +664,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
         }
         if (Bases[base_id].queue_production_id[0] >= 0) {
             a_f6c[Bases[base_id].queue_production_id[0]]++;
-            a_594[fac_id + plan * 3] += (VehPrototypes[item].reactor_id >= l_100) + 1;
+            a_594[fac_id + plan * 3] += (VehPrototypes[l_14].reactor_id >= l_100) + 1;
             a_1dc[fac_id]++;
             if (Bases[base_id].queue_production_id[0] >= 64
                 && !(VehPrototypes[Bases[base_id].queue_production_id[0]].flags & 4)) {
