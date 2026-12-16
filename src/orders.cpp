@@ -844,7 +844,7 @@ L_595083:
         // One condition chain in the Mac build; every failure falls to the
         // target test below.
         if ((NetDaemonNet.action_mode_ & 2)
-            && get_triad(veh_id) != TRIAD_AIR
+            && Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad != TRIAD_AIR
             && target_veh < 0
             && faction != 0
             && (map_loc(dest_x, dest_y)->bit & BIT_FUNGUS)
