@@ -428,6 +428,9 @@ void __cdecl enemy_strategy(int faction_id) {
             }
             region = region_at(base_x, base_y);
             PlayersData[faction_id].region_total_bases[region]++;
+            // The Mac build calls bad_reg here (0x7E568). The Windows build
+            // retains the region mask at 0x561565 but never uses the result.
+            (void)bad_reg(region);
             if (is_port(base_id, 0)) {
                 PlayersData[faction_id].region_flags[region] |= 0x80;
             }
