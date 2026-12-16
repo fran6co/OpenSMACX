@@ -477,12 +477,11 @@ int __cdecl order_veh(int veh_id, int direction, int mode) {
         ConsoleGlobal.field_23BE4_ = 0;
     else
         ConsoleGlobal.vehicle_order_ui_state() = 0;
-    // Entry order: the image loads x, y, faction in that order (0x59483A-0x594848)
-    // and stores x, faction, y; with src_y first ours loads y first (1623 -> 1556,
-    // slots 38 -> 36, masked registers 594 -> 552, blocks/jumps equal).
-    src_x = Vehs[veh_id].x;
-    group_count_at_entry = GameDataStateStorage.fields_.vehicle_current_count_;
+    // Entry order as in the Mac twin (0x166978-0x1669BC): faction, group count, x, y.
+    // The image loads and stores the group count first (0x594821-0x59482A).
     faction = Vehs[veh_id].faction_id;
+    group_count_at_entry = GameDataStateStorage.fields_.vehicle_current_count_;
+    src_x = Vehs[veh_id].x;
     src_y = Vehs[veh_id].y;
     if (direction < 0)
         direction = 8;
