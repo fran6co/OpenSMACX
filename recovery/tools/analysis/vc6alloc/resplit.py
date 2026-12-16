@@ -236,6 +236,8 @@ def show_partition(t):
 
 
 def view(log, want=()):
+    # A piece id changes at every cut, so a web is selected by its base name: `name#id` means `name`.
+    want = [w.split('#', 1)[0] for w in want if w.split('#', 1)[0]]
     passes, served = collect(log)
     seen = {}  # label -> (pass index, web) at its last weighting
     out = []
@@ -269,6 +271,7 @@ def view(log, want=()):
             out.append('== re-split after weight pass %d: %s -> %s; starved: %s' % (k + 1, t['name'], t['out'], ' '.join(t['starved']) or '-'))
             out += show_partition(t)
             out += body
+    if want and not out: return 'no re-split cut a web named %s: never in a visit set (or no such web)' % ' / '.join(want)
     return '\n'.join(out)
 
 

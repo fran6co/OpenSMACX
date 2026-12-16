@@ -38,6 +38,7 @@ def build(log, out):
             yield name, v
     T.parse = tee
     try: passes, served = R.collect(log)
+    except TypeError as e: sys.exit('regionhist: %s is incomplete (cut mid-record: %s); trace again with free disk space' % (log, e))
     finally: T.parse = orig
     pickle.dump(dict(passes=passes, served=served, blkno=blk), open(out, 'wb'))
 
