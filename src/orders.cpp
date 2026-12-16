@@ -1487,7 +1487,7 @@ L_597538:
                                 if (!(NetDaemonNet.action_mode_ & 2)) {
                                     goto done;
                                 }
-                                Vehs[veh_id].moves_expended += cost;
+                                Vehs[veh_id].moves_expended = Vehs[veh_id].moves_expended + cost;
                                 Vehs[veh_id].state &= ~0x8040;
                                 // Mac 0x16A2B8: the source tile is tested twice (dead; folded by VC6).
                                 if (is_ocean(src_x, src_y) && !is_ocean(src_x, src_y) && triad == TRIAD_LAND)
