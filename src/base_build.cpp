@@ -209,6 +209,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int l_50;
     int l_4c;
     int l_48;  // also the air-superiority count (L1371..L1393) and the base state (L1779..L1785): the image keeps the state in [ebp-0x48] and tests it there (0x4FBD90, 0x4FBDED)
+    int proto_abilities;  // the other active prototypes' ability flags (L1965..L1986, never read); shares l_48's [ebp-0x48] home
     int l_44;
     int same_item_count;  // bases building the current item (never read; the Mac drops it)
     int buster_halved;    // the planet buster arm: a target faction halved the weight already
@@ -1962,7 +1963,7 @@ L_4fc68f:
         a_1ec[2] = 0;
         a_1ec[1] = 0;
         a_1ec[0] = 0;
-        l_48 = 0;
+        proto_abilities = 0;
         l_44 = 0;
         l_a0 = 0;
         for (l_b4 = 0; l_b4 < 128; l_b4++) {
@@ -1983,7 +1984,7 @@ L_4fc68f:
             if (l_44 <= arm_val(id, l_8)) {
                 l_44 = arm_val(id, l_8);
             }
-            l_48 |= VehPrototypes[id].ability_flags;
+            proto_abilities |= VehPrototypes[id].ability_flags;
             l_b8 = a_1ec[Chassis[VehPrototypes[id].chassis_id].triad];
             a_1ec[Chassis[VehPrototypes[id].chassis_id].triad]
                 = (l_b8 > speed_proto(id)) ? l_b8 : speed_proto(id);
