@@ -1754,17 +1754,34 @@ Losers: memory home, cached pieces, write-back
    markers (enemy_strategy: none of the single or pair additions in b190-260),
    the image splits the web at another pass or trigger, which is a served-order
    question upstream.
-   A second cause, with no source fix found: the image keeps a join that our
-   first value-numbering pass removed. The image's load at the head of a
-   block that has one predecessor in ours can be an edge reload, if that
-   block was still a join when the image was allocated. VC6's first-pass
-   value threading (0x1070e324) sends a known-true edge past a test of the
-   same local (enemy_strategy `movement == TRIAD_SEA` past
-   `movement == TRIAD_AIR`), and that deletes the join. A `static` copy of the
-   local keeps the edge and reproduces the image's reloads there (diagnostic
-   only), but in enemy_strategy and communicate h3 the image and the Mac
-   both test the same local, so no faithful spelling is known. Treat it as
-   parked, like communicate h3.
+   Not a second cause: a join removed by value threading (corrected, bf2
+   2026-12-16). enemy_strategy's 0x5622BE/0x56217C loads were read as edge
+   reloads into a join that our first-pass value threading (0x1070e324)
+   deletes. The listings rule that out: the image threads as well. Its SEA
+   arm ends in `jmp 0x5622F5`, past `cmp eax,2`. HEAD (`jmp` into the edge
+   block 0x1265) and the `static int movement` probe (`jmp` to the
+   `cmp edx,7` block) do the same, so the back end skips the AIR test even
+   when the first pass does not thread. All three also thread the
+   `!movement` path past both tests. The static probe reproduces the
+   image's loads for another reason: it takes `movement` out of the
+   candidate set. A code-free diagnostic shows the input. It reads
+   `movement` once after L712, so the web stays live through L699-L709.
+   That alone gives the image's shape: the SEA arm loads plan and jumps to
+   the `cmp edx,7` block, plan is loaded at the AIR test block's head, and
+   the AIR arm's first-use load and the edge block disappear. sk's only
+   reuse-deck hit, self_bit, is such a web too. So the cause is
+   liveness: a web live through the region (a slot-only web counts) changes
+   how plan is split upstream. Neither single-block register holdings nor
+   the join explain it. In the image no register crosses
+   0x56216D..0x5622F8 from before it (eax dies at 0x5622C1, while edx, edi
+   and ebx are reloaded on every path through the SEA test; only the
+   threaded `!movement` path, which bypasses the tests, carries them). The homes read after it (veh_id,
+   region, the PlayersData row, the Vehs offset, plan, faction_id) are the
+   same set as ours, and the Mac's triad (r26) is dead after 0x19C48. So
+   the web the original keeps live is not visible in the listing, and no
+   faithful source has been found. Before a threading explanation, check
+   the jump targets of both arms on both sides. Then probe liveness: one
+   extra read of the tested local after the region, as a diagnostic only.
 10. **Not candidates** (high): address-taken locals (`addr`), globals and
     members across calls (`global`, `this_field`), a value consumed once from
     eax (`def_use`), a constant initialiser that propagates (`const`). An
