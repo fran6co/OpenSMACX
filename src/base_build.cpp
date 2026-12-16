@@ -1104,7 +1104,9 @@ L_4f9e89:
             && (PlayersData[l_8].flags & 0x10000000)) {
             w /= 2;
         }
-        score = ((l_2c != 4) + 1) * l_48 + range(air_weight - 2, 0, 99) + l_b8;
+        // Mac 0x1F9978: the store, then a reload for `score += l_b8`.
+        score = ((l_2c != 4) + 1) * l_48 + range(air_weight - 2, 0, 99);
+        score += l_b8;
         int s = range(8 - l_fc, 4, 8) * w / 8;
         w = range(veh_cost(l_14, BaseIDCurrentSelected, NULL) * cost_factor(l_8, 1, -1) * s
                            / (range(BaseCurrent->surplus[RSC_MINERALS], 1, 999) * 15),
@@ -2159,8 +2161,10 @@ L_4fc68f:
     // falls into the rank cap at L_4fce6a/L_4fce6d (chunk 3)
     // ---- chunk 3: 0x4FCE6A-0x4FE99D ----
     // Unit loop, tail of the plan weighting (need == 3 handled by chunk 2): cap the rank.
-    if (l_74 < 2 && score >= 1 << (3 - l_28)) {
-        score = 1 << (3 - l_28);
+    // Mac 0x1FC7D8-0x1FC7F8: an unconditional store of the smaller value (score reloaded on
+    // the `<` arm) inside the l_74 test.
+    if (l_74 < 2) {
+        score = (score < 1 << (3 - l_28)) ? score : 1 << (3 - l_28);
     }
     goto L_4fcf70;
     } else {
@@ -2234,7 +2238,9 @@ L_4fcf70:
         if (!(PlayersData[l_8].extension_words_[PD_FLAGS_EXT] & 0x40)
             && !at_goal(l_8, 0x10, BaseCurrent->x, BaseCurrent->y)
             && !(BaseCurrent->state & 0x200000)) {
-            score += a_4bc[fac_id + l_2c * 3] + a_594[fac_id + l_2c * 3];
+            // Mac 0x1FCB30: two updates, a_594 first.
+            score += a_594[fac_id + l_2c * 3];
+            score += a_4bc[fac_id + l_2c * 3];
         }
         if (!stack_check(l_4c, 15, -1, -1, -1)) {
             if (at_goal(l_8, 0x10, BaseCurrent->x, BaseCurrent->y)
@@ -2426,8 +2432,9 @@ L_4fcf70:
             }
             if ((BaseCurrent->governor & mask) != mask) goto L_4fd8f6;
         }
-        if (out_score && base_claimed(l_14, score, l_64, l_3c, l_40, l_30)) {
-            s = score + 100000;
+        // Mac 0x1FD420-0x1FD448: the copy s (r22) is passed and incremented.
+        if (out_score && base_claimed(l_14, s, l_64, l_3c, l_40, l_30)) {
+            s += 100000;
         }
         if (s <= a_114[0]) {
             if (s >= a_114[0] && ((a_130[0] < 0 && l_28 < 3) || w >= l_9c_L870)) {
