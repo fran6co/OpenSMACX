@@ -552,7 +552,7 @@ L_5949b3:
                         const int facility_id = -queue;
                         cost = cost_factor(faction, 1, -1) * Facility[facility_id].cost;
                     } else
-                        cost = veh_cost(queue, base_id, NULL) * cost_factor(faction, 1, -1);
+                        cost = cost_factor(faction, 1, -1) * veh_cost(queue, base_id, NULL);
                     parse_num(1, cost);
                     if (X_text_open(ScriptPopupFile, "ARTIFACTMENU") == 0) {
                         StringTemp[0] = 0;
@@ -1305,18 +1305,18 @@ L_596052:
                                         }
                                     }
                                 }
-                                if (last_moving >= 0) {
+                                if (last_moving < 0) {
+                                    // Image places this arm out of line at 59731d.
+                                    if (attached)
+                                        NetMsgPrimary.pop("DISEMBARKFAIL", 5000, 0, NULL);
+                                    goto done;
+                                } else {
                                     int chosen = popup.exec() - 1;
                                     if (chosen < 0)
                                         goto done;
                                     veh_id = chosen;
                                     Vehs[chosen].order = ORDER_NONE;
                                     goto L_5949b3;
-                                } else {
-                                    // Image places this else arm out of line at 59731d.
-                                    if (attached)
-                                        NetMsgPrimary.pop("DISEMBARKFAIL", 5000, 0, NULL);
-                                    goto done;
                                 }
                             }
 
@@ -1868,59 +1868,55 @@ L_598cb9:
                                                 || zoc_veh(dest_x, dest_y, faction)))
                                         owner = 1;
                                 }
-                                if (!owner)
-                                    goto L_599121;
-
-                                // 598f9e
-                                if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range) {
-                                    if (!(static_cast<uint8_t>(faction_bit)
-                                          & GameDataStateStorage.fields_.lock_masks_.human_mask_)
-                                            || (faction == ConsoleGlobal.faction_id_
-                                                && ((GameDataStateStorage.fields_.game_preferences_ & 0x10000)
-                                                    || (Vehs[veh_id].state & 0x4200))
-                                                && (Vehs[veh_id].state & 0x1000200) != 0x1000200
-                                                && ((Vehs[veh_id].state & 0x2000200) != 0x2000200
-                                                    || Vehs[veh_id].patrol_current_point >= Vehs[veh_id].waypoint_count)))
-                                        action_home(veh_id, 1);
-                                    if (!veh_moves(veh_id)) {
-                                        if (Vehs[veh_id].terraforming_turns + 1
-                                                >= Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range) {
-                                            // 599098: out of fuel.
-                                            if (apply_aircraft_attrition(veh_id, spotted)) {
-                                                if (spotted && faction == ConsoleGlobal.faction_id_)
-                                                    NetMsgPrimary.pop("PLANECRASH", 5000, 0, NULL);
-                                                goto done;
-                                            }
-                                            Vehs[veh_id].terraforming_turns = 0;
-                                            draw_tile(Vehs[veh_id].x, Vehs[veh_id].y, 2);
-                                            if (spotted && faction == ConsoleGlobal.faction_id_)
-                                                veh_battle_msg("CHOPPERFUEL", NULL);
-                                        } else {
-                                            // 5993c2: half range, head home.
-                                            if (Vehs[veh_id].terraforming_turns + 1
-                                                        >= Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range / 2
-                                                    && (!(static_cast<uint8_t>(faction_bit)
-                                                          & GameDataStateStorage.fields_.lock_masks_.human_mask_)
-                                                        || (faction == ConsoleGlobal.faction_id_
-                                                            && ((GameDataStateStorage.fields_.game_preferences_ & 0x10000)
-                                                                || (Vehs[veh_id].state & 0x4200))
-                                                            && (Vehs[veh_id].state & 0x1000200) != 0x1000200
-                                                            && ((Vehs[veh_id].state & 0x2000200) != 0x2000200
-                                                                || Vehs[veh_id].patrol_current_point
-                                                                   >= Vehs[veh_id].waypoint_count)
-                                                            && Vehs[veh_id].order != ORDER_MOVE_TO)))
-                                                action_home(veh_id, 0);
-                                            Vehs[veh_id].terraforming_turns++;
-                                        }
-                                    }
-                                }
-                                goto L_599154;
-L_599121:
-                                {
+                                if (!owner) {
                                     Vehs[veh_id].terraforming_turns = 0;
                                     veh_skip(veh_id);
                                     veh_demote(veh_id);
                                     draw_tile(Vehs[veh_id].x, Vehs[veh_id].y, 2);
+                                } else {
+                                    // 598f9e
+                                    if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range) {
+                                        if (!(static_cast<uint8_t>(faction_bit)
+                                              & GameDataStateStorage.fields_.lock_masks_.human_mask_)
+                                                || (faction == ConsoleGlobal.faction_id_
+                                                    && ((GameDataStateStorage.fields_.game_preferences_ & 0x10000)
+                                                        || (Vehs[veh_id].state & 0x4200))
+                                                    && (Vehs[veh_id].state & 0x1000200) != 0x1000200
+                                                    && ((Vehs[veh_id].state & 0x2000200) != 0x2000200
+                                                        || Vehs[veh_id].patrol_current_point >= Vehs[veh_id].waypoint_count)))
+                                            action_home(veh_id, 1);
+                                        if (!veh_moves(veh_id)) {
+                                            if (Vehs[veh_id].terraforming_turns + 1
+                                                    >= Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range) {
+                                                // 599098: out of fuel.
+                                                if (apply_aircraft_attrition(veh_id, spotted)) {
+                                                    if (spotted && faction == ConsoleGlobal.faction_id_)
+                                                        NetMsgPrimary.pop("PLANECRASH", 5000, 0, NULL);
+                                                    goto done;
+                                                }
+                                                Vehs[veh_id].terraforming_turns = 0;
+                                                draw_tile(Vehs[veh_id].x, Vehs[veh_id].y, 2);
+                                                if (spotted && faction == ConsoleGlobal.faction_id_)
+                                                    veh_battle_msg("CHOPPERFUEL", NULL);
+                                            } else {
+                                                // 5993c2: half range, head home.
+                                                if (Vehs[veh_id].terraforming_turns + 1
+                                                            >= Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range / 2
+                                                        && (!(static_cast<uint8_t>(faction_bit)
+                                                              & GameDataStateStorage.fields_.lock_masks_.human_mask_)
+                                                            || (faction == ConsoleGlobal.faction_id_
+                                                                && ((GameDataStateStorage.fields_.game_preferences_ & 0x10000)
+                                                                    || (Vehs[veh_id].state & 0x4200))
+                                                                && (Vehs[veh_id].state & 0x1000200) != 0x1000200
+                                                                && ((Vehs[veh_id].state & 0x2000200) != 0x2000200
+                                                                    || Vehs[veh_id].patrol_current_point
+                                                                       >= Vehs[veh_id].waypoint_count)
+                                                                && Vehs[veh_id].order != ORDER_MOVE_TO)))
+                                                    action_home(veh_id, 0);
+                                                Vehs[veh_id].terraforming_turns++;
+                                            }
+                                        }
+                                    }
                                 }
                             }
 L_599154:
@@ -1979,6 +1975,10 @@ L_599154:
                             if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_ALIEN_ARTIFACT
                                     && base_id >= 0 && Vehs[veh_id].terraforming_turns) {
                                 switch (Vehs[veh_id].terraforming_turns) {
+                                case 1:
+                                    if (study_artifact(veh_id))
+                                        goto done;
+                                    break;
                                 case 2:
                                     Bases[base_id].minerals_accumulated +=
                                         VehPrototypes[Vehs[veh_id].proto_id].cost * 10 / 2;
@@ -1987,10 +1987,6 @@ L_599154:
                                     Bases[base_id].production_id_last = Bases[base_id].queue_production_id[0];
                                     kill(veh_id);
                                     TutWinBaseWindow.check_base(base_id);
-                                    break;
-                                case 1:
-                                    if (study_artifact(veh_id))
-                                        goto done;
                                     break;
                                 }
                             }
