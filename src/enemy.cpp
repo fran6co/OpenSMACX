@@ -4316,6 +4316,13 @@ char EnemyBuildBaseMessageText[1] = {0};
 // RECOVERY_BINDING: v1 {"evidence": ["git:ac587b44f8a4f670c7c73f0dfa434885adc49ebf:src/unrecovered/0056b5b0.cpp is deleted seed history; its original identity, full span, claims and useful lessons are retained here through the source writer.", "Pinned instructions establish distinct raw route/damage flags, integer stack priority, saved versus live callback reads, and original unguarded/uninitialized error paths.", "Complete selected, strategic, nonsea, sea and tactical continuations execute once; helpers do not introduce new original identities.", "Vehicle, prototype, PlayerData and Base fields use their real source owners; original matching and full runtime restoration obligations remain."], "reason": "Complete typed per-vehicle enemy movement owner with one path-dependent raw frame and genuine product owners; superseded executable forwarding and scaffold are removed together."}
 // kind game
 int __cdecl enemy_move(int veh_id) {
+    // One ay for the L6684 neighbour scan and the spot loop (gt2): with the spot
+    // loop's ay first used at L6684, its pass-1 web counts the one image read at
+    // the region_at expansion (0x576c00 window), priority 424, and takes ebx with
+    // bx in esi and ax>>1 in edi as in the image; a spot-local ay keeps priority
+    // 808 and esi. The d-loop ay (L8142) stays separate: merging it swaps its
+    // own operand pair (0x5790d6).
+    int ay;
     int dmg = 0;
     int w;
     // One variable per original frame slot; the original reuses several of
@@ -6681,7 +6688,7 @@ L_5725e2:
                                     int d;
                                     for (d = 0; d < 8; d++) {
                                         int ax = xrange(tx + VehMoveDeltaX[d]);
-                                        int ay = ty + VehMoveDeltaY[d];
+                                        ay = ty + VehMoveDeltaY[d];
                                         if (on_map(ax, ay) && (ax != Bases[base_id].x || ay != Bases[base_id].y)) {
                                             other_id = stack_fix(veh_at(ax, ay));
                                             if (other_id >= 0 && Vehs[other_id].faction_id != faction_id
@@ -8078,7 +8085,7 @@ L_576a95:
                     score = 0;
                     for (spot = 9; spot < 81; spot++) {
                         int ax = xrange(tx + RadiusOffsetX[spot]);
-                        int ay = ty + RadiusOffsetY[spot];
+                        ay = ty + RadiusOffsetY[spot];
                         if (!on_map(ax, ay)) continue;
                         if (is_ocean(ax, ay)) continue;
                         int bx = xrange(tx - RadiusOffsetX[spot]);
