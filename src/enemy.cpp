@@ -319,9 +319,12 @@ void __cdecl enemy_strategy(int faction_id) {
     // The base and goal searches share the best value and winner slots.
     // The bridge search also uses the value slot ([ebp-0x20]) for its maximum.
     // The winning base or goal, faction scan and bridge x cursor occupy
-    // [ebp-0x18] in successive searches. The ocean test stays local to the census.
+    // [ebp-0x18] in successive searches. Only plan 9 overwrites the ocean test
+    // with a home-base choice before the final test for plans 0 through 7.
     int best_value, j;
     int index;
+    // [ebp-0x2c] holds the vehicle triad, regional path test and goal distance in turn.
+    int movement;
     // The census, target search and goal lookups reuse the index at [ebp-0x30].
     int search_id;
     int y, base_id, veh_id;
@@ -426,10 +429,10 @@ void __cdecl enemy_strategy(int faction_id) {
                 && !stack_check(veh_id, 2, 3, faction_id, -1)) {
                 add_goal(faction_id, AI_GOAL_DEFEND, 4, map_x, base_y, -1);
             }
-            for (int queue = 0; queue <= Bases[search_id].queue_size; queue++) {
-                if (Bases[search_id].queue_production_id[queue] >= 0) {
+            for (i = 0; i <= Bases[search_id].queue_size; i++) {
+                if (Bases[search_id].queue_production_id[i] >= 0) {
                     PlayersData[faction_id].proto_id_queue[
-                        Bases[search_id].queue_production_id[queue]]++;
+                        Bases[search_id].queue_production_id[i]]++;
                 }
             }
             region = region_at(map_x, base_y);
@@ -513,10 +516,10 @@ void __cdecl enemy_strategy(int faction_id) {
         map_x = Vehs[veh_id].x;
         y = Vehs[veh_id].y;
         region = region_at(map_x, y);
-        int vehicle_ocean = is_ocean(map_x, y);
+        j = is_ocean(map_x, y);
         proto_id = Vehs[veh_id].proto_id;
         plan = VehPrototypes[proto_id].plan;
-        int triad = Chassis[VehPrototypes[proto_id].chassis_id].triad;
+        movement = Chassis[VehPrototypes[proto_id].chassis_id].triad;
         PlayersData[faction_id].proto_id_active[proto_id]++;
         if (Vehs[veh_id].year_end_lurking) {
             if (!--Vehs[veh_id].year_end_lurking) {
@@ -595,10 +598,10 @@ void __cdecl enemy_strategy(int faction_id) {
         }
         Vehs[veh_id].state &= 0xCFFFFFDB;
         if (!(self_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)
-            && Vehs[veh_id].order == 1 && (triad || !vehicle_ocean)) {
+            && Vehs[veh_id].order == 1 && (movement || !j)) {
             Vehs[veh_id].order = 0;
         }
-        if (vehicle_ocean && !triad && base_who(map_x, y) < 0) {
+        if (j && !movement && base_who(map_x, y) < 0) {
             if (stack_check(veh_id, 2, 7, -1, -1)) {
                 if (Vehs[veh_id].order != 1) {
                     sleep(veh_id);
@@ -610,7 +613,7 @@ void __cdecl enemy_strategy(int faction_id) {
                 continue;
             }
         }
-        if (!vehicle_ocean && triad == TRIAD_SEA && base_who(map_x, y) < 0) {
+        if (!j && movement == TRIAD_SEA && base_who(map_x, y) < 0) {
             if (!(Vehs[veh_id].flags & 0x20)) {
                 veh_kill(veh_id);
             }
@@ -642,26 +645,26 @@ void __cdecl enemy_strategy(int faction_id) {
             formers[region]++;
             if (Vehs[veh_id].home_base_id >= 0) {
                 int home_id = Vehs[veh_id].home_base_id;
-                uint32_t mask = (triad != TRIAD_SEA) ? 0x20 : 0x80000;
+                uint32_t mask = (movement != TRIAD_SEA) ? 0x20 : 0x80000;
                 uint32_t state = Bases[home_id].state;
                 if ((mask & state)
                     && !(self_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
                     best_value = 9999;
                     j = -1;
-                    for (i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) {
+                    for (search_id = 0; search_id < GameDataStateStorage.fields_.base_current_count_; search_id++) {
                         // The fields are read through the loop's base pointer, biased at y
                         // as in the image (0x562050 `[eax]` y, `[eax-2]` x, `[edx+0x2e]` state,
                         // `[eax+0xd2]` minerals). The imul operand order at 0x562057 is the
                         // local-counter tie (MATCHING_GUIDE "imul operand order"), not a spelling.
-                        if (i != Vehs[veh_id].home_base_id
-                            && region_at(Bases[i].x, Bases[i].y) == region
-                            && !(Bases[i].state & mask)
-                            && Bases[i].surplus[RSC_MINERALS] < 2) {
+                        if (search_id != Vehs[veh_id].home_base_id
+                            && region_at(Bases[search_id].x, Bases[search_id].y) == region
+                            && !(Bases[search_id].state & mask)
+                            && Bases[search_id].surplus[RSC_MINERALS] < 2) {
                             int dist = vector_dist(Vehs[veh_id].x, Vehs[veh_id].y,
-                                                   Bases[i].x, Bases[i].y);
+                                                   Bases[search_id].x, Bases[search_id].y);
                             if (dist < best_value) {
                                 best_value = dist;
-                                j = i;
+                                j = search_id;
                             }
                         }
                     }
@@ -689,14 +692,14 @@ void __cdecl enemy_strategy(int faction_id) {
         }
         if (plan <= 7) {
             PlayersData[faction_id].total_mil_veh++;
-            if (region >= 0 && !triad && !vehicle_ocean) {
+            if (region >= 0 && !movement && !j) {
                 PlayersData[faction_id].region_total_combat_vehs[region]++;
             }
         }
-        if (triad == TRIAD_SEA) {
+        if (movement == TRIAD_SEA) {
             PlayersData[faction_id].naval_census_packed++;
         }
-        if (triad == TRIAD_AIR) {
+        if (movement == TRIAD_AIR) {
             if (!plan) {
                 PlayersData[faction_id].extension_words_[PD_AIR_OFFENSIVE_UNITS]++;
             } else if (plan == 4) {
@@ -899,23 +902,21 @@ void __cdecl enemy_strategy(int faction_id) {
                 continue;
             }
             int reach;
-            int path;
             if (GameDataStateStorage.fields_.turn_current_num_ > 1
                 && (Continents[region].tile_count >= 500
                     || PlayersData[j].region_total_bases[region] * best_value >= 50)
                 && ((Continents[region].tile_count < 1000)
                     ? (GameDataStateStorage.fields_.turn_current_num_ + faction_id) & 7
                     : (GameDataStateStorage.fields_.turn_current_num_ + faction_id * 2) & 0xF)) {
-                // Mac twin (enemy_strategy 0x1a664..0x1a6ec): path and reach are
-                // computed as truth values, not assigned per arm; the if/else
-                // chain let VC6 set path with neg/sbb (frame and slots equal).
-                path = !their_bases || PlayersData[faction_id].region_base_plan[region] <= 2;
-                reach = path;
+                // The Mac build computes both reach and path as truth values (0x1a664..0x1a6ec).
+                movement = !their_bases || PlayersData[faction_id].region_base_plan[region] <= 2;
+                reach = movement;
             } else {
                 // A truth value too (Mac 0x1a690..0x1a6bc `clrlwi.` of the `||`).
                 reach = !their_bases || contiguous(faction_id, j, region, 0);
-                path = reach || contiguous(faction_id, j, region, 1);
+                movement = reach || contiguous(faction_id, j, region, 1);
             }
+            const int path = movement;
             if (has_treaty(faction_id, j, 0xC10)) {
                 if (path) {
                     contact++;
@@ -1402,7 +1403,7 @@ void __cdecl enemy_strategy(int faction_id) {
                 }
                 search_id = base_at(PlayersData[faction_id].goals[index].x,
                     PlayersData[faction_id].goals[index].y);
-                int cost = vector_dist(map_x, y, PlayersData[faction_id].goals[index].x,
+                movement = vector_dist(map_x, y, PlayersData[faction_id].goals[index].x,
                     PlayersData[faction_id].goals[index].y) << 8;
                 // An else arm, not a zero initializer: the image zeroes in its
                 // own block after the then arm's jmp (0x5642DA jmp; 0x5642DC xor).
@@ -1423,7 +1424,7 @@ void __cdecl enemy_strategy(int faction_id) {
                     continue;
                 }
                 if (PlayersData[faction_id].goals[index].type == AI_GOAL_SCOUT && plan != 3) {
-                    cost *= 2;
+                    movement *= 2;
                     if (Vehs[veh_id].state & 0x10000000) {
                         continue;
                     }
@@ -1436,7 +1437,7 @@ void __cdecl enemy_strategy(int faction_id) {
                     || PlayersData[faction_id].goals[index].type == AI_GOAL_COLONIZE)) {
                     continue;
                 }
-                if (cost > 6 / (taken + 1)
+                if (movement > 6 / (taken + 1)
                                * Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].speed * remaining_priority
                                - taken + 4
                     && PlayersData[faction_id].region_base_plan[region] != plan
@@ -1445,14 +1446,15 @@ void __cdecl enemy_strategy(int faction_id) {
                     continue;
                 }
                 if (PlayersData[faction_id].goals[index].type == AI_GOAL_COLONIZE) {
-                    remaining_priority *= range(site_at(PlayersData[faction_id].goals[index].x,
+                    int site_value = range(site_at(PlayersData[faction_id].goals[index].x,
                         PlayersData[faction_id].goals[index].y, 0), 1, 15);
+                    remaining_priority *= site_value;
                 }
                 if (Vehs[veh_id].state & 0x10000000) {
                     int other = veh_at(PlayersData[faction_id].goals[index].x,
                         PlayersData[faction_id].goals[index].y);
                     if (other >= 0
-                        && stack_check(other, 0xB, 0x10000000, 0x10000000, faction_id) > (cost == 0)) {
+                        && stack_check(other, 0xB, 0x10000000, 0x10000000, faction_id) > (movement == 0)) {
                         continue;
                     }
                 }
@@ -1461,7 +1463,7 @@ void __cdecl enemy_strategy(int faction_id) {
                     search_id = PlayersData[faction_id].goals[index].base_id;
                     if (search_id >= 0 && (Bases[search_id].state & 0x20)
                         && Vehs[veh_id].home_base_id != search_id) {
-                        cost *= 3;
+                        movement *= 3;
                     }
                     int closer = 0;
                     for (int other_id = 0; other_id < GameDataStateStorage.fields_.vehicle_current_count_;
@@ -1476,7 +1478,7 @@ void __cdecl enemy_strategy(int faction_id) {
                                 && Vehs[other_id].home_base_id != search_id) {
                                 dist *= 3;
                             }
-                            if (dist < cost) {
+                            if (dist < movement) {
                                 closer = 1;
                                 break;
                             }
@@ -1502,7 +1504,7 @@ void __cdecl enemy_strategy(int faction_id) {
                             }
                             // Mac twin (0x1C190 `slwi r22, r22, 1`): the distance
                             // itself is doubled, halved and divided; no copy.
-                            cost *= 2;
+                            movement *= 2;
                         }
                     }
                 }
@@ -1511,10 +1513,10 @@ void __cdecl enemy_strategy(int faction_id) {
                         || Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad) {
                         continue;
                     }
-                    cost /= 2;
+                    movement /= 2;
                 }
-                if (cost / remaining_priority < best_value) {
-                    best_value = cost / remaining_priority;
+                if (movement / remaining_priority < best_value) {
+                    best_value = movement / remaining_priority;
                     j = index;
                 }
             }
