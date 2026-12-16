@@ -6175,10 +6175,8 @@ L_570002:
         }
     }
     if ((plan != 3 && !i) != 0) {
-        int count; // ebx; site_count itself is not written back
-        count = j;
         if (Vehs[veh_id].order == 24) {
-            if (!count) count = 1;
+            if (!j) j++;
             add_site(faction_id, 3, 2, Vehs[veh_id].waypoint_x[0], Vehs[veh_id].waypoint_y[0]);
             if (is_known(Vehs[veh_id].waypoint_x[0], Vehs[veh_id].waypoint_y[0], faction_id) ||
                 (GameDataStateStorage.fields_.diff_level_current_ > 3 &&
@@ -6190,7 +6188,7 @@ L_570002:
                 Vehs[veh_id].order = 0;
             }
         }
-        if (!count) {
+        if (!j) {
             PlayersData[faction_id].region_good_tiles[region] += -10; // add word ptr ...,0xfff6
             PlayersData[faction_id].region_flags[region] |= 9;
             if (region_plan == 8) {
