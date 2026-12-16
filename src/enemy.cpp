@@ -355,7 +355,7 @@ void __cdecl enemy_strategy(int faction_id) {
     }
 
     for (search_id = 0; search_id < GameDataStateStorage.fields_.base_current_count_; search_id++) {
-        const int base_x = Bases[search_id].x;
+        map_x = Bases[search_id].x;
         const int base_y = Bases[search_id].y;
         // No owner local: the Mac twin re-reads the owner byte for the second has_treaty
         // (0x18b88 `lbz r4,4(r13)` after the first call), and the image forms the treaty
@@ -369,15 +369,15 @@ void __cdecl enemy_strategy(int faction_id) {
                 continue;
             }
             goal_priority = 1;
-            if (veh_who(base_x, base_y) < 0) {
+            if (veh_who(map_x, base_y) < 0) {
                 goal_priority = 2;
-                add_goal(faction_id, AI_GOAL_DEFEND, 2, base_x, base_y, -1);
-                add_goal(faction_id, AI_GOAL_SCOUT, 2, base_x, base_y, -1);
+                add_goal(faction_id, AI_GOAL_DEFEND, 2, map_x, base_y, -1);
+                add_goal(faction_id, AI_GOAL_SCOUT, 2, map_x, base_y, -1);
             }
             if (Bases[search_id].faction_id_former == faction_id) {
                 goal_priority++;
             }
-            if (PlayersData[faction_id].region_total_bases[region_at(base_x, base_y)]) {
+            if (PlayersData[faction_id].region_total_bases[region_at(map_x, base_y)]) {
                 goal_priority++;
             }
             if (!has_fac(FAC_PERIMETER_DEFENSE, search_id, 0)) {
@@ -402,11 +402,11 @@ void __cdecl enemy_strategy(int faction_id) {
             } else if (is_objective(search_id)) {
                 goal_priority *= 4;
             }
-            add_goal(faction_id, AI_GOAL_ATTACK, goal_priority, base_x, base_y, -1);
+            add_goal(faction_id, AI_GOAL_ATTACK, goal_priority, map_x, base_y, -1);
             if (on_map(Bases[search_id].landing_x, Bases[search_id].landing_y)) {
-                int near_base = base_find(Bases[search_id].landing_x, Bases[search_id].landing_y);
-                if (near_base >= 0
-                    && Bases[near_base].faction_id_current == Bases[search_id].faction_id_current
+                base_id = base_find(Bases[search_id].landing_x, Bases[search_id].landing_y);
+                if (base_id >= 0
+                    && Bases[base_id].faction_id_current == Bases[search_id].faction_id_current
                     && terraform_cost(Bases[search_id].landing_x, Bases[search_id].landing_y, faction_id)
                         <= PlayersData[faction_id].energy_reserves / 8) {
                     add_goal(faction_id, AI_GOAL_LANDING_SITE, 2,
@@ -420,11 +420,11 @@ void __cdecl enemy_strategy(int faction_id) {
             }
             PlayersData[faction_id].current_num_bases++;
             PlayersData[faction_id].pop_total += Bases[search_id].population_size;
-            int vehicle = veh_at(base_x, base_y);
+            int vehicle = veh_at(map_x, base_y);
             veh_id = stack_fix(vehicle);
             if (!stack_check(veh_id, 0xE, faction_id, -1, -1)
                 && !stack_check(veh_id, 2, 3, faction_id, -1)) {
-                add_goal(faction_id, AI_GOAL_DEFEND, 4, base_x, base_y, -1);
+                add_goal(faction_id, AI_GOAL_DEFEND, 4, map_x, base_y, -1);
             }
             for (int queue = 0; queue <= Bases[search_id].queue_size; queue++) {
                 if (Bases[search_id].queue_production_id[queue] >= 0) {
@@ -432,7 +432,7 @@ void __cdecl enemy_strategy(int faction_id) {
                         Bases[search_id].queue_production_id[queue]]++;
                 }
             }
-            region = region_at(base_x, base_y);
+            region = region_at(map_x, base_y);
             PlayersData[faction_id].region_total_bases[region]++;
             // The Mac build calls bad_reg here (0x7E568). The Windows build
             // retains the region mask at 0x561565 but never uses the result.
@@ -843,8 +843,9 @@ void __cdecl enemy_strategy(int faction_id) {
     }
 
     // Plan every region from the balance of forces there.
+    // Between vehicle passes, the plan slot [ebp-0x24] holds the selected region.
     int best_score = 0;
-    int best_region = -1;
+    plan = -1;
 
     for (region = 1; region < 128; region++) {
         PlayersData[faction_id].region_total_offensive_vehs[region] = 0;
@@ -863,7 +864,8 @@ void __cdecl enemy_strategy(int faction_id) {
         int old_plan = PlayersData[faction_id].region_base_plan[region];
         int my_combat = PlayersData[faction_id].region_total_combat_vehs[region];
         int my_force = PlayersData[faction_id].region_force_rating[region];
-        int region_bases = PlayersData[faction_id].region_total_bases[region];
+        // The base count occupies [ebp-0x20] until the bridge search reuses it for its best score.
+        best_value = PlayersData[faction_id].region_total_bases[region];
         int occupied = 0;
         int contact = 0;
         int wars = 0;
@@ -900,7 +902,7 @@ void __cdecl enemy_strategy(int faction_id) {
             int path;
             if (GameDataStateStorage.fields_.turn_current_num_ > 1
                 && (Continents[region].tile_count >= 500
-                    || PlayersData[j].region_total_bases[region] * region_bases >= 50)
+                    || PlayersData[j].region_total_bases[region] * best_value >= 50)
                 && ((Continents[region].tile_count < 1000)
                     ? (GameDataStateStorage.fields_.turn_current_num_ + faction_id) & 7
                     : (GameDataStateStorage.fields_.turn_current_num_ + faction_id * 2) & 0xF)) {
@@ -922,12 +924,12 @@ void __cdecl enemy_strategy(int faction_id) {
                     PlayersData[faction_id].region_flags[region] |= 0x200;
                 }
                 if ((my_force <= their_combat || my_force <= their_force)
-                    && my_combat <= their_force && region_bases && path) {
+                    && my_combat <= their_force && best_value && path) {
                     strong++;
                 } else {
                     weak++;
                 }
-                if (their_force >= my_force * 3 / 2 && region_bases > their_bases && path) {
+                if (their_force >= my_force * 3 / 2 && best_value > their_bases && path) {
                     PlayersData[faction_id].region_flags[region] |= 0x4000;
                 }
                 if (((1 << j) & GameDataStateStorage.fields_.lock_masks_.human_mask_)
@@ -942,7 +944,7 @@ void __cdecl enemy_strategy(int faction_id) {
                         }
                     }
                 }
-            } else if (region_bases && has_treaty(faction_id, j, 0x20) && their_force > my_combat) {
+            } else if (best_value && has_treaty(faction_id, j, 0x20) && their_force > my_combat) {
                 int level;
                 if (!((my_force > their_combat && their_bases && their_force < my_force * 2) || !path)) {
                     level = 1;
@@ -963,16 +965,16 @@ void __cdecl enemy_strategy(int faction_id) {
             + ((PlayersData[faction_id].region_best_site[region] < 4) - ((GameDataStateStorage.fields_.game_state_ >> 7) & 2))
             + (PlayersData[faction_id].current_num_bases > 4);
         int settle = 0;
-        if (region_bases) {
+        if (best_value) {
             int few_sites = (PlayersData[faction_id].region_best_site[region] < 2 && PlayersData[faction_id].region_total_bases[region]) ? 1 : 0;
             int good_tiles = PlayersData[faction_id].region_good_tiles[region];
             int free_tiles = good_tiles - PlayersData[faction_id].region_good_tiles_in_radius[region];
-            settle = (PlayersData[faction_id].region_flags[region] & 8) | (region_bases >= 20) | (4 > free_tiles) | few_sites;
+            settle = (PlayersData[faction_id].region_flags[region] & 8) | (best_value >= 20) | (4 > free_tiles) | few_sites;
             // BUG(original): adds faction 0's count for the region.
             int grow = ((PlayersData[faction_id].ai_growth - PlayersData[faction_id].ai_wealth + pressure)
-                            * region_bases * 2
+                            * best_value * 2
                         > PlayersData[0].region_good_tiles[region] + good_tiles
-                        && free_tiles / ((region_bases + 1) / 2) + PlayersData[faction_id].region_best_site[region] < pressure * 2) ? 1 : 0;
+                        && free_tiles / ((best_value + 1) / 2) + PlayersData[faction_id].region_best_site[region] < pressure * 2) ? 1 : 0;
             settle |= grow;
         }
         if (hostile) {
@@ -1018,7 +1020,7 @@ void __cdecl enemy_strategy(int faction_id) {
                 int score = PlayersData[faction_id].region_total_bases[region] + 1000;
                 if (score > best_score) {
                     best_score = score;
-                    best_region = region;
+                    plan = region;
                     int target_id = PlayersData[faction_id].base_id_atk_target;
                     if (target_id >= 0
                         && (has_treaty(faction_id, Bases[target_id].faction_id_current, DTREATY_VENDETTA))
@@ -1029,7 +1031,7 @@ void __cdecl enemy_strategy(int faction_id) {
             } else if (PlayersData[faction_id].region_base_plan[region] == 7
                        && PlayersData[faction_id].region_total_bases[region] > best_score) {
                 best_score = PlayersData[faction_id].region_total_bases[region];
-                best_region = region;
+                plan = region;
             }
         }
         // Raise a land bridge from the region's best shore towards another region.
@@ -1052,8 +1054,6 @@ void __cdecl enemy_strategy(int faction_id) {
                     }
                     goal_priority = 0;
                     int found = -1;
-                    int ex = expand(map_x);
-                    int ey = expand(abstract_y);
                     for (index = 0; index < 8; index++) {
                         int nx = xrange_abstract(map_x + VehMoveDeltaX[index]);
                         int ny = abstract_y + VehMoveDeltaY[index];
@@ -1066,21 +1066,21 @@ void __cdecl enemy_strategy(int faction_id) {
                             continue;
                         }
                         goal_priority += 2;
-                        for (i = 0; i < 8; i++) {
-                            j = xrange(ex + VehMoveDeltaX[i]);
-                            int ty = ey + VehMoveDeltaY[i];
+                        for (int k = 0; k < 8; k++) {
+                            j = xrange(expand(map_x) + VehMoveDeltaX[k]);
+                            int ty = expand(abstract_y) + VehMoveDeltaY[k];
                             if (!on_map(j, ty) || is_ocean(j, ty)) {
                                 continue;
                             }
                             int steps;
                             for (steps = 1; steps < 100; steps++) {
-                                int sx = xrange(j + VehMoveDeltaX[index]);
-                                int sy = ty + VehMoveDeltaY[index];
-                                if (!on_map(sx, sy) || is_ocean(sx, sy)) {
+                                nx = xrange(j + VehMoveDeltaX[index]);
+                                ny = ty + VehMoveDeltaY[index];
+                                if (!on_map(nx, ny) || is_ocean(nx, ny)) {
                                     break;
                                 }
-                                j = sx;
-                                ty = sy;
+                                j = nx;
+                                ty = ny;
                             }
                             if (steps < 100) {
                                 if (base_who(j, ty) < 0) {
@@ -1115,6 +1115,7 @@ void __cdecl enemy_strategy(int faction_id) {
     }
 
     // New attack target: the own base nearest an enemy base in the best region.
+    const int best_region = plan;
     if (best_region > 0 && best_region < 0x3F && !abandon_target
         && !(self_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)
         && !(PlayersData[faction_id].flags & 0x20000000)) {
@@ -1215,8 +1216,8 @@ void __cdecl enemy_strategy(int faction_id) {
     }
     // Send units to the faction's goals: the retry pass, then everyone.
     int assigned[75];
-    for (i = 0; i < 75; i++) {
-        assigned[i] = 0;
+    for (int slot = 0; slot < 75; slot++) {
+        assigned[slot] = 0;
     }
     for (int reset_vehicle = GameDataStateStorage.fields_.vehicle_current_count_ - 1; reset_vehicle >= 0; reset_vehicle--) {
         if (Vehs[reset_vehicle].faction_id == faction_id && Vehs[reset_vehicle].move_to_ai_type == '1') {
