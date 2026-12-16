@@ -939,7 +939,9 @@ L_59512c:
                     || !(Vehs[veh_id].flags & 4)))
                 goto L_596052;
         }
-        if (!probed) {
+        if (probed)
+            goto done;
+        {
             if (Vehs[target_veh].flags & 0x400) {
                 Vehs[veh_id].order = ORDER_NONE;
                 spot_stack(target_veh, faction);
