@@ -535,9 +535,8 @@ L_5949b3:
             if (NetDaemonNet.action_mode_ & 1) {
                 Vehs[veh_id].terraforming_turns = 0;
                 // 0x594AB7 reads the current base owner again after the order checks.
-                int base_owner;
                 if (base_id >= 0
-                    && (base_owner = Bases[base_id].faction_id_current) == faction) {
+                    && Bases[base_id].faction_id_current == faction) {
                     parse_says(0, Bases[base_id].name_string, -1, -1);
                     popup.start("ARTIFACT");
                     if (Buffer::get_pcx_dimensions("art_dis_sm.pcx", &width, &height) == 0
