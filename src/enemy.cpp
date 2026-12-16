@@ -4334,11 +4334,15 @@ int __cdecl enemy_move(int veh_id) {
     // home [ebp-0x60] (0x5753b4 `mov [ebp-0x60],edx` from bias) as its own variable; with
     // the m merge it keeps the 0x5780c5 reload block (jmp 261, blocks 3120 -> 3118).
     int on_tgt;
+    // drop_x (airdrop best x), prev_best (the ring scan's previous best score) and policy
+    // (the scoring policy) are their own variables: the Mac keeps them apart from tile_owner
+    // (0x2ac) and no_moves (0x2f4), at 0x2e8, 0x264 and r15. VC6 packs drop_x and prev_best
+    // into tile_owner's home [ebp-0x60] and policy into no_moves' [ebp-0xb8].
     int region, dist, triad, k, keep_count, own_ground, plan, m, n;
-    int home_base, tile_owner, home_dist, faction_bit, hint, owner, at_sea;
+    int home_base, tile_owner, prev_best, drop_x, home_dist, faction_bit, hint, tile_i, owner, at_sea;
     int best_id, near_dist, best_dir, near_hostile, region_plan, stay, damage;
     int zoc_owner, assault, near_base, remote_own, alt, retreat, proto_id;
-    int state_4000, defend, no_moves, zoc_moved, coast_goal, keep_wp;
+    int state_4000, defend, no_moves, policy, zoc_moved, coast_goal, keep_wp;
     int coast_y[64];
     int coast_x[64];
     int air_result;
@@ -5421,7 +5425,7 @@ L_56d7fc:
                     Vehs[veh_id].order = 0;
                     if (PlayersData[faction_id].proto_id_active[proto_id] > 1) {
                         n = -1;           // best drop y
-                        tile_owner = -1;  // best drop x
+                        drop_x = -1;  // best drop x
                         for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
                             owner = Bases[base_id].faction_id_current;
                             if (owner != faction_id
@@ -5476,7 +5480,7 @@ L_56d7fc:
                                                     }
                                                     if (cand > best_score) {
                                                         best_score = cand;
-                                                        tile_owner = tx;
+                                                        drop_x = tx;
                                                         n = ty;
                                                     }
                                                 }
@@ -5486,8 +5490,8 @@ L_56d7fc:
                                 }
                             }
                         }
-                        if (on_map(tile_owner, n)) {
-                            action_airdrop(veh_id, tile_owner, n, 3);
+                        if (on_map(drop_x, n)) {
+                            action_airdrop(veh_id, drop_x, n, 3);
                             return 1;
                         }
                     }
@@ -7253,7 +7257,7 @@ L_5745e9:
             && (Vehs[veh_id].order != ORDER_MOVE_TO || Vehs[veh_id].move_to_ai_type != '/')) {
             bias = 0;   // best tile's raw value
             best_score = 0;
-            tile_owner = 0;   // previous ring's best score
+            prev_best = 0;   // previous ring's best score
             for (m = 0; m < 9; m++) {
                 k = 0;        // this ring's best score
                 for (i = m ? RadiusRange[m - 1] : 0; i < RadiusRange[m]; i++) {
@@ -7323,10 +7327,10 @@ L_5745e9:
                     }
                 L_574a23:;
                 }
-                if (Vehs[veh_id].order == ORDER_MOVE_TO && k < tile_owner && bias >= 16) {
+                if (Vehs[veh_id].order == ORDER_MOVE_TO && k < prev_best && bias >= 16) {
                     break;
                 }
-                tile_owner = k;
+                prev_best = k;
             }
             if (Vehs[veh_id].order == ORDER_MOVE_TO) {
                 goto L_577071;
@@ -8219,8 +8223,8 @@ L_57717f:
         if (plan == 12) assault = 0;
     }
     scan_bias = rnd(9, "ENEMYBIAS");
-    for (hint = 0; hint < 9; hint++) {   // 0x5774ac
-    i = (hint + scan_bias) % 9;
+    for (tile_i = 0; tile_i < 9; tile_i++) {   // 0x5774ac
+    i = (tile_i + scan_bias) % 9;
     tx = xrange(x + RadiusOffsetX[i]);
     ty = y + RadiusOffsetY[i];
     if (on_map(tx, ty)) {
@@ -8387,25 +8391,25 @@ L_57717f:
         }
     }
     if (!assault || !state_4000) {
-        no_moves = retreat ? 2 : plan;   // the scoring policy, one ?: as the Mac (0x309C0-0x309CC)
+        policy = retreat ? 2 : plan;   // the scoring policy, one ?: as the Mac (0x309C0-0x309CC)
         int friendly = other_id >= 0
             && (Vehs[other_id].faction_id == faction_id
                 || (has_treaty(faction_id, Vehs[other_id].faction_id, 1)));
         if (!i && stack_check(other_id, 1, other_id, -1, -1) == 1)
             friendly = 0;
         // BUG(original): Vehs[other_id] is read even when other_id < 0.
-        if (at_sea && !triad && no_moves != 8
+        if (at_sea && !triad && policy != 8
             && Vehs[other_id].faction_id == faction_id) {
             if (stack_check(other_id, 2, 8, -1, -1))
                 score += 8;
-            if (no_moves <= 1 || no_moves == 11) {
+            if (policy <= 1 || policy == 11) {
                 if (PlayersData[faction_id].region_flags[faction_bit] & 0x20)
                     score += 16;
                 if (PlayersData[faction_id].region_flags[faction_bit] & 0x40)
                     score += 16;
             }
         }
-        switch (no_moves) {
+        switch (policy) {
         case 0:
             if (friendly && !assault)
                 score += stack_check(other_id, 2, 2, -1, -1) * 4;
