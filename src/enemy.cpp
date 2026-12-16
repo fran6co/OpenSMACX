@@ -1385,7 +1385,7 @@ void __cdecl enemy_strategy(int faction_id) {
                         continue;
                     }
                 }
-                int goal_tile_base = base_at(PlayersData[faction_id].goals[goal_id].x,
+                int goal_base = base_at(PlayersData[faction_id].goals[goal_id].x,
                     PlayersData[faction_id].goals[goal_id].y);
                 int cost = vector_dist(vehicle_x, y, PlayersData[faction_id].goals[goal_id].x,
                     PlayersData[faction_id].goals[goal_id].y) << 8;
@@ -1393,8 +1393,8 @@ void __cdecl enemy_strategy(int faction_id) {
                 // own block after the then arm's jmp (0x5642DA jmp; 0x5642DC xor).
                 int taken;
                 if (!retreat
-                    && (goal_tile_base < 0 || Bases[goal_tile_base].faction_id_current != faction_id
-                        || !Bases[goal_tile_base].assembly_turns)) {
+                    && (goal_base < 0 || Bases[goal_base].faction_id_current != faction_id
+                        || !Bases[goal_base].assembly_turns)) {
                     taken = assigned[goal_id];
                 } else {
                     taken = 0;
@@ -1442,7 +1442,7 @@ void __cdecl enemy_strategy(int faction_id) {
                     }
                 }
                 if (PlayersData[faction_id].goals[goal_id].type == AI_GOAL_TERRAFORM_LAND) {
-                    int goal_base = PlayersData[faction_id].goals[goal_id].base_id;
+                    goal_base = PlayersData[faction_id].goals[goal_id].base_id;
                     if (goal_base >= 0 && (Bases[goal_base].state & 0x20)
                         && Vehs[veh_id].home_base_id != goal_base) {
                         cost *= 3;
@@ -1515,11 +1515,11 @@ void __cdecl enemy_strategy(int faction_id) {
                 Vehs[veh_id].state |= 0x40000000;
             }
             if (PlayersData[faction_id].goals[ocean_or_best_id].type == AI_GOAL_DEFEND) {
-                int goal_base = base_at(goal_x, goal_y);
-                if (goal_base >= 0 && Bases[goal_base].faction_id_current == faction_id) {
-                    Bases[goal_base].state |= 0x8000000;
+                base_id = base_at(goal_x, goal_y);
+                if (base_id >= 0 && Bases[base_id].faction_id_current == faction_id) {
+                    Bases[base_id].state |= 0x8000000;
                     if (!(self_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
-                        base_reset(goal_base, 0);
+                        base_reset(base_id, 0);
                     }
                 }
             }
