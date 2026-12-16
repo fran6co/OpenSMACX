@@ -1951,6 +1951,22 @@ Losers: memory home, cached pieces, write-back
    evidence is the image's latch and head: take the form whose own window
    matches. Tools: `.opensmacx/work/ga1/sw/gen.py` (candidates) and `ev.py`
    (total rows and the loop's image window per candidate).
+   The predecessor list is not static (enemy_move b2152/b2216, ga1
+   2026-12-16, trace). A join's original list is its jump edges newest
+   first (innermost `if` end first, then the enclosing ones) with the
+   fall-through last. Each re-split puts its new edge blocks (number 65535,
+   on the edges that enter the join from a foreign region) at the FRONT of
+   the list, so the next re-split tries them first. A block tries its
+   predecessors in list order and joins the first region that leaves it a
+   free register; if every tried region's held union covers its free set it
+   opens a new region. Consequences: a plain `if` join does not move with
+   wrap against `goto` spelling (same list; two enemy_move joins measured
+   code-identical), and a cut that is missing at one re-split can exist at
+   the next one. Before blaming a join, print its history:
+   `analysis/vc6alloc/regionhist.py preds`, and `show` for the held/free
+   sets and each tried union; `served` lists who held what by then. The
+   register missing from the union names the piece that must be served
+   earlier (or the trigger that comes too early).
 10. **Not candidates** (high): address-taken locals (`addr`), globals and
     members across calls (`global`, `this_field`), a value consumed once from
     eax (`def_use`), a constant initialiser that propagates (`const`). An

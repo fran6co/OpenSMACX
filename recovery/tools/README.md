@@ -714,6 +714,13 @@ an explicit `--pfx` is only needed to pick another lane.
   fact / predictor-blocked / model gap / tool failure; summary.md + detail/<addr>.md under .opensmacx/work/census/models/.
   w4c r94: functions whose served pieces all agree also get reloadmodel trace + `vc6alloc/shapeinv.py --reload` (each hunk read
   as order / operands / regs / slots / const / copy / presence, with reload decisions), then slotpack or vc6sched (BACKEND 103).
+- `analysis/vc6alloc/regionhist.py build LOG OUT.pkl` / `show OUT.pkl PASS B0 B1` / `preds OUT.pkl BLOCK` /
+  `served OUT.pkl PASS B0 B1` (ga1 2026-12-16) the region partition of a re-split block by block, from the log that
+  `reginverse.py --resplit` leaves in the lane's trace directory (build takes about 35 s for enemy_move; delete the
+  1.3 GB log afterwards). `show`: held/free registers, predecessor list with regions, every tried predecessor
+  (`[region union] | [free left]`) and JOIN/NEW. `preds`: one block's predecessor list and decision at every re-split
+  (edge blocks print as `E(preds)`; new ones go to the front of the list). `served`: pieces served up to a weight
+  pass with their register, live in a block range. MATCHING_GUIDE 8d.
 - `analysis/vc6alloc/spwhatif.py table|what LOG ASM FE FSYM [--top N]` (w2v r148-r149, BACKEND 106.35) what-ifs on the
   frame-slot packer replay of one function traced by `slotpack.py need` (its lane's `trace/<unit>_<addr>.{log,asm,fe}`).
   `table` lists every memory symbol in walk order with size, count, our home, the image home(s) bound on fe rows and its
