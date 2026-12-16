@@ -1071,14 +1071,14 @@ void __cdecl enemy_strategy(int faction_id) {
                         }
                         goal_priority += 2;
                         for (int k = 0; k < 8; k++) {
-                            j = xrange(expand(map_x) + VehMoveDeltaX[k]);
+                            j = wrap_map_x(expand(map_x) + VehMoveDeltaX[k]);
                             int ty = expand(abstract_y) + VehMoveDeltaY[k];
                             if (!on_map(j, ty) || is_ocean(j, ty)) {
                                 continue;
                             }
                             int steps;
                             for (steps = 1; steps < 100; steps++) {
-                                movement = xrange(j + VehMoveDeltaX[index]);
+                                movement = wrap_map_x(j + VehMoveDeltaX[index]);
                                 ny = ty + VehMoveDeltaY[index];
                                 if (!on_map(movement, ny) || is_ocean(movement, ny)) {
                                     break;
