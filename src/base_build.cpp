@@ -997,26 +997,23 @@ L_4f9e89:
         if (Weapon[VehPrototypes[l_14].weapon_id].mode <= 2) {
             int lim = 99;
             if (VehPrototypes[l_14].plan <= 1) {
-                // lim = 1 is the deferred else arm (0x4fa631/0x4fa634) shared by both
-                // of its paths; the two lim = 2 stores stay separate (0x4fa603, 0x4fa62a).
-                if (!PlayersData[l_8].target_assault_units
-                    && (l_c != 2 || !(PlayersData[l_8].region_flags[l_10] & 0x400))) {
-                    if (l_c == 2) {
-                        lim = 2;
-                    } else if (PlayersData[l_8].region_flags[l_10] & 0x600) {
-                        lim = 2;
-                    }
-                } else {
+                // Mac 0x1F931C-0x1F9368: lim = 1, else lim = 2, each an `||` test. VC6
+                // threads the known l_c == 2 into a second lim = 2 store (0x4FA603).
+                if (PlayersData[l_8].target_assault_units
+                    || (l_c == 2 && (PlayersData[l_8].region_flags[l_10] & 0x400))) {
                     lim = 1;
+                } else if (l_c == 2 || (PlayersData[l_8].region_flags[l_10] & 0x600)) {
+                    lim = 2;
                 }
-            }
-            int extra = 0;
-            if (l_c != 2 && !(PlayersData[l_8].region_flags[l_10] & 0x400)) {
-                extra = a_594[l_2c * 3];
             }
             score = (a_f6c[l_14]
                     + range(a_176c[l_14] + a_3c4[l_2c * 3] + a_4bc[l_2c * 3], 0, lim)
-                    + extra + 1) / 2;
+                    // Mac 0x1F93B8-0x1F93F4: the extra term is a conditional inside
+                    // the sum; a separate `extra` if/else lets VC6 thread lim's
+                    // l_c == 2 path into its else arm, which the image does not.
+                    + ((l_c != 2 && !(PlayersData[l_8].region_flags[l_10] & 0x400))
+                           ? a_594[l_2c * 3] : 0)
+                    + 1) / 2;
             if (has_fac(FAC_COMMAND_CENTER, BaseIDCurrentSelected, 0)) {
                 w = (l_11c + 2) * w / (l_11c + 3);
             }
