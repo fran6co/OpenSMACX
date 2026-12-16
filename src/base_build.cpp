@@ -265,10 +265,10 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
             }
             gov |= 0x1000000 << (BaseIDCurrentSelected & 3);
         }
-        l_a4 = (gov >> 24) & 1;
-        l_58 = (gov >> 25) & 1;
-        l_98 = (gov >> 26) & 1;
-        l_60 = (gov >> 27) & 1;
+        l_a4 = (gov & 0x1000000) ? 1 : 0;
+        l_58 = (gov & 0x2000000) ? 1 : 0;
+        l_98 = (gov & 0x4000000) ? 1 : 0;
+        l_60 = (gov & 0x8000000) ? 1 : 0;
         if (l_60) {
             l_7c = 1;
         } else if (l_a4) {
@@ -452,16 +452,10 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     // ([ebp+8], stored 0x4F88C0, reloaded 0x4F899F for the specialist test).
     base_id = BaseCurrent->surplus[RSC_MINERALS];
     l_e0 = BaseCurrent->intake_2[RSC_MINERALS] + base_id * 2;
-    if (out_score) {
-        if (BaseCurrent->production_id_last <= -70
-            && BaseCurrent->minerals_accumulated > Rules.retool_exemption) {
-            l_b0 = 1;
-        } else {
-            l_b0 = 0;
-        }
-    } else {
-        l_b0 = BaseCurrent->queue_production_id[0] <= -70;
-    }
+    l_b0 = out_score
+        ? (BaseCurrent->production_id_last <= -70
+           && BaseCurrent->minerals_accumulated > Rules.retool_exemption)
+        : (BaseCurrent->queue_production_id[0] <= -70);
 
     // Secret projects: those of this base, and of the faction per group of eight.
     l_148 = 0;
