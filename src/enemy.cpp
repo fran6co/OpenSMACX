@@ -5291,8 +5291,7 @@ L_56de10:
                         {
                             if (has_treaty(faction_id, Bases[base_id].faction_id_current, 0x10))
                                 cand /= 2;
-                            own_ground = has_treaty(faction_id, Bases[base_id].faction_id_current, 1);  // slot -0x4c reused as the pact flag
-                            if (own_ground) {
+                            if (has_treaty(faction_id, Bases[base_id].faction_id_current, 1)) {
                                 cand *= 2;
                                 if (PlayersData[Bases[base_id].faction_id_current].ranking < 6)
                                     continue;
@@ -5301,7 +5300,8 @@ L_56de10:
                             }
                             if (has_treaty(faction_id, Bases[base_id].faction_id_current, 2))
                                 cand *= 2;
-                            if (own_ground && has_treaty(faction_id, Bases[base_id].faction_id_current, 0x2000000))
+                            if (has_treaty(faction_id, Bases[base_id].faction_id_current, 1)
+                                && has_treaty(faction_id, Bases[base_id].faction_id_current, 0x2000000))
                                 continue;
                             if (has_treaty(faction_id, Bases[base_id].faction_id_current, 7) && !has_treaty(faction_id, Bases[base_id].faction_id_current, 0x20)) {
                                 if (PlayersData[faction_id].tech_ranking
