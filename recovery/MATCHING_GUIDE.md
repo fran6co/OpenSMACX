@@ -1096,6 +1096,105 @@ raw field access where the original used inline accessors.
     includes (HEADER-PADS); one on literals or unit statics after them
     (CANARY-PADS); a function that needs both can have two blocks. Use
     prototypes: struct pads work only through their symbol count (9 each).
+  - *What the counter counts inside a function body (ga2, 2026-12-16,
+    enemy_move; first `$SG` of the function with one statement added at the
+    body top).* A string literal's number is the counter at the literal, so
+    its residue counts the control statements written before it in the
+    function:
+
+    | construct | numbers |
+    |---|---|
+    | `if` (braced or not) | 1 |
+    | `else` | 1 |
+    | an `\|\|` chain in a jump condition (`if`, `while`, `for`) | 1 per chain, plus 1 for each `&&` group that is a non-last operand of it |
+    | `!(a && b)` in a jump condition | counts as an `\|\|` chain; `!(a \|\| b)` as an `&&` (0) |
+    | `for`, `while`, `do` | 3 (`do ... while (a \|\| b)` still 3) |
+    | `goto` | 1 each |
+    | label | 1 (at its first mention) |
+    | local (block or function scope) | 1 per declarator; `static` local 2 |
+    | string literal | 1 |
+    | `switch` | 5 with one case, 6 with two cases or a case and `default`, 5 for two case labels on one body |
+    | `?:`, `&&`/`\|\|` as a value (also `(a \|\| b) != 0`), `return`, `break`, `continue`, `{}`, a call (inline or not) | 0 |
+
+    So `if (a) goto X; if (b) goto X;` is 4 and `if (a || b) goto X;` is 3;
+    `if (c) goto L; ... L:` written as `if (c) { flag = 0; break; }` with a
+    new flag local and one more `if (flag)` is 3 either way.
+    `.opensmacx/work/ga2/fecount.py` applies the table to a source text: it
+    reproduces 15 of enemy_move's 20 literal-to-literal gaps exactly and the
+    rest within 2 (of up to 850). The counter belongs to the front end: one
+    prototype before the function, one dead local and one unreferenced
+    label give the same bytes, and 64 of them give the original bytes back.
+  - *Two counters, not one.* C2 numbers its own symbols per function (reset
+    at each function), and a second family of ties follows those numbers:
+    in enemy_move the window 0x576A00-0x576CFF follows the count of USED
+    locals with period 32 (n more used locals at the body top: 25 flagged
+    rows for n = 0..2, 50 for 3..7, 19 for 8..26, 25 again from 27) and
+    ignores the literal residues, while 0x56BCEB-0x56BD5D and
+    0x577189-0x5775C6 follow the literal residues and also move with the
+    used locals. Controls that separate them: unreferenced locals and
+    unreferenced labels change only the front-end count (0..34 dead locals
+    with the count compensated are byte-identical); the scope of a
+    declaration (block or function) changes neither; a used local is one C2
+    symbol wherever it is declared. The diagnostic for the C2 axis is d
+    lines `int pad_K = 0;` at the body top (the initializer makes C2 number
+    them) with (n - d) mod 64 prototypes before the function to hold the
+    literal residues; sg ran it at one site and found the address CSE temps
+    there the same at all 32 states, so not every tie is on this axis.
+    What takes a C2 record while the function is read (symcreate trace of
+    enemy_move, records per source line; vc6trace README "Symbol
+    numbering" has the pools and the inline-expansion rules):
+
+    | construct | C2 records at read time |
+    |---|---|
+    | named local or parameter, first mention only | 1 in the locals pool (kind 4; parameter kind 5) |
+    | the same local declared at block or function scope | the same 1 |
+    | a local never referenced (`int x;`) | 0 |
+    | global, first mention | 1 (kind 7) |
+    | string literal | 1 (kind 8) |
+    | every expression node (compare, load, call, argument, ...) | 1 tree temporary each (kind 3): `if (x)` 1, `x = Vehs[v].x` 3-4, `for (i = 0; i < n; i++)` 2 |
+    | label, `goto`, `else`, `do`, `break`, `continue`, `return <const>`, `x = <const>` | 0 |
+    | inline expansion (after the read) | its parameters from the free list, its locals and its result as fresh locals-pool records |
+
+    The front-end table and this one are nearly disjoint: a goto and its
+    label move only the literal residues; an expression written twice or a
+    merged local moves only C2. The locals pool is handed out in chunks of
+    32 opened at whatever the shared counter has reached, so a used local
+    more or less shifts every later local by one place in its chunk
+    (period 32), and any change in the number of expression nodes before a
+    chunk opens moves that chunk's base.
+  - *Rule for flow candidates.* Every flow respelling of a function with
+    literals (goto to structured code, a split or merged `if`, a loop form)
+    moves the residues of the later literals, and with them rows, block
+    count and jmp count far from the edit (enemy_move: rows 2523..2577,
+    blocks 3119/3124, jmp 261/263 over the 64 residues of one source).
+    Judge a flow candidate at its own site, or by its mean over the 64
+    residues (n prototypes before the function, n = 0..63), never by one
+    compile. To compare two sources at equal residues, read each literal's
+    `$SG` number from both objects and put the difference (mod 64) as
+    unreferenced labels before the statement of each literal whose
+    difference changes. To shift one literal alone, put k unreferenced
+    labels before its statement and 64 - k after it.
+    Unreferenced labels as pads are neutral in enemy_move (measured) but
+    not everywhere: in base_build they change an inline decision (sk), so
+    check calls and frame against the unpadded compile, or pad with
+    prototypes before the function.
+  - *The image fixes the state, and it can be read.* Sweep the 64 residues
+    and keep the SET of flagged image addresses of each compile, not the
+    row total: addresses flagged at every residue are not counter business;
+    the rest fall into clusters, each one tie. enemy_move has 45 such
+    addresses in 14 clusters, and one uniform shift puts 13 of the 14 right
+    at once (rows 1930 against 1959; range 1930..1984). The state is
+    absolute: after other commits had moved the literals by -16..-19, the
+    same 13 clusters came back at exactly the predicted compensating pads.
+    What the state constrains is the order of the function's literal
+    numbers among the other numbered symbols the function references,
+    including a unit global defined before it: pads placed before that
+    global and pads placed after it give different results. No other
+    function of enemy.cpp moved at the pad counts tried (4, 23, 55 at the
+    top of the unit and between functions), so the
+    exact functions of a unit do not locate a missing or extra count; the
+    count is known only mod 64 and only as a sum over everything the front
+    end numbers between the headers and the literal.
 - **The extern-name count is a window, not a threshold.** Superseded: the
   window is the counter residue set modulo 64 (above), so it recurs every 64
   and moves with every earlier symbol. Use `recover canary` instead of
