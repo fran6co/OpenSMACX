@@ -7050,7 +7050,8 @@ L_573942:
                             }
                         }
                         if (cnt < score) {
-                            dist = vector_dist(x, y, Bases[m].x, Bases[m].y) * (cnt + 1) * (cnt + 1);
+                            cnt++;
+                            dist = vector_dist(x, y, Bases[m].x, Bases[m].y) * cnt * cnt;
                             if (dist < best_score) {
                                 best_score = dist;
                                 base_id = m;
