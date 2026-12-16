@@ -861,7 +861,15 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     // Need for defense (0-3).
     // One store after the chain; the image keeps the value in a register for the
     // governor test below.
-    l_28 = (l_88 < 1) ? 3 : (l_88 < l_f0 - 1) ? 2 : (l_88 < l_f0);
+    if (l_88 < 1) {
+        l_28 = 3;
+    } else if (l_88 < l_f0 - 1) {
+        l_28 = 2;
+    } else if (l_88 < l_f0) {
+        l_28 = 1;
+    } else {
+        l_28 = 0;
+    }
     l_9c_L870 = GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c;
     if (l_9c_L870 && BaseCurrent->minerals_accumulated > Rules.retool_exemption
         && !(BaseCurrent->state & 8)) {
@@ -1214,16 +1222,12 @@ L_4f9e89:
     case 3: {  // reconnaissance
         const int has_trance = has_abil(l_14, ABL_TRANCE);
         if (!l_28 && (l_e4 || !has_trance)) {
-            int lim;
             if ((!l_64 && !l_c && (a_176c[l_14] || a_f6c[l_14])) || l_c == 2) {
                 skip_governor_check = 1;
             }
-            if (l_c == 7) {
-                lim = 1;
-            } else {
-                lim = (Continents[l_10].tile_count + 199) / 200;
-            }
-            if (a_176c[l_14] + a_f6c[l_14] * 2 > lim && l_c != 8) {
+            if (a_176c[l_14] + a_f6c[l_14] * 2
+                    > (l_c == 7 ? 1 : (Continents[l_10].tile_count + 199) / 200)
+                && l_c != 8) {
                 skip_governor_check = 1;
             }
             if (a_176c[l_14] > PlayersData[l_8].current_num_bases
@@ -2396,10 +2400,8 @@ L_4fcf70:
                 mask = 0x1000;
                 break;
             case 3:
-                mask = 0x1000;
-                if (!(BaseCurrent->governor & 0x1000) || VehPrototypes[l_14].chassis_id) {
-                    mask = 0x400000;
-                }
+                mask = ((BaseCurrent->governor & 0x1000) && !VehPrototypes[l_14].chassis_id)
+                    ? 0x1000 : 0x400000;
                 break;
             case 4:
                 mask = 0x2000;
