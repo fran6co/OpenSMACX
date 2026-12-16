@@ -3482,7 +3482,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     Map *road_neighbor;
     uint32_t skip_terrain;
     int focus_y;
-    uint32_t local_44;
+    int height_adjustment;
     uint32_t fungus_mask;
     int rockiness;
     // [ebp-0x2c]: one int for the 0x80000004 tile test, the geosync bitmask's mask (its
@@ -3558,12 +3558,12 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     // 0x46343A is scheduling, not a per-arm copy.
     quarter_width = local_98 * 2;
     if (window != 0) {
-        local_44 = (window->get_alt(a7, a8, 4) + window->get_alt(a7, a8, 3) +
-                    window->get_alt(a7, a8, 2) + window->get_alt(a7, a8, 1)) >> 2;
+        height_adjustment = (window->get_alt(a7, a8, 4) + window->get_alt(a7, a8, 3) +
+                             window->get_alt(a7, a8, 2) + window->get_alt(a7, a8, 1)) >> 2;
     } else {
-        local_44 = 0;
+        height_adjustment = 0;
     }
-    a10 = a10 + (int)local_44;
+    a10 = a10 + height_adjustment;
     territory_faction = a4;
     if (a4 < 0) {
         territory_faction = MapTiles[MapLongitude * a8 + local_14].val3 & 7;
@@ -3762,9 +3762,9 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
                 // bounds register (0x463C16 `add ecx,eax`), the in-range and
                 // subtract arms sharing the copy at 0x463C20 `mov ecx,eax`;
                 // wrap_x_in_place wraps in place (no copy), wrap_map_x adds a block.
-                iVar19 = xrange(VehMoveDeltaX[iVar5] + a7);
+                const int coast_x = xrange(VehMoveDeltaX[iVar5] + a7);
                 j = VehMoveDeltaY[iVar5] + a8;
-                if (on_map(iVar19, j) && is_ocean(iVar19, j)) {
+                if (on_map(coast_x, j) && is_ocean(coast_x, j)) {
                     if ((iVar5 & 1) != 0) {
                         coastal_mask[((iVar5 >> 1) - 2) & 3] |= 2;
                     } else {
@@ -4309,7 +4309,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     // 0x464D23..0x464D42 doubles the width before subtracting it
     // and stores X first, as in the earlier coordinate update.
     a9 = a9 - (quarter_width << 1);
-    a10 = a10 - (local_44 + quarter_width);
+    a10 = a10 - (height_adjustment + quarter_width);
     // 0x464D45: the positive-scale block is the fall-through.
     if (MapWinCaptionScale > 0) {
         Sprite::set_global_scale(MapWinCaptionScale, MapWinCaptionDivisor);
@@ -4433,7 +4433,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
             // Original 0x0046517B/0x004651B2 reload the map width/base
             // after whose_territory, then cache the center's region (+3).
             const uint32_t center_region = MapTiles[MapLongitude * a8 + local_14].region;
-            local_44 = 0;
+            int has_border = 0;
             for (int dir = 0; dir < 8; dir++) {
                 iVar5 = wrap_map_x(VehMoveDeltaX[dir] + a7);
                 iVar19 = VehMoveDeltaY[dir] + a8;
@@ -4448,7 +4448,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
                         center_region) {
                     if (territory_faction !=
                         whose_territory(ConsoleGlobal.faction_id_, iVar5, iVar19, 0, 0)) {
-                        local_44 = 1;
+                        has_border = 1;
                         if (((uint32_t)dir & 1) == 0) {
                             if (dir == 0) {
                                 territory_mask[8] = territory_faction + 1;
@@ -4462,7 +4462,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
                     }
                 }
             }
-            if (local_44 != 0) {
+            if (has_border != 0) {
                 overlay_uv[1].x = 0x3b;
                 overlay_uv[2].x = 0x3b;
                 overlay_uv[2].y = 0x3b;
@@ -4589,7 +4589,7 @@ LAB_00465605:;
         }
         // 0x4656FF-0x46580E: a sign expansion that evaluates its argument
         // (an inlined vector_dist against the focus tile) once per arm.
-        local_44 = (vector_dist(a7, a8, MapFocusX, MapFocusY) <= 2) + (int)uVar12 > 0
+        const int center_sign = (vector_dist(a7, a8, MapFocusX, MapFocusY) <= 2) + (int)uVar12 > 0
             ? 1
             : ((vector_dist(a7, a8, MapFocusX, MapFocusY) <= 2) + (int)uVar12 < 0
                    ? -1
@@ -4620,7 +4620,7 @@ LAB_00465605:;
                                a5 < 0
                            ? -1
                            : 0);
-                if (uVar12 != local_44) {
+                if (uVar12 != center_sign) {
                     buffer->line(
                         MapCornerScratch[local_30 & 3].x,
                         MapCornerScratch[local_30 & 3].y,
@@ -4676,10 +4676,11 @@ LAB_00465605:;
                             iVar13 = (iVar5 + 2) % 8;
                             // 0x465BFF: one [+0xC + 4*a4] read; faction 0
                             // reads the landmark word visible[0].
+                            uint32_t road_bits;
                             if (a4 >= 0) {
-                                local_44 = MapTiles[iVar19].visible[a4];
+                                road_bits = MapTiles[iVar19].visible[a4];
                             } else {
-                                local_44 = road_neighbor->bit;
+                                road_bits = road_neighbor->bit;
                             }
                             int neighbor_base = base_at(road_x, neighbor_y);
                             if (neighbor_base >= 0 && a4 >= 0 &&
@@ -4687,7 +4688,7 @@ LAB_00465605:;
                                 (Bases[neighbor_base].visibility & (1 << a4)) == 0) {
                                 neighbor_base = -1;
                             }
-                            if (((local_44 & 4) != 0) || neighbor_base >= 0) {
+                            if (((road_bits & 4) != 0) || neighbor_base >= 0) {
                                 road_connected = 1;
                                 overlay_uv[0].x = 0;
                                 overlay_uv[0].y = 0;
@@ -4698,7 +4699,7 @@ LAB_00465605:;
                                 overlay_uv[3].x = 0;
                                 overlay_uv[3].y = 0x37;
                                 if (local_a0 != 0 &&
-                                    (((local_44 & 8) != 0) || neighbor_base >= 0)) {
+                                    (((road_bits & 8) != 0) || neighbor_base >= 0)) {
                                     g_MAGTUBE_TEXTURES[iVar13 + 1].draw_trans(
                                         buffer, MapCornerScratch, local_b8, 4,
                                         overlay_uv);
@@ -5153,37 +5154,37 @@ void MapWin::gen_overlays(int x, int y) {
         int color = 0xFF;
         switch (PlayersData[faction].goals[goal_index].type) {
         case 0:
-// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62518 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62521 0x004688E0
             strcat(StringTemp, "a");
             color = 0xF9;
             break;
         case 2:
-// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62520 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62523 0x004688E0
             strcat(StringTemp, "d");
             color = 0xFB;
             break;
         case 9:
-// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62522 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62525 0x004688E0
             strcat(StringTemp, "f");
             color = 0xFA;
             break;
         case 8:
-// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62524 0x004688E0
+// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62527 0x004688E0
             strcat(StringTemp, "c");
             color = 0xFE;
             break;
         case 6:
-// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62526 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62529 0x004688E0
             strcat(StringTemp, "n");
             color = 0xFC;
             break;
         case 41:
-// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62528 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62531 0x004688E0
             strcat(StringTemp, "^");
             color = 0xFF;
             break;
         case 3:
-// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62530 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62533 0x004688E0
             strcat(StringTemp, "s");
             color = 0xFD;
             break;
@@ -5966,11 +5967,11 @@ static inline int click_probe(int x) {
 // that the complete owner body below remains partial; retain the detailed seed
 // observations and their obligations as history.
 // TRIED: GENUINELY PARTIAL - literal register-machine transliteration (same technique as 0x00547C10/0x00448D90: raw EBP(n)-mapped buffer standing in for the Popup/Scroll/2xFlatButton ensemble, original_method<> calls for their lifecycle, goto per basic block) but covers roughly the first ~1/4 of the function only (asm 0x0046D5D0-0x0046DD86 of a 0x46D5D0-0x46EB38+ span: the SEH-free prologue, the AlphaMenu/InfoWin/StatusWin/TutWin reset calls, the editor-mode/key-state checks, Console::edit_lock gate, pixel_to_tile click resolution, the world-climate redraw dispatch, and the NetDaemon base-lock + Dialogs base-picker + port_to_port confirmation flow, each with its own full Popup-cleanup early-exit). Every remaining branch (unit orders, right-click menu, build/terraform dispatch, and the shared tail at 0x46EB38) is UNWRITTEN - the two forward labels it would reach (LAB_0046eac4, LAB_0046eb38) are stubbed empty and the function returns there instead. Left this way rather than guessing the remaining ~3/4: every call/branch actually present above is a faithful, push-order- verified transcription, not invented filler. 1643 rebuilt bytes against 5528 scored original bytes.
-// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62872 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62875 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x0046D5D0
-// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62891 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62894 0x0046D5D0
 void MapWin::click(int pixel_x, int pixel_y, int button) {
     Popup popup;
     if (ignore_next_click_ != 0) {
