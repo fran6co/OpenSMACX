@@ -8415,9 +8415,7 @@ L_57717f:
         }
     }
     if (!assault || !state_4000) {
-        no_moves = 2;   // the scoring policy: 2 when retreating, else the plan
-        if (!retreat)
-            no_moves = plan;
+        no_moves = retreat ? 2 : plan;   // the scoring policy, one ?: as the Mac (0x309C0-0x309CC)
         int friendly = other_id >= 0
             && (Vehs[other_id].faction_id == faction_id
                 || (has_treaty(faction_id, Vehs[other_id].faction_id, 1)));
