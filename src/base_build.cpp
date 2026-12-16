@@ -329,7 +329,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     l_ac = 0;
     l_ec = 0;
     l_104 = 0;
-    l_124 = has_fac(FAC_SKUNKWORKS, BaseIDCurrentSelected, 0);
+    l_124 = has_fac_built(FAC_SKUNKWORKS);
     l_a0 = 0;
     l_44 = 0;
     l_dc = 0;
@@ -351,7 +351,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     l_94 = -1;
     for (scan = 1; scan < 8; scan++) {
         if (l_8 != scan && (PlayersData[l_8].diplo_treaties[scan] & 1)
-            && (is_human(scan) || l_94 < 0)) {
+            && ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << scan)) || l_94 < 0)) {
             l_94 = scan;
         }
     }
@@ -366,9 +366,9 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
         }
         base_id = PlayersData[l_8].diplo_treaties[scan];  // param slot reused: treaty flags
         l_150 = base_id & 0x10;
-        // The flag is tested, not l_150: the image's is_human misses join the
-        // `!l_150` re-test (0x4F8669) instead of threading past it.
-        if ((base_id & 0x10) || (is_human(scan) && (base_id & 8) && !(base_id & 1))) {
+        // The flag is tested, not l_150: the image's human-mask misses join the
+        // `!l_150` re-test (0x4F8669) instead of threading past it. The human tests are the raw mask: is_human is an invented helper whose expansion moved the /Ob2 size ceiling.
+        if ((base_id & 0x10) || ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << scan)) && (base_id & 8) && !(base_id & 1))) {
             for (j = 0; j < GameDataStateStorage.fields_.base_current_count_; j++) {
                 if (Bases[j].faction_id_current == l_8
                     && (Bases[j].faction_id_current == scan || (Bases[j].visibility & (1 << scan)))) {
@@ -384,7 +384,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
             l_cc = 1;
         }
         if ((l_94 >= 0 && (PlayersData[l_94].diplo_treaties[scan] & 0x10))
-            || (is_human(scan) && (GameDataStateStorage.fields_.game_rules_ & 0x40))
+            || ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << scan)) && (GameDataStateStorage.fields_.game_rules_ & 0x40))
             || ((base_id & 0x20) && PlayersData[scan].diff_level >= 3)
             || (base_id & 0x40)
             || (PlayersData[scan].ranking > PlayersData[l_8].ranking && l_7c >= 0)) {
@@ -792,11 +792,11 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
         l_c4 = l_c4 * 2 + 1;
     }
     // The image loads the police rating before the brood pit bit: it is the right operand.
-    if (has_fac(FAC_BROOD_PIT, BaseIDCurrentSelected, 0) * 2
+    if (has_fac_built(FAC_BROOD_PIT) * 2
             + PlayersData[l_8].soc_effect_pending.values_[SocialEffect::POLICE] <= -3) {
         l_c4 = (l_c4 + 1) / 2;
     }
-    if (has_fac(FAC_BROOD_PIT, BaseIDCurrentSelected, 0) * 2
+    if (has_fac_built(FAC_BROOD_PIT) * 2
             + PlayersData[l_8].soc_effect_pending.values_[SocialEffect::POLICE] <= -5) {
         l_c4 = l_c4 / 2;
     }
