@@ -6687,17 +6687,15 @@ L_5725e2:
                                             }
                                         }
                                     }
+                                    // The Mac adjusts score in place (r21, 0x2AE28-0x2AF48); no copy.
                                     {
-                                        int s;
                                         if (!Vehs[veh_id].moves_expended && (map_loc(x, y)->bit & BIT_ROAD)
                                             && (map_loc(tx, ty)->bit & BIT_ROAD)) {
                                             if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].speed > 1) {
-                                                s = score + 0x100;
+                                                score += 0x100;
                                             } else {
-                                                s = score + 8;
+                                                score += 8;
                                             }
-                                        } else {
-                                            s = score;
                                         }
                                         if ((map_loc(tx, ty)->bit & BIT_FUNGUS) && alt_at(tx, ty) >= ALT_OCEAN_SHELF) {
                                             if (has_project(8, faction_id)
@@ -6706,18 +6704,18 @@ L_5725e2:
                                                 if (Vehs[veh_id].proto_id < 0x40
                                                     && (Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating < 0
                                                         || Vehs[veh_id].proto_id == 0xF)) {
-                                                    s += 0x100;
+                                                    score += 0x100;
                                                 } else {
-                                                    s += 8;
+                                                    score += 8;
                                                 }
                                             } else if (!has_tech(Rules.tech_ease_fungus_movement, faction_id)) {
-                                                s -= 0x100;
+                                                score -= 0x100;
                                             }
                                         }
                                         other_id = veh_at(tx, ty);
-                                        s -= stack_check(other_id, 1, -1, -1, -1) * 8;
-                                        if (s >= best_score) {
-                                            best_score = s;
+                                        score -= stack_check(other_id, 1, -1, -1, -1) * 8;
+                                        if (score >= best_score) {
+                                            best_score = score;
                                             best_dir = i;
                                         }
                                     }
