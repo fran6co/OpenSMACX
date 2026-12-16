@@ -725,6 +725,22 @@ class Step2(Predict):
             if mine:
                 e = ev.setdefault(ptr, [])
                 if (i, k) not in e: e.append((i, k))
+        if os.environ.get('STEP2_TUPREF', '1') == '1' and x0:
+            # STEP2_TUPREF (bf2): a reference the weight pass lists for the web at a tuple whose operand for it has no
+            # web label (kind 1, ck != 2) is not in the operand index; it is still a use or definition there.
+            # order_veh serve 180, pass 8: tmp1d4a#211 (class {ebx}) is used at b455 tuple 13604192 (op 51) through
+            # an unlabeled ck-3 operand; without the use the model had it dead in b454, the walk marker after
+            # 14856896 left it out (the trace carries it: 21 webs), it kept its old id, and the pass-9 commit's byte
+            # partition had 2 webs (per-web fallback) instead of the trace's 3 (_faction#aa~1 cut differently, the
+            # replay left the trace at serve 185)
+            for b_, t_, kd in x0[1]['refs']:
+                if b_ == 65535 or b_ is None or kd not in ('u', 'd', 'p'): continue
+                ptr, i = self.locate(t_, b_)
+                if ptr is None or not lspan(ptr): continue
+                if any(j_ == i for j_, k_ in ev.get(ptr, ())): continue
+                st = stm[ptr][i]
+                if not any(o['kind'] == 1 and o['ck'] != 2 and not o.get('label') for o in (st['src'] if kd == 'u' else st['dst'])): continue
+                ev.setdefault(ptr, []).append((i, kd))
         if os.environ.get('STEP2_LATERRL', '1') == '1' and '#' in w and not is_cut(w):
             # STEP2_LATERRL (ef5 r100): a reload (0x163) the trace's weighting lists for the web in a block (index -1:
             # inserted since the records) that the current records lack is its definition there. The records of a
@@ -890,6 +906,14 @@ class Step2(Predict):
             # tmp13d0#119, first-visited at 148-150; the trace's local8d4#dd makes no marker)
             if os.environ.get('STEP2_CARRYFLAG', '0') == '1' and w in getattr(self, 'flag40', ()): continue
             if name_of(w) in opn and (t in self.tuples(w, p) or any(l == w for _, l in ops)): continue
+            if os.environ.get('STEP2_MKOPND', '1') == '1' and st0['op'] == 434 and st0['mk'] and \
+                    any(has(st0, x) for x in self._name_ids(name_of(w))):
+                # STEP2_MKOPND (bf2): a split marker an earlier re-split put in is, by the time a later walk reaches
+                # it, the reload (op 1) defining the piece of the web it carries: that piece is the tuple's own
+                # operand, not carried (order_veh serve 159, pass 8: the serve-158 marker after 17097268 in b688
+                # carries symadd#8; the trace's gate there is op 1, demand 6, and makes no marker; the model's walk
+                # carried symadd#46 and ended pass 8, every later pass one off the trace's)
+                continue
             if self.live_after(w, p, ptr, i): out.append(w)
         if os.environ.get('STEP2_EXTRA', '1') == '1':
             for w in self.extra(st0, t, p, lb):
