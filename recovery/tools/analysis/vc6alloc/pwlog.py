@@ -64,7 +64,9 @@ def statement_memory_hook(hook):
     return 'stx ' + hook.split(' ', 1)[1] + ' ' + ' '.join((source_tail, dest_tail, source, dest))
 
 
-NSUCC = 16   # successor list nodes read per block: 5 truncated goody_box's switch blocks (b53: 5 of its cases; ef r87)
+NSUCC = 64   # successor list nodes read per block: 5 truncated goody_box's switch blocks (b53: 5 of its cases; ef r87);
+# 16 truncated base_build's b1560 switch (bf2): its cases b1561-b1742 had no predecessor in the records, so a web
+# live across the switch (_l_84#133, [333-1741]) was dead at the pass-2 walk markers in b1124 and kept its id
 
 
 def succs(p, n):

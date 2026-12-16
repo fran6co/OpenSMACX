@@ -647,6 +647,31 @@ class Step2(Predict):
                 elif self.L.interferes(lb, d, p - 1): x.discard(r)
             self.rem[lb] = x
             return x
+        if os.environ.get('STEP2_LEFTSEED', '1') == '1' and j is not None and self.S[j]['reg'] and self.S[j]['label'] == lb:
+            # STEP2_LEFTSEED (bf2): a trace-served piece queried before its own serve (as a neighbour) has the set the
+            # trace's commits give it up to the current serve, not its available set at its own later serve
+            # (base_build serve 156, pass 17: _base_id#cd, served at 161 with avail {edi}; the model seeded {edi}
+            # plus the re-added ecx and missed eax, so tmp536#15f's eax preference note was dropped and it took eax;
+            # the serve-156 commit lists _base_id#cd with {eax, edi, edx, esi} left, the trace's pick is ecx).
+            # The latest commit up to the current serve that lists the piece gives its set, less the registers of
+            # the model's later decided neighbours; with none, Predict's set (the class less Live's decided
+            # neighbours is wrong: enemy_strategy serve 18, _movement#97 lost eax / edx to them)
+            jc = self.F.lab2i.get(getattr(self, '_cur_lb', None))
+            if jc is not None and jc < j and self.S[jc]['label'] == getattr(self, '_cur_lb', None):
+                k0 = next((k for k in range(min(jc, len(self.serves) - 1), -1, -1) if lb in self.serves[k]['webs']), None)
+                if k0 is not None:
+                    # the current serve's own commit counts too (its set before the serve: left plus its register,
+                    # when that register is in its class: base_build serve 363, tmp316d#2ce of class {ebx, ecx} has
+                    # {ecx} left after tmp2de5#2b8 takes edx)
+                    x = set(self.serves[k0]['left'][lb]) | ({self.serves[k0]['reg']} & set(self.cls.get(lb) or self._class(lb)) if k0 == jc and self.serves[k0]['reg'] else set())
+                    for d in self.decided:
+                        r = self.reg.get(d)
+                        if not r or r not in x: continue
+                        jd = self.F.lab2i.get(d)
+                        if jd is not None and not is_cut(d):
+                            if jd > k0 and jd < len(self.serves) and lb in self.serves[jd]['webs']: x.discard(r)
+                        elif self.L.interferes(lb, d, p - 1): x.discard(r)
+                    return x   # not cached: its own serve still reads Predict's set
         return Predict._rem(self, lb, p)
 
     # -- the range walk
@@ -2768,6 +2793,7 @@ class Step2(Predict):
             k_ = len(order) if pending else 0
             while k_ < len(order):
                 lb = order[k_]; k_ += 1
+                self._cur_lb = lb
                 if lb in self._fwd: continue
                 ben = self.benefit(lb, p)
                 zfree = False
