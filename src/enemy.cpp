@@ -4915,7 +4915,7 @@ L_56cdc1:
                 if (wt != faction_id && wt != owner && wt > 0 && plan <= PLAN_COMBAT && !triad
                     && (PlayersData[owner].ranking < PlayersData[faction_id].ranking
                         || PlayersData[wt].mil_strength_1
-                           > (int)((~has_treaty(faction_id, owner, 1)) | 2)
+                           > (has_treaty(faction_id, owner, 1) ? 2 : 3)
                              * PlayersData[owner].mil_strength_1 / 2)
                     && (has_treaty(faction_id, wt, 0x10))
                     && (has_treaty(owner, wt, 0x10))) {
