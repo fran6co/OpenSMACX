@@ -194,6 +194,9 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     // numbered at their own first mentions (L1793, L1970), after stolen_data_total.
     int mind_control_total;
     int best_weapon;
+    // Own variable, not an l_68 web: the image's L2344 test reads it from
+    // [ebp-0x68] (0x4FD5D9), the home this symbol gets, not the merged l_68's.
+    int faction_veh_count;
     int l_9c_L870;  // the image's [ebp-0x9c]: retool flag, base x, then the best project ETA; the else arm's ETA store feeds the next pass's compare (one web through the loop back edge)
     int l_98;
     int l_94;
@@ -722,14 +725,14 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     }
 
     // The faction's vehicles per plan/triad: everywhere, homed here, in this region.
-    l_68 = 0;
+    faction_veh_count = 0;
     l_e4 = 0;
     l_e8 = 0;
     for (l_4c = 0; l_4c < GameDataStateStorage.fields_.vehicle_current_count_; l_4c++) {
         if (Vehs[l_4c].faction_id != l_8) {
             continue;
         }
-        l_68++;
+        faction_veh_count++;
         // The plan first, then the triad (Mac 0x1F7EC8 `lbz r22,0x2a` before the
         // chassis triad; image 0x4F9553 loads the plan into ebx first).
         int plan = VehPrototypes[Vehs[l_4c].proto_id].plan;
@@ -2341,7 +2344,7 @@ L_4fcf70:
             w /= 2;
         }
     }
-    if (l_68 >= 0x100) {
+    if (faction_veh_count >= 0x100) {
         w *= 2;
     }
     if (l_30 && Weapon[VehPrototypes[l_14].weapon_id].offense_rating && l_2c != 2) {
