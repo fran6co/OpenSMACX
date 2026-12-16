@@ -1381,8 +1381,8 @@ L_597538:
                                     && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction))
                                     && (NetDaemonNet.action_mode_ & 1)
                                     && Vehs[veh_id].order == ORDER_MOVE_TO
-                                    && (Vehs[veh_id].waypoint_x[0] != dest_x
-                                        || Vehs[veh_id].waypoint_y[0] != dest_y)
+                                    && (dest_x != Vehs[veh_id].waypoint_x[0]
+                                        || dest_y != Vehs[veh_id].waypoint_y[0])
                                     && get_triad(veh_id) != TRIAD_AIR
                                     && !(Vehs[veh_id].state & 0x4200)
                                     && goody_at(dest_x, dest_y)
