@@ -442,10 +442,10 @@ void __cdecl enemy_strategy(int faction_id) {
 
     int self_bit = 1 << faction_id;
     if (!(self_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
-        for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
-            if (Bases[base_id].faction_id_current == faction_id
-                && Bases[base_id].queue_production_id[0] == -69) {
-                base_reset(base_id, 0);
+        for (i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) {
+            if (Bases[i].faction_id_current == faction_id
+                && Bases[i].queue_production_id[0] == -69) {
+                base_reset(i, 0);
             }
         }
     }
