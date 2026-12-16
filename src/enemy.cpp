@@ -1280,10 +1280,8 @@ void __cdecl enemy_strategy(int faction_id) {
                     Vehs[veh_id].state |= 0x10000000;
                 }
             }
-            uint8_t triad = Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad;
-            if (triad != TRIAD_AIR) {
-                BOOL ocean = is_ocean(map_x, y);
-                if (ocean != (triad == TRIAD_SEA)) {
+            if (get_triad(veh_id) != TRIAD_AIR) {
+                if (is_ocean(map_x, y) != (get_triad(veh_id) == TRIAD_SEA)) {
                     if (base_who(map_x, y) < 0) {
                         continue;
                     }
@@ -1291,7 +1289,7 @@ void __cdecl enemy_strategy(int faction_id) {
                     for (int dir = 0; dir < 8; dir++) {
                         int nx = wrap_map_x(VehMoveDeltaX[dir] + map_x);
                         int ny = VehMoveDeltaY[dir] + y;
-                        if (on_map(nx, ny) && is_ocean(map_x, y) == (triad == TRIAD_SEA)) {
+                        if (on_map(nx, ny) && is_ocean(map_x, y) == (get_triad(veh_id) == TRIAD_SEA)) {
                             map_x = nx;
                             y = ny;
                             region = region_at(map_x, y);
