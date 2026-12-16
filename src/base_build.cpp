@@ -1850,16 +1850,18 @@ L_4fbd3d:
             military_ratio = PlayersData[target].mil_strength_1
                 / range(PlayersData[l_8].mil_strength_1, PlayersData[l_8].current_num_bases + 1, 999999);
         }
-        int target_difficulty;
+        // The target's difficulty reuses l_bc (image [ebp-0xbc]: the Centauri Preserve count at
+        // 0x4F8484/0x4F918A, then 5 at 0x4FC290); that count is never read (the Mac drops its
+        // increment after the has_fac test at 0x1F79FC).
         if (GameDataStateStorage.fields_.game_rules_ & 0x40) {
-            target_difficulty = 5;
+            l_bc = 5;
         } else {
-            target_difficulty = PlayersData[target].diff_level;
+            l_bc = PlayersData[target].diff_level;
         }
         k = (GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c) ? 4 : 2;
         w = range(PlayersData[l_8].tech_ranking / k - PlayersData[target].tech_ranking / k
                       + PlayersData[target].soc_effect_pending.values_[SocialEffect::PROBE]
-                      - target_difficulty - military_ratio - l_b8 - stand_down_threshold
+                      - l_bc - military_ratio - l_b8 - stand_down_threshold
                       + a_4bc[fac_id + l_2c * 3] + bit_count(has_treaty(l_8, target, 7)) + 13,
                   1, 16)
             * w * 3 / (l_58 - l_60 + 3);
