@@ -665,11 +665,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
         l_5c = stack_check(veh, 11, 0x10000000, 0x10000000, l_8);
         int def;
         int t = stack_check(veh, 2, 2, l_8, -1);
-        if (t >= 0 && l_c8 >= 0) {
-            def = t > l_c8 ? l_c8 : t;
-        } else {
-            def = 0;
-        }
+        def = (t < 0 || l_c8 < 0) ? 0 : (t > l_c8 ? l_c8 : t);
         if (def && l_5c) {
             def++;
         }
