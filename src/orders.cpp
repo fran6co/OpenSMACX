@@ -1402,9 +1402,9 @@ L_597538:
                                         && triad == TRIAD_LAND
                                         && (veh_moves(veh_id) < Rules.move_rate_roads
                                             || ((map_loc(dest_x, dest_y)->bit & BIT_FUNGUS)
-                                                && (map_loc(dest_x, dest_y)->climate & ~0x1F) >= 0x40
+                                                && alt_at(dest_x, dest_y) >= ALT_OCEAN_SHELF
                                                 && (Vehs[veh_id].proto_id >= 64
-                                                    || get_offense_rating(veh_id) >= 0)
+                                                    || Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating >= 0)
                                                 && VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_TERRAFORMING
                                                 && VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_ALIEN_ARTIFACT
                                                 && target_veh < 0))
