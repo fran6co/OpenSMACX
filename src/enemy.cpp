@@ -5657,10 +5657,10 @@ L_56e62d:
                 // region_at first: bits then keeps edx, and the region byte takes
                 // ecx (0x56F513-0x56F51C; step2 solve: block ecx for bits over b872-b880).
                 // The address sum still pairs the other way ([ecx+eax+K], image [eax+ecx+K]).
-                int here = region_at(tx, ty);
+                m = region_at(tx, ty);
                 uint32_t bits = bit_at(tx, ty);
-                if (PlayersData[faction_id].region_total_bases[here]
-                    && PlayersData[faction_id].region_base_plan[here] != 2
+                if (PlayersData[faction_id].region_total_bases[m]
+                    && PlayersData[faction_id].region_base_plan[m] != 2
                     && !triad && !(bits & 0x80000000)) {
                     continue;
                 }
@@ -5848,10 +5848,8 @@ L_56f8ad:
             if (site < (8 - BaseFindDist) * 2
                 && PlayersData[faction_id].region_total_bases[region]
                 && PlayersData[faction_id].current_num_bases >= 2) {
-                int threshold = region_plan != 8 ? 4 : 1;
-                if (PlayersData[faction_id].region_best_site[region] > threshold) {
-                    threshold = PlayersData[faction_id].region_best_site[region];
-                }
+                int threshold = max(PlayersData[faction_id].region_best_site[region],
+                                    region_plan != 8 ? 4 : 1);
                 if (site < threshold
                     && (plan != PLAN_COLONIZATION || Vehs[veh_id].order == ORDER_MOVE_TO
                         || Continents[region].open_terrain
