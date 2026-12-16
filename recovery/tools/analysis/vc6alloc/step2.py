@@ -1318,6 +1318,20 @@ class Step2(Predict):
                     refd = {pt for pt in order if any(o['kind'] == 1 and o['ck'] == 2 and o.get('cid') == wid
                                                       for st in sm.get(pt, ()) for o in st['src'] + st['dst'])}
                     ro = [pt for pt in order if pt in self._stm_own or pt in refd]
+            if os.environ.get('STEP2_RSLIVE', '1') == '1' and getattr(self, 'L', None) is not None:
+                # STEP2_RSLIVE (em): the piece builder's dataflow runs over the blocks the web is live in by the
+                # trace's weighting before this re-split (and the blocks that reference it, and edge blocks); a block
+                # outside contributes nothing (enemy_move pass 9, _veh_id#a9: live in b2037 but not b2038/2039, which
+                # lead to its b2640 uses; the model's run from the b2036 use crossed them and joined the main piece,
+                # the trace sends the b2036 and b2042 uses to memory). A narrower form of STEP2_RSOWN, which order_veh
+                # refutes (1204 -> 507 equal). No-edit replays from serve 0: order_veh 1204/1204, base_build first 156
+                # (equal 560 -> 566), enemy_strategy 589 (equal 599 -> 617), enemy_move 328 -> 476
+                x0_ = self.L.web(w, p - 1)
+                if x0_:
+                    sp_ = {b for b in x0_[1]['live'] if b is not None} | {b for b, t, kd in x0_[1]['refs']}
+                    refd_ = {pt for pt in ro if any(o['kind'] == 1 and o['ck'] == 2 and o.get('cid') == wid
+                                                    for st in sm.get(pt, ()) for o in st['src'] + st['dst'])}
+                    ro = [pt for pt in ro if num.get(pt) == 65535 or num.get(pt) in sp_ or pt in refd_]
             # the blocks a web's run can see: its rewritten references, the inserted markers and the traced marker
             # statements (`carries`); every other block is transparent (STEP2_COW, px r13)
             hot = (own_ | self._mkblocks(stm, tw)) if own_ is not None else None
