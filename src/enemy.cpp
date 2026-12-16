@@ -944,16 +944,16 @@ void __cdecl enemy_strategy(int faction_id) {
             + (PlayersData[faction_id].current_num_bases > 4);
         int settle = 0;
         if (region_bases) {
-            int full = (PlayersData[faction_id].region_best_site[region] < 2 && PlayersData[faction_id].region_total_bases[region]) ? 1 : 0;
+            settle = (PlayersData[faction_id].region_best_site[region] < 2 && PlayersData[faction_id].region_total_bases[region]) ? 1 : 0;
             int good_tiles = PlayersData[faction_id].region_good_tiles[region];
             int free_tiles = good_tiles - PlayersData[faction_id].region_good_tiles_in_radius[region];
-            full |= (PlayersData[faction_id].region_flags[region] & 8) | (region_bases >= 20) | (4 > free_tiles);
+            settle |= (PlayersData[faction_id].region_flags[region] & 8) | (region_bases >= 20) | (4 > free_tiles);
             // BUG(original): adds faction 0's count for the region.
             int grow = ((PlayersData[faction_id].ai_growth - PlayersData[faction_id].ai_wealth + pressure)
                             * region_bases * 2
                         > PlayersData[0].region_good_tiles[region] + good_tiles
                         && free_tiles / ((region_bases + 1) / 2) + PlayersData[faction_id].region_best_site[region] < pressure * 2) ? 1 : 0;
-            settle = full | grow;
+            settle |= grow;
         }
         if (hostile) {
             PlayersData[faction_id].region_flags[region] |= 4;
