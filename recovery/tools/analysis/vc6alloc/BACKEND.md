@@ -25752,3 +25752,22 @@ before a given parent in the visit, decide the reload order at a latch.
 - Controls: the replays reproduce our own registers (cd 24/24 in pass 1, mm 9/9 in pass 3), and the pick is an [A] read,
   so there is no model fix. reginverse's "no score term: the class order decided" line is correct; the useful question is
   "which piece holds the image's register in the image over this range", which its inversion and holder lines already ask.
+
+## 177 sg: edge-block reloads are in piece-id order; the order is an image observable of split history (sg r64, 2026-12-16) **[s2 statement snapshots (step2.py trace) of base_build (L68, lane 37), battle_fight (bf2es), order_veh (bf2ov) and enemy_move (em143); .opensmacx/work/sg/r64/edge2.py, edge3.py, ids.py]**
+
+- Rule: the reload tuples (op 0x163) of an edge block (a pseudo block, 65535) are in ascending piece id when the cut that
+  creates the block puts them there: 375 of 375 first appearances with two or more distinct reloads (base_build 93,
+  battle_fight 54, order_veh 52, enemy_move 176), none descending or other. A later cut that reloads another piece on an
+  existing edge block appends its reload: 251 appended, 6 mixed (all shared function-exit or constant records). Neither
+  the decision order nor the register predicts it. Our listing emits this IL order (base_build L2372 join: [_l_2c#4b8,
+  tmp2704#4a7] -> `mov esi,_l_2c` then `mov ecx,[ebp-0x24]`).
+- Ids (one cut read, not a general rule yet): a cut's new pieces take ids that earlier cuts freed; at base_build pass 62
+  they follow the batch's parents in descending parent id, the pool mostly ascending with exceptions (de, fe, 121):
+  const 6#53f -> 257, _l_30#534 -> 265, ..., _l_2c#50e -> 49a, de, 4b8, tmp2704#504 -> 4c4, 4cf, ...,
+  const 2#4f3 -> 4d4, 4d8 (49a..4d8 were freed by the pass-60 cut). A piece re-cut later in place keeps its slot.
+- Use: an image edge block whose reload order differs from ours means the image's ids at the creating cut differ (or one
+  reload came from an earlier cut): a probe of split history that the registers alone do not show.
+- Scope: edge blocks only. Reloads at the head of a real block are not covered (base_build b478 holds [const 0#4ae,
+  sym161c#302, ?BaseCurrent#24a], not ascending; b452 holds [#24a, #302]). A base_build probe (image vs ours, 112 paired
+  block-head load runs) finds two order swaps: the L2372 join (an edge block cut at pass 62) and the L988 loop head (b452,
+  pass 112).
