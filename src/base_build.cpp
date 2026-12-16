@@ -179,6 +179,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int score;  // one image home (rolesplit 2026-11-26; slot membership, r109d): the production score (was l_18) and the recycling-tanks group's need before range(.., 1, 4) (was need)
     int l_c0;
     int l_bc;
+    int preserve_count;  // Centauri Preserve count (never read; the Mac drops the increment at 0x1F79FC); shares l_bc's [ebp-0xbc] home
     int l_b8;
     int l_b4;
     int l_b0;
@@ -328,7 +329,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     l_134 = 0;
     l_11c = 0;
     l_e4 = 0;  // image [ebp-0xe4] (0x4F847E); the Temple count below is an l_e4 web
-    l_bc = 0;
+    preserve_count = 0;
     l_118 = 0;
     l_ac = 0;
     l_ec = 0;
@@ -639,7 +640,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
             l_ec++;
         }
         if (has_fac(FAC_CENTAURI_PRESERVE, base_id, 0)) {
-            l_bc++;
+            preserve_count++;
         }
         if (has_fac(FAC_TEMPLE_OF_PLANET, base_id, 0)) {
             l_e4++;  // BUG(original)?: this count is reset to 0 (L751) before any read; it is dead (0x4F91C8)
@@ -1854,9 +1855,9 @@ L_4fbd3d:
             military_ratio = PlayersData[target].mil_strength_1
                 / range(PlayersData[l_8].mil_strength_1, PlayersData[l_8].current_num_bases + 1, 999999);
         }
-        // The target's difficulty reuses l_bc (image [ebp-0xbc]: the Centauri Preserve count at
-        // 0x4F8484/0x4F918A, then 5 at 0x4FC290); that count is never read (the Mac drops its
-        // increment after the has_fac test at 0x1F79FC).
+        // The target's difficulty is l_bc (image [ebp-0xbc], 5 at 0x4FC290). The Centauri Preserve
+        // count (0x4F8484/0x4F918A) shares that home but is its own variable, preserve_count: as
+        // one l_bc the summed count walks it into the wrong home (slotpack need 21 -> 18 moves).
         if (GameDataStateStorage.fields_.game_rules_ & 0x40) {
             l_bc = 5;
         } else {
