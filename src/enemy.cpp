@@ -442,10 +442,10 @@ void __cdecl enemy_strategy(int faction_id) {
 
     int self_bit = 1 << faction_id;
     if (!(self_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
-        for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
-            if (Bases[base_id].faction_id_current == faction_id
-                && Bases[base_id].queue_production_id[0] == -69) {
-                base_reset(base_id, 0);
+        for (i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) {
+            if (Bases[i].faction_id_current == faction_id
+                && Bases[i].queue_production_id[0] == -69) {
+                base_reset(i, 0);
             }
         }
     }
@@ -777,23 +777,24 @@ void __cdecl enemy_strategy(int faction_id) {
 
     // Keep or give up the current attack target.
     int abandon_target = GameDataStateStorage.fields_.lock_masks_.human_mask_ & self_bit;
-    int target_region = -1;
+    // The target region and the subsequent launch-base scan share [ebp-0x30].
+    int search_id = -1;
     if (PlayersData[faction_id].x_target >= 0) {
         base_id = base_at(PlayersData[faction_id].x_target, PlayersData[faction_id].y_target);
-        target_region = region_at(PlayersData[faction_id].x_target, PlayersData[faction_id].y_target);
+        search_id = region_at(PlayersData[faction_id].x_target, PlayersData[faction_id].y_target);
         if (base_id >= 0 && Bases[base_id].faction_id_current == faction_id) {
             int top = stack_fix(veh_at(Bases[base_id].x, Bases[base_id].y));
             if (top >= 0) {
                 int count = stack_check(top, 0xB, 0x60000, 0x40000, -1);
-                int limit = range(PlayersData[faction_id].region_total_bases[target_region] * 2 / 3, 3, 8);
+                int limit = range(PlayersData[faction_id].region_total_bases[search_id] * 2 / 3, 3, 8);
                 if (count - bit_count(PlayersData[faction_id].target_assault_flags) >= limit) {
                     abandon_target = 1;
                 }
-                if (PlayersData[faction_id].region_base_plan[target_region] == 2
-                    || (PlayersData[faction_id].region_flags[target_region] & 0x4200)) {
+                if (PlayersData[faction_id].region_base_plan[search_id] == 2
+                    || (PlayersData[faction_id].region_flags[search_id] & 0x4200)) {
                     abandon_target = 1;
                 }
-                if (PlayersData[faction_id].region_base_plan[target_region] > 2
+                if (PlayersData[faction_id].region_base_plan[search_id] > 2
                     && stack_check(top, 2, 7, -1, -1)) {
                     if (count >= PlayersData[faction_id].naval_census_packed / 0x400000 * 2) {
                         abandon_target = 1;
@@ -805,10 +806,10 @@ void __cdecl enemy_strategy(int faction_id) {
                 }
             }
             if (!abandon_target) {
-                if (PlayersData[faction_id].region_base_plan[target_region] > 2) {
+                if (PlayersData[faction_id].region_base_plan[search_id] > 2) {
                     // 0x5628A8: plan 8 and the non-port case store the abandon flag
                     // separately; the port test falls through to the flag.
-                    if (PlayersData[faction_id].region_base_plan[target_region] == 8) {
+                    if (PlayersData[faction_id].region_base_plan[search_id] == 8) {
                         abandon_target = 1;
                     } else if (is_port(base_id, 0)) {
                         PlayersData[faction_id].flags |= 0x800;
@@ -992,17 +993,17 @@ void __cdecl enemy_strategy(int faction_id) {
             PlayersData[faction_id].region_base_plan[region] = 7;
             continue;
         }
-        if (!abandon_target && region == target_region && wars >= 2) {
-            for (index = 0; index < GameDataStateStorage.fields_.vehicle_current_count_; index++) {
-                if (Vehs[index].faction_id == faction_id && (Vehs[index].state & 0x40000)) {
-                    Vehs[index].state |= 0x20000;
+        if (!abandon_target && region == search_id && wars >= 2) {
+            for (i = 0; i < GameDataStateStorage.fields_.vehicle_current_count_; i++) {
+                if (Vehs[i].faction_id == faction_id && (Vehs[i].state & 0x40000)) {
+                    Vehs[i].state |= 0x20000;
                 }
             }
             PlayersData[faction_id].y_target = -1;
             PlayersData[faction_id].x_target = -1;
             PlayersData[faction_id].target_assault_flags = 0;
             PlayersData[faction_id].target_assault_units = 0;
-            target_region = -1;
+            search_id = -1;
         }
         if (PlayersData[faction_id].x_target < 0 && !abandon_target
             && !(self_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
@@ -1133,30 +1134,30 @@ void __cdecl enemy_strategy(int faction_id) {
             int coast_only = (enemy_score == 0x800);
             best_value = 9999;
             j = -1;
-            for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
-                if (Bases[base_id].faction_id_current != faction_id) {
+            for (search_id = 0; search_id < GameDataStateStorage.fields_.base_current_count_; search_id++) {
+                if (Bases[search_id].faction_id_current != faction_id) {
                     continue;
                 }
-                if (is_ocean(Bases[base_id].x, Bases[base_id].y)
-                    || region_at(Bases[base_id].x, Bases[base_id].y) != best_region) {
+                if (is_ocean(Bases[search_id].x, Bases[search_id].y)
+                    || region_at(Bases[search_id].x, Bases[search_id].y) != best_region) {
                     continue;
                 }
-                if (coast_only && !is_port(base_id, 0)) {
+                if (coast_only && !is_port(search_id, 0)) {
                     continue;
                 }
                 int target_id = PlayersData[faction_id].base_id_atk_target;
                 if (target_id >= 0
                     && (has_treaty(faction_id, Bases[target_id].faction_id_current, 0x810))
                     && region_at(Bases[target_id].x, Bases[target_id].y) == best_region) {
-                    BaseFindDist = vector_dist(Bases[base_id].x, Bases[base_id].y,
+                    BaseFindDist = vector_dist(Bases[search_id].x, Bases[search_id].y,
                                                Bases[target_id].x, Bases[target_id].y);
-                } else if (base_find(Bases[base_id].x, Bases[base_id].y, enemy, best_region, -1, -1) < 0) {
-                    base_find(Bases[base_id].x, Bases[base_id].y, enemy);
+                } else if (base_find(Bases[search_id].x, Bases[search_id].y, enemy, best_region, -1, -1) < 0) {
+                    base_find(Bases[search_id].x, Bases[search_id].y, enemy);
                     BaseFindDist *= 2;
                 }
                 if (BaseFindDist < best_value) {
                     best_value = BaseFindDist;
-                    j = base_id;
+                    j = search_id;
                 }
             }
             if (j >= 0) {
