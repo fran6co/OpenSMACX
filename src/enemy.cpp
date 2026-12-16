@@ -1153,13 +1153,18 @@ void __cdecl enemy_strategy(int faction_id) {
                 if (coast_only && !is_port(search_id, 0)) {
                     continue;
                 }
+                // Mac 0x1B218: the attack target is kept as a found id, tested apart.
+                int found_id = -1;
                 int target_id = PlayersData[faction_id].base_id_atk_target;
                 if (target_id >= 0
                     && (has_treaty(faction_id, Bases[target_id].faction_id_current, 0x810))
                     && region_at(Bases[target_id].x, Bases[target_id].y) == best_region) {
+                    found_id = target_id;
                     BaseFindDist = vector_dist(Bases[search_id].x, Bases[search_id].y,
                                                Bases[target_id].x, Bases[target_id].y);
-                } else if (base_find(Bases[search_id].x, Bases[search_id].y, enemy, best_region, -1, -1) < 0) {
+                }
+                if (found_id < 0
+                    && base_find(Bases[search_id].x, Bases[search_id].y, enemy, best_region, -1, -1) < 0) {
                     base_find(Bases[search_id].x, Bases[search_id].y, enemy);
                     BaseFindDist *= 2;
                 }

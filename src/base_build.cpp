@@ -847,7 +847,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     if (PlayersData[l_8].best_armor_value < 2) {
         l_88 += stack_check(l_4c, 2, 3, -1, -1);
     } else if (!l_88) {
-        l_88 = stack_check(l_4c, 2, 3, -1, -1) != 0;
+        l_88 += stack_check(l_4c, 2, 3, -1, -1) != 0;
     }
     stack_check(l_4c, 2, 7, l_8, -1);
     stack_check(l_4c, 2, 6, l_8, -1);
@@ -3110,7 +3110,7 @@ L_4fef0c:
         break;
 
     case FAC_PSI_GATE:
-        value = range((climactic_battle() ? 2 : 4) - l_154 - at_climax(l_8), 0, 4);
+        value = range((climactic_battle() ? 2 : 4) - at_climax(l_8) - l_154, 0, 4);
         break;
     }   // end of switch (fac_id)
     {
