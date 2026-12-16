@@ -537,6 +537,14 @@ class Step2(Predict):
         F = self.F; ia = F.lab2i.get(a); iw = F.lab2i.get(w)
         if ia is None or iw is None or ia == iw: return False
         S = self.S
+        if os.environ.get('STEP2_UNSEENNONE', '1') == '1' and S[min(ia, iw)]['reg'] is None:
+            # STEP2_UNSEENNONE (bf2): the earlier piece got no register: it stays undecided (a flagged first visit) and
+            # every later commit that interferes with it lists it, so a missing edge is evidence (order_veh serve 829,
+            # pass 69: ?IsMultiplayerNet@@3HA#1e6 and ?ConsoleControlTurnActive@@3HA#161, no register at pass 63,
+            # are listed first by the serve-855 / 857 commits; _dest_y#e1's ebx commit does not list them, Live had
+            # them interfere, starved them and cut a piece the trace never has; tmp1d04#35, no register at pass 16, is
+            # listed and starved by the pass-32 commit of _text#bd)
+            return False
         if iw > ia and F.born[iw] <= S[ia]['npass']: return False
         if ia > iw and F.born[ia] <= S[iw]['npass']: return False
         return True
@@ -580,7 +588,16 @@ class Step2(Predict):
                 self.xcls[lb] = X
             elif x['kind'] == 'bW':
                 w = cur(x['web'], x['t'])
-                if w is not None and w not in self.decided: self.xcls[w] = X
+                bwc = self.__dict__.setdefault('_bwcut', {})
+                if w is not None and w not in self.decided and self.xcls.get(w) == X and w != lb and \
+                        bwc.get(w, j) != j and os.environ.get('STEP2_BWMARK', '1') == '1':
+                    # STEP2_BWMARK (bf2): a web an earlier serve's byte path already cut to {esi, edi} cannot be cut
+                    # again: 0x1074cf61 puts it in a byte marker after the tuple instead, once (order_veh serve 607,
+                    # pass 56: const 1#214, cut at serve 606 (bW), meets sym3b#20a's byte path at two tuples of b660;
+                    # the trace makes one marker carrying it and ends the pass; the model went on, one pass behind)
+                    if not any(w in ws for ws in mk.values()): mk.setdefault(x['t'], []).append(w)
+                elif w is not None and w not in self.decided:
+                    self.xcls[w] = X; bwc.setdefault(w, j)
             elif x['kind'] == 'bC':
                 self.b2.add(x['t']); mk.setdefault(x['t'], [])
             elif x['kind'] == 'bM':
@@ -2636,7 +2653,11 @@ class Step2(Predict):
                 if lb in self._fwd: continue
                 ben = self.benefit(lb, p)
                 zfree = False
-                if ben == 0 and os.environ.get('STEP2_ZFREE', '1') == '1' and not lb.startswith('?') and not lb.startswith('const '):
+                # STEP2_ZGLOBAL (bf2): a global under STEP2_ZSINGLE's gate (one block, more than 2 references) is served
+                # like a local (order_veh serve 559, pass 48: ?OrderVehTutorialNoticeCounter@@3HA#7f, weight 0, b436,
+                # `++counter` at L397 = load, add, store, eax in the trace; the model gave it memory and left the trace)
+                zglob = os.environ.get('STEP2_ZGLOBAL', '1') == '1' and os.environ.get('STEP2_ZSINGLE', '1') == '1'
+                if ben == 0 and os.environ.get('STEP2_ZFREE', '1') == '1' and (zglob or not lb.startswith('?')) and not lb.startswith('const '):
                     # weight 0 with a free two-address definition (0x10714c90: reload, use, def 0, store, use) still gets
                     # a register for a local/temporary (traced: diplomacy_check tmp114e#159, _base_id#61, tmp1249#15,
                     # battle_fight _att_strength#72, _withdraw#39e; 0 of the 15 weight <= 0 serves with a store and
@@ -2652,6 +2673,8 @@ class Step2(Predict):
                         bs_ = {b for b, xs in tr0.items() if b != 65535 and any(x[2] not in (355, 356) for x in xs)}
                         nref = sum(1 for xs in tr0.values() for x in xs if x[2] not in (355, 356))
                         zfree = len(bs_) == 1 and nref > 2
+                    elif zfree and lb.startswith('?'):
+                        zfree = False   # STEP2_ZGLOBAL: a global needs the one-block gate
                 bym = self._bytepath(lb, p)
                 jd = F.lab2i.get(lb)
                 dfm = os.environ.get('STEP2_DEFERMODEL', '1') == '1'
