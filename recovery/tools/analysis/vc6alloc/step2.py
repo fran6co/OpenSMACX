@@ -2170,6 +2170,7 @@ class Step2(Predict):
     def force_cut(self, w, R, P, p):
         """a split delta: web w cut at the boundary of blocks R (a start marker on each block of R entered from outside, an end marker on each block of R left to outside) at the
         start of pass p; pieces inside R are memory when P is None. -> the pieces (or None when nothing is cut)"""
+        if os.environ.get('STEP2_PIECEPW', '0') == '1': return self.force_cut_pw(w, R, P, p)
         stm, succ, order, T0, num = self.stm_at(p)
         x = self.L.web(w, p - 1)
         if not x: return None
@@ -2192,6 +2193,31 @@ class Step2(Predict):
             pcs = self.cut2([], [], p, self._class(w), batch=[w])
         finally:
             self._force = {}
+        if not pcs: return None
+        self._recount([w], pcs, p)
+        self._mk_pseudo(pcs, p - 1)
+        for pc in pcs:
+            self._new_piece(pc, p)
+            if P is None and pc['R'] <= R:
+                self._ben_new[pc['label']] = min(0, self._ben_new.get(pc['label'], 0))
+            self.events.append((p, 'split', w, pc['label'], sorted(pc['R']), self.P.get((p, pc['label'])), self._ben_new.get(pc['label'])))
+        return pcs
+
+    def force_cut_pw(self, w, R, P, p):
+        """STEP2_PIECEPW (sg r64; solve --piece-perweb): a marker-granular split delta. Web w is cut at the start of
+        pass p as a starved web of a re-split with fewer than 3 starved webs: the per-web placer's markers (pm1 before
+        a use with no register left, pm3 before a call that leaves none, pm2/pm4/pm5 at block ends), so a piece can
+        end inside a block at a call (base_build tmp2704#504: the image's ecx piece is the first use of b1459, before
+        its armor call). R only selects the piece target (piece_of); the cut itself is the placer's. Pieces inside R
+        are memory when P is None. -> the pieces (or None when nothing is cut)"""
+        x = self.L.web(w, p - 1)
+        if not x: return None
+        if not ({b for b, t, kd in x[1]['refs']} & R): return None
+        saved = self._force; self._force = {}
+        try:
+            pcs = self.cut2([w], [], p, self._class(w), batch=[w])
+        finally:
+            self._force = saved
         if not pcs: return None
         self._recount([w], pcs, p)
         self._mk_pseudo(pcs, p - 1)
@@ -3377,6 +3403,7 @@ def cmd_solve(a):
             # every state carries, cut in the window's first pass) that the image serves to REG
             lo_ = rp.win[0] if rp.win else None
             if lo_ is None: sys.exit('step2 solve: --piece needs --passes (the pass the web is cut in)')
+            if a.piece_perweb: os.environ['STEP2_PIECEPW'] = '1'
             rp.pieces = piece_targets(a.piece, None if a.piece_natural else lo_)
             N_ = len(F.S)
             for k, (lb, R, r, P) in enumerate(rp.pieces):
@@ -3766,6 +3793,7 @@ def main():
     v.add_argument('--lines', help='targets with a source line in A-B (absolute unit lines); the pass window around them')
     v.add_argument('--force-target', action='store_true', help='keep explicit targets the no-edit replay gets wrong')
     v.add_argument('--piece', action='append', default=[], help='piece target LABEL:BLOCKS:REG|mem (bf2 r105): cut web LABEL at blocks BLOCKS (LO-HI or a +-list) in the --passes window\'s first pass and want the piece there in REG; repeatable')
+    v.add_argument('--piece-perweb', action='store_true', help='--piece cut by the per-web placer (as a starved web of a re-split with fewer than 3 starved webs) instead of at the block boundary of BLOCKS: marker-granular pieces (STEP2_PIECEPW=1)')
     v.add_argument('--piece-natural', action='store_true', help='--piece without the forced cut: the target is met by a piece the stepping itself cuts from the web over the blocks (prio/drop deltas only)')
     v.add_argument('--target', action='append', default=[], help='explicit target INDEX:REG|mem (INDEX: position in the trace\'s served list; mem keeps the piece out of registers); repeatable or comma list')
     v.add_argument('--sweep', type=int, default=0, help='one solve per window of the wrong targets, windows at most N passes wide (cut at gaps); --budget each')
