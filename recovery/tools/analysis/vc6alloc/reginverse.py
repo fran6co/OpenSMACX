@@ -935,7 +935,8 @@ def cross_shape(res, cands_at, asm, sym, lines, W, served, row, min_votes):
             for lab, (p, ps) in webs:
                 need = sp['c'].prio - p
                 print('    web %-18s weight pass %d priority %d -> needs %+d (or %s %+d; equal priority goes by the tie key)' % (lab, ps, p, need + 1, pa, -(need + 1)))
-            pairs.append(dict(piece=pa, reg=r, sym=sb, prio=sp['c'].prio, webs=[(lab, p) for lab, (p, ps) in webs]))
+            pairs.append(dict(piece=pa, reg=r, sym=sb, prio=sp['c'].prio, webs=[(lab, p) for lab, (p, ps) in webs],
+                              rows_piece=len(wa), rows_sym=len(wb)))  # (A) rows of the piece, (B) rows of the symbol
     return pairs
 
 
