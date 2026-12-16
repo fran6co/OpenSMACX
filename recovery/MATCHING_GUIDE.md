@@ -1782,6 +1782,32 @@ Losers: memory home, cached pieces, write-back
    faithful source has been found. Before a threading explanation, check
    the jump targets of both arms on both sides. Then probe liveness: one
    extra read of the tested local after the region, as a diagnostic only.
+8d. **A goto in image-layout form where the Mac falls through or branches
+   to a common test adds a flow edge, and the edge moves the re-split's
+   region partition** (traced: order_veh 0x005947C0, bf2 2026-12-16,
+   ea8102502). VC6 threads an always-taken test, so the image jumps straight
+   to the far target either way. Writing that jump as a source `goto` is not
+   code-identical before threading, though. The extra edge reaches the
+   register allocator, changes which region a block joins (BACKEND 7116:
+   the first predecessor's region), and every starved web is cut at the new
+   region boundary. order_veh: the mind-worm arm's veh_init failure had
+   `goto L_596052;`. The Mac branches to the `target_veh < 0` test instead
+   (0x16836C `blt 0x168444`), and the image's `jmp 0x596052` at 0x59572F is
+   that test threaded. With the goto, the pass-12 re-split cut faction's
+   parent web at L927-L938 into `_faction#25d` (L957-L1225, priority 274,
+   ebx). The Vehs[target_veh] row then spilled to spotted's home and moved
+   to edi, the L1162 roll temporary spilled, and the frame grew by 4. Without
+   the goto the frame is back at 0x5414, the roll is in edi as in the image
+   (`idiv edi`), and fe drops from 1984 to 1676, with the site's jump still
+   reproduced by threading. Method: run `reginverse.py --resplit NAME` on the
+   web that holds the wrong register. Read the re-split's region partition
+   and the cut markers of the parent web, and map the blocks to lines
+   (tracecorpus `blocks` refs). Then compare every goto and label at those
+   boundaries with the Mac's branch targets. A Mac branch to a test, or a
+   flag the Mac sets before `break` and tests after the loop (order_veh's
+   carrier loop, Mac r15 at 0x1672A4/0x167310), is the source form. Check
+   that the image's jump is still reproduced at the site (our jump target
+   aligns with the image's) and measure with rungs.
 10. **Not candidates** (high): address-taken locals (`addr`), globals and
     members across calls (`global`, `this_field`), a value consumed once from
     eax (`def_use`), a constant initialiser that propagates (`const`). An

@@ -608,18 +608,24 @@ L_5949b3:
             if (get_proto_triad(Vehs[veh_id].proto_id) == TRIAD_AIR
                     && Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range != 0
                     && (NetDaemonNet.action_mode_ & 1) != 0
-                    && faction == ConsoleGlobal.faction_id_
-                    && base_who(dest_x, dest_y) < 0
-                    && (bit_at(dest_x, dest_y) & BIT_AIRBASE) == 0) {
-                for (v = veh_top(veh_id); v >= 0; v = veh_down(v)) {
-                    // Tests the mover, not the stack member (bug kept).
-                    if (has_abil(Vehs[veh_id].proto_id, ABL_CARRIER))
-                        goto L_596573;
-                    if (VehPrototypes[Vehs[v].proto_id].plan == PLAN_SUPPLY_CONVOY
-                            && get_triad(v) == TRIAD_AIR)
-                        goto L_596573;
+                    && faction == ConsoleGlobal.faction_id_) {
+                int clear = base_who(dest_x, dest_y) < 0
+                    && (bit_at(dest_x, dest_y) & BIT_AIRBASE) == 0;
+                if (clear) {
+                    for (v = veh_top(veh_id); v >= 0; v = veh_down(v)) {
+                        // Tests the mover, not the stack member (bug kept).
+                        if (has_abil(Vehs[veh_id].proto_id, ABL_CARRIER)) {
+                            clear = 0;
+                            break;
+                        }
+                        if (VehPrototypes[Vehs[v].proto_id].plan == PLAN_SUPPLY_CONVOY
+                                && get_triad(v) == TRIAD_AIR) {
+                            clear = 0;
+                            break;
+                        }
+                    }
                 }
-                if (veh_moves(veh_id)
+                if (clear && veh_moves(veh_id)
                         && (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range == 1
                             || Vehs[veh_id].terraforming_turns != 0)) {
                     action_home(veh_id, 0);
@@ -632,7 +638,6 @@ L_5949b3:
                     }
                 }
             }
-    L_596573:
             selector = 1;
             if ((NetDaemonNet.action_mode_ & 2) == 0)
                 goto done;
@@ -1038,17 +1043,16 @@ L_595734:
                     parse_says(0, get_adjective(owner), -1, -1);
                     parse_veh_name(1, target_veh);
                     parse_says(2, get_title(faction), -1, -1);
-                    if (!is_human(faction))
-                        goto L_596fbc;
                     int picked;
-                    if (Players[owner].rule_flags & RFLAG_ALIEN)
+                    if (!is_human(faction))
+                        picked = 1;
+                    else if (Players[owner].rule_flags & RFLAG_ALIEN)
                         picked = popp(ScriptPopupFile, "ENEMYPROBE", 0, "al_cap_sm.pcx", NULL);
                     else
                         picked = popp(ScriptPopupFile, "ENEMYPROBE", 0, "capture_sm.pcx", NULL);
                     if (!picked)
                         goto done;
                     if (picked == 1) {
-            L_596fbc:
                         if (faction == ConsoleGlobal.faction_id_ || owner == ConsoleGlobal.faction_id_) {
                             ConsoleGlobal.focus(src_x, src_y, faction);
                             stack_veh(veh_id, 1);
