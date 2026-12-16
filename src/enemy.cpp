@@ -308,6 +308,10 @@ void __cdecl enemy_strategy(int faction_id) {
     // One region variable for the unit census, the region pass and the unit assignment pass
     // (image [ebp-0x10]; sv2 r81).
     int region;
+    // The three searches reuse the cost and winner slots ([ebp-0x20] and [ebp-0x18]).
+    // Plan 9 can reuse the ocean flag for its base search. Only plans <= 7
+    // read the flag afterwards, so they still see the original ocean test.
+    int best_cost, ocean_or_best_id;
     int y, base_id, veh_id;
     int vehicle_x, proto_id;
     int colony_count = 0;
@@ -493,7 +497,7 @@ void __cdecl enemy_strategy(int faction_id) {
         vehicle_x = Vehs[veh_id].x;
         y = Vehs[veh_id].y;
         region = region_at(vehicle_x, y);
-        BOOL ocean = is_ocean(vehicle_x, y);
+        ocean_or_best_id = is_ocean(vehicle_x, y);
         proto_id = Vehs[veh_id].proto_id;
         int plan = VehPrototypes[proto_id].plan;
         int triad = Chassis[VehPrototypes[proto_id].chassis_id].triad;
@@ -575,10 +579,10 @@ void __cdecl enemy_strategy(int faction_id) {
         }
         Vehs[veh_id].state &= 0xCFFFFFDB;
         if (!(self_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)
-            && Vehs[veh_id].order == 1 && (triad || !ocean)) {
+            && Vehs[veh_id].order == 1 && (triad || !ocean_or_best_id)) {
             Vehs[veh_id].order = 0;
         }
-        if (ocean && !triad && base_who(vehicle_x, y) < 0) {
+        if (ocean_or_best_id && !triad && base_who(vehicle_x, y) < 0) {
             if (stack_check(veh_id, 2, 7, -1, -1)) {
                 if (Vehs[veh_id].order != 1) {
                     sleep(veh_id);
@@ -590,7 +594,7 @@ void __cdecl enemy_strategy(int faction_id) {
                 continue;
             }
         }
-        if (!ocean && triad == TRIAD_SEA && base_who(vehicle_x, y) < 0) {
+        if (!ocean_or_best_id && triad == TRIAD_SEA && base_who(vehicle_x, y) < 0) {
             if (!(Vehs[veh_id].flags & 0x20)) {
                 veh_kill(veh_id);
             }
@@ -626,8 +630,8 @@ void __cdecl enemy_strategy(int faction_id) {
                 uint32_t state = Bases[home_id].state;
                 if ((mask & state)
                     && !(self_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
-                    int nearest_distance = 9999;
-                    int best_id = -1;
+                    best_cost = 9999;
+                    ocean_or_best_id = -1;
                     for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_;
                          base_id++) {
                         // The fields are read through the loop's base pointer, biased at y
@@ -640,15 +644,15 @@ void __cdecl enemy_strategy(int faction_id) {
                             && Bases[base_id].surplus[RSC_MINERALS] < 2) {
                             int dist = vector_dist(Vehs[veh_id].x, Vehs[veh_id].y,
                                                    Bases[base_id].x, Bases[base_id].y);
-                            if (dist < nearest_distance) {
-                                nearest_distance = dist;
-                                best_id = base_id;
+                            if (dist < best_cost) {
+                                best_cost = dist;
+                                ocean_or_best_id = base_id;
                             }
                         }
                     }
-                    if (best_id >= 0) {
-                        Bases[best_id].state |= mask;
-                        Vehs[veh_id].home_base_id = (int16_t)best_id;
+                    if (ocean_or_best_id >= 0) {
+                        Bases[ocean_or_best_id].state |= mask;
+                        Vehs[veh_id].home_base_id = (int16_t)ocean_or_best_id;
                     }
                 } else {
                     Bases[home_id].state = state | mask;
@@ -670,7 +674,7 @@ void __cdecl enemy_strategy(int faction_id) {
         }
         if (plan <= 7) {
             PlayersData[faction_id].total_mil_veh++;
-            if (region >= 0 && !triad && !ocean) {
+            if (region >= 0 && !triad && !ocean_or_best_id) {
                 PlayersData[faction_id].region_total_combat_vehs[region]++;
             }
         }
@@ -1118,8 +1122,8 @@ void __cdecl enemy_strategy(int faction_id) {
         }
         if (enemy > 0) {
             int coast_only = (enemy_score == 0x800);
-            int best_dist = 9999;
-            int target_base = -1;
+            best_cost = 9999;
+            ocean_or_best_id = -1;
             for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
                 if (Bases[base_id].faction_id_current != faction_id) {
                     continue;
@@ -1141,14 +1145,14 @@ void __cdecl enemy_strategy(int faction_id) {
                     base_find(Bases[base_id].x, Bases[base_id].y, enemy);
                     BaseFindDist *= 2;
                 }
-                if (BaseFindDist < best_dist) {
-                    best_dist = BaseFindDist;
-                    target_base = base_id;
+                if (BaseFindDist < best_cost) {
+                    best_cost = BaseFindDist;
+                    ocean_or_best_id = base_id;
                 }
             }
-            if (target_base >= 0) {
-                PlayersData[faction_id].x_target = Bases[target_base].x;
-                PlayersData[faction_id].y_target = Bases[target_base].y;
+            if (ocean_or_best_id >= 0) {
+                PlayersData[faction_id].x_target = Bases[ocean_or_best_id].x;
+                PlayersData[faction_id].y_target = Bases[ocean_or_best_id].y;
                 if (coast_only) {
                     PlayersData[faction_id].flags |= 0x800;
                 } else {
@@ -1323,8 +1327,8 @@ void __cdecl enemy_strategy(int faction_id) {
             if (plan == 9 && (Vehs[veh_id].flags & 0x800)) {
                 continue;
             }
-            int best_goal_cost = 99999;
-            int best_goal = -1;
+            best_cost = 99999;
+            ocean_or_best_id = -1;
             // No `Goal &` reference: the image forms the row as an offset without the
             // table base (0x564051 `lea ebx, [ecx + edx]`, spilled to [ebp-0x5C]) and
             // reads every field as `[ebx + goals.field]`, the spelled-out index.
@@ -1493,24 +1497,24 @@ void __cdecl enemy_strategy(int faction_id) {
                     }
                     cost /= 2;
                 }
-                if (cost / remaining_priority < best_goal_cost) {
-                    best_goal_cost = cost / remaining_priority;
-                    best_goal = goal_id;
+                if (cost / remaining_priority < best_cost) {
+                    best_cost = cost / remaining_priority;
+                    ocean_or_best_id = goal_id;
                 }
             }
-            if (best_goal < 0) {
+            if (ocean_or_best_id < 0) {
                 continue;
             }
             if (Vehs[veh_id].move_to_ai_type < '3' || Vehs[veh_id].move_to_ai_type > '5') {
-                assigned[best_goal]++;
+                assigned[ocean_or_best_id]++;
             }
-            int goal_x = PlayersData[faction_id].goals[best_goal].x;
-            int goal_y = PlayersData[faction_id].goals[best_goal].y;
+            int goal_x = PlayersData[faction_id].goals[ocean_or_best_id].x;
+            int goal_y = PlayersData[faction_id].goals[ocean_or_best_id].y;
             go_to(veh_id, '1', goal_x, goal_y);
-            if (PlayersData[faction_id].goals[best_goal].type == AI_GOAL_SCOUT) {
+            if (PlayersData[faction_id].goals[ocean_or_best_id].type == AI_GOAL_SCOUT) {
                 Vehs[veh_id].state |= 0x40000000;
             }
-            if (PlayersData[faction_id].goals[best_goal].type == AI_GOAL_DEFEND) {
+            if (PlayersData[faction_id].goals[ocean_or_best_id].type == AI_GOAL_DEFEND) {
                 int goal_base = base_at(goal_x, goal_y);
                 if (goal_base >= 0 && Bases[goal_base].faction_id_current == faction_id) {
                     Bases[goal_base].state |= 0x8000000;
