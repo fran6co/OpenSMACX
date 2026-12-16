@@ -1066,9 +1066,9 @@ void __cdecl enemy_strategy(int faction_id) {
                             continue;
                         }
                         goal_priority += 2;
-                        for (int k = 0; k < 8; k++) {
-                            j = xrange(ex + VehMoveDeltaX[k]);
-                            int ty = ey + VehMoveDeltaY[k];
+                        for (i = 0; i < 8; i++) {
+                            j = xrange(ex + VehMoveDeltaX[i]);
+                            int ty = ey + VehMoveDeltaY[i];
                             if (!on_map(j, ty) || is_ocean(j, ty)) {
                                 continue;
                             }
@@ -1289,9 +1289,9 @@ void __cdecl enemy_strategy(int faction_id) {
                         continue;
                     }
                     // BUG(original): compares this tile's own altitude, never a neighbour's.
-                    for (int dir = 0; dir < 8; dir++) {
-                        int nx = wrap_map_x(VehMoveDeltaX[dir] + map_x);
-                        int ny = VehMoveDeltaY[dir] + y;
+                    for (i = 0; i < 8; i++) {
+                        int nx = wrap_map_x(VehMoveDeltaX[i] + map_x);
+                        int ny = VehMoveDeltaY[i] + y;
                         if (on_map(nx, ny) && is_ocean(map_x, y) == (get_triad(veh_id) == TRIAD_SEA)) {
                             map_x = nx;
                             y = ny;
