@@ -1057,10 +1057,15 @@ void __cdecl enemy_strategy(int faction_id) {
                         continue;
                     }
                     // The Mac calls expand out of line once per cell, before the index
-                    // loop (0x80368/0x80374), and the k loop reads the results (r14/r13):
-                    // the source holds them in two cell-level locals.
-                    int ex = expand(map_x);
-                    int ey = expand(abstract_y);
+                    // loop (0x80368/0x80374), and the k loop reads the results (r14/r13),
+                    // so the source holds them. The holders are existing variables, not
+                    // fresh locals: a fresh pair opens a locals chunk before
+                    // VehMoveDeltaX and numbers MapLongitude above ty, losing the image's
+                    // `imul reg,[MapLongitude]` form at the three ty products
+                    // here and later. Which existing variables is not observable
+                    // (i/value and value/i compile identically); i and value are scratch here.
+                    i = expand(map_x);
+                    value = expand(abstract_y);
                     goal_priority = 0;
                     int found = -1;
                     for (index = 0; index < 8; index++) {
@@ -1079,8 +1084,8 @@ void __cdecl enemy_strategy(int faction_id) {
                             // xrange, as the Mac calls at all three enemy_strategy wraps
                             // (xrange__Fi at 0x803f8, 0x80440, 0x80e98); same bytes as
                             // wrap_map_x here, one tree-temp record chunk fewer.
-                            j = xrange(ex + VehMoveDeltaX[k]);
-                            int ty = ey + VehMoveDeltaY[k];
+                            j = xrange(i + VehMoveDeltaX[k]);
+                            int ty = value + VehMoveDeltaY[k];
                             if (!on_map(j, ty) || is_ocean(j, ty)) {
                                 continue;
                             }
