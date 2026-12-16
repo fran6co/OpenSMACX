@@ -926,11 +926,11 @@ void __cdecl enemy_strategy(int faction_id) {
                 }
                 if (((1 << other_faction) & GameDataStateStorage.fields_.lock_masks_.human_mask_)
                     && (reach || path)) {
-                    for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_;
-                         base_id++) {
-                        if (Bases[base_id].faction_id_current == other_faction
-                            && Bases[base_id].faction_id_former == faction_id
-                            && region_at(Bases[base_id].x, Bases[base_id].y) == region) {
+                    for (i = 0; i < GameDataStateStorage.fields_.base_current_count_;
+                         i++) {
+                        if (Bases[i].faction_id_current == other_faction
+                            && Bases[i].faction_id_former == faction_id
+                            && region_at(Bases[i].x, Bases[i].y) == region) {
                             PlayersData[faction_id].region_flags[region] |= 0x400;
                             break;
                         }
