@@ -13445,6 +13445,14 @@ filters (layout, not order), measured on the tree pass:
 
 ### 4.0zp Control-flow shape from the Mac twin (r74a, 2026-11-27)
 
+**Caveat: Mac-only network code (nm4, 2026-12-16).** The Mac build has multiplayer blocks the PC
+build lacks. enemy_move's probe team, for example, re-tests `remote_own` before `kill`
+(`veh_skip; synch_veh; await_synch; unlock_veh; return 1;`, Mac 0x266B8). The PC image goes
+straight from the order test to `kill` (0x56E4DF). A Mac call-count gap in `remote_own`/NetDaemon
+code (veh_skip, synch_veh, await_synch, unlock_veh, action_destroy) is not PC evidence; check the
+image before writing it. Counts of map and treaty helpers (is_ocean, has_treaty masks, xrange)
+were PC-faithful.
+
 CodeWarrior does not cross-jump identical tails, so the Mac twin keeps one
 copy of a call, store or return per source site where the image shows VC6's
 merged copy. Merged copies still counted for the allocator (2.7: tail merging

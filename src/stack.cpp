@@ -60,19 +60,18 @@ climate_set() sets at 00591A80 (WorldWin::on_redraw consumes that bit).
 */
 
 void __cdecl spot_tile(int x, int y, int faction_id) {
-    // on_map() is a real call: where spot_all expands this body it keeps
-    // on_map out of line (0x5B6D2C, 0x5B7200, 0x5B750A, ...).
     if (!on_map(x, y)) {
         return;
     }
     Map *tile = map_loc(x, y);
-    if (faction_id == ConsoleGlobal.faction_id_ && !(tile->visibility & (1 << faction_id))
-        && !(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
-        && !(PlayersData[faction_id].flags & PFLAG_MAP_REVEALED)) {
-        tile->visible[0] |= 0x400000; // TODO: identify value
+    if (faction_id == ConsoleGlobal.faction_id_)
+    if (!(tile->visibility & (1 << faction_id)))
+    if (!(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW))
+    if (!(PlayersData[faction_id].flags & PFLAG_MAP_REVEALED)) {
+        tile->visible[0] = tile->visible[0] | 0x400000;
         WorldClimateWorldWin.redraw_flags_ |= 1;
     }
-    tile->visibility |= (uint8_t)(1 << faction_id);
+    tile->visibility = tile->visibility | (uint8_t)(1 << faction_id);
     synch_bit(x, y, faction_id);
 }
 

@@ -4537,256 +4537,253 @@ int __cdecl enemy_move(int veh_id) {
         return 0;
     }
     if (Vehs[veh_id].order_auto_type == 4 || Vehs[veh_id].order_auto_type == 5) {
-        goto L_56c6d3;
-    }
-    if (Vehs[veh_id].order_auto_type == 1 || Vehs[veh_id].order_auto_type == 2) {
-        goto L_56c2f0;
-    }
-    if (Vehs[veh_id].order_auto_type != 6
-        && !(has_abil(Vehs[veh_id].proto_id, 0x2000) && !Vehs[veh_id].order_auto_type
-             && (GameDataStateStorage.fields_.game_more_preferences_ & 8))) {
-        if (Vehs[veh_id].order_auto_type != 7) {
-            goto L_56c9e1;
+L_56c6d3:
+        // Automatic farm/mine terraformer (order_auto_type 4 or 5).
+        if (alt_at(x, y) < ALT_OCEAN_SHELF) {
+            goto L_56c9bf;
         }
-        if (good_sensor(faction_id, x, y)) {
-            Vehs[veh_id].order = ORDER_SENSOR_ARRAY;
-            goto L_578f46;
-        } else {
-            tx = x;
-            ty = y;
-            if (Paths.sensors(faction_id, &tx, &ty)) {
-                goto L_56c2d1;
-            }
-            if (tx == x && ty == y) {
-                Vehs[veh_id].order = ORDER_SENSOR_ARRAY;
+        if (map_loc(x, y)->bit & BIT_MONOLITH) {
+            goto L_56c9bf;
+        }
+        if (base_who(x, y) >= 0) {
+            goto L_56c9bf;
+        }
+        if ((map_loc(x, y)->bit & BIT_FUNGUS) && alt_at(x, y) >= ALT_OCEAN_SHELF) {
+            if (has_tech(Terraforming[TERRA_REMOVE_FUNGUS].prerequisite_tech[at_sea], faction_id)) {
+                Vehs[veh_id].order = ORDER_REMOVE_FUNGUS;
                 goto L_578f46;
             }
-            go_to(veh_id, 0x73, tx, ty);
+        } else if (!at_sea && !(map_loc(x, y)->bit & BIT_FARM)
+                   && rocky_at(x, y) < 2
+                   && (climate_at(x, y) < 2 || sunny(temp_at(x, y), alt) > 1)
+                   && has_tech(Terraforming[TERRA_FARM].prerequisite_tech[0], faction_id)) {
+            Vehs[veh_id].order = ORDER_FARM;
+            goto L_578f46;
+        }
+        if (!(map_loc(x, y)->bit & BIT_FUNGUS)
+            || alt_at(x, y) < ALT_OCEAN_SHELF
+            || has_tech(Rules.tech_improve_fungus_sqr, faction_id)) {
+            if (Vehs[veh_id].order_auto_type == 4 && !(map_loc(x, y)->bit & BIT_SOLAR_TIDAL)
+                && energy_yield(faction_id, -1, x, y, 1)
+                && has_tech(Terraforming[TERRA_SOLAR_TIDAL].prerequisite_tech[at_sea], faction_id)) {
+                Vehs[veh_id].order = ORDER_SOLAR_COLLECTOR;
+                goto L_578f46;
+            }
+            if (Vehs[veh_id].order_auto_type == 5 && !(map_loc(x, y)->bit & BIT_MINE)
+                && has_tech(Terraforming[TERRA_MINE].prerequisite_tech[at_sea], faction_id)) {
+                Vehs[veh_id].order = ORDER_MINE;
+                goto L_578f46;
+            }
+        }
+        if (!(map_loc(x, y)->bit & BIT_ROAD) && !at_sea
+            && (!(map_loc(x, y)->bit & BIT_FUNGUS)
+                || alt_at(x, y) < ALT_OCEAN_SHELF
+                || has_tech(Rules.tech_build_roads_fungus, faction_id))
+            && has_tech(Terraforming[TERRA_ROAD].prerequisite_tech[0], faction_id)) {
+            Vehs[veh_id].order = ORDER_ROAD;
+            goto L_578f46;
+        }
+        if (!at_sea && !(map_loc(x, y)->bit & BIT_FARM)
+            && rocky_at(x, y) < 2
+            && has_tech(Terraforming[TERRA_FARM].prerequisite_tech[0], faction_id)) {
+            Vehs[veh_id].order = ORDER_FARM;
+            goto L_578f46;
+        }
+L_56c9bf:
+        Vehs[veh_id].order = ORDER_NONE;
+        Vehs[veh_id].state &= ~0x200;
+        return 0;
+    }
+    if (Vehs[veh_id].order_auto_type == 1 || Vehs[veh_id].order_auto_type == 2) {
+L_56c2f0:
+        if (Vehs[veh_id].order_auto_type == 2) {
+            if (!has_tech(Terraforming[TERRA_MAGTUBE].prerequisite_tech[0], faction_id)) {
+                Vehs[veh_id].order_auto_type = 1;
+            }
+        }
+L_56c30f:
+        if (Vehs[veh_id].order == ORDER_ROAD_TO || Vehs[veh_id].order == ORDER_MAGTUBE_TO) {
+            int b = base_at(Vehs[veh_id].waypoint_x[0], Vehs[veh_id].waypoint_y[0]);
+            if (b >= 0 && Bases[b].faction_id_current == faction_id) {
+                goto L_578f46;
+            }
+            Vehs[veh_id].order = ORDER_NONE;
+        }
+        // 0x56c35d: nearest reachable base for an auto road/magtube builder.
+        best_score = 9999;
+        j = (Vehs[veh_id].order_auto_type == 2) + ORDER_ROAD_TO;
+        best_id = -1;
+        for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
+            if (Bases[base_id].faction_id_current == faction_id
+                || ((has_treaty(faction_id, Bases[base_id].faction_id_current, 1))
+                    && (near_dist || Bases[near_base].faction_id_current == faction_id))) {
+                if (region_at(Bases[base_id].x, Bases[base_id].y) == region) {
+                    int bx = Bases[base_id].x;
+                    n = Bases[base_id].y;
+                    int px = x;
+                    int py = y;
+                    i = 0;
+                    m = 1;
+                    dist = 0;
+                    do {
+                        best_dir = Paths.find(px, py, bx, n, 0, -1,
+                            (has_tech(Rules.tech_build_roads_fungus, faction_id)
+                             || has_tech(Terraforming[TERRA_REMOVE_FUNGUS].prerequisite_tech[0], faction_id))
+                            ? 0 : 4, -1);
+                        if (best_dir < 0) {
+                            break;
+                        }
+                        // wrap_map_x, not the in-place wrap: each arm makes a new
+                        // value (0x56C4B9 `lea esi,[edx+eax]`, 0x56C4C2 `sub eax,edx;
+                        // mov esi,eax`). The wrap_x_in_place spelling (H14) rotated
+                        // the registers here and moved L_56e62d's block after the
+                        // airdrop code (+49 rows).
+                        px = wrap_map_x(px + VehMoveDeltaX[best_dir]);
+                        py += VehMoveDeltaY[best_dir];
+                        dist++;
+                        if (px == bx && py == n) {
+                            break;
+                        }
+                        if (base_who(px, py) < 0
+                            && (!(map_loc(px, py)->bit & BIT_ROAD)
+                                || (!(map_loc(px, py)->bit & BIT_MAGTUBE)
+                                    && Vehs[veh_id].order_auto_type == 2))) {
+                            m = 0;
+                        }
+                        if (++i > 100) {
+                            break;
+                        }
+                    } while (m);
+                    if (!m) {
+                        if (Bases[base_id].faction_id_current != faction_id) {
+                            dist *= 2;
+                        }
+                        int o = whose_territory(faction_id, px, py, NULL, 0);
+                        if (o >= 0 && o != faction_id
+                            && !(has_treaty(faction_id, o, 1))) {
+                            dist += 100;
+                        }
+                        if (zoc_sea(px, py, faction_id)) {
+                            dist += 10;
+                        }
+                        if (dist < best_score) {
+                            best_score = dist;
+                            best_id = base_id;
+                        }
+                    }
+                }
+            }
+        }
+        if (best_id >= 0) {
+            Vehs[veh_id].move_to_ai_type = 0x52;
+            Vehs[veh_id].order = (int8_t)j;
+            Vehs[veh_id].waypoint_x[0] = Bases[best_id].x;
+            Vehs[veh_id].waypoint_y[0] = Bases[best_id].y;
+            goto L_578f46;
+        }
+        if (!((uint8_t)faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)
+            && (Vehs[veh_id].flags & 0x800)) {
+            goto L_56c9e1;
+        }
+        Vehs[veh_id].order = ORDER_NONE;
+        Vehs[veh_id].state &= ~0x200;
+        veh_skip(veh_id);
+        if (faction_id == ConsoleGlobal.faction_id_) {
+            ConsoleGlobal.focus(x, y, faction_id);
+            if (Vehs[veh_id].order_auto_type == 1) {
+                X_pop("AUTOROADSDONE", NULL);
+                return 0;
+            }
+            X_pop("AUTOTUBESDONE", NULL);
             return 0;
         }
+        return 0; // image: jne 0x5791ff, the function's shared `return 0` tail
     }
-    // 0x56bf5f: the order_auto_type 6 / ability 0x2000 path.
-    if (!has_tech(Terraforming[TERRA_REMOVE_FUNGUS].prerequisite_tech[triad == TRIAD_SEA], faction_id)
-        && !has_abil(Vehs[veh_id].proto_id, 0x2000)
-        && Vehs[veh_id].order_auto_type == 6) {
-        goto L_56c2d1;
-    }
-    if (Vehs[veh_id].order == ORDER_MOVE_TO) {
-        goto L_578f46;
-    }
-    if ((map_loc(x, y)->bit & BIT_FUNGUS) && alt_at(x, y) >= ALT_OCEAN_SHELF) {
-        Vehs[veh_id].order = ORDER_REMOVE_FUNGUS;
-        goto L_578f46;
-    }
-    if (triad == TRIAD_SEA && !is_ocean(x, y)) {
-        goto L_57717f;
-    }
-    best_score = 99999;
-    for (ring = 2; ring <= (Vehs[veh_id].order_auto_type == 6 ? 6 : 3); ring++) {
+    if (Vehs[veh_id].order_auto_type == 6
+        || (has_abil(Vehs[veh_id].proto_id, 0x2000) && !Vehs[veh_id].order_auto_type
+            && (GameDataStateStorage.fields_.game_more_preferences_ & 8))) {
+        // 0x56bf5f: the order_auto_type 6 / ability 0x2000 path.
+        if (!has_tech(Terraforming[TERRA_REMOVE_FUNGUS].prerequisite_tech[triad == TRIAD_SEA], faction_id)
+            && !has_abil(Vehs[veh_id].proto_id, 0x2000)
+            && Vehs[veh_id].order_auto_type == 6) {
+            goto L_56c2d1;
+        }
         if (Vehs[veh_id].order == ORDER_MOVE_TO) {
             goto L_578f46;
         }
-        for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
-            if (Bases[base_id].faction_id_current == faction_id
-                // Two guarded tests, not a ?: value: the image tests
-                // base_on_sea's result and the region compare each with its
-                // own jump (0x0056C085, 0x0056C0B8), no sete join.
-                && (triad != TRIAD_SEA || base_on_sea(base_id, region))
-                && (triad == TRIAD_SEA
-                    || region_at(Bases[base_id].x, Bases[base_id].y) == region)) {
-                for (int r = (ring == 2 ? 1 : RadiusRange[ring - 1]);
-                     r < RadiusRange[ring]; r++) {
-                    tx = wrap_map_x(Bases[base_id].x + RadiusOffsetX[r]);
-                    ty = Bases[base_id].y + RadiusOffsetY[r];
-                    if (on_map(tx, ty) && region_at(tx, ty) == region
-                        && (map_loc(tx, ty)->bit & BIT_FUNGUS)
-                        && alt_at(tx, ty) >= ALT_OCEAN_SHELF) {
-                        owner = anything_at(tx, ty);
-                        // BUG(original): `dist` is tested before this scan ever
-                        // writes it (uninitialised on the first hit).
-                        if (owner < 0 || (owner == faction_id && !dist)) {
-                            dist = vector_dist(x, y, tx, ty);
-                            if (!zoc_move(tx, ty, faction_id) && dist < best_score) {
-                                best_score = dist;
-                                go_to(veh_id, 0x66, tx, ty);
+        if ((map_loc(x, y)->bit & BIT_FUNGUS) && alt_at(x, y) >= ALT_OCEAN_SHELF) {
+            Vehs[veh_id].order = ORDER_REMOVE_FUNGUS;
+            goto L_578f46;
+        }
+        if (triad == TRIAD_SEA && !is_ocean(x, y)) {
+            goto L_57717f;
+        }
+        best_score = 99999;
+        for (ring = 2; ring <= (Vehs[veh_id].order_auto_type == 6 ? 6 : 3); ring++) {
+            if (Vehs[veh_id].order == ORDER_MOVE_TO) {
+                goto L_578f46;
+            }
+            for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
+                if (Bases[base_id].faction_id_current == faction_id
+                    // Two guarded tests, not a ?: value: the image tests
+                    // base_on_sea's result and the region compare each with its
+                    // own jump (0x0056C085, 0x0056C0B8), no sete join.
+                    && (triad != TRIAD_SEA || base_on_sea(base_id, region))
+                    && (triad == TRIAD_SEA
+                        || region_at(Bases[base_id].x, Bases[base_id].y) == region)) {
+                    for (int r = (ring == 2 ? 1 : RadiusRange[ring - 1]);
+                         r < RadiusRange[ring]; r++) {
+                        tx = wrap_map_x(Bases[base_id].x + RadiusOffsetX[r]);
+                        ty = Bases[base_id].y + RadiusOffsetY[r];
+                        if (on_map(tx, ty) && region_at(tx, ty) == region
+                            && (map_loc(tx, ty)->bit & BIT_FUNGUS)
+                            && alt_at(tx, ty) >= ALT_OCEAN_SHELF) {
+                            owner = anything_at(tx, ty);
+                            // BUG(original): `dist` is tested before this scan ever
+                            // writes it (uninitialised on the first hit).
+                            if (owner < 0 || (owner == faction_id && !dist)) {
+                                dist = vector_dist(x, y, tx, ty);
+                                if (!zoc_move(tx, ty, faction_id) && dist < best_score) {
+                                    best_score = dist;
+                                    go_to(veh_id, 0x66, tx, ty);
+                                }
                             }
                         }
                     }
                 }
             }
         }
-    }
-    if (Vehs[veh_id].order == ORDER_MOVE_TO) {
-        goto L_578f46;
-    }
-    if (Vehs[veh_id].order_auto_type != 6) {
-        goto L_56c9e1;
-    }
-L_56c2d1:
-    Vehs[veh_id].order = ORDER_NONE;
-    Vehs[veh_id].state &= ~0x200;
-    return 0;
-
-L_56c2f0:
-    if (Vehs[veh_id].order_auto_type == 2) {
-        if (!has_tech(Terraforming[TERRA_MAGTUBE].prerequisite_tech[0], faction_id)) {
-            Vehs[veh_id].order_auto_type = 1;
-        }
-    }
-L_56c30f:
-    if (Vehs[veh_id].order == ORDER_ROAD_TO || Vehs[veh_id].order == ORDER_MAGTUBE_TO) {
-        int b = base_at(Vehs[veh_id].waypoint_x[0], Vehs[veh_id].waypoint_y[0]);
-        if (b >= 0 && Bases[b].faction_id_current == faction_id) {
+        if (Vehs[veh_id].order == ORDER_MOVE_TO) {
             goto L_578f46;
         }
+        if (Vehs[veh_id].order_auto_type != 6) {
+            goto L_56c9e1;
+        }
+L_56c2d1:
         Vehs[veh_id].order = ORDER_NONE;
-    }
-    // 0x56c35d: nearest reachable base for an auto road/magtube builder.
-    best_score = 9999;
-    j = (Vehs[veh_id].order_auto_type == 2) + ORDER_ROAD_TO;
-    best_id = -1;
-    for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
-        if (Bases[base_id].faction_id_current == faction_id
-            || ((has_treaty(faction_id, Bases[base_id].faction_id_current, 1))
-                && (near_dist || Bases[near_base].faction_id_current == faction_id))) {
-            if (region_at(Bases[base_id].x, Bases[base_id].y) == region) {
-                int bx = Bases[base_id].x;
-                n = Bases[base_id].y;
-                int px = x;
-                int py = y;
-                i = 0;
-                m = 1;
-                dist = 0;
-                do {
-                    best_dir = Paths.find(px, py, bx, n, 0, -1,
-                        (has_tech(Rules.tech_build_roads_fungus, faction_id)
-                         || has_tech(Terraforming[TERRA_REMOVE_FUNGUS].prerequisite_tech[0], faction_id))
-                        ? 0 : 4, -1);
-                    if (best_dir < 0) {
-                        break;
-                    }
-                    // wrap_map_x, not the in-place wrap: each arm makes a new
-                    // value (0x56C4B9 `lea esi,[edx+eax]`, 0x56C4C2 `sub eax,edx;
-                    // mov esi,eax`). The wrap_x_in_place spelling (H14) rotated
-                    // the registers here and moved L_56e62d's block after the
-                    // airdrop code (+49 rows).
-                    px = wrap_map_x(px + VehMoveDeltaX[best_dir]);
-                    py += VehMoveDeltaY[best_dir];
-                    dist++;
-                    if (px == bx && py == n) {
-                        break;
-                    }
-                    if (base_who(px, py) < 0
-                        && (!(map_loc(px, py)->bit & BIT_ROAD)
-                            || (!(map_loc(px, py)->bit & BIT_MAGTUBE)
-                                && Vehs[veh_id].order_auto_type == 2))) {
-                        m = 0;
-                    }
-                    if (++i > 100) {
-                        break;
-                    }
-                } while (m);
-                if (!m) {
-                    if (Bases[base_id].faction_id_current != faction_id) {
-                        dist *= 2;
-                    }
-                    int o = whose_territory(faction_id, px, py, NULL, 0);
-                    if (o >= 0 && o != faction_id
-                        && !(has_treaty(faction_id, o, 1))) {
-                        dist += 100;
-                    }
-                    if (zoc_sea(px, py, faction_id)) {
-                        dist += 10;
-                    }
-                    if (dist < best_score) {
-                        best_score = dist;
-                        best_id = base_id;
-                    }
-                }
-            }
-        }
-    }
-    if (best_id >= 0) {
-        Vehs[veh_id].move_to_ai_type = 0x52;
-        Vehs[veh_id].order = (int8_t)j;
-        Vehs[veh_id].waypoint_x[0] = Bases[best_id].x;
-        Vehs[veh_id].waypoint_y[0] = Bases[best_id].y;
-        goto L_578f46;
-    }
-    if (!((uint8_t)faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)
-        && (Vehs[veh_id].flags & 0x800)) {
-        goto L_56c9e1;
-    }
-    Vehs[veh_id].order = ORDER_NONE;
-    Vehs[veh_id].state &= ~0x200;
-    veh_skip(veh_id);
-    if (faction_id == ConsoleGlobal.faction_id_) {
-        ConsoleGlobal.focus(x, y, faction_id);
-        if (Vehs[veh_id].order_auto_type == 1) {
-            X_pop("AUTOROADSDONE", NULL);
-            return 0;
-        }
-        X_pop("AUTOTUBESDONE", NULL);
+        Vehs[veh_id].state &= ~0x200;
         return 0;
     }
-    return 0; // image: jne 0x5791ff, the function's shared `return 0` tail
+    if (Vehs[veh_id].order_auto_type != 7) {
+        goto L_56c9e1;
+    }
+    if (good_sensor(faction_id, x, y)) {
+        Vehs[veh_id].order = ORDER_SENSOR_ARRAY;
+        goto L_578f46;
+    } else {
+        tx = x;
+        ty = y;
+        if (Paths.sensors(faction_id, &tx, &ty)) {
+            goto L_56c2d1;
+        }
+        if (tx == x && ty == y) {
+            Vehs[veh_id].order = ORDER_SENSOR_ARRAY;
+            goto L_578f46;
+        }
+        go_to(veh_id, 0x73, tx, ty);
+        return 0;
+    }
 
-L_56c6d3:
-    // Automatic farm/mine terraformer (order_auto_type 4 or 5).
-    if (alt_at(x, y) < ALT_OCEAN_SHELF) {
-        goto L_56c9bf;
-    }
-    if (map_loc(x, y)->bit & BIT_MONOLITH) {
-        goto L_56c9bf;
-    }
-    if (base_who(x, y) >= 0) {
-        goto L_56c9bf;
-    }
-    if ((map_loc(x, y)->bit & BIT_FUNGUS) && alt_at(x, y) >= ALT_OCEAN_SHELF) {
-        if (has_tech(Terraforming[TERRA_REMOVE_FUNGUS].prerequisite_tech[at_sea], faction_id)) {
-            Vehs[veh_id].order = ORDER_REMOVE_FUNGUS;
-            goto L_578f46;
-        }
-    } else if (!at_sea && !(map_loc(x, y)->bit & BIT_FARM)
-               && rocky_at(x, y) < 2
-               && (climate_at(x, y) < 2 || sunny(temp_at(x, y), alt) > 1)
-               && has_tech(Terraforming[TERRA_FARM].prerequisite_tech[0], faction_id)) {
-        Vehs[veh_id].order = ORDER_FARM;
-        goto L_578f46;
-    }
-    if (!(map_loc(x, y)->bit & BIT_FUNGUS)
-        || alt_at(x, y) < ALT_OCEAN_SHELF
-        || has_tech(Rules.tech_improve_fungus_sqr, faction_id)) {
-        if (Vehs[veh_id].order_auto_type == 4 && !(map_loc(x, y)->bit & BIT_SOLAR_TIDAL)
-            && energy_yield(faction_id, -1, x, y, 1)
-            && has_tech(Terraforming[TERRA_SOLAR_TIDAL].prerequisite_tech[at_sea], faction_id)) {
-            Vehs[veh_id].order = ORDER_SOLAR_COLLECTOR;
-            goto L_578f46;
-        }
-        if (Vehs[veh_id].order_auto_type == 5 && !(map_loc(x, y)->bit & BIT_MINE)
-            && has_tech(Terraforming[TERRA_MINE].prerequisite_tech[at_sea], faction_id)) {
-            Vehs[veh_id].order = ORDER_MINE;
-            goto L_578f46;
-        }
-    }
-    if (!(map_loc(x, y)->bit & BIT_ROAD) && !at_sea
-        && (!(map_loc(x, y)->bit & BIT_FUNGUS)
-            || alt_at(x, y) < ALT_OCEAN_SHELF
-            || has_tech(Rules.tech_build_roads_fungus, faction_id))
-        && has_tech(Terraforming[TERRA_ROAD].prerequisite_tech[0], faction_id)) {
-        Vehs[veh_id].order = ORDER_ROAD;
-        goto L_578f46;
-    }
-    if (!at_sea && !(map_loc(x, y)->bit & BIT_FARM)
-        && rocky_at(x, y) < 2
-        && has_tech(Terraforming[TERRA_FARM].prerequisite_tech[0], faction_id)) {
-        Vehs[veh_id].order = ORDER_FARM;
-        goto L_578f46;
-    }
-L_56c9bf:
-    Vehs[veh_id].order = ORDER_NONE;
-    Vehs[veh_id].state &= ~0x200;
-    return 0;
 
 L_56c9e1:
     if (near_dist == 1 && Bases[near_base].faction_id_current != faction_id
