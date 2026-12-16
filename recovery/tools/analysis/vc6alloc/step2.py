@@ -1343,7 +1343,7 @@ class Step2(Predict):
             if not srcs or any(o.get('ck') != 2 or o['fl'] & 0x1000 or not o.get('label') for o in srcs): continue
             webs = {name_of(o['label']) for o in srcs}
             if webs != {nw} or st['t'] not in tw and not any(name_of(o['label']) == nw for o in srcs): continue
-            if os.environ.get('STEP2_FWDLIVE', '1') == '1':
+            if os.environ.get('STEP2_FWDLIVE', '1') == '1' and getattr(self, 'L', None) is not None:
                 # STEP2_FWDLIVE (em): the copy is forwarded only where the walked piece is still live at every use
                 x_ = self.L.web(c, p - 1); dead = False
                 for b_, t_, kd_ in (x_[1]['refs'] if x_ else ()):
