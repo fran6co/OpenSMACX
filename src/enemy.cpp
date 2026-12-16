@@ -528,7 +528,10 @@ void __cdecl enemy_strategy(int faction_id) {
         movement = Chassis[VehPrototypes[proto_id].chassis_id].triad;
         PlayersData[faction_id].proto_id_active[proto_id]++;
         if (Vehs[veh_id].year_end_lurking) {
-            if (!--Vehs[veh_id].year_end_lurking) {
+            // Two statements, as in the Mac twin, which reloads the byte after its store
+            // (0x193e8-0x193ec).
+            Vehs[veh_id].year_end_lurking--;
+            if (!Vehs[veh_id].year_end_lurking) {
                 Vehs[veh_id].flags &= 0xFBBF;
             }
         }
