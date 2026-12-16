@@ -4578,7 +4578,7 @@ int __cdecl enemy_move(int veh_id) {
         Vehs[veh_id].order = ORDER_REMOVE_FUNGUS;
         goto L_578f46;
     }
-    if (triad == TRIAD_SEA && alt_at(x, y) >= ALT_SHORE_LINE) {
+    if (triad == TRIAD_SEA && !is_ocean(x, y)) {
         goto L_57717f;
     }
     best_score = 99999;
