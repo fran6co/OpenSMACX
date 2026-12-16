@@ -1343,6 +1343,19 @@ class Step2(Predict):
             if not srcs or any(o.get('ck') != 2 or o['fl'] & 0x1000 or not o.get('label') for o in srcs): continue
             webs = {name_of(o['label']) for o in srcs}
             if webs != {nw} or st['t'] not in tw and not any(name_of(o['label']) == nw for o in srcs): continue
+            if os.environ.get('STEP2_FWDLIVE', '1') == '1':
+                # STEP2_FWDLIVE (em): the copy is forwarded only where the walked piece is still live at every use
+                x_ = self.L.web(c, p - 1); dead = False
+                for b_, t_, kd_ in (x_[1]['refs'] if x_ else ()):
+                    if kd_ != 'u' or t_ == st['t']: continue
+                    ptr_, i_ = self.locate(t_, b_)
+                    if ptr_ is None: continue
+                    if i_ == 0:
+                        _, lin_, _ = self.web_live(w, p)
+                        if ptr_ not in lin_: dead = True; break
+                    elif not self.live_after(w, p, ptr_, i_ - 1): dead = True; break
+                if dead:
+                    self.__dict__.setdefault('_fwno', set()).add(c); self.events.append((p, 'fwdlive', c, w)); continue
             if os.environ.get('STEP2_FWDONE', '1') == '1' and len(srcs) != 1:
                 # STEP2_FWDONE (bf2): the walked web as two source operands (`[x + x]`-like address) is not forwarded
                 # (base_build pass 19: tmp3980#3bc, tmp3a18#3d0, tmp3a6b#3d9 = k + _l_2c + _l_2c, served at passes
