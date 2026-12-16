@@ -433,7 +433,10 @@ int __cdecl veh_can_leave_stack(int veh_id) {
     if (has_abil(Vehs[veh_id].proto_id, 4) != 0) {
         return 1;
     }
-    if (static_cast<int16_t>(Vehs[veh_id].flags & 0x400) != 0) {
+    // A plain mask test: the former int16_t cast with `!= 0` put this body over
+    // /Ob2's per-callee auto-inline cap (capprobe CALLED), while the image
+    // expands it at all three spot_all sites and keeps this copy unreferenced.
+    if (Vehs[veh_id].flags & 0x400) {
         return 1;
     }
     const Map *tile = map_loc(Vehs[veh_id].x, Vehs[veh_id].y);

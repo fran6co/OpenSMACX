@@ -543,7 +543,7 @@ L_5949b3:
                 if (base_id >= 0
                     && (base_owner = Bases[base_id].faction_id_current) == faction) {
                     parse_says(0, Bases[base_id].name_string, -1, -1);
-                    popup.start(PopupStartCaption, "ARTIFACT", -1, NULL, 0, NULL);
+                    popup.start("ARTIFACT");
                     if (Buffer::get_pcx_dimensions("art_dis_sm.pcx", &width, &height) == 0
                         && popup.owned_picture().init("art_dis_sm.pcx", width, height) == 0)
                         popup.select_owned_picture();
@@ -562,7 +562,7 @@ L_5949b3:
                         // The image calls text_get before pushing StringTemp (0x594BD0).
                         LPSTR first = text_get();
                         parse_string(first, StringTemp);
-                        popup.dialogs().item(StringTemp, 0);
+                        popup.item(StringTemp, 0);
                         int rows = 1;
                         LPSTR text = text_get();
                         if (has_fac(FAC_NETWORK_NODE, base_id, 0)
@@ -581,7 +581,7 @@ L_5949b3:
                             facility = ABS(facility);
                             parse_say(1, Facility[facility].name, -1, -1);
                             parse_string(text, StringTemp);
-                            popup.dialogs().item(StringTemp, 2);
+                            popup.item(StringTemp, 2);
                             rows++;
                             if (!(faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_))
                                 Vehs[veh_id].terraforming_turns = 2;
@@ -593,12 +593,12 @@ L_5949b3:
                             StringTemp[0] = 0;
                             parse_says(2, VehPrototypes[Bases[base_id].queue_production_id[0]].veh_name, -1, -1);
                             parse_string(text, StringTemp);
-                            popup.dialogs().item(StringTemp, 2);
+                            popup.item(StringTemp, 2);
                             rows++;
                         }
                         if (rows > 1 && faction == ConsoleGlobal.faction_id_
                             && (faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
-                            Vehs[veh_id].terraforming_turns = popup.exec(0, NULL);
+                            Vehs[veh_id].terraforming_turns = popup.exec();
                             synch_veh(veh_id);
                             NetDaemonNet.await_synch();
                         }
@@ -1289,7 +1289,7 @@ L_596052:
                         // Disembark dialog.
                         Vehs[veh_id].order = ORDER_NONE;
                         parse_veh_name(0, veh_id);
-                        popup.start(PopupStartCaption, "DISEMBARK", -1, NULL, 0, NULL);
+                        popup.start("DISEMBARK");
                         if (!X_text_open(ScriptPopupFile, "DISEMBARKERS")) {
                             text_get();
                             stack_veh(veh_id, 0);
@@ -1304,12 +1304,12 @@ L_596052:
                                             StringTemp[0] = '\0';
                                             parse_veh_name(1, v);
                                             parse_string(TextBufferGetPtr, StringTemp);
-                                            popup.dialogs().item(StringTemp, v + 1);
+                                            popup.item(StringTemp, v + 1);
                                         }
                                     }
                                 }
                                 if (last_moving >= 0) {
-                                    int chosen = popup.exec(0, NULL) - 1;
+                                    int chosen = popup.exec() - 1;
                                     if (chosen < 0)
                                         goto done;
                                     veh_id = chosen;
