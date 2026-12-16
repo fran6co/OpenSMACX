@@ -981,48 +981,12 @@ L_4f9e89:
     skip_governor_check = 0;
     l_90 = VehPrototypes[l_14].plan < 8;
     w = (VehPrototypes[l_14].cost + 2) << 8;
-    // Triad switch. Case source order is sea, land, air: air is the dispatch
-    // fall-through laid first, sea follows it and falls into the join at 0x4fa54b,
-    // land is deferred past the plan dispatch (0x4fa5a9). The same order fits the
-    // image's range inlining (sea and land expanded, air's later sites called).
+    // Triad switch. Case source order is land, sea, air, as in the Mac twin (its
+    // command-center bitmask 0x1F9430 precedes the sea arm's is_coast 0x1F95CC).
+    // VC6 lays air first (the dispatch fall-through), sea follows it and falls into
+    // the join at 0x4fa54b, land is deferred past the plan dispatch (0x4fa5a9); the
+    // case order does not change the code.
     switch (fac_id) {
-    case 1: {
-        if (l_c != 7 && !l_38
-            && PlayersData[l_8].region_total_combat_vehs[l_10]
-                   < PlayersData[l_8].region_total_bases[l_10] * 2 + 2) {
-            goto L_4fd8f6;
-        }
-        if (!is_port(BaseIDCurrentSelected, 0)) {
-            goto L_4fd8f6;
-        }
-        int coast = base_coast(BaseIDCurrentSelected);
-        if (bad_reg(coast)) goto L_4fd8f6;
-        if (sea_coasts(coast) < 2 && !l_38
-            && (l_2c == 7 || Continents[coast].tile_count < 48)) {
-            goto L_4fd8f6;
-        }
-        score = a_2ec[fac_id + l_2c * 3] + a_3c4[fac_id + l_2c * 3] * 2;
-        if (l_c != 7 && !l_38) {
-            if (l_c == 2) score++;
-            if (PlayersData[l_8].region_flags[l_10] & 0x400) score++;
-            score += a_1dc[1];
-        }
-        if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
-            && (PlayersData[l_8].flags & 0x8000000)) {
-            w /= 2;
-        }
-        if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
-            && (Players[l_8].rule_flags & 0x100)) {
-            w /= 2;
-            l_fc++;  // BUG(original): persists for the following units
-        }
-        w = range(8 - l_fc, 4, 8) * w / 8;
-        int minerals = range(BaseCurrent->surplus[RSC_MINERALS], 1, 999);
-        w = range(veh_cost(l_14, BaseIDCurrentSelected, NULL) * cost_factor(l_8, 1, -1) * w
-                         / (minerals * 15),
-                     w, w * 10);
-        break;
-    }
     case 0:
         if (Weapon[VehPrototypes[l_14].weapon_id].mode <= 2) {
             int lim = 99;
@@ -1068,6 +1032,43 @@ L_4f9e89:
             }
         }
         break;
+    case 1: {
+        if (l_c != 7 && !l_38
+            && PlayersData[l_8].region_total_combat_vehs[l_10]
+                   < PlayersData[l_8].region_total_bases[l_10] * 2 + 2) {
+            goto L_4fd8f6;
+        }
+        if (!is_port(BaseIDCurrentSelected, 0)) {
+            goto L_4fd8f6;
+        }
+        int coast = base_coast(BaseIDCurrentSelected);
+        if (bad_reg(coast)) goto L_4fd8f6;
+        if (sea_coasts(coast) < 2 && !l_38
+            && (l_2c == 7 || Continents[coast].tile_count < 48)) {
+            goto L_4fd8f6;
+        }
+        score = a_2ec[fac_id + l_2c * 3] + a_3c4[fac_id + l_2c * 3] * 2;
+        if (l_c != 7 && !l_38) {
+            if (l_c == 2) score++;
+            if (PlayersData[l_8].region_flags[l_10] & 0x400) score++;
+            score += a_1dc[1];
+        }
+        if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
+            && (PlayersData[l_8].flags & 0x8000000)) {
+            w /= 2;
+        }
+        if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
+            && (Players[l_8].rule_flags & 0x100)) {
+            w /= 2;
+            l_fc++;  // BUG(original): persists for the following units
+        }
+        w = range(8 - l_fc, 4, 8) * w / 8;
+        int minerals = range(BaseCurrent->surplus[RSC_MINERALS], 1, 999);
+        w = range(veh_cost(l_14, BaseIDCurrentSelected, NULL) * cost_factor(l_8, 1, -1) * w
+                         / (minerals * 15),
+                     w, w * 10);
+        break;
+    }
     case 2: {
         if (l_c != 7 && !l_38
             && PlayersData[l_8].region_total_combat_vehs[l_10]
