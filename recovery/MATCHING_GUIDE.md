@@ -1829,6 +1829,29 @@ Losers: memory home, cached pieces, write-back
    change, and 0..7 dummy labels moved enemy_move by 30 rows, 4 jumps and
    the far block order). Compare variants at equal label and local count,
    or report both states, and judge a site by its own image window.
+   The join rule as a source lever (enemy_move, ga1 2026-12-16; rule from
+   bf2's order_veh trace). At a re-split a block takes the region of its
+   first predecessor that has one, so two spellings with the same edges and
+   a different predecessor order give different regions. In a loop,
+   `if (c) { body }` makes the body's end the latch's first predecessor,
+   and `if (!c) continue;` makes the skip edges from the head first. If the
+   latch lands in another region than the head, the web of the loop index
+   is cut on the back edge: the head reloads the index (rungs `+r`, an
+   entry `jmp` over a one-load block) and the latch increments it in
+   another register. Sites: the landing-direction loop (image
+   0x575984-0x575AA7, `j` in esi over the back edge) needs the `continue`
+   form of its outer test; the naval scan (0x56EFBC-0x56F201) needs
+   `if (other_id < 0) continue;`. It works in both directions: the
+   nine-tile scan at 0x5774AC needs `if (on_map(tx, ty)) { ... }` where we
+   had the `continue`, and the transport base loop (0x575030-0x5753CA) needs its
+   strength test as a wrap. A sweep of every loop of enemy_move (217 single
+   rewrites: wrap to continue, continue to wrap, two adjacent continues
+   merged, a `||` split, else arms swapped) found six more sites (eight with the two above), 153
+   rewrites were code-identical, and no merge, split or arm swap gained.
+   The Mac does not tell the two forms apart (same branches), so the
+   evidence is the image's latch and head: take the form whose own window
+   matches. Tools: `.opensmacx/work/ga1/sw/gen.py` (candidates) and `ev.py`
+   (total rows and the loop's image window per candidate).
 10. **Not candidates** (high): address-taken locals (`addr`), globals and
     members across calls (`global`, `this_field`), a value consumed once from
     eax (`def_use`), a constant initialiser that propagates (`const`). An
