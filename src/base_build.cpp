@@ -2516,7 +2516,7 @@ L_4fd8f6:;
         best_weapon = 12 - ((PlayersData[l_8].soc_effect_pending.values_[SocialEffect::EFFICIENCY] > -4)
                           ? BaseCurrent->inefficiency[RSC_ENERGY] : 0);
         int mor = PlayersData[l_8].soc_effect_pending.values_[SocialEffect::MORALE];
-        best_weapon -= BaseCurrent->population_size * ((l_c <= 2) + 1)
+        best_weapon -= BaseCurrent->population_size * (l_c <= 2 ? 2 : 1)
                  / range((mor + (mor > 0 ? 1 : (mor < 0 ? -1 : 0)) + 6) / 2, 1, 999);
         if (!has_project(SP_CLONING_VATS, l_8) && BaseCurrent->surplus[RSC_MINERALS] > 2
             && best_weapon > 4) {
