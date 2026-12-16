@@ -3526,11 +3526,8 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     uint32_t uVar12;
     int32_t uVar15;
     Map *neighbor;
-    uint8_t bVar10;
     char cVar4;
     uint32_t uVar16b;
-    (void)uVar16b;
-    (void)cVar4;
 
     // Own early epilogue at 0x463322: the on_map inline's last test falls
     // through into the `return 0` (Random destroyed via 0x625740).
@@ -3575,12 +3572,11 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
             territory_faction = (uint32_t)ConsoleGlobal.faction_id_;
         }
     }
-    // tile_rainfall first, as the image (0x4634F2); rockiness before tile_altitude is against
-    // its order (0x463502 tile_altitude, 0x463508 rockiness) but gives the image's esi
-    // tile pointer and split flags load at 0x46351D below (fe 1002 -> 979).
+    // VC6 keeps the packed climate in EDX for altitude while extracting
+    // rainfall in EAX (0x4634EA..0x463502).
+    tile_altitude = MapTiles[MapLongitude * a8 + local_14].climate >> 5;
     tile_rainfall = (MapTiles[MapLongitude * a8 + local_14].climate >> 3) & 3;
     rockiness = MapTiles[MapLongitude * a8 + local_14].val3 >> 6;
-    tile_altitude = MapTiles[MapLongitude * a8 + local_14].climate >> 5;
     if (a4 >= 0 && (PlayersData[a4].flags & 0x200) == 0) {
         // 0x463529 indexes `+0xC + 4 * a4` with no faction-zero branch:
         // visible[0] is the landmark word.
@@ -3590,7 +3586,6 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     }
     tile_improvements = tile_value;
     tile_value = (a3 >= -6 && (a6 & 0x80000000) == 0) ? 0 : 1;
-    bVar10 = (uint8_t)a4;
     local_11c = a6 & 0x1000000;
     if (local_11c != 0) {
         tile_rainfall = 0;
@@ -3888,10 +3883,8 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
             const int vertex = tri * 3 + corner;
             const int x_step = LandCornerXStep[vertex];
             const int y_step = LandCornerYStep[vertex];
-            const int pixel_x = x_step * quarter_width + a9;
-            const int pixel_y = y_step * local_98 + a10;
-            land_vertices[vertex].x = pixel_x;
-            land_vertices[vertex].y = pixel_y;
+            land_vertices[vertex].x = x_step * quarter_width + a9;
+            land_vertices[vertex].y = y_step * local_98 + a10;
             // Both paths use 686090, not the overlay's shifted 686098.
             // Three arms, as in the Mac twin (0x13F044..0x13F0A4: one copy per arm);
             // VC6 cross-jumps the two plain copies, but stack.c counts all three, which
@@ -5175,37 +5168,37 @@ void MapWin::gen_overlays(int x, int y) {
         int color = 0xFF;
         switch (PlayersData[faction].goals[goal_index].type) {
         case 0:
-// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62531 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62525 0x004688E0
             strcat(StringTemp, "a");
             color = 0xF9;
             break;
         case 2:
-// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62533 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62527 0x004688E0
             strcat(StringTemp, "d");
             color = 0xFB;
             break;
         case 9:
-// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62535 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62529 0x004688E0
             strcat(StringTemp, "f");
             color = 0xFA;
             break;
         case 8:
-// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62537 0x004688E0
+// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62531 0x004688E0
             strcat(StringTemp, "c");
             color = 0xFE;
             break;
         case 6:
-// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62539 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62533 0x004688E0
             strcat(StringTemp, "n");
             color = 0xFC;
             break;
         case 41:
-// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62541 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62535 0x004688E0
             strcat(StringTemp, "^");
             color = 0xFF;
             break;
         case 3:
-// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62543 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62537 0x004688E0
             strcat(StringTemp, "s");
             color = 0xFD;
             break;
@@ -5988,11 +5981,11 @@ static inline int click_probe(int x) {
 // that the complete owner body below remains partial; retain the detailed seed
 // observations and their obligations as history.
 // TRIED: GENUINELY PARTIAL - literal register-machine transliteration (same technique as 0x00547C10/0x00448D90: raw EBP(n)-mapped buffer standing in for the Popup/Scroll/2xFlatButton ensemble, original_method<> calls for their lifecycle, goto per basic block) but covers roughly the first ~1/4 of the function only (asm 0x0046D5D0-0x0046DD86 of a 0x46D5D0-0x46EB38+ span: the SEH-free prologue, the AlphaMenu/InfoWin/StatusWin/TutWin reset calls, the editor-mode/key-state checks, Console::edit_lock gate, pixel_to_tile click resolution, the world-climate redraw dispatch, and the NetDaemon base-lock + Dialogs base-picker + port_to_port confirmation flow, each with its own full Popup-cleanup early-exit). Every remaining branch (unit orders, right-click menu, build/terraform dispatch, and the shared tail at 0x46EB38) is UNWRITTEN - the two forward labels it would reach (LAB_0046eac4, LAB_0046eb38) are stubbed empty and the function returns there instead. Left this way rather than guessing the remaining ~3/4: every call/branch actually present above is a faithful, push-order- verified transcription, not invented filler. 1643 rebuilt bytes against 5528 scored original bytes.
-// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62885 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62879 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x0046D5D0
-// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62904 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62898 0x0046D5D0
 void MapWin::click(int pixel_x, int pixel_y, int button) {
     Popup popup;
     if (ignore_next_click_ != 0) {
