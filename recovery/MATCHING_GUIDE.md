@@ -1808,6 +1808,27 @@ Losers: memory home, cached pieces, write-back
    carrier loop, Mac r15 at 0x1672A4/0x167310), is the source form. Check
    that the image's jump is still reproduced at the site (our jump target
    aligns with the image's) and measure with rungs.
+   Limits of the threading (enemy_move 0x0056B5B0, ga1 2026-12-16, each
+   site-checked against the image). (a) VC6 threads a jump to a test whose
+   outcome is known on that edge. That covers a constant set just before
+   (`flag = 0; break;`, `best_id = -1; break;`, `score = 0; break;`), a value
+   known from a dominating equality (`triad == 1` through `if (triad)`,
+   `plan == 8` through `if (plan == 12)`), and a condition repeated on the
+   same path (`base_id >= 0`, `auto_former`). (b) It does not thread a
+   re-test of a memory operand: with the Mac's loop condition
+   `ring <= lim && Vehs[veh_id].order != 0x18` and the Mac's re-test after
+   the loop, the exit goes to a reload and a second compare, where the
+   image jumps straight to the target (0x56C9xx ring loop, rejected). (c) A
+   far image address is not evidence for a far label: VC6 moves a block that
+   is written inline and ends in a jump or a return to the far position by
+   itself (the patrol block written at its Mac position is still placed at
+   0x578DE9, and so are five more blocks the Mac has inside their loops).
+   Take the text position from the Mac. (d) A label nothing jumps to is not
+   neutral: it shifts the unit's front-end symbol counter for everything
+   after it (removing any one of four unused labels gave the same 21-row
+   change, and 0..7 dummy labels moved enemy_move by 30 rows, 4 jumps and
+   the far block order). Compare variants at equal label and local count,
+   or report both states, and judge a site by its own image window.
 10. **Not candidates** (high): address-taken locals (`addr`), globals and
     members across calls (`global`, `this_field`), a value consumed once from
     eax (`def_use`), a constant initialiser that propagates (`const`). An
