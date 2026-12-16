@@ -1754,6 +1754,17 @@ Losers: memory home, cached pieces, write-back
    markers (enemy_strategy: none of the single or pair additions in b190-260),
    the image splits the web at another pass or trigger, which is a served-order
    question upstream.
+   A second cause, with no source fix found: the image keeps a join that our
+   first value-numbering pass removed. The image's load at the head of a
+   block that has one predecessor in ours can be an edge reload, if that
+   block was still a join when the image was allocated. VC6's first-pass
+   value threading (0x1070e324) sends a known-true edge past a test of the
+   same local (enemy_strategy `movement == TRIAD_SEA` past
+   `movement == TRIAD_AIR`), and that deletes the join. A `static` copy of the
+   local keeps the edge and reproduces the image's reloads there (diagnostic
+   only), but in enemy_strategy and communicate h3 the image and the Mac
+   both test the same local, so no faithful spelling is known. Treat it as
+   parked, like communicate h3.
 10. **Not candidates** (high): address-taken locals (`addr`), globals and
     members across calls (`global`, `this_field`), a value consumed once from
     eax (`def_use`), a constant initialiser that propagates (`const`). An
@@ -13444,14 +13455,6 @@ filters (layout, not order), measured on the tree pass:
   image counterpart (0x5583A6; territory writes -1 itself) and was removed.
 
 ### 4.0zp Control-flow shape from the Mac twin (r74a, 2026-11-27)
-
-**Caveat: Mac-only network code (nm4, 2026-12-16).** The Mac build has multiplayer blocks the PC
-build lacks. enemy_move's probe team, for example, re-tests `remote_own` before `kill`
-(`veh_skip; synch_veh; await_synch; unlock_veh; return 1;`, Mac 0x266B8). The PC image goes
-straight from the order test to `kill` (0x56E4DF). A Mac call-count gap in `remote_own`/NetDaemon
-code (veh_skip, synch_veh, await_synch, unlock_veh, action_destroy) is not PC evidence; check the
-image before writing it. Counts of map and treaty helpers (is_ocean, has_treaty masks, xrange)
-were PC-faithful.
 
 CodeWarrior does not cross-jump identical tails, so the Mac twin keeps one
 copy of a call, store or return per source site where the image shows VC6's
