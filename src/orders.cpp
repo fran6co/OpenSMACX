@@ -374,16 +374,6 @@ uint32_t VehOrderDelayCounter = 0;
 extern int __cdecl probe(int veh_id, int target_veh_id,
                          int target_base_id, int action);
 
-static inline void artifact_link_item(Popup& popup, LPSTR text, int& rows,
-                                      int faction_bit, int veh_id) {
-    StringTemp[0] = 0;
-    parse_string(text, StringTemp);
-    popup.item(StringTemp, 1);
-    rows++;
-    if (!(faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_))
-        Vehs[veh_id].terraforming_turns = 1;
-}
-
 // Vehicle movement: moves veh_id one step in `direction` (8 = in place),
 // resolving probes, native capture, artifacts, supply, ZOC, combat, fuel and
 // the move itself. `mode` is stored as NetDaemonNet's order flags word and
@@ -518,7 +508,7 @@ L_5949b3:
         if (Vehs[veh_id].state & 0x4200)
             stealth = 1;
         triad = Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad;
-        if (!is_human(faction)
+        if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction))
             && Vehs[veh_id].order == ORDER_MOVE_TO) {
             territory = whose_territory(faction, Vehs[veh_id].waypoint_x[0],
                                         Vehs[veh_id].waypoint_y[0], NULL, 0);
@@ -564,11 +554,21 @@ L_5949b3:
                         if (has_fac(FAC_NETWORK_NODE, base_id, 0)
                             && GameDataStateStorage.fields_.secret_project_.universal_translator() != base_id
                             && !(Bases[base_id].state & BSTATE_ARTIFACT_ALREADY_LINKED)) {
-                            artifact_link_item(popup, text, rows, faction_bit, veh_id);
+                            StringTemp[0] = 0;
+                            parse_string(text, StringTemp);
+                            popup.item(StringTemp, 1);
+                            rows++;
+                            if (!(faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_))
+                                Vehs[veh_id].terraforming_turns = 1;
                         }
                         text = text_get();
                         if (GameDataStateStorage.fields_.secret_project_.universal_translator() == base_id) {
-                            artifact_link_item(popup, text, rows, faction_bit, veh_id);
+                            StringTemp[0] = 0;
+                            parse_string(text, StringTemp);
+                            popup.item(StringTemp, 1);
+                            rows++;
+                            if (!(faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_))
+                                Vehs[veh_id].terraforming_turns = 1;
                         }
                         text = text_get();
                         if (Bases[base_id].queue_production_id[0] <= -70) {
@@ -670,7 +670,7 @@ L_5949b3:
             if (base_id >= 0) {
                 if (target_veh >= 0 && stack_check(target_veh, 2, PLAN_INFO_WARFARE, -1, -1))
                     goto L_595083;
-                if (!is_human(faction)
+                if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction))
                     && has_treaty(faction, owner, 1)
                     && (Vehs[veh_id].waypoint_x[0] != Bases[base_id].x
                         || Vehs[veh_id].waypoint_y[0] != Bases[base_id].y))
@@ -847,9 +847,9 @@ L_595083:
             && Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad != TRIAD_AIR
             && target_veh < 0
             && faction != 0
-            && (map_loc(dest_x, dest_y)->bit & BIT_FUNGUS)
+            && (bit_at(dest_x, dest_y) & BIT_FUNGUS)
             && alt_at(dest_x, dest_y) >= ALT_OCEAN_SHELF
-            && !(map_loc(dest_x, dest_y)->bit & BIT_MAGTUBE)
+            && !(bit_at(dest_x, dest_y) & BIT_MAGTUBE)
             && !((get_offense_rating(veh_id) == 0
                   || Vehs[veh_id].order == ORDER_MOVE_TO)
                  && has_project(SP_XENOEMPATYH_DOME, faction))
@@ -860,7 +860,7 @@ L_595083:
             if (BaseFindDist > 1) {
             {
                 int chance = range(BaseFindDist, 0, 32) + MapNativeLifeForms * 10;
-                if (map_loc(dest_x, dest_y)->bit & BIT_SUPPLY_REMOVE) {
+                if (bit_at(dest_x, dest_y) & BIT_SUPPLY_REMOVE) {
                     chance /= 2;
                     if (!MapNativeLifeForms)
                         chance /= 2;
@@ -870,7 +870,7 @@ L_595083:
                     if (!MapNativeLifeForms)
                         chance /= 2;
                 }
-                if (map_loc(dest_x, dest_y)->bit & BIT_ROAD)
+                if (bit_at(dest_x, dest_y) & BIT_ROAD)
                     chance /= 2;
                 if (Vehs[veh_id].proto_id < 64
                     && (get_offense_rating(veh_id) < 0
@@ -956,7 +956,7 @@ L_59512c:
             if ((Vehs[target_veh].faction_id != faction
                  || (Vehs[target_veh].flags & 0x440) == 0x440)
                 && !(faction_bit & Vehs[target_veh].visibility)
-                && is_human(faction)
+                && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction))
                 && base_id < 0
                 && (NetDaemonNet.action_mode_ & 1)
                 && faction == ConsoleGlobal.faction_id_) {
@@ -972,7 +972,7 @@ L_59512c:
             // 59521f
             if (base_id >= 0)
                 goto L_595734;
-            if (map_loc(dest_x, dest_y)->bit & BIT_AIRBASE)
+            if (bit_at(dest_x, dest_y) & BIT_AIRBASE)
                 goto L_595734;
             if (stack_check(target_veh, 0x12, -1, -1, -1)
                 && !has_abil(Vehs[veh_id].proto_id, ABL_AIR_SUPERIORITY)
@@ -1045,7 +1045,7 @@ L_595734:
                     parse_veh_name(1, target_veh);
                     parse_says(2, get_title(faction), -1, -1);
                     int picked;
-                    if (!is_human(faction))
+                    if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction)))
                         picked = 1;
                     else if (Players[owner].rule_flags & RFLAG_ALIEN)
                         picked = popp(ScriptPopupFile, "ENEMYPROBE", 0, "al_cap_sm.pcx", NULL);
@@ -1119,7 +1119,7 @@ L_595a92:
                     parse_num(1, Rules.move_rate_roads);
                     if (popp(ScriptPopupFile, "HASTY", 0, "bad_sm.pcx", NULL))
                         goto done;
-                } else if (!is_human(faction)) {
+                } else if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction))) {
                     if (veh_moves(veh_id) <= Rules.move_rate_roads / 2)
                         goto done;
                 }
@@ -1363,7 +1363,7 @@ L_597350:
                                     if (has_treaty(faction, owner, 7)) {
                                         // `if (c) goto L; B; goto M; L:` defers B: the image's store sits at
                                         // 59762f, after the GOTOGOODY body (MATCHING_GUIDE, config_game).
-                                        if (is_human(faction))
+                                        if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction))
                                             goto L_597538;
                                         Vehs[veh_id].order = ORDER_NONE;
                                         goto done;
@@ -1378,7 +1378,7 @@ L_597538:
                             }
                             // 597564
                             if (faction == ConsoleGlobal.faction_id_
-                                    && is_human(faction)
+                                    && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction))
                                     && (NetDaemonNet.action_mode_ & 1)
                                     && Vehs[veh_id].order == ORDER_MOVE_TO
                                     && (Vehs[veh_id].waypoint_x[0] != dest_x
@@ -1400,7 +1400,7 @@ L_597538:
                                 if (cost > veh_moves(veh_id)
                                         && triad == TRIAD_LAND
                                         && (veh_moves(veh_id) < Rules.move_rate_roads
-                                            || ((map_loc(dest_x, dest_y)->bit & BIT_FUNGUS)
+                                            || ((bit_at(dest_x, dest_y) & BIT_FUNGUS)
                                                 && alt_at(dest_x, dest_y) >= ALT_OCEAN_SHELF
                                                 && (Vehs[veh_id].proto_id >= 64
                                                     || Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating >= 0)
@@ -1439,7 +1439,7 @@ L_597538:
                                         }
                                         // 597969
                                         if (faction == ConsoleGlobal.faction_id_
-                                                && (map_loc(dest_x, dest_y)->bit & BIT_FUNGUS)
+                                                && (bit_at(dest_x, dest_y) & BIT_FUNGUS)
                                                 && (map_loc(dest_x, dest_y)->climate & ~0x1F) >= 0x40
                                                 && !Vehs[veh_id].order
                                                 && VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_TERRAFORMING
@@ -1462,7 +1462,7 @@ L_597538:
                                                 && !Vehs[veh_id].order
                                                 && !TutorialWindow.tutorial_blocked()
                                                 && (NetDaemonNet.action_mode_ & 1)
-                                                && (!(map_loc(dest_x, dest_y)->bit & BIT_FUNGUS)
+                                                && (!(bit_at(dest_x, dest_y) & BIT_FUNGUS)
                                                     || (map_loc(dest_x, dest_y)->climate & ~0x1F) < 0x40)
                                                 && tut_check(0x4000)) {
                                             TutorialWindow.tut_map("FRACTIONALMOVE", dest_x, dest_y, veh_id,
@@ -1619,7 +1619,7 @@ L_597538:
                                 }
                             }
                             // 598240
-                            if ((map_loc(dest_x, dest_y)->bit & BIT_BUNKER)
+                            if ((bit_at(dest_x, dest_y) & BIT_BUNKER)
                                     && target_veh < 0
                                     && get_triad(veh_id) == TRIAD_LAND
                                     && VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_INFO_WARFARE) {
@@ -1774,7 +1774,7 @@ L_597538:
                             if (veh_cargo(veh_id) && base_id >= 0
                                     && (faction == ConsoleGlobal.faction_id_
                                         || (IsMultiplayerNet
-                                            && is_human(faction)))
+                                            && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction))))
                                     && (Vehs[veh_id].order != ORDER_MOVE_TO
                                         || (Vehs[veh_id].waypoint_x[0] == dest_x
                                             && Vehs[veh_id].waypoint_y[0] == dest_y))) {
