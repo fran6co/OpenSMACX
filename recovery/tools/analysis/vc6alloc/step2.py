@@ -590,11 +590,13 @@ class Step2(Predict):
                 w = cur(x['web'], x['t'])
                 bwc = self.__dict__.setdefault('_bwcut', {})
                 if w is not None and w not in self.decided and self.xcls.get(w) == X and w != lb and \
-                        bwc.get(w, j) != j and os.environ.get('STEP2_BWMARK', '1') == '1':
+                        bwc.get(w, j) != j and w.startswith('const ') and os.environ.get('STEP2_BWMARK', '1') == '1':
                     # STEP2_BWMARK (bf2): a web an earlier serve's byte path already cut to {esi, edi} cannot be cut
                     # again: 0x1074cf61 puts it in a byte marker after the tuple instead, once (order_veh serve 607,
                     # pass 56: const 1#214, cut at serve 606 (bW), meets sym3b#20a's byte path at two tuples of b660;
-                    # the trace makes one marker carrying it and ends the pass; the model went on, one pass behind)
+                    # the trace makes one marker carrying it and ends the pass; the model went on, one pass behind).
+                    # Constants only: enemy_strategy serve 68, pass 6: _proto_id#6b, tmp1db3#1fe, tmp1db6#200 and
+                    # tmp1dc0#201, cut at serve 42, are met again (bW) and the trace makes no marker
                     if not any(w in ws for ws in mk.values()): mk.setdefault(x['t'], []).append(w)
                 elif w is not None and w not in self.decided:
                     self.xcls[w] = X; bwc.setdefault(w, j)
@@ -1341,6 +1343,27 @@ class Step2(Predict):
             if not srcs or any(o.get('ck') != 2 or o['fl'] & 0x1000 or not o.get('label') for o in srcs): continue
             webs = {name_of(o['label']) for o in srcs}
             if webs != {nw} or st['t'] not in tw and not any(name_of(o['label']) == nw for o in srcs): continue
+            if os.environ.get('STEP2_FWDONE', '1') == '1' and len(srcs) != 1:
+                # STEP2_FWDONE (bf2): the walked web as two source operands (`[x + x]`-like address) is not forwarded
+                # (base_build pass 19: tmp3980#3bc, tmp3a18#3d0, tmp3a6b#3d9 = k + _l_2c + _l_2c, served at passes
+                # 50 / 37 / 22; the one-operand copies of the suite are forwarded)
+                continue
+            if os.environ.get('STEP2_FWDBLOCK', '1') == '1' and not any(o.get('label') == w for o in srcs):
+                # STEP2_FWDBLOCK (bf2): a copy whose source is another web of the walked name (an earlier piece's
+                # label) is forwarded only when its uses are all in its definition's block (enemy_strategy pass 5:
+                # tmp1a41#1d6 = k + _region#66, def b302, use b306, by _region#3d: served at pass 36; tmp1e85#204 =
+                # k + _j#91, all in b870, by _j#8e: forwarded; base_build tmp2fc3#2c4 / tmp2e08#2bc, used across two
+                # blocks, have the walked web itself as source and are forwarded)
+                x_ = self.L.web(c, p - 1)
+                bd = {b for b, t, kd in (x_[1]['refs'] if x_ else ()) if t == st['t']}
+                if any(b not in bd for b, t, kd in (x_[1]['refs'] if x_ else ()) if kd == 'u'):
+                    self.__dict__.setdefault('_fwno', set()).add(c); continue
+            if c in getattr(self, '_fwno', ()) and os.environ.get('STEP2_FWDONCE', '0') == '1':
+                # STEP2_FWDONCE (bf2, a fit, off by default: one case): a copy one walk declined is not collected by a
+                # later walk (tmp1a41#1d6, declined at pass 5, has flag 0x400 at its pass-36 pick; forwarded at pass
+                # 23 by _region#66 the model left the trace; =1 moves enemy_strategy's first divergence 458 -> 589).
+                # The decline's flag write is not traced: no second observable yet
+                continue
             out.append(c)
         return out
 
@@ -2765,7 +2788,7 @@ class Step2(Predict):
                     # r out of a web whose set is computed from the commits and the starve is missed; g1d r1)
                     for w in nb: self._rem(w, p)
                 self.reg[lb] = r; decided.add(lb)
-                if r and os.environ.get('STEP2_WALKFWD', '0') == '1':
+                if r and os.environ.get('STEP2_WALKFWD', '1') == '1':
                     # STEP2_WALKFWD (ef5 r100): the end of the colouring range walk (0x1071669f) hands the copies it
                     # collected to 0x10768492, which runs 0x1076835b on each (x = the walked piece's symbol counts as
                     # holding a register) and, when every source holds one (out == 1) and the cost is nonzero, forwards
@@ -2877,6 +2900,11 @@ class Step2(Predict):
             # trefs carry no 0x164 store, and battle_fight _stack_id#344 (definition, store, op 0x2f use) is inserted
             def lone_(pc):
                 xs = [x for b, ys in pc['trefs'].items() for x in ys]
+                # STEP2_LONECLONE (bf2): whether the definition is the cut's clone (no weight-pass line) is read from
+                # the model's own references; the trace's weighting that LONETW substitutes gives the clone its line
+                # (base_build tmp2bf8#24a [1124]: (2, True, 1, None) in the model, line 1784 in the trace's pass-3
+                # table, so LONEMOV never saw a clone and the piece was inserted)
+                clone0 = os.environ.get('STEP2_LONECLONE', '1') == '1' and any(x[1] and x[3] is None for x in xs)
                 if os.environ.get('STEP2_LONETW', '1') == '1' and p < len(self.L.passes):
                     # STEP2_LONETW (px r15): a piece that is the trace's own (same label, same reference tuples at this
                     # pass) is judged on the trace's weighting: the model's records can carry a reused tuple address
@@ -2890,8 +2918,13 @@ class Step2(Predict):
                     return not (pc.get('reload_definition') and self._ben_new.get(pc['label'], 0) > 0)
                 ds = [x for x in xs if x[1]]
                 return os.environ.get('STEP2_LONEMOV', '1') == '1' and not pc['label'].startswith('?') and len(pc['trefs']) == 1 \
-                    and len(xs) == 2 and len(ds) == 1 and ds[0][0] != 0 and ds[0][3] is None and all(x[2] not in (355, 356) for x in xs) and \
-                    all(x[2] in (0x2f, 0x33) for x in xs if not x[1])
+                    and len(xs) == 2 and len(ds) == 1 and ds[0][0] != 0 and (ds[0][3] is None or clone0) and all(x[2] not in (355, 356) for x in xs) and \
+                    all(x[2] in (0x2f, 0x33) or (x[2] == 1 and ds[0][2] == 1 and os.environ.get('STEP2_LONEMOV1', '1') == '1')
+                        for x in xs if not x[1])
+                # STEP2_LONEMOV1 (bf2): a rematerialized op-1 copy whose one use is an op-1 copy is not inserted either
+                # (base_build pass 2: tmp2bf8#2a3's cut pieces #24e / #23b (op 0x2f use) and #24a [1124] (op 1 use)
+                # are never inserted, #254 with the original definition is; the model served #24a at serve 89, pass 7.
+                # The op-0x12 definitions with an op-1 use stay inserted)
             def fold_(pc):
                 # STEP2_LOADFOLD (ef5 r100): a one-block local piece that is a load (op 1 from a memory operand, kind 6,
                 # on a register-candidate base) whose one use is the very next tuple, an op 0x2f / 0x33 with no memory

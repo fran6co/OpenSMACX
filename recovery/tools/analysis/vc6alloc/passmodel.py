@@ -1735,7 +1735,14 @@ class Predict:
             for kind, who, r, v in self.S[i]['nb']:
                 sc[r] -= v * (100 if kind == 'one' else 1)
                 if kind == 'one': noted_one.add(who)
-                if who not in live: continue
+                if who not in live and not (kind == 'one' and v > 0 and who in nb and who not in self.decided and
+                                            os.environ.get('STEP2_NOTEW', '1') == '1'):
+                    # STEP2_NOTEW (bf2): a last-register note carries the trace's own weight for the neighbour (v); it
+                    # counts while the neighbour is undecided and still down to that register even when the model's
+                    # benefit for it is <= 0 (enemy_strategy serve 567, pass 47: tmp17e0#19d's note ('one', const 0#4a,
+                    # edx, 4), const 0#4a never served, model benefit -6: the note was dropped and edx taken; the
+                    # trace's score edx 400 keeps it off edx, ebx)
+                    continue
                 aw = self._rem(who, p)
                 if kind == 'pref' and r in aw: sc[r] += v
                 elif kind == 'one' and aw == {r}: sc[r] += v * 100
