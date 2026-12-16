@@ -552,7 +552,7 @@ L_5949b3:
                         int rows = 1;
                         LPSTR text = text_get();
                         if (has_fac(FAC_NETWORK_NODE, base_id, 0)
-                            && GameDataStateStorage.fields_.secret_project_.universal_translator() != base_id
+                            && base_project(SP_UNIVERSAL_TRANSLATOR) != base_id
                             && !(Bases[base_id].state & BSTATE_ARTIFACT_ALREADY_LINKED)) {
                             StringTemp[0] = 0;
                             parse_string(text, StringTemp);
@@ -562,7 +562,7 @@ L_5949b3:
                                 Vehs[veh_id].terraforming_turns = 1;
                         }
                         text = text_get();
-                        if (GameDataStateStorage.fields_.secret_project_.universal_translator() == base_id) {
+                        if (base_project(SP_UNIVERSAL_TRANSLATOR) == base_id) {
                             StringTemp[0] = 0;
                             parse_string(text, StringTemp);
                             popup.item(StringTemp, 1);
@@ -1412,7 +1412,7 @@ L_597538:
                                     // 5977c7
                                     int roll;
                                     if (ConsoleControlTurnActive) {
-                                        roll = bounded_crt_random(cost);
+                                        roll = rnd(cost, NULL);
                                     } else {
                                         roll = random(0, cost);
                                     }
@@ -1522,8 +1522,7 @@ L_597538:
                                 }
                                 // 597d18
                                 if (((GameDataStateStorage.fields_.game_state_ & 0x80)
-                                        || (PlayersData[ConsoleGlobal.faction_id_].flags & 0x200)
-                                        || (map_loc(dest_x, dest_y)->visibility & (1 << ConsoleGlobal.faction_id_)))
+                                        || is_known(dest_x, dest_y, ConsoleGlobal.faction_id_))
                                         && !spotted) {
                                     for (int i = 0; !spotted && i < 21; i++) {
                                         x = wrap_map_x(dest_x + RadiusOffsetX[i]);
