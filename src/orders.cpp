@@ -545,13 +545,14 @@ L_5949b3:
                         popup.select_owned_picture();
                     parse_num(0, Bases[base_id].minerals_accumulated);
                     int cost;
-                    if (Bases[base_id].queue_production_id[0] < 0) {
+                    // Mac 0x166E74 reads the queued item once.
+                    int queue = Bases[base_id].queue_production_id[0];
+                    if (queue < 0) {
                         // 0x594B64 negates the queued ID before cost_factor.
-                        const int facility_id = -Bases[base_id].queue_production_id[0];
+                        const int facility_id = -queue;
                         cost = cost_factor(faction, 1, -1) * Facility[facility_id].cost;
                     } else
-                        cost = veh_cost(Bases[base_id].queue_production_id[0], base_id, NULL)
-                             * cost_factor(faction, 1, -1);
+                        cost = veh_cost(queue, base_id, NULL) * cost_factor(faction, 1, -1);
                     parse_num(1, cost);
                     if (X_text_open(ScriptPopupFile, "ARTIFACTMENU") == 0) {
                         StringTemp[0] = 0;
