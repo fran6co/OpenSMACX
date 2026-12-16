@@ -848,7 +848,7 @@ L_595083:
             && target_veh < 0
             && faction != 0
             && (map_loc(dest_x, dest_y)->bit & BIT_FUNGUS)
-            && (map_loc(dest_x, dest_y)->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF
+            && alt_at(dest_x, dest_y) >= ALT_OCEAN_SHELF
             && !(map_loc(dest_x, dest_y)->bit & BIT_MAGTUBE)
             && !((get_offense_rating(veh_id) == 0
                   || Vehs[veh_id].order == ORDER_MOVE_TO)
@@ -1823,7 +1823,7 @@ L_597538:
                             }
                             // falls into L_598cb9
 L_598cb9:
-                            if (get_offense_rating(veh_id) == 0)
+                            if (Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating == 0)
                                 veh_demote(veh_id);
                             if (!faction) {
                                 if ((bit_at(dest_x, dest_y) & BIT_FUNGUS)
