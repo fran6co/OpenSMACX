@@ -4652,7 +4652,11 @@ L_56c30f:
         }
         // 0x56c35d: nearest reachable base for an auto road/magtube builder.
         best_score = 9999;
-        j = (Vehs[veh_id].order_auto_type == 2) + ORDER_ROAD_TO;
+        if (Vehs[veh_id].order_auto_type == 2) {
+            j = ORDER_MAGTUBE_TO;
+        } else {
+            j = ORDER_ROAD_TO;
+        }
         best_id = -1;
         for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
             if (Bases[base_id].faction_id_current == faction_id
