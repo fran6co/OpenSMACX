@@ -4093,13 +4093,13 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     if ((a6 & 0x2000000) == 0) {
         for (iVar5 = 0; iVar5 < 4; iVar5++) {
             if (local_18 != 0 || coastal_mask[iVar5] != 0) {
+                const int first_direction = iVar5 - 2;
                 for (j = 0; j < 4; j++) {
                     OceanCornerShades[iVar5 * 4 + j] = 0;
-                    const int direction = (j + iVar5 - 2) & 3;
-                    const int dx = CornerOffsetX[iVar5][direction] * quarter_width;
+                    const int dx = CornerOffsetX[iVar5][(j + first_direction) & 3] * quarter_width;
                     OceanCornerVerts[iVar5 * 4 + j].x = dx + a9;
                     OceanCornerVerts[iVar5 * 4 + j].y =
-                        CornerOffsetY[iVar5][direction] * local_98 + a10;
+                        CornerOffsetY[iVar5][(j + first_direction) & 3] * local_98 + a10;
                     // 0x4645BD reads the shade before 0x4645C4/CA read the
                     // UV pair: the UV copy follows the call.
                     OceanCornerShades[iVar5 * 4 + j] =
