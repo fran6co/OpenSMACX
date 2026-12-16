@@ -1967,6 +1967,24 @@ Losers: memory home, cached pieces, write-back
    sets and each tried union; `served` lists who held what by then. The
    register missing from the union names the piece that must be served
    earlier (or the trigger that comes too early).
+   Where the edge blocks come from (enemy_move b811, ga1 2026-12-16,
+   reloadmodel trace + `edgeplace.py join`): not from the partition itself
+   but from the edge-reload routine that runs after EVERY re-split for every
+   join (BACKEND 57): a critical edge P->B gets a block as soon as one piece
+   is live into B that P does not deliver, also when P and B are in the same
+   region. That happens when a web is cut at a marker between them: a join
+   with predecessors in two regions gets a region marker although it joins
+   the first one, so a piece that runs round that join (b776-780 then
+   b811-844, skipping b782-785 behind the marked join b782) is foreign to
+   b785 and the edge b785->b811 gets its block. Edge blocks are made once
+   and kept, also after their loads are deleted, and an edge block whose
+   source has no region opens a region of its own, which the join then
+   takes. So the effect cascades: one early two-region join (here b772 at
+   the pass-1 re-split) decides the cut shapes of later re-splits several
+   joins downstream (pass 10 at b782, pass 29 at b811). Read a join with
+   `regionhist.py preds B` (when did `E(P)` appear, at the front) and
+   `edgeplace.py join LOG B --all` (which epoch made the block, for which
+   pieces), then walk back to the join whose marker cut those pieces.
 10. **Not candidates** (high): address-taken locals (`addr`), globals and
     members across calls (`global`, `this_field`), a value consumed once from
     eax (`def_use`), a constant initialiser that propagates (`const`). An
