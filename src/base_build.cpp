@@ -1032,7 +1032,8 @@ L_4f9e89:
             score = a_4bc[l_2c * 3];
             if (!(l_2c == 8 && l_c == 8 && !(BaseCurrent->state & 0x1000000)
                   && GameDataStateStorage.fields_.diff_level_current_ >= 3)) {
-                score += a_594[l_2c * 3] + a_f6c[l_14];
+                score += a_594[l_2c * 3];
+                score += a_f6c[l_14];
                 if (l_2c == 8) {
                     score += a_3c4[24];
                 }
@@ -2519,7 +2520,8 @@ L_4fd8f6:;
         }
         if (l_c == 7) {
             score--;
-        } else if (l_c <= 2) {
+        }
+        if (l_c <= 2) {
             score++;
         }
         l_50 = BaseCurrent->state & 0x1000;
