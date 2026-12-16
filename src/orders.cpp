@@ -878,15 +878,15 @@ L_595083:
                     chance /= 2;
                 // The ring scan's counter reuses territory's home (regionreuse:
                 // 1442 -> 1435).
-                for (territory = 0; territory < 25; territory++) {
-                    x = wrap_map_x(dest_x + RadiusOffsetX[territory]);
-                    y = dest_y + RadiusOffsetY[territory];
+                for (int ring_i = 0; ring_i < 25; ring_i++) {
+                    x = wrap_map_x(dest_x + RadiusOffsetX[ring_i]);
+                    y = dest_y + RadiusOffsetY[ring_i];
                     if (on_map(x, y) && (is_sensor(x, y) || base_who(x, y) >= 0)) {
                         // `9 > territory`: VC6 then strength-reduces this test with the
                         // loop (the image's byte counter: cmp ebx,0x24 / add ebx,4 /
                         // cmp ebx,0x64 at 0x5956A0..0x5956C0); `territory < 9` keeps
                         // the counter unscaled (ap r90).
-                        if (9 > territory)
+                        if (9 > ring_i)
                             chance /= 4;
                         else
                             chance /= 2;
@@ -1842,7 +1842,7 @@ L_598cb9:
                             }
 
                             // 598db1: air units out of range / out of moves.
-                            if (get_triad(veh_id) == TRIAD_AIR) {
+                            if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_AIR) {
                                 // The stranded flag reuses owner, dead after the
                                 // aggression test (round 53 rolesplit: rows 1700 ->
                                 // 1555, slot rows 228 -> 235).
