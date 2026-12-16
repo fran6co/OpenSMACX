@@ -20,7 +20,11 @@ cross = {c['piece'] for c in rj['cross']}
 
 def verdict(s):
     v = V.get(s['label'])
-    if s['label'] in cross: return 'mem'
+    if s['label'] in cross:
+        # a cross row is a memory verdict only when the register votes do not contradict it: _value#1c0 in
+        # base_build has 65/65 esi votes and one cross row (L3136, image `mov eax,esi; imul eax,[ebp-0x34]`,
+        # ours `mov eax,[ebp-0x44]; imul eax,esi`: commutative operand order plus a slot, not a memory value)
+        if v is None or v['votes'].get(s['reg'], 0) * 2 <= v['total']: return 'mem'
     if v is None: return None
     mem = v.get('img_mem_bf2', v.get('img_mem'))
     if mem:
