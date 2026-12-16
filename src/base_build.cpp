@@ -115,9 +115,10 @@ int __cdecl base_claimed(int x, int y, int site1_free, int site2_free,
 int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *out_score) {
     // Short-lived roles with their own (light) variables; one l_XX name per role
     // packs the slots differently (frame packing, MATCHING_GUIDE 3.3).
-    // The planet buster's halved flag (L1393) is an l_44 web and the weapon/armor
-    // scan 0..127 (L1998) an l_b4 web: the image keeps them in l_44's [ebp-0x44]
-    // and l_b4's [ebp-0xb4] homes.
+    // The weapon/armor scan 0..127 (L1998) is an l_b4 web: the image keeps it in
+    // l_b4's [ebp-0xb4] home. The planet buster's halved flag and the count of
+    // bases building the same item are variables of their own that share l_44's
+    // [ebp-0x44] home: as l_44 webs, l_44 joins w's home and _l_34 does not.
     int fac_id;     // one image home [ebp-0x20]: the unit/prototype triad, then the facility loop index
     int tally, skip_governor_check;
     // One image home (rolesplit 2026-11-26): the facilities' governor priority
@@ -209,6 +210,8 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int l_4c;
     int l_48;  // also the air-superiority count (L1371..L1393) and the base state (L1779..L1785): the image keeps the state in [ebp-0x48] and tests it there (0x4FBD90, 0x4FBDED)
     int l_44;
+    int same_item_count;  // bases building the current item (never read; the Mac drops it)
+    int buster_halved;    // the planet buster arm: a target faction halved the weight already
     int formers_in_region, stolen_data_total;
     int l_40;
     int l_3c;
@@ -332,7 +335,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     l_124 = has_fac_built(FAC_SKUNKWORKS);
     l_a0 = 0;
     l_120 = 0;
-    l_44 = 0;
+    same_item_count = 0;
     l_dc = 0;
     l_d4 = 0;
     l_158 = 0;
@@ -511,7 +514,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
                 }
             }
             if (Bases[base_id].queue_production_id[0] == BaseCurrent->queue_production_id[0]) {
-                l_44++;
+                same_item_count++;
             }
             if (Bases[base_id].queue_production_id[0] <= -70) {
                 a_694[-Bases[base_id].queue_production_id[0] - 70] |= 1 << owner;
@@ -1352,7 +1355,7 @@ L_4f9e89:
             w /= 2;
         }
         l_54c = 4;  // highest orbital defense of the others
-        l_44 = 0;  // a target faction halved the weight already
+        buster_halved = 0;  // a target faction halved the weight already
         for (l_50 = 1; l_50 < 8; l_50++) {
             if (l_50 != l_8
                 && (!has_treaty(l_8, l_50, 1)
@@ -1360,9 +1363,9 @@ L_4f9e89:
                 if (l_54c <= PlayersData[l_50].satellites_[3]) {
                     l_54c = PlayersData[l_50].satellites_[3];
                 }
-                if (!l_44 && (has_treaty(l_8, l_50, 0x30) || PlayersData[l_50].major_atrocities)
+                if (!buster_halved && (has_treaty(l_8, l_50, 0x30) || PlayersData[l_50].major_atrocities)
                     && PlayersData[l_8].planet_busters < PlayersData[l_50].satellites_[3] + 1) {
-                    l_44 = 1;
+                    buster_halved = 1;
                     w /= 2;
                 }
             }

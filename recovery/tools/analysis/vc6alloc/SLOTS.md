@@ -135,6 +135,29 @@ in draw_labs one temporary slot counts 16 with 2 surviving instructions. A regis
 counts; the image's slot order can therefore name a register difference (an extra spill) rather than a source
 reference.
 
+**Where the interference sets come from (gt2, 2026-12-16; C2 0x10726580..0x107268c0, base_build 0x004F81A0).**
+A backward liveness walk over each block's tuples, on memory symbols only. The live set starts as the block's
+live-out set (`[block+0x34]`, copied by 0x10702ac8); a use adds the symbol (0x107018fc, 0x107266fc/0x1072672f).
+At a memory definition (0x10726874: operand `[tuple+0x14]`, symbol `[operand+8]`, index `[sym+0x38]`) the live
+set is unioned into **the defined symbol's own set** (`interf[def] |= live`, 0x10702230 on `[0x1079f204][idx]`);
+a full definition (operand is the symbol itself) then removes it from live (0x107023f9). So:
+- a pair exists only where one symbol is **stored to memory while the other is memory-live** (a later memory
+  read reachable without a memory store in between). Reads never add pairs (BACKEND 90.22-90.23);
+- pairs are stored **one way**, under the defined symbol. The packer tests both directions (0x2317 and
+  0x11ecd), so to ask "do A and B interfere", check A in B's set **and** B in A's set. Reading one side only
+  misreports (base_build: stand_down_threshold's set holds w, w's set does not hold stand_down_threshold);
+- register-held stretches of a variable are not memory-live: `w /= 2` in ebx inside a loop does not make w's
+  home interfere with a flag stored in that loop.
+Hook (logs the defined symbol, the tuple and the live set at each memory definition; parse nodes as
+{base, next, 32 bits}, little endian):
+
+    --hook "idef 26885 - ebx esi [[ebp]+18]:s [ebx+4] [ebx+8] [ebx+10] <slotmodel._chain('[[esp+10]]')>"
+
+Lesson (base_build): when the image keeps A and B apart but no definition of either has the other live, the
+pair is not missing; the walk differs. An l_XX slot name that carries unrelated roles (a never-read counter,
+an arm's flag, a later maximum) is one symbol with the summed count in ours; as separate locals the roles walk
+later with their own counts and the image's membership follows (l_44: 23 -> 22 moves, fe 1534 -> 1505).
+
 **Walk order.** Size ascending, then count descending, then first reference (0x35188: a symbol moves ahead
 only when its count becomes strictly greater). Parameters are in the same list.
 

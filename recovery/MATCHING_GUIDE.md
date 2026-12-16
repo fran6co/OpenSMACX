@@ -7329,6 +7329,10 @@ result over 64 symbol-counter pads, so none of these is a counter canary.
   removed or added local shows up as one block whose `n_b` differs.
 
 ### 3.3 Frame and locals
+- **Slot interference is one-way and definition-based** (2026-12-16, base_build): a pair exists only where one
+  local is stored while the other is memory-live; check both symbols' sets. If neither side has the pair,
+  split an l_XX slot name that carries unrelated roles into separate locals (vc6alloc/SLOTS.md, "Where the
+  interference sets come from").
 - **A RECT member written through `this` while an address temporary of it is
   live** (2026-11-20 par-2, ReportIf::draw_ops 0x004A9050). When the image
   forms `&member` in a register (`lea edi,[esi+K]`, passed to calls) but
