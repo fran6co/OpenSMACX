@@ -6286,17 +6286,12 @@ L_570c89:
     }
     // Look for a nearby supply pod.
     if (plan == 8 || plan == 9) goto L_57137d;
-    if (!home_dist && !(Vehs[veh_id].state & 0x40000000)) {
+    if (!home_dist && !(Vehs[veh_id].state & 0x40000000)
+        && (plan != 3 || Vehs[veh_id].home_base_id == home_base || zoc_owner)) {
         int limit; // esi
-        limit = 2;
-        if (plan == 3) {
-            if (Vehs[veh_id].home_base_id != home_base && !zoc_owner) goto L_57117a;
-        } else if (plan != 2 && plan != 1) {
-            limit = (triad == 0);
-        }
+        limit = (plan == 2 || plan == 3 || plan == 1) ? 2 : (triad == 0);
         if (stack_check(veh_id, 16, -1, -1, -1) <= limit || zoc_owner) goto L_57137d;
     }
-L_57117a:
     if (near_hostile) goto L_57137d;
     if ((Vehs[veh_id].order || plan == 7) && plan != 3 &&
         !(Vehs[veh_id].state & 0x40000000)) {
