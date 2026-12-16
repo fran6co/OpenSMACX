@@ -1522,11 +1522,14 @@ L_4fb650:
         // The image keeps `state & 0x1000000` and the dword human test (chunk 1's esi)
         // in registers across this block: common subexpressions, not variables.
         if (BaseCurrent->state & 0x1000000) {
-            int t = PlayersData[l_8].current_num_bases
+            // Mac 0x1FAC44-0x1FAC8C computes the expression twice: written out, not a variable.
+            score += (PlayersData[l_8].current_num_bases
                 - GameDataStateStorage.fields_.turn_current_num_
                     / ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c) ? 40 : 20)
-                - l_60 - l_a4;
-            score += (t - 1 < 0) ? 0 : t - 1;  // image xor/test/setl/dec/and (0x4FB687)
+                - l_60 - l_a4 - 1 < 0) ? 0 : PlayersData[l_8].current_num_bases
+                - GameDataStateStorage.fields_.turn_current_num_
+                    / ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c) ? 40 : 20)
+                - l_60 - l_a4 - 1;
         }
         w *= 5;
         if (BaseCurrent->population_size < 2
