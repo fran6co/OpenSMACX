@@ -1203,7 +1203,9 @@ void __cdecl enemy_strategy(int faction_id) {
                             && ((PlayersData[faction_id].target_assault_flags & 1) || coast_only)) {
                             continue;
                         }
-                        Vehs[veh_id].state = (Vehs[veh_id].state & ~0x20000) | 0x40000;
+                        // Two read-modify-writes, as in the Mac twin (0x1b4ac-0x1b4c0).
+                        Vehs[veh_id].state &= ~0x20000;
+                        Vehs[veh_id].state |= 0x40000;
                         PlayersData[faction_id].target_assault_units++;
                         if (weapon_strat < armor_strat) {
                             PlayersData[faction_id].target_assault_flags |= 1;
