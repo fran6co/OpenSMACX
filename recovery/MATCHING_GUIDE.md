@@ -3598,6 +3598,28 @@ The back end's own decisions were dumped for 7,635 functions and the rules below
   Most deleted loads (op 1) die in final lowering (0x10737E92, a load copied into a variable);
   read-modify-write loads die at 0x1073FD14. Rule (BACKEND 4): hint, else round robin over
   eax/ecx/edx skipping conflicts, else first fit, else evict.
+- *binary-read* **`lea r2,[r1+k]` against `inc/add/dec r1` is a register pick, not an operator** (bf2,
+  2026-12-16, base_build 0x004F81A0, `bf2/cs/rrdump.py` dumps reginverse's whole temp table with the image
+  register at each aligned row). VC6 writes `lea` when the result gets a register other than its operand's,
+  and computes in place when it gets the same one. Before changing the operator, compare our round-robin
+  pointer with the image's at the site.
+  (a) Confirmed: **the pointer is off.** L1529: on 1829a6e21 a named local's copy (`int t = ...; ... t - 1`)
+  was one extra round-robin pick. The operand then landed in eax, so `dec eax` ran in place. Written out
+  twice, as the Mac computes it, that copy becomes a deleted hint pick and the pointer re-aligns:
+  `lea eax,[ecx-1]` (45bbee784). Find the extra or missing pick between the last row where ours and the
+  image agree and the first one where they part.
+  Not every off stretch starts with a temporary count. In base_build, four of the five other stretches start
+  with a variable that is in a register on one side and loaded by a temporary on the other (fac_id or l_8 in
+  edi, BaseCurrent reloaded in the image). Those are colouring leads (§2.7), not spelling leads. The fifth,
+  L3171, starts with the reverse of (b) below.
+  (b) Open: **the pointer agrees, and ours merges the result into its dying operand.** L2340 `w * 2 / 3`
+  (`add edi,edi` against `lea ecx,[edi+edi]`) and L3429 `l_dc + 1` in a `?:` join (`inc eax` against
+  `lea ecx,[eax+1]`). nm4 reads it as a copy preference recorded by re-weigh walks (BACKEND §77). At L2340,
+  two weight passes walk the block after w is coloured. Every spelling at the site tried so far keeps it in
+  place, including a block local, if/else, two statements and operand order; at L3429 the local and the
+  if/else give HEAD's code exactly once range() is kept inline. The reverse case also occurs: at L3171/L3172
+  ours copies the live operand (`mov edx,ecx; and edx,eax` and `mov eax,esi; lea esi,[eax+0x186a0]`) where
+  the image works in place.
 
   **Scheduling residue in a function that stores many members: count the distinct direct store targets**
   (round 9, `vc6trace.py --refs` edges). Up to 32 distinct `this->member = ..` targets the scheduler keeps
