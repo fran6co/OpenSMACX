@@ -869,3 +869,20 @@ voted homes inside the symbol's aligned address window:
 - **SPLIT candidate:** the homes form one run each.
 - **INTERLEAVED:** both homes are live at once. The output lists the minority-home rows where our side has no
   frame operand, which means ours holds that value in a register.
+
+## `need` key facts from misaligned windows are binding noise (bf2, 2026-12-16)
+
+`slotpack need` binds a symbol to an image home through the fe row pairs. Where a window is misaligned (rows
+paired across a reordered push sequence or a moved block), a frame operand of ours is paired with an unrelated
+image operand. The bound home, and every key fact and interference move derived from it, is then noise.
+
+- **order_veh 0x005947C0, `_zoc_x1`.** `need` reported `_src_x` image -72 "with `_zoc_x1`" (an interference
+  move) and a key fact `_zoc_x1` count 2 -> 16. Both are wrong. The two quick_zoc calls at L798-L799 push
+  `&zoc_x1 = [ebp-0x90]`, `&zoc_y1 = [ebp-0x88]`, `&zoc_x2 = [ebp-0x84]`, `&zoc_y2 = [ebp-0x80]` in the image
+  and in ours, and tut_map reads them back from the same offsets: zoc_x1's image home equals ours. -72
+  (-0x48) is src_x's image home (pushed from [ebp-0x48] in both calls). The window 0x5969a1-0x5969fa is
+  misaligned because the image keeps dest_x in edi into L798 and ours reloads both coordinates, so the
+  `lea [ebp-0x90]` row of ours was paired with the image's src_x load.
+- **Check before acting on a key fact or an interference move:** find the symbol's own image sites (its address
+  pushed or stored, its reads) and confirm the bound offset there. A fact whose binding rests on rows inside a
+  window with `other` rows (not slot-only) is suspect.
