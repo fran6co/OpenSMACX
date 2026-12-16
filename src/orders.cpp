@@ -930,7 +930,6 @@ L_59512c:
         // 1870 -> 1747 fe rows, jseq hunks 64 -> 26 blocks.
         if (target_veh < 0)
             goto L_596052;
-        {
         if (!(Vehs[target_veh].flags & 0x400)) {
             if (faction == owner)
                 goto L_596052;
@@ -941,7 +940,6 @@ L_59512c:
         }
         if (probed)
             goto done;
-        {
             if (Vehs[target_veh].flags & 0x400) {
                 Vehs[veh_id].order = ORDER_NONE;
                 spot_stack(target_veh, faction);
@@ -1252,7 +1250,6 @@ L_59724d:
             selector = battle_fight(veh_id, direction, 0, 1, 0) == 0;
             goto done;
             } // action_mode & 2
-        } // target tests (target_veh >= 0)
 
 
 L_596052:
@@ -2085,7 +2082,6 @@ L_599154:
                     }
                 }
             }
-        }
     }
 done:
     if (GameDataStateStorage.fields_.vehicle_current_count_ != group_count_at_entry) {
