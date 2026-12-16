@@ -11899,6 +11899,24 @@ code:
   a diagnostic only: a small n points at a missing or extra named local
   (farm_click dropped five stand-ins), a large n at missing IL.
 
+- **Conditional initialiser joined with its update** (px r93, base_build
+  L2657, 2026-12-16). `int v = c ? a : b; v -= e;` against
+  `int v = (c ? a : b) - e;` gives the same code at the site.
+  - Joined, the `?:` result is a compiler temporary that lives from the
+    arms to the update's block. That temporary is one more candidate
+    there, and v's web now starts at the update instead of in the arms.
+  - Every web referenced in that block weighs n_b x 2^depth more per cost
+    unit. In base_build, b1680's n_b went from 4 to 5 (pass 4 A from 6 to
+    8), and l_8's piece over the case rose from 24 to 40. That beat
+    BaseCurrent's b1682 piece (32), so l_8 kept ebx over the whole case.
+    BaseCurrent was then never served there and was loaded twice, as in
+    the image. fe 1477 -> 1404.
+  - Choose the form by the Mac listing: a store then a reload of v means
+    two statements; a load-op chain with no store means one.
+  - The reverse, splitting a single expression, removes that candidate.
+    In the same function `weight = ... / (e + 1024) * 8 / (..)` as one
+    statement changed code (1404 -> 1421), so two statements stay.
+
 Slot and order levers:
 - **Shared home slot** (106.15). One variable reused for two roles inflates
   its count in the slot walk. Split it into two locals; slotpack
