@@ -1904,6 +1904,12 @@ class Predict:
             if r is not None:
                 def real(x, seen):   # a pseudo record outside this partition: its own predecessors (as before)
                     if G['num'].get(x) != 65535 or x in added: return [x]
+                    if os.environ.get('STEP2_PSOPAQUE', '1') == '1':
+                        # STEP2_PSOPAQUE (em r146): an unvisited pseudo-record predecessor counts as "no region"
+                        # instead of resolving to its own predecessors (enemy_move pass 10: the trace has b1574 open
+                        # region 17 with no predecessor in a region; the model joined it to region 1 through b128/129).
+                        # order_veh 1204/1204, base_build first divergence unchanged at 156
+                        return []
                     if x in seen: return []
                     seen.add(x)
                     return [z for y in po(x) for z in real(y, seen)]
