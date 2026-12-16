@@ -4452,7 +4452,7 @@ int __cdecl enemy_move(int veh_id) {
             return 0;
         }
         for (int d = 0; d < 8; d++) {
-            tx = wrap_map_x(x + VehMoveDeltaX[d]);
+            tx = xrange(x + VehMoveDeltaX[d]);
             ty = y + VehMoveDeltaY[d];
             if (on_map(tx, ty)
                 && (triad == TRIAD_AIR || is_ocean(tx, ty) == (triad == TRIAD_SEA))) {
