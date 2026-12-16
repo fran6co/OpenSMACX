@@ -1455,8 +1455,8 @@ L_4f9e89:
             if (regions > want) {
                 want = regions;
             }
-            if (a_2ec[fac_id + 21] - (PlayersData[l_8].proto_id_active[13] != 0) >= want) goto L_4fc68f;
-            if (a_3c4[fac_id + 21]) goto L_4fc68f;
+            if (a_2ec[fac_id + l_2c * 3] - (PlayersData[l_8].proto_id_active[13] != 0) >= want) goto L_4fc68f;
+            if (a_3c4[fac_id + l_2c * 3]) goto L_4fc68f;
             w /= 4;
         } else {
             if (l_70 == 1) {
@@ -3063,15 +3063,18 @@ L_4fd8f6:;
     case FAC_SKY_HYDRO_LAB:
     case FAC_NESSUS_MINING_STATION:
     case FAC_ORBITAL_POWER_TRANS:
-        if (PlayersData[l_8].satellites_[fac_id - FAC_SKY_HYDRO_LAB]
+    {
+        int sat = fac_id - FAC_SKY_HYDRO_LAB;
+        if (PlayersData[l_8].satellites_[sat]
             < BaseCurrent->population_size) {
-            value = range((PlayersData[l_8].satellites_[fac_id - FAC_SKY_HYDRO_LAB]
+            value = range((PlayersData[l_8].satellites_[sat]
                            + (4 - l_98) * 2 + l_60) * 2 - BaseCurrent->population_size,
                           2, 16);
             if (fac_id == FAC_SKY_HYDRO_LAB && has_project(SP_CLONING_VATS, l_8)) {
                 value = value / 2;
             }
         }
+    }
         break;
 
     case FAC_ORBITAL_DEFENSE_POD:
