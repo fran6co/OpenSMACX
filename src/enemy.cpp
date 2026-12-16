@@ -429,8 +429,8 @@ void __cdecl enemy_strategy(int faction_id) {
             }
             PlayersData[faction_id].current_num_bases++;
             PlayersData[faction_id].pop_total += Bases[search_id].population_size;
-            veh_id = veh_at(map_x, base_y);
-            veh_id = stack_fix(veh_id);
+            // One statement: the Mac twin calls stack_fix straight after veh_at (0x18dec, 0x18df0).
+            veh_id = stack_fix(veh_at(map_x, base_y));
             if (!stack_check(veh_id, 0xE, faction_id, -1, -1)
                 && !stack_check(veh_id, 2, 3, faction_id, -1)) {
                 add_goal(faction_id, AI_GOAL_DEFEND, 4, map_x, base_y, -1);
@@ -443,9 +443,12 @@ void __cdecl enemy_strategy(int faction_id) {
             }
             region = region_at(map_x, base_y);
             PlayersData[faction_id].region_total_bases[region]++;
-            // The Mac build calls bad_reg here (0x7E568). The Windows build
-            // retains the region mask at 0x561565 but never uses the result.
-            (void)bad_reg(region);
+            // The Mac twin calls bad_reg and compares its result without a branch (0x18ec0,
+            // 0x18ec4); the image keeps the region mask at 0x561565 and nothing else. An arm
+            // that ORs in a zero flag gives both. Which flag name stood here is not witnessed.
+            if (bad_reg(region)) {
+                PlayersData[faction_id].region_flags[region] |= 0;
+            }
             if (is_port(search_id, 0)) {
                 PlayersData[faction_id].region_flags[region] |= 0x80;
             }
