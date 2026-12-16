@@ -4686,7 +4686,7 @@ L_56c30f:
             Vehs[veh_id].waypoint_y[0] = Bases[best_id].y;
             goto L_578f46;
         }
-        if (!((uint8_t)faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)
+        if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)
             && (Vehs[veh_id].flags & 0x800)) {
             goto L_56c9e1;
         }
@@ -4928,8 +4928,8 @@ L_56cf7a:
                 if (base_project(SP_UNIVERSAL_TRANSLATOR) != base_id
                     && (Bases[base_id].queue_production_id[0] >= -0x46
                         || Bases[base_id].minerals_accumulated < 100
-                        || ((uint8_t)faction_bit
-                            & GameDataStateStorage.fields_.lock_masks_.human_mask_))) {
+                        || (GameDataStateStorage.fields_.lock_masks_.human_mask_
+                            & faction_bit))) {
                     if (!has_fac(FAC_NETWORK_NODE, base_id, 0)) {
                         sc += 1000;
                     }
@@ -4962,7 +4962,7 @@ L_56d265:
     if (plan == 10) {
     // Plan 10 (terraformer-style economic unit): feed it into a base that is
     // building a secret project, else look for a site to work.
-    if (!((uint8_t)faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
+    if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)) {
         best_score = 9999;
         best_id = -1;
         for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
@@ -5343,7 +5343,7 @@ L_56e4a4:
             && Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating
             && stack_check(veh_id, 2, 2, -1, -1)
             && !(Vehs[veh_id].state & 0x20)
-            && !((uint8_t)faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)
+            && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)
             && damage < 4) {
             // Mac twin order (maccalldiff): the airdrop search is the
             // then-arm and the whose_territory go_to the else-if; the
