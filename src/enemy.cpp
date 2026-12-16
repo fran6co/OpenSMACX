@@ -789,8 +789,7 @@ void __cdecl enemy_strategy(int faction_id) {
         base_id = base_at(PlayersData[faction_id].x_target, PlayersData[faction_id].y_target);
         search_id = region_at(PlayersData[faction_id].x_target, PlayersData[faction_id].y_target);
         if (base_id >= 0 && Bases[base_id].faction_id_current == faction_id) {
-            int vehicle = veh_at(Bases[base_id].x, Bases[base_id].y);
-            int top = stack_fix(vehicle);
+            int top = stack_fix(veh_at(Bases[base_id].x, Bases[base_id].y));
             if (top >= 0) {
                 int count = stack_check(top, 0xB, 0x60000, 0x40000, -1);
                 int limit = range(PlayersData[faction_id].region_total_bases[search_id] * 2 / 3, 3, 8);
