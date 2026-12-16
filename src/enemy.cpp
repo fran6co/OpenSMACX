@@ -301,6 +301,13 @@ void __cdecl enemy_capabilities(int faction_id) {
     }
 }
 
+// Both Mac builds test ownership again before the visibility mask
+// (0x7E220 and 0x24E0B0), even on the foreign-base path.
+static inline bool base_visible_to(int faction_id, int base_id) {
+    return Bases[base_id].faction_id_current == faction_id
+        || (Bases[base_id].visibility & (1 << faction_id));
+}
+
 // ORIGINAL: 0x00561080 ?enemy_strategy@@YAXH@Z 0x00561080-0x00564888
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned 0x00561080..0x00564888 instructions drive genuine PlayersData, Base, Veh, Map, Goal and Continent accesses; preserve original arithmetic, branch ordering and state mutations.", "The entry reset does not clear region_total_offensive_vehs; the later region 1..127 clear leaves index zero intact. Preserve the original prior-value behavior.", "Historical seed caution about scaled pointer indices remains above; former UNBLOCKER: cross-check indexed/scaled fields against pinned address and relocation evidence, not decompiler index arithmetic. No exactness or full-game acceptance claim."], "reason": "Complete typed faction strategy owner; source separation does not assert an original translation-unit boundary."}
 // DEFERRED: this is the AI military-planning engine (single `int factionID` param), not a UI or I/O function - 4239 instructions, 1875 Ghidra lines, frame 0x288 bytes (moderate: real locals, no giant embedded C++ object graph the way the Popup/Dialogs-heavy addresses in this batch have). Its call list is the opposite shape from goody_box/game_data: LOW repetition, many DISTINCT one- or two-off calls (?stack_check@@ 17x is the only high-frequency one; ?add_goal@@ 7x; then base_at/veh_at/weap_val/veh_cargo/is_coast/ has_abil/garrison_check/zoc_sea/weap_strat/wants_to_attack/ veh_kill/terraform_cost/stack_fix/planet_buster/kill/contiguous/ bitmask each 1-5x, plus 20x _abs). That is the same risk profile as tech_achieved (0x005BB000, deferred earlier in this batch for a confirmed hand-arithmetic error on scaled-pointer-index field offsets) rather than game_data's or goody_box's - bespoke per-site reasoning, not a mechanically repeatable pattern, so the same caution applies: a first hand pass is exactly where a wrong PlayersData/base/veh field offset would compile clean and be wrong.
@@ -348,20 +355,17 @@ void __cdecl enemy_strategy(int faction_id) {
     }
 
     for (search_id = 0; search_id < GameDataStateStorage.fields_.base_current_count_; search_id++) {
-        Base &base = Bases[search_id];
-        const int base_x = base.x;
-        const int base_y = base.y;
+        const int base_x = Bases[search_id].x;
+        const int base_y = Bases[search_id].y;
         // No owner local: the Mac twin re-reads the owner byte for the second has_treaty
         // (0x18b88 `lbz r4,4(r13)` after the first call), and the image forms the treaty
         // index in the owner's register (0x5611B4 `add edx, eax`).
-        if (faction_id != base.faction_id_current) {
-            const uint8_t visibility = base.visibility;
-            const int faction_bit = 1 << faction_id;
-            if (!(faction_bit & visibility)) {
+        if (faction_id != Bases[search_id].faction_id_current) {
+            if (!base_visible_to(faction_id, search_id)) {
                 continue;
             }
-            if (!has_treaty(faction_id, base.faction_id_current, 0xC10)
-                || has_treaty(faction_id, base.faction_id_current, DTREATY_PACT)) {
+            if (!has_treaty(faction_id, Bases[search_id].faction_id_current, 0xC10)
+                || has_treaty(faction_id, Bases[search_id].faction_id_current, DTREATY_PACT)) {
                 continue;
             }
             goal_priority = 1;
@@ -370,7 +374,7 @@ void __cdecl enemy_strategy(int faction_id) {
                 add_goal(faction_id, AI_GOAL_DEFEND, 2, base_x, base_y, -1);
                 add_goal(faction_id, AI_GOAL_SCOUT, 2, base_x, base_y, -1);
             }
-            if (base.faction_id_former == faction_id) {
+            if (Bases[search_id].faction_id_former == faction_id) {
                 goal_priority++;
             }
             if (PlayersData[faction_id].region_total_bases[region_at(base_x, base_y)]) {
@@ -379,7 +383,7 @@ void __cdecl enemy_strategy(int faction_id) {
             if (!has_fac(FAC_PERIMETER_DEFENSE, search_id, 0)) {
                 goal_priority++;
             }
-            if (base.queue_production_id[0] == -102) {
+            if (Bases[search_id].queue_production_id[0] == -102) {
                 goal_priority *= 4;
             }
             if (has_fac(FAC_HEADQUARTERS, search_id, 0)) {
@@ -387,45 +391,45 @@ void __cdecl enemy_strategy(int faction_id) {
                 if (PlayersData[faction_id].flags & 0x200000) {
                     goal_priority *= 2;
                 }
-                if (PlayersData[base.faction_id_current].extension_words_[PD_CORNER_MARKET_TURN]
+                if (PlayersData[Bases[search_id].faction_id_current].extension_words_[PD_CORNER_MARKET_TURN]
                     > GameDataStateStorage.fields_.turn_current_num_) {
                     goal_priority *= 8;
                 }
             }
             if (PlayersData[faction_id].base_id_atk_target == search_id
-                && (has_treaty(faction_id, base.faction_id_current, DTREATY_VENDETTA))) {
+                && (has_treaty(faction_id, Bases[search_id].faction_id_current, DTREATY_VENDETTA))) {
                 goal_priority *= 4;
             } else if (is_objective(search_id)) {
                 goal_priority *= 4;
             }
             add_goal(faction_id, AI_GOAL_ATTACK, goal_priority, base_x, base_y, -1);
-            if (on_map(base.landing_x, base.landing_y)) {
-                int near_base = base_find(base.landing_x, base.landing_y);
+            if (on_map(Bases[search_id].landing_x, Bases[search_id].landing_y)) {
+                int near_base = base_find(Bases[search_id].landing_x, Bases[search_id].landing_y);
                 if (near_base >= 0
-                    && Bases[near_base].faction_id_current == base.faction_id_current
-                    && terraform_cost(base.landing_x, base.landing_y, faction_id)
+                    && Bases[near_base].faction_id_current == Bases[search_id].faction_id_current
+                    && terraform_cost(Bases[search_id].landing_x, Bases[search_id].landing_y, faction_id)
                         <= PlayersData[faction_id].energy_reserves / 8) {
                     add_goal(faction_id, AI_GOAL_LANDING_SITE, 2,
-                             base.landing_x, base.landing_y, -1);
+                             Bases[search_id].landing_x, Bases[search_id].landing_y, -1);
                 }
             }
         } else {
-            base.state &= 0xF3FFFFFF;
-            if (base.assembly_turns) {
-                base.assembly_turns--;
+            Bases[search_id].state &= 0xF3FFFFFF;
+            if (Bases[search_id].assembly_turns) {
+                Bases[search_id].assembly_turns--;
             }
             PlayersData[faction_id].current_num_bases++;
-            PlayersData[faction_id].pop_total += base.population_size;
+            PlayersData[faction_id].pop_total += Bases[search_id].population_size;
             int vehicle = veh_at(base_x, base_y);
             veh_id = stack_fix(vehicle);
             if (!stack_check(veh_id, 0xE, faction_id, -1, -1)
                 && !stack_check(veh_id, 2, 3, faction_id, -1)) {
                 add_goal(faction_id, AI_GOAL_DEFEND, 4, base_x, base_y, -1);
             }
-            for (int queue = 0; queue <= base.queue_size; queue++) {
-                if (base.queue_production_id[queue] >= 0) {
+            for (int queue = 0; queue <= Bases[search_id].queue_size; queue++) {
+                if (Bases[search_id].queue_production_id[queue] >= 0) {
                     PlayersData[faction_id].proto_id_queue[
-                        base.queue_production_id[queue]]++;
+                        Bases[search_id].queue_production_id[queue]]++;
                 }
             }
             region = region_at(base_x, base_y);
@@ -437,7 +441,7 @@ void __cdecl enemy_strategy(int faction_id) {
                 PlayersData[faction_id].region_flags[region] |= 0x80;
             }
             if (!((GameDataStateStorage.fields_.turn_current_num_ + search_id) & 3)) {
-                base.event &= 0xFFFFFF00;
+                Bases[search_id].event &= 0xFFFFFF00;
             }
         }
     }
