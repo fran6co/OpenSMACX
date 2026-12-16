@@ -309,6 +309,7 @@ void __cdecl enemy_strategy(int faction_id) {
     // (image [ebp-0x10]; sv2 r81).
     int region;
     int y, base_id, veh_id;
+    int vehicle_x, proto_id;
     int colony_count = 0;
     int transports = 0;
     int transport_cap = 2;
@@ -324,22 +325,22 @@ void __cdecl enemy_strategy(int faction_id) {
     PlayersData[faction_id].target_assault_flags = 0;
     int attackers = 0;
     int i;
-    for (i = 0; i < 128; i++) {
-        PlayersData[faction_id].region_total_combat_vehs[i] = 0;
-        PlayersData[faction_id].region_total_bases[i] = 0;
-        PlayersData[faction_id].region_force_rating[i] = 0;
+    for (region = 0; region < 128; region++) {
+        PlayersData[faction_id].region_total_combat_vehs[region] = 0;
+        PlayersData[faction_id].region_total_bases[region] = 0;
+        PlayersData[faction_id].region_force_rating[region] = 0;
         // Every 16th turn (staggered per region) the retained bit 8 clears too.
-        PlayersData[faction_id].region_flags[i] &=
-            ((GameDataStateStorage.fields_.turn_current_num_ + faction_id + i) & 0xF) ? 8 : 0;
+        PlayersData[faction_id].region_flags[region] &=
+            ((GameDataStateStorage.fields_.turn_current_num_ + faction_id + region) & 0xF) ? 8 : 0;
     }
-    for (i = 0; i < 512; i++) {
-        PlayersData[faction_id].proto_id_active[i] = 0;
-        PlayersData[faction_id].proto_id_queue[i] = 0;
+    for (proto_id = 0; proto_id < 512; proto_id++) {
+        PlayersData[faction_id].proto_id_active[proto_id] = 0;
+        PlayersData[faction_id].proto_id_queue[proto_id] = 0;
     }
 
     for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
         int x = Bases[base_id].x;
-        int y = Bases[base_id].y;
+        y = Bases[base_id].y;
         // No owner local: the Mac twin re-reads the owner byte for the second has_treaty
         // (0x18b88 `lbz r4,4(r13)` after the first call), and the image forms the treaty
         // index in the owner's register (0x5611B4 `add edx, eax`).
@@ -414,7 +415,7 @@ void __cdecl enemy_strategy(int faction_id) {
                         Bases[base_id].queue_production_id[queue]]++;
                 }
             }
-            int region = region_at(x, y);
+            region = region_at(x, y);
             PlayersData[faction_id].region_total_bases[region]++;
             if (is_port(base_id, 0)) {
                 PlayersData[faction_id].region_flags[region] |= 0x80;
@@ -489,14 +490,14 @@ void __cdecl enemy_strategy(int faction_id) {
             continue;
         }
 
-        int census_x = Vehs[veh_id].x;
+        vehicle_x = Vehs[veh_id].x;
         y = Vehs[veh_id].y;
-        region = region_at(census_x, y);
-        BOOL ocean = is_ocean(census_x, y);
-        int census_proto = Vehs[veh_id].proto_id;
-        int plan = VehPrototypes[census_proto].plan;
-        int triad = Chassis[VehPrototypes[census_proto].chassis_id].triad;
-        PlayersData[faction_id].proto_id_active[census_proto]++;
+        region = region_at(vehicle_x, y);
+        BOOL ocean = is_ocean(vehicle_x, y);
+        proto_id = Vehs[veh_id].proto_id;
+        int plan = VehPrototypes[proto_id].plan;
+        int triad = Chassis[VehPrototypes[proto_id].chassis_id].triad;
+        PlayersData[faction_id].proto_id_active[proto_id]++;
         if (Vehs[veh_id].year_end_lurking) {
             if (!--Vehs[veh_id].year_end_lurking) {
                 Vehs[veh_id].flags &= 0xFBBF;
@@ -516,10 +517,10 @@ void __cdecl enemy_strategy(int faction_id) {
                 && VehPrototypes[Vehs[veh_id].proto_id].plan != PlayersData[faction_id].region_base_plan[region]
                 && (VehPrototypes[Vehs[veh_id].proto_id].plan != 3 || PlayersData[faction_id].region_base_plan[region] != 8
                     || Vehs[veh_id].order == 2)
-                && (base_who(census_x, y) < 0 || stack_check(veh_id, 1, faction_id, -1, -1) > 1)
-                && !is_ocean(census_x, y)
+                && (base_who(vehicle_x, y) < 0 || stack_check(veh_id, 1, faction_id, -1, -1) > 1)
+                && !is_ocean(vehicle_x, y)
                 && PlayersData[faction_id].region_base_plan[region] != 2
-                && !zoc_sea(census_x, y, faction_id)) {
+                && !zoc_sea(vehicle_x, y, faction_id)) {
                 int obsolete = false;
                 uint8_t veh_plan = VehPrototypes[Vehs[veh_id].proto_id].plan;
                 if (veh_plan <= 1) {
@@ -530,7 +531,7 @@ void __cdecl enemy_strategy(int faction_id) {
                             && VehPrototypes[other].plan == VehPrototypes[Vehs[veh_id].proto_id].plan
                             && Chassis[VehPrototypes[other].chassis_id].triad
                                 == Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad
-                            && weap_val(other, faction_id) > weap_val(census_proto, faction_id)) {
+                            && weap_val(other, faction_id) > weap_val(proto_id, faction_id)) {
                             obsolete = true;
                         }
                     }
@@ -545,7 +546,7 @@ void __cdecl enemy_strategy(int faction_id) {
                             && Chassis[VehPrototypes[other].chassis_id].triad
                                 == Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad
                             // BUG(original): arm_val is given prototype ids.
-                            && arm_val(other, faction_id) > arm_val(census_proto, faction_id)) {
+                            && arm_val(other, faction_id) > arm_val(proto_id, faction_id)) {
                             obsolete = true;
                         }
                     }
@@ -562,12 +563,12 @@ void __cdecl enemy_strategy(int faction_id) {
         if (!(self_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)
             && ((GameDataStateStorage.fields_.turn_current_num_ + veh_id) & 3)
             && GameDataStateStorage.fields_.turn_current_num_ > 25
-            && census_proto == BSC_SCOUT_PATROL
+            && proto_id == BSC_SCOUT_PATROL
             && (PlayersData[faction_id].region_base_plan[region] == 7 || Vehs[veh_id].order == 2)
-            && (base_who(census_x, y) < 0 || stack_check(veh_id, 0xE, faction_id, -1, -1) > 1)
-            && !is_ocean(census_x, y)
+            && (base_who(vehicle_x, y) < 0 || stack_check(veh_id, 0xE, faction_id, -1, -1) > 1)
+            && !is_ocean(vehicle_x, y)
             && PlayersData[faction_id].region_base_plan[region] != 2
-            && !zoc_sea(census_x, y, faction_id)
+            && !zoc_sea(vehicle_x, y, faction_id)
             && Vehs[veh_id].move_to_ai_type != '1') {
             kill(veh_id);
             continue;
@@ -577,7 +578,7 @@ void __cdecl enemy_strategy(int faction_id) {
             && Vehs[veh_id].order == 1 && (triad || !ocean)) {
             Vehs[veh_id].order = 0;
         }
-        if (ocean && !triad && base_who(census_x, y) < 0) {
+        if (ocean && !triad && base_who(vehicle_x, y) < 0) {
             if (stack_check(veh_id, 2, 7, -1, -1)) {
                 if (Vehs[veh_id].order != 1) {
                     sleep(veh_id);
@@ -589,7 +590,7 @@ void __cdecl enemy_strategy(int faction_id) {
                 continue;
             }
         }
-        if (!ocean && triad == TRIAD_SEA && base_who(census_x, y) < 0) {
+        if (!ocean && triad == TRIAD_SEA && base_who(vehicle_x, y) < 0) {
             if (!(Vehs[veh_id].flags & 0x20)) {
                 veh_kill(veh_id);
             }
@@ -663,7 +664,7 @@ void __cdecl enemy_strategy(int faction_id) {
         } else if (plan == 11) {
             PlayersData[faction_id].region_flags[region] |= 0x1000;
         } else if (plan == 3) {
-            if (base_who(census_x, y) < 0) {
+            if (base_who(vehicle_x, y) < 0) {
                 PlayersData[faction_id].region_flags[region] |= 0x2000;
             }
         }
@@ -749,7 +750,7 @@ void __cdecl enemy_strategy(int faction_id) {
     // Regions with three or more formers and bases release them from base duty.
     for (veh_id = 0; veh_id < GameDataStateStorage.fields_.vehicle_current_count_; veh_id++) {
         if (Vehs[veh_id].faction_id == faction_id && VehPrototypes[Vehs[veh_id].proto_id].plan == 9) {
-            int region = region_at(Vehs[veh_id].x, Vehs[veh_id].y);
+            region = region_at(Vehs[veh_id].x, Vehs[veh_id].y);
             if (region < 0x40 && formers[region] >= 3
                 && PlayersData[faction_id].region_total_bases[region] >= 3) {
                 Vehs[veh_id].flags |= 0x800;
@@ -762,9 +763,7 @@ void __cdecl enemy_strategy(int faction_id) {
     }
 
     // Keep or give up the current attack target.
-    // The abandon flag reuses y: the image keeps it in y's frame slot -0x38 (0x5626BA..0x5634E9),
-    // between the vehicle census's y (0x561880..) and the goal pass's y (0x563AD5..).
-    y = GameDataStateStorage.fields_.lock_masks_.human_mask_ & self_bit;
+    int abandon_target = GameDataStateStorage.fields_.lock_masks_.human_mask_ & self_bit;
     int target_region = -1;
     if (PlayersData[faction_id].x_target >= 0) {
         int base_id = base_at(PlayersData[faction_id].x_target, PlayersData[faction_id].y_target);
@@ -775,43 +774,43 @@ void __cdecl enemy_strategy(int faction_id) {
                 int count = stack_check(top, 0xB, 0x60000, 0x40000, -1);
                 int limit = range(PlayersData[faction_id].region_total_bases[target_region] * 2 / 3, 3, 8);
                 if (count - bit_count(PlayersData[faction_id].target_assault_flags) >= limit) {
-                    y = 1;
+                    abandon_target = 1;
                 }
                 if (PlayersData[faction_id].region_base_plan[target_region] == 2
                     || (PlayersData[faction_id].region_flags[target_region] & 0x4200)) {
-                    y = 1;
+                    abandon_target = 1;
                 }
                 if (PlayersData[faction_id].region_base_plan[target_region] > 2
                     && stack_check(top, 2, 7, -1, -1)) {
                     if (count >= PlayersData[faction_id].naval_census_packed / 0x400000 * 2) {
-                        y = 1;
+                        abandon_target = 1;
                     }
                     if (stack_check(top, 2, 7, -1, -1) > 1
                         && count >= stack_check(top, 8, -1, -1, -1) + stack_check(top, 3, 0, -1, -1)) {
-                        y = 1;
+                        abandon_target = 1;
                     }
                 }
             }
-            if (!y) {
+            if (!abandon_target) {
                 if (PlayersData[faction_id].region_base_plan[target_region] > 2) {
                     // 0x5628A8: plan 8 and the non-port case store the abandon flag
                     // separately; the port test falls through to the flag.
                     if (PlayersData[faction_id].region_base_plan[target_region] == 8) {
-                        y = 1;
+                        abandon_target = 1;
                     } else if (is_port(base_id, 0)) {
                         PlayersData[faction_id].flags |= 0x800;
                     } else {
-                        y = 1;
+                        abandon_target = 1;
                     }
                 } else {
                     PlayersData[faction_id].flags &= ~0x800;
                 }
             }
         } else {
-            y = 1;
+            abandon_target = 1;
         }
     }
-    if (y) {
+    if (abandon_target) {
         for (veh_id = 0; veh_id < GameDataStateStorage.fields_.vehicle_current_count_; veh_id++) {
             if (Vehs[veh_id].faction_id == faction_id && (Vehs[veh_id].state & 0x40000)) {
                 Vehs[veh_id].state |= 0x20000;
@@ -980,7 +979,7 @@ void __cdecl enemy_strategy(int faction_id) {
             PlayersData[faction_id].region_base_plan[region] = 7;
             continue;
         }
-        if (!y && region == target_region && wars >= 2) {
+        if (!abandon_target && region == target_region && wars >= 2) {
             for (veh_id = 0; veh_id < GameDataStateStorage.fields_.vehicle_current_count_; veh_id++) {
                 if (Vehs[veh_id].faction_id == faction_id && (Vehs[veh_id].state & 0x40000)) {
                     Vehs[veh_id].state |= 0x20000;
@@ -992,7 +991,7 @@ void __cdecl enemy_strategy(int faction_id) {
             PlayersData[faction_id].target_assault_units = 0;
             target_region = -1;
         }
-        if (PlayersData[faction_id].x_target < 0 && !y
+        if (PlayersData[faction_id].x_target < 0 && !abandon_target
             && !(self_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
             if (PlayersData[faction_id].region_base_plan[region] < 2 && wars < 2
                 && !(PlayersData[faction_id].region_flags[region] & 0x4000)) {
@@ -1096,7 +1095,7 @@ void __cdecl enemy_strategy(int faction_id) {
     }
 
     // New attack target: the own base nearest an enemy base in the best region.
-    if (best_region > 0 && best_region < 0x3F && !y
+    if (best_region > 0 && best_region < 0x3F && !abandon_target
         && !(self_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)
         && !(PlayersData[faction_id].flags & 0x20000000)) {
         int enemy_score = -1;
@@ -1215,9 +1214,9 @@ void __cdecl enemy_strategy(int faction_id) {
             if (!pass && Vehs[veh_id].move_to_ai_type != '2') {
                 continue;
             }
-            int unit_x = Vehs[veh_id].x;
+            vehicle_x = Vehs[veh_id].x;
             y = Vehs[veh_id].y;
-            region = region_at(unit_x, y);
+            region = region_at(vehicle_x, y);
             int plan = VehPrototypes[Vehs[veh_id].proto_id].plan;
             if (pass && Vehs[veh_id].move_to_ai_type == '1') {
                 if (plan == 9) {
@@ -1253,7 +1252,7 @@ void __cdecl enemy_strategy(int faction_id) {
                 int wanted = guard_check(faction_id, region);
                 if (wanted && plan <= 1
                     && (PlayersData[faction_id].region_base_plan[region] > 2
-                        || (base_who(unit_x, y) == faction_id
+                        || (base_who(vehicle_x, y) == faction_id
                             && (PlayersData[faction_id].region_base_plan[region] == 2
                                 || (PlayersData[faction_id].region_flags[region] & 0x4000))
                             && stack_check(veh_id, 0xB, 0x10000000, 0x10000000, -1) < 1))
@@ -1266,19 +1265,19 @@ void __cdecl enemy_strategy(int faction_id) {
             }
             uint8_t triad = Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad;
             if (triad != TRIAD_AIR) {
-                BOOL ocean = is_ocean(unit_x, y);
+                BOOL ocean = is_ocean(vehicle_x, y);
                 if (ocean != (triad == TRIAD_SEA)) {
-                    if (base_who(unit_x, y) < 0) {
+                    if (base_who(vehicle_x, y) < 0) {
                         continue;
                     }
                     // BUG(original): compares this tile's own altitude, never a neighbour's.
                     for (int dir = 0; dir < 8; dir++) {
-                        int nx = wrap_map_x(VehMoveDeltaX[dir] + unit_x);
+                        int nx = wrap_map_x(VehMoveDeltaX[dir] + vehicle_x);
                         int ny = VehMoveDeltaY[dir] + y;
-                        if (on_map(nx, ny) && is_ocean(unit_x, y) == (triad == TRIAD_SEA)) {
-                            unit_x = nx;
+                        if (on_map(nx, ny) && is_ocean(vehicle_x, y) == (triad == TRIAD_SEA)) {
+                            vehicle_x = nx;
                             y = ny;
-                            region = region_at(unit_x, y);
+                            region = region_at(vehicle_x, y);
                             break;
                         }
                     }
@@ -1309,13 +1308,13 @@ void __cdecl enemy_strategy(int faction_id) {
                 plan = 0;
                 retreat = 1;
             }
-            if (Vehs[veh_id].order == 2 && !retreat && base_who(unit_x, y) >= 0) {
+            if (Vehs[veh_id].order == 2 && !retreat && base_who(vehicle_x, y) >= 0) {
                 // One expression, as the Mac twin 0x1bba4-0x1bbc4 (stack_check(1) first, no local).
                 if (stack_check(veh_id, 1, -1, -1, -1) - stack_check(veh_id, 2, 12, -1, -1) <= 1) {
                     continue;
                 }
                 if (plan == 2 || plan == 3 || plan == 1) {
-                    int base_id_here = base_at(unit_x, y);
+                    int base_id_here = base_at(vehicle_x, y);
                     if (stack_check(veh_id, 0x10, -1, -1, -1) < garrison_check(base_id_here)) {
                         continue;
                     }
@@ -1351,8 +1350,8 @@ void __cdecl enemy_strategy(int faction_id) {
                     i = PlayersData[faction_id].goals[goal_id].y)) {
                     continue;
                 }
-                int goal_proto = Vehs[veh_id].proto_id;
-                uint8_t goal_triad = Chassis[VehPrototypes[goal_proto].chassis_id].triad;
+                proto_id = Vehs[veh_id].proto_id;
+                uint8_t goal_triad = Chassis[VehPrototypes[proto_id].chassis_id].triad;
                 if (goal_triad == TRIAD_AIR) {
                     continue;
                 }
@@ -1360,7 +1359,7 @@ void __cdecl enemy_strategy(int faction_id) {
                     i) != (goal_triad == TRIAD_SEA)) {
                     continue;
                 }
-                if (VehPrototypes[goal_proto].category == 0x15) {
+                if (VehPrototypes[proto_id].category == 0x15) {
                     continue;
                 }
                 if (!plan) {
@@ -1378,13 +1377,13 @@ void __cdecl enemy_strategy(int faction_id) {
                         continue;
                     }
                 } else if (plan == 3) {
-                    if (has_abil(goal_proto, ABL_EMPATHIC)) {
+                    if (has_abil(proto_id, ABL_EMPATHIC)) {
                         continue;
                     }
                 }
                 int goal_tile_base = base_at(PlayersData[faction_id].goals[goal_id].x,
                     PlayersData[faction_id].goals[goal_id].y);
-                int cost = vector_dist(unit_x, y, PlayersData[faction_id].goals[goal_id].x,
+                int cost = vector_dist(vehicle_x, y, PlayersData[faction_id].goals[goal_id].x,
                     PlayersData[faction_id].goals[goal_id].y) << 8;
                 // An else arm, not a zero initializer: the image zeroes in its
                 // own block after the then arm's jmp (0x5642DA jmp; 0x5642DC xor).
