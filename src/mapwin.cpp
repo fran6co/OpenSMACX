@@ -4149,24 +4149,12 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     // scratch the per-triangle loop filled. 0x46479D/0x464918/0x464A55
     // sign-extend the texture byte and compare the dword with -1; mount
     // and mesa re-read it at the draw, the crater keeps it in ebx.
-    // OPEN (w2b r64): ours narrows the mount/mesa tests to `cmp dl, 0xff` and
-    // reuses dl at the draw. (int)/(short) casts and `-1 !=` change nothing;
-    // assigning the byte to an int local gives the image's `movsx; cmp r, -1`
-    // but the draw then reuses the local instead of re-reading (fe 1227/1238).
-    // r65: no global or pointer store sits between test and draw in the image
-    // (only frame stores; no call). An int-returning inline helper (by
-    // reference, pointer, value, or a BOOL test) still narrows (fe 1332); a
-    // block-scoped `const int texture` around both bodies gives the movsx
-    // compare but reuses it at the draw (fe 1355). Downstream (tmp1696, the
-    // mesa `(rotation - 2) & 3` index, image esi, ours ecx): ours holds a
-    // const-0 web in ebx across the mesa and crater blocks (`xor ebx, ebx`,
-    // 0x464BD0) where the image zeroes eax locally and keeps the crater's
-    // texture in ebx.
     int mount_texture;
     if (local_70 == 0 && (local_34c & 2) != 0 && landmark_index >= 0 &&
         (mount_texture = TerrainLandmarkStorageWindowData.mount_planet[landmark_index].texture) != -1) {
-        const int rotation =
-            TerrainLandmarkStorageWindowData.mount_planet[landmark_index].rotation;
+        const LandmarkTextureChoice &choice =
+            TerrainLandmarkStorageWindowData.mount_planet[landmark_index];
+        const int rotation = choice.rotation;
         // Grouped as in the Mac twin (0x13FE04-0x13FEB0): the four corner copies, then the
         // four heights, with the indices written rotation + k. That keeps the four index
         // temporaries live together, so they take ecx/edx/esi/eax as in the image
@@ -4193,12 +4181,10 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
         overlay_uv[3].y = 0x37;
         // 0x464888: the draw_trans call is the fall-through block.
         if (landmark_index != 0) {
-            g_MOUNT_PLANET_TEXTURES[TerrainLandmarkStorageWindowData
-                                        .mount_planet[landmark_index].texture]
+            g_MOUNT_PLANET_TEXTURES[choice.texture]
                 .draw_trans(buffer, quad, quad_z, 4, overlay_uv);
         } else {
-            g_MOUNT_PLANET_TEXTURES[TerrainLandmarkStorageWindowData
-                                        .mount_planet[landmark_index].texture]
+            g_MOUNT_PLANET_TEXTURES[choice.texture]
                 .draw_color_key(buffer, quad, 4, overlay_uv);
         }
     }
@@ -4256,13 +4242,13 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
             quad_z[1] = local_b8[(rotation + 1) & 3];
             quad_z[2] = local_b8[(rotation + 2) & 3];
             quad_z[3] = local_b8[(rotation + 3) & 3];
-            overlay_uv[2].x = 0x37;
             overlay_uv[1].x = 0;
             overlay_uv[1].y = 0;
+            overlay_uv[2].x = 0x37;
             overlay_uv[2].y = 0;
-            overlay_uv[0].x = 0;
             overlay_uv[3].x = 0x37;
             overlay_uv[3].y = 0x37;
+            overlay_uv[0].x = 0;
             overlay_uv[0].y = 0x37;
             g_GARLAND_CRATER_TEXTURES[texture].draw_trans(
                 buffer, quad, quad_z, 4, overlay_uv);
@@ -5168,37 +5154,37 @@ void MapWin::gen_overlays(int x, int y) {
         int color = 0xFF;
         switch (PlayersData[faction].goals[goal_index].type) {
         case 0:
-// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62525 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62526 0x004688E0
             strcat(StringTemp, "a");
             color = 0xF9;
             break;
         case 2:
-// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62527 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62528 0x004688E0
             strcat(StringTemp, "d");
             color = 0xFB;
             break;
         case 9:
-// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62529 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62530 0x004688E0
             strcat(StringTemp, "f");
             color = 0xFA;
             break;
         case 8:
-// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62531 0x004688E0
+// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62532 0x004688E0
             strcat(StringTemp, "c");
             color = 0xFE;
             break;
         case 6:
-// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62533 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62534 0x004688E0
             strcat(StringTemp, "n");
             color = 0xFC;
             break;
         case 41:
-// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62535 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62536 0x004688E0
             strcat(StringTemp, "^");
             color = 0xFF;
             break;
         case 3:
-// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62537 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62538 0x004688E0
             strcat(StringTemp, "s");
             color = 0xFD;
             break;
@@ -5981,11 +5967,11 @@ static inline int click_probe(int x) {
 // that the complete owner body below remains partial; retain the detailed seed
 // observations and their obligations as history.
 // TRIED: GENUINELY PARTIAL - literal register-machine transliteration (same technique as 0x00547C10/0x00448D90: raw EBP(n)-mapped buffer standing in for the Popup/Scroll/2xFlatButton ensemble, original_method<> calls for their lifecycle, goto per basic block) but covers roughly the first ~1/4 of the function only (asm 0x0046D5D0-0x0046DD86 of a 0x46D5D0-0x46EB38+ span: the SEH-free prologue, the AlphaMenu/InfoWin/StatusWin/TutWin reset calls, the editor-mode/key-state checks, Console::edit_lock gate, pixel_to_tile click resolution, the world-climate redraw dispatch, and the NetDaemon base-lock + Dialogs base-picker + port_to_port confirmation flow, each with its own full Popup-cleanup early-exit). Every remaining branch (unit orders, right-click menu, build/terraform dispatch, and the shared tail at 0x46EB38) is UNWRITTEN - the two forward labels it would reach (LAB_0046eac4, LAB_0046eb38) are stubbed empty and the function returns there instead. Left this way rather than guessing the remaining ~3/4: every call/branch actually present above is a faithful, push-order- verified transcription, not invented filler. 1643 rebuilt bytes against 5528 scored original bytes.
-// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62879 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62880 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x0046D5D0
-// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62898 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62899 0x0046D5D0
 void MapWin::click(int pixel_x, int pixel_y, int button) {
     Popup popup;
     if (ignore_next_click_ != 0) {
