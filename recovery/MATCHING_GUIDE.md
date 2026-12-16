@@ -1734,6 +1734,26 @@ Losers: memory home, cached pieces, write-back
    (battle_fight `dir ^ 4`, air_power and consider_designs `1 << faction_id`:
    the image recomputes per iteration; draw_nutrients `cell_width`,
    draw_expenses `span`: the image stores the named value).
+8c. **A load at the head of a single-predecessor block is a run start, i.e.
+   a cut marker at that block's start: look for the marker's cause, not for
+   reload placement** (traced: enemy_strategy 0x5622BE/0x56217C, sk r119d-e,
+   BACKEND 57/61.6/102.23-102.25). The edge-reload routine (0x10711a56) runs
+   only for joins (two or more predecessors). A load on an edge into a block
+   with one predecessor therefore never comes from it. It is the first-use
+   load of a new piece, and the re-split block walk (live set cleared at block
+   entry, webs cut at markers, a run between two cuts) only starts a piece at a
+   block head where a marker carrying the web stands. So when the image reloads
+   a value at the heads of both successors of a block and ours restarts the
+   piece later (at a first use in a deeper arm, plus an edge block on the
+   join), the image has start markers on those successors or an end marker on
+   the block. These markers come from the region partition of a re-split:
+   region boundaries and the bare-block rule, BACKEND 61.6/104.16. Check them
+   with `passmodel.region_rule`/`region_markers` on the traced partition
+   (resplit.collect's gf/gj/gn events) before searching spellings near the
+   reload. If no register-holding change within that partition gives the
+   markers (enemy_strategy: none of the single or pair additions in b190-260),
+   the image splits the web at another pass or trigger, which is a served-order
+   question upstream.
 10. **Not candidates** (high): address-taken locals (`addr`), globals and
     members across calls (`global`, `this_field`), a value consumed once from
     eax (`def_use`), a constant initialiser that propagates (`const`). An

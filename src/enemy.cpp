@@ -4736,19 +4736,18 @@ L_56c6d3:
     if (alt_at(x, y) < ALT_OCEAN_SHELF) {
         goto L_56c9bf;
     }
-    own_ground = map_loc(x, y)->bit; // slot reused for the tile bits
-    if (own_ground & BIT_MONOLITH) {
+    if (map_loc(x, y)->bit & BIT_MONOLITH) {
         goto L_56c9bf;
     }
     if (base_who(x, y) >= 0) {
         goto L_56c9bf;
     }
-    if (own_ground & BIT_FUNGUS) {
+    if ((map_loc(x, y)->bit & BIT_FUNGUS) && alt_at(x, y) >= ALT_OCEAN_SHELF) {
         if (has_tech(Terraforming[TERRA_REMOVE_FUNGUS].prerequisite_tech[at_sea], faction_id)) {
             Vehs[veh_id].order = ORDER_REMOVE_FUNGUS;
             goto L_578f46;
         }
-    } else if (!at_sea && !(own_ground & BIT_FARM)
+    } else if (!at_sea && !(map_loc(x, y)->bit & BIT_FARM)
                && rocky_at(x, y) < 2
                && (climate_at(x, y) < 2 || sunny(temp_at(x, y), alt) > 1)
                && has_tech(Terraforming[TERRA_FARM].prerequisite_tech[0], faction_id)) {
