@@ -345,8 +345,8 @@ void __cdecl enemy_strategy(int faction_id) {
         PlayersData[faction_id].proto_id_queue[proto_id] = 0;
     }
 
-    for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
-        Base &base = Bases[base_id];
+    for (int scan_base = 0; scan_base < GameDataStateStorage.fields_.base_current_count_; scan_base++) {
+        Base &base = Bases[scan_base];
         const int base_x = base.x;
         const int base_y = base.y;
         // No owner local: the Mac twin re-reads the owner byte for the second has_treaty
@@ -374,13 +374,13 @@ void __cdecl enemy_strategy(int faction_id) {
             if (PlayersData[faction_id].region_total_bases[region_at(base_x, base_y)]) {
                 goal_priority++;
             }
-            if (!has_fac(FAC_PERIMETER_DEFENSE, base_id, 0)) {
+            if (!has_fac(FAC_PERIMETER_DEFENSE, scan_base, 0)) {
                 goal_priority++;
             }
             if (base.queue_production_id[0] == -102) {
                 goal_priority *= 4;
             }
-            if (has_fac(FAC_HEADQUARTERS, base_id, 0)) {
+            if (has_fac(FAC_HEADQUARTERS, scan_base, 0)) {
                 goal_priority++;
                 if (PlayersData[faction_id].flags & 0x200000) {
                     goal_priority *= 2;
@@ -390,10 +390,10 @@ void __cdecl enemy_strategy(int faction_id) {
                     goal_priority *= 8;
                 }
             }
-            if (PlayersData[faction_id].base_id_atk_target == base_id
+            if (PlayersData[faction_id].base_id_atk_target == scan_base
                 && (has_treaty(faction_id, base.faction_id_current, DTREATY_VENDETTA))) {
                 goal_priority *= 4;
-            } else if (is_objective(base_id)) {
+            } else if (is_objective(scan_base)) {
                 goal_priority *= 4;
             }
             add_goal(faction_id, AI_GOAL_ATTACK, goal_priority, base_x, base_y, -1);
@@ -420,10 +420,10 @@ void __cdecl enemy_strategy(int faction_id) {
                 && !stack_check(top, 2, 3, faction_id, -1)) {
                 add_goal(faction_id, AI_GOAL_DEFEND, 4, base_x, base_y, -1);
             }
-            for (i = 0; i <= base.queue_size; i++) {
-                if (base.queue_production_id[i] >= 0) {
+            for (int queue = 0; queue <= base.queue_size; queue++) {
+                if (base.queue_production_id[queue] >= 0) {
                     PlayersData[faction_id].proto_id_queue[
-                        base.queue_production_id[i]]++;
+                        base.queue_production_id[queue]]++;
                 }
             }
             region = region_at(base_x, base_y);
@@ -431,10 +431,10 @@ void __cdecl enemy_strategy(int faction_id) {
             // The Mac build calls bad_reg here (0x7E568). The Windows build
             // retains the region mask at 0x561565 but never uses the result.
             (void)bad_reg(region);
-            if (is_port(base_id, 0)) {
+            if (is_port(scan_base, 0)) {
                 PlayersData[faction_id].region_flags[region] |= 0x80;
             }
-            if (!((GameDataStateStorage.fields_.turn_current_num_ + base_id) & 3)) {
+            if (!((GameDataStateStorage.fields_.turn_current_num_ + scan_base) & 3)) {
                 base.event &= 0xFFFFFF00;
             }
         }
@@ -442,10 +442,10 @@ void __cdecl enemy_strategy(int faction_id) {
 
     int self_bit = 1 << faction_id;
     if (!(self_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
-        for (i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) {
-            if (Bases[i].faction_id_current == faction_id
-                && Bases[i].queue_production_id[0] == -69) {
-                base_reset(i, 0);
+        for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
+            if (Bases[base_id].faction_id_current == faction_id
+                && Bases[base_id].queue_production_id[0] == -69) {
+                base_reset(base_id, 0);
             }
         }
     }
@@ -612,14 +612,14 @@ void __cdecl enemy_strategy(int faction_id) {
         }
         // Defensive units in a base short of defenders join its garrison.
         if (plan <= 1 && !(Vehs[veh_id].state & 0x40000)) {
-            int retry_base = base_at(Vehs[veh_id].x, Vehs[veh_id].y);
-            if (retry_base < 0 && Vehs[veh_id].move_to_ai_type == 'F') {
-                retry_base = Vehs[veh_id].home_base_id;
+            base_id = base_at(Vehs[veh_id].x, Vehs[veh_id].y);
+            if (base_id < 0 && Vehs[veh_id].move_to_ai_type == 'F') {
+                base_id = Vehs[veh_id].home_base_id;
             }
-            if (retry_base >= 0) {
-                int wanted = garrison_check(retry_base);
-                int margin = defensive_check(retry_base);
-                if (wanted > stack_check(veh_at(Bases[retry_base].x, Bases[retry_base].y), 0xB,
+            if (base_id >= 0) {
+                int wanted = garrison_check(base_id);
+                int margin = defensive_check(base_id);
+                if (wanted > stack_check(veh_at(Bases[base_id].x, Bases[base_id].y), 0xB,
                                          0x10000000, 0x10000000, faction_id) + margin) {
                     Vehs[veh_id].state |= 0x10000000;
                 }
@@ -642,21 +642,20 @@ void __cdecl enemy_strategy(int faction_id) {
                     && !(self_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
                     best_value = 9999;
                     ocean_or_best_id = -1;
-                    for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_;
-                         base_id++) {
+                    for (i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) {
                         // The fields are read through the loop's base pointer, biased at y
                         // as in the image (0x562050 `[eax]` y, `[eax-2]` x, `[edx+0x2e]` state,
                         // `[eax+0xd2]` minerals). The imul operand order at 0x562057 is the
                         // local-counter tie (MATCHING_GUIDE "imul operand order"), not a spelling.
-                        if (base_id != Vehs[veh_id].home_base_id
-                            && region_at(Bases[base_id].x, Bases[base_id].y) == region
-                            && !(Bases[base_id].state & mask)
-                            && Bases[base_id].surplus[RSC_MINERALS] < 2) {
+                        if (i != Vehs[veh_id].home_base_id
+                            && region_at(Bases[i].x, Bases[i].y) == region
+                            && !(Bases[i].state & mask)
+                            && Bases[i].surplus[RSC_MINERALS] < 2) {
                             int dist = vector_dist(Vehs[veh_id].x, Vehs[veh_id].y,
-                                                   Bases[base_id].x, Bases[base_id].y);
+                                                   Bases[i].x, Bases[i].y);
                             if (dist < best_value) {
                                 best_value = dist;
-                                ocean_or_best_id = base_id;
+                                ocean_or_best_id = i;
                             }
                         }
                     }
@@ -780,7 +779,7 @@ void __cdecl enemy_strategy(int faction_id) {
     int abandon_target = GameDataStateStorage.fields_.lock_masks_.human_mask_ & self_bit;
     int target_region = -1;
     if (PlayersData[faction_id].x_target >= 0) {
-        int base_id = base_at(PlayersData[faction_id].x_target, PlayersData[faction_id].y_target);
+        base_id = base_at(PlayersData[faction_id].x_target, PlayersData[faction_id].y_target);
         target_region = region_at(PlayersData[faction_id].x_target, PlayersData[faction_id].y_target);
         if (base_id >= 0 && Bases[base_id].faction_id_current == faction_id) {
             int top = stack_fix(veh_at(Bases[base_id].x, Bases[base_id].y));
