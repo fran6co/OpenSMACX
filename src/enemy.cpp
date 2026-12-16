@@ -4326,8 +4326,10 @@ int __cdecl enemy_move(int veh_id) {
     // off); the heavier k/j now sort too early, a count question left open.
     // Mac role homes (em r98d): bias 0x260 is only the ring scan's raw value (bias_r here);
     // own_ground 0x2b0 only its L4431/L5246/L6312 role; the L6733-6798 goal flag (og_b),
-    // the L8070 coastal y (og_c), the L7515-7573 target flag (bias_s), the hint loop's
-    // direction (dir_i, Mac r17) and the passenger count (npass, Mac r25) are other variables.
+    // the L7515-7573 target flag (bias_s), the hint loop's direction (dir_i, Mac r17) and
+    // the passenger count (npass, Mac r25) are other variables. The L8070 coastal y stays
+    // own_ground: the Mac has it only in r26 (no stack home), and the image keeps it in
+    // memory at own_ground's [ebp-0x4c] (0x576C45/0x576C63), not in a register.
     int moved_count, spot, bias, bias_s, bias_r;
     // The nine-tile scan's ENEMYBIAS draw is its own variable, not bias: the image stores it
     // to [ebp-0x44] (0x5774A6, read at 0x5774AC), while bias's other roles (L6940-7662) all
@@ -4343,7 +4345,7 @@ int __cdecl enemy_move(int veh_id) {
     // (the scoring policy) are their own variables: the Mac keeps them apart from tile_owner
     // (0x2ac) and no_moves (0x2f4), at 0x2e8, 0x264 and r15. VC6 packs drop_x and prev_best
     // into tile_owner's home [ebp-0x60] and policy into no_moves' [ebp-0xb8].
-    int region, dist, triad, k, keep_count, own_ground, og_c, og_b, plan, m, n;
+    int region, dist, triad, k, keep_count, own_ground, og_b, plan, m, n;
     int home_base, tile_owner, prev_best, drop_x, home_dist, faction_bit, hint, npass, dir_i, tile_i, owner, at_sea;
     int best_id, near_dist, best_dir, near_hostile, region_plan, stay, damage;
     int zoc_owner, assault, near_base, remote_own, alt, retreat, proto_id;
@@ -8072,12 +8074,12 @@ L_576a95:
                         if (!on_map(ax, ay)) continue;
                         if (is_ocean(ax, ay)) continue;
                         int bx = xrange(tx - RadiusOffsetX[spot]);
-                        og_c = ty - RadiusOffsetY[spot];
-                        if (!on_map(bx, og_c)) continue;
-                        if (is_ocean(bx, og_c)) continue;
+                        own_ground = ty - RadiusOffsetY[spot];
+                        if (!on_map(bx, own_ground)) continue;
+                        if (is_ocean(bx, own_ground)) continue;
                         int ar = region_at(ax, ay);
                         if (PlayersData[faction_id].region_total_bases[ar] <= 1) continue;
-                        int br = region_at(bx, og_c);
+                        int br = region_at(bx, own_ground);
                         if (PlayersData[faction_id].region_total_bases[br] > 1) continue;
                         for (owner = 1; owner < 8; owner++) {
                             if (owner != faction_id
