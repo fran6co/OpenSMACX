@@ -8084,8 +8084,8 @@ L_576a95:
                         if (!on_map(bx, own_ground)) continue;
                         if (is_ocean(bx, own_ground)) continue;
                         int ar = region_at(ax, ay);
-                        int br = region_at(bx, own_ground);
                         if (PlayersData[faction_id].region_total_bases[ar] <= 1) continue;
+                        int br = region_at(bx, own_ground);
                         if (PlayersData[faction_id].region_total_bases[br] > 1) continue;
                         for (owner = 1; owner < 8; owner++) {
                             if (owner != faction_id
