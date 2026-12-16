@@ -8375,7 +8375,8 @@ L_57717f:
         if (PlayersData[faction_id].region_base_plan[faction_bit] != 7)
             score += 32;
         base_find(tx, ty);
-        score += 32 - BaseFindDist - stack_check(other_id, 1, -1, -1, -1);
+        score += 32 - BaseFindDist;
+        score -= stack_check(other_id, 1, -1, -1, -1);
     }
     if (goody_at(tx, ty)) {
         if (plan == 7 && stack_check(veh_id, 1, -1, -1, -1) > 1)
