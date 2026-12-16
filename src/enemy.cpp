@@ -1309,14 +1309,9 @@ void __cdecl enemy_strategy(int faction_id) {
                 }
             }
             if (plan == 1) {
-                if (PlayersData[faction_id].region_base_plan[region] == 2) {
-                    plan = 2;
-                } else {
-                    plan = 0;
-                    if (PlayersData[faction_id].region_base_plan[region] == 8) {
-                        plan = 2;
-                    }
-                }
+                // One ?: over both tests, as the Mac (0x1BA90-0x1BAC0).
+                plan = (PlayersData[faction_id].region_base_plan[region] == 2
+                        || PlayersData[faction_id].region_base_plan[region] == 8) ? 2 : 0;
             }
             if ((Vehs[veh_id].state & 0x60000) == 0x40000 && PlayersData[faction_id].x_target >= 0) {
                 go_to(veh_id, '0', PlayersData[faction_id].x_target, PlayersData[faction_id].y_target);
