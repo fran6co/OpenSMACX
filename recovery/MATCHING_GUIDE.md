@@ -14358,6 +14358,22 @@ another reason (an operand order, Z/cmord keys) counts too, which is why time_wa
   (image ecx at 0x562E8D), and the L1012 reset block downstream loses an edge reload and a jmp (fe 485 -> 474).
 - Reordering the statements is not the same lever: it moves code. Mark a dead initialiser that only moves the number
   as WORKAROUND(decl).
+- Chunk model (sg r36, symcreate.py on enemy_strategy). One per-function counter hands out 32-number chunks to the
+  locals/parameters pool, the tree-temporary pool and the globals pool. The pools interleave: a pool's next chunk
+  opens at whatever the counter has reached. A local, parameter or global is numbered at its first mention during the
+  read (an initialiser, an assignment or a read). Declaration position and scope entry play no part, and an
+  uninitialised declaration is invisible: `int ty;` hoisted next to `threat`, before the vehicle loop or among the
+  early locals gives the identical object. A global mentioned only inside inline bodies is numbered after the read,
+  at the first expansion that mentions it (enemy_strategy: MapLongitude #a85 in the first map_loc expansion).
+- Read a target key interval as a line interval. enemy_strategy's locals chunks are 0x000 (L315-L452), 0x560
+  (L648-L878, filled by their_force) and 0x860 (L879 on, ty #873). A key above MapLongitude's 0x150a1 needs a
+  number in 0x286..0x7ff, so only a first mention in L648-L878 qualifies. Keys are 0x10000 | ((n*32) & 0xffff),
+  plus 1 for n >= 0x800, so numbers alias mod 0x800. Value numbers key as 0x10000 | ((n << 6) & 0xffff).
+- Before moving the other symbol, check every sorted tuple it takes part in (cmord.py --all) against the image. In
+  enemy_strategy the aligned site L508 (0x5617CA `mov eax,[MapLongitude]; imul eax,ecx`) needs MapLongitude above
+  value number 1907 (key 0x141c0). L1161 and L1428 put further lower bounds on it. So MapLongitude cannot drop below
+  ty's 0x10e61. Probe D1 (GameDataStateStorage fields as separate globals) numbered it #3f and flipped L1073, but
+  it also flipped L508 and the other memory-operand sites (frame 648 -> 652, blocks 863 -> 870).
 
 ### 5.21 A reload that looks mid-block is a merged edge reload (sg r21)
 
