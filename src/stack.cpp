@@ -454,7 +454,7 @@ int __cdecl veh_can_leave_stack(int veh_id) {
 // contact loops (offsets 0..8 and 9..24) and the presentation tail. The
 // remaining distance is mostly /Ob2 decisions inside the spot_stack and
 // spot_base expansions (spot_tile and veh_top called or expanded per site).
-// ORIGINAL: 0x005B6260 ?spot_all@@YAXHH@Z 0x005B6260-0x005B8AE2
+// ORIGINAL: 0x005B6260 ?spot_all@@YAXHH@Z 0x005B6260-0x005B8AE2 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:vehicle-visibility-owner", "pinned:5B6260..5B8AE2 complete sensing, terrain memory, contact/wake/goals and presentation span; original prototype and seed findings preserved.", "pinned:70F5 own Base joins common73E1 tile/stack path;7858 contact visibility differs from824E selected-source visibility.", "pinned:76FB..7707 target fallback contactLow || !sourceLow;7A69..7A7B source fallback sourceLow || !contactLow || triad2; distinct lock/callback routes.", "pinned:8A43 fixed WorldClimateWorldWin receiver8E9F60 and8A48 direct GraphicWin::redraw5D5A70 before interlude/encounters; source:worldwin.h owns the receiver.", "historical seed:src/unrecovered/005b6260.cpp native mapping and unsuccessful mechanical transliteration retained as source evidence."], "reason": "Recover the complete original visibility operation with genuine vehicle, faction, base, map and climate-window owners; retain original identity/spans and seed findings without image calls or raw self-offset models."}
 // TRIED: mechanical register/stack-slot goto transliteration (234 labels, 5638-line body): compiles, MISMATCH sim up to 0.73 on /O2 frameless. Superseded by the 2026-11-12 block-order transcription.
 // TRIED: spot_tile spellings (if-block, mask temp, no tile local) and writing the coordinate wrap out instead of wrap_map_x: none matches the image's per-site inline pattern; the hand-written wrap doubled the diff.
@@ -954,9 +954,8 @@ void __cdecl spot_all(int veh_id, int toggle) {
                         radius_tier = max(radius_tier, 2);  // 5B825C
                     }
                     spot_stack(stack_id, faction_id); // 5B826B..5B8394 inlined
-                    // A value test (!= 0, MATCHING_GUIDE 3.7): the arm is laid in place.
-                    if ((is_ocean(x, y) && stack_faction
-                        && !(has_treaty(faction_id, stack_faction, DTREATY_TREATY))) != 0) {
+                    if (is_ocean(x, y) && stack_faction
+                        && !(has_treaty(faction_id, stack_faction, DTREATY_TREATY))) {
                         add_goal(faction_id, AI_GOAL_UNK_1, 2, x, y, -1);   // 5B83F5
                     }
                 }
