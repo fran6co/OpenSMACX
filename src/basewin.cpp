@@ -3089,7 +3089,6 @@ void BaseWin::draw_expenses(int update_mode) {
     int mineral_cost;
     RECT row;
     int energy;
-    int width;
     int mineral_cons;
     int nutrient_cons;
     int nutrient;
@@ -3150,9 +3149,9 @@ void BaseWin::draw_expenses(int update_mode) {
     mineral_cost = BaseCurrent->inefficiency[RSC_MINERALS] + mineral_cons;
     mineral = BaseCurrent->surplus[RSC_MINERALS];
 
-    const int largest = max(ABS(energy) + energy_cost,
-                            max(ABS(mineral) + mineral_cost, ABS(nutrient) + nutrient_cost));
-    unit = max(1.0f, min(5.0f, 194.0f / largest));
+    span = max(ABS(energy) + energy_cost,
+               max(ABS(mineral) + mineral_cost, ABS(nutrient) + nutrient_cost));
+    unit = max(1.0f, min(5.0f, 194.0f / span));
     span = 194 / (int)unit + 1;
     total = (int)unit * span;
 
@@ -3236,10 +3235,10 @@ void BaseWin::draw_expenses(int update_mode) {
     space();
     line.left = Buffer::write_l(StringTemp, &line);
     StringTemp[0] = 0;
-    int bar = max(1, (int)unit - 1);
-    int nutrient_height = rect_height(&line);
+    int bar_width = max(1, (int)unit - 1);
+    const int nutrient_height = rect_height(&line);
     set_rectangle_dimensions(&tile, line.left,
-        (nutrient_height - font.pixel_height()) / 2 + line.top, bar, font.pixel_height());
+        (nutrient_height - font.pixel_height()) / 2 + line.top, bar_width, font.pixel_height());
     count = 0;
     if (nutrient > 0) {
         for (i = 0; i < nutrient_cons; i++) {
@@ -3386,10 +3385,10 @@ void BaseWin::draw_expenses(int update_mode) {
     Buffer::set_text_color(TextColourTable[94], TextColourTable[95], 1, 1);
     line.left = Buffer::write_l(StringTemp, &line);
     StringTemp[0] = 0;
-    const int mineral_width = max(1, (int)unit - 1);
-    int mineral_height = rect_height(&line);
+    bar_width = max(1, (int)unit - 1);
+    const int mineral_height = rect_height(&line);
     set_rectangle_dimensions(&tile, line.left,
-        (mineral_height - font.pixel_height()) / 2 + line.top, mineral_width, font.pixel_height());
+        (mineral_height - font.pixel_height()) / 2 + line.top, bar_width, font.pixel_height());
     count = 0;
     if (mineral > 0) {
         for (i = 0; i < mineral_cons; i++) {
@@ -3545,10 +3544,10 @@ void BaseWin::draw_expenses(int update_mode) {
     space();
     line.left = Buffer::write_l(StringTemp, &line);
     StringTemp[0] = 0;
-    width = max(1, (int)unit - 1);
-    int energy_height = rect_height(&line);
+    const int energy_width = max(1, (int)unit - 1);
+    const int energy_height = rect_height(&line);
     set_rectangle_dimensions(&tile, line.left,
-        (energy_height - font.pixel_height()) / 2 + line.top, width, font.pixel_height());
+        (energy_height - font.pixel_height()) / 2 + line.top, energy_width, font.pixel_height());
     count = 0;
     if (energy >= 0) {
         for (i = 0; i < energy_ineff; i++) {
@@ -4626,10 +4625,10 @@ setup:
                     parse_num(2, BaseCurrent->minerals_accumulated - proposed);
 
                     StringTemp[0] = 0;
-                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG64165 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG64163 0x00417040
                     strcat(StringTemp, "RETOOLPENALTY");
                     say_num(Rules.retool_strictness);
-                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG64167 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG64165 0x00417040
                     if (Rules.retool_exemption != 0) strcat(StringTemp, "A");
 
                     popup.start(PopupStartCaption, StringTemp, -1, 0, 0, 0);
@@ -4668,7 +4667,7 @@ setup:
             }
         }
 
-        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG64187 0x00417040
+        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG64185 0x00417040
         log_say("BASE: changed production", BaseIDCurrentSelected, a1,
                 BaseCurrent->queue_production_id[a1]);
         if (a1 == 0) {
@@ -5004,7 +5003,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64344 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64342 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;
