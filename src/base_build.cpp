@@ -2654,9 +2654,9 @@ L_4fd8f6:;
 
     case FAC_HAB_COMPLEX:
     case FAC_HABITATION_DOME: {
-        int lim = (fac_id == FAC_HAB_COMPLEX) ? Rules.pop_limit_sans_hab_complex
-                                            : Rules.pop_limit_sans_hab_dome;
-        lim -= Players[l_8].rule_population;
+        int lim = ((fac_id == FAC_HAB_COMPLEX) ? Rules.pop_limit_sans_hab_complex
+                                             : Rules.pop_limit_sans_hab_dome)
+            - Players[l_8].rule_population;
         if (has_project(SP_ASCETIC_VIRTUES, l_8)) {
             lim += 2;
         }
