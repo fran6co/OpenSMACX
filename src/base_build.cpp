@@ -188,6 +188,12 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int l_a8;
     int l_a4;
     int l_a0;
+    // Own variables, not l_a0 webs: the image's operand order at 0x4FC551
+    // (`stolen_data_total + mind_control_total`, the mind-control sum is the
+    // destination) and 0x4FC881 (best_weapon is the destination) needs symbols
+    // numbered at their own first mentions (L1793, L1970), after stolen_data_total.
+    int mind_control_total;
+    int best_weapon;
     int l_9c_L870;  // the image's [ebp-0x9c]: retool flag, base x, then the best project ETA; the else arm's ETA store feeds the next pass's compare (one web through the loop back edge)
     int l_98;
     int l_94;
@@ -1787,13 +1793,13 @@ L_4fbd3d:
         target = -1;
         // The stolen-data sum shares l_44's slot in the image (slot membership).
         stolen_data_total = 0;
-        l_a0 = 0;
+        mind_control_total = 0;
         l_b4 = 0;
         for (i = 1; i < 8; i++) {
             if (i == l_8) {
                 continue;
             }
-            l_a0 += PlayersData[l_8].diplo_mind_control[i];
+            mind_control_total += PlayersData[l_8].diplo_mind_control[i];
             stolen_data_total += PlayersData[l_8].stolen_data_count[i];
             if (!PlayersData[i].region_total_bases[l_10]) {
                 continue;
@@ -1899,7 +1905,7 @@ L_4fbd3d:
             if (!has_tech(Chassis[3].preq_tech, l_8)) {
                 goto L_4fd8f6;
             }
-            if (a_4bc[fac_id + l_2c * 3] && stolen_data_total + l_a0 < 3) {
+            if (a_4bc[fac_id + l_2c * 3] && stolen_data_total + mind_control_total < 3) {
                 goto L_4fd8f6;
             }
             if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c) {
@@ -1964,7 +1970,7 @@ L_4fc68f:
         a_1ec[0] = 0;
         proto_abilities = 0;
         l_44 = 0;
-        l_a0 = 0;
+        best_weapon = 0;
         for (l_b4 = 0; l_b4 < 128; l_b4++) {
             int id = (l_b4 < 64) ? l_b4 : l_8 * 64 + l_b4 - 64;
             if (id == l_14) {
@@ -1976,8 +1982,8 @@ L_4fc68f:
             if (id >= 64 && !(VehPrototypes[id].flags & 4)) {
                 continue;
             }
-            if (l_a0 <= weap_val(id, l_8)) {
-                l_a0 = weap_val(id, l_8);
+            if (best_weapon <= weap_val(id, l_8)) {
+                best_weapon = weap_val(id, l_8);
             }
             // BUG(original): arm_val takes an armor id but is passed the prototype id.
             if (l_44 <= arm_val(id, l_8)) {
@@ -1997,7 +2003,7 @@ L_4fc68f:
                 w = w * 2 / 3;
                 l_80 = 1;
             }
-        } else if (l_2c <= 1 && wv > l_a0 + ((l_c == 7 && l_f4) ? 0 : 1)) {
+        } else if (l_2c <= 1 && wv > best_weapon + ((l_c == 7 && l_f4) ? 0 : 1)) {
                 l_80 = 1;
             }
         if (sp > a_1ec[Chassis[VehPrototypes[l_14].chassis_id].triad]) {
