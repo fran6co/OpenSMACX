@@ -237,7 +237,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int l_10;
     int l_c;
     int l_8;
-    int i, j; int scan;  // region/faction scan index (was an i web), then the weapon strategy value (was weap)
+    int i, j; int scan;  // region/faction scan index (was an i web)
     uint32_t gov;
     int w, expanding, weight, value, bonus;  // w: the unit weight, then the facility weight scale (was l_34)
     // ---- chunk 0: 0x4F81A0-0x4F9C43 ----
@@ -2316,17 +2316,20 @@ L_4fcf70:
     }
     {
         int armor = arm_strat(VehPrototypes[l_14].armor_id, l_8);
+        // Own variable, not a scan web: the image adds the weapon strategy (esi) before
+        // armor (edi) at 0x4FD520-0x4FD525; with scan, VC6 orders armor first.
+        int weap;
         if (planet_buster2(l_14)) {
-            scan = 50;
+            weap = 50;
         } else {
-            scan = weap_strat(VehPrototypes[l_14].weapon_id, l_8);
+            weap = weap_strat(VehPrototypes[l_14].weapon_id, l_8);
         }
         if (l_28 && (l_2c == 2 || l_2c == 3 || (l_2c == 1 && (l_c == 2 || l_c == 8)))) {
             armor *= 2;
         }
         // BUG(original): l_4c may be -1 (no defenders), Vehs[-1] is read then.
         w = w
-               / (range(bit_count(VehPrototypes[l_14].ability_flags) + scan + armor, 1, 999)
+               / (range(bit_count(VehPrototypes[l_14].ability_flags) + weap + armor, 1, 999)
                   * (Chassis[VehPrototypes[Vehs[l_4c].proto_id].chassis_id].speed
                          / Rules.move_rate_roads
                      + 1));
