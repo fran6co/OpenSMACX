@@ -4327,6 +4327,9 @@ int __cdecl enemy_move(int veh_id) {
     // the passenger count (npass, Mac r25) are other variables. The L8070 coastal y stays
     // own_ground: the Mac has it only in r26 (no stack home), and the image keeps it in
     // memory at own_ground's [ebp-0x4c] (0x576C45/0x576C63), not in a register.
+    // Undetermined (sk r159): own_ground, og_b, bias, bias_r and bias_s are all dead there
+    // and all give the image's rows at that site; nothing local or on the Mac separates
+    // them. A fresh variable or ray_x is refuted: either takes a register there.
     int moved_count, spot, bias, bias_s, bias_r;
     // The nine-tile scan's ENEMYBIAS draw is its own variable, not bias: the image stores it
     // to [ebp-0x44] (0x5774A6, read at 0x5774AC), while bias's other roles (L6940-7662) all
