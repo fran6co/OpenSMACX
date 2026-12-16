@@ -2554,8 +2554,8 @@ L_4fd8f6:;
         if (l_c <= 2) {
             score++;
         }
-        l_50 = BaseCurrent->state & 0x1000;
-        if (l_50) {
+        int thermal = BaseCurrent->state & 0x1000;
+        if (thermal) {
             score -= ResourceInfo[4].energy;
         }
         int tidal = BaseCurrent->state & 0x2000;
@@ -2569,7 +2569,7 @@ L_4fd8f6:;
             if (tidal && fac_id == FAC_SUBSEA_TRUNKLINE) {
                 score /= 2;
             }
-            if (l_50 && fac_id == FAC_THERMOCLINE_TRANSDUCER) {
+            if (thermal && fac_id == FAC_THERMOCLINE_TRANSDUCER) {
                 score /= 2;
             }
         }
