@@ -315,8 +315,10 @@ void __cdecl enemy_strategy(int faction_id) {
     // [ebp-0x18] in successive searches. The ocean test stays local to the census.
     int best_value, j;
     int index;
+    // The census, target search and goal lookups reuse the index at [ebp-0x30].
+    int search_id;
     int y, base_id, veh_id;
-    int map_x, proto_id;
+    int map_x, proto_id, plan;
     int colony_count = 0;
     int transports = 0;
     int transport_cap = 2;
@@ -345,8 +347,8 @@ void __cdecl enemy_strategy(int faction_id) {
         PlayersData[faction_id].proto_id_queue[proto_id] = 0;
     }
 
-    for (int scan_base = 0; scan_base < GameDataStateStorage.fields_.base_current_count_; scan_base++) {
-        Base &base = Bases[scan_base];
+    for (search_id = 0; search_id < GameDataStateStorage.fields_.base_current_count_; search_id++) {
+        Base &base = Bases[search_id];
         const int base_x = base.x;
         const int base_y = base.y;
         // No owner local: the Mac twin re-reads the owner byte for the second has_treaty
@@ -374,13 +376,13 @@ void __cdecl enemy_strategy(int faction_id) {
             if (PlayersData[faction_id].region_total_bases[region_at(base_x, base_y)]) {
                 goal_priority++;
             }
-            if (!has_fac(FAC_PERIMETER_DEFENSE, scan_base, 0)) {
+            if (!has_fac(FAC_PERIMETER_DEFENSE, search_id, 0)) {
                 goal_priority++;
             }
             if (base.queue_production_id[0] == -102) {
                 goal_priority *= 4;
             }
-            if (has_fac(FAC_HEADQUARTERS, scan_base, 0)) {
+            if (has_fac(FAC_HEADQUARTERS, search_id, 0)) {
                 goal_priority++;
                 if (PlayersData[faction_id].flags & 0x200000) {
                     goal_priority *= 2;
@@ -390,10 +392,10 @@ void __cdecl enemy_strategy(int faction_id) {
                     goal_priority *= 8;
                 }
             }
-            if (PlayersData[faction_id].base_id_atk_target == scan_base
+            if (PlayersData[faction_id].base_id_atk_target == search_id
                 && (has_treaty(faction_id, base.faction_id_current, DTREATY_VENDETTA))) {
                 goal_priority *= 4;
-            } else if (is_objective(scan_base)) {
+            } else if (is_objective(search_id)) {
                 goal_priority *= 4;
             }
             add_goal(faction_id, AI_GOAL_ATTACK, goal_priority, base_x, base_y, -1);
@@ -431,10 +433,10 @@ void __cdecl enemy_strategy(int faction_id) {
             // The Mac build calls bad_reg here (0x7E568). The Windows build
             // retains the region mask at 0x561565 but never uses the result.
             (void)bad_reg(region);
-            if (is_port(scan_base, 0)) {
+            if (is_port(search_id, 0)) {
                 PlayersData[faction_id].region_flags[region] |= 0x80;
             }
-            if (!((GameDataStateStorage.fields_.turn_current_num_ + scan_base) & 3)) {
+            if (!((GameDataStateStorage.fields_.turn_current_num_ + search_id) & 3)) {
                 base.event &= 0xFFFFFF00;
             }
         }
@@ -509,7 +511,7 @@ void __cdecl enemy_strategy(int faction_id) {
         region = region_at(map_x, y);
         int vehicle_ocean = is_ocean(map_x, y);
         proto_id = Vehs[veh_id].proto_id;
-        int plan = VehPrototypes[proto_id].plan;
+        plan = VehPrototypes[proto_id].plan;
         int triad = Chassis[VehPrototypes[proto_id].chassis_id].triad;
         PlayersData[faction_id].proto_id_active[proto_id]++;
         if (Vehs[veh_id].year_end_lurking) {
@@ -778,12 +780,13 @@ void __cdecl enemy_strategy(int faction_id) {
     // Keep or give up the current attack target.
     int abandon_target = GameDataStateStorage.fields_.lock_masks_.human_mask_ & self_bit;
     // The target region and the subsequent launch-base scan share [ebp-0x30].
-    int search_id = -1;
+    search_id = -1;
     if (PlayersData[faction_id].x_target >= 0) {
         base_id = base_at(PlayersData[faction_id].x_target, PlayersData[faction_id].y_target);
         search_id = region_at(PlayersData[faction_id].x_target, PlayersData[faction_id].y_target);
         if (base_id >= 0 && Bases[base_id].faction_id_current == faction_id) {
-            int top = stack_fix(veh_at(Bases[base_id].x, Bases[base_id].y));
+            int vehicle = veh_at(Bases[base_id].x, Bases[base_id].y);
+            int top = stack_fix(vehicle);
             if (top >= 0) {
                 int count = stack_check(top, 0xB, 0x60000, 0x40000, -1);
                 int limit = range(PlayersData[faction_id].region_total_bases[search_id] * 2 / 3, 3, 8);
@@ -994,9 +997,9 @@ void __cdecl enemy_strategy(int faction_id) {
             continue;
         }
         if (!abandon_target && region == search_id && wars >= 2) {
-            for (i = 0; i < GameDataStateStorage.fields_.vehicle_current_count_; i++) {
-                if (Vehs[i].faction_id == faction_id && (Vehs[i].state & 0x40000)) {
-                    Vehs[i].state |= 0x20000;
+            for (index = 0; index < GameDataStateStorage.fields_.vehicle_current_count_; index++) {
+                if (Vehs[index].faction_id == faction_id && (Vehs[index].state & 0x40000)) {
+                    Vehs[index].state |= 0x20000;
                 }
             }
             PlayersData[faction_id].y_target = -1;
@@ -1231,7 +1234,7 @@ void __cdecl enemy_strategy(int faction_id) {
             map_x = Vehs[veh_id].x;
             y = Vehs[veh_id].y;
             region = region_at(map_x, y);
-            int plan = VehPrototypes[Vehs[veh_id].proto_id].plan;
+            plan = VehPrototypes[Vehs[veh_id].proto_id].plan;
             if (pass && Vehs[veh_id].move_to_ai_type == '1') {
                 if (plan == 9) {
                     continue;
@@ -1395,7 +1398,7 @@ void __cdecl enemy_strategy(int faction_id) {
                         continue;
                     }
                 }
-                int site_base = base_at(PlayersData[faction_id].goals[index].x,
+                search_id = base_at(PlayersData[faction_id].goals[index].x,
                     PlayersData[faction_id].goals[index].y);
                 int cost = vector_dist(map_x, y, PlayersData[faction_id].goals[index].x,
                     PlayersData[faction_id].goals[index].y) << 8;
@@ -1403,8 +1406,8 @@ void __cdecl enemy_strategy(int faction_id) {
                 // own block after the then arm's jmp (0x5642DA jmp; 0x5642DC xor).
                 int taken;
                 if (!retreat
-                    && (site_base < 0 || Bases[site_base].faction_id_current != faction_id
-                        || !Bases[site_base].assembly_turns)) {
+                    && (search_id < 0 || Bases[search_id].faction_id_current != faction_id
+                        || !Bases[search_id].assembly_turns)) {
                     taken = assigned[index];
                 } else {
                     taken = 0;
@@ -1452,9 +1455,10 @@ void __cdecl enemy_strategy(int faction_id) {
                     }
                 }
                 if (PlayersData[faction_id].goals[index].type == AI_GOAL_TERRAFORM_LAND) {
-                    int goal_base = PlayersData[faction_id].goals[index].base_id;
-                    if (goal_base >= 0 && (Bases[goal_base].state & 0x20)
-                        && Vehs[veh_id].home_base_id != goal_base) {
+                    // Terraforming uses the assigned base, which can differ from the base at the site.
+                    search_id = PlayersData[faction_id].goals[index].base_id;
+                    if (search_id >= 0 && (Bases[search_id].state & 0x20)
+                        && Vehs[veh_id].home_base_id != search_id) {
                         cost *= 3;
                     }
                     int closer = 0;
@@ -1466,8 +1470,8 @@ void __cdecl enemy_strategy(int faction_id) {
                             int dist = vector_dist(Vehs[other_id].x, Vehs[other_id].y,
                                 PlayersData[faction_id].goals[index].x,
                                 PlayersData[faction_id].goals[index].y) << 8;
-                            if (goal_base >= 0 && (Bases[goal_base].state & 0x20)
-                                && Vehs[other_id].home_base_id != goal_base) {
+                            if (search_id >= 0 && (Bases[search_id].state & 0x20)
+                                && Vehs[other_id].home_base_id != search_id) {
                                 dist *= 3;
                             }
                             if (dist < cost) {
@@ -1479,7 +1483,7 @@ void __cdecl enemy_strategy(int faction_id) {
                     if (closer) {
                         continue;
                     }
-                    if (assigned[index] && (goal_base < 0 || Vehs[veh_id].home_base_id != goal_base)) {
+                    if (assigned[index] && (search_id < 0 || Vehs[veh_id].home_base_id != search_id)) {
                         continue;
                     }
                 }
