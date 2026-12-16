@@ -954,12 +954,8 @@ void __cdecl enemy_strategy(int faction_id) {
                     }
                 }
             } else if (best_value && has_treaty(faction_id, j, 0x20) && their_force > my_combat) {
-                if (!((my_force > their_combat && their_bases && their_force < my_force * 2) || !movement)) {
-                    value = 1;
-                } else {
-                    value = 2;
-                }
-                threat |= value;
+                threat |= ((my_force > their_combat && their_bases && their_force < my_force * 2)
+                           || !movement) ? 2 : 1;
             }
             if (!(has_treaty(faction_id, j, 3))
                 || ((wants_to_attack(faction_id, j, 0) || wants_to_attack(j, faction_id, 0))
