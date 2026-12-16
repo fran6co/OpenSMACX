@@ -2494,3 +2494,27 @@ the blocks before ours (by the trace index of the web they were cut from). The n
 pieces are installed. battle_fight (t2 trace, passes 48-66): forcing src_x#3c~1 and src_y#1f7 at 687-826 and
 allow_interceptor#34 at 685-693 gives the image's three outcome-region registers (esi / edi / ebx) with no other delta,
 but costs 8 agreeing targets downstream (target_y#24e takes edi); `--piece-natural` (ps2) see notes.
+
+## The disagreement map: roots.py, reginverse --mem-bf2, terms.py, regtable.py (sg, 2026-12-16)
+
+One function's full list of register disagreements with the image, split into roots and consequences:
+
+    tracecorpus.py SCRATCH src/unit.cpp --out DIR --src src/unit.cpp=SRC          # the served pieces (pickle)
+    reginverse.py src/unit.cpp 0xADDR --src SRC --min-votes 1 --all --mem-bf2 --json RJ
+    roots.py DIR/src__unit.cpp.pkl RJ '?func@@...'
+
+- Join by label. reginverse's vote index `i` is NOT tracecorpus's served index; roots.py joins on `name#id`. Trace
+  both from the same source: labels move with any edit.
+- `--mem-bf2` (bf2, ov/mh): a variable counts as memory-kept in the image when >= 70% of its voted rows reload one
+  frame home (register copies followed), with two distinct loads, one of them a reload. The strict default (every row
+  on one home) misses variables whose reload temporaries rotate registers. Votes now carry `img_mem_strict`,
+  `img_mem_bf2` and `img_home`. roots.py drops a memory verdict when the image register equals ours on every row: that
+  is the same reload in both (enemy_move: 17 of 19 bf2 verdicts; frame loads/stores 1626/558 image vs 1621/562 ours).
+- ROOT = every earlier-served piece over its blocks agrees with the image. `image gives R to later #j` marks a root
+  whose register the image gives to a later disagreeing piece: the cause is then that piece being served late
+  (usually a starved parent's cut leaving it a low priority), not the root's own choice.
+- enemy_move (05ad2f8c9): 16 of 1355 disagree, 9 roots; two real roots carry 7 (the Vehs-row parent's pass-29 cut,
+  best_id#40's pass-36 cut), the rest are id ties and one-block swaps.
+- terms.py PKL FUNC NPASS LABEL...: a piece's priority terms in the pass that created it.
+- regtable.py ASM LO HI: per block, the esi/edi/ebx definitions and frame stores of a stretch, image and ours side
+  by side; a register run without a reload between its definition and last use proves the piece's extent.

@@ -520,6 +520,7 @@ def main():
     ap.add_argument('--min-votes', type=int, default=2); ap.add_argument('--all', action='store_true'); ap.add_argument('--json'); ap.add_argument('--region', help='LO-HI: list served pieces whose blocks (referenced or live-through) carry source lines in LO..HI'); ap.add_argument('--piece', action='append', default=[], help='regex: print every served piece whose name matches, with its terms'); ap.add_argument('--replay', action='append', default=[], metavar='PIECE=+N[/+B]', help='re-serve the pass of the first decision with PIECE\'s priority changed by N and its benefit by B (PIECE=/B: benefit only; a served piece at benefit <= 0 drops out) (repeatable)')
     ap.add_argument('--resplit', action='append', default=None, metavar='NAME', help='re-split view (resplit.py, BACKEND 64): pieces before/after each re-split of the webs whose label contains NAME (repeatable; "" = every web), then stop')
     ap.add_argument('--log', help='with --resplit: read this vc6trace log instead of tracing')
+    ap.add_argument('--mem-bf2', action='store_true', help='image-memory test of bf2 (ov/mh): >= 70%% of a variable\'s voted rows reload one frame home (register copies followed), two distinct loads, one a reload; default: every row on one home')
     ap.add_argument('--follow', nargs=2, metavar=('TR.pkl', 'S2.pkl'), help='with --replay: follow each delta through the later passes (step2.Replay2: the trace before the earliest pass the delta touches, then step 2\'s own pass ends, cuts and carry-over) instead of re-serving one pass. TR.pkl: tracecorpus.py of the unit (same source), S2.pkl: step2.py trace of the function')
     a = ap.parse_args()
     if a.resplit is not None:
@@ -586,10 +587,10 @@ def main():
             seq.append(o[1])
             if c: at[c[0]] = len(seq) - 1
     SLOT = r'dword ptr \[ebp [-+] 0x[0-9a-f]+\]'
-    def home_of(off, g):
+    def home_of(off, g, j0=None, depth=0):
         """the frame slot the image register g at this row stands for: its latest write (searching back up to 40
         rows) is a load from [ebp +- X], or a definition stored to [ebp +- X] within the next 4 rows; else None"""
-        j = at.get(off)
+        j = at.get(off) if j0 is None else j0
         if j is None: return None
         for k in range(j, max(-1, j - 40), -1):
             t = seq[k].strip()
@@ -597,6 +598,8 @@ def main():
             if not m or m.group(1) in ('cmp', 'test', 'push'): continue
             ld = re.match(r'^mov %s, (%s)$' % (g, SLOT), t)
             if ld: return ld.group(1), k, True
+            cp = re.match(r'^mov %s, (e[abcd]x|e[sd]i)$' % g, t)
+            if cp and a.mem_bf2 and depth < 3: return home_of(None, cp.group(1), k - 1, depth + 1)  # bf2: follow copies
             for t2 in seq[k + 1:k + 5]:
                 st = re.match(r'^mov (%s), %s$' % (SLOT, g), t2.strip())
                 if st: return st.group(1), k, False
@@ -607,13 +610,21 @@ def main():
         homes = {h[0] if h else None for h in hs}
         # a piece served in a register whose one definition is a load from its home looks the same: require the
         # image register to be (re)defined at least twice, at least once by a reload
-        v['img_mem'] = v['s']['name'].startswith('_') and len(homes) == 1 and None not in homes \
+        v['img_mem_strict'] = v['s']['name'].startswith('_') and len(homes) == 1 and None not in homes \
             and len({h[1] for h in hs}) >= 2 and any(h[2] for h in hs)
-        v['img_home'] = homes.pop() if v['img_mem'] else None
+        c = collections.Counter(h[0] for h in hs if h)
+        H, n = c.most_common(1)[0] if c else (None, 0)
+        # bf2 (ov/mh): reload temporaries rotate registers, which hides a memory-kept variable from the strict test;
+        # a variable whose image register equals ours on every row is reloaded the same way in both (not a disagreement)
+        v['img_mem_bf2'] = v['s']['name'].startswith('_') and H is not None and n * 10 >= 7 * len(hs) \
+            and len({h[1] for h in hs if h and h[0] == H}) >= 2 and any(h and h[0] == H and h[2] for h in hs)
+        v['img_mem'] = v['img_mem_bf2'] if a.mem_bf2 else v['img_mem_strict']
+        v['img_home'] = (H if a.mem_bf2 else next(iter(homes))) if v['img_mem'] else None
     out['image_memory'] = [v['s']['name'] for v in verdicts if v['img_mem']]
     # per voted piece, keyed like tracecorpus (name#id) and by serving index (passmodel predict, w1 r98)
     out['votes'] = [dict(i=v['i'], label=T.label(v['s']['c'], {}), name=v['s']['name'], ours=v['ours'], img=v['img'],
-                         n=v['n'], total=v['total'], votes=v['votes'], img_mem=v['img_mem']) for v in verdicts]
+                         n=v['n'], total=v['total'], votes=v['votes'], img_mem=v['img_mem'], img_mem_strict=v['img_mem_strict'],
+                         img_mem_bf2=v['img_mem_bf2'], img_home=v['img_home']) for v in verdicts]
     dis = [v for v in verdicts if v['img'] != v['ours'] and v['n'] >= a.min_votes and v['n'] * 2 > v['total'] and not v['img_mem']]
     out['disagree'] = len(dis)
     print('reginverse %s %s: fe diff %d; %d served pieces with image votes, %d disagree' % (a.unit, a.addr, res['diff'], len(verdicts), len(dis)))
