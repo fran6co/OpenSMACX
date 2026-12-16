@@ -1053,6 +1053,11 @@ void __cdecl enemy_strategy(int faction_id) {
                     if (abstract_at(map_x, abstract_y) != region) {
                         continue;
                     }
+                    // The Mac calls expand out of line once per cell, before the index
+                    // loop (0x80368/0x80374), and the k loop reads the results (r14/r13):
+                    // the source holds them in two cell-level locals.
+                    int ex = expand(map_x);
+                    int ey = expand(abstract_y);
                     goal_priority = 0;
                     int found = -1;
                     for (index = 0; index < 8; index++) {
@@ -1068,8 +1073,8 @@ void __cdecl enemy_strategy(int faction_id) {
                         }
                         goal_priority += 2;
                         for (int k = 0; k < 8; k++) {
-                            j = wrap_map_x(expand(map_x) + VehMoveDeltaX[k]);
-                            int ty = expand(abstract_y) + VehMoveDeltaY[k];
+                            j = wrap_map_x(ex + VehMoveDeltaX[k]);
+                            int ty = ey + VehMoveDeltaY[k];
                             if (!on_map(j, ty) || is_ocean(j, ty)) {
                                 continue;
                             }
