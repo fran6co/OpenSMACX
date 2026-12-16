@@ -2207,6 +2207,7 @@ class Step2(Predict):
         """a split delta: web w cut at the boundary of blocks R (a start marker on each block of R entered from outside, an end marker on each block of R left to outside) at the
         start of pass p; pieces inside R are memory when P is None. -> the pieces (or None when nothing is cut)"""
         if os.environ.get('STEP2_PIECEPW', '0') == '1': return self.force_cut_pw(w, R, P, p)
+        if os.environ.get('STEP2_LRCUT', '0') == '1': return self.force_cut_lr(w, R, P, p)
         stm, succ, order, T0, num = self.stm_at(p)
         x = self.L.web(w, p - 1)
         if not x: return None
@@ -2262,6 +2263,56 @@ class Step2(Predict):
             if P is None and pc['R'] <= R:
                 self._ben_new[pc['label']] = min(0, self._ben_new.get(pc['label'], 0))
             self.events.append((p, 'split', w, pc['label'], sorted(pc['R']), self.P.get((p, pc['label'])), self._ben_new.get(pc['label'])))
+        return pcs
+
+    def force_cut_lr(self, w, R, P, p):
+        """STEP2_LRCUT (sk r166; solve --piece-live): a live-range split delta. R is the piece's LIVE block set, not
+        its reference blocks: a block of R may hold no reference of w (a loop head the value only passes through).
+        Web w is cut at the start of pass p on every flow edge that crosses R's boundary while w is live across it
+        (both ends in w's live blocks): an edge marker ('edge', a, b) as the region partition places them, at the
+        source's end when it has one successor, else in the pseudo edge block between them or at the target's
+        start; the splitter then builds the pieces and the post-pass gives them their entry reloads and exit
+        stores. An edge with a pseudo block (65535) between two real blocks is one edge. Edges inside R, and edges
+        w is not live across, get no marker (force_cut marks every boundary block, whatever is live). Pieces inside
+        R are memory when P is None. -> the pieces (or None when nothing is cut: R covers w's live range or misses
+        it). The label must be a web in the worklist at pass p (dsplit applies only those)."""
+        stm, succ, order, T0, num = self.stm_at(p)
+        x = self.L.web(w, p - 1)
+        if not x: return None
+        live = self.L.blocks(w, p - 1)
+        if not (live & R) or live <= R: return None
+        # real-block flow edges, a pseudo (edge) block in between collapsed
+        edges = set()
+        for ptr in order:
+            a = num.get(ptr)
+            if a is None or a == 65535: continue
+            for q in succ.get(ptr, ()):
+                b = num.get(q)
+                if b is None: continue
+                if b != 65535: edges.add((a, b)); continue
+                for q2 in succ.get(q, ()):
+                    b2 = num.get(q2)
+                    if b2 is not None and b2 != 65535: edges.add((a, b2))
+        mk = set()
+        for a, b in edges:
+            if a not in live or b not in live or (a in R) == (b in R): continue
+            mk.add(('edge', a, b))
+        # no crossing edge: R is already a separate run of w (w dead on the edges between); the splitter's runs
+        # (no markers) separate it
+        self._force = {w: mk}
+        try:
+            pcs = self.cut2([], [], p, self._class(w), batch=[w])
+        finally:
+            self._force = {}
+        if not pcs: return None
+        self._recount([w], pcs, p)
+        self._mk_pseudo(pcs, p - 1)
+        for pc in pcs:
+            self._new_piece(pc, p)
+            if P is None and pc['R'] <= R:
+                self._ben_new[pc['label']] = min(0, self._ben_new.get(pc['label'], 0))
+            self.events.append((p, 'split', w, pc['label'], sorted(pc['R']), self.P.get((p, pc['label'])), self._ben_new.get(pc['label'])))
+        self.events.append((p, 'lrcut', w, sorted(mk), [(pc['label'], sorted(pc['R']), sorted(pc.get('L', ()))) for pc in pcs]))
         return pcs
 
     # -- n_b after a cut (BACKEND 108.1): the cut webs leave the blocks they referenced, each new piece counts in the
@@ -2677,6 +2728,11 @@ class Step2(Predict):
             self.alive = alive
         dpend = []
         for lb, R, P in self.dsplit:
+            if (os.environ.get('STEP2_LRCUT', '0') == '1' and lb not in work and lb in alive and lb not in decided):
+                # STEP2_LRCUT (sk r167): a weighed web alive from the replay part but not in the stepping's worklist
+                # (never served by the trace: enemy_move tmp4865#815, weighed at pass 30, cut at 74 / 88) is the web
+                # the live-range cut takes; it enters the worklist with its pieces
+                work.append(lb)
             if lb not in work or lb in decided:
                 # STEP2_DSPLIT_LATE (bf2 r6): a split delta on a web born after the stepping starts (a later re-split's
                 # piece: battle_fight tmp1a01#19~1, inserted at 42, const 0#85 at 46, the --piece targets of a pass-40
@@ -3450,6 +3506,7 @@ def cmd_solve(a):
             lo_ = rp.win[0] if rp.win else None
             if lo_ is None: sys.exit('step2 solve: --piece needs --passes (the pass the web is cut in)')
             if a.piece_perweb: os.environ['STEP2_PIECEPW'] = '1'
+            if a.piece_live: os.environ['STEP2_LRCUT'] = '1'
             rp.pieces = piece_targets(a.piece, None if a.piece_natural else lo_)
             N_ = len(F.S)
             for k, (lb, R, r, P) in enumerate(rp.pieces):
@@ -3840,6 +3897,7 @@ def main():
     v.add_argument('--force-target', action='store_true', help='keep explicit targets the no-edit replay gets wrong')
     v.add_argument('--piece', action='append', default=[], help='piece target LABEL:BLOCKS:REG|mem (bf2 r105): cut web LABEL at blocks BLOCKS (LO-HI or a +-list) in the --passes window\'s first pass and want the piece there in REG; repeatable')
     v.add_argument('--piece-perweb', action='store_true', help='--piece cut by the per-web placer (as a starved web of a re-split with fewer than 3 starved webs) instead of at the block boundary of BLOCKS: marker-granular pieces (STEP2_PIECEPW=1)')
+    v.add_argument('--piece-live', action='store_true', help='--piece BLOCKS is the piece\'s live block set: the web (an exact label in the worklist at the --passes window\'s first pass) is cut only on the flow edges crossing BLOCKS that it is live across (STEP2_LRCUT=1)')
     v.add_argument('--piece-natural', action='store_true', help='--piece without the forced cut: the target is met by a piece the stepping itself cuts from the web over the blocks (prio/drop deltas only)')
     v.add_argument('--target', action='append', default=[], help='explicit target INDEX:REG|mem (INDEX: position in the trace\'s served list; mem keeps the piece out of registers); repeatable or comma list')
     v.add_argument('--sweep', type=int, default=0, help='one solve per window of the wrong targets, windows at most N passes wide (cut at gaps); --budget each')
