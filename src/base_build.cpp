@@ -331,10 +331,10 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     l_104 = 0;
     l_124 = has_fac_built(FAC_SKUNKWORKS);
     l_a0 = 0;
+    l_120 = 0;
     l_44 = 0;
     l_dc = 0;
     l_d4 = 0;
-    l_120 = 0;
     l_158 = 0;
     l_144 = 0;
     l_b4 = 0;
