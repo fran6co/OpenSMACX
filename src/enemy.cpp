@@ -7918,7 +7918,7 @@ L_574a7e:
                 if (Bases[base_id].faction_id_current != faction_id) continue;
                 int r = region_at(Bases[base_id].x, Bases[base_id].y);
                 if (region == r) continue;
-                int r_plan = PlayersData[faction_id].region_base_plan[r];
+                uint8_t r_plan = PlayersData[faction_id].region_base_plan[r];
                 if (r_plan == 7 || (i & 0x100) || !(i & (1 << r_plan))) continue;
                 if (!home_dist) {
                     if (!port_to_port(home_base, base_id)) continue;
