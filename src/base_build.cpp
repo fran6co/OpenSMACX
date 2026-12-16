@@ -2342,7 +2342,7 @@ L_4fcf70:
         }
     }
     if (l_68 >= 0x100) {
-        w <<= 1;  // copy-form definition: this w piece is served after scan (esi), as in the image
+        w *= 2;
     }
     if (l_30 && Weapon[VehPrototypes[l_14].weapon_id].offense_rating && l_2c != 2) {
         w /= 2;
