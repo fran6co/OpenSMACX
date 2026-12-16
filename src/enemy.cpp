@@ -414,16 +414,16 @@ void __cdecl enemy_strategy(int faction_id) {
             }
             PlayersData[faction_id].current_num_bases++;
             PlayersData[faction_id].pop_total += base.population_size;
-            int top = veh_at(base_x, base_y);
-            top = stack_fix(top);
+            int vehicle = veh_at(base_x, base_y);
+            int top = stack_fix(vehicle);
             if (!stack_check(top, 0xE, faction_id, -1, -1)
                 && !stack_check(top, 2, 3, faction_id, -1)) {
                 add_goal(faction_id, AI_GOAL_DEFEND, 4, base_x, base_y, -1);
             }
-            for (int queue = 0; queue <= base.queue_size; queue++) {
-                if (base.queue_production_id[queue] >= 0) {
+            for (i = 0; i <= base.queue_size; i++) {
+                if (base.queue_production_id[i] >= 0) {
                     PlayersData[faction_id].proto_id_queue[
-                        base.queue_production_id[queue]]++;
+                        base.queue_production_id[i]]++;
                 }
             }
             region = region_at(base_x, base_y);
