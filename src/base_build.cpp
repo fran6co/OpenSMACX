@@ -704,7 +704,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
                     continue;
                 }
             } else {
-                if (prod >= 0 && VehPrototypes[prod].plan <= 1 && ++def >= l_14) {
+                if (prod >= 0 && VehPrototypes[prod].plan <= 1 && ++def >= l_f0) {
                     continue;
                 }
             }
@@ -2447,9 +2447,9 @@ L_4fcf70:
             goto L_4fd8f6;
         }
     }
-    if (score <= a_114[(l_90 != 0) + 1]) {
-        a_114[(l_90 != 0) + 1] = score;
-        a_130[(l_90 != 0) + 1] = l_14;
+    if (score <= a_114[l_90 ? 2 : 1]) {
+        a_114[l_90 ? 2 : 1] = score;
+        a_130[l_90 ? 2 : 1] = l_14;
     }
 L_4fd8f6:;
     }
@@ -3492,7 +3492,7 @@ L_4fef0c:
             }
         }
         if (l_84
-            && (!l_d4 || is_ocean(BaseCurrent->x, BaseCurrent->y) || a_3c4[30] + a_2ec[30] > 2)) {
+            && (!l_d4 || is_ocean(BaseCurrent->x, BaseCurrent->y) || a_2ec[30] + a_3c4[30] > 2)) {
             continue;
         }
         l_d8 = fac_id;
