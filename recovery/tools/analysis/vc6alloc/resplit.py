@@ -148,7 +148,10 @@ def collect(log, order=False):
                 # gf also logs the block's first GF_PREDS predecessor records ([block+8] = the predecessor edge list:
                 # node+8 block, node+4 next). The pseudo blocks (65535) are edge blocks a re-split inserts, so the
                 # predecessor lists change between passes.
-                elif name == 'gf': P['ev'].append(('f', b, _regs(v[1:5]), _regs(v[5:9]), v[0], [x for x in v[9:9 + GF_PREDS] if x]))
+                elif name == 'gf':
+                    pp = [x for x in v[9:9 + GF_PREDS] if x]
+                    # e[6]: the predecessors' block numbers, for naming edge blocks whose predecessor is not visited
+                    P['ev'].append(('f', b, _regs(v[1:5]), _regs(v[5:9]), v[0], pp, [blkno.get(x, -1) for x in pp]))
                 elif name == 'gx': P['ev'].append(('x', b, _regs(v[1:5]), _regs(v[5:9]), blkno.get(v[9], -1) if len(v) > 9 else None, v[0], v[9] if len(v) > 9 else None))
                 elif name in ('gj', 'gn'): P['ev'].append((name, b, v[1], v[0]))
         if name == 'mb' and served and served[-1] and sblk is not None and 'seq' in served[-1][-1]:
@@ -208,24 +211,45 @@ def show_web(lb, d):
 
 
 def show_partition(t):
-    """BACKEND 75.4: per partition call, the regions (block spans) and why each new region opened."""
+    """BACKEND 75.4: per partition call, the regions (block spans) and why each new region opened.
+
+    Events are keyed by the block record pointer (f: e[4], x: e[5], gj/gn: e[3]): the edge blocks a re-split
+    inserts are all numbered 65535, so keying by number merged their held sets and predecessor tries. An edge
+    block is shown as e<pred> (the edge after block <pred>; e? when its predecessor is not known)."""
     out = []
     starved = [lb for lb, empty, *_ in t.get('displaced', ()) if empty]
     if starved: out.append('  displaced and starved (the visit set): ' + ' '.join(starved[:40]) + (' ...' if len(starved) > 40 else ''))
     for k, P in enumerate(t.get('parts', ()), 1):
-        reg = collections.OrderedDict(); held = {}; tried = collections.defaultdict(list); why = []
+        num = {}; preds = {}
         for e in P['ev']:
-            if e[0] == 'f': held[e[1]] = e
-            elif e[0] == 'x': tried[e[1]].append(e[2])
+            if e[0] == 'f':
+                num[e[4]] = e[1]; preds[e[4]] = e[5] if len(e) > 5 else []
+                for pp, pn in zip(e[5] if len(e) > 5 else (), e[6] if len(e) > 6 else ()): num.setdefault(pp, pn)
+            elif e[0] == 'x': num[e[5]] = e[1]
+            elif e[0] in ('gj', 'gn'): num[e[3]] = e[1]
+
+        def name(ptr, n=None):
+            n = num.get(ptr, n)
+            if n != 0xffff: return 'b%s' % n
+            ps = [num.get(p) for p in preds.get(ptr, ())]
+            return 'e%s' % ('/'.join('%s' % x for x in ps if x is not None and x != 0xffff) or '?')
+        reg = collections.OrderedDict(); edges = collections.OrderedDict(); held = {}; tried = collections.defaultdict(list); why = []
+        for e in P['ev']:
+            if e[0] == 'f': held[e[4]] = e
+            elif e[0] == 'x': tried[e[5]].append((e[2], e[6] if len(e) > 6 else None, e[4]))
             elif e[0] in ('gj', 'gn'):
-                reg.setdefault(e[2], []).append(e[1])
-                if e[0] == 'gn' and e[1] in held:
-                    f = held[e[1]]; pr = tried.get(e[1])
-                    why.append('b%d opens region %s: held {%s}, free {%s}%s' % (
-                        e[1], e[2], ' '.join(f[2]), ' '.join(f[3]),
-                        ', each predecessor region already holds them: ' + ' / '.join('{%s}' % ' '.join(r) for r in pr)
+                if e[1] == 0xffff: edges.setdefault(e[2], []).append(name(e[3], e[1]))
+                else: reg.setdefault(e[2], []).append(e[1])
+                edges.setdefault(e[2], []); reg.setdefault(e[2], [])
+                if e[0] == 'gn' and e[3] in held:
+                    f = held[e[3]]; pr = tried.get(e[3])
+                    why.append('%s opens region %s: held {%s}, free {%s}%s' % (
+                        name(e[3], e[1]), e[2], ' '.join(f[2]), ' '.join(f[3]),
+                        ', each predecessor region already holds them: ' + ' / '.join(
+                            '%s {%s}' % (name(pp, pn) if pp else 'b%s' % pn, ' '.join(r)) for r, pp, pn in pr)
                         if pr else ', no predecessor in a region'))
-        spans = '; '.join('r%s b%s' % (r, rng(sorted(set(bs)))) for r, bs in reg.items())
+        spans = '; '.join('r%s %s' % (r, ' '.join(x for x in (('b' + rng(sorted(set(reg[r])))) if reg[r] else '',
+                                                              ','.join(edges[r])) if x)) for r in reg)
         if not P['visit'] and not P['ev']:
             out.append('  partition %d: per-web fallback (fewer than 3 webs, or a function under 100 blocks): '
                        'per-statement register exhaustion, BACKEND 75.4 (0x1072561a/0x1072588b, partly read)' % k)
