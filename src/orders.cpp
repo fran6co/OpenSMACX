@@ -924,13 +924,13 @@ L_59512c:
         // index into edi, jmp 0x962). The rest is layout: the image places the
         // stealth = 0 block after stack_veh (0x59814A, jmp back to 0x5980A8), ours
         // before it. Our 0x1961-0x1B65 back edge is the same kind of placement.
-        // A goto, not an if around the target tests (closed just above L_596052): the image runs
-        // the tests below straight after the air-superiority chain (0x59512C-0x5951FB). The if
-        // laid those 20 blocks out of line behind 0x59575F; with the goto the 5971ce/597216/
-        // 59724d/59729d/597345 order still holds (rposim: user labels in image order). 2026-12-03:
-        // 1870 -> 1747 fe rows, jseq hunks 64 -> 26 blocks.
-        if (target_veh < 0)
-            goto L_596052;
+        // An if around the target tests, closed just above L_596052, with the two ifs below
+        // (action_mode & 2 at L_595be6, the agitated test): the flow-graph pass then reaches
+        // L_596052 before the capture code, and the image's order 5971ce/597216/59724d/59729d
+        // ahead of 597345 follows (rposim successor flips at these three tests; no other set
+        // of up to three gives it). The tests still sit behind the air-superiority chain: 9.4
+        // moves them there (0x59512C).
+        if (target_veh >= 0) {
         if (!(Vehs[target_veh].flags & 0x400)) {
             if (faction == owner)
                 goto L_596052;
@@ -1127,12 +1127,9 @@ L_595a92:
             // falls through to L_595be6
 L_595be6:
             GameDataStateStorage.fields_.vehicle_selection_follow_limit_ = veh_id;
-            // A goto to the else arm (0x59729d), not an if/else: with the if/else VC6 lays the
-            // else arm at the end of the function and the agitated block and switch before
-            // L_598cb9; with the goto they sit next to 0x5971CE and the log_say/pop/battle_fight
-            // calls come in the image's order. The Mac (0x168FEC beq) allows either form.
-            if ((NetDaemonNet.action_mode_ & 2) == 0)
-                goto L_59729d;
+            // An if around the capture code with L_59729d as its else arm (Mac 0x168FEC beq):
+            // see the note at L_59512c.
+            if ((NetDaemonNet.action_mode_ & 2) != 0) {
             if (owner != 0)
                 goto L_59724d;
             if (get_triad(veh_id) == TRIAD_AIR)
@@ -1153,10 +1150,9 @@ L_595be6:
                     int nearby_base = base_find(dest_x, dest_y, faction);
                     if ((NetDaemonNet.action_mode_ & 2) == 0)
                         goto L_59724d;
-                    // A goto, not an if around the capture code (Mac 0x1690C8 beq): see the
-                    // note at L_595be6.
-                    if (Vehs[target_veh].order_auto_type == faction)
-                        goto L_597216;
+                    // An if around the capture code (Mac 0x1690C8 beq): see the note at
+                    // L_59512c.
+                    if (Vehs[target_veh].order_auto_type != faction) {
                     if (nearby_base >= 0 && Bases[nearby_base].eco_damage != 0)
                         goto L_597216;
                 log_say("Precapture who, enemy", faction, target_veh, 0);
@@ -1226,6 +1222,7 @@ L_5971ce:
                     NetMsgPrimary.pop("WORMNOCAPTURE", 5000, 0, NULL);
                 log_say("No Capture", 0, 0, 0);
                 goto L_59724d;
+                }
                 } // nearby_base
 
 L_597216:
@@ -1251,10 +1248,11 @@ L_59724d:
                 selector = 0;
                 goto done;
             }
+            }
 L_59729d:
             selector = battle_fight(veh_id, direction, 0, 1, 0) == 0;
             goto done;
-
+        }
 
 L_596052:
             if (src_ocean) {
