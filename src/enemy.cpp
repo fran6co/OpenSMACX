@@ -414,7 +414,8 @@ void __cdecl enemy_strategy(int faction_id) {
             }
             PlayersData[faction_id].current_num_bases++;
             PlayersData[faction_id].pop_total += base.population_size;
-            int top = stack_fix(veh_at(base_x, base_y));
+            int top = veh_at(base_x, base_y);
+            top = stack_fix(top);
             if (!stack_check(top, 0xE, faction_id, -1, -1)
                 && !stack_check(top, 2, 3, faction_id, -1)) {
                 add_goal(faction_id, AI_GOAL_DEFEND, 4, base_x, base_y, -1);
