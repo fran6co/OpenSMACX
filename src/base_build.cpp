@@ -2881,21 +2881,23 @@ L_4fd8f6:;
     case FAC_COMMAND_CENTER:
     case FAC_BIOENHANCEMENT_CENTER:
     case FAC_BROOD_PIT: {
-        // Its own variable: the Mac holds it in r20 for this case only and drops the Ascent l_68++ (0x1F7208).
-        int project_bonus;
+        // The project bonus is l_68 (dead here since its L530 count), not a block-scoped local: with
+        // l_68 the image's arm layout comes out (0x4FE63B-0x4FE66D: both arms store [ebp-0x68], the else
+        // arm then loads l_58/l_60 before the join), and base_build's fe rows drop 1052 -> 943. The Mac
+        // keeps this value in r20 (0x1F7208); a register home there does not name the variable.
         need |= 0x200;
         l_90 = 1;
         l_14 = 1;
         if (fac_id == FAC_COMMAND_CENTER) {
-            project_bonus = l_11c;
+            l_68 = l_11c;
         } else {
-            project_bonus = l_134;
+            l_68 = l_134;
         }
         best_weapon = l_120 + (l_58 - l_60) * 2 + 5;
         if (fac_id == FAC_BROOD_PIT) {
             best_weapon += 5;
         } else {
-            best_weapon += project_bonus;
+            best_weapon += l_68;
         }
         if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)) {
             best_weapon -= l_7c * 2;
@@ -2904,7 +2906,7 @@ L_4fd8f6:;
         if (Players[l_8].rule_psi > 0) {
             v = (Players[l_8].rule_psi + 100) * v / 100;
         }
-        if (fac_id == FAC_COMMAND_CENTER && !project_bonus && l_c != 7
+        if (fac_id == FAC_COMMAND_CENTER && !l_68 && l_c != 7
             && PlayersData[l_8].region_total_bases[l_10] >= 4) {
             v /= 2;
         }
