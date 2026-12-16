@@ -1081,9 +1081,7 @@ void __cdecl enemy_strategy(int faction_id) {
                         }
                         goal_priority += 2;
                         for (int k = 0; k < 8; k++) {
-                            // xrange, as the Mac calls at all three enemy_strategy wraps
-                            // (xrange__Fi at 0x803f8, 0x80440, 0x80e98); same bytes as
-                            // wrap_map_x here, one tree-temp record chunk fewer.
+                            // Both bridge loops call xrange on Mac (0x803f8, 0x80440).
                             j = xrange(i + VehMoveDeltaX[k]);
                             int ty = value + VehMoveDeltaY[k];
                             if (!on_map(j, ty) || is_ocean(j, ty)) {
@@ -1315,7 +1313,9 @@ void __cdecl enemy_strategy(int faction_id) {
                     }
                     // BUG(original): compares this tile's own altitude, never a neighbour's.
                     for (i = 0; i < 8; i++) {
-                        int nx = xrange(VehMoveDeltaX[i] + map_x);
+                        // Mac calls xrange here too (0x80e98). The Windows inline keeps
+                        // x in eax through both wrap arms (0x563df7 and 0x563dff).
+                        int nx = wrap_map_x(VehMoveDeltaX[i] + map_x);
                         int ny = VehMoveDeltaY[i] + y;
                         if (on_map(nx, ny) && is_ocean(map_x, y) == (get_triad(veh_id) == TRIAD_SEA)) {
                             map_x = nx;
