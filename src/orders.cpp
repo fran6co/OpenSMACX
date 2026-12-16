@@ -1126,9 +1126,12 @@ L_595a92:
             // falls through to L_595be6
 L_595be6:
             GameDataStateStorage.fields_.vehicle_selection_follow_limit_ = veh_id;
-            // if/else (closed after the switch): the else arm, the image's 0x59729d, is laid after
-            // L_59724d's switch.
-            if ((NetDaemonNet.action_mode_ & 2) != 0) {
+            // A goto to the else arm (0x59729d), not an if/else: with the if/else VC6 lays the
+            // else arm at the end of the function and the agitated block and switch before
+            // L_598cb9; with the goto they sit next to 0x5971CE and the log_say/pop/battle_fight
+            // calls come in the image's order. The Mac (0x168FEC beq) allows either form.
+            if ((NetDaemonNet.action_mode_ & 2) == 0)
+                goto L_59729d;
             if (owner != 0)
                 goto L_59724d;
             if (get_triad(veh_id) == TRIAD_AIR)
@@ -1149,8 +1152,10 @@ L_595be6:
                     int nearby_base = base_find(dest_x, dest_y, faction);
                     if ((NetDaemonNet.action_mode_ & 2) == 0)
                         goto L_59724d;
-                    // closes at L_597216, so the agitated block is reached before L_5971ce (image order).
-                    if (Vehs[target_veh].order_auto_type != faction) {
+                    // A goto, not an if around the capture code (Mac 0x1690C8 beq): see the
+                    // note at L_595be6.
+                    if (Vehs[target_veh].order_auto_type == faction)
+                        goto L_597216;
                     if (nearby_base >= 0 && Bases[nearby_base].eco_damage != 0)
                         goto L_597216;
                 log_say("Precapture who, enemy", faction, target_veh, 0);
@@ -1220,7 +1225,6 @@ L_5971ce:
                     NetMsgPrimary.pop("WORMNOCAPTURE", 5000, 0, NULL);
                 log_say("No Capture", 0, 0, 0);
                 goto L_59724d;
-                    } // order_auto_type != faction
                 } // nearby_base
 
 L_597216:
@@ -1246,10 +1250,9 @@ L_59724d:
                 selector = 0;
                 goto done;
             }
-            } else {
+L_59729d:
             selector = battle_fight(veh_id, direction, 0, 1, 0) == 0;
             goto done;
-            } // action_mode & 2
 
 
 L_596052:
