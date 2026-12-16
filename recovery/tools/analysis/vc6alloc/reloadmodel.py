@@ -4,10 +4,15 @@
 passmodel.py decides which pieces get registers. This module is the step after it: given the pieces of the
 final allocation, where does each reload go, and which reloads reach the code.
 
-    reloadmodel.py trace SCRATCH UNIT 0xADDR [--src ALT.cpp] [--tag T]   traced compile (lane VC6TRACE_LANE)
+    reloadmodel.py trace SCRATCH UNIT 0xADDR [--src ALT.cpp] [--tag T] [--slim]   traced compile (lane VC6TRACE_LANE)
     reloadmodel.py joins LOG [--block B,..] [--final]                    every edge-reload decision, per epoch
     reloadmodel.py check LOG [LOG ..] [--show N]                         the placement rules against the emitted code
     reloadmodel.py fates LOG TRACE.pkl [LOG TRACE.pkl ..] [--show N]     R3: each load's piece to the end, with passmodel
+    reloadmodel.py tuples LOG [--name N,..]                              R5: each load TUPLE to stack.c, by what deletes it
+    reloadmodel.py phantoms LOG [NAME ..]                                counted stack references with no instruction, by cause
+
+`trace --slim` streams the log through vc6trace's filter (VC6TRACE_STREAM / VC6TRACE_KEEP) and keeps only the events
+this module reads: about 2-4 MB gzipped (LOG.gz; give the plain LOG path to the other commands) instead of several GB.
 
 A trace adds hooks inside the edge-reload routine 0x10711a56 (SP3 0x10720e94; the same code shifted by 0xF43E)
 and on the return of every reload creator, so each created load tuple is known and the final emission walk
@@ -19,6 +24,10 @@ and on the return of every reload creator, so each created load tuple is known a
        not deliver is empty
   ejb  a new edge block made on the edge (case 2 of BACKEND 57)
   ejr  the edge retargeted to the edge block made last for the same B
+  tdel every tuple deletion 0x107020fe (unlink and free): the tuple, its opcode and the caller
+  lvis 0x1072459a, inside the re-split's backward flag walk 0x107244da: a destination operand of a web of the current
+       batch, with the walk's set of webs that have a piece below this point (BACKEND 102.27 names the routine; its
+       deletion of load tuples is R5)
   rl*  return of each reload creator: the created load tuple. Creators (return address in the reload hook):
        11d57 edge reload of a piece, 11d13 edge reload of a constant/address, 249e1 first-use reload made by the
        rebuild 0x10724868, 17af3 and 17c34 the initial build's reloads (after a call, at a block end)
@@ -32,6 +41,21 @@ Rules (measured by `check` and `fates`, see BACKEND 90):
       every surviving served piece ends with a register (a piece left without one is re-split away). A load of
       an instance that a later re-split deletes is usually dropped, but 8% are kept and carry a successor's
       register (inherited);
+  R5  (fb2, 2026-12-16; code read at 0x107245a4-0x107245c4, 0x10715583, 0x10724dc7; measured by `tuples`) the frame
+      packer's count is a TUPLE fact (stack.c 0x34af8 counts every operand of every tuple still in the stream), and a
+      load tuple does not belong to the piece instance that made it. A re-split re-points its operand to whichever
+      new piece covers it. A load tuple (op 0x163) leaves the stream before stack.c in four ways only:
+        a. 0x107244da, at every later re-split whose batch holds the load's web: walking the block backward from its
+           available-out set, the load is deleted when no piece of the web is live right below it (no later use in the
+           block before a marker or definition, and the web not available out of the block);
+        b. 0x10724dc7: the owning web is revisited without a register; its flagged (edge) reloads become markers;
+        c. 0x10715583 (`drop`): the owning piece is sent to memory, all its 0x163 / 0x164 tuples go;
+        d. the initial build's own cleanup (0x107177c3).
+      Every other load reaches stack.c and counts once if its symbol is a frame symbol, whether or not the final code
+      has it. After stack.c a counted tuple can still vanish: its whole block goes (a tail equal to a sibling's, so
+      N predecessor tails of one join that load the same piece count N and emit 1), the load is folded into its user
+      (0x1073f6xx), or it is deleted as a self-move (0x107271f6). `phantoms` lists these by cause.
+      enemy_strategy: 3819 of 3819 visits of rule a agree (1814 deleted, 2005 kept); base_build 4895 of 4895.
   R4  (open) a piece whose range starts inside a block gets a first-use load in front of its first reference; a
       piece live into a join with two or more predecessors gets edge loads on every predecessor that does not
       deliver it.
@@ -56,7 +80,17 @@ HOOKS = [
     ('rlf', 0x249e1, '-', 'eax'),
     ('rlp', 0x17af3, '-', 'eax'),
     ('rlq', 0x17c34, '-', 'eax'),
+    ('tdel', 0x20fe, '-', 'ecx [ecx+4] [ecx+10] [esp]-M'),
+    ('lvis', 0x2459a, '-', 'ecx [ecx+4] edi [esp+14] [esp+10] [esi+c] [esi+10] [[esp+24]+6c] edx [edx+1c]'),
 ]
+# the events this module reads (trace --slim)
+KEEP = 'fn,class,new,del,pick,resplit,reload,rle,rlc,rlf,rlp,rlq,eje,ejs,ejb,ejr,stkref,em,emz,tdel,lvis,drop'
+DELETER = {0x245c4: 're-split: no piece of the web below the load (0x107244da)',
+           0x24e5c: 'reload-site placer: unserved web, edge reload becomes a marker (0x10724dc7)',
+           0x155c2: 'drop: the owning piece is sent to memory (0x10715583)',
+           0x177c8: 'initial build (0x107177c3)'}
+AFTER = {0x271fd: 'deleted as a self-move (0x107271f6: the load had become a register copy onto itself)', 0x3f6b5: 'folded into its user',
+         0x3f61b: 'folded into its user', 0x3f624: 'folded into its user'}
 SP3_ADDR = {0x249e1: 0x3f751, 0x17af3: 0x2b86a, 0x17c34: 0x2b9ab}   # read from both DLLs (same call sequence)
 KIND = {0x11d57: 'edge', 0x11d13: 'edge-const', 0x249e1: 'first-use', 0x17af3: 'call', 0x17c34: 'block-end',
         0x21195: 'edge', 0x21151: 'edge-const', 0x3f751: 'first-use', 0x2b86a: 'call', 0x2b9ab: 'block-end'}
@@ -87,9 +121,11 @@ def cmd_trace(a):
     for n, rva, fl, ex in HOOKS:
         cmd += ['--hook', '%s %x %s %s' % (n, rva, fl, ex)]
     env = dict(os.environ, VC6TRACE_SP3_MAP=sp3_map_file(S))
+    if a.slim:
+        env.update(VC6TRACE_STREAM='1', VC6TRACE_KEEP=KEEP)
     p = subprocess.run(cmd, capture_output=True, text=True, env=env)
     log = os.path.join(S, 'trace', tag + '.log')
-    if not os.path.exists(log):
+    if not T.log_path(log):
         sys.exit('no log\n' + p.stdout[-800:] + p.stderr[-800:])
     if 'no mapped address' in p.stderr:
         sys.stderr.write(p.stderr.splitlines()[0] + '\n')
@@ -352,6 +388,99 @@ def fates(D, tr):
     return c, ex
 
 
+def tuples(D, ev):
+    """R5: every load tuple from its creation to stack.c. -> rows (one per reload record with a tuple), counters"""
+    first_stk = next((i for i, (n, v) in enumerate(ev) if n == 'stkref'), len(ev))
+    dels = collections.defaultdict(list); vis = collections.defaultdict(list); stk = collections.defaultdict(list)
+    c = collections.Counter(); ep = 0; epi = []
+    for i, (n, v) in enumerate(ev):
+        if n == 'resplit': ep += 1
+        epi.append(ep)
+        if n == 'tdel': dels[v[0]].append((i, v[3] or 0))
+        elif n == 'stkref' and len(v) > 5: stk[v[5]].append(i)
+        elif n == 'lvis' and v[1] == 0x163:
+            live = bool((v[2] or 0) & (v[3] or 0))
+            nx = ev[i + 1] if i + 1 < len(ev) else ('', [])
+            gone = nx[0] == 'tdel' and nx[1][0] == v[0] and nx[1][3] == 0x245c4
+            c['rule a visits'] += 1; c['rule a agrees'] += live != gone
+            vis[v[0]].append((i, live, v[9]))
+    if not dels:
+        sys.exit('no tdel events: trace with this version of reloadmodel.py (RTM back end only; no SP3 addresses yet)')
+    rows = []
+    for L in D['loads']:
+        if 'tup' not in L: continue
+        t = L['tup']
+        d = next((x for x in dels.get(t, []) if x[0] > L['i']), None)
+        before = d is not None and d[0] < first_stk
+        seen = [x for x in vis.get(t, []) if L['i'] < x[0] < (d[0] if before else first_stk)]
+        counted = sum(1 for i in stk.get(t, []) if d is None or i < d[0])
+        if before:
+            fate = 'deleted, ' + DELETER.get(d[1], 'caller %x' % d[1])
+        else:
+            fate = 'reaches stack.c, ' + ('kept by %d later re-split(s) of its web' % len(seen) if seen else 'its web is in no later batch')
+            fate += '; counted' if counted else '; no count (not a frame symbol)'
+        dc = L['dec'] or {}
+        rows.append(dict(L=L, fate=fate, counted=counted, deleted_epoch=epi[d[0]] if before else None,
+                         B=dc.get('B'), P=dc.get('P'), owners=[x[2] for x in seen]))
+    return rows, c
+
+
+def cmd_tuples(a):
+    D = load(a.log); ev = T.parse(a.log)
+    rows, c = tuples(D, ev)
+    print('rule a (0x107244da deletes a load exactly when no piece of its web is below it): %d of %d visits' % (c['rule a agrees'], c['rule a visits']))
+    tot = collections.Counter((r['L']['kind'], r['fate']) for r in rows)
+    for k in sorted(tot):
+        print('%6d  %-10s %s' % (tot[k], k[0], k[1]))
+    want = set(a.name.split(',')) if a.name else ()
+    for r in rows:
+        L = r['L']
+        if L['name'] in want:
+            print('  %-22s %-10s made epoch %-3d %-14s %s%s%s' % (label(L), L['kind'], L['epoch'],
+                  ('B%s<-P%s' % (r['B'], r['P'])) if r['B'] is not None else '', r['fate'],
+                  ' (epoch %d)' % r['deleted_epoch'] if r['deleted_epoch'] is not None else '',
+                  ' @%x' % L['off'] if L['emitted'] else ''))
+
+
+def cmd_phantoms(a):
+    """every counted stack reference whose tuple is not in the final code, by what removed it after stack.c"""
+    D = load(a.log); ev = T.parse(a.log)
+    lines = D['lst'].get('lines', {}); want = set(a.names)
+    bytup = collections.defaultdict(list); dels = collections.defaultdict(list)
+    for L in D['loads']:
+        if 'tup' in L: bytup[L['tup']].append(L)
+    for i, (n, v) in enumerate(ev):
+        if n == 'tdel': dels[v[0]].append((i, v[3] or 0))
+    if not dels:
+        sys.exit('no tdel events: trace with this version of reloadmodel.py (RTM back end only; no SP3 addresses yet)')
+    c = collections.Counter(); tot = collections.Counter(); ph = collections.Counter(); last = None
+    for i, (n, v) in enumerate(ev):
+        if n != 'stkref' or len(v) < 6: continue
+        nm = v[1] if isinstance(v[1], str) and v[1] else 'sym%x' % (v[4] or 0)
+        tot[nm] += 1
+        t = v[5]; w = D['tmap'].get(t)
+        d = next((x for x in dels.get(t, []) if x[0] > i), None)
+        if w is not None and w.get('off') is not None and d is None:
+            last = w; continue
+        Ls = [L for L in bytup.get(t, []) if L['i'] < i and not any(L['i'] < x[0] < i for x in dels.get(t, []))]
+        L = Ls[-1] if Ls else None
+        how = AFTER.get(d[1], 'deleted by %x' % d[1]) if d else 'its block is gone (not in the emission walk, never deleted singly: a twin tail, BACKEND 9.3)'
+        if L:
+            dc = L['dec'] or {}
+            kind = '%s reload, epoch %d, %s%s' % (L['kind'], L['epoch'], label(L), (' B%s<-P%s' % (dc.get('B'), dc.get('P'))) if dc else '')
+        else:
+            kind = 'ordinary tuple (opcode %x)' % (v[2] or 0)
+        c[(how, kind.split(',')[0].split(' (')[0])] += 1; ph[nm] += 1
+        if not want or nm in want:
+            print('%-18s b%-5d %-58s %-52s after @%x L%s' % (nm, (v[3] or 0) & 0xffff, how, kind, last['off'] if last else 0,
+                  lines.get(last['off'], ('?',))[0] if last else '?'))
+    print()
+    for k in sorted(c):
+        print('%5d  %s: %s' % (c[k], k[1], k[0]))
+    for nm in sorted(want):
+        print('%s: counted %d, %d without an instruction' % (nm, tot[nm], ph[nm]))
+
+
 def cmd_fates(a):
     import pickle
     tot = collections.Counter(); exs = []
@@ -372,10 +501,12 @@ def cmd_fates(a):
 def main():
     ap = argparse.ArgumentParser()
     sp = ap.add_subparsers(dest='cmd')
-    t = sp.add_parser('trace'); t.add_argument('scratch'); t.add_argument('unit'); t.add_argument('addr'); t.add_argument('--src'); t.add_argument('--tag')
+    t = sp.add_parser('trace'); t.add_argument('scratch'); t.add_argument('unit'); t.add_argument('addr'); t.add_argument('--src'); t.add_argument('--tag'); t.add_argument('--slim', action='store_true', help='stream the log and keep only the events this module reads')
     j = sp.add_parser('joins'); j.add_argument('log'); j.add_argument('--block'); j.add_argument('--final', action='store_true')
     c = sp.add_parser('check'); c.add_argument('logs', nargs='+'); c.add_argument('--show', type=int, default=5)
     f = sp.add_parser('fates'); f.add_argument('pairs', nargs='+', help='LOG TRACE.pkl [LOG TRACE.pkl ..] (tracecorpus pickles of the same source)'); f.add_argument('--show', type=int, default=0)
+    u = sp.add_parser('tuples'); u.add_argument('log'); u.add_argument('--name', help='list every load of these names (_x,_y)')
+    q = sp.add_parser('phantoms'); q.add_argument('log'); q.add_argument('names', nargs='*')
     a = ap.parse_args()
     if a.cmd == 'trace':
         cmd_trace(a)
@@ -385,6 +516,10 @@ def main():
         cmd_check(a)
     elif a.cmd == 'fates':
         cmd_fates(a)
+    elif a.cmd == 'tuples':
+        cmd_tuples(a)
+    elif a.cmd == 'phantoms':
+        cmd_phantoms(a)
     else:
         ap.print_help()
 

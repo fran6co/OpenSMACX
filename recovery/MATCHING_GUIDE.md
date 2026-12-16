@@ -14658,3 +14658,36 @@ Extends 5.18 (high, base_build tracecorpus; BACKEND §68.1):
     the stores.
 - **Tool.** step2 cut pieces used to keep the parent's table weights. `STEP2_REWEIGH=1` (gt2_step2_reweigh.patch)
   re-weighs a const store to +1 when no live piece defines its destination.
+
+### 5.23 Which reloads the frame packer counts (fb2, 2026-12-16)
+
+Extends the slotpack note in section 1 and 5.21 (BACKEND 57, 75.8, 102.27; `reloadmodel.py` R5):
+
+- **The count is a tuple fact.** stack.c counts every operand of every tuple that is still in the stream when it runs.
+  A reload (`mov r,[home]`, pseudo opcode 0x163) is a tuple. It does not belong to the piece that made it: a re-split
+  re-points it to whichever new piece covers it.
+- **A reload tuple is removed before stack.c in four ways only** (code read, then measured on every reload of
+  enemy_strategy, 2868, and base_build, 5172):
+  - a. a later re-split whose batch holds its web finds no piece of the web below it (0x107244da, backward walk from
+    the block's available-out set). This is the common one: enemy_strategy 1814, base_build 2715. The same walk kept
+    2005 and 2180 loads; the test agreed with the deletion on 3819 of 3819 and 4895 of 4895 visits;
+  - b. its web is revisited without a register and the edge reload becomes a marker (0x10724dc7): 272, 779;
+  - c. its piece is sent to memory (`drop`, 0x10715583): 521, 1150;
+  - d. the initial build's cleanup: 31, 159.
+- **Every other reload counts once** (frame symbols only), in the final code or not: enemy_strategy 191 counted
+  (166 in the code), base_build 286.
+- **A counted reference loses its instruction after stack.c in three ways** (`reloadmodel.py phantoms`):
+  - its block is a tail equal to a sibling's and goes away whole: enemy_strategy 27 (18 edge reloads, 1 first-use,
+    8 ordinary tuples), base_build 48;
+  - the load is folded into its user (`cmp [x],k`): 42, 183. One count, one row, same in the image;
+  - the load has become a register copy onto itself and is deleted (0x107271f6): 11, 8.
+- **Reading a count gap.** When the emitted references of a variable equal the image's and its count does not, count
+  the predecessor tails of each join that load it: N tails count N and emit 1.
+  - base_build `score` (57, image 55 or 56): its three counted reloads with no instruction are three tails of the join after
+    the first switch (L1120 `score++`, emitted once at 0x23AF): the two store arms of the expanded `range()` that
+    ends case 1 (b557, b558; `w`'s store is counted twice there too) and the edge block from b495.
+  - enemy_strategy `j` (35, the image order needs 36): one such join, the L1180 loop latch (0x563788), two tails.
+  - The edge reloads of `wars` and `j` in the region loop (epochs 38 and 39) are not candidates: rule a deletes them
+    at the epoch-46 re-split, and the image's two edge blocks (0x562B11, 0x562B5B) hold the same loads as ours.
+- **Tool.** `VC6TRACE_LANE=N reloadmodel.py trace SCRATCH UNIT 0xADDR --slim` (2-4 MB log), then
+  `reloadmodel.py tuples LOG --name _x` and `reloadmodel.py phantoms LOG _x`.
