@@ -181,6 +181,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int l_bc;
     int preserve_count;  // Centauri Preserve count (never read; the Mac drops the increment at 0x1F79FC); shares l_bc's [ebp-0xbc] home
     int l_b8;
+    uint16_t rflags;
     int l_b4;
     int l_b0;
     int l_ac;
@@ -1718,8 +1719,8 @@ L_4fbd33:
             goto L_4fd8f6;
         }
 L_4fbd3d:
-        l_b8 = PlayersData[l_8].region_flags[l_10];  // 16-bit value (stored as a dword)
-        if (l_b8 & 0x400) {
+        rflags = PlayersData[l_8].region_flags[l_10];
+        if (rflags & 0x400) {
             w <<= 2;
         }
         if (!l_28 && !l_30) {
@@ -1742,7 +1743,7 @@ L_4fbd3d:
                     w /= 2;
                 }
                 if (a_4bc[fac_id + l_2c * 3] <= (PlayersData[l_8].region_total_bases[l_10] + 1) / 2
-                    && (!(l_b8 & 0x20) || !l_c0)
+                    && (!(rflags & 0x20) || !l_c0)
                     && (l_98 || l_58 || !l_c0)) {
                     w /= 2;
                 }
