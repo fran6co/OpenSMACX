@@ -5359,8 +5359,10 @@ L_56e4a4:
                             && !has_project(35, Bases[base_id].faction_id_current)
                             && veh_who(Bases[base_id].x, Bases[base_id].y) < 0) {
                             int d = cursor_dist(Bases[base_id].x, Bases[base_id].y, x, y);
-                            if (d <= dist)
-                                goto L_56e932;
+                            if (d <= dist) {
+                                action_airdrop(veh_id, Bases[base_id].x, Bases[base_id].y, 3);
+                                return 1;
+                            }
                             if (d < best_score) {
                                 best_score = d;
                                 best_id = base_id;
@@ -5387,9 +5389,6 @@ L_56e4a4:
                         }
                     }
                     goto L_56e62d;
-L_56e932:
-                    action_airdrop(veh_id, Bases[base_id].x, Bases[base_id].y, 3);
-                    return 1;
 L_56e96b:
                     veh_skip(veh_id);
                     action_airdrop(veh_id, Bases[m].x, Bases[m].y, 3);
