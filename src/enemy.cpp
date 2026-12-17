@@ -6714,25 +6714,27 @@ L_5725e2:
                                 for (dir_i = 0; dir_i < 8; dir_i++) {
                                     ax = xrange(tx + VehMoveDeltaX[dir_i]);
                                     ay = ty + VehMoveDeltaY[dir_i];
-                                    if (!on_map(ax, ay) || (ax == Bases[base_id].x && ay == Bases[base_id].y))
+                                    if (!on_map(ax, ay)) continue;
+                                    if (ax == Bases[base_id].x && ay == Bases[base_id].y)
                                         continue;
                                     other_id = stack_fix(veh_at(ax, ay));
-                                    int neighbor_faction;
-                                    if (other_id >= 0 && (neighbor_faction = Vehs[other_id].faction_id) != faction_id
-                                        && !has_treaty(faction_id, neighbor_faction,
-                                                       DTREATY_PACT | DTREATY_TREATY | DTREATY_TRUCE)
-                                        && stack_check(other_id, 4, -1, -1, -1)) {
-                                        score /= 2;
-                                    }
+                                    if (other_id < 0) continue;
+                                    const int neighbor_faction = Vehs[other_id].faction_id;
+                                    if (neighbor_faction == faction_id) continue;
+                                    if (has_treaty(faction_id, neighbor_faction,
+                                                   DTREATY_PACT | DTREATY_TREATY | DTREATY_TRUCE)) continue;
+                                    if (stack_check(other_id, 4, -1, -1, -1)) score /= 2;
                                 }
                                 // The Mac adjusts score in place (r21, 0x2AE28-0x2AF48); no copy.
                                 {
-                                    if (!Vehs[veh_id].moves_expended && (map_loc(x, y)->bit & BIT_ROAD)
-                                        && (map_loc(tx, ty)->bit & BIT_ROAD)) {
-                                        if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].speed > 1) {
-                                            score += 0x100;
-                                        } else {
-                                            score += 8;
+                                    if (!Vehs[veh_id].moves_expended) {
+                                        if ((map_loc(x, y)->bit & BIT_ROAD)
+                                            && (map_loc(tx, ty)->bit & BIT_ROAD)) {
+                                            if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].speed > 1) {
+                                                score += 0x100;
+                                            } else {
+                                                score += 8;
+                                            }
                                         }
                                     }
                                     if ((map_loc(tx, ty)->bit & BIT_FUNGUS) && alt_at(tx, ty) >= ALT_OCEAN_SHELF) {
