@@ -4502,9 +4502,9 @@ int __cdecl enemy_move(int veh_id) {
             Vehs[veh_id].state &= ~0x200;
             return 0;
         }
-        for (int d = 0; d < 8; d++) {
-            tx = xrange(x + VehMoveDeltaX[d]);
-            ty = y + VehMoveDeltaY[d];
+        for (i = 0; i < 8; i++) {
+            tx = xrange(x + VehMoveDeltaX[i]);
+            ty = y + VehMoveDeltaY[i];
             if (on_map(tx, ty)
                 && (triad == TRIAD_AIR || is_ocean(tx, ty) == (triad == TRIAD_SEA))) {
                 owner = anything_at(tx, ty);
@@ -4512,7 +4512,7 @@ int __cdecl enemy_move(int veh_id) {
                      || (has_treaty(faction_id, owner, 1)))
                     && !zoc_veh(tx, ty, faction_id)
                     && (!zoc_moved || !zoc_move(tx, ty, faction_id))) {
-                    best_dir = d;
+                    best_dir = i;
                     goto L_578b26;
                 }
             }
@@ -4903,15 +4903,15 @@ L_56c9e1:
                 goto L_577071;
             }
             if (!Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad) {
-                for (int d = 0; d < 8; d++) {
-                    tx = xrange(x + VehMoveDeltaX[d]);
-                    ty = y + VehMoveDeltaY[d];
+                for (i = 0; i < 8; i++) {
+                    tx = xrange(x + VehMoveDeltaX[i]);
+                    ty = y + VehMoveDeltaY[i];
                     if (on_map(tx, ty) && is_ocean(tx, ty)) {
                         other_id = stack_fix(veh_at(tx, ty));
                         if (other_id >= 0 && Vehs[other_id].faction_id == faction_id
                             && stack_check(other_id, 8, -1, -1, -1) > 0) {
                             // image: jg 0x56feee, a shared `best_dir = esi; goto 578b26` tail
-                            best_dir = d;
+                            best_dir = i;
                             goto L_578b26;
                         }
                     }
@@ -5254,9 +5254,9 @@ L_56d7fc:
         }
         if (damage >= 3 && !near_hostile && !triad && near_dist
             && !veh_cargo(veh_id) && !(Vehs[veh_id].state & 8)) {
-            for (rad = 0; rad < 8; rad++) {
-                tx = xrange(x + VehMoveDeltaX[rad]);
-                ty = y + VehMoveDeltaY[rad];
+            for (i = 0; i < 8; i++) {
+                tx = xrange(x + VehMoveDeltaX[i]);
+                ty = y + VehMoveDeltaY[i];
                 if (on_map(tx, ty) && is_ocean(tx, ty)) {
                     for (other_id = stack_fix(veh_at(tx, ty)); other_id >= 0;
                          other_id = veh_down(other_id)) {
@@ -5264,7 +5264,7 @@ L_56d7fc:
                             && VehPrototypes[Vehs[other_id].proto_id].plan == 7
                             && stack_check(other_id, 8, -1, -1, -1) > 0) {
                             Vehs[veh_id].move_to_ai_type = 0x64;
-                            best_dir = rad;
+                            best_dir = i;
                             goto L_578b26;
                         }
                     }
@@ -5727,10 +5727,8 @@ L_56e62d:
                 }
                 {
                     int val = (bits & 0x80000000) ? 32 : 2;
-                    if (val > best_score) {
-                        best_score = val;
-                        best_id = i;  // tail shared with the vehicle branch (0x56f755)
-                    }
+                    if (val <= best_score) continue;
+                    best_score = val;
                 }
             }
         } else {
@@ -5766,12 +5764,11 @@ L_56e62d:
                 if (cursor_dist(x, y, tx, ty) > Rules.artillery_max_rng && val > 1) {
                     val = 1;
                 }
-                if (val > best_score) {
-                    best_score = val;
-                    best_id = i;
-                }
+                if (val <= best_score) continue;
+                best_score = val;
             }
         }
+        best_id = i;
     }
     if (best_id >= 0) {
         tx = xrange(x + RadiusOffsetX[best_id]);
