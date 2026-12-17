@@ -4398,7 +4398,7 @@ int __cdecl enemy_move(int veh_id) {
     // variables for the same reason; keep_count stays for the two ring scans
     // whose reduced index the image keeps there.
     int garrison;
-    int matching_sites, scan_count;
+    int best_site, scan_count;
     // The automatic-terraformer flag is its own variable, not j: VC6 packs
     // slots last-fit in descending reference count (MATCHING_GUIDE 3.3), and
     // the image's j slot (-0x30) takes the radius-loop temporary at 0x56D9F9
@@ -4818,8 +4818,8 @@ L_56c30f:
                     && (triad != TRIAD_SEA || base_on_sea(base_id, region))
                     && (triad == TRIAD_SEA
                         || region_at(Bases[base_id].x, Bases[base_id].y) == region)) {
-                    for (i = (scan_count == 2 ? 1 : RadiusRange[scan_count - 1]);
-                         i < RadiusRange[scan_count]; i++) {
+                    for (i = (scan_count == 2 ? 0 : RadiusRange[scan_count - 1] - 1);
+                         ++i < RadiusRange[scan_count];) {
                         tx = wrap_map_x(Bases[base_id].x + RadiusOffsetX[i]);
                         ty = Bases[base_id].y + RadiusOffsetY[i];
                         if (on_map(tx, ty) && region_at(tx, ty) == region
@@ -6030,7 +6030,7 @@ L_570002:
         goto L_570c89;
     }
     // All matching sites in the region (0x57037E..0x570AEC, [ebp-0x30]).
-    matching_sites = 0;
+    j = 0;
     // Here scan_count counts useful sites. The Mac keeps this tally in r21 and the later garrison need at 0x294(r1).
     // Win32 reuses [ebp-0x48] for other values between the two scans.
     scan_count = 0;
@@ -6040,7 +6040,7 @@ L_570002:
         if (PlayersData[faction_id].sites[tile_owner].type == plan
             && PlayersData[faction_id].sites[tile_owner].priority >= 1
             && region_at(PlayersData[faction_id].sites[tile_owner].x, PlayersData[faction_id].sites[tile_owner].y) == region) {
-            matching_sites++;
+            j++;
             if (plan == PLAN_RECONNAISANCE) {
                 if (!goody_at(PlayersData[faction_id].sites[tile_owner].x,
                              PlayersData[faction_id].sites[tile_owner].y)) {
@@ -6061,7 +6061,7 @@ L_570002:
         }
     }
     i = (Vehs[veh_id].order == ORDER_MOVE_TO);
-    if (matching_sites && ((GameDataStateStorage.fields_.turn_current_num_ + faction_id) & (scan_count ? 15 : 3))
+    if (j && ((GameDataStateStorage.fields_.turn_current_num_ + faction_id) & (scan_count ? 15 : 3))
         && near_dist) {
         goto L_570bdb;
     }
@@ -6075,7 +6075,7 @@ L_570002:
                 m = whose_territory(faction_id, tx, ty, NULL, 0);
                 if (!(region_plan != 8 && m != faction_id && m >= 0)) {
                     if (base_territory(faction_id, tx, ty) < 0) {
-                        if ((!matching_sites || !((GameDataStateStorage.fields_.turn_current_num_ + faction_id) & 15))
+                        if ((!j || !((GameDataStateStorage.fields_.turn_current_num_ + faction_id) & 15))
                             && (is_known(tx, ty, faction_id)
                                 || (GameDataStateStorage.fields_.diff_level_current_ > 3
                                     && !(faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)))
@@ -6144,8 +6144,8 @@ L_570002:
                                     && score < PlayersData[faction_id].region_best_site[region]
                                     && PlayersData[faction_id].region_total_bases[region]
                                         && PlayersData[faction_id].current_num_bases >= 2)) {
-                                    // n: no better site in the surrounding ring.
-                                    n = 1;
+                                    // best_site: no better site in the surrounding ring.
+                                    best_site = 1;
                                     // tile_owner is strength-reduced by VC6: its slot holds 4*k (0..0x60).
                                     for (tile_owner = 0; tile_owner < 24; tile_owner++) {
                                         int nx = xrange(tx + RadiusOffsetX[tile_owner + 1]);
@@ -6184,14 +6184,14 @@ L_570002:
                                             continue;
                                         }
                                         if (region_plan == 8 || whose_territory(faction_id, nx, ny, NULL, 0) == faction_id) {
-                                            n = 0;
+                                            best_site = 0;
                                             break;
                                         }
                                     }
                                     {
                                         int s; // edi
                                         s = (score << 16) / (cursor_dist(x, y, tx, ty) + 1);
-                                        if (n) {
+                                        if (best_site) {
                                             if (s > best_score || is_known(tx, ty, faction_id) ||
                                                 (GameDataStateStorage.fields_.diff_level_current_ > 3 &&
                                                  !(faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_))) {
@@ -6202,7 +6202,7 @@ L_570002:
                                                          !(faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_))) {
                                                         del_site(faction_id, 8, tx, ty, 2);
                                                         add_site(faction_id, 8, 2, tx, ty);
-                                                        matching_sites++;
+                                                        j++;
                                                     }
                                                     if (s > best_score) {
                                                         best_score = s;
@@ -6223,7 +6223,7 @@ L_570002:
     }
     if ((plan != 3 && !i) != 0) {
         if (Vehs[veh_id].order == 24) {
-            if (!matching_sites) matching_sites++;
+            if (!j) j++;
             add_site(faction_id, 3, 2, Vehs[veh_id].waypoint_x[0], Vehs[veh_id].waypoint_y[0]);
             if (is_known(Vehs[veh_id].waypoint_x[0], Vehs[veh_id].waypoint_y[0], faction_id) ||
                 (GameDataStateStorage.fields_.diff_level_current_ > 3 &&
@@ -6235,7 +6235,7 @@ L_570002:
                 Vehs[veh_id].order = 0;
             }
         }
-        if (!matching_sites) {
+        if (!j) {
             PlayersData[faction_id].region_good_tiles[region] += -10; // add word ptr ...,0xfff6
             PlayersData[faction_id].region_flags[region] |= 9;
             if (region_plan == 8) {
