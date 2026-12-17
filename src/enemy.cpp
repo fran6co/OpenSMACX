@@ -558,10 +558,10 @@ void __cdecl enemy_strategy(int faction_id) {
                 if (veh_plan <= 1) {
                     for (k = 0; k < 64; k++) {
                         int other = faction_id * 64 + k;
-                        if ((VehPrototypes[other].flags & 1)
-                            && !(self_bit & VehPrototypes[other].obsolete_factions)
-                            && VehPrototypes[other].plan == VehPrototypes[Vehs[veh_id].proto_id].plan
-                            && Chassis[VehPrototypes[other].chassis_id].triad
+                        if ((VehPrototypes[faction_id * 64 + k].flags & 1)
+                            && !(self_bit & VehPrototypes[faction_id * 64 + k].obsolete_factions)
+                            && VehPrototypes[faction_id * 64 + k].plan == VehPrototypes[Vehs[veh_id].proto_id].plan
+                            && Chassis[VehPrototypes[faction_id * 64 + k].chassis_id].triad
                                 == Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad
                             && weap_val(other, faction_id) > weap_val(proto_id, faction_id)) {
                             obsolete = true;
@@ -662,16 +662,15 @@ void __cdecl enemy_strategy(int faction_id) {
                     best_value = 9999;
                     j = -1;
                     for (search_id = 0; search_id < GameDataStateStorage.fields_.base_current_count_; search_id++) {
-                        // The fields are read through the loop's base pointer, biased at y
-                        // as in the image (0x562050 `[eax]` y, `[eax-2]` x, `[edx+0x2e]` state,
-                        // `[eax+0xd2]` minerals). The imul operand order at 0x562057 is the
-                        // local-counter tie (MATCHING_GUIDE "imul operand order"), not a spelling.
-                        if (search_id != Vehs[veh_id].home_base_id
-                            && region_at(Bases[search_id].x, Bases[search_id].y) == region
+                        if (search_id == Vehs[veh_id].home_base_id) {
+                            continue;
+                        }
+                        i = Bases[search_id].x;
+                        k = Bases[search_id].y;
+                        if (region_at(i, k) == region
                             && !(Bases[search_id].state & mask)
                             && Bases[search_id].surplus[RSC_MINERALS] < 2) {
-                            value = vector_dist(Vehs[veh_id].x, Vehs[veh_id].y,
-                                                   Bases[search_id].x, Bases[search_id].y);
+                            value = vector_dist(Vehs[veh_id].x, Vehs[veh_id].y, i, k);
                             if (value < best_value) {
                                 best_value = value;
                                 j = search_id;
@@ -757,10 +756,10 @@ void __cdecl enemy_strategy(int faction_id) {
 
     PlayersData[faction_id].naval_census_packed += (transport_cap * 0x800 + transports) * 0x800;
     best_value = 0;
-    for (j = 1; j < MaxPlayerNum; j++) {
-        if (j != faction_id) {
-            if (has_treaty(faction_id, j, DTREATY_COMMLINK) && !has_treaty(faction_id, j, DTREATY_PACT)) {
-                value = PlayersData[j].naval_census_packed / 0x400000;
+    for (index = 1; index < MaxPlayerNum; index++) {
+        if (index != faction_id) {
+            if (has_treaty(faction_id, index, DTREATY_COMMLINK) && !has_treaty(faction_id, index, DTREATY_PACT)) {
+                value = PlayersData[index].naval_census_packed / 0x400000;
                 best_value = max(best_value, value);
             }
         }
