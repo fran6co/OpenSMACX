@@ -4884,7 +4884,7 @@ L_56c2d1:
 L_56c9e1:
     if (near_dist == 1 && Bases[near_base].faction_id_current != faction_id
         && triad != TRIAD_AIR
-        && Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating
+        && get_proto_offense_rating(Vehs[veh_id].proto_id)
         && veh_who(Bases[near_base].x, Bases[near_base].y) < 0
         && !(has_treaty(faction_id, Bases[near_base].faction_id_current, 7))
         && (triad == TRIAD_SEA) == is_ocean(Bases[near_base].x, Bases[near_base].y)
@@ -4949,7 +4949,7 @@ L_56cdc1:
             if ((faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)
                 || owner == faction_id || owner <= 0
                 || !has_treaty(faction_id, owner, DTREATY_COMMLINK)
-                || (Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating <= 2
+                || (get_proto_offense_rating(Vehs[veh_id].proto_id) <= 2
                     && plan != PLAN_DEFENSIVE)
                 || plan == PLAN_RECONNAISANCE) {
                 goto L_56d7fc;
@@ -5221,7 +5221,7 @@ L_56d7fc:
             goto L_577071;
         }
         if (damage >= 3
-            && Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating
+            && get_proto_offense_rating(Vehs[veh_id].proto_id)
             && !near_hostile && near_dist && !triad) {
             for (rad = 0; rad < 9; rad++) {
                 tx = xrange(x + RadiusOffsetX[rad]);
@@ -5425,7 +5425,7 @@ L_56d7fc:
     if (!triad) {
         // Drop-capable land unit.
         if (has_abil(Vehs[veh_id].proto_id, 0x10) && !Vehs[veh_id].moves_expended
-            && Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating
+            && get_proto_offense_rating(Vehs[veh_id].proto_id)
             && stack_check(veh_id, 2, 2, -1, -1)
             && !(Vehs[veh_id].state & 0x20)
             && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)
@@ -6320,7 +6320,7 @@ L_570c89:
         (has_treaty(faction_id, Bases[near_base].faction_id_current, 0x10)) &&
         triad != 2 &&
         ((is_ocean(x, y)) == (triad == 1)) &&
-        Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating &&
+        get_proto_offense_rating(Vehs[veh_id].proto_id) &&
         !near_hostile &&
         whose_territory(faction_id, x, y, NULL, 0) == Bases[near_base].faction_id_current &&
         ((map_loc(x, y)->bit & 0x81208850) ||
@@ -6466,7 +6466,7 @@ L_57138d:
             add_goal(faction_id, 2,
                      stack_check(veh_id, range(Bases[near_base].population_size, 1, 3), -1, -1, -1),
                      x, y, -1);
-            if (!Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating &&
+            if (!get_proto_offense_rating(Vehs[veh_id].proto_id) &&
                 !zoc_sea(x, y, faction_id)) goto L_571977;
             defend = 1;
             stay = 1;
@@ -6739,10 +6739,10 @@ L_5725e2:
                                     }
                                     if ((map_loc(tx, ty)->bit & BIT_FUNGUS) && alt_at(tx, ty) >= ALT_OCEAN_SHELF) {
                                         if (has_project(8, faction_id)
-                                            || (Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating < 0
+                                            || (get_proto_offense_rating(Vehs[veh_id].proto_id) < 0
                                                 && proto_id < 0x40)) {
                                             if (Vehs[veh_id].proto_id < 0x40
-                                                && (Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating < 0
+                                                && (get_proto_offense_rating(Vehs[veh_id].proto_id) < 0
                                                     || Vehs[veh_id].proto_id == 0xF)) {
                                                 score += 0x100;
                                             } else {
@@ -8228,7 +8228,7 @@ L_577071:
     }
 L_57717f:
     if (Vehs[veh_id].order == ORDER_MOVE_TO
-        && (!Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating
+        && (!get_proto_offense_rating(Vehs[veh_id].proto_id)
             || (Vehs[veh_id].moves_expended
                 && speed(veh_id, false) > Rules.move_rate_roads
                 && !plan && !triad))
@@ -8246,7 +8246,7 @@ L_57717f:
                         || veh_moves(veh_id) - hex_cost(proto_id, faction_id, x, y, tx, ty, 0) < 1))) {
                 if (!zoc_owner
                     || (plan != 11
-                        && !Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating)) {
+                        && !get_proto_offense_rating(Vehs[veh_id].proto_id))) {
                     Vehs[veh_id].order = ORDER_NONE;
                 }
                 if (!zoc_owner) goto L_578b34;
@@ -8298,7 +8298,7 @@ L_57717f:
                && zoc_move(tx, ty, faction_id)) {
         continue;
     }
-    if (!Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating
+    if (!get_proto_offense_rating(Vehs[veh_id].proto_id)
         && (other_id < 0 || !i)
         && base_id < 0
         && !(Vehs[veh_id].state & VSTATE_ATTACKED_IN_FIELD)) {
@@ -8436,7 +8436,7 @@ L_57717f:
     }
     if (!at_sea && !near_hostile && region != target_region
         && PlayersData[faction_id].region_total_bases[region]) {
-        if (!Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating) {
+        if (!get_proto_offense_rating(Vehs[veh_id].proto_id)) {
             if (plan != 8)
                 continue;
             if (PlayersData[faction_id].region_best_site[region])
