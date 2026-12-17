@@ -4364,7 +4364,7 @@ int __cdecl enemy_move(int veh_id) {
     int tx, ty, faction_id, y, x, other_id, score, base_id, best_score, i, j;
     // Mac stack homes distinguish own_ground (0x2B0) from the ring
     // scan's raw tile value (0x260) and the separate goal and target flags.
-    int moved_count, spot, bias, bias_s, bias_r;
+    int moved_count, retained, spot, bias, bias_s, bias_r;
     // The nine-tile scan's ENEMYBIAS draw is its own variable, not bias: the image stores it
     // to [ebp-0x44] (0x5774A6, read at 0x5774AC), while bias's other roles (L6940-7662) all
     // live in [ebp-0x4c]; the Mac keeps it in 0x424(r1), used only at 0x2FFF8/0x3007C.
@@ -4412,7 +4412,6 @@ int __cdecl enemy_move(int veh_id) {
     // moved best_score, i, j's ray role and the ray x/y to the image's slots.
     int ray_y, target_region, ray_x;
     int sea_unit, fights;
-    int port_dist;
     int origin_x;
     int origin_y;
     int raw_value;
@@ -7401,8 +7400,8 @@ L_574a7e:
         del_site(faction_id, plan, x, y, 0);
     }
     npass = 0;
-    // The garrison count reuses moved_count (one frame slot in the image).
-    moved_count = 0;
+    // Count passengers retained for the garrison separately from those released.
+    retained = 0;
     i = 0;
     m = 0;
     j = 0;
@@ -7410,7 +7409,7 @@ L_574a7e:
         goto L_5767ed;
     }
     {
-        // hint counts the passengers released to act on their own.
+        // n counts the passengers released to act on their own.
         if (!home_dist) {
             stack_sort_2(veh_id);
         }
@@ -7457,8 +7456,8 @@ L_574a7e:
                         continue;
                     }
                     if (VehPrototypes[Vehs[other_id].proto_id].plan == PLAN_DEFENSIVE
-                        && moved_count < garrison && !home_dist) {
-                        moved_count++;
+                        && retained < garrison && !home_dist) {
+                        retained++;
                         Vehs[other_id].order = ORDER_HOLD;
                     } else if (!home_dist && !healthy) {
                         Vehs[other_id].order = ORDER_HOLD;
@@ -7487,7 +7486,7 @@ L_574a7e:
                                 && (VehPrototypes[Vehs[other_id].proto_id].plan == PLAN_COMBAT
                                     || VehPrototypes[Vehs[other_id].proto_id].plan == PLAN_RECONNAISANCE))
                             || !stack_check(other_id, 16, -1, -1, -1))) {
-                        if (++moved_count <= garrison) {
+                        if (++retained <= garrison) {
                             continue;
                         }
                         if (region_plan <= 2 && n) {
@@ -7562,7 +7561,8 @@ L_574a7e:
                         if (PlayersData[faction_id].region_base_plan[target_region] == 2) {
                             continue;
                         }
-                        dist = port_dist = cursor_dist(x, y, Bases[base_id].x, Bases[base_id].y);
+                        const int port_distance = cursor_dist(x, y, Bases[base_id].x, Bases[base_id].y);
+                        dist = port_distance;
                         if (PlayersData[faction_id].x_target >= 0
                             && target_region == region_at(PlayersData[faction_id].x_target, PlayersData[faction_id].y_target)) {
                             bias_s = 1;
@@ -7573,7 +7573,7 @@ L_574a7e:
                                 continue;
                             }
                             if (stack_check(veh_at(Bases[base_id].x, Bases[base_id].y), 2, 7, -1, -1)
-                                >= ((port_dist && (Vehs[veh_id].waypoint_x[0] != Bases[base_id].x
+                                >= ((port_distance && (Vehs[veh_id].waypoint_x[0] != Bases[base_id].x
                                            || Vehs[veh_id].waypoint_y[0] != Bases[base_id].y)) ? 1 : 2)) {
                                 continue;
                             }
@@ -7584,7 +7584,7 @@ L_574a7e:
                                    || (!home_dist && home_base == base_id
                                        && stack_check(veh_id, 2, 7, -1, -1) <= 1)) {
                             if (stack_check(veh_at(Bases[base_id].x, Bases[base_id].y), 2, 7, -1, -1)
-                                >= ((port_dist && (Vehs[veh_id].waypoint_x[0] != Bases[base_id].x
+                                >= ((port_distance && (Vehs[veh_id].waypoint_x[0] != Bases[base_id].x
                                            || Vehs[veh_id].waypoint_y[0] != Bases[base_id].y)) ? 1 : 2)) {
                                 continue;
                             }
@@ -7603,7 +7603,7 @@ L_574a7e:
                                 > PlayersData[faction_id].region_total_bases[target_region] * 2 + 1
                             || (PlayersData[faction_id].region_flags[target_region] & 3)
                             || (PlayersData[faction_id].region_flags[target_region] & 0x1800)) {
-                            dist = port_dist + 4;
+                            dist = port_distance + 4;
                             if (PlayersData[faction_id].region_base_plan[target_region] != 7
                                 && !(PlayersData[faction_id].region_flags[target_region] & 0x800)
                                 && !(Vehs[veh_id].waypoint_x[0] == Bases[base_id].x
@@ -7613,7 +7613,7 @@ L_574a7e:
                                 }
                                 dist *= 2;
                             }
-                            if (stack_check(veh_at(Bases[base_id].x, Bases[base_id].y), 2, 7, faction_id, -1) > !port_dist) {
+                            if (stack_check(veh_at(Bases[base_id].x, Bases[base_id].y), 2, 7, faction_id, -1) > !port_distance) {
                                 dist *= 2;
                             }
                             dist += PlayersData[faction_id].region_total_bases[target_region] * 2
@@ -7642,10 +7642,10 @@ L_574a7e:
             Bases[near_base].state |= 1;
         }
         if (npass > m && Vehs[veh_id].move_to_ai_type != 'E') {
-            // direction is strength-reduced to a byte offset (0..0x20) in the image.
-            for (int direction = 0; direction < 8; direction++) {
-                tx = xrange(x + VehMoveDeltaX[direction]);
-                ty = y + VehMoveDeltaY[direction];
+            // k is strength-reduced to a byte offset (0..0x20) in the image.
+            for (k = 0; k < 8; k++) {
+                tx = xrange(x + VehMoveDeltaX[k]);
+                ty = y + VehMoveDeltaY[k];
                 if (!on_map(tx, ty)) {
                     continue;
                 }
