@@ -4732,8 +4732,10 @@ L_56c30f:
                         // mov esi,eax`). The wrap_x_in_place spelling (H14) rotated
                         // the registers here and moved L_56e62d's block after the
                         // airdrop code (+49 rows).
-                        px = wrap_map_x(px + VehMoveDeltaX[best_dir]);
-                        py += VehMoveDeltaY[best_dir];
+                        ax = px + VehMoveDeltaX[best_dir];
+                        ay = VehMoveDeltaY[best_dir];
+                        px = wrap_map_x(ax);
+                        py += ay;
                         dist++;
                         if (px == destination_x && py == destination_y) {
                             break;
@@ -7273,10 +7275,10 @@ L_5741cf:
                     continue;
                 }
                 score = 1;
-                // Reuse the radius index from the 289-tile scan. VC6 steps it in bytes (0..0x24).
-                for (hint = 0; hint < 9; hint++) {
-                    int xx = xrange(tx + RadiusOffsetX[hint]);
-                    int yy = ty + RadiusOffsetY[hint];
+                // The inner radius index advances in bytes (0..0x24) in the image.
+                for (k = 0; k < 9; k++) {
+                    int xx = xrange(tx + RadiusOffsetX[k]);
+                    int yy = ty + RadiusOffsetY[k];
                     if (on_map(xx, yy)) {
                         if (region_at(xx, yy) != region) {
                             score++;
