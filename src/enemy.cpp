@@ -5736,8 +5736,10 @@ L_56e62d:
                 }
                 {
                     int val = (bits & 0x80000000) ? 32 : 2;
-                    if (val <= best_score) continue;
-                    best_score = val;
+                    if (val > best_score) {
+                        best_score = val;
+                        best_id = i;
+                    }
                 }
             }
         } else {
@@ -5773,11 +5775,12 @@ L_56e62d:
                 if (cursor_dist(x, y, tx, ty) > Rules.artillery_max_rng && val > 1) {
                     val = 1;
                 }
-                if (val <= best_score) continue;
-                best_score = val;
+                if (val > best_score) {
+                    best_score = val;
+                    best_id = i;
+                }
             }
         }
-        best_id = i;
     }
     if (best_id >= 0) {
         tx = xrange(x + RadiusOffsetX[best_id]);
