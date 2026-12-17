@@ -4907,8 +4907,8 @@ L_56c9e1:
                  && (Vehs[veh_id].flags & 0x440) != 0x440)
                 || (Vehs[veh_id].visibility & (1 << Bases[near_base].faction_id_current)))) {
             if (home_base >= 0
-                && region == region_at(Bases[home_base].x, Bases[home_base].y)) {
-                go_to(veh_id, 0x77, Bases[home_base].x, Bases[home_base].y);
+                && region == region_at(Bases[home_base].x, ay = Bases[home_base].y)) {
+                go_to(veh_id, 0x77, Bases[home_base].x, ay);
                 goto L_577071;
             }
             if (!Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad) {
@@ -5668,8 +5668,8 @@ L_56e62d:
             if (Vehs[other_id].faction_id == faction_id
                 || !(has_treaty(faction_id, Vehs[other_id].faction_id, 0xC30))
                 || !(faction_bit & Vehs[other_id].visibility)
-                || !is_ocean(Vehs[other_id].x, Vehs[other_id].y)
-                || base_who(Vehs[other_id].x, Vehs[other_id].y) >= 0) {
+                || !is_ocean(Vehs[other_id].x, ay = Vehs[other_id].y)
+                || base_who(Vehs[other_id].x, ay) >= 0) {
                 continue;
             }
             dist = cursor_dist(x, y, Vehs[other_id].x, Vehs[other_id].y);
