@@ -5298,12 +5298,11 @@ L_56d7fc:
                 }
             }
         }
-        int treaties;
+        int base_owner;
         if (own_ground
-            || !((treaties = has_treaty(faction_id, Bases[near_base].faction_id_current,
-                                        DTREATY_PACT | DTREATY_TREATY)) & DTREATY_TREATY)
-            || (treaties & DTREATY_PACT)
-            || reputation(Bases[near_base].faction_id_current, faction_id) >= 6) {
+            || !has_treaty(faction_id, (base_owner = Bases[near_base].faction_id_current), DTREATY_TREATY)
+            || has_treaty(faction_id, base_owner, DTREATY_PACT)
+            || reputation(base_owner, faction_id) >= 6) {
             if (!Vehs[veh_id].moves_expended && !zoc_owner
                 && !Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad
                 && !(Vehs[veh_id].state & 8)
