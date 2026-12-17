@@ -4949,14 +4949,15 @@ L_56cdc1:
             owner = tile_owner;
             if ((faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)
                 || owner == faction_id || owner <= 0
-                || !(has_treaty(faction_id, owner, 8))) {
+                || !has_treaty(faction_id, owner, DTREATY_COMMLINK)
+                || (Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating <= 2
+                    && plan != PLAN_DEFENSIVE)
+                || plan == PLAN_RECONNAISANCE) {
                 goto L_56d7fc;
             }
-            if ((Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating <= 2
-                 && plan != PLAN_DEFENSIVE)
-                || plan == PLAN_RECONNAISANCE
-                || (has_treaty(faction_id, owner, 0x40C30))
-                || !(has_treaty(faction_id, owner, 3))
+            if (has_treaty(faction_id, owner, DTREATY_VENDETTA | DTREATY_WANT_REVENGE
+                           | DTREATY_SHALL_BETRAY | DTREATY_UNK_800 | DTREATY_ATROCITY_VICTIM)
+                || !has_treaty(faction_id, owner, DTREATY_PACT | DTREATY_TREATY)
                 || PlayersData[owner].integrity_blemishes > 2) {
                 goto L_56d7fc;
             }
