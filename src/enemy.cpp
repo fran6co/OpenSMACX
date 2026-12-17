@@ -4415,6 +4415,7 @@ int __cdecl enemy_move(int veh_id) {
     // variables for the same reason; keep_count stays for the two ring scans
     // whose reduced index the image keeps there.
     int garrison;
+    int useful_sites;
     // The automatic-terraformer flag is its own variable, not j: VC6 packs
     // slots last-fit in descending reference count (MATCHING_GUIDE 3.3), and
     // the image's j slot (-0x30) takes the radius-loop temporary at 0x56D9F9
@@ -6052,9 +6053,9 @@ L_570002:
     // The matching-site count is j (image home -0x30, 0x57037E..0x570AEC), dead
     // between its sea scan and the stack_check at the garrison test.
     j = 0;           // matching sites in this region
-    // garrison doubles as the count of still-worthwhile sites: the image keeps
-    // it memory-homed in garrison's slot while the site pointer walks in edi.
-    garrison = 0;
+    // The Mac keeps this tally in r21 and the later garrison need at 0x294(r1).
+    // Win32 reuses [ebp-0x48] for other values between the two scans.
+    useful_sites = 0;
     // VC6 turns this loop into a pointer walk with a 25..1 down-counter kept in
     // tile_owner's slot.
     for (tile_owner = 0; tile_owner < 25; tile_owner++) {
@@ -6065,7 +6066,7 @@ L_570002:
             if (plan == PLAN_RECONNAISANCE) {
                 if (goody_at(PlayersData[faction_id].sites[tile_owner].x,
                              PlayersData[faction_id].sites[tile_owner].y)) {
-                    garrison++;
+                    useful_sites++;
                 }
             } else {
                 int threshold = PlayersData[faction_id].region_best_site[region] > 8
@@ -6075,13 +6076,13 @@ L_570002:
                 }
                 if (site_at(PlayersData[faction_id].sites[tile_owner].x,
                             PlayersData[faction_id].sites[tile_owner].y, 0) >= threshold) {
-                    garrison++;
+                    useful_sites++;
                 }
             }
         }
     }
     i = (Vehs[veh_id].order == ORDER_MOVE_TO);
-    if (j && ((GameDataStateStorage.fields_.turn_current_num_ + faction_id) & (garrison ? 15 : 3))
+    if (j && ((GameDataStateStorage.fields_.turn_current_num_ + faction_id) & (useful_sites ? 15 : 3))
         && near_dist) {
         goto L_570bdb;
     }
