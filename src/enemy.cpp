@@ -301,7 +301,7 @@ void __cdecl enemy_capabilities(int faction_id) {
     }
 }
 
-// ORIGINAL: 0x00561080 ?enemy_strategy@@YAXH@Z 0x00561080-0x00564888
+// ORIGINAL: 0x00561080 ?enemy_strategy@@YAXH@Z 0x00561080-0x00564888 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned 0x00561080..0x00564888 instructions drive genuine PlayersData, Base, Veh, Map, Goal and Continent accesses; preserve original arithmetic, branch ordering and state mutations.", "The entry reset does not clear region_total_offensive_vehs; the later region 1..127 clear leaves index zero intact. Preserve the original prior-value behavior.", "Historical seed caution about scaled pointer indices remains above; former UNBLOCKER: cross-check indexed/scaled fields against pinned address and relocation evidence, not decompiler index arithmetic. No exactness or full-game acceptance claim."], "reason": "Complete typed faction strategy owner; source separation does not assert an original translation-unit boundary."}
 // DEFERRED: this is the AI military-planning engine (single `int factionID` param), not a UI or I/O function - 4239 instructions, 1875 Ghidra lines, frame 0x288 bytes (moderate: real locals, no giant embedded C++ object graph the way the Popup/Dialogs-heavy addresses in this batch have). Its call list is the opposite shape from goody_box/game_data: LOW repetition, many DISTINCT one- or two-off calls (?stack_check@@ 17x is the only high-frequency one; ?add_goal@@ 7x; then base_at/veh_at/weap_val/veh_cargo/is_coast/ has_abil/garrison_check/zoc_sea/weap_strat/wants_to_attack/ veh_kill/terraform_cost/stack_fix/planet_buster/kill/contiguous/ bitmask each 1-5x, plus 20x _abs). That is the same risk profile as tech_achieved (0x005BB000, deferred earlier in this batch for a confirmed hand-arithmetic error on scaled-pointer-index field offsets) rather than game_data's or goody_box's - bespoke per-site reasoning, not a mechanically repeatable pattern, so the same caution applies: a first hand pass is exactly where a wrong PlayersData/base/veh field offset would compile clean and be wrong.
 void __cdecl enemy_strategy(int faction_id) {
@@ -457,8 +457,7 @@ void __cdecl enemy_strategy(int faction_id) {
         }
     }
 
-    int self_bit = 1 << faction_id;
-    if (!(self_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
+    if (!((1 << faction_id) & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
         for (i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) {
             if (Bases[i].faction_id_current == faction_id
                 && Bases[i].queue_production_id[0] == -69) {
@@ -480,6 +479,7 @@ void __cdecl enemy_strategy(int faction_id) {
     PlayersData[faction_id].extension_words_[PD_AIR_SUPERIORITY_UNITS] = 0;
     PlayersData[faction_id].extension_words_[PD_AIR_OFFENSIVE_UNITS] = 0;
 
+    const int self_bit = 1 << faction_id;
     for (veh_id = GameDataStateStorage.fields_.vehicle_current_count_ - 1; veh_id >= 0; veh_id--) {
         if (veh_id >= GameDataStateStorage.fields_.vehicle_current_count_) {
             continue;
@@ -538,7 +538,7 @@ void __cdecl enemy_strategy(int faction_id) {
             }
         }
         // Obsolete designs far from danger disband when a better one exists.
-        if (!(self_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)
+        if (!((1 << faction_id) & GameDataStateStorage.fields_.lock_masks_.human_mask_)
             && (VehPrototypes[Vehs[veh_id].proto_id].obsolete_factions & self_bit)
             && !ConsoleGlobal.upgrade(veh_id)
             && !((GameDataStateStorage.fields_.turn_current_num_ + veh_id) & 3)
@@ -595,7 +595,7 @@ void __cdecl enemy_strategy(int faction_id) {
             }
         }
         // Scouts in settled regions.
-        if (!(self_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)
+        if (!((1 << faction_id) & GameDataStateStorage.fields_.lock_masks_.human_mask_)
             && ((GameDataStateStorage.fields_.turn_current_num_ + veh_id) & 3)
             && GameDataStateStorage.fields_.turn_current_num_ > 25
             && proto_id == BSC_SCOUT_PATROL
@@ -609,7 +609,7 @@ void __cdecl enemy_strategy(int faction_id) {
             continue;
         }
         Vehs[veh_id].state &= 0xCFFFFFDB;
-        if (!(self_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)
+        if (!((1 << faction_id) & GameDataStateStorage.fields_.lock_masks_.human_mask_)
             && Vehs[veh_id].order == 1 && (movement || !j)) {
             Vehs[veh_id].order = 0;
         }
@@ -660,7 +660,7 @@ void __cdecl enemy_strategy(int faction_id) {
                 uint32_t mask = (movement != TRIAD_SEA) ? 0x20 : 0x80000;
                 uint32_t state = Bases[index].state;
                 if ((mask & state)
-                    && !(self_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
+                    && !((1 << faction_id) & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
                     best_value = 9999;
                     j = -1;
                     for (search_id = 0; search_id < GameDataStateStorage.fields_.base_current_count_; search_id++) {
@@ -795,10 +795,11 @@ void __cdecl enemy_strategy(int faction_id) {
         }
     }
 
+    int combat_count;
     // Keep or give up the current attack target.
     // Between the two vehicle passes the y slot [ebp-0x38] holds the
     // decision to abandon the current attack target. The next pass reloads y.
-    y = GameDataStateStorage.fields_.lock_masks_.human_mask_ & self_bit;
+    y = GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id);
     // The target region and the subsequent launch-base scan share [ebp-0x30].
     search_id = -1;
     if (PlayersData[faction_id].x_target >= 0) {
@@ -809,7 +810,8 @@ void __cdecl enemy_strategy(int faction_id) {
             if (i >= 0) {
                 int count = stack_check(i, 0xB, 0x60000, 0x40000, -1);
                 int limit = range(PlayersData[faction_id].region_total_bases[search_id] * 2 / 3, 3, 8);
-                if (count - bit_count(PlayersData[faction_id].target_assault_flags) >= limit) {
+                combat_count = count - bit_count(PlayersData[faction_id].target_assault_flags);
+                if (combat_count >= limit) {
                     y = 1;
                 }
                 if (PlayersData[faction_id].region_base_plan[search_id] == 2
@@ -888,14 +890,14 @@ void __cdecl enemy_strategy(int faction_id) {
         int wars = 0;
         int hostile = 0;
         for (j = 1; j < MaxPlayerNum; j++) {
-            int their_combat = PlayersData[j].region_total_combat_vehs[region];
+            combat_count = PlayersData[j].region_total_combat_vehs[region];
             int their_force = PlayersData[j].region_force_rating[region];
             int their_bases = PlayersData[j].region_total_bases[region];
             if (has_treaty(faction_id, j, DTREATY_PACT)) {
-                their_combat *= 2;
+                combat_count *= 2;
                 their_bases *= 2;
             }
-            total_combat += their_combat;
+            total_combat += combat_count;
             total_bases += their_bases;
             if (their_bases) {
                 occupied++;
@@ -903,7 +905,7 @@ void __cdecl enemy_strategy(int faction_id) {
                 if (has_treaty(faction_id, j, DTREATY_VENDETTA)) {
                     PlayersData[faction_id].region_flags[region] |= 0x40;
                 }
-            } else if (!their_combat || my_force > their_force * 5) {
+            } else if (!combat_count || my_force > their_force * 5) {
                 continue;
             }
             if (faction_id == j) {
@@ -937,7 +939,7 @@ void __cdecl enemy_strategy(int faction_id) {
                 if (reach && ++wars > 1) {
                     PlayersData[faction_id].region_flags[region] |= 0x200;
                 }
-                if ((my_force <= their_combat || my_force <= their_force)
+                if ((my_force <= combat_count || my_force <= their_force)
                     && my_combat <= their_force && best_value && movement) {
                     strong++;
                 } else {
@@ -959,7 +961,7 @@ void __cdecl enemy_strategy(int faction_id) {
                     }
                 }
             } else if (best_value && has_treaty(faction_id, j, 0x20) && their_force > my_combat) {
-                threat |= ((my_force > their_combat && their_bases && their_force < my_force * 2)
+                threat |= ((my_force > combat_count && their_bases && their_force < my_force * 2)
                            || !movement) ? 2 : 1;
             }
             if (!(has_treaty(faction_id, j, 3))
@@ -1023,7 +1025,7 @@ void __cdecl enemy_strategy(int faction_id) {
             search_id = -1;
         }
         if (PlayersData[faction_id].x_target < 0 && !y
-            && !(self_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
+            && !((1 << faction_id) & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
             if (PlayersData[faction_id].region_base_plan[region] < 2 && wars < 2
                 && !(PlayersData[faction_id].region_flags[region] & 0x4000)) {
                 value = PlayersData[faction_id].region_total_bases[region] + 1000;
@@ -1044,7 +1046,7 @@ void __cdecl enemy_strategy(int faction_id) {
             }
         }
         // Raise a land bridge from the region's best shore towards another region.
-        if ((!(self_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)
+        if ((!((1 << faction_id) & GameDataStateStorage.fields_.lock_masks_.human_mask_)
              || (faction_id == ConsoleGlobal.faction_id_
                  && (GameDataStateStorage.fields_.game_preferences_ & PREF_AUTO_FORMER_RAISE_LWR_TERRAIN)))
             && PlayersData[faction_id].region_total_bases[region]
@@ -1134,7 +1136,7 @@ void __cdecl enemy_strategy(int faction_id) {
                 add_goal(faction_id, AI_GOAL_LANDING_SITE, 2, bridge_x, bridge_y, -1);
             }
         }
-        if (!(self_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
+        if (!((1 << faction_id) & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
             bases_reset(region, faction_id, PlayersData[faction_id].region_base_plan[region] == old_plan);
         }
     }
@@ -1142,7 +1144,7 @@ void __cdecl enemy_strategy(int faction_id) {
     // New attack target: the own base nearest an enemy base in the best region.
     const int best_region = plan;
     if (best_region > 0 && best_region < 0x3F && !y
-        && !(self_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)
+        && !((1 << faction_id) & GameDataStateStorage.fields_.lock_masks_.human_mask_)
         && !(PlayersData[faction_id].flags & 0x20000000)) {
         int enemy_score = -1;
         int enemy = -1;
@@ -1234,7 +1236,7 @@ void __cdecl enemy_strategy(int faction_id) {
                         if (weapon_strat < armor_strat) {
                             PlayersData[faction_id].target_assault_flags |= 1;
                         }
-                        if (PlayersData[faction_id].target_assault_units > 7
+                        if (PlayersData[faction_id].target_assault_units >= 8
                             || (coast_only
                                 && PlayersData[faction_id].target_assault_units
                                     >= PlayersData[faction_id].naval_census_packed * 2 / 0x400000)) {
@@ -1286,7 +1288,7 @@ void __cdecl enemy_strategy(int faction_id) {
             if (Vehs[veh_id].order >= 4 && Vehs[veh_id].order < 0x18) {
                 continue;
             }
-            if ((self_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
+            if (((1 << faction_id) & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
                 if (!(Vehs[veh_id].state & VSTATE_AUTOMATED)) {
                     continue;
                 }
@@ -1581,7 +1583,7 @@ void __cdecl enemy_strategy(int faction_id) {
                 base_id = base_at(goal_x, goal_y);
                 if (base_id >= 0 && Bases[base_id].faction_id_current == faction_id) {
                     Bases[base_id].state |= 0x8000000;
-                    if (!(self_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
+                    if (!((1 << faction_id) & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
                         base_reset(base_id, 0);
                     }
                 }
