@@ -5437,8 +5437,9 @@ L_56d7fc:
                 best_id = -1;
                 best_score = 99999;
                 for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
-                    if (Bases[base_id].faction_id_current != faction_id) {
-                        if (!has_treaty(faction_id, Bases[base_id].faction_id_current, 1) && has_treaty(faction_id, Bases[base_id].faction_id_current, 0xC10)
+                    const int defender = Bases[base_id].faction_id_current;
+                    if (defender != faction_id) {
+                        if (!has_treaty(faction_id, defender, 1) && has_treaty(faction_id, defender, 0xC10)
                             && !has_fac(29, base_id, 0)
                             && !has_project(35, Bases[base_id].faction_id_current)
                             && veh_who(Bases[base_id].x, Bases[base_id].y) < 0) {
@@ -5458,9 +5459,9 @@ L_56d7fc:
                     best_score = 99999;
                     base_id = best_id;
                     for (m = 0; m < GameDataStateStorage.fields_.base_current_count_; m++) {
-                        if (Bases[m].faction_id_current == faction_id
-                            && cursor_dist(Bases[m].x, Bases[m].y, Bases[best_id].x, Bases[best_id].y) <= dist
-                            && !stack_check(veh_at(Bases[m].x, Bases[m].y), 6, 16, -1, -1)) {
+                        if (Bases[m].faction_id_current != faction_id
+                            || cursor_dist(Bases[m].x, Bases[m].y, Bases[best_id].x, Bases[best_id].y) > dist) continue;
+                        if (!stack_check(veh_at(Bases[m].x, Bases[m].y), 6, 16, -1, -1)) {
                             if (cursor_dist(Bases[m].x, Bases[m].y, x, y) <= dist) {
                                 veh_skip(veh_id);
                                 action_airdrop(veh_id, Bases[m].x, Bases[m].y, 3);
