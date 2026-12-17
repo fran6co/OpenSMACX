@@ -856,7 +856,8 @@ void __cdecl enemy_strategy(int faction_id) {
 
     // Plan every region from the balance of forces there.
     // Between vehicle passes, the plan slot [ebp-0x24] holds the selected region.
-    int best_score = 0;
+    // The best regional score and the later assault vehicle index share [ebp-8].
+    int n = 0;
     plan = -1;
 
     for (region = 1; region < 128; region++) {
@@ -1022,19 +1023,19 @@ void __cdecl enemy_strategy(int faction_id) {
             if (PlayersData[faction_id].region_base_plan[region] < 2 && wars < 2
                 && !(PlayersData[faction_id].region_flags[region] & 0x4000)) {
                 value = PlayersData[faction_id].region_total_bases[region] + 1000;
-                if (value > best_score) {
-                    best_score = value;
+                if (value > n) {
+                    n = value;
                     plan = region;
                     int target_id = PlayersData[faction_id].base_id_atk_target;
                     if (target_id >= 0
                         && (has_treaty(faction_id, Bases[target_id].faction_id_current, DTREATY_VENDETTA))
                         && region_at(Bases[target_id].x, Bases[target_id].y) == region) {
-                        best_score = 0;
+                        n = 0;
                     }
                 }
             } else if (PlayersData[faction_id].region_base_plan[region] == 7
-                       && PlayersData[faction_id].region_total_bases[region] > best_score) {
-                best_score = PlayersData[faction_id].region_total_bases[region];
+                       && PlayersData[faction_id].region_total_bases[region] > n) {
+                n = PlayersData[faction_id].region_total_bases[region];
                 plan = region;
             }
         }
@@ -1203,28 +1204,28 @@ void __cdecl enemy_strategy(int faction_id) {
                 } else {
                     PlayersData[faction_id].flags &= ~0x800;
                 }
-                for (veh_id = 0; veh_id < GameDataStateStorage.fields_.vehicle_current_count_; veh_id++) {
-                    if (!(Vehs[veh_id].faction_id != faction_id || (Vehs[veh_id].state & 0x60000)
-                          || VehPrototypes[Vehs[veh_id].proto_id].plan > 2
-                          || Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad
-                          || has_abil(Vehs[veh_id].proto_id, ABL_DROP_POD)
-                          || region_at(Vehs[veh_id].x, Vehs[veh_id].y) != best_region
-                          || (Vehs[veh_id].order && Vehs[veh_id].order != 0x18))) {
-                        base_find(Vehs[veh_id].x, Vehs[veh_id].y, enemy);
-                        if (BaseFindDist <= vector_dist(Vehs[veh_id].x, Vehs[veh_id].y,
+                for (n = 0; n < GameDataStateStorage.fields_.vehicle_current_count_; n++) {
+                    if (!(Vehs[n].faction_id != faction_id || (Vehs[n].state & 0x60000)
+                          || VehPrototypes[Vehs[n].proto_id].plan > 2
+                          || Chassis[VehPrototypes[Vehs[n].proto_id].chassis_id].triad
+                          || has_abil(Vehs[n].proto_id, ABL_DROP_POD)
+                          || region_at(Vehs[n].x, Vehs[n].y) != best_region
+                          || (Vehs[n].order && Vehs[n].order != 0x18))) {
+                        base_find(Vehs[n].x, Vehs[n].y, enemy);
+                        if (BaseFindDist <= vector_dist(Vehs[n].x, Vehs[n].y,
                                                         PlayersData[faction_id].x_target,
                                                         PlayersData[faction_id].y_target)) {
                             continue;
                         }
-                        int weapon_strat = weap_strat(VehPrototypes[Vehs[veh_id].proto_id].weapon_id, faction_id);
-                        int armor_strat = arm_strat(VehPrototypes[Vehs[veh_id].proto_id].armor_id, faction_id);
+                        int weapon_strat = weap_strat(VehPrototypes[Vehs[n].proto_id].weapon_id, faction_id);
+                        int armor_strat = arm_strat(VehPrototypes[Vehs[n].proto_id].armor_id, faction_id);
                         if (weapon_strat < armor_strat
                             && ((PlayersData[faction_id].target_assault_flags & 1) || coast_only)) {
                             continue;
                         }
                         // Two read-modify-writes, as in the Mac twin (0x1b4ac-0x1b4c0).
-                        Vehs[veh_id].state &= ~0x20000;
-                        Vehs[veh_id].state |= 0x40000;
+                        Vehs[n].state &= ~0x20000;
+                        Vehs[n].state |= 0x40000;
                         PlayersData[faction_id].target_assault_units++;
                         if (weapon_strat < armor_strat) {
                             PlayersData[faction_id].target_assault_flags |= 1;
@@ -1249,9 +1250,9 @@ void __cdecl enemy_strategy(int faction_id) {
     for (int slot = 0; slot < 75; slot++) {
         assigned[slot] = 0;
     }
-    for (int reset_vehicle = GameDataStateStorage.fields_.vehicle_current_count_ - 1; reset_vehicle >= 0; reset_vehicle--) {
-        if (Vehs[reset_vehicle].faction_id == faction_id && Vehs[reset_vehicle].move_to_ai_type == '1') {
-            Vehs[reset_vehicle].move_to_ai_type = '2';
+    for (n = GameDataStateStorage.fields_.vehicle_current_count_ - 1; n >= 0; n--) {
+        if (Vehs[n].faction_id == faction_id && Vehs[n].move_to_ai_type == '1') {
+            Vehs[n].move_to_ai_type = '2';
         }
     }
     for (int pass = 0; pass < 2; pass++) {
