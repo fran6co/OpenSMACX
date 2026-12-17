@@ -5343,9 +5343,9 @@ L_56d7fc:
         if (!state_4000) {
             sea_unit = triad == TRIAD_SEA;
             if (at_sea == sea_unit) {
-                for (n = 0; n < 21; n++) {
-                    tx = xrange(x + RadiusOffsetX[n]);
-                    ty = y + RadiusOffsetY[n];
+                for (dir_i = 0; dir_i < 21; dir_i++) {
+                    tx = xrange(x + RadiusOffsetX[dir_i]);
+                    ty = y + RadiusOffsetY[dir_i];
                     if (on_map(tx, ty)
                         && (triad == 2 || (is_ocean(tx, ty)) == sea_unit)
                         && region_at(tx, ty) == region
