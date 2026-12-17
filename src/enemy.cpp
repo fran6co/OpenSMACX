@@ -6401,15 +6401,16 @@ L_57138d:
         if (stack_check(veh_id, 1, -1, -1, -1) <= (Bases[home_base].population_size + 1) / 2 &&
             stack_check(veh_id, 16, -1, -1, -1) < (Vehs[veh_id].dmg_incurred != 0) + 2 &&
             owner != faction_id &&
-            (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << owner)) &&
-            (has_treaty(faction_id, owner, 0x20)) &&
-            !(has_treaty(faction_id, owner, 3)) &&
-            ((has_treaty(faction_id, owner, 0x40000)) ||
-             PlayersData[owner].integrity_blemishes > 5 ||
-             PlayersData[faction_id].diplo_betrayed[owner] > 3 - PlayersData[faction_id].ai_fight * 2)) {
-            log_say("Enemy doing OBLIT", veh_id, x, y);
-            action_oblit(veh_id, home_base);
-            return 1;
+            (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << owner))) {
+            if (has_treaty(faction_id, owner, DTREATY_WANT_REVENGE) &&
+                !has_treaty(faction_id, owner, DTREATY_PACT | DTREATY_TREATY) &&
+                (has_treaty(faction_id, owner, DTREATY_ATROCITY_VICTIM) ||
+                 PlayersData[owner].integrity_blemishes > 5 ||
+                 PlayersData[faction_id].diplo_betrayed[owner] > 3 - PlayersData[faction_id].ai_fight * 2)) {
+                log_say("Enemy doing OBLIT", veh_id, x, y);
+                action_oblit(veh_id, home_base);
+                return 1;
+            }
         }
     }
     // Garrison/defence of the nearest base.
