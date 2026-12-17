@@ -4358,17 +4358,13 @@ int __cdecl enemy_move(int veh_id) {
     int ax, ay, bx, by;
     int dmg = 0;
     int w;
-    // One variable per original frame slot; the original reuses several of
-    // them for unrelated roles, and some paths read a slot this call has not
-    // written (original uninitialised reads).
-    int tx, ty, faction_id, y, x, other_id, score, base_id, best_score, i, j; int i_L6977;
+    // VC6 packs unrelated locals into the same slot. Some original paths
+    // read a slot that has not been written during this call.
+    int tx, ty, faction_id, y, x, other_id, score, base_id, best_score, i, j;
     // k's roles outside its early loops are separate light variables: the
     // image's k slot (-0x44) also hosts loop temporaries that need its founder
     // lighter than hint (12 references), which one 37-reference k is not
     // (packrev.py, MATCHING_GUIDE 3.3).
-    // w4 r29: the goal scan and can_terraform result do sit in k's home and the
-    // site count and ray step in j's (slot inverse membership 76 -> 60 pairs
-    // off); the heavier k/j now sort too early, a count question left open.
     // Mac stack homes distinguish own_ground (0x2B0) from the ring
     // scan's raw tile value (0x260) and the separate goal and target flags.
     int moved_count, spot, bias, bias_s, bias_r;
@@ -4404,7 +4400,7 @@ int __cdecl enemy_move(int veh_id) {
     // variables for the same reason; keep_count stays for the two ring scans
     // whose reduced index the image keeps there.
     int garrison;
-    int useful_sites;
+    int matching_sites, useful_sites;
     // The automatic-terraformer flag is its own variable, not j: VC6 packs
     // slots last-fit in descending reference count (MATCHING_GUIDE 3.3), and
     // the image's j slot (-0x30) takes the radius-loop temporary at 0x56D9F9
@@ -4417,7 +4413,8 @@ int __cdecl enemy_move(int veh_id) {
     // (MATCHING_GUIDE 3.3, last-fit by reference count). Splitting these seven
     // moved best_score, i, j's ray role and the ray x/y to the image's slots.
     int ray_y, land_region, ray_x;
-    int ring, sea_unit, sea_veh, fights;
+    int ring, sea_unit, fights;
+    int radius_index;
     // ---- chunk 0: 0x56b5b0-0x56d265 ----
     best_dir = -1;
     near_hostile = 0;
@@ -5337,7 +5334,7 @@ L_56d7fc:
     }
     if (plan == 11) {
         if (!state_4000) {
-            sea_unit = triad == 1;
+            sea_unit = triad == TRIAD_SEA;
             if (at_sea == sea_unit) {
                 for (n = 0; n < 21; n++) {
                     tx = xrange(x + RadiusOffsetX[n]);
@@ -5825,8 +5822,8 @@ L_56f8ad:
     if ((plan != PLAN_COLONIZATION && triad) || near_hostile) {
         goto L_570002;
     }
-    sea_veh = (triad == TRIAD_SEA);
-    if (at_sea != sea_veh) {
+    sea_unit = triad == TRIAD_SEA;
+    if (at_sea != sea_unit) {
         goto L_570002;
     }
     if (plan == PLAN_COLONIZATION) {
@@ -5843,7 +5840,7 @@ L_56f8ad:
         if (!on_map(tx, ty)) {
             continue;
         }
-        if ((is_ocean(tx, ty)) != sea_veh) {
+        if ((is_ocean(tx, ty)) != sea_unit) {
             continue;
         }
         if ((map_loc(tx, ty)->bit & 0x20) && alt_at(tx, ty) >= ALT_OCEAN_SHELF) {
@@ -5870,11 +5867,10 @@ L_56f8ad:
             }
         }
         if (triad == TRIAD_SEA) {
-            // j is strength-reduced by VC6: its slot holds 4*j (0..0x144).
             int site_clear = 1;
-            for (j = 0; j < 81; j++) {
-                int nx = xrange(tx + RadiusOffsetX[j]);
-                int ny = ty + RadiusOffsetY[j];
+            for (radius_index = 0; radius_index < 81; radius_index++) {
+                int nx = xrange(tx + RadiusOffsetX[radius_index]);
+                int ny = ty + RadiusOffsetY[radius_index];
                 if (on_map(nx, ny)) {
                     int b = base_at(nx, ny);
                     if (b >= 0 && Bases[b].faction_id_current != faction_id
@@ -6039,9 +6035,8 @@ L_570002:
         || (Vehs[veh_id].order == ORDER_MOVE_TO && near_dist) || triad || at_sea) {
         goto L_570c89;
     }
-    // The matching-site count is j (image home -0x30, 0x57037E..0x570AEC), dead
-    // between its sea scan and the stack_check at the garrison test.
-    j = 0;           // matching sites in this region
+    // All matching sites in the region (0x57037E..0x570AEC, [ebp-0x30]).
+    matching_sites = 0;
     // The Mac keeps this tally in r21 and the later garrison need at 0x294(r1).
     // Win32 reuses [ebp-0x48] for other values between the two scans.
     useful_sites = 0;
@@ -6051,7 +6046,7 @@ L_570002:
         if (PlayersData[faction_id].sites[tile_owner].type == plan
             && PlayersData[faction_id].sites[tile_owner].priority >= 1
             && region_at(PlayersData[faction_id].sites[tile_owner].x, PlayersData[faction_id].sites[tile_owner].y) == region) {
-            j++;
+            matching_sites++;
             if (plan == PLAN_RECONNAISANCE) {
                 if (goody_at(PlayersData[faction_id].sites[tile_owner].x,
                              PlayersData[faction_id].sites[tile_owner].y)) {
@@ -6071,7 +6066,7 @@ L_570002:
         }
     }
     i = (Vehs[veh_id].order == ORDER_MOVE_TO);
-    if (j && ((GameDataStateStorage.fields_.turn_current_num_ + faction_id) & (useful_sites ? 15 : 3))
+    if (matching_sites && ((GameDataStateStorage.fields_.turn_current_num_ + faction_id) & (useful_sites ? 15 : 3))
         && near_dist) {
         goto L_570bdb;
     }
@@ -6085,7 +6080,7 @@ L_570002:
                 m = whose_territory(faction_id, tx, ty, NULL, 0);
                 if (!(region_plan != 8 && m != faction_id && m >= 0)) {
                     if (base_territory(faction_id, tx, ty) < 0) {
-                        if ((!j || !((GameDataStateStorage.fields_.turn_current_num_ + faction_id) & 15))
+                        if ((!matching_sites || !((GameDataStateStorage.fields_.turn_current_num_ + faction_id) & 15))
                             && (is_known(tx, ty, faction_id)
                                 || (GameDataStateStorage.fields_.diff_level_current_ > 3
                                     && !(faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)))
@@ -6212,7 +6207,7 @@ L_570002:
                                                          !(faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_))) {
                                                         del_site(faction_id, 8, tx, ty, 2);
                                                         add_site(faction_id, 8, 2, tx, ty);
-                                                        j++;
+                                                        matching_sites++;
                                                     }
                                                     if (s > best_score) {
                                                         best_score = s;
@@ -6233,7 +6228,7 @@ L_570002:
     }
     if ((plan != 3 && !i) != 0) {
         if (Vehs[veh_id].order == 24) {
-            if (!j) j++;
+            if (!matching_sites) matching_sites++;
             add_site(faction_id, 3, 2, Vehs[veh_id].waypoint_x[0], Vehs[veh_id].waypoint_y[0]);
             if (is_known(Vehs[veh_id].waypoint_x[0], Vehs[veh_id].waypoint_y[0], faction_id) ||
                 (GameDataStateStorage.fields_.diff_level_current_ > 3 &&
@@ -6245,7 +6240,7 @@ L_570002:
                 Vehs[veh_id].order = 0;
             }
         }
-        if (!j) {
+        if (!matching_sites) {
             PlayersData[faction_id].region_good_tiles[region] += -10; // add word ptr ...,0xfff6
             PlayersData[faction_id].region_flags[region] |= 9;
             if (region_plan == 8) {
@@ -7121,9 +7116,9 @@ L_573942:
         // 0x573ca0
         if (base_id >= 0) {
             best_score = 9999;
-            for (i_L6977 = 1; i_L6977 < 21; i_L6977++) {
+            for (i = 1; i < 21; i++) {
                 {
-                    int r = (GameDataStateStorage.fields_.turn_current_num_ + i_L6977) % 21;
+                    int r = (GameDataStateStorage.fields_.turn_current_num_ + i) % 21;
                     tx = xrange(alt + RadiusOffsetX[r]);
                     ty = n + RadiusOffsetY[r];
                 }
@@ -7142,7 +7137,7 @@ L_573942:
                         if (score <= 2) {
                             // BUG(original): tests the worked-tile bit of the loop
                             // counter i, not of the rotated radius index.
-                            if (!(Bases[base_id].resource_sqr_radius & (1 << i_L6977))
+                            if (!(Bases[base_id].resource_sqr_radius & (1 << i))
                                 && (!(map_loc(tx, ty)->bit & BIT_FUNGUS)
                                     || alt_at(tx, ty) < ALT_OCEAN_SHELF)) {
                                 score *= 3;
