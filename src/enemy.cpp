@@ -7273,10 +7273,10 @@ L_5741cf:
                     continue;
                 }
                 score = 1;
-                // n is strength-reduced to a byte offset (0..0x24) in the image.
-                for (n = 0; n < 9; n++) {
-                    int xx = xrange(tx + RadiusOffsetX[n]);
-                    int yy = ty + RadiusOffsetY[n];
+                // Reuse the radius index from the 289-tile scan. VC6 steps it in bytes (0..0x24).
+                for (hint = 0; hint < 9; hint++) {
+                    int xx = xrange(tx + RadiusOffsetX[hint]);
+                    int yy = ty + RadiusOffsetY[hint];
                     if (on_map(xx, yy)) {
                         if (region_at(xx, yy) != region) {
                             score++;
