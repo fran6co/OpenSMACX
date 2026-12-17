@@ -4836,12 +4836,13 @@ L_56c30f:
                             owner = anything_at(tx, ty);
                             // BUG(original): `dist` is tested before this scan ever
                             // writes it (uninitialised on the first hit).
-                            if (owner < 0 || (owner == faction_id && !dist)) {
-                                dist = vector_dist(x, y, tx, ty);
-                                if (!zoc_move(tx, ty, faction_id) && dist < best_score) {
-                                    best_score = dist;
-                                    go_to(veh_id, 0x66, tx, ty);
-                                }
+                            if (owner >= 0 && (owner != faction_id || dist != 0)) {
+                                continue;
+                            }
+                            dist = vector_dist(x, y, tx, ty);
+                            if (!zoc_move(tx, ty, faction_id) && dist < best_score) {
+                                best_score = dist;
+                                go_to(veh_id, 0x66, tx, ty);
                             }
                         }
                     }
