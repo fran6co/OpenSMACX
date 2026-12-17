@@ -7706,6 +7706,7 @@ L_574a7e:
                 if (!m) {
                     continue;
                 }
+                score = m;  // Positive selects a landing direction, negative unloads in place.
                 if (!(i & (1 << PlayersData[faction_id].region_base_plan[land_region]))
                     && damage <= 2
                     && !(GameDataStateStorage.fields_.game_state_ & 0x100)
@@ -7724,21 +7725,21 @@ L_574a7e:
                             if (owner > 1
                                 && (((has_treaty(faction_id, owner - 1, 0x10)) && j && (i & 3))
                                     || !(has_treaty(faction_id, owner - 1, 8)))) {
-                                if (m) {
-                                    m = -1;   // unload without choosing a landing direction
+                                if (score) {
+                                    score = -1;   // unload without choosing a landing direction
                                 }
                             } else {
-                                m = 0;
+                                score = 0;
                             }
                             break;
                         }
                     }
                 }
-                if (!m) {
+                if (!score) {
                     continue;
                 }
             best_dir = -1;
-            if (veh_moves(veh_id) >= Rules.move_rate_roads && near_dist && m > 0) {
+            if (veh_moves(veh_id) >= Rules.move_rate_roads && near_dist && score > 0) {
                 best_score = -1;
                 for (j = 0; j < 9; j++) {
                     tx = xrange(x + RadiusOffsetX[j]);
