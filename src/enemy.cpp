@@ -932,7 +932,7 @@ void __cdecl enemy_strategy(int faction_id) {
                 if (movement) {
                     contact++;
                 }
-                if (reach && ++wars > 1) {
+                if (reach && ++wars >= 2) {
                     PlayersData[faction_id].region_flags[region] |= 0x200;
                 }
                 if ((my_force <= their_combat || my_force <= their_force)
