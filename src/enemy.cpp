@@ -5426,8 +5426,8 @@ L_56d7fc:
             // stay/defend test follows both at L_56e62d.
             if (!near_dist || (map_loc(x, y)->bit & BIT_AIRBASE)) {
                 dist = drop_range(faction_id);
-                best_score = 99999;
                 best_id = -1;
+                best_score = 99999;
                 for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
                     if (Bases[base_id].faction_id_current != faction_id) {
                         if (!has_treaty(faction_id, Bases[base_id].faction_id_current, 1) && has_treaty(faction_id, Bases[base_id].faction_id_current, 0xC10)
@@ -5447,8 +5447,8 @@ L_56d7fc:
                     }
                 }
                 if (best_id >= 0) {
-                    base_id = best_id;
                     best_score = 99999;
+                    base_id = best_id;
                     for (m = 0; m < GameDataStateStorage.fields_.base_current_count_; m++) {
                         if (Bases[m].faction_id_current == faction_id
                             && cursor_dist(Bases[m].x, Bases[m].y, Bases[best_id].x, Bases[best_id].y) <= dist
