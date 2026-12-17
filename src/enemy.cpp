@@ -576,10 +576,13 @@ void __cdecl enemy_strategy(int faction_id) {
                             && !(self_bit & VehPrototypes[other].obsolete_factions)
                             && VehPrototypes[other].plan == VehPrototypes[Vehs[veh_id].proto_id].plan
                             && Chassis[VehPrototypes[other].chassis_id].triad
-                                == Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad
-                            // BUG(original): arm_val is given prototype ids.
-                            && arm_val(other, faction_id) > arm_val(proto_id, faction_id)) {
-                            obsolete = true;
+                                == Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad) {
+                            // BUG(original): arm_val is given prototype ids. The current
+                            // design is rated first (0x561BDB), then the alternative (0x561BEA).
+                            value = arm_val(proto_id, faction_id);
+                            if (arm_val(other, faction_id) > value) {
+                                obsolete = true;
+                            }
                         }
                     }
                 }
@@ -1081,8 +1084,9 @@ void __cdecl enemy_strategy(int faction_id) {
                         }
                         goal_priority += 2;
                         for (int k = 0; k < 8; k++) {
-                            // Both bridge loops call xrange on Mac (0x803f8, 0x80440).
-                            j = xrange(i + VehMoveDeltaX[k]);
+                            // Both loops call xrange on Mac. The Windows starting tile
+                            // uses the flat-first wrap, while the walk keeps xrange.
+                            j = wrap_map_x(i + VehMoveDeltaX[k]);
                             int ty = value + VehMoveDeltaY[k];
                             if (!on_map(j, ty) || is_ocean(j, ty)) {
                                 continue;
