@@ -5875,9 +5875,9 @@ L_56f8ad:
         }
         if (triad == TRIAD_SEA) {
             int site_clear = 1;
-            for (int site_index = 0; site_index < 81; site_index++) {
-                int nx = xrange(tx + RadiusOffsetX[site_index]);
-                int ny = ty + RadiusOffsetY[site_index];
+            for (n = 0; n < 81; n++) {
+                int nx = xrange(tx + RadiusOffsetX[n]);
+                int ny = ty + RadiusOffsetY[n];
                 if (on_map(nx, ny)) {
                     int b = base_at(nx, ny);
                     if (b >= 0 && Bases[b].faction_id_current != faction_id
@@ -6085,8 +6085,8 @@ L_570002:
                 if (region_at(tx, ty) != region) {
                     continue;
                 }
-                m = whose_territory(faction_id, tx, ty, NULL, 0);
-                if (!(region_plan != 8 && m != faction_id && m >= 0)) {
+                int site_owner = whose_territory(faction_id, tx, ty, NULL, 0);
+                if (!(region_plan != 8 && site_owner != faction_id && site_owner >= 0)) {
                     if (base_territory(faction_id, tx, ty) < 0) {
                         if ((!j || !((GameDataStateStorage.fields_.turn_current_num_ + faction_id) & 15))
                             && (is_known(tx, ty, faction_id)
@@ -6094,7 +6094,7 @@ L_570002:
                                     && !(faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)))
                             && goody_at(tx, ty)) {
                             int b = base_find(tx, ty);
-                            if ((b >= 0 && Bases[b].faction_id_current == faction_id) || m == faction_id) {
+                            if ((b >= 0 && Bases[b].faction_id_current == faction_id) || site_owner == faction_id) {
                                 add_site(faction_id, 3, (BaseFindDist < 6) + 1, tx, ty);
                             }
                         }
@@ -6110,7 +6110,7 @@ L_570002:
                         if (rocky_at(tx, ty) > 1) {
                             continue;
                         }
-                        if ((m == faction_id || m < 0) && !is_known(tx, ty, faction_id)) {
+                        if ((site_owner == faction_id || site_owner < 0) && !is_known(tx, ty, faction_id)) {
                             // Unexplored tile: rate how much unknown land/pods lie around it.
                             score = 0;
                             // keep_count is strength-reduced by VC6: its slot holds 4*k (0..0x54).
@@ -6141,7 +6141,7 @@ L_570002:
                                 add_site(faction_id, 3, score >= 0x28 ? 3 : (score >= 0x23) + 1, tx, ty);
                             }
                         }
-                        if (region_plan != 8 && m != faction_id) {
+                        if (region_plan != 8 && site_owner != faction_id) {
                             continue;
                         }
                         // keep_count's slot is written at 0x570758 with the byte offset
