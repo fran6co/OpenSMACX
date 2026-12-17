@@ -5355,7 +5355,7 @@ L_56d7fc:
                 for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
                     if (region != region_at(Bases[base_id].x, Bases[base_id].y))
                         continue;
-                    cand = cursor_dist(x, y, Bases[base_id].x, Bases[base_id].y) * 16;
+                    score = cursor_dist(x, y, Bases[base_id].x, Bases[base_id].y) * 16;
                     if (Bases[base_id].faction_id_current != faction_id) {
                         if (has_project(15, Bases[base_id].faction_id_current))
                             continue;
@@ -5369,20 +5369,20 @@ L_56d7fc:
                                          + PlayersData[faction_id].region_total_combat_vehs[region])
                                     continue;
                             }
-                            cand *= 2;
+                            score *= 2;
                         }
                         {
                             if (has_treaty(faction_id, Bases[base_id].faction_id_current, 0x10))
-                                cand /= 2;
+                                score /= 2;
                             if (has_treaty(faction_id, Bases[base_id].faction_id_current, 1)) {
-                                cand *= 2;
+                                score *= 2;
                                 if (PlayersData[Bases[base_id].faction_id_current].ranking < 6)
                                     continue;
                                 if (has_treaty(faction_id, Bases[base_id].faction_id_current, 0x1000000))
                                     continue;
                             }
                             if (has_treaty(faction_id, Bases[base_id].faction_id_current, 2))
-                                cand *= 2;
+                                score *= 2;
                             if (has_treaty(faction_id, Bases[base_id].faction_id_current, 1)
                                 && has_treaty(faction_id, Bases[base_id].faction_id_current, 0x2000000))
                                 continue;
@@ -5397,11 +5397,11 @@ L_56d7fc:
                         }
                     } else {
                         base_find(Bases[base_id].x, Bases[base_id].y, -1, -1, faction_id, -1);
-                        cand += ((stack_check(veh_at(Bases[base_id].x, Bases[base_id].y), 2, 11, -1, -1)
-                                  + (cand != 0)) * 64 + BaseFindDist) * 64;
+                        score += ((stack_check(veh_at(Bases[base_id].x, Bases[base_id].y), 2, 11, -1, -1)
+                                  + (score != 0)) * 64 + BaseFindDist) * 64;
                     }
-                    if (cand < best_score) {
-                        best_score = cand;
+                    if (score < best_score) {
+                        best_score = score;
                         go_to(veh_id, 0x70, Bases[base_id].x, Bases[base_id].y);
                     }
                 }
@@ -6851,9 +6851,9 @@ L_572922:
                     continue;
                 }
             }
-            for (hint = 0; hint < 21; hint++) {
-                tx = xrange(Bases[base_id].x + RadiusOffsetX[hint]);
-                ty = Bases[base_id].y + RadiusOffsetY[hint];
+            for (dir_i = 0; dir_i < 21; dir_i++) {
+                tx = xrange(Bases[base_id].x + RadiusOffsetX[dir_i]);
+                ty = Bases[base_id].y + RadiusOffsetY[dir_i];
                 if (on_map(tx, ty) && is_ocean(tx, ty) && alt_at(tx, ty) >= ALT_OCEAN_SHELF) {
                     owner = anything_at(tx, ty);
                     if ((owner < 0 || owner == faction_id
