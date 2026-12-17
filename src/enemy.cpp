@@ -4828,8 +4828,12 @@ L_56c30f:
                     && (triad != TRIAD_SEA || base_on_sea(base_id, region))
                     && (triad == TRIAD_SEA
                         || region_at(Bases[base_id].x, Bases[base_id].y) == region)) {
-                    for (i = scan_count != 2 ? RadiusRange[scan_count - 1] : 1;
-                         i < RadiusRange[scan_count]; i++) {
+                    if (scan_count != 2) {
+                        i = RadiusRange[scan_count - 1];
+                    } else {
+                        i = 1;
+                    }
+                    for (; i < RadiusRange[scan_count]; i++) {
                         tx = wrap_map_x(Bases[base_id].x + RadiusOffsetX[i]);
                         ty = Bases[base_id].y + RadiusOffsetY[i];
                         if (on_map(tx, ty) && region_at(tx, ty) == region
