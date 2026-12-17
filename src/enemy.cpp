@@ -1282,16 +1282,17 @@ void __cdecl enemy_strategy(int faction_id) {
                 continue;
             }
             if ((self_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
-                if (!(Vehs[veh_id].state & 0x200)) {
+                if (!(Vehs[veh_id].state & VSTATE_AUTOMATED)) {
                     continue;
                 }
                 if (VehPrototypes[Vehs[veh_id].proto_id].plan == 9 && Vehs[veh_id].order_auto_type) {
                     continue;
                 }
-                if ((Vehs[veh_id].state & 0x1000200) == 0x1000200) {
+                const uint32_t state = Vehs[veh_id].state;
+                if ((state & (VSTATE_AUTOMATED | VSTATE_PATROL)) == (VSTATE_AUTOMATED | VSTATE_PATROL)) {
                     continue;
                 }
-                if ((Vehs[veh_id].state & 0x2000200) == 0x2000200
+                if ((state & (VSTATE_AUTOMATED | VSTATE_UNK_2000000)) == (VSTATE_AUTOMATED | VSTATE_UNK_2000000)
                     && Vehs[veh_id].patrol_current_point < Vehs[veh_id].waypoint_count) {
                     continue;
                 }
@@ -1318,8 +1319,7 @@ void __cdecl enemy_strategy(int faction_id) {
             if (triad != TRIAD_AIR) {
                 const BOOL ocean_tile = is_ocean(map_x, y);
                 if (ocean_tile != (triad == TRIAD_SEA)) {
-                    const int base_owner = base_who(map_x, y);
-                    if (base_owner < 0) {
+                    if (base_who(map_x, y) < 0) {
                         continue;
                     }
                     // BUG(original): compares this tile's own altitude, never a neighbour's.
