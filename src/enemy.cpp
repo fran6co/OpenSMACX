@@ -4806,7 +4806,7 @@ L_56c30f:
             goto L_577071;
         }
         best_score = 99999;
-        for (j = 2; j <= (Vehs[veh_id].order_auto_type == 6 ? 6 : 3); j++) {
+        for (radius_index = 2; radius_index <= (Vehs[veh_id].order_auto_type == 6 ? 6 : 3); radius_index++) {
             if (Vehs[veh_id].order == ORDER_MOVE_TO) {
                 goto L_578f46;
             }
@@ -4818,8 +4818,8 @@ L_56c30f:
                     && (triad != TRIAD_SEA || base_on_sea(base_id, region))
                     && (triad == TRIAD_SEA
                         || region_at(Bases[base_id].x, Bases[base_id].y) == region)) {
-                    for (i = (j == 2 ? 1 : RadiusRange[j - 1]);
-                         i < RadiusRange[j]; i++) {
+                    for (i = (radius_index == 2 ? 1 : RadiusRange[radius_index - 1]);
+                         i < RadiusRange[radius_index]; i++) {
                         tx = wrap_map_x(Bases[base_id].x + RadiusOffsetX[i]);
                         ty = Bases[base_id].y + RadiusOffsetY[i];
                         if (on_map(tx, ty) && region_at(tx, ty) == region
