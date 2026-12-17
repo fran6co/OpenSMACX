@@ -5499,10 +5499,10 @@ L_56d7fc:
                                     score /= 2;
                                 other_id = stack_fix(veh_at(Bases[base_id].x, Bases[base_id].y));
                                 if (!stack_check(other_id, 2, 4, -1, -1)) {
-                                    k = stack_check(other_id, 16, -1, -1, -1);
-                                    for (m = 1; m < 25; m++) {
-                                        tx = xrange(Bases[base_id].x + RadiusOffsetX[m]);
-                                        ty = Bases[base_id].y + RadiusOffsetY[m];
+                                    j = stack_check(other_id, 16, -1, -1, -1);
+                                    for (k = 1; k < 25; k++) {
+                                        tx = xrange(Bases[base_id].x + RadiusOffsetX[k]);
+                                        ty = Bases[base_id].y + RadiusOffsetY[k];
                                         if (on_map(tx, ty) && !is_ocean(tx, ty)) {
                                             int d = cursor_dist(x, y, tx, ty);
                                             if (d <= dist) {
@@ -5511,7 +5511,7 @@ L_56d7fc:
                                                     cand = rnd(8, "ENEMYSTUFF") + score;
                                                     if (who == faction_id)
                                                         cand = cand * 3 / 4;
-                                                    if (m < 9 && k > 1)
+                                                    if (k < 9 && j > 1)
                                                         cand /= 2;
                                                     if (bit_at(tx, ty) & 0x1608050)
                                                         cand *= 2;
