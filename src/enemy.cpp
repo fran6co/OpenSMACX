@@ -6714,19 +6714,18 @@ L_5725e2:
                                     continue;
                                 }
                                 score = defense_value(faction_id, tx, ty, veh_id, -1) * 8;
-                                {
-                                    int d;
-                                    for (d = 0; d < 8; d++) {
-                                        ax = xrange(tx + VehMoveDeltaX[d]);
-                                        ay = ty + VehMoveDeltaY[d];
-                                        if (on_map(ax, ay) && (ax != Bases[base_id].x || ay != Bases[base_id].y)) {
-                                            other_id = stack_fix(veh_at(ax, ay));
-                                            if (other_id >= 0 && Vehs[other_id].faction_id != faction_id
-                                                && !(has_treaty(faction_id, Vehs[other_id].faction_id, 7))
-                                                && stack_check(other_id, 4, -1, -1, -1)) {
-                                                score /= 2;
-                                            }
-                                        }
+                                for (dir_i = 0; dir_i < 8; dir_i++) {
+                                    ax = xrange(tx + VehMoveDeltaX[dir_i]);
+                                    ay = ty + VehMoveDeltaY[dir_i];
+                                    if (!on_map(ax, ay) || (ax == Bases[base_id].x && ay == Bases[base_id].y))
+                                        continue;
+                                    other_id = stack_fix(veh_at(ax, ay));
+                                    int neighbor_faction;
+                                    if (other_id >= 0 && (neighbor_faction = Vehs[other_id].faction_id) != faction_id
+                                        && !has_treaty(faction_id, neighbor_faction,
+                                                       DTREATY_PACT | DTREATY_TREATY | DTREATY_TRUCE)
+                                        && stack_check(other_id, 4, -1, -1, -1)) {
+                                        score /= 2;
                                     }
                                 }
                                 // The Mac adjusts score in place (r21, 0x2AE28-0x2AF48); no copy.
