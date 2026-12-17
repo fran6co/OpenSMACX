@@ -4357,7 +4357,6 @@ int __cdecl enemy_move(int veh_id) {
     // spills at 0x576C45 and feeds the map stride multiply at 0x576C63.
     int ax, ay;
     int drop_x, drop_y;
-    int dmg = 0;
     int w;
     // VC6 packs unrelated locals into the same slot. Some original paths
     // read a slot that has not been written during this call.
@@ -4433,8 +4432,11 @@ int __cdecl enemy_move(int veh_id) {
     } else {
         hint = 0;
     }
-    remote_own = IsMultiplayerNet
-        && Vehs[veh_id].faction_id == ConsoleGlobal.faction_id_;
+    if (!IsMultiplayerNet || Vehs[veh_id].faction_id != ConsoleGlobal.faction_id_) {
+        remote_own = 0;
+    } else {
+        remote_own = 1;
+    }
     do_all_non_input();
     if (!Vehs[veh_id].faction_id && !remote_own) {
         return alien_move(veh_id);
@@ -4453,7 +4455,7 @@ int __cdecl enemy_move(int veh_id) {
     empath_recon = plan == PLAN_RECONNAISANCE && has_abil(Vehs[veh_id].proto_id, ABL_EMPATHIC);
     region_plan = PlayersData[faction_id].region_base_plan[region];
     {
-        dmg = Vehs[veh_id].dmg_incurred;
+        const int dmg = Vehs[veh_id].dmg_incurred;
         if (dmg >= proto_power(veh_id) / 2) {
             damage = 4;
         } else if (dmg > proto_power(veh_id) / 3) {
@@ -8536,7 +8538,7 @@ L_57717f:
         if (stack_check(other_id, 1, -1, -1, -1) == 1
             && !(has_treaty(faction_id, owner, 0x11))
             && VehPrototypes[Vehs[other_id].proto_id].plan == 12
-            && Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating
+            && get_proto_offense_rating(Vehs[veh_id].proto_id)
             && base_id < 0) {
             if (!(has_treaty(faction_id, owner, 0x20))
                 && whose_territory(faction_id, tx, ty, 0, 0) != faction_id
@@ -8599,7 +8601,7 @@ L_57717f:
                     best_dir = i - 1;
                     continue;
                 }
-                if (!Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating)
+                if (!get_proto_offense_rating(Vehs[veh_id].proto_id))
                     continue;
                 if (!(has_treaty(faction_id, owner, 0x810)))
                     continue;
@@ -8648,7 +8650,7 @@ L_57717f:
                        > reputation(owner, faction_id))
                     continue;
             }
-            if (!Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating)
+            if (!get_proto_offense_rating(Vehs[veh_id].proto_id))
                 continue;
             fights = 1;
             score += 9999;
