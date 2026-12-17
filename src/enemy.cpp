@@ -5716,10 +5716,10 @@ L_56e62d:
                 // region_at first: bits then keeps edx, and the region byte takes
                 // ecx (0x56F513-0x56F51C; step2 solve: block ecx for bits over b872-b880).
                 // The address sum still pairs the other way ([ecx+eax+K], image [eax+ecx+K]).
-                m = region_at(tx, ty);
+                target_region = region_at(tx, ty);
                 uint32_t bits = bit_at(tx, ty);
-                if (PlayersData[faction_id].region_total_bases[m]
-                    && PlayersData[faction_id].region_base_plan[m] != 2
+                if (PlayersData[faction_id].region_total_bases[target_region]
+                    && PlayersData[faction_id].region_base_plan[target_region] != 2
                     && !triad && !(bits & 0x80000000)) {
                     continue;
                 }
@@ -8111,17 +8111,17 @@ L_576a95:
                     }
                     score = 0;
                     for (spot = 9; spot < 81; spot++) {
-                        ax = xrange(tx + RadiusOffsetX[spot]);
-                        ay = ty + RadiusOffsetY[spot];
-                        if (!on_map(ax, ay)) continue;
-                        if (is_ocean(ax, ay)) continue;
-                        int bx = xrange(tx - RadiusOffsetX[spot]);
-                        int by = ty - RadiusOffsetY[spot];
-                        if (!on_map(bx, by)) continue;
-                        if (is_ocean(bx, by)) continue;
-                        int ar = region_at(ax, ay);
+                        int forward_x = xrange(tx + RadiusOffsetX[spot]);
+                        int forward_y = ty + RadiusOffsetY[spot];
+                        if (!on_map(forward_x, forward_y)) continue;
+                        if (is_ocean(forward_x, forward_y)) continue;
+                        int opposite_x = xrange(tx - RadiusOffsetX[spot]);
+                        int opposite_y = ty - RadiusOffsetY[spot];
+                        if (!on_map(opposite_x, opposite_y)) continue;
+                        if (is_ocean(opposite_x, opposite_y)) continue;
+                        int ar = region_at(forward_x, forward_y);
                         if (PlayersData[faction_id].region_total_bases[ar] <= 1) continue;
-                        int br = region_at(bx, by);
+                        int br = region_at(opposite_x, opposite_y);
                         if (PlayersData[faction_id].region_total_bases[br] > 1) continue;
                         for (owner = 1; owner < 8; owner++) {
                             if (owner != faction_id
