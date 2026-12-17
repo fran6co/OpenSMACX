@@ -4383,6 +4383,7 @@ int __cdecl enemy_move(int veh_id) {
     // (0x2ac) and no_moves (0x2f4), at 0x2e8, 0x264 and r15. VC6 packs drop_x and prev_best
     // into tile_owner's home [ebp-0x60] and policy into no_moves' [ebp-0xb8].
     int region, dist, triad, k, keep_count, own_ground, og_b, plan, m, n;
+    int resource_index, goal_index;
     int home_base, tile_owner, prev_best, drop_x, home_dist, faction_bit, hint, npass, dir_i, tile_i, owner, at_sea;
     int best_id, near_dist, best_dir, near_hostile, region_plan, stay, damage;
     int zoc_owner, assault, near_base, remote_own, alt, retreat, proto_id;
@@ -4413,7 +4414,7 @@ int __cdecl enemy_move(int veh_id) {
     // (MATCHING_GUIDE 3.3, last-fit by reference count). Splitting these seven
     // moved best_score, i, j's ray role and the ray x/y to the image's slots.
     int ray_y, land_region, ray_x;
-    int ring, sea_unit, fights;
+    int sea_unit, fights;
     int radius_index;
     // ---- chunk 0: 0x56b5b0-0x56d265 ----
     best_dir = -1;
@@ -4809,7 +4810,7 @@ L_56c30f:
             goto L_577071;
         }
         best_score = 99999;
-        for (ring = 2; ring <= (Vehs[veh_id].order_auto_type == 6 ? 6 : 3); ring++) {
+        for (j = 2; j <= (Vehs[veh_id].order_auto_type == 6 ? 6 : 3); j++) {
             if (Vehs[veh_id].order == ORDER_MOVE_TO) {
                 goto L_578f46;
             }
@@ -4821,10 +4822,10 @@ L_56c30f:
                     && (triad != TRIAD_SEA || base_on_sea(base_id, region))
                     && (triad == TRIAD_SEA
                         || region_at(Bases[base_id].x, Bases[base_id].y) == region)) {
-                    for (int r = (ring == 2 ? 1 : RadiusRange[ring - 1]);
-                         r < RadiusRange[ring]; r++) {
-                        tx = wrap_map_x(Bases[base_id].x + RadiusOffsetX[r]);
-                        ty = Bases[base_id].y + RadiusOffsetY[r];
+                    for (i = (j == 2 ? 1 : RadiusRange[j - 1]);
+                         i < RadiusRange[j]; i++) {
+                        tx = wrap_map_x(Bases[base_id].x + RadiusOffsetX[i]);
+                        ty = Bases[base_id].y + RadiusOffsetY[i];
                         if (on_map(tx, ty) && region_at(tx, ty) == region
                             && (map_loc(tx, ty)->bit & BIT_FUNGUS)
                             && alt_at(tx, ty) >= ALT_OCEAN_SHELF) {
@@ -5098,9 +5099,9 @@ L_56cf7a:
     if (Vehs[veh_id].order == 0x18)
         goto L_577071;
     best_score = 0;
-    for (k = 0; k < 289; k++) {
-        tx = xrange(x + RadiusOffsetX[k]);
-        ty = y + RadiusOffsetY[k];
+    for (resource_index = 0; resource_index < 289; resource_index++) {
+        tx = xrange(x + RadiusOffsetX[resource_index]);
+        ty = y + RadiusOffsetY[resource_index];
         if (on_map(tx, ty) && region_at(tx, ty) == region) {
             if (triad != 2 && (is_ocean(tx, ty)) != (triad == 1))
                 continue;
@@ -5148,7 +5149,7 @@ L_56cf7a:
                 if (value > best_score) {
                     best_score = value;
                     go_to(veh_id, 0x76, tx, ty);
-                    if (!k) {
+                    if (!resource_index) {
                         Vehs[veh_id].order = 3;
                         Vehs[veh_id].order_auto_type = (uint8_t)best_id;
                         goto L_578f46;
@@ -6791,23 +6792,23 @@ L_572922:
         if (base_id >= 0) {
             // The goal scan and the can_terraform result below count on k (image home
             // -0x44, 0x572A67..0x573798); k is dead after the reconnaissance tests.
-            for (k = 0; k < 75; k++) {
-                if (PlayersData[faction_id].goals[k].type >= 0
-                    && (PlayersData[faction_id].goals[k].type & 0xF) == 9
-                    && PlayersData[faction_id].goals[k].type != 0x29
-                    && on_map(PlayersData[faction_id].goals[k].x, PlayersData[faction_id].goals[k].y)
-                    && PlayersData[faction_id].goals[k].priority != 0
-                    && (vector_dist(PlayersData[faction_id].goals[k].x, PlayersData[faction_id].goals[k].y, Bases[base_id].x, Bases[base_id].y) <= 2
-                        || (!auto_former && PlayersData[faction_id].goals[k].base_id == base_id))) {
-                    if (!cursor_dist(x, y, PlayersData[faction_id].goals[k].x, PlayersData[faction_id].goals[k].y)) {
+            for (goal_index = 0; goal_index < 75; goal_index++) {
+                if (PlayersData[faction_id].goals[goal_index].type >= 0
+                    && (PlayersData[faction_id].goals[goal_index].type & 0xF) == 9
+                    && PlayersData[faction_id].goals[goal_index].type != 0x29
+                    && on_map(PlayersData[faction_id].goals[goal_index].x, PlayersData[faction_id].goals[goal_index].y)
+                    && PlayersData[faction_id].goals[goal_index].priority != 0
+                    && (vector_dist(PlayersData[faction_id].goals[goal_index].x, PlayersData[faction_id].goals[goal_index].y, Bases[base_id].x, Bases[base_id].y) <= 2
+                        || (!auto_former && PlayersData[faction_id].goals[goal_index].base_id == base_id))) {
+                    if (!cursor_dist(x, y, PlayersData[faction_id].goals[goal_index].x, PlayersData[faction_id].goals[goal_index].y)) {
                         Vehs[veh_id].order = 0;
                         og_b = 1;
                         break;
                     }
-                    if (is_ocean(PlayersData[faction_id].goals[k].x, PlayersData[faction_id].goals[k].y) == (triad == 1)
-                        && (region_at(PlayersData[faction_id].goals[k].x, PlayersData[faction_id].goals[k].y) == region
-                            || at_sea != is_ocean(PlayersData[faction_id].goals[k].x, PlayersData[faction_id].goals[k].y))) {
-                        owner = anything_at(PlayersData[faction_id].goals[k].x, PlayersData[faction_id].goals[k].y);
+                    if (is_ocean(PlayersData[faction_id].goals[goal_index].x, PlayersData[faction_id].goals[goal_index].y) == (triad == 1)
+                        && (region_at(PlayersData[faction_id].goals[goal_index].x, PlayersData[faction_id].goals[goal_index].y) == region
+                            || at_sea != is_ocean(PlayersData[faction_id].goals[goal_index].x, PlayersData[faction_id].goals[goal_index].y))) {
+                        owner = anything_at(PlayersData[faction_id].goals[goal_index].x, PlayersData[faction_id].goals[goal_index].y);
                         if (owner < 0 || owner == faction_id
                             || (has_treaty(faction_id, owner, 1))) {
                             int goal_free = 1;
@@ -6815,11 +6816,11 @@ L_572922:
                                 if (Vehs[other_id].faction_id == faction_id
                                     && VehPrototypes[Vehs[other_id].proto_id].plan == 9
                                     && other_id != veh_id
-                                    && ((Vehs[other_id].x == PlayersData[faction_id].goals[k].x
-                                         && Vehs[other_id].y == PlayersData[faction_id].goals[k].y)
+                                    && ((Vehs[other_id].x == PlayersData[faction_id].goals[goal_index].x
+                                         && Vehs[other_id].y == PlayersData[faction_id].goals[goal_index].y)
                                         || (Vehs[other_id].order == ORDER_MOVE_TO
-                                            && Vehs[other_id].waypoint_x[0] == PlayersData[faction_id].goals[k].x
-                                            && Vehs[other_id].waypoint_y[0] == PlayersData[faction_id].goals[k].y))) {
+                                            && Vehs[other_id].waypoint_x[0] == PlayersData[faction_id].goals[goal_index].x
+                                            && Vehs[other_id].waypoint_y[0] == PlayersData[faction_id].goals[goal_index].y))) {
                                     goal_free = 0;
                                     break;
                                 }
@@ -6827,8 +6828,8 @@ L_572922:
                             // The exit re-test is threaded by VC6 (image 0x572C52 jge
                             // straight to the go_to); without it the scan is not rotated.
                             if (goal_free) {
-                                go_to(veh_id, 0x67, PlayersData[faction_id].goals[k].x,
-                                    PlayersData[faction_id].goals[k].y);
+                                go_to(veh_id, 0x67, PlayersData[faction_id].goals[goal_index].x,
+                                    PlayersData[faction_id].goals[goal_index].y);
                                 break;
                             }
                         }
