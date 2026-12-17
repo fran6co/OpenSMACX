@@ -7543,8 +7543,9 @@ L_574a7e:
                 }
             }
             {
-                int space = veh_cargo(veh_id) - npass;
-                if ((Vehs[veh_id].state & 0x20000000) && !npass) {
+                const int capacity = veh_cargo(veh_id);
+                int space = capacity - npass;
+                if ((Vehs[veh_id].state & VSTATE_UNK_20000000) && !npass) {
                     space = 0;
                 }
                 if (space == veh_cargo(veh_id)
