@@ -5435,25 +5435,23 @@ L_56d7fc:
             // stay/defend test follows both at L_56e62d.
             if (!near_dist || (map_loc(x, y)->bit & BIT_AIRBASE)) {
                 dist = drop_range(faction_id);
-                best_id = -1;
                 best_score = 99999;
+                best_id = -1;
                 for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
-                    const int defender = Bases[base_id].faction_id_current;
-                    if (defender != faction_id) {
-                        if (!has_treaty(faction_id, defender, 1) && has_treaty(faction_id, defender, 0xC10)
-                            && !has_fac(29, base_id, 0)
-                            && !has_project(35, Bases[base_id].faction_id_current)
-                            && veh_who(Bases[base_id].x, Bases[base_id].y) < 0) {
-                            int d = cursor_dist(Bases[base_id].x, Bases[base_id].y, x, y);
-                            if (d <= dist) {
-                                action_airdrop(veh_id, Bases[base_id].x, Bases[base_id].y, 3);
-                                return 1;
-                            }
-                            if (d < best_score) {
-                                best_score = d;
-                                best_id = base_id;
-                            }
-                        }
+                    if (Bases[base_id].faction_id_current == faction_id) continue;
+                    if (has_treaty(faction_id, Bases[base_id].faction_id_current, 1)) continue;
+                    if (!has_treaty(faction_id, Bases[base_id].faction_id_current, 0xC10)) continue;
+                    if (has_fac(29, base_id, 0)) continue;
+                    if (has_project(35, Bases[base_id].faction_id_current)) continue;
+                    if (veh_who(Bases[base_id].x, Bases[base_id].y) >= 0) continue;
+                    int d = cursor_dist(Bases[base_id].x, Bases[base_id].y, x, y);
+                    if (d <= dist) {
+                        action_airdrop(veh_id, Bases[base_id].x, Bases[base_id].y, 3);
+                        return 1;
+                    }
+                    if (d < best_score) {
+                        best_score = d;
+                        best_id = base_id;
                     }
                 }
                 if (best_id >= 0) {
@@ -5462,18 +5460,17 @@ L_56d7fc:
                     for (j = 0; j < GameDataStateStorage.fields_.base_current_count_; j++) {
                         if (Bases[j].faction_id_current != faction_id
                             || cursor_dist(Bases[j].x, Bases[j].y, Bases[best_id].x, Bases[best_id].y) > dist) continue;
-                        if (!stack_check(veh_at(Bases[j].x, Bases[j].y), 6, 16, -1, -1)) {
-                            if (cursor_dist(Bases[j].x, Bases[j].y, x, y) <= dist) {
-                                veh_skip(veh_id);
-                                action_airdrop(veh_id, Bases[j].x, Bases[j].y, 3);
-                                return 1;
-                            }
-                            if (region_at(Bases[j].x, Bases[j].y) == region) {
-                                int d = cursor_dist(Bases[j].x, Bases[j].y, x, y);
-                                if (d < best_score) {
-                                    best_score = d;
-                                    go_to(veh_id, 0x69, Bases[j].x, Bases[j].y);
-                                }
+                        if (stack_check(veh_at(Bases[j].x, Bases[j].y), 6, 16, -1, -1)) continue;
+                        if (cursor_dist(Bases[j].x, Bases[j].y, x, y) <= dist) {
+                            veh_skip(veh_id);
+                            action_airdrop(veh_id, Bases[j].x, Bases[j].y, 3);
+                            return 1;
+                        }
+                        if (region_at(Bases[j].x, Bases[j].y) == region) {
+                            int d = cursor_dist(Bases[j].x, Bases[j].y, x, y);
+                            if (d < best_score) {
+                                best_score = d;
+                                go_to(veh_id, 0x69, Bases[j].x, Bases[j].y);
                             }
                         }
                     }
