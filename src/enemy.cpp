@@ -5008,29 +5008,29 @@ L_56cf7a:
         for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
             if (Bases[base_id].faction_id_current == faction_id
                 && region_at(Bases[base_id].x, Bases[base_id].y) == region) {
-                int sc = vector_dist(x, y, Bases[base_id].x, Bases[base_id].y);
+                score = vector_dist(x, y, Bases[base_id].x, Bases[base_id].y);
                 if (base_project(SP_UNIVERSAL_TRANSLATOR) != base_id
                     && (Bases[base_id].queue_production_id[0] >= -0x46
                         || Bases[base_id].minerals_accumulated < 100
                         || (GameDataStateStorage.fields_.lock_masks_.human_mask_
                             & faction_bit))) {
                     if (!has_fac(FAC_NETWORK_NODE, base_id, 0)) {
-                        sc += 1000;
+                        score += 1000;
                     }
-                    // Mac: `sc += 2000` per arm; the image calls stack_check
+                    // Mac: `score += 2000` per arm; the image calls stack_check
                     // before it tests the base square (named result).
                     if (Bases[base_id].state & 0x400) {
-                        sc += 2000;
+                        score += 2000;
                     } else {
                         int stack_count
                             = stack_check(veh_at(Bases[base_id].x, Bases[base_id].y), 2, 0xC, -1, -1);
                         if (stack_count > (x == Bases[base_id].x && y == Bases[base_id].y)) {
-                            sc += 2000;
+                            score += 2000;
                         }
                     }
                 }
-                if (sc < best_score) {
-                    best_score = sc;
+                if (score < best_score) {
+                    best_score = score;
                     best_id = base_id;
                 }
             }
@@ -5141,9 +5141,9 @@ L_56cf7a:
                         best_id = rt;
                     }
                 }
-                int value = (yield << 9) - d;
-                if (value > best_score) {
-                    best_score = value;
+                score = (yield << 9) - d;
+                if (score > best_score) {
+                    best_score = score;
                     go_to(veh_id, 0x76, tx, ty);
                     if (!resource_index) {
                         Vehs[veh_id].order = 3;
@@ -6653,22 +6653,21 @@ L_571982:
                                 cursor_dist(tx, ty, Bases[base_id].x, Bases[base_id].y) == 2) {
                                 owner = anything_at(tx, ty);
                                 if (owner < 0 || owner == faction_id) {
-                                    int sc;    // ebx
                                     int stack; // edi
-                                    sc = 10;
+                                    score = 10;
                                     if (zoc_sea(tx, ty, faction_id)) {
                                         if (hex_cost(proto_id, faction_id, x, y, tx, ty, 0) >= veh_moves(veh_id) - 1) continue;
-                                        sc = 20;
+                                        score = 20;
                                     }
                                     stack = veh_at(tx, ty);
                                     if (stack >= 0) {
                                         int c; // esi
                                         c = stack_check(stack, 2, 1, -1, -1) + stack_check(stack, 2, 0, -1, -1);
                                         if (c >= j) continue;
-                                        sc -= c;
+                                        score -= c;
                                     }
-                                    if (sc > best_score) {
-                                        best_score = sc;
+                                    if (score > best_score) {
+                                        best_score = score;
                                         best_id = i;
                                     }
                                 }
@@ -7824,10 +7823,10 @@ L_574a7e:
                     }
                 }
                 if (count <= 1) {
-                    int rating = Continents[faction_bit].tile_count * 100
+                    score = Continents[faction_bit].tile_count * 100
                         / (vector_dist(x, y, coast_x[faction_bit], coast_y[faction_bit]) + 1);
-                    if (rating >= best_score) {
-                        best_score = rating;
+                    if (score >= best_score) {
+                        best_score = score;
                         best_id = faction_bit;
                     }
                 }
@@ -8803,8 +8802,8 @@ L_578f46:
                     int ny = ty + VehMoveDeltaY[d];
                     if (!on_map(nx, ny))
                         continue;
-                    if ((is_ocean(nx, ny))
-                        != (is_ocean(tx, ty)))
+                    const BOOL neighbor_water = is_ocean(nx, ny);
+                    if (is_ocean(tx, ty) != neighbor_water)
                         continue;
                     if (cursor_dist(nx, ny, x, y) <= 1)
                         continue;
