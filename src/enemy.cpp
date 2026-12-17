@@ -576,13 +576,11 @@ void __cdecl enemy_strategy(int faction_id) {
                             && !(self_bit & VehPrototypes[other].obsolete_factions)
                             && VehPrototypes[other].plan == VehPrototypes[Vehs[veh_id].proto_id].plan
                             && Chassis[VehPrototypes[other].chassis_id].triad
-                                == Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad) {
+                                == Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad
                             // BUG(original): arm_val is given prototype ids. The current
                             // design is rated first (0x561BDB), then the alternative (0x561BEA).
-                            value = arm_val(proto_id, faction_id);
-                            if (arm_val(other, faction_id) > value) {
-                                obsolete = true;
-                            }
+                            && arm_val(other, faction_id) > arm_val(proto_id, faction_id)) {
+                            obsolete = true;
                         }
                     }
                 }
