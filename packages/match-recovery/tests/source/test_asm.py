@@ -739,6 +739,28 @@ def test_the_object_names_its_own_table_start():
     assert asm._object_table_start(a_switch_object(), record, len(SWITCH_OBJECT)) == 12
 
 
+def test_internal_code_label_does_not_shorten_an_exact_body():
+    body = b"\x75\x01\xc3\x33\xc0\xc3"
+    for tail in (b"", bytes(8)):
+        compiled = replace(a_listing(body + tail), table_start=3)
+        split = asm._split_at(compiled, len(body))
+        assert split.instruction_bytes == len(body)
+        assert split.data == tail
+
+
+def test_original_extent_can_land_on_an_internal_return():
+    # The first case returns at +8. The other case and its return precede
+    # a one-byte alignment nop and the table at +12.
+    body = SWITCH_CODE[:7] + b"\xc3\x33\xc0\xc3\x90"
+    compiled = replace(a_listing(body + bytes(8)), table_start=12)
+    split = asm._split_at(compiled, 8)
+    assert split.code_bytes == 11
+    assert [i.mnemonic for i in split.instructions] == ["jmp", "ret", "xor", "ret"]
+    assert split.data == body[11:] + bytes(8)
+    damaged = replace(split, code=split.code[:-1] + b"\x01")
+    assert asm.compare_asm(damaged, compiled).verdict != "BYTE_EXACT"
+
+
 def test_the_split_follows_the_object_when_the_extent_misses():
     """A body a few bytes longer than the shipped one keeps its table out of
     the instructions: the object's table start is the boundary, and the

@@ -1365,52 +1365,21 @@ _TERMINATORS = ("ret", "jmp")
 
 
 def _split_at(compiled: Listing, extent: int) -> Listing:
-    """`compiled` with its code/data boundary marked at `extent`, when what
-    follows the shipped function's extent is provably not part of it.
+    """Split a compiled body from its in-section switch data.
 
-    THE JUMP TABLE RIDES THE COMDAT. Under `/Gy` VC6 lays a `switch`'s table
-    in the same section as the code it serves, and the object marks no
-    boundary between them - so `_coff_function_masked`, which takes the
-    symbol's value to the section's end, hands back the table decoded as
-    instructions. Three of this tree's ratchet regressions are exactly that:
-    23 of 23, 39 of 39 and 35 of 35 shipped instructions agree, and the
-    compiled listing then runs 42, 19 and 18 instructions past the function.
-
-    TWO CONDITIONS, AND BOTH ARE THE GUARD. The split is taken only when the
-    decode lands EXACTLY on `extent` at an instruction boundary and the
-    instruction ending there is a `ret` or an unconditional `jmp`. A body
-    that is genuinely longer than the shipped one rarely satisfies either;
-    one that satisfies both has reproduced the shipped function over its
-    whole extent and ended it, so what follows is data or is unreachable.
-    Splitting without the guard would call a body that merely STARTS the
-    same way a match, which is the failure this ratchet exists to prevent.
-
-    NOTHING IS DISCARDED. The tail becomes `data` and is still compared,
-    byte for byte against the image's own copy - see `compare_asm`. Cutting
-    it off instead would stop checking the jump table, and a table whose
-    cases were reordered is a real defect in a real body.
+    A same-section reference may point to a code label inside an exact
+    body. Keep a valid original extent unless a later table reveals more
+    code after an internal return. Retain all trailing data for comparison.
     """
     if len(compiled.code) <= extent or compiled.code_bytes is not None:
         return compiled
-    end = _body_end(compiled, extent, padding=False)
-    if end is not None:
-        return replace(compiled, code_bytes=end)
-    # THE OBJECT'S OWN BOUNDARY, when the original's extent is not it. A
-    # register or slot tie that moves the compiled code by a few bytes made
-    # the extent miss, and the tables were then decoded as junk
-    # instructions. The object says where its tables begin (`table_start`,
-    # from its relocations); that boundary is taken under the same guard,
-    # with the alignment `npad` VC6 lays between the terminator and the
-    # table moved to the data side - where the catalogued span, which ends
-    # on the terminator, leaves the image's own `npad`. Only the accounting
-    # changes: a body of a different length cannot be BYTE_EXACT, because
-    # its whole extent and its data still have to agree byte for byte.
+    end = _body_end(compiled, extent, padding=False) if extent > 0 else None
     start = compiled.table_start
-    if start is not None and 0 < start < len(compiled.code):
-        end = _body_end(compiled, start, padding=True)
-        if end is not None:
-            return replace(compiled, code_bytes=end)
-    return compiled
+    if start is not None and 0 < start < len(compiled.code) and (end is None or start > extent):
+        table_end = _body_end(compiled, start, padding=True)
+        if table_end is not None and (end is None or table_end > end):
+            end = table_end
+    return replace(compiled, code_bytes=end) if end is not None else compiled
 
 
 # VC6's `npad` fill before a 4-aligned `switch` table: the one- to
