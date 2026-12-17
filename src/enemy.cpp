@@ -4353,13 +4353,9 @@ char EnemyBuildBaseMessageText[1] = {0};
 // RECOVERY_BINDING: v1 {"evidence": ["git:ac587b44f8a4f670c7c73f0dfa434885adc49ebf:src/unrecovered/0056b5b0.cpp is deleted seed history; its original identity, full span, claims and useful lessons are retained here through the source writer.", "Pinned instructions establish distinct raw route/damage flags, integer stack priority, saved versus live callback reads, and original unguarded/uninitialized error paths.", "Complete selected, strategic, nonsea, sea and tactical continuations execute once; helpers do not introduce new original identities.", "Vehicle, prototype, PlayerData and Base fields use their real source owners; original matching and full runtime restoration obligations remain."], "reason": "Complete typed per-vehicle enemy movement owner with one path-dependent raw frame and genuine product owners; superseded executable forwarding and scaffold are removed together."}
 // kind game
 int __cdecl enemy_move(int veh_id) {
-    // One ay for the L6684 neighbour scan and the spot loop (gt2): with the spot
-    // loop's ay first used at L6684, its pass-1 web counts the one image read at
-    // the region_at expansion (0x576c00 window), priority 424, and takes ebx with
-    // bx in esi and ax>>1 in edi as in the image; a spot-local ay keeps priority
-    // 808 and esi. The d-loop ay (L8142) stays separate: merging it swaps its
-    // own operand pair (0x5790d6).
-    int ay;
+    // The coastal search pairs opposite tiles. Its second y coordinate
+    // spills at 0x576C45 and feeds the map stride multiply at 0x576C63.
+    int ax, ay, bx, by;
     int dmg = 0;
     int w;
     // One variable per original frame slot; the original reuses several of
@@ -4373,15 +4369,8 @@ int __cdecl enemy_move(int veh_id) {
     // w4 r29: the goal scan and can_terraform result do sit in k's home and the
     // site count and ray step in j's (slot inverse membership 76 -> 60 pairs
     // off); the heavier k/j now sort too early, a count question left open.
-    // Mac role homes (em r98d): bias 0x260 is only the ring scan's raw value (bias_r here);
-    // own_ground 0x2b0 only its L4431/L5246/L6312 role; the L6733-6798 goal flag (og_b),
-    // the L7515-7573 target flag (bias_s), the hint loop's direction (dir_i, Mac r17) and
-    // the passenger count (npass, Mac r25) are other variables. The L8070 coastal y stays
-    // own_ground: the Mac has it only in r26 (no stack home), and the image keeps it in
-    // memory at own_ground's [ebp-0x4c] (0x576C45/0x576C63), not in a register.
-    // Undetermined (sk r159): own_ground, og_b, bias, bias_r and bias_s are all dead there
-    // and all give the image's rows at that site; nothing local or on the Mac separates
-    // them. A fresh variable or ray_x is refuted: either takes a register there.
+    // Mac stack homes distinguish own_ground (0x2B0) from the ring
+    // scan's raw tile value (0x260) and the separate goal and target flags.
     int moved_count, spot, bias, bias_s, bias_r;
     // The nine-tile scan's ENEMYBIAS draw is its own variable, not bias: the image stores it
     // to [ebp-0x44] (0x5774A6, read at 0x5774AC), while bias's other roles (L6940-7662) all
@@ -4723,7 +4712,7 @@ L_56c30f:
                 || ((has_treaty(faction_id, Bases[base_id].faction_id_current, 1))
                     && (near_dist || Bases[near_base].faction_id_current == faction_id))) {
                 if (region_at(Bases[base_id].x, Bases[base_id].y) == region) {
-                    int bx = Bases[base_id].x;
+                    int destination_x = Bases[base_id].x;
                     n = Bases[base_id].y;
                     int px = x;
                     int py = y;
@@ -4731,7 +4720,7 @@ L_56c30f:
                     m = 1;
                     dist = 0;
                     do {
-                        best_dir = Paths.find(px, py, bx, n, 0, -1,
+                        best_dir = Paths.find(px, py, destination_x, n, 0, -1,
                             (has_tech(Rules.tech_build_roads_fungus, faction_id)
                              || has_tech(Terraforming[TERRA_REMOVE_FUNGUS].prerequisite_tech[0], faction_id))
                             ? 0 : 4, -1);
@@ -4746,7 +4735,7 @@ L_56c30f:
                         px = wrap_map_x(px + VehMoveDeltaX[best_dir]);
                         py += VehMoveDeltaY[best_dir];
                         dist++;
-                        if (px == bx && py == n) {
+                        if (px == destination_x && py == n) {
                             break;
                         }
                         if (base_who(px, py) < 0
@@ -6725,7 +6714,7 @@ L_5725e2:
                                 {
                                     int d;
                                     for (d = 0; d < 8; d++) {
-                                        int ax = xrange(tx + VehMoveDeltaX[d]);
+                                        ax = xrange(tx + VehMoveDeltaX[d]);
                                         ay = ty + VehMoveDeltaY[d];
                                         if (on_map(ax, ay) && (ax != Bases[base_id].x || ay != Bases[base_id].y)) {
                                             other_id = stack_fix(veh_at(ax, ay));
@@ -7110,8 +7099,8 @@ L_573942:
                         && region_at(Bases[m].x, Bases[m].y) == region) {
                         int cnt = 0;
                         for (k = 0; k < 25; k++) {
-                            int bx = xrange(Bases[m].x + RadiusOffsetX[k]);
-                            int by = Bases[m].y + RadiusOffsetY[k];
+                            bx = xrange(Bases[m].x + RadiusOffsetX[k]);
+                            by = Bases[m].y + RadiusOffsetY[k];
                             if (on_map(bx, by) && region_at(bx, by) == region) {
                                 other_id = veh_at(bx, by);
                                 if (other_id >= 0) cnt += stack_check(other_id, 2, 9, -1, -1);
@@ -8122,17 +8111,17 @@ L_576a95:
                     }
                     score = 0;
                     for (spot = 9; spot < 81; spot++) {
-                        int ax = xrange(tx + RadiusOffsetX[spot]);
+                        ax = xrange(tx + RadiusOffsetX[spot]);
                         ay = ty + RadiusOffsetY[spot];
                         if (!on_map(ax, ay)) continue;
                         if (is_ocean(ax, ay)) continue;
-                        int bx = xrange(tx - RadiusOffsetX[spot]);
-                        own_ground = ty - RadiusOffsetY[spot];
-                        if (!on_map(bx, own_ground)) continue;
-                        if (is_ocean(bx, own_ground)) continue;
+                        bx = xrange(tx - RadiusOffsetX[spot]);
+                        by = ty - RadiusOffsetY[spot];
+                        if (!on_map(bx, by)) continue;
+                        if (is_ocean(bx, by)) continue;
                         int ar = region_at(ax, ay);
                         if (PlayersData[faction_id].region_total_bases[ar] <= 1) continue;
-                        int br = region_at(bx, own_ground);
+                        int br = region_at(bx, by);
                         if (PlayersData[faction_id].region_total_bases[br] > 1) continue;
                         for (owner = 1; owner < 8; owner++) {
                             if (owner != faction_id
@@ -8183,13 +8172,13 @@ L_576d87:;
                 }
             }
             for (int d = 0; d < 8; d++) {
-                int ax = xrange(tx + VehMoveDeltaX[d]);
-                int ay = ty + VehMoveDeltaY[d];
-                if (!on_map(ax, ay)) continue;
+                int adjacent_x = xrange(tx + VehMoveDeltaX[d]);
+                ay = ty + VehMoveDeltaY[d];
+                if (!on_map(adjacent_x, ay)) continue;
                 if (PlayersData[faction_id].flags & PFLAG_STRAT_SEARCH_OBJECTIVES) {
-                    if ((bit_at(ax, ay) & 0x100000) && is_known(ax, ay, faction_id)) continue;
+                    if ((bit_at(adjacent_x, ay) & 0x100000) && is_known(adjacent_x, ay, faction_id)) continue;
                 } else {
-                    if (is_known(ax, ay, faction_id)) continue;
+                    if (is_known(adjacent_x, ay, faction_id)) continue;
                 }
                 score += 2;
                 if (ay >= 2 && ay < MapLatitudeBounds - 3) score += 4;
@@ -8734,10 +8723,9 @@ L_57717f:
             goto L_578f46;
         if (can_arty(proto_id, 1) && !Vehs[veh_id].order
             && (triad == 1 || !is_ocean(x, y) || !near_dist)) {
-            // own_ground is the radius index of this artillery search.
-            for (own_ground = 0; own_ground < 25; own_ground++) {
-                tx = xrange(x + RadiusOffsetX[own_ground]);
-                ty = y + RadiusOffsetY[own_ground];
+            for (spot = 0; spot < 25; spot++) {
+                tx = xrange(x + RadiusOffsetX[spot]);
+                ty = y + RadiusOffsetY[spot];
                 if (!on_map(tx, ty))
                     continue;
                 if (is_ocean(tx, ty))
