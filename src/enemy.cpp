@@ -7336,7 +7336,7 @@ L_5745e9:
                                         }
                                     } else {
                                         value++;
-                                        if (region_at(xx, yy) == region) {
+                                        if (region == region_at(xx, yy)) {
                                             value += 15;
                                         }
                                     }
@@ -7640,10 +7640,10 @@ L_574a7e:
             Bases[near_base].state |= 1;
         }
         if (npass > m && Vehs[veh_id].move_to_ai_type != 'E') {
-            // n is strength-reduced to a byte offset (0..0x20) in the image.
-            for (n = 0; n < 8; n++) {
-                tx = xrange(x + VehMoveDeltaX[n]);
-                ty = y + VehMoveDeltaY[n];
+            // direction is strength-reduced to a byte offset (0..0x20) in the image.
+            for (int direction = 0; direction < 8; direction++) {
+                tx = xrange(x + VehMoveDeltaX[direction]);
+                ty = y + VehMoveDeltaY[direction];
                 if (!on_map(tx, ty)) {
                     continue;
                 }
@@ -7656,7 +7656,7 @@ L_574a7e:
                 }
                 m = damage > 2;   // unload flag from here on
                 owner = whose_territory(faction_id, tx, ty, NULL, 0);
-                if (owner >= 0 && owner != faction_id) {
+                if (owner >= 0 && faction_id != owner) {
                     if (has_treaty(faction_id, owner, 1)) {
                         continue;
                     }
@@ -7723,7 +7723,7 @@ L_574a7e:
                     && damage <= 2
                     && !(GameDataStateStorage.fields_.game_state_ & 0x100)
                     && (Vehs[veh_id].order != ORDER_MOVE_TO
-                        || region_at(Vehs[veh_id].waypoint_x[0], Vehs[veh_id].waypoint_y[0]) != target_region
+                        || target_region != region_at(Vehs[veh_id].waypoint_x[0], Vehs[veh_id].waypoint_y[0])
                         || Vehs[veh_id].move_to_ai_type == 'e')) {
                     for (other_id = veh_top(veh_id); other_id >= 0;
                          other_id = veh_down(other_id)) {
@@ -8173,13 +8173,13 @@ L_576d87:;
                 }
             }
             for (dir_i = 0; dir_i < 8; dir_i++) {
-                int adjacent_x = xrange(tx + VehMoveDeltaX[dir_i]);
+                ax = xrange(tx + VehMoveDeltaX[dir_i]);
                 ay = ty + VehMoveDeltaY[dir_i];
-                if (!on_map(adjacent_x, ay)) continue;
+                if (!on_map(ax, ay)) continue;
                 if (PlayersData[faction_id].flags & PFLAG_STRAT_SEARCH_OBJECTIVES) {
-                    if ((bit_at(adjacent_x, ay) & 0x100000) && is_known(adjacent_x, ay, faction_id)) continue;
+                    if ((bit_at(ax, ay) & 0x100000) && is_known(ax, ay, faction_id)) continue;
                 } else {
-                    if (is_known(adjacent_x, ay, faction_id)) continue;
+                    if (is_known(ax, ay, faction_id)) continue;
                 }
                 score += 2;
                 if (ay >= 2 && ay < MapLatitudeBounds - 3) score += 4;
@@ -8815,8 +8815,7 @@ L_578f46:
                     int ny = ty + VehMoveDeltaY[dir_i];
                     if (!on_map(nx, ny))
                         continue;
-                    const BOOL neighbor_water = is_ocean(nx, ny);
-                    if (is_ocean(tx, ty) != neighbor_water)
+                    if (is_ocean(nx, ny) != is_ocean(tx, ty))
                         continue;
                     if (cursor_dist(nx, ny, x, y) <= 1)
                         continue;
