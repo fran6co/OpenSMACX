@@ -311,8 +311,10 @@ void __cdecl enemy_strategy(int faction_id) {
     int goal_priority;
     // The base and goal searches share the best value and winner slots.
     // The bridge search also uses the value slot ([ebp-0x20]) for its maximum.
-    // The winning base or goal, faction scan and bridge x cursor occupy
-    // [ebp-0x18] in successive searches. Only plan 9 overwrites the ocean test
+    // The bridge x cursor and later winning indices share [ebp-0x18]
+    // with the earlier faction scan.
+    int winner;
+    // Only plan 9 overwrites the ocean test
     // with a home-base choice before the final test for plans 0 through 7.
     int best_value, j;
     int index;
@@ -794,7 +796,9 @@ void __cdecl enemy_strategy(int faction_id) {
     }
 
     // Keep or give up the current attack target.
-    int abandon_target = GameDataStateStorage.fields_.lock_masks_.human_mask_ & self_bit;
+    // Between the two vehicle passes the y slot [ebp-0x38] holds the
+    // decision to abandon the current attack target. The next pass reloads y.
+    y = GameDataStateStorage.fields_.lock_masks_.human_mask_ & self_bit;
     // The target region and the subsequent launch-base scan share [ebp-0x30].
     search_id = -1;
     if (PlayersData[faction_id].x_target >= 0) {
@@ -806,43 +810,43 @@ void __cdecl enemy_strategy(int faction_id) {
                 int count = stack_check(i, 0xB, 0x60000, 0x40000, -1);
                 int limit = range(PlayersData[faction_id].region_total_bases[search_id] * 2 / 3, 3, 8);
                 if (count - bit_count(PlayersData[faction_id].target_assault_flags) >= limit) {
-                    abandon_target = 1;
+                    y = 1;
                 }
                 if (PlayersData[faction_id].region_base_plan[search_id] == 2
                     || (PlayersData[faction_id].region_flags[search_id] & 0x4200)) {
-                    abandon_target = 1;
+                    y = 1;
                 }
                 if (PlayersData[faction_id].region_base_plan[search_id] > 2
                     && stack_check(i, 2, 7, -1, -1)) {
                     if (count >= PlayersData[faction_id].naval_census_packed / 0x400000 * 2) {
-                        abandon_target = 1;
+                        y = 1;
                     }
                     if (stack_check(i, 2, 7, -1, -1) > 1
                         && count >= stack_check(i, 8, -1, -1, -1) + stack_check(i, 3, 0, -1, -1)) {
-                        abandon_target = 1;
+                        y = 1;
                     }
                 }
             }
-            if (!abandon_target) {
+            if (!y) {
                 if (PlayersData[faction_id].region_base_plan[search_id] > 2) {
                     // 0x5628A8: plan 8 and the non-port case store the abandon flag
                     // separately; the port test falls through to the flag.
                     if (PlayersData[faction_id].region_base_plan[search_id] == 8) {
-                        abandon_target = 1;
+                        y = 1;
                     } else if (is_port(base_id, 0)) {
                         PlayersData[faction_id].flags |= 0x800;
                     } else {
-                        abandon_target = 1;
+                        y = 1;
                     }
                 } else {
                     PlayersData[faction_id].flags &= ~0x800;
                 }
             }
         } else {
-            abandon_target = 1;
+            y = 1;
         }
     }
-    if (abandon_target) {
+    if (y) {
         for (veh_id = 0; veh_id < GameDataStateStorage.fields_.vehicle_current_count_; veh_id++) {
             if (Vehs[veh_id].faction_id == faction_id && (Vehs[veh_id].state & 0x40000)) {
                 Vehs[veh_id].state |= 0x20000;
@@ -1006,7 +1010,7 @@ void __cdecl enemy_strategy(int faction_id) {
             PlayersData[faction_id].region_base_plan[region] = 7;
             continue;
         }
-        if (!abandon_target && region == search_id && wars >= 2) {
+        if (!y && region == search_id && wars >= 2) {
             for (index = 0; index < GameDataStateStorage.fields_.vehicle_current_count_; index++) {
                 if (Vehs[index].faction_id == faction_id && (Vehs[index].state & 0x40000)) {
                     Vehs[index].state |= 0x20000;
@@ -1018,7 +1022,7 @@ void __cdecl enemy_strategy(int faction_id) {
             PlayersData[faction_id].target_assault_units = 0;
             search_id = -1;
         }
-        if (PlayersData[faction_id].x_target < 0 && !abandon_target
+        if (PlayersData[faction_id].x_target < 0 && !y
             && !(self_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
             if (PlayersData[faction_id].region_base_plan[region] < 2 && wars < 2
                 && !(PlayersData[faction_id].region_flags[region] & 0x4000)) {
@@ -1087,27 +1091,27 @@ void __cdecl enemy_strategy(int faction_id) {
                         for (int direction = 0; direction < 8; direction++) {
                             // Both loops call xrange on Mac. The Windows starting tile
                             // uses the flat-first wrap, while the walk keeps xrange.
-                            j = wrap_map_x(i + VehMoveDeltaX[direction]);
+                            winner = wrap_map_x(i + VehMoveDeltaX[direction]);
                             int ty = value + VehMoveDeltaY[direction];
-                            if (!on_map(j, ty) || is_ocean(j, ty)) {
+                            if (!on_map(winner, ty) || is_ocean(winner, ty)) {
                                 continue;
                             }
                             int steps;
                             for (steps = 1; steps < 100; steps++) {
-                                movement = xrange(j + VehMoveDeltaX[index]);
+                                movement = xrange(winner + VehMoveDeltaX[index]);
                                 ny = ty + VehMoveDeltaY[index];
                                 if (!on_map(movement, ny)
                                     || (MapTiles[(movement >> 1) + ny * k].climate & ~0x1F) < ALT_BIT_SHORE_LINE) {
                                     break;
                                 }
-                                j = movement;
+                                winner = movement;
                                 ty = ny;
                             }
                             if (steps < 100) {
-                                if (base_who(j, ty) < 0) {
+                                if (base_who(winner, ty) < 0) {
                                     found = index;
                                     goal_priority += 4;
-                                    site_x = j;
+                                    site_x = winner;
                                     site_y = ty;
                                     if (other_region && Continents[other_region].tile_count >= 40) {
                                         goal_priority += 2;
@@ -1137,7 +1141,7 @@ void __cdecl enemy_strategy(int faction_id) {
 
     // New attack target: the own base nearest an enemy base in the best region.
     const int best_region = plan;
-    if (best_region > 0 && best_region < 0x3F && !abandon_target
+    if (best_region > 0 && best_region < 0x3F && !y
         && !(self_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)
         && !(PlayersData[faction_id].flags & 0x20000000)) {
         int enemy_score = -1;
@@ -1163,7 +1167,7 @@ void __cdecl enemy_strategy(int faction_id) {
         if (enemy > 0) {
             int coast_only = (enemy_score == 0x800);
             best_value = 9999;
-            j = -1;
+            winner = -1;
             for (search_id = 0; search_id < GameDataStateStorage.fields_.base_current_count_; search_id++) {
                 if (Bases[search_id].faction_id_current != faction_id) {
                     continue;
@@ -1193,12 +1197,12 @@ void __cdecl enemy_strategy(int faction_id) {
                 }
                 if (BaseFindDist < best_value) {
                     best_value = BaseFindDist;
-                    j = search_id;
+                    winner = search_id;
                 }
             }
-            if (j >= 0) {
-                PlayersData[faction_id].x_target = Bases[j].x;
-                PlayersData[faction_id].y_target = Bases[j].y;
+            if (winner >= 0) {
+                PlayersData[faction_id].x_target = Bases[winner].x;
+                PlayersData[faction_id].y_target = Bases[winner].y;
                 if (coast_only) {
                     PlayersData[faction_id].flags |= 0x800;
                 } else {
@@ -1250,9 +1254,9 @@ void __cdecl enemy_strategy(int faction_id) {
     for (int slot = 0; slot < 75; slot++) {
         assigned[slot] = 0;
     }
-    for (n = GameDataStateStorage.fields_.vehicle_current_count_ - 1; n >= 0; n--) {
-        if (Vehs[n].faction_id == faction_id && Vehs[n].move_to_ai_type == '1') {
-            Vehs[n].move_to_ai_type = '2';
+    for (i = GameDataStateStorage.fields_.vehicle_current_count_ - 1; i >= 0; i--) {
+        if (Vehs[i].faction_id == faction_id && Vehs[i].move_to_ai_type == '1') {
+            Vehs[i].move_to_ai_type = '2';
         }
     }
     for (int pass = 0; pass < 2; pass++) {
@@ -1375,7 +1379,7 @@ void __cdecl enemy_strategy(int faction_id) {
                 continue;
             }
             best_value = 99999;
-            j = -1;
+            winner = -1;
             // No `Goal &` reference: the image forms the row as an offset without the
             // table base (0x564051 `lea ebx, [ecx + edx]`, spilled to [ebp-0x5C]) and
             // reads every field as `[ebx + goals.field]`, the spelled-out index.
@@ -1558,22 +1562,22 @@ void __cdecl enemy_strategy(int faction_id) {
                 const int cost = movement / remaining_priority;
                 if (cost < best_value) {
                     best_value = cost;
-                    j = index;
+                    winner = index;
                 }
             }
-            if (j < 0) {
+            if (winner < 0) {
                 continue;
             }
             if (Vehs[veh_id].move_to_ai_type < '3' || Vehs[veh_id].move_to_ai_type > '5') {
-                assigned[j]++;
+                assigned[winner]++;
             }
-            int goal_x = PlayersData[faction_id].goals[j].x;
-            int goal_y = PlayersData[faction_id].goals[j].y;
+            int goal_x = PlayersData[faction_id].goals[winner].x;
+            int goal_y = PlayersData[faction_id].goals[winner].y;
             go_to(veh_id, '1', goal_x, goal_y);
-            if (PlayersData[faction_id].goals[j].type == AI_GOAL_SCOUT) {
+            if (PlayersData[faction_id].goals[winner].type == AI_GOAL_SCOUT) {
                 Vehs[veh_id].state |= 0x40000000;
             }
-            if (PlayersData[faction_id].goals[j].type == AI_GOAL_DEFEND) {
+            if (PlayersData[faction_id].goals[winner].type == AI_GOAL_DEFEND) {
                 base_id = base_at(goal_x, goal_y);
                 if (base_id >= 0 && Bases[base_id].faction_id_current == faction_id) {
                     Bases[base_id].state |= 0x8000000;
