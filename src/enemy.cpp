@@ -759,10 +759,10 @@ void __cdecl enemy_strategy(int faction_id) {
 
     PlayersData[faction_id].naval_census_packed += (transport_cap * 0x800 + transports) * 0x800;
     best_value = 0;
-    for (i = 1; i < MaxPlayerNum; i++) {
-        if (i != faction_id) {
-            if (has_treaty(faction_id, i, DTREATY_COMMLINK) && !has_treaty(faction_id, i, DTREATY_PACT)) {
-                value = PlayersData[i].naval_census_packed / 0x400000;
+    for (j = 1; j < MaxPlayerNum; j++) {
+        if (j != faction_id) {
+            if (has_treaty(faction_id, j, DTREATY_COMMLINK) && !has_treaty(faction_id, j, DTREATY_PACT)) {
+                value = PlayersData[j].naval_census_packed / 0x400000;
                 best_value = max(best_value, value);
             }
         }
@@ -932,7 +932,7 @@ void __cdecl enemy_strategy(int faction_id) {
                 if (movement) {
                     contact++;
                 }
-                if (reach && ++wars >= 2) {
+                if (reach && ++wars > 1) {
                     PlayersData[faction_id].region_flags[region] |= 0x200;
                 }
                 if ((my_force <= their_combat || my_force <= their_force)
