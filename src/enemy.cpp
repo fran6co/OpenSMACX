@@ -5460,20 +5460,20 @@ L_56d7fc:
                 if (best_id >= 0) {
                     best_score = 99999;
                     base_id = best_id;
-                    for (m = 0; m < GameDataStateStorage.fields_.base_current_count_; m++) {
-                        if (Bases[m].faction_id_current != faction_id
-                            || cursor_dist(Bases[m].x, Bases[m].y, Bases[best_id].x, Bases[best_id].y) > dist) continue;
-                        if (!stack_check(veh_at(Bases[m].x, Bases[m].y), 6, 16, -1, -1)) {
-                            if (cursor_dist(Bases[m].x, Bases[m].y, x, y) <= dist) {
+                    for (j = 0; j < GameDataStateStorage.fields_.base_current_count_; j++) {
+                        if (Bases[j].faction_id_current != faction_id
+                            || cursor_dist(Bases[j].x, Bases[j].y, Bases[best_id].x, Bases[best_id].y) > dist) continue;
+                        if (!stack_check(veh_at(Bases[j].x, Bases[j].y), 6, 16, -1, -1)) {
+                            if (cursor_dist(Bases[j].x, Bases[j].y, x, y) <= dist) {
                                 veh_skip(veh_id);
-                                action_airdrop(veh_id, Bases[m].x, Bases[m].y, 3);
+                                action_airdrop(veh_id, Bases[j].x, Bases[j].y, 3);
                                 return 1;
                             }
-                            if (region_at(Bases[m].x, Bases[m].y) == region) {
-                                int d = cursor_dist(Bases[m].x, Bases[m].y, x, y);
+                            if (region_at(Bases[j].x, Bases[j].y) == region) {
+                                int d = cursor_dist(Bases[j].x, Bases[j].y, x, y);
                                 if (d < best_score) {
                                     best_score = d;
-                                    go_to(veh_id, 0x69, Bases[m].x, Bases[m].y);
+                                    go_to(veh_id, 0x69, Bases[j].x, Bases[j].y);
                                 }
                             }
                         }
