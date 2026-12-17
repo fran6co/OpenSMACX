@@ -4824,8 +4824,8 @@ L_56c30f:
                     && (triad != TRIAD_SEA || base_on_sea(base_id, region))
                     && (triad == TRIAD_SEA
                         || region_at(Bases[base_id].x, Bases[base_id].y) == region)) {
-                    for (i = (scan_count == 2 ? 0 : RadiusRange[scan_count - 1] - 1);
-                         ++i < RadiusRange[scan_count];) {
+                    for (i = scan_count != 2 ? RadiusRange[scan_count - 1] : 1;
+                         i < RadiusRange[scan_count]; i++) {
                         tx = wrap_map_x(Bases[base_id].x + RadiusOffsetX[i]);
                         ty = Bases[base_id].y + RadiusOffsetY[i];
                         if (on_map(tx, ty) && region_at(tx, ty) == region
@@ -7902,11 +7902,11 @@ L_574a7e:
                            < 16) continue;
                 }
                 {
-                    int r = region_at(Bases[base_id].x, Bases[base_id].y);
-                    if (r == region && !at_sea) continue;
+                    target_region = region_at(Bases[base_id].x, Bases[base_id].y);
+                    if (target_region == region && !at_sea) continue;
                     if (!home_dist) {
-                        if (!port_to_coast(home_base, r)) continue;
-                    } else if (!sea_coast(r, region)) {
+                        if (!port_to_coast(home_base, target_region)) continue;
+                    } else if (!sea_coast(target_region, region)) {
                         continue;
                     }
                     m = 1;
@@ -7915,7 +7915,7 @@ L_574a7e:
                         // Local inferred from the image: it sign-extends before the test (movsx; test ecx,ecx at 0x576136).
                         int other_home = Vehs[other_id].home_base_id;
                         if (other_home >= 0
-                            && region_at(Bases[other_home].x, Bases[other_home].y) == r) {
+                            && region_at(Bases[other_home].x, Bases[other_home].y) == target_region) {
                             m = 0;
                         }
                     }
@@ -7923,7 +7923,7 @@ L_574a7e:
                         && !(has_treaty(faction_id, Bases[base_id].faction_id_current, DTREATY_VENDETTA))
                         && (has_treaty(faction_id, Bases[base_id].faction_id_current, DTREATY_COMMLINK))
                         && !(GameDataStateStorage.fields_.game_state_ & 0x100)
-                        && !(i & (1 << PlayersData[faction_id].region_base_plan[r]))) continue;
+                        && !(i & (1 << PlayersData[faction_id].region_base_plan[target_region]))) continue;
                 }
                 dist = cursor_dist(x, y, Bases[base_id].x, Bases[base_id].y) * 32;
                 // BUG(original): redundant; foreign bases only reach here.
@@ -7975,9 +7975,9 @@ L_574a7e:
             best_score = 9999;
             for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
                 if (Bases[base_id].faction_id_current != faction_id) continue;
-                int r = region_at(Bases[base_id].x, Bases[base_id].y);
-                if (region == r) continue;
-                uint8_t r_plan = PlayersData[faction_id].region_base_plan[r];
+                target_region = region_at(Bases[base_id].x, Bases[base_id].y);
+                if (region == target_region) continue;
+                uint8_t r_plan = PlayersData[faction_id].region_base_plan[target_region];
                 if (r_plan == 7 || (i & 0x100) || !(i & (1 << r_plan))) continue;
                 if (!home_dist) {
                     if (!port_to_port(home_base, base_id)) continue;
@@ -7998,14 +7998,14 @@ L_574a7e:
                 ty = y + RadiusOffsetY[dir_i] * 2;
                 if (!on_map(tx, ty)) continue;
                 if (is_ocean(tx, ty)) continue;
-                int r = region_at(tx, ty);
-                if (bad_reg(r)) continue;
-                if (PlayersData[faction_id].region_total_bases[r]) continue;
+                target_region = region_at(tx, ty);
+                if (bad_reg(target_region)) continue;
+                if (PlayersData[faction_id].region_total_bases[target_region]) continue;
                 // BUG(original): tests the plan of the unit's own region.
                 if (!(i & (1 << PlayersData[faction_id].region_base_plan[region]))) continue;
                 if (!home_dist) {
-                    if (!port_to_coast(home_base, r)) continue;
-                } else if (!sea_coast(r, region)) {
+                    if (!port_to_coast(home_base, target_region)) continue;
+                } else if (!sea_coast(target_region, region)) {
                     continue;
                 }
                 // Laid out out of line at 0x5767d2.
