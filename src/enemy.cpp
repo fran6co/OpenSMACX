@@ -4355,7 +4355,7 @@ char EnemyBuildBaseMessageText[1] = {0};
 int __cdecl enemy_move(int veh_id) {
     // The coastal search pairs opposite tiles. Its second y coordinate
     // spills at 0x576C45 and feeds the map stride multiply at 0x576C63.
-    int ax, ay, bx, by;
+    int ax, ay;
     int drop_x, drop_y;
     int dmg = 0;
     int w;
@@ -4412,7 +4412,6 @@ int __cdecl enemy_move(int veh_id) {
     // moved best_score, i, j's ray role and the ray x/y to the image's slots.
     int ray_y, target_region, ray_x;
     int sea_unit, fights;
-    int ring_best;
     int port_dist;
     int origin_x;
     int origin_y;
@@ -5874,18 +5873,18 @@ L_56f8ad:
         }
         if (triad == TRIAD_SEA) {
             int site_clear = 1;
-            for (scan_count = 0; scan_count < 81; scan_count++) {
-                ax = xrange(tx + RadiusOffsetX[scan_count]);
-                ay = ty + RadiusOffsetY[scan_count];
-                if (on_map(ax, ay)) {
-                    int b = base_at(ax, ay);
+            for (int site_index = 0; site_index < 81; site_index++) {
+                int nx = xrange(tx + RadiusOffsetX[site_index]);
+                int ny = ty + RadiusOffsetY[site_index];
+                if (on_map(nx, ny)) {
+                    int b = base_at(nx, ny);
                     if (b >= 0 && Bases[b].faction_id_current != faction_id
                         && (has_treaty(faction_id, Bases[b].faction_id_current, DTREATY_VENDETTA))
                         && (is_port(b, 0) || i < 21)) {
                         site_clear = 0;
                         break;
                     }
-                    other_id = stack_fix(veh_at(ax, ay));
+                    other_id = stack_fix(veh_at(nx, ny));
                     if (other_id >= 0 && Vehs[other_id].faction_id != faction_id
                         && (has_treaty(faction_id, Vehs[other_id].faction_id, DTREATY_VENDETTA))
                         && stack_check(other_id, 2, 6, -1, -1)) {
@@ -6008,10 +6007,10 @@ L_570002:
                 // keep_count is strength-reduced by VC6: its slot holds 4*k (0..0x144).
                 int site_clear = 1;
                 for (keep_count = 0; keep_count < 81; keep_count++) {
-                    ax = xrange(tx + RadiusOffsetX[keep_count]);
-                    ay = ty + RadiusOffsetY[keep_count];
-                    if (on_map(ax, ay) && is_ocean(ax, ay)) {
-                        base_id = base_at(ax, ay);
+                    int nx = xrange(tx + RadiusOffsetX[keep_count]);
+                    int ny = ty + RadiusOffsetY[keep_count];
+                    if (on_map(nx, ny) && is_ocean(nx, ny)) {
+                        base_id = base_at(nx, ny);
                         // BUG(original)? these two tests read the other faction's
                         // row (PlayersData[owner].diplo_treaties[faction_id]).
                         if (base_id >= 0 && Bases[base_id].faction_id_current != faction_id
@@ -6019,7 +6018,7 @@ L_570002:
                             site_clear = 0;
                             break;
                         }
-                        other_id = stack_fix(veh_at(ax, ay));
+                        other_id = stack_fix(veh_at(nx, ny));
                         if (other_id >= 0 && Vehs[other_id].faction_id != faction_id
                             && (has_treaty(Vehs[other_id].faction_id, faction_id, DTREATY_VENDETTA))) {
                             site_clear = 0;
@@ -7313,7 +7312,7 @@ L_5745e9:
             best_score = 0;
             prev_best = 0;   // previous ring's best score
             for (m = 0; m < 9; m++) {
-                ring_best = 0;        // this ring's best score
+                int ring_best = 0;        // this ring's best score
                 for (i = m ? RadiusRange[m - 1] : 0; i < RadiusRange[m]; i++) {
                     tx = xrange(x + RadiusOffsetX[i]);
                     ty = y + RadiusOffsetY[i];
@@ -7762,10 +7761,9 @@ L_574a7e:
                     }
                     score = 0;
                     {
-                        int q;
-                        for (q = 0; q < 8; q++) {
-                            int xx = xrange(tx + RadiusOffsetX[q + 1]);
-                            int yy = ty + RadiusOffsetY[q + 1];
+                        for (dir_i = 0; dir_i < 8; dir_i++) {
+                            int xx = xrange(tx + RadiusOffsetX[dir_i + 1]);
+                            int yy = ty + RadiusOffsetY[dir_i + 1];
                             if (on_map(xx, yy) && region_at(xx, yy) == target_region) {
                                 if (base_who(xx, yy) > 0) {
                                     score += 4;
@@ -8117,8 +8115,8 @@ L_576a95:
                         ay = ty + RadiusOffsetY[spot];
                         if (!on_map(ax, ay)) continue;
                         if (is_ocean(ax, ay)) continue;
-                        bx = xrange(tx - RadiusOffsetX[spot]);
-                        by = ty - RadiusOffsetY[spot];
+                        int bx = xrange(tx - RadiusOffsetX[spot]);
+                        int by = ty - RadiusOffsetY[spot];
                         if (!on_map(bx, by)) continue;
                         if (is_ocean(bx, by)) continue;
                         int ar = region_at(ax, ay);
