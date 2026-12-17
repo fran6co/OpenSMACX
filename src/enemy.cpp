@@ -1225,7 +1225,7 @@ void __cdecl enemy_strategy(int faction_id) {
                         if (weapon_strat < armor_strat) {
                             PlayersData[faction_id].target_assault_flags |= 1;
                         }
-                        if (PlayersData[faction_id].target_assault_units >= 8
+                        if (PlayersData[faction_id].target_assault_units > 7
                             || (coast_only
                                 && PlayersData[faction_id].target_assault_units
                                     >= PlayersData[faction_id].naval_census_packed * 2 / 0x400000)) {
