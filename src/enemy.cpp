@@ -6042,9 +6042,9 @@ L_570002:
             && region_at(PlayersData[faction_id].sites[tile_owner].x, PlayersData[faction_id].sites[tile_owner].y) == region) {
             matching_sites++;
             if (plan == PLAN_RECONNAISANCE) {
-                if (goody_at(PlayersData[faction_id].sites[tile_owner].x,
+                if (!goody_at(PlayersData[faction_id].sites[tile_owner].x,
                              PlayersData[faction_id].sites[tile_owner].y)) {
-                    useful_sites++;
+                    continue;
                 }
             } else {
                 int threshold = PlayersData[faction_id].region_best_site[region] > 8
@@ -6053,10 +6053,11 @@ L_570002:
                     threshold = 4;
                 }
                 if (site_at(PlayersData[faction_id].sites[tile_owner].x,
-                            PlayersData[faction_id].sites[tile_owner].y, 0) >= threshold) {
-                    useful_sites++;
+                            PlayersData[faction_id].sites[tile_owner].y, 0) < threshold) {
+                    continue;
                 }
             }
+            useful_sites++;
         }
     }
     i = (Vehs[veh_id].order == ORDER_MOVE_TO);
