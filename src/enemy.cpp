@@ -4361,10 +4361,6 @@ int __cdecl enemy_move(int veh_id) {
     // VC6 packs unrelated locals into the same slot. Some original paths
     // read a slot that has not been written during this call.
     int tx, ty, faction_id, y, x, other_id, score, base_id, best_score, i, j;
-    // k's roles outside its early loops are separate light variables: the
-    // image's k slot (-0x44) also hosts loop temporaries that need its founder
-    // lighter than hint (12 references), which one 37-reference k is not
-    // (packrev.py, MATCHING_GUIDE 3.3).
     // Mac stack homes distinguish own_ground (0x2B0) from the ring
     // scan's raw tile value (0x260) and the separate goal and target flags.
     int moved_count, spot, bias, bias_s, bias_r;
@@ -4378,13 +4374,13 @@ int __cdecl enemy_move(int veh_id) {
     // home [ebp-0x60] (0x5753b4 `mov [ebp-0x60],edx` from bias) as its own variable; with
     // the m merge it keeps the 0x5780c5 reload block (jmp 261, blocks 3120 -> 3118).
     int on_tgt;
-    // drop_x (airdrop best x), prev_best (the ring scan's previous best score) and policy
-    // (the scoring policy) are their own variables: the Mac keeps them apart from tile_owner
-    // (0x2ac) and no_moves (0x2f4), at 0x2e8, 0x264 and r15. VC6 packs drop_x and prev_best
-    // into tile_owner's home [ebp-0x60] and policy into no_moves' [ebp-0xb8].
+    // The Mac keeps the airdrop destination x (0x2e8), prev_best (0x264)
+    // and policy (r15) separate from tile_owner (0x2ac) and no_moves (0x2f4).
+    // The Windows image shares [ebp-0x60] between the drop x, prev_best
+    // and tile_owner, and [ebp-0xb8] between policy and no_moves.
     int region, dist, triad, k, keep_count, own_ground, og_b, plan, m, n;
     int resource_index, goal_index;
-    int home_base, tile_owner, prev_best, drop_x, home_dist, faction_bit, hint, npass, dir_i, tile_i, owner, at_sea;
+    int home_base, tile_owner, prev_best, home_dist, faction_bit, hint, npass, dir_i, tile_i, owner, at_sea;
     int best_id, near_dist, best_dir, near_hostile, region_plan, stay, damage;
     int zoc_owner, assault, near_base, remote_own, alt, retreat, proto_id;
     int state_4000, defend, no_moves, policy, zoc_moved, coast_goal, keep_wp;
@@ -4711,14 +4707,14 @@ L_56c30f:
                     && (near_dist || Bases[near_base].faction_id_current == faction_id))) {
                 if (region_at(Bases[base_id].x, Bases[base_id].y) == region) {
                     int destination_x = Bases[base_id].x;
-                    n = Bases[base_id].y;
+                    int destination_y = Bases[base_id].y;
                     int px = x;
                     int py = y;
                     i = 0;
                     m = 1;
                     dist = 0;
                     do {
-                        best_dir = Paths.find(px, py, destination_x, n, 0, -1,
+                        best_dir = Paths.find(px, py, destination_x, destination_y, 0, -1,
                             (has_tech(Rules.tech_build_roads_fungus, faction_id)
                              || has_tech(Terraforming[TERRA_REMOVE_FUNGUS].prerequisite_tech[0], faction_id))
                             ? 0 : 4, -1);
@@ -4733,7 +4729,7 @@ L_56c30f:
                         px = wrap_map_x(px + VehMoveDeltaX[best_dir]);
                         py += VehMoveDeltaY[best_dir];
                         dist++;
-                        if (px == destination_x && py == n) {
+                        if (px == destination_x && py == destination_y) {
                             break;
                         }
                         if (base_who(px, py) < 0
@@ -5475,8 +5471,8 @@ L_56d7fc:
                 } else {
                     Vehs[veh_id].order = 0;
                     if (PlayersData[faction_id].proto_id_active[proto_id] > 1) {
-                        n = -1;           // best drop y
-                        drop_x = -1;  // best drop x
+                        by = -1;
+                        bx = -1;
                         for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
                             owner = Bases[base_id].faction_id_current;
                             if (owner != faction_id
@@ -5531,8 +5527,8 @@ L_56d7fc:
                                                     }
                                                     if (cand > best_score) {
                                                         best_score = cand;
-                                                        drop_x = tx;
-                                                        n = ty;
+                                                        bx = tx;
+                                                        by = ty;
                                                     }
                                                 }
                                             }
@@ -5541,8 +5537,8 @@ L_56d7fc:
                                 }
                             }
                         }
-                        if (on_map(drop_x, n)) {
-                            action_airdrop(veh_id, drop_x, n, 3);
+                        if (on_map(bx, by)) {
+                            action_airdrop(veh_id, bx, by, 3);
                             return 1;
                         }
                     }
@@ -6790,8 +6786,8 @@ L_572922:
             base_id = Vehs[veh_id].home_base_id;
         }
         if (base_id >= 0) {
-            // The goal scan and the can_terraform result below count on k (image home
-            // -0x44, 0x572A67..0x573798); k is dead after the reconnaissance tests.
+            // The goal index and can_terraform result share a slot in the image
+            // (-0x44, 0x572A67..0x573798) after the reconnaissance tests.
             for (goal_index = 0; goal_index < 75; goal_index++) {
                 if (PlayersData[faction_id].goals[goal_index].type >= 0
                     && (PlayersData[faction_id].goals[goal_index].type & 0xF) == 9
