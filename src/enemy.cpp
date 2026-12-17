@@ -5140,13 +5140,13 @@ L_56cf7a:
                 int d = cursor_dist(x, y, tx, ty);
                 int yield = 1;
                 j = 0;
-                for (int rt = 0; rt < 3; rt++) {
-                    int v = resource_yield(rt, faction_id, Vehs[veh_id].home_base_id, tx, ty) * 2;
-                    if (rt == 1)
+                for (k = 0; k < 3; k++) {
+                    int v = resource_yield(k, faction_id, Vehs[veh_id].home_base_id, tx, ty) * 2;
+                    if (k == 1)
                         v++;
                     if (v >= yield) {
                         yield = v;
-                        j = rt;
+                        j = k;
                     }
                 }
                 score = (yield << 9) - d;
@@ -5298,9 +5298,11 @@ L_56d7fc:
                 }
             }
         }
+        int treaties;
         if (own_ground
-            || !(has_treaty(faction_id, Bases[near_base].faction_id_current, 2))
-            || (has_treaty(faction_id, Bases[near_base].faction_id_current, 1))
+            || !((treaties = has_treaty(faction_id, Bases[near_base].faction_id_current,
+                                        DTREATY_PACT | DTREATY_TREATY)) & DTREATY_TREATY)
+            || (treaties & DTREATY_PACT)
             || reputation(Bases[near_base].faction_id_current, faction_id) >= 6) {
             if (!Vehs[veh_id].moves_expended && !zoc_owner
                 && !Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad
