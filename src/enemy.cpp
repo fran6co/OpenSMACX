@@ -338,7 +338,7 @@ void __cdecl enemy_strategy(int faction_id) {
     int attackers = 0;
     // Shared scratch variables. `value` carries the amount roles (defence margin, former
     // distance, force value, target mode, transport count, threat level, good tiles, growth
-    // flag, region score); `k` both prototype loops; `index`, `veh_id`, `i`, `j`, `best_value`
+    // flag, region score); `k` both prototype loops and the bridge row stride; `index`, `veh_id`, `i`, `j`, `best_value`
     // and `movement` each take one or two more short roles below. Evidence: the image needs
     // 16 fewer local records before the bridge search for 0x563265 and 0x563361 (ty must be
     // numbered after MapLongitude). Which variable carries which role is not witnessed.
@@ -1058,7 +1058,7 @@ void __cdecl enemy_strategy(int faction_id) {
                         continue;
                     }
                     // The Mac calls expand out of line once per cell, before the index
-                    // loop (0x80368/0x80374), and the k loop reads the results (r14/r13),
+                    // loop (0x80368/0x80374), and the direction loop reads the results (r14/r13),
                     // so the source holds them. The holders are existing variables, not
                     // fresh locals: a fresh pair opens a locals chunk before
                     // VehMoveDeltaX and numbers MapLongitude above ty, losing the image's
@@ -1081,11 +1081,14 @@ void __cdecl enemy_strategy(int faction_id) {
                             continue;
                         }
                         goal_priority += 2;
-                        for (int k = 0; k < 8; k++) {
+                        // Half-width tile stride for the walk. The image multiplies
+                        // the direction's y delta by this stride at 0x5632AF.
+                        k = MapLongitude;
+                        for (int direction = 0; direction < 8; direction++) {
                             // Both loops call xrange on Mac. The Windows starting tile
                             // uses the flat-first wrap, while the walk keeps xrange.
-                            j = wrap_map_x(i + VehMoveDeltaX[k]);
-                            int ty = value + VehMoveDeltaY[k];
+                            j = wrap_map_x(i + VehMoveDeltaX[direction]);
+                            int ty = value + VehMoveDeltaY[direction];
                             if (!on_map(j, ty) || is_ocean(j, ty)) {
                                 continue;
                             }
@@ -1093,7 +1096,8 @@ void __cdecl enemy_strategy(int faction_id) {
                             for (steps = 1; steps < 100; steps++) {
                                 movement = xrange(j + VehMoveDeltaX[index]);
                                 ny = ty + VehMoveDeltaY[index];
-                                if (!on_map(movement, ny) || is_ocean(movement, ny)) {
+                                if (!on_map(movement, ny)
+                                    || (MapTiles[(movement >> 1) + ny * k].climate & ~0x1F) < ALT_BIT_SHORE_LINE) {
                                     break;
                                 }
                                 j = movement;
