@@ -5064,9 +5064,10 @@ L_56cf7a:
         best_score = 9999;
         best_id = -1;
         for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
-            if (Bases[base_id].faction_id_current == faction_id
-                && region_at(Bases[base_id].x, Bases[base_id].y) == region) {
-                int d = cursor_dist(x, y, Bases[base_id].x, Bases[base_id].y);
+            if (Bases[base_id].faction_id_current != faction_id) continue;
+            ax = Bases[base_id].x;
+            if (region_at(ax, Bases[base_id].y) == region) {
+                int d = cursor_dist(x, y, ax, Bases[base_id].y);
                 if (Bases[base_id].queue_production_id[0] <= -70 && d < best_score) {
                     best_score = d;
                     best_id = base_id;
