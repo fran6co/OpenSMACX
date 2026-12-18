@@ -179,12 +179,8 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int score;  // one image home (rolesplit 2026-11-26; slot membership, r109d): the production score (was l_18) and the recycling-tanks group's need before range(.., 1, 4) (was need)
     int l_c0;
     int l_bc;
+    int mineral_cost;
     int preserve_count;  // Centauri Preserve count (never read; the Mac drops the increment at 0x1F79FC); shares l_bc's [ebp-0xbc] home
-    // preserve_count also holds the unit/facility mineral cost at L2381, L3150 and L3428: a
-    // shared early local. The image adds lost first at 0x4FD6CF, 0x4FEFAB and 0x4FF951
-    // (`lea eax,[lost+cost]`); a cost first mentioned at its own statement is numbered
-    // right after lost and sorts first. l_a0 and same_item_count, also dead there, give
-    // identical code.
     int l_b8;
     uint16_t rflags;
     int l_b4;
@@ -202,10 +198,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     // best_weapon also holds the facility value from L2491 (999, then each arm's value, read at
     // L3167): a shared early local. The image multiplies value first at 0x4FEFC3 (`mov eax,esi`;
     // `imul eax,w`), so the value is numbered before w; a value first mentioned at L2491 is
-    // numbered after w and sorts second. The same early numbering keeps local chunk 0x1200 at 32
-    // symbols, so lost stays above preserve_count at the L3163 and L3440 leas (0x4FEFAB,
-    // 0x4FF951). l_c0, stand_down_threshold, l_44 and the other early locals dead there give
-    // byte-identical code; the partner is a naming choice.
+    // numbered after w and sorts second.
     // Own variable, not an l_68 web: the image's L2344 test reads it from
     // [ebp-0x68] (0x4FD5D9), the home this symbol gets, not the merged l_68's.
     int faction_veh_count;
@@ -2181,7 +2174,8 @@ L_4fc68f:
         w /= 2;
     }
     if (l_28 == 3) {
-        w *= (VehPrototypes[l_14].cost + 1) / 2;
+        mineral_cost = VehPrototypes[l_14].cost;
+        w *= (mineral_cost + 1) / 2;
         if ((l_2c == 2 || PlayersData[l_8].best_armor_value == 1)
             && (l_14 < 64 || (VehPrototypes[l_14].flags & 4))) {
             score = 0;
@@ -2402,8 +2396,8 @@ L_4fcf70:
             && (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
                 || (!out_score && (BaseCurrent->governor & 0x80000000)))
             && l_c != 2) {
-            preserve_count = veh_cost(l_14, BaseIDCurrentSelected, NULL) * cost_factor(l_8, 1, -1);
-            w = (lost + preserve_count) * w / preserve_count;
+            mineral_cost = veh_cost(l_14, BaseIDCurrentSelected, NULL) * cost_factor(l_8, 1, -1);
+            w = (lost + mineral_cost) * w / mineral_cost;
         }
     }
     if (l_6c == 1 && l_c != 7) {
@@ -3174,9 +3168,9 @@ L_4fef0c:
         if (lost > 0
             && (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
                 || ((BaseCurrent->governor & 0x80000000) && !out_score))) {
-            preserve_count = cost_factor(l_8, 1, -1) * Facility[fac_id].cost;
-            if (preserve_count) {
-                w = (lost + preserve_count) * w / preserve_count;
+            mineral_cost = cost_factor(l_8, 1, -1) * Facility[fac_id].cost;
+            if (mineral_cost) {
+                w = (lost + mineral_cost) * w / mineral_cost;
             }
         }
     }
@@ -3450,8 +3444,8 @@ L_4fef0c:
             if (lost > 0
                 && (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
                     || (!out_score && (BaseCurrent->governor & 0x80000000)))) {
-                preserve_count = cost_factor(l_8, 1, -1) * Facility[fac_id].cost;
-                weight = (lost + preserve_count) * weight / preserve_count;  // no zero test here
+                mineral_cost = cost_factor(l_8, 1, -1) * Facility[fac_id].cost;
+                weight = (lost + mineral_cost) * weight / mineral_cost;  // no zero test here
             }
         }
         weight = (PlayersData[l_8].best_mineral_output + 8) * score * weight * 32
