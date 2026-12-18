@@ -328,6 +328,9 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     for (int z_a_176c = 0; z_a_176c < 512; z_a_176c++) {
         a_176c[z_a_176c] = 0;
     }
+    for (int triad_index = 0; triad_index < 3; triad_index++) {
+        a_1dc[triad_index] = 0;
+    }
     for (int plan_triad = 0; plan_triad < 54; plan_triad++) {
         a_594[plan_triad] = 0;
         a_2ec[plan_triad] = 0;
@@ -339,9 +342,6 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     for (int z_a_76c = 0; z_a_76c < 54; z_a_76c++) {
         a_76c[z_a_76c] = 0;
     }
-    a_1dc[2] = 0;
-    a_1dc[0] = 0;
-    a_1dc[1] = 0;
     l_14c = 0;
     l_134 = 0;
     l_11c = 0;
@@ -1122,7 +1122,8 @@ L_4f9e89:
             w /= 2;
         }
         // Mac 0x1F9978: the store, then a reload for `score += air_strength`.
-        score = ((l_2c != 4) + 1) * l_48 + range(air_weight - 2, 0, 99);
+        int air_bonus = range(air_weight - 2, 0, 99);
+        score = ((l_2c != 4) + 1) * l_48 + air_bonus;
         score += air_strength;
         int s = range(8 - l_fc, 4, 8) * w / 8;
         w = range(veh_cost(l_14, BaseIDCurrentSelected, NULL) * cost_factor(l_8, 1, -1) * s
