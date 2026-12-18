@@ -587,8 +587,8 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
                     // divides for this base first. The negated queue id is a local:
                     // `neg eax; mov edi,eax` before the call (0x4F8E65), so the L610
                     // load stays in eax and BaseCurrent in ecx (r105 nm).
-                    int fac = -BaseCurrent->queue_production_id[0];
-                    int cost = Facility[fac].cost
+                    l_14 = -BaseCurrent->queue_production_id[0];
+                    int cost = Facility[l_14].cost
                         * cost_factor(BaseCurrent->faction_id_current, 1, -1);
                     Base *current = BaseCurrent;
                     if ((cost - Bases[base_id].minerals_accumulated)
