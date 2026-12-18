@@ -6677,24 +6677,26 @@ L_571982:
                             if (on_map(tx, ty) && !is_ocean(tx, ty) &&
                                 cursor_dist(tx, ty, Bases[base_id].x, Bases[base_id].y) == 2) {
                                 owner = anything_at(tx, ty);
-                                if (owner < 0 || owner == faction_id) {
-                                    int stack; // edi
-                                    score = 10;
-                                    if (zoc_sea(tx, ty, faction_id)) {
-                                        if (hex_cost(proto_id, faction_id, x, y, tx, ty, 0) >= veh_moves(veh_id) - 1) continue;
+                                if (owner >= 0 && owner != faction_id) continue;
+                                int stack; // edi
+                                score = 10;
+                                if (zoc_sea(tx, ty, faction_id)) {
+                                    if (hex_cost(proto_id, faction_id, x, y, tx, ty, 0) < veh_moves(veh_id) - 1) {
                                         score = 20;
+                                    } else {
+                                        continue;
                                     }
-                                    stack = veh_at(tx, ty);
-                                    if (stack >= 0) {
-                                        int c; // esi
-                                        c = stack_check(stack, 2, 1, -1, -1) + stack_check(stack, 2, 0, -1, -1);
-                                        if (c >= j) continue;
-                                        score -= c;
-                                    }
-                                    if (score > best_score) {
-                                        best_score = score;
-                                        best_id = i;
-                                    }
+                                }
+                                stack = veh_at(tx, ty);
+                                if (stack >= 0) {
+                                    int c; // esi
+                                    c = stack_check(stack, 2, 1, -1, -1) + stack_check(stack, 2, 0, -1, -1);
+                                    if (c >= j) continue;
+                                    score -= c;
+                                }
+                                if (score > best_score) {
+                                    best_score = score;
+                                    best_id = i;
                                 }
                             }
                         }
@@ -8474,8 +8476,9 @@ L_57717f:
         int friendly = other_id >= 0
             && (Vehs[other_id].faction_id == faction_id
                 || (has_treaty(faction_id, Vehs[other_id].faction_id, 1)));
-        if (!i && stack_check(other_id, 1, other_id, -1, -1) == 1)
-            friendly = 0;
+        if (!i)
+            if (stack_check(other_id, 1, other_id, -1, -1) == 1)
+                friendly = 0;
         // BUG(original): Vehs[other_id] is read even when other_id < 0.
         if (at_sea && !triad && policy != 8
             && Vehs[other_id].faction_id == faction_id) {
@@ -8541,9 +8544,10 @@ L_57717f:
                 score += stack_check(other_id, 14, -1, -1, -1) * 2;
             break;
         }
-        if (alt_at(tx, ty) > alt_at(x, y)
-            && (Rules.combat_pct_atk_higher_elev || Rules.combat_pen_pct_atk_lwr_elev))
-            score += 2;
+        if (alt_at(tx, ty) > alt_at(x, y)) {
+            if (Rules.combat_pct_atk_higher_elev || Rules.combat_pen_pct_atk_lwr_elev)
+                score += 2;
+        }
     }
     fights = 0;   // combat flag for this candidate
     if (other_id >= 0) {
@@ -8558,12 +8562,14 @@ L_57717f:
             && VehPrototypes[Vehs[other_id].proto_id].plan == 12
             && get_proto_offense_rating(Vehs[veh_id].proto_id)
             && base_id < 0) {
-            if (!(has_treaty(faction_id, owner, 0x20))
-                && whose_territory(faction_id, tx, ty, 0, 0) != faction_id
-                && !rnd(2, "ENEMYMISC"))
+            if (has_treaty(faction_id, owner, 0x20)
+                || whose_territory(faction_id, tx, ty, 0, 0) == faction_id
+                || rnd(2, "ENEMYMISC")) {
+                fights = 1;
+                score += 8;
+            } else {
                 continue;
-            fights = 1;
-            score += 8;
+            }
         } else if (plan == 11 && owner == faction_id) {
             // own probe team target: no combat score
         } else if (plan == 11 && stack_check(other_id, 2, 11, -1, -1)
