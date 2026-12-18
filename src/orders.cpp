@@ -428,26 +428,7 @@ int __cdecl order_veh(int veh_id, int direction, int mode) {
     // (edx) are placed, so only ebx is left. The image puts src_y/src_x in
     // ecx/edx and direction in esi. reginverse's earliest differing decision is
     // later in serving order: v vs &Vehs[v] at L1707-1714 (margin 4, one more `v`
-    // use in the cost++ block). Also open: `cost` here uses -0x1C in ours and the
-    // shared -0x2C home in the image (0x5987CB).
-    // r72 (imgkeys/inverse): membership is 27 pairs off. The image's -0x2C holds
-    // cost (all three roles), attached, is_built and two temporaries. Its -0x24
-    // holds chance, spotted and a temporary. Ours puts chance with cost. Giving
-    // the artillery count its own variable puts cost at -0x2C (24 of the image's
-    // 27 references, 1590 rows). But that variable then lands with ok/probed at
-    // -0x30 instead of -0x2C (35 pairs off), so it is not the image's form. A
-    // separate retry counter gives 1714 rows, both splits 1961, and block-scoped
-    // declarations are the same. The image's grouping needs spotted walked
-    // before chance (both count 12).
-    // r73: the walk sees the function-scope `spotted` (count 12, last reference
-    // after L1868). Ties go to the earlier finisher, so chance (L857) walks first.
-    // In the model, spotted at 13 alone gives the image's -0x24 group
-    // (chance/spotted/sym13) but scatters attached, is_built and sym19. Adding
-    // cost at 10-12 brings attached and is_built into cost's slot (24 pairs off
-    // against 26), but sym13 and sym2e then swap. On the arty-split trace,
-    // spotted at 13 gives 32 or worse. A greedy single-count search stops at 25.
-    // So the grouping needs several count or interference facts at once, not
-    // one tie.
+    // use in the artillery loop).
     int dest_x;
     int dest_y;
     int src_x;
@@ -464,6 +445,9 @@ int __cdecl order_veh(int veh_id, int direction, int mode) {
     int stealth;
     int triad;
     int territory;
+    // BUG(original): 0x59659E and 0x597298 skip the visibility assignment.
+    // VC6 shares this slot with chance and the scaled vehicle index, so the
+    // battle path reads the offset stored at 0x595140 (0x598D65, 0x59909E).
     int spotted;
     int zoc_y2;
     int zoc_x2;
@@ -1509,15 +1493,11 @@ L_597538:
                                     }
                                 }
                                 // 597cce
-                                if (faction == ConsoleGlobal.faction_id_
+                                spotted = (faction == ConsoleGlobal.faction_id_
                                            || (Vehs[veh_id].faction_id == ConsoleGlobal.faction_id_
                                                && (Vehs[veh_id].flags & 0x440) != 0x440)
                                            || (Vehs[veh_id].visibility & (1 << ConsoleGlobal.faction_id_))
-                                           || (GameDataStateStorage.fields_.game_state_ & 0x80)) {
-                                    spotted = 1;
-                                } else {
-                                    spotted = 0;
-                                }
+                                           || (GameDataStateStorage.fields_.game_state_ & 0x80)) ? 1 : 0;
                                 // 597d18
                                 if (((GameDataStateStorage.fields_.game_state_ & 0x80)
                                         || is_known(dest_x, dest_y, ConsoleGlobal.faction_id_))
@@ -1632,7 +1612,8 @@ L_597538:
                             // 598317
                             if (base_id >= 0 && faction != owner && !faction) {
                                 int fac;
-                                for (cost = 0; cost <= 100; cost++) {
+                                int retries;
+                                for (retries = 0; retries <= 100; retries++) {
                                     fac = rnd(70, "MOVE1");
                                     int ok = 1;
                                     for (int b = 0; b < Players[0].faction_bonus_count; b++) {
@@ -1660,7 +1641,7 @@ L_597538:
                                 *StringTemp = 0;
                                 strcat(StringTemp, "WORMSATTACK");
                                 parse_veh_name(2, veh_id);
-                                if (cost <= 100) {
+                                if (retries <= 100) {
                                     strcat(StringTemp, "1");
                                     set_fac(fac, base_id, 0);
                                     parse_say(1, Facility[fac].name, -1, -1);
@@ -1706,7 +1687,7 @@ L_597538:
                                 // Mac twin (0x16B1C4..0x16B234): the killed base clears
                                 // base_id and one test picks the redraw.
                                 if (base_id >= 0) {
-                                    if (cost > 100) {
+                                    if (retries > 100) {
                                         Bases[base_id].minerals_accumulated = 0;
                                     }
                                     draw_tile(Bases[base_id].x, Bases[base_id].y, 2);
@@ -1735,7 +1716,8 @@ L_597538:
                             } else if (dest_ocean
                                     && get_triad(veh_id) == TRIAD_SEA) {
                                 // 5987c5
-                                cost = 0;
+                                int artillery_count;
+                                artillery_count = 0;
                                 for (int i = 0; i < 25; i++) {
                                     x = wrap_map_x(dest_x + RadiusOffsetX[i]);
                                     y = dest_y + RadiusOffsetY[i];
@@ -1752,15 +1734,15 @@ L_597538:
                                                     && ((Vehs[veh_id].faction_id == Vehs[v].faction_id
                                                          && (Vehs[veh_id].flags & 0x440) != 0x440)
                                                         || (Vehs[veh_id].visibility & (1 << Vehs[v].faction_id)))) {
-                                                cost++;
+                                                artillery_count++;
                                                 territory = Vehs[v].faction_id;
                                                 spot_stack(v, faction);
                                             }
                                         }
                                     }
                                 }
-                                if (cost) {
-                                    Vehs[veh_id].moves_expended += cost * Rules.move_rate_roads;
+                                if (artillery_count) {
+                                    Vehs[veh_id].moves_expended += artillery_count * Rules.move_rate_roads;
                                     if (faction == ConsoleGlobal.faction_id_) {
                                         parse_says(0, get_adjective(territory), -1, -1);
                                         NetMsgPrimary.pop("GIBRALTAR", 5000, 0, 0);
