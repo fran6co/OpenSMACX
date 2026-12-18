@@ -8261,7 +8261,10 @@ L_57717f:
                         && !get_proto_offense_rating(Vehs[veh_id].proto_id))) {
                     Vehs[veh_id].order = ORDER_NONE;
                 }
-                if (!zoc_owner) goto L_578b34;
+                if (!zoc_owner) {
+                    best_dir = -1;
+                    goto L_578b26;
+                }
             }
         } else if (zoc_owner == 1) {
             Vehs[veh_id].order = ORDER_NONE;
