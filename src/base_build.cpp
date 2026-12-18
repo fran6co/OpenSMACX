@@ -159,7 +159,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int l_120;
     int l_11c;
     int l_118;
-    int l_108;
+    int skip_projects;
     int l_104;
     int l_100;
     int l_fc;
@@ -254,10 +254,10 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     // ---- chunk 0: 0x4F81A0-0x4F9C43 ----
     // Negative base ids select the base without the governor's priorities.
     if (base_id < 0) {
-        l_108 = 1;
+        skip_projects = 1;
         base_id = (base_id + 1 >= 0) ? base_id + 1 : -1 - base_id;
     } else {
-        l_108 = 0;
+        skip_projects = 0;
     }
     set_base(base_id);
     base_compute(1);
@@ -3225,7 +3225,7 @@ L_4fef0c:
     }   // end of the facility loop (for fac_id = 1; fac_id < 70; fac_id++), opened in chunk 3
 
     // Secret projects.
-    if (l_108) {
+    if (skip_projects) {
         goto L_4ffea4;
     }
     if ((!l_b0
@@ -3282,7 +3282,7 @@ L_4fef0c:
         // Projects are grouped by eight consecutive project IDs.
         project_count = a_3e4[base_id / 8];
         const PlayerData *owner = &PlayersData[l_8];
-        l_50 = l_d4 * 2 + 8
+        int project_bias = l_d4 * 2 + 8
                - Facility[fac_id].sp_ai_fight * l_7c
                - Facility[fac_id].sp_ai_power * l_60
                - Facility[fac_id].sp_ai_wealth * l_98
@@ -3290,11 +3290,11 @@ L_4fef0c:
                - Facility[fac_id].sp_ai_growth * l_a4
                - (owner->ranking >= 5)
                - BaseCurrent->population_size;
-        score = l_148 / 2 + project_count + (l_50 - GameDataStateStorage.fields_.turn_current_num_ / 40) + nearby_enemy_units;
+        score = l_148 / 2 + project_count + (project_bias - GameDataStateStorage.fields_.turn_current_num_ / 40) + nearby_enemy_units;
         weight = 0x100;
-        l_108 = l_40;
+        int project_penalty = l_40;
         if (l_3c) {
-            l_108 = 2;
+            project_penalty = 2;
         }
         if (base_id == SP_PLANETARY_TRANS_SYS || base_id == SP_HUMAN_GENOME_PROJ) {
             if (l_c == 8) {
@@ -3446,9 +3446,9 @@ L_4fef0c:
         // The original reuses the aerospace count slot for the project score
         // (0x4FFA96, 0x4FFD60) and the population maximum slot for the ID (0x4FFCC2, 0x4FFD08).
         int project_score = score * weight * 32;
-        l_50 = -fac_id;
+        int project_item = -fac_id;
         {
-            int lost = base_lose_minerals(BaseIDCurrentSelected, l_50);
+            int lost = base_lose_minerals(BaseIDCurrentSelected, project_item);
             if (lost > 0
                 && (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
                     || (!out_score && (BaseCurrent->governor & 0x80000000)))) {
@@ -3467,14 +3467,14 @@ L_4fef0c:
         weight = weight * 8
                  / (range(BaseCurrent->surplus[RSC_MINERALS]
                           / (GameDataStateStorage.fields_.turn_current_num_ / 100 + 3), 0, 8) + 8);
-        if (l_108) {
-            weight /= l_108 + 1;
+        if (project_penalty) {
+            weight /= project_penalty + 1;
         }
         if (has_fac_built(FAC_HEADQUARTERS) && !l_84) {
             weight = weight * 3 / 4;
         }
         if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
-            && BaseCurrent->queue_production_id[0] == l_50) {
+            && BaseCurrent->queue_production_id[0] == project_item) {
             project_score /= 4;
             if (BaseCurrent->minerals_accumulated
                 >= cost_factor(l_8, 1, -1) * Facility[fac_id].cost) {
