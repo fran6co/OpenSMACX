@@ -1183,7 +1183,8 @@ L_4f9e89:
         }
         goto L_4fc68f;
     case 1:  // combat
-        w *= (l_c <= 2 || ((l_c == 7 || l_38) && l_cc)) ? 24 : 32;
+        i = (l_c <= 2 || ((l_c == 7 || l_38) && l_cc)) ? 24 : 32;
+        w *= i;
         if (l_88 && !l_5c
             && PlayersData[l_8].region_total_offensive_vehs[l_10] < guard_check(l_8, l_10)) {
             w /= 2;
