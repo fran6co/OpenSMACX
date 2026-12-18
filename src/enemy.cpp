@@ -4380,7 +4380,7 @@ int __cdecl enemy_move(int veh_id) {
     // and tile_owner, and [ebp-0xb8] between policy and no_moves.
     int region, dist, triad, k, keep_count, own_ground, og_b, plan, m, n;
     int resource_index, base_tile;
-    int home_base, tile_owner, prev_best, home_dist, faction_bit, hint, npass, dir_i, owner, at_sea;
+    int home_base, tile_owner, home_dist, faction_bit, hint, npass, dir_i, owner, at_sea;
     int best_id, near_dist, best_dir, near_hostile, region_plan, stay, damage;
     int zoc_owner, assault, near_base, remote_own, alt, retreat, proto_id;
     int state_4000, defend, no_moves, policy, zoc_moved, coast_goal, keep_wp;
@@ -7322,7 +7322,7 @@ L_5745e9:
             && (Vehs[veh_id].order != ORDER_MOVE_TO || Vehs[veh_id].move_to_ai_type != '/')) {
             bias_r = 0;   // best tile's raw value
             best_score = 0;
-            prev_best = 0;   // previous ring's best score
+            int prev_best = 0;   // previous ring's best score
             for (m = 0; m < 9; m++) {
                 int ring_best = 0;        // this ring's best score
                 for (i = m ? RadiusRange[m - 1] : 0; i < RadiusRange[m]; i++) {
