@@ -4364,6 +4364,7 @@ int __cdecl enemy_move(int veh_id) {
     // Mac stack homes distinguish own_ground (0x2B0) from the ring
     // scan's raw tile value (0x260) and the separate goal and target flags.
     int moved_count, retained, spot, bias, bias_s, bias_r;
+    int candidate_dist;
     // The nine-tile scan's ENEMYBIAS draw is its own variable, not bias: the image stores it
     // to [ebp-0x44] (0x5774A6, read at 0x5774AC), while bias's other roles (L6940-7662) all
     // live in [ebp-0x4c]; the Mac keeps it in 0x424(r1), used only at 0x2FFF8/0x3007C.
@@ -5455,13 +5456,13 @@ L_56d7fc:
                     if (has_fac(29, base_id, 0)) continue;
                     if (has_project(35, Bases[base_id].faction_id_current)) continue;
                     if (veh_who(Bases[base_id].x, Bases[base_id].y) >= 0) continue;
-                    int d = cursor_dist(Bases[base_id].x, Bases[base_id].y, x, y);
-                    if (d <= dist) {
+                    candidate_dist = cursor_dist(Bases[base_id].x, Bases[base_id].y, x, y);
+                    if (candidate_dist <= dist) {
                         action_airdrop(veh_id, Bases[base_id].x, Bases[base_id].y, 3);
                         return 1;
                     }
-                    if (d < best_score) {
-                        best_score = d;
+                    if (candidate_dist < best_score) {
+                        best_score = candidate_dist;
                         best_id = base_id;
                     }
                 }
@@ -5478,9 +5479,9 @@ L_56d7fc:
                             return 1;
                         }
                         if (region_at(Bases[j].x, Bases[j].y) == region) {
-                            int d = cursor_dist(Bases[j].x, Bases[j].y, x, y);
-                            if (d < best_score) {
-                                best_score = d;
+                            candidate_dist = cursor_dist(Bases[j].x, Bases[j].y, x, y);
+                            if (candidate_dist < best_score) {
+                                best_score = candidate_dist;
                                 go_to(veh_id, 0x69, Bases[j].x, Bases[j].y);
                             }
                         }
@@ -8283,11 +8284,14 @@ L_57717f:
     // 0x577443: tactical scan of the nine tiles around the unit.
     best_score = -9999;
     best_fights = 0;
+    // The Mac reads the assault mission at 0x288(r1) and stores the
+    // exploration decision at 0x29c(r1). VC6 shares [ebp-0x98] between them.
+    int explore;
     if (zoc_sea(x, y, faction_id) || keep_wp || assault || retreat) {
-        assault = 0;
+        explore = 0;
     } else {
-        assault = 1;
-        if (plan == 12) assault = 0;
+        explore = 1;
+        if (plan == 12) explore = 0;
     }
     scan_bias = rnd(9, "ENEMYBIAS");
     for (dir_i = 0; dir_i < 9; dir_i++) {   // 0x5774ac
@@ -8458,7 +8462,7 @@ L_57717f:
                 continue;
         }
     }
-    if (!assault || !state_4000) {
+    if (!explore || !state_4000) {
         policy = retreat ? 2 : plan;   // the scoring policy, one ?: as the Mac (0x309C0-0x309CC)
         int friendly = other_id >= 0
             && (Vehs[other_id].faction_id == faction_id
@@ -8479,7 +8483,7 @@ L_57717f:
         }
         switch (policy) {
         case 0:
-            if (friendly && !assault)
+            if (friendly && !explore)
                 score += stack_check(other_id, 2, 2, -1, -1) * 4;
             score -= stack_check(other_id, 2, 0, -1, -1) * 2;
             score -= hex_cost(proto_id, faction_id, x, y, tx, ty, 0) / Rules.move_rate_roads;
@@ -8491,7 +8495,7 @@ L_57717f:
         case 2:
             if (zoc_veh(tx, ty, faction_id))
                 score += defense_value(faction_id, tx, ty, veh_id, -1) * 2;
-            if (friendly && !assault) {
+            if (friendly && !explore) {
                 // Two statements: the image adds the *4 term before the second call
                 // (0x577EDC) and subtracts the *2 term after it (neg/lea).
                 score += stack_check(other_id, 2, 0, -1, -1) * 4;
@@ -8506,7 +8510,7 @@ L_57717f:
             score -= stack_check(other_id, 2, 6, -1, -1) * 2;
             break;
         case 7:
-            if (!assault)
+            if (!explore)
                 score += stack_check(other_id, 2, 6, -1, -1) * 4;
             score -= stack_check(other_id, 2, 7, -1, -1) * 8;
             break;
@@ -8666,7 +8670,7 @@ L_57717f:
             score += 99;
     }
     // Exploration bonus along the ray through the candidate tile.
-    if ((assault || state_4000) && i
+    if ((explore || state_4000) && i
         && (triad == 2 || near_hostile == (triad == 1))) {
         if (state_4000) {
             base_find(tx, ty, faction_id);
