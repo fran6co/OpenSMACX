@@ -2346,10 +2346,12 @@ L_4fcf70:
         // Own variable, not a scan web: the image adds the weapon strategy (esi) before
         // armor (edi) at 0x4FD520-0x4FD525; with scan, VC6 orders armor first.
         int weap;
-        if (planet_buster2(l_14)) {
+        int buster = planet_buster2(l_14);
+        if (buster) {
             weap = 50;
         } else {
-            weap = weap_strat(VehPrototypes[l_14].weapon_id, l_8);
+            int weapon_id = VehPrototypes[l_14].weapon_id;
+            weap = weap_strat(weapon_id, l_8);
         }
         if (l_28 && (l_2c == 2 || l_2c == 3 || (l_2c == 1 && (l_c == 2 || l_c == 8)))) {
             armor *= 2;
