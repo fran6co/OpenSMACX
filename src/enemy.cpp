@@ -4738,9 +4738,8 @@ L_56c30f:
                         // the registers here and moved L_56e62d's block after the
                         // airdrop code (+49 rows).
                         ax = px + VehMoveDeltaX[best_dir];
-                        ay = VehMoveDeltaY[best_dir];
                         px = wrap_map_x(ax);
-                        py += ay;
+                        py += VehMoveDeltaY[best_dir];
                         dist++;
                         if (px == destination_x && py == destination_y) {
                             break;
