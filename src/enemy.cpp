@@ -6664,9 +6664,9 @@ L_571982:
                         if (zoc_move(x, y, faction_id) || stack_units <= 1) goto L_5725c9;
                         best_id = -1;
                         best_score = 0;
-                        for (rad = 0; rad < 8; rad++) {
-                            tx = xrange(x + VehMoveDeltaX[rad]);
-                            ty = y + VehMoveDeltaY[rad];
+                        for (j = 0; j < 8; j++) {
+                            tx = xrange(x + VehMoveDeltaX[j]);
+                            ty = y + VehMoveDeltaY[j];
                             if (on_map(tx, ty) && !is_ocean(tx, ty) &&
                                 cursor_dist(tx, ty, Bases[base_id].x, Bases[base_id].y) == 2) {
                                 owner = anything_at(tx, ty);
@@ -6689,7 +6689,7 @@ L_571982:
                                 }
                                 if (score > best_score) {
                                     best_score = score;
-                                    best_id = rad;
+                                    best_id = j;
                                 }
                             }
                         }
