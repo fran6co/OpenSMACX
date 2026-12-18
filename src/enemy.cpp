@@ -7667,7 +7667,7 @@ L_574a7e:
                 if (bad_reg(target_region)) {
                     continue;
                 }
-                m = damage > 2;   // unload flag from here on
+                m = damage > 2;   // Positive selects a landing direction, negative unloads in place.
                 owner = whose_territory(faction_id, tx, ty, NULL, 0);
                 if (owner >= 0 && faction_id != owner) {
                     if (has_treaty(faction_id, owner, 1)) {
@@ -7731,7 +7731,6 @@ L_574a7e:
                 if (!m) {
                     continue;
                 }
-                score = m;  // Positive selects a landing direction, negative unloads in place.
                 if (!(i & (1 << PlayersData[faction_id].region_base_plan[target_region]))
                     && damage <= 2
                     && !(GameDataStateStorage.fields_.game_state_ & 0x100)
@@ -7750,21 +7749,21 @@ L_574a7e:
                             if (owner > 1
                                 && (((has_treaty(faction_id, owner - 1, 0x10)) && j && (i & 3))
                                     || !(has_treaty(faction_id, owner - 1, 8)))) {
-                                if (score) {
-                                    score = -1;   // unload without choosing a landing direction
+                                if (m) {
+                                    m = -1;   // unload without choosing a landing direction
                                 }
                             } else {
-                                score = 0;
+                                m = 0;
                             }
                             break;
                         }
                     }
                 }
-                if (!score) {
+                if (!m) {
                     continue;
                 }
             best_dir = -1;
-            if (veh_moves(veh_id) >= Rules.move_rate_roads && near_dist && score > 0) {
+            if (veh_moves(veh_id) >= Rules.move_rate_roads && near_dist && m > 0) {
                 best_score = -1;
                 for (j = 0; j < 9; j++) {
                     tx = xrange(x + RadiusOffsetX[j]);
