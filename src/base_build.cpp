@@ -202,7 +202,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     // Own variable, not an l_68 web: the image's L2344 test reads it from
     // [ebp-0x68] (0x4FD5D9), the home this symbol gets, not the merged l_68's.
     int faction_veh_count;
-    int l_9c_L870;  // vendetta and human flags, optional base x, then build weight
+    int l_9c_L870;  // human flag, optional base x, then build weight
     int l_98;
     int nearby_enemy_units;
     int l_90;
@@ -387,8 +387,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
             continue;
         }
         base_id = PlayersData[l_8].diplo_treaties[scan];  // param slot reused: treaty flags
-        l_9c_L870 = base_id & DTREATY_VENDETTA;
-        if (l_9c_L870 || ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << scan)) && (base_id & 8) && !(base_id & 1))) {
+        if ((base_id & DTREATY_VENDETTA) || ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << scan)) && (base_id & 8) && !(base_id & 1))) {
             for (j = 0; j < GameDataStateStorage.fields_.base_current_count_; j++) {
                 if (Bases[j].faction_id_current == l_8
                     && (Bases[j].faction_id_current == scan || (Bases[j].visibility & (1 << scan)))) {
@@ -398,7 +397,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
             }
         }
         // The visibility paths rejoin at 0x4F8669. The original reloads the full flag here.
-        if (!(l_9c_L870 & DTREATY_VENDETTA)) {
+        if (!(base_id & DTREATY_VENDETTA)) {
             continue;
         }
         if (l_c == 7) {
