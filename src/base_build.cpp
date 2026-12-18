@@ -596,10 +596,11 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
                     int fac = -BaseCurrent->queue_production_id[0];
                     int cost = Facility[fac].cost
                         * cost_factor(BaseCurrent->faction_id_current, 1, -1);
+                    Base *current = BaseCurrent;
                     if ((cost - Bases[base_id].minerals_accumulated)
                             / Bases[base_id].mineral_surplus_final
-                        < (cost - BaseCurrent->minerals_accumulated)
-                              / BaseCurrent->mineral_surplus_final) {
+                        < (cost - current->minerals_accumulated)
+                              / current->mineral_surplus_final) {
                         l_dc++;
                     }
                 }
