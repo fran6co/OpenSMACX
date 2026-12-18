@@ -5464,20 +5464,20 @@ L_56d7fc:
                 if (best_id >= 0) {
                     best_score = 99999;
                     base_id = best_id;
-                    for (m = 0; m < GameDataStateStorage.fields_.base_current_count_; m++) {
-                        if (Bases[m].faction_id_current != faction_id
-                            || cursor_dist(Bases[m].x, Bases[m].y, Bases[best_id].x, Bases[best_id].y) > dist) continue;
-                        if (stack_check(veh_at(Bases[m].x, Bases[m].y), 6, 16, -1, -1)) continue;
-                        if (cursor_dist(Bases[m].x, Bases[m].y, x, y) <= dist) {
+                    for (i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) {
+                        if (Bases[i].faction_id_current != faction_id
+                            || cursor_dist(Bases[i].x, Bases[i].y, Bases[best_id].x, Bases[best_id].y) > dist) continue;
+                        if (stack_check(veh_at(Bases[i].x, Bases[i].y), 6, 16, -1, -1)) continue;
+                        if (cursor_dist(Bases[i].x, Bases[i].y, x, y) <= dist) {
                             veh_skip(veh_id);
-                            action_airdrop(veh_id, Bases[m].x, Bases[m].y, 3);
+                            action_airdrop(veh_id, Bases[i].x, Bases[i].y, 3);
                             return 1;
                         }
-                        if (region_at(Bases[m].x, Bases[m].y) == region) {
-                            candidate_dist = cursor_dist(Bases[m].x, Bases[m].y, x, y);
+                        if (region_at(Bases[i].x, Bases[i].y) == region) {
+                            candidate_dist = cursor_dist(Bases[i].x, Bases[i].y, x, y);
                             if (candidate_dist < best_score) {
                                 best_score = candidate_dist;
-                                go_to(veh_id, 0x69, Bases[m].x, Bases[m].y);
+                                go_to(veh_id, 0x69, Bases[i].x, Bases[i].y);
                             }
                         }
                     }
@@ -6369,12 +6369,12 @@ L_570c89:
         home_dist > 6 && Vehs[veh_id].order == 24 &&
         Vehs[veh_id].move_to_ai_type != 'X' &&
         !(Vehs[veh_id].state & 0x40000000) && plan != 3) goto L_57137d;
-    m = 25;
-    if (plan == 3 || triad == 1) m = 49;
-    if (plan == 7 && (stack_check(veh_id, 2, 8, -1, -1) || damage > 1)) m = 9;
+    rad = 25;
+    if (plan == 3 || triad == 1) rad = 49;
+    if (plan == 7 && (stack_check(veh_id, 2, 8, -1, -1) || damage > 1)) rad = 9;
     if (GameDataStateStorage.fields_.turn_current_num_ >= (plan == 6 ? 400 : 100) &&
-        Vehs[veh_id].order == 24 && Vehs[veh_id].move_to_ai_type != 'X' && plan != 3) m = 9;
-    for (i = 1; i < m; i++) {
+        Vehs[veh_id].order == 24 && Vehs[veh_id].move_to_ai_type != 'X' && plan != 3) rad = 9;
+    for (i = 1; i < rad; i++) {
         tx = xrange(x + RadiusOffsetX[i]);
         ty = y + RadiusOffsetY[i];
         if (on_map(tx, ty) && goody_at(tx, ty) &&
