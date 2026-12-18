@@ -246,6 +246,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int i, j; int scan;  // region/faction scan index (was an i web)
     uint32_t gov;
     int scan_x, scan_y;
+    int social_morale;
     int w, expanding, weight, bonus;  // w: the unit weight, then the facility weight scale (was l_34)
     // The base flags and the later project tally share [ebp-0x48] in the image.
     uint32_t state_or_project_count;
@@ -1208,7 +1209,8 @@ L_4f9e89:
         if (has_abil(l_14, 0x40000) && !stack_check(l_4c, 6, 0x40000, -1, -1)
             && PlayersData[l_8].planet_ecology >= 4) {
             w = w * 2 / 3;
-            if (PlayersData[l_8].soc_effect_pending.values_[SocialEffect::MORALE] <= 0) {
+            social_morale = PlayersData[l_8].soc_effect_pending.values_[SocialEffect::MORALE];
+            if (social_morale <= 0) {
                 w = w * 2 / 3;
             }
         }
@@ -2521,9 +2523,9 @@ L_4fd8f6:;
         // Image: `12 - ineff` is formed (esi) before the morale divisor is computed.
         best_weapon = 12 - ((PlayersData[l_8].soc_effect_pending.values_[SocialEffect::EFFICIENCY] > -4)
                           ? BaseCurrent->inefficiency[RSC_ENERGY] : 0);
-        int mor = PlayersData[l_8].soc_effect_pending.values_[SocialEffect::MORALE];
+        social_morale = PlayersData[l_8].soc_effect_pending.values_[SocialEffect::MORALE];
         best_weapon -= BaseCurrent->population_size * (l_c <= 2 ? 2 : 1)
-                 / range((mor + (mor > 0 ? 1 : (mor < 0 ? -1 : 0)) + 6) / 2, 1, 999);
+                 / range((social_morale + (social_morale > 0 ? 1 : (social_morale < 0 ? -1 : 0)) + 6) / 2, 1, 999);
         if (!has_project(SP_CLONING_VATS, l_8) && BaseCurrent->surplus[RSC_MINERALS] > 2
             && best_weapon > 4) {
             best_weapon = 4;
@@ -2800,13 +2802,13 @@ L_4fd8f6:;
             best_weapon = best_weapon * 100 / range(Players[l_8].rule_psi + 100, 50, 200);
             l_14 = l_70;
         }
-        int mor = PlayersData[l_8].soc_effect_pending.values_[SocialEffect::MORALE];
-        if (mor < 0) {
-            best_weapon = (mor - 1) / 2 + best_weapon / 2;
+        social_morale = PlayersData[l_8].soc_effect_pending.values_[SocialEffect::MORALE];
+        if (social_morale < 0) {
+            best_weapon = (social_morale - 1) / 2 + best_weapon / 2;
             l_14 = l_70;
         }
         if (l_3c
-            || (l_30 && mor < 0 && l_c != 2 && !(PlayersData[l_8].region_flags[l_10] & 0x4000))) {
+            || (l_30 && social_morale < 0 && l_c != 2 && !(PlayersData[l_8].region_flags[l_10] & 0x4000))) {
             bonus = 1;
             break;
         }
@@ -3086,8 +3088,9 @@ L_4fd8f6:;
             best_weapon = best_weapon * 100 / range(Players[l_8].rule_psi + 100, 50, 200);
             l_14 = l_70;
         }
-        if (PlayersData[l_8].soc_effect_pending.values_[SocialEffect::MORALE] < 0) {
-            best_weapon = (PlayersData[l_8].soc_effect_pending.values_[SocialEffect::MORALE] - 1) / 2
+        social_morale = PlayersData[l_8].soc_effect_pending.values_[SocialEffect::MORALE];
+        if (social_morale < 0) {
+            best_weapon = (social_morale - 1) / 2
                     + best_weapon / 2;
             l_14 = l_70;
             bonus = (l_30 && !(PlayersData[l_8].region_flags[l_10] & 0x4000)) | l_40;
