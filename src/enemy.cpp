@@ -4397,7 +4397,9 @@ int __cdecl enemy_move(int veh_id) {
     // variables for the same reason; keep_count stays for the two ring scans
     // whose reduced index the image keeps there.
     int garrison;
-    int best_site, scan_count;
+    // The ring index, sea flag for probe and colony scans, and useful-site
+    // count share [ebp-0x48] in separate phases of the search.
+    int best_site, scan;
     // The automatic-terraformer flag is its own variable, not j: VC6 packs
     // slots last-fit in descending reference count (MATCHING_GUIDE 3.3), and
     // the image's j slot (-0x30) takes the radius-loop temporary at 0x56D9F9
@@ -4816,7 +4818,7 @@ L_56c30f:
             goto L_577071;
         }
         best_score = 99999;
-        for (scan_count = 2; scan_count <= (Vehs[veh_id].order_auto_type == 6 ? 6 : 3); scan_count++) {
+        for (scan = 2; scan <= (Vehs[veh_id].order_auto_type == 6 ? 6 : 3); scan++) {
             if (Vehs[veh_id].order == ORDER_MOVE_TO) {
                 goto L_578f46;
             }
@@ -4828,12 +4830,12 @@ L_56c30f:
                     && (triad != TRIAD_SEA || base_on_sea(base_id, region))
                     && (triad == TRIAD_SEA
                         || region_at(Bases[base_id].x, Bases[base_id].y) == region)) {
-                    if (scan_count != 2) {
-                        i = RadiusRange[scan_count - 1];
+                    if (scan != 2) {
+                        i = RadiusRange[scan - 1];
                     } else {
                         i = 1;
                     }
-                    for (; i < RadiusRange[scan_count]; i++) {
+                    for (; i < RadiusRange[scan]; i++) {
                         tx = wrap_map_x(Bases[base_id].x + RadiusOffsetX[i]);
                         ty = Bases[base_id].y + RadiusOffsetY[i];
                         if (on_map(tx, ty) && region_at(tx, ty) == region
@@ -5115,7 +5117,8 @@ L_56cf7a:
         tx = xrange(x + RadiusOffsetX[resource_index]);
         ty = y + RadiusOffsetY[resource_index];
         if (on_map(tx, ty) && region_at(tx, ty) == region) {
-            if (triad != 2 && (is_ocean(tx, ty)) != (triad == 1))
+            sea_unit = triad == TRIAD_SEA;
+            if (triad != TRIAD_AIR && is_ocean(tx, ty) != sea_unit)
                 continue;
             if (!can_convoy(tx, ty))
                 continue;
@@ -5348,13 +5351,13 @@ L_56d7fc:
     }
     if (plan == 11) {
         if (!state_4000) {
-            sea_unit = triad == TRIAD_SEA;
-            if (at_sea == sea_unit) {
+            scan = triad == TRIAD_SEA;
+            if (at_sea == scan) {
                 for (dir_i = 0; dir_i < 21; dir_i++) {
                     tx = xrange(x + RadiusOffsetX[dir_i]);
                     ty = y + RadiusOffsetY[dir_i];
                     if (on_map(tx, ty)
-                        && (triad == 2 || (is_ocean(tx, ty)) == sea_unit)
+                        && (triad == 2 || is_ocean(tx, ty) == scan)
                         && region_at(tx, ty) == region
                         && (other_id = stack_fix(veh_at(tx, ty))) >= 0
                         && Vehs[other_id].faction_id != faction_id
@@ -5834,8 +5837,8 @@ L_56f8ad:
     if ((plan != PLAN_COLONIZATION && triad) || near_hostile) {
         goto L_570002;
     }
-    sea_unit = triad == TRIAD_SEA;
-    if (at_sea != sea_unit) {
+    scan = triad == TRIAD_SEA;
+    if (at_sea != scan) {
         goto L_570002;
     }
     if (plan == PLAN_COLONIZATION) {
@@ -5852,7 +5855,7 @@ L_56f8ad:
         if (!on_map(tx, ty)) {
             continue;
         }
-        if ((is_ocean(tx, ty)) != sea_unit) {
+        if (is_ocean(tx, ty) != scan) {
             continue;
         }
         if ((map_loc(tx, ty)->bit & 0x20) && alt_at(tx, ty) >= ALT_OCEAN_SHELF) {
@@ -6049,9 +6052,9 @@ L_570002:
     }
     // All matching sites in the region (0x57037E..0x570AEC, [ebp-0x30]).
     j = 0;
-    // Here scan_count counts useful sites. The Mac keeps this tally in r21 and the later garrison need at 0x294(r1).
+    // Here scan counts useful sites. The Mac keeps this tally in r21 and the later garrison need at 0x294(r1).
     // Win32 reuses [ebp-0x48] for other values between the two scans.
-    scan_count = 0;
+    scan = 0;
     // VC6 turns this loop into a pointer walk with a 25..1 down-counter kept in
     // tile_owner's slot.
     for (tile_owner = 0; tile_owner < 25; tile_owner++) {
@@ -6075,11 +6078,11 @@ L_570002:
                     continue;
                 }
             }
-            scan_count++;
+            scan++;
         }
     }
     i = (Vehs[veh_id].order == ORDER_MOVE_TO);
-    if (j && ((GameDataStateStorage.fields_.turn_current_num_ + faction_id) & (scan_count ? 15 : 3))
+    if (j && ((GameDataStateStorage.fields_.turn_current_num_ + faction_id) & (scan ? 15 : 3))
         && near_dist) {
         goto L_570bdb;
     }
