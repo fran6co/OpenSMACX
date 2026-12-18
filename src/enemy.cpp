@@ -5988,6 +5988,7 @@ L_56f8ad:
     }
 
 L_570002:
+    int neighbor_x, neighbor_y;
     // Sea colony pod: scan the whole map for the best sea site in this region.
     if (plan == PLAN_COLONIZATION && triad == TRIAD_SEA
         && Vehs[veh_id].order != ORDER_MOVE_TO && at_sea) {
@@ -6020,10 +6021,10 @@ L_570002:
                 // keep_count is strength-reduced by VC6: its slot holds 4*k (0..0x144).
                 int site_clear = 1;
                 for (keep_count = 0; keep_count < 81; keep_count++) {
-                    int nx = xrange(tx + RadiusOffsetX[keep_count]);
-                    int ny = ty + RadiusOffsetY[keep_count];
-                    if (on_map(nx, ny) && is_ocean(nx, ny)) {
-                        base_id = base_at(nx, ny);
+                    neighbor_x = xrange(tx + RadiusOffsetX[keep_count]);
+                    neighbor_y = ty + RadiusOffsetY[keep_count];
+                    if (on_map(neighbor_x, neighbor_y) && is_ocean(neighbor_x, neighbor_y)) {
+                        base_id = base_at(neighbor_x, neighbor_y);
                         // BUG(original)? these two tests read the other faction's
                         // row (PlayersData[owner].diplo_treaties[faction_id]).
                         if (base_id >= 0 && Bases[base_id].faction_id_current != faction_id
@@ -6031,7 +6032,7 @@ L_570002:
                             site_clear = 0;
                             break;
                         }
-                        other_id = stack_fix(veh_at(nx, ny));
+                        other_id = stack_fix(veh_at(neighbor_x, neighbor_y));
                         if (other_id >= 0 && Vehs[other_id].faction_id != faction_id
                             && (has_treaty(Vehs[other_id].faction_id, faction_id, DTREATY_VENDETTA))) {
                             site_clear = 0;
@@ -8834,15 +8835,15 @@ L_578f46:
             if (base_who(tx, ty) < 0) {
                 // The image keeps this counter in the dead veh_id parameter slot.
                 for (dir_i = 0; dir_i < 8; dir_i++) {
-                    int nx = xrange(tx + VehMoveDeltaX[dir_i]);
-                    int ny = ty + VehMoveDeltaY[dir_i];
-                    if (!on_map(nx, ny))
+                    neighbor_x = xrange(tx + VehMoveDeltaX[dir_i]);
+                    neighbor_y = ty + VehMoveDeltaY[dir_i];
+                    if (!on_map(neighbor_x, neighbor_y))
                         continue;
-                    if (is_ocean(nx, ny) != is_ocean(tx, ty))
+                    if (is_ocean(neighbor_x, neighbor_y) != is_ocean(tx, ty))
                         continue;
-                    if (cursor_dist(nx, ny, x, y) <= 1)
+                    if (cursor_dist(neighbor_x, neighbor_y, x, y) <= 1)
                         continue;
-                    other_id = stack_fix(veh_at(nx, ny));
+                    other_id = stack_fix(veh_at(neighbor_x, neighbor_y));
                     if (other_id < 0 || Vehs[other_id].faction_id == faction_id
                         || !(has_treaty(faction_id, Vehs[other_id].faction_id, 0x10)))
                         continue;
