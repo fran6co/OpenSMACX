@@ -1871,18 +1871,19 @@ L_4fbd3d:
         }
         // Its own local (Mac stack home 0x2514; L1101/L2002 l_b8 live in registers there): numbered here, it sorts
         // between stand_down_threshold and military_ratio, so the chain subtracts in source order as the image does.
+        const PlayerData *actor = &PlayersData[l_8];
         int energy_ratio;
         if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c) {
             energy_ratio = 0;
         } else {
-            energy_ratio = PlayersData[l_8].energy_reserves / range(PlayersData[target].energy_reserves, 100, 999999);
+            energy_ratio = actor->energy_reserves / range(PlayersData[target].energy_reserves, 100, 999999);
         }
         int military_ratio;
         if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c) {
             military_ratio = 0;
         } else {
             military_ratio = PlayersData[target].mil_strength_1
-                / range(PlayersData[l_8].mil_strength_1, PlayersData[l_8].current_num_bases + 1, 999999);
+                / range(actor->mil_strength_1, actor->current_num_bases + 1, 999999);
         }
         // The target's difficulty is l_bc (image [ebp-0xbc], 5 at 0x4FC290). The Centauri Preserve
         // count (0x4F8484/0x4F918A) shares that home but is its own variable, preserve_count: as
@@ -1892,7 +1893,7 @@ L_4fbd3d:
         } else {
             l_bc = PlayersData[target].diff_level;
         }
-        w = range(PlayersData[l_8].tech_ranking
+        w = range(actor->tech_ranking
                       / ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c) ? 4 : 2)
                       - PlayersData[target].tech_ranking
                       / ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c) ? 4 : 2)
