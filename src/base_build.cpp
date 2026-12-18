@@ -174,14 +174,14 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int l_d4;
     int l_d0;
     int l_cc;
-    int l_c8;
+    int defense_limit;
     int l_c4;
     int score;  // one image home (rolesplit 2026-11-26; slot membership, r109d): the production score (was l_18) and the recycling-tanks group's need before range(.., 1, 4) (was need)
     int l_c0;
     int l_bc;
     int mineral_cost;
     int preserve_count;  // Centauri Preserve count (never read; the Mac drops the increment at 0x1F79FC); shares l_bc's [ebp-0xbc] home
-    int l_b8;
+    int air_strength;
     uint16_t rflags;
     int l_b4;
     int l_b0;
@@ -204,7 +204,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int faction_veh_count;
     int l_9c_L870;  // human flag, optional base x, then build weight
     int l_98;
-    int l_94;
+    int nearby_enemy_units;
     int l_90;
     int l_8c;
     int l_88;
@@ -246,10 +246,12 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int i, j; int scan;  // region/faction scan index (was an i web)
     uint32_t gov;
     int scan_x, scan_y;
+    int pact_partner;
     int social_morale;
     int w, expanding, weight, bonus;  // w: the unit weight, then the facility weight scale (was l_34)
     // The base flags and the later project tally share [ebp-0x48] in the image.
-    uint32_t state_or_project_count;
+    uint32_t base_state;
+    int project_count;
     // ---- chunk 0: 0x4F81A0-0x4F9C43 ----
     // Negative base ids select the base without the governor's priorities.
     if (base_id < 0) {
@@ -373,11 +375,11 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     l_70 = !l_c || l_c == 2;
 
     // Pact partner (a human one preferred).
-    l_94 = -1;
+    pact_partner = -1;
     for (scan = 1; scan < 8; scan++) {
         if (l_8 != scan && (PlayersData[l_8].diplo_treaties[scan] & 1)
-            && ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << scan)) || l_94 < 0)) {
-            l_94 = scan;
+            && ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << scan)) || pact_partner < 0)) {
+            pact_partner = scan;
         }
     }
 
@@ -408,7 +410,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
         if (l_c == 7) {
             l_cc = 1;
         }
-        if ((l_94 >= 0 && (PlayersData[l_94].diplo_treaties[scan] & 0x10))
+        if ((pact_partner >= 0 && (PlayersData[pact_partner].diplo_treaties[scan] & 0x10))
             || ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << scan)) && (GameDataStateStorage.fields_.game_rules_ & 0x40))
             || ((base_id & 0x20) && PlayersData[scan].diff_level >= 3)
             || (base_id & 0x40)
@@ -681,11 +683,11 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
         // The per-base garrison need shares l_f0's home ([ebp-0xf0]) with the
         // selected base's garrison need below (roles.py).
         l_f0 = garrison_check(base_id);
-        int base_defense = defensive_check(base_id);
+        defense_limit = defensive_check(base_id);
         l_5c = stack_check(veh, 11, 0x10000000, 0x10000000, l_8);
         int def;
         int t = stack_check(veh, 2, 2, l_8, -1);
-        def = (t < 0 || base_defense < 0) ? 0 : (t > base_defense ? base_defense : t);
+        def = (t < 0 || defense_limit < 0) ? 0 : (t > defense_limit ? defense_limit : t);
         if (def && l_5c) {
             def++;
         }
@@ -719,7 +721,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
         if (def < l_f0) {
             // The image loads the production item once, before the l_5c test.
             int prod = Bases[base_id].queue_production_id[0];
-            if (l_5c || l_f0 == base_defense) {
+            if (l_5c || l_f0 == defense_limit) {
                 if (prod >= 0 && VehPrototypes[prod].plan == 2 && ++def >= l_f0) {
                     continue;
                 }
@@ -820,7 +822,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     }
 
     // Base radius: enemy units nearby and farmable special tiles.
-    l_94 = 0;
+    nearby_enemy_units = 0;
     l_84 = 0;
     for (i = 0; i < 21; i++) {
         scan_x = wrap_map_x(l_54 + RadiusOffsetX[i]);
@@ -832,7 +834,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
             int v = veh_at(scan_x, scan_y);
             if (v >= 0 && Vehs[v].faction_id != l_8
                 && (PlayersData[l_8].diplo_treaties[Vehs[v].faction_id] & 0x30)) {
-                l_94 += stack_check(v, 1, -1, -1, -1);
+                nearby_enemy_units += stack_check(v, 1, -1, -1, -1);
             }
         }
     }
@@ -840,12 +842,12 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     // Defenders of this base.
     l_4c = stack_fix(veh_at(BaseCurrent->x, BaseCurrent->y));
     l_f0 = garrison_check(BaseIDCurrentSelected);
-    l_c8 = defensive_check(BaseIDCurrentSelected);
+    defense_limit = defensive_check(BaseIDCurrentSelected);
     l_5c = stack_check(l_4c, 11, 0x10000000, 0x10000000, l_8);
     {
         int t = stack_check(l_4c, 2, 2, l_8, -1);
-        if (t >= 0 && l_c8 >= 0) {
-            l_88 = (t > l_c8) ? l_c8 : t;  // one store: the image computes it in a register
+        if (t >= 0 && defense_limit >= 0) {
+            l_88 = (t > defense_limit) ? defense_limit : t;  // one store: the image computes it in a register
         } else {
             l_88 = 0;
         }
@@ -1107,8 +1109,8 @@ L_4f9e89:
         // the image scales l_2c*3 in each operand ([ebp+eax*4-0x3BC],
         // 0x4FA13E); a literal 2 would share a byte offset (shl eax,2).
         l_48 = a_3c4[fac_id + l_2c * 3];
-        l_b8 = a_2ec[fac_id + l_2c * 3];
-        int air_weight = (l_48 + l_b8 != 0) + 1;
+        air_strength = a_2ec[fac_id + l_2c * 3];
+        int air_weight = (l_48 + air_strength != 0) + 1;
         if (l_c != 7 && l_2c != 5 && !l_38) {
             if (PlayersData[l_8].x_target >= 0) air_weight++;
             if (l_c == 2) air_weight++;
@@ -1123,9 +1125,9 @@ L_4f9e89:
             && (PlayersData[l_8].flags & 0x10000000)) {
             w /= 2;
         }
-        // Mac 0x1F9978: the store, then a reload for `score += l_b8`.
+        // Mac 0x1F9978: the store, then a reload for `score += air_strength`.
         score = ((l_2c != 4) + 1) * l_48 + range(air_weight - 2, 0, 99);
-        score += l_b8;
+        score += air_strength;
         int s = range(8 - l_fc, 4, 8) * w / 8;
         w = range(veh_cost(l_14, BaseIDCurrentSelected, NULL) * cost_factor(l_8, 1, -1) * s
                            / (range(BaseCurrent->surplus[RSC_MINERALS], 1, 999) * 15),
@@ -1746,13 +1748,13 @@ L_4fbd3d:
             w <<= 2;
         }
         if (!l_28 && !l_30) {
-            state_or_project_count = BaseCurrent->state;
-            if (!(state_or_project_count & 0x20)
+            base_state = BaseCurrent->state;
+            if (!(base_state & 0x20)
                 && a_4bc[fac_id + l_2c * 3] < PlayersData[l_8].region_total_bases[l_10]) {
                 if (l_c != 2 && (l_98 || l_58 || (!l_c0 && l_c > 2))) {
                     w /= 2;
                 }
-                if (l_c == 7 || (state_or_project_count & 0x2000000)) {
+                if (l_c == 7 || (base_state & 0x2000000)) {
                     if (!l_98 && !l_58 && l_c0) {
                         w /= 2;
                     } else {
@@ -1866,7 +1868,7 @@ L_4fbd3d:
         if (target == l_8) {
             goto L_4fd8f6;
         }
-        // Its own local (Mac stack home 0x2514; L1101/L2002 l_b8 live in registers there): numbered here, it sorts
+        // Its own local (Mac stack home 0x2514; air_strength and triad_speed live in registers there): numbered here, it sorts
         // between stand_down_threshold and military_ratio, so the chain subtracts in source order as the image does.
         const PlayerData *actor = &PlayersData[l_8];
         int energy_ratio;
@@ -2015,9 +2017,9 @@ L_4fc68f:
                 l_44 = arm_val(id, l_8);
             }
             proto_abilities |= VehPrototypes[id].ability_flags;
-            l_b8 = a_1ec[Chassis[VehPrototypes[id].chassis_id].triad];
+            int triad_speed = a_1ec[Chassis[VehPrototypes[id].chassis_id].triad];
             a_1ec[Chassis[VehPrototypes[id].chassis_id].triad]
-                = (l_b8 > speed_proto(id)) ? l_b8 : speed_proto(id);
+                = (triad_speed > speed_proto(id)) ? triad_speed : speed_proto(id);
         }
         int wv = weap_val(l_14, l_8);
         int av = arm_val(l_14, l_8);  // BUG(original): prototype id as armor id
@@ -2153,9 +2155,9 @@ L_4fc68f:
     if (l_2c != 2 && l_2c != 3
         && (l_2c != 0 || (has_abil(l_14, 0x8000) && (BaseCurrent->state & 0x200000)))
         && (l_2c != 1 || l_28 == 3
-            || (l_5c + l_c8 >= l_f0
+            || (l_5c + defense_limit >= l_f0
                 && PlayersData[l_8].region_total_offensive_vehs[l_10] >= guard_check(l_8, l_10)))
-        && (l_2c != 1 || ((!l_c || l_c == 7) && l_5c + l_c8 >= l_f0))) {
+        && (l_2c != 1 || ((!l_c || l_c == 7) && l_5c + defense_limit >= l_f0))) {
         if (l_28 == 3
             && (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
                 || (BaseCurrent->governor & 0x1000))) {
@@ -2166,13 +2168,13 @@ L_4fc68f:
     if (l_2c == 3 && PlayersData[l_8].best_armor_value > 1 && l_28 < 3) {
         w *= 2;
     }
-    if (!l_5c && l_c8 < l_f0 && VehPrototypes[l_14].plan > 1) {
+    if (!l_5c && defense_limit < l_f0 && VehPrototypes[l_14].plan > 1) {
         w *= 2;
     }
-    if (has_abil(l_14, 0x40000) && stack_check(l_4c, 6, 0x40000, -1, -1) < l_c8 / 2 - 1) {
+    if (has_abil(l_14, 0x40000) && stack_check(l_4c, 6, 0x40000, -1, -1) < defense_limit / 2 - 1) {
         w /= 2;
     }
-    if (has_abil(l_14, 0x200) && stack_check(l_4c, 6, 0x200, -1, -1) < l_c8 / 2 - 1) {
+    if (has_abil(l_14, 0x200) && stack_check(l_4c, 6, 0x200, -1, -1) < defense_limit / 2 - 1) {
         w /= 2;
     }
     if (l_28 == 3) {
@@ -3276,7 +3278,7 @@ L_4fef0c:
         l_14 = 0;
         l_84 = a_694[base_id] & l_1c;
         // Projects are grouped by eight consecutive project IDs.
-        state_or_project_count = a_3e4[base_id / 8];
+        project_count = a_3e4[base_id / 8];
         l_50 = l_d4 * 2 + 8
                - Facility[fac_id].sp_ai_fight * l_7c
                - Facility[fac_id].sp_ai_power * l_60
@@ -3285,7 +3287,7 @@ L_4fef0c:
                - Facility[fac_id].sp_ai_growth * l_a4
                - (PlayersData[l_8].ranking >= 5)
                - BaseCurrent->population_size;
-        score = l_148 / 2 + int(state_or_project_count) + (l_50 - GameDataStateStorage.fields_.turn_current_num_ / 40) + l_94;
+        score = l_148 / 2 + project_count + (l_50 - GameDataStateStorage.fields_.turn_current_num_ / 40) + nearby_enemy_units;
         weight = 0x100;
         l_108 = l_40;
         if (l_3c) {
@@ -3423,7 +3425,7 @@ L_4fef0c:
                 }
             }
         }
-        if (!state_or_project_count && !l_d4) {
+        if (!project_count && !l_d4) {
             weight /= 4;
         }
         if (base_id == SP_ASCENT_TO_TRANSCENDENCE && !l_dc
