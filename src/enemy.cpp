@@ -4398,7 +4398,7 @@ int __cdecl enemy_move(int veh_id) {
     // variables for the same reason; keep_count stays for the two ring scans
     // whose reduced index the image keeps there.
     int garrison;
-    // The ring index, sea flag for probe and colony scans, and useful-site
+    // The ring index, colony sea flag, and useful-site
     // count share [ebp-0x48] in separate phases of the search.
     int best_site, scan;
     // The automatic-terraformer flag is its own variable, not j: VC6 packs
@@ -5352,13 +5352,12 @@ L_56d7fc:
     }
     if (plan == 11) {
         if (!state_4000) {
-            scan = triad == TRIAD_SEA;
-            if (at_sea == scan) {
+            if (at_sea == (triad == TRIAD_SEA)) {
                 for (dir_i = 0; dir_i < 21; dir_i++) {
                     tx = xrange(x + RadiusOffsetX[dir_i]);
                     ty = y + RadiusOffsetY[dir_i];
                     if (on_map(tx, ty)
-                        && (triad == 2 || is_ocean(tx, ty) == scan)
+                        && (triad == 2 || is_ocean(tx, ty) == (triad == TRIAD_SEA))
                         && region_at(tx, ty) == region
                         && (other_id = stack_fix(veh_at(tx, ty))) >= 0
                         && Vehs[other_id].faction_id != faction_id
@@ -7808,6 +7807,7 @@ L_574a7e:
     if (no_moves) goto L_577071;
     if (stay) goto L_57717f;
     if (Vehs[veh_id].order == ORDER_MOVE_TO && Vehs[veh_id].move_to_ai_type == 'd') goto L_577071;
+    int coastal_region;
     // 0x575b5d `cmp al, al; je`: the re-test of `order != ORDER_MOVE_TO` below,
     // already known false on that path.
     if (Vehs[veh_id].order != ORDER_MOVE_TO && (i & 0x100) && j < 1) {
@@ -7818,12 +7818,12 @@ L_574a7e:
         }
         for (ty = 1; ty < MapLatitudeBounds - 1; ty++) {
             for (tx = ty & 1; tx < MapLongitudeBounds; tx += 2) {
-                int r = region_at(tx, ty);
-                if (r < 64
-                    && (coast_y[r] < 10 || coast_y[r] > MapLatitudeBounds - 10)
+                coastal_region = region_at(tx, ty);
+                if (coastal_region < 64
+                    && (coast_y[coastal_region] < 10 || coast_y[coastal_region] > MapLatitudeBounds - 10)
                     && is_coast(tx, ty, 0)) {
-                    coast_x[r] = tx;
-                    coast_y[r] = ty;
+                    coast_x[coastal_region] = tx;
+                    coast_y[coastal_region] = ty;
                 }
             }
         }
@@ -7867,8 +7867,8 @@ L_574a7e:
         best_score = 9999;
         for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
             if (Bases[base_id].faction_id_current != faction_id) continue;
-            target_region = region_at(Bases[base_id].x, Bases[base_id].y);
-            if (PlayersData[faction_id].region_base_plan[target_region] != 2) continue;
+            coastal_region = region_at(Bases[base_id].x, Bases[base_id].y);
+            if (PlayersData[faction_id].region_base_plan[coastal_region] != 2) continue;
             if (!home_dist) {
                 if (!port_to_port(home_base, base_id)) continue;
             } else if (!base_on_sea(base_id, region)) {
@@ -7880,7 +7880,7 @@ L_574a7e:
             if (PlayersData[faction_id].base_id_atk_target >= 0
                 && (has_treaty(faction_id, Bases[PlayersData[faction_id].base_id_atk_target].faction_id_current, DTREATY_VENDETTA))
                 && region_at(Bases[PlayersData[faction_id].base_id_atk_target].x, Bases[PlayersData[faction_id].base_id_atk_target].y)
-                    == target_region) {
+                    == coastal_region) {
                 dist = 0;
             }
             if (dist < best_score) {
