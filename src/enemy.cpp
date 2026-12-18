@@ -4817,23 +4817,23 @@ L_56c30f:
         {
             for (int ring = 2; ring <= (Vehs[veh_id].order_auto_type == 6 ? 6 : 3)
                 && Vehs[veh_id].order != ORDER_MOVE_TO; ring++) {
-                for (int base_index = 0;
-                    base_index < GameDataStateStorage.fields_.base_current_count_; base_index++) {
-                    if (Bases[base_index].faction_id_current == faction_id
+                for (base_id = 0;
+                    base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
+                    if (Bases[base_id].faction_id_current == faction_id
                         // Two guarded tests, not a ?: value: the image tests
                         // base_on_sea's result and the region compare each with its
                         // own jump (0x0056C085, 0x0056C0B8), no sete join.
-                        && (triad != TRIAD_SEA || base_on_sea(base_index, region))
+                        && (triad != TRIAD_SEA || base_on_sea(base_id, region))
                         && (triad == TRIAD_SEA
-                            || region_at(Bases[base_index].x, Bases[base_index].y) == region)) {
+                            || region_at(Bases[base_id].x, Bases[base_id].y) == region)) {
                         if (ring == 2) {
                             i = 1;
                         } else {
                             i = RadiusRange[ring - 1];
                         }
                         for (; i < RadiusRange[ring]; i++) {
-                            tx = wrap_map_x(Bases[base_index].x + RadiusOffsetX[i]);
-                            ty = Bases[base_index].y + RadiusOffsetY[i];
+                            tx = wrap_map_x(Bases[base_id].x + RadiusOffsetX[i]);
+                            ty = Bases[base_id].y + RadiusOffsetY[i];
                             if (on_map(tx, ty) && region_at(tx, ty) == region
                                 && (map_loc(tx, ty)->bit & BIT_FUNGUS)
                                 && alt_at(tx, ty) >= ALT_OCEAN_SHELF) {
@@ -5114,8 +5114,8 @@ L_56cf7a:
         tx = xrange(x + RadiusOffsetX[resource_index]);
         ty = y + RadiusOffsetY[resource_index];
         if (on_map(tx, ty) && region_at(tx, ty) == region) {
-            sea_unit = triad == TRIAD_SEA;
-            if (triad != TRIAD_AIR && is_ocean(tx, ty) != sea_unit)
+            int convoy_is_sea_unit = triad == TRIAD_SEA;
+            if (triad != TRIAD_AIR && is_ocean(tx, ty) != convoy_is_sea_unit)
                 continue;
             if (!can_convoy(tx, ty))
                 continue;
