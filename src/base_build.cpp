@@ -820,7 +820,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     nearby_enemy_units = 0;
     l_84 = 0;
     for (i = 0; i < 21; i++) {
-        int tile_x = wrap_map_x(l_54 + RadiusOffsetX[i]);
+        int tile_x = xrange(l_54 + RadiusOffsetX[i]);
         int tile_y = RadiusOffsetY[i] + l_8c;
         if (on_map(tile_x, tile_y)) {
             Map *tile = map_loc(tile_x, tile_y);
