@@ -703,7 +703,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
         } else if (!def) {
             def = stack_check(veh, 2, 3, -1, -1) != 0;
         }
-        l_94 = 0;
+        int assigned_defenders = 0;
         for (j = 0; j < GameDataStateStorage.fields_.vehicle_current_count_; j++) {
             if (Vehs[j].faction_id == l_8
                 && (VehPrototypes[Vehs[j].proto_id].plan == 2 || (Vehs[j].state & 0x10000000))
@@ -712,8 +712,8 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
                 && (Vehs[j].home_base_id == base_id
                     || Vehs[j].home_base_id == BaseIDCurrentSelected)) {
                 if (Vehs[j].home_base_id == BaseIDCurrentSelected) {
-                    l_94++;
-                    if (l_94 > l_c4) {
+                    assigned_defenders++;
+                    if (assigned_defenders > l_c4) {
                         continue;
                     }
                     l_c4++;
