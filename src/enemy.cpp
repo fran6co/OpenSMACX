@@ -8463,6 +8463,7 @@ L_57717f:
                 continue;
         }
     }
+    fights = 0;   // combat flag for this candidate
     if (!explore || !state_4000) {
         policy = retreat ? 2 : plan;   // the scoring policy, one ?: as the Mac (0x309C0-0x309CC)
         int friendly = other_id >= 0
@@ -8541,7 +8542,6 @@ L_57717f:
                 score += 2;
         }
     }
-    fights = 0;   // combat flag for this candidate
     if (other_id >= 0) {
         owner = Vehs[other_id].faction_id;
         if (triad == 2
