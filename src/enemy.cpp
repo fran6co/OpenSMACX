@@ -6057,14 +6057,14 @@ L_570002:
     scan = 0;
     // VC6 turns this loop into a pointer walk with a 25..1 down-counter kept in
     // tile_owner's slot.
-    for (tile_owner = 0; tile_owner < 25; tile_owner++) {
-        if (PlayersData[faction_id].sites[tile_owner].type == plan
-            && PlayersData[faction_id].sites[tile_owner].priority >= 1
-            && region_at(PlayersData[faction_id].sites[tile_owner].x, PlayersData[faction_id].sites[tile_owner].y) == region) {
+    for (k = 0; k < 25; k++) {
+        if (PlayersData[faction_id].sites[k].type == plan
+            && PlayersData[faction_id].sites[k].priority >= 1
+            && region_at(PlayersData[faction_id].sites[k].x, PlayersData[faction_id].sites[k].y) == region) {
             j++;
             if (plan == PLAN_RECONNAISANCE) {
-                if (!goody_at(PlayersData[faction_id].sites[tile_owner].x,
-                             PlayersData[faction_id].sites[tile_owner].y)) {
+                if (!goody_at(PlayersData[faction_id].sites[k].x,
+                             PlayersData[faction_id].sites[k].y)) {
                     continue;
                 }
             } else {
@@ -6073,8 +6073,8 @@ L_570002:
                 if (region_plan != 8 && threshold < 4) {
                     threshold = 4;
                 }
-                if (site_at(PlayersData[faction_id].sites[tile_owner].x,
-                            PlayersData[faction_id].sites[tile_owner].y, 0) < threshold) {
+                if (site_at(PlayersData[faction_id].sites[k].x,
+                            PlayersData[faction_id].sites[k].y, 0) < threshold) {
                     continue;
                 }
             }
@@ -6167,10 +6167,10 @@ L_570002:
                                         && PlayersData[faction_id].current_num_bases >= 2)) {
                                     // best_site: no better site in the surrounding ring.
                                     best_site = 1;
-                                    // tile_owner is strength-reduced by VC6: its slot holds 4*k (0..0x60).
-                                    for (tile_owner = 0; tile_owner < 24; tile_owner++) {
-                                        int nx = xrange(tx + RadiusOffsetX[tile_owner + 1]);
-                                        int ny = ty + RadiusOffsetY[tile_owner + 1];
+                                    // k is strength-reduced by VC6: its slot holds 4*k (0..0x60).
+                                    for (k = 0; k < 24; k++) {
+                                        int nx = xrange(tx + RadiusOffsetX[k + 1]);
+                                        int ny = ty + RadiusOffsetY[k + 1];
                                         if (!on_map(nx, ny)) {
                                             continue;
                                         }
