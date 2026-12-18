@@ -5148,14 +5148,14 @@ L_56cf7a:
             if (site_free) {
                 int d = cursor_dist(x, y, tx, ty);
                 int yield = 1;
-                stack_units = 0;  // Resource index for the automatic order.
+                j = 0;  // Resource index for the automatic order.
                 for (k = 0; k < 3; k++) {
                     int v = resource_yield(k, faction_id, Vehs[veh_id].home_base_id, tx, ty) * 2;
                     if (k == 1)
                         v++;
                     if (v >= yield) {
                         yield = v;
-                        stack_units = k;
+                        j = k;
                     }
                 }
                 score = (yield << 9) - d;
@@ -5164,7 +5164,7 @@ L_56cf7a:
                     go_to(veh_id, 0x76, tx, ty);
                     if (!resource_index) {
                         Vehs[veh_id].order = 3;
-                        Vehs[veh_id].order_auto_type = (uint8_t)stack_units;
+                        Vehs[veh_id].order_auto_type = (uint8_t)j;
                         goto L_578f46;
                     }
                 }
@@ -5505,7 +5505,7 @@ L_56d7fc:
                                     score /= 2;
                                 other_id = stack_fix(veh_at(Bases[base_id].x, Bases[base_id].y));
                                 if (!stack_check(other_id, 2, 4, -1, -1)) {
-                                    stack_units = stack_check(other_id, 16, -1, -1, -1);
+                                    j = stack_check(other_id, 16, -1, -1, -1);
                                     for (k = 1; k < 25; k++) {
                                         tx = xrange(Bases[base_id].x + RadiusOffsetX[k]);
                                         ty = Bases[base_id].y + RadiusOffsetY[k];
@@ -5517,7 +5517,7 @@ L_56d7fc:
                                                 cand = rnd(8, "ENEMYSTUFF") + score;
                                                 if (who == faction_id)
                                                     cand = cand * 3 / 4;
-                                                if (k < 9 && stack_units > 1)
+                                                if (k < 9 && j > 1)
                                                     cand /= 2;
                                                 if (bit_at(tx, ty) & 0x1608050)
                                                     cand *= 2;
@@ -6424,13 +6424,13 @@ L_57138d:
         int avail; // esi
         garrison = garrison_check(near_base);
         def = defensive_check(near_base);
-        j = stack_check(veh_id, 11, 0x10000000, 0x10000000, -1);
-        avail = range(stack_check(veh_id, 2, 2, faction_id, -1), 0, def) + j;
+        stack_units = stack_check(veh_id, 11, 0x10000000, 0x10000000, -1);
+        avail = range(stack_check(veh_id, 2, 2, faction_id, -1), 0, def) + stack_units;
         if (Vehs[veh_id].state & 0x10000000) {
             int need; // eax
             need = garrison - def;
             if (need < 1) need = 1;
-            if (j <= need) plan = 2;
+            if (stack_units <= need) plan = 2;
         }
         if (region_plan == 2 || region_plan == 8) {
             avail += stack_check(veh_id, 2, 1, faction_id, -1);
@@ -6447,7 +6447,7 @@ L_57138d:
         if (plan == 2 || plan == 3 ||
             (plan == 1 && (region_plan == 2 || region_plan == 8))) {
             if (avail < garrison) add_goal(faction_id, 2, 2, x, y, -1);
-            if ((avail > garrison && (plan != 2 || !j || avail > 2)) || assault || retreat) {
+            if ((avail > garrison && (plan != 2 || !stack_units || avail > 2)) || assault || retreat) {
                 if (avail > 1 && (!empath_recon || !zoc_owner)) goto L_571977;
             }
             if (!home_dist && Vehs[veh_id].home_base_id >= 0 &&
@@ -6661,8 +6661,8 @@ L_571982:
                             }
                         }
                         if (m + i >= 8 || moved_count <= i) goto L_5725e2;
-                        stack_units = stack_check(veh_id, 2, 1, -1, -1) + stack_check(veh_id, 2, 0, -1, -1);
-                        if (zoc_move(x, y, faction_id) || stack_units <= 1) goto L_5725c9;
+                        j = stack_check(veh_id, 2, 1, -1, -1) + stack_check(veh_id, 2, 0, -1, -1);
+                        if (zoc_move(x, y, faction_id) || j <= 1) goto L_5725c9;
                         best_id = -1;
                         best_score = 0;
                         for (i = 0; i < 8; i++) {
@@ -6685,7 +6685,7 @@ L_571982:
                                 if (stack >= 0) {
                                     int c; // esi
                                     c = stack_check(stack, 2, 1, -1, -1) + stack_check(stack, 2, 0, -1, -1);
-                                    if (c >= stack_units) continue;
+                                    if (c >= j) continue;
                                     score -= c;
                                 }
                                 if (score > best_score) {
@@ -6705,7 +6705,7 @@ L_571982:
                         Vehs[veh_id].move_to_ai_type = 0x34;
                         goto L_577071;
 L_5725c9:
-                        // zoc_move(...) || stack_units <= 1
+                        // zoc_move(...) || j <= 1
                         stay = 1;
                         Vehs[veh_id].move_to_ai_type = 0x34;
                         goto L_577071;
