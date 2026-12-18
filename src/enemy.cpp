@@ -8137,13 +8137,14 @@ L_576a95:
                         int forward_y = ty + RadiusOffsetY[spot];
                         if (!on_map(forward_x, forward_y)) continue;
                         if (is_ocean(forward_x, forward_y)) continue;
-                        int opposite_x = xrange(tx - RadiusOffsetX[spot]);
-                        int opposite_y = ty - RadiusOffsetY[spot];
-                        if (!on_map(opposite_x, opposite_y)) continue;
-                        if (is_ocean(opposite_x, opposite_y)) continue;
+                        // Opposite shore, with row i and column j.
+                        j = xrange(tx - RadiusOffsetX[spot]);
+                        i = ty - RadiusOffsetY[spot];
+                        if (!on_map(j, i)) continue;
+                        if (is_ocean(j, i)) continue;
                         int ar = region_at(forward_x, forward_y);
                         if (PlayersData[faction_id].region_total_bases[ar] <= 1) continue;
-                        int br = region_at(opposite_x, opposite_y);
+                        int br = region_at(j, i);
                         if (PlayersData[faction_id].region_total_bases[br] > 1) continue;
                         for (owner = 1; owner < 8; owner++) {
                             if (owner != faction_id
@@ -8230,9 +8231,9 @@ L_577071:
         && !(PlayersData[faction_id].region_flags[region] & 6)
         && PlayersData[faction_id].region_base_plan[region] > 2
         && ((y > 0 && y < MapLatitudeBounds - 1) || plan == 12)) {
-        for (dir_i = 0; dir_i < 8; dir_i++) {
-            tx = xrange(x + VehMoveDeltaX[dir_i]);
-            ty = y + VehMoveDeltaY[dir_i];
+        for (int scan_index = 0; scan_index < 8; scan_index++) {
+            tx = xrange(x + VehMoveDeltaX[scan_index]);
+            ty = y + VehMoveDeltaY[scan_index];
             // A continue test, not a guarded block with break: the image closes the
             // loop with `jl top; jmp out` (0x57715D), the rotated latch this gives
             // (the guarded form left an unrotated `jge out; jmp top`).
@@ -8700,9 +8701,9 @@ L_57717f:
             if (triad != 2
                 && (is_ocean(ray_x, ray_y)) != (triad == 1))
                 continue;
-            for (n = 0; n < 8; n++) {
-                int nx = xrange(ray_x + VehMoveDeltaX[n]);
-                int ny = ray_y + VehMoveDeltaY[n];
+            for (int neighbor_index = 0; neighbor_index < 8; neighbor_index++) {
+                int nx = xrange(ray_x + VehMoveDeltaX[neighbor_index]);
+                int ny = ray_y + VehMoveDeltaY[neighbor_index];
                 if (!on_map(nx, ny))
                     continue;
                 if (PlayersData[faction_id].flags & 0x20000000) {
