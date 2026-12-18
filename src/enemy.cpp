@@ -6853,7 +6853,10 @@ L_572922:
             }
         }
     }
-    if (og_b && !home_dist) goto L_578b34;
+    if (og_b && !home_dist) {
+        best_dir = -1;
+        goto L_578b26;
+    }
     // An order 0x18 unit arrives here with base_id from earlier code.
     if (j && !og_b) {
         if (cursor_dist(x, y, Bases[base_id].x, Bases[base_id].y) > 2
@@ -8221,9 +8224,8 @@ L_576d87:;
     }
 L_577071:
     if (no_moves) goto L_579201;
-    if (triad) goto L_57717f;
     // Unbased ocean region: flag an adjacent sea tile as a goal.
-    if (plan != 8
+    if (!triad && plan != 8
         && !PlayersData[faction_id].region_total_bases[region]
         && !(PlayersData[faction_id].region_flags[region] & 6)
         && PlayersData[faction_id].region_base_plan[region] > 2
