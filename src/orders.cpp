@@ -1156,7 +1156,8 @@ L_595be6:
                 }
                 if (PlayersData[faction].soc_effect_base.values_[SocialEffect::PLANET] <= 0)
                     goto L_5971ce;
-                if (PlayersData[faction].proto_id_active[Vehs[target_veh].proto_id] != 0)
+                capture_proto = Vehs[target_veh].proto_id;
+                if (PlayersData[faction].proto_id_active[capture_proto] != 0)
                     goto L_5971ce;
 
 L_595e1b:
