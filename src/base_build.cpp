@@ -820,7 +820,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     nearby_enemy_units = 0;
     l_84 = 0;
     for (i = 0; i < 21; i++) {
-        int tile_x = xrange(l_54 + RadiusOffsetX[i]);
+        int tile_x = wrap_map_x(l_54 + RadiusOffsetX[i]);
         int tile_y = RadiusOffsetY[i] + l_8c;
         if (on_map(tile_x, tile_y)) {
             Map *tile = map_loc(tile_x, tile_y);
@@ -953,7 +953,7 @@ L_4f9e89:
     l_c0 = 0;
     l_44 = 0;
     do {
-        scan_x = wrap_map_x(RadiusOffsetX[l_44] + BaseCurrent->x);
+        scan_x = xrange(RadiusOffsetX[l_44] + BaseCurrent->x);
         scan_y = RadiusOffsetY[l_44] + BaseCurrent->y;
         if (on_map(scan_x, scan_y)) {
             Map *sq = map_loc(scan_x, scan_y);
@@ -1786,7 +1786,7 @@ L_4fbd3d:
         break;
 
     case PLAN_INFO_WARFARE: {
-        int target;
+        int candidate;
         if (a_4bc[triad + l_2c * 3] >= PlayersData[l_8].region_total_bases[l_10]) {
             goto L_4fd8f6;
         }
@@ -1809,7 +1809,7 @@ L_4fbd3d:
         if (a_594[triad + l_2c * 3] > stand_down_threshold) {
             goto L_4fd8f6;
         }
-        target = -1;
+        candidate = -1;
         // The stolen-data sum shares l_44's slot in the image (slot membership).
         stolen_data_total = 0;
         mind_control_total = 0;
@@ -1849,23 +1849,24 @@ L_4fbd3d:
                     }
                 }
             }
-            target = i;
+            candidate = i;
             if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << i)) && !IsMultiplayerNet) {
                 break;
             }
         }
-        if (target < 0) {
+        if (candidate < 0) {
             if (((l_c == 7 && GameDataStateStorage.fields_.diff_level_current_ > 1) || l_3c)
                 && !a_4bc[triad + l_2c * 3]) {
-                target = GameDataStateStorage.fields_.faction_rankings_[7];
+                candidate = GameDataStateStorage.fields_.faction_rankings_[7];
             }
-            if (target < 0) {
+            if (candidate < 0) {
                 goto L_4fd8f6;
             }
         }
-        if (target == l_8) {
+        if (candidate == l_8) {
             goto L_4fd8f6;
         }
+        int target = candidate;
         // Its own local (Mac stack home 0x2514; air_strength and triad_speed live in registers there): numbered here, it sorts
         // between stand_down_threshold and military_ratio, so the chain subtracts in source order as the image does.
         const PlayerData *actor = &PlayersData[l_8];
