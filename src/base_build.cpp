@@ -1891,8 +1891,10 @@ L_4fbd3d:
         } else {
             l_bc = PlayersData[target].diff_level;
         }
-        j = (GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c) ? 4 : 2;
-        w = range(PlayersData[l_8].tech_ranking / j - PlayersData[target].tech_ranking / j
+        w = range(PlayersData[l_8].tech_ranking
+                      / ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c) ? 4 : 2)
+                      - PlayersData[target].tech_ranking
+                      / ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c) ? 4 : 2)
                       + PlayersData[target].soc_effect_pending.values_[SocialEffect::PROBE]
                       - l_bc - military_ratio - energy_ratio - stand_down_threshold
                       + a_4bc[fac_id + l_2c * 3] + bit_count(has_treaty(l_8, target, 7)) + 13,
