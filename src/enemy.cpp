@@ -4380,10 +4380,10 @@ int __cdecl enemy_move(int veh_id) {
     // and tile_owner, and [ebp-0xb8] between policy and no_moves.
     int region, dist, triad, k, keep_count, own_ground, og_b, plan, m, n;
     int resource_index, base_tile;
-    int home_base, tile_owner, home_dist, faction_bit, hint_or_count, dir_i, owner, at_sea;
-    int best_id, near_dist, best_dir, near_hostile, region_plan, stay, damage;
+    int home_base, tile_owner, home_dist, faction_bit, hint_or_count, radius_index, owner, at_sea;
+    int best_id, near_dist, best_dir, hostile_or_ocean, region_plan, stay, damage;
     int zoc_owner, assault, near_base, remote_own, alt, retreat, proto_id;
-    int state_4000, defend, no_moves, policy, zoc_moved, coast_goal, keep_wp;
+    int state_4000, defend, no_moves_or_policy, ray_dir, zoc_moved, coast_goal, keep_wp;
     int coast_y[64];
     int coast_x[64];
     int air_result;
@@ -4416,12 +4416,12 @@ int __cdecl enemy_move(int veh_id) {
     int terraform_order;
     // ---- chunk 0: 0x56b5b0-0x56d265 ----
     best_dir = -1;
-    near_hostile = 0;
+    hostile_or_ocean = 0;
     keep_wp = 0;
     defend = 0;
     stay = 0;
     coast_goal = 0;
-    no_moves = 0;
+    no_moves_or_policy = 0;
     if (veh_id < 0) {
         // Hint mode: the caller passes -(veh_id + 1); the image expands ABS(veh_id + 1).
         veh_id = ABS(veh_id + 1);
@@ -4487,7 +4487,7 @@ int __cdecl enemy_move(int veh_id) {
         return 0;
     }
     if (!veh_moves(veh_id)) {
-        no_moves = 1;
+        no_moves_or_policy = 1;
         goto L_574a7e;
     }
     if (Vehs[veh_id].order >= 4 && Vehs[veh_id].order < 24) {
@@ -4896,7 +4896,7 @@ L_56c9e1:
         && !(has_treaty(faction_id, Bases[near_base].faction_id_current, 7))
         && (triad == TRIAD_SEA) == is_ocean(Bases[near_base].x, Bases[near_base].y)
         && plan <= PLAN_TERRAFORMING) {
-        near_hostile = 1;
+        hostile_or_ocean = 1;
         damage = 0;
         Vehs[veh_id].order = ORDER_NONE;
     }
@@ -5206,7 +5206,7 @@ L_56d7fc:
                 goto L_571384;
             }
         }
-        if (has_project(22, faction_id) && !near_hostile && triad != 2
+        if (has_project(22, faction_id) && !hostile_or_ocean && triad != 2
             && !Vehs[veh_id].moves_expended && (!zoc_moved || damage > 3)
             && !(Vehs[veh_id].state & 8)) {
             Vehs[veh_id].move_to_ai_type = 0x64;
@@ -5231,7 +5231,7 @@ L_56d7fc:
         }
         if (damage >= 3
             && get_proto_offense_rating(Vehs[veh_id].proto_id)
-            && !near_hostile && near_dist && !triad) {
+            && !hostile_or_ocean && near_dist && !triad) {
             for (rad = 0; rad < 9; rad++) {
                 tx = xrange(x + RadiusOffsetX[rad]);
                 ty = y + RadiusOffsetY[rad];
@@ -5255,7 +5255,7 @@ L_56d7fc:
                 }
             }
         }
-        if (damage >= 4 && !near_hostile && near_dist && !Vehs[veh_id].moves_expended
+        if (damage >= 4 && !hostile_or_ocean && near_dist && !Vehs[veh_id].moves_expended
             && !Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range
             && veh_moves(veh_id) == Rules.move_rate_roads && !zoc_moved
             && !(Vehs[veh_id].state & 8)
@@ -5269,7 +5269,7 @@ L_56d7fc:
             }
             goto L_578b34;
         }
-        if (damage >= 3 && !near_hostile && !triad && near_dist
+        if (damage >= 3 && !hostile_or_ocean && !triad && near_dist
             && !veh_cargo(veh_id) && !(Vehs[veh_id].state & 8)) {
             for (i = 0; i < 8; i++) {
                 tx = xrange(x + VehMoveDeltaX[i]);
@@ -5696,7 +5696,7 @@ L_56e62d:
     // Artillery.
     if (!can_arty(Vehs[veh_id].proto_id, 1)
         || (triad != TRIAD_SEA && is_ocean(x, y) && near_dist)
-        || near_hostile) {
+        || hostile_or_ocean) {
         goto L_56f8ad;
     }
     best_score = 0;
@@ -5830,7 +5830,7 @@ L_56e62d:
     // Base site selection (colony pods) / site bookkeeping.
 L_56f8ad:
     del_site(faction_id, 3, x, y, 0);
-    if ((plan != PLAN_COLONIZATION && triad) || near_hostile) {
+    if ((plan != PLAN_COLONIZATION && triad) || hostile_or_ocean) {
         goto L_570002;
     }
     sea_unit = triad == TRIAD_SEA;
@@ -6327,7 +6327,7 @@ L_570c89:
         triad != 2 &&
         ((is_ocean(x, y)) == (triad == 1)) &&
         get_proto_offense_rating(Vehs[veh_id].proto_id) &&
-        !near_hostile &&
+        !hostile_or_ocean &&
         whose_territory(faction_id, x, y, NULL, 0) == Bases[near_base].faction_id_current &&
         ((map_loc(x, y)->bit & 0x81208850) ||
          ((map_loc(x, y)->bit & 4) && !PlayersData[faction_id].region_total_bases[region]))) != 0) {
@@ -6356,7 +6356,7 @@ L_570c89:
         limit = (plan == 2 || plan == 3 || plan == 1) ? 2 : (triad == 0);
         if (stack_check(veh_id, 16, -1, -1, -1) <= limit || zoc_owner) goto L_57137d;
     }
-    if (near_hostile) goto L_57137d;
+    if (hostile_or_ocean) goto L_57137d;
     if ((Vehs[veh_id].order || plan == 7) && plan != 3 &&
         !(Vehs[veh_id].state & 0x40000000)) {
         if (!triad) goto L_57137d;
@@ -6486,9 +6486,9 @@ L_571982:
     if (Vehs[veh_id].order != 24 && (empath_recon || plan == 2)) {
         Vehs[veh_id].order = 0;
         // The hint flag is dead here. Its slot now holds the scaled ring index.
-        for (hint_or_count = 0; hint_or_count < 289; hint_or_count++) {
-            tx = xrange(x + RadiusOffsetX[hint_or_count]);
-            ty = y + RadiusOffsetY[hint_or_count];
+        for (radius_index = 0; radius_index < 289; radius_index++) {
+            tx = xrange(x + RadiusOffsetX[radius_index]);
+            ty = y + RadiusOffsetY[radius_index];
             if (on_map(tx, ty) && region_at(tx, ty) == region &&
                 whose_territory(faction_id, tx, ty, NULL, 0) == faction_id) {
                 dist = vector_dist(x, y, tx, ty);
@@ -6719,9 +6719,9 @@ L_5725e2:
                                     continue;
                                 }
                                 score = defense_value(faction_id, tx, ty, veh_id, -1) * 8;
-                                for (dir_i = 0; dir_i < 8; dir_i++) {
-                                    ax = xrange(tx + VehMoveDeltaX[dir_i]);
-                                    ay = ty + VehMoveDeltaY[dir_i];
+                                for (hint_or_count = 0; hint_or_count < 8; hint_or_count++) {
+                                    ax = xrange(tx + VehMoveDeltaX[hint_or_count]);
+                                    ay = ty + VehMoveDeltaY[hint_or_count];
                                     if (!on_map(ax, ay)) continue;
                                     if (ax == Bases[base_id].x && ay == Bases[base_id].y)
                                         continue;
@@ -6875,9 +6875,9 @@ L_572922:
                     continue;
                 }
             }
-            for (dir_i = 0; dir_i < 21; dir_i++) {
-                tx = xrange(Bases[base_id].x + RadiusOffsetX[dir_i]);
-                ty = Bases[base_id].y + RadiusOffsetY[dir_i];
+            for (hint_or_count = 0; hint_or_count < 21; hint_or_count++) {
+                tx = xrange(Bases[base_id].x + RadiusOffsetX[hint_or_count]);
+                ty = Bases[base_id].y + RadiusOffsetY[hint_or_count];
                 if (on_map(tx, ty) && is_ocean(tx, ty) && alt_at(tx, ty) >= ALT_OCEAN_SHELF) {
                     owner = anything_at(tx, ty);
                     if ((owner < 0 || owner == faction_id
@@ -6921,7 +6921,7 @@ L_572ffa:
         }
     }
     terraform_order = can_terraform(faction_id, x, y, at_goal(faction_id, 9, x, y) || j, home_base);
-    if (!near_hostile
+    if (!hostile_or_ocean
         && (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == 2
             || at_sea == (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == 1))
         && home_dist) {
@@ -7076,7 +7076,7 @@ L_573942:
         }
     }
     // 0x5739aa
-    if (!(Vehs[veh_id].order == ORDER_MOVE_TO || near_hostile)) {
+    if (!(Vehs[veh_id].order == ORDER_MOVE_TO || hostile_or_ocean)) {
         if (j) {
             base_id = Vehs[veh_id].home_base_id;
             origin_x = Bases[base_id].x;
@@ -7257,9 +7257,9 @@ L_5741cf:
                 }
             }
             j = 0;
-            for (dir_i = 0; dir_i < 8; dir_i++) {
+            for (hint_or_count = 0; hint_or_count < 8; hint_or_count++) {
                 dir = (Vehs[veh_id].facing
-                       + ((Vehs[veh_id].state & 0x80000000) ? dir_i - 3 : -(dir_i - 3)) + 8) % 8;
+                       + ((Vehs[veh_id].state & 0x80000000) ? hint_or_count - 3 : -(hint_or_count - 3)) + 8) % 8;
                 tx = xrange(x + VehMoveDeltaX[dir]);
                 ty = y + VehMoveDeltaY[dir];
                 if (!j) {
@@ -7781,9 +7781,9 @@ decide_landing:
                     }
                     score = 0;
                     {
-                        for (dir_i = 0; dir_i < 8; dir_i++) {
-                            int xx = xrange(tx + RadiusOffsetX[dir_i + 1]);
-                            int yy = ty + RadiusOffsetY[dir_i + 1];
+                        for (hint_or_count = 0; hint_or_count < 8; hint_or_count++) {
+                            int xx = xrange(tx + RadiusOffsetX[hint_or_count + 1]);
+                            int yy = ty + RadiusOffsetY[hint_or_count + 1];
                             if (on_map(xx, yy) && region_at(xx, yy) == target_region) {
                                 if (base_who(xx, yy) > 0) {
                                     score += 4;
@@ -7805,13 +7805,13 @@ decide_landing:
                 }
             }
             Vehs[veh_id].move_to_ai_type = 'u';
-            if (no_moves) goto L_577071;  // image 0x575B1C jne to the final return
+            if (no_moves_or_policy) goto L_577071;  // image 0x575B1C jne to the final return
             goto L_578b26;
             } while (++k < 8);
         }
     }
     // ---- chunk 6: 0x575b27-0x577720 ----
-    if (no_moves) goto L_577071;
+    if (no_moves_or_policy) goto L_577071;
     if (stay) goto L_57717f;
     if (Vehs[veh_id].order == ORDER_MOVE_TO && Vehs[veh_id].move_to_ai_type == 'd') goto L_577071;
     // 0x575b5d `cmp al, al; je`: the re-test of `order != ORDER_MOVE_TO` below,
@@ -8015,9 +8015,9 @@ decide_landing:
         }
         if (Vehs[veh_id].order != ORDER_MOVE_TO) {
             // 0x57658b: empty land region within radius 2*12 reachable by sea ('J').
-            for (dir_i = 1; dir_i < 289; dir_i++) {
-                tx = xrange(x + RadiusOffsetX[dir_i] * 2);
-                ty = y + RadiusOffsetY[dir_i] * 2;
+            for (hint_or_count = 1; hint_or_count < 289; hint_or_count++) {
+                tx = xrange(x + RadiusOffsetX[hint_or_count] * 2);
+                ty = y + RadiusOffsetY[hint_or_count] * 2;
                 if (!on_map(tx, ty)) continue;
                 if (is_ocean(tx, ty)) continue;
                 target_region = region_at(tx, ty);
@@ -8196,9 +8196,9 @@ L_576d87:;
                     if (map_loc(tx, ty)->bit & 0x2000) score++;
                 }
             }
-            for (dir_i = 0; dir_i < 8; dir_i++) {
-                ax = xrange(tx + VehMoveDeltaX[dir_i]);
-                ay = ty + VehMoveDeltaY[dir_i];
+            for (hint_or_count = 0; hint_or_count < 8; hint_or_count++) {
+                ax = xrange(tx + VehMoveDeltaX[hint_or_count]);
+                ay = ty + VehMoveDeltaY[hint_or_count];
                 if (!on_map(ax, ay)) continue;
                 if (PlayersData[faction_id].flags & PFLAG_STRAT_SEARCH_OBJECTIVES) {
                     if ((bit_at(ax, ay) & 0x100000) && is_known(ax, ay, faction_id)) continue;
@@ -8226,16 +8226,16 @@ L_576d87:;
         }
     }
 L_577071:
-    if (no_moves) goto L_579201;
+    if (no_moves_or_policy) goto L_579201;
     // Unbased ocean region: flag an adjacent sea tile as a goal.
     if (!triad && plan != 8
         && !PlayersData[faction_id].region_total_bases[region]
         && !(PlayersData[faction_id].region_flags[region] & 6)
         && PlayersData[faction_id].region_base_plan[region] > 2
         && ((y > 0 && y < MapLatitudeBounds - 1) || plan == 12)) {
-        for (dir_i = 0; dir_i < 8; dir_i++) {
-            tx = xrange(x + VehMoveDeltaX[dir_i]);
-            ty = y + VehMoveDeltaY[dir_i];
+        for (hint_or_count = 0; hint_or_count < 8; hint_or_count++) {
+            tx = xrange(x + VehMoveDeltaX[hint_or_count]);
+            ty = y + VehMoveDeltaY[hint_or_count];
             // A continue test, not a guarded block with break: the image closes the
             // loop with `jl top; jmp out` (0x57715D), the rotated latch this gives
             // (the guarded form left an unrotated `jge out; jmp top`).
@@ -8281,7 +8281,7 @@ L_57717f:
             Vehs[veh_id].state &= 0xFCFFBDFF;
         }
     }
-    if (Vehs[veh_id].order == ORDER_MOVE_TO && !near_hostile && !stay) {
+    if (Vehs[veh_id].order == ORDER_MOVE_TO && !hostile_or_ocean && !stay) {
         if (!zoc_veh(x, y, faction_id)) goto L_578f46;
         if (cursor_dist(x, y, Vehs[veh_id].waypoint_x[0], Vehs[veh_id].waypoint_y[0]) == 1) {
             owner = anything_at(Vehs[veh_id].waypoint_x[0], Vehs[veh_id].waypoint_y[0]);
@@ -8299,30 +8299,30 @@ L_57717f:
     // The Mac reads the assault mission at 0x288(r1) and stores the
     // exploration decision at 0x29c(r1). VC6 shares [ebp-0x98] between them.
     int explore;
-    // The Mac tests near_hostile at 0x308(r1) before the scan, then
-    // keeps each candidate tile's is_ocean result in r23 (0x30134).
-    int candidate_at_sea;
+    // The Windows scan reuses the spent hostile flag at [ebp-0x84] for
+    // is_ocean. The Mac uses 0x308(r1) and r23 respectively (0x30134).
+    int neighbor_dir;
     if (zoc_sea(x, y, faction_id) || keep_wp || assault || retreat || plan == 12) {
         explore = 0;
     } else {
         explore = 1;
     }
     scan_bias = rnd(9, "ENEMYBIAS");
-    for (dir_i = 0; dir_i < 9; dir_i++) {   // 0x5774ac
-    i = (dir_i + scan_bias) % 9;
+    for (hint_or_count = 0; hint_or_count < 9; hint_or_count++) {   // 0x5774ac
+    i = (hint_or_count + scan_bias) % 9;
     tx = xrange(x + RadiusOffsetX[i]);
     ty = y + RadiusOffsetY[i];
     if (on_map(tx, ty)) {
     if (!i && !zoc_owner && plan != 2) continue;
-    candidate_at_sea = is_ocean(tx, ty);
+    hostile_or_ocean = is_ocean(tx, ty);
     other_id = stack_fix(veh_at(tx, ty));
     base_id = base_at(tx, ty);
     target_region = region_at(tx, ty);
-    if (triad == 1 && !candidate_at_sea) {
+    if (triad == 1 && !hostile_or_ocean) {
         // `owner` here is whatever 0x57728c/0x5773f9 or the previous
         // iteration last stored.
         if (other_id < 0 || owner == faction_id || !at_sea) continue;
-    } else if (!at_sea && !candidate_at_sea && zoc_moved && !triad && other_id < 0
+    } else if (!at_sea && !hostile_or_ocean && zoc_moved && !triad && other_id < 0
                && !(VehPrototypes[Vehs[veh_id].proto_id].ability_flags & ABL_CLOAKED)
                && VehPrototypes[Vehs[veh_id].proto_id].plan != 11
                && zoc_move(tx, ty, faction_id)) {
@@ -8346,14 +8346,14 @@ L_57717f:
     }
     // falls through to 0x577720 (chunk 7)
     // ---- chunk 7: 0x577720-0x579208 ----
-    // Tail of the nine-tile tactical scan (loop counter dir_i, tile index i,
+    // Tail of the nine-tile tactical scan (loop counter hint_or_count, tile index i,
     // candidate tile tx/ty), its post-scan, the shared order/waypoint tails and
     // the final path-safety check.
     // 0x577720 / 0x577723: one source point. The image's 3-byte instruction at
     // 0x577720 is the register reload of [ebp-0x50] for the paths that lost
     // ebx; the jumps to 0x577723 arrive with it loaded.
     score = rnd(6, "ENEMY3");
-    if (candidate_at_sea && !triad) {
+    if (hostile_or_ocean && !triad) {
         if (!(base_id >= 0 && has_abil(Vehs[veh_id].proto_id, 8))) {
             if (other_id < 0 || Vehs[other_id].faction_id != faction_id
                 || stack_check(other_id, 8, -1, -1, -1) < 1
@@ -8381,11 +8381,11 @@ L_57717f:
             }
         }
     }
-    if (at_sea && !candidate_at_sea && !triad && !home_dist
+    if (at_sea && !hostile_or_ocean && !triad && !home_dist
         && !has_abil(Vehs[veh_id].proto_id, 8)
         && !stack_check(veh_id, 2, 7, -1, -1))
         continue;
-    if (at_sea == candidate_at_sea && (Vehs[veh_id].state & 0x10000)
+    if (at_sea == hostile_or_ocean && (Vehs[veh_id].state & 0x10000)
         && (!zoc_owner
             || (zoc_owner > 1
                 && (has_treaty(faction_id, zoc_owner - 1, 7))))) {
@@ -8464,7 +8464,7 @@ L_57717f:
             continue;
         score += 99;
     }
-    if (!at_sea && !candidate_at_sea && region != target_region
+    if (!at_sea && !hostile_or_ocean && region != target_region
         && PlayersData[faction_id].region_total_bases[region]) {
         if (!get_proto_offense_rating(Vehs[veh_id].proto_id)) {
             if (plan != 8)
@@ -8477,7 +8477,7 @@ L_57717f:
         }
     }
     if (!explore || !state_4000) {
-        policy = retreat ? 2 : plan;   // the scoring policy, one ?: as the Mac (0x309C0-0x309CC)
+        no_moves_or_policy = retreat ? 2 : plan;   // the scoring policy, one ?: as the Mac (0x309C0-0x309CC)
         int friendly = other_id >= 0
             && (Vehs[other_id].faction_id == faction_id
                 || (has_treaty(faction_id, Vehs[other_id].faction_id, 1)));
@@ -8485,18 +8485,18 @@ L_57717f:
             if (stack_check(other_id, 1, other_id, -1, -1) == 1)
                 friendly = 0;
         // BUG(original): Vehs[other_id] is read even when other_id < 0.
-        if (at_sea && !triad && policy != 8
+        if (at_sea && !triad && no_moves_or_policy != 8
             && Vehs[other_id].faction_id == faction_id) {
             if (stack_check(other_id, 2, 8, -1, -1))
                 score += 8;
-            if (policy <= 1 || policy == 11) {
+            if (no_moves_or_policy <= 1 || no_moves_or_policy == 11) {
                 if (PlayersData[faction_id].region_flags[target_region] & 0x20)
                     score += 16;
                 if (PlayersData[faction_id].region_flags[target_region] & 0x40)
                     score += 16;
             }
         }
-        switch (policy) {
+        switch (no_moves_or_policy) {
         case 0:
             if (friendly && !explore)
                 score += stack_check(other_id, 2, 2, -1, -1) * 4;
@@ -8590,7 +8590,7 @@ L_57717f:
                 continue;
         } else if (owner != faction_id
                    && !(has_treaty(faction_id, owner, 1))) {
-            if (at_sea && !candidate_at_sea && triad == 1 && !can_arty(proto_id, 1))
+            if (at_sea && !hostile_or_ocean && triad == 1 && !can_arty(proto_id, 1))
                 continue;
             if (stack_check(other_id, 1, -1, -1, -1) == 1
                 && VehPrototypes[Vehs[other_id].proto_id].plan == 11
@@ -8687,7 +8687,7 @@ L_57717f:
     }
     // Exploration bonus along the ray through the candidate tile.
     if ((explore || state_4000) && i
-        && (triad == 2 || candidate_at_sea == (triad == 1))) {
+        && (triad == 2 || hostile_or_ocean == (triad == 1))) {
         if (state_4000) {
             base_find(tx, ty, faction_id);
             score += BaseFindDist * 2;
@@ -8703,9 +8703,9 @@ L_57717f:
             if (triad != 2
                 && (is_ocean(ray_x, ray_y)) != (triad == 1))
                 continue;
-            for (n = 0; n < 8; n++) {
-                int nx = xrange(ray_x + VehMoveDeltaX[n]);
-                int ny = ray_y + VehMoveDeltaY[n];
+            for (ray_dir = 0; ray_dir < 8; ray_dir++) {
+                int nx = xrange(ray_x + VehMoveDeltaX[ray_dir]);
+                int ny = ray_y + VehMoveDeltaY[ray_dir];
                 if (!on_map(nx, ny))
                     continue;
                 if (PlayersData[faction_id].flags & 0x20000000) {
@@ -8843,9 +8843,9 @@ L_578f46:
             ty = y + VehMoveDeltaY[dir];
             if (base_who(tx, ty) < 0) {
                 // The image keeps this counter in the dead veh_id parameter slot.
-                for (dir_i = 0; dir_i < 8; dir_i++) {
-                    neighbor_x = xrange(tx + VehMoveDeltaX[dir_i]);
-                    neighbor_y = ty + VehMoveDeltaY[dir_i];
+                for (neighbor_dir = 0; neighbor_dir < 8; neighbor_dir++) {
+                    neighbor_x = xrange(tx + VehMoveDeltaX[neighbor_dir]);
+                    neighbor_y = ty + VehMoveDeltaY[neighbor_dir];
                     if (!on_map(neighbor_x, neighbor_y))
                         continue;
                     if (is_ocean(neighbor_x, neighbor_y) != is_ocean(tx, ty))
