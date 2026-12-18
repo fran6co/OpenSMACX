@@ -785,7 +785,7 @@ L_595083:
             }
             if (IsMultiplayerNet)
                 goto done;
-            probed = 0;
+            int zoc_seen = 0;
             {
             for (int dir = 0; dir < 8; dir++) {
                 x = wrap_map_x(dest_x + VehMoveDeltaX[dir]);
@@ -797,11 +797,11 @@ L_595083:
                         && !has_treaty(faction, Vehs[neighbor].faction_id, 1)
                         && !(faction_bit & Vehs[neighbor].visibility)) {
                     spot_loc(x, y, faction);
-                    probed = 1;
+                    zoc_seen = 1;
                 }
             }
             }
-            if (probed)
+            if (zoc_seen)
                 draw_radius(dest_x, dest_y, 1, 2);
             goto done;
         }
@@ -1613,27 +1613,29 @@ L_597538:
                             if (base_id >= 0 && faction != owner && !faction) {
                                 int fac;
                                 int retries;
+                                // This path exits through done. The stealth flag is now reused
+                                // for facility eligibility (0x59834F and 0x598423, [ebp-0x30]).
                                 for (retries = 0; retries <= 100; retries++) {
                                     fac = rnd(70, "MOVE1");
-                                    int ok = 1;
+                                    stealth = 1;
                                     for (int b = 0; b < Players[0].faction_bonus_count; b++) {
                                         if ((Players[0].faction_bonus_id[b] == 2
                                                 || (Players[0].faction_bonus_id[b] == 12
                                                     && has_tech(Facility[Players[0].faction_bonus_val1[b]].preq_tech, 0)))
                                                 && fac == Players[0].faction_bonus_val1[b]) {
-                                            ok = 0;
+                                            stealth = 0;
                                             break;
                                         }
                                     }
                                     if (fac == 26) {
                                         if (is_ocean(dest_x, dest_y)) {
-                                            ok = 0;
+                                            stealth = 0;
                                         }
                                     } else if (fac <= 1 || fac >= 65) {
                                         continue;
                                     }
                                     flag_68 = has_fac(fac, base_id, 0);
-                                    if (flag_68 && ok) {
+                                    if (flag_68 && stealth) {
                                         break;
                                     }
                                 }
