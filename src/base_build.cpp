@@ -3282,13 +3282,14 @@ L_4fef0c:
         l_84 = a_694[base_id] & l_1c;
         // Projects are grouped by eight consecutive project IDs.
         project_count = a_3e4[base_id / 8];
+        const PlayerData *owner = &PlayersData[l_8];
         l_50 = l_d4 * 2 + 8
                - Facility[fac_id].sp_ai_fight * l_7c
                - Facility[fac_id].sp_ai_power * l_60
                - Facility[fac_id].sp_ai_wealth * l_98
                - Facility[fac_id].sp_ai_tech * l_58
                - Facility[fac_id].sp_ai_growth * l_a4
-               - (PlayersData[l_8].ranking >= 5)
+               - (owner->ranking >= 5)
                - BaseCurrent->population_size;
         score = l_148 / 2 + project_count + (l_50 - GameDataStateStorage.fields_.turn_current_num_ / 40) + nearby_enemy_units;
         weight = 0x100;
@@ -3303,14 +3304,14 @@ L_4fef0c:
         }
         if (base_id == SP_HUMAN_GENOME_PROJ) {
             if (Players[l_8].rule_talent
-                || PlayersData[l_8].soc_effect_pending.values_[SocialEffect::TALENT] > 0) {
+                || owner->soc_effect_pending.values_[SocialEffect::TALENT] > 0) {
                 weight *= 2;
             }
         }
         if (base_id == SP_XENOEMPATYH_DOME || base_id == SP_PHOLUS_MUTAGEN
             || base_id == SP_DREAM_TWISTER || base_id == SP_NEURAL_AMPLIFIER) {
             weight = (Players[l_8].rule_morale
-                      + PlayersData[l_8].soc_effect_pending.values_[SocialEffect::MORALE] + 8)
+                      + owner->soc_effect_pending.values_[SocialEffect::MORALE] + 8)
                      * weight / 8;
         }
         if (base_id == SP_HUMAN_GENOME_PROJ || base_id == SP_VIRTUAL_WORLD
