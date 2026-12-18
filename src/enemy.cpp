@@ -7414,6 +7414,7 @@ L_574a7e:
     i = 0;
     m = 0;
     j = 0;
+    int coastal_region;
     if (plan != PLAN_NAVAL_TRANSPORT) {
         goto L_5767ed;
     }
@@ -7569,14 +7570,14 @@ L_574a7e:
                         if (Bases[base_id].faction_id_current != faction_id || !is_port(base_id, 0)) {
                             continue;
                         }
-                        target_region = region_at(Bases[base_id].x, Bases[base_id].y);  // port's sea region
-                        if (PlayersData[faction_id].region_base_plan[target_region] == 2) {
+                        coastal_region = region_at(Bases[base_id].x, Bases[base_id].y);  // port's sea region
+                        if (PlayersData[faction_id].region_base_plan[coastal_region] == 2) {
                             continue;
                         }
                         const int port_distance = cursor_dist(x, y, Bases[base_id].x, Bases[base_id].y);
                         dist = port_distance;
                         if (PlayersData[faction_id].x_target >= 0
-                            && target_region == region_at(PlayersData[faction_id].x_target, PlayersData[faction_id].y_target)) {
+                            && coastal_region == region_at(PlayersData[faction_id].x_target, PlayersData[faction_id].y_target)) {
                             bias_s = 1;
                             // Separate statements, as at 0x56F190 (image 0x57518D jge latch | jmp).
                             if (!(PlayersData[faction_id].flags & 0x800)
@@ -7611,13 +7612,13 @@ L_574a7e:
                         } else if (!base_on_sea(base_id, region)) {
                             continue;
                         }
-                        if (PlayersData[faction_id].region_total_combat_vehs[target_region]
-                                > PlayersData[faction_id].region_total_bases[target_region] * 2 + 1
-                            || (PlayersData[faction_id].region_flags[target_region] & 3)
-                            || (PlayersData[faction_id].region_flags[target_region] & 0x1800)) {
+                        if (PlayersData[faction_id].region_total_combat_vehs[coastal_region]
+                                > PlayersData[faction_id].region_total_bases[coastal_region] * 2 + 1
+                            || (PlayersData[faction_id].region_flags[coastal_region] & 3)
+                            || (PlayersData[faction_id].region_flags[coastal_region] & 0x1800)) {
                             dist = port_distance + 4;
-                            if (PlayersData[faction_id].region_base_plan[target_region] != 7
-                                && !(PlayersData[faction_id].region_flags[target_region] & 0x800)
+                            if (PlayersData[faction_id].region_base_plan[coastal_region] != 7
+                                && !(PlayersData[faction_id].region_flags[coastal_region] & 0x800)
                                 && !(Vehs[veh_id].waypoint_x[0] == Bases[base_id].x
                                      && Vehs[veh_id].waypoint_y[0] == Bases[base_id].y)) {
                                 if ((GameDataStateStorage.fields_.turn_current_num_ + base_id + veh_id) & 7) {
@@ -7628,12 +7629,12 @@ L_574a7e:
                             if (stack_check(veh_at(Bases[base_id].x, Bases[base_id].y), 2, 7, faction_id, -1) > !port_distance) {
                                 dist *= 2;
                             }
-                            dist += PlayersData[faction_id].region_total_bases[target_region] * 2
-                                - PlayersData[faction_id].region_total_combat_vehs[target_region];
+                            dist += PlayersData[faction_id].region_total_bases[coastal_region] * 2
+                                - PlayersData[faction_id].region_total_combat_vehs[coastal_region];
                             if (dist < best_score) {
                                 best_id = base_id;
                                 best_score = dist;
-                                passenger_plan = PlayersData[faction_id].region_base_plan[target_region];
+                                passenger_plan = PlayersData[faction_id].region_base_plan[coastal_region];
                                 on_tgt = bias_s;
                                 go_to(veh_id, 'e', Bases[base_id].x, Bases[base_id].y);
                             }
@@ -7811,7 +7812,6 @@ decide_landing:
     if (no_moves) goto L_577071;
     if (stay) goto L_57717f;
     if (Vehs[veh_id].order == ORDER_MOVE_TO && Vehs[veh_id].move_to_ai_type == 'd') goto L_577071;
-    int coastal_region;
     // 0x575b5d `cmp al, al; je`: the re-test of `order != ORDER_MOVE_TO` below,
     // already known false on that path.
     if (Vehs[veh_id].order != ORDER_MOVE_TO && (i & 0x100) && j < 1) {
@@ -7835,16 +7835,16 @@ decide_landing:
         best_score = 0;
         // [ebp-0x44] and [ebp-0x58] hold this loop's strength-reduced
         // induction pointers (&Continents[r], 4*(r-1)); not modelled.
-        for (target_region = 1; target_region < 64; target_region++) {
-            if (Continents[target_region].tile_count >= 10
-                && !PlayersData[faction_id].region_total_bases[target_region]
-                && on_map(coast_x[target_region], coast_y[target_region])) {
+        for (coastal_region = 1; coastal_region < 64; coastal_region++) {
+            if (Continents[coastal_region].tile_count >= 10
+                && !PlayersData[faction_id].region_total_bases[coastal_region]
+                && on_map(coast_x[coastal_region], coast_y[coastal_region])) {
                 int count = 0;
                 for (owner = 1; owner < 8; owner++) {
-                    if (PlayersData[owner].region_total_bases[target_region]) {
+                    if (PlayersData[owner].region_total_bases[coastal_region]) {
                         count++;
-                        if (PlayersData[owner].region_total_bases[target_region] * 20
-                            > Continents[target_region].tile_count / 4) {
+                        if (PlayersData[owner].region_total_bases[coastal_region] * 20
+                            > Continents[coastal_region].tile_count / 4) {
                             count += 2;
                         }
                         if (has_treaty(faction_id, owner, DTREATY_PACT | DTREATY_TREATY | DTREATY_TRUCE)) {
@@ -7853,11 +7853,11 @@ decide_landing:
                     }
                 }
                 if (count <= 1) {
-                    score = vector_dist(x, y, coast_x[target_region], coast_y[target_region]);
-                    score = Continents[target_region].tile_count * 100 / (score + 1);
+                    score = vector_dist(x, y, coast_x[coastal_region], coast_y[coastal_region]);
+                    score = Continents[coastal_region].tile_count * 100 / (score + 1);
                     if (score >= best_score) {
                         best_score = score;
-                        best_id = target_region;
+                        best_id = coastal_region;
                     }
                 }
             }
@@ -8014,14 +8014,14 @@ decide_landing:
                 ty = y + RadiusOffsetY[dir_i] * 2;
                 if (!on_map(tx, ty)) continue;
                 if (is_ocean(tx, ty)) continue;
-                target_region = region_at(tx, ty);
-                if (bad_reg(target_region)) continue;
-                if (PlayersData[faction_id].region_total_bases[target_region]) continue;
+                coastal_region = region_at(tx, ty);
+                if (bad_reg(coastal_region)) continue;
+                if (PlayersData[faction_id].region_total_bases[coastal_region]) continue;
                 // BUG(original): tests the plan of the unit's own region.
                 if (!(i & (1 << PlayersData[faction_id].region_base_plan[region]))) continue;
                 if (!home_dist) {
-                    if (!port_to_coast(home_base, target_region)) continue;
-                } else if (!sea_coast(target_region, region)) {
+                    if (!port_to_coast(home_base, coastal_region)) continue;
+                } else if (!sea_coast(coastal_region, region)) {
                     continue;
                 }
                 // Laid out out of line at 0x5767d2.
