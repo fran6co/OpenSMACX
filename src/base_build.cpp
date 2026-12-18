@@ -171,7 +171,6 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int l_e4;
     int l_e0;
     int l_dc;
-    int l_d8;
     int l_d4;
     int l_d0;
     int l_cc;
@@ -511,7 +510,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     // The support count spans the base census (0x4F89F9, 0x4F945F, 0x4F9473).
     // Only the per-base assigned_defenders count resets at each base.
     int support_count = 0;
-    l_d8 = 0;
+    int max_population = 0;
     for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
         // param slot reused: base loop index
         int owner = Bases[base_id].faction_id_current;
@@ -546,8 +545,8 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
             }
             continue;
         }
-        if (Bases[base_id].population_size > l_d8) {
-            l_d8 = Bases[base_id].population_size;
+        if (Bases[base_id].population_size > max_population) {
+            max_population = Bases[base_id].population_size;
         }
         if (is_ocean(Bases[base_id].x, Bases[base_id].y)) {
             l_a8++;
@@ -3246,7 +3245,7 @@ L_4fef0c:
                 && BaseCurrent->drone_total >= BaseCurrent->talent_total
                 && BaseCurrent->specialist_total > BaseCurrent->specialist_auto_count
                 && BaseCurrent->population_size < 8)
-            || (BaseCurrent->population_size <= (l_d8 + 1) / 2
+            || (BaseCurrent->population_size <= (max_population + 1) / 2
                 && l_e0 <= (PlayersData[l_8].best_mineral_output + 1) / 2)) {
             goto L_4ffea4;
         }
@@ -3538,14 +3537,14 @@ L_4fef0c:
             if (!l_d4) continue;
             if (is_ocean(BaseCurrent->x, BaseCurrent->y) || a_2ec[30] + a_3c4[30] > 2) continue;
         }
-        l_d8 = fac_id;
+        int project_facility = fac_id;
         if (!has_fac_built(FAC_RECREATION_COMMONS)) {
             if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
                 || (BaseCurrent->governor & 0x10000)) {
                 if (!has_tech(Facility[FAC_RECREATION_COMMONS].preq_tech, l_8)) {
                     continue;
                 }
-                l_d8 = FAC_RECREATION_COMMONS;
+                project_facility = FAC_RECREATION_COMMONS;
             }
         }
         if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c) {
@@ -3566,7 +3565,7 @@ L_4fef0c:
                             && base_claimed(-fac_id, weight, l_64, l_3c, l_40, l_30)) {
                             s = weight + 100000;
                         }
-                        a_130[j] = -l_d8;
+                        a_130[j] = -project_facility;
                         if (weight < a_114[j]) {
                             a_114[j] = s;
                         }
@@ -3584,7 +3583,7 @@ L_4fef0c:
                     }
                     if (s < a_114[j]) {
                         a_114[j] = s;
-                        a_130[j] = l_84 ? 5 : -l_d8;
+                        a_130[j] = l_84 ? 5 : -project_facility;
                         l_9c_L870 = project_score;
                     }
                 }
