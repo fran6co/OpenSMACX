@@ -248,8 +248,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int social_morale;
     int w, expanding, weight, bonus;  // w: the unit weight, then the facility weight scale (was l_34)
     // The base flags and the later project tally share [ebp-0x48] in the image.
-    uint32_t base_state;
-    int project_count;
+    int state_or_project_count;
     // ---- chunk 0: 0x4F81A0-0x4F9C43 ----
     // Negative base ids select the base without the governor's priorities.
     if (base_id < 0) {
@@ -1744,13 +1743,13 @@ L_4fbd3d:
             w <<= 2;
         }
         if (!l_28 && !l_30) {
-            base_state = BaseCurrent->state;
-            if (!(base_state & 0x20)
+            state_or_project_count = BaseCurrent->state;
+            if (!(state_or_project_count & 0x20)
                 && a_4bc[build_index + l_2c * 3] < PlayersData[l_8].region_total_bases[l_10]) {
                 if (l_c != 2 && (l_98 || l_58 || (!l_c0 && l_c > 2))) {
                     w /= 2;
                 }
-                if (l_c == 7 || (base_state & 0x2000000)) {
+                if (l_c == 7 || (state_or_project_count & 0x2000000)) {
                     if (!l_98 && !l_58 && l_c0) {
                         w /= 2;
                     } else {
@@ -3276,7 +3275,7 @@ L_4fef0c:
         l_14 = 0;
         l_84 = a_694[base_id] & l_1c;
         // Projects are grouped by eight consecutive project IDs.
-        project_count = a_3e4[base_id / 8];
+        state_or_project_count = a_3e4[base_id / 8];
         const PlayerData *owner = &PlayersData[l_8];
         int project_bias = l_d4 * 2 + 8
                - Facility[fac_id].sp_ai_fight * l_7c
@@ -3286,7 +3285,7 @@ L_4fef0c:
                - Facility[fac_id].sp_ai_growth * l_a4
                - (owner->ranking >= 5)
                - BaseCurrent->population_size;
-        score = l_148 / 2 + project_count + (project_bias - GameDataStateStorage.fields_.turn_current_num_ / 40) + nearby_enemy_units;
+        score = l_148 / 2 + state_or_project_count + (project_bias - GameDataStateStorage.fields_.turn_current_num_ / 40) + nearby_enemy_units;
         weight = 0x100;
         int project_penalty = l_40;
         if (l_3c) {
@@ -3424,7 +3423,7 @@ L_4fef0c:
                 }
             }
         }
-        if (!project_count && !l_d4) {
+        if (!state_or_project_count && !l_d4) {
             weight /= 4;
         }
         if (base_id == SP_ASCENT_TO_TRANSCENDENCE && !l_dc
