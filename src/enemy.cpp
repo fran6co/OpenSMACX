@@ -7555,8 +7555,7 @@ L_574a7e:
                 }
             }
             {
-                const int capacity = veh_cargo(veh_id);
-                int space = capacity - npass;
+                int space = veh_cargo(veh_id) - npass;
                 if ((Vehs[veh_id].state & VSTATE_UNK_20000000) && !npass) {
                     space = 0;
                 }
@@ -8287,6 +8286,9 @@ L_57717f:
     // The Mac reads the assault mission at 0x288(r1) and stores the
     // exploration decision at 0x29c(r1). VC6 shares [ebp-0x98] between them.
     int explore;
+    // The Mac tests near_hostile at 0x308(r1) before the scan, then
+    // keeps each candidate tile's is_ocean result in r23 (0x30134).
+    int candidate_at_sea;
     if (zoc_sea(x, y, faction_id) || keep_wp || assault || retreat) {
         explore = 0;
     } else {
@@ -8300,15 +8302,15 @@ L_57717f:
     ty = y + RadiusOffsetY[i];
     if (on_map(tx, ty)) {
     if (!i && !zoc_owner && plan != 2) continue;
-    near_hostile = is_ocean(tx, ty);
+    candidate_at_sea = is_ocean(tx, ty);
     other_id = stack_fix(veh_at(tx, ty));
     base_id = base_at(tx, ty);
     target_region = region_at(tx, ty);
-    if (triad == 1 && !near_hostile) {
+    if (triad == 1 && !candidate_at_sea) {
         // `owner` here is whatever 0x57728c/0x5773f9 or the previous
         // iteration last stored.
         if (other_id < 0 || owner == faction_id || !at_sea) continue;
-    } else if (!at_sea && !near_hostile && zoc_moved && !triad && other_id < 0
+    } else if (!at_sea && !candidate_at_sea && zoc_moved && !triad && other_id < 0
                && !(VehPrototypes[Vehs[veh_id].proto_id].ability_flags & ABL_CLOAKED)
                && VehPrototypes[Vehs[veh_id].proto_id].plan != 11
                && zoc_move(tx, ty, faction_id)) {
@@ -8339,7 +8341,7 @@ L_57717f:
     // 0x577720 is the register reload of [ebp-0x50] for the paths that lost
     // ebx; the jumps to 0x577723 arrive with it loaded.
     score = rnd(6, "ENEMY3");
-    if (near_hostile && !triad) {
+    if (candidate_at_sea && !triad) {
         if (!(base_id >= 0 && has_abil(Vehs[veh_id].proto_id, 8))) {
             if (other_id < 0 || Vehs[other_id].faction_id != faction_id
                 || stack_check(other_id, 8, -1, -1, -1) < 1
@@ -8367,11 +8369,11 @@ L_57717f:
             }
         }
     }
-    if (at_sea && !near_hostile && !triad && !home_dist
+    if (at_sea && !candidate_at_sea && !triad && !home_dist
         && !has_abil(Vehs[veh_id].proto_id, 8)
         && !stack_check(veh_id, 2, 7, -1, -1))
         continue;
-    if (at_sea == near_hostile && (Vehs[veh_id].state & 0x10000)
+    if (at_sea == candidate_at_sea && (Vehs[veh_id].state & 0x10000)
         && (!zoc_owner
             || (zoc_owner > 1
                 && (has_treaty(faction_id, zoc_owner - 1, 7))))) {
@@ -8450,7 +8452,7 @@ L_57717f:
             continue;
         score += 99;
     }
-    if (!at_sea && !near_hostile && region != target_region
+    if (!at_sea && !candidate_at_sea && region != target_region
         && PlayersData[faction_id].region_total_bases[region]) {
         if (!get_proto_offense_rating(Vehs[veh_id].proto_id)) {
             if (plan != 8)
@@ -8574,7 +8576,7 @@ L_57717f:
                 continue;
         } else if (owner != faction_id
                    && !(has_treaty(faction_id, owner, 1))) {
-            if (at_sea && !near_hostile && triad == 1 && !can_arty(proto_id, 1))
+            if (at_sea && !candidate_at_sea && triad == 1 && !can_arty(proto_id, 1))
                 continue;
             if (stack_check(other_id, 1, -1, -1, -1) == 1
                 && VehPrototypes[Vehs[other_id].proto_id].plan == 11
@@ -8671,7 +8673,7 @@ L_57717f:
     }
     // Exploration bonus along the ray through the candidate tile.
     if ((explore || state_4000) && i
-        && (triad == 2 || near_hostile == (triad == 1))) {
+        && (triad == 2 || candidate_at_sea == (triad == 1))) {
         if (state_4000) {
             base_find(tx, ty, faction_id);
             score += BaseFindDist * 2;
