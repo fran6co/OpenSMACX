@@ -820,14 +820,14 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     nearby_enemy_units = 0;
     l_84 = 0;
     for (i = 0; i < 21; i++) {
-        scan_x = wrap_map_x(l_54 + RadiusOffsetX[i]);
-        scan_y = RadiusOffsetY[i] + l_8c;
-        if (on_map(scan_x, scan_y)) {
-            Map *tile = map_loc(scan_x, scan_y);
+        int tile_x = wrap_map_x(l_54 + RadiusOffsetX[i]);
+        int tile_y = RadiusOffsetY[i] + l_8c;
+        if (on_map(tile_x, tile_y)) {
+            Map *tile = map_loc(tile_x, tile_y);
             if (tile->bit & 0x200000) {
                 l_84 += ((1 << i) & BaseCurrent->resource_sqr_radius) ? 2 : 1;
             }
-            int v = veh_at(scan_x, scan_y);
+            int v = veh_at(tile_x, tile_y);
             if (v >= 0 && Vehs[v].faction_id != l_8
                 && (PlayersData[l_8].diplo_treaties[Vehs[v].faction_id] & 0x30)) {
                 nearby_enemy_units += stack_check(v, 1, -1, -1, -1);
