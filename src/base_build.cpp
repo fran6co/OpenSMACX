@@ -2342,12 +2342,10 @@ L_4fcf70:
         // Own variable, not a scan web: the image adds the weapon strategy (esi) before
         // armor (edi) at 0x4FD520-0x4FD525; with scan, VC6 orders armor first.
         int weap;
-        int buster = planet_buster2(l_14);
-        if (buster) {
+        if (planet_buster2(l_14)) {
             weap = 50;
         } else {
-            int weapon_id = VehPrototypes[l_14].weapon_id;
-            weap = weap_strat(weapon_id, l_8);
+            weap = weap_strat(VehPrototypes[l_14].weapon_id, l_8);
         }
         if (l_28 && (l_2c == 2 || l_2c == 3 || (l_2c == 1 && (l_c == 2 || l_c == 8)))) {
             armor *= 2;
@@ -2418,6 +2416,7 @@ L_4fcf70:
         int s = score;
         if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c) {
             // Governor permission the unit's plan needs (jump table 0x500018).
+            // The Mac build has separate 0x800000 cases at 0x1FD3C0 and 0x1FD3DC.
             int mask = 0;
             switch (VehPrototypes[l_14].plan) {
             case 0:
@@ -2442,13 +2441,15 @@ L_4fcf70:
             case 6:
                 mask = 0x400;
                 break;
+            case 7:
+                mask = 0x800000;
+                break;
             case 8:
                 mask = 0x20000;
                 break;
             case 9:
                 mask = 0x8000;
                 break;
-            case 7:
             case 10:
                 mask = 0x800000;
                 break;
