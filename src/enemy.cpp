@@ -7659,7 +7659,7 @@ L_574a7e:
                 tx = xrange(x + VehMoveDeltaX[k]);
                 ty = y + VehMoveDeltaY[k];
                 if (!on_map(tx, ty)) {
-                    goto reject_landing;
+                    continue;
                 }
                 if (is_ocean(tx, ty)) {
                     continue;
