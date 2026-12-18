@@ -828,7 +828,8 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
         scan_x = wrap_map_x(l_54 + RadiusOffsetX[i]);
         scan_y = RadiusOffsetY[i] + l_8c;
         if (on_map(scan_x, scan_y)) {
-            if (map_loc(scan_x, scan_y)->bit & 0x200000) {
+            Map *tile = map_loc(scan_x, scan_y);
+            if (tile->bit & 0x200000) {
                 l_84 += ((1 << i) & BaseCurrent->resource_sqr_radius) ? 2 : 1;
             }
             int v = veh_at(scan_x, scan_y);
@@ -934,10 +935,10 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
             // so the project comparison at 0x4FFD66 can still read this coordinate.
             l_9c_L870 = BaseCurrent->x;
             for (i = 0; i < 121; i++) {
-                int nearby_x = wrap_map_x(RadiusOffsetX[i] + l_9c_L870);
-                int nearby_y = RadiusOffsetY[i] + BaseCurrent->y;
-                if (on_map(nearby_x, nearby_y)) {
-                    Map *sq = map_loc(nearby_x, nearby_y);
+                scan_x = wrap_map_x(RadiusOffsetX[i] + l_9c_L870);
+                scan_y = RadiusOffsetY[i] + BaseCurrent->y;
+                if (on_map(scan_x, scan_y)) {
+                    Map *sq = map_loc(scan_x, scan_y);
                     if (sq->region == l_10
                         && ((PlayersData[l_8].flags & 0x200) || (sq->visibility & l_1c))
                         && (sq->bit & 3)) {
@@ -957,10 +958,10 @@ L_4f9e89:
     l_c0 = 0;
     l_44 = 0;
     do {
-        int frontier_x = wrap_map_x(RadiusOffsetX[l_44] + BaseCurrent->x);
-        int frontier_y = RadiusOffsetY[l_44] + BaseCurrent->y;
-        if (on_map(frontier_x, frontier_y)) {
-            Map *sq = map_loc(frontier_x, frontier_y);
+        scan_x = wrap_map_x(RadiusOffsetX[l_44] + BaseCurrent->x);
+        scan_y = RadiusOffsetY[l_44] + BaseCurrent->y;
+        if (on_map(scan_x, scan_y)) {
+            Map *sq = map_loc(scan_x, scan_y);
             if (sq->region == l_10) {
                 if (!(PlayersData[l_8].flags & 0x200) && !(sq->visibility & l_1c)) {
                     l_c0 = 1;
@@ -973,7 +974,7 @@ L_4f9e89:
                         break;
                     }
                 }
-                int territory = whose_territory(l_8, frontier_x, frontier_y, NULL, 0);
+                int territory = whose_territory(l_8, scan_x, scan_y, NULL, 0);
                 if (territory > 0 && territory != l_8) {
                     if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << territory)) {
                         if (!(PlayersData[l_8].diplo_treaties[territory] & 1)) {
