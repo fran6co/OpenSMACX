@@ -209,7 +209,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     // Own variable, not an l_68 web: the image's L2344 test reads it from
     // [ebp-0x68] (0x4FD5D9), the home this symbol gets, not the merged l_68's.
     int faction_veh_count;
-    int l_9c_L870;  // the image's [ebp-0x9c]: retool flag, base x, then the best project ETA; the else arm's ETA store feeds the next pass's compare (one web through the loop back edge)
+    int l_9c_L870;  // human control flag, then the weight used to compare builds
     int l_98;
     int l_94;
     int l_90;
@@ -232,7 +232,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int l_54c;  // highest orbital defense of the others (L1418..L1434). Its own variable: the Mac's base x (0x23b4) has one store, so x and this max are two roles; VC6 packs both into [ebp-0x54]
     int l_50;
     int l_4c;
-    int l_48;  // also the air-superiority count (L1371..L1393) and the base state (L1779..L1785): the image keeps the state in [ebp-0x48] and tests it there (0x4FBD90, 0x4FBDED)
+    int l_48;  // air unit counts
     int proto_abilities;  // the other active prototypes' ability flags (L1965..L1986, never read); shares l_48's [ebp-0x48] home
     int l_44;
     int same_item_count;  // bases building the current item (never read; the Mac drops it)
@@ -253,6 +253,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int i, j; int scan;  // region/faction scan index (was an i web)
     uint32_t gov;
     int w, expanding, weight, bonus;  // w: the unit weight, then the facility weight scale (was l_34)
+    int projects_in_group;
     // ---- chunk 0: 0x4F81A0-0x4F9C43 ----
     // Negative base ids select the base without the governor's priorities.
     if (base_id < 0) {
@@ -930,9 +931,9 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
                     && !(BaseCurrent->state & 0x1000000)))) {
             l_28--;
             // The base y is read directly (Mac 0x1F8C14); its CSE temp spills to the shared [ebp-0x48] home (0x4F9DA5, 0x4F9DD9).
-            l_9c_L870 = BaseCurrent->x;
+            const int base_x = BaseCurrent->x;
             for (i = 0; i < 121; i++) {
-                int x = wrap_map_x(RadiusOffsetX[i] + l_9c_L870);
+                int x = wrap_map_x(RadiusOffsetX[i] + base_x);
                 int y = RadiusOffsetY[i] + BaseCurrent->y;
                 if (on_map(x, y)) {
                     Map *sq = map_loc(x, y);
@@ -1744,13 +1745,13 @@ L_4fbd3d:
             w <<= 2;
         }
         if (!l_28 && !l_30) {
-            l_48 = BaseCurrent->state;
-            if (!(l_48 & 0x20)
+            const int base_state = BaseCurrent->state;
+            if (!(base_state & 0x20)
                 && a_4bc[fac_id + l_2c * 3] < PlayersData[l_8].region_total_bases[l_10]) {
                 if (l_c != 2 && (l_98 || l_58 || (!l_c0 && l_c > 2))) {
                     w /= 2;
                 }
-                if (l_c == 7 || (l_48 & 0x2000000)) {
+                if (l_c == 7 || (base_state & 0x2000000)) {
                     if (!l_98 && !l_58 && l_c0) {
                         w /= 2;
                     } else {
@@ -3267,10 +3268,8 @@ L_4fef0c:
         }
         l_14 = 0;
         l_84 = a_694[base_id] & l_1c;
-        // The a_3e4 project group bits reuse l_48 (its unit-section roles are
-        // dead here; slot membership, r109d); the project weight divisor below is
-        // l_108 (the negative-id flag, dead after L3180).
-        l_48 = a_3e4[base_id / 8];
+        // Projects are grouped by eight consecutive project IDs.
+        projects_in_group = a_3e4[base_id / 8];
         l_50 = l_d4 * 2 + 8
                - Facility[fac_id].sp_ai_fight * l_7c
                - Facility[fac_id].sp_ai_power * l_60
@@ -3279,7 +3278,7 @@ L_4fef0c:
                - Facility[fac_id].sp_ai_growth * l_a4
                - (PlayersData[l_8].ranking >= 5)
                - BaseCurrent->population_size;
-        score = l_148 / 2 + l_48 + (l_50 - GameDataStateStorage.fields_.turn_current_num_ / 40) + l_94;
+        score = l_148 / 2 + projects_in_group + (l_50 - GameDataStateStorage.fields_.turn_current_num_ / 40) + l_94;
         weight = 0x100;
         l_108 = l_40;
         if (l_3c) {
@@ -3417,7 +3416,7 @@ L_4fef0c:
                 }
             }
         }
-        if (!l_48 && !l_d4) {
+        if (!projects_in_group && !l_d4) {
             weight /= 4;
         }
         if (base_id == SP_ASCENT_TO_TRANSCENDENCE && !l_dc
