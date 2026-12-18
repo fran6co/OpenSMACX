@@ -444,6 +444,7 @@ int __cdecl order_veh(int veh_id, int direction, int mode) {
     int group_count_at_entry;
     int stealth;
     int triad;
+    int capture_proto;
     int territory;
     // BUG(original): 0x59659E and 0x597298 skip the visibility assignment.
     // VC6 shares this slot with chance and the scaled vehicle index, so the
@@ -1116,16 +1117,18 @@ L_595be6:
                 goto L_59724d;
             if (get_triad(veh_id) == TRIAD_AIR)
                 goto L_59724d;
-                if (Vehs[target_veh].proto_id == BSC_ALIEN_ARTIFACT)
+                capture_proto = Vehs[target_veh].proto_id;
+                if (capture_proto == BSC_ALIEN_ARTIFACT)
                     goto L_59724d;
-                if (Vehs[target_veh].proto_id == BSC_FUNGAL_TOWER)
+                if (capture_proto == BSC_FUNGAL_TOWER)
                     goto L_59724d;
                 if (PlayersData[faction].soc_effect_active.values_[SocialEffect::PLANET] <= 0)
                     goto L_59724d;
                 if (veh_moves(veh_id) < Rules.move_rate_roads) {
                     if (PlayersData[faction].soc_effect_base.values_[SocialEffect::PLANET] <= 0)
                         goto L_59724d;
-                    if (PlayersData[faction].proto_id_active[Vehs[target_veh].proto_id] != 0)
+                    capture_proto = Vehs[target_veh].proto_id;
+                    if (PlayersData[faction].proto_id_active[capture_proto] != 0)
                         goto L_59724d;
                 }
                 {
