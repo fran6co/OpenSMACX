@@ -4814,39 +4814,40 @@ L_56c30f:
         best_score = 99999;
         // The image keeps the ring at -0x48, the base index at -0x24 and
         // the former automation flag used later at -0x30.
-        for (m = 2; m <= (Vehs[veh_id].order_auto_type == 6 ? 6 : 3); m++) {
-            if (Vehs[veh_id].order == ORDER_MOVE_TO) {
-                goto L_578f46;
-            }
-            for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
-                if (Bases[base_id].faction_id_current == faction_id
-                    // Two guarded tests, not a ?: value: the image tests
-                    // base_on_sea's result and the region compare each with its
-                    // own jump (0x0056C085, 0x0056C0B8), no sete join.
-                    && (triad != TRIAD_SEA || base_on_sea(base_id, region))
-                    && (triad == TRIAD_SEA
-                        || region_at(Bases[base_id].x, Bases[base_id].y) == region)) {
-                    if (m != 2) {
-                        rad = RadiusRange[m - 1];
-                    } else {
-                        rad = 1;
-                    }
-                    for (; rad < RadiusRange[m]; rad++) {
-                        tx = wrap_map_x(Bases[base_id].x + RadiusOffsetX[rad]);
-                        ty = Bases[base_id].y + RadiusOffsetY[rad];
-                        if (on_map(tx, ty) && region_at(tx, ty) == region
-                            && (map_loc(tx, ty)->bit & BIT_FUNGUS)
-                            && alt_at(tx, ty) >= ALT_OCEAN_SHELF) {
-                            owner = anything_at(tx, ty);
-                            // BUG(original): `dist` is tested before this scan ever
-                            // writes it (uninitialised on the first hit).
-                            if (owner >= 0 && (owner != faction_id || dist != 0)) {
-                                continue;
-                            }
-                            dist = vector_dist(x, y, tx, ty);
-                            if (!zoc_move(tx, ty, faction_id) && dist < best_score) {
-                                best_score = dist;
-                                go_to(veh_id, 0x66, tx, ty);
+        {
+            for (int ring = 2; ring <= (Vehs[veh_id].order_auto_type == 6 ? 6 : 3)
+                && Vehs[veh_id].order != ORDER_MOVE_TO; ring++) {
+                for (int base_index = 0;
+                    base_index < GameDataStateStorage.fields_.base_current_count_; base_index++) {
+                    if (Bases[base_index].faction_id_current == faction_id
+                        // Two guarded tests, not a ?: value: the image tests
+                        // base_on_sea's result and the region compare each with its
+                        // own jump (0x0056C085, 0x0056C0B8), no sete join.
+                        && (triad != TRIAD_SEA || base_on_sea(base_index, region))
+                        && (triad == TRIAD_SEA
+                            || region_at(Bases[base_index].x, Bases[base_index].y) == region)) {
+                        if (ring == 2) {
+                            i = 1;
+                        } else {
+                            i = RadiusRange[ring - 1];
+                        }
+                        for (; i < RadiusRange[ring]; i++) {
+                            tx = wrap_map_x(Bases[base_index].x + RadiusOffsetX[i]);
+                            ty = Bases[base_index].y + RadiusOffsetY[i];
+                            if (on_map(tx, ty) && region_at(tx, ty) == region
+                                && (map_loc(tx, ty)->bit & BIT_FUNGUS)
+                                && alt_at(tx, ty) >= ALT_OCEAN_SHELF) {
+                                owner = anything_at(tx, ty);
+                                // BUG(original): `dist` is tested before this scan ever
+                                // writes it (uninitialised on the first hit).
+                                if (owner >= 0 && (owner != faction_id || dist != 0)) {
+                                    continue;
+                                }
+                                dist = vector_dist(x, y, tx, ty);
+                                if (!zoc_move(tx, ty, faction_id) && dist < best_score) {
+                                    best_score = dist;
+                                    go_to(veh_id, 0x66, tx, ty);
+                                }
                             }
                         }
                     }
@@ -5507,43 +5508,42 @@ L_56d7fc:
                                     for (k = 1; k < 25; k++) {
                                         tx = xrange(Bases[base_id].x + RadiusOffsetX[k]);
                                         ty = Bases[base_id].y + RadiusOffsetY[k];
-                                        if (on_map(tx, ty) && !is_ocean(tx, ty)) {
-                                            int d = cursor_dist(x, y, tx, ty);
-                                            if (d <= dist) {
-                                                int who = anything_at(tx, ty);
-                                                if (who < 0 || who == faction_id) {
-                                                    cand = rnd(8, "ENEMYSTUFF") + score;
-                                                    if (who == faction_id)
-                                                        cand = cand * 3 / 4;
-                                                    if (k < 9 && stack_units > 1)
-                                                        cand /= 2;
-                                                    if (bit_at(tx, ty) & 0x1608050)
-                                                        cand *= 2;
-                                                    if (bit_at(tx, ty) & 4)
-                                                        cand = cand * 4 / 3;
-                                                    for (i = 0; i < 8; i++) {
-                                                        int x2 = xrange(tx + VehMoveDeltaX[i]);
-                                                        int y2 = ty + VehMoveDeltaY[i];
-                                                        if (on_map(x2, y2)) {
-                                                            if (whose_territory(faction_id, x2, y2, NULL, 0) == faction_id)
-                                                                cand = 0;
-                                                            other_id = stack_fix(veh_at(x2, y2));
-                                                            if (other_id >= 0) {
-                                                                if (Vehs[other_id].faction_id == faction_id) {
-                                                                    if (has_abil(Vehs[other_id].proto_id, 0x10))
-                                                                        cand += 32;
-                                                                } else if (Vehs[other_id].faction_id == owner
-                                                                           && VehPrototypes[Vehs[other_id].proto_id].plan <= 1) {
-                                                                    cand /= 2;
-                                                                }
+                                        if (!on_map(tx, ty) || is_ocean(tx, ty)) continue;
+                                        int d = cursor_dist(x, y, tx, ty);
+                                        if (d <= dist) {
+                                            int who = anything_at(tx, ty);
+                                            if (who < 0 || who == faction_id) {
+                                                cand = rnd(8, "ENEMYSTUFF") + score;
+                                                if (who == faction_id)
+                                                    cand = cand * 3 / 4;
+                                                if (k < 9 && stack_units > 1)
+                                                    cand /= 2;
+                                                if (bit_at(tx, ty) & 0x1608050)
+                                                    cand *= 2;
+                                                if (bit_at(tx, ty) & 4)
+                                                    cand = cand * 4 / 3;
+                                                for (i = 0; i < 8; i++) {
+                                                    int x2 = xrange(tx + VehMoveDeltaX[i]);
+                                                    int y2 = ty + VehMoveDeltaY[i];
+                                                    if (on_map(x2, y2)) {
+                                                        if (whose_territory(faction_id, x2, y2, NULL, 0) == faction_id)
+                                                            cand = 0;
+                                                        other_id = stack_fix(veh_at(x2, y2));
+                                                        if (other_id >= 0) {
+                                                            if (Vehs[other_id].faction_id == faction_id) {
+                                                                if (has_abil(Vehs[other_id].proto_id, 0x10))
+                                                                    cand += 32;
+                                                            } else if (Vehs[other_id].faction_id == owner
+                                                                       && VehPrototypes[Vehs[other_id].proto_id].plan <= 1) {
+                                                                cand /= 2;
                                                             }
                                                         }
                                                     }
-                                                    if (cand > best_score) {
-                                                        best_score = cand;
-                                                        drop_x = tx;
-                                                        drop_y = ty;
-                                                    }
+                                                }
+                                                if (cand > best_score) {
+                                                    best_score = cand;
+                                                    drop_x = tx;
+                                                    drop_y = ty;
                                                 }
                                             }
                                         }
@@ -6369,12 +6369,12 @@ L_570c89:
         home_dist > 6 && Vehs[veh_id].order == 24 &&
         Vehs[veh_id].move_to_ai_type != 'X' &&
         !(Vehs[veh_id].state & 0x40000000) && plan != 3) goto L_57137d;
-    rad = 25;
-    if (plan == 3 || triad == 1) rad = 49;
-    if (plan == 7 && (stack_check(veh_id, 2, 8, -1, -1) || damage > 1)) rad = 9;
+    m = 25;
+    if (plan == 3 || triad == 1) m = 49;
+    if (plan == 7 && (stack_check(veh_id, 2, 8, -1, -1) || damage > 1)) m = 9;
     if (GameDataStateStorage.fields_.turn_current_num_ >= (plan == 6 ? 400 : 100) &&
-        Vehs[veh_id].order == 24 && Vehs[veh_id].move_to_ai_type != 'X' && plan != 3) rad = 9;
-    for (i = 1; i < rad; i++) {
+        Vehs[veh_id].order == 24 && Vehs[veh_id].move_to_ai_type != 'X' && plan != 3) m = 9;
+    for (i = 1; i < m; i++) {
         tx = xrange(x + RadiusOffsetX[i]);
         ty = y + RadiusOffsetY[i];
         if (on_map(tx, ty) && goody_at(tx, ty) &&
