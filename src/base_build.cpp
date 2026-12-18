@@ -1785,7 +1785,6 @@ L_4fbd3d:
 
     case PLAN_INFO_WARFARE: {
         int target;
-        int k;
         if (a_4bc[fac_id + l_2c * 3] >= PlayersData[l_8].region_total_bases[l_10]) {
             goto L_4fd8f6;
         }
@@ -1888,8 +1887,8 @@ L_4fbd3d:
         } else {
             l_bc = PlayersData[target].diff_level;
         }
-        k = (GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c) ? 4 : 2;
-        w = range(PlayersData[l_8].tech_ranking / k - PlayersData[target].tech_ranking / k
+        j = (GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c) ? 4 : 2;
+        w = range(PlayersData[l_8].tech_ranking / j - PlayersData[target].tech_ranking / j
                       + PlayersData[target].soc_effect_pending.values_[SocialEffect::PROBE]
                       - l_bc - military_ratio - energy_ratio - stand_down_threshold
                       + a_4bc[fac_id + l_2c * 3] + bit_count(has_treaty(l_8, target, 7)) + 13,
@@ -1908,8 +1907,8 @@ L_4fbd3d:
             if (has_tech(Facility[102].preq_tech, target) && !has_tech(Facility[102].preq_tech, l_8)) {
                 w /= 2;
             }
-            for (j = 1; j <= 3; j++) {
-                if (has_tech(Reactor[j].preq_tech, target) && !has_tech(Reactor[j].preq_tech, l_8)) {
+            for (int reactor = 1; reactor <= 3; reactor++) {
+                if (has_tech(Reactor[reactor].preq_tech, target) && !has_tech(Reactor[reactor].preq_tech, l_8)) {
                     w /= 2;
                 }
             }
