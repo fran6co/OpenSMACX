@@ -189,7 +189,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     uint16_t rflags;
     int l_b4;
     int l_b0;
-    int l_ac;
+    int aerospace_count;
     int l_a8;
     int l_a4;
     int l_a0;
@@ -355,7 +355,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     l_e4 = 0;  // image [ebp-0xe4] (0x4F847E); the Temple count below is an l_e4 web
     preserve_count = 0;
     l_118 = 0;
-    l_ac = 0;
+    aerospace_count = 0;
     l_ec = 0;
     l_104 = 0;
     l_124 = has_fac_built(FAC_SKUNKWORKS);
@@ -652,7 +652,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
         }
         if (has_fac(FAC_AEROSPACE_COMPLEX, base_id, 0)
             || Bases[base_id].queue_production_id[0] == -FAC_AEROSPACE_COMPLEX) {
-            l_ac++;
+            aerospace_count++;
         }
         if (has_fac(FAC_SKUNKWORKS, base_id, 0)
             || Bases[base_id].queue_production_id[0] == -FAC_SKUNKWORKS) {
@@ -1118,7 +1118,7 @@ L_4f9e89:
         }
         w = air_weight * w;
         if (has_fac(FAC_AEROSPACE_COMPLEX, BaseIDCurrentSelected, 0)) {
-            w = (l_ac + 2) * w / (l_ac + 3);
+            w = (aerospace_count + 2) * w / (aerospace_count + 3);
         }
         if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
             && (PlayersData[l_8].flags & 0x10000000)) {
@@ -1745,7 +1745,7 @@ L_4fbd3d:
             w <<= 2;
         }
         if (!l_28 && !l_30) {
-            const int base_state = BaseCurrent->state;
+            const uint32_t base_state = BaseCurrent->state;
             if (!(base_state & 0x20)
                 && a_4bc[fac_id + l_2c * 3] < PlayersData[l_8].region_total_bases[l_10]) {
                 if (l_c != 2 && (l_98 || l_58 || (!l_c0 && l_c > 2))) {
@@ -2947,7 +2947,7 @@ L_4fd8f6:;
         // BUG(original): base_id holds the base loop index of chunk 0 here (stale base).
         int c = (l_58 - PlayersData[l_8].enemy_air_attackers - l_7c + l_a4) * 2
                 - Bases[base_id].population_size / 3 - PlayersData[l_8].enemy_missiles
-                + (8 - l_60) * 3 - l_164 / 3 + l_ac;
+                + (8 - l_60) * 3 - l_164 / 3 + aerospace_count;
         if (l_c == 7) {
             c /= 2;
         }
@@ -3431,9 +3431,9 @@ L_4fef0c:
             weight = 0x400;
         }
         score = range(score, 1, 99);
-        // The project score is an l_ac web (image [ebp-0xac]: 0x4FFA96, 0x4FFD60)
-        // and the project id an l_d8 web ([ebp-0xd8]: 0x4FFCC2, 0x4FFD08).
-        l_ac = score * weight * 32;
+        // The original reuses the aerospace count slot for the project score
+        // (0x4FFA96, 0x4FFD60) and the population maximum slot for the ID (0x4FFCC2, 0x4FFD08).
+        int project_score = score * weight * 32;
         l_50 = -fac_id;
         {
             int lost = base_lose_minerals(BaseIDCurrentSelected, l_50);
@@ -3462,7 +3462,7 @@ L_4fef0c:
         }
         if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
             && BaseCurrent->queue_production_id[0] == l_50) {
-            l_ac /= 4;
+            project_score /= 4;
             if (BaseCurrent->minerals_accumulated
                 >= cost_factor(l_8, 1, -1) * Facility[fac_id].cost) {
                 weight /= 2;
@@ -3542,8 +3542,8 @@ L_4fef0c:
             l_84 = 0;
         }
         if (a_130[0] <= -FacilitySPStart && !l_84) {
-            if (l_ac < l_9c_L870) {
-                l_9c_L870 = l_ac;
+            if (project_score < l_9c_L870) {
+                l_9c_L870 = project_score;
                 for (j = 0; j < 2; j++) {
                     int s = weight;
                     if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
@@ -3571,7 +3571,7 @@ L_4fef0c:
                     if (s < a_114[j]) {
                         a_114[j] = s;
                         a_130[j] = l_84 ? 5 : -l_d8;
-                        l_9c_L870 = l_ac;
+                        l_9c_L870 = project_score;
                     }
                 }
             }
