@@ -7561,6 +7561,9 @@ L_574a7e:
                 }
                 if (space == veh_cargo(veh_id)
                     || (!home_dist && space >= veh_cargo(veh_id) / 2 && !(i & 0x100))) {
+                    // BUG(original): no winning port leaves the plan uninitialized.
+                    // VC6 reuses the slot of n at [ebp-0x58] for the read at 0x5753E9.
+                    int passenger_plan;
                     best_score = 9999;
                     // on_tgt: see its declaration (not auto_former: that overlapped j's live range).
                     on_tgt = 0;
@@ -7632,18 +7635,16 @@ L_574a7e:
                             if (dist < best_score) {
                                 best_id = base_id;
                                 best_score = dist;
-                                n = PlayersData[faction_id].region_base_plan[target_region];
+                                passenger_plan = PlayersData[faction_id].region_base_plan[target_region];
                                 on_tgt = bias_s;
                                 go_to(veh_id, 'e', Bases[base_id].x, Bases[base_id].y);
                             }
                         }
                     }
-                    {
-                        int limit = (on_tgt || n == 7) ? 6 : 2;
-                        limit = range(limit, 0, veh_cargo(veh_id));
-                        if (on_tgt || best_score <= veh_moves(veh_id) * limit / 2) {
-                            assemble_passengers(best_id, n, limit);
-                        }
+                    space = (on_tgt || passenger_plan == 7) ? 6 : 2;
+                    space = range(space, 0, veh_cargo(veh_id));
+                    if (on_tgt || best_score <= veh_moves(veh_id) * space / 2) {
+                        assemble_passengers(best_id, passenger_plan, space);
                     }
                 }
             }
