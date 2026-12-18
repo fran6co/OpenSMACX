@@ -4398,9 +4398,8 @@ int __cdecl enemy_move(int veh_id) {
     // variables for the same reason; keep_count stays for the two ring scans
     // whose reduced index the image keeps there.
     int garrison;
-    // The automatic fungus search finishes before the former automation
-    // test. Their shared variable is provisional. The image uses separate
-    // slots for the ring index (-0x48) and the former flag (-0x30).
+    // The former automation flag and the earlier fungus ring have separate
+    // homes in the image (-0x30 and -0x48 respectively).
     int best_site, auto_scan;
     // Short-lived roles the image packs into the slots of j, k, own_ground,
     // tile_owner and faction_bit are separate variables: one variable per slot
@@ -4816,35 +4815,42 @@ L_56c30f:
             goto L_577071;
         }
         best_score = 99999;
-        for (auto_scan = 2; auto_scan <= (Vehs[veh_id].order_auto_type == 6 ? 6 : 3); auto_scan++) {
-            if (Vehs[veh_id].order == ORDER_MOVE_TO) {
-                goto L_578f46;
-            }
-            for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
-                if (Bases[base_id].faction_id_current == faction_id
-                    // Two guarded tests, not a ?: value: the image tests
-                    // base_on_sea's result and the region compare each with its
-                    // own jump (0x0056C085, 0x0056C0B8), no sete join.
-                    && (triad != TRIAD_SEA || base_on_sea(base_id, region))
-                    && (triad == TRIAD_SEA
-                        || region_at(Bases[base_id].x, Bases[base_id].y) == region)) {
-                    for (i = auto_scan != 2 ? RadiusRange[auto_scan - 1] : 1;
-                         i < RadiusRange[auto_scan]; i++) {
-                        tx = wrap_map_x(Bases[base_id].x + RadiusOffsetX[i]);
-                        ty = Bases[base_id].y + RadiusOffsetY[i];
-                        if (on_map(tx, ty) && region_at(tx, ty) == region
-                            && (map_loc(tx, ty)->bit & BIT_FUNGUS)
-                            && alt_at(tx, ty) >= ALT_OCEAN_SHELF) {
-                            owner = anything_at(tx, ty);
-                            // BUG(original): `dist` is tested before this scan ever
-                            // writes it (uninitialised on the first hit).
-                            if (owner >= 0 && (owner != faction_id || dist != 0)) {
-                                continue;
-                            }
-                            dist = vector_dist(x, y, tx, ty);
-                            if (!zoc_move(tx, ty, faction_id) && dist < best_score) {
-                                best_score = dist;
-                                go_to(veh_id, 0x66, tx, ty);
+        {
+            for (int ring = 2; ring <= (Vehs[veh_id].order_auto_type == 6 ? 6 : 3); ring++) {
+                if (Vehs[veh_id].order == ORDER_MOVE_TO) {
+                    goto L_578f46;
+                }
+                for (int base_index = 0; base_index < GameDataStateStorage.fields_.base_current_count_; base_index++) {
+                    if (Bases[base_index].faction_id_current == faction_id
+                        // Two guarded tests, not a ?: value: the image tests
+                        // base_on_sea's result and the region compare each with its
+                        // own jump (0x0056C085, 0x0056C0B8), no sete join.
+                        && (triad != TRIAD_SEA || base_on_sea(base_index, region))
+                        && (triad == TRIAD_SEA
+                            || region_at(Bases[base_index].x, Bases[base_index].y) == region)) {
+                        int offset;
+                        if (ring != 2) {
+                            offset = RadiusRange[ring - 1];
+                        } else {
+                            offset = 1;
+                        }
+                        for (; offset < RadiusRange[ring]; offset++) {
+                            tx = wrap_map_x(Bases[base_index].x + RadiusOffsetX[offset]);
+                            ty = Bases[base_index].y + RadiusOffsetY[offset];
+                            if (on_map(tx, ty) && region_at(tx, ty) == region
+                                && (map_loc(tx, ty)->bit & BIT_FUNGUS)
+                                && alt_at(tx, ty) >= ALT_OCEAN_SHELF) {
+                                owner = anything_at(tx, ty);
+                                // BUG(original): `dist` is tested before this scan ever
+                                // writes it (uninitialised on the first hit).
+                                if (owner >= 0 && (owner != faction_id || dist != 0)) {
+                                    continue;
+                                }
+                                dist = vector_dist(x, y, tx, ty);
+                                if (!zoc_move(tx, ty, faction_id) && dist < best_score) {
+                                    best_score = dist;
+                                    go_to(veh_id, 0x66, tx, ty);
+                                }
                             }
                         }
                     }
