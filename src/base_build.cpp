@@ -585,8 +585,8 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
                     // divides for this base first. The negated queue id is a local:
                     // `neg eax; mov edi,eax` before the call (0x4F8E65), so the L610
                     // load stays in eax and BaseCurrent in ecx (r105 nm).
-                    l_14 = -BaseCurrent->queue_production_id[0];
-                    int cost = Facility[l_14].cost
+                    int facility = -BaseCurrent->queue_production_id[0];
+                    int cost = Facility[facility].cost
                         * cost_factor(BaseCurrent->faction_id_current, 1, -1);
                     Base *current = BaseCurrent;
                     if ((cost - Bases[base_id].minerals_accumulated)
@@ -598,26 +598,26 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
                 }
             }
         }
-        // Keep the initial queue item for the reactor lookup even after the queue is read again.
-        const int production_item = Bases[base_id].queue_production_id[0];
-        if (production_item <= -70) {
-            a_694[-production_item - 70] |= l_1c;
+        // The queue snapshot and later prototype loop share the scaled index at [ebp-0x24]. Keep the snapshot across queue rereads.
+        l_14 = Bases[base_id].queue_production_id[0];
+        if (l_14 <= -70) {
+            a_694[-l_14 - 70] |= l_1c;
         }
-        // BUG(original): for facility items (production_item < 0) plan/triad are read from
-        // VehPrototypes[production_item] (before the table) and has_abil(production_item, 0x8000) may be called.
-        int plan = VehPrototypes[production_item].plan;
-        build_index = Chassis[VehPrototypes[production_item].chassis_id].triad;
+        // BUG(original): for facility items (l_14 < 0) plan/triad are read from
+        // VehPrototypes[l_14] (before the table) and has_abil(l_14, 0x8000) may be called.
+        int plan = VehPrototypes[l_14].plan;
+        build_index = Chassis[VehPrototypes[l_14].chassis_id].triad;
         if (plan == 7
-            && (VehPrototypes[production_item].carry_capacity < 2
-                || VehPrototypes[production_item].carry_capacity < PlayersData[l_8].naval_census_packed / 0x400000)) {
+            && (VehPrototypes[l_14].carry_capacity < 2
+                || VehPrototypes[l_14].carry_capacity < PlayersData[l_8].naval_census_packed / 0x400000)) {
             plan = 15;
         }
-        if (!build_index && has_abil(production_item, 0x8000)) {
+        if (!build_index && has_abil(l_14, 0x8000)) {
             plan = 16;
         }
-        if (production_item >= 0) {
-            a_3c4[build_index + plan * 3] += (VehPrototypes[production_item].reactor_id >= l_100) + 1;
-            a_1f6c[production_item]++;
+        if (l_14 >= 0) {
+            a_3c4[build_index + plan * 3] += (VehPrototypes[l_14].reactor_id >= l_100) + 1;
+            a_1f6c[l_14]++;
         }
         if (l_10 != region_at(Bases[base_id].x, Bases[base_id].y)) {
             continue;
@@ -656,7 +656,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
         }
         if (Bases[base_id].queue_production_id[0] >= 0) {
             a_f6c[Bases[base_id].queue_production_id[0]]++;
-            a_594[build_index + plan * 3] += (VehPrototypes[production_item].reactor_id >= l_100) + 1;
+            a_594[build_index + plan * 3] += (VehPrototypes[l_14].reactor_id >= l_100) + 1;
             a_1dc[build_index]++;
             if (Bases[base_id].queue_production_id[0] >= 64
                 && !(VehPrototypes[Bases[base_id].queue_production_id[0]].flags & 4)) {
