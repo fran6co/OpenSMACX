@@ -5487,8 +5487,7 @@ L_56d7fc:
                 } else {
                     Vehs[veh_id].order = 0;
                     if (PlayersData[faction_id].proto_id_active[proto_id] > 1) {
-                        drop_y = -1;
-                        drop_x = -1;
+                        drop_x = drop_y = -1;
                         for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
                             owner = Bases[base_id].faction_id_current;
                             if (owner != faction_id
