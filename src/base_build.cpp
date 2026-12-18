@@ -799,8 +799,8 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
 
     // Naval goal.
     l_c4 = 0;
-    for (int region_id = 0; region_id < 64; region_id++) {
-        if (PlayersData[l_8].region_total_bases[region_id] >= 3) {
+    for (j = 0; j < 64; j++) {
+        if (PlayersData[l_8].region_total_bases[j] >= 3) {
             l_c4++;
         }
     }
