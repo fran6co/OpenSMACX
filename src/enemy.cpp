@@ -7907,17 +7907,19 @@ decide_landing:
                     && !(PlayersData[faction_id].flags & PFLAG_STRAT_ATK_ENEMY_HQ)
                     && PlayersData[faction_id].base_id_atk_target != base_id
                     && ((GameDataStateStorage.fields_.turn_current_num_ + base_id) & 3)) continue;
-                if (has_treaty(faction_id, Bases[base_id].faction_id_current, DTREATY_PACT)) continue;
-                if ((has_treaty(faction_id, Bases[base_id].faction_id_current, DTREATY_TREATY))
+                k = Bases[base_id].faction_id_current;
+                const uint32_t treaties = PlayersData[faction_id].diplo_treaties[k];
+                if (treaties & DTREATY_PACT) continue;
+                if ((treaties & DTREATY_TREATY)
                     && (!(GameDataStateStorage.fields_.lock_masks_.human_mask_
-                          & (1 << Bases[base_id].faction_id_current))
-                        || !(has_treaty(faction_id, Bases[base_id].faction_id_current, 0xC00)))) continue;
-                if (has_treaty(faction_id, Bases[base_id].faction_id_current, DTREATY_TRUCE)) {
+                          & (1 << k))
+                        || !(treaties & (DTREATY_SHALL_BETRAY | DTREATY_UNK_800)))) continue;
+                if (treaties & DTREATY_TRUCE) {
                     if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_
-                          & (1 << Bases[base_id].faction_id_current))) continue;
-                    if (!(has_treaty(faction_id, Bases[base_id].faction_id_current, 0xC00))
+                          & (1 << k))) continue;
+                    if (!(treaties & (DTREATY_SHALL_BETRAY | DTREATY_UNK_800))
                         && GameDataStateStorage.fields_.turn_current_num_
-                               - PlayersData[Bases[base_id].faction_id_current].diplo_spoke[faction_id]
+                               - PlayersData[k].diplo_spoke[faction_id]
                            < 16) continue;
                 }
                 {
@@ -7974,14 +7976,16 @@ decide_landing:
                 // BUG(original): the headquarters halving is applied twice.
                 if (has_fac(FAC_HEADQUARTERS, base_id, 0)) dist /= 2;
                 other_id = veh_at(Bases[base_id].x, Bases[base_id].y);
-                if ((other_id < 0
-                     || stack_check(other_id, 14, -1, -1, -1) < garrison_check(base_id))
-                    && (GameDataStateStorage.fields_.lock_masks_.human_mask_
-                        & (1 << Bases[base_id].faction_id_current))
-                    && (PlayersData[Bases[base_id].faction_id_current].diff_level >= 4
-                        || (PlayersData[faction_id].flags & PFLAG_MAP_REVEALED)
-                        || (has_treaty(faction_id, Bases[base_id].faction_id_current, DTREATY_HAVE_INFILTRATOR)))) {
-                    dist /= 2;
+                if (other_id < 0
+                    || stack_check(other_id, 14, -1, -1, -1) < garrison_check(base_id)) {
+                    k = Bases[base_id].faction_id_current;
+                    if ((GameDataStateStorage.fields_.lock_masks_.human_mask_
+                            & (1 << k))
+                        && (PlayersData[k].diff_level >= 4
+                            || (PlayersData[faction_id].flags & PFLAG_MAP_REVEALED)
+                            || has_treaty(faction_id, k, DTREATY_HAVE_INFILTRATOR))) {
+                        dist /= 2;
+                    }
                 }
                 if (dist < best_score) {
                     best_score = dist;
@@ -8230,9 +8234,9 @@ L_577071:
         && !(PlayersData[faction_id].region_flags[region] & 6)
         && PlayersData[faction_id].region_base_plan[region] > 2
         && ((y > 0 && y < MapLatitudeBounds - 1) || plan == 12)) {
-        for (int scan_index = 0; scan_index < 8; scan_index++) {
-            tx = xrange(x + VehMoveDeltaX[scan_index]);
-            ty = y + VehMoveDeltaY[scan_index];
+        for (dir_i = 0; dir_i < 8; dir_i++) {
+            tx = xrange(x + VehMoveDeltaX[dir_i]);
+            ty = y + VehMoveDeltaY[dir_i];
             // A continue test, not a guarded block with break: the image closes the
             // loop with `jl top; jmp out` (0x57715D), the rotated latch this gives
             // (the guarded form left an unrotated `jge out; jmp top`).
@@ -8700,9 +8704,9 @@ L_57717f:
             if (triad != 2
                 && (is_ocean(ray_x, ray_y)) != (triad == 1))
                 continue;
-            for (int neighbor_index = 0; neighbor_index < 8; neighbor_index++) {
-                int nx = xrange(ray_x + VehMoveDeltaX[neighbor_index]);
-                int ny = ray_y + VehMoveDeltaY[neighbor_index];
+            for (n = 0; n < 8; n++) {
+                int nx = xrange(ray_x + VehMoveDeltaX[n]);
+                int ny = ray_y + VehMoveDeltaY[n];
                 if (!on_map(nx, ny))
                     continue;
                 if (PlayersData[faction_id].flags & 0x20000000) {
