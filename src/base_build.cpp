@@ -252,6 +252,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int l_8;
     int i, j; int scan;  // region/faction scan index (was an i web)
     uint32_t gov;
+    int scan_x, scan_y;
     int w, expanding, weight, bonus;  // w: the unit weight, then the facility weight scale (was l_34)
     // The base flags and the later project tally share [ebp-0x48] in the image.
     uint32_t state_or_project_count;
@@ -512,9 +513,9 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     l_164 = 24;
     l_d0 = 0;
     surplus_count = 0;
-    // The home-base support count is an l_c4 web: the image keeps it in l_c4's
-    // home [ebp-0xc4] (0x4F89F9, 0x4F945F, 0x4F9473), not in score's.
-    l_c4 = 0;
+    // The support count spans the base census (0x4F89F9, 0x4F945F, 0x4F9473).
+    // Only the per-base assigned_defenders count resets at each base.
+    int support_count = 0;
     l_d8 = 0;
     for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
         // param slot reused: base loop index
@@ -686,11 +687,11 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
         // The per-base garrison need shares l_f0's home ([ebp-0xf0]) with the
         // selected base's garrison need below (roles.py).
         l_f0 = garrison_check(base_id);
-        l_c8 = defensive_check(base_id);
+        int base_defense = defensive_check(base_id);
         l_5c = stack_check(veh, 11, 0x10000000, 0x10000000, l_8);
         int def;
         int t = stack_check(veh, 2, 2, l_8, -1);
-        def = (t < 0 || l_c8 < 0) ? 0 : (t > l_c8 ? l_c8 : t);
+        def = (t < 0 || base_defense < 0) ? 0 : (t > base_defense ? base_defense : t);
         if (def && l_5c) {
             def++;
         }
@@ -713,10 +714,10 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
                     || Vehs[j].home_base_id == BaseIDCurrentSelected)) {
                 if (Vehs[j].home_base_id == BaseIDCurrentSelected) {
                     assigned_defenders++;
-                    if (assigned_defenders > l_c4) {
+                    if (assigned_defenders > support_count) {
                         continue;
                     }
-                    l_c4++;
+                    support_count++;
                 }
                 def++;
             }
@@ -724,7 +725,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
         if (def < l_f0) {
             // The image loads the production item once, before the l_5c test.
             int prod = Bases[base_id].queue_production_id[0];
-            if (l_5c || l_f0 == l_c8) {
+            if (l_5c || l_f0 == base_defense) {
                 if (prod >= 0 && VehPrototypes[prod].plan == 2 && ++def >= l_f0) {
                     continue;
                 }
@@ -828,13 +829,13 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     l_94 = 0;
     l_84 = 0;
     for (i = 0; i < 21; i++) {
-        int x = wrap_map_x(l_54 + RadiusOffsetX[i]);
-        int y = RadiusOffsetY[i] + l_8c;
-        if (on_map(x, y)) {
-            if (map_loc(x, y)->bit & 0x200000) {
+        scan_x = wrap_map_x(l_54 + RadiusOffsetX[i]);
+        scan_y = RadiusOffsetY[i] + l_8c;
+        if (on_map(scan_x, scan_y)) {
+            if (map_loc(scan_x, scan_y)->bit & 0x200000) {
                 l_84 += ((1 << i) & BaseCurrent->resource_sqr_radius) ? 2 : 1;
             }
-            int v = veh_at(x, y);
+            int v = veh_at(scan_x, scan_y);
             if (v >= 0 && Vehs[v].faction_id != l_8
                 && (PlayersData[l_8].diplo_treaties[Vehs[v].faction_id] & 0x30)) {
                 l_94 += stack_check(v, 1, -1, -1, -1);
@@ -937,10 +938,10 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
             // so the project comparison at 0x4FFD66 can still read this coordinate.
             l_9c_L870 = BaseCurrent->x;
             for (i = 0; i < 121; i++) {
-                int x = wrap_map_x(RadiusOffsetX[i] + l_9c_L870);
-                int y = RadiusOffsetY[i] + BaseCurrent->y;
-                if (on_map(x, y)) {
-                    Map *sq = map_loc(x, y);
+                scan_x = wrap_map_x(RadiusOffsetX[i] + l_9c_L870);
+                scan_y = RadiusOffsetY[i] + BaseCurrent->y;
+                if (on_map(scan_x, scan_y)) {
+                    Map *sq = map_loc(scan_x, scan_y);
                     if (sq->region == l_10
                         && ((PlayersData[l_8].flags & 0x200) || (sq->visibility & l_1c))
                         && (sq->bit & 3)) {
@@ -960,10 +961,10 @@ L_4f9e89:
     l_c0 = 0;
     l_44 = 0;
     do {
-        int x = wrap_map_x(RadiusOffsetX[l_44] + BaseCurrent->x);
-        int y = RadiusOffsetY[l_44] + BaseCurrent->y;
-        if (on_map(x, y)) {
-            Map *sq = map_loc(x, y);
+        scan_x = wrap_map_x(RadiusOffsetX[l_44] + BaseCurrent->x);
+        scan_y = RadiusOffsetY[l_44] + BaseCurrent->y;
+        if (on_map(scan_x, scan_y)) {
+            Map *sq = map_loc(scan_x, scan_y);
             if (sq->region == l_10) {
                 if (!(PlayersData[l_8].flags & 0x200) && !(sq->visibility & l_1c)) {
                     l_c0 = 1;
@@ -976,7 +977,7 @@ L_4f9e89:
                         break;
                     }
                 }
-                int territory = whose_territory(l_8, x, y, NULL, 0);
+                int territory = whose_territory(l_8, scan_x, scan_y, NULL, 0);
                 if (territory > 0 && territory != l_8) {
                     if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << territory)) {
                         if (!(PlayersData[l_8].diplo_treaties[territory] & 1)) {
