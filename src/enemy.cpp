@@ -7869,8 +7869,8 @@ decide_landing:
         best_score = 9999;
         for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
             if (Bases[base_id].faction_id_current != faction_id) continue;
-            site_scan = region_at(Bases[base_id].x, Bases[base_id].y);
-            if (PlayersData[faction_id].region_base_plan[site_scan] != 2) continue;
+            target_region = region_at(Bases[base_id].x, Bases[base_id].y);
+            if (PlayersData[faction_id].region_base_plan[target_region] != 2) continue;
             if (!home_dist) {
                 if (!port_to_port(home_base, base_id)) continue;
             } else if (!base_on_sea(base_id, region)) {
@@ -7882,7 +7882,7 @@ decide_landing:
             if (PlayersData[faction_id].base_id_atk_target >= 0
                 && (has_treaty(faction_id, Bases[PlayersData[faction_id].base_id_atk_target].faction_id_current, DTREATY_VENDETTA))
                 && region_at(Bases[PlayersData[faction_id].base_id_atk_target].x, Bases[PlayersData[faction_id].base_id_atk_target].y)
-                    == site_scan) {
+                    == target_region) {
                 dist = 0;
             }
             if (dist < best_score) {
