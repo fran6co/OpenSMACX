@@ -118,7 +118,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     // The weapon/armor scan 0..127 (L1998) is an l_b4 web: the image keeps it in
     // l_b4's [ebp-0xb4] home. The planet buster's halved flag and the count of
     // bases building the same item are variables of their own that share l_44's
-    // [ebp-0x44] home: as l_44 webs, l_44 joins w's home and _l_34 does not.
+    // [ebp-0x44] home in the original.
     int fac_id;     // one image home [ebp-0x20]: the unit/prototype triad, then the facility loop index
     int tally, skip_governor_check;
     // One image home (rolesplit 2026-11-26): the facilities' governor priority
@@ -234,7 +234,6 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int l_40;
     int l_3c;
     int l_38;
-    int l_34;
     int l_30;
     int l_2c;
     int l_28;
@@ -1952,39 +1951,39 @@ L_4fbd3d:
         break;
     }
 
-    case PLAN_SUPPLY_CONVOY:
+    case PLAN_SUPPLY_CONVOY: {
         if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c) {
             goto L_4fd8f6;
         }
         if (l_c <= 2) {
             goto L_4fd8f6;
         }
-        l_34 = 3;  // slot reused: convoys still allowed
-        // One loop guard in the image; its skip edge bypasses the `!l_34` test
-        // (l_34 is still 3 there).
+        int convoy_weight = w;
+        w = 3;  // Remaining convoy allowance shares the weight slot at 0x4FC5EB.
         for (i = 0; i < GameDataStateStorage.fields_.vehicle_current_count_; i++) {
             if (Vehs[i].faction_id == l_8
                 && VehPrototypes[Vehs[i].proto_id].plan == VehPrototypes[l_14].plan) {
                 if (Vehs[i].home_base_id == BaseIDCurrentSelected) {
-                    w *= 2;
+                    convoy_weight *= 2;
                 }
                 if (Vehs[i].order != ORDER_CONVOY) {
                     goto L_4fd8f6;
                 }
-                if (l_34) {
-                    l_34--;
+                if (w) {
+                    w--;
                 }
-                w = w * 3 / 2;
+                convoy_weight = convoy_weight * 3 / 2;
             }
         }
-        if (!l_34) {
+        if (!w) {
             goto L_4fd8f6;
         }
         if (!l_b0 && l_c == 7 && PlayersData[l_8].ai_tech) {
-            w /= 2;
+            convoy_weight /= 2;
         }
-        w = w * 768 / BaseCurrent->population_size;
+        w = convoy_weight * 768 / BaseCurrent->population_size;
         break;
+    }
     }
 // L_4fc68f is required: replacing its 18 `goto L_4fc68f;` with `break;` costs fe 2680 -> 2902
 // rows (w3 r38; the switch-end label set also decides the tail hosts, BACKEND 9.3c).
