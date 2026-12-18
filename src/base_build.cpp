@@ -1471,8 +1471,9 @@ L_4f9e89:
         if (l_c == 7) {
             if (l_28 >= 2 || l_2c != 7) goto L_4fc68f;
             int regions = 0;
+            const uint8_t *counts = PlayersData[l_8].region_total_bases;
             for (int j = 1; j < 128; j++) {
-                if (PlayersData[l_8].region_total_bases[j]) {
+                if (counts[j]) {
                     regions++;
                 }
             }
