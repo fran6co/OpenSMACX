@@ -8018,14 +8018,14 @@ decide_landing:
                 ty = y + RadiusOffsetY[dir_i] * 2;
                 if (!on_map(tx, ty)) continue;
                 if (is_ocean(tx, ty)) continue;
-                coastal_region = region_at(tx, ty);
-                if (bad_reg(coastal_region)) continue;
-                if (PlayersData[faction_id].region_total_bases[coastal_region]) continue;
+                target_region = region_at(tx, ty);
+                if (bad_reg(target_region)) continue;
+                if (PlayersData[faction_id].region_total_bases[target_region]) continue;
                 // BUG(original): tests the plan of the unit's own region.
                 if (!(i & (1 << PlayersData[faction_id].region_base_plan[region]))) continue;
                 if (!home_dist) {
-                    if (!port_to_coast(home_base, coastal_region)) continue;
-                } else if (!sea_coast(coastal_region, region)) {
+                    if (!port_to_coast(home_base, target_region)) continue;
+                } else if (!sea_coast(target_region, region)) {
                     continue;
                 }
                 // Laid out out of line at 0x5767d2.
