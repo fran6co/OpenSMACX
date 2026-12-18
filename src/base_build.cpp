@@ -3461,8 +3461,9 @@ L_4fef0c:
         }
         bonus = l_84 ? 2 : l_dc + 1;
         weight = weight * bonus * 1024 / (PlayersData[l_8].energy_reserves + 1024);
+        const Base *current = BaseCurrent;
         weight = weight * 8
-                 / (range(BaseCurrent->surplus[RSC_MINERALS]
+                 / (range(current->surplus[RSC_MINERALS]
                           / (GameDataStateStorage.fields_.turn_current_num_ / 100 + 3), 0, 8) + 8);
         if (project_penalty) {
             weight /= project_penalty + 1;
