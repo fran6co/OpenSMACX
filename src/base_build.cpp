@@ -600,26 +600,26 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
                 }
             }
         }
-        // The production item is an l_14 web (in ebx): its prototype offset is l_14's CSE temp, homed with need at [ebp-0x24] (0x4F8EE1, 0x4F8F6E, 0x4F91DF).
-        l_14 = Bases[base_id].queue_production_id[0];
-        if (l_14 <= -70) {
-            a_694[-l_14 - 70] |= l_1c;
+        // Keep the initial queue item for the reactor lookup even after the queue is read again.
+        const int production_item = Bases[base_id].queue_production_id[0];
+        if (production_item <= -70) {
+            a_694[-production_item - 70] |= l_1c;
         }
-        // BUG(original): for facility items (l_14 < 0) plan/triad are read from
-        // VehPrototypes[l_14] (before the table) and has_abil(l_14, 0x8000) may be called.
-        int plan = VehPrototypes[l_14].plan;
-        triad = Chassis[VehPrototypes[l_14].chassis_id].triad;
+        // BUG(original): for facility items (production_item < 0) plan/triad are read from
+        // VehPrototypes[production_item] (before the table) and has_abil(production_item, 0x8000) may be called.
+        int plan = VehPrototypes[production_item].plan;
+        triad = Chassis[VehPrototypes[production_item].chassis_id].triad;
         if (plan == 7
-            && (VehPrototypes[l_14].carry_capacity < 2
-                || VehPrototypes[l_14].carry_capacity < PlayersData[l_8].naval_census_packed / 0x400000)) {
+            && (VehPrototypes[production_item].carry_capacity < 2
+                || VehPrototypes[production_item].carry_capacity < PlayersData[l_8].naval_census_packed / 0x400000)) {
             plan = 15;
         }
-        if (!triad && has_abil(l_14, 0x8000)) {
+        if (!triad && has_abil(production_item, 0x8000)) {
             plan = 16;
         }
-        if (l_14 >= 0) {
-            a_3c4[triad + plan * 3] += (VehPrototypes[l_14].reactor_id >= l_100) + 1;
-            a_1f6c[l_14]++;
+        if (production_item >= 0) {
+            a_3c4[triad + plan * 3] += (VehPrototypes[production_item].reactor_id >= l_100) + 1;
+            a_1f6c[production_item]++;
         }
         if (l_10 != region_at(Bases[base_id].x, Bases[base_id].y)) {
             continue;
@@ -658,7 +658,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
         }
         if (Bases[base_id].queue_production_id[0] >= 0) {
             a_f6c[Bases[base_id].queue_production_id[0]]++;
-            a_594[triad + plan * 3] += (VehPrototypes[l_14].reactor_id >= l_100) + 1;
+            a_594[triad + plan * 3] += (VehPrototypes[production_item].reactor_id >= l_100) + 1;
             a_1dc[triad]++;
             if (Bases[base_id].queue_production_id[0] >= 64
                 && !(VehPrototypes[Bases[base_id].queue_production_id[0]].flags & 4)) {
