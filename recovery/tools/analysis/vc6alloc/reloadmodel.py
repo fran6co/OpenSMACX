@@ -29,7 +29,7 @@ and on the return of every reload creator, so each created load tuple is known a
        batch, with the walk's set of webs that have a piece below this point (BACKEND 102.27 names the routine; its
        deletion of load tuples is R5)
   rl*  return of each reload creator: the created load tuple. Creators (return address in the reload hook):
-       11d57 edge reload of a piece, 11d13 edge reload of a constant/address, 249e1 first-use reload made by the
+       11d57 edge reload of a piece, 11d13 initial edge load (including named locals), 249e1 first-use reload made by the
        rebuild 0x10724868, 17af3 and 17c34 the initial build's reloads (after a call, at a block end)
 
 Rules (measured by `check` and `fates`, see BACKEND 90):
@@ -150,6 +150,8 @@ def emitted(w, L):
         return bool(re.match(r'mov [a-z]+, ', t)) and 'PTR' not in t
     if w.get('op') != LOAD_OP or not re.match(r'mov [a-z]+, (?:DWORD|WORD|BYTE) PTR ', t):
         return False
+    if L['kind'] == 'edge-local':
+        return bool(re.search(r' PTR ' + re.escape(nm) + r'\$\[e(?:bp|sp)(?:[+-]\d+)?\]$', t))
     if nm and nm.startswith('_'):
         return nm + '$' in t                      # a named local or parameter: _x$[ebp]
     if nm and nm.startswith('?'):
@@ -205,6 +207,12 @@ def load(log):
             ret = v[0]
             pend = dict(kind=KIND.get(ret, 'other %x' % (ret or 0)), ret=ret, piece=v[4], id=v[5], name=v[2] or None, inst=alive.get(v[5]),
                         anchor=v[7], epoch=epoch, dec=cur if ret in (0x11d57, 0x11d13, 0x21195, 0x21151) else None, i=i)
+            # Before the first split, 11d13 also loads named frame locals.
+            # ECX identifies the symbol, but EDX is the shared placeholder,
+            # not a piece. Keep the name for emitted()'s listing check.
+            if (pend['kind'] == 'edge-const' and epoch == 0 and not pend['id']
+                    and ((v[3] or 0) & 0xffff) == 4 and isinstance(v[2], str) and v[2].startswith('_')):
+                pend.update(kind='edge-local', inst=None, piece=None)
         elif n in RET and pend is not None:
             pend['tup'] = v[0]
             loads.append(pend)
@@ -241,6 +249,8 @@ def load(log):
 
 
 def label(L):
+    if L['kind'] == 'edge-local':
+        return L['name']
     return '%s#%x' % (L['name'] or ('const' if L['kind'] == 'edge-const' else '?'), L['id'] or 0)
 
 
@@ -304,7 +314,7 @@ def check(D):
             if d['loads'] or not made[key]: ex['retarget'].append((d['epoch'], d['B'], d['P'], s))
         elif d['act'] == 'new block':
             if any(not L['id'] for L in d['loads']):
-                c['R2 new blocks with constants (no id to compare)'] += 1
+                c['R2 new blocks with no piece id to compare'] += 1
                 made[key].append(None)
                 continue
             if made[key] and made[key][-1] is not None:
@@ -335,7 +345,7 @@ def cmd_check(a):
         pct('R2 retarget without loads', 'R2 retargets'), pct('R2 retarget after a block for B', 'R2 retargets')))
     print('R2 a later new edge block differs from the LAST block made for B: %s (%d of them equal an earlier block)' % (
         pct('R2 later new block differs from the last block', 'R2 later new blocks'), tot['R2 later new block equals an earlier, not the last'])
-        + ' (%d blocks hold constants, id 0: not compared)' % tot['R2 new blocks with constants (no id to compare)'])
+        + ' (%d blocks contain loads with id 0: not compared)' % tot['R2 new blocks with no piece id to compare'])
     print('emitted order inside a decision = creation order: %s groups' % pct('order kept', 'order groups'))
     print('loads made / emitted: ' + ', '.join('%s %d/%d' % (k[6:], tot[k], tot['emitted ' + k[6:]]) for k in sorted(tot) if k.startswith('loads ')))
     for k, v in exs.items():
