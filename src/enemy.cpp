@@ -7347,7 +7347,7 @@ L_5745e9:
                                         }
                                     } else {
                                         value++;
-                                        if (region == region_at(xx, yy)) {
+                                        if (region_at(xx, yy) == region) {
                                             value += 15;
                                         }
                                     }
