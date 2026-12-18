@@ -7651,11 +7651,12 @@ L_574a7e:
         }
         if (hint_or_count > m && Vehs[veh_id].move_to_ai_type != 'E') {
             // k is strength-reduced to a byte offset (0..0x20) in the image.
-            for (k = 0; k < 8; k++) {
+            k = 0;
+            do {
                 tx = xrange(x + VehMoveDeltaX[k]);
                 ty = y + VehMoveDeltaY[k];
                 if (!on_map(tx, ty)) {
-                    continue;
+                    goto reject_landing;
                 }
                 if (is_ocean(tx, ty)) {
                     continue;
@@ -7728,6 +7729,7 @@ L_574a7e:
                 if (!m) {
                     continue;
                 }
+                int landing;
                 if (!(i & (1 << PlayersData[faction_id].region_base_plan[target_region]))
                     && damage <= 2
                     && !(GameDataStateStorage.fields_.game_state_ & 0x100)
@@ -7747,20 +7749,23 @@ L_574a7e:
                                 && (((has_treaty(faction_id, owner - 1, 0x10)) && j && (i & 3))
                                     || !(has_treaty(faction_id, owner - 1, 8)))) {
                                 if (m) {
-                                    m = -1;   // unload without choosing a landing direction
+                                    landing = -1;   // unload without choosing a landing direction
+                                    goto decide_landing;
                                 }
-                            } else {
-                                m = 0;
+                                break;
                             }
-                            break;
+                            goto reject_landing;
                         }
                     }
                 }
                 if (!m) {
+reject_landing:
                     continue;
                 }
+                landing = m;
+decide_landing:
             best_dir = -1;
-            if (veh_moves(veh_id) >= Rules.move_rate_roads && near_dist && m > 0) {
+            if (veh_moves(veh_id) >= Rules.move_rate_roads && near_dist && landing > 0) {
                 best_score = -1;
                 for (j = 0; j < 9; j++) {
                     tx = xrange(x + RadiusOffsetX[j]);
@@ -7797,7 +7802,7 @@ L_574a7e:
             Vehs[veh_id].move_to_ai_type = 'u';
             if (no_moves) goto L_577071;  // image 0x575B1C jne to the final return
             goto L_578b26;
-            }
+            } while (++k < 8);
         }
     }
     // ---- chunk 6: 0x575b27-0x577720 ----
@@ -8463,7 +8468,6 @@ L_57717f:
                 continue;
         }
     }
-    fights = 0;   // combat flag for this candidate
     if (!explore || !state_4000) {
         policy = retreat ? 2 : plan;   // the scoring policy, one ?: as the Mac (0x309C0-0x309CC)
         int friendly = other_id >= 0
@@ -8537,11 +8541,10 @@ L_57717f:
                 score += stack_check(other_id, 14, -1, -1, -1) * 2;
             break;
         }
-        if (alt_at(tx, ty) > alt_at(x, y)) {
-            if (Rules.combat_pct_atk_higher_elev || Rules.combat_pen_pct_atk_lwr_elev)
-                score += 2;
-        }
+        if (alt_at(tx, ty) > alt_at(x, y) && (Rules.combat_pct_atk_higher_elev || Rules.combat_pen_pct_atk_lwr_elev))
+            score += 2;
     }
+    fights = 0;   // combat flag for this candidate
     if (other_id >= 0) {
         owner = Vehs[other_id].faction_id;
         if (triad == 2
