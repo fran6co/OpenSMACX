@@ -209,7 +209,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     // Own variable, not an l_68 web: the image's L2344 test reads it from
     // [ebp-0x68] (0x4FD5D9), the home this symbol gets, not the merged l_68's.
     int faction_veh_count;
-    int l_9c_L870;  // human control flag, then the weight used to compare builds
+    int l_9c_L870;  // human flag, optional base x, then build weight
     int l_98;
     int l_94;
     int l_90;
@@ -931,9 +931,12 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
                     && !(BaseCurrent->state & 0x1000000)))) {
             l_28--;
             // The base y is read directly (Mac 0x1F8C14); its CSE temp spills to the shared [ebp-0x48] home (0x4F9DA5, 0x4F9DD9).
-            const int base_x = BaseCurrent->x;
+            // BUG(original): 0x4F9DA8 overwrites the human flag at [ebp-0x9c].
+            // At the vehicle cap, 0x4FA02A skips initialization of the build weight,
+            // so the project comparison at 0x4FFD66 can still read this coordinate.
+            l_9c_L870 = BaseCurrent->x;
             for (i = 0; i < 121; i++) {
-                int x = wrap_map_x(RadiusOffsetX[i] + base_x);
+                int x = wrap_map_x(RadiusOffsetX[i] + l_9c_L870);
                 int y = RadiusOffsetY[i] + BaseCurrent->y;
                 if (on_map(x, y)) {
                     Map *sq = map_loc(x, y);
