@@ -1117,10 +1117,9 @@ L_595be6:
                 goto L_59724d;
             if (get_triad(veh_id) == TRIAD_AIR)
                 goto L_59724d;
-                capture_proto = Vehs[target_veh].proto_id;
-                if (capture_proto == BSC_ALIEN_ARTIFACT)
+                if (Vehs[target_veh].proto_id == BSC_ALIEN_ARTIFACT)
                     goto L_59724d;
-                if (capture_proto == BSC_FUNGAL_TOWER)
+                if (Vehs[target_veh].proto_id == BSC_FUNGAL_TOWER)
                     goto L_59724d;
                 if (PlayersData[faction].soc_effect_active.values_[SocialEffect::PLANET] <= 0)
                     goto L_59724d;
