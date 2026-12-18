@@ -438,11 +438,11 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
 
     // Colony sites in this region not claimed by another faction.
     l_150 = 0;
-    for (l_14 = 0; l_14 < 25; l_14++) {
-        if (PlayersData[l_8].sites[l_14].type == 3 && PlayersData[l_8].sites[l_14].priority > 0
-            && region_at(PlayersData[l_8].sites[l_14].x, PlayersData[l_8].sites[l_14].y) == l_10) {
-            int owner = whose_territory(l_8, PlayersData[l_8].sites[l_14].x,
-                                        PlayersData[l_8].sites[l_14].y, NULL, 0);
+    for (scan = 0; scan < 25; scan++) {
+        if (PlayersData[l_8].sites[scan].type == 3 && PlayersData[l_8].sites[scan].priority > 0
+            && region_at(PlayersData[l_8].sites[scan].x, PlayersData[l_8].sites[scan].y) == l_10) {
+            int owner = whose_territory(l_8, PlayersData[l_8].sites[scan].x,
+                                        PlayersData[l_8].sites[scan].y, NULL, 0);
             if (owner < 0 || owner == l_8) {
                 l_150++;
             }
