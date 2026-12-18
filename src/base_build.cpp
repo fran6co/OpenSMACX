@@ -3533,9 +3533,7 @@ L_4fef0c:
         }
         if (l_84) {
             if (!l_d4) continue;
-            int y = BaseCurrent->y;
-            int x = BaseCurrent->x;
-            if (is_ocean(x, y) || a_2ec[30] + a_3c4[30] > 2) continue;
+            if (is_ocean(BaseCurrent->x, BaseCurrent->y) || a_2ec[30] + a_3c4[30] > 2) continue;
         }
         l_d8 = fac_id;
         if (!has_fac_built(FAC_RECREATION_COMMONS)) {
