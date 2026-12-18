@@ -7846,8 +7846,8 @@ L_574a7e:
                     }
                 }
                 if (count <= 1) {
-                    score = Continents[target_region].tile_count * 100
-                        / (vector_dist(x, y, coast_x[target_region], coast_y[target_region]) + 1);
+                    score = vector_dist(x, y, coast_x[target_region], coast_y[target_region]);
+                    score = Continents[target_region].tile_count * 100 / (score + 1);
                     if (score >= best_score) {
                         best_score = score;
                         best_id = target_region;
