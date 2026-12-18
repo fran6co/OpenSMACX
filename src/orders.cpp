@@ -395,6 +395,7 @@ extern int __cdecl probe(int veh_id, int target_veh_id,
 int __cdecl order_veh(int veh_id, int direction, int mode) {
     // Function-scope declaration (declsplit, search.py): 1450 -> 1446.
     int shift_down;
+    int chance;
     // The image shares [ebp-0x2c] between the move cost, the retry count
     // and the coastal artillery count (0x5987CB).
     int cost;
@@ -857,8 +858,7 @@ L_595083:
             && !(GameDataStateStorage.fields_.game_rules_ & 0x200000)) {
             base_find(dest_x, dest_y);
             if (BaseFindDist > 1) {
-            {
-                int chance = range(BaseFindDist, 0, 32) + MapNativeLifeForms * 10;
+                chance = range(BaseFindDist, 0, 32) + MapNativeLifeForms * 10;
                 if (bit_at(dest_x, dest_y) & BIT_SUPPLY_REMOVE) {
                     chance /= 2;
                     if (!MapNativeLifeForms)
@@ -911,7 +911,6 @@ L_595083:
                     }
                     goto L_596052;
                 }
-            }
             }
         }
 L_59512c:
