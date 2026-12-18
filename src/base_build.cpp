@@ -328,14 +328,10 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     for (int z_a_176c = 0; z_a_176c < 512; z_a_176c++) {
         a_176c[z_a_176c] = 0;
     }
-    for (int z_a_4bc = 0; z_a_4bc < 54; z_a_4bc++) {
-        a_4bc[z_a_4bc] = 0;
-    }
-    for (int z_a_2ec = 0; z_a_2ec < 54; z_a_2ec++) {
-        a_2ec[z_a_2ec] = 0;
-    }
-    for (int z_a_594 = 0; z_a_594 < 54; z_a_594++) {
-        a_594[z_a_594] = 0;
+    for (int plan_triad = 0; plan_triad < 54; plan_triad++) {
+        a_594[plan_triad] = 0;
+        a_2ec[plan_triad] = 0;
+        a_4bc[plan_triad] = 0;
     }
     for (int z_a_3c4 = 0; z_a_3c4 < 54; z_a_3c4++) {
         a_3c4[z_a_3c4] = 0;
