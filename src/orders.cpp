@@ -389,6 +389,21 @@ extern int __cdecl probe(int veh_id, int target_veh_id,
 // 1621 with the 12 pads; rung, slot refs and masked register rows unchanged).
 // The band is still count-sensitive (about half of 0..63 extra declarations
 // give 1791-1797): re-check after header batches.
+// WORKAROUND(decl): 13 front-end symbol-counter pads for order_veh's register ties (pad sweep
+// 1-63: 13 is the best residue, fe 1145 -> 1134, same instructions, frame loads/stores and slots).
+void OrderVehPad0();
+void OrderVehPad1();
+void OrderVehPad2();
+void OrderVehPad3();
+void OrderVehPad4();
+void OrderVehPad5();
+void OrderVehPad6();
+void OrderVehPad7();
+void OrderVehPad8();
+void OrderVehPad9();
+void OrderVehPad10();
+void OrderVehPad11();
+void OrderVehPad12();
 // ORIGINAL: 0x005947C0 ?order_veh@@YAHHHH@Z 0x005947C0-0x0059A1AB;0x00660F47-0x00661200
 // symbol    ?order_veh@@YAHHHH@Z
 // kind      game
