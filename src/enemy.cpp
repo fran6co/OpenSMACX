@@ -8116,6 +8116,7 @@ L_576a95:
         if (Vehs[veh_id].order != ORDER_MOVE_TO
             && !((GameDataStateStorage.fields_.turn_current_num_ + veh_id) & 3)) {
             // 0x576ab9: open sea between a contested pair of land regions ('D').
+            const uint8_t *base_counts = PlayersData[faction_id].region_total_bases;
             best_score = -9999;
             for (ty = 0; ty < MapLatitudeBounds; ty++) {
                 for (tx = ty & 1; tx < MapLongitudeBounds; tx += 2) {
@@ -8145,7 +8146,7 @@ L_576a95:
                         if (!on_map(j, i)) continue;
                         if (is_ocean(j, i)) continue;
                         int ar = region_at(forward_x, forward_y);
-                        if (PlayersData[faction_id].region_total_bases[ar] <= 1) continue;
+                        if (base_counts[ar] <= 1) continue;
                         int br = region_at(j, i);
                         if (PlayersData[faction_id].region_total_bases[br] > 1) continue;
                         for (owner = 1; owner < 8; owner++) {
