@@ -4646,7 +4646,7 @@ int __cdecl enemy_move(int veh_id) {
         } else if (!at_sea && !(map_loc(x, y)->bit & BIT_FARM)
                    && rocky_at(x, y) < 2
                    && (climate_at(x, y) < 2 || sunny(temp_at(x, y), alt) > 1)
-                   && has_tech(Terraforming[TERRA_FARM].prerequisite_tech[0], faction_id)) {
+                   && has_tech(Terraforming[TERRA_FARM].prerequisite_tech[at_sea], faction_id)) {
             Vehs[veh_id].order = ORDER_FARM;
             goto L_578f46;
         }
@@ -5707,7 +5707,6 @@ L_56e62d:
         if (!on_map(tx, ty)) {
             continue;
         }
-        int val;
         if (anything_at(tx, ty) < 0) {
             if (is_ocean(tx, ty)) {
                 continue;
@@ -5722,7 +5721,6 @@ L_56e62d:
             {
                 // region_at first: bits then keeps edx, and the region byte takes
                 // ecx (0x56F513-0x56F51C; step2 solve: block ecx for bits over b872-b880).
-                // The address sum still pairs the other way ([ecx+eax+K], image [eax+ecx+K]).
                 target_region = region_at(tx, ty);
                 uint32_t bits = bit_at(tx, ty);
                 if (PlayersData[faction_id].region_total_bases[target_region]
@@ -5740,11 +5738,10 @@ L_56e62d:
                 if (!(bits & 0x81208854)) {
                     continue;
                 }
-                val = (bits & 0x80000000) ? 32 : 2;
+                int val = (bits & 0x80000000) ? 32 : 2;
                 if (val > best_score) {
                     best_score = val;
-                } else {
-                    continue;
+                    best_id = i;
                 }
             }
         } else {
@@ -5754,24 +5751,16 @@ L_56e62d:
                 continue;
             }
             {
-                val = (stack_check(other_id, 2, 6, -1, -1)
+                int val = (stack_check(other_id, 2, 6, -1, -1)
                     + stack_check(other_id, 6, 0x8000, -1, -1)) * 8;
-                if (triad == TRIAD_SEA) {
-                    if (is_ocean(tx, ty) && base_who(tx, ty) >= 0) {
-                        best_id = -1;
-                        break;
-                    }
-                    // slot -0x60 (tile_owner) is written with tx here: VC6 spill of the
-                    // CSE'd tx across the abs call, not a source assignment.
-                    if (is_ocean(tx, ty)
-                        && veh_moves(veh_id) / Rules.move_rate_roads
-                            >= cursor_dist(x, y, tx, ty)) {
-                        best_id = -1;
-                        break;
-                    }
-                    if (Vehs[veh_id].order == ORDER_MOVE_TO) {
-                        continue;
-                    }
+                if ((triad == TRIAD_SEA && is_ocean(tx, ty) && base_who(tx, ty) >= 0)
+                    || (triad == TRIAD_SEA && is_ocean(tx, ty)
+                        && veh_moves(veh_id) / Rules.move_rate_roads >= cursor_dist(x, y, tx, ty))) {
+                    best_id = -1;
+                    break;
+                }
+                if (triad == TRIAD_SEA && Vehs[veh_id].order == ORDER_MOVE_TO) {
+                    continue;
                 }
                 if (!zoc_owner || i < 9) {
                     val += stack_check(other_id, 4, -1, -1, -1);
@@ -5780,11 +5769,12 @@ L_56e62d:
                 if (cursor_dist(x, y, tx, ty) > Rules.artillery_max_rng && val > 1) {
                     val = 1;
                 }
-                if (val <= best_score) continue;
-                best_score = val;
+                if (val > best_score) {
+                    best_score = val;
+                    best_id = i;
+                }
             }
         }
-        best_id = i;
     }
     if (best_id >= 0) {
         tx = xrange(x + RadiusOffsetX[best_id]);
