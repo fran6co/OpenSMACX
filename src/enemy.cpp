@@ -7894,18 +7894,18 @@ next_tile: ;
                     && !(PlayersData[faction_id].flags & PFLAG_STRAT_ATK_ENEMY_HQ)
                     && PlayersData[faction_id].base_id_atk_target != base_id
                     && ((GameDataStateStorage.fields_.turn_current_num_ + base_id) & 3)) continue;
-                k = Bases[base_id].faction_id_current;
-                if (has_treaty(faction_id, k, DTREATY_PACT)) continue;
-                if (has_treaty(faction_id, k, DTREATY_TREATY)
+                j = Bases[base_id].faction_id_current;
+                if (has_treaty(faction_id, j, DTREATY_PACT)) continue;
+                if (has_treaty(faction_id, j, DTREATY_TREATY)
                     && (!(GameDataStateStorage.fields_.lock_masks_.human_mask_
-                          & (1 << k))
-                        || !has_treaty(faction_id, k, DTREATY_SHALL_BETRAY | DTREATY_UNK_800))) continue;
-                if (has_treaty(faction_id, k, DTREATY_TRUCE)) {
+                          & (1 << j))
+                        || !has_treaty(faction_id, j, DTREATY_SHALL_BETRAY | DTREATY_UNK_800))) continue;
+                if (has_treaty(faction_id, j, DTREATY_TRUCE)) {
                     if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_
-                          & (1 << k))) continue;
-                    if (!has_treaty(faction_id, k, DTREATY_SHALL_BETRAY | DTREATY_UNK_800)
+                          & (1 << j))) continue;
+                    if (!has_treaty(faction_id, j, DTREATY_SHALL_BETRAY | DTREATY_UNK_800)
                         && GameDataStateStorage.fields_.turn_current_num_
-                               - PlayersData[k].diplo_spoke[faction_id]
+                               - PlayersData[j].diplo_spoke[faction_id]
                            < 16) continue;
                 }
                 {
@@ -7964,12 +7964,12 @@ next_tile: ;
                 other_id = veh_at(Bases[base_id].x, Bases[base_id].y);
                 if (other_id < 0
                     || stack_check(other_id, 14, -1, -1, -1) < garrison_check(base_id)) {
-                    k = Bases[base_id].faction_id_current;
+                    j = Bases[base_id].faction_id_current;
                     if ((GameDataStateStorage.fields_.lock_masks_.human_mask_
-                            & (1 << k))
-                        && (PlayersData[k].diff_level >= 4
+                            & (1 << j))
+                        && (PlayersData[j].diff_level >= 4
                             || (PlayersData[faction_id].flags & PFLAG_MAP_REVEALED)
-                            || has_treaty(faction_id, k, DTREATY_HAVE_INFILTRATOR))) {
+                            || has_treaty(faction_id, j, DTREATY_HAVE_INFILTRATOR))) {
                         dist /= 2;
                     }
                 }
