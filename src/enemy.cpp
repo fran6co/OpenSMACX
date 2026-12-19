@@ -7671,7 +7671,7 @@ L_574a7e:
                 if (bad_reg(target_region)) {
                     continue;
                 }
-                m = damage > 2;   // Positive selects a landing direction, negative unloads in place.
+                m = damage > 2;
                 owner = whose_territory(faction_id, tx, ty, NULL, 0);
                 if (owner >= 0 && faction_id != owner) {
                     if (has_treaty(faction_id, owner, 1)) {
@@ -7732,45 +7732,45 @@ L_574a7e:
                         m = 1;
                     }
                 }
-                int landing;
-                if (m) {
-                    if (!(i & (1 << PlayersData[faction_id].region_base_plan[target_region]))
-                        && damage <= 2
-                        && !(GameDataStateStorage.fields_.game_state_ & 0x100)
-                        && (Vehs[veh_id].order != ORDER_MOVE_TO
-                            || target_region != region_at(Vehs[veh_id].waypoint_x[0], Vehs[veh_id].waypoint_y[0])
-                            || Vehs[veh_id].move_to_ai_type == 'e')) {
-                        for (other_id = veh_top(veh_id); other_id >= 0;
-                             other_id = veh_down(other_id)) {
-                            if (Chassis[VehPrototypes[Vehs[other_id].proto_id].chassis_id].triad == TRIAD_LAND
-                                && Vehs[other_id].order == ORDER_SENTRY_BOARD
-                                && (Vehs[other_id].waypoint_x[0] < 0 || Vehs[other_id].waypoint_x[0] == veh_id)
-                                && Vehs[other_id].home_base_id >= 0
-                                && region_at(Bases[Vehs[other_id].home_base_id].x, Bases[Vehs[other_id].home_base_id].y) == target_region) {
-                                // a passenger is going home to this region
-                                owner = zoc_veh(tx, ty, faction_id);
-                                if (owner > 1
-                                    && (((has_treaty(faction_id, owner - 1, 0x10)) && j && (i & 3))
-                                        || !(has_treaty(faction_id, owner - 1, 8)))) {
-                                    if (m) {
-                                        landing = -1;   // unload without choosing a landing direction
-                                        goto decide_landing;
-                                    }
-                                    break;
+                if (!m) continue;
+                // Positive selects a landing direction, negative unloads in place.
+                score = m;
+                if (!(i & (1 << PlayersData[faction_id].region_base_plan[target_region]))
+                    && damage <= 2
+                    && !(GameDataStateStorage.fields_.game_state_ & 0x100)
+                    && (Vehs[veh_id].order != ORDER_MOVE_TO
+                        || target_region != region_at(Vehs[veh_id].waypoint_x[0], Vehs[veh_id].waypoint_y[0])
+                        || Vehs[veh_id].move_to_ai_type == 'e')) {
+                    for (other_id = veh_top(veh_id); other_id >= 0;
+                         other_id = veh_down(other_id)) {
+                        if (Chassis[VehPrototypes[Vehs[other_id].proto_id].chassis_id].triad == TRIAD_LAND
+                            && Vehs[other_id].order == ORDER_SENTRY_BOARD
+                            && (Vehs[other_id].waypoint_x[0] < 0 || Vehs[other_id].waypoint_x[0] == veh_id)
+                            && Vehs[other_id].home_base_id >= 0
+                            && region_at(Bases[Vehs[other_id].home_base_id].x, Bases[Vehs[other_id].home_base_id].y) == target_region) {
+                            // a passenger is going home to this region
+                            owner = zoc_veh(tx, ty, faction_id);
+                            if (owner > 1
+                                && (((has_treaty(faction_id, owner - 1, 0x10)) && j && (i & 3))
+                                    || !(has_treaty(faction_id, owner - 1, 8)))) {
+                                // The original checks m again after zoc_veh (0x575938).
+                                if (m) {
+                                    score = -1;
+                                    goto decide_landing;
                                 }
-                                goto reject_landing;
+                            } else {
+                                score = 0;
                             }
+                            break;
                         }
                     }
                 }
-                if (!m) {
-reject_landing:
+                if (!score) {
                     continue;
                 }
-                landing = m;
 decide_landing:
             best_dir = -1;
-            if (veh_moves(veh_id) >= Rules.move_rate_roads && near_dist && landing > 0) {
+            if (veh_moves(veh_id) >= Rules.move_rate_roads && near_dist && score > 0) {
                 best_score = -1;
                 for (j = 0; j < 9; j++) {
                     tx = xrange(x + RadiusOffsetX[j]);
@@ -7781,9 +7781,9 @@ decide_landing:
                     }
                     score = 0;
                     {
-                        for (hint_or_count = 0; hint_or_count < 8; hint_or_count++) {
-                            int xx = xrange(tx + RadiusOffsetX[hint_or_count + 1]);
-                            int yy = ty + RadiusOffsetY[hint_or_count + 1];
+                        for (int direction = 0; direction < 8; direction++) {
+                            int xx = xrange(tx + RadiusOffsetX[direction + 1]);
+                            int yy = ty + RadiusOffsetY[direction + 1];
                             if (on_map(xx, yy) && region_at(xx, yy) == target_region) {
                                 if (base_who(xx, yy) > 0) {
                                     score += 4;
