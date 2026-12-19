@@ -808,8 +808,9 @@ L_595083:
                 if (!on_map(x, y))
                     continue;
                 const int neighbor = stack_fix(veh_at(x, y));
-                if (neighbor >= 0 && Vehs[neighbor].faction_id != faction
-                        && !has_treaty(faction, Vehs[neighbor].faction_id, 1)
+                uint8_t neighbor_faction;
+                if (neighbor >= 0 && (neighbor_faction = Vehs[neighbor].faction_id) != faction
+                        && !has_treaty(faction, neighbor_faction, 1)
                         && !(faction_bit & Vehs[neighbor].visibility)) {
                     spot_loc(x, y, faction);
                     zoc_seen = 1;
@@ -1051,15 +1052,13 @@ L_595734:
                     if (!picked)
                         goto done;
                     if (picked == 1) {
-                        if (faction != ConsoleGlobal.faction_id_) {
-                            if (owner != ConsoleGlobal.faction_id_) goto relocate_captured_vehicle;
+                        if (faction == ConsoleGlobal.faction_id_ || owner == ConsoleGlobal.faction_id_) {
+                            ConsoleGlobal.focus(src_x, src_y, faction);
+                            stack_veh(veh_id, 1);
+                            veh_scoot(veh_id, src_x, src_y, direction, 0);
+                            stack_put(veh_id, src_x, src_y);
+                            draw_tile(src_x, src_y, 2);
                         }
-                        ConsoleGlobal.focus(src_x, src_y, faction);
-                        stack_veh(veh_id, 1);
-                        veh_scoot(veh_id, src_x, src_y, direction, 0);
-                        stack_put(veh_id, src_x, src_y);
-                        draw_tile(src_x, src_y, 2);
-relocate_captured_vehicle:
                         {
                             int best_base = -1;
                             int best_pop = -1;
