@@ -4380,7 +4380,9 @@ int __cdecl enemy_move(int veh_id) {
     // and tile_owner, and [ebp-0xb8] between policy and no_moves.
     int region, dist, triad, k, keep_count, own_ground, og_b, plan, m, n;
     int resource_index, base_tile;
-    int home_base, tile_owner, home_dist, faction_bit, hint_or_count, radius_index, owner, at_sea;
+    // The faction mask dies before the transport scans. Their landing, coast
+    // and port indices share its stack slot (-0x68). Source reuse is inferred.
+    int home_base, tile_owner, home_dist, mask_or_region, hint_or_count, radius_index, owner, at_sea;
     int best_id, near_dist, best_dir, hostile_or_ocean, region_plan, stay, damage;
     int zoc_owner, assault, near_base, remote_own, alt, retreat, proto_id;
     int state_4000, defend, no_moves_or_policy, ray_dir, zoc_moved, coast_goal, keep_wp;
@@ -4399,7 +4401,7 @@ int __cdecl enemy_move(int veh_id) {
     int garrison;
     int best_site, garrison_count;
     // Short-lived roles the image packs into the slots of j, k, own_ground,
-    // tile_owner and faction_bit are separate variables: one variable per slot
+    // tile_owner and mask_or_region are separate variables: one variable per slot
     // makes those founders heavy, so VC6 packs the loop temporaries elsewhere
     // (MATCHING_GUIDE 3.3, last-fit by reference count). Splitting these seven
     // moved best_score, i, j's ray role and the ray x/y to the image's slots.
@@ -4602,8 +4604,8 @@ int __cdecl enemy_move(int veh_id) {
         }
         goto L_578f46;
     }
-    faction_bit = 1 << faction_id;
-    if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)
+    mask_or_region = 1 << faction_id;
+    if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & mask_or_region)
         && (Vehs[veh_id].flags & 0x800)) {
         if (has_tech(Terraforming[TERRA_MAGTUBE].prerequisite_tech[0], faction_id)) {
             Vehs[veh_id].order_auto_type = 2;
@@ -4773,7 +4775,7 @@ L_56c30f:
             Vehs[veh_id].waypoint_y[0] = Bases[best_id].y;
             goto L_578f46;
         }
-        if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)
+        if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & mask_or_region)
             && (Vehs[veh_id].flags & 0x800)) {
             goto L_56c9e1;
         }
@@ -4951,7 +4953,7 @@ L_56c9e1:
             }
 L_56cdc1:
             owner = tile_owner;
-            if ((faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)
+            if ((mask_or_region & GameDataStateStorage.fields_.lock_masks_.human_mask_)
                 || owner == faction_id || owner <= 0
                 || !has_treaty(faction_id, owner, DTREATY_COMMLINK)
                 || (get_proto_offense_rating(Vehs[veh_id].proto_id) <= 2
@@ -5004,7 +5006,7 @@ L_56cf7a:
                     }
                 }
             }
-            if (!(faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)
+            if (!(mask_or_region & GameDataStateStorage.fields_.lock_masks_.human_mask_)
                 && !home_dist
                 && Bases[home_base].queue_production_id[0] <= -0x46
                 && Bases[home_base].minerals_accumulated >= 100) {
@@ -5026,7 +5028,7 @@ L_56cf7a:
                     && (Bases[base_id].queue_production_id[0] >= -0x46
                         || Bases[base_id].minerals_accumulated < 100
                         || (GameDataStateStorage.fields_.lock_masks_.human_mask_
-                            & faction_bit))) {
+                            & mask_or_region))) {
                     if (!has_fac(FAC_NETWORK_NODE, base_id, 0)) {
                         score += 1000;
                     }
@@ -5058,7 +5060,7 @@ L_56cf7a:
     if (plan == 10) {
     // Plan 10 (terraformer-style economic unit): feed it into a base that is
     // building a secret project, else look for a site to work.
-    if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)) {
+    if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & mask_or_region)) {
         best_score = 9999;
         owner = -1;  // Index of the closest project base.
         for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
@@ -5435,7 +5437,7 @@ L_56d7fc:
             && get_proto_offense_rating(Vehs[veh_id].proto_id)
             && stack_check(veh_id, 2, 2, -1, -1)
             && !(Vehs[veh_id].state & 0x20)
-            && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)
+            && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & mask_or_region)
             && damage < 4) {
             // Mac twin order (maccalldiff): the airdrop search is the
             // then-arm and the whose_territory go_to the else-if; the
@@ -5670,7 +5672,7 @@ L_56e62d:
              other_id++) {
             if (Vehs[other_id].faction_id == faction_id
                 || !(has_treaty(faction_id, Vehs[other_id].faction_id, 0xC30))
-                || !(faction_bit & Vehs[other_id].visibility)
+                || !(mask_or_region & Vehs[other_id].visibility)
                 || !is_ocean(Vehs[other_id].x, ay = Vehs[other_id].y)
                 || base_who(Vehs[other_id].x, ay) >= 0) {
                 continue;
@@ -6092,7 +6094,7 @@ L_570002:
                             if ((!j || !((GameDataStateStorage.fields_.turn_current_num_ + faction_id) & 15))
                                 && (is_known(tx, ty, faction_id)
                                     || (GameDataStateStorage.fields_.diff_level_current_ > 3
-                                        && !(faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)))
+                                        && !(mask_or_region & GameDataStateStorage.fields_.lock_masks_.human_mask_)))
                                 && goody_at(tx, ty)) {
                                 int b = base_find(tx, ty);
                                 if ((b >= 0 && Bases[b].faction_id_current == faction_id) || site_owner == faction_id) {
@@ -6125,7 +6127,7 @@ L_570002:
                                         }
                                         if (is_known(nx, ny, faction_id)) {
                                             if ((GameDataStateStorage.fields_.diff_level_current_ > 3
-                                                 && !(faction_bit
+                                                 && !(mask_or_region
                                                       & GameDataStateStorage.fields_.lock_masks_.human_mask_))
                                                 || keep_count < 9) {
                                                 score |= 0x20;
@@ -6208,12 +6210,12 @@ L_570002:
                                             if (best_site) {
                                                 if (s > best_score || is_known(tx, ty, faction_id) ||
                                                     (GameDataStateStorage.fields_.diff_level_current_ > 3 &&
-                                                     !(faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_))) {
+                                                     !(mask_or_region & GameDataStateStorage.fields_.lock_masks_.human_mask_))) {
                                                     if (Paths.find(tx, ty, x, y, whose_territory(faction_id, tx, ty, NULL, 0),
                                                                    faction_id, 0x201, -1) >= 0) {
                                                         if (is_known(tx, ty, faction_id) ||
                                                             (GameDataStateStorage.fields_.diff_level_current_ > 3 &&
-                                                             !(faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_))) {
+                                                             !(mask_or_region & GameDataStateStorage.fields_.lock_masks_.human_mask_))) {
                                                             del_site(faction_id, 8, tx, ty, 2);
                                                             add_site(faction_id, 8, 2, tx, ty);
                                                             j++;
@@ -6241,7 +6243,7 @@ L_570002:
                 add_site(faction_id, 3, 2, Vehs[veh_id].waypoint_x[0], Vehs[veh_id].waypoint_y[0]);
                 if (is_known(Vehs[veh_id].waypoint_x[0], Vehs[veh_id].waypoint_y[0], faction_id) ||
                     (GameDataStateStorage.fields_.diff_level_current_ > 3 &&
-                     !(faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_))) {
+                     !(mask_or_region & GameDataStateStorage.fields_.lock_masks_.human_mask_))) {
                     // BUG(original): del_site uses the terminal scan coordinates tx/ty.
                     del_site(faction_id, 8, tx, ty, 2);
                     add_site(faction_id, 8, 3, Vehs[veh_id].waypoint_x[0], Vehs[veh_id].waypoint_y[0]);
@@ -6378,7 +6380,7 @@ L_570c89:
         if (on_map(tx, ty) && goody_at(tx, ty) &&
             (is_known(tx, ty, faction_id) ||
              (GameDataStateStorage.fields_.diff_level_current_ > 3 &&
-              !(faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_))) &&
+              !(mask_or_region & GameDataStateStorage.fields_.lock_masks_.human_mask_))) &&
             ((is_ocean(tx, ty)) == (triad == 1)) &&
             region_at(tx, ty) == region) {
             // Image places this block at 0x571537 (after the OBLIT return).
@@ -6393,8 +6395,8 @@ L_57137d:
     best_dir = -1;
 L_571384:
 L_57138d:
-    faction_bit = 1 << faction_id;
-    if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit) &&
+    mask_or_region = 1 << faction_id;
+    if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & mask_or_region) &&
         !home_dist && !hint_or_count && zoc_owner && !is_objective(home_base) &&
         (region_plan == 2 || PlayersData[faction_id].region_total_bases[region] == 1 ||
          (PlayersData[faction_id].flags & 0x2000000))) {
@@ -6448,7 +6450,7 @@ L_57138d:
                 if (avail > 1 && (!empath_recon || !zoc_owner)) goto L_571977;
             }
             if (!home_dist && Vehs[veh_id].home_base_id >= 0 &&
-                !(faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
+                !(mask_or_region & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
                 Vehs[veh_id].home_base_id = home_base;
             }
             Vehs[veh_id].order = 0;
@@ -6588,7 +6590,7 @@ L_571982:
                     // 0x571faf/0x571fc2 store base_id*0x134 into hint's slot and
                     // faction_id*0x833 into j's slot: compiler CSE temps, not source.
                     if (has_treaty(faction_id, Bases[base_id].faction_id_current, 0x10)) {
-                        Bases[base_id].event |= faction_bit;
+                        Bases[base_id].event |= mask_or_region;
                         i = 0;
                         m = 0;
                         moved_count = 0;
@@ -6781,7 +6783,7 @@ L_572922:
     if (state_4000 || (plan & 0xF) != 9) goto L_5741cf;
     if (zoc_owner == 1
         || (zoc_owner
-            && (faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)
+            && (mask_or_region & GameDataStateStorage.fields_.lock_masks_.human_mask_)
             && (has_treaty(faction_id, zoc_owner - 1, 0x10)))) {
         goto L_577071;
     }
@@ -6950,7 +6952,7 @@ L_572ffa:
             goto L_578f46;
         }
         if (!at_sea && !j
-            && !(faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)
+            && !(mask_or_region & GameDataStateStorage.fields_.lock_masks_.human_mask_)
             && terrain_avail(TERRA_RAISE_LAND, at_sea, faction_id)
             && (Continents[region].tile_count < 50
                 || (Continents[region].tile_count < 150 && BaseFindDist >= 4))
@@ -6973,7 +6975,7 @@ L_5733d7:
             && !(map_loc(x, y)->bit & BIT_ROAD)
             && (!(map_loc(x, y)->bit & BIT_FUNGUS) || alt_at(x, y) < ALT_OCEAN_SHELF)
             && !at_sea
-            && (!(faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)
+            && (!(mask_or_region & GameDataStateStorage.fields_.lock_masks_.human_mask_)
                 || !(GameDataStateStorage.fields_.game_more_preferences_ & 0x400000))) {
             Vehs[veh_id].order = 9;
             goto L_578f46;
@@ -7006,7 +7008,7 @@ L_5733d7:
             goto L_578f46;
         }
         if (!at_sea
-            && (!(faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)
+            && (!(mask_or_region & GameDataStateStorage.fields_.lock_masks_.human_mask_)
                 || !(GameDataStateStorage.fields_.game_more_preferences_ & 0x400000))
             && (i || (home_dist <= 2
                       && ((map_loc(x, y)->bit & BIT_MINE) || (map_loc(x, y)->bit & BIT_FARM)
@@ -7034,7 +7036,7 @@ L_5733d7:
             Vehs[veh_id].move_to_ai_type = 0x2B;
             goto L_578f46;
         }
-        if ((!(faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)
+        if ((!(mask_or_region & GameDataStateStorage.fields_.lock_masks_.human_mask_)
              || (GameDataStateStorage.fields_.game_more_preferences_ & 0x20))
             && (i || !Vehs[veh_id].order)) {
             if (is_sensor(x, y) && whose_territory(faction_id, x, y, 0, 0) == faction_id
@@ -7147,7 +7149,7 @@ L_573942:
                          || (Vehs[other_id].faction_id == faction_id
                              && !stack_check(other_id, 2, 9, -1, -1)))
                         && can_terraform(faction_id, tx, ty,
-                               (faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_) && j,
+                               (mask_or_region & GameDataStateStorage.fields_.lock_masks_.human_mask_) && j,
                                base_id)) {
                         score = vector_dist(Bases[base_id].x, Bases[base_id].y, tx, ty);
                         if (score <= 2) {
@@ -7183,7 +7185,7 @@ L_573f3c:
         }
         // 0x573f61
         if (!bias) {
-            if (!((faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)
+            if (!((mask_or_region & GameDataStateStorage.fields_.lock_masks_.human_mask_)
                     && !(GameDataStateStorage.fields_.game_more_preferences_ & 0x20))) {
                 tx = x;
                 ty = y;
@@ -7665,8 +7667,8 @@ L_574a7e:
                 if (is_ocean(tx, ty)) {
                     continue;
                 }
-                target_region = region_at(tx, ty);  // adjacent land region
-                if (bad_reg(target_region)) {
+                mask_or_region = region_at(tx, ty);  // adjacent land region
+                if (bad_reg(mask_or_region)) {
                     continue;
                 }
                 m = damage > 2;
@@ -7706,18 +7708,18 @@ L_574a7e:
                     continue;
                 }
                 if ((i & 0x100)
-                    && Continents[target_region].open_terrain >= 4
-                    && (!PlayersData[faction_id].region_total_bases[target_region]
-                        || PlayersData[faction_id].region_base_plan[target_region] == 8)) {
+                    && Continents[mask_or_region].open_terrain >= 4
+                    && (!PlayersData[faction_id].region_total_bases[mask_or_region]
+                        || PlayersData[faction_id].region_base_plan[mask_or_region] == 8)) {
                     if (j || PlayersData[faction_id].region_base_plan[region] > 2) {
                         m = 1;
                     }
                 }
                 if (j) {
-                    if (!m && !PlayersData[faction_id].region_total_bases[target_region]
-                        && PlayersData[faction_id].region_base_plan[target_region] == 8) {
+                    if (!m && !PlayersData[faction_id].region_total_bases[mask_or_region]
+                        && PlayersData[faction_id].region_base_plan[mask_or_region] == 8) {
                         for (owner = 1; owner < 8; owner++) {
-                            if (PlayersData[owner].region_total_bases[target_region]
+                            if (PlayersData[owner].region_total_bases[mask_or_region]
                                 && ((has_treaty(faction_id, owner, 0x10))
                                     || !(has_treaty(faction_id, owner, 8))
                                     || GameDataStateStorage.fields_.turn_current_num_
@@ -7726,18 +7728,18 @@ L_574a7e:
                             }
                         }
                     }
-                    if (PlayersData[faction_id].region_base_plan[target_region] <= 2) {
+                    if (PlayersData[faction_id].region_base_plan[mask_or_region] <= 2) {
                         m = 1;
                     }
                 }
                 if (!m) continue;
                 // Positive selects a landing direction, negative unloads in place.
                 score = m;
-                if (!(i & (1 << PlayersData[faction_id].region_base_plan[target_region]))
+                if (!(i & (1 << PlayersData[faction_id].region_base_plan[mask_or_region]))
                     && damage <= 2
                     && !(GameDataStateStorage.fields_.game_state_ & 0x100)
                     && (Vehs[veh_id].order != ORDER_MOVE_TO
-                        || target_region != region_at(Vehs[veh_id].waypoint_x[0], Vehs[veh_id].waypoint_y[0])
+                        || mask_or_region != region_at(Vehs[veh_id].waypoint_x[0], Vehs[veh_id].waypoint_y[0])
                         || Vehs[veh_id].move_to_ai_type == 'e')) {
                     for (other_id = veh_top(veh_id); other_id >= 0;
                          other_id = veh_down(other_id)) {
@@ -7745,7 +7747,7 @@ L_574a7e:
                             && Vehs[other_id].order == ORDER_SENTRY_BOARD
                             && (Vehs[other_id].waypoint_x[0] < 0 || Vehs[other_id].waypoint_x[0] == veh_id)
                             && Vehs[other_id].home_base_id >= 0
-                            && region_at(Bases[Vehs[other_id].home_base_id].x, Bases[Vehs[other_id].home_base_id].y) == target_region) {
+                            && region_at(Bases[Vehs[other_id].home_base_id].x, Bases[Vehs[other_id].home_base_id].y) == mask_or_region) {
                             // a passenger is going home to this region
                             owner = zoc_veh(tx, ty, faction_id);
                             if (owner > 1
@@ -7782,7 +7784,7 @@ decide_landing:
                         for (int direction = 0; direction < 8; direction++) {
                             int xx = xrange(tx + RadiusOffsetX[direction + 1]);
                             int yy = ty + RadiusOffsetY[direction + 1];
-                            if (on_map(xx, yy) && region_at(xx, yy) == target_region) {
+                            if (on_map(xx, yy) && region_at(xx, yy) == mask_or_region) {
                                 if (base_who(xx, yy) > 0) {
                                     score += 4;
                                 }
@@ -7835,16 +7837,16 @@ decide_landing:
         best_score = 0;
         // [ebp-0x44] and [ebp-0x58] hold this loop's strength-reduced
         // induction pointers (&Continents[r], 4*(r-1)); not modelled.
-        for (target_region = 1; target_region < 64; target_region++) {
-            if (Continents[target_region].tile_count >= 10
-                && !PlayersData[faction_id].region_total_bases[target_region]
-                && on_map(coast_x[target_region], coast_y[target_region])) {
+        for (mask_or_region = 1; mask_or_region < 64; mask_or_region++) {
+            if (Continents[mask_or_region].tile_count >= 10
+                && !PlayersData[faction_id].region_total_bases[mask_or_region]
+                && on_map(coast_x[mask_or_region], coast_y[mask_or_region])) {
                 int count = 0;
                 for (owner = 1; owner < 8; owner++) {
-                    if (PlayersData[owner].region_total_bases[target_region]) {
+                    if (PlayersData[owner].region_total_bases[mask_or_region]) {
                         count++;
-                        if (PlayersData[owner].region_total_bases[target_region] * 20
-                            > Continents[target_region].tile_count / 4) {
+                        if (PlayersData[owner].region_total_bases[mask_or_region] * 20
+                            > Continents[mask_or_region].tile_count / 4) {
                             count += 2;
                         }
                         if (has_treaty(faction_id, owner, DTREATY_PACT | DTREATY_TREATY | DTREATY_TRUCE)) {
@@ -7853,11 +7855,11 @@ decide_landing:
                     }
                 }
                 if (count <= 1) {
-                    score = vector_dist(x, y, coast_x[target_region], coast_y[target_region]);
-                    score = Continents[target_region].tile_count * 100 / (score + 1);
+                    score = vector_dist(x, y, coast_x[mask_or_region], coast_y[mask_or_region]);
+                    score = Continents[mask_or_region].tile_count * 100 / (score + 1);
                     if (score >= best_score) {
                         best_score = score;
-                        best_id = target_region;
+                        best_id = mask_or_region;
                     }
                 }
             }
@@ -7871,8 +7873,8 @@ decide_landing:
         best_score = 9999;
         for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
             if (Bases[base_id].faction_id_current != faction_id) continue;
-            target_region = region_at(Bases[base_id].x, Bases[base_id].y);
-            if (PlayersData[faction_id].region_base_plan[target_region] != 2) continue;
+            mask_or_region = region_at(Bases[base_id].x, Bases[base_id].y);
+            if (PlayersData[faction_id].region_base_plan[mask_or_region] != 2) continue;
             if (!home_dist) {
                 if (!port_to_port(home_base, base_id)) continue;
             } else if (!base_on_sea(base_id, region)) {
@@ -7884,7 +7886,7 @@ decide_landing:
             if (PlayersData[faction_id].base_id_atk_target >= 0
                 && (has_treaty(faction_id, Bases[PlayersData[faction_id].base_id_atk_target].faction_id_current, DTREATY_VENDETTA))
                 && region_at(Bases[PlayersData[faction_id].base_id_atk_target].x, Bases[PlayersData[faction_id].base_id_atk_target].y)
-                    == target_region) {
+                    == mask_or_region) {
                 dist = 0;
             }
             if (dist < best_score) {
