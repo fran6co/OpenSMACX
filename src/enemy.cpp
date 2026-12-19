@@ -8127,20 +8127,20 @@ L_576a95:
                         ay = ty + RadiusOffsetY[spot];
                         if (!on_map(ax, ay)) continue;
                         if (is_ocean(ax, ay)) continue;
-                        // Opposite shore, with row i and column j.
-                        j = xrange(tx - RadiusOffsetX[spot]);
+                        // Check for a rival holding the opposite shore.
+                        const int opposite_x = xrange(tx - RadiusOffsetX[spot]);
                         i = ty - RadiusOffsetY[spot];
-                        if (!on_map(j, i)) continue;
-                        if (is_ocean(j, i)) continue;
-                        int ar = region_at(ax, ay);
-                        if (base_counts[ar] <= 1) continue;
-                        int br = region_at(j, i);
-                        if (base_counts[br] > 1) continue;
+                        if (!on_map(opposite_x, i)) continue;
+                        if (is_ocean(opposite_x, i)) continue;
+                        const int shore_region = region_at(ax, ay);
+                        if (base_counts[shore_region] <= 1) continue;
+                        target_region = region_at(opposite_x, i);
+                        if (base_counts[target_region] > 1) continue;
                         for (owner = 1; owner < 8; owner++) {
                             if (owner != faction_id
                                 && (has_treaty(faction_id, owner, 0xC10))
-                                && PlayersData[owner].region_total_bases[ar] <= 1
-                                && PlayersData[owner].region_total_bases[br] > 1) {
+                                && PlayersData[owner].region_total_bases[shore_region] <= 1
+                                && PlayersData[owner].region_total_bases[target_region] > 1) {
                                 score++;
                             }
                         }
