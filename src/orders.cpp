@@ -935,7 +935,7 @@ L_59512c:
         // moves them there (0x59512C).
         if (target_veh >= 0) {
         if (!(Vehs[target_veh].flags & 0x400)) {
-            if (faction == owner)
+            if (owner == faction)
                 goto L_596052;
             if (has_treaty(faction, owner, 1)
                 && (VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_INFO_WARFARE
