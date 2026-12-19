@@ -244,6 +244,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int l_c;
     int l_8;
     int i, j; int scan;  // region/faction scan index (was an i web)
+    int plan;
     uint32_t gov;
     int scan_x, scan_y;
     int pact_partner;
@@ -608,7 +609,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
         }
         // BUG(original): for facility items (l_14 < 0) plan/triad are read from
         // VehPrototypes[l_14] (before the table) and has_abil(l_14, 0x8000) may be called.
-        int plan = VehPrototypes[l_14].plan;
+        plan = VehPrototypes[l_14].plan;
         unit_triad = Chassis[VehPrototypes[l_14].chassis_id].triad;
         if (plan == 7
             && (VehPrototypes[l_14].carry_capacity < 2
@@ -743,7 +744,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
         faction_veh_count++;
         // The plan first, then the triad (Mac 0x1F7EC8 `lbz r22,0x2a` before the
         // chassis triad; image 0x4F9553 loads the plan into ebx first).
-        int plan = VehPrototypes[Vehs[l_4c].proto_id].plan;
+        plan = VehPrototypes[Vehs[l_4c].proto_id].plan;
         // The vehicle and prototype triads share [ebp-0x20]
         // (0x4F9570, 0x4F95AF).
         unit_triad = Chassis[VehPrototypes[Vehs[l_4c].proto_id].chassis_id].triad;
