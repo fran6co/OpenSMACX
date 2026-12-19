@@ -257,6 +257,9 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int pact_partner;
     int social_morale;
     int w, expanding, weight, bonus;  // w: the unit weight, then the facility weight scale (was l_34)
+    // The region-quiet flag, then the remaining convoy allowance: its own variable (the flag loads at
+    // 0x4F9E8F/0x4F9FD3 and the [ebp-0x4C]/[ebp-0x50] order need it out of w); VC6 packs it into w's [ebp-0x34].
+    int quiet_or_convoys;
     // Separate lifetimes. VC6 can share their stack slot with the air counts [ebp-0x48].
     uint32_t base_state;
     int project_count;
@@ -913,7 +916,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     if (l_c == 8
         || (l_c == 7 && (PlayersData[l_8].current_num_bases < 4 || !l_f4))
         || (l_9c_L870 && !l_30)) {
-        w = 1;  // no (possibly) hostile units or bases in the region
+        quiet_or_convoys = 1;  // no (possibly) hostile units or bases in the region
         for (i = 1; i < 8; i++) {
             if (l_8 != i
                 && (PlayersData[i].region_total_combat_vehs[l_10]
@@ -923,11 +926,11 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
                         && (PlayersData[i].diplo_treaties[l_8] & 8)
                         && (!(PlayersData[l_8].diplo_treaties[i] & 2)
                             || PlayersData[i].integrity_blemishes))) {
-                    w = 0;
+                    quiet_or_convoys = 0;
                 }
             }
         }
-        if (l_28 && w
+        if (l_28 && quiet_or_convoys
             && ((l_9c_L870 && !l_30)
                 || (BaseCurrent->population_size < 3
                     && (l_a4 || PlayersData[l_8].current_num_bases < 3)
@@ -1096,7 +1099,8 @@ L_4f9e89:
             w /= 2;
             l_fc++;  // BUG(original): persists for the following units
         }
-        w = range(8 - l_fc, 4, 8) * w / 8;
+        int fleet_scale = range(8 - l_fc, 4, 8);
+        w = fleet_scale * w / 8;
         int minerals = range(BaseCurrent->surplus[RSC_MINERALS], 1, 999);
         // Mac 0x1F9748: the scaled weight is its own value (r22), and so are the bounds.
         int lo = w;
@@ -1277,7 +1281,8 @@ L_4f9e89:
                 w /= 2;
             }
         } else {
-            w = ((!l_28 && !l_64 && PlayersData[l_8].best_armor_value >= 2) ? 0x80 : 0x20) * w;
+            int armor_scale = (!l_28 && !l_64 && PlayersData[l_8].best_armor_value >= 2) ? 0x80 : 0x20;
+            w = armor_scale * w;
         }
         if (l_30 && PlayersData[l_8].best_armor_value < 2 && !l_38) {
             w /= 2;
@@ -1969,7 +1974,7 @@ L_4fbd3d:
             goto L_4fd8f6;
         }
         int convoy_weight = w;
-        w = 3;  // Remaining convoy allowance shares the weight slot at 0x4FC5EB.
+        quiet_or_convoys = 3;  // Remaining convoy allowance, in the weight slot at 0x4FC5EB.
         for (i = 0; i < GameDataStateStorage.fields_.vehicle_current_count_; i++) {
             if (Vehs[i].faction_id == l_8
                 && VehPrototypes[Vehs[i].proto_id].plan == VehPrototypes[l_14].plan) {
@@ -1979,13 +1984,13 @@ L_4fbd3d:
                 if (Vehs[i].order != ORDER_CONVOY) {
                     goto L_4fd8f6;
                 }
-                if (w) {
-                    w--;
+                if (quiet_or_convoys) {
+                    quiet_or_convoys--;
                 }
                 convoy_weight = convoy_weight * 3 / 2;
             }
         }
-        if (!w) {
+        if (!quiet_or_convoys) {
             goto L_4fd8f6;
         }
         if (!l_b0 && l_c == 7 && PlayersData[l_8].ai_tech) {
