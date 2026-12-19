@@ -5464,11 +5464,11 @@ L_56d7fc:
                     }
                 }
                 if (best_id >= 0) {
-                    best_score = 99999;
                     base_id = best_id;
+                    best_score = 99999;
                     for (i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) {
                         if (Bases[i].faction_id_current != faction_id
-                            || cursor_dist(Bases[i].x, Bases[i].y, Bases[best_id].x, Bases[best_id].y) > dist) continue;
+                            || cursor_dist(Bases[i].x, Bases[i].y, Bases[base_id].x, Bases[base_id].y) > dist) continue;
                         if (stack_check(veh_at(Bases[i].x, Bases[i].y), 6, 16, -1, -1)) continue;
                         if (cursor_dist(Bases[i].x, Bases[i].y, x, y) <= dist) {
                             veh_skip(veh_id);
