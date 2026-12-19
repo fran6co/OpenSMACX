@@ -195,10 +195,12 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     // numbered at their own first mentions (L1793, L1970), after stolen_data_total.
     int mind_control_total;
     int best_weapon;
-    // best_weapon also holds the facility value from L2491 (999, then each arm's value, read at
-    // L3167): a shared early local. The image multiplies value first at 0x4FEFC3 (`mov eax,esi`;
-    // `imul eax,w`), so the value is numbered before w; a value first mentioned at L2491 is
-    // numbered after w and sorts second.
+    // One scratch local for the fleet scale, the armor scale and the facility value (999, then
+    // each arm's value): first used at the fleet scale, it is numbered in w's locals chunk after
+    // w, so the image multiplies it first at 0x4FEFC3 (`mov eax,esi`; `imul eax,w`). As its own
+    // variable, or in best_weapon, it sorts second; named scales also fix 0x4FA4BC/0x4FAD1D,
+    // and two separate scale locals swap 0x4FAEE2.
+    int value;
     // Own variable, not an l_68 web: the image's L2344 test reads it from
     // [ebp-0x68] (0x4FD5D9), the home this symbol gets, not the merged l_68's.
     int faction_veh_count;
@@ -1099,8 +1101,8 @@ L_4f9e89:
             w /= 2;
             l_fc++;  // BUG(original): persists for the following units
         }
-        int fleet_scale = range(8 - l_fc, 4, 8);
-        w = fleet_scale * w / 8;
+        value = range(8 - l_fc, 4, 8);
+        w = value * w / 8;
         int minerals = range(BaseCurrent->surplus[RSC_MINERALS], 1, 999);
         // Mac 0x1F9748: the scaled weight is its own value (r22), and so are the bounds.
         int lo = w;
@@ -1281,8 +1283,8 @@ L_4f9e89:
                 w /= 2;
             }
         } else {
-            int armor_scale = (!l_28 && !l_64 && PlayersData[l_8].best_armor_value >= 2) ? 0x80 : 0x20;
-            w = armor_scale * w;
+            value = (!l_28 && !l_64 && PlayersData[l_8].best_armor_value >= 2) ? 0x80 : 0x20;
+            w = value * w;
         }
         if (l_30 && PlayersData[l_8].best_armor_value < 2 && !l_38) {
             w /= 2;
@@ -2005,13 +2007,9 @@ L_4fbd3d:
 L_4fc68f:
     // Prototypes: compare with the faction's best active designs.
     if (l_14 >= 64 && !(VehPrototypes[l_14].flags & 4)) {
-        l_80 = 0;
-        a_1ec[2] = 0;
-        a_1ec[1] = 0;
-        a_1ec[0] = 0;
-        proto_abilities = 0;
-        l_44 = 0;
-        best_weapon = 0;
+        // One chained assignment: best_weapon is numbered before l_80, so it is the destination of
+        // the add at 0x4FC881; the stores still run l_80 first.
+        best_weapon = l_44 = proto_abilities = a_1ec[0] = a_1ec[1] = a_1ec[2] = l_80 = 0;
         for (int prototype_scan = 0; prototype_scan < 128; prototype_scan++) {
             int id = (prototype_scan < 64) ? prototype_scan : l_8 * 64 + prototype_scan - 64;
             if (id == l_14) {
@@ -2514,7 +2512,7 @@ L_4fd8f6:;
     l_90 = 0;
     specialist_count = BaseCurrent->specialist_total - BaseCurrent->specialist_auto_count;
     bonus = l_40;
-    best_weapon = 999;
+    value = 999;
     // The governor mask gains its facility bit with `|=` in each arm (Mac twin:
     // lis r20,1 here, ori/oris r20 at 0x259BE4, 0x259E98, 0x25A014, 0x25A0F0,
     // 0x25A7D8); VC6 folds each to an immediate store.
@@ -2532,27 +2530,27 @@ L_4fd8f6:;
         if (l_c != 2
             && PlayersData[l_8].soc_effect_pending.values_[SocialEffect::EFFICIENCY] > -4
             && (!l_14c || (l_14c == 1 && BaseCurrent->queue_production_id[0] == -1))) {
-            best_weapon = 3 - BaseCurrent->population_size / 5;
+            value = 3 - BaseCurrent->population_size / 5;
         }
         break;
 
     case FAC_CHILDREN_CRECHE: {
         // Image: `12 - ineff` is formed (esi) before the morale divisor is computed.
-        best_weapon = 12 - ((PlayersData[l_8].soc_effect_pending.values_[SocialEffect::EFFICIENCY] > -4)
+        value = 12 - ((PlayersData[l_8].soc_effect_pending.values_[SocialEffect::EFFICIENCY] > -4)
                           ? BaseCurrent->inefficiency[RSC_ENERGY] : 0);
         social_morale = PlayersData[l_8].soc_effect_pending.values_[SocialEffect::MORALE];
-        best_weapon -= BaseCurrent->population_size * (l_c <= 2 ? 2 : 1)
+        value -= BaseCurrent->population_size * (l_c <= 2 ? 2 : 1)
                  / range((social_morale + (social_morale > 0 ? 1 : (social_morale < 0 ? -1 : 0)) + 6) / 2, 1, 999);
         if (!has_project(SP_CLONING_VATS, l_8) && BaseCurrent->surplus[RSC_MINERALS] > 2
-            && best_weapon > 4) {
-            best_weapon = 4;
+            && value > 4) {
+            value = 4;
         }
         if (Players[l_8].rule_morale
                 + PlayersData[l_8].soc_effect_pending.values_[SocialEffect::MORALE] < 0
             && l_c == 2) {
-            best_weapon /= 2;
+            value /= 2;
         }
-        best_weapon = range(best_weapon, 1, 12);
+        value = range(value, 1, 12);
         if (!has_fac_built(FAC_RECYCLING_TANKS) && BaseCurrent->population_size < 5) {
             break;
         }
@@ -2614,7 +2612,7 @@ L_4fd8f6:;
                 }
             }
             if (!tally) {
-                best_weapon = 999;
+                value = 999;
                 break;
             }
             score -= tally;
@@ -2622,11 +2620,11 @@ L_4fd8f6:;
         if (BaseCurrent->population_size < 5) {
             score--;
         }
-        best_weapon = range(score, 1, 4);
+        value = range(score, 1, 4);
         if (!(BaseCurrent->state & 0x1000000)
             && (l_c == 8
                 || PlayersData[l_8].proto_id_active[0] + PlayersData[l_8].current_num_bases < 4)) {
-            best_weapon *= 2;
+            value *= 2;
         }
         if (!l_3c) break;
         if (!(BaseCurrent->state & 0x1000000) && l_c == 8) {
@@ -2659,7 +2657,7 @@ L_4fd8f6:;
         if (b < 1 && !l_28) {
             w = 0x80;
         }
-        best_weapon = range(b, 1, 10);
+        value = range(b, 1, 10);
         bonus = (l_30 && l_c == 2 && !l_28) | l_40;  // 0-arm merges with chunk 4's 0x4fec33
         break;
     }
@@ -2685,13 +2683,13 @@ L_4fd8f6:;
         if (b < 1 && !l_28) {
             w = 0x80;
         }
-        best_weapon = range(b, 1, 10);
+        value = range(b, 1, 10);
         bonus = (l_30 && l_c == 2 && !l_28) | l_40;  // 0-arm merges with chunk 4's 0x4fec33
         break;
     }
 
     case FAC_ENERGY_BANK:
-        best_weapon = range((6 - l_98) * 2 - BaseCurrent->intake_2[RSC_ENERGY] / 2, 1, 10);
+        value = range((6 - l_98) * 2 - BaseCurrent->intake_2[RSC_ENERGY] / 2, 1, 10);
         if (!has_fac_built(FAC_RECYCLING_TANKS) && BaseCurrent->population_size < 5) {
             break;
         }
@@ -2709,17 +2707,17 @@ L_4fd8f6:;
         if ((BaseCurrent->surplus[RSC_NUTRIENTS] + 1) / range(Rules.nutrient_req_citizen, 1, 10)
                 + BaseCurrent->population_size
             >= lim) {
-            best_weapon = range(lim
+            value = range(lim
                                   - (Rules.nutrient_req_citizen / 2 + BaseCurrent->surplus[RSC_NUTRIENTS])
                                         / range(Rules.nutrient_req_citizen, 1, 10)
                                   - BaseCurrent->population_size + 4,
                               1, 10);
             if (l_c > 2) {
-                best_weapon /= 2;
+                value /= 2;
             }
         }
         if (has_project(SP_CLONING_VATS, l_8)) {
-            best_weapon /= 2;
+            value /= 2;
         }
         bonus = l_40 | l_64;
         if (BaseCurrent->population_size < lim) break;
@@ -2729,99 +2727,99 @@ L_4fd8f6:;
         // Image: the call is followed by `jmp 0x4feda1`, a tail shared with chunk 4's
         // `if (has_project(...)) value /= 2;` (sky hydro lab).
         if (aah_ooga(l_8, l_8)) {
-            best_weapon /= 2;
+            value /= 2;
         }
         break;
     }
 
     case FAC_RECREATION_COMMONS:
         if (l_74 < 2) {
-            best_weapon = (has_project(SP_VIRTUAL_WORLD, l_8) ? 6 : 7) - (l_74 + 2) * specialist_count;
+            value = (has_project(SP_VIRTUAL_WORLD, l_8) ? 6 : 7) - (l_74 + 2) * specialist_count;
             bonus = l_40 | l_3c;
             if (PlayersData[l_8].diff_level > 3 && l_3c) {
                 bonus = 2;
             }
             if (has_project(SP_CLONING_VATS, l_8)) {
-                best_weapon /= 2;
+                value /= 2;
             }
         } else {
             need = 0;
-            best_weapon = -10;
+            value = -10;
         }
         break;
 
     case FAC_HOLOGRAM_THEATRE:
         if (l_74 < 2) {
-            best_weapon = 8 - (l_74 + 2) * specialist_count;
+            value = 8 - (l_74 + 2) * specialist_count;
             if (has_project(SP_CLONING_VATS, l_8)) {
-                best_weapon /= 2;
+                value /= 2;
             }
         } else {
             need = 0;
-            best_weapon = -8;
+            value = -8;
         }
         break;
 
     case FAC_RESEARCH_HOSPITAL:
         if (l_74 < 2) {
-            best_weapon = range((5 - l_58 - stack_check(l_4c, 2, 12, l_8, -1)) * 2
+            value = range((5 - l_58 - stack_check(l_4c, 2, 12, l_8, -1)) * 2
                                   - BaseCurrent->intake_2[RSC_ENERGY] / 4,
                               1, 10);
             bonus = l_3c;
         } else {
             need = 0;
-            best_weapon = -4;
+            value = -4;
         }
         break;
 
     case FAC_NANOHOSPITAL:
         if (l_74 < 2) {
-            best_weapon = range((6 - l_58 - stack_check(l_4c, 2, 12, l_8, -1)) * 2
+            value = range((6 - l_58 - stack_check(l_4c, 2, 12, l_8, -1)) * 2
                                   - BaseCurrent->intake_2[RSC_ENERGY] / 5,
                               1, 10);
             bonus = l_3c;
         } else {
             need = 0;
-            best_weapon = -2;
+            value = -2;
         }
         break;
 
     case FAC_PARADISE_GARDEN:
         if (l_74 < 2) {
-            best_weapon = 8 - specialist_count;
+            value = 8 - specialist_count;
         } else {
             need = 0;
-            best_weapon = -6;
+            value = -6;
         }
         break;
 
     case FAC_NETWORK_NODE:
-        best_weapon = range((5 - l_58 - stack_check(l_4c, 2, 12, l_8, -1)) * 2
+        value = range((5 - l_58 - stack_check(l_4c, 2, 12, l_8, -1)) * 2
                               - BaseCurrent->intake_2[RSC_ENERGY] / 3,
                           1, 10);
         if (has_project(SP_VIRTUAL_WORLD, l_8)) {
             if (l_74 < 2) {
                 int v = 6 - (l_74 + 2) * specialist_count;
-                if (best_weapon >= v) {
-                    best_weapon = v;
+                if (value >= v) {
+                    value = v;
                 }
             } else {
                 need = 0;
-                best_weapon = -10;
+                value = -10;
             }
         }
         bonus = (has_project(SP_VIRTUAL_WORLD, l_8) ? 3 : 1) * l_3c;
         break;
 
     case FAC_BIOLOGY_LAB: {
-        best_weapon = (5 - l_58 - l_a4) * 2;
+        value = (5 - l_58 - l_a4) * 2;
         if (Players[l_8].rule_psi > 0) {
-            best_weapon = best_weapon * 100 / range(Players[l_8].rule_psi + 100, 50, 200);
+            value = value * 100 / range(Players[l_8].rule_psi + 100, 50, 200);
             l_14 = l_70;
         }
         social_morale = PlayersData[l_8].soc_effect_pending.values_[SocialEffect::MORALE];
         if (social_morale < 0) {
-            best_weapon = (social_morale - 1) / 2 + best_weapon / 2;
+            value = (social_morale - 1) / 2 + value / 2;
             l_14 = l_70;
         }
         if (l_3c
@@ -2837,30 +2835,30 @@ L_4fd8f6:;
         break;
 
     case FAC_SKUNKWORKS:
-        best_weapon = (l_ec - l_60) * 2 + 6
+        value = (l_ec - l_60) * 2 + 6
                     - ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c) ? 0 : l_7c)
                     + l_120;
         need |= 0x80000;
         if (has_fac_built(FAC_COMMAND_CENTER)) {
-            best_weapon--;
+            value--;
         }
         if (has_fac_built(FAC_BIOENHANCEMENT_CENTER)) {
-            best_weapon--;
+            value--;
         }
         // Image: the two stores follow the range call and the arm keeps its own
         // `mov esi, eax` (it is not merged into the psi gate's tail).
-        best_weapon = PlayersData[l_8].best_mineral_output * best_weapon / range(l_e0, 1, 999);
+        value = PlayersData[l_8].best_mineral_output * value / range(l_e0, 1, 999);
         bonus = l_3c;
         l_14 = 1;
         break;
 
     case FAC_FUSION_LAB:
-        best_weapon = range((6 - l_58) * 2 - BaseCurrent->intake_2[RSC_ENERGY] / 3, 1, 12);
+        value = range((6 - l_58) * 2 - BaseCurrent->intake_2[RSC_ENERGY] / 3, 1, 12);
         bonus = l_40 | l_3c;
         break;
 
     case FAC_QUANTUM_LAB:
-        best_weapon = range((6 - l_58) * 2 - BaseCurrent->intake_2[RSC_ENERGY] / 4, 1, 12);
+        value = range((6 - l_58) * 2 - BaseCurrent->intake_2[RSC_ENERGY] / 4, 1, 12);
         bonus = l_40 | l_3c;
         break;
 
@@ -2868,13 +2866,13 @@ L_4fd8f6:;
         if (aah_ooga(l_8, l_8)) {
             l_84 *= 2;
         }
-        best_weapon = range(12 - (l_84 + 2) / 4 - (BaseCurrent->eco_damage + 1) / 2
+        value = range(12 - (l_84 + 2) / 4 - (BaseCurrent->eco_damage + 1) / 2
                               - BaseCurrent->intake_2[RSC_ENERGY] / 3,
                           1, 10);
         break;
 
     case FAC_HYBRID_FOREST:
-        best_weapon = range(12 - (l_84 + 2) / 4 - (BaseCurrent->eco_damage + 2) / 3
+        value = range(12 - (l_84 + 2) / 4 - (BaseCurrent->eco_damage + 2) / 3
                               - BaseCurrent->intake_2[RSC_ENERGY] / 4,
                           1, 10);
         break;
@@ -2882,11 +2880,11 @@ L_4fd8f6:;
     case FAC_COVERT_OPS_CENTER:
         // The image extracts the bit with `shr ecx,3` (0x4FE5CA): the flag
         // test is the masked ternary, not a signed `>> 3` of the int word.
-        best_weapon = (2 - ((PlayersData[l_8].extension_words_[PD_FLAGS_EXT] & 8) ? 1 : 0)) * 5;
+        value = (2 - ((PlayersData[l_8].extension_words_[PD_FLAGS_EXT] & 8) ? 1 : 0)) * 5;
         break;
 
     case FAC_GEOSYNC_SURVEY_POD:
-        best_weapon = 7;
+        value = 7;
         // BUG(original): adjusts l_4c (this base's stack id) instead of value.
         if (PlayersData[l_8].ai_growth) {
             l_4c++;
@@ -2916,16 +2914,16 @@ L_4fd8f6:;
         } else {
             center_count = l_134;
         }
-        best_weapon = l_120 + (l_58 - l_60) * 2 + 5;
+        value = l_120 + (l_58 - l_60) * 2 + 5;
         if (facility_id == FAC_BROOD_PIT) {
-            best_weapon += 5;
+            value += 5;
         } else {
-            best_weapon += center_count;
+            value += center_count;
         }
         if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)) {
-            best_weapon -= l_7c * 2;
+            value -= l_7c * 2;
         }
-        int v = (fac_maint(facility_id, l_8) + 4) * best_weapon / 4;
+        int v = (fac_maint(facility_id, l_8) + 4) * value / 4;
         if (Players[l_8].rule_psi > 0) {
             v = (Players[l_8].rule_psi + 100) * v / 100;
         }
@@ -2933,7 +2931,7 @@ L_4fd8f6:;
             && PlayersData[l_8].region_total_bases[l_10] >= 4) {
             v /= 2;
         }
-        best_weapon = range(v, 1, 99);
+        value = range(v, 1, 99);
         if (PlayersData[l_8].region_total_combat_vehs[l_10]
                 < PlayersData[l_8].region_total_bases[l_10] * 2
             || (PlayersData[l_8].region_flags[l_10] & 0x4000)
@@ -2956,9 +2954,9 @@ L_4fd8f6:;
             if (l_c == 7) {
                 c /= 2;
             }
-            best_weapon = range(c, 1, 24);
+            value = range(c, 1, 24);
             if (Players[l_8].rule_flags & 0x100) {
-                best_weapon /= 3;
+                value /= 3;
             }
         }
         goto L_4feef7;  // chunk 4's identical tail at 0x4feef7
@@ -2980,7 +2978,7 @@ L_4fd8f6:;
         if (l_100 < 2) {
             c *= 2;
         }
-        best_weapon = range(c, 1, 24);
+        value = range(c, 1, 24);
         // Image: `test` here, then `jmp 0x4fef06` (chunk 4's jne L_4fe410 / bonus = 1).
         if (!l_30 || l_c == 2 || (PlayersData[l_8].region_flags[l_10] & 0x4000)) {
             bonus = 0;
@@ -2994,7 +2992,7 @@ L_4fd8f6:;
         if (alt_at(BaseCurrent->x, BaseCurrent->y) != 3) break;
         if (alt_detail_at(BaseCurrent->x, BaseCurrent->y) - MapSeaLevel
             < (int)AltNatural[3] + GameDataStateStorage.fields_.climate_sea_level_delta_) {
-            best_weapon = -16;
+            value = -16;
             break;
         }
         // Falls through into chunk 4 (0x4fe99d), the rest of this case.
@@ -3006,7 +3004,7 @@ L_4fd8f6:;
         // case FAC_PRESSURE_DOME (26), continued from chunk 3 (0x4fe949):
         // the base is below the current sea level.
         if (PlayersData[l_8].flags & 0x80000) {
-            best_weapon = 0;
+            value = 0;
             break;
         }
         for (i = 0; i < 64; i++) {
@@ -3016,11 +3014,11 @@ L_4fd8f6:;
                     < (int)(WorldBuilder.sea_level_rises
                             + GameDataStateStorage.fields_.climate_sea_level_delta_
                             + AltNatural[3])) {
-                    best_weapon = range(8 - BaseCurrent->population_size / 3,
+                    value = range(8 - BaseCurrent->population_size / 3,
                         (GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c) ? 4 : 2,
                         8);
                 } else {
-                    best_weapon = range(20 - BaseCurrent->population_size / 2,
+                    value = range(20 - BaseCurrent->population_size / 2,
                         (GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c) ? 6 : 4,
                         12);
                 }
@@ -3037,9 +3035,9 @@ L_4fd8f6:;
                 // BUG(original): base_id is the stale base-loop index (Bases[base count]),
                 // not the current base.
                 if (Bases[base_id].population_size >= Rules.size_base_subspace_gen) {
-                    best_weapon = 1;
+                    value = 1;
                 } else if (Bases[base_id].population_size >= Rules.size_base_subspace_gen * 4 / 5) {
-                    best_weapon = 6;
+                    value = 6;
                 }
             }
         }
@@ -3049,7 +3047,7 @@ L_4fd8f6:;
         if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c) {
             break;
         }
-        best_weapon = range((BaseCurrent->drone_total - BaseCurrent->talent_total
+        value = range((BaseCurrent->drone_total - BaseCurrent->talent_total
                        - has_fac_built(FAC_BROOD_PIT)) * 2 + 16
                       - BaseCurrent->intake_1[RSC_MINERALS]
                       - PlayersData[l_8].soc_effect_pending.values_[SocialEffect::POLICE],
@@ -3071,7 +3069,7 @@ L_4fd8f6:;
             && l_c <= 2
             && PlayersData[l_8].soc_effect_pending.values_[SocialEffect::ECONOMY] > 1
             && (BaseCurrent->assimilation_turns_left || !l_140)) {
-            best_weapon = range((8 - BaseCurrent->drone_total) * 2 - BaseCurrent->population_size / 2,
+            value = range((8 - BaseCurrent->drone_total) * 2 - BaseCurrent->population_size / 2,
                           1, 16);
             bonus = l_30;  // arm-order lever (gt2): the store at the end of both arms, tail-merged
         } else {
@@ -3080,7 +3078,7 @@ L_4fd8f6:;
         break;
 
     case FAC_ROBOTIC_ASSEMBLY_PLANT:
-        best_weapon = range(10 - BaseCurrent->intake_1[RSC_MINERALS], 1, 10);
+        value = range(10 - BaseCurrent->intake_1[RSC_MINERALS], 1, 10);
         // The image materializes the condition (ebx = 1 / ebx = 0, then `or ebx, l_40`);
         // its 0-arm (0x4fec33) is the merged tail of the perimeter/tachyon cases too.
         bonus = (l_30 && l_c > 2) | l_40;
@@ -3091,28 +3089,28 @@ L_4fd8f6:;
 
     // The image places case 21's body before case 20's; the two are identical.
     case FAC_QUANTUM_CONVERTER:
-        best_weapon = range(10 - BaseCurrent->intake_1[RSC_MINERALS] / 2, 1, 10);
+        value = range(10 - BaseCurrent->intake_1[RSC_MINERALS] / 2, 1, 10);
         break;
 
     case FAC_NANOREPLICATOR:
-        best_weapon = range(10 - BaseCurrent->intake_1[RSC_MINERALS] / 2, 1, 10);
+        value = range(10 - BaseCurrent->intake_1[RSC_MINERALS] / 2, 1, 10);
         break;
 
     case FAC_CENTAURI_PRESERVE:
     case FAC_TEMPLE_OF_PLANET:
-        best_weapon = 11 - BaseCurrent->eco_damage;
+        value = 11 - BaseCurrent->eco_damage;
         if (Players[l_8].rule_psi > 0) {
-            best_weapon = best_weapon * 100 / range(Players[l_8].rule_psi + 100, 50, 200);
+            value = value * 100 / range(Players[l_8].rule_psi + 100, 50, 200);
             l_14 = l_70;
         }
         social_morale = PlayersData[l_8].soc_effect_pending.values_[SocialEffect::MORALE];
         if (social_morale < 0) {
-            best_weapon = (social_morale - 1) / 2
-                    + best_weapon / 2;
+            value = (social_morale - 1) / 2
+                    + value / 2;
             l_14 = l_70;
             bonus = (l_30 && !(PlayersData[l_8].region_flags[l_10] & 0x4000)) | l_40;
         }
-        best_weapon = range(best_weapon, 1, 12);
+        value = range(value, 1, 12);
         break;
 
     case FAC_SKY_HYDRO_LAB:
@@ -3122,11 +3120,11 @@ L_4fd8f6:;
         int sat = facility_id - FAC_SKY_HYDRO_LAB;
         if (PlayersData[l_8].satellites_[sat]
             < BaseCurrent->population_size) {
-            best_weapon = range((PlayersData[l_8].satellites_[sat]
+            value = range((PlayersData[l_8].satellites_[sat]
                            + (4 - l_98) * 2 + l_60) * 2 - BaseCurrent->population_size,
                           2, 16);
             if (facility_id == FAC_SKY_HYDRO_LAB && has_project(SP_CLONING_VATS, l_8)) {
-                best_weapon = best_weapon / 2;
+                value = value / 2;
             }
         }
     }
@@ -3158,13 +3156,13 @@ L_4fd8f6:;
                 }
             }
             if (PlayersData[l_8].satellites_[3] < best + 2) {
-                best_weapon = range((PlayersData[l_8].satellites_[3] - best) * 2 + 12
+                value = range((PlayersData[l_8].satellites_[3] - best) * 2 + 12
                               - BaseCurrent->population_size, 1, 12);
                 if (!PlayersData[GameDataStateStorage.fields_.top_human_faction_].planet_busters
                     && !PlayersData[GameDataStateStorage.fields_.top_human_faction_].major_atrocities
                     && PlayersData[GameDataStateStorage.fields_.top_human_faction_].satellites_[3]
                            <= PlayersData[l_8].satellites_[3]) {
-                    best_weapon *= 2;
+                    value *= 2;
                 }
             }
         }
@@ -3180,7 +3178,7 @@ L_4fef0c:
         break;
 
     case FAC_PSI_GATE:
-        best_weapon = range((climactic_battle() ? 2 : 4) - at_climax(l_8) - l_154, 0, 4);
+        value = range((climactic_battle() ? 2 : 4) - at_climax(l_8) - l_154, 0, 4);
         break;
     }   // end of switch (facility_id)
     {
@@ -3194,7 +3192,7 @@ L_4fef0c:
             }
         }
     }
-    score = best_weapon * w * 32 / ((l_98 - l_60 + 3) * (bonus + 1));
+    score = value * w * 32 / ((l_98 - l_60 + 3) * (bonus + 1));
     if ((l_14 != 0) != (l_70 != 0) || (l_70 && l_28)) {
         score *= 2;
     }
