@@ -405,8 +405,8 @@ int __cdecl order_veh(int veh_id, int direction, int mode) {
     int selector = 0;
     int faction = 0;
     int flag_68 = 0;
-    int flag_74 = 0;
     int flag_6c = 0;
+    int flag_74 = 0;
     int probed = 0;
     Popup popup;
     // OPEN (w1 r69-r70, fe 1747): `faction` is homed in `mode`'s dead slot
@@ -507,11 +507,14 @@ L_5949b3:
         // 594a5f: alien artifact entering a friendly base.
         if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_ALIEN_ARTIFACT
             && !(Vehs[veh_id].flags & 0x20)) {
-            if (NetDaemonNet.action_mode_ & 1) {
+            if (!(NetDaemonNet.action_mode_ & 1))
+                goto after_artifact_mode;
+            {
                 Vehs[veh_id].terraforming_turns = 0;
                 // 0x594AB7 reads the current base owner again after the order checks.
-                if (base_id >= 0
-                    && Bases[base_id].faction_id_current == faction) {
+                if (base_id < 0 || Bases[base_id].faction_id_current != faction)
+                    goto after_artifact_base;
+                {
                     parse_says(0, Bases[base_id].name_string, -1, -1);
                     popup.start("ARTIFACT");
                     if (Buffer::get_pcx_dimensions("art_dis_sm.pcx", &width, &height) == 0
@@ -528,7 +531,9 @@ L_5949b3:
                     } else
                         cost = cost_factor(faction, 1, -1) * veh_cost(queue, base_id, NULL);
                     parse_num(1, cost);
-                    if (X_text_open(ScriptPopupFile, "ARTIFACTMENU") == 0) {
+                    if (X_text_open(ScriptPopupFile, "ARTIFACTMENU") != 0)
+                        goto after_artifact_text;
+                    {
                         StringTemp[0] = 0;
                         // The image calls text_get before pushing StringTemp (0x594BD0).
                         LPSTR first = text_get();
@@ -577,15 +582,21 @@ L_5949b3:
                             popup.item(StringTemp, 2);
                             rows++;
                         }
-                        if (rows > 1 && faction == ConsoleGlobal.faction_id_
-                            && (faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
+                        if (rows <= 1 || faction != ConsoleGlobal.faction_id_
+                            || !(faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_))
+                            goto after_artifact_popup;
+                        {
                             Vehs[veh_id].terraforming_turns = popup.exec();
                             synch_veh(veh_id);
                             NetDaemonNet.await_synch();
                         }
+after_artifact_popup:;
                     }
+after_artifact_text:;
                 }
+after_artifact_base:;
             }
+after_artifact_mode:;
         }
 
         // 594e09
