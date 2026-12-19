@@ -4397,15 +4397,13 @@ int __cdecl enemy_move(int veh_id) {
     // variables for the same reason; keep_count stays for the two ring scans
     // whose reduced index the image keeps there.
     int garrison;
-    int best_site, garrison_count_or_port_region;
+    int best_site, garrison_count;
     // Short-lived roles the image packs into the slots of j, k, own_ground,
     // tile_owner and faction_bit are separate variables: one variable per slot
     // makes those founders heavy, so VC6 packs the loop temporaries elsewhere
     // (MATCHING_GUIDE 3.3, last-fit by reference count). Splitting these seven
     // moved best_score, i, j's ray role and the ray x/y to the image's slots.
     int ray_y, target_region, ray_x;
-    // The Mac uses r21 for the useful-site tally and later the port region.
-    // Sharing this temporary across the two searches is tentative.
     int site_scan;
     int sea_unit, fights;
     int origin_x;
@@ -6423,13 +6421,13 @@ L_57138d:
         int avail; // esi
         garrison = garrison_check(near_base);
         def = defensive_check(near_base);
-        garrison_count_or_port_region = stack_check(veh_id, 11, 0x10000000, 0x10000000, -1);
-        avail = range(stack_check(veh_id, 2, 2, faction_id, -1), 0, def) + garrison_count_or_port_region;
+        garrison_count = stack_check(veh_id, 11, 0x10000000, 0x10000000, -1);
+        avail = range(stack_check(veh_id, 2, 2, faction_id, -1), 0, def) + garrison_count;
         if (Vehs[veh_id].state & 0x10000000) {
             int need; // eax
             need = garrison - def;
             if (need < 1) need = 1;
-            if (garrison_count_or_port_region <= need) plan = 2;
+            if (garrison_count <= need) plan = 2;
         }
         if (region_plan == 2 || region_plan == 8) {
             avail += stack_check(veh_id, 2, 1, faction_id, -1);
@@ -6446,7 +6444,7 @@ L_57138d:
         if (plan == 2 || plan == 3 ||
             (plan == 1 && (region_plan == 2 || region_plan == 8))) {
             if (avail < garrison) add_goal(faction_id, 2, 2, x, y, -1);
-            if ((avail > garrison && (plan != 2 || !garrison_count_or_port_region || avail > 2)) || assault || retreat) {
+            if ((avail > garrison && (plan != 2 || !garrison_count || avail > 2)) || assault || retreat) {
                 if (avail > 1 && (!empath_recon || !zoc_owner)) goto L_571977;
             }
             if (!home_dist && Vehs[veh_id].home_base_id >= 0 &&
@@ -7873,8 +7871,8 @@ decide_landing:
         best_score = 9999;
         for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
             if (Bases[base_id].faction_id_current != faction_id) continue;
-            garrison_count_or_port_region = region_at(Bases[base_id].x, Bases[base_id].y);
-            if (PlayersData[faction_id].region_base_plan[garrison_count_or_port_region] != 2) continue;
+            target_region = region_at(Bases[base_id].x, Bases[base_id].y);
+            if (PlayersData[faction_id].region_base_plan[target_region] != 2) continue;
             if (!home_dist) {
                 if (!port_to_port(home_base, base_id)) continue;
             } else if (!base_on_sea(base_id, region)) {
@@ -7886,7 +7884,7 @@ decide_landing:
             if (PlayersData[faction_id].base_id_atk_target >= 0
                 && (has_treaty(faction_id, Bases[PlayersData[faction_id].base_id_atk_target].faction_id_current, DTREATY_VENDETTA))
                 && region_at(Bases[PlayersData[faction_id].base_id_atk_target].x, Bases[PlayersData[faction_id].base_id_atk_target].y)
-                    == garrison_count_or_port_region) {
+                    == target_region) {
                 dist = 0;
             }
             if (dist < best_score) {
