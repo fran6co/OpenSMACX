@@ -359,17 +359,26 @@ def _shape(t):
 
 
 def _own_lines(tr, i):
-    """the source lines (trace-relative) of piece i's own references: its blocks' records at its weight pass"""
+    """the source lines (trace-relative) of piece i's own references: its blocks' records at its weight pass.
+
+    The weight pass is the latest logged weight table at or before its worklist that carries the label (as
+    passmodel.PFn.zero_ok): a weight table is not logged for every worklist, and most pieces are served in a later
+    worklist than their records (order_veh 0x5947C0 at 7a7ef96ee: 574 of 646 served pieces; tmp1d24#33, worklist 20,
+    has its b24-b127 records only at pass 19). Reading the worklist's own pass alone left those pieces without own
+    lines, so their vote fell back to every match_side web of the register: #33 took ebx from webs at L426/L1266
+    (other code) while the image holds it in esi over 0x5949c3-0x594fbb."""
     s = tr['served'][i]
     mb = set(s['mblocks'] or ())
-    out = set()
+    lab = s['label']
+    byq = collections.defaultdict(set)
     for b in tr.get('blocks', ()):
-        if int(b['npass']) != int(s['npass']) or int(b['num']) not in mb:
+        q = int(b['npass'])
+        if q > int(s['npass']) or int(b['num']) not in mb or lab not in b['refs']:
             continue
-        for x in b['refs'].get(s['label'], ()):
+        for x in b['refs'][lab]:
             if len(x) > 3 and x[3] is not None:
-                out.add(x[3])
-    return out
+                byq[q].add(x[3])
+    return byq[max(byq)] if byq else set()
 
 
 def targets(f, tr):
@@ -381,6 +390,15 @@ def targets(f, tr):
     register in the same operand position of the paired instruction (same shape: registers and numbers blanked),
     when one register has a majority of those rows; otherwise the image web paired by truthleads.match_webs. Pieces
     with no own-line record (no block reference with a line at their weight pass) keep the earlier rule.
+    Own lines come from the latest weight pass at or before the piece's worklist (see _own_lines). A web off its
+    bound piece's own lines is rebound to the piece of its register whose own lines it shares most (one best; no
+    vote on a tie) and votes there by rows, with its references on those lines only: match_side's whole-range line
+    overlap binds a long listing web to the piece with the smallest line set (order_veh 0x5947C0: the vehidx web
+    0x1fb-0x63f, L108-L925, went to _faction#282, own lines L646-L711, instead of tmp1d24#33, own lines L108-L439;
+    rebound, #33 gets esi, the image's 0x5949c3-0x594fbb register). An equal-row web off the piece's own lines
+    votes only for a piece with no other vote (order_veh: tmp1d24#33 got ebx from `mov ebx,[ebp-0x40]; add eax,ebx`
+    at L1266). order_veh: 20 targets change; 19 now name the image register of the rows on the piece's own lines,
+    one wrong target (_veh_id#133 ecx, image esi) is withdrawn; agreement with those rows 447 -> 466 of 468 -> 478.
     INVERSE_TARGETS_OLD=1 restores the earlier rule (all match_side webs, web-pair votes) for comparison."""
     import binmodel
     import truthleads
@@ -392,6 +410,7 @@ def targets(f, tr):
     m, st = truth.match_side(Xo, tr)
     o2i = truthleads.match_webs(Xo, Xi, f['rows'])
     votes = collections.defaultdict(collections.Counter)
+    weak = collections.defaultdict(collections.Counter)
     tcls = collections.defaultdict(collections.Counter)
     # an instruction in an equal fe row names the same registers on both sides: a web whose references all sit in
     # equal rows is in our register in the image too, whatever image web the reference vote picked
@@ -402,45 +421,75 @@ def targets(f, tr):
     pair = {c[0]: o[1] for flag, o, c in f['rows'] if c is not None and o is not None}
     d = tr.get('_lineoff')
     own = {}
+    S = tr['served']
+
+    def ownl(i):
+        if i not in own:
+            own[i] = _own_lines(tr, i)
+        return own[i]
+
+    def rowvote(w, refs):
+        rv = collections.Counter()
+        for j in refs:
+            ot = Xo['code'].ins[j][1]
+            it = pair.get(Xo['code'].ins[j][0])
+            if it is None or _shape(it) != _shape(ot):
+                continue
+            to = [R32.get(x, x) for x in _REGRX.findall(ot)]
+            ti = [R32.get(x, x) for x in _REGRX.findall(it)]
+            if len(to) != len(ti):
+                continue
+            for a, b in zip(to, ti):
+                if a == w['reg']:
+                    rv[b] += 1
+        return rv
+
+    byreg = collections.defaultdict(list)
+    for j, s in enumerate(S):
+        if s['reg']:
+            byreg[s['reg']].append(j)
     for k, i in m.items():
         w = Xo['webs'][k]
+        wl = {Xo['code'].lines[j] - d for j in w['refs'] if j in Xo['code'].lines} if d is not None else set()
         if all(Xo['code'].ins[j][0] in eq for j in w['refs']):
-            votes[i][w['reg']] += len(w['refs'])
+            # off the piece's own lines an equal-row web is other code too: its vote counts only for a piece that
+            # gets no other vote
+            off = not old and d is not None and wl and ownl(i) and not (wl & own[i])
+            (weak if off else votes)[i][w['reg']] += len(w['refs'])
             continue
-        known = False
-        if not old and d is not None:
-            # a web voting through differing rows must share a source line with the piece's own references
-            if i not in own:
-                own[i] = _own_lines(tr, i)
-            wl = {Xo['code'].lines[j] - d for j in w['refs'] if j in Xo['code'].lines}
-            if own[i] and wl and not (wl & own[i]):
+        rebound = False
+        if not old and d is not None and wl and ownl(i) and not (wl & own[i]):
+            # a web voting through differing rows off the piece's own lines is other code: it goes to the piece of
+            # its register whose own lines it shares most (one best), voting with its references on those lines only
+            best = collections.Counter({j: len(wl & ownl(j)) for j in byreg.get(w['reg'], ()) if j != i})
+            top = best.most_common(2)
+            if not top or not top[0][1] or (len(top) > 1 and top[1][1] == top[0][1]):
                 continue
-            known = bool(own[i] and wl)
+            i = top[0][0]
+            rebound = True
+        refs = [j for j in w['refs'] if not rebound or Xo['code'].lines.get(j, -1) - d in own[i]]
+        if all(Xo['code'].ins[j][0] in eq for j in refs):
+            votes[i][w['reg']] += len(refs)
+            continue
+        known = rebound or bool(not old and d is not None and wl and ownl(i))
         if known:   # without the piece's own lines, the earlier web-pair vote stays (fallback)
-            rv = collections.Counter()
-            for j in w['refs']:
-                ot = Xo['code'].ins[j][1]
-                it = pair.get(Xo['code'].ins[j][0])
-                if it is None or _shape(it) != _shape(ot):
-                    continue
-                to = [R32.get(x, x) for x in _REGRX.findall(ot)]
-                ti = [R32.get(x, x) for x in _REGRX.findall(it)]
-                if len(to) != len(ti):
-                    continue
-                for a, b in zip(to, ti):
-                    if a == w['reg']:
-                        rv[b] += 1
+            rv = rowvote(w, refs)
             if rv and rv.most_common(1)[0][1] * 2 > sum(rv.values()):
                 votes[i][rv.most_common(1)[0][0]] += rv.most_common(1)[0][1]   # one vote per paired row
                 q = o2i.get(k)
                 if q is not None:
                     tcls[i][Xi['webs'][q]['cls']] += 1
                 continue
+            if rebound:
+                continue
         q = o2i.get(k)
         if q is not None:
             votes[i][Xi['webs'][q]['reg']] += len(w['refs'])
             tcls[i][Xi['webs'][q]['cls']] += 1
-    out = {i: c.most_common(1)[0][0] for i, c in votes.items() if tr['served'][i]['reg']}
+    for i, c in weak.items():
+        if not votes.get(i):
+            votes[i] = c
+    out = {i: c.most_common(1)[0][0] for i, c in votes.items() if c and tr['served'][i]['reg']}
     # image webs shaped like a regasg temporary (listing class T): candidates of ours the image may not have
     temps = {i for i in out if tcls[i] and tcls[i].most_common(1)[0][0] == 'T'}
     return out, temps
