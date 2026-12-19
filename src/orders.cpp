@@ -443,6 +443,14 @@ int __cdecl order_veh(int veh_id, int direction, int mode) {
     int faction_bit;
     int group_count_at_entry;
     int stealth;
+    // Three locals in the original, one home ([ebp-0x30], with the two radius-scan counter
+    // spills): the cloak flag, the move-animation flag and the facility test. As one
+    // variable the slot opens too early and the seen loop's counter spill lands in
+    // territory's home (slotpack need: 59/60 -> 62/62 in the image's slots).
+    // BUG(original): the jumps to L_598cb9 skip every animate assignment, so the
+    // clock_wait test reads the cloak flag left in the shared home.
+    int animate;
+    int eligible;
     int triad;
     int proto_id;
     int territory;
@@ -1540,7 +1548,7 @@ L_597538:
                                 }
                                 // 597f26
                                 if (spotted) {
-                                    stealth = (faction == ConsoleGlobal.faction_id_
+                                    animate = (faction == ConsoleGlobal.faction_id_
                                                || ((GameDataStateStorage.fields_.game_preferences_ & 4)
                                                    && !has_treaty(ConsoleGlobal.faction_id_, faction, 1))
                                                || ((GameDataStateStorage.fields_.game_preferences_ & 0x8000)
@@ -1550,7 +1558,7 @@ L_597538:
                                                    && !has_treaty(faction, Bases[base_id].faction_id_current, 1)));
                                     shift_down = HIBYTE(GetAsyncKeyState(VK_SHIFT));
                                     if (shift_down) {
-                                        stealth = 0;
+                                        animate = 0;
                                     }
                                     uint32_t mover_state;
                                     if ((!cost
@@ -1566,7 +1574,7 @@ L_597538:
                                                        || (mover_state & VSTATE_AUTOMATED)
                                                        || Vehs[veh_id].order == ORDER_MOVE_TO)
                                                     : triad == TRIAD_AIR))) {
-                                        stealth = 0;
+                                        animate = 0;
                                         ConsoleGlobal.vehicle_order_ui_state() = 1;
                                         if (faction == ConsoleGlobal.faction_id_) {
                                             ConsoleGlobal.vehicle_order_ui_state() = 2;
@@ -1574,19 +1582,19 @@ L_597538:
                                         }
                                     }
                                 } else {
-                                    stealth = 0;
+                                    animate = 0;
                                 }
                                 // 598072: after the if/else, as in the Mac twin (0x16AA98); the
                                 // else arm then jumps straight to 5980a8 and sits after 598148.
                                 if (spotted && !HIBYTE(GetAsyncKeyState(VK_CONTROL))
-                                        && (stealth
+                                        && (animate
                                             || !(GameDataStateStorage.fields_.game_preferences_ & 0x80000))) {
                                     ConsoleGlobal.focus(src_x, src_y, faction);
                                 }
                             }
                             // 5980a8
                             stack_veh(veh_id, 1);
-                            if (stealth) {
+                            if (animate) {
                                 if (faction == ConsoleGlobal.faction_id_) {
                                     g_FX.engine_pitch((map_loc(dest_x, dest_y)->climate & ~0x1F)
                                                       > (map_loc(src_x, src_y)->climate & ~0x1F) ? 300 : 200);
@@ -1633,29 +1641,29 @@ L_597538:
                             if (base_id >= 0 && faction != owner && !faction) {
                                 int fac;
                                 int retries;
-                                // This path exits through done. The stealth flag is now reused
-                                // for facility eligibility (0x59834F and 0x598423, [ebp-0x30]).
+                                // This path exits through done. eligible shares stealth's
+                                // home (0x59834F and 0x598423, [ebp-0x30]).
                                 for (retries = 0; retries <= 100; retries++) {
                                     fac = rnd(70, "MOVE1");
-                                    stealth = 1;
+                                    eligible = 1;
                                     for (int b = 0; b < Players[0].faction_bonus_count; b++) {
                                         if ((Players[0].faction_bonus_id[b] == 2
                                                 || (Players[0].faction_bonus_id[b] == 12
                                                     && has_tech(Facility[Players[0].faction_bonus_val1[b]].preq_tech, 0)))
                                                 && fac == Players[0].faction_bonus_val1[b]) {
-                                            stealth = 0;
+                                            eligible = 0;
                                             break;
                                         }
                                     }
                                     if (fac == 26) {
                                         if (is_ocean(dest_x, dest_y)) {
-                                            stealth = 0;
+                                            eligible = 0;
                                         }
                                     } else if (fac <= 1 || fac >= 65) {
                                         continue;
                                     }
                                     flag_68 = has_fac(fac, base_id, 0);
-                                    if (flag_68 && stealth) {
+                                    if (flag_68 && eligible) {
                                         break;
                                     }
                                 }
@@ -1838,7 +1846,7 @@ L_598cb9:
                                     && !ConsoleGlobal.vehicle_order_ui_state()
                                     && !HIBYTE(GetAsyncKeyState(VK_SHIFT))
                                     && !IsMultiplayerNet) {
-                                clock_wait((stealth && !ConsoleGlobal.vehicle_order_ui_state()) ? 100 : 5);
+                                clock_wait((animate && !ConsoleGlobal.vehicle_order_ui_state()) ? 100 : 5);
                             }
 
                             // 598db1: air units out of range / out of moves.
