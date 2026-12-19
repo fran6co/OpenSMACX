@@ -4906,8 +4906,8 @@ L_56c9e1:
             && !(has_treaty(faction_id, Bases[near_base].faction_id_current, 1))
             && Vehs[veh_id].order != ORDER_MOVE_TO
             && whose_territory(faction_id, x, y, NULL, 0) == Bases[near_base].faction_id_current
-            && friction_level(faction_id, Bases[near_base].faction_id_current) < 10
-            && !(has_treaty(faction_id, Bases[near_base].faction_id_current, 0xC00))
+            && friction_level(faction_id, (j = Bases[near_base].faction_id_current)) < 10
+            && !(has_treaty(faction_id, j, 0xC00))
             && ((Vehs[veh_id].faction_id == Bases[near_base].faction_id_current
                  && (Vehs[veh_id].flags & 0x440) != 0x440)
                 || (Vehs[veh_id].visibility & (1 << Bases[near_base].faction_id_current)))) {
@@ -5022,8 +5022,8 @@ L_56cf7a:
         best_id = -1;
         for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
             if (Bases[base_id].faction_id_current == faction_id
-                && region_at(Bases[base_id].x, Bases[base_id].y) == region) {
-                score = vector_dist(x, y, Bases[base_id].x, Bases[base_id].y);
+                && region_at(Bases[base_id].x, ay = Bases[base_id].y) == region) {
+                score = vector_dist(x, y, Bases[base_id].x, ay);
                 if (base_project(SP_UNIVERSAL_TRANSLATOR) != base_id
                     && (Bases[base_id].queue_production_id[0] >= -0x46
                         || Bases[base_id].minerals_accumulated < 100
@@ -8177,11 +8177,11 @@ L_576d87:;
             if (PlayersData[faction_id].flags & PFLAG_STRAT_SEARCH_OBJECTIVES) {
                 if (!(bit_at(tx, ty) & 0x100000)) {
                     score = 1;
-                    if ((map_loc(tx, ty)->bit & 0x20)
+                    if ((bit_at(tx, ty) & 0x20)
                         && alt_at(tx, ty) >= ALT_OCEAN_SHELF) {
                         score = 2;
                     }
-                    if (map_loc(tx, ty)->bit & 0x2000) score++;
+                    if (bit_at(tx, ty) & 0x2000) score++;
                 }
             }
             for (hint_or_count = 0; hint_or_count < 8; hint_or_count++) {
@@ -8411,9 +8411,9 @@ L_57717f:
     if (PlayersData[faction_id].flags & 0x20000000) {
         if (!(bit_at(tx, ty) & 0x100000)) {
             score += 8;
-            if ((map_loc(tx, ty)->bit & 0x20) && alt_at(tx, ty) >= ALT_OCEAN_SHELF)
+            if ((bit_at(tx, ty) & 0x20) && alt_at(tx, ty) >= ALT_OCEAN_SHELF)
                 score += 8;
-            if (map_loc(tx, ty)->bit & 0x2000)
+            if (bit_at(tx, ty) & 0x2000)
                 score += 8;
         }
     }
@@ -8699,9 +8699,9 @@ L_57717f:
                 if (PlayersData[faction_id].flags & 0x20000000) {
                     if (!(bit_at(nx, ny) & 0x100000)) {
                         score += 8;
-                        if ((map_loc(nx, ny)->bit & 0x20) && alt_at(nx, ny) >= ALT_OCEAN_SHELF)
+                        if ((bit_at(nx, ny) & 0x20) && alt_at(nx, ny) >= ALT_OCEAN_SHELF)
                             score += 8;
-                        if (map_loc(nx, ny)->bit & 0x2000)
+                        if (bit_at(nx, ny) & 0x2000)
                             score += 8;
                     }
                 }
