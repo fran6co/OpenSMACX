@@ -7705,17 +7705,18 @@ L_574a7e:
                 if (owner >= 0 && owner != faction_id) {
                     continue;
                 }
+                const uint8_t *plans = PlayersData[faction_id].region_base_plan;
                 if ((i & 0x100)
                     && Continents[mask_or_region].open_terrain >= 4
                     && (!PlayersData[faction_id].region_total_bases[mask_or_region]
-                        || PlayersData[faction_id].region_base_plan[mask_or_region] == 8)) {
-                    if (mode || PlayersData[faction_id].region_base_plan[region] > 2) {
+                        || plans[mask_or_region] == 8)) {
+                    if (mode || plans[region] > 2) {
                         m = 1;
                     }
                 }
                 if (mode) {
                     if (!m && !PlayersData[faction_id].region_total_bases[mask_or_region]
-                        && PlayersData[faction_id].region_base_plan[mask_or_region] == 8) {
+                        && plans[mask_or_region] == 8) {
                         for (owner = 1; owner < 8; owner++) {
                             if (PlayersData[owner].region_total_bases[mask_or_region]
                                 && ((has_treaty(faction_id, owner, 0x10))
@@ -7726,7 +7727,7 @@ L_574a7e:
                             }
                         }
                     }
-                    if (PlayersData[faction_id].region_base_plan[mask_or_region] <= 2) {
+                    if (plans[mask_or_region] <= 2) {
                         m = 1;
                     }
                 }
