@@ -492,7 +492,10 @@ L_5949b3:
         stealth = 0;
         if (Vehs[veh_id].state & 0x4200)
             stealth = 1;
-        triad = Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad;
+        {
+            const int proto = Vehs[veh_id].proto_id;
+            triad = Chassis[VehPrototypes[proto].chassis_id].triad;
+        }
         if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction))
             && Vehs[veh_id].order == ORDER_MOVE_TO) {
             territory = whose_territory(faction, Vehs[veh_id].waypoint_x[0],
@@ -615,7 +618,7 @@ after_artifact_mode:;
                             break;
                         }
                         if (VehPrototypes[Vehs[v].proto_id].plan == PLAN_SUPPLY_CONVOY
-                                && get_triad(v) == TRIAD_AIR) {
+                                && Chassis[VehPrototypes[Vehs[v].proto_id].chassis_id].triad == TRIAD_AIR) {
                             clear = 0;
                             break;
                         }
@@ -1048,13 +1051,15 @@ L_595734:
                     if (!picked)
                         goto done;
                     if (picked == 1) {
-                        if (faction == ConsoleGlobal.faction_id_ || owner == ConsoleGlobal.faction_id_) {
-                            ConsoleGlobal.focus(src_x, src_y, faction);
-                            stack_veh(veh_id, 1);
-                            veh_scoot(veh_id, src_x, src_y, direction, 0);
-                            stack_put(veh_id, src_x, src_y);
-                            draw_tile(src_x, src_y, 2);
+                        if (faction != ConsoleGlobal.faction_id_) {
+                            if (owner != ConsoleGlobal.faction_id_) goto relocate_captured_vehicle;
                         }
+                        ConsoleGlobal.focus(src_x, src_y, faction);
+                        stack_veh(veh_id, 1);
+                        veh_scoot(veh_id, src_x, src_y, direction, 0);
+                        stack_put(veh_id, src_x, src_y);
+                        draw_tile(src_x, src_y, 2);
+relocate_captured_vehicle:
                         {
                             int best_base = -1;
                             int best_pop = -1;
