@@ -5901,9 +5901,8 @@ L_56f8ad:
             if (site < (8 - BaseFindDist) * 2
                 && PlayersData[faction_id].region_total_bases[region]
                 && PlayersData[faction_id].current_num_bases >= 2) {
-                int threshold = max(PlayersData[faction_id].region_best_site[region],
-                                    region_plan != 8 ? 4 : 1);
-                if (site < threshold
+                if (site < max(PlayersData[faction_id].region_best_site[region],
+                               region_plan != 8 ? 4 : 1)
                     && (plan != PLAN_COLONIZATION || Vehs[veh_id].order == ORDER_MOVE_TO
                         || Continents[region].open_terrain
                             >= (PlayersData[faction_id].region_total_bases[region] + 1) * 6)) {
@@ -6343,7 +6342,8 @@ L_570c89:
         && (plan != 3 || Vehs[veh_id].home_base_id == home_base || zoc_owner)) {
         int limit; // esi
         limit = (plan == 2 || plan == 3 || plan == 1) ? 2 : (triad == 0);
-        if (stack_check(veh_id, 16, -1, -1, -1) <= limit || zoc_owner) goto L_57137d;
+        if (stack_check(veh_id, 16, -1, -1, -1) <= limit) goto L_57137d;
+        if (zoc_owner) goto L_57137d;
     }
     if (hostile_or_ocean) goto L_57137d;
     if ((Vehs[veh_id].order || plan == 7) && plan != 3 &&
@@ -6962,9 +6962,9 @@ L_572ffa:
 L_5733d7:
         // Both tests repeat the outer distance guard in the Mac build (0x2BAE0, 0x2BBAC).
         if (home_dist && home_dist <= 2
-            && ((map_loc(x, y)->bit & BIT_MINE) || (map_loc(x, y)->bit & BIT_FOREST))
-            && !(map_loc(x, y)->bit & BIT_ROAD)
-            && (!(map_loc(x, y)->bit & BIT_FUNGUS) || alt_at(x, y) < ALT_OCEAN_SHELF)
+            && ((bit_at(x, y) & BIT_MINE) || (bit_at(x, y) & BIT_FOREST))
+            && !(bit_at(x, y) & BIT_ROAD)
+            && (!(bit_at(x, y) & BIT_FUNGUS) || alt_at(x, y) < ALT_OCEAN_SHELF)
             && !at_sea
             && (!(mask_or_region & GameDataStateStorage.fields_.lock_masks_.human_mask_)
                 || !(GameDataStateStorage.fields_.game_more_preferences_ & 0x400000))) {
@@ -6980,7 +6980,7 @@ L_5733d7:
             || (x == Vehs[veh_id].waypoint_x[0] && y == Vehs[veh_id].waypoint_y[0])
             || stack_check(veh_id, 9, 3, -1, -1)
             || (m && (Bases[home_base].resource_sqr_radius & (1 << m)));
-        if ((map_loc(x, y)->bit & BIT_FUNGUS) && alt_at(x, y) >= ALT_OCEAN_SHELF && terraform_order
+        if ((bit_at(x, y) & BIT_FUNGUS) && alt_at(x, y) >= ALT_OCEAN_SHELF && terraform_order
             && (has_abil(Vehs[veh_id].proto_id, 0x2000)
                 || has_tech(Terraforming[TERRA_REMOVE_FUNGUS].prerequisite_tech[is_ocean(x, y)], faction_id))
             && (i || (home_dist <= 2
@@ -6999,11 +6999,11 @@ L_5733d7:
             && (!(mask_or_region & GameDataStateStorage.fields_.lock_masks_.human_mask_)
                 || !(GameDataStateStorage.fields_.game_more_preferences_ & 0x400000))
             && (i || (home_dist <= 2
-                      && ((map_loc(x, y)->bit & BIT_MINE) || (map_loc(x, y)->bit & BIT_FARM)
-                          || (((map_loc(x, y)->bit & BIT_FOREST) || terraform_order)
-                              && (!(map_loc(x, y)->bit & BIT_FUNGUS)
+                      && ((bit_at(x, y) & BIT_MINE) || (bit_at(x, y) & BIT_FARM)
+                          || (((bit_at(x, y) & BIT_FOREST) || terraform_order)
+                              && (!(bit_at(x, y) & BIT_FUNGUS)
                                   || alt_at(x, y) < ALT_OCEAN_SHELF)))))) {
-            uint32_t bits = map_loc(x, y)->bit;
+            uint32_t bits = bit_at(x, y);
             if (bits & BIT_ROAD) {
                 if (has_tech(Terraforming[TERRA_MAGTUBE].prerequisite_tech[0], faction_id)
                     && i && !(bits & BIT_MAGTUBE)) {
@@ -7011,7 +7011,7 @@ L_5733d7:
                     Vehs[veh_id].move_to_ai_type = 0x52;
                     goto L_578f46;
                 }
-            } else if (!(map_loc(x, y)->bit & BIT_FUNGUS) || alt_at(x, y) < ALT_OCEAN_SHELF
+            } else if (!(bit_at(x, y) & BIT_FUNGUS) || alt_at(x, y) < ALT_OCEAN_SHELF
                        || has_tech(Rules.tech_improve_fungus_sqr, faction_id)) {
                 Vehs[veh_id].order = 9;
                 Vehs[veh_id].move_to_ai_type = 0x72;
@@ -7028,7 +7028,7 @@ L_5733d7:
              || (GameDataStateStorage.fields_.game_more_preferences_ & 0x20))
             && (i || !Vehs[veh_id].order)) {
             if (is_sensor(x, y) && whose_territory(faction_id, x, y, 0, 0) == faction_id
-                && home_dist > 1 && !(map_loc(x, y)->bit & BIT_BUNKER)
+                && home_dist > 1 && !(bit_at(x, y) & BIT_BUNKER)
                 && has_tech(Terraforming[TERRA_BUNKER].prerequisite_tech[0], faction_id)) {
                 Vehs[veh_id].order = 0xB;
                 goto L_578f46;
@@ -7038,14 +7038,14 @@ L_5733d7:
                 goto L_578f46;
             }
             if (home_dist > 1 && home_dist <= 3
-                && (map_loc(x, y)->bit & BIT_ROAD) && !(map_loc(x, y)->bit & BIT_BUNKER)
+                && (bit_at(x, y) & BIT_ROAD) && !(bit_at(x, y) & BIT_BUNKER)
                 && has_tech(Terraforming[TERRA_BUNKER].prerequisite_tech[0], faction_id)) {
                 {
                     int r;
                     for (r = 0; r < 9; r++) {
                         tx = xrange(x + RadiusOffsetX[r]);
                         ty = y + RadiusOffsetY[r];
-                        if (on_map(tx, ty) && (map_loc(tx, ty)->bit & BIT_BUNKER)) goto L_573942;
+                        if (on_map(tx, ty) && (bit_at(tx, ty) & BIT_BUNKER)) goto L_573942;
                     }
                 }
                 Vehs[veh_id].order = 0xB;
@@ -7843,8 +7843,8 @@ next_tile: ;
                     }
                 }
                 if (count <= 1) {
-                    score = vector_dist(x, y, coast_x[target_region], coast_y[target_region]);
-                    score = Continents[target_region].tile_count * 100 / (score + 1);
+                    k = vector_dist(x, y, coast_x[target_region], coast_y[target_region]);
+                    score = Continents[target_region].tile_count * 100 / (k + 1);
                     if (score >= best_score) {
                         best_score = score;
                         best_id = target_region;
@@ -7987,7 +7987,9 @@ next_tile: ;
                 target_region = region_at(Bases[base_id].x, Bases[base_id].y);
                 if (region == target_region) continue;
                 uint8_t r_plan = PlayersData[faction_id].region_base_plan[target_region];
-                if (r_plan == 7 || (i & 0x100) || !(i & (1 << r_plan))) continue;
+                if (r_plan == 7) continue;
+                if (i & 0x100) continue;
+                if (!(i & (1 << r_plan))) continue;
                 if (!home_dist) {
                     if (!port_to_port(home_base, base_id)) continue;
                 } else if (!base_on_sea(base_id, region)) {
@@ -8223,13 +8225,13 @@ L_577071:
         && ((y > 0 && y < MapLatitudeBounds - 1) || plan == 12)) {
         for (hint_or_count = 0; hint_or_count < 8; hint_or_count++) {
             tx = xrange(x + VehMoveDeltaX[hint_or_count]);
-            ty = y + VehMoveDeltaY[hint_or_count];
+            const int coast_dy = VehMoveDeltaY[hint_or_count];
+            ty = y + coast_dy;
             // A continue test, not a guarded block with break: the image closes the
             // loop with `jl top; jmp out` (0x57715D), the rotated latch this gives
             // (the guarded form left an unrotated `jge out; jmp top`).
-            if (!on_map(tx, ty) || !is_ocean(tx, ty)) {
-                continue;
-            }
+            if (!on_map(tx, ty)) continue;
+            if (!is_ocean(tx, ty)) continue;
             // Laid out after the loop at 0x577161.
             add_goal(faction_id, 7, 1, tx, ty, -1);
             coast_goal = 1;
@@ -8297,7 +8299,8 @@ L_57717f:
     }
     scan_bias = rnd(9, "ENEMYBIAS");
     for (hint_or_count = 0; hint_or_count < 9; hint_or_count++) {   // 0x5774ac
-    i = (hint_or_count + scan_bias) % 9;
+    const int biased_direction = hint_or_count + scan_bias;
+    i = biased_direction % 9;
     tx = xrange(x + RadiusOffsetX[i]);
     ty = y + RadiusOffsetY[i];
     if (on_map(tx, ty)) {
@@ -8409,11 +8412,12 @@ L_57717f:
         score += 8;
     }
     if (PlayersData[faction_id].flags & 0x20000000) {
-        if (!(bit_at(tx, ty) & 0x100000)) {
+        const unsigned int tile_bits = bit_at(tx, ty);
+        if (!(tile_bits & 0x100000)) {
             score += 8;
-            if ((bit_at(tx, ty) & 0x20) && alt_at(tx, ty) >= ALT_OCEAN_SHELF)
+            if ((tile_bits & 0x20) && alt_at(tx, ty) >= ALT_OCEAN_SHELF)
                 score += 8;
-            if (bit_at(tx, ty) & 0x2000)
+            if (tile_bits & 0x2000)
                 score += 8;
         }
     }
@@ -8745,7 +8749,7 @@ L_57717f:
             goto L_578f46;
         if (can_arty(proto_id, 1) && !Vehs[veh_id].order
             && (triad == 1 || !is_ocean(x, y) || !near_dist)) {
-            for (spot = 0; spot < 25; spot++) {
+            for (int spot = 0; spot < 25; spot++) {
                 tx = xrange(x + RadiusOffsetX[spot]);
                 ty = y + RadiusOffsetY[spot];
                 if (!on_map(tx, ty))
@@ -8756,8 +8760,9 @@ L_57717f:
                     continue;
                 {
                     int terr = whose_territory(faction_id, tx, ty, 0, 0);
-                    if (terr < 0 || terr == faction_id
-                        || !(has_treaty(faction_id, terr, 0x10)))
+                    if (terr < 0) continue;
+                    if (terr == faction_id) continue;
+                    if (!(has_treaty(faction_id, terr, 0x10)))
                         continue;
                 }
                 {
