@@ -115,8 +115,8 @@ int __cdecl base_claimed(int x, int y, int site1_free, int site2_free,
 int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *out_score) {
     // Short-lived roles with their own (light) variables; one l_XX name per role
     // packs the slots differently (frame packing, MATCHING_GUIDE 3.3).
-    // The weapon/armor scan 0..127 (L1998) is an l_b4 web: the image keeps it in
-    // l_b4's [ebp-0xb4] home. The planet buster's halved flag and the count of
+    // The prototype scan shares [ebp-0xb4] with the earlier census in the image.
+    // The planet buster flag and the count of
     // bases building the same item are variables of their own that share l_44's
     // [ebp-0x44] home in the original.
     int build_index;  // [ebp-0x20] holds the unit triad, then the facility ID.
@@ -208,6 +208,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int l_8c;
     int l_88;
     int l_84;
+    int project_in_production;
     int l_80;
     int l_7c;
     int l_74;
@@ -218,6 +219,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int l_64;
     int l_60;
     int l_5c;
+    int rival_faction;
     int l_58;
     int l_54;
     int stand_down_threshold;
@@ -344,7 +346,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     l_14c = 0;
     l_134 = 0;
     l_11c = 0;
-    l_e4 = 0;  // image [ebp-0xe4] (0x4F847E); the Temple count below is an l_e4 web
+    int temple_count = 0;  // Shares the later vehicle tally slot at [ebp-0xe4].
     preserve_count = 0;
     l_118 = 0;
     aerospace_count = 0;
@@ -653,7 +655,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
             preserve_count++;
         }
         if (has_fac(FAC_TEMPLE_OF_PLANET, base_id, 0)) {
-            l_e4++;  // BUG(original)?: this count is reset to 0 (L751) before any read; it is dead (0x4F91C8)
+            temple_count++;  // The original counts temples but never reads this total.
         }
         if (Bases[base_id].queue_production_id[0] >= 0) {
             a_f6c[Bases[base_id].queue_production_id[0]]++;
@@ -1811,7 +1813,7 @@ L_4fbd3d:
         // The stolen-data sum shares l_44's slot in the image (slot membership).
         stolen_data_total = 0;
         mind_control_total = 0;
-        l_b4 = 0;
+        int rival_count = 0;
         for (i = 1; i < 8; i++) {
             if (i == l_8) {
                 continue;
@@ -1827,7 +1829,7 @@ L_4fbd3d:
             if (!has_treaty(l_8, i, 8)) {
                 continue;
             }
-            l_b4++;
+            rival_count++;
             if (has_treaty(l_8, i, 7)) {
                 if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << i)) && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)) {
                     continue;
@@ -1921,7 +1923,7 @@ L_4fbd3d:
                 w /= 2;
             }
         }
-        if (l_c != 7 && (PlayersData[l_8].region_flags[l_10] & 0x20) && l_b4) {
+        if (l_c != 7 && (PlayersData[l_8].region_flags[l_10] & 0x20) && rival_count) {
             if (l_3c && !a_2ec[build_index + l_2c * 3] && !a_3c4[build_index + l_2c * 3]) {
                 w /= 2;
             }
@@ -1995,8 +1997,8 @@ L_4fc68f:
         proto_abilities = 0;
         l_44 = 0;
         best_weapon = 0;
-        for (l_b4 = 0; l_b4 < 128; l_b4++) {
-            int id = (l_b4 < 64) ? l_b4 : l_8 * 64 + l_b4 - 64;
+        for (int prototype_scan = 0; prototype_scan < 128; prototype_scan++) {
+            int id = (prototype_scan < 64) ? prototype_scan : l_8 * 64 + prototype_scan - 64;
             if (id == l_14) {
                 continue;
             }
@@ -3120,21 +3122,21 @@ L_4fd8f6:;
             int best = 1;  // ebx: largest enemy planet-buster / ODP threat
             need |= 0x2000;
             l_90 = 1;
-            for (l_5c = 1; l_5c < 8; l_5c++) {
-                if (l_5c != l_8) {
-                    if (!has_treaty(l_8, l_5c, 1)) {
-                        if (best <= (PlayersData[l_5c].major_atrocities
-                                         ? PlayersData[l_5c].planet_busters
-                                         : (PlayersData[l_5c].planet_busters + 1) / 2)) {
-                            best = PlayersData[l_5c].major_atrocities
-                                       ? PlayersData[l_5c].planet_busters
-                                       : (PlayersData[l_5c].planet_busters + 1) / 2;
+            for (rival_faction = 1; rival_faction < 8; rival_faction++) {
+                if (rival_faction != l_8) {
+                    if (!has_treaty(l_8, rival_faction, 1)) {
+                        if (best <= (PlayersData[rival_faction].major_atrocities
+                                         ? PlayersData[rival_faction].planet_busters
+                                         : (PlayersData[rival_faction].planet_busters + 1) / 2)) {
+                            best = PlayersData[rival_faction].major_atrocities
+                                       ? PlayersData[rival_faction].planet_busters
+                                       : (PlayersData[rival_faction].planet_busters + 1) / 2;
                         }
-                        if (has_treaty(l_8, l_5c, 0x30)
+                        if (has_treaty(l_8, rival_faction, 0x30)
                             || (GameDataStateStorage.fields_.lock_masks_.human_mask_
-                                & (1 << l_5c))) {
-                            if (best <= PlayersData[l_5c].satellites_[3]) {
-                                best = PlayersData[l_5c].satellites_[3];
+                                & (1 << rival_faction))) {
+                            if (best <= PlayersData[rival_faction].satellites_[3]) {
+                                best = PlayersData[rival_faction].satellites_[3];
                             }
                         }
                     }
@@ -3274,7 +3276,7 @@ L_4fef0c:
             continue;
         }
         l_14 = 0;
-        l_84 = a_694[base_id] & l_1c;
+        project_in_production = a_694[base_id] & l_1c;
         // Projects are grouped by eight consecutive project IDs.
         project_count = a_3e4[base_id / 8];
         const PlayerData *owner = &PlayersData[l_8];
@@ -3406,16 +3408,16 @@ L_4fef0c:
             && (GameDataStateStorage.fields_.game_rules_ & 0x800)) {
             weight /= 2;
             if (Facility[fac_id].preq_tech >= 0) {
-                // The rival scan's counter is l_5c (image [ebp-0x5c] at 0x4FF681/0x4FF813/0x4FF823,
-                // the home of l_5c's stack_check result and faction loop), not l_34's [ebp-0x34].
-                for (l_5c = 1; l_5c < 8; l_5c++) {
+                // The rival counter shares [ebp-0x5c] with the earlier stack_check result
+                // in the image (0x4FF681, 0x4FF813, 0x4FF823).
+                for (rival_faction = 1; rival_faction < 8; rival_faction++) {
                     // Image 0x4FF684 `cmp eax,[ebp-8]; je` to the increment: a separate
                     // continue test keeps l_8 out of a register across <VOICE/VOICE.
-                    if (l_5c == l_8) {
+                    if (rival_faction == l_8) {
                         continue;
                     }
-                    if (PlayersData[l_5c].ranking > PlayersData[l_8].ranking) {
-                        if (!has_tech(Facility[fac_id].preq_tech, l_5c)) {
+                    if (PlayersData[rival_faction].ranking > PlayersData[l_8].ranking) {
+                        if (!has_tech(Facility[fac_id].preq_tech, rival_faction)) {
                             weight /= 2;
                         } else {
                             weight *= 2;
@@ -3458,7 +3460,7 @@ L_4fef0c:
             int cost = cost_factor(l_8, 1, -1) * Facility[fac_id].cost + 1;
             weight += (cost - BaseCurrent->minerals_accumulated) * weight / cost;
         }
-        bonus = l_84 ? 2 : l_dc + 1;
+        bonus = project_in_production ? 2 : l_dc + 1;
         weight = weight * bonus * 1024 / (PlayersData[l_8].energy_reserves + 1024);
         const Base *current = BaseCurrent;
         weight = weight * 8
@@ -3467,7 +3469,7 @@ L_4fef0c:
         if (project_penalty) {
             weight /= project_penalty + 1;
         }
-        if (has_fac_built(FAC_HEADQUARTERS) && !l_84) {
+        if (has_fac_built(FAC_HEADQUARTERS) && !project_in_production) {
             weight = weight * 3 / 4;
         }
         if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
@@ -3490,7 +3492,7 @@ L_4fef0c:
                     weight = -1;  // Mac 0x2003E0 `li r31, -1; b`; VC6 threads it past `weight < 0`
                     break;
                 }
-                if (!l_84 || l_b0) {
+                if (!project_in_production || l_b0) {
                     weight *= 2;
                 }
             }
@@ -3530,7 +3532,7 @@ L_4fef0c:
                 }
             }
         }
-        if (l_84) {
+        if (project_in_production) {
             if (!l_d4) continue;
             if (is_ocean(BaseCurrent->x, BaseCurrent->y) || a_2ec[30] + a_3c4[30] > 2) continue;
         }
@@ -3545,13 +3547,13 @@ L_4fef0c:
             }
         }
         if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c) {
-            if (l_84) {
+            if (project_in_production) {
                 continue;
             }
-        } else if (l_84 && !veh_avail(5, l_8, BaseIDCurrentSelected)) {
-            l_84 = 0;
+        } else if (project_in_production && !veh_avail(5, l_8, BaseIDCurrentSelected)) {
+            project_in_production = 0;
         }
-        if (a_130[0] <= -FacilitySPStart && !l_84) {
+        if (a_130[0] <= -FacilitySPStart && !project_in_production) {
             if (project_score < l_9c_L870) {
                 l_9c_L870 = project_score;
                 for (j = 0; j < 2; j++) {
@@ -3580,7 +3582,7 @@ L_4fef0c:
                     }
                     if (s < a_114[j]) {
                         a_114[j] = s;
-                        a_130[j] = l_84 ? 5 : -project_facility;
+                        a_130[j] = project_in_production ? 5 : -project_facility;
                         l_9c_L870 = project_score;
                     }
                 }
