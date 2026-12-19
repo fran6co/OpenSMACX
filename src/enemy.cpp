@@ -6970,7 +6970,8 @@ L_572ffa:
             goto L_578f46;
         }
 L_5733d7:
-        if (home_dist <= 2
+        // Both tests repeat the outer distance guard in the Mac build (0x2BAE0, 0x2BBAC).
+        if (home_dist && home_dist <= 2
             && ((map_loc(x, y)->bit & BIT_MINE) || (map_loc(x, y)->bit & BIT_FOREST))
             && !(map_loc(x, y)->bit & BIT_ROAD)
             && (!(map_loc(x, y)->bit & BIT_FUNGUS) || alt_at(x, y) < ALT_OCEAN_SHELF)
@@ -6980,10 +6981,7 @@ L_5733d7:
             Vehs[veh_id].order = 9;
             goto L_578f46;
         }
-        // Not the first test's spelling: the image re-tests the cached value
-        // (0x573451 cmp edx,2; jg) on every failing edge of the block above,
-        // which a textually identical `home_dist <= 2` lets VC6 thread away.
-        if (2 >= home_dist) {
+        if (home_dist && home_dist <= 2) {
             m = radius_move(Bases[home_base].x, Bases[home_base].y, x, y, 21);
         } else {
             m = 0;
