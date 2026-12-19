@@ -8135,7 +8135,7 @@ L_576a95:
                         int ar = region_at(ax, ay);
                         if (base_counts[ar] <= 1) continue;
                         int br = region_at(j, i);
-                        if (PlayersData[faction_id].region_total_bases[br] > 1) continue;
+                        if (base_counts[br] > 1) continue;
                         for (owner = 1; owner < 8; owner++) {
                             if (owner != faction_id
                                 && (has_treaty(faction_id, owner, 0xC10))
