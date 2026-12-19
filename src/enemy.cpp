@@ -5148,14 +5148,14 @@ L_56cf7a:
             if (site_free) {
                 int d = cursor_dist(x, y, tx, ty);
                 int yield = 1;
-                j = 0;  // Resource index for the automatic order.
+                best_id = 0;  // Resource index for the automatic order.
                 for (k = 0; k < 3; k++) {
                     int v = resource_yield(k, faction_id, Vehs[veh_id].home_base_id, tx, ty) * 2;
                     if (k == 1)
                         v++;
                     if (v >= yield) {
                         yield = v;
-                        j = k;
+                        best_id = k;
                     }
                 }
                 score = (yield << 9) - d;
@@ -5164,7 +5164,7 @@ L_56cf7a:
                     go_to(veh_id, 0x76, tx, ty);
                     if (!resource_index) {
                         Vehs[veh_id].order = 3;
-                        Vehs[veh_id].order_auto_type = (uint8_t)j;
+                        Vehs[veh_id].order_auto_type = (uint8_t)best_id;
                         goto L_578f46;
                     }
                 }
@@ -5707,6 +5707,7 @@ L_56e62d:
         if (!on_map(tx, ty)) {
             continue;
         }
+        int val;
         if (anything_at(tx, ty) < 0) {
             if (is_ocean(tx, ty)) {
                 continue;
@@ -5739,12 +5740,11 @@ L_56e62d:
                 if (!(bits & 0x81208854)) {
                     continue;
                 }
-                {
-                    int val = (bits & 0x80000000) ? 32 : 2;
-                    if (val > best_score) {
-                        best_score = val;
-                        best_id = i;
-                    }
+                val = (bits & 0x80000000) ? 32 : 2;
+                if (val > best_score) {
+                    best_score = val;
+                } else {
+                    continue;
                 }
             }
         } else {
@@ -5754,7 +5754,7 @@ L_56e62d:
                 continue;
             }
             {
-                int val = (stack_check(other_id, 2, 6, -1, -1)
+                val = (stack_check(other_id, 2, 6, -1, -1)
                     + stack_check(other_id, 6, 0x8000, -1, -1)) * 8;
                 if (triad == TRIAD_SEA) {
                     if (is_ocean(tx, ty) && base_who(tx, ty) >= 0) {
@@ -5780,12 +5780,11 @@ L_56e62d:
                 if (cursor_dist(x, y, tx, ty) > Rules.artillery_max_rng && val > 1) {
                     val = 1;
                 }
-                if (val > best_score) {
-                    best_score = val;
-                    best_id = i;
-                }
+                if (val <= best_score) continue;
+                best_score = val;
             }
         }
+        best_id = i;
     }
     if (best_id >= 0) {
         tx = xrange(x + RadiusOffsetX[best_id]);
