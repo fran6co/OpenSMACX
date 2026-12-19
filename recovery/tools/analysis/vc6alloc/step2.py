@@ -2568,6 +2568,15 @@ class Step2(Predict):
                     for x in (a['preds'] or ()):
                         if G['num'].get(x) == 65535:
                             for y in (G['po'].get(x) or ()): out.add((G['num'].get(y), G['num'].get(r)))
+                            if os.environ.get('STEP2_TREDGEK', '1') == '1':
+                                # STEP2_TREDGEK (bf2): the edge record's predecessors as this partition lists them; G['po']
+                                # keeps only the last partition's list, and a later cut can retarget an edge off the
+                                # record (base_build 19492512, the pass-6 edge block on b700 -> b708 for _l_30#6c, is
+                                # [b701, b700] up to pass 95 and [pass-96 edge block, b701] at 96). Without (700, 708)
+                                # the model added its own pass-6 block on that edge in front of the traced one, b708
+                                # joined b700's region at the pass-96 cut instead of b701's, and _l_64#79's b716 use
+                                # went to memory (the trace's _l_64#2e3 is [701, 702, 706, 716]; serve 806)
+                                for y in ((AT.get(x) or {}).get('preds') or ()): out.add((G['num'].get(y), G['num'].get(r)))
             self._tredge = out
         return self._tredge
 

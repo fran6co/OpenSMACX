@@ -127,6 +127,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     // 12 immediate stores and one read (0x4FF0BC); the Mac twin's r20 shows the
     // same, and `need |= bit` folds before VC6 counts. Source not found.
     int need;
+    Map *map_square;
     int surplus_count;  // the command-center count (was an l_9c web); the mineral surplus is its own local (mineral_surplus) in base_id's parameter home
     int a_1f6c[512];
     int a_176c[512];
@@ -266,8 +267,9 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     l_54 = Bases[base_id].x;
     l_8c = Bases[base_id].y;
     l_8 = Bases[base_id].faction_id_current;
-    l_38 = is_ocean(l_54, l_8c);
-    l_10 = (&MapTiles[(l_54 >> 1) + l_8c * MapLongitude])->region;
+    map_square = &MapTiles[(l_54 >> 1) + l_8c * MapLongitude];
+    l_38 = (map_square->climate & ~0x1F) < ALT_BIT_SHORE_LINE;
+    l_10 = map_square->region;
     l_c = PlayersData[l_8].region_base_plan[l_10];
     l_100 = best_reactor(l_8);
     l_1c = 1 << l_8;
@@ -934,11 +936,11 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
                 scan_x = wrap_map_x(RadiusOffsetX[i] + l_9c_L870);
                 scan_y = RadiusOffsetY[i] + BaseCurrent->y;
                 if (on_map(scan_x, scan_y)) {
-                    Map *sq = map_loc(scan_x, scan_y);
-                    if (sq->region == l_10
-                        && ((PlayersData[l_8].flags & 0x200) || (sq->visibility & l_1c))
-                        && (sq->bit & 3)) {
-                        int owner = sq->val2 & 0xf;
+                    map_square = map_loc(scan_x, scan_y);
+                    if (map_square->region == l_10
+                        && ((PlayersData[l_8].flags & 0x200) || (map_square->visibility & l_1c))
+                        && (map_square->bit & 3)) {
+                        int owner = map_square->val2 & 0xf;
                         if (owner < 8 && owner >= 0 && owner != l_8
                             && (!owner || (PlayersData[l_8].diplo_treaties[owner] & 0x30))) {
                             l_28++;
@@ -958,7 +960,7 @@ L_4f9e89:
         scan_y = RadiusOffsetY[l_44] + BaseCurrent->y;
         if (on_map(scan_x, scan_y)) {
             Map *sq = map_loc(scan_x, scan_y);
-            if (sq->region == l_10) {
+            if (map_loc(scan_x, scan_y)->region == l_10) {
                 if (!(PlayersData[l_8].flags & 0x200) && !(sq->visibility & l_1c)) {
                     l_c0 = 1;
                     break;
