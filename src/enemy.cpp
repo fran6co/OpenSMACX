@@ -7821,8 +7821,8 @@ next_tile: ;
                 }
             }
         }
-        best_id = -1;
         best_score = 0;
+        best_id = -1;
         // [ebp-0x44] and [ebp-0x58] hold this loop's strength-reduced
         // induction pointers (&Continents[r], 4*(r-1)); not modelled.
         for (target_region = 1; target_region < 64; target_region++) {
@@ -7843,8 +7843,8 @@ next_tile: ;
                     }
                 }
                 if (count <= 1) {
-                    int distance = vector_dist(x, y, coast_x[target_region], coast_y[target_region]);
-                    score = Continents[target_region].tile_count * 100 / (distance + 1);
+                    score = vector_dist(x, y, coast_x[target_region], coast_y[target_region]);
+                    score = Continents[target_region].tile_count * 100 / (score + 1);
                     if (score >= best_score) {
                         best_score = score;
                         best_id = target_region;
