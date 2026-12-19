@@ -806,11 +806,8 @@ L_595083:
                 if (!on_map(x, y))
                     continue;
                 const int neighbor = stack_fix(veh_at(x, y));
-                // WORKAROUND(type): keeps the byte field in ECX without a spill at 596A93.
-                // VC6 still masks the word where the image clears ECX before loading CL.
-                uint16_t neighbor_faction;
-                if (neighbor >= 0 && (neighbor_faction = Vehs[neighbor].faction_id) != faction
-                        && !has_treaty(faction, neighbor_faction, 1)
+                if (neighbor >= 0 && Vehs[neighbor].faction_id != faction
+                        && !has_treaty(faction, Vehs[neighbor].faction_id, 1)
                         && !(faction_bit & Vehs[neighbor].visibility)) {
                     spot_loc(x, y, faction);
                     zoc_seen = 1;
