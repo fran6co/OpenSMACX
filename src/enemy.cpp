@@ -6552,9 +6552,10 @@ L_571982:
                 !(Bases[base_id].state & 0x20000000)) {
                 int r; // ebx
                 r = region_at(Bases[base_id].x, Bases[base_id].y);
+                const uint8_t *plans = PlayersData[faction_id].region_base_plan;
                 if (r != region &&
-                    (PlayersData[faction_id].region_base_plan[r] == plan ||
-                     (plan <= 2 && PlayersData[faction_id].region_base_plan[r] <= 2))) {
+                    (plans[r] == plan ||
+                     (plan <= 2 && plans[r] <= 2))) {
                     // Mac if/else; the image places both exits out of line
                     // at 0x5721de/0x5721fa.
                     if (remote_own) {
@@ -7855,8 +7856,8 @@ decide_landing:
                     }
                 }
                 if (count <= 1) {
-                    score = vector_dist(x, y, coast_x[target_region], coast_y[target_region]);
-                    score = Continents[target_region].tile_count * 100 / (score + 1);
+                    candidate_dist = vector_dist(x, y, coast_x[target_region], coast_y[target_region]);
+                    score = Continents[target_region].tile_count * 100 / (candidate_dist + 1);
                     if (score >= best_score) {
                         best_score = score;
                         best_id = target_region;
@@ -7907,16 +7908,15 @@ decide_landing:
                     && PlayersData[faction_id].base_id_atk_target != base_id
                     && ((GameDataStateStorage.fields_.turn_current_num_ + base_id) & 3)) continue;
                 k = Bases[base_id].faction_id_current;
-                const uint32_t treaties = PlayersData[faction_id].diplo_treaties[k];
                 if (has_treaty(faction_id, k, DTREATY_PACT)) continue;
                 if (has_treaty(faction_id, k, DTREATY_TREATY)
                     && (!(GameDataStateStorage.fields_.lock_masks_.human_mask_
                           & (1 << k))
-                        || !(treaties & (DTREATY_SHALL_BETRAY | DTREATY_UNK_800)))) continue;
+                        || !has_treaty(faction_id, k, DTREATY_SHALL_BETRAY | DTREATY_UNK_800))) continue;
                 if (has_treaty(faction_id, k, DTREATY_TRUCE)) {
                     if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_
                           & (1 << k))) continue;
-                    if (!(treaties & (DTREATY_SHALL_BETRAY | DTREATY_UNK_800))
+                    if (!has_treaty(faction_id, k, DTREATY_SHALL_BETRAY | DTREATY_UNK_800)
                         && GameDataStateStorage.fields_.turn_current_num_
                                - PlayersData[k].diplo_spoke[faction_id]
                            < 16) continue;
