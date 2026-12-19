@@ -6719,17 +6719,17 @@ L_5725e2:
                                     continue;
                                 }
                                 score = defense_value(faction_id, tx, ty, veh_id, -1) * 8;
-                                for (hint_or_count = 0; hint_or_count < 8; hint_or_count++) {
-                                    ax = xrange(tx + VehMoveDeltaX[hint_or_count]);
-                                    ay = ty + VehMoveDeltaY[hint_or_count];
+                                for (int direction = 0; direction < 8; direction++) {
+                                    ax = xrange(tx + VehMoveDeltaX[direction]);
+                                    ay = ty + VehMoveDeltaY[direction];
                                     if (!on_map(ax, ay)) continue;
                                     if (ax == Bases[base_id].x && ay == Bases[base_id].y)
                                         continue;
                                     other_id = stack_fix(veh_at(ax, ay));
                                     if (other_id < 0) continue;
-                                    const int neighbor_faction = Vehs[other_id].faction_id;
-                                    if (neighbor_faction == faction_id) continue;
-                                    if (has_treaty(faction_id, neighbor_faction,
+                                    j = Vehs[other_id].faction_id;
+                                    if (j == faction_id) continue;
+                                    if (has_treaty(faction_id, j,
                                                    DTREATY_PACT | DTREATY_TREATY | DTREATY_TRUCE)) continue;
                                     if (stack_check(other_id, 4, -1, -1, -1)) score /= 2;
                                 }
