@@ -806,7 +806,9 @@ L_595083:
                 if (!on_map(x, y))
                     continue;
                 const int neighbor = stack_fix(veh_at(x, y));
-                uint8_t neighbor_faction;
+                // WORKAROUND(type): keeps the byte field in ECX without a spill at 596A93.
+                // VC6 still masks the word where the image clears ECX before loading CL.
+                uint16_t neighbor_faction;
                 if (neighbor >= 0 && (neighbor_faction = Vehs[neighbor].faction_id) != faction
                         && !has_treaty(faction, neighbor_faction, 1)
                         && !(faction_bit & Vehs[neighbor].visibility)) {
@@ -1677,20 +1679,18 @@ L_597538:
                                 for (int i = 0; i < 25; i++) {
                                     x = wrap_map_x(dest_x + RadiusOffsetX[i]);
                                     y = dest_y + RadiusOffsetY[i];
-                                    if (on_map(x, y)) {
-                                        veh_id = stack_fix(veh_at(x, y));
-                                        if (veh_id >= 0 && !Vehs[veh_id].faction_id) {
-                                            veh_id = veh_top(veh_id);
-                                            while (veh_id >= 0) {
-                                                int next = Vehs[veh_id].next_veh_id_stack;
-                                                if (seen < PlayersData[owner].planet_ecology) {
-                                                    seen++;
-                                                } else {
-                                                    veh_kill(veh_id);
-                                                }
-                                                veh_id = next;
-                                            }
+                                    if (!on_map(x, y)) continue;
+                                    veh_id = stack_fix(veh_at(x, y));
+                                    if (veh_id < 0 || Vehs[veh_id].faction_id) continue;
+                                    veh_id = veh_top(veh_id);
+                                    while (veh_id >= 0) {
+                                        int next = Vehs[veh_id].next_veh_id_stack;
+                                        if (seen < PlayersData[owner].planet_ecology) {
+                                            seen++;
+                                        } else {
+                                            veh_kill(veh_id);
                                         }
+                                        veh_id = next;
                                     }
                                 }
                                 // 598625
