@@ -1052,7 +1052,8 @@ L_595734:
                     if (!picked)
                         goto done;
                     if (picked == 1) {
-                        if (faction != ConsoleGlobal.faction_id_ && owner != ConsoleGlobal.faction_id_)
+                        const int viewer = ConsoleGlobal.faction_id_;
+                        if (faction != viewer && owner != viewer)
                             goto relocate_captured_vehicle;
                         ConsoleGlobal.focus(src_x, src_y, faction);
                         stack_veh(veh_id, 1);
