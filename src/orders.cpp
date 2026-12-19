@@ -1846,34 +1846,32 @@ L_598cb9:
 
                             // 598db1: air units out of range / out of moves.
                             if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_AIR) {
-                                // The stranded flag reuses owner, dead after the
-                                // aggression test (round 53 rolesplit: rows 1700 ->
-                                // 1555, slot rows 228 -> 235).
+                                int stranded;
                                 if (base_who(dest_x, dest_y) < 0
                                     && !(bit_at(dest_x, dest_y) & BIT_AIRBASE)) {
-                                    owner = 1;
+                                    stranded = 1;
                                 } else {
-                                    owner = 0;
+                                    stranded = 0;
                                 }
-                                for (int stack_id = veh_top(veh_id); owner && stack_id >= 0;
+                                for (int stack_id = veh_top(veh_id); stranded && stack_id >= 0;
                                         stack_id = Vehs[stack_id].next_veh_id_stack) {
                                     if (has_abil(Vehs[stack_id].proto_id, ABL_CARRIER))
-                                        owner = 0;
+                                        stranded = 0;
                                 }
                                 if (static_cast<uint8_t>(faction_bit)
                                         & GameDataStateStorage.fields_.lock_masks_.human_mask_) {
-                                    if (!owner
+                                    if (!stranded
                                             && Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range == 1
                                             && veh_moves(veh_id) && flag_74)
-                                        owner = 1;
-                                    if (!owner && veh_moves(veh_id)
+                                        stranded = 1;
+                                    if (!stranded && veh_moves(veh_id)
                                             && ((veh_moves(veh_id) > Rules.move_rate_roads
                                                  && Vehs[veh_id].terraforming_turns + 1
                                                     < Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range)
                                                 || zoc_veh(dest_x, dest_y, faction)))
-                                        owner = 1;
+                                        stranded = 1;
                                 }
-                                if (!owner) {
+                                if (!stranded) {
                                     Vehs[veh_id].terraforming_turns = 0;
                                     veh_skip(veh_id);
                                     veh_demote(veh_id);
