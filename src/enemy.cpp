@@ -7908,12 +7908,12 @@ decide_landing:
                     && ((GameDataStateStorage.fields_.turn_current_num_ + base_id) & 3)) continue;
                 k = Bases[base_id].faction_id_current;
                 const uint32_t treaties = PlayersData[faction_id].diplo_treaties[k];
-                if (treaties & DTREATY_PACT) continue;
-                if ((treaties & DTREATY_TREATY)
+                if (has_treaty(faction_id, k, DTREATY_PACT)) continue;
+                if (has_treaty(faction_id, k, DTREATY_TREATY)
                     && (!(GameDataStateStorage.fields_.lock_masks_.human_mask_
                           & (1 << k))
                         || !(treaties & (DTREATY_SHALL_BETRAY | DTREATY_UNK_800)))) continue;
-                if (treaties & DTREATY_TRUCE) {
+                if (has_treaty(faction_id, k, DTREATY_TRUCE)) {
                     if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_
                           & (1 << k))) continue;
                     if (!(treaties & (DTREATY_SHALL_BETRAY | DTREATY_UNK_800))
