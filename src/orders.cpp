@@ -814,7 +814,7 @@ L_595083:
                 if (!on_map(x, y))
                     continue;
                 const int neighbor = stack_fix(veh_at(x, y));
-                if (neighbor >= 0 && Vehs[neighbor].faction_id != faction
+                if (neighbor >= 0 && faction != Vehs[neighbor].faction_id
                         && !has_treaty(faction, Vehs[neighbor].faction_id, 1)
                         && !(faction_bit & Vehs[neighbor].visibility)) {
                     spot_loc(x, y, faction);
@@ -1465,7 +1465,7 @@ L_597538:
                                             }
                                         }
                                         // 597a37
-                                        if (faction == ConsoleGlobal.faction_id_
+                                        if (ConsoleGlobal.faction_id_ == faction
                                                 && !Vehs[veh_id].order
                                                 && !TutorialWindow.tutorial_blocked()
                                                 && (NetDaemonNet.action_mode_ & 1)
