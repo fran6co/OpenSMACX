@@ -6079,7 +6079,7 @@ L_570002:
         }
     }
     i = (Vehs[veh_id].order == ORDER_MOVE_TO);
-    if (!j || !((GameDataStateStorage.fields_.turn_current_num_ + faction_id) & (site_scan ? 15 : 3))
+    if (!j || !((GameDataStateStorage.fields_.turn_current_num_ + faction_id) & (3 + (site_scan ? 12 : 0)))
         || !near_dist) {
         best_score = 0;
         for (ty = 0; ty < MapLatitudeBounds; ty++) {
@@ -7856,8 +7856,8 @@ decide_landing:
                     }
                 }
                 if (count <= 1) {
-                    candidate_dist = vector_dist(x, y, coast_x[target_region], coast_y[target_region]);
-                    score = Continents[target_region].tile_count * 100 / (candidate_dist + 1);
+                    int distance = vector_dist(x, y, coast_x[target_region], coast_y[target_region]);
+                    score = Continents[target_region].tile_count * 100 / (distance + 1);
                     if (score >= best_score) {
                         best_score = score;
                         best_id = target_region;
@@ -8136,16 +8136,16 @@ L_576a95:
                     }
                     score = 0;
                     for (spot = 9; spot < 81; spot++) {
-                        int forward_x = xrange(tx + RadiusOffsetX[spot]);
-                        int forward_y = ty + RadiusOffsetY[spot];
-                        if (!on_map(forward_x, forward_y)) continue;
-                        if (is_ocean(forward_x, forward_y)) continue;
+                        ax = xrange(tx + RadiusOffsetX[spot]);
+                        ay = ty + RadiusOffsetY[spot];
+                        if (!on_map(ax, ay)) continue;
+                        if (is_ocean(ax, ay)) continue;
                         // Opposite shore, with row i and column j.
                         j = xrange(tx - RadiusOffsetX[spot]);
                         i = ty - RadiusOffsetY[spot];
                         if (!on_map(j, i)) continue;
                         if (is_ocean(j, i)) continue;
-                        int ar = region_at(forward_x, forward_y);
+                        int ar = region_at(ax, ay);
                         if (base_counts[ar] <= 1) continue;
                         int br = region_at(j, i);
                         if (PlayersData[faction_id].region_total_bases[br] > 1) continue;
