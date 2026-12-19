@@ -444,7 +444,7 @@ int __cdecl order_veh(int veh_id, int direction, int mode) {
     int group_count_at_entry;
     int stealth;
     int triad;
-    int capture_proto;
+    int proto_id;
     int territory;
     // BUG(original): 0x59659E and 0x597298 skip the visibility assignment.
     // VC6 shares this slot with chance and the scaled vehicle index, so the
@@ -492,10 +492,8 @@ L_5949b3:
         stealth = 0;
         if (Vehs[veh_id].state & 0x4200)
             stealth = 1;
-        {
-            const int proto = Vehs[veh_id].proto_id;
-            triad = Chassis[VehPrototypes[proto].chassis_id].triad;
-        }
+        proto_id = Vehs[veh_id].proto_id;
+        triad = Chassis[VehPrototypes[proto_id].chassis_id].triad;
         if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction))
             && Vehs[veh_id].order == ORDER_MOVE_TO) {
             territory = whose_territory(faction, Vehs[veh_id].waypoint_x[0],
@@ -1052,13 +1050,14 @@ L_595734:
                     if (!picked)
                         goto done;
                     if (picked == 1) {
-                        if (faction == ConsoleGlobal.faction_id_ || owner == ConsoleGlobal.faction_id_) {
-                            ConsoleGlobal.focus(src_x, src_y, faction);
-                            stack_veh(veh_id, 1);
-                            veh_scoot(veh_id, src_x, src_y, direction, 0);
-                            stack_put(veh_id, src_x, src_y);
-                            draw_tile(src_x, src_y, 2);
-                        }
+                        if (faction != ConsoleGlobal.faction_id_ && owner != ConsoleGlobal.faction_id_)
+                            goto relocate_captured_vehicle;
+                        ConsoleGlobal.focus(src_x, src_y, faction);
+                        stack_veh(veh_id, 1);
+                        veh_scoot(veh_id, src_x, src_y, direction, 0);
+                        stack_put(veh_id, src_x, src_y);
+                        draw_tile(src_x, src_y, 2);
+relocate_captured_vehicle:
                         {
                             int best_base = -1;
                             int best_pop = -1;
@@ -1141,8 +1140,8 @@ L_595be6:
                 if (veh_moves(veh_id) < Rules.move_rate_roads) {
                     if (PlayersData[faction].soc_effect_base.values_[SocialEffect::PLANET] <= 0)
                         goto L_59724d;
-                    capture_proto = Vehs[target_veh].proto_id;
-                    if (PlayersData[faction].proto_id_active[capture_proto] != 0)
+                    proto_id = Vehs[target_veh].proto_id;
+                    if (PlayersData[faction].proto_id_active[proto_id] != 0)
                         goto L_59724d;
                 }
                 {
@@ -1170,8 +1169,8 @@ L_595be6:
                 }
                 if (PlayersData[faction].soc_effect_base.values_[SocialEffect::PLANET] <= 0)
                     goto L_5971ce;
-                capture_proto = Vehs[target_veh].proto_id;
-                if (PlayersData[faction].proto_id_active[capture_proto] != 0)
+                proto_id = Vehs[target_veh].proto_id;
+                if (PlayersData[faction].proto_id_active[proto_id] != 0)
                     goto L_5971ce;
 
 L_595e1b:
@@ -1553,15 +1552,18 @@ L_597538:
                                     if (shift_down) {
                                         stealth = 0;
                                     }
+                                    uint32_t mover_state;
                                     if ((!cost
                                             && (faction != ConsoleGlobal.faction_id_
-                                                || (Vehs[veh_id].state & 0x4200)
+                                                || ((mover_state = Vehs[veh_id].state) & VSTATE_EXPLORE)
+                                                || (mover_state & VSTATE_AUTOMATED)
                                                 || Vehs[veh_id].order == ORDER_MOVE_TO))
                                             || shift_down
                                             || (GameDataStateStorage.fields_.game_more_preferences_ & 0x80)
                                             || ((GameDataStateStorage.fields_.game_more_preferences_ & 0x40)
                                                 && (faction == ConsoleGlobal.faction_id_
-                                                    ? ((Vehs[veh_id].state & 0x4200)
+                                                    ? (((mover_state = Vehs[veh_id].state) & VSTATE_EXPLORE)
+                                                       || (mover_state & VSTATE_AUTOMATED)
                                                        || Vehs[veh_id].order == ORDER_MOVE_TO)
                                                     : triad == TRIAD_AIR))) {
                                         stealth = 0;
