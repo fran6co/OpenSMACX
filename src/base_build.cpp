@@ -202,7 +202,13 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     // Own variable, not an l_68 web: the image's L2344 test reads it from
     // [ebp-0x68] (0x4FD5D9), the home this symbol gets, not the merged l_68's.
     int faction_veh_count;
-    int l_9c_L870;  // human flag, optional base x, then build weight
+    // Four locals the packer puts in one home, [ebp-0x9c] (slotmodel: the slot is opened by unit_weight,
+    // count 3, last reference at the unit loop; merged as one variable it opens at count 10 and the
+    // vendetta-flag temp packs elsewhere).
+    int l_9c_L870;      // human flag
+    int base_x;         // optional base x for the radius scan
+    int unit_weight;    // best unit weight
+    int project_weight; // best project weight; never initialized (see BUG at the radius scan)
     int l_98;
     int nearby_enemy_units;
     int l_90;
@@ -928,12 +934,13 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
                     && !(BaseCurrent->state & 0x1000000)))) {
             l_28--;
             // The base y is read directly (Mac 0x1F8C14); its CSE temp spills to the shared [ebp-0x48] home (0x4F9DA5, 0x4F9DD9).
-            // BUG(original): 0x4F9DA8 overwrites the human flag at [ebp-0x9c].
-            // At the vehicle cap, 0x4FA02A skips initialization of the build weight,
-            // so the project comparison at 0x4FFD66 can still read this coordinate.
-            l_9c_L870 = BaseCurrent->x;
+            // BUG(original): project_weight is never initialized. It shares [ebp-0x9c] with the
+            // human flag, base_x (0x4F9DA8) and unit_weight, so the project comparison at 0x4FFD66
+            // reads whichever was stored last: unit_weight, or at the vehicle cap (0x4FA02A skips
+            // unit_weight's initialization) this coordinate or the human flag.
+            base_x = BaseCurrent->x;
             for (i = 0; i < 121; i++) {
-                scan_x = wrap_map_x(RadiusOffsetX[i] + l_9c_L870);
+                scan_x = wrap_map_x(RadiusOffsetX[i] + base_x);
                 scan_y = RadiusOffsetY[i] + BaseCurrent->y;
                 if (on_map(scan_x, scan_y)) {
                     map_square = map_loc(scan_x, scan_y);
@@ -998,7 +1005,7 @@ L_4f9e89:
     // Mac witness: the unit loop is a `for` guarded by the vehicle cap
     // (its body keeps its old indentation).
     if (PlayersData[l_8].total_mil_veh < 512) {
-    l_9c_L870 = 999999;
+    unit_weight = 999999;
     for (l_14 = 0; l_14 < 512; l_14++) {
     // Unit loop body (l_14 = prototype id); the increment/test is at 0x4fd8f6 (chunk 3).
     if (!veh_avail(l_14, l_8, BaseIDCurrentSelected)) goto L_4fd8f6;
@@ -2471,10 +2478,10 @@ L_4fcf70:
             s += 100000;
         }
         if (s <= a_114[0]) {
-            if (s >= a_114[0] && ((a_130[0] < 0 && l_28 < 3) || w >= l_9c_L870)) {
+            if (s >= a_114[0] && ((a_130[0] < 0 && l_28 < 3) || w >= unit_weight)) {
                 score = 999999;
             } else {
-                l_9c_L870 = w;
+                unit_weight = w;
                 a_114[0] = s;
                 a_130[0] = l_14;
             }
@@ -3557,8 +3564,8 @@ L_4fef0c:
             project_in_production = 0;
         }
         if (a_130[0] <= -FacilitySPStart && !project_in_production) {
-            if (project_score < l_9c_L870) {
-                l_9c_L870 = project_score;
+            if (project_score < project_weight) {
+                project_weight = project_score;
                 for (j = 0; j < 2; j++) {
                     int s = weight;
                     if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
@@ -3586,7 +3593,7 @@ L_4fef0c:
                     if (s < a_114[j]) {
                         a_114[j] = s;
                         a_130[j] = project_in_production ? 5 : -project_facility;
-                        l_9c_L870 = project_score;
+                        project_weight = project_score;
                     }
                 }
             }
