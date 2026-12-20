@@ -596,11 +596,8 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/src/jackal/graphicwin.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/recovery/terrain_data.py")
 target_include_directories(OpenSMACX PRIVATE "${OPENSMACX_TERRAIN_DIRECTORY}")
-# The Firaxis Caviar wrapper (Jackal) and the uV decoder read generated tables too.
+# The Firaxis Caviar wrapper in Jackal reads generated tables too.
 target_include_directories(jackal PRIVATE "${OPENSMACX_TERRAIN_DIRECTORY}")
-target_include_directories(uv PRIVATE "${OPENSMACX_TERRAIN_DIRECTORY}")
-set_property(SOURCE src/uv/movie_media_decoder_uv.asm TARGET_DIRECTORY uv
-    APPEND PROPERTY OBJECT_DEPENDS "${OPENSMACX_TERRAIN_DIRECTORY}/movie_decoder_constants_asm.inc")
 
 target_compile_definitions(OpenSMACX PRIVATE
     $<$<CONFIG:Debug>:BUILD_DEBUG>

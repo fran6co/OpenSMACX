@@ -92,12 +92,11 @@ typedef char media_decoder_process_access_window_size_check[
 typedef char media_decoder_table_access_window_size_check[
     sizeof(MediaDecoderTableStorage) == 0x1500 ? 1 : -1];
 
-// Selected statically initialized/accessed table window. Its source aggregate
-// size is required for the local type, but does not independently prove the
-// original allocation boundary.
+// Signed run/level code pairs followed by one 8 by 8 quantization matrix.
+// The next DWORD at 0x00696A38 begins Jackal's "FATAL ERROR" string.
 struct MediaDecoderStaticStorage {
   MediaDecoderCodebookRecord codebook_records[222];
-  int32_t transform_product_words[65];
+  int32_t transform_product_words[64];
 };
 extern MediaDecoderStaticStorage movie_media_decoder_static_storage;
 
@@ -114,7 +113,7 @@ struct MediaDecoderIdctStorage {
 extern MediaDecoderIdctStorage movie_media_idct_storage;
 
 typedef char media_decoder_static_initializer_window_size_check[
-    sizeof(MediaDecoderStaticStorage) == 0xee4 ? 1 : -1];
+    sizeof(MediaDecoderStaticStorage) == 0xee0 ? 1 : -1];
 typedef char media_decoder_idct_access_window_size_check[
     sizeof(MediaDecoderIdctStorage) == 0x14c ? 1 : -1];
 typedef char media_decoder_idct_output_pointer_offset_check[

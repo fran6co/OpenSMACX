@@ -19,9 +19,6 @@
 // The pinned image credits the EA uV/uV2 1.50 player at file offset 0x291F08.
 // This is subsystem provenance, not proof of per-function original modules
 // or permission to replace these mappings with an unverified dependency.
-// Typed movie-decoder helpers and source-owned storage views. The generated
-// initializer includes are supplied by the configured project preparation
-// hook under the ignored build cache.
 #include "stdafx.h"
 #include "movie_media.h"
 #include "general.h"
@@ -35,12 +32,157 @@
 #include <cstring>
 #include <stdlib.h>
 
-// Reviewed accessed storage views; generated includes are produced in the
-// ignored preparation directory by the configured project data initializer.
+// MPEG DCT coefficient table zero (ISO/IEC 13818-2, Table B-14).
+// Each prefix has a positive and negative code, in that order. The
+// secondary lookup already consumed eight bits for the long prefixes.
+#define MAD_CODE(bits, prefix, run, level, sign) \
+    { (bits), ((run) << 10) | (((sign) ? -(level) : (level)) & 1023), \
+      0, (((prefix) << 1) | (sign)) << (16 - (bits)) }
+#define MAD_VLC(width, prefix, run, level) \
+    MAD_CODE((width) > 12 ? (width) - 7 : (width) + 1, prefix, run, level, 0), \
+    MAD_CODE((width) > 12 ? (width) - 7 : (width) + 1, prefix, run, level, 1),
+
 // RECOVERY_OBJECT: v1 0x00695B58 ?movie_media_decoder_static_storage@@3UMediaDecoderStaticStorage@@A
 MediaDecoderStaticStorage movie_media_decoder_static_storage = {
-#include "movie_decoder_static.inc"
+    {
+        MAD_VLC(2, 0x3, 0, 1)
+
+        MAD_VLC(3, 0x3, 1, 1)
+
+        MAD_VLC(4, 0x4, 0, 2)
+        MAD_VLC(4, 0x5, 2, 1)
+
+        MAD_VLC(5, 0x5, 0, 3)
+        MAD_VLC(5, 0x7, 3, 1)
+        MAD_VLC(5, 0x6, 4, 1)
+
+        MAD_VLC(6, 0x6, 1, 2)
+        MAD_VLC(6, 0x7, 5, 1)
+        MAD_VLC(6, 0x5, 6, 1)
+        MAD_VLC(6, 0x4, 7, 1)
+
+        MAD_VLC(7, 0x6, 0, 4)
+        MAD_VLC(7, 0x4, 2, 2)
+        MAD_VLC(7, 0x7, 8, 1)
+        MAD_VLC(7, 0x5, 9, 1)
+
+        MAD_VLC(8, 0x26, 0, 5)
+        MAD_VLC(8, 0x21, 0, 6)
+        MAD_VLC(8, 0x25, 1, 3)
+        MAD_VLC(8, 0x24, 3, 2)
+        MAD_VLC(8, 0x27, 10, 1)
+        MAD_VLC(8, 0x23, 11, 1)
+        MAD_VLC(8, 0x22, 12, 1)
+        MAD_VLC(8, 0x20, 13, 1)
+
+        MAD_VLC(10, 0xa, 0, 7)
+        MAD_VLC(10, 0xc, 1, 4)
+        MAD_VLC(10, 0xb, 2, 3)
+        MAD_VLC(10, 0xf, 4, 2)
+        MAD_VLC(10, 0x9, 5, 2)
+        MAD_VLC(10, 0xe, 14, 1)
+        MAD_VLC(10, 0xd, 15, 1)
+        MAD_VLC(10, 0x8, 16, 1)
+
+        MAD_VLC(12, 0x1d, 0, 8)
+        MAD_VLC(12, 0x18, 0, 9)
+        MAD_VLC(12, 0x13, 0, 10)
+        MAD_VLC(12, 0x10, 0, 11)
+        MAD_VLC(12, 0x1b, 1, 5)
+        MAD_VLC(12, 0x14, 2, 4)
+        MAD_VLC(12, 0x1c, 3, 3)
+        MAD_VLC(12, 0x12, 4, 3)
+        MAD_VLC(12, 0x1e, 6, 2)
+        MAD_VLC(12, 0x15, 7, 2)
+        MAD_VLC(12, 0x11, 8, 2)
+        MAD_VLC(12, 0x1f, 17, 1)
+        MAD_VLC(12, 0x1a, 18, 1)
+        MAD_VLC(12, 0x19, 19, 1)
+        MAD_VLC(12, 0x17, 20, 1)
+        MAD_VLC(12, 0x16, 21, 1)
+
+        MAD_VLC(13, 0x1a, 0, 12)
+        MAD_VLC(13, 0x19, 0, 13)
+        MAD_VLC(13, 0x18, 0, 14)
+        MAD_VLC(13, 0x17, 0, 15)
+        MAD_VLC(13, 0x16, 1, 6)
+        MAD_VLC(13, 0x15, 1, 7)
+        MAD_VLC(13, 0x14, 2, 5)
+        MAD_VLC(13, 0x13, 3, 4)
+        MAD_VLC(13, 0x12, 5, 3)
+        MAD_VLC(13, 0x11, 9, 2)
+        MAD_VLC(13, 0x10, 10, 2)
+        MAD_VLC(13, 0x1f, 22, 1)
+        MAD_VLC(13, 0x1e, 23, 1)
+        MAD_VLC(13, 0x1d, 24, 1)
+        MAD_VLC(13, 0x1c, 25, 1)
+        MAD_VLC(13, 0x1b, 26, 1)
+
+        MAD_VLC(14, 0x1f, 0, 16)
+        MAD_VLC(14, 0x1e, 0, 17)
+        MAD_VLC(14, 0x1d, 0, 18)
+        MAD_VLC(14, 0x1c, 0, 19)
+        MAD_VLC(14, 0x1b, 0, 20)
+        MAD_VLC(14, 0x1a, 0, 21)
+        MAD_VLC(14, 0x19, 0, 22)
+        MAD_VLC(14, 0x18, 0, 23)
+        MAD_VLC(14, 0x17, 0, 24)
+        MAD_VLC(14, 0x16, 0, 25)
+        MAD_VLC(14, 0x15, 0, 26)
+        MAD_VLC(14, 0x14, 0, 27)
+        MAD_VLC(14, 0x13, 0, 28)
+        MAD_VLC(14, 0x12, 0, 29)
+        MAD_VLC(14, 0x11, 0, 30)
+        MAD_VLC(14, 0x10, 0, 31)
+
+        MAD_VLC(15, 0x18, 0, 32)
+        MAD_VLC(15, 0x17, 0, 33)
+        MAD_VLC(15, 0x16, 0, 34)
+        MAD_VLC(15, 0x15, 0, 35)
+        MAD_VLC(15, 0x14, 0, 36)
+        MAD_VLC(15, 0x13, 0, 37)
+        MAD_VLC(15, 0x12, 0, 38)
+        MAD_VLC(15, 0x11, 0, 39)
+        MAD_VLC(15, 0x10, 0, 40)
+        MAD_VLC(15, 0x1f, 1, 8)
+        MAD_VLC(15, 0x1e, 1, 9)
+        MAD_VLC(15, 0x1d, 1, 10)
+        MAD_VLC(15, 0x1c, 1, 11)
+        MAD_VLC(15, 0x1b, 1, 12)
+        MAD_VLC(15, 0x1a, 1, 13)
+        MAD_VLC(15, 0x19, 1, 14)
+
+        MAD_VLC(16, 0x13, 1, 15)
+        MAD_VLC(16, 0x12, 1, 16)
+        MAD_VLC(16, 0x11, 1, 17)
+        MAD_VLC(16, 0x10, 1, 18)
+        MAD_VLC(16, 0x14, 6, 3)
+        MAD_VLC(16, 0x1a, 11, 2)
+        MAD_VLC(16, 0x19, 12, 2)
+        MAD_VLC(16, 0x18, 13, 2)
+        MAD_VLC(16, 0x17, 14, 2)
+        MAD_VLC(16, 0x16, 15, 2)
+        MAD_VLC(16, 0x15, 16, 2)
+        MAD_VLC(16, 0x1f, 27, 1)
+        MAD_VLC(16, 0x1e, 28, 1)
+        MAD_VLC(16, 0x1d, 29, 1)
+        MAD_VLC(16, 0x1c, 30, 1)
+        MAD_VLC(16, 0x1b, 31, 1)
+    },
+    {   // MPEG default intra quantization matrix
+         8, 16, 19, 22, 26, 27, 29, 34,
+        16, 16, 22, 24, 27, 29, 34, 37,
+        19, 22, 26, 27, 29, 34, 34, 38,
+        22, 22, 26, 27, 29, 34, 37, 40,
+        22, 26, 27, 29, 32, 35, 40, 48,
+        26, 27, 29, 32, 35, 40, 48, 58,
+        26, 27, 29, 34, 38, 46, 56, 69,
+        27, 29, 35, 38, 46, 56, 69, 83
+    }
 };
+#undef MAD_VLC
+#undef MAD_CODE
+
 // VC6 combines the contributions before and after the MAD lookup tables
 // into the unnamed section at 0x009C3000, stripping the $ suffixes.
 #pragma data_seg("$IDCT")

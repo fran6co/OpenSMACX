@@ -52,7 +52,151 @@ UVA_DATA SEGMENT DWORD PUBLIC 'DATA'
 ; The transform constants and Huffman tables span 009C9594..009C9AA8.
 PUBLIC ?movie_media_coefficient_tables@@3UMediaCoefficientTableStorage@@A
 ?movie_media_coefficient_tables@@3UMediaCoefficientTableStorage@@A LABEL BYTE
-        INCLUDE movie_decoder_constants_asm.inc
+; IDCT butterfly constants shared with the MAD decoder. The fixed point
+; multiplier is round(2^31 / sqrt(2)), followed by the single precision
+; sine and cosine factors and the bias used for rounding.
+        DD 05A82799Ah
+        REAL4 0.541196100146197, 1.3065629648763766, 0.3826834323650898
+        REAL4 6755399441055744.0
+
+; DC stays at zero. The remaining indices consume the zigzag in reverse.
+        DD 0, 63, 55, 62, 61, 54, 47, 39
+        DD 46, 53, 60, 59, 52, 45, 38, 31
+        DD 23, 30, 37, 44, 51, 58, 57, 50
+        DD 43, 36, 29, 22, 15, 7, 14, 21
+        DD 28, 35, 42, 49, 56, 48, 41, 34
+        DD 27, 20, 13, 6, 5, 12, 19, 26
+        DD 33, 40, 32, 25, 18, 11, 4, 3
+        DD 10, 17, 24, 16, 9, 2, 1, 8
+
+; MPEG DCT coefficient table zero (ISO/IEC 13818-2, B-14).
+; sub_5d0d82 advances the coefficient index by run + 1 and reads the
+; sign separately. Replicate short codes for every unused suffix.
+ACEntry MACRO prefixBits, zeroRun, magnitude, copies
+        DD copies DUP ((prefixBits SHL 16) OR ((zeroRun + 1) SHL 8) OR magnitude)
+ENDM
+
+; 4-bit lookup, indices 4..15
+        ACEntry 4, 0, 2, 1
+        ACEntry 4, 2, 1, 1
+        ACEntry 3, 1, 1, 2
+        ACEntry 2, 64, 0, 4        ; end of block
+        ACEntry 2, 0, 1, 4
+
+; 8-bit lookup, indices 4..63
+        ACEntry 6, 65, 0, 4        ; escape
+        ACEntry 7, 2, 2, 2
+        ACEntry 7, 9, 1, 2
+        ACEntry 7, 0, 4, 2
+        ACEntry 7, 8, 1, 2
+        ACEntry 6, 7, 1, 4
+        ACEntry 6, 6, 1, 4
+        ACEntry 6, 1, 2, 4
+        ACEntry 6, 5, 1, 4
+        ACEntry 8, 13, 1, 1
+        ACEntry 8, 0, 6, 1
+        ACEntry 8, 12, 1, 1
+        ACEntry 8, 11, 1, 1
+        ACEntry 8, 3, 2, 1
+        ACEntry 8, 1, 3, 1
+        ACEntry 8, 0, 5, 1
+        ACEntry 8, 10, 1, 1
+        ACEntry 5, 0, 3, 8
+        ACEntry 5, 4, 1, 8
+        ACEntry 5, 3, 1, 8
+
+; 10-bit lookup, indices 8..15
+        ACEntry 10, 16, 1, 1
+        ACEntry 10, 5, 2, 1
+        ACEntry 10, 0, 7, 1
+        ACEntry 10, 2, 3, 1
+        ACEntry 10, 1, 4, 1
+        ACEntry 10, 15, 1, 1
+        ACEntry 10, 14, 1, 1
+        ACEntry 10, 4, 2, 1
+
+; 12-bit lookup, indices 16..31
+        ACEntry 12, 0, 11, 1
+        ACEntry 12, 8, 2, 1
+        ACEntry 12, 4, 3, 1
+        ACEntry 12, 0, 10, 1
+        ACEntry 12, 2, 4, 1
+        ACEntry 12, 7, 2, 1
+        ACEntry 12, 21, 1, 1
+        ACEntry 12, 20, 1, 1
+        ACEntry 12, 0, 9, 1
+        ACEntry 12, 19, 1, 1
+        ACEntry 12, 18, 1, 1
+        ACEntry 12, 1, 5, 1
+        ACEntry 12, 3, 3, 1
+        ACEntry 12, 0, 8, 1
+        ACEntry 12, 6, 2, 1
+        ACEntry 12, 17, 1, 1
+
+; 13-bit lookup, indices 16..31
+        ACEntry 13, 10, 2, 1
+        ACEntry 13, 9, 2, 1
+        ACEntry 13, 5, 3, 1
+        ACEntry 13, 3, 4, 1
+        ACEntry 13, 2, 5, 1
+        ACEntry 13, 1, 7, 1
+        ACEntry 13, 1, 6, 1
+        FOR item, <15,14,13,12>
+            ACEntry 13, 0, item, 1
+        ENDM
+        FOR item, <26,25,24,23,22>
+            ACEntry 13, item, 1, 1
+        ENDM
+
+; 14-bit lookup, indices 16..31
+        FOR item, <31,30,29,28,27,26,25,24,23,22,21,20,19,18,17,16>
+            ACEntry 14, 0, item, 1
+        ENDM
+
+; 15-bit lookup, indices 16..31
+        FOR item, <40,39,38,37,36,35,34,33,32>
+            ACEntry 15, 0, item, 1
+        ENDM
+        FOR item, <14,13,12,11,10,9,8>
+            ACEntry 15, 1, item, 1
+        ENDM
+
+; 16-bit lookup, indices 16..31
+        FOR item, <18,17,16,15>
+            ACEntry 16, 1, item, 1
+        ENDM
+        ACEntry 16, 6, 3, 1
+        FOR item, <16,15,14,13,12,11>
+            ACEntry 16, item, 2, 1
+        ENDM
+        FOR item, <31,30,29,28,27>
+            ACEntry 16, item, 1, 1
+        ENDM
+
+; DC size tables (B-12 and B-13) for 7-bit luma and 8-bit chroma
+; lookahead. The high nibble is the delta size and the low nibble
+; counts prefix bits. An all-ones index gives the decoder's zero entry.
+DCEntry MACRO lookahead, deltaBits, prefixBits
+        DB (1 SHL (lookahead - prefixBits)) DUP ((deltaBits SHL 4) OR prefixBits)
+ENDM
+        DCEntry 7, 1, 2
+        DCEntry 7, 2, 2
+        DCEntry 7, 0, 3
+        DCEntry 7, 3, 3
+        DCEntry 7, 4, 3
+        DCEntry 7, 5, 4
+        DCEntry 7, 6, 5
+        DCEntry 7, 7, 6
+        DCEntry 7, 8, 7
+        DB 0
+        DCEntry 8, 0, 2
+        DCEntry 8, 1, 2
+        DCEntry 8, 2, 2
+        FOR item, <3,4,5,6,7,8>
+            DCEntry 8, item, item
+        ENDM
+        DB 0
+
 ; 0x009C9AA8: the low three accumulator bits select one of eight run arms.
 movie_uv_coefficient_run_dispatch \
         DD m5cf150_5cf1ce, m5cf150_5cf239, m5cf150_5cf1ac, m5cf150_5cf26a, m5cf150_5cf1db, m5cf150_5cf226, m5cf150_5cf1bc, m5cf150_5cf26a
