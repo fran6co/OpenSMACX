@@ -418,10 +418,10 @@ Purpose: Open the specified text file and copy the section into the buffer for p
 //            fs:[0]`) the image's `sub esp, 0x54` prologue does not have;
 //            replaced with a plain char buffer built by strcpy_s/strcat_s
 //            (fixed at 80 bytes - matches the image's `sub esp, 0x54` frame
-//            size once text_search_index is inlined, see textindex.h).
+//            size once text_search_index is inlined).
 //            text_search_index() called out-of-line - the image carries the
 //            whole loop inline (only 0x005FE120 shows in this function's own
-//            call list); moved to textindex.h as MEASURED inline.
+//            call list). VC6 expands the same-unit definition below.
 //            Remaining divergence: the image caches a zeroed `edi` once at
 //            entry and reuses it as both the FALSE constant and later
 //            accumulators (`cmp eax, edi` instead of `test eax, eax`, `mov
@@ -441,7 +441,7 @@ BOOL Text::open(LPCSTR src_file_id, LPCSTR section_id) {
             strcat(file_name_, TextFileExtension);
         }
         close();
-// RECOVERY_LITERAL: v1 0x00696E7C 0x00696E7F $SG18554 0x005FDA00
+// RECOVERY_LITERAL: v1 0x00696E7C 0x00696E7F $SG18546 0x005FDA00
         text_file_ = env_open(file_name_, "rt");
         if (!text_file_) {
             return true;
@@ -450,7 +450,7 @@ BOOL Text::open(LPCSTR src_file_id, LPCSTR section_id) {
     } else if (text_file_) {
         is_file_open = true;
     } else {
-// RECOVERY_LITERAL: v1 0x00696E80 0x00696E83 $SG18559 0x005FDA00
+// RECOVERY_LITERAL: v1 0x00696E80 0x00696E83 $SG18551 0x005FDA00
         text_file_ = env_open(file_name_, "rt");
         if (!text_file_) {
             return true;
@@ -464,12 +464,12 @@ BOOL Text::open(LPCSTR src_file_id, LPCSTR section_id) {
     // std::string's constructor/destructor pull in an SEH frame (`mov eax,
     // fs:[0]` in the prologue) the image's `sub esp, 0x54` does not have.
     char sect_header[80];
-// RECOVERY_LITERAL: v1 0x00696E84 0x00696E86 $SG18563 0x005FDA00
+// RECOVERY_LITERAL: v1 0x00696E84 0x00696E86 $SG18555 0x005FDA00
     strcpy(sect_header, "#");
     strcat(sect_header, section_id);
     int seek_addr = text_search_index(file_name_, section_id);
     if (seek_addr >= 0) {
-// RECOVERY_LITERAL: v1 0x00696E88 0x00696E93 $SG18566 0x005FDA00
+// RECOVERY_LITERAL: v1 0x00696E88 0x00696E93 $SG18558 0x005FDA00
         log_say("Seeking to", section_id, seek_addr, 0, 0);
         fseek(text_file_, seek_addr, SEEK_SET);
         is_file_open = true;
@@ -830,7 +830,6 @@ void __cdecl text_make_index(LPCSTR source_txt) {
 }
 
 // ORIGINAL: 0x005FE230 ?text_search_index@@YAHPAD0@Z 0x005FE230-0x005FE26C BYTE_EXACT
-// body      src/jackal/textindex.h
 // symbol    ?text_search_index@@YAHPBD0@Z
 // size      60 bytes
 // prototype
@@ -838,7 +837,18 @@ void __cdecl text_make_index(LPCSTR source_txt) {
 // kind      game
 // flags     hidden;sp_ready;purged_ok
 // calls     0x005FE120
-//
+int __cdecl text_search_index(LPCSTR source_txt, LPCSTR section_txt) {
+    for (int i = 0; i < MaxTextIndexNum; ++i) {
+        if (TxtIndex[i].get_count()) {
+            const int address = TxtIndex[i].search_index(source_txt, section_txt);
+            if (address >= 0) {
+                return address;
+            }
+        }
+    }
+    return -1;
+}
+
 // ===== MANAGED GLOBALS - real objects, homed to their domain =====
 // In the shipped image these live at fixed data addresses and are
 // constructed before WinMain by the CRT's dynamic-initializer walk

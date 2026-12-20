@@ -261,7 +261,6 @@ template class ClassList<SessionStruct>;
 // Historical seed fact (inactive): Historical owner evidence: receiver is the HeapNew virtual view +0x1C.
 // Historical seed fact (inactive): Historical owner evidence: restores the 0x669438/0x66943C list stage, calls 0x402970, clears +0x14, restores 0x6693AC/owner, then tests deleting bit 0 and conditionally frees.
 // Historical seed fact (inactive): Historical measurement note: the seed reported MNEMONIC_ONLY; no BYTE_EXACT or SEMANTIC claim is transferred.
-SpriteList::SpriteList() {}
 
 /*
 Purpose: Return the current string-list item ID.

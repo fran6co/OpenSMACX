@@ -1218,8 +1218,6 @@ Purpose: Adjust the receiver from the thunk1 subobject back to SpriteBox and
 Status: Complete
 */
 
-
-// WORKAROUND(inline): SpriteBox::SpriteBox (0x0060FF00) expands this empty
-// constructor, so this unit keeps an inline twin; the out-of-line
-// definition, which hosts 0x00402BB0, lives in stringstruct.cpp.
+// SpriteBox::SpriteBox (0x0060FF00) expands this constructor. The
+// ClassList<SpriteStruct> base is instantiated in stringstruct.cpp.
 inline SpriteList::SpriteList() {}
