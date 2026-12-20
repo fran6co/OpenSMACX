@@ -628,7 +628,7 @@ L_5949b3:
             if (base_id >= 0) {
                 if (target_veh >= 0 && stack_check(target_veh, 2, PLAN_INFO_WARFARE, -1, -1))
                     goto L_595083;
-                if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction))
+                if (!is_human(faction)
                     && has_treaty(faction, owner, 1)
                     && (Vehs[veh_id].waypoint_x[0] != Bases[base_id].x
                         || Vehs[veh_id].waypoint_y[0] != Bases[base_id].y))
@@ -873,18 +873,15 @@ L_59512c:
         // negative veh_init result skips straight to the terrain checks.
         // This guard and the nested action-mode and agitation checks put the
         // capture exits before the ordinary battle path (0x5971CE..0x59729D).
-        if (target_veh >= 0) {
-        if (!(Vehs[target_veh].flags & 0x400)) {
-            if (owner == faction)
-                goto L_596052;
-            if (has_treaty(faction, owner, 1)
-                && (VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_INFO_WARFARE
-                    || !(Vehs[veh_id].flags & 4)))
-                goto L_596052;
-        }
-        if (probed)
-            goto done;
-            if (Vehs[target_veh].flags & 0x400) {
+        if (target_veh >= 0
+                && ((Vehs[target_veh].flags & VFLAG_INVISIBLE)
+                    || (owner != faction
+                        && (!has_treaty(faction, owner, 1)
+                            || (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_INFO_WARFARE
+                                && (Vehs[veh_id].flags & VFLAG_PROBE_PACT_OPERATIONS)))))) {
+            if (probed)
+                goto done;
+            if (Vehs[target_veh].flags & VFLAG_INVISIBLE) {
                 Vehs[veh_id].order = ORDER_NONE;
                 spot_stack(target_veh, faction);
                 draw_tile(dest_x, dest_y, 2);
@@ -899,7 +896,7 @@ L_59512c:
             if ((Vehs[target_veh].faction_id != faction
                  || (Vehs[target_veh].flags & 0x440) == 0x440)
                 && !(faction_bit & Vehs[target_veh].visibility)
-                && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction))
+                && is_human(faction)
                 && base_id < 0
                 && (NetDaemonNet.action_mode_ & 1)
                 && faction == ConsoleGlobal.faction_id_) {
@@ -1050,7 +1047,7 @@ L_595734:
                     parse_num(1, Rules.move_rate_roads);
                     if (popp(ScriptPopupFile, "HASTY", 0, "bad_sm.pcx", NULL))
                         goto done;
-                } else if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction))) {
+                } else if (!is_human(faction)) {
                     if (veh_moves(veh_id) <= Rules.move_rate_roads / 2)
                         goto done;
                 }
@@ -1058,133 +1055,115 @@ L_595734:
             // falls through to L_595be6
 L_595be6:
             GameDataStateStorage.fields_.vehicle_selection_follow_limit_ = veh_id;
-            // An if around the capture code with L_59729d as its else arm (Mac 0x168FEC beq):
-            // see the note at L_59512c.
+            // The Mac branch at 0x168FEC skips capture and fights directly.
             if ((NetDaemonNet.action_mode_ & 2) != 0) {
-            if (owner != 0)
-                goto L_59724d;
-            if (get_triad(veh_id) == TRIAD_AIR)
-                goto L_59724d;
-                if (Vehs[target_veh].proto_id == BSC_ALIEN_ARTIFACT)
-                    goto L_59724d;
-                if (Vehs[target_veh].proto_id == BSC_FUNGAL_TOWER)
-                    goto L_59724d;
-                if (PlayersData[faction].soc_effect_active.values_[SocialEffect::PLANET] <= 0)
-                    goto L_59724d;
-                if (veh_moves(veh_id) < Rules.move_rate_roads) {
-                    if (PlayersData[faction].soc_effect_base.values_[SocialEffect::PLANET] <= 0)
-                        goto L_59724d;
-                    proto_id = Vehs[target_veh].proto_id;
-                    if (PlayersData[faction].proto_id_active[proto_id] != 0)
-                        goto L_59724d;
-                }
-                {
+                if (owner == 0 && get_triad(veh_id) != TRIAD_AIR
+                        && Vehs[target_veh].proto_id != BSC_ALIEN_ARTIFACT
+                        && Vehs[target_veh].proto_id != BSC_FUNGAL_TOWER
+                        && PlayersData[faction].soc_effect_active.values_[SocialEffect::PLANET] > 0
+                        && (veh_moves(veh_id) >= Rules.move_rate_roads
+                            || (PlayersData[faction].soc_effect_base.values_[SocialEffect::PLANET] > 0
+                                && PlayersData[faction].proto_id_active[Vehs[target_veh].proto_id] == 0))) {
                     int nearby_base = base_find(dest_x, dest_y, faction);
                     if ((NetDaemonNet.action_mode_ & 2) == 0)
                         goto L_59724d;
-                    // An if around the capture code (Mac 0x1690C8 beq): see the note at
-                    // L_59512c.
-                    if (Vehs[target_veh].order_auto_type != faction) {
-                    if (nearby_base >= 0 && Bases[nearby_base].eco_damage != 0)
-                        goto L_597216;
-                log_say("Precapture who, enemy", faction, target_veh, 0);
-                log_say("Precapture fac, proto",
-                        PlayersData[faction].soc_effect_base.values_[SocialEffect::PLANET],
-                        PlayersData[faction].proto_id_active[Vehs[target_veh].proto_id], 0);
-                log_say("Precapture type, soc2", Vehs[target_veh].proto_id,
-                        PlayersData[faction].soc_effect_active.values_[SocialEffect::PLANET], 0);
-                if ((Vehs[target_veh].flags & 0x2000) != 0)
-                    goto L_5971ce;
-                if ((int)rnd(4, "ORDER") < PlayersData[faction].soc_effect_active.values_[SocialEffect::PLANET]) {
-                    int roll = rnd(GameDataStateStorage.fields_.turn_current_num_ / 5 + 100, "ORDER2");
-                    if (roll >= PlayersData[faction].proto_id_active[Vehs[target_veh].proto_id] * 10
-                            || rand() % 10 == 0)
-                        goto L_595e1b;
-                }
-                if (PlayersData[faction].soc_effect_base.values_[SocialEffect::PLANET] <= 0)
-                    goto L_5971ce;
-                proto_id = Vehs[target_veh].proto_id;
-                if (PlayersData[faction].proto_id_active[proto_id] != 0)
-                    goto L_5971ce;
+                    if (Vehs[target_veh].order_auto_type != faction
+                            && (nearby_base < 0 || Bases[nearby_base].eco_damage == 0)) {
+                        log_say("Precapture who, enemy", faction, target_veh, 0);
+                        log_say("Precapture fac, proto",
+                                PlayersData[faction].soc_effect_base.values_[SocialEffect::PLANET],
+                                PlayersData[faction].proto_id_active[Vehs[target_veh].proto_id], 0);
+                        log_say("Precapture type, soc2", Vehs[target_veh].proto_id,
+                                PlayersData[faction].soc_effect_active.values_[SocialEffect::PLANET], 0);
+                        if ((Vehs[target_veh].flags & 0x2000) != 0)
+                            goto L_5971ce;
+                        if ((int)rnd(4, "ORDER") < PlayersData[faction].soc_effect_active.values_[SocialEffect::PLANET]) {
+                            int roll = rnd(GameDataStateStorage.fields_.turn_current_num_ / 5 + 100, "ORDER2");
+                            if (roll >= PlayersData[faction].proto_id_active[Vehs[target_veh].proto_id] * 10
+                                    || rand() % 10 == 0)
+                                goto L_595e1b;
+                        }
+                        if (PlayersData[faction].soc_effect_base.values_[SocialEffect::PLANET] <= 0)
+                            goto L_5971ce;
+                        proto_id = Vehs[target_veh].proto_id;
+                        if (PlayersData[faction].proto_id_active[proto_id] != 0)
+                            goto L_5971ce;
 
 L_595e1b:
-                {
-                for (v = veh_top(target_veh); v >= 0; v = veh_down(v)) {
-                    Vehs[v].faction_id = (uint8_t)faction;
-                    Vehs[v].morale = (uint8_t)morale_alien(v, 0);
-                    int b = base_find(dest_x, dest_y);
-                    // Bases[-1] is read when no base exists (bug kept).
-                    if (Bases[b].faction_id_current == faction && Bases[b].population_size >= 3)
-                        Vehs[v].home_base_id = (int16_t)b;
-                    else
-                        Vehs[v].home_base_id = -1;
-                    veh_skip(v);
-                }
-                }
-                bit_set(dest_x, dest_y, 0x100000, 1);
-                owner_set(dest_x, dest_y, faction);
-                if (faction == ConsoleGlobal.faction_id_)
-                    draw_tile_fixup(dest_x, dest_y, 1, 2);
-                else
-                    draw_tile(dest_x, dest_y, 2);
-                if (faction == ConsoleGlobal.faction_id_) {
-                    parse_veh_name(0, target_veh);
-                    if (Vehs[target_veh].proto_id == BSC_SPORE_LAUNCHER) {
-                        if (PlayersData[faction].proto_id_active[BSC_SPORE_LAUNCHER] == 0)
-                            popp(ScriptPopupFile, "WORMCAPTURE", 0, "sporlnch_sm.pcx", 0);
+                        for (v = veh_top(target_veh); v >= 0; v = veh_down(v)) {
+                            Vehs[v].faction_id = (uint8_t)faction;
+                            Vehs[v].morale = (uint8_t)morale_alien(v, 0);
+                            int b = base_find(dest_x, dest_y);
+                            // Bases[-1] is read when no base exists (bug kept).
+                            if (Bases[b].faction_id_current == faction && Bases[b].population_size >= 3)
+                                Vehs[v].home_base_id = (int16_t)b;
+                            else
+                                Vehs[v].home_base_id = -1;
+                            veh_skip(v);
+                        }
+                        bit_set(dest_x, dest_y, 0x100000, 1);
+                        owner_set(dest_x, dest_y, faction);
+                        if (faction == ConsoleGlobal.faction_id_)
+                            draw_tile_fixup(dest_x, dest_y, 1, 2);
                         else
-                            NetMsgPrimary.pop("WORMCAPTURE", 5000, 0, NULL);
-                    } else if (Vehs[target_veh].proto_id == BSC_SEALURK) {
-                        if (PlayersData[faction].proto_id_active[BSC_SEALURK] == 0)
-                            popp(ScriptPopupFile, "WORMCAPTURE", 0, "sealrk_sm.pcx", 0);
-                        else
-                            NetMsgPrimary.pop("WORMCAPTURE", 5000, 0, NULL);
-                    } else if (PlayersData[faction].proto_id_active[Vehs[target_veh].proto_id] == 0) {
-                        popp(ScriptPopupFile, "WORMCAPTURE", 0,
-                             is_ocean(dest_x, dest_y) ? "isle_sm.pcx" : "mindworm_sm.pcx", 0);
-                    } else {
-                        NetMsgPrimary.pop("WORMCAPTURE", 5000, 0, NULL);
-                    }
-                }
-                log_say("Captured", 0, 0, 0);
-                goto L_596052;
+                            draw_tile(dest_x, dest_y, 2);
+                        if (faction == ConsoleGlobal.faction_id_) {
+                            parse_veh_name(0, target_veh);
+                            if (Vehs[target_veh].proto_id == BSC_SPORE_LAUNCHER) {
+                                if (PlayersData[faction].proto_id_active[BSC_SPORE_LAUNCHER] == 0)
+                                    popp(ScriptPopupFile, "WORMCAPTURE", 0, "sporlnch_sm.pcx", 0);
+                                else
+                                    NetMsgPrimary.pop("WORMCAPTURE", 5000, 0, NULL);
+                            } else if (Vehs[target_veh].proto_id == BSC_SEALURK) {
+                                if (PlayersData[faction].proto_id_active[BSC_SEALURK] == 0)
+                                    popp(ScriptPopupFile, "WORMCAPTURE", 0, "sealrk_sm.pcx", 0);
+                                else
+                                    NetMsgPrimary.pop("WORMCAPTURE", 5000, 0, NULL);
+                            } else if (PlayersData[faction].proto_id_active[Vehs[target_veh].proto_id] == 0) {
+                                popp(ScriptPopupFile, "WORMCAPTURE", 0,
+                                     is_ocean(dest_x, dest_y) ? "isle_sm.pcx" : "mindworm_sm.pcx", 0);
+                            } else {
+                                NetMsgPrimary.pop("WORMCAPTURE", 5000, 0, NULL);
+                            }
+                        }
+                        log_say("Captured", 0, 0, 0);
+                        goto L_596052;
 
 L_5971ce:
-                Vehs[target_veh].flags |= 0x2000;
-                if (faction == ConsoleGlobal.faction_id_)
-                    NetMsgPrimary.pop("WORMNOCAPTURE", 5000, 0, NULL);
-                log_say("No Capture", 0, 0, 0);
-                goto L_59724d;
-                }
-                } // nearby_base
+                        Vehs[target_veh].flags |= 0x2000;
+                        if (faction == ConsoleGlobal.faction_id_)
+                            NetMsgPrimary.pop("WORMNOCAPTURE", 5000, 0, NULL);
+                        log_say("No Capture", 0, 0, 0);
+                        goto L_59724d;
+                    }
 
-L_597216:
-                log_say("Agitated", 0, 0, 0);
-                if (faction == ConsoleGlobal.faction_id_)
-                    NetMsgPrimary.pop("WORMSAGITATED", 5000, 0, NULL);
+                    log_say("Agitated", 0, 0, 0);
+                    if (faction == ConsoleGlobal.faction_id_)
+                        NetMsgPrimary.pop("WORMSAGITATED", 5000, 0, NULL);
+                }
 L_59724d:
-            fought_battle = 1;
-            switch (battle_fight(veh_id, direction, 0, 1, 0)) {
-            case 0:
-                goto done;
-            case 1:
-                // Mac witness (order_veh__Fiii +0x2ce0): case 1's body comes
-                // before the default's.
-                veh_id = GameDataStateStorage.fields_.vehicle_selection_follow_limit_;
-                // Mac twin order (0x16955C: dest_x, then dest_y): 1556 -> 1553.
-                dest_x = src_x;
-                dest_y = src_y;
-                stayed_after_battle = 1;
-                goody = 0;
-                goto L_598cb9;
-            default:
-                selector = 0;
+                fought_battle = 1;
+                switch (battle_fight(veh_id, direction, 0, 1, 0)) {
+                case 0:
+                    goto done;
+                case 1:
+                    // Mac witness (order_veh__Fiii +0x2ce0): case 1's body comes
+                    // before the default's.
+                    veh_id = GameDataStateStorage.fields_.vehicle_selection_follow_limit_;
+                    // Mac twin order (0x16955C: dest_x, then dest_y): 1556 -> 1553.
+                    dest_x = src_x;
+                    dest_y = src_y;
+                    stayed_after_battle = 1;
+                    goody = 0;
+                    goto L_598cb9;
+                default:
+                    selector = 0;
+                    goto done;
+                }
+            } else {
+                selector = battle_fight(veh_id, direction, 0, 1, 0) == 0;
                 goto done;
             }
-            }
-L_59729d:
-            selector = battle_fight(veh_id, direction, 0, 1, 0) == 0;
-            goto done;
         }
 
 L_596052:
@@ -1293,7 +1272,7 @@ L_597345:
                     if (has_treaty(faction, owner, 7)) {
                         // `if (c) goto L; B; goto M; L:` defers B: the image's store sits at
                         // 59762f, after the GOTOGOODY body (MATCHING_GUIDE, config_game).
-                        if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction))
+                        if (is_human(faction))
                             goto L_597538;
                         Vehs[veh_id].order = ORDER_NONE;
                         goto done;
@@ -1308,7 +1287,7 @@ L_597538:
             }
             // 597564
             if (faction == ConsoleGlobal.faction_id_
-                    && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction))
+                    && is_human(faction)
                     && (NetDaemonNet.action_mode_ & 1)
                     && Vehs[veh_id].order == ORDER_MOVE_TO
                     && (dest_x != Vehs[veh_id].waypoint_x[0]
