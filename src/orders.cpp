@@ -465,7 +465,7 @@ L_5949b3:
         automated = (Vehs[veh_id].state & VSTATE_AUTOMATED)
             || (Vehs[veh_id].state & VSTATE_EXPLORE);
         const int triad = Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad;
-        if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)
+        if (!is_human(faction)
             && Vehs[veh_id].order == ORDER_MOVE_TO) {
             territory = whose_territory(faction, Vehs[veh_id].waypoint_x[0],
                                         Vehs[veh_id].waypoint_y[0], NULL, 0);
@@ -904,11 +904,8 @@ L_59512c:
                 goto done;
             }
             // 59521f
-            if (base_id >= 0)
-                goto L_595734;
-            if (bit_at(dest_x, dest_y) & BIT_AIRBASE)
-                goto L_595734;
-            if (stack_check(target_veh, 0x12, -1, -1, -1)
+            if (base_id < 0 && !(bit_at(dest_x, dest_y) & BIT_AIRBASE)
+                && stack_check(target_veh, 0x12, -1, -1, -1)
                 && !has_abil(Vehs[veh_id].proto_id, ABL_AIR_SUPERIORITY)
                 && !stack_check(target_veh, 6, ABL_CARRIER, -1, -1)) {
                 if (faction == ConsoleGlobal.faction_id_
@@ -921,9 +918,7 @@ L_59512c:
                     veh_skip(veh_id);
                 goto done;
             }
-            goto L_595734;
 
-L_595734:
             if (Vehs[veh_id].proto_id != BSC_SEALURK && src_ocean && !dest_ocean
                 && triad == TRIAD_SEA && !can_arty(Vehs[veh_id].proto_id, 1)
                 && get_offense_rating(veh_id)) {
@@ -1046,8 +1041,6 @@ L_595734:
                         goto done;
                 }
             }
-            // falls through to L_595be6
-L_595be6:
             GameDataStateStorage.fields_.vehicle_selection_follow_limit_ = veh_id;
             // The Mac branch at 0x168FEC skips capture and fights directly.
             if ((NetDaemonNet.action_mode_ & 2) != 0) {
@@ -1068,18 +1061,20 @@ L_595be6:
                                     PlayersData[faction].proto_id_active[Vehs[target_veh].proto_id], 0);
                             log_say("Precapture type, soc2", Vehs[target_veh].proto_id,
                                     PlayersData[faction].soc_effect_active.values_[SocialEffect::PLANET], 0);
-                            const int capture_failed = 0x2000;
+                            enum { VFLAG_CAPTURE_FAILED = 0x2000 };
                             bool capture = false;
-                            if (!(Vehs[target_veh].flags & capture_failed)) {
+                            if (!(Vehs[target_veh].flags & VFLAG_CAPTURE_FAILED)) {
                                 if ((int)rnd(4, "ORDER") < PlayersData[faction].soc_effect_active.values_[SocialEffect::PLANET]) {
                                     int roll = rnd(GameDataStateStorage.fields_.turn_current_num_ / 5 + 100, "ORDER2");
                                     if (roll >= PlayersData[faction].proto_id_active[Vehs[target_veh].proto_id] * 10
                                             || rand() % 10 == 0)
                                         capture = true;
                                 }
-                                if (!capture && PlayersData[faction].soc_effect_base.values_[SocialEffect::PLANET] > 0
-                                        && PlayersData[faction].proto_id_active[Vehs[target_veh].proto_id] == 0)
-                                    capture = true;
+                                if (!capture && PlayersData[faction].soc_effect_base.values_[SocialEffect::PLANET] > 0) {
+                                    const int target_proto = Vehs[target_veh].proto_id;
+                                    if (!PlayersData[faction].proto_id_active[target_proto])
+                                        capture = true;
+                                }
                             }
                             if (capture) {
                                 for (v = veh_top(target_veh); v >= 0; v = veh_down(v)) {
@@ -1121,7 +1116,7 @@ L_595be6:
                                 log_say("Captured", 0, 0, 0);
                                 goto L_596052;
                             }
-                            Vehs[target_veh].flags |= capture_failed;
+                            Vehs[target_veh].flags |= VFLAG_CAPTURE_FAILED;
                             if (faction == ConsoleGlobal.faction_id_)
                                 NetMsgPrimary.pop("WORMNOCAPTURE", 5000, 0, NULL);
                             log_say("No Capture", 0, 0, 0);
@@ -1157,31 +1152,24 @@ L_595be6:
         }
 
 L_596052:
-            if (src_ocean) {
-                if (dest_ocean)
-                    goto L_597345;
-                if (triad == TRIAD_LAND && target_veh < 0
-                        && !has_abil(Vehs[veh_id].proto_id, ABL_AMPHIBIOUS)
-                        && base_who(src_x, src_y) >= 0
-                        && !stack_check(veh_id, 2, PLAN_NAVAL_TRANSPORT, -1, -1)) {
-                    if (faction == ConsoleGlobal.faction_id_
-                            && (NetDaemonNet.action_mode_ & 1) != 0) {
-                        int ability = abil_index(ABL_AMPHIBIOUS);
-                        parse_say(0, Ability[ability].name, -1, -1);
-                        veh_battle_msg("AMPHIBBASE2", NULL);
-                    }
-                    goto done;
+            if (src_ocean && !dest_ocean && triad == TRIAD_LAND && target_veh < 0
+                    && !has_abil(Vehs[veh_id].proto_id, ABL_AMPHIBIOUS)
+                    && base_who(src_x, src_y) >= 0
+                    && !stack_check(veh_id, 2, PLAN_NAVAL_TRANSPORT, -1, -1)) {
+                if (faction == ConsoleGlobal.faction_id_
+                        && (NetDaemonNet.action_mode_ & 1) != 0) {
+                    int ability = abil_index(ABL_AMPHIBIOUS);
+                    parse_say(0, Ability[ability].name, -1, -1);
+                    veh_battle_msg("AMPHIBBASE2", NULL);
                 }
-            } else {
-                if (dest_ocean)
-                    goto L_597345;
+                goto done;
             }
             // Two statements (Mac order_veh__Fiii +0x2e58: both full
             // conditions retest base_id/triad/net): the image keeps the
             // fall-through retest of triad and IsMultiplayerNet at 0x596105.
-            if (base_id < 0 && triad == TRIAD_SEA && IsMultiplayerNet)
+            if (!dest_ocean && base_id < 0 && triad == TRIAD_SEA && IsMultiplayerNet)
                 goto done;
-            if (base_id < 0 && triad == TRIAD_SEA && !IsMultiplayerNet) {
+            if (!dest_ocean && base_id < 0 && triad == TRIAD_SEA && !IsMultiplayerNet) {
                 if (faction != ConsoleGlobal.faction_id_ || !(NetDaemonNet.action_mode_ & 1))
                     goto done;
                 // Disembark dialog.
@@ -1223,7 +1211,6 @@ L_596052:
                 }
             }
 
-L_597345:
             if (base_id >= 0) {
                 if (owner != faction
                         && !has_treaty(faction, owner, 1)) {
@@ -1669,7 +1656,7 @@ L_597345:
             if (veh_cargo(veh_id) && base_id >= 0
                     && (faction == ConsoleGlobal.faction_id_
                         || (IsMultiplayerNet
-                            && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction))))
+                            && is_human(faction)))
                     && (Vehs[veh_id].order != ORDER_MOVE_TO
                         || (Vehs[veh_id].waypoint_x[0] == dest_x
                             && Vehs[veh_id].waypoint_y[0] == dest_y))) {
@@ -1811,7 +1798,6 @@ L_598cb9:
                     }
                 }
             }
-L_599154:
             // 599154: monolith and supply pod.
             if ((bit_at(dest_x, dest_y) & BIT_MONOLITH) && triad != TRIAD_AIR
                     && (direction >= 0
