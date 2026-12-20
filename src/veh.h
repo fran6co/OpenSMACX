@@ -704,12 +704,17 @@ extern int VehMoraleModifierCount;
 // gate redraws during planet busting and timer callbacks during boom
 // (BattleTimerHold in time.h).
 static const int BattlePlanetBusting = 2;
-extern int BattleStateWords[4];
+static const int BattleStateWordCount = 4;
+static const int BattleSideCount = 2;
+static const int BattleModifierSlots = 4;
+static const int BattleModifierCount = BattleSideCount * BattleModifierSlots;
+static const int BattleLabelCapacity = 80;
+extern int BattleStateWords[BattleStateWordCount];
 // 2 types x 4 modifier slots (add_bat's `type * 4 + offset`), ends 0x00915610.
-extern int VehBattleModifier[8];  // 0x009155F0
+extern int VehBattleModifier[BattleModifierCount];  // 0x009155F0
 // Eight inline character rows, not string pointers: add_bat copies into
 // 90F554 + (type * 4 + offset) * 80; battle_report reads the same row address.
-extern char VehBattleDisplay[8][80];  // 0x0090F554
+extern char VehBattleDisplay[BattleModifierCount][BattleLabelCapacity];  // 0x0090F554
 extern LPSTR VehBattleDisplayTerrain;
 
 // The original symbols are ?say_morale@@YAXPADHH@Z and
@@ -849,11 +854,7 @@ uint32_t __cdecl planet_buster(int veh_id);
 
 // Both 0x00501D32 and 0x00501DB6 clear all four words, including
 // the two flags. VC6 unrolls this loop into the four original stores.
-MEASURED inline void __cdecl battle_init() {
-    for (int i = 0; i < 4; i++) {
-        BattleStateWords[i] = 0;
-    }
-}
+void __cdecl battle_init();
 
 inline int __cdecl veh_moves(int veh_id) {
     return range(speed(veh_id, false) - Vehs[veh_id].moves_expended, 0, 999);

@@ -15,74 +15,6 @@
  * You should have received a copy of the GNU General Public License
  * along with OpenSMACX. If not, see <http://www.gnu.org/licenses/>.
  */
-// WORKAROUND(decl): unit symbol-counter position for interceptor 0x00506650 (count canary, guide 2.5). After
-// header batches H5-H6 (8105bd4f63), whole-unit fe sweep of this block: every fe-exact marker exact at 3-40 and
-// 46-51 (interceptor 4 rows at 0-2 and 52-63; planet_busting 0x00500B60 5 rows at 41-45), so 21.
-// After header H7 (1caa85171b) no count of the block behind the includes gives interceptor (4 rows at every n); a
-// declpad `at` sweep shows the tie follows symbols declared in console.h/veh.h/netmsg.h, so the block moved above
-// the includes. Whole-unit fe sweep there: every fe-exact marker and interceptor exact at 10-23, 25-58 and 60-63
-// (interceptor 4 rows at 0-9, planet_busting 5 rows at 24 and 59); boom 0x00504AA0 and battle_fight 0x00506AF0 at
-// their best (118/2058) at 41, so 41.
-// Canary re-tune after the header batches (wip ba02b9c16a): planet_busting 0x00500B60 and interceptor
-// 0x00506650 exact, battle_fight 0x00506AF0 1705 rows (1711 at 58) at 1, 50-52, 61 and 63; 61 moves boom
-// 0x00504AA0 118 -> 120, 52 keeps every other marker (checked unit-wide), so 52.
-// After the header batch 28fe4fe002 (canary re-tune), whole-unit fe sweep of this block: every fe-exact marker,
-// interceptor 0x00506650, planet_busting 0x00500B60 and boom 0x00504AA0 included, exact at 0, 5-9, 11-13, 15-16, 18-21, 53-61 and 63; so 53.
-// HEADER-PADS: function BattleTopPad
-
-void BattleTopPad0();
-void BattleTopPad1();
-void BattleTopPad2();
-void BattleTopPad3();
-void BattleTopPad4();
-void BattleTopPad5();
-void BattleTopPad6();
-void BattleTopPad7();
-void BattleTopPad8();
-void BattleTopPad9();
-void BattleTopPad10();
-void BattleTopPad11();
-void BattleTopPad12();
-void BattleTopPad13();
-void BattleTopPad14();
-void BattleTopPad15();
-void BattleTopPad16();
-void BattleTopPad17();
-void BattleTopPad18();
-void BattleTopPad19();
-void BattleTopPad20();
-void BattleTopPad21();
-void BattleTopPad22();
-void BattleTopPad23();
-void BattleTopPad24();
-void BattleTopPad25();
-void BattleTopPad26();
-void BattleTopPad27();
-void BattleTopPad28();
-void BattleTopPad29();
-void BattleTopPad30();
-void BattleTopPad31();
-void BattleTopPad32();
-void BattleTopPad33();
-void BattleTopPad34();
-void BattleTopPad35();
-void BattleTopPad36();
-void BattleTopPad37();
-void BattleTopPad38();
-void BattleTopPad39();
-void BattleTopPad40();
-void BattleTopPad41();
-void BattleTopPad42();
-void BattleTopPad43();
-void BattleTopPad44();
-void BattleTopPad45();
-void BattleTopPad46();
-void BattleTopPad47();
-void BattleTopPad48();
-void BattleTopPad49();
-void BattleTopPad50();
-void BattleTopPad51();
-void BattleTopPad52();
 #include "stdafx.h"
 #include "popup.h"
 #include "basepop.h"
@@ -906,7 +838,6 @@ int __cdecl get_basic_defense(int veh_id_def, int veh_id_atk, int psi_combat_typ
 /*
 Purpose: Initialize or reset the battle related global variables.
 // ORIGINAL: 0x00501D30 ?battle_init@@YAXXZ 0x00501D30-0x00501D47 BYTE_EXACT
-// body      src/veh.h
 // LEVER: the real-object conversion SURVIVED the claim. 2026-08-29
 //        VehBattleModCount/PlanetBustingActive became real arrays (veh.h);
 //        measured 6/6, 16 bytes discounted as relocations.
@@ -919,10 +850,11 @@ Purpose: Initialize or reset the battle related global variables.
 Return Value: n/a
 Status: Complete
 */
-// BODY IN veh.h, as `MEASURED inline`: the image writes it out at
-// some call sites and calls it at others, and a .cpp definition is only ever
-// one of those. The marker stays here because that is where the catalogue
-// reads it.
+void __cdecl battle_init() {
+    for (int i = 0; i < BattleStateWordCount; i++) {
+        BattleStateWords[i] = 0;
+    }
+}
 
 /*
 Purpose: Add combat battle modifier for type (offense, defense).
@@ -951,7 +883,7 @@ void __cdecl add_bat(int type, int modifier, LPCSTR display_str) {
     if (!modifier) {
         return;
     }
-    if (BattleStateWords[type] >= 4) {
+    if (BattleStateWords[type] >= BattleModifierSlots) {
         return;
     }
     // A signed count tested in place (`jge`), then post-incremented: inlined
@@ -962,8 +894,8 @@ void __cdecl add_bat(int type, int modifier, LPCSTR display_str) {
     // shared `index` local computes `(offset + 4) * 80` (`lea ecx, [ecx +
     // ecx*4 + 0x14]`); add_bat itself is exact either way.
     int offset = BattleStateWords[type]++;
-    VehBattleModifier[type * 4 + offset] = modifier;
-    strcpy(VehBattleDisplay[type * 4 + offset], display_str);
+    VehBattleModifier[type * BattleModifierSlots + offset] = modifier;
+    strcpy(VehBattleDisplay[type * BattleModifierSlots + offset], display_str);
 }
 
 /*
@@ -1641,15 +1573,15 @@ int VehBasicBattleMorale[2];  // 0x00912420
 // RECOVERY_OBJECT: v5 0x00915614 0x0091561C ?VehBattleModCount@@3PAHA 0x0042287B member ?BattleStateWords@@3PAHA [0:2]
 // RECOVERY_OBJECT: v3 0x0091561C 0x00915620 ?VehBattleUnkTgl@@3HA 0x00500EE1 member ?BattleStateWords@@3PAHA [2]
 // RECOVERY_OBJECT: v3 0x00915620 0x00915624 ?TimerHoldFlag@@3HA 0x005054FD member ?BattleStateWords@@3PAHA [3]
-int BattleStateWords[4];
+int BattleStateWords[BattleStateWordCount];
 // add_bat/battle_compute write indexed modifiers; battle_report reads them.
 // Extent: compiled sizeof 0x20; next mapped object 0x00915614, gap unreferenced.
 // RECOVERY_OBJECT: v2 0x009155F0 0x00915610 ?VehBattleModifier@@3PAHA 0x004228A3
-int VehBattleModifier[8];  // 0x009155F0
+int VehBattleModifier[BattleModifierCount];  // 0x009155F0
 // add_bat/battle_compute fill rows consumed by battle_report.
 // Extent: compiled sizeof 0x280; next mapped object at 0x0090F7D4.
 // RECOVERY_OBJECT: v2 0x0090F554 0x0090F7D4 ?VehBattleDisplay@@3PAY0FA@DA 0x004228A9
-char VehBattleDisplay[8][80];  // 0x0090F554
+char VehBattleDisplay[BattleModifierCount][BattleLabelCapacity];  // 0x0090F554
 
 // boom temporarily suppresses one vehicle while redrawing the affected tile,
 // then restores -1. This is separate from the Console's selected vehicle.

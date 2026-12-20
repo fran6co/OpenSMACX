@@ -790,8 +790,10 @@ inline int __cdecl owner_at(int x, int y) {
 }
 
 // INLINE: the image has no lock_at - it open-codes what this names.
+static const int MapLockShift = 3;
+static const int MapLockMask = 7;
 inline uint32_t __cdecl lock_at(uint32_t x, uint32_t y) {
-    return (map_loc(x, y)->val3 >> 3) & 7;
+    return (map_loc(x, y)->val3 >> MapLockShift) & MapLockMask;
 }
 
 // The Mac's rocky_at__Fii body (rocky level 0-2). VC6 folds a compare of
@@ -901,13 +903,7 @@ BOOL __cdecl near_landmark(int x, int y);
 // something a header-scope `inline` keyword can express.
 BOOL __cdecl port_to_port(int base_id_src, int base_id_dst);
 
-// MEASURED inline: `callers 0` in the image - lock_map (0x00591C90), its only
-// source-level caller, call_diff'd MORE by exactly one call on this.
-MEASURED inline void __cdecl lock_set(int x, int y, int faction_id) {
-    Map *tile = map_loc(x, y);
-    tile->val3 &= 0xC7;
-    tile->val3 |= (faction_id & 7) << 3;
-}
+void __cdecl lock_set(int x, int y, int faction_id);
 
 // Map owns this lookup and its same-unit landmark removal consumer.
 int __cdecl find_landmark(int x, int y, int radius_range_offset);

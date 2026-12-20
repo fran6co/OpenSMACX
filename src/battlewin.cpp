@@ -452,12 +452,12 @@ again:
     const int side = first_vehicle_id == second_vehicle_id;
     StringTemp[0] = '\0';
     for (int i = 0; i < BattleStateWords[side]; i++) {
-        says(VehBattleDisplay[side * 4 + i]);
+        says(VehBattleDisplay[side * BattleModifierSlots + i]);
         space();
-        if (VehBattleModifier[side * 4 + i] >= 0) {
+        if (VehBattleModifier[side * BattleModifierSlots + i] >= 0) {
             says("+");
         }
-        say_num(VehBattleModifier[side * 4 + i]);
+        say_num(VehBattleModifier[side * BattleModifierSlots + i]);
         says("%");
         row_y = MainInterfaceGlobal.wrap(StringTemp, column_x, row_y, width / 2);
         StringTemp[0] = '\0';

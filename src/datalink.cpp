@@ -992,7 +992,7 @@ void Datalink::set_cat(unsigned int category, int index) {
     case 12: set_cat_social();      break;
     case 13: set_cat_effect();      break;
     case 14: set_cat_tech();        break;
-    case 15: set_cat_faction();     break;
+    case DatalinkFactionCategory: set_cat_faction();     break;
     }
 
     if (category != 0xC) {
@@ -2071,7 +2071,7 @@ void Datalink::draw_entry() {
     case 14:
         draw_tech();
         break;
-    case 15: draw_faction(); break;
+    case DatalinkFactionCategory: draw_faction(); break;
     }
     soft_update(&entry_update_rect_);
     MainInterfaceGlobal.soft_update(&interface_update_rect_);

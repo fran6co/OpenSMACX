@@ -356,9 +356,8 @@ inline void __cdecl help_social(int id) {
     DatalinkMain.exec(0xC, id);
 }
 
-MEASURED inline void __cdecl help_faction(int id) {
-    DatalinkMain.exec(0xF, id);
-}
+static const int DatalinkFactionCategory = 15;
+void __cdecl help_faction(int id);
 
 inline void __cdecl help_veh(int id) {
     DatalinkMain.exec(0x3, id);

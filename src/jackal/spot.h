@@ -25,13 +25,8 @@ class Spot {
   Spot();  // 005FA860
   ~Spot(); // 005FA870
 
-  // IN-CLASS so `shutdown` and `~Spot` inline it, as the image does.
   // IMAGE ORDER: the two counts before the pointer.
-  MEASURED void clear() {        // 005FA820
-    max_count_ = 0;
-    add_count_ = 0;
-    spots_ = nullptr;
-  }
+  void clear();
   // External owners call the original shutdown entry directly. Keep its
   // definition in spot.cpp, where init and destruction can expand it.
   void shutdown();      // 005FA830
@@ -68,6 +63,9 @@ class Spot {
       int type;
       int position;
   } *spots_;
+#if defined(_M_IX86) || defined(__i386__)
+  static_assert(sizeof(SpotInternal) == 0x18, "Spot hit record stride");
+#endif
   // RECOVERY_MEMBER: v1 Spot max_count_ 0x4 0x005FA8A0
   int max_count_;  // 0x0004; Spot::init stores its signed count at this+4
   // RECOVERY_MEMBER: v1 Spot add_count_ 0x8 0x005FA900

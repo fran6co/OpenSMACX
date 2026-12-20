@@ -1066,7 +1066,6 @@ void __cdecl nullsub_239() {
 /*
 Purpose: Show the faction help topic for the given id.
 // ORIGINAL: 0x0044CA70 ?help_faction@@YAXH@Z 0x0044CA70-0x0044CA85 BYTE_EXACT
-// body      src/datalink.h
 // size      21 bytes
 // prototype
 // callers   0   call targets   1
@@ -1076,10 +1075,9 @@ Purpose: Show the faction help topic for the given id.
 Return Value: n/a
 Status: Complete
 */
-// BODY IN datalink.h, as `MEASURED inline`: the image writes it out at
-// some call sites and calls it at others, and a .cpp definition is only ever
-// one of those. The marker stays here because that is where the catalogue
-// reads it.
+void __cdecl help_faction(int id) {
+    DatalinkMain.exec(DatalinkFactionCategory, id);
+}
 
 // Superseded seed removal retains historical Git provenance below.
 // ORIGINAL: 0x0044CA90 sub_44ca90 0x0044CA90-0x0044CABA BYTE_EXACT
@@ -1088,7 +1086,7 @@ Status: Complete
 int __cdecl popup_faction_datalinks(int faction_id) {
     // Native44CA90 uses this exact NUL-terminated label. Both comparison
     // profiles emit its independent ten-byte literal COMDAT in this TU.
-    // RECOVERY_LITERAL: v1 0x0068469C 0x006846A6 $SG54759 0x0044CA90
+    // RECOVERY_LITERAL: v1 0x0068469C 0x006846A6 $SG54762 0x0044CA90
     return X_pop(Players[faction_id].filename, "DATALINKS",
                                0);
 }

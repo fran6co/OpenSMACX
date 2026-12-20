@@ -22,15 +22,18 @@
 
 /*
 // ORIGINAL: 0x005FA820 ?clear@Spot@@QAEXXZ 0x005FA820-0x005FA82B BYTE_EXACT
-// body      src/jackal/spot.h
 // size      11 bytes
 // prototype void (__thiscall ?clear@Spot@@QAEXXZ)(Spot* this)
 // callers   0   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
 // calls     (none)
-// notes     Staged hybrid export redirect calls the source-owned method
 */
+void Spot::clear() {
+    max_count_ = 0;
+    add_count_ = 0;
+    spots_ = nullptr;
+}
 
 /*
 Purpose: Shutdown the class instance.

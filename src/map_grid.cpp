@@ -809,7 +809,6 @@ void __cdecl using_set(int x, int y, int faction_id) {
 /*
 Purpose: Set the lock faction id for the specified tile.
 // ORIGINAL: 0x00591C50 ?lock_set@@YAHHHH@Z 0x00591C50-0x00591C88 BYTE_EXACT
-// body      src/map.h
 // symbol    ?lock_set@@YAXHHH@Z
 // size      56 bytes
 // prototype int (__cdecl ?lock_set@@YAHHHH@Z)(int xCoord, int yCoord, int factionID)
@@ -817,15 +816,15 @@ Purpose: Set the lock faction id for the specified tile.
 // kind      game
 // flags     frame;sp_ready;purged_ok
 // calls     (none)
-// LEVER: `callers 0` - lock_map (0x00591C90, its only source-level caller) call_diff'd
-//        MORE by exactly one call on this. Moved to map.h as `MEASURED inline`.
+// lock_map expands this update. The original also retains the standalone body.
 Return Value: n/a
 Status: Complete
 */
-// BODY IN map.h, as `MEASURED inline`: the image writes it out at
-// some call sites and calls it at others, and a .cpp definition is only ever
-// one of those. The marker stays here because that is where the catalogue
-// reads it.
+void __cdecl lock_set(int x, int y, int faction_id) {
+    Map *tile = map_loc(x, y);
+    tile->val3 &= ~(MapLockMask << MapLockShift);
+    tile->val3 |= (faction_id & MapLockMask) << MapLockShift;
+}
 
 /*
 Purpose: Lock the specified tile for the faction id.
@@ -867,7 +866,7 @@ Status: Complete
 void __cdecl unlock_map(int x, int y, int faction_id) {
     if (lock_at(x, y) == faction_id) {
         Map *tile = map_loc(x, y);
-        tile->val3 &= 0xC7;
+        tile->val3 &= ~(MapLockMask << MapLockShift);
     }
 }
 
