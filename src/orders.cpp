@@ -666,9 +666,7 @@ L_5949b3:
 
 L_595083:
         if (triad == TRIAD_LAND && dest_ocean) {
-            if (faction != owner) {
-                if (has_treaty(faction, owner, 1))
-                    goto done;
+            if (faction != owner && !has_treaty(faction, owner, DTREATY_PACT)) {
                 if (base_id < 0) {
                     if (target_veh < 0)
                         goto done;
@@ -692,6 +690,8 @@ L_595083:
                     }
                 }
             } else {
+                if (faction != owner)
+                    goto done;
                 // 5952c6: own unit/base on an ocean tile: transport check.
                 if (stack_check(target_veh, 8, faction, -1, -1) <= 0
                     && (base_id < 0
