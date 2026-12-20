@@ -672,8 +672,7 @@ L_5949b3:
                         NetDaemonNet.await_synch();
                         return 1;   // 5966f6
                     }
-                    const int current_count = GameDataStateStorage.fields_.vehicle_current_count_;
-                    if (current_count != group_count_at_entry)
+                    if (GameDataStateStorage.fields_.vehicle_current_count_ != group_count_at_entry)
                         goto done;
                     if (target_veh >= 0)
                         owner = Vehs[target_veh].faction_id;
@@ -879,7 +878,7 @@ L_5949b3:
                         parse_veh_name(1, target_veh);
                         NetMsgPrimary.pop(dest_ocean ? "ISLESPOTTED" : "WORMSSPOTTED", 5000, 0, NULL);
                     }
-                    goto done;
+                    goto end_combat;
                 }
             }
         } while (false);
@@ -895,7 +894,7 @@ check_combat:
                             || (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_INFO_WARFARE
                                 && (Vehs[veh_id].flags & VFLAG_PROBE_PACT_OPERATIONS)))))) {
             if (probed)
-                goto done;
+                goto end_combat;
             if (Vehs[target_veh].flags & VFLAG_INVISIBLE) {
                 Vehs[veh_id].order = ORDER_NONE;
                 spot_stack(target_veh, faction);
@@ -906,7 +905,7 @@ check_combat:
                     parse_veh_name(1, target_veh);
                     NetMsgPrimary.pop(owner ? "SPOTTED" : "SPOTTED0", 5000, 0, NULL);
                 }
-                goto done;
+                goto end_combat;
             }
             if ((Vehs[target_veh].faction_id != faction
                  || (Vehs[target_veh].flags & 0x440) == 0x440)
@@ -922,7 +921,7 @@ check_combat:
                 parse_says(0, get_adjective(owner), -1, -1);
                 parse_veh_name(1, target_veh);
                 NetMsgPrimary.pop(owner ? "SPOTTED" : "SPOTTED0", 5000, 0, NULL);
-                goto done;
+                goto end_combat;
             }
             // 59521f
             if (base_id < 0 && !(bit_at(dest_x, dest_y) & BIT_AIRBASE)
@@ -937,7 +936,7 @@ check_combat:
                 }
                 if (Vehs[veh_id].state & (VSTATE_AUTOMATED | VSTATE_EXPLORE))
                     veh_skip(veh_id);
-                goto done;
+                goto end_combat;
             }
 
             if (Vehs[veh_id].proto_id != BSC_SEALURK && src_ocean && !dest_ocean
@@ -946,7 +945,7 @@ check_combat:
                 if (faction == ConsoleGlobal.faction_id_
                         && (NetDaemonNet.action_mode_ & 1) != 0)
                     NetMsgPrimary.pop("PSIBOMB", 5000, 0, NULL);
-                goto done;
+                goto end_combat;
             }
             if (src_ocean && triad == TRIAD_LAND
                 && !has_abil(Vehs[veh_id].proto_id, ABL_AMPHIBIOUS)
@@ -962,7 +961,7 @@ check_combat:
                             NetMsgPrimary.pop("NOTAMPHIB", 5000, 0, NULL);
                     }
                 }
-                goto done;
+                goto end_combat;
             }
 
             // 5957d7
@@ -974,7 +973,7 @@ check_combat:
                         g_FX.play(0x33);
                         NetMsgPrimary.pop("NONCOMBATANT", 5000, 0, NULL);
                     }
-                    goto done;
+                    goto end_combat;
                 }
                 if (VehPrototypes[Vehs[target_veh].proto_id].plan == PLAN_INFO_WARFARE
                         && stack_check(target_veh, 1, -1, -1, -1) == 1
@@ -1153,7 +1152,7 @@ check_combat:
                 fought_battle = 1;
                 switch (battle_fight(veh_id, direction, 0, 1, 0)) {
                 case 0:
-                    goto done;
+                    break;
                 case 1:
                     // Mac witness (order_veh__Fiii +0x2ce0): case 1's body comes
                     // before the default's.
@@ -1166,12 +1165,16 @@ check_combat:
                     goto L_598cb9;
                 default:
                     selector = 0;
-                    goto done;
+                    break;
                 }
             } else {
                 selector = battle_fight(veh_id, direction, 0, 1, 0) == 0;
-                goto done;
             }
+end_combat:
+            // Blocked attacks and failed disembarkation share the battle exit.
+            // VC6 threads it to done, keeping the target reloads at 0x596CAC
+            // and 0x596D09 and the triad retest at 0x596105.
+            goto done;
         }
 
 check_terrain:
@@ -1222,7 +1225,7 @@ check_terrain:
                         // Image places this arm out of line at 59731d.
                         if (attached)
                             NetMsgPrimary.pop("DISEMBARKFAIL", 5000, 0, NULL);
-                        goto done;
+                        goto end_combat;
                     } else {
                         int chosen = popup.exec() - 1;
                         if (chosen < 0)
@@ -1236,8 +1239,7 @@ check_terrain:
 
             if (base_id >= 0) {
                 if (owner != faction) {
-                    const PlayerData &player = PlayersData[faction];
-                    if (!(player.diplo_treaties[owner] & DTREATY_PACT)) {
+                    if (!(PlayersData[faction].diplo_treaties[owner] & DTREATY_PACT)) {
                         if (triad == TRIAD_AIR) {
                             const int chassis = VehPrototypes[Vehs[veh_id].proto_id].chassis_id;
                             if (Chassis[chassis].range) {
@@ -1271,7 +1273,7 @@ check_terrain:
                             }
                             goto done;
                         }
-                        if (player.diplo_treaties[owner]
+                        if (PlayersData[faction].diplo_treaties[owner]
                                 & (DTREATY_PACT | DTREATY_TREATY | DTREATY_TRUCE)) {
                             if (is_human(faction)) {
                                 if (faction == ConsoleGlobal.faction_id_
