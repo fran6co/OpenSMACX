@@ -678,7 +678,7 @@ L_5949b3:
                     if (!stack_check(target_veh, 0x12, -1, -1, -1))
                         goto done;
                     if (!stack_check(target_veh, 6, ABL_CARRIER, -1, -1))
-                        goto L_59512c;
+                        goto check_combat;
                     goto done;
                 } else {
                     if (!has_abil(Vehs[veh_id].proto_id, ABL_AMPHIBIOUS)) {
@@ -809,65 +809,63 @@ L_5949b3:
             && !goody_at(dest_x, dest_y)
             && !(GameDataStateStorage.fields_.game_rules_ & 0x200000)) {
             base_find(dest_x, dest_y);
-            if (BaseFindDist > 1) {
-                chance = range(BaseFindDist, 0, 32) + MapNativeLifeForms * 10;
-                if (bit_at(dest_x, dest_y) & BIT_SUPPLY_REMOVE) {
+            if (BaseFindDist <= 1)
+                goto check_combat;
+            chance = range(BaseFindDist, 0, 32) + MapNativeLifeForms * 10;
+            if (bit_at(dest_x, dest_y) & BIT_SUPPLY_REMOVE) {
+                chance /= 2;
+                if (!MapNativeLifeForms)
                     chance /= 2;
-                    if (!MapNativeLifeForms)
+            }
+            if (dest_ocean) {
+                chance /= 2;
+                if (!MapNativeLifeForms)
+                    chance /= 2;
+            }
+            if (bit_at(dest_x, dest_y) & BIT_ROAD)
+                chance /= 2;
+            if (Vehs[veh_id].proto_id < 64
+                && (get_offense_rating(veh_id) < 0
+                    || Vehs[veh_id].proto_id == BSC_SPORE_LAUNCHER))
+                chance /= 2;
+            // The ring scan's counter reuses territory's home (regionreuse:
+            // 1442 -> 1435).
+            for (int ring_i = 0; ring_i < 25; ring_i++) {
+                x = wrap_map_x(dest_x + RadiusOffsetX[ring_i]);
+                y = dest_y + RadiusOffsetY[ring_i];
+                if (on_map(x, y) && (is_sensor(x, y) || base_who(x, y) >= 0)) {
+                    // `9 > territory`: VC6 then strength-reduces this test with the
+                    // loop (the image's byte counter: cmp ebx,0x24 / add ebx,4 /
+                    // cmp ebx,0x64 at 0x5956A0..0x5956C0); `territory < 9` keeps
+                    // the counter unscaled (ap r90).
+                    if (9 > ring_i)
+                        chance /= 4;
+                    else
                         chance /= 2;
-                }
-                if (dest_ocean) {
-                    chance /= 2;
-                    if (!MapNativeLifeForms)
-                        chance /= 2;
-                }
-                if (bit_at(dest_x, dest_y) & BIT_ROAD)
-                    chance /= 2;
-                if (Vehs[veh_id].proto_id < 64
-                    && (get_offense_rating(veh_id) < 0
-                        || Vehs[veh_id].proto_id == BSC_SPORE_LAUNCHER))
-                    chance /= 2;
-                // The ring scan's counter reuses territory's home (regionreuse:
-                // 1442 -> 1435).
-                for (int ring_i = 0; ring_i < 25; ring_i++) {
-                    x = wrap_map_x(dest_x + RadiusOffsetX[ring_i]);
-                    y = dest_y + RadiusOffsetY[ring_i];
-                    if (on_map(x, y) && (is_sensor(x, y) || base_who(x, y) >= 0)) {
-                        // `9 > territory`: VC6 then strength-reduces this test with the
-                        // loop (the image's byte counter: cmp ebx,0x24 / add ebx,4 /
-                        // cmp ebx,0x64 at 0x5956A0..0x5956C0); `territory < 9` keeps
-                        // the counter unscaled (ap r90).
-                        if (9 > ring_i)
-                            chance /= 4;
-                        else
-                            chance /= 2;
-                    }
-                }
-                if ((int)rnd(100, "WORMSHIDING") < chance) {
-                    const int spawned = veh_init(
-                        dest_ocean ? BSC_ISLE_OF_THE_DEEP
-                                   : (rand() % 5 == 0 && ExpansionEnabled
-                                          ? BSC_SPORE_LAUNCHER : BSC_MIND_WORMS),
-                        0, dest_x, dest_y);
-                    target_veh = spawned;
-                    if (spawned >= 0) {
-                        Vehs[veh_id].order = ORDER_NONE;
-                        spot_stack(spawned, faction);
-                        draw_tile(dest_x, dest_y, 2);
-                        bit_set(dest_x, dest_y, 0x100000, 1);
-                        if (faction == ConsoleGlobal.faction_id_) {
-                            g_FX.play(13);
-                            parse_says(0, get_adjective(owner), -1, -1);
-                            parse_veh_name(1, spawned);
-                            NetMsgPrimary.pop(dest_ocean ? "ISLESPOTTED" : "WORMSSPOTTED", 5000, 0, NULL);
-                        }
-                        goto done;
-                    }
-                    goto check_terrain;
                 }
             }
+            if ((int)rnd(100, "WORMSHIDING") >= chance)
+                goto check_combat;
+            target_veh = veh_init(
+                dest_ocean ? BSC_ISLE_OF_THE_DEEP
+                           : (rand() % 5 == 0 && ExpansionEnabled
+                                  ? BSC_SPORE_LAUNCHER : BSC_MIND_WORMS),
+                0, dest_x, dest_y);
+            if (target_veh >= 0) {
+                Vehs[veh_id].order = ORDER_NONE;
+                spot_stack(target_veh, faction);
+                draw_tile(dest_x, dest_y, 2);
+                bit_set(dest_x, dest_y, 0x100000, 1);
+                if (faction == ConsoleGlobal.faction_id_) {
+                    g_FX.play(13);
+                    parse_says(0, get_adjective(owner), -1, -1);
+                    parse_veh_name(1, target_veh);
+                    NetMsgPrimary.pop(dest_ocean ? "ISLESPOTTED" : "WORMSSPOTTED", 5000, 0, NULL);
+                }
+                goto done;
+            }
         }
-L_59512c:
+check_combat:
         // The Mac build retests a failed spawn here (0x168444). On PC the
         // negative veh_init result skips straight to the terrain checks.
         // This guard and the nested action-mode and agitation checks put the
