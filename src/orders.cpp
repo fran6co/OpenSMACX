@@ -508,8 +508,8 @@ L_5949b3:
                 int queue = Bases[base_id].queue_production_id[0];
                 if (queue < 0) {
                     // 0x594B64 negates the queued ID before cost_factor.
-                    queue = -queue;
-                    cost = cost_factor(faction, 1, -1) * Facility[queue].cost;
+                    const int facility_id = -queue;
+                    cost = cost_factor(faction, 1, -1) * Facility[facility_id].cost;
                 } else
                     cost = cost_factor(faction, 1, -1) * veh_cost(queue, base_id, NULL);
                 parse_num(1, cost);
@@ -783,8 +783,9 @@ L_5949b3:
                     zoc_seen = 1;
                 }
             }
-            if (zoc_seen)
-                draw_radius(dest_x, dest_y, 1, 2);
+            if (!zoc_seen)
+                goto done;
+            draw_radius(dest_x, dest_y, 1, 2);
             goto done;
         }
 
