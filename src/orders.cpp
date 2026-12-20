@@ -366,6 +366,19 @@ int __cdecl supply_options(int veh_id, int base_id) {
 extern int __cdecl probe(int veh_id, int target_veh_id,
                          int target_base_id, int action);
 
+// WORKAROUND(inline): the ring and artifact scans hoist the map width
+// before adding the offset. The one-argument xrange reverses the LEA
+// operands at 0x595633 and 0x59926D. The original helper name is unknown.
+static inline int xrange(int origin, int offset) {
+    const int width = MapLongitudeBounds;
+    const int x = origin + offset;
+    if (!(MapIsFlat & 1)) {
+        if (x < 0) return x + width;
+        if (x >= width) return x - width;
+    }
+    return x;
+}
+
 // Vehicle movement: moves veh_id one step in `direction` (8 = in place),
 // resolving probes, native capture, artifacts, supply, ZOC, combat, fuel and
 // the move itself. `mode` is stored as NetDaemonNet's order flags word and
@@ -836,7 +849,7 @@ L_5949b3:
             // The ring scan's counter reuses territory's home (regionreuse:
             // 1442 -> 1435).
             for (int ring_i = 0; ring_i < 25; ring_i++) {
-                x = xrange(dest_x + RadiusOffsetX[ring_i]);
+                x = xrange(dest_x, RadiusOffsetX[ring_i]);
                 y = dest_y + RadiusOffsetY[ring_i];
                 if (on_map(x, y) && (is_sensor(x, y) || base_who(x, y) >= 0)) {
                     // `9 > territory`: VC6 then strength-reduces this test with the
@@ -1693,8 +1706,7 @@ check_terrain:
                             && Vehs[veh_id].waypoint_y[0] == dest_y))) {
                 int found = 0;
                 for (int dir = 0; dir < 8; dir++) {
-                    const int unwrapped_x = dest_x + VehMoveDeltaX[dir];
-                    x = xrange(unwrapped_x);
+                    x = xrange(dest_x + VehMoveDeltaX[dir]);
                     y = dest_y + VehMoveDeltaY[dir];
                     if (on_map(x, y) && (!is_ocean(x, y) || base_who(x, y) >= 0)) {
                         found = 1;
@@ -1829,7 +1841,7 @@ L_598cb9:
                     && stack_check(veh_id, 1, -1, -1, -1) == 1
                     && direction < 8) {
                 for (int i = 0; i < 8; i++) {
-                    x = xrange(dest_x + VehMoveDeltaX[i]);
+                    x = xrange(dest_x, VehMoveDeltaX[i]);
                     y = dest_y + VehMoveDeltaY[i];
                     if (!on_map(x, y))
                         continue;
