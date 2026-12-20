@@ -1232,45 +1232,43 @@ L_596052:
             if (base_id < 0 && triad == TRIAD_SEA && IsMultiplayerNet)
                 goto done;
             if (base_id < 0 && triad == TRIAD_SEA && !IsMultiplayerNet) {
-                if (faction == ConsoleGlobal.faction_id_) {
-                    if ((NetDaemonNet.action_mode_ & 1) != 0) {
-                        // Disembark dialog.
-                        Vehs[veh_id].order = ORDER_NONE;
-                        parse_veh_name(0, veh_id);
-                        popup.start("DISEMBARK");
-                        if (!X_text_open(ScriptPopupFile, "DISEMBARKERS")) {
-                            text_get();
-                            stack_veh(veh_id, 0);
-                            {
-                                int last_moving = -1;
-                                int attached = 0;
-                                for (v = veh_top(veh_id); v >= 0; v = veh_down(v)) {
-                                    if (Vehs[v].order == ORDER_SENTRY_BOARD && Vehs[v].waypoint_x[0] == veh_id) {
-                                        attached++;
-                                        if (veh_moves(v)) {
-                                            last_moving = v;
-                                            StringTemp[0] = '\0';
-                                            parse_veh_name(1, v);
-                                            parse_string(TextBufferGetPtr, StringTemp);
-                                            popup.item(StringTemp, v + 1);
-                                        }
-                                    }
-                                }
-                                if (last_moving < 0) {
-                                    // Image places this arm out of line at 59731d.
-                                    if (attached)
-                                        NetMsgPrimary.pop("DISEMBARKFAIL", 5000, 0, NULL);
-                                    goto done;
-                                } else {
-                                    int chosen = popup.exec() - 1;
-                                    if (chosen < 0)
-                                        goto done;
-                                    veh_id = chosen;
-                                    Vehs[chosen].order = ORDER_NONE;
-                                    goto L_5949b3;
-                                }
+                if (faction != ConsoleGlobal.faction_id_ || !(NetDaemonNet.action_mode_ & 1))
+                    goto done;
+                // Disembark dialog.
+                Vehs[veh_id].order = ORDER_NONE;
+                parse_veh_name(0, veh_id);
+                popup.start("DISEMBARK");
+                if (X_text_open(ScriptPopupFile, "DISEMBARKERS"))
+                    goto done;
+                text_get();
+                stack_veh(veh_id, 0);
+                {
+                    int last_moving = -1;
+                    int attached = 0;
+                    for (v = veh_top(veh_id); v >= 0; v = veh_down(v)) {
+                        if (Vehs[v].order == ORDER_SENTRY_BOARD && Vehs[v].waypoint_x[0] == veh_id) {
+                            attached++;
+                            if (veh_moves(v)) {
+                                last_moving = v;
+                                StringTemp[0] = '\0';
+                                parse_veh_name(1, v);
+                                parse_string(TextBufferGetPtr, StringTemp);
+                                popup.item(StringTemp, v + 1);
                             }
                         }
+                    }
+                    if (last_moving < 0) {
+                        // Image places this arm out of line at 59731d.
+                        if (attached)
+                            NetMsgPrimary.pop("DISEMBARKFAIL", 5000, 0, NULL);
+                        goto done;
+                    } else {
+                        int chosen = popup.exec() - 1;
+                        if (chosen < 0)
+                            goto done;
+                        veh_id = chosen;
+                        Vehs[chosen].order = ORDER_NONE;
+                        goto L_5949b3;
                     }
                 }
             }
