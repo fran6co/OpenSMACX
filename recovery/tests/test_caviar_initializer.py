@@ -23,6 +23,7 @@ def setup(tmp_path):
     hook._CAVIAR_PROJECTION_ROWS, hook._CAVIAR_PROJECTION_TABLE = Span(0x401000, 0x401018), Span(0x401018, 0x401024)
     hook._CAVIAR_PROJECTION_ROW_SIZE, hook._CAVIAR_PROJECTION_ROW_COUNT = 8, 3
     rows = bytes(range(24))
+    hook.caviar_projection_rows = lambda: rows
     raw = bytearray(data_image(rows + struct.pack('<III', 0x401000, 0x401008, 0x401010), absolute=24))
     struct.pack_into('<II', raw, 0x98 + 96 + 5 * 8, 0x1100, 16)
     struct.pack_into('<IIHHHH', raw, 768, 0x1000, 16, 0x3018, 0x301C, 0x3020, 0)
@@ -51,7 +52,7 @@ def test_exact_idempotent_cache(setup):
     assert output.stat().st_mtime_ns == before.st_mtime_ns
 
 
-@pytest.mark.parametrize('damage', ['pin', 'symbol', 'bounded', 'pointer', 'relocation', 'row_relocation', 'symlink'])
+@pytest.mark.parametrize('damage', ['pin', 'angles', 'symbol', 'bounded', 'pointer', 'relocation', 'row_relocation', 'symlink'])
 def test_refusal_preserves_cache(setup, damage):
     hook, root, original, output, _ = setup
     output.parent.mkdir(parents=True)
@@ -69,7 +70,9 @@ def test_refusal_preserves_cache(setup, damage):
         output.symlink_to(original_output.name)
     else:
         raw = bytearray(original.read_bytes())
-        if damage == 'pointer':
+        if damage == 'angles':
+            raw[512] ^= 1
+        elif damage == 'pointer':
             struct.pack_into('<I', raw, 512 + 28, 0x401001)
         elif damage == 'relocation':
             struct.pack_into('<H', raw, 778, 0)

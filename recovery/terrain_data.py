@@ -4,6 +4,7 @@ The source owns the original binding and C++ type. The installed package owns
 source and PE parsing. CMake supplies an ignored build output; never emit code,
 pointer values or an unpinned fallback, and never retain extracted data here.
 """
+from math import asin, cos, pi, sin
 from pathlib import Path
 
 from match_recovery.object_source import read_objects
@@ -318,7 +319,32 @@ _CAVIAR_PROJECTION_TABLE = Span(0x006A5A00, 0x006A5A60)
 _CAVIAR_PROJECTION_ROWS = Span(0x00699100, 0x006A5A00)
 _CAVIAR_PROJECTION_ROW_SIZE = 0x860
 _CAVIAR_PROJECTION_ROW_COUNT = 24
-_CAVIAR_PROJECTION_ROW_SYMBOL = '?CaviarProjectionAngleData@@3QAY0IGA@$$CBEA'
+_CAVIAR_PROJECTION_ROW_SYMBOL = '?CaviarProjectionAngleData@@3PAY0IGA@EA'
+
+
+def caviar_projection_rows() -> bytes:
+    """Quantize the elevation of one direction relative to another."""
+    # The rasterizer scales a quadrant to 23 steps and a turn to 89.
+    # A pole has just one sample. The equator repeats so a lookup starting
+    # at 89 - azimuth can cross the last band without wrapping its index.
+    quadrant = 23
+    turn = 89
+    step = pi / (2 * quadrant)
+    azimuths = [cos(2 * pi * k / turn) for k in range(turn)]
+    rows = bytearray()
+    for i in range(quadrant + 1):
+        row = bytearray([quadrant - i])
+        for j in range(1, quadrant + 1):
+            vertical = cos(i * step) * cos(j * step)
+            horizontal = sin(i * step) * sin(j * step)
+            for azimuth in azimuths:
+                # The projection folds opposite normals onto one hemisphere.
+                dot = vertical + horizontal * azimuth
+                row.append(round(asin(min(1.0, abs(dot))) / step))
+        row.extend(row[-turn:])
+        rows.extend(row)
+        rows.extend(bytes(-len(row) % 8))
+    return bytes(rows)
 
 
 def caviar_projection_rows_initializer(root: Path, original: Path,
@@ -356,12 +382,14 @@ def caviar_projection_rows_initializer(root: Path, original: Path,
     if len(image.absolute_sites(_CAVIAR_PROJECTION_TABLE)) != _CAVIAR_PROJECTION_ROW_COUNT:
         raise ValueError("unexpected relocation set in Caviar pointer table")
 
-    rows = image.read(_CAVIAR_PROJECTION_ROWS)
+    rows = caviar_projection_rows()
+    if image.read(_CAVIAR_PROJECTION_ROWS) != rows:
+        raise ValueError("calculated Caviar directions differ from the pinned table")
     if image.read_initial(_CAVIAR_PROJECTION_ROWS) != rows or image.absolute_sites(_CAVIAR_PROJECTION_ROWS):
         raise ValueError("Caviar row bytes must remain file-backed and relocation-free")
     if len(rows) != _CAVIAR_PROJECTION_ROW_SIZE * _CAVIAR_PROJECTION_ROW_COUNT:
         raise ValueError("Caviar row accessed window changed size")
-    text = "// Generated from pinned Caviar row data; do not edit.\n"
+    text = "// Generated from Caviar projection angles; do not edit.\n"
     text += "\n".join(
         ", ".join(f"0x{byte:02x}" for byte in rows[offset:offset + 16]) + ","
         for offset in range(0, len(rows), 16)

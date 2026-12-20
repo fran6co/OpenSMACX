@@ -137,12 +137,10 @@ extern const float CaviarProjectionAngleWrap;
 extern const float CaviarProjectionPolarScale;
 extern const float CaviarProjectionAzimuthScale;
 
-// The source owner must provide these 24 immutable byte rows through the
-// existing data-preparation mechanism. Their row contents are original data,
-// not a formula derivable from the current body. Row cardinality and extent
-// come from the pinned relocation table and contiguous target storage.
+// The 24 angle rows occupy writable data immediately before their pointer
+// table. The renderer accesses them through read-only row pointers.
 typedef uint8_t CaviarProjectionAngleRowCandidate[0x860];
-extern const CaviarProjectionAngleRowCandidate CaviarProjectionAngleData[24];
+extern CaviarProjectionAngleRowCandidate CaviarProjectionAngleData[24];
 extern const CaviarProjectionAngleRowCandidate *CaviarProjectionAngleRows[24];
 // 0x9BE6A0 stores an actual pointer into the selected row; the index may be
 // an interior byte selected by the 0x59-angle subtraction. It is not an
@@ -163,11 +161,10 @@ const float CaviarProjectionPolarScale = -14.64225482940673828125f; // 0x0067105
 // RECOVERY_OBJECT: v1 0x00671054 ?CaviarProjectionAzimuthScale@@3MB
 const float CaviarProjectionAzimuthScale = -14.1647891998291015625f; // 0x00671054
 
-// The existing preparation hook materializes exactly the reviewed 24*0x860
-// file-backed bytes. This source-owned byte owner has an accessed-window
-// extent, not an asserted original allocation boundary.
-// RECOVERY_OBJECT: v1 0x00699100 ?CaviarProjectionAngleData@@3QAY0IGA@$$CBEA
-const CaviarProjectionAngleRowCandidate CaviarProjectionAngleData[24] = {
+// Generated at build time from the 23 polar intervals and 89 azimuths
+// used by the direction helper in caviar_raster.cpp.
+// RECOVERY_OBJECT: v1 0x00699100 ?CaviarProjectionAngleData@@3PAY0IGA@EA
+CaviarProjectionAngleRowCandidate CaviarProjectionAngleData[24] = {
 #include "caviar_angle_rows.inc"
 };
 
