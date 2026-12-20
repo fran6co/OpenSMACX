@@ -757,7 +757,7 @@ L_5949b3:
             int zoc_seen = 0;
             {
             for (int dir = 0; dir < 8; dir++) {
-                x = wrap_map_x(dest_x + VehMoveDeltaX[dir]);
+                x = xrange(dest_x + VehMoveDeltaX[dir]);
                 y = dest_y + VehMoveDeltaY[dir];
                 if (!on_map(x, y))
                     continue;
@@ -1684,7 +1684,7 @@ check_terrain:
                             && Vehs[veh_id].waypoint_y[0] == dest_y))) {
                 int found = 0;
                 for (int dir = 0; dir < 8; dir++) {
-                    x = wrap_map_x(dest_x + VehMoveDeltaX[dir]);
+                    x = xrange(dest_x + VehMoveDeltaX[dir]);
                     y = dest_y + VehMoveDeltaY[dir];
                     if (on_map(x, y) && (!is_ocean(x, y) || base_who(x, y) >= 0)) {
                         found = 1;
