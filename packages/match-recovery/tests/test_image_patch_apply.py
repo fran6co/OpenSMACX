@@ -1,6 +1,7 @@
 """Post-link application of declared image patches; synthetic PE, MAP and source only."""
 
 import json
+import struct
 
 import pytest
 
@@ -50,6 +51,35 @@ def run(tmp_path, *declarations, **options):
     report = apply_image_patches(tmp_path, exe, mapping, out)
     assert exe.read_bytes() == before, "the linked executable is never modified"
     return report, before, out
+
+
+@pytest.mark.parametrize("exports", [False, True])
+def test_pe_timestamp_only_changes_selected_headers_and_declared_patch(tmp_path, exports):
+    exe, mapping, out = project(tmp_path, NOP)
+    before = bytearray(exe.read_bytes())
+    if exports:
+        struct.pack_into("<II", before, 0x98 + 96, 0x1100, 40)
+    exe.write_bytes(before)
+    report = apply_image_patches(tmp_path, exe, mapping, out, pe_timestamp=123456789)
+    assert report["result"] == "pass"
+    assert exe.read_bytes() == before
+    expected = before.copy()
+    expected[FILE_AT:FILE_AT + len(CALL)] = b"\x90" * len(CALL)
+    struct.pack_into("<I", expected, 0x88, 123456789)
+    if exports:
+        struct.pack_into("<I", expected, 768 + 4, 123456789)
+    assert out.read_bytes() == expected
+
+
+@pytest.mark.parametrize("rva,size", [(0x1100, 39), (0x11FF, 40), (0x1010, 40)])
+def test_bad_export_header_cannot_redirect_timestamp_write(tmp_path, rva, size):
+    exe, mapping, out = project(tmp_path, NOP)
+    raw = bytearray(exe.read_bytes())
+    struct.pack_into("<II", raw, 0x98 + 96, rva, size)
+    exe.write_bytes(raw)
+    report = apply_image_patches(tmp_path, exe, mapping, out, pe_timestamp=0)
+    assert report["result"] == "fail" and not out.exists()
+    assert exe.read_bytes() == raw
 
 
 def test_nop_patch_is_written_at_the_built_address_and_nothing_else_changes(tmp_path):

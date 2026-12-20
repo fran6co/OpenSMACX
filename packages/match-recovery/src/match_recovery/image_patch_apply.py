@@ -48,6 +48,7 @@ it has to verify.
 from __future__ import annotations
 
 import hashlib
+import struct
 from pathlib import Path
 
 from .model import Span
@@ -176,7 +177,25 @@ def plan_patch(record, patch, image: PeImage, mapping) -> dict:
             "bytes": expected}
 
 
-def apply_image_patches(root: Path, exe: Path, map_path: Path, out: Path) -> dict:
+def _timestamp_offsets(image: PeImage) -> dict[str, int]:
+    """Locate the PE32 COFF timestamp and optional IMAGE_EXPORT_DIRECTORY timestamp."""
+    pe, = struct.unpack_from("<I", image.data, 0x3C)
+    offsets = {"coff": pe + 8}
+    if image.directories and image.directories[0] != (0, 0):
+        rva, size = image.directories[0]
+        if not rva or size < 40:
+            raise ValueError("invalid PE export directory")
+        start = image.base + rva
+        export = _file_offset(image, Span(start, start + 40))
+        headers_end = pe + 24 + struct.unpack_from("<H", image.data, pe + 20)[0] + 40 * len(image.sections)
+        if export < headers_end:
+            raise ValueError("PE export directory overlaps headers")
+        offsets["export"] = export + 4
+    return offsets
+
+
+def apply_image_patches(root: Path, exe: Path, map_path: Path, out: Path, *,
+                        pe_timestamp: int | None = None) -> dict:
     """Write `out` = `exe` with every declared patch that verifies; never touches `exe`.
 
     See the module text for `result` (`pass`, `partial`, `fail`).
@@ -206,8 +225,13 @@ def apply_image_patches(root: Path, exe: Path, map_path: Path, out: Path) -> dic
         declared, orphans = _scan_declarations(Path(root))
         report["refused"].extend(orphans)
         report["declared"] = len(declared) + len(orphans)
-        if declared:
+        if declared or pe_timestamp is not None:
             image = PeImage(data, report["input_sha256"])
+        if pe_timestamp is not None:
+            if type(pe_timestamp) is not int or not 0 <= pe_timestamp <= 0xFFFFFFFF:
+                raise ValueError("PE timestamp must be an unsigned 32-bit value")
+            offsets = _timestamp_offsets(image)
+        if declared:
             mapping = parse_link_map(Path(map_path).read_bytes())
             mapping.validate(image)
     except (OSError, ValueError) as error:
@@ -228,6 +252,13 @@ def apply_image_patches(root: Path, exe: Path, map_path: Path, out: Path) -> dic
         return fail("a patch changed the file size")
     if report["refused"] and not report["patches"]:
         return fail()
+    if pe_timestamp is not None:
+        for offset in offsets.values():
+            if any(row["offset"] < offset + 4 and offset < row["offset"] + len(row["written_bytes"]) // 2
+                   for row in report["patches"]):
+                return fail("PE timestamp overlaps a declared instruction patch")
+            struct.pack_into("<I", patched, offset, pe_timestamp)
+        report["pe_timestamp"] = {"value": pe_timestamp, "offsets": offsets}
     try:
         temporary.write_bytes(bytes(patched))
         temporary.replace(out)
