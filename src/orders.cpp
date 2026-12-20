@@ -1229,16 +1229,12 @@ L_596052:
                 if (dest_ocean)
                     goto L_597345;
             }
-            if (base_id >= 0)
-                goto L_597350;
-                // Two statements (Mac order_veh__Fiii +0x2e58: both full
-                // conditions retest base_id/triad/net): the image keeps the
-                // fall-through retest of triad and IsMultiplayerNet at 0x596105.
-                if (triad == TRIAD_SEA && IsMultiplayerNet)
-                    goto done;
-                {
-                if (base_id >= 0 || triad != TRIAD_SEA || IsMultiplayerNet)
-                    goto L_597345;
+            // Two statements (Mac order_veh__Fiii +0x2e58: both full
+            // conditions retest base_id/triad/net): the image keeps the
+            // fall-through retest of triad and IsMultiplayerNet at 0x596105.
+            if (base_id < 0 && triad == TRIAD_SEA && IsMultiplayerNet)
+                goto done;
+            if (base_id < 0 && triad == TRIAD_SEA && !IsMultiplayerNet) {
                 if (faction == ConsoleGlobal.faction_id_) {
                     if ((NetDaemonNet.action_mode_ & 1) != 0) {
                         // Disembark dialog.
@@ -1277,763 +1273,762 @@ L_596052:
                                     goto L_5949b3;
                                 }
                             }
-
-L_597345:
-                            if (base_id >= 0) {
-L_597350:
-                                if (owner != faction
-                                        && !has_treaty(faction, owner, 1)) {
-                                    if (triad == TRIAD_AIR) {
-                                        if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range) {
-                                            if (faction == ConsoleGlobal.faction_id_
-                                                    && (NetDaemonNet.action_mode_ & 1)) {
-                                                parse_say(0, Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].offsv_1_name, -1, -1);
-                                                NetMsgPrimary.pop("AIRCONQUER", 5000, 0, 0);
-                                            }
-                                            goto done;
-                                        }
-                                    } else if (triad == TRIAD_SEA) {
-                                        if (!dest_ocean) {
-                                            if (faction == ConsoleGlobal.faction_id_
-                                                    && (NetDaemonNet.action_mode_ & 1)) {
-                                                NetMsgPrimary.pop("SEACONQUER", 5000, 0, 0);
-                                            }
-                                            goto done;
-                                        }
-                                    } else if (triad == TRIAD_LAND && dest_ocean
-                                            && !has_abil(Vehs[veh_id].proto_id, ABL_AMPHIBIOUS)) {
-                                        if (faction == ConsoleGlobal.faction_id_
-                                                && (NetDaemonNet.action_mode_ & 1)) {
-                                            NetMsgPrimary.pop("LANDCONQUER", 5000, 0, 0);
-                                        }
-                                        goto done;
-                                    }
-                                    if (!get_offense_rating(veh_id)) {
-                                        if (faction == ConsoleGlobal.faction_id_
-                                                && (NetDaemonNet.action_mode_ & 1)) {
-                                            NetMsgPrimary.pop("COMBATCONQUER", 5000, 0, 0);
-                                        }
-                                        goto done;
-                                    }
-                                    if (has_treaty(faction, owner, 7)) {
-                                        // `if (c) goto L; B; goto M; L:` defers B: the image's store sits at
-                                        // 59762f, after the GOTOGOODY body (MATCHING_GUIDE, config_game).
-                                        if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction))
-                                            goto L_597538;
-                                        Vehs[veh_id].order = ORDER_NONE;
-                                        goto done;
-L_597538:
-                                        if ((faction == ConsoleGlobal.faction_id_
-                                                && (NetDaemonNet.action_mode_ & 1)
-                                                && break_treaty(faction, owner, 7)) != 0) {
-                                            goto done;
-                                        }
-                                    }
-                                }
-                            }
-                            // 597564
-                            if (faction == ConsoleGlobal.faction_id_
-                                    && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction))
-                                    && (NetDaemonNet.action_mode_ & 1)
-                                    && Vehs[veh_id].order == ORDER_MOVE_TO
-                                    && (dest_x != Vehs[veh_id].waypoint_x[0]
-                                        || dest_y != Vehs[veh_id].waypoint_y[0])
-                                    && get_triad(veh_id) != TRIAD_AIR
-                                    && !(Vehs[veh_id].state & (VSTATE_AUTOMATED | VSTATE_EXPLORE))
-                                    && goody_at(dest_x, dest_y)
-                                    && popp(ScriptPopupFile, "GOTOGOODY", 0, "supply_sm.pcx", 0)) {
-                                Vehs[veh_id].order = ORDER_NONE;
-                                goto done;
-                            }
-                            // 59763b
-                            if (!veh_moves(veh_id)) {
-                                goto done;
-                            }
-                            {
-                                cost = hex_cost(Vehs[veh_id].proto_id, faction, src_x, src_y,
-                                                    dest_x, dest_y, 0);
-                                if (cost > veh_moves(veh_id)
-                                        && triad == TRIAD_LAND
-                                        && (veh_moves(veh_id) < Rules.move_rate_roads
-                                            || ((bit_at(dest_x, dest_y) & BIT_FUNGUS)
-                                                && alt_at(dest_x, dest_y) >= ALT_OCEAN_SHELF
-                                                && (Vehs[veh_id].proto_id >= 64
-                                                    || Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating >= 0)
-                                                && VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_TERRAFORMING
-                                                && VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_ALIEN_ARTIFACT
-                                                && target_veh < 0))
-                                        && ((NetDaemonNet.action_mode_ & 1)
-                                            || !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit))) {
-                                    // 5977c7
-                                    int roll;
-                                    if (ConsoleControlTurnActive) {
-                                        roll = rnd(cost, NULL);
-                                    } else {
-                                        roll = random(0, cost);
-                                    }
-                                    if (roll >= veh_moves(veh_id)
-                                            + ((Vehs[veh_id].state & 0x8000) ? Rules.move_rate_roads : 0)) {
-                                        if (faction == ConsoleGlobal.faction_id_
-                                                && !Vehs[veh_id].order
-                                                && !HIBYTE(GetAsyncKeyState(VK_SHIFT))
-                                                && (NetDaemonNet.action_mode_ & 1)
-                                                && !(Vehs[veh_id].state & 0x200)
-                                                && !(GameDataStateStorage.fields_.game_more_preferences_ & 0x80)) {
-                                            ConsoleGlobal.focus(src_x, src_y, ConsoleGlobal.faction_id_);
-                                            stack_veh(veh_id, 1);
-                                            veh_scoot(veh_id, src_x, src_y, direction + 8, 0);
-                                            stack_put(veh_id, src_x, src_y);
-                                            for (int i = 0; i < 8; i++) {
-                                                x = wrap_map_x(dest_x + VehMoveDeltaX[i]);
-                                                y = dest_y + VehMoveDeltaY[i];
-                                                if (on_map(x, y)) {
-                                                    spot_loc(x, y, faction);
-                                                }
-                                            }
-                                            draw_tiles(dest_x, dest_y, 2);
-                                        }
-                                        // 597969
-                                        if (faction == ConsoleGlobal.faction_id_
-                                                && (bit_at(dest_x, dest_y) & BIT_FUNGUS)
-                                                && (map_loc(dest_x, dest_y)->climate & ~0x1F) >= 0x40
-                                                && !Vehs[veh_id].order
-                                                && VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_TERRAFORMING
-                                                && VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_ALIEN_ARTIFACT
-                                                && (NetDaemonNet.action_mode_ & 1)) {
-                                            if (tut_check(0x1000)) {
-                                                ++VehOrderDelayCounter;
-                                                g_FX.play(9);
-                                                TutorialWindow.tut_map("SLOWFUNGUS", dest_x, dest_y, -1,
-                                                                       NULL, 0, -1, -1);
-                                                Vehs[veh_id].order = ORDER_NONE;
-                                                goto done;
-                                            }
-                                            if (!automated) {
-                                                ++VehOrderDelayCounter;
-                                            }
-                                        }
-                                        // 597a37
-                                        if (ConsoleGlobal.faction_id_ == faction
-                                                && !Vehs[veh_id].order
-                                                && !TutorialWindow.tutorial_blocked()
-                                                && (NetDaemonNet.action_mode_ & 1)
-                                                && (!(bit_at(dest_x, dest_y) & BIT_FUNGUS)
-                                                    || (map_loc(dest_x, dest_y)->climate & ~0x1F) < 0x40)
-                                                && tut_check(0x4000)) {
-                                            TutorialWindow.tut_map("FRACTIONALMOVE", dest_x, dest_y, veh_id,
-                                                                   NULL, 0, src_x, src_y);
-                                            Vehs[veh_id].order = ORDER_NONE;
-                                            goto done;
-                                        }
-                                        // 597acf
-                                        veh_skip(veh_id);
-                                        Vehs[veh_id].state |= 0x8000;
-                                        if ((NetDaemonNet.action_mode_ & 1)
-                                                && IsMultiplayerNet && !ConsoleControlTurnActive) {
-                                            synch_veh(veh_id);
-                                            NetDaemonNet.await_synch();
-                                        }
-                                        selector = 1;
-                                        goto done;
-                                    }
-                                }
-                                // 597b24
-                                selector = 1;
-                                if (!(NetDaemonNet.action_mode_ & 2)) {
-                                    goto done;
-                                }
-                                Vehs[veh_id].moves_expended = Vehs[veh_id].moves_expended + cost;
-                                Vehs[veh_id].state &= ~0x8040;
-                                // Mac 0x16A2B8: the source tile is tested twice (dead; folded by VC6).
-                                if (is_ocean(src_x, src_y) && !is_ocean(src_x, src_y) && triad == TRIAD_LAND)
-                                    veh_skip(veh_id);
-                                if (base_id >= 0 && owner != faction
-                                        && !has_treaty(faction, owner, 1)) {
-                                    if (has_treaty(owner, faction, 7)
-                                            && owner == ConsoleGlobal.faction_id_) {
-                                        // get_title / get_name / get_noun, expanded
-                                        parse_says(0, get_title(faction), -1, -1);
-                                        parse_says(1, get_name(faction), -1, -1);
-                                        parse_says(2, get_noun(faction), -1, -1);
-                                        NetMsgPrimary.pop("SURPRISE", 5000, 0, 0);
-                                    }
-                                    if (faction != ConsoleGlobal.faction_id_
-                                            && owner != ConsoleGlobal.faction_id_
-                                            && (Bases[base_id].faction_id_current == ConsoleGlobal.faction_id_
-                                                || (Bases[base_id].visibility & (1 << ConsoleGlobal.faction_id_)))
-                                            && faction) {
-                                        spot_stack(veh_id, ConsoleGlobal.faction_id_);
-                                    }
-                                }
-                                // 597cce
-                                spotted = (faction == ConsoleGlobal.faction_id_
-                                           || (Vehs[veh_id].faction_id == ConsoleGlobal.faction_id_
-                                               && (Vehs[veh_id].flags & 0x440) != 0x440)
-                                           || (Vehs[veh_id].visibility & (1 << ConsoleGlobal.faction_id_))
-                                           || (GameDataStateStorage.fields_.game_state_ & 0x80)) ? 1 : 0;
-                                // 597d18
-                                if (((GameDataStateStorage.fields_.game_state_ & 0x80)
-                                        || is_known(dest_x, dest_y, ConsoleGlobal.faction_id_))
-                                        && !spotted) {
-                                    for (int i = 0; !spotted && i < 21; i++) {
-                                        x = wrap_map_x(dest_x + RadiusOffsetX[i]);
-                                        y = dest_y + RadiusOffsetY[i];
-                                        if (on_map(x, y)) {
-                                            if (is_ocean(x, y) != is_ocean(dest_x, dest_y)
-                                                    || region_at(dest_x, dest_y) == region_at(x, y)) {
-                                                if (is_sensor(x, y)
-                                                        && whose_territory(ConsoleGlobal.faction_id_, x, y, NULL, 0)
-                                                           == ConsoleGlobal.faction_id_) {
-                                                    spotted = 1;
-                                                }
-                                                if ((i < 9 ? anything_at(x, y) : base_who(x, y))
-                                                        == ConsoleGlobal.faction_id_) {
-                                                    spotted = 1;
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                                // 597f26
-                                if (spotted) {
-                                    animate = (faction == ConsoleGlobal.faction_id_
-                                               || ((GameDataStateStorage.fields_.game_preferences_ & 4)
-                                                   && !has_treaty(ConsoleGlobal.faction_id_, faction, 1))
-                                               || ((GameDataStateStorage.fields_.game_preferences_ & 0x8000)
-                                                   && has_treaty(ConsoleGlobal.faction_id_, faction, 1))
-                                               || (base_id >= 0
-                                                   && faction != Bases[base_id].faction_id_current
-                                                   && !has_treaty(faction, Bases[base_id].faction_id_current, 1)));
-                                    shift_down = HIBYTE(GetAsyncKeyState(VK_SHIFT));
-                                    if (shift_down) {
-                                        animate = 0;
-                                    }
-                                    uint32_t mover_state;
-                                    if ((!cost
-                                            && (faction != ConsoleGlobal.faction_id_
-                                                || ((mover_state = Vehs[veh_id].state) & VSTATE_EXPLORE)
-                                                || (mover_state & VSTATE_AUTOMATED)
-                                                || Vehs[veh_id].order == ORDER_MOVE_TO))
-                                            || shift_down
-                                            || (GameDataStateStorage.fields_.game_more_preferences_ & 0x80)
-                                            || ((GameDataStateStorage.fields_.game_more_preferences_ & 0x40)
-                                                && (faction == ConsoleGlobal.faction_id_
-                                                    ? (((mover_state = Vehs[veh_id].state) & VSTATE_EXPLORE)
-                                                       || (mover_state & VSTATE_AUTOMATED)
-                                                       || Vehs[veh_id].order == ORDER_MOVE_TO)
-                                                    : triad == TRIAD_AIR))) {
-                                        animate = 0;
-                                        ConsoleGlobal.vehicle_order_ui_state() = 1;
-                                        if (faction == ConsoleGlobal.faction_id_) {
-                                            ConsoleGlobal.vehicle_order_ui_state() = 2;
-                                            ConsoleGlobal.cursor_next(dest_x, dest_y);
-                                        }
-                                    }
-                                } else {
-                                    animate = 0;
-                                }
-                                // 598072: after the if/else, as in the Mac twin (0x16AA98); the
-                                // else arm then jumps straight to 5980a8 and sits after 598148.
-                                if (spotted && !HIBYTE(GetAsyncKeyState(VK_CONTROL))
-                                        && (animate
-                                            || !(GameDataStateStorage.fields_.game_preferences_ & 0x80000))) {
-                                    ConsoleGlobal.focus(src_x, src_y, faction);
-                                }
-                            }
-                            // 5980a8
-                            stack_veh(veh_id, 1);
-                            if (animate) {
-                                if (faction == ConsoleGlobal.faction_id_) {
-                                    g_FX.engine_pitch((map_loc(dest_x, dest_y)->climate & ~0x1F)
-                                                      > (map_loc(src_x, src_y)->climate & ~0x1F) ? 300 : 200);
-                                }
-                                veh_scoot(veh_id, src_x, src_y, direction, 0);
-                                if (faction == ConsoleGlobal.faction_id_) {
-                                    g_FX.engine_pitch(0);
-                                }
-                            } else if (spotted) {
-                                veh_scoot(veh_id, src_x, src_y, direction, 0x4000);
-                            } else {
-                                Vehs[veh_id].facing = direction;
-                            }
-                            // 59818b
-                            if (faction) {
-                                unspot_stack(veh_id);
-                            } else {
-                                Vehs[veh_id].visibility &= map_loc(dest_x, dest_y)->visibility;
-                                for (territory = 1; territory < 8; territory++) {
-                                    if (Vehs[veh_id].visibility & (1 << territory)) {
-                                        base_find(dest_x, dest_y, territory);
-                                        if (BaseFindDist >= 8
-                                                && whose_territory(territory, dest_x, dest_y, NULL, 0) != territory) {
-                                            Vehs[veh_id].visibility &= ~(1 << territory);
-                                        }
-                                    }
-                                }
-                            }
-                            // 598240
-                            if ((bit_at(dest_x, dest_y) & BIT_BUNKER)
-                                    && target_veh < 0
-                                    && get_triad(veh_id) == TRIAD_LAND
-                                    && VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_INFO_WARFARE) {
-                                territory = whose_territory(faction, dest_x, dest_y, NULL, 0);
-                                if (territory >= 0 && territory != faction
-                                        && !has_treaty(faction, territory, 1)) {
-                                    veh_skip(veh_id);
-                                    if (faction == ConsoleGlobal.faction_id_) {
-                                        NetMsgPrimary.pop("BUNKERCAPTURED", 5000, 0, 0);
-                                    }
-                                }
-                            }
-                            // 598317
-                            if (base_id >= 0 && faction != owner && !faction) {
-                                int fac;
-                                int retries;
-                                // This path exits through done. eligible shares the automation flag's
-                                // home (0x59834F and 0x598423, [ebp-0x30]).
-                                for (retries = 0; retries <= 100; retries++) {
-                                    fac = rnd(70, "MOVE1");
-                                    eligible = 1;
-                                    for (int b = 0; b < Players[0].faction_bonus_count; b++) {
-                                        if ((Players[0].faction_bonus_id[b] == 2
-                                                || (Players[0].faction_bonus_id[b] == 12
-                                                    && has_tech(Facility[Players[0].faction_bonus_val1[b]].preq_tech, 0)))
-                                                && fac == Players[0].faction_bonus_val1[b]) {
-                                            eligible = 0;
-                                            break;
-                                        }
-                                    }
-                                    if (fac == 26) {
-                                        if (is_ocean(dest_x, dest_y)) {
-                                            eligible = 0;
-                                        }
-                                    } else if (fac <= 1 || fac >= 65) {
-                                        continue;
-                                    }
-                                    flag_68 = has_fac(fac, base_id, 0);
-                                    if (flag_68 && eligible) {
-                                        break;
-                                    }
-                                }
-                                // 59843a
-                                *StringTemp = 0;
-                                strcat(StringTemp, "WORMSATTACK");
-                                parse_veh_name(2, veh_id);
-                                if (retries <= 100) {
-                                    strcat(StringTemp, "1");
-                                    set_fac(fac, base_id, 0);
-                                    parse_say(1, Facility[fac].name, -1, -1);
-                                }
-                                if (spotted && owner == ConsoleGlobal.faction_id_) {
-                                    parse_says(0, Bases[base_id].name_string, -1, -1);
-                                    NetMsgPrimary.pop(StringTemp, 5000, 0, 0);
-                                }
-                                kill(veh_id);
-                                int seen = 0;
-                                for (int i = 0; i < 25; i++) {
-                                    x = wrap_map_x(dest_x + RadiusOffsetX[i]);
-                                    y = dest_y + RadiusOffsetY[i];
-                                    if (!on_map(x, y)) continue;
-                                    veh_id = stack_fix(veh_at(x, y));
-                                    if (veh_id < 0 || Vehs[veh_id].faction_id) continue;
-                                    veh_id = veh_top(veh_id);
-                                    while (veh_id >= 0) {
-                                        int next = Vehs[veh_id].next_veh_id_stack;
-                                        if (seen < PlayersData[owner].planet_ecology) {
-                                            seen++;
-                                        } else {
-                                            veh_kill(veh_id);
-                                        }
-                                        veh_id = next;
-                                    }
-                                }
-                                // 598625
-                                if (GameDataStateStorage.fields_.turn_current_num_ >= 10) {
-                                    Bases[base_id].population_size--;
-                                    if (is_objective(base_id)) {
-                                        Bases[base_id].population_size = max(1, Bases[base_id].population_size);
-                                    }
-                                    if (!Bases[base_id].population_size) {
-                                        base_kill(base_id);
-                                        draw_map(1);
-                                        eliminate_player(owner, 0);
-                                        base_id = -1;
-                                    }
-                                }
-                                // Mac twin (0x16B1C4..0x16B234): the killed base clears
-                                // base_id and one test picks the redraw.
-                                if (base_id >= 0) {
-                                    if (retries > 100) {
-                                        Bases[base_id].minerals_accumulated = 0;
-                                    }
-                                    draw_tile(Bases[base_id].x, Bases[base_id].y, 2);
-                                    TutWinBaseWindow.check_base(base_id);
-                                } else {
-                                    draw_map(1);
-                                }
-                                goto done;
-                            }
-                            // 5986ef
-                            stack_put(veh_id, dest_x, dest_y);
-                            if (base_id >= 0) {
-                                if (faction != owner
-                                        && !has_treaty(faction, owner, 1)) {
-                                    if (ExpansionEnabled
-                                            && Vehs[veh_id].proto_id != 16
-                                            && Vehs[veh_id].proto_id != 17
-                                            && Vehs[veh_id].proto_id != 18) {
-                                        Vehs[veh_id].dmg_incurred = 0;
-                                    }
-                                    GameDataStateStorage.fields_.vehicle_selection_follow_limit_ = veh_id;
-                                    act_of_aggression(faction, owner);
-                                    capture_base(base_id, faction, 0);
-                                    veh_id = GameDataStateStorage.fields_.vehicle_selection_follow_limit_;
-                                }
-                            } else if (dest_ocean
-                                    && get_triad(veh_id) == TRIAD_SEA) {
-                                // 5987c5
-                                int artillery_count;
-                                artillery_count = 0;
-                                for (int i = 0; i < 25; i++) {
-                                    x = wrap_map_x(dest_x + RadiusOffsetX[i]);
-                                    y = dest_y + RadiusOffsetY[i];
-                                    if (on_map(x, y)) {
-                                        // The stack lookup lands in v before stack_fix (w1 r89): its copy is one
-                                        // more counted use of v, which the image needs to serve v (esi) before
-                                        // &Vehs[v] (edi) at 0x59883D (reginverse margin 4; fe 1747 -> 1730).
-                                        v = veh_at(x, y);
-                                        for (v = stack_fix(v); v >= 0; v = veh_down(v)) {
-                                            if (can_arty(Vehs[v].proto_id, 1)
-                                                    && get_triad(v) == TRIAD_LAND
-                                                    && Vehs[v].faction_id != faction
-                                                    && has_treaty(faction, Vehs[v].faction_id, 0x10)
-                                                    && ((Vehs[veh_id].faction_id == Vehs[v].faction_id
-                                                         && (Vehs[veh_id].flags & 0x440) != 0x440)
-                                                        || (Vehs[veh_id].visibility & (1 << Vehs[v].faction_id)))) {
-                                                artillery_count++;
-                                                territory = Vehs[v].faction_id;
-                                                spot_stack(v, faction);
-                                            }
-                                        }
-                                    }
-                                }
-                                if (artillery_count) {
-                                    Vehs[veh_id].moves_expended += artillery_count * Rules.move_rate_roads;
-                                    if (faction == ConsoleGlobal.faction_id_) {
-                                        parse_says(0, get_adjective(territory), -1, -1);
-                                        NetMsgPrimary.pop("GIBRALTAR", 5000, 0, 0);
-                                    }
-                                }
-                            }
-                            // 598993
-                            if (veh_cargo(veh_id) && base_id >= 0
-                                    && (faction == ConsoleGlobal.faction_id_
-                                        || (IsMultiplayerNet
-                                            && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction))))
-                                    && (Vehs[veh_id].order != ORDER_MOVE_TO
-                                        || (Vehs[veh_id].waypoint_x[0] == dest_x
-                                            && Vehs[veh_id].waypoint_y[0] == dest_y))) {
-                                for (v = veh_top(veh_id); v >= 0; v = veh_down(v)) {
-                                    if (Vehs[v].faction_id == faction
-                                            && Vehs[v].order == ORDER_SENTRY_BOARD
-                                            && (Vehs[v].waypoint_x[0] < 0 || Vehs[v].waypoint_x[0] == veh_id)) {
-                                        Vehs[v].order = ORDER_NONE;
-                                    }
-                                }
-                            }
-                            // 598a84
-                            if (faction == ConsoleGlobal.faction_id_
-                                    && (GameDataStateStorage.fields_.game_preferences_ & 0x80000000)
-                                    && get_triad(veh_id) == TRIAD_SEA
-                                    && veh_cargo(veh_id)
-                                    && dest_ocean
-                                    && !veh_moves(veh_id)
-                                    && (Vehs[veh_id].order != ORDER_MOVE_TO
-                                        || (Vehs[veh_id].waypoint_x[0] == dest_x
-                                            && Vehs[veh_id].waypoint_y[0] == dest_y))) {
-                                int found = 0;
-                                for (int dir = 0; dir < 8; dir++) {
-                                    x = wrap_map_x(dest_x + VehMoveDeltaX[dir]);
-                                    y = dest_y + VehMoveDeltaY[dir];
-                                    if (on_map(x, y) && (!is_ocean(x, y) || base_who(x, y) >= 0)) {
-                                        found = 1;
-                                        break;
-                                    }
-                                }
-                                if (found) {
-                                    for (v = veh_top(veh_id); v >= 0; v = veh_down(v)) {
-                                        if (get_triad(v) == TRIAD_LAND
-                                                && Vehs[v].order == ORDER_SENTRY_BOARD
-                                                && veh_moves(v)) {
-                                            Vehs[v].order = ORDER_NONE;
-                                            ConsoleGlobal.selected_vehicle_ = v;
-                                        }
-                                    }
-                                }
-                            }
-                            // 598c83
-                            if (triad == TRIAD_LAND && src_ocean && !dest_ocean) {
-                                PlayersData[faction].region_total_combat_vehs[region]++;
-                            }
-                            // falls into L_598cb9
-L_598cb9:
-                            if (Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating == 0)
-                                veh_demote(veh_id);
-                            if (!faction) {
-                                if ((bit_at(dest_x, dest_y) & BIT_FUNGUS)
-                                        && (map_loc(dest_x, dest_y)->climate & ~0x1F) >= 0x40
-                                        && Vehs[veh_id].dmg_incurred > 0)
-                                    Vehs[veh_id].dmg_incurred--;
-                            }
-                            spot_all(veh_id, 1);
-                            if (faction != ConsoleGlobal.faction_id_
-                                    && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)
-                                    && !(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
-                                    && spotted
-                                    && !ConsoleGlobal.vehicle_order_ui_state()
-                                    && !HIBYTE(GetAsyncKeyState(VK_SHIFT))
-                                    && !IsMultiplayerNet) {
-                                clock_wait((animate && !ConsoleGlobal.vehicle_order_ui_state()) ? 100 : 5);
-                            }
-
-                            // 598db1: air units out of range / out of moves.
-                            if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_AIR) {
-                                int stranded;
-                                if (base_who(dest_x, dest_y) < 0
-                                    && !(bit_at(dest_x, dest_y) & BIT_AIRBASE)) {
-                                    stranded = 1;
-                                } else {
-                                    stranded = 0;
-                                }
-                                for (int stack_id = veh_top(veh_id); stranded && stack_id >= 0;
-                                        stack_id = Vehs[stack_id].next_veh_id_stack) {
-                                    if (has_abil(Vehs[stack_id].proto_id, ABL_CARRIER))
-                                        stranded = 0;
-                                }
-                                if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit) {
-                                    if (!stranded
-                                            && Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range == 1
-                                            && veh_moves(veh_id) && flag_74)
-                                        stranded = 1;
-                                    if (!stranded && veh_moves(veh_id)
-                                            && ((veh_moves(veh_id) > Rules.move_rate_roads
-                                                 && Vehs[veh_id].terraforming_turns + 1
-                                                    < Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range)
-                                                || zoc_veh(dest_x, dest_y, faction)))
-                                        stranded = 1;
-                                }
-                                if (!stranded) {
-                                    Vehs[veh_id].terraforming_turns = 0;
-                                    veh_skip(veh_id);
-                                    veh_demote(veh_id);
-                                    draw_tile(Vehs[veh_id].x, Vehs[veh_id].y, 2);
-                                } else {
-                                    // 598f9e
-                                    if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range) {
-                                        if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)
-                                                || (faction == ConsoleGlobal.faction_id_
-                                                    && ((GameDataStateStorage.fields_.game_preferences_ & 0x10000)
-                                                        || (Vehs[veh_id].state & (VSTATE_AUTOMATED | VSTATE_EXPLORE)))
-                                                    && (Vehs[veh_id].state & 0x1000200) != 0x1000200
-                                                    && ((Vehs[veh_id].state & 0x2000200) != 0x2000200
-                                                        || Vehs[veh_id].patrol_current_point >= Vehs[veh_id].waypoint_count)))
-                                            action_home(veh_id, 1);
-                                        if (!veh_moves(veh_id)) {
-                                            if (Vehs[veh_id].terraforming_turns + 1
-                                                    >= Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range) {
-                                                // 599098: out of fuel.
-                                                if (apply_aircraft_attrition(veh_id, spotted)) {
-                                                    if (spotted && faction == ConsoleGlobal.faction_id_)
-                                                        NetMsgPrimary.pop("PLANECRASH", 5000, 0, NULL);
-                                                    goto done;
-                                                }
-                                                Vehs[veh_id].terraforming_turns = 0;
-                                                draw_tile(Vehs[veh_id].x, Vehs[veh_id].y, 2);
-                                                if (spotted && faction == ConsoleGlobal.faction_id_)
-                                                    veh_battle_msg("CHOPPERFUEL", NULL);
-                                            } else {
-                                                // 5993c2: half range, head home.
-                                                if (Vehs[veh_id].terraforming_turns + 1
-                                                            >= Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range / 2
-                                                        && (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)
-                                                            || (faction == ConsoleGlobal.faction_id_
-                                                                && ((GameDataStateStorage.fields_.game_preferences_ & 0x10000)
-                                                                    || (Vehs[veh_id].state & (VSTATE_AUTOMATED | VSTATE_EXPLORE)))
-                                                                && (Vehs[veh_id].state & 0x1000200) != 0x1000200
-                                                                && ((Vehs[veh_id].state & 0x2000200) != 0x2000200
-                                                                    || Vehs[veh_id].patrol_current_point
-                                                                       >= Vehs[veh_id].waypoint_count)
-                                                                && Vehs[veh_id].order != ORDER_MOVE_TO)))
-                                                    action_home(veh_id, 0);
-                                                Vehs[veh_id].terraforming_turns++;
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-L_599154:
-                            // 599154: monolith and supply pod.
-                            if ((bit_at(dest_x, dest_y) & BIT_MONOLITH) && triad != TRIAD_AIR
-                                    && (direction >= 0
-                                        || (get_offense_rating(veh_id)
-                                            && (Vehs[veh_id].dmg_incurred || !(Vehs[veh_id].state & 0x100))))
-                                    && !flag_6c)
-                                monolith(veh_id);
-                            if (goody && triad != TRIAD_AIR && faction && goody_box(veh_id, goody))
-                                goto done;
-
-                            // 5991f6: a lone artifact next to a stronger foreign land stack is taken.
-                            if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_ALIEN_ARTIFACT
-                                    && base_id < 0
-                                    && stack_check(veh_id, 1, -1, -1, -1) == 1
-                                    && direction < 8) {
-                                for (int i = 0; i < 8; i++) {
-                                    x = xrange(dest_x + VehMoveDeltaX[i]);
-                                    y = dest_y + VehMoveDeltaY[i];
-                                    if (!on_map(x, y))
-                                        continue;
-                                    if (is_ocean(x, y))
-                                        continue;
-                                    int stack_id = stack_fix(veh_at(x, y));
-                                    if (stack_id >= 0
-                                            && Vehs[stack_id].faction_id != faction
-                                            && Vehs[stack_id].faction_id
-                                            && !has_treaty(faction, Vehs[stack_id].faction_id, 1)
-                                            // VC6 calls the right operand first (0x5994F5 the
-                                            // artifact count, then the stack count; cmp eax, ebx; jg).
-                                            && stack_check(stack_id, 1, -1, -1, -1)
-                                               > stack_check(stack_id, 2, PLAN_ALIEN_ARTIFACT, -1, -1)) {
-                                        // 599547
-                                        Vehs[veh_id].faction_id = Vehs[stack_id].faction_id;
-                                        Vehs[veh_id].order = ORDER_NONE;
-                                        draw_tile(dest_x, dest_y, 2);
-                                        owner_set(dest_x, dest_y, Vehs[veh_id].faction_id);
-                                        if (faction == ConsoleGlobal.faction_id_) {
-                                            ConsoleGlobal.selected_vehicle_ = -1;
-                                            parse_says(0, get_noun(Vehs[stack_id].faction_id), -1, -1);
-                                            popp(ScriptPopupFile, "TOOKARTIFACT", 0, "artstolen_sm.pcx", NULL);
-                                        } else if (Vehs[stack_id].faction_id == ConsoleGlobal.faction_id_) {
-                                            parse_veh_name(0, stack_id);
-                                            parse_says(1, get_noun(faction), -1, -1);
-                                            popp(ScriptPopupFile, "TAKENARTIFACT", 0, "artstolen_sm.pcx", NULL);
-                                        }
-                                        faction = Vehs[veh_id].faction_id;
-                                        break;
-                                    }
-                                }
-                            }
-
-                            // 599692: artifact inside a base (terraforming_turns = pending action).
-                            if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_ALIEN_ARTIFACT
-                                    && base_id >= 0 && Vehs[veh_id].terraforming_turns) {
-                                switch (Vehs[veh_id].terraforming_turns) {
-                                case 1:
-                                    if (study_artifact(veh_id))
-                                        goto done;
-                                    break;
-                                case 2:
-                                    Bases[base_id].minerals_accumulated +=
-                                        VehPrototypes[Vehs[veh_id].proto_id].cost * 10 / 2;
-                                    // Mac 0x16C58C stores minerals_accumulated_2 first.
-                                    Bases[base_id].minerals_accumulated_2 = Bases[base_id].minerals_accumulated;
-                                    Bases[base_id].production_id_last = Bases[base_id].queue_production_id[0];
-                                    kill(veh_id);
-                                    TutWinBaseWindow.check_base(base_id);
-                                    break;
-                                }
-                            }
-
-                            // 599732
-                            if (src_ocean && !dest_ocean
-                                    && VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_COLONIZATION)
-                                PlayersData[faction].region_flags[region] |= 2;
-
-                            // 59977d
-                            if (flag_68) {
-                                sleep(veh_id);
-                                veh_skip(veh_id);
-                                for (v = veh_top(veh_id); v >= 0; v = veh_down(v)) {
-                                    if (!veh_cargo(v)) {
-                                        if (Vehs[v].moves_expended > speed(v, 0)) {
-                                            Vehs[v].order = ORDER_NONE;
-                                        } else {
-                                            stack_veh(v, 0);
-                                            if (Vehs[veh_id].waypoint_x[0] == v) {
-                                                ConsoleGlobal.selected_vehicle_ = v;
-                                                Vehs[v].order = ORDER_NONE;
-                                                break;
-                                            }
-                                        }
-                                    }
-                                }
-                                draw_tile(dest_x, dest_y, 2);
-                            }
-
-                            // 59985a: an AI transport out of moves at sea sets a transport goal.
-                            // The shift is 32-bit in the image (0x59985A `mov eax,1; shl eax,cl`): no uint8_t cast.
-                            if (!((1 << faction)
-                                  & GameDataStateStorage.fields_.lock_masks_.human_mask_)
-                                    && VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_NAVAL_TRANSPORT
-                                    && is_ocean(dest_x, dest_y)
-                                    && base_id < 0
-                                    && !veh_moves(veh_id)) {
-                                if (zoc_any(Vehs[veh_id].x, Vehs[veh_id].y, faction)
-                                        || (GameDataStateStorage.fields_.lock_masks_.human_mask_ & Vehs[veh_id].visibility)
-                                        || Vehs[veh_id].move_to_ai_type == 0x75) {
-                                    for (v = veh_top(veh_id); v >= 0; v = veh_down(v)) {
-                                        if (Vehs[v].order == ORDER_SENTRY_BOARD && Vehs[v].waypoint_x[0] == veh_id)
-                                            Vehs[veh_id].order = ORDER_NONE;
-                                    }
-                                }
-                                // The goal point reuses the probe scan's x/y: the image loads the
-                                // map width first for both is_ocean tests (0x5999C8, 0x5999EC
-                                // `imul reg, y` after the global), so y is numbered below 31
-                                // (MATCHING_GUIDE 3.4).
-                                x = dest_x;
-                                y = dest_y;
-                                if (Vehs[veh_id].order == ORDER_MOVE_TO) {
-                                    x = (Vehs[veh_id].waypoint_x[0] + dest_x) / 2;
-                                    y = (Vehs[veh_id].waypoint_y[0] + dest_y) / 2;
-                                    if (x & 1)
-                                        x--;
-                                    if (y & 1)
-                                        x++;   // sic: the image bumps x, not y
-                                    if (!is_ocean(x, y)) {
-                                        x = dest_x;
-                                        y = dest_y;
-                                    }
-                                }
-                                if (is_ocean(x, y))
-                                    add_goal(faction, 6, 2, x, y, -1);
-                            }
-
-                            // 599a24: KEEPMOVING nag for the local player.
-                            if (faction == ConsoleGlobal.faction_id_
-                                    && (Vehs[veh_id].order == ORDER_MOVE_TO
-                                        || (Vehs[veh_id].state & (VSTATE_AUTOMATED | VSTATE_EXPLORE)))) {
-                                Vehs[veh_id].move_stall_count++;
-                                if ((Vehs[veh_id].state & 0x10000) && direction == (Vehs[veh_id].facing ^ 4))
-                                    Vehs[veh_id].move_stall_count += 8;
-                                if (Vehs[veh_id].move_stall_count >= 0x20) {
-                                    parse_veh_name(0, veh_id);
-                                    if (IsMultiplayerNet || X_pop("KEEPMOVING", NULL)) {
-                                        Vehs[veh_id].order = ORDER_NONE;
-                                        Vehs[veh_id].state &= 0xFCFFBDFF;
-                                    }
-                                    Vehs[veh_id].move_stall_count = 0;
-                                }
-                            }
-                            if (direction >= 0 && direction < 8) {
-                                Vehs[veh_id].facing = static_cast<int8_t>(direction);
-                                Vehs[veh_id].state |= 0x10000;
-                            } else {
-                                Vehs[veh_id].state &= ~0x10000;
-                            }
-                            // falls into done (L_599b1a)
                         }
                     }
                 }
             }
+
+L_597345:
+            if (base_id >= 0) {
+                if (owner != faction
+                        && !has_treaty(faction, owner, 1)) {
+                    if (triad == TRIAD_AIR) {
+                        if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range) {
+                            if (faction == ConsoleGlobal.faction_id_
+                                    && (NetDaemonNet.action_mode_ & 1)) {
+                                parse_say(0, Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].offsv_1_name, -1, -1);
+                                NetMsgPrimary.pop("AIRCONQUER", 5000, 0, 0);
+                            }
+                            goto done;
+                        }
+                    } else if (triad == TRIAD_SEA) {
+                        if (!dest_ocean) {
+                            if (faction == ConsoleGlobal.faction_id_
+                                    && (NetDaemonNet.action_mode_ & 1)) {
+                                NetMsgPrimary.pop("SEACONQUER", 5000, 0, 0);
+                            }
+                            goto done;
+                        }
+                    } else if (triad == TRIAD_LAND && dest_ocean
+                            && !has_abil(Vehs[veh_id].proto_id, ABL_AMPHIBIOUS)) {
+                        if (faction == ConsoleGlobal.faction_id_
+                                && (NetDaemonNet.action_mode_ & 1)) {
+                            NetMsgPrimary.pop("LANDCONQUER", 5000, 0, 0);
+                        }
+                        goto done;
+                    }
+                    if (!get_offense_rating(veh_id)) {
+                        if (faction == ConsoleGlobal.faction_id_
+                                && (NetDaemonNet.action_mode_ & 1)) {
+                            NetMsgPrimary.pop("COMBATCONQUER", 5000, 0, 0);
+                        }
+                        goto done;
+                    }
+                    if (has_treaty(faction, owner, 7)) {
+                        // `if (c) goto L; B; goto M; L:` defers B: the image's store sits at
+                        // 59762f, after the GOTOGOODY body (MATCHING_GUIDE, config_game).
+                        if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction))
+                            goto L_597538;
+                        Vehs[veh_id].order = ORDER_NONE;
+                        goto done;
+L_597538:
+                        if ((faction == ConsoleGlobal.faction_id_
+                                && (NetDaemonNet.action_mode_ & 1)
+                                && break_treaty(faction, owner, 7)) != 0) {
+                            goto done;
+                        }
+                    }
+                }
+            }
+            // 597564
+            if (faction == ConsoleGlobal.faction_id_
+                    && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction))
+                    && (NetDaemonNet.action_mode_ & 1)
+                    && Vehs[veh_id].order == ORDER_MOVE_TO
+                    && (dest_x != Vehs[veh_id].waypoint_x[0]
+                        || dest_y != Vehs[veh_id].waypoint_y[0])
+                    && get_triad(veh_id) != TRIAD_AIR
+                    && !(Vehs[veh_id].state & (VSTATE_AUTOMATED | VSTATE_EXPLORE))
+                    && goody_at(dest_x, dest_y)
+                    && popp(ScriptPopupFile, "GOTOGOODY", 0, "supply_sm.pcx", 0)) {
+                Vehs[veh_id].order = ORDER_NONE;
+                goto done;
+            }
+            // 59763b
+            if (!veh_moves(veh_id)) {
+                goto done;
+            }
+            {
+                cost = hex_cost(Vehs[veh_id].proto_id, faction, src_x, src_y,
+                                    dest_x, dest_y, 0);
+                if (cost > veh_moves(veh_id)
+                        && triad == TRIAD_LAND
+                        && (veh_moves(veh_id) < Rules.move_rate_roads
+                            || ((bit_at(dest_x, dest_y) & BIT_FUNGUS)
+                                && alt_at(dest_x, dest_y) >= ALT_OCEAN_SHELF
+                                && (Vehs[veh_id].proto_id >= 64
+                                    || Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating >= 0)
+                                && VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_TERRAFORMING
+                                && VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_ALIEN_ARTIFACT
+                                && target_veh < 0))
+                        && ((NetDaemonNet.action_mode_ & 1)
+                            || !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit))) {
+                    // 5977c7
+                    int roll;
+                    if (ConsoleControlTurnActive) {
+                        roll = rnd(cost, NULL);
+                    } else {
+                        roll = random(0, cost);
+                    }
+                    if (roll >= veh_moves(veh_id)
+                            + ((Vehs[veh_id].state & 0x8000) ? Rules.move_rate_roads : 0)) {
+                        if (faction == ConsoleGlobal.faction_id_
+                                && !Vehs[veh_id].order
+                                && !HIBYTE(GetAsyncKeyState(VK_SHIFT))
+                                && (NetDaemonNet.action_mode_ & 1)
+                                && !(Vehs[veh_id].state & 0x200)
+                                && !(GameDataStateStorage.fields_.game_more_preferences_ & 0x80)) {
+                            ConsoleGlobal.focus(src_x, src_y, ConsoleGlobal.faction_id_);
+                            stack_veh(veh_id, 1);
+                            veh_scoot(veh_id, src_x, src_y, direction + 8, 0);
+                            stack_put(veh_id, src_x, src_y);
+                            for (int i = 0; i < 8; i++) {
+                                x = wrap_map_x(dest_x + VehMoveDeltaX[i]);
+                                y = dest_y + VehMoveDeltaY[i];
+                                if (on_map(x, y)) {
+                                    spot_loc(x, y, faction);
+                                }
+                            }
+                            draw_tiles(dest_x, dest_y, 2);
+                        }
+                        // 597969
+                        if (faction == ConsoleGlobal.faction_id_
+                                && (bit_at(dest_x, dest_y) & BIT_FUNGUS)
+                                && (map_loc(dest_x, dest_y)->climate & ~0x1F) >= 0x40
+                                && !Vehs[veh_id].order
+                                && VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_TERRAFORMING
+                                && VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_ALIEN_ARTIFACT
+                                && (NetDaemonNet.action_mode_ & 1)) {
+                            if (tut_check(0x1000)) {
+                                ++VehOrderDelayCounter;
+                                g_FX.play(9);
+                                TutorialWindow.tut_map("SLOWFUNGUS", dest_x, dest_y, -1,
+                                                       NULL, 0, -1, -1);
+                                Vehs[veh_id].order = ORDER_NONE;
+                                goto done;
+                            }
+                            if (!automated) {
+                                ++VehOrderDelayCounter;
+                            }
+                        }
+                        // 597a37
+                        if (ConsoleGlobal.faction_id_ == faction
+                                && !Vehs[veh_id].order
+                                && !TutorialWindow.tutorial_blocked()
+                                && (NetDaemonNet.action_mode_ & 1)
+                                && (!(bit_at(dest_x, dest_y) & BIT_FUNGUS)
+                                    || (map_loc(dest_x, dest_y)->climate & ~0x1F) < 0x40)
+                                && tut_check(0x4000)) {
+                            TutorialWindow.tut_map("FRACTIONALMOVE", dest_x, dest_y, veh_id,
+                                                   NULL, 0, src_x, src_y);
+                            Vehs[veh_id].order = ORDER_NONE;
+                            goto done;
+                        }
+                        // 597acf
+                        veh_skip(veh_id);
+                        Vehs[veh_id].state |= 0x8000;
+                        if ((NetDaemonNet.action_mode_ & 1)
+                                && IsMultiplayerNet && !ConsoleControlTurnActive) {
+                            synch_veh(veh_id);
+                            NetDaemonNet.await_synch();
+                        }
+                        selector = 1;
+                        goto done;
+                    }
+                }
+                // 597b24
+                selector = 1;
+                if (!(NetDaemonNet.action_mode_ & 2)) {
+                    goto done;
+                }
+                Vehs[veh_id].moves_expended = Vehs[veh_id].moves_expended + cost;
+                Vehs[veh_id].state &= ~0x8040;
+                // Mac 0x16A2B8: the source tile is tested twice (dead; folded by VC6).
+                if (is_ocean(src_x, src_y) && !is_ocean(src_x, src_y) && triad == TRIAD_LAND)
+                    veh_skip(veh_id);
+                if (base_id >= 0 && owner != faction
+                        && !has_treaty(faction, owner, 1)) {
+                    if (has_treaty(owner, faction, 7)
+                            && owner == ConsoleGlobal.faction_id_) {
+                        // get_title / get_name / get_noun, expanded
+                        parse_says(0, get_title(faction), -1, -1);
+                        parse_says(1, get_name(faction), -1, -1);
+                        parse_says(2, get_noun(faction), -1, -1);
+                        NetMsgPrimary.pop("SURPRISE", 5000, 0, 0);
+                    }
+                    if (faction != ConsoleGlobal.faction_id_
+                            && owner != ConsoleGlobal.faction_id_
+                            && (Bases[base_id].faction_id_current == ConsoleGlobal.faction_id_
+                                || (Bases[base_id].visibility & (1 << ConsoleGlobal.faction_id_)))
+                            && faction) {
+                        spot_stack(veh_id, ConsoleGlobal.faction_id_);
+                    }
+                }
+                // 597cce
+                spotted = (faction == ConsoleGlobal.faction_id_
+                           || (Vehs[veh_id].faction_id == ConsoleGlobal.faction_id_
+                               && (Vehs[veh_id].flags & 0x440) != 0x440)
+                           || (Vehs[veh_id].visibility & (1 << ConsoleGlobal.faction_id_))
+                           || (GameDataStateStorage.fields_.game_state_ & 0x80)) ? 1 : 0;
+                // 597d18
+                if (((GameDataStateStorage.fields_.game_state_ & 0x80)
+                        || is_known(dest_x, dest_y, ConsoleGlobal.faction_id_))
+                        && !spotted) {
+                    for (int i = 0; !spotted && i < 21; i++) {
+                        x = wrap_map_x(dest_x + RadiusOffsetX[i]);
+                        y = dest_y + RadiusOffsetY[i];
+                        if (on_map(x, y)) {
+                            if (is_ocean(x, y) != is_ocean(dest_x, dest_y)
+                                    || region_at(dest_x, dest_y) == region_at(x, y)) {
+                                if (is_sensor(x, y)
+                                        && whose_territory(ConsoleGlobal.faction_id_, x, y, NULL, 0)
+                                           == ConsoleGlobal.faction_id_) {
+                                    spotted = 1;
+                                }
+                                if ((i < 9 ? anything_at(x, y) : base_who(x, y))
+                                        == ConsoleGlobal.faction_id_) {
+                                    spotted = 1;
+                                }
+                            }
+                        }
+                    }
+                }
+                // 597f26
+                if (spotted) {
+                    animate = (faction == ConsoleGlobal.faction_id_
+                               || ((GameDataStateStorage.fields_.game_preferences_ & 4)
+                                   && !has_treaty(ConsoleGlobal.faction_id_, faction, 1))
+                               || ((GameDataStateStorage.fields_.game_preferences_ & 0x8000)
+                                   && has_treaty(ConsoleGlobal.faction_id_, faction, 1))
+                               || (base_id >= 0
+                                   && faction != Bases[base_id].faction_id_current
+                                   && !has_treaty(faction, Bases[base_id].faction_id_current, 1)));
+                    shift_down = HIBYTE(GetAsyncKeyState(VK_SHIFT));
+                    if (shift_down) {
+                        animate = 0;
+                    }
+                    uint32_t mover_state;
+                    if ((!cost
+                            && (faction != ConsoleGlobal.faction_id_
+                                || ((mover_state = Vehs[veh_id].state) & VSTATE_EXPLORE)
+                                || (mover_state & VSTATE_AUTOMATED)
+                                || Vehs[veh_id].order == ORDER_MOVE_TO))
+                            || shift_down
+                            || (GameDataStateStorage.fields_.game_more_preferences_ & 0x80)
+                            || ((GameDataStateStorage.fields_.game_more_preferences_ & 0x40)
+                                && (faction == ConsoleGlobal.faction_id_
+                                    ? (((mover_state = Vehs[veh_id].state) & VSTATE_EXPLORE)
+                                       || (mover_state & VSTATE_AUTOMATED)
+                                       || Vehs[veh_id].order == ORDER_MOVE_TO)
+                                    : triad == TRIAD_AIR))) {
+                        animate = 0;
+                        ConsoleGlobal.vehicle_order_ui_state() = 1;
+                        if (faction == ConsoleGlobal.faction_id_) {
+                            ConsoleGlobal.vehicle_order_ui_state() = 2;
+                            ConsoleGlobal.cursor_next(dest_x, dest_y);
+                        }
+                    }
+                } else {
+                    animate = 0;
+                }
+                // 598072: after the if/else, as in the Mac twin (0x16AA98); the
+                // else arm then jumps straight to 5980a8 and sits after 598148.
+                if (spotted && !HIBYTE(GetAsyncKeyState(VK_CONTROL))
+                        && (animate
+                            || !(GameDataStateStorage.fields_.game_preferences_ & 0x80000))) {
+                    ConsoleGlobal.focus(src_x, src_y, faction);
+                }
+            }
+            // 5980a8
+            stack_veh(veh_id, 1);
+            if (animate) {
+                if (faction == ConsoleGlobal.faction_id_) {
+                    g_FX.engine_pitch((map_loc(dest_x, dest_y)->climate & ~0x1F)
+                                      > (map_loc(src_x, src_y)->climate & ~0x1F) ? 300 : 200);
+                }
+                veh_scoot(veh_id, src_x, src_y, direction, 0);
+                if (faction == ConsoleGlobal.faction_id_) {
+                    g_FX.engine_pitch(0);
+                }
+            } else if (spotted) {
+                veh_scoot(veh_id, src_x, src_y, direction, 0x4000);
+            } else {
+                Vehs[veh_id].facing = direction;
+            }
+            // 59818b
+            if (faction) {
+                unspot_stack(veh_id);
+            } else {
+                Vehs[veh_id].visibility &= map_loc(dest_x, dest_y)->visibility;
+                for (territory = 1; territory < 8; territory++) {
+                    if (Vehs[veh_id].visibility & (1 << territory)) {
+                        base_find(dest_x, dest_y, territory);
+                        if (BaseFindDist >= 8
+                                && whose_territory(territory, dest_x, dest_y, NULL, 0) != territory) {
+                            Vehs[veh_id].visibility &= ~(1 << territory);
+                        }
+                    }
+                }
+            }
+            // 598240
+            if ((bit_at(dest_x, dest_y) & BIT_BUNKER)
+                    && target_veh < 0
+                    && get_triad(veh_id) == TRIAD_LAND
+                    && VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_INFO_WARFARE) {
+                territory = whose_territory(faction, dest_x, dest_y, NULL, 0);
+                if (territory >= 0 && territory != faction
+                        && !has_treaty(faction, territory, 1)) {
+                    veh_skip(veh_id);
+                    if (faction == ConsoleGlobal.faction_id_) {
+                        NetMsgPrimary.pop("BUNKERCAPTURED", 5000, 0, 0);
+                    }
+                }
+            }
+            // 598317
+            if (base_id >= 0 && faction != owner && !faction) {
+                int fac;
+                int retries;
+                // This path exits through done. eligible shares the automation flag's
+                // home (0x59834F and 0x598423, [ebp-0x30]).
+                for (retries = 0; retries <= 100; retries++) {
+                    fac = rnd(70, "MOVE1");
+                    eligible = 1;
+                    for (int b = 0; b < Players[0].faction_bonus_count; b++) {
+                        if ((Players[0].faction_bonus_id[b] == 2
+                                || (Players[0].faction_bonus_id[b] == 12
+                                    && has_tech(Facility[Players[0].faction_bonus_val1[b]].preq_tech, 0)))
+                                && fac == Players[0].faction_bonus_val1[b]) {
+                            eligible = 0;
+                            break;
+                        }
+                    }
+                    if (fac == 26) {
+                        if (is_ocean(dest_x, dest_y)) {
+                            eligible = 0;
+                        }
+                    } else if (fac <= 1 || fac >= 65) {
+                        continue;
+                    }
+                    flag_68 = has_fac(fac, base_id, 0);
+                    if (flag_68 && eligible) {
+                        break;
+                    }
+                }
+                // 59843a
+                *StringTemp = 0;
+                strcat(StringTemp, "WORMSATTACK");
+                parse_veh_name(2, veh_id);
+                if (retries <= 100) {
+                    strcat(StringTemp, "1");
+                    set_fac(fac, base_id, 0);
+                    parse_say(1, Facility[fac].name, -1, -1);
+                }
+                if (spotted && owner == ConsoleGlobal.faction_id_) {
+                    parse_says(0, Bases[base_id].name_string, -1, -1);
+                    NetMsgPrimary.pop(StringTemp, 5000, 0, 0);
+                }
+                kill(veh_id);
+                int seen = 0;
+                for (int i = 0; i < 25; i++) {
+                    x = wrap_map_x(dest_x + RadiusOffsetX[i]);
+                    y = dest_y + RadiusOffsetY[i];
+                    if (!on_map(x, y)) continue;
+                    veh_id = stack_fix(veh_at(x, y));
+                    if (veh_id < 0 || Vehs[veh_id].faction_id) continue;
+                    veh_id = veh_top(veh_id);
+                    while (veh_id >= 0) {
+                        int next = Vehs[veh_id].next_veh_id_stack;
+                        if (seen < PlayersData[owner].planet_ecology) {
+                            seen++;
+                        } else {
+                            veh_kill(veh_id);
+                        }
+                        veh_id = next;
+                    }
+                }
+                // 598625
+                if (GameDataStateStorage.fields_.turn_current_num_ >= 10) {
+                    Bases[base_id].population_size--;
+                    if (is_objective(base_id)) {
+                        Bases[base_id].population_size = max(1, Bases[base_id].population_size);
+                    }
+                    if (!Bases[base_id].population_size) {
+                        base_kill(base_id);
+                        draw_map(1);
+                        eliminate_player(owner, 0);
+                        base_id = -1;
+                    }
+                }
+                // Mac twin (0x16B1C4..0x16B234): the killed base clears
+                // base_id and one test picks the redraw.
+                if (base_id >= 0) {
+                    if (retries > 100) {
+                        Bases[base_id].minerals_accumulated = 0;
+                    }
+                    draw_tile(Bases[base_id].x, Bases[base_id].y, 2);
+                    TutWinBaseWindow.check_base(base_id);
+                } else {
+                    draw_map(1);
+                }
+                goto done;
+            }
+            // 5986ef
+            stack_put(veh_id, dest_x, dest_y);
+            if (base_id >= 0) {
+                if (faction != owner
+                        && !has_treaty(faction, owner, 1)) {
+                    if (ExpansionEnabled
+                            && Vehs[veh_id].proto_id != 16
+                            && Vehs[veh_id].proto_id != 17
+                            && Vehs[veh_id].proto_id != 18) {
+                        Vehs[veh_id].dmg_incurred = 0;
+                    }
+                    GameDataStateStorage.fields_.vehicle_selection_follow_limit_ = veh_id;
+                    act_of_aggression(faction, owner);
+                    capture_base(base_id, faction, 0);
+                    veh_id = GameDataStateStorage.fields_.vehicle_selection_follow_limit_;
+                }
+            } else if (dest_ocean
+                    && get_triad(veh_id) == TRIAD_SEA) {
+                // 5987c5
+                int artillery_count;
+                artillery_count = 0;
+                for (int i = 0; i < 25; i++) {
+                    x = wrap_map_x(dest_x + RadiusOffsetX[i]);
+                    y = dest_y + RadiusOffsetY[i];
+                    if (on_map(x, y)) {
+                        // The stack lookup lands in v before stack_fix (w1 r89): its copy is one
+                        // more counted use of v, which the image needs to serve v (esi) before
+                        // &Vehs[v] (edi) at 0x59883D (reginverse margin 4; fe 1747 -> 1730).
+                        v = veh_at(x, y);
+                        for (v = stack_fix(v); v >= 0; v = veh_down(v)) {
+                            if (can_arty(Vehs[v].proto_id, 1)
+                                    && get_triad(v) == TRIAD_LAND
+                                    && Vehs[v].faction_id != faction
+                                    && has_treaty(faction, Vehs[v].faction_id, 0x10)
+                                    && ((Vehs[veh_id].faction_id == Vehs[v].faction_id
+                                         && (Vehs[veh_id].flags & 0x440) != 0x440)
+                                        || (Vehs[veh_id].visibility & (1 << Vehs[v].faction_id)))) {
+                                artillery_count++;
+                                territory = Vehs[v].faction_id;
+                                spot_stack(v, faction);
+                            }
+                        }
+                    }
+                }
+                if (artillery_count) {
+                    Vehs[veh_id].moves_expended += artillery_count * Rules.move_rate_roads;
+                    if (faction == ConsoleGlobal.faction_id_) {
+                        parse_says(0, get_adjective(territory), -1, -1);
+                        NetMsgPrimary.pop("GIBRALTAR", 5000, 0, 0);
+                    }
+                }
+            }
+            // 598993
+            if (veh_cargo(veh_id) && base_id >= 0
+                    && (faction == ConsoleGlobal.faction_id_
+                        || (IsMultiplayerNet
+                            && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction))))
+                    && (Vehs[veh_id].order != ORDER_MOVE_TO
+                        || (Vehs[veh_id].waypoint_x[0] == dest_x
+                            && Vehs[veh_id].waypoint_y[0] == dest_y))) {
+                for (v = veh_top(veh_id); v >= 0; v = veh_down(v)) {
+                    if (Vehs[v].faction_id == faction
+                            && Vehs[v].order == ORDER_SENTRY_BOARD
+                            && (Vehs[v].waypoint_x[0] < 0 || Vehs[v].waypoint_x[0] == veh_id)) {
+                        Vehs[v].order = ORDER_NONE;
+                    }
+                }
+            }
+            // 598a84
+            if (faction == ConsoleGlobal.faction_id_
+                    && (GameDataStateStorage.fields_.game_preferences_ & 0x80000000)
+                    && get_triad(veh_id) == TRIAD_SEA
+                    && veh_cargo(veh_id)
+                    && dest_ocean
+                    && !veh_moves(veh_id)
+                    && (Vehs[veh_id].order != ORDER_MOVE_TO
+                        || (Vehs[veh_id].waypoint_x[0] == dest_x
+                            && Vehs[veh_id].waypoint_y[0] == dest_y))) {
+                int found = 0;
+                for (int dir = 0; dir < 8; dir++) {
+                    x = wrap_map_x(dest_x + VehMoveDeltaX[dir]);
+                    y = dest_y + VehMoveDeltaY[dir];
+                    if (on_map(x, y) && (!is_ocean(x, y) || base_who(x, y) >= 0)) {
+                        found = 1;
+                        break;
+                    }
+                }
+                if (found) {
+                    for (v = veh_top(veh_id); v >= 0; v = veh_down(v)) {
+                        if (get_triad(v) == TRIAD_LAND
+                                && Vehs[v].order == ORDER_SENTRY_BOARD
+                                && veh_moves(v)) {
+                            Vehs[v].order = ORDER_NONE;
+                            ConsoleGlobal.selected_vehicle_ = v;
+                        }
+                    }
+                }
+            }
+            // 598c83
+            if (triad == TRIAD_LAND && src_ocean && !dest_ocean) {
+                PlayersData[faction].region_total_combat_vehs[region]++;
+            }
+            // falls into L_598cb9
+L_598cb9:
+            if (Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating == 0)
+                veh_demote(veh_id);
+            if (!faction) {
+                if ((bit_at(dest_x, dest_y) & BIT_FUNGUS)
+                        && (map_loc(dest_x, dest_y)->climate & ~0x1F) >= 0x40
+                        && Vehs[veh_id].dmg_incurred > 0)
+                    Vehs[veh_id].dmg_incurred--;
+            }
+            spot_all(veh_id, 1);
+            if (faction != ConsoleGlobal.faction_id_
+                    && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)
+                    && !(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
+                    && spotted
+                    && !ConsoleGlobal.vehicle_order_ui_state()
+                    && !HIBYTE(GetAsyncKeyState(VK_SHIFT))
+                    && !IsMultiplayerNet) {
+                clock_wait((animate && !ConsoleGlobal.vehicle_order_ui_state()) ? 100 : 5);
+            }
+
+            // 598db1: air units out of range / out of moves.
+            if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_AIR) {
+                int stranded;
+                if (base_who(dest_x, dest_y) < 0
+                    && !(bit_at(dest_x, dest_y) & BIT_AIRBASE)) {
+                    stranded = 1;
+                } else {
+                    stranded = 0;
+                }
+                for (int stack_id = veh_top(veh_id); stranded && stack_id >= 0;
+                        stack_id = Vehs[stack_id].next_veh_id_stack) {
+                    if (has_abil(Vehs[stack_id].proto_id, ABL_CARRIER))
+                        stranded = 0;
+                }
+                if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit) {
+                    if (!stranded
+                            && Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range == 1
+                            && veh_moves(veh_id) && flag_74)
+                        stranded = 1;
+                    if (!stranded && veh_moves(veh_id)
+                            && ((veh_moves(veh_id) > Rules.move_rate_roads
+                                 && Vehs[veh_id].terraforming_turns + 1
+                                    < Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range)
+                                || zoc_veh(dest_x, dest_y, faction)))
+                        stranded = 1;
+                }
+                if (!stranded) {
+                    Vehs[veh_id].terraforming_turns = 0;
+                    veh_skip(veh_id);
+                    veh_demote(veh_id);
+                    draw_tile(Vehs[veh_id].x, Vehs[veh_id].y, 2);
+                } else {
+                    // 598f9e
+                    if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range) {
+                        if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)
+                                || (faction == ConsoleGlobal.faction_id_
+                                    && ((GameDataStateStorage.fields_.game_preferences_ & 0x10000)
+                                        || (Vehs[veh_id].state & (VSTATE_AUTOMATED | VSTATE_EXPLORE)))
+                                    && (Vehs[veh_id].state & 0x1000200) != 0x1000200
+                                    && ((Vehs[veh_id].state & 0x2000200) != 0x2000200
+                                        || Vehs[veh_id].patrol_current_point >= Vehs[veh_id].waypoint_count)))
+                            action_home(veh_id, 1);
+                        if (!veh_moves(veh_id)) {
+                            if (Vehs[veh_id].terraforming_turns + 1
+                                    >= Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range) {
+                                // 599098: out of fuel.
+                                if (apply_aircraft_attrition(veh_id, spotted)) {
+                                    if (spotted && faction == ConsoleGlobal.faction_id_)
+                                        NetMsgPrimary.pop("PLANECRASH", 5000, 0, NULL);
+                                    goto done;
+                                }
+                                Vehs[veh_id].terraforming_turns = 0;
+                                draw_tile(Vehs[veh_id].x, Vehs[veh_id].y, 2);
+                                if (spotted && faction == ConsoleGlobal.faction_id_)
+                                    veh_battle_msg("CHOPPERFUEL", NULL);
+                            } else {
+                                // 5993c2: half range, head home.
+                                if (Vehs[veh_id].terraforming_turns + 1
+                                            >= Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range / 2
+                                        && (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)
+                                            || (faction == ConsoleGlobal.faction_id_
+                                                && ((GameDataStateStorage.fields_.game_preferences_ & 0x10000)
+                                                    || (Vehs[veh_id].state & (VSTATE_AUTOMATED | VSTATE_EXPLORE)))
+                                                && (Vehs[veh_id].state & 0x1000200) != 0x1000200
+                                                && ((Vehs[veh_id].state & 0x2000200) != 0x2000200
+                                                    || Vehs[veh_id].patrol_current_point
+                                                       >= Vehs[veh_id].waypoint_count)
+                                                && Vehs[veh_id].order != ORDER_MOVE_TO)))
+                                    action_home(veh_id, 0);
+                                Vehs[veh_id].terraforming_turns++;
+                            }
+                        }
+                    }
+                }
+            }
+L_599154:
+            // 599154: monolith and supply pod.
+            if ((bit_at(dest_x, dest_y) & BIT_MONOLITH) && triad != TRIAD_AIR
+                    && (direction >= 0
+                        || (get_offense_rating(veh_id)
+                            && (Vehs[veh_id].dmg_incurred || !(Vehs[veh_id].state & 0x100))))
+                    && !flag_6c)
+                monolith(veh_id);
+            if (goody && triad != TRIAD_AIR && faction && goody_box(veh_id, goody))
+                goto done;
+
+            // 5991f6: a lone artifact next to a stronger foreign land stack is taken.
+            if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_ALIEN_ARTIFACT
+                    && base_id < 0
+                    && stack_check(veh_id, 1, -1, -1, -1) == 1
+                    && direction < 8) {
+                for (int i = 0; i < 8; i++) {
+                    x = xrange(dest_x + VehMoveDeltaX[i]);
+                    y = dest_y + VehMoveDeltaY[i];
+                    if (!on_map(x, y))
+                        continue;
+                    if (is_ocean(x, y))
+                        continue;
+                    int stack_id = stack_fix(veh_at(x, y));
+                    if (stack_id >= 0
+                            && Vehs[stack_id].faction_id != faction
+                            && Vehs[stack_id].faction_id
+                            && !has_treaty(faction, Vehs[stack_id].faction_id, 1)
+                            // VC6 calls the right operand first (0x5994F5 the
+                            // artifact count, then the stack count; cmp eax, ebx; jg).
+                            && stack_check(stack_id, 1, -1, -1, -1)
+                               > stack_check(stack_id, 2, PLAN_ALIEN_ARTIFACT, -1, -1)) {
+                        // 599547
+                        Vehs[veh_id].faction_id = Vehs[stack_id].faction_id;
+                        Vehs[veh_id].order = ORDER_NONE;
+                        draw_tile(dest_x, dest_y, 2);
+                        owner_set(dest_x, dest_y, Vehs[veh_id].faction_id);
+                        if (faction == ConsoleGlobal.faction_id_) {
+                            ConsoleGlobal.selected_vehicle_ = -1;
+                            parse_says(0, get_noun(Vehs[stack_id].faction_id), -1, -1);
+                            popp(ScriptPopupFile, "TOOKARTIFACT", 0, "artstolen_sm.pcx", NULL);
+                        } else if (Vehs[stack_id].faction_id == ConsoleGlobal.faction_id_) {
+                            parse_veh_name(0, stack_id);
+                            parse_says(1, get_noun(faction), -1, -1);
+                            popp(ScriptPopupFile, "TAKENARTIFACT", 0, "artstolen_sm.pcx", NULL);
+                        }
+                        faction = Vehs[veh_id].faction_id;
+                        break;
+                    }
+                }
+            }
+
+            // 599692: artifact inside a base (terraforming_turns = pending action).
+            if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_ALIEN_ARTIFACT
+                    && base_id >= 0 && Vehs[veh_id].terraforming_turns) {
+                switch (Vehs[veh_id].terraforming_turns) {
+                case 1:
+                    if (study_artifact(veh_id))
+                        goto done;
+                    break;
+                case 2:
+                    Bases[base_id].minerals_accumulated +=
+                        VehPrototypes[Vehs[veh_id].proto_id].cost * 10 / 2;
+                    // Mac 0x16C58C stores minerals_accumulated_2 first.
+                    Bases[base_id].minerals_accumulated_2 = Bases[base_id].minerals_accumulated;
+                    Bases[base_id].production_id_last = Bases[base_id].queue_production_id[0];
+                    kill(veh_id);
+                    TutWinBaseWindow.check_base(base_id);
+                    break;
+                }
+            }
+
+            // 599732
+            if (src_ocean && !dest_ocean
+                    && VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_COLONIZATION)
+                PlayersData[faction].region_flags[region] |= 2;
+
+            // 59977d
+            if (flag_68) {
+                sleep(veh_id);
+                veh_skip(veh_id);
+                for (v = veh_top(veh_id); v >= 0; v = veh_down(v)) {
+                    if (!veh_cargo(v)) {
+                        if (Vehs[v].moves_expended > speed(v, 0)) {
+                            Vehs[v].order = ORDER_NONE;
+                        } else {
+                            stack_veh(v, 0);
+                            if (Vehs[veh_id].waypoint_x[0] == v) {
+                                ConsoleGlobal.selected_vehicle_ = v;
+                                Vehs[v].order = ORDER_NONE;
+                                break;
+                            }
+                        }
+                    }
+                }
+                draw_tile(dest_x, dest_y, 2);
+            }
+
+            // 59985a: an AI transport out of moves at sea sets a transport goal.
+            // The shift is 32-bit in the image (0x59985A `mov eax,1; shl eax,cl`): no uint8_t cast.
+            if (!((1 << faction)
+                  & GameDataStateStorage.fields_.lock_masks_.human_mask_)
+                    && VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_NAVAL_TRANSPORT
+                    && is_ocean(dest_x, dest_y)
+                    && base_id < 0
+                    && !veh_moves(veh_id)) {
+                if (zoc_any(Vehs[veh_id].x, Vehs[veh_id].y, faction)
+                        || (GameDataStateStorage.fields_.lock_masks_.human_mask_ & Vehs[veh_id].visibility)
+                        || Vehs[veh_id].move_to_ai_type == 0x75) {
+                    for (v = veh_top(veh_id); v >= 0; v = veh_down(v)) {
+                        if (Vehs[v].order == ORDER_SENTRY_BOARD && Vehs[v].waypoint_x[0] == veh_id)
+                            Vehs[veh_id].order = ORDER_NONE;
+                    }
+                }
+                // The goal point reuses the probe scan's x/y: the image loads the
+                // map width first for both is_ocean tests (0x5999C8, 0x5999EC
+                // `imul reg, y` after the global), so y is numbered below 31
+                // (MATCHING_GUIDE 3.4).
+                x = dest_x;
+                y = dest_y;
+                if (Vehs[veh_id].order == ORDER_MOVE_TO) {
+                    x = (Vehs[veh_id].waypoint_x[0] + dest_x) / 2;
+                    y = (Vehs[veh_id].waypoint_y[0] + dest_y) / 2;
+                    if (x & 1)
+                        x--;
+                    if (y & 1)
+                        x++;   // sic: the image bumps x, not y
+                    if (!is_ocean(x, y)) {
+                        x = dest_x;
+                        y = dest_y;
+                    }
+                }
+                if (is_ocean(x, y))
+                    add_goal(faction, 6, 2, x, y, -1);
+            }
+
+            // 599a24: KEEPMOVING nag for the local player.
+            if (faction == ConsoleGlobal.faction_id_
+                    && (Vehs[veh_id].order == ORDER_MOVE_TO
+                        || (Vehs[veh_id].state & (VSTATE_AUTOMATED | VSTATE_EXPLORE)))) {
+                Vehs[veh_id].move_stall_count++;
+                if ((Vehs[veh_id].state & 0x10000) && direction == (Vehs[veh_id].facing ^ 4))
+                    Vehs[veh_id].move_stall_count += 8;
+                if (Vehs[veh_id].move_stall_count >= 0x20) {
+                    parse_veh_name(0, veh_id);
+                    if (IsMultiplayerNet || X_pop("KEEPMOVING", NULL)) {
+                        Vehs[veh_id].order = ORDER_NONE;
+                        Vehs[veh_id].state &= 0xFCFFBDFF;
+                    }
+                    Vehs[veh_id].move_stall_count = 0;
+                }
+            }
+            if (direction >= 0 && direction < 8) {
+                Vehs[veh_id].facing = static_cast<int8_t>(direction);
+                Vehs[veh_id].state |= 0x10000;
+            } else {
+                Vehs[veh_id].state &= ~0x10000;
+            }
+            // falls into done (L_599b1a)
     }
 done:
     if (GameDataStateStorage.fields_.vehicle_current_count_ != group_count_at_entry) {
