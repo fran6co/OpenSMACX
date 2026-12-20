@@ -386,7 +386,7 @@ static inline int xrange(int origin, int offset) {
 // block order; the single Popup is the function's only automatic object.
 // The final teardown calls ~StringList, but the vehicle-count return
 // expands its destructor wrapper.
-// ORIGINAL: 0x005947C0 ?order_veh@@YAHHHH@Z 0x005947C0-0x0059A1AB;0x00660F47-0x00661200
+// ORIGINAL: 0x005947C0 ?order_veh@@YAHHHH@Z 0x005947C0-0x0059A1AB;0x00660F47-0x00661200 BYTE_EXACT
 // symbol    ?order_veh@@YAHHHH@Z
 // kind      game
 int __cdecl order_veh(int veh_id, int direction, int mode) {
@@ -479,7 +479,7 @@ L_5949b3:
         automated = (Vehs[veh_id].state & VSTATE_AUTOMATED)
             || (Vehs[veh_id].state & VSTATE_EXPLORE);
         const int triad = Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad;
-        if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)
+        if (!is_human(faction)
             && Vehs[veh_id].order == ORDER_MOVE_TO) {
             territory = whose_territory(faction, Vehs[veh_id].waypoint_x[0],
                                         Vehs[veh_id].waypoint_y[0], NULL, 0);
@@ -672,7 +672,8 @@ L_5949b3:
                         NetDaemonNet.await_synch();
                         return 1;   // 5966f6
                     }
-                    if (GameDataStateStorage.fields_.vehicle_current_count_ != group_count_at_entry)
+                    const int current_count = GameDataStateStorage.fields_.vehicle_current_count_;
+                    if (current_count != group_count_at_entry)
                         goto done;
                     if (target_veh >= 0)
                         owner = Vehs[target_veh].faction_id;
@@ -808,81 +809,75 @@ L_5949b3:
         }
 
         // 595422: native life may spawn on a fungus tile the unit enters.
-        do {
-            if (!(NetDaemonNet.action_mode_ & 2)
-                    || Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_AIR
-                    || target_veh >= 0
-                    || !faction)
-                break;
-            if (!(bit_at(dest_x, dest_y) & BIT_FUNGUS)
-                    || alt_at(dest_x, dest_y) < ALT_OCEAN_SHELF
-                    || (bit_at(dest_x, dest_y) & BIT_MAGTUBE))
-                goto check_combat;
-            if ((get_offense_rating(veh_id) == 0
-                    || Vehs[veh_id].order == ORDER_MOVE_TO)
-                    && has_project(SP_XENOEMPATYH_DOME, faction))
-                break;
-            if (src_ocean != dest_ocean
-                    || goody_at(dest_x, dest_y)
-                    || (GameDataStateStorage.fields_.game_rules_ & 0x200000))
-                break;
+        if ((NetDaemonNet.action_mode_ & 2)
+            && Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad != TRIAD_AIR
+            && target_veh < 0
+            && faction != 0
+            && (bit_at(dest_x, dest_y) & BIT_FUNGUS)
+            && alt_at(dest_x, dest_y) >= ALT_OCEAN_SHELF
+            && !(bit_at(dest_x, dest_y) & BIT_MAGTUBE)
+            && !((get_offense_rating(veh_id) == 0
+                  || Vehs[veh_id].order == ORDER_MOVE_TO)
+                 && has_project(SP_XENOEMPATYH_DOME, faction))
+            && src_ocean == dest_ocean
+            && !goody_at(dest_x, dest_y)
+            && !(GameDataStateStorage.fields_.game_rules_ & 0x200000)) {
             base_find(dest_x, dest_y);
-            if (BaseFindDist <= 1)
-                break;
-            chance = range(BaseFindDist, 0, 32) + MapNativeLifeForms * 10;
-            if (bit_at(dest_x, dest_y) & BIT_SUPPLY_REMOVE) {
-                chance /= 2;
-                if (!MapNativeLifeForms)
+            if (BaseFindDist > 1) {
+                chance = range(BaseFindDist, 0, 32) + MapNativeLifeForms * 10;
+                if (bit_at(dest_x, dest_y) & BIT_SUPPLY_REMOVE) {
                     chance /= 2;
-            }
-            if (dest_ocean) {
-                chance /= 2;
-                if (!MapNativeLifeForms)
-                    chance /= 2;
-            }
-            if (bit_at(dest_x, dest_y) & BIT_ROAD)
-                chance /= 2;
-            if (Vehs[veh_id].proto_id < 64
-                && (get_offense_rating(veh_id) < 0
-                    || Vehs[veh_id].proto_id == BSC_SPORE_LAUNCHER))
-                chance /= 2;
-            // The ring scan's counter reuses territory's home (regionreuse:
-            // 1442 -> 1435).
-            for (int ring_i = 0; ring_i < 25; ring_i++) {
-                x = xrange(dest_x, RadiusOffsetX[ring_i]);
-                y = dest_y + RadiusOffsetY[ring_i];
-                if (on_map(x, y) && (is_sensor(x, y) || base_who(x, y) >= 0)) {
-                    // `9 > territory`: VC6 then strength-reduces this test with the
-                    // loop (the image's byte counter: cmp ebx,0x24 / add ebx,4 /
-                    // cmp ebx,0x64 at 0x5956A0..0x5956C0); `territory < 9` keeps
-                    // the counter unscaled (ap r90).
-                    if (9 > ring_i)
-                        chance /= 4;
-                    else
+                    if (!MapNativeLifeForms)
                         chance /= 2;
                 }
-            }
-            if ((int)rnd(100, "WORMSHIDING") < chance) {
-                target_veh = veh_init(
-                    dest_ocean ? BSC_ISLE_OF_THE_DEEP
-                               : (rand() % 5 == 0 && ExpansionEnabled
-                                      ? BSC_SPORE_LAUNCHER : BSC_MIND_WORMS),
-                    0, dest_x, dest_y);
-                if (target_veh >= 0) {
-                    Vehs[veh_id].order = ORDER_NONE;
-                    spot_stack(target_veh, faction);
-                    draw_tile(dest_x, dest_y, 2);
-                    bit_set(dest_x, dest_y, 0x100000, 1);
-                    if (faction == ConsoleGlobal.faction_id_) {
-                        g_FX.play(13);
-                        parse_says(0, get_adjective(owner), -1, -1);
-                        parse_veh_name(1, target_veh);
-                        NetMsgPrimary.pop(dest_ocean ? "ISLESPOTTED" : "WORMSSPOTTED", 5000, 0, NULL);
+                if (dest_ocean) {
+                    chance /= 2;
+                    if (!MapNativeLifeForms)
+                        chance /= 2;
+                }
+                if (bit_at(dest_x, dest_y) & BIT_ROAD)
+                    chance /= 2;
+                if (Vehs[veh_id].proto_id < 64
+                    && (get_offense_rating(veh_id) < 0
+                        || Vehs[veh_id].proto_id == BSC_SPORE_LAUNCHER))
+                    chance /= 2;
+                // The ring scan's counter reuses territory's home (regionreuse:
+                // 1442 -> 1435).
+                for (int ring_i = 0; ring_i < 25; ring_i++) {
+                    x = xrange(dest_x, RadiusOffsetX[ring_i]);
+                    y = dest_y + RadiusOffsetY[ring_i];
+                    if (on_map(x, y) && (is_sensor(x, y) || base_who(x, y) >= 0)) {
+                        // `9 > territory`: VC6 then strength-reduces this test with the
+                        // loop (the image's byte counter: cmp ebx,0x24 / add ebx,4 /
+                        // cmp ebx,0x64 at 0x5956A0..0x5956C0); `territory < 9` keeps
+                        // the counter unscaled (ap r90).
+                        if (9 > ring_i)
+                            chance /= 4;
+                        else
+                            chance /= 2;
                     }
-                    goto end_combat;
+                }
+                if ((int)rnd(100, "WORMSHIDING") < chance) {
+                    target_veh = veh_init(dest_ocean ? BSC_ISLE_OF_THE_DEEP
+                                              : (rand() % 5 == 0 && ExpansionEnabled
+                                                     ? BSC_SPORE_LAUNCHER : BSC_MIND_WORMS),
+                                          0, dest_x, dest_y);
+                    if (target_veh >= 0) {
+                        Vehs[veh_id].order = ORDER_NONE;
+                        spot_stack(target_veh, faction);
+                        draw_tile(dest_x, dest_y, 2);
+                        bit_set(dest_x, dest_y, 0x100000, 1);
+                        if (faction == ConsoleGlobal.faction_id_) {
+                            g_FX.play(13);
+                            parse_says(0, get_adjective(owner), -1, -1);
+                            parse_veh_name(1, target_veh);
+                            NetMsgPrimary.pop(dest_ocean ? "ISLESPOTTED" : "WORMSSPOTTED", 5000, 0, NULL);
+                        }
+                        goto end_combat;
+                    }
                 }
             }
-        } while (false);
+        }
 check_combat:
         // The Mac build retests a failed spawn here (0x168444). On PC the
         // negative veh_init result skips straight to the terrain checks.
