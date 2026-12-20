@@ -760,7 +760,7 @@ L_5949b3:
                 if (!on_map(x, y))
                     continue;
                 const int neighbor = stack_fix(veh_at(x, y));
-                if (neighbor >= 0 && faction != Vehs[neighbor].faction_id
+                if (neighbor >= 0 && Vehs[neighbor].faction_id != faction
                         && !has_treaty(faction, Vehs[neighbor].faction_id, 1)
                         && !(faction_bit & Vehs[neighbor].visibility)) {
                     spot_loc(x, y, faction);
@@ -1408,7 +1408,7 @@ check_terrain:
                         x = wrap_map_x(dest_x + RadiusOffsetX[i]);
                         y = dest_y + RadiusOffsetY[i];
                         if (on_map(x, y)) {
-                            if (is_ocean(x, y) != is_ocean(dest_x, dest_y)
+                            if (is_ocean(dest_x, dest_y) != is_ocean(x, y)
                                     || region_at(dest_x, dest_y) == region_at(x, y)) {
                                 if (is_sensor(x, y)
                                         && whose_territory(ConsoleGlobal.faction_id_, x, y, NULL, 0)
