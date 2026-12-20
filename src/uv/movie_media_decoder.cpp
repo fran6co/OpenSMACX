@@ -41,6 +41,21 @@
 MediaDecoderStaticStorage movie_media_decoder_static_storage = {
 #include "movie_decoder_static.inc"
 };
+// VC6 combines the contributions before and after the MAD lookup tables
+// into the unnamed section at 0x009C3000, stripping the $ suffixes.
+#pragma data_seg("$IDCT")
+// RECOVERY_OBJECT: v1 0x009C3000 ?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A
+MediaDecoderIdctStorage movie_media_idct_storage = {
+    0, NULL, {0},
+    {0x5A82799A, // round(2^31 / sqrt(2))
+     0x3F0A8BD4, // sqrt(2) * sin(pi/8)
+     0x3FA73D75, // sqrt(2) * cos(pi/8)
+     0x3EC3EF15, // sin(pi/8)
+     0x59C00000}, // 1.5 * 2^52
+    {0}
+};
+#pragma data_seg()
+
 #pragma data_seg("UVA_DATA")
 // RECOVERY_OBJECT: v1 0x009C5000 ?movie_media_transform_workspace@@3UMediaTransformWorkspace@@A
 MediaTransformWorkspace movie_media_transform_workspace = {0};
@@ -59,9 +74,9 @@ extern MediaCoefficientTableStorage movie_media_coefficient_tables;
 // RECOVERY_OBJECT: v1 0x009B2D64 ?movie_media_decoder_process_storage@@3UMediaDecoderProcessStorage@@A
 MediaDecoderProcessStorage movie_media_decoder_process_storage;
 // RECOVERY_OBJECT: v1 0x009C314C ?movie_media_decoder_tables@@3UMediaDecoderTableStorage@@A
-MediaDecoderTableStorage movie_media_decoder_tables = {
-#include "movie_decoder_tables.inc"
-};
+extern MediaDecoderTableStorage movie_media_decoder_tables;
+
+#pragma data_seg("$READER")
 // The frame bit reader is three globals, not one 12-byte object: cursor,
 // accumulator and bit count at 0x009C464C/50/54. 0x005D2E70 loads the
 // accumulator before the bit count on its record-mode-0 path, which VC6
@@ -69,16 +84,12 @@ MediaDecoderTableStorage movie_media_decoder_tables = {
 // reloads the count first, 515/517). The struct-era identity
 // (movie_media_frame_bit_state) is retained on the cursor.
 // RECOVERY_OBJECT: v4 0x009C464C ?movie_media_frame_bit_state@@3UMovieDecoderBitState@@A target ?movie_media_frame_bit_cursor@@3PBEB
-const uint8_t *movie_media_frame_bit_cursor;
+const uint8_t *movie_media_frame_bit_cursor = NULL;
 // RECOVERY_OBJECT: v2 0x009C4650 0x009C4654 ?movie_media_frame_bit_accumulator@@3IA 0x005D3837
-uint32_t movie_media_frame_bit_accumulator;
+uint32_t movie_media_frame_bit_accumulator = 0;
 // RECOVERY_OBJECT: v1 0x009C4654 ?movie_media_frame_bit_count@@3HA
-int32_t movie_media_frame_bit_count;
-// RECOVERY_OBJECT: v1 0x009C3000 ?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A
-MediaDecoderIdctStorage movie_media_idct_storage = {
-#include "movie_decoder_idct_storage.inc"
-};
-
+int32_t movie_media_frame_bit_count = 0;
+#pragma data_seg()
 
 
 

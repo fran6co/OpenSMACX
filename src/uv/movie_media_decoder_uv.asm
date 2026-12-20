@@ -15,6 +15,38 @@
 EXTERNDEF ?movie_media_conversion_tables@@3UMediaConversionTableStorage@@A:BYTE
 EXTERNDEF ?movie_media_transform_workspace@@3UMediaTransformWorkspace@@A:BYTE
 
+; The MAD decoder tables begin at 009C314C, DWORD aligned after the
+; IDCT workspace. VC6 would align this large aggregate to eight bytes.
+$MAD SEGMENT DWORD PUBLIC 'DATA'
+PUBLIC ?movie_media_decoder_tables@@3UMediaDecoderTableStorage@@A
+?movie_media_decoder_tables@@3UMediaDecoderTableStorage@@A LABEL BYTE
+        DD 64 DUP(0)            ; decoded coefficients
+; Prescale[x,y] = round(8192 * a[x] * a[y]), where a[0] = 1 and
+; a[k] = 1 / (sqrt(2) * cos(k * pi / 16)) for k = 1..7.
+        DD 8192, 5906, 6270, 6967, 8192, 10426, 15137, 29692
+        DD 5906, 4258, 4520, 5023, 5906, 7517, 10913, 21407
+        DD 6270, 4520, 4799, 5332, 6270, 7980, 11585, 22725
+        DD 6967, 5023, 5332, 5925, 6967, 8867, 12873, 25251
+        DD 8192, 5906, 6270, 6967, 8192, 10426, 15137, 29692
+        DD 10426, 7517, 7980, 8867, 10426, 13270, 19266, 37791
+        DD 15137, 10913, 11585, 12873, 15137, 19266, 27969, 54864
+        DD 29692, 21407, 22725, 25251, 29692, 37791, 54864, 107619
+; Byte offsets of a column-first zigzag through an 8 by 8 DWORD block.
+        DD 0, 32, 4, 8, 36, 64, 96, 68
+        DD 40, 12, 16, 44, 72, 100, 128, 160
+        DD 132, 104, 76, 48, 20, 24, 52, 80
+        DD 108, 136, 164, 192, 224, 196, 168, 140
+        DD 112, 84, 56, 28, 60, 88, 116, 144
+        DD 172, 200, 228, 232, 204, 176, 148, 120
+        DD 92, 124, 152, 180, 208, 236, 240, 212
+        DD 184, 156, 188, 216, 244, 248, 220, 252
+        DD 512 DUP(0)           ; primary symbol lookup
+        DD 256 DUP(0)           ; secondary A
+        DD 256 DUP(0)           ; secondary B
+        DD 64 DUP(0)            ; block prefixes
+        DD 64 DUP(0)            ; decoded coefficient scales
+$MAD ENDS
+
 ; UVA_DATA is the uV module's own data section in the original image.
 UVA_DATA SEGMENT DWORD PUBLIC 'DATA'
 ; The transform constants and Huffman tables span 009C9594..009C9AA8.
