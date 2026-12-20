@@ -1896,6 +1896,29 @@ void Datalink::hide() {
 
 
 
+static inline void remember_topic(int *history, int &used, int suppressed,
+                                  int category, int index) {
+    if (suppressed != 0) {
+        return;
+    }
+
+    const int topic = category * 10000 + index;
+    int count = used;
+    if (count != 0 && history[count] == topic) {
+        return;
+    }
+
+    if (count == 0x14) {
+        for (int i = 0; i < 0x13; ++i) {
+            history[1 + i] = history[2 + i];
+        }
+        --used;
+    }
+
+    history[used + 1] = topic;
+    ++used;
+}
+
 /*
 Purpose: Push a topic onto the back-history ring UNK5 pops, unless the panel
          is already showing it or the ring is switched off.
@@ -1920,29 +1943,9 @@ Purpose: Push a topic onto the back-history ring UNK5 pops, unless the panel
 Return Value: n/a
 Status: Complete
 */
-// draw_entry expands this body (0x0042BF92..0x0042BFE2) and the image still
-// emits it with no callers: `inline` here plus datalink.h's MEASURED
-// (dllexport) declaration give both, as for control.cpp's ascent.
-inline void Datalink::push_history(int category, int index) {
-    if (suppress_history_ != 0) {
-        return;
-    }
-
-    const int topic = category * 10000 + index;
-    int count = history_count_;
-    if (count != 0 && history_[count] == topic) {
-        return;
-    }
-
-    if (count == 0x14) {
-        for (int i = 0; i < 0x13; ++i) {
-            history_[1 + i] = history_[2 + i];
-        }
-        --history_count_;
-    }
-
-    history_[history_count_ + 1] = topic;
-    ++history_count_;
+// draw_entry expands the same history update at 0x0042BF92.
+void Datalink::push_history(int category, int index) {
+    remember_topic(history_, history_count_, suppress_history_, category, index);
 }
 
 /*
@@ -2026,6 +2029,8 @@ void Datalink::UNK8() {
 static inline void append_upper_name(LPSTR name);
 
 static inline void append_tech_topic();
+static inline void draw_technology(Datalink &panel, Font &title_font,
+                                   RECT &bounds, const int &topic);
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0042BF10 0x0042C29C 0x0042C2DC 0x0042C0A0
 // ORIGINAL: 0x0042BF10 ?draw_entry@Datalink@@QAEXXZ 0x0042BF10-0x0042C29A BYTE_EXACT
@@ -2039,7 +2044,7 @@ void Datalink::draw_entry() {
     int selected = listBox_.get_selected_id();
     int category = selected / 10000;
     history_[0] = selected - category * 10000;
-    push_history(category, history_[0]);
+    remember_topic(history_, history_count_, suppress_history_, category, history_[0]);
     set_clip(&entry_clip_rect_);
     RECT frame = entry_frame_rect_;
     frame.left -= 23;
@@ -2069,7 +2074,7 @@ void Datalink::draw_entry() {
     case 12: draw_social(); break;
     case 13: draw_effect(); break;
     case 14:
-        draw_tech();
+        draw_technology(*this, font1_, title_rect_, history_[0]);
         break;
     case DatalinkFactionCategory: draw_faction(); break;
     }
@@ -2985,8 +2990,6 @@ void Datalink::draw_effect() {
                   rect.right - rect.left, 0);
 }
 
-// ORIGINAL: 0x00430B30 ?draw_tech@Datalink@@QAEXXZ 0x00430B30-0x00430C76 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["image:0x430B30", "git:b7076e2d4a242bc54aa68d9b48b52eacc10f2ec0:src/recovered/units/00430b30.cpp"], "reason": "Recover the preserved topic drawer with source-owned state and real popup/window lifetimes."}
 // Inline boundary the image's register choice for the title test shows.
 static inline void append_upper_name(LPSTR name) {
     strcat(StringTemp, StringTable.get(name));
@@ -2996,24 +2999,25 @@ static inline void append_upper_name(LPSTR name) {
 // The unpooled TU still has one "TECH" object for draw_tech and the copy
 // draw_entry expands: both sites go through this helper's literal.
 static inline void append_tech_topic() {
-    // RECOVERY_LITERAL: v1 0x006834D8 0x006834DD $SG55635 0x00430B30
+    // RECOVERY_LITERAL: v1 0x006834D8 0x006834DD $SG55647 0x00430B30
     strcat(StringTemp, "TECH");
 }
 
-// draw_entry's technology case expands this body (0x0042C143..0x0042C26B);
-// inline plus datalink.h's MEASURED declaration also keep the emitted copy.
-inline void Datalink::draw_tech() {
-    set_font(&font1_, 0, 0, 0);
-    set_text_color(0xE0, -1, 1, 1);
+// draw_entry expands the technology case at 0x0042C143. Keep the topic
+// by reference because the panel reads it again after drawing the report.
+static inline void draw_technology(Datalink &panel, Font &title_font,
+                                   RECT &bounds, const int &topic) {
+    panel.set_font(&title_font, 0, 0, 0);
+    panel.set_text_color(0xE0, -1, 1, 1);
     StringTemp[0] = 0;
-    append_upper_name(Technology[history_[0]].name);
+    append_upper_name(Technology[topic].name);
     // Both the standalone original (0x430BA5..0x430BAC) and draw_entry's
     // inline technology case (0x42C1A7..0x42C1AE) test the buffer ADDRESS,
     // not its first byte. StringTemp has real storage, so even an empty
     // technology title reaches write_cent_l.
-    write_cent_l(StringTemp, &title_rect_);
+    panel.write_cent_l(StringTemp, &bounds);
     ReportWinGlobal.reset();
-    ReportWinGlobal.shared_research_focus() = history_[0];
+    ReportWinGlobal.shared_research_focus() = topic;
     ReportIfGlobal.report_category_ = 2;
     ReportWinGlobal.draw_labs();
     StringTemp[0] = 0;
@@ -3021,9 +3025,15 @@ inline void Datalink::draw_tech() {
     // draw_entry expands (0x0042C1F7): both push 0x006834D8.
     append_tech_topic();
     char number[80];
-    _itoa(history_[0], number, 10);
+    _itoa(topic, number, 10);
     strcat(StringTemp, number);
-    UNK7(DatalinkBlurbFile, StringTemp);
+    panel.UNK7(DatalinkBlurbFile, StringTemp);
+}
+
+// ORIGINAL: 0x00430B30 ?draw_tech@Datalink@@QAEXXZ 0x00430B30-0x00430C76 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["image:0x430B30", "git:b7076e2d4a242bc54aa68d9b48b52eacc10f2ec0:src/recovered/units/00430b30.cpp"], "reason": "Recover the preserved topic drawer with source-owned state and real popup/window lifetimes."}
+void Datalink::draw_tech() {
+    draw_technology(*this, font1_, title_rect_, history_[0]);
 }
 
 // ORIGINAL: 0x00430C80 ?draw_faction@Datalink@@QAEXXZ 0x00430C80-0x0043117E;0x00653BA8-0x00653C7A BYTE_EXACT
@@ -3187,7 +3197,7 @@ void Datalink::draw_terraform() {
     // The help topics are this unit's own literals: 0x004317E7 pushes
     // "HELPTERRAFORM", 0x0043187F "HELPTERRA", 0x0043189C/0x004318A3 the
     // "LAND"/"SEA" pair.
-    // RECOVERY_LITERAL: v1 0x00683514 0x00683522 $SG55707 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683514 0x00683522 $SG55725 0x00431180
     strcat(StringTemp, "HELPTERRAFORM");
     popup.start(DatalinkHelpFile, StringTemp, -1, 0, 0, 0);
     set_font(&body_font_, 0, 0, &link_font_);
@@ -3196,10 +3206,10 @@ void Datalink::draw_terraform() {
     set_text_color_hyper(0x96, -1, 1, 1);
     write_strings(&popup.unit_ids_, rect.left, rect.top, rect.right - rect.left, 0);
     StringTemp[0] = 0;
-    // RECOVERY_LITERAL: v1 0x00683524 0x0068352E $SG55708 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683524 0x0068352E $SG55726 0x00431180
     strcat(StringTemp, "HELPTERRA");
-    // RECOVERY_LITERAL: v1 0x00683530 0x00683535 $SG55709 0x00431180
-    // RECOVERY_LITERAL: v1 0x00683538 0x0068353C $SG55710 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683530 0x00683535 $SG55727 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683538 0x0068353C $SG55728 0x00431180
     strcat(StringTemp, land ? "LAND" : "SEA");
     char number[80];
     _itoa(action, number, 10);
