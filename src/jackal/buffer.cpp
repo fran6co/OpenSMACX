@@ -5489,36 +5489,27 @@ int Buffer::write_cent_l(char *text, int x_coord, int y_coord, int len) {
 // flags     hidden;sp_ready;purged_ok
 // calls     0x005DC410 0x005DD020 0x006453E0
 
-inline int Buffer::wrap_cent(char *text, int x_coord, int y_coord, int width,
+int Buffer::wrap_cent(char *text, int x_coord, int y_coord, int width,
                       int line_advance) {
     if (text == 0) {
         return y_coord;
     }
+
     BufferStrHeight = 0;
     field_18_ = 0;
-    char *current = text;
-    char *next;
-    do {
-        int line_width = width;
-        if (current == 0) {
-            next = 0;
+    char *line = text;
+
+    while (line != 0) {
+        char *next = find_line_break(line, width);
+        if (next != 0) {
+            write_cent_l(line, x_coord, y_coord, width, next - line);
         } else {
-            BufferStrHeight = 0;
-            unsigned int length = strlen(current);
-            next = find_line_break_l(current, &line_width,
-                                     static_cast<int>(length));
-            if (next != 0) {
-                write_cent_l(current, x_coord, y_coord, width,
-                             static_cast<int>(next - current));
-            } else {
-                write_cent_l(current, x_coord, y_coord, width,
-                             static_cast<int>(strlen(current)));
-            }
+            write_cent(line, x_coord, y_coord, width);
         }
-        field_18_ = field_18_ + 1;
+        ++field_18_;
         y_coord += line_advance;
-        current = next;
-    } while (next != 0);
+        line = next;
+    }
     return y_coord;
 }
 
@@ -6921,7 +6912,7 @@ char *Buffer::find_line_break_l(char * a1, int * a2, int a3) {
                 next_slot = field_514_;
                 break;
             case '$':
-// RECOVERY_LITERAL: v1 0x00696C90 0x00696C97 $SG44991 0x005DC410
+// RECOVERY_LITERAL: v1 0x00696C90 0x00696C97 $SG44984 0x005DC410
                 if (strncmp(cursor, "$LINK<", 6) == 0) {
                     markup_pending_ = 1;
                     next_slot = 3;
@@ -7489,11 +7480,11 @@ int __stdcall Buffer::load_bmp(const char * a1, Palette * a2, int a3, int a4) {
         goto has_ext;
     }
     switch (Language) {
-// RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG45190 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG45183 0x005D7CA0
         case 1: strcat(path, ".bmf"); break;
-// RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG45192 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG45185 0x005D7CA0
         case 2: strcat(path, ".bmg"); break;
-// RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG45194 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG45187 0x005D7CA0
         default: strcat(path, ".bmp"); break;
     }
   has_ext:

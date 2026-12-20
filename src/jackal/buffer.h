@@ -606,8 +606,8 @@ void draw_dest_unk1(Buffer *, int, int, int, int, unsigned char *);
   int wrap_cent(char *text, RECT *area);
   int wrap_cent(char *text, int x_coord, int y_coord, int width);
   // 0x005DDA00: no direct callers; the Font overload expands it in place.
-  MEASURED inline int wrap_cent(char *text, int x_coord, int y_coord,
-                                int width, int line_step);
+  int wrap_cent(char *text, int x_coord, int y_coord,
+                int width, int line_step);
   int wrap_right(Font *font, char *text, int x_coord, int y_coord, int width);
   int wrap_right(Font *font, char *text, RECT *area);
   int wrap_right(Font *font, char *text, int x_coord, int len);

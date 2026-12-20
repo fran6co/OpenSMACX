@@ -1402,6 +1402,23 @@ int BasePopFalloutGate;   // 0x009B8D00
 int BasePopFalloutFlag;   // 0x009B8CFC
 
 
+static inline int replace_caption(char *&caption, char *text, int error) {
+    if (text == nullptr) {
+        return 3;
+    }
+    if (caption != nullptr) {
+        free_if_set(caption);
+        caption = nullptr;
+    }
+    caption = static_cast<char *>(mem_get(strlen(text) + 1));
+    if (caption == nullptr) {
+        return error;
+    }
+    caption[0] = 0;
+    strcat(caption, text);
+    return 0;
+}
+
 /*
 Purpose: Replace the default OK caption with a heap copy of `text`.
 // ORIGINAL: 0x006018A0 ?set_def_ok_text@BasePop@@QAAHPAD@Z 0x006018A0-0x00601902 BYTE_EXACT
@@ -1422,21 +1439,8 @@ THE COPY IS `dst[0] = 0` FOLLOWED BY A STRCAT, which is what the image does
 everywhere it copies a string - two arguments and `add esp, 8`, not the
 bounded three.
 */
-inline int __cdecl BasePop::set_def_ok_text(LPSTR text) {
-    if (text == nullptr) {
-        return 3;
-    }
-    if (BasePopDefaultOkText != nullptr) {
-        free_if_set(BasePopDefaultOkText);
-        BasePopDefaultOkText = nullptr;
-    }
-    BasePopDefaultOkText = static_cast<char *>(mem_get(strlen(text) + 1));
-    if (BasePopDefaultOkText == nullptr) {
-        return 5;
-    }
-    BasePopDefaultOkText[0] = 0;
-    strcat(BasePopDefaultOkText, text);
-    return 0;
+int __cdecl BasePop::set_def_ok_text(LPSTR text) {
+    return replace_caption(BasePopDefaultOkText, text, 5);
 }
 
 /*
@@ -1455,21 +1459,8 @@ PROMOTED FROM src/unrecovered/00601910.cpp. NOTE THE RETURN CODE: this one
 answers 4 where its twin above answers 5 for the same failure. Both are in
 the shipped bytes.
 */
-inline int __cdecl BasePop::set_def_cancel_text(LPSTR text) {
-    if (text == nullptr) {
-        return 3;
-    }
-    if (BasePopDefaultCancelText != nullptr) {
-        free_if_set(BasePopDefaultCancelText);
-        BasePopDefaultCancelText = nullptr;
-    }
-    BasePopDefaultCancelText = static_cast<char *>(mem_get(strlen(text) + 1));
-    if (BasePopDefaultCancelText == nullptr) {
-        return 4;
-    }
-    BasePopDefaultCancelText[0] = 0;
-    strcat(BasePopDefaultCancelText, text);
-    return 0;
+int __cdecl BasePop::set_def_cancel_text(LPSTR text) {
+    return replace_caption(BasePopDefaultCancelText, text, 4);
 }
 
 /*
@@ -1521,16 +1512,6 @@ int BasePop::set_def_file(char *text) {
 // ORIGINAL: 0x00604590 ?init_class@BasePop@@QAAHXZ 0x00604590-0x0060467A BYTE_EXACT
 // LEVER: inline-the-two-setters the body is `set_def_cancel_text("Cancel");` then `set_def_ok_text("OK");` INLINED, not open-coded. Each inlined copy keeps its own `if (text == nullptr) return 3;` and `return 5`/`return 4` failure exits, which is why the image has `mov eax, <caption>; test eax, eax; je` before each block and why both failure paths jump to the START OF THE NEXT BLOCK (0x006045F8, 0x00604650) rather than to a return. The two setters are `__forceinline` here and MUST be defined ABOVE this body: VC6 is single-pass and will not inline a definition it has not seen. Both keep their own out-of-line BYTE_EXACT bodies, which /Gy still emits.
 // LEVER: string-literal-not-address the captions are the LITERALS "Cancel" (0x00697008) and "OK" (0x00697010), read out of the image. Spelled as `(LPSTR)0x00697008` VC6 folds `text == nullptr` to false at compile time and the whole `mov/test/je` triple disappears; a literal's address is a RELOCATION, which VC6 cannot fold and the comparison masks away.
-// LEVER (2026-09-03, pair normalisation): `inline`, not `__forceinline` - the
-//   bare out-of-line definitions the setter-side fixes left here made /Ob1
-//   emit two real `call`s where the image expands both, 21 compiled
-//   instructions against the image's 66. Plain `inline` on the two definitions
-//   above restores the expansion AND still reaches both setters' own
-//   BYTE_EXACT claims, but only once basepop.h declares them MEASURED: with
-//   every use in THIS unit folded, VC6 drops the two COMDATs from basepop.obj
-//   entirely ("the fact is stale"), and the dllexport is what forces them
-//   back. game.cpp's four callers never see the definition, so they keep the
-//   image's real `call`s.
 // LEVER: no-hook-local `(*reinterpret_cast<FnPtr *>(g_00696ecc))()` written out at BOTH call sites. Binding it to a local `FnPtr *const` costs a callee-saved esi, a push/pop pair, and `call dword ptr [esi]` where the image has `call dword ptr [0x696ECC]`.
 // LEVER: shared-load `const Font *base = FontDefault;` for both stores - the image loads 0x009BB484 ONCE (0x00604590) and stores eax twice. Written as two assignments straight from the global, VC6 must re-read it because the first store may alias.
 // LEVER: guard-clause-tail `if (!r1) { return 4; }` then the second hook call. The image falls through to `mov eax, 4; ret` and jumps FORWARD to the second call, which is a guard clause and not an `if (r1) {...} return 4;`. The final `return r2 ? 0 : 4;` is VC6's `neg/sbb/and al,0xFC/add` select; spelling it as arithmetic on `(r2 != 0)` emits setne instead.
@@ -2383,25 +2364,9 @@ void BasePop::close() {
     heap_.shutdown();
 }
 
-// ORIGINAL: 0x00601980 ?string@BasePop@@QAEHPAD@Z 0x00601980-0x006019EE FILE BYTE_EXACT
-// working copy - scaffold materialised by --work
-// size      110 bytes
-// prototype int (__thiscall ?string@BasePop@@QAEHPAD@Z)(BasePop* this, int8*)
-// callers   5   call targets   1
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     0x00401100
-
-inline int BasePop::string(char *text) {
-    // THE POPUP'S COLOUR-PREFIXED STRING SLOT. `^` opens a colour escape and
-    // the byte run that follows says which: one `^` and a code is colour
-    // `count` 1, `^^x` is 2, `^^` alone is 3. The parsed pair lands in
-    // unit_ids_'s three own fields (StringList pending_text_/field_20_/field_24_,
-    // 0x219c/0x21a0/0x21a4) and the entry is appended with id 0.
-    int count = 0;
-    if (text == 0) {
-        return 3;
-    }
+// Preserve the single caret case (count 3) and consume a third caret
+// when present without changing the double caret count.
+static inline void read_color_prefix(char *&text, int &count) {
     if (*text == '^') {
         if (text[1] != 0) {
             if (text[1] != '^') {
@@ -2419,17 +2384,23 @@ inline int BasePop::string(char *text) {
             ++text;
         }
     }
-    // TRIED: advancing the parameter in place (`text += 1` / `text += n`)
-    //         because the image's tail is one shared `inc eax` plus two
-    //         `add eax,N` - it costs the shared increment and scores 3 of 38.
-    // The materialised list pointer is the image's own shape here (`add
-    // ecx,0x2180` ahead of the three stores and the append), and it scores 18
-    // of 38 against 13 for writing the member straight. The residual is the
-    // parse: the image shares one `inc eax` for the two single-step paths while
-    // this spelling hoists a `lea esi,[eax+1]` above the text[1] test.
-    // TRIED: advancing the parameter in place (`text += 1` / `text += n`) to
-    //         earn that shared increment - 3 of 38, the shared increment goes
-    //         with the separate variable.
+}
+
+// ORIGINAL: 0x00601980 ?string@BasePop@@QAEHPAD@Z 0x00601980-0x006019EE FILE BYTE_EXACT
+// working copy - scaffold materialised by --work
+// size      110 bytes
+// prototype int (__thiscall ?string@BasePop@@QAEHPAD@Z)(BasePop* this, int8*)
+// callers   5   call targets   1
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     0x00401100
+
+int BasePop::string(char *text) {
+    int count = 0;
+    if (!text) {
+        return 3;
+    }
+    read_color_prefix(text, count);
     StringList *list = &unit_ids_;
     list->pending_text_ = text;
     list->field_20_ = count;

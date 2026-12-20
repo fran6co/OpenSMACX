@@ -108,10 +108,8 @@ class BasePop : public GraphicWin {
   uint32_t input_poll_state() const { return field_3100_; }
 
  public:
-  // homed from 00601980.cpp. MEASURED (dllexport) for the reason
-  // set_def_ok_text gives below: basepop.cpp defines it `inline`, the image
-  // expands it into start's plain-line arm and keeps the standalone copy.
-  MEASURED int string(char *text);
+  // start expands this for plain text lines.
+  int string(char *text);
   // 0x006019F0, homed from 006019f0.cpp: the item-text twin of string().
   int button(char *text);
   // EVIDENCE-FREE as a name, for the same reason the marker on
@@ -234,15 +232,9 @@ class BasePop : public GraphicWin {
   // 0x00602600, still a pending_bodies forwarder: the two `exec`
   // overloads below call it BY NAME so they emit the image's `E8`.
   int exec(int flags, int(__cdecl *callback)());
-  // Declared MEASURED (dllexport) to match the `inline` definitions in
-  // basepop.cpp: the image EXPANDS both of them into init_class (0x00604590)
-  // AND keeps the standalone copies at 0x006018A0 / 0x00601910, so the /Ob1
-  // inliner has to see `inline` while the dllexport keeps that standalone
-  // COMDAT from being dropped once this TU's only caller folds it. game.cpp's
-  // callers never see the definition, so they keep the real `call`s the image
-  // has there.
-  static MEASURED int __cdecl set_def_ok_text(LPSTR text);
-  static MEASURED int __cdecl set_def_cancel_text(LPSTR text);
+  // init_class expands both setters. Game callers use the standalone entries.
+  static int __cdecl set_def_ok_text(LPSTR text);
+  static int __cdecl set_def_cancel_text(LPSTR text);
   // 0x006050F0, homed from 006050f0.cpp. `static` for the same reason
   // fallout() is: the catalogued `QAAX` names a __cdecl
   // MEMBER, so its hidden `this` would sit at [esp+0x18] past the five
