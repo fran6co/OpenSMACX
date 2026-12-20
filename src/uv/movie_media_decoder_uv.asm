@@ -14,10 +14,13 @@
 
 EXTERNDEF ?movie_media_conversion_tables@@3UMediaConversionTableStorage@@A:BYTE
 EXTERNDEF ?movie_media_transform_workspace@@3UMediaTransformWorkspace@@A:BYTE
-EXTERNDEF ?movie_media_coefficient_tables@@3UMediaCoefficientTableStorage@@A:BYTE
 
 ; UVA_DATA is the uV module's own data section in the original image.
 UVA_DATA SEGMENT DWORD PUBLIC 'DATA'
+; The transform constants and Huffman tables span 009C9594..009C9AA8.
+PUBLIC ?movie_media_coefficient_tables@@3UMediaCoefficientTableStorage@@A
+?movie_media_coefficient_tables@@3UMediaCoefficientTableStorage@@A LABEL BYTE
+        INCLUDE movie_decoder_constants_asm.inc
 ; 0x009C9AA8: the low three accumulator bits select one of eight run arms.
 movie_uv_coefficient_run_dispatch \
         DD m5cf150_5cf1ce, m5cf150_5cf239, m5cf150_5cf1ac, m5cf150_5cf26a, m5cf150_5cf1db, m5cf150_5cf226, m5cf150_5cf1bc, m5cf150_5cf26a

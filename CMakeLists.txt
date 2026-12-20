@@ -599,6 +599,8 @@ target_include_directories(OpenSMACX PRIVATE "${OPENSMACX_TERRAIN_DIRECTORY}")
 # The Firaxis Caviar wrapper (Jackal) and the uV decoder read generated tables too.
 target_include_directories(jackal PRIVATE "${OPENSMACX_TERRAIN_DIRECTORY}")
 target_include_directories(uv PRIVATE "${OPENSMACX_TERRAIN_DIRECTORY}")
+set_property(SOURCE src/uv/movie_media_decoder_uv.asm TARGET_DIRECTORY uv
+    APPEND PROPERTY OBJECT_DEPENDS "${OPENSMACX_TERRAIN_DIRECTORY}/movie_decoder_constants_asm.inc")
 
 target_compile_definitions(OpenSMACX PRIVATE
     $<$<CONFIG:Debug>:BUILD_DEBUG>

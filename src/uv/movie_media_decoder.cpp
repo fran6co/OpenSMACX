@@ -41,14 +41,21 @@
 MediaDecoderStaticStorage movie_media_decoder_static_storage = {
 #include "movie_decoder_static.inc"
 };
+#pragma data_seg("UVA_DATA")
 // RECOVERY_OBJECT: v1 0x009C5000 ?movie_media_transform_workspace@@3UMediaTransformWorkspace@@A
-MediaTransformWorkspace movie_media_transform_workspace = {
-#include "movie_decoder_workspace.inc"
-};
+MediaTransformWorkspace movie_media_transform_workspace = {0};
+// The conversion tables start with the 64-entry block scale lookup at
+// 0x9C5820, followed by the 12-byte bit state and three adjacent
+// 128-DWORD color banks. The remap table follows those banks exactly.
+// RECOVERY_OBJECT: v2 0x009C5820 0x009C9594 ?movie_media_conversion_tables@@3UMediaConversionTableStorage@@A 0x005CC940
+MediaConversionTableStorage movie_media_conversion_tables = {0};
+
+#pragma data_seg()
+
+// The coefficient table immediately precedes the run dispatch table in the
+// DWORD-aligned assembly contribution. VC6 aligns a C++ definition to 8.
 // RECOVERY_OBJECT: v1 0x009C9594 ?movie_media_coefficient_tables@@3UMediaCoefficientTableStorage@@A
-MediaCoefficientTableStorage movie_media_coefficient_tables = {
-#include "movie_decoder_constants.inc"
-};
+extern MediaCoefficientTableStorage movie_media_coefficient_tables;
 // RECOVERY_OBJECT: v1 0x009B2D64 ?movie_media_decoder_process_storage@@3UMediaDecoderProcessStorage@@A
 MediaDecoderProcessStorage movie_media_decoder_process_storage;
 // RECOVERY_OBJECT: v1 0x009C314C ?movie_media_decoder_tables@@3UMediaDecoderTableStorage@@A

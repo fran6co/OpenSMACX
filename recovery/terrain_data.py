@@ -16,12 +16,12 @@ from match_recovery.source_replica import artifact_parent
 _MOVIE_DECODER_DATA = (
     ('movie_decoder_static.inc', 0x00695B58, 0x00696A3C, 'words',
      'accessed_window'),
-    ('movie_decoder_workspace.inc', 0x009C5000, 0x009C581C, 'words',
+    ('movie_decoder_workspace.inc', 0x009C5000, 0x009C581C, 'zero',
      'accessed_window'),
     # This selected initializer/access window begins at a source-owned v1
     # start-only binding. 325 DWORDs reach the highest proven access; that
     # does not establish the original object's allocation upper bound.
-    ('movie_decoder_constants.inc', 0x009C9594, 0x009C9AA8, 'words',
+    ('movie_decoder_constants_asm.inc', 0x009C9594, 0x009C9AA8, 'masm',
      'accessed_window'),
     ('movie_decoder_tables.inc', 0x009C314C, 0x009C464C, 'words',
      'accessed_window'),
@@ -321,10 +321,14 @@ def movie_decoder_initializers(root: Path, original: Path,
             raise ValueError(f'{filename} must contain whole DWORDs')
         words = [int.from_bytes(raw[i:i + 4], 'little')
                  for i in range(0, len(raw), 4)]
-        text = ('// Generated from pinned, source-owned data; do not edit.\n' +
-                '\n'.join(', '.join(f'0x{word:08x}u'
-                                      for word in words[i:i + 8]) + ','
-                          for i in range(0, len(words), 8)) + '\n')
+        if representation == 'masm':
+            text = ''.join('        DD ' + ', '.join(f'0{word:08X}h' for word in words[i:i + 8])
+                           + '\n' for i in range(0, len(words), 8))
+        else:
+            text = ('// Generated from pinned, source-owned data; do not edit.\n' +
+                    '\n'.join(', '.join(f'0x{word:08x}u'
+                                          for word in words[i:i + 8]) + ','
+                              for i in range(0, len(words), 8)) + '\n')
         artifact_parent(root, directory.relative_to(root).as_posix(),
                         excluded_roots=('src', 'recovery', 'cmake'))
         output = directory / filename

@@ -79,12 +79,6 @@ extern "C" int __fastcall sub_5ca310(MediaRuntime *runtime, int payload_bytes);
 // the CRT thread-entry contract, not a seed-only or placeholder dependency.
 extern "C" void __cdecl sub_5cdfa0(void *runtime);
 
-// The source-owned owner starts with the 64-entry block scale lookup at
-// 0x9C5820, then preserves the 12 intervening bytes before three adjacent
-// 128-DWORD color banks. The remap table follows those banks exactly.
-// RECOVERY_OBJECT: v2 0x009C5820 0x009C9594 ?movie_media_conversion_tables@@3UMediaConversionTableStorage@@A 0x005CC940
-MediaConversionTableStorage movie_media_conversion_tables;
-
 // Hand-written 16.16 fixed multiply with carry rounding (imul; shl/shr; adc),
 // inlined from an asm helper that returns EAX.
 #pragma warning(disable : 4035)
