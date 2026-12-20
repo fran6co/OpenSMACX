@@ -79,6 +79,7 @@ def test_wrapper_accepts_exact_override_for_all_three_reproducibility_phases(
 
     def run(command, **options):
         calls.append((command, options))
+        assert (options["cwd"] / "src/unit.cpp").resolve() == source or options["cwd"] == root / "build"
         if "/E" in command:
             cwd = options["cwd"]
             output_path = source if cwd == root / "build" else Path("src/unit.cpp")
@@ -90,7 +91,10 @@ def test_wrapper_accepts_exact_override_for_all_three_reproducibility_phases(
     assert wine.main(["vc6-cl", *args]) == 0
     assert sum("/E" in command for command, _ in calls) == 3
     assert len(calls) == 4
-    assert calls[-1][1] == {"cwd": root, "explicit_compiler": True}
+    view = calls[-1][1]["cwd"]
+    assert calls[-1][1] == {"cwd": view, "explicit_compiler": True}
+    assert sum(options["cwd"] == view for _, options in calls) == 3
+    assert not view.exists()
     captured = capsysbinary.readouterr()
     assert captured.out == captured.err == b""
 
@@ -294,7 +298,7 @@ def test_guard_failure_keeps_diagnostics_before_bounded_source_context(
         calls.append(command)
         assert '/E' in command and '/c' not in command
         assert options == {'cwd': options['cwd'], 'binary': True, 'explicit_compiler': True}
-        assert options['cwd'] in (root / 'build', root)
+        assert options['cwd'] == root / 'build' or (options['cwd'] / 'src').resolve() == root / 'src'
         return subprocess.CompletedProcess(command, code, output, errors)
 
     monkeypatch.setattr(wine, 'run_tool', run)

@@ -21,6 +21,7 @@ from a function's matching score.
 
 from __future__ import annotations
 
+from contextlib import ExitStack
 import os
 import json
 import re
@@ -523,6 +524,11 @@ def assemble(executable: Path, arguments: list) -> int:
 
 
 def main(argv: list) -> int:
+    with ExitStack() as stack:
+        return _main(argv, stack)
+
+
+def _main(argv: list, stack: ExitStack) -> int:
     tool = "cl"
     arguments = argv[1:]
     if arguments and arguments[0].startswith("--tool="):
@@ -619,7 +625,8 @@ def main(argv: list) -> int:
                                      preprocessing_diagnostics(result.stdout, result.stderr))
                 return result.stdout
             if reproducible is not None:
-                arguments = reproducible.verify(preprocess)
+                view = stack.enter_context(reproducible.vc6_directory())
+                arguments = reproducible.verify(preprocess, view=view)
                 if dep_file:
                     reproducible.write_depfile(dep_file, dep_target or "")
         except (OSError, ValueError) as error:
@@ -669,7 +676,7 @@ def main(argv: list) -> int:
         input_capture = capture_before(arguments, executable,
             [part for part in os.environ.get("VC6_LIB", str(VC6_ROOT / "LIB")).split(":") if part], Path.cwd())
     if reproducible is not None:
-        finished = run_tool(command, cwd=reproducible.root, explicit_compiler=True)
+        finished = run_tool(command, cwd=view[0], explicit_compiler=True)
     elif probe_only:
         finished = run_tool(command, binary=True, explicit_compiler=True)
     else:

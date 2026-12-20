@@ -23,6 +23,14 @@ def test_link_metadata_declares_escaped_locator_without_guessing_operand_paths()
 from match_recovery.command_paths import compare_commands, validate_command_paths
 
 
+def test_forced_compat_header_binds_to_source_include_directory():
+    args = ['/Isrc', '/FIvc6_compat.h', 'src/unit.cpp']
+    desc = describe_command(args, '/project', stage='compiler-effective')
+    command = validate_command_paths(args, Path('/project'), desc, stage='compiler-effective')
+    assert [item.path for item in command.operands if item.kind == 'input_file'] == [
+        Path('/project/src/vc6_compat.h')]
+
+
 def validate_syntax(arguments, cwd, stage):
     before = deepcopy(arguments)
     description = describe_command(arguments, cwd, stage=stage)

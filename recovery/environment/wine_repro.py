@@ -7,11 +7,13 @@ They run concurrently; an input modified after they start refuses.
 """
 
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 import hashlib
 import os
 from pathlib import Path
 import re
+import tempfile
 import time
 
 
@@ -86,7 +88,7 @@ def _preprocessed(data, cwd):
         match = _LINE.fullmatch(line)
         if match:
             name = re.sub(rb'\\([\\"])', rb'\1', match[1])
-            path = _path(os.fsdecode(name), cwd)
+            path = _path(os.fsdecode(name).replace("\\", "/"), cwd)
             if not path.is_file():
                 raise ValueError("unobserved preprocessor file: " + str(path))
             files.add(path)
@@ -199,7 +201,35 @@ class ReproducibleCompile:
             raise ValueError("reproducible compilation requires one source and an explicit object output")
         return cls(root, cwd, sources[0], original, stable)
 
-    def verify(self, preprocess, *, parse_preprocessed=_preprocessed,
+    @contextmanager
+    def vc6_directory(self):
+        """Keep VC6's absolute input path lengths independent of the checkout.
+
+        Even with identical relative argv, changing the length of the current
+        directory changes weak symbol and COMDAT ordering in e.g. apopup.cpp.
+        Give each invocation a private, fixed-width view of the same inputs.
+        Outputs stay absolute and depfiles use the ordinary preprocessing pass.
+        """
+        stable = []
+        for word in self.stable:
+            if word.startswith("/I") and Path(word[2:]).is_relative_to(self.root):
+                relative = Path(word[2:]).relative_to(self.root)
+                if relative.parts and ".." not in relative.parts:
+                    word = "/I" + relative.as_posix()
+            elif word == "/FI" + str(self.root / "src/vc6_compat.h"):
+                # CL searches the source directory then /I for forced headers.
+                # An absolute spelling would bypass #pragma once through the alias.
+                word = "/FIvc6_compat.h"
+            stable.append(word)
+        with tempfile.TemporaryDirectory(dir="/tmp", prefix="vc6-build") as directory:
+            view = Path(directory)
+            # Quoted includes can reach siblings outside the /I list.
+            for child in self.root.iterdir():
+                if child != view:
+                    (view / child.name).symlink_to(child)
+            yield view, stable
+
+    def verify(self, preprocess, *, parse_preprocessed=_preprocessed, view=None,
                stable_options=("/Brepro",)):
         """The callback receives argv/cwd and returns unmodified stdout bytes.
 
@@ -209,8 +239,9 @@ class ReproducibleCompile:
         modified (mtime) or replaced (ctime) since the start refuses. The
         content snapshot taken afterwards still guards the real compile.
         """
+        directory, stable = view or (self.root, self.stable)
         passes = [(_preprocess_arguments(self.original), self.cwd),
-                  *((_preprocess_arguments(self.stable) + list(extra), self.root)
+                  *((_preprocess_arguments(stable) + list(extra), directory)
                     for extra in ((), stable_options))]
         started = time.time_ns()
         with ThreadPoolExecutor(len(passes)) as pool:
@@ -224,11 +255,11 @@ class ReproducibleCompile:
             if max(status.st_mtime_ns, status.st_ctime_ns) >= started:
                 raise ValueError("compiler inputs changed during reproducibility verification: " + str(path))
         for data in outputs[1:]:
-            text, observed = parse_preprocessed(data, self.root)
+            text, observed = parse_preprocessed(data, directory)
             if text != ordinary or {path.resolve() for path in observed} != {path.resolve() for path in files}:
                 raise ValueError("reproducible compilation changes preprocessing or observed inputs")
         self.check_inputs()
-        return [*self.stable, *stable_options]
+        return [*stable, *stable_options]
 
     def check_inputs(self):
         if not self.inputs or _snapshot(Path(name) for name in self.inputs) != self.inputs:

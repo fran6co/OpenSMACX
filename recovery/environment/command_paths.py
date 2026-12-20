@@ -55,6 +55,13 @@ def describe_command(arguments, cwd, *, stage):
         elif re.match(r'^[A-Za-z]:', spelling) or spelling.startswith('\\'):
             refuse(index, 'unsupported compiler drive or path encoding')
             return
+        elif (stage == 'compiler-effective' and kind == 'input_file'
+              and spelling == 'vc6_compat.h' and '/Isrc' in arguments):
+            # VC6 searches /Isrc for this forced include. The observed
+            # preprocessing closure must also contain the resulting file.
+            codec, relative = len(codecs), spelling
+            codecs.append({'anchor': str(PurePosixPath(cwd) / 'src'),
+                           'prefix': '', 'separator': '/'})
         elif spelling.startswith('/'):
             codec, relative = 0, spelling[1:]
         else:
