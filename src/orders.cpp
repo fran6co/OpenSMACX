@@ -527,8 +527,7 @@ L_5949b3:
                     text = text_get();
                     if (Bases[base_id].queue_production_id[0] <= -70) {
                         StringTemp[0] = 0;
-                        int facility = Bases[base_id].queue_production_id[0];
-                        facility = ABS(facility);
+                        const int facility = ABS(Bases[base_id].queue_production_id[0]);
                         parse_say(1, Facility[facility].name, -1, -1);
                         parse_string(text, StringTemp);
                         popup.item(StringTemp, 2);
@@ -802,7 +801,7 @@ L_5949b3:
             if (!(bit_at(dest_x, dest_y) & BIT_FUNGUS)
                     || alt_at(dest_x, dest_y) < ALT_OCEAN_SHELF
                     || (bit_at(dest_x, dest_y) & BIT_MAGTUBE))
-                break;
+                goto check_combat;
             if ((get_offense_rating(veh_id) == 0
                     || Vehs[veh_id].order == ORDER_MOVE_TO)
                     && has_project(SP_XENOEMPATYH_DOME, faction))
@@ -813,7 +812,7 @@ L_5949b3:
                 break;
             base_find(dest_x, dest_y);
             if (BaseFindDist <= 1)
-                goto check_combat;
+                break;
             chance = range(BaseFindDist, 0, 32) + MapNativeLifeForms * 10;
             if (bit_at(dest_x, dest_y) & BIT_SUPPLY_REMOVE) {
                 chance /= 2;
@@ -847,25 +846,25 @@ L_5949b3:
                         chance /= 2;
                 }
             }
-            if ((int)rnd(100, "WORMSHIDING") >= chance)
-                break;
-            target_veh = veh_init(
-                dest_ocean ? BSC_ISLE_OF_THE_DEEP
-                           : (rand() % 5 == 0 && ExpansionEnabled
-                                  ? BSC_SPORE_LAUNCHER : BSC_MIND_WORMS),
-                0, dest_x, dest_y);
-            if (target_veh >= 0) {
-                Vehs[veh_id].order = ORDER_NONE;
-                spot_stack(target_veh, faction);
-                draw_tile(dest_x, dest_y, 2);
-                bit_set(dest_x, dest_y, 0x100000, 1);
-                if (faction == ConsoleGlobal.faction_id_) {
-                    g_FX.play(13);
-                    parse_says(0, get_adjective(owner), -1, -1);
-                    parse_veh_name(1, target_veh);
-                    NetMsgPrimary.pop(dest_ocean ? "ISLESPOTTED" : "WORMSSPOTTED", 5000, 0, NULL);
+            if ((int)rnd(100, "WORMSHIDING") < chance) {
+                target_veh = veh_init(
+                    dest_ocean ? BSC_ISLE_OF_THE_DEEP
+                               : (rand() % 5 == 0 && ExpansionEnabled
+                                      ? BSC_SPORE_LAUNCHER : BSC_MIND_WORMS),
+                    0, dest_x, dest_y);
+                if (target_veh >= 0) {
+                    Vehs[veh_id].order = ORDER_NONE;
+                    spot_stack(target_veh, faction);
+                    draw_tile(dest_x, dest_y, 2);
+                    bit_set(dest_x, dest_y, 0x100000, 1);
+                    if (faction == ConsoleGlobal.faction_id_) {
+                        g_FX.play(13);
+                        parse_says(0, get_adjective(owner), -1, -1);
+                        parse_veh_name(1, target_veh);
+                        NetMsgPrimary.pop(dest_ocean ? "ISLESPOTTED" : "WORMSSPOTTED", 5000, 0, NULL);
+                    }
+                    goto done;
                 }
-                goto done;
             }
         } while (false);
 check_combat:
