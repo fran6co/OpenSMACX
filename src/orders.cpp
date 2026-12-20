@@ -363,14 +363,6 @@ int __cdecl supply_options(int veh_id, int base_id) {
 }
 
 
-// Movement tutorial and terrain-delay counters persist between orders. Native
-// accesses at 0x596962 and 0x5979F2 identify these four-byte windows; the
-// complete original allocations and original names remain unproved.
-// RECOVERY_OBJECT: v2 0x00945AF4 0x00945AF8 ?OrderVehTutorialNoticeCounter@@3HA 0x00596962
-int OrderVehTutorialNoticeCounter = 0;
-// RECOVERY_OBJECT: v1 0x00945AF8 ?VehOrderDelayCounter@@3IA
-uint32_t VehOrderDelayCounter = 0;
-
 extern int __cdecl probe(int veh_id, int target_veh_id,
                          int target_base_id, int action);
 
@@ -400,6 +392,12 @@ int __cdecl order_veh(int veh_id, int direction, int mode) {
     int flag_74 = 0;
     int probed = 0;
     Popup popup;
+    // Mac order_veh initializes both counters once after constructing the popup.
+    // The PC increments them at 0x596962 and 0x5979F2 respectively.
+// RECOVERY_OBJECT: v2 0x00945AF4 0x00945AF8 _?tutorial_notice_count@?1??order_veh@@YAHHHH@Z@4HA 0x00596962
+    static int tutorial_notice_count = 0;
+// RECOVERY_OBJECT: v1 0x00945AF8 _?terrain_delay_count@?1??order_veh@@YAHHHH@Z@4IA
+    static uint32_t terrain_delay_count = 0;
     int dest_x;
     int dest_y;
     int src_x;
@@ -436,7 +434,7 @@ int __cdecl order_veh(int veh_id, int direction, int mode) {
 
 
     NetDaemonNet.action_mode_ = mode;
-    if (mode & 1)
+    if (NetDaemonNet.action_mode_ & 1)
         ConsoleGlobal.field_23BE4_ = 0;
     else
         ConsoleGlobal.vehicle_order_ui_state() = 0;
@@ -753,7 +751,7 @@ L_595083:
             if (faction == ConsoleGlobal.faction_id_ && !IsMultiplayerNet
                     && ((GameDataStateStorage.fields_.game_preferences_ & 0x20) != 0
                         || (PlayersData[faction].diff_level <= 1
-                            && (++OrderVehTutorialNoticeCounter & 3) == 1))) {
+                            && (++tutorial_notice_count & 3) == 1))) {
 
                 // abil_index is called before parse_say's constant pushes at every image
                 // site (0x596E22: push 0x20 / call, then push -1, push -1, one add esp,0x14):
@@ -1400,7 +1398,7 @@ L_597538:
                                 && VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_ALIEN_ARTIFACT
                                 && (NetDaemonNet.action_mode_ & 1)) {
                             if (tut_check(0x1000)) {
-                                ++VehOrderDelayCounter;
+                                ++terrain_delay_count;
                                 g_FX.play(9);
                                 TutorialWindow.tut_map("SLOWFUNGUS", dest_x, dest_y, -1,
                                                        NULL, 0, -1, -1);
@@ -1408,7 +1406,7 @@ L_597538:
                                 goto done;
                             }
                             if (!automated) {
-                                ++VehOrderDelayCounter;
+                                ++terrain_delay_count;
                             }
                         }
                         // 597a37
