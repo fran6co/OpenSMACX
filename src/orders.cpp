@@ -1267,16 +1267,13 @@ L_597345:
                         goto done;
                     }
                     if (has_treaty(faction, owner, 7)) {
-                        // `if (c) goto L; B; goto M; L:` defers B: the image's store sits at
-                        // 59762f, after the GOTOGOODY body (MATCHING_GUIDE, config_game).
-                        if (is_human(faction))
-                            goto L_597538;
-                        Vehs[veh_id].order = ORDER_NONE;
-                        goto done;
-L_597538:
-                        if ((faction == ConsoleGlobal.faction_id_
-                                && (NetDaemonNet.action_mode_ & 1)
-                                && break_treaty(faction, owner, 7)) != 0) {
+                        if (is_human(faction)) {
+                            if (faction == ConsoleGlobal.faction_id_
+                                    && (NetDaemonNet.action_mode_ & 1)
+                                    && break_treaty(faction, owner, 7))
+                                goto done;
+                        } else {
+                            Vehs[veh_id].order = ORDER_NONE;
                             goto done;
                         }
                     }
