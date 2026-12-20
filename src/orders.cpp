@@ -667,7 +667,9 @@ L_5949b3:
         } while (false);
 
         if (triad == TRIAD_LAND && dest_ocean) {
-            if (faction != owner && !has_treaty(faction, owner, DTREATY_PACT)) {
+            if (faction != owner) {
+                if (has_treaty(faction, owner, DTREATY_PACT))
+                    goto done;
                 if (base_id < 0) {
                     if (target_veh < 0)
                         goto done;
@@ -691,8 +693,6 @@ L_5949b3:
                     }
                 }
             } else {
-                if (faction != owner)
-                    goto done;
                 // 5952c6: own unit/base on an ocean tile: transport check.
                 if (stack_check(target_veh, 8, faction, -1, -1) <= 0
                     && (base_id < 0
@@ -720,9 +720,10 @@ L_5949b3:
                                               ? "FULLTRANSPORTS" : "FULLTRANSPORT", 5000, 0, NULL);
                     }
                     goto done;
+                } else {
+                    if (base_id < 0)
+                        boarding_transport = 1;
                 }
-                if (base_id < 0)
-                    boarding_transport = 1;
             }
         }
 
@@ -1189,7 +1190,7 @@ check_terrain:
                 {
                     int last_moving = -1;
                     int attached = 0;
-                    for (v = veh_top(veh_id); v >= 0; v = veh_down(v)) {
+                    for (v = veh_stack_top(veh_id); v >= 0; v = veh_down(v)) {
                         if (Vehs[v].order == ORDER_SENTRY_BOARD && Vehs[v].waypoint_x[0] == veh_id) {
                             attached++;
                             if (veh_moves(v)) {
