@@ -405,19 +405,15 @@ int __cdecl order_veh(int veh_id, int direction, int mode) {
     int region;
     int target_veh;
     int base_id;
-    int entry_owner;
     int owner;
     int src_ocean;
     int dest_ocean;
     int goody;
     int faction_bit;
     int group_count_at_entry;
-    int automated;
-    // The image reuses [ebp-0x30] for automation, move animation, the
-    // facility test and the two radius-scan counters.
-    // BUG(original): the jumps to L_598cb9 skip every animate assignment, so the
-    // clock_wait test reads the automation flag left in the shared home.
-    int animate;
+    // BUG(original): jumps to L_598cb9 skip the animation decision, so
+    // clock_wait uses the automation flag left in this local.
+    int movement_flag;
     int eligible;
     int territory;
     // BUG(original): 0x59659E and 0x597298 skip the visibility assignment.
@@ -452,18 +448,21 @@ int __cdecl order_veh(int veh_id, int direction, int mode) {
         target_veh = stack_fix(veh_at(dest_x, dest_y));
         base_id = base_at(dest_x, dest_y);
         if (base_id >= 0)
-            entry_owner = Bases[base_id].faction_id_current;
+            owner = Bases[base_id].faction_id_current;
         else if (target_veh >= 0)
-            entry_owner = Vehs[target_veh].faction_id;
+            owner = Vehs[target_veh].faction_id;
         else
-            entry_owner = -1;
+            owner = -1;
         src_ocean = is_ocean(src_x, src_y);
         dest_ocean = is_ocean(dest_x, dest_y);
         goody = goody_at(dest_x, dest_y);
         faction_bit = 1 << faction;
 
+        // A probe can change the defending stack before a passenger retries.
+        // Base capture still uses the original owner.
+        const int initial_owner = owner;
 L_5949b3:
-        automated = (Vehs[veh_id].state & VSTATE_AUTOMATED)
+        movement_flag = (Vehs[veh_id].state & VSTATE_AUTOMATED)
             || (Vehs[veh_id].state & VSTATE_EXPLORE);
         const int triad = Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad;
         if (!is_human(faction)
@@ -601,15 +600,14 @@ L_5949b3:
             Vehs[veh_id].state &= ~0x40U;
             goto L_598cb9;
         }
-        // A probe can change the owner before a passenger retries this move.
-        owner = entry_owner;
+
         Vehs[veh_id].state |= 4;
         do {
             if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_INFO_WARFARE
                 && owner >= 0 && faction != owner) {
                 if (NetDaemonNet.action_mode_ & 1) {
                     Vehs[veh_id].flags &= ~VFLAG_PROBE_PACT_OPERATIONS;
-                    if (has_treaty(faction, owner, 1) && !automated
+                    if (has_treaty(faction, owner, 1) && !movement_flag
                         && faction == ConsoleGlobal.faction_id_) {
                         if (base_id >= 0) {
                             parse_says(0, Bases[base_id].name_string, -1, -1);
@@ -663,14 +661,12 @@ L_5949b3:
                     }
                     if (GameDataStateStorage.fields_.vehicle_current_count_ != group_count_at_entry)
                         goto done;
-                    if (target_veh < 0)
-                        goto check_boarding;
-                    owner = Vehs[target_veh].faction_id;
+                    if (target_veh >= 0)
+                        owner = Vehs[target_veh].faction_id;
                 }
             }
         } while (false);
 
-check_boarding:
         if (triad == TRIAD_LAND && dest_ocean) {
             if (faction != owner && !has_treaty(faction, owner, DTREATY_PACT)) {
                 if (base_id < 0) {
@@ -739,7 +735,7 @@ check_boarding:
             && target_veh < 0
             && zoc_move(src_x, src_y, faction)
             && zoc_move(dest_x, dest_y, faction)) {
-            if (faction != ConsoleGlobal.faction_id_ || automated
+            if (faction != ConsoleGlobal.faction_id_ || movement_flag
                     || (NetDaemonNet.action_mode_ & 1) == 0)
                 goto done;
             g_FX.play(13);
@@ -1037,7 +1033,7 @@ L_59512c:
             if (veh_moves(veh_id) < Rules.move_rate_roads
                 && Vehs[veh_id].proto_id != BSC_SPORE_LAUNCHER
                 && Vehs[veh_id].proto_id != BSC_MIND_WORMS) {
-                if (faction == ConsoleGlobal.faction_id_ && !automated
+                if (faction == ConsoleGlobal.faction_id_ && !movement_flag
                     && (NetDaemonNet.action_mode_ & 1)) {
                     parse_veh_name(0, veh_id);
                     parse_num(0, veh_moves(veh_id));
@@ -1216,7 +1212,6 @@ L_596052:
                             goto done;
                         veh_id = chosen;
                         Vehs[chosen].order = ORDER_NONE;
-                        entry_owner = owner;
                         goto L_5949b3;
                     }
                 }
@@ -1347,7 +1342,7 @@ L_596052:
                                 Vehs[veh_id].order = ORDER_NONE;
                                 goto done;
                             }
-                            if (!automated) {
+                            if (!movement_flag) {
                                 ++terrain_delay_count;
                             }
                         }
@@ -1435,7 +1430,7 @@ L_596052:
                 }
                 // 597f26
                 if (spotted) {
-                    animate = (faction == ConsoleGlobal.faction_id_
+                    movement_flag = (faction == ConsoleGlobal.faction_id_
                                || ((GameDataStateStorage.fields_.game_preferences_ & 4)
                                    && !has_treaty(ConsoleGlobal.faction_id_, faction, 1))
                                || ((GameDataStateStorage.fields_.game_preferences_ & 0x8000)
@@ -1445,7 +1440,7 @@ L_596052:
                                    && !has_treaty(faction, Bases[base_id].faction_id_current, 1)));
                     shift_down = HIBYTE(GetAsyncKeyState(VK_SHIFT));
                     if (shift_down) {
-                        animate = 0;
+                        movement_flag = 0;
                     }
                     uint32_t mover_state;
                     if ((!cost
@@ -1461,7 +1456,7 @@ L_596052:
                                        || (mover_state & VSTATE_AUTOMATED)
                                        || Vehs[veh_id].order == ORDER_MOVE_TO)
                                     : triad == TRIAD_AIR))) {
-                        animate = 0;
+                        movement_flag = 0;
                         ConsoleGlobal.vehicle_order_ui_state() = 1;
                         if (faction == ConsoleGlobal.faction_id_) {
                             ConsoleGlobal.vehicle_order_ui_state() = 2;
@@ -1469,19 +1464,19 @@ L_596052:
                         }
                     }
                 } else {
-                    animate = 0;
+                    movement_flag = 0;
                 }
                 // 598072: after the if/else, as in the Mac twin (0x16AA98); the
                 // else arm then jumps straight to 5980a8 and sits after 598148.
                 if (spotted && !HIBYTE(GetAsyncKeyState(VK_CONTROL))
-                        && (animate
+                        && (movement_flag
                             || !(GameDataStateStorage.fields_.game_preferences_ & 0x80000))) {
                     ConsoleGlobal.focus(src_x, src_y, faction);
                 }
             }
             // 5980a8
             stack_veh(veh_id, 1);
-            if (animate) {
+            if (movement_flag) {
                 if (faction == ConsoleGlobal.faction_id_) {
                     g_FX.engine_pitch((map_loc(dest_x, dest_y)->climate & ~0x1F)
                                       > (map_loc(src_x, src_y)->climate & ~0x1F) ? 300 : 200);
@@ -1525,7 +1520,7 @@ L_596052:
                 }
             }
             // 598317
-            if (base_id >= 0 && faction != owner && !faction) {
+            if (base_id >= 0 && faction != initial_owner && !faction) {
                 int fac;
                 int retries;
                 // This path exits through done. eligible shares the automation flag's
@@ -1562,7 +1557,7 @@ L_596052:
                     set_fac(fac, base_id, 0);
                     parse_say(1, Facility[fac].name, -1, -1);
                 }
-                if (spotted && owner == ConsoleGlobal.faction_id_) {
+                if (spotted && initial_owner == ConsoleGlobal.faction_id_) {
                     parse_says(0, Bases[base_id].name_string, -1, -1);
                     NetMsgPrimary.pop(StringTemp, 5000, 0, 0);
                 }
@@ -1577,7 +1572,7 @@ L_596052:
                     veh_id = veh_top(veh_id);
                     while (veh_id >= 0) {
                         int next = Vehs[veh_id].next_veh_id_stack;
-                        if (seen < PlayersData[owner].planet_ecology) {
+                        if (seen < PlayersData[initial_owner].planet_ecology) {
                             seen++;
                         } else {
                             veh_kill(veh_id);
@@ -1594,7 +1589,7 @@ L_596052:
                     if (!Bases[base_id].population_size) {
                         base_kill(base_id);
                         draw_map(1);
-                        eliminate_player(owner, 0);
+                        eliminate_player(initial_owner, 0);
                         base_id = -1;
                     }
                 }
@@ -1614,8 +1609,8 @@ L_596052:
             // 5986ef
             stack_put(veh_id, dest_x, dest_y);
             if (base_id >= 0) {
-                if (faction != owner
-                        && !has_treaty(faction, owner, 1)) {
+                if (faction != initial_owner
+                        && !has_treaty(faction, initial_owner, 1)) {
                     if (ExpansionEnabled
                             && Vehs[veh_id].proto_id != 16
                             && Vehs[veh_id].proto_id != 17
@@ -1623,7 +1618,7 @@ L_596052:
                         Vehs[veh_id].dmg_incurred = 0;
                     }
                     GameDataStateStorage.fields_.vehicle_selection_follow_limit_ = veh_id;
-                    act_of_aggression(faction, owner);
+                    act_of_aggression(faction, initial_owner);
                     capture_base(base_id, faction, 0);
                     veh_id = GameDataStateStorage.fields_.vehicle_selection_follow_limit_;
                 }
@@ -1731,7 +1726,7 @@ L_598cb9:
                     && !ConsoleGlobal.vehicle_order_ui_state()
                     && !HIBYTE(GetAsyncKeyState(VK_SHIFT))
                     && !IsMultiplayerNet) {
-                clock_wait((animate && !ConsoleGlobal.vehicle_order_ui_state()) ? 100 : 5);
+                clock_wait((movement_flag && !ConsoleGlobal.vehicle_order_ui_state()) ? 100 : 5);
             }
 
             // 598db1: air units out of range / out of moves.
