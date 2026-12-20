@@ -961,7 +961,7 @@ void __cdecl agenda_on(int faction_id, int faction_id_with, int agenda);
 void __cdecl agenda_off(int faction_id, int faction_id_with, int agenda);
 // Header inline (Mac has_agenda__Fiii, out of line there): the image expands
 // it in place and keeps one out-of-line copy (marker in faction.cpp).
-MEASURED inline int __cdecl has_agenda(int faction_id, int faction_id_with, int agenda) {
+inline int __cdecl has_agenda(int faction_id, int faction_id_with, int agenda) {
     return PlayersData[faction_id].diplo_agenda[faction_id_with] & agenda;
 }
 // `int`, NOT `uint32_t`. The image's symbol is `?wants_to_attack@@YAHHHH@Z` -
@@ -1078,7 +1078,7 @@ int __cdecl spying(int subject);
 // 118 times, enemy_strategy 24, air_power 8). The image expands it in place
 // and keeps one out-of-line copy (marker in faction.cpp) that the
 // budget-exhausted callers (base_build, communicate, probe, battle_fight) call.
-MEASURED inline int __cdecl has_treaty(int faction_id, int faction_id_with, int treaty) {
+inline int __cdecl has_treaty(int faction_id, int faction_id_with, int treaty) {
     return PlayersData[faction_id].diplo_treaties[faction_id_with] & treaty;
 }
 // The Mac's friction_level__Fii body (28 bytes: the diplo_friction read);
@@ -1089,7 +1089,7 @@ inline int __cdecl friction_level(int faction_id, int faction_id_with) {
 // Header inline: the image expands get_adjective in place across many units
 // and only budget-exhausted giants (battle_fight, communicate, probe) call
 // the out-of-line copy at 0x0050B910, emitted at the end of battle's unit.
-MEASURED inline LPSTR __cdecl get_adjective(int faction_id) {   // 0050B910
+inline LPSTR __cdecl get_adjective(int faction_id) {   // 0050B910
     return Players[faction_id].adj_name_faction;
 }
 
@@ -1098,11 +1098,11 @@ MEASURED inline LPSTR __cdecl get_adjective(int faction_id) {   // 0050B910
 // Header inlines: the image expands get_name and get_title in place across
 // many units (parse_set then the leader field); budget-exhausted callers call
 // the out-of-line copies at 0x00559060 and 0x005590A0.
-MEASURED inline char *__cdecl get_name(int faction_id) {   // 00559060
+inline char *__cdecl get_name(int faction_id) {   // 00559060
     parse_set(Players[faction_id].is_leader_female, 0);
     return Players[faction_id].name_leader;
 }
-MEASURED inline char *__cdecl get_title(int faction_id) {   // 005590A0
+inline char *__cdecl get_title(int faction_id) {   // 005590A0
     parse_set(Players[faction_id].is_leader_female, 0);
     return Players[faction_id].title_leader;
 }
@@ -1110,19 +1110,19 @@ MEASURED inline char *__cdecl get_title(int faction_id) {   // 005590A0
 // out-of-line copies 0x005590E0-0x00559192 sit in the run that communicate's
 // object contributes (get_name, get_title, say_tech, bad_reg, has_agenda), and
 // the image calls them only from communicate.
-MEASURED inline char *__cdecl get_adjective_leader(int faction_id) {   // 005590E0
+inline char *__cdecl get_adjective_leader(int faction_id) {   // 005590E0
     return Players[faction_id].adj_leader;
 }
-MEASURED inline char *__cdecl get_adjective_insult_leader(int faction_id) {   // 00559100
+inline char *__cdecl get_adjective_insult_leader(int faction_id) {   // 00559100
     return Players[faction_id].adj_insult_leader;
 }
-MEASURED inline char *__cdecl get_adjective_faction(int faction_id) {   // 00559120
+inline char *__cdecl get_adjective_faction(int faction_id) {   // 00559120
     return Players[faction_id].adj_faction;
 }
-MEASURED inline char *__cdecl get_adjective_insult_faction(int faction_id) {   // 00559140
+inline char *__cdecl get_adjective_insult_faction(int faction_id) {   // 00559140
     return Players[faction_id].adj_insult_faction;
 }
-MEASURED inline char *__cdecl get_insult_leader(int faction_id) {   // 00559160
+inline char *__cdecl get_insult_leader(int faction_id) {   // 00559160
     parse_set(Players[faction_id].is_leader_female, 0);
     return Players[faction_id].insult_leader;
 }
@@ -1150,7 +1150,7 @@ inline BOOL __cdecl is_alien_faction(uint32_t faction_id) {
 // reach a `call` to social_upheaval in the image, while other original callers
 // do call its out-of-line body. The definition now lives at its mapped marker
 // in faction.cpp, where social_ai also compiles.
-MEASURED int __cdecl social_upheaval(int faction_id, SocialCategory *category_new);
+int __cdecl social_upheaval(int faction_id, SocialCategory *category_new);
 
 // Historical inline rationale: name_base (base.cpp) needs this folded in
 // place - the image never calls get_noun out of line there. The verified
@@ -1158,7 +1158,7 @@ MEASURED int __cdecl social_upheaval(int faction_id, SocialCategory *category_ne
 // Header inline: the image expands get_noun in place across many units; only
 // budget-exhausted giants (battle_fight, communicate, enemies_war,
 // enemies_treaty, probe) call the copy at 0x0050B930.
-MEASURED inline LPSTR __cdecl get_noun(int faction_id) {   // 0050B930
+inline LPSTR __cdecl get_noun(int faction_id) {   // 0050B930
     parse_set(Players[faction_id].noun_gender, Players[faction_id].is_noun_plural);
     return Players[faction_id].noun_faction;
 }

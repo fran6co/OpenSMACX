@@ -27,17 +27,10 @@
 //#define _CRT_SECURE_NO_WARNINGS 1 // eventually remove
 #define WIN32_LEAN_AND_MEAN       // Exclude rarely-used stuff from Windows headers
 
-// A body defined IN-CLASS is emitted standalone only where something calls it
-// out of line, and a claim measured in a .cpp needs that standalone copy to
-// exist. `dllexport` forces the emission, and changes no byte of the body -
-// twelve such bodies survived the removal of the blanket DLLEXPORT and still
-// measure BYTE_EXACT. Removing it from these cost nine claims: seven the
-// compiler stopped emitting at all, and two that then measured MISMATCH
-// because the only flag set still emitting them was `/Ob0`, which inlines
-// nothing - so `Spot::shutdown` called `clear` where the image inlines it.
-//
-// This is the whole reason anything here is exported. Nothing in the shipped
-// image is.
+// WORKAROUND(decl): VC6 discards some inline definitions even though the
+// original retained standalone copies. Force emission only where a natural
+// out-of-line definition or another caller has yet to be recovered.
+// The original executable has no exports.
 #define MEASURED __declspec(dllexport)
 
 #include "vc6_compat.h"

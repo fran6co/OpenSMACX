@@ -791,11 +791,11 @@ int __cdecl suggest_plan(int faction_id, int faction_id_2);
 
 void __cdecl set_base(int base_id);
 
-MEASURED inline int __cdecl base_project(int project_id) {
+inline int __cdecl base_project(int project_id) {
     return GameDataStateStorage.fields_.secret_project_.project_base[project_id];
 }
 
-MEASURED inline BOOL __cdecl has_project(int project_id, int faction_id) {
+inline BOOL __cdecl has_project(int project_id, int faction_id) {
     // WORKAROUND(inline): calling base_project() here makes base_minerals
     // (0x004E9CB0) exact but flips allocate_energy's (0x005267B0) PlayersData
     // load-order ties; the operator[] read keeps both TUs' claims.
@@ -821,7 +821,7 @@ MEASURED inline BOOL __cdecl has_project(int project_id, int faction_id) {
 // facility_avail lose calls). The `else` arm costs what `queued` did: tree-wide
 // it loses no fe-exact function (5,463), and only probe needs a re-tune (one
 // probe_frame_budget_probe fewer).
-MEASURED inline BOOL __cdecl has_fac(int facility_id, int base_id, int queue_count) {
+inline BOOL __cdecl has_fac(int facility_id, int base_id, int queue_count) {
     if (facility_id >= FacilityRepStart) {
         return false;
     }
@@ -850,7 +850,7 @@ MEASURED inline BOOL __cdecl has_fac(int facility_id, int base_id, int queue_cou
 // base_build; every other unit expands it. Its has_fac is then a nested
 // (pass-2) site: base_minerals and base_psych call 0x00421670 at their early
 // sites and expand it at the late ones (MATCHING_GUIDE 2.8).
-MEASURED inline int __cdecl has_fac_built(int facility_id) {
+inline int __cdecl has_fac_built(int facility_id) {
     return has_fac(facility_id, BaseIDCurrentSelected, 0);
 }
 

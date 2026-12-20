@@ -178,14 +178,9 @@ void __cdecl say_tech(LPSTR output, int tech_id, BOOL category_lvl);
 // from communicate (13) and probe (1), and its copy sits among the other
 // header inlines communicate's object contributes (get_name, get_title,
 // has_agenda at 0x00559060-0x00559210); other units expand it.
-MEASURED inline void __cdecl say_tech(int tech_id, BOOL category_lvl) {   // 005591A0
+inline void __cdecl say_tech(int tech_id, BOOL category_lvl) {   // 005591A0
     say_tech(StringTemp, tech_id, category_lvl);
 }
-// `has_tech` and `tech_recurse` are DEFINED below, both as `MEASURED inline`,
-// so neither carries a bare declaration here - an `extern` one alongside an
-// inline definition is C2375, "redefinition; different linkage". Two agents
-// moved one function each into this header from opposite sides of a merge,
-// which is how both declarations survived their own removals.
 int __cdecl tech_category(int tech_id);
 BOOL __cdecl tech_avail(int tech_id, int faction_id);
 void __cdecl tech_effects(int faction_id);

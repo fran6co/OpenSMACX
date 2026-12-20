@@ -2316,11 +2316,9 @@ Purpose: Resolve a stack's worth of chaff deaths after a battle.
 Return Value: n/a
 Status: MISMATCH.
 */
-// battle_fight (0x00506AF0) expands this body at 0x50AAE0 (no callers in the
-// image; orphanowner.py); MEASURED keeps the out-of-line copy the image has.
-// A plain inline now expands there by itself (2026-11-20: 2349 rows, named
-// call distance 1, against 2442 / 3 with the former __forceinline stand-in).
-MEASURED inline void __cdecl battle_kill_chaff(int veh_id, int *attacker_out,
+// battle_fight expands this at 0x50AAE0. The original also retains a
+// standalone definition with no direct callers.
+void __cdecl battle_kill_chaff(int veh_id, int *attacker_out,
                                int *defender_out, int *odds_out, int killer_id,
                                int credit_faction) {
     // The parameter itself walks the stack, from veh_top up, as in the Mac twin

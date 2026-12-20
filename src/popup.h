@@ -84,7 +84,7 @@ class Popup : public BasePop {
   // Provisional name for original 0x00559000; no added virtual slot.
   // Header inline in the original; communicate keeps a call to the
   // out-of-line copy at 0x00559000 (marker in apopup.cpp).
-  MEASURED int set_picture(Sprite *picture, int mode, char *text) {
+  int set_picture(Sprite *picture, int mode, char *text) {
     if (!picture_enabled()) {
       set_caller_picture(picture);
     } else {
@@ -100,15 +100,15 @@ class Popup : public BasePop {
   // MEASURED inline (0x0043EF70): custom_my_faction's inlined editor_who copy
   // calls this out of line while standalone editor_who calls the six-argument
   // start directly - only a budget-limited header inline gives both.
-  MEASURED void start(char *a1, const char *a2, int a3, char *a4, int a5) {
+  void start(char *a1, const char *a2, int a3, char *a4, int a5) {
     start(a1, a2, a3, a4, a5, nullptr);
   }
   // Header inlines in the original; probe and communicate keep calls to the
   // out-of-line copies at 0x005A5990 / 0x00559040 (markers in apopup.cpp).
-  MEASURED void start(const char *label) {
+  void start(const char *label) {
     start(PopupStartCaption, label, -1, nullptr, 0, nullptr);
   }
-  MEASURED void start(const char *label, int value) {
+  void start(const char *label, int value) {
     start(PopupStartCaption, label, -1, nullptr, value, nullptr);
   }
   int on_dialog_back_draw(::GraphicWin *window) override;
@@ -246,7 +246,7 @@ extern char *ScriptPopupFile;   // 0x00691B0C, game.h
 // Header inline: callers expand it to the five-argument form above; only
 // battle_fight and probe call the copy at 0x0050B970, which sits with
 // battle's unit-end header inlines.
-MEASURED inline int __cdecl popp(const char *label, const char *body,
+inline int __cdecl popp(const char *label, const char *body,
                                  int(__cdecl *callback)()) {   // 0050B970
     return popp(ScriptPopupFile, label, 0, body, callback);
 }
@@ -263,7 +263,7 @@ int __cdecl POP3(const char *section, const char *unused, int recipient,
                  int x, int y);
 // Header inline: apopup.cpp and battle_fight's early report expand it in place;
 // battle_fight's late COMBATWIN report calls the copy at 0x0050B8D0.
-MEASURED inline int __cdecl POP3(const char *section, int mode, int x, int y) {   // 0050B8D0
+inline int __cdecl POP3(const char *section, int mode, int x, int y) {   // 0050B8D0
     return POP3(section, static_cast<const char *>(0), mode, x, y);
 }
 

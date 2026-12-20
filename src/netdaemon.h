@@ -251,9 +251,8 @@ class NetDaemon : public AlphaNet {
   // Original sub_51dd00. The image expands this reset inline in the
   // constructor, init, multiplayer_init, quit_game, new_game, retire_game
   // and on_key_click, and keeps one out-of-line copy (0x0051DD00, inside
-  // console.cpp's range) for menu_proc's two calls. MEASURED emits the copy
-  // the daemon.cpp marker measures.
-  MEASURED void reset() {
+  // console.cpp's range) for menu_proc's two calls.
+  void reset() {
     primary_state_.leading_words_[0] = 0;
     primary_state_.leading_words_[1] = 0;
     primary_state_.leading_words_[2] = 0;

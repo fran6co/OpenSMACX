@@ -275,7 +275,7 @@ Status: Complete
 // 0x00539D40 0x00581260 0x005B4210 0x005B4600 0x005B9F20 0x005FCB20) has no
 // 0x005B4550 in it, so its two call sites are inlined in the image even though
 // this address is also a real out-of-line body.
-MEASURED int __cdecl social_upheaval(int faction_id, SocialCategory *category_new) {
+int __cdecl social_upheaval(int faction_id, SocialCategory *category_new) {
     int change_count = 0;
     for (int i = 0; i < MaxSocialCatNum; i++) {
         change_count += category_new->models_[i] !=

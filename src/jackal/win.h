@@ -1455,7 +1455,7 @@ void __cdecl do_video();
 void __cdecl check_net();
 void __cdecl do_net();
 
-MEASURED BOOL __cdecl do_draw();
-MEASURED BOOL __cdecl do_keyboard();
+BOOL __cdecl do_draw();
+BOOL __cdecl do_keyboard();
 
 void __cdecl do_all_non_input();

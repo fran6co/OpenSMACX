@@ -100,6 +100,18 @@ void Path::shutdown() {
     x_table_ = nullptr;
 }
 
+/*
+// ORIGINAL: 0x0059A320 ??1Path@@QAE@XZ 0x0059A320-0x0059A368 BYTE_EXACT
+// size      72 bytes
+// prototype void (__thiscall ??1Path@@QAE@XZ)(Path* this)
+// callers   0   call targets   1
+// kind      game
+// flags     sp_ready;purged_ok
+// calls     0x00644EF2
+*/
+Path::~Path() {
+    shutdown();
+}
 
 #include "path_inline.h"
 
@@ -1667,32 +1679,6 @@ BOOL Path::sensors(int faction_id, int *x_sensor, int *y_sensor) {
 
 // global
 
-
-// ---------------------------------------------------------------------------
-// DEFINED IN THE HEADER, CLAIMED HERE.
-//
-// These pieces are written in-class so the image's own inlining reproduces -
-// a constructor or destructor the compiler is expected to fold into its
-// caller. A marker cannot live beside them: `decomp.reader` globs `*.cpp`
-// and `*.c`, and a comparison compiles a TRANSLATION UNIT, so a marker in a
-// header could be neither read nor measured. VC6 emits each of them into
-// this unit's object as its own COMDAT anyway, which is what the comparison
-// pulls out, and the `body` fact says where to go to edit one.
-//
-// The ratchet still covers the header: this unit includes it, so breaking an
-// in-class body here fails the claim below. Measured, not assumed.
-// ---------------------------------------------------------------------------
-
-/*
-// ORIGINAL: 0x0059A320 ??1Path@@QAE@XZ 0x0059A320-0x0059A368 BYTE_EXACT
-// body      src/path.h
-// size      72 bytes
-// prototype void (__thiscall ??1Path@@QAE@XZ)(Path* this)
-// callers   0   call targets   1
-// kind      game
-// flags     sp_ready;purged_ok
-// calls     0x00644EF2
-*/
 
 // Compiler-generated source-owned lifecycle entry; no handwritten wrapper.
 /*

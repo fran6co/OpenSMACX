@@ -34,7 +34,7 @@ class Spot {
   }
   // External owners call the original shutdown entry directly. Keep its
   // definition in spot.cpp, where init and destruction can expand it.
-  MEASURED void shutdown();      // 005FA830
+  void shutdown();      // 005FA830
   void init(int count);
   // Report renderers rewind only the append cursor, retaining allocation.
   void reset_count() { add_count_ = 0; }

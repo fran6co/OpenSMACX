@@ -258,10 +258,6 @@ class BasePop : public GraphicWin {
   // would have `this` at [esp+4] and the string at [esp+8]; the image reads
   // its string from [esp+4], so there is no receiver to pass. Same case as
   // set_def_ok_text above, and the `// symbol` fact records the SAH.
-  // MEASURED for the same reason those two carry it: nothing in this TU
-  // calls set_def_file (its one caller is config_popups, 0x00588aa0), and
-  // without the dllexport VC6 drops the unreferenced COMDAT, which makes
-  // the body unmeasurable rather than merely unmatched.
   static int set_def_file(char *text);
   // The default sound callback and first text block, published by FX::init
   // (0x00445CD3..0x00445D00): the callback store, then a null test of the
@@ -329,7 +325,7 @@ class BasePop : public GraphicWin {
   // Header inline in the original (defined below the class): callers expand
   // it while the budget lasts; faction.cpp's communicate and probe.cpp's
   // probe keep calls to the out-of-line copy at 0x00558FE0.
-  MEASURED int item(char *text, int index);
+  int item(char *text, int index);
   int add_asterisk_item();
   int set_button_font(Font *font1, Font *font2, Font *font3);
   static int set_def_button_font(Font *font1, Font *font2, Font *font3);
@@ -405,8 +401,8 @@ class BasePop : public GraphicWin {
   // out-of-line exec() at 0x005A5900 and faction.cpp's communicate to
   // exec(callback) at 0x00558FC0 (markers in basepop.cpp; bodies below the
   // class).
-  MEASURED int exec();
-  MEASURED int exec(int (__cdecl *callback)());
+  int exec();
+  int exec(int (__cdecl *callback)());
   int set_string_font(Font *font1, Font *font2, Font *font3, Font *font4);
 
  private:

@@ -754,7 +754,7 @@ void __cdecl say_stats_3(LPSTR stat, int proto_id);
 // Header inline: say_stats_3(int) expands in place; only battle_fight's
 // late reports call the copy at 0x0050B9A0 (battle's unit-end inlines).
 extern char StringTemp[1032];   // 0x009B86A0, strings.h
-MEASURED inline void __cdecl say_stats_3(int proto_id) {   // 0050B9A0
+inline void __cdecl say_stats_3(int proto_id) {   // 0050B9A0
     say_stats_3(StringTemp, proto_id);
 }
 void __cdecl say_stats_2(LPSTR stat, int proto_id);
@@ -855,13 +855,13 @@ MEASURED inline void __cdecl battle_init() {
     }
 }
 
-MEASURED inline int __cdecl veh_moves(int veh_id) {
+inline int __cdecl veh_moves(int veh_id) {
     return range(speed(veh_id, false) - Vehs[veh_id].moves_expended, 0, 999);
 }
 
 int __cdecl abil_index(int ability_id);
 
-MEASURED inline int __cdecl veh_top(int veh_id) {
+inline int __cdecl veh_top(int veh_id) {
     int top_veh_id = veh_id;
     if (veh_id < 0) {
         return -1;
@@ -890,11 +890,11 @@ inline int __cdecl veh_stack_top(int veh_id) {
     return top_veh_id;
 }
 
-MEASURED inline void __cdecl veh_put(int veh_id, int x, int y) {
+inline void __cdecl veh_put(int veh_id, int x, int y) {
     veh_drop(veh_lift(veh_id), x, y);
 }
 
-MEASURED inline void __cdecl go_to(int veh_id, char type, int x, int y) {
+inline void __cdecl go_to(int veh_id, char type, int x, int y) {
     Vehs[veh_id].order = ORDER_MOVE_TO;
     Vehs[veh_id].move_to_ai_type = type;
     Vehs[veh_id].waypoint_x[0] = (int16_t)x;
@@ -927,7 +927,7 @@ inline int __cdecl reactor_power(int reactor) {
     return range(reactor, 1, 100) * 10;
 }
 
-MEASURED inline int __cdecl proto_power(int veh_id) {
+inline int __cdecl proto_power(int veh_id) {
     return VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_ALIEN_ARTIFACT ? 1
         : reactor_power(VehPrototypes[Vehs[veh_id].proto_id].reactor_id);
 }
@@ -938,7 +938,7 @@ MEASURED inline int __cdecl proto_power(int veh_id) {
 // copy comes from reactor_power) and battle_fight's former invented
 // veh_cur_hp, the same expression, is this function.
 // The `// ORIGINAL:` marker stays in veh.cpp.
-MEASURED inline int __cdecl veh_health(int veh_id) {
+inline int __cdecl veh_health(int veh_id) {
     return range(proto_power(veh_id) - Vehs[veh_id].dmg_incurred, 0, 9999);
 }
 
@@ -1023,7 +1023,7 @@ void __cdecl monolith(int vehicle_id);
 // (0x5720AD jl 0x5720C4) and draw_status keeps the test after its count
 // (0x4B820C), which the if/return body does not give.
 // The Mac names it veh_down__Fi (same body).
-MEASURED inline int __cdecl veh_down(int veh_id) {   // 0050B8F0
+inline int __cdecl veh_down(int veh_id) {   // 0050B8F0
   return veh_id >= 0 ? Vehs[veh_id].next_veh_id_stack : veh_id;
 }
 

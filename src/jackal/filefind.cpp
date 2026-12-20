@@ -319,15 +319,8 @@ Purpose: Trim the leading spaces in-line from the start of the string.
 Return Value: n/a
 Status: Complete
 */
-// `MEASURED inline`, not a bare definition: the image expands this body in
-// place at its same-TU caller (purge_spaces 0x006007B0 folds the leading scan
-// straight into its own frame, 19 of 39 agreeing with the `call` spelling),
-// so the /Ob1 auto-inliner has to see the keyword - AND it still keeps the
-// standalone copy at 0x00600760, which the bare `inline` dropped entirely once
-// both of this unit's callers folded it and left the COMDAT unreferenced.
-// dllexport forces the emission; nothing about the body changes. Declared
-// MEASURED inline in general.h to match, which VC6 requires (C2375 otherwise).
-MEASURED inline LPSTR __cdecl purge_leading(LPSTR input) {
+// VC6 also expands the leading scan in purge_spaces (0x006007B0).
+LPSTR __cdecl purge_leading(LPSTR input) {
     // IT DOES NOT COPY. The shipped body is eight instructions - advance past
     // the leading spaces and `ret` - with no `strcpy` and nothing written
     // back, so the skipped prefix survives in the caller's buffer and the
@@ -357,7 +350,7 @@ Status: Complete
 // init.cpp fold it in place instead of emitting a `call`; chas_name,
 // weap_name and arm_name each showed a real `call` to this address where the
 // image inlines the four-`strlen`-call body directly. See general.h.
-MEASURED void __cdecl purge_trailing(LPSTR input) {
+void __cdecl purge_trailing(LPSTR input) {
     // IT OVERWRITES EACH TRAILING SPACE, walking back, rather than placing a
     // single terminator: `mov byte ptr [eax], 0` at 0x006007A1 is inside the
     // loop. The empty string leaves early - `test eax, eax; je` at 0x0060078E

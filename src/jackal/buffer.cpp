@@ -2424,7 +2424,7 @@ Purpose: Drop the given number of device-context references, releasing the
 Status: Complete
 */
 
-MEASURED void Buffer::release_hdc(int count) {
+void Buffer::release_hdc(int count) {
     // THE SURFACE TEST COMES FIRST, and the subtraction is inside each arm.
     // The image reads `[esi + 0x58]` before either `sub`, and has two of
     // them - one per arm - where a single subtraction above the branch

@@ -35,7 +35,7 @@ Status: Complete
 // BODY IN general.h, as `MEASURED inline`: `stoi` at 0x00628950
 // makes no call to it - the image writes it out inside the jump
 // table's arms - while 0x006288D0 is a real body of its own.
-MEASURED int __cdecl btoi(LPCSTR str) {
+int __cdecl btoi(LPCSTR str) {
     int result = 0;
     while (*str == '0' || *str == '1') {
         result = *str++ - '0' + 2 * result;
@@ -60,7 +60,7 @@ Status: Complete
 // BODY IN general.h, as `MEASURED inline`: `stoi` at 0x00628950
 // makes no call to it - the image writes it out inside the jump
 // table's arms - while 0x00628910 is a real body of its own.
-MEASURED int __cdecl htoi(LPCSTR str) {
+int __cdecl htoi(LPCSTR str) {
     int result = 0;
     while (isxdigit(*str)) {
         result *= 16;
@@ -158,7 +158,7 @@ Status: Complete
 // reads it.
 
 
-MEASURED void __cdecl swap(uint8_t *var1, uint8_t *var2) {
+void __cdecl swap(uint8_t *var1, uint8_t *var2) {
     *var1 ^= *var2;
     *var2 ^= *var1;
     *var1 ^= *var2;

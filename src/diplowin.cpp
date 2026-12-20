@@ -2090,6 +2090,6 @@ Status: Complete
 // HISTORICAL: some call sites and calls it at others, and a .cpp definition is only ever
 // HISTORICAL: one of those. The marker stays here because that is where the catalogue
 // HISTORICAL: reads it.
-MEASURED int __cdecl energy_limit(int) {
+int __cdecl energy_limit(int) {
     return 10;
 }

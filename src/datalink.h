@@ -332,27 +332,27 @@ void __cdecl help_create_link(char *out, char *label, char *id);
 void __cdecl help_tech(int id);
 void __cdecl help_project(int project_id);
 
-MEASURED inline void __cdecl help_weapon(int id) {
+inline void __cdecl help_weapon(int id) {
     DatalinkMain.exec(0x6, id);
 }
 
-MEASURED inline void __cdecl help_armor(int id) {
+inline void __cdecl help_armor(int id) {
     DatalinkMain.exec(0x7, id);
 }
 
-MEASURED inline void __cdecl help_chassis(int id) {
+inline void __cdecl help_chassis(int id) {
     DatalinkMain.exec(0x4, id);
 }
 
-MEASURED inline void __cdecl help_facility(int id) {
+inline void __cdecl help_facility(int id) {
     DatalinkMain.exec(0xA, id);
 }
 
-MEASURED inline void __cdecl help_abil(int id) {
+inline void __cdecl help_abil(int id) {
     DatalinkMain.exec(0x8, id);
 }
 
-MEASURED inline void __cdecl help_social(int id) {
+inline void __cdecl help_social(int id) {
     DatalinkMain.exec(0xC, id);
 }
 
@@ -360,11 +360,11 @@ MEASURED inline void __cdecl help_faction(int id) {
     DatalinkMain.exec(0xF, id);
 }
 
-MEASURED inline void __cdecl help_veh(int id) {
+inline void __cdecl help_veh(int id) {
     DatalinkMain.exec(0x3, id);
 }
 
-MEASURED void __cdecl help_topic(unsigned int topic, int index);
+void __cdecl help_topic(unsigned int topic, int index);
 
 class Popup;
 // Original 0x0044C7F0: collect the ordinary help-text callback into a Popup.

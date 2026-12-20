@@ -357,6 +357,7 @@ void Popup::close() {
 Purpose: The five-argument start form, forwarding to the six-argument one with
          no parent graphic window.
 // ORIGINAL: 0x0043EF70 ?start@Popup@@QAEXPADPBDHPADH@Z 0x0043EF70-0x0043EF92 BYTE_EXACT
+// compile_context src/deswin.cpp
 // body src/popup.h
 // symbol    ?start@Popup@@QAEXPADPBDH0H@Z
 // size      34 bytes

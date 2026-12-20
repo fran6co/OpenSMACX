@@ -596,7 +596,7 @@ extern char AltBonusRainy[113];
 extern char AltBonusFlat[113];
 extern char AltBonusOcean[113];
 
-MEASURED inline BOOL __cdecl on_map(int x, int y) {
+inline BOOL __cdecl on_map(int x, int y) {
     return y >= 0 && y < (int)MapLatitudeBounds && x >= 0 && x < (int)MapLongitudeBounds;
 }
 
@@ -617,7 +617,7 @@ inline int __cdecl wrap_map_x(int x) {
 // at 0x0048BEE0 (marker in planwin.cpp, among PlanWin's COMDATs: opticenter's
 // budget refuses it), which enemy_move, base_build and battle_fight also call;
 // calculate_dimensions, Path::continents and value_of_base expand it.
-MEASURED inline int __cdecl xrange(int x) {
+inline int __cdecl xrange(int x) {
     if (!(MapIsFlat & 1)) {
         const int longitude_bounds = MapLongitudeBounds;
         if (x < 0) return x + longitude_bounds;
@@ -664,19 +664,19 @@ inline int __cdecl expand(int x) {
     return x * 5;
 }
 
-MEASURED inline BOOL __cdecl bad_reg(int region) {
+inline BOOL __cdecl bad_reg(int region) {
     return (region & RegionBounds) == RegionBounds || !(region & RegionBounds);
 }
 
-MEASURED inline int __cdecl alt_at(int x, int y) {
+inline int __cdecl alt_at(int x, int y) {
     return map_loc(x, y)->climate >> 5;
 }
 
-MEASURED inline int __cdecl alt_detail_at(int x, int y) {
+inline int __cdecl alt_detail_at(int x, int y) {
     return map_loc(x, y)->contour;
 }
 
-MEASURED inline int __cdecl region_at(int x, int y) {
+inline int __cdecl region_at(int x, int y) {
     return map_loc(x, y)->region;
 }
 
@@ -687,18 +687,14 @@ void __cdecl bit_put(int x, int y, int bit);
 void __cdecl bit_set(int x, int y, int bit, BOOL set);
 void __cdecl bit2_set(int x, int y, int bit2, BOOL set);
 
-// IN THE HEADER, and `MEASURED` so they are still emitted standalone. Both are
-// real bodies in the image AND are inlined into their callers: `osmx calls
-// 0x00592140` reports that goody_at makes NO calls at all, and it reads a
-// tile's bits and tests whether the tile is ocean. A .cpp definition can only
-// ever be one of those two things.
-MEASURED inline int __cdecl bit_at(int x, int y) {
+// Both helpers also expand in callers such as goody_at (0x00592140).
+inline int __cdecl bit_at(int x, int y) {
     return map_loc(x, y)->bit;
 }
 
 void __cdecl synch_bit(int x, int y, int faction_id);
 
-MEASURED inline int __cdecl veh_who(int x, int y) {
+inline int __cdecl veh_who(int x, int y) {
     Map *tile = map_loc(x, y);
     // Two returns of -1, as base_who and anything_at: Path::find's two
     // expansions (0x59AE58, 0x59B6EF) store -1 in two separate copies. The
@@ -716,7 +712,7 @@ MEASURED inline int __cdecl veh_who(int x, int y) {
     return owner >= 8 ? -1 : owner;
 }
 
-MEASURED inline int __cdecl x_dist(int x_point_a, int x_point_b) {
+inline int __cdecl x_dist(int x_point_a, int x_point_b) {
     int dist = abs(x_point_a - x_point_b);
     if (!(MapIsFlat & 1)) {
         return dist > (int)MapLongitude ? MapLongitudeBounds - dist : dist;
@@ -726,7 +722,7 @@ MEASURED inline int __cdecl x_dist(int x_point_a, int x_point_b) {
 
 // Emitted at 0x004F8090 and called from five functions, but inlined by the
 // four-argument overload and by vulnerable.
-MEASURED inline int __cdecl vector_dist(int x_distance, int y_distance) {
+inline int __cdecl vector_dist(int x_distance, int y_distance) {
     x_distance = abs(x_distance);
     y_distance = abs(y_distance);
     int largest = (x_distance > y_distance) ? x_distance : y_distance;
@@ -746,7 +742,7 @@ MEASURED inline int __cdecl vector_dist(int x_distance, int y_distance) {
 // before the abs call at each site (0x576FF1: y, ty, x; abs; push tx, x;
 // x_dist; vector_dist), the fingerprint of inline parameters, and so can
 // share one tail between two arms (0x576FEE jmp 0x576FFD).
-MEASURED inline int __cdecl vector_dist(int x_point_a, int y_point_a, int x_point_b, int y_point_b) {
+inline int __cdecl vector_dist(int x_point_a, int y_point_a, int x_point_b, int y_point_b) {
     return vector_dist(x_dist(x_point_a, x_point_b), abs(y_point_a - y_point_b));
 }
 
@@ -829,14 +825,14 @@ inline int cursor_dist(int x1, int y1, int x2, int y2) {
     return (abs(y1 - y2) + x_dist(x1, x2)) >> 1;
 }
 
-MEASURED inline BOOL __cdecl is_ocean(int x, int y) {
+inline BOOL __cdecl is_ocean(int x, int y) {
     return (map_loc(x, y)->climate & ~0x1F) < ALT_BIT_SHORE_LINE;
 }
 
 // Resource bonus queries use the canonical provider in map_grid.cpp.
 int __cdecl bonus_at(int x, int y, int unk_val);
 
-MEASURED inline int __cdecl base_who(int x, int y) {
+inline int __cdecl base_who(int x, int y) {
     Map *tile = map_loc(x, y);
     // Two early returns: Path::find's expansion (0x59B1C1, 0x59B1D5) stores
     // -1 to its result in two separate copies, after `jne` and `jl`.
@@ -855,7 +851,7 @@ MEASURED inline int __cdecl base_who(int x, int y) {
 // sits in the same run of copies in enemy_move's unit, the image calls it only
 // from enemy_move (13 sites), and every other caller expands the
 // MAP_REVEALED-or-visibility test.
-MEASURED inline BOOL __cdecl is_known(int x, int y, int faction_id) {   // 00579840
+inline BOOL __cdecl is_known(int x, int y, int faction_id) {   // 00579840
     return (PlayersData[faction_id].flags & PFLAG_MAP_REVEALED
         || map_loc(x, y)->visibility & (1 << faction_id));
 }
@@ -866,16 +862,16 @@ MEASURED inline BOOL __cdecl is_known(int x, int y, int faction_id) {   // 00579
 // calls it only from the budget-exhausted giants (probe 4, enemy_move 2), and
 // everything else (enemy_strategy, facility_avail, veh_avail, pact_withdraw,
 // time_warp, base_build) expands `is_coast(Bases[b].x, Bases[b].y, r)`.
-MEASURED inline BOOL __cdecl is_port(int base_id, BOOL is_base_radius) {   // 00579A00
+inline BOOL __cdecl is_port(int base_id, BOOL is_base_radius) {   // 00579A00
     return is_coast(Bases[base_id].x, Bases[base_id].y, is_base_radius);
 }
 
-// MEASURED inline, as base_who: world_alt_set and action_fungal inline it.
+// Inline, as base_who: world_alt_set and action_fungal inline it.
 // Two early returns, as base_who: enemy_move's two expansions whose result
 // is kept (0x56BB35, 0x56C194) store -1 to `owner` in two separate copies,
 // after `jne` and after `jl`; the nested-if body has one. Same copy
 // (0x005798E0) and the same /Ob2 decisions in every caller.
-MEASURED inline int __cdecl anything_at(int x, int y) {
+inline int __cdecl anything_at(int x, int y) {
     Map *tile = map_loc(x, y);
     if (!(tile->bit & (BIT_VEH_IN_TILE | BIT_BASE_IN_TILE))) {
         return -1;
@@ -892,7 +888,7 @@ MEASURED inline int __cdecl anything_at(int x, int y) {
 BOOL __cdecl near_landmark(int x, int y);
 
 // Historical header-placement evidence follows; standalone ownership is in map.cpp.
-// MEASURED inline: naval_base (0x0050E3C0) and convoy (0x0050E5C0) call_diff MORE
+// Inline: naval_base (0x0050E3C0) and convoy (0x0050E5C0) call_diff MORE
 // by exactly this - the image inlines port_to_port's whole 422-byte body at both,
 // despite it having its own real callers elsewhere (get_there, veh.cpp's
 // valid_patrol) that keep it a real call there. This tree's compiler is less
@@ -916,7 +912,7 @@ MEASURED inline void __cdecl lock_set(int x, int y, int faction_id) {
 // Map owns this lookup and its same-unit landmark removal consumer.
 int __cdecl find_landmark(int x, int y, int radius_range_offset);
 
-MEASURED void __cdecl map_shutdown();
+void __cdecl map_shutdown();
 
 void __cdecl alt_set(int x, int y, int altitude);
 void __cdecl delete_landmark(int x, int y);
@@ -927,7 +923,7 @@ void __cdecl delete_landmark(int x, int y);
 // and every other caller (give_hints, setup_player,
 // MapWin::gen_terrain_poly) expands the cached-site lookup; reset_territory
 // writes the lookup out on its walked tile pointer, as the image reads it.
-MEASURED inline int __cdecl site_at(int x, int y, int is_ocean_site) {   // 005797D0
+inline int __cdecl site_at(int x, int y, int is_ocean_site) {   // 005797D0
     Map *tile = map_loc(x, y);
     if (tile->bit & BIT_BASE_RADIUS) {
         return 0;

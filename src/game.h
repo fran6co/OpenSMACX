@@ -438,10 +438,10 @@ extern char PronounBuffer[256];
 extern GraphicWin *OpeningWindow;
 MEASURED int __cdecl init_opening(const char *filename);
 
-MEASURED BOOL __cdecl not_my_turn();
+BOOL __cdecl not_my_turn();
 
-MEASURED uint32_t __cdecl game_year(int turn);
-MEASURED int __cdecl energy_limit(int);
+uint32_t __cdecl game_year(int turn);
+int __cdecl energy_limit(int);
 
 // Original691B0C is the mutable shared script-file pointer cell, initially
 // pointing at SCRIPT text691B7C. Consumers read this cell through ScriptPopupFile.

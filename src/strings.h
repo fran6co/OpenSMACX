@@ -36,14 +36,14 @@ extern char StringTemp[1032];    // 0x009B86A0
 // clear() is a header inline: the image writes `mov byte [StringTemp], 0` in
 // place in most units, and only budget-exhausted giants (base_build,
 // battle_fight, communicate, probe) call the out-of-line copy at 0x00500120.
-MEASURED inline void __cdecl clear() {   // 00500120
+inline void __cdecl clear() {   // 00500120
     StringTemp[0] = 0;
 }
 // says() is the same kind of header inline as clear() (its out-of-line copy
 // 0x00500130 sits next to clear's): the image calls it out of line only from
 // the same budget-exhausted giants (base_build 1, battle_fight 4,
 // communicate 33, probe 21) and expands `strcat(StringTemp, text)` elsewhere.
-MEASURED inline void __cdecl says(const char *text) {   // 00500130
+inline void __cdecl says(const char *text) {   // 00500130
     strcat(StringTemp, text);
 }
 
@@ -70,7 +70,7 @@ void __cdecl say_project(char *output, int index, int detail);
 // The two claims are measured under DIFFERENT flag sets: `prefs_get` under
 // /O2, which folds this in, and this one under /O2 /Ob0, which does not.
 // The per-function flag search is exactly what makes that possible.
-MEASURED inline void __cdecl say_num(int value) {   // 0050B8A0
+inline void __cdecl say_num(int value) {   // 0050B8A0
   char text[0x50];
   _itoa(value, text, 10);
   strcat(StringTemp, text);
@@ -131,7 +131,7 @@ extern Strings StringTable;  // 0x009B90D8
 // space() is a header inline too: the image calls it out of line only from
 // probe (three sites), whose object contributes the copy right after probe
 // (0x005A58B0), and expands `strcat(StringTemp, " ")` elsewhere.
-MEASURED inline void __cdecl space() {   // 005A58B0
+inline void __cdecl space() {   // 005A58B0
     strcat(StringTemp, " ");
 }
 

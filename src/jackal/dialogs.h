@@ -110,13 +110,12 @@ class Dialogs : public ListBox,
   // tech_achieved, draw_terraform, control_turn, base_production, go_to,
   // config_game, crash_landing, order_veh, process_message, ... expand it
   // (close, ~EditGroup, ~SpriteBox, ~CheckBox, ~RadioButton, ~ListBox) while
-  // smaller callers run out of /Ob2 budget and call the copy. MEASURED emits
-  // the copy the dialogs.cpp marker measures.
+  // smaller callers run out of /Ob2 budget and call the copy.
   // WORKAROUND(decl): only TUs defining DIALOGS_DTOR_INLINE see the body;
   // making it visible everywhere flips ties in pattern-260 canaries
   // (ReportIF::on_iface_button_clicked) and expands it where the image calls.
   // Body below the class.
-  MEASURED virtual ~Dialogs();
+  virtual ~Dialogs();
   void close();  // hides ListBox::close; the image's body is one `ret`
   // Four recovered initialization overloads. Each initializes the same
   // shared virtual Dialog after closing the widget-specific state.

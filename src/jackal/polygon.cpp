@@ -152,7 +152,7 @@ int __cdecl advance_flat_polygon_edge(EdgeScanPoly *edge) {
 // symbol    ?scan_out_line_poly@@YAIHH@Z
 // Hand-written assembly: explicit push edi/pop edi pair, one-operand imul, mov ah/[edi],ah fill.
 // Returns unsigned int per the ORIGINAL symbol (Mac scan_out_line_poly__Fii); EAX is left as is.
-MEASURED inline unsigned int __cdecl scan_out_line_poly(int left, int right) {
+unsigned int __cdecl scan_out_line_poly(int left, int right) {
     __asm {
         push edi
         mov ebx, right
@@ -568,7 +568,7 @@ int __cdecl polygon_gouraud(Buffer *buffer, Vert *vertices, int *lights) {
 // symbol    ?scan_out_line_poly_dest@@YAIHH@Z
 // Hand-written assembly: explicit push edi/pop edi pair, one-operand imul, byte remap loop.
 // Returns unsigned int per the ORIGINAL symbol (Mac scan_out_line_poly_dest__Fii); EAX is left as is.
-MEASURED inline unsigned int __cdecl scan_out_line_poly_dest(int left, int right) {
+unsigned int __cdecl scan_out_line_poly_dest(int left, int right) {
     __asm {
         push edi
         mov ebx, right

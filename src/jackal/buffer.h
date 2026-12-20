@@ -354,7 +354,7 @@ void draw_dest_unk1(Buffer *, int, int, int, int, unsigned char *);
   // dib_bits_, locked_bits_, or DirectDraw lpSurface. The stripped image
   // does not establish the original declared return type; void* preserves
   // that observed storage identity without asserting an original prototype.
-  MEASURED void *get_data();
+  void *get_data();
 
   // 0x005E34A3, OUT OF LINE in buffer.cpp. The image CALLS this at 43 sites
   // rather than folding it, so an in-class definition - which VC6 inlines
@@ -372,7 +372,7 @@ void draw_dest_unk1(Buffer *, int, int, int, int, unsigned char *);
   // Canonical per-object acquisition lives beside its mapping in buffer.cpp.
   // Original callers use this direct boundary; Win has a distinct static cache.
   HDC get_hdc();
-  MEASURED void release_hdc(int count);
+  void release_hdc(int count);
   int set_clip(RECT *rect);
   // 0x005D8200. The catalogue's prototype names the last two `length` and
   // `width`, but they are added to the first two to make right and bottom,
@@ -442,8 +442,7 @@ void draw_dest_unk1(Buffer *, int, int, int, int, unsigned char *);
   int write_cent_l(LPSTR text, int x_coord, int y_coord, int width, int len);
   int write_cent_l(LPSTR text, RECT *rect, int len);
   // 0x0047A720. Header inline: callers expand the null test before strlen;
-  // MEASURED keeps the emitted copy. Body after the class.
-  MEASURED inline int write_cent_l(LPSTR text, RECT *rect);
+  inline int write_cent_l(LPSTR text, RECT *rect);
   void close();
   // Surface setup and image blits. Declared so the recovered window
   // initialization bodies (Win::init_class and the per-control init_class
@@ -644,7 +643,7 @@ void draw_dest_unk1(Buffer *, int, int, int, int, unsigned char *);
                int colour_count);
   // 0x005DFF00 - THE BLITTER. Its implementation is out-of-line at the
   // original mapping in buffer.cpp; retain the measured declaration here.
-  MEASURED int copy(Buffer *buffer, int xCoord, int yCoord, int wx, int wy,
+  int copy(Buffer *buffer, int xCoord, int yCoord, int wx, int wy,
                     int width, int height);
 
  // PROTECTED, NOT PRIVATE: GraphicWin derives from Buffer and the homed

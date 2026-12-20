@@ -54,7 +54,7 @@ class Text {
   //
   // `int`, NOT `size_t`. The image's own name for it is `??0Text@@QAE@H@Z`
   // and `H` is `int`; 0x005FD880 is BYTE_EXACT against a body taking one.
-  MEASURED Text(int size);  // 005FD880
+  Text(int size);  // 005FD880
   // IN-CLASS for the same reason as the constructor above: `??__FTxt` at
   // 0x005FD460 - the atexit thunk the compiler pairs with `??__ETxt` - runs
   // the destructor INLINE, doing the fclose and the frees itself with no

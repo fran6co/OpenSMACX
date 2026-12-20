@@ -93,15 +93,8 @@ extern int ScenEditorUndoPosition;
 extern int GenderDefault;       // 0x009BBFEC
 extern BOOL PluralityDefault;   // 0x009BBFF0
 
-// purge_trailing(LPSTR input) is defined at the end of this header - see the
-// LEVER note there.
-// Returns the advanced pointer, which the catalogued name spells `X`
-// (void) - see the body. Callers that ignore it are the image's own.
-// Declared MEASURED inline to match the definition in general.cpp: the image
-// folds this body into purge_spaces (0x006007B0) AND keeps the standalone
-// copy at 0x00600760, so the /Ob1 inliner has to see `inline` here while the
-// dllexport forces the standalone COMDAT to survive.
-MEASURED inline LPSTR __cdecl purge_leading(LPSTR input);
+// Advance past leading spaces without copying the remaining string.
+LPSTR __cdecl purge_leading(LPSTR input);
 void __cdecl purge_spaces(LPSTR input);
 void __cdecl kill_lf(LPSTR str);
 void __cdecl add_lf(LPSTR str);
@@ -165,7 +158,7 @@ int __cdecl parse_string(LPSTR input, LPSTR output);
 int __cdecl X_text_open(char *file_name, const char *section);
 void __cdecl parse_it(char *file_name, const char *section);
 
-MEASURED inline int __cdecl range(int input, int min, int max) {
+inline int __cdecl range(int input, int min, int max) {
     if (input < min || max < min) {
         return min;
     }
@@ -175,12 +168,12 @@ MEASURED inline int __cdecl range(int input, int min, int max) {
     return input;
 }
 
-MEASURED inline void __cdecl parse_set(int gender, BOOL plurality) {
+inline void __cdecl parse_set(int gender, BOOL plurality) {
     GenderDefault = gender;
     PluralityDefault = plurality;
 }
 
-MEASURED void __cdecl swap(uint8_t *var1, uint8_t *var2);
+void __cdecl swap(uint8_t *var1, uint8_t *var2);
 
 void __cdecl swap(int *var1, int *var2);
 
@@ -188,16 +181,10 @@ void __cdecl swap(int *var1, int *var2);
 // truncating division and ordered out-parameter writes in general.cpp.
 void __cdecl bitmask(int input, int *offset, int *mask);
 
-MEASURED int __cdecl btoi(LPCSTR str);
-MEASURED int __cdecl htoi(LPCSTR str);
+int __cdecl btoi(LPCSTR str);
+int __cdecl htoi(LPCSTR str);
 
-// LEVER: this had a `// ORIGINAL:` marker and was `__forceinline` but defined
-// in general.cpp, so it never satisfies `inline` for callers in OTHER
-// translation units (init.cpp) - VC6 still emits a real `call` there. Moved
-// here (MEASURED inline keeps its own claim measurable) so chas_name,
-// weap_name and arm_name fold it in place, matching the image's inlined
-// four-`strlen`-call body. See general.cpp for the ORIGINAL marker.
-MEASURED void __cdecl purge_trailing(LPSTR input);
+void __cdecl purge_trailing(LPSTR input);
 
 // ---------------------------------------------------------------------------
 // THE MOVIE CODEC FAMILY (0x005CE340..0x005D44FC), homed 2026-09-06.

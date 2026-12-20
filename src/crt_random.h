@@ -27,7 +27,7 @@ void __cdecl my_srand(int reseed);
 // (enemy_move 5, probe 9), and everywhere else it expands to `rand() % bounds`
 // (the constant-bound guard folds away). The label argument is unused; the
 // labels of expanded sites stay in the image's data as unreferenced literals.
-MEASURED inline unsigned int __cdecl rnd(int bounds, char *input) {   // 00579770
+inline unsigned int __cdecl rnd(int bounds, char *input) {   // 00579770
     if (bounds - 1 <= 0) {
         return 0;
     }
