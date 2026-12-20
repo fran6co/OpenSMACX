@@ -482,87 +482,88 @@ L_5949b3:
         // 594a5f: alien artifact entering a friendly base.
         if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_ALIEN_ARTIFACT
             && !(Vehs[veh_id].flags & 0x20)) {
-            if (NetDaemonNet.action_mode_ & 1) {
-                Vehs[veh_id].terraforming_turns = 0;
-                // 0x594AB7 reads the current base owner again after the order checks.
-                if (base_id >= 0 && Bases[base_id].faction_id_current == faction) {
-                    parse_says(0, Bases[base_id].name_string, -1, -1);
-                    popup.start("ARTIFACT");
-                    if (Buffer::get_pcx_dimensions("art_dis_sm.pcx", &width, &height) == 0
-                        && popup.owned_picture().init("art_dis_sm.pcx", width, height) == 0)
-                        popup.select_owned_picture();
-                    parse_num(0, Bases[base_id].minerals_accumulated);
-                    int cost;
-                    // Mac 0x166E74 reads the queued item once.
-                    int queue = Bases[base_id].queue_production_id[0];
-                    if (queue < 0) {
-                        // 0x594B64 negates the queued ID before cost_factor.
-                        const int facility_id = -queue;
-                        cost = cost_factor(faction, 1, -1) * Facility[facility_id].cost;
-                    } else
-                        cost = cost_factor(faction, 1, -1) * veh_cost(queue, base_id, NULL);
-                    parse_num(1, cost);
-                    if (X_text_open(ScriptPopupFile, "ARTIFACTMENU") == 0) {
+            if (!(NetDaemonNet.action_mode_ & 1))
+                goto after_artifact;
+            Vehs[veh_id].terraforming_turns = 0;
+            // 0x594AB7 reads the current base owner again after the order checks.
+            if (base_id >= 0 && Bases[base_id].faction_id_current == faction) {
+                parse_says(0, Bases[base_id].name_string, -1, -1);
+                popup.start("ARTIFACT");
+                if (Buffer::get_pcx_dimensions("art_dis_sm.pcx", &width, &height) == 0
+                    && popup.owned_picture().init("art_dis_sm.pcx", width, height) == 0)
+                    popup.select_owned_picture();
+                parse_num(0, Bases[base_id].minerals_accumulated);
+                int cost;
+                // Mac 0x166E74 reads the queued item once.
+                int queue = Bases[base_id].queue_production_id[0];
+                if (queue < 0) {
+                    // 0x594B64 negates the queued ID before cost_factor.
+                    const int facility_id = -queue;
+                    cost = cost_factor(faction, 1, -1) * Facility[facility_id].cost;
+                } else
+                    cost = cost_factor(faction, 1, -1) * veh_cost(queue, base_id, NULL);
+                parse_num(1, cost);
+                if (X_text_open(ScriptPopupFile, "ARTIFACTMENU"))
+                    goto after_artifact_menu;
+                {
+                    StringTemp[0] = 0;
+                    // The image calls text_get before pushing StringTemp (0x594BD0).
+                    LPSTR first = text_get();
+                    parse_string(first, StringTemp);
+                    popup.item(StringTemp, 0);
+                    int rows = 1;
+                    LPSTR text = text_get();
+                    if (has_fac(FAC_NETWORK_NODE, base_id, 0)
+                        && base_project(SP_UNIVERSAL_TRANSLATOR) != base_id
+                        && !(Bases[base_id].state & BSTATE_ARTIFACT_ALREADY_LINKED)) {
                         StringTemp[0] = 0;
-                        // The image calls text_get before pushing StringTemp (0x594BD0).
-                        LPSTR first = text_get();
-                        parse_string(first, StringTemp);
-                        popup.item(StringTemp, 0);
-                        int rows = 1;
-                        LPSTR text = text_get();
-                        if (has_fac(FAC_NETWORK_NODE, base_id, 0)
-                            && base_project(SP_UNIVERSAL_TRANSLATOR) != base_id
-                            && !(Bases[base_id].state & BSTATE_ARTIFACT_ALREADY_LINKED)) {
-                            StringTemp[0] = 0;
-                            parse_string(text, StringTemp);
-                            popup.item(StringTemp, 1);
-                            rows++;
-                            if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit))
-                                Vehs[veh_id].terraforming_turns = 1;
-                        }
-                        text = text_get();
-                        if (base_project(SP_UNIVERSAL_TRANSLATOR) == base_id) {
-                            StringTemp[0] = 0;
-                            parse_string(text, StringTemp);
-                            popup.item(StringTemp, 1);
-                            rows++;
-                            if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit))
-                                Vehs[veh_id].terraforming_turns = 1;
-                        }
-                        text = text_get();
-                        if (Bases[base_id].queue_production_id[0] <= -70) {
-                            StringTemp[0] = 0;
-                            int facility = Bases[base_id].queue_production_id[0];
-                            facility = ABS(facility);
-                            parse_say(1, Facility[facility].name, -1, -1);
-                            parse_string(text, StringTemp);
-                            popup.item(StringTemp, 2);
-                            rows++;
-                            if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit))
-                                Vehs[veh_id].terraforming_turns = 2;
-                        }
-                        text = text_get();
-                        if (Bases[base_id].queue_production_id[0] >= 0
-                            && Bases[base_id].queue_production_id[0] >= 64
-                            && !(VehPrototypes[Bases[base_id].queue_production_id[0]].flags & 4)) {
-                            StringTemp[0] = 0;
-                            parse_says(2, VehPrototypes[Bases[base_id].queue_production_id[0]].veh_name, -1, -1);
-                            parse_string(text, StringTemp);
-                            popup.item(StringTemp, 2);
-                            rows++;
-                        }
-                        if (rows <= 1 || faction != ConsoleGlobal.faction_id_
-                            || !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit))
-                            goto after_artifact_popup;
-                        {
-                            Vehs[veh_id].terraforming_turns = popup.exec();
-                            synch_veh(veh_id);
-                            NetDaemonNet.await_synch();
-                        }
-after_artifact_popup:;
+                        parse_string(text, StringTemp);
+                        popup.item(StringTemp, 1);
+                        rows++;
+                        if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit))
+                            Vehs[veh_id].terraforming_turns = 1;
+                    }
+                    text = text_get();
+                    if (base_project(SP_UNIVERSAL_TRANSLATOR) == base_id) {
+                        StringTemp[0] = 0;
+                        parse_string(text, StringTemp);
+                        popup.item(StringTemp, 1);
+                        rows++;
+                        if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit))
+                            Vehs[veh_id].terraforming_turns = 1;
+                    }
+                    text = text_get();
+                    if (Bases[base_id].queue_production_id[0] <= -70) {
+                        StringTemp[0] = 0;
+                        int facility = Bases[base_id].queue_production_id[0];
+                        facility = ABS(facility);
+                        parse_say(1, Facility[facility].name, -1, -1);
+                        parse_string(text, StringTemp);
+                        popup.item(StringTemp, 2);
+                        rows++;
+                        if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit))
+                            Vehs[veh_id].terraforming_turns = 2;
+                    }
+                    text = text_get();
+                    if (Bases[base_id].queue_production_id[0] >= 0
+                        && Bases[base_id].queue_production_id[0] >= 64
+                        && !(VehPrototypes[Bases[base_id].queue_production_id[0]].flags & 4)) {
+                        StringTemp[0] = 0;
+                        parse_says(2, VehPrototypes[Bases[base_id].queue_production_id[0]].veh_name, -1, -1);
+                        parse_string(text, StringTemp);
+                        popup.item(StringTemp, 2);
+                        rows++;
+                    }
+                    if (rows > 1 && faction == ConsoleGlobal.faction_id_
+                            && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)) {
+                        Vehs[veh_id].terraforming_turns = popup.exec();
+                        synch_veh(veh_id);
+                        NetDaemonNet.await_synch();
                     }
                 }
+after_artifact_menu:;
             }
+after_artifact:;
         }
 
         // 594e09
@@ -611,7 +612,7 @@ after_artifact_popup:;
         if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_INFO_WARFARE
             && owner >= 0 && faction != owner) {
             if (NetDaemonNet.action_mode_ & 1) {
-                Vehs[veh_id].flags &= ~4;
+                Vehs[veh_id].flags &= ~VFLAG_PROBE_PACT_OPERATIONS;
                 if (has_treaty(faction, owner, 1) && !automated
                     && faction == ConsoleGlobal.faction_id_) {
                     if (base_id >= 0) {
@@ -619,12 +620,12 @@ after_artifact_popup:;
                         parse_says(1, get_adjective(owner), -1, -1);
                         if (!X_pop("PROBEPACT", NULL))
                             goto L_595083;
-                        Vehs[veh_id].flags |= 4;
+                        Vehs[veh_id].flags |= VFLAG_PROBE_PACT_OPERATIONS;
                     } else if (stack_check(target_veh, 2, PLAN_INFO_WARFARE, owner, -1)) {
                         parse_says(0, get_adjective(owner), -1, -1);
                         if (!X_pop("PROBEPACTTEAM", NULL))
                             goto L_595083;
-                        Vehs[veh_id].flags |= 4;
+                        Vehs[veh_id].flags |= VFLAG_PROBE_PACT_OPERATIONS;
                     }
                 }
             }
@@ -668,7 +669,7 @@ after_artifact_popup:;
                     return 1;   // 5966f6
                 }
                 if (GameDataStateStorage.fields_.vehicle_current_count_ != group_count_at_entry)
-                    goto L_599b2a;
+                    goto done;
                 if (target_veh >= 0)
                     owner = Vehs[target_veh].faction_id;
             }
@@ -803,8 +804,6 @@ L_595083:
         }
 
         // 595422: native life may spawn on a fungus tile the unit enters.
-        // One condition chain in the Mac build; every failure falls to the
-        // target test below.
         if ((NetDaemonNet.action_mode_ & 2)
             && Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad != TRIAD_AIR
             && target_veh < 0
@@ -858,24 +857,25 @@ L_595083:
                                               : (rand() % 5 == 0 && ExpansionEnabled
                                                      ? BSC_SPORE_LAUNCHER : BSC_MIND_WORMS),
                                           0, dest_x, dest_y);
-                    if (target_veh >= 0) {
-                        Vehs[veh_id].order = ORDER_NONE;
-                        spot_stack(target_veh, faction);
-                        draw_tile(dest_x, dest_y, 2);
-                        bit_set(dest_x, dest_y, 0x100000, 1);
-                        if (faction == ConsoleGlobal.faction_id_) {
-                            g_FX.play(13);
-                            parse_says(0, get_adjective(owner), -1, -1);
-                            parse_veh_name(1, target_veh);
-                            NetMsgPrimary.pop(dest_ocean ? "ISLESPOTTED" : "WORMSSPOTTED", 5000, 0, NULL);
-                        }
-                        goto done;
+                    if (target_veh < 0)
+                        goto L_596052;
+                    Vehs[veh_id].order = ORDER_NONE;
+                    spot_stack(target_veh, faction);
+                    draw_tile(dest_x, dest_y, 2);
+                    bit_set(dest_x, dest_y, 0x100000, 1);
+                    if (faction == ConsoleGlobal.faction_id_) {
+                        g_FX.play(13);
+                        parse_says(0, get_adjective(owner), -1, -1);
+                        parse_veh_name(1, target_veh);
+                        NetMsgPrimary.pop(dest_ocean ? "ISLESPOTTED" : "WORMSSPOTTED", 5000, 0, NULL);
                     }
+                    goto done;
                 }
             }
         }
 L_59512c:
-        // Failed native spawns also reach this test (Mac 0x16836C to 0x168444).
+        // The Mac build retests a failed spawn here (0x168444). On PC the
+        // negative veh_init result skips straight to the terrain checks.
         // This guard and the nested action-mode and agitation checks put the
         // capture exits before the ordinary battle path (0x5971CE..0x59729D).
         if (target_veh >= 0) {
@@ -2025,7 +2025,6 @@ L_599154:
     }
 done:
     if (group_count_at_entry != GameDataStateStorage.fields_.vehicle_current_count_) {
-L_599b2a:
         return 0;
     }
     if (selector == 0) {
