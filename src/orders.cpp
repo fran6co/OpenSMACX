@@ -463,7 +463,7 @@ L_5949b3:
         flag = (Vehs[veh_id].state & VSTATE_AUTOMATED)
             || (Vehs[veh_id].state & VSTATE_EXPLORE);
         const int triad = Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad;
-        if (!is_human(faction)
+        if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)
             && Vehs[veh_id].order == ORDER_MOVE_TO) {
             territory = whose_territory(faction, Vehs[veh_id].waypoint_x[0],
                                         Vehs[veh_id].waypoint_y[0], NULL, 0);
@@ -791,19 +791,24 @@ L_5949b3:
         }
 
         // 595422: native life may spawn on a fungus tile the unit enters.
-        if ((NetDaemonNet.action_mode_ & 2)
-            && Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad != TRIAD_AIR
-            && target_veh < 0
-            && faction != 0
-            && (bit_at(dest_x, dest_y) & BIT_FUNGUS)
-            && alt_at(dest_x, dest_y) >= ALT_OCEAN_SHELF
-            && !(bit_at(dest_x, dest_y) & BIT_MAGTUBE)
-            && !((get_offense_rating(veh_id) == 0
-                  || Vehs[veh_id].order == ORDER_MOVE_TO)
-                 && has_project(SP_XENOEMPATYH_DOME, faction))
-            && src_ocean == dest_ocean
-            && !goody_at(dest_x, dest_y)
-            && !(GameDataStateStorage.fields_.game_rules_ & 0x200000)) {
+        do {
+            if (!(NetDaemonNet.action_mode_ & 2)
+                    || Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_AIR
+                    || target_veh >= 0
+                    || !faction)
+                break;
+            if (!(bit_at(dest_x, dest_y) & BIT_FUNGUS)
+                    || alt_at(dest_x, dest_y) < ALT_OCEAN_SHELF
+                    || (bit_at(dest_x, dest_y) & BIT_MAGTUBE))
+                break;
+            if ((get_offense_rating(veh_id) == 0
+                    || Vehs[veh_id].order == ORDER_MOVE_TO)
+                    && has_project(SP_XENOEMPATYH_DOME, faction))
+                break;
+            if (src_ocean != dest_ocean
+                    || goody_at(dest_x, dest_y)
+                    || (GameDataStateStorage.fields_.game_rules_ & 0x200000))
+                break;
             base_find(dest_x, dest_y);
             if (BaseFindDist <= 1)
                 goto check_combat;
@@ -841,7 +846,7 @@ L_5949b3:
                 }
             }
             if ((int)rnd(100, "WORMSHIDING") >= chance)
-                goto check_combat;
+                break;
             target_veh = veh_init(
                 dest_ocean ? BSC_ISLE_OF_THE_DEEP
                            : (rand() % 5 == 0 && ExpansionEnabled
@@ -860,7 +865,7 @@ L_5949b3:
                 }
                 goto done;
             }
-        }
+        } while (false);
 check_combat:
         // The Mac build retests a failed spawn here (0x168444). On PC the
         // negative veh_init result skips straight to the terrain checks.
