@@ -381,34 +381,10 @@ extern int __cdecl probe(int veh_id, int target_veh_id,
 // block order; the single Popup is the function's only automatic object.
 // The final teardown calls ~StringList, but the vehicle-count return
 // expands its destructor wrapper.
-// order_veh's register ties follow the unit symbol counter (MATCHING_GUIDE
-// 2.5). The OrderVehDeclFnPad declarations that tuned it (12, w1 r94, re-tuned
-// 2026-12-03) are gone (hx r77): the scan loops write the function's x/y (as
-// the goal point below already does) instead of fourteen block-scoped
-// shadows, and that count lands in the low band with no pad (fe 1623 against
-// 1621 with the 12 pads; rung, slot refs and masked register rows unchanged).
-// The band is still count-sensitive (about half of 0..63 extra declarations
-// give 1791-1797): re-check after header batches.
-// WORKAROUND(decl): 13 front-end symbol-counter pads for order_veh's register ties (pad sweep
-// 1-63: 13 is the best residue, fe 1145 -> 1134, same instructions, frame loads/stores and slots).
-void OrderVehPad0();
-void OrderVehPad1();
-void OrderVehPad2();
-void OrderVehPad3();
-void OrderVehPad4();
-void OrderVehPad5();
-void OrderVehPad6();
-void OrderVehPad7();
-void OrderVehPad8();
-void OrderVehPad9();
-void OrderVehPad10();
-void OrderVehPad11();
-void OrderVehPad12();
 // ORIGINAL: 0x005947C0 ?order_veh@@YAHHHH@Z 0x005947C0-0x0059A1AB;0x00660F47-0x00661200
 // symbol    ?order_veh@@YAHHHH@Z
 // kind      game
 int __cdecl order_veh(int veh_id, int direction, int mode) {
-    // Function-scope declaration (declsplit, search.py): 1450 -> 1446.
     int shift_down;
     int chance;
     // The image shares [ebp-0x2c] between the move cost, the retry count
@@ -418,32 +394,12 @@ int __cdecl order_veh(int veh_id, int direction, int mode) {
     int y;
     int v;
     int selector = 0;
-    int faction = 0;
+    int faction;
     int flag_68 = 0;
     int flag_6c = 0;
     int flag_74 = 0;
     int probed = 0;
     Popup popup;
-    // OPEN (w1 r69-r70, fe 1747): `faction` is homed in `mode`'s dead slot
-    // [ebp+0x10] in both. The image also splits it: it stores it at 0x594851 and
-    // reloads at 0x594DFE/0x594E06, with 88 references to the home against our 100.
-    // Not a whole-web case like control_turn. Same CFG: 405 calls each, and jumps
-    // differ only by the edge blocks. So there is no inline expansion or call
-    // difference, and no extra blocks to remove. The pieces differ from the
-    // entry on:
-    // - Image: const 0 in edi only for the entry stores (edi is dest_x by
-    //   0x59487F), and the first faction piece in ebx (`xor ebx,ebx; mov bl`,
-    //   0x594830) through has_treaty (0x594A48).
-    // - Ours: const 0 in ebx from entry, and the entry piece in ecx, stored at once.
-    // Five of the six ours-only jmps (layout rung, first at 0x594A5F) are edge
-    // blocks reloading a faction piece.
-    // r71: the entry zero has the same 11 uses in both builds (8 stores and the
-    // direction/delta compares up to 0x59487B). Ours serves it last, in pass 67
-    // (const 0#168, priority 9), after src_y (edi), src_x (esi) and direction
-    // (edx) are placed, so only ebx is left. The image puts src_y/src_x in
-    // ecx/edx and direction in esi. reginverse's earliest differing decision is
-    // later in serving order: v vs &Vehs[v] at L1707-1714 (margin 4, one more `v`
-    // use in the artillery loop).
     int dest_x;
     int dest_y;
     int src_x;
@@ -536,9 +492,7 @@ L_5949b3:
             {
                 Vehs[veh_id].terraforming_turns = 0;
                 // 0x594AB7 reads the current base owner again after the order checks.
-                if (base_id < 0 || Bases[base_id].faction_id_current != faction)
-                    goto after_artifact_base;
-                {
+                if (base_id >= 0 && Bases[base_id].faction_id_current == faction) {
                     parse_says(0, Bases[base_id].name_string, -1, -1);
                     popup.start("ARTIFACT");
                     if (Buffer::get_pcx_dimensions("art_dis_sm.pcx", &width, &height) == 0
@@ -555,9 +509,7 @@ L_5949b3:
                     } else
                         cost = cost_factor(faction, 1, -1) * veh_cost(queue, base_id, NULL);
                     parse_num(1, cost);
-                    if (X_text_open(ScriptPopupFile, "ARTIFACTMENU") != 0)
-                        goto after_artifact_text;
-                    {
+                    if (X_text_open(ScriptPopupFile, "ARTIFACTMENU") == 0) {
                         StringTemp[0] = 0;
                         // The image calls text_get before pushing StringTemp (0x594BD0).
                         LPSTR first = text_get();
@@ -572,7 +524,7 @@ L_5949b3:
                             parse_string(text, StringTemp);
                             popup.item(StringTemp, 1);
                             rows++;
-                            if (!(faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_))
+                            if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit))
                                 Vehs[veh_id].terraforming_turns = 1;
                         }
                         text = text_get();
@@ -581,7 +533,7 @@ L_5949b3:
                             parse_string(text, StringTemp);
                             popup.item(StringTemp, 1);
                             rows++;
-                            if (!(faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_))
+                            if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit))
                                 Vehs[veh_id].terraforming_turns = 1;
                         }
                         text = text_get();
@@ -593,7 +545,7 @@ L_5949b3:
                             parse_string(text, StringTemp);
                             popup.item(StringTemp, 2);
                             rows++;
-                            if (!(faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_))
+                            if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit))
                                 Vehs[veh_id].terraforming_turns = 2;
                         }
                         text = text_get();
@@ -607,7 +559,7 @@ L_5949b3:
                             rows++;
                         }
                         if (rows <= 1 || faction != ConsoleGlobal.faction_id_
-                            || !(faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_))
+                            || !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit))
                             goto after_artifact_popup;
                         {
                             Vehs[veh_id].terraforming_turns = popup.exec();
@@ -616,9 +568,7 @@ L_5949b3:
                         }
 after_artifact_popup:;
                     }
-after_artifact_text:;
                 }
-after_artifact_base:;
             }
 after_artifact_mode:;
         }
@@ -929,25 +879,13 @@ L_595083:
                         }
                         goto done;
                     }
-                    goto L_596052;
                 }
             }
         }
 L_59512c:
-        // w1 r78, macstruct LOOP-N (image 53 back edges, ours 46): no source loop is
-        // missing. Seven of the image's extra back edges are continue paths into this
-        // head: the image reads the loop index from its home ([ebp-0x20], 0x59512C), so
-        // each test jumps straight back. Ours keeps the index in edi and routes eight
-        // tests (0xCD9..0xF1F) through one reload stub (0xF78: faction into edx, the
-        // index into edi, jmp 0x962). The rest is layout: the image places the
-        // stealth = 0 block after stack_veh (0x59814A, jmp back to 0x5980A8), ours
-        // before it. Our 0x1961-0x1B65 back edge is the same kind of placement.
-        // An if around the target tests, closed just above L_596052, with the two ifs below
-        // (action_mode & 2 at L_595be6, the agitated test): the flow-graph pass then reaches
-        // L_596052 before the capture code, and the image's order 5971ce/597216/59724d/59729d
-        // ahead of 597345 follows (rposim successor flips at these three tests; no other set
-        // of up to three gives it). The tests still sit behind the air-superiority chain: 9.4
-        // moves them there (0x59512C).
+        // Failed native spawns also reach this test (Mac 0x16836C to 0x168444).
+        // This guard and the nested action-mode and agitation checks put the
+        // capture exits before the ordinary battle path (0x5971CE..0x59729D).
         if (target_veh >= 0) {
         if (!(Vehs[target_veh].flags & 0x400)) {
             if (owner == faction)
@@ -1854,8 +1792,7 @@ L_598cb9:
                             }
                             spot_all(veh_id, 1);
                             if (faction != ConsoleGlobal.faction_id_
-                                    && !(static_cast<uint8_t>(faction_bit)
-                                         & GameDataStateStorage.fields_.lock_masks_.human_mask_)
+                                    && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)
                                     && !(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
                                     && spotted
                                     && !ConsoleGlobal.vehicle_order_ui_state()
@@ -1878,8 +1815,7 @@ L_598cb9:
                                     if (has_abil(Vehs[stack_id].proto_id, ABL_CARRIER))
                                         stranded = 0;
                                 }
-                                if (static_cast<uint8_t>(faction_bit)
-                                        & GameDataStateStorage.fields_.lock_masks_.human_mask_) {
+                                if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit) {
                                     if (!stranded
                                             && Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range == 1
                                             && veh_moves(veh_id) && flag_74)
@@ -1899,8 +1835,7 @@ L_598cb9:
                                 } else {
                                     // 598f9e
                                     if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range) {
-                                        if (!(static_cast<uint8_t>(faction_bit)
-                                              & GameDataStateStorage.fields_.lock_masks_.human_mask_)
+                                        if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)
                                                 || (faction == ConsoleGlobal.faction_id_
                                                     && ((GameDataStateStorage.fields_.game_preferences_ & 0x10000)
                                                         || (Vehs[veh_id].state & 0x4200))
@@ -1925,8 +1860,7 @@ L_598cb9:
                                                 // 5993c2: half range, head home.
                                                 if (Vehs[veh_id].terraforming_turns + 1
                                                             >= Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range / 2
-                                                        && (!(static_cast<uint8_t>(faction_bit)
-                                                              & GameDataStateStorage.fields_.lock_masks_.human_mask_)
+                                                        && (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)
                                                             || (faction == ConsoleGlobal.faction_id_
                                                                 && ((GameDataStateStorage.fields_.game_preferences_ & 0x10000)
                                                                     || (Vehs[veh_id].state & 0x4200))
