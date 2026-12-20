@@ -2642,32 +2642,11 @@ int __cdecl resource_yield(int rsc_type, int faction_id, int base_id, int x,
     return 0;
 }
 
-// RECOVERY_ASSOCIATED: v1 switch_targets 0x004E7E50 0x004E7F64 0x004E7F74 0x004E7EF7
-/*
-Purpose: Sum one base's terrain yields into the selected Base's intake_2
-         slots: walk the base's centre plus its radius offsets, wrap the x
-         edge on a flat map, latch the 0x8000 out-of-bounds state bit when
-         the tile is non-fungal rock, and add each of the four yield
-         passes' result into BaseCurrent's nutrient/mineral/energy/unused
-         intake_2 word, returning the sum.
+// Both standalone functions and the seven expanded updates in base_yield
+// return the same sum. Only the change to the base intake reverses.
+enum FarmChange { RemoveFarm, AddFarm };
 
-// ORIGINAL: 0x004E7E50 sub_4e7e50 0x004E7E50-0x004E7F64 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence":["The body reads the existing BaseCurrent/Bases layout (x, y, faction, state and contiguous intake_2 words), Map records, map bounds, and declared crop_yield/mine_yield/energy_yield APIs.","The function's fourth pass deliberately clears TileYieldRestricted; the body and original pass order are carried unchanged.","The identity remains the unmangled global sub_4e7e50; no original class name is inferred from its Base dataflow."],"reason":"Place the complete existing base-radius yield routine beside its genuine Base/Map dependencies without renaming it, changing pass order, or normalizing the original state updates."}
-// symbol    ?farm_yield@@YAHH@Z
-// TRIED: various expression orderings for the x/y base+offset sums and the wrap-around guard placement all keep the divergence at the first instructions (register allocation for edx/ecx/a1 differs from the original's push-ebx/push-esi-before-movsx order).
-// size      276 bytes
-// prototype
-// callers   0   call targets   3
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     0x004E6E50 0x004E7310 0x004E7750
-Return Value: the four-pass yield sum
-Status: Coverage transcription - unclaimed body
-*/
-// base_yield expands this body inline while the image still emits it
-// standalone (callers 0): a same-unit inline that keeps its out-of-line copy
-// (MATCHING_GUIDE "MEASURED inline on the definition").
-MEASURED inline int __cdecl farm_yield(int radius_index) {
+static inline int adjust_farm_yield(int radius_index, FarmChange change) {
     Base *base = BaseCurrent;
     int x = wrap_map_x(base->x + RadiusOffsetX[radius_index]);
     int y = base->y + RadiusOffsetY[radius_index];
@@ -2680,10 +2659,35 @@ MEASURED inline int __cdecl farm_yield(int radius_index) {
     int sum = 0;
     for (int rsc = 0; rsc < 4; ++rsc) {
         int value = resource_yield(rsc, BaseCurrent->faction_id_current, BaseIDCurrentSelected, x, y);
-        BaseCurrent->intake_2[rsc] += value;
+        int &intake = BaseCurrent->intake_2[rsc];
+        if (change == AddFarm) {
+            intake += value;
+        } else {
+            intake -= value;
+        }
         sum += value;
     }
     return sum;
+}
+
+// RECOVERY_ASSOCIATED: v1 switch_targets 0x004E7E50 0x004E7F64 0x004E7F74 0x004E7EF7
+/*
+Purpose: Add one worked square to the current base intake.
+
+// ORIGINAL: 0x004E7E50 sub_4e7e50 0x004E7E50-0x004E7F64 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence":["The body reads the existing BaseCurrent/Bases layout (x, y, faction, state and contiguous intake_2 words), Map records, map bounds, and declared crop_yield/mine_yield/energy_yield APIs.","The function's fourth pass deliberately clears TileYieldRestricted; the body and original pass order are carried unchanged.","The identity remains the unmangled global sub_4e7e50; no original class name is inferred from its Base dataflow."],"reason":"Place the complete existing base-radius yield routine beside its genuine Base/Map dependencies without renaming it, changing pass order, or normalizing the original state updates."}
+// symbol    ?farm_yield@@YAHH@Z
+// TRIED: various expression orderings for the x/y base+offset sums and the wrap-around guard placement all keep the divergence at the first instructions (register allocation for edx/ecx/a1 differs from the original's push-ebx/push-esi-before-movsx order).
+// size      276 bytes
+// prototype
+// callers   0   call targets   3
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     0x004E6E50 0x004E7310 0x004E7750
+Return Value: the four-pass yield sum
+*/
+int __cdecl farm_yield(int radius_index) {
+    return adjust_farm_yield(radius_index, AddFarm);
 }
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x004E7F80 0x004E8094 0x004E80A4 0x004E8027
@@ -2702,29 +2706,10 @@ Purpose: The sibling pass of farm_yield: identical walk and tile gating,
 // kind      game
 // flags     frame;hidden;sp_ready;purged_ok
 // calls     0x004E6E50 0x004E7310 0x004E7750
-Return Value: the negated-form four-pass yield sum
-Status: Coverage transcription - unclaimed body
+Return Value: the four-pass yield sum
 */
-// base_yield expands this body inline while the image still emits it
-// standalone (callers 0): a same-unit inline that keeps its out-of-line copy
-// (MATCHING_GUIDE "MEASURED inline on the definition").
-MEASURED inline int __cdecl farm_unyield(int radius_index) {
-    Base *base = BaseCurrent;
-    int x = wrap_map_x(base->x + RadiusOffsetX[radius_index]);
-    int y = base->y + RadiusOffsetY[radius_index];
-    if (!on_map(x, y)) {
-        return 0;
-    }
-    if ((map_loc(x, y)->climate & ~0x1F) < 0x60) {
-        base->state |= 0x8000;
-    }
-    int sum = 0;
-    for (int rsc = 0; rsc < 4; ++rsc) {
-        int value = resource_yield(rsc, BaseCurrent->faction_id_current, BaseIDCurrentSelected, x, y);
-        BaseCurrent->intake_2[rsc] -= value;
-        sum += value;
-    }
-    return sum;
+int __cdecl farm_unyield(int radius_index) {
+    return adjust_farm_yield(radius_index, RemoveFarm);
 }
 
 // WORKAROUND(inline): dead /Ob2 budget probe, not recovered code; a constant
@@ -2807,7 +2792,7 @@ void __cdecl base_yield() {
                 // WORKAROUND(decl): `!= 0` on the whole test; see mineral_divisor below.
                 if ((!i_c || (BaseCurrent->resource_sqr_radius & (1 << i_c))) != 0) {
                     worked |= 1 << i_c;
-                    farm_yield(i_c);
+                    adjust_farm_yield(i_c, AddFarm);
                     if (!--BasePopulationUnassigned) {
                         break;
                     }
@@ -2837,7 +2822,7 @@ void __cdecl base_yield() {
         }
     }
     if (!(worked & 1)) {
-        farm_yield(0);
+        adjust_farm_yield(0, AddFarm);
         worked |= 1;
         BasePopulationUnassigned--;
     }
@@ -2999,7 +2984,7 @@ void __cdecl base_yield() {
                 BaseCurrent->specialist_auto_count++;
             } else if (i_c > 0) {
                 worked |= 1 << i_c;
-                farm_yield(i_c);
+                adjust_farm_yield(i_c, AddFarm);
                 BasePopulationUnassigned--;
             } else {
                 break;
@@ -3015,13 +3000,13 @@ void __cdecl base_yield() {
                 uint32_t worst_bit = 1 << worst_position;
                 uint32_t best_bit = 1 << i_c;
                 worked = (worked & ~worst_bit) | best_bit;
-                farm_unyield(worst_position);
-                farm_yield(i_c);
+                adjust_farm_yield(worst_position, RemoveFarm);
+                adjust_farm_yield(i_c, AddFarm);
                 if (BaseCurrent->intake_2[0]
                     < (BaseCurrent->population_size + 1) * Rules.nutrient_req_citizen) {
                     worked = (worked & ~best_bit) | worst_bit;
-                    farm_unyield(i_c);
-                    farm_yield(worst_position);
+                    adjust_farm_yield(i_c, RemoveFarm);
+                    adjust_farm_yield(worst_position, AddFarm);
                 }
             }
             break;
@@ -8618,7 +8603,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65430 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65429 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         _itoa(collisions + 1, digits, 10);
