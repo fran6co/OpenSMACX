@@ -10,17 +10,17 @@
  * (at your option) any later version.
  */
 // ORIGINAL: 0x00616AA0 sub_616aa0 0x00616AA0-0x00616AB6 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned complete decode establishes this exclusive span and paired startup/atexit cleanup. Original receivers 9B9108 and 9B96B0 share guard byte9B9104 with independent masks1 and2; cleanup sets its bit before direct complete Buffer destruction.", "Private lifetime storage contains one Buffer at offset zero. The lifetime wrapper is a chosen implementation, not a recovered original class name or evidence for a larger combined allocation. A then B startup implies B then A atexit cleanup; explicit Caviar close retains A then B ordering.", "Physical COFF startup and registered-cleanup references identify the corresponding source-owned Buffer storage. The adjacent symbol fact identifies this operation; the stored object has Buffer type, while CaviarSceneBufferLifetime is a chosen lifetime wrapper, not an original class-name claim. Explicit Buffer-qualified destruction avoids virtual deleting dispatch. Startup byte restoration and full linked/runtime fidelity remain obligations; this binding banks no claim."], "reason": "Bind the original Caviar scene Buffer init to its source-owned guarded C++ lifetime."}
-// symbol    _$E16
-// ORIGINAL: 0x00616AC0 sub_616ac0 0x00616AC0-0x00616ADF FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned complete decode establishes this exclusive span and paired startup/atexit cleanup. Original receivers 9B9108 and 9B96B0 share guard byte9B9104 with independent masks1 and2; cleanup sets its bit before direct complete Buffer destruction.", "Private lifetime storage contains one Buffer at offset zero. The lifetime wrapper is a chosen implementation, not a recovered original class name or evidence for a larger combined allocation. A then B startup implies B then A atexit cleanup; explicit Caviar close retains A then B ordering.", "Physical COFF startup and registered-cleanup references identify the corresponding source-owned Buffer storage. The adjacent symbol fact identifies this operation; the stored object has Buffer type, while CaviarSceneBufferLifetime is a chosen lifetime wrapper, not an original class-name claim. Explicit Buffer-qualified destruction avoids virtual deleting dispatch. Startup byte restoration and full linked/runtime fidelity remain obligations; this binding banks no claim."], "reason": "Bind the original Caviar scene Buffer fini to its source-owned guarded C++ lifetime."}
-// symbol    _$E14
-// ORIGINAL: 0x00616AE0 sub_616ae0 0x00616AE0-0x00616AF6 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned complete decode establishes this exclusive span and paired startup/atexit cleanup. Original receivers 9B9108 and 9B96B0 share guard byte9B9104 with independent masks1 and2; cleanup sets its bit before direct complete Buffer destruction.", "Private lifetime storage contains one Buffer at offset zero. The lifetime wrapper is a chosen implementation, not a recovered original class name or evidence for a larger combined allocation. A then B startup implies B then A atexit cleanup; explicit Caviar close retains A then B ordering.", "Physical COFF startup and registered-cleanup references identify the corresponding source-owned Buffer storage. The adjacent symbol fact identifies this operation; the stored object has Buffer type, while CaviarSceneBufferLifetime is a chosen lifetime wrapper, not an original class-name claim. Explicit Buffer-qualified destruction avoids virtual deleting dispatch. Startup byte restoration and full linked/runtime fidelity remain obligations; this binding banks no claim."], "reason": "Bind the original Caviar scene Buffer init to its source-owned guarded C++ lifetime."}
-// symbol    _$E21
-// ORIGINAL: 0x00616B00 sub_616b00 0x00616B00-0x00616B1F FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned complete decode establishes this exclusive span and paired startup/atexit cleanup. Original receivers 9B9108 and 9B96B0 share guard byte9B9104 with independent masks1 and2; cleanup sets its bit before direct complete Buffer destruction.", "Private lifetime storage contains one Buffer at offset zero. The lifetime wrapper is a chosen implementation, not a recovered original class name or evidence for a larger combined allocation. A then B startup implies B then A atexit cleanup; explicit Caviar close retains A then B ordering.", "Physical COFF startup and registered-cleanup references identify the corresponding source-owned Buffer storage. The adjacent symbol fact identifies this operation; the stored object has Buffer type, while CaviarSceneBufferLifetime is a chosen lifetime wrapper, not an original class-name claim. Explicit Buffer-qualified destruction avoids virtual deleting dispatch. Startup byte restoration and full linked/runtime fidelity remain obligations; this binding banks no claim."], "reason": "Bind the original Caviar scene Buffer fini to its source-owned guarded C++ lifetime."}
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned complete decode establishes this exclusive span and paired startup/atexit cleanup. Original receivers 9B9108 and 9B96B0 share guard byte9B9104 with independent masks1 and2; cleanup sets its bit before direct complete Buffer destruction.", "The two Caviar static Buffer members generate direct Buffer constructor calls and share the VC6 cleanup byte. Startup registers colour before shadow, so atexit destroys shadow first."], "reason": "Bind the original Caviar scene Buffer init to its source-owned guarded C++ lifetime."}
 // symbol    _$E19
+// ORIGINAL: 0x00616AC0 sub_616ac0 0x00616AC0-0x00616ADF FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned complete decode establishes this exclusive span and paired startup/atexit cleanup. Original receivers 9B9108 and 9B96B0 share guard byte9B9104 with independent masks1 and2; cleanup sets its bit before direct complete Buffer destruction.", "The two Caviar static Buffer members generate direct Buffer constructor calls and share the VC6 cleanup byte. Startup registers colour before shadow, so atexit destroys shadow first."], "reason": "Bind the original Caviar scene Buffer fini to its source-owned guarded C++ lifetime."}
+// symbol    _$E16
+// ORIGINAL: 0x00616AE0 sub_616ae0 0x00616AE0-0x00616AF6 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned complete decode establishes this exclusive span and paired startup/atexit cleanup. Original receivers 9B9108 and 9B96B0 share guard byte9B9104 with independent masks1 and2; cleanup sets its bit before direct complete Buffer destruction.", "The two Caviar static Buffer members generate direct Buffer constructor calls and share the VC6 cleanup byte. Startup registers colour before shadow, so atexit destroys shadow first."], "reason": "Bind the original Caviar scene Buffer init to its source-owned guarded C++ lifetime."}
+// symbol    _$E24
+// ORIGINAL: 0x00616B00 sub_616b00 0x00616B00-0x00616B1F FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned complete decode establishes this exclusive span and paired startup/atexit cleanup. Original receivers 9B9108 and 9B96B0 share guard byte9B9104 with independent masks1 and2; cleanup sets its bit before direct complete Buffer destruction.", "The two Caviar static Buffer members generate direct Buffer constructor calls and share the VC6 cleanup byte. Startup registers colour before shadow, so atexit destroys shadow first."], "reason": "Bind the original Caviar scene Buffer fini to its source-owned guarded C++ lifetime."}
+// symbol    _$E22
 // WORKAROUND(inline): see Caviar::init_class. Dead statements appended to
 // ~BasePop's in-class body for this unit only (they fold to no code); they
 // raise the destructor's /Ob2 cost so init_class expands it at four return
@@ -46,7 +46,6 @@
 #include "table_storage.h"  // PointerTripletTable, released at 0x00616B40
 
 #include <io.h>        // _read/_write/_lseek/_tell - the vx_* IO shims
-#include <new>
 #include <stdlib.h>
 #include <stddef.h>
 
@@ -664,15 +663,9 @@ float Caviar::get_scaling() {
 CaviarSceneProjectionScratchCandidate CaviarSceneProjectionScratch = {0};
 
 // ---------------------------------------------------------------------------
-// The voxel renderer's workspace, set up once by init_class below. These are
-// REAL OBJECTS now - they used to be `T *const` bindings naming terranx.exe
-// data addresses, which every use read or wrote through, unmapped in a
-// standalone build. The image's addresses travel in the comments; the image's
-// own layout lines up behind them exactly: BufferA (sizeof 0x588) ends at
-// CaviarViewportState, BufferB ends at the colour-table block, and the block's
-// 0x1800 read extent ends at CaviarScene. They stay file-local because nothing
-// else in the tree reaches them.
-// ---------------------------------------------------------------------------
+// Shared voxel renderer workspace initialized by Caviar::init_class.
+// The original colour surface ends at the viewport rectangle and the
+// shadow surface ends at the colour tables.
 
 namespace {
 
@@ -683,57 +676,25 @@ namespace {
 // RECOVERY_OBJECT: v1 0x009B9100 ?CaviarSceneMemory@?%src/caviar.cpp@@3PAGA
 uint16_t *CaviarSceneMemory;
 
-// 0x009B9108 and 0x009B96B0. The two 256x256 scene surfaces this function
-// creates (init) and clears (fill 9 / fill 0). Their `dib_bits_` (+0x54) and
-// `stride_` (+0x4A8) are what the descriptor block below reads - the old
-// CaviarSceneBufferABits/CaviarSceneBufferBBits/CaviarRecordBitsSource/
-// CaviarRecordOwnerSource bindings were those very fields under fixed
-// addresses (0x9B915C, 0x9B9704, 0x9B95B0 = BufferA+0x4A8, 0x9B9B58 =
-// BufferB+0x4A8).
-// The registered exits 616AC0/616B00 test and set separate bits of this
-// shared byte before directly destroying the Buffers. Ordinary implicit
-// destruction would bypass that observed guard; a Buffer member would also
-// be destroyed unconditionally after an early-returning owner destructor.
-// RECOVERY_OBJECT: v1 0x009B9104 ?CaviarSceneBuffersCleanupGuard@?%src/caviar.cpp@@3EA
-uint8_t CaviarSceneBuffersCleanupGuard;
+} // namespace
 
-// Private lifetime implementation, not a recovered original class name.
-// Each slot owns exactly one real Buffer, starting at offset zero. The
-// trivial storage prevents a second implicit teardown and adds no fields
-// to Buffer or a speculative parent spanning the gap between the globals.
-union CaviarSceneBufferStorage {
-    char bytes[sizeof(Buffer)];
-    uint32_t alignment_[sizeof(Buffer) / sizeof(uint32_t)];
+struct CaviarSceneBuffers {
+  static Buffer colour_;
+  static Buffer shadow_;
+
+  static Buffer &colour() { return colour_; }
+  static Buffer &shadow() { return shadow_; }
 };
 
-template<unsigned char Mask> struct CaviarSceneBufferLifetime {
-    CaviarSceneBufferStorage storage_;
+// The two exit handlers at 0x616AC0 and 0x616B00 share a guard byte.
+// VC6 emits masks 1 and 2 for the two static members in definition order.
+// RECOVERY_OBJECT: v6 0x009B9104 ?CaviarSceneBuffersCleanupGuard@?%src/caviar.cpp@@3EA target local _$S17
+// RECOVERY_OBJECT: v4 0x009B9108 ?CaviarSceneBufferA@?%src/caviar.cpp@@3VBuffer@@A target ?colour_@CaviarSceneBuffers@@2VBuffer@@A
+Buffer CaviarSceneBuffers::colour_;
+// RECOVERY_OBJECT: v4 0x009B96B0 ?CaviarSceneBufferB@?%src/caviar.cpp@@3VBuffer@@A target ?shadow_@CaviarSceneBuffers@@2VBuffer@@A
+Buffer CaviarSceneBuffers::shadow_;
 
-    CaviarSceneBufferLifetime() { new (storage_.bytes) Buffer(); }
-    ~CaviarSceneBufferLifetime() {
-        if ((CaviarSceneBuffersCleanupGuard & Mask) != 0) return;
-        CaviarSceneBuffersCleanupGuard |= Mask;
-        // Qualification preserves the original direct complete destructor
-        // call, rather than virtual deleting-destructor dispatch.
-        buffer().Buffer::~Buffer();
-    }
-    Buffer &buffer() {
-        return *reinterpret_cast<Buffer *>(storage_.bytes);
-    }
-};
-
-static_assert(sizeof(CaviarSceneBufferLifetime<1>) == sizeof(Buffer),
-              "guarded Buffer storage extent");
-static_assert(sizeof(CaviarSceneBufferLifetime<2>) == sizeof(Buffer),
-              "guarded Buffer storage extent");
-static_assert(offsetof(CaviarSceneBufferLifetime<1>, storage_) == 0,
-              "first guarded Buffer starts at its owner identity");
-static_assert(offsetof(CaviarSceneBufferLifetime<2>, storage_) == 0,
-              "second guarded Buffer starts at its owner identity");
-// RECOVERY_OBJECT: v3 0x009B9108 ?CaviarSceneBufferA@?%src/caviar.cpp@@3VBuffer@@A member ?CaviarSceneBufferA@?%src/caviar.cpp@@3U?$CaviarSceneBufferLifetime@$00@1@A storage_.bytes
-CaviarSceneBufferLifetime<1> CaviarSceneBufferA;  // 0x009B9108
-// RECOVERY_OBJECT: v3 0x009B96B0 ?CaviarSceneBufferB@?%src/caviar.cpp@@3VBuffer@@A member ?CaviarSceneBufferB@?%src/caviar.cpp@@3U?$CaviarSceneBufferLifetime@$01@1@A storage_.bytes
-CaviarSceneBufferLifetime<2> CaviarSceneBufferB;  // 0x009B96B0
+namespace {
 
 // 0x009B9690..0x009B969C: the viewport rectangle accumulated by both render
 // entry points. The image clears it in left, right, bottom, top order.
@@ -1239,13 +1200,13 @@ Status: Complete
 */
 int Caviar::render_multi_table_dest(Buffer *buffer, int centre_x, int centre_y,
                                     int fill, ColorTable *bits, int flags) {
-    CaviarSceneBufferA.buffer().fill(fill);
+    CaviarSceneBuffers::colour().fill(fill);
     int result = render(buffer, centre_x, centre_y, flags | 8);
     if (result != 0) return result;
-    CaviarSceneBufferA.buffer().draw_multi_table_dest(buffer, fill, centre_x - 0x80,
+    CaviarSceneBuffers::colour().draw_multi_table_dest(buffer, fill, centre_x - 0x80,
                                              centre_y - 0x80, 1, 1, bits);
     buffer->free_data(1);
-    CaviarSceneBufferA.buffer().fill(9);
+    CaviarSceneBuffers::colour().fill(9);
     clear_buffers(flags & 1);
     return 0;
 }
@@ -1379,11 +1340,11 @@ int Caviar::render(Buffer *buffer, int centre_x, int centre_y, int flags) {
                   &CaviarScene.scene_rect_);
         if (scene_context_.shadow_enabled_ != 0) {
             if (field_4_ & 0x20) {
-                CaviarSceneBufferB.buffer().draw_dest_source(
+                CaviarSceneBuffers::shadow().draw_dest_source(
                     buffer, 0, centre_x - 0x40, centre_y - 0x40, 1, 2,
                     static_cast<unsigned char *>(CaviarScene.created_->shadow_table_));
             } else {
-                CaviarSceneBufferB.buffer().draw_dest_source(
+                CaviarSceneBuffers::shadow().draw_dest_source(
                     buffer, 0, left, top, 1, 1,
                     static_cast<unsigned char *>(CaviarScene.created_->shadow_table_));
             }
@@ -1394,9 +1355,9 @@ int Caviar::render(Buffer *buffer, int centre_x, int centre_y, int flags) {
 
     if ((flags & 8) == 0) {
         if (field_4_ & 0x20) {
-            CaviarSceneBufferA.buffer().draw(buffer, 9, centre_x - 0x40, centre_y - 0x40, 1, 2);
+            CaviarSceneBuffers::colour().draw(buffer, 9, centre_x - 0x40, centre_y - 0x40, 1, 2);
         } else {
-            CaviarSceneBufferA.buffer().draw(buffer, 9, left, top, 1, 1);
+            CaviarSceneBuffers::colour().draw(buffer, 9, left, top, 1, 1);
         }
         buffer->free_data(1);
         clear_buffers(flags & 1);
@@ -2013,7 +1974,7 @@ Purpose: Clear the two scene surfaces and the shared colour table over the
 //
 // Every global it touches is one this file already models: the shared 0x20000
 // -byte table (CaviarSceneMemory, 0x009B9100), the two scene surfaces
-// (CaviarSceneBufferA / CaviarSceneBufferB), the viewport rectangle
+// (CaviarSceneBuffers::colour_ / shadow_), the viewport rectangle
 // (CaviarViewportState, 0x009B9690 with left, top, right, bottom coordinates) and
 // the scene record CaviarScene. The rows it fills are the table's own 0x200
 // -byte rows, so the walk is `row_span` rows of `col_span` 16-bit entries
@@ -2030,8 +1991,8 @@ void Caviar::clear_buffers(int fill) {
         uint16_t *row = CaviarSceneMemory +
                         height * 0x100 + width;
         int col_span = CaviarViewportState.right - width;
-        CaviarSceneBufferA.buffer().fill(width, height, col_span, row_span, 9);
-        CaviarSceneBufferB.buffer().fill(0);
+        CaviarSceneBuffers::colour().fill(width, height, col_span, row_span, 9);
+        CaviarSceneBuffers::shadow().fill(0);
         if (fill == 0) {
             if (row_span > 0) {
                 int count = row_span;
@@ -2317,10 +2278,10 @@ int Caviar::init_class() {
                                    "0", ".\\Alpha Centauri.ini");
     }
 
-    if (CaviarSceneBufferA.buffer().init(0x100, 0x100, 0, 0) != 0) {
+    if (CaviarSceneBuffers::colour().init(0x100, 0x100, 0, 0) != 0) {
         return 4;
     }
-    if (CaviarSceneBufferB.buffer().init(0x100, 0x100, 0, 0) != 0) {
+    if (CaviarSceneBuffers::shadow().init(0x100, 0x100, 0, 0) != 0) {
         return 4;
     }
 
@@ -2329,8 +2290,8 @@ int Caviar::init_class() {
         return 4;
     }
 
-    CaviarSceneBufferA.buffer().fill(9);
-    CaviarSceneBufferB.buffer().fill(0);
+    CaviarSceneBuffers::colour().fill(9);
+    CaviarSceneBuffers::shadow().fill(0);
     vox_fill_colour_table(CaviarSceneMemory, 0xffff, 0x10000);
 
     // The descriptor block, in the image's store order. The two pitches go
@@ -2340,14 +2301,14 @@ int Caviar::init_class() {
     // directly and take the cursor (edx, ecx). colour_buffer_ first: with
     // depth_buffer_ first the masked bytes are identical but eax/edx carry
     // the stride and the depth buffer (relchk, 0x618BB9..0x618BF3).
-    CaviarScene.setup_.colour_buffer_ = CaviarSceneBufferA.buffer().dib_bits_;
+    CaviarScene.setup_.colour_buffer_ = CaviarSceneBuffers::colour().dib_bits_;
     CaviarScene.setup_.depth_buffer_ = CaviarSceneMemory;
-    CaviarScene.setup_.colour_row_step_ = CaviarSceneBufferA.buffer().stride();
+    CaviarScene.setup_.colour_row_step_ = CaviarSceneBuffers::colour_.stride();
     CaviarScene.setup_.colour_width_ = 0x100;
     CaviarScene.setup_.height_ = 0x100;
     CaviarScene.setup_.pixel_size_ = 1;
-    CaviarScene.setup_.shadow_buffer_ = CaviarSceneBufferB.buffer().dib_bits_;
-    CaviarScene.setup_.shadow_row_step_ = CaviarSceneBufferB.buffer().stride();
+    CaviarScene.setup_.shadow_buffer_ = CaviarSceneBuffers::shadow().dib_bits_;
+    CaviarScene.setup_.shadow_row_step_ = CaviarSceneBuffers::shadow_.stride();
     CaviarScene.setup_.depth_row_step_ = 0x100;
 
     CaviarScene.created_ = VOX_NewScnRenderHnd(
@@ -2429,8 +2390,8 @@ Status: Complete
 */
 void Caviar::close_class() {
     if (CaviarScene.created_ != 0) {
-        CaviarSceneBufferA.buffer().close();
-        CaviarSceneBufferB.buffer().close();
+        CaviarSceneBuffers::colour().close();
+        CaviarSceneBuffers::shadow().close();
         if (CaviarSceneMemory != 0) {
             free_if_set(CaviarSceneMemory);
             CaviarSceneMemory = 0;
