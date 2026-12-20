@@ -440,7 +440,8 @@ int __cdecl order_veh(int veh_id, int direction, int mode) {
     src_y = Vehs[veh_id].y;
     if (direction < 0)
         direction = 8;
-    dest_x = wrap_map_x(src_x + VehMoveDeltaX[direction]);
+    const int move_x = src_x + VehMoveDeltaX[direction];
+    dest_x = wrap_map_x(move_x);
     dest_y = src_y + VehMoveDeltaY[direction];
     if (on_map(dest_x, dest_y)) {
         region = region_at(dest_x, dest_y);
@@ -755,7 +756,8 @@ L_5949b3:
                 goto done;
             int zoc_seen = 0;
             for (int dir = 0; dir < 8; dir++) {
-                x = xrange(dest_x + VehMoveDeltaX[dir]);
+                const int unwrapped_x = dest_x + VehMoveDeltaX[dir];
+                x = xrange(unwrapped_x);
                 y = dest_y + VehMoveDeltaY[dir];
                 if (!on_map(x, y))
                     continue;
@@ -1687,7 +1689,8 @@ check_terrain:
                             && Vehs[veh_id].waypoint_y[0] == dest_y))) {
                 int found = 0;
                 for (int dir = 0; dir < 8; dir++) {
-                    x = xrange(dest_x + VehMoveDeltaX[dir]);
+                    const int unwrapped_x = dest_x + VehMoveDeltaX[dir];
+                    x = xrange(unwrapped_x);
                     y = dest_y + VehMoveDeltaY[dir];
                     if (on_map(x, y) && (!is_ocean(x, y) || base_who(x, y) >= 0)) {
                         found = 1;
