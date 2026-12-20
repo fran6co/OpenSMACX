@@ -658,7 +658,8 @@ L_5949b3:
                         NetDaemonNet.await_synch();
                         return 1;   // 5966f6
                     }
-                    if (GameDataStateStorage.fields_.vehicle_current_count_ != group_count_at_entry)
+                    const int current_count = GameDataStateStorage.fields_.vehicle_current_count_;
+                    if (current_count != group_count_at_entry)
                         goto done;
                     if (target_veh >= 0)
                         owner = Vehs[target_veh].faction_id;
@@ -1731,7 +1732,8 @@ L_598cb9:
             }
 
             // 598db1: air units out of range / out of moves.
-            if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_AIR) {
+            const int16_t proto_id = Vehs[veh_id].proto_id;
+            if (Chassis[VehPrototypes[proto_id].chassis_id].triad == TRIAD_AIR) {
                 int stranded;
                 if (base_who(dest_x, dest_y) < 0
                     && !(bit_at(dest_x, dest_y) & BIT_AIRBASE)) {
@@ -1964,7 +1966,8 @@ L_598cb9:
             // falls into done (L_599b1a)
     }
 done:
-    if (group_count_at_entry != GameDataStateStorage.fields_.vehicle_current_count_) {
+    const int current_count = GameDataStateStorage.fields_.vehicle_current_count_;
+    if (group_count_at_entry != current_count) {
         return 0;
     }
     if (selector == 0) {
