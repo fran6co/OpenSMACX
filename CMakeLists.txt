@@ -623,8 +623,10 @@ target_compile_options(OpenSMACX PRIVATE "$<$<COMPILE_LANGUAGE:ASM_MASM>:-nologo
 # input is the build's business, and a pragma hides it from anyone reading
 # the build.
 
-# FileBox owns the open/save dialog imports from comdlg32.
-target_link_libraries(OpenSMACX PRIVATE uv jackal caviar zlib user32 gdi32 winmm dxguid ddraw vfw32 dsound comdlg32)
+# Preserve the import descriptor order of the shipped image. FileBox owns
+# the open/save dialog imports from comdlg32. DPLAYX comes from Jackal.
+target_link_libraries(OpenSMACX PRIVATE uv jackal caviar zlib
+    advapi32 shell32 dxguid ddraw kernel32 user32 gdi32 winmm vfw32 dsound comdlg32)
 
 # `/MAP /MAPINFO:LINES` is the only debug format in this toolchain that gdb can
 # be taught to read. VC6's own three cannot be: the PDB is 2.0 (`JG`, which
@@ -739,12 +741,16 @@ target_compile_options(OpenSMACX PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/W4>)
 # in 59, and pooled evidence only in the AnimaTek Caviar library
 # (caviar_loader pushes "CPU not supported" from two functions and "No room
 # for color table" twice in one through a single address each), so every unit
-# gets /O2's expansion minus /Gf and only the Caviar library keeps /O2. VC6
+# outside Caviar gets the explicit profile without /Gf. VC6
 # has no /Gf-, so the expansion is spelled out. /Oy and /Oi (UV only) are part of it
 # except in units whose own options disable them (/Oy-, /Oi-): both spellings
 # together make VC6 warn D4025, which fails the reproducibility pass. The profile is prepended so each unit's own
-# options (/Oy-, /Oi-, /Ob1, /Z7) still follow it; /Ob2 follows the profile
-# because /O2 alone means /Ob1.
+# options (/Oy-, /Oi-, /Ob1, /Z7) still follow it.
+#
+# Keep ordinary functions together in each object. /Gy lets /OPT:REF
+# discard mapped bodies and 15 imports, including DirectDrawEnumerateA.
+# The per-function measurement recipes still request /Gy to isolate COFF
+# subjects. The Release MAP shows which bodies survive the application link.
 function(opensmacx_apply_optimization target)
     cmake_parse_arguments(PARSE_ARGV 1 arg "POOLED;NO_INTRINSICS;OB1" "" "")
     get_target_property(target_sources ${target} SOURCES)
@@ -756,7 +762,11 @@ function(opensmacx_apply_optimization target)
         endif()
         cmake_path(ABSOLUTE_PATH source BASE_DIRECTORY "${target_dir}" OUTPUT_VARIABLE absolute)
         get_property(existing SOURCE "${absolute}" TARGET_DIRECTORY ${target} PROPERTY COMPILE_OPTIONS)
-        if(arg_POOLED)
+        if(arg_POOLED AND existing MATCHES "--compiler=vc5sp3")
+            # /O2 also implies /Gy on VC5. The explicit expansion keeps the
+            # four Caviar blitters following the two callback setup routines.
+            set(profile /Og /Oi /Ot /Oy /Gs /Gf)
+        elseif(arg_POOLED)
             set(profile /O2 /Ob2)
         else()
             set(profile /Og)
@@ -773,9 +783,9 @@ function(opensmacx_apply_optimization target)
             endif()
             # uV was built /Ob1: its tiny same-unit callees stay calls.
             if(arg_OB1)
-                list(APPEND profile /Gs /Gy /Ob1)
+                list(APPEND profile /Gs /Ob1)
             else()
-                list(APPEND profile /Gs /Gy /Ob2)
+                list(APPEND profile /Gs /Ob2)
             endif()
         endif()
         set(options)

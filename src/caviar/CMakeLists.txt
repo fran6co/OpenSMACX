@@ -49,8 +49,8 @@ set(CAVIAR_VC5_SOURCES
     caviar_loader.cpp
     caviar_raster.cpp caviar_delta.cpp caviar_scene.cpp)
 # The library was built without automatic inlining (/Ob1): the image calls
-# small helpers out of line where /Ob2 would inline them. /Ob1 follows the
-# directory-wide /O2 /Ob2 profile, so it wins.
+# small helpers out of line where /Ob2 would inline them. The root profile
+# spells out the VC5 optimizations so ordinary routines share a code section.
 set_property(SOURCE ${CAVIAR_VC5_SOURCES} APPEND PROPERTY COMPILE_OPTIONS "--compiler=vc5sp3" "$<$<CONFIG:Release,RelWithDebInfo>:/Ob1>")
 
 # Native member-reference verification needs these owners' CodeView types.
