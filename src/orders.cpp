@@ -413,13 +413,11 @@ int __cdecl order_veh(int veh_id, int direction, int mode) {
     int goody;
     int faction_bit;
     int group_count_at_entry;
-    int stealth;
-    // Three locals in the original, one home ([ebp-0x30], with the two radius-scan counter
-    // spills): the cloak flag, the move-animation flag and the facility test. As one
-    // variable the slot opens too early and the seen loop's counter spill lands in
-    // territory's home (slotpack need: 59/60 -> 62/62 in the image's slots).
+    int automated;
+    // The image reuses [ebp-0x30] for automation, move animation, the
+    // facility test and the two radius-scan counters.
     // BUG(original): the jumps to L_598cb9 skip every animate assignment, so the
-    // clock_wait test reads the cloak flag left in the shared home.
+    // clock_wait test reads the automation flag left in the shared home.
     int animate;
     int eligible;
     int triad;
@@ -468,12 +466,12 @@ int __cdecl order_veh(int veh_id, int direction, int mode) {
         faction_bit = 1 << faction;
 
 L_5949b3:
-        stealth = 0;
-        if (Vehs[veh_id].state & 0x4200)
-            stealth = 1;
+        automated = 0;
+        if (Vehs[veh_id].state & (VSTATE_AUTOMATED | VSTATE_EXPLORE))
+            automated = 1;
         proto_id = Vehs[veh_id].proto_id;
         triad = Chassis[VehPrototypes[proto_id].chassis_id].triad;
-        if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction))
+        if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)
             && Vehs[veh_id].order == ORDER_MOVE_TO) {
             territory = whose_territory(faction, Vehs[veh_id].waypoint_x[0],
                                         Vehs[veh_id].waypoint_y[0], NULL, 0);
@@ -586,7 +584,7 @@ after_artifact_popup:;
                             break;
                         }
                         if (VehPrototypes[Vehs[v].proto_id].plan == PLAN_SUPPLY_CONVOY
-                                && Chassis[VehPrototypes[Vehs[v].proto_id].chassis_id].triad == TRIAD_AIR) {
+                                && get_triad(v) == TRIAD_AIR) {
                             clear = 0;
                             break;
                         }
@@ -617,7 +615,7 @@ after_artifact_popup:;
             && owner >= 0 && faction != owner) {
             if (NetDaemonNet.action_mode_ & 1) {
                 Vehs[veh_id].flags &= ~4;
-                if (has_treaty(faction, owner, 1) && !stealth
+                if (has_treaty(faction, owner, 1) && !automated
                     && faction == ConsoleGlobal.faction_id_) {
                     if (base_id >= 0) {
                         parse_says(0, Bases[base_id].name_string, -1, -1);
@@ -748,7 +746,7 @@ L_595083:
             && target_veh < 0
             && zoc_move(src_x, src_y, faction)
             && zoc_move(dest_x, dest_y, faction)) {
-            if (faction != ConsoleGlobal.faction_id_ || stealth
+            if (faction != ConsoleGlobal.faction_id_ || automated
                     || (NetDaemonNet.action_mode_ & 1) == 0)
                 goto done;
             g_FX.play(13);
@@ -936,7 +934,7 @@ L_59512c:
                     parse_say(0, Ability[ability].name, -1, -1);
                     NetMsgPrimary.pop("FIGHTERRULE", 5000, 0, NULL);
                 }
-                if (Vehs[veh_id].state & 0x4200)
+                if (Vehs[veh_id].state & (VSTATE_AUTOMATED | VSTATE_EXPLORE))
                     veh_skip(veh_id);
                 goto done;
             }
@@ -1067,7 +1065,7 @@ L_595a92:
             if (veh_moves(veh_id) < Rules.move_rate_roads
                 && Vehs[veh_id].proto_id != BSC_SPORE_LAUNCHER
                 && Vehs[veh_id].proto_id != BSC_MIND_WORMS) {
-                if (faction == ConsoleGlobal.faction_id_ && !stealth
+                if (faction == ConsoleGlobal.faction_id_ && !automated
                     && (NetDaemonNet.action_mode_ & 1)) {
                     parse_veh_name(0, veh_id);
                     parse_num(0, veh_moves(veh_id));
@@ -1341,7 +1339,7 @@ L_597538:
                                     && (dest_x != Vehs[veh_id].waypoint_x[0]
                                         || dest_y != Vehs[veh_id].waypoint_y[0])
                                     && get_triad(veh_id) != TRIAD_AIR
-                                    && !(Vehs[veh_id].state & 0x4200)
+                                    && !(Vehs[veh_id].state & (VSTATE_AUTOMATED | VSTATE_EXPLORE))
                                     && goody_at(dest_x, dest_y)
                                     && popp(ScriptPopupFile, "GOTOGOODY", 0, "supply_sm.pcx", 0)) {
                                 Vehs[veh_id].order = ORDER_NONE;
@@ -1410,7 +1408,7 @@ L_597538:
                                                 Vehs[veh_id].order = ORDER_NONE;
                                                 goto done;
                                             }
-                                            if (!stealth) {
+                                            if (!automated) {
                                                 ++VehOrderDelayCounter;
                                             }
                                         }
@@ -1591,7 +1589,7 @@ L_597538:
                             if (base_id >= 0 && faction != owner && !faction) {
                                 int fac;
                                 int retries;
-                                // This path exits through done. eligible shares stealth's
+                                // This path exits through done. eligible shares the automation flag's
                                 // home (0x59834F and 0x598423, [ebp-0x30]).
                                 for (retries = 0; retries <= 100; retries++) {
                                     fac = rnd(70, "MOVE1");
@@ -1835,7 +1833,7 @@ L_598cb9:
                                         if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)
                                                 || (faction == ConsoleGlobal.faction_id_
                                                     && ((GameDataStateStorage.fields_.game_preferences_ & 0x10000)
-                                                        || (Vehs[veh_id].state & 0x4200))
+                                                        || (Vehs[veh_id].state & (VSTATE_AUTOMATED | VSTATE_EXPLORE)))
                                                     && (Vehs[veh_id].state & 0x1000200) != 0x1000200
                                                     && ((Vehs[veh_id].state & 0x2000200) != 0x2000200
                                                         || Vehs[veh_id].patrol_current_point >= Vehs[veh_id].waypoint_count)))
@@ -1860,7 +1858,7 @@ L_598cb9:
                                                         && (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)
                                                             || (faction == ConsoleGlobal.faction_id_
                                                                 && ((GameDataStateStorage.fields_.game_preferences_ & 0x10000)
-                                                                    || (Vehs[veh_id].state & 0x4200))
+                                                                    || (Vehs[veh_id].state & (VSTATE_AUTOMATED | VSTATE_EXPLORE)))
                                                                 && (Vehs[veh_id].state & 0x1000200) != 0x1000200
                                                                 && ((Vehs[veh_id].state & 0x2000200) != 0x2000200
                                                                     || Vehs[veh_id].patrol_current_point
@@ -2011,7 +2009,8 @@ L_599154:
 
                             // 599a24: KEEPMOVING nag for the local player.
                             if (faction == ConsoleGlobal.faction_id_
-                                    && (Vehs[veh_id].order == ORDER_MOVE_TO || (Vehs[veh_id].state & 0x4200))) {
+                                    && (Vehs[veh_id].order == ORDER_MOVE_TO
+                                        || (Vehs[veh_id].state & (VSTATE_AUTOMATED | VSTATE_EXPLORE)))) {
                                 Vehs[veh_id].move_stall_count++;
                                 if ((Vehs[veh_id].state & 0x10000) && direction == (Vehs[veh_id].facing ^ 4))
                                     Vehs[veh_id].move_stall_count += 8;
@@ -2045,7 +2044,7 @@ L_599b2a:
         Vehs[veh_id].order = ORDER_NONE;
         const int locked = (1 << faction) &
             GameDataStateStorage.fields_.lock_masks_.human_mask_;
-        if (!locked || (Vehs[veh_id].state & 0x4200) != 0) {
+        if (!locked || (Vehs[veh_id].state & (VSTATE_AUTOMATED | VSTATE_EXPLORE)) != 0) {
             if (++Vehs[veh_id].move_stall_count >= 24 || locked) {
                 Vehs[veh_id].move_stall_count = 0;
                 veh_skip(veh_id);
