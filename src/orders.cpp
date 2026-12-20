@@ -561,7 +561,7 @@ L_5949b3:
 
         // 594e09
         if (direction >= 8) {
-            if (get_proto_triad(Vehs[veh_id].proto_id) == TRIAD_AIR
+            if (get_triad(veh_id) == TRIAD_AIR
                     && Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range != 0
                     && (NetDaemonNet.action_mode_ & 1) != 0
                     && faction == ConsoleGlobal.faction_id_) {
@@ -575,7 +575,7 @@ L_5949b3:
                             break;
                         }
                         if (VehPrototypes[Vehs[v].proto_id].plan == PLAN_SUPPLY_CONVOY
-                                && Chassis[VehPrototypes[Vehs[v].proto_id].chassis_id].triad == TRIAD_AIR) {
+                                && get_triad(v) == TRIAD_AIR) {
                             clear = 0;
                             break;
                         }
@@ -848,19 +848,21 @@ check_boarding:
                     }
                 }
                 if ((int)rnd(100, "WORMSHIDING") < chance) {
-                    target_veh = veh_init(dest_ocean ? BSC_ISLE_OF_THE_DEEP
-                                              : (rand() % 5 == 0 && ExpansionEnabled
-                                                     ? BSC_SPORE_LAUNCHER : BSC_MIND_WORMS),
-                                          0, dest_x, dest_y);
-                    if (target_veh >= 0) {
+                    const int spawned = veh_init(
+                        dest_ocean ? BSC_ISLE_OF_THE_DEEP
+                                   : (rand() % 5 == 0 && ExpansionEnabled
+                                          ? BSC_SPORE_LAUNCHER : BSC_MIND_WORMS),
+                        0, dest_x, dest_y);
+                    target_veh = spawned;
+                    if (spawned >= 0) {
                         Vehs[veh_id].order = ORDER_NONE;
-                        spot_stack(target_veh, faction);
+                        spot_stack(spawned, faction);
                         draw_tile(dest_x, dest_y, 2);
                         bit_set(dest_x, dest_y, 0x100000, 1);
                         if (faction == ConsoleGlobal.faction_id_) {
                             g_FX.play(13);
                             parse_says(0, get_adjective(owner), -1, -1);
-                            parse_veh_name(1, target_veh);
+                            parse_veh_name(1, spawned);
                             NetMsgPrimary.pop(dest_ocean ? "ISLESPOTTED" : "WORMSSPOTTED", 5000, 0, NULL);
                         }
                         goto done;
