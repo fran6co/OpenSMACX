@@ -492,8 +492,8 @@ L_5949b3:
                 int queue = Bases[base_id].queue_production_id[0];
                 if (queue < 0) {
                     // 0x594B64 negates the queued ID before cost_factor.
-                    queue = -queue;
-                    cost = cost_factor(faction, 1, -1) * Facility[queue].cost;
+                    const int facility_id = -queue;
+                    cost = cost_factor(faction, 1, -1) * Facility[facility_id].cost;
                 } else
                     cost = cost_factor(faction, 1, -1) * veh_cost(queue, base_id, NULL);
                 parse_num(1, cost);
@@ -546,8 +546,7 @@ L_5949b3:
                     }
                     if (rows > 1 && faction == ConsoleGlobal.faction_id_
                             && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)) {
-                        const int choice = popup.exec();
-                        Vehs[veh_id].terraforming_turns = choice;
+                        Vehs[veh_id].terraforming_turns = popup.exec();
                         synch_veh(veh_id);
                         NetDaemonNet.await_synch();
                     }
@@ -833,7 +832,7 @@ L_5949b3:
             // The ring scan's counter reuses territory's home (regionreuse:
             // 1442 -> 1435).
             for (int ring_i = 0; ring_i < 25; ring_i++) {
-                x = wrap_map_x(dest_x + RadiusOffsetX[ring_i]);
+                x = xrange(dest_x + RadiusOffsetX[ring_i]);
                 y = dest_y + RadiusOffsetY[ring_i];
                 if (on_map(x, y) && (is_sensor(x, y) || base_who(x, y) >= 0)) {
                     // `9 > territory`: VC6 then strength-reduces this test with the
@@ -1041,7 +1040,7 @@ check_combat:
                     parse_num(1, Rules.move_rate_roads);
                     if (popp(ScriptPopupFile, "HASTY", 0, "bad_sm.pcx", NULL))
                         goto done;
-                } else if (!is_human(faction)) {
+                } else if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)) {
                     if (veh_moves(veh_id) <= Rules.move_rate_roads / 2)
                         goto done;
                 }
@@ -1349,7 +1348,7 @@ check_terrain:
                             }
                         }
                         // 597a37
-                        if (ConsoleGlobal.faction_id_ == faction
+                        if (faction == ConsoleGlobal.faction_id_
                                 && !Vehs[veh_id].order
                                 && !TutorialWindow.tutorial_blocked()
                                 && (NetDaemonNet.action_mode_ & 1)
@@ -1967,7 +1966,7 @@ L_598cb9:
     }
 done:
     const int current_count = GameDataStateStorage.fields_.vehicle_current_count_;
-    if (group_count_at_entry != current_count) {
+    if (current_count != group_count_at_entry) {
         return 0;
     }
     if (selector == 0) {
