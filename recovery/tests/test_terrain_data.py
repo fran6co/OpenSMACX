@@ -55,6 +55,7 @@ def hook():
         'terrain_data_under_test', ROOT / 'recovery/terrain_data.py')
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    module.coast_remap = lambda: PAYLOAD
     return module
 
 
@@ -109,6 +110,12 @@ def test_exact_source_bound_output_and_idempotence(tmp_path, hook):
     output.write_text('stale cache\n')
     hook.terrain_coast_initializer(root, original, output)
     assert output.read_bytes() == first
+    original.unlink()
+    output.unlink()
+    hook.terrain_coast_initializer(root, None, output)
+    assert output.read_bytes() == first
+    with pytest.raises(FileNotFoundError):
+        hook.terrain_coast_initializer(root, original, output)
 
 
 def test_span_location_comes_from_source_not_hardcoded_va(tmp_path, hook):
@@ -358,8 +365,8 @@ def test_configured_terrain_generation_requires_every_bound_table(tmp_path, hook
     place(0x685CA8, bytes((index * 11 + 3) & 0xFF for index in range(128)))
     place(0x685D28, PAYLOAD)
     altitude_start = 0x686000
-    for index, symbol in enumerate(hook._ALTITUDE_TABLES.values()):
-        place(altitude_start + index * 44, bytes((index + i) & 0xFF for i in range(44)))
+    for index, filename in enumerate(hook._ALTITUDE_TABLES):
+        place(altitude_start + index * 44, hook.altitude_levels(filename))
     direction_start = altitude_start + 44 * 3
     tables = hook.landmark_tables()
     place(direction_start, tables['terrain_alt_direction.inc'])
@@ -422,7 +429,7 @@ def test_configured_terrain_generation_requires_every_bound_table(tmp_path, hook
     with monkeypatch.context() as patch:
         patch.setattr(hook, 'landmark_tables', lambda: {
             **tables, 'terrain_alt_direction.inc': bytes(245)})
-        with pytest.raises(ValueError, match='calculated landmark data'):
+        with pytest.raises(ValueError, match='calculated table'):
             hook.terrain_initializers(root, original, output.parent)
     source.write_text(source.read_text().replace('_GarlandCraterTable', '_OtherTable'))
     # CMake must refuse even with all seven earlier cache files still present.
@@ -436,6 +443,7 @@ def test_configured_terrain_generation_requires_every_bound_table(tmp_path, hook
 def test_altitude_words_are_exact_unsigned_little_endian(tmp_path, hook, filename):
     words = [0, 1, 255, 256, 65535, 65536, 0x01020304,
              0x7fffffff, 0x80000000, 0xfffffffe, 0xffffffff]
+    hook.altitude_levels = lambda _: struct.pack('<11I', *words)
     raw = data_image(struct.pack('<11I', *words))
     root, original, output = project(
         tmp_path, raw, size=44, unit='map_grid.cpp',
@@ -505,27 +513,27 @@ int main() {
     assert subprocess.run([str(exe)]).returncode == 0
 
 def test_graphicwin_palette_initializer_projects_only_start_bound_window(tmp_path, hook):
-    payload = bytes((index * 29 + 7) % 256 for index in range(132))
+    payload = hook.blit_masks()
     root, original, unused = project(
-        tmp_path, data_image(payload + b"neighbor"), start=0x401000, size=132,
+        tmp_path, data_image(payload + b"neighbor"), start=0x401000, size=124,
         symbol='?GraphicWinBlitPolynomialWords@@3PAIA', unit="jackal/graphicwin.cpp", bounded=False)
     output = unused.with_name("graphicwin_palette_polynomials.inc")
     hook.graphicwin_palette_initializer(root, original, output)
     values = [int(value) for value in
               re.findall(r"(?<![A-Za-z0-9_])([0-9]+)u", output.read_text())]
     expected = [int.from_bytes(payload[index:index + 4], "little")
-                for index in range(0, 132, 4)]
-    assert values == expected and len(values) == 33
-    assert "Generated from pinned source-owned terrain data" in output.read_text()
+                for index in range(0, 124, 4)]
+    assert values == expected and len(values) == 31
+    assert "Generated from source tables" in output.read_text()
     first = output.read_bytes()
     hook.graphicwin_palette_initializer(root, original, output)
     assert output.read_bytes() == first
 
 
 def test_graphicwin_palette_initializer_refuses_a_bounded_extent(tmp_path, hook):
-    payload = bytes((index * 29 + 7) % 256 for index in range(132))
+    payload = hook.blit_masks()
     root, original, unused = project(
-        tmp_path, data_image(payload + b"neighbor"), start=0x401000, size=132,
+        tmp_path, data_image(payload + b"neighbor"), start=0x401000, size=124,
         symbol='?GraphicWinBlitPolynomialWords@@3PAIA', unit="jackal/graphicwin.cpp", bounded=True)
     output = unused.with_name("graphicwin_palette_polynomials.inc")
     with pytest.raises(ValueError, match="start-only"):

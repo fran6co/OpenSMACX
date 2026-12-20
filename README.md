@@ -21,7 +21,10 @@ driven by the installable [match-recovery package](packages/match-recovery/READM
 
 ## Building
 
-VC6 under Wine is the only compiler, and the build needs no flags at all:
+The default VC6 build under Wine verifies generated lookup tables against
+`.opensmacx/game/terranx_original.exe`. To build without a copy of the game,
+add `-DOPENSMACX_VERIFY_TABLES=OFF` to the configure command. Both modes
+generate the tables from source. Recovery checks always enable verification.
 
 ```sh
 uv sync

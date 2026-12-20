@@ -50,30 +50,23 @@ equivalents in large parallel batches without prolonged byte-matching searches.
 Retain historical claims and restoration obligations for the later matching pass;
 do not introduce deliberate bug fixes during coverage recovery.
 
-The terrain loader and renderer need one palette-index table and three signed
-landmark receiver/rotation tables from the pinned original. CMake materializes
-them into ignored `build/recovery/preparation/terrain-data/`
-using the source-owned object binding and installed PE/source APIs. Set
-`OPENSMACX_IMAGE` to the absolute original executable for isolated checkouts,
-or configure ordinary CMake with `-DOPENSMACX_ORIGINAL_IMAGE=/absolute/path`.
-The ordinary default is `.opensmacx/game/terranx_original.exe` in this checkout.
-Missing/wrong images, unbacked or relocated data refuse configuration; there
-is no zero/stale fallback or runtime executable-address dependency. Preparation
-retains and fingerprints its generated header for measurements and overlays.
-The initializer is disposable data, never a matching or acceptance report.
+CMake generates the terrain, lighting, Caviar and GraphicWin tables from
+source in `build/recovery/preparation/terrain-data/`. A standalone build
+can use `-DOPENSMACX_VERIFY_TABLES=OFF` without the game executable. The
+same generators run in both modes. The option only controls comparison
+with the pinned data and the decoder scratch check.
 
-MapWin's two file-backed point-light tables use this same preparation hook
-for signed 113-byte accessed windows. The third point-light table owns mutable
-loader-zero storage. Their start-only source bindings do not prove complete
-original allocation bounds or the absence of indirect writers; original
-indexing remains unchecked.
+Verification defaults to on. Recovery preparation and the fresh build
+explicitly enable it. The reference defaults to
+`.opensmacx/game/terranx_original.exe`. Set `OPENSMACX_IMAGE` or pass
+`-DOPENSMACX_ORIGINAL_IMAGE=/absolute/path` for a different location.
+Missing or mismatched references fail verification. Generated includes
+remain disposable build artifacts.
 
-GraphicWin's palette-pattern row blit uses the same hook for its writable
-33-word accessed window at `0x00696B6C`, emitted into
-`graphicwin_palette_polynomials.inc` in that ignored directory. Its source
-binding is start-only: the window does not prove the original allocation bound
-or former owner. Generation requires the pinned, backed, relocation-free data;
-there is no literal proprietary table in tracked source or zero fallback.
+MapWin uses 113 lighting sites across 49 tile centres and 64 shared
+corners. GraphicWin indexes 31 feedback masks starting at `0x00696B74`
+by row bit count minus two. The lookup displacement at `0x00696B6C`
+overlaps the end of Heap's last message.
 
 Recovery preparation generates Release recipes, matching the production
 application used for binary verification. A plain `cmake -B build` now defaults

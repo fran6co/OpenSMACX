@@ -55,8 +55,8 @@ extern unsigned char AltTemplateOcean[113];
 // world_build copies eleven words from AltNaturalDefault to AltNatural.
 // world_rivers selects AltContour by the native altitude band. The three
 // adjacent original tables are separate real arrays, not pointers into an
-// old executable. Preserve the initial values in pinned ignored includes;
-// recovered callers read and mutate these source-owned objects only.
+// old executable. The natural bands saturate at 100, while river contours
+// advance in steps of twenty.
 // RECOVERY_OBJECT: v2 0x0068FAF4 0x0068FB20 ?AltNaturalDefault@@3PAHA 0x005C86E0
 int AltNaturalDefault[11] = {
 #include "terrain_altitude_default.inc"

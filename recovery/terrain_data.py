@@ -1,8 +1,7 @@
-"""Configure-time terrain data; not a recovery CLI or runtime loader.
+"""Generate lookup tables from source and optionally verify the pinned image.
 
-The source owns the original binding and C++ type. The installed package owns
-source and PE parsing. CMake supplies an ignored build output; never emit code,
-pointer values or an unpinned fallback, and never retain extracted data here.
+Generation always validates source ownership and output paths. Recovery builds
+also compare the calculated values, storage and relocations against the image.
 """
 from math import asin, cos, pi, sin
 from pathlib import Path
@@ -46,19 +45,20 @@ _LANDMARK_BONUS_TABLES = {
 }
 
 
-def _terrain_initializer(root: Path, original: Path, output: Path, *,
+def _terrain_initializer(root: Path, original: Path | None, output: Path, *,
                          output_name: str, unit: str, symbol: str,
                          size: int, signed_pairs: bool = False,
                          unsigned_words: bool = False,
                          accessed_window: bool = False,
                          require_start_only: bool = False,
-                         signed_bytes: bool = False, calculated: bytes | None = None) -> None:
+                         signed_bytes: bool = False, calculated: bytes) -> None:
     if signed_bytes and (signed_pairs or unsigned_words):
         raise ValueError('signed byte initializer cannot use word or pair representation')
     if unsigned_words and (signed_pairs or size % 4):
         raise ValueError('altitude initializer requires complete unsigned words')
     root = root.resolve()
-    original = original.resolve(strict=True)
+    if original is not None:
+        original = original.resolve(strict=True)
     output = output.absolute()
     # This hook is deliberately project-specific, not an arbitrary exporter.
     # Only reviewed terrain tables are selected by the callers below.
@@ -80,19 +80,22 @@ def _terrain_initializer(root: Path, original: Path, output: Path, *,
         span = binding.span
     else:
         raise ValueError(f'terrain table requires its bounded {size}-byte source interpretation')
-    data = original.read_bytes()
-    image = PeImage(data, pin)
-    # read_initial validates data-section ownership; read independently refuses
-    # virtual zero fill. Both must describe the same fully file-backed bytes.
-    values = image.read(span) if calculated is None else calculated
-    if calculated is not None and image.read(span) != calculated:
-        raise ValueError(f'{symbol} differs from the calculated landmark data')
-    if any(flags & 0x20000000 for (region, _, _), flags in
-           zip(image.sections, image.section_flags)
-           if region.start <= span.start and span.end <= region.end):
-        raise ValueError('terrain remap cannot use executable storage')
-    if image.read_initial(span) != values or image.absolute_sites(span):
-        raise ValueError('terrain remap requires file-backed non-relocated byte data')
+    values = calculated
+    if len(values) != size:
+        raise ValueError(f'{symbol} has the wrong calculated size')
+    if original is not None:
+        data = original.read_bytes()
+        image = PeImage(data, pin)
+        # read_initial validates data-section ownership; read independently refuses
+        # virtual zero fill. Both must describe the same fully file-backed bytes.
+        if image.read(span) != calculated:
+            raise ValueError(f'{symbol} differs from the calculated table')
+        if any(flags & 0x20000000 for (region, _, _), flags in
+               zip(image.sections, image.section_flags)
+               if region.start <= span.start and span.end <= region.end):
+            raise ValueError('terrain remap cannot use executable storage')
+        if image.read_initial(span) != values or image.absolute_sites(span):
+            raise ValueError('terrain remap requires file-backed non-relocated byte data')
     if unsigned_words:
         words = [int.from_bytes(values[i:i + 4], 'little')
                  for i in range(0, len(values), 4)]
@@ -108,11 +111,11 @@ def _terrain_initializer(root: Path, original: Path, output: Path, *,
     else:
         rows = [', '.join(str(value) for value in values[i:i + 16]) + ','
                 for i in range(0, len(values), 16)]
-    origin = 'landmark geometry' if calculated is not None else 'pinned source-owned terrain data'
-    text = f'// Generated from {origin}; do not edit.\n' + '\n'.join(rows) + '\n'
+    text = '// Generated from source tables; do not edit.\n' + '\n'.join(rows) + '\n'
     # Recheck authoritative inputs before publication. This is a cache, not an
     # acceptance record; native data verification separately checks the object.
-    if original.read_bytes() != data or image_pin(root) != pin or binding not in read_objects(root, pin):
+    if ((original is not None and original.read_bytes() != data) or image_pin(root) != pin
+            or binding not in read_objects(root, pin)):
         raise ValueError('terrain initializer inputs changed during generation')
     artifact_parent(root, output.parent.relative_to(root).as_posix(),
                     excluded_roots=('src', 'recovery', 'cmake'))
@@ -122,13 +125,49 @@ def _terrain_initializer(root: Path, original: Path, output: Path, *,
         output.write_text(text)
 
 
-def terrain_coast_initializer(root: Path, original: Path, output: Path) -> None:
+def coast_remap() -> bytes:
+    # RAINFALL.PCX palette slots in CoastMaskTable order. The first six
+    # select binary masks, followed by ten shade ramps and seven blends.
+    binary = (5, 148, 67, 131, 180, 201)
+    ramps = (
+        (7, 9, 11, 13), (39, 41, 43, 45), (193, 194, 195, 196),
+        (58, 59, 60, 62), (146, 147, 149, 151), (23, 25, 27, 29),
+        (71, 73, 75, 77), (103, 105, 107, 109), (136, 137, 139, 140),
+        (116, 118, 119, 121),
+    )
+    blends = (88, 89, 90, 165, 166, 96, 144)
+    return bytes(binary + sum(ramps, ()) + blends)
+
+
+def altitude_levels(filename: str) -> bytes:
+    # The natural bands saturate at 100. River contours are linear.
+    natural = (0, 15, 32, 45, 60, 75, 80, 100, 100, 100, 100)
+    levels = range(0, 201, 20) if filename == 'terrain_altitude_contour.inc' else natural
+    return b''.join(level.to_bytes(4, 'little') for level in levels)
+
+
+def blit_masks() -> bytes:
+    # Feedback taps for the row permutation, indexed by bit width 2..32.
+    # Each tuple lists distances from the top bit, which is always set.
+    # Preserve the single-bit mask at width 23.
+    taps = (
+        (1,), (1,), (1,), (2,), (1,), (1,), (2, 3, 4),
+        (4,), (3,), (2,), (1, 4, 6), (1, 3, 4), (1, 3, 5), (1,), (2, 3, 5),
+        (3,), (7,), (1, 2, 5), (3,), (2,), (1,), (), (1, 3, 4, 6),
+        (3,), (1, 2, 6), (1, 2, 5), (3,), (2,), (1, 4, 6), (3,), (2, 6, 7),
+    )
+    masks = (sum(1 << (width - 1 - offset) for offset in (0, *offsets))
+             for width, offsets in enumerate(taps, 2))
+    return b''.join(mask.to_bytes(4, 'little') for mask in masks)
+
+
+def terrain_coast_initializer(root: Path, original: Path | None, output: Path) -> None:
     _terrain_initializer(root, original, output,
                          output_name='terrain_coast_remap.inc', unit='src/icons.cpp',
-                         symbol='_TerrainCoastRemapSource', size=53)
+                         symbol='_TerrainCoastRemapSource', size=53, calculated=coast_remap())
 
 
-def terrain_landmark_initializer(root: Path, original: Path, output: Path) -> None:
+def terrain_landmark_initializer(root: Path, original: Path | None, output: Path) -> None:
     symbol = _LANDMARK_TABLES.get(output.name)
     if symbol is None:
         raise ValueError('unknown terrain landmark initializer')
@@ -208,10 +247,11 @@ def landmark_ternary_indices() -> list[int]:
     return indices
 
 
-def landmark_indices_initializer(root: Path, original: Path, output: Path) -> None:
+def landmark_indices_initializer(root: Path, original: Path | None, output: Path) -> None:
     """Check alignment between the five mapped members and emit the ternary table."""
     root = root.resolve()
-    original = original.resolve(strict=True)
+    if original is not None:
+        original = original.resolve(strict=True)
     output = output.absolute()
     if (output.resolve() != output or output.name != 'terrain_landmark_indices.inc'
             or not output.is_relative_to(root / 'build')):
@@ -222,26 +262,29 @@ def landmark_indices_initializer(root: Path, original: Path, output: Path) -> No
 
     pin = image_pin(root)
     bindings = _landmark_window_bindings(root, pin)
-    original_bytes = original.read_bytes()
-    image = PeImage(original_bytes, pin)
     indices = landmark_ternary_indices()
-    for left, right in zip(bindings, bindings[1:]):
-        end = left.span.end if left.span else left.origin.address + _POINT_LIGHT_ACCESS_WINDOW_SIZE
-        gap = Span(end, right.origin.address)
-        expected = bytes(-end % 4)
-        if left.symbol == '_GarlandCraterTable':
-            expected += b''.join(index.to_bytes(4, 'little') for index in indices)
-            expected += bytes(-(end + len(expected)) % 8)
-        if (image.read(gap) != expected or image.read_initial(gap) != expected
-                or image.absolute_sites(gap)):
-            raise ValueError('terrain landmark layout differs from calculated data')
-        if any(flags & 0x20000000 for (region, _, _), flags in
-               zip(image.sections, image.section_flags)
-               if region.start <= gap.start and gap.end <= region.end):
-            raise ValueError('terrain landmark data cannot come from executable storage')
+    if len(indices) != 27:
+        raise ValueError('expected three ternary dimensions')
+    if original is not None:
+        original_bytes = original.read_bytes()
+        image = PeImage(original_bytes, pin)
+        for left, right in zip(bindings, bindings[1:]):
+            end = left.span.end if left.span else left.origin.address + _POINT_LIGHT_ACCESS_WINDOW_SIZE
+            gap = Span(end, right.origin.address)
+            expected = bytes(-end % 4)
+            if left.symbol == '_GarlandCraterTable':
+                expected += b''.join(index.to_bytes(4, 'little') for index in indices)
+                expected += bytes(-(end + len(expected)) % 8)
+            if (image.read(gap) != expected or image.read_initial(gap) != expected
+                    or image.absolute_sites(gap)):
+                raise ValueError('terrain landmark layout differs from calculated data')
+            if any(flags & 0x20000000 for (region, _, _), flags in
+                   zip(image.sections, image.section_flags)
+                   if region.start <= gap.start and gap.end <= region.end):
+                raise ValueError('terrain landmark data cannot come from executable storage')
     text = '// Generated from the ternary index mapping.\n' + ', '.join(map(str, indices)) + '\n'
 
-    if (original.read_bytes() != original_bytes or image_pin(root) != pin
+    if ((original is not None and original.read_bytes() != original_bytes) or image_pin(root) != pin
             or _landmark_window_bindings(root, pin) != bindings):
         raise ValueError('terrain gap initializer inputs changed during generation')
     artifact_parent(root, output.parent.relative_to(root).as_posix(),
@@ -281,7 +324,7 @@ def _landmark_window_bindings(root: Path, pin: str):
     return tuple(bindings)
 
 
-def terrain_initializers(root: Path, original: Path, directory: Path) -> None:
+def terrain_initializers(root: Path, original: Path | None, directory: Path) -> None:
     terrain_coast_initializer(root, original, directory / 'terrain_coast_remap.inc')
     for filename in _LANDMARK_TABLES:
         terrain_landmark_initializer(root, original, directory / filename)
@@ -315,17 +358,19 @@ def verify_decoder_scratch(root: Path, original: Path) -> None:
             raise ValueError(f'decoder scratch at {start:#x} must be zero-initialized')
 
 
-def graphicwin_palette_initializer(root: Path, original: Path, output: Path) -> None:
+def graphicwin_palette_initializer(root: Path, original: Path | None, output: Path) -> None:
     _terrain_initializer(root, original, output,
                          output_name='graphicwin_palette_polynomials.inc',
                          unit='src/jackal/graphicwin.cpp',
-                         symbol='?GraphicWinBlitPolynomialWords@@3PAIA', size=132,
+                         symbol='?GraphicWinBlitPolynomialWords@@3PAIA', size=124,
+                         calculated=blit_masks(),
                          unsigned_words=True, accessed_window=True,
                          require_start_only=True)
 
-def project_initializers(root: Path, original: Path, directory: Path) -> None:
+def project_initializers(root: Path, original: Path | None, directory: Path) -> None:
     terrain_initializers(root, original, directory)
-    verify_decoder_scratch(root, original)
+    if original is not None:
+        verify_decoder_scratch(root, original)
     graphicwin_palette_initializer(
         root, original, directory / 'graphicwin_palette_polynomials.inc')
     caviar_projection_rows_initializer(
@@ -340,7 +385,7 @@ _POINT_LIGHT_TABLES = {
 }
 
 
-def point_light_initializer(root: Path, original: Path, output: Path) -> None:
+def point_light_initializer(root: Path, original: Path | None, output: Path) -> None:
     symbol = _POINT_LIGHT_TABLES.get(output.name)
     if symbol is None:
         raise ValueError('unknown point-light initializer')
@@ -398,13 +443,13 @@ def landmark_tables() -> dict[str, bytes]:
     }
 
 
-def terrain_altitude_initializer(root: Path, original: Path, output: Path) -> None:
+def terrain_altitude_initializer(root: Path, original: Path | None, output: Path) -> None:
     symbol = _ALTITUDE_TABLES.get(output.name)
     if symbol is None:
         raise ValueError('unknown terrain altitude initializer')
     _terrain_initializer(root, original, output, output_name=output.name,
                          unit='src/map_grid.cpp', symbol=symbol, size=44,
-                         unsigned_words=True)
+                         unsigned_words=True, calculated=altitude_levels(output.name))
 
 
 _CAVIAR_PROJECTION_TABLE = Span(0x006A5A00, 0x006A5A60)
@@ -439,10 +484,11 @@ def caviar_projection_rows() -> bytes:
     return bytes(rows)
 
 
-def caviar_projection_rows_initializer(root: Path, original: Path,
+def caviar_projection_rows_initializer(root: Path, original: Path | None,
                                         output: Path) -> None:
     root = root.resolve()
-    original = original.resolve(strict=True)
+    if original is not None:
+        original = original.resolve(strict=True)
     output = output.absolute()
     expected_parent = root / "build/recovery/preparation/terrain-data"
     if (output.resolve() != output or output.name != "caviar_angle_rows.inc"
@@ -460,25 +506,26 @@ def caviar_projection_rows_initializer(root: Path, original: Path,
     if len(bindings) != 1:
         raise ValueError("Caviar rows require exactly one v1 start-only source binding")
 
-    original_bytes = original.read_bytes()
-    image = PeImage(original_bytes, pin)
-    table = image.read_initial(_CAVIAR_PROJECTION_TABLE)
-    pointers = [int.from_bytes(table[index:index + 4], "little")
-                for index in range(0, len(table), 4)]
-    expected = [_CAVIAR_PROJECTION_ROWS.start + row * _CAVIAR_PROJECTION_ROW_SIZE for row in range(_CAVIAR_PROJECTION_ROW_COUNT)]
-    if pointers != expected or len(pointers) != _CAVIAR_PROJECTION_ROW_COUNT:
-        raise ValueError("Caviar pointer table no longer describes the reviewed 24-row window")
-    if any(address not in image.relocations
-           for address in range(_CAVIAR_PROJECTION_TABLE.start, _CAVIAR_PROJECTION_TABLE.end, 4)):
-        raise ValueError("each Caviar row pointer must retain its original relocation")
-    if len(image.absolute_sites(_CAVIAR_PROJECTION_TABLE)) != _CAVIAR_PROJECTION_ROW_COUNT:
-        raise ValueError("unexpected relocation set in Caviar pointer table")
-
     rows = caviar_projection_rows()
-    if image.read(_CAVIAR_PROJECTION_ROWS) != rows:
-        raise ValueError("calculated Caviar directions differ from the pinned table")
-    if image.read_initial(_CAVIAR_PROJECTION_ROWS) != rows or image.absolute_sites(_CAVIAR_PROJECTION_ROWS):
-        raise ValueError("Caviar row bytes must remain file-backed and relocation-free")
+    if original is not None:
+        original_bytes = original.read_bytes()
+        image = PeImage(original_bytes, pin)
+        table = image.read_initial(_CAVIAR_PROJECTION_TABLE)
+        pointers = [int.from_bytes(table[index:index + 4], "little")
+                    for index in range(0, len(table), 4)]
+        expected = [_CAVIAR_PROJECTION_ROWS.start + row * _CAVIAR_PROJECTION_ROW_SIZE for row in range(_CAVIAR_PROJECTION_ROW_COUNT)]
+        if pointers != expected or len(pointers) != _CAVIAR_PROJECTION_ROW_COUNT:
+            raise ValueError("Caviar pointer table no longer describes the reviewed 24-row window")
+        if any(address not in image.relocations
+               for address in range(_CAVIAR_PROJECTION_TABLE.start, _CAVIAR_PROJECTION_TABLE.end, 4)):
+            raise ValueError("each Caviar row pointer must retain its original relocation")
+        if len(image.absolute_sites(_CAVIAR_PROJECTION_TABLE)) != _CAVIAR_PROJECTION_ROW_COUNT:
+            raise ValueError("unexpected relocation set in Caviar pointer table")
+
+        if image.read(_CAVIAR_PROJECTION_ROWS) != rows:
+            raise ValueError("calculated Caviar directions differ from the pinned table")
+        if image.read_initial(_CAVIAR_PROJECTION_ROWS) != rows or image.absolute_sites(_CAVIAR_PROJECTION_ROWS):
+            raise ValueError("Caviar row bytes must remain file-backed and relocation-free")
     if len(rows) != _CAVIAR_PROJECTION_ROW_SIZE * _CAVIAR_PROJECTION_ROW_COUNT:
         raise ValueError("Caviar row accessed window changed size")
     text = "// Generated from Caviar projection angles; do not edit.\n"
@@ -487,7 +534,7 @@ def caviar_projection_rows_initializer(root: Path, original: Path,
         for offset in range(0, len(rows), 16)
     ) + "\n"
 
-    if (original.read_bytes() != original_bytes or image_pin(root) != pin
+    if ((original is not None and original.read_bytes() != original_bytes) or image_pin(root) != pin
             or bindings[0] not in read_objects(root, pin)):
         raise ValueError("pinned inputs changed during Caviar row generation")
     artifact_parent(root, output.parent.relative_to(root).as_posix(),

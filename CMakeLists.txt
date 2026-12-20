@@ -561,38 +561,42 @@ set_source_files_properties(src/application_math.cpp src/bitmask.cpp
 set_property(SOURCE src/terraforming_actions.cpp APPEND PROPERTY COMPILE_OPTIONS "/Oy-")
 add_executable(OpenSMACX ${OPENSMACX_SOURCES})
 
-# Terrain, media decoder and GraphicWin lookup data remain local derivatives of
-# the pinned original. Source owns bounded objects or explicit accessed windows;
-# each generated include lives in
-# ignored preparation context, also for IDE builds outside the build/ tree.
+# Table generation is source-only. Recovery also verifies every generated
+# value against the pinned executable before publishing the includes.
 find_program(OPENSMACX_UV_EXECUTABLE NAMES uv REQUIRED)
-if(NOT DEFINED OPENSMACX_ORIGINAL_IMAGE)
+option(OPENSMACX_VERIFY_TABLES "Verify generated data against the pinned executable" ON)
+set(table_reference "")
+if(OPENSMACX_VERIFY_TABLES)
+    set(default_image "${CMAKE_CURRENT_SOURCE_DIR}/.opensmacx/game/terranx_original.exe")
     if(DEFINED ENV{OPENSMACX_IMAGE})
-        set(OPENSMACX_ORIGINAL_IMAGE "$ENV{OPENSMACX_IMAGE}" CACHE FILEPATH "Pinned original for terrain data")
-    else()
-        set(OPENSMACX_ORIGINAL_IMAGE "${CMAKE_CURRENT_SOURCE_DIR}/.opensmacx/game/terranx_original.exe"
-            CACHE FILEPATH "Pinned original for terrain data")
+        set(default_image "$ENV{OPENSMACX_IMAGE}")
     endif()
+    set(OPENSMACX_ORIGINAL_IMAGE "${default_image}" CACHE FILEPATH "Pinned original for verification")
+    if(NOT EXISTS "${OPENSMACX_ORIGINAL_IMAGE}")
+        message(FATAL_ERROR "Missing table reference: ${OPENSMACX_ORIGINAL_IMAGE}")
+    endif()
+    set(table_reference "${OPENSMACX_ORIGINAL_IMAGE}")
 endif()
 set(OPENSMACX_TERRAIN_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/build/recovery/preparation/terrain-data")
 execute_process(
     COMMAND "${OPENSMACX_UV_EXECUTABLE}" run --project "${CMAKE_CURRENT_SOURCE_DIR}" python -c
-        "import sys; from pathlib import Path; from runpy import run_path; run_path(sys.argv[1])['project_initializers'](Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]))"
+        "import sys; from pathlib import Path; from runpy import run_path; run_path(sys.argv[1])['project_initializers'](Path(sys.argv[2]), Path(sys.argv[3]) if sys.argv[3] else None, Path(sys.argv[4]))"
         "${CMAKE_CURRENT_SOURCE_DIR}/recovery/terrain_data.py" "${CMAKE_CURRENT_SOURCE_DIR}"
-        "${OPENSMACX_ORIGINAL_IMAGE}" "${OPENSMACX_TERRAIN_DIRECTORY}"
+        "${table_reference}" "${OPENSMACX_TERRAIN_DIRECTORY}"
     WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
     RESULT_VARIABLE OPENSMACX_TERRAIN_RESULT ERROR_VARIABLE OPENSMACX_TERRAIN_ERROR)
 if(NOT OPENSMACX_TERRAIN_RESULT EQUAL 0)
-    message(FATAL_ERROR "Pinned terrain data generation failed: ${OPENSMACX_TERRAIN_ERROR}")
+    message(FATAL_ERROR "Table generation failed: ${OPENSMACX_TERRAIN_ERROR}")
 endif()
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
-    "${OPENSMACX_ORIGINAL_IMAGE}" "${CMAKE_CURRENT_SOURCE_DIR}/src/IMAGE_PIN"
+    "${table_reference}" "${CMAKE_CURRENT_SOURCE_DIR}/src/IMAGE_PIN"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/game.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/src/mapwin.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/interface_assets.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/mapwin_terrain.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/map.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/map_grid.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/uv/movie_media_decoder.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/jackal/caviar.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/jackal/graphicwin.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/recovery/terrain_data.py")
 target_include_directories(OpenSMACX PRIVATE "${OPENSMACX_TERRAIN_DIRECTORY}")

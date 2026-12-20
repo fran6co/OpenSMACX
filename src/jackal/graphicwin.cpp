@@ -1491,10 +1491,12 @@ Return Value: the forwarded call's
 Status: Complete
 */
 
-// The source declares the 33-word accessed window required by the pinned reads;
-// neither the original allocation's upper bound nor its former owner is proven.
-// RECOVERY_OBJECT: v1 0x00696B6C ?GraphicWinBlitPolynomialWords@@3PAIA
-unsigned int GraphicWinBlitPolynomialWords[33] = {
+// The first mask is for two-bit row numbers. The displacement at
+// 0x5D5BF3 is biased by two words into the end of Heap's "Heap Notice!!"
+// string. The other Windows build has the same masks after a different
+// string. Preserve the original unchecked index for heights below two.
+// RECOVERY_OBJECT: v1 0x00696B74 ?GraphicWinBlitPolynomialWords@@3PAIA
+unsigned int GraphicWinBlitPolynomialWords[31] = {
 #include "graphicwin_palette_polynomials.inc"
 };
 
@@ -1585,7 +1587,7 @@ void GraphicWin::blit_palette_pattern_rows_entry() {
 }
 
 // ORIGINAL: 0x005D5B80 sub_5d5b80 0x005D5B80-0x005D5C4E BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence":["Pinned5D5B80 uses ECX as the same receiver for Win calls and passes GraphicWin+444 as Buffer receiver.","GraphicWin's existing Win,Buffer bases and Buffer DIB width/height fields account for all observed object reads.","Source uses existing PaletteActive, Buffer methods, Win methods, bit_count_signed and BitBlt import; no code-address dependency.","This source-owned 33-word window is initialized from a pinned-data generated include; only the indexed window is asserted, not the original allocation upper bound or former owner."],"reason":"Provisional descriptive GraphicWin owner for the complete palette-synchronized LFSR row blit; preserve the native branches, lock cleanup and row recurrence."}
+// RECOVERY_BINDING: v1 {"evidence":["Pinned5D5B80 uses ECX as the same receiver for Win calls and passes GraphicWin+444 as Buffer receiver.","GraphicWin's existing Win,Buffer bases and Buffer DIB width/height fields account for all observed object reads.","Source uses existing PaletteActive, Buffer methods, Win methods, bit_count_signed and BitBlt import; no code-address dependency.","The indexed operand has an addend of -8 relative to the first row mask at 696B74."],"reason":"Provisional descriptive GraphicWin owner for the complete palette-synchronized LFSR row blit; preserve the native branches, lock cleanup and row recurrence."}
 // symbol    ?blit_palette_pattern_rows@GraphicWin@@QAEXXZ
 // kind game
 // TRIED: Win::get_hdc/release_hdc called w/ explicit this (mismatch at implicit-ecx call sites); LFSR loop as do/while matching asm
@@ -1610,7 +1612,7 @@ void GraphicWin::blit_palette_pattern_rows() {
     int const rows = -dib_.bmiHeader.biHeight;
     int const width = dib_.bmiHeader.biWidth;
     unsigned int const polynomial =
-        GraphicWinBlitPolynomialWords[bit_count_signed(rows)];
+        GraphicWinBlitPolynomialWords[bit_count_signed(rows) - 2];
 
     unsigned int y = 1;
     do {
