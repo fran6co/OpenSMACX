@@ -405,6 +405,7 @@ int __cdecl order_veh(int veh_id, int direction, int mode) {
     int region;
     int target_veh;
     int base_id;
+    int entry_owner;
     int owner;
     int src_ocean;
     int dest_ocean;
@@ -451,11 +452,11 @@ int __cdecl order_veh(int veh_id, int direction, int mode) {
         target_veh = stack_fix(veh_at(dest_x, dest_y));
         base_id = base_at(dest_x, dest_y);
         if (base_id >= 0)
-            owner = Bases[base_id].faction_id_current;
+            entry_owner = Bases[base_id].faction_id_current;
         else if (target_veh >= 0)
-            owner = Vehs[target_veh].faction_id;
+            entry_owner = Vehs[target_veh].faction_id;
         else
-            owner = -1;
+            entry_owner = -1;
         src_ocean = is_ocean(src_x, src_y);
         dest_ocean = is_ocean(dest_x, dest_y);
         goody = goody_at(dest_x, dest_y);
@@ -574,7 +575,7 @@ L_5949b3:
                             break;
                         }
                         if (VehPrototypes[Vehs[v].proto_id].plan == PLAN_SUPPLY_CONVOY
-                                && get_triad(v) == TRIAD_AIR) {
+                                && Chassis[VehPrototypes[Vehs[v].proto_id].chassis_id].triad == TRIAD_AIR) {
                             clear = 0;
                             break;
                         }
@@ -600,71 +601,76 @@ L_5949b3:
             Vehs[veh_id].state &= ~0x40U;
             goto L_598cb9;
         }
+        // A probe can change the owner before a passenger retries this move.
+        owner = entry_owner;
         Vehs[veh_id].state |= 4;
-        if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_INFO_WARFARE
-            && owner >= 0 && faction != owner) {
-            if (NetDaemonNet.action_mode_ & 1) {
-                Vehs[veh_id].flags &= ~VFLAG_PROBE_PACT_OPERATIONS;
-                if (has_treaty(faction, owner, 1) && !automated
-                    && faction == ConsoleGlobal.faction_id_) {
-                    if (base_id >= 0) {
-                        parse_says(0, Bases[base_id].name_string, -1, -1);
-                        parse_says(1, get_adjective(owner), -1, -1);
-                        if (!X_pop("PROBEPACT", NULL))
-                            goto L_595083;
-                        Vehs[veh_id].flags |= VFLAG_PROBE_PACT_OPERATIONS;
-                    } else if (stack_check(target_veh, 2, PLAN_INFO_WARFARE, owner, -1)) {
-                        parse_says(0, get_adjective(owner), -1, -1);
-                        if (!X_pop("PROBEPACTTEAM", NULL))
-                            goto L_595083;
-                        Vehs[veh_id].flags |= VFLAG_PROBE_PACT_OPERATIONS;
+        do {
+            if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_INFO_WARFARE
+                && owner >= 0 && faction != owner) {
+                if (NetDaemonNet.action_mode_ & 1) {
+                    Vehs[veh_id].flags &= ~VFLAG_PROBE_PACT_OPERATIONS;
+                    if (has_treaty(faction, owner, 1) && !automated
+                        && faction == ConsoleGlobal.faction_id_) {
+                        if (base_id >= 0) {
+                            parse_says(0, Bases[base_id].name_string, -1, -1);
+                            parse_says(1, get_adjective(owner), -1, -1);
+                            if (!X_pop("PROBEPACT", NULL))
+                                break;
+                            Vehs[veh_id].flags |= VFLAG_PROBE_PACT_OPERATIONS;
+                        } else if (stack_check(target_veh, 2, PLAN_INFO_WARFARE, owner, -1)) {
+                            parse_says(0, get_adjective(owner), -1, -1);
+                            if (!X_pop("PROBEPACTTEAM", NULL))
+                                break;
+                            Vehs[veh_id].flags |= VFLAG_PROBE_PACT_OPERATIONS;
+                        }
                     }
                 }
-            }
-            // 594f3c
-            if (base_id >= 0) {
-                if ((target_veh < 0 || !stack_check(target_veh, 2, PLAN_INFO_WARFARE, -1, -1))
-                        && (is_human(faction)
-                            || !has_treaty(faction, owner, 1)
-                            || (Vehs[veh_id].waypoint_x[0] == Bases[base_id].x
-                                && Vehs[veh_id].waypoint_y[0] == Bases[base_id].y))) {
-                    if (owner == ConsoleGlobal.faction_id_) {
-                        ConsoleGlobal.focus(src_x, src_y, faction);
-                        if (!IsMultiplayerNet)
-                            clock_wait(400);
-                        stack_veh(veh_id, 1);
-                        veh_scoot(veh_id, src_x, src_y, direction, 0);
-                        stack_put(veh_id, src_x, src_y);
-                        draw_tile(dest_x, dest_y, 2);
+                // 594f3c
+                if (base_id >= 0) {
+                    if ((target_veh < 0 || !stack_check(target_veh, 2, PLAN_INFO_WARFARE, -1, -1))
+                            && (is_human(faction)
+                                || !has_treaty(faction, owner, 1)
+                                || (Vehs[veh_id].waypoint_x[0] == Bases[base_id].x
+                                    && Vehs[veh_id].waypoint_y[0] == Bases[base_id].y))) {
+                        if (owner == ConsoleGlobal.faction_id_) {
+                            ConsoleGlobal.focus(src_x, src_y, faction);
+                            if (!IsMultiplayerNet)
+                                clock_wait(400);
+                            stack_veh(veh_id, 1);
+                            veh_scoot(veh_id, src_x, src_y, direction, 0);
+                            stack_put(veh_id, src_x, src_y);
+                            draw_tile(dest_x, dest_y, 2);
+                        }
+                        if (probe(veh_id, base_id, -1, 1) && IsMultiplayerNet && !ConsoleControlTurnActive
+                                && (NetDaemonNet.action_mode_ & 1) != 0
+                                && (NetDaemonNet.action_mode_ & 2) == 0) {
+                            synch_veh(veh_id);
+                            NetDaemonNet.await_synch();
+                            return 1;   // 596667
+                        }
+                        goto done;
                     }
-                    if (probe(veh_id, base_id, -1, 1) && IsMultiplayerNet && !ConsoleControlTurnActive
-                            && (NetDaemonNet.action_mode_ & 1) != 0
-                            && (NetDaemonNet.action_mode_ & 2) == 0) {
+                } else if (!has_treaty(faction, owner, 1)
+                        && (target_veh < 0 || !stack_check(target_veh, 2, PLAN_INFO_WARFARE, -1, -1))) {
+                    probed = 1;
+                    if (probe(veh_id, -1, target_veh, 1) && IsMultiplayerNet
+                        && !ConsoleControlTurnActive
+                        && (NetDaemonNet.action_mode_ & 1)
+                        && !(NetDaemonNet.action_mode_ & 2)) {
                         synch_veh(veh_id);
                         NetDaemonNet.await_synch();
-                        return 1;   // 596667
+                        return 1;   // 5966f6
                     }
-                    goto done;
-                }
-            } else if (!has_treaty(faction, owner, 1)
-                    && (target_veh < 0 || !stack_check(target_veh, 2, PLAN_INFO_WARFARE, -1, -1))) {
-                probed = 1;
-                if (probe(veh_id, -1, target_veh, 1) && IsMultiplayerNet
-                    && !ConsoleControlTurnActive
-                    && (NetDaemonNet.action_mode_ & 1)
-                    && !(NetDaemonNet.action_mode_ & 2)) {
-                    synch_veh(veh_id);
-                    NetDaemonNet.await_synch();
-                    return 1;   // 5966f6
-                }
-                if (GameDataStateStorage.fields_.vehicle_current_count_ != group_count_at_entry)
-                    goto done;
-                if (target_veh >= 0)
+                    if (GameDataStateStorage.fields_.vehicle_current_count_ != group_count_at_entry)
+                        goto done;
+                    if (target_veh < 0)
+                        goto check_boarding;
                     owner = Vehs[target_veh].faction_id;
+                }
             }
-        }
+        } while (false);
 
-L_595083:
+check_boarding:
         if (triad == TRIAD_LAND && dest_ocean) {
             if (faction != owner && !has_treaty(faction, owner, DTREATY_PACT)) {
                 if (base_id < 0) {
@@ -794,7 +800,7 @@ L_595083:
 
         // 595422: native life may spawn on a fungus tile the unit enters.
         if ((NetDaemonNet.action_mode_ & 2)
-            && Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad != TRIAD_AIR
+            && get_triad(veh_id) != TRIAD_AIR
             && target_veh < 0
             && faction != 0
             && (bit_at(dest_x, dest_y) & BIT_FUNGUS)
@@ -846,19 +852,19 @@ L_595083:
                                               : (rand() % 5 == 0 && ExpansionEnabled
                                                      ? BSC_SPORE_LAUNCHER : BSC_MIND_WORMS),
                                           0, dest_x, dest_y);
-                    if (target_veh < 0)
-                        goto L_596052;
-                    Vehs[veh_id].order = ORDER_NONE;
-                    spot_stack(target_veh, faction);
-                    draw_tile(dest_x, dest_y, 2);
-                    bit_set(dest_x, dest_y, 0x100000, 1);
-                    if (faction == ConsoleGlobal.faction_id_) {
-                        g_FX.play(13);
-                        parse_says(0, get_adjective(owner), -1, -1);
-                        parse_veh_name(1, target_veh);
-                        NetMsgPrimary.pop(dest_ocean ? "ISLESPOTTED" : "WORMSSPOTTED", 5000, 0, NULL);
+                    if (target_veh >= 0) {
+                        Vehs[veh_id].order = ORDER_NONE;
+                        spot_stack(target_veh, faction);
+                        draw_tile(dest_x, dest_y, 2);
+                        bit_set(dest_x, dest_y, 0x100000, 1);
+                        if (faction == ConsoleGlobal.faction_id_) {
+                            g_FX.play(13);
+                            parse_says(0, get_adjective(owner), -1, -1);
+                            parse_veh_name(1, target_veh);
+                            NetMsgPrimary.pop(dest_ocean ? "ISLESPOTTED" : "WORMSSPOTTED", 5000, 0, NULL);
+                        }
+                        goto done;
                     }
-                    goto done;
                 }
             }
         }
@@ -1206,6 +1212,7 @@ L_596052:
                             goto done;
                         veh_id = chosen;
                         Vehs[chosen].order = ORDER_NONE;
+                        entry_owner = owner;
                         goto L_5949b3;
                     }
                 }
