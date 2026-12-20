@@ -626,34 +626,31 @@ L_5949b3:
             }
             // 594f3c
             if (base_id >= 0) {
-                if (target_veh >= 0 && stack_check(target_veh, 2, PLAN_INFO_WARFARE, -1, -1))
-                    goto L_595083;
-                if (!is_human(faction)
-                    && has_treaty(faction, owner, 1)
-                    && (Vehs[veh_id].waypoint_x[0] != Bases[base_id].x
-                        || Vehs[veh_id].waypoint_y[0] != Bases[base_id].y))
-                    goto L_595083;
-                if (owner == ConsoleGlobal.faction_id_) {
-                    ConsoleGlobal.focus(src_x, src_y, faction);
-                    if (!IsMultiplayerNet)
-                        clock_wait(400);
-                    stack_veh(veh_id, 1);
-                    veh_scoot(veh_id, src_x, src_y, direction, 0);
-                    stack_put(veh_id, src_x, src_y);
-                    draw_tile(dest_x, dest_y, 2);
+                if ((target_veh < 0 || !stack_check(target_veh, 2, PLAN_INFO_WARFARE, -1, -1))
+                        && (is_human(faction)
+                            || !has_treaty(faction, owner, 1)
+                            || (Vehs[veh_id].waypoint_x[0] == Bases[base_id].x
+                                && Vehs[veh_id].waypoint_y[0] == Bases[base_id].y))) {
+                    if (owner == ConsoleGlobal.faction_id_) {
+                        ConsoleGlobal.focus(src_x, src_y, faction);
+                        if (!IsMultiplayerNet)
+                            clock_wait(400);
+                        stack_veh(veh_id, 1);
+                        veh_scoot(veh_id, src_x, src_y, direction, 0);
+                        stack_put(veh_id, src_x, src_y);
+                        draw_tile(dest_x, dest_y, 2);
+                    }
+                    if (probe(veh_id, base_id, -1, 1) && IsMultiplayerNet && !ConsoleControlTurnActive
+                            && (NetDaemonNet.action_mode_ & 1) != 0
+                            && (NetDaemonNet.action_mode_ & 2) == 0) {
+                        synch_veh(veh_id);
+                        NetDaemonNet.await_synch();
+                        return 1;   // 596667
+                    }
+                    goto done;
                 }
-                if (probe(veh_id, base_id, -1, 1) && IsMultiplayerNet && !ConsoleControlTurnActive
-                        && (NetDaemonNet.action_mode_ & 1) != 0
-                        && (NetDaemonNet.action_mode_ & 2) == 0) {
-                    synch_veh(veh_id);
-                    NetDaemonNet.await_synch();
-                    return 1;   // 596667
-                }
-                goto done;
-            }
-            if (has_treaty(faction, owner, 1))
-                goto L_595083;
-            if (target_veh < 0 || !stack_check(target_veh, 2, PLAN_INFO_WARFARE, -1, -1)) {
+            } else if (!has_treaty(faction, owner, 1)
+                    && (target_veh < 0 || !stack_check(target_veh, 2, PLAN_INFO_WARFARE, -1, -1))) {
                 probed = 1;
                 if (probe(veh_id, -1, target_veh, 1) && IsMultiplayerNet
                     && !ConsoleControlTurnActive
