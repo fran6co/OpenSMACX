@@ -666,9 +666,7 @@ L_5949b3:
         } while (false);
 
         if (triad == TRIAD_LAND && dest_ocean) {
-            if (faction != owner) {
-                if (has_treaty(faction, owner, DTREATY_PACT))
-                    goto done;
+            if (faction != owner && !has_treaty(faction, owner, DTREATY_PACT)) {
                 if (base_id < 0) {
                     if (target_veh < 0)
                         goto done;
@@ -692,6 +690,9 @@ L_5949b3:
                     }
                 }
             } else {
+                // Mac 0x167960 rechecks ownership here to reject pact partners.
+                if (faction != owner)
+                    goto done;
                 // 5952c6: own unit/base on an ocean tile: transport check.
                 if (stack_check(target_veh, 8, faction, -1, -1) <= 0
                     && (base_id < 0
@@ -719,10 +720,8 @@ L_5949b3:
                                               ? "FULLTRANSPORTS" : "FULLTRANSPORT", 5000, 0, NULL);
                     }
                     goto done;
-                } else {
-                    if (base_id < 0)
-                        boarding_transport = 1;
-                }
+                } else if (base_id < 0)
+                    boarding_transport = 1;
             }
         }
 
@@ -755,7 +754,6 @@ L_5949b3:
             if (IsMultiplayerNet)
                 goto done;
             int zoc_seen = 0;
-            {
             for (int dir = 0; dir < 8; dir++) {
                 x = xrange(dest_x + VehMoveDeltaX[dir]);
                 y = dest_y + VehMoveDeltaY[dir];
@@ -768,7 +766,6 @@ L_5949b3:
                     spot_loc(x, y, faction);
                     zoc_seen = 1;
                 }
-            }
             }
             if (zoc_seen)
                 draw_radius(dest_x, dest_y, 1, 2);
@@ -871,7 +868,7 @@ check_combat:
         // capture exits before the ordinary battle path (0x5971CE..0x59729D).
         if (target_veh >= 0
                 && ((Vehs[target_veh].flags & VFLAG_INVISIBLE)
-                    || (owner != faction
+                    || (faction != owner
                         && (!has_treaty(faction, owner, 1)
                             || (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_INFO_WARFARE
                                 && (Vehs[veh_id].flags & VFLAG_PROBE_PACT_OPERATIONS)))))) {
