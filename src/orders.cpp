@@ -1073,13 +1073,13 @@ check_combat:
                             if (!(native.flags & VFLAG_CAPTURE_FAILED)) {
                                 if ((int)rnd(4, "ORDER") < player.soc_effect_active.values_[SocialEffect::PLANET]) {
                                     int roll = rnd(GameDataStateStorage.fields_.turn_current_num_ / 5 + 100, "ORDER2");
-                                    if (roll >= player.proto_id_active[native.proto_id] * 10
+                                    const int proto = native.proto_id;
+                                    if (roll >= player.proto_id_active[proto] * 10
                                             || rand() % 10 == 0)
                                         capture = true;
                                 }
                                 if (!capture && player.soc_effect_base.values_[SocialEffect::PLANET] > 0) {
-                                    const int target_proto = native.proto_id;
-                                    if (!player.proto_id_active[target_proto])
+                                    if (!player.proto_id_active[native.proto_id])
                                         capture = true;
                                 }
                             }
