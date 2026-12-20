@@ -4530,12 +4530,12 @@ int __cdecl enemy_move(int veh_id) {
             return 0;
         }
     }
-    score = faction_id;  // Faction index for both target checks, reused as a score later.
+    j = faction_id;
     if (zoc_owner > 1 && assault
         && (has_treaty(faction_id, zoc_owner - 1, 0x10))) {
         assault = 0;
         Vehs[veh_id].state &= ~0x40000;
-        if (x == PlayersData[score].x_target && y == PlayersData[score].y_target) {
+        if (x == PlayersData[j].x_target && y == PlayersData[j].y_target) {
             PlayersData[faction_id].x_target = -1;
             retreat = 1;
             for (other_id = veh_top(veh_id); other_id >= 0;
@@ -4556,8 +4556,8 @@ int __cdecl enemy_move(int veh_id) {
             goto L_578f46;
         }
     }
-    if (assault && Vehs[veh_id].x == PlayersData[score].x_target
-        && Vehs[veh_id].y == PlayersData[score].y_target) {
+    if (assault && Vehs[veh_id].x == PlayersData[j].x_target
+        && Vehs[veh_id].y == PlayersData[j].y_target) {
         defend = 1;
         stay = 1;
         goto L_577071;
@@ -5067,8 +5067,9 @@ L_56cf7a:
         for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
             if (Bases[base_id].faction_id_current != faction_id) continue;
             ay = Bases[base_id].y;
-            if (region_at(Bases[base_id].x, ay) == region) {
-                int d = cursor_dist(x, y, Bases[base_id].x, Bases[base_id].y);
+            ax = Bases[base_id].x;
+            if (region_at(ax, Bases[base_id].y) == region) {
+                int d = cursor_dist(x, y, ax, ay);
                 if (Bases[base_id].queue_production_id[0] <= -70 && d < best_score) {
                     best_score = d;
                     best_id = base_id;
