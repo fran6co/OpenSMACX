@@ -6417,18 +6417,15 @@ L_57138d:
         j = stack_check(veh_id, 11, 0x10000000, 0x10000000, -1);  // Garrison count.
         avail = range(stack_check(veh_id, 2, 2, faction_id, -1), 0, def) + j;
         if (Vehs[veh_id].state & 0x10000000) {
-            int need; // eax
-            need = garrison - def;
-            if (need < 1) need = 1;
-            if (j <= need) plan = 2;
+            if (j <= max(1, garrison - def)) plan = 2;
         }
         if (region_plan == 2 || region_plan == 8) {
             avail += stack_check(veh_id, 2, 1, faction_id, -1);
             if (plan == 1) plan = 2;
         }
         if (!avail) avail = stack_check(veh_id, 2, 3, faction_id, -1);
-        if (!assault && !retreat) {
-            garrison += stack_check(veh_id, 11, 0x40000, 0x40000, -1);
+        if (!assault) {
+            if (!retreat) garrison += stack_check(veh_id, 11, 0x40000, 0x40000, -1);
         }
         if (!zoc_veh(x, y, faction_id) && region_plan > 2 && !hint_or_count &&
             (plan == 3 ||
@@ -8131,12 +8128,12 @@ L_576a95:
                         if (is_ocean(ax, ay)) continue;
                         // Check for a rival holding the opposite shore.
                         const int opposite_x = xrange(tx - RadiusOffsetX[spot]);
-                        i = ty - RadiusOffsetY[spot];
-                        if (!on_map(opposite_x, i)) continue;
-                        if (is_ocean(opposite_x, i)) continue;
+                        const int opposite_y = ty - RadiusOffsetY[spot];
+                        if (!on_map(opposite_x, opposite_y)) continue;
+                        if (is_ocean(opposite_x, opposite_y)) continue;
                         const int shore_region = region_at(ax, ay);
                         if (base_counts[shore_region] <= 1) continue;
-                        target_region = region_at(opposite_x, i);
+                        target_region = region_at(opposite_x, opposite_y);
                         if (base_counts[target_region] > 1) continue;
                         for (owner = 1; owner < 8; owner++) {
                             if (owner != faction_id
