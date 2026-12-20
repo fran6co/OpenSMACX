@@ -558,8 +558,9 @@ L_5949b3:
 
         // 594e09
         if (direction >= 8) {
-            if (get_triad(veh_id) == TRIAD_AIR
-                    && Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range != 0
+            const int chassis = VehPrototypes[Vehs[veh_id].proto_id].chassis_id;
+            if (Chassis[chassis].triad == TRIAD_AIR
+                    && Chassis[chassis].range != 0
                     && (NetDaemonNet.action_mode_ & 1) != 0
                     && faction == ConsoleGlobal.faction_id_) {
                 int clear = base_who(dest_x, dest_y) < 0
