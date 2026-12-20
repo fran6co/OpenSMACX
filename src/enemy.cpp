@@ -4530,12 +4530,12 @@ int __cdecl enemy_move(int veh_id) {
             return 0;
         }
     }
-    j = faction_id;
+    score = faction_id;  // Faction index for both target checks, reused as a score later.
     if (zoc_owner > 1 && assault
         && (has_treaty(faction_id, zoc_owner - 1, 0x10))) {
         assault = 0;
         Vehs[veh_id].state &= ~0x40000;
-        if (x == PlayersData[j].x_target && y == PlayersData[j].y_target) {
+        if (x == PlayersData[score].x_target && y == PlayersData[score].y_target) {
             PlayersData[faction_id].x_target = -1;
             retreat = 1;
             for (other_id = veh_top(veh_id); other_id >= 0;
@@ -4556,8 +4556,8 @@ int __cdecl enemy_move(int veh_id) {
             goto L_578f46;
         }
     }
-    if (assault && Vehs[veh_id].x == PlayersData[j].x_target
-        && Vehs[veh_id].y == PlayersData[j].y_target) {
+    if (assault && Vehs[veh_id].x == PlayersData[score].x_target
+        && Vehs[veh_id].y == PlayersData[score].y_target) {
         defend = 1;
         stay = 1;
         goto L_577071;
@@ -5068,7 +5068,7 @@ L_56cf7a:
             if (Bases[base_id].faction_id_current != faction_id) continue;
             ay = Bases[base_id].y;
             if (region_at(Bases[base_id].x, ay) == region) {
-                int d = cursor_dist(x, y, Bases[base_id].x, ay);
+                int d = cursor_dist(x, y, Bases[base_id].x, Bases[base_id].y);
                 if (Bases[base_id].queue_production_id[0] <= -70 && d < best_score) {
                     best_score = d;
                     best_id = base_id;
@@ -7988,9 +7988,7 @@ next_tile: ;
                 target_region = region_at(Bases[base_id].x, Bases[base_id].y);
                 if (region == target_region) continue;
                 uint8_t r_plan = PlayersData[faction_id].region_base_plan[target_region];
-                if (r_plan == 7) continue;
-                if (i & 0x100) continue;
-                if (!(i & (1 << r_plan))) continue;
+                if (r_plan == 7 || (i & 0x100) || !(i & (1 << r_plan))) continue;
                 if (!home_dist) {
                     if (!port_to_port(home_base, base_id)) continue;
                 } else if (!base_on_sea(base_id, region)) {
@@ -8226,8 +8224,7 @@ L_577071:
         && ((y > 0 && y < MapLatitudeBounds - 1) || plan == 12)) {
         for (hint_or_count = 0; hint_or_count < 8; hint_or_count++) {
             tx = xrange(x + VehMoveDeltaX[hint_or_count]);
-            const int coast_dy = VehMoveDeltaY[hint_or_count];
-            ty = y + coast_dy;
+            ty = y + VehMoveDeltaY[hint_or_count];
             // A continue test, not a guarded block with break: the image closes the
             // loop with `jl top; jmp out` (0x57715D), the rotated latch this gives
             // (the guarded form left an unrotated `jge out; jmp top`).
