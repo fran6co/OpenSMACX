@@ -387,9 +387,9 @@ int __cdecl order_veh(int veh_id, int direction, int mode) {
     int v;
     int selector = 0;
     int faction;
-    int flag_68 = 0;
-    int flag_6c = 0;
-    int flag_74 = 0;
+    int boarding_transport = 0;
+    int stayed_after_battle = 0;
+    int fought_battle = 0;
     int probed = 0;
     Popup popup;
     // Mac order_veh initializes both counters once after constructing the popup.
@@ -464,9 +464,8 @@ int __cdecl order_veh(int veh_id, int direction, int mode) {
         faction_bit = 1 << faction;
 
 L_5949b3:
-        automated = 0;
-        if (Vehs[veh_id].state & (VSTATE_AUTOMATED | VSTATE_EXPLORE))
-            automated = 1;
+        automated = (Vehs[veh_id].state & VSTATE_AUTOMATED)
+            || (Vehs[veh_id].state & VSTATE_EXPLORE);
         proto_id = Vehs[veh_id].proto_id;
         triad = Chassis[VehPrototypes[proto_id].chassis_id].triad;
         if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)
@@ -732,7 +731,7 @@ L_595083:
                     goto done;
                 }
                 if (base_id < 0)
-                    flag_68 = 1;
+                    boarding_transport = 1;
             }
         }
 
@@ -1183,7 +1182,7 @@ L_597216:
                 if (faction == ConsoleGlobal.faction_id_)
                     NetMsgPrimary.pop("WORMSAGITATED", 5000, 0, NULL);
 L_59724d:
-            flag_6c = 1;
+            fought_battle = 1;
             switch (battle_fight(veh_id, direction, 0, 1, 0)) {
             case 0:
                 goto done;
@@ -1194,7 +1193,7 @@ L_59724d:
                 // Mac twin order (0x16955C: dest_x, then dest_y): 1556 -> 1553.
                 dest_x = src_x;
                 dest_y = src_y;
-                flag_74 = 1;
+                stayed_after_battle = 1;
                 goody = 0;
                 goto L_598cb9;
             default:
@@ -1607,8 +1606,7 @@ L_597538:
                     } else if (fac <= 1 || fac >= 65) {
                         continue;
                     }
-                    flag_68 = has_fac(fac, base_id, 0);
-                    if (flag_68 && eligible) {
+                    if (has_fac(fac, base_id, 0) && eligible) {
                         break;
                     }
                 }
@@ -1810,7 +1808,7 @@ L_598cb9:
                 if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit) {
                     if (!stranded
                             && Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range == 1
-                            && veh_moves(veh_id) && flag_74)
+                            && veh_moves(veh_id) && stayed_after_battle)
                         stranded = 1;
                     if (!stranded && veh_moves(veh_id)
                             && ((veh_moves(veh_id) > Rules.move_rate_roads
@@ -1874,7 +1872,7 @@ L_599154:
                     && (direction >= 0
                         || (get_offense_rating(veh_id)
                             && (Vehs[veh_id].dmg_incurred || !(Vehs[veh_id].state & 0x100))))
-                    && !flag_6c)
+                    && !fought_battle)
                 monolith(veh_id);
             if (goody && triad != TRIAD_AIR && faction && goody_box(veh_id, goody))
                 goto done;
@@ -1946,7 +1944,7 @@ L_599154:
                 PlayersData[faction].region_flags[region] |= 2;
 
             // 59977d
-            if (flag_68) {
+            if (boarding_transport) {
                 sleep(veh_id);
                 veh_skip(veh_id);
                 for (v = veh_top(veh_id); v >= 0; v = veh_down(v)) {
@@ -1968,8 +1966,7 @@ L_599154:
 
             // 59985a: an AI transport out of moves at sea sets a transport goal.
             // The shift is 32-bit in the image (0x59985A `mov eax,1; shl eax,cl`): no uint8_t cast.
-            if (!((1 << faction)
-                  & GameDataStateStorage.fields_.lock_masks_.human_mask_)
+            if (!is_human(faction)
                     && VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_NAVAL_TRANSPORT
                     && is_ocean(dest_x, dest_y)
                     && base_id < 0
@@ -2029,7 +2026,7 @@ L_599154:
             // falls into done (L_599b1a)
     }
 done:
-    if (GameDataStateStorage.fields_.vehicle_current_count_ != group_count_at_entry) {
+    if (group_count_at_entry != GameDataStateStorage.fields_.vehicle_current_count_) {
 L_599b2a:
         return 0;
     }
