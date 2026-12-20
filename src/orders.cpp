@@ -1059,26 +1059,28 @@ L_59512c:
                                 && PlayersData[faction].proto_id_active[Vehs[target_veh].proto_id] == 0))) {
                     int nearby_base = base_find(dest_x, dest_y, faction);
                     if (NetDaemonNet.action_mode_ & 2) {
-                        if (Vehs[target_veh].order_auto_type != faction
+                        const PlayerData &player = PlayersData[faction];
+                        const Veh &native = Vehs[target_veh];
+                        if (native.order_auto_type != faction
                                 && (nearby_base < 0 || Bases[nearby_base].eco_damage == 0)) {
                             log_say("Precapture who, enemy", faction, target_veh, 0);
                             log_say("Precapture fac, proto",
-                                    PlayersData[faction].soc_effect_base.values_[SocialEffect::PLANET],
-                                    PlayersData[faction].proto_id_active[Vehs[target_veh].proto_id], 0);
-                            log_say("Precapture type, soc2", Vehs[target_veh].proto_id,
-                                    PlayersData[faction].soc_effect_active.values_[SocialEffect::PLANET], 0);
+                                    player.soc_effect_base.values_[SocialEffect::PLANET],
+                                    player.proto_id_active[native.proto_id], 0);
+                            log_say("Precapture type, soc2", native.proto_id,
+                                    player.soc_effect_active.values_[SocialEffect::PLANET], 0);
                             enum { VFLAG_CAPTURE_FAILED = 0x2000 };
                             bool capture = false;
-                            if (!(Vehs[target_veh].flags & VFLAG_CAPTURE_FAILED)) {
-                                if ((int)rnd(4, "ORDER") < PlayersData[faction].soc_effect_active.values_[SocialEffect::PLANET]) {
+                            if (!(native.flags & VFLAG_CAPTURE_FAILED)) {
+                                if ((int)rnd(4, "ORDER") < player.soc_effect_active.values_[SocialEffect::PLANET]) {
                                     int roll = rnd(GameDataStateStorage.fields_.turn_current_num_ / 5 + 100, "ORDER2");
-                                    if (roll >= PlayersData[faction].proto_id_active[Vehs[target_veh].proto_id] * 10
+                                    if (roll >= player.proto_id_active[native.proto_id] * 10
                                             || rand() % 10 == 0)
                                         capture = true;
                                 }
-                                if (!capture && PlayersData[faction].soc_effect_base.values_[SocialEffect::PLANET] > 0) {
-                                    const int target_proto = Vehs[target_veh].proto_id;
-                                    if (!PlayersData[faction].proto_id_active[target_proto])
+                                if (!capture && player.soc_effect_base.values_[SocialEffect::PLANET] > 0) {
+                                    const int target_proto = native.proto_id;
+                                    if (!player.proto_id_active[target_proto])
                                         capture = true;
                                 }
                             }
