@@ -24,7 +24,7 @@ PAYLOAD = bytes((index * 37 + 19) % 256 for index in range(53))
 
 @pytest.mark.parametrize('bit', [1, 2])
 def test_point_light_signed_start_only_window(tmp_path, hook, bit):
-    payload = bytes((index * 37 + 19) % 256 for index in range(113))
+    payload = hook.landmark_light(f'_AltLightBit{bit}')
     root, original, unused = project(
         tmp_path, data_image(payload + b'neighbor'), size=113,
         symbol=f'_AltLightBit{bit}', unit='mapwin.cpp', bounded=False)
@@ -275,14 +275,16 @@ def landmark_project(tmp_path, filename, expected_symbol, **options):
 
 @pytest.mark.parametrize('filename,symbol', LANDMARKS)
 def test_signed_landmark_pairs_are_source_bound_and_cached(tmp_path, hook, filename, symbol):
-    root, original, output = landmark_project(tmp_path, filename, symbol)
+    payload = hook.landmark_textures()[filename]
+    root, original, output = landmark_project(tmp_path, filename, symbol,
+                                             raw=data_image(payload + b'neighbor'))
     hook.terrain_landmark_initializer(root, original, output)
     rows = re.findall(r'\{(-?\d+), (-?\d+)\},', output.read_text())
     assert len(rows) == 49
     actual = [int(value) for pair in rows for value in pair]
-    assert actual == [value if value < 128 else value - 256 for value in PAIR_PAYLOAD]
+    assert actual == [value if value < 128 else value - 256 for value in payload]
     assert all(-128 <= value <= 127 for value in actual)
-    assert bytes(value & 255 for value in actual) == PAIR_PAYLOAD
+    assert bytes(value & 255 for value in actual) == payload
     before = output.stat()
     hook.terrain_landmark_initializer(root, original, output)
     assert output.stat().st_mtime_ns == before.st_mtime_ns
@@ -321,6 +323,17 @@ def test_landmark_input_and_destination_refusals(tmp_path, hook, damage):
     assert not output.exists()
 
 
+def test_landmark_index_and_rotation_exceptions(hook):
+    crater = hook.landmark_textures()['terrain_garland_crater.inc']
+    assert struct.unpack_from('bb', crater, 2 * 31) == (2, -1)
+    assert struct.unpack_from('bb', crater, 2 * 32) == (0, 0)
+    indices = hook.landmark_ternary_indices()
+    assert len(indices) == 27
+    assert sorted(set(indices)) == list(range(15))
+    assert indices.count(7) == 13
+    assert (indices[0], indices[13], indices[-1]) == (0, 7, 14)
+
+
 def test_configured_terrain_generation_requires_every_bound_table(tmp_path, hook, monkeypatch):
     # Keep every reviewed generator input in one synthetic data section whose
     # RVA covers the newly projected fixed-address gaps as well as the older
@@ -336,14 +349,12 @@ def test_configured_terrain_generation_requires_every_bound_table(tmp_path, hook
         start = address - base_va
         payload[start:start + len(values)] = values
 
-    place(0x685A98, PAIR_PAYLOAD)
-    place(0x685AFC, PAIR_PAYLOAD)
-    place(0x685BD4, PAIR_PAYLOAD)
-    place(0x685B60, bytes((index * 19 + 5) & 0xFF for index in range(113)))
-    for _, address, size in (
-            ('mount_mesa', 0x685AFA, 2), ('mesa_point', 0x685B5E, 2),
-            ('point_crater', 0x685BD1, 3), ('crater_ocean', 0x685C36, 0x72)):
-        place(address, bytes(((address + i) * 7) & 0xFF for i in range(size)))
+    textures = hook.landmark_textures()
+    place(0x685A98, textures['terrain_mount_planet.inc'])
+    place(0x685AFC, textures['terrain_sunny_mesa.inc'])
+    place(0x685BD4, textures['terrain_garland_crater.inc'])
+    place(0x685B60, hook.landmark_light('_AltLightBit2'))
+    place(0x685C38, struct.pack('<27I', *hook.landmark_ternary_indices()))
     place(0x685CA8, bytes((index * 11 + 3) & 0xFF for index in range(128)))
     place(0x685D28, PAYLOAD)
     altitude_start = 0x686000
@@ -400,12 +411,13 @@ def test_configured_terrain_generation_requires_every_bound_table(tmp_path, hook
     hook.terrain_initializers(root, original, output.parent)
     assert {path.name for path in output.parent.iterdir()} == {
         'terrain_coast_remap.inc', *(filename for filename, _ in LANDMARKS),
-        'terrain_landmark_gap_mount_mesa.inc',
-        'terrain_landmark_gap_mesa_point_light.inc',
-        'terrain_landmark_gap_point_light_crater.inc',
-        'terrain_landmark_gap_crater_ocean.inc',
+        'terrain_landmark_indices.inc',
         *hook._ALTITUDE_TABLES, 'terrain_alt_direction.inc',
         *hook._LANDMARK_BONUS_TABLES}
+    with monkeypatch.context() as patch:
+        patch.setattr(hook, 'landmark_ternary_indices', lambda: [0] * 27)
+        with pytest.raises(ValueError, match='terrain landmark layout'):
+            hook.terrain_initializers(root, original, output.parent)
     assert tables['terrain_alt_direction.inc'][:5] == bytes([0, 52, 49, 50, 51])
     with monkeypatch.context() as patch:
         patch.setattr(hook, 'landmark_tables', lambda: {

@@ -20,13 +20,6 @@ _LANDMARK_TABLES = {
     'terrain_garland_crater.inc': '_GarlandCraterTable',
 }
 
-_LANDMARK_GAPS = {
-    'terrain_landmark_gap_mount_mesa.inc': ('_MountPlanetTable', '_SunnyMesaTable', 2),
-    'terrain_landmark_gap_mesa_point_light.inc': ('_SunnyMesaTable', '_AltLightBit2', 2),
-    'terrain_landmark_gap_point_light_crater.inc': ('_AltLightBit2', '_GarlandCraterTable', 3),
-    'terrain_landmark_gap_crater_ocean.inc': ('_GarlandCraterTable', '_OceanCornerUVs', 0x72),
-}
-
 _LANDMARK_WINDOW_PARENT = (
     '?TerrainLandmarkStorageWindowData@@3UTerrainLandmarkStorageWindow@@A')
 _POINT_LIGHT_ACCESS_WINDOW_SIZE = 113
@@ -141,25 +134,86 @@ def terrain_landmark_initializer(root: Path, original: Path, output: Path) -> No
         raise ValueError('unknown terrain landmark initializer')
     _terrain_initializer(root, original, output, output_name=output.name,
                          unit='src/mapwin.cpp', symbol=symbol, size=98,
-                         signed_pairs=True)
+                         signed_pairs=True, calculated=landmark_textures()[output.name])
 
 
-def terrain_landmark_gap_initializer(root: Path, original: Path,
-                                      output: Path) -> None:
-    """Materialize only the four unnamed byte gaps in the chosen window.
+def landmark_textures() -> dict[str, bytes]:
+    """Texture and quarter-turn pairs in the same radius order as the tile centres."""
+    def encode(pairs):
+        return bytes(component & 255 for pair in pairs for component in pair)
 
-    These bytes preserve the observed pinned representation between existing
-    independently mapped objects. They do not create original object bounds or
-    ownership claims for the gaps or for the current aggregate.
-    """
-    entry = _LANDMARK_GAPS.get(output.name)
-    if entry is None:
-        raise ValueError('unknown terrain landmark gap initializer')
-    left_symbol, right_symbol, expected_size = entry
+    absent = (-1, -1)
+    mount = [absent] * 49
+    mount[0] = (0, 0)
+    mesa = [absent] * 49
+    crater = [absent] * 49
+    crater[:9] = [(-1, 0)] * 9
+    for turn in range(4):
+        mount[1 + 2 * turn] = (1, turn)
+        mount[2 + 2 * turn] = (2, turn)
+        mesa[2 + 2 * turn] = (7, turn)
+        mesa[9 + turn] = (1 if turn % 2 == 0 else 5, (turn - 1) % 4)
+        crater[9 + turn] = (0, (turn + 1) % 4)
+        crater[13 + 2 * turn + turn % 2] = crater[9 + turn]
+        crater[14 + 2 * turn - turn % 2] = (1, 3 if turn < 2 else 1)
+
+    # The second ring has two opposite pairs of edge textures.
+    for first, turn in ((13, 3), (17, 1)):
+        mesa[first:first + 4] = [(2, turn), (0, turn), (4, turn ^ 3), (6, turn ^ 3)]
+    mesa[21:25] = [(3, turn) for turn in (2, 0, 3, 1)]
+    crater[2] = crater[22] = (2, 1)
+    crater[6] = crater[21] = (2, 3)
+    crater[23] = crater[24] = (1, 0)
+    # Row 31 is drawn with texture 2. Only its rotation is negative.
+    for turn, first in enumerate((32, 36, 42, 26)):
+        crater[first] = crater[first + 1] = (0, turn)
+    crater[31] = (2, -1)
+    crater[34] = crater[35] = (2, 0)
+    crater[38] = (2, 1)
+    return {'terrain_mount_planet.inc': encode(mount),
+            'terrain_sunny_mesa.inc': encode(mesa),
+            'terrain_garland_crater.inc': encode(crater)}
+
+
+def landmark_light(symbol: str) -> bytes:
+    # Signed shade deltas at centres and shared corner indices.
+    levels = {
+        '_AltLightBit1': {3: (2, 9, 10, 16), 4: (55, 57),
+                          -2: (6, 11, 12, 61, 63, 64), -3: (18, 19, 62, 82, 83)},
+        '_AltLightBit2': {-2: (2, 3, 4, 57, 58), 1: (6, 7, 8, 63, 64)},
+    }
+    shade = bytearray(113)
+    for delta, sites in levels[symbol].items():
+        for site in sites:
+            shade[site] = delta & 255
+    return bytes(shade)
+
+
+def landmark_ternary_indices() -> list[int]:
+    # Both Windows images have this 3 x 3 x 3 lookup after the crater.
+    # Interpreting the index in base three gives one rank per occupied
+    # subset on either side. Mixed signs and zero select the middle.
+    # No direct caller identifies what the three axes represent.
+    indices = []
+    for a in (-1, 0, 1):
+        for b in (-1, 0, 1):
+            for c in (-1, 0, 1):
+                if max(a, b, c) <= 0:
+                    index = (7, 4, 5, 1, 6, 2, 3, 0)[-4 * a - 2 * b - c]
+                elif min(a, b, c) >= 0:
+                    index = (7, 8, 10, 11, 9, 12, 13, 14)[4 * a + 2 * b + c]
+                else:
+                    index = 7
+                indices.append(index)
+    return indices
+
+
+def landmark_indices_initializer(root: Path, original: Path, output: Path) -> None:
+    """Check alignment between the five mapped members and emit the ternary table."""
     root = root.resolve()
     original = original.resolve(strict=True)
     output = output.absolute()
-    if (output.resolve() != output or output.name not in _LANDMARK_GAPS
+    if (output.resolve() != output or output.name != 'terrain_landmark_indices.inc'
             or not output.is_relative_to(root / 'build')):
         raise ValueError('terrain gap initializer must remain in ignored project build context')
     if any(path.is_symlink() for path in (output, *output.parents)
@@ -168,28 +222,24 @@ def terrain_landmark_gap_initializer(root: Path, original: Path,
 
     pin = image_pin(root)
     bindings = _landmark_window_bindings(root, pin)
-    by_symbol = {binding.symbol: binding for binding in bindings}
-    left = by_symbol[left_symbol]
-    right = by_symbol[right_symbol]
-    left_size = (left.span.end - left.span.start if left.span is not None
-                 else _POINT_LIGHT_ACCESS_WINDOW_SIZE)
-    start = left.origin.address + left_size
-    end = right.origin.address
-    size = end - start
-    if size != expected_size:
-        raise ValueError('terrain gap differs from the reviewed member layout')
     original_bytes = original.read_bytes()
     image = PeImage(original_bytes, pin)
-    span = Span(start, start + size)
-    values = image.read(span)
-    if image.read_initial(span) != values or image.absolute_sites(span):
-        raise ValueError('terrain gap bytes must be file-backed and relocation-free')
-    if any(flags & 0x20000000 for (region, _, _), flags in
-           zip(image.sections, image.section_flags)
-           if region.start <= span.start and span.end <= region.end):
-        raise ValueError('terrain gap bytes cannot come from executable storage')
-    text = ('// Generated from pinned bytes between mapped terrain objects; do not edit.\n'
-            + ', '.join(f'0x{value:02x}' for value in values) + ',\n')
+    indices = landmark_ternary_indices()
+    for left, right in zip(bindings, bindings[1:]):
+        end = left.span.end if left.span else left.origin.address + _POINT_LIGHT_ACCESS_WINDOW_SIZE
+        gap = Span(end, right.origin.address)
+        expected = bytes(-end % 4)
+        if left.symbol == '_GarlandCraterTable':
+            expected += b''.join(index.to_bytes(4, 'little') for index in indices)
+            expected += bytes(-(end + len(expected)) % 8)
+        if (image.read(gap) != expected or image.read_initial(gap) != expected
+                or image.absolute_sites(gap)):
+            raise ValueError('terrain landmark layout differs from calculated data')
+        if any(flags & 0x20000000 for (region, _, _), flags in
+               zip(image.sections, image.section_flags)
+               if region.start <= gap.start and gap.end <= region.end):
+            raise ValueError('terrain landmark data cannot come from executable storage')
+    text = '// Generated from the ternary index mapping.\n' + ', '.join(map(str, indices)) + '\n'
 
     if (original.read_bytes() != original_bytes or image_pin(root) != pin
             or _landmark_window_bindings(root, pin) != bindings):
@@ -235,8 +285,7 @@ def terrain_initializers(root: Path, original: Path, directory: Path) -> None:
     terrain_coast_initializer(root, original, directory / 'terrain_coast_remap.inc')
     for filename in _LANDMARK_TABLES:
         terrain_landmark_initializer(root, original, directory / filename)
-    for filename in _LANDMARK_GAPS:
-        terrain_landmark_gap_initializer(root, original, directory / filename)
+    landmark_indices_initializer(root, original, directory / 'terrain_landmark_indices.inc')
     for filename in _ALTITUDE_TABLES:
         terrain_altitude_initializer(root, original, directory / filename)
     tables = landmark_tables()
@@ -298,7 +347,7 @@ def point_light_initializer(root: Path, original: Path, output: Path) -> None:
     _terrain_initializer(root, original, output, output_name=output.name,
                          unit='src/mapwin.cpp', symbol=symbol, size=113,
                          accessed_window=True, require_start_only=True,
-                         signed_bytes=True)
+                         signed_bytes=True, calculated=landmark_light(symbol))
 
 
 def landmark_tables() -> dict[str, bytes]:

@@ -117,6 +117,74 @@
 // operations, and their shared source-owned data. Its historical TU boundary
 // remains unproved.
 
+// Sensor-distance origin shared with Console::new_base: 4CFF65/4CFF6B
+// publish X/Y before redraw, and 4CFF9E/4CFFA4 reset each signed DWORD
+// to -99. The original initial storage also contains -99 for each.
+// RECOVERY_OBJECT: v2 0x00685478 0x0068547C ?MapFocusX@@3HA 0x004CF7C0
+int MapFocusX = -99;
+// RECOVERY_OBJECT: v2 0x0068547C 0x00685480 ?MapFocusY@@3HA 0x004CF7C0
+int MapFocusY = -99;
+
+// Neighbour-mask texture and rotation pairs for moisture, jungle and fungus.
+// 463623..463629 zero the masks; 463BCA/463BD2 and 463D82..463DE5
+// only set bits 0..7. The six byte readers at 463EEB/463F64,
+// 464EB6/464EEB and 46506C/4650C0 therefore bound this table to
+// [685484,685684): 256 pairs, texture rows 0..14 and rotations 0..3.
+// No direct writer or escaped pointer occurs in the pinned image references.
+// Keep the original exceptional pairs for masks CA and DA ({11,2});
+// geometric diagonal normalization would change them to {5,1}.
+// RECOVERY_OBJECT: v2 0x00685484 0x00685684 _LandMoistureTable 0x004632D0
+static unsigned char LandMoistureTable[256][2] = {
+    // Masks 00..0F.
+    {0, 0}, {0, 0}, {1, 0}, {1, 0}, {0, 0}, {0, 0}, {1, 0}, {1, 0},
+    {1, 3}, {1, 3}, {2, 0}, {2, 0}, {1, 3}, {1, 3}, {3, 0}, {3, 0},
+    // Masks 10..1F.
+    {0, 0}, {0, 0}, {1, 0}, {1, 0}, {0, 0}, {0, 0}, {1, 0}, {1, 0},
+    {1, 3}, {1, 3}, {2, 0}, {2, 0}, {1, 3}, {1, 3}, {3, 0}, {3, 0},
+    // Masks 20..2F.
+    {1, 2}, {1, 2}, {4, 0}, {4, 0}, {1, 2}, {1, 2}, {4, 0}, {4, 0},
+    {2, 3}, {2, 3}, {5, 0}, {5, 0}, {2, 3}, {2, 3}, {6, 0}, {6, 0},
+    // Masks 30..3F.
+    {1, 2}, {1, 2}, {4, 0}, {4, 0}, {1, 2}, {1, 2}, {4, 0}, {4, 0},
+    {3, 3}, {3, 3}, {7, 0}, {7, 0}, {3, 3}, {3, 3}, {8, 0}, {8, 0},
+    // Masks 40..4F.
+    {0, 0}, {0, 0}, {1, 0}, {1, 0}, {0, 0}, {0, 0}, {1, 0}, {1, 0},
+    {1, 3}, {1, 3}, {2, 0}, {2, 0}, {1, 3}, {1, 3}, {3, 0}, {3, 0},
+    // Masks 50..5F.
+    {0, 0}, {0, 0}, {1, 0}, {1, 0}, {0, 0}, {0, 0}, {1, 0}, {1, 0},
+    {1, 3}, {1, 3}, {2, 0}, {2, 0}, {1, 3}, {1, 3}, {3, 0}, {3, 0},
+    // Masks 60..6F.
+    {1, 2}, {1, 2}, {4, 0}, {4, 0}, {1, 2}, {1, 2}, {4, 0}, {4, 0},
+    {2, 3}, {2, 3}, {5, 0}, {5, 0}, {2, 3}, {2, 3}, {6, 0}, {6, 0},
+    // Masks 70..7F.
+    {1, 2}, {1, 2}, {4, 0}, {4, 0}, {1, 2}, {1, 2}, {4, 0}, {4, 0},
+    {3, 3}, {3, 3}, {7, 0}, {7, 0}, {3, 3}, {3, 3}, {8, 0}, {8, 0},
+    // Masks 80..8F.
+    {1, 1}, {1, 1}, {2, 1}, {3, 1}, {1, 1}, {1, 1}, {2, 1}, {3, 1},
+    {4, 3}, {4, 3}, {5, 1}, {6, 1}, {4, 3}, {4, 3}, {7, 1}, {8, 1},
+    // Masks 90..9F.
+    {1, 1}, {1, 1}, {2, 1}, {3, 1}, {1, 1}, {1, 1}, {2, 1}, {3, 1},
+    {4, 3}, {4, 3}, {5, 1}, {6, 1}, {4, 3}, {4, 3}, {7, 1}, {8, 1},
+    // Masks A0..AF.
+    {2, 2}, {2, 2}, {5, 2}, {7, 2}, {2, 2}, {2, 2}, {5, 2}, {7, 2},
+    {5, 3}, {5, 3}, {9, 0}, {10, 0}, {5, 3}, {5, 3}, {10, 3}, {11, 0},
+    // Masks B0..BF.
+    {2, 2}, {2, 2}, {5, 2}, {7, 2}, {2, 2}, {2, 2}, {5, 2}, {7, 2},
+    {6, 3}, {6, 3}, {10, 2}, {12, 0}, {6, 3}, {6, 3}, {11, 3}, {13, 0},
+    // Masks C0..CF.
+    {1, 1}, {1, 1}, {2, 1}, {3, 1}, {1, 1}, {1, 1}, {2, 1}, {3, 1},
+    {4, 3}, {4, 3}, {11, 2}, {6, 1}, {4, 3}, {4, 3}, {7, 1}, {8, 1},
+    // Masks D0..DF.
+    {1, 1}, {1, 1}, {2, 1}, {3, 1}, {1, 1}, {1, 1}, {2, 1}, {3, 1},
+    {4, 3}, {4, 3}, {11, 2}, {6, 1}, {4, 3}, {4, 3}, {7, 1}, {8, 1},
+    // Masks E0..EF.
+    {3, 2}, {3, 2}, {6, 2}, {8, 2}, {3, 2}, {3, 2}, {6, 2}, {8, 2},
+    {7, 3}, {7, 3}, {10, 1}, {11, 1}, {7, 3}, {7, 3}, {12, 3}, {13, 1},
+    // Masks F0..FF.
+    {3, 2}, {3, 2}, {6, 2}, {8, 2}, {3, 2}, {3, 2}, {6, 2}, {8, 2},
+    {8, 3}, {8, 3}, {11, 2}, {13, 2}, {8, 3}, {8, 3}, {13, 3}, {14, 0},
+};
+
 // Each tile selects its centre and four shared corners in west, north,
 // east, south order. The elevation templates use the same 113 sites.
 // These tables and the canyon and ridge paths form one writable data run.
@@ -151,6 +219,104 @@ unsigned char AltTemplateRainy[113] = {
 unsigned char AltTemplateOcean[113] = {
 #include "terrain_landmark_ocean.inc"
 };
+// THE POINT-LIGHT TABLES. Three parallel signed-byte tables, one per tile
+// flag, each indexed by the byte `AltDirectionTable` picks for the tile's
+// code and the corner being lit - exactly the indexing the AltBonus* family
+// below gets, so they are the same shape of table in the same family:
+//
+//     mov cl, byte ptr [eax + edx + 0x685684]   ; AltDirectionTable[code*5 + corner]
+//     movsx edx, byte ptr [ecx + 0x685a24]      ; -> one of the three here
+//
+// `get_point_light` (0x00470790) picks between them on three low bits of the
+// tile's `bit2` dword - 0x1, 0x2 and 0x200 - and nothing else in the tree
+// names what those flags mean, so the names carry the selecting bit rather
+// than a guessed terrain class. 0x00685A24 and 0x00685B60 are in the file
+// image's .data and their bytes read as small signed deltas; AltLightBit2 is
+// the accessed member of the landmark storage window below; the
+// third, 0x007F6750, is past the bytes the file carries and is zero until
+// something fills it.
+// The 49 declared direction rows select bytes0..112; original allocation
+// bounds remain unproved for these selected reads.
+// The same centre and corner shade deltas occur in the Mac data.
+// RECOVERY_OBJECT: v1 0x00685A24 _AltLightBit1
+static signed char AltLightBit1[113] = {
+#include "terrain_point_light_bit1.inc"
+};
+
+// Original 46479D..464B62 reads signed receiver/rotation pairs. Only a
+// texture of -1 suppresses drawing: Crater row 31 uses texture 2 with
+// rotation -1, which the corner mask turns into rotation 3.
+struct LandmarkTextureChoice {
+    signed char texture;
+    signed char rotation;
+};
+static_assert(sizeof(LandmarkTextureChoice) == 2, "landmark pair stride");
+
+// The renderer's unchecked signed code-byte domain is 0..127. Monsoon can
+// preserve an existing landmark bit while replacing that code; the renderer
+// then reads through adjacent original bytes. This is a chosen C++ storage
+// window for those observed reads, not a claim that the image had one original
+// aggregate allocation or that its gap bytes had independent owners.
+struct TerrainLandmarkStorageWindow {
+    LandmarkTextureChoice mount_planet[49];
+    unsigned char gap_mount_mesa[2];
+    LandmarkTextureChoice sunny_mesa[49];
+    unsigned char gap_mesa_point_light[2];
+    signed char alt_light_bit2[113];
+    unsigned char gap_point_light_crater[3];
+    LandmarkTextureChoice garland_crater[49];
+    // Windows keeps a three-input index table here. The last word before
+    // the UVs is zero. No independent consumer is identified.
+    int ternary_indices[27];
+    int gap_before_uvs;
+    // Original 0x4645C4/CA reads each x/y pair; the 4x4 walk advances eight
+    // bytes at 0x4645E7 and ends at 0x464706. These are read-only texel
+    // coordinates in the pinned references.
+    Vert ocean_corner_uvs[16];
+};
+
+static_assert(offsetof(TerrainLandmarkStorageWindow, mount_planet) == 0x000 &&
+              offsetof(TerrainLandmarkStorageWindow, sunny_mesa) == 0x064 &&
+              offsetof(TerrainLandmarkStorageWindow, alt_light_bit2) == 0x0C8 &&
+              offsetof(TerrainLandmarkStorageWindow, garland_crater) == 0x13C &&
+              offsetof(TerrainLandmarkStorageWindow, ternary_indices) == 0x1A0 &&
+              offsetof(TerrainLandmarkStorageWindow, ocean_corner_uvs) == 0x210 &&
+              sizeof(TerrainLandmarkStorageWindow) == 0x290,
+              "landmark storage window member offsets");
+
+// RECOVERY_OBJECT: v3 0x00685A98 0x00685AFA _MountPlanetTable 0x004632D0 member ?TerrainLandmarkStorageWindowData@@3UTerrainLandmarkStorageWindow@@A mount_planet
+// RECOVERY_OBJECT: v3 0x00685AFC 0x00685B5E _SunnyMesaTable 0x004632D0 member ?TerrainLandmarkStorageWindowData@@3UTerrainLandmarkStorageWindow@@A sunny_mesa
+// RECOVERY_OBJECT: v3 0x00685B60 _AltLightBit2 member ?TerrainLandmarkStorageWindowData@@3UTerrainLandmarkStorageWindow@@A alt_light_bit2
+// RECOVERY_OBJECT: v3 0x00685BD4 0x00685C36 _GarlandCraterTable 0x004632D0 member ?TerrainLandmarkStorageWindowData@@3UTerrainLandmarkStorageWindow@@A garland_crater
+// RECOVERY_OBJECT: v3 0x00685CA8 0x00685D28 _OceanCornerUVs 0x004632D0 member ?TerrainLandmarkStorageWindowData@@3UTerrainLandmarkStorageWindow@@A ocean_corner_uvs
+TerrainLandmarkStorageWindow TerrainLandmarkStorageWindowData = {
+    {
+#include "terrain_mount_planet.inc"
+    },
+    {0},
+    {
+#include "terrain_sunny_mesa.inc"
+    },
+    {0},
+    {
+#include "terrain_point_light_bit2.inc"
+    },
+    {0},
+    {
+#include "terrain_garland_crater.inc"
+    },
+    {
+#include "terrain_landmark_indices.inc"
+    },
+    0,
+    {
+        {27, 27}, {27, 55}, {0, 55}, {0, 0},
+        {27, 27}, {27, 0}, {55, 0}, {55, 55},
+        {27, 27}, {55, 27}, {55, 55}, {27, 55},
+        {27, 27}, {0, 27}, {0, 0}, {27, 0},
+    },
+};
+
 // Shared renderer corner coordinates, formerly duplicated by map.h in each TU.
 // Original get_alt reads signed dwords at (corner - 1) * 16 + neighbor * 4;
 // alt_get_ocean_detail and the polygon renderer use the same four-by-four rows.
@@ -168,6 +334,72 @@ int CornerOffsetY[4][4] = {
     {  0, -1,  0,  1 },
     {  1,  0,  1,  2 },
 };
+// Four triangles around the tile centre: left/top, top/right,
+// right/bottom, bottom/left. Corner IDs are centre=0, left=1, top=2,
+// right=3, bottom=4. The original normal walk (463E68..463F85) visits
+// twelve dwords per table; the wireframe walk (466ADC..466BAF) independently
+// visits four groups of three. These are real tables, not image pointers.
+// RECOVERY_OBJECT: v2 0x00685F20 0x00685F50 _LandCornerXStep 0x004632D0
+static int LandCornerXStep[12] = {
+    0, -2, 0,  0, 0, 2,  0, 2, 0,  0, 0, -2
+};
+// RECOVERY_OBJECT: v2 0x00685F50 0x00685F80 _LandCornerYStep 0x004632D0
+static int LandCornerYStep[12] = {
+    0, 0, -2,  0, -2, 0,  0, 0, 2,  0, 2, 0
+};
+// RECOVERY_OBJECT: v2 0x00685F80 0x00685FB0 _LandCornerId 0x004632D0
+static int LandCornerId[12] = {
+    0, 1, 2,  0, 2, 3,  0, 3, 4,  0, 4, 1
+};
+
+// Four mutable ocean-shade quads, shared across terrain calls. The renderer
+// publishes each cell before passing these same slices to Texture painters,
+// which may clamp the cells in place. Original storage is 7F6644..7F6684.
+// RECOVERY_OBJECT: v2 0x007F6644 0x007F6684 _OceanCornerShades 0x004632D0
+static int OceanCornerShades[16];
+
+// The initializer at 0x00470420 writes four consecutive 7x7 corner-light
+// tables (0x007F6688..0x007F674C). get_brighting indexes run k as
+// [k*49 + v*7 + w - 8] for altitude-detail nibbles v, w, unchecked, so a zero
+// nibble reads in front of the run (for run 0, the ocean-shade tail and the
+// alignment gap before this table) and nibbles above 7 read past it.
+// RECOVERY_OBJECT: v2 0x007F6688 0x007F674C ?MapLightingTable@@3PACA 0x00470420
+signed char MapLightingTable[4 * 49];
+
+// Keep loader-zero storage mutable: absence of observed direct writers is
+// not proof that computed or indirect writes never occur.
+// Extent: compiled sizeof 0x71; next mapped object 0x007F67C4, gap unreferenced.
+// RECOVERY_OBJECT: v2 0x007F6750 0x007F67C1 _AltLightBit200 0x00470818
+static signed char AltLightBit200[113];
+
+// Four land triangles, twelve (x,y) texel coordinates: 463E99..463F8B
+// visits the full array. Overlay base 686098 is vertex 1 of this SAME
+// allocation; 464ED2/465088 select vertex 3*rotation+1, with rotation&3.
+// The dune call at 464254..464353 borrows an unrotated triangle slice.
+// Keep that shared lifetime and mutable-pointer API, although the original
+// 6233C0/61B1F0 consumers only read UVs through 61FC90. The asymmetric
+// 27/28 centres and 1/2/53/54 edge coordinates are intentional data.
+// RECOVERY_OBJECT: v2 0x00686090 0x006860F0 _LandCornerUVs 0x004632D0
+static Vert LandCornerUVs[12] = {
+    {27, 28}, {0, 55}, {0, 1},
+    {27, 27}, {0, 0}, {54, 0},
+    {28, 27}, {55, 1}, {55, 53},
+    {28, 29}, {55, 55}, {2, 55},
+};
+
+// Four edge quads. 463FB1 increments the byte offset BEFORE loads using
+// displacement 6860E8, so the first vertex is 6860F0, not land vertex 11.
+// The offset terminates at 0x80 (464012): exactly sixteen vertices.
+// RECOVERY_OBJECT: v2 0x006860F0 0x00686170 _EdgeMidUVs 0x004632D0
+// The coast-mask table (0x00684730) is defined by icons.cpp.
+extern unsigned char CoastMaskTable[53][8];
+static Vert EdgeMidUVs[16] = {
+    {27, 27}, {0, 27}, {0, 0}, {27, 0},
+    {28, 27}, {28, 0}, {55, 0}, {55, 27},
+    {28, 28}, {55, 28}, {55, 55}, {28, 55},
+    {27, 28}, {27, 55}, {0, 55}, {0, 28},
+};
+
 // RECOVERY_OBJECT: v2 0x006861F0 0x00686330 ?OceanDetailShade@@3PAHA 0x00455400
 int OceanDetailShade[80] = {
     37, 37, 37, 37, 37, 37, 36, 36, 36, 36,
@@ -179,9 +411,15 @@ int OceanDetailShade[80] = {
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 };
+// OceanDetailShade is shared with load_cycling.
+// Unworked tiles use this separately owned scalar read at 464148 instead
+// of get_point_light's value; it is not part of that cycling table.
+// RECOVERY_OBJECT: v2 0x00686354 0x00686358 _UnworkedCornerLight 0x004632D0
+static int UnworkedCornerLight = 2;
+
 // RECOVERY_OBJECT: v1 0x007D3A78 ?AltBonusFlat@@3PADA
 char AltBonusFlat[113];
-// Both the writable rows and immutable templates have 113-byte accessed
+// Both the live rows and their templates have 113-byte accessed
 // source windows. Original upper allocation bounds are unproved; their v1
 // bindings claim starts only. Writable initial windows are loader-zero.
 // RECOVERY_OBJECT: v1 0x007D3B74 ?AltBonusArid@@3PAEA
@@ -3056,56 +3294,13 @@ void MapWin::on_lose_mouse_capture() {
 // is "is the desktop the wide one". config_popups now publishes the genuine
 // IfaceScreenWidth storage declared in game.h.
 
-// THE POINT-LIGHT TABLES. Three parallel signed-byte tables, one per tile
-// flag, each indexed by the byte `AltDirectionTable` picks for the tile's
-// code and the corner being lit - exactly the indexing the AltBonus* family
-// below gets, so they are the same shape of table in the same family:
-//
-//     mov cl, byte ptr [eax + edx + 0x685684]   ; AltDirectionTable[code*5 + corner]
-//     movsx edx, byte ptr [ecx + 0x685a24]      ; -> one of the three here
-//
-// `get_point_light` (0x00470790) picks between them on three low bits of the
-// tile's `bit2` dword - 0x1, 0x2 and 0x200 - and nothing else in the tree
-// names what those flags mean, so the names carry the selecting bit rather
-// than a guessed terrain class. 0x00685A24 and 0x00685B60 are in the file
-// image's .data and their bytes read as small signed deltas; AltLightBit2 is
-// the accessed member of the chosen landmark storage window below; the
-// third, 0x007F6750, is past the bytes the file carries and is zero until
-// something fills it.
-// The 49 declared direction rows select bytes0..112; original allocation
-// bounds remain unproved for these selected reads.
-// Initializers are pinned ignored derivatives, not runtime image aliases.
-// RECOVERY_OBJECT: v1 0x00685A24 _AltLightBit1
-static const signed char AltLightBit1[113] = {
-#include "terrain_point_light_bit1.inc"
-};
-// Keep loader-zero storage mutable: absence of observed direct writers is
-// not proof that computed or indirect writes never occur.
-// Extent: compiled sizeof 0x71; next mapped object 0x007F67C4, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x007F6750 0x007F67C1 _AltLightBit200 0x00470818
-static signed char AltLightBit200[113];
-
-// Four mutable ocean-shade quads, shared across terrain calls. The renderer
-// publishes each cell before passing these same slices to Texture painters,
-// which may clamp the cells in place. Original storage is 7F6644..7F6684.
-// RECOVERY_OBJECT: v2 0x007F6644 0x007F6684 _OceanCornerShades 0x004632D0
-static int OceanCornerShades[16];
-
-// The initializer at 0x00470420 writes four consecutive 7x7 corner-light
-// tables (0x007F6688..0x007F674C). get_brighting indexes run k as
-// [k*49 + v*7 + w - 8] for altitude-detail nibbles v, w, unchecked, so a zero
-// nibble reads in front of the run (for run 0, the ocean-shade tail and the
-// alignment gap before this table) and nibbles above 7 read past it.
-// RECOVERY_OBJECT: v2 0x007F6688 0x007F674C ?MapLightingTable@@3PACA 0x00470420
-signed char MapLightingTable[4 * 49];
-
 // 0x00685684 and the five tables behind it - THE ALTITUDE BONUS LOOKUP
 // `get_alt` walks. 0x00685684 is the direction table (five bytes a direction,
 // the first naming it and the four after it the neighbours it fans out to);
 // the other five are the per-terrain bonus rows that direction's byte is
-// indexed into. map.cpp owns the direction and bonus storage; the bonus
+// indexed into. This unit owns the direction and bonus storage; the bonus
 // objects retain start-only bindings where original allocation bounds are unknown.
-// CornerOffsetX/Y in map.cpp own the coordinate tables at 0x00685EA0 / 0x00685EE0;
+// CornerOffsetX/Y above own the coordinate tables at 0x00685EA0 / 0x00685EE0;
 // each corner row supplies four signed neighbor offsets to the same walk.
 // The pinned image initializes both signed zoom-override words to -1.
 // FontQueue::get_zoom at 0x005592D0 uses the first only when positive;
@@ -3127,204 +3322,6 @@ int MapWinCaptionDivisor = -1;
 
 // The shared raster light limits are owned by Texture (texture.h).
 // Land rendering temporarily selects -4/+4 and restores -256/+256.
-
-// Neighbour-mask texture and rotation pairs for moisture, jungle and fungus.
-// 463623..463629 zero the masks; 463BCA/463BD2 and 463D82..463DE5
-// only set bits 0..7. The six byte readers at 463EEB/463F64,
-// 464EB6/464EEB and 46506C/4650C0 therefore bound this table to
-// [685484,685684): 256 pairs, texture rows 0..14 and rotations 0..3.
-// No direct writer or escaped pointer occurs in the pinned image references.
-// Keep the original exceptional pairs for masks CA and DA ({11,2});
-// geometric diagonal normalization would change them to {5,1}.
-// RECOVERY_OBJECT: v2 0x00685484 0x00685684 _LandMoistureTable 0x004632D0
-static const unsigned char LandMoistureTable[256][2] = {
-    // Masks 00..0F.
-    {0, 0}, {0, 0}, {1, 0}, {1, 0}, {0, 0}, {0, 0}, {1, 0}, {1, 0},
-    {1, 3}, {1, 3}, {2, 0}, {2, 0}, {1, 3}, {1, 3}, {3, 0}, {3, 0},
-    // Masks 10..1F.
-    {0, 0}, {0, 0}, {1, 0}, {1, 0}, {0, 0}, {0, 0}, {1, 0}, {1, 0},
-    {1, 3}, {1, 3}, {2, 0}, {2, 0}, {1, 3}, {1, 3}, {3, 0}, {3, 0},
-    // Masks 20..2F.
-    {1, 2}, {1, 2}, {4, 0}, {4, 0}, {1, 2}, {1, 2}, {4, 0}, {4, 0},
-    {2, 3}, {2, 3}, {5, 0}, {5, 0}, {2, 3}, {2, 3}, {6, 0}, {6, 0},
-    // Masks 30..3F.
-    {1, 2}, {1, 2}, {4, 0}, {4, 0}, {1, 2}, {1, 2}, {4, 0}, {4, 0},
-    {3, 3}, {3, 3}, {7, 0}, {7, 0}, {3, 3}, {3, 3}, {8, 0}, {8, 0},
-    // Masks 40..4F.
-    {0, 0}, {0, 0}, {1, 0}, {1, 0}, {0, 0}, {0, 0}, {1, 0}, {1, 0},
-    {1, 3}, {1, 3}, {2, 0}, {2, 0}, {1, 3}, {1, 3}, {3, 0}, {3, 0},
-    // Masks 50..5F.
-    {0, 0}, {0, 0}, {1, 0}, {1, 0}, {0, 0}, {0, 0}, {1, 0}, {1, 0},
-    {1, 3}, {1, 3}, {2, 0}, {2, 0}, {1, 3}, {1, 3}, {3, 0}, {3, 0},
-    // Masks 60..6F.
-    {1, 2}, {1, 2}, {4, 0}, {4, 0}, {1, 2}, {1, 2}, {4, 0}, {4, 0},
-    {2, 3}, {2, 3}, {5, 0}, {5, 0}, {2, 3}, {2, 3}, {6, 0}, {6, 0},
-    // Masks 70..7F.
-    {1, 2}, {1, 2}, {4, 0}, {4, 0}, {1, 2}, {1, 2}, {4, 0}, {4, 0},
-    {3, 3}, {3, 3}, {7, 0}, {7, 0}, {3, 3}, {3, 3}, {8, 0}, {8, 0},
-    // Masks 80..8F.
-    {1, 1}, {1, 1}, {2, 1}, {3, 1}, {1, 1}, {1, 1}, {2, 1}, {3, 1},
-    {4, 3}, {4, 3}, {5, 1}, {6, 1}, {4, 3}, {4, 3}, {7, 1}, {8, 1},
-    // Masks 90..9F.
-    {1, 1}, {1, 1}, {2, 1}, {3, 1}, {1, 1}, {1, 1}, {2, 1}, {3, 1},
-    {4, 3}, {4, 3}, {5, 1}, {6, 1}, {4, 3}, {4, 3}, {7, 1}, {8, 1},
-    // Masks A0..AF.
-    {2, 2}, {2, 2}, {5, 2}, {7, 2}, {2, 2}, {2, 2}, {5, 2}, {7, 2},
-    {5, 3}, {5, 3}, {9, 0}, {10, 0}, {5, 3}, {5, 3}, {10, 3}, {11, 0},
-    // Masks B0..BF.
-    {2, 2}, {2, 2}, {5, 2}, {7, 2}, {2, 2}, {2, 2}, {5, 2}, {7, 2},
-    {6, 3}, {6, 3}, {10, 2}, {12, 0}, {6, 3}, {6, 3}, {11, 3}, {13, 0},
-    // Masks C0..CF.
-    {1, 1}, {1, 1}, {2, 1}, {3, 1}, {1, 1}, {1, 1}, {2, 1}, {3, 1},
-    {4, 3}, {4, 3}, {11, 2}, {6, 1}, {4, 3}, {4, 3}, {7, 1}, {8, 1},
-    // Masks D0..DF.
-    {1, 1}, {1, 1}, {2, 1}, {3, 1}, {1, 1}, {1, 1}, {2, 1}, {3, 1},
-    {4, 3}, {4, 3}, {11, 2}, {6, 1}, {4, 3}, {4, 3}, {7, 1}, {8, 1},
-    // Masks E0..EF.
-    {3, 2}, {3, 2}, {6, 2}, {8, 2}, {3, 2}, {3, 2}, {6, 2}, {8, 2},
-    {7, 3}, {7, 3}, {10, 1}, {11, 1}, {7, 3}, {7, 3}, {12, 3}, {13, 1},
-    // Masks F0..FF.
-    {3, 2}, {3, 2}, {6, 2}, {8, 2}, {3, 2}, {3, 2}, {6, 2}, {8, 2},
-    {8, 3}, {8, 3}, {11, 2}, {13, 2}, {8, 3}, {8, 3}, {13, 3}, {14, 0},
-};
-
-// Sensor-distance origin shared with Console::new_base: 4CFF65/4CFF6B
-// publish X/Y before redraw, and 4CFF9E/4CFFA4 reset each signed DWORD
-// to -99. The original initial storage also contains -99 for each.
-// RECOVERY_OBJECT: v2 0x00685478 0x0068547C ?MapFocusX@@3HA 0x004CF7C0
-int MapFocusX = -99;
-// RECOVERY_OBJECT: v2 0x0068547C 0x00685480 ?MapFocusY@@3HA 0x004CF7C0
-int MapFocusY = -99;
-
-// Original 46479D..464B62 reads signed receiver/rotation pairs. Only a
-// texture of -1 suppresses drawing: Crater row 31 uses texture 2 with
-// rotation -1, which the corner mask turns into rotation 3.
-struct LandmarkTextureChoice {
-    signed char texture;
-    signed char rotation;
-};
-static_assert(sizeof(LandmarkTextureChoice) == 2, "landmark pair stride");
-
-// The renderer's unchecked signed code-byte domain is 0..127. Monsoon can
-// preserve an existing landmark bit while replacing that code; the renderer
-// then reads through adjacent original bytes. This is a chosen C++ storage
-// window for those observed reads, not a claim that the image had one original
-// aggregate allocation or that its gap bytes had independent owners.
-struct TerrainLandmarkStorageWindow {
-    LandmarkTextureChoice mount_planet[49];
-    unsigned char gap_mount_mesa[2];
-    LandmarkTextureChoice sunny_mesa[49];
-    unsigned char gap_mesa_point_light[2];
-    signed char alt_light_bit2[113];
-    unsigned char gap_point_light_crater[3];
-    LandmarkTextureChoice garland_crater[49];
-    unsigned char gap_crater_ocean[114];
-    // Original 0x4645C4/CA reads each x/y pair; the 4x4 walk advances eight
-    // bytes at 0x4645E7 and ends at 0x464706. These are read-only texel
-    // coordinates in the pinned references.
-    Vert ocean_corner_uvs[16];
-};
-
-static_assert(offsetof(TerrainLandmarkStorageWindow, mount_planet) == 0x000 &&
-              offsetof(TerrainLandmarkStorageWindow, sunny_mesa) == 0x064 &&
-              offsetof(TerrainLandmarkStorageWindow, alt_light_bit2) == 0x0C8 &&
-              offsetof(TerrainLandmarkStorageWindow, garland_crater) == 0x13C &&
-              offsetof(TerrainLandmarkStorageWindow, ocean_corner_uvs) == 0x210 &&
-              sizeof(TerrainLandmarkStorageWindow) == 0x290,
-              "landmark storage window member offsets");
-
-// Existing object identities remain separate member mappings; the unknown
-// bytes between them are initialized from the pinned image in the ignored
-// configure-time cache.
-// RECOVERY_OBJECT: v3 0x00685A98 0x00685AFA _MountPlanetTable 0x004632D0 member ?TerrainLandmarkStorageWindowData@@3UTerrainLandmarkStorageWindow@@A mount_planet
-// RECOVERY_OBJECT: v3 0x00685AFC 0x00685B5E _SunnyMesaTable 0x004632D0 member ?TerrainLandmarkStorageWindowData@@3UTerrainLandmarkStorageWindow@@A sunny_mesa
-// RECOVERY_OBJECT: v3 0x00685B60 _AltLightBit2 member ?TerrainLandmarkStorageWindowData@@3UTerrainLandmarkStorageWindow@@A alt_light_bit2
-// RECOVERY_OBJECT: v3 0x00685BD4 0x00685C36 _GarlandCraterTable 0x004632D0 member ?TerrainLandmarkStorageWindowData@@3UTerrainLandmarkStorageWindow@@A garland_crater
-// RECOVERY_OBJECT: v3 0x00685CA8 0x00685D28 _OceanCornerUVs 0x004632D0 member ?TerrainLandmarkStorageWindowData@@3UTerrainLandmarkStorageWindow@@A ocean_corner_uvs
-TerrainLandmarkStorageWindow TerrainLandmarkStorageWindowData = {
-    {
-#include "terrain_mount_planet.inc"
-    },
-    {
-#include "terrain_landmark_gap_mount_mesa.inc"
-    },
-    {
-#include "terrain_sunny_mesa.inc"
-    },
-    {
-#include "terrain_landmark_gap_mesa_point_light.inc"
-    },
-    {
-#include "terrain_point_light_bit2.inc"
-    },
-    {
-#include "terrain_landmark_gap_point_light_crater.inc"
-    },
-    {
-#include "terrain_garland_crater.inc"
-    },
-    {
-#include "terrain_landmark_gap_crater_ocean.inc"
-    },
-    {
-        {27, 27}, {27, 55}, {0, 55}, {0, 0},
-        {27, 27}, {27, 0}, {55, 0}, {55, 55},
-        {27, 27}, {55, 27}, {55, 55}, {27, 55},
-        {27, 27}, {0, 27}, {0, 0}, {27, 0},
-    },
-};
-
-// OceanDetailShade is the shared load_cycling-owned table in game.cpp.
-// Unworked tiles use this separately owned scalar read at 464148 instead
-// of get_point_light's value; it is not part of that cycling table.
-// RECOVERY_OBJECT: v2 0x00686354 0x00686358 _UnworkedCornerLight 0x004632D0
-static int UnworkedCornerLight = 2;
-
-// Four land triangles, twelve (x,y) texel coordinates: 463E99..463F8B
-// visits the full array. Overlay base 686098 is vertex 1 of this SAME
-// allocation; 464ED2/465088 select vertex 3*rotation+1, with rotation&3.
-// The dune call at 464254..464353 borrows an unrotated triangle slice.
-// Keep that shared lifetime and mutable-pointer API, although the original
-// 6233C0/61B1F0 consumers only read UVs through 61FC90. The asymmetric
-// 27/28 centres and 1/2/53/54 edge coordinates are intentional data.
-// RECOVERY_OBJECT: v2 0x00686090 0x006860F0 _LandCornerUVs 0x004632D0
-static Vert LandCornerUVs[12] = {
-    {27, 28}, {0, 55}, {0, 1},
-    {27, 27}, {0, 0}, {54, 0},
-    {28, 27}, {55, 1}, {55, 53},
-    {28, 29}, {55, 55}, {2, 55},
-};
-
-// Four edge quads. 463FB1 increments the byte offset BEFORE loads using
-// displacement 6860E8, so the first vertex is 6860F0, not land vertex 11.
-// The offset terminates at 0x80 (464012): exactly sixteen vertices.
-// RECOVERY_OBJECT: v2 0x006860F0 0x00686170 _EdgeMidUVs 0x004632D0
-// The coast-mask table (0x00684730) is defined by icons.cpp.
-extern unsigned char CoastMaskTable[53][8];
-static const Vert EdgeMidUVs[16] = {
-    {27, 27}, {0, 27}, {0, 0}, {27, 0},
-    {28, 27}, {28, 0}, {55, 0}, {55, 27},
-    {28, 28}, {55, 28}, {55, 55}, {28, 55},
-    {27, 28}, {27, 55}, {0, 55}, {0, 28},
-};
-
-// Four triangles around the tile centre: left/top, top/right,
-// right/bottom, bottom/left. Corner IDs are centre=0, left=1, top=2,
-// right=3, bottom=4. The original normal walk (463E68..463F85) visits
-// twelve dwords per table; the wireframe walk (466ADC..466BAF) independently
-// visits four groups of three. These are real tables, not image pointers.
-// RECOVERY_OBJECT: v2 0x00685F20 0x00685F50 _LandCornerXStep 0x004632D0
-static const int LandCornerXStep[12] = {
-    0, -2, 0,  0, 0, 2,  0, 2, 0,  0, 0, -2
-};
-// RECOVERY_OBJECT: v2 0x00685F50 0x00685F80 _LandCornerYStep 0x004632D0
-static const int LandCornerYStep[12] = {
-    0, 0, -2,  0, -2, 0,  0, 0, 2,  0, 2, 0
-};
-// RECOVERY_OBJECT: v2 0x00685F80 0x00685FB0 _LandCornerId 0x004632D0
-static const int LandCornerId[12] = {
-    0, 1, 2,  0, 2, 3,  0, 3, 4,  0, 4, 1
-};
 
 // THE RENDERER'S SCRATCH, in .data immediately below MapWinTable:
 // 0x007D3C08 - the four primary corner vertices as eight ints (the image
