@@ -481,9 +481,8 @@ L_5949b3:
 
         // 594a5f: alien artifact entering a friendly base.
         if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_ALIEN_ARTIFACT
-            && !(Vehs[veh_id].flags & 0x20)) {
-            if (!(NetDaemonNet.action_mode_ & 1))
-                goto after_artifact;
+            && !(Vehs[veh_id].flags & 0x20)
+            && (NetDaemonNet.action_mode_ & 1)) {
             Vehs[veh_id].terraforming_turns = 0;
             // 0x594AB7 reads the current base owner again after the order checks.
             if (base_id >= 0 && Bases[base_id].faction_id_current == faction) {
@@ -503,9 +502,7 @@ L_5949b3:
                 } else
                     cost = cost_factor(faction, 1, -1) * veh_cost(queue, base_id, NULL);
                 parse_num(1, cost);
-                if (X_text_open(ScriptPopupFile, "ARTIFACTMENU"))
-                    goto after_artifact_menu;
-                {
+                if (!X_text_open(ScriptPopupFile, "ARTIFACTMENU")) {
                     StringTemp[0] = 0;
                     // The image calls text_get before pushing StringTemp (0x594BD0).
                     LPSTR first = text_get();
@@ -561,9 +558,7 @@ L_5949b3:
                         NetDaemonNet.await_synch();
                     }
                 }
-after_artifact_menu:;
             }
-after_artifact:;
         }
 
         // 594e09
@@ -964,54 +959,45 @@ L_595734:
             }
 
             // 5957d7
-            if (Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].mode == WPN_MODE_INFOWAR
-                && stack_check(target_veh, 2, PLAN_INFO_WARFARE, -1, -1))
-                goto L_595a92;
-            if (get_offense_rating(veh_id) == 0) {
-                if ((NetDaemonNet.action_mode_ & 1) != 0
-                        && faction == ConsoleGlobal.faction_id_) {
-                    g_FX.play(0x33);
-                    NetMsgPrimary.pop("NONCOMBATANT", 5000, 0, NULL);
+            if (Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].mode != WPN_MODE_INFOWAR
+                || !stack_check(target_veh, 2, PLAN_INFO_WARFARE, -1, -1)) {
+                if (get_offense_rating(veh_id) == 0) {
+                    if ((NetDaemonNet.action_mode_ & 1) != 0
+                            && faction == ConsoleGlobal.faction_id_) {
+                        g_FX.play(0x33);
+                        NetMsgPrimary.pop("NONCOMBATANT", 5000, 0, NULL);
+                    }
+                    goto done;
                 }
-                goto done;
-            }
-            if (VehPrototypes[Vehs[target_veh].proto_id].plan != PLAN_INFO_WARFARE)
-                goto L_595a92;
-            if (stack_check(target_veh, 1, -1, -1, -1) != 1)
-                goto L_595a92;
-            if (IsMultiplayerNet)
-                goto L_595a92;
-            if (!has_treaty(faction, owner, 6))
-                goto L_595a92;
-            if (has_treaty(faction, owner, 1))
-                goto L_595a92;
-            {
-                // 5958ab: capturing an enemy probe team.
-                int found_base = base_find(dest_x, dest_y);
-                if (found_base >= 0 && Bases[found_base].faction_id_current == faction) {
-                    parse_says(0, get_adjective(owner), -1, -1);
-                    parse_veh_name(1, target_veh);
-                    parse_says(2, get_title(faction), -1, -1);
+                if (VehPrototypes[Vehs[target_veh].proto_id].plan == PLAN_INFO_WARFARE
+                        && stack_check(target_veh, 1, -1, -1, -1) == 1
+                        && !IsMultiplayerNet
+                        && has_treaty(faction, owner, 6)
+                        && !has_treaty(faction, owner, 1)) {
                     int picked;
-                    if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction)))
-                        picked = 1;
-                    else if (Players[owner].rule_flags & RFLAG_ALIEN)
-                        picked = popp(ScriptPopupFile, "ENEMYPROBE", 0, "al_cap_sm.pcx", NULL);
-                    else
-                        picked = popp(ScriptPopupFile, "ENEMYPROBE", 0, "capture_sm.pcx", NULL);
-                    if (!picked)
-                        goto done;
-                    if (picked == 1) {
-                        const int viewer = ConsoleGlobal.faction_id_;
-                        if (faction != viewer && owner != viewer)
-                            goto relocate_captured_vehicle;
-                        ConsoleGlobal.focus(src_x, src_y, faction);
-                        stack_veh(veh_id, 1);
-                        veh_scoot(veh_id, src_x, src_y, direction, 0);
-                        stack_put(veh_id, src_x, src_y);
-                        draw_tile(src_x, src_y, 2);
-relocate_captured_vehicle:
-                        {
+                    // 5958ab: capturing an enemy probe team.
+                    int found_base = base_find(dest_x, dest_y);
+                    if (found_base >= 0 && Bases[found_base].faction_id_current == faction) {
+                        parse_says(0, get_adjective(owner), -1, -1);
+                        parse_veh_name(1, target_veh);
+                        parse_says(2, get_title(faction), -1, -1);
+                        if (!is_human(faction))
+                            picked = 1;
+                        else if (Players[owner].rule_flags & RFLAG_ALIEN)
+                            picked = popp(ScriptPopupFile, "ENEMYPROBE", 0, "al_cap_sm.pcx", NULL);
+                        else
+                            picked = popp(ScriptPopupFile, "ENEMYPROBE", 0, "capture_sm.pcx", NULL);
+                        if (!picked)
+                            goto done;
+                        if (picked == 1) {
+                            const int viewer = ConsoleGlobal.faction_id_;
+                            if (faction == viewer || owner == viewer) {
+                                ConsoleGlobal.focus(src_x, src_y, faction);
+                                stack_veh(veh_id, 1);
+                                veh_scoot(veh_id, src_x, src_y, direction, 0);
+                                stack_put(veh_id, src_x, src_y);
+                                draw_tile(src_x, src_y, 2);
+                            }
                             int best_base = -1;
                             int best_pop = -1;
                             for (int b = 0; b < GameDataStateStorage.fields_.base_current_count_; b++) {
@@ -1024,40 +1010,35 @@ relocate_captured_vehicle:
                                 stack_put(target_veh, Bases[best_base].x, Bases[best_base].y);
                                 Vehs[target_veh].visibility = 0;
                                 parse_says(2, Bases[best_base].name_string, -1, -1);
-                            } else if (((1 << owner)
-                                        & GameDataStateStorage.fields_.lock_masks_.human_mask_) == 0) {
+                            } else if (!is_human(owner)) {
                                 veh_kill(target_veh);
                             }
+                            draw_tile(dest_x, dest_y, 2);
+                            if (owner == ConsoleGlobal.faction_id_) {
+                                parse_says(0, get_adjective(faction), -1, -1);
+                                parse_says(1, get_title(owner), -1, -1);
+                                NetMsgPrimary.pop("GOTMYPROBE", 5000, 0, NULL);
+                            } else if (faction == ConsoleGlobal.faction_id_) {
+                                parse_says(0, get_adjective(owner), -1, -1);
+                                parse_says(1, get_title(faction), -1, -1);
+                                NetMsgPrimary.pop("GOTYOURPROBE", 5000, 0, NULL);
+                            }
+                            goto done;
                         }
-                        draw_tile(dest_x, dest_y, 2);
-                        if (owner == ConsoleGlobal.faction_id_) {
-                            parse_says(0, get_adjective(faction), -1, -1);
-                            parse_says(1, get_title(owner), -1, -1);
-                            NetMsgPrimary.pop("GOTMYPROBE", 5000, 0, NULL);
-                        } else if (faction == ConsoleGlobal.faction_id_) {
-                            parse_says(0, get_adjective(owner), -1, -1);
-                            parse_says(1, get_title(faction), -1, -1);
-                            NetMsgPrimary.pop("GOTYOURPROBE", 5000, 0, NULL);
-                        }
-                        goto done;
+                    } else if (faction == ConsoleGlobal.faction_id_) {
+                        parse_says(0, get_adjective(owner), -1, -1);
+                        parse_veh_name(1, target_veh);
+                        parse_says(2, get_title(faction), -1, -1);
+                        if (Players[owner].rule_flags & RFLAG_ALIEN)
+                            picked = popp(ScriptPopupFile, "ENEMYPROBE2", 0, "al_cap_sm.pcx", NULL);
+                        else
+                            picked = popp(ScriptPopupFile, "ENEMYPROBE2", 0, "capture_sm.pcx", NULL);
+                        if (!picked)
+                            goto done;
                     }
-                    goto L_595a92;
-                }
-                if (faction == ConsoleGlobal.faction_id_) {
-                    parse_says(0, get_adjective(owner), -1, -1);
-                    parse_veh_name(1, target_veh);
-                    parse_says(2, get_title(faction), -1, -1);
-                    int picked;
-                    if (Players[owner].rule_flags & RFLAG_ALIEN)
-                        picked = popp(ScriptPopupFile, "ENEMYPROBE2", 0, "al_cap_sm.pcx", NULL);
-                    else
-                        picked = popp(ScriptPopupFile, "ENEMYPROBE2", 0, "capture_sm.pcx", NULL);
-                    if (!picked)
-                        goto done;
                 }
             }
 
-L_595a92:
             // HASTY: attacking with less than a full move left.
             if (veh_moves(veh_id) < Rules.move_rate_roads
                 && Vehs[veh_id].proto_id != BSC_SPORE_LAUNCHER
