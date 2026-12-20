@@ -459,8 +459,7 @@ int __cdecl order_veh(int veh_id, int direction, int mode) {
         faction_bit = 1 << faction;
 
         // A probe can change the defending stack before a passenger retries.
-        // Base capture still uses the original owner.
-        const int initial_owner = owner;
+        // Only a tile without a base can take that path (0x595080).
 L_5949b3:
         movement_flag = (Vehs[veh_id].state & VSTATE_AUTOMATED)
             || (Vehs[veh_id].state & VSTATE_EXPLORE);
@@ -796,7 +795,7 @@ L_5949b3:
 
         // 595422: native life may spawn on a fungus tile the unit enters.
         if ((NetDaemonNet.action_mode_ & 2)
-            && get_triad(veh_id) != TRIAD_AIR
+            && Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad != TRIAD_AIR
             && target_veh < 0
             && faction != 0
             && (bit_at(dest_x, dest_y) & BIT_FUNGUS)
@@ -863,6 +862,7 @@ L_5949b3:
                         }
                         goto done;
                     }
+                    goto check_terrain;
                 }
             }
         }
@@ -1120,7 +1120,7 @@ L_59512c:
                                     }
                                 }
                                 log_say("Captured", 0, 0, 0);
-                                goto L_596052;
+                                goto check_terrain;
                             }
                             Vehs[target_veh].flags |= VFLAG_CAPTURE_FAILED;
                             if (faction == ConsoleGlobal.faction_id_)
@@ -1157,7 +1157,7 @@ L_59512c:
             }
         }
 
-L_596052:
+check_terrain:
             if (src_ocean && !dest_ocean && triad == TRIAD_LAND && target_veh < 0
                     && !has_abil(Vehs[veh_id].proto_id, ABL_AMPHIBIOUS)
                     && base_who(src_x, src_y) >= 0
@@ -1520,7 +1520,7 @@ L_596052:
                 }
             }
             // 598317
-            if (base_id >= 0 && faction != initial_owner && !faction) {
+            if (base_id >= 0 && faction != owner && !faction) {
                 int fac;
                 int retries;
                 // This path exits through done. eligible shares the automation flag's
@@ -1557,7 +1557,7 @@ L_596052:
                     set_fac(fac, base_id, 0);
                     parse_say(1, Facility[fac].name, -1, -1);
                 }
-                if (spotted && initial_owner == ConsoleGlobal.faction_id_) {
+                if (spotted && owner == ConsoleGlobal.faction_id_) {
                     parse_says(0, Bases[base_id].name_string, -1, -1);
                     NetMsgPrimary.pop(StringTemp, 5000, 0, 0);
                 }
@@ -1572,7 +1572,7 @@ L_596052:
                     veh_id = veh_top(veh_id);
                     while (veh_id >= 0) {
                         int next = Vehs[veh_id].next_veh_id_stack;
-                        if (seen < PlayersData[initial_owner].planet_ecology) {
+                        if (seen < PlayersData[owner].planet_ecology) {
                             seen++;
                         } else {
                             veh_kill(veh_id);
@@ -1589,7 +1589,7 @@ L_596052:
                     if (!Bases[base_id].population_size) {
                         base_kill(base_id);
                         draw_map(1);
-                        eliminate_player(initial_owner, 0);
+                        eliminate_player(owner, 0);
                         base_id = -1;
                     }
                 }
@@ -1609,8 +1609,8 @@ L_596052:
             // 5986ef
             stack_put(veh_id, dest_x, dest_y);
             if (base_id >= 0) {
-                if (faction != initial_owner
-                        && !has_treaty(faction, initial_owner, 1)) {
+                if (faction != owner
+                        && !has_treaty(faction, owner, 1)) {
                     if (ExpansionEnabled
                             && Vehs[veh_id].proto_id != 16
                             && Vehs[veh_id].proto_id != 17
@@ -1618,7 +1618,7 @@ L_596052:
                         Vehs[veh_id].dmg_incurred = 0;
                     }
                     GameDataStateStorage.fields_.vehicle_selection_follow_limit_ = veh_id;
-                    act_of_aggression(faction, initial_owner);
+                    act_of_aggression(faction, owner);
                     capture_base(base_id, faction, 0);
                     veh_id = GameDataStateStorage.fields_.vehicle_selection_follow_limit_;
                 }
