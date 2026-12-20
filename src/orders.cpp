@@ -493,8 +493,8 @@ L_5949b3:
                 int queue = Bases[base_id].queue_production_id[0];
                 if (queue < 0) {
                     // 0x594B64 negates the queued ID before cost_factor.
-                    const int facility_id = -queue;
-                    cost = cost_factor(faction, 1, -1) * Facility[facility_id].cost;
+                    queue = -queue;
+                    cost = cost_factor(faction, 1, -1) * Facility[queue].cost;
                 } else
                     cost = cost_factor(faction, 1, -1) * veh_cost(queue, base_id, NULL);
                 parse_num(1, cost);
@@ -1042,7 +1042,7 @@ check_combat:
                     parse_num(1, Rules.move_rate_roads);
                     if (popp(ScriptPopupFile, "HASTY", 0, "bad_sm.pcx", NULL))
                         goto done;
-                } else if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)) {
+                } else if (!is_human(faction)) {
                     if (veh_moves(veh_id) <= Rules.move_rate_roads / 2)
                         goto done;
                 }
@@ -1220,50 +1220,54 @@ check_terrain:
             }
 
             if (base_id >= 0) {
-                if (owner != faction
-                        && !has_treaty(faction, owner, 1)) {
-                    if (triad == TRIAD_AIR) {
-                        const int chassis = VehPrototypes[Vehs[veh_id].proto_id].chassis_id;
-                        if (Chassis[chassis].range) {
-                            if (faction == ConsoleGlobal.faction_id_
-                                    && (NetDaemonNet.action_mode_ & 1)) {
-                                parse_say(0, Chassis[chassis].offsv_1_name, -1, -1);
-                                NetMsgPrimary.pop("AIRCONQUER", 5000, 0, 0);
-                            }
-                            goto done;
-                        }
-                    } else if (triad == TRIAD_SEA) {
-                        if (!dest_ocean) {
-                            if (faction == ConsoleGlobal.faction_id_
-                                    && (NetDaemonNet.action_mode_ & 1)) {
-                                NetMsgPrimary.pop("SEACONQUER", 5000, 0, 0);
-                            }
-                            goto done;
-                        }
-                    } else if (triad == TRIAD_LAND && dest_ocean
-                            && !has_abil(Vehs[veh_id].proto_id, ABL_AMPHIBIOUS)) {
-                        if (faction == ConsoleGlobal.faction_id_
-                                && (NetDaemonNet.action_mode_ & 1)) {
-                            NetMsgPrimary.pop("LANDCONQUER", 5000, 0, 0);
-                        }
-                        goto done;
-                    }
-                    if (!get_offense_rating(veh_id)) {
-                        if (faction == ConsoleGlobal.faction_id_
-                                && (NetDaemonNet.action_mode_ & 1)) {
-                            NetMsgPrimary.pop("COMBATCONQUER", 5000, 0, 0);
-                        }
-                        goto done;
-                    }
-                    if (has_treaty(faction, owner, 7)) {
-                        if (is_human(faction)) {
-                            if (faction == ConsoleGlobal.faction_id_
-                                    && (NetDaemonNet.action_mode_ & 1)
-                                    && break_treaty(faction, owner, 7))
+                if (owner != faction) {
+                    const PlayerData &player = PlayersData[faction];
+                    if (!(player.diplo_treaties[owner] & DTREATY_PACT)) {
+                        if (triad == TRIAD_AIR) {
+                            const int chassis = VehPrototypes[Vehs[veh_id].proto_id].chassis_id;
+                            if (Chassis[chassis].range) {
+                                if (faction == ConsoleGlobal.faction_id_
+                                        && (NetDaemonNet.action_mode_ & 1)) {
+                                    parse_say(0, Chassis[chassis].offsv_1_name, -1, -1);
+                                    NetMsgPrimary.pop("AIRCONQUER", 5000, 0, 0);
+                                }
                                 goto done;
-                        } else {
-                            Vehs[veh_id].order = ORDER_NONE;
+                            }
+                        } else if (triad == TRIAD_SEA) {
+                            if (!dest_ocean) {
+                                if (faction == ConsoleGlobal.faction_id_
+                                        && (NetDaemonNet.action_mode_ & 1)) {
+                                    NetMsgPrimary.pop("SEACONQUER", 5000, 0, 0);
+                                }
+                                goto done;
+                            }
+                        } else if (triad == TRIAD_LAND && dest_ocean
+                                && !has_abil(Vehs[veh_id].proto_id, ABL_AMPHIBIOUS)) {
+                            if (faction == ConsoleGlobal.faction_id_
+                                    && (NetDaemonNet.action_mode_ & 1)) {
+                                NetMsgPrimary.pop("LANDCONQUER", 5000, 0, 0);
+                            }
                             goto done;
+                        }
+                        if (!get_offense_rating(veh_id)) {
+                            if (faction == ConsoleGlobal.faction_id_
+                                    && (NetDaemonNet.action_mode_ & 1)) {
+                                NetMsgPrimary.pop("COMBATCONQUER", 5000, 0, 0);
+                            }
+                            goto done;
+                        }
+                        if (player.diplo_treaties[owner]
+                                & (DTREATY_PACT | DTREATY_TREATY | DTREATY_TRUCE)) {
+                            if (is_human(faction)) {
+                                if (faction == ConsoleGlobal.faction_id_
+                                        && (NetDaemonNet.action_mode_ & 1)
+                                        && break_treaty(faction, owner,
+                                                DTREATY_PACT | DTREATY_TREATY | DTREATY_TRUCE))
+                                    goto done;
+                            } else {
+                                Vehs[veh_id].order = ORDER_NONE;
+                                goto done;
+                            }
                         }
                     }
                 }
