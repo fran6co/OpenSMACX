@@ -109,7 +109,7 @@ int __cdecl base_claimed(int x, int y, int site1_free, int site2_free,
 // src/unrecovered/004f81a0.cpp. Its original findings remain below.
 // The independent base_change seed remains retained at
 // src/recovered/units/004e5a60.cpp.
-// ORIGINAL: 0x004F81A0 ?base_build@@YAHHPAH00@Z 0x004F81A0-0x004FFFB8
+// ORIGINAL: 0x004F81A0 ?base_build@@YAHHPAH00@Z 0x004F81A0-0x004FFFB8 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/unrecovered/004f81a0.cpp", "source:src/base.cpp:base_reset", "source:src/unrecovered/004f81a0.cpp: complete original identity/span and historical seed findings preserved", "Pinned image 01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf; original32280-byte span and68-selector/36-target facility dispatcher", "build/recovery/base-build-owner-resume-oct6/review-receipt-oct6.md: bounded independent review, not exhaustive or native acceptance", "recovery/tests/test_base_build_owner.py: actual-source bounded host/damage controls", "BaseSecretProject true64-word storage; historical scalar-member bindings remain unresolved primitive-array accessor interpretations"], "reason": "Recover complete build selection through real Base, faction, map, prototype, facility and project owners, preserving original unchecked indexes, arithmetic, lifecycle and output contracts. Prior source decision retained as history: Explicitly unfinished Base-owned dependency required to link the recovered base_reset caller; full 72-arm build-selection behavior remains in its seed"}
 // TRIED: mismatch #3 (call vs test) - this is the largest function in the batch (32280 bytes, a 72-entry switch reached via the jump table at 0x4FA56E documented in the brief, one arm per buildable unit/facility/project id) preceded by ~0x360 bytes of reactor/rules-bit eligibility computation and several 0x200/0x36-int array-zeroing blocks. Only the entry parameter normalization (a1<0 fold) plus set_base()/base_compute(1) are transcribed; the switch and its scoring tables are not modelled - the body returns the same -1/"no candidate" sentinel the original's accumulator starts in, rather than fabricate any of the 72 per-item eligibility rules.
 int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *out_score) {
@@ -2493,7 +2493,7 @@ L_4fcf70:
         l_90 = 0;
         if ((a_130[1] < 90000 && l_2c != 9 && l_2c != 8) || !VehPrototypes[l_14].plan
             || l_2c == 4 || l_2c == 6) {
-            goto L_4fd8f6;
+            continue;
         }
     }
     if (score <= a_114[l_90 ? 2 : 1]) {
@@ -3269,6 +3269,7 @@ L_4fef0c:
     // base_id (dead parameter slot) is the project index here.
     for (base_id = 0; base_id < 64; base_id++) {
         int cap;
+        int project_facility;
         // The image keeps the project's facility id (`lea esi, [eax + 0x46]`,
         // 0x4FF2CE) as a value and indexes Facility by it (esi*48 at 0x4FF319);
         // Mac 0x1FFA40 holds it in r24 the same way. A folded `base_id + 70` index
@@ -3546,10 +3547,13 @@ L_4fef0c:
             }
         }
         if (project_in_production) {
-            if (!l_d4) continue;
-            if (is_ocean(BaseCurrent->x, BaseCurrent->y) || a_2ec[30] + a_3c4[30] > 2) continue;
+            if (!l_d4) goto next_project;
+            // WORKAROUND(volatile): 0x4FFC85 reloads BaseCurrent once for both coordinates.
+            Base *volatile &current_base = BaseCurrent;
+            Base *ocean_base = current_base;
+            if (is_ocean(ocean_base->x, ocean_base->y) || a_2ec[30] + a_3c4[30] > 2) continue;
         }
-        int project_facility = fac_id;
+        project_facility = fac_id;
         if (!has_fac_built(FAC_RECREATION_COMMONS)) {
             if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
                 || (BaseCurrent->governor & 0x10000)) {
@@ -3601,6 +3605,7 @@ L_4fef0c:
                 }
             }
         }
+next_project:;
     }
 L_4ffea4:
     if (out_secondary) {
