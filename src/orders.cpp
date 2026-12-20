@@ -492,19 +492,19 @@ L_5949b3:
                 int queue = Bases[base_id].queue_production_id[0];
                 if (queue < 0) {
                     // 0x594B64 negates the queued ID before cost_factor.
-                    const int facility_id = -queue;
-                    cost = cost_factor(faction, 1, -1) * Facility[facility_id].cost;
+                    queue = -queue;
+                    cost = cost_factor(faction, 1, -1) * Facility[queue].cost;
                 } else
                     cost = cost_factor(faction, 1, -1) * veh_cost(queue, base_id, NULL);
                 parse_num(1, cost);
                 if (!X_text_open(ScriptPopupFile, "ARTIFACTMENU")) {
                     StringTemp[0] = 0;
                     // The image calls text_get before pushing StringTemp (0x594BD0).
-                    LPSTR first = text_get();
-                    parse_string(first, StringTemp);
+                    LPSTR text = text_get();
+                    parse_string(text, StringTemp);
                     popup.item(StringTemp, 0);
                     int rows = 1;
-                    LPSTR text = text_get();
+                    text = text_get();
                     if (has_fac(FAC_NETWORK_NODE, base_id, 0)
                         && base_project(SP_UNIVERSAL_TRANSLATOR) != base_id
                         && !(Bases[base_id].state & BSTATE_ARTIFACT_ALREADY_LINKED)) {
@@ -527,8 +527,7 @@ L_5949b3:
                     text = text_get();
                     if (Bases[base_id].queue_production_id[0] <= -70) {
                         StringTemp[0] = 0;
-                        const int facility = ABS(Bases[base_id].queue_production_id[0]);
-                        parse_say(1, Facility[facility].name, -1, -1);
+                        parse_say(1, Facility[ABS(Bases[base_id].queue_production_id[0])].name, -1, -1);
                         parse_string(text, StringTemp);
                         popup.item(StringTemp, 2);
                         rows++;
@@ -547,7 +546,8 @@ L_5949b3:
                     }
                     if (rows > 1 && faction == ConsoleGlobal.faction_id_
                             && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)) {
-                        Vehs[veh_id].terraforming_turns = popup.exec();
+                        const int choice = popup.exec();
+                        Vehs[veh_id].terraforming_turns = choice;
                         synch_veh(veh_id);
                         NetDaemonNet.await_synch();
                     }
@@ -1222,10 +1222,11 @@ check_terrain:
                 if (owner != faction
                         && !has_treaty(faction, owner, 1)) {
                     if (triad == TRIAD_AIR) {
-                        if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range) {
+                        const int chassis = VehPrototypes[Vehs[veh_id].proto_id].chassis_id;
+                        if (Chassis[chassis].range) {
                             if (faction == ConsoleGlobal.faction_id_
                                     && (NetDaemonNet.action_mode_ & 1)) {
-                                parse_say(0, Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].offsv_1_name, -1, -1);
+                                parse_say(0, Chassis[chassis].offsv_1_name, -1, -1);
                                 NetMsgPrimary.pop("AIRCONQUER", 5000, 0, 0);
                             }
                             goto done;
