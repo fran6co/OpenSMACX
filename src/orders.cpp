@@ -487,9 +487,7 @@ L_5949b3:
         // 594a5f: alien artifact entering a friendly base.
         if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_ALIEN_ARTIFACT
             && !(Vehs[veh_id].flags & 0x20)) {
-            if (!(NetDaemonNet.action_mode_ & 1))
-                goto after_artifact_mode;
-            {
+            if (NetDaemonNet.action_mode_ & 1) {
                 Vehs[veh_id].terraforming_turns = 0;
                 // 0x594AB7 reads the current base owner again after the order checks.
                 if (base_id >= 0 && Bases[base_id].faction_id_current == faction) {
@@ -570,7 +568,6 @@ after_artifact_popup:;
                     }
                 }
             }
-after_artifact_mode:;
         }
 
         // 594e09
@@ -663,9 +660,9 @@ after_artifact_mode:;
                 }
                 goto done;
             }
-            if (!has_treaty(faction, owner, 1)) {
-                if (target_veh >= 0 && stack_check(target_veh, 2, PLAN_INFO_WARFARE, -1, -1))
-                    goto L_595083;
+            if (has_treaty(faction, owner, 1))
+                goto L_595083;
+            if (target_veh < 0 || !stack_check(target_veh, 2, PLAN_INFO_WARFARE, -1, -1)) {
                 probed = 1;
                 if (probe(veh_id, -1, target_veh, 1) && IsMultiplayerNet
                     && !ConsoleControlTurnActive
@@ -694,9 +691,9 @@ L_595083:
                         goto done;
                     if (!stack_check(target_veh, 0x12, -1, -1, -1))
                         goto done;
-                    if (stack_check(target_veh, 6, ABL_CARRIER, -1, -1))
-                        goto done;
-                    goto L_59512c;
+                    if (!stack_check(target_veh, 6, ABL_CARRIER, -1, -1))
+                        goto L_59512c;
+                    goto done;
                 } else {
                     if (!has_abil(Vehs[veh_id].proto_id, ABL_AMPHIBIOUS)) {
                         if (faction == ConsoleGlobal.faction_id_
