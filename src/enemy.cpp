@@ -7907,7 +7907,7 @@ next_tile: ;
                           & (1 << j))) continue;
                     if (!has_treaty(faction_id, j, DTREATY_SHALL_BETRAY | DTREATY_UNK_800)
                         && GameDataStateStorage.fields_.turn_current_num_
-                               - PlayersData[j].diplo_spoke[faction_id]
+                               - PlayersData[Bases[base_id].faction_id_current].diplo_spoke[faction_id]
                            < 16) continue;
                 }
                 {
