@@ -45,11 +45,11 @@ _ALTITUDE_TABLES = {
 }
 
 _LANDMARK_BONUS_TABLES = {
-    'terrain_landmark_arid.inc': '?AltTemplateArid@@3QBEB',
-    'terrain_landmark_moist.inc': '?AltTemplateMoist@@3QBEB',
-    'terrain_landmark_rainy.inc': '?AltTemplateRainy@@3QBEB',
-    'terrain_landmark_flat.inc': '?AltTemplateFlat@@3QBEB',
-    'terrain_landmark_ocean.inc': '?AltTemplateOcean@@3QBEB',
+    'terrain_landmark_arid.inc': '?AltTemplateArid@@3PAEA',
+    'terrain_landmark_moist.inc': '?AltTemplateMoist@@3PAEA',
+    'terrain_landmark_rainy.inc': '?AltTemplateRainy@@3PAEA',
+    'terrain_landmark_flat.inc': '?AltTemplateFlat@@3PAEA',
+    'terrain_landmark_ocean.inc': '?AltTemplateOcean@@3PAEA',
 }
 
 
@@ -59,7 +59,7 @@ def _terrain_initializer(root: Path, original: Path, output: Path, *,
                          unsigned_words: bool = False,
                          accessed_window: bool = False,
                          require_start_only: bool = False,
-                         signed_bytes: bool = False) -> None:
+                         signed_bytes: bool = False, calculated: bytes | None = None) -> None:
     if signed_bytes and (signed_pairs or unsigned_words):
         raise ValueError('signed byte initializer cannot use word or pair representation')
     if unsigned_words and (signed_pairs or size % 4):
@@ -91,7 +91,9 @@ def _terrain_initializer(root: Path, original: Path, output: Path, *,
     image = PeImage(data, pin)
     # read_initial validates data-section ownership; read independently refuses
     # virtual zero fill. Both must describe the same fully file-backed bytes.
-    values = image.read(span)
+    values = image.read(span) if calculated is None else calculated
+    if calculated is not None and image.read(span) != calculated:
+        raise ValueError(f'{symbol} differs from the calculated landmark data')
     if any(flags & 0x20000000 for (region, _, _), flags in
            zip(image.sections, image.section_flags)
            if region.start <= span.start and span.end <= region.end):
@@ -113,7 +115,8 @@ def _terrain_initializer(root: Path, original: Path, output: Path, *,
     else:
         rows = [', '.join(str(value) for value in values[i:i + 16]) + ','
                 for i in range(0, len(values), 16)]
-    text = '// Generated from pinned source-owned terrain data; do not edit.\n' + '\n'.join(rows) + '\n'
+    origin = 'landmark geometry' if calculated is not None else 'pinned source-owned terrain data'
+    text = f'// Generated from {origin}; do not edit.\n' + '\n'.join(rows) + '\n'
     # Recheck authoritative inputs before publication. This is a cache, not an
     # acceptance record; native data verification separately checks the object.
     if original.read_bytes() != data or image_pin(root) != pin or binding not in read_objects(root, pin):
@@ -236,9 +239,16 @@ def terrain_initializers(root: Path, original: Path, directory: Path) -> None:
         terrain_landmark_gap_initializer(root, original, directory / filename)
     for filename in _ALTITUDE_TABLES:
         terrain_altitude_initializer(root, original, directory / filename)
-    terrain_direction_initializer(root, original, directory / 'terrain_alt_direction.inc')
-    for filename in _LANDMARK_BONUS_TABLES:
-        terrain_landmark_bonus_initializer(root, original, directory / filename)
+    tables = landmark_tables()
+    direction = 'terrain_alt_direction.inc'
+    _terrain_initializer(root, original, directory / direction,
+                         output_name=direction, unit='src/mapwin.cpp',
+                         symbol='?AltDirectionTable@@3PAEA', size=245,
+                         calculated=tables[direction])
+    for filename, symbol in _LANDMARK_BONUS_TABLES.items():
+        _terrain_initializer(root, original, directory / filename, output_name=filename,
+                             unit='src/mapwin.cpp', symbol=symbol, size=113,
+                             accessed_window=True, calculated=tables[filename])
 
 
 def verify_decoder_scratch(root: Path, original: Path) -> None:
@@ -291,19 +301,52 @@ def point_light_initializer(root: Path, original: Path, output: Path) -> None:
                          signed_bytes=True)
 
 
-def terrain_direction_initializer(root: Path, original: Path, output: Path) -> None:
-    _terrain_initializer(root, original, output,
-                         output_name='terrain_alt_direction.inc', unit='src/mapwin.cpp',
-                         symbol='?AltDirectionTable@@3QBEB', size=245)
+def landmark_tables() -> dict[str, bytes]:
+    """Build the 49 tile centres and the 64 corners shared by adjacent tiles."""
+    # RadiusOffsetX/Y order. The inner rings put diagonal tiles first,
+    # then the intervening edges, then their four tips.
+    def ring(r):
+        return ([(i, i - r) for i in range(r)]
+                + [(r - i, i) for i in range(r)]
+                + [(-i, r - i) for i in range(r)]
+                + [(i - r, -i) for i in range(r)])
 
+    centres = [(0, 0)] + ring(2)[1:] + [(0, -2)]
+    middle = ring(4)
+    centres += middle[2::4] + middle[1::2] + [(4, 0), (-4, 0), (0, 4), (0, -4)]
+    centres += [(x, y) for x, y in ring(6) if x and y]
+    centres += [(0, 6), (6, 0), (0, -6), (-6, 0)]
+    corners = [point for r in (1, 3, 5, 7) for point in ring(r)]
+    points = centres + corners
+    index = {point: i for i, point in enumerate(points)}
+    steps = [(0, 0), (-1, 0), (0, -1), (1, 0), (0, 1)]
+    directions = bytes(index[x + dx, y + dy] for x, y in centres for dx, dy in steps)
 
-def terrain_landmark_bonus_initializer(root: Path, original: Path, output: Path) -> None:
-    symbol = _LANDMARK_BONUS_TABLES.get(output.name)
-    if symbol is None:
-        raise ValueError('unknown terrain landmark bonus initializer')
-    _terrain_initializer(root, original, output, output_name=output.name,
-                         unit='src/mapwin.cpp', symbol=symbol, size=113,
-                         accessed_window=True)
+    def heights(*groups):
+        values = bytearray(len(points))
+        for height, sites in groups:
+            for site in sites:
+                values[site] = height & 255
+        return bytes(values)
+
+    # The canyon and ridge follow the paths in mapwin.cpp. The canyon
+    # depresses ten intervening corners as well as the tile centres.
+    canyon = (26, 27, 9, 1, 2, 0, 3, 4, 17, 23, 36, 35)
+    ridge = (47, 44, 24, 20, 8, 7, 0, 5, 4, 17, 23, 35, 45)
+    channel = [(1, 0), (0, 1), (1, -2), (2, -1), (1, 2), (0, 3),
+               (-1, 2), (2, -3), (3, -2), (-1, 4)]
+    shoulders = [index[x, y] for x, y in corners
+                 if (abs(x), abs(y)) == (3, 0)
+                 or (abs(x) + abs(y) == 5 and 1 <= abs(x) <= 3)]
+    return {
+        'terrain_alt_direction.inc': directions,
+        'terrain_landmark_arid.inc': heights((17, [0]), (20, [49, 52]), (15, [50, 51])),
+        'terrain_landmark_moist.inc': heights((60, [14, 15, 18, 19] + shoulders),
+                                              (30, [21, 22])),
+        'terrain_landmark_flat.inc': heights((25, range(9)), (25, range(49, 65))),
+        'terrain_landmark_rainy.inc': heights((-50, canyon), (-50, [index[point] for point in channel])),
+        'terrain_landmark_ocean.inc': heights((80, ridge)),
+    }
 
 
 def terrain_altitude_initializer(root: Path, original: Path, output: Path) -> None:

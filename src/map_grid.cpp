@@ -46,11 +46,11 @@
 
 // Existing shared punctuation: declared in string_formatting.cpp and defined in socwin.cpp.
 static_assert(sizeof(AltDirectionTable) == 245, "landmark direction span");
-extern const unsigned char AltTemplateArid[113];
-extern const unsigned char AltTemplateMoist[113];
-extern const unsigned char AltTemplateRainy[113];
-extern const unsigned char AltTemplateFlat[113];
-extern const unsigned char AltTemplateOcean[113];
+extern unsigned char AltTemplateArid[113];
+extern unsigned char AltTemplateMoist[113];
+extern unsigned char AltTemplateRainy[113];
+extern unsigned char AltTemplateFlat[113];
+extern unsigned char AltTemplateOcean[113];
 
 // world_build copies eleven words from AltNaturalDefault to AltNatural.
 // world_rivers selects AltContour by the native altitude band. The three

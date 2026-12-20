@@ -117,24 +117,23 @@
 // operations, and their shared source-owned data. Its historical TU boundary
 // remains unproved.
 
-// Shared landmark lookups belong to these source arrays, not the old process.
-// Direction data has 49 independently identified rows of five bytes; keep
-// the following three-byte image gap out of the object. Initializers remain
-// pinned ignored configure-time derivatives, not tracked binary dumps.
-// RECOVERY_OBJECT: v2 0x00685684 0x00685779 ?AltDirectionTable@@3QBEB 0x005927D0
-extern const unsigned char AltDirectionTable[49 * 5] = {
+// Each tile selects its centre and four shared corners in west, north,
+// east, south order. The elevation templates use the same 113 sites.
+// These tables and the canyon and ridge paths form one writable data run.
+// RECOVERY_OBJECT: v2 0x00685684 0x00685779 ?AltDirectionTable@@3PAEA 0x005927D0
+unsigned char AltDirectionTable[49 * 5] = {
 #include "terrain_alt_direction.inc"
 };
-// RECOVERY_OBJECT: v1 0x0068577C ?AltTemplateArid@@3QBEB
-extern const unsigned char AltTemplateArid[113] = {
+// RECOVERY_OBJECT: v1 0x0068577C ?AltTemplateArid@@3PAEA
+unsigned char AltTemplateArid[113] = {
 #include "terrain_landmark_arid.inc"
 };
-// RECOVERY_OBJECT: v1 0x006857F0 ?AltTemplateMoist@@3QBEB
-extern const unsigned char AltTemplateMoist[113] = {
+// RECOVERY_OBJECT: v1 0x006857F0 ?AltTemplateMoist@@3PAEA
+unsigned char AltTemplateMoist[113] = {
 #include "terrain_landmark_moist.inc"
 };
-// RECOVERY_OBJECT: v1 0x00685864 ?AltTemplateFlat@@3QBEB
-extern const unsigned char AltTemplateFlat[113] = {
+// RECOVERY_OBJECT: v1 0x00685864 ?AltTemplateFlat@@3PAEA
+unsigned char AltTemplateFlat[113] = {
 #include "terrain_landmark_flat.inc"
 };
 // Pinned persistent reads cover 0x006858D8..0x00685908 and
@@ -144,26 +143,26 @@ extern const unsigned char AltTemplateFlat[113] = {
 uint32_t WorldCanyonOffsetValues[12] = { 26, 27, 9, 1, 2, 0, 3, 4, 17, 23, 36, 35 };
 // RECOVERY_OBJECT: v2 0x00685908 0x0068593C ?world_ridge_offset_val@@3PAIA 0x005C8299
 uint32_t world_ridge_offset_val[13] = { 47, 44, 24, 20, 8, 7, 0, 5, 4, 17, 23, 35, 45 };
-// RECOVERY_OBJECT: v1 0x0068593C ?AltTemplateRainy@@3QBEB
-extern const unsigned char AltTemplateRainy[113] = {
+// RECOVERY_OBJECT: v1 0x0068593C ?AltTemplateRainy@@3PAEA
+unsigned char AltTemplateRainy[113] = {
 #include "terrain_landmark_rainy.inc"
 };
-// RECOVERY_OBJECT: v1 0x006859B0 ?AltTemplateOcean@@3QBEB
-extern const unsigned char AltTemplateOcean[113] = {
+// RECOVERY_OBJECT: v1 0x006859B0 ?AltTemplateOcean@@3PAEA
+unsigned char AltTemplateOcean[113] = {
 #include "terrain_landmark_ocean.inc"
 };
 // Shared renderer corner coordinates, formerly duplicated by map.h in each TU.
 // Original get_alt reads signed dwords at (corner - 1) * 16 + neighbor * 4;
 // alt_get_ocean_detail and the polygon renderer use the same four-by-four rows.
-// RECOVERY_OBJECT: v2 0x00685EA0 0x00685EE0 ?CornerOffsetX@@3QAY03$$CBHA 0x00463FB9
-const int CornerOffsetX[4][4] = {
+// RECOVERY_OBJECT: v2 0x00685EA0 0x00685EE0 ?CornerOffsetX@@3PAY03HA 0x00463FB9
+int CornerOffsetX[4][4] = {
     { -2, -1,  0, -1 },
     { -1,  0,  1,  0 },
     {  0,  1,  2,  1 },
     { -1,  0,  1,  0 },
 };
-// RECOVERY_OBJECT: v2 0x00685EE0 0x00685F20 ?CornerOffsetY@@3QAY03$$CBHA 0x00463FBF
-const int CornerOffsetY[4][4] = {
+// RECOVERY_OBJECT: v2 0x00685EE0 0x00685F20 ?CornerOffsetY@@3PAY03HA 0x00463FBF
+int CornerOffsetY[4][4] = {
     {  0, -1,  0,  1 },
     { -1, -2, -1,  0 },
     {  0, -1,  0,  1 },

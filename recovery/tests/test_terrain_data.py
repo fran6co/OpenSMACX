@@ -321,7 +321,7 @@ def test_landmark_input_and_destination_refusals(tmp_path, hook, damage):
     assert not output.exists()
 
 
-def test_configured_terrain_generation_requires_every_bound_table(tmp_path, hook):
+def test_configured_terrain_generation_requires_every_bound_table(tmp_path, hook, monkeypatch):
     # Keep every reviewed generator input in one synthetic data section whose
     # RVA covers the newly projected fixed-address gaps as well as the older
     # configured tables. This is a source-bound fixture, not a claim about the
@@ -350,11 +350,11 @@ def test_configured_terrain_generation_requires_every_bound_table(tmp_path, hook
     for index, symbol in enumerate(hook._ALTITUDE_TABLES.values()):
         place(altitude_start + index * 44, bytes((index + i) & 0xFF for i in range(44)))
     direction_start = altitude_start + 44 * 3
-    place(direction_start, bytes((i * 13 + 1) & 0xFF for i in range(245)))
+    tables = hook.landmark_tables()
+    place(direction_start, tables['terrain_alt_direction.inc'])
     bonus_start = direction_start + 245
-    for index, _ in enumerate(hook._LANDMARK_BONUS_TABLES.values()):
-        place(bonus_start + index * 113,
-              bytes((index * 23 + i) & 0xFF for i in range(113)))
+    for index, name in enumerate(hook._LANDMARK_BONUS_TABLES):
+        place(bonus_start + index * 113, tables[name])
 
     raw = bytearray(data_image(bytes(4)))
     raw.extend(bytes(payload_offset + payload_size - len(raw)))
@@ -392,7 +392,7 @@ def test_configured_terrain_generation_requires_every_bound_table(tmp_path, hook
     # mapwin.cpp's unit (their .data run), not map_grid.cpp's.
     start = direction_start
     window_rows = [f'// RECOVERY_OBJECT: v2 0x{start:08X} '
-                   f'0x{start + 245:08X} ?AltDirectionTable@@3QBEB 0x00401000']
+                   f'0x{start + 245:08X} ?AltDirectionTable@@3PAEA 0x00401000']
     for index, symbol in enumerate(hook._LANDMARK_BONUS_TABLES.values()):
         address = bonus_start + index * 113
         window_rows.append(f'// RECOVERY_OBJECT: v1 0x{address:08X} {symbol}')
@@ -406,6 +406,12 @@ def test_configured_terrain_generation_requires_every_bound_table(tmp_path, hook
         'terrain_landmark_gap_crater_ocean.inc',
         *hook._ALTITUDE_TABLES, 'terrain_alt_direction.inc',
         *hook._LANDMARK_BONUS_TABLES}
+    assert tables['terrain_alt_direction.inc'][:5] == bytes([0, 52, 49, 50, 51])
+    with monkeypatch.context() as patch:
+        patch.setattr(hook, 'landmark_tables', lambda: {
+            **tables, 'terrain_alt_direction.inc': bytes(245)})
+        with pytest.raises(ValueError, match='calculated landmark data'):
+            hook.terrain_initializers(root, original, output.parent)
     source.write_text(source.read_text().replace('_GarlandCraterTable', '_OtherTable'))
     # CMake must refuse even with all seven earlier cache files still present.
     with pytest.raises(ValueError):

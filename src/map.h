@@ -307,8 +307,8 @@ extern const int RadiusOffsetY[289];
  * between 004700DA and 004708E2, so the name has to serve the renderer rather
  * than just the one function.
  */
-extern const int CornerOffsetX[4][4];
-extern const int CornerOffsetY[4][4];
+extern int CornerOffsetX[4][4];
+extern int CornerOffsetY[4][4];
 
 // Proven global storage windows, not a claim about an original class name.
 // NetDaemon::synch opcode 2/0x1002 transfers the metadata prefix [949870,94A30C).
@@ -587,9 +587,9 @@ int __cdecl zoc_move(int x, int y, int faction_id);
 int __cdecl mandate_color(int mandate);
 
 // Shared source-owned terrain tables; original starts and evidence live at
-// their definitions in map_grid.cpp. Bonus source windows are 113 bytes, not a
+// their definitions in mapwin.cpp. Bonus source windows are 113 bytes, not a
 // claim that the original allocations have exactly those upper bounds.
-extern const unsigned char AltDirectionTable[49 * 5];
+extern unsigned char AltDirectionTable[49 * 5];
 extern unsigned char AltBonusArid[113];
 extern char AltBonusMoist[113];
 extern char AltBonusRainy[113];
