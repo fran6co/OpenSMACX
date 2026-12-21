@@ -49,12 +49,6 @@
 #include <stdlib.h>
 #include <stddef.h>
 
-// RECOVERY_OBJECT: v3 0x009C0B90 0x009C0B94 ?CaviarProjectionOutputWords@@3PAIA 0x006392E0 member ?CaviarOutputMessageWindow@@3UCaviarOutputMessageWindowCandidate@@A io_seek_
-// 6392E0 copies the six callbacks to 9C0B80, the window's start; the separately
-// mapped vox_clip_bottom_ at 9C0E60 bounds its 0x2E0 bytes.
-// RECOVERY_OBJECT: v2 0x009C0B80 0x009C0E60 ?CaviarOutputMessageWindow@@3UCaviarOutputMessageWindowCandidate@@A 0x006392E0
-CaviarOutputMessageWindowCandidate CaviarOutputMessageWindow = {0};
-
 #include "caviar_projection_state.h"
 
 #pragma once
@@ -80,35 +74,6 @@ extern const float CaviarProjectionAngleWrap;
 extern const float CaviarProjectionPolarScale;
 extern const float CaviarProjectionAzimuthScale;
 
-// The 24 angle rows occupy writable data immediately before their pointer
-// table. The renderer accesses them through read-only row pointers.
-typedef uint8_t CaviarProjectionAngleRowCandidate[0x860];
-extern CaviarProjectionAngleRowCandidate CaviarProjectionAngleData[24];
-extern const CaviarProjectionAngleRowCandidate *CaviarProjectionAngleRows[24];
-
-// Generated at build time from the 23 polar intervals and 89 azimuths
-// used by the direction helper in caviar_raster.cpp.
-// RECOVERY_OBJECT: v1 0x00699100 ?CaviarProjectionAngleData@@3PAY0IGA@EA
-CaviarProjectionAngleRowCandidate CaviarProjectionAngleData[24] = {
-#include "caviar_angle_rows.inc"
-};
-
-// RECOVERY_OBJECT: v1 0x006A5A00 ?CaviarProjectionAngleRows@@3PAPAY0IGA@$$CBEA
-const CaviarProjectionAngleRowCandidate *CaviarProjectionAngleRows[24] = {
-    &CaviarProjectionAngleData[0],  &CaviarProjectionAngleData[1],
-    &CaviarProjectionAngleData[2],  &CaviarProjectionAngleData[3],
-    &CaviarProjectionAngleData[4],  &CaviarProjectionAngleData[5],
-    &CaviarProjectionAngleData[6],  &CaviarProjectionAngleData[7],
-    &CaviarProjectionAngleData[8],  &CaviarProjectionAngleData[9],
-    &CaviarProjectionAngleData[10], &CaviarProjectionAngleData[11],
-    &CaviarProjectionAngleData[12], &CaviarProjectionAngleData[13],
-    &CaviarProjectionAngleData[14], &CaviarProjectionAngleData[15],
-    &CaviarProjectionAngleData[16], &CaviarProjectionAngleData[17],
-    &CaviarProjectionAngleData[18], &CaviarProjectionAngleData[19],
-    &CaviarProjectionAngleData[20], &CaviarProjectionAngleData[21],
-    &CaviarProjectionAngleData[22], &CaviarProjectionAngleData[23]
-};
-
 struct CaviarSceneBuffers {
   static Buffer colour_;
   static Buffer shadow_;
@@ -127,9 +92,6 @@ Buffer CaviarSceneBuffers::shadow_;
 
 // Engine lifetime API; the definition is owned by caviar_loader.cpp.
 void vox_engine_close();
-
-// RECOVERY_OBJECT: v1 0x009C0ACC ?CaviarSceneProjectionScratch@@3UCaviarSceneProjectionScratchCandidate@@A
-CaviarSceneProjectionScratchCandidate CaviarSceneProjectionScratch = {0};
 
 // ---------------------------------------------------------------------------
 // Shared voxel renderer workspace initialized by Caviar::init_class.
@@ -166,26 +128,7 @@ RECT CaviarViewportState;
 // RECOVERY_OBJECT: v2 0x009B9C38 0x009BB438 ?CaviarColourSource@?%src/caviar.cpp@@3PAEA 0x00617620
 uint8_t CaviarColourSource[0x1800];
 
-// ---------------------------------------------------------------------------
-// THE ENGINE'S PER-DRAW SCRATCH. Every one of these is written at the top of
-// the engine's own draw (VOX_RenderScene, homed at the foot of this file) from
-// the render record and the descriptor block it is handed, and read back by
-// that draw and by the helpers it calls. Their image addresses are named on
-// each; the rebuilt program gives them its own, which is what every other
-// global in this file does too.
-// ---------------------------------------------------------------------------
-
 } // namespace
-
-// The clipped renderers' bounds, written at each clipped entry from its
-// rect argument [left, top, right, bottom] and read only inside _SELFMOD.
-// 0x009C0E60: rect.bottom (0x664031 `mov eax,[edi+0Ch]; mov [0x9C0E60],eax`).
-// RECOVERY_OBJECT: v1 0x009C0E60 ?vox_clip_bottom_@@3HA
-int32_t vox_clip_bottom_ = 0;
-// 0x009C0E64: rect.left - 1 (0x66400E..0x664016 `mov eax,[edi]; ...;
-// dec eax; mov [0x9C0E64],eax`).
-// RECOVERY_OBJECT: v1 0x009C0E64 ?vox_clip_left_minus_one_@@3HA
-int32_t vox_clip_left_minus_one_ = 0;
 
 namespace {
 

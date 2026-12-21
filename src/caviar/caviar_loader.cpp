@@ -40,13 +40,7 @@
 
 // The engine's data slots, real storage now - each was a binding on the
 // image address in its name, which the standalone build does not map.
-// Pinned 63934C writes one DWORD at9C0B78 on accepted CPU setup.
-// This source scalar owns the corresponding storage; its complete original
-// allocation extent and an original descriptive name remain unproved.
-// RECOVERY_OBJECT: v1 0x009C0B78 ?vox_unk_9c0b78@@3IA
-uint32_t vox_unk_9c0b78 = 0;    // 0x009C0B78, zeroed on accepted CPU report
-// caviar_cpu.cpp owns the original0x009C0B70 vendor byte: 0 unknown,
-// 1 GenuineIntel, 2 AuthenticAMD.
+extern uint32_t vox_unk_9c0b78;
 // Original 6395EC/6395F2 increments and 639680/63968D decrements this counter.
 // Bind its observed start; an exclusive original allocation is not established.
 // Extent: compiled sizeof 0x4; next mapped object at 0x009BE6A0.

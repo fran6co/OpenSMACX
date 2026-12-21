@@ -21,9 +21,6 @@ unsigned char CaviarVoxelAlgoFlag = 0;
 // RECOVERY_OBJECT: v2 0x009C0834 0x009C0838 ?vox_user_chunk@@3P6ADHPAUCvrRecord@@PAUCvrChunkHeader@@@ZA 0x006381F0
 vox_user_chunk_fn vox_user_chunk = 0; // 0x009C0834, zeroed on accepted CPU report
 
-// RECOVERY_OBJECT: v1 0x009C0B70 ?vox_cpu_vendor@@3EA
-unsigned char vox_cpu_vendor = 0;
-
 // CPUID vendor words in EBX/EDX/ECX order: "GenuineIntel", "AuthenticAMD".
 // The two 12-byte strings are adjacent in .data with no terminators.
 // RECOVERY_OBJECT: v1 0x00698DD8 ?vox_vendor_intel@@3PAKA

@@ -597,11 +597,11 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/src/map.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/map_grid.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/uv/movie_media_decoder.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/jackal/caviar.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/caviar/caviar_raster.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/jackal/graphicwin.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/recovery/terrain_data.py")
 target_include_directories(OpenSMACX PRIVATE "${OPENSMACX_TERRAIN_DIRECTORY}" src/uv)
-# The Firaxis Caviar wrapper in Jackal reads generated tables too.
+target_include_directories(caviar PRIVATE "${OPENSMACX_TERRAIN_DIRECTORY}")
 target_include_directories(jackal PRIVATE "${OPENSMACX_TERRAIN_DIRECTORY}")
 target_include_directories(jackal_visual PRIVATE "${OPENSMACX_TERRAIN_DIRECTORY}")
 target_include_directories(jackal_tail PRIVATE "${OPENSMACX_TERRAIN_DIRECTORY}")

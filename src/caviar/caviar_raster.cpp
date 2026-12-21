@@ -68,8 +68,6 @@ VOX_Matrix vox_projection_matrix_ = {0};    // 0x009C0AA0
 int32_t vox_projection_render_stage_ = 0;   // 0x009C0AC4
 // RECOVERY_OBJECT: v1 0x009C0AC8 ?vox_projection_prepared_@@3HA
 int32_t vox_projection_prepared_ = 0;       // 0x009C0AC8
-// RECOVERY_OBJECT: v1 0x009C0B74 ?vox_projection_octant_mask_@@3HA
-int32_t vox_projection_octant_mask_ = 0;    // 0x009C0B74
 
 extern const float CaviarProjectionAngleLimit;
 #if defined(_MSC_VER) && _MSC_VER == 1100
@@ -1207,3 +1205,58 @@ void __cdecl fill_delta_tab_ex() {
 #undef PROJ_X2
 #undef PROJ_X1
 #undef PROJ_X0
+
+// RECOVERY_OBJECT: v1 0x009C0ACC ?CaviarSceneProjectionScratch@@3UCaviarSceneProjectionScratchCandidate@@A
+CaviarSceneProjectionScratchCandidate CaviarSceneProjectionScratch = {0};
+
+// RECOVERY_OBJECT: v1 0x009C0B70 ?vox_cpu_vendor@@3EA
+unsigned char vox_cpu_vendor = 0;
+// RECOVERY_OBJECT: v1 0x009C0B74 ?vox_projection_octant_mask_@@3HA
+int32_t vox_projection_octant_mask_ = 0;    // 0x009C0B74
+
+// Pinned 63934C writes one DWORD at9C0B78 on accepted CPU setup.
+// This source scalar owns the corresponding storage; its complete original
+// allocation extent and an original descriptive name remain unproved.
+// RECOVERY_OBJECT: v1 0x009C0B78 ?vox_unk_9c0b78@@3IA
+uint32_t vox_unk_9c0b78 = 0;    // 0x009C0B78, zeroed on accepted CPU report
+
+// RECOVERY_OBJECT: v3 0x009C0B90 0x009C0B94 ?CaviarProjectionOutputWords@@3PAIA 0x006392E0 member ?CaviarOutputMessageWindow@@3UCaviarOutputMessageWindowCandidate@@A io_seek_
+// 6392E0 copies the six callbacks to 9C0B80, the window's start; the separately
+// mapped vox_clip_bottom_ at 9C0E60 bounds its 0x2E0 bytes.
+// RECOVERY_OBJECT: v2 0x009C0B80 0x009C0E60 ?CaviarOutputMessageWindow@@3UCaviarOutputMessageWindowCandidate@@A 0x006392E0
+CaviarOutputMessageWindowCandidate CaviarOutputMessageWindow = {0};
+
+// The clipped renderers' bounds, written at each clipped entry from its
+// rect argument [left, top, right, bottom] and read only inside _SELFMOD.
+// 0x009C0E60: rect.bottom (0x664031 `mov eax,[edi+0Ch]; mov [0x9C0E60],eax`).
+// RECOVERY_OBJECT: v1 0x009C0E60 ?vox_clip_bottom_@@3HA
+int32_t vox_clip_bottom_ = 0;
+// 0x009C0E64: rect.left - 1 (0x66400E..0x664016 `mov eax,[edi]; ...;
+// dec eax; mov [0x9C0E64],eax`).
+// RECOVERY_OBJECT: v1 0x009C0E64 ?vox_clip_left_minus_one_@@3HA
+int32_t vox_clip_left_minus_one_ = 0;
+
+// The 24 angle rows occupy writable data immediately before their pointer
+// table. The renderer accesses them through read-only row pointers.
+// Generated at build time from the 23 polar intervals and 89 azimuths
+// used by the direction helper in caviar_raster.cpp.
+// RECOVERY_OBJECT: v1 0x00699100 ?CaviarProjectionAngleData@@3PAY0IGA@EA
+CaviarProjectionAngleRowCandidate CaviarProjectionAngleData[24] = {
+#include "caviar_angle_rows.inc"
+};
+
+// RECOVERY_OBJECT: v1 0x006A5A00 ?CaviarProjectionAngleRows@@3PAPAY0IGA@$$CBEA
+const CaviarProjectionAngleRowCandidate *CaviarProjectionAngleRows[24] = {
+    &CaviarProjectionAngleData[0],  &CaviarProjectionAngleData[1],
+    &CaviarProjectionAngleData[2],  &CaviarProjectionAngleData[3],
+    &CaviarProjectionAngleData[4],  &CaviarProjectionAngleData[5],
+    &CaviarProjectionAngleData[6],  &CaviarProjectionAngleData[7],
+    &CaviarProjectionAngleData[8],  &CaviarProjectionAngleData[9],
+    &CaviarProjectionAngleData[10], &CaviarProjectionAngleData[11],
+    &CaviarProjectionAngleData[12], &CaviarProjectionAngleData[13],
+    &CaviarProjectionAngleData[14], &CaviarProjectionAngleData[15],
+    &CaviarProjectionAngleData[16], &CaviarProjectionAngleData[17],
+    &CaviarProjectionAngleData[18], &CaviarProjectionAngleData[19],
+    &CaviarProjectionAngleData[20], &CaviarProjectionAngleData[21],
+    &CaviarProjectionAngleData[22], &CaviarProjectionAngleData[23]
+};
