@@ -16,11 +16,12 @@
  * along with OpenSMACX. If not, see <http://www.gnu.org/licenses/>.
  */
 
-// The global message pumps, 0x005FC700..0x005FD36B, including do_sound. They
+// The global message pumps, 0x005FC700..0x005FD3F2, including flush_timer. They
 // form one code run apart from Win's class run (0x005EB350..0x005F8770), and
 // flush_input expands flush_keyboard and flush_mouse, so they shared an
 // original unit separate from window.cpp. Inferred boundary; the historical
-// filename is unknown.
+// filename is unknown. flush_timer follows do_all_sounds at the next
+// aligned address and drains the same WM_USER + 1 queue as the sound pumps.
 #include "stdafx.h"
 #include "win.h"
 #include "sound.h"
@@ -740,5 +741,28 @@ void __cdecl pump_all_sound_messages() {
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/005fd360.cpp"], "reason": "Recover the complete core message helper using SDK MSG/USER32, original queue ranges and callback ordering; preserve catalogue identity and historical seed obligation."}
 // symbol    ?do_all_sounds@@YAXXZ
 void __cdecl do_all_sounds() {
+    MsgStatus = 0;
+}
+
+/*
+Purpose: Clear timer message queue.
+// ORIGINAL: 0x005FD370 ?flush_timer@@YAXXZ 0x005FD370-0x005FD3F2 BYTE_EXACT
+// size      130 bytes
+// prototype
+// callers   8   call targets   0
+// kind      game
+// flags     sp_ready;purged_ok
+// calls     (none)
+// indirect  0x005FD39C 0x005FD3B5 0x005FD3BC 0x005FD3D1
+Return Value: n/a
+Status: Complete
+*/
+void __cdecl flush_timer() {
+    MsgStatus |= 0x3F;
+    MSG msg;
+    while (PeekMessage(&msg, NULL, WM_USER + 1, WM_USER + 1, PM_REMOVE)) {
+        TranslateMessage(&msg);
+        DispatchMessage(&msg);
+    }
     MsgStatus = 0;
 }

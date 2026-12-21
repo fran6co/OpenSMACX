@@ -3153,23 +3153,6 @@
           "-c"
         ]
       },
-      "src/jackal/timer_messages.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "-MT",
-          "/W4",
-          "/Og",
-          "/Ot",
-          "/Oy",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
-          "-c"
-        ]
-      },
       "src/uv2player.cpp": {
         "flags": [
           "/nologo",

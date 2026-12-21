@@ -24,7 +24,7 @@
 add_library(jackal STATIC
     mem_get.cpp heap.cpp net_lists.cpp graphicwin.cpp buffer.cpp sprite.cpp
     window.cpp pulldown.cpp win_coordinates.cpp spot.cpp menu.cpp win_input.cpp
-    timer_messages.cpp text.cpp palette.cpp mci_video.cpp filefind.cpp
+    text.cpp palette.cpp mci_video.cpp filefind.cpp
     basepop.cpp dialog_style.cpp scroll.cpp basebutton.cpp flatbutton.cpp
     stringlist.cpp dialog.cpp listbox.cpp radiobut.cpp checkbox.cpp
     spritebox.cpp editgroup.cpp dialogs.cpp filewin.cpp editbox.cpp time.cpp
