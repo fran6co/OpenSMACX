@@ -67,7 +67,6 @@ class SpriteList : public ClassList<SpriteStruct> {
  public:
   // ClassList<SpriteStruct> owns the ring and allocator; each complete list
   // instance owns its own virtual allocation-base subobject.
-  SpriteList();
   // The Mac's SpriteList::fill_entry/kill_entry (0x268FA0/0x26909C).
   int fill_entry(SpriteStruct *payload);
   void kill_entry(SpriteStruct *payload);

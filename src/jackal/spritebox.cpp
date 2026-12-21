@@ -1218,7 +1218,3 @@ Purpose: Adjust the receiver from the thunk1 subobject back to SpriteBox and
 // kind      game
 Status: Complete
 */
-
-// SpriteBox::SpriteBox (0x0060FF00) expands this constructor. The
-// ClassList<SpriteStruct> base is instantiated in stringstruct.cpp.
-inline SpriteList::SpriteList() {}
