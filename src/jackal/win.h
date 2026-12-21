@@ -728,11 +728,11 @@ class Win : public AutoSound {
   // Win's primary slot 23 consumes two coordinates (the byte-backed target
   // at 0x00404260 is ret 8); Sound has a separate nullary slot 23 contract.
 // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_right_down@Win@@UAEXHH@Z 0x005D4CF0
-  virtual void on_right_down(int x, int y) { (void)x; (void)y; }
+  virtual void on_right_down(int, int) {}
 // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_right_up@Win@@UAEXHH@Z 0x005D4CF0
   virtual void on_right_up(int = 0, int = 0) {}  // 0x00404260
   // Existing slot 25: keyboard input dispatched by key_click_event.
-  virtual int on_key_click(int = 0, int = 0);  // slot 25
+  virtual int on_key_click(int = 0, int = 0) { return 0; }  // slot 25
 // RECOVERY_SHARED: v1 0x00404250 0x00404255 ?on_key_down@Win@@UAEHH@Z 0x005D4CF0
   virtual int on_key_down(int = 0) { return 0; }  // 0x00404250
 // RECOVERY_SHARED: v1 0x00404250 0x00404255 ?on_key_up@Win@@UAEHH@Z 0x005D4CF0

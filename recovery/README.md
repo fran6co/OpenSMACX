@@ -993,7 +993,7 @@ the same with per-owner replica controls and the complete proposed overlay.
 Reports expose this read-only dependency scope; it grants no editing permission
 and proves neither initialization nor lifetime. GraphicWin's recovered cursor
 override uses the real `HandleMain` and `Win::OnSetCursor`; its strict check now
-compiles `win.cpp` to validate the declared handle definition instead of borrowing
+compiles `src/jackal/window.cpp` to validate the declared handle definition instead of borrowing
 the fixed address from its old seed. The seed scaffold is removed, with original
 mapping/provenance beside the method and the global identity beside its definition.
 The transitional `temp.cpp` and `temp.h` are retired: their genuine storage

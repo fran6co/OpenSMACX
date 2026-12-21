@@ -370,8 +370,7 @@ ReportIF ReportIfGlobal;  // 0x00885F38
 
 // close_sat borrows ReportWinGlobal's buttons9/7/8 and timers2/3.
 // Original881A24/88038C/880ED8 are876478+B5AC/9F14/AA60.
-// Their +AA8/+A9C fields are BaseButton.group_/field_A9C_; the existing
-// typed reset_field_A9C_if_ungrouped preserves the original inline condition.
+// BaseButton::hide clears +A9C only for an ungrouped button (+AA8).
 // Original884738/884760 are876478+E2C0/E2E8, not timer pointers/globals.
 
 // 0x005398E0 ?pop_wait@@YAHXZ - defined in faction.cpp (BYTE_EXACT); no
@@ -5667,8 +5666,7 @@ void ReportIF::on_status(int mode) {
                         draw_x_ + static_cast<int>(draw_width_) / 3 - 2, draw_y_ + 20);
         window.flatButton4_.init(StringTemp, 0x8B3, &draw_workspace_rect_, &window, 0);
         window.flatButton4_.set_font_redraw(&TutWinBaseWindow.font1_);
-        window.flatButton4_.reset_field_A9C_if_ungrouped();
-        window.flatButton4_.Win::hide();
+        window.flatButton4_.BaseButton::hide();
         StringTemp[0] = 0;
         strcat(StringTemp, label_get(0x2E9));
         set_rect(&draw_workspace_rect_, draw_x_ + static_cast<int>(draw_width_) / 3,
@@ -5676,8 +5674,7 @@ void ReportIF::on_status(int mode) {
                         draw_y_ + 20);
         window.flatButton5_.init(StringTemp, 0x8B4, &draw_workspace_rect_, &window, 0);
         window.flatButton5_.set_font_redraw(&TutWinBaseWindow.font1_);
-        window.flatButton5_.reset_field_A9C_if_ungrouped();
-        window.flatButton5_.Win::hide();
+        window.flatButton5_.BaseButton::hide();
         StringTemp[0] = 0;
         strcat(StringTemp, label_get(0x3F));
         set_rect(&draw_workspace_rect_,
@@ -5685,8 +5682,7 @@ void ReportIF::on_status(int mode) {
                         draw_x_ + draw_width_, draw_y_ + 20);
         window.flatButton6_.init(StringTemp, 0x8B5, &draw_workspace_rect_, &window, 0);
         window.flatButton6_.set_font_redraw(&TutWinBaseWindow.font1_);
-        window.flatButton6_.reset_field_A9C_if_ungrouped();
-        window.flatButton6_.Win::hide();
+        window.flatButton6_.BaseButton::hide();
         window.buttonGroup1_.add(&window.flatButton4_);
         window.buttonGroup1_.add(&window.flatButton5_);
         window.buttonGroup1_.add(&window.flatButton6_);
@@ -5704,16 +5700,14 @@ void ReportIF::on_status(int mode) {
                         draw_x_ + static_cast<int>(draw_width_) / 2 - 1, draw_y_ + 20);
         window.flatButton7_.init(StringTemp, 0xD3C, &draw_workspace_rect_, &window, 0);
         window.flatButton7_.set_font_redraw(&TutWinBaseWindow.font1_);
-        window.flatButton7_.reset_field_A9C_if_ungrouped();
-        window.flatButton7_.Win::hide();
+        window.flatButton7_.BaseButton::hide();
         StringTemp[0] = 0;
         strcat(StringTemp, label_get(0x32D));
         set_rect(&draw_workspace_rect_, draw_x_ + static_cast<int>(draw_width_) / 2 + 1,
                         draw_y_, draw_x_ + draw_width_, draw_y_ + 20);
         window.flatButton8_.init(StringTemp, 0xD3D, &draw_workspace_rect_, &window, 0);
         window.flatButton8_.set_font_redraw(&TutWinBaseWindow.font1_);
-        window.flatButton8_.reset_field_A9C_if_ungrouped();
-        window.flatButton8_.Win::hide();
+        window.flatButton8_.BaseButton::hide();
         window.buttonGroup2_.add(&window.flatButton7_);
         window.buttonGroup2_.add(&window.flatButton8_);
         window.buttonGroup2_.set(0xD3C, 1);
@@ -5727,8 +5721,7 @@ void ReportIF::on_status(int mode) {
         window.flatButton9_.set_font_redraw(&TutWinBaseWindow.font1_);
         window.flatButton9_.set_border_styles(&InterfaceBoxStyles[47], &InterfaceBoxStyles[46],
                                               &InterfaceBoxStyles[45]);
-        window.flatButton9_.reset_field_A9C_if_ungrouped();
-        window.flatButton9_.Win::hide();
+        window.flatButton9_.BaseButton::hide();
 
         // Seven order buttons, straight-line (0x4A4EFF..0x4A54FA).
         draw_x_ = main_panel_rect_.left + 9;
@@ -6475,8 +6468,7 @@ void ReportIF::on_iface_group_clicked(int group, int, int item) {
             flatButton11_.show(0);
         }
     } else if (group == 0x6A) {
-        ReportWinGlobal.flatButton9_.reset_field_A9C_if_ungrouped();
-        ReportWinGlobal.flatButton9_.Win::hide();
+        ReportWinGlobal.flatButton9_.BaseButton::hide();
     } else if (group == 0xCE) {
         ReportWinGlobal.flatButton9_.Win::show(0);
     }
@@ -7394,14 +7386,11 @@ void ReportIF::close_ops() {
     flatButton11_.hide();
 
     FlatButton *button = &ReportWinGlobal.flatButton4_;
-    button->reset_field_A9C_if_ungrouped();
-    button->Win::hide();
+    button->BaseButton::hide();
     button = &ReportWinGlobal.flatButton5_;
-    button->reset_field_A9C_if_ungrouped();
-    button->Win::hide();
+    button->BaseButton::hide();
     button = &ReportWinGlobal.flatButton6_;
-    button->reset_field_A9C_if_ungrouped();
-    button->Win::hide();
+    button->BaseButton::hide();
 
     close_projects();
 }
@@ -7786,8 +7775,7 @@ void ReportIF::draw_sat() {
                 || (selected - 65 < 4 && PlayersData[target].satellites_[selected - 65]))) {
                 buttonGroup4_.set(selected, 1);
             } else {
-                ReportWinGlobal.flatButton9_.reset_field_A9C_if_ungrouped();
-                ReportWinGlobal.flatButton9_.Win::hide();
+                ReportWinGlobal.flatButton9_.BaseButton::hide();
             }
             field_1E234_ = 0;
         }
@@ -7849,12 +7837,9 @@ void ReportIF::close_sat() {
         --count;
     } while (count != 0);
 
-    ReportWinGlobal.flatButton9_.reset_field_A9C_if_ungrouped();
-    ReportWinGlobal.flatButton9_.Win::hide();
-    ReportWinGlobal.flatButton7_.reset_field_A9C_if_ungrouped();
-    ReportWinGlobal.flatButton7_.Win::hide();
-    ReportWinGlobal.flatButton8_.reset_field_A9C_if_ungrouped();
-    ReportWinGlobal.flatButton8_.Win::hide();
+    ReportWinGlobal.flatButton9_.BaseButton::hide();
+    ReportWinGlobal.flatButton7_.BaseButton::hide();
+    ReportWinGlobal.flatButton8_.BaseButton::hide();
     ReportWinGlobal.time2_.stop();
     ReportWinGlobal.time3_.stop();
 }

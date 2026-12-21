@@ -75,7 +75,13 @@ class BaseButton : public GraphicWin {
   // init607217 dispatches it before testing its arguments. Derived buttons
   // override this cleanup; GraphicWin::close itself is not virtual.
   virtual void close();
-  virtual void hide();
+  virtual void hide() {
+    const int released = 0;
+    if (group_ == 0) {
+      field_A9C_ = released;
+    }
+    Win::hide();
+  }
   int init(LPCSTR name, int id, int x, int y, int width, int height,
            Win *parent, int style_flag);
   // Header inline: the button placed on a RECT. Spelling the call through
@@ -120,15 +126,6 @@ class BaseButton : public GraphicWin {
   void set_field_A44(int value) { field_A44_ = static_cast<uint32_t>(value); }
   // Original BaseWin init41FB4B writes this still-unnamed button state.
   void set_field_A14(int value) { field_A14_ = static_cast<uint32_t>(value); }
-  // ReportIF::close_ops (0x004A9F90) clears this established state word
-  // only when the button is not attached to a ButtonGroup. Keep both fields
-  // encapsulated here rather than exposing their legacy storage offsets.
-  void reset_field_A9C_if_ungrouped() {
-    if (group_ == 0) {
-      field_A9C_ = 0;
-    }
-  }
-
   // Static defaults shared by every button; the legacy bodies are __cdecl
   // rather than __thiscall because they take no instance.
   static void set_def_text_color(int color1, int color2, int color3, int color4);

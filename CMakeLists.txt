@@ -160,8 +160,6 @@ set(OPENSMACX_SOURCES
     src/graphicwin.cpp
     src/stdafx.cpp
     src/apopup.cpp
-    src/basebutton.cpp
-    src/win.cpp
     src/asave.cpp
     src/span_math.cpp
     src/basewin.cpp
@@ -543,7 +541,6 @@ set_property(SOURCE
     src/datalink.cpp
     src/deswin.cpp
     src/diplowin.cpp
-    src/win.cpp
     src/infowin.cpp
     src/messagewin.cpp
     src/netwin.cpp
