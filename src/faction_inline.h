@@ -1,7 +1,13 @@
 #pragma once
 
-// Header-visible diplomacy helpers shared by faction.cpp and faction_treaty.cpp.
-// has_treaty/has_agenda are faction.h inlines. Include after faction.h.
+// Header-visible diplomacy helpers shared by diplomacy and AI callers.
+#include "faction.h"
+
+// Header inline (Mac has_agenda__Fiii, out of line there): the image expands
+// it in place and keeps one out-of-line copy (marker in faction.cpp).
+inline int __cdecl has_agenda(int faction_id, int faction_id_with, int agenda) {
+    return PlayersData[faction_id].diplo_agenda[faction_id_with] & agenda;
+}
 
 // Native i386 word arithmetic; preserve wrapping before signed division.
 static int diplo_add(int a, int b) { return static_cast<int>(static_cast<uint32_t>(a) + static_cast<uint32_t>(b)); }

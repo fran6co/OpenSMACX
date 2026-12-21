@@ -959,11 +959,7 @@ int __cdecl act_of_aggression(int faction_id, int target_faction_id);
 void __cdecl treaty_off(int faction_id, int faction_id_with, int treaty);
 void __cdecl agenda_on(int faction_id, int faction_id_with, int agenda);
 void __cdecl agenda_off(int faction_id, int faction_id_with, int agenda);
-// Header inline (Mac has_agenda__Fiii, out of line there): the image expands
-// it in place and keeps one out-of-line copy (marker in faction.cpp).
-inline int __cdecl has_agenda(int faction_id, int faction_id_with, int agenda) {
-    return PlayersData[faction_id].diplo_agenda[faction_id_with] & agenda;
-}
+int __cdecl has_agenda(int faction_id, int faction_id_with, int agenda);
 // `int`, NOT `uint32_t`. The image's symbol is `?wants_to_attack@@YAHHHH@Z` -
 // three H, three ints - and `faction.cpp` defines it that way. This declared a
 // `uint32_t` overload nothing defined, which stayed latent only because
@@ -1272,15 +1268,11 @@ extern uint32_t DiplomacyRegionMask[128];           // native 93F818
 extern int DiplomacyProposalGateCount;             // existing native 93F7D0
 extern int DiploScratchF7B4; // new separately proposed start-only cell 93F7B4
 extern int DiploScratchF7B8, DiploScratchF7C4, DiploScratchF7C8;
-// WORKAROUND(decl): Preserve VC6's symbol count in callers after moving
-// the two ally selectors into faction.cpp (action_give and base_kill).
-void FactionSelectorHeaderPad0();
 extern int DiploScratchF7D8, DiploScratchF7E0;
-void FactionSelectorHeaderPad1();
-extern int DiploScratchF7E4, DiploScratchF7F0;
+extern int DiploScratchF7E4, DiploScratchF7F0, DiploScratchF7F8;
 extern int DiploScratchF7FC, DiploScratchF808, DiploScratchFA24;
 extern int DiploScratchFA2C, DiploScratchFA38, DiploScratchFA48;
-extern int DiploScratchFA4C, DiploScratchFA50, DiploScratchFA54;
+extern int DiploScratchFA4C, DiploScratchFA50, DiploScratchFA54, DiploScratchFA58;
 extern int DiploScratchFA64, DiploScratchFA68, DiploScratchFA70;
 extern int DiploScratchFA78, DiploScratchFA80, DiploScratchFA8C;
-extern int DiploScratchFA90, DiploScratchFAA0;
+extern int DiploScratchFA90, DiploScratchFA9C, DiploScratchFAA0;
