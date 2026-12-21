@@ -15,6 +15,7 @@ add_library(caviar OBJECT
     caviar_geometry.cpp
     caviar_loader.cpp
     caviar_scene.cpp
+    caviar_blit.asm
     caviar_cpu.cpp
     caviar_raster.cpp
     caviar_part_s1a_clipped.asm

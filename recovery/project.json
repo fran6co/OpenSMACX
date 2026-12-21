@@ -2406,6 +2406,13 @@
           "-c"
         ]
       },
+      "src/caviar/caviar_blit.asm": {
+        "flags": [
+          "-nologo",
+          "-coff",
+          "-c"
+        ]
+      },
       "src/caviar/caviar_part_s1a_clipped.asm": {
         "flags": [
           "-nologo",

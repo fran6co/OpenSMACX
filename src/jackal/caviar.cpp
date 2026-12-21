@@ -217,9 +217,6 @@ RECT CaviarViewportState;
 // RECOVERY_OBJECT: v2 0x009B9C38 0x009BB438 ?CaviarColourSource@?%src/caviar.cpp@@3PAEA 0x00617620
 uint8_t CaviarColourSource[0x1800];
 
-// The CPU rank at original0x009C0830 is owned by caviar_cpu.cpp. Preferences
-// can force its fallback rank; detection and renderer selection share it.
-
 // ---------------------------------------------------------------------------
 // THE ENGINE'S PER-DRAW SCRATCH. Every one of these is written at the top of
 // the engine's own draw (VOX_RenderScene, homed at the foot of this file) from
@@ -236,6 +233,13 @@ uint8_t CaviarColourSource[0x1800];
 // RECOVERY_OBJECT: v1 0x009C082C ?vox_active_ramp_b_@@3PBHB
 const int32_t *vox_active_ramp_b_ = 0; // 0x009C082C
 
+// Preferences can force this CPU rank. Keep it with the shared renderer
+// state after ramp B. Defining it in the detector pulls that object ahead
+// of Cursor, and defining it in the loader widens the dispatch read.
+// The original object boundary is inferred from these two constraints.
+// Extent: compiled sizeof 0x1; next mapped object 0x009C0834, gap unreferenced.
+// RECOVERY_OBJECT: v2 0x009C0830 0x009C0831 ?CaviarVoxelAlgoFlag@@3EA 0x0061861E
+unsigned char CaviarVoxelAlgoFlag = 0;
 // The clipped renderers' bounds, written at each clipped entry from its
 // rect argument [left, top, right, bottom] and read only inside _SELFMOD.
 // 0x009C0828: rect.right * 2, the right bound of the two-pixel renderers
