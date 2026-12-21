@@ -26,6 +26,12 @@ The default VC6 build under Wine verifies generated lookup tables against
 add `-DOPENSMACX_VERIFY_TABLES=OFF` to the configure command. Both modes
 generate the tables from source. Recovery checks always enable verification.
 
+For the original application icon, place your copy of icon group 101
+(US English, all nine images) in `.opensmacx/assets/terranx.ico` before
+configuring, or pass `-DOPENSMACX_ICON=/path/to/terranx.ico`. The build
+uses VC6 RC and LINK to create the resources. Without this local asset the
+build omits the icon and the executable header layout differs.
+
 ```sh
 uv sync
 cmake -S . -B build -G Ninja

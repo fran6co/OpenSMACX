@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+
+# Like the compiler, use the prefix leased at build time.
+root=${VC6_ROOT:-"$HOME/opt/vc6"}
+export WINEPREFIX=${VC6_PREFIX:-"$root/.wineprefix"}
+export WINEDEBUG=${WINEDEBUG:--all}
+exec wine32 "$root/BIN/RC.EXE" "$@"
