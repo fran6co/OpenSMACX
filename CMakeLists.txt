@@ -231,7 +231,6 @@ set(OPENSMACX_SOURCES
     # rating functions visible to prune_protos and propose_proto for inlining.
     src/file_header.cpp
     src/veh.cpp
-    src/design_workshop.cpp
     src/init.cpp
     src/language.cpp
     src/lock.cpp
@@ -389,7 +388,6 @@ set_source_files_properties(
     src/aggression.cpp
     src/file_header.cpp
     src/veh.cpp
-    src/design_workshop.cpp
     src/goals.cpp
     src/orders.cpp
     src/battle.cpp
@@ -521,7 +519,6 @@ set_property(SOURCE
     src/tutor.cpp
     src/file_header.cpp
     src/veh.cpp
-    src/design_workshop.cpp
     src/goals.cpp
     src/orders.cpp
     src/battle.cpp
