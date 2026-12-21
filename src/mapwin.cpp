@@ -6542,13 +6542,6 @@ void MapWin::on_left_down(int x_coord, int y_coord) {
 // objects retain start-only bindings where original allocation bounds are unknown.
 // CornerOffsetX/Y above own the coordinate tables at 0x00685EA0 / 0x00685EE0;
 // each corner row supplies four signed neighbor offsets to the same walk.
-// The pinned image initializes both signed zoom-override words to -1.
-// FontQueue::get_zoom at 0x005592D0 uses the first only when positive;
-// otherwise it derives the scale from its explicit zoom argument.
-// RECOVERY_OBJECT: v2 0x00691E6C 0x00691E70 ?MapWinCaptionScale@@3HA 0x005592D0
-int MapWinCaptionScale = -1;
-// RECOVERY_OBJECT: v2 0x00691E70 0x00691E74 ?MapWinCaptionDivisor@@3HA 0x005592D0
-int MapWinCaptionDivisor = -1;
 
 // GetAsyncKeyState is intentionally snapshotted once in MapWin's input path;
 // keep that load site and reuse timing. GetKeyState is sampled only once at

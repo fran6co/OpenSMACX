@@ -253,6 +253,7 @@ set(OPENSMACX_SOURCES
     src/world.cpp
     src/game_calendar.cpp
     src/map.cpp
+    src/zoom.cpp
     src/gamma.cpp
     src/multidebug.cpp
 )
@@ -369,6 +370,7 @@ set_source_files_properties(src/sound.cpp PROPERTIES COMPILE_OPTIONS "/Oy-")
 # this does not establish the historical translation-unit boundary.
 set_source_files_properties(
     src/map.cpp
+    src/zoom.cpp
     src/map_grid.cpp
     src/world.cpp
     src/faction.cpp
@@ -526,6 +528,7 @@ set_property(SOURCE
     src/icons.cpp
     src/interface.cpp
     src/map.cpp
+    src/zoom.cpp
     src/map_grid.cpp
     src/mapwin.cpp
     src/mapwin_terrain.cpp
