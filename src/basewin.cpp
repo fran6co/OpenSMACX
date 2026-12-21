@@ -93,6 +93,32 @@
 // Existing shared text.pcx palette publication, owned by palette.cpp.
 extern int PopupWriteCheckState;
 extern Wave g_MENU_DOWN_WAVE;
+// The exception maps precede the constructor even though the linker
+// places the shared inline destructor bodies after the ordinary methods.
+// ~ProdPicker sits between ~BaseWin and the deleting destructors in the image,
+// and ~BaseWin inlines it (states 40-58), so it shares this TU. It must be an
+// explicit inline defined before ~BaseWin: /Ob2 auto-inlining refuses it, and
+// a later definition is not inlined even when marked inline. ??_GProdPicker's
+// out-of-line call keeps the COMDAT body that prodpicker.cpp's vtable links to.
+// ORIGINAL: 0x00421100 ??1ProdPicker@@QAE@XZ 0x00421100-0x00421392;0x00651250-0x00651376 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["git:21d7b42eb6f75a049728717283a65a412aab6699:src/recovered/units/00421100.cpp", "source:src/prodpicker.h", "git:fead284e13c4cac2dacc71d8ecff3b70b78f329e:src/recovered/units/00421100.cpp", "Historical seed spelling ??1ProdPicker@@QAE@XZ; current source mapping ??1ProdPicker@@QAE@XZ; emitted symbol ??1ProdPicker@@UAE@XZ.", "Historical seed funclet identifies FlatButton destructor0x406880; nine embedded FlatButton members require genuine external destructor/lifetime behavior, not synthesized verification scaffolding. The actual GraphicWin-derived virtual destructor emits UAE rather than the catalogue QAE spelling."], "reason": "Home the ProdPicker destructor in its real owning TU; typed embedded members own their cleanup after close(), replacing the external hand-offset teardown forwarder. Superseded seed retired after owner review; original spans, existing claims and useful seed findings remain in source. This cleanup grants no new match or acceptance claim."}
+// symbol    ??1ProdPicker@@UAE@XZ
+inline ProdPicker::~ProdPicker() {
+    close();
+}
+
+// 00420A70..00420F8E plus original cleanup/virtual-base teardown regions.
+// All member/base destructors execute implicitly in reverse declaration order.
+// ORIGINAL: 0x00420A70 ??1BaseWin@@QAE@XZ 0x00420A70-0x00420F8E;0x00650E20-0x00651184 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["image:0x00420A70; retired seed provenance git:ac469904:src/unrecovered/00420a70.cpp; all original spans and historical obligations retained.", "image:41E8D0 initializes existing Font/FlatButton/Sprite/RECT and Caviar camera members; 420A70 tears down the same declaration order.", "image:41AF5B supplies ConsoleGlobal GraphicWin virtual-base receiver939444; qualified Console callback leaves the result intact.", "image:40B8F8 borrows the vehicle-ID pointer in NetDaemon row1 payload; normal menu cancel-1 reads inherited GraphicWinA0C. Undefined icon-spacing/invalid-index/modal-borrow inputs remain explicit."], "reason": "Genuine BaseWin owner with actual members, automatic base/member lifetimes and native callback receivers, not fixed executable-address forwarding or raw self-offset access."}
+// symbol    ??1BaseWin@@UAE@XZ
+// stand-in: dead store that emits nothing but raises ~BaseWin's /Ob2 budget.
+// Without it scroll3_'s first FlatButton inlines and prodPicker_.prod_b_'s
+// ~StringList does not; the image has the opposite.
+inline BaseWin::~BaseWin() {
+    if (0) hover_vehicle_ = 1;
+}
+
 // The process-wide base window, 0x006A7628 in the image - REAL STORAGE, not
 // the `Win *const TutWinBaseWindow` binding that named terranx.exe data
 // (see tutwin.h). The image's dynamic initializer at 0x004083B0 runs the
@@ -134,8 +160,8 @@ char InvertEntries[8][32];
 
 // BaseWin::init independently passes this same file/section pair at
 // 0x0041F2A6/0x0041F2AB; the two bounded literals are shared in this TU.
-// RECOVERY_LITERAL: v1 0x00682824 0x0068282F $SG62084 0x0041E8D0
-// RECOVERY_LITERAL: v1 0x00682830 0x00682839 $SG62085 0x0041E8D0
+// RECOVERY_LITERAL: v1 0x00682824 0x0068282F $SG62107 0x0041E8D0
+// RECOVERY_LITERAL: v1 0x00682830 0x00682839 $SG62108 0x0041E8D0
 void __cdecl load_inverts() {
     if (text_open("BASENAME", "INVERTLIST") == 0) {
         text_get();
@@ -1058,12 +1084,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
     // Cases in the image's block order (jump table 0x40BFE4).
     switch (action) {
     case 1:
-        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG62625 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG62644 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 0; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 2:
-        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG62629 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG62648 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].order = 0;
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
@@ -1091,12 +1117,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         zoom(Vehs[vehicle_id].home_base_id, 0);
         return;
     case 10:
-        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG62640 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG62659 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { sleep(vehicle_id); synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 11:
-        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG62644 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG62663 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 2; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
@@ -1107,7 +1133,7 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         else if (ReportWinGlobal.is_visible()) ReportWinGlobal.redraw();
         return;
     case 30:
-        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG62652 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG62671 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
         Vehs[vehicle_id].order = 24;
@@ -4646,10 +4672,10 @@ setup:
                     parse_num(2, BaseCurrent->minerals_accumulated - proposed);
 
                     StringTemp[0] = 0;
-                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG64042 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG64061 0x00417040
                     strcat(StringTemp, "RETOOLPENALTY");
                     say_num(Rules.retool_strictness);
-                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG64044 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG64063 0x00417040
                     if (Rules.retool_exemption != 0) strcat(StringTemp, "A");
 
                     popup.start(PopupStartCaption, StringTemp, -1, 0, 0, 0);
@@ -4688,7 +4714,7 @@ setup:
             }
         }
 
-        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG64064 0x00417040
+        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG64083 0x00417040
         log_say("BASE: changed production", BaseIDCurrentSelected, a1,
                 BaseCurrent->queue_production_id[a1]);
         if (a1 == 0) {
@@ -5022,7 +5048,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64221 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64240 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;
@@ -7399,30 +7425,6 @@ int BaseWin::on_nc_hittest(int a1, int a2) {
         return Win::on_nc_hittest(a1, a2);
     }
     return 2;
-}
-
-// 00420A70..00420F8E plus original cleanup/virtual-base teardown regions.
-// All member/base destructors execute implicitly in reverse declaration order.
-// ORIGINAL: 0x00420A70 ??1BaseWin@@QAE@XZ 0x00420A70-0x00420F8E;0x00650E20-0x00651184 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["image:0x00420A70; retired seed provenance git:ac469904:src/unrecovered/00420a70.cpp; all original spans and historical obligations retained.", "image:41E8D0 initializes existing Font/FlatButton/Sprite/RECT and Caviar camera members; 420A70 tears down the same declaration order.", "image:41AF5B supplies ConsoleGlobal GraphicWin virtual-base receiver939444; qualified Console callback leaves the result intact.", "image:40B8F8 borrows the vehicle-ID pointer in NetDaemon row1 payload; normal menu cancel-1 reads inherited GraphicWinA0C. Undefined icon-spacing/invalid-index/modal-borrow inputs remain explicit."], "reason": "Genuine BaseWin owner with actual members, automatic base/member lifetimes and native callback receivers, not fixed executable-address forwarding or raw self-offset access."}
-// symbol    ??1BaseWin@@UAE@XZ
-// stand-in: dead store that emits nothing but raises ~BaseWin's /Ob2 budget.
-// Without it scroll3_'s first FlatButton inlines and prodPicker_.prod_b_'s
-// ~StringList does not; the image has the opposite.
-BaseWin::~BaseWin() {
-    if (0) hover_vehicle_ = 1;
-}
-
-// ~ProdPicker sits between ~BaseWin and the deleting destructors in the image,
-// and ~BaseWin inlines it (states 40-58), so it shares this TU. It must be an
-// explicit inline defined before ~BaseWin: /Ob2 auto-inlining refuses it, and
-// a later definition is not inlined even when marked inline. ??_GProdPicker's
-// out-of-line call keeps the COMDAT body that prodpicker.cpp's vtable links to.
-// ORIGINAL: 0x00421100 ??1ProdPicker@@QAE@XZ 0x00421100-0x00421392;0x00651250-0x00651376 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["git:21d7b42eb6f75a049728717283a65a412aab6699:src/recovered/units/00421100.cpp", "source:src/prodpicker.h", "git:fead284e13c4cac2dacc71d8ecff3b70b78f329e:src/recovered/units/00421100.cpp", "Historical seed spelling ??1ProdPicker@@QAE@XZ; current source mapping ??1ProdPicker@@QAE@XZ; emitted symbol ??1ProdPicker@@UAE@XZ.", "Historical seed funclet identifies FlatButton destructor0x406880; nine embedded FlatButton members require genuine external destructor/lifetime behavior, not synthesized verification scaffolding. The actual GraphicWin-derived virtual destructor emits UAE rather than the catalogue QAE spelling."], "reason": "Home the ProdPicker destructor in its real owning TU; typed embedded members own their cleanup after close(), replacing the external hand-offset teardown forwarder. Superseded seed retired after owner review; original spans, existing claims and useful seed findings remain in source. This cleanup grants no new match or acceptance claim."}
-// symbol    ??1ProdPicker@@UAE@XZ
-inline ProdPicker::~ProdPicker() {
-    close();
 }
 
 /*
