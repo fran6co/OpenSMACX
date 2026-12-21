@@ -895,15 +895,9 @@ inline void __cdecl veh_put(int veh_id, int x, int y) {
     veh_drop(veh_lift(veh_id), x, y);
 }
 
-inline void __cdecl go_to(int veh_id, char type, int x, int y) {
-    Vehs[veh_id].order = ORDER_MOVE_TO;
-    Vehs[veh_id].move_to_ai_type = type;
-    Vehs[veh_id].waypoint_x[0] = (int16_t)x;
-    Vehs[veh_id].waypoint_y[0] = (int16_t)y;
-    if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_COLONIZATION) {
-        Vehs[veh_id].terraforming_turns = 0;
-    }
-}
+void __cdecl go_to(int veh_id, char type, int x, int y);
+static_assert(offsetof(Veh, waypoint_x) == 0x14, "Waypoint X offset");
+static_assert(offsetof(Veh, waypoint_y) == 0x1C, "Waypoint Y offset");
 
 void __cdecl veh_skip(int veh_id);
 

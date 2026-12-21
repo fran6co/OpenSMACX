@@ -17,48 +17,9 @@
  */
 #pragma once
 
- /*
-  * Council related objects, variables and functions.
-  */
-enum CouncilProposals {
-    PROP_ELECT_PLANETARY_GOVERNOR = 0,
-    PROP_UNITE_SUPREME_LEADER = 1,
-    PROP_SALVAGE_UNITY_CORE = 2,
-    PROP_GLOBAL_TRADE_PACT = 3,
-    PROP_REPEAL_GLOBAL_TRADE_PACT = 4,
-    PROP_LAUNCH_SOLAR_SHADE = 5,
-    PROP_INCREASE_SOLAR_SHADE = 6,
-    PROP_MELT_POLAR_CAPS = 7,
-    PROP_REPEAL_UN_CHARTER = 8,
-    PROP_REINSTATE_UN_CHARTER = 9,
-};
+#include "council_proposals.h"
 
-struct RulesProposal {
-    LPSTR name;
-    LPSTR description;
-    int preq_tech;
-};
-
-static const int MaxProposalNum = 11;
-
-// THE ARRAY, at 0x009A6828 in the shipped image - MaxProposalNum entries,
-// defined in council.cpp. It was `RulesProposal *const Proposal =
-// (RulesProposal *)0x009A6828`, naming terranx.exe data that is unmapped in a
-// standalone build; init.cpp's PROPOSALS load and faction.cpp's
-// Supreme-Leader check read and wrote through that address. Indexing the
-// array compiles to the same `[disp32 + i*0xc]` element loads, the
-// displacement relocated, and every use site is unchanged.
-extern RulesProposal Proposal[MaxProposalNum];  // 0x009A6828, 0xc stride
-
-int __cdecl council_votes(int faction_id);
-int __cdecl council_get_vote(int faction_id, int proposal, int target_faction);
-int __cdecl wants_prop(int faction, int proposal, int option);
-int __cdecl can_call_council(int faction_id, int announce);
-void __cdecl call_council(int faction_id);
-BOOL __cdecl eligible(int faction_id);
-void __cdecl council_action(int proposal, int faction_id);
 extern int CouncilPbemGate;
-extern int CouncilDialogActive;
 extern int CouncilNotifyFormSlots[8];
 extern int CouncilNotifyPluralSlots[8];
 // Deferred network-council message arguments, in original wire order.

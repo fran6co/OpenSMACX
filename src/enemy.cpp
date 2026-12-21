@@ -15,7 +15,7 @@
 #include "veh.h"
 #include "xpops.h"
 #include "popup.h"
-#include "council.h"
+#include "council_proposals.h"
 #include "log.h"
 #include "netmsg.h"
 #include "crt_random.h"
@@ -34,10 +34,15 @@ Purpose: Direct the unit to start moving automatically towards the specified til
 Return Value: n/a
 Status: Complete
 */
-// BODY IN veh.h, as `MEASURED inline`: set_course's two calls to go_to are
-// both inlined in the image (its own `calls` list has neither), while
-// scenario.cpp's single call stays real - `osmx calls` on set_course names
-// no go_to among its targets. LEVER: matches bitmask/battle_init above.
+void __cdecl go_to(int veh_id, char type, int x, int y) {
+    Vehs[veh_id].order = ORDER_MOVE_TO;
+    Vehs[veh_id].move_to_ai_type = type;
+    Vehs[veh_id].waypoint_x[0] = static_cast<int16_t>(x);
+    Vehs[veh_id].waypoint_y[0] = static_cast<int16_t>(y);
+    if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_COLONIZATION) {
+        Vehs[veh_id].terraforming_turns = 0;
+    }
+}
 
 /*
 Purpose: Determine ideal non-offense (defense, combat, recon) unit count for the specified base.

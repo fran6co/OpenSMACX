@@ -802,18 +802,14 @@ int __cdecl default_warn();
 
 void __cdecl labels_shutdown();
 
-// Forward declarations from text.h: alpha.h is included before text.h at
-// most of its call sites (e.g. init.cpp itself), so tech_item below needs
-// these visible without pulling in the whole header.
+// Text reader declarations shared with text.h.
 LPSTR __cdecl text_get();
 LPSTR __cdecl text_item();
 
-MEASURED inline int __cdecl tech_item() {
-    text_get();
-    return tech_name(text_item());
-}
+int __cdecl tech_item();
 
-static const int DefaultRulePercent = 100;
+static const int DefaultHurryPercent = 100;
+static const int DefaultTechCostPercent = 100;
 void __cdecl clear_faction(Player *player);
 
 // BODY IN alpha.h: "Original Offset: n/a" - a helper the recovery added, not
