@@ -33,58 +33,6 @@ Return Value: Bounded input
 Status: Complete
 */
 
-
-/*
-Purpose: Divide, rounding the quotient AWAY from zero when there is a
-         remainder, and report both.
-
-             mov eax,ecx / cdq / idiv esi / mov edx,eax / imul edx,esi
-             sub ecx,edx / mov [edx],ecx / je zero / inc eax / mov [ecx],eax
-             ret 0x10   zero: mov [edx],eax / ret 0x10
-
-         The `je` is three instructions after the `sub` that sets it, with two
-         `mov`s and a `pop` in between - none of which touch flags. It tests
-         whether the REMAINDER was zero, not anything nearer to it.
-
-         `idiv` truncates toward zero, so the +1 rounds away from zero rather
-         than up: -7 by 2 gives a remainder of -1 and a quotient of -3, which
-         becomes -2. Both traps of the original are kept, because both
-         spellings go through one division: a zero divisor and INT_MIN / -1.
-
-// HISTORICAL scaffold role: SCAFFOLD Transitional leaf collection, not completed genuine owner recovery; preserve body evidence during owner migration.
-// ORIGINAL: 0x00532A50 sub_532a50 0x00532A50-0x00532A81 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned terranx_original.exe SHA-256 01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf at 0x00532A50: decoded complete span accesses only explicit stack arguments, without an ECX receiver or object storage.", "Source-owned general utility implementation; current source family placement does not establish the original translation unit.", "Whole file-backed PE examination found no HIGHLOW operand or raw E8-relative target for this entry; indirect calls and non-relocated references remain unresolved."], "reason": "Own the primitive-only operation as a complete source-level general utility. No class, global, object layout, or original source-TU identity is claimed."}
-// symbol    ?divide_and_increment_quotient_if_remainder@@YGHHPAH0H@Z
-// historical original marker: 0x00532A50 sub_532a50 0x00532A50-0x00532A81 BYTE_EXACT
-// historical scaffold emitted-symbol hint: ?leaf_00532a50_redirect@@YGHHPAH0H@Z
-// size      49 bytes
-// prototype
-// callers   0   call targets   0
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: the quotient that was stored
-Status: Complete
-*/
-// HISTORICAL correction: the former prose called this away-from-zero; that label was inaccurate.
-// Preserve the exact operation below: truncating IDIV quotient, remainder store, then quotient increment on any nonzero remainder.
-
-
-int __stdcall divide_and_increment_quotient_if_remainder(int value, int *quotient_out,
-                                     int *remainder_out, int divisor) {
-    // Increment the quotient IN PLACE. A `rounded` temp - whether built by a
-    // ternary or by an `if` - keeps one more value live, and VC6 then stops
-    // spilling the divisor to esi, which is the `push` at index 3.
-    int quotient = value / divisor;
-    const int remainder = value - quotient * divisor;
-    *remainder_out = remainder;
-    if (remainder != 0) {
-        ++quotient;
-    }
-    *quotient_out = quotient;
-    return quotient;
-}
-
 /*
 Purpose: Is a point inside an inclusive rectangle?
 
@@ -125,49 +73,4 @@ int __cdecl point_in_inclusive_rect(int x, int y, int left, int top,
         return 0;
     }
     return 1;
-}
-
-// BODY IN general.h, as `MEASURED inline`: the image writes it out at
-// some call sites and calls it at others, and a .cpp definition is only ever
-// one of those. The marker stays here because that is where the catalogue
-// reads it.
-
-/*
-Purpose: For the count, sort both id and value arrays by the least to greatest value (ascending).
-// ORIGINAL: 0x005B5690 ?sort@@YAXHPAHPAH@Z 0x005B5690-0x005B56F5 BYTE_EXACT
-// TRIED (2026-09-03): dropping this body's `int bounds = count - 1` local
-//   and writing `i < count - 1` inline, because the image reloads `count`
-//   from its argument slot at the top of every pass iteration
-//   (`mov ecx, [ebp+8]` at 0x005B56A9, then `dec ecx`) and so cannot have a
-//   `bounds` variable. Measured 5/47 before and after - the compiler keeps
-//   `count - 1` in a register either way - so the inline spelling is kept
-//   only because it stops declaring a local the image has not got; the
-//   unreproduced shape is the memory-homed `i` (`push ecx` slot at [ebp-4],
-//   written and re-read around the swap) plus the running pointers
-//   `esi`/`edi`/`ebx`, which is a strength-reduction choice, not a source
-//   one. Left at the plateau.
-// The pinned original resets a pass flag at its head, sets it after both
-// swaps, and restarts immediately after the first swap in the pass.
-// symbol    ?sort@@YAXHPAH0@Z
-// size      101 bytes
-// prototype void (__cdecl ?sort@@YAXHPAHPAH@Z)(int count, int* id, int* value)
-// callers   2   call targets   1
-// kind      game
-// flags     frame;sp_ready;purged_ok
-// calls     0x00628A50
-Return Value: n/a
-Status: Complete
-*/
-void __cdecl sort(int count, int *id, int *value) {
-    int swapped;
-    do {
-        swapped = 0;
-        for (int i = 0; !swapped && i < count - 1; ++i) {
-            if (value[i] > value[i + 1]) {
-                swap(&value[i], &value[i + 1]);
-                swap(&id[i], &id[i + 1]);
-                swapped = 1;
-            }
-        }
-    } while (swapped != 0);
 }

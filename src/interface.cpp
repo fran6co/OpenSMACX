@@ -131,7 +131,7 @@ int MainInterfaceEndTurnAnimation = 1;
 // BattleWin::init publishes its interface in slot 10, not independent storage.
 // Retain the historical receiver-slot identity without claiming a new extent.
 // RECOVERY_OBJECT: v3 0x007AE818 ?BattleWinInitReceiver@@3PAVBattleWin@@A member ?InterfaceRegistry@@3PAPAVSubInterface@@A [10]
-SubInterface *InterfaceRegistry[12];
+SubInterface *InterfaceRegistry[InterfaceSlotCount];
 
 // The image appends the shared ": " (0x00682E94) and " " (0x00682820) strings
 // at every use in draw_edit_pane: the COMDAT literals of strings.h's
@@ -350,7 +350,7 @@ int MainInterface::init(int) {
     int row_y;
     int h;  // the status sprite height, read before each centring (Mac r4)
     field_1EAC8_ = 0;
-    for (int slot = 0; slot < 12; slot++) {
+    for (int slot = 0; slot < InterfaceSlotCount; slot++) {
         InterfaceRegistry[slot] = 0;
     }
     for (int iface = 0; iface < 30; iface++) {
@@ -730,7 +730,7 @@ int MainInterface::init(int) {
     r.bottom = r.top + sprites10_[0].height();
     r.left = editor_button_rects_[24].right + 9;
     r.right = r.left + sprites10_[0].width();
-    for (k = 36; k < 42; k++) {
+    for (k = 36; k < InterfaceButtonCount; k++) {
         if (k - 36) {
             if ((k - 36) % 3 == 0)
                 offset_rect(&r, r.right - r.left + 1, (r.top - r.bottom - 1) * 2);
@@ -797,7 +797,7 @@ int MainInterface::init(int) {
     editor_tools_rect_.left = 0;
     editor_tools_rect_.right = 0;
     if (WinScreenWidth != 800) {
-        for (k = 36; k < 42; k++) {
+        for (k = 36; k < InterfaceButtonCount; k++) {
             UnionRect(&editor_tools_rect_, &editor_tools_rect_, &brush_button_rects_[k - 36]);
             flat_button_[k].init(0, k + 1000, &brush_button_rects_[k - 36],
                                  this, 0);
@@ -839,7 +839,7 @@ void MainInterface::on_redraw() {
         box_sprite(&rect, &InterfaceBoxStyles[3]);
         ConsoleInfoWin.timer_.stop();
         InterfaceMessageWin.listBox_.show(0);
-        for (int button = 11; button < 42; ++button) flat_button_[button].hide();
+        for (int button = 11; button < InterfaceButtonCount; ++button) flat_button_[button].hide();
         break;
     }
     case 1: {
@@ -850,7 +850,7 @@ void MainInterface::on_redraw() {
         ConsoleInfoWin.reset();
         InterfaceMessageWin.listBox_.hide();
         ConsoleInfoWin.timer_.start();
-        for (int button = 11; button < 42; ++button) flat_button_[button].hide();
+        for (int button = 11; button < InterfaceButtonCount; ++button) flat_button_[button].hide();
         break;
     }
     case 2: {
@@ -859,7 +859,7 @@ void MainInterface::on_redraw() {
             box_sprite(&editor_tools_rect_, &InterfaceBoxStyles[3]);
         InterfaceMessageWin.listBox_.hide();
         ConsoleInfoWin.timer_.stop();
-        for (int button = 11; button < 42; ++button) {
+        for (int button = 11; button < InterfaceButtonCount; ++button) {
             if (WinScreenWidth == 800 && button == 36) break;
             flat_button_[button].show(0);
         }
@@ -885,7 +885,7 @@ void MainInterface::on_status(int active) {
         ConsoleGlobal.alpha_menu_.hide();
         MultiWindow.hide();
         InterfaceMessageWin.listBox_.hide();
-        for (int button = 0; button < 42; ++button) flat_button_[button].hide();
+        for (int button = 0; button < InterfaceButtonCount; ++button) flat_button_[button].hide();
         if (IfaceIdToSlotStorage[ActiveIfaceIdStorage] != 10) string_box_.hide();
         const int destination = IfaceIdToSlotStorage[ActiveIfaceIdStorage];
         if (destination != 10 && !(destination == 5
@@ -895,7 +895,7 @@ void MainInterface::on_status(int active) {
         }
     } else {
         flic2_.rewind();
-        for (int button = 0; button < 42; ++button) {
+        for (int button = 0; button < InterfaceButtonCount; ++button) {
             if (button == 2 && !((GameDataStateStorage.fields_.game_state_ & 0x80)
                     && (GameDataStateStorage.fields_.game_state_ & 0x40)))
                 continue;
@@ -903,7 +903,7 @@ void MainInterface::on_status(int active) {
                 flat_button_[button].hide();
                 continue;
             }
-            if (button >= 11 && button < 42 && button_group_[0].field_84_ != 1002) {
+            if (button >= 11 && button < InterfaceButtonCount && button_group_[0].field_84_ != 1002) {
                 flat_button_[button].hide();
                 continue;
             }
@@ -999,16 +999,6 @@ void MainInterface::set_date(char *) {
     strcat(StringTemp, number);
     if (StringTemp) write_l(StringTemp, x, y, strlen(StringTemp));
     soft_update(&outline);
-}
-
- /*
- Purpose: Set the flat button's bubble text.
- Original Offset: n/a
- Return Value: Zero on success, non-zero on error
- Status: Complete
- */
-int MainInterface::set_bubble_text(uint32_t button_id, LPCSTR text) {
-    return flat_button_[button_id].set_bubble_text(text);
 }
 
 /*

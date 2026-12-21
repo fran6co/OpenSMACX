@@ -98,9 +98,13 @@ extern int ChatShadowColors[8];
 // map at 0x007AE778 and active id at 0x007D392C have source-owned storage
 // in interface.cpp. The registry is a typed run of real SubInterface
 // subobjects; no extra registry-entry wrapper owns or adjusts its callbacks.
+static const int InterfaceSlotCount = 12;
+static const int InterfaceButtonCount = 42;
+static const int InterfaceButtonGroupCount = 4;
+
 extern int IfaceIdToSlotStorage[30];  // 0x007AE778, before registry at 0x007AE7F0
 extern int ActiveIfaceIdStorage;      // 0x007D392C
-extern SubInterface *InterfaceRegistry[12];
+extern SubInterface *InterfaceRegistry[InterfaceSlotCount];
 
  /*
   * MainInterface class
@@ -245,7 +249,6 @@ class MainInterface : public GraphicWin, public SubInterface {
   // No user-declared destructor: the image's ??1MainInterface (0x0045EB80)
   // never re-stores the vtable pointers, which is VC6's implicit destructor.
 
-  int set_bubble_text(uint32_t button_id, LPCSTR text);
   void clear_message();
   // 0x0045B550. The editor-mode button pane: Console::editor_paints,
   // editor_lock2, editor_set_brush and set_view all redraw it after turning
@@ -401,12 +404,12 @@ class MainInterface : public GraphicWin, public SubInterface {
   // one - a `FlatButton *const` binding costs the load of the binding first,
   // the indirection the BaseCurrent() note in base.h records. Widening access
   // moves no offset and no byte.
-  FlatButton flat_button_[42];
+  FlatButton flat_button_[InterfaceButtonCount];
  private:
   // The constructor at 0x0045EF10 builds four 0x94-byte groups here.
   // WorldWin::set_detail_map reaches element 1 at global+0x1E878+0x94.
   // RECOVERY_MEMBER: v4 MainInterface button_group_ ButtonGroup[4] 0x1E878 0x250 0x004C3950
-  ButtonGroup button_group_[4];
+  ButtonGroup button_group_[InterfaceButtonGroupCount];
   // Console's Enter/Space gates read this same word; MainInterface::init
   // clears it at pinned 0x004596CD. Its broader semantics remain unproved.
   // RECOVERY_MEMBER: v1 MainInterface field_1EAC8_ 0x1EAC8 0x004596CD

@@ -25,6 +25,12 @@
 #include <cstddef>
 #include <cstring>
 
+// Fixed wire widths shared by lobby rows and faction records.
+static const int LobbyNameBytes = 0x18;
+static const int LobbyFormalNameBytes = 0x28;
+static const int LobbyAdjectiveBytes = 0x80;
+static const int LobbyRowCount = 8;
+
 // One original zero-filled .data object at 0x0090DB98. The second row begins
 // at 0x0090DD14; its seven-row suffix is the 0xA64-byte state payload.
 // The leading row's tail dword is the owner scanned via 0x0090DD10.
@@ -34,12 +40,12 @@ struct NetWinLobbyRow {
   uint8_t field_2_;                 // +2
   int8_t faction_or_color_;         // +3
   int8_t field_4_;                  // +4
-  char leader_name_[0x18];         // +5
-  char formal_faction_name_[0x28]; // +0x1D
-  char noun_faction_[0x18];        // +0x45
-  char adjective_faction_[0x80];   // +0x5D
-  char leader_title_[0x18];        // +0xDD
-  char adjective_leader_[0x80];    // +0xF5
+  char leader_name_[LobbyNameBytes];         // +5
+  char formal_faction_name_[LobbyFormalNameBytes]; // +0x1D
+  char noun_faction_[LobbyNameBytes];        // +0x45
+  char adjective_faction_[LobbyAdjectiveBytes];   // +0x5D
+  char leader_title_[LobbyNameBytes];        // +0xDD
+  char adjective_leader_[LobbyAdjectiveBytes];    // +0xF5
   uint8_t tail_[3];                // +0x175..+0x177
   uint32_t owner_;                  // +178
 
@@ -72,7 +78,7 @@ static_assert(offsetof(NetWinLobbyRow, owner_) == 0x178, "lobby owner slot");
 // member. Their constructors reproduce the selected startup stores without
 // giving packet rows or stack snapshots implicit initialization.
 struct NetWinLobbyRowsStorage {
-  NetWinLobbyRow rows_[8];
+  NetWinLobbyRow rows_[LobbyRowCount];
 
   NetWinLobbyRowsStorage() {
     for (int row = 0; row < 8; ++row) {
@@ -113,7 +119,7 @@ struct NetWinLobbySinglePacket {
 };
 struct NetWinLobbyFullPacket {
   NetWinLobbyPacketHeader header_;
-  NetWinLobbyRow rows_[7];
+  NetWinLobbyRow rows_[LobbyRowCount - 1];
 };
 struct NetWinLobbyLeavePacket {
   NetWinLobbyPacketHeader header_;
@@ -150,7 +156,6 @@ struct NetWinSessionBlock {
   // scenario text. Its extent is a wire/storage remainder, not a proven
   // filename capacity or bounded, terminated string allocation.
   char scenario_text_wire_tail_[0x144];
-  void receive_wire_block(const unsigned char *bytes);
 
 };
 static_assert(sizeof(NetWinSessionBlock) == 0x168, "session block extent");
@@ -205,7 +210,6 @@ struct NetWinSessionOptionsState {
   uint32_t rule_bits_a_; // +0xC, 0x0090E8EC
   uint32_t rule_bits_b_; // +0x10, 0x0090E8F0
   uint32_t rule_bits_c_; // +0x14, 0x0090E8F4
-  void receive_wire_block(const unsigned char *bytes);
 };
 static_assert(sizeof(NetWinSessionOptionsState) == 0x18,
               "session option extent");
@@ -283,12 +287,12 @@ struct NetWinFactionRecord {
   uint8_t color_;                   // +4
   uint8_t active_;                  // +5
   char filename_[0x18];             // +6, text section/file id
-  char leader_name_[0x18];          // +0x1E
-  char formal_faction_name_[0x28];  // +0x36
-  char noun_faction_[0x18];         // +0x5E
-  char adjective_faction_[0x80];    // +0x76
-  char leader_title_[0x18];         // +0xF6
-  char adjective_leader_[0x80];     // +0x10E
+  char leader_name_[LobbyNameBytes];          // +0x1E
+  char formal_faction_name_[LobbyFormalNameBytes];  // +0x36
+  char noun_faction_[LobbyNameBytes];         // +0x5E
+  char adjective_faction_[LobbyAdjectiveBytes];    // +0x76
+  char leader_title_[LobbyNameBytes];         // +0xF6
+  char adjective_leader_[LobbyAdjectiveBytes];     // +0x10E
   uint8_t leader_female_;           // +0x18E
 };
 struct NetWinFactionTable {

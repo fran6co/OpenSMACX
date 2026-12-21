@@ -597,12 +597,6 @@ static int game_data_candidate_transfer(FILE *file, void *buffer,
 }
 
 // ScenarioSave owns one native 0x98 transfer.
-// The native StringList records deliberately use raw fread/fwrite, unlike the
-// surrounding encrypted-aware fixed blocks.
-extern int __cdecl game_data_plain_transfer(FILE *file, void *buffer,
-                                            unsigned int byte_count,
-                                            int write_mode);
-
 // The pre-v3 0x30-byte vehicle record. Its byte proto_id and faction_id
 // (+0x0A, +0x0B) widen into the current 0x34-byte Veh; native 5A7DE1..5A7EC5
 // copies every other field across at its own width.
@@ -1533,11 +1527,6 @@ static int map_data_block(FILE *file, void *buffer, unsigned int size) {
         return encrypt_read(buffer, size, 1, file);
     }
     return map_data_plain_block(file, buffer, size);
-}
-
-int __cdecl game_data_plain_transfer(FILE *file, void *buffer, unsigned int byte_count, int write_mode) {
-    if (write_mode != 0) return static_cast<int>(fwrite(buffer, byte_count, 1, file));
-    return static_cast<int>(fread(buffer, byte_count, 1, file));
 }
 
 // ORIGINAL: 0x005A9280 ?map_data@@YAHPAUFILE@@HH@Z 0x005A9280-0x005A94ED BYTE_EXACT
