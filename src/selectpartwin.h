@@ -12,7 +12,7 @@
 class SelectPartWin : public GraphicWin {
  public:
   SelectPartWin();
-  ~SelectPartWin();
+  ~SelectPartWin() { close(); }
 
   void close();
   int draw_part(int index, int selected);

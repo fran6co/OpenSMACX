@@ -36,85 +36,13 @@
 // on_button_clicked expands BasePop::item (0x00438D10 calls Dialogs::item
 // 0x00612A70, not the out-of-line copy 0x00558FE0).
 #define DIALOGS_DTOR_INLINE  // stand-in: see ~Dialogs in dialogs.h
-// WORKAROUND(decl): unit symbol-counter position (guide 2.5, "Bucket order of referenced
-// symbols"); declpad top sweep 2026-11-21 after the ClassList template. Re-tune after header batches.
-// After the set_specialist/say_num header batch (w4 r78), whole-unit fe sweep of this block: draw_vehicle
-// 0x00436090 and every fe-exact marker exact at 1-2, 7, 13, 27, 30, 33-34, 47-50, 52, 57 and 59, so 59.
-// HEADER-PADS: function DesignWinTopPad
-void DesignWinTopPad0();
-void DesignWinTopPad1();
-void DesignWinTopPad2();
-void DesignWinTopPad3();
-void DesignWinTopPad4();
-void DesignWinTopPad5();
-void DesignWinTopPad6();
-void DesignWinTopPad7();
-void DesignWinTopPad8();
-void DesignWinTopPad9();
-void DesignWinTopPad10();
-void DesignWinTopPad11();
-void DesignWinTopPad12();
-void DesignWinTopPad13();
-void DesignWinTopPad14();
-void DesignWinTopPad15();
-void DesignWinTopPad16();
-void DesignWinTopPad17();
-void DesignWinTopPad18();
-void DesignWinTopPad19();
-void DesignWinTopPad20();
-void DesignWinTopPad21();
-void DesignWinTopPad22();
-void DesignWinTopPad23();
-void DesignWinTopPad24();
-void DesignWinTopPad25();
-void DesignWinTopPad26();
-void DesignWinTopPad27();
-void DesignWinTopPad28();
-void DesignWinTopPad29();
-void DesignWinTopPad30();
-void DesignWinTopPad31();
-void DesignWinTopPad32();
-void DesignWinTopPad33();
-void DesignWinTopPad34();
-void DesignWinTopPad35();
-void DesignWinTopPad36();
-void DesignWinTopPad37();
-void DesignWinTopPad38();
-void DesignWinTopPad39();
-void DesignWinTopPad40();
-void DesignWinTopPad41();
-void DesignWinTopPad42();
-void DesignWinTopPad43();
-void DesignWinTopPad44();
-void DesignWinTopPad45();
-void DesignWinTopPad46();
-void DesignWinTopPad47();
-void DesignWinTopPad48();
-void DesignWinTopPad49();
-void DesignWinTopPad50();
-void DesignWinTopPad51();
-void DesignWinTopPad52();
-void DesignWinTopPad53();
-void DesignWinTopPad54();
-void DesignWinTopPad55();
-void DesignWinTopPad56();
-void DesignWinTopPad57();
-void DesignWinTopPad58();
 #include "stdafx.h"
-// WORKAROUND(decl): DesignWin::draw_armor 0x00435400 ties on how many declarations precede
-// map.h's (pads here or before stdafx.h move it; pads after the last
-// include never do). The original header declaration set is unknown.
-// HEADER-PADS: function DesignWinHeaderPad
-void DesignWinHeaderPad0();
-void DesignWinHeaderPad1();
-void DesignWinHeaderPad2();
-void DesignWinHeaderPad3();
-void DesignWinHeaderPad4();
 #include "font_metrics.h"
 #include "interface_fonts.h"
 #include "map.h"
 #include "wave.h"
 #include "designwin.h"
+#include "selectpartwin.h"
 #include "win.h"
 #include "worldwin.h"
 #include "faction.h"
@@ -132,7 +60,6 @@ void DesignWinHeaderPad4();
 
 #include "general.h"
 #include "veh.h"
-#include "selectpartwin.h"
 #include "tutwin.h"     // TutorialWindow - the tutorial popup every click dismisses
 #include "alpha.h"      // Labels - the label-id block on_left_click reads
 #include "netdaemon.h"  // synch_proto, message_data, NetDaemonNet
@@ -1812,7 +1739,7 @@ void DesignWin::draw_special_1(int redraw) {
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0x228 / 4));
     space();
-// RECOVERY_LITERAL: v1 0x00683554 0x00683556 $SG61478 0x00435B30
+// RECOVERY_LITERAL: v1 0x00683554 0x00683556 $SG61416 0x00435B30
     strcat(StringTemp, "1"); // Original first special-ability title numeral.
     CharUpperA(StringTemp);
     Buffer::set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
@@ -1858,7 +1785,7 @@ void DesignWin::draw_special_2(int redraw) {
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0x228 / 4));
     space();
-// RECOVERY_LITERAL: v1 0x00683560 0x00683562 $SG61491 0x00435DE0
+// RECOVERY_LITERAL: v1 0x00683560 0x00683562 $SG61429 0x00435DE0
     strcat(StringTemp, "2"); // Original second special-ability title numeral.
     CharUpperA(StringTemp);
     Buffer::set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
@@ -3913,7 +3840,7 @@ void DesignWin::select_name() {
     // The original prompt token at 0x006838F4 is DESIGNNAME.
 // The retained prototype-name prompt identifies DESIGNNAME independently of measurement.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x006838F4 0x006838FF $SG62301 0x0043BE30
+// RECOVERY_LITERAL: v1 0x006838F4 0x006838FF $SG62239 0x0043BE30
     if (X_pop_ask("DESIGNNAME", 31, name, 0, 0) == 0) {
         if (strlen(ParseStrBuffer[0].str) == 0) {
             prototype_name_[0] = 0;
@@ -5639,6 +5566,14 @@ DesignWin::~DesignWin() {
     close();
 }
 
+// 0x0043EE10 destructor seed: reset and close the enclosing GraphicWin and
+// owned Buffer, then let C++ destroy Font, Buffer, Caviar, Scroll and the base
+// in reverse construction order. The compiler owns both vptrs and EH unwind.
+// Source seed: git:0e184947304cbb843b26264d5145e9b9b452cf16:src/recovered/units/0043ee10.cpp (measured MISMATCH).
+// ORIGINAL: 0x0043EE10 ??1SelectPartWin@@UAE@XZ 0x0043EE10-0x0043EF6A;0x00654720-0x006547AC BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Original seed git:0e184947304cbb843b26264d5145e9b9b452cf16:src/recovered/units/0043ee10.cpp; its original spans and historical obligations are retained.", "SelectPartWin constructor 0x004328B0 establishes GraphicWin, Scroll+0xA14, Caviar+0x2B9C, Buffer+0x406C and Font members+0x45F4/+0x461C.", "The historical QAE destructor spelling is superseded by UAE from the actual GraphicWin-derived virtual destructor; automatic reverse member/base teardown remains owned by SelectPartWin.", "git:0e184947304cbb843b26264d5145e9b9b452cf16:src/recovered/units/0043ee10.cpp", "Historical seed spelling ??1SelectPartWin@@QAE@XZ; current source mapping ??1SelectPartWin@@UAE@XZ; emitted symbol ??1SelectPartWin@@UAE@XZ."], "reason": "The original complete destructor resets/closes the GraphicWin and embedded Buffer before reverse member destruction. The real SelectPartWin destructor owns that lifecycle. Superseded seed retired after owner review; original spans, existing claims and useful seed findings remain in source. This cleanup grants no new match or acceptance claim."}
+// body src/selectpartwin.h
+
 // These mappings describe the compiler-generated deletion and secondary-base
 // adjustment for the real class above; no handwritten thunk is installed.
 /*
@@ -5658,15 +5593,6 @@ Return Value: the object pointer
 Status: Complete
 */
 
-// 0x0043EE10 destructor seed: reset and close the enclosing GraphicWin and
-// owned Buffer, then let C++ destroy Font, Buffer, Caviar, Scroll and the base
-// in reverse construction order. The compiler owns both vptrs and EH unwind.
-// Source seed: git:0e184947304cbb843b26264d5145e9b9b452cf16:src/recovered/units/0043ee10.cpp (measured MISMATCH).
-// ORIGINAL: 0x0043EE10 ??1SelectPartWin@@UAE@XZ 0x0043EE10-0x0043EF6A;0x00654720-0x006547AC BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Original seed git:0e184947304cbb843b26264d5145e9b9b452cf16:src/recovered/units/0043ee10.cpp; its original spans and historical obligations are retained.", "SelectPartWin constructor 0x004328B0 establishes GraphicWin, Scroll+0xA14, Caviar+0x2B9C, Buffer+0x406C and Font members+0x45F4/+0x461C.", "The historical QAE destructor spelling is superseded by UAE from the actual GraphicWin-derived virtual destructor; automatic reverse member/base teardown remains owned by SelectPartWin.", "git:0e184947304cbb843b26264d5145e9b9b452cf16:src/recovered/units/0043ee10.cpp", "Historical seed spelling ??1SelectPartWin@@QAE@XZ; current source mapping ??1SelectPartWin@@UAE@XZ; emitted symbol ??1SelectPartWin@@UAE@XZ."], "reason": "The original complete destructor resets/closes the GraphicWin and embedded Buffer before reverse member destruction. The real SelectPartWin destructor owns that lifecycle. Superseded seed retired after owner review; original spans, existing claims and useful seed findings remain in source. This cleanup grants no new match or acceptance claim."}
-SelectPartWin::~SelectPartWin() {
-    close();
-}
 
 /*
 Purpose: Step the receiver back to the subobject ??_GSelectPartWin@@UAEPAXI@Z
