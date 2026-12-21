@@ -2582,6 +2582,12 @@ void GAmbience::new_base() {
     this->play_trackset(0x19);
 }
 
+// ORIGINAL: 0x00447D10 ?start_playback@Midi@@QAEXXZ 0x00447D10-0x00447D15 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned 0x447D10 loads the receiver vtable and jumps via +0x1C, followed by eleven alignment NOPs. Between GAmbience::new_base and 0x447D20 in the FX music sequence. See recovery/COMPILER_EVIDENCE.md for the conflicting modern library label."], "reason": "Provisional Midi owner beside the unused trackset helper. Tail dispatch through Sound slot 7. No known caller establishes result use or a more specific receiver."}
+void Midi::start_playback() {
+    play();
+}
+
 // ORIGINAL: 0x00447D20 sub_447d20 0x00447D20-0x00447DA5 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original 0x00447D20..0x00447DA5: virtual calls at offsets 0x118, 0x114 and 0x10C have the argument/return behavior restored by Midi::is_trackset_playing, Midi::xpose_trackset and Midi::play_trackset.", "Pinned original initializes 0x00683C2C to signed -0x4B0; only this function has an observed source writer/use. Source owns a signed int initialized to that value; full original allocation and indirect writers remain unknown.", "Historical settings-checkbox/repaint interpretation is retained as superseded binding history in stringstruct.cpp, not as current behavior."], "reason": "Recover the pinned trackset cascade through the existing Midi status, transpose and play virtual methods. The dynamic subclass, original helper/member distinction, call lifecycle and full allocation of the shared transposition cell remain unproven."}
 // symbol    ?advance_trackset_transposition@Midi@@QAEXXZ

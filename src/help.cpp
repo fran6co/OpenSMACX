@@ -784,10 +784,6 @@ void toggle_shared_word() {
     SharedWordValue = SharedWordValue ^ 1;
 }
 
-void __cdecl help_any() {
-    DatalinkMain.exec(0, 0);
-}
-
 /*
 Purpose: Show the technology help topic for the given id.
 // ORIGINAL: 0x0044C880 ?help_tech@@YAXH@Z 0x0044C880-0x0044C895 BYTE_EXACT
@@ -871,8 +867,6 @@ void __cdecl nullsub_232() {
 /*
 Purpose: Show the weapon help topic for the given id.
 // ORIGINAL: 0x0044C910 ?help_weapon@@YAXH@Z 0x0044C910-0x0044C925 BYTE_EXACT
-// compile_context src/lookup.cpp
-// body      src/datalink.h
 // size      21 bytes
 // prototype
 // callers   0   call targets   1
@@ -882,10 +876,9 @@ Purpose: Show the weapon help topic for the given id.
 Return Value: n/a
 Status: Complete
 */
-// BODY IN datalink.h, as `MEASURED inline`: the image writes it out at
-// some call sites and calls it at others, and a .cpp definition is only ever
-// one of those. The marker stays here because that is where the catalogue
-// reads it.
+void __cdecl help_weapon(int id) {
+    DatalinkMain.exec(DatalinkWeaponCategory, id);
+}
 
 // Unreferenced in the pinned image (no call, jump or data reference).
 // Original effect: return without modifying EAX; callee stack cleanup 0 bytes.
@@ -899,8 +892,6 @@ void __cdecl nullsub_233() {
 /*
 Purpose: Show the armor help topic for the given id.
 // ORIGINAL: 0x0044C940 ?help_armor@@YAXH@Z 0x0044C940-0x0044C955 BYTE_EXACT
-// compile_context src/lookup.cpp
-// body      src/datalink.h
 // size      21 bytes
 // prototype
 // callers   0   call targets   1
@@ -910,10 +901,9 @@ Purpose: Show the armor help topic for the given id.
 Return Value: n/a
 Status: Complete
 */
-// BODY IN datalink.h, as `MEASURED inline`: the image writes it out at
-// some call sites and calls it at others, and a .cpp definition is only ever
-// one of those. The marker stays here because that is where the catalogue
-// reads it.
+void __cdecl help_armor(int id) {
+    DatalinkMain.exec(DatalinkArmorCategory, id);
+}
 
 // Unreferenced in the pinned image (no call, jump or data reference).
 // Original effect: return without modifying EAX; callee stack cleanup 0 bytes.
@@ -937,8 +927,6 @@ int __cdecl sub_44c970() {
 /*
 Purpose: Show the chassis help topic for the given id.
 // ORIGINAL: 0x0044C980 ?help_chassis@@YAXH@Z 0x0044C980-0x0044C995 BYTE_EXACT
-// compile_context src/lookup.cpp
-// body      src/datalink.h
 // size      21 bytes
 // prototype
 // callers   0   call targets   1
@@ -948,10 +936,9 @@ Purpose: Show the chassis help topic for the given id.
 Return Value: n/a
 Status: Complete
 */
-// BODY IN datalink.h, as `MEASURED inline`: the image writes it out at
-// some call sites and calls it at others, and a .cpp definition is only ever
-// one of those. The marker stays here because that is where the catalogue
-// reads it.
+void __cdecl help_chassis(int id) {
+    DatalinkMain.exec(DatalinkChassisCategory, id);
+}
 
 // Unreferenced in the pinned image (no call, jump or data reference).
 // Original effect: return without modifying EAX; callee stack cleanup 0 bytes.
@@ -965,8 +952,6 @@ void __cdecl nullsub_235() {
 /*
 Purpose: Show the facility help topic for the given id.
 // ORIGINAL: 0x0044C9B0 ?help_facility@@YAXH@Z 0x0044C9B0-0x0044C9C5 BYTE_EXACT
-// compile_context src/lookup.cpp
-// body      src/datalink.h
 // size      21 bytes
 // prototype
 // callers   0   call targets   1
@@ -976,10 +961,9 @@ Purpose: Show the facility help topic for the given id.
 Return Value: n/a
 Status: Complete
 */
-// BODY IN datalink.h, as `MEASURED inline`: the image writes it out at
-// some call sites and calls it at others, and a .cpp definition is only ever
-// one of those. The marker stays here because that is where the catalogue
-// reads it.
+void __cdecl help_facility(int id) {
+    DatalinkMain.exec(DatalinkFacilityCategory, id);
+}
 
 // Unreferenced in the pinned image (no call, jump or data reference).
 // Original effect: return without modifying EAX; callee stack cleanup 0 bytes.
@@ -1010,8 +994,6 @@ void __cdecl nullsub_237() {
 /*
 Purpose: Show the secret project/ability help topic for the given id.
 // ORIGINAL: 0x0044CA10 ?help_abil@@YAXH@Z 0x0044CA10-0x0044CA25 BYTE_EXACT
-// compile_context src/lookup.cpp
-// body      src/datalink.h
 // size      21 bytes
 // prototype
 // callers   0   call targets   1
@@ -1021,10 +1003,9 @@ Purpose: Show the secret project/ability help topic for the given id.
 Return Value: n/a
 Status: Complete
 */
-// BODY IN datalink.h, as `MEASURED inline`: the image writes it out at
-// some call sites and calls it at others, and a .cpp definition is only ever
-// one of those. The marker stays here because that is where the catalogue
-// reads it.
+void __cdecl help_abil(int id) {
+    DatalinkMain.exec(DatalinkAbilityCategory, id);
+}
 
 // Unreferenced in the pinned image (no call, jump or data reference).
 // Original effect: return without modifying EAX; callee stack cleanup 0 bytes.
@@ -1038,8 +1019,6 @@ void __cdecl nullsub_238() {
 /*
 Purpose: Show the social engineering help topic for the given id.
 // ORIGINAL: 0x0044CA40 ?help_social@@YAXH@Z 0x0044CA40-0x0044CA55 BYTE_EXACT
-// compile_context src/lookup.cpp
-// body      src/datalink.h
 // size      21 bytes
 // prototype
 // callers   0   call targets   1
@@ -1049,10 +1028,9 @@ Purpose: Show the social engineering help topic for the given id.
 Return Value: n/a
 Status: Complete
 */
-// BODY IN datalink.h, as `MEASURED inline`: the image writes it out at
-// some call sites and calls it at others, and a .cpp definition is only ever
-// one of those. The marker stays here because that is where the catalogue
-// reads it.
+void __cdecl help_social(int id) {
+    DatalinkMain.exec(DatalinkSocialCategory, id);
+}
 
 // Unreferenced in the pinned image (no call, jump or data reference).
 // Original effect: return without modifying EAX; callee stack cleanup 0 bytes.
@@ -1103,8 +1081,6 @@ void __cdecl nullsub_240() {
 /*
 Purpose: Show the vehicle help topic for the given id.
 // ORIGINAL: 0x0044CAD0 ?help_veh@@YAXH@Z 0x0044CAD0-0x0044CAE5 BYTE_EXACT
-// compile_context src/lookup.cpp
-// body      src/datalink.h
 // size      21 bytes
 // prototype
 // callers   0   call targets   1
@@ -1114,10 +1090,9 @@ Purpose: Show the vehicle help topic for the given id.
 Return Value: n/a
 Status: Complete
 */
-// BODY IN datalink.h, as `MEASURED inline`: the image writes it out at
-// some call sites and calls it at others, and a .cpp definition is only ever
-// one of those. The marker stays here because that is where the catalogue
-// reads it.
+void __cdecl help_veh(int id) {
+    DatalinkMain.exec(DatalinkVehicleCategory, id);
+}
 
 // Unreferenced in the pinned image (no call, jump or data reference).
 // Original effect: return without modifying EAX; callee stack cleanup 0 bytes.
@@ -1167,6 +1142,10 @@ void __cdecl nullsub_244() {
 // HOMING NOTE: the tree names the singleton, so the body spells it the way
 // datalink.h already declares it - `DatalinkMain`, the object at 0x00703EA0 -
 // rather than binding the address again under an anonymous name.
+
+void __cdecl help_any() {
+    DatalinkMain.exec(0, 0);
+}
 
 // Provisional selected-entry state; pinned7591AC initially contains zero.
 // RECOVERY_OBJECT: v1 0x007591AC ?DatalinkEntrySelection@@3HA

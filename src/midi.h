@@ -54,7 +54,6 @@ struct TrackSet;
 struct ChannelCtrl;
 struct ProgramCtrl;
 struct TrackCtrl;
-extern int MidiTracksetTransposition;
 
 class Midi : public Sound {
  public:
@@ -117,9 +116,10 @@ class Midi : public Sound {
   virtual int set_patch(unsigned int, unsigned int);          // 74
   int set_fname(const char *fname);
   int set_mode(uint8_t mode);
-  // 0x00447D20, defined in ambience.cpp (it sits in the ambience block).
-  // A thiscall member: the free __fastcall spelling scheduled `mov ecx`
-  // before the pushes. The exact receiver class may be narrower.
+  // Two unreferenced routines between GAmbience and AAmbience in fx.cpp.
+  // The first dispatches Sound slot 7, the second uses Midi tracksets.
+  // Receiver subclass, original names and use of the play result are unknown.
+  void start_playback();
   void advance_trackset_transposition();
  protected:
   uint8_t field_54_; // Original clears exactly one byte, leaving55..57 alone.

@@ -332,36 +332,29 @@ void __cdecl help_create_link(char *out, char *label, char *id);
 void __cdecl help_tech(int id);
 void __cdecl help_project(int project_id);
 
-inline void __cdecl help_weapon(int id) {
-    DatalinkMain.exec(0x6, id);
-}
+static const int DatalinkWeaponCategory = 6;
+void __cdecl help_weapon(int id);
 
-inline void __cdecl help_armor(int id) {
-    DatalinkMain.exec(0x7, id);
-}
+static const int DatalinkArmorCategory = 7;
+void __cdecl help_armor(int id);
 
-inline void __cdecl help_chassis(int id) {
-    DatalinkMain.exec(0x4, id);
-}
+static const int DatalinkChassisCategory = 4;
+void __cdecl help_chassis(int id);
 
-inline void __cdecl help_facility(int id) {
-    DatalinkMain.exec(0xA, id);
-}
+static const int DatalinkFacilityCategory = 10;
+void __cdecl help_facility(int id);
 
-inline void __cdecl help_abil(int id) {
-    DatalinkMain.exec(0x8, id);
-}
+static const int DatalinkAbilityCategory = 8;
+void __cdecl help_abil(int id);
 
-inline void __cdecl help_social(int id) {
-    DatalinkMain.exec(0xC, id);
-}
+static const int DatalinkSocialCategory = 12;
+void __cdecl help_social(int id);
 
 static const int DatalinkFactionCategory = 15;
 void __cdecl help_faction(int id);
 
-inline void __cdecl help_veh(int id) {
-    DatalinkMain.exec(0x3, id);
-}
+static const int DatalinkVehicleCategory = 3;
+void __cdecl help_veh(int id);
 
 void __cdecl help_topic(unsigned int topic, int index);
 

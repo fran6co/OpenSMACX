@@ -224,8 +224,8 @@ set(OPENSMACX_SOURCES
     src/draw.cpp
     src/faction_treaty.cpp
     src/enemy.cpp
-    src/veh.cpp
     src/goals.cpp
+    src/veh.cpp
     src/init.cpp
     src/lock.cpp
     src/lookup.cpp

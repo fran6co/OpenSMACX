@@ -95,42 +95,6 @@ extern int ConsoleNoMapOverrideLatch;
 
 uint32_t SystemInterfaceFlags;  // 0x00933420
 
-
-
-
-
-
-// ORIGINAL: 0x004411F0 sub_4411f0 0x004411F0-0x00441241 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["task:typed-offer-tamper-reset-owners", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x4411f0", "historical seed:src/recovered/units/004411f0.cpp; identity/spans/claims and useful discoveries retained; seed retirement requires fresh verification."], "reason": "Reset the two directed offer cells through the existing typed owner, preserving interleaved count/state write order and payload. Original has two stack ints, no receiver and no meaningful return; caller reachability remains unknown. Seed spelling lesson: full symmetric index expressions preserve native register allocation better than hoisted temporary indices; evidence is not a requirement to use fixed addresses."}
-// symbol    ?clear_offer_pair@@YAXHH@Z
-void __cdecl clear_offer_pair(int faction_a, int faction_b) {
-    OfferResetCells[faction_a][faction_b].count_[0] = 0;
-    OfferResetCells[faction_a][faction_b].count_[1] = 0;
-    OfferResetCells[faction_b][faction_a].count_[0] = 0;
-    OfferResetCells[faction_b][faction_a].count_[1] = 0;
-    OfferResetCells[faction_a][faction_b].state_[0] = 0;
-    OfferResetCells[faction_a][faction_b].state_[1] = 0;
-    OfferResetCells[faction_b][faction_a].state_[0] = 0;
-    OfferResetCells[faction_b][faction_a].state_[1] = 0;
-}
-
-// Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x00441250 ?clear_all_offers@@YAXXZ 0x00441250-0x00441296 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned441250 writes four words at offsets0/4/8/12 in90-byte cells over8x8 faction pairs. Source-extracted tracked assignments exercise exact interleaved flat/transposed order."], "reason": "Recover complete offer reset using genuine64-cell storage and typed fields while preserving flat/transposed write ordering and untouched payload. No wider offer semantics are invented."}
-void __cdecl clear_all_offers() {
-    for (int row = 0; row < MaxPlayerNum; ++row) {
-        for (int column = 0; column < MaxPlayerNum; ++column) {
-            OfferResetCells[row][column].count_[0] = 0;
-            OfferResetCells[row][column].count_[1] = 0;
-            OfferResetCells[column][row].count_[0] = 0;
-            OfferResetCells[column][row].count_[1] = 0;
-            OfferResetCells[row][column].state_[0] = 0;
-            OfferResetCells[row][column].state_[1] = 0;
-            OfferResetCells[column][row].state_[0] = 0;
-            OfferResetCells[column][row].state_[1] = 0;
-        }
-    }
-}
 typedef char ScenarioSaveStateHasNativeExtent[
     sizeof(ScenarioSaveState) == 0x98 ? 1 : -1];
 typedef char ScenarioSaveReqOffset[offsetof(ScenarioSaveState, objective_req_victory) == 0x00 ? 1 : -1];
