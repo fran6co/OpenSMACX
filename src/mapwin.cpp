@@ -4428,14 +4428,6 @@ void MapWin::gen_map(int a1, int a2) {
     }
 }
 
-// THE SLOT INDEX go_reset (time.cpp) works against, defined here beside the
-// table it indexes. The image seeds the dword at 0x0068A5CC with 0xffffffff -
-// no window selected - so the initialiser folds straight into .data and pays
-// no dynamic initialiser.
-// Console::on_key_click loads the entire slot into EDI at 0x517BF4.
-// RECOVERY_OBJECT: v2 0x0068A5CC 0x0068A5D0 ?MapWinSelectedSlot@@3HA 0x00517BF4
-int MapWinSelectedSlot = -1;
-
 // Original46A2A0..46A496. This consumes the SAME copied vertices produced
 // by gen_terrain_poly, never a detached radius-local copy or address alias.
 // ORIGINAL: 0x0046A2A0 ?draw_radius@MapWin@@QAEXHHHH@Z 0x0046A2A0-0x0046A496 BYTE_EXACT
