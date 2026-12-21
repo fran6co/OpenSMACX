@@ -248,7 +248,7 @@ class ClassList : public virtual HeapNew {
 // RECOVERY_GENERATED: v1 vbtable 0x006693B0 ? ??_8?$ClassList@VStringStruct@@@@7B@ 0x00401000
   virtual int fill_entry(T *entry);
   virtual void kill_entry(T *entry);
-  // The shared constructor is instantiated in stringstruct.cpp.
+  // The list owners instantiate the shared constructor in their own units.
   ClassList();
 
   // The compiler stages the base tables before this cleanup. StringList's

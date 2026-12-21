@@ -419,8 +419,8 @@ void Console::wait(int veh_id) {
     field_23BE4_ = 0;
 }
 
-// RECOVERY_LITERAL: v1 0x00688574 0x0068857F $SG62215 0x004D0689
-// RECOVERY_LITERAL: v1 0x00688568 0x00688571 $SG62213 0x004D0666
+// RECOVERY_LITERAL: v1 0x00688574 0x0068857F $SG62226 0x004D0689
+// RECOVERY_LITERAL: v1 0x00688568 0x00688571 $SG62224 0x004D0666
 // ORIGINAL: 0x004D04E0 ?unload@Console@@QAEXH@Z 0x004D04E0-0x004D06B6 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x004D04E0-0x004D06B6", "image:.data:0x00688568 contains UNLOADNO and .data:0x00688574 contains UNLOADNEXT", "source:src/veh.h", "source:src/netdaemon.h", "source:src/netmsg.h", "source:src/console.h"], "reason": "Recover cargo unloading through Veh stack links, chassis traits and source-owned movement/ability predicates; preserve the daemon lock/synchronization lifecycle, selected-vehicle Console state, and the image's localization keys without absolute-address aliases."}
 void Console::unload(int veh_id) {
@@ -931,12 +931,12 @@ void Console::hold(int veh_id, int waypoint_y) {
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// RECOVERY_LITERAL: v1 0x00688890 0x00688898 $SG62468 0x004D2A4D
-// RECOVERY_LITERAL: v1 0x00688874 0x00688881 $SG62466 0x004D2A3C
-// RECOVERY_LITERAL: v1 0x00688860 0x00688868 $SG62463 0x004D29E5
-// RECOVERY_LITERAL: v1 0x00688840 0x0068884D $SG62461 0x004D29EE
-// RECOVERY_LITERAL: v1 0x00688814 0x00688822 $SG62455 0x004D2916
-// RECOVERY_LITERAL: v1 0x006887F8 0x00688806 $SG62449 0x004D28B6
+// RECOVERY_LITERAL: v1 0x00688890 0x00688898 $SG62479 0x004D2A4D
+// RECOVERY_LITERAL: v1 0x00688874 0x00688881 $SG62477 0x004D2A3C
+// RECOVERY_LITERAL: v1 0x00688860 0x00688868 $SG62474 0x004D29E5
+// RECOVERY_LITERAL: v1 0x00688840 0x0068884D $SG62472 0x004D29EE
+// RECOVERY_LITERAL: v1 0x00688814 0x00688822 $SG62466 0x004D2916
+// RECOVERY_LITERAL: v1 0x006887F8 0x00688806 $SG62460 0x004D28B6
 // ORIGINAL: 0x004D26A0 ?give_veh@Console@@QAEXH@Z 0x004D26A0-0x004D2ABC BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original 004D26A0; retained seed src/recovered/units/004d26a0.cpp", "Native4D270F observes receiver faction after whose_territory;4D2889/296C reload vehicle prototype after the first parser;4D298F..4D2A28 reload receiver flags and current chassis after the second parser. Retain local action_give versus message2416 and original unlock/cancel paths.", "recovery/tasks/console-scenario-owner-wave.json; native scope decisions preserve the original baseline"], "reason": "Recover the complete Console command in its genuine owner, retaining original spans and seed evidence. Typed state and lifecycle/network APIs replace seed address arithmetic; this source binding is not byte, reference, structure or runtime acceptance."}
 void Console::give_veh(int vehicle_id) { // 0x004D26A0
@@ -1112,10 +1112,10 @@ void Console::disband(int veh_id) {
     }
 }
 
-// RECOVERY_LITERAL: v1 0x00688930 0x00688938 $SG62521 0x004D2EAC
-// RECOVERY_LITERAL: v1 0x00688920 0x0068892F $SG62520 0x004D2EA5
-// RECOVERY_LITERAL: v1 0x00688918 0x00688920 $SG62517 0x004D2E8C
-// RECOVERY_LITERAL: v1 0x00688908 0x00688916 $SG62516 0x004D2E85
+// RECOVERY_LITERAL: v1 0x00688930 0x00688938 $SG62532 0x004D2EAC
+// RECOVERY_LITERAL: v1 0x00688920 0x0068892F $SG62531 0x004D2EA5
+// RECOVERY_LITERAL: v1 0x00688918 0x00688920 $SG62528 0x004D2E8C
+// RECOVERY_LITERAL: v1 0x00688908 0x00688916 $SG62527 0x004D2E85
 // ORIGINAL: 0x004D2DE0 ?disband@Console@@QAEXHH@Z 0x004D2DE0-0x004D2EF3 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/recovered/units/004d2de0.cpp: original identity and complete spans", "source:src/console.h: Console owner declarations and layout", "source:src/console.cpp: coupled navigation, selection and lifecycle caller relationships", "git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/recovered/units/004d2de0.cpp"], "reason": "The original Console operation is expressed by the corresponding real Console owner definition, using its recovered members and source-owned callees rather than the retained seed scaffold. Superseded scaffold retired at user request; historical claims and seed findings are transferred, not freshly granted. Current matching/restoration and any documented unfinished stages remain obligations."}
 // kind      game
@@ -1693,16 +1693,16 @@ void Console::terraform(int vehicle_id, int terraform_id) {
 Purpose: Run the destroy-order dialog on one vehicle: eligibility guards, the
          terraforming-option picker, the diplomacy consequences of attacking
          inside another faction's territory, then the destroy itself.
-// RECOVERY_LITERAL: v1 0x00688CC4 0x00688CCC $SG62877 0x004D5882
-// RECOVERY_LITERAL: v1 0x00688CBC 0x00688CC4 $SG62863 0x004D57DF
-// RECOVERY_LITERAL: v1 0x00688CB0 0x00688CBC $SG62862 0x004D57D8
-// RECOVERY_LITERAL: v1 0x00688CA4 0x00688CAF $SG62858 0x004D5721
-// RECOVERY_LITERAL: v1 0x00688C9C 0x00688CA4 $SG62855 0x004D5636
-// RECOVERY_LITERAL: v1 0x00688C90 0x00688C9B $SG62853 0x004D5595
-// RECOVERY_LITERAL: v1 0x00688C84 0x00688C8E $SG62844 0x004D5496
-// RECOVERY_LITERAL: v1 0x00688C7C 0x00688C84 $SG62842 0x004D5410
-// RECOVERY_LITERAL: v1 0x00688C70 0x00688C7A $SG62839 0x004D5349
-// RECOVERY_LITERAL: v1 0x00688C68 0x00688C70 $SG62837 0x004D52E9
+// RECOVERY_LITERAL: v1 0x00688CC4 0x00688CCC $SG62888 0x004D5882
+// RECOVERY_LITERAL: v1 0x00688CBC 0x00688CC4 $SG62874 0x004D57DF
+// RECOVERY_LITERAL: v1 0x00688CB0 0x00688CBC $SG62873 0x004D57D8
+// RECOVERY_LITERAL: v1 0x00688CA4 0x00688CAF $SG62869 0x004D5721
+// RECOVERY_LITERAL: v1 0x00688C9C 0x00688CA4 $SG62866 0x004D5636
+// RECOVERY_LITERAL: v1 0x00688C90 0x00688C9B $SG62864 0x004D5595
+// RECOVERY_LITERAL: v1 0x00688C84 0x00688C8E $SG62855 0x004D5496
+// RECOVERY_LITERAL: v1 0x00688C7C 0x00688C84 $SG62853 0x004D5410
+// RECOVERY_LITERAL: v1 0x00688C70 0x00688C7A $SG62850 0x004D5349
+// RECOVERY_LITERAL: v1 0x00688C68 0x00688C70 $SG62848 0x004D52E9
 // ORIGINAL: 0x004D52A0 ?destroy@Console@@QAEXH@Z 0x004D52A0-0x004D5D23;0x0065AB02-0x0065AD6A FILE BYTE_EXACT
 // TRIED (seed history): an SEH-heavy function (7+ automatic RAII objects);
 //        the guard-clause prefix is transcribed from the raw disassembly and
@@ -2042,24 +2042,24 @@ void __cdecl Console::goto_routine(int base_id) {
 // matches 688D30..688E18 including padding. The two Base Sort copies
 // follow OBLITOK and GATENODEST respectively. The five punctuation
 // literals share the existing merged string pool used by other units.
-// RECOVERY_LITERAL: v1 0x00688D50 0x00688D5A $SG62967 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688D5C 0x00688D66 $SG62982 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688D68 0x00688D73 $SG63004 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688D74 0x00688D7F $SG63007 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688D80 0x00688D89 $SG63010 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688D8C 0x00688D94 $SG63033 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688D94 0x00688D99 $SG63034 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688D9C 0x00688DA3 $SG63036 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DA4 0x00688DAB $SG63038 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DAC 0x00688DB3 $SG63040 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DB4 0x00688DBB $SG63042 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DBC 0x00688DC3 $SG63044 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DC4 0x00688DCB $SG63046 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DCC 0x00688DCE $SG63106 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DD0 0x00688DDB $SG63129 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DDC 0x00688DE6 $SG63134 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DE8 0x00688DFA $SG63145 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DFC 0x00688E17 $SG63150 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688D50 0x00688D5A $SG62978 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688D5C 0x00688D66 $SG62993 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688D68 0x00688D73 $SG63015 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688D74 0x00688D7F $SG63018 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688D80 0x00688D89 $SG63021 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688D8C 0x00688D94 $SG63044 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688D94 0x00688D99 $SG63045 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688D9C 0x00688DA3 $SG63047 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DA4 0x00688DAB $SG63049 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DAC 0x00688DB3 $SG63051 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DB4 0x00688DBB $SG63053 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DBC 0x00688DC3 $SG63055 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DC4 0x00688DCB $SG63057 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DCC 0x00688DCE $SG63117 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DD0 0x00688DDB $SG63140 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DDC 0x00688DE6 $SG63145 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DE8 0x00688DFA $SG63156 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DFC 0x00688E17 $SG63161 0x004D61A0
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x004D61A0
 // RECOVERY_LITERAL: v2 merged 0x00682E90 0x00682E93 ??_C@_02GIEM@?0?5?$AA@ 0x004D61A0
 // RECOVERY_LITERAL: v2 merged 0x00682E94 0x00682E97 ??_C@_02HFBK@?3?5?$AA@ 0x004D61A0
@@ -2480,9 +2480,9 @@ finish:
 // The original order at 0x004D7BE0 checks the rover's plan, chassis and
 // current terrain before placing a road cursor.
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// RECOVERY_LITERAL: v1 0x00688E38 0x00688E43 $SG63174 0x004D7C99
-// RECOVERY_LITERAL: v1 0x00688E2C 0x00688E37 $SG63171 0x004D7C4A
-// RECOVERY_LITERAL: v1 0x00688E18 0x00688E29 $SG63169 0x004D7C13
+// RECOVERY_LITERAL: v1 0x00688E38 0x00688E43 $SG63185 0x004D7C99
+// RECOVERY_LITERAL: v1 0x00688E2C 0x00688E37 $SG63182 0x004D7C4A
+// RECOVERY_LITERAL: v1 0x00688E18 0x00688E29 $SG63180 0x004D7C13
 // ORIGINAL: 0x004D7BE0 ?road_to@Console@@QAEXHH@Z 0x004D7BE0-0x004D7CED BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d7be0.cpp"], "reason": "Seed 004d7be0 identifies the Console road cursor order and extent; typed vehicle, prototype, terrain and technology owners preserve the sequence."}
 void Console::road_to(int veh_id, int cursor_mode) {
@@ -2507,8 +2507,8 @@ void Console::road_to(int veh_id, int cursor_mode) {
     }
 }
 
-// RECOVERY_LITERAL: v1 0x00688E50 0x00688E5D $SG63191 0x004D7DC6
-// RECOVERY_LITERAL: v1 0x00688E44 0x00688E4F $SG63190 0x004D7DB3
+// RECOVERY_LITERAL: v1 0x00688E50 0x00688E5D $SG63202 0x004D7DC6
+// RECOVERY_LITERAL: v1 0x00688E44 0x00688E4F $SG63201 0x004D7DB3
 // ORIGINAL: 0x004D7CF0 ?designate@Console@@QAEXH@Z 0x004D7CF0-0x004D7DD8 FILE BYTE_EXACT
 // size      232 bytes
 // prototype void (__thiscall ?designate@Console@@QAEXH@Z)(Console* this, int)
@@ -2849,7 +2849,7 @@ void Console::automate(int veh_id, int order) {
 Purpose: Order one air unit on a bombing run against a tile: refuse unless the
          tile's base owner is at vendetta with us, lock the unit over the net,
          restate its order and resync.
-// RECOVERY_LITERAL: v1 0x00688EC0 0x00688EC7 $SG63317 0x004D8DAA
+// RECOVERY_LITERAL: v1 0x00688EC0 0x00688EC7 $SG63328 0x004D8DAA
 // ORIGINAL: 0x004D8CD0 ?set_bombing_run@Console@@QAEXHHH@Z 0x004D8CD0-0x004D8DBE FILE BYTE_EXACT
 // TRIED (seed history): computing the veh_id*0xd flag-slot index once vs
 //        re-indexing read+write - both compile; landed at MISMATCH (edit_count
@@ -2884,7 +2884,7 @@ void Console::set_bombing_run(int veh_id, int x_coord, int y_coord) {
     NetDaemonNet.unlock_veh();
 }
 
-// RECOVERY_LITERAL: v1 0x00688EC8 0x00688ED3 $SG63333 0x004D8E8D
+// RECOVERY_LITERAL: v1 0x00688EC8 0x00688ED3 $SG63344 0x004D8E8D
 // ORIGINAL: 0x004D8DC0 ?set_road_to@Console@@QAEXHHHH@Z 0x004D8DC0-0x004D8F37 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x004D8DC0-0x004D8F37", "source:src/veh.h", "source:src/map.h", "source:src/netdaemon.h"], "reason": "Represent the road target in Veh waypoint members and compare typed Map region values; use the existing map dimensions and NetDaemon vehicle-lock lifecycle rather than seed globals and byte offsets."}
 void Console::set_road_to(int veh_id, int x_coord, int y_coord, int order) {
@@ -2956,8 +2956,8 @@ void Console::explore(int veh_id) {
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d8fa0.cpp", "source:src/alpha.h", "pinned:0x004D8FF4 dword value 3 store before supply_options at 0x004D8FFE", "source:src/netdaemon.h:flat member action_mode_ at NetDaemon+0x1B74", "source:src/console.cpp:supply_options reads the same source-owned action flags"], "reason": "Seed 004d8fa0 identifies the Console convoy order and lock lifecycle; typed Veh, Base and RulesResource records replace receiver and table offsets. The resource label run at 0x0094615C is Resource[0].name_plural, with the singular member selected for a yield of one. The original pre-panel dword value 3 write at 0x004D8FF4 targets the already-owned NetDaemonNet.action_mode_, whose singleton-relative offset 0x1B74 identifies 0x0093E904. Preserve that write before supply_options without adding duplicate storage or claiming full matching/acceptance."}
 // Original convoy pushes at 004D9057/004D911D select distinct writable strings.
 // Current NUL-terminated literals have separate complete COMDATs, not lifetime proof.
-// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG63355 0x004D8FA0
-// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG63363 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG63366 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG63374 0x004D8FA0
 void Console::convoy(int veh_id) {
     if (NetDaemonNet.lock_veh(&veh_id, 0, -1, -1, 0) != 0) {
         return;
@@ -3000,9 +3000,9 @@ void Console::convoy(int veh_id) {
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// RECOVERY_LITERAL: v1 0x00688F04 0x00688F0C $SG63377 0x004D9269
-// RECOVERY_LITERAL: v1 0x00688EF8 0x00688F02 $SG63374 0x004D91DA
-// RECOVERY_LITERAL: v1 0x00688EF0 0x00688EF8 $SG63372 0x004D91AF
+// RECOVERY_LITERAL: v1 0x00688F04 0x00688F0C $SG63388 0x004D9269
+// RECOVERY_LITERAL: v1 0x00688EF8 0x00688F02 $SG63385 0x004D91DA
+// RECOVERY_LITERAL: v1 0x00688EF0 0x00688EF8 $SG63383 0x004D91AF
 // ORIGINAL: 0x004D9170 ?arty@Console@@QAEXH@Z 0x004D9170-0x004D92CD BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d9170.cpp: original identity and complete spans", "source:src/console.h: Console owner declarations and layout", "source:src/console.cpp: coupled navigation, selection and lifecycle caller relationships"], "reason": "The original Console operation is expressed by the corresponding real Console owner definition, using its recovered members and source-owned callees rather than the retained seed scaffold."}
 void Console::arty(int vehicle) {
@@ -3208,10 +3208,10 @@ void Console::assemble() { // 0x004D95F0
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004D9970 ?editor_on@Console@@QAEXXZ 0x004D9970-0x004D9AC5 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d9970.cpp: original identity and complete spans", "source:src/console.h: Console owner declarations and layout", "source:src/console.cpp: coupled navigation, selection and lifecycle caller relationships"], "reason": "The original Console operation is expressed by the corresponding real Console owner definition, using its recovered members and source-owned callees rather than the retained seed scaffold."}
-// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG63488 0x004D999D
-// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG63490 0x004D99B4
-// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG63493 0x004D99F9
-// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG63495 0x004D9A11
+// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG63499 0x004D999D
+// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG63501 0x004D99B4
+// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG63504 0x004D99F9
+// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG63506 0x004D9A11
 void Console::editor_on() {
     if ((IsMultiplayerNet || IsMultiplayerPBEM) &&
         !(GameDataStateStorage.fields_.game_state_ & 0x61) &&
@@ -3273,7 +3273,7 @@ static inline void editor_message(char *label) {
     NetMsgPrimary.pop(label, 5000, 0, nullptr);
 }
 
-// RECOVERY_LITERAL: v1 0x00688F6C 0x00688F76 $SG63510 0x004D9B0F
+// RECOVERY_LITERAL: v1 0x00688F6C 0x00688F76 $SG63521 0x004D9B0F
 // ORIGINAL: 0x004D9AD0 ?editor_who@Console@@QAEHHH@Z 0x004D9AD0-0x004D9DB4;0x0065B275-0x0065B347 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/unrecovered/004d9ad0.cpp", "source:src/console_commands.cpp:Console::editor_diplomacy", "source:src/faction.h:Player", "source:src/basepop.h:BasePop"], "reason": "Recover the editor faction picker through the typed popup, dialog member, faction nouns and post-start default value; C++ lifetime replaces the seed's explicit teardown. Superseded scaffold retired at user request; historical claims and seed findings are transferred, not freshly granted. Current matching/restoration and any documented unfinished stages remain obligations."}
 // kind      game
@@ -4112,7 +4112,7 @@ void Console::editor_diplomacy() {
 // Historical direct-address callers are retired now that action_destroy and
 // the BaseWin methods have typed source-owned implementations.
 
-// RECOVERY_LITERAL: v1 0x00688F98 0x00688FA4 $SG63674 0x004DBB49
+// RECOVERY_LITERAL: v1 0x00688F98 0x00688FA4 $SG63685 0x004DBB49
 // ORIGINAL: 0x004DBB40 ?editor_reset_faction@Console@@QAEXXZ 0x004DBB40-0x004DBC32 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned4DBB70..4DBC25 and faction.h PlayerData stride0x20CC: +324/+328 se_alloc_psych/labs; +228/+238 pending/active models; +1D8 then+1D4 major_atrocities then atrocities; +124 integrity_blemishes.", "Pinned4DBBC7..4DBBE3 reads Base faction byte+4, masks governor+38 and clears queue_size+4C, not queue items. Pinned4DBBF4..4DBC0E reads Veh faction+E, clears order+11 and masks state+4.", "Pinned4DBB8D/90 alternates active then pending category stores. Base count is sampled after social_upkeep; vehicle count is sampled once after base traversal. Seven faction iterations retain TectonicDetonationCount words1..7 and every original mask."], "reason": "Reset faction editor state through existing PlayerData, SocialCategory, Base and Veh owners instead of raw interior-pointer walks; preserve dialog, modifier/upkeep calls and subsequent count snapshots."}
 // TRIED: nothing yet - MISMATCH #16 mov/push (94% mnemonic sim), a push/store reordering around the `compute_faction_modifiers` call; not chased further. `this` is unused throughout (thiscall receiver never touched).
@@ -4155,7 +4155,7 @@ void Console::editor_reset_faction() {
 
 // Fixed-slot bindings carried from 004dbc40.cpp
 
-// RECOVERY_LITERAL: v1 0x00688FA4 0x00688FB1 $SG63697 0x004DBC46
+// RECOVERY_LITERAL: v1 0x00688FA4 0x00688FB1 $SG63708 0x004DBC46
 // ORIGINAL: 0x004DBC40 ?editor_reset_tech@Console@@QAEXXZ 0x004DBC40-0x004DBD18 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["PlayersData96C9E0 stride20CC, rank35C:96EE08 is faction1 rank; seven advances reach97D39C, so faction0 remains untouched.", "Shared GameDataStateStorage9A6490 bitmap+1E0 is9A6670, exactly89 bytes; prototype9AB868 stride34 obsolete2C/flags30,512 records with flag-bit clearing only for IDs64..511.", "Vehs952828 stride34 signed proto_id+0A is952832; Console selected_vehicle_+23BDC is reread/decremented after veh_kill, which may clear selection and stop the walk at-2.", "Bases97D040 stride134 queue_size4C is97D08C, next dword is queue_production_id[0]; snapshot base count after the vehicle walk, clear queue_size then replace it with bit patternFFFFFFBB only for a signed queue item>=40.", "Pinned complete body4DBC40..4DBD18: popup acceptance precedes all resets; faction ranks,89-byte bitmap,512 prototypes,vehicle walk,base walk,draw_map(1) occur in that order.", "Pinned prototype loop clears flags bit0 with a byte-width AND; the named uint16_t flags expression preserves its final bits, while physical access width remains a strict compiler/matching obligation."], "reason": "Reset technology through genuine faction, shared game-state, prototype, vehicle and base owners. Preserve signed prototype tests, the kill callback's live selected-vehicle mutation, the post-kill base-count snapshot and original queue-size sentinel."}
 // TRIED: `field_23BDC_` named field is WRONG - it lands at 0x245f0, not 0x23bdc (raw `self+0x23bdc` cast is correct, per the "scaffold's named fields can be wrong" caution). `reinterpret_cast<int>` on the three pointer loop bounds gets `jl` instead of `jb` (pointer `<` compiles unsigned). Landed at MNEMONIC_ONLY: the one remaining diff is the `*p=0` store and the `p[1]` load at the very last loop swapped order (compiler schedules the independent load before the store regardless of source order) - tried a named temp, a ternary store, and an if/else split; none reproduced store-then-load.
@@ -4494,7 +4494,7 @@ static inline void parse_say_num(int index, int value) {
 /*
 Purpose: Edit the seven scenario victory parameters on one SCENPARAM popup and
          re-parse the edited fields back into the game's objective globals.
-// RECOVERY_LITERAL: v1 0x00688FF4 0x00688FFE $SG63855 0x004DCE8A
+// RECOVERY_LITERAL: v1 0x00688FF4 0x00688FFE $SG63866 0x004DCE8A
 // ORIGINAL: 0x004DCCC0 ?editor_scen_param@Console@@QAEXXZ 0x004DCCC0-0x004DD1A1;0x0065B6A4-0x0065B7B0 FILE BYTE_EXACT
 // TRIED (seed history): mirrors the recovered AlphaNet::create/join siblings -
 //        a stack `Popup popup;` gives the SEH frame/alloca/dtor cascade for
@@ -4551,7 +4551,7 @@ void Console::editor_scen_param() {
 /*
 Purpose: Customise one faction's leader and faction names: pick the faction on
          a who-list popup, edit its five name fields, and resync the faction.
-// RECOVERY_LITERAL: v1 0x00689000 0x0068900C $SG63872 0x004DD347
+// RECOVERY_LITERAL: v1 0x00689000 0x0068900C $SG63883 0x004DD347
 // ORIGINAL: 0x004DD1B0 ?custom_my_faction@Console@@QAEXXZ 0x004DD1B0-0x004DD6E5;0x0065B7B0-0x0065B872 FILE BYTE_EXACT
 // TRIED (seed history): two `Popup` locals matching the disassembly's two
 //        separate constructor calls; BasePop::dialogs_ reached the inner
@@ -5300,7 +5300,7 @@ again:
 /*
 Purpose: Ask the energy priority for one faction and refresh it - seeding the
          parser's per-faction defaults while the prompt loop runs.
-// RECOVERY_LITERAL: v1 0x006890E0 0x006890ED $SG64146 0x004E01D4
+// RECOVERY_LITERAL: v1 0x006890E0 0x006890ED $SG64157 0x004E01D4
 // ORIGINAL: 0x004E0120 ?editor_energy@Console@@QAEXXZ 0x004E0120-0x004E020E FILE BYTE_EXACT
 // TRIED (seed history): statement order for the two loop-body stores - the
 //        original interleaves `push edi` BETWEEN the two default stores
@@ -5342,7 +5342,7 @@ void Console::editor_energy() {
     }
 }
 
-// RECOVERY_LITERAL: v1 0x006890F0 0x006890FB $SG64153 0x004E0227
+// RECOVERY_LITERAL: v1 0x006890F0 0x006890FB $SG64164 0x004E0227
 // ORIGINAL: 0x004E0210 ?editor_date@Console@@QAEXXZ 0x004E0210-0x004E0282 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004e0210.cpp;image:0x006890F0;source:src/game.h:game_year;source:src/game.h:TurnCurrentNum;source:src/game.h:StartingMissionYear;source:src/general.h:ParseNumTable;source:src/mapwin.h:MapWinTable;source:src/win.h:Win::on_redraw;source:src/basewin.h:BaseWin::on_redraw;source:src/console.h:Console::update_data"], "reason": "Recover the editor year prompt from its named EDITORYEAR string, the current turn/year fields, and the existing Console, MapWin and BaseWin owners. The seed’s indirect call through the primary MapWin pointer reaches the virtual GraphicWin base at Win::on_redraw slot 12."}
 void Console::editor_date() {
@@ -5598,7 +5598,7 @@ void Console::editor_paints(int paint_id) {
     }
 }
 
-// RECOVERY_LITERAL: v1 0x00689120 0x0068912C $SG64227 0x004E0AD8
+// RECOVERY_LITERAL: v1 0x00689120 0x0068912C $SG64238 0x004E0AD8
 // ORIGINAL: 0x004E0AD0 ?editor_minor@Console@@QAEXXZ 0x004E0AD0-0x004E0AF5 FILE BYTE_EXACT
 // size      37 bytes
 // prototype void (__thiscall ?editor_minor@Console@@QAEXXZ)(Console* this)
@@ -5655,7 +5655,7 @@ void Console::editor_terrain() {
 /*
 Purpose: Ask which terrain-improvement brush the scenario editor paints with
          and refresh the interface panes around the answer.
-// RECOVERY_LITERAL: v1 0x00689140 0x00689146 $SG64250 0x004E0EAB
+// RECOVERY_LITERAL: v1 0x00689140 0x00689146 $SG64261 0x004E0EAB
 // ORIGINAL: 0x004E0EA0 ?editor_set_brush@Console@@QAEXXZ 0x004E0EA0-0x004E0F22 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["MainInterfaceGlobal original7AE820; header button_group_[4] begins1E878 with stride94. Element3 is7CD254, its selection field84 is7CD2D8, and the following MainInterface field1EAC8 is7CD2E8.", "Pinned MainInterface constructor45EF10 constructs four ButtonGroups at+1E878 with ctor62B7C0 and dtor4325B0; destructor45EB80 tears down that same owned array. Noncompact init populates group3 with brush buttons1036..1041.", "Pinned MainInterface init4596CD clears its+1EAC8 member; Console key517A0B/517A93 reads that same original cell. The former ConsoleModalState7CD2E8 symbol retains its unbounded identity as a member binding next to MainInterfaceGlobal."], "reason": "Use MainInterface's constructed editor button group and selection member rather than fixed original-address aliases, retaining dialog/redraw order, compact-view guard and conditional selection notification."}
 // size      130 bytes
@@ -5684,8 +5684,8 @@ void Console::editor_set_brush() {
     }
 }
 
-// RECOVERY_LITERAL: v1 0x00689150 0x00689159 $SG64262 0x004E0F70
-// RECOVERY_LITERAL: v1 0x00689148 0x00689150 $SG64260 0x004E0F62
+// RECOVERY_LITERAL: v1 0x00689150 0x00689159 $SG64273 0x004E0F70
+// RECOVERY_LITERAL: v1 0x00689148 0x00689150 $SG64271 0x004E0F62
 // ORIGINAL: 0x004E0F30 ?editor_flat@Console@@QAEXXZ 0x004E0F30-0x004E0F7D FILE BYTE_EXACT
 // size      77 bytes
 // prototype void (__thiscall ?editor_flat@Console@@QAEXXZ)(Console* this)
@@ -6064,8 +6064,8 @@ void Console::editor_clear_terrain() {
     ::draw_map(1);
 }
 
-// RECOVERY_LITERAL: v1 0x00689168 0x00689173 $SG64366 0x004E140B
-// RECOVERY_LITERAL: v1 0x0068915C 0x00689166 $SG64362 0x004E13EE
+// RECOVERY_LITERAL: v1 0x00689168 0x00689173 $SG64377 0x004E140B
+// RECOVERY_LITERAL: v1 0x0068915C 0x00689166 $SG64373 0x004E13EE
 // ORIGINAL: 0x004E13E0 ?editor_fungus@Console@@QAEXXZ 0x004E13E0-0x004E149B FILE BYTE_EXACT
 // LEVER: the FUNGMOTIZE answer is tested directly, not carried in a boolean.
 //        The archive body spelled `plant = (confirmed != 0)` and `if (plant)`,
@@ -6146,7 +6146,7 @@ void Console::editor_fungus() {
     }
 }
 
-// RECOVERY_LITERAL: v1 0x00689174 0x0068917E $SG64385 0x004E14AA
+// RECOVERY_LITERAL: v1 0x00689174 0x0068917E $SG64396 0x004E14AA
 // ORIGINAL: 0x004E14A0 ?editor_rockiness@Console@@QAEXXZ 0x004E14A0-0x004E14C8 BYTE_EXACT
 // size      40 bytes
 // prototype void (__thiscall ?editor_rockiness@Console@@QAEXXZ)(Console* this)
@@ -6198,8 +6198,8 @@ void Console::editor_rockiness() {
 // ORIGINAL: 0x004E14D0 ?editor_natural@Console@@QAEXH@Z 0x004E14D0-0x004E1E99;0x0065C38C-0x0065C564 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004e14d0.cpp records the original entry and full body/unwind spans; retained seed is not accepted source structure.", "Task console-scenario-owner-wave and its native grants authorize the thirteen owner methods, typed persistent editor state, existing Popup item sorting, and genuine technology-bit storage. Original instructions resolve callee argument roles and field ownership; dual configured compiler trials and host controls are diagnostics, not acceptance."], "reason": "Recover the selected scenario-editor operation in its existing typed Console owner, retaining its original spans, seed provenance and historical obligations."}
 // TRIED: `Popup popup;` RAII local with explicit business logic (world_* feature placement switch for a1!=0; landmark search/removal for a1==0, edx==7 vs the second switch->bit-index path) converging on popup.close(); diverges at instr #0 (alloca-probe prologue). RETURN TYPE: the 1/2/3/4/5 values set by the second jump table (0x4E18D2) are consumed immediately as an array index into 0x66F8C4 (never reach `ret` in EAX) - void stands, not a status return.
-// RECOVERY_LITERAL: v1 0x00689180 0x00689189 $SG64391 0x004E14D0
-// RECOVERY_LITERAL: v1 0x0068918C 0x00689197 $SG64392 0x004E14D0
+// RECOVERY_LITERAL: v1 0x00689180 0x00689189 $SG64402 0x004E14D0
+// RECOVERY_LITERAL: v1 0x0068918C 0x00689197 $SG64403 0x004E14D0
 void Console::editor_natural(int place) {
     Popup popup;
     auto_undo();
@@ -6403,8 +6403,8 @@ int Console::edit_lock() {
     return 0;
 }
 
-// RECOVERY_LITERAL: v1 0x006891A4 0x006891AE $SG64496 0x004E1FC4
-// RECOVERY_LITERAL: v1 0x00689198 0x006891A3 $SG64495 0x004E1F93
+// RECOVERY_LITERAL: v1 0x006891A4 0x006891AE $SG64507 0x004E1FC4
+// RECOVERY_LITERAL: v1 0x00689198 0x006891A3 $SG64506 0x004E1F93
 // ORIGINAL: 0x004E1F70 ?editor_lock2@Console@@QAEXXZ 0x004E1F70-0x004E1FF6 FILE BYTE_EXACT
 // TRIED: straightforward if/else on the bit-test, reusing the already declared NetMsg::pop / MainInterface::draw_edit_pane / this member set_view(1). MISMATCH #0 'push' vs 'mov' remains open (register allocation for `this`/esi differs from the start).
 // size      134 bytes

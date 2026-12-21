@@ -287,7 +287,7 @@ void MultiWin::on_right_click(int x, int y) {
         parse_says(1, Players[faction].name_leader, -1, -1);
         parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
         parse_says(2, Players[faction].noun_faction, -1, -1);
-        // RECOVERY_LITERAL: v1 0x0068677C 0x00686787 $SG58413 0x00478150
+        // RECOVERY_LITERAL: v1 0x0068677C 0x00686787 $SG58424 0x00478150
         NetMsgPrimary.pop("ELIMINATED", 5000, 0, 0);
         return;
     }
@@ -667,7 +667,7 @@ done:
   MultiWinState7FFF78 = local_c;
 }
 
-// RECOVERY_LITERAL: v1 0x006867C0 0x006867C2 $SG58604 0x00479270
+// RECOVERY_LITERAL: v1 0x006867C0 0x006867C2 $SG58615 0x00479270
 static inline void format_time_bonus(int carets) {
     StringTemp[0] = 0;
     space();

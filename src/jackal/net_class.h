@@ -90,6 +90,17 @@ class PlayerStruct : public virtual HeapNew {
   // No field_C_, unseen tail or asserted complete extent is invented.
   // Virtual-base conversion/delete uses the object's actual vbtable.
 };
+// The nested player list needs no unwind state at the constructor call
+// in SessionStruct's allocation path (0x00402296). Other ClassList callers
+// retain their cleanup states, so keep this guarantee local to PlayerStruct.
+template <> __declspec(nothrow) inline ClassList<PlayerStruct>::ClassList() {
+  head_ = 0;
+  current_ = 0;
+  entry_count_ = 0;
+  current_position_ = 0;
+  allocator_ = 0;
+}
+
 class PlayerList : public ClassList<PlayerStruct> {
  public:
   PlayerList() {}  // Leave the source text and field_20_ untouched.
