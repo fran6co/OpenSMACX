@@ -1102,7 +1102,7 @@ int BufferFlyingWidth;
 // establish allocation extent, initialization or lifetime.
 // RECOVERY_OBJECT: v1 0x009B3A9C ?BufferStrHeight@@3HA
 int BufferStrHeight;  // 0x009B3A9C
-// BufferJoinSpace (0x00682820) is kept by apopup.cpp, the first unit that references it.
+// The shared space literal (0x00682820) is kept by apopup.cpp, the first unit that references it.
 // RECOVERY_OBJECT: v1 0x00696CD8 ?BufferMeasureSpace@@3PADA
 char BufferMeasureSpace[] = " ";
 // RECOVERY_OBJECT: v1 0x00696CDC ?BufferWriteSpace@@3PADA

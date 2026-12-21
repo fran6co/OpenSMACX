@@ -19,7 +19,7 @@
 #include "xpops.h"  // X_pop
 #include "alpha.h"
 #include "base.h"
-#include "buffer.h"  // BufferJoinSpace, shared by the original preference builder
+#include "buffer.h"
 #include "council.h"
 #include "game.h"
 #include "halloffame.h"

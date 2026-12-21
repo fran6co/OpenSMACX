@@ -8015,7 +8015,7 @@ void ReportIF::close_security() {
 // symbol    ?draw_score@ReportIF@@QAEXXZ
 // The report renderer uses the ReportIF-owned panel rectangles and fonts,
 // MainInterfaceGlobal's Buffer base, and the source-owned faction/string
-// tables. Its two separators are the shared objects BufferJoinSpace
+// tables. Its two separators are the shared space literal
 // (0x00682820, " ") and SocialWinCommaSpaceText (0x00682E90, ", ").
 void ReportIF::draw_score() {
     MainInterfaceGlobal.Buffer::set_clip(&main_panel_rect_);

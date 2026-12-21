@@ -74,7 +74,7 @@ DatalinkEntryCallbackTable::DatalinkEntryCallbackTable() {
   entries[10].append_text = say_project;
 }
 
-// The shared space is owned by BufferJoinSpace (buffer.cpp, 0x00682820).
+// The shared space at 0x00682820 comes from the strings.h inline helpers.
 // The existing RECOVERY_LITERAL anchors are retained as historical
 // binding facts. This current source regrouping does not prove the
 // original translation-unit home. Unaffected formatters independently

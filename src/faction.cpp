@@ -7837,7 +7837,7 @@ void __cdecl make_a_proposal(int faction_id, int other_faction_id,
                 if (is_alive(candidate) && eligible(candidate)) {
                     clear();
                     says(get_title(candidate));
-                    // The image appends BufferJoinSpace (0x00682820) here (0x0054FC9A).
+                    // The image appends a shared space (0x00682820) here (0x0054FC9A).
                     space();
                     says(get_name(candidate));
                     popup.item(StringTemp, candidate);

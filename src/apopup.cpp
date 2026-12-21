@@ -376,7 +376,7 @@ Status: Complete
 
 
 
-// Unit-history entries use the existing BufferJoinSpace source owner.
+// Unit-history entries use the shared space literal from strings.h.
 
 // 0x006A721C, the modal-popup flag every popup driver parks 6 in while its
 // popup runs and clears the moment exec comes back. See the note in popup.h.

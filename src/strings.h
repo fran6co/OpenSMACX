@@ -30,7 +30,8 @@
 // buffer's address outright. Seven functions use it and not one of them was
 // claimed. The `char1032` struct existed only to give that pointer an
 // `->str`; with the object itself declared there is nothing to wrap.
-extern char StringTemp[1032];    // 0x009B86A0
+const int StringTempCapacity = 1032;
+extern char StringTemp[StringTempCapacity];    // 0x009B86A0
 
 // Shared scratch-buffer operations adjacent in the original executable.
 // clear() is a header inline: the image writes `mov byte [StringTemp], 0` in
@@ -194,13 +195,3 @@ inline void __cdecl strcat_percent(char *text) {
 inline void __cdecl strcat_period(char *text) {
     strcat(text, ". ");
 }
-
-// WORKAROUND(inline): named stand-in for the " " literal, used only in
-// top_menu 0x0058E360. Any inline at its one " " site, even an
-// expression-only one, costs top_menu an init_opening_spend expansion (fe
-// 2026-11-20: call distance 0 -> 5), so the original spent less there than
-// our source does. The image pushes the shared COMDAT 0x00682820 there
-// (MATCHING_GUIDE 2.8, "A pushed literal's address decides"), so the site is
-// a header inline. Defined in strings.cpp, bound to the literal's
-// address. Cleanup: find top_menu's overspend, then use space().
-extern char BufferJoinSpace[];

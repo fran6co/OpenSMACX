@@ -56,13 +56,6 @@ Strings::Strings() : is_populated_(false) {}
 // RECOVERY_OBJECT: v2 0x009B90D8 0x009B90F0 ?StringTable@@3VStrings@@A 0x00490140
 Strings StringTable;  // 0x009B90D8
 
-// WORKAROUND(inline): stand-in for strings.h's " " literal in top_menu, the
-// one function that cannot yet afford the helper (see strings.h). The image
-// has no such object: the text is a COMDAT literal kept by apopup.cpp, whose
-// merged literal binding shares this extent.
-// RECOVERY_OBJECT: v2 0x00682820 0x00682822 ?BufferJoinSpace@@3PADA 0x0058E360
-char BufferJoinSpace[] = " ";
-
 /*
 Purpose: Initialize the class instance with a new string table of the specified size.
 // ORIGINAL: 0x006168F0 ?init@Strings@@QAEHH@Z 0x006168F0-0x00616950 BYTE_EXACT

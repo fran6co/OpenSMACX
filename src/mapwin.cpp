@@ -6579,7 +6579,7 @@ int MapWin::right_menu(int tile_x, int tile_y, int screen_x, int screen_y) {
         if (Bases[base_id].faction_id_current == ConsoleGlobal.faction_id_ ||
             (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) != 0) {
             // The original shares StringTemp and indents these entries with
-            // BufferJoinSpace; production also includes the label before the name.
+            // the shared space literal; production also includes the label before the name.
             ::clear();
             space();
             strcat(StringTemp, StringTable.get(Labels.strings_ptr[0x898 / 4]));
