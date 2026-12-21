@@ -4178,11 +4178,6 @@ int MapMouseFeedbackBusy;
 // RECOVERY_OBJECT: v2 0x007D3B70 0x007D3B74 ?MapDestinationCost@@3HA 0x00467430
 int MapDestinationCost;
 
-// RECOVERY_OBJECT: v2 0x00945AE0 0x00945AE4 ?MapEditorPaintId@@3HA 0x0046B510
-int MapEditorPaintId;
-// RECOVERY_OBJECT: v2 0x00945AE4 0x00945AE8 ?MapEditorBrushId@@3HA 0x0046B510
-int MapEditorBrushId;
-
 // Original0x00469720 labels the eight neighboring tiles around the current
 // console cursor using the original keypad order and this window's map scale.
 // Superseded seed deleted; seed paths below are historical Git provenance.

@@ -1844,3 +1844,11 @@ void __cdecl map_resample(int width, int height) {
 // No direct reader establishes its role in the map generator.
 // RECOVERY_OBJECT: v1 0x0068FB80 ?UnusedMapValue@@3HA
 int UnusedMapValue = 2;
+
+// Shared scenario-editor state. In the Windows image these follow the
+// map resampling globals and precede the arithmetic helpers. The Mac
+// build likewise groups the two selections ahead of the map display data.
+// RECOVERY_OBJECT: v2 0x00945AE0 0x00945AE4 ?MapEditorPaintId@@3HA 0x0046B510
+int MapEditorPaintId;
+// RECOVERY_OBJECT: v2 0x00945AE4 0x00945AE8 ?MapEditorBrushId@@3HA 0x0046B510
+int MapEditorBrushId;
