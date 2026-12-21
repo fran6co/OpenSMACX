@@ -43,8 +43,8 @@
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x00403BA0 ?amovie_project@@YAXH@Z 0x00403BA0-0x00403BDF BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Native403BA3..3BD4 opens MOVLIST/PROJECTS, consumes one row plus positive project_id rows, then dispatches text_item to the real char* movie overload403BE0; initial literals682754/682748 verified in pinned image.", "src/recovered/units/00403ba0.cpp", "Root-only console-movie-wrapper-20261001 central dependency closure; immutable task baseline preserved."], "reason": "Recover complete source-owned movie selection and project-index wrapper with proper Popup lifetime, typed facilities, actual text parsing and existing movie playback. Retain exact seed identities and all original spans; no match or acceptance claim is granted by this binding."}
-// RECOVERY_LITERAL: v1 0x00682748 0x00682751 $SG56813 0x00403BA0
-// RECOVERY_LITERAL: v1 0x00682754 0x0068275C $SG56814 0x00403BA0
+// RECOVERY_LITERAL: v1 0x00682748 0x00682751 $SG56790 0x00403BA0
+// RECOVERY_LITERAL: v1 0x00682754 0x0068275C $SG56791 0x00403BA0
 void __cdecl amovie_project(int project_id) {
     if (text_open("MOVLIST", "PROJECTS") != 0) return;
     text_get();
@@ -313,147 +313,39 @@ int AlphaMovie::on_key_click(int, int) {
 }
 
 
-/*
-Purpose: Unknown; the legacy implementation ignores its arguments and returns 0.
+// Inherited Win and GraphicWin callbacks in AlphaMovie's primary table at
+// 0x00669458. Slots 5, 7, 11, 10, 20, 43, 4 and 88 select these bodies.
 // ORIGINAL: 0x00404220 ?UNK2@AlphaMovie@@QAEHHHH@Z 0x00404220-0x00404225 BYTE_EXACT
-// size      5 bytes
-// prototype int (__thiscall ?UNK2@AlphaMovie@@QAEHHHH@Z)(AlphaMovie* this, int, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: 0, always
-Status: Complete
-*/
-int AlphaMovie::UNK2(int, int, int) {
-    return 0;
-}
+// symbol    ?on_button_text_draw@Win@@UAEHPAVGraphicWin@@PADH@Z
+// body      src/jackal/win.h
 
-
-/*
-Purpose: Unknown; the legacy implementation returns its argument unchanged.
-         Unlike the rest of this family it is not a constant return - it builds
-         a frame, loads the parameter and returns it:
-
-             push ebp / mov ebp, esp / mov eax, [ebp+8] / pop ebp / ret 4
-
-         so the returned value is the caller's own argument, at full 32-bit
-         width and with no truncation or re-extension. It touches no field,
-         which is why it can be replaced ahead of the class layout like its
-         neighbours.
 // ORIGINAL: 0x00404230 ?UNK3@AlphaMovie@@QAEHH@Z 0x00404230-0x0040423A BYTE_EXACT
-// size      10 bytes
-// prototype int (__thiscall ?UNK3@AlphaMovie@@QAEHH@Z)(AlphaMovie* this, int)
-// callers   0   call targets   0
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: the argument, unchanged
-Status: Complete
-*/
-int AlphaMovie::UNK3(int a1) {
-    return a1;
-}
+// symbol    ?on_scroll_delete@Win@@UAEPAVScroll@@PAV2@@Z
+// body      src/jackal/win.h
 
-
-/*
-Purpose: Unknown; the legacy implementation ignores its arguments and returns 0.
 // ORIGINAL: 0x00404240 ?UNK4@AlphaMovie@@QAEHHHHH@Z 0x00404240-0x00404245 BYTE_EXACT
-// size      5 bytes
-// prototype int (__thiscall ?UNK4@AlphaMovie@@QAEHHHHH@Z)(AlphaMovie* this, int, int, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: 0, always
-Status: Complete
-*/
-int AlphaMovie::UNK4(int, int, int, int) {
-    return 0;
-}
+// symbol    ?on_dialog_item_back_draw@Win@@UAEHPAVGraphicWin@@HHPAUtagRECT@@@Z
+// body      src/jackal/win.h
 
-
-/*
-Purpose: Unknown; the legacy implementation ignores its arguments and returns 0.
 // ORIGINAL: 0x00404250 ?UNK5@AlphaMovie@@QAEHH@Z 0x00404250-0x00404255 BYTE_EXACT
-// size      5 bytes
-// prototype int (__thiscall ?UNK5@AlphaMovie@@QAEHH@Z)(AlphaMovie* this, int)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: 0, always
-Status: Complete
-*/
-int AlphaMovie::UNK5(int) {
-    return 0;
-}
+// symbol    ?on_dialog_back_draw@Win@@UAEHPAVGraphicWin@@@Z
+// body      src/jackal/win.h
 
-
-/*
-Purpose: Unknown; the legacy implementation ignores its arguments and returns.
 // ORIGINAL: 0x00404260 ?UNK6@AlphaMovie@@QAEXHH@Z 0x00404260-0x00404263 BYTE_EXACT
-// size      3 bytes
-// prototype void (__thiscall ?UNK6@AlphaMovie@@QAEXHH@Z)(AlphaMovie* this, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: n/a
-Status: Complete
-*/
-void AlphaMovie::UNK6(int, int) {
-}
+// symbol    ?on_left_down@Win@@UAEXHH@Z
+// body      src/jackal/win.h
 
-
-/*
-Purpose: Unknown; the legacy implementation ignores its arguments and returns.
 // ORIGINAL: 0x00404270 ?UNK6@AlphaMovie@@QAEXH@Z 0x00404270-0x00404273 BYTE_EXACT
-// size      3 bytes
-// prototype void (__thiscall ?UNK6@AlphaMovie@@QAEXH@Z)(AlphaMovie* this, int)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: n/a
-Status: Complete
-*/
-void AlphaMovie::UNK6(int) {
-}
+// symbol    ?on_button_down@Win@@UAEXH@Z
+// body      src/jackal/win.h
 
-/*
-Purpose: Unknown; the legacy implementation is a bare return with no body.
 // ORIGINAL: 0x00404280 ?UNK7@AlphaMovie@@QAEXXZ 0x00404280-0x00404281 BYTE_EXACT
-// size      1 bytes
-// prototype void (__thiscall ?UNK7@AlphaMovie@@QAEXXZ)(AlphaMovie* this)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: n/a
-Status: Complete
-*/
-void AlphaMovie::UNK7() {
-}
+// symbol    ?on_lose_mouse_capture@Win@@UAEXXZ
+// body      src/jackal/win.h
 
-
-/*
-Purpose: Unknown; the legacy implementation ignores its arguments and returns 1.
 // ORIGINAL: 0x004042A0 ?UNK8@AlphaMovie@@QAEHHH@Z 0x004042A0-0x004042A8 BYTE_EXACT
-// size      8 bytes
-// prototype int (__thiscall ?UNK8@AlphaMovie@@QAEHHH@Z)(AlphaMovie* this, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: 1, always
-Status: Complete
-*/
-int AlphaMovie::UNK8(int, int) {
-    return 1;
-}
-
-
+// symbol    ?on_link_clicked@GraphicWin@@UAEHHPAD@Z
+// body      src/jackal/graphicwin.h
 
 /*
 Purpose: Close the MCI stream and window. The MCIVideo member and GraphicWin

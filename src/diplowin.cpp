@@ -1057,19 +1057,14 @@ void DiploWin::draw_whom() {
     }
 }
 
-// SubInterface vtable slots with exact native shared-stub targets. These are
-// declarations/bodies to add only after the secondary-base layout is adopted.
-// Native secondary table66B5E0 selects these shared return bodies at slots
-// 1,2,14,16,17. They do not create additional original identities or claims.
-// RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_iface_scrolled@DiploWin@@UAEXHH@Z 0x00444FC0
-void DiploWin::on_iface_scrolled(int, int) {}
+// DiploWin's SubInterface table at 0x0066B5E0 selects the shared default
+// handlers and the distinct background callback at slot 17.
 // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_iface_scrolling@DiploWin@@UAEXHH@Z 0x00444FC0
-void DiploWin::on_iface_scrolling(int, int) {}
-// RECOVERY_SHARED: v1 0x00404250 0x00404255 ?on_iface_button_pressed@DiploWin@@UAEHH@Z 0x00444FC0
-int DiploWin::on_iface_button_pressed(int) { return 0; }
+inline void DiploWin::on_iface_scrolling(int, int) {}
 // RECOVERY_SHARED: v1 0x00406B20 0x00406B23 ?on_iface_group_clicked@DiploWin@@UAEXHHH@Z 0x00444FC0
-void DiploWin::on_iface_group_clicked(int, int, int) {}
-// RECOVERY_SHARED: v1 0x00443E40 0x00443E45 ?on_iface_dialog_back_draw@DiploWin@@UAEHPAVGraphicWin@@@Z 0x00444FC0
+inline void DiploWin::on_iface_group_clicked(int, int, int) {}
+// ORIGINAL: 0x00443E40 ?on_iface_dialog_back_draw@DiploWin@@QAEHH@Z 0x00443E40-0x00443E45 BYTE_EXACT
+// symbol    ?on_iface_dialog_back_draw@DiploWin@@UAEHPAVGraphicWin@@@Z
 int DiploWin::on_iface_dialog_back_draw(GraphicWin *) { return 0; }
 
 // The diplomacy window's redraw latch is writable application storage, not a
@@ -1147,10 +1142,10 @@ void DiploWin::draw_offers() {
                     // the image pushes this unit's own "(" (0x004434BF,
                     // .data 0x006839F4) and ")" (0x004434DF, 0x006839F8),
                     // which follow "VENDETTA" in diplowin's unpooled data.
-                    // RECOVERY_LITERAL: v1 0x006839F4 0x006839F6 $SG57350 0x00443170
+                    // RECOVERY_LITERAL: v1 0x006839F4 0x006839F6 $SG57341 0x00443170
                     strcat(StringTemp, "(");
                     say_tech(StringTemp, offer_value_[1][i], side);
-                    // RECOVERY_LITERAL: v1 0x006839F8 0x006839FA $SG57351 0x00443170
+                    // RECOVERY_LITERAL: v1 0x006839F8 0x006839FA $SG57342 0x00443170
                     strcat(StringTemp, ")");
                 } else {
                     say_tech(StringTemp, offer_value_[side][i], 1);
@@ -1562,22 +1557,6 @@ Status: Complete
 void DiploWin::on_iface_button_toggled(int, int) {
 }
 
-
-/*
-Purpose: Unknown; the legacy implementation ignores its arguments and returns 0.
-// ORIGINAL: 0x00443E40 ?on_iface_dialog_back_draw@DiploWin@@QAEHH@Z 0x00443E40-0x00443E45 BYTE_EXACT
-// size      5 bytes
-// prototype int (__thiscall ?on_iface_dialog_back_draw@DiploWin@@QAEHH@Z)(DiploWin* this, int)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: 0, always
-Status: Complete
-*/
-int DiploWin::on_iface_dialog_back_draw(int) {
-    return 0;
-}
 
 extern int TextColourTable[195];
 

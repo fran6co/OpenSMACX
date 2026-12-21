@@ -368,29 +368,29 @@ void DiploPop::draw_portrait() {
 
 // Original interface table 0x0066B424 slot 1 targets this shared complete body.
 // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_iface_scrolled@DiploPop@@UAEXHH@Z 0x00440380
-void DiploPop::on_iface_scrolled(int, int) {}
+inline void DiploPop::on_iface_scrolled(int, int) {}
 // Original interface table 0x0066B424 slot 2 targets this shared complete body.
 // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_iface_scrolling@DiploPop@@UAEXHH@Z 0x00440380
-void DiploPop::on_iface_scrolling(int, int) {}
+inline void DiploPop::on_iface_scrolling(int, int) {}
 // Original interface table 0x0066B424 slot 6 targets this shared complete body.
 // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_iface_left_up@DiploPop@@UAEXHH@Z 0x00440380
-void DiploPop::on_iface_left_up(int, int) {}
+inline void DiploPop::on_iface_left_up(int, int) {}
 
 // Original interface table 0x0066B424 slot 14 targets this shared complete body.
 // RECOVERY_SHARED: v1 0x00404250 0x00404255 ?on_iface_button_pressed@DiploPop@@UAEHH@Z 0x00440380
-int DiploPop::on_iface_button_pressed(int) {
+inline int DiploPop::on_iface_button_pressed(int) {
     return 0;
 }
 
 // Original interface table 0x0066B424 slot 17 targets this shared complete body.
 // RECOVERY_SHARED: v1 0x00404250 0x00404255 ?on_iface_dialog_back_draw@DiploPop@@UAEHPAVGraphicWin@@@Z 0x00440380
-int DiploPop::on_iface_dialog_back_draw(GraphicWin *) {
+inline int DiploPop::on_iface_dialog_back_draw(GraphicWin *) {
     return 0;
 }
 
 // Original interface table 0x0066B424 slot 18 targets this shared complete body.
 // RECOVERY_SHARED: v1 0x00404240 0x00404245 ?on_iface_dialog_item_back_draw@DiploPop@@UAEHPAVGraphicWin@@HHPAUtagRECT@@@Z 0x00440380
-int DiploPop::on_iface_dialog_item_back_draw(GraphicWin *, int, int, RECT *) {
+inline int DiploPop::on_iface_dialog_item_back_draw(GraphicWin *, int, int, RECT *) {
     return 0;
 }
 

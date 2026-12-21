@@ -369,7 +369,7 @@ int ListBox::calculate_dimensions() {
         Dialog::item_height_ = Dialog::fixed_item_height_;
 
     int tmp;
-    if ((Dialog::style_bits_ & 2) == 0
+    if (Dialog::style_bits(2) == 0
         || (tmp = static_cast<int>(Dialog::requested_width_), tmp == 0)) {
         int divisor = static_cast<int>(Dialog::requested_columns_);
         if (divisor == 1) {
@@ -403,7 +403,7 @@ int ListBox::calculate_dimensions() {
             Dialog::item_width_ -= Dialog::cell_spacing_;
     }
 
-    if ((Dialog::style_bits_ & 1) == 0
+    if (Dialog::style_bits(1) == 0
         || (tmp = static_cast<int>(Dialog::requested_height_), tmp == 0)) {
         Dialog::laid_out_height_ = static_cast<uint32_t>(Dialog::item_height_)
                          * static_cast<uint32_t>(Dialog::row_count_)
@@ -442,7 +442,7 @@ int ListBox::calculate_dimensions() {
     if (static_cast<int32_t>(Dialog::item_list_.num())
         <= static_cast<int32_t>(height_numerator)
            / static_cast<int32_t>(height_denominator)) {
-        if ((Dialog::style_bits_ & 2) != 0) {
+        if (Dialog::style_bits(2) != 0) {
             uint32_t width_numerator = Dialog::laid_out_width_
                                      - Dialog::margin_ * 2u
                                      + static_cast<uint32_t>(margin);
@@ -467,7 +467,7 @@ int ListBox::calculate_dimensions() {
         } else {
             if ((iFlags_ & 0x40) == 0)
                 Dialog::laid_out_width_ += ScrollDefaultThickness;
-            if ((Dialog::style_bits_ & 2) != 0)
+            if (Dialog::style_bits(2) != 0)
                 Dialog::item_width_ -= ScrollDefaultThickness / Dialog::column_count_;
             field_C_ |= 2;
         }
@@ -736,7 +736,7 @@ void ListBox::on_left_down(int x, int y) {
         }
     }
     set_selected_pos(clicked, 1);
-    if ((Dialog::style_bits_ & 4) != 0 && get_parent() != 0) {
+    if (Dialog::style_bits(4) != 0 && get_parent() != 0) {
         get_parent()->on_button_clicked(-1);
     }
     listbox_on_left_down_pad(); listbox_on_left_down_pad(); listbox_on_left_down_pad(); listbox_on_left_down_pad();

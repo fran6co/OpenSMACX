@@ -9382,3 +9382,5 @@ int Win::is_visible() {
     }
     return 1;
 }
+
+inline GraphicWin *Win::is_graphicwin() { return nullptr; }

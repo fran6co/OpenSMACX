@@ -2882,17 +2882,17 @@ void MainInterface::on_button_clicked(int a1) {
 
 // Original interface table 0x0066C544 slot 6 targets this shared complete body.
 // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_iface_left_up@MainInterface@@UAEXHH@Z 0x0045CA40
-void MainInterface::on_iface_left_up(int, int) {}
+inline void MainInterface::on_iface_left_up(int, int) {}
 
 // Original interface table 0x0066C544 slot 17 targets this shared complete body.
 // RECOVERY_SHARED: v1 0x00404250 0x00404255 ?on_iface_dialog_back_draw@MainInterface@@UAEHPAVGraphicWin@@@Z 0x0045CA40
-int MainInterface::on_iface_dialog_back_draw(GraphicWin *) {
+inline int MainInterface::on_iface_dialog_back_draw(GraphicWin *) {
     return 0;
 }
 
 // Original interface table 0x0066C544 slot 18 targets this shared complete body.
 // RECOVERY_SHARED: v1 0x00404240 0x00404245 ?on_iface_dialog_item_back_draw@MainInterface@@UAEHPAVGraphicWin@@HHPAUtagRECT@@@Z 0x0045CA40
-int MainInterface::on_iface_dialog_item_back_draw(GraphicWin *, int, int,
+inline int MainInterface::on_iface_dialog_item_back_draw(GraphicWin *, int, int,
                                                    RECT *) {
     return 0;
 }

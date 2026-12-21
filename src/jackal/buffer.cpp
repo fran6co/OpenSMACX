@@ -908,7 +908,7 @@ values, so their order is genuinely not observable.
 // the Win-owned folded leaf at 0x00406B30 does not prove this receiver's identity.
 // GraphicWin's typed self-query and its Buffer-secondary-base adjustor at
 // 0x00404420 are independently mapped in graphicwin.cpp.
-GraphicWin *Buffer::is_graphicwin() { return nullptr; }
+inline GraphicWin *Buffer::is_graphicwin() { return nullptr; }
 
 /*
 Purpose: Acquire the buffer's pixel data, locking the DirectDraw surface on the

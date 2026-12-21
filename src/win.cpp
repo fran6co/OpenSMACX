@@ -18,12 +18,6 @@
 #include "stdafx.h"
 #include "win.h"
 
-// Application-region copies of JACKAL.LIB's Win. The image places these two
-// no-op virtuals in the game object around Popup (0x00406A80, 0x00406B30),
-// not in Win's library member (src/jackal/window.cpp, 0x005EB350..). The
-// originals were header-inline COMDATs; they stay out of line in this
-// application unit until the header form is restored.
-
 // Typed owners for folded original no-op virtual targets.  The pinned
 // Win table binds slot 25 to 0x00406A80 and slots 6, 8 and 61 to
 // 0x00406B30. Other class views of those addresses remain
@@ -38,5 +32,6 @@ int Win::on_key_click(int, int) { return 0; }
 // RECOVERY_BINDING: v1 {"evidence": ["pinned image SHA-256 01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf; Win primary table 0x0066FDD0 slot 61 at 0x0066FEC4 relocates to 0x00406B30", "Win slots 6 and 8 at 0x0066FDE8 and 0x0066FDF0 independently target the same identity; the historical source contract was int() in each declaration, while current Scroll* spelling is inferred from Win::init storing slot 6 EAX at +0x440/+0x43C and later treating it as Scroll*; the stripped executable does not prove the original declared C++ return type", "historical class-table finding retained: 129 virtual slots across 70 classes reach this shared code address; recorded slots have different arities, so no one synthetic prototype represents them", "historical Buffer view remains a research lead, not a new owner mapping: the pinned secondary table selects adjustor 0x00404420 to GraphicWin::get_graphic_win, so no independent Buffer-to-406B30 slot is asserted", "retired source symbol retained as historical evidence: ?nullsub_00406b30_redirect@@YIHPAX0@Z", "existing source-shared bindings for BasePop, VideoSoundState, VoiceRx and VoiceTx remain unchanged as separate typed owners; Buffer's unproved view is not added", "the old opaque fastcall redirect was scaffolding, not ABI evidence; unknown virtual views and incomplete table extents remain restoration/ownership obligations"], "reason": "Place the original identity on one genuine Win method only as a navigation anchor for the folded shared body; preserve the independently typed Win, VideoSoundState, Voice, and BasePop source views with shared mappings. This does not claim that Win::get_graphic_win was the unique historical source owner."}
 // symbol    ?is_graphicwin@Win@@UAEPAVGraphicWin@@XZ
 // kind      game
-GraphicWin *Win::is_graphicwin() { return nullptr; }
+// compile_context src/jackal/window.cpp
+// body      src/jackal/window.cpp
 

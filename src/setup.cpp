@@ -52,7 +52,6 @@
 #include "map.h"
 #include "main.h"  // CommandLineText
 #include "mapwin.h" // draw_tile, mapwin_system_shutdown
-#include "multiwin.h"
 #include "log.h"  // log_set_state
 #include "random.h"  // random_reseed
 #include "battlewin.h"  // the standing battle window
@@ -119,9 +118,7 @@
 #include "tutorial_script.h"
 #include "socialwin.h"
 #include "mapwin.h"
-#include "multiwin.h"
 #include "planwin.h"
-#include "alphamovie.h"
 #include "strings.h"
 #include "xpops.h"
 #include "diplopop.h"

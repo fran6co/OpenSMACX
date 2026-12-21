@@ -27,9 +27,6 @@
 // Shared palette cell published by load_interface and consumed by both
 // diplomacy rendering and popup menu defaults: the last element of the
 // iface.pcx colour table owned by icons.cpp (declared in game.h).
-// WORKAROUND(decl): former declaration kept (shadowed by the macro) so every
-// includer keeps its declared-variable count; see game.h.
-extern int DiploKnownTechColor;
 #define DiploKnownTechColor (IfaceColorTable[9])  // 0x0068A5C4
 
  /*
@@ -74,9 +71,11 @@ class DiploWin : public GraphicWin, public SubInterface {
   void on_redraw() override;
   void on_button_clicked(int button_id) override;
   void on_status(int mode) override;
-  void on_iface_scrolled(int, int) override;
+  // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_iface_scrolled@DiploWin@@UAEXHH@Z 0x00444FC0
+  void on_iface_scrolled(int, int) override {}
   void on_iface_scrolling(int, int) override;
-  int on_iface_button_pressed(int) override;
+  // RECOVERY_SHARED: v1 0x00404250 0x00404255 ?on_iface_button_pressed@DiploWin@@UAEHH@Z 0x00444FC0
+  int on_iface_button_pressed(int) override { return 0; }
   void on_iface_group_clicked(int, int, int) override;
   int on_iface_dialog_back_draw(GraphicWin *) override;
   int on_iface_dialog_item_back_draw(GraphicWin *, int, int, RECT *) override;
@@ -96,7 +95,6 @@ class DiploWin : public GraphicWin, public SubInterface {
   void on_iface_right_double_click(int a1, int a2);
   void on_iface_button_clicked(int a1);
   void on_iface_button_toggled(int a1, int a2);
-  int on_iface_dialog_back_draw(int a1);
 
  public:
   // Public: NetDaemon::process_message stores and tests both offer lanes

@@ -653,12 +653,12 @@ class Win : public AutoSound {
   virtual int resize(int width, int height, int repaint);  // slot 3  0x005ED880
   // Slot 4: plain Win has no capture cleanup; MapWin overrides this.
   // Win's constructor at 0x005EB402 installs table 0x0066FDD0, whose
-  // slot 4 selects the shared empty body catalogued as AlphaMovie::UNK7.
-  // RECOVERY_SHARED: v1 0x00404280 0x00404281 ?on_lose_mouse_capture@Win@@UAEXXZ 0x005EB3D0
+  // AlphaMovie's slot 4 selects this shared empty body at 0x00404280.
+  // 0x00404280 is mapped through AlphaMovie in amovie.cpp.
   virtual void on_lose_mouse_capture() {}
   // SocialWin/CouncWin tables override slot5; FlatButton supplies its
   // GraphicWin view, borrowed text and button ID, not integer encodings.
-// RECOVERY_SHARED: v1 0x00404220 0x00404225 ?on_button_text_draw@Win@@UAEHPAVGraphicWin@@PADH@Z 0x005D4CF0
+  // 0x00404220 is mapped through AlphaMovie in amovie.cpp.
   virtual int on_button_text_draw(GraphicWin *, char *, int) { return 0; }
   // Win::init asks slot 6 for an external Scroll before allocating its
   // own fallback. The default original body returns null.
@@ -668,10 +668,9 @@ class Win : public AutoSound {
   // original body returns that pointer unchanged (0x00404230, ret 4).
   // That shared body keeps its EBP frame, so it binds through a /Oy- table
   // owner rather than the frameless Win TU: the image's copy at 0x00404230
-  // lies in AlphaMovie's object (folded with AlphaMovie's own 0x00404230
-  // body), so AlphaMovie's constructor TU is the evidence owner. The game's
+  // is the inherited callback in AlphaMovie's slots 7 and 9. The game's
   // link order must keep that object ahead of every frameless emitter.
-  // RECOVERY_SHARED: v1 0x00404230 0x0040423A ?on_scroll_delete@Win@@UAEPAVScroll@@PAV2@@Z 0x00404010
+  // 0x00404230 is mapped through AlphaMovie in amovie.cpp.
   virtual Scroll *on_scroll_delete(Scroll *scroll) {
     return scroll;
   }  // slot 7
@@ -681,9 +680,9 @@ class Win : public AutoSound {
   // RECOVERY_SHARED: v1 0x00404230 0x0040423A ?on_listbox_scroll_delete@Win@@UAEPAVScroll@@PAV2@@Z 0x00404010
   virtual Scroll *on_listbox_scroll_delete(Scroll *value = 0) { return value; }  // slot 9
   // Parent background hooks: pinned derived tables override slots 10/11.
-// RECOVERY_SHARED: v1 0x00404250 0x00404255 ?on_dialog_back_draw@Win@@UAEHPAVGraphicWin@@@Z 0x005D4CF0
+  // 0x00404250 is mapped through AlphaMovie in amovie.cpp.
   virtual int on_dialog_back_draw(GraphicWin *) { return 0; }  // slot 10
-// RECOVERY_SHARED: v1 0x00404240 0x00404245 ?on_dialog_item_back_draw@Win@@UAEHPAVGraphicWin@@HHPAUtagRECT@@@Z 0x005D4CF0
+  // 0x00404240 is mapped through AlphaMovie in amovie.cpp.
   virtual int on_dialog_item_back_draw(GraphicWin *, int, int, RECT *) { return 0; }  // slot 11
   // Slot 12 paints the contents; redraw() at slot 62 drives this callback.
   // Constructor 5EB3D0 installs table66FDD0, selecting the shared empty body.
@@ -715,7 +714,7 @@ class Win : public AutoSound {
   // Keep this two-argument callback distinct from the slot20 press callback.
 // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_left_click@Win@@UAEXHH@Z 0x005D4CF0
   virtual void on_left_click(int = 0, int = 0) {}  // 0x00404260
-// RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_left_down@Win@@UAEXHH@Z 0x005D4CF0
+  // 0x00404260 is mapped through AlphaMovie in amovie.cpp.
   virtual void on_left_down(int = 0, int = 0) {}  // slot 20
 // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_left_up@Win@@UAEXHH@Z 0x005D4CF0
   virtual void on_left_up(int = 0, int = 0) {}  // slot 21
@@ -771,7 +770,7 @@ class Win : public AutoSound {
   virtual int on_button_pressed(int = 0) { return 0; }  // 0x00404250
 // RECOVERY_SHARED: v1 0x00404270 0x00404273 ?on_button_up@Win@@UAEXH@Z 0x005D4CF0
   virtual void on_button_up(int = 0) {}  // 0x00404270
-// RECOVERY_SHARED: v1 0x00404270 0x00404273 ?on_button_down@Win@@UAEXH@Z 0x005D4CF0
+  // 0x00404270 is mapped through AlphaMovie in amovie.cpp.
   virtual void on_button_down(int = 0) {}  // 0x00404270
   // SLOTS 44 AND 45 HAVE NAMES. BaseWin's front table holds 0x0041D500 and
   // 0x0041B4E0 at 0x66A4BC/0x66A4C0 and MainInterface's holds 0x0045C800 and

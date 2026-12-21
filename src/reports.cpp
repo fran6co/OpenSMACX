@@ -432,23 +432,23 @@ int __cdecl pop_wait();  // WORKAROUND(decl): unit-counter residue for sat_attac
 
 // Original interface table 0x0066D700 slot 1 targets this shared complete body.
 // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_iface_scrolled@ReportIF@@UAEXHH@Z 0x004A41D0
-void ReportIF::on_iface_scrolled(int, int) {}
+inline void ReportIF::on_iface_scrolled(int, int) {}
 // Original interface table 0x0066D700 slot 2 targets this shared complete body.
 // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_iface_scrolling@ReportIF@@UAEXHH@Z 0x004A41D0
-void ReportIF::on_iface_scrolling(int, int) {}
+inline void ReportIF::on_iface_scrolling(int, int) {}
 // Original interface table 0x0066D700 slot 6 targets this shared complete body.
 // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_iface_left_up@ReportIF@@UAEXHH@Z 0x004A41D0
-void ReportIF::on_iface_left_up(int, int) {}
+inline void ReportIF::on_iface_left_up(int, int) {}
 
 // Original interface table 0x0066D700 slot 14 targets this shared complete body.
 // RECOVERY_SHARED: v1 0x00404250 0x00404255 ?on_iface_button_pressed@ReportIF@@UAEHH@Z 0x004A41D0
-int ReportIF::on_iface_button_pressed(int) {
+inline int ReportIF::on_iface_button_pressed(int) {
     return 0;
 }
 
 // Original interface table 0x0066D700 slot 17 targets this shared complete body.
 // RECOVERY_SHARED: v1 0x00404250 0x00404255 ?on_iface_dialog_back_draw@ReportIF@@UAEHPAVGraphicWin@@@Z 0x004A41D0
-int ReportIF::on_iface_dialog_back_draw(::GraphicWin *) {
+inline int ReportIF::on_iface_dialog_back_draw(::GraphicWin *) {
     return 0;
 }
 

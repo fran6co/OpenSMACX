@@ -173,7 +173,18 @@ static inline Sound *sound_device(Sound *device) {
 // Root slot 0 has the same original body as root slot 1. Sound overrides
 // only this slot to notify its wrapped device; the root only remembers it.
 // RECOVERY_SHARED: v1 0x004482F0 0x0044830C ?set_fade@Patch@@UAEHK@Z 0x004C6080
-int Patch::set_fade(unsigned long interval) {
+inline int Patch::set_fade(unsigned long interval) {
+    if (interval == 0) {
+        return 10;
+    }
+    fade_38_ = interval;
+    return 0;
+}
+
+// Original family tables share slot 1 at 0x004482F0. Unlike Sound::set_fade,
+// this changes the remembered interval without notifying the wrapped device.
+// Mac name Patch::set_fade_in (root slot 1); zero refuses without changing state.
+inline int Patch::set_fade_in(unsigned long interval) {
     if (interval == 0) {
         return 10;
     }
@@ -182,22 +193,22 @@ int Patch::set_fade(unsigned long interval) {
 }
 
 // RECOVERY_SHARED: v1 0x406b30 0x406b33 ?unload@VideoSoundState@@UAEHXZ 0x4c8620
-int VideoSoundState::unload() {
+inline int VideoSoundState::unload() {
   return 0;
 }
 
 // RECOVERY_SHARED: v1 0x406b30 0x406b33 ?get_game_hwnd@VideoSoundState@@UAEHXZ 0x4c8620
-int VideoSoundState::get_game_hwnd() {
+inline int VideoSoundState::get_game_hwnd() {
   return 0;
 }
 
 // RECOVERY_SHARED: v1 0x4c93e0 0x4c93e8 ?set_attrib@VideoSoundState@@UAEHK@Z 0x4c8620
-int VideoSoundState::set_attrib(unsigned long) {
+inline int VideoSoundState::set_attrib(unsigned long) {
   return 0x0B;
 }
 
 // RECOVERY_SHARED: v1 0x406b30 0x406b33 ?get_attrib@VideoSoundState@@UAEHXZ 0x4c8620
-int VideoSoundState::get_attrib() {
+inline int VideoSoundState::get_attrib() {
   return 0;
 }
 
@@ -218,10 +229,10 @@ static inline uint32_t wave_streaming_mode(unsigned long flags) {
 
 
 // RECOVERY_SHARED: v1 0x00406B30 0x00406B33 ?get_game_hwnd@Midi@@UAEHXZ 0x004C75B0
-int Midi::get_game_hwnd() { return 0; }
+inline int Midi::get_game_hwnd() { return 0; }
 
 // RECOVERY_SHARED: v1 0x00406B30 0x00406B33 ?get_attrib@Midi@@UAEHXZ 0x004C75B0
-int Midi::get_attrib() { return 0; }
+inline int Midi::get_attrib() { return 0; }
 
 class TimeRangeReceiverView {
 public:
@@ -4750,7 +4761,7 @@ int VideoSoundState::get_time() {
   return 0;
 }
 
-// RECOVERY_LITERAL: v1 0x00687B24 0x00687B2D $SG63218 0x004C8960
+// RECOVERY_LITERAL: v1 0x00687B24 0x00687B2D $SG63223 0x004C8960
 // ORIGINAL: 0x004C8960 ??0VoiceRx@@QAE@XZ 0x004C8960-0x004C8A43;0x00659F8A-0x00659FA4 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original 4C8960/4C8CC0 constructors, 4C8A50/4C8DB0 destructors and 66E82C/66E8C4 tables; native VC6 emits Sound base at0, Rx extent54, Tx extent58 and own flag54.", "631A60 consumes record18/20 and returns the same record; soundx.dll kind7 slots34/35 allocate MMIOINFO48 and enforce pointer identity. Shared cleanup/EH spans remain historical obligations."], "reason": "Voice Rx and Tx genuinely derive from Sound; natural lifecycle stages and typed DLL device contracts replace raw wrappers. Tx returns and consumes the exact borrowed SDK MMIOINFO pointer, not an integer handle."}
 // symbol    ??0VoiceRx@@QAE@XZ
@@ -4935,7 +4946,7 @@ int VoiceRx::get_buffer_size() {
     return 0;
 }
 
-// RECOVERY_LITERAL: v1 0x00687B30 0x00687B39 $SG63286 0x004C8CC0
+// RECOVERY_LITERAL: v1 0x00687B30 0x00687B39 $SG63291 0x004C8CC0
 /*
 Purpose: Build a VoiceTx: full volume, centred pan, cleared regions, a
          1000ms default fade, the "Voice Tx" name on the CRT heap, and
@@ -5293,7 +5304,7 @@ int VoiceRx::get_nbuffers() {
 // kind      game
 // flags     hidden;sp_ready;purged_ok
 // calls     (none)
-int Midi::set_attrib(unsigned long) { return 0x0B; }
+inline int Midi::set_attrib(unsigned long) { return 0x0B; }
 
 // ORIGINAL: 0x004C93B0 ??_GVoiceRx@@UAEPAXI@Z 0x004C93B0-0x004C93D1 FILE BYTE_EXACT
 // symbol    ??_GVoiceRx@@UAEPAXI@Z

@@ -2716,29 +2716,29 @@ void SocialWin::init(int faction_id) {
 
 // Original interface table 0x0066DA50 slot 1 targets this shared complete body.
 // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_iface_scrolled@SocialWin@@UAEXHH@Z 0x004B2120
-void SocialWin::on_iface_scrolled(int, int) {}
+inline void SocialWin::on_iface_scrolled(int, int) {}
 // Original interface table 0x0066DA50 slot 2 targets this shared complete body.
 // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_iface_scrolling@SocialWin@@UAEXHH@Z 0x004B2120
-void SocialWin::on_iface_scrolling(int, int) {}
+inline void SocialWin::on_iface_scrolling(int, int) {}
 // Original interface table 0x0066DA50 slot 6 targets this shared complete body.
 // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_iface_left_up@SocialWin@@UAEXHH@Z 0x004B2120
-void SocialWin::on_iface_left_up(int, int) {}
+inline void SocialWin::on_iface_left_up(int, int) {}
 
 // Original interface table 0x0066DA50 slot 14 targets this shared complete body.
 // RECOVERY_SHARED: v1 0x00404250 0x00404255 ?on_iface_button_pressed@SocialWin@@UAEHH@Z 0x004B2120
-int SocialWin::on_iface_button_pressed(int) {
+inline int SocialWin::on_iface_button_pressed(int) {
     return 0;
 }
 
 // Original interface table 0x0066DA50 slot 17 targets this shared complete body.
 // RECOVERY_SHARED: v1 0x00404250 0x00404255 ?on_iface_dialog_back_draw@SocialWin@@UAEHPAVGraphicWin@@@Z 0x004B2120
-int SocialWin::on_iface_dialog_back_draw(GraphicWin *) {
+inline int SocialWin::on_iface_dialog_back_draw(GraphicWin *) {
     return 0;
 }
 
 // Original interface table 0x0066DA50 slot 18 targets this shared complete body.
 // RECOVERY_SHARED: v1 0x00404240 0x00404245 ?on_iface_dialog_item_back_draw@SocialWin@@UAEHPAVGraphicWin@@HHPAUtagRECT@@@Z 0x004B2120
-int SocialWin::on_iface_dialog_item_back_draw(GraphicWin *, int, int, RECT *) {
+inline int SocialWin::on_iface_dialog_item_back_draw(GraphicWin *, int, int, RECT *) {
     return 0;
 }
 

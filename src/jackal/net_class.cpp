@@ -4284,17 +4284,17 @@ static void __cdecl net_receive_thread(void *argument);
 // Each emitted definition requires its own strict proof. This does not prove
 // how the old linker shared code, or resolve slot 0's provisional semantics.
 // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_send_failed@Net@@UAEXHH@Z 0x0062D6A0
-void Net::on_send_failed(int, int) { }
+inline void Net::on_send_failed(int, int) { }
 // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_player_added@Net@@UAEXPADK@Z 0x0062D6A0
-void Net::on_player_added(char *, unsigned long) { }
+inline void Net::on_player_added(char *, unsigned long) { }
 // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_player_deleted@Net@@UAEXPADK@Z 0x0062D6A0
-void Net::on_player_deleted(char *, unsigned long) { }
+inline void Net::on_player_deleted(char *, unsigned long) { }
 // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_name_changed@Net@@UAEXPADK@Z 0x0062D6A0
-void Net::on_name_changed(char *, unsigned long) { }
+inline void Net::on_name_changed(char *, unsigned long) { }
 // RECOVERY_SHARED: v1 0x00404280 0x00404281 ?on_session_lost@Net@@UAEXXZ 0x0062D6A0
-void Net::on_session_lost() { }
+inline void Net::on_session_lost() { }
 // RECOVERY_SHARED: v1 0x00404280 0x00404281 ?on_host_inherited@Net@@UAEXXZ 0x0062D6A0
-void Net::on_host_inherited() { }
+inline void Net::on_host_inherited() { }
 
 // 0x009BE4E8, two slots above ActiveNet: the hand-off dword on_player_added
 // parks its list argument in for the length of the EnumSessions scan. The

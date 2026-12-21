@@ -57,15 +57,7 @@ class AlphaMovie : public GraphicWin {
   // 0x00404310 closes the MCI stream and GraphicWin base in the body;
   // the compiler then destroys the embedded MCIVideo and base naturally.
   ~AlphaMovie();
-  void UNK7();
   void UNK1();
-  int UNK2(int a1, int a2, int a3);
-  int UNK4(int a1, int a2, int a3, int a4);
-  int UNK3(int a1);
-  int UNK5(int a1);
-  void UNK6(int a1, int a2);
-  void UNK6(int menu_id);
-  int UNK8(int a1, int a2);
 
  private:
   // ??0AlphaMovie@@QAE@XZ calls ??0GraphicWin@@QAE@XZ on an unadjusted `this`

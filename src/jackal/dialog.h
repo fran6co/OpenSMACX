@@ -74,8 +74,9 @@ class Dialog {
   // down with `call ??1Dialog` - so the definition must not be inline-visible
   // in those TUs. Defined in dialog.cpp.
   virtual ~Dialog();
-  virtual int attach(GraphicWin *a1, int a2, int a3, int a4) { return 0; }
-  virtual void on_redraw() { ; }
+  // Both slots of the Dialog base table point to the CRT purecall handler.
+  virtual int attach(GraphicWin *a1, int a2, int a3, int a4) = 0;
+  virtual void on_redraw() = 0;
   void attach_at_stored_position(GraphicWin *window, int flags);
   int UNK2(int window, int message, int wparam, int lparam);
   // 0x00608F50: reusable, non-virtual reset. The control families call this
@@ -211,6 +212,7 @@ class Dialog {
   // there - no Dialog member function could emit that walk. Access is
   // compile-time only; the static_assert below still pins the layout.
   uint32_t style_bits_;  // 0x20, provisional: set_style_bits/clear_style_bits; DipEdit::init clears bit 4
+  uint32_t style_bits(uint32_t mask) const { return style_bits_ & mask; }
   void set_style_bits(uint32_t mask) { style_bits_ |= mask; }
   void clear_style_bits(uint32_t mask) { style_bits_ &= ~mask; }
   int window_x_;

@@ -2878,18 +2878,10 @@ Status: Complete
 // RECOVERY_BINDING: v1 {"evidence": ["Original FX construction at0x004482A0 passes0x004482D0 as its per-element constructor for97elements of0x6Cbytes.", "Existing seedsrc/recovered/units/004482d0.cpp identifies span0x004482D0-0x004482E2; original instructions call Wave::Wave at0x004C66E0 then store the Effect virtual table at0x0066B7A4."], "reason": "Implicit Effect constructor emitted for the real FX Effect array; Wave base construction and derived virtual-table installation are compiler-owned."}
 
 
-// Original family tables share slot 1 at 0x004482F0. Unlike set_fade,
-// this changes the remembered interval without notifying the wrapped device.
-// Mac name Patch::set_fade_in (root slot 1); zero refuses without changing state.
 // ORIGINAL: 0x004482F0 sub_4482f0 0x004482F0-0x0044830C BYTE_EXACT
 // symbol    ?set_fade_in@Patch@@UAEHK@Z
-int Patch::set_fade_in(unsigned long interval) {
-    if (interval == 0) {
-        return 10;
-    }
-    fade_38_ = interval;
-    return 0;
-}
+// compile_context src/sound.cpp
+// body      src/sound.cpp
 
 
 // Purpose: Return the next Sound in the common chain (family slot 25).
