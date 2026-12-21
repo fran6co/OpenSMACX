@@ -297,12 +297,23 @@ char DatalinkDefenseIdSeparator[] = "|";
 char DatalinkAbilityIdSeparator[] = "|";
 // RECOVERY_OBJECT: v2 0x006832E4 0x006832E6 ?DatalinkFacilityIdSeparator@@3PADA 0x0042AE80
 char DatalinkFacilityIdSeparator[] = "|";
+// RECOVERY_OBJECT: v2 0x006832E8 0x006832ED ?DatalinkConceptArticle@@3PADA 0x0042AFE0
+char DatalinkConceptArticle[] = "The ";
 // RECOVERY_OBJECT: v2 0x006832F0 0x006832F2 ?DatalinkProjectIdSeparator@@3PADA 0x0042AFE0
 char DatalinkProjectIdSeparator[] = "|";
 // RECOVERY_OBJECT: v2 0x006832F4 0x006832F6 ?DatalinkTechIdSeparator@@3PADA 0x0042B190
 char DatalinkTechIdSeparator[] = "|";
+// RECOVERY_OBJECT: v2 0x006832F8 0x006832FF ?DatalinkConceptFile@@3PADA 0x0042B300
+char DatalinkConceptFile[] = "TITLES";
+// RECOVERY_OBJECT: v2 0x00683300 0x0068330A ?DatalinkConceptSection@@3PADA 0x0042B300
+char DatalinkConceptSection[] = "CONCEPTSX";
 // RECOVERY_OBJECT: v2 0x0068330C 0x0068330E ?DatalinkConceptIdSeparator@@3PADA 0x0042B300
 char DatalinkConceptIdSeparator[] = "|";
+// RECOVERY_OBJECT: v2 0x00683310 0x0068331A ?DatalinkAdvConceptFile@@3PADA 0x0042B490
+char DatalinkAdvConceptFile[] = "ADVTITLES";
+// Native 0x0042B490 pushes its own "CONCEPTSX" copy, not 0x00683300's.
+// RECOVERY_OBJECT: v2 0x0068331C 0x00683326 ?DatalinkAdvConceptSection@@3PADA 0x0042B490
+char DatalinkAdvConceptSection[] = "CONCEPTSX";
 // RECOVERY_OBJECT: v2 0x00683328 0x0068332A ?DatalinkAdvConceptIdSeparator@@3PADA 0x0042B490
 char DatalinkAdvConceptIdSeparator[] = "|";
 // RECOVERY_OBJECT: v2 0x0068332C 0x0068332E ?DatalinkSocialIdSeparator@@3PADA 0x0042B630
@@ -315,17 +326,6 @@ char DatalinkFactionIdSeparator[] = "|";
 char DatalinkTerraformIdSeparator[] = "|";
 // RECOVERY_OBJECT: v2 0x0068333C 0x0068333E ?DatalinkTerraformSecondSeparator@@3PADA 0x0042BAB0
 char DatalinkTerraformSecondSeparator[] = "|";
-// RECOVERY_OBJECT: v2 0x006832E8 0x006832ED ?DatalinkConceptArticle@@3PADA 0x0042AFE0
-char DatalinkConceptArticle[] = "The ";
-// RECOVERY_OBJECT: v2 0x006832F8 0x006832FF ?DatalinkConceptFile@@3PADA 0x0042B300
-char DatalinkConceptFile[] = "TITLES";
-// RECOVERY_OBJECT: v2 0x00683300 0x0068330A ?DatalinkConceptSection@@3PADA 0x0042B300
-char DatalinkConceptSection[] = "CONCEPTSX";
-// RECOVERY_OBJECT: v2 0x00683310 0x0068331A ?DatalinkAdvConceptFile@@3PADA 0x0042B490
-char DatalinkAdvConceptFile[] = "ADVTITLES";
-// Native 0x0042B490 pushes its own "CONCEPTSX" copy, not 0x00683300's.
-// RECOVERY_OBJECT: v2 0x0068331C 0x00683326 ?DatalinkAdvConceptSection@@3PADA 0x0042B490
-char DatalinkAdvConceptSection[] = "CONCEPTSX";
 
 /*
  * The rules tables the remaining fillers walk. Each is named from what its
