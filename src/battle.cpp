@@ -32,7 +32,6 @@
 #include "alpha.h"
 #include "base.h"
 #include "faction.h"
-#include "faction_inline.h"  // has_treaty
 #include "game.h"
 #include "interface_palette.h"
 #include "general.h" // range
@@ -2281,10 +2280,10 @@ void __cdecl battle_kill_chaff(int veh_id, int *attacker_out,
     }
 }
 
-// RECOVERY_LITERAL: v1 0x0068A098 0x0068A0A6 $SG62351 0x005062B0
-// RECOVERY_LITERAL: v1 0x0068A0A8 0x0068A0AF $SG62352 0x005062B0
-// RECOVERY_LITERAL: v1 0x0068A0B0 0x0068A0BE $SG62353 0x005062B0
-// RECOVERY_LITERAL: v1 0x0068A0C0 0x0068A0C8 $SG62354 0x005062B0
+// RECOVERY_LITERAL: v1 0x0068A098 0x0068A0A6 $SG62308 0x005062B0
+// RECOVERY_LITERAL: v1 0x0068A0A8 0x0068A0AF $SG62309 0x005062B0
+// RECOVERY_LITERAL: v1 0x0068A0B0 0x0068A0BE $SG62310 0x005062B0
+// RECOVERY_LITERAL: v1 0x0068A0C0 0x0068A0C8 $SG62311 0x005062B0
 /*
 Purpose: Bump a vehicle up a morale step, and say so.
 // ORIGINAL: 0x005062B0 ?promote@@YAXH@Z 0x005062B0-0x0050648B BYTE_EXACT

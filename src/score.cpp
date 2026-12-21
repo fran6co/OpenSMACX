@@ -55,7 +55,6 @@
 #include "random.h"
 #include "replaywin.h"
 #include "datalink.h"
-#include "faction_inline.h"  // has_treaty/has_agenda and the shared diplomacy helpers
 #include "buffer.h"
 #include "font.h"
 #include "font_queue.h"

@@ -126,7 +126,6 @@
 #include "random.h"
 #include "replaywin.h"
 #include "datalink.h"
-#include "faction_inline.h"  // has_treaty/has_agenda and the shared diplomacy helpers
 #include "socialwin.h"
 #include "game_data_state_window.h"
 

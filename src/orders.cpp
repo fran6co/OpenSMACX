@@ -60,7 +60,6 @@
 #include "caviar.h"
 #include "font.h"
 #include "font_queue.h"
-#include "faction_inline.h"
 #include "crt_random_inline.h"
 #include "infowin.h"
 #include "worldwin.h"
