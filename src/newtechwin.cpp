@@ -67,6 +67,18 @@ static int CurrentTechnologyBoxIndex = -1;
 // Initial storage binding does not establish complete CRT registration order.
 // RECOVERY_OBJECT: v2 0x00811E40 0x00822604 ?NewTechWindow@@3VNewTechWin@@A 0x004849D0
 NewTechWin NewTechWindow;
+
+// Original initializer 0x483880 constructs six Sprites at stride 0x2C;
+// initial storage is zero. Registered teardown 0x4838B0 tests/sets mask0x01 of
+// the separate byte0x822604 before reverse array destruction. Keep that byte
+// outside both the NewTechWindow singleton and the array's bounded storage.
+// ORIGINAL: 0x004838B0 ??__Fg_NEWTECHWIN_SPRITES@@YAXXZ 0x004838B0-0x004838D8 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned0x00483880..0x004838A4 constructs six stride0x2C Sprites at0x00822610..0x00822718 using forward construction with prefix unwind, then registers0x004838B0..0x004838D8. Cleanup publishes mask1 of byte0x00822604 before reverse vector destruction; constructors do not reset it.", "NewTechWin::technology_sprites_[6] is ordinary class-static storage, defined after the existing NewTechWin singleton. Physical compiler output supplies the vector constructor/destructor iterators, matching guard, and registration edge. Runtime consumers access the same six elements directly; no value initialization or authored lifetime wrapper is introduced.", "Current compiler names are carried by the function symbol and object-target facts, not treated as historical debug names. Static members add no instance fields. Fresh strict measurement remains required; this binding transports no claim."], "reason": "Bind the pinned lifetime to typed class-static storage and compiler-generated initialization/destruction. Preserve original identity, spans, historical claims and guard/order obligations. Original nominal declarations and complete historical TU boundaries, linked data placement and game behavior remain unproved."}
+// symbol    _$E18
+// RECOVERY_OBJECT: v4 0x00822604 ?NewTechSpritesCleanupGuard@@3EA target _$S19
+// RECOVERY_OBJECT: v4 0x00822610 0x00822718 ?g_NEWTECHWIN_SPRITES@@3PAVSprite@@A 0x00453A70 target ?technology_sprites_@NewTechWin@@2PAVSprite@@A
+Sprite NewTechWin::technology_sprites_[6];
+
 void __cdecl help_tech_info(void (__cdecl *append)(char *), int technology,
                             int faction, int box_index);
 
@@ -284,18 +296,6 @@ Status: Complete
 int NewTechWin::on_key_click(int, int) {
     return 1;
 }
-
-// Original initializer 0x483880 constructs six Sprites at stride 0x2C;
-// initial storage is zero. Registered teardown 0x4838B0 tests/sets mask0x01 of
-// the separate byte0x822604 before reverse array destruction. Keep that byte
-// outside both the NewTechWindow singleton and the array's bounded storage.
-// ORIGINAL: 0x004838B0 ??__Fg_NEWTECHWIN_SPRITES@@YAXXZ 0x004838B0-0x004838D8 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned0x00483880..0x004838A4 constructs six stride0x2C Sprites at0x00822610..0x00822718 using forward construction with prefix unwind, then registers0x004838B0..0x004838D8. Cleanup publishes mask1 of byte0x00822604 before reverse vector destruction; constructors do not reset it.", "NewTechWin::technology_sprites_[6] is ordinary class-static storage, defined after the existing NewTechWin singleton. Physical compiler output supplies the vector constructor/destructor iterators, matching guard, and registration edge. Runtime consumers access the same six elements directly; no value initialization or authored lifetime wrapper is introduced.", "Current compiler names are carried by the function symbol and object-target facts, not treated as historical debug names. Static members add no instance fields. Fresh strict measurement remains required; this binding transports no claim."], "reason": "Bind the pinned lifetime to typed class-static storage and compiler-generated initialization/destruction. Preserve original identity, spans, historical claims and guard/order obligations. Original nominal declarations and complete historical TU boundaries, linked data placement and game behavior remain unproved."}
-// symbol    _$E18
-// RECOVERY_OBJECT: v4 0x00822604 ?NewTechSpritesCleanupGuard@@3EA target _$S19
-// RECOVERY_OBJECT: v4 0x00822610 0x00822718 ?g_NEWTECHWIN_SPRITES@@3PAVSprite@@A 0x00453A70 target ?technology_sprites_@NewTechWin@@2PAVSprite@@A
-Sprite NewTechWin::technology_sprites_[6];
-
 
 // ORIGINAL: 0x00483EB0 ?on_group_clicked@NewTechWin@@QAEXHH@Z 0x00483EB0-0x00483F8C BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason":"Recover the complete body in its genuine C++ owner, with real embedded members, shared virtual bases, lifecycle and parent operations. Compiler-generated overrides/adjustors replace executable-address or vbtable stand-ins; no current matching claim is granted.","evidence":["git:391d42a9:src/unrecovered/00483eb0.cpp","image:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf","recovery/tasks/ui-eight-owner-coverage.json","Original entry 0x00483eb0; physical VC6 COFF emitted symbol ?on_group_clicked@NewTechWin@@QAEXHH@Z."]}

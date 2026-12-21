@@ -44,6 +44,20 @@ void __cdecl help_any();
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682604 selects original initializer0x4c38b0..0x4c38c6, registering fini0x4c38d0..0x4c38da; complete independent decode establishes exclusive boundaries.", "Source-owned object?WorldClimateWorldWin@@3VWorldWin@@A identifies original storage0x8e9f60. Startup arguments/calls: call 0x4c4bf0; push 0x4c38d0. Cleanup receiver/calls: mov ecx, 0x8e9f60; jmp 0x4c4a70. Constructor/destructor targets retain their existing class-owned source mappings.", "Historical pre-move evidence: the prior map owner emitted local initializer _$E21 and cleanup _$E19 for this same real object. These former emission names are not current symbol hints or proof of historical TU identity.", "Current local helper symbols interpret present emission, not original debug names or historical TU boundaries. Object starts do not prove allocation extents. This binding establishes neither cross-TU global order, masked-reference correctness, strict linked preservation, dependency-provider equivalence nor runtime/game acceptance; excluded guarded sprite cleanup remains separate.", "The worldwin.cpp physical object selects _$E8 through .CRT$XCU, referencing WorldClimateWorldWin, its real constructor and the _$E6 atexit cleanup. Cleanup references the same object and its real destructor. The adjacent symbol facts bind these current generated entries to their original identities; no authored callback is retained."], "reason": "Bind original exit identity to the genuine compiler-generated lifetime of ?WorldClimateWorldWin@@3VWorldWin@@A in its actual source owner; no manual lifecycle callback is authored."}
 // symbol    _$E14
 
+// MapWin::UNK5's absolute 0x008EA0B0/0x008EA0B8 reads are this object's
+// inherited Win::client_rect_.top/.bottom (+0x150/+0x158), not separate words.
+// Extent: init 0x004C49A0 writes through +0x239D0 and absolute 0x0090D930
+// (viewport_outline_enabled_) is that last dword; sizeof(WorldWin) is 0x239D4,
+// and 0x90D934-0x90D938 before MapInputEnabled is unreferenced.
+// RECOVERY_OBJECT: v2 0x008E9F60 0x0090D934 ?WorldClimateWorldWin@@3VWorldWin@@A 0x004C4BF0
+// The former UnkBitfield1 (0x0090D91C) is this object's redraw_flags_ (+0x239BC):
+// WorldWin's own methods read/write [this+0x239BC], and on_redraw consumes the
+// 1/2/4/8 bits other units set at the absolute address.
+// RECOVERY_OBJECT: v3 0x0090D91C 0x0090D920 ?UnkBitfield1@@3IA 0x0048FEEC member ?WorldClimateWorldWin@@3VWorldWin@@A redraw_flags_
+// RECOVERY_OBJECT: v3 0x008EA0B0 ?MapPanelGeometryWord008EA0B0@@3HA member ?WorldClimateWorldWin@@3VWorldWin@@A client_rect_.top
+// RECOVERY_OBJECT: v3 0x008EA0B8 ?MapPanelGeometryWord008EA0B8@@3HA member ?WorldClimateWorldWin@@3VWorldWin@@A client_rect_.bottom
+WorldWin WorldClimateWorldWin;
+
 // ORIGINAL: 0x004C38E0 sub_4c38e0 0x004C38E0-0x004C3910 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:world-map-view-callbacks", "Pinned original004c38e0; ButtonGroup7CD12C = MainInterface7AE820 +1E878 +94; MapWinTable[1]=7D3C40; global WorldWin8E9F60", "historical seed:src/recovered/004c38e0.cpp"], "reason": "Recover the complete global map-view operation through actual source-owned button group and windows. This callback does not change WorldWin selection state; preserve the historical byte obligation independently of current matching."}
 // symbol    ?show_detail_map_view@@YAXXZ
@@ -97,20 +111,6 @@ void WorldWin::hide_all() {
     MapWinTable[1]->hide();
     WorldClimateWorldWin.Win::hide();
 }
-
-// MapWin::UNK5's absolute 0x008EA0B0/0x008EA0B8 reads are this object's
-// inherited Win::client_rect_.top/.bottom (+0x150/+0x158), not separate words.
-// Extent: init 0x004C49A0 writes through +0x239D0 and absolute 0x0090D930
-// (viewport_outline_enabled_) is that last dword; sizeof(WorldWin) is 0x239D4,
-// and 0x90D934-0x90D938 before MapInputEnabled is unreferenced.
-// RECOVERY_OBJECT: v2 0x008E9F60 0x0090D934 ?WorldClimateWorldWin@@3VWorldWin@@A 0x004C4BF0
-// The former UnkBitfield1 (0x0090D91C) is this object's redraw_flags_ (+0x239BC):
-// WorldWin's own methods read/write [this+0x239BC], and on_redraw consumes the
-// 1/2/4/8 bits other units set at the absolute address.
-// RECOVERY_OBJECT: v3 0x0090D91C 0x0090D920 ?UnkBitfield1@@3IA 0x0048FEEC member ?WorldClimateWorldWin@@3VWorldWin@@A redraw_flags_
-// RECOVERY_OBJECT: v3 0x008EA0B0 ?MapPanelGeometryWord008EA0B0@@3HA member ?WorldClimateWorldWin@@3VWorldWin@@A client_rect_.top
-// RECOVERY_OBJECT: v3 0x008EA0B8 ?MapPanelGeometryWord008EA0B8@@3HA member ?WorldClimateWorldWin@@3VWorldWin@@A client_rect_.bottom
-WorldWin WorldClimateWorldWin;
 
 void __cdecl set_dirty();
 void __cdecl clear_dirty();
