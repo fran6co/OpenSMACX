@@ -56,8 +56,6 @@ TutWin TutorialWindow;
 #include "text.h"
 #include "alpha.h"      // Labels and the typed tutorial-label table
 
-
-
 // Insert in src/statwin.cpp after the project headers; palette.cpp owns storage.
 extern int TextColourTable[195];
 
@@ -264,11 +262,10 @@ void __cdecl textcolor_init() {
 static int tut_callout(TutWin &tutorial, Win &coordinates, RECT &rect,
                        const char *label);
 
-
 // ORIGINAL: 0x004BA5F0 ?tut_check@@YAHH@Z 0x004BA5F0-0x004BA64E FILE BYTE_EXACT
 // LEVER: test/push the flag word as a named `extern int`, not a const-address pointer - the pointer spelling lets VC6 prove no alias with the table read, cache it in eax and push/pop esi; a real global may alias, so it reloads and `|=` lowers to load/or/store. Transferred from 0x004BA650, then MEASURED here.
 // size      94 bytes
-// prototype 
+// prototype
 // callers   7   call targets   0
 // kind      game
 // flags     frame;hidden;sp_ready;purged_ok
@@ -300,7 +297,7 @@ tut_check(int flag) {
 // ORIGINAL: 0x004BA650 ?tut_check2@@YAHH@Z 0x004BA650-0x004BA6AE FILE BYTE_EXACT
 // LEVER: test/push 0x9A64B0 as a named `extern int`, not a const-address pointer: the pointer spelling let VC6 cache the flag word in eax across the table read and push/pop esi for the parameter; a real global may be aliased by the table pointer, so it reloads, keeps `a1` in scratch edx, and `|=` lowers to load/or/store instead of `or [mem], reg`.
 // size      94 bytes
-// prototype 
+// prototype
 // callers   9   call targets   0
 // kind      game
 // flags     frame;hidden;sp_ready;purged_ok
@@ -324,8 +321,6 @@ tut_check2(int flag) {
     GameDataStateStorage.fields_.tutorial_flags_2_ |= flag;
     return 1;
 }
-
-
 
 // ---------------------------------------------------------------------------
 // DEFINED IN THE HEADER, CLAIMED HERE.
@@ -474,7 +469,6 @@ int __stdcall rect_center(RECT *rect, int *x, int *y) {
 // out of line (and BaseWin::zoom calls do_base); /Ob2 expands them here.
 #pragma auto_inline(off)
 
-
 /*
 Purpose: Centre the rectangle, convert it through the base window, and
          show the tutorial text there against the primary map window.
@@ -505,7 +499,6 @@ int TutWin::do_base(RECT *rect, const char *text, int flag) {
     TutWinBaseWindow.client_to_screen(&x, &y);
     return this->tut_win(MapWinTable[0], text, x, y, nullptr, flag, -1, -1);
 }
-
 
 /*
 Purpose: Centre the rectangle, convert it through the iface window, and
@@ -538,7 +531,6 @@ int TutWin::do_iface(RECT *rect, const char *text, int flag) {
     return this->tut_win(MapWinTable[0], text, x, y, nullptr, flag, -1, -1);
 }
 
-
 /*
 Purpose: Centre the rectangle, convert it through the soc window, and
          show the tutorial text there against the primary map window.
@@ -569,7 +561,6 @@ int TutWin::do_soc(RECT *rect, const char *text, int flag) {
     TutWinSocWindow.client_to_screen(&x, &y);
     return this->tut_win(MapWinTable[0], text, x, y, nullptr, flag, -1, -1);
 }
-
 
 /*
 Purpose: Centre the rectangle, convert it through the des window, and
@@ -650,7 +641,6 @@ void TutWin::tour6() {
     }
 }
 
-
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // RECOVERY_LITERAL: v1 0x00687630 0x0068763B $SG55778 0x004BAF20
 // RECOVERY_LITERAL: v1 0x00687590 0x0068759B $SG55727 0x004BAF20
@@ -677,7 +667,6 @@ void TutWin::tour7() {
     if (!was_visible) {
         TutWinDesWindow.exec(ConsoleGlobal.faction_id_, -2);
     }
-
 
     {
         int x;
@@ -799,7 +788,6 @@ void TutWin::tour5() {
         TutWinSocWindow.init(-ConsoleGlobal.faction_id_);
         TutWinSocWindow.show(0);
     }
-
 
     {
         int x;
@@ -1090,12 +1078,10 @@ void TutWin::tour1() {
 // RECOVERY_GENERATED: v1 vtable 0x0066DD84 ? ??_7TutWin@@6BWin@@@ 0x004BA6B0
 // RECOVERY_GENERATED: v1 vtable 0x0066DD7C ? ??_7TutWin@@6BBuffer@@@ 0x004BA6B0
 
-
 // The following eight mapped TutWin members were previously grouped in
 // tutwin_callouts.cpp as an investigative source split. That split did not
 // establish an original object boundary; these bodies and their evidence now
 // share TutWin's recovered translation unit.
-
 
 /*
  * Four 67-byte clones differing only in which fixed window they finish on.
@@ -1109,7 +1095,6 @@ void TutWin::tour1() {
  * models the identical idiom: unsigned arithmetic throughout, with the sign
  * bit carried back over the shift.
  */
-
 
 // WORKAROUND(noinline): tour1/tour5/tour7 (this band) call these four
 // centring helpers out of line at every site; /Ob2 expands them here.
@@ -1147,8 +1132,6 @@ void TutWin::iface_rect(RECT *rect, int *x, int *y) {
     MainInterfaceGlobal.client_to_screen(x, y);
 }
 
-
-
 /*
 Purpose: Centre the rectangle on both axes and convert the result to screen
          coordinates through the base window.
@@ -1177,8 +1160,6 @@ void TutWin::base_rect(RECT *rect, int *x, int *y) {
             static_cast<uint32_t>(rect->bottom) - static_cast<uint32_t>(rect->top)) / 2));
     TutWinBaseWindow.client_to_screen(x, y);
 }
-
-
 
 /*
 Purpose: Centre the rectangle on both axes and convert the result to screen
@@ -1209,8 +1190,6 @@ void TutWin::soc_rect(RECT *rect, int *x, int *y) {
     TutWinSocWindow.client_to_screen(x, y);
 }
 
-
-
 /*
 Purpose: Centre the rectangle on both axes and convert the result to screen
          coordinates through the des window.
@@ -1239,8 +1218,6 @@ void TutWin::des_rect(RECT *rect, int *x, int *y) {
             static_cast<uint32_t>(rect->bottom) - static_cast<uint32_t>(rect->top)) / 2));
     TutWinDesWindow.client_to_screen(x, y);
 }
-
-
 
 /*
  * The four do_* helpers: 123-byte clones whose ONLY real difference is which
@@ -1851,8 +1828,6 @@ finish_button:
     }
 }
 
-
-
 /*
 Purpose: Tell the attached object the tutorial window moved.
 // ORIGINAL: 0x004BDDB0 ?on_move@TutWin@@QAEXHH@Z 0x004BDDB0-0x004BDDC5 BYTE_EXACT
@@ -1924,7 +1899,7 @@ Purpose: Step the receiver back to the subobject ??_GTutWin@@UAEPAXI@Z expects,
 //   the receiver stays in ECX. `WEEE@` re-demangles to adjustor{1092}
 //   and 1092 == 0x444, the constant subtracted
 // size      11 bytes
-// prototype 
+// prototype
 // callers   0   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
@@ -1985,17 +1960,6 @@ void __cdecl TutWin::veh_draw(Sprite *, GraphicWin *window, int vehicle,
     Buffer *canvas = window ? static_cast<Buffer *>(window) : 0;
     ::veh_draw(canvas, vehicle, pixel_x, pixel_y, 0, 0, 0);
 }
-
-// The original inline teardown is exactly Popup::close followed by the
-// compiler-owned destructors for Popup's Scroll, BasePop members, and
-// GraphicWin bases. TutWin owns no non-trivial member after Popup, so letting
-// the declared C++ hierarchy run its normal reverse-lifetime chain preserves
-// that ordering without replaying subobject offsets or vptr stores.
-// Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x004BE7D0 ??1TutWin@@QAE@XZ 0x004BE7D0-0x004BE9EE;0x00659BF0-0x00659CD7 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["seed:src/recovered/units/004be7d0.cpp", "image:0x004be7d0; original call/rectangle/lifetime review"], "reason": "Restore the original ownership-group implementation through real tutorial/editor windows, declared members and normal C++ lifecycle; retained seed extents include the associated exception cleanup where present."}
-// symbol    ??1TutWin@@UAE@XZ
-TutWin::~TutWin() {}
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004BDFA0 ?base_draw@TutWin@@QAAXPAUSprite@@PAUGraphicWin@@HHH@Z 0x004BDFA0-0x004BDFDD FILE BYTE_EXACT
@@ -2262,6 +2226,17 @@ int TutWin::tut_map(const char *text, int x_coord, int y_coord, int pixel_x,
     return tut_win(owner, text, screen_x, screen_y, sprite,
                    forwarded_6, arrow_pixel_x, arrow_pixel_y);
 }
+
+// The original inline teardown is exactly Popup::close followed by the
+// compiler-owned destructors for Popup's Scroll, BasePop members, and
+// GraphicWin bases. TutWin owns no non-trivial member after Popup, so letting
+// the declared C++ hierarchy run its normal reverse-lifetime chain preserves
+// that ordering without replaying subobject offsets or vptr stores.
+// Superseded seed deleted; seed paths below are historical Git provenance.
+// ORIGINAL: 0x004BE7D0 ??1TutWin@@QAE@XZ 0x004BE7D0-0x004BE9EE;0x00659BF0-0x00659CD7 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["seed:src/recovered/units/004be7d0.cpp", "image:0x004be7d0; original call/rectangle/lifetime review"], "reason": "Restore the original ownership-group implementation through real tutorial/editor windows, declared members and normal C++ lifecycle; retained seed extents include the associated exception cleanup where present."}
+// symbol    ??1TutWin@@UAE@XZ
+TutWin::~TutWin() {}
 
 // The old callout helpers all transform a panel rectangle into screen
 // coordinates, then host the popup in MapWin's virtual GraphicWin base.

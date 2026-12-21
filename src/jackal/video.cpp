@@ -32,7 +32,6 @@ char VideoAdvanceVideoLogContext[1];
 // RECOVERY_OBJECT: v2 0x9be694 0x9be695 ?VideoAudioBufferLogContext@@3PADA 0x6373a0
 char VideoAudioBufferLogContext[1];
 
-
 // ORIGINAL: 0x00636300 ?do_video@@YAXXZ 0x00636300-0x006363EE FILE BYTE_EXACT
 // symbol    ?do_video@@YAXXZ
 // TRIED: nothing yet - MISMATCH #2 mov/push, mnemonic similarity 0.908. for-loop and do/while shaped identically; not chased further.
@@ -50,6 +49,9 @@ void __cdecl do_video() {
 // symbol    ??1VideoFrameQueue@@QAE@XZ
 // LEVER: tail call to the unnamed sub via a plain extern "C" declaration
 
+// ORIGINAL: 0x006363F0 sub_6363f0 0x006363F0-0x006363FC BYTE_EXACT
+// symbol    ?playback_flag@Video@@QBEHXZ
+int Video::playback_flag() const { return flags_ & 0x8000U; }
 
 // ORIGINAL: 0x00636400 ??0Video@@QAE@XZ 0x00636400-0x0063652E;0x00663890-0x006638C9 FILE BYTE_EXACT
 // symbol    ??0Video@@QAE@XZ
@@ -433,20 +435,12 @@ int __stdcall Video_unk7(int, int) {
     return 0;
 }
 
-// ORIGINAL: 0x006363F0 sub_6363f0 0x006363F0-0x006363FC BYTE_EXACT
-// symbol    ?playback_flag@Video@@QBEHXZ
-int Video::playback_flag() const { return flags_ & 0x8000U; }
-
 // ORIGINAL: 0x006371A0 Video_unk8 0x006371A0-0x006371C2 FILE BYTE_EXACT
 // symbol    ?stop@Video@@QAEXXZ
 void Video::stop() {
   if ((flags_ & 1) == 0) sound_state_.stop();
   flags_ &= 0xFFFF7FFFU;
 }
-
-// ORIGINAL: 0x00637300 Video_unk11 0x00637300-0x00637308 BYTE_EXACT
-// symbol    ?rewind@Video@@QAEHXZ
-int Video::rewind() { return seek(0); }
 
 // ORIGINAL: 0x006371D0 Video_unk10 0x006371D0-0x006372F7 BYTE_EXACT
 // symbol    ?seek@Video@@QAEHH@Z
@@ -477,6 +471,9 @@ int Video::seek(int requested_frame) {
   return 0;
 }
 
+// ORIGINAL: 0x00637300 Video_unk11 0x00637300-0x00637308 BYTE_EXACT
+// symbol    ?rewind@Video@@QAEHXZ
+int Video::rewind() { return seek(0); }
 
 // ORIGINAL: 0x00637310 Video_unk12 0x00637310-0x00637395 FILE BYTE_EXACT
 // symbol    ?size_buffer@Video@@QAEHHH@Z
@@ -796,7 +793,6 @@ int Video::read_frame() {
   advance_frame();
   return 1;
 }
-
 
 // RECOVERY_LITERAL: v1 0x00698978 0x00698981 $SG48161 0x00637D70
 // ORIGINAL: 0x00637D70 ?play_frame@Video@@QAEHXZ 0x00637D70-0x0063808D FILE BYTE_EXACT

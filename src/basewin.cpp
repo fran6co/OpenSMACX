@@ -90,7 +90,6 @@
 #include "reportif.h"
 #include "wave_device.h"
 
-
 // Existing shared text.pcx palette publication, owned by palette.cpp.
 extern int PopupWriteCheckState;
 extern Wave g_MENU_DOWN_WAVE;
@@ -112,7 +111,6 @@ Wave g_BASEWIN_WAVE;  // 0x006EEE68
 int __cdecl popm(char *label, int x, int y, int (__cdecl *poll)());  // WORKAROUND(decl): unit-counter residue for BaseWin::pop_click
 void __cdecl slide_show(GraphicWin *window, int mode);
 void __cdecl slide_hide(GraphicWin *window, int mode);
-
 
 /*
 // ORIGINAL: 0x00408410 ?load_inverts@@YAXXZ 0x00408410-0x0040846B FILE BYTE_EXACT
@@ -387,7 +385,6 @@ void BaseWin::draw_support() {
     Buffer::set_clip(&saved);
 }
 
-
 // Original indexed loads identify distinct starts at 0x0066A1A0 and
 // 0x0066A1F4. These 21 observed (dx, dy) pairs form the base radius in ring
 // order. draw_farm uses indices 0..20, but UNK1 takes an unchecked index;
@@ -426,7 +423,6 @@ int BaseWin::UNK1(int a1) {
     }
     return 0;
 }
-
 
 /*
 Purpose: Map a click on the base screen's farm panel back to the tile it
@@ -536,15 +532,6 @@ static inline void queue_click_delete_queue(BaseWin *win, int index) {
         win->selected_queue_slot_ = selected;
     }
     win->draw_queue(1);
-}
-
-// queue_click (0x4097F5..) and production (0x417875..) expand this body
-// although both precede the out-of-line copy: the original body was visible
-// to them as an inline.
-// ORIGINAL: 0x00416FB0 ?delete_queue@BaseWin@@QAEXH@Z 0x00416FB0-0x0041703C FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["image:0x00416FB0-0x0041703C removes one queue entry, shifts later ids, clamps the selected index to at least one, and redraws the queue", "source:src/base.h:Base::queue_size", "source:src/base.h:Base::queue_production_id"], "reason": "Delete a selected production queue entry through the typed Base queue representation; the drawing dependency remains explicitly unfinished."}
-void BaseWin::delete_queue(int index) {
-    remove_queue_entry(*this, index);
 }
 
 // ORIGINAL: 0x00409200 ?queue_click@BaseWin@@QAEXHHHH@Z 0x00409200-0x0040A1B9;0x0065158B-0x006518EA BYTE_EXACT
@@ -985,10 +972,6 @@ inline int BaseWin::on_iface_dialog_item_back_draw(GraphicWin *, int, int, RECT 
     return 0;
 }
 
-
-
-
-
 // 0040B140..0040BFE3, EH cleanup 00651A78..00651A8D.
 // The fourth argument is the right-button selector; the middle pair is x/y.
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0040B140 0x0040BFE4 0x0040C010 0x0040B996
@@ -1075,12 +1058,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
     // Cases in the image's block order (jump table 0x40BFE4).
     switch (action) {
     case 1:
-        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG62759 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG62755 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 0; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 2:
-        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG62763 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG62759 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].order = 0;
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
@@ -1108,12 +1091,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         zoom(Vehs[vehicle_id].home_base_id, 0);
         return;
     case 10:
-        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG62774 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG62770 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { sleep(vehicle_id); synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 11:
-        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG62778 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG62774 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 2; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
@@ -1124,7 +1107,7 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         else if (ReportWinGlobal.is_visible()) ReportWinGlobal.redraw();
         return;
     case 30:
-        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG62786 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG62782 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
         Vehs[vehicle_id].order = 24;
@@ -1492,7 +1475,6 @@ void BaseWin::draw_supported(int update_mode) {
 //     return;
 // free_recycle:
 //     parse_say(1, Facility[facility].name, -1, -1); ... popp ...; return;
-
 
 // Original 40D250..40E35B, automatic cleanup of Sprite and two Fonts.
 // Integration dependencies: genuine RECTs flash_rect_a_/flash_rect_b_ at
@@ -2361,7 +2343,6 @@ void BaseWin::draw_facilities(int update_mode) {
     else soft_update(&facilities_help_rect_);
     Buffer::set_clip(&saved_clip);
 }
-
 
 // Garrison frames use style3. Original 0x410485 loads style9's mask pointer
 // from 0x78D6B0; that address is a member slot, not a Buffer object itself.
@@ -4389,7 +4370,6 @@ void BaseWin::recompute(int) {
     refresh_base(*this);
 }
 
-
 /*
 Purpose: Unknown; the legacy implementation is a bare return with no body.
 // ORIGINAL: 0x00416DD0 ?UNK4@BaseWin@@QAEXXZ 0x00416DD0-0x00416DD1 BYTE_EXACT
@@ -4478,7 +4458,13 @@ void BaseWin::add_queue(int production_id, int insert) {
     draw_queue(1);
 }
 
-
+// queue_click (0x4097F5) and production (0x417875) expand the removal
+// logic on either side of the out-of-line copy at 0x416FB0.
+// ORIGINAL: 0x00416FB0 ?delete_queue@BaseWin@@QAEXH@Z 0x00416FB0-0x0041703C FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["image:0x00416FB0-0x0041703C removes one queue entry, shifts later ids, clamps the selected index to at least one, and redraws the queue", "source:src/base.h:Base::queue_size", "source:src/base.h:Base::queue_production_id"], "reason": "Delete a selected production queue entry through the typed Base queue representation; the drawing dependency remains explicitly unfinished."}
+void BaseWin::delete_queue(int index) {
+    remove_queue_entry(*this, index);
+}
 
 // Production selection uses the real picker, queue, retool dialog and UI owners.
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -4956,7 +4942,6 @@ int BaseWin::governor(int settings_only) {
     return 0;
 }
 
-
 // The image walks Bases by the 0x134-byte Base record and compares names
 // case-insensitively.  The first qualifying name in the requested direction
 // wins; the second comparison supplies the wrap-around candidate.
@@ -5026,7 +5011,6 @@ void BaseWin::next() {
     zoom(focusedBaseID_, 0);
 }
 
-
 // ORIGINAL: 0x0041A2B0 ?rename@BaseWin@@QAEXXZ 0x0041A2B0-0x0041A4B6 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/recovered/units/0041a2b0.cpp", "source:src/basewin.h", "image:original instruction and dispatch evidence for the BaseWin owner"], "reason": "Recover this original base-window operation through the real BaseWin owner, existing typed members and source-owned shared dependencies; catalogue naming and original intervals remain distinct from current compiler symbols."}
 void BaseWin::rename() {
@@ -5067,11 +5051,6 @@ void BaseWin::exit() {
     leave_base_view(*this);
 }
 
-
-
-
-
-
 /*
 Purpose: Unknown; the legacy implementation ignores its arguments and returns.
 // ORIGINAL: 0x0041A610 ?UNK5@BaseWin@@QAEXH@Z 0x0041A610-0x0041A613 BYTE_EXACT
@@ -5087,7 +5066,6 @@ Status: Complete
 void BaseWin::UNK5(int) {
 }
 
-
 // ORIGINAL: 0x0041A620 ?base_killed@BaseWin@@QAEXH@Z 0x0041A620-0x0041A79D BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/recovered/units/0041a620.cpp", "source:src/basewin.h", "image:original instruction and dispatch evidence for the BaseWin owner"], "reason": "Recover this original base-window operation through the real BaseWin owner, existing typed members and source-owned shared dependencies; catalogue naming and original intervals remain distinct from current compiler symbols."}
 void BaseWin::base_killed(int base_id) {
@@ -5099,7 +5077,6 @@ void BaseWin::base_killed(int base_id) {
         }
     }
 }
-
 
 // Refresh only a visible base screen displaying the affected base. The
 // recomputation uses the already-selected current base: neither original
@@ -5114,7 +5091,6 @@ void BaseWin::check_base(int base_id) {
         MainInterfaceGlobal.GraphicWin::redraw();
     }
 }
-
 
 // Visibility gates every base-coordinate read. Original 0x0041A80A captures
 // the signed y coordinate before computing wrapped x distance. This uses
@@ -5307,9 +5283,6 @@ Status: Complete
 void BaseWin::UNK7() {
 }
 
-
-
-
 /*
 Purpose: Interface timer tick; the legacy implementation ignores it and
          returns.
@@ -5335,8 +5308,6 @@ void BaseWin::timer_callback(int, void *) {
 int BaseWin::on_key_click(int repeat, int key) {
     return ConsoleGlobal.Console::on_key_click(repeat, key);
 }
-
-
 
 /*
 Purpose: Report a left click to the shared click handler. Unlike the
@@ -5432,7 +5403,6 @@ void BaseWin::on_left_double_click(int xCoord, int yCoord) {
 // where they can be edited without regenerating anything and are in
 // context from the first token rather than behind a file read. This
 // emitter computes declarations; it does not carry lessons.
-
 
 void BaseWin::on_left_up(int xCoord, int yCoord) {
     // 0x474 is Buffer+0x30 - the drawing Buffer's own rect2_, not BaseWin's
@@ -5544,7 +5514,6 @@ void BaseWin::on_left_down(int xCoord, int yCoord) {
     }
 }
 
-
 /*
 Purpose: Dismiss the bubble text when the pointer leaves. The whole body is two
          consecutive calls to the static Win::clear_bubble_text and nothing
@@ -5645,8 +5614,6 @@ void BaseWin::on_scrolled(int code, int pos) {
     }
 }
 
-
-
 // Farm renderer: corrected native receivers, array strides and explicit scale
 // overloads; no original executable addresses remain in the operation.
 
@@ -5669,7 +5636,6 @@ Status: Complete
 void BaseWin::on_scrolling(int code, int position) {
   on_scrolled(code, position);
 }
-
 
 /*
 Purpose: Unknown; the legacy implementation ignores its arguments and returns.
@@ -5753,7 +5719,6 @@ static inline int base_editor_fac_budget_probe(int x) {
     if (x == 0) x = 1;
     return x;
 }
-
 
 // ORIGINAL: 0x0041B790 ?base_editor_fac@BaseWin@@QAEXXZ 0x0041B790-0x0041BBBC;0x0065249C-0x0065255E BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/recovered/units/0041b790.cpp", "source:src/basewin.h", "image:0x41b790"], "reason": "Recover the full base-editor callee in its actual BaseWin owner with one genuine Popup lifetime and original cancellation, menu IDs, typed data mutations and virtual redraw; preserve original seed evidence and outstanding structural/matching obligations."}
@@ -6264,7 +6229,6 @@ void BaseWin::on_button_clicked(int button_id) {
     }
 }
 
-
 /*
 Purpose: Switch BaseWin panel visibility and audio state for an interface
          mode change using the owner's actual members and window lifecycle.
@@ -6315,11 +6279,6 @@ void BaseWin::on_status(int mode) {
         do_all_draws();
     }
 }
-
-
-
-
-
 
 /*
 Purpose: Handle an interface scroll, but only for scroll kind 2 - stash the
@@ -6397,8 +6356,6 @@ void BaseWin::on_iface_scrolling(int a1, int a2) {
     on_iface_scrolled(a1, a2);
 }
 
-
-
 /*
 Purpose: Report a left click on the interface. An override of the interface base's slot, so `this` IS the entry at 0xA14
          and the call it makes is unqualified.
@@ -6446,7 +6403,6 @@ Status: Complete
 void BaseWin::on_iface_right_click(int xCoord, int yCoord) {
     iface_click(xCoord, yCoord, 1, 0);
 }
-
 
 // ORIGINAL: 0x0041DD10 ?on_iface_left_up@BaseWin@@QAEXHH@Z 0x0041DD10-0x0041DE5B FILE BYTE_EXACT
 // symbol    ?on_iface_left_up@BaseWin@@UAEXHH@Z
@@ -6618,7 +6574,6 @@ void BaseWin::on_iface_left_down(int xCoord, int yCoord) {
     }
 }
 
-
 /*
 Purpose: Unknown; the legacy implementation ignores its arguments and returns.
 // ORIGINAL: 0x0041DF40 ?on_iface_right_down@BaseWin@@QAEXHH@Z 0x0041DF40-0x0041DF43 BYTE_EXACT
@@ -6757,7 +6712,6 @@ void BaseWin::on_iface_mouse_leave(int, int) {
     }
 }
 
-
 /*
 Purpose: Unknown; the legacy implementation ignores its arguments and returns.
 // ORIGINAL: 0x0041E4C0 ?on_iface_selected@BaseWin@@QAEXHH@Z 0x0041E4C0-0x0041E4C3 BYTE_EXACT
@@ -6821,7 +6775,6 @@ Status: Complete
 void BaseWin::on_iface_right_double_click(int xCoord, int yCoord) {
     iface_click(xCoord, yCoord, 1, 1);
 }
-
 
 // ORIGINAL: 0x0041E510 ?on_iface_button_clicked@BaseWin@@QAEXH@Z 0x0041E510-0x0041E52D BYTE_EXACT
 // symbol    ?on_iface_button_clicked@BaseWin@@UAEXH@Z
@@ -6964,7 +6917,6 @@ void BaseWin::on_redraw() {
     MainInterfaceGlobal.soft_update();
 }
 
-
 /*
 // ORIGINAL: 0x0041E890 ?show@BaseWin@@QAEXH@Z 0x0041E890-0x0041E8AB BYTE_EXACT
 // symbol    ?show@BaseWin@@UAEXH@Z
@@ -7008,7 +6960,6 @@ void BaseWin::hide() {
         release_iface_mode();
     }
 }
-
 
 // Original init: 0041E8D0..00420A3D; cleanup funclet 00652A94..00652AA9.
 

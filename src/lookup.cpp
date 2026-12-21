@@ -36,9 +36,6 @@ char SayWeaponModeStarText[] = "*";
 // RECOVERY_OBJECT: v2 0x0068FAEC 0x0068FAEE ?SayArmorModeStarText@@3PADA 0x005906F0
 char SayArmorModeStarText[] = "*";
 
-
-
-
 // Native startup wrapper590500 constructs this table at945A60.
 // Eleven entries is the minimum observed initialized region, not an exact
 // original-capacity claim; higher category indices remain unverified.
@@ -48,32 +45,6 @@ DatalinkEntryCallbackTable DatalinkEntryCallbackTableGlobal;
 // ORIGINAL: 0x00590500 sub_590500 0x00590500-0x0059050A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:datalink-selection-queue-owner", "Pinned queue/record operations share four-byte records and count at0x200; typed callbacks dispatch on category/value. Constructor owns minimum11-entry callback table, with zero-filled pair0 and CRT registration; exact total capacity and original TU remain unknown. Combined historical spans retain both CRT wrapper590500 and constructor590C20; emitted constructor alone is not proof of the generated wrapper matching.", "historical seed:src/unrecovered/00590500.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x00590500 loads 0x00945A60 and tail-jumps to 0x00590C20; the wrapper ends at that jump.", "Historical previous-owner observation: coff:src/datalink.cpp: _$E11 loads DatalinkEntryCallbackTableGlobal, tail-jumps to ??0DatalinkEntryCallbackTable, and .CRT$XCU selects _$E11.", "source:src/datalink_entries.cpp owns DatalinkEntryCallbackTableGlobal and its out-of-line constructor; the current compiler-symbol override identifies its generated startup wrapper, not an authored callback."], "reason": "Bind the original startup wrapper to the compiler-generated initializer of DatalinkEntryCallbackTableGlobal in its entry-formatting/selection owner; preserve the original wrapper identity and former combined-span evidence."}
 // symbol    _$E12
-// ORIGINAL: 0x00590C20 sub_590c20 0x00590C20-0x00590CAF BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x00590500 tail-jumps to 0x00590C20; the 143-byte constructor body ends with RET at 0x00590CAE.", "Historical previous-owner observation: coff:src/datalink.cpp: separate ??0DatalinkEntryCallbackTable@@QAE@XZ function symbol owns the typed callback-table constructor stores.", "Historical previous-owner observation: source:src/datalink.cpp:DatalinkEntryCallbackTableGlobal and DatalinkEntryCallbackTable::DatalinkEntryCallbackTable are separate source-owned lifetime/storage entities.", "history:git:ea2980d36:src/unrecovered/00590500.cpp preserves the former two-span placeholder identity; its source spans are partitioned here without dropping either range.", "source:src/datalink_entries.cpp contains both the callback-table storage definition and its separate typed constructor; the shared declaration remains in datalink.h."], "reason": "Bind the separately bounded original constructor body to DatalinkEntryCallbackTable construction beside its installed formatters and selection consumers; original TU boundaries and exact table capacity remain unproved."}
-// symbol    ??0DatalinkEntryCallbackTable@@QAE@XZ
-DatalinkEntryCallbackTable::DatalinkEntryCallbackTable() {
-  entries[1].help = 0;
-  entries[1].append_text = say_reactor;
-  entries[2].help = help_weapon;
-  entries[2].append_text = say_weapon;
-  entries[3].help = help_armor;
-  entries[3].append_text = say_armor;
-  entries[4].help = help_chassis;
-  entries[4].append_text = say_chassis;
-  entries[5].help = help_facility;
-  entries[5].append_text = say_facility;
-  entries[6].help = help_social;
-  entries[6].append_text = say_society;
-  entries[7].help = help_abil;
-  entries[7].append_text = say_ability;
-  entries[8].help = help_tech;
-  entries[8].append_text = say_techs;
-  entries[9].help = help_veh;
-  entries[9].append_text = say_vehicles;
-  entries[10].help = help_project;
-  entries[10].append_text = say_project;
-}
-
 // The shared space at 0x00682820 comes from the strings.h inline helpers.
 // The existing RECOVERY_LITERAL anchors are retained as historical
 // binding facts. This current source regrouping does not prove the
@@ -404,7 +375,7 @@ void __cdecl say_techs(char *text, int tech_id, int with_detail) {
 // ORIGINAL: 0x00590BA0 ?say_vehicles@@YAXPAXHH@Z 0x00590BA0-0x00590C14 FILE BYTE_EXACT
 // symbol    ?say_vehicles@@YAXPADHH@Z
 // size      116 bytes
-// prototype 
+// prototype
 // callers   0   call targets   2
 // kind      game
 // flags     frame;hidden;sp_ready;purged_ok
@@ -473,6 +444,31 @@ void __cdecl say_vehicles(char *text, int chassis_id, int with_height) {
     }
 }
 
+// ORIGINAL: 0x00590C20 sub_590c20 0x00590C20-0x00590CAF BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x00590500 tail-jumps to 0x00590C20; the 143-byte constructor body ends with RET at 0x00590CAE.", "Historical previous-owner observation: coff:src/datalink.cpp: separate ??0DatalinkEntryCallbackTable@@QAE@XZ function symbol owns the typed callback-table constructor stores.", "Historical previous-owner observation: source:src/datalink.cpp:DatalinkEntryCallbackTableGlobal and DatalinkEntryCallbackTable::DatalinkEntryCallbackTable are separate source-owned lifetime/storage entities.", "history:git:ea2980d36:src/unrecovered/00590500.cpp preserves the former two-span placeholder identity; its source spans are partitioned here without dropping either range.", "source:src/datalink_entries.cpp contains both the callback-table storage definition and its separate typed constructor; the shared declaration remains in datalink.h."], "reason": "Bind the separately bounded original constructor body to DatalinkEntryCallbackTable construction beside its installed formatters and selection consumers; original TU boundaries and exact table capacity remain unproved."}
+// symbol    ??0DatalinkEntryCallbackTable@@QAE@XZ
+DatalinkEntryCallbackTable::DatalinkEntryCallbackTable() {
+  entries[1].help = 0;
+  entries[1].append_text = say_reactor;
+  entries[2].help = help_weapon;
+  entries[2].append_text = say_weapon;
+  entries[3].help = help_armor;
+  entries[3].append_text = say_armor;
+  entries[4].help = help_chassis;
+  entries[4].append_text = say_chassis;
+  entries[5].help = help_facility;
+  entries[5].append_text = say_facility;
+  entries[6].help = help_social;
+  entries[6].append_text = say_society;
+  entries[7].help = help_abil;
+  entries[7].append_text = say_ability;
+  entries[8].help = help_tech;
+  entries[8].append_text = say_techs;
+  entries[9].help = help_veh;
+  entries[9].append_text = say_vehicles;
+  entries[10].help = help_project;
+  entries[10].append_text = say_project;
+}
 
 // ORIGINAL: 0x00590CB0 sub_590cb0 0x00590CB0-0x00590CC2 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["pinned:0x00590CB0-0x00590CC2 stores the two incoming pointer words at receiver+0 and +4", "source:src/datalink.h DatalinkEntryCallbacks exposes help and append_text in those two word positions", "pinned:0x00590CD0/0x00590CF0 consumers dispatch through those same two fields"], "reason": "Own the two exact callback-pointer stores on the existing DatalinkEntryCallbacks value type; set_callbacks is an operation-derived current name, not a recovered original API name."}
@@ -502,7 +498,6 @@ void DatalinkEntryCallbacks::invoke_text(char *output, int value, int extra) con
     append_text(output, value, extra);
   }
 }
-
 
 // ORIGINAL: 0x00590D10 sub_590d10 0x00590D10-0x00590D3D BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:datalink-selection-queue-owner", "Pinned queue/record operations share four-byte records and count at0x200; typed callbacks dispatch on category/value. Constructor owns minimum11-entry callback table, with zero-filled pair0 and CRT registration; exact total capacity and original TU remain unknown.", "historical seed:src/recovered/00590d10.cpp"], "reason": "Recover genuine selection record/queue and callback lifecycle using provisional behavior names in its current Datalink family home; retain all original obligations and seed lessons."}

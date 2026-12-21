@@ -56,53 +56,6 @@ NetMsg NetMsgPrimary(4096, 8, 0);
 // RECOVERY_OBJECT: v2 0x007FFF80 0x00805334 ?NetMsgSecondary@@3VNetMsg@@A 0x0051B63E
 NetMsg NetMsgSecondary(-5, 40, 1);
 
-// ORIGINAL: 0x0047A800 ?timer_daemon@NetMsg@@QAAXH@Z 0x0047A800-0x0047A85F BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/recovered/0047a800.cpp"], "reason": "Original callback token46 routes primary, other tokens route secondary; genuine static cdecl member matches native calling convention, catalogue identity preserved separately. Seed retained, no byte claim by binding. Superseded scaffold retired at user request; historical claims and seed findings are transferred, not freshly granted. Current matching/restoration and any documented unfinished stages remain obligations."}
-// kind      game
-// symbol    ?timer_daemon@NetMsg@@CAXH@Z
-void __cdecl NetMsg::timer_daemon(int token) {
-    if ((static_cast<unsigned int>(token) - 0x46U) != 0) {
-        NetMsgSecondary.close();
-    } else {
-        NetMsgPrimary.close();
-    }
-}
-
-/*
-Purpose: Construct the Popup base and the embedded Time, then install
-         NetMsg's own vtables and the three constructor arguments.
-// ORIGINAL: 0x0047ACF0 ??0NetMsg@@QAE@HHH@Z 0x0047ACF0-0x0047AD6E;0x00656440-0x00656452 BYTE_EXACT
-// LEVER: a real `NetMsg(int, int, int)` constructor, MISMATCH 11/31 -> SHAPE_EXACT 27/31, because the placement-new null guard disappears - the same lever that took MultiDebug::construct() to BYTE_EXACT. The two dynamic initialisers that build the NetMsg globals reach it as `ptr->NetMsg::NetMsg(...)`, explicit constructor call syntax with no new-expression, and stay BYTE_EXACT; written `new (ptr) NetMsg(...)` they pay the guard instead and 0x0047A7A0 falls to 1 of 9. `new (ptr) T()` and `ptr->T::T()` are not interchangeable here.
-// TRIED: the residual is register allocation past the prologue. An EARLIER refusal here blamed `push ecx` against `sub esp, 8` on "how many spill slots the two placement-news plus the `object` local need, not a control-flow difference" - that was backwards, and the placement-new null guard it could not see IS control flow. It is gone; what is left is not.
-// size      126 bytes
-// prototype void (__thiscall ??0NetMsg@@QAE@HHH@Z)(NetMsg* this, int, int, int)
-// callers   0   call targets   2
-// kind      game
-// flags     hidden;sp_ready;purged_ok;frame
-// calls     0x004048A0 0x006161D0
-//
-//        AND THE CALL SITES COST NOTHING, which took two attempts to get
-//        right and is the part worth remembering. Written
-//        `new (ptr) NetMsg(...)` in the retired init_thunks.cpp, the two dynamic
-//        initialisers pay the guard instead: 0x0047A7A0 went BYTE_EXACT ->
-//        1 of 9 agreeing, 17 compiled instructions against an image of 9,
-//        and the whole conversion was reverted as a bad trade on that basis.
-//        It was not a bad trade, it was the wrong spelling. Written
-//        `ptr->NetMsg::NetMsg(...)` - explicit constructor call syntax, no
-//        new-expression, which is what every other initialiser in that file
-//        already uses - there is no guard and both initialisers stay
-//        BYTE_EXACT. `new (ptr) T()` and `ptr->T::T()` are not
-//        interchangeable here: only the second is free.
-Return Value: n/a
-Status: Complete
-*/
-NetMsg::NetMsg(int a1, int a2, int a3) {
-    field_537C_ = a1;
-    field_5380_ = a2;
-    field_5384_ = 0;
-    field_5388_ = a3;
-}
-
 /*
 Purpose: Close an outstanding network message - stop its timer and hide the
          popup - doing nothing when none is showing.
@@ -125,7 +78,6 @@ Return Value: n/a
 Status: Complete
 */
 
-
 void NetMsg::close() {
     if (field_5384_) {
         field_5384_ = 0;
@@ -134,9 +86,18 @@ void NetMsg::close() {
     }
 }
 
-/*
-Purpose: Stop the message timer and hide the popup when a message is active.
-*/
+// ORIGINAL: 0x0047A800 ?timer_daemon@NetMsg@@QAAXH@Z 0x0047A800-0x0047A85F BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/recovered/0047a800.cpp"], "reason": "Original callback token46 routes primary, other tokens route secondary; genuine static cdecl member matches native calling convention, catalogue identity preserved separately. Seed retained, no byte claim by binding. Superseded scaffold retired at user request; historical claims and seed findings are transferred, not freshly granted. Current matching/restoration and any documented unfinished stages remain obligations."}
+// kind      game
+// symbol    ?timer_daemon@NetMsg@@CAXH@Z
+void __cdecl NetMsg::timer_daemon(int token) {
+    if ((static_cast<unsigned int>(token) - 0x46U) != 0) {
+        NetMsgSecondary.close();
+    } else {
+        NetMsgPrimary.close();
+    }
+}
+
 // ORIGINAL: 0x0047A860 ?on_button_clicked@NetMsg@@QAEXH@Z 0x0047A860-0x0047A88D BYTE_EXACT
 // symbol    ?on_button_clicked@NetMsg@@UAEXH@Z
 // Win's recovered slot-44 declaration makes this a virtual override in the
@@ -149,33 +110,9 @@ void NetMsg::on_button_clicked(int) {
     }
 }
 
-
 /*
-Purpose: Step the receiver back to the subobject ??_GNetMsg@@UAEPAXI@Z expects,
-         then forward unchanged.
-// ORIGINAL: 0x0047AFE0 ??_GNetMsg@@WEEE@AEPAXI@Z 0x0047AFE0-0x0047AFEB BYTE_EXACT
-// symbol    ??_ENetMsg@@WEEE@AEPAXI@Z
-// CORRECTED from ??3NetMsg@@SAXPAXI@Z
-//   11 bytes, `sub ecx, 0x444; jmp 0x0047AD70` into
-//   ??_GNetMsg@@UAEPAXI@Z, which executes `ret 4`; no stack access and
-//   the receiver stays in ECX. `WEEE@` re-demangles to adjustor{1092}
-//   and 1092 == 0x444, the constant subtracted
-// size      11 bytes
-// prototype 
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: the forwarded call's
-Status: Complete
+Purpose: Stop the message timer and hide the popup when a message is active.
 */
-
-// Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x0047ADA0 ??1NetMsg@@QAE@XZ 0x0047ADA0-0x0047AFD2;0x00656460-0x0065654F BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/0047ada0.cpp"], "reason": "Complete genuine NetMsg owner implementation replaces executable aliases/forwarders; original seed establishes catalogue identity and spans, native emitted symbols are separately recorded. Full private application compile/link and both native flag sets checked; preserve seed and historical claims, no exactness granted by binding."}
-// symbol    ??1NetMsg@@UAE@XZ
-// The destructor is compiler-generated: Time, then Popup and its members.
-
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x0047A890 ?pop@NetMsg@@QAEXPBDHHPBD@Z 0x0047A890-0x0047ACE3;0x00656550-0x0065664C BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/0047a890.cpp"], "reason": "Complete genuine NetMsg owner implementation replaces executable aliases/forwarders; original seed establishes catalogue identity and spans, native emitted symbols are separately recorded. Full private application compile/link and both native flag sets checked; preserve seed and historical claims, no exactness granted by binding."}
@@ -260,5 +197,66 @@ void NetMsg::pop(const char *label, int duration, int channel,
     netmsg_pop_budget_probe(5);  // WORKAROUND(inline): see netmsg_pop_budget_probe
     netmsg_pop_budget_probe(5);  // WORKAROUND(inline): see netmsg_pop_budget_probe
     netmsg_pop_budget_probe(5);  // WORKAROUND(inline): see netmsg_pop_budget_probe
+}
+
+/*
+Purpose: Step the receiver back to the subobject ??_GNetMsg@@UAEPAXI@Z expects,
+         then forward unchanged.
+// ORIGINAL: 0x0047AFE0 ??_GNetMsg@@WEEE@AEPAXI@Z 0x0047AFE0-0x0047AFEB BYTE_EXACT
+// symbol    ??_ENetMsg@@WEEE@AEPAXI@Z
+// CORRECTED from ??3NetMsg@@SAXPAXI@Z
+//   11 bytes, `sub ecx, 0x444; jmp 0x0047AD70` into
+//   ??_GNetMsg@@UAEPAXI@Z, which executes `ret 4`; no stack access and
+//   the receiver stays in ECX. `WEEE@` re-demangles to adjustor{1092}
+//   and 1092 == 0x444, the constant subtracted
+// size      11 bytes
+// prototype
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: the forwarded call's
+Status: Complete
+*/
+
+// Superseded seed deleted; seed paths below are historical Git provenance.
+// ORIGINAL: 0x0047ADA0 ??1NetMsg@@QAE@XZ 0x0047ADA0-0x0047AFD2;0x00656460-0x0065654F BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/0047ada0.cpp"], "reason": "Complete genuine NetMsg owner implementation replaces executable aliases/forwarders; original seed establishes catalogue identity and spans, native emitted symbols are separately recorded. Full private application compile/link and both native flag sets checked; preserve seed and historical claims, no exactness granted by binding."}
+// symbol    ??1NetMsg@@UAE@XZ
+// The destructor is compiler-generated: Time, then Popup and its members.
+
+/*
+Purpose: Construct the Popup base and the embedded Time, then install
+         NetMsg's own vtables and the three constructor arguments.
+// ORIGINAL: 0x0047ACF0 ??0NetMsg@@QAE@HHH@Z 0x0047ACF0-0x0047AD6E;0x00656440-0x00656452 BYTE_EXACT
+// LEVER: a real `NetMsg(int, int, int)` constructor, MISMATCH 11/31 -> SHAPE_EXACT 27/31, because the placement-new null guard disappears - the same lever that took MultiDebug::construct() to BYTE_EXACT. The two dynamic initialisers that build the NetMsg globals reach it as `ptr->NetMsg::NetMsg(...)`, explicit constructor call syntax with no new-expression, and stay BYTE_EXACT; written `new (ptr) NetMsg(...)` they pay the guard instead and 0x0047A7A0 falls to 1 of 9. `new (ptr) T()` and `ptr->T::T()` are not interchangeable here.
+// TRIED: the residual is register allocation past the prologue. An EARLIER refusal here blamed `push ecx` against `sub esp, 8` on "how many spill slots the two placement-news plus the `object` local need, not a control-flow difference" - that was backwards, and the placement-new null guard it could not see IS control flow. It is gone; what is left is not.
+// size      126 bytes
+// prototype void (__thiscall ??0NetMsg@@QAE@HHH@Z)(NetMsg* this, int, int, int)
+// callers   0   call targets   2
+// kind      game
+// flags     hidden;sp_ready;purged_ok;frame
+// calls     0x004048A0 0x006161D0
+//
+//        AND THE CALL SITES COST NOTHING, which took two attempts to get
+//        right and is the part worth remembering. Written
+//        `new (ptr) NetMsg(...)` in the retired init_thunks.cpp, the two dynamic
+//        initialisers pay the guard instead: 0x0047A7A0 went BYTE_EXACT ->
+//        1 of 9 agreeing, 17 compiled instructions against an image of 9,
+//        and the whole conversion was reverted as a bad trade on that basis.
+//        It was not a bad trade, it was the wrong spelling. Written
+//        `ptr->NetMsg::NetMsg(...)` - explicit constructor call syntax, no
+//        new-expression, which is what every other initialiser in that file
+//        already uses - there is no guard and both initialisers stay
+//        BYTE_EXACT. `new (ptr) T()` and `ptr->T::T()` are not
+//        interchangeable here: only the second is free.
+Return Value: n/a
+Status: Complete
+*/
+NetMsg::NetMsg(int a1, int a2, int a3) {
+    field_537C_ = a1;
+    field_5380_ = a2;
+    field_5384_ = 0;
+    field_5388_ = a3;
 }
 

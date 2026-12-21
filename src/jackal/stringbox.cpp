@@ -30,83 +30,6 @@
 #include "stringbox.h"
 #include <cstring>
 
-// Close the real GraphicWin base, clear the owned StringList, and reset its
-// cursor before closing the embedded Scroll. The list's typed removal path
-// dispatches StringList::on_remove and destroys both node types.
-// ORIGINAL: 0x00629210 ?close@StringBox@@QAEXXZ 0x00629210-0x006292C9 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["git:22febd5265b4b2830ac952bedd62e5df1f423569:src/unrecovered/00629210.cpp", "src/stringbox.h", "src/stringstruct.h", "src/scroll.h"], "reason": "Close the GraphicWin base, release owned StringList entries through their typed virtual removal hook, reset the list cursor, and close the embedded Scroll."}
-// WORKAROUND(noinline): the standalone ~StringBox copy (0x004325C0) lives in a
-// unit that does not see close's body and calls 0x00629210; this unit's /Ob2
-// would otherwise expand close into the header destructor.
-#pragma auto_inline(off)
-void StringBox::close() {
-    visible_rows_ = 0xffffffff;
-    top_line_ = 0;
-    list_override_ = 0;
-    per_line_draw_ = 0;
-    GraphicWin::close();
-    StringList &list = stringList_;
-    list.remove_all();
-    list.current_position_ = 0;
-    scroll_.close();
-}
-
-// The owned StringList handles caret parsing and ID-zero insertion; a
-// successful insertion asks the box to re-fit its visible rows.
-// ORIGINAL: 0x00629750 ?add_special@StringBox@@QAEHPAD@Z 0x00629750-0x00629774 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["git:22febd5265b4b2830ac952bedd62e5df1f423569:src/recovered/units/00629750.cpp", "src/stringlist.cpp StringList::add_special; src/stringstruct.h", "src/stringbox.h"], "reason": "Delegate caret-prefix parsing and ID-zero insertion to the owned StringList, then request row fitting after a successful insert."}
-int StringBox::add_special(char *text) {
-    const int result = stringList_.add_special(text);
-    if (result != 0) {
-        return result;
-    }
-    add_fixup();
-    return 0;
-}
-
-// The StringBox scroll-in-progress hook is Win slot 48. Use the real
-// inherited virtual member; the two values are the original event code and
-// position.
-// ORIGINAL: 0x00629D40 ?on_scrolling@StringBox@@QAEXHH@Z 0x00629D40-0x00629D55 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["git:22febd5265b4b2830ac952bedd62e5df1f423569:src/recovered/00629d40.cpp", "src/stringbox.h: StringBox derives directly from GraphicWin", "src/win.h: Win::vslot_48(int,int)"], "reason": "Forward StringBox scroll-in-progress events through inherited Win slot 48 using its two integer arguments."}
-// symbol    ?on_scrolling@StringBox@@UAEXHH@Z
-void StringBox::on_scrolling(int code, int position) {
-    on_scrolled(code, position);
-}
-
-#pragma auto_inline(on)
-
-
-// The member and base destructors follow the header body implicitly, in reverse
-// construction order: StringList, Scroll, then GraphicWin.
-// Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x004325C0 ??1StringBox@@QAE@XZ 0x004325C0-0x00432713;0x006533B0-0x0065341D FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["original:0x004325C0-0x00432713;0x006533B0-0x0065341D;seed:src/recovered/units/004325c0.cpp;source:src/stringbox.h;source:src/stringstruct.h;source:src/scroll.h", "Pinned Datalink destructor0x432290 and its0x6531D0 cold cleanup expand the nested StringBox, StringList virtual-base, Scroll and GraphicWin lifetimes; src/datalink.h owns the four actual concept_box_, blurb_box_, detail_box_ and stringBox_ members.", "src/stringbox.h owns the existing StringList/Scroll/GraphicWin declaration and unchanged class destructor body; src/stringbox.cpp retains the standalone original entry, emitted symbol and complete spans. The normal containing-owner paths and independent exceptional entry remain distinct obligations.", "Definition visibility does not identify an original filename/TU, guarantee which inline COMDAT the linker selects, or settle the remaining normal-body, frame, reference or runtime obligations."], "reason": "Run StringBox cleanup then let C++ destroy its StringList, Scroll and GraphicWin subobjects in lifetime order. Keep the unchanged class-defined lifetime visible to genuine containing owners while retaining this independently emitted standalone identity in its canonical current translation unit."}
-// compile_context src/datalink.cpp
-// body src/jackal/stringbox.h
-// symbol    ??1StringBox@@UAE@XZ
-
-/*
-Purpose: Step the receiver back to the subobject ??_GStringBox@@UAEPAXI@Z
-         expects, then forward unchanged.
-// ORIGINAL: 0x00432830 ??_GStringBox@@WEEE@AEPAXI@Z 0x00432830-0x0043283B BYTE_EXACT
-// compile_context src/interface.cpp
-// symbol    ??_EStringBox@@WEEE@AEPAXI@Z
-// CORRECTED from ??3StringBox@@SAXPAXI@Z
-//   11 bytes, `sub ecx, 0x444; jmp 0x00432770` into
-//   ??_GStringBox@@UAEPAXI@Z, which executes `ret 4`; no stack access
-//   and the receiver stays in ECX. `WEEE@` re-demangles to
-//   adjustor{1092} and 1092 == 0x444, the constant subtracted
-// size      11 bytes
-// prototype 
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: the forwarded call's
-Status: Complete
-*/
-
 /*
 Purpose: Construct a StringBox: run the GraphicWin base construction, build
          the Scroll at 0xA20 and the StringList at 0x2B70, install this
@@ -156,6 +79,28 @@ StringBox::StringBox() {
     visible_rows_ = -1;
 }
 
+// Close the real GraphicWin base, clear the owned StringList, and reset its
+// cursor before closing the embedded Scroll. The list's typed removal path
+// dispatches StringList::on_remove and destroys both node types.
+// ORIGINAL: 0x00629210 ?close@StringBox@@QAEXXZ 0x00629210-0x006292C9 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["git:22febd5265b4b2830ac952bedd62e5df1f423569:src/unrecovered/00629210.cpp", "src/stringbox.h", "src/stringstruct.h", "src/scroll.h"], "reason": "Close the GraphicWin base, release owned StringList entries through their typed virtual removal hook, reset the list cursor, and close the embedded Scroll."}
+// WORKAROUND(noinline): the standalone ~StringBox copy (0x004325C0) lives in a
+// unit that does not see close's body and calls 0x00629210; this unit's /Ob2
+// would otherwise expand close into the header destructor.
+#pragma auto_inline(off)
+void StringBox::close() {
+    visible_rows_ = 0xffffffff;
+    top_line_ = 0;
+    list_override_ = 0;
+    per_line_draw_ = 0;
+    GraphicWin::close();
+    StringList &list = stringList_;
+    list.remove_all();
+    list.current_position_ = 0;
+    scroll_.close();
+}
+#pragma auto_inline(on)
+
 // Reinitialization closes GraphicWin, clears the owned list and closes Scroll.
 // The Scroll is initialized again only after GraphicWin initialization succeeds;
 // failure leaves it closed/reset. An optional caller list is borrowed, not copied.
@@ -196,6 +141,36 @@ int StringBox::init(int x, int y, int width, int height, Win *parent,
     scroll_.range_maximum_ = 0;
     return 0;
 }
+
+// The member and base destructors follow the header body implicitly, in reverse
+// construction order: StringList, Scroll, then GraphicWin.
+// Superseded seed deleted; seed paths below are historical Git provenance.
+// ORIGINAL: 0x004325C0 ??1StringBox@@QAE@XZ 0x004325C0-0x00432713;0x006533B0-0x0065341D FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["original:0x004325C0-0x00432713;0x006533B0-0x0065341D;seed:src/recovered/units/004325c0.cpp;source:src/stringbox.h;source:src/stringstruct.h;source:src/scroll.h", "Pinned Datalink destructor0x432290 and its0x6531D0 cold cleanup expand the nested StringBox, StringList virtual-base, Scroll and GraphicWin lifetimes; src/datalink.h owns the four actual concept_box_, blurb_box_, detail_box_ and stringBox_ members.", "src/stringbox.h owns the existing StringList/Scroll/GraphicWin declaration and unchanged class destructor body; src/stringbox.cpp retains the standalone original entry, emitted symbol and complete spans. The normal containing-owner paths and independent exceptional entry remain distinct obligations.", "Definition visibility does not identify an original filename/TU, guarantee which inline COMDAT the linker selects, or settle the remaining normal-body, frame, reference or runtime obligations."], "reason": "Run StringBox cleanup then let C++ destroy its StringList, Scroll and GraphicWin subobjects in lifetime order. Keep the unchanged class-defined lifetime visible to genuine containing owners while retaining this independently emitted standalone identity in its canonical current translation unit."}
+// compile_context src/datalink.cpp
+// body src/jackal/stringbox.h
+// symbol    ??1StringBox@@UAE@XZ
+
+/*
+Purpose: Step the receiver back to the subobject ??_GStringBox@@UAEPAXI@Z
+         expects, then forward unchanged.
+// ORIGINAL: 0x00432830 ??_GStringBox@@WEEE@AEPAXI@Z 0x00432830-0x0043283B BYTE_EXACT
+// compile_context src/interface.cpp
+// symbol    ??_EStringBox@@WEEE@AEPAXI@Z
+// CORRECTED from ??3StringBox@@SAXPAXI@Z
+//   11 bytes, `sub ecx, 0x444; jmp 0x00432770` into
+//   ??_GStringBox@@UAEPAXI@Z, which executes `ret 4`; no stack access
+//   and the receiver stays in ECX. `WEEE@` re-demangles to
+//   adjustor{1092} and 1092 == 0x444, the constant subtracted
+// size      11 bytes
+// prototype
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: the forwarded call's
+Status: Complete
+*/
 
 // WORKAROUND(inline): zero-code budget stand-in (folds away with a constant
 // argument). With prev_text/next_text the image refuses both depth-2 cursor
@@ -304,6 +279,21 @@ int StringBox::add(char *text, int index, int flag) {
     StringBox::add_fixup();
     return 0;
 }
+
+// The owned StringList handles caret parsing and ID-zero insertion; a
+// successful insertion asks the box to re-fit its visible rows.
+// ORIGINAL: 0x00629750 ?add_special@StringBox@@QAEHPAD@Z 0x00629750-0x00629774 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["git:22febd5265b4b2830ac952bedd62e5df1f423569:src/recovered/units/00629750.cpp", "src/stringlist.cpp StringList::add_special; src/stringstruct.h", "src/stringbox.h"], "reason": "Delegate caret-prefix parsing and ID-zero insertion to the owned StringList, then request row fitting after a successful insert."}
+#pragma auto_inline(off)
+int StringBox::add_special(char *text) {
+    const int result = stringList_.add_special(text);
+    if (result != 0) {
+        return result;
+    }
+    add_fixup();
+    return 0;
+}
+#pragma auto_inline(on)
 
 // This is the canonical product body for original 0x00629780. Clearing may
 // target a borrowed alternate list; destruction of that list remains its
@@ -492,7 +482,6 @@ void StringBox::on_redraw() {
     }
 }
 
-
 /*
 Purpose: Record the scroll position and repaint through virtual slot 62.
 // ORIGINAL: 0x00629D20 ?on_scrolled@StringBox@@QAEXHH@Z 0x00629D20-0x00629D35 BYTE_EXACT
@@ -511,6 +500,18 @@ void StringBox::on_scrolled(int code, int pos) {
     top_line_ = pos;
     redraw();
 }
+
+// The StringBox scroll-in-progress hook is Win slot 48. Use the real
+// inherited virtual member; the two values are the original event code and
+// position.
+// ORIGINAL: 0x00629D40 ?on_scrolling@StringBox@@QAEXHH@Z 0x00629D40-0x00629D55 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["git:22febd5265b4b2830ac952bedd62e5df1f423569:src/recovered/00629d40.cpp", "src/stringbox.h: StringBox derives directly from GraphicWin", "src/win.h: Win::vslot_48(int,int)"], "reason": "Forward StringBox scroll-in-progress events through inherited Win slot 48 using its two integer arguments."}
+// symbol    ?on_scrolling@StringBox@@UAEXHH@Z
+#pragma auto_inline(off)
+void StringBox::on_scrolling(int code, int position) {
+    on_scrolled(code, position);
+}
+#pragma auto_inline(on)
 
 // RECOVERY_GENERATED: v1 vtable 0x0066ADC8 0x0066AF30 ??_7StringBox@@6BWin@@@ 0x00629110
 // RECOVERY_GENERATED: v1 vtable 0x0066ADC0 ? ??_7StringBox@@6BBuffer@@@ 0x00629110

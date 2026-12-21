@@ -27,7 +27,6 @@
 #include "tutwin.h"
 #include "stringstruct.h"
 
-
 // Independent caption cells passed by the original initializer. Their writers
 // and string extent remain recovery obligations; do not infer a larger buffer.
 // RECOVERY_OBJECT: v1 0x00876470 ?QuayleStandardCaption@@3PADA
@@ -124,67 +123,6 @@ int QuayleWin::init() {
   fill(0);
   return 0;
 }
-
-// Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x004964A0 ?close@QuayleWin@@QAEXXZ 0x004964A0-0x004964C1 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned original entry 004964A0; retained seed src/recovered/004964a0.cpp", "recovery/tasks/quaylewin-owner-coverage-wave.json", "QuayleWin constructor layout and virtual-slot evidence; fresh isolated build and host controls"], "reason": "Rehome the retained QuayleWin seed into its real GraphicWin owner with typed subobjects; preserve original spans and historical seed obligations."}
-void QuayleWin::close() {
-  list_box_.close();
-  release_modal();
-  GraphicWin::close();
-}
-
-// Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x004964D0 ?on_left_click@QuayleWin@@QAEXHH@Z 0x004964D0-0x00496533 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned original entry 004964D0; retained seed src/recovered/004964d0.cpp", "recovery/tasks/quaylewin-owner-coverage-wave.json", "QuayleWin constructor layout and virtual-slot evidence; fresh isolated build and host controls"], "reason": "Rehome the retained QuayleWin seed into its real GraphicWin owner with typed subobjects; preserve original spans and historical seed obligations."}
-// symbol    ?on_left_click@QuayleWin@@UAEXHH@Z
-void QuayleWin::on_left_click(int x, int y) {
-  const unsigned int faction_bit = 1u << ConsoleGlobal.faction_id_;
-  if ((NetDaemonNet.primary_state_.trailing_words_[6] & faction_bit) != 0) return;
-  if (NetDaemonNet.automated_lock_active_ != 0) return;
-  if (NetDaemonNet.primary_state_.leading_words_[2] != 0) return;
-  if (spot_.check(x, y, &y, &x) + 1 != 0) chapter_ = y;
-  redraw();
-}
-
-// Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x00496540 ?on_selected@QuayleWin@@QAEXHH@Z 0x00496540-0x00496558 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned original entry 00496540; retained seed src/recovered/00496540.cpp", "recovery/tasks/quaylewin-owner-coverage-wave.json", "QuayleWin constructor layout and virtual-slot evidence; fresh isolated build and host controls"], "reason": "Rehome the retained QuayleWin seed into its real GraphicWin owner with typed subobjects; preserve original spans and historical seed obligations."}
-// symbol    ?on_selected@QuayleWin@@UAEXHH@Z
-void QuayleWin::on_selected(int selection, int) {
-  chapter_ = selection;
-  redraw();
-}
-
-// ORIGINAL: 0x00496560 ?on_button_clicked@QuayleWin@@QAEXH@Z 0x00496560-0x004965B1 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned original entry 00496560; retained seed git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/recovered/00496560.cpp", "recovery/tasks/quaylewin-owner-coverage-wave.json", "QuayleWin constructor layout and virtual-slot evidence; fresh isolated build and host controls", "git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/recovered/00496560.cpp"], "reason": "Rehome the retained QuayleWin seed into its real GraphicWin owner with typed subobjects; preserve original spans and historical seed obligations. Superseded scaffold retired at user request; historical claims and seed findings are transferred, not freshly granted. Current matching/restoration and any documented unfinished stages remain obligations."}
-// kind      game
-// symbol    ?on_button_clicked@QuayleWin@@UAEXH@Z
-void QuayleWin::on_button_clicked(int button_id) {
-  if (button_id == 999) {
-    if (chapter_ + 1 != 0) {
-      chapter_ = -1;
-      redraw();
-      return;
-    }
-    close();
-  }
-}
-
-// Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x004965C0 ?on_key_click@QuayleWin@@QAEHHH@Z 0x004965C0-0x0049660C BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned original entry 004965C0; retained seed src/recovered/units/004965c0.cpp", "recovery/tasks/quaylewin-owner-coverage-wave.json", "QuayleWin constructor layout and virtual-slot evidence; fresh isolated build and host controls"], "reason": "Rehome the retained QuayleWin seed into its real GraphicWin owner with typed subobjects; preserve original spans and historical seed obligations."}
-// symbol    ?on_key_click@QuayleWin@@UAEHHH@Z
-int QuayleWin::on_key_click(int, int) {
-  if (chapter_ + 1 != 0) {
-    chapter_ = -1;
-    redraw();
-  } else {
-    close();
-  }
-  return 1;
-}
-
 
 // ORIGINAL: 0x004956D0 ?on_redraw@QuayleWin@@QAEXXZ 0x004956D0-0x0049649D;0x00658D10-0x00658D4F BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original entry 004956D0; retained seed git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004956d0.cpp", "recovery/tasks/quaylewin-owner-coverage-wave.json", "QuayleWin constructor layout and virtual-slot evidence; fresh isolated build and host controls"], "reason": "Rehome the retained QuayleWin seed into its real GraphicWin owner with typed subobjects; preserve original spans and historical seed obligations."}
@@ -367,6 +305,66 @@ void QuayleWin::on_redraw() {
     pages_button_.hide();
     chapter_button_.show(0);
   }
+}
+
+// Superseded seed deleted; seed paths below are historical Git provenance.
+// ORIGINAL: 0x004964A0 ?close@QuayleWin@@QAEXXZ 0x004964A0-0x004964C1 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned original entry 004964A0; retained seed src/recovered/004964a0.cpp", "recovery/tasks/quaylewin-owner-coverage-wave.json", "QuayleWin constructor layout and virtual-slot evidence; fresh isolated build and host controls"], "reason": "Rehome the retained QuayleWin seed into its real GraphicWin owner with typed subobjects; preserve original spans and historical seed obligations."}
+void QuayleWin::close() {
+  list_box_.close();
+  release_modal();
+  GraphicWin::close();
+}
+
+// Superseded seed deleted; seed paths below are historical Git provenance.
+// ORIGINAL: 0x004964D0 ?on_left_click@QuayleWin@@QAEXHH@Z 0x004964D0-0x00496533 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned original entry 004964D0; retained seed src/recovered/004964d0.cpp", "recovery/tasks/quaylewin-owner-coverage-wave.json", "QuayleWin constructor layout and virtual-slot evidence; fresh isolated build and host controls"], "reason": "Rehome the retained QuayleWin seed into its real GraphicWin owner with typed subobjects; preserve original spans and historical seed obligations."}
+// symbol    ?on_left_click@QuayleWin@@UAEXHH@Z
+void QuayleWin::on_left_click(int x, int y) {
+  const unsigned int faction_bit = 1u << ConsoleGlobal.faction_id_;
+  if ((NetDaemonNet.primary_state_.trailing_words_[6] & faction_bit) != 0) return;
+  if (NetDaemonNet.automated_lock_active_ != 0) return;
+  if (NetDaemonNet.primary_state_.leading_words_[2] != 0) return;
+  if (spot_.check(x, y, &y, &x) + 1 != 0) chapter_ = y;
+  redraw();
+}
+
+// Superseded seed deleted; seed paths below are historical Git provenance.
+// ORIGINAL: 0x00496540 ?on_selected@QuayleWin@@QAEXHH@Z 0x00496540-0x00496558 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned original entry 00496540; retained seed src/recovered/00496540.cpp", "recovery/tasks/quaylewin-owner-coverage-wave.json", "QuayleWin constructor layout and virtual-slot evidence; fresh isolated build and host controls"], "reason": "Rehome the retained QuayleWin seed into its real GraphicWin owner with typed subobjects; preserve original spans and historical seed obligations."}
+// symbol    ?on_selected@QuayleWin@@UAEXHH@Z
+void QuayleWin::on_selected(int selection, int) {
+  chapter_ = selection;
+  redraw();
+}
+
+// ORIGINAL: 0x00496560 ?on_button_clicked@QuayleWin@@QAEXH@Z 0x00496560-0x004965B1 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned original entry 00496560; retained seed git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/recovered/00496560.cpp", "recovery/tasks/quaylewin-owner-coverage-wave.json", "QuayleWin constructor layout and virtual-slot evidence; fresh isolated build and host controls", "git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/recovered/00496560.cpp"], "reason": "Rehome the retained QuayleWin seed into its real GraphicWin owner with typed subobjects; preserve original spans and historical seed obligations. Superseded scaffold retired at user request; historical claims and seed findings are transferred, not freshly granted. Current matching/restoration and any documented unfinished stages remain obligations."}
+// kind      game
+// symbol    ?on_button_clicked@QuayleWin@@UAEXH@Z
+void QuayleWin::on_button_clicked(int button_id) {
+  if (button_id == 999) {
+    if (chapter_ + 1 != 0) {
+      chapter_ = -1;
+      redraw();
+      return;
+    }
+    close();
+  }
+}
+
+// Superseded seed deleted; seed paths below are historical Git provenance.
+// ORIGINAL: 0x004965C0 ?on_key_click@QuayleWin@@QAEHHH@Z 0x004965C0-0x0049660C BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned original entry 004965C0; retained seed src/recovered/units/004965c0.cpp", "recovery/tasks/quaylewin-owner-coverage-wave.json", "QuayleWin constructor layout and virtual-slot evidence; fresh isolated build and host controls"], "reason": "Rehome the retained QuayleWin seed into its real GraphicWin owner with typed subobjects; preserve original spans and historical seed obligations."}
+// symbol    ?on_key_click@QuayleWin@@UAEHHH@Z
+int QuayleWin::on_key_click(int, int) {
+  if (chapter_ + 1 != 0) {
+    chapter_ = -1;
+    redraw();
+  } else {
+    close();
+  }
+  return 1;
 }
 
 // Promoted historical seed; its superseded source path is Git provenance only.

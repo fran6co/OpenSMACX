@@ -135,32 +135,6 @@ void PrefWinDeclFnPad16();
 void PrefWinDeclFnPad17();
 void PrefWinDeclFnPad18();
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 int __cdecl X_text_open(char *src_file_id, const char *section_id);  // WORKAROUND(decl): unit-counter residue for PrefWin::init
 void __cdecl slide_show(GraphicWin *window, int mode);
 void __cdecl slide_hide(GraphicWin *window, int mode);
@@ -203,7 +177,6 @@ int32_t PrefWinToggleWidth = 120;
 // RECOVERY_OBJECT: v2 0x00686B90 0x00686B94 ?PrefWinToggleHeight@@3HA 0x0048D840
 int32_t PrefWinToggleHeight = 20;
 
-
 /*
 Purpose: sub_48d550 - arithmetic over 2 fixed global(s), one
          statement per original instruction.
@@ -211,7 +184,7 @@ Purpose: sub_48d550 - arithmetic over 2 fixed global(s), one
 // symbol    _$E24
 // former symbol ?global_arith_0048d550_redirect@@YIXPAX0@Z
 // size      14 bytes
-// prototype 
+// prototype
 // callers   0   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
@@ -229,7 +202,7 @@ Purpose: sub_48d560 - arithmetic over 2 fixed global(s), one
 // symbol    _$E27
 // former symbol ?global_arith_0048d560_redirect@@YIXPAX0@Z
 // size      11 bytes
-// prototype 
+// prototype
 // callers   0   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
@@ -248,7 +221,7 @@ Purpose: sub_48d570 - arithmetic over 3 fixed global(s), one
 // LEVER: the first global's register must stay live across the doubling. Committed as `void`, VC6 folds `2*a` into a's own register (`shl eax, 1`) and gives the second load ecx; the image has `lea ecx, [eax + eax]` with the second load in edx, which VC6 emits ONLY when a is still live - four spellings of the statement, `register` storage and every /O flag set produce the identical shl form. Returning the first global is the one shape that keeps it live, and it costs no instruction: the value is already in eax at the ret. No caller in the image, so nothing observes the choice either way. PROOF OF THE MECHANISM: keeping the first global's value alive with a conditional second store compiles the image's exact `mov edx / lea ecx,[eax+eax] / sub edx,ecx` plus that store - liveness is the only thing the `void` spelling was missing.
 // former symbol ?global_arith_0048d570_redirect@@YIHPAX0@Z
 // size      23 bytes
-// prototype 
+// prototype
 // callers   0   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
@@ -267,7 +240,7 @@ Purpose: sub_48d590 - arithmetic over 3 fixed global(s), one
 // LEVER: the first global's register must stay live across the doubling. VC6 folds `2*a` into a's own register (`shl eax, 1`) and gives the second load ecx; the image has `lea ecx, [eax + eax]` with the second load in edx, which VC6 emits ONLY when the first global is still live - four statement spellings, `register` storage and every /O flag produce the identical shl form. Returning the first global is the one shape that keeps it live, and it costs no instruction: the value is already in eax at the ret. No caller in the image, so nothing observes the choice.
 // former symbol ?global_arith_0048d590_redirect@@YIHPAX0@Z
 // size      23 bytes
-// prototype 
+// prototype
 // callers   0   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
@@ -286,7 +259,7 @@ Purpose: sub_48d5b0 - arithmetic over 3 fixed global(s), one
 // LEVER: the first global's register must stay live across the add. As `void`, VC6 computes the sum into the FIRST global's register (`add eax, ecx`, so the image's `add ecx, eax` reads as a different program). Six statement spellings scored identically - the destination is chosen by liveness, not by which operand is written first. Returning the first global keeps its register live, VC6 has to add into the second one's register, and the bytes match with no extra instruction: the value is already in eax at the ret. No caller in the image observes the choice.
 // former symbol ?global_arith_0048d5b0_redirect@@YIHPAX0@Z
 // size      20 bytes
-// prototype 
+// prototype
 // callers   0   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
@@ -305,7 +278,7 @@ Purpose: sub_48d5d0 - arithmetic over 3 fixed global(s), one
 // LEVER: the first global's register must stay live across the add. As `void`, VC6 computes the sum into the FIRST global's register (`add eax, ecx`, so the image's `add ecx, eax` reads as a different program). Six statement spellings scored identically - the destination is chosen by liveness, not by which operand is written first. Returning the first global keeps its register live, VC6 has to add into the second one's register, and the bytes match with no extra instruction: the value is already in eax at the ret. No caller in the image observes the choice.
 // former symbol ?global_arith_0048d5d0_redirect@@YIHPAX0@Z
 // size      20 bytes
-// prototype 
+// prototype
 // callers   0   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
@@ -324,7 +297,7 @@ Purpose: sub_48d5f0 - arithmetic over 3 fixed global(s), one
 // LEVER: the first global's register must stay live across the doubling. VC6 folds `2*a` into a's own register (`shl eax, 1`) and gives the second load ecx; the image has `lea ecx, [eax + eax]` with the second load in edx, which VC6 emits ONLY when the first global is still live - four statement spellings, `register` storage and every /O flag produce the identical shl form. Returning the first global is the one shape that keeps it live, and it costs no instruction: the value is already in eax at the ret. No caller in the image, so nothing observes the choice.
 // former symbol ?global_arith_0048d5f0_redirect@@YIHPAX0@Z
 // size      23 bytes
-// prototype 
+// prototype
 // callers   0   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
@@ -351,7 +324,7 @@ Purpose: sub_48d610 - arithmetic over 4 fixed global(s), one
 //   image has both at once, so this pair is as far as source form goes.
 // former symbol ?global_arith_0048d610_redirect@@YIXPAX0@Z
 // size      27 bytes
-// prototype 
+// prototype
 // callers   0   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
@@ -370,7 +343,7 @@ Purpose: sub_48d630 - arithmetic over 3 fixed global(s), one
 // LEVER: the first global's register must stay live across the add. As `void`, VC6 computes the sum into the FIRST global's register (`add eax, ecx`, so the image's `add ecx, eax` reads as a different program). Six statement spellings scored identically - the destination is chosen by liveness, not by which operand is written first. Returning the first global keeps its register live, VC6 has to add into the second one's register, and the bytes match with no extra instruction: the value is already in eax at the ret. No caller in the image observes the choice.
 // former symbol ?global_arith_0048d630_redirect@@YIHPAX0@Z
 // size      20 bytes
-// prototype 
+// prototype
 // callers   0   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
@@ -399,7 +372,7 @@ Purpose: sub_48d670 - arithmetic over 3 fixed global(s), one
 // LEVER: the first global's register must stay live across the doubling. VC6 folds `2*a` into a's own register (`shl eax, 1`) and gives the second load ecx; the image has `lea ecx, [eax + eax]` with the second load in edx, which VC6 emits ONLY when the first global is still live - four statement spellings, `register` storage and every /O flag produce the identical shl form. Returning the first global is the one shape that keeps it live, and it costs no instruction: the value is already in eax at the ret. No caller in the image, so nothing observes the choice.
 // former symbol ?global_arith_0048d670_redirect@@YIHPAX0@Z
 // size      23 bytes
-// prototype 
+// prototype
 // callers   0   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
@@ -418,7 +391,7 @@ Purpose: sub_48d690 - arithmetic over 3 fixed global(s), one
 // LEVER: the first global's register must stay live across the add. As `void`, VC6 computes the sum into the FIRST global's register (`add eax, ecx`, so the image's `add ecx, eax` reads as a different program). Six statement spellings scored identically - the destination is chosen by liveness, not by which operand is written first. Returning the first global keeps its register live, VC6 has to add into the second one's register, and the bytes match with no extra instruction: the value is already in eax at the ret. No caller in the image observes the choice.
 // former symbol ?global_arith_0048d690_redirect@@YIHPAX0@Z
 // size      20 bytes
-// prototype 
+// prototype
 // callers   0   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
@@ -437,7 +410,7 @@ Purpose: sub_48d6b0 - arithmetic over 3 fixed global(s), one
 // LEVER: the first global's register must stay live across the add. As `void`, VC6 computes the sum into the FIRST global's register (`add eax, ecx`, so the image's `add ecx, eax` reads as a different program). Six statement spellings scored identically - the destination is chosen by liveness, not by which operand is written first. Returning the first global keeps its register live, VC6 has to add into the second one's register, and the bytes match with no extra instruction: the value is already in eax at the ret. No caller in the image observes the choice.
 // former symbol ?global_arith_0048d6b0_redirect@@YIHPAX0@Z
 // size      20 bytes
-// prototype 
+// prototype
 // callers   0   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
@@ -456,7 +429,7 @@ Purpose: sub_48d6d0 - arithmetic over 3 fixed global(s), one
 // LEVER: the first global's register must stay live across the doubling. VC6 folds `2*a` into a's own register (`shl eax, 1`) and gives the second load ecx; the image has `lea ecx, [eax + eax]` with the second load in edx, which VC6 emits ONLY when the first global is still live - four statement spellings, `register` storage and every /O flag produce the identical shl form. Returning the first global is the one shape that keeps it live, and it costs no instruction: the value is already in eax at the ret. No caller in the image, so nothing observes the choice.
 // former symbol ?global_arith_0048d6d0_redirect@@YIHPAX0@Z
 // size      23 bytes
-// prototype 
+// prototype
 // callers   0   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
@@ -475,7 +448,7 @@ Purpose: sub_48d6f0 - arithmetic over 3 fixed global(s), one
 // LEVER: the first global's register must stay live across the add. As `void`, VC6 computes the sum into the FIRST global's register (`add eax, ecx`, so the image's `add ecx, eax` reads as a different program). Six statement spellings scored identically - the destination is chosen by liveness, not by which operand is written first. Returning the first global keeps its register live, VC6 has to add into the second one's register, and the bytes match with no extra instruction: the value is already in eax at the ret. No caller in the image observes the choice.
 // former symbol ?global_arith_0048d6f0_redirect@@YIHPAX0@Z
 // size      20 bytes
-// prototype 
+// prototype
 // callers   0   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
@@ -494,7 +467,7 @@ Purpose: sub_48d710 - arithmetic over 3 fixed global(s), one
 // LEVER: the first global's register must stay live across the add. As `void`, VC6 computes the sum into the FIRST global's register (`add eax, ecx`, so the image's `add ecx, eax` reads as a different program). Six statement spellings scored identically - the destination is chosen by liveness, not by which operand is written first. Returning the first global keeps its register live, VC6 has to add into the second one's register, and the bytes match with no extra instruction: the value is already in eax at the ret. No caller in the image observes the choice.
 // former symbol ?global_arith_0048d710_redirect@@YIHPAX0@Z
 // size      20 bytes
-// prototype 
+// prototype
 // callers   0   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
@@ -513,7 +486,7 @@ Purpose: sub_48d730 - arithmetic over 3 fixed global(s), one
 // LEVER: the first global's register must stay live across the doubling. VC6 folds `2*a` into a's own register (`shl eax, 1`) and gives the second load ecx; the image has `lea ecx, [eax + eax]` with the second load in edx, which VC6 emits ONLY when the first global is still live - four statement spellings, `register` storage and every /O flag produce the identical shl form. Returning the first global is the one shape that keeps it live, and it costs no instruction: the value is already in eax at the ret. No caller in the image, so nothing observes the choice.
 // former symbol ?global_arith_0048d730_redirect@@YIHPAX0@Z
 // size      23 bytes
-// prototype 
+// prototype
 // callers   0   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
@@ -531,7 +504,7 @@ Purpose: sub_48d750 - arithmetic over 2 fixed global(s), one
 // symbol    _$E75
 // former symbol ?global_arith_0048d750_redirect@@YIXPAX0@Z
 // size      11 bytes
-// prototype 
+// prototype
 // callers   0   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
@@ -549,7 +522,7 @@ Purpose: sub_48d760 - arithmetic over 2 fixed global(s), one
 // symbol    _$E78
 // former symbol ?global_arith_0048d760_redirect@@YIXPAX0@Z
 // size      16 bytes
-// prototype 
+// prototype
 // callers   0   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
@@ -568,7 +541,7 @@ Purpose: sub_48d770 - arithmetic over 3 fixed global(s), one
 // LEVER: the first global's register must stay live across the doubling. VC6 folds `2*a` into a's own register (`shl eax, 1`) and gives the second load ecx; the image has `lea ecx, [eax + eax]` with the second load in edx, which VC6 emits ONLY when the first global is still live - four statement spellings, `register` storage and every /O flag produce the identical shl form. Returning the first global is the one shape that keeps it live, and it costs no instruction: the value is already in eax at the ret. No caller in the image, so nothing observes the choice.
 // former symbol ?global_arith_0048d770_redirect@@YIHPAX0@Z
 // size      23 bytes
-// prototype 
+// prototype
 // callers   0   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
@@ -586,7 +559,7 @@ Purpose: sub_48d790 - arithmetic over 4 fixed global(s), one
 // symbol    _$E84
 // former symbol ?global_arith_0048d790_redirect@@YIXPAX0@Z
 // size      27 bytes
-// prototype 
+// prototype
 // callers   0   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
@@ -605,7 +578,7 @@ Purpose: sub_48d7b0 - arithmetic over 3 fixed global(s), one
 // LEVER: the first global's register must stay live across the add. As `void`, VC6 computes the sum into the FIRST global's register (`add eax, ecx`, so the image's `add ecx, eax` reads as a different program). Six statement spellings scored identically - the destination is chosen by liveness, not by which operand is written first. Returning the first global keeps its register live, VC6 has to add into the second one's register, and the bytes match with no extra instruction: the value is already in eax at the ret. No caller in the image observes the choice.
 // former symbol ?global_arith_0048d7b0_redirect@@YIHPAX0@Z
 // size      20 bytes
-// prototype 
+// prototype
 // callers   0   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
@@ -624,7 +597,7 @@ Purpose: sub_48d7d0 - arithmetic over 3 fixed global(s), one
 // LEVER: the first global's register must stay live across the add. As `void`, VC6 computes the sum into the FIRST global's register (`add eax, ecx`, so the image's `add ecx, eax` reads as a different program). Six statement spellings scored identically - the destination is chosen by liveness, not by which operand is written first. Returning the first global keeps its register live, VC6 has to add into the second one's register, and the bytes match with no extra instruction: the value is already in eax at the ret. No caller in the image observes the choice.
 // former symbol ?global_arith_0048d7d0_redirect@@YIHPAX0@Z
 // size      20 bytes
-// prototype 
+// prototype
 // callers   0   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
@@ -645,7 +618,7 @@ Purpose: sub_48d7f0 - arithmetic over 4 fixed global(s), one
 //   first add, and its register is the one the third global's reload wants.
 // former symbol ?global_arith_0048d7f0_redirect@@YIXPAX0@Z
 // size      27 bytes
-// prototype 
+// prototype
 // callers   0   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
@@ -665,7 +638,7 @@ Purpose: sub_48d810 - arithmetic over 2 fixed global(s), one
 // TRIED: the one divergence is an ENCODING choice VC6 will not make - the image has `add eax, -2` (83 C0 FE), this tree emits `sub eax, 2` (83 E8 02), same semantics and same length. `eax = eax + -2` is already the source form and VC6 canonicalises it to a subtract; so does the unsigned spelling `eax + 0xFFFFFFFEu`, measured. A literal negative addend cannot reach that encoding, so whatever the original wrote, the -2 did not arrive as a constant here.
 // former symbol ?global_arith_0048d810_redirect@@YIXPAX0@Z
 // size      14 bytes
-// prototype 
+// prototype
 // callers   0   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
@@ -694,7 +667,6 @@ int32_t PrefWinGeometryValue_8578D0 = static_cast<int32_t>(static_cast<uint32_t>
 // RECOVERY_OBJECT: v2 0x008578B8 0x008578BC ?PrefWinGeometryValue_8578B8@@3HA 0x0048D820
 int32_t PrefWinGeometryValue_8578B8 = static_cast<int32_t>(static_cast<uint32_t>(PrefWinGeometryValue_8577E4) - 3u * static_cast<uint32_t>(PrefWinGeometryConstant_686B74) - static_cast<uint32_t>(PrefWinToggleWidth));
 
-
 // Original caption storage begins NUL; the writable extent and indirect
 // writers at its image location 0x872CAC remain unproved.
 static char PrefWinCaption[] = "";
@@ -718,7 +690,6 @@ extern float PrefWinGammaCorrection;
 // `* 100.0f` in on_button_clicked (it is fmul's memory operand, loaded after
 // the correction), not a named object.
 
-
 static Win *console_window() {
   return static_cast<Win *>(static_cast<GraphicWin *>(&ConsoleGlobal));
 }
@@ -730,7 +701,6 @@ static Win *preference_window() {
 }
 
 static int label_index(int byte_offset) { return byte_offset / 4; }
-
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004921E0 ??0PrefWin@@QAE@XZ 0x004921E0-0x004923DA;0x00658930-0x00658ABC FILE BYTE_EXACT
@@ -1358,7 +1328,6 @@ void PrefWin::init() {
   hide();  // 0x48F9E7: VIRTUAL dispatch through this's vtable slot 2, not Win::hide()
 }
 
-
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x0048FA00 ?display@PrefWin@@QAEXH@Z 0x0048FA00-0x0048FCC5 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/0048fa00.cpp", "recovery/tasks/prefwin-owner-coverage-wave.json", "Original control parent 8578D8; ctor/destructor member order, 800-pixel branch, checkbox text-context and callback order independently reviewed."], "reason": "Recover the complete PrefWin ownership group through a genuine GraphicWin base and compiler-owned embedded control lifetimes; preserve seed identity, original spans and unresolved discoveries without granting byte claims."}
@@ -1416,42 +1385,6 @@ void PrefWin::display(int page) {
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x0048FDD0 ?destroy@PrefWin@@QAEXXZ 0x0048FDD0-0x0048FF51 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/0048fdd0.cpp", "recovery/tasks/prefwin-owner-coverage-wave.json", "Original control parent 8578D8; ctor/destructor member order, 800-pixel branch, checkbox text-context and callback order independently reviewed."], "reason": "Recover the complete PrefWin ownership group through a genuine GraphicWin base and compiler-owned embedded control lifetimes; preserve seed identity, original spans and unresolved discoveries without granting byte claims."}
-void PrefWin::destroy() {
-  if (accepted_) {
-    set_preferences();
-    warningsFinal_ |= warningsPending_;
-    prefsFinal_ |= prefsBasicPending_ | prefsAdvPending_ | prefsAutoPending_ |
-                  prefsAVPending_ | prefsMapPending_;
-    morePrefsFinal_ |= morePrefsBasicPending_ | morePrefsAdvPending_ |
-                      morePrefsAutoPending_ | morePrefsAVPending_ | morePrefsMapPending_;
-    AlphaIniPrefs.preferences = prefsFinal_;
-    AlphaIniPrefs.more_preferences = morePrefsFinal_;
-    AlphaIniPrefs.announce = warningsFinal_;
-    prefs_use();
-    prefs_save(0);
-// RECOVERY_LITERAL: v1 0x00686D38 0x00686D44 $SG56005 0x0048FDD0
-    prefs_put("Main Volume", volumeMainScroll_.position(), 0);
-// RECOVERY_LITERAL: v1 0x00686D44 0x00686D51 $SG56006 0x0048FDD0
-    prefs_put("Voice Volume", volumeVoiceScroll_.position(), 0);
-// RECOVERY_LITERAL: v1 0x00686D54 0x00686D61 $SG56007 0x0048FDD0
-    prefs_put("Music Volume", volumeMusicScroll_.position(), 0);
-// RECOVERY_LITERAL: v1 0x00686D64 0x00686D6F $SG56008 0x0048FDD0
-    prefs_put("SFX Volume", volumeSFXScroll_.position(), 0);
-    accepted_ = 0;
-  }
-  draw_map(1);
-  WorldClimateWorldWin.redraw_flags_ |= 4;
-  okButton_.set_pressed_visual(0);
-  cancelButton_.set_pressed_visual(0);
-  slide_hide(this, 0);
-  hide();
-  Win::set_def_focus(console_window());
-  release_modal();
-}
-
-// Superseded seed deleted; seed paths below are historical Git provenance.
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0048FCD0 0x0048FD98 0x0048FDAC 0x0048FCEA
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x0048FCD0 0x0048FDAC 0x0048FDC8 0x0048FCE4
 // ORIGINAL: 0x0048FCD0 ?on_key_click@PrefWin@@QAEHHH@Z 0x0048FCD0-0x0048FD98 FILE BYTE_EXACT
@@ -1486,6 +1419,42 @@ int PrefWin::on_key_click(int repeat, int key) {
     break;
   }
   return 1;
+}
+
+// Superseded seed deleted; seed paths below are historical Git provenance.
+// ORIGINAL: 0x0048FDD0 ?destroy@PrefWin@@QAEXXZ 0x0048FDD0-0x0048FF51 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/0048fdd0.cpp", "recovery/tasks/prefwin-owner-coverage-wave.json", "Original control parent 8578D8; ctor/destructor member order, 800-pixel branch, checkbox text-context and callback order independently reviewed."], "reason": "Recover the complete PrefWin ownership group through a genuine GraphicWin base and compiler-owned embedded control lifetimes; preserve seed identity, original spans and unresolved discoveries without granting byte claims."}
+void PrefWin::destroy() {
+  if (accepted_) {
+    set_preferences();
+    warningsFinal_ |= warningsPending_;
+    prefsFinal_ |= prefsBasicPending_ | prefsAdvPending_ | prefsAutoPending_ |
+                  prefsAVPending_ | prefsMapPending_;
+    morePrefsFinal_ |= morePrefsBasicPending_ | morePrefsAdvPending_ |
+                      morePrefsAutoPending_ | morePrefsAVPending_ | morePrefsMapPending_;
+    AlphaIniPrefs.preferences = prefsFinal_;
+    AlphaIniPrefs.more_preferences = morePrefsFinal_;
+    AlphaIniPrefs.announce = warningsFinal_;
+    prefs_use();
+    prefs_save(0);
+// RECOVERY_LITERAL: v1 0x00686D38 0x00686D44 $SG56023 0x0048FDD0
+    prefs_put("Main Volume", volumeMainScroll_.position(), 0);
+// RECOVERY_LITERAL: v1 0x00686D44 0x00686D51 $SG56024 0x0048FDD0
+    prefs_put("Voice Volume", volumeVoiceScroll_.position(), 0);
+// RECOVERY_LITERAL: v1 0x00686D54 0x00686D61 $SG56025 0x0048FDD0
+    prefs_put("Music Volume", volumeMusicScroll_.position(), 0);
+// RECOVERY_LITERAL: v1 0x00686D64 0x00686D6F $SG56026 0x0048FDD0
+    prefs_put("SFX Volume", volumeSFXScroll_.position(), 0);
+    accepted_ = 0;
+  }
+  draw_map(1);
+  WorldClimateWorldWin.redraw_flags_ |= 4;
+  okButton_.set_pressed_visual(0);
+  cancelButton_.set_pressed_visual(0);
+  slide_hide(this, 0);
+  hide();
+  Win::set_def_focus(console_window());
+  release_modal();
 }
 
 // ORIGINAL: 0x0048FF60 ?on_group_clicked@PrefWin@@QAEXHHH@Z 0x0048FF60-0x0048FFA1 FILE BYTE_EXACT

@@ -79,7 +79,6 @@ MultiWin MultiWindow;  // 0x007FD648
 // RECOVERY_OBJECT: v1 0x007FFF00 ?g_MULTIWIN_WAVE@@3VWave@@A
 Wave g_MULTIWIN_WAVE;  // 0x007FFF00
 
-
 extern int CouncilDialogActive;  // councwin.cpp
 extern int NetLocalTurnDone;
 extern int MultiWinState7FFF78;
@@ -155,12 +154,6 @@ void MultiWin::on_mouse_leave(int, int) {
   }
 }
 
-// Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x004798F0 ?on_redraw@MultiWin@@QAEXXZ 0x004798F0-0x004798F8 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/004798f0.cpp; src/win.h"], "reason": "The original Win redraw callback forwards the zero draw mode to MultiWin draw."}
-// symbol    ?on_redraw@MultiWin@@UAEXXZ
-void MultiWin::on_redraw() { draw(0); }
-
 // 0x00477F00. The chat branch is restored; the council dialog remains an
 // explicitly unfinished, separately mapped dependency.
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -173,11 +166,6 @@ void MultiWin::on_button_clicked(int button_id) {
     case 1: call_council(ConsoleGlobal.faction_id_); break;
   }
 }
-
-// Separate contact/display faction bits; provisional descriptive name.
-// Native click writers and535xxx/537xxx readers prove a DWORD, not its full lifecycle.
-// RECOVERY_OBJECT: v2 0x007FFF74 0x007FFF78 ?MultiWindowContactStatusMask@@3HA 0x00477F30
-int MultiWindowContactStatusMask;
 
 // ORIGINAL: 0x00477F30 ?on_left_click@MultiWin@@QAEXHH@Z 0x00477F30-0x00478148 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:multiwin-contact-owner", "historical seed:src/recovered/units/00477f30.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:complete original mapped span and native call/branch order", "native:478500 subtracts item ID1; jump-table indices7..10 select items8renounce,9withdrawal,10contact,11chat; withdrawal arguments local then clicked", "source:existing typed subobjects, faction/player/parser/network and separate bounded contact-state storage; automatic PullDown/Buffer lifetime"], "reason": "Recover the complete original in its genuine MultiWin or diplomacy C++ owner, retaining identity, auxiliary spans and historical seed findings; no current match or runtime claim."}
@@ -235,6 +223,11 @@ void MultiWin::on_left_click(int x, int y) {
         draw(0);
     }
 }
+
+// Separate contact/display faction bits; provisional descriptive name.
+// Native click writers and535xxx/537xxx readers prove a DWORD, not its full lifecycle.
+// RECOVERY_OBJECT: v2 0x007FFF74 0x007FFF78 ?MultiWindowContactStatusMask@@3HA 0x00477F30
+int MultiWindowContactStatusMask;
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00478150 0x004785FC 0x00478628 0x0047850A
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x00478150
@@ -295,7 +288,7 @@ void MultiWin::on_right_click(int x, int y) {
         parse_says(1, Players[faction].name_leader, -1, -1);
         parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
         parse_says(2, Players[faction].noun_faction, -1, -1);
-        // RECOVERY_LITERAL: v1 0x0068677C 0x00686787 $SG58418 0x00478150
+        // RECOVERY_LITERAL: v1 0x0068677C 0x00686787 $SG58415 0x00478150
         NetMsgPrimary.pop("ELIMINATED", 5000, 0, 0);
         return;
     }
@@ -831,7 +824,11 @@ void MultiWin::draw(int draw_type) {
   if (!MultiWindowRedrawSuppressed) soft_update();
 }
 
-
+// Superseded seed deleted; seed paths below are historical Git provenance.
+// ORIGINAL: 0x004798F0 ?on_redraw@MultiWin@@QAEXXZ 0x004798F0-0x004798F8 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/004798f0.cpp; src/win.h"], "reason": "The original Win redraw callback forwards the zero draw mode to MultiWin draw."}
+// symbol    ?on_redraw@MultiWin@@UAEXXZ
+void MultiWin::on_redraw() { draw(0); }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x00479900 ?UNK2@MultiWin@@QAEXXZ 0x00479900-0x00479964 BYTE_EXACT

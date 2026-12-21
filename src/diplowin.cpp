@@ -73,7 +73,6 @@ char DiploLocalizedTradeTitle;
 // RECOVERY_OBJECT: v2 0x007492D8 0x007492D9 ?DiploLocalizedDiplomacyTitle@@3DA 0x004436C0
 char DiploLocalizedDiplomacyTitle;
 
-
 // Compiler-generated source-owned lifecycle entry; no handwritten wrapper.
 /*
 // ORIGINAL: 0x00440F30 sub_440f30 0x00440F30-0x00440F54 FILE BYTE_EXACT
@@ -294,7 +293,6 @@ void DiploWin::new_chat(char *text, int faction_id) {
     DiploOffersDirty = 1;
 }
 
-
 /*
 Purpose: Clear the two cached values at 0xA24 and 0xA28.
 // ORIGINAL: 0x004413B0 ?UNK2@DiploWin@@QAEXXZ 0x004413B0-0x004413BE BYTE_EXACT
@@ -312,7 +310,6 @@ void DiploWin::UNK2() {
         offer_state_[side] = 0;
     }
 }
-
 
 /*
 Purpose: Clear one entry of the array at 0xA1C, then clear the two words at
@@ -390,7 +387,6 @@ void DiploWin::kill_offer(int a1, int a2) {
 // influenced emission. This compiled owner retains the body and original
 // mapping, not the retired unit-generation and scoring route.
 
-
 void DiploWin::add_offer(int a1, int a2, int a3) {
     DiploOffersDirty = 1;
 
@@ -442,7 +438,6 @@ found:
 // Historical seed finding: Original30-byte object has virtual allocation base at28; constructor captures StringAllocationHeap and clears it only for complete-object construction.
 // Historical seed finding: Original inherited fields8/C/10/14/18 are zeroed; trailing StringList pending fields are not silently initialized.
 // Historical seed finding: Prior attribution to game.cpp and raw-pointer constructor experiments are historical, not proof of original translation-unit ownership.
-
 
 // Superseded seed removal retains historical Git provenance below.
 // ORIGINAL: 0x004415C0 ?on_button_clicked@DiploWin@@QAEXH@Z 0x004415C0-0x004424C6;0x00654A50-0x00654CEA BYTE_EXACT
@@ -635,7 +630,6 @@ void DiploWin::on_button_clicked(int button_id) {
       break;
     }
 
-
     case 7: {
       for (int tech = 0; tech < 0x59; ++tech) {
         if (!has_tech(tech, faction_id_)) continue;
@@ -763,7 +757,6 @@ void DiploWin::on_button_clicked(int button_id) {
 //    prologue), it had enough register pressure to do so. That is a
 //    hard case - the tool reports a similarity ratio so you can tell a
 //    near miss from a wrong body.
-
 
 void DiploWin::on_left_click(int a1, int a2) {
     // `check`'s two int* out-params reuse the parameter slots, so the same
@@ -907,7 +900,6 @@ void DiploWin::done_deal() {
     redraw();
 }
 
-
 /*
 Purpose: Unknown; the legacy implementation ignores its arguments and returns.
 // ORIGINAL: 0x004429F0 ?UNK4@DiploWin@@QAEXH@Z 0x004429F0-0x004429F3 BYTE_EXACT
@@ -923,7 +915,6 @@ Status: Complete
 void DiploWin::UNK4(int) {
 }
 
-
 /*
 Purpose: Unknown; the legacy implementation is a bare return with no body.
 // ORIGINAL: 0x00442A00 ?UNK5@DiploWin@@QAEXXZ 0x00442A00-0x00442A01 BYTE_EXACT
@@ -938,7 +929,6 @@ Status: Complete
 */
 void DiploWin::UNK5() {
 }
-
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00442A10 0x00442D98 0x00442DB4 0x00442C50
 // ORIGINAL: 0x00442A10 ?draw_who@DiploWin@@QAEXXZ 0x00442A10-0x00442D98 BYTE_EXACT
@@ -1090,19 +1080,6 @@ void DiploWin::draw_whom() {
 inline void DiploWin::on_iface_scrolling(int, int) {}
 // RECOVERY_SHARED: v1 0x00406B20 0x00406B23 ?on_iface_group_clicked@DiploWin@@UAEXHHH@Z 0x00444FC0
 inline void DiploWin::on_iface_group_clicked(int, int, int) {}
-// ORIGINAL: 0x00443E40 ?on_iface_dialog_back_draw@DiploWin@@QAEHH@Z 0x00443E40-0x00443E45 BYTE_EXACT
-// symbol    ?on_iface_dialog_back_draw@DiploWin@@UAEHPAVGraphicWin@@@Z
-int DiploWin::on_iface_dialog_back_draw(GraphicWin *) { return 0; }
-
-// The diplomacy window's redraw latch is writable application storage, not a
-// pointer into the original executable. on_key_click and the offer paths write it.
-// RECOVERY_OBJECT: v2 0x007492D0 0x007492D4 ?DiploOffersDirty@@3HA 0x00442590
-int DiploOffersDirty;
-
-// Original initialized .data and literal evidence, inspected from the pinned image.
-// DiploKnownTechColor (0x0068A5C4) is IfaceColorTable[9]; its identity moved
-// to icons.cpp.
-
 // draw_offers' space() calls (strings.h) push the shared " " COMDAT that the
 // linker kept from apopup.cpp, its first holder in link order: every space()
 // site here (0x004432F0, 0x00443349, 0x00443539, 0x004435BC) pushes
@@ -1169,10 +1146,10 @@ void DiploWin::draw_offers() {
                     // the image pushes this unit's own "(" (0x004434BF,
                     // .data 0x006839F4) and ")" (0x004434DF, 0x006839F8),
                     // which follow "VENDETTA" in diplowin's unpooled data.
-                    // RECOVERY_LITERAL: v1 0x006839F4 0x006839F6 $SG57364 0x00443170
+                    // RECOVERY_LITERAL: v1 0x006839F4 0x006839F6 $SG57360 0x00443170
                     strcat(StringTemp, "(");
                     say_tech(StringTemp, offer_value_[1][i], side);
-                    // RECOVERY_LITERAL: v1 0x006839F8 0x006839FA $SG57365 0x00443170
+                    // RECOVERY_LITERAL: v1 0x006839F8 0x006839FA $SG57361 0x00443170
                     strcat(StringTemp, ")");
                 } else {
                     say_tech(StringTemp, offer_value_[side][i], 1);
@@ -1214,6 +1191,14 @@ void DiploWin::draw_offers() {
     } while (side < 2);
 }
 
+// The diplomacy window's redraw latch is writable application storage, not a
+// pointer into the original executable. on_key_click and the offer paths write it.
+// RECOVERY_OBJECT: v2 0x007492D0 0x007492D4 ?DiploOffersDirty@@3HA 0x00442590
+int DiploOffersDirty;
+
+// Original initialized .data and literal evidence, inspected from the pinned image.
+// DiploKnownTechColor (0x0068A5C4) is IfaceColorTable[9]; its identity moved
+// to icons.cpp.
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004436C0 ?on_redraw@DiploWin@@QAEXXZ 0x004436C0-0x00443C25 BYTE_EXACT
@@ -1312,7 +1297,6 @@ void DiploWin::on_redraw() {
   draw_offers();
 }
 
-
 /*
 // ORIGINAL: 0x00443C30 ?show@DiploWin@@QAEXH@Z 0x00443C30-0x00443C4B BYTE_EXACT
 // symbol    ?show@DiploWin@@UAEXH@Z
@@ -1380,7 +1364,6 @@ void DiploWin::on_status(int mode) {
   }
 }
 
-
 /*
 Purpose: Unknown; the legacy implementation ignores its arguments and returns.
 // ORIGINAL: 0x00443D80 ?on_iface_left_click@DiploWin@@QAEXHH@Z 0x00443D80-0x00443D83 BYTE_EXACT
@@ -1396,7 +1379,6 @@ Status: Complete
 */
 void DiploWin::on_iface_left_click(int, int) {
 }
-
 
 /*
 Purpose: Unknown; the legacy implementation ignores its arguments and returns.
@@ -1414,7 +1396,6 @@ Status: Complete
 void DiploWin::on_iface_left_up(int, int) {
 }
 
-
 /*
 Purpose: Unknown; the legacy implementation ignores its arguments and returns.
 // ORIGINAL: 0x00443DA0 ?on_iface_right_click@DiploWin@@QAEXHH@Z 0x00443DA0-0x00443DA3 BYTE_EXACT
@@ -1430,7 +1411,6 @@ Status: Complete
 */
 void DiploWin::on_iface_right_click(int, int) {
 }
-
 
 /*
 Purpose: Unknown; the legacy implementation ignores its arguments and returns.
@@ -1448,7 +1428,6 @@ Status: Complete
 void DiploWin::on_iface_left_down(int, int) {
 }
 
-
 /*
 Purpose: Unknown; the legacy implementation ignores its arguments and returns.
 // ORIGINAL: 0x00443DC0 ?on_iface_right_down@DiploWin@@QAEXHH@Z 0x00443DC0-0x00443DC3 BYTE_EXACT
@@ -1464,7 +1443,6 @@ Status: Complete
 */
 void DiploWin::on_iface_right_down(int, int) {
 }
-
 
 /*
 Purpose: Unknown; the legacy implementation ignores its arguments and returns.
@@ -1482,7 +1460,6 @@ Status: Complete
 void DiploWin::on_iface_mouse_move(int, int) {
 }
 
-
 /*
 Purpose: Unknown; the legacy implementation ignores its arguments and returns.
 // ORIGINAL: 0x00443DE0 ?on_iface_mouse_leave@DiploWin@@QAEXHH@Z 0x00443DE0-0x00443DE3 BYTE_EXACT
@@ -1498,7 +1475,6 @@ Status: Complete
 */
 void DiploWin::on_iface_mouse_leave(int, int) {
 }
-
 
 /*
 Purpose: Unknown; the legacy implementation ignores its arguments and returns.
@@ -1516,7 +1492,6 @@ Status: Complete
 void DiploWin::on_iface_selected(int, int) {
 }
 
-
 /*
 Purpose: Unknown; the legacy implementation ignores its arguments and returns.
 // ORIGINAL: 0x00443E00 ?on_iface_left_double_click@DiploWin@@QAEXHH@Z 0x00443E00-0x00443E03 BYTE_EXACT
@@ -1532,7 +1507,6 @@ Status: Complete
 */
 void DiploWin::on_iface_left_double_click(int, int) {
 }
-
 
 /*
 Purpose: Unknown; the legacy implementation ignores its arguments and returns.
@@ -1550,7 +1524,6 @@ Status: Complete
 void DiploWin::on_iface_right_double_click(int, int) {
 }
 
-
 /*
 Purpose: Unknown; the legacy implementation ignores its arguments and returns.
 // ORIGINAL: 0x00443E20 ?on_iface_button_clicked@DiploWin@@QAEXH@Z 0x00443E20-0x00443E23 BYTE_EXACT
@@ -1566,7 +1539,6 @@ Status: Complete
 */
 void DiploWin::on_iface_button_clicked(int) {
 }
-
 
 /*
 Purpose: Unknown; the legacy implementation ignores its arguments and returns.
@@ -1584,6 +1556,9 @@ Status: Complete
 void DiploWin::on_iface_button_toggled(int, int) {
 }
 
+// ORIGINAL: 0x00443E40 ?on_iface_dialog_back_draw@DiploWin@@QAEHH@Z 0x00443E40-0x00443E45 BYTE_EXACT
+// symbol    ?on_iface_dialog_back_draw@DiploWin@@UAEHPAVGraphicWin@@@Z
+int DiploWin::on_iface_dialog_back_draw(GraphicWin *) { return 0; }
 
 extern int TextColourTable[195];
 
@@ -1923,7 +1898,6 @@ void DiploWin::exec(int faction_id, int faction_id_with) {
   delete_iface_mode();
   close();
 }
-
 
 // ORIGINAL: 0x00444D90 ?diplo@@YAXHH@Z 0x00444D90-0x00444DA7 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:a1347e25:src/recovered/00444d90.cpp complete original identity/spans and historical claims/findings.", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x444d90 full native body review.", "source:src/game.cpp existing real state owners; no executable-address alias or synthetic receiver."], "reason": "Recover the complete short helper through established source-owned diplomacy, vehicle, text or window state; preserve signed sentinel behavior, original receiver/argument order and conditional callbacks."}

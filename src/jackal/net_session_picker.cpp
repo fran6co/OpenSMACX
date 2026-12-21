@@ -42,12 +42,6 @@ char SessionPickerPasswordPrompt;
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned constructor/destructor calls and direct accesses establish the GraphicWin base, ordered Time/Heap/ListBox/PushButton/list members, and observed tail through +0x37A4. The descriptive owner name and complete original allocation remain unproved.", "The integer timer adapter checks nonzero context; the distinct nullary focus member does not. Pinned table 0x670DDC establishes slot 12 at 0x670E0C -> 0x63C9D0 and slot 44 at 0x670E8C -> 0x63C3A0. Automatic owner destruction replaces manual table staging and executable-address forwarding.", "The Net caller retains one automatic picker, original unchecked copies and invalid-node error paths, and password-pointer reloads after modal execution. Indirect event linkage, precise unwind correspondence, historical matching and full linked/runtime fidelity remain obligations."], "reason": "Typed session-picker ownership and its Net receiver-backed caller, preserving the original entries and compiler-generated lifetime identities."}
 // symbol    ??0NetSessionPickerWin@@QAE@XZ
 // TRIED: __cdecl no-arg contract - disasm has ecx=this (mov esi,ecx), no stack args, plain ret; used __fastcall(void*) instead (the free-thiscall-avoids-C4234 pattern from 005cb050.cpp). Placement-new construction of the 6 sub-objects (GraphicWin, Time, Heap, ListBox(1), PushButton x3) at their disasm offsets DOES reproduce the SEH frame's first two pushes (push -1; push funclet) - divergence starts at #2, likely an extra EBP-frame instruction from added local temporaries.
-// ORIGINAL: 0x0063C500 nullsub_175 0x0063C500-0x0063C503 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned constructor 0x63BB20 stores addresspoint 0x670DDC at [this] at 0x63BC48; its slot 54 entry at 0x670EB4 targets 0x63C500.", "The pinned 0x63C500 body is a bare ret 4 with no reads or writes. The typed void NetSessionPickerWin::on_selected(int) override preserves that no-op and stack argument contract without a manual thunk. The prior vslot_54 name was transitional; the one-argument selection interface is shared with Win, ListBox and the other constructor-selected derived handlers.", "Historical seed catalog described nullsub_175 as a do-nothing leaf returning with stack pop 4; it recorded kind game, size 3, flags hidden;sp_ready;purged_ok, zero callers/call targets, no calls, return n/a, and prior adapter symbol ?nullsub_0063c500_redirect@@YIXPAX0H@Z. The original identity, full span, and byte claim remain on this source-owned method. That adapter symbol is provenance, not a claim about the new emitted member symbol."], "reason": "Typed no-op selection override for the constructor-installed NetSessionPickerWin table entry; original mapping and match claim are retained. Its current emitted symbol names the real virtual member rather than the historical slot adapter."}
-// symbol    ?on_selected@NetSessionPickerWin@@UAEXH@Z
-void NetSessionPickerWin::on_selected(int) {
-}
-
 NetSessionPickerWin::NetSessionPickerWin() {
   // C++ constructs the GraphicWin and every real member above this body.
   // SessionList owns its own list/vbase stages; do not reproduce the seed's
@@ -87,7 +81,6 @@ NetSessionPickerWin::NetSessionPickerWin() {
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned constructor/destructor calls and direct accesses establish the GraphicWin base, ordered Time/Heap/ListBox/PushButton/list members, and observed tail through +0x37A4. The descriptive owner name and complete original allocation remain unproved.", "The integer timer adapter checks nonzero context; the distinct nullary focus member does not. Pinned table 0x670DDC establishes slot 12 at 0x670E0C -> 0x63C9D0 and slot 44 at 0x670E8C -> 0x63C3A0. Automatic owner destruction replaces manual table staging and executable-address forwarding.", "The Net caller retains one automatic picker, original unchecked copies and invalid-node error paths, and password-pointer reloads after modal execution. Indirect event linkage, precise unwind correspondence, historical matching and full linked/runtime fidelity remain obligations."], "reason": "Typed session-picker ownership and its Net receiver-backed caller, preserving the original entries and compiler-generated lifetime identities."}
 // compile_context src/jackal/net_class.cpp
 // symbol    ??_ENetSessionPickerWin@@WEEE@AEPAXI@Z
-
 
 // ORIGINAL: 0x00633010 sub_633010 0x00633010-0x00633152;0x00663730-0x006637AF FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned constructor/destructor calls and direct accesses establish the GraphicWin base, ordered Time/Heap/ListBox/PushButton/list members, and observed tail through +0x37A4. The descriptive owner name and complete original allocation remain unproved.", "The integer timer adapter checks nonzero context; the distinct nullary focus member does not. Pinned table 0x670DDC establishes slot 12 at 0x670E0C -> 0x63C9D0 and slot 44 at 0x670E8C -> 0x63C3A0. Automatic owner destruction replaces manual table staging and executable-address forwarding.", "The Net caller retains one automatic picker, original unchecked copies and invalid-node error paths, and password-pointer reloads after modal execution. Indirect event linkage, precise unwind correspondence, historical matching and full linked/runtime fidelity remain obligations."], "reason": "Typed session-picker ownership and its Net receiver-backed caller, preserving the original entries and compiler-generated lifetime identities."}
@@ -177,7 +170,6 @@ int NetSessionPickerWin::scale_client_width(int factor) {
                              static_cast<uint32_t>(factor);
     return static_cast<int32_t>(product) / 600;
 }
-
 
 /*
 Purpose: Scale a field by an argument and divide by 440.
@@ -382,6 +374,12 @@ void __cdecl NetSessionPickerWin::refresh_timer_callback(int context) {
   NetSessionPickerWin *owner = reinterpret_cast<NetSessionPickerWin *>(
       static_cast<uintptr_t>(static_cast<unsigned int>(context)));
   if (WinFocusWindow == static_cast<Win *>(owner)) owner->refresh_player_list();
+}
+
+// ORIGINAL: 0x0063C500 nullsub_175 0x0063C500-0x0063C503 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned constructor 0x63BB20 stores addresspoint 0x670DDC at [this] at 0x63BC48; its slot 54 entry at 0x670EB4 targets 0x63C500.", "The pinned 0x63C500 body is a bare ret 4 with no reads or writes. The typed void NetSessionPickerWin::on_selected(int) override preserves that no-op and stack argument contract without a manual thunk. The prior vslot_54 name was transitional; the one-argument selection interface is shared with Win, ListBox and the other constructor-selected derived handlers.", "Historical seed catalog described nullsub_175 as a do-nothing leaf returning with stack pop 4; it recorded kind game, size 3, flags hidden;sp_ready;purged_ok, zero callers/call targets, no calls, return n/a, and prior adapter symbol ?nullsub_0063c500_redirect@@YIXPAX0H@Z. The original identity, full span, and byte claim remain on this source-owned method. That adapter symbol is provenance, not a claim about the new emitted member symbol."], "reason": "Typed no-op selection override for the constructor-installed NetSessionPickerWin table entry; original mapping and match claim are retained. Its current emitted symbol names the real virtual member rather than the historical slot adapter."}
+// symbol    ?on_selected@NetSessionPickerWin@@UAEXH@Z
+void NetSessionPickerWin::on_selected(int) {
 }
 
 // ORIGINAL: 0x0063C510 sub_63c510 0x0063C510-0x0063C6CA FILE BYTE_EXACT

@@ -28,8 +28,6 @@
 // body src/popmenu.h
 // symbol    ??1PopMenu@@UAE@XZ
 
-
-
 // ORIGINAL: 0x0059D250 ?exec@PopMenu@@QAEXHHP6AHXZ@Z 0x0059D250-0x0059D392 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x0059D250-0x0059D392"], "reason": "Recovered original behavior through real source classes and owned members; source remains subject to byte and structural verification."}
 // symbol    ?exec@PopMenu@@QAEHHHP6AHXZ@Z
@@ -47,7 +45,6 @@ int PopMenu::exec(int x, int y, int (*poll)()) {
     return PullDown::get_selected();
 }
 
-
 /*
 Purpose: Initialise the pop-up menu with the base defaults.
 // ORIGINAL: 0x0059D3A0 ?init@PopMenu@@QAEHXZ 0x0059D3A0-0x0059D3AA BYTE_EXACT
@@ -64,16 +61,6 @@ int PopMenu::init() {
     return BasePop::init(0, 0);
 }
 
-// The original frame embeds PullDown at Popup+0x537C and unwinds the same
-// PopMenu at 0x006612F3: construction and teardown belong to one local object.
-// ORIGINAL: 0x0059D690 ?popm@@YAHPADHHP6AHXZ@Z 0x0059D690-0x0059D971;0x006612E8-0x006613D0 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/unrecovered/0059d690.cpp", "source:src/popmenu.h", "image:0x59d690"], "reason": "Recover the complete original operation through genuine owning C++ classes, members and natural lifetimes; preserve retained seed evidence and historical restoration obligations separately from fresh matching."}
-int __cdecl popm(char *section, int x, int y, int (__cdecl *poll)()) {
-    PopMenu menu;
-    menu.start(PopupStartCaption, section, -1, 0, 0, 0);
-    return menu.exec(x, y, poll);
-}
-
 // Superseded seed removed; retained findings below are historical evidence.
 // ORIGINAL: 0x0059D3B0 ?popm@@YAHPADPADHHP6AHXZ@Z 0x0059D3B0-0x0059D690;0x00661200-0x006612E8 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:391232e01af6824fcf4bf348d5277f5b58c0c53a:src/unrecovered/0059d3b0.cpp", "pinned:terranx_original:0x59d3b0", "source:src/popmenu.cpp"], "reason": "Recover distinct file-and-section PopMenu overload through one actual PopMenu local and member-before-base cleanup. Preserve complete spans, original identity and historical obligations; scoped compiler/host observations are not game acceptance."}
@@ -83,6 +70,16 @@ int __cdecl popm(char *text_file, char *text_label, int x, int y,
                  int (__cdecl *poll)()) {
     PopMenu menu;
     menu.start(text_file, text_label, -1, 0, 0, 0);
+    return menu.exec(x, y, poll);
+}
+
+// The original frame embeds PullDown at Popup+0x537C and unwinds the same
+// PopMenu at 0x006612F3: construction and teardown belong to one local object.
+// ORIGINAL: 0x0059D690 ?popm@@YAHPADHHP6AHXZ@Z 0x0059D690-0x0059D971;0x006612E8-0x006613D0 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/unrecovered/0059d690.cpp", "source:src/popmenu.h", "image:0x59d690"], "reason": "Recover the complete original operation through genuine owning C++ classes, members and natural lifetimes; preserve retained seed evidence and historical restoration obligations separately from fresh matching."}
+int __cdecl popm(char *section, int x, int y, int (__cdecl *poll)()) {
+    PopMenu menu;
+    menu.start(PopupStartCaption, section, -1, 0, 0, 0);
     return menu.exec(x, y, poll);
 }
 
