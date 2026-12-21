@@ -40,6 +40,7 @@
 // ~Dialogs in place (0x41D0xx: close@Dialogs, ~EditGroup, ~SpriteBox, ...).
 #define DIALOGS_DTOR_INLINE
 #include "stdafx.h"
+#include "reportwin.h"
 #include "wave.h"
 #include "font_metrics.h"
 #include "interface_fonts.h"
@@ -86,7 +87,6 @@
 #include "win_pointer.h"
 #include <cstdint>
 #include <cstring>
-#include "reportwin.h"
 #include "reportif.h"
 #include "wave_device.h"
 
@@ -134,7 +134,6 @@ BaseWin TutWinBaseWindow;  // 0x006A7628
 // RECOVERY_OBJECT: v1 0x006EEE68 ?g_BASEWIN_WAVE@@3VWave@@A
 Wave g_BASEWIN_WAVE;  // 0x006EEE68
 
-int __cdecl popm(char *label, int x, int y, int (__cdecl *poll)());  // WORKAROUND(decl): unit-counter residue for BaseWin::pop_click
 void __cdecl slide_show(GraphicWin *window, int mode);
 void __cdecl slide_hide(GraphicWin *window, int mode);
 
@@ -160,8 +159,8 @@ char InvertEntries[8][32];
 
 // BaseWin::init independently passes this same file/section pair at
 // 0x0041F2A6/0x0041F2AB; the two bounded literals are shared in this TU.
-// RECOVERY_LITERAL: v1 0x00682824 0x0068282F $SG62107 0x0041E8D0
-// RECOVERY_LITERAL: v1 0x00682830 0x00682839 $SG62108 0x0041E8D0
+// RECOVERY_LITERAL: v1 0x00682824 0x0068282F $SG62102 0x0041E8D0
+// RECOVERY_LITERAL: v1 0x00682830 0x00682839 $SG62103 0x0041E8D0
 void __cdecl load_inverts() {
     if (text_open("BASENAME", "INVERTLIST") == 0) {
         text_get();
@@ -839,11 +838,6 @@ void BaseWin::farm_click(int x, int y, int) {
     NetDaemonNet.unlock_base(BaseIDCurrentSelected);
 }
 
-// WORKAROUND(decl): front-end symbol counter; pop_click 0x40A880 ties on it (BACKEND 102.35)
-int __cdecl terraform_cost(int x, int y, int faction_id);
-int __cdecl contribution(int veh_id, int terraform_id);
-BOOL __cdecl terrain_avail(int terraform_id, BOOL is_sea, int faction_id);
-
 // WORKAROUND(inline): dead budget probe (folds to no code). pop_click's five
 // ~Popup teardowns match the image (first return calls ~Scroll out of line,
 // the next two expand it, the lock_base return one FlatButton deeper) only
@@ -1084,12 +1078,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
     // Cases in the image's block order (jump table 0x40BFE4).
     switch (action) {
     case 1:
-        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG62644 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG62628 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 0; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 2:
-        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG62648 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG62632 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].order = 0;
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
@@ -1117,12 +1111,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         zoom(Vehs[vehicle_id].home_base_id, 0);
         return;
     case 10:
-        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG62659 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG62643 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { sleep(vehicle_id); synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 11:
-        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG62663 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG62647 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 2; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
@@ -1133,7 +1127,7 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         else if (ReportWinGlobal.is_visible()) ReportWinGlobal.redraw();
         return;
     case 30:
-        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG62671 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG62655 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
         Vehs[vehicle_id].order = 24;
@@ -4672,10 +4666,10 @@ setup:
                     parse_num(2, BaseCurrent->minerals_accumulated - proposed);
 
                     StringTemp[0] = 0;
-                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG64061 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG64045 0x00417040
                     strcat(StringTemp, "RETOOLPENALTY");
                     say_num(Rules.retool_strictness);
-                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG64063 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG64047 0x00417040
                     if (Rules.retool_exemption != 0) strcat(StringTemp, "A");
 
                     popup.start(PopupStartCaption, StringTemp, -1, 0, 0, 0);
@@ -4714,7 +4708,7 @@ setup:
             }
         }
 
-        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG64083 0x00417040
+        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG64067 0x00417040
         log_say("BASE: changed production", BaseIDCurrentSelected, a1,
                 BaseCurrent->queue_production_id[a1]);
         if (a1 == 0) {
@@ -5048,7 +5042,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64240 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64224 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;
