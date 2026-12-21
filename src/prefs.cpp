@@ -452,7 +452,7 @@ static __forceinline void prefs_put_inline(LPCSTR key_name, int value, BOOL tgl_
         }
     } else {
         char num_buf[80];
-        _itoa(value, num_buf, 10);
+        itoa(value, num_buf, 10);
         strcat(StringTemp, num_buf);
     }
     WritePrivateProfileStringA(PrefsSection, key_name, StringTemp, PrefsFile);

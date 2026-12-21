@@ -843,7 +843,7 @@ Return Value: n/a
 Status: Product body; measure before granting any new byte claim.
 */
 void Datalink::construct_id(char *out, int category, int suffix) {
-    _itoa(category * 10000 + suffix, out, 10);
+    itoa(category * 10000 + suffix, out, 10);
 }
 
 /*
@@ -1087,7 +1087,7 @@ void Datalink::set_cat_unit() {
             if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
                 strcat(StringTemp, DatalinkCategoryIdSeparator);
                 char digits[80];
-                _itoa(index + 30000, digits, 10);
+                itoa(index + 30000, digits, 10);
                 strcat(StringTemp, digits);
             }
             listBox_.item(StringTemp, index + 30000);
@@ -1133,7 +1133,7 @@ void Datalink::set_cat_chassis() {
             if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
                 strcat(StringTemp, DatalinkChassisIdSeparator);
                 char digits[80];
-                _itoa(index + 40000, digits, 10);
+                itoa(index + 40000, digits, 10);
                 strcat(StringTemp, digits);
             }
             listBox_.item(StringTemp, index + 40000);
@@ -1183,7 +1183,7 @@ void Datalink::set_cat_reactor() {
             if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
                 strcat(StringTemp, DatalinkReactorIdSeparator);
                 char digits[80];
-                _itoa(id, digits, 10);
+                itoa(id, digits, 10);
                 strcat(StringTemp, digits);
             }
             listBox_.item(StringTemp, id);
@@ -1226,7 +1226,7 @@ void Datalink::set_cat_weapon() {
             if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
                 strcat(StringTemp, DatalinkWeaponIdSeparator);
                 char digits[80];
-                _itoa(index + 60000, digits, 10);
+                itoa(index + 60000, digits, 10);
                 strcat(StringTemp, digits);
             }
             listBox_.item(StringTemp, index + 60000);
@@ -1269,7 +1269,7 @@ void Datalink::set_cat_defense() {
             if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
                 strcat(StringTemp, DatalinkDefenseIdSeparator);
                 char digits[80];
-                _itoa(index + 70000, digits, 10);
+                itoa(index + 70000, digits, 10);
                 strcat(StringTemp, digits);
             }
             listBox_.item(StringTemp, index + 70000);
@@ -1312,7 +1312,7 @@ void Datalink::set_cat_ability() {
             if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
                 strcat(StringTemp, DatalinkAbilityIdSeparator);
                 char digits[80];
-                _itoa(index + 80000, digits, 10);
+                itoa(index + 80000, digits, 10);
                 strcat(StringTemp, digits);
             }
             listBox_.item(StringTemp, index + 80000);
@@ -1362,7 +1362,7 @@ void Datalink::set_cat_facility() {
             if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
                 strcat(StringTemp, DatalinkFacilityIdSeparator);
                 char digits[80];
-                _itoa(id, digits, 10);
+                itoa(id, digits, 10);
                 strcat(StringTemp, digits);
             }
             listBox_.item(StringTemp, id);
@@ -1420,7 +1420,7 @@ void Datalink::set_cat_project() {
             if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
                 strcat(StringTemp, DatalinkProjectIdSeparator);
                 char digits[80];
-                _itoa(project_id, digits, 10);
+                itoa(project_id, digits, 10);
                 strcat(StringTemp, digits);
             }
             listBox_.item(StringTemp, project_id);
@@ -1451,7 +1451,7 @@ static inline void category_entry(ListBox *list, LPSTR name, LPSTR separator, in
     if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
         strcat(StringTemp, separator);
         char digits[80];
-        _itoa(id, digits, 10);
+        itoa(id, digits, 10);
         strcat(StringTemp, digits);
     }
     list->item(StringTemp, id);
@@ -1466,7 +1466,7 @@ static inline void category_entry_text(ListBox *list, LPSTR text, LPSTR separato
     if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
         strcat(StringTemp, separator);
         char digits[80];
-        _itoa(id, digits, 10);
+        itoa(id, digits, 10);
         strcat(StringTemp, digits);
     }
     list->item(StringTemp, id);
@@ -1546,7 +1546,7 @@ void Datalink::set_cat_concept() {
         if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
             strcat(StringTemp, DatalinkConceptIdSeparator);
             char digits[80];
-            _itoa(index, digits, 10);
+            itoa(index, digits, 10);
             strcat(StringTemp, digits);
         }
         listBox_.item(StringTemp, index++);
@@ -1599,7 +1599,7 @@ void Datalink::set_cat_adv_concept() {
         if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
             strcat(StringTemp, DatalinkAdvConceptIdSeparator);
             char digits[80];
-            _itoa(index + 10000, digits, 10);
+            itoa(index + 10000, digits, 10);
             strcat(StringTemp, digits);
         }
         const int id = index++;
@@ -1656,7 +1656,7 @@ void Datalink::set_cat_social() {
             if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
                 strcat(StringTemp, DatalinkSocialIdSeparator);
                 char digits[80];
-                _itoa(id, digits, 10);
+                itoa(id, digits, 10);
                 strcat(StringTemp, digits);
             }
             listBox_.item(StringTemp, id);
@@ -1705,7 +1705,7 @@ void Datalink::set_cat_effect() {
             if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
                 strcat(StringTemp, DatalinkEffectIdSeparator);
                 char digits[80];
-                _itoa(index + 130000, digits, 10);
+                itoa(index + 130000, digits, 10);
                 strcat(StringTemp, digits);
             }
             listBox_.item(StringTemp, index + 130000);
@@ -1760,7 +1760,7 @@ void Datalink::set_cat_faction() {
         if ((GameDataStateStorage.fields_.game_state_ & 0x1000) != 0) {
             strcat(StringTemp, DatalinkFactionIdSeparator);
             char digits[80];
-            _itoa(faction_id, digits, 10);
+            itoa(faction_id, digits, 10);
             strcat(StringTemp, digits);
         }
         listBox_.item(StringTemp, faction_id);
@@ -2093,7 +2093,7 @@ static inline void dl_topic_id(char *prefix, int *n) {
     strcat(StringTemp, prefix);
     char number[80];
     int value = *n;
-    _itoa(value, number, 10);
+    itoa(value, number, 10);
     strcat(StringTemp, number);
 }
 
@@ -2290,7 +2290,7 @@ void Datalink::draw_unit() {
         char number[80];
         link[0] = 0;
         int link_id = tech + 140000;
-        _itoa(link_id, number, 10);
+        itoa(link_id, number, 10);
         strcat(link, number);
         help_create_link(StringTemp, name, link);
     } else {
@@ -2350,7 +2350,7 @@ void Datalink::draw_chassis() {
     strcat(StringTemp, StringTable.get(Triad[Chassis[id].triad]));
     space();
     const int speed = Chassis[id].speed;
-    _itoa(speed, number, 10);
+    itoa(speed, number, 10);
     strcat(StringTemp, number);
     strcat(StringTemp, "}");
     description.pending_text_ = StringTemp;
@@ -2364,7 +2364,7 @@ void Datalink::draw_chassis() {
         space();
         strcat(StringTemp, "{");
         const int cargo = Chassis[id].cargo;
-        _itoa(cargo, number, 10);
+        itoa(cargo, number, 10);
         strcat(StringTemp, number);
         if (Chassis[id].triad == 1) {
             space();
@@ -2384,7 +2384,7 @@ void Datalink::draw_chassis() {
         strcat(StringTemp, "{");
         if (Chassis[id].range) {
             const int range = Chassis[id].range;
-            _itoa(range, number, 10);
+            itoa(range, number, 10);
             strcat(StringTemp, number);
             space();
             strcat(StringTemp, Chassis[id].range == 1 ? label_get(0xC0 / 4)
@@ -2404,7 +2404,7 @@ void Datalink::draw_chassis() {
     space();
     strcat(StringTemp, "{");
     const int cost = Chassis[id].cost;
-    _itoa(cost, number, 10);
+    itoa(cost, number, 10);
     strcat(StringTemp, number);
     strcat(StringTemp, "}");
     description.pending_text_ = StringTemp;
@@ -2426,7 +2426,7 @@ void Datalink::draw_chassis() {
         // 0x0042DBEF forms the link id in a second register (lea), as a
         // named value does; `tech + 140000` as an argument adds in place.
         const int link_id = tech + 140000;
-        _itoa(link_id, number, 10);
+        itoa(link_id, number, 10);
         strcat(link, number);
         help_create_link(StringTemp, name, link);
     } else {
@@ -2444,7 +2444,7 @@ void Datalink::draw_chassis() {
     write_strings(&description, rect.left, rect.top, rect.right - rect.left, 0);
     StringTemp[0] = 0;
     strcat(StringTemp, "CHASSISDESC");
-    _itoa(id, number, 10);
+    itoa(id, number, 10);
     strcat(StringTemp, number);
     detail_box_.clear();
     if (detail_box_.strings().load(DatalinkHelpFile, StringTemp, 1, 0) == 0) {
@@ -2568,7 +2568,7 @@ void Datalink::draw_weapon() {
     strcat(StringTemp, "HELPWEAPON");
     char number[80];
     if (Weapon[id].offense_rating == Weapon[id].cost) {
-        _itoa(2, number, 10);
+        itoa(2, number, 10);
         strcat(StringTemp, number);
     }
     description.init(0);
@@ -2580,7 +2580,7 @@ void Datalink::draw_weapon() {
     write_strings(&description, rect.left, rect.top, rect.right - rect.left, 0);
     StringTemp[0] = 0;
     strcat(StringTemp, "WEAPONDESC");
-    _itoa(id, number, 10); // 0x42E711 loads saved weapon id.
+    itoa(id, number, 10); // 0x42E711 loads saved weapon id.
     strcat(StringTemp, number);
     detail_box_.clear();
     if (detail_box_.strings().load(DatalinkHelpFile, StringTemp, 1, 0) == 0) {
@@ -2646,7 +2646,7 @@ void Datalink::draw_defense() {
     strcat(StringTemp, "ARMORDESC");
     if (armor_id >= 9) {
         char number[80];
-        _itoa(armor_id, number, 10);
+        itoa(armor_id, number, 10);
         strcat(StringTemp, number);
     }
     detail_box_.clear();
@@ -2675,7 +2675,7 @@ void Datalink::draw_ability() {
     StringTemp[0] = 0;
     char number[80];
     if (Ability[ability_id].cost_factor >= 0) {
-        _itoa(Ability[ability_id].cost_factor, number, 10);
+        itoa(Ability[ability_id].cost_factor, number, 10);
         strcat(StringTemp, number);
     } else {
         switch (Ability[ability_id].cost_factor) {
@@ -2731,7 +2731,7 @@ void Datalink::draw_ability() {
     write_strings(&help, rect.left, rect.top, rect.right - rect.left, 0);
     StringTemp[0] = 0;
     strcat(StringTemp, "ABILDESC");
-    _itoa(ability_id, number, 10);
+    itoa(ability_id, number, 10);
     strcat(StringTemp, number);
     detail_box_.clear();
     if (detail_box_.strings().load(DatalinkHelpFile, StringTemp, 1, 0) == 0) {
@@ -2775,7 +2775,7 @@ void Datalink::draw_facility() {
     StringTemp[0] = 0;
     strcat(StringTemp, "HELPFAC");
     char number[80];
-    _itoa(id, number, 10);
+    itoa(id, number, 10);
     strcat(StringTemp, number);
     popup.start(DatalinkHelpFile, StringTemp, -1, 0, 0, 0);
     set_font(&body_font_, 0, 0, Facility[id].preq_tech >= 0 ? &link_font_ : 0);
@@ -2787,7 +2787,7 @@ void Datalink::draw_facility() {
     write_strings(&popup.unit_ids_, rect.left, rect.top, rect.right - rect.left, 0);
     StringTemp[0] = 0;
     strcat(StringTemp, "HELPFAC");
-    _itoa(id, number, 10);
+    itoa(id, number, 10);
     strcat(StringTemp, number);
     UNK7(DatalinkBlurbFile, StringTemp);
 }
@@ -2829,7 +2829,7 @@ void Datalink::draw_project() {
     StringTemp[0] = 0;
     strcat(StringTemp, "HELPPROJ");
     char number[80];
-    _itoa(project, number, 10);
+    itoa(project, number, 10);
     strcat(StringTemp, number);
     popup.start(DatalinkHelpFile, StringTemp, -1, 0, 0, 0);
     set_font(&body_font_, 0, 0, &link_font_);
@@ -2841,7 +2841,7 @@ void Datalink::draw_project() {
     write_strings(&popup.unit_ids_, rect.left, rect.top, rect.right - rect.left, 0);
     StringTemp[0] = 0;
     strcat(StringTemp, "PROJECT");
-    _itoa(project, number, 10);
+    itoa(project, number, 10);
     strcat(StringTemp, number);
     UNK7(DatalinkBlurbFile, StringTemp);
 }
@@ -2896,10 +2896,10 @@ void Datalink::draw_social() {
     clear();
     says("HELPSOC");
     char number[80];
-    _itoa(category, number, 10);
+    itoa(category, number, 10);
     says(number);
     if (model >= 0) {
-        _itoa(model, number, 10);
+        itoa(model, number, 10);
         says(number);
     }
     popup.start(DatalinkHelpFile, StringTemp, -1, 0, 0, 0);
@@ -2940,7 +2940,7 @@ void Datalink::draw_social() {
                 const int value = SocialCategories[category].model_effect[model].values_[i];
                 if (value != 0) {
                     clear();
-                    _itoa(value, number, 10);
+                    itoa(value, number, 10);
                     says(number);
                     // 0x0043041E tests the buffer address before strlen: the
                     // guarded full-length writer.
@@ -2948,7 +2948,7 @@ void Datalink::draw_social() {
                     clear();
                     space();
                     char link[20];
-                    _itoa(i + 130000, link, 10);
+                    itoa(i + 130000, link, 10);
                     help_create_link(StringTemp, SocialEffects[i].set2, link);
                     write_l(StringTemp, x, y);
                     y += body_font_.line_advance();
@@ -2978,7 +2978,7 @@ void Datalink::draw_effect() {
     StringTemp[0] = 0;
     strcat(StringTemp, "HELPEFFECT");
     char number[80];
-    _itoa(entry, number, 10);
+    itoa(entry, number, 10);
     strcat(StringTemp, number);
     popup.start(DatalinkHelpFile, StringTemp, -1, 0, 0, 0);
     set_font(&body_font_, 0, 0, &link_font_);
@@ -3026,7 +3026,7 @@ static inline void draw_technology(Datalink &panel, Font &title_font,
     // draw_entry expands (0x0042C1F7): both push 0x006834D8.
     append_tech_topic();
     char number[80];
-    _itoa(topic, number, 10);
+    itoa(topic, number, 10);
     strcat(StringTemp, number);
     panel.UNK7(DatalinkBlurbFile, StringTemp);
 }
@@ -3213,7 +3213,7 @@ void Datalink::draw_terraform() {
     // RECOVERY_LITERAL: v1 0x00683538 0x0068353C $SG55728 0x00431180
     strcat(StringTemp, land ? "LAND" : "SEA");
     char number[80];
-    _itoa(action, number, 10);
+    itoa(action, number, 10);
     strcat(StringTemp, number);
     popup.start(DatalinkHelpFile, StringTemp, -1, 0, 0, 0);
     set_font(&body_font_, 0, 0, &link_font_);

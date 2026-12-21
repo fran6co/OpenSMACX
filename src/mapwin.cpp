@@ -3809,7 +3809,7 @@ void MapWin::gen_overlays(int x, int y) {
 
         const int16_t priority = PlayersData[faction].goals[goal_index].priority;
         char number[80];
-        _itoa(ABS(priority), number, 10);
+        itoa(ABS(priority), number, 10);
         strcat(StringTemp, number);
 
         Buffer::set_text_color(color, 0, 1, 1);
@@ -4153,7 +4153,7 @@ void MapWin::draw_legend() {
         tile_to_pixel(tile_x, tile_y, &pixel_x, &pixel_y);
         StringTemp[0] = '\0';
         const int label = MapDirectionPermutation[direction];
-        _itoa(label, direction_text, 10);
+        itoa(label, direction_text, 10);
         strcat(StringTemp, direction_text);
         Buffer::set_text_color(0xFF, 0, 1, 1);
         Buffer::write_cent(&legend_font, StringTemp, pixel_x, pixel_y,
@@ -6778,14 +6778,14 @@ void MapWin::on_mouse_move(int pixel_x, int pixel_y) {
                 strcat(StringTemp, label_get(412));
                 strcat(StringTemp, " = ");
                 char number[80];
-                _itoa(MapDestinationCost / Rules.move_rate_roads, number, 10);
+                itoa(MapDestinationCost / Rules.move_rate_roads, number, 10);
                 strcat(StringTemp, number);
                 if (MapDestinationCost % Rules.move_rate_roads != 0) {
                     space();
-                    _itoa(MapDestinationCost % Rules.move_rate_roads, number, 10);
+                    itoa(MapDestinationCost % Rules.move_rate_roads, number, 10);
                     strcat(StringTemp, number);
                     strcat(StringTemp, "/");
-                    _itoa(Rules.move_rate_roads, number, 10);
+                    itoa(Rules.move_rate_roads, number, 10);
                     strcat(StringTemp, number);
                 }
 
@@ -7671,7 +7671,7 @@ void MapWin::init(int mode, int update) {
             space();
             strcat(StringTemp, "#");
             char number[80];
-            _itoa(map_view_index_ + 1, number, 10);
+            itoa(map_view_index_ + 1, number, 10);
             strcat(StringTemp, number);
         } else {
             StringTemp[0] = '\0';

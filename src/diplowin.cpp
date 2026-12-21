@@ -1157,7 +1157,7 @@ void DiploWin::draw_offers() {
                 break;
             case 1: {
                 char text[80];
-                _itoa(offer_value_[side][i], text, 10);
+                itoa(offer_value_[side][i], text, 10);
                 strcat(StringTemp, text);
                 space();
                 strcat(StringTemp, label_get(0x90 / 4));

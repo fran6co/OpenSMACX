@@ -116,7 +116,7 @@ int __cdecl parse_string(LPSTR input, LPSTR output) {
                 output += len;
                 *output = 0;
                 input = var + 8;
-                _itoa(ParseNumTable[number], number_text, 10);
+                itoa(ParseNumTable[number], number_text, 10);
                 strcat(output, number_text);
                 output += strlen(output);
                 continue;
@@ -131,7 +131,7 @@ int __cdecl parse_string(LPSTR input, LPSTR output) {
                 output += len;
                 *output = 0;
                 input = var + 5;
-                _itoa(ParseNumTable[number], num_text, 10);
+                itoa(ParseNumTable[number], num_text, 10);
                 strcat(output, num_text);
                 output += strlen(output);
                 continue;
@@ -168,7 +168,7 @@ int __cdecl parse_string(LPSTR input, LPSTR output) {
                 output += len;
                 *output = 0;
                 input = var + 5;
-                _itoa(ParseNumTable[number], hex_text, 10);
+                itoa(ParseNumTable[number], hex_text, 10);
                 strcat(output, hex_text);
                 output += strlen(output);
                 continue;

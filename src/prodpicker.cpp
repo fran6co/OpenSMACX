@@ -323,7 +323,7 @@ void ProdPicker::draw_item(int item, int update) {
             strcat(StringTemp, " +");
             const int factor = prototype_factor(id);
             char number[80];
-            _itoa(factor, number, 10);
+            itoa(factor, number, 10);
             strcat(StringTemp, number);
             say_percent();
             write_cent_l(StringTemp, &cell);
@@ -419,10 +419,10 @@ void ProdPicker::calculate() {
         strcat(name, VehPrototypes[id].veh_name);
         if (GameDataStateStorage.fields_.game_state_ & 0x80) {
             paren_on(name);
-            _itoa(PlayersData[picker_faction_].proto_id_active[id], active, 10);
+            itoa(PlayersData[picker_faction_].proto_id_active[id], active, 10);
             strcat(name, active);
             strcat(name, "/");
-            _itoa(PlayersData[picker_faction_].proto_id_queue[id], queued, 10);
+            itoa(PlayersData[picker_faction_].proto_id_queue[id], queued, 10);
             strcat(name, queued);
             paren_off(name);
         }
@@ -455,14 +455,14 @@ void ProdPicker::calculate() {
                 }
             }
             char turns[80];
-            _itoa(range((BaseCurrent->surplus[RSC_MINERALS] + proto_cost - 1)
+            itoa(range((BaseCurrent->surplus[RSC_MINERALS] + proto_cost - 1)
                         / BaseCurrent->surplus[RSC_MINERALS], 0, 999999),
                   turns, 10);
             strcat(stats, turns);
             if (cost != proto_cost && VehPrototypes[id].plan != 8) {
                 paren_on(stats);
                 char retool[80];
-                _itoa(range((BaseCurrent->surplus[RSC_MINERALS] + cost - 1)
+                itoa(range((BaseCurrent->surplus[RSC_MINERALS] + cost - 1)
                             / BaseCurrent->surplus[RSC_MINERALS], 0, 999999),
                       retool, 10);
                 strcat(stats, retool);
@@ -525,7 +525,7 @@ void ProdPicker::calculate() {
         }
         if (i == 0x45) {
             char half[80];
-            _itoa(range((BaseCurrent->surplus[RSC_MINERALS] + 1) / 2, 0, 9999), half, 10);
+            itoa(range((BaseCurrent->surplus[RSC_MINERALS] + 1) / 2, 0, 9999), half, 10);
             strcat(stats, half);
             strcat_space(stats);
             strcat(stats, label_get(36));
@@ -539,7 +539,7 @@ void ProdPicker::calculate() {
                 strcat(stats, "-");
             } else {
                 char turns[80];
-                _itoa((cost + surplus - 1) / surplus, turns, 10);
+                itoa((cost + surplus - 1) / surplus, turns, 10);
                 strcat(stats, turns);
                 strcat_space(stats);
                 strcat(stats, label_get(49));

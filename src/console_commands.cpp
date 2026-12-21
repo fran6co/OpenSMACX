@@ -667,7 +667,7 @@ int Console::upgrade(int veh_id) { // 0x004D06C0
             strcat(StringTemp, label_get(88));
             say_colon();
             char cost_text[80];
-            _itoa(choice, cost_text, 10);
+            itoa(choice, cost_text, 10);
             strcat(StringTemp, cost_text);
             if (!(VehPrototypes[proto_id].flags & 4)) {
                 strcat(StringTemp, "*");
@@ -1981,7 +1981,7 @@ void __cdecl sub_4d5ff0(int *id_list) {
     do {
         did_swap = 0;
         for (int i = 0; i < GameDataStateStorage.fields_.base_current_count_ - 1; i++) {
-            if (_stricmp(Bases[id_list[i]].name_string, Bases[id_list[i + 1]].name_string) > 0) {
+            if (stricmp(Bases[id_list[i]].name_string, Bases[id_list[i + 1]].name_string) > 0) {
                 did_swap = 1;
                 swap(&id_list[i], &id_list[i + 1]);
             }
@@ -4614,7 +4614,7 @@ void Console::custom_my_faction() {
 
     // The entered leader name counts as female when its first letter matches
     // the female wording of the question.
-    Players[faction_idx].is_leader_female = !_strnicmp(name_buf, StringTable.get(Labels.strings_ptr[0x2E3]), 1);
+    Players[faction_idx].is_leader_female = !strnicmp(name_buf, StringTable.get(Labels.strings_ptr[0x2E3]), 1);
 
     NetDaemonNet.synch(7, faction_idx, 0, 0, nullptr, 1, 0x2101);
 }
@@ -4645,7 +4645,7 @@ void Console::editor_diff() {
 
 static void append_decimal(char *output, int value) {
     char digits[80];
-    _itoa(value, digits, 10);
+    itoa(value, digits, 10);
     ::strcat(output, digits);
 }
 

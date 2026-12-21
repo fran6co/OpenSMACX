@@ -779,7 +779,7 @@ void __cdecl base_draw(Buffer *target, int base_id, int pixel_x, int pixel_y,
         char caption[80];
         caption[0] = '\0';
         measure[0] = '\0';
-        _itoa(Bases[base_id].population_size, number, 10);
+        itoa(Bases[base_id].population_size, number, 10);
         strcat(caption, number);
         strcat(measure, "8");
         if (Bases[base_id].population_size >= 10) {

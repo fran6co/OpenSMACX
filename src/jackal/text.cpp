@@ -477,7 +477,7 @@ BOOL Text::open(LPCSTR src_file_id, LPCSTR section_id) {
         }
         kill_lf(buffer_get_);
         purge_spaces(buffer_get_);
-    } while (_stricmp(sect_header, buffer_get_));
+    } while (stricmp(sect_header, buffer_get_));
     current_pos_ = buffer_get_;
     return false;
 }
@@ -762,7 +762,7 @@ int TextIndex::search_index(LPCSTR source_txt, LPCSTR section_txt) {
     if (!strchr(file_name_check, '.')) {
         strcat(file_name_check, TextFileExtension); // append extension if missing
     }
-    if (!_stricmp(file_name_check, file_name_)) {
+    if (!stricmp(file_name_check, file_name_)) {
         if (section_txt[0] == '#') {
             section_txt++;
         }
@@ -777,7 +777,7 @@ int TextIndex::search_index(LPCSTR source_txt, LPCSTR section_txt) {
         LPSTR record_start = cmp_addr;
         cmp_addr += 4;
         for (;;) {
-            if (!_stricmp(section_txt, cmp_addr)) {
+            if (!stricmp(section_txt, cmp_addr)) {
                 return *LPDWORD(record_start);
             }
             // PRE-TEST, THEN A FINAL SKIP: the image tests `*cmp_addr`

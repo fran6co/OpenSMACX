@@ -206,14 +206,14 @@ int __cdecl tech_name(LPSTR name) {
         }
         name[strlen(name) - 1] = 0;
     }
-    if (!_stricmp(name, "None")) {
+    if (!stricmp(name, "None")) {
         return NoneValue;
     }
-    if (!_stricmp(name, "Disable")) {
+    if (!stricmp(name, "Disable")) {
         return DisabledValue;
     }
     for (int tech_id = 0; tech_id < MaxTechnologyNum; tech_id++) {
-        if (!_stricmp(name, Technology[tech_id].id)) {
+        if (!stricmp(name, Technology[tech_id].id)) {
             return tech_id;
         }
     }
@@ -264,10 +264,10 @@ int __cdecl chas_name(LPSTR name) {
         }
         name[strlen(name) - 1] = 0;
     }
-    if (!_stricmp(name, "None")) {
+    if (!stricmp(name, "None")) {
         return NoneValue;
     }
-    if (!_stricmp(name, "Disable")) {
+    if (!stricmp(name, "Disable")) {
         return DisabledValue;
     }
     for (int chas_id = 0; chas_id < MaxChassisNum; chas_id++) {
@@ -275,7 +275,7 @@ int __cdecl chas_name(LPSTR name) {
         // `mov ecx, 0x9b90d8` receiver - before the _stricmp. For any pointer
         // Strings::put handed out that is an identity, which is why the
         // recovery's direct compare looked equivalent and was not.
-        if (!_stricmp(name, StringTable.get(Chassis[chas_id].offsv_1_name))) {
+        if (!stricmp(name, StringTable.get(Chassis[chas_id].offsv_1_name))) {
             return chas_id;
         }
     }
@@ -316,15 +316,15 @@ int __cdecl weap_name(LPSTR name) {
         }
         name[strlen(name) - 1] = 0;
     }
-    if (!_stricmp(name, "None")) {
+    if (!stricmp(name, "None")) {
         return NoneValue;
     }
-    if (!_stricmp(name, "Disable")) {
+    if (!stricmp(name, "Disable")) {
         return DisabledValue;
     }
     for (int weap_id = 0; weap_id < MaxWeaponNum; weap_id++) {
         // StringTable.get on the comparison string, as chas_name's loop does.
-        if (!_stricmp(name, StringTable.get(Weapon[weap_id].name_short))) {
+        if (!stricmp(name, StringTable.get(Weapon[weap_id].name_short))) {
             return weap_id;
         }
     }
@@ -369,15 +369,15 @@ int __cdecl arm_name(LPSTR name) {
         }
         name[strlen(name) - 1] = 0;
     }
-    if (!_stricmp(name, "None")) {
+    if (!stricmp(name, "None")) {
         return NoneValue;
     }
-    if (!_stricmp(name, "Disable")) {
+    if (!stricmp(name, "Disable")) {
         return DisabledValue;
     }
     for (int arm_id = 0; arm_id < MaxArmorNum; arm_id++) {
         // StringTable.get on the comparison string, as chas_name's loop does.
-        if (!_stricmp(name, StringTable.get(Armor[arm_id].name_short))) {
+        if (!stricmp(name, StringTable.get(Armor[arm_id].name_short))) {
             return arm_id;
         }
     }
@@ -763,7 +763,7 @@ void __cdecl read_faction(Player *player, int toggle) {
         strcpy(parse_rule, TextBufferItemPtr);
         LPSTR parse_param = text_item();
         int j;
-        if (!_stricmp(parse_rule, BonusName[0].key)) { // TECH
+        if (!stricmp(parse_rule, BonusName[0].key)) { // TECH
             if (atoi(parse_param)) {
                 player->rule_tech_selected = atoi(parse_param);
             } else if (player->faction_bonus_count < 8) {
@@ -771,7 +771,7 @@ void __cdecl read_faction(Player *player, int toggle) {
                 player->faction_bonus_val1[player->faction_bonus_count] = tech_name(parse_param);
                 player->faction_bonus_count++;
             }
-        } else if (!_stricmp(parse_rule, BonusName[1].key)) { // MORALE
+        } else if (!stricmp(parse_rule, BonusName[1].key)) { // MORALE
             if (*parse_param == '+') {
                 parse_param++;
             }
@@ -779,46 +779,46 @@ void __cdecl read_faction(Player *player, int toggle) {
             if (!player->rule_morale) {
                 player->rule_flags |= RFLAG_MORALE;
             }
-        } else if (!_stricmp(parse_rule, BonusName[3].key)) { // FACILITY
+        } else if (!stricmp(parse_rule, BonusName[3].key)) { // FACILITY
             if (player->faction_bonus_count < 8) {
                 player->faction_bonus_id[player->faction_bonus_count] = RULE_FACILITY;
                 player->faction_bonus_val1[player->faction_bonus_count] = atoi(parse_param);
                 player->faction_bonus_count++;
             }
-        } else if (!_stricmp(parse_rule, BonusName[4].key)) { // RESEARCH
+        } else if (!stricmp(parse_rule, BonusName[4].key)) { // RESEARCH
             player->rule_research = atoi(parse_param);
-        } else if (!_stricmp(parse_rule, BonusName[5].key)) { // DRONE
+        } else if (!stricmp(parse_rule, BonusName[5].key)) { // DRONE
             player->rule_drone = atoi(parse_param);
-        } else if (!_stricmp(parse_rule, BonusName[6].key)) { // TALENT
+        } else if (!stricmp(parse_rule, BonusName[6].key)) { // TALENT
             player->rule_talent = atoi(parse_param);
-        } else if (!_stricmp(parse_rule, BonusName[7].key)) { // ENERGY
+        } else if (!stricmp(parse_rule, BonusName[7].key)) { // ENERGY
             player->rule_energy = atoi(parse_param);
-        } else if (!_stricmp(parse_rule, BonusName[8].key)) { // INTEREST
+        } else if (!stricmp(parse_rule, BonusName[8].key)) { // INTEREST
             player->rule_flags |= RFLAG_INTEREST;
             player->rule_interest = atoi(parse_param);
-        } else if (!_stricmp(parse_rule, BonusName[9].key)) { // COMMERCE
+        } else if (!stricmp(parse_rule, BonusName[9].key)) { // COMMERCE
             player->rule_commerce = atoi(parse_param);
-        } else if (!_stricmp(parse_rule, BonusName[10].key)) { // POPULATION
+        } else if (!stricmp(parse_rule, BonusName[10].key)) { // POPULATION
             player->rule_population = atoi(parse_param);
-        } else if (!_stricmp(parse_rule, BonusName[11].key)) { // HURRY
+        } else if (!stricmp(parse_rule, BonusName[11].key)) { // HURRY
             player->rule_hurry = range(atoi(parse_param), 1, 1000);
-        } else if (!_stricmp(parse_rule, BonusName[13].key)) { // TECHCOST
+        } else if (!stricmp(parse_rule, BonusName[13].key)) { // TECHCOST
             player->rule_techcost = atoi(parse_param);
-        } else if (!_stricmp(parse_rule, BonusName[12].key)) { // UNIT
+        } else if (!stricmp(parse_rule, BonusName[12].key)) { // UNIT
             if (player->faction_bonus_count < 8) {
                 player->faction_bonus_id[player->faction_bonus_count] = RULE_UNIT;
                 player->faction_bonus_val1[player->faction_bonus_count] = atoi(parse_param);
                 player->faction_bonus_count++;
             }
-        } else if (!_stricmp(parse_rule, BonusName[2].key)) { // PSI
+        } else if (!stricmp(parse_rule, BonusName[2].key)) { // PSI
             player->rule_psi = atoi(parse_param);
-        } else if (!_stricmp(parse_rule, BonusName[14].key)) { // SHARETECH
+        } else if (!stricmp(parse_rule, BonusName[14].key)) { // SHARETECH
             player->rule_sharetech = atoi(parse_param);
-        } else if (!_stricmp(parse_rule, BonusName[15].key)) { // TERRAFORM
+        } else if (!stricmp(parse_rule, BonusName[15].key)) { // TERRAFORM
             player->rule_flags |= RFLAG_TERRAFORM;
-        } else if (!_stricmp(parse_rule, BonusName[16].key) // SOCIAL, ROBUST, IMMUNITY
-            || !_stricmp(parse_rule, BonusName[17].key)
-            || !_stricmp(parse_rule, BonusName[18].key)) {
+        } else if (!stricmp(parse_rule, BonusName[16].key) // SOCIAL, ROBUST, IMMUNITY
+            || !stricmp(parse_rule, BonusName[17].key)
+            || !stricmp(parse_rule, BonusName[18].key)) {
             int value = 0;
             while (*parse_param == '+' || *parse_param == '-') {
                 if (*parse_param == '+') {
@@ -832,13 +832,13 @@ void __cdecl read_faction(Player *player, int toggle) {
                 value = 1;
             }
             for (j = 0; j < MaxSocialEffectNum; j++) {
-                if (!_stricmp(parse_param, SocialEffects[j].set1)) {
+                if (!stricmp(parse_param, SocialEffects[j].set1)) {
                     if (player->faction_bonus_count < 8) {
-                        if (!_stricmp(parse_rule, BonusName[17].key)) {
+                        if (!stricmp(parse_rule, BonusName[17].key)) {
                             player->faction_bonus_id[player->faction_bonus_count] = RULE_ROBUST;
                         } else {
                             player->faction_bonus_id[player->faction_bonus_count] =
-                                _stricmp(parse_rule, BonusName[16].key) ? RULE_IMMUNITY : RULE_SOCIAL;
+                                stricmp(parse_rule, BonusName[16].key) ? RULE_IMMUNITY : RULE_SOCIAL;
                         }
                         player->faction_bonus_val1[player->faction_bonus_count] = j;
                         player->faction_bonus_val2[player->faction_bonus_count] = value;
@@ -847,104 +847,104 @@ void __cdecl read_faction(Player *player, int toggle) {
                     break;
                 }
             }
-        } else if (!_stricmp(parse_rule, BonusName[19].key) // IMPUNITY, PENALTY
-            || !_stricmp(parse_rule, BonusName[20].key)) {
+        } else if (!stricmp(parse_rule, BonusName[19].key) // IMPUNITY, PENALTY
+            || !stricmp(parse_rule, BonusName[20].key)) {
             for (j = 0; j < MaxSocialCatNum; j++) {
                 for (int k = 0; k < MaxSocialModelNum; k++) {
-                    if (!_stricmp(parse_param, StringTable.get(SocialCategories[j].name[k]))
+                    if (!stricmp(parse_param, StringTable.get(SocialCategories[j].name[k]))
                         && player->faction_bonus_count < 8) {
                         player->faction_bonus_id[player->faction_bonus_count] =
-                            _stricmp(parse_rule, BonusName[19].key) ? RULE_PENALTY : RULE_IMPUNITY;
+                            stricmp(parse_rule, BonusName[19].key) ? RULE_PENALTY : RULE_IMPUNITY;
                         player->faction_bonus_val1[player->faction_bonus_count] = j;
                         player->faction_bonus_val2[player->faction_bonus_count] = k;
                         player->faction_bonus_count++;
                     }
                 }
             }
-        } else if (!_stricmp(parse_rule, BonusName[21].key)) { // FUNGNUTRIENT
+        } else if (!stricmp(parse_rule, BonusName[21].key)) { // FUNGNUTRIENT
             if (player->faction_bonus_count < 8) {
                 player->faction_bonus_id[player->faction_bonus_count] = RULE_FUNGNUTRIENT;
                 player->faction_bonus_val1[player->faction_bonus_count] = atoi(parse_param);
                 player->faction_bonus_count++;
             }
-        } else if (!_stricmp(parse_rule, BonusName[22].key)) { // FUNGMINERALS
+        } else if (!stricmp(parse_rule, BonusName[22].key)) { // FUNGMINERALS
             if (player->faction_bonus_count < 8) {
                 player->faction_bonus_id[player->faction_bonus_count] = RULE_FUNGMINERALS;
                 player->faction_bonus_val1[player->faction_bonus_count] = atoi(parse_param);
                 player->faction_bonus_count++;
             }
-        } else if (!_stricmp(parse_rule, BonusName[23].key)) { // FUNGENERGY
+        } else if (!stricmp(parse_rule, BonusName[23].key)) { // FUNGENERGY
             if (player->faction_bonus_count < 8) {
                 player->faction_bonus_id[player->faction_bonus_count] = RULE_FUNGENERGY;
                 player->faction_bonus_val1[player->faction_bonus_count] = atoi(parse_param);
                 player->faction_bonus_count++;
             }
-        } else if (!_stricmp(parse_rule, BonusName[24].key)) { // COMMFREQ
+        } else if (!stricmp(parse_rule, BonusName[24].key)) { // COMMFREQ
             player->rule_flags |= RFLAG_COMMFREQ;
-        } else if (!_stricmp(parse_rule, BonusName[25].key)) { // MINDCONTROL
+        } else if (!stricmp(parse_rule, BonusName[25].key)) { // MINDCONTROL
             player->rule_flags |= RFLAG_MINDCONTROL;
-        } else if (!_stricmp(parse_rule, BonusName[26].key)) { // FANATIC
+        } else if (!stricmp(parse_rule, BonusName[26].key)) { // FANATIC
             player->rule_flags |= RFLAG_FANATIC;
-        } else if (!_stricmp(parse_rule, BonusName[27].key)) { // VOTES
+        } else if (!stricmp(parse_rule, BonusName[27].key)) { // VOTES
             if (player->faction_bonus_count < 8) {
                 player->faction_bonus_id[player->faction_bonus_count] = RULE_VOTES;
                 player->faction_bonus_val1[player->faction_bonus_count] = atoi(parse_param);
                 player->faction_bonus_count++;
             }
-        } else if (!_stricmp(parse_rule, BonusName[28].key)) { // FREEPROTO
+        } else if (!stricmp(parse_rule, BonusName[28].key)) { // FREEPROTO
             player->rule_flags |= RFLAG_FREEPROTO;
-        } else if (!_stricmp(parse_rule, BonusName[29].key)) { // AQUATIC
+        } else if (!stricmp(parse_rule, BonusName[29].key)) { // AQUATIC
             player->rule_flags |= RFLAG_AQUATIC;
-        } else if (!_stricmp(parse_rule, BonusName[30].key)) { // ALIEN
+        } else if (!stricmp(parse_rule, BonusName[30].key)) { // ALIEN
             player->rule_flags |= RFLAG_ALIEN;
-        } else if (!_stricmp(parse_rule, BonusName[31].key)) { // FREEFAC
+        } else if (!stricmp(parse_rule, BonusName[31].key)) { // FREEFAC
             if (player->faction_bonus_count < 8) {
                 player->faction_bonus_id[player->faction_bonus_count] = RULE_FREEFAC;
                 player->faction_bonus_val1[player->faction_bonus_count] = atoi(parse_param);
                 player->faction_bonus_count++;
             }
-        } else if (!_stricmp(parse_rule, BonusName[32].key)) { // REVOLT
+        } else if (!stricmp(parse_rule, BonusName[32].key)) { // REVOLT
             if (player->faction_bonus_count < 8) {
                 player->faction_bonus_id[player->faction_bonus_count] = RULE_REVOLT;
                 player->faction_bonus_val1[player->faction_bonus_count] = atoi(parse_param);
                 player->faction_bonus_count++;
             }
-        } else if (!_stricmp(parse_rule, BonusName[33].key)) { // NODRONE
+        } else if (!stricmp(parse_rule, BonusName[33].key)) { // NODRONE
             if (player->faction_bonus_count < 8) {
                 player->faction_bonus_id[player->faction_bonus_count] = RULE_NODRONE;
                 player->faction_bonus_val1[player->faction_bonus_count] = atoi(parse_param);
                 player->faction_bonus_count++;
             }
-        } else if (!_stricmp(parse_rule, BonusName[34].key)) { // WORMPOLICE
+        } else if (!stricmp(parse_rule, BonusName[34].key)) { // WORMPOLICE
             player->rule_flags |= RFLAG_WORMPOLICE;
-        } else if (!_stricmp(parse_rule, BonusName[35].key)) { // FREEABIL
+        } else if (!stricmp(parse_rule, BonusName[35].key)) { // FREEABIL
             if (player->faction_bonus_count < 8) {
                 player->faction_bonus_id[player->faction_bonus_count] = RULE_FREEABIL;
                 player->faction_bonus_val1[player->faction_bonus_count] = atoi(parse_param);
                 player->faction_bonus_count++;
             }
-        } else if (!_stricmp(parse_rule, BonusName[36].key)) { // PROBECOST
+        } else if (!stricmp(parse_rule, BonusName[36].key)) { // PROBECOST
             if (player->faction_bonus_count < 8) {
                 player->faction_bonus_id[player->faction_bonus_count] = RULE_PROBECOST;
                 player->faction_bonus_val1[player->faction_bonus_count] = atoi(parse_param);
                 player->faction_bonus_count++;
             }
-        } else if (!_stricmp(parse_rule, BonusName[37].key)) { // DEFENSE
+        } else if (!stricmp(parse_rule, BonusName[37].key)) { // DEFENSE
             if (player->faction_bonus_count < 8) {
                 player->faction_bonus_id[player->faction_bonus_count] = RULE_DEFENSE;
                 player->faction_bonus_val1[player->faction_bonus_count] = atoi(parse_param);
                 player->faction_bonus_count++;
             }
-        } else if (!_stricmp(parse_rule, BonusName[38].key)) { // OFFENSE
+        } else if (!stricmp(parse_rule, BonusName[38].key)) { // OFFENSE
             if (player->faction_bonus_count < 8) {
                 player->faction_bonus_id[player->faction_bonus_count] = RULE_OFFENSE;
                 player->faction_bonus_val1[player->faction_bonus_count] = atoi(parse_param);
                 player->faction_bonus_count++;
             }
-        } else if (!_stricmp(parse_rule, BonusName[39].key)) { // TECHSHARE
+        } else if (!stricmp(parse_rule, BonusName[39].key)) { // TECHSHARE
             player->rule_flags |= RFLAG_TECHSHARE;
             player->rule_sharetech = atoi(parse_param);
-        } else if (!_stricmp(parse_rule, BonusName[40].key)) { // TECHSTEAL
+        } else if (!stricmp(parse_rule, BonusName[40].key)) { // TECHSTEAL
             player->rule_flags |= RFLAG_TECHSTEAL;
         }
     }
@@ -963,10 +963,10 @@ void __cdecl read_faction(Player *player, int toggle) {
         strcat(StringTemp, text_item());
         for (int j = 0; j < MaxSocialCatNum; j++) {
             if (!Language) {
-                if (!_stricmp(StringTemp, StringTable.get(SocialCategories[j].type))) {
+                if (!stricmp(StringTemp, StringTable.get(SocialCategories[j].type))) {
                     goto found_category;
                 }
-            } else if (!_strnicmp(StringTemp, StringTable.get(SocialCategories[j].type), 4)) {
+            } else if (!strnicmp(StringTemp, StringTable.get(SocialCategories[j].type), 4)) {
                 goto found_category;
             }
             continue;
@@ -980,10 +980,10 @@ void __cdecl read_faction(Player *player, int toggle) {
         if (category >= 0) {
             for (int k = 0; k < MaxSocialModelNum; k++) {
                 if (!Language) {
-                    if (!_stricmp(StringTemp, StringTable.get(SocialCategories[category].name[k]))) {
+                    if (!stricmp(StringTemp, StringTable.get(SocialCategories[category].name[k]))) {
                         ideology[2] = k;
                     }
-                } else if (!_strnicmp(StringTemp, StringTable.get(SocialCategories[category].name[k]), 4)) {
+                } else if (!strnicmp(StringTemp, StringTable.get(SocialCategories[category].name[k]), 4)) {
                     ideology[2] = k;
                 }
             }
@@ -991,7 +991,7 @@ void __cdecl read_faction(Player *player, int toggle) {
         StringTemp[0] = 0;
         strcat(StringTemp, text_item());
         for (int e = 0; e < MaxSocialEffectNum; e++) {
-            if (!_stricmp(StringTemp, SocialEffects[e].set1)) {
+            if (!stricmp(StringTemp, SocialEffects[e].set1)) {
                 ideology[4] = -1;
                 break;
             }
@@ -1686,7 +1686,7 @@ for (i = 0; i < MaxCompassNum; i++) {
                     mod_value++;
                 }
                 for (int k = 0; k < MaxSocialEffectNum; k++) {
-                    if (!_stricmp(mod_value, SocialEffects[k].set1)) {
+                    if (!stricmp(mod_value, SocialEffects[k].set1)) {
                         SocialCategories[i].model_effect[j].values_[k] += value;
                     }
                 }
@@ -2937,7 +2937,7 @@ edit_names:
                     strcpy(faction_adjective, ParseStrBuffer[3].str);
                     strcpy(leader_title, ParseStrBuffer[4].str);
                     strcpy(leader_adjective, ParseStrBuffer[5].str);
-                    current_player->is_leader_female = !_strnicmp(gender_text, StringTable.get(Labels.strings_ptr[739]), 1);
+                    current_player->is_leader_female = !strnicmp(gender_text, StringTable.get(Labels.strings_ptr[739]), 1);
                 } else {
                     StringTemp[0] = 0;
                     strcat(StringTemp, "NAME");
@@ -3086,7 +3086,7 @@ edit_names_expansion:
                     strcpy(faction_adjective, ParseStrBuffer[3].str);
                     strcpy(leader_title, ParseStrBuffer[4].str);
                     strcpy(leader_adjective, ParseStrBuffer[5].str);
-                    current_player->is_leader_female = !_strnicmp(gender_text, StringTable.get(Labels.strings_ptr[739]), 1);
+                    current_player->is_leader_female = !strnicmp(gender_text, StringTable.get(Labels.strings_ptr[739]), 1);
                     goto select_faction;
                 }
             }
@@ -3556,7 +3556,7 @@ static inline int size_of_planet_budget_probe(int x)
 // teardown decisions as sixteen without it).
 static inline void size_of_planet_number(int value, char *number) {
     StringTemp[0] = 0;
-    _itoa(value, number, 10);
+    itoa(value, number, 10);
     strcat(StringTemp, number);
 }
 

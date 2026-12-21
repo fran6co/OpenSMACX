@@ -241,7 +241,7 @@ int SelectPartWin::draw_chassis(int a1, RECT *a2, int a3) {
 
         char itoa_buf[80];
         StringTemp[0] = 0;
-        _itoa(Chassis[slot].speed, itoa_buf, 10);
+        itoa(Chassis[slot].speed, itoa_buf, 10);
         strcat(StringTemp, itoa_buf);
         Buffer::set_font(&font2_, 0, 0, 0);
         Buffer::write_right_l(StringTemp, &rect);
@@ -386,7 +386,7 @@ int SelectPartWin::draw_weapon(int a1, RECT *a2, int a3) {
             strcat(StringTemp, label_get(0x310 / 4));
         } else {
             char num_buf[80];
-            _itoa(mode < 3 ? (unsigned char)Weapon[slot].offense_rating
+            itoa(mode < 3 ? (unsigned char)Weapon[slot].offense_rating
                            : Weapon[slot].cost,
                   num_buf, 10);
             strcat(StringTemp, num_buf);
@@ -492,7 +492,7 @@ int SelectPartWin::draw_armor(int a1, RECT *a2, int a3) {
             strcat(StringTemp, label_get(0x310 / 4));
         } else {
             char itoa_buf[80];
-            _itoa(Armor[slot].defense_rating, itoa_buf, 10);
+            itoa(Armor[slot].defense_rating, itoa_buf, 10);
             strcat(StringTemp, itoa_buf);
         }
         Buffer::set_font(&font2_, 0, 0, 0);
@@ -579,7 +579,7 @@ int SelectPartWin::draw_reactor(int a1, RECT *a2, int a3) {
         Buffer::set_font(&font2_, 0, 0, 0);
         char itoa_buf[80];
         StringTemp[0] = 0;
-        _itoa(slot, itoa_buf, 10);
+        itoa(slot, itoa_buf, 10);
         strcat(StringTemp, itoa_buf);
         Buffer::write_right_l(StringTemp, &rect);
     }
@@ -1385,7 +1385,7 @@ void DesignWin::draw_info() {
         strcat(StringTemp, " #");
         char number[80];
         int slot = protoID_ % 64 + 1;
-        _itoa(slot, number, 10);
+        itoa(slot, number, 10);
         strcat(StringTemp, number);
         paren_off();
         CharUpperA(StringTemp);
@@ -1465,7 +1465,7 @@ void DesignWin::draw_chassis(int redraw) {
     strcat(StringTemp, StringTable.get(name));
     space();
     char number[80];
-    _itoa(Chassis[protoChassisType_].speed, number, 10);
+    itoa(Chassis[protoChassisType_].speed, number, 10);
     strcat(StringTemp, number);
     Buffer::write_cent_l(StringTemp, &area);
 }
@@ -1565,7 +1565,7 @@ void DesignWin::draw_weapon(int redraw) {
     if (mode >= 3) {
         strcat(StringTemp, label_get(0x200 / 4));
         space();
-        _itoa(Weapon[protoWeaponType_].cost, number, 10);
+        itoa(Weapon[protoWeaponType_].cost, number, 10);
         strcat(StringTemp, number);
     } else {
         strcat(StringTemp, label_get(0x204 / 4));
@@ -1575,7 +1575,7 @@ void DesignWin::draw_weapon(int redraw) {
         } else if (Weapon[protoWeaponType_].offense_rating >= 0x63) {
             strcat(StringTemp, "*");
         } else {
-            _itoa(Weapon[protoWeaponType_].offense_rating, number, 10);
+            itoa(Weapon[protoWeaponType_].offense_rating, number, 10);
             strcat(StringTemp, number);
         }
     }
@@ -1656,7 +1656,7 @@ void DesignWin::draw_armor(int redraw) {
             strcat(StringTemp, label_get(0x310 / 4));
         } else {
             char number[80];
-            _itoa(Armor[protoArmorType_].defense_rating, number, 10);
+            itoa(Armor[protoArmorType_].defense_rating, number, 10);
             strcat(StringTemp, number);
         }
         Buffer::write_cent_l(StringTemp, &area);
@@ -1717,7 +1717,7 @@ void DesignWin::draw_reactor(int redraw) {
     strcat(StringTemp, label_get(0x1E4 / 4));
     space();
     char number[80];
-    _itoa(protoReactorType_, number, 10);
+    itoa(protoReactorType_, number, 10);
     strcat(StringTemp, number);
     Buffer::write_cent_l(StringTemp, &area);
 }

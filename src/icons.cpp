@@ -4630,7 +4630,7 @@ void __cdecl load_misc() {
         if (index < 10) {
             strcat(StringTemp, "0");
         }
-        _itoa(index, number, 10);
+        itoa(index, number, 10);
         strcat(StringTemp, number);
         g_TECH_ICON_SPRITES[index].init(StringTemp, 0, 0);
         g_TECH_ICON_SPRITES[index].iWidth_ = 0xD7;
@@ -4648,10 +4648,10 @@ void __cdecl load_misc() {
             strcat(StringTemp, "0");
         }
         if (index > 64) {
-            _itoa(index - 0x1F, number, 10);
+            itoa(index - 0x1F, number, 10);
             strcat(StringTemp, number);
         } else {
-            _itoa(index, second_number, 10);
+            itoa(index, second_number, 10);
             strcat(StringTemp, second_number);
         }
         g_FACILITY_ICON_SPRITES[index].init(StringTemp, 0, 0);
@@ -4665,7 +4665,7 @@ void __cdecl load_misc() {
         if (index < 10) {
             strcat(StringTemp, "0");
         }
-        _itoa(index, second_number, 10);
+        itoa(index, second_number, 10);
         strcat(StringTemp, second_number);
         g_SECRET_PROJECT_ICON_SPRITES[index].init(StringTemp, 0, 0);
         g_SECRET_PROJECT_ICON_SPRITES[index].iWidth_ = 0xD7;

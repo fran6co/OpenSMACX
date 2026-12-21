@@ -73,7 +73,7 @@ void __cdecl say_project(char *output, int index, int detail);
 // The per-function flag search is exactly what makes that possible.
 inline void __cdecl say_num(int value) {   // 0050B8A0
   char text[0x50];
-  _itoa(value, text, 10);
+  itoa(value, text, 10);
   strcat(StringTemp, text);
 }
 // The destination-taking overload carries the Mac signature (SMACX Carbon
@@ -82,7 +82,7 @@ inline void __cdecl say_num(int value) {   // 0050B8A0
 // around 0x0040AB36 need the inline parameter; byte-exact with it).
 inline void __cdecl say_num(char *text, int value) {
   char number[0x50];
-  _itoa(value, number, 10);
+  itoa(value, number, 10);
   strcat(text, number);
 }
 

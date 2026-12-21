@@ -190,7 +190,7 @@ void __cdecl say_tech(LPSTR output, int tech_id, BOOL category_lvl) {
             strcat_space(output);
             paren_on(output);
             strcat(output, label_get(629 + tech_category(tech_id))); // 'E#', 'D#', 'B#', 'C#'
-            _itoa(tech_recurse(tech_id, 0), num_buf, 10);
+            itoa(tech_recurse(tech_id, 0), num_buf, 10);
             strcat(output, num_buf);
             paren_off(output);
         }
@@ -1212,7 +1212,7 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
             char num_text[80];
             StringTemp[0] = 0;
             says("TECH");
-            _itoa(tech_id, num_text, 10);
+            itoa(tech_id, num_text, 10);
             says(num_text);
             popup.init(0, 0);
             popup.set_width(500);
@@ -1959,7 +1959,7 @@ int __cdecl tech_colonize(int tech_id) {
 // frame slot but are never cross-jumped), so the appends were an inlined helper.
 static inline void tech_wizard_append_number(int value) {
     char number[0x50];
-    _itoa(value, number, 10);
+    itoa(value, number, 10);
     strcat(StringTemp, number);
 }
 

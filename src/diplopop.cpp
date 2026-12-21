@@ -230,7 +230,7 @@ void DiploPop::start(int faction_id) {
         const int mood = range(
             static_cast<int32_t>(static_cast<uint32_t>(DiploFriction) * 3) / 20, 0, 2);
         char number[80];
-        _itoa(mood, number, 10);
+        itoa(mood, number, 10);
         strcat(StringTemp, number);
         strcat(StringTemp, ".flc");
         // The Mac build keeps the unfolded `(alt ? 31 : 27) - 5` and

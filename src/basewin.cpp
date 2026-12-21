@@ -590,7 +590,7 @@ void BaseWin::queue_click(int row, int x, int y, int right) {
             clear();
             says("QUEUE");
             char number[80];
-            _itoa(empty ? 2 : 1, number, 10);
+            itoa(empty ? 2 : 1, number, 10);
             queue_click_budget_probe(1000);  // WORKAROUND(inline)
             queue_click_budget_probe(1001);  // WORKAROUND(inline)
             queue_click_budget_big(1002);  // WORKAROUND(inline)
@@ -2437,7 +2437,7 @@ void BaseWin::draw_garrison(int update_mode) {
                 char number[80];
                 space();
                 paren_on();
-                _itoa(vehicle, number, 10);
+                itoa(vehicle, number, 10);
                 strcat(StringTemp, number);
                 paren_off();
             }
@@ -2542,7 +2542,7 @@ void BaseWin::draw_commerce(int update_mode) {
             StringTemp[0] = 0;
             Buffer::set_text_color(0xFF, -1, 1, 1);
             strcat(StringTemp, "+");
-            _itoa(score, amount, 10);
+            itoa(score, amount, 10);
             strcat(StringTemp, amount);
             space();
             strcat(StringTemp, label_get(36));
@@ -2582,7 +2582,7 @@ void BaseWin::draw_commerce(int update_mode) {
                 say_colon();
                 strcat(StringTemp, "+");
                 int receipts = BaseCommerceReceipts[slot];
-                _itoa(receipts, amount, 10);
+                itoa(receipts, amount, 10);
                 strcat(StringTemp, amount);
             }
             Buffer::write_l(StringTemp, x, row_y);
@@ -2608,7 +2608,7 @@ void BaseWin::draw_commerce(int update_mode) {
                     strcat(StringTemp, "+");
                     char partner_amount[80];
                     int partner_receipts = BaseCommercePartnerReceipts[slot];
-                    _itoa(partner_receipts, partner_amount, 10);
+                    itoa(partner_receipts, partner_amount, 10);
                     strcat(StringTemp, partner_amount);
                     strcat(StringTemp, ")");
                     Buffer::write_l(StringTemp, detail_x, detail_y);
@@ -2619,7 +2619,7 @@ void BaseWin::draw_commerce(int update_mode) {
                 space();
                 paren_on();
                 char turns[80];
-                _itoa(PlayersData[faction].sanction_turns > PlayersData[partner].sanction_turns
+                itoa(PlayersData[faction].sanction_turns > PlayersData[partner].sanction_turns
                           ? PlayersData[faction].sanction_turns
                           : PlayersData[partner].sanction_turns,
                       turns, 10);
@@ -2798,7 +2798,7 @@ void BaseWin::draw_nutrients(int update_mode) {
         char number[80];
         turns = range(turns, 0, 9999);
         say_colon();
-        _itoa(turns, number, 10);
+        itoa(turns, number, 10);
         strcat(StringTemp, number);
         space();
         strcat(StringTemp, turns != 1 ? label_get(49) : label_get(48));
@@ -2924,13 +2924,13 @@ void BaseWin::draw_energy_alloc(int update_mode) {
     Buffer::box_sprite(&text, &InterfaceBoxStyles[6]);
     text.right = 336;
     StringTemp[0] = 0;
-    _itoa(econ_pct * 10, number, 10);
+    itoa(econ_pct * 10, number, 10);
     strcat(StringTemp, number);
     say_percent();
     Buffer::write_right_l(StringTemp, &text);
     text.right = 376;
     StringTemp[0] = 0;
-    _itoa(econ, number, 10);
+    itoa(econ, number, 10);
     strcat(StringTemp, number);
     Buffer::write_right_l(StringTemp, &text);
     row.left = text.right;
@@ -2944,7 +2944,7 @@ void BaseWin::draw_energy_alloc(int update_mode) {
     text.right = row.left + 26;
     Buffer::set_text_color(TextColourTable[128], TextColourTable[129], 1, 1);
     StringTemp[0] = 0;
-    _itoa(econ_extra, number, 10);
+    itoa(econ_extra, number, 10);
     strcat(StringTemp, number);
     if (BaseCurrent->queue_production_id[0] == -69 && BaseCurrent->surplus[RSC_MINERALS] > 0) {
         strcat(StringTemp, "*");
@@ -2962,7 +2962,7 @@ void BaseWin::draw_energy_alloc(int update_mode) {
     text.right = row.left + 29;
     Buffer::set_text_color(TextColourTable[128], TextColourTable[129], 1, 1);
     StringTemp[0] = 0;
-    _itoa(econ_total, number, 10);
+    itoa(econ_total, number, 10);
     strcat(StringTemp, number);
     Buffer::write_right_l(StringTemp, &text);
 
@@ -2986,13 +2986,13 @@ void BaseWin::draw_energy_alloc(int update_mode) {
     Buffer::box_sprite(&text, &InterfaceBoxStyles[6]);
     text.right = 336;
     StringTemp[0] = 0;
-    _itoa(labs_pct * 10, number, 10);
+    itoa(labs_pct * 10, number, 10);
     strcat(StringTemp, number);
     say_percent();
     Buffer::write_right_l(StringTemp, &text);
     text.right = 376;
     StringTemp[0] = 0;
-    _itoa(labs, number, 10);
+    itoa(labs, number, 10);
     strcat(StringTemp, number);
     Buffer::write_right_l(StringTemp, &text);
     row.left = text.right;
@@ -3006,7 +3006,7 @@ void BaseWin::draw_energy_alloc(int update_mode) {
     text.right = row.left + 26;
     Buffer::set_text_color(TextColourTable[130], TextColourTable[131], 1, 1);
     StringTemp[0] = 0;
-    _itoa(labs_extra, number, 10);
+    itoa(labs_extra, number, 10);
     strcat(StringTemp, number);
     Buffer::write_right_l(StringTemp, &text);
     row.left = text.right;
@@ -3021,7 +3021,7 @@ void BaseWin::draw_energy_alloc(int update_mode) {
     text.right = row.left + 29;
     Buffer::set_text_color(TextColourTable[130], TextColourTable[131], 1, 1);
     StringTemp[0] = 0;
-    _itoa(labs_total, number, 10);
+    itoa(labs_total, number, 10);
     strcat(StringTemp, number);
     Buffer::write_right_l(StringTemp, &text);
 
@@ -3045,13 +3045,13 @@ void BaseWin::draw_energy_alloc(int update_mode) {
     Buffer::box_sprite(&text, &InterfaceBoxStyles[6]);
     text.right = 336;
     StringTemp[0] = 0;
-    _itoa(psych_pct * 10, number, 10);
+    itoa(psych_pct * 10, number, 10);
     strcat(StringTemp, number);
     say_percent();
     Buffer::write_right_l(StringTemp, &text);
     text.right = 376;
     StringTemp[0] = 0;
-    _itoa(psych, number, 10);
+    itoa(psych, number, 10);
     strcat(StringTemp, number);
     Buffer::write_right_l(StringTemp, &text);
     row.left = text.right;
@@ -3065,7 +3065,7 @@ void BaseWin::draw_energy_alloc(int update_mode) {
     text.right = row.left + 26;
     Buffer::set_text_color(TextColourTable[132], TextColourTable[133], 1, 1);
     StringTemp[0] = 0;
-    _itoa(psych_extra, number, 10);
+    itoa(psych_extra, number, 10);
     strcat(StringTemp, number);
     Buffer::write_right_l(StringTemp, &text);
     row.left = text.right;
@@ -3080,7 +3080,7 @@ void BaseWin::draw_energy_alloc(int update_mode) {
     text.right = row.left + 29;
     Buffer::set_text_color(TextColourTable[132], TextColourTable[133], 1, 1);
     StringTemp[0] = 0;
-    _itoa(psych_total, number, 10);
+    itoa(psych_total, number, 10);
     strcat(StringTemp, number);
     Buffer::write_right_l(StringTemp, &text);
 
@@ -3214,18 +3214,18 @@ void BaseWin::draw_expenses(int update_mode) {
         StringTemp[0] = 0;
     }
     if (ABS(v) < 100 && v >= 0) {
-        _itoa(0, number, 10);
+        itoa(0, number, 10);
         strcat(StringTemp, number);
         line.left = Buffer::write_l(StringTemp, &line);
         StringTemp[0] = 0;
     }
     if (ABS(v) < 10) {
-        _itoa(0, number, 10);
+        itoa(0, number, 10);
         strcat(StringTemp, number);
         line.left = Buffer::write_l(StringTemp, &line);
         StringTemp[0] = 0;
     }
-    _itoa(ABS(v), number, 10);
+    itoa(ABS(v), number, 10);
     strcat(StringTemp, number);
     line.left = Buffer::write_l(StringTemp, &line);
     StringTemp[0] = 0;
@@ -3234,18 +3234,18 @@ void BaseWin::draw_expenses(int update_mode) {
     StringTemp[0] = 0;
     v = nutrient_cost;
     if (v < 100) {
-        _itoa(0, number, 10);
+        itoa(0, number, 10);
         strcat(StringTemp, number);
         line.left = Buffer::write_l(StringTemp, &line);
         StringTemp[0] = 0;
     }
     if (v < 10) {
-        _itoa(0, number, 10);
+        itoa(0, number, 10);
         strcat(StringTemp, number);
         line.left = Buffer::write_l(StringTemp, &line);
         StringTemp[0] = 0;
     }
-    _itoa(ABS(v), number, 10);
+    itoa(ABS(v), number, 10);
     strcat(StringTemp, number);
     space();
     space();
@@ -3316,18 +3316,18 @@ void BaseWin::draw_expenses(int update_mode) {
     }
     StringTemp[0] = 0;
     if (ABS(v) < 100) {
-        _itoa(0, number, 10);
+        itoa(0, number, 10);
         strcat(StringTemp, number);
         line.left = Buffer::write_l(StringTemp, &line);
         StringTemp[0] = 0;
     }
     if (ABS(v) < 10) {
-        _itoa(0, number, 10);
+        itoa(0, number, 10);
         strcat(StringTemp, number);
         line.left = Buffer::write_l(StringTemp, &line);
         StringTemp[0] = 0;
     }
-    _itoa(ABS(v), number, 10);
+    itoa(ABS(v), number, 10);
     strcat(StringTemp, number);
     Buffer::write_l(StringTemp, &line);
 
@@ -3361,18 +3361,18 @@ void BaseWin::draw_expenses(int update_mode) {
         StringTemp[0] = 0;
     }
     if (ABS(v) < 100 && v >= 0) {
-        _itoa(0, number, 10);
+        itoa(0, number, 10);
         strcat(StringTemp, number);
         line.left = Buffer::write_l(StringTemp, &line);
         StringTemp[0] = 0;
     }
     if (ABS(v) < 10) {
-        _itoa(0, number, 10);
+        itoa(0, number, 10);
         strcat(StringTemp, number);
         line.left = Buffer::write_l(StringTemp, &line);
         StringTemp[0] = 0;
     }
-    _itoa(ABS(v), number, 10);
+    itoa(ABS(v), number, 10);
     strcat(StringTemp, number);
     line.left = Buffer::write_l(StringTemp, &line);
     StringTemp[0] = 0;
@@ -3382,18 +3382,18 @@ void BaseWin::draw_expenses(int update_mode) {
     StringTemp[0] = 0;
     v = mineral_cost;
     if (v < 100) {
-        _itoa(0, number, 10);
+        itoa(0, number, 10);
         strcat(StringTemp, number);
         line.left = Buffer::write_l(StringTemp, &line);
         StringTemp[0] = 0;
     }
     if (v < 10) {
-        _itoa(0, number, 10);
+        itoa(0, number, 10);
         strcat(StringTemp, number);
         line.left = Buffer::write_l(StringTemp, &line);
         StringTemp[0] = 0;
     }
-    _itoa(ABS(v), number, 10);
+    itoa(ABS(v), number, 10);
     strcat(StringTemp, number);
     space();
     space();
@@ -3469,18 +3469,18 @@ void BaseWin::draw_expenses(int update_mode) {
     }
     StringTemp[0] = 0;
     if (ABS(v) < 100) {
-        _itoa(0, number, 10);
+        itoa(0, number, 10);
         strcat(StringTemp, number);
         line.left = Buffer::write_l(StringTemp, &line);
         StringTemp[0] = 0;
     }
     if (ABS(v) < 10) {
-        _itoa(0, number, 10);
+        itoa(0, number, 10);
         strcat(StringTemp, number);
         line.left = Buffer::write_l(StringTemp, &line);
         StringTemp[0] = 0;
     }
-    _itoa(ABS(v), number, 10);
+    itoa(ABS(v), number, 10);
     strcat(StringTemp, number);
     if (v >= 0 && BaseCurrent->queue_production_id[0] == -FAC_STOCKPILE_ENERGY) {
         strcat(StringTemp, "*");
@@ -3521,18 +3521,18 @@ void BaseWin::draw_expenses(int update_mode) {
         StringTemp[0] = 0;
     }
     if (ABS(v) < 100 && v >= 0) {
-        _itoa(0, number, 10);
+        itoa(0, number, 10);
         strcat(StringTemp, number);
         line.left = Buffer::write_l(StringTemp, &line);
         StringTemp[0] = 0;
     }
     if (ABS(v) < 10) {
-        _itoa(0, number, 10);
+        itoa(0, number, 10);
         strcat(StringTemp, number);
         line.left = Buffer::write_l(StringTemp, &line);
         StringTemp[0] = 0;
     }
-    _itoa(ABS(v), number, 10);
+    itoa(ABS(v), number, 10);
     strcat(StringTemp, number);
     line.left = Buffer::write_l(StringTemp, &line);
     StringTemp[0] = 0;
@@ -3541,18 +3541,18 @@ void BaseWin::draw_expenses(int update_mode) {
     StringTemp[0] = 0;
     v = energy_cost;
     if (v < 100) {
-        _itoa(0, number, 10);
+        itoa(0, number, 10);
         strcat(StringTemp, number);
         line.left = Buffer::write_l(StringTemp, &line);
         StringTemp[0] = 0;
     }
     if (v < 10) {
-        _itoa(0, number, 10);
+        itoa(0, number, 10);
         strcat(StringTemp, number);
         line.left = Buffer::write_l(StringTemp, &line);
         StringTemp[0] = 0;
     }
-    _itoa(ABS(v), number, 10);
+    itoa(ABS(v), number, 10);
     strcat(StringTemp, number);
     space();
     space();
@@ -3624,18 +3624,18 @@ void BaseWin::draw_expenses(int update_mode) {
     }
     StringTemp[0] = 0;
     if (ABS(v) < 100) {
-        _itoa(0, number, 10);
+        itoa(0, number, 10);
         strcat(StringTemp, number);
         line.left = Buffer::write_l(StringTemp, &line);
         StringTemp[0] = 0;
     }
     if (ABS(v) < 10) {
-        _itoa(0, number, 10);
+        itoa(0, number, 10);
         strcat(StringTemp, number);
         line.left = Buffer::write_l(StringTemp, &line);
         StringTemp[0] = 0;
     }
-    _itoa(ABS(v), number, 10);
+    itoa(ABS(v), number, 10);
     strcat(StringTemp, number);
     line.left = Buffer::write_l(StringTemp, &line);
     Buffer::set_text_color(TextColourTable[84], TextColourTable[85], 1, 1);
@@ -3884,7 +3884,7 @@ void BaseWin::draw_queue(int update_mode) {
 
             StringTemp[0] = 0;
             char number[80];
-            _itoa(queue_index, number, 10);
+            itoa(queue_index, number, 10);
             strcat(StringTemp, number);
             strcat(StringTemp, ". ");
 
@@ -3994,7 +3994,7 @@ void BaseWin::draw_misc(int update_mode) {
 
     StringTemp[0] = 0;
     char number[80];
-    _itoa(PlayersData[faction].energy_reserves - PlayersData[faction].hurry_cost_total,
+    itoa(PlayersData[faction].energy_reserves - PlayersData[faction].hurry_cost_total,
         number, 10);
     strcat(StringTemp, number);
     Buffer::set_text_color(TextColourTable[106], TextColourTable[107], 1, 1);
@@ -4006,7 +4006,7 @@ void BaseWin::draw_misc(int update_mode) {
     strcat(StringTemp, label_get(958));
     say_colon();
     space();
-    _itoa(BaseCurrent->eco_damage, number, 10);
+    itoa(BaseCurrent->eco_damage, number, 10);
     strcat(StringTemp, number);
     if (BaseCurrent->eco_damage == 0) {
         Buffer::set_text_color(TextColourTable[98], TextColourTable[99], 1, 1);
@@ -4964,12 +4964,12 @@ void BaseWin::prev() {
     for (int candidate = 0; candidate < GameDataStateStorage.fields_.base_current_count_; ++candidate) {
         if (candidate != focusedBaseID_
             && Bases[candidate].faction_id_current == Bases[focusedBaseID_].faction_id_current) {
-            if (_strcmpi(Bases[candidate].name_string, Bases[focusedBaseID_].name_string) < 0
-                && (nearest < 0 || _strcmpi(Bases[candidate].name_string,
+            if (stricmp(Bases[candidate].name_string, Bases[focusedBaseID_].name_string) < 0
+                && (nearest < 0 || stricmp(Bases[candidate].name_string,
                                              Bases[nearest].name_string) > 0)) {
                 nearest = candidate;
             }
-            if (_strcmpi(Bases[candidate].name_string, Bases[selected].name_string) > 0) {
+            if (stricmp(Bases[candidate].name_string, Bases[selected].name_string) > 0) {
                 selected = candidate;
             }
         }
@@ -4997,12 +4997,12 @@ void BaseWin::next() {
     for (int candidate = 0; candidate < GameDataStateStorage.fields_.base_current_count_; ++candidate) {
         if (candidate != focusedBaseID_
             && Bases[candidate].faction_id_current == Bases[focusedBaseID_].faction_id_current) {
-            if (_strcmpi(Bases[candidate].name_string, Bases[focusedBaseID_].name_string) > 0
-                && (nearest < 0 || _strcmpi(Bases[candidate].name_string,
+            if (stricmp(Bases[candidate].name_string, Bases[focusedBaseID_].name_string) > 0
+                && (nearest < 0 || stricmp(Bases[candidate].name_string,
                                              Bases[nearest].name_string) < 0)) {
                 nearest = candidate;
             }
-            if (_strcmpi(Bases[candidate].name_string, Bases[selected].name_string) < 0) {
+            if (stricmp(Bases[candidate].name_string, Bases[selected].name_string) < 0) {
                 selected = candidate;
             }
         }

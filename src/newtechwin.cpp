@@ -210,7 +210,7 @@ void NewTechWin::on_redraw() {
         // faction.h and consumed by picktech/faction/reportif.
         space();
         char number[80];
-        _itoa(PlayersData[faction_snapshot].theory_of_everything,
+        itoa(PlayersData[faction_snapshot].theory_of_everything,
               number, 10);
         strcat(StringTemp, number);
     }
@@ -308,7 +308,7 @@ void NewTechWin::on_group_clicked(int, int group) {
         StringTemp[0] = '\0';
 // RECOVERY_LITERAL: v1 0x00686968 0x0068696D $SG56507 0x00483EB0
         strcat(StringTemp, "TECH");
-        _itoa(static_cast<int>(field_B24_), number, 10);
+        itoa(static_cast<int>(field_B24_), number, 10);
         strcat(StringTemp, number);
         stringBox2_.clear();
         stringBox2_.strings().load(DatalinkBlurbFile, StringTemp, 1, 0);
@@ -317,7 +317,7 @@ void NewTechWin::on_group_clicked(int, int group) {
         StringTemp[0] = '\0';
 // RECOVERY_LITERAL: v1 0x00686970 0x00686975 $SG56510 0x00483EB0
         strcat(StringTemp, "TECH");
-        _itoa(static_cast<int>(field_B24_), number, 10);
+        itoa(static_cast<int>(field_B24_), number, 10);
         strcat(StringTemp, number);
         stringBox2_.clear();
 // RECOVERY_LITERAL: v1 0x00686978 0x00686982 $SG56512 0x00483EB0

@@ -906,7 +906,7 @@ void CouncWin::draw_leader(int factionID) {
         StringTemp[0] = '\0';
         badgeRect.top -= 0x14;
         badgeRect.bottom -= 0x14;
-        _itoa(leader_tech_[factionID], number, 10);
+        itoa(leader_tech_[factionID], number, 10);
         strcat(StringTemp, number);
         // space()'s " " is the shared COMDAT literal apopup.cpp keeps
         // (strings.h); the image pushes 0x00682820 here (0x004263B5).

@@ -849,7 +849,7 @@ int __cdecl pop_ask_number(char *label, int initial, int (__cdecl *callback)()) 
     }
 
     StringTemp[0] = 0;
-    _itoa(initial, number_text, 10);
+    itoa(initial, number_text, 10);
     strcat(StringTemp, number_text);
 
     if (pop->start(PopupStartCaption, label, 9, StringTemp, 0x44, 0)) {
@@ -880,7 +880,7 @@ int __cdecl pop_ask_number(char *caption, char *label,
     }
 
     StringTemp[0] = 0;
-    _itoa(0, number_text, 10);
+    itoa(0, number_text, 10);
     strcat(StringTemp, number_text);
 
     if (pop->start(caption, label, 9, StringTemp, 0x44, 0)) {
@@ -923,7 +923,7 @@ int __cdecl pop_ask_number(char *label, int (__cdecl *callback)()) {
     }
 
     StringTemp[0] = 0;
-    _itoa(0, number_text, 10);
+    itoa(0, number_text, 10);
     strcat(StringTemp, number_text);
 
     if (pop->start(PopupStartCaption, label, 9, StringTemp, 0x44, 0)) {
@@ -957,7 +957,7 @@ int __cdecl pop_ask_number(char *caption, char *label, int initial,
     }
 
     StringTemp[0] = 0;
-    _itoa(initial, number_text, 10);
+    itoa(initial, number_text, 10);
     strcat(StringTemp, number_text);
 
     if (pop->start(caption, label, 9, StringTemp, 0x44, 0)) {

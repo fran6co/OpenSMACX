@@ -2434,7 +2434,7 @@ void __cdecl make_treaty(int faction_id, int faction_id_with) {
     strcat(StringTemp, "MAKETREATY");
     char number[80];
     const int choice = static_cast<int>(random(0, 2));
-    _itoa(choice, number, 10);
+    itoa(choice, number, 10);
     strcat(StringTemp, number);
     X_pops(StringTemp, 0x100000,
                  FactionDiplomacyPortraits[faction_id_with], pop_wait);
@@ -2617,7 +2617,7 @@ void __cdecl introduce(int faction_id, int other_faction_id) {
         }
     }
     char number[80];
-    _itoa(choice, number, 10);
+    itoa(choice, number, 10);
     strcat(StringTemp, number);
     X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
     if (PlayersData[other_faction_id].planet_busters) {
@@ -2629,7 +2629,7 @@ void __cdecl introduce(int faction_id, int other_faction_id) {
         StringTemp[0] = '\0';
         strcat(StringTemp, "PLANETBUSTER");
         int busters = (PlayersData[other_faction_id].planet_busters != 0) + 1;
-        _itoa(busters, number, 10);
+        itoa(busters, number, 10);
         strcat(StringTemp, number);
         X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
         if (IsMultiplayerNet) {
@@ -3371,7 +3371,7 @@ int __cdecl buy_tech(int faction_id, int other_faction_id, int action,
     if (PlayersData[faction_id].energy_reserves < cost) {
         strcat(StringTemp, "HIGH");
         const int prompt = (mode == 5 || mode == 0xD) ? 0 : random(0, 2);
-        _itoa(prompt, prompt_number, 10);
+        itoa(prompt, prompt_number, 10);
         strcat(StringTemp, prompt_number);
         X_pops(StringTemp, 0x100000,
                      FactionDiplomacyPortraits[other_faction_id], pop_wait);
@@ -3379,7 +3379,7 @@ int __cdecl buy_tech(int faction_id, int other_faction_id, int action,
     }
 
     const int prompt = (mode == 5 || mode == 0xD) ? 0 : random(0, 2);
-    _itoa(prompt, prompt_number, 10);
+    itoa(prompt, prompt_number, 10);
     strcat(StringTemp, prompt_number);
     const int answer = X_pops(
         StringTemp, 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
@@ -3459,7 +3459,7 @@ int __cdecl energy_trade(int faction, int other) {
         StringTemp[0] = 0;
         strcat(StringTemp, "ENERGYFREEBIE");
         int pick = random(0, 2);
-        _itoa(pick, number, 10);
+        itoa(pick, number, 10);
         strcat(StringTemp, number);
         X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[other], pop_wait);
         return 0;
@@ -3520,7 +3520,7 @@ int __cdecl energy_trade(int faction, int other) {
             if (DiploScratchFA18 >= 0) strcat(StringTemp, "2");
             else {
                 int pick = random(0, 2);
-                _itoa(pick, number, 10);
+                itoa(pick, number, 10);
                 strcat(StringTemp, number);
             }
             answer = X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[other], pop_wait);
@@ -3581,7 +3581,7 @@ reject_energy:
         StringTemp[0] = 0;
         strcat(StringTemp, reject_key);
         int pick = random(0, 2);
-        _itoa(pick, number, 10);
+        itoa(pick, number, 10);
         strcat(StringTemp, number);
         X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[other], pop_wait);
         return 0;
@@ -3601,7 +3601,7 @@ reject_energy:
         parse_says(1, Players[faction].name_leader, -1, -1);
         StringTemp[0] = 0;
         strcat(StringTemp, loan_key);
-        _itoa((periods != 1) + 1, number, 10);
+        itoa((periods != 1) + 1, number, 10);
         strcat(StringTemp, number);
         if (X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[other], pop_wait)) {
             // Native541067..54106D stores the rounded balance and the
@@ -4696,7 +4696,7 @@ int __cdecl propose_treaty(int actor, int other)
             StringTemp[0] = '\0';
             strcat(StringTemp, "GIMMETECH");
             int pick = random(0, 2);
-            _itoa(pick, number, 10);
+            itoa(pick, number, 10);
             strcat(StringTemp, number);
             response = X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[other], pop_wait);
             if (response <= 1) {
@@ -4727,7 +4727,7 @@ int __cdecl propose_treaty(int actor, int other)
         StringTemp[0] = '\0';
         strcat(StringTemp, "GIMMEENERGY");
         int pick = random(0, 2);
-        _itoa(pick, number, 10);
+        itoa(pick, number, 10);
         strcat(StringTemp, number);
         if (!X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[other], pop_wait)) {
             accepted = 0;
@@ -5281,7 +5281,7 @@ void __cdecl make_gift(int giver, int receiver) {
             offered_energy = offered_energy / 2 / 25 * 25;
             StringTemp[0] = 0;
             char amount_text[80];
-            _itoa(offered_energy, amount_text, 10);
+            itoa(offered_energy, amount_text, 10);
             strcat(StringTemp, amount_text);
             popup.item(StringTemp, offered_energy);
         } while (offered_energy != 0);
@@ -5736,7 +5736,7 @@ void __cdecl threaten(int faction_id, int other_faction_id) {
         StringTemp[0] = '\0';
         strcat(StringTemp, "PROVOKED");
         int pick = random(0, 2);
-        _itoa(pick, number, 10);
+        itoa(pick, number, 10);
         strcat(StringTemp, number);
         X_pops(StringTemp, 0x100000, FactionDiplomacyPortraits[other_faction_id], pop_wait);
         return;
@@ -6009,7 +6009,7 @@ truce:
         StringTemp[0] = '\0';
         strcat(StringTemp, "PROVOKED");
         int pick = random(0, 2);
-        _itoa(pick, number, 10);
+        itoa(pick, number, 10);
         strcat(StringTemp, number);
         parse_set(Players[faction_id].is_leader_female, 0);
         parse_says(0, Players[faction_id].title_leader, -1, -1);

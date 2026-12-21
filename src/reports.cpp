@@ -5024,7 +5024,7 @@ void ReportIF::init() {
         char number[80];
         StringTemp[0] = 0;
         strcat(StringTemp, "dot");
-        _itoa(dot, number, 10);
+        itoa(dot, number, 10);
         strcat(StringTemp, number);
         strcat(StringTemp, ".pcx");
         image.load_pcx(StringTemp, 0, 10, 0xEC);
@@ -6477,7 +6477,7 @@ void ReportIF::draw_labs() {
                 strcat(StringTemp, "[");
                 strcat(StringTemp, label_get(0x275 + (levels[best] & 3)));
                 space();
-                _itoa(levels[best] >> 2, lab_text, 10);
+                itoa(levels[best] >> 2, lab_text, 10);
                 strcat(StringTemp, lab_text);
                 strcat(StringTemp, "]");
                 list->item(StringTemp, best);
@@ -6494,18 +6494,18 @@ void ReportIF::draw_labs() {
                 say_base(StringTemp, base);
                 strcat(StringTemp, "|");
                 strcat(StringTemp, "+");
-                _itoa(Bases[base].energy_total_[2], lab_text, 10);
+                itoa(Bases[base].energy_total_[2], lab_text, 10);
                 strcat(StringTemp, lab_text);
                 space();
                 paren_on();
                 int scaled = (range(PlayersData[report_faction_id_].soc_effect_pending
                                         .values_[SocialEffect::RESEARCH], -5, 5) + 10)
                              * Bases[base].energy_total_[2] * 10;
-                _itoa(scaled / 100, whole_text, 10);
+                itoa(scaled / 100, whole_text, 10);
                 strcat(StringTemp, whole_text);
                 if (scaled % 100) {
                     strcat(StringTemp, ".");
-                    _itoa(scaled % 100 / 10, text, 10);
+                    itoa(scaled % 100 / 10, text, 10);
                     strcat(StringTemp, text);
                 }
                 paren_off();
@@ -6555,7 +6555,7 @@ void ReportIF::draw_labs() {
     strcat(StringTemp, label_get(0x178));
     say_colon();
     int rate = tech_rate(report_faction_id_);
-    _itoa(rate, text, 10);
+    itoa(rate, text, 10);
     strcat(StringTemp, text);
     space();
     space();
@@ -6563,7 +6563,7 @@ void ReportIF::draw_labs() {
     space();
     strcat(StringTemp, label_get(0x179));
     say_colon();
-    _itoa(PlayersData[report_faction_id_].tech_accumulated, text, 10);
+    itoa(PlayersData[report_faction_id_].tech_accumulated, text, 10);
     strcat(StringTemp, text);
     if (monitor_mode_) {
         space();
@@ -6578,11 +6578,11 @@ void ReportIF::draw_labs() {
     strcat(StringTemp, label_get(0x17A));
     say_colon();
     energy_compute(report_faction_id_, 0);
-    _itoa(EnergyLabsTotal / 100, text, 10);
+    itoa(EnergyLabsTotal / 100, text, 10);
     strcat(StringTemp, text);
     if (EnergyLabsTotal % 100) {
         strcat(StringTemp, ".");
-        _itoa(EnergyLabsTotal % 100 / 10, text, 10);
+        itoa(EnergyLabsTotal % 100 / 10, text, 10);
         strcat(StringTemp, text);
     }
     MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_, draw_width_);
@@ -6606,7 +6606,7 @@ void ReportIF::draw_labs() {
         say_tech(StringTemp, PlayersData[report_faction_id_].tech_id_researching, 0);
         CharUpperA(StringTemp);
         space();
-        _itoa(PlayersData[report_faction_id_].theory_of_everything, text, 10);
+        itoa(PlayersData[report_faction_id_].theory_of_everything, text, 10);
         strcat(StringTemp, text);
     } else {
         MainInterfaceGlobal.Buffer::set_text_color3(0xE1, -1, 1, 1);
@@ -6671,7 +6671,7 @@ void ReportIF::draw_labs() {
     space();
     space();
     space();
-    _itoa(explore_owned * 100 / explore_total, text, 10);
+    itoa(explore_owned * 100 / explore_total, text, 10);
     strcat(StringTemp, text);
     strcat(StringTemp, "%");
     strcat(StringTemp, "]");
@@ -6694,7 +6694,7 @@ void ReportIF::draw_labs() {
     space();
     space();
     space();
-    _itoa(discover_owned * 100 / discover_total, text, 10);
+    itoa(discover_owned * 100 / discover_total, text, 10);
     strcat(StringTemp, text);
     strcat(StringTemp, "%");
     strcat(StringTemp, "]");
@@ -6717,7 +6717,7 @@ void ReportIF::draw_labs() {
     space();
     space();
     space();
-    _itoa(build_owned * 100 / build_total, text, 10);
+    itoa(build_owned * 100 / build_total, text, 10);
     strcat(StringTemp, text);
     strcat(StringTemp, "%");
     strcat(StringTemp, "]");
@@ -6740,7 +6740,7 @@ void ReportIF::draw_labs() {
     space();
     space();
     space();
-    _itoa(conquer_owned * 100 / conquer_total, text, 10);
+    itoa(conquer_owned * 100 / conquer_total, text, 10);
     strcat(StringTemp, text);
     strcat(StringTemp, "%");
     strcat(StringTemp, "]");
@@ -6811,15 +6811,15 @@ void ReportIF::draw_energy() {
             say_base(StringTemp, base);
             strcat(StringTemp, "|");
             strcat(StringTemp, "+");
-            _itoa(Bases[base].energy_total_[0], text_c, 10);
+            itoa(Bases[base].energy_total_[0], text_c, 10);
             strcat(StringTemp, text_c);
             strcat(StringTemp, "/");
             strcat(StringTemp, "-");
-            _itoa(EnergyBaseMaintenance[base], text_b, 10);
+            itoa(EnergyBaseMaintenance[base], text_b, 10);
             strcat(StringTemp, text_b);
             strcat(StringTemp, " = ");
             if (Bases[base].energy_total_[0] >= EnergyBaseMaintenance[base]) strcat(StringTemp, "+");
-            _itoa(Bases[base].energy_total_[0] - EnergyBaseMaintenance[base], text_a, 10);
+            itoa(Bases[base].energy_total_[0] - EnergyBaseMaintenance[base], text_a, 10);
             strcat(StringTemp, text_a);
             strcat(StringTemp, label_get(0x17B));
             bases->item(StringTemp, base + 0x400);
@@ -6867,7 +6867,7 @@ void ReportIF::draw_energy() {
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0x39));
     say_colon();
-    _itoa(PlayersData[report_faction_id_].energy_reserves, text_a, 10);
+    itoa(PlayersData[report_faction_id_].energy_reserves, text_a, 10);
     strcat(StringTemp, text_a);
     MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_, draw_width_);
     MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, 0);
@@ -6905,7 +6905,7 @@ void ReportIF::draw_energy() {
             char text_b[80];
             char text_c[80];
             StringTemp[0] = 0;
-            _itoa(EnergyFacilityCounts[facility], text_a, 10);
+            itoa(EnergyFacilityCounts[facility], text_a, 10);
             strcat(StringTemp, text_a);
             space();
             char *name = Facility[facility].name;
@@ -6915,12 +6915,12 @@ void ReportIF::draw_energy() {
             if (has_project(SP_SELF_AWARE_COLONY, report_faction_id_)) {
                 int odd = fac_maint(facility, report_faction_id_) * EnergyFacilityCounts[facility] & 1;
                 int cost = fac_maint(facility, report_faction_id_) * EnergyFacilityCounts[facility] / 2;
-                _itoa(cost, text_b, 10);
+                itoa(cost, text_b, 10);
                 strcat(StringTemp, text_b);
                 if (odd) strcat(StringTemp, ".5");
             } else {
                 int cost = fac_maint(facility, report_faction_id_) * EnergyFacilityCounts[facility];
-                _itoa(cost, text_c, 10);
+                itoa(cost, text_c, 10);
                 strcat(StringTemp, text_c);
             }
             strcat(StringTemp, label_get(0x17B));
@@ -7244,7 +7244,7 @@ void ReportIF::draw_ops() {
     strcat(StringTemp, label_get(0xE4/4));
     say_colon();
     char number[80];
-    _itoa(PlayersData[report_faction_id_].energy_reserves, number, 10);
+    itoa(PlayersData[report_faction_id_].energy_reserves, number, 10);
     strcat(StringTemp, number);
     MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, draw_x_, draw_y_, draw_width_);
     MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
@@ -7345,7 +7345,7 @@ void ReportIF::draw_projects() {
         char number[80];
         StringTemp[0] = 0;
         strcat(StringTemp, "HELPPROJ");
-        _itoa(project, number, 10);
+        itoa(project, number, 10);
         strcat(StringTemp, number);
         if (description.load(DatalinkHelpFile, StringTemp, 1, 0) == 0) {
             if (rect_height(&draw_workspace_rect_)
@@ -7816,13 +7816,13 @@ void ReportIF::draw_security() {
         char queued_text[80];
         char lost_text[80];
         StringTemp[0] = 0;
-        _itoa(active, active_text, 10);
+        itoa(active, active_text, 10);
         strcat(StringTemp, active_text);
         strcat(StringTemp, "-");
-        _itoa(queued, queued_text, 10);
+        itoa(queued, queued_text, 10);
         strcat(StringTemp, queued_text);
         strcat(StringTemp, "-");
-        _itoa(lost, lost_text, 10);
+        itoa(lost, lost_text, 10);
         strcat(StringTemp, lost_text);
         MainInterfaceGlobal.Buffer::write_right_l(StringTemp, draw_x_ + draw_width_, draw_y_);
         set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, line_advance_);
@@ -8088,7 +8088,7 @@ void ReportIF::draw_intel() {
             say_base(StringTemp, i);
             strcat(StringTemp, "|");
             // Original movzx intentionally treats current population as unsigned.
-            _itoa(informed ? static_cast<uint8_t>(Bases[i].population_size)
+            itoa(informed ? static_cast<uint8_t>(Bases[i].population_size)
                 : Bases[i].faction_pop_size_intel[report_faction_id_], number, 10);
             strcat(StringTemp, number);
             listBox2_.item(StringTemp, i);

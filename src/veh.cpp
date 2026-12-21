@@ -417,7 +417,7 @@ void __cdecl say_offense(LPSTR stat, int proto_id) {
         paren_on(stat);
     }
     int off_rating = offense_proto(proto_id, -1, 0);
-    _itoa(off_rating, num_buf, 10);
+    itoa(off_rating, num_buf, 10);
     strcat(stat, num_buf);
     if (has_abil(proto_id, ABL_DROP_POD)) {
         strcat(stat, "^");
@@ -466,7 +466,7 @@ void __cdecl say_defense(LPSTR stat, int proto_id) {
         strcat(stat, "<");
     }
     int def_rating = armor_proto(proto_id, -1, 0);
-    _itoa(def_rating, num_buf, 10);
+    itoa(def_rating, num_buf, 10);
     strcat(stat, num_buf);
     if (has_abil(proto_id, ABL_COMM_JAMMER)) {
 // RECOVERY_LITERAL: v1 0x0068F11C 0x0068F11E $SG61712 0x0057D6D0
@@ -539,12 +539,12 @@ void __cdecl say_stats_3(LPSTR stat, int proto_id) {
 // RECOVERY_LITERAL: v1 0x0068F140 0x0068F142 $SG61739 0x0057D7D0
     strcat(stat, "-");
     int speed = speed_proto(proto_id) / Rules.move_rate_roads;
-    _itoa(speed, num_buf, 10);
+    itoa(speed, num_buf, 10);
     strcat(stat, num_buf);
     if (VehPrototypes[proto_id].reactor_id > RECT_FISSION) {
 // RECOVERY_LITERAL: v1 0x0068F144 0x0068F146 $SG61742 0x0057D7D0
         strcat(stat, "*");
-        _itoa(VehPrototypes[proto_id].reactor_id, num_buf, 10);
+        itoa(VehPrototypes[proto_id].reactor_id, num_buf, 10);
         strcat(stat, num_buf);
     }
 }
@@ -588,7 +588,7 @@ void __cdecl say_stats_2(LPSTR stat, int proto_id) {
     }
     strcat(stat, "-");
     int speed = speed_proto(proto_id) / Rules.move_rate_roads;
-    _itoa(speed, num_buf, 10);
+    itoa(speed, num_buf, 10);
     strcat(stat, num_buf);
     if (get_proto_triad(proto_id) == TRIAD_SEA) {
         strcat_space(stat);
@@ -600,7 +600,7 @@ void __cdecl say_stats_2(LPSTR stat, int proto_id) {
     }
     if (VehPrototypes[proto_id].reactor_id > 1) {
         strcat(stat, "*");
-        _itoa(VehPrototypes[proto_id].reactor_id, num_buf, 10);
+        itoa(VehPrototypes[proto_id].reactor_id, num_buf, 10);
         strcat(stat, num_buf);
     }
 }
@@ -675,7 +675,7 @@ append_spacer:
             strcat(stat, StringTable.get(full_name));
             if (VehPrototypes[proto_id].plan == PLAN_NAVAL_TRANSPORT) {
                 paren_on(stat);
-                _itoa(VehPrototypes[proto_id].carry_capacity, num_buf, 10);
+                itoa(VehPrototypes[proto_id].carry_capacity, num_buf, 10);
                 strcat(stat, num_buf);
                 paren_off(stat);
             }
@@ -690,7 +690,7 @@ append_spacer:
         }
         if (VehPrototypes[proto_id].plan == PLAN_NAVAL_TRANSPORT) {
             paren_on(stat);
-            _itoa(VehPrototypes[proto_id].carry_capacity, num_buf, 10);
+            itoa(VehPrototypes[proto_id].carry_capacity, num_buf, 10);
             strcat(stat, num_buf);
             paren_off(stat);
         }
@@ -708,7 +708,7 @@ append_spacer:
     }
     {
         int speed = speed_proto(proto_id) / Rules.move_rate_roads;
-        _itoa(speed, num_buf, 10);
+        itoa(speed, num_buf, 10);
         strcat(stat, num_buf);
     }
 append_triad:
@@ -724,7 +724,7 @@ append_triad:
         strcat_space(stat);
         paren_on(stat);
         strcat(stat, "*");
-        _itoa(VehPrototypes[proto_id].reactor_id, num_buf, 10);
+        itoa(VehPrototypes[proto_id].reactor_id, num_buf, 10);
         strcat(stat, num_buf);
         paren_off(stat);
     }
@@ -1117,7 +1117,7 @@ void __cdecl name_proto(char *output, int prototype_id, int faction_id,
                     char number[80];
                     strcat_space(output);
                     strcat(output, label_text(0xE5C / 4));
-                    _itoa(2, number, 10);
+                    itoa(2, number, 10);
                     strcat(output, number);
                 }
             }
@@ -1145,7 +1145,7 @@ void __cdecl name_proto(char *output, int prototype_id, int faction_id,
                 char number[80];
                 strcat_space(alternate);
                 strcat(alternate, label_text(0xE5C / 4));
-                _itoa(2, number, 10);
+                itoa(2, number, 10);
                 strcat(alternate, number);
             }
         }
@@ -3173,7 +3173,7 @@ again:
             says(label_get(0x160 / 4));
             say_colon();
             const int cost = cost_factor(faction_id, 1, -1) * VehPrototypes[prototype_id].cost;
-            _itoa(cost, number, 10);
+            itoa(cost, number, 10);
             says(number);
             say_comma();
             say_stats(StringTemp, prototype_id, 0);

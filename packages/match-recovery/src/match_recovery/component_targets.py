@@ -9,6 +9,7 @@ product claims or acceptance.
 """
 
 import base64
+from hashlib import sha256
 from pathlib import Path
 
 from .binary import AbsoluteConstant
@@ -18,6 +19,40 @@ from .model import Result
 from .records import read_json
 from .import_source import parse_imports
 from .source_config import SourceConfiguration
+
+
+def _function_aliases(root, archive, functions, reserved):
+    """Resolve direct COFF SEARCH_ALIAS edges for scoped comparison only.
+
+    A pure alias archive supplies names, never addresses or linked selection.
+    No fallback searches, definitions, transitive edges or ambiguous members.
+    """
+    from .coff_archive import CoffArchive
+    from .pe_coff import CoffRecords, weak_external
+
+    if not isinstance(archive, dict) or set(archive) != {"path", "sha256"}:
+        raise ValueError("expected a pinned function alias archive")
+    raw = (root / archive["path"]).read_bytes()
+    if sha256(raw).hexdigest() != archive["sha256"]:
+        raise ValueError("function alias archive pin mismatch")
+    library = CoffArchive(raw)
+    edges = {}
+    for member in library.members:
+        obj = CoffRecords(library.member(member))
+        symbols = list(obj.symbols.values())
+        if (obj.optional_header_size or any(s.data or s.relocations for s in obj.sections)
+                or len(symbols) != 3 or symbols[0].name != "@comp.id"
+                or symbols[0].storage != 3 or symbols[0].section != -1):
+            raise ValueError("expected a metadata-only COFF alias member")
+        alias = symbols[2]
+        target, mode = weak_external(obj, alias)
+        if (mode != 3 or target != symbols[1] or target.storage != 2 or target.section
+                or target.value or target.type or alias.type or not alias.name or not target.name
+                or alias.name == target.name or alias.name in edges):
+            raise ValueError("invalid or duplicate function alias")
+        edges[alias.name] = target.name
+    return {name: functions[target] for name, target in edges.items()
+            if target in functions and target not in edges and name not in reserved}
 
 
 def publishable_functions(report: dict):
@@ -153,6 +188,7 @@ def component_targets(root: Path, snapshot: dict, image_data: bytes, *, selected
     if not archives and not system_archives and not vendors:
         return {}, []
     targets, reports = {}, []
+    toolchain_functions = set()
     interpretations = {}
     configuration_source = SourceConfiguration.from_dict(snapshot["source_configuration"])
     imports = tuple(binding for name, file in snapshot["files"].items()
@@ -215,6 +251,7 @@ def component_targets(root: Path, snapshot: dict, image_data: bytes, *, selected
             continue
         for symbol, value in publishable_functions(report):
             interpretations.setdefault(symbol, []).append(value)
+            toolchain_functions.add(symbol)
         for section in report.get("code_sections", ()):
             for row in section.get("entries", ()):
                 if (section.get("result") == Result.PASS
@@ -230,6 +267,7 @@ def component_targets(root: Path, snapshot: dict, image_data: bytes, *, selected
                              else row.get("address"))
                     if type(value) is int:
                         interpretations.setdefault(row["symbol"], []).append(value)
+                        toolchain_functions.add(row["symbol"])
         for row in report.get("absolute_symbols", ()):
             # A member-verified absolute constant resolves every link's fields
             # to the same value; an unverified one stays unresolved.
@@ -282,4 +320,9 @@ def component_targets(root: Path, snapshot: dict, image_data: bytes, *, selected
             if product_values != {value}:
                 continue
         targets[symbol] = value
+    if "function_alias_archive" in declared:
+        functions = {name: targets[name] for name in toolchain_functions
+                     if name in targets and name not in product_names}
+        targets.update(_function_aliases(root, declared["function_alias_archive"], functions,
+                                         imported_names | product_names | set(interpretations)))
     return targets, reports

@@ -235,3 +235,35 @@ def test_failed_extent_rows_never_publish(tmp_path, monkeypatch, dependency):
     targets, reports = component_targets(tmp_path, snapshot, image)
     assert targets == {"_ok": 0x401000, "_deep": 0x401006}
     assert reports[0]["functions"][2]["symbol"] not in targets
+
+
+def test_pinned_function_aliases_need_direct_verified_uncontested_target(tmp_path):
+    import struct
+    from match_recovery.component_targets import _function_aliases
+
+    def member(name, mode=3):
+        data = (struct.pack("<HHIIIHH", 0, 1, 0, 60, 4, 0, 0)
+                + b".text".ljust(40, b"\0")
+                + struct.pack("<8sIhHBB", b"@comp.id", 1, -1, 0, 3, 0)
+                + struct.pack("<8sIhHBB", b"target", 0, 0, 0, 2, 0)
+                + struct.pack("<8sIhHBB", b"alias", 0, 0, 0, 105, 1)
+                + struct.pack("<II10xI", 1, mode, 4))
+        return f"{name+'/':16}{0:12}{0:6}{0:6}{0:8}{len(data):<10}`\n".encode() + data
+
+    def pin(body):
+        raw = b"!<arch>\n" + body
+        (tmp_path / "test.lib").write_bytes(raw)
+        return {"path": "test.lib", "sha256": hashlib.sha256(raw).hexdigest()}
+
+    config = pin(member("a"))
+    known = {"target": 123}
+    assert _function_aliases(tmp_path, config, known, set()) == {"alias": 123}
+    assert not _function_aliases(tmp_path, config, {}, set())
+    assert not _function_aliases(tmp_path, config, known, {"alias"})
+    fallback = pin(member("a", 2))
+    with pytest.raises(ValueError, match="pin mismatch"):
+        _function_aliases(tmp_path, config, known, set())
+    with pytest.raises(ValueError, match="invalid or duplicate"):
+        _function_aliases(tmp_path, fallback, known, set())
+    with pytest.raises(ValueError, match="invalid or duplicate"):
+        _function_aliases(tmp_path, pin(member("a") + member("b")), known, set())

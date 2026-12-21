@@ -1327,7 +1327,7 @@ int BasePop::start(char *text_file, const char *text_label, int value,
         if (tok[0] == '#') {
             // THE DIRECTIVE TABLE. (keyword, compare length, token offset N).
             // Converter is atoi unless the comment says otherwise.
-            if (_strnicmp(tok + 1, "xs", 2) == 0) {
+            if (strnicmp(tok + 1, "xs", 2) == 0) {
                 purge_spaces(tok + 3);
                 purge_leading(tok + 3);
                 // The whole directive is ignored for an external window.
@@ -1336,7 +1336,7 @@ int BasePop::start(char *text_file, const char *text_label, int value,
                 }
                 continue;
             }
-            if (_strnicmp(tok + 1, "ys", 2) == 0) {
+            if (strnicmp(tok + 1, "ys", 2) == 0) {
                 purge_spaces(tok + 3);
                 purge_leading(tok + 3);
                 if (external_window_ == 0) {
@@ -1344,31 +1344,31 @@ int BasePop::start(char *text_file, const char *text_label, int value,
                 }
                 continue;
             }
-            if (_strnicmp(tok + 1, "x ", 2) == 0) {
+            if (strnicmp(tok + 1, "x ", 2) == 0) {
                 purge_spaces(tok + 2);
                 purge_leading(tok + 2);
                 set_loc(atoi(tok + 2), 0x2000);
                 continue;
             }
-            if (_strnicmp(tok + 1, "y ", 2) == 0) {
+            if (strnicmp(tok + 1, "y ", 2) == 0) {
                 purge_spaces(tok + 2);
                 purge_leading(tok + 2);
                 set_loc(0x2000, atoi(tok + 2));
                 continue;
             }
-            if (_strnicmp(tok + 1, "col ", 4) == 0) {
+            if (strnicmp(tok + 1, "col ", 4) == 0) {
                 purge_spaces(tok + 4);
                 purge_leading(tok + 4);
                 dialogs_.Dialog::requested_columns_ = atoi(tok + 4);
                 continue;
             }
-            if (_strnicmp(tok + 1, "caption", 7) == 0) {
+            if (strnicmp(tok + 1, "caption", 7) == 0) {
                 purge_spaces(tok + 8);
                 purge_leading(tok + 8);
                 UNK1(tok + 8);
                 continue;
             }
-            if (_strnicmp(tok + 1, "checkbox", 8) == 0) {
+            if (strnicmp(tok + 1, "checkbox", 8) == 0) {
                 popup_flags_ |= 1;
                 dialogs_.kind_ = 1;
                 purge_spaces(tok + 9);
@@ -1378,12 +1378,12 @@ int BasePop::start(char *text_file, const char *text_label, int value,
                 }
                 continue;
             }
-            if (_strnicmp(tok + 1, "editbox", 7) == 0) {
+            if (strnicmp(tok + 1, "editbox", 7) == 0) {
                 popup_flags_ |= 4;
                 dialogs_.kind_ = 4;
                 continue;
             }
-            if (_strnicmp(tok + 1, "listbox", 7) == 0) {
+            if (strnicmp(tok + 1, "listbox", 7) == 0) {
                 popup_flags_ |= 2;
                 dialogs_.kind_ = 2;
                 purge_spaces(tok + 8);
@@ -1393,27 +1393,27 @@ int BasePop::start(char *text_file, const char *text_label, int value,
                 }
                 continue;
             }
-            if (_strnicmp(tok + 1, "active", 6) == 0) {
+            if (strnicmp(tok + 1, "active", 6) == 0) {
                 purge_spaces(tok + 7);
                 purge_leading(tok + 7);
                 value_ = atoi(tok + 7);
                 continue;
             }
-            if (_strnicmp(tok + 1, "text", 4) == 0) {
+            if (strnicmp(tok + 1, "text", 4) == 0) {
                 add_as_escaped = 1;
                 continue;
             }
-            if (_strnicmp(tok + 1, "itemlist", 5) == 0) {
+            if (strnicmp(tok + 1, "itemlist", 5) == 0) {
                 add_as_escaped = 0;
                 continue;
             }
-            if (_strnicmp(tok + 1, "button", 6) == 0) {
+            if (strnicmp(tok + 1, "button", 6) == 0) {
                 purge_spaces(tok + 7);
                 purge_leading(tok + 7);
                 button(tok + 7);
                 continue;
             }
-            if (_strnicmp(tok + 1, "extra", 5) == 0) {
+            if (strnicmp(tok + 1, "extra", 5) == 0) {
                 purge_spaces(tok + 6);
                 purge_leading(tok + 6);
                 field_30AC_ = atoi(tok + 6);
@@ -1422,7 +1422,7 @@ int BasePop::start(char *text_file, const char *text_label, int value,
             // The five sound directives come in a/b pairs: a '2' right after
             // the keyword selects the second 0x118 block (the image indexes
             // text_block_[] by 0x118).
-            if (_strnicmp(tok + 1, "wave", 4) == 0) {
+            if (strnicmp(tok + 1, "wave", 4) == 0) {
                 token = tok + 5;
                 if (tok[5] == '2') {
                     which = 1;
@@ -1439,7 +1439,7 @@ int BasePop::start(char *text_file, const char *text_label, int value,
                 strcat(text_block_[which].text, token);
                 continue;
             }
-            if (_strnicmp(tok + 1, "vol", 3) == 0) {
+            if (strnicmp(tok + 1, "vol", 3) == 0) {
                 token = tok + 4;
                 if (tok[4] == '2') {
                     which = 1;
@@ -1452,7 +1452,7 @@ int BasePop::start(char *text_file, const char *text_label, int value,
                 text_block_[which].field_108_ = atol(token);
                 continue;
             }
-            if (_strnicmp(tok + 1, "pitch", 5) == 0) {
+            if (strnicmp(tok + 1, "pitch", 5) == 0) {
                 token = tok + 6;
                 if (tok[6] == '2') {
                     which = 1;
@@ -1465,7 +1465,7 @@ int BasePop::start(char *text_file, const char *text_label, int value,
                 text_block_[which].field_110_ = atoi(token);
                 continue;
             }
-            if (_strnicmp(tok + 1, "fade", 4) == 0) {
+            if (strnicmp(tok + 1, "fade", 4) == 0) {
                 token = tok + 5;
                 if (tok[5] == '2') {
                     which = 1;
@@ -1478,7 +1478,7 @@ int BasePop::start(char *text_file, const char *text_label, int value,
                 text_block_[which].field_10C_ = atol(token);
                 continue;
             }
-            if (_strnicmp(tok + 1, "pan", 3) == 0) {
+            if (strnicmp(tok + 1, "pan", 3) == 0) {
                 token = tok + 4;
                 if (tok[4] == '2') {
                     which = 1;
@@ -1491,7 +1491,7 @@ int BasePop::start(char *text_file, const char *text_label, int value,
                 text_block_[which].field_114_ = atoi(token);
                 continue;
             }
-            if (_strnicmp(tok + 1, "sprite", 6) == 0) {
+            if (strnicmp(tok + 1, "sprite", 6) == 0) {
                 purge_spaces(tok + 7);
                 purge_leading(tok + 7);
                 if (Buffer::get_pcx_dimensions(tok + 7, &width, &height) == 0) {

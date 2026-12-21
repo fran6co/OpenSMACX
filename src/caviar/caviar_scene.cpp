@@ -393,11 +393,11 @@ float __cdecl VOX_SetSceneTransform(
             context->shadow_screen_offset_y_ + half_height +
             CaviarSceneProjectionScratch.shadow_centre_.values[1];
 
-        CaviarSceneProjectionScratch.shadow_radius_x_ = static_cast<float>(_hypot(
+        CaviarSceneProjectionScratch.shadow_radius_x_ = static_cast<float>(hypot(
             CaviarSceneProjectionScratch.shadow_matrix_.values[0][0],
             CaviarSceneProjectionScratch.shadow_matrix_.values[0][2]));
         // Native 0x639D0B: the second radius reads [1][1] and [1][2].
-        CaviarSceneProjectionScratch.shadow_radius_y_ = static_cast<float>(_hypot(
+        CaviarSceneProjectionScratch.shadow_radius_y_ = static_cast<float>(hypot(
             CaviarSceneProjectionScratch.shadow_matrix_.values[1][1],
             CaviarSceneProjectionScratch.shadow_matrix_.values[1][2]));
         if (CaviarSceneProjectionScratch.shadow_radius_x_ < 0.000001f)

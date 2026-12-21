@@ -9051,7 +9051,7 @@ after_move:
         if (IsMultiplayerNet != 0) {
             char number_text[0x50];
             message[0] = 0;
-            _itoa(veh_id, number_text, 10);
+            itoa(veh_id, number_text, 10);
             strcat(message, number_text);
             log_say("Enemy Vehicle ACTION", message, Vehs[veh_id].order,
                     Vehs[veh_id].waypoint_x[0], Vehs[veh_id].waypoint_y[0]);

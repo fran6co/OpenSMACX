@@ -169,14 +169,14 @@ void MultiDebug::on_redraw() {
     char number[80];
     message[0] = 0;
     strcat(message, "Host ID: ");
-    _itoa(static_cast<int>(net_->host_player_id()), number, 10);
+    itoa(static_cast<int>(net_->host_player_id()), number, 10);
     strcat(message, number);
     Buffer::write_l(message, 3, 3);
     int y = 3 + Buffer::text_line_height();
 
     message[0] = 0;
     strcat(message, "Local ID: ");
-    _itoa(static_cast<int>(net_->local_player_id()), number, 10);
+    itoa(static_cast<int>(net_->local_player_id()), number, 10);
     strcat(message, number);
     Buffer::write_l(message, 3, y);
     y += (Buffer::text_line_height() * 3) / 2;
@@ -188,7 +188,7 @@ void MultiDebug::on_redraw() {
 
         int value_x = 3;
         message[0] = 0;
-        _itoa(index, number, 10);
+        itoa(index, number, 10);
         strcat(message, number);
         strcat_period(message);
         strcat_space(message);
@@ -202,7 +202,7 @@ void MultiDebug::on_redraw() {
         char guaranteed[80];
         message[0] = 0;
         strcat(message, "Guaranteed count: ");
-        _itoa(static_cast<int>(net_->player(index).guaranteed_count_), guaranteed, 10);
+        itoa(static_cast<int>(net_->player(index).guaranteed_count_), guaranteed, 10);
         strcat(message, guaranteed);
         Buffer::write_l(message, value_x, y);
         y += Buffer::text_line_height();
@@ -210,7 +210,7 @@ void MultiDebug::on_redraw() {
         char sending[80];
         message[0] = 0;
         strcat(message, "Sending: ");
-        _itoa(static_cast<int>(net_->player(index).sending_), sending, 10);
+        itoa(static_cast<int>(net_->player(index).sending_), sending, 10);
         strcat(message, sending);
         Buffer::write_l(message, value_x, y);
         y += Buffer::text_line_height();
@@ -218,7 +218,7 @@ void MultiDebug::on_redraw() {
         char average[80];
         message[0] = 0;
         strcat(message, "Average reply time: ");
-        _itoa(static_cast<int>(net_->player(index).average_reply_time_), average, 10);
+        itoa(static_cast<int>(net_->player(index).average_reply_time_), average, 10);
         strcat(message, average);
         Buffer::write_l(message, value_x, y);
         y += Buffer::text_line_height();
@@ -226,7 +226,7 @@ void MultiDebug::on_redraw() {
         char last[80];
         message[0] = 0;
         strcat(message, "Last time: ");
-        _itoa(static_cast<int>(net_->player(index).stamp_10_), last, 10);
+        itoa(static_cast<int>(net_->player(index).stamp_10_), last, 10);
         strcat(message, last);
         Buffer::write_l(message, value_x, y);
         y += Buffer::text_line_height();
@@ -234,7 +234,7 @@ void MultiDebug::on_redraw() {
         char flags[80];
         message[0] = 0;
         strcat(message, "Flags: ");
-        _itoa(net_->player(index).flags_14_, flags, 10);
+        itoa(net_->player(index).flags_14_, flags, 10);
         strcat(message, flags);
         Buffer::write_l(message, value_x, y);
         y += Buffer::text_line_height();

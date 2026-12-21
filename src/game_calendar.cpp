@@ -62,7 +62,7 @@ Status: Complete
 */
 void __cdecl say_year(LPSTR output) {
     char year[80];
-    _itoa_s(game_year(GameDataStateStorage.fields_.turn_current_num_), year, 80, 10);
+    itoa(game_year(GameDataStateStorage.fields_.turn_current_num_), year, 10);
     // Plain `strcat`, not `strcat_s`: the image calls 0x645470 here, and the
     // `_s` spelling reaches `strcat` through the inline in vc6_compat.h, which
     // the optimiser then folds in WITH strcat's own `repne scasb` +

@@ -922,7 +922,7 @@ expansion_gate:
                     turns = action_terraform(veh_id, i, 0);
                     space();
                     paren_on();
-                    _itoa(turns + 1, turn_text, 10);
+                    itoa(turns + 1, turn_text, 10);
                     strcat(StringTemp, turn_text);
                     space();
                     if (turns == 1) {

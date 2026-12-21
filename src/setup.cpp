@@ -1102,7 +1102,7 @@ int __cdecl setup_player(int faction, int conqueror, int retry) {
         char number[80];
         Players[faction].name_leader[21] = 0;
         strcat(Players[faction].name_leader, "-");
-        _itoa(duplicate + 1, number, 10);
+        itoa(duplicate + 1, number, 10);
         strcat(Players[faction].name_leader, number);
     }
     duplicate = 0;
@@ -1112,7 +1112,7 @@ int __cdecl setup_player(int faction, int conqueror, int retry) {
         char number[80];
         Players[faction].noun_faction[21] = 0;
         strcat(Players[faction].noun_faction, "-");
-        _itoa(duplicate + 1, number, 10);
+        itoa(duplicate + 1, number, 10);
         strcat(Players[faction].noun_faction, number);
     }
     duplicate = 0;
@@ -1122,7 +1122,7 @@ int __cdecl setup_player(int faction, int conqueror, int retry) {
         char number[80];
         Players[faction].formal_name_faction[37] = 0;
         strcat(Players[faction].formal_name_faction, "-");
-        _itoa(duplicate + 1, number, 10);
+        itoa(duplicate + 1, number, 10);
         strcat(Players[faction].formal_name_faction, number);
     }
     for (int base = GameDataStateStorage.fields_.base_current_count_ - 1; base >= 0; --base)
@@ -1155,7 +1155,7 @@ int __cdecl setup_player(int faction, int conqueror, int retry) {
             StringTemp[0] = 0;
             strcat(StringTemp, label_get(0x984 / 4));
             space();
-            _itoa(queue + 1, number, 10);  // 5B116D: the shared number slot.
+            itoa(queue + 1, number, 10);  // 5B116D: the shared number slot.
             strcat(StringTemp, number);
             strcpy(PlayersData[faction].saved_queue_name[queue], StringTemp);
         }
@@ -1785,12 +1785,12 @@ int __cdecl eliminate_player(int faction, int conqueror) {
     strcat(StringTemp, "WIPEOUT");
     if (!conqueror) {
         char number[80];
-        _itoa(2, number, 10);
+        itoa(2, number, 10);
         strcat(StringTemp, number);
     } else {
         if (conqueror == ConsoleGlobal.faction_id_) strcat(StringTemp, "YOU");
         char number[80];
-        _itoa(restored != 0, number, 10);
+        itoa(restored != 0, number, 10);
         strcat(StringTemp, number);
     }
     char portrait[80];

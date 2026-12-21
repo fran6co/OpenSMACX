@@ -517,7 +517,7 @@ void __cdecl sub_51e6f0(const char *text, int value) {
     char line[0x100];
     char digits[0x50];
     line[0] = 0;
-    _itoa(value, digits, 10);
+    itoa(value, digits, 10);
     strcat(line, digits);
     strcat_space(line);
     strcat(line, text);
@@ -615,7 +615,7 @@ void __cdecl do_checksums(int type) {
         char number[80];
         StringTemp[0] = '\0';
         strcat(StringTemp, "Map SECTION ");
-        _itoa(i, number, 10);
+        itoa(i, number, 10);
         strcat(StringTemp, number);
         strcat(StringTemp, " = ");
         sub_51e6f0(StringTemp, *value++);
@@ -3168,7 +3168,7 @@ int __cdecl end_of_game(int check_victory) {
                 ScenarioSave.ending_mission_year - 20) {
             parse_num(0, ScenarioSave.ending_mission_year);
             StringTemp[0] = 0;
-            _itoa(ScenarioSave.ending_mission_year, year_text, 10);
+            itoa(ScenarioSave.ending_mission_year, year_text, 10);
             strcat(StringTemp, year_text);
             parse_says(0, StringTemp, -1, -1);
             X_pop("RETIREWARNING", 0);
@@ -3180,7 +3180,7 @@ int __cdecl end_of_game(int check_victory) {
                         ScenarioSave.ending_mission_year - 10)) {
             parse_num(0, ScenarioSave.ending_mission_year);
             StringTemp[0] = 0;
-            _itoa(ScenarioSave.ending_mission_year, year_text, 10);
+            itoa(ScenarioSave.ending_mission_year, year_text, 10);
             strcat(StringTemp, year_text);
             parse_says(0, StringTemp, -1, -1);
             X_pop("SCENARIO", "SCENARIOWARNING", 0);
@@ -4615,7 +4615,7 @@ int __cdecl net_upkeep_phase(int phase) {
                 parse_num(1, GameDataStateStorage.fields_.lock_masks_.human_mask_);
                 StringTemp[0] = 0;
                 strcat(StringTemp, "UPKEEP");
-                _itoa(phase, number_buffer, 10);
+                itoa(phase, number_buffer, 10);
                 strcat(StringTemp, number_buffer);
                 NetMsgPrimary.pop(StringTemp, 0, 1,
                                   static_cast<const char *>(0));
@@ -5203,11 +5203,11 @@ proceed_next_turn:
 // RECOVERY_LITERAL: v1 0x0068BE18 0x0068BE1B $SG67292 0x00529F30
         strcat(StringTemp, "AC");
         char number[80];
-        _itoa(ConsoleGlobal.faction_id_, number, 10);
+        itoa(ConsoleGlobal.faction_id_, number, 10);
         strcat(StringTemp, number);
 // RECOVERY_LITERAL: v1 0x0068BE1C 0x0068BE20 $SG67294 0x00529F30
         strcat(StringTemp, "end");
-        _itoa(GameDataStateStorage.fields_.turn_current_num_, number, 10);
+        itoa(GameDataStateStorage.fields_.turn_current_num_, number, 10);
         strcat(StringTemp, number);
 // RECOVERY_LITERAL: v1 0x0068BE20 0x0068BE32 $SG67295 0x00529F30
         log_say("Writing save file", StringTemp, 0, 0, 0);
@@ -5240,7 +5240,7 @@ void __cdecl net_control_turn() {
         StringTemp[0] = 0;
 // RECOVERY_LITERAL: v1 0x0068BE4C 0x0068BE5D $SG67302 0x0052A2E0
         strcat(StringTemp, "k:\\breynolds\\log");
-        _itoa(ConsoleGlobal.faction_id_, log_path, 10);
+        itoa(ConsoleGlobal.faction_id_, log_path, 10);
         strcat(StringTemp, log_path);
 // RECOVERY_LITERAL: v1 0x0068BE60 0x0068BE65 $SG67303 0x0052A2E0
         strcat(StringTemp, ".txt");
@@ -5252,7 +5252,7 @@ void __cdecl net_control_turn() {
             StringTemp[0] = 0;
 // RECOVERY_LITERAL: v1 0x0068BE6C 0x0068BE70 $SG67308 0x0052A2E0
             strcat(StringTemp, "log");
-            _itoa(ConsoleGlobal.faction_id_, log_path, 10);
+            itoa(ConsoleGlobal.faction_id_, log_path, 10);
             strcat(StringTemp, log_path);
 // RECOVERY_LITERAL: v1 0x0068BE70 0x0068BE75 $SG67309 0x0052A2E0
             strcat(StringTemp, ".txt");
@@ -5523,7 +5523,7 @@ int __cdecl directplay_install_is_complete() {
     status = RegQueryValueExA(key, "Complete", 0, &valueType,
         reinterpret_cast<BYTE *>(valueBuf), &valueSize);
     if (status == 0) {
-        if (_strcmpi(valueBuf, "Yes") == 0) {
+        if (stricmp(valueBuf, "Yes") == 0) {
             result = 1;
         }
     }

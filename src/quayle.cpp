@@ -165,7 +165,7 @@ void QuayleWin::on_redraw() {
       // WORKAROUND(inline): the image loads the chapter into eax outside the
       // round-robin cursor (a named value; the original's spelling is unknown).
       const int chapter = chapter_;
-      _itoa(chapter, number, 10);
+      itoa(chapter, number, 10);
       strcat(temporary, number);
       parse_says(0, get_title(faction), Players[faction].is_leader_female, -1);
       parse_says(1, get_name(faction), Players[faction].is_leader_female, -1);
@@ -179,7 +179,7 @@ void QuayleWin::on_redraw() {
     // WORKAROUND(inline): as in the BOOKLIST arm, the image loads the chapter
     // into eax outside the round-robin cursor (MATCHING_GUIDE S7: a named value).
     const int artbox = chapter_;
-    _itoa(artbox, number, 10);
+    itoa(artbox, number, 10);
     strcat(StringTemp, number);
     strcat(StringTemp, ".pcx");
     local_buffer.load_pcx(StringTemp, 0, 10, 0xEC);
@@ -240,7 +240,7 @@ void QuayleWin::on_redraw() {
       for (page = 0; page <= page_; ++page) {
         temporary[0] = 0;
         strcat(temporary, "BOOKLIST");
-        _itoa(page, number, 10);
+        itoa(page, number, 10);
         strcat(temporary, number);
         parse_says(0, get_title(faction), Players[faction].is_leader_female, -1);
         parse_says(1, get_name(faction), Players[faction].is_leader_female, -1);
@@ -271,7 +271,7 @@ void QuayleWin::on_redraw() {
       for (page = page_; page >= 0; --page) {
         temporary[0] = 0;
         strcat(temporary, "BOOKLIST");
-        _itoa(page, number, 10);
+        itoa(page, number, 10);
         strcat(temporary, number);
         parse_says(0, get_title(faction), Players[faction].is_leader_female, -1);
         parse_says(1, get_name(faction), Players[faction].is_leader_female, -1);
@@ -295,7 +295,7 @@ void QuayleWin::on_redraw() {
     space();
     const int rating = get_rating(ConsoleGlobal.faction_id_,
                                   PlayersData[ConsoleGlobal.faction_id_].extension_words_[PD_SCORE]);
-    _itoa(rating, number, 10);
+    itoa(rating, number, 10);
     strcat(StringTemp, number);
     strcat(StringTemp, "%");
     set_font(ReportIfGlobal.font18_s2_, 0, 0, 0);

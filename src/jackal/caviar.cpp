@@ -328,7 +328,7 @@ int CaviarData::init(char *name) {
         caviar_free_record(record_);
         record_ = 0;
     }
-    int fd = _open(name, 0x8000);
+    int fd = ::open(name, 0x8000);
     fileDescriptor_ = fd;
     if (fd == -1) {
         return 6;
@@ -339,7 +339,7 @@ int CaviarData::init(char *name) {
         return 0x17;
     }
     if (fileDescriptor_ != 0) {
-        _close(fileDescriptor_);
+        ::close(fileDescriptor_);
         fileDescriptor_ = 0;
     }
     return 0;
@@ -2289,7 +2289,7 @@ Purpose: The engine's read callback - the CRT's _read with the operands
 // calls     0x0064A178
 */
 int Caviar::vx_read(int fd, char *buffer, long count) {
-    return _read(fd, buffer, count);
+    return ::read(fd, buffer, count);
 }
 
 /*
@@ -2301,7 +2301,7 @@ Purpose: The engine's write callback - the CRT's _write, same forwarding
 // calls     0x00649EAC
 */
 int Caviar::vx_write(int fd, void *buffer, long count) {
-    return _write(fd, buffer, count);
+    return ::write(fd, buffer, count);
 }
 
 /*
@@ -2312,7 +2312,7 @@ Purpose: The engine's seek callback - the CRT's _lseek.
 // calls     0x0064BF67
 */
 long Caviar::vx_seek(int fd, long offset, int origin) {
-    return _lseek(fd, offset, origin);
+    return ::lseek(fd, offset, origin);
 }
 
 /*
@@ -2326,5 +2326,5 @@ Purpose: The engine's tell callback - the CRT's _tell.
 //        the incremental-link pad on the CRT `_tell` call.
 */
 long Caviar::vx_tell(int fd) {
-    return _tell(fd);
+    return ::tell(fd);
 }

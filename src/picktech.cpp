@@ -150,7 +150,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
     if (tech == TECH_TRANT) {
         strcat_space(StringTemp);
         int count = PlayersData[faction_id_].theory_of_everything;
-        _itoa(count + 1, number_buffer, 10);
+        itoa(count + 1, number_buffer, 10);
         strcat(StringTemp, number_buffer);
     }
     strcpy(text_buffer, StringTemp);
@@ -199,7 +199,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
     char *const caps = Mandate[category].name_caps;
     strcat(StringTemp, StringTable.get(caps));
     strcat_space(StringTemp);
-    _itoa(requirement_count, number_buffer, 10);
+    itoa(requirement_count, number_buffer, 10);
     strcat(StringTemp, number_buffer);
     page_pen_y_ = Buffer::wrap_cent(StringTemp, page_x_ + 1, page_pen_y_,
                                     page_width_ - 2);
@@ -255,7 +255,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
     StringList technology_notes;
         StringTemp[0] = '\0';
         strcat(StringTemp, "TECH");
-        _itoa(tech, number_buffer, 10);
+        itoa(tech, number_buffer, 10);
         strcat(StringTemp, number_buffer);
         const int loaded = technology_notes.load(
             "TECHSHORTS.TXT", StringTemp, 1, 0);
@@ -398,7 +398,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
             strcat(StringTemp, StringTable.get(triad_name));
             strcat_space(StringTemp);
             const int speed = Chassis[chassis_id].speed;  // WORKAROUND(decl): candidate, see caps above
-            _itoa(speed, number_buffer, 10);
+            itoa(speed, number_buffer, 10);
             strcat(StringTemp, number_buffer);
             paren_off(StringTemp);
             strcat(StringTemp, "}");
@@ -417,7 +417,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
                 say_label(0x310 / 4);
             } else {
                 const int defense = Armor[armor_id].defense_rating;  // WORKAROUND(decl): candidate, see caps above
-                _itoa(defense, number_buffer, 10);
+                itoa(defense, number_buffer, 10);
                 strcat(StringTemp, number_buffer);
                 paren_off(StringTemp);
                 strcat(StringTemp, "}");
@@ -438,7 +438,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
                     say_label(0x310 / 4);
                 } else {
                     const int offense = Weapon[weapon_id].offense_rating;  // WORKAROUND(decl): candidate, see caps above
-                    _itoa(offense, number_buffer, 10);
+                    itoa(offense, number_buffer, 10);
                     strcat(StringTemp, number_buffer);
                 }
             } else {
@@ -450,7 +450,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
                 strcat(StringTemp, text_buffer);
                 strcat_space(StringTemp);
                 const int cost = static_cast<uint8_t>(Weapon[weapon_id].cost);  // WORKAROUND(decl): candidate, see caps above
-                _itoa(cost, secondary_buffer, 10);
+                itoa(cost, secondary_buffer, 10);
                 strcat(StringTemp, secondary_buffer);
             }
             paren_off(StringTemp);
@@ -472,7 +472,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
             text_buffer[1] = '\0';
             strcat(StringTemp, text_buffer);
             strcat_colon(StringTemp);
-            _itoa(reactor_id + 1, secondary_buffer, 10);
+            itoa(reactor_id + 1, secondary_buffer, 10);
             strcat(StringTemp, secondary_buffer);
             paren_off(StringTemp);
             UNK1(StringTemp);

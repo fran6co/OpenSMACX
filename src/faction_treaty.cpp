@@ -1710,7 +1710,7 @@ void __cdecl major_atrocity(int faction_id, int victim_id) {
         char faction_text[80];
         StringTemp[0] = '\0';
         strcat(StringTemp, "MAJORATROCITY");
-        _itoa(faction_id != ConsoleGlobal.faction_id_, faction_text, 10);
+        itoa(faction_id != ConsoleGlobal.faction_id_, faction_text, 10);
         strcat(StringTemp, faction_text);
         popp(ScriptPopupFile, StringTemp, 0, "council_sm.pcx", 0);
     }

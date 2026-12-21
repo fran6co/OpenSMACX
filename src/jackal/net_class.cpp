@@ -3059,7 +3059,7 @@ create:
   {
     popup->set_width(0x190);
     popup->dialogs().EditGroup::edit("Session Name:", 0, 0x32);
-    char *const players_text = _itoa(0x10, default_players, 10);
+    char *const players_text = itoa(0x10, default_players, 10);
     popup->dialogs().EditGroup::edit("Maximum Players:", players_text, 2);
     popup->dialogs().EditGroup::edit("Session Password (Optional):", 0, 0x32);
     // Native 0x63156D resolves the Dialog virtual-base displacement from

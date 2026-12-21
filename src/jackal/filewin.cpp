@@ -292,7 +292,7 @@ char *FileWin::save() {
         if (suffix != 0) {
             bool matched = false;
             for (int index = 0; index < extension_count_; ++index) {
-                if (_strcmpi(suffix, extension_filters_[index]) == 0) {
+                if (stricmp(suffix, extension_filters_[index]) == 0) {
                     matched = true;
                     break;
                 }
@@ -352,7 +352,7 @@ char *FileWin::load() {
             file_name_, file_name_ + strlen(file_name_), '.');
         if (suffix != 0) {
             for (int index = 0; index < extension_count_; ++index) {
-                if (_strcmpi(suffix, extension_filters_[index]) == 0) {
+                if (stricmp(suffix, extension_filters_[index]) == 0) {
                     break;
                 }
                 set_def_name(0);
@@ -597,7 +597,7 @@ int FileWin::populate_directory(char *directory) {
             continue;
         }
         for (int filter = 0; filter < extension_count_; ++filter) {
-            if (_strcmpi(suffix, extension_filters_[filter]) == 0) {
+            if (stricmp(suffix, extension_filters_[filter]) == 0) {
                 FindClose(FindFirstFileA(entry, &found));
                 list->item(found.cFileName, 1);
                 break;

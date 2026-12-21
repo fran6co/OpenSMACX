@@ -372,7 +372,7 @@ again:
         // and the 0x42279D rotation is gone (145 -> 26 fe rows). Written out
         // at the psi row: 145. All ten as say_num: 33.
         char number[0x50];
-        _itoa(first_vehicle_id, number, 10);
+        itoa(first_vehicle_id, number, 10);
         says(number);
         paren_off();
     }

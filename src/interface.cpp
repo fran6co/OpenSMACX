@@ -727,7 +727,7 @@ void MainInterface::draw_edit_pane() {
     if (MapEditorBrushId == 1) {
         { LPSTR name = Labels.strings_ptr[0x688 / 4]; strcat(line, StringTable.get(name)); }
     } else {
-        _itoa(MapEditorBrushId != 0 ? MapEditorBrushId - 1 : 0, number, 10);
+        itoa(MapEditorBrushId != 0 ? MapEditorBrushId - 1 : 0, number, 10);
         strcat(line, number);
     }
     MainInterfaceGlobal.Buffer::write_l(line, x, y);
@@ -736,10 +736,10 @@ void MainInterface::draw_edit_pane() {
     line[0] = 0;
     strcat(line, label_get(0xD7C / 4));
     strcat_colon(line);
-    _itoa(MapLongitudeBounds / 2, number, 10);
+    itoa(MapLongitudeBounds / 2, number, 10);
     strcat(line, number);
     strcat(line, "x");
-    _itoa(MapLatitudeBounds, number, 10);
+    itoa(MapLatitudeBounds, number, 10);
     strcat(line, number);
     strcat_space(line);
     if (MapIsFlat & 1) {
@@ -856,7 +856,7 @@ void MainInterface::set_date(char *) {
     strcat(StringTemp, label_get(0x90 / 4));
     say_colon();
     char number[80];
-    _itoa(static_cast<int>(static_cast<uint32_t>(PlayersData[ConsoleGlobal.faction_id_].energy_reserves)
+    itoa(static_cast<int>(static_cast<uint32_t>(PlayersData[ConsoleGlobal.faction_id_].energy_reserves)
           - PlayersData[ConsoleGlobal.faction_id_].hurry_cost_total), number, 10);
     strcat(StringTemp, number);
     if (StringTemp) write_l(StringTemp, x, y, strlen(StringTemp));

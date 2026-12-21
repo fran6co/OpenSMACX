@@ -764,7 +764,7 @@ void NetWin::pick_player() {
         strcpy(updated.leader_title_, ParseStrBuffer[4].str);
         strcpy(updated.adjective_leader_, ParseStrBuffer[5].str);
         updated.tail_[0] = static_cast<uint8_t>(
-            _strnicmp(gender_text, StringTable.get(Labels.strings_ptr[0xB8C / 4]), 1) == 0);
+            strnicmp(gender_text, StringTable.get(Labels.strings_ptr[0xB8C / 4]), 1) == 0);
     }
 
     // Native 47C1E8..47C268: sub_47b1d0 inline.
@@ -1262,7 +1262,7 @@ void NetWin::pick_num_players() {
     }
     for (int count = first; count < 8; ++count) {
         StringTemp[0] = 0;
-        _itoa(count, number, 10);
+        itoa(count, number, 10);
         strcat(StringTemp, number);
         dialogs.item(StringTemp, count);
     }
@@ -2097,7 +2097,7 @@ void NetWin::draw_player_names() {
             }
             if (matches != 0) {
                 char tally[0x50];
-                _itoa(matches, tally, 10);
+                itoa(matches, tally, 10);
                 strcat(StringTemp, tally);
             }
         }
@@ -3268,7 +3268,7 @@ void NetWin::prepare_game() {
             }
             if (needed) {
                 char suffix[80];
-                _itoa(needed, suffix, 10);
+                itoa(needed, suffix, 10);
                 strcat(leader_name, suffix);
             }
         }

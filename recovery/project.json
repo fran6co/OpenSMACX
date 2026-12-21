@@ -4,6 +4,10 @@
   "preparation": "recovery/prepare.json",
   "gate": "recovery/gate.json",
   "components": {
+    "function_alias_archive": {
+      "path": "/home/fran6co/opt/vc6/LIB/OLDNAMES.LIB",
+      "sha256": "348a220e94f90bd9f530514ae59ff9b044b76e2056f52b45df406c12d2156afb"
+    },
     "vendor_targets": {
       "zlib": {
         "archive": ".opensmacx/dependencies/zlib-1.0.2.tar.gz",

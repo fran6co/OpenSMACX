@@ -630,7 +630,7 @@ void SocialWin::draw_info() {
     strcat(StringTemp, label_get(0x3BF));
     say_colon();
     char number[80];
-    _itoa(NetIncomeGlobal, number, 10);
+    itoa(NetIncomeGlobal, number, 10);
     strcat(StringTemp, number);
     MainInterfaceGlobal.Buffer::set_text_color(0xa0, -1, 1, 1);
     MainInterfaceGlobal.Buffer::write_l(StringTemp, x, y);
@@ -639,7 +639,7 @@ void SocialWin::draw_info() {
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(150));
     say_colon();
-    _itoa(BreakthroughTurnsGlobal, number, 10);
+    itoa(BreakthroughTurnsGlobal, number, 10);
     strcat(StringTemp, number);
     space();
     strcat(StringTemp, label_get(49));
@@ -665,14 +665,14 @@ void SocialWin::draw_info() {
         StringTemp[0] = 0;
         if (PlayersData[factionID_].se_alloc_labs
             > 10 - PlayersData[factionID_].se_alloc_psych - PlayersData[factionID_].se_alloc_labs) {
-            _itoa(-range(shift * imbalance, 0, 0x28), number, 10);
+            itoa(-range(shift * imbalance, 0, 0x28), number, 10);
             strcat(StringTemp, number);
 // RECOVERY_LITERAL: v1 0x00687480 0x00687483 $SG58892 0x004AFB60
             strcat(StringTemp, "% ");
             strcat(StringTemp, label_get(60));
             if (10 - PlayersData[factionID_].se_alloc_psych - PlayersData[factionID_].se_alloc_labs != 0) {
                 say_comma();
-                _itoa(-range(shift * imbalance * 2, 0, 0x50), number, 10);
+                itoa(-range(shift * imbalance * 2, 0, 0x50), number, 10);
                 strcat(StringTemp, number);
 // RECOVERY_LITERAL: v1 0x00687484 0x00687487 $SG58894 0x004AFB60
                 strcat(StringTemp, "% ");
@@ -680,14 +680,14 @@ void SocialWin::draw_info() {
             }
         } else {
             if (PlayersData[factionID_].se_alloc_labs != 0) {
-                _itoa(-range(shift * imbalance * 2, 0, 0x50), number, 10);
+                itoa(-range(shift * imbalance * 2, 0, 0x50), number, 10);
                 strcat(StringTemp, number);
 // RECOVERY_LITERAL: v1 0x00687488 0x0068748B $SG58897 0x004AFB60
                 strcat(StringTemp, "% ");
                 strcat(StringTemp, label_get(60));
                 say_comma();
             }
-            _itoa(-range(shift * imbalance, 0, 0x28), number, 10);
+            itoa(-range(shift * imbalance, 0, 0x28), number, 10);
             strcat(StringTemp, number);
 // RECOVERY_LITERAL: v1 0x0068748C 0x0068748F $SG58898 0x004AFB60
             strcat(StringTemp, "% ");
@@ -704,7 +704,7 @@ void SocialWin::draw_info() {
         say_colon();
 // RECOVERY_LITERAL: v1 0x00687490 0x00687492 $SG58900 0x004AFB60
         strcat(StringTemp, "+");
-        _itoa(upheaval_magnitude(upheaval), number, 10);
+        itoa(upheaval_magnitude(upheaval), number, 10);
         strcat(StringTemp, number);
         space();
         strcat(StringTemp, label_get(351));
@@ -715,7 +715,7 @@ void SocialWin::draw_info() {
         StringTemp[0] = 0;
         strcat(StringTemp, label_get(349));
         say_colon();
-        _itoa(upheaval, number, 10);
+        itoa(upheaval, number, 10);
         strcat(StringTemp, number);
         space();
         strcat(StringTemp, label_get(351));
@@ -832,7 +832,7 @@ void SocialWin::draw_overview() {
             strcat(StringTemp, "+");
         }
         char number[80];
-        _itoa(socEffect_.values_[effect], number, 10);
+        itoa(socEffect_.values_[effect], number, 10);
         strcat(StringTemp, number);
         MainInterfaceGlobal.Buffer::set_font(&font7_, 0, 0, 0);
         MainInterfaceGlobal.Buffer::write_right_l(StringTemp, number_x, panel.top);
@@ -874,7 +874,7 @@ void SocialWin::draw_economy_alloc() {
     strcat(StringTemp, label_get(366));
     space();
     char number[80];
-    _itoa(remaining * 10, number, 10);
+    itoa(remaining * 10, number, 10);
     strcat(StringTemp, number);
     say_percent();
     CharUpperA(StringTemp);
@@ -925,7 +925,7 @@ void SocialWin::draw_labs_alloc() {
     strcat(StringTemp, label_get(60));
     space();
     char number[80];
-    _itoa(allocation * 10, number, 10);
+    itoa(allocation * 10, number, 10);
     strcat(StringTemp, number);
     say_percent();
     CharUpperA(StringTemp);
@@ -1030,7 +1030,7 @@ void SocialWin::draw_psych_alloc() {
     strcat(StringTemp, label_get(318));
     space();
     char number[80];
-    _itoa(allocation * 10, number, 10);
+    itoa(allocation * 10, number, 10);
     strcat(StringTemp, number);
     say_percent();
     CharUpperA(StringTemp);
@@ -1253,7 +1253,7 @@ void SocialWin::draw_mouseover() {
                     MainInterfaceGlobal.Buffer::set_text_color(0x98, -1, 1, 1);
                 }
                 char number[80];
-                _itoa(ABS(value), number, 10);
+                itoa(ABS(value), number, 10);
                 strcat(StringTemp, number);
                 MainInterfaceGlobal.Buffer::write_l(StringTemp, &rect);
 
@@ -1367,7 +1367,7 @@ int SocialWin::on_button_text_draw(GraphicWin *window, char *text, int button_id
         strcat(StringTemp, "+");
     }
     char number[80];
-    _itoa(socEffect_.values_[effect], number, 10);
+    itoa(socEffect_.values_[effect], number, 10);
     strcat(StringTemp, number);
 
     rect.right -= 3;

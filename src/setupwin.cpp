@@ -282,7 +282,7 @@ int SetupWin::do_menu_rightside(char *filename, int flags) {
             // the null exit.
             if (line[0] == '#') {
                 char *directive = line + 1;
-                if (_strnicmp(directive, "caption", 7) == 0) {
+                if (strnicmp(directive, "caption", 7) == 0) {
                     directive += 7;
                     purge_spaces(directive);
                     purge_leading(directive);

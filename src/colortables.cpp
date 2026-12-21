@@ -488,7 +488,7 @@ make_explosions:
         // bytes beside the say_num expansions' shared [ebp-0x138]).
         StringTemp[0] = '\0';
         strcat(StringTemp, "explosions");
-        _itoa(i, number, 10);
+        itoa(i, number, 10);
         strcat(StringTemp, number);
         strcat(StringTemp, ".tmp");
         cache = file.create(StringTemp, sizeof(ExplosionColorTables[i]), 1);

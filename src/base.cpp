@@ -611,7 +611,7 @@ void __cdecl name_base(int faction_id, LPSTR name_out, BOOL is_final, BOOL is_se
         int count;
         for (count = 0; count < offset_sea; count++) {
             text_get();
-            if (!strlen(TextBufferGetPtr) || !_strnicmp(TextBufferGetPtr, "#END", 4)) {
+            if (!strlen(TextBufferGetPtr) || !strnicmp(TextBufferGetPtr, "#END", 4)) {
                 break;
             }
         }
@@ -634,7 +634,7 @@ void __cdecl name_base(int faction_id, LPSTR name_out, BOOL is_final, BOOL is_se
     strcat(name_out, Players[faction_id].noun_faction);
     strcat_space(name_out);
     char digits[80];
-    _itoa(++offset, digits, 10);
+    itoa(++offset, digits, 10);
     strcat(name_out, digits);
     if (text_open(Players[faction_id].filename, "BASES")) {
         return;
@@ -642,7 +642,7 @@ void __cdecl name_base(int faction_id, LPSTR name_out, BOOL is_final, BOOL is_se
     int total = 0;
     while (true) {
         text_get();
-        if (!strlen(TextBufferGetPtr) || !_strnicmp(TextBufferGetPtr, "#END", 4)) {
+        if (!strlen(TextBufferGetPtr) || !strnicmp(TextBufferGetPtr, "#END", 4)) {
             break;
         }
         total++;
@@ -665,7 +665,7 @@ void __cdecl name_base(int faction_id, LPSTR name_out, BOOL is_final, BOOL is_se
     int count;
     for (count = 0; count < line; count++) {
         text_get();
-        if (!strlen(TextBufferGetPtr) || !_strnicmp(TextBufferGetPtr, "#END", 4)) {
+        if (!strlen(TextBufferGetPtr) || !strnicmp(TextBufferGetPtr, "#END", 4)) {
             break;
         }
     }
@@ -675,7 +675,7 @@ void __cdecl name_base(int faction_id, LPSTR name_out, BOOL is_final, BOOL is_se
         }
         for (; count < line; count++) {
             text_get();
-            if (!strlen(TextBufferGetPtr) || !_strnicmp(TextBufferGetPtr, "#END", 4)) {
+            if (!strlen(TextBufferGetPtr) || !strnicmp(TextBufferGetPtr, "#END", 4)) {
                 return;
             }
         }
@@ -8583,7 +8583,7 @@ void __cdecl make_base_unique(int base_id) {
 // RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65281 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
-        _itoa(collisions + 1, digits, 10);
+        itoa(collisions + 1, digits, 10);
         strcat(Bases[base_id].name_string, digits);
     }
 }

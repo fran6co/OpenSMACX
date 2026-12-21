@@ -341,7 +341,7 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
             TechnologyHelpEntryName = record.offsv_1_name;
             strcat_space(buf);
             paren_on(buf);
-            _itoa(record.speed, numbuf, 10);
+            itoa(record.speed, numbuf, 10);
             strcat(buf, numbuf);
             paren_off(buf);
             // The flush is written as in sections 3-5 (an a4 test around the
@@ -399,7 +399,7 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
                 // tail; label_text leaves it in ecx and keeps a second copy.
                 strcat(buf, label_get(0x310 / 4));
             } else if (Weapon[idx].mode < 3) {
-                _itoa(Weapon[idx].offense_rating, numbuf, 10);
+                itoa(Weapon[idx].offense_rating, numbuf, 10);
                 strcat(buf, numbuf);
             } else {
                 strcat(buf, label_get(0x200 / 4));
@@ -451,7 +451,7 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
             if (Armor[idx].defense_rating < 0) {
                 strcat(buf, label_get(0x310 / 4));
             } else {
-                _itoa(Armor[idx].defense_rating, numbuf, 10);
+                itoa(Armor[idx].defense_rating, numbuf, 10);
                 strcat(buf, numbuf);
             }
             paren_off(buf);

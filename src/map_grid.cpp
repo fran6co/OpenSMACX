@@ -1376,10 +1376,10 @@ skip_first_check:
 trailer:
     if (trailer_mode == 1 || (trailer_mode == 2 && base_id < 0)) {
         paren_on(text);
-        _itoa(x, number, 10);
+        itoa(x, number, 10);
         strcat(text, number);
         strcat_comma(text);
-        _itoa(y, number, 10);
+        itoa(y, number, 10);
         strcat(text, number);
         paren_off(text);
 
@@ -1387,7 +1387,7 @@ trailer:
         if ((flags & 0x40) != 0 && (flags & 0x1000) != 0) {
             space();
             Map *tile = map_loc(x, y);
-            _itoa(tile->region, number, 10);
+            itoa(tile->region, number, 10);
             strcat(StringTemp, number);
         }
     }

@@ -57,7 +57,7 @@ void __cdecl help_any();
 
 static void infowin_append_number(char *out, int value) {
     char number[80];
-    _itoa(value, number, 10);
+    itoa(value, number, 10);
     strcat(out, number);
 }
 

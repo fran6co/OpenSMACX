@@ -389,7 +389,7 @@ void MultiWin::draw_player(int faction_id, int row, RECT *bounds) {
   set_text_color(ChatItemIdTable[faction_id], ChatShadowColors[faction_id], 1, 1);
 
   StringTemp[0] = 0;
-  _itoa(row, number, 10);
+  itoa(row, number, 10);
   strcat(StringTemp, number);
   say_period();
   parse_set(Players[faction_id].is_leader_female, 0);
@@ -431,14 +431,14 @@ void MultiWin::draw_player(int faction_id, int row, RECT *bounds) {
         if (ConsoleControlTurnActive) {
           strcat(StringTemp, label_get(0x42C / 4));
           space();
-          _itoa(NetUpkeepPhase, number, 10);
+          itoa(NetUpkeepPhase, number, 10);
           strcat(StringTemp, number);
         }
       } else if (ConsoleControlTurnActive) {
         strcat(StringTemp, "*");
         strcat(StringTemp, label_get(0x42C / 4));
         space();
-        _itoa(NetUpkeepPhase, number, 10);
+        itoa(NetUpkeepPhase, number, 10);
         strcat(StringTemp, number);
       } else if (turn_flags) {
         int net_turn_faction = GameDataStateStorage.fields_.net_turn_faction_;
@@ -555,11 +555,11 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
     strcat(StringTemp, label_get(0x7e8 / 4));
     CharUpperA(StringTemp);
     say_colon();
-    _itoa(minutes, number, 10);
+    itoa(minutes, number, 10);
     strcat(StringTemp, number);
     strcat(StringTemp, ":");
     if (local_c <= 9) strcat(StringTemp, "0");
-    _itoa(local_c, number, 10);
+    itoa(local_c, number, 10);
     strcat(StringTemp, number);
     Buffer::set_text_color(0xe4, -1, 1, 1);
     Buffer::write_cent_l(StringTemp, bounds);
@@ -587,7 +587,7 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
     strcat(StringTemp, label_get(0x410 / 4));
     CharUpperA(StringTemp);
     space();
-    _itoa(NetUpkeepPhase, number, 10);
+    itoa(NetUpkeepPhase, number, 10);
     strcat(StringTemp, number);
     Buffer::write_cent_l(StringTemp, bounds);
     goto done;
@@ -648,11 +648,11 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
       StringTemp[0] = 0;
       strcat(StringTemp, label_get(0xa04 / 4));
     } else {
-      _itoa(minutes, number, 10);
+      itoa(minutes, number, 10);
       strcat(StringTemp, number);
       strcat(StringTemp, ":");
       if (local_c <= 9) strcat(StringTemp, "0");
-      _itoa(local_c, number, 10);
+      itoa(local_c, number, 10);
       strcat(StringTemp, number);
     }
   }
@@ -801,7 +801,7 @@ void MultiWin::draw(int draw_type) {
     space();
     char votes_text[80];
     const int votes = council_votes(ConsoleGlobal.faction_id_);
-    _itoa(votes, votes_text, 10);
+    itoa(votes, votes_text, 10);
     strcat(StringTemp, votes_text);
     set_text_color(0xff, -1, 1, 1);
     if (!(Players[ConsoleGlobal.faction_id_].rule_flags & 0x80)) {

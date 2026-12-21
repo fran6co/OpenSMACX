@@ -1470,7 +1470,7 @@ int ListBox::UNK2(char *text) {
     int position = Dialog::item_list_.current_position_;
     for (int n = 0; n < Dialog::item_list_.entry_count_; ++n) {
         char *name = Dialog::item_list_.next_text();
-        if (_strcmpi(name, text) == 0) {
+        if (stricmp(name, text) == 0) {
             result = Dialog::item_list_.current_position_;
             break;
         }

@@ -1779,7 +1779,7 @@ int __cdecl load_map_daemon(char *path) {
     char *dot = strchr(path, '.');
     // Native691B34 points to SAV. Saved games include the additional
     // extraction blocks; ordinary scenario archives use TERRANMAP.
-    if (dot != 0 && _stricmp(dot + 1, SaveGameFileExtension) == 0) {
+    if (dot != 0 && stricmp(dot + 1, SaveGameFileExtension) == 0) {
         is_saved_game = 1;
     }
 
@@ -1855,7 +1855,7 @@ void __cdecl yearmotize(char *text) {
             char year_str[80];
             buf[0] = 0;
             const int year = static_cast<int>(game_year(GameDataStateStorage.fields_.turn_current_num_));
-            _itoa(year, year_str, 10);
+            itoa(year, year_str, 10);
             strcat(buf, year_str);
             p[0] = buf[0];
             p[1] = buf[1];
@@ -2019,13 +2019,13 @@ int __cdecl save_game(int mode) {
     // lays the second strcpy arm before the first; the image's first arm falls
     // into the shared strcpy call and the second jumps back (0x5AA47A).
     if (mode != 0) {
-        if (_stricmp(selected_basename, default_basename) != 0) {
+        if (stricmp(selected_basename, default_basename) != 0) {
             strcpy(ScenarioSaveNameBuffer, filename_stem);
         } else {
             strcpy(ScenarioSaveNameBuffer, SaveNameDefaultStorageGlobal.scenario_equal_default_);
         }
     } else {
-        if (_stricmp(selected_basename, default_basename) != 0) {
+        if (stricmp(selected_basename, default_basename) != 0) {
             strcpy(GameDataStateStorage.fields_.legacy_game_save_name_, filename_stem);
         } else {
             strcpy(GameDataStateStorage.fields_.legacy_game_save_name_,
@@ -2509,7 +2509,7 @@ void __cdecl load_undo(int type) {
     StringTemp[0] = 0;
     strcat(StringTemp, "saves\\auto\\Scenario Editor Undo ");
     char number[80];
-    _itoa(ScenEditorUndoPosition, number, 10);
+    itoa(ScenEditorUndoPosition, number, 10);
     strcat(StringTemp, number);
     if (type > 0 && ScenEditorUndoPosition < 9) {
         ScenEditorUndoPosition++;
@@ -2536,7 +2536,7 @@ void __cdecl wipe_undo() {
         StringTemp[0] = 0;
         strcat(StringTemp, "saves\\auto\\Scenario Editor Undo ");
         char number[80];
-        _itoa(i, number, 10);
+        itoa(i, number, 10);
         strcat(StringTemp, number);
         remove(StringTemp);
     }
@@ -2575,7 +2575,7 @@ void __cdecl auto_undo() {
     for (int i = 9; i >= 1; i--) {
         current[0] = 0;
         strcat(current, "saves\\auto\\Scenario Editor Undo ");
-        _itoa(i, number, 10);
+        itoa(i, number, 10);
         strcat(current, number);
         if (strlen(previous) == 0) {
             remove(current);

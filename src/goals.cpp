@@ -564,7 +564,7 @@ void __cdecl monolith(int veh_id) {
             StringTemp[0] = '\0';
             strcat(StringTemp, "MONOLITH");
             char decimal[0x50];
-            _itoa(value != 0, decimal, 10);
+            itoa(value != 0, decimal, 10);
             strcat(StringTemp, decimal);
             if (GameDataStateStorage.fields_.game_more_preferences_ & 0x800u) {
                 veh_battle_msg(StringTemp, "monolith_sm.pcx");

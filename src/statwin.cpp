@@ -307,7 +307,7 @@ void __cdecl say_orders(char *text, int veh_id) {
             const int yield = resource_yield(
                 Vehs[veh_id].order_auto_type, Vehs[veh_id].faction_id,
                 Vehs[veh_id].home_base_id, Vehs[veh_id].x, Vehs[veh_id].y);
-            _itoa(yield, number, 10);
+            itoa(yield, number, 10);
             ::strcat(text, number);
             ::strcat(text, label_get(0x5EC / 4));
             paren_off(text);
@@ -1072,7 +1072,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
             say_colon();
             space();
             int crop = crop_yield(ConsoleGlobal.faction_id_, -1, x, y, 0);
-            _itoa(crop, digits, 10);
+            itoa(crop, digits, 10);
             strcat(StringTemp, digits);
             MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
             line_y += row_pitch;
@@ -1090,7 +1090,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                 strcat(StringTemp, label_get(0xfc4 / 4));
                 say_colon();
                 space();
-                _itoa(crop + 1, digits, 10);
+                itoa(crop + 1, digits, 10);
                 strcat(StringTemp, digits);
                 MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
             }
@@ -1100,7 +1100,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
             say_colon();
             space();
             int minerals = mine_yield(ConsoleGlobal.faction_id_, -1, x, y, 0);
-            _itoa(minerals, digits, 10);
+            itoa(minerals, digits, 10);
             strcat(StringTemp, digits);
             MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
             line_y += row_pitch;
@@ -1116,7 +1116,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                 say_colon();
                 space();
                 int mine_bonus = mine_yield(ConsoleGlobal.faction_id_, -1, x, y, 1);
-                _itoa(mine_bonus, digits, 10);
+                itoa(mine_bonus, digits, 10);
                 strcat(StringTemp, digits);
                 MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
             }
@@ -1126,7 +1126,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
             say_colon();
             space();
             int energy = energy_yield(ConsoleGlobal.faction_id_, -1, x, y, 0);
-            _itoa(energy, digits, 10);
+            itoa(energy, digits, 10);
             strcat(StringTemp, digits);
             MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
             line_y += row_pitch;
@@ -1141,7 +1141,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                 say_colon();
                 space();
                 int energy_bonus = energy_yield(ConsoleGlobal.faction_id_, -1, x, y, 1);
-                _itoa(energy_bonus, digits, 10);
+                itoa(energy_bonus, digits, 10);
                 strcat(StringTemp, digits);
                 MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
             }
@@ -1186,7 +1186,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
             }
             int elevation = elev_at(x, y);
             elevation = ABS(elevation);
-            _itoa(elevation, digits, 10);
+            itoa(elevation, digits, 10);
             strcat(StringTemp, digits);
             strcat(StringTemp, label_get(0x34 / 4));
             col = MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
@@ -1356,7 +1356,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
         && (GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE)) {
         StringTemp[0] = '\0';
         paren_on();
-        _itoa(region_at(x, y), digits, 10);
+        itoa(region_at(x, y), digits, 10);
         strcat(StringTemp, digits);
         paren_off();
         MainInterfaceGlobal.set_text_color(TextColourTable[18], TextColourTable[19], 1, 1);
@@ -1378,11 +1378,11 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
         || line_y < area.bottom - row_pitch) {
         StringTemp[0] = '\0';
         paren_on();
-        _itoa(x, digits, 10);
+        itoa(x, digits, 10);
         strcat(StringTemp, digits);
         space();
         say_comma();
-        _itoa(y, digits, 10);
+        itoa(y, digits, 10);
         strcat(StringTemp, digits);
         paren_off();
         MainInterfaceGlobal.set_text_color(TextColourTable[18], TextColourTable[19], 1, 1);
@@ -1497,7 +1497,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                 || (PlayersData[ConsoleGlobal.faction_id_]
                         .diplo_treaties[Vehs[v].faction_id] & 1))) {
             int turns = action_terraform(v, Vehs[v].order - 4, 0);
-            _itoa(turns + 1, digits, 10);
+            itoa(turns + 1, digits, 10);
             strcat(StringTemp, digits);
             space();
             // 0x004B85E5: two branch loads joined before one get call.
@@ -1514,7 +1514,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                 char id_digits[80];
                 space();
                 paren_on();
-                _itoa(v, id_digits, 10);
+                itoa(v, id_digits, 10);
                 strcat(StringTemp, id_digits);
                 paren_off();
             }

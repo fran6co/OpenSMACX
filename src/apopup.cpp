@@ -806,7 +806,7 @@ int Popup::on_link_clicked(int id, char *link) {
         return 1;
     }
 // RECOVERY_LITERAL: v1 0x006827B8 0x006827C1 $SG59981 0x004050A0
-    if (_stricmp(link, "homelink") == 0) {
+    if (stricmp(link, "homelink") == 0) {
         ExitTurnLoop = 1;
         fallout();
         ShowWindow(HandleMain, 0);
