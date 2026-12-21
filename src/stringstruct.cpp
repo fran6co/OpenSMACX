@@ -21,8 +21,11 @@
 // compile_context src/alphanet.cpp
 // symbol    ??_G?$ClassList@VStringStruct@@@@UAEPAXI@Z
 #include "stringstruct.h"
-#include "spritebox.h"
+// VC6 emits ClassList specializations in first-use order. Service and
+// session add (0x401760, 0x401D80) precede the sprite list (0x402550).
 #include "net_class.h"
+#include "alphanet.h"
+#include "spritebox.h"
 #include "technology.h"
 #include "random.h"
 #include "popup.h"
