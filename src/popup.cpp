@@ -329,7 +329,7 @@ int __cdecl popb(LPCSTR text_label, int warning_mask, int sound_id,
     // Native tests BasePop::field_3100_, independently of exec's return.
     if (popup.input_poll_state() != 0) {
         GameDataStateStorage.fields_.game_warnings_ &= ~warning_mask;
-        AlphaIniPrefs.announce = GameDataStateStorage.fields_.game_warnings_;
+        DefaultPrefs.ini.announce = GameDataStateStorage.fields_.game_warnings_;
         prefs_save(0);
         return 0;
     }

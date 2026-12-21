@@ -90,8 +90,8 @@ inline int __cdecl prefs_get_inline(LPCSTR key_name, int default_value, BOOL use
         } \
     }
 
-// RECOVERY_LITERAL: v1 0x006900FC 0x006900FE $SG51256 0x0059D980
-// RECOVERY_LITERAL: v1 0x00690100 0x0069010D $SG51257 0x0059D980
+// RECOVERY_LITERAL: v1 0x006900FC 0x006900FE $SG51260 0x0059D980
+// RECOVERY_LITERAL: v1 0x00690100 0x0069010D $SG51261 0x0059D980
 /*
 Purpose: Attempt to read the setting's value from the ini file.
 // ORIGINAL: 0x0059D980 ?prefs_get@@YAPADPADPADH@Z 0x0059D980-0x0059DA19 BYTE_EXACT
@@ -146,7 +146,7 @@ static inline uint32_t default_prefs_impl(bool loading) {
         | PREF_AV_SECRET_PROJECT_MOVIES | PREF_AV_SLIDING_WINDOWS | PREF_AV_MAP_ANIMATIONS;
 }
 
-// RECOVERY_LITERAL: v1 0x00690110 0x00690117 $SG51265 0x0059DA20
+// RECOVERY_LITERAL: v1 0x00690110 0x00690117 $SG51269 0x0059DA20
 /*
 Purpose: Get the default value for the 1st set of preferences.
 // ORIGINAL: 0x0059DA20 ?default_prefs@@YAHXZ 0x0059DA20-0x0059DA99 BYTE_EXACT
@@ -175,7 +175,7 @@ static inline uint32_t default_prefs2_impl(bool loading) {
     return (loading ? prefs_get(key, 0, false) : prefs_get_inline(key, 0, false)) ? base_prefs2 : base_prefs2 | MPREF_AV_SLIDING_SCROLLBARS;
 }
 
-// RECOVERY_LITERAL: v1 0x00690118 0x0069011F $SG51273 0x0059DAA0
+// RECOVERY_LITERAL: v1 0x00690118 0x0069011F $SG51277 0x0059DAA0
 /*
 Purpose: Get the default value for the 2nd set of preferences.
 // ORIGINAL: 0x0059DAA0 ?default_prefs2@@YAHXZ 0x0059DAA0-0x0059DB19 BYTE_EXACT
@@ -258,7 +258,7 @@ int __cdecl prefs_get(LPCSTR key_name, int default_value, BOOL use_default) {
 
 #pragma auto_inline(on)
 
-// RECOVERY_LITERAL: v1 0x00690120 0x00690128 $SG51292 0x0059DBD0
+// RECOVERY_LITERAL: v1 0x00690120 0x00690128 $SG51296 0x0059DBD0
 /*
 Purpose: Read the faction filenames and search for keys from the ini file (SMACX only). This has 
          the added effect of forcing the player's search_key to be set to the filename value. 
@@ -369,23 +369,23 @@ void __cdecl prefs_load(BOOL use_default) {
         }
     }
     prefs_get("Preferences", StringTemp, use_default);
-    AlphaIniPrefs.preferences = text_item_binary();
+    DefaultPrefs.ini.preferences = text_item_binary();
     prefs = default_prefs2_impl(true);
     PREFS_GET_BINARY(prefs);
     prefs_get("More Preferences", StringTemp, use_default);
-    AlphaIniPrefs.more_preferences = text_item_binary();
+    DefaultPrefs.ini.more_preferences = text_item_binary();
     prefs_get("Semaphore", "00000000", use_default);
-    AlphaIniPrefs.semaphore = text_item_binary();
+    DefaultPrefs.ini.semaphore = text_item_binary();
     prefs_get_inline("Customize", 0, false);
-    AlphaIniPrefs.customize = text_item_number();
+    DefaultPrefs.ini.customize = text_item_number();
     prefs = default_rules();
     PREFS_GET_BINARY(prefs);
     prefs_get("Rules", StringTemp, use_default);
-    AlphaIniPrefs.rules = text_item_binary();
+    DefaultPrefs.ini.rules = text_item_binary();
     prefs = default_warn();
     PREFS_GET_BINARY(prefs);
     prefs_get("Announce", StringTemp, use_default);
-    AlphaIniPrefs.announce = text_item_binary();
+    DefaultPrefs.ini.announce = text_item_binary();
     // The image builds this directly into the global StringTemp: `mov byte
     // ptr [0x9b86a0], 0` at 0x0059E405, a `strcat` per entry, `cmp esi, 7;
     // jl` (SIGNED) at 0x0059E42C. The "2, " arm falls through first.
@@ -399,10 +399,10 @@ void __cdecl prefs_load(BOOL use_default) {
     }
     prefs_get("Custom World", StringTemp, use_default);
     for (i = 0; i < 7; i++) {
-        AlphaIniPrefs.custom_world[i] = text_item_number();
+        DefaultPrefs.ini.custom_world[i] = text_item_number();
     }
     prefs_get("Time Controls", 1, use_default);
-    AlphaIniPrefs.time_controls = text_item_number();
+    DefaultPrefs.ini.time_controls = text_item_number();
 }
 
 /*
@@ -458,8 +458,8 @@ static __forceinline void prefs_put_inline(LPCSTR key_name, int value, BOOL tgl_
     WritePrivateProfileStringA(PrefsSection, key_name, StringTemp, PrefsFile);
 }
 
-// RECOVERY_LITERAL: v1 0x00690200 0x00690202 $SG51383 0x0059E530
-// RECOVERY_LITERAL: v1 0x00690204 0x00690206 $SG51387 0x0059E530
+// RECOVERY_LITERAL: v1 0x00690200 0x00690202 $SG51387 0x0059E530
+// RECOVERY_LITERAL: v1 0x00690204 0x00690206 $SG51391 0x0059E530
 /*
 Purpose: Write the value as either an integer or a binary string to the pref key inside the ini.
 // ORIGINAL: 0x0059E530 ?prefs_put@@YAXPADHH@Z 0x0059E530-0x0059E5CD BYTE_EXACT
@@ -491,7 +491,7 @@ void __cdecl prefs_put(LPCSTR key_name, int value, BOOL tgl_binary) {
 }
 #pragma auto_inline(on)
 
-// RECOVERY_LITERAL: v1 0x00690208 0x00690215 $SG51398 0x0059E5D0
+// RECOVERY_LITERAL: v1 0x00690208 0x00690215 $SG51402 0x0059E5D0
 /*
 Purpose: Save the most common preferences from memory to the game's ini. 
 // ORIGINAL: 0x0059E5D0 ?prefs_save@@YAXH@Z 0x0059E5D0-0x0059E946 BYTE_EXACT
@@ -526,22 +526,22 @@ void __cdecl prefs_save(BOOL save_factions) {
     prefs_put_inline("Map Type", DefaultPrefs.map_type, false);
     prefs_put_inline("Top Menu", DefaultPrefs.top_menu, false);
     prefs_put_inline("Faction", DefaultPrefs.faction_id, false);
-    prefs_put_inline("Preferences", AlphaIniPrefs.preferences, true);
-    prefs_put_inline("More Preferences", AlphaIniPrefs.more_preferences, true);
-    prefs_put("Semaphore", AlphaIniPrefs.semaphore, true);
-    prefs_put("Announce", AlphaIniPrefs.announce, true);
-    prefs_put("Rules", AlphaIniPrefs.rules, true);
-    prefs_put("Customize", AlphaIniPrefs.customize, false);
+    prefs_put_inline("Preferences", DefaultPrefs.ini.preferences, true);
+    prefs_put_inline("More Preferences", DefaultPrefs.ini.more_preferences, true);
+    prefs_put("Semaphore", DefaultPrefs.ini.semaphore, true);
+    prefs_put("Announce", DefaultPrefs.ini.announce, true);
+    prefs_put("Rules", DefaultPrefs.ini.rules, true);
+    prefs_put("Customize", DefaultPrefs.ini.customize, false);
     // THE IMAGE HAS NO C++ LIBRARY: no stringstream, no sprintf - the
     // call list is just `strcat`/`_itoa` (say_num's own idiom) into the
     // global StringTemp buffer.
     StringTemp[0] = 0;
     for (uint32_t i = 0; i < 7; i++) {
-        say_num(AlphaIniPrefs.custom_world[i]);
+        say_num(DefaultPrefs.ini.custom_world[i]);
         say_comma();
     }
     prefs_put("Custom World", StringTemp);
-    prefs_put("Time Controls", AlphaIniPrefs.time_controls, false);
+    prefs_put("Time Controls", DefaultPrefs.ini.time_controls, false);
     if (save_factions) {
         for (uint32_t i = 1; i < MaxPlayerNum; i++) {
             if (ExpansionEnabled) {
@@ -578,9 +578,9 @@ void __cdecl prefs_use() {
     // ALL THREE LOADS BEFORE ANY STORE, which is what the image does at
     // 0x0059E950 - three `mov reg, [...]` then three `mov [...], reg`.
     // Written as three assignments the compiler interleaves them.
-    const uint32_t preferences = AlphaIniPrefs.preferences;
-    const uint32_t more = AlphaIniPrefs.more_preferences;
-    const uint32_t announce = AlphaIniPrefs.announce;
+    const uint32_t preferences = DefaultPrefs.ini.preferences;
+    const uint32_t more = DefaultPrefs.ini.more_preferences;
+    const uint32_t announce = DefaultPrefs.ini.announce;
     GameDataStateStorage.fields_.game_preferences_ = preferences;
     GameDataStateStorage.fields_.game_more_preferences_ = more;
     GameDataStateStorage.fields_.game_warnings_ = announce;

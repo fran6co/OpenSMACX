@@ -1874,7 +1874,7 @@ void __cdecl clear_scenario() {
 // ORIGINAL: 0x005B3920 ?setup_game@@YAXH@Z 0x005B3920-0x005B4201 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Retained setup owner full native seed and independent full-body review; corrected shared social-effect seen state and pre-callback player labels; actual-source setup controls; no historical byte claim copied."], "reason": "Recover complete game setup using actual source-owned reset storage, player construction and diplomacy initialization; preserve native callback order and final time-warp versus balance branch."}
 // Rewritten from the image (2026-11-08, 0.76 -> 0.98): the beginner-prefs bit
-// lives in AlphaIniPrefs.preferences, agenda_on takes (outer, inner), each
+// lives in DefaultPrefs.ini.preferences, agenda_on takes (outer, inner), each
 // faction's ideology is reset to -1/0/-1 before the draw, and the effect scan
 // indexes values_ directly. The social loop walks a Player pointer beside
 // the faction index (0x005B3B30 `mov edi,&Players[1].soc_ideology_model`,
@@ -1899,10 +1899,10 @@ void __cdecl setup_game(int reload) {
     if (GameDataStateStorage.fields_.diff_level_current_ == 0 && reload == 0 &&
         prefs_get("DontResetBeginnerPrefs", 0, 0) == 0) {
         prefs_load(1);
-        AlphaIniPrefs.preferences |= 0x20;
+        DefaultPrefs.ini.preferences |= 0x20;
         prefs_put("DontResetBeginnerPrefs", 0, 0);
     }
-    if (IsMultiplayerNet) AlphaIniPrefs.preferences &= ~0x20u;
+    if (IsMultiplayerNet) DefaultPrefs.ini.preferences &= ~0x20u;
     prefs_use();
 
     ScenarioSave.objective_achieve_points = 0;

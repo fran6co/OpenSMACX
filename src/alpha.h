@@ -721,7 +721,15 @@ struct DefaultPref {
     uint32_t pad; // unused
     uint32_t map_type;
     uint32_t top_menu;
+    // Mac prefs_load and prefs_save access both groups through the same
+    // base register. Windows has the same spacing. No use of the intervening
+    // storage has been identified.
+    unsigned char field_14_[0x100];
+    AlphaIniPref ini;
 };
+
+static_assert(offsetof(DefaultPref, ini) == 0x114 && sizeof(DefaultPref) == 0x14C,
+              "preference record layout");
 
 static const int NoneValue = -1;
 static const int DisabledValue = -2;
@@ -747,7 +755,6 @@ extern RulesTimeControl TimeControl[MaxTimeControlNum];     // 0x0094F1B8
 extern RulesResource Resource[MaxResourceNum];              // 0x00946158
 extern RulesEnergy Energy[MaxEnergyNum];                    // 0x0094A318
 extern RulesWorldbuilder WorldBuilder;                      // 0x009502A8
-extern AlphaIniPref AlphaIniPrefs;                          // 0x0094B464
 extern DefaultPref DefaultPrefs;                            // 0x0094B350
 extern PlayerData PlayersData[MaxPlayerNum];               // 0x0096C9E0
 
