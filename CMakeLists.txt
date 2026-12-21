@@ -314,10 +314,6 @@ endif()
 # with the toolkit that consumes them.
 add_subdirectory(src/caviar)
 add_subdirectory(src/jackal)
-# EA UK's uV/uV2 movie player ("Play uV/uV2 Version 1.50, Martin Griffiths,
-# Electronic Arts UK 1997"): a separate third-party archive in the original,
-# linked after the game objects and before ddraw.lib's thunk and JACKAL.LIB.
-add_subdirectory(src/uv)
 # These units were built /Oy- as a whole: every function in them keeps an
 # ebp frame in the image (the per-function optimize("y", off) regions that
 # stood in for this are gone).
@@ -559,6 +555,7 @@ set_source_files_properties(src/application_math.cpp src/bitmask.cpp
 # Terraforming providers and actions retain their pinned EBP-based frames.
 set_property(SOURCE src/terraforming_actions.cpp APPEND PROPERTY COMPILE_OPTIONS "/Oy-")
 add_executable(OpenSMACX ${OPENSMACX_SOURCES})
+add_subdirectory(src/uv)
 
 # Table generation is source-only. Recovery also verifies every generated
 # value against the pinned executable before publishing the includes.
@@ -598,7 +595,7 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/src/jackal/caviar.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/jackal/graphicwin.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/recovery/terrain_data.py")
-target_include_directories(OpenSMACX PRIVATE "${OPENSMACX_TERRAIN_DIRECTORY}")
+target_include_directories(OpenSMACX PRIVATE "${OPENSMACX_TERRAIN_DIRECTORY}" src/uv)
 # The Firaxis Caviar wrapper in Jackal reads generated tables too.
 target_include_directories(jackal PRIVATE "${OPENSMACX_TERRAIN_DIRECTORY}")
 
@@ -626,13 +623,11 @@ target_compile_options(OpenSMACX PRIVATE "$<$<COMPILE_LANGUAGE:ASM_MASM>:-nologo
 # input is the build's business, and a pragma hides it from anyone reading
 # the build.
 
-# Search order inferred from the original import thunks. DirectDrawCreate
-# follows uV, before Jackal. Only the three VFW thunks follow Jackal's zlib.
-# The references introduced by uV and Jackal resolve on a later search in
-# the order DirectSound, file dialogs, DirectDrawEnumerateA and DirectPlay.
+# DirectDrawCreate follows uV. Jackal adds DirectDrawEnumerateA and
+# DirectPlay, which follow the CRT and the DirectSound and dialog imports.
 target_link_libraries(OpenSMACX PRIVATE
-    advapi32 shell32 dxguid dsound comdlg32 uv ddraw dplayx
-    jackal kernel32 user32 gdi32 winmm vfw32)
+    advapi32 shell32 dxguid ddraw dplayx jackal kernel32 user32 gdi32 winmm vfw32
+    libcmt dsound comdlg32)
 
 # `/MAP /MAPINFO:LINES` is the only debug format in this toolchain that gdb can
 # be taught to read. VC6's own three cannot be: the PDB is 2.0 (`JG`, which
@@ -758,7 +753,7 @@ target_compile_options(OpenSMACX PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/W4>)
 # The per-function measurement recipes still request /Gy to isolate COFF
 # subjects. The Release MAP shows which bodies survive the application link.
 function(opensmacx_apply_optimization target)
-    cmake_parse_arguments(PARSE_ARGV 1 arg "POOLED;NO_INTRINSICS;OB1" "" "")
+    cmake_parse_arguments(PARSE_ARGV 1 arg "POOLED;NO_INTRINSICS" "" "")
     get_target_property(target_sources ${target} SOURCES)
     get_target_property(target_dir ${target} SOURCE_DIR)
     set(optimized "$<CONFIG:Release,RelWithDebInfo>")
@@ -768,7 +763,10 @@ function(opensmacx_apply_optimization target)
         endif()
         cmake_path(ABSOLUTE_PATH source BASE_DIRECTORY "${target_dir}" OUTPUT_VARIABLE absolute)
         get_property(existing SOURCE "${absolute}" TARGET_DIRECTORY ${target} PROPERTY COMPILE_OPTIONS)
-        if(arg_POOLED AND existing MATCHES "--compiler=vc5sp3")
+        if(absolute MATCHES "/src/uv/[^/]+[.]cpp$")
+            # The uV player uses intrinsics and only explicit inlining.
+            set(profile /Og /Oi /Ot /Oy /Gs /Ob1)
+        elseif(arg_POOLED AND existing MATCHES "--compiler=vc5sp3")
             # /O2 also implies /Gy on VC5. The explicit expansion keeps the
             # four Caviar blitters following the two callback setup routines.
             set(profile /Og /Oi /Ot /Oy /Gs /Gf)
@@ -787,12 +785,7 @@ function(opensmacx_apply_optimization target)
             if(NOT existing MATCHES "/Oy-")
                 list(APPEND profile /Oy)
             endif()
-            # uV was built /Ob1: its tiny same-unit callees stay calls.
-            if(arg_OB1)
-                list(APPEND profile /Gs /Ob1)
-            else()
-                list(APPEND profile /Gs /Ob2)
-            endif()
+            list(APPEND profile /Gs /Ob2)
         endif()
         set(options)
         foreach(flag IN LISTS profile)
@@ -804,7 +797,6 @@ function(opensmacx_apply_optimization target)
 endfunction()
 opensmacx_apply_optimization(OpenSMACX NO_INTRINSICS)
 opensmacx_apply_optimization(jackal NO_INTRINSICS)
-opensmacx_apply_optimization(uv OB1)
 opensmacx_apply_optimization(caviar POOLED)
 
 

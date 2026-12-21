@@ -2308,6 +2308,24 @@
           "-c"
         ]
       },
+      "src/uv/movie_media_hresult.cpp": {
+        "flags": [
+          "/nologo",
+          "/TP",
+          "/Zm200",
+          "/GX",
+          "/Og",
+          "/Oi",
+          "/Ot",
+          "/Oy",
+          "/Gs",
+          "/Gy",
+          "/Ob1",
+          "-MT",
+          "/W4",
+          "-c"
+        ]
+      },
       "src/uv/movie_media_decoder.cpp": {
         "flags": [
           "/nologo",
@@ -2396,6 +2414,27 @@
           "-MT",
           "/W4",
           "/Z7",
+          "-c"
+        ]
+      },
+      "src/uv/movie_media_adpcm.asm": {
+        "flags": [
+          "-nologo",
+          "-coff",
+          "-c"
+        ]
+      },
+      "src/uv/movie_media_idct.asm": {
+        "flags": [
+          "-nologo",
+          "-coff",
+          "-c"
+        ]
+      },
+      "src/uv/movie_media_output.asm": {
+        "flags": [
+          "-nologo",
+          "-coff",
           "-c"
         ]
       },
