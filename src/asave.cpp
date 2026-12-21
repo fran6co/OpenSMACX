@@ -432,19 +432,13 @@ Status: Complete
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/004080e0.cpp and original symbol"], "reason": "Existing AlphaSave owner forwards to its typed FileWin subobjects; original symbol and seed establish identity and extent"}
 // symbol    ?on_scrolled@AlphaSave@@UAEXHH@Z
 // Deleted seed provenance: git:28a4ec38e1680226fae6cf691d558aea79d7185d:src/recovered/units/004080e0.cpp
-void AlphaSave::on_scrolled(int code, int pos) {
-    // The embedded ListBox dispatches this notification through its Win base.
-    file_win_.list_box().on_scrolled(code, pos);
-}
+// body src/alphasave.h
 
 // ORIGINAL: 0x00408110 ?on_scrolled@AlphaSave@@QAEXHH@Z 0x00408110-0x0040813C BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00408110.cpp and original symbol"], "reason": "Existing AlphaSave owner forwards to its typed FileWin subobjects; original symbol and seed establish identity and extent"}
 // symbol    ?on_scrolling@AlphaSave@@UAEXHH@Z
 // Deleted seed provenance: git:28a4ec38e1680226fae6cf691d558aea79d7185d:src/recovered/units/00408110.cpp
-void AlphaSave::on_scrolling(int code, int pos) {
-    // This is the next Win virtual notification, not ListBox's direct handler.
-    file_win_.list_box().on_scrolling(code, pos);
-}
+// body src/alphasave.h
 
 // ORIGINAL: 0x00408170 ??1AlphaSave@@QAE@XZ 0x00408170-0x00408383;0x00650D10-0x00650E20 BYTE_EXACT
 // body src/alphasave.h

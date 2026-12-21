@@ -32,8 +32,14 @@ class AlphaSave : public GraphicWin {
   Scroll *on_listbox_scroll_delete(Scroll *scroll) override;
   Scroll *on_listbox_scroll_create() override;
   int on_key_click(int key, int flags) override;
-  void on_scrolled(int code, int pos);
-  void on_scrolling(int code, int pos);
+  void on_scrolled(int code, int pos) override {
+    // The embedded ListBox dispatches this notification through its Win base.
+    file_win_.list_box().on_scrolled(code, pos);
+  }
+  void on_scrolling(int code, int pos) override {
+    // This is the next Win virtual notification, not ListBox's direct handler.
+    file_win_.list_box().on_scrolling(code, pos);
+  }
   // The original primary table at 0x669EC8 selects these overrides in Win
   // slots 1/2. Their bodies call the base operations explicitly.
   void show(int mode) override;
