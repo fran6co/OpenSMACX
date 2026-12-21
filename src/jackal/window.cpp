@@ -88,6 +88,18 @@ typedef signed char int8;  // a scaffold spelling the artifacts use
 #include <ddraw.h>  // IDirectDrawSurface::GetDC / ReleaseDC in the hdc pair
 #include <windowsx.h>  // HANDLE_MSG, the crackers window_proc dispatches through
 
+// ====================
+// RECOVERY_OBJECT: v6 0x009B6E30 ?WinDrawingBufferCleanupGuard@@3EA target local _$S15
+// Bound: the original vector constructor iterates Buffer with a 0x588-byte element (0x0044CF7C); ScreenBuffer starts exactly there.
+// RECOVERY_OBJECT: v4 0x009B6F08 0x009B7490 ?g_WIN_BUFFER@@3VBuffer@@A 0x0044CF7C target ?drawing_buffer_@Win@@2VBuffer@@A
+Buffer Win::drawing_buffer_;
+// Original CRT slots 0x682678/0x68267C construct drawing then screen;
+// registration in this definition order gives reverse atexit cleanup.
+// The screen Buffer starts at 0x009B7490.
+// Bound: one 0x588-byte Buffer (element size at 0x0044CF7C); the following dword is unreferenced.
+// RECOVERY_OBJECT: v4 0x009B7490 0x009B7A18 ?ScreenBuffer@@3VBuffer@@A 0x0044CF7C target ?screen_buffer_@Win@@2VBuffer@@A
+Buffer Win::screen_buffer_;
+
 // The initializer's 14-entry grid uses process-wide scratch storage.
 // RECOVERY_OBJECT: v1 0x009B7B10 ?DesignGridButtonIndex@@3HA
 int DesignGridButtonIndex;
@@ -585,8 +597,8 @@ int Win::init(int x, int y, int width, int height, char * caption,
             this->close();
             // Per-site literals in the image (the caption, pushed first,
             // was allocated first): 0x00696D60 and 0x00696D80.
-            // RECOVERY_LITERAL: v1 0x00696D80 0x00696D92 $SG49293 0x005EBD80
-            // RECOVERY_LITERAL: v1 0x00696D60 0x00696D7E $SG49292 0x005EBD80
+            // RECOVERY_LITERAL: v1 0x00696D80 0x00696D92 $SG49319 0x005EBD80
+            // RECOVERY_LITERAL: v1 0x00696D60 0x00696D7E $SG49318 0x005EBD80
             MessageBoxA(0, "Too many children", "Increase #define MAX_CHILDREN", 0);
             // MEASURED at 0x005EBFC4: `push 4; call 0x644dff` - the CRT's exit with
             // status 4, not a member call.
@@ -598,8 +610,8 @@ int Win::init(int x, int y, int width, int height, char * caption,
     } else {
         if (WinRootCount == 0x28) {
             this->close();
-            // RECOVERY_LITERAL: v1 0x00696DB4 0x00696DC5 $SG49297 0x005EBD80
-            // RECOVERY_LITERAL: v1 0x00696D94 0x00696DB1 $SG49296 0x005EBD80
+            // RECOVERY_LITERAL: v1 0x00696DB4 0x00696DC5 $SG49323 0x005EBD80
+            // RECOVERY_LITERAL: v1 0x00696D94 0x00696DB1 $SG49322 0x005EBD80
             MessageBoxA(0, "Too many parents", "Increase #define MAX_PARENTS", 0);
             exit(4);
         }
@@ -1953,18 +1965,6 @@ void Win::screen_to_client(int *x, int *y) {
     *y = *y + win_parent_->outer_rect_.top;
 }
 
-
-// ====================
-// RECOVERY_OBJECT: v6 0x009B6E30 ?WinDrawingBufferCleanupGuard@@3EA target local _$S15
-// Bound: the original vector constructor iterates Buffer with a 0x588-byte element (0x0044CF7C); ScreenBuffer starts exactly there.
-// RECOVERY_OBJECT: v4 0x009B6F08 0x009B7490 ?g_WIN_BUFFER@@3VBuffer@@A 0x0044CF7C target ?drawing_buffer_@Win@@2VBuffer@@A
-Buffer Win::drawing_buffer_;
-// Original CRT slots 0x682678/0x68267C construct drawing then screen;
-// registration in this definition order gives reverse atexit cleanup.
-// The screen Buffer starts at 0x009B7490.
-// Bound: one 0x588-byte Buffer (element size at 0x0044CF7C); the following dword is unreferenced.
-// RECOVERY_OBJECT: v4 0x009B7490 0x009B7A18 ?ScreenBuffer@@3VBuffer@@A 0x0044CF7C target ?screen_buffer_@Win@@2VBuffer@@A
-Buffer Win::screen_buffer_;
 
 // ===== homed from src/unrecovered/005ed360.cpp =====
 void __cdecl add_ancestor_origin(int *x, int *y, Win *window);

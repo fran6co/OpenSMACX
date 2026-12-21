@@ -44,23 +44,12 @@ void __cdecl text_shutdown_source(Text *text);
 class Text {
  public:
   Text(); // 005FD860
-  // Historical placement evidence: the image initializer inlines this
-  // constructor's stores and allocations. The current candidate definition
-  // is in text.cpp before `Text Txt(512)`, keeping it visible in that TU.
-  // `??__ETxt@@YAXXZ` at 0x005FD400 - the dynamic initialiser for `Txt` -
-  // writes these fields directly instead of calling 0x005FD880, and it can
-  // only do that if the definition is visible where the object is
-  // constructed. Measured on that initialiser: declared out of line it
-  // diverges at instruction #1 with the constructor called; defined here it
-  // reproduces 22 of 22 mnemonics, 87 bytes against 86, with ONE extra
-  // instruction - VC6 materialises `this` into eax for the first store,
-  // where the image addresses it absolutely, and no spelling of that store
-  // moves it (array index, `*file_name_`, a cast of `this`, a local).
-  //
+  // Startup at 0x005FD400 expands this constructor in text.cpp. StringList
+  // calls the standalone copy emitted after the default constructor.
   // `int`, NOT `size_t`. The image's own name for it is `??0Text@@QAE@H@Z`
   // and `H` is `int`; 0x005FD880 is BYTE_EXACT against a body taking one.
   Text(int size);  // 005FD880
-  // IN-CLASS for the same reason as the constructor above: `??__FTxt` at
+  // `??__FTxt` at
   // 0x005FD460 - the atexit thunk the compiler pairs with `??__ETxt` - runs
   // the destructor INLINE, doing the fclose and the frees itself with no
   // `call ??1Text@@QAE@XZ` anywhere in it.

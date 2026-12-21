@@ -55,6 +55,20 @@
 // (intrinsic-aware declaration or Jackal's own CRT header) is unknown.
 extern "C" __declspec(nothrow) char *__cdecl strcat(char *, const char *);
 
+// Shared FileWin sprites. The original CRT constructs Sprite1, Sprite0,
+// Sprite2, and close() uses that same order; registered cleanup runs in reverse.
+// Ordinary class-static Sprite members let VC6 own both construction and the
+// shared set-bit-before-close guard. No placement storage or authored destructor
+// substitutes are needed. Member names remain descriptive interpretations.
+
+// RECOVERY_OBJECT: v4 0x009B9014 ?FileWinSpritesCleanupGuard@@3EA target _$S18
+// RECOVERY_OBJECT: v4 0x009B9048 _FileWinSprite1 target ?shared_sprite1_@FileWin@@0VSprite@@A
+Sprite FileWin::shared_sprite1_;
+// RECOVERY_OBJECT: v4 0x009B9018 _FileWinSprite0 target ?shared_sprite0_@FileWin@@0VSprite@@A
+Sprite FileWin::shared_sprite0_;
+// RECOVERY_OBJECT: v4 0x009B9078 _FileWinSprite2 target ?shared_sprite2_@FileWin@@0VSprite@@A
+Sprite FileWin::shared_sprite2_;
+
 // RECOVERY_OBJECT: v2 0x009B90AC 0x009B90B0 ?ActiveFileWin@@3PAVFileWin@@A 0x00613D50
 FileWin *ActiveFileWin = 0;
 
@@ -99,7 +113,7 @@ FileWin::FileWin() {
     file_name_[0] = 0;
     extension_count_ = 0;
     directory_[0] = 0;
-// RECOVERY_LITERAL: v1 0x00697118 0x0069711A $SG45463 0x00613850
+// RECOVERY_LITERAL: v1 0x00697118 0x0069711A $SG45499 0x00613850
     strcat(directory_, ".");
     modal_window_ = 0;
     directory_list_handle_ = 0;
@@ -142,7 +156,7 @@ void FileWin::close() {
     file_name_[0] = 0;
     extension_count_ = 0;
     directory_[0] = 0;
-// RECOVERY_LITERAL: v1 0x0069711C 0x0069711E $SG45467 0x00613900
+// RECOVERY_LITERAL: v1 0x0069711C 0x0069711E $SG45503 0x00613900
     strcat(directory_, ".");
     shared_sprite1_.close();
     shared_sprite0_.close();
@@ -157,20 +171,6 @@ void FileWin::close() {
 
 
 
-
-// Shared FileWin sprites. The original CRT constructs Sprite1, Sprite0,
-// Sprite2, and close() uses that same order; registered cleanup runs in reverse.
-// Ordinary class-static Sprite members let VC6 own both construction and the
-// shared set-bit-before-close guard. No placement storage or authored destructor
-// substitutes are needed. Member names remain descriptive interpretations.
-
-// RECOVERY_OBJECT: v4 0x009B9014 ?FileWinSpritesCleanupGuard@@3EA target _$S18
-// RECOVERY_OBJECT: v4 0x009B9048 _FileWinSprite1 target ?shared_sprite1_@FileWin@@0VSprite@@A
-Sprite FileWin::shared_sprite1_;
-// RECOVERY_OBJECT: v4 0x009B9018 _FileWinSprite0 target ?shared_sprite0_@FileWin@@0VSprite@@A
-Sprite FileWin::shared_sprite0_;
-// RECOVERY_OBJECT: v4 0x009B9078 _FileWinSprite2 target ?shared_sprite2_@FileWin@@0VSprite@@A
-Sprite FileWin::shared_sprite2_;
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x006139B0 ?init@FileWin@@QAEHPADPAUGraphicWin@@PAUFileWinConstruct@@@Z 0x006139B0-0x00613B97 BYTE_EXACT

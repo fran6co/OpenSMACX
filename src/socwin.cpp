@@ -47,6 +47,15 @@
 #include "popup.h"
 #include "rectangle_operations.h"
 
+// The process-wide social window, 0x008A6270 in the image - REAL STORAGE, not
+// the `Win *const TutWinSocWindow` binding that named terranx.exe data (see
+// tutwin.h). The image's dynamic initializer at 0x004AE9B0 runs the real
+// SocialWin constructor against it and registers the deleting destructor
+// with atexit; here the same recovered constructor runs through this
+// build's own startup and the destructor closes it at exit.
+// RECOVERY_OBJECT: v1 0x008A6270 ?TutWinSocWindow@@3VSocialWin@@A
+SocialWin TutWinSocWindow;  // 0x008A6270
+
 extern int BreakthroughTurnsGlobal;
 extern int NetIncomeGlobal;
 extern uint32_t Language;
@@ -590,15 +599,6 @@ Purpose: Step the receiver back to the subobject ??_GSocialWin@@UAEPAXI@Z
 Return Value: the forwarded call's
 Status: Complete
 */
-
-// The process-wide social window, 0x008A6270 in the image - REAL STORAGE, not
-// the `Win *const TutWinSocWindow` binding that named terranx.exe data (see
-// tutwin.h). The image's dynamic initializer at 0x004AE9B0 runs the real
-// SocialWin constructor against it and registers the deleting destructor
-// with atexit; here the same recovered constructor runs through this
-// build's own startup and the destructor closes it at exit.
-// RECOVERY_OBJECT: v1 0x008A6270 ?TutWinSocWindow@@3VSocialWin@@A
-SocialWin TutWinSocWindow;  // 0x008A6270
 
 // ORIGINAL: 0x004B1B30 ?bubble_me_elmo2@SocialWin@@QAEXPADHH@Z 0x004B1B30-0x004B1B70 BYTE_EXACT
 // size      64 bytes

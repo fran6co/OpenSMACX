@@ -91,6 +91,17 @@ char DiploLocalizedDiplomacyTitle;
 // symbol    _$E19
 */
 
+// The executable constructs the singleton and all 64 transcript lists with
+// static lifetime; their typed constructors/destructors own their storage.
+// Extent: compiled sizeof 0xe5f0; 0x7492C8 unreferenced; CommlinkPending is 0x7492CC.
+// RECOVERY_OBJECT: v2 0x0073ACD8 0x007492C8 ?DiploWindow@@3VDiploWin@@A 0x004253F3
+// Original static initializer440F00 and teardown440F20 establish lifetime;
+// StringBox745060 and StringList747BD0 are embedded members, not extra globals.
+DiploWin DiploWindow;
+// RECOVERY_OBJECT: v1 0x00737CD8 ?DiplomacyTranscriptLists@@3PAY07VStringList@@A
+// Initializer440F30 constructs 64 StringLists, stride0x30;440F60 destroys them.
+StringList DiplomacyTranscriptLists[8][8];
+
 /*
 Purpose: Clear the hot-seat chat log: walk all 64 0x30-byte records (eight
          groups of eight), whose first head is at 0x00737CE0, and for each
@@ -213,16 +224,6 @@ void __cdecl sub_441100(int faction_id, int faction_id_with) {
   }
 }
 
-// The executable constructs the singleton and all 64 transcript lists with
-// static lifetime; their typed constructors/destructors own their storage.
-// Extent: compiled sizeof 0xe5f0; 0x7492C8 unreferenced; CommlinkPending is 0x7492CC.
-// RECOVERY_OBJECT: v2 0x0073ACD8 0x007492C8 ?DiploWindow@@3VDiploWin@@A 0x004253F3
-// Original static initializer440F00 and teardown440F20 establish lifetime;
-// StringBox745060 and StringList747BD0 are embedded members, not extra globals.
-DiploWin DiploWindow;
-// RECOVERY_OBJECT: v1 0x00737CD8 ?DiplomacyTranscriptLists@@3PAY07VStringList@@A
-// Initializer440F30 constructs 64 StringLists, stride0x30;440F60 destroys them.
-StringList DiplomacyTranscriptLists[8][8];
 extern int DiploDefaultFlag93A968;
 
 // ORIGINAL: 0x004411F0 sub_4411f0 0x004411F0-0x00441241 BYTE_EXACT

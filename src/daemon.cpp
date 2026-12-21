@@ -133,7 +133,31 @@ extern int BaseAtDebugPopupFlag;  // 0x0093A94C, defined in base.cpp
 // window hierarchy just for this scalar declaration.
 extern int ConsoleControlTurnActive;
 
+// ORIGINAL: 0x0052DAC0 _$E971 0x0052DAC0-0x0052DAE4 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x00682630 selects init 0x0052DAC0-0x0052DAE4, registering fini 0x0052DAF0-0x0052DB04; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x0093AA70; array count 12, stride 0x2C, Sprite constructor/destructor 0x005E37E0/0x00406850 and vector iterators 0x006457C2/0x006456E4.", "Current owner physical COFF selects _$E971 via .CRT$XCU and registers _$E969, with relocations naming ?g_CURSOR_SPRITES@@3PAVSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned g_CURSOR_SPRITES; no callback body is authored."}
+// symbol    _$E16
+// ORIGINAL: 0x0052DAF0 _$E969 0x0052DAF0-0x0052DB04 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x00682630 selects init 0x0052DAC0-0x0052DAE4, registering fini 0x0052DAF0-0x0052DB04; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x0093AA70; array count 12, stride 0x2C, Sprite constructor/destructor 0x005E37E0/0x00406850 and vector iterators 0x006457C2/0x006456E4.", "Current owner physical COFF selects _$E971 via .CRT$XCU and registers _$E969, with relocations naming ?g_CURSOR_SPRITES@@3PAVSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned g_CURSOR_SPRITES; no callback body is authored."}
+// symbol    _$E14
+// RECOVERY_OBJECT: v2 0x0093AA70 0x0093AC80 ?g_CURSOR_SPRITES@@3PAVSprite@@A 0x00454FC0
+Sprite g_CURSOR_SPRITES[12];
 
+// The daemon's Net, 0x0093CD90 in the image - see netdaemon.h. The image's
+// dynamic initializer at 0x0052DB10 constructs it at the fixed address
+// before WinMain; the recovered NetDaemon constructor here runs through this
+// build's own startup instead.
+// RECOVERY_OBJECT: v3 0x0093E8EC ?ConsoleFactionsWaitingMask@@3HA member ?NetDaemonNet@@3VNetDaemon@@A primary_state_.trailing_words_[6]
+// RECOVERY_OBJECT: v3 0x0093E964 0x0093E968 ?MessageWinNetworkMessageCount@@3HA 0x004713B0 member ?NetDaemonNet@@3VNetDaemon@@A field_1BD4_
+// RECOVERY_OBJECT: v3 0x0093D4F0 ?NetWinPlayerId@@3HA member ?NetDaemonNet@@3VNetDaemon@@A local_player_id_
+// RECOVERY_OBJECT: v3 0x0093D4F4 ?NetWinOtherPlayerId@@3HA member ?NetDaemonNet@@3VNetDaemon@@A host_player_id_
+// Bound: NetDaemon ends at +0x1BE8 (0x0093E978), where the separate saved process slot array begins (its own CRT initializer, 0x0052DB40).
+// RECOVERY_OBJECT: v2 0x0093CD90 0x0093E978 ?NetDaemonNet@@3VNetDaemon@@A 0x005A6CCB
+NetDaemon NetDaemonNet;  // 0x0093CD90
+
+// The saved copy of the eight process slots: its own global, constructed by
+// the initializer 0x0052DB40 (see netdaemon.h).
+// RECOVERY_OBJECT: v1 0x0093E978 ?NetDaemonSavedProcessSlots@@3PAUAlphaNetProcessSlot@@A
+AlphaNetProcessSlot NetDaemonSavedProcessSlots[8];
 
 // ORIGINAL: 0x0052DB70 sub_52db70 0x0052DB70-0x0052DB9C FILE BYTE_EXACT
 // symbol    ?sub_52db70@@YAHXZ
@@ -355,7 +379,7 @@ int DeletionList::convert(int veh_id, int new_owner) {
         }
     }
     if (original_id != veh_id) {
-// RECOVERY_LITERAL: v1 0x0068C120 0x0068C133 $SG62714 0x0052DDC0
+// RECOVERY_LITERAL: v1 0x0068C120 0x0068C133 $SG62748 0x0052DDC0
         log_say("DelConverted index", original_id, veh_id, 0);
     }
     return veh_id;
@@ -371,7 +395,7 @@ Purpose: Queue one vehicle deletion against its owner's deletion record.
 Status: Coverage transcription - unclaimed body
 */
 int DeletionList::add_deletion(int veh_id) {
-// RECOVERY_LITERAL: v1 0x0068C134 0x0068C145 $SG62719 0x0052DE70
+// RECOVERY_LITERAL: v1 0x0068C134 0x0068C145 $SG62753 0x0052DE70
     log_say("Deleting vehicle", veh_id, Vehs[veh_id].x, Vehs[veh_id].y);
 
     int slot = find_owner_slot(current_owner_);
@@ -1794,35 +1818,6 @@ int NetDaemon::open_channel(int payload_10, int payload_14) {
   }
   return 0;
 }
-
-
-// ORIGINAL: 0x0052DAC0 _$E971 0x0052DAC0-0x0052DAE4 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x00682630 selects init 0x0052DAC0-0x0052DAE4, registering fini 0x0052DAF0-0x0052DB04; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x0093AA70; array count 12, stride 0x2C, Sprite constructor/destructor 0x005E37E0/0x00406850 and vector iterators 0x006457C2/0x006456E4.", "Current owner physical COFF selects _$E971 via .CRT$XCU and registers _$E969, with relocations naming ?g_CURSOR_SPRITES@@3PAVSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned g_CURSOR_SPRITES; no callback body is authored."}
-// symbol    _$E16
-// ORIGINAL: 0x0052DAF0 _$E969 0x0052DAF0-0x0052DB04 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x00682630 selects init 0x0052DAC0-0x0052DAE4, registering fini 0x0052DAF0-0x0052DB04; complete independent instruction decode establishes both ends.", "Both pinned operations identify storage 0x0093AA70; array count 12, stride 0x2C, Sprite constructor/destructor 0x005E37E0/0x00406850 and vector iterators 0x006457C2/0x006456E4.", "Current owner physical COFF selects _$E971 via .CRT$XCU and registers _$E969, with relocations naming ?g_CURSOR_SPRITES@@3PAVSprite@@A; genuine C++ global declaration owns the lifetime, including inline scalar constructor emission.", "Current local helper names are compiler-output interpretations, not original debug names. Individual lifetime binding does not prove full initialization order, linked retained selection, data-layout completeness or runtime acceptance."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned g_CURSOR_SPRITES; no callback body is authored."}
-// symbol    _$E14
-// RECOVERY_OBJECT: v2 0x0093AA70 0x0093AC80 ?g_CURSOR_SPRITES@@3PAVSprite@@A 0x00454FC0
-Sprite g_CURSOR_SPRITES[12];
-
-// The daemon's Net, 0x0093CD90 in the image - see netdaemon.h. The image's
-// dynamic initializer at 0x0052DB10 constructs it at the fixed address
-// before WinMain; the recovered NetDaemon constructor here runs through this
-// build's own startup instead.
-// RECOVERY_OBJECT: v3 0x0093E8EC ?ConsoleFactionsWaitingMask@@3HA member ?NetDaemonNet@@3VNetDaemon@@A primary_state_.trailing_words_[6]
-// RECOVERY_OBJECT: v3 0x0093E964 0x0093E968 ?MessageWinNetworkMessageCount@@3HA 0x004713B0 member ?NetDaemonNet@@3VNetDaemon@@A field_1BD4_
-// RECOVERY_OBJECT: v3 0x0093D4F0 ?NetWinPlayerId@@3HA member ?NetDaemonNet@@3VNetDaemon@@A local_player_id_
-// RECOVERY_OBJECT: v3 0x0093D4F4 ?NetWinOtherPlayerId@@3HA member ?NetDaemonNet@@3VNetDaemon@@A host_player_id_
-// Bound: NetDaemon ends at +0x1BE8 (0x0093E978), where the separate saved process slot array begins (its own CRT initializer, 0x0052DB40).
-// RECOVERY_OBJECT: v2 0x0093CD90 0x0093E978 ?NetDaemonNet@@3VNetDaemon@@A 0x005A6CCB
-NetDaemon NetDaemonNet;  // 0x0093CD90
-
-// The saved copy of the eight process slots: its own global, constructed by
-// the initializer 0x0052DB40 (see netdaemon.h).
-// RECOVERY_OBJECT: v1 0x0093E978 ?NetDaemonSavedProcessSlots@@3PAUAlphaNetProcessSlot@@A
-AlphaNetProcessSlot NetDaemonSavedProcessSlots[8];
-
-
 
 /*
 Purpose: Tell the other clients this client is leaving the diplomacy channel.

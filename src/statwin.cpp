@@ -54,6 +54,17 @@
 #include "tutwin.h"
 #include "veh.h"
 
+// The process-wide status window, 0x008C5568 in the image - REAL STORAGE, not
+// the `StatusWin *const ConsoleStatusWin` binding that named terranx.exe data
+// (see console.h). The image's dynamic initializer at 0x004B3FA0 runs the
+// real StatusWin constructor against it and registers the deleting destructor
+// with atexit; here the same recovered constructor runs through this build's
+// own startup and the destructor closes it at exit.
+// The 0x15EC-byte StatusWin ends at 0x008C6B54, a separate word that the
+// free function say_morale (0x004B3FD0) reads and writes absolutely.
+// RECOVERY_OBJECT: v2 0x008C5568 0x008C6B54 ?ConsoleStatusWin@@3VStatusWin@@A 0x004B3FA0
+StatusWin ConsoleStatusWin;  // 0x008C5568
+
 // 0x006874C4: draw_my_dest publishes a vehicle index after validation;
 // StatusWin clears it to -1. Pinned original .data bytes at 0x006874C4 are
 // FF FF FF FF; the initializer preserves that startup sentinel. The typed
@@ -443,17 +454,6 @@ void StatusWin::reset() {
 // Three fixed-address RECTs redraw() unions together, no established
 // identity beyond what this one function shows. Now defined in statuswin.h,
 // where the internal linkage folds the address to the immediate in every TU.
-
-// The process-wide status window, 0x008C5568 in the image - REAL STORAGE, not
-// the `StatusWin *const ConsoleStatusWin` binding that named terranx.exe data
-// (see console.h). The image's dynamic initializer at 0x004B3FA0 runs the
-// real StatusWin constructor against it and registers the deleting destructor
-// with atexit; here the same recovered constructor runs through this build's
-// own startup and the destructor closes it at exit.
-// The 0x15EC-byte StatusWin ends at 0x008C6B54, a separate word that the
-// free function say_morale (0x004B3FD0) reads and writes absolutely.
-// RECOVERY_OBJECT: v2 0x008C5568 0x008C6B54 ?ConsoleStatusWin@@3VStatusWin@@A 0x004B3FA0
-StatusWin ConsoleStatusWin;  // 0x008C5568
 
 // Fixed-slot bindings carried from 004b6570.cpp
 

@@ -27,6 +27,15 @@
 #include "alpha.h"
 #include "text.h"
 
+// The one game-wide string table, 0x009B90D8 in the image - REAL STORAGE,
+// not the `static Strings *const` binding that named terranx.exe's address
+// (see strings.h). The image's ??__E runs the real constructor against it;
+// here the CRT walk does the same, and jackal_init_real's
+// `StringTable.init(0x8000)` populates it.
+// Its 0x18-byte Strings layout ends before the 0x009B90F8 Labels block.
+// RECOVERY_OBJECT: v2 0x009B90D8 0x009B90F0 ?StringTable@@3VStrings@@A 0x00490140
+Strings StringTable;  // 0x009B90D8
+
 // global
 
 
@@ -46,15 +55,6 @@
 // notes     Staged hybrid export redirect calls the source-owned constructor
 */
 Strings::Strings() : is_populated_(false) {}
-
-// The one game-wide string table, 0x009B90D8 in the image - REAL STORAGE,
-// not the `static Strings *const` binding that named terranx.exe's address
-// (see strings.h). The image's ??__E runs the real constructor against it;
-// here the CRT walk does the same, and jackal_init_real's
-// `StringTable.init(0x8000)` populates it.
-// Its 0x18-byte Strings layout ends before the 0x009B90F8 Labels block.
-// RECOVERY_OBJECT: v2 0x009B90D8 0x009B90F0 ?StringTable@@3VStrings@@A 0x00490140
-Strings StringTable;  // 0x009B90D8
 
 /*
 Purpose: Initialize the class instance with a new string table of the specified size.

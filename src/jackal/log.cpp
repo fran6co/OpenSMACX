@@ -77,6 +77,12 @@ static char LogHexAppendMode[] = "at";
 // RECOVERY_OBJECT: v1 0x009BC004 ?IsLoggingDisabled@@3HA
 BOOL IsLoggingDisabled;  // 0x009BC004
 
+// This global owns the filename constructor and destructor lifetime. Its
+// initial zero storage is followed by Log(LogDefaultFilename) initialization;
+// that array contains "logfile.txt".
+// RECOVERY_OBJECT: v1 0x009BBFF8 ?Logging@@3VLog@@A
+Log Logging(LogDefaultFilename);  // 0x009BBFF8
+
 // These pinned callable entries belong to the Log implementation owner.
 // Keep the filename constructor's existing partial initialization unchanged.
 /*
@@ -182,12 +188,6 @@ int Log::init(LPCSTR input) {
     fclose(file);
     return 0;
 }
-
-// This global owns the filename constructor and destructor lifetime. Its
-// initial zero storage is followed by Log(LogDefaultFilename) initialization;
-// that array contains "logfile.txt".
-// RECOVERY_OBJECT: v1 0x009BBFF8 ?Logging@@3VLog@@A
-Log Logging(LogDefaultFilename);  // 0x009BBFF8
 
 // The five named arrays above preserve distinct filename/write/reset/append/
 // hex-append storage targets; the four format literals below remain separate.

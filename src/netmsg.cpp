@@ -43,6 +43,19 @@
 #include "game.h"
 #include "maininterface.h"
 
+// Definition order follows the original NETMSG1, then NETMSG2 constructors.
+// Static destruction is therefore NETMSG2, then NETMSG1, like the atexit list.
+// Original constructor/teardown47A770/47A790 identify this object.
+// The 0x53B4-byte NetMsg ends four bytes before the next mapped object,
+// NetWinPlanetSizeLabelCount at 0x0080A6F0.
+// RECOVERY_OBJECT: v2 0x00805338 0x0080A6EC ?NetMsgPrimary@@3VNetMsg@@A 0x0047A770
+NetMsg NetMsgPrimary(4096, 8, 0);
+// Original constructor/teardown47A7A0/47A7C0 identify this object.
+// The four bytes after it (0x00805334) are alignment padding: the compiled
+// object places NetMsgPrimary at +21432 too, and no NetMsg member reaches 0x53B4.
+// RECOVERY_OBJECT: v2 0x007FFF80 0x00805334 ?NetMsgSecondary@@3VNetMsg@@A 0x0051B63E
+NetMsg NetMsgSecondary(-5, 40, 1);
+
 // ORIGINAL: 0x0047A800 ?timer_daemon@NetMsg@@QAAXH@Z 0x0047A800-0x0047A85F BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/recovered/0047a800.cpp"], "reason": "Original callback token46 routes primary, other tokens route secondary; genuine static cdecl member matches native calling convention, catalogue identity preserved separately. Seed retained, no byte claim by binding. Superseded scaffold retired at user request; historical claims and seed findings are transferred, not freshly granted. Current matching/restoration and any documented unfinished stages remain obligations."}
 // kind      game
@@ -156,19 +169,6 @@ Purpose: Step the receiver back to the subobject ??_GNetMsg@@UAEPAXI@Z expects,
 Return Value: the forwarded call's
 Status: Complete
 */
-
-// Definition order follows the original NETMSG1, then NETMSG2 constructors.
-// Static destruction is therefore NETMSG2, then NETMSG1, like the atexit list.
-// Original constructor/teardown47A770/47A790 identify this object.
-// The 0x53B4-byte NetMsg ends four bytes before the next mapped object,
-// NetWinPlanetSizeLabelCount at 0x0080A6F0.
-// RECOVERY_OBJECT: v2 0x00805338 0x0080A6EC ?NetMsgPrimary@@3VNetMsg@@A 0x0047A770
-NetMsg NetMsgPrimary(4096, 8, 0);
-// Original constructor/teardown47A7A0/47A7C0 identify this object.
-// The four bytes after it (0x00805334) are alignment padding: the compiled
-// object places NetMsgPrimary at +21432 too, and no NetMsg member reaches 0x53B4.
-// RECOVERY_OBJECT: v2 0x007FFF80 0x00805334 ?NetMsgSecondary@@3VNetMsg@@A 0x0051B63E
-NetMsg NetMsgSecondary(-5, 40, 1);
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x0047ADA0 ??1NetMsg@@QAE@XZ 0x0047ADA0-0x0047AFD2;0x00656460-0x0065654F BYTE_EXACT

@@ -57,6 +57,15 @@
 #include "rectangle_operations.h"
 
 
+// ====================
+// Original receivers of Sprite::extract at 0x0060FCFE / 0x0060FD1C.
+// Compiler-generated class-static lifetime guard replaces this former manual byte.
+// RECOVERY_OBJECT: v4 0x009B8F58 ?CheckBoxSpritesCleanupGuard@@3EA target _$S15
+// RECOVERY_OBJECT: v4 0x009B8F60 ?g_CHECKBOX_SPRITE_1@@3VSprite@@A target ?shared_sprite1_@CheckBox@@2VSprite@@A
+Sprite CheckBox::shared_sprite1_;
+// RECOVERY_OBJECT: v4 0x009B8F90 ?g_CHECKBOX_SPRITE_2@@3VSprite@@A target ?shared_sprite2_@CheckBox@@2VSprite@@A
+Sprite CheckBox::shared_sprite2_;
+
 // The constructor loads these rebindable pointer cells, not sprite contents.
 // init_class passes their original targets to Sprite::extract.
 // RECOVERY_OBJECT: v2 0x00697104 0x00697108 ?CheckBoxDefault1@@3PAVSprite@@A 0x0060E670
@@ -901,15 +910,6 @@ int __cdecl CheckBox::init_class() {
     return 0;
 }
 
-// ====================
-// Original receivers of Sprite::extract at 0x0060FCFE / 0x0060FD1C.
-// Compiler-generated class-static lifetime guard replaces this former manual byte.
-// RECOVERY_OBJECT: v4 0x009B8F58 ?CheckBoxSpritesCleanupGuard@@3EA target _$S15
-// RECOVERY_OBJECT: v4 0x009B8F60 ?g_CHECKBOX_SPRITE_1@@3VSprite@@A target ?shared_sprite1_@CheckBox@@2VSprite@@A
-Sprite CheckBox::shared_sprite1_;
-// RECOVERY_OBJECT: v4 0x009B8F90 ?g_CHECKBOX_SPRITE_2@@3VSprite@@A target ?shared_sprite2_@CheckBox@@2VSprite@@A
-Sprite CheckBox::shared_sprite2_;
-
 // ===== close_class: once-only teardown of the managed sprites =====
 
 /*
@@ -1010,4 +1010,4 @@ Status: Complete
 // RECOVERY_GENERATED: v1 vtable 0x0067059C ? ??_7CheckBox@@6B@ 0x0060E670
 // RECOVERY_GENERATED: v1 vtable 0x006705A8 ? ??_7CheckBox@@6BBuffer@@@ 0x0060E670
 // RECOVERY_GENERATED: v1 vtable 0x006705B0 ? ??_7CheckBox@@6BWin@@@ 0x0060E670
-// RECOVERY_LITERAL: v1 0x0069710C 0x00697117 $SG43154 0x0060FC60
+// RECOVERY_LITERAL: v1 0x0069710C 0x00697117 $SG43180 0x0060FC60

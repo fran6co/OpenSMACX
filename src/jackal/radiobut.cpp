@@ -33,6 +33,15 @@
 #include "rectangle_operations.h"
 
 
+// ====================
+// Original receivers of Sprite::extract at 0x0060E56E / 0x0060E58C.
+// Compiler-generated class-static lifetime guard replaces this former manual byte.
+// RECOVERY_OBJECT: v4 0x009B8EF0 ?RadioButtonSpritesCleanupGuard@@3EA target _$S13
+// RECOVERY_OBJECT: v4 0x009B8EF8 ?g_RADIOBUTTON_SPRITE_1@@3VSprite@@A target ?shared_sprite1_@RadioButton@@2VSprite@@A
+Sprite RadioButton::shared_sprite1_;
+// RECOVERY_OBJECT: v4 0x009B8F28 ?g_RADIOBUTTON_SPRITE_2@@3VSprite@@A target ?shared_sprite2_@RadioButton@@2VSprite@@A
+Sprite RadioButton::shared_sprite2_;
+
 // The constructor loads these rebindable pointer cells, not sprite contents.
 // init_class passes their original targets to Sprite::extract.
 // RECOVERY_OBJECT: v2 0x006970F0 0x006970F4 ?RadioButtonDefault1@@3PAVSprite@@A 0x0060D0E0
@@ -803,15 +812,6 @@ int __cdecl RadioButton::init_class() {
     return 0;
 }
 
-// ====================
-// Original receivers of Sprite::extract at 0x0060E56E / 0x0060E58C.
-// Compiler-generated class-static lifetime guard replaces this former manual byte.
-// RECOVERY_OBJECT: v4 0x009B8EF0 ?RadioButtonSpritesCleanupGuard@@3EA target _$S13
-// RECOVERY_OBJECT: v4 0x009B8EF8 ?g_RADIOBUTTON_SPRITE_1@@3VSprite@@A target ?shared_sprite1_@RadioButton@@2VSprite@@A
-Sprite RadioButton::shared_sprite1_;
-// RECOVERY_OBJECT: v4 0x009B8F28 ?g_RADIOBUTTON_SPRITE_2@@3VSprite@@A target ?shared_sprite2_@RadioButton@@2VSprite@@A
-Sprite RadioButton::shared_sprite2_;
-
 // ===== close_class: once-only teardown of the managed sprites =====
 
 /*
@@ -848,4 +848,4 @@ void RadioButton::close_class() {
 // RECOVERY_GENERATED: v1 vtable 0x00669A58 0x00669A64 ??_7RadioButton@@6B@ 0x0060D0E0
 // RECOVERY_GENERATED: v1 vtable 0x00669A64 0x00669A6C ??_7RadioButton@@6BBuffer@@@ 0x0060D0E0
 // RECOVERY_GENERATED: v1 vtable 0x00669A6C 0x00669BD4 ??_7RadioButton@@6BWin@@@ 0x0060D0E0
-// RECOVERY_LITERAL: v1 0x006970F8 0x00697103 $SG42951 0x0060E4D0
+// RECOVERY_LITERAL: v1 0x006970F8 0x00697103 $SG42977 0x0060E4D0

@@ -452,6 +452,22 @@ int MapWinStartupWords[256];
 // RECOVERY_OBJECT: v2 0x007D3C28 0x007D3C38 ?MapWinPrimaryCorner@@3UtagRECT@@A 0x00462980
 RECT MapWinPrimaryCorner;
 
+// MainInterfaceGlobal now lives in src/interface.cpp. Keep its pinned
+// CRT slot 0x00682534 before FarmMapWindow at 0x00682540; requalify the
+// cross-TU compiler order after this ownership move.
+
+// The farm display and terrain-fixup pass share one complete MapWin. Its
+// same-type heap allocation at 0x58F177 requests 0x22480 bytes; the constructor's
+// GraphicWin base at +0x21A6C writes through +0xA13, independently closing
+// that extent. All original image-initial bytes are zero.
+// CRT[0x682540] invokes 0x462080, constructing this most-derived object and
+// registering 0x4620A0. That exit destroys the MapWin own part (0x420F90),
+// then its GraphicWin virtual base (0x5D4DD0), both from receiver 0x7F5ACC.
+// C++ owns this complete lifetime; runtime init_dummy/cache population and
+// shutdown are separate, still-unfinished startup dependencies.
+// RECOVERY_OBJECT: v2 0x007D4060 0x007F64E0 ?FarmMapWindow@@3VMapWin@@A 0x00462080
+MapWin FarmMapWindow;
+
 void __cdecl help_any();
 void __cdecl action_patrol(int vehicle_id, int x, int y);
 
@@ -2046,22 +2062,6 @@ void __cdecl base_draw(Buffer *target, int base_id, int pixel_x, int pixel_y,
 
 void __cdecl draw_my_dest(int vehicle_id);
 
-
-// MainInterfaceGlobal now lives in src/interface.cpp. Keep its pinned
-// CRT slot 0x00682534 before FarmMapWindow at 0x00682540; requalify the
-// cross-TU compiler order after this ownership move.
-
-// The farm display and terrain-fixup pass share one complete MapWin. Its
-// same-type heap allocation at 0x58F177 requests 0x22480 bytes; the constructor's
-// GraphicWin base at +0x21A6C writes through +0xA13, independently closing
-// that extent. All original image-initial bytes are zero.
-// CRT[0x682540] invokes 0x462080, constructing this most-derived object and
-// registering 0x4620A0. That exit destroys the MapWin own part (0x420F90),
-// then its GraphicWin virtual base (0x5D4DD0), both from receiver 0x7F5ACC.
-// C++ owns this complete lifetime; runtime init_dummy/cache population and
-// shutdown are separate, still-unfinished startup dependencies.
-// RECOVERY_OBJECT: v2 0x007D4060 0x007F64E0 ?FarmMapWindow@@3VMapWin@@A 0x00462080
-MapWin FarmMapWindow;
 
 // Four coordinate pairs: terrain copies eight DWORDs at464D12..464D21 and
 // draw_map translates four Vert objects at46A940..46A95D. The following

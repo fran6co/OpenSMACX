@@ -94,7 +94,21 @@
 // Existing shared text.pcx palette publication, owned by palette.cpp.
 extern int PopupWriteCheckState;
 extern Wave g_MENU_DOWN_WAVE;
-extern Wave g_BASEWIN_WAVE;
+// The process-wide base window, 0x006A7628 in the image - REAL STORAGE, not
+// the `Win *const TutWinBaseWindow` binding that named terranx.exe data
+// (see tutwin.h). The image's dynamic initializer at 0x004083B0 runs the
+// real BaseWin constructor against it and registers the destructor
+// with atexit; here the same recovered constructor runs through this
+// build's own startup and the destructor closes it at exit.
+// Bound: the next mapped object, InvertEntryCount, starts exactly sizeof(BaseWin) later.
+// RECOVERY_OBJECT: v2 0x006A7628 0x006EEE60 ?TutWinBaseWindow@@3VBaseWin@@A 0x004083B0
+BaseWin TutWinBaseWindow;  // 0x006A7628
+// Original CRT slots 0x00682060/0x00682064 construct BaseWin before Wave;
+// their registered destructors run in reverse order. Keep the real definitions
+// together in that order rather than spelling compiler-owned callbacks.
+// RECOVERY_OBJECT: v1 0x006EEE68 ?g_BASEWIN_WAVE@@3VWave@@A
+Wave g_BASEWIN_WAVE;  // 0x006EEE68
+
 int __cdecl popm(char *label, int x, int y, int (__cdecl *poll)());  // WORKAROUND(decl): unit-counter residue for BaseWin::pop_click
 void __cdecl slide_show(GraphicWin *window, int mode);
 void __cdecl slide_hide(GraphicWin *window, int mode);
@@ -122,8 +136,8 @@ char InvertEntries[8][32];
 
 // BaseWin::init independently passes this same file/section pair at
 // 0x0041F2A6/0x0041F2AB; the two bounded literals are shared in this TU.
-// RECOVERY_LITERAL: v1 0x00682824 0x0068282F $SG62191 0x0041E8D0
-// RECOVERY_LITERAL: v1 0x00682830 0x00682839 $SG62192 0x0041E8D0
+// RECOVERY_LITERAL: v1 0x00682824 0x0068282F $SG62214 0x0041E8D0
+// RECOVERY_LITERAL: v1 0x00682830 0x00682839 $SG62215 0x0041E8D0
 void __cdecl load_inverts() {
     if (text_open("BASENAME", "INVERTLIST") == 0) {
         text_get();
@@ -1061,12 +1075,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
     // Cases in the image's block order (jump table 0x40BFE4).
     switch (action) {
     case 1:
-        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG62736 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG62759 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 0; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 2:
-        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG62740 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG62763 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].order = 0;
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
@@ -1094,12 +1108,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         zoom(Vehs[vehicle_id].home_base_id, 0);
         return;
     case 10:
-        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG62751 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG62774 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { sleep(vehicle_id); synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 11:
-        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG62755 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG62778 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 2; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
@@ -1110,7 +1124,7 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         else if (ReportWinGlobal.is_visible()) ReportWinGlobal.redraw();
         return;
     case 30:
-        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG62763 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG62786 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
         Vehs[vehicle_id].order = 24;
@@ -2815,34 +2829,6 @@ void BaseWin::draw_nutrients(int update_mode) {
     else GraphicWin::soft_update(&nutrient_outer_rect_);
     Buffer::set_clip(&saved_clip);
 }
-
-// ===== MANAGED GLOBALS - real objects, homed to their domain =====
-// In the shipped image these live at fixed data addresses and are
-// constructed before WinMain by the CRT's dynamic-initializer walk
-// (winedbg-confirmed: walker return 0x00644EEB, table at 0x682568..).
-// Here the same recovered constructors run through this build's own
-// startup, and the matching destructors close them at exit. Addresses of
-// the ones documented individually live beside their definitions.
-// The process-wide base window, 0x006A7628 in the image - REAL STORAGE, not
-// the `Win *const TutWinBaseWindow` binding that named terranx.exe data
-// (see tutwin.h). The image's dynamic initializer at 0x004083B0 runs the
-// real BaseWin constructor against it and registers the destructor
-// with atexit; here the same recovered constructor runs through this
-// build's own startup and the destructor closes it at exit.
-// Bound: the next mapped object, InvertEntryCount, starts exactly sizeof(BaseWin) later.
-// RECOVERY_OBJECT: v2 0x006A7628 0x006EEE60 ?TutWinBaseWindow@@3VBaseWin@@A 0x004083B0
-BaseWin TutWinBaseWindow;  // 0x006A7628
-// Original CRT slots 0x00682060/0x00682064 construct BaseWin before Wave;
-// their registered destructors run in reverse order. Keep the real definitions
-// together in that order rather than spelling compiler-owned callbacks.
-// RECOVERY_OBJECT: v1 0x006EEE68 ?g_BASEWIN_WAVE@@3VWave@@A
-Wave g_BASEWIN_WAVE;  // 0x006EEE68
-// ===== MANAGED GLOBALS - real objects, homed to their domain =====
-// In the shipped image these live at fixed data addresses and are
-// constructed before WinMain by the CRT's dynamic-initializer walk
-// (winedbg-confirmed: walker return 0x00644EEB, table at 0x682568..).
-// Here the same recovered constructors run through this build's own
-// startup, and the matching destructors close them at exit.
 
 // Fixed-slot bindings carried from 00411980.cpp
 

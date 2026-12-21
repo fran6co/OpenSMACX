@@ -27,19 +27,6 @@
 // RECOVERY_OBJECT: v1 0x00696E68 ?TextFileExtension@@3PADA
 char TextFileExtension[] = ".txt";
 
-
-Text::Text(int size) {
-    file_name_[0] = 0;
-    current_pos_ = 0;
-    text_file_ = 0;
-    buffer_get_ = 0;
-    buffer_item_ = 0;
-    buffer_get_ = (LPSTR)mem_get(size);
-    if (buffer_get_) {
-      buffer_item_ = (LPSTR)mem_get(size);
-    }
-}
-
 // global
 /*
 Purpose: The reader every `.txt` the game parses goes through, and the two
@@ -303,7 +290,7 @@ Status: Complete
 Text::Text() {
     // NOT AN INITIALISER LIST: one runs in DECLARATION order, which puts the
     // four pointers before `file_name_[0]`, and the image writes the byte at
-    // offset 0 FIRST. Same shape as `Text(int)` above, for the same
+    // offset 0 FIRST. Same shape as `Text(int)` below, for the same
     // reason.
     file_name_[0] = 0;
     current_pos_ = nullptr;
@@ -323,22 +310,23 @@ Purpose: Construct a Text with `size` bytes of parse buffer.
 // flags     sp_ready;purged_ok
 // calls     0x005D4510
 
-Historical placement note: this body previously lived in text.h, in-class.
-`??__ETxt` at 0x005FD400 inlines the constructor's stores and allocations
-rather than calling it, so the definition had to be visible where the object
-was constructed. The marker was kept here because the native measurement
-compiles a `*.cpp` translation unit; VC6 also emits `??0Text@@QAE@H@Z` into
-this unit's object as its own COMDAT. The current candidate places the
-identical definition earlier in this translation unit, before `Txt`, so it
-remains visible to that initializer. Its body-location fact is
-coordinator-maintained.
-
 It also used to run its stores in the wrong order: an initialiser list runs
 in DECLARATION order - current_pos_, text_file_, buffer_get_, buffer_item_ -
 and then the body set file_name_[0], where the image writes the byte FIRST.
 Return Value: n/a
 Status: Complete
 */
+Text::Text(int size) {
+    file_name_[0] = 0;
+    current_pos_ = 0;
+    text_file_ = 0;
+    buffer_get_ = 0;
+    buffer_item_ = 0;
+    buffer_get_ = (LPSTR)mem_get(size);
+    if (buffer_get_) {
+      buffer_item_ = (LPSTR)mem_get(size);
+    }
+}
 
 /*
 Purpose: Initialize the class instance.

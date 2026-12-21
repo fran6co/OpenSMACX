@@ -103,78 +103,13 @@ void DesignWinTopPad58();
 #include "stdafx.h"
 // WORKAROUND(decl): DesignWin::draw_armor 0x00435400 ties on how many declarations precede
 // map.h's (pads here or before stdafx.h move it; pads after the last
-// include never do). fe sweep 2026-11-19, 0-63 pads: exact at 14-25 and 30-53, no
-// other function of the unit changes; after the dead-declaration batch exact
-// at 0-9, 13-31 and 55-63, so no pads. The original header declaration
-// set is unknown; re-tune after header batches.
-// After the dead-helper batch (d64959c815), whole-unit fe sweep: exact at 0, 5-28 and 58-63, so 16.
-// Re-tuned 2026-11-19 against the sprite.h/popup.h headers (declpad padfree): draw_armor exact at 20-35 and 40-63, so 51.
-// After par-1's header batch (3974fcd826), whole-unit fe sweep: every fe-exact function of the unit exact at 2-20 and 24-42, so 33.
-// After the ListBox one-value setters (listbox.h set_list_field_8/2C, h1-w2), partial sweep: every fe-exact function of the unit stays exact at 36, so 36.
-// After header batches H1-H4 (e3964f871c), whole-unit fe sweep of this block: every fe-exact marker exact at 4, 27,
-// 32-34, 37, 39, 51-53 and 57-59 (draw_vehicle 0x00436090 2-5 rows elsewhere, draw_armor 0x00435400 2 rows
-// at 9-24), so 33.
-// After header batches H5-H6 (8105bd4f63), whole-unit fe sweep of this block: every fe-exact marker exact at 0-3,
-// 34, 37-38, 43, 46-48, 52-54 and 63 (draw_vehicle 0x00436090 2-5 rows elsewhere), so 53.
-// After header H8 (24288565af), whole-unit fe sweep of this block: every fe-exact marker and draw_vehicle
-// 0x00436090 exact at 10-11, 23-24, 33-34, 36-37, 40-46, 54-55 and 57 (draw_armor 0x00435400 2 rows at 5-9, 38-39), so 43.
-// After header H9 (184da4804b), whole-unit fe sweep of this block: every fe-exact marker and draw_vehicle
-// 0x00436090 exact at 6-7, 19-20, 29-30, 32-33, 36-42, 50-51 and 53 (draw_armor 0x00435400 2 rows at 0-5, 34-35, 58-63), so 39.
-// After header H10 (e154b5a33c), whole-unit fe sweep of this block: every fe-exact marker and draw_vehicle
-// 0x00436090 exact at 0, 12-13, 25-26, 32-38, 43-44, 46-47 and 63 (draw_armor 0x00435400 2 rows at 27-31, 54-62), so 35.
-// After header H12 (74c245c22c), whole-unit fe sweep of this block: every fe-exact marker and draw_vehicle
-// 0x00436090 exact at 0-1, 17-18, 30-31, 43-44, 50-56 and 61-62 (draw_armor 0x00435400 2 rows at 8-16, 45-49), so 53.
-// After 1c8dc191ac (map.h), whole-unit fe sweep of this block: every fe-exact marker and draw_vehicle 0x00436090
-// exact at 1-2, 7, 10-13, 27, 47-50, 52, 57 and 59; so 52.
-// After 316f67f4ce (map.h/dialog.h batch), whole-unit fe sweep of this block: every fe-exact marker and
-// draw_vehicle 0x00436090 exact at 2-3, 8, 11, 15, 28, 48-51, 53, 58 and 60; so 51.
-// After batch 161 (GraphicWin::client_to_screen_fwd), whole-unit fe sweep of this block: every fe-exact marker and
-// draw_vehicle 0x00436090 exact at 2, 5-8, 22, 42-45, 47, 52, 54 and 60-61; so 52.
-// After batch 177 (get_specialist writes its parameter, base.h), whole-unit fe sweep of this block: every
-// fe-exact marker and draw_vehicle 0x00436090 exact at 1, 4-7, 21, 41-44, 46, 51, 53 and 59-60; so 42.
+// include never do). The original header declaration set is unknown.
 // HEADER-PADS: function DesignWinHeaderPad
 void DesignWinHeaderPad0();
 void DesignWinHeaderPad1();
 void DesignWinHeaderPad2();
 void DesignWinHeaderPad3();
 void DesignWinHeaderPad4();
-void DesignWinHeaderPad5();
-void DesignWinHeaderPad6();
-void DesignWinHeaderPad7();
-void DesignWinHeaderPad8();
-void DesignWinHeaderPad9();
-void DesignWinHeaderPad10();
-void DesignWinHeaderPad11();
-void DesignWinHeaderPad12();
-void DesignWinHeaderPad13();
-void DesignWinHeaderPad14();
-void DesignWinHeaderPad15();
-void DesignWinHeaderPad16();
-void DesignWinHeaderPad17();
-void DesignWinHeaderPad18();
-void DesignWinHeaderPad19();
-void DesignWinHeaderPad20();
-void DesignWinHeaderPad21();
-void DesignWinHeaderPad22();
-void DesignWinHeaderPad23();
-void DesignWinHeaderPad24();
-void DesignWinHeaderPad25();
-void DesignWinHeaderPad26();
-void DesignWinHeaderPad27();
-void DesignWinHeaderPad28();
-void DesignWinHeaderPad29();
-void DesignWinHeaderPad30();
-void DesignWinHeaderPad31();
-void DesignWinHeaderPad32();
-void DesignWinHeaderPad33();
-void DesignWinHeaderPad34();
-void DesignWinHeaderPad35();
-void DesignWinHeaderPad36();
-void DesignWinHeaderPad37();
-void DesignWinHeaderPad38();
-void DesignWinHeaderPad39();
-void DesignWinHeaderPad40();
-void DesignWinHeaderPad41();
 #include "font_metrics.h"
 #include "interface_fonts.h"
 #include "map.h"
@@ -216,6 +151,18 @@ void DesignWinHeaderPad41();
 // This placement does not establish the original source-file boundary.
 
 // Renderer origin is the existing veh.cpp object VehLightDirMap.
+
+// The vehicle chassis animation queries this same window's Win base at
+// 0x004C2BE9; the original receiver is the complete object at 0x0071F2B0.
+// Extent: compiled sizeof 0x145b8; next mapped object 0x0073396C, gap unreferenced.
+// RECOVERY_OBJECT: v2 0x0071F2B0 0x00733868 ?TutWinDesWindow@@3VDesignWin@@A 0x00417DFC
+DesignWin TutWinDesWindow;  // 0x0071F2B0
+// Original CRT slots 0x00682078/0x0068207C construct DesignWin before Wave;
+// their registered destructors run in reverse order.
+// Pinned init 0x00432880 and registered fini 0x004328A0 load this same
+// Wave receiver; start identity only, not complete allocation bounds.
+// RECOVERY_OBJECT: v1 0x0071F240 ?g_DESIGNWIN_WAVE@@3VWave@@A
+Wave g_DESIGNWIN_WAVE;  // 0x0071F240
 
 void __cdecl scroll_show(GraphicWin *window, Scroll *scroll);
 void __cdecl scroll_hide(GraphicWin *window, Scroll *scroll);
@@ -1865,7 +1812,7 @@ void DesignWin::draw_special_1(int redraw) {
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0x228 / 4));
     space();
-// RECOVERY_LITERAL: v1 0x00683554 0x00683556 $SG61491 0x00435B30
+// RECOVERY_LITERAL: v1 0x00683554 0x00683556 $SG61478 0x00435B30
     strcat(StringTemp, "1"); // Original first special-ability title numeral.
     CharUpperA(StringTemp);
     Buffer::set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
@@ -1911,7 +1858,7 @@ void DesignWin::draw_special_2(int redraw) {
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0x228 / 4));
     space();
-// RECOVERY_LITERAL: v1 0x00683560 0x00683562 $SG61504 0x00435DE0
+// RECOVERY_LITERAL: v1 0x00683560 0x00683562 $SG61491 0x00435DE0
     strcat(StringTemp, "2"); // Original second special-ability title numeral.
     CharUpperA(StringTemp);
     Buffer::set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
@@ -3378,36 +3325,6 @@ void DesignWin::suggest_abil(int ability) {
     }
 }
 
-// ===== MANAGED GLOBALS - real objects, homed to their domain =====
-// In the shipped image these live at fixed data addresses and are
-// constructed before WinMain by the CRT's dynamic-initializer walk
-// (winedbg-confirmed: walker return 0x00644EEB, table at 0x682568..).
-// Here the same recovered constructors run through this build's own
-// startup, and the matching destructors close them at exit. Addresses of
-// the ones documented individually live beside their definitions.
-// The process-wide design window, 0x0071F2B0 in the image - REAL STORAGE,
-// not the `Win *const TutWinDesWindow` binding that named terranx.exe data
-// (see tutwin.h). The image's dynamic initializer at 0x00432850 constructs
-// it at its fixed address before WinMain; DesignWin's constructor here is
-// the empty inline the tree models, so this object is zero storage the
-// game's own init populates, exactly as the image leaves it.
-// The vehicle chassis animation queries this same window's Win base at
-// 0x004C2BE9; the original receiver is the complete object at 0x0071F2B0.
-// Extent: compiled sizeof 0x145b8; next mapped object 0x0073396C, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x0071F2B0 0x00733868 ?TutWinDesWindow@@3VDesignWin@@A 0x00417DFC
-DesignWin TutWinDesWindow;  // 0x0071F2B0
-// Original CRT slots 0x00682078/0x0068207C construct DesignWin before Wave;
-// their registered destructors run in reverse order.
-// Pinned init 0x00432880 and registered fini 0x004328A0 load this same
-// Wave receiver; start identity only, not complete allocation bounds.
-// RECOVERY_OBJECT: v1 0x0071F240 ?g_DESIGNWIN_WAVE@@3VWave@@A
-Wave g_DESIGNWIN_WAVE;  // 0x0071F240
-// ===== MANAGED GLOBALS - real objects, homed to their domain =====
-// In the shipped image these live at fixed data addresses and are
-// constructed before WinMain by the CRT's dynamic-initializer walk
-// (winedbg-confirmed: walker return 0x00644EEB, table at 0x682568..).
-// Here the same recovered constructors run through this build's own
-// startup, and the matching destructors close them at exit.
 
 // ORIGINAL: 0x00439EB0 ?delete_abil@DesignWin@@QAEXH@Z 0x00439EB0-0x00439F18 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/designwin.h:protoAbilityFlags_ at 0x14208", "src/designwin.h:protoAbilityID1_ and protoAbilityID2_ at 0x14218/0x1421C"], "reason": "Remove one selected ability flag and rebuild the two displayed ability identifiers from the remaining flags."}
@@ -3996,7 +3913,7 @@ void DesignWin::select_name() {
     // The original prompt token at 0x006838F4 is DESIGNNAME.
 // The retained prototype-name prompt identifies DESIGNNAME independently of measurement.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x006838F4 0x006838FF $SG62338 0x0043BE30
+// RECOVERY_LITERAL: v1 0x006838F4 0x006838FF $SG62301 0x0043BE30
     if (X_pop_ask("DESIGNNAME", 31, name, 0, 0) == 0) {
         if (strlen(ParseStrBuffer[0].str) == 0) {
             prototype_name_[0] = 0;

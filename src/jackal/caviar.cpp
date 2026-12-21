@@ -161,6 +161,22 @@ const CaviarProjectionAngleRowCandidate *CaviarProjectionAngleRows[24] = {
 // RECOVERY_OBJECT: v1 0x009BE6A0 ?vox_projection_selected_angle_@@3PBEB
 const uint8_t *vox_projection_selected_angle_ = 0;
 
+struct CaviarSceneBuffers {
+  static Buffer colour_;
+  static Buffer shadow_;
+
+  static Buffer &colour() { return colour_; }
+  static Buffer &shadow() { return shadow_; }
+};
+
+// The two exit handlers at 0x616AC0 and 0x616B00 share a guard byte.
+// VC6 emits masks 1 and 2 for the two static members in definition order.
+// RECOVERY_OBJECT: v6 0x009B9104 ?CaviarSceneBuffersCleanupGuard@?%src/caviar.cpp@@3EA target local _$S17
+// RECOVERY_OBJECT: v4 0x009B9108 ?CaviarSceneBufferA@?%src/caviar.cpp@@3VBuffer@@A target ?colour_@CaviarSceneBuffers@@2VBuffer@@A
+Buffer CaviarSceneBuffers::colour_;
+// RECOVERY_OBJECT: v4 0x009B96B0 ?CaviarSceneBufferB@?%src/caviar.cpp@@3VBuffer@@A target ?shadow_@CaviarSceneBuffers@@2VBuffer@@A
+Buffer CaviarSceneBuffers::shadow_;
+
 // Engine lifetime API; the definition is owned by caviar_loader.cpp.
 void vox_engine_close();
 
@@ -613,22 +629,6 @@ namespace {
 uint16_t *CaviarSceneMemory;
 
 } // namespace
-
-struct CaviarSceneBuffers {
-  static Buffer colour_;
-  static Buffer shadow_;
-
-  static Buffer &colour() { return colour_; }
-  static Buffer &shadow() { return shadow_; }
-};
-
-// The two exit handlers at 0x616AC0 and 0x616B00 share a guard byte.
-// VC6 emits masks 1 and 2 for the two static members in definition order.
-// RECOVERY_OBJECT: v6 0x009B9104 ?CaviarSceneBuffersCleanupGuard@?%src/caviar.cpp@@3EA target local _$S17
-// RECOVERY_OBJECT: v4 0x009B9108 ?CaviarSceneBufferA@?%src/caviar.cpp@@3VBuffer@@A target ?colour_@CaviarSceneBuffers@@2VBuffer@@A
-Buffer CaviarSceneBuffers::colour_;
-// RECOVERY_OBJECT: v4 0x009B96B0 ?CaviarSceneBufferB@?%src/caviar.cpp@@3VBuffer@@A target ?shadow_@CaviarSceneBuffers@@2VBuffer@@A
-Buffer CaviarSceneBuffers::shadow_;
 
 namespace {
 

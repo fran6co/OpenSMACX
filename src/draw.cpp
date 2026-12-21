@@ -55,6 +55,11 @@ int VehDrawPositionY = -1;
 // RECOVERY_OBJECT: v2 0x0068E56C 0x0068E570 ?VehDrawPositionVehicle@@3HA 0x004C12A0
 int VehDrawPositionVehicle = -1;
 
+// RECOVERY_OBJECT: v1 0x0093FB88 ?g_FONTQUEUE_VAL2@@3VFontQueue@@A
+FontQueue g_FONTQUEUE_VAL2;
+// RECOVERY_OBJECT: v1 0x0093FAE8 ?g_FONTQUEUE_VAL1@@3VFontQueue@@A
+FontQueue g_FONTQUEUE_VAL1;
+
 // The per-element teardown the queue passes: the Font destructor, bound here
 // under its own name so this file needs nothing from the retired thunk
 // family; the old atexit_thunks.cpp binding covered the same address.
@@ -876,15 +881,3 @@ FontQueue::~FontQueue() {
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original 0x0055B750 tail-jumps to Vector::close at 0x006343D0; span agrees with git:2d73ab9a:src/unrecovered/0055b750.cpp historical seed.", "veh_scoot constructs two eight-element arrays of stride 12 using constructor 0x006343C0 and destructor 0x0055B750 at 0x0055A197-0x0055A1D9; normal and exceptional array cleanup reuse that destructor."], "reason": "Real Vector destructor calling close, replacing the seed-only synthetic receiver shim without removing its historical obligation."}
 // LEVER: thiscall shim - a synthetic class exposes close() as a member so "call close(); ret" folds into the original's bare 5-byte jmp
 // body      src/vector.h
-
-
-// ===== MANAGED GLOBALS - real objects, homed to their domain =====
-// In the shipped image these live at fixed data addresses and are
-// constructed before WinMain by the CRT's dynamic-initializer walk
-// (winedbg-confirmed: walker return 0x00644EEB, table at 0x682568..).
-// Here the same recovered constructors run through this build's own
-// startup, and the matching destructors close them at exit.
-// RECOVERY_OBJECT: v1 0x0093FB88 ?g_FONTQUEUE_VAL2@@3VFontQueue@@A
-FontQueue g_FONTQUEUE_VAL2;
-// RECOVERY_OBJECT: v1 0x0093FAE8 ?g_FONTQUEUE_VAL1@@3VFontQueue@@A
-FontQueue g_FONTQUEUE_VAL1;
