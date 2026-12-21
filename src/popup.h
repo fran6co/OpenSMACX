@@ -278,7 +278,7 @@ int __cdecl POP2(const char *caption, const char *image, int base_id);
 // teardowns of its callers: with one mask local or none, editor_scen_victory
 // and editor_edit_veh make 30 and 120 named calls (image 28 and 118); with
 // const/static_cast masks, editor_scen_victory makes 18.
-MEASURED inline void __cdecl popup_set_write_check_bit(int bit_index, int enabled) {   // 0051DCC0
+inline void __cdecl popup_set_write_check_bit(int bit_index, int enabled) {   // 0051DCC0
     #if !defined(_MSC_VER) || _MSC_VER != 1200 // VC6 emits the native count-masked SHL; other compilers need explicit wrapping.
     bit_index = static_cast<int>(static_cast<unsigned int>(bit_index) & 31U);
     #endif

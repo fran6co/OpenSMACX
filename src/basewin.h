@@ -28,13 +28,6 @@
 #include "scroll.h"
 
 #include "graphicwin.h"
-// basewin.cpp emits the measured out-of-line copies of the three bodies at
-// the end of this header; other includers see plain declarations.
-#ifdef BASEWIN_INLINE_BODIES
-#define BASEWIN_INLINE_BODY MEASURED
-#else
-#define BASEWIN_INLINE_BODY
-#endif
 #include "maininterface.h"  // MainInterfaceGlobal and shared interface storage
 #include "subinterface.h"
 
@@ -183,16 +176,16 @@ class BaseWin : public GraphicWin, public SubInterface {
   void draw_info(int a1);                               // 0x00415B20
   void gov_on(int a1);                                  // 0x00415F70
   void gov_activate();                                  // 0x00415F00
-  BASEWIN_INLINE_BODY void recompute(int a1);                               // 0x00416D90
+  void recompute(int a1);                               // 0x00416D90
   void add_queue(int a1, int a2);                       // 0x00416DE0
-  BASEWIN_INLINE_BODY void delete_queue(int a1);                            // 0x00416FB0
+  void delete_queue(int a1);                            // 0x00416FB0
   void production(int a1, int a2);                      // 0x00417040
   void hurry();                                         // 0x00418DF0
   int governor(int a1);                                 // 0x00419A90
   void prev();                                          // 0x0041A010
   void next();                                          // 0x0041A160
   void rename();                                        // 0x0041A2B0
-  BASEWIN_INLINE_BODY void exit();                                          // 0x0041A4C0
+  void exit();                                          // 0x0041A4C0
   void base_killed(int baseID);                         // 0x0041A620
   void check_base(int base_id);                         // 0x0041A7A0
   void check_loc(int x, int y, int radius);              // 0x0041A7E0
@@ -751,69 +744,3 @@ inline int MapWin::get_relative_alt_raw(int x, int y, int corner) {
     }
     return (owned_[(x >> 1) + y * (MapLongitudeBounds >> 1)].altitude_detail >> (corner - 1) * 4) & 0xF;
 }
-
-// BaseWin::recompute (0x00416D90), delete_queue (0x00416FB0) and exit
-// (0x0041A4C0) are expanded by basewin.cpp callers that precede their
-// out-of-line copies (farm_click, pop_click, queue_click, garrison_click,
-// base_killed, production, base_editor), so the original bodies were visible
-// as inlines; MEASURED keeps the copies that console.cpp and control.cpp call
-// out of line (load_proc, on_key_click, center, control_turn,
-// net_end_of_turn). The ORIGINAL markers stay in basewin.cpp.
-// WORKAROUND(decl): only TUs defining BASEWIN_INLINE_BODIES see the bodies,
-// so the other includers keep their out-of-line calls and codegen.
-#ifdef BASEWIN_INLINE_BODIES
-#include "base.h"
-#include "console.h"
-#include "map.h"
-#include "veh.h"
-#include "win.h"
-extern BaseWin TutWinBaseWindow;
-
-MEASURED inline void BaseWin::recompute(int) {
-    if (Win::is_visible()) {
-        set_base(static_cast<int>(focusedBaseID_));
-        base_compute(1);
-        redraw();
-        MainInterfaceGlobal.GraphicWin::redraw();
-    }
-}
-
-MEASURED inline void BaseWin::delete_queue(int index) {
-    if (index > static_cast<int>(BaseCurrent->queue_size)) {
-        int selected = --selected_queue_slot_;
-        if (selected <= 1) {
-            selected = 1;
-        }
-        selected_queue_slot_ = selected;
-        return;
-    }
-    if (index < 9) {
-        for (int slot = index; slot < 9; ++slot) {
-            BaseCurrent->queue_production_id[slot] =
-                BaseCurrent->queue_production_id[slot + 1];
-        }
-    }
-    --BaseCurrent->queue_size;
-    const int count = static_cast<int>(BaseCurrent->queue_size);
-    if (selected_queue_slot_ > count) {
-        int selected = count;
-        if (selected <= 1) {
-            selected = 1;
-        }
-        selected_queue_slot_ = selected;
-    }
-    draw_queue(1);
-}
-
-MEASURED inline void BaseWin::exit() {
-    const int visible = TutWinBaseWindow.is_visible();
-    zoom_wait_pending_ = 0;
-    time_.stop();
-    if (TutWinBaseWindow.is_visible()) TutWinBaseWindow.release_iface_mode();
-    do_all_draws();
-    if (!visible || !ConsoleGlobal.cursor_active_ || ConsoleGlobal.selected_vehicle_ < 0) return;
-    if (!ConsoleGlobal.tile_in_view(Vehs[ConsoleGlobal.selected_vehicle_].x,
-                                    Vehs[ConsoleGlobal.selected_vehicle_].y, 2))
-        ConsoleGlobal.center();
-}
-#endif  // BASEWIN_INLINE_BODIES
