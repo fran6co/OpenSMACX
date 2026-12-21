@@ -226,6 +226,12 @@ set(OPENSMACX_SOURCES
     src/faction_treaty.cpp
     src/enemy.cpp
     src/goals.cpp
+    # Provisional boundaries within the vehicle contribution. The formatter
+    # family owns its literal run, and the prototype history shares an 8-byte record.
+    src/file_header.cpp
+    src/vehicle_ratings.cpp
+    src/vehicle_stats.cpp
+    src/prototype_history.cpp
     src/veh.cpp
     src/init.cpp
     src/language.cpp
@@ -381,6 +387,10 @@ set_source_files_properties(
     src/danger.cpp
     src/faction_treaty.cpp
     src/aggression.cpp
+    src/file_header.cpp
+    src/vehicle_ratings.cpp
+    src/vehicle_stats.cpp
+    src/prototype_history.cpp
     src/veh.cpp
     src/goals.cpp
     src/orders.cpp
@@ -509,6 +519,10 @@ set_property(SOURCE
     src/aggression.cpp
     src/score.cpp
     src/tutor.cpp
+    src/file_header.cpp
+    src/vehicle_ratings.cpp
+    src/vehicle_stats.cpp
+    src/prototype_history.cpp
     src/veh.cpp
     src/goals.cpp
     src/orders.cpp
