@@ -452,25 +452,12 @@ void __cdecl input_callback() {
 }
 
 
-// WORKAROUND(inline): /Ob2 budget stand-ins for load_music. The image
-// calls ??0FactionAmbience (0x004471F0) out of line at the first two
-// ambience sites (0x0044587D, 0x004458D3) and expands it at the other six;
-// with plain strcat/stricmp spellings every site expands it. Spending the
-// budget through these two helpers (fx_is at the last test only) reproduces
-// exactly that split. The original's spelling of the spend is unknown.
-static inline bool fx_is(const char *name, const char *key) {
-    return stricmp(name, key) == 0;
-}
-static inline void fx_set_name(int k) {
-    strcat(StringTemp, FxAmbienceSetFiles[k]);
-}
-
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004457E0 ?load_music@@YAXH@Z 0x004457E0-0x00445BA4;0x00654CF0-0x00654D52 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:291c01ea:src/recovered/units/004457e0.cpp", "src/ambience.h", "src/midi.h", "src/fx.h"], "reason": "Original constructor staging, actual event tables and compiler-call contracts identify the genuine audio owner operation; compatible historical seed spans and claims remain available for restoration, not an acceptance verdict."}
 void __cdecl load_music(int faction_id) {
-    StringTemp[0] = 0;
-    strcat(StringTemp, "fx\\");
+    clear();
+    says("fx\\");
     if (FactionMusic) {
         delete FactionMusic;
         FactionMusic = nullptr;
@@ -478,28 +465,28 @@ void __cdecl load_music(int faction_id) {
     const char *const name = Players[faction_id].search_key;
     FactionAmbience *music;
     if (stricmp(name, "gaians") == 0) {
-        fx_set_name(1);
+        says(FxAmbienceSetFiles[1]);
         music = new GAmbience;
     } else if (stricmp(name, "hive") == 0) {
-        fx_set_name(2);
+        says(FxAmbienceSetFiles[2]);
         music = new MAmbience;
     } else if (stricmp(name, "univ") == 0) {
-        fx_set_name(3);
+        says(FxAmbienceSetFiles[3]);
         music = new UAmbience;
     } else if (stricmp(name, "morgan") == 0) {
-        fx_set_name(4);
+        says(FxAmbienceSetFiles[4]);
         music = new MAmbience;
     } else if (stricmp(name, "spartans") == 0) {
-        fx_set_name(5);
+        says(FxAmbienceSetFiles[5]);
         music = new SAmbience;
     } else if (stricmp(name, "believers") == 0) {
-        fx_set_name(6);
+        says(FxAmbienceSetFiles[6]);
         music = new BAmbience;
-    } else if (fx_is(name, "peace")) {
-        fx_set_name(7);
+    } else if (stricmp(name, "peace") == 0) {
+        says(FxAmbienceSetFiles[7]);
         music = new GAmbience;
     } else {
-        strcat(StringTemp, "aset1.amb");
+        says("aset1.amb");
         music = new AAmbience;
     }
     const uint32_t preferences = GameDataStateStorage.fields_.game_preferences_;
@@ -558,14 +545,14 @@ void Effect::init(char *fname, long flags) {
     path[0] = '\0';
     // Original path arguments use four distinct writable objects.
     // Equal .wav contents do not identify one shared original object.
-    // RECOVERY_LITERAL: v1 0x00683CA4 0x00683CA8 $SG53680 0x00445BB0
+    // RECOVERY_LITERAL: v1 0x00683CA4 0x00683CA8 $SG53673 0x00445BB0
     strcat(path, "fx\\");
     strcat(path, fname);
     if (!strchr(path, '.')) {
-        // RECOVERY_LITERAL: v1 0x00683CA8 0x00683CAD $SG53682 0x00445BB0
+        // RECOVERY_LITERAL: v1 0x00683CA8 0x00683CAD $SG53675 0x00445BB0
         strcat(path, ".wav");
     }
-    // RECOVERY_LITERAL: v1 0x00683CB0 0x00683CB3 $SG53684 0x00445BB0
+    // RECOVERY_LITERAL: v1 0x00683CB0 0x00683CB3 $SG53677 0x00445BB0
     FILE *const file = fopen(path, "rb");
     if (!file) {
         // No such file under fx\\: rebuild the path from the raw argument,
@@ -573,7 +560,7 @@ void Effect::init(char *fname, long flags) {
         path[0] = '\0';
         strcat(path, fname);
         if (!strchr(path, '.')) {
-            // RECOVERY_LITERAL: v1 0x00683CB4 0x00683CB9 $SG53687 0x00445BB0
+            // RECOVERY_LITERAL: v1 0x00683CB4 0x00683CB9 $SG53680 0x00445BB0
             strcat(path, ".wav");
         }
     } else {

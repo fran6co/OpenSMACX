@@ -21,9 +21,6 @@
 #include "alpha.h"  // prefs_get
 #include "general.h"  // filefind_get
 #include "graphicwin.h"
-#include "filewin.h"
-#include "spritebox.h"
-#include "net_class.h"
 
 // VC6 emits the inline movie destructor after the MCI member and before
 // the UV2 player destructor introduced by the next header.
@@ -53,8 +50,8 @@ inline AlphaMovie::~AlphaMovie() {
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x00403BA0 ?amovie_project@@YAXH@Z 0x00403BA0-0x00403BDF BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Native403BA3..3BD4 opens MOVLIST/PROJECTS, consumes one row plus positive project_id rows, then dispatches text_item to the real char* movie overload403BE0; initial literals682754/682748 verified in pinned image.", "src/recovered/units/00403ba0.cpp", "Root-only console-movie-wrapper-20261001 central dependency closure; immutable task baseline preserved."], "reason": "Recover complete source-owned movie selection and project-index wrapper with proper Popup lifetime, typed facilities, actual text parsing and existing movie playback. Retain exact seed identities and all original spans; no match or acceptance claim is granted by this binding."}
-// RECOVERY_LITERAL: v1 0x00682748 0x00682751 $SG56895 0x00403BA0
-// RECOVERY_LITERAL: v1 0x00682754 0x0068275C $SG56896 0x00403BA0
+// RECOVERY_LITERAL: v1 0x00682748 0x00682751 $SG52006 0x00403BA0
+// RECOVERY_LITERAL: v1 0x00682754 0x0068275C $SG52007 0x00403BA0
 void __cdecl amovie_project(int project_id) {
     if (text_open("MOVLIST", "PROJECTS") != 0) return;
     text_get();
@@ -65,15 +62,15 @@ void __cdecl amovie_project(int project_id) {
     amovie_project(text_item());
 }
 
-static inline int amovie_spend(int k);
+struct MoviePath {
+    char path[MAX_PATH];
+    void clear() { path[0] = 0; }
+    void append(const char *part) { strcat(path, part); }
+};
 
 /*
-Purpose: Play the opening movie. Builds the player and a stack window dressed
-         as an AlphaMovie, then hunts for the movie as a .wve under movies\,
-         a .wve under the game directory, a .avi under movies\, and a .avi
-         under the game directory - the last two only when the Firaxis
-         preference is set - playing the first file found and tearing the
-         objects down on every path out.
+Purpose: Try each movie format locally, then under the game directory
+         if the Firaxis preference is enabled. WVE takes priority over AVI.
 // ORIGINAL: 0x00403BE0 ?amovie_project@@YAXPAD@Z 0x00403BE0-0x0040400D;0x006505E0-0x006506DC FILE BYTE_EXACT
 // size      1321 bytes
 // prototype
@@ -81,96 +78,61 @@ Purpose: Play the opening movie. Builds the player and a stack window dressed
 // kind      game
 // flags     frame;sp_ready;purged_ok
 // calls     0x00404070 0x004042C0 0x004BEA30 0x004BEA50 0x004BF400 0x0059DB40 0x005D4CF0 0x005D4DD0 0x005D4E40 0x005D7410 0x005FE2E0 0x005FFD80 0x005FFDB0 0x006005D0 0x00645470 0x00645550
-// LEVER: the frame is three REAL locals - UV2Player at ebp-0x1f0c,
-//   GraphicWin at ebp-0x10a4, MCIVideo at ebp-0x690 - built by their own
-//   constructors, and the teardown per path is the compiler's: each return
-//   destroys video, win, player in reverse order, which is why the image
-//   repeats the dtor sequences per path instead of tail-merging them. The
-//   tail's `call 0x4bf400` (UV2Player::close) then `call 0x5d7410`
-//   (~Buffer on player.buffer_) is ~UV2Player itself, already BYTE_EXACT at
-//   0x004043D0 - the image inlines it here.
-// STRUCTURE (historical source model before the typed migration): the stack
-// GraphicWin is DRESSED AS AN ALPHAMOVIE. The image
-//   overwrites the window's two vtable pointers (primary 0x00669458, Buffer
-//   subobject at +0x444 with 0x00669450 - AlphaMovie's, NOT GraphicWin's
-//   0x66fc50/0x66fc48) and dispatches AlphaMovie::exec on it; the mciVideo_
-//   slot the exec reaches at +0xa14 coincides exactly with the MCIVideo
-//   local at ebp-0x690. The wve paths tear the MCIVideo down through
-//   ??1MCIVideo (0x004042c0); the avi paths spell the same thing out
-//   (close, close, ~Palette, ~GraphicWin) because VC6 inlined the dtor
-//   there and called it on the wve paths.
-// TRIED: this body - real locals, per-path returns, explicit vtable
-//   reinstall after each play. Measured 8 of 247, compiled 159 instructions
-//   against the image's 247. The image's prologue pushes a REAL SEH
-//   scopetable (0x006506d2, the flags' `frame`; the cold span
-//   0x006505e0-0x006506dc is the handler/funclet region) and keeps an EBP
-//   frame; this body compiles under the best-scoring flag set to an
-//   ESP frame whose EH record pushes a null scopetable, so every
-//   ebp-relative encoding diverges and the unwind funclets are missing
-//   entirely. Reproducing it needs the playback guarded by structured
-//   exception handling, which the spelled body does not have.
+// The WVE exits call the MCI destructor. VC6 expands it on the AVI
+// exits. Both paths destroy the same window and embedded player.
 Return Value: n/a
 Status: Complete
 */
 void __cdecl amovie_project(char *movie) {
     UV2Player player;
     AlphaMovie win;
-    char movie_path[260];
-    char movie_file[260];
+    MoviePath movie_path;
+    MoviePath movie_file;
 
-    // Keep the window and its embedded MCI player in one AlphaMovie object.
-    // The original body dressed a GraphicWin and an adjacent MCIVideo local
-    // with AlphaMovie's vtables; the typed object gives exec a real receiver
-    // and the correct member lifetime.
-
-    movie_path[0] = 0;
-    strcat(movie_path, "movies\\");
-    strcat(movie_path, movie);
-    movie_file[0] = 0;
-    strcat(movie_file, movie_path);
-    strcat(movie_file, ".wve");
-    char *found = filefind_get(movie_file);
+    movie_path.clear();
+    movie_path.append("movies\\");
+    movie_path.append(movie);
+    movie_file.clear();
+    movie_file.append(movie_path.path);
+    movie_file.append(".wve");
+    char *found = filefind_get(movie_file.path);
     if (found != 0) {
         player.exec(found, 0x280, 0x1E0, 0xC);
         return;
     }
-    // WORKAROUND(inline): see amovie_spend.
-    amovie_spend(0); amovie_spend(1); amovie_spend(2); amovie_spend(3);
-    amovie_spend(4); amovie_spend(5); amovie_spend(6); amovie_spend(7);
 
     if (prefs_get("Firaxis", 0, 0) != 0) {
-        movie_file[0] = 0;
-        strcat(movie_file, "k:\\game\\");
-        strcat(movie_file, movie_path);
-        strcat(movie_file, ".wve");
-        found = filefind_get(movie_file);
+        movie_file.clear();
+        movie_file.append("k:\\game\\");
+        movie_file.append(movie_path.path);
+        movie_file.append(".wve");
+        found = filefind_get(movie_file.path);
         if (found != 0) {
             player.exec(found, 0x280, 0x1E0, 0xC);
             return;
         }
     }
 
-    movie_file[0] = 0;
-    strcat(movie_file, movie_path);
-    strcat(movie_file, ".avi");
-    found = filefind_get(movie_file);
+    movie_file.clear();
+    movie_file.append(movie_path.path);
+    movie_file.append(".avi");
+    found = filefind_get(movie_file.path);
     if (found != 0) {
         win.exec(found);
         return;
     }
 
     if (prefs_get("Firaxis", 0, 0) != 0) {
-        movie_file[0] = 0;
-        strcat(movie_file, "k:\\game\\");
-        strcat(movie_file, movie_path);
-        strcat(movie_file, ".avi");
-        found = filefind_get(movie_file);
+        movie_file.clear();
+        movie_file.append("k:\\game\\");
+        movie_file.append(movie_path.path);
+        movie_file.append(".avi");
+        found = filefind_get(movie_file.path);
         if (found != 0) {
             win.exec(found);
             return;
         }
     }
-
 }
 
 
@@ -435,12 +397,3 @@ Purpose: Step the receiver back to the subobject ??_GAlphaMovie@@UAEPAXI@Z
 Return Value: the forwarded call's
 Status: Complete
 */
-
-// WORKAROUND(inline): dead /Ob2 spend after amovie_project's first return
-// site. The image tears the first .wve site down one inline level shallower
-// (out-of-line ??1MCIVideo at 0x004042C0, 22 EH states) than this body
-// otherwise does (inline close/~Palette, 23 states). An object-level sweep
-// matched the image's teardown only with eight or more first-level
-// expansions after that site; nested or branchy spend, or spend at the end,
-// gives other distributions. The original's spending call sites are unknown.
-static inline int amovie_spend(int k) { return k; }
