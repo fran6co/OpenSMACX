@@ -226,6 +226,7 @@ set(OPENSMACX_SOURCES
     src/goals.cpp
     src/veh.cpp
     src/init.cpp
+    src/language.cpp
     src/lock.cpp
     src/lookup.cpp
     src/map_grid.cpp
@@ -467,7 +468,7 @@ set_source_files_properties(
     PROPERTIES COMPILE_OPTIONS "/Oy-")
 # Preserve Alpha's measured frame-based application context.
 # Shared graphics language state and its setter have a separate library owner.
-set_source_files_properties(src/init.cpp src/prefs.cpp PROPERTIES COMPILE_OPTIONS "/Oy-")
+set_source_files_properties(src/init.cpp src/language.cpp src/prefs.cpp PROPERTIES COMPILE_OPTIONS "/Oy-")
 # Preserve the measured frame-based AlphaNet controller context. Its record
 # and lifecycle owner remains on the default application profile.
 set_source_files_properties(src/alphanet.cpp PROPERTIES COMPILE_OPTIONS "/Oy-")
@@ -493,6 +494,7 @@ set_source_files_properties(src/gamma.cpp PROPERTIES COMPILE_OPTIONS "/Oy-")
 # reference checks consume each production object's own types and relocations.
 set_property(SOURCE
     src/init.cpp
+    src/language.cpp
     src/prefs.cpp
     src/base.cpp
     src/base_build.cpp

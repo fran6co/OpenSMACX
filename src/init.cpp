@@ -17,119 +17,12 @@
  */
 #define DIALOGS_DTOR_INLINE  // stand-in: see ~Dialogs in dialogs.h
 #include "stdafx.h"
-// WORKAROUND(decl): custom_planet 0x0058C2A0 (not exact) swings with how many
-// declarations precede game.h's (guide 2.5). After the dead-helper batch
-// (d64959c815) it read 373 rows with no pads; fe sweep 0-63: 11 rows at 1-7,
-// 10, 13-14, 17, 20-39, 43, 46-50, 53, 56-57, 59-62 and 373-412 elsewhere, no
-// other function of the unit changes, so 30. After newgame.cpp joined this
-// unit (2026-11-19) the fe sweep reads 11 rows at 0-4, 11-22, 26-29, 31-38,
-// 41, 44-45, 48, 53-63 and 373-412 elsewhere (404 at 30), so 31. At those
-// counts VC6 itself homes &custom_world[slot] and &planet_rules_[slot]
-// ([ebp-0x1C], [ebp-0x14] in the image) and lets slot die at the switch; named
-// pointer locals for the two addresses read 84 rows at best, so they are not
-// the original spelling. Left: i and the two address homes permuted. The
-// original header declaration set is unknown; re-tune after header batches.
-// After par-1's header batch (3974fcd826): 11 rows at 0-10, 12, 15-16, 21-22, 25, 27, 29-35, 38,
-// 41-44, 47 and 50-63 (373-412 elsewhere), every other function of the unit exact at all counts, so 56.
-// After header batches H1-H4 (e3964f871c), whole-unit fe sweep of this block: every claimed marker exact at all counts;
-// custom_planet 11 rows at 0-32, 34, 37, 42, 47, 50, 52, 55, 58 and 62-63 (373-412 elsewhere, 404 at 56), so 16.
-// After header H8 (24288565af), whole-unit fe sweep of this block: every claimed marker exact at all counts;
-// custom_planet 11 rows at 0-15, 18, 20-28, 31-32, 34-36, 39-51, 54-55 and 58-63 (375-412 elsewhere, 404 at 16), so 8.
-// After header H10 (e154b5a33c), whole-unit fe sweep of this block: every claimed marker exact at all counts;
-// custom_planet 11 rows at 0-7, 9, 11-17, 20, 25, 28-34, 37-38, 41 and 44-63 (373-412 elsewhere), so 54.
-// After the header batch 28fe4fe002 (canary re-tune), whole-unit fe sweep of this block: every fe-exact marker,
-// custom_planet 0x0058C2A0 included, exact at 1-11, 14, 16-17, 20-34, 38-40, 43-52, 55-56 and 58-60; so 52.
-// After the set_specialist/say_num header batch (w4 r78), whole-unit fe sweep of this block: custom_planet
-// 0x0058C2A0 and every fe-exact marker exact at most counts (not 0-1, 15-16, 18-19, 34-39, 45-48, 51-52,
-// 55-56, 58), so 53.
-// HEADER-PADS: function NewGameHeaderPad
-void NewGameHeaderPad0();
-void NewGameHeaderPad1();
-void NewGameHeaderPad2();
-void NewGameHeaderPad3();
-void NewGameHeaderPad4();
-void NewGameHeaderPad5();
-void NewGameHeaderPad6();
-void NewGameHeaderPad7();
-void NewGameHeaderPad8();
-void NewGameHeaderPad9();
-void NewGameHeaderPad10();
-void NewGameHeaderPad11();
-void NewGameHeaderPad12();
-void NewGameHeaderPad13();
-void NewGameHeaderPad14();
-void NewGameHeaderPad15();
-void NewGameHeaderPad16();
-void NewGameHeaderPad17();
-void NewGameHeaderPad18();
-void NewGameHeaderPad19();
-void NewGameHeaderPad20();
-void NewGameHeaderPad21();
-void NewGameHeaderPad22();
-void NewGameHeaderPad23();
-void NewGameHeaderPad24();
-void NewGameHeaderPad25();
-void NewGameHeaderPad26();
-void NewGameHeaderPad27();
-void NewGameHeaderPad28();
-void NewGameHeaderPad29();
-void NewGameHeaderPad30();
-void NewGameHeaderPad31();
-void NewGameHeaderPad32();
-void NewGameHeaderPad33();
-void NewGameHeaderPad34();
-void NewGameHeaderPad35();
-void NewGameHeaderPad36();
-void NewGameHeaderPad37();
-void NewGameHeaderPad38();
-void NewGameHeaderPad39();
-void NewGameHeaderPad40();
-void NewGameHeaderPad41();
-void NewGameHeaderPad42();
-void NewGameHeaderPad43();
-void NewGameHeaderPad44();
-void NewGameHeaderPad45();
-void NewGameHeaderPad46();
-void NewGameHeaderPad47();
-void NewGameHeaderPad48();
-void NewGameHeaderPad49();
-void NewGameHeaderPad50();
-void NewGameHeaderPad51();
-void NewGameHeaderPad52();
-
-// Separate writable comparison strings identified by the pinned operand sites.
-// These descriptive names do not claim original names or allocation bounds.
-// RECOVERY_OBJECT: v1 0x0068F268 _TechNameNoneText
-static char TechNameNoneText[] = "None";
-// RECOVERY_OBJECT: v1 0x0068F270 _TechNameDisableText
-static char TechNameDisableText[] = "Disable";
-// RECOVERY_OBJECT: v1 0x0068F284 _ChassisNameNoneText
-static char ChassisNameNoneText[] = "None";
-// RECOVERY_OBJECT: v1 0x0068F28C _ChassisNameDisableText
-static char ChassisNameDisableText[] = "Disable";
-// RECOVERY_OBJECT: v1 0x0068F2A0 _WeaponNameNoneText
-static char WeaponNameNoneText[] = "None";
-// RECOVERY_OBJECT: v1 0x0068F2A8 _WeaponNameDisableText
-static char WeaponNameDisableText[] = "Disable";
-// RECOVERY_OBJECT: v1 0x0068F2BC _ArmorNameNoneText
-static char ArmorNameNoneText[] = "None";
-// RECOVERY_OBJECT: v1 0x0068F2C4 _ArmorNameDisableText
-static char ArmorNameDisableText[] = "Disable";
-// RECOVERY_OBJECT: v1 0x0068F278 _TechNameBadKey
-static char TechNameBadKey[] = "BADTECHKEY";
-// RECOVERY_OBJECT: v1 0x0068F294 _ChassisNameBadKey
-static char ChassisNameBadKey[] = "BADCHASKEY";
-// RECOVERY_OBJECT: v1 0x0068F2B0 _WeaponNameBadKey
-static char WeaponNameBadKey[] = "BADWEAPKEY";
-// RECOVERY_OBJECT: v1 0x0068F2CC _ArmorNameBadKey
-static char ArmorNameBadKey[] = "BADARMKEY";
-
+#include "game.h"
 #include "xpops.h"  // X_pop
 #include "alpha.h"
 #include "base.h"
 #include "buffer.h"
 #include "council.h"
-#include "game.h"
 #include "halloffame.h"
 #include "general.h"
 #include "map.h"
@@ -192,25 +85,16 @@ static char ArmorNameBadKey[] = "BADARMKEY";
 // timer_daemon reads this climate gate before dispatch; its wider contract remains unresolved.
 // RECOVERY_OBJECT: v2 0x0068F21C 0x0068F220 ?WorldClimateSkipTerrainClear@@3IA 0x0058E360
 uint32_t WorldClimateSkipTerrainClear = 1;  // 0x0068F21C
-// Rank rows use one palette entry per faction, including native life.
-// RECOVERY_OBJECT: v2 0x0068F9F0 0x0068FA10 ?InfoFactionTextColors@@3PAHA 0x00458420
-int InfoFactionTextColors[8] = {249, 111, 252, 255, 251, 65, 102, 187};
-// RECOVERY_OBJECT: v2 0x0068FA10 0x0068FA30 ?InfoFactionShadowColors@@3PAHA 0x00458420
-int InfoFactionShadowColors[8] = {1, 175, 4, 248, 3, 57, 109, 192};
-// Eight faction foreground colors, independently paired with eight shadows.
-// load_faction_art4537D9/4537E8 writes the two banks and load_vehicles
-// 45443C/454446 publishes entry0. The following 68FA70 string is NOT an
-// array tail. Original chat caller537AD5 passes the packet faction index;
-// malformed packet indices remain unvalidated, not a larger storage owner.
-// Other original-only color users and load_faction_art still need recovery.
-// RECOVERY_OBJECT: v2 0x0068FA30 0x0068FA50 ?ChatItemIdTable@@3PAHA 0x00454270
-int ChatItemIdTable[8] = {
-    249, 111, 252, 255, 251, 65, 102, 187,
-};
-// RECOVERY_OBJECT: v2 0x0068FA50 0x0068FA70 ?ChatShadowColors@@3PAHA 0x00454270
-int ChatShadowColors[8] = {
-    134, 177, 172, 55, 146, 51, 145, 169,
-};
+
+// Point sizes in descending search order for find_font.
+// RECOVERY_OBJECT: v1 0x0068F220 ?FontSizeTable@@3PAHA
+int FontSizeTable[FontSizeTableCount] = {
+    0x28, 0x24, 0x20, 0x18, 0x16, 0x14, 0x12, 0x10, 0x0e, 0x0c, 0x0a, 0x08};
+
+// Original 0x0068F250..0x0068F260: config_popups indexes all four styles.
+// RECOVERY_OBJECT: v1 0x0068F250 ?FontStyleTable@@3PAHA
+int FontStyleTable[4] = {0, 1, 2, 4};
+
 
 // Borrowed FontTable entries selected by application popup policy.
 // config_popups publishes these pointers; they own no Font lifetime.
@@ -284,13 +168,6 @@ char *__cdecl sub_584d30(char *dest, char *src, unsigned int count) {
     return result;
 }
 
-// Equal text does not imply one original object: the pinned operands below
-// identify separate instances. These role names and const arrays describe the
-// reconstruction; original declarations, qualifiers and full bounds are unknown.
-// RECOVERY_OBJECT: v1 0x0068F2F0 _alpha_tech_identifiers_section
-static char alpha_tech_identifiers_section[] = "TECHNOLOGY";
-// RECOVERY_OBJECT: v1 0x0068F30C _alpha_tech_values_section
-static char alpha_tech_values_section[] = "TECHNOLOGY";
 // Alpha owns the parsed #COMPASS pointer IDs populated by read_rules.
 // RECOVERY_OBJECT: v1 0x00945D48 ?Compass@@3PAPADA
 LPSTR Compass[MaxCompassNum];      // 0x00945D48
@@ -304,6 +181,9 @@ LPSTR Compass[MaxCompassNum];      // 0x00945D48
 // 0x009A64EC
 /*
 Purpose: Convert the tech name string to a numeric tech id.
+// RECOVERY_LITERAL: v1 0x0068F268 0x0068F26D $SG64156 0x00584D60
+// RECOVERY_LITERAL: v1 0x0068F270 0x0068F278 $SG64158 0x00584D60
+// RECOVERY_LITERAL: v1 0x0068F278 0x0068F283 $SG64164 0x00584D60
 // ORIGINAL: 0x00584D60 ?tech_name@@YAHPAD@Z 0x00584D60-0x00584E3B BYTE_EXACT
 // LEVER: same defect as chas_name/weap_name/arm_name (0x00584E40 etc.) - `purge_trailing` is not in this function's own call list either; the image hand-inlines the naive recomputed-`strlen` trim loop. 8/88 -> 27/88.
 // size      219 bytes
@@ -326,10 +206,10 @@ int __cdecl tech_name(LPSTR name) {
         }
         name[strlen(name) - 1] = 0;
     }
-    if (!_stricmp(name, TechNameNoneText)) {
+    if (!_stricmp(name, "None")) {
         return NoneValue;
     }
-    if (!_stricmp(name, TechNameDisableText)) {
+    if (!_stricmp(name, "Disable")) {
         return DisabledValue;
     }
     for (int tech_id = 0; tech_id < MaxTechnologyNum; tech_id++) {
@@ -340,12 +220,15 @@ int __cdecl tech_name(LPSTR name) {
     parse_says(0, Txt.get_file_path(), -1, -1);
     parse_says(1, name, -1, -1);
     parse_says(2, TextBufferGetPtr, -1, -1);
-    X_pop(TechNameBadKey, NULL); // TODO: Fix crash bug if BADTECHKEY is triggered.
+    X_pop("BADTECHKEY", NULL); // TODO: Fix crash bug if BADTECHKEY is triggered.
     return DisabledValue;
 }
 
 /*
 Purpose: Convert the chassis name string to a numeric chassis id.
+// RECOVERY_LITERAL: v1 0x0068F284 0x0068F289 $SG64173 0x00584E40
+// RECOVERY_LITERAL: v1 0x0068F28C 0x0068F294 $SG64175 0x00584E40
+// RECOVERY_LITERAL: v1 0x0068F294 0x0068F29F $SG64181 0x00584E40
 // ORIGINAL: 0x00584E40 ?chas_name@@YAHPAD@Z 0x00584E40-0x00584F33 BYTE_EXACT
 // LEVER: THE COMPARISON STRING GOES THROUGH StringTable.get - the image's lookup loop is
 //   `_stricmp(name, StringTable.get(int(Chassis[chas_id].offsv_1_name)))`: `mov edi,<&Chassis>
@@ -381,10 +264,10 @@ int __cdecl chas_name(LPSTR name) {
         }
         name[strlen(name) - 1] = 0;
     }
-    if (!_stricmp(name, ChassisNameNoneText)) {
+    if (!_stricmp(name, "None")) {
         return NoneValue;
     }
-    if (!_stricmp(name, ChassisNameDisableText)) {
+    if (!_stricmp(name, "Disable")) {
         return DisabledValue;
     }
     for (int chas_id = 0; chas_id < MaxChassisNum; chas_id++) {
@@ -399,12 +282,15 @@ int __cdecl chas_name(LPSTR name) {
     parse_says(0, Txt.get_file_path(), -1, -1);
     parse_says(1, name, -1, -1);
     parse_says(2, TextBufferGetPtr, -1, -1);
-    X_pop(ChassisNameBadKey, NULL); // TODO: Fix crash bug if BADTECHKEY is triggered.
+    X_pop("BADCHASKEY", NULL); // TODO: Fix crash bug if BADTECHKEY is triggered.
     return 0;
 }
 
 /*
 Purpose: Convert the weapon name string to a numeric weapon id.
+// RECOVERY_LITERAL: v1 0x0068F2A0 0x0068F2A5 $SG64190 0x00584F40
+// RECOVERY_LITERAL: v1 0x0068F2A8 0x0068F2B0 $SG64192 0x00584F40
+// RECOVERY_LITERAL: v1 0x0068F2B0 0x0068F2BB $SG64198 0x00584F40
 // ORIGINAL: 0x00584F40 ?weap_name@@YAHPAD@Z 0x00584F40-0x00585030 BYTE_EXACT
 // LEVER: same one-line fix as chas_name - the comparison string goes through
 //   `StringTable.get(int(Weapon[weap_id].name_short))`, not the raw field. 55/98 -> 98/98.
@@ -430,10 +316,10 @@ int __cdecl weap_name(LPSTR name) {
         }
         name[strlen(name) - 1] = 0;
     }
-    if (!_stricmp(name, WeaponNameNoneText)) {
+    if (!_stricmp(name, "None")) {
         return NoneValue;
     }
-    if (!_stricmp(name, WeaponNameDisableText)) {
+    if (!_stricmp(name, "Disable")) {
         return DisabledValue;
     }
     for (int weap_id = 0; weap_id < MaxWeaponNum; weap_id++) {
@@ -445,12 +331,15 @@ int __cdecl weap_name(LPSTR name) {
     parse_says(0, Txt.get_file_path(), -1, -1);
     parse_says(1, name, -1, -1);
     parse_says(2, TextBufferGetPtr, -1, -1);
-    X_pop(WeaponNameBadKey, NULL); // TODO: Fix crash bug if BADTECHKEY is triggered.
+    X_pop("BADWEAPKEY", NULL); // TODO: Fix crash bug if BADTECHKEY is triggered.
     return 0;
 }
 
 /*
 Purpose: Convert the armor name string to a numeric armor id.
+// RECOVERY_LITERAL: v1 0x0068F2BC 0x0068F2C1 $SG64207 0x00585030
+// RECOVERY_LITERAL: v1 0x0068F2C4 0x0068F2CC $SG64209 0x00585030
+// RECOVERY_LITERAL: v1 0x0068F2CC 0x0068F2D6 $SG64215 0x00585030
 // ORIGINAL: 0x00585030 ?arm_name@@YAHPAD@Z 0x00585030-0x00585120 BYTE_EXACT
 // LEVER: same one-line fix as chas_name - the comparison string goes through
 //   `StringTable.get(int(Armor[arm_id].name_short))`, not the raw field. 55/98 -> 98/98.
@@ -480,10 +369,10 @@ int __cdecl arm_name(LPSTR name) {
         }
         name[strlen(name) - 1] = 0;
     }
-    if (!_stricmp(name, ArmorNameNoneText)) {
+    if (!_stricmp(name, "None")) {
         return NoneValue;
     }
-    if (!_stricmp(name, ArmorNameDisableText)) {
+    if (!_stricmp(name, "Disable")) {
         return DisabledValue;
     }
     for (int arm_id = 0; arm_id < MaxArmorNum; arm_id++) {
@@ -495,7 +384,7 @@ int __cdecl arm_name(LPSTR name) {
     parse_says(0, Txt.get_file_path(), -1, -1);
     parse_says(1, name, -1, -1);
     parse_says(2, TextBufferGetPtr, -1, -1);
-    X_pop(ArmorNameBadKey, NULL); // TODO: Fix crash bug if BADTECHKEY is triggered.
+    X_pop("BADARMKEY", NULL); // TODO: Fix crash bug if BADTECHKEY is triggered.
     return 0;
 }
 
@@ -683,9 +572,11 @@ BOOL __cdecl read_basic_rules() {
     return false;
 }
 
-// RECOVERY_LITERAL: v1 0x0068F2FC 0x0068F30A $SG64303 0x00585E30
+// RECOVERY_LITERAL: v1 0x0068F2FC 0x0068F30A $SG64249 0x00585E30
 /*
 Purpose: Parse the #TECHNOLOGY section inside the alpha(x).txt with a duplicate entry check.
+// RECOVERY_LITERAL: v1 0x0068F2F0 0x0068F2FB $SG64239 0x00585E30
+// RECOVERY_LITERAL: v1 0x0068F30C 0x0068F317 $SG64251 0x00585E30
 // ORIGINAL: 0x00585E30 ?read_tech@@YAHXZ 0x00585E30-0x00585FDB BYTE_EXACT
 // LEVER: the `id` copy is `strncpy(dest, TextBufferItemPtr, 8)` at 0x00585E78 (3 args, no `strlen` call in the image's own call list) - the tree had `strncpy_s(Technology[i].id, 8, TextBufferItemPtr, strlen(TextBufferItemPtr))`, an extra call and a wrong count. Fixed to a literal 8; 13/139 -> 20/139 (best across every flag set).
 // LEVER: the TechValidCount guard was `preq_tech_1 != DisabledValue && preq_tech_2 != DisabledValue`
@@ -702,7 +593,7 @@ Return Value: Was there an error? true/false
 Status: Complete
 */
 BOOL __cdecl read_tech() {
-    if (text_open(AlphaxFileID, alpha_tech_identifiers_section)) {
+    if (text_open(AlphaxFileID, "TECHNOLOGY")) {
         return true;
     }
     for (int i = 0; i < MaxTechnologyNum; i++) {
@@ -722,7 +613,7 @@ BOOL __cdecl read_tech() {
             }
         }
     }
-    if (text_open(AlphaxFileID, alpha_tech_values_section)) {
+    if (text_open(AlphaxFileID, "TECHNOLOGY")) {
         return true;
     }
     TechValidCount = 0;
@@ -2506,24 +2397,10 @@ void FactionProfileWin::initialize(int faction_id, int profile_mode) {
 }
 
 
-// 0x0068F220, twelve point sizes find_font matches against. The values are
-// the image's own .data dwords (image_data.py, 0x28 0x24 0x20 0x18 0x16 0x14
-// 0x12 0x10 0x0e 0x0c 0x0a 0x08), largest first.
-// RECOVERY_OBJECT: v1 0x0068F220 ?FontSizeTable@@3PAHA
-int FontSizeTable[FontSizeTableCount] = {
-    0x28, 0x24, 0x20, 0x18, 0x16, 0x14, 0x12, 0x10, 0x0e, 0x0c, 0x0a, 0x08};
-
-// Original 0x0068F250..0x0068F260: config_popups indexes all four styles.
-// RECOVERY_OBJECT: v1 0x0068F250 ?FontStyleTable@@3PAHA
-int FontStyleTable[4] = {0, 1, 2, 4};
-
-
 void __cdecl world_build();
 
-// New-game, menu and desktop/system lifetime unit. One original TU: the
-// image keeps 0x00589870..0x0058FD6B as one code run and 0x0068F5C0..
-// 0x0068FAAC as one literal run, and the bodies expand each other (see the
-// note above desktop_update).
+// The system_init strings end just before the faction palettes. The
+// next run of literals starts in the language unit at 0x0058F4F0.
 // Independent DWORD after FastUnitAnim; native map/size callers reset/set it.
 // Provisional descriptive name; complete lifecycle is not established.
 // RECOVERY_OBJECT: v2 0x00945820 0x00945824 ?MapSetupStatus@@3HA 0x0058D6B0
@@ -2571,13 +2448,13 @@ char ConfigRandomLeaderInitial[4];
 
 // ORIGINAL: 0x005898A0 ?thumb_routine@@YAXH@Z 0x005898A0-0x00589A24 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["historical seed:src/recovered/units/005898a0.cpp", "pinned:5898A0..589A24; preview9403E0; detail945818; diplomacy art78EE48 with65C faction stride", "source:Popup537C and PickWin redraw/ListBox cdecl(int) callback contract; allocation/lifetime selection still requires native qualification"], "reason": "Typed shared faction preview callback with real Popup/SpriteBox/FactionArt owners and genuine global storage; no executable-address aliases or manual vtables."}
-// RECOVERY_LITERAL: v1 0x0068F5C0 0x0068F5CB $SG65038 0x005898A0
-// RECOVERY_LITERAL: v1 0x0068F5CC 0x0068F5D2 $SG65040 0x005898A0
-// RECOVERY_LITERAL: v1 0x0068F5D4 0x0068F5DF $SG65042 0x005898A0
+// RECOVERY_LITERAL: v1 0x0068F5C0 0x0068F5CB $SG64985 0x005898A0
+// RECOVERY_LITERAL: v1 0x0068F5CC 0x0068F5D2 $SG64987 0x005898A0
+// RECOVERY_LITERAL: v1 0x0068F5D4 0x0068F5DF $SG64989 0x005898A0
 void __cdecl thumb_routine(int faction) {
     if (ExpansionEnabled) {
         PickWinGlobal.GraphicWin::redraw();
-// RECOVERY_LITERAL: v1 0x0068F5B8 0x0068F5C0 $SG65036 0x005898A0
+// RECOVERY_LITERAL: v1 0x0068F5B8 0x0068F5C0 $SG64983 0x005898A0
         if (strcmp(Players[faction].filename, "JENN282") == 0) {
             ConfigFactionPreview.close();
             return;
@@ -3005,7 +2882,63 @@ select_faction:
                     g_WAVE_GENERAL.load(StringTemp, 0x100);
                     g_WAVE_GENERAL.play();
                 }
-                if (!popup.input_poll_state()) {
+                if (popup.input_poll_state()) {
+edit_names:
+                    current_player = &Players[faction];
+                    for (;;) {
+                        copy_leader_gender(gender_text, current_player->is_leader_female);
+                        popup.start("CUSTOMNAMES", 0x44);
+                        {
+                            char *label = StringTable.get(Labels.strings_ptr[174]);
+                            popup.dialogs().EditGroup::edit(label, Players[faction].name_leader, 0x17);
+                        }
+                        {
+                            char *label = StringTable.get(Labels.strings_ptr[175]);
+                            popup.dialogs().EditGroup::edit(label, Players[faction].formal_name_faction, 0x27);
+                        }
+                        {
+                            char *label = StringTable.get(Labels.strings_ptr[176]);
+                            faction_noun = Players[faction].noun_faction;
+                            popup.dialogs().EditGroup::edit(label, faction_noun, 0x17);
+                        }
+                        {
+                            char *label = StringTable.get(Labels.strings_ptr[177]);
+                            faction_adjective = Players[faction].adj_name_faction;
+                            popup.dialogs().EditGroup::edit(label, faction_adjective, 0x17);
+                        }
+                        {
+                            char *label = StringTable.get(Labels.strings_ptr[483]);
+                            leader_title = Players[faction].title_leader;
+                            popup.dialogs().EditGroup::edit(label, leader_title, 0x17);
+                        }
+                        {
+                            char *label = StringTable.get(Labels.strings_ptr[484]);
+                            leader_adjective = Players[faction].adj_leader;
+                            popup.dialogs().EditGroup::edit(label, leader_adjective, 0x17);
+                        }
+                        {
+                            char *label = StringTable.get(Labels.strings_ptr[485]);
+                            popup.dialogs().EditGroup::edit(label, gender_text, 0x17);
+                        }
+                        response = popup.exec();
+                        if (GameDataStateStorage.fields_.game_more_preferences_ & 0x4000)
+                            g_WAVE_GENERAL.Sound::fade(0x7D0);
+                        ConfigFactionPreview.close();
+                        if (response < 0) goto select_faction;
+                        if (!popup.input_poll_state()) break;
+                        if (faction) {
+                            read_faction(current_player, 0);
+                            load_faction_art(faction);
+                        }
+                    }
+                    strcpy(Players[faction].name_leader, ParseStrBuffer[0].str);
+                    strcpy(Players[faction].formal_name_faction, ParseStrBuffer[1].str);
+                    strcpy(faction_noun, ParseStrBuffer[2].str);
+                    strcpy(faction_adjective, ParseStrBuffer[3].str);
+                    strcpy(leader_title, ParseStrBuffer[4].str);
+                    strcpy(leader_adjective, ParseStrBuffer[5].str);
+                    current_player->is_leader_female = !_strnicmp(gender_text, StringTable.get(Labels.strings_ptr[739]), 1);
+                } else {
                     StringTemp[0] = 0;
                     strcat(StringTemp, "NAME");
                     if (Players[faction].is_leader_female) strcat(StringTemp, "2");
@@ -3015,62 +2948,8 @@ select_faction:
                         g_WAVE_GENERAL.Sound::fade(0x7D0);
                     if (answer) goto select_faction;
                     strcpy(Players[faction].name_leader, ParseStrBuffer[0].str);
-                    if (!ConsoleGroupAction) goto parse_factions;
+                    if (ConsoleGroupAction) goto edit_names;
                 }
-                current_player = &Players[faction];
-                for (;;) {
-                    copy_leader_gender(gender_text, current_player->is_leader_female);
-                    popup.start("CUSTOMNAMES", 0x44);
-                    {
-                        char *label = StringTable.get(Labels.strings_ptr[174]);
-                        popup.dialogs().EditGroup::edit(label, Players[faction].name_leader, 0x17);
-                    }
-                    {
-                        char *label = StringTable.get(Labels.strings_ptr[175]);
-                        popup.dialogs().EditGroup::edit(label, Players[faction].formal_name_faction, 0x27);
-                    }
-                    {
-                        char *label = StringTable.get(Labels.strings_ptr[176]);
-                        faction_noun = Players[faction].noun_faction;
-                        popup.dialogs().EditGroup::edit(label, faction_noun, 0x17);
-                    }
-                    {
-                        char *label = StringTable.get(Labels.strings_ptr[177]);
-                        faction_adjective = Players[faction].adj_name_faction;
-                        popup.dialogs().EditGroup::edit(label, faction_adjective, 0x17);
-                    }
-                    {
-                        char *label = StringTable.get(Labels.strings_ptr[483]);
-                        leader_title = Players[faction].title_leader;
-                        popup.dialogs().EditGroup::edit(label, leader_title, 0x17);
-                    }
-                    {
-                        char *label = StringTable.get(Labels.strings_ptr[484]);
-                        leader_adjective = Players[faction].adj_leader;
-                        popup.dialogs().EditGroup::edit(label, leader_adjective, 0x17);
-                    }
-                    {
-                        char *label = StringTable.get(Labels.strings_ptr[485]);
-                        popup.dialogs().EditGroup::edit(label, gender_text, 0x17);
-                    }
-                    response = popup.exec();
-                    if (GameDataStateStorage.fields_.game_more_preferences_ & 0x4000)
-                        g_WAVE_GENERAL.Sound::fade(0x7D0);
-                    ConfigFactionPreview.close();
-                    if (response < 0) goto select_faction;
-                    if (!popup.input_poll_state()) break;
-                    if (faction) {
-                        read_faction(current_player, 0);
-                        load_faction_art(faction);
-                    }
-                }
-                strcpy(Players[faction].name_leader, ParseStrBuffer[0].str);
-                strcpy(Players[faction].formal_name_faction, ParseStrBuffer[1].str);
-                strcpy(faction_noun, ParseStrBuffer[2].str);
-                strcpy(faction_adjective, ParseStrBuffer[3].str);
-                strcpy(leader_title, ParseStrBuffer[4].str);
-                strcpy(leader_adjective, ParseStrBuffer[5].str);
-                current_player->is_leader_female = !_strnicmp(gender_text, StringTable.get(Labels.strings_ptr[739]), 1);
             }
         } else {
             int picked;     // [ebp-0x2C]
@@ -3148,7 +3027,68 @@ select_faction:
             }
             if (PickWinGlobal.random_pick_) {
                 if (!strcmp(Players[picked].filename, "JENN282")) goto select_faction;
-                if (PickWinGlobal.random_pick_) goto edit_names_expansion;
+                if (PickWinGlobal.random_pick_) {
+edit_names_expansion:
+                    current_player = &Players[picked];
+                    for (;;) {
+                        copy_leader_gender(gender_text, current_player->is_leader_female);
+                        popup.start("CUSTOMNAMES", 0x44);
+                        {
+                            char *label = StringTable.get(Labels.strings_ptr[174]);
+                            popup.dialogs().EditGroup::edit(label, Players[picked].name_leader, 0x17);
+                        }
+                        {
+                            char *label = StringTable.get(Labels.strings_ptr[175]);
+                            popup.dialogs().EditGroup::edit(label, Players[picked].formal_name_faction, 0x27);
+                        }
+                        {
+                            char *label = StringTable.get(Labels.strings_ptr[176]);
+                            faction_noun = Players[picked].noun_faction;
+                            popup.dialogs().EditGroup::edit(label, faction_noun, 0x17);
+                        }
+                        {
+                            char *label = StringTable.get(Labels.strings_ptr[177]);
+                            faction_adjective = Players[picked].adj_name_faction;
+                            popup.dialogs().EditGroup::edit(label, faction_adjective, 0x17);
+                        }
+                        {
+                            char *label = StringTable.get(Labels.strings_ptr[483]);
+                            leader_title = Players[picked].title_leader;
+                            popup.dialogs().EditGroup::edit(label, leader_title, 0x17);
+                        }
+                        {
+                            char *label = StringTable.get(Labels.strings_ptr[484]);
+                            leader_adjective = Players[picked].adj_leader;
+                            popup.dialogs().EditGroup::edit(label, leader_adjective, 0x17);
+                        }
+                        {
+                            char *label = StringTable.get(Labels.strings_ptr[485]);
+                            popup.dialogs().EditGroup::edit(label, gender_text, 0x17);
+                        }
+                        response = popup.exec();
+                        if (GameDataStateStorage.fields_.game_more_preferences_ & 0x4000)
+                            g_WAVE_GENERAL.Sound::fade(0x7D0);
+                        if (response < 0) {
+                            popup.close();
+                            goto select_faction;
+                        }
+                        if (!popup.input_poll_state()) break;
+                        if (picked) {
+                            read_faction(current_player, 0);
+                            load_faction_art(picked);
+                        }
+                    }
+                    ConfigFactionPreview.close();
+                    PickWinGlobal.GraphicWin::close();
+                    strcpy(Players[picked].name_leader, ParseStrBuffer[0].str);
+                    strcpy(Players[picked].formal_name_faction, ParseStrBuffer[1].str);
+                    strcpy(faction_noun, ParseStrBuffer[2].str);
+                    strcpy(faction_adjective, ParseStrBuffer[3].str);
+                    strcpy(leader_title, ParseStrBuffer[4].str);
+                    strcpy(leader_adjective, ParseStrBuffer[5].str);
+                    current_player->is_leader_female = !_strnicmp(gender_text, StringTable.get(Labels.strings_ptr[739]), 1);
+                    goto select_faction;
+                }
             }
 random_name:
             while (strcmp(Players[picked].filename, "JENN282")) {
@@ -3175,67 +3115,6 @@ random_name:
             ConfigFactionPreview.close();
             PickWinGlobal.GraphicWin::close();
             goto parse_factions;
-
-edit_names_expansion:
-            current_player = &Players[picked];
-            for (;;) {
-                copy_leader_gender(gender_text, current_player->is_leader_female);
-                popup.start("CUSTOMNAMES", 0x44);
-                {
-                    char *label = StringTable.get(Labels.strings_ptr[174]);
-                    popup.dialogs().EditGroup::edit(label, Players[picked].name_leader, 0x17);
-                }
-                {
-                    char *label = StringTable.get(Labels.strings_ptr[175]);
-                    popup.dialogs().EditGroup::edit(label, Players[picked].formal_name_faction, 0x27);
-                }
-                {
-                    char *label = StringTable.get(Labels.strings_ptr[176]);
-                    faction_noun = Players[picked].noun_faction;
-                    popup.dialogs().EditGroup::edit(label, faction_noun, 0x17);
-                }
-                {
-                    char *label = StringTable.get(Labels.strings_ptr[177]);
-                    faction_adjective = Players[picked].adj_name_faction;
-                    popup.dialogs().EditGroup::edit(label, faction_adjective, 0x17);
-                }
-                {
-                    char *label = StringTable.get(Labels.strings_ptr[483]);
-                    leader_title = Players[picked].title_leader;
-                    popup.dialogs().EditGroup::edit(label, leader_title, 0x17);
-                }
-                {
-                    char *label = StringTable.get(Labels.strings_ptr[484]);
-                    leader_adjective = Players[picked].adj_leader;
-                    popup.dialogs().EditGroup::edit(label, leader_adjective, 0x17);
-                }
-                {
-                    char *label = StringTable.get(Labels.strings_ptr[485]);
-                    popup.dialogs().EditGroup::edit(label, gender_text, 0x17);
-                }
-                response = popup.exec();
-                if (GameDataStateStorage.fields_.game_more_preferences_ & 0x4000)
-                    g_WAVE_GENERAL.Sound::fade(0x7D0);
-                if (response < 0) {
-                    popup.close();
-                    goto select_faction;
-                }
-                if (!popup.input_poll_state()) break;
-                if (picked) {
-                    read_faction(current_player, 0);
-                    load_faction_art(picked);
-                }
-            }
-            ConfigFactionPreview.close();
-            PickWinGlobal.GraphicWin::close();
-            strcpy(Players[picked].name_leader, ParseStrBuffer[0].str);
-            strcpy(Players[picked].formal_name_faction, ParseStrBuffer[1].str);
-            strcpy(faction_noun, ParseStrBuffer[2].str);
-            strcpy(faction_adjective, ParseStrBuffer[3].str);
-            strcpy(leader_title, ParseStrBuffer[4].str);
-            strcpy(leader_adjective, ParseStrBuffer[5].str);
-            current_player->is_leader_female = !_strnicmp(gender_text, StringTable.get(Labels.strings_ptr[739]), 1);
-            goto select_faction;
         }
 
 parse_factions:
@@ -3481,26 +3360,26 @@ static inline int custom_planet_budget_probe(int x) {
 // custom_planet's 20 unpooled $SG literals (the menu keys, picture names and
 // moon pictures), read from its pushed operands: 0x0068F754..0x0068F821 in
 // source order, each use its own copy.
-// RECOVERY_LITERAL: v1 0x0068F754 0x0068F75A $SG65478 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F75C 0x0068F767 $SG65485 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F768 0x0068F76D $SG65492 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F770 0x0068F77E $SG65494 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F780 0x0068F78A $SG65495 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F78C 0x0068F79A $SG65496 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F79C 0x0068F7A6 $SG65497 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7A8 0x0068F7B6 $SG65498 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7B8 0x0068F7C2 $SG65499 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7C4 0x0068F7CA $SG65500 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7CC 0x0068F7D2 $SG65502 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7D4 0x0068F7DF $SG65504 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7E0 0x0068F7E7 $SG65511 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7E8 0x0068F7F3 $SG65513 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7F4 0x0068F7F9 $SG65520 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7FC 0x0068F801 $SG65527 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F804 0x0068F80A $SG65529 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F80C 0x0068F812 $SG65531 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F814 0x0068F81B $SG65533 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F81C 0x0068F821 $SG65535 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F754 0x0068F75A $SG65424 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F75C 0x0068F767 $SG65431 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F768 0x0068F76D $SG65438 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F770 0x0068F77E $SG65440 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F780 0x0068F78A $SG65441 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F78C 0x0068F79A $SG65442 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F79C 0x0068F7A6 $SG65443 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7A8 0x0068F7B6 $SG65444 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7B8 0x0068F7C2 $SG65445 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7C4 0x0068F7CA $SG65446 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7CC 0x0068F7D2 $SG65448 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7D4 0x0068F7DF $SG65450 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7E0 0x0068F7E7 $SG65457 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7E8 0x0068F7F3 $SG65459 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7F4 0x0068F7F9 $SG65466 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7FC 0x0068F801 $SG65473 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F804 0x0068F80A $SG65475 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F80C 0x0068F812 $SG65477 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F814 0x0068F81B $SG65479 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F81C 0x0068F821 $SG65481 0x0058C2A0
 // ORIGINAL: 0x0058C2A0 ?custom_planet@@YAHHH@Z 0x0058C2A0-0x0058CE9C;0x006605A5-0x006607D7 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:newgame-menu-owner", "historical seed:src/unrecovered/0058c2a0.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:complete mapped native control flow", "source:existing SetupWin/Popup/Buffer/NetDaemon owner declarations; provisional bounded945820 and9B2074 objects, not raw image aliases"], "reason": "Source-owned new-game/menu family preserving complete original identity, auxiliary spans and historical seed findings; existing genuine object lifetimes and typed member owners. Unfinished bodies remain explicit, not implementation coverage."}
 // TRIED: exact 12-case image/message switch (jump table at 0x58ce9c) transcribed as a representative subset, not all 12 cases; Popup/SetupWin/Buffer[3] RAII locals reproduce the close cascade shape but not every StringStruct/list-walk detail.
@@ -3832,9 +3711,9 @@ static inline void map_menu_budget_probe(int x) {
 // map_menu's string operands, each read from the image's push operand at
 // 0x0058D710 ("MAPMENU"), 0x0058D840 ("maps\\xplanet.mp") and 0x0058D847
 // ("maps\\xplanetx.mp") and checked against the literal text in the body.
-// RECOVERY_LITERAL: v1 0x0068F8A0 0x0068F8A8 $SG65636 0x0058D6B0
-// RECOVERY_LITERAL: v1 0x0068F8A8 0x0068F8B8 $SG65654 0x0058D6B0
-// RECOVERY_LITERAL: v1 0x0068F8B8 0x0068F8C9 $SG65657 0x0058D6B0
+// RECOVERY_LITERAL: v1 0x0068F8A0 0x0068F8A8 $SG65582 0x0058D6B0
+// RECOVERY_LITERAL: v1 0x0068F8A8 0x0068F8B8 $SG65600 0x0058D6B0
+// RECOVERY_LITERAL: v1 0x0068F8B8 0x0068F8C9 $SG65603 0x0058D6B0
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0058D6B0 0x0058DB18 0x0058DB2C 0x0058D778
 // ORIGINAL: 0x0058D6B0 ?map_menu@@YAHH@Z 0x0058D6B0-0x0058DB17;0x00660989-0x00660A96 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:newgame-menu-owner", "historical seed:src/unrecovered/0058d6b0.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:complete mapped native control flow", "source:existing SetupWin/Popup/Buffer/NetDaemon owner declarations; provisional bounded945820 and9B2074 objects, not raw image aliases"], "reason": "Source-owned new-game/menu family preserving complete original identity, auxiliary spans and historical seed findings; existing genuine object lifetimes and typed member owners. Unfinished bodies remain explicit, not implementation coverage."}
@@ -4089,20 +3968,20 @@ static inline void apply_dialog_preference() {
 // checked against the literal text in the body; the repeated file names are
 // separate unpooled copies at distinct addresses.
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F8F4 0x0068F908 $SG65747 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F908 0x0068F916 $SG65749 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F918 0x0068F926 $SG65750 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F928 0x0068F935 $SG65752 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F938 0x0068F945 $SG65753 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F948 0x0068F956 $SG65758 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F958 0x0068F966 $SG65759 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F968 0x0068F975 $SG65761 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F978 0x0068F985 $SG65762 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F988 0x0068F990 $SG65763 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F990 0x0068F998 $SG65764 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F998 0x0068F9A5 $SG65789 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F9A8 0x0068F9AE $SG65807 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F9B0 0x0068F9B9 $SG65808 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F8F4 0x0068F908 $SG65693 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F908 0x0068F916 $SG65695 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F918 0x0068F926 $SG65696 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F928 0x0068F935 $SG65698 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F938 0x0068F945 $SG65699 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F948 0x0068F956 $SG65704 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F958 0x0068F966 $SG65705 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F968 0x0068F975 $SG65707 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F978 0x0068F985 $SG65708 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F988 0x0068F990 $SG65709 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F990 0x0068F998 $SG65710 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F998 0x0068F9A5 $SG65735 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F9A8 0x0068F9AE $SG65753 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F9B0 0x0068F9B9 $SG65754 0x0058E360
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0058E360 0x0058EE34 0x0058EE4C 0x0058E758
 
 // ORIGINAL: 0x0058E360 ?top_menu@@YAHH@Z 0x0058E360-0x0058EE31;0x00660A96-0x00660BD7 BYTE_EXACT
@@ -4689,523 +4568,3 @@ int __cdecl game_reload(int mode, int reload) {
     WorldClimateSkipTerrainClear = 0;
     return 0;
 }
-
-
-// ORIGINAL: 0x0058F4F0 sub_58f4f0 0x0058F4F0-0x0058F609 FILE BYTE_EXACT
-// symbol    ?sub_58f4f0@@YAPADPADHHH@Z
-// LEVER: string-routines-are-calls the body was already right; the scaffold was compiling a string routine the image CALLS into an `/Oi` inline expansion. What was written down here as a tried source form - "VC6 lowers `local_104[0]=0;` as `and byte ptr [buf],0` rather than `mov`, and each branch shares one `lea` instead of recomputing it, both compiler instruction-selection choices at /O1 that plain restatement did not move" - was that expansion changing the register pressure around them. The if/else-if chain matching Ghidra's structure is the right shape and always was.
-// working copy - scaffold materialised by --work
-// size      281 bytes
-// prototype
-// callers   0   call targets   2
-// kind      game
-// flags     frame;sp_ready;purged_ok
-// calls     0x00625880 0x00645470
-
-
-char * __cdecl sub_58f4f0(char *output, int faction_id, int plurality, int gender) {
-    char parsed[256];
-    char buffer[256];
-
-    if (plurality < 0) {
-        plurality = PluralityDefault;
-    }
-    if (gender < 0) {
-        gender = GenderDefault;
-    }
-    buffer[0] = 0;
-// RECOVERY_LITERAL: v1 0x0068FA70 0x0068FA73 $SG65897 0x0058F4F0
-    strcat(buffer, "$<");
-    if (gender == 0) {
-// RECOVERY_LITERAL: v1 0x0068FA74 0x0068FA76 $SG65899 0x0058F4F0
-        strcat(buffer, "M");
-    } else if (gender == 1) {
-// RECOVERY_LITERAL: v1 0x0068FA78 0x0068FA7A $SG65902 0x0058F4F0
-        strcat(buffer, "F");
-    } else if (gender == 2) {
-// RECOVERY_LITERAL: v1 0x0068FA7C 0x0068FA7E $SG65905 0x0058F4F0
-        strcat(buffer, "N");
-    }
-    if (plurality == 0) {
-// RECOVERY_LITERAL: v1 0x0068FA80 0x0068FA82 $SG65907 0x0058F4F0
-        strcat(buffer, "1");
-    } else if (plurality == 1) {
-// RECOVERY_LITERAL: v1 0x0068FA84 0x0068FA86 $SG65910 0x0058F4F0
-        strcat(buffer, "2");
-    }
-// RECOVERY_LITERAL: v1 0x0068FA88 0x0068FA8A $SG65911 0x0058F4F0
-    strcat(buffer, ":");
-    strcat(buffer, Players[faction_id].adj_name_faction);
-// RECOVERY_LITERAL: v1 0x0068FA8C 0x0068FA8E $SG65912 0x0058F4F0
-    strcat(buffer, ">");
-    parse_string(buffer, parsed);
-    return strcat(output, parsed);
-}
-
-
-// RECOVERY_LITERAL: v1 0x0068FAAC 0x0068FAAE $SG65937 0x0058F610
-// RECOVERY_LITERAL: v1 0x0068FAA0 0x0068FAA2 $SG65932 0x0058F610
-// RECOVERY_LITERAL: v1 0x0068FA98 0x0068FA9A $SG65926 0x0058F610
-// RECOVERY_LITERAL: v1 0x0068FA9C 0x0068FA9E $SG65929 0x0058F610
-// RECOVERY_LITERAL: v1 0x0068FA94 0x0068FA96 $SG65923 0x0058F610
-// RECOVERY_LITERAL: v1 0x0068FAA8 0x0068FAAA $SG65936 0x0058F610
-// RECOVERY_LITERAL: v1 0x0068FA90 0x0068FA93 $SG65921 0x0058F610
-// ORIGINAL: 0x0058F610 ?say_special@@YAXPADPADH@Z 0x0058F610-0x0058F6F6 BYTE_EXACT
-// LEVER: the eight fixed-address bindings are .rdata STRING LITERALS, read
-//         out of the image with image_data.py and spelled as the text, the
-//         same way daemon.cpp's captions went: 0x0068FA90 "$<",
-//         0x0068FA94 "M", 0x0068FA98 "F", 0x0068FA9C "N", 0x0068FAA0 "1",
-//         0x0068FAA8 ":" and 0x0068FAAC ">". 0x0068FAA4 "2" is not read by
-//         this body and is left for whoever homes its caller. The eight
-//         together are the markup the parser consumes: a faction noun of
-//         M/F/N, a noun form digit, then the substituted text.
-// LEVER: the ninth binding is `Players` (faction.h, 0x00946A50); the image
-//         indexes it `a3 * 0x167` dwords, which is `Players[a3]` - the
-//         stride IS sizeof(Player).
-// symbol   ?say_special@@YAXPAD0H@Z
-//         - this tree's name for the same (char *, char *, int) signature.
-//         VC6 folds the two identical `char *` parameters into a
-//         back-reference, where the catalogued name spells the second `PAD`
-//         longhand; `measure` matches by address, and this fact is what lets
-//         it resolve the symbol.
-void __cdecl say_special(char *output, char *text, int faction_id) {
-    char buffer[256];
-    char parsed[256];
-
-    buffer[0] = 0;
-    int noun = Players[faction_id].is_leader_female;
-    strcat(buffer, "$<");
-
-    if (noun == 0) {
-        strcat(buffer, "M");
-    } else if (noun == 1) {
-        strcat(buffer, "F");
-    } else if (noun == 2) {
-        strcat(buffer, "N");
-    }
-
-    // 0x0068FAA4 "2" is an unreferenced literal between "1" and ":": the
-    // plural arm of the noun-form test, folded away for the constant form.
-    int plural = 0;
-    if (plural == 0) {
-        strcat(buffer, "1");
-    } else if (plural == 1) {
-        strcat(buffer, "2");
-    }
-    strcat(buffer, ":");
-    strcat(buffer, text);
-    strcat(buffer, ">");
-
-    parse_string(buffer, parsed);
-    strcat(output, parsed);
-}
-
-
-// ORIGINAL: 0x0058F700 ?say_fac_special@@YAXPADPADH@Z 0x0058F700-0x0058F80A FILE BYTE_EXACT
-// symbol    ?say_fac_special@@YAXPAD0H@Z
-// size      266 bytes
-// prototype
-// callers   1   call targets   2
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     0x00625880 0x00645470
-// PRESERVED UNIT - measured BYTE_EXACT.
-//
-// The following PRESERVED UNIT / GENERATED SKELETON prose records an earlier
-// address-bound verification artifact, not current product-source placement.
-// Keep its historical compiler and measurement findings intact.
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x0058F700
-// measured tier  BYTE_EXACT
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/0058f700/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?say_fac_special@@YAXPADPADH@Z  at 0x0058F700  (266 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// The VC6 dialect limits and the source-form rules used to live here.
-// They are knowledge, not scaffolding, so they now live in the agent
-// system prompt (mizuchi.yaml, plugins.claude-runner.systemPrompt),
-// where they can be edited without regenerating anything and are in
-// context from the first token rather than behind a file read. This
-// emitter computes declarations; it does not carry lessons.
-
-
-
-void __cdecl say_fac_special(char *output, char *text, int faction_id) {
-    char buffer[256];
-    char parsed[256];
-
-    int plurality = Players[faction_id].is_noun_plural;
-    int gender = Players[faction_id].noun_gender;
-
-    buffer[0] = 0;
-// RECOVERY_LITERAL: v1 0x0068FAB0 0x0068FAB3 $SG65947 0x0058F700
-    strcat(buffer, "$<");
-
-    if (gender == 0) {
-// RECOVERY_LITERAL: v1 0x0068FAB4 0x0068FAB6 $SG65949 0x0058F700
-        strcat(buffer, "M");
-    } else if (gender == 1) {
-// RECOVERY_LITERAL: v1 0x0068FAB8 0x0068FABA $SG65952 0x0058F700
-        strcat(buffer, "F");
-    } else if (gender == 2) {
-// RECOVERY_LITERAL: v1 0x0068FABC 0x0068FABE $SG65955 0x0058F700
-        strcat(buffer, "N");
-    }
-
-    if (plurality == 0) {
-// RECOVERY_LITERAL: v1 0x0068FAC0 0x0068FAC2 $SG65957 0x0058F700
-        strcat(buffer, "1");
-    } else if (plurality == 1) {
-// RECOVERY_LITERAL: v1 0x0068FAC4 0x0068FAC6 $SG65960 0x0058F700
-        strcat(buffer, "2");
-    }
-
-// RECOVERY_LITERAL: v1 0x0068FAC8 0x0068FACA $SG65961 0x0058F700
-    strcat(buffer, ":");
-    strcat(buffer, text);
-// RECOVERY_LITERAL: v1 0x0068FACC 0x0068FACE $SG65962 0x0058F700
-    strcat(buffer, ">");
-
-    parse_string(buffer, parsed);
-    strcat(output, parsed);
-}
-
-
-// ORIGINAL: 0x0058F810 ?get_phrase@@YAPADHH@Z 0x0058F810-0x0058F8A2 BYTE_EXACT
-// LEVER: the faction-table bases at 0x00946A54 and 0x00946A6C are
-//         `Players[a1].filename` and `Players[a1].search_key` - the image
-//         computes `a1 * 0x59c` and adds those two constants, and 0x00946A50
-//         (Players) plus 4 and plus 0x1c are exactly those two fields of
-//         faction.h's Player.
-// LEVER: 0x0068FAD0 is the .rdata literal "PLAYERFILE" (image_data.py), the
-//         popup caption for the section that failed to open.
-// LEVER: 0x009B7D00 is text.h's `TextBufferGetPtr`, already modelled; the
-//         image returns the POINTER stored there (`mov eax, [0x9b7d00]`), so
-//         the binding is a real global, not a buffer.
-char *__cdecl get_phrase(int faction_id, int phrase_id) {
-    char *search_key = Players[faction_id].search_key;
-    char *filename = Players[faction_id].filename;
-    int ok = text_open(filename, search_key);
-    if (ok != 0) {
-        ok = text_open(filename, filename);
-        if (ok != 0) {
-            parse_says(0, search_key, -1, -1);
-            parse_says(1, filename, -1, -1);
-// RECOVERY_LITERAL: v1 0x0068FAD0 0x0068FADB $SG65972 0x0058F810
-            X_pop("PLAYERFILE", 0);
-            return StringTable.get(0);
-        }
-    }
-    int remaining = phrase_id + 9;
-    while (remaining > 0) {
-        text_get();
-        --remaining;
-    }
-    // TRIED: the counter as one local driving both the guard and the loop
-    //         (`int n = phrase_id + 9; if (n > 0) { do { text_get(); n--; }`)
-    //         scores 46 of 58 - VC6 folds the add into `lea esi,[eax+9]` and
-    //         tests esi, where the image tests eax and then copies it to esi
-    //         for the loop. Modifying the parameter instead (`phrase_id =
-    //         phrase_id + 9;` with a separate `int i`) moves the whole test
-    //         to esi too: 45 of 58. The image's shape needs the guard value
-    //         and the counter in DIFFERENT registers, which VC6 merges under
-    //         both spellings.
-    return TextBufferGetPtr;
-}
-
-
-// ORIGINAL: 0x0058F8B0 ?get_noun_phrase@@YAPADHH@Z 0x0058F8B0-0x0058F9C9 BYTE_EXACT
-// LEVER: same three bindings as get_phrase - Players' filename/search_key at
-//         0x00946A54/0x00946A6C, the "PLAYERFILE" caption at 0x0068FADC, and
-//         text.h's TextBufferGetPtr at 0x009B7D00.
-// BUG IN THE ARCHIVED TRANSCRIPTION, not in the shipped image: the artifact
-//         returned the ADDRESS of the TextBufferGetPtr variable rather than
-//         the pointer it holds. The image loads `[0x9b7d00]` into eax twice,
-//         once as strcpy's destination and once as the return value, so it
-//         returns the buffer. Fixed here; the two loads are kept separate on
-//         purpose - caching one local would delete the second
-//         `mov eax, [0x9b7d00]`.
-char *__cdecl get_noun_phrase(int faction_id, int phrase_id) {
-    char buffer[256];
-    char *search_key = Players[faction_id].search_key;
-    char *filename = Players[faction_id].filename;
-
-    if ((text_open(filename, search_key) != 0)
-        && (text_open(filename, filename) != 0)) {
-        parse_says(0, search_key, -1, -1);
-        parse_says(1, filename, -1, -1);
-// RECOVERY_LITERAL: v1 0x0068FADC 0x0068FAE7 $SG65985 0x0058F8B0
-        X_pop("PLAYERFILE", 0);
-        return StringTable.get(0);
-    }
-
-    for (int i = 0; i < phrase_id + 9; i++) {
-        text_get();
-    }
-    strcpy(buffer, text_item());
-    char *item = text_item();
-    char c = item[0];
-    int number = 0;
-    int gender = 0;
-    if (c == 'M' || c == 'm') {
-        gender = 0;
-    }
-    if (c == 'F' || c == 'f') {
-        gender = 1;
-    }
-    if (c == 'N' || c == 'n') {
-        gender = 2;
-    }
-    if (item[1] == '1') {
-        number = 0;
-    }
-    if (item[1] == '2') {
-        number = 1;
-    }
-    parse_set(gender, number);
-    strcpy(TextBufferGetPtr, buffer);
-    return TextBufferGetPtr;
-}
-
-
-// ORIGINAL: 0x0058F9D0 ?get_pact@@YAPADH@Z 0x0058F9D0-0x0058FA19 BYTE_EXACT
-// MISMATCH #3 'xor' vs 'mov': the original zeroes edx BEFORE storing
-// PluralityDefault = 0, and every source order tried compiles that store
-// first. A second divergence follows: the original keeps `add edx, 0xc9` as
-// its own instruction before `mov ecx, [eax+edx*4]` where every spelling
-// tried folds the 0xc9 into the addressing displacement. Tried: inline
-// expression, a named boolean `flag`, a named `off` combining the constant
-// with the flag, and a `char *` base with a manual `*4` multiply - all four
-// byte-identical at the divergence, so it reads as an optimiser
-// canonicalisation this call shape always hits.
-// TRIED: homed out of the archive once its five fixed-address bindings were
-//         all nameable from models the tree already holds (see get_pacts).
-char *__cdecl get_pact(int faction_id) {
-    PluralityDefault = 0;
-    int noun = Players[faction_id].is_leader_female;
-    GenderDefault = noun;
-    return StringTable.get(Labels.strings_ptr[noun != 0 ? 0xca : 0xc9]);
-}
-
-
-// ORIGINAL: 0x0058FA20 ?get_pacts@@YAPADH@Z 0x0058FA20-0x0058FA69 BYTE_EXACT
-// LEVER: the carried bindings renamed to the tree's own models - Players
-//         (faction.h, 0x00946A50), Labels (alpha.h, 0x009B90F8), StringTable
-//         (strings.h, 0x009B90D8) and general.h's noun defaults - so no
-//         anonymous g_ binding arrived with the body.
-// TRIED: as `Players[a1].is_leader_female` for the load; the image reads it
-//         as `[players + a1*0x59c]`, so the member form is the same operand.
-// MISMATCH #10 'mov' vs 'mov': the image keeps `add edx, 0xcb` as its own
-//         instruction before `mov ecx, [eax+edx*4]`, where every spelling
-//         tried folds the 0xcb into the addressing displacement
-//         (`[ecx+edx*4+0x32c]`) and hoists the `Labels.strings_ptr` load
-//         above the store. Tried (as 0x0058F9D0, four spellings): inline
-//         expression, a named boolean, a named `off` combining the constant
-//         with the flag, and a `char *` base with a manual `*4` multiply -
-//         all four byte-identical at this divergence.
-char *__cdecl get_pacts(int faction_id) {
-    PluralityDefault = 1;
-    int noun = Players[faction_id].is_leader_female;
-    GenderDefault = noun;
-    return StringTable.get(Labels.strings_ptr[noun != 0 ? 0xcc : 0xcb]);
-}
-
-
-// ORIGINAL: 0x0058FA70 ?get_pacts@@YAPADHH@Z 0x0058FA70-0x0058FAFA BYTE_EXACT
-// working copy - scaffold materialised by --work
-// size      138 bytes
-// prototype
-// callers   2   call targets   1
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     0x006169A0
-
-// LEVER: the three fixed-address bindings renamed to the tree's own models -
-//         Players (faction.h), Labels (alpha.h) and StringTable (strings.h), so
-//         no anonymous g_ binding arrived with the body. 0x009BBFEC is
-//         GenderDefault and 0x009BBFF0 is PluralityDefault (general.h).
-// LEVER: `int flag; if (a && b) flag = 1; else flag = 0;` - the two else arms
-//         SHARE one `xor edx,edx` and the true arm jumps over it
-//         (`mov edx,1 / jmp / xor edx,edx`). The ternary and the bare `&&`
-//         both compile the other way (`jne` straight to the store).
-// TRIED: `code` as a ternary, as a nested ternary and with `labels` declared
-//         ahead of it - all three move `mine` off ECX (22/43, 4/43, 12/43)
-//         against 27/43 for the plain `int code = 0xcb; if (...) code = 0xcc;`.
-//         What is left is register ASSIGNMENT: the image keeps `code` in EAX
-//         (reusing the dead `Players[other_id]` load) and `labels` in EDX, and
-//         hoists the third `test ecx,ecx` above the two global stores.
-
-char *__cdecl get_pacts(int faction_id, int other_id) {
-    int mine = Players[faction_id].is_leader_female;
-    int flag;
-    if (mine != 0 && Players[other_id].is_leader_female != 0) {
-        flag = 1;
-    } else {
-        flag = 0;
-    }
-    GenderDefault = flag;
-    PluralityDefault = 1;
-    return label_get((mine != 0 && Players[other_id].is_leader_female != 0) ? 0xcc : 0xcb);
-}
-
-
-// ORIGINAL: 0x0058FB00 ?get_pact_hood@@YAPADHH@Z 0x0058FB00-0x0058FB61 BYTE_EXACT
-// LEVER: the five fixed-address bindings renamed to the tree's own models - see
-//         get_pacts above for the address map. No anonymous g_ binding arrived.
-// TRIED: `int code = 0xcd; if (...) code = 0xce;`, the ternary form, and a
-//         named `other_female` local for the second read - all three score the
-//         same 22/29 as the shared-else `if/else`. The image has no upfront
-//         constant store (both arms materialise into EAX), which the
-//         shared-else form is the only one to reproduce. What is left is
-//         register ASSIGNMENT: the image reuses the dead `Players[other_id]`
-//         register in EAX for `code`, this tree puts it in ECX.
-
-char *__cdecl get_pact_hood(int faction_id, int other_id) {
-    GenderDefault = 0;
-    PluralityDefault = 0;
-    int code;
-    if (Players[faction_id].is_leader_female != 0
-        && Players[other_id].is_leader_female != 0) {
-        code = 0xce;
-    } else {
-        code = 0xcd;
-    }
-    return label_get(code);
-}
-
-
-// ORIGINAL: 0x0058FB70 sub_58fb70 0x0058FB70-0x0058FBB2 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["historical seed:src/recovered/units/0058fb70.cpp", "task:owned-helper-coverage-batch", "Native58FB70 mode0 returns unchanged, mode1 passes a two-byte terminated buffer and writes the first byte back; other nonzero modes call USER32 CharUpperA on the whole text. No mapped-caller claim."], "reason": "Recover a complete native helper through genuine source owners and SDK calls, preserving original identity, extent and historical obligations. Source home is not proof of original TU or complete-game acceptance."}
-// symbol    ?uppercase_text@@YAPADPADH@Z
-char *__cdecl uppercase_text(char *text, int mode) {
-    if (mode == 0) {
-        return text;
-    }
-    if (mode == 1) {
-        char first_character[2];
-        first_character[0] = *text;
-        first_character[1] = '\0';
-        CharUpperA(first_character);
-        *text = first_character[0];
-        return text;
-    }
-    CharUpperA(text);
-    return text;
-}
-
-
-// ORIGINAL: 0x0058FBC0 ?get_his_her@@YAPADHH@Z 0x0058FBC0-0x0058FC4B BYTE_EXACT
-// LEVER: the fixed-address bindings renamed to the tree's own models - Players
-//         (faction.h), Labels (alpha.h), StringTable (strings.h), the CharUpperA
-//         import slot (windows.h) and 0x00945838 as PronounBuffer below. The
-//         use-site census names that buffer: get_his_her (this body),
-//         get_him_her (0x0058FC50) and get_he_she (0x0058FCE0) are the only
-//         three sites in the image that touch it, and each strcpy's its fetched
-//         pronoun into it and hands back its address.
-// TRIED: `LPSTR *labels` read inline in the call instead of as a named local -
-//         20/42 against 21/42, so the local stays. Naming the flag `female`
-//         first, swapping the `+` operands, and the `(x != 0) + 0xcf` form all
-//         score the same 21/42 as what is committed. What is left is register
-//         ASSIGNMENT: the image zeroes the `0xcf +` accumulator into EDX before
-//         the index chain and keeps `Labels.strings_ptr` in EAX; this tree puts
-//         the accumulator in EAX and the label table in ECX.
-
-char *__cdecl get_his_her(int faction_id, int sentence_form) {
-    strcpy(PronounBuffer, StringTable.get(Labels.strings_ptr[Players[faction_id].is_leader_female != 0 ? 0xd0 : 0xcf]));
-    if (sentence_form != 0) {
-        if (sentence_form == 1) {
-            char buf[2];
-            buf[0] = PronounBuffer[0];
-            buf[1] = 0;
-            CharUpperA(buf);
-            PronounBuffer[0] = buf[0];
-            return PronounBuffer;
-        }
-        CharUpperA(PronounBuffer);
-    }
-    return PronounBuffer;
-}
-
-
-/*
-Purpose: Fetch the "him/her" pronoun into the shared game pronoun buffer,
-         optionally upper-casing it, beside the sibling get_his_her body.
-// ORIGINAL: 0x0058FC50 ?get_him_her@@YAPADHH@Z 0x0058FC50-0x0058FCDB BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Original58FC50..58FCDB; retired seed git:da8a4b7f:src/unrecovered/0058fc50.cpp records the same identity and spans.", "The fixed-address bindings rename to the tree's own models exactly as game.cpp's sibling get_his_her (0x0058FBC0) already does: Players (faction.h, the 0x167-stride first word is is_leader_female), Labels (alpha.h), StringTable (strings.h), PronounBuffer (game.h, 0x00945838) and the CharUpperA import the header supplies.", "Label code 0xC7/0xC8 and the sentence-form handling are the seed's measured behaviour."], "reason": "Home the sibling pronoun fetcher beside its shared buffer and get_his_her in the game source."}
-Return Value: PronounBuffer
-Status: Coverage transcription - unclaimed body
-*/
-char *__cdecl get_him_her(int faction_id, int sentence_form) {
-    strcpy(PronounBuffer, StringTable.get(Labels.strings_ptr[Players[faction_id].is_leader_female != 0 ? 0xC8 : 0xC7]));
-    if (sentence_form != 0) {
-        if (sentence_form == 1) {
-            char buf[2];
-            buf[0] = PronounBuffer[0];
-            buf[1] = 0;
-            CharUpperA(buf);
-            PronounBuffer[0] = buf[0];
-            return PronounBuffer;
-        }
-        CharUpperA(PronounBuffer);
-    }
-    return PronounBuffer;
-}
-
-
-/*
-Purpose: The third pronoun fetcher beside game.cpp's get_his_her/get_him_her:
-         pick the he/she label by the faction leader's gender, copy the string
-         table's text into the shared pronoun buffer, and uppercase it in
-         place when the sentence form asks.
-
-// ORIGINAL: 0x0058FCE0 ?get_he_she@@YAPADHH@Z 0x0058FCE0-0x0058FD6B FILE BYTE_EXACT
-// size      139 bytes
-// prototype char* (__cdecl ?get_he_she@@YAPADHH@Z)(int, int)
-// callers   6   call targets   2
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     0x006169A0 0x00645460
-// indirect  0x0058FD43 0x0058FD5E
-// TRIED (seed): caching the CharUpperA pointer in a local vs calling through
-//         the import slot at each site - both land 18 bytes over (157-160 vs
-//         139), extra push/push in the prologue before the a1*0x167 multiply;
-//         root cause not found. The fixed-address bindings are renamed to the
-//         tree's own models: Players (faction.h), Labels (alpha.h),
-//         StringTable (strings.h), the CharUpperA import slot (windows.h) and
-//         0x00945838 as PronounBuffer (game.h) - the same census-named buffer
-//         get_his_her and get_him_her fill.
-Status: Coverage transcription - unclaimed body
-*/
-char *__cdecl get_he_she(int faction_id, int sentence_form) {
-    strcpy(PronounBuffer, StringTable.get(Labels.strings_ptr[Players[faction_id].is_leader_female != 0 ? 0xd2 : 0xd1]));
-    if (sentence_form != 0) {
-        if (sentence_form == 1) {
-            char buf[2];
-            buf[0] = PronounBuffer[0];
-            buf[1] = 0;
-            CharUpperA(buf);
-            PronounBuffer[0] = buf[0];
-            return PronounBuffer;
-        }
-        CharUpperA(PronounBuffer);
-    }
-    return PronounBuffer;
-}
-
-
