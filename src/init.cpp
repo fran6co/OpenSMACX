@@ -2412,10 +2412,6 @@ int MapSetupStatus;
 // RECOVERY_OBJECT: v2 0x00945824 0x00945828 ?OpeningWindow@@3PAVGraphicWin@@A 0x00589B60
 GraphicWin *OpeningWindow = 0;
 
-// RECOVERY_OBJECT: v1 0x00945838 ?PronounBuffer@@3PADA
-char PronounBuffer[256];  // 0x00945838 - see game.h for the naming evidence
-
-
 // Newgame-owned shared faction preview and callback state.
 // Generated initializer and destructor bindings below identify this global's startup lifetime.
 // RECOVERY_OBJECT: v2 0x009403E0 0x0094575C ?ConfigFactionPreview@@3VPopup@@A 0x00589870

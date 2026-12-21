@@ -559,4 +559,9 @@ char *__cdecl get_he_she(int faction_id, int sentence_form) {
     return PronounBuffer;
 }
 
-
+// The three pronoun helpers share one result. In both classic and Carbon
+// builds of each game, the next global starts 24 bytes after this buffer.
+// The base Windows game leaves 32 bytes to the next referenced object.
+// The expansion does not independently establish the array bound.
+// RECOVERY_OBJECT: v1 0x00945838 ?PronounBuffer@@3PADA
+char PronounBuffer[24];

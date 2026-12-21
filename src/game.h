@@ -425,8 +425,8 @@ class GraphicWin;
 // (0x0058FBC0), get_him_her (0x0058FC50) and get_he_she (0x0058FCE0) are the
 // only three sites in the image that touch it, and each one strcpy's the
 // pronoun it just fetched from StringTable into it and returns its address.
-// Declared 256 wide as a bound - nothing in the image says how long it is.
-extern char PronounBuffer[256];
+// The inferred capacity follows the shared language buffer in language.cpp.
+extern char PronounBuffer[24];
 
 // Source-owned opening-window pointer, bound to original945824 in game.cpp.
 // SetupWin keeps its own pointer snapshot; this accessor refers to the live
