@@ -36,13 +36,7 @@ class CheckButton : public GraphicWin {
   typedef void (__cdecl *ToggleCallback)(int);
 
   CheckButton();
-  // NOT a constructor: the image carries no SEH frame at 0x00633750 (no
-  // `frame` flag), whereas a REAL derived-class constructor calling
-  // `GraphicWin::construct()` picks one up under /GX - see FlatButton's
-  // and PullDown's own notes (flatbutton.cpp, pulldown.cpp) for the full
-  // measurement. An ordinary method drops it, same as Win/GraphicWin/Log.
-  // Out-of-line: the deleting destructor needs a real complete-object body.
-  ~CheckButton();
+  ~CheckButton() { close(); }
   void close();
   static void close_class();
   static int init_class();

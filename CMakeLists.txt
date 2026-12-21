@@ -197,7 +197,6 @@ set(OPENSMACX_SOURCES
     src/reports.cpp
     src/setupwin.cpp
     src/socwin.cpp
-    src/checkbutton.cpp
     src/statwin.cpp
     src/tutor.cpp
     src/uv2player.cpp
@@ -327,7 +326,7 @@ add_subdirectory(src/jackal)
 # stood in for this are gone).
 set_source_files_properties(
     src/credits.cpp src/draw.cpp
-    src/checkbutton.cpp src/main.cpp src/console_menu_policy.cpp
+    src/main.cpp src/console_menu_policy.cpp
     PROPERTIES COMPILE_OPTIONS "/Oy-")
 # The Midi, device-wrapper and sound-loader bodies also retain frame-based
 # argument accesses in the measured application release profile.
