@@ -1912,24 +1912,6 @@
           "-c"
         ]
       },
-      "src/jackal/cd_check.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "/Og",
-          "/Ot",
-          "/Oy",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
-          "-MT",
-          "/W4",
-          "/Z7",
-          "-c"
-        ]
-      },
       "src/jackal/whitespace.cpp": {
         "flags": [
           "/nologo",
