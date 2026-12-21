@@ -14,7 +14,6 @@
 #include "general.h"
 #include <cstdlib>
 #include <cstring>
-#include "alphanet_inline.h"
 
 // Source-owned records and lifecycle mappings; this TU retains default /O2.
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -110,38 +109,9 @@ class SubBase401be0 { public:
 // ClassList<T> members do from stringstruct.cpp.
 template class ClassList<PlayerStruct>;
 
-// cleanup_failed_net_construction belongs to this game unit too; the
-// session add's funclets reach the same folded body through the template's
-// placement deletes (stringstruct.cpp).
-/*
+// Session list construction calls the global placement delete from its unwind handlers.
 // ORIGINAL: 0x00402320 sub_402320 0x00402320-0x00402349 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:30611dd8dcac1d36c7ad6321170c4bf4cc359561:src/recovered/00402320.cpp", "pinned:terranx_original:0x402320", "source:src/net_class.cpp"], "reason": "Original cleanup preserves StringAllocationHeap on null input; otherwise free only when owner is null, then clear handoff. Real Net/AlphaNet placement-delete callers discard its result. Indirect return consumers remain unverified. Preserve all original spans, names, claims and seed discoveries; no new byte grant."}
-// symbol    ?cleanup_failed_net_construction@@YAXPAX@Z
-*/
-void cleanup_failed_net_construction(void *memory) {
-    if (memory != 0) {
-        if (StringAllocationHeap == 0) free(memory);
-        StringAllocationHeap = 0;
-    }
-    // Native 402320 leaves the handoff untouched when memory is null.
-}
-void SessionStruct::operator delete(void *memory, Heap *) {
-    cleanup_failed_net_construction(memory);
-}
-void SessionStruct::operator delete(void *memory, ClassList<SessionStruct> *) {
-    cleanup_failed_net_construction(memory);
-}
-
-// ServiceStruct's own allocation operators (the list's add 0x00401760 now
-// comes from the ClassList<ServiceStruct> instantiation in stringstruct.cpp).
-inline void *ServiceStruct::operator new(size_t size, Heap *owner) throw() {
-    void *memory = owner->get(size);
-    if (memory != 0) {
-        StringAllocationHeap = owner;
-        return memory;
-    }
-    MessageBoxA(0, "out of heap space in new function", "Aborting", MB_OK);
-    exit(3);
-    return 0;
-}
-void ServiceStruct::operator delete(void *memory, Heap *) { cleanup_failed_net_construction(memory); }
+// symbol    ??3@YAXPAXPAVHeap@@@Z
+// compile_context src/stringstruct.cpp
+// body      src/jackal/stringstruct_inline.h

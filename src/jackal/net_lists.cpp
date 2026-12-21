@@ -23,7 +23,6 @@
 #include "net_class.h"
 #include <cstdlib>
 #include <cstring>
-#include "alphanet_inline.h"
 
 // Inferred original member: the allocation-list virtuals at
 // 0x005D47D0..0x005D4CE7, directly after Heap's member and before

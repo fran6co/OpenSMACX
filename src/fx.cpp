@@ -144,7 +144,7 @@ static int BAmbienceTrackPass = 0;        //74DADC
 // RECOVERY_OBJECT: v1 0x00683C1C _BAmbienceAlternate
 static uint8_t BAmbienceAlternate = 1;    //683C1C
 
-UAmbience::UAmbience() {}
+inline UAmbience::UAmbience() {}
 
 // ===== MANAGED GLOBALS - real objects, homed to their domain =====
 // In the shipped image these live at fixed data addresses and are

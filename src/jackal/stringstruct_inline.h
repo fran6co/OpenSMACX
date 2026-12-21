@@ -40,9 +40,12 @@ inline void *__cdecl operator new(size_t size, Heap *heap) throw() {
     StringAllocationHeap = heap;
     return memory;
 }
-// Out of line (stringstruct.cpp): the session and voice adds' funclets call
-// it (0x00402320, the folded body of every such two-argument cleanup).
-void __cdecl operator delete(void *memory, Heap *);
+inline void __cdecl operator delete(void *memory, Heap *) {
+    if (memory != 0) {
+        if (StringAllocationHeap == 0) free(memory);
+        StringAllocationHeap = 0;
+    }
+}
 
 template <class T>
 int ClassList<T>::add(int id) {

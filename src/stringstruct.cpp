@@ -86,24 +86,14 @@
 // 0x00633180 to 0x006637DE/0x00663837). The chosen Heap is published for
 // the node's allocation base. The matching placement delete gives each
 // new-expression the image's cleanup flag `mov [ebp-4], ebx` (0x0040110B);
-// it is out of line, as the session and voice adds' funclets call it
-// (0x006504EB/0x00650516/0x00650544 -> 0x00402320, the folded body of every
-// such two-argument cleanup).
-// WORKAROUND(decl): the original overloads were probably class members of
-// the list nodes; these global forms stand in for them without a header
-// change.
+// the unwind handlers call its shared copy at 0x00402320 with both
+// the allocation and the heap (0x006504EB, 0x00650516, 0x00650544).
 // The inline allocators' fatal-box text is one linker-merged literal pair
 // shared by every unit that expands them (stringstruct, alphanet_records,
 // net_class): the image pushes 0x00682700 and 0x00682724 from all of them.
 // RECOVERY_LITERAL: v2 merged 0x00682700 0x00682722 ??_C@_0CC@JCEM@out?5of?5heap?5space?5in?5new?5functio@ 0x00401100
 // RECOVERY_LITERAL: v2 merged 0x00682724 0x0068272D ??_C@_08JLBK@Aborting?$AA@ 0x00401100
 #include "stringstruct_inline.h"  // the allocation operators and add
-void __cdecl operator delete(void *memory, Heap *) {
-    if (memory != 0) {
-        if (StringAllocationHeap == 0) free(memory);
-        StringAllocationHeap = 0;
-    }
-}
 
 // Append before the circular head. Preserve the original partial mutations on
 // allocation failure and ignore the insertion hook's return value: neither
@@ -162,15 +152,14 @@ template class ClassList<ServiceStruct>;
 // still instantiates it too (COMDAT), for its 0x00401BE0 marker.
 template class ClassList<PlayerStruct>;
 
-#include "alphanet_inline.h"  // SessionStruct's allocation operators and constructors
 
 // The session list's constructor and add (Mac ClassList<SessionStruct>),
 // moved with their identities from net_class.cpp and alphanet_records.cpp:
 // both keep this run's ebp frame. add's fourth payload site expands
 // PlayerList() and calls ClassList<PlayerStruct>'s constructor 0x00401B80
 // out of line (0x00402296). Its payload construction can throw (SessionStruct owns a
-// PlayerList), so its funclets call the out-of-line placement deletes
-// above (folded into 0x00402320); the other adds construct nothing that
+// PlayerList), so its funclets call the placement delete
+// at 0x00402320; the other adds construct nothing that
 // can throw and have no unwind map.
 // The inline allocators' fatal-box text is one linker-merged literal pair
 // shared by every unit that expands them (stringstruct, alphanet_records,

@@ -92,7 +92,7 @@ class PlayerStruct : public virtual HeapNew {
 };
 class PlayerList : public ClassList<PlayerStruct> {
  public:
-  PlayerList();
+  PlayerList() {}  // Leave the source text and field_20_ untouched.
   virtual ~PlayerList();
   // The Mac's PlayerList::fill_entry/kill_entry (0x24B150/0x24B238).
   virtual int fill_entry(PlayerStruct *payload);  // 5D4C50
@@ -133,7 +133,7 @@ class SessionStruct : public virtual HeapNew {
   // Consumer access to the measured nested entry list; no parallel storage.
   friend class NetSessionPickerWin;
  public:
-  SessionStruct();
+  SessionStruct() {}  // Only the bases and player list are constructed.
   // No user destructor: the implicit one (0x00402DD0) does not restage
   // this node's table before destroying entries_.
   // RECOVERY_MEMBER: v1 SessionStruct session_name_ 0x4 0x005D4890
@@ -151,16 +151,6 @@ class SessionStruct : public virtual HeapNew {
   // RECOVERY_MEMBER: v1 SessionStruct field_28_ 0x28 0x005D4890
   uint32_t field_28_;             // +28
 
-  // Left from the hand-written session add. ClassList<SessionStruct>::add
-  // (stringstruct.cpp) now allocates through the template's global
-  // list-node operators, whose out-of-line placement deletes are the
-  // cleanup 0x00402320 its funclets call; these placement forms have no
-  // remaining caller (removal is a separate header change).
-  static void *operator new(size_t size, Heap *owner) throw();
-  static void *operator new(size_t size, ClassList<SessionStruct> *list) throw();
-  static void *operator new(size_t size, HeapNew *base) throw();
-  static void operator delete(void *memory, Heap *owner);
-  static void operator delete(void *memory, ClassList<SessionStruct> *list);
   // Expanded in the deleting destructor 0x00402CC0, as ServiceStruct's and
   // SpriteStruct's: the add that emits it (stringstruct.cpp) sees no other
   // copy of this body.
@@ -247,8 +237,6 @@ struct ServiceStruct : public virtual HeapNew {
     char *name_;                 // +4
     GUID provider_guid_;         // +8
 
-    static void *operator new(size_t size, Heap *owner) throw();
-    static void operator delete(void *memory, Heap *owner);
     // Expanded in the deleting destructor 0x00402D80, as SpriteStruct's.
     static void operator delete(void *memory) {
         if (memory != 0) {
@@ -290,10 +278,8 @@ class Net {
   // internal_receive__3NetFP13NetThreadInfo).
  public:
   static int __cdecl internal_receive(NetThreadInfo *thread_info);
- private:
-  // Original MultiDebug paint 0x005C9920 displays these session/player fields.
-  friend class MultiDebug;
- public:
+  // MultiDebug reads the session table by slot, including vacant entries.
+  NetPlayer &player(int index) { return players_[index]; }
   // Borrowed view of the existing session node; ownership and layout remain
   // with Net.
   const SessionStruct &allocation_node() const { return allocation_node_; }
@@ -308,17 +294,23 @@ class Net {
   // Slot 0's two stack words are known; their meaning/types remain provisional.
   // Shared no-op code addresses do not make these AlphaMovie methods.
   // RECOVERY_GENERATED: v1 vtable 0x0066EB04 0x0066EB1C ??_7Net@@6B@ 0x0062D6A0
-  virtual void on_send_failed(int, int);
-  virtual void on_player_added(char *name, unsigned long id);
+  // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_send_failed@Net@@UAEXHH@Z 0x0062D6A0
+  virtual void on_send_failed(int, int) {}
+  // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_player_added@Net@@UAEXPADK@Z 0x0062D6A0
+  virtual void on_player_added(char *, unsigned long) {}
   // 0x0062E420 is the non-virtual session enumeration operation. The former
   // on_player_added(char *, unsigned int) interpretation is superseded:
   // its actual arguments are the session ledger and optional password.
   // The distinct inherited virtual slot above and six-slot table remain.
   int enumerate_sessions(SessionList *ledger, const char *password);
-  virtual void on_player_deleted(char *name, unsigned long id);
-  virtual void on_name_changed(char *name, unsigned long id);
-  virtual void on_session_lost();
-  virtual void on_host_inherited();
+  // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_player_deleted@Net@@UAEXPADK@Z 0x0062D6A0
+  virtual void on_player_deleted(char *, unsigned long) {}
+  // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_name_changed@Net@@UAEXPADK@Z 0x0062D6A0
+  virtual void on_name_changed(char *, unsigned long) {}
+  // RECOVERY_SHARED: v1 0x00404280 0x00404281 ?on_session_lost@Net@@UAEXXZ 0x0062D6A0
+  virtual void on_session_lost() {}
+  // RECOVERY_SHARED: v1 0x00404280 0x00404281 ?on_host_inherited@Net@@UAEXXZ 0x0062D6A0
+  virtual void on_host_inherited() {}
 
   // ?start_voice@Net@@QAEHK@Z at 0x0062DF20. `K`, not `I` - the image spells
   // the argument `unsigned long`, and the wrong spelling stops the symbol
@@ -579,6 +571,3 @@ extern uint32_t NetKeepAliveBusy;
 // Shared receive/queue-copy storage. Original Receive advertises the 0x2000
 // capacity initialized by Net::init, not the old four-byte scalar declaration.
 extern unsigned char NetGetScratch[0x2000];  // 0x009BC4BC
-
-// Original handoff semantics are retained.
-void cleanup_failed_net_construction(void *memory);

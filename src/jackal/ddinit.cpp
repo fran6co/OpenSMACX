@@ -57,7 +57,7 @@ DDInit::DDInit() {
     unknown_1C_ = 0;
 }
 
-DDInit::~DDInit() {
+inline DDInit::~DDInit() {
     // Original635450 uses the same cleanup order as635750, including its
     // omission of secondary-surface Release. No manual atexit registration:
     // the compiler owns global startup and exactly one automatic teardown.

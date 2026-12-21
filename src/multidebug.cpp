@@ -90,7 +90,7 @@ void MultiDebug::close() {
     net_ = 0;
 }
 
-// RECOVERY_LITERAL: v1 0x00691E80 0x00691E90 $SG46424 0x005C9860
+// RECOVERY_LITERAL: v1 0x00691E80 0x00691E90 $SG46423 0x005C9860
 /*
 Purpose: Bring the standing debug window up on its GraphicWin base, then
          arm the pieces that make it a debug window: the face it draws with,
@@ -194,7 +194,7 @@ void MultiDebug::on_redraw() {
     y += (Buffer::text_line_height() * 3) / 2;
 
     for (int index = 0; index < 16; ++index) {
-        if (net_->players_[index].player_id_ == 0) {
+        if (net_->player(index).player_id_ == 0) {
             continue;
         }
 
@@ -205,7 +205,7 @@ void MultiDebug::on_redraw() {
         strcat_period(message);
         strcat_space(message);
         value_x = Buffer::write_l(message, value_x, y);
-        char *name = net_->players_[index].name_and_tail_;
+        char *name = net_->player(index).name_and_tail_;
         Buffer::write_l(name, value_x, y);
         y += Buffer::text_line_height();
 
@@ -214,7 +214,7 @@ void MultiDebug::on_redraw() {
         char guaranteed[80];
         message[0] = 0;
         strcat(message, "Guaranteed count: ");
-        _itoa(static_cast<int>(net_->players_[index].guaranteed_count_), guaranteed, 10);
+        _itoa(static_cast<int>(net_->player(index).guaranteed_count_), guaranteed, 10);
         strcat(message, guaranteed);
         Buffer::write_l(message, value_x, y);
         y += Buffer::text_line_height();
@@ -222,7 +222,7 @@ void MultiDebug::on_redraw() {
         char sending[80];
         message[0] = 0;
         strcat(message, "Sending: ");
-        _itoa(static_cast<int>(net_->players_[index].sending_), sending, 10);
+        _itoa(static_cast<int>(net_->player(index).sending_), sending, 10);
         strcat(message, sending);
         Buffer::write_l(message, value_x, y);
         y += Buffer::text_line_height();
@@ -230,7 +230,7 @@ void MultiDebug::on_redraw() {
         char average[80];
         message[0] = 0;
         strcat(message, "Average reply time: ");
-        _itoa(static_cast<int>(net_->players_[index].average_reply_time_), average, 10);
+        _itoa(static_cast<int>(net_->player(index).average_reply_time_), average, 10);
         strcat(message, average);
         Buffer::write_l(message, value_x, y);
         y += Buffer::text_line_height();
@@ -238,7 +238,7 @@ void MultiDebug::on_redraw() {
         char last[80];
         message[0] = 0;
         strcat(message, "Last time: ");
-        _itoa(static_cast<int>(net_->players_[index].stamp_10_), last, 10);
+        _itoa(static_cast<int>(net_->player(index).stamp_10_), last, 10);
         strcat(message, last);
         Buffer::write_l(message, value_x, y);
         y += Buffer::text_line_height();
@@ -246,7 +246,7 @@ void MultiDebug::on_redraw() {
         char flags[80];
         message[0] = 0;
         strcat(message, "Flags: ");
-        _itoa(net_->players_[index].flags_14_, flags, 10);
+        _itoa(net_->player(index).flags_14_, flags, 10);
         strcat(message, flags);
         Buffer::write_l(message, value_x, y);
         y += Buffer::text_line_height();
