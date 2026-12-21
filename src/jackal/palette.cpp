@@ -40,7 +40,6 @@ int PaletteSeedCache;                   // 0x009B8184
 // The percentage factor in create_table is pooled with the game and gamma code.
 // RECOVERY_OBJECT: v1 0x00670280 _hsv_deg_to_rad
 static const double hsv_deg_to_rad = 0.017453292519444445; // pi/180, 0x00670280
-static const double hsv_degrees_per_sector = 60.0;         // 0x00670C40
 
 // 0x0067022C - see palette.h. Blue, green, red, reserved, per RGBQUAD.
 // RECOVERY_OBJECT: v1 0x0067022C ?SystemColours@@3QBEB

@@ -471,12 +471,10 @@ void __cdecl HSV_to_RGB(HSV *hsv_in, PALETTEENTRY *entry_out) {
     }
 }
 
-// RGB_to_HSV reads the byte-to-unit scale from the same constant group.
-// RECOVERY_OBJECT: v1 0x00670C50 _hsv_value_byte_scale
-static const double hsv_value_byte_scale = 0.00390625;     // 1/256, 0x00670C50
-
 // RECOVERY_LITERAL: v2 merged 0x0066FDC8 0x0066FDD0 __real@8@40018000000000000000 0x00628DB0
+// RECOVERY_LITERAL: v1 0x00670C40 0x00670C48 __real@8@4004f000000000000000 0x00628DB0
 // RECOVERY_LITERAL: v2 merged 0x00670C48 0x00670C50 __real@8@40008000000000000000 0x00628DB0
+// RECOVERY_LITERAL: v1 0x00670C50 0x00670C58 __real@8@3ff78000000000000000 0x00628DB0
 // ORIGINAL: 0x00628DB0 ?RGB_to_HSV@@YAXPAUPALETTEENTRY@@PAUHSV@@@Z 0x00628DB0-0x00628F27 FILE BYTE_EXACT
 // symbol    ?RGB_to_HSV@@YAXPBUtagPALETTEENTRY@@PAUHSV@@@Z
 // size      375 bytes
@@ -548,9 +546,9 @@ static const double hsv_value_byte_scale = 0.00390625;     // 1/256, 0x00670C50
 //   out->h and literal 60.0 / 0.0 in the hue tail.
 void __cdecl RGB_to_HSV(const PALETTEENTRY *entry, HSV *out) {
     if (out != 0 && entry != 0) {
-        double r = static_cast<double>(static_cast<int>(entry->peRed)) * hsv_value_byte_scale;
-        double g = static_cast<double>(static_cast<int>(entry->peGreen)) * hsv_value_byte_scale;
-        double b = static_cast<double>(static_cast<int>(entry->peBlue)) * hsv_value_byte_scale;
+        double r = entry->peRed / 256.0;
+        double g = entry->peGreen / 256.0;
+        double b = entry->peBlue / 256.0;
         double vmax = (g > r) ? g : r;
         vmax = (b > vmax) ? b : vmax;
         double vmin = (g < r) ? g : r;
