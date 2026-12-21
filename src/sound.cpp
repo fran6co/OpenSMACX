@@ -457,13 +457,6 @@ void __cdecl sub_4c6060() {
         SoundDllProcs.by_ordinal[ordinal] = 0;
     }
 }
-// The loader above inlines its table clears; every later memset in this TU
-// is a real CRT call in the image.
-// stand-in: a nothrow redeclaration. The image's derived audio constructors
-// (Wave, Ambience, 0x004C75B0) call memset without opening a base-complete
-// unwind state, so the original treated this call as non-throwing.
-extern "C" void * __cdecl memset(void *, int, size_t) throw();
-
 // Construct the Sound-owned fields after the fade prefix. The original
 // flags clear covers one complete dword and does not initialize delay_.
 // The first table publication in 0x004C6080 and final publication in
@@ -541,54 +534,35 @@ Purpose: Record the sound's type. Types 1..7 - except 3, which the original's
 // kind      game
 // flags     frame;hidden;sp_ready;purged_ok
 // calls     (none)
-// LEVER, two parts. (1) each `case` inlines its own `type_ = a1;
-//        flags_40_ |= N; return;` rather than sharing a `class_bit` local
-//        and a common tail - the image duplicates the four-instruction
-//        block per arm with no merged epilogue. (2) the CATALOGUED mapping
-//        1->4 / 4->0x10 is backwards: the jump table's own byte order says
-//        1->0x10 and 4->4 - `constant #9/#21 or` swapped is what measure
-//        named it, and swapping the two immediates is what closed it.
 Return Value: n/a
 Status: Complete
 */
-// The historical LEVER above mistook instruction order for selector order.
-// The original seven-entry switch table at 4C6260..4C627C lies outside the
-// recorded instruction span: its type-1 entry reaches 4C6215 (OR 4), and
-// its type-4 entry reaches 4C61F5 (OR 0x10). Keep that dispatch as well as
-// the original arm order; matching the instructions alone misses this error.
-// WORKAROUND(noinline): the Wave, Ambience, sub_4c8620 and Voice constructors
-// (this band) call set_type out of line (0x004C6787, 0x004C8515, 0x004C86B1,
-// 0x004C8A14, 0x004C8D97); with the definition visible, /Ob2 expands the
-// switch. Five small callers all refusing it points at the per-callee size
-// cap; the costlier original spelling is not found.
-#pragma auto_inline(off)
+// The jump table sends 1 to the 0x04 arm and 4 to the 0x10 arm.
+// Explicit flag reads keep the switch out of line in the derived constructors.
 void Sound::set_type(unsigned int type) {
-    // EACH ARM INLINE, not a shared `type_ = type; flags_40_ |= class_bit;`
-    // tail: the image duplicates the store-and-OR in every case block and
-    // returns from each directly, rather than merging them.
     switch (type) {
     case 4:
-        flags_40_ |= 0x10;
+        flags_40_ = flags_40_ | 0x10;
         type_ = type;
         return;
     case 2:
-        flags_40_ |= 8;
+        flags_40_ = flags_40_ | 8;
         type_ = type;
         return;
     case 1:
-        flags_40_ |= 4;
+        flags_40_ = flags_40_ | 4;
         type_ = type;
         return;
     case 5:
-        flags_40_ |= 0x28;
+        flags_40_ = flags_40_ | 0x28;
         type_ = type;
         return;
     case 6:
-        flags_40_ |= 0x100;
+        flags_40_ = flags_40_ | 0x100;
         type_ = type;
         return;
     case 7:
-        flags_40_ |= 0x80;
+        flags_40_ = flags_40_ | 0x80;
         type_ = type;
         return;
     default:
@@ -596,7 +570,6 @@ void Sound::set_type(unsigned int type) {
         return;
     }
 }
-#pragma auto_inline(on)
 
 /*
 Purpose: Load the sound from a filename. The name resolves through the
@@ -1392,29 +1365,6 @@ Purpose: Destroy the wave. The original is a three-stage teardown of an
 //        body for real, VC6 keeps every store anyway, and the volatile only
 //        blocked the hoist of the `flags_40_` read above the two null
 //        neighbour stores. 49/101 -> 58/101, instruction count 101/101.
-// Historical WALL (superseded by the co-located real lifetimes below): the ONLY four instructions left are the
-//        base-destructor stage - the image republishes the mid vtable
-//        (0x0066E3C0) at instruction 52, moves the SEH state to 1 at 54, and
-//        ends `mov [esi], 0x66e444`; this tree emits `mov ecx,esi /
-//        mov [ebp-4],-1 / call` - the OUT-OF-LINE base destructor call the
-//        `#pragma auto_inline(off)` below exists to keep. Inlining the base
-//        stage would break ~Effect's five-byte tail jump (see that marker and
-//        the ~Sound stale-TU note there). Not re-derived here.
-// TRIED: 0.888 similar, 2/101 agreeing - already a real destructor,
-//            and everything BUT the SEH prologue/epilogue is close; the
-//            gap is the missing unwind frame, matching Wave::Wave()'s own
-//            ceiling above (same file). The comment above claims the
-//            frame is "unreachable, so omitted", which is the SAME
-//            reasoning that write_l's own font1_ rebind note (buffer.cpp)
-//            turned out to be WRONG about elsewhere in this pass -
-//            flagged here rather than trusted, but not re-investigated:
-//            unlike FlatButton's destructor (flatbutton.cpp, where the
-//            fix was straightforward - just stop routing through a
-//            `destroy()` method), this is ALREADY a real destructor, has
-//            no base class to call into, and is wrapped in heavy
-//            `volatile` reads/writes throughout; reproducing the frame
-//            here would need isolating which of those is responsible,
-//            which this budget does not cover.
 // size      333 bytes
 // prototype
 // callers   2   call targets   2
@@ -3597,11 +3547,6 @@ Purpose: Initialise the MIDI from a filename. The name replaces whatever
 //        fall-through of both paths. The null store between delete and
 //        new is real (the seed measured it): the field is cleared before
 //        the new block is measured.
-// LEVER: `#pragma function(memset)` (file-local, above) - /O2 implies /Oi,
-//        and the intrinsic expands a ONE-byte memset to
-//        `mov byte ptr [esi],0`; the image's clear at 0x004C7CA3 is a real
-//        call (`push 1 / add esi,0x54 / push 0 / push esi / call _memset /
-//        add esp,0xC`). 80 -> 85 bytes, the marker's own size.
 // LEVER: the destination is the declared member `field_54_` (midi.h),
 //        not a raw this+0x54 cast - this file's one class-debt raw
 //        self-access finding. Deck-measured 2026-09-18: the member
