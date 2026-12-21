@@ -975,23 +975,6 @@
           "-c"
         ]
       },
-      "src/stringbox.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "/Og",
-          "/Ot",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
-          "-MT",
-          "/W4",
-          "/Oy-",
-          "-c"
-        ]
-      },
       "src/jackal/net_fifo.cpp": {
         "flags": [
           "/nologo",

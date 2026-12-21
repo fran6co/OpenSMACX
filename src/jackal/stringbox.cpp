@@ -152,6 +152,12 @@ int StringBox::init(int x, int y, int width, int height, Win *parent,
 // body src/jackal/stringbox.h
 // symbol    ??1StringBox@@UAE@XZ
 
+// ORIGINAL: 0x00432720 ?on_link_clicked@StringBox@@QAEXHPAD@Z 0x00432720-0x00432761 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Full original432720..432761 returns1 on parent/getter refusal and forwards parent slot88 result otherwise; table66ADC8 selects the same override. The seed void+assembly return is an incorrect signature.", "Reload win_parent_ after virtual get_graphic_win. Its returned GraphicWin pointer is predicate-only; current parent is the callback receiver."], "reason": "Recover original GraphicWin link-hook overrides through the genuine slot88 hierarchy, preserving seed identity and historical obligations."}
+// compile_context src/datalink.cpp
+// body src/jackal/stringbox.h
+// symbol    ?on_link_clicked@StringBox@@UAEHHPAD@Z
+
 /*
 Purpose: Step the receiver back to the subobject ??_GStringBox@@UAEPAXI@Z
          expects, then forward unchanged.

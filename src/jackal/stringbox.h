@@ -33,7 +33,6 @@
 class StringBox : public GraphicWin {
  public:
   StringList &strings() { return stringList_; }
-  virtual int on_link_clicked(int id, char *link);
   int init(int x, int y, int width, int height, Win *parent,
            StringList *list, int flags);
   void add_fixup();
@@ -60,6 +59,15 @@ class StringBox : public GraphicWin {
   StringBox();
   // Keep close and compiler-owned subobject teardown visible in consumers.
   ~StringBox() { close(); }
+
+  // The getter only checks eligibility. Reload the parent after the callback.
+  virtual int on_link_clicked(int id, char *link) {
+      if (win_parent_ == 0 || win_parent_->is_graphicwin() == 0) {
+          return 1;
+      }
+      return static_cast<GraphicWin *>(win_parent_)->on_link_clicked(id, link);
+  }
+
   int add(char *text, int index, int flag);
   void set_visible_rows(uint32_t rows) { visible_rows_ = rows; }
 
