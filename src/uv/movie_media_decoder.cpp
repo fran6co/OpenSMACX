@@ -32,6 +32,12 @@
 #include <stdlib.h>
 
 // MPEG DCT coefficient table zero (ISO/IEC 13818-2, Table B-14).
+// The unsigned end-of-block prefix 10 precedes the signed pairs in both
+// releases. The builder handles it separately by filling primary[256..383]
+// with 0x3f and starts its record loop at the first positive coefficient.
+// RECOVERY_OBJECT: v1 0x00695B48 ?media_end_of_block@@3UMediaDecoderCodebookRecord@@A
+MediaDecoderCodebookRecord media_end_of_block = {2, 0xFE00, 0, 0x8000};
+
 // Each prefix has a positive and negative code, in that order. The
 // secondary lookup already consumed eight bits for the long prefixes.
 #define MAD_CODE(bits, prefix, run, level, sign) \
