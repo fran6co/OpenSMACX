@@ -2761,10 +2761,9 @@ char NetWinWindowTitleInitialText;
 
 // The faction's pcx path: an inline helper boundary the image's register
 // choice shows (the leading clear stays at the call site).
-static void netwin_pcx_name(const char *name) {
+static void netwin_art_name(const char *name, const char *suffix) {
     strcat(StringTemp, name);
-// RECOVERY_LITERAL: v1 0x00686940 0x00686945 $SG57820 0x00481FD0
-    strcat(StringTemp, ".pcx");
+    strcat(StringTemp, suffix);
 }
 
 /*
@@ -2909,10 +2908,11 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
         faction_records_->records_[record_index].leader_name_[0x17] = 0;
 
         StringTemp[0] = 0;
-        netwin_pcx_name(faction_records_->records_[record_index].filename_);
+// RECOVERY_LITERAL: v1 0x00686940 0x00686945 $SG57870 0x00481FD0
+        netwin_art_name(faction_records_->records_[record_index].filename_, ".pcx");
 
         if (buffer.load_pcx(StringTemp, 0, 0xa, 0xec) != 0) {
-// RECOVERY_LITERAL: v1 0x00686948 0x00686954 $SG57871 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686948 0x00686954 $SG57872 0x00481FD0
             buffer.load_pcx("faction.pcx", 0, 0xa, 0xec);
         }
         faction_records_->records_[record_index].color_ =
