@@ -23,6 +23,11 @@
 // Shared by Text::open and both TextIndex filename operations.
 extern char TextFileExtension[];
 
+static const int TextLineBufferSize = 512;
+static const int TextLineReadLimit = TextLineBufferSize - 1;
+static const int TextFileNameSize = 80;
+static const int TextFilePathSize = 256;
+
  /*
   * Text class: Handles basic text operations.
   */
@@ -95,8 +100,8 @@ class Text {
   friend void __cdecl text_shutdown_source(Text *text);
 
  private:
-  char file_name_[80];  // (+0)    : stores text filename string
-  char file_path_[256]; // (+0x50) : stores path of last opened file
+  char file_name_[TextFileNameSize];  // (+0)    : stores text filename string
+  char file_path_[TextFilePathSize]; // (+0x50) : stores path of last opened file
   LPSTR current_pos_;   // (+0x150)
   FILE *text_file_;     // (+0x154)
   LPSTR buffer_get_;    // (+0x158)
@@ -176,7 +181,7 @@ inline LPSTR __cdecl text_get_source(Text *text) {
     value->buffer_get_[0] = 0;
     return nullptr;
   }
-  if (!fgets(value->buffer_get_, 511, value->text_file_)) {
+  if (!fgets(value->buffer_get_, TextLineReadLimit, value->text_file_)) {
     value->buffer_get_[0] = 0;
     return value->buffer_get_;
   }
@@ -233,11 +238,3 @@ inline int __cdecl text_item_number_source(Text *text) {
 // were all MISMATCH and all went BYTE_EXACT once they stopped. Left as a note
 // rather than as dead code, because an available helper is an invitation to
 // re-introduce the defect; the spellings that reproduce are in text.cpp.
-
-// Nothing in the image calls text_get_number: `inline_candidates` found no
-// direct edge to it anywhere in the shipped bytes, so every caller has
-// it written out. `MEASURED` keeps the standalone body measurable.
-MEASURED inline int __cdecl text_get_number(int min, int max) {
-    text_get();
-    return range(text_item_number(), min, max);
-}

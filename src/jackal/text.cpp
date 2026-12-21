@@ -88,7 +88,7 @@ TRIED: a measurement of either. VC6 names a generated initialiser
 */
 
 // RECOVERY_OBJECT: v1 0x009B7BA0 ?Txt@@3VText@@A
-Text Txt(512);  // 0x009B7BA0
+Text Txt(TextLineBufferSize);  // 0x009B7BA0
 // These real pointer globals are initialized directly from Txt, in declaration
 // order. The pinned CRT table selects Txt construction at 0x00682680, then
 // the get/item pointer initializers at 0x00682684/0x00682688; the source
@@ -484,7 +484,7 @@ BOOL Text::open(LPCSTR src_file_id, LPCSTR section_id) {
                 return true;
             }
         }
-        if (!fgets(buffer_get_, 511, text_file_)) {
+        if (!fgets(buffer_get_, TextLineReadLimit, text_file_)) {
             close();
             return true;
         }
