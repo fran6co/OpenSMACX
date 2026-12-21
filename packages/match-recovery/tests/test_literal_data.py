@@ -414,6 +414,29 @@ def static_string_object(data=b"xy\0\0rb\0\0", labels=(0, 4), target=1, *, secti
     return header + text + section_header + payload + symbols + struct.pack("<I", 4)
 
 
+def scalar_object(**options):
+    settings = dict(data=struct.pack("<ff", 0.0, -1.0), section=b".rdata", flags=0x40300040)
+    settings.update(options)
+    return Coff(static_string_object(**settings).replace(b"$SG", b"$T0"))
+
+
+@pytest.mark.parametrize("name, value", [("$T01", 0.0), ("$T02", -1.0)])
+def test_static_scalar_label_extent(name, value):
+    contents, proof = literal_storage(scalar_object(), name, 4)
+    assert contents == struct.pack("<f", value)
+    assert proof["basis"] == "static_scalar_label"
+
+
+@pytest.mark.parametrize("size, options", [
+    (8, {}), (None, {}), (4, dict(labels=(0, 0))), (4, dict(labels=(0, 2))),
+    (4, dict(labels=(0, 8))), (4, dict(flags=0xC0300040)), (4, dict(flags=0x40301040)),
+    (4, dict(data_relocation=(0, 3))), (4, dict(section=b".data")),
+])
+def test_unbounded_or_writable_scalar_label_refuses(size, options):
+    with pytest.raises(ValueError):
+        literal_storage(scalar_object(**options), "$T01", size)
+
+
 def static_fixture(size=3, symbol="$SG2", **options):
     original = b"\xa1" + struct.pack("<I", 0x402000) + b"\x90" * 11
     raw = image_with_literal(original, b"rb\0")  # .rdata "rb\0\0X\0": padded like the TU.

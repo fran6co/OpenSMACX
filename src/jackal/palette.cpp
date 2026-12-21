@@ -37,15 +37,7 @@ Palette *PaletteActive;                 // 0x009B8180
 // RECOVERY_OBJECT: v1 0x009B8184 ?PaletteSeedCache@@3HA
 int PaletteSeedCache;                   // 0x009B8184
 
-// Direct qword operands establish the mapped constant starts below.
-// Their exclusive original allocations are not established by read width.
-// The HSV colour math's constants, values READ OUT OF THE IMAGE'S .DATA at
-// the addresses noted, named from the arithmetic that uses them. cl emits
-// its own .rdata copies and the relocation mask makes the addressing match
-// the image's absolute references - verified by measure on all three
-// bodies, which is why there is no pointer indirection left here.
-// RECOVERY_OBJECT: v1 0x0066EB38 _hsv_percent_scale
-static const double hsv_percent_scale = 0.01;              // 0x0066EB38
+// The percentage factor in create_table is pooled with the game and gamma code.
 // RECOVERY_OBJECT: v1 0x00670280 _hsv_deg_to_rad
 static const double hsv_deg_to_rad = 0.017453292519444445; // pi/180, 0x00670280
 static const double hsv_degrees_per_sector = 60.0;         // 0x00670C40
@@ -1049,6 +1041,7 @@ int Palette::get_pos(int value) {
     return index;
 }
 
+// RECOVERY_LITERAL: v2 merged 0x0066EB38 0x0066EB40 __real@8@3ff8a3d70a3d70a3d800 0x005FED40
 // ORIGINAL: 0x005FED40 ?create_table@Palette@@QAEHPAEHHH@Z 0x005FED40-0x005FEE78 BYTE_EXACT
 // size      312 bytes
 // prototype int (__thiscall ?create_table@Palette@@QAEHPAEHHH@Z)(Palette* this, unsigned int8*, int, int, int)
@@ -1058,13 +1051,13 @@ int Palette::get_pos(int value) {
 // calls     0x005FF630 0x00628DB0 0x00645550
 // LEVER: 2026-09-03, BYTE_EXACT on ONE source change - the v-multiply is TWO
 //   statements, not one. `local1.v = (double)(brightness_boost + 100) *
-//   local1.v * hsv_percent_scale;` let VC6 commute the two fmul operands, so
+//   local1.v * 0.01;` let VC6 commute the two fmul operands, so
 //   the compiled body emitted `fld A; fmul [scale]; rep movsd; fmul [local1.v]`
 //   where the image has `fld A; rep movsd; fmul [local1.v]; fmul [scale]` - the
 //   scale multiply was hoisted above the struct copy because it does not depend
 //   on it, which also reorders the rounding. Splitting it into
 //   `double scaled = (double)(brightness_boost + 100) * local1.v;`
-//   `local1.v = scaled * hsv_percent_scale;` makes the second multiply depend
+//   `local1.v = scaled * 0.01;` makes the second multiply depend
 //   on the first, and the whole body went 80/93 -> 93/93 at /c /O2 /Gy /GR- /GX
 //   with no other edit. `scaled` costs no stack slot: it lives on the x87
 //   stack, which is why the image has exactly one fstp.
@@ -1103,7 +1096,7 @@ int Palette::create_table(unsigned char *table, int start, int count,
         // into local1.v FIRST and the percent scale in second, and folding all
         // three into one expression lets VC6 commute the two fmul operands.
         double scaled = (double)(brightness_boost + 100) * local1.v;
-        local1.v = scaled * hsv_percent_scale;
+        local1.v = scaled * 0.01;
         table[i] = (unsigned char)get_nearest_palette_index(&local1, ref0, 1);
     }
     return 0;

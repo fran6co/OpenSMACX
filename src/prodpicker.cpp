@@ -44,14 +44,6 @@ void __cdecl slide_hide(GraphicWin *window, int mode);
 void __cdecl scroll_show(GraphicWin *window, Scroll *scroll);
 void __cdecl scroll_hide(GraphicWin *window, Scroll *scroll);
 
-// The production preview's rotation conversion and model-size multiplier.
-// The seed at 0x004927C0 uses the words at 0x0066AA2C/30 as float
-// multipliers; both operands are immutable .rdata, not mutable globals.
-// Exact little-endian PE evidence (file offsets 0x26AA2C and 0x26AA30):
-// A7 E7 8E 3C = 0.017444444820284843f; 34 80 37 3A = 0.000699999975040555f.
-static const float ProdPickerRotationRadiansPerDegree = 0.017444444820284843f;
-static const float ProdPickerVehicleScaleFactor = 0.000699999975040555f;
-
 // The production editor groups facilities into four display categories.
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00493B70 0x00493BB4 0x00493BC4 0x00493B94
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x00493B70 0x00493BC4 0x00493C06 0x00493B8E
@@ -133,6 +125,9 @@ static inline void prodpicker_pad(int v) {
     if (v == 4) prodpicker_pad_sink = 9;
 }
 
+// Preview rotation and model scale share the two float literals in BaseWin::draw_production.
+// RECOVERY_LITERAL: v2 merged 0x0066AA2C 0x0066AA30 __real@4@3ff98ee7a70000000000 0x004927C0
+// RECOVERY_LITERAL: v2 merged 0x0066AA30 0x0066AA34 __real@4@3ff4b780340000000000 0x004927C0
 // ORIGINAL: 0x004927C0 ?draw_item@ProdPicker@@QAEXHH@Z 0x004927C0-0x00492F9F BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/unrecovered/004927c0.cpp", "source:src/prodpicker.h", "source:src/stringstruct.h", "source:src/buffer.h", "source:src/sprite.h", "source:src/veh.h"], "reason": "Paint production-picker cells through typed item lists, buffer/base services, sprite tables and Caviar rendering; preserve observed wrapped icon and panel-style data views."}
 // TRIED: direct translation of Ghidra's (already-clean) pseudocode into RD()-based offset access, matching the bounds check / grid position calc / set_clip+ box_sprite / three seek-list blocks / mandate_color+wrap_cent name draw / veh_fake+veh_draw+Caviar render-or-Sprite::draw_mono branch / veh_cost string; MISMATCH #0 (prologue/frame) not chased further. Typed source now measures 583 compiled instructions versus 672 original, with first divergence in stack-frame setup. The original sign-based icon dispatch conflicts with the positive IDs visible from StringList::current_id(); this source preserves the ID unchanged and leaves that producer/consumer discrepancy unresolved.
@@ -244,8 +239,8 @@ void ProdPicker::draw_item(int item, int update) {
                      1, 0xCC, 0)) {
             caviar_.reset_objects();
             vehdraw_construct_vehicle(veh_id, &caviar_);
-            caviar_.set_scaling(size * ProdPickerVehicleScaleFactor);
-            caviar_.set_scene_rotation((color + 0x1E) * ProdPickerRotationRadiansPerDegree, 0, 0);
+            caviar_.set_scaling(size * 0.000699999975040555f);
+            caviar_.set_scene_rotation((color + 0x1E) * 0.017444444820284843f, 0, 0);
             caviar_.render(this, (cell.right - cell.left) / 2 + cell.left,
                            (cell.bottom - cell.top) / 2 + cell.top, 0);
         }
@@ -566,13 +561,13 @@ void __cdecl ProdPicker::UNK2(int, ProdPicker *picker) {
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00492fa0.cpp", "Pinned original coordinator review: actual label-pointer dereference, camera word3F48F5C3, static cdecl callback ABI, row-end clamps and modal-parent/button suppression order."], "reason": "Recover ProdPicker owner behavior through existing window bases, owned StringLists/controls and typed Base/Caviar camera state; preserve historical seed identity and extents as restoration obligations, not current match claims."}
 // TRIED: void return confirmed (0,1,2,3 are switch-derived flag bits; 9999/999999 are itoa() display clamps, not status codes - the single `ret` has no `mov eax,K` before it, eax at exit is whatever Font::init() last returned). Structural transcription via named ProdPicker::field_XXXX_ members instead of raw pointer casts didn't close the divergence; prologue shape differs (#0 push vs sub) from local layout, not a wrong op.
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x00492FA0
-// RECOVERY_LITERAL: v1 0x00686DF0 0x00686DF2 $SG60119 0x00492FA0
+// RECOVERY_LITERAL: v1 0x00686DF0 0x00686DF2 $SG60117 0x00492FA0
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x00492FA0
-// RECOVERY_LITERAL: v1 0x00686DF4 0x00686DF6 $SG60123 0x00492FA0
-// RECOVERY_LITERAL: v1 0x00686DF8 0x00686DFA $SG60124 0x00492FA0
+// RECOVERY_LITERAL: v1 0x00686DF4 0x00686DF6 $SG60121 0x00492FA0
+// RECOVERY_LITERAL: v1 0x00686DF8 0x00686DFA $SG60122 0x00492FA0
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x00492FA0
-// RECOVERY_LITERAL: v1 0x00686DFC 0x00686DFE $SG60157 0x00492FA0
-// RECOVERY_LITERAL: v1 0x00686E00 0x00686E02 $SG60158 0x00492FA0
+// RECOVERY_LITERAL: v1 0x00686DFC 0x00686DFE $SG60155 0x00492FA0
+// RECOVERY_LITERAL: v1 0x00686E00 0x00686E02 $SG60156 0x00492FA0
 void ProdPicker::calculate() {
     int has_proto_cost = 0;
     const int base_id = BaseIDCurrentSelected;
@@ -802,6 +797,7 @@ void ProdPicker::calculate() {
 }
 
 
+// RECOVERY_LITERAL: v2 merged 0x0066AA40 0x0066AA44 __real@4@c00c9c40000000000000 0x00494700
 // ORIGINAL: 0x00494700 ?exec@ProdPicker@@QAEHPAUBase@@HPAUGraphicWin@@H@Z 0x00494700-0x0049515F;0x00658C1E-0x00658C3E FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00494700.cpp", "Pinned original coordinator review: actual label-pointer dereference, camera word3F48F5C3, static cdecl callback ABI, row-end clamps and modal-parent/button suppression order."], "reason": "Recover ProdPicker owner behavior through existing window bases, owned StringLists/controls and typed Base/Caviar camera state; preserve historical seed identity and extents as restoration obligations, not current match claims."}
 // TRIED: faithful field/call transcription (two local Buffer RAII objects, real BaseButton/Scroll/Caviar calls) diverges at instr #14 (lea vs xor), early prologue-area register choice; not chased further given the 2687-byte SEH-frame scope.

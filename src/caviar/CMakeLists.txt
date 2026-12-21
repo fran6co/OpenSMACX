@@ -1,5 +1,5 @@
 # The AnimaTek Caviar/VOX voxel library (0x00627D00..0x00640A42 and its
-# _SELFMOD kernels at 0x00664000), archived separately from Firaxis's
+# _SELFMOD kernels at 0x00664000), compiled separately from Firaxis's
 # Jackal-side Caviar class (src/jackal/caviar.cpp, 0x00616AA0..0x00618E9E). The original was a
 # separately built library: its C translation units were compiled by Visual
 # C++ 5.0 SP3 (C1/C1XX/C2 from Visual Studio 97 SP3, CL 11.00.7022) at /O2
@@ -11,7 +11,7 @@
 # units without it stay VC6. Not every Caviar range ends in VC5's nop padding.
 # VC5 has no /GZ (D4002), so this directory's debug profile omits it.
 set(CMAKE_CXX_FLAGS_DEBUG "/Z7 /Ob0 /Od /Oy-")
-add_library(caviar STATIC
+add_library(caviar OBJECT
     caviar_geometry.cpp
     caviar_loader.cpp
     caviar_scene.cpp

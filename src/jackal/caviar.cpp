@@ -50,11 +50,6 @@
 #include <stddef.h>
 
 
-// Original readonly IEEE754 scalar is0xC61C4000 (-10000.0f), with no relocation.
-// Datalink and SelectPartWin both multiply their camera vectors by this storage.
-// RECOVERY_OBJECT: v2 0x0066AA40 0x0066AA44 ?CaviarCameraDistance@@3MB 0x00429300
-const float CaviarCameraDistance = -10000.0f;
-
 // Shared accessed windows for the 6404F0 producer, raster/scalar/shadow
 // consumers, and stage-error writer. Their source types retain the known
 // member identities qualified by the fresh standalone Caviar COFF/CodeView
@@ -102,16 +97,6 @@ int32_t vox_projection_render_stage_ = 0;   // 0x009C0AC4
 int32_t vox_projection_prepared_ = 0;       // 0x009C0AC8
 // RECOVERY_OBJECT: v1 0x009C0B74 ?vox_projection_octant_mask_@@3HA
 int32_t vox_projection_octant_mask_ = 0;    // 0x009C0B74
-// RECOVERY_OBJECT: v1 0x00671038 ?CaviarProjectionDirectionScale@@3MB
-const float CaviarProjectionDirectionScale = 256.0f; // 0x00671038
-// RECOVERY_OBJECT: v1 0x0067103C ?CaviarProjectionRoundThreshold@@3MB
-const float CaviarProjectionRoundThreshold = 0.0f;   // 0x0067103C
-// RECOVERY_OBJECT: v1 0x00671040 ?CaviarProjectionRoundBelow@@3MB
-const float CaviarProjectionRoundBelow = -0.5f;      // 0x00671040
-// RECOVERY_OBJECT: v1 0x00671044 ?CaviarProjectionRoundAbove@@3MB
-const float CaviarProjectionRoundAbove = 0.5f;       // 0x00671044
-// RECOVERY_OBJECT: v1 0x00670C18 ?CaviarBoundsRadiusScale@@3MB
-const float CaviarBoundsRadiusScale = 128.0f;        // 0x00670C18
 
 #include "caviar_projection_state.h"
 
@@ -134,7 +119,6 @@ extern const float CaviarProjectionDirectionScale;
 extern const float CaviarProjectionRoundThreshold;
 extern const float CaviarProjectionRoundBelow;
 extern const float CaviarProjectionRoundAbove;
-extern const float CaviarProjectionAngleLimit;
 extern const float CaviarProjectionAngleWrap;
 extern const float CaviarProjectionPolarScale;
 extern const float CaviarProjectionAzimuthScale;
@@ -148,20 +132,6 @@ extern const CaviarProjectionAngleRowCandidate *CaviarProjectionAngleRows[24];
 // an interior byte selected by the 0x59-angle subtraction. It is not an
 // integer encoding to be reinterpreted by downstream consumers.
 extern const uint8_t *vox_projection_selected_angle_;
-
-// Provisional source objects for the direction-helper access windows. The
-// native writer must bind each object independently after its fresh compile;
-// these declarations do not claim wider original capacities.
-// The already mapped direction cells and rounding scalars above remain the
-// sole storage owners; these new helpers consume them directly.
-// RECOVERY_OBJECT: v1 0x00671048 ?CaviarProjectionAngleLimit@@3MB
-const float CaviarProjectionAngleLimit = 1.0f;                 // 0x00671048
-// RECOVERY_OBJECT: v1 0x0067104C ?CaviarProjectionAngleWrap@@3MB
-const float CaviarProjectionAngleWrap = -6.283185482025146484375f; // 0x0067104C
-// RECOVERY_OBJECT: v1 0x00671050 ?CaviarProjectionPolarScale@@3MB
-const float CaviarProjectionPolarScale = -14.64225482940673828125f; // 0x00671050
-// RECOVERY_OBJECT: v1 0x00671054 ?CaviarProjectionAzimuthScale@@3MB
-const float CaviarProjectionAzimuthScale = -14.1647891998291015625f; // 0x00671054
 
 // Generated at build time from the 23 polar intervals and 89 azimuths
 // used by the direction helper in caviar_raster.cpp.
@@ -190,27 +160,6 @@ const CaviarProjectionAngleRowCandidate *CaviarProjectionAngleRows[24] = {
 // an interior pointer into one of the owned immutable row windows.
 // RECOVERY_OBJECT: v1 0x009BE6A0 ?vox_projection_selected_angle_@@3PBEB
 const uint8_t *vox_projection_selected_angle_ = 0;
-
-// Typed literals preserve the original data objects; declarations receive
-// fresh RECOVERY_OBJECT mappings only after native compiler measurement.
-extern const float CaviarProjectionZero;
-extern const float CaviarProjectionMinusOne;
-extern const float CaviarProjectionOne;
-extern const float CaviarProjectionHalfPixel;
-extern const float CaviarProjectionNearNegativeEpsilon;
-extern const float CaviarProjectionNearPositiveEpsilon;
-// RECOVERY_OBJECT: v1 0x00670FF8 ?CaviarProjectionZero@@3MB
-const float CaviarProjectionZero = 0.0f;              // 0x00670FF8
-// RECOVERY_OBJECT: v1 0x00670FFC ?CaviarProjectionMinusOne@@3MB
-const float CaviarProjectionMinusOne = -1.0f;         // 0x00670FFC
-// RECOVERY_OBJECT: v1 0x00671000 ?CaviarProjectionOne@@3MB
-const float CaviarProjectionOne = 1.0f;               // 0x00671000
-// RECOVERY_OBJECT: v1 0x00671004 ?CaviarProjectionHalfPixel@@3MB
-const float CaviarProjectionHalfPixel = -0.5f;        // 0x00671004
-// RECOVERY_OBJECT: v1 0x00671008 ?CaviarProjectionNearNegativeEpsilon@@3MB
-const float CaviarProjectionNearNegativeEpsilon = -1.0e-6f; // 0x00671008
-// RECOVERY_OBJECT: v1 0x0067100C ?CaviarProjectionNearPositiveEpsilon@@3MB
-const float CaviarProjectionNearPositiveEpsilon = 1.0e-6f;  // 0x0067100C
 
 // Engine lifetime API; the definition is owned by caviar_loader.cpp.
 void vox_engine_close();

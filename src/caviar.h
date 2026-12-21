@@ -18,8 +18,8 @@
 class Buffer;
 class Palette;
 
-// Shared renderer camera scale, independently read from original readonly data.
-extern const float CaviarCameraDistance;
+// Polar-angle clamp used by the projection kernel.
+extern const float CaviarProjectionAngleLimit;
 // Shared readonly cut used by the loader's scaled chain walk.
 extern const float vox_sqrt_two;
 

@@ -42,7 +42,6 @@
 #endif
 
 // RECOVERY_LITERAL: v1 0x0066FA68 0x0066FA70 __real@8@4006ebfd70a3d70a4000 0x005C959C
-static const double GammaPositionScale = 0.01;
 // Original 5C955F reads this scalar as a qword. Bind only its observed start;
 // the enclosing original allocation and typed initializer extent are unproved.
 // RECOVERY_OBJECT: v1 0x0066FA78 _GammaComponentScale
@@ -274,13 +273,14 @@ void Gamma::on_scrolling(int code, int position) {
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
+// RECOVERY_LITERAL: v2 merged 0x0066EB38 0x0066EB40 __real@8@3ff8a3d70a3d70a3d800 0x005C93C0
 // ORIGINAL: 0x005C93C0 ?on_button_clicked@Gamma@@QAEXH@Z 0x005C93C0-0x005C9406 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/005c93c0.cpp separates button -1 scroll acceptance from button -2 initial-gamma restoration", "src/gamma.h identifies gamma_, initialGamma_ and the embedded Scroll", "Win slot 58 is release_modal, the original indirect target"], "reason": "Apply or cancel the gamma adjustment and close the modal dialog through its real virtual method."}
 // symbol    ?on_button_clicked@Gamma@@UAEXH@Z
 void Gamma::on_button_clicked(int button_id) {
     switch (button_id) {
     case -1:
-        gamma_ = static_cast<double>(scroll_.position()) * GammaPositionScale;
+        gamma_ = static_cast<double>(scroll_.position()) * 0.01;
         break;
     case -2:
         gamma_ = initialGamma_;
@@ -341,7 +341,7 @@ void Gamma::on_redraw() {
 // RECOVERY_BINDING: v1 {"evidence": ["Earlier source-owned body in src/stringstruct.cpp and retained original seed at git:ee30a69d", "Gamma's Scroll position occupies Gamma+0x191C and Palette entries begin at Gamma+0xA68", "Original ramp writes 236 RGB triples, reseeds and sets the Palette, then calls Win slot 12"], "reason": "Keep gamma-ramp behavior in its owning translation unit and operate on Palette entries and Scroll state rather than executable addresses or object offsets."}
 // symbol    ?adjust_palette@Gamma@@QAEXXZ
 void Gamma::adjust_palette() {
-    gamma_ = static_cast<double>(scroll_.position()) * GammaPositionScale;
+    gamma_ = static_cast<double>(scroll_.position()) * 0.01;
     for (int i = 0; i < 236; i++) {
         double value = pow(static_cast<double>(i) * GammaComponentScale,
                            1.0 / gamma_);

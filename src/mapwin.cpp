@@ -492,6 +492,62 @@ static inline int alt_shore_detail(int corner, int west, int north, int east, in
     return detail;
 }
 
+
+/*
+Purpose: Tear down a map window's own members. Nothing here calls
+         MapWin::clear as MapWin - it is reached by name.
+// ORIGINAL: 0x00420F90 ??1MapWin@@QAE@XZ 0x00420F90-0x004210CB;0x00651190-0x00651250 BYTE_EXACT
+// TRIED: the three Buffer teardowns are the only divergence - the image makes
+//            three `call ??1Buffer` (0x005D7410) where the in-class
+//            `MEASURED virtual ~Buffer() { close(); }` in buffer.h expands
+//            into each of them, and the expansion is what carries this body's
+//            `sub esp, 8` for the spare slot, the `mov dword ptr [edi], 0`
+//            vtable-null store and the `call 0x421088` unwind funclet - 93
+//            instructions against the image's 73. Defining ~Buffer out of
+//            line in buffer.cpp made THIS body byte-exact, 73 of 73, and
+//            silenced the compiler's own deleting-destructor trio in every
+//            other TU: deleting_thunks.cpp's ??_GBuffer claim at 0x005E3610
+//            went UNRESOLVED, and that trade is not this file's to make.
+//            Reverted; recorded here because the fix is one move away and
+//            belongs to whoever owns both buffer.h and deleting_thunks.cpp.
+// symbol    ??1MapWin@@UAE@XZ
+// body      src/mapwin.h
+// size      315 bytes
+// prototype void (__thiscall ??1MapWin@@QAE@XZ)(MapWin* this)
+// callers   1   call targets   6
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     0x00462870 0x005D7410 0x00618EE0 0x006252B0 0x006456E4
+Return Value: n/a
+
+The original receiver is the GraphicWin virtual-base subobject, not MapWin's
+front. FarmMapWindow's registered exit at 0x4620A0 passes 0x7F5ACC (its front
+plus 0x21A6C) first to this own-part destructor and then to GraphicWin's
+destructor at 0x5D4DD0. Complete destruction therefore includes both stages.
+
+The in-class destructor in mapwin.h owns only clear(0) explicitly. The
+compiler supplies the EH frame, vtable transitions, vtordisp and member
+destruction, emitting the own-part symbol identified above. A complete
+object's generated destruction also tears down its GraphicWin virtual base;
+do not reproduce the original receiver adjustment or double-destroy that base
+by hand. The funclet span 0x00651190-0x00651250 belongs to the EH machinery.
+*/
+
+// Original4216F0..42180C: genuine MapWin thiscall, not the seed's stdcall.
+// Proposed name; the original has no surviving decorated method identity.
+// ORIGINAL: 0x004216F0 sub_4216f0 0x004216F0-0x0042180C BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Original4216F0..42180C; retired seed git:5605e9af:src/unrecovered/004216f0.cpp records this identity and exact span; gen_radius469190 calls this method for overlay admission."], "reason": "The original uses a MapWin receiver and three stack arguments, testing its viewport and optional altitude margin. The seed stdcall declaration loses the genuine receiver; tile_in_view is a behavior-based provisional name."}
+// TRIED (retired seed git:5605e9af:src/unrecovered/004216f0.cpp): the synthetic Obj4216F0 __thiscall receiver was rejected because disassembly reads [ecx+0x1ddaN] without loading ecx from the stack; this is the this-not-a-parameter signal, so IDA's guessed __stdcall(int,int,int) was wrong (a proposal, not a catalogue fact; no mangled name survives). The seed landed at 0.74 similarity: its tile-pointer expression collapsed arithmetic that the original keeps as an explicit zeroed accumulator beside imul, a register-allocation difference that plain restatement did not move.
+// symbol    ?tile_in_view@MapWin@@QAEHHHH@Z
+// body      src/basewin.h
+
+
+// Next vehicle in a stack, -1 past the end (the image re-tests the id).
+static inline int mapwin_next_in_stack(int vehicle) {
+    if (vehicle < 0) return -1;
+    return Vehs[vehicle].next_veh_id_stack;
+}
+
 /*
 Purpose: Is any of the eight tiles a tile's odd-q ring holds land?
 // ORIGINAL: 0x004620C0 sub_4620c0 0x004620C0-0x00462184 FILE BYTE_EXACT
@@ -564,7 +620,7 @@ Purpose: Interpolate the rendered altitude detail at one point of a tile's
 //        this tree gives EBX to the flag and keeps one slot. A 600 s permute
 //        found no exact spelling.
 // size      1289 bytes
-// prototype 
+// prototype
 // callers   1   call targets   0
 // kind      game
 // flags     frame;sp_ready;purged_ok
@@ -723,547 +779,6 @@ int __cdecl alt_get_ocean_detail(int x, int y, int corner, int point) {
     return range(detail, 0, 79);
 }
 
-// The active map bounds, panel layouts, faction caption records and tutorial
-// base rectangle all have source-owned receivers below.
-// Superseded seed deleted; seed paths below are historical Git provenance.
-/*
-Purpose: Fill one map panel's sub-rectangle record from the Console window's
-         DIB dimensions and latch the panel's dirty bit: a non-zero panel
-         index gets the width split into quarters around the record's thirds
-         slot plus a half-centred remainder, while panel zero writes the
-         whole record itself, taking three quarters of the width in
-         multiplayer and the full width otherwise.
-
-// ORIGINAL: 0x0046FA20 ?UNK5@MapWin@@QAEXH@Z 0x0046FA20-0x0046FB10 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence":["pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x0046FA20-0x0046FB10","pinned Console constructor 0x0050F460 installs vbtable 0x0066EF04 at the complete-object start; its second entry is 0x23D94, the Console virtual GraphicWin base","GraphicWin is the virtual base of MapWin and inherits Win then Buffer; sizeof(Win)=0x444 and Buffer::dib_ is +0x7C, so DIB header biWidth/biHeight are +0x4C4/+0x4C8 within GraphicWin","original 0x0046FA4B/51 and 0x0046FAA2/BF access ConsoleGlobal plus the loaded virtual-base displacement plus 0x4C8/0x4C4; explicit source conversion names that actual GraphicWin/Buffer member path","original 0x0046FA34/40/AC/D3 reads distinct dwords 0x008EA0B8 and 0x008EA0B0; both are zero in pinned initial image storage and the original body reads each twice","pinned caller search finds the direct MapWin::init call at 0x00470BA1; caller search covers mapped spans only"],"reason":"Move the original nonvirtual MapWin layout writer into its genuine class owner. Access Console's live DIB through its measured virtual GraphicWin base and Buffer member, while keeping the two separately owned address-bound geometry words and every original panel calculation/latch operation. This is a source-ownership proposal only: current VC6 emitted-member lowering and the unknown writers/semantic names of the two zero-filled geometry words still require native/reference qualification."}
-// symbol    ?UNK5@MapWin@@QAEXH@Z
-// TRIED: nothing yet - MISMATCH #5 xor/push (78% mnemonic sim). `this` is unused throughout (thiscall receiver never touched).
-// TRIED: 0x00915B74/0x00915B78/0x00939F48 are all used as index-table bases (`[reg + addr]`), so declared as `extern int Table[]`/`extern Rec4 OutputTable[]` rather than fixed-address globals, matching the lever note.
-// Historical scaffold emission (superseded by typed member owner): ?MapWin_UNK5@@YIXPAVMapWin@@PAXH@Z
-// size      240 bytes
-// prototype void (__thiscall ?UNK5@MapWin@@QAEXH@Z)(MapWin* this, int)
-// callers   1   call targets   0
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     (none)
-// notes     Seed provenance (TRIED): the receiver is never touched - the
-//           records hang off fixed slots and the DIB reads walk
-//           ConsoleGlobal's virtual GraphicWin base through the object's own
-//           vbtable, so the receiver stays an unused thiscall parameter.
-//           TRIED 2026-09-27 (this transcription): the member spelling
-//           ConsoleGlobal.dib_.bmiHeader.biWidth measured 5/75 - the walk is
-//           right but the tree's Console declaration enters it at a
-//           different dword than the image ([obj+0] here) - and the raw
-//           offset spelling of the same reads (ConsoleGlobal+0x24258, the
-//           pixel_to_tile idiom) measured 0/75 because it drops the vbtable
-//           walk entirely. The member spelling stands as the honest model;
-//           the remaining gap is the source Console layout's vbptr slot.
-Return Value: n/a
-Status: Coverage transcription - unclaimed body, seed
-        git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/0046fa20.cpp retained.
-*/
-// MapPanelRect is RECT-shaped; the image inlines set_rectangle_dimensions
-// for both panels (the right edge is x + width). The absolute 0x008EA0B0 and
-// 0x008EA0B8 reads are WorldClimateWorldWin (0x008E9F60) + 0x150 / + 0x158,
-// its Win::client_rect_.top / .bottom (client_rect_ is Win + 0x14C), inside
-// the 0x239D4-byte WorldWin rather than two separate words.
-void MapWin::UNK5(int panel) {
-    if (panel != 0) {
-        const int width = ConsoleGlobal.dib_.bmiHeader.biWidth;
-        set_rectangle_dimensions(&MapPanelRects[panel],
-                                 (width * 3) / 4, 0, width / 4,
-                                 (WorldClimateWorldWin.client_rect().top -
-                                  ConsoleGlobal.dib_.bmiHeader.biHeight -
-                                  WorldClimateWorldWin.client_rect().bottom) / 2);
-    } else {
-        int right;
-        if (IsMultiplayerNet != 0) {
-            right = (ConsoleGlobal.dib_.bmiHeader.biWidth * 3) / 4;
-        } else {
-            right = ConsoleGlobal.dib_.bmiHeader.biWidth;
-        }
-        set_rectangle_dimensions(&MapPanelRects[0], 0, 0, right,
-                                 WorldClimateWorldWin.client_rect().top -
-                                 ConsoleGlobal.dib_.bmiHeader.biHeight -
-                                 WorldClimateWorldWin.client_rect().bottom);
-    }
-    MapPanelDirtyMask |= 1 << panel;
-}
-
-// ORIGINAL: 0x00470A90 ?init@MapWin@@QAEXHH@Z 0x00470A90-0x00470EC2 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["git:e82971b277b557e89a52143c7c51170d6d3b0bd4:src/recovered/units/00470a90.cpp retains the complete 1074-byte seed; mode zero uses MapWin_UNK5 panels and Players records, mode two uses BaseWin::rect1_, and mode three selects label 0x204.", "git:e82971b277b557e89a52143c7c51170d6d3b0bd4:src/recovered/units/00588aa0.cpp stores find_font(10, 1) at the original display-font slot.", "Pinned 0x00470DC2 reads pointer storage 0x00945778; config_popups at 0x00588F61 writes the selector result to that same slot. src/popup.cpp owns Font *PopupMapLabelFont and src/popup_fonts.h declares it; the pinned pre-CRT value is zero."], "reason": "Initialize the secondary MapWin view from the source-owned borrowed PopupMapLabelFont cache, preserving the original direct data reference and pre-write null state without another lookup or fallback."}
-void MapWin::init(int mode, int update) {
-    RECT bounds;
-    buffer_a_.init(100, 50, 0, 0);
-    view_active_ = 1;
-    if (this == MapWinTable[1]) {
-        bounds = WorldMapBounds;
-        zoom_offset_ = -8;
-    } else if (mode != 0) {
-        if (mode == 3) {
-            bounds = WorldMapBounds;
-        } else if (mode == 2) {
-            bounds = TutWinBaseWindow.rect1_;
-        } else {
-            bounds = WorldMapBounds;
-        }
-    } else {
-        const int index = map_view_index_;
-        if (index < (IsMultiplayerNet != 0) + 1) {
-            if ((MapPanelDirtyMask & (1 << index)) == 0) {
-                UNK5(index);
-            }
-            bounds = MapPanelRects[map_view_index_];
-            if (map_view_index_ != 0) {
-                zoom_offset_ = -8;
-            }
-        } else {
-            set_rectangle_dimensions(&bounds, index * 0x28, index * 0x28, 0x190, 0x190);
-        }
-    }
-
-    StringTemp[0] = '\0';
-    if (mode != 0) {
-        if (mode != 3) {
-            strcat(StringTemp, label_get(0x1E));
-        } else {
-            strcat(StringTemp, label_get(0x204));
-        }
-    } else {
-        strcat(StringTemp, label_get(0x1D));
-        if (map_view_index_ != 0) {
-            space();
-            strcat(StringTemp, "#");
-            char number[80];
-            _itoa(map_view_index_ + 1, number, 10);
-            strcat(StringTemp, number);
-        } else {
-            StringTemp[0] = '\0';
-            parse_set(Players[ConsoleGlobal.faction_id_].noun_gender, Players[ConsoleGlobal.faction_id_].is_noun_plural);
-            strcat(StringTemp, Players[ConsoleGlobal.faction_id_].formal_name_faction);
-            say_colon();
-            strcat(StringTemp, label_get(0));
-            space();
-            say_year(StringTemp);
-        }
-    }
-
-    int flags = 0x20000430;
-    if (mode == 3) {
-        flags = 0x400020;
-    } else if (mode == 0 && map_view_index_ != 0) {
-        flags = 0x20010430;
-    }
-    if (this == &WorldClimateWorldWin.mapWin_) {
-        flags = (flags & ~0x10) | 0x40400001;
-    }
-    init(&bounds, StringTemp, flags);
-    if (mode != 0) {
-        view_flags_ = 0x80000082;
-        zoom_offset_ = -7;
-    } else {
-        view_flags_ = 0x10EE3;
-        zoom_offset_ = map_view_index_ != 0 ? -8 : 0;
-    }
-    if (map_view_index_ != 0) {
-        // config_popups publishes this borrowed font. The original reads
-        // the cache directly, including its pre-initialization null value.
-        Win::window_font_ = PopupMapLabelFont;
-    }
-    if (mode == 0) {
-        do_image_buttons();
-        view_flags_ &= 0x9FFFFFFF;
-        if (map_view_index_ == 0) {
-            if (IsMultiplayerNet) {
-                view_flags_ |= 0x20000000;
-            } else {
-                view_flags_ |= 0x60000000;
-            }
-        } else if (map_view_index_ == 1) {
-            view_flags_ |= 0x40000000;
-            standard_caption();
-        } else {
-            standard_caption();
-        }
-        if (update == 0) {
-            if (WorldClimateSkipTerrainClear != 0) {
-                view_flags_ &= 0xFFFFF73F;
-            }
-            redraw();
-            view_flags_ |= 0x8C0;
-        }
-    }
-}
-
-// Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x00470920 ?init@MapWin@@QAEXPAURECT@@PADH@Z 0x00470920-0x00470A90 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00470920.cpp; original calls clear, cache setup and GraphicWin::init(RECT*) for the PlanWin, secondary MapWin slot, WorldWin and ordinary receivers.", "Original 0x004709EB identifies the complete PlanWin at 0x00834D70 and 0x004709F3 tests DiplomacyPopup; 0x005D50A0 supplies null-RECT behavior."], "reason": "Home receiver selection through real PlanWin, popup, interface and WorldWin owners and the original GraphicWin rectangle overload."}
-// symbol    ?init@MapWin@@QAEXPAUtagRECT@@PADH@Z
-void MapWin::init(RECT *bounds, char *caption, int flags) {
-    clear(map_view_index_);
-    altitude_scale_ = 0x19;
-    if (owned_ != 0) {
-        free_if_set(owned_);
-        owned_ = 0;
-    }
-    owned_ = static_cast<TerrainCacheEntry *>(mem_get(MapArea * sizeof(*owned_)));
-    int count = MapArea;
-    if (count > 0) {
-        int tile = 0;
-        do {
-            int sample;
-            for (sample = 0; sample < 4; ++sample) {
-                owned_[tile].brightness[sample] = 0xFF;
-            }
-            for (sample = 0; sample < 5; ++sample) {
-                owned_[tile].altitude[sample] = 0xFF;
-            }
-            owned_[tile].terrain_bits = 0;
-            owned_[tile].terrain_bits |= MapTiles[0].climate & 0xD0;
-            ++tile;
-        } while (tile < MapArea);
-    }
-    view_active_ = 1;
-
-    if ((view_flags_ & 0x1000000U) != 0 ||
-        this == static_cast<MapWin *>(&ConsoleGlobal)) {
-        return;
-    }
-    if (this == static_cast<MapWin *>(&PlanWindow)) {
-        if (DiplomacyPopup.is_visible() != 0) {
-            GraphicWin::init(bounds, caption, flags, &MainInterfaceGlobal, 0, 0);
-            return;
-        }
-        GraphicWin::init(bounds, caption, flags, &MainInterfaceGlobal, 0, 0);
-    } else if (this == MapWinTable[1]) {
-        GraphicWin::init(bounds, 0, 0x20, &MainInterfaceGlobal, 0, 0);
-    } else if (this == &WorldClimateWorldWin.mapWin_) {
-        GraphicWin::init(bounds, 0, 0, 0, 0, 0);
-        return;
-    } else {
-        GraphicWin::init(bounds, caption, flags | 0x30000000, 0, 0, 0);
-    }
-}
-
-void __cdecl base_draw(Buffer *target, int base_id, int pixel_x, int pixel_y,
-                       int style, int flags);
-
-void __cdecl draw_my_dest(int vehicle_id);
-
-
-// MainInterfaceGlobal now lives in src/interface.cpp. Keep its pinned
-// CRT slot 0x00682534 before FarmMapWindow at 0x00682540; requalify the
-// cross-TU compiler order after this ownership move.
-
-// The farm display and terrain-fixup pass share one complete MapWin. Its
-// same-type heap allocation at 0x58F177 requests 0x22480 bytes; the constructor's
-// GraphicWin base at +0x21A6C writes through +0xA13, independently closing
-// that extent. All original image-initial bytes are zero.
-// CRT[0x682540] invokes 0x462080, constructing this most-derived object and
-// registering 0x4620A0. That exit destroys the MapWin own part (0x420F90),
-// then its GraphicWin virtual base (0x5D4DD0), both from receiver 0x7F5ACC.
-// C++ owns this complete lifetime; runtime init_dummy/cache population and
-// shutdown are separate, still-unfinished startup dependencies.
-// RECOVERY_OBJECT: v2 0x007D4060 0x007F64E0 ?FarmMapWindow@@3VMapWin@@A 0x00462080
-MapWin FarmMapWindow;
-
-// Four coordinate pairs: terrain copies eight DWORDs at464D12..464D21 and
-// draw_map translates four Vert objects at46A940..46A95D. The following
-// 7D3C28 rectangle is a separate object, not a fifth corner.
-// RECOVERY_OBJECT: v2 0x007D3BE8 0x007D3C08 ?MapCornerCopy@@3PAUVert@@A 0x0046A550
-Vert MapCornerCopy[4];
-// Terrain's four-corner producer and BaseWin's farm consumer share this buffer.
-// RECOVERY_OBJECT: v2 0x007D3C08 0x007D3C28 ?MapCornerScratch@@3PAUVert@@A 0x004632D0
-Vert MapCornerScratch[4];
-// Original46AB95/46ABDF call the actual USER32 rectangle predicate.
-// RECOVERY_IMPORT: v1 __imp__IsRectEmpty@4 USER32.dll name:IsRectEmpty
-// All three original references are the mouse handler's pump-reentry guard.
-// RECOVERY_OBJECT: v2 0x007F67C4 0x007F67C8 ?MapMouseFeedbackBusy@@3HA 0x0046F000
-int MapMouseFeedbackBusy;
-// The route builder resets/accumulates this separately from corner storage.
-// RECOVERY_OBJECT: v2 0x007D3B70 0x007D3B74 ?MapDestinationCost@@3HA 0x00467430
-int MapDestinationCost;
-
-// RECOVERY_OBJECT: v2 0x00945AE0 0x00945AE4 ?MapEditorPaintId@@3HA 0x0046B510
-int MapEditorPaintId;
-// RECOVERY_OBJECT: v2 0x00945AE4 0x00945AE8 ?MapEditorBrushId@@3HA 0x0046B510
-int MapEditorBrushId;
-
-// Original46B510's retained seed supplies the control flow and tool cases.
-// The tile and redraw receivers now use their source-owned C++ objects.
-// RECOVERY_ASSOCIATED: v1 switch_targets 0x0046B510 0x0046BFD0 0x0046BFFC 0x0046B663
-// RECOVERY_ASSOCIATED: v1 switch_selector 0x0046B510 0x0046BFFC 0x0046C01A 0x0046B65D
-// ORIGINAL: 0x0046B510 ?editor@MapWin@@QAEXHHH@Z 0x0046B510-0x0046BFCF BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Original46F000 calls46B510; git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/0046b510.cpp retains the complete seed and original bounds.", "Pinned46B510 normalizes tools 6..25 to a row index, multiplies by 0x20, and reads the paint and erase words at 0x00691888 and 0x0069188C.", "src/terraforming.h: RulesTerraforming is 0x20 bytes, with bit at +0x10 and bit_incompatible at +0x14; src/alpha.cpp owns Terraforming at 0x00691878, so both original operands resolve through the genuine mutable array.", "Map tile, MapWin receiver, radius, faction and base uses resolve through typed source declarations."], "reason": "Implement the original map-editing paths and shared editor selection in source-owned C++, reading both original masks from the genuine Terraforming rows while retaining the seed and original identity."}
-// TRIED: `mov edx,edx` prologue zeroing (used explicit `bool`/int locals instead of a single xor'd register reused for 0); divergence is in the prologue register setup (push vs xor at insn #4), not in the switch body, which was cross-checked field-for-field against src/map.h's Map struct and the 11-entry jump table.
-void MapWin::editor(int tile_x, int tile_y, int erase) {
-    if (editor_drag_ != 0) {
-        if (tile_x == static_cast<int>(editor_last_x_) &&
-            tile_y == static_cast<int>(editor_last_y_)) return;
-        editor_last_x_ = tile_x;
-        editor_last_y_ = tile_y;
-    }
-
-    int radius = MapEditorBrushId;
-    int step = radius == 1 ? 2 : 1;
-    if (radius > 1) --radius;
-    int limit = RadiusRange[radius];
-    int first = 0;
-    int changed = 0;
-    int stop = 0;
-    int used_outer_ring = 0;
-    uint32_t river_changed = 1;
-    int pass = 0;
-
-    // 46B595: non-rotated outer loop; stop and pass are tested at the top,
-    // `changed` after the increment at 46BE68.
-    while (1) {
-        if (stop != 0 || pass > 8) break;
-        if (pass != 0) {
-            if (MapEditorBrushId != 0 || editor_drag_ != 0) break;
-            first = RadiusRange[pass - 1];
-            limit = RadiusRange[pass];
-            step = 1;
-            used_outer_ring = 1;
-        }
-        int index = first;
-        // 46B5F6: index < limit is the top test; stop is checked after the
-        // increment at 46BE55 and jumps back to it.
-        while (1) {
-            if (index >= limit) break;
-            int x = wrap_map_x(tile_x + RadiusOffsetX[index]);
-            const int y = tile_y + RadiusOffsetY[index];
-            if (y >= 0 && y < MapLatitudeBounds && x >= 0 && x < MapLongitudeBounds) {
-                switch (MapEditorPaintId) {
-                case 0:
-                    if (editor_drag_ != 0) {
-                        // 46B687/46B6C3: lowering land sets altitude 2,
-                        // raising ocean sets altitude 3.
-                        if (erase != 0) {
-                            if (!is_ocean(x, y))
-                                world_alt_set(x, y, ALT_OCEAN_SHELF, 1);
-                        } else if (is_ocean(x, y)) {
-                            world_alt_set(x, y, ALT_SHORE_LINE, 1);
-                        }
-                    } else if (erase != 0) {
-                        world_lower_alt(x, y);
-                    } else {
-                        world_raise_alt(x, y);
-                    }
-                    changed = 1;
-                    break;
-                case 1: {
-                    const int rocky = map_loc(x, y)->val3 >> 6;
-                    if (erase != 0) {
-                        rocky_set(x, y, range(rocky - 1, 0, 2));
-                    } else {
-                        rocky_set(x, y, range(rocky + 1, 0, 2));
-                    }
-                    // Mac witness: one combined test after both stores.
-                    if ((erase != 0 && rocky != 0) ||
-                        (erase == 0 && rocky < 2)) {
-                        changed = 1;
-                    }
-                    break;
-                }
-                case 2:
-                    if (erase != 0) {
-                        river_changed =
-                            map_loc(tile_x, tile_y)->bit & BIT_RIVERBED;
-                        bit_set(tile_x, tile_y, BIT_RIVERBED, 0);
-                    } else {
-                        river_changed =
-                            (~map_loc(tile_x, tile_y)->bit >> 8) & 1;
-                        bit_set(tile_x, tile_y, BIT_RIVERBED, 1);
-                    }
-                    stop = 1;
-                    break;
-                case 3:
-                    if (erase != 0) {
-                        bit_set(tile_x, tile_y,
-                                BIT_RSC_BONUS | BIT_NUTRIENT_RSC, 0);
-                    } else if ((map_loc(tile_x, tile_y)->bit & BIT_RSC_BONUS) != 0) {
-                        if ((map_loc(tile_x, tile_y)->bit & BIT_ENERGY_RSC) != 0) {
-                            bit_set(tile_x, tile_y, BIT_ENERGY_RSC, 0);
-                            bit_set(tile_x, tile_y, BIT_MINERAL_RSC, 1);
-                        } else if ((map_loc(tile_x, tile_y)->bit & BIT_MINERAL_RSC) != 0) {
-                            bit_set(tile_x, tile_y, BIT_MINERAL_RSC, 0);
-                        } else {
-                            bit_set(tile_x, tile_y, BIT_ENERGY_RSC, 1);
-                        }
-                    } else {
-                        bit_set(tile_x, tile_y,
-                                BIT_RSC_BONUS | BIT_NUTRIENT_RSC, 1);
-                        bit_set(tile_x, tile_y, BIT_SUPPLY_POD, 0);
-                    }
-                    stop = 1;
-                    break;
-                case 4:
-                    if (erase != 0) {
-                        if ((map_loc(x, y)->bit & BIT_SUPPLY_POD) != 0 ||
-                            (map_loc(x, y)->bit & BIT_SUPPLY_REMOVE) == 0)
-                            changed = 1;
-                        bit_set(x, y, BIT_SUPPLY_POD, 0);
-                        bit_set(x, y, BIT_SUPPLY_REMOVE, 1);
-                    } else {
-                        if ((map_loc(x, y)->bit & BIT_SUPPLY_REMOVE) != 0 ||
-                            (map_loc(x, y)->bit & BIT_SUPPLY_POD) == 0)
-                            changed = 1;
-                        bit_set(x, y, BIT_SUPPLY_POD, 1);
-                        bit_set(x, y, BIT_SUPPLY_REMOVE | BIT_NUTRIENT_RSC |
-                                          BIT_RSC_BONUS, 0);
-                    }
-                    break;
-                case 5:
-                    // The image rereads ConsoleGlobal.faction_id_ after each
-                    // clobber/call (46BA2C, 46BA77, 46BAED).
-                    if (erase != 0) {
-                        if (is_known(x, y, ConsoleGlobal.faction_id_))
-                            changed = 1;
-                        map_loc(x, y)->visibility &=
-                            ~(1 << ConsoleGlobal.faction_id_);
-                        const int base_id = base_at(x, y);
-                        if (base_id >= 0)
-                            Bases[base_id].visibility &=
-                                ~(1 << ConsoleGlobal.faction_id_);
-                    } else {
-                        if (!is_known(x, y, ConsoleGlobal.faction_id_))
-                            changed = 1;
-                        spot_loc(x, y, ConsoleGlobal.faction_id_);
-                        synch_bit(x, y, ConsoleGlobal.faction_id_);
-                    }
-                    break;
-                case 26:
-                    if (erase != 0) {
-                        changed = (map_loc(x, y)->visible[0] &
-                                   (BIT2_LANDMARK_SUPPRESSED | BIT2_JUNGLE)) ==
-                                      BIT2_JUNGLE &&
-                                  !is_ocean(x, y);
-                        bit2_set(x, y, BIT2_JUNGLE, 0);
-                    } else {
-                        changed = !((map_loc(x, y)->visible[0] &
-                                     (BIT2_LANDMARK_SUPPRESSED | BIT2_JUNGLE)) ==
-                                        BIT2_JUNGLE &&
-                                    !is_ocean(x, y));
-                        bit2_set(x, y, BIT2_JUNGLE, 1);
-                        bit2_set(x, y, BIT2_LANDMARK_SUPPRESSED, 0);
-                    }
-                    break;
-                case 27:
-                    if (erase != 0) {
-                        changed = (map_loc(x, y)->visible[0] &
-                                   (BIT2_LANDMARK_SUPPRESSED | BIT2_DUNES)) ==
-                                  BIT2_DUNES;
-                        bit2_set(x, y, BIT2_DUNES, 0);
-                    } else {
-                        changed = (map_loc(x, y)->visible[0] &
-                                   (BIT2_LANDMARK_SUPPRESSED | BIT2_DUNES)) !=
-                                  BIT2_DUNES;
-                        bit2_set(x, y, BIT2_DUNES, 1);
-                        bit2_set(x, y, BIT2_LANDMARK_SUPPRESSED, 0);
-                    }
-                    break;
-                case 28:
-                    if (erase != 0) {
-                        changed = (map_loc(x, y)->visible[0] &
-                                   (BIT2_LANDMARK_SUPPRESSED | BIT2_URANIUM)) ==
-                                  BIT2_URANIUM;
-                        bit2_set(x, y, BIT2_URANIUM, 0);
-                    } else {
-                        changed = (map_loc(x, y)->visible[0] &
-                                   (BIT2_LANDMARK_SUPPRESSED | BIT2_URANIUM)) !=
-                                  BIT2_URANIUM;
-                        bit2_set(x, y, BIT2_URANIUM, 1);
-                        bit2_set(x, y, BIT2_LANDMARK_SUPPRESSED, 0);
-                    }
-                    break;
-                case 29:
-                    if (erase != 0) {
-                        changed = (map_loc(x, y)->visible[0] &
-                                   (BIT2_LANDMARK_SUPPRESSED | BIT2_GEOTHERMAL)) ==
-                                  BIT2_GEOTHERMAL;
-                        bit2_set(x, y, BIT2_GEOTHERMAL, 0);
-                    } else {
-                        changed = (map_loc(x, y)->visible[0] &
-                                   (BIT2_LANDMARK_SUPPRESSED | BIT2_GEOTHERMAL)) !=
-                                  BIT2_GEOTHERMAL;
-                        bit2_set(x, y, BIT2_GEOTHERMAL, 1);
-                        bit2_set(x, y, BIT2_LANDMARK_SUPPRESSED, 0);
-                    }
-                    break;
-                default: {
-                    // 46BD4D: no range check - tools outside 6..25 (and any
-                    // id above 29 or negative) index Terraforming[id - 6]
-                    // as-is, bug for bug.
-                    uint32_t mask = Terraforming[MapEditorPaintId - 6].bit;
-                    const uint32_t erase_mask =
-                        Terraforming[MapEditorPaintId - 6].bit_incompatible;
-                    if (is_ocean(x, y) == is_ocean(tile_x, tile_y)) {
-                        if (erase != 0) {
-                            if ((map_loc(x, y)->bit & mask) != 0) changed = 1;
-                            bit_set(x, y, mask, 0);
-                        } else {
-                            if ((map_loc(x, y)->bit & mask) == 0)
-                                changed = (mask & (BIT_ROAD | BIT_MAGTUBE)) != 0
-                                    ? 2 : 1;
-                            if ((mask & BIT_MAGTUBE) != 0) mask |= BIT_ROAD;
-                            bit_set(x, y, erase_mask, 0);
-                            bit_set(x, y, mask, 1);
-                        }
-                    }
-                    break;
-                }
-                }
-                for (int faction = 1; faction < 8; ++faction)
-                    synch_bit(x, y, faction);
-            }
-            index += index != 0 ? step : 1;
-            if (stop != 0) break;
-        }
-        ++pass;
-        if (changed != 0) break;
-    }
-
-    if (editor_drag_ != 0 && (editor_drag_ & 4) == 0) {
-        draw_radius(tile_x, tile_y, radius, 2);
-        return;
-    }
-    if (MapEditorPaintId != 0 && MapEditorPaintId != 2) {
-        if (MapEditorPaintId == 0x12 && changed != 0) {
-            world_climate();
-            ::draw_map(1);
-        } else if (used_outer_ring == 0 && MapEditorBrushId == 0 &&
-                   changed <= 1) {
-            if (changed != 0) {
-                ::draw_radius(tile_x, tile_y, 0, 2);
-            }
-        } else {
-            ::draw_map(1);
-        }
-    } else if (river_changed != 0) {
-        world_climate();
-        ::draw_map(1);
-    }
-}
-
-// ORIGINAL: 0x0046C020 ?UNK4@MapWin@@QAEXHH@Z 0x0046C020-0x0046C0C9 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/unrecovered/0046c020.cpp", "Pinned original image review controls route precedence, cursor sprite dispatch, signed zoom, actual API imports and original member/data dependencies. Bounded compile and host controls do not establish game acceptance."], "reason": "Recover the genuine MapWin/Console owner operation using typed members, actual shared storage, virtual base APIs and full original branch evidence; keep seed and historical obligations. Superseded scaffold retired at user request; historical claims and seed findings are transferred, not freshly granted. Current matching/restoration and any documented unfinished stages remain obligations."}
-// kind      game
-// LEVER: table walk over 0x7D3C3C..0x7D3C5C needed its own `extern MapWin *g_7d3c3c_tbl[]` (pointer-increment do/while, `p == g_7d3c3c_tbl` for the first-element special case) instead of the scaffold's fixed-address `int *const g_007d3c3c`.
-void MapWin::UNK4(int tile_x, int tile_y) {
-    editor(tile_x, tile_y, static_cast<int>(editor_drag_ & 2));
-    editor_drag_ = 0;
-
-    if (MapEditorPaintId == 0 || MapEditorPaintId == 2 ||
-        MapEditorPaintId == 0x12) {
-        world_climate();
-
-        ::draw_map(1);
-    } else {
-        ::draw_map(1);
-    }
-}
-
 /*
 Purpose: Build a map window - attach its embedded GraphicWin virtual base,
          then its own TextureStore/Buffer/Font/ImageButton members.
@@ -1294,509 +809,6 @@ MapWin::MapWin() {
     cursor_sprite_ = 0;
     cached_zoom_offset_ = static_cast<uint32_t>(0xffffd8f1);
     cached_altitude_scale_ = 0xffffffff;
-}
-
-/*
-Purpose: Tear down a map window's own members. Nothing here calls
-         MapWin::clear as MapWin - it is reached by name.
-// ORIGINAL: 0x00420F90 ??1MapWin@@QAE@XZ 0x00420F90-0x004210CB;0x00651190-0x00651250 BYTE_EXACT
-// TRIED: the three Buffer teardowns are the only divergence - the image makes
-//            three `call ??1Buffer` (0x005D7410) where the in-class
-//            `MEASURED virtual ~Buffer() { close(); }` in buffer.h expands
-//            into each of them, and the expansion is what carries this body's
-//            `sub esp, 8` for the spare slot, the `mov dword ptr [edi], 0`
-//            vtable-null store and the `call 0x421088` unwind funclet - 93
-//            instructions against the image's 73. Defining ~Buffer out of
-//            line in buffer.cpp made THIS body byte-exact, 73 of 73, and
-//            silenced the compiler's own deleting-destructor trio in every
-//            other TU: deleting_thunks.cpp's ??_GBuffer claim at 0x005E3610
-//            went UNRESOLVED, and that trade is not this file's to make.
-//            Reverted; recorded here because the fix is one move away and
-//            belongs to whoever owns both buffer.h and deleting_thunks.cpp.
-// symbol    ??1MapWin@@UAE@XZ
-// body      src/mapwin.h
-// size      315 bytes
-// prototype void (__thiscall ??1MapWin@@QAE@XZ)(MapWin* this)
-// callers   1   call targets   6
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     0x00462870 0x005D7410 0x00618EE0 0x006252B0 0x006456E4
-Return Value: n/a
-
-The original receiver is the GraphicWin virtual-base subobject, not MapWin's
-front. FarmMapWindow's registered exit at 0x4620A0 passes 0x7F5ACC (its front
-plus 0x21A6C) first to this own-part destructor and then to GraphicWin's
-destructor at 0x5D4DD0. Complete destruction therefore includes both stages.
-
-The in-class destructor in mapwin.h owns only clear(0) explicitly. The
-compiler supplies the EH frame, vtable transitions, vtordisp and member
-destruction, emitting the own-part symbol identified above. A complete
-object's generated destruction also tears down its GraphicWin virtual base;
-do not reproduce the original receiver adjustment or double-destroy that base
-by hand. The funclet span 0x00651190-0x00651250 belongs to the EH machinery.
-*/
-/*
-Purpose: Unknown; the legacy implementation is a bare return with no body.
-// ORIGINAL: 0x00467960 ?UNK3@MapWin@@QAEXXZ 0x00467960-0x00467961 BYTE_EXACT
-// size      1 bytes
-// prototype void (__thiscall ?UNK3@MapWin@@QAEXXZ)(MapWin* this)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: n/a
-Status: Complete
-*/
-void MapWin::UNK3() {
-}
-
-/*
-Purpose: Refresh the map's image buttons; the legacy implementation is a bare
-         return, so the buttons are never rebuilt here.
-// ORIGINAL: 0x0046FB80 ?do_image_buttons@MapWin@@QAEXXZ 0x0046FB80-0x0046FB81 BYTE_EXACT
-// size      1 bytes
-// prototype void (__thiscall ?do_image_buttons@MapWin@@QAEXXZ)(MapWin* this)
-// callers   2   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: n/a
-Status: Complete
-*/
-// WORKAROUND(noinline): both callers (on_resize before it, init after it, one
-// band) call this empty body out of line. An empty body is never over the
-// per-callee size cap, so the original's source was not empty (code that
-// compiles to nothing still counts toward the cap) or the callers could not
-// see it; neither is established.
-#pragma auto_inline(off)
-void MapWin::do_image_buttons() {
-}
-#pragma auto_inline(on)
-
-
-/*
-Purpose: Push the map's caption into the main interface's date field. The
-         original acts on the interface and caption it keeps at fixed
-         addresses rather than on anything reached through the map window.
-// ORIGINAL: 0x0046FB10 ?main_caption@MapWin@@QAEXXZ 0x0046FB10-0x0046FB20 BYTE_EXACT
-// size      16 bytes
-// prototype void (__thiscall ?main_caption@MapWin@@QAEXXZ)(MapWin* this)
-// callers   11   call targets   1
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     0x0045BE80
-Return Value: n/a
-Status: Complete
-*/
-void MapWin::main_caption() {
-    // The original pushes the same scratch storage used by the string
-    // producers, not an independent caption allocation.
-    MainInterfaceGlobal.set_date(StringTemp);
-}
-
-
-/*
-Purpose: Build the map-window caption from the selected label and publish it
-         through the window's real GraphicWin/Win base.
-*/
-// ORIGINAL: 0x0046FB20 ?standard_caption@MapWin@@QAEXXZ 0x0046FB20-0x0046FB7B BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Retained original 0x0046FB20 seed; MapWin mode field and virtual GraphicWin/Win base; Labels and StringTemp source owners"], "reason": "Home the map window caption in the typed MapWin owner translation unit"}
-void MapWin::standard_caption() {
-    StringTemp[0] = '\0';
-    LPSTR text;
-    if ((view_flags_ & 0x40000000U) != 0) {
-        text = Labels.strings_ptr[0x100];
-    } else {
-        text = Labels.strings_ptr[0x101];
-    }
-    strcat(StringTemp, StringTable.get(text));
-
-    Win::set_caption(StringTemp);
-}
-
-
-/*
-Purpose: Close the map window - free the buffer it owns at 0x4, then close its
-         graphic base. The base is located through the object's own vbtable,
-         not a fixed offset, so an embedded MapWin closes its own base.
-// ORIGINAL: 0x00470F70 ?close@MapWin@@QAEXXZ 0x00470F70-0x00470F98 BYTE_EXACT
-// size      40 bytes
-// prototype void (__thiscall ?close@MapWin@@QAEXXZ)(MapWin* this)
-// callers   4   call targets   2
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     0x005D4E40 0x00644EF2
-Return Value: n/a
-Status: Complete
-*/
-void MapWin::close() {
-    if (owned_) {
-        free_if_set(owned_);
-        owned_ = nullptr;
-    }
-    // The qualified base call follows this object's virtual-base relationship;
-    // the compiler obtains its GraphicWin receiver through the vbtable.
-    GraphicWin::close();
-}
-
-// The primary console occupies slot zero and is closed by its own owner.
-// Shutdown closes only populated secondary windows, then the separately
-// constructed farm window, whose owned buffer is released by MapWin::close.
-// Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x004710E0 ?mapwin_system_shutdown@@YAXXZ 0x004710E0-0x0047115F BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["src/unrecovered/004710e0.cpp retains the original loop over MapWinTable at 0x007D3C3C..0x007D3C5C and the final receiver at 0x007D4060", "src/mapwin.cpp binds those receivers as MapWinTable and FarmMapWindow; MapWin::close releases owned_ before GraphicWin::close"], "reason": "Replace the executable forwarder with typed shutdown of active secondary map windows and the independent farm window; preserve the seed for restoration measurement."}
-void __cdecl mapwin_system_shutdown() {
-    for (size_t slot = 0; slot < MapWinTableSlots; ++slot) {
-        MapWin *window = MapWinTable[slot];
-        if (window == nullptr) continue;
-        if (slot == 0) continue;
-        if (window->view_active_ != 0) {
-            window->close();
-        }
-    }
-    FarmMapWindow.close();
-}
-
-// Unreferenced in the pinned image (no call, jump or data reference).
-// Original effect: return without modifying EAX; callee stack cleanup 8 bytes.
-// ORIGINAL: 0x00471160 mapwin_nullsub1 0x00471160-0x00471163 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"reason": "Bind the unreferenced original leaf as an empty/constant source function in the translation unit whose address band contains it; its original name, prototype and callers remain unknown.", "evidence": ["pinned:terranx_original.exe:0x00471160-0x00471163 return without modifying EAX; callee stack cleanup 8 bytes", "pinned scan: no rel32 call/jmp and no dword reference to this address anywhere in the image", "address band: nearest mapped neighbours are 0x004710E0 ?mapwin_system_shutdown@@YAXXZ (src/mapwin.cpp) and 0x004711A0 ?terrain_fixup@@YAXPAUMapWin@@@Z (src/mapwin.cpp)"]}
-// symbol    ?mapwin_nullsub1@@YGXHH@Z
-// kind      game
-void __stdcall mapwin_nullsub1(int, int) {
-}
-
-// Unreferenced in the pinned image (no call, jump or data reference).
-// Original effect: return without modifying EAX; callee stack cleanup 8 bytes.
-// ORIGINAL: 0x00471170 mapwin_nullsub2 0x00471170-0x00471173 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"reason": "Bind the unreferenced original leaf as an empty/constant source function in the translation unit whose address band contains it; its original name, prototype and callers remain unknown.", "evidence": ["pinned:terranx_original.exe:0x00471170-0x00471173 return without modifying EAX; callee stack cleanup 8 bytes", "pinned scan: no rel32 call/jmp and no dword reference to this address anywhere in the image", "address band: nearest mapped neighbours are 0x004710E0 ?mapwin_system_shutdown@@YAXXZ (src/mapwin.cpp) and 0x004711A0 ?terrain_fixup@@YAXPAUMapWin@@@Z (src/mapwin.cpp)"]}
-// symbol    ?mapwin_nullsub2@@YGXHH@Z
-// kind      game
-void __stdcall mapwin_nullsub2(int, int) {
-}
-
-// Unreferenced in the pinned image (no call, jump or data reference).
-// Original effect: return without modifying EAX; callee stack cleanup 8 bytes.
-// ORIGINAL: 0x00471180 mapwin_nullsub3 0x00471180-0x00471183 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"reason": "Bind the unreferenced original leaf as an empty/constant source function in the translation unit whose address band contains it; its original name, prototype and callers remain unknown.", "evidence": ["pinned:terranx_original.exe:0x00471180-0x00471183 return without modifying EAX; callee stack cleanup 8 bytes", "pinned scan: no rel32 call/jmp and no dword reference to this address anywhere in the image", "address band: nearest mapped neighbours are 0x004710E0 ?mapwin_system_shutdown@@YAXXZ (src/mapwin.cpp) and 0x004711A0 ?terrain_fixup@@YAXPAUMapWin@@@Z (src/mapwin.cpp)"]}
-// symbol    ?mapwin_nullsub3@@YGXHH@Z
-// kind      game
-void __stdcall mapwin_nullsub3(int, int) {
-}
-
-// Unreferenced in the pinned image (no call, jump or data reference).
-// Original effect: return without modifying EAX; callee stack cleanup 8 bytes.
-// ORIGINAL: 0x00471190 mapwin_nullsub4 0x00471190-0x00471193 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"reason": "Bind the unreferenced original leaf as an empty/constant source function in the translation unit whose address band contains it; its original name, prototype and callers remain unknown.", "evidence": ["pinned:terranx_original.exe:0x00471190-0x00471193 return without modifying EAX; callee stack cleanup 8 bytes", "pinned scan: no rel32 call/jmp and no dword reference to this address anywhere in the image", "address band: nearest mapped neighbours are 0x004710E0 ?mapwin_system_shutdown@@YAXXZ (src/mapwin.cpp) and 0x004711A0 ?terrain_fixup@@YAXPAUMapWin@@@Z (src/mapwin.cpp)"]}
-// symbol    ?mapwin_nullsub4@@YGXHH@Z
-// kind      game
-void __stdcall mapwin_nullsub4(int, int) {
-}
-
-// Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x00471030 ?mapwin_system_init@@YAXH@Z 0x00471030-0x004710DF BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence":["Pinned original 0x00471030-0x004710DF fills 0x007D3C60..0x007D4060, calls compute_lighting_table, clears/reinitializes eight MapWinTable slots, then initializes the FarmMapWindow cache","src/unrecovered/00471030.cpp retains the seed; src/mapwin.cpp owns the table, FarmMapWindow and each called method","Pinned47107F reloads MapWinTable[slot] after clear;4710AA and4710BB reload active/init receivers. Preserve unchecked replacement and null behavior rather than retaining the pre-clear pointer."],"reason":"Recover map-window system startup with typed slot and storage ownership; leave the startup-word table's wider meaning open until consumers are identified."}
-void __cdecl mapwin_system_init(int reset_windows) {
-    MapWin::compute_lighting_table();
-    for (size_t word = 0; word < 256; ++word) {
-        if (word >= 10 && word <= 65) {
-            MapWinStartupWords[word] = 1;
-        } else {
-            MapWinStartupWords[word] = 0;
-        }
-    }
-    for (int slot = 0; slot < static_cast<int>(MapWinTableSlots); ++slot) {
-        if (MapWinTable[slot] == nullptr) continue;
-        if (reset_windows != 0) {
-            MapWinTable[slot]->clear(static_cast<int>(slot));
-            MapWinTable[slot]->view_active_ = slot == 0;
-            if (slot == 1) MapWinTable[1]->view_active_ = 1;
-        }
-        if (slot == 0 || MapWinTable[slot]->view_active_ != 0) {
-            MapWinTable[slot]->init(0, 0);
-        }
-    }
-    FarmMapWindow.init_dummy();
-}
-
-// An indirect caller can request another map view centered on a tile. Slot
-// zero is the console; only an allocated, inactive secondary slot is reused.
-// Superseded seed deleted; seed paths below are historical Git provenance.
-// Historical seed observations (not fresh measurements or acceptance):
-// TRIED: for(;;){...if(p>=end)return;} vs do/while(p<end) vs goto-found form - all three land the same `jae + jmp` where the original has a single `jl` (140B vs 141B, one instruction over)
-// ORIGINAL: 0x00470FA0 sub_470fa0 0x00470FA0-0x0047102D BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned original 0x00470FA0-0x0047102D scans MapWinTable slots 1..7 for a nonnull receiver with field_1DD74_ clear, calls clear and init, writes its 0x1DD9C/0x1DDA0 center, then invokes Win virtual slot 1 with zero", "src/unrecovered/00470fa0.cpp retains the two-argument seed and its compiler trials; src/win.h identifies virtual slot 1 as show(int)"], "reason": "Recover activation of a free secondary map view using its real MapWin receiver and inherited virtual show operation, not an invented vtable class."}
-// symbol    ?mapwin_activate_free_slot@@YAXHH@Z
-void __cdecl mapwin_activate_free_slot(int tile_x, int tile_y) {
-    for (int slot = 1; slot < static_cast<int>(MapWinTableSlots); ++slot) {
-        if (MapWinTable[slot] == nullptr || MapWinTable[slot]->view_active_ != 0)
-            continue;
-        if (slot >= 0) {
-            MapWinTable[slot]->clear(MapWinTable[slot]->map_view_index_);
-            MapWinTable[slot]->init(0, 1);
-            MapWinTable[slot]->center_x_ = tile_x;
-            MapWinTable[slot]->center_y_ = tile_y;
-            MapWinTable[slot]->show(0);
-        }
-        return;
-    }
-}
-/*
-Purpose: Answer WM_SYSCLOSE: clear the window's per-slot state words, then run
-         close() - the same owned-pointer free and vbtable walk, inlined.
-// ORIGINAL: 0x0046F880 ?on_sys_close@MapWin@@QAEXXZ 0x0046F880-0x0046F8C0 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned46F880 reads entered GraphicWin-view state at -3CF4/-3CF8, then frees owned buffer at MapWin-front+4 and closes its GraphicWin virtual base.", "Fresh VC6 comparison: old helper emits guard -25760 and front -434D8 (double conversion); typed members emit -3CF4/-3CF8 and a single -21A6C conversion to MapWin::close.", "MapWin::close owns the same free, null-before-base-close sequence. It is an ordinary nonvirtual member; compiler-owned inlining/receiver conversion replaces the raw helper. Historical LEVER below describes the old seed spelling, not current guidance."], "reason": "Recover the system-close callback with genuine MapWin state and the existing owning cleanup method; preserve the original guard, clear, free/null and GraphicWin close order. Historical matching claim remains a restoration obligation."}
-// symbol    ?on_sys_close@MapWin@@UAEXXZ
-// LEVER: byte-exact on promotion from the 0046f880 archive unit. The Q
-//   spelling enters with `this` on the GraphicWin virtual base, and the image
-//   folds the guard and clear off the ENTERED this ([ecx - 0x3cf4],
-//   [ecx - 0x3cf8]) while materializing the walked-back front in esi only for
-//   the inlined close tail. Spell each flag access as a ONE-SHOT
-//   `((MapWin *)((uint8_t *)this - 0x21A6C))->field...` conversion and VC6
-//   folds it the same way; naming one `base` local up front materializes esi
-//   at the top and puts the guard/store on [esi + 0x1dd78] instead
-//   (TRIED: single base local for everything - 17 of 19, two addressing
-//   divergences). The image has close() INLINED here - its two callees
-//   (0x005D4E40 GraphicWin::close, 0x00644EF2 free) are the only calls - so
-//   the body spells the free and the vbtable walk out rather than calling
-//   close(), whose E8 would be an edge the image lacks.
-// size      64 bytes
-// prototype void (__thiscall ?on_sys_close@MapWin@@QAEXXZ)(MapWin* this)
-// callers   0   call targets   2
-// kind      game
-// flags     sp_ready;purged_ok
-// calls     0x005D4E40 0x00644EF2
-Return Value: n/a
-Status: Complete
-*/
-void MapWin::on_sys_close() {
-    if (map_view_index_ != 0) {
-        view_active_ = 0;
-        close();
-    }
-}
-
-// Original0x0046F8C0 resets the side panels before dispatching one of the four
-// map-window buttons. The fourth button toggles the custom world-scale label.
-// Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x0046F8C0 ?on_button_clicked@MapWin@@QAEXH@Z 0x0046F8C0-0x0046F9E6 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/0046f8c0.cpp", "Pinned original image review controls route precedence, cursor sprite dispatch, signed zoom, actual API imports and original member/data dependencies. Bounded compile and host controls do not establish game acceptance."], "reason": "Recover the genuine MapWin/Console owner operation using typed members, actual shared storage, virtual base APIs and full original branch evidence; keep seed and historical obligations."}
-// symbol    ?on_button_clicked@MapWin@@UAEXH@Z
-// RECOVERY_ASSOCIATED: v1 switch_targets 0x0046F8C0 0x0046F9E8 0x0046F9F8 0x0046F8E6
-void MapWin::on_button_clicked(int button) {
-    ConsoleInfoWin.reset();
-    ConsoleStatusWin.reset();
-    switch (button) {
-    case 0:
-        if (map_view_index_ != 0) {
-            view_active_ = 0;
-            close();
-        }
-        break;
-    case 1:
-        ConsoleGlobal.zoom(0x203, map_view_index_);
-        break;
-    case 2:
-        ConsoleGlobal.zoom(0x204, map_view_index_);
-        break;
-    case 3:
-        if (map_view_index_ != 0) {
-            view_flags_ ^= 0x40000000U;
-            standard_caption();
-        }
-        break;
-    default:
-        break;
-    }
-}
-
-
-/*
-Purpose: Report a left click on the map, but only when map input is enabled.
-         The VC6 override ABI enters through the GraphicWin virtual base;
-         ordinary typed member calls perform the receiver adjustment.
-// ORIGINAL: 0x0046EBA0 ?on_left_click@MapWin@@QAEXHH@Z 0x0046EBA0-0x0046EBC5 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned callback enters its GraphicWin view and subtracts 21A6C once before MapWin::click; distinct incoming adjustors retain their source mappings.", "Fresh VC6 private comparison: previous raw-this spelling emits ECX-434D8, twice the MapWin virtual-base offset; direct typed click emits ECX-21A6C as pinned.", "Existing MapWin virtual GraphicWin hierarchy and typed override generate the receiver conversion; left/right forward the original two integers and button0/1 without changing callers or view tables."], "reason": "Recover MapWin click dispatch with compiler-owned virtual-base adjustment, not a second raw source receiver subtraction. Preserve input gate, original arguments, button selector and historical matching obligation."}
-// symbol    ?on_left_click@MapWin@@UAEXHH@Z
-// size      37 bytes
-// prototype void (__thiscall ?on_left_click@MapWin@@QAEXHH@Z)(MapWin* this, int, int)
-// callers   0   call targets   1
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     0x0046D5D0
-Return Value: n/a
-Status: Complete
-*/
-void MapWin::on_left_click(int a1, int a2) {
-    if (MapInputEnabled == 0) {
-        return;
-    }
-    click(a1, a2, 0);
-}
-
-/*
-Purpose: Report a right click on the map, but only when map input is enabled.
-         Same compiler-owned virtual-base adjustment as the left click.
-// ORIGINAL: 0x0046EBE0 ?on_right_click@MapWin@@QAEXHH@Z 0x0046EBE0-0x0046EC05 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned callback enters its GraphicWin view and subtracts 21A6C once before MapWin::click; distinct incoming adjustors retain their source mappings.", "Fresh VC6 private comparison: previous raw-this spelling emits ECX-434D8, twice the MapWin virtual-base offset; direct typed click emits ECX-21A6C as pinned.", "Existing MapWin virtual GraphicWin hierarchy and typed override generate the receiver conversion; left/right forward the original two integers and button0/1 without changing callers or view tables."], "reason": "Recover MapWin click dispatch with compiler-owned virtual-base adjustment, not a second raw source receiver subtraction. Preserve input gate, original arguments, button selector and historical matching obligation."}
-// symbol    ?on_right_click@MapWin@@UAEXHH@Z
-// size      37 bytes
-// prototype void (__thiscall ?on_right_click@MapWin@@QAEXHH@Z)(MapWin* this, int, int)
-// callers   0   call targets   1
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     0x0046D5D0
-Return Value: n/a
-Status: Complete
-*/
-void MapWin::on_right_click(int a, int b) {
-    if (MapInputEnabled == 0) {
-        return;
-    }
-    click(a, b, 1);
-}
-
-
-/*
-Purpose: Unknown; the legacy implementation is a constant return that returns.
-// ORIGINAL: 0x0046EBD0 ?on_left_double_click@MapWin@@QAEXHH@Z 0x0046EBD0-0x0046EBD3 BYTE_EXACT
-// symbol    ?on_left_double_click@MapWin@@UAEXHH@Z
-// size      3 bytes
-// prototype void (__thiscall ?on_left_double_click@MapWin@@QAEXHH@Z)(MapWin* this, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: n/a
-Status: Complete
-*/
-void MapWin::on_left_double_click(int, int) {
-}
-
-/*
-Purpose: Unknown; the legacy implementation is a constant return that returns.
-// ORIGINAL: 0x0046EFF0 ?on_left_up@MapWin@@QAEXHH@Z 0x0046EFF0-0x0046EFF3 BYTE_EXACT
-// symbol    ?on_left_up@MapWin@@UAEXHH@Z
-// size      3 bytes
-// prototype void (__thiscall ?on_left_up@MapWin@@QAEXHH@Z)(MapWin* this, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     sp_ready;purged_ok
-// calls     (none)
-Return Value: n/a
-Status: Complete
-*/
-void MapWin::on_left_up(int, int) {
-}
-
-
-/*
-Purpose: Unknown; the legacy implementation is a constant return that returns 0.
-// ORIGINAL: 0x00462970 ?UNK2@MapWin@@QAEHXZ 0x00462970-0x00462973 BYTE_EXACT
-// size      3 bytes
-// prototype int (__thiscall ?UNK2@MapWin@@QAEHXZ)(MapWin* this)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: 0, always
-Status: Complete
-*/
-int MapWin::UNK2() {
-    return 0;
-}
-
-
-/*
-Purpose: Broadcast one tile through the live MapWin table. The original
-         global __cdecl entry walks slots at 0x007D3C3C, skips null entries,
-         exempts slot zero from the 0x1DD74 activity gate, and dispatches the
-         surviving windows through MapWin::draw_radius with radius zero.
-         The owning MapWin implementation uses the existing typed table and
-         member dispatch; this is not a Console receiver method.
-// ORIGINAL: 0x0046AF40 ?draw_tile@@YAXHHH@Z 0x0046AF40-0x0046AF86 BYTE_EXACT
-// size      70 bytes
-// prototype void (__cdecl ?draw_tile@@YAXHHH@Z)(int xCoord, int yCoord, int drawType)
-// callers   34   call targets   1
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     0x0046A2A0
-Return Value: n/a. EAX on return is path-dependent leftover (draw_radius's own
-              residue, the zero flag read at 0x0046AF5F, or a stale value when
-              the last slot is empty), not a computed result, so unlike
-              GraphicWin::close there is no residue to preserve and the void
-              return is faithful.
-Status: Broadcast body complete; radius renderer dependencies remain unfinished.
-*/
-void __cdecl draw_tile(int x_coord, int y_coord, int draw_type) {
-    for (size_t slot = 0; slot < MapWinTableSlots; ++slot) {
-        // Re-read every iteration, as `mov ecx, dword ptr [esi]` at 0x0046AF51
-        // does: a callee that rewrites the table is seen by later slots.
-        MapWin *const window = MapWinTable[slot];
-        // 0x0046AF53 test / 0x0046AF55 je - the null test comes first, so an
-        // empty slot 0 draws nothing despite the exemption below.
-        if (window == nullptr) {
-            continue;
-        }
-        // 0x0046AF57 `cmp esi, 0x7d3c3c` / 0x0046AF5D je. The cursor only ever
-        // walks forward from the table base, so comparing it against that base
-        // is exactly "is this slot index 0?" - the primary map window is
-        // exempt from the activity gate.
-        if (slot != 0) {
-            const uint32_t active =
-                window->view_active_;
-            if (active == 0) {
-                continue;
-            }
-        }
-        // 0x0046AF71: __thiscall on the slot value still live in ECX, with the
-        // pushes at 0x0046AF6C..0x0046AF70 giving the stack order
-        // (x_coord, y_coord, 0, draw_type) - the pushes run right to left, so
-        // the last one (`push eax`, [ebp+8]) is the first stack argument. The
-        // literal 0 is this function's discriminator; see draw_tiles.
-        // THE METHOD, not the seam directly - the image's own call site is
-        // `call 0x46a2a0`, a direct rel32; the free `draw_radius` (mapwin.cpp)
-        // is the worked example of the same lever.
-        window->draw_radius(x_coord, y_coord, 0, draw_type);
-    }
-}
-
-
-/*
-Purpose: Broadcast a tile and its surrounding ring through the live MapWin
-         table. This global __cdecl entry has the same slot/null/activity
-         checks as draw_tile and dispatches MapWin::draw_radius with radius
-         one, as shown by its original push at 0x0046B16D.
-// ORIGINAL: 0x0046B140 ?draw_tiles@@YAXHHH@Z 0x0046B140-0x0046B186 BYTE_EXACT
-// size      70 bytes
-// prototype
-// callers   10   call targets   1
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     0x0046A2A0
-Return Value: n/a; same path-dependent EAX leftover as draw_tile.
-Status: Broadcast body complete; radius renderer dependencies remain unfinished.
-*/
-void __cdecl draw_tiles(int x_coord, int y_coord, int draw_type) {
-    for (size_t slot = 0; slot < MapWinTableSlots; ++slot) {
-        // 0x0046B151, mirroring 0x0046AF51.
-        MapWin *const window = MapWinTable[slot];
-        // 0x0046B153 test / 0x0046B155 je.
-        if (window == nullptr) {
-            continue;
-        }
-        // 0x0046B157 `cmp esi, 0x7d3c3c` / 0x0046B15D je.
-        if (slot != 0) {
-            const uint32_t active =
-                window->view_active_;
-            if (active == 0) {
-                continue;
-            }
-        }
-        // 0x0046B171, with `push 1` at 0x0046B16D supplying the radius.
-        // THE METHOD, not the seam directly - same lever as draw_tile above.
-        window->draw_radius(x_coord, y_coord, 1, draw_type);
-    }
 }
 
 
@@ -1831,149 +843,152 @@ int MapWin::UNK1() {
     return this == static_cast<MapWin *>(&ConsoleGlobal) ? 1 : 0;
 }
 
-// Original0x0046B310 tests the requested tile against the visible scroll
-// window, clamps it to the map, and recentres only when it reaches an edge.
-// The primary Console-derived map has an additional base-window hit region.
-// ORIGINAL: 0x0046B310 ?focus@MapWin@@QAEHHH@Z 0x0046B310-0x0046B50C FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/0046b310.cpp", "Pinned original image review controls route precedence, cursor sprite dispatch, signed zoom, actual API imports and original member/data dependencies. Bounded compile and host controls do not establish game acceptance."], "reason": "Recover the genuine MapWin/Console owner operation using typed members, actual shared storage, virtual base APIs and full original branch evidence; keep seed and historical obligations."}
-// TRIED: literal register-mirroring transcription (eax/ecx/edx/ebx/edi as plain int locals) of the singleton-fast-path vs. wrap/clamp slow-path split on `this == 0x9156b0`; the sign-extraction idiom `and 0x80000000; neg; sbb; and 2; add 2` reduced to `(field < 0) ? 4 : 2`. MISMATCH #4 push/xor in the prologue - compiles and the branch/merge structure follows the disasm.
-int MapWin::focus(int x, int y) {
-    int moved = 0;
-    if (this == static_cast<MapWin *>(&ConsoleGlobal)) {
-        if (in_box(x, y, &MapWinPrimaryCorner) == 0) {
-            if (map_view_index_ == 0) {
-                ConsoleGlobal.field_23BFC_ = 1;
-                ConsoleGlobal.cursor_blink_phase_ = ConsoleGlobal.cursor_active_ == 0;
-            }
-            incremental_scroll_ = 1;
-            set_center(x, y, 1);
-            incremental_scroll_ = 0;
-            return 1;
-        }
-        return 0;
-    }
-    const int left = view_origin_x_;
-    const int top = view_origin_y_;
-    const int right = wrap_map_x(left + even_row_columns_ * 2 - 2);
-    const int bottom = top + rows_below_ * 2 - 2;
-    if (!(MapIsFlat & 1)) {
-        if (x <= static_cast<int>(odd_row_columns_ * 2) &&
-            left >= MapLongitudeBounds - static_cast<int>(odd_row_columns_ * 2)) {
-            x += MapLongitudeBounds;
-        }
-    }
-    const int margin = (view_flags_ & 0x80000000) ? 4 : 2;
-    if (margin_x_ == 0) {
-        if (MapIsFlat & 1) {
-            x = range(x, margin, MapLongitudeBounds - margin - 1);
-            if (x & 1) {
-                x--;
-            }
-            if (y & 1) {
-                x++;
-            }
-        }
-        if (x <= left + margin || x >= right - margin) {
-            moved = 1;
-        }
-    }
-    if (margin_y_ == 0) {
-        y = range(y, margin, MapLatitudeBounds - margin - 1);
-        if (x & 1) {
-            x--;
-        }
-        if (y & 1) {
-            x++;
-        }
-        if (y <= top + margin || y >= bottom - margin) {
-            moved = 1;
-        }
-    }
-    if (moved) {
-        if (map_view_index_ == 0) {
-            ConsoleGlobal.field_23BFC_ = 1;
-            ConsoleGlobal.cursor_blink_phase_ = ConsoleGlobal.cursor_active_ == 0;
-        }
-        set_center(x, y, 1);
-    }
-    return moved;
+
+/*
+Purpose: Unknown; the legacy implementation is a constant return that returns 0.
+// ORIGINAL: 0x00462970 ?UNK2@MapWin@@QAEHXZ 0x00462970-0x00462973 BYTE_EXACT
+// size      3 bytes
+// prototype int (__thiscall ?UNK2@MapWin@@QAEHXZ)(MapWin* this)
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: 0, always
+Status: Complete
+*/
+int MapWin::UNK2() {
+    return 0;
+}
+
+
+// Route-preview tile distance: wrapped |dx| plus |dy|. The x term is map.h's
+// x_dist; an open-coded copy with its own temporaries shifts VC6's register
+// choice in draw_vehicles (0x00466CA0).
+static inline int mapwin_route_distance(int x1, int y1, int x2, int y2) {
+    return x_dist(x1, x2) + abs(y1 - y2);
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x0046B1F0 ?set_center@MapWin@@QAEXHHH@Z 0x0046B1F0-0x0046B303 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/0046b1f0.cpp and original 0x0046B1F0-0x0046B303; Vehs+0xE is faction_id."], "reason": "Home map recentering with real receiver fields, destination vehicle state and redraw."}
-void MapWin::set_center(int x, int y, int draw_type) {
-    TutorialWindow.reset();
-    if ((x ^ y) & 1) {
-        if (x & 1) {
-            --x;
-        }
-        if (y & 1) {
-            ++x;
+// ORIGINAL: 0x00466CA0 ?draw_vehicles@MapWin@@QAEXHHHHH@Z 0x00466CA0-0x0046718F FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00466ca0.cpp", "Pinned original image review controls route precedence, cursor sprite dispatch, signed zoom, actual API imports and original member/data dependencies. Bounded compile and host controls do not establish game acceptance."], "reason": "Recover the genuine MapWin/Console owner operation using typed members, actual shared storage, virtual base APIs and full original branch evidence; keep seed and historical obligations."}
+void MapWin::draw_vehicles(int tile_x, int tile_y, int pixel_x, int pixel_y,
+                           int faction_id) {
+    int draw_state = 2;
+    // Function scope, not the cursor block: the image packs the spilled
+    // vehicle y into draw_state's slot and gives these their own slots below.
+    int mouse_x;
+    int mouse_y;
+    int cursor_tile_x;
+    int cursor_tile_y;
+    if (MapBaseDisplayOverride == 0 && ControlTurnPhase == 0 &&
+        (GameDataStateStorage.fields_.game_rules_ & 0x80) == 0) {
+        return;
+    }
+    const uint32_t window_flags = view_flags_;
+    if ((window_flags & 0x01000000U) != 0 ||
+        (window_flags & 0x802000C0U) == 0 ||
+        (window_flags & 0x00001000U) != 0) {
+        return;
+    }
+
+    if ((window_flags & 0x80000000U) == 0 ||
+        (window_flags & 0x80U) != 0) {
+        if ((GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) != 0 ||
+            (PlayersData[faction_id].flags & 0x200U) != 0 ||
+            (map_loc(tile_x, tile_y)->visibility & (1U << faction_id)) != 0) {
+            draw_bases(tile_x, tile_y, pixel_x, pixel_y, faction_id);
         }
     }
-    const int old_x = center_x_;
-    const int old_y = center_y_;
-    // The image inlines the shared wrap (one `mov eax,ebx` for both the flat
-    // and in-range paths) and sets the -1 destination on the non-Console
-    // path only.
-    center_x_ = wrap_map_x(x);
-    center_y_ = y;
+    if ((view_flags_ & 0x80000000U) != 0) return;
 
-    int destination;
-    if (this == static_cast<MapWin *>(&ConsoleGlobal)) {
-        destination = DestinationVehicleId;
-        if (destination >= 0 &&
-            (Vehs[destination].faction_id == ConsoleGlobal.faction_id_ ||
-             (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) &&
-            !(GameDataStateStorage.fields_.game_more_preferences_ & 0x2000000)) {
-            ConsoleGlobal.cover_window_.fill(9);
+    int target = -1;
+    if (VehDrawSuppressedVehicle != -1 &&
+        Vehs[VehDrawSuppressedVehicle].x == tile_x &&
+        Vehs[VehDrawSuppressedVehicle].y == tile_y) {
+        target = VehDrawSuppressedVehicle;
+        draw_state = 3;
+        goto draw_target;
+    }
+    if (BattleDrawAttacker >= 0 &&
+        tile_x == Vehs[BattleDrawAttacker].x &&
+        tile_y == Vehs[BattleDrawAttacker].y) {
+        target = BattleDrawAttacker;
+        if (VehPrototypes[Vehs[target].proto_id].chassis_id == 8) {
+            target = mapwin_next_in_stack(target);
+            if (target < 0) return;
+        }
+        goto draw_target;
+    }
+    if (BattleDrawDefender >= 0 &&
+        tile_x == Vehs[BattleDrawDefender].x &&
+        tile_y == Vehs[BattleDrawDefender].y) {
+        target = BattleDrawDefender;
+        goto draw_target;
+    }
+
+    if ((GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) == 0 &&
+        (PlayersData[faction_id].flags & 0x200U) == 0 &&
+        (map_loc(tile_x, tile_y)->visibility & (1U << faction_id)) == 0) {
+        return;
+    }
+    draw_state = 3;
+    if (tile_x == Vehs[ConsoleGlobal.selected_vehicle_].x &&
+        tile_y == Vehs[ConsoleGlobal.selected_vehicle_].y &&
+        (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1U << Vehs[ConsoleGlobal.selected_vehicle_].faction_id)) != 0 &&
+        veh_selectable(ConsoleGlobal.selected_vehicle_) != 0 &&
+        (Vehs[ConsoleGlobal.selected_vehicle_].state & 0x4200U) == 0) {
+        target = ConsoleGlobal.selected_vehicle_;
+        if (ConsoleGlobal.cursor_active_ != 0 &&
+            ConsoleGlobal.cursor_blink_phase_ != 0 &&
+            ConsoleGlobal.field_23BE4_ != 0 &&
+            Vehs[target].order == 0 && ConsoleGlobal.survey_mode_ == 0 &&
+            (IsMultiplayerNet == 0 || ConsoleControlTurnActive == 0)) {
+            if ((GameDataStateStorage.fields_.game_more_preferences_ & 0x200U) != 0) return;
+            get_mouse_pos(&mouse_x, &mouse_y);
+            pixel_to_tile(mouse_x, mouse_y, &cursor_tile_x, &cursor_tile_y);
+            if ((mapwin_route_distance(cursor_tile_x, cursor_tile_y,
+                                       Vehs[ConsoleGlobal.selected_vehicle_].x,
+                                       Vehs[ConsoleGlobal.selected_vehicle_].y) & ~1) <= 2) {
+                return;
+            }
+            draw_state = 0x403;
         }
     } else {
-        destination = -1;
+        target = ConsoleGlobal.selected_vehicle_;
+        if ((view_flags_ & 0x00200040U) == 0) return;
+        target = veh_at(tile_x, tile_y);
     }
-    if (old_x != center_x_ || old_y != center_y_) {
-        draw_map(draw_type);
-        if (map_view_index_ == 0) {
-            WorldClimateWorldWin.follow_center(x, y);
+
+    if ((view_flags_ & 0x00200000U) != 0) {
+        for (target = veh_at(tile_x, tile_y); target >= 0;
+             target = Vehs[target].next_veh_id_stack) {
+            if (Vehs[target].home_base_id == TutWinBaseWindow.focused_base_id()) break;
         }
     }
-    if (destination >= 0) {
-        draw_my_dest(destination);
-    }
-}
+    if (target < 0) return;
 
-// The binder recorded the formerly unfinished state; the tile walker is now
-// source-owned. base_draw remains the explicit unfinished rendering callee.
-// Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x00469B40 ?gen_bases_only@MapWin@@QAEXXZ 0x00469B40-0x00469C9F BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00469b40.cpp retains the complete tile-walk seed; MapWin fields at 0x1DDA4..0x1DDD8 and map_loc determine the source-owned traversal."], "reason": "Home the base-only tile traversal reached by WorldWin redraw; base_draw remains an explicitly unfinished rendering dependency."}
-void MapWin::gen_bases_only() {
-    for (int row = 0; row < rows_above_ + rows_below_ + 1; ++row) {
-        const int tile_y = view_origin_y_ + row;
-        const int start_x = view_origin_x_ + (row & 1);
-        const int count = (row & 1) ? odd_row_columns_ : even_row_columns_;
-        for (int i = 0; i < count; ++i) {
-            const int wrapped_x = wrap_map_x(start_x + i * 2);
-            if (on_map(wrapped_x, tile_y)) {
-                Map *tile = map_loc(wrapped_x, tile_y);
-                if ((tile->bit & 1) != 0) {
-                    const int owner = tile->val2 & 0xF;
-                    if (owner < 8) {
-                        if (owner >= 0) {
-                            int pixel_x;
-                            int pixel_y;
-                            tile_to_pixel(wrapped_x, tile_y, &pixel_x, &pixel_y);
-                            const int faction = (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
-                                                    ? -1 : ConsoleGlobal.faction_id_;
-                            draw_bases(wrapped_x, tile_y, pixel_x,
-                                       pixel_y - tile_center_dy_, faction);
-                        }
-                    }
-                }
+    if ((GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) == 0) {
+        if (Vehs[target].faction_id != ConsoleGlobal.faction_id_ ||
+            (Vehs[target].flags & 0x440U) == 0x440U) {
+            if ((Vehs[target].visibility & (1U << ConsoleGlobal.faction_id_)) == 0)
+                return;
+        }
+    }
+
+    {
+        if (base_who(tile_x, tile_y) >= 0) {
+            if (ConsoleGlobal.cursor_active_ == 0 ||
+                target != ConsoleGlobal.selected_vehicle_ ||
+                veh_ready(target) == 0 || (Vehs[target].state & 0x4200U) != 0 ||
+                ConsoleGlobal.field_23BE4_ == 0) {
+                return;
             }
         }
     }
+
+draw_target:
+    veh_draw(static_cast<Buffer *>(this), target, pixel_x, pixel_y,
+             zoom_offset_, draw_state, 1);
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -2012,46 +1027,542 @@ void MapWin::draw_bases(int tile_x, int tile_y, int pixel_x, int pixel_y,
 }
 
 
-/*
-// ORIGINAL: 0x0046B1D0 ?on_redraw@MapWin@@QAEXXZ 0x0046B1D0-0x0046B1E8 BYTE_EXACT
-// symbol    ?on_redraw@MapWin@@UAEXXZ
-// size      24 bytes
-// prototype void (__thiscall ?on_redraw@MapWin@@QAEXXZ)(MapWin* this)
-// callers   0   call targets   1
-// kind      game
-// flags     sp_ready;purged_ok
-// calls     0x0046A550
-// TRIED 2026-09-26 (Win slot-12 on_redraw rename batch): the rename made
-//            this a genuine Win slot12 override, so VC6 now enters it with
-//            the GraphicWin-subobject receiver instead of the complete
-//            object (-0x21A6C delta folded into every this-relative
-//            displacement). The raw offsets were re-anchored for that
-//            convention: the flag read is +4 and the draw_map receiver is
-//            the unadjusted this, which emits the image's
-//            `mov eax,[ecx-0x21a68] ... add ecx,0xfffde594; call 0x46a550`.
-//            The pre-rename spellings (-0x21a68 read, -0x21a6c receiver)
-//            measured BYTE_EXACT only while the function overrode nothing.
-Status: Complete
-*/
-void MapWin::on_redraw() {
-    if (owned_ != 0) {
-        draw_map(1);
+
+// ORIGINAL: 0x004672C0 ?direct_dest_line@MapWin@@QAEXHHHHHHHH@Z 0x004672C0-0x0046742C BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Original4672C0..46742C; retired seed git:5605e9af:src/recovered/units/004672c0.cpp records this identity and exact span.", "Original467388 uses source Y as the default color; both tile conversions precede center-offset reads, and cover rendering performs both screen-to-client conversions."], "reason": "MapWin projects both endpoints and draws the route edge on either CoverWindow or its own Buffer. Preserve both target branches and the original phase/color selection; the patterned Buffer dependency remains explicitly unfinished."}
+void MapWin::direct_dest_line(int x1, int y1, int x2, int y2, int triad,
+                             int pattern_on, int pattern_off, int cover) {
+    int color;
+    Win::update_cursor(0, 1);
+    int pixel_x1;
+    int pixel_y1;
+    int pixel_x2;
+    int pixel_y2;
+    tile_to_pixel(x1, y1, &pixel_x1, &pixel_y1);
+    tile_to_pixel(x2, y2, &pixel_x2, &pixel_y2);
+    // Both center offsets are read after BOTH conversions, then reused.
+    const int center_x = tile_center_dx_;
+    const int center_y = tile_center_dy_;
+    pixel_x1 += center_x;
+    pixel_y1 += center_y;
+    pixel_x2 += center_x;
+    pixel_y2 += center_y;
+
+    switch (triad) {
+    case 0:
+        color = 0xfa;
+        break;
+    case 1:
+        color = 0xfe;
+        if (cover == 0) {
+            pixel_x1++;
+            pixel_x2++;
+            pixel_y1++;
+            pixel_y2++;
+        }
+        break;
+    case 2:
+        color = 0xf9;
+        if (cover == 0) {
+            pixel_y1--;
+            pixel_y2--;
+        }
+        break;
+    }
+    // BUG IN THE ORIGINAL: no default; any other triad leaves color unset
+    // (the image reads its dead y1 home slot at 467388).
+    if (group_move_ != 0) {
+        color = 0xfb;
+    }
+
+    if (cover != 0) {
+        Win::screen_to_client(&pixel_x1, &pixel_y1);
+        Win::screen_to_client(&pixel_x2, &pixel_y2);
+        ConsoleGlobal.cover_window_.Buffer::line(pixel_x1, pixel_y1, pixel_x2, pixel_y2, color);
+    } else {
+        const int phase = (pattern_on + pattern_off - 1) & PlanLineCounter;
+        // This genuine nine-argument dependency is not omitted: its owning
+        // Buffer implementation is a separate, explicit recovery obligation.
+        Buffer::line(pixel_x1, pixel_y1, pixel_x2, pixel_y2,
+                     0, color, pattern_on, pattern_off, phase);
     }
 }
+
+// ORIGINAL: 0x00467430 ?dest_line@MapWin@@QAEXHHHHHHHHHHH@Z 0x00467430-0x00467958 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Original467430..467958; retired seed git:5605e9af:src/recovered/units/00467430.cpp records this identity and exact span.", "Original467481/467483 establish connected-region admission;4676DD tests the pass index, not the per-pass step count. Cost writes46759x/467718/46792x own the separate7D3B70 scalar."], "reason": "MapWin owns route-preview traversal and cost publication. Original pass0 validates the whole route; pass1 charges and draws each edge. Connected land/sea uses path traversal and air/disconnected routes use the direct fallback."}
+void MapWin::dest_line(int x1, int y1, int x2, int y2, int proto_id,
+                      int faction, int triad, int repeat,
+                      int pattern_on, int pattern_off, int cover) {
+    int fallback = 0;
+    if (triad == 0) {
+        // Original467481/483: equal regions RETAIN flag0 (path mode).
+        if (map_loc(x1, y1)->region != map_loc(x2, y2)->region) {
+            fallback = 1;
+        }
+    } else if (triad == 1) {
+        const int base1 = base_at(x1, y1);
+        const int base2 = base_at(x2, y2);
+        if (base1 >= 0) {
+            if (base2 >= 0) {
+                if (!port_to_port(base1, base2)) {
+                    fallback = 1;
+                }
+            } else if (!base_on_sea(base1, map_loc(x2, y2)->region)) {
+                fallback = 1;
+            }
+        } else if (base2 >= 0) {
+            if (!base_on_sea(base2, map_loc(x1, y1)->region)) {
+                fallback = 1;
+            }
+        } else if (map_loc(x1, y1)->region != map_loc(x2, y2)->region) {
+            fallback = 1;
+        }
+    } else if (triad == 2) {
+        fallback = 1;
+    }
+
+    // Pass0 validates the whole route; pass1 charges and draws every edge.
+    for (int pass = 0; !fallback && pass < 2; ++pass) {
+        Win::update_cursor(0, 1);
+        int x = x1;
+        int y = y1;
+        int steps = 0;
+        int last_direction = -1;
+        MapDestinationCost = 0;
+        for (;;) {
+            Win::update_cursor(0, 1);
+            int flags = 0x80;
+            if (!repeat) {
+                flags = 0xC0;
+            }
+            if (Weapon[VehPrototypes[proto_id].weapon_id].offense_rating == 0 &&
+                !has_project(SP_XENOEMPATYH_DOME, faction)) {
+                flags |= 0x10;
+            }
+            int direction;
+            if ((mapwin_route_distance(x, y, x2, y2) & ~1) <= 2) {
+                direction = compass_move(x, y, x2, y2);
+            } else {
+                direction = Paths.find(x, y, x2, y2, proto_id, faction, flags,
+                                       last_direction);
+                if (direction < 0) {
+                    fallback = 1;
+                    break;
+                }
+            }
+            last_direction = direction;
+            const int prev_x = x;
+            const int prev_y = y;
+            x = wrap_map_x(x + VehMoveDeltaX[direction]);
+            y += VehMoveDeltaY[direction];
+            if (pass != 0) {
+                if (proto_id >= 0) {
+                    MapDestinationCost += hex_cost(
+                        proto_id, faction, prev_x, prev_y, x, y,
+                        speed_proto(proto_id) == Rules.move_rate_roads);
+                }
+                if (tile_in_view(prev_x, prev_y, 0) ||
+                    tile_in_view(x, y, 0)) {
+                    direct_dest_line(prev_x, prev_y, x, y, triad, pattern_on,
+                                     pattern_off, cover);
+                }
+            }
+            // Arrival bypasses fog rejection and the safety step increment.
+            if (x == x2 && y == y2) {
+                break;
+            }
+            if ((PlayersData[faction].flags & 0x200) == 0 &&
+                (map_loc(x, y)->visibility & (1 << faction)) == 0 &&
+                (GameDataStateStorage.fields_.game_state_ & 0x80) == 0 &&
+                (GameDataStateStorage.fields_.game_rules_ & 0x100) == 0) {
+                fallback = 1;
+            }
+            if (++steps > MapLongitudeBounds * 2) {
+                fallback = 1;
+                break;
+            }
+            if (fallback) {
+                break;
+            }
+        }
+    }
+
+    if (fallback) {
+        MapDestinationCost = (mapwin_route_distance(x1, y1, x2, y2) >> 1) *
+                             Rules.move_rate_roads;
+        direct_dest_line(x1, y1, x2, y2, triad, pattern_on, pattern_off, cover);
+    }
+}
+
 /*
-// ORIGINAL: 0x0046FA00 ?on_resize@MapWin@@QAEXHH@Z 0x0046FA00-0x0046FA1A BYTE_EXACT
-// symbol    ?on_resize@MapWin@@UAEXHH@Z
-// size      26 bytes
-// prototype void (__thiscall ?on_resize@MapWin@@QAEXHH@Z)(MapWin* this, int, int)
-// callers   0   call targets   1
+Purpose: Unknown; the legacy implementation is a bare return with no body.
+// ORIGINAL: 0x00467960 ?UNK3@MapWin@@QAEXXZ 0x00467960-0x00467961 BYTE_EXACT
+// size      1 bytes
+// prototype void (__thiscall ?UNK3@MapWin@@QAEXXZ)(MapWin* this)
+// callers   0   call targets   0
 // kind      game
-// flags     sp_ready;purged_ok
-// calls     0x0046FB80
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: n/a
 Status: Complete
 */
-void MapWin::on_resize(int, int) {
-    if ((view_flags_ & 0x80000000) == 0) do_image_buttons();
+void MapWin::UNK3() {
 }
+
+/*
+Purpose: Render one map tile - terrain first, then vehicles and overlays.
+         The tile coordinates enter as (x, y) and are transformed IN PLACE by
+         tile_to_pixel through pointers to their own parameter homes, so the
+         pre-call pair has to survive in registers (ebx/edi in the image) to
+         reach gen_terrain_poly as arguments 7/8 while the post-call pair is
+         read back from the same homes as arguments 9/10 - and to gate the
+         vehicle/overlay tail, which the ORIGINAL pair does, not the pixel
+         pair. The surface handed to gen_terrain_poly is the window's own
+         Buffer base; converting `this` to it walks the vbtable to the
+         GraphicWin virtual base and adds 0x444, and VC6 emits the null
+         select around that walk itself (measured on a standalone probe:
+         every spelling of the plain `Buffer *surface = this;` upcast
+         produces the test/jne/xor-jmp/lea shape the image carries).
+// ORIGINAL: 0x00468C20 ?gen_tile@MapWin@@QAEXHHHH@Z 0x00468C20-0x00468CC5 FILE BYTE_EXACT
+// size      165 bytes
+// prototype void (__thiscall ?gen_tile@MapWin@@QAEXHHHH@Z)(MapWin* this, int, int, int, int)
+// callers   0   call targets   4
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     0x00462F00 0x004632D0 0x00466CA0 0x004688E0
+// Pixel outputs are separate locals and the flags word a local read
+// after tile_to_pixel; that spelling gives the image schedule.
+*/
+void MapWin::gen_tile(int x, int y, int a3, int a4) {
+    int pixel_x;
+    int pixel_y;
+    tile_to_pixel(x, y, &pixel_x, &pixel_y);
+    const int flags = view_flags_;
+    const int zoom = zoom_offset_;
+    gen_terrain_poly(this, this, zoom, a3, -1, flags,
+                     x, y, pixel_x, pixel_y);
+    if (on_map(x, y) && a4 != 0) {
+        draw_vehicles(x, y, pixel_x, pixel_y - tile_center_dy_, a3);
+        gen_overlays(x, y);
+    }
+}
+
+// Original468F90..469183: distinct from the five-argument tile renderer.
+// ORIGINAL: 0x00468F90 ?draw_vehicles@MapWin@@QAEXHHHH@Z 0x00468F90-0x00469183 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Original468F90..469183; retired seed git:5605e9af:src/recovered/units/00468f90.cpp records this identity and exact span; the original vehicle scan caps extension at10, unlike terrain and overlay scans."], "reason": "The four-argument MapWin overload scans a clipped radius and calls the distinct five-argument tile renderer. It preserves the capped upward extension, asymmetric rows and live viewport/center reads."}
+void MapWin::draw_vehicles(int x, int y, int radius, int faction) {
+    int span = radius * 2 + 2;
+    RECT viewport = current_clip();
+    int upper_tile_y = 32000;
+    int ignored_x;
+    pixel_to_tile(viewport.left, viewport.top, &ignored_x, &upper_tile_y);
+    while (upper_tile_y < y - span && span < 10) {
+        span += 2;
+    }
+    span += 2;
+    const int extent = span;
+    if (span < 0) {
+        return;
+    }
+    for (int row = -extent; row <= extent + 1; ++row) {
+        // Not a symmetric diamond: negative rows narrow by distance,
+        // positive rows by parity.
+        int half_width =
+            extent - (row <= 0 ? ABS(row) : (row & 1));
+        const int tile_y = y + row;
+        if (radius == 0) {
+            half_width += 2;
+        }
+        for (int column = -half_width; column <= half_width; column += 2) {
+            const int tile_x = wrap_map_x(x + column);
+            if (tile_y >= 0 && tile_y < MapLatitudeBounds && tile_x >= 0 &&
+                tile_x < MapLongitudeBounds) {
+                if (tile_in_view(tile_x, tile_y, 0)) {
+                    int pixel_x;
+                    int pixel_y;
+                    tile_to_pixel(tile_x, tile_y, &pixel_x, &pixel_y);
+                    draw_vehicles(tile_x, tile_y, pixel_x,
+                                  pixel_y - tile_center_dy_, faction);
+                }
+            }
+        }
+    }
+}
+
+// WORKAROUND(inline): image 0x00469237..0x469288 and 0x4692C3..0x469314 expand
+// gen_tile (0x00468C20) inline with a4 == 0 - the flags word loads before
+// the receiver conversion and the folded `on_map(x, y) && 0` leaves only the
+// out-of-line on_map call - but VC6 does not auto-inline the member here.
+static inline void gen_tile_expanded(MapWin *window, int x, int y, int a3, int a4) {
+    int pixel_x;
+    int pixel_y;
+    window->tile_to_pixel(x, y, &pixel_x, &pixel_y);
+    const int flags = window->view_flags_;
+    const int zoom = window->zoom_offset_;
+    MapWin::gen_terrain_poly(window, window, zoom, a3, -1, flags,
+                     x, y, pixel_x, pixel_y);
+    // WORKAROUND(noinline): the image calls on_map (0x004712A0) out of line
+    // inside this expansion (0x469283, 0x46930F); the original's /Ob2
+    // budget refused the nested inline.
+    // MEASURED 2026-11-19 (par-1): plain on_map expands at both gen_radius sites
+    // (5 -> 227) and breaks gen_map; 16 dead probes in gen_radius refuse it only
+    // after tile_in_view/wrap_map_x flip first. Kept.
+    BOOL (__cdecl *const on_map_call)(int, int) = on_map;
+    if (on_map_call(x, y) && a4 != 0) {
+        window->draw_vehicles(x, y, pixel_x, pixel_y - window->tile_center_dy_, a3);
+        window->gen_overlays(x, y);
+    }
+}
+
+// WORKAROUND(inline): a dead chain that folds to no code but spends the /Ob2
+// budget, so the last tile_in_view site stays a call (0x004696A6) as in the
+// image. Measured exact at 44..54 links (2026-11-25: 44..56, kept at 44); the member-pointer call it replaces
+// kept the call but added a vbtable receiver adjustment the image lacks.
+static inline int gen_radius_budget_probe(int x) {
+    if (x == 0) x = 1;
+    if (x == 1) x = 4;
+    if (x == 2) x = 7;
+    if (x == 3) x = 10;
+    if (x == 4) x = 13;
+    if (x == 5) x = 16;
+    if (x == 6) x = 19;
+    if (x == 7) x = 22;
+    if (x == 8) x = 25;
+    if (x == 9) x = 28;
+    if (x == 10) x = 31;
+    if (x == 11) x = 34;
+    if (x == 12) x = 37;
+    if (x == 13) x = 40;
+    if (x == 14) x = 43;
+    if (x == 15) x = 46;
+    if (x == 16) x = 49;
+    if (x == 17) x = 52;
+    if (x == 18) x = 55;
+    if (x == 19) x = 58;
+    if (x == 20) x = 61;
+    if (x == 21) x = 64;
+    if (x == 22) x = 67;
+    if (x == 23) x = 70;
+    if (x == 24) x = 73;
+    if (x == 25) x = 76;
+    if (x == 26) x = 79;
+    if (x == 27) x = 82;
+    if (x == 28) x = 85;
+    if (x == 29) x = 88;
+    if (x == 30) x = 91;
+    if (x == 31) x = 94;
+    if (x == 32) x = 97;
+    if (x == 33) x = 100;
+    if (x == 34) x = 103;
+    if (x == 35) x = 106;
+    if (x == 36) x = 109;
+    if (x == 37) x = 112;
+    if (x == 38) x = 115;
+    if (x == 39) x = 118;
+    if (x == 40) x = 121;
+    if (x == 41) x = 124;
+    if (x == 42) x = 127;
+    if (x == 43) x = 130;
+    return x;
+}
+
+// Original469190..469718, not the register/goto seed's rectangle arguments.
+// ORIGINAL: 0x00469190 ?gen_radius@MapWin@@QAEXHHHHH@Z 0x00469190-0x00469718 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Original469190..469718; retired seed git:5605e9af:src/recovered/units/00469190.cpp records this identity and exact span.", "Original469333..469355 converts left/top then right/top, not the transposed seed arguments;4691FB fills via the genuine GraphicWin receiver. Radius-zero scan widening does not apply to the overlay scan."], "reason": "MapWin owns clipped terrain, vehicle and overlay generation. The original scan is asymmetric; top-left and top-right clip conversions determine terrain extension, while overlays later recompute from the left conversion."}
+void MapWin::gen_radius(int x, int y, int radius, int faction, int skip_terrain) {
+    RECT clip;
+    int row;
+    if (compute_clip(x, y, radius, &clip) == 0) {
+        return;
+    }
+    Buffer::set_clip(&clip);
+    if (radius == 0 && skip_terrain == 0) {
+        if ((view_flags_ & 0x10000000U) == 0) {
+            GraphicWin::fill(&clip, 0x41);
+        }
+        {
+            const int column_x = x - 1;
+            const int tile_x = wrap_map_x(column_x);
+            const int tile_y = y - 3;
+            if (on_map(tile_x, tile_y)) {
+                gen_tile_expanded(this, tile_x, tile_y, faction, 0);
+            }
+        }
+        {
+            const int column_x = x + 1;
+            const int tile_x = wrap_map_x(column_x);
+            const int tile_y = y - 3;
+            if (on_map(tile_x, tile_y)) {
+                gen_tile_expanded(this, tile_x, tile_y, faction, 0);
+            }
+        }
+    }
+
+    int span = radius * 2 + 2;
+    int upper_left_y = 32000;
+    int upper_right_y = 32000;
+    int ignored_x;
+    pixel_to_tile(clip.left, clip.top, &ignored_x, &upper_left_y);
+    pixel_to_tile(clip.right, clip.top, &ignored_x, &upper_right_y);
+    upper_left_y = upper_right_y < upper_left_y ? upper_right_y : upper_left_y;
+    while (upper_left_y < y - span) {
+        span += 2;
+    }
+    span += 2;
+    if (skip_terrain == 0) {
+        for (row = -span; row <= span + 1; ++row) {
+            int half_width = span -
+                (row <= 0 ? ABS(row) : (row & 1));
+            if (radius == 0) {
+                half_width += 2;
+            }
+            const int tile_y = y + row;
+            for (int column = -half_width; column <= half_width; column += 2) {
+                const int column_x = x + column;
+                const int tile_x = wrap_map_x(column_x);
+                if (on_map(tile_x, tile_y)) {
+                    if (tile_in_view(tile_x, tile_y, 0)) {
+                        int pixel_x;
+                        int pixel_y;
+                        tile_to_pixel(tile_x, tile_y, &pixel_x, &pixel_y);
+                        gen_window_terrain(this, zoom_offset_, faction, -1,
+                                           view_flags_, tile_x, tile_y,
+                                           pixel_x, pixel_y);
+                    }
+                }
+            }
+        }
+    }
+
+    draw_vehicles(x, y, radius, faction);
+    draw_base_names();
+    if ((view_flags_ & 0x2000) != 0) {
+        if (radius == 0) {
+            {
+                const int column_x = x - 1;
+                const int tile_x = wrap_map_x(column_x);
+                const int tile_y = y - 3;
+                if (on_map(tile_x, tile_y)) {
+                    gen_overlays(tile_x, tile_y);
+                }
+            }
+            {
+                const int column_x = x + 1;
+                const int tile_x = wrap_map_x(column_x);
+                const int tile_y = y - 3;
+                if (on_map(tile_x, tile_y)) {
+                    gen_overlays(tile_x, tile_y);
+                }
+            }
+        }
+        gen_radius_budget_probe(0);  // WORKAROUND(inline): see gen_radius_budget_probe
+        span = radius * 2 + 2;
+        upper_left_y = 32000;
+        pixel_to_tile(clip.left, clip.top, &ignored_x, &upper_left_y);
+        while (upper_left_y < y - span) {
+            span += 2;
+        }
+        span += 2;
+        for (row = -span; row <= span + 1; ++row) {
+            const int half_width = span -
+                (row <= 0 ? ABS(row) : (row & 1));
+            const int tile_y = y + row;
+            for (int column = -half_width; column <= half_width; column += 2) {
+                const int column_x = x + column;
+                const int tile_x = wrap_map_x(column_x);
+                // The image calls tile_in_view out of line here (0x4696A6): the
+                // original's /Ob2 budget was spent by now (see the probe above).
+                if (on_map(tile_x, tile_y) && tile_in_view(tile_x, tile_y, 0)) {
+                    gen_overlays(tile_x, tile_y);
+                }
+            }
+        }
+    }
+    if ((view_flags_ & 0x20000) != 0) {
+        draw_legend();
+    }
+    Buffer::restore_clip();
+}
+
+// The binder recorded the formerly unfinished state; the tile walker is now
+// source-owned. base_draw remains the explicit unfinished rendering callee.
+// Superseded seed deleted; seed paths below are historical Git provenance.
+// ORIGINAL: 0x00469B40 ?gen_bases_only@MapWin@@QAEXXZ 0x00469B40-0x00469C9F BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00469b40.cpp retains the complete tile-walk seed; MapWin fields at 0x1DDA4..0x1DDD8 and map_loc determine the source-owned traversal."], "reason": "Home the base-only tile traversal reached by WorldWin redraw; base_draw remains an explicitly unfinished rendering dependency."}
+void MapWin::gen_bases_only() {
+    for (int row = 0; row < rows_above_ + rows_below_ + 1; ++row) {
+        const int tile_y = view_origin_y_ + row;
+        const int start_x = view_origin_x_ + (row & 1);
+        const int count = (row & 1) ? odd_row_columns_ : even_row_columns_;
+        for (int i = 0; i < count; ++i) {
+            const int wrapped_x = wrap_map_x(start_x + i * 2);
+            if (on_map(wrapped_x, tile_y)) {
+                Map *tile = map_loc(wrapped_x, tile_y);
+                if ((tile->bit & 1) != 0) {
+                    const int owner = tile->val2 & 0xF;
+                    if (owner < 8) {
+                        if (owner >= 0) {
+                            int pixel_x;
+                            int pixel_y;
+                            tile_to_pixel(wrapped_x, tile_y, &pixel_x, &pixel_y);
+                            const int faction = (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
+                                                    ? -1 : ConsoleGlobal.faction_id_;
+                            draw_bases(wrapped_x, tile_y, pixel_x,
+                                       pixel_y - tile_center_dy_, faction);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Original46A2A0..46A496. This consumes the SAME copied vertices produced
+// by gen_terrain_poly, never a detached radius-local copy or address alias.
+// ORIGINAL: 0x0046A2A0 ?draw_radius@MapWin@@QAEXHHHH@Z 0x0046A2A0-0x0046A496 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Original46A2A0..46A496; retired seed git:5605e9af:src/recovered/units/0046a2a0.cpp records this identity and exact span.", "Original46A437 passes shared7D3BE8 vertices to the selected genuine radius Texture; signed zoom selects the texture. Console state is observed after generation and soft_update precedes optional do_all_draws."], "reason": "This unadjusted MapWin receiver owns radius generation, the live console cursor-overlay decision and the bounded update. It consumes the same four copied vertices as the terrain producer and scroll controller."}
+void MapWin::draw_radius(int x, int y, int radius, int draw_type) {
+    const int faction = (GameDataStateStorage.fields_.game_state_ & 0x80) != 0 ? -1 : ConsoleGlobal.faction_id_;
+    gen_radius(x, y, radius, faction, draw_type < 0);
+
+    if (ConsoleGlobal.cursor_active_ == 0) {
+        const int network = IsMultiplayerNet;
+        if ((network == 0 || ConsoleControlTurnActive == 0) && draw_type >= 0 &&
+            (ConsoleGlobal.cursor_blink_phase_ != 0 || ConsoleGlobal.survey_mode_ != 0) &&
+            (ConsoleGlobal.field_23BE4_ != 0 || (network != 0 && (GameDataStateStorage.fields_.game_state_ & 2) != 0)) &&
+            (map_view_index_ == 0 || (view_flags_ & 0x80000000U) != 0)) {
+            const int cursor_y =
+                ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_];
+            int cursor_x =
+                ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_];
+            if (tile_in_view(cursor_x, cursor_y, 0)) {
+                if (zoom_offset_ <= -8) {
+                    g_RADIUS2_TEXTURE.draw_trans(this, MapCornerCopy, 0);
+                } else {
+                    g_RADIUS1_TEXTURE.draw_trans(this, MapCornerCopy, 0);
+                }
+            }
+        }
+    }
+    if (draw_type != 0) {
+        RECT clip;
+        if (compute_clip(x, y, radius, &clip) != 0) {
+            if (draw_type < 2) {
+                GraphicWin::soft_update(&clip);
+            } else {
+                GraphicWin::soft_update(&clip);
+                do_all_draws();
+            }
+        }
+    }
+}
+
+// The three-argument overload is the original radius-1 convenience call.
+// ORIGINAL: 0x0046A530 ?draw_radius@MapWin@@QAEXHHH@Z 0x0046A530-0x0046A54A BYTE_EXACT
+void MapWin::draw_radius(int x, int y, int draw_type) {
+    draw_radius(x, y, 1, draw_type);
+}
+
 // Scroll the retained image, then regenerate the exposed tile regions.
 // Tile damage uses inclusive Y and possibly wrapped X, unlike pixel RECTs.
 // The original's meaningful domain has live window/buffer objects and map
@@ -2353,197 +1864,719 @@ void MapWin::draw_map(int draw_type) {
     }
 }
 
-
-
-// ORIGINAL: 0x004672C0 ?direct_dest_line@MapWin@@QAEXHHHHHHHH@Z 0x004672C0-0x0046742C BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Original4672C0..46742C; retired seed git:5605e9af:src/recovered/units/004672c0.cpp records this identity and exact span.", "Original467388 uses source Y as the default color; both tile conversions precede center-offset reads, and cover rendering performs both screen-to-client conversions."], "reason": "MapWin projects both endpoints and draws the route edge on either CoverWindow or its own Buffer. Preserve both target branches and the original phase/color selection; the patterned Buffer dependency remains explicitly unfinished."}
-void MapWin::direct_dest_line(int x1, int y1, int x2, int y2, int triad,
-                             int pattern_on, int pattern_off, int cover) {
-    int color;
-    Win::update_cursor(0, 1);
-    int pixel_x1;
-    int pixel_y1;
-    int pixel_x2;
-    int pixel_y2;
-    tile_to_pixel(x1, y1, &pixel_x1, &pixel_y1);
-    tile_to_pixel(x2, y2, &pixel_x2, &pixel_y2);
-    // Both center offsets are read after BOTH conversions, then reused.
-    const int center_x = tile_center_dx_;
-    const int center_y = tile_center_dy_;
-    pixel_x1 += center_x;
-    pixel_y1 += center_y;
-    pixel_x2 += center_x;
-    pixel_y2 += center_y;
-
-    switch (triad) {
-    case 0:
-        color = 0xfa;
-        break;
-    case 1:
-        color = 0xfe;
-        if (cover == 0) {
-            pixel_x1++;
-            pixel_x2++;
-            pixel_y1++;
-            pixel_y2++;
+/*
+Purpose: Repaint the radius around a tile on every live MapWin slot. Like
+         the free draw_map above, call the genuine MapWin method directly;
+         the original call site is a direct rel32 to 0x46A2A0.
+// ORIGINAL: 0x0046AEF0 ?draw_radius@@YAXHHHH@Z 0x0046AEF0-0x0046AF38 BYTE_EXACT
+// size      72 bytes
+// prototype void (__cdecl ?draw_radius@@YAXHHHH@Z)(int, int, int, int)
+// callers   2   call targets   1
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     0x0046A2A0
+Return Value: n/a
+Status: Complete
+*/
+void __cdecl draw_radius(int x_coord, int y_coord, int a3, int draw_type) {
+    for (int slot = 0; slot < static_cast<int>(MapWinTableSlots); ++slot) {
+        MapWin *const window = MapWinTable[slot];
+        if (window != nullptr) {
+            if (slot == 0 ||
+                window->view_active_ != 0) {
+                window->draw_radius(x_coord, y_coord, a3, draw_type);
+            }
         }
-        break;
-    case 2:
-        color = 0xf9;
-        if (cover == 0) {
-            pixel_y1--;
-            pixel_y2--;
-        }
-        break;
     }
-    // BUG IN THE ORIGINAL: no default; any other triad leaves color unset
-    // (the image reads its dead y1 home slot at 467388).
-    if (group_move_ != 0) {
-        color = 0xfb;
-    }
+}
 
-    if (cover != 0) {
-        Win::screen_to_client(&pixel_x1, &pixel_y1);
-        Win::screen_to_client(&pixel_x2, &pixel_y2);
-        ConsoleGlobal.cover_window_.Buffer::line(pixel_x1, pixel_y1, pixel_x2, pixel_y2, color);
+
+/*
+Purpose: Broadcast one tile through the live MapWin table. The original
+         global __cdecl entry walks slots at 0x007D3C3C, skips null entries,
+         exempts slot zero from the 0x1DD74 activity gate, and dispatches the
+         surviving windows through MapWin::draw_radius with radius zero.
+         The owning MapWin implementation uses the existing typed table and
+         member dispatch; this is not a Console receiver method.
+// ORIGINAL: 0x0046AF40 ?draw_tile@@YAXHHH@Z 0x0046AF40-0x0046AF86 BYTE_EXACT
+// size      70 bytes
+// prototype void (__cdecl ?draw_tile@@YAXHHH@Z)(int xCoord, int yCoord, int drawType)
+// callers   34   call targets   1
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     0x0046A2A0
+Return Value: n/a. EAX on return is path-dependent leftover (draw_radius's own
+              residue, the zero flag read at 0x0046AF5F, or a stale value when
+              the last slot is empty), not a computed result, so unlike
+              GraphicWin::close there is no residue to preserve and the void
+              return is faithful.
+Status: Broadcast body complete; radius renderer dependencies remain unfinished.
+*/
+void __cdecl draw_tile(int x_coord, int y_coord, int draw_type) {
+    for (size_t slot = 0; slot < MapWinTableSlots; ++slot) {
+        // Re-read every iteration, as `mov ecx, dword ptr [esi]` at 0x0046AF51
+        // does: a callee that rewrites the table is seen by later slots.
+        MapWin *const window = MapWinTable[slot];
+        // 0x0046AF53 test / 0x0046AF55 je - the null test comes first, so an
+        // empty slot 0 draws nothing despite the exemption below.
+        if (window == nullptr) {
+            continue;
+        }
+        // 0x0046AF57 `cmp esi, 0x7d3c3c` / 0x0046AF5D je. The cursor only ever
+        // walks forward from the table base, so comparing it against that base
+        // is exactly "is this slot index 0?" - the primary map window is
+        // exempt from the activity gate.
+        if (slot != 0) {
+            const uint32_t active =
+                window->view_active_;
+            if (active == 0) {
+                continue;
+            }
+        }
+        // 0x0046AF71: __thiscall on the slot value still live in ECX, with the
+        // pushes at 0x0046AF6C..0x0046AF70 giving the stack order
+        // (x_coord, y_coord, 0, draw_type) - the pushes run right to left, so
+        // the last one (`push eax`, [ebp+8]) is the first stack argument. The
+        // literal 0 is this function's discriminator; see draw_tiles.
+        // THE METHOD, not the seam directly - the image's own call site is
+        // `call 0x46a2a0`, a direct rel32; the free `draw_radius` (mapwin.cpp)
+        // is the worked example of the same lever.
+        window->draw_radius(x_coord, y_coord, 0, draw_type);
+    }
+}
+
+
+/*
+Purpose: Broadcast a tile and its surrounding ring through the live MapWin
+         table. This global __cdecl entry has the same slot/null/activity
+         checks as draw_tile and dispatches MapWin::draw_radius with radius
+         one, as shown by its original push at 0x0046B16D.
+// ORIGINAL: 0x0046B140 ?draw_tiles@@YAXHHH@Z 0x0046B140-0x0046B186 BYTE_EXACT
+// size      70 bytes
+// prototype
+// callers   10   call targets   1
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     0x0046A2A0
+Return Value: n/a; same path-dependent EAX leftover as draw_tile.
+Status: Broadcast body complete; radius renderer dependencies remain unfinished.
+*/
+void __cdecl draw_tiles(int x_coord, int y_coord, int draw_type) {
+    for (size_t slot = 0; slot < MapWinTableSlots; ++slot) {
+        // 0x0046B151, mirroring 0x0046AF51.
+        MapWin *const window = MapWinTable[slot];
+        // 0x0046B153 test / 0x0046B155 je.
+        if (window == nullptr) {
+            continue;
+        }
+        // 0x0046B157 `cmp esi, 0x7d3c3c` / 0x0046B15D je.
+        if (slot != 0) {
+            const uint32_t active =
+                window->view_active_;
+            if (active == 0) {
+                continue;
+            }
+        }
+        // 0x0046B171, with `push 1` at 0x0046B16D supplying the radius.
+        // THE METHOD, not the seam directly - same lever as draw_tile above.
+        window->draw_radius(x_coord, y_coord, 1, draw_type);
+    }
+}
+
+/*
+Purpose: Repaint every live MapWin slot - the FREE draw_map, not the method
+         above. Mirrors draw_tile/draw_tiles in mapwin.h: slot 0 is exempt
+         from the activity gate, every other slot only draws when its
+         view_active_ dword is non-zero.
+// ORIGINAL: 0x0046B190 ?draw_map@@YAXH@Z 0x0046B190-0x0046B1CA BYTE_EXACT
+// size      58 bytes
+// prototype void (__cdecl ?draw_map@@YAXH@Z)(int)
+// callers   68   call targets   1
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     0x0046A550
+Return Value: n/a
+Status: Complete
+*/
+void __cdecl draw_map(int draw_type) {
+    // Reload each slot after earlier callbacks; the primary slot bypasses
+    // the activity gate. The image walks the same eight-pointer storage.
+    for (int slot = 0; slot < static_cast<int>(MapWinTableSlots); ++slot) {
+        MapWin *const window = MapWinTable[slot];
+        if (window != nullptr) {
+            if (slot == 0 ||
+                window->view_active_ != 0) {
+                window->draw_map(draw_type);
+            }
+        }
+    }
+}
+
+
+/*
+// ORIGINAL: 0x0046B1D0 ?on_redraw@MapWin@@QAEXXZ 0x0046B1D0-0x0046B1E8 BYTE_EXACT
+// symbol    ?on_redraw@MapWin@@UAEXXZ
+// size      24 bytes
+// prototype void (__thiscall ?on_redraw@MapWin@@QAEXXZ)(MapWin* this)
+// callers   0   call targets   1
+// kind      game
+// flags     sp_ready;purged_ok
+// calls     0x0046A550
+// TRIED 2026-09-26 (Win slot-12 on_redraw rename batch): the rename made
+//            this a genuine Win slot12 override, so VC6 now enters it with
+//            the GraphicWin-subobject receiver instead of the complete
+//            object (-0x21A6C delta folded into every this-relative
+//            displacement). The raw offsets were re-anchored for that
+//            convention: the flag read is +4 and the draw_map receiver is
+//            the unadjusted this, which emits the image's
+//            `mov eax,[ecx-0x21a68] ... add ecx,0xfffde594; call 0x46a550`.
+//            The pre-rename spellings (-0x21a68 read, -0x21a6c receiver)
+//            measured BYTE_EXACT only while the function overrode nothing.
+Status: Complete
+*/
+void MapWin::on_redraw() {
+    if (owned_ != 0) {
+        draw_map(1);
+    }
+}
+
+
+void __cdecl base_draw(Buffer *target, int base_id, int pixel_x, int pixel_y,
+                       int style, int flags);
+
+void __cdecl draw_my_dest(int vehicle_id);
+
+
+// MainInterfaceGlobal now lives in src/interface.cpp. Keep its pinned
+// CRT slot 0x00682534 before FarmMapWindow at 0x00682540; requalify the
+// cross-TU compiler order after this ownership move.
+
+// The farm display and terrain-fixup pass share one complete MapWin. Its
+// same-type heap allocation at 0x58F177 requests 0x22480 bytes; the constructor's
+// GraphicWin base at +0x21A6C writes through +0xA13, independently closing
+// that extent. All original image-initial bytes are zero.
+// CRT[0x682540] invokes 0x462080, constructing this most-derived object and
+// registering 0x4620A0. That exit destroys the MapWin own part (0x420F90),
+// then its GraphicWin virtual base (0x5D4DD0), both from receiver 0x7F5ACC.
+// C++ owns this complete lifetime; runtime init_dummy/cache population and
+// shutdown are separate, still-unfinished startup dependencies.
+// RECOVERY_OBJECT: v2 0x007D4060 0x007F64E0 ?FarmMapWindow@@3VMapWin@@A 0x00462080
+MapWin FarmMapWindow;
+
+// Four coordinate pairs: terrain copies eight DWORDs at464D12..464D21 and
+// draw_map translates four Vert objects at46A940..46A95D. The following
+// 7D3C28 rectangle is a separate object, not a fifth corner.
+// RECOVERY_OBJECT: v2 0x007D3BE8 0x007D3C08 ?MapCornerCopy@@3PAUVert@@A 0x0046A550
+Vert MapCornerCopy[4];
+// Terrain's four-corner producer and BaseWin's farm consumer share this buffer.
+// RECOVERY_OBJECT: v2 0x007D3C08 0x007D3C28 ?MapCornerScratch@@3PAUVert@@A 0x004632D0
+Vert MapCornerScratch[4];
+// Original46AB95/46ABDF call the actual USER32 rectangle predicate.
+// RECOVERY_IMPORT: v1 __imp__IsRectEmpty@4 USER32.dll name:IsRectEmpty
+// All three original references are the mouse handler's pump-reentry guard.
+// RECOVERY_OBJECT: v2 0x007F67C4 0x007F67C8 ?MapMouseFeedbackBusy@@3HA 0x0046F000
+int MapMouseFeedbackBusy;
+// The route builder resets/accumulates this separately from corner storage.
+// RECOVERY_OBJECT: v2 0x007D3B70 0x007D3B74 ?MapDestinationCost@@3HA 0x00467430
+int MapDestinationCost;
+
+// RECOVERY_OBJECT: v2 0x00945AE0 0x00945AE4 ?MapEditorPaintId@@3HA 0x0046B510
+int MapEditorPaintId;
+// RECOVERY_OBJECT: v2 0x00945AE4 0x00945AE8 ?MapEditorBrushId@@3HA 0x0046B510
+int MapEditorBrushId;
+
+// Superseded seed deleted; seed paths below are historical Git provenance.
+// ORIGINAL: 0x0046B1F0 ?set_center@MapWin@@QAEXHHH@Z 0x0046B1F0-0x0046B303 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/0046b1f0.cpp and original 0x0046B1F0-0x0046B303; Vehs+0xE is faction_id."], "reason": "Home map recentering with real receiver fields, destination vehicle state and redraw."}
+void MapWin::set_center(int x, int y, int draw_type) {
+    TutorialWindow.reset();
+    if ((x ^ y) & 1) {
+        if (x & 1) {
+            --x;
+        }
+        if (y & 1) {
+            ++x;
+        }
+    }
+    const int old_x = center_x_;
+    const int old_y = center_y_;
+    // The image inlines the shared wrap (one `mov eax,ebx` for both the flat
+    // and in-range paths) and sets the -1 destination on the non-Console
+    // path only.
+    center_x_ = wrap_map_x(x);
+    center_y_ = y;
+
+    int destination;
+    if (this == static_cast<MapWin *>(&ConsoleGlobal)) {
+        destination = DestinationVehicleId;
+        if (destination >= 0 &&
+            (Vehs[destination].faction_id == ConsoleGlobal.faction_id_ ||
+             (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) &&
+            !(GameDataStateStorage.fields_.game_more_preferences_ & 0x2000000)) {
+            ConsoleGlobal.cover_window_.fill(9);
+        }
     } else {
-        const int phase = (pattern_on + pattern_off - 1) & PlanLineCounter;
-        // This genuine nine-argument dependency is not omitted: its owning
-        // Buffer implementation is a separate, explicit recovery obligation.
-        Buffer::line(pixel_x1, pixel_y1, pixel_x2, pixel_y2,
-                     0, color, pattern_on, pattern_off, phase);
+        destination = -1;
+    }
+    if (old_x != center_x_ || old_y != center_y_) {
+        draw_map(draw_type);
+        if (map_view_index_ == 0) {
+            WorldClimateWorldWin.follow_center(x, y);
+        }
+    }
+    if (destination >= 0) {
+        draw_my_dest(destination);
     }
 }
 
-// Route-preview tile distance: wrapped |dx| plus |dy|. The x term is map.h's
-// x_dist; an open-coded copy with its own temporaries shifts VC6's register
-// choice in draw_vehicles (0x00466CA0).
-static inline int mapwin_route_distance(int x1, int y1, int x2, int y2) {
-    return x_dist(x1, x2) + abs(y1 - y2);
+// Original0x0046B310 tests the requested tile against the visible scroll
+// window, clamps it to the map, and recentres only when it reaches an edge.
+// The primary Console-derived map has an additional base-window hit region.
+// ORIGINAL: 0x0046B310 ?focus@MapWin@@QAEHHH@Z 0x0046B310-0x0046B50C FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/0046b310.cpp", "Pinned original image review controls route precedence, cursor sprite dispatch, signed zoom, actual API imports and original member/data dependencies. Bounded compile and host controls do not establish game acceptance."], "reason": "Recover the genuine MapWin/Console owner operation using typed members, actual shared storage, virtual base APIs and full original branch evidence; keep seed and historical obligations."}
+// TRIED: literal register-mirroring transcription (eax/ecx/edx/ebx/edi as plain int locals) of the singleton-fast-path vs. wrap/clamp slow-path split on `this == 0x9156b0`; the sign-extraction idiom `and 0x80000000; neg; sbb; and 2; add 2` reduced to `(field < 0) ? 4 : 2`. MISMATCH #4 push/xor in the prologue - compiles and the branch/merge structure follows the disasm.
+int MapWin::focus(int x, int y) {
+    int moved = 0;
+    if (this == static_cast<MapWin *>(&ConsoleGlobal)) {
+        if (in_box(x, y, &MapWinPrimaryCorner) == 0) {
+            if (map_view_index_ == 0) {
+                ConsoleGlobal.field_23BFC_ = 1;
+                ConsoleGlobal.cursor_blink_phase_ = ConsoleGlobal.cursor_active_ == 0;
+            }
+            incremental_scroll_ = 1;
+            set_center(x, y, 1);
+            incremental_scroll_ = 0;
+            return 1;
+        }
+        return 0;
+    }
+    const int left = view_origin_x_;
+    const int top = view_origin_y_;
+    const int right = wrap_map_x(left + even_row_columns_ * 2 - 2);
+    const int bottom = top + rows_below_ * 2 - 2;
+    if (!(MapIsFlat & 1)) {
+        if (x <= static_cast<int>(odd_row_columns_ * 2) &&
+            left >= MapLongitudeBounds - static_cast<int>(odd_row_columns_ * 2)) {
+            x += MapLongitudeBounds;
+        }
+    }
+    const int margin = (view_flags_ & 0x80000000) ? 4 : 2;
+    if (margin_x_ == 0) {
+        if (MapIsFlat & 1) {
+            x = range(x, margin, MapLongitudeBounds - margin - 1);
+            if (x & 1) {
+                x--;
+            }
+            if (y & 1) {
+                x++;
+            }
+        }
+        if (x <= left + margin || x >= right - margin) {
+            moved = 1;
+        }
+    }
+    if (margin_y_ == 0) {
+        y = range(y, margin, MapLatitudeBounds - margin - 1);
+        if (x & 1) {
+            x--;
+        }
+        if (y & 1) {
+            x++;
+        }
+        if (y <= top + margin || y >= bottom - margin) {
+            moved = 1;
+        }
+    }
+    if (moved) {
+        if (map_view_index_ == 0) {
+            ConsoleGlobal.field_23BFC_ = 1;
+            ConsoleGlobal.cursor_blink_phase_ = ConsoleGlobal.cursor_active_ == 0;
+        }
+        set_center(x, y, 1);
+    }
+    return moved;
 }
 
-// ORIGINAL: 0x00467430 ?dest_line@MapWin@@QAEXHHHHHHHHHHH@Z 0x00467430-0x00467958 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Original467430..467958; retired seed git:5605e9af:src/recovered/units/00467430.cpp records this identity and exact span.", "Original467481/467483 establish connected-region admission;4676DD tests the pass index, not the per-pass step count. Cost writes46759x/467718/46792x own the separate7D3B70 scalar."], "reason": "MapWin owns route-preview traversal and cost publication. Original pass0 validates the whole route; pass1 charges and draws each edge. Connected land/sea uses path traversal and air/disconnected routes use the direct fallback."}
-void MapWin::dest_line(int x1, int y1, int x2, int y2, int proto_id,
-                      int faction, int triad, int repeat,
-                      int pattern_on, int pattern_off, int cover) {
-    int fallback = 0;
-    if (triad == 0) {
-        // Original467481/483: equal regions RETAIN flag0 (path mode).
-        if (map_loc(x1, y1)->region != map_loc(x2, y2)->region) {
-            fallback = 1;
-        }
-    } else if (triad == 1) {
-        const int base1 = base_at(x1, y1);
-        const int base2 = base_at(x2, y2);
-        if (base1 >= 0) {
-            if (base2 >= 0) {
-                if (!port_to_port(base1, base2)) {
-                    fallback = 1;
-                }
-            } else if (!base_on_sea(base1, map_loc(x2, y2)->region)) {
-                fallback = 1;
-            }
-        } else if (base2 >= 0) {
-            if (!base_on_sea(base2, map_loc(x1, y1)->region)) {
-                fallback = 1;
-            }
-        } else if (map_loc(x1, y1)->region != map_loc(x2, y2)->region) {
-            fallback = 1;
-        }
-    } else if (triad == 2) {
-        fallback = 1;
+// Original46B510's retained seed supplies the control flow and tool cases.
+// The tile and redraw receivers now use their source-owned C++ objects.
+// RECOVERY_ASSOCIATED: v1 switch_targets 0x0046B510 0x0046BFD0 0x0046BFFC 0x0046B663
+// RECOVERY_ASSOCIATED: v1 switch_selector 0x0046B510 0x0046BFFC 0x0046C01A 0x0046B65D
+// ORIGINAL: 0x0046B510 ?editor@MapWin@@QAEXHHH@Z 0x0046B510-0x0046BFCF BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Original46F000 calls46B510; git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/0046b510.cpp retains the complete seed and original bounds.", "Pinned46B510 normalizes tools 6..25 to a row index, multiplies by 0x20, and reads the paint and erase words at 0x00691888 and 0x0069188C.", "src/terraforming.h: RulesTerraforming is 0x20 bytes, with bit at +0x10 and bit_incompatible at +0x14; src/alpha.cpp owns Terraforming at 0x00691878, so both original operands resolve through the genuine mutable array.", "Map tile, MapWin receiver, radius, faction and base uses resolve through typed source declarations."], "reason": "Implement the original map-editing paths and shared editor selection in source-owned C++, reading both original masks from the genuine Terraforming rows while retaining the seed and original identity."}
+// TRIED: `mov edx,edx` prologue zeroing (used explicit `bool`/int locals instead of a single xor'd register reused for 0); divergence is in the prologue register setup (push vs xor at insn #4), not in the switch body, which was cross-checked field-for-field against src/map.h's Map struct and the 11-entry jump table.
+void MapWin::editor(int tile_x, int tile_y, int erase) {
+    if (editor_drag_ != 0) {
+        if (tile_x == static_cast<int>(editor_last_x_) &&
+            tile_y == static_cast<int>(editor_last_y_)) return;
+        editor_last_x_ = tile_x;
+        editor_last_y_ = tile_y;
     }
 
-    // Pass0 validates the whole route; pass1 charges and draws every edge.
-    for (int pass = 0; !fallback && pass < 2; ++pass) {
-        Win::update_cursor(0, 1);
-        int x = x1;
-        int y = y1;
-        int steps = 0;
-        int last_direction = -1;
-        MapDestinationCost = 0;
-        for (;;) {
-            Win::update_cursor(0, 1);
-            int flags = 0x80;
-            if (!repeat) {
-                flags = 0xC0;
-            }
-            if (Weapon[VehPrototypes[proto_id].weapon_id].offense_rating == 0 &&
-                !has_project(SP_XENOEMPATYH_DOME, faction)) {
-                flags |= 0x10;
-            }
-            int direction;
-            if ((mapwin_route_distance(x, y, x2, y2) & ~1) <= 2) {
-                direction = compass_move(x, y, x2, y2);
-            } else {
-                direction = Paths.find(x, y, x2, y2, proto_id, faction, flags,
-                                       last_direction);
-                if (direction < 0) {
-                    fallback = 1;
+    int radius = MapEditorBrushId;
+    int step = radius == 1 ? 2 : 1;
+    if (radius > 1) --radius;
+    int limit = RadiusRange[radius];
+    int first = 0;
+    int changed = 0;
+    int stop = 0;
+    int used_outer_ring = 0;
+    uint32_t river_changed = 1;
+    int pass = 0;
+
+    // 46B595: non-rotated outer loop; stop and pass are tested at the top,
+    // `changed` after the increment at 46BE68.
+    while (1) {
+        if (stop != 0 || pass > 8) break;
+        if (pass != 0) {
+            if (MapEditorBrushId != 0 || editor_drag_ != 0) break;
+            first = RadiusRange[pass - 1];
+            limit = RadiusRange[pass];
+            step = 1;
+            used_outer_ring = 1;
+        }
+        int index = first;
+        // 46B5F6: index < limit is the top test; stop is checked after the
+        // increment at 46BE55 and jumps back to it.
+        while (1) {
+            if (index >= limit) break;
+            int x = wrap_map_x(tile_x + RadiusOffsetX[index]);
+            const int y = tile_y + RadiusOffsetY[index];
+            if (y >= 0 && y < MapLatitudeBounds && x >= 0 && x < MapLongitudeBounds) {
+                switch (MapEditorPaintId) {
+                case 0:
+                    if (editor_drag_ != 0) {
+                        // 46B687/46B6C3: lowering land sets altitude 2,
+                        // raising ocean sets altitude 3.
+                        if (erase != 0) {
+                            if (!is_ocean(x, y))
+                                world_alt_set(x, y, ALT_OCEAN_SHELF, 1);
+                        } else if (is_ocean(x, y)) {
+                            world_alt_set(x, y, ALT_SHORE_LINE, 1);
+                        }
+                    } else if (erase != 0) {
+                        world_lower_alt(x, y);
+                    } else {
+                        world_raise_alt(x, y);
+                    }
+                    changed = 1;
+                    break;
+                case 1: {
+                    const int rocky = map_loc(x, y)->val3 >> 6;
+                    if (erase != 0) {
+                        rocky_set(x, y, range(rocky - 1, 0, 2));
+                    } else {
+                        rocky_set(x, y, range(rocky + 1, 0, 2));
+                    }
+                    // Mac witness: one combined test after both stores.
+                    if ((erase != 0 && rocky != 0) ||
+                        (erase == 0 && rocky < 2)) {
+                        changed = 1;
+                    }
                     break;
                 }
-            }
-            last_direction = direction;
-            const int prev_x = x;
-            const int prev_y = y;
-            x = wrap_map_x(x + VehMoveDeltaX[direction]);
-            y += VehMoveDeltaY[direction];
-            if (pass != 0) {
-                if (proto_id >= 0) {
-                    MapDestinationCost += hex_cost(
-                        proto_id, faction, prev_x, prev_y, x, y,
-                        speed_proto(proto_id) == Rules.move_rate_roads);
+                case 2:
+                    if (erase != 0) {
+                        river_changed =
+                            map_loc(tile_x, tile_y)->bit & BIT_RIVERBED;
+                        bit_set(tile_x, tile_y, BIT_RIVERBED, 0);
+                    } else {
+                        river_changed =
+                            (~map_loc(tile_x, tile_y)->bit >> 8) & 1;
+                        bit_set(tile_x, tile_y, BIT_RIVERBED, 1);
+                    }
+                    stop = 1;
+                    break;
+                case 3:
+                    if (erase != 0) {
+                        bit_set(tile_x, tile_y,
+                                BIT_RSC_BONUS | BIT_NUTRIENT_RSC, 0);
+                    } else if ((map_loc(tile_x, tile_y)->bit & BIT_RSC_BONUS) != 0) {
+                        if ((map_loc(tile_x, tile_y)->bit & BIT_ENERGY_RSC) != 0) {
+                            bit_set(tile_x, tile_y, BIT_ENERGY_RSC, 0);
+                            bit_set(tile_x, tile_y, BIT_MINERAL_RSC, 1);
+                        } else if ((map_loc(tile_x, tile_y)->bit & BIT_MINERAL_RSC) != 0) {
+                            bit_set(tile_x, tile_y, BIT_MINERAL_RSC, 0);
+                        } else {
+                            bit_set(tile_x, tile_y, BIT_ENERGY_RSC, 1);
+                        }
+                    } else {
+                        bit_set(tile_x, tile_y,
+                                BIT_RSC_BONUS | BIT_NUTRIENT_RSC, 1);
+                        bit_set(tile_x, tile_y, BIT_SUPPLY_POD, 0);
+                    }
+                    stop = 1;
+                    break;
+                case 4:
+                    if (erase != 0) {
+                        if ((map_loc(x, y)->bit & BIT_SUPPLY_POD) != 0 ||
+                            (map_loc(x, y)->bit & BIT_SUPPLY_REMOVE) == 0)
+                            changed = 1;
+                        bit_set(x, y, BIT_SUPPLY_POD, 0);
+                        bit_set(x, y, BIT_SUPPLY_REMOVE, 1);
+                    } else {
+                        if ((map_loc(x, y)->bit & BIT_SUPPLY_REMOVE) != 0 ||
+                            (map_loc(x, y)->bit & BIT_SUPPLY_POD) == 0)
+                            changed = 1;
+                        bit_set(x, y, BIT_SUPPLY_POD, 1);
+                        bit_set(x, y, BIT_SUPPLY_REMOVE | BIT_NUTRIENT_RSC |
+                                          BIT_RSC_BONUS, 0);
+                    }
+                    break;
+                case 5:
+                    // The image rereads ConsoleGlobal.faction_id_ after each
+                    // clobber/call (46BA2C, 46BA77, 46BAED).
+                    if (erase != 0) {
+                        if (is_known(x, y, ConsoleGlobal.faction_id_))
+                            changed = 1;
+                        map_loc(x, y)->visibility &=
+                            ~(1 << ConsoleGlobal.faction_id_);
+                        const int base_id = base_at(x, y);
+                        if (base_id >= 0)
+                            Bases[base_id].visibility &=
+                                ~(1 << ConsoleGlobal.faction_id_);
+                    } else {
+                        if (!is_known(x, y, ConsoleGlobal.faction_id_))
+                            changed = 1;
+                        spot_loc(x, y, ConsoleGlobal.faction_id_);
+                        synch_bit(x, y, ConsoleGlobal.faction_id_);
+                    }
+                    break;
+                case 26:
+                    if (erase != 0) {
+                        changed = (map_loc(x, y)->visible[0] &
+                                   (BIT2_LANDMARK_SUPPRESSED | BIT2_JUNGLE)) ==
+                                      BIT2_JUNGLE &&
+                                  !is_ocean(x, y);
+                        bit2_set(x, y, BIT2_JUNGLE, 0);
+                    } else {
+                        changed = !((map_loc(x, y)->visible[0] &
+                                     (BIT2_LANDMARK_SUPPRESSED | BIT2_JUNGLE)) ==
+                                        BIT2_JUNGLE &&
+                                    !is_ocean(x, y));
+                        bit2_set(x, y, BIT2_JUNGLE, 1);
+                        bit2_set(x, y, BIT2_LANDMARK_SUPPRESSED, 0);
+                    }
+                    break;
+                case 27:
+                    if (erase != 0) {
+                        changed = (map_loc(x, y)->visible[0] &
+                                   (BIT2_LANDMARK_SUPPRESSED | BIT2_DUNES)) ==
+                                  BIT2_DUNES;
+                        bit2_set(x, y, BIT2_DUNES, 0);
+                    } else {
+                        changed = (map_loc(x, y)->visible[0] &
+                                   (BIT2_LANDMARK_SUPPRESSED | BIT2_DUNES)) !=
+                                  BIT2_DUNES;
+                        bit2_set(x, y, BIT2_DUNES, 1);
+                        bit2_set(x, y, BIT2_LANDMARK_SUPPRESSED, 0);
+                    }
+                    break;
+                case 28:
+                    if (erase != 0) {
+                        changed = (map_loc(x, y)->visible[0] &
+                                   (BIT2_LANDMARK_SUPPRESSED | BIT2_URANIUM)) ==
+                                  BIT2_URANIUM;
+                        bit2_set(x, y, BIT2_URANIUM, 0);
+                    } else {
+                        changed = (map_loc(x, y)->visible[0] &
+                                   (BIT2_LANDMARK_SUPPRESSED | BIT2_URANIUM)) !=
+                                  BIT2_URANIUM;
+                        bit2_set(x, y, BIT2_URANIUM, 1);
+                        bit2_set(x, y, BIT2_LANDMARK_SUPPRESSED, 0);
+                    }
+                    break;
+                case 29:
+                    if (erase != 0) {
+                        changed = (map_loc(x, y)->visible[0] &
+                                   (BIT2_LANDMARK_SUPPRESSED | BIT2_GEOTHERMAL)) ==
+                                  BIT2_GEOTHERMAL;
+                        bit2_set(x, y, BIT2_GEOTHERMAL, 0);
+                    } else {
+                        changed = (map_loc(x, y)->visible[0] &
+                                   (BIT2_LANDMARK_SUPPRESSED | BIT2_GEOTHERMAL)) !=
+                                  BIT2_GEOTHERMAL;
+                        bit2_set(x, y, BIT2_GEOTHERMAL, 1);
+                        bit2_set(x, y, BIT2_LANDMARK_SUPPRESSED, 0);
+                    }
+                    break;
+                default: {
+                    // 46BD4D: no range check - tools outside 6..25 (and any
+                    // id above 29 or negative) index Terraforming[id - 6]
+                    // as-is, bug for bug.
+                    uint32_t mask = Terraforming[MapEditorPaintId - 6].bit;
+                    const uint32_t erase_mask =
+                        Terraforming[MapEditorPaintId - 6].bit_incompatible;
+                    if (is_ocean(x, y) == is_ocean(tile_x, tile_y)) {
+                        if (erase != 0) {
+                            if ((map_loc(x, y)->bit & mask) != 0) changed = 1;
+                            bit_set(x, y, mask, 0);
+                        } else {
+                            if ((map_loc(x, y)->bit & mask) == 0)
+                                changed = (mask & (BIT_ROAD | BIT_MAGTUBE)) != 0
+                                    ? 2 : 1;
+                            if ((mask & BIT_MAGTUBE) != 0) mask |= BIT_ROAD;
+                            bit_set(x, y, erase_mask, 0);
+                            bit_set(x, y, mask, 1);
+                        }
+                    }
+                    break;
                 }
-                if (tile_in_view(prev_x, prev_y, 0) ||
-                    tile_in_view(x, y, 0)) {
-                    direct_dest_line(prev_x, prev_y, x, y, triad, pattern_on,
-                                     pattern_off, cover);
                 }
+                for (int faction = 1; faction < 8; ++faction)
+                    synch_bit(x, y, faction);
             }
-            // Arrival bypasses fog rejection and the safety step increment.
-            if (x == x2 && y == y2) {
-                break;
-            }
-            if ((PlayersData[faction].flags & 0x200) == 0 &&
-                (map_loc(x, y)->visibility & (1 << faction)) == 0 &&
-                (GameDataStateStorage.fields_.game_state_ & 0x80) == 0 &&
-                (GameDataStateStorage.fields_.game_rules_ & 0x100) == 0) {
-                fallback = 1;
-            }
-            if (++steps > MapLongitudeBounds * 2) {
-                fallback = 1;
-                break;
-            }
-            if (fallback) {
-                break;
-            }
+            index += index != 0 ? step : 1;
+            if (stop != 0) break;
         }
+        ++pass;
+        if (changed != 0) break;
     }
 
-    if (fallback) {
-        MapDestinationCost = (mapwin_route_distance(x1, y1, x2, y2) >> 1) *
-                             Rules.move_rate_roads;
-        direct_dest_line(x1, y1, x2, y2, triad, pattern_on, pattern_off, cover);
+    if (editor_drag_ != 0 && (editor_drag_ & 4) == 0) {
+        draw_radius(tile_x, tile_y, radius, 2);
+        return;
+    }
+    if (MapEditorPaintId != 0 && MapEditorPaintId != 2) {
+        if (MapEditorPaintId == 0x12 && changed != 0) {
+            world_climate();
+            ::draw_map(1);
+        } else if (used_outer_ring == 0 && MapEditorBrushId == 0 &&
+                   changed <= 1) {
+            if (changed != 0) {
+                ::draw_radius(tile_x, tile_y, 0, 2);
+            }
+        } else {
+            ::draw_map(1);
+        }
+    } else if (river_changed != 0) {
+        world_climate();
+        ::draw_map(1);
     }
 }
 
-// The custom title strip returns HTCLIENT; points outside it use Win's normal
-// non-client hit test through the genuine virtual GraphicWin/Win base.
-// ORIGINAL: 0x0046F660 ?on_nc_hittest@MapWin@@QAEXHH@Z 0x0046F660-0x0046F6F9 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["git:5605e9af:src/unrecovered/0046f660.cpp; retained identity, exact span, and return-register evidence.", "src/mapwin.h:MapWin::on_nc_hittest and src/win.h:Win::on_nc_hittest/client_rect_ establish the owner, inherited hit-test contract, and named client rectangle fields.", "Pinned MapWin and PlanWin constructor-installed Win views preserve the original on_nc_hittest receiver adjustments through their existing typed class callbacks."], "reason": "Home the original map-window non-client hit test in its typed owner, returning the client hit code for the custom title strip and delegating other points to the genuine Win base."}
-// symbol    ?on_nc_hittest@MapWin@@UAEHHH@Z
-// TRIED (retired seed git:5605e9af:src/unrecovered/0046f660.cpp): the seed's int return was contradicted by its standalone scaffold's void declaration (C2556/C2371); keeping void dropped the mov eax,1 custom-hit result. Its remaining MISMATCH #6 ('mov' vs 'push') concerns instruction scheduling around the in_box/RECT stores.
-int MapWin::on_nc_hittest(int x, int y) {
-    RECT title_strip = {0, 0xe, 0x50, 0x1f};
-    int diff = client_width();
-    diff -= 0x5b;
-    title_strip.left = diff;
-    title_strip.right = diff + 0x50;
-    if (in_box(x, y, &title_strip)) {
-        return 1;
+// ORIGINAL: 0x0046C020 ?UNK4@MapWin@@QAEXHH@Z 0x0046C020-0x0046C0C9 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/unrecovered/0046c020.cpp", "Pinned original image review controls route precedence, cursor sprite dispatch, signed zoom, actual API imports and original member/data dependencies. Bounded compile and host controls do not establish game acceptance."], "reason": "Recover the genuine MapWin/Console owner operation using typed members, actual shared storage, virtual base APIs and full original branch evidence; keep seed and historical obligations. Superseded scaffold retired at user request; historical claims and seed findings are transferred, not freshly granted. Current matching/restoration and any documented unfinished stages remain obligations."}
+// kind      game
+// LEVER: table walk over 0x7D3C3C..0x7D3C5C needed its own `extern MapWin *g_7d3c3c_tbl[]` (pointer-increment do/while, `p == g_7d3c3c_tbl` for the first-element special case) instead of the scaffold's fixed-address `int *const g_007d3c3c`.
+void MapWin::UNK4(int tile_x, int tile_y) {
+    editor(tile_x, tile_y, static_cast<int>(editor_drag_ & 2));
+    editor_drag_ = 0;
+
+    if (MapEditorPaintId == 0 || MapEditorPaintId == 2 ||
+        MapEditorPaintId == 0x12) {
+        world_climate();
+
+        ::draw_map(1);
+    } else {
+        ::draw_map(1);
     }
-    return Win::on_nc_hittest(x, y);
+}
+
+// THE SLOT INDEX go_reset (time.cpp) works against, defined here beside the
+// table it indexes. The image seeds the dword at 0x0068A5CC with 0xffffffff -
+// no window selected - so the initialiser folds straight into .data and pays
+// no dynamic initialiser.
+// Console::on_key_click loads the entire slot into EDI at 0x517BF4.
+// RECOVERY_OBJECT: v2 0x0068A5CC 0x0068A5D0 ?MapWinSelectedSlot@@3HA 0x00517BF4
+int MapWinSelectedSlot = -1;
+
+/*
+// ORIGINAL: 0x0046EB90 ?on_lose_mouse_capture@MapWin@@QAEXXZ 0x0046EB90-0x0046EB95 BYTE_EXACT
+// symbol    ?on_lose_mouse_capture@MapWin@@UAEXXZ
+// size      5 bytes
+// prototype void (__thiscall ?on_lose_mouse_capture@MapWin@@QAEXXZ)(MapWin* this)
+// callers   0   call targets   0
+// kind      thunk
+// flags     thunk;sp_ready;purged_ok
+// calls     (none)
+Return Value: n/a
+Status: Complete
+*/
+// Losing the pointer cancels the go mode wholesale: the whole body is one
+// tail `jmp go_reset` (E9 at 0x0046EB90), which a void function whose only
+// statement is the void call compiles to under /O2 - the same sibcall merge
+// game_close (game.cpp) documents.
+void MapWin::on_lose_mouse_capture() {
+    go_reset();
+}
+
+
+/*
+Purpose: Report a left click on the map, but only when map input is enabled.
+         The VC6 override ABI enters through the GraphicWin virtual base;
+         ordinary typed member calls perform the receiver adjustment.
+// ORIGINAL: 0x0046EBA0 ?on_left_click@MapWin@@QAEXHH@Z 0x0046EBA0-0x0046EBC5 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned callback enters its GraphicWin view and subtracts 21A6C once before MapWin::click; distinct incoming adjustors retain their source mappings.", "Fresh VC6 private comparison: previous raw-this spelling emits ECX-434D8, twice the MapWin virtual-base offset; direct typed click emits ECX-21A6C as pinned.", "Existing MapWin virtual GraphicWin hierarchy and typed override generate the receiver conversion; left/right forward the original two integers and button0/1 without changing callers or view tables."], "reason": "Recover MapWin click dispatch with compiler-owned virtual-base adjustment, not a second raw source receiver subtraction. Preserve input gate, original arguments, button selector and historical matching obligation."}
+// symbol    ?on_left_click@MapWin@@UAEXHH@Z
+// size      37 bytes
+// prototype void (__thiscall ?on_left_click@MapWin@@QAEXHH@Z)(MapWin* this, int, int)
+// callers   0   call targets   1
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     0x0046D5D0
+Return Value: n/a
+Status: Complete
+*/
+void MapWin::on_left_click(int a1, int a2) {
+    if (MapInputEnabled == 0) {
+        return;
+    }
+    click(a1, a2, 0);
+}
+
+
+/*
+Purpose: Unknown; the legacy implementation is a constant return that returns.
+// ORIGINAL: 0x0046EBD0 ?on_left_double_click@MapWin@@QAEXHH@Z 0x0046EBD0-0x0046EBD3 BYTE_EXACT
+// symbol    ?on_left_double_click@MapWin@@UAEXHH@Z
+// size      3 bytes
+// prototype void (__thiscall ?on_left_double_click@MapWin@@QAEXHH@Z)(MapWin* this, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: n/a
+Status: Complete
+*/
+void MapWin::on_left_double_click(int, int) {
+}
+
+/*
+Purpose: Report a right click on the map, but only when map input is enabled.
+         Same compiler-owned virtual-base adjustment as the left click.
+// ORIGINAL: 0x0046EBE0 ?on_right_click@MapWin@@QAEXHH@Z 0x0046EBE0-0x0046EC05 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned callback enters its GraphicWin view and subtracts 21A6C once before MapWin::click; distinct incoming adjustors retain their source mappings.", "Fresh VC6 private comparison: previous raw-this spelling emits ECX-434D8, twice the MapWin virtual-base offset; direct typed click emits ECX-21A6C as pinned.", "Existing MapWin virtual GraphicWin hierarchy and typed override generate the receiver conversion; left/right forward the original two integers and button0/1 without changing callers or view tables."], "reason": "Recover MapWin click dispatch with compiler-owned virtual-base adjustment, not a second raw source receiver subtraction. Preserve input gate, original arguments, button selector and historical matching obligation."}
+// symbol    ?on_right_click@MapWin@@UAEXHH@Z
+// size      37 bytes
+// prototype void (__thiscall ?on_right_click@MapWin@@QAEXHH@Z)(MapWin* this, int, int)
+// callers   0   call targets   1
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     0x0046D5D0
+Return Value: n/a
+Status: Complete
+*/
+void MapWin::on_right_click(int a, int b) {
+    if (MapInputEnabled == 0) {
+        return;
+    }
+    click(a, b, 1);
+}
+
+/*
+Purpose: Unknown; the legacy implementation is a constant return that returns.
+// ORIGINAL: 0x0046EFF0 ?on_left_up@MapWin@@QAEXHH@Z 0x0046EFF0-0x0046EFF3 BYTE_EXACT
+// symbol    ?on_left_up@MapWin@@UAEXHH@Z
+// size      3 bytes
+// prototype void (__thiscall ?on_left_up@MapWin@@QAEXHH@Z)(MapWin* this, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     sp_ready;purged_ok
+// calls     (none)
+Return Value: n/a
+Status: Complete
+*/
+void MapWin::on_left_up(int, int) {
 }
 
 // ORIGINAL: 0x0046F000 ?on_mouse_move@MapWin@@QAEXHH@Z 0x0046F000-0x0046F651 BYTE_EXACT
@@ -2702,518 +2735,521 @@ void MapWin::on_mouse_move(int pixel_x, int pixel_y) {
     }
 }
 
-// Original4216F0..42180C: genuine MapWin thiscall, not the seed's stdcall.
-// Proposed name; the original has no surviving decorated method identity.
-// ORIGINAL: 0x004216F0 sub_4216f0 0x004216F0-0x0042180C BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Original4216F0..42180C; retired seed git:5605e9af:src/unrecovered/004216f0.cpp records this identity and exact span; gen_radius469190 calls this method for overlay admission."], "reason": "The original uses a MapWin receiver and three stack arguments, testing its viewport and optional altitude margin. The seed stdcall declaration loses the genuine receiver; tile_in_view is a behavior-based provisional name."}
-// TRIED (retired seed git:5605e9af:src/unrecovered/004216f0.cpp): the synthetic Obj4216F0 __thiscall receiver was rejected because disassembly reads [ecx+0x1ddaN] without loading ecx from the stack; this is the this-not-a-parameter signal, so IDA's guessed __stdcall(int,int,int) was wrong (a proposal, not a catalogue fact; no mangled name survives). The seed landed at 0.74 similarity: its tile-pointer expression collapsed arithmetic that the original keeps as an explicit zeroed accumulator beside imul, a register-allocation difference that plain restatement did not move.
-// symbol    ?tile_in_view@MapWin@@QAEHHHH@Z
-// body      src/basewin.h
+// The custom title strip returns HTCLIENT; points outside it use Win's normal
+// non-client hit test through the genuine virtual GraphicWin/Win base.
+// ORIGINAL: 0x0046F660 ?on_nc_hittest@MapWin@@QAEXHH@Z 0x0046F660-0x0046F6F9 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["git:5605e9af:src/unrecovered/0046f660.cpp; retained identity, exact span, and return-register evidence.", "src/mapwin.h:MapWin::on_nc_hittest and src/win.h:Win::on_nc_hittest/client_rect_ establish the owner, inherited hit-test contract, and named client rectangle fields.", "Pinned MapWin and PlanWin constructor-installed Win views preserve the original on_nc_hittest receiver adjustments through their existing typed class callbacks."], "reason": "Home the original map-window non-client hit test in its typed owner, returning the client hit code for the custom title strip and delegating other points to the genuine Win base."}
+// symbol    ?on_nc_hittest@MapWin@@UAEHHH@Z
+// TRIED (retired seed git:5605e9af:src/unrecovered/0046f660.cpp): the seed's int return was contradicted by its standalone scaffold's void declaration (C2556/C2371); keeping void dropped the mov eax,1 custom-hit result. Its remaining MISMATCH #6 ('mov' vs 'push') concerns instruction scheduling around the in_box/RECT stores.
+int MapWin::on_nc_hittest(int x, int y) {
+    RECT title_strip = {0, 0xe, 0x50, 0x1f};
+    int diff = client_width();
+    diff -= 0x5b;
+    title_strip.left = diff;
+    title_strip.right = diff + 0x50;
+    if (in_box(x, y, &title_strip)) {
+        return 1;
+    }
+    return Win::on_nc_hittest(x, y);
+}
+
+/*
+Purpose: Answer WM_SYSCLOSE: clear the window's per-slot state words, then run
+         close() - the same owned-pointer free and vbtable walk, inlined.
+// ORIGINAL: 0x0046F880 ?on_sys_close@MapWin@@QAEXXZ 0x0046F880-0x0046F8C0 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned46F880 reads entered GraphicWin-view state at -3CF4/-3CF8, then frees owned buffer at MapWin-front+4 and closes its GraphicWin virtual base.", "Fresh VC6 comparison: old helper emits guard -25760 and front -434D8 (double conversion); typed members emit -3CF4/-3CF8 and a single -21A6C conversion to MapWin::close.", "MapWin::close owns the same free, null-before-base-close sequence. It is an ordinary nonvirtual member; compiler-owned inlining/receiver conversion replaces the raw helper. Historical LEVER below describes the old seed spelling, not current guidance."], "reason": "Recover the system-close callback with genuine MapWin state and the existing owning cleanup method; preserve the original guard, clear, free/null and GraphicWin close order. Historical matching claim remains a restoration obligation."}
+// symbol    ?on_sys_close@MapWin@@UAEXXZ
+// LEVER: byte-exact on promotion from the 0046f880 archive unit. The Q
+//   spelling enters with `this` on the GraphicWin virtual base, and the image
+//   folds the guard and clear off the ENTERED this ([ecx - 0x3cf4],
+//   [ecx - 0x3cf8]) while materializing the walked-back front in esi only for
+//   the inlined close tail. Spell each flag access as a ONE-SHOT
+//   `((MapWin *)((uint8_t *)this - 0x21A6C))->field...` conversion and VC6
+//   folds it the same way; naming one `base` local up front materializes esi
+//   at the top and puts the guard/store on [esi + 0x1dd78] instead
+//   (TRIED: single base local for everything - 17 of 19, two addressing
+//   divergences). The image has close() INLINED here - its two callees
+//   (0x005D4E40 GraphicWin::close, 0x00644EF2 free) are the only calls - so
+//   the body spells the free and the vbtable walk out rather than calling
+//   close(), whose E8 would be an edge the image lacks.
+// size      64 bytes
+// prototype void (__thiscall ?on_sys_close@MapWin@@QAEXXZ)(MapWin* this)
+// callers   0   call targets   2
+// kind      game
+// flags     sp_ready;purged_ok
+// calls     0x005D4E40 0x00644EF2
+Return Value: n/a
+Status: Complete
+*/
+void MapWin::on_sys_close() {
+    if (map_view_index_ != 0) {
+        view_active_ = 0;
+        close();
+    }
+}
+
+// Original0x0046F8C0 resets the side panels before dispatching one of the four
+// map-window buttons. The fourth button toggles the custom world-scale label.
+// Superseded seed deleted; seed paths below are historical Git provenance.
+// ORIGINAL: 0x0046F8C0 ?on_button_clicked@MapWin@@QAEXH@Z 0x0046F8C0-0x0046F9E6 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/0046f8c0.cpp", "Pinned original image review controls route precedence, cursor sprite dispatch, signed zoom, actual API imports and original member/data dependencies. Bounded compile and host controls do not establish game acceptance."], "reason": "Recover the genuine MapWin/Console owner operation using typed members, actual shared storage, virtual base APIs and full original branch evidence; keep seed and historical obligations."}
+// symbol    ?on_button_clicked@MapWin@@UAEXH@Z
+// RECOVERY_ASSOCIATED: v1 switch_targets 0x0046F8C0 0x0046F9E8 0x0046F9F8 0x0046F8E6
+void MapWin::on_button_clicked(int button) {
+    ConsoleInfoWin.reset();
+    ConsoleStatusWin.reset();
+    switch (button) {
+    case 0:
+        if (map_view_index_ != 0) {
+            view_active_ = 0;
+            close();
+        }
+        break;
+    case 1:
+        ConsoleGlobal.zoom(0x203, map_view_index_);
+        break;
+    case 2:
+        ConsoleGlobal.zoom(0x204, map_view_index_);
+        break;
+    case 3:
+        if (map_view_index_ != 0) {
+            view_flags_ ^= 0x40000000U;
+            standard_caption();
+        }
+        break;
+    default:
+        break;
+    }
+}
+
+/*
+// ORIGINAL: 0x0046FA00 ?on_resize@MapWin@@QAEXHH@Z 0x0046FA00-0x0046FA1A BYTE_EXACT
+// symbol    ?on_resize@MapWin@@UAEXHH@Z
+// size      26 bytes
+// prototype void (__thiscall ?on_resize@MapWin@@QAEXHH@Z)(MapWin* this, int, int)
+// callers   0   call targets   1
+// kind      game
+// flags     sp_ready;purged_ok
+// calls     0x0046FB80
+Status: Complete
+*/
+void MapWin::on_resize(int, int) {
+    if ((view_flags_ & 0x80000000) == 0) do_image_buttons();
+}
+
+// The active map bounds, panel layouts, faction caption records and tutorial
+// base rectangle all have source-owned receivers below.
+// Superseded seed deleted; seed paths below are historical Git provenance.
+/*
+Purpose: Fill one map panel's sub-rectangle record from the Console window's
+         DIB dimensions and latch the panel's dirty bit: a non-zero panel
+         index gets the width split into quarters around the record's thirds
+         slot plus a half-centred remainder, while panel zero writes the
+         whole record itself, taking three quarters of the width in
+         multiplayer and the full width otherwise.
+
+// ORIGINAL: 0x0046FA20 ?UNK5@MapWin@@QAEXH@Z 0x0046FA20-0x0046FB10 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence":["pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x0046FA20-0x0046FB10","pinned Console constructor 0x0050F460 installs vbtable 0x0066EF04 at the complete-object start; its second entry is 0x23D94, the Console virtual GraphicWin base","GraphicWin is the virtual base of MapWin and inherits Win then Buffer; sizeof(Win)=0x444 and Buffer::dib_ is +0x7C, so DIB header biWidth/biHeight are +0x4C4/+0x4C8 within GraphicWin","original 0x0046FA4B/51 and 0x0046FAA2/BF access ConsoleGlobal plus the loaded virtual-base displacement plus 0x4C8/0x4C4; explicit source conversion names that actual GraphicWin/Buffer member path","original 0x0046FA34/40/AC/D3 reads distinct dwords 0x008EA0B8 and 0x008EA0B0; both are zero in pinned initial image storage and the original body reads each twice","pinned caller search finds the direct MapWin::init call at 0x00470BA1; caller search covers mapped spans only"],"reason":"Move the original nonvirtual MapWin layout writer into its genuine class owner. Access Console's live DIB through its measured virtual GraphicWin base and Buffer member, while keeping the two separately owned address-bound geometry words and every original panel calculation/latch operation. This is a source-ownership proposal only: current VC6 emitted-member lowering and the unknown writers/semantic names of the two zero-filled geometry words still require native/reference qualification."}
+// symbol    ?UNK5@MapWin@@QAEXH@Z
+// TRIED: nothing yet - MISMATCH #5 xor/push (78% mnemonic sim). `this` is unused throughout (thiscall receiver never touched).
+// TRIED: 0x00915B74/0x00915B78/0x00939F48 are all used as index-table bases (`[reg + addr]`), so declared as `extern int Table[]`/`extern Rec4 OutputTable[]` rather than fixed-address globals, matching the lever note.
+// Historical scaffold emission (superseded by typed member owner): ?MapWin_UNK5@@YIXPAVMapWin@@PAXH@Z
+// size      240 bytes
+// prototype void (__thiscall ?UNK5@MapWin@@QAEXH@Z)(MapWin* this, int)
+// callers   1   call targets   0
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     (none)
+// notes     Seed provenance (TRIED): the receiver is never touched - the
+//           records hang off fixed slots and the DIB reads walk
+//           ConsoleGlobal's virtual GraphicWin base through the object's own
+//           vbtable, so the receiver stays an unused thiscall parameter.
+//           TRIED 2026-09-27 (this transcription): the member spelling
+//           ConsoleGlobal.dib_.bmiHeader.biWidth measured 5/75 - the walk is
+//           right but the tree's Console declaration enters it at a
+//           different dword than the image ([obj+0] here) - and the raw
+//           offset spelling of the same reads (ConsoleGlobal+0x24258, the
+//           pixel_to_tile idiom) measured 0/75 because it drops the vbtable
+//           walk entirely. The member spelling stands as the honest model;
+//           the remaining gap is the source Console layout's vbptr slot.
+Return Value: n/a
+Status: Coverage transcription - unclaimed body, seed
+        git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/0046fa20.cpp retained.
+*/
+// MapPanelRect is RECT-shaped; the image inlines set_rectangle_dimensions
+// for both panels (the right edge is x + width). The absolute 0x008EA0B0 and
+// 0x008EA0B8 reads are WorldClimateWorldWin (0x008E9F60) + 0x150 / + 0x158,
+// its Win::client_rect_.top / .bottom (client_rect_ is Win + 0x14C), inside
+// the 0x239D4-byte WorldWin rather than two separate words.
+void MapWin::UNK5(int panel) {
+    if (panel != 0) {
+        const int width = ConsoleGlobal.dib_.bmiHeader.biWidth;
+        set_rectangle_dimensions(&MapPanelRects[panel],
+                                 (width * 3) / 4, 0, width / 4,
+                                 (WorldClimateWorldWin.client_rect().top -
+                                  ConsoleGlobal.dib_.bmiHeader.biHeight -
+                                  WorldClimateWorldWin.client_rect().bottom) / 2);
+    } else {
+        int right;
+        if (IsMultiplayerNet != 0) {
+            right = (ConsoleGlobal.dib_.bmiHeader.biWidth * 3) / 4;
+        } else {
+            right = ConsoleGlobal.dib_.bmiHeader.biWidth;
+        }
+        set_rectangle_dimensions(&MapPanelRects[0], 0, 0, right,
+                                 WorldClimateWorldWin.client_rect().top -
+                                 ConsoleGlobal.dib_.bmiHeader.biHeight -
+                                 WorldClimateWorldWin.client_rect().bottom);
+    }
+    MapPanelDirtyMask |= 1 << panel;
+}
 
 
-// Next vehicle in a stack, -1 past the end (the image re-tests the id).
-static inline int mapwin_next_in_stack(int vehicle) {
-    if (vehicle < 0) return -1;
-    return Vehs[vehicle].next_veh_id_stack;
+/*
+Purpose: Push the map's caption into the main interface's date field. The
+         original acts on the interface and caption it keeps at fixed
+         addresses rather than on anything reached through the map window.
+// ORIGINAL: 0x0046FB10 ?main_caption@MapWin@@QAEXXZ 0x0046FB10-0x0046FB20 BYTE_EXACT
+// size      16 bytes
+// prototype void (__thiscall ?main_caption@MapWin@@QAEXXZ)(MapWin* this)
+// callers   11   call targets   1
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     0x0045BE80
+Return Value: n/a
+Status: Complete
+*/
+void MapWin::main_caption() {
+    // The original pushes the same scratch storage used by the string
+    // producers, not an independent caption allocation.
+    MainInterfaceGlobal.set_date(StringTemp);
+}
+
+
+/*
+Purpose: Build the map-window caption from the selected label and publish it
+         through the window's real GraphicWin/Win base.
+*/
+
+// ORIGINAL: 0x0046FB20 ?standard_caption@MapWin@@QAEXXZ 0x0046FB20-0x0046FB7B BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Retained original 0x0046FB20 seed; MapWin mode field and virtual GraphicWin/Win base; Labels and StringTemp source owners"], "reason": "Home the map window caption in the typed MapWin owner translation unit"}
+void MapWin::standard_caption() {
+    StringTemp[0] = '\0';
+    LPSTR text;
+    if ((view_flags_ & 0x40000000U) != 0) {
+        text = Labels.strings_ptr[0x100];
+    } else {
+        text = Labels.strings_ptr[0x101];
+    }
+    strcat(StringTemp, StringTable.get(text));
+
+    Win::set_caption(StringTemp);
+}
+
+/*
+Purpose: Refresh the map's image buttons; the legacy implementation is a bare
+         return, so the buttons are never rebuilt here.
+// ORIGINAL: 0x0046FB80 ?do_image_buttons@MapWin@@QAEXXZ 0x0046FB80-0x0046FB81 BYTE_EXACT
+// size      1 bytes
+// prototype void (__thiscall ?do_image_buttons@MapWin@@QAEXXZ)(MapWin* this)
+// callers   2   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: n/a
+Status: Complete
+*/
+// WORKAROUND(noinline): both callers (on_resize before it, init after it, one
+// band) call this empty body out of line. An empty body is never over the
+// per-callee size cap, so the original's source was not empty (code that
+// compiles to nothing still counts toward the cap) or the callers could not
+// see it; neither is established.
+#pragma auto_inline(off)
+void MapWin::do_image_buttons() {
+}
+#pragma auto_inline(on)
+
+// Superseded seed deleted; seed paths below are historical Git provenance.
+// ORIGINAL: 0x00470920 ?init@MapWin@@QAEXPAURECT@@PADH@Z 0x00470920-0x00470A90 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00470920.cpp; original calls clear, cache setup and GraphicWin::init(RECT*) for the PlanWin, secondary MapWin slot, WorldWin and ordinary receivers.", "Original 0x004709EB identifies the complete PlanWin at 0x00834D70 and 0x004709F3 tests DiplomacyPopup; 0x005D50A0 supplies null-RECT behavior."], "reason": "Home receiver selection through real PlanWin, popup, interface and WorldWin owners and the original GraphicWin rectangle overload."}
+// symbol    ?init@MapWin@@QAEXPAUtagRECT@@PADH@Z
+void MapWin::init(RECT *bounds, char *caption, int flags) {
+    clear(map_view_index_);
+    altitude_scale_ = 0x19;
+    if (owned_ != 0) {
+        free_if_set(owned_);
+        owned_ = 0;
+    }
+    owned_ = static_cast<TerrainCacheEntry *>(mem_get(MapArea * sizeof(*owned_)));
+    int count = MapArea;
+    if (count > 0) {
+        int tile = 0;
+        do {
+            int sample;
+            for (sample = 0; sample < 4; ++sample) {
+                owned_[tile].brightness[sample] = 0xFF;
+            }
+            for (sample = 0; sample < 5; ++sample) {
+                owned_[tile].altitude[sample] = 0xFF;
+            }
+            owned_[tile].terrain_bits = 0;
+            owned_[tile].terrain_bits |= MapTiles[0].climate & 0xD0;
+            ++tile;
+        } while (tile < MapArea);
+    }
+    view_active_ = 1;
+
+    if ((view_flags_ & 0x1000000U) != 0 ||
+        this == static_cast<MapWin *>(&ConsoleGlobal)) {
+        return;
+    }
+    if (this == static_cast<MapWin *>(&PlanWindow)) {
+        if (DiplomacyPopup.is_visible() != 0) {
+            GraphicWin::init(bounds, caption, flags, &MainInterfaceGlobal, 0, 0);
+            return;
+        }
+        GraphicWin::init(bounds, caption, flags, &MainInterfaceGlobal, 0, 0);
+    } else if (this == MapWinTable[1]) {
+        GraphicWin::init(bounds, 0, 0x20, &MainInterfaceGlobal, 0, 0);
+    } else if (this == &WorldClimateWorldWin.mapWin_) {
+        GraphicWin::init(bounds, 0, 0, 0, 0, 0);
+        return;
+    } else {
+        GraphicWin::init(bounds, caption, flags | 0x30000000, 0, 0, 0);
+    }
+}
+
+// ORIGINAL: 0x00470A90 ?init@MapWin@@QAEXHH@Z 0x00470A90-0x00470EC2 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["git:e82971b277b557e89a52143c7c51170d6d3b0bd4:src/recovered/units/00470a90.cpp retains the complete 1074-byte seed; mode zero uses MapWin_UNK5 panels and Players records, mode two uses BaseWin::rect1_, and mode three selects label 0x204.", "git:e82971b277b557e89a52143c7c51170d6d3b0bd4:src/recovered/units/00588aa0.cpp stores find_font(10, 1) at the original display-font slot.", "Pinned 0x00470DC2 reads pointer storage 0x00945778; config_popups at 0x00588F61 writes the selector result to that same slot. src/popup.cpp owns Font *PopupMapLabelFont and src/popup_fonts.h declares it; the pinned pre-CRT value is zero."], "reason": "Initialize the secondary MapWin view from the source-owned borrowed PopupMapLabelFont cache, preserving the original direct data reference and pre-write null state without another lookup or fallback."}
+void MapWin::init(int mode, int update) {
+    RECT bounds;
+    buffer_a_.init(100, 50, 0, 0);
+    view_active_ = 1;
+    if (this == MapWinTable[1]) {
+        bounds = WorldMapBounds;
+        zoom_offset_ = -8;
+    } else if (mode != 0) {
+        if (mode == 3) {
+            bounds = WorldMapBounds;
+        } else if (mode == 2) {
+            bounds = TutWinBaseWindow.rect1_;
+        } else {
+            bounds = WorldMapBounds;
+        }
+    } else {
+        const int index = map_view_index_;
+        if (index < (IsMultiplayerNet != 0) + 1) {
+            if ((MapPanelDirtyMask & (1 << index)) == 0) {
+                UNK5(index);
+            }
+            bounds = MapPanelRects[map_view_index_];
+            if (map_view_index_ != 0) {
+                zoom_offset_ = -8;
+            }
+        } else {
+            set_rectangle_dimensions(&bounds, index * 0x28, index * 0x28, 0x190, 0x190);
+        }
+    }
+
+    StringTemp[0] = '\0';
+    if (mode != 0) {
+        if (mode != 3) {
+            strcat(StringTemp, label_get(0x1E));
+        } else {
+            strcat(StringTemp, label_get(0x204));
+        }
+    } else {
+        strcat(StringTemp, label_get(0x1D));
+        if (map_view_index_ != 0) {
+            space();
+            strcat(StringTemp, "#");
+            char number[80];
+            _itoa(map_view_index_ + 1, number, 10);
+            strcat(StringTemp, number);
+        } else {
+            StringTemp[0] = '\0';
+            parse_set(Players[ConsoleGlobal.faction_id_].noun_gender, Players[ConsoleGlobal.faction_id_].is_noun_plural);
+            strcat(StringTemp, Players[ConsoleGlobal.faction_id_].formal_name_faction);
+            say_colon();
+            strcat(StringTemp, label_get(0));
+            space();
+            say_year(StringTemp);
+        }
+    }
+
+    int flags = 0x20000430;
+    if (mode == 3) {
+        flags = 0x400020;
+    } else if (mode == 0 && map_view_index_ != 0) {
+        flags = 0x20010430;
+    }
+    if (this == &WorldClimateWorldWin.mapWin_) {
+        flags = (flags & ~0x10) | 0x40400001;
+    }
+    init(&bounds, StringTemp, flags);
+    if (mode != 0) {
+        view_flags_ = 0x80000082;
+        zoom_offset_ = -7;
+    } else {
+        view_flags_ = 0x10EE3;
+        zoom_offset_ = map_view_index_ != 0 ? -8 : 0;
+    }
+    if (map_view_index_ != 0) {
+        // config_popups publishes this borrowed font. The original reads
+        // the cache directly, including its pre-initialization null value.
+        Win::window_font_ = PopupMapLabelFont;
+    }
+    if (mode == 0) {
+        do_image_buttons();
+        view_flags_ &= 0x9FFFFFFF;
+        if (map_view_index_ == 0) {
+            if (IsMultiplayerNet) {
+                view_flags_ |= 0x20000000;
+            } else {
+                view_flags_ |= 0x60000000;
+            }
+        } else if (map_view_index_ == 1) {
+            view_flags_ |= 0x40000000;
+            standard_caption();
+        } else {
+            standard_caption();
+        }
+        if (update == 0) {
+            if (WorldClimateSkipTerrainClear != 0) {
+                view_flags_ &= 0xFFFFF73F;
+            }
+            redraw();
+            view_flags_ |= 0x8C0;
+        }
+    }
+}
+
+
+/*
+Purpose: Close the map window - free the buffer it owns at 0x4, then close its
+         graphic base. The base is located through the object's own vbtable,
+         not a fixed offset, so an embedded MapWin closes its own base.
+// ORIGINAL: 0x00470F70 ?close@MapWin@@QAEXXZ 0x00470F70-0x00470F98 BYTE_EXACT
+// size      40 bytes
+// prototype void (__thiscall ?close@MapWin@@QAEXXZ)(MapWin* this)
+// callers   4   call targets   2
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     0x005D4E40 0x00644EF2
+Return Value: n/a
+Status: Complete
+*/
+void MapWin::close() {
+    if (owned_) {
+        free_if_set(owned_);
+        owned_ = nullptr;
+    }
+    // The qualified base call follows this object's virtual-base relationship;
+    // the compiler obtains its GraphicWin receiver through the vbtable.
+    GraphicWin::close();
+}
+
+// An indirect caller can request another map view centered on a tile. Slot
+// zero is the console; only an allocated, inactive secondary slot is reused.
+// Superseded seed deleted; seed paths below are historical Git provenance.
+// Historical seed observations (not fresh measurements or acceptance):
+// TRIED: for(;;){...if(p>=end)return;} vs do/while(p<end) vs goto-found form - all three land the same `jae + jmp` where the original has a single `jl` (140B vs 141B, one instruction over)
+// ORIGINAL: 0x00470FA0 sub_470fa0 0x00470FA0-0x0047102D BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned original 0x00470FA0-0x0047102D scans MapWinTable slots 1..7 for a nonnull receiver with field_1DD74_ clear, calls clear and init, writes its 0x1DD9C/0x1DDA0 center, then invokes Win virtual slot 1 with zero", "src/unrecovered/00470fa0.cpp retains the two-argument seed and its compiler trials; src/win.h identifies virtual slot 1 as show(int)"], "reason": "Recover activation of a free secondary map view using its real MapWin receiver and inherited virtual show operation, not an invented vtable class."}
+// symbol    ?mapwin_activate_free_slot@@YAXHH@Z
+void __cdecl mapwin_activate_free_slot(int tile_x, int tile_y) {
+    for (int slot = 1; slot < static_cast<int>(MapWinTableSlots); ++slot) {
+        if (MapWinTable[slot] == nullptr || MapWinTable[slot]->view_active_ != 0)
+            continue;
+        if (slot >= 0) {
+            MapWinTable[slot]->clear(MapWinTable[slot]->map_view_index_);
+            MapWinTable[slot]->init(0, 1);
+            MapWinTable[slot]->center_x_ = tile_x;
+            MapWinTable[slot]->center_y_ = tile_y;
+            MapWinTable[slot]->show(0);
+        }
+        return;
+    }
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x00466CA0 ?draw_vehicles@MapWin@@QAEXHHHHH@Z 0x00466CA0-0x0046718F FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00466ca0.cpp", "Pinned original image review controls route precedence, cursor sprite dispatch, signed zoom, actual API imports and original member/data dependencies. Bounded compile and host controls do not establish game acceptance."], "reason": "Recover the genuine MapWin/Console owner operation using typed members, actual shared storage, virtual base APIs and full original branch evidence; keep seed and historical obligations."}
-void MapWin::draw_vehicles(int tile_x, int tile_y, int pixel_x, int pixel_y,
-                           int faction_id) {
-    int draw_state = 2;
-    // Function scope, not the cursor block: the image packs the spilled
-    // vehicle y into draw_state's slot and gives these their own slots below.
-    int mouse_x;
-    int mouse_y;
-    int cursor_tile_x;
-    int cursor_tile_y;
-    if (MapBaseDisplayOverride == 0 && ControlTurnPhase == 0 &&
-        (GameDataStateStorage.fields_.game_rules_ & 0x80) == 0) {
-        return;
-    }
-    const uint32_t window_flags = view_flags_;
-    if ((window_flags & 0x01000000U) != 0 ||
-        (window_flags & 0x802000C0U) == 0 ||
-        (window_flags & 0x00001000U) != 0) {
-        return;
-    }
-
-    if ((window_flags & 0x80000000U) == 0 ||
-        (window_flags & 0x80U) != 0) {
-        if ((GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) != 0 ||
-            (PlayersData[faction_id].flags & 0x200U) != 0 ||
-            (map_loc(tile_x, tile_y)->visibility & (1U << faction_id)) != 0) {
-            draw_bases(tile_x, tile_y, pixel_x, pixel_y, faction_id);
+// ORIGINAL: 0x00471030 ?mapwin_system_init@@YAXH@Z 0x00471030-0x004710DF BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence":["Pinned original 0x00471030-0x004710DF fills 0x007D3C60..0x007D4060, calls compute_lighting_table, clears/reinitializes eight MapWinTable slots, then initializes the FarmMapWindow cache","src/unrecovered/00471030.cpp retains the seed; src/mapwin.cpp owns the table, FarmMapWindow and each called method","Pinned47107F reloads MapWinTable[slot] after clear;4710AA and4710BB reload active/init receivers. Preserve unchecked replacement and null behavior rather than retaining the pre-clear pointer."],"reason":"Recover map-window system startup with typed slot and storage ownership; leave the startup-word table's wider meaning open until consumers are identified."}
+void __cdecl mapwin_system_init(int reset_windows) {
+    MapWin::compute_lighting_table();
+    for (size_t word = 0; word < 256; ++word) {
+        if (word >= 10 && word <= 65) {
+            MapWinStartupWords[word] = 1;
+        } else {
+            MapWinStartupWords[word] = 0;
         }
     }
-    if ((view_flags_ & 0x80000000U) != 0) return;
-
-    int target = -1;
-    if (VehDrawSuppressedVehicle != -1 &&
-        Vehs[VehDrawSuppressedVehicle].x == tile_x &&
-        Vehs[VehDrawSuppressedVehicle].y == tile_y) {
-        target = VehDrawSuppressedVehicle;
-        draw_state = 3;
-        goto draw_target;
-    }
-    if (BattleDrawAttacker >= 0 &&
-        tile_x == Vehs[BattleDrawAttacker].x &&
-        tile_y == Vehs[BattleDrawAttacker].y) {
-        target = BattleDrawAttacker;
-        if (VehPrototypes[Vehs[target].proto_id].chassis_id == 8) {
-            target = mapwin_next_in_stack(target);
-            if (target < 0) return;
-        }
-        goto draw_target;
-    }
-    if (BattleDrawDefender >= 0 &&
-        tile_x == Vehs[BattleDrawDefender].x &&
-        tile_y == Vehs[BattleDrawDefender].y) {
-        target = BattleDrawDefender;
-        goto draw_target;
-    }
-
-    if ((GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) == 0 &&
-        (PlayersData[faction_id].flags & 0x200U) == 0 &&
-        (map_loc(tile_x, tile_y)->visibility & (1U << faction_id)) == 0) {
-        return;
-    }
-    draw_state = 3;
-    if (tile_x == Vehs[ConsoleGlobal.selected_vehicle_].x &&
-        tile_y == Vehs[ConsoleGlobal.selected_vehicle_].y &&
-        (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1U << Vehs[ConsoleGlobal.selected_vehicle_].faction_id)) != 0 &&
-        veh_selectable(ConsoleGlobal.selected_vehicle_) != 0 &&
-        (Vehs[ConsoleGlobal.selected_vehicle_].state & 0x4200U) == 0) {
-        target = ConsoleGlobal.selected_vehicle_;
-        if (ConsoleGlobal.cursor_active_ != 0 &&
-            ConsoleGlobal.cursor_blink_phase_ != 0 &&
-            ConsoleGlobal.field_23BE4_ != 0 &&
-            Vehs[target].order == 0 && ConsoleGlobal.survey_mode_ == 0 &&
-            (IsMultiplayerNet == 0 || ConsoleControlTurnActive == 0)) {
-            if ((GameDataStateStorage.fields_.game_more_preferences_ & 0x200U) != 0) return;
-            get_mouse_pos(&mouse_x, &mouse_y);
-            pixel_to_tile(mouse_x, mouse_y, &cursor_tile_x, &cursor_tile_y);
-            if ((mapwin_route_distance(cursor_tile_x, cursor_tile_y,
-                                       Vehs[ConsoleGlobal.selected_vehicle_].x,
-                                       Vehs[ConsoleGlobal.selected_vehicle_].y) & ~1) <= 2) {
-                return;
-            }
-            draw_state = 0x403;
-        }
-    } else {
-        target = ConsoleGlobal.selected_vehicle_;
-        if ((view_flags_ & 0x00200040U) == 0) return;
-        target = veh_at(tile_x, tile_y);
-    }
-
-    if ((view_flags_ & 0x00200000U) != 0) {
-        for (target = veh_at(tile_x, tile_y); target >= 0;
-             target = Vehs[target].next_veh_id_stack) {
-            if (Vehs[target].home_base_id == TutWinBaseWindow.focused_base_id()) break;
-        }
-    }
-    if (target < 0) return;
-
-    if ((GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) == 0) {
-        if (Vehs[target].faction_id != ConsoleGlobal.faction_id_ ||
-            (Vehs[target].flags & 0x440U) == 0x440U) {
-            if ((Vehs[target].visibility & (1U << ConsoleGlobal.faction_id_)) == 0)
-                return;
-        }
-    }
-
-    {
-        if (base_who(tile_x, tile_y) >= 0) {
-            if (ConsoleGlobal.cursor_active_ == 0 ||
-                target != ConsoleGlobal.selected_vehicle_ ||
-                veh_ready(target) == 0 || (Vehs[target].state & 0x4200U) != 0 ||
-                ConsoleGlobal.field_23BE4_ == 0) {
-                return;
-            }
-        }
-    }
-
-draw_target:
-    veh_draw(static_cast<Buffer *>(this), target, pixel_x, pixel_y,
-             zoom_offset_, draw_state, 1);
-}
-
-// Original468F90..469183: distinct from the five-argument tile renderer.
-// ORIGINAL: 0x00468F90 ?draw_vehicles@MapWin@@QAEXHHHH@Z 0x00468F90-0x00469183 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Original468F90..469183; retired seed git:5605e9af:src/recovered/units/00468f90.cpp records this identity and exact span; the original vehicle scan caps extension at10, unlike terrain and overlay scans."], "reason": "The four-argument MapWin overload scans a clipped radius and calls the distinct five-argument tile renderer. It preserves the capped upward extension, asymmetric rows and live viewport/center reads."}
-void MapWin::draw_vehicles(int x, int y, int radius, int faction) {
-    int span = radius * 2 + 2;
-    RECT viewport = current_clip();
-    int upper_tile_y = 32000;
-    int ignored_x;
-    pixel_to_tile(viewport.left, viewport.top, &ignored_x, &upper_tile_y);
-    while (upper_tile_y < y - span && span < 10) {
-        span += 2;
-    }
-    span += 2;
-    const int extent = span;
-    if (span < 0) {
-        return;
-    }
-    for (int row = -extent; row <= extent + 1; ++row) {
-        // Not a symmetric diamond: negative rows narrow by distance,
-        // positive rows by parity.
-        int half_width =
-            extent - (row <= 0 ? ABS(row) : (row & 1));
-        const int tile_y = y + row;
-        if (radius == 0) {
-            half_width += 2;
-        }
-        for (int column = -half_width; column <= half_width; column += 2) {
-            const int tile_x = wrap_map_x(x + column);
-            if (tile_y >= 0 && tile_y < MapLatitudeBounds && tile_x >= 0 &&
-                tile_x < MapLongitudeBounds) {
-                if (tile_in_view(tile_x, tile_y, 0)) {
-                    int pixel_x;
-                    int pixel_y;
-                    tile_to_pixel(tile_x, tile_y, &pixel_x, &pixel_y);
-                    draw_vehicles(tile_x, tile_y, pixel_x,
-                                  pixel_y - tile_center_dy_, faction);
-                }
-            }
-        }
-    }
-}
-
-/*
-Purpose: Render one map tile - terrain first, then vehicles and overlays.
-         The tile coordinates enter as (x, y) and are transformed IN PLACE by
-         tile_to_pixel through pointers to their own parameter homes, so the
-         pre-call pair has to survive in registers (ebx/edi in the image) to
-         reach gen_terrain_poly as arguments 7/8 while the post-call pair is
-         read back from the same homes as arguments 9/10 - and to gate the
-         vehicle/overlay tail, which the ORIGINAL pair does, not the pixel
-         pair. The surface handed to gen_terrain_poly is the window's own
-         Buffer base; converting `this` to it walks the vbtable to the
-         GraphicWin virtual base and adds 0x444, and VC6 emits the null
-         select around that walk itself (measured on a standalone probe:
-         every spelling of the plain `Buffer *surface = this;` upcast
-         produces the test/jne/xor-jmp/lea shape the image carries).
-// ORIGINAL: 0x00468C20 ?gen_tile@MapWin@@QAEXHHHH@Z 0x00468C20-0x00468CC5 FILE BYTE_EXACT
-// size      165 bytes
-// prototype void (__thiscall ?gen_tile@MapWin@@QAEXHHHH@Z)(MapWin* this, int, int, int, int)
-// callers   0   call targets   4
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     0x00462F00 0x004632D0 0x00466CA0 0x004688E0
-// Pixel outputs are separate locals and the flags word a local read
-// after tile_to_pixel; that spelling gives the image schedule.
-*/
-void MapWin::gen_tile(int x, int y, int a3, int a4) {
-    int pixel_x;
-    int pixel_y;
-    tile_to_pixel(x, y, &pixel_x, &pixel_y);
-    const int flags = view_flags_;
-    const int zoom = zoom_offset_;
-    gen_terrain_poly(this, this, zoom, a3, -1, flags,
-                     x, y, pixel_x, pixel_y);
-    if (on_map(x, y) && a4 != 0) {
-        draw_vehicles(x, y, pixel_x, pixel_y - tile_center_dy_, a3);
-        gen_overlays(x, y);
-    }
-}
-
-// WORKAROUND(inline): image 0x00469237..0x469288 and 0x4692C3..0x469314 expand
-// gen_tile (0x00468C20) inline with a4 == 0 - the flags word loads before
-// the receiver conversion and the folded `on_map(x, y) && 0` leaves only the
-// out-of-line on_map call - but VC6 does not auto-inline the member here.
-static inline void gen_tile_expanded(MapWin *window, int x, int y, int a3, int a4) {
-    int pixel_x;
-    int pixel_y;
-    window->tile_to_pixel(x, y, &pixel_x, &pixel_y);
-    const int flags = window->view_flags_;
-    const int zoom = window->zoom_offset_;
-    MapWin::gen_terrain_poly(window, window, zoom, a3, -1, flags,
-                     x, y, pixel_x, pixel_y);
-    // WORKAROUND(noinline): the image calls on_map (0x004712A0) out of line
-    // inside this expansion (0x469283, 0x46930F); the original's /Ob2
-    // budget refused the nested inline.
-    // MEASURED 2026-11-19 (par-1): plain on_map expands at both gen_radius sites
-    // (5 -> 227) and breaks gen_map; 16 dead probes in gen_radius refuse it only
-    // after tile_in_view/wrap_map_x flip first. Kept.
-    BOOL (__cdecl *const on_map_call)(int, int) = on_map;
-    if (on_map_call(x, y) && a4 != 0) {
-        window->draw_vehicles(x, y, pixel_x, pixel_y - window->tile_center_dy_, a3);
-        window->gen_overlays(x, y);
-    }
-}
-
-// WORKAROUND(inline): a dead chain that folds to no code but spends the /Ob2
-// budget, so the last tile_in_view site stays a call (0x004696A6) as in the
-// image. Measured exact at 44..54 links (2026-11-25: 44..56, kept at 44); the member-pointer call it replaces
-// kept the call but added a vbtable receiver adjustment the image lacks.
-static inline int gen_radius_budget_probe(int x) {
-    if (x == 0) x = 1;
-    if (x == 1) x = 4;
-    if (x == 2) x = 7;
-    if (x == 3) x = 10;
-    if (x == 4) x = 13;
-    if (x == 5) x = 16;
-    if (x == 6) x = 19;
-    if (x == 7) x = 22;
-    if (x == 8) x = 25;
-    if (x == 9) x = 28;
-    if (x == 10) x = 31;
-    if (x == 11) x = 34;
-    if (x == 12) x = 37;
-    if (x == 13) x = 40;
-    if (x == 14) x = 43;
-    if (x == 15) x = 46;
-    if (x == 16) x = 49;
-    if (x == 17) x = 52;
-    if (x == 18) x = 55;
-    if (x == 19) x = 58;
-    if (x == 20) x = 61;
-    if (x == 21) x = 64;
-    if (x == 22) x = 67;
-    if (x == 23) x = 70;
-    if (x == 24) x = 73;
-    if (x == 25) x = 76;
-    if (x == 26) x = 79;
-    if (x == 27) x = 82;
-    if (x == 28) x = 85;
-    if (x == 29) x = 88;
-    if (x == 30) x = 91;
-    if (x == 31) x = 94;
-    if (x == 32) x = 97;
-    if (x == 33) x = 100;
-    if (x == 34) x = 103;
-    if (x == 35) x = 106;
-    if (x == 36) x = 109;
-    if (x == 37) x = 112;
-    if (x == 38) x = 115;
-    if (x == 39) x = 118;
-    if (x == 40) x = 121;
-    if (x == 41) x = 124;
-    if (x == 42) x = 127;
-    if (x == 43) x = 130;
-    return x;
-}
-
-// Original469190..469718, not the register/goto seed's rectangle arguments.
-// ORIGINAL: 0x00469190 ?gen_radius@MapWin@@QAEXHHHHH@Z 0x00469190-0x00469718 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Original469190..469718; retired seed git:5605e9af:src/recovered/units/00469190.cpp records this identity and exact span.", "Original469333..469355 converts left/top then right/top, not the transposed seed arguments;4691FB fills via the genuine GraphicWin receiver. Radius-zero scan widening does not apply to the overlay scan."], "reason": "MapWin owns clipped terrain, vehicle and overlay generation. The original scan is asymmetric; top-left and top-right clip conversions determine terrain extension, while overlays later recompute from the left conversion."}
-void MapWin::gen_radius(int x, int y, int radius, int faction, int skip_terrain) {
-    RECT clip;
-    int row;
-    if (compute_clip(x, y, radius, &clip) == 0) {
-        return;
-    }
-    Buffer::set_clip(&clip);
-    if (radius == 0 && skip_terrain == 0) {
-        if ((view_flags_ & 0x10000000U) == 0) {
-            GraphicWin::fill(&clip, 0x41);
-        }
-        {
-            const int column_x = x - 1;
-            const int tile_x = wrap_map_x(column_x);
-            const int tile_y = y - 3;
-            if (on_map(tile_x, tile_y)) {
-                gen_tile_expanded(this, tile_x, tile_y, faction, 0);
-            }
-        }
-        {
-            const int column_x = x + 1;
-            const int tile_x = wrap_map_x(column_x);
-            const int tile_y = y - 3;
-            if (on_map(tile_x, tile_y)) {
-                gen_tile_expanded(this, tile_x, tile_y, faction, 0);
-            }
-        }
-    }
-
-    int span = radius * 2 + 2;
-    int upper_left_y = 32000;
-    int upper_right_y = 32000;
-    int ignored_x;
-    pixel_to_tile(clip.left, clip.top, &ignored_x, &upper_left_y);
-    pixel_to_tile(clip.right, clip.top, &ignored_x, &upper_right_y);
-    upper_left_y = upper_right_y < upper_left_y ? upper_right_y : upper_left_y;
-    while (upper_left_y < y - span) {
-        span += 2;
-    }
-    span += 2;
-    if (skip_terrain == 0) {
-        for (row = -span; row <= span + 1; ++row) {
-            int half_width = span -
-                (row <= 0 ? ABS(row) : (row & 1));
-            if (radius == 0) {
-                half_width += 2;
-            }
-            const int tile_y = y + row;
-            for (int column = -half_width; column <= half_width; column += 2) {
-                const int column_x = x + column;
-                const int tile_x = wrap_map_x(column_x);
-                if (on_map(tile_x, tile_y)) {
-                    if (tile_in_view(tile_x, tile_y, 0)) {
-                        int pixel_x;
-                        int pixel_y;
-                        tile_to_pixel(tile_x, tile_y, &pixel_x, &pixel_y);
-                        gen_window_terrain(this, zoom_offset_, faction, -1,
-                                           view_flags_, tile_x, tile_y,
-                                           pixel_x, pixel_y);
-                    }
-                }
-            }
-        }
-    }
-
-    draw_vehicles(x, y, radius, faction);
-    draw_base_names();
-    if ((view_flags_ & 0x2000) != 0) {
-        if (radius == 0) {
-            {
-                const int column_x = x - 1;
-                const int tile_x = wrap_map_x(column_x);
-                const int tile_y = y - 3;
-                if (on_map(tile_x, tile_y)) {
-                    gen_overlays(tile_x, tile_y);
-                }
-            }
-            {
-                const int column_x = x + 1;
-                const int tile_x = wrap_map_x(column_x);
-                const int tile_y = y - 3;
-                if (on_map(tile_x, tile_y)) {
-                    gen_overlays(tile_x, tile_y);
-                }
-            }
-        }
-        gen_radius_budget_probe(0);  // WORKAROUND(inline): see gen_radius_budget_probe
-        span = radius * 2 + 2;
-        upper_left_y = 32000;
-        pixel_to_tile(clip.left, clip.top, &ignored_x, &upper_left_y);
-        while (upper_left_y < y - span) {
-            span += 2;
-        }
-        span += 2;
-        for (row = -span; row <= span + 1; ++row) {
-            const int half_width = span -
-                (row <= 0 ? ABS(row) : (row & 1));
-            const int tile_y = y + row;
-            for (int column = -half_width; column <= half_width; column += 2) {
-                const int column_x = x + column;
-                const int tile_x = wrap_map_x(column_x);
-                // The image calls tile_in_view out of line here (0x4696A6): the
-                // original's /Ob2 budget was spent by now (see the probe above).
-                if (on_map(tile_x, tile_y) && tile_in_view(tile_x, tile_y, 0)) {
-                    gen_overlays(tile_x, tile_y);
-                }
-            }
-        }
-    }
-    if ((view_flags_ & 0x20000) != 0) {
-        draw_legend();
-    }
-    Buffer::restore_clip();
-}
-
-// Original46A2A0..46A496. This consumes the SAME copied vertices produced
-// by gen_terrain_poly, never a detached radius-local copy or address alias.
-// ORIGINAL: 0x0046A2A0 ?draw_radius@MapWin@@QAEXHHHH@Z 0x0046A2A0-0x0046A496 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Original46A2A0..46A496; retired seed git:5605e9af:src/recovered/units/0046a2a0.cpp records this identity and exact span.", "Original46A437 passes shared7D3BE8 vertices to the selected genuine radius Texture; signed zoom selects the texture. Console state is observed after generation and soft_update precedes optional do_all_draws."], "reason": "This unadjusted MapWin receiver owns radius generation, the live console cursor-overlay decision and the bounded update. It consumes the same four copied vertices as the terrain producer and scroll controller."}
-void MapWin::draw_radius(int x, int y, int radius, int draw_type) {
-    const int faction = (GameDataStateStorage.fields_.game_state_ & 0x80) != 0 ? -1 : ConsoleGlobal.faction_id_;
-    gen_radius(x, y, radius, faction, draw_type < 0);
-
-    if (ConsoleGlobal.cursor_active_ == 0) {
-        const int network = IsMultiplayerNet;
-        if ((network == 0 || ConsoleControlTurnActive == 0) && draw_type >= 0 &&
-            (ConsoleGlobal.cursor_blink_phase_ != 0 || ConsoleGlobal.survey_mode_ != 0) &&
-            (ConsoleGlobal.field_23BE4_ != 0 || (network != 0 && (GameDataStateStorage.fields_.game_state_ & 2) != 0)) &&
-            (map_view_index_ == 0 || (view_flags_ & 0x80000000U) != 0)) {
-            const int cursor_y =
-                ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_];
-            int cursor_x =
-                ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_];
-            if (tile_in_view(cursor_x, cursor_y, 0)) {
-                if (zoom_offset_ <= -8) {
-                    g_RADIUS2_TEXTURE.draw_trans(this, MapCornerCopy, 0);
-                } else {
-                    g_RADIUS1_TEXTURE.draw_trans(this, MapCornerCopy, 0);
-                }
-            }
-        }
-    }
-    if (draw_type != 0) {
-        RECT clip;
-        if (compute_clip(x, y, radius, &clip) != 0) {
-            if (draw_type < 2) {
-                GraphicWin::soft_update(&clip);
-            } else {
-                GraphicWin::soft_update(&clip);
-                do_all_draws();
-            }
-        }
-    }
-}
-
-// The three-argument overload is the original radius-1 convenience call.
-// ORIGINAL: 0x0046A530 ?draw_radius@MapWin@@QAEXHHH@Z 0x0046A530-0x0046A54A BYTE_EXACT
-void MapWin::draw_radius(int x, int y, int draw_type) {
-    draw_radius(x, y, 1, draw_type);
-}
-
-/*
-Purpose: Repaint every live MapWin slot - the FREE draw_map, not the method
-         above. Mirrors draw_tile/draw_tiles in mapwin.h: slot 0 is exempt
-         from the activity gate, every other slot only draws when its
-         view_active_ dword is non-zero.
-// ORIGINAL: 0x0046B190 ?draw_map@@YAXH@Z 0x0046B190-0x0046B1CA BYTE_EXACT
-// size      58 bytes
-// prototype void (__cdecl ?draw_map@@YAXH@Z)(int)
-// callers   68   call targets   1
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     0x0046A550
-Return Value: n/a
-Status: Complete
-*/
-void __cdecl draw_map(int draw_type) {
-    // Reload each slot after earlier callbacks; the primary slot bypasses
-    // the activity gate. The image walks the same eight-pointer storage.
     for (int slot = 0; slot < static_cast<int>(MapWinTableSlots); ++slot) {
-        MapWin *const window = MapWinTable[slot];
-        if (window != nullptr) {
-            if (slot == 0 ||
-                window->view_active_ != 0) {
-                window->draw_map(draw_type);
-            }
+        if (MapWinTable[slot] == nullptr) continue;
+        if (reset_windows != 0) {
+            MapWinTable[slot]->clear(static_cast<int>(slot));
+            MapWinTable[slot]->view_active_ = slot == 0;
+            if (slot == 1) MapWinTable[1]->view_active_ = 1;
+        }
+        if (slot == 0 || MapWinTable[slot]->view_active_ != 0) {
+            MapWinTable[slot]->init(0, 0);
         }
     }
+    FarmMapWindow.init_dummy();
 }
 
-/*
-Purpose: Repaint the radius around a tile on every live MapWin slot. Like
-         the free draw_map above, call the genuine MapWin method directly;
-         the original call site is a direct rel32 to 0x46A2A0.
-// ORIGINAL: 0x0046AEF0 ?draw_radius@@YAXHHHH@Z 0x0046AEF0-0x0046AF38 BYTE_EXACT
-// size      72 bytes
-// prototype void (__cdecl ?draw_radius@@YAXHHHH@Z)(int, int, int, int)
-// callers   2   call targets   1
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     0x0046A2A0
-Return Value: n/a
-Status: Complete
-*/
-void __cdecl draw_radius(int x_coord, int y_coord, int a3, int draw_type) {
-    for (int slot = 0; slot < static_cast<int>(MapWinTableSlots); ++slot) {
-        MapWin *const window = MapWinTable[slot];
-        if (window != nullptr) {
-            if (slot == 0 ||
-                window->view_active_ != 0) {
-                window->draw_radius(x_coord, y_coord, a3, draw_type);
-            }
+// The primary console occupies slot zero and is closed by its own owner.
+// Shutdown closes only populated secondary windows, then the separately
+// constructed farm window, whose owned buffer is released by MapWin::close.
+// Superseded seed deleted; seed paths below are historical Git provenance.
+// ORIGINAL: 0x004710E0 ?mapwin_system_shutdown@@YAXXZ 0x004710E0-0x0047115F BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["src/unrecovered/004710e0.cpp retains the original loop over MapWinTable at 0x007D3C3C..0x007D3C5C and the final receiver at 0x007D4060", "src/mapwin.cpp binds those receivers as MapWinTable and FarmMapWindow; MapWin::close releases owned_ before GraphicWin::close"], "reason": "Replace the executable forwarder with typed shutdown of active secondary map windows and the independent farm window; preserve the seed for restoration measurement."}
+void __cdecl mapwin_system_shutdown() {
+    for (size_t slot = 0; slot < MapWinTableSlots; ++slot) {
+        MapWin *window = MapWinTable[slot];
+        if (window == nullptr) continue;
+        if (slot == 0) continue;
+        if (window->view_active_ != 0) {
+            window->close();
         }
     }
+    FarmMapWindow.close();
+}
+
+// Unreferenced in the pinned image (no call, jump or data reference).
+// Original effect: return without modifying EAX; callee stack cleanup 8 bytes.
+// ORIGINAL: 0x00471160 mapwin_nullsub1 0x00471160-0x00471163 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"reason": "Bind the unreferenced original leaf as an empty/constant source function in the translation unit whose address band contains it; its original name, prototype and callers remain unknown.", "evidence": ["pinned:terranx_original.exe:0x00471160-0x00471163 return without modifying EAX; callee stack cleanup 8 bytes", "pinned scan: no rel32 call/jmp and no dword reference to this address anywhere in the image", "address band: nearest mapped neighbours are 0x004710E0 ?mapwin_system_shutdown@@YAXXZ (src/mapwin.cpp) and 0x004711A0 ?terrain_fixup@@YAXPAUMapWin@@@Z (src/mapwin.cpp)"]}
+// symbol    ?mapwin_nullsub1@@YGXHH@Z
+// kind      game
+void __stdcall mapwin_nullsub1(int, int) {
+}
+
+// Unreferenced in the pinned image (no call, jump or data reference).
+// Original effect: return without modifying EAX; callee stack cleanup 8 bytes.
+// ORIGINAL: 0x00471170 mapwin_nullsub2 0x00471170-0x00471173 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"reason": "Bind the unreferenced original leaf as an empty/constant source function in the translation unit whose address band contains it; its original name, prototype and callers remain unknown.", "evidence": ["pinned:terranx_original.exe:0x00471170-0x00471173 return without modifying EAX; callee stack cleanup 8 bytes", "pinned scan: no rel32 call/jmp and no dword reference to this address anywhere in the image", "address band: nearest mapped neighbours are 0x004710E0 ?mapwin_system_shutdown@@YAXXZ (src/mapwin.cpp) and 0x004711A0 ?terrain_fixup@@YAXPAUMapWin@@@Z (src/mapwin.cpp)"]}
+// symbol    ?mapwin_nullsub2@@YGXHH@Z
+// kind      game
+void __stdcall mapwin_nullsub2(int, int) {
+}
+
+// Unreferenced in the pinned image (no call, jump or data reference).
+// Original effect: return without modifying EAX; callee stack cleanup 8 bytes.
+// ORIGINAL: 0x00471180 mapwin_nullsub3 0x00471180-0x00471183 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"reason": "Bind the unreferenced original leaf as an empty/constant source function in the translation unit whose address band contains it; its original name, prototype and callers remain unknown.", "evidence": ["pinned:terranx_original.exe:0x00471180-0x00471183 return without modifying EAX; callee stack cleanup 8 bytes", "pinned scan: no rel32 call/jmp and no dword reference to this address anywhere in the image", "address band: nearest mapped neighbours are 0x004710E0 ?mapwin_system_shutdown@@YAXXZ (src/mapwin.cpp) and 0x004711A0 ?terrain_fixup@@YAXPAUMapWin@@@Z (src/mapwin.cpp)"]}
+// symbol    ?mapwin_nullsub3@@YGXHH@Z
+// kind      game
+void __stdcall mapwin_nullsub3(int, int) {
+}
+
+// Unreferenced in the pinned image (no call, jump or data reference).
+// Original effect: return without modifying EAX; callee stack cleanup 8 bytes.
+// ORIGINAL: 0x00471190 mapwin_nullsub4 0x00471190-0x00471193 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"reason": "Bind the unreferenced original leaf as an empty/constant source function in the translation unit whose address band contains it; its original name, prototype and callers remain unknown.", "evidence": ["pinned:terranx_original.exe:0x00471190-0x00471193 return without modifying EAX; callee stack cleanup 8 bytes", "pinned scan: no rel32 call/jmp and no dword reference to this address anywhere in the image", "address band: nearest mapped neighbours are 0x004710E0 ?mapwin_system_shutdown@@YAXXZ (src/mapwin.cpp) and 0x004711A0 ?terrain_fixup@@YAXPAUMapWin@@@Z (src/mapwin.cpp)"]}
+// symbol    ?mapwin_nullsub4@@YGXHH@Z
+// kind      game
+void __stdcall mapwin_nullsub4(int, int) {
 }
 
 // The first extra receiver is WorldClimateWorldWin's complete embedded MapWin:
@@ -3249,34 +3285,6 @@ void __cdecl mapwin_terrain_fixup() {
     terrain_fixup(&WorldClimateWorldWin.mapWin_);
     terrain_fixup(&TutWinBaseWindow.mapWin_);
     terrain_fixup(&FarmMapWindow);
-}
-
-// THE SLOT INDEX go_reset (time.cpp) works against, defined here beside the
-// table it indexes. The image seeds the dword at 0x0068A5CC with 0xffffffff -
-// no window selected - so the initialiser folds straight into .data and pays
-// no dynamic initialiser.
-// Console::on_key_click loads the entire slot into EDI at 0x517BF4.
-// RECOVERY_OBJECT: v2 0x0068A5CC 0x0068A5D0 ?MapWinSelectedSlot@@3HA 0x00517BF4
-int MapWinSelectedSlot = -1;
-
-/*
-// ORIGINAL: 0x0046EB90 ?on_lose_mouse_capture@MapWin@@QAEXXZ 0x0046EB90-0x0046EB95 BYTE_EXACT
-// symbol    ?on_lose_mouse_capture@MapWin@@UAEXXZ
-// size      5 bytes
-// prototype void (__thiscall ?on_lose_mouse_capture@MapWin@@QAEXXZ)(MapWin* this)
-// callers   0   call targets   0
-// kind      thunk
-// flags     thunk;sp_ready;purged_ok
-// calls     (none)
-Return Value: n/a
-Status: Complete
-*/
-// Losing the pointer cancels the go mode wholesale: the whole body is one
-// tail `jmp go_reset` (E9 at 0x0046EB90), which a void function whose only
-// statement is the void call compiles to under /O2 - the same sibcall merge
-// game_close (game.cpp) documents.
-void MapWin::on_lose_mouse_capture() {
-    go_reset();
 }
 
 // ====================
@@ -3342,6 +3350,434 @@ static Vert OceanCornerVerts[16];
 
 static inline int omniscient_view() {
     return (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW);
+}
+
+
+// ORIGINAL: 0x00421920 ?on_nc_left_down@thunk1_MapWin@@QAEXHH@Z 0x00421920-0x00421928 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned image 01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf: constructor span at 0x004626E0 stores table 0x0066A57C; exact cell 0x0066A600 is 0x00421920.", "The complete original thunk bytes at 0x00421920 tail to pinned target 0x0046F700.", "Fresh full build build-fpcqf1x8: ??_7MapWin@@6BWin@@@+0x84 COFF relocation selects ?on_nc_left_down@MapWin@@$4PPPPPPPM@A@AEXHH@Z; thunk bytes and its unique relative tail relocation target ?on_nc_left_down@MapWin@@UAEXHH@Z.", "The owner compile receipt inputs were unchanged and match current files at proposal emission; selected output is observed in the fresh MAP/PE but this proposal does not claim complete link-preservation acceptance.", "Historical source kind `game`, original identity/name, complete span, and parsed claims/lessons are checked unchanged after native-writer readback."], "reason": "The pinned MapWin constructor at 0x004626E0 installs the ??_7MapWin@@6BWin@@@ address point; its exact slot cell at +0x84 selects original identity 0x00421920. The fresh full-build owner COFF vftable relocation selects the compiler-generated thunk ?on_nc_left_down@MapWin@@$4PPPPPPPM@A@AEXHH@Z, whose unique physical relative tail targets ?on_nc_left_down@MapWin@@UAEXHH@Z. The original marker name and complete source history remain attached to this FILE identity."}
+// kind      game
+// symbol    ?on_nc_left_down@MapWin@@$4PPPPPPPM@A@AEXHH@Z
+// ORIGINAL: 0x004210D0 sub_4210d0 0x004210D0-0x004210E7 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x004210D0..0x004210E6 adjusts ECX by +0x21A6C, calls MapWin destructor 0x00420F90, calls GraphicWin destructor 0x005D4DD0, then returns", "pinned BaseWin and replay cleanup continuations pass the complete embedded MapWin address in ECX before tail-jumping to 0x004210D0; helper uses its own receiver and does not read caller-frame state", "src/mapwin.h declares MapWin publicly virtually derives from GraphicWin; its pinned vbtable 0x0066C870 supplies the +0x21A6C virtual-base offset"], "reason": "Bind the pinned generated MapWin virtual-base teardown entry to the real MapWin object and its GraphicWin virtual base while retaining the canonical MapWin marker home."}
+// compile_context src/basewin.cpp
+// kind game
+// symbol    ??_DMapWin@@QAEXXZ
+// RECOVERY_GENERATED: v1 vbtable 0x0066C870 0x0066C878 ??_8MapWin@@7B@ 0x004626E0
+
+// ORIGINAL: 0x00421820 ??_Gthunk1_MapWin@@UAEPAXI@Z 0x00421820-0x00421828 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned image 01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf: constructor span at 0x004626E0 stores table 0x0066A57C; exact cell 0x0066A57C is 0x00421820.", "The complete original thunk bytes at 0x00421820 tail to pinned target 0x00421830.", "Fresh full build build-fpcqf1x8: ??_7MapWin@@6BWin@@@+0x0 COFF relocation selects ??_EMapWin@@$4PPPPPPPM@A@AEPAXI@Z; thunk bytes and its unique relative tail relocation target ??_EMapWin@@UAEPAXI@Z.", "The owner compile receipt inputs were unchanged and match current files at proposal emission; selected output is observed in the fresh MAP/PE but this proposal does not claim complete link-preservation acceptance.", "Historical source kind `game`, original identity/name, complete span, and parsed claims/lessons are checked unchanged after native-writer readback."], "reason": "The pinned MapWin constructor at 0x004626E0 installs the ??_7MapWin@@6BWin@@@ address point; its exact slot cell at +0x0 selects original identity 0x00421820. The fresh full-build owner COFF vftable relocation selects the compiler-generated thunk ??_EMapWin@@$4PPPPPPPM@A@AEPAXI@Z, whose unique physical relative tail targets ??_EMapWin@@UAEPAXI@Z. The original marker name and complete source history remain attached to this FILE identity."}
+// kind      game
+// symbol    ??_EMapWin@@$4PPPPPPPM@A@AEPAXI@Z
+
+// The C++ compiler owns the scalar deleting destructor below. Do not
+// add a hand-written deleting wrapper or explicit destructor cascade.
+// Current source ownership is not original TU or COMDAT-selection proof.
+// ORIGINAL: 0x00421830 ??_GMapWin@@UAEPAXI@Z 0x00421830-0x00421866 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["historical seed:src/recovered/units/00421830.cpp", "task:window-generated-deletion-owners", "Pinned entry receives the MapWin virtual GraphicWin subobject at complete-object+0x21A6C; own-part destructor, virtual-base destructor and conditional delete are separate native stages.", "Fresh emitted code and receiver/target controls remain required. Duplicate COMDAT emission does not establish historical translation-unit placement or retained link selection."], "reason": "The existing real class lifetime generates this deleting entry; bind compiler-owned code rather than transcribing receiver arithmetic or invoking member/base destructors twice."}
+
+// Compiler-generated Win-branch capture adjustor from the genuine
+// MapWin override and virtual GraphicWin base; no handwritten thunk body.
+/*
+Purpose: Adjust the receiver from MapWin's thunk1 subobject to the one
+         MapWin::on_lose_mouse_capture expects, then forward unchanged.
+// ORIGINAL: 0x00421870 ?on_lose_mouse_capture@thunk1_MapWin@@QAEXXZ 0x00421870-0x00421878 FILE BYTE_EXACT
+// symbol    ?on_lose_mouse_capture@MapWin@@$4PPPPPPPM@A@AEXXZ
+// size      8 bytes
+// prototype void (__thiscall ?on_lose_mouse_capture@thunk1_MapWin@@QAEXXZ)(MapWin* this)
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: n/a
+Status: Complete
+*/
+
+// Compiler-generated Win slot13 adjustor for the genuine MapWin resize
+// override. The virtual-base layout owns the receiver adjustment.
+/*
+Purpose: Adjust the receiver from MapWin's thunk1 subobject to the one
+         MapWin::on_resize expects, then forward unchanged.
+// ORIGINAL: 0x00421890 ?on_resize@thunk1_MapWin@@QAEXHH@Z 0x00421890-0x00421898 FILE BYTE_EXACT
+// symbol    ?on_resize@MapWin@@$4PPPPPPPM@A@AEXHH@Z
+// size      8 bytes
+// prototype void (__thiscall ?on_resize@thunk1_MapWin@@QAEXHH@Z)(MapWin* this, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     sp_ready;purged_ok
+// calls     (none)
+Return Value: n/a
+Status: Complete
+*/
+
+// Compiler-generated Win slot17 receiver adjustment for MapWin mouse feedback.
+// The original catalogue name remains on the mapping below.
+/*
+Purpose: Adjust the receiver from MapWin's thunk1 subobject to the one
+         MapWin::on_mouse_move expects, then forward unchanged.
+// ORIGINAL: 0x004218B0 ?on_mouse_move@thunk1_MapWin@@QAEXHH@Z 0x004218B0-0x004218B8 FILE BYTE_EXACT
+// symbol    ?on_mouse_move@MapWin@@$4PPPPPPPM@A@AEXHH@Z
+// size      8 bytes
+// prototype void (__thiscall ?on_mouse_move@thunk1_MapWin@@QAEXHH@Z)(MapWin* this, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: n/a
+Status: Complete
+*/
+
+// ORIGINAL: 0x00421950 ??_Gthunk2_MapWin@@UAEPAXI@Z 0x00421950-0x00421961 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned image 01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf: constructor span at 0x004626E0 stores table 0x0066A574; exact cell 0x0066A574 is 0x00421950.", "The complete original thunk bytes at 0x00421950 tail to pinned target 0x00421830.", "Fresh full build build-fpcqf1x8: ??_7MapWin@@6BBuffer@@@+0x0 COFF relocation selects ??_EMapWin@@$4PPPPPLLI@EEE@AEPAXI@Z; thunk bytes and its unique relative tail relocation target ??_EMapWin@@UAEPAXI@Z.", "The owner compile receipt inputs were unchanged and match current files at proposal emission; selected output is observed in the fresh MAP/PE but this proposal does not claim complete link-preservation acceptance.", "Historical source kind `game`, original identity/name, complete span, and parsed claims/lessons are checked unchanged after native-writer readback."], "reason": "The pinned MapWin constructor at 0x004626E0 installs the ??_7MapWin@@6BBuffer@@@ address point; its exact slot cell at +0x0 selects original identity 0x00421950. The fresh full-build owner COFF vftable relocation selects the compiler-generated thunk ??_EMapWin@@$4PPPPPLLI@EEE@AEPAXI@Z, whose unique physical relative tail targets ??_EMapWin@@UAEPAXI@Z. The original marker name and complete source history remain attached to this FILE identity."}
+// kind      game
+// symbol    ??_EMapWin@@$4PPPPPLLI@EEE@AEPAXI@Z
+
+
+// Fixed-slot bindings carried from 00462870.cpp
+
+// ORIGINAL: 0x00462870 ?clear@MapWin@@QAEXH@Z 0x00462870-0x00462959 FILE BYTE_EXACT
+// HOMED 2026-09-04 from the 0x00462870 artifact; the artifact's
+// `g_9392c0`/`g_939340`/`g_009392b8`/`g_00949870`/`g_00949874` are the
+// ConsoleGlobal's cursor_history_x_/cursor_history_y_/cursor_history_index_
+// members (console.h) and the tree's
+// MapLongitudeBounds / MapLatitudeBounds (map.h), and `g_00939e5c` is the new
+// IfaceScreenWidth binding above. Measured in the tree: 8/65.
+// Exact with the `? 0 : -6` ternary, zoom before view_flags_, and the
+// cursor index read directly.
+// working copy - scaffold materialised by --work
+// size      233 bytes
+// prototype void (__thiscall ?clear@MapWin@@QAEXH@Z)(MapWin* this, int)
+// callers   12   call targets   1
+// kind      game
+// flags     frame;sp_ready;purged_ok
+// calls     0x00644EF2
+
+void MapWin::clear(int index) {
+    map_view_index_ = index;
+    zoom_offset_ = IfaceScreenWidth >= 1000 ? 0 : -6;
+    view_flags_ = 0;
+    view_active_ = (index == 0);
+
+    int halfHeight = MapLatitudeBounds / 2;
+    center_y_ = halfHeight;
+    int halfWidth = MapLongitudeBounds / 2;
+    center_x_ = (halfWidth ^ halfHeight) & 1 ^ halfWidth;
+
+    if (index == 0) {
+        int cy = ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_];
+        int cx = ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_];
+        if (cy >= 0 && cy < MapLatitudeBounds && cx >= 0 && cx < MapLongitudeBounds) {
+            center_x_ = cx;
+            center_y_ = ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_];
+        }
+    }
+
+    cursor_resource_id_ = 0x7f00;
+    cursor_sprite_ = 0;
+    if (owned_ != 0) {
+        free_if_set(owned_);
+        owned_ = 0;
+    }
+}
+
+// Fixed-slot bindings carried from 00462980.cpp
+
+// ORIGINAL: 0x00462980 ?calculate_dimensions@MapWin@@QAEXXZ 0x00462980-0x00462EFA FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned462D82/462DB1 load initial or bypass count;462DA2/462DEB/462E1A reload after each row. Third pass keeps the prior count and retests owned_ at462DF8.", "Pinned stores brightness0..3 and altitude4..8; terrain/detail9..11 remain untouched. No allocation, range guard or safety fix is introduced.", "GraphicWin inherits Win then Buffer; Win size0x444 and Buffer DIB biWidth/biHeight0x80/0x84 identify GraphicWin offsets0x4C4/0x4C8. MapWin virtually inherits GraphicWin and Console inherits MapWin.", "Pinned462A23/462A57/462B23 read width and462A3E/462A77/462B6A read stored signed height independently. Pinned463058 onward compares pixel width before negative stored height; the short circuit and output-write paths are retained.", "Pinned Font init calls462E5D/462E9C/462EE1 load the LPCSTR global691B2C for fonts A/C/B with styles0/2/1. interface_fonts.h declares LPCSTR DefaultFontFace; font.h declares Font::init(LPCSTR,int,int); each call reloads the global pointer."], "reason": "Invalidate the existing cache through named brightness/altitude fields while retaining the original shared signed area-count flow. Use the genuine virtual GraphicWin/Buffer DIB members rather than a fixed MapWin base displacement; preserve original read points and signed-height arithmetic. Restore Font::init pointer arguments rather than treating a font-name character as an address."}
+// size      1402 bytes
+// prototype void (__thiscall ?calculate_dimensions@MapWin@@QAEXXZ)(MapWin* this)
+// callers   3   call targets   1
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     0x00618F40
+void MapWin::calculate_dimensions() {
+    margin_x_ = 0;
+    margin_y_ = 0;
+    const int zoom_scale = (by_zoom(50, zoom_offset_) + 1) / 4;
+    zoom_unit_ = zoom_scale;
+    if (zoom_scale < 1) {
+        zoom_unit_ = 1;
+    }
+    // The sizes are derived from the stored fields (VC6 forwards the stored
+    // values), with only tile_width a local. The image divides with signed
+    // IDIV; mapwin.h still declares tile_center_dx_..zoom_unit_ uint32_t, so
+    // the reads feeding a division are cast to int.
+    half_tile_height_ = zoom_unit_ * 2;
+    tile_center_dx_ = half_tile_height_ * 2;
+    tile_center_dy_ = half_tile_height_;
+    const int tile_width = half_tile_height_ * 4;
+    tile_pixel_width_ = tile_width;
+    tile_pixel_height_ = zoom_unit_ * 4;
+    odd_row_columns_ = (pixel_width() + tile_width - 1) / tile_width;
+    rows_above_ = (tile_pixel_height_ - dib_.bmiHeader.biHeight + static_cast<int>(half_tile_height_) - 1) / tile_pixel_height_;
+    even_row_columns_ = (pixel_width() + tile_center_dy_ * 2 + tile_width - 1) / tile_width;
+    rows_below_ = (tile_pixel_height_ - dib_.bmiHeader.biHeight + static_cast<int>(half_tile_height_) - 1) / tile_pixel_height_;
+    if (this == static_cast<MapWin *>(&ConsoleGlobal)) {
+        const int y = center_y_;
+        const int x = center_x_;
+        MapWinPrimaryCorner.left = x;
+        MapWinPrimaryCorner.top = y;
+        MapWinPrimaryCorner.right = x;
+        MapWinPrimaryCorner.bottom = y;
+        const int rows = rows_above_;
+        const int columns = odd_row_columns_;
+        expand_rect(&MapWinPrimaryCorner, columns, rows);
+        expand_rect(&MapWinPrimaryCorner, -4, -4);
+        MapWinPrimaryCorner.bottom -= 2;
+    }
+    if (odd_row_columns_ > MapLongitudeBounds / 2) {
+        odd_row_columns_ = MapLongitudeBounds / 2;
+        even_row_columns_ = odd_row_columns_ + 1;
+        margin_x_ = (pixel_width() - odd_row_columns_ * tile_pixel_width_) / 2;
+    }
+    if (rows_above_ > MapLatitudeBounds / 2) {
+        rows_above_ = MapLatitudeBounds / 2;
+        rows_below_ = rows_above_ + 1;
+        margin_y_ = (pixel_height() - tile_pixel_height_ * rows_above_) / 2;
+    }
+    odd_row_columns_ = odd_row_columns_ < MapLongitudeBounds / 2 ? odd_row_columns_
+                                                         : MapLongitudeBounds / 2;
+    even_row_columns_ = even_row_columns_ < MapLongitudeBounds / 2 ? even_row_columns_
+                                                         : MapLongitudeBounds / 2;
+    view_origin_y_ = center_y_ - rows_above_;
+    view_origin_y_ = range(view_origin_y_, -2, MapLatitudeBounds + (2 - rows_above_) * 2);
+    view_origin_x_ = xrange(center_x_ - odd_row_columns_);
+    if (MapIsFlat & 1) {
+        view_origin_x_ = range(view_origin_x_, -4, MapLongitudeBounds + (2 - odd_row_columns_) * 2);
+    }
+    view_origin_x_ = ((view_origin_x_ ^ view_origin_y_) & 1) ^ view_origin_x_;
+    int fog_width;
+    // WORKAROUND(decl): each fog extent goes through a block-local scaled
+    // value, so by_zoom's shift finishes in eax before the copy as in the
+    // image (0x00462CC7, 0x00462D0E); the Mac stores by_zoom's result directly.
+    // Measured 2026-11-23: the Mac form (both fields from `?:`, then
+    // `field /= 3` for all three) is 25 rows, registers only (sar after the
+    // copy, a constant 1/0xff register); with a named-result by_zoom 21.
+    if ((view_flags_ & 2) && zoom_offset_ > -11) {
+        int scaled = by_zoom(12, zoom_offset_);
+        fog_width = scaled;
+    } else {
+        fog_width = 0;
+    }
+    fog_width_ = fog_width;
+    int fog_height;
+    if ((view_flags_ & 2) && zoom_offset_ > -11) {
+        int scaled = by_zoom(4, zoom_offset_);
+        fog_height = scaled;
+    } else {
+        fog_height = 0;
+    }
+    fog_height_ = fog_height;
+    altitude_scale_ = 0x19;
+    if (GameDataStateStorage.fields_.game_more_preferences_ & 0x10000) {
+        altitude_scale_ = 8;
+        fog_width_ = fog_width / 3;
+        fog_height_ = fog_height / 3;
+    }
+    if (altitude_scale_ != cached_altitude_scale_) {
+        cached_altitude_scale_ = altitude_scale_;
+        clear_all_altitude();
+    }
+    if (zoom_offset_ != static_cast<int>(cached_zoom_offset_)) {
+        UNK7();
+        clear_all_altitude();
+        cached_zoom_offset_ = zoom_offset_;
+        int size = tile_pixel_height_ * 5 / 16;
+        if (size > 12) {
+            size = 12;
+        }
+        if (font_a_size_ != size) {
+            font_a_size_ = size;
+            font_a_.init(DefaultFontFace, size, 0);
+        }
+        size = tile_pixel_height_ * 5 / 16;
+        if (size > 12) {
+            size = 12;
+        }
+        if (font_c_size_ != size) {
+            font_c_size_ = size;
+            font_c_.init(DefaultFontFace, size, 2);
+        }
+        size = tile_pixel_height_ * 2 / 5;
+        if (size > 12) {
+            size = 12;
+        }
+        if (font_b_size_ != size) {
+            font_b_size_ = size;
+            font_b_.init(DefaultFontFace, size, 1);
+        }
+    }
+}
+
+// ORIGINAL: 0x00462F00 ?tile_to_pixel@MapWin@@QAEXHHPAHPAH@Z 0x00462F00-0x0046303C FILE BYTE_EXACT
+// symbol    ?tile_to_pixel@MapWin@@QAEXHHPAH0@Z
+// size      316 bytes
+// prototype void (__thiscall ?tile_to_pixel@MapWin@@QAEXHHPAHPAH@Z)(MapWin* this, int xCoord, int yCoord, int*, int*)
+// callers   18   call targets   1
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     0x0046FE70
+// Original0x00462F4D and0x00462F6B load the receiver's horizontal margin;
+// 0x00462F95 reloads the original x argument for the out-of-view fallback.
+// The four altitude samples use the unwrapped input coordinates, in4..1 order.
+// LEVER: wrapped_x is seeded from tile_x before the width load and the seam
+// add is width + tile_x (the image's `mov edx,eax / lea eax,[ebx+edx]`).
+// Exact once the four samples are summed and shifted in one expression.
+void MapWin::tile_to_pixel(int tile_x, int tile_y, int *pixel_x, int *pixel_y) {
+    int wrapped_x = tile_x;
+    int map_width = MapLongitudeBounds;
+    int relative_x;
+    bool in_view = false;
+    if (tile_y >= view_origin_y_ &&
+        tile_y < rows_below_ + rows_above_ + view_origin_y_) {
+        int flat = MapIsFlat & 1;
+        if (flat == 0) {
+            if (tile_x < view_origin_x_) {
+                wrapped_x = map_width + tile_x;
+            }
+            if (wrapped_x >= even_row_columns_ + odd_row_columns_ + view_origin_x_) {
+                wrapped_x -= map_width;
+            }
+        }
+        if (wrapped_x >= view_origin_x_ &&
+            wrapped_x < even_row_columns_ + odd_row_columns_ + view_origin_x_) {
+            in_view = true;
+            relative_x = tile_x - view_origin_x_;
+            if (flat == 0) {
+                if (relative_x < 0) {
+                    relative_x += map_width;
+                } else if (relative_x >= map_width) {
+                    relative_x -= map_width;
+                }
+            }
+        }
+    }
+    if (!in_view) {
+        relative_x = tile_x - view_origin_x_;
+        if (relative_x > map_width / 2) {
+            relative_x -= map_width;
+        }
+        if (relative_x < -(map_width / 2)) {
+            relative_x += map_width;
+        }
+    }
+    *pixel_x = tile_center_dx_ * (relative_x - 1) + margin_x_;
+    int altitude = (get_alt(tile_x, tile_y, 4) + get_alt(tile_x, tile_y, 3) +
+                    get_alt(tile_x, tile_y, 2) + get_alt(tile_x, tile_y, 1)) >> 2;
+    *pixel_y = (tile_y - view_origin_y_ - 1) * tile_center_dy_ +
+               margin_y_ - altitude;
+}
+
+// ORIGINAL: 0x00463040 ?pixel_to_tile@MapWin@@QAEHHHPAHPAH@Z 0x00463040-0x004632CC FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["GraphicWin inherits Win then Buffer; Win size0x444 and Buffer DIB biWidth/biHeight0x80/0x84 identify GraphicWin offsets0x4C4/0x4C8. MapWin virtually inherits GraphicWin and Console inherits MapWin.", "Pinned462A23/462A57/462B23 read width and462A3E/462A77/462B6A read stored signed height independently. Pinned463058 onward compares pixel width before negative stored height; the short circuit and output-write paths are retained."], "reason": "Use the genuine virtual GraphicWin/Buffer DIB members rather than a fixed MapWin base displacement; preserve original read points and signed-height arithmetic."}
+// symbol    ?pixel_to_tile@MapWin@@QAEHHHPAH0@Z
+//           VC6 merges the two identical `int *` argument types into the
+//           back-reference `0`, so the definition emits `PAH0` where the
+//           catalogue spells `PAHPAH`. Same two pointers, one mangling.
+// TRIED: MISMATCH #10 'lea' vs 'cmp' - transcribed the Ghidra pseudocode almost verbatim (including the vbtable-indirected bounds check via *(int*)(*this+4)); the entry sequence loading eax/ecx from [edi] and [eax+4] diverges around instruction 10, not chased further.
+// working copy - scaffold materialised by --work
+// size      652 bytes
+// prototype int (__thiscall ?pixel_to_tile@MapWin@@QAEHHHPAHPAH@Z)(MapWin* this, int, int, int*, int*)
+// callers   7   call targets   1
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     0x0046FE70
+
+int MapWin::pixel_to_tile(int x_pixel, int y_pixel, int *out_tile_x,
+                          int *out_tile_y) {
+    if (x_pixel >= pixel_width() || y_pixel >= pixel_height()) {
+        return 1;
+    }
+    x_pixel -= margin_x_;
+    y_pixel -= margin_y_;
+    if (x_pixel < 0 || y_pixel < 0) {
+        return 1;
+    }
+    // WORKAROUND(decl): VC6 folds the identical quotients after assigning
+    // registers. This keeps the origin reload ahead of the width spill
+    // at 0x4630B2 and 0x4630B5.
+    int origin = view_origin_x_;
+    int width = tile_pixel_width_;
+    int tile_x = wrap_map_x(origin +
+                            (y_pixel ? x_pixel / width : x_pixel / width) * 2 + 1);
+    // The wrapped column is saved at [ebp-0x18] (0x4630ED). The lower
+    // arm reloads that copy while decrementing the output tile in esi.
+    int saved_column = tile_x;
+    int column;
+    int row = view_origin_y_ + (y_pixel / tile_pixel_height_) * 2 + 1;
+    int upper;
+    // No half-width local: the image reads tile_center_dx_ once here and keeps
+    // it as a compiler CSE temporary in its own frame slot ([ebp-0x10],
+    // 0x463109) for the two corner products; a named copy is propagated
+    // back to member reads and loses that slot (frame 0x14 vs 0x18).
+    if (wrap_map_x(origin + ((x_pixel - tile_center_dx_) / width) * 2 + 1) ==
+        tile_x) {
+        column = saved_column + 1;
+        tile_x++;
+        row--;
+        upper = 1;
+    } else {
+        tile_x--;
+        column = saved_column;
+        row--;
+        upper = 0;
+    }
+    // Pixel offsets of the diamond's left and right corners.
+    // Spell out both offsets. VC6 shares the subtraction at 0x46315C,
+    // keeping origin in ECX and the second wrap's bound in EDX.
+    // Both corners are Mac xrange (the Mac twin wraps both in place,
+    // 0x13D950..0x13D9B0, with the flat test first): the image wraps them in
+    // place (0x46316F/0x463177 on ecx, 0x463190/0x463198 on eax) with the
+    // bounds read once per corner, as xrange does. wrap_map_x / wrap_x_in_place
+    // here built the result in the bounds register and copied it out at an
+    // extra join (blocks 48 vs 47, three layout differences, 10 slot rows).
+    // WORKAROUND(decl): the folded choice keeps tile_x in ESI through
+    // the corner split and allows both loop arms to reload it into EDX.
+    const int left = tile_center_dx_ *
+        xrange(row ? column - origin - 1 : column - origin - 1);
+    const int right = tile_center_dx_ * xrange(column - origin);
+    // The pixel offset from the left corner reuses x_pixel: the image stores it to
+    // x_pixel's own home (0x4631A7 `mov [ebp+8],eax`) and multiplies from there
+    // (0x46325B `imul ecx,[ebp+8]`); a separate local took [ebp-0x18] and pushed
+    // `right - left` to [ebp-0x14] (slot map: 4 wrong homes -> the sym7/sym8 tie only).
+    x_pixel -= left;
+    // No span local: `right - left` stays in the loop test and the compiler
+    // hoists it (image 0x46319A..0x4631AA: the right product, x_pixel's
+    // update, then the difference stored to [ebp-0x18]; a named local after
+    // x_pixel sinks the product below the x_pixel store, ap r90).
+    int top;
+    int bottom;
+    do {
+        if (upper) {
+            upper = 0;
+            top = (row - view_origin_y_) * tile_center_dy_ -
+                  get_alt(tile_x, row, 1);
+            bottom = (row - view_origin_y_ - 1) * tile_center_dy_ -
+                     get_alt(tile_x, row, 2);
+            tile_x--;
+            row++;
+        } else {
+            upper = 1;
+            top = (row - view_origin_y_ - 1) * tile_center_dy_ -
+                  get_alt(tile_x, row, 2);
+            bottom = (row - view_origin_y_) * tile_center_dy_ -
+                     get_alt(tile_x, row, 3);
+            tile_x++;
+            row++;
+        }
+        // WORKAROUND(decl): VC6 folds the two arms after ordering the
+        // products. The image subtracts top from bottom first at 0x463257.
+    } while ((row ? (bottom - top) * x_pixel : (bottom - top) * x_pixel)
+             <= (y_pixel - top) * (right - left));
+    row -= 2;
+    // WORKAROUND(volatile): test the flat bit before reloading the
+    // column (0x463274..0x463276). VC6 folds the helper's flat test.
+    *out_tile_x = (MapIsFlat & 1) ? tile_x
+        : wrap_map_x(static_cast<volatile int &>(tile_x));
+    *out_tile_y = row;
+    if (on_map(*out_tile_x, *out_tile_y)) {
+        return 0;
+    }
+    return 1;
 }
 
 /*
@@ -5025,141 +5461,95 @@ LAB_00466c32:;
     return result;
 }
 
-// The pinned image catalogue calls this entry sub_4688E0; the source name is
-// inferred from both typed MapWin callers (gen_tile at 0x00468CB9 and gen_map
-// at 0x0046A221), not from an original decorated name. Catalogued code span:
-// [0x004688E0, 0x00468BC5). Its jump/selector data at 0x00468BC8..0x00468C12
-// is adjacent data outside that span and is intentionally not source-mapped
-// here. See build/recovery/mapwin-gen-overlays-oct6/REPORT.md for the pinned
-// hash, full call chains, data interpretation, and remaining identity limits.
-// RECOVERY_ASSOCIATED: v1 switch_targets 0x004688E0 0x00468BC8 0x00468BE8 0x00468A49
-// RECOVERY_ASSOCIATED: v1 switch_selector 0x004688E0 0x00468BE8 0x00468C12 0x00468A43
-// ORIGINAL: 0x004688E0 sub_4688e0 0x004688E0-0x00468BC5 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf", "build/recovery/mapwin-gen-overlays-oct6/REPORT.md:catalogue-chunk-caller-storage", "build/recovery/mapwin-gen-overlays-oct6/INDEPENDENT-REVIEW-OCT6.md:original-0x4689EF-per-goal-reset", "native:COFF:218f67bf0421f47c7bbcbabcfa583b5d325520e1eff7580df081c758b94aa1cc:752bytes-39references"], "reason": "Complete MapWin goal overlays through genuine PlayerData Goal arrays, mapped game state and inherited Buffer APIs. Local name is inferred from two receiver-backed callers, not an original decorated symbol. Catalogue/chunk, receiver accesses and ret8 support extent; adjacent selector tables stay outside. Preserve unchecked strings, signed-short priorities, duplicate mutation and per-renderable-goal reset/global updates."}
-// symbol    ?gen_overlays@MapWin@@QAEXHH@Z
-void MapWin::gen_overlays(int x, int y) {
-    if ((view_flags_ & 0x2000U) == 0) {
-        return;
-    }
-
-    int pixel_x;
-    int pixel_y;
-    tile_to_pixel(x, y, &pixel_x, &pixel_y);
-
-    // The original visits factions 1 through 7. In ordinary view it keeps
-    // only the local faction; with omniscience it walks all seven rows.
-    // Each faction draws at most one goal: the first renderable record at
-    // this tile.
-    for (int faction = 1; faction < MaxPlayerNum; ++faction) {
-        const int omniscient =
-            GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW;
-        if (!omniscient && faction != ConsoleGlobal.faction_id_) {
-            continue;
-        }
-
-        int goal_index = 0;
-        Goal *walk = PlayersData[faction].goals;
-        for (; goal_index < MaxGoalsNum; ++goal_index, ++walk) {
-            Goal &goal = *walk;
-            if (x != goal.x || y != goal.y) {
+// Original0x00467970 paints visible base destinations and the local faction's
+// vehicle waypoint/transport routes over the map. Both record families are
+// owned arrays in base.h and veh.h; no archive-shaped mirror is needed.
+// Superseded seed deleted; seed paths below are historical Git provenance.
+// ORIGINAL: 0x00467970 ?draw_base_dest@MapWin@@QAEXH@Z 0x00467970-0x00467DD9 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00467970.cpp", "Pinned original image review controls route precedence, cursor sprite dispatch, signed zoom, actual API imports and original member/data dependencies. Bounded compile and host controls do not establish game acceptance."], "reason": "Recover the genuine MapWin/Console owner operation using typed members, actual shared storage, virtual base APIs and full original branch evidence; keep seed and historical obligations."}
+void MapWin::draw_base_dest(int draw_type) {
+    int line_type;
+    // One variable: the image keeps the base-route direction and the
+    // vehicle's triad in the same frame slot.
+    int direction;
+    int drew = 0;
+    if (view_flags_ & 0x40000U) {
+        for (int base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_;
+             ++base_id) {
+            if (Bases[base_id].faction_id_current != ConsoleGlobal.faction_id_) {
                 continue;
             }
-            const int16_t type = goal.type;
-            if (type < 0 || goal.priority == 0) {
-                continue;
-            }
-            if (goal.priority >= 0) {
-                goto found;
-            }
-            // A negative priority suppresses this record when any OTHER
-            // record (earlier or later) has the same type at this tile: the
-            // image mutates the current Goal's type to -1 in place and stops
-            // at the first such duplicate.
-            for (int other = 0; other < MaxGoalsNum; ++other) {
-                if (other != goal_index &&
-                    x == PlayersData[faction].goals[other].x &&
-                    y == PlayersData[faction].goals[other].y &&
-                    type == PlayersData[faction].goals[other].type) {
-                    goal.type = -1;
-                    break;
+            for (direction = 0; direction < 3; ++direction) {
+                const int16_t destination = Bases[base_id].auto_forward_slots[direction];
+                if (destination < 0) {
+                    continue;
+                }
+                const int x = Bases[base_id].x;
+                const int y = Bases[base_id].y;
+                const int dest_x = Bases[destination].x;
+                const int dest_y = Bases[destination].y;
+                if (tile_in_view(x, y, 0) ||
+                    tile_in_view(dest_x, dest_y, 0)) {
+                    // The three cases fall through (no break): one store
+                    // survives, reached by three dispatch tests, and
+                    // line_type takes the frame's last slot ([ebp-0x20]).
+                    switch (direction) {
+                    case 0:
+                        line_type = 10;
+                    case 1:
+                        line_type = 10;
+                    case 2:
+                        line_type = 10;
+                    }
+                    dest_line(x, Bases[base_id].y, dest_x, dest_y, line_type,
+                              ConsoleGlobal.faction_id_, direction, 0, 3, 5, 0);
+                    drew = 1;
                 }
             }
-            if (goal.type >= 0) {
-                goto found;
+        }
+    }
+    if (view_flags_ & 0xC00000U) {
+        for (int veh_id = 0; veh_id < GameDataStateStorage.fields_.vehicle_current_count_;
+             ++veh_id) {
+            const int faction = Vehs[veh_id].faction_id;
+            if (faction != ConsoleGlobal.faction_id_) {
+                continue;
             }
+            const uint32_t state = Vehs[veh_id].state & 0x01000200U;
+            if (!((state == 0x01000200U && (view_flags_ & 0x400000U)) ||
+                  (Vehs[veh_id].order == ORDER_MOVE_TO && (view_flags_ & 0x800000U)))) {
+                continue;
+            }
+            const int proto_id = Vehs[veh_id].proto_id;
+            direction = get_proto_triad(proto_id);
+            if (state == 0x01000200U && (view_flags_ & 0x400000U)) {
+                for (int i = 0; i < Vehs[veh_id].waypoint_count + (Vehs[veh_id].waypoint_count > 1); ++i) {
+                    dest_line(Vehs[veh_id].waypoint_x[i % (Vehs[veh_id].waypoint_count + 1)],
+                              Vehs[veh_id].waypoint_y[i % (Vehs[veh_id].waypoint_count + 1)],
+                              Vehs[veh_id].waypoint_x[(i + 1) % (Vehs[veh_id].waypoint_count + 1)],
+                              Vehs[veh_id].waypoint_y[(i + 1) % (Vehs[veh_id].waypoint_count + 1)],
+                              Vehs[veh_id].proto_id, Vehs[veh_id].faction_id, direction,
+                              (Vehs[veh_id].state & 0x01000200U) == 0x01000200U, 3, 5, 0);
+                }
+            } else {
+                dest_line(Vehs[veh_id].x, Vehs[veh_id].y, Vehs[veh_id].waypoint_x[0], Vehs[veh_id].waypoint_y[0],
+                          proto_id, faction, direction, (Vehs[veh_id].state & 0x01000200U) == 0x01000200U, 2, 2, 0);
+                if (Vehs[veh_id].state & VSTATE_UNK_2000000) {
+                    for (int point = 0; point < Vehs[veh_id].waypoint_count; ++point) {
+                        dest_line(Vehs[veh_id].waypoint_x[point], Vehs[veh_id].waypoint_y[point],
+                                  Vehs[veh_id].waypoint_x[point + 1],
+                                  Vehs[veh_id].waypoint_y[point + 1], Vehs[veh_id].proto_id,
+                                  Vehs[veh_id].faction_id, direction,
+                                  (Vehs[veh_id].state & 0x01000200U) == 0x01000200U,
+                                  2, 2, 0);
+                    }
+                }
+            }
+            drew = 1;
         }
-        continue;
-
-    found:
-        RECT text_area;
-        set_rectangle_dimensions(&text_area, pixel_x, pixel_y, tile_pixel_width_,
-                                 tile_pixel_height_);
-
-        // The image resets the shared text buffer, then in omniscient view
-        // prepends only the faction noun's FIRST character: it truncates
-        // StringTemp at index 1 right after the strcat.
-        StringTemp[0] = '\0';
-        if (omniscient) {
-            parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
-            strcat(StringTemp, Players[faction].noun_faction);
-            StringTemp[1] = '\0';
-        }
-
-        // Each label is the one-character .rdata string the image's case
-        // block pushes (0x00686360.."s" at 0x00686378, in case-block order).
-        // The original adjacent selector tables (0x00468BC8/0x00468BE8) map
-        // only these Goal type values to a one-character label and color;
-        // the cases stay in the image's block order. Other nonnegative
-        // types, including values above 0x29, keep the default color and
-        // have no label. Keep numeric identities rather than inventing
-        // names for the enum values.
-        int color = 0xFF;
-        switch (PlayersData[faction].goals[goal_index].type) {
-        case 0:
-// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62520 0x004688E0
-            strcat(StringTemp, "a");
-            color = 0xF9;
-            break;
-        case 2:
-// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62522 0x004688E0
-            strcat(StringTemp, "d");
-            color = 0xFB;
-            break;
-        case 9:
-// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62524 0x004688E0
-            strcat(StringTemp, "f");
-            color = 0xFA;
-            break;
-        case 8:
-// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62526 0x004688E0
-            strcat(StringTemp, "c");
-            color = 0xFE;
-            break;
-        case 6:
-// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62528 0x004688E0
-            strcat(StringTemp, "n");
-            color = 0xFC;
-            break;
-        case 41:
-// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62530 0x004688E0
-            strcat(StringTemp, "^");
-            color = 0xFF;
-            break;
-        case 3:
-// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62532 0x004688E0
-            strcat(StringTemp, "s");
-            color = 0xFD;
-            break;
-        }
-
-        const int16_t priority = PlayersData[faction].goals[goal_index].priority;
-        char number[80];
-        _itoa(ABS(priority), number, 10);
-        strcat(StringTemp, number);
-
-        Buffer::set_text_color(color, 0, 1, 1);
-        Buffer::set_font(&font_b_, 0, 0, 0);
-        Buffer::write_cent_l(StringTemp, &text_area);
+    }
+    if (draw_type != 0 && drew) {
+        on_update();
     }
 }
 
@@ -5357,6 +5747,707 @@ void MapWin::draw_base_names() {
         return;
     }
     set_clip(&saved_clip);
+}
+
+// The pinned image catalogue calls this entry sub_4688E0; the source name is
+// inferred from both typed MapWin callers (gen_tile at 0x00468CB9 and gen_map
+// at 0x0046A221), not from an original decorated name. Catalogued code span:
+// [0x004688E0, 0x00468BC5). Its jump/selector data at 0x00468BC8..0x00468C12
+// is adjacent data outside that span and is intentionally not source-mapped
+// here. See build/recovery/mapwin-gen-overlays-oct6/REPORT.md for the pinned
+// hash, full call chains, data interpretation, and remaining identity limits.
+// RECOVERY_ASSOCIATED: v1 switch_targets 0x004688E0 0x00468BC8 0x00468BE8 0x00468A49
+// RECOVERY_ASSOCIATED: v1 switch_selector 0x004688E0 0x00468BE8 0x00468C12 0x00468A43
+// ORIGINAL: 0x004688E0 sub_4688e0 0x004688E0-0x00468BC5 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf", "build/recovery/mapwin-gen-overlays-oct6/REPORT.md:catalogue-chunk-caller-storage", "build/recovery/mapwin-gen-overlays-oct6/INDEPENDENT-REVIEW-OCT6.md:original-0x4689EF-per-goal-reset", "native:COFF:218f67bf0421f47c7bbcbabcfa583b5d325520e1eff7580df081c758b94aa1cc:752bytes-39references"], "reason": "Complete MapWin goal overlays through genuine PlayerData Goal arrays, mapped game state and inherited Buffer APIs. Local name is inferred from two receiver-backed callers, not an original decorated symbol. Catalogue/chunk, receiver accesses and ret8 support extent; adjacent selector tables stay outside. Preserve unchecked strings, signed-short priorities, duplicate mutation and per-renderable-goal reset/global updates."}
+// symbol    ?gen_overlays@MapWin@@QAEXHH@Z
+void MapWin::gen_overlays(int x, int y) {
+    if ((view_flags_ & 0x2000U) == 0) {
+        return;
+    }
+
+    int pixel_x;
+    int pixel_y;
+    tile_to_pixel(x, y, &pixel_x, &pixel_y);
+
+    // The original visits factions 1 through 7. In ordinary view it keeps
+    // only the local faction; with omniscience it walks all seven rows.
+    // Each faction draws at most one goal: the first renderable record at
+    // this tile.
+    for (int faction = 1; faction < MaxPlayerNum; ++faction) {
+        const int omniscient =
+            GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW;
+        if (!omniscient && faction != ConsoleGlobal.faction_id_) {
+            continue;
+        }
+
+        int goal_index = 0;
+        Goal *walk = PlayersData[faction].goals;
+        for (; goal_index < MaxGoalsNum; ++goal_index, ++walk) {
+            Goal &goal = *walk;
+            if (x != goal.x || y != goal.y) {
+                continue;
+            }
+            const int16_t type = goal.type;
+            if (type < 0 || goal.priority == 0) {
+                continue;
+            }
+            if (goal.priority >= 0) {
+                goto found;
+            }
+            // A negative priority suppresses this record when any OTHER
+            // record (earlier or later) has the same type at this tile: the
+            // image mutates the current Goal's type to -1 in place and stops
+            // at the first such duplicate.
+            for (int other = 0; other < MaxGoalsNum; ++other) {
+                if (other != goal_index &&
+                    x == PlayersData[faction].goals[other].x &&
+                    y == PlayersData[faction].goals[other].y &&
+                    type == PlayersData[faction].goals[other].type) {
+                    goal.type = -1;
+                    break;
+                }
+            }
+            if (goal.type >= 0) {
+                goto found;
+            }
+        }
+        continue;
+
+    found:
+        RECT text_area;
+        set_rectangle_dimensions(&text_area, pixel_x, pixel_y, tile_pixel_width_,
+                                 tile_pixel_height_);
+
+        // The image resets the shared text buffer, then in omniscient view
+        // prepends only the faction noun's FIRST character: it truncates
+        // StringTemp at index 1 right after the strcat.
+        StringTemp[0] = '\0';
+        if (omniscient) {
+            parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
+            strcat(StringTemp, Players[faction].noun_faction);
+            StringTemp[1] = '\0';
+        }
+
+        // Each label is the one-character .rdata string the image's case
+        // block pushes (0x00686360.."s" at 0x00686378, in case-block order).
+        // The original adjacent selector tables (0x00468BC8/0x00468BE8) map
+        // only these Goal type values to a one-character label and color;
+        // the cases stay in the image's block order. Other nonnegative
+        // types, including values above 0x29, keep the default color and
+        // have no label. Keep numeric identities rather than inventing
+        // names for the enum values.
+        int color = 0xFF;
+        switch (PlayersData[faction].goals[goal_index].type) {
+        case 0:
+// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62741 0x004688E0
+            strcat(StringTemp, "a");
+            color = 0xF9;
+            break;
+        case 2:
+// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62743 0x004688E0
+            strcat(StringTemp, "d");
+            color = 0xFB;
+            break;
+        case 9:
+// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62745 0x004688E0
+            strcat(StringTemp, "f");
+            color = 0xFA;
+            break;
+        case 8:
+// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62747 0x004688E0
+            strcat(StringTemp, "c");
+            color = 0xFE;
+            break;
+        case 6:
+// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62749 0x004688E0
+            strcat(StringTemp, "n");
+            color = 0xFC;
+            break;
+        case 41:
+// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62751 0x004688E0
+            strcat(StringTemp, "^");
+            color = 0xFF;
+            break;
+        case 3:
+// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62753 0x004688E0
+            strcat(StringTemp, "s");
+            color = 0xFD;
+            break;
+        }
+
+        const int16_t priority = PlayersData[faction].goals[goal_index].priority;
+        char number[80];
+        _itoa(ABS(priority), number, 10);
+        strcat(StringTemp, number);
+
+        Buffer::set_text_color(color, 0, 1, 1);
+        Buffer::set_font(&font_b_, 0, 0, 0);
+        Buffer::write_cent_l(StringTemp, &text_area);
+    }
+}
+
+// ORIGINAL: 0x00468CD0 ?compute_clip@MapWin@@QAEHHHHPAURECT@@@Z 0x00468CD0-0x00468F8D FILE BYTE_EXACT
+// symbol    ?compute_clip@MapWin@@QAEHHHHPAUtagRECT@@@Z
+//           The same windows.h `typedef struct tagRECT` mangling every other
+//           `RECT *` parameter in this tree carries; the bytes are the body below.
+// TRIED: this->tile_center_dy_ (offset 0x1DDC0, matches self[0x7770] and the class's own field name) and the virtual-base offset table at *(int*)this (vbptr[1] gives the displacement, then +this+0x474 or +0x4c8) reproduce the two IntersectRect-source-rect and default-bottom reads; diverges early (#6) given the function's size (701 bytes, four scan loops) - not chased further.
+// working copy - scaffold materialised by --work
+// size      701 bytes
+// prototype int (__thiscall ?compute_clip@MapWin@@QAEHHHHPAURECT@@@Z)(MapWin* this, int, int, int, RECT*)
+// callers   3   call targets   1
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     0x00462F00
+// indirect  0x00468EF0 0x00468F58
+
+
+int MapWin::compute_clip(int x, int y, int radius, RECT *clip) {
+    RECT rect;
+    int pixel_x;
+    int pixel_y;
+    int i;
+    rect.left = 100000;
+    int column = wrap_map_x(x - radius * 2);
+    for (i = -radius; i <= radius; ++i) {
+        if (on_map(column, y + i * 2)) {
+            tile_to_pixel(column, y + i * 2, &pixel_x, &pixel_y);
+            if (pixel_x < rect.left) {
+                rect.left = pixel_x;
+            }
+        }
+    }
+    rect.right = 0;
+    column = wrap_map_x(x + radius * 2 + 2);
+    for (i = -radius; i <= radius; ++i) {
+        if (on_map(column, y + i * 2)) {
+            tile_to_pixel(column, y + i * 2, &pixel_x, &pixel_y);
+            if (pixel_x > rect.right) {
+                rect.right = pixel_x;
+            }
+        }
+    }
+    int row = y - radius * 2;
+    rect.top = 100000;
+    if (!on_map(x, row)) {
+        rect.top = 0;
+    } else {
+        for (i = -radius; i <= radius; ++i) {
+            tile_to_pixel(x + i * 2, row, &pixel_x, &pixel_y);
+            if (pixel_y < rect.top) {
+                rect.top = pixel_y;
+            }
+        }
+    }
+    rect.bottom = 0;
+    row = y + radius * 2 + 2;
+    if (!on_map(x, row)) {
+        rect.bottom = pixel_height();
+    } else {
+        for (i = -radius; i <= radius; ++i) {
+            tile_to_pixel(x + i * 2, row, &pixel_x, &pixel_y);
+            if (pixel_y > rect.bottom) {
+                rect.bottom = pixel_y;
+            }
+        }
+    }
+    rect.top -= tile_center_dy_;
+    // WORKAROUND(decl): a named pointer to rect2_ for the first IntersectRect only; the image (0x00468EE3) forms &rect before &rect2_ there, the direct spelling the other way round.
+    const RECT *bounds = &rect2_;
+    if (IntersectRect(clip, &rect, bounds)) {
+        if (radius == 0) {
+            const int grow_y = (rect.bottom - rect.top) / 4;
+            const int grow_x = (rect.right - rect.left) / 4;
+            expand_rect(&rect, grow_x, grow_y);
+        }
+        IntersectRect(clip, &rect, &rect2_);
+    }
+    if (clip->right - clip->left > 0 && clip->bottom - clip->top > 0) {
+        return 1;
+    }
+    return 0;
+}
+
+// Original0x00469720 labels the eight neighboring tiles around the current
+// console cursor using the original keypad order and this window's map scale.
+// Superseded seed deleted; seed paths below are historical Git provenance.
+// ORIGINAL: 0x00469720 ?draw_legend@MapWin@@QAEXXZ 0x00469720-0x004698C8;0x00655932-0x00655944 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00469720.cpp", "Pinned original image review controls route precedence, cursor sprite dispatch, signed zoom, actual API imports and original member/data dependencies. Bounded compile and host controls do not establish game acceptance."], "reason": "Recover the genuine MapWin/Console owner operation using typed members, actual shared storage, virtual base APIs and full original branch evidence; keep seed and historical obligations."}
+void MapWin::draw_legend() {
+    Font legend_font;
+    legend_font.init(DefaultFontFace,
+                     (tile_pixel_height_ * 2) / 3, 1);
+    // The image's 0x90-byte local frame holds this 0x50-byte conversion
+    // buffer immediately before its 0x28-byte Font object (0x469746/0x46976d).
+    char direction_text[0x50];
+
+    for (int direction = 0; direction < 8; ++direction) {
+        // Reloaded at the loop head in the original; drawing callbacks may
+        // run before the next direction reads the cursor history again.
+        const int cursor = ConsoleGlobal.cursor_history_index_;
+        int tile_x = wrap_map_x(ConsoleGlobal.cursor_history_x_[cursor] +
+                                VehMoveDeltaX[direction]);
+        const int tile_y = ConsoleGlobal.cursor_history_y_[cursor] +
+                           VehMoveDeltaY[direction];
+        if (tile_y < 0 || tile_y >= MapLatitudeBounds || tile_x < 0 ||
+            tile_x >= MapLongitudeBounds) {
+            continue;
+        }
+        int pixel_x;
+        int pixel_y;
+        tile_to_pixel(tile_x, tile_y, &pixel_x, &pixel_y);
+        StringTemp[0] = '\0';
+        const int label = MapDirectionPermutation[direction];
+        _itoa(label, direction_text, 10);
+        strcat(StringTemp, direction_text);
+        Buffer::set_text_color(0xFF, 0, 1, 1);
+        Buffer::write_cent(&legend_font, StringTemp, pixel_x, pixel_y,
+                           tile_pixel_width_, tile_pixel_height_);
+    }
+}
+
+// Original0x004698D0 draws the seven-by-seven diplomacy key to the right of
+// the map. The row and column indices both omit faction zero, the native-life
+// record, exactly as the original table bounds do.
+// Superseded seed deleted; seed paths below are historical Git provenance.
+// ORIGINAL: 0x004698D0 ?draw_wars@MapWin@@QAEXXZ 0x004698D0-0x00469B32 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/004698d0.cpp", "Pinned original image review controls route precedence, cursor sprite dispatch, signed zoom, actual API imports and original member/data dependencies. Bounded compile and host controls do not establish game acceptance."], "reason": "Recover the genuine MapWin/Console owner operation using typed members, actual shared storage, virtual base APIs and full original branch evidence; keep seed and historical obligations."}
+void MapWin::draw_wars() {
+    Font *const font = &font_b_;
+    const int character_width = font->width("W");
+    int y = font_line_advance(*font);
+    int max_width = character_width;
+    Buffer::set_font(font, 0, 0, 0);
+
+    for (int faction = 1; faction < MaxPlayerNum; ++faction) {
+        int width = character_width;
+        StringTemp[0] = '\0';
+        parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
+        strcat(StringTemp, Players[faction].noun_faction);
+        say_colon();
+        Buffer::set_text_color(InfoFactionTextColors[faction], 0, 1, 1);
+        width = Buffer::write_l(StringTemp, width, y);
+        if (max_width <= width) {
+            max_width = width;
+        }
+        // Loop advances read font_b_ fields straight off this.
+        y += (font_b_.unk_1_ >= 0 ? font_b_.pixel_height() + font_b_.unk_1_ : font_b_.line_height());
+    }
+
+    // The image never initialises letter before the grid loop.
+    char letter;
+    if (font_b_.unk_1_ >= 0) {
+        y = font_b_.pixel_height() + font_b_.unk_1_;
+    } else {
+        y = font_b_.line_height();
+    }
+    for (int row = 1; row < MaxPlayerNum; ++row) {
+        int x = max_width;
+        for (int column = 1; column < MaxPlayerNum; ++column) {
+            Buffer::set_text_color(InfoFactionTextColors[column], 0, 1, 1);
+            const uint32_t flags = PlayersData[row].diplo_treaties[column];
+            if ((flags & 8U) == 0) {
+                letter = '-';
+            } else if ((flags & 0x10U) != 0) {
+                letter = 'W';
+            } else if ((flags & 1U) != 0) {
+                letter = 'P';
+            } else if ((flags & 2U) != 0) {
+                letter = 'T';
+            } else if ((flags & 4U) != 0) {
+                letter = 't';
+            }
+            StringTemp[1] = '\0';
+            StringTemp[0] = letter;
+            Buffer::write_l(StringTemp, x, y);
+            x += character_width;
+        }
+        y += (font_b_.unk_1_ >= 0 ? font_b_.pixel_height() + font_b_.unk_1_ : font_b_.line_height());
+    }
+}
+
+/*
+Purpose: Generate the whole visible map - background, terrain, vehicles,
+         overlays, base names, legend and territory wars. Three row-major
+         scans walk the same window rectangle: rows come from view_origin_y_
+         plus the scan index, columns start at view_origin_x_ biased by the
+         ROW's parity - odd rows sit one tile right and take their column
+         count from odd_row_columns_ where even rows take it from even_row_columns_ -
+         and the column steps two tiles at a time because SMAC rows
+         interleave.
+         Each visited column is seam-wrapped once against MapLongitudeBounds
+         unless the map is flat, then bounds-gated, then optionally gated by
+         the two zoom rectangles at horizontal_damage_.left and vertical_damage_.left - whose
+         own left/right order may be swapped on a cylindrical map, in which
+         case membership is the union of the two arcs. The vehicle and
+         overlay scans admit a two-tile margin around those rectangles.
+         The overlay scan still calls tile_to_pixel even though it discards
+         the pixel pair: the image does the same (0x0046A215), and the call
+         cannot be dropped without changing behavior visible to a replacing
+         callee.
+// ORIGINAL: 0x00469CA0 ?gen_map@MapWin@@QAEXHH@Z 0x00469CA0-0x0046A292 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Original469CA0..46A292; retired seed git:5605e9af:src/unrecovered/00469ca0.cpp records this identity and exact span."], "reason": "The three scan passes are implemented as a typed MapWin member over its owned viewport and damage rectangles, with the image's terrain, vehicle, overlay, label and legend helpers retained as real calls."}
+// TRIED (retired seed git:5605e9af:src/unrecovered/00469ca0.cpp): faithful three-loop transcription matched through instruction #28 and diverged at
+//            #29 on the i&1 parity scheduling in the row/column base
+//            computation; hoisting `i & 1` to a temp changed nothing. The
+//            body below spells the scans idiomatically instead.
+// TRIED: 2026-09-21 variant deck (four spellings of the row/col base and
+//            count select: inline ternary, hoisted parity temp, parity
+//            between the two bases, if-selected count) - all four compile
+//            gen_map to identical sizes (1488 bytes /c /O2 /Gy /GR- /GX,
+//            1456 bytes with /Oy-) against the original's 1522, so the
+//            parity spelling is byte-neutral and the ternary form stays.
+//            The remaining extent gap is allocator-shaped: the image
+//            memory-homes the vehicle/overlay scans' eight +/-2 zoom
+//            margins at [ebp-0x30..-0x1c] through store-then-reload chains
+//            inside a 0x38-byte frame, keeps the scan index in the dead a2
+//            parameter slot and the third scan's column base in the dead a1
+//            slot, and reloads MapLongitudeBounds once per iteration into a
+//            register this tree re-reads; none of that is reachable by
+//            spelling, and the emitted call/reference set (fill, both
+//            bounds globals, MapIsFlat, tile_to_pixel, gen_terrain_poly,
+//            draw_vehicles, gen_overlays, draw_base_names, draw_legend,
+//            draw_wars, on_map) agrees with the image's nine targets.
+// size      1522 bytes
+// prototype void (__thiscall ?gen_map@MapWin@@QAEXHH@Z)(MapWin* this, int, int)
+// callers   1   call targets   9
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     0x00462F00 0x004632D0 0x00466CA0 0x00467DE0 0x004688E0 0x00469720 0x004698D0 0x004712A0 0x005D5250
+*/
+// NOTE: written for use WITHOUT the surrounding `#pragma inline_depth(0)` /
+// `#pragma inline_depth(8)` pair. The image expands three helpers inline in
+// every scan: on_map's bounds test (0x469D60..0x469D82, 0x469F0D..0x469F2E,
+// 0x46A10D..0x46A12E), the seam wrap (0x469D31..0x469D5D and the two copies)
+// and, in the terrain scan, gen_tile with a4 == 0 (0x469E02..0x469E4E: the
+// flags word loads at 0x469E13 before the null-checked Buffer conversion and
+// the nested on_map call at 0x469E4E is out of line with its result
+// discarded). inline_depth(0) suppresses all of these, which is why the old
+// body had to hand-copy them.
+// The vehicle and overlay scans test the tile against both damage rectangles
+// widened by two tiles. The image copies each rectangle through a pointer
+// temporary (lea eax,[esi+0x21a58]; mov edx,eax at 0x469F42 and 0x46A142) and
+// expands the same code in both scans: one inline taking the two rectangles
+// by address. X is half-open and may wrap the seam; Y is inclusive.
+static inline int tile_near_damage(int x, int y, const RECT *vertical,
+                                   const RECT *horizontal) {
+    RECT near_vertical;
+    RECT near_horizontal;
+    near_vertical = *vertical;
+    near_horizontal = *horizontal;
+    near_vertical.left -= 2;
+    near_vertical.right += 2;
+    near_vertical.top -= 2;
+    near_vertical.bottom += 2;
+    near_horizontal.left -= 2;
+    near_horizontal.right += 2;
+    near_horizontal.top -= 2;
+    near_horizontal.bottom += 2;
+    return (y >= near_vertical.top && y <= near_vertical.bottom &&
+            (near_vertical.left > near_vertical.right && (MapIsFlat & 1) == 0
+                 ? x >= near_vertical.left || x < near_vertical.right
+                 : x >= near_vertical.left && x < near_vertical.right)) ||
+           (y >= near_horizontal.top && y <= near_horizontal.bottom &&
+            (near_horizontal.left > near_horizontal.right && (MapIsFlat & 1) == 0
+                 ? x >= near_horizontal.left || x < near_horizontal.right
+                 : x >= near_horizontal.left && x < near_horizontal.right));
+}
+void MapWin::gen_map(int a1, int a2) {
+    int i;
+    int row;
+    int px;
+    int py;
+    if (a2 == 0) {
+        if ((view_flags_ & 0x82000000) == 0 && incremental_scroll_ == 0) {
+            GraphicWin::fill(0x41);
+        }
+        for (i = 0; i < rows_above_ + rows_below_ + 1; i++) {
+            row = view_origin_y_ + i;
+            const int odd = i & 1;
+            const int start = view_origin_x_ + odd;
+            const int count = odd ? odd_row_columns_ : even_row_columns_;
+            for (int j = 0; j < count; j++) {
+                const int col = start + j * 2;
+                const int wrapped = wrap_map_x(col);
+                // No margin here: the terrain scan reads the two damage
+                // rectangles straight from the members (0x469D92..0x469E00).
+                if (on_map(wrapped, row) &&
+                    (incremental_scroll_ == 0 ||
+                     (row >= vertical_damage_.top && row <= vertical_damage_.bottom &&
+                      (vertical_damage_.left > vertical_damage_.right && (MapIsFlat & 1) == 0
+                           ? wrapped >= vertical_damage_.left ||
+                                 wrapped < vertical_damage_.right
+                           : wrapped >= vertical_damage_.left &&
+                                 wrapped < vertical_damage_.right)) ||
+                     (row >= horizontal_damage_.top && row <= horizontal_damage_.bottom &&
+                      (horizontal_damage_.left > horizontal_damage_.right && (MapIsFlat & 1) == 0
+                           ? wrapped >= horizontal_damage_.left ||
+                                 wrapped < horizontal_damage_.right
+                           : wrapped >= horizontal_damage_.left &&
+                                 wrapped < horizontal_damage_.right)))) {
+                    // 0x469E02..0x469E53: gen_tile(wrapped, row, a1, 0)
+                    // expanded inline (see gen_radius).
+                    gen_tile_expanded(this, wrapped, row, a1, 0);
+                }
+            }
+        }
+    }
+
+    for (i = 0; i < rows_above_ + rows_below_ + 1; i++) {
+        row = view_origin_y_ + i;
+        const int odd = i & 1;
+        const int start = view_origin_x_ + odd;
+        const int count = odd ? odd_row_columns_ : even_row_columns_;
+        for (int j = 0; j < count; j++) {
+            const int col = start + j * 2;
+            const int wrapped = wrap_map_x(col);
+            if (on_map(wrapped, row) &&
+                (incremental_scroll_ == 0 ||
+                 tile_near_damage(wrapped, row, &vertical_damage_, &horizontal_damage_))) {
+                tile_to_pixel(wrapped, row, &px, &py);
+                draw_vehicles(wrapped, row, px, py - tile_center_dy_, a1);
+            }
+        }
+    }
+
+    draw_base_names();
+
+    if ((view_flags_ & 0x2000) != 0) {
+        for (i = 0; i < rows_above_ + rows_below_ + 1; i++) {
+            row = view_origin_y_ + i;
+            const int odd = i & 1;
+            const int start = view_origin_x_ + odd;
+            const int count = odd ? odd_row_columns_ : even_row_columns_;
+            for (int j = 0; j < count; j++) {
+                const int col = start + j * 2;
+                const int wrapped = wrap_map_x(col);
+                if (on_map(wrapped, row) &&
+                    (incremental_scroll_ == 0 ||
+                     tile_near_damage(wrapped, row, &vertical_damage_, &horizontal_damage_))) {
+                    // The pixel pair is discarded, as in the image (0x46A215).
+                    tile_to_pixel(wrapped, row, &px, &py);
+                    gen_overlays(wrapped, row);
+                }
+            }
+        }
+    }
+
+    if ((view_flags_ & 0x20000) != 0) {
+        draw_legend();
+    }
+    if ((view_flags_ & 0x100000) != 0) {
+        draw_wars();
+    }
+}
+
+// ORIGINAL: 0x0046A4A0 ?draw_tile@MapWin@@QAEXHHH@Z 0x0046A4A0-0x0046A52F FILE BYTE_EXACT
+// working copy - scaffold materialised by --work
+// size      143 bytes
+// prototype void (__thiscall ?draw_tile@MapWin@@QAEXHHH@Z)(MapWin* this, int xCoord, int yCoord, int)
+// callers   1   call targets   1
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     0x0046A2A0
+
+void MapWin::draw_tile(int a1, int a2, int a3) {
+    int rowStart = view_origin_y_;
+    int col = a1; int row = a2;
+    if (row < rowStart) { return; }
+    if (row >= rows_below_ + rows_above_ + rowStart) { return; }
+    if ((MapIsFlat & 1) == 0) {
+        int colStart = view_origin_x_;
+        if (col < colStart) {
+            col = MapLongitudeBounds + col;
+        }
+        if (col >= even_row_columns_ + odd_row_columns_ + colStart) {
+            col = col - MapLongitudeBounds;
+        }
+    }
+    int colStart2 = view_origin_x_;
+    if (col < colStart2) { return; }
+    if (col >= even_row_columns_ + odd_row_columns_ + colStart2) {
+        return;
+    }
+    draw_radius(a1, row, 0, a3);
+}
+
+// MapWin::draw_cursor, 0x0046AD60. The map's terrain cursor repaint: fetch
+// the current cursor tile from the parallel x/y tables, clip it against the
+// view window (with the cylindrical wrap when the map is round), and hand
+// the tile to draw_radius as a radius-0 repaint. mapwin.h declares the
+// member; the distinct free cursor remains a separate operation.
+// LEVER: the cursor index is read at each subscript, y before x, and the
+// adjusted x is seeded before the nested view tests (the image's
+// `mov eax,edx` ahead of the y compare).
+/*
+Purpose: Repaint the map tile under the terrain cursor.
+// ORIGINAL: 0x0046AD60 ?draw_cursor@MapWin@@QAEXXZ 0x0046AD60-0x0046ADF1 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Original46AD60..46ADF1; retired seed git:ee30a69d:src/unrecovered/0046ad60.cpp records the same identity and spans with its table-addressing TRIED note kept below.", "The receiver is mapwin.h's own window: the view fields 0x1DDA4..0x1DDD8 are declared members and draw_radius is declared beside them; 0x0094988C is map.cpp's MapIsFlat and 0x00949870 its MapLongitudeBounds.", "The cursor index and parallel x/y arrays at 0x009392B8/0x009392C0/0x00939340 are ConsoleGlobal members, as declared in console.h."], "reason": "Coverage transcription of terrain cursor repaint on the typed MapWin receiver using the Console owner for cursor history."}
+Status: Coverage transcription - unclaimed body
+*/
+void MapWin::draw_cursor() {
+    int y = ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_];
+    int x = ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_];
+    if (tile_in_view(x, y, 0)) {
+        draw_radius(x, y, 0, 2);
+    }
+}
+
+// ORIGINAL: 0x0046AE00 ?draw_cursor@@YAXXZ 0x0046AE00-0x0046AEED FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"reason":"Use full map longitude bounds for viewport seam adjustments while retaining cursor gating and arrow dispatch.","evidence":["Pinned46AE80 adds949870 MapLongitudeBounds to tile X;46AE9A subtracts the same full-width object.68FAF0 MapLongitude is a different half-width row stride."]}
+// NOTE ON THE HANDOFF: this was queued as "declare it on MapWin", but the
+// image's mangled name is ?draw_cursor@@YAXXZ - a FREE function taking
+// nothing, not a member. It walks every slot of the map-window table rather
+// than acting on one window, which is what the name is hiding. So it lives at
+// file scope beside the other free drawing helpers, not on the class.
+//
+// TRIED: MapWinTable spelled as the header's `MapWinSlots &` accessor. The
+// image walks a live cursor (`add ebx,4 / cmp ebx,0x7d3c5c`) and an index loop
+// compares a different thing; the walk is kept, the end bound spelled as the
+// table's own one-past-the-end slot.
+// LEVER: the walk is an int index loop after all - VC6 strength-reduces it to
+//        the image's ebx cursor with a signed `jl` and an `index == 0` slot
+//        compare. MapWin::draw_cursor's body is spelled out in the loop: the
+//        image inlines that member here, and this compiler keeps a plain
+//        `window->draw_cursor()` out of line (measured: 20 instructions with
+//        a call; `inline` on the member inlines it but drops the
+//        out-of-line 0x0046AD60 copy console.cpp calls).
+// size      237 bytes
+// callers   2   call targets   2
+// kind      game
+// flags     frame;sp_ready;purged_ok
+// calls     0x0046A2A0 0x004BDEA0
+// 0x0046AE04 reads ConsoleGlobal's survey mode at 0x9392B0: any active
+// survey mode suppresses this cursor pass.
+
+void __cdecl draw_cursor() {
+    if (ConsoleGlobal.survey_mode_ == 0) {
+        for (int index = 0; index < (int)MapWinTableSlots; ++index) {
+            MapWin *window = MapWinTable[index];
+            if (window != 0 && (index == 0 || window->view_active_ != 0)) {
+                // MapWin::draw_cursor, expanded: the image inlines it here.
+                int y = ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_];
+                int x = ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_];
+                if (window->tile_in_view(x, y, 0)) {
+                    window->draw_radius(x, y, 0, 2);
+                }
+            }
+        }
+    }
+    TutorialWindow.draw_arrow();
+}
+
+/*
+Purpose: Refresh the fog-of-war drawing over one tile (or a second tile
+         with it): under the map fog preference every live map window
+         redraws the tile with the caller's radius (plus one when widened)
+         against the acting faction; without it every live window draws
+         the single tile with the caller's draw type.
+
+// HISTORICAL SCAFFOLD ROLE: SCAFFOLD Transitional leaf collection, not completed genuine owner recovery; preserve body evidence during owner migration.
+// ORIGINAL: 0x0046AF90 ?draw_tile_fixup@@YAXHHHH@Z 0x0046AF90-0x0046B031 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["source:src/mapwin.h MapWinTable, MapWinTableSlots, field_1DD74_, and draw_radius", "source:src/mapwin.cpp source definition of both draw_tile_fixup overloads", "source:src/game.h GameDataStateStorage preference field; source:src/console.h ConsoleGlobal"], "reason": "Own the original one-tile map redraw in MapWin: its existing table, activity member, draw method, global preference and active faction are all declared source owners."}
+// size      161 bytes
+// prototype
+// callers   7   call targets   1
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     0x0046A2A0
+Return Value: n/a
+Status: Coverage transcription - claim pending re-measurement
+*/
+
+void __cdecl draw_tile_fixup(int x_coord, int y_coord, int wider_radius,
+                             int draw_type) {
+    if (GameDataStateStorage.fields_.game_more_preferences_ & MPREF_MAP_SHOW_FOG_WAR) {
+        int const faction = ConsoleGlobal.faction_id_;
+        for (unsigned int slot = 0; slot < MapWinTableSlots; ++slot) {
+            MapWin *const window = MapWinTable[slot];
+            if (window == 0) {
+                continue;
+            }
+            if (slot != 0 && window->view_active_ == 0) {
+                continue;
+            }
+            window->draw_radius(x_coord, y_coord, (wider_radius != 0) + 1,
+                                faction);
+        }
+    } else {
+        for (unsigned int slot = 0; slot < MapWinTableSlots; ++slot) {
+            MapWin *const window = MapWinTable[slot];
+            if (window == 0) {
+                continue;
+            }
+            if (slot != 0 && window->view_active_ == 0) {
+                continue;
+            }
+            window->draw_radius(x_coord, y_coord, 0, draw_type);
+        }
+    }
+}
+
+/*
+Purpose: The twin-tile form of draw_tile_fixup: the first walk redraws
+         (x_coord, y_coord) with the widened-radius rule, a second walk
+         redraws (second_x_coord, second_y_coord) the same way unless the
+         caller passed -1, and the no-fog path draws only the first tile
+         with the caller's draw type.
+
+// HISTORICAL SCAFFOLD ROLE: SCAFFOLD Transitional leaf collection, not completed genuine owner recovery; preserve body evidence during owner migration.
+// ORIGINAL: 0x0046B040 ?draw_tile_fixup@@YAXHHHHHH@Z 0x0046B040-0x0046B132 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["source:src/mapwin.h MapWinTable, MapWinTableSlots, field_1DD74_, and draw_radius", "source:src/mapwin.cpp source definition of the one-tile sibling", "pinned original function 0x0046B040 span 0x0046B040-0x0046B132 and retained FILE/BYTE_EXACT claim"], "reason": "Own the original paired-tile overload beside MapWin's existing map redraw API; retain its second fog walk and first-tile-only non-fog branch."}
+// size      242 bytes
+// prototype
+// callers   ?   call targets   1
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     0x0046A2A0
+Return Value: n/a
+Status: Coverage transcription - claim pending re-measurement
+*/
+
+void __cdecl draw_tile_fixup(int x_coord, int y_coord, int second_x_coord,
+                             int second_y_coord, int wider_radius,
+                             int draw_type) {
+    if (GameDataStateStorage.fields_.game_more_preferences_ & MPREF_MAP_SHOW_FOG_WAR) {
+        int const faction = ConsoleGlobal.faction_id_;
+        for (unsigned int slot = 0; slot < MapWinTableSlots; ++slot) {
+            MapWin *const window = MapWinTable[slot];
+            if (window == 0) {
+                continue;
+            }
+            if (slot != 0 && window->view_active_ == 0) {
+                continue;
+            }
+            window->draw_radius(x_coord, y_coord, (wider_radius != 0) + 1,
+                                faction);
+        }
+        if (second_x_coord != -1) {
+            int const faction = ConsoleGlobal.faction_id_;
+            for (unsigned int slot = 0; slot < MapWinTableSlots; ++slot) {
+                MapWin *const window = MapWinTable[slot];
+                if (window == 0) {
+                    continue;
+                }
+                if (slot != 0 && window->view_active_ == 0) {
+                    continue;
+                }
+                window->draw_radius(second_x_coord, second_y_coord,
+                                    (wider_radius != 0) + 1, faction);
+            }
+        }
+    } else {
+        for (unsigned int slot = 0; slot < MapWinTableSlots; ++slot) {
+            MapWin *const window = MapWinTable[slot];
+            if (window == 0) {
+                continue;
+            }
+            if (slot != 0 && window->view_active_ == 0) {
+                continue;
+            }
+            window->draw_radius(x_coord, y_coord, 0, draw_type);
+        }
+    }
 }
 
 // Original0x0046C0D0 builds the quick/context menu from live map owners, then
@@ -5801,104 +6892,6 @@ int MapWin::right_menu(int tile_x, int tile_y, int screen_x, int screen_y) {
     return 0;
 }
 
-// Original0x00469720 labels the eight neighboring tiles around the current
-// console cursor using the original keypad order and this window's map scale.
-// Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x00469720 ?draw_legend@MapWin@@QAEXXZ 0x00469720-0x004698C8;0x00655932-0x00655944 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00469720.cpp", "Pinned original image review controls route precedence, cursor sprite dispatch, signed zoom, actual API imports and original member/data dependencies. Bounded compile and host controls do not establish game acceptance."], "reason": "Recover the genuine MapWin/Console owner operation using typed members, actual shared storage, virtual base APIs and full original branch evidence; keep seed and historical obligations."}
-void MapWin::draw_legend() {
-    Font legend_font;
-    legend_font.init(DefaultFontFace,
-                     (tile_pixel_height_ * 2) / 3, 1);
-    // The image's 0x90-byte local frame holds this 0x50-byte conversion
-    // buffer immediately before its 0x28-byte Font object (0x469746/0x46976d).
-    char direction_text[0x50];
-
-    for (int direction = 0; direction < 8; ++direction) {
-        // Reloaded at the loop head in the original; drawing callbacks may
-        // run before the next direction reads the cursor history again.
-        const int cursor = ConsoleGlobal.cursor_history_index_;
-        int tile_x = wrap_map_x(ConsoleGlobal.cursor_history_x_[cursor] +
-                                VehMoveDeltaX[direction]);
-        const int tile_y = ConsoleGlobal.cursor_history_y_[cursor] +
-                           VehMoveDeltaY[direction];
-        if (tile_y < 0 || tile_y >= MapLatitudeBounds || tile_x < 0 ||
-            tile_x >= MapLongitudeBounds) {
-            continue;
-        }
-        int pixel_x;
-        int pixel_y;
-        tile_to_pixel(tile_x, tile_y, &pixel_x, &pixel_y);
-        StringTemp[0] = '\0';
-        const int label = MapDirectionPermutation[direction];
-        _itoa(label, direction_text, 10);
-        strcat(StringTemp, direction_text);
-        Buffer::set_text_color(0xFF, 0, 1, 1);
-        Buffer::write_cent(&legend_font, StringTemp, pixel_x, pixel_y,
-                           tile_pixel_width_, tile_pixel_height_);
-    }
-}
-
-// Original0x004698D0 draws the seven-by-seven diplomacy key to the right of
-// the map. The row and column indices both omit faction zero, the native-life
-// record, exactly as the original table bounds do.
-// Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x004698D0 ?draw_wars@MapWin@@QAEXXZ 0x004698D0-0x00469B32 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/004698d0.cpp", "Pinned original image review controls route precedence, cursor sprite dispatch, signed zoom, actual API imports and original member/data dependencies. Bounded compile and host controls do not establish game acceptance."], "reason": "Recover the genuine MapWin/Console owner operation using typed members, actual shared storage, virtual base APIs and full original branch evidence; keep seed and historical obligations."}
-void MapWin::draw_wars() {
-    Font *const font = &font_b_;
-    const int character_width = font->width("W");
-    int y = font_line_advance(*font);
-    int max_width = character_width;
-    Buffer::set_font(font, 0, 0, 0);
-
-    for (int faction = 1; faction < MaxPlayerNum; ++faction) {
-        int width = character_width;
-        StringTemp[0] = '\0';
-        parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
-        strcat(StringTemp, Players[faction].noun_faction);
-        say_colon();
-        Buffer::set_text_color(InfoFactionTextColors[faction], 0, 1, 1);
-        width = Buffer::write_l(StringTemp, width, y);
-        if (max_width <= width) {
-            max_width = width;
-        }
-        // Loop advances read font_b_ fields straight off this.
-        y += (font_b_.unk_1_ >= 0 ? font_b_.pixel_height() + font_b_.unk_1_ : font_b_.line_height());
-    }
-
-    // The image never initialises letter before the grid loop.
-    char letter;
-    if (font_b_.unk_1_ >= 0) {
-        y = font_b_.pixel_height() + font_b_.unk_1_;
-    } else {
-        y = font_b_.line_height();
-    }
-    for (int row = 1; row < MaxPlayerNum; ++row) {
-        int x = max_width;
-        for (int column = 1; column < MaxPlayerNum; ++column) {
-            Buffer::set_text_color(InfoFactionTextColors[column], 0, 1, 1);
-            const uint32_t flags = PlayersData[row].diplo_treaties[column];
-            if ((flags & 8U) == 0) {
-                letter = '-';
-            } else if ((flags & 0x10U) != 0) {
-                letter = 'W';
-            } else if ((flags & 1U) != 0) {
-                letter = 'P';
-            } else if ((flags & 2U) != 0) {
-                letter = 'T';
-            } else if ((flags & 4U) != 0) {
-                letter = 't';
-            }
-            StringTemp[1] = '\0';
-            StringTemp[0] = letter;
-            Buffer::write_l(StringTemp, x, y);
-            x += character_width;
-        }
-        y += (font_b_.unk_1_ >= 0 ? font_b_.pixel_height() + font_b_.unk_1_ : font_b_.line_height());
-    }
-}
-
 // WORKAROUND(inline): dead /Ob2 budget probe for MapWin::click. The image's
 // first 18 return sites tear the Popup down five states deep and the last
 // three six deep, final seven (116 EH states); without spend after the
@@ -5929,11 +6922,11 @@ static inline int click_probe(int x) {
 // that the complete owner body below remains partial; retain the detailed seed
 // observations and their obligations as history.
 // TRIED: GENUINELY PARTIAL - literal register-machine transliteration (same technique as 0x00547C10/0x00448D90: raw EBP(n)-mapped buffer standing in for the Popup/Scroll/2xFlatButton ensemble, original_method<> calls for their lifecycle, goto per basic block) but covers roughly the first ~1/4 of the function only (asm 0x0046D5D0-0x0046DD86 of a 0x46D5D0-0x46EB38+ span: the SEH-free prologue, the AlphaMenu/InfoWin/StatusWin/TutWin reset calls, the editor-mode/key-state checks, Console::edit_lock gate, pixel_to_tile click resolution, the world-climate redraw dispatch, and the NetDaemon base-lock + Dialogs base-picker + port_to_port confirmation flow, each with its own full Popup-cleanup early-exit). Every remaining branch (unit orders, right-click menu, build/terraform dispatch, and the shared tail at 0x46EB38) is UNWRITTEN - the two forward labels it would reach (LAB_0046eac4, LAB_0046eb38) are stubbed empty and the function returns there instead. Left this way rather than guessing the remaining ~3/4: every call/branch actually present above is a faithful, push-order- verified transcription, not invented filler. 1643 rebuilt bytes against 5528 scored original bytes.
-// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62874 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG63233 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x0046D5D0
-// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62893 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG63252 0x0046D5D0
 void MapWin::click(int pixel_x, int pixel_y, int button) {
     Popup popup;
     if (ignore_next_click_ != 0) {
@@ -6215,1495 +7208,6 @@ void MapWin::click(int pixel_x, int pixel_y, int button) {
     }
 }
 
-// Original0x00467970 paints visible base destinations and the local faction's
-// vehicle waypoint/transport routes over the map. Both record families are
-// owned arrays in base.h and veh.h; no archive-shaped mirror is needed.
-// Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x00467970 ?draw_base_dest@MapWin@@QAEXH@Z 0x00467970-0x00467DD9 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00467970.cpp", "Pinned original image review controls route precedence, cursor sprite dispatch, signed zoom, actual API imports and original member/data dependencies. Bounded compile and host controls do not establish game acceptance."], "reason": "Recover the genuine MapWin/Console owner operation using typed members, actual shared storage, virtual base APIs and full original branch evidence; keep seed and historical obligations."}
-void MapWin::draw_base_dest(int draw_type) {
-    int line_type;
-    // One variable: the image keeps the base-route direction and the
-    // vehicle's triad in the same frame slot.
-    int direction;
-    int drew = 0;
-    if (view_flags_ & 0x40000U) {
-        for (int base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_;
-             ++base_id) {
-            if (Bases[base_id].faction_id_current != ConsoleGlobal.faction_id_) {
-                continue;
-            }
-            for (direction = 0; direction < 3; ++direction) {
-                const int16_t destination = Bases[base_id].auto_forward_slots[direction];
-                if (destination < 0) {
-                    continue;
-                }
-                const int x = Bases[base_id].x;
-                const int y = Bases[base_id].y;
-                const int dest_x = Bases[destination].x;
-                const int dest_y = Bases[destination].y;
-                if (tile_in_view(x, y, 0) ||
-                    tile_in_view(dest_x, dest_y, 0)) {
-                    // The three cases fall through (no break): one store
-                    // survives, reached by three dispatch tests, and
-                    // line_type takes the frame's last slot ([ebp-0x20]).
-                    switch (direction) {
-                    case 0:
-                        line_type = 10;
-                    case 1:
-                        line_type = 10;
-                    case 2:
-                        line_type = 10;
-                    }
-                    dest_line(x, Bases[base_id].y, dest_x, dest_y, line_type,
-                              ConsoleGlobal.faction_id_, direction, 0, 3, 5, 0);
-                    drew = 1;
-                }
-            }
-        }
-    }
-    if (view_flags_ & 0xC00000U) {
-        for (int veh_id = 0; veh_id < GameDataStateStorage.fields_.vehicle_current_count_;
-             ++veh_id) {
-            const int faction = Vehs[veh_id].faction_id;
-            if (faction != ConsoleGlobal.faction_id_) {
-                continue;
-            }
-            const uint32_t state = Vehs[veh_id].state & 0x01000200U;
-            if (!((state == 0x01000200U && (view_flags_ & 0x400000U)) ||
-                  (Vehs[veh_id].order == ORDER_MOVE_TO && (view_flags_ & 0x800000U)))) {
-                continue;
-            }
-            const int proto_id = Vehs[veh_id].proto_id;
-            direction = get_proto_triad(proto_id);
-            if (state == 0x01000200U && (view_flags_ & 0x400000U)) {
-                for (int i = 0; i < Vehs[veh_id].waypoint_count + (Vehs[veh_id].waypoint_count > 1); ++i) {
-                    dest_line(Vehs[veh_id].waypoint_x[i % (Vehs[veh_id].waypoint_count + 1)],
-                              Vehs[veh_id].waypoint_y[i % (Vehs[veh_id].waypoint_count + 1)],
-                              Vehs[veh_id].waypoint_x[(i + 1) % (Vehs[veh_id].waypoint_count + 1)],
-                              Vehs[veh_id].waypoint_y[(i + 1) % (Vehs[veh_id].waypoint_count + 1)],
-                              Vehs[veh_id].proto_id, Vehs[veh_id].faction_id, direction,
-                              (Vehs[veh_id].state & 0x01000200U) == 0x01000200U, 3, 5, 0);
-                }
-            } else {
-                dest_line(Vehs[veh_id].x, Vehs[veh_id].y, Vehs[veh_id].waypoint_x[0], Vehs[veh_id].waypoint_y[0],
-                          proto_id, faction, direction, (Vehs[veh_id].state & 0x01000200U) == 0x01000200U, 2, 2, 0);
-                if (Vehs[veh_id].state & VSTATE_UNK_2000000) {
-                    for (int point = 0; point < Vehs[veh_id].waypoint_count; ++point) {
-                        dest_line(Vehs[veh_id].waypoint_x[point], Vehs[veh_id].waypoint_y[point],
-                                  Vehs[veh_id].waypoint_x[point + 1],
-                                  Vehs[veh_id].waypoint_y[point + 1], Vehs[veh_id].proto_id,
-                                  Vehs[veh_id].faction_id, direction,
-                                  (Vehs[veh_id].state & 0x01000200U) == 0x01000200U,
-                                  2, 2, 0);
-                    }
-                }
-            }
-            drew = 1;
-        }
-    }
-    if (draw_type != 0 && drew) {
-        on_update();
-    }
-}
-
-// ORIGINAL: 0x00468CD0 ?compute_clip@MapWin@@QAEHHHHPAURECT@@@Z 0x00468CD0-0x00468F8D FILE BYTE_EXACT
-// symbol    ?compute_clip@MapWin@@QAEHHHHPAUtagRECT@@@Z
-//           The same windows.h `typedef struct tagRECT` mangling every other
-//           `RECT *` parameter in this tree carries; the bytes are the body below.
-// TRIED: this->tile_center_dy_ (offset 0x1DDC0, matches self[0x7770] and the class's own field name) and the virtual-base offset table at *(int*)this (vbptr[1] gives the displacement, then +this+0x474 or +0x4c8) reproduce the two IntersectRect-source-rect and default-bottom reads; diverges early (#6) given the function's size (701 bytes, four scan loops) - not chased further.
-// working copy - scaffold materialised by --work
-// size      701 bytes
-// prototype int (__thiscall ?compute_clip@MapWin@@QAEHHHHPAURECT@@@Z)(MapWin* this, int, int, int, RECT*)
-// callers   3   call targets   1
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     0x00462F00
-// indirect  0x00468EF0 0x00468F58
-
-
-int MapWin::compute_clip(int x, int y, int radius, RECT *clip) {
-    RECT rect;
-    int pixel_x;
-    int pixel_y;
-    int i;
-    rect.left = 100000;
-    int column = wrap_map_x(x - radius * 2);
-    for (i = -radius; i <= radius; ++i) {
-        if (on_map(column, y + i * 2)) {
-            tile_to_pixel(column, y + i * 2, &pixel_x, &pixel_y);
-            if (pixel_x < rect.left) {
-                rect.left = pixel_x;
-            }
-        }
-    }
-    rect.right = 0;
-    column = wrap_map_x(x + radius * 2 + 2);
-    for (i = -radius; i <= radius; ++i) {
-        if (on_map(column, y + i * 2)) {
-            tile_to_pixel(column, y + i * 2, &pixel_x, &pixel_y);
-            if (pixel_x > rect.right) {
-                rect.right = pixel_x;
-            }
-        }
-    }
-    int row = y - radius * 2;
-    rect.top = 100000;
-    if (!on_map(x, row)) {
-        rect.top = 0;
-    } else {
-        for (i = -radius; i <= radius; ++i) {
-            tile_to_pixel(x + i * 2, row, &pixel_x, &pixel_y);
-            if (pixel_y < rect.top) {
-                rect.top = pixel_y;
-            }
-        }
-    }
-    rect.bottom = 0;
-    row = y + radius * 2 + 2;
-    if (!on_map(x, row)) {
-        rect.bottom = pixel_height();
-    } else {
-        for (i = -radius; i <= radius; ++i) {
-            tile_to_pixel(x + i * 2, row, &pixel_x, &pixel_y);
-            if (pixel_y > rect.bottom) {
-                rect.bottom = pixel_y;
-            }
-        }
-    }
-    rect.top -= tile_center_dy_;
-    // WORKAROUND(decl): a named pointer to rect2_ for the first IntersectRect only; the image (0x00468EE3) forms &rect before &rect2_ there, the direct spelling the other way round.
-    const RECT *bounds = &rect2_;
-    if (IntersectRect(clip, &rect, bounds)) {
-        if (radius == 0) {
-            const int grow_y = (rect.bottom - rect.top) / 4;
-            const int grow_x = (rect.right - rect.left) / 4;
-            expand_rect(&rect, grow_x, grow_y);
-        }
-        IntersectRect(clip, &rect, &rect2_);
-    }
-    if (clip->right - clip->left > 0 && clip->bottom - clip->top > 0) {
-        return 1;
-    }
-    return 0;
-}
-
-/*
-Purpose: Generate the whole visible map - background, terrain, vehicles,
-         overlays, base names, legend and territory wars. Three row-major
-         scans walk the same window rectangle: rows come from view_origin_y_
-         plus the scan index, columns start at view_origin_x_ biased by the
-         ROW's parity - odd rows sit one tile right and take their column
-         count from odd_row_columns_ where even rows take it from even_row_columns_ -
-         and the column steps two tiles at a time because SMAC rows
-         interleave.
-         Each visited column is seam-wrapped once against MapLongitudeBounds
-         unless the map is flat, then bounds-gated, then optionally gated by
-         the two zoom rectangles at horizontal_damage_.left and vertical_damage_.left - whose
-         own left/right order may be swapped on a cylindrical map, in which
-         case membership is the union of the two arcs. The vehicle and
-         overlay scans admit a two-tile margin around those rectangles.
-         The overlay scan still calls tile_to_pixel even though it discards
-         the pixel pair: the image does the same (0x0046A215), and the call
-         cannot be dropped without changing behavior visible to a replacing
-         callee.
-// ORIGINAL: 0x00469CA0 ?gen_map@MapWin@@QAEXHH@Z 0x00469CA0-0x0046A292 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Original469CA0..46A292; retired seed git:5605e9af:src/unrecovered/00469ca0.cpp records this identity and exact span."], "reason": "The three scan passes are implemented as a typed MapWin member over its owned viewport and damage rectangles, with the image's terrain, vehicle, overlay, label and legend helpers retained as real calls."}
-// TRIED (retired seed git:5605e9af:src/unrecovered/00469ca0.cpp): faithful three-loop transcription matched through instruction #28 and diverged at
-//            #29 on the i&1 parity scheduling in the row/column base
-//            computation; hoisting `i & 1` to a temp changed nothing. The
-//            body below spells the scans idiomatically instead.
-// TRIED: 2026-09-21 variant deck (four spellings of the row/col base and
-//            count select: inline ternary, hoisted parity temp, parity
-//            between the two bases, if-selected count) - all four compile
-//            gen_map to identical sizes (1488 bytes /c /O2 /Gy /GR- /GX,
-//            1456 bytes with /Oy-) against the original's 1522, so the
-//            parity spelling is byte-neutral and the ternary form stays.
-//            The remaining extent gap is allocator-shaped: the image
-//            memory-homes the vehicle/overlay scans' eight +/-2 zoom
-//            margins at [ebp-0x30..-0x1c] through store-then-reload chains
-//            inside a 0x38-byte frame, keeps the scan index in the dead a2
-//            parameter slot and the third scan's column base in the dead a1
-//            slot, and reloads MapLongitudeBounds once per iteration into a
-//            register this tree re-reads; none of that is reachable by
-//            spelling, and the emitted call/reference set (fill, both
-//            bounds globals, MapIsFlat, tile_to_pixel, gen_terrain_poly,
-//            draw_vehicles, gen_overlays, draw_base_names, draw_legend,
-//            draw_wars, on_map) agrees with the image's nine targets.
-// size      1522 bytes
-// prototype void (__thiscall ?gen_map@MapWin@@QAEXHH@Z)(MapWin* this, int, int)
-// callers   1   call targets   9
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     0x00462F00 0x004632D0 0x00466CA0 0x00467DE0 0x004688E0 0x00469720 0x004698D0 0x004712A0 0x005D5250
-*/
-// NOTE: written for use WITHOUT the surrounding `#pragma inline_depth(0)` /
-// `#pragma inline_depth(8)` pair. The image expands three helpers inline in
-// every scan: on_map's bounds test (0x469D60..0x469D82, 0x469F0D..0x469F2E,
-// 0x46A10D..0x46A12E), the seam wrap (0x469D31..0x469D5D and the two copies)
-// and, in the terrain scan, gen_tile with a4 == 0 (0x469E02..0x469E4E: the
-// flags word loads at 0x469E13 before the null-checked Buffer conversion and
-// the nested on_map call at 0x469E4E is out of line with its result
-// discarded). inline_depth(0) suppresses all of these, which is why the old
-// body had to hand-copy them.
-// The vehicle and overlay scans test the tile against both damage rectangles
-// widened by two tiles. The image copies each rectangle through a pointer
-// temporary (lea eax,[esi+0x21a58]; mov edx,eax at 0x469F42 and 0x46A142) and
-// expands the same code in both scans: one inline taking the two rectangles
-// by address. X is half-open and may wrap the seam; Y is inclusive.
-static inline int tile_near_damage(int x, int y, const RECT *vertical,
-                                   const RECT *horizontal) {
-    RECT near_vertical;
-    RECT near_horizontal;
-    near_vertical = *vertical;
-    near_horizontal = *horizontal;
-    near_vertical.left -= 2;
-    near_vertical.right += 2;
-    near_vertical.top -= 2;
-    near_vertical.bottom += 2;
-    near_horizontal.left -= 2;
-    near_horizontal.right += 2;
-    near_horizontal.top -= 2;
-    near_horizontal.bottom += 2;
-    return (y >= near_vertical.top && y <= near_vertical.bottom &&
-            (near_vertical.left > near_vertical.right && (MapIsFlat & 1) == 0
-                 ? x >= near_vertical.left || x < near_vertical.right
-                 : x >= near_vertical.left && x < near_vertical.right)) ||
-           (y >= near_horizontal.top && y <= near_horizontal.bottom &&
-            (near_horizontal.left > near_horizontal.right && (MapIsFlat & 1) == 0
-                 ? x >= near_horizontal.left || x < near_horizontal.right
-                 : x >= near_horizontal.left && x < near_horizontal.right));
-}
-void MapWin::gen_map(int a1, int a2) {
-    int i;
-    int row;
-    int px;
-    int py;
-    if (a2 == 0) {
-        if ((view_flags_ & 0x82000000) == 0 && incremental_scroll_ == 0) {
-            GraphicWin::fill(0x41);
-        }
-        for (i = 0; i < rows_above_ + rows_below_ + 1; i++) {
-            row = view_origin_y_ + i;
-            const int odd = i & 1;
-            const int start = view_origin_x_ + odd;
-            const int count = odd ? odd_row_columns_ : even_row_columns_;
-            for (int j = 0; j < count; j++) {
-                const int col = start + j * 2;
-                const int wrapped = wrap_map_x(col);
-                // No margin here: the terrain scan reads the two damage
-                // rectangles straight from the members (0x469D92..0x469E00).
-                if (on_map(wrapped, row) &&
-                    (incremental_scroll_ == 0 ||
-                     (row >= vertical_damage_.top && row <= vertical_damage_.bottom &&
-                      (vertical_damage_.left > vertical_damage_.right && (MapIsFlat & 1) == 0
-                           ? wrapped >= vertical_damage_.left ||
-                                 wrapped < vertical_damage_.right
-                           : wrapped >= vertical_damage_.left &&
-                                 wrapped < vertical_damage_.right)) ||
-                     (row >= horizontal_damage_.top && row <= horizontal_damage_.bottom &&
-                      (horizontal_damage_.left > horizontal_damage_.right && (MapIsFlat & 1) == 0
-                           ? wrapped >= horizontal_damage_.left ||
-                                 wrapped < horizontal_damage_.right
-                           : wrapped >= horizontal_damage_.left &&
-                                 wrapped < horizontal_damage_.right)))) {
-                    // 0x469E02..0x469E53: gen_tile(wrapped, row, a1, 0)
-                    // expanded inline (see gen_radius).
-                    gen_tile_expanded(this, wrapped, row, a1, 0);
-                }
-            }
-        }
-    }
-
-    for (i = 0; i < rows_above_ + rows_below_ + 1; i++) {
-        row = view_origin_y_ + i;
-        const int odd = i & 1;
-        const int start = view_origin_x_ + odd;
-        const int count = odd ? odd_row_columns_ : even_row_columns_;
-        for (int j = 0; j < count; j++) {
-            const int col = start + j * 2;
-            const int wrapped = wrap_map_x(col);
-            if (on_map(wrapped, row) &&
-                (incremental_scroll_ == 0 ||
-                 tile_near_damage(wrapped, row, &vertical_damage_, &horizontal_damage_))) {
-                tile_to_pixel(wrapped, row, &px, &py);
-                draw_vehicles(wrapped, row, px, py - tile_center_dy_, a1);
-            }
-        }
-    }
-
-    draw_base_names();
-
-    if ((view_flags_ & 0x2000) != 0) {
-        for (i = 0; i < rows_above_ + rows_below_ + 1; i++) {
-            row = view_origin_y_ + i;
-            const int odd = i & 1;
-            const int start = view_origin_x_ + odd;
-            const int count = odd ? odd_row_columns_ : even_row_columns_;
-            for (int j = 0; j < count; j++) {
-                const int col = start + j * 2;
-                const int wrapped = wrap_map_x(col);
-                if (on_map(wrapped, row) &&
-                    (incremental_scroll_ == 0 ||
-                     tile_near_damage(wrapped, row, &vertical_damage_, &horizontal_damage_))) {
-                    // The pixel pair is discarded, as in the image (0x46A215).
-                    tile_to_pixel(wrapped, row, &px, &py);
-                    gen_overlays(wrapped, row);
-                }
-            }
-        }
-    }
-
-    if ((view_flags_ & 0x20000) != 0) {
-        draw_legend();
-    }
-    if ((view_flags_ & 0x100000) != 0) {
-        draw_wars();
-    }
-}
-
-// ORIGINAL: 0x0046A4A0 ?draw_tile@MapWin@@QAEXHHH@Z 0x0046A4A0-0x0046A52F FILE BYTE_EXACT
-// working copy - scaffold materialised by --work
-// size      143 bytes
-// prototype void (__thiscall ?draw_tile@MapWin@@QAEXHHH@Z)(MapWin* this, int xCoord, int yCoord, int)
-// callers   1   call targets   1
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     0x0046A2A0
-
-void MapWin::draw_tile(int a1, int a2, int a3) {
-    int rowStart = view_origin_y_;
-    int col = a1; int row = a2;
-    if (row < rowStart) { return; }
-    if (row >= rows_below_ + rows_above_ + rowStart) { return; }
-    if ((MapIsFlat & 1) == 0) {
-        int colStart = view_origin_x_;
-        if (col < colStart) {
-            col = MapLongitudeBounds + col;
-        }
-        if (col >= even_row_columns_ + odd_row_columns_ + colStart) {
-            col = col - MapLongitudeBounds;
-        }
-    }
-    int colStart2 = view_origin_x_;
-    if (col < colStart2) { return; }
-    if (col >= even_row_columns_ + odd_row_columns_ + colStart2) {
-        return;
-    }
-    draw_radius(a1, row, 0, a3);
-}
-
-// ORIGINAL: 0x00470ED0 ?init_dummy@MapWin@@QAEXXZ 0x00470ED0-0x00470F68 FILE BYTE_EXACT
-// working copy - scaffold materialised by --work
-// size      152 bytes
-// prototype void (__thiscall ?init_dummy@MapWin@@QAEXXZ)(MapWin* this)
-// callers   1   call targets   2
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     0x005D4510 0x00644EF2
-
-void MapWin::init_dummy() {
-    int count;
-    int i;
-    int j;
-
-    altitude_scale_ = 0x19;
-    if (owned_ != 0) {
-        free_if_set(owned_);
-        owned_ = 0;
-    }
-    owned_ = static_cast<TerrainCacheEntry *>(mem_get(MapArea * sizeof(*owned_)));
-    count = MapArea;
-    if (count > 0) {
-        i = 0;
-        do {
-            for (j = 0; j < 4; j++) {
-                owned_[i].brightness[j] = 0xFF;
-            }
-            for (j = 0; j < 5; j++) {
-                owned_[i].altitude[j] = 0xFF;
-            }
-            owned_[i].terrain_bits = 0;
-            owned_[i].terrain_bits |= MapTiles[0].climate & 0xD0;
-            i++;
-        } while (i < MapArea);
-    }
-}
-
-// Cache writes for one corner altitude and its detail nibble.
-static inline void set_alt_cache(MapWin *w, int x, int y, int corner, int value) {
-    if (w->owned_ != 0) {
-        if (value >= 0x7F) {
-            value = 0x7F;
-        }
-        w->owned_[(MapLongitudeBounds >> 1) * y + (x >> 1)].altitude[corner] =
-            static_cast<unsigned char>(value);
-    }
-}
-
-// The Mac masks value in place, then clears and ors the nibble in two
-// statements (get_alt exact with that order).
-static inline void set_alt_detail(MapWin *w, int x, int y, int corner, int value) {
-    if (w->owned_ != 0 && corner != 0) {
-        TerrainCacheEntry &entry =
-            w->owned_[(MapLongitudeBounds >> 1) * y + (x >> 1)];
-        const int shift = (corner - 1) * 4;
-        value &= 0xF;
-        entry.altitude_detail &= ~(0xF << shift);
-        entry.altitude_detail |= value << shift;
-    }
-}
-
-// ORIGINAL: 0x0046FE70 ?get_alt@MapWin@@QAEHHHH@Z 0x0046FE70-0x00470414 FILE BYTE_EXACT
-// TRIED: get_alt_ratio() helper factoring the repeated scale-ratio computation (4 call sites collapsed to 1 call + reuse); recursive self-call kept inline per original; diverges at insn #3
-// working copy - scaffold materialised by --work
-// size      1444 bytes
-// prototype int (__thiscall ?get_alt@MapWin@@QAEHHHH@Z)(MapWin* this, int, int, int)
-// callers   8   call targets   1
-// kind      game
-// flags     frame;sp_ready;purged_ok
-// calls     0x0046FE70
-
-
-int MapWin::get_alt(int x, int y, int corner) {
-    if (!on_map(x, y)) {
-        return 0;
-    }
-    Map *tile = map_loc(x, y);
-    if ((tile->climate & ~0x1F) < 0x60) {
-        return 0;
-    }
-    int alt = tile->climate >> 5;
-    TerrainCacheEntry *entry;
-    int cached;
-    if (owned_ == 0) {
-        cached = 0;
-    } else {
-        entry = owned_ + ((MapLongitudeBounds >> 1) * y + (x >> 1));
-        cached = entry->altitude[corner];
-    }
-    if (cached != 0xFF) {
-        return static_cast<signed char>(cached);
-    }
-    int bonus = 0;
-    const int direction = tile->visible[0] >> 24;
-    // Original 0x0046FF47 zero-extends Arid; the other four table loads
-    // sign-extend their bytes.
-    if (tile->visible[0] & 2) {
-        bonus = AltBonusArid[AltDirectionTable[corner + direction * 5]];
-    } else if (tile->visible[0] & 1) {
-        bonus = AltBonusMoist[AltDirectionTable[corner + direction * 5]];
-    } else if (tile->visible[0] & 0x200) {
-        bonus = AltBonusRainy[AltDirectionTable[corner + direction * 5]];
-    } else if (tile->visible[0] & 0x100) {
-        bonus = AltBonusFlat[AltDirectionTable[corner + direction * 5]];
-    } else if (tile->visible[0] & 0x800) {
-        bonus = AltBonusOcean[AltDirectionTable[corner + direction * 5]];
-    }
-    if (corner == 0) {
-        int value = (alt - 3) * by_zoom(altitude_scale_, zoom_offset_);
-        if (bonus > 0) {
-            value += by_zoom(altitude_scale_, zoom_offset_) * bonus / 100;
-            if (value >= 0x7F) {
-                value = 0x7F;
-            }
-        } else if (bonus < 0) {
-            value += by_zoom(altitude_scale_, zoom_offset_) * bonus / 100;
-            if (value <= -0x7F) {
-                value = -0x7F;
-            }
-        }
-        set_alt_cache(this, x, y, 0, value);
-        return value;
-    }
-    // The (corner - 1) row of the corner tables: four neighbours.
-    int edge = 0;
-    int sum = 0;
-    int alt_sum = 0;
-    int count = 0;
-    for (;;) {
-        int nx = wrap_map_x(CornerOffsetX[corner - 1][count] + x);
-        int ny = CornerOffsetY[corner - 1][count] + y;
-        if (!on_map(nx, ny) || (map_loc(nx, ny)->climate & ~0x1F) < 0x60) {
-            sum = 0;
-            alt_sum = 0xC;
-            edge = 1;
-            break;
-        }
-        sum += get_alt(nx, ny, 0);
-        alt_sum += map_loc(nx, ny)->climate >> 5;
-        if (++count >= 4) {
-            break;
-        }
-    }
-    int value = sum >> 2;
-    // WORKAROUND(decl): the neighbour arms scale through a named local. Any
-    // two of the four bonus sites named give the image's register choice at
-    // 0x00470234 (none, one, three or all four do not): a local-count tie
-    // that appeared with the by_zoom header inline, not a known source form.
-    if (bonus > 0) {
-        int scale = by_zoom(altitude_scale_, zoom_offset_);
-        value += scale * bonus / 100;
-        if (value >= 0x7F) {
-            value = 0x7F;
-        }
-    } else if (bonus < 0) {
-        int scale = by_zoom(altitude_scale_, zoom_offset_);
-        value += scale * bonus / 100;
-        if (value <= -0x7F) {
-            value = -0x7F;
-        }
-    }
-    // Each neighbour stores the value under its opposite corner; the Mac's
-    // counter runs 0..3 with ((i + 2) & 3) + 1 as the corner (exact).
-    for (int i = 0; i < 4; ++i) {
-        int nx = wrap_map_x(CornerOffsetX[corner - 1][i] + x);
-        int ny = CornerOffsetY[corner - 1][i] + y;
-        if (on_map(nx, ny)) {
-            set_alt_cache(this, nx, ny, ((i + 2) & 3) + 1, value);
-            if (!edge) {
-                set_alt_detail(this, nx, ny, ((i + 2) & 3) + 1,
-                               alt_sum - (alt_at(nx, ny) << 2) + 4);
-            } else {
-                set_alt_detail(this, nx, ny, ((i + 2) & 3) + 1, 4);
-            }
-        }
-    }
-    return value;
-}
-
-// ORIGINAL: 0x00462F00 ?tile_to_pixel@MapWin@@QAEXHHPAHPAH@Z 0x00462F00-0x0046303C FILE BYTE_EXACT
-// symbol    ?tile_to_pixel@MapWin@@QAEXHHPAH0@Z
-// size      316 bytes
-// prototype void (__thiscall ?tile_to_pixel@MapWin@@QAEXHHPAHPAH@Z)(MapWin* this, int xCoord, int yCoord, int*, int*)
-// callers   18   call targets   1
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     0x0046FE70
-// Original0x00462F4D and0x00462F6B load the receiver's horizontal margin;
-// 0x00462F95 reloads the original x argument for the out-of-view fallback.
-// The four altitude samples use the unwrapped input coordinates, in4..1 order.
-// LEVER: wrapped_x is seeded from tile_x before the width load and the seam
-// add is width + tile_x (the image's `mov edx,eax / lea eax,[ebx+edx]`).
-// Exact once the four samples are summed and shifted in one expression.
-void MapWin::tile_to_pixel(int tile_x, int tile_y, int *pixel_x, int *pixel_y) {
-    int wrapped_x = tile_x;
-    int map_width = MapLongitudeBounds;
-    int relative_x;
-    bool in_view = false;
-    if (tile_y >= view_origin_y_ &&
-        tile_y < rows_below_ + rows_above_ + view_origin_y_) {
-        int flat = MapIsFlat & 1;
-        if (flat == 0) {
-            if (tile_x < view_origin_x_) {
-                wrapped_x = map_width + tile_x;
-            }
-            if (wrapped_x >= even_row_columns_ + odd_row_columns_ + view_origin_x_) {
-                wrapped_x -= map_width;
-            }
-        }
-        if (wrapped_x >= view_origin_x_ &&
-            wrapped_x < even_row_columns_ + odd_row_columns_ + view_origin_x_) {
-            in_view = true;
-            relative_x = tile_x - view_origin_x_;
-            if (flat == 0) {
-                if (relative_x < 0) {
-                    relative_x += map_width;
-                } else if (relative_x >= map_width) {
-                    relative_x -= map_width;
-                }
-            }
-        }
-    }
-    if (!in_view) {
-        relative_x = tile_x - view_origin_x_;
-        if (relative_x > map_width / 2) {
-            relative_x -= map_width;
-        }
-        if (relative_x < -(map_width / 2)) {
-            relative_x += map_width;
-        }
-    }
-    *pixel_x = tile_center_dx_ * (relative_x - 1) + margin_x_;
-    int altitude = (get_alt(tile_x, tile_y, 4) + get_alt(tile_x, tile_y, 3) +
-                    get_alt(tile_x, tile_y, 2) + get_alt(tile_x, tile_y, 1)) >> 2;
-    *pixel_y = (tile_y - view_origin_y_ - 1) * tile_center_dy_ +
-               margin_y_ - altitude;
-}
-
-// ORIGINAL: 0x004711A0 ?terrain_fixup@@YAXPAUMapWin@@@Z 0x004711A0-0x0047123B FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"reason":"Initialize the existing twelve-byte terrain cache through its named fields; preserve signed area tests and the first-tile climate source.","evidence":["Pinned4711F5/471206 write offsets0..3/4..8;47120F..471229 clears then masks first MapTiles climate into offset9; offsets10..11 are untouched.","Pinned4711E1..4711E3 uses signed JLE;47122B..471234 reloads MapArea and uses signed JL. Allocation remains unchecked."]}
-// symbol    ?terrain_fixup@@YAXPAVMapWin@@@Z
-// MapWin is a class here and a struct in the image, so the tag differs.
-// TRIED: hoisting `base = owned_+offset` into its own statement before the `j = j+1` increment, to force add-before-inc ordering - same MISMATCH #30 'add' vs 'inc' either way (/O2 schedules inc first regardless of source order). similarity 0.9667, rebuilt_bytes == original_bytes (155).
-// working copy - scaffold materialised by --work
-// size      155 bytes
-// prototype
-// callers   1   call targets   2
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     0x005D4510 0x00644EF2
-void __cdecl terrain_fixup(MapWin * window) {
-    int count2 = 0;
-    if (window != 0) {
-        if (window->owned_ != 0) {
-            free_if_set(window->owned_);
-            window->owned_ = 0;
-        }
-        window->owned_ = static_cast<TerrainCacheEntry *>(mem_get(MapArea * sizeof(*window->owned_)));
-        if (MapArea > 0) {
-            do {
-                int j;
-                for (j = 0; j < 4; j++) {
-                    window->owned_[count2].brightness[j] = 0xFF;
-                }
-                for (j = 0; j < 5; j++) {
-                    window->owned_[count2].altitude[j] = 0xFF;
-                }
-                window->owned_[count2].terrain_bits = 0;
-                const unsigned char first_climate = MapTiles[0].climate;
-                window->owned_[count2].terrain_bits |= first_climate & 0xd0;
-                count2 = count2 + 1;
-            } while (count2 < MapArea);
-        }
-    }
-}
-
-
-/*
-Purpose: Check whether the coordinates are on the map.
-// ORIGINAL: 0x004712A0 ?on_map@@YAHHH@Z 0x004712A0-0x004712CC BYTE_EXACT
-// body      src/map.h
-// size      44 bytes
-// prototype BOOL (__cdecl ?on_map@@YAHHH@Z)(int xCoord, int yCoord)
-// callers   7   call targets   0
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: Are the coordinates on the map? true/false
-Status: Complete
-*/
-// BODY IN map.h, as `MEASURED inline`: the image writes it out at
-// some call sites and calls it at others, and a .cpp definition is only ever
-// one of those. The marker stays here because that is where the catalogue
-// reads it.
-
-
-
-// Reset only the five altitude samples, retaining brightness, terrain and
-// detail. MapArea is tested as signed and re-read after each complete row.
-// The existing cache receiver/storage model supports this source home;
-// original invocation and method spelling remain unresolved.
-// ORIGINAL: 0x0046FC30 sub_46fc30 0x0046FC30-0x0046FC7B BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf full75-byte span46FC30..46FC7B independently decodes to receiver+4 null gate, signed MapArea949884 count/reload, fiveFF byte writes at4..8 and12-byte row advance; terminatingRET fixes exclusive bound. Ghidra candidate is discovery provenance, not original-name evidence.", "MapWin owned_ TerrainCacheEntry* is source-bound at+4; real cache allocation uses MapArea*12. Existing clear_terrain46FD90 and clear_alt46FB90 access identical storage/domain; TerrainCacheEntry altitude[5] owns offsets4..8. No new allocation/type or fixed-address view is introduced.", "Bounded original direct/absolute-pointer/caller search found no reference. Negative search does not prove unused; exact original receiver class spelling and invocation remain obligations, not inferred from adjacency. recovery/tasks/map-cache-all-altitude-owner-oct10.json authorizes reviewed source home. No new historical byte claim."], "reason": "Recover the complete altitude-only terrain-cache reset through existing MapWin storage. Source role/name is descriptive; original invocation and nominal method name remain unresolved."}
-// symbol    ?clear_all_altitude@MapWin@@QAEXXZ
-void MapWin::clear_all_altitude() {
-    if (owned_ != 0) {
-        for (int tile = 0; tile < MapArea; ++tile) {
-            for (int sample = 0; sample < 5; ++sample) {
-                owned_[tile].altitude[sample] = 0xFF;
-            }
-        }
-    }
-}
-
-// ORIGINAL: 0x0046FC80 ?UNK6@MapWin@@QAEXHHH@Z 0x0046FC80-0x0046FCD3 FILE BYTE_EXACT
-// TRIED: naming the three tables `static int *const` - /O2 then folds the
-//   0x66F440-0x66EFBC pair into one walking pointer with an `add`, which the
-//   image never does: it keeps each table as its own SIB-indexed base. Spelled
-//   `extern int NAME[]` (map.h's arrays) the addresses stay unknown at compile
-//   time and the folding cannot happen. MISMATCH #23.
-// size      83 bytes
-// callers   0   call targets   0
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     (none)
-// TRIED: `reinterpret_cast<int *>(owned_)[idx * 3]` (one load, the image's
-//   shape) versus `(*reinterpret_cast<int **>(owned_))[idx * 3]` (two) - the
-//   second scores 26 of 30, the first 21 of 30, because with it VC6 folds
-//   `RadiusRange[a3 + 1]` into `[eax*4 + 4]` where the image holds
-//   `[eax*4 + 0x66f8c8]`: map.h's RadiusRange is a const header array, so its
-//   address is a per-TU constant and the +1 becomes a displacement instead of
-//   part of an absolute base. An `extern` RadiusRange would give the image's
-//   disp32 shape but moves the array's linkage in every TU that uses it.
-void MapWin::UNK6(int UNUSED(x) x, int UNUSED(y) y, int radius) {
-    if (owned_ != 0) {
-        int i = 0;
-        int count = RadiusRange[radius + 1];
-        if (count > 0) {
-            do {
-                // The original ignores x/y: these are offsets around
-                // owned_, not around a selected tile. They can be negative,
-                // so an ordinary allocation starting at owned_ is unsafe
-                // for such radii. No centering, wrapping or guard is added.
-                // Original 0x0046FC9C reloads the full-width word at
-                // 0x00949870 here, not the half-width MapLongitude stride.
-                int idx = RadiusOffsetY[i] * (MapLongitudeBounds >> 1)
-                        + (RadiusOffsetX[i] >> 1);
-                TerrainCacheEntry *entry = owned_ + idx;
-                ++i;
-                *reinterpret_cast<uint32_t *>(entry->brightness) = 0xFFFFFFFFu;
-            } while (i < count);
-        }
-    }
-}
-
-// ORIGINAL: 0x0046FB90 ?clear_alt@MapWin@@QAEXHHH@Z 0x0046FB90-0x0046FC29 FILE BYTE_EXACT
-// TRIED: 153/153 bytes (edit distance 1 pair, same total size).
-// Original writes the -1 fill via `or edx,0xffffffff` into a register
-// it already holds, then stores that register (2 ops); every source
-// form tried here - a direct `*rec = -1`, a named `fill` temp shared
-// between the int32 and byte stores, writing the byte store before the
-// int32 store - still lowers to a single fused `mov dword ptr[rec],-1`
-// (equal cost, different bytes). ~10 tries; not found.
-// size      153 bytes
-// callers   1   call targets   0
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     (none)
-void MapWin::clear_alt(int x, int y, int radius) {
-    if (owned_ != 0) {
-        int i = 0;
-        int count = RadiusRange[radius + 1];
-        if (count > 0) {
-            // Original 0x0046FBB2 loads full x bounds, halved only for
-            // cache indexing; wrapping and coordinate gates use full width.
-            int width = MapLongitudeBounds;
-            do {
-                int dx = RadiusOffsetX[i] + x;
-                if ((MapIsFlat & 1) == 0) {
-                    if (dx < 0) {
-                        dx += width;
-                    } else if (dx >= width) {
-                        dx -= width;
-                    }
-                }
-                int dy = RadiusOffsetY[i] + y;
-                if (dy >= 0 && dy < MapLatitudeBounds && dx >= 0 && dx < width) {
-                    TerrainCacheEntry &cell =
-                        owned_[(width >> 1) * dy + (dx >> 1)];
-                    for (int k = 0; k < 5; k++) {
-                        cell.altitude[k] = -1;
-                    }
-                    // The original reloads width only after a valid store.
-                    width = MapLongitudeBounds;
-                }
-                i++;
-            } while (i < count);
-        }
-    }
-}
-
-// The original invalidates brightness around the cache origin, then resets
-// altitude data around the requested tile. UNK6 owns the first typed walk.
-// ORIGINAL: 0x0046FD20 ?UNK8@MapWin@@QAEXHHH@Z 0x0046FD20-0x0046FD83 FILE BYTE_EXACT
-void MapWin::UNK8(int x, int y, int radius) {
-    if (owned_ != 0) {
-        int i = 0;
-        const int count = RadiusRange[radius + 1];
-        if (count > 0) {
-            do {
-                const int index =
-                    RadiusOffsetY[i] * (MapLongitudeBounds >> 1) +
-                    (RadiusOffsetX[i] >> 1);
-                TerrainCacheEntry *entry = owned_ + index;
-                ++i;
-                *reinterpret_cast<uint32_t *>(entry->brightness) = 0xFFFFFFFFu;
-            } while (i < count);
-        }
-    }
-    clear_alt(x, y, radius);
-}
-
-// ORIGINAL: 0x0046FCE0 ?UNK7@MapWin@@QAEXXZ 0x0046FCE0-0x0046FD1A FILE BYTE_EXACT
-// size      58 bytes
-// prototype void (__thiscall ?UNK7@MapWin@@QAEXXZ)(MapWin* this)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-// Original 0x0046FCE8/0x0046FD09 tests and reloads signed MapArea.
-// Only brightness bytes 0..3 are reset; the five altitude bytes and
-// terrain/detail fields remain untouched.
-void MapWin::UNK7() {
-    if (owned_ != 0) {
-        for (int i = 0; i < MapArea; ++i) {
-            for (int j = 0; j < 4; ++j) {
-                owned_[i].brightness[j] = 0xFF;
-            }
-        }
-    }
-}
-
-// ORIGINAL: 0x0046FE00 ?get_relative_alt@MapWin@@QAEHHHH@Z 0x0046FE00-0x0046FE67 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"reason":"Read the named terrain detail word with the original full-width row stride and x86 masked shift semantics.","evidence":["Pinned46FE39 loads949870 (MapLongitudeBounds), then arithmetic-halves it; MapLongitude is already a half-width stride and is not this operand.","Pinned46FE4D reads word at record+0A;46FE52..46FE5B reduces detail-derived shift through CL and x86 count masking. Preserve direct unchecked row access after get_alt."]}
-// working copy - scaffold materialised by --work
-// size      103 bytes
-// prototype int (__thiscall ?get_relative_alt@MapWin@@QAEHHHH@Z)(MapWin* this, int, int, int)
-// callers   4   call targets   1
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     0x0046FE70
-
-int MapWin::get_relative_alt(int x, int y, int detail) {
-    get_alt(x, y, detail);
-    return get_relative_alt_raw(x, y, detail);
-}
-
-
-// Fixed-slot bindings carried from 00462870.cpp
-
-// ORIGINAL: 0x00462870 ?clear@MapWin@@QAEXH@Z 0x00462870-0x00462959 FILE BYTE_EXACT
-// HOMED 2026-09-04 from the 0x00462870 artifact; the artifact's
-// `g_9392c0`/`g_939340`/`g_009392b8`/`g_00949870`/`g_00949874` are the
-// ConsoleGlobal's cursor_history_x_/cursor_history_y_/cursor_history_index_
-// members (console.h) and the tree's
-// MapLongitudeBounds / MapLatitudeBounds (map.h), and `g_00939e5c` is the new
-// IfaceScreenWidth binding above. Measured in the tree: 8/65.
-// Exact with the `? 0 : -6` ternary, zoom before view_flags_, and the
-// cursor index read directly.
-// working copy - scaffold materialised by --work
-// size      233 bytes
-// prototype void (__thiscall ?clear@MapWin@@QAEXH@Z)(MapWin* this, int)
-// callers   12   call targets   1
-// kind      game
-// flags     frame;sp_ready;purged_ok
-// calls     0x00644EF2
-
-void MapWin::clear(int index) {
-    map_view_index_ = index;
-    zoom_offset_ = IfaceScreenWidth >= 1000 ? 0 : -6;
-    view_flags_ = 0;
-    view_active_ = (index == 0);
-
-    int halfHeight = MapLatitudeBounds / 2;
-    center_y_ = halfHeight;
-    int halfWidth = MapLongitudeBounds / 2;
-    center_x_ = (halfWidth ^ halfHeight) & 1 ^ halfWidth;
-
-    if (index == 0) {
-        int cy = ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_];
-        int cx = ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_];
-        if (cy >= 0 && cy < MapLatitudeBounds && cx >= 0 && cx < MapLongitudeBounds) {
-            center_x_ = cx;
-            center_y_ = ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_];
-        }
-    }
-
-    cursor_resource_id_ = 0x7f00;
-    cursor_sprite_ = 0;
-    if (owned_ != 0) {
-        free_if_set(owned_);
-        owned_ = 0;
-    }
-}
-
-
-// THE VISIBILITY RECORD, one 0xC-byte slot per half-map column and row, that
-// `owned_` points at. Bytes 0..3 hold the four cached corner brightnesses
-// (FF = "not computed", 80 = neutral zero) and bytes 10 and 11
-// hold the four altitude-detail nibbles `get_alt` leaves behind for the same
-// four corners. get_brighting walks it, so the helper is spelled once here and
-// expanded at every site - the image computes the address inline at each of
-// them, and a plain .cpp function would cost a `call` the image does not make.
-static inline TerrainCacheEntry *brighting_tile(
-    TerrainCacheEntry *owned, int row, int col_half) {
-    return owned + ((MapLongitudeBounds >> 1) * row + col_half);
-}
-
-// Fixed-slot bindings carried from 00470550.cpp
-
-// RECOVERY_ASSOCIATED: v1 switch_targets 0x00470550 0x00470778 0x00470788 0x004706EE
-// ORIGINAL: 0x00470550 ?get_brighting@MapWin@@QAEHHHH@Z 0x00470550-0x00470776 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"reason":"Read current lighting storage without adding lazy initialization or table writes to brightness lookup.","evidence":["Pinned470550..470776 calls get_alt four times and dispatches its lookup through470778;470704/47071D/470736/47074C read signed table bytes directly, without calling the initializer or quick_root.","mapwin_system_init at471030 owns the explicit compute_lighting_table call;470420..470536 owns the four49-byte table writes. Lookup before startup must retain the existing zero-initialized storage rather than generate values on demand."]}
-// HOMED 2026-09-04 from the 0x00470550 artifact. 16/202 in the tree. The
-// The image reads all four runs through the one biased base
-// MapLightingTable - 8 (0x7F6680, +0x31/+0x62/+0x93), without range checks.
-// TRIED: chained-OR bounds check vs nested ifs, and caching `this` in a named local before the owned_==0 check - none change when the compiler spills `this` to [ebp-4] relative to the row/col bound-check jumps (MISMATCH #6 'push' vs 'mov'); not chased further. Switch-table index math (v1..v4 nibble packing, per-case table*7 stride) is a faithful transcription.
-// working copy - scaffold materialised by --work
-// size      550 bytes
-// prototype int (__thiscall ?get_brighting@MapWin@@QAEHHHH@Z)(MapWin* this, int, int, int)
-// callers   1   call targets   1
-// kind      game
-// flags     frame;sp_ready;purged_ok
-// calls     0x0046FE70
-
-
-int MapWin::get_brighting(int x, int y, int corner) {
-    if (!on_map(x, y)) {
-        return 0;
-    }
-    int v0;
-    if (owned_ == 0) {
-        v0 = 0;
-    } else {
-        v0 = brighting_tile(owned_, y, x >> 1)->brightness[corner];
-    }
-    if (v0 != 0xff) {
-        return v0 - 0x80;
-    }
-    if (alt_at(x, y) < ALT_SHORE_LINE) {
-        brighting_tile(owned_, y, x >> 1)->brightness[corner] = 0x80;
-        return 0;
-    }
-    get_alt(x, y, 1);
-    int v1 = get_relative_alt_raw(x, y, 1);
-    get_alt(x, y, 2);
-    int v2 = get_relative_alt_raw(x, y, 2);
-    get_alt(x, y, 3);
-    int v3 = get_relative_alt_raw(x, y, 3);
-    get_alt(x, y, 4);
-    int v4 = get_relative_alt_raw(x, y, 4);
-    // The original indexes each 7x7 run from nibble 1 without a range check;
-    // a zero nibble reads the bytes in front of the run.
-    switch (corner) {
-    case 0:
-        v0 = MapLightingTable[v1 * 7 + v2 - 8];
-        break;
-    case 1:
-        v0 = MapLightingTable[v2 * 7 + v3 + 0x31 - 8];
-        break;
-    case 2:
-        v0 = MapLightingTable[v3 * 7 + v4 + 0x62 - 8];
-        break;
-    case 3:
-        v0 = MapLightingTable[v4 * 7 + v1 + 0x93 - 8];
-        break;
-    }
-    brighting_tile(owned_, y, x >> 1)->brightness[corner] = (unsigned char)(v0 + 0x80);
-    return v0;
-}
-
-// RECOVERY_ASSOCIATED: v1 switch_targets 0x00470420 0x00470538 0x00470548 0x00470483
-// ORIGINAL: 0x00470420 ?compute_lighting_table@MapWin@@QAEXXZ 0x00470420-0x00470536 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence":["The original 0x00470420..0x00470536 body fills four 49-byte tables using quick_root; its retired transcription remains in Git history","src/mapwin.cpp: MapLightingTable bounds 0x007F6688..0x007F674C and corner_light_value/get_brighting consumers","src/general.h: quick_root(int)","Pinned470420..470536 never consumes incoming ECX: first ECX access at470460 is MOV ECX,-3 before all quadrant dispatch; startup471033 makes the direct call without setting a receiver. The initializer is static and writes the shared lighting tables."],"reason":"Build the four 7-by-7 signed corner-light tables in their source-owned storage using the existing integer-root routine."}
-// symbol    ?compute_lighting_table@MapWin@@SAXXZ
-void MapWin::compute_lighting_table() {
-    int x;
-    int y;
-    for (int quadrant = 0; quadrant < 4; ++quadrant) {
-        for (int i = 1; i < 8; ++i) {
-            for (int j = 1; j < 8; ++j) {
-                switch (quadrant) {
-                case 0:
-                    x = i - 4;
-                    y = j - 4;
-                    break;
-                case 1:
-                    x = 4 - j;
-                    y = i - 4;
-                    break;
-                case 2:
-                    x = 4 - i;
-                    y = 4 - j;
-                    break;
-                case 3:
-                    x = j - 4;
-                    y = 4 - i;
-                    break;
-                }
-                x *= 100;
-                y *= 100;
-                const int root = quick_root(y * y + x * x);
-                int light = -3 * (x + y);
-                if (root != 0) {
-                    light /= root;
-                }
-                MapLightingTable[quadrant * 49 + i * 7 + j - 8] = static_cast<signed char>(light);
-            }
-        }
-    }
-}
-
-// Fixed-slot bindings carried from 00470790.cpp
-// ORIGINAL: 0x00470790 ?get_point_light@MapWin@@QAEHHHH@Z 0x00470790-0x00470917 FILE BYTE_EXACT
-// HOMED 2026-09-04 from the 0x00470790 artifact. 22/139 under /O2 /GX.
-// These original storage identities have named bindings here or in map.h:
-// g_00685684 = AltDirectionTable, g_00685A24/g_00685B60/g_007F6750 =
-// AltLightBit1/the window's alt_light_bit2/AltLightBit200; the two remaining
-// CornerOffset tables map.h defines, g_0094988C = MapIsFlat (map.h), and the
-// tile read is `*map_tiles`/`*MapRowStride`. Two spellings measured:
-// TRIED: `map_loc(a1, a2)->bit2` for the tile read - 6/139, and the image's
-//            `mov eax,[0x68faf0]` came out relocation-masked to `[0]`; the
-//            explicit `*map_tiles` + `*MapRowStride` form reads the same two
-//            globals in the image's order and scored 9/139.
-// LEVER: the neighbour walk as an up-counting `for (j = 0; j < 4; ++j)` over
-//            `CornerOffsetX[a3-1]` / `CornerOffsetY[a3-1]` with the corner
-//            arguments `(j+1)&3` and `(j+2)&3`, instead of the do/while that
-//            carries a down-counting 0xfffffffe counter and its `check` temp
-//            - 9/139 -> 22/139, and the frame drops two slots.
-// TRIED: none confirmed byte-exact; MISMATCH #4 'mov' vs 'push' - the do/while neighbour-sum loop's register pressure does not reproduce the original's ebp-frame local layout.
-// size      391 bytes
-// prototype int (__thiscall ?get_point_light@MapWin@@QAEHHHH@Z)(MapWin* this, int, int, int)
-// callers   1   call targets   1
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     0x00470550
-
-// The image's neighbour wraps reload MapLongitudeBounds per arm (map.h's
-// flat-first wrap_map_x).
-int MapWin::get_point_light(int x, int y, int corner) {
-    int total = 0;
-    int localLight = 0;
-
-    unsigned int rec = MapTiles[static_cast<int>(MapLongitude) * y + (x >> 1)].visible[0];
-    if (rec & 1) {
-        const int shade = static_cast<int>(rec) >> 0x18;
-        if (shade >= 0) {
-            localLight = AltLightBit1[AltDirectionTable[corner + shade * 5]];
-        }
-    } else if (rec & 2) {
-        const int shade = static_cast<int>(rec) >> 0x18;
-        if (shade >= 0) {
-            localLight = TerrainLandmarkStorageWindowData
-                             .alt_light_bit2[AltDirectionTable[corner + shade * 5]];
-        }
-    } else if (rec & 0x200) {
-        const int shade = static_cast<int>(rec) >> 0x18;
-        if (shade >= 0) {
-            localLight = AltLightBit200[AltDirectionTable[corner + shade * 5]];
-        }
-    }
-
-    if (corner == 0) {
-        for (int i = 0; i < 4; ++i) {
-            total += get_brighting(x, y, i);
-        }
-        return (total >> 2) + localLight;
-    }
-
-    for (int j = 0; j < 4; ++j) {
-        const int prev_corner = j - 3;
-        total += get_brighting(wrap_map_x(x + CornerOffsetX[corner - 1][j]),
-                               y + CornerOffsetY[corner - 1][j], prev_corner & 3);
-        total += get_brighting(wrap_map_x(x + CornerOffsetX[corner - 1][j]),
-                               y + CornerOffsetY[corner - 1][j], (j - 2) & 3);
-    }
-
-    return (total >> 3) + localLight;
-}
-
-// Fixed-slot bindings carried from 00462980.cpp
-
-// ORIGINAL: 0x00462980 ?calculate_dimensions@MapWin@@QAEXXZ 0x00462980-0x00462EFA FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned462D82/462DB1 load initial or bypass count;462DA2/462DEB/462E1A reload after each row. Third pass keeps the prior count and retests owned_ at462DF8.", "Pinned stores brightness0..3 and altitude4..8; terrain/detail9..11 remain untouched. No allocation, range guard or safety fix is introduced.", "GraphicWin inherits Win then Buffer; Win size0x444 and Buffer DIB biWidth/biHeight0x80/0x84 identify GraphicWin offsets0x4C4/0x4C8. MapWin virtually inherits GraphicWin and Console inherits MapWin.", "Pinned462A23/462A57/462B23 read width and462A3E/462A77/462B6A read stored signed height independently. Pinned463058 onward compares pixel width before negative stored height; the short circuit and output-write paths are retained.", "Pinned Font init calls462E5D/462E9C/462EE1 load the LPCSTR global691B2C for fonts A/C/B with styles0/2/1. interface_fonts.h declares LPCSTR DefaultFontFace; font.h declares Font::init(LPCSTR,int,int); each call reloads the global pointer."], "reason": "Invalidate the existing cache through named brightness/altitude fields while retaining the original shared signed area-count flow. Use the genuine virtual GraphicWin/Buffer DIB members rather than a fixed MapWin base displacement; preserve original read points and signed-height arithmetic. Restore Font::init pointer arguments rather than treating a font-name character as an address."}
-// size      1402 bytes
-// prototype void (__thiscall ?calculate_dimensions@MapWin@@QAEXXZ)(MapWin* this)
-// callers   3   call targets   1
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     0x00618F40
-void MapWin::calculate_dimensions() {
-    margin_x_ = 0;
-    margin_y_ = 0;
-    const int zoom_scale = (by_zoom(50, zoom_offset_) + 1) / 4;
-    zoom_unit_ = zoom_scale;
-    if (zoom_scale < 1) {
-        zoom_unit_ = 1;
-    }
-    // The sizes are derived from the stored fields (VC6 forwards the stored
-    // values), with only tile_width a local. The image divides with signed
-    // IDIV; mapwin.h still declares tile_center_dx_..zoom_unit_ uint32_t, so
-    // the reads feeding a division are cast to int.
-    half_tile_height_ = zoom_unit_ * 2;
-    tile_center_dx_ = half_tile_height_ * 2;
-    tile_center_dy_ = half_tile_height_;
-    const int tile_width = half_tile_height_ * 4;
-    tile_pixel_width_ = tile_width;
-    tile_pixel_height_ = zoom_unit_ * 4;
-    odd_row_columns_ = (pixel_width() + tile_width - 1) / tile_width;
-    rows_above_ = (tile_pixel_height_ - dib_.bmiHeader.biHeight + static_cast<int>(half_tile_height_) - 1) / tile_pixel_height_;
-    even_row_columns_ = (pixel_width() + tile_center_dy_ * 2 + tile_width - 1) / tile_width;
-    rows_below_ = (tile_pixel_height_ - dib_.bmiHeader.biHeight + static_cast<int>(half_tile_height_) - 1) / tile_pixel_height_;
-    if (this == static_cast<MapWin *>(&ConsoleGlobal)) {
-        const int y = center_y_;
-        const int x = center_x_;
-        MapWinPrimaryCorner.left = x;
-        MapWinPrimaryCorner.top = y;
-        MapWinPrimaryCorner.right = x;
-        MapWinPrimaryCorner.bottom = y;
-        const int rows = rows_above_;
-        const int columns = odd_row_columns_;
-        expand_rect(&MapWinPrimaryCorner, columns, rows);
-        expand_rect(&MapWinPrimaryCorner, -4, -4);
-        MapWinPrimaryCorner.bottom -= 2;
-    }
-    if (odd_row_columns_ > MapLongitudeBounds / 2) {
-        odd_row_columns_ = MapLongitudeBounds / 2;
-        even_row_columns_ = odd_row_columns_ + 1;
-        margin_x_ = (pixel_width() - odd_row_columns_ * tile_pixel_width_) / 2;
-    }
-    if (rows_above_ > MapLatitudeBounds / 2) {
-        rows_above_ = MapLatitudeBounds / 2;
-        rows_below_ = rows_above_ + 1;
-        margin_y_ = (pixel_height() - tile_pixel_height_ * rows_above_) / 2;
-    }
-    odd_row_columns_ = odd_row_columns_ < MapLongitudeBounds / 2 ? odd_row_columns_
-                                                         : MapLongitudeBounds / 2;
-    even_row_columns_ = even_row_columns_ < MapLongitudeBounds / 2 ? even_row_columns_
-                                                         : MapLongitudeBounds / 2;
-    view_origin_y_ = center_y_ - rows_above_;
-    view_origin_y_ = range(view_origin_y_, -2, MapLatitudeBounds + (2 - rows_above_) * 2);
-    view_origin_x_ = xrange(center_x_ - odd_row_columns_);
-    if (MapIsFlat & 1) {
-        view_origin_x_ = range(view_origin_x_, -4, MapLongitudeBounds + (2 - odd_row_columns_) * 2);
-    }
-    view_origin_x_ = ((view_origin_x_ ^ view_origin_y_) & 1) ^ view_origin_x_;
-    int fog_width;
-    // WORKAROUND(decl): each fog extent goes through a block-local scaled
-    // value, so by_zoom's shift finishes in eax before the copy as in the
-    // image (0x00462CC7, 0x00462D0E); the Mac stores by_zoom's result directly.
-    // Measured 2026-11-23: the Mac form (both fields from `?:`, then
-    // `field /= 3` for all three) is 25 rows, registers only (sar after the
-    // copy, a constant 1/0xff register); with a named-result by_zoom 21.
-    if ((view_flags_ & 2) && zoom_offset_ > -11) {
-        int scaled = by_zoom(12, zoom_offset_);
-        fog_width = scaled;
-    } else {
-        fog_width = 0;
-    }
-    fog_width_ = fog_width;
-    int fog_height;
-    if ((view_flags_ & 2) && zoom_offset_ > -11) {
-        int scaled = by_zoom(4, zoom_offset_);
-        fog_height = scaled;
-    } else {
-        fog_height = 0;
-    }
-    fog_height_ = fog_height;
-    altitude_scale_ = 0x19;
-    if (GameDataStateStorage.fields_.game_more_preferences_ & 0x10000) {
-        altitude_scale_ = 8;
-        fog_width_ = fog_width / 3;
-        fog_height_ = fog_height / 3;
-    }
-    if (altitude_scale_ != cached_altitude_scale_) {
-        cached_altitude_scale_ = altitude_scale_;
-        clear_all_altitude();
-    }
-    if (zoom_offset_ != static_cast<int>(cached_zoom_offset_)) {
-        UNK7();
-        clear_all_altitude();
-        cached_zoom_offset_ = zoom_offset_;
-        int size = tile_pixel_height_ * 5 / 16;
-        if (size > 12) {
-            size = 12;
-        }
-        if (font_a_size_ != size) {
-            font_a_size_ = size;
-            font_a_.init(DefaultFontFace, size, 0);
-        }
-        size = tile_pixel_height_ * 5 / 16;
-        if (size > 12) {
-            size = 12;
-        }
-        if (font_c_size_ != size) {
-            font_c_size_ = size;
-            font_c_.init(DefaultFontFace, size, 2);
-        }
-        size = tile_pixel_height_ * 2 / 5;
-        if (size > 12) {
-            size = 12;
-        }
-        if (font_b_size_ != size) {
-            font_b_size_ = size;
-            font_b_.init(DefaultFontFace, size, 1);
-        }
-    }
-}
-
-// ORIGINAL: 0x00463040 ?pixel_to_tile@MapWin@@QAEHHHPAHPAH@Z 0x00463040-0x004632CC FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["GraphicWin inherits Win then Buffer; Win size0x444 and Buffer DIB biWidth/biHeight0x80/0x84 identify GraphicWin offsets0x4C4/0x4C8. MapWin virtually inherits GraphicWin and Console inherits MapWin.", "Pinned462A23/462A57/462B23 read width and462A3E/462A77/462B6A read stored signed height independently. Pinned463058 onward compares pixel width before negative stored height; the short circuit and output-write paths are retained."], "reason": "Use the genuine virtual GraphicWin/Buffer DIB members rather than a fixed MapWin base displacement; preserve original read points and signed-height arithmetic."}
-// symbol    ?pixel_to_tile@MapWin@@QAEHHHPAH0@Z
-//           VC6 merges the two identical `int *` argument types into the
-//           back-reference `0`, so the definition emits `PAH0` where the
-//           catalogue spells `PAHPAH`. Same two pointers, one mangling.
-// TRIED: MISMATCH #10 'lea' vs 'cmp' - transcribed the Ghidra pseudocode almost verbatim (including the vbtable-indirected bounds check via *(int*)(*this+4)); the entry sequence loading eax/ecx from [edi] and [eax+4] diverges around instruction 10, not chased further.
-// working copy - scaffold materialised by --work
-// size      652 bytes
-// prototype int (__thiscall ?pixel_to_tile@MapWin@@QAEHHHPAHPAH@Z)(MapWin* this, int, int, int*, int*)
-// callers   7   call targets   1
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     0x0046FE70
-
-int MapWin::pixel_to_tile(int x_pixel, int y_pixel, int *out_tile_x,
-                          int *out_tile_y) {
-    if (x_pixel >= pixel_width() || y_pixel >= pixel_height()) {
-        return 1;
-    }
-    x_pixel -= margin_x_;
-    y_pixel -= margin_y_;
-    if (x_pixel < 0 || y_pixel < 0) {
-        return 1;
-    }
-    // WORKAROUND(decl): VC6 folds the identical quotients after assigning
-    // registers. This keeps the origin reload ahead of the width spill
-    // at 0x4630B2 and 0x4630B5.
-    int origin = view_origin_x_;
-    int width = tile_pixel_width_;
-    int tile_x = wrap_map_x(origin +
-                            (y_pixel ? x_pixel / width : x_pixel / width) * 2 + 1);
-    // The wrapped column is saved at [ebp-0x18] (0x4630ED). The lower
-    // arm reloads that copy while decrementing the output tile in esi.
-    int saved_column = tile_x;
-    int column;
-    int row = view_origin_y_ + (y_pixel / tile_pixel_height_) * 2 + 1;
-    int upper;
-    // No half-width local: the image reads tile_center_dx_ once here and keeps
-    // it as a compiler CSE temporary in its own frame slot ([ebp-0x10],
-    // 0x463109) for the two corner products; a named copy is propagated
-    // back to member reads and loses that slot (frame 0x14 vs 0x18).
-    if (wrap_map_x(origin + ((x_pixel - tile_center_dx_) / width) * 2 + 1) ==
-        tile_x) {
-        column = saved_column + 1;
-        tile_x++;
-        row--;
-        upper = 1;
-    } else {
-        tile_x--;
-        column = saved_column;
-        row--;
-        upper = 0;
-    }
-    // Pixel offsets of the diamond's left and right corners.
-    // Spell out both offsets. VC6 shares the subtraction at 0x46315C,
-    // keeping origin in ECX and the second wrap's bound in EDX.
-    // Both corners are Mac xrange (the Mac twin wraps both in place,
-    // 0x13D950..0x13D9B0, with the flat test first): the image wraps them in
-    // place (0x46316F/0x463177 on ecx, 0x463190/0x463198 on eax) with the
-    // bounds read once per corner, as xrange does. wrap_map_x / wrap_x_in_place
-    // here built the result in the bounds register and copied it out at an
-    // extra join (blocks 48 vs 47, three layout differences, 10 slot rows).
-    // WORKAROUND(decl): the folded choice keeps tile_x in ESI through
-    // the corner split and allows both loop arms to reload it into EDX.
-    const int left = tile_center_dx_ *
-        xrange(row ? column - origin - 1 : column - origin - 1);
-    const int right = tile_center_dx_ * xrange(column - origin);
-    // The pixel offset from the left corner reuses x_pixel: the image stores it to
-    // x_pixel's own home (0x4631A7 `mov [ebp+8],eax`) and multiplies from there
-    // (0x46325B `imul ecx,[ebp+8]`); a separate local took [ebp-0x18] and pushed
-    // `right - left` to [ebp-0x14] (slot map: 4 wrong homes -> the sym7/sym8 tie only).
-    x_pixel -= left;
-    // No span local: `right - left` stays in the loop test and the compiler
-    // hoists it (image 0x46319A..0x4631AA: the right product, x_pixel's
-    // update, then the difference stored to [ebp-0x18]; a named local after
-    // x_pixel sinks the product below the x_pixel store, ap r90).
-    int top;
-    int bottom;
-    do {
-        if (upper) {
-            upper = 0;
-            top = (row - view_origin_y_) * tile_center_dy_ -
-                  get_alt(tile_x, row, 1);
-            bottom = (row - view_origin_y_ - 1) * tile_center_dy_ -
-                     get_alt(tile_x, row, 2);
-            tile_x--;
-            row++;
-        } else {
-            upper = 1;
-            top = (row - view_origin_y_ - 1) * tile_center_dy_ -
-                  get_alt(tile_x, row, 2);
-            bottom = (row - view_origin_y_) * tile_center_dy_ -
-                     get_alt(tile_x, row, 3);
-            tile_x++;
-            row++;
-        }
-        // WORKAROUND(decl): VC6 folds the two arms after ordering the
-        // products. The image subtracts top from bottom first at 0x463257.
-    } while ((row ? (bottom - top) * x_pixel : (bottom - top) * x_pixel)
-             <= (y_pixel - top) * (right - left));
-    row -= 2;
-    // WORKAROUND(volatile): test the flat bit before reloading the
-    // column (0x463274..0x463276). VC6 folds the helper's flat test.
-    *out_tile_x = (MapIsFlat & 1) ? tile_x
-        : wrap_map_x(static_cast<volatile int &>(tile_x));
-    *out_tile_y = row;
-    if (on_map(*out_tile_x, *out_tile_y)) {
-        return 0;
-    }
-    return 1;
-}
-
-// MapWin::draw_cursor, 0x0046AD60. The map's terrain cursor repaint: fetch
-// the current cursor tile from the parallel x/y tables, clip it against the
-// view window (with the cylindrical wrap when the map is round), and hand
-// the tile to draw_radius as a radius-0 repaint. mapwin.h declares the
-// member; the distinct free cursor remains a separate operation.
-// LEVER: the cursor index is read at each subscript, y before x, and the
-// adjusted x is seeded before the nested view tests (the image's
-// `mov eax,edx` ahead of the y compare).
-/*
-Purpose: Repaint the map tile under the terrain cursor.
-// ORIGINAL: 0x0046AD60 ?draw_cursor@MapWin@@QAEXXZ 0x0046AD60-0x0046ADF1 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Original46AD60..46ADF1; retired seed git:ee30a69d:src/unrecovered/0046ad60.cpp records the same identity and spans with its table-addressing TRIED note kept below.", "The receiver is mapwin.h's own window: the view fields 0x1DDA4..0x1DDD8 are declared members and draw_radius is declared beside them; 0x0094988C is map.cpp's MapIsFlat and 0x00949870 its MapLongitudeBounds.", "The cursor index and parallel x/y arrays at 0x009392B8/0x009392C0/0x00939340 are ConsoleGlobal members, as declared in console.h."], "reason": "Coverage transcription of terrain cursor repaint on the typed MapWin receiver using the Console owner for cursor history."}
-Status: Coverage transcription - unclaimed body
-*/
-void MapWin::draw_cursor() {
-    int y = ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_];
-    int x = ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_];
-    if (tile_in_view(x, y, 0)) {
-        draw_radius(x, y, 0, 2);
-    }
-}
-
-// ORIGINAL: 0x0046AE00 ?draw_cursor@@YAXXZ 0x0046AE00-0x0046AEED FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"reason":"Use full map longitude bounds for viewport seam adjustments while retaining cursor gating and arrow dispatch.","evidence":["Pinned46AE80 adds949870 MapLongitudeBounds to tile X;46AE9A subtracts the same full-width object.68FAF0 MapLongitude is a different half-width row stride."]}
-// NOTE ON THE HANDOFF: this was queued as "declare it on MapWin", but the
-// image's mangled name is ?draw_cursor@@YAXXZ - a FREE function taking
-// nothing, not a member. It walks every slot of the map-window table rather
-// than acting on one window, which is what the name is hiding. So it lives at
-// file scope beside the other free drawing helpers, not on the class.
-//
-// TRIED: MapWinTable spelled as the header's `MapWinSlots &` accessor. The
-// image walks a live cursor (`add ebx,4 / cmp ebx,0x7d3c5c`) and an index loop
-// compares a different thing; the walk is kept, the end bound spelled as the
-// table's own one-past-the-end slot.
-// LEVER: the walk is an int index loop after all - VC6 strength-reduces it to
-//        the image's ebx cursor with a signed `jl` and an `index == 0` slot
-//        compare. MapWin::draw_cursor's body is spelled out in the loop: the
-//        image inlines that member here, and this compiler keeps a plain
-//        `window->draw_cursor()` out of line (measured: 20 instructions with
-//        a call; `inline` on the member inlines it but drops the
-//        out-of-line 0x0046AD60 copy console.cpp calls).
-// size      237 bytes
-// callers   2   call targets   2
-// kind      game
-// flags     frame;sp_ready;purged_ok
-// calls     0x0046A2A0 0x004BDEA0
-// 0x0046AE04 reads ConsoleGlobal's survey mode at 0x9392B0: any active
-// survey mode suppresses this cursor pass.
-
-void __cdecl draw_cursor() {
-    if (ConsoleGlobal.survey_mode_ == 0) {
-        for (int index = 0; index < (int)MapWinTableSlots; ++index) {
-            MapWin *window = MapWinTable[index];
-            if (window != 0 && (index == 0 || window->view_active_ != 0)) {
-                // MapWin::draw_cursor, expanded: the image inlines it here.
-                int y = ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_];
-                int x = ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_];
-                if (window->tile_in_view(x, y, 0)) {
-                    window->draw_radius(x, y, 0, 2);
-                }
-            }
-        }
-    }
-    TutorialWindow.draw_arrow();
-}
-
-/*
-Purpose: Refresh the fog-of-war drawing over one tile (or a second tile
-         with it): under the map fog preference every live map window
-         redraws the tile with the caller's radius (plus one when widened)
-         against the acting faction; without it every live window draws
-         the single tile with the caller's draw type.
-
-// HISTORICAL SCAFFOLD ROLE: SCAFFOLD Transitional leaf collection, not completed genuine owner recovery; preserve body evidence during owner migration.
-// ORIGINAL: 0x0046AF90 ?draw_tile_fixup@@YAXHHHH@Z 0x0046AF90-0x0046B031 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["source:src/mapwin.h MapWinTable, MapWinTableSlots, field_1DD74_, and draw_radius", "source:src/mapwin.cpp source definition of both draw_tile_fixup overloads", "source:src/game.h GameDataStateStorage preference field; source:src/console.h ConsoleGlobal"], "reason": "Own the original one-tile map redraw in MapWin: its existing table, activity member, draw method, global preference and active faction are all declared source owners."}
-// size      161 bytes
-// prototype
-// callers   7   call targets   1
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     0x0046A2A0
-Return Value: n/a
-Status: Coverage transcription - claim pending re-measurement
-*/
-
-void __cdecl draw_tile_fixup(int x_coord, int y_coord, int wider_radius,
-                             int draw_type) {
-    if (GameDataStateStorage.fields_.game_more_preferences_ & MPREF_MAP_SHOW_FOG_WAR) {
-        int const faction = ConsoleGlobal.faction_id_;
-        for (unsigned int slot = 0; slot < MapWinTableSlots; ++slot) {
-            MapWin *const window = MapWinTable[slot];
-            if (window == 0) {
-                continue;
-            }
-            if (slot != 0 && window->view_active_ == 0) {
-                continue;
-            }
-            window->draw_radius(x_coord, y_coord, (wider_radius != 0) + 1,
-                                faction);
-        }
-    } else {
-        for (unsigned int slot = 0; slot < MapWinTableSlots; ++slot) {
-            MapWin *const window = MapWinTable[slot];
-            if (window == 0) {
-                continue;
-            }
-            if (slot != 0 && window->view_active_ == 0) {
-                continue;
-            }
-            window->draw_radius(x_coord, y_coord, 0, draw_type);
-        }
-    }
-}
-
-/*
-Purpose: The twin-tile form of draw_tile_fixup: the first walk redraws
-         (x_coord, y_coord) with the widened-radius rule, a second walk
-         redraws (second_x_coord, second_y_coord) the same way unless the
-         caller passed -1, and the no-fog path draws only the first tile
-         with the caller's draw type.
-
-// HISTORICAL SCAFFOLD ROLE: SCAFFOLD Transitional leaf collection, not completed genuine owner recovery; preserve body evidence during owner migration.
-// ORIGINAL: 0x0046B040 ?draw_tile_fixup@@YAXHHHHHH@Z 0x0046B040-0x0046B132 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["source:src/mapwin.h MapWinTable, MapWinTableSlots, field_1DD74_, and draw_radius", "source:src/mapwin.cpp source definition of the one-tile sibling", "pinned original function 0x0046B040 span 0x0046B040-0x0046B132 and retained FILE/BYTE_EXACT claim"], "reason": "Own the original paired-tile overload beside MapWin's existing map redraw API; retain its second fog walk and first-tile-only non-fog branch."}
-// size      242 bytes
-// prototype
-// callers   ?   call targets   1
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     0x0046A2A0
-Return Value: n/a
-Status: Coverage transcription - claim pending re-measurement
-*/
-
-void __cdecl draw_tile_fixup(int x_coord, int y_coord, int second_x_coord,
-                             int second_y_coord, int wider_radius,
-                             int draw_type) {
-    if (GameDataStateStorage.fields_.game_more_preferences_ & MPREF_MAP_SHOW_FOG_WAR) {
-        int const faction = ConsoleGlobal.faction_id_;
-        for (unsigned int slot = 0; slot < MapWinTableSlots; ++slot) {
-            MapWin *const window = MapWinTable[slot];
-            if (window == 0) {
-                continue;
-            }
-            if (slot != 0 && window->view_active_ == 0) {
-                continue;
-            }
-            window->draw_radius(x_coord, y_coord, (wider_radius != 0) + 1,
-                                faction);
-        }
-        if (second_x_coord != -1) {
-            int const faction = ConsoleGlobal.faction_id_;
-            for (unsigned int slot = 0; slot < MapWinTableSlots; ++slot) {
-                MapWin *const window = MapWinTable[slot];
-                if (window == 0) {
-                    continue;
-                }
-                if (slot != 0 && window->view_active_ == 0) {
-                    continue;
-                }
-                window->draw_radius(second_x_coord, second_y_coord,
-                                    (wider_radius != 0) + 1, faction);
-            }
-        }
-    } else {
-        for (unsigned int slot = 0; slot < MapWinTableSlots; ++slot) {
-            MapWin *const window = MapWinTable[slot];
-            if (window == 0) {
-                continue;
-            }
-            if (slot != 0 && window->view_active_ == 0) {
-                continue;
-            }
-            window->draw_radius(x_coord, y_coord, 0, draw_type);
-        }
-    }
-}
-
 typedef short (__stdcall *KeyStateFn)(int);
 
 // ORIGINAL: 0x0046EC10 ?on_right_down@MapWin@@QAEXHH@Z 0x0046EC10-0x0046ED21 FILE BYTE_EXACT
@@ -7896,6 +7400,158 @@ void MapWin::on_nc_left_down(int x_coord, int y_coord) {
     }
 }
 
+// ORIGINAL: 0x0046FB90 ?clear_alt@MapWin@@QAEXHHH@Z 0x0046FB90-0x0046FC29 FILE BYTE_EXACT
+// TRIED: 153/153 bytes (edit distance 1 pair, same total size).
+// Original writes the -1 fill via `or edx,0xffffffff` into a register
+// it already holds, then stores that register (2 ops); every source
+// form tried here - a direct `*rec = -1`, a named `fill` temp shared
+// between the int32 and byte stores, writing the byte store before the
+// int32 store - still lowers to a single fused `mov dword ptr[rec],-1`
+// (equal cost, different bytes). ~10 tries; not found.
+// size      153 bytes
+// callers   1   call targets   0
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     (none)
+void MapWin::clear_alt(int x, int y, int radius) {
+    if (owned_ != 0) {
+        int i = 0;
+        int count = RadiusRange[radius + 1];
+        if (count > 0) {
+            // Original 0x0046FBB2 loads full x bounds, halved only for
+            // cache indexing; wrapping and coordinate gates use full width.
+            int width = MapLongitudeBounds;
+            do {
+                int dx = RadiusOffsetX[i] + x;
+                if ((MapIsFlat & 1) == 0) {
+                    if (dx < 0) {
+                        dx += width;
+                    } else if (dx >= width) {
+                        dx -= width;
+                    }
+                }
+                int dy = RadiusOffsetY[i] + y;
+                if (dy >= 0 && dy < MapLatitudeBounds && dx >= 0 && dx < width) {
+                    TerrainCacheEntry &cell =
+                        owned_[(width >> 1) * dy + (dx >> 1)];
+                    for (int k = 0; k < 5; k++) {
+                        cell.altitude[k] = -1;
+                    }
+                    // The original reloads width only after a valid store.
+                    width = MapLongitudeBounds;
+                }
+                i++;
+            } while (i < count);
+        }
+    }
+}
+
+// BODY IN map.h, as `MEASURED inline`: the image writes it out at
+// some call sites and calls it at others, and a .cpp definition is only ever
+// one of those. The marker stays here because that is where the catalogue
+// reads it.
+
+
+
+// Reset only the five altitude samples, retaining brightness, terrain and
+// detail. MapArea is tested as signed and re-read after each complete row.
+// The existing cache receiver/storage model supports this source home;
+// original invocation and method spelling remain unresolved.
+// ORIGINAL: 0x0046FC30 sub_46fc30 0x0046FC30-0x0046FC7B BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf full75-byte span46FC30..46FC7B independently decodes to receiver+4 null gate, signed MapArea949884 count/reload, fiveFF byte writes at4..8 and12-byte row advance; terminatingRET fixes exclusive bound. Ghidra candidate is discovery provenance, not original-name evidence.", "MapWin owned_ TerrainCacheEntry* is source-bound at+4; real cache allocation uses MapArea*12. Existing clear_terrain46FD90 and clear_alt46FB90 access identical storage/domain; TerrainCacheEntry altitude[5] owns offsets4..8. No new allocation/type or fixed-address view is introduced.", "Bounded original direct/absolute-pointer/caller search found no reference. Negative search does not prove unused; exact original receiver class spelling and invocation remain obligations, not inferred from adjacency. recovery/tasks/map-cache-all-altitude-owner-oct10.json authorizes reviewed source home. No new historical byte claim."], "reason": "Recover the complete altitude-only terrain-cache reset through existing MapWin storage. Source role/name is descriptive; original invocation and nominal method name remain unresolved."}
+// symbol    ?clear_all_altitude@MapWin@@QAEXXZ
+void MapWin::clear_all_altitude() {
+    if (owned_ != 0) {
+        for (int tile = 0; tile < MapArea; ++tile) {
+            for (int sample = 0; sample < 5; ++sample) {
+                owned_[tile].altitude[sample] = 0xFF;
+            }
+        }
+    }
+}
+
+// ORIGINAL: 0x0046FC80 ?UNK6@MapWin@@QAEXHHH@Z 0x0046FC80-0x0046FCD3 FILE BYTE_EXACT
+// TRIED: naming the three tables `static int *const` - /O2 then folds the
+//   0x66F440-0x66EFBC pair into one walking pointer with an `add`, which the
+//   image never does: it keeps each table as its own SIB-indexed base. Spelled
+//   `extern int NAME[]` (map.h's arrays) the addresses stay unknown at compile
+//   time and the folding cannot happen. MISMATCH #23.
+// size      83 bytes
+// callers   0   call targets   0
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     (none)
+// TRIED: `reinterpret_cast<int *>(owned_)[idx * 3]` (one load, the image's
+//   shape) versus `(*reinterpret_cast<int **>(owned_))[idx * 3]` (two) - the
+//   second scores 26 of 30, the first 21 of 30, because with it VC6 folds
+//   `RadiusRange[a3 + 1]` into `[eax*4 + 4]` where the image holds
+//   `[eax*4 + 0x66f8c8]`: map.h's RadiusRange is a const header array, so its
+//   address is a per-TU constant and the +1 becomes a displacement instead of
+//   part of an absolute base. An `extern` RadiusRange would give the image's
+//   disp32 shape but moves the array's linkage in every TU that uses it.
+void MapWin::UNK6(int UNUSED(x) x, int UNUSED(y) y, int radius) {
+    if (owned_ != 0) {
+        int i = 0;
+        int count = RadiusRange[radius + 1];
+        if (count > 0) {
+            do {
+                // The original ignores x/y: these are offsets around
+                // owned_, not around a selected tile. They can be negative,
+                // so an ordinary allocation starting at owned_ is unsafe
+                // for such radii. No centering, wrapping or guard is added.
+                // Original 0x0046FC9C reloads the full-width word at
+                // 0x00949870 here, not the half-width MapLongitude stride.
+                int idx = RadiusOffsetY[i] * (MapLongitudeBounds >> 1)
+                        + (RadiusOffsetX[i] >> 1);
+                TerrainCacheEntry *entry = owned_ + idx;
+                ++i;
+                *reinterpret_cast<uint32_t *>(entry->brightness) = 0xFFFFFFFFu;
+            } while (i < count);
+        }
+    }
+}
+
+// ORIGINAL: 0x0046FCE0 ?UNK7@MapWin@@QAEXXZ 0x0046FCE0-0x0046FD1A FILE BYTE_EXACT
+// size      58 bytes
+// prototype void (__thiscall ?UNK7@MapWin@@QAEXXZ)(MapWin* this)
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+// Original 0x0046FCE8/0x0046FD09 tests and reloads signed MapArea.
+// Only brightness bytes 0..3 are reset; the five altitude bytes and
+// terrain/detail fields remain untouched.
+void MapWin::UNK7() {
+    if (owned_ != 0) {
+        for (int i = 0; i < MapArea; ++i) {
+            for (int j = 0; j < 4; ++j) {
+                owned_[i].brightness[j] = 0xFF;
+            }
+        }
+    }
+}
+
+// The original invalidates brightness around the cache origin, then resets
+// altitude data around the requested tile. UNK6 owns the first typed walk.
+// ORIGINAL: 0x0046FD20 ?UNK8@MapWin@@QAEXHHH@Z 0x0046FD20-0x0046FD83 FILE BYTE_EXACT
+void MapWin::UNK8(int x, int y, int radius) {
+    if (owned_ != 0) {
+        int i = 0;
+        const int count = RadiusRange[radius + 1];
+        if (count > 0) {
+            do {
+                const int index =
+                    RadiusOffsetY[i] * (MapLongitudeBounds >> 1) +
+                    (RadiusOffsetX[i] >> 1);
+                TerrainCacheEntry *entry = owned_ + index;
+                ++i;
+                *reinterpret_cast<uint32_t *>(entry->brightness) = 0xFFFFFFFFu;
+            } while (i < count);
+        }
+    }
+    clear_alt(x, y, radius);
+}
+
 // ORIGINAL: 0x0046FD90 ?clear_terrain@MapWin@@QAEXXZ 0x0046FD90-0x0046FDFE FILE BYTE_EXACT
 // size      110 bytes
 // prototype void (__thiscall ?clear_terrain@MapWin@@QAEXXZ)(MapWin* this)
@@ -7920,80 +7576,435 @@ void MapWin::clear_terrain() {
         }
     }
 }
-// Compiler-generated Win-branch capture adjustor from the genuine
-// MapWin override and virtual GraphicWin base; no handwritten thunk body.
-/*
-Purpose: Adjust the receiver from MapWin's thunk1 subobject to the one
-         MapWin::on_lose_mouse_capture expects, then forward unchanged.
-// ORIGINAL: 0x00421870 ?on_lose_mouse_capture@thunk1_MapWin@@QAEXXZ 0x00421870-0x00421878 FILE BYTE_EXACT
-// symbol    ?on_lose_mouse_capture@MapWin@@$4PPPPPPPM@A@AEXXZ
-// size      8 bytes
-// prototype void (__thiscall ?on_lose_mouse_capture@thunk1_MapWin@@QAEXXZ)(MapWin* this)
-// callers   0   call targets   0
+
+// ORIGINAL: 0x0046FE00 ?get_relative_alt@MapWin@@QAEHHHH@Z 0x0046FE00-0x0046FE67 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"reason":"Read the named terrain detail word with the original full-width row stride and x86 masked shift semantics.","evidence":["Pinned46FE39 loads949870 (MapLongitudeBounds), then arithmetic-halves it; MapLongitude is already a half-width stride and is not this operand.","Pinned46FE4D reads word at record+0A;46FE52..46FE5B reduces detail-derived shift through CL and x86 count masking. Preserve direct unchecked row access after get_alt."]}
+// working copy - scaffold materialised by --work
+// size      103 bytes
+// prototype int (__thiscall ?get_relative_alt@MapWin@@QAEHHHH@Z)(MapWin* this, int, int, int)
+// callers   4   call targets   1
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     0x0046FE70
+
+int MapWin::get_relative_alt(int x, int y, int detail) {
+    get_alt(x, y, detail);
+    return get_relative_alt_raw(x, y, detail);
+}
+
+// Cache writes for one corner altitude and its detail nibble.
+static inline void set_alt_cache(MapWin *w, int x, int y, int corner, int value) {
+    if (w->owned_ != 0) {
+        if (value >= 0x7F) {
+            value = 0x7F;
+        }
+        w->owned_[(MapLongitudeBounds >> 1) * y + (x >> 1)].altitude[corner] =
+            static_cast<unsigned char>(value);
+    }
+}
+
+// The Mac masks value in place, then clears and ors the nibble in two
+// statements (get_alt exact with that order).
+static inline void set_alt_detail(MapWin *w, int x, int y, int corner, int value) {
+    if (w->owned_ != 0 && corner != 0) {
+        TerrainCacheEntry &entry =
+            w->owned_[(MapLongitudeBounds >> 1) * y + (x >> 1)];
+        const int shift = (corner - 1) * 4;
+        value &= 0xF;
+        entry.altitude_detail &= ~(0xF << shift);
+        entry.altitude_detail |= value << shift;
+    }
+}
+
+// ORIGINAL: 0x0046FE70 ?get_alt@MapWin@@QAEHHHH@Z 0x0046FE70-0x00470414 FILE BYTE_EXACT
+// TRIED: get_alt_ratio() helper factoring the repeated scale-ratio computation (4 call sites collapsed to 1 call + reuse); recursive self-call kept inline per original; diverges at insn #3
+// working copy - scaffold materialised by --work
+// size      1444 bytes
+// prototype int (__thiscall ?get_alt@MapWin@@QAEHHHH@Z)(MapWin* this, int, int, int)
+// callers   8   call targets   1
+// kind      game
+// flags     frame;sp_ready;purged_ok
+// calls     0x0046FE70
+
+
+int MapWin::get_alt(int x, int y, int corner) {
+    if (!on_map(x, y)) {
+        return 0;
+    }
+    Map *tile = map_loc(x, y);
+    if ((tile->climate & ~0x1F) < 0x60) {
+        return 0;
+    }
+    int alt = tile->climate >> 5;
+    TerrainCacheEntry *entry;
+    int cached;
+    if (owned_ == 0) {
+        cached = 0;
+    } else {
+        entry = owned_ + ((MapLongitudeBounds >> 1) * y + (x >> 1));
+        cached = entry->altitude[corner];
+    }
+    if (cached != 0xFF) {
+        return static_cast<signed char>(cached);
+    }
+    int bonus = 0;
+    const int direction = tile->visible[0] >> 24;
+    // Original 0x0046FF47 zero-extends Arid; the other four table loads
+    // sign-extend their bytes.
+    if (tile->visible[0] & 2) {
+        bonus = AltBonusArid[AltDirectionTable[corner + direction * 5]];
+    } else if (tile->visible[0] & 1) {
+        bonus = AltBonusMoist[AltDirectionTable[corner + direction * 5]];
+    } else if (tile->visible[0] & 0x200) {
+        bonus = AltBonusRainy[AltDirectionTable[corner + direction * 5]];
+    } else if (tile->visible[0] & 0x100) {
+        bonus = AltBonusFlat[AltDirectionTable[corner + direction * 5]];
+    } else if (tile->visible[0] & 0x800) {
+        bonus = AltBonusOcean[AltDirectionTable[corner + direction * 5]];
+    }
+    if (corner == 0) {
+        int value = (alt - 3) * by_zoom(altitude_scale_, zoom_offset_);
+        if (bonus > 0) {
+            value += by_zoom(altitude_scale_, zoom_offset_) * bonus / 100;
+            if (value >= 0x7F) {
+                value = 0x7F;
+            }
+        } else if (bonus < 0) {
+            value += by_zoom(altitude_scale_, zoom_offset_) * bonus / 100;
+            if (value <= -0x7F) {
+                value = -0x7F;
+            }
+        }
+        set_alt_cache(this, x, y, 0, value);
+        return value;
+    }
+    // The (corner - 1) row of the corner tables: four neighbours.
+    int edge = 0;
+    int sum = 0;
+    int alt_sum = 0;
+    int count = 0;
+    for (;;) {
+        int nx = wrap_map_x(CornerOffsetX[corner - 1][count] + x);
+        int ny = CornerOffsetY[corner - 1][count] + y;
+        if (!on_map(nx, ny) || (map_loc(nx, ny)->climate & ~0x1F) < 0x60) {
+            sum = 0;
+            alt_sum = 0xC;
+            edge = 1;
+            break;
+        }
+        sum += get_alt(nx, ny, 0);
+        alt_sum += map_loc(nx, ny)->climate >> 5;
+        if (++count >= 4) {
+            break;
+        }
+    }
+    int value = sum >> 2;
+    // WORKAROUND(decl): the neighbour arms scale through a named local. Any
+    // two of the four bonus sites named give the image's register choice at
+    // 0x00470234 (none, one, three or all four do not): a local-count tie
+    // that appeared with the by_zoom header inline, not a known source form.
+    if (bonus > 0) {
+        int scale = by_zoom(altitude_scale_, zoom_offset_);
+        value += scale * bonus / 100;
+        if (value >= 0x7F) {
+            value = 0x7F;
+        }
+    } else if (bonus < 0) {
+        int scale = by_zoom(altitude_scale_, zoom_offset_);
+        value += scale * bonus / 100;
+        if (value <= -0x7F) {
+            value = -0x7F;
+        }
+    }
+    // Each neighbour stores the value under its opposite corner; the Mac's
+    // counter runs 0..3 with ((i + 2) & 3) + 1 as the corner (exact).
+    for (int i = 0; i < 4; ++i) {
+        int nx = wrap_map_x(CornerOffsetX[corner - 1][i] + x);
+        int ny = CornerOffsetY[corner - 1][i] + y;
+        if (on_map(nx, ny)) {
+            set_alt_cache(this, nx, ny, ((i + 2) & 3) + 1, value);
+            if (!edge) {
+                set_alt_detail(this, nx, ny, ((i + 2) & 3) + 1,
+                               alt_sum - (alt_at(nx, ny) << 2) + 4);
+            } else {
+                set_alt_detail(this, nx, ny, ((i + 2) & 3) + 1, 4);
+            }
+        }
+    }
+    return value;
+}
+
+// RECOVERY_ASSOCIATED: v1 switch_targets 0x00470420 0x00470538 0x00470548 0x00470483
+// ORIGINAL: 0x00470420 ?compute_lighting_table@MapWin@@QAEXXZ 0x00470420-0x00470536 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence":["The original 0x00470420..0x00470536 body fills four 49-byte tables using quick_root; its retired transcription remains in Git history","src/mapwin.cpp: MapLightingTable bounds 0x007F6688..0x007F674C and corner_light_value/get_brighting consumers","src/general.h: quick_root(int)","Pinned470420..470536 never consumes incoming ECX: first ECX access at470460 is MOV ECX,-3 before all quadrant dispatch; startup471033 makes the direct call without setting a receiver. The initializer is static and writes the shared lighting tables."],"reason":"Build the four 7-by-7 signed corner-light tables in their source-owned storage using the existing integer-root routine."}
+// symbol    ?compute_lighting_table@MapWin@@SAXXZ
+void MapWin::compute_lighting_table() {
+    int x;
+    int y;
+    for (int quadrant = 0; quadrant < 4; ++quadrant) {
+        for (int i = 1; i < 8; ++i) {
+            for (int j = 1; j < 8; ++j) {
+                switch (quadrant) {
+                case 0:
+                    x = i - 4;
+                    y = j - 4;
+                    break;
+                case 1:
+                    x = 4 - j;
+                    y = i - 4;
+                    break;
+                case 2:
+                    x = 4 - i;
+                    y = 4 - j;
+                    break;
+                case 3:
+                    x = j - 4;
+                    y = 4 - i;
+                    break;
+                }
+                x *= 100;
+                y *= 100;
+                const int root = quick_root(y * y + x * x);
+                int light = -3 * (x + y);
+                if (root != 0) {
+                    light /= root;
+                }
+                MapLightingTable[quadrant * 49 + i * 7 + j - 8] = static_cast<signed char>(light);
+            }
+        }
+    }
+}
+
+
+// THE VISIBILITY RECORD, one 0xC-byte slot per half-map column and row, that
+// `owned_` points at. Bytes 0..3 hold the four cached corner brightnesses
+// (FF = "not computed", 80 = neutral zero) and bytes 10 and 11
+// hold the four altitude-detail nibbles `get_alt` leaves behind for the same
+// four corners. get_brighting walks it, so the helper is spelled once here and
+// expanded at every site - the image computes the address inline at each of
+// them, and a plain .cpp function would cost a `call` the image does not make.
+static inline TerrainCacheEntry *brighting_tile(
+    TerrainCacheEntry *owned, int row, int col_half) {
+    return owned + ((MapLongitudeBounds >> 1) * row + col_half);
+}
+
+// Fixed-slot bindings carried from 00470550.cpp
+
+// RECOVERY_ASSOCIATED: v1 switch_targets 0x00470550 0x00470778 0x00470788 0x004706EE
+// ORIGINAL: 0x00470550 ?get_brighting@MapWin@@QAEHHHH@Z 0x00470550-0x00470776 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"reason":"Read current lighting storage without adding lazy initialization or table writes to brightness lookup.","evidence":["Pinned470550..470776 calls get_alt four times and dispatches its lookup through470778;470704/47071D/470736/47074C read signed table bytes directly, without calling the initializer or quick_root.","mapwin_system_init at471030 owns the explicit compute_lighting_table call;470420..470536 owns the four49-byte table writes. Lookup before startup must retain the existing zero-initialized storage rather than generate values on demand."]}
+// HOMED 2026-09-04 from the 0x00470550 artifact. 16/202 in the tree. The
+// The image reads all four runs through the one biased base
+// MapLightingTable - 8 (0x7F6680, +0x31/+0x62/+0x93), without range checks.
+// TRIED: chained-OR bounds check vs nested ifs, and caching `this` in a named local before the owned_==0 check - none change when the compiler spills `this` to [ebp-4] relative to the row/col bound-check jumps (MISMATCH #6 'push' vs 'mov'); not chased further. Switch-table index math (v1..v4 nibble packing, per-case table*7 stride) is a faithful transcription.
+// working copy - scaffold materialised by --work
+// size      550 bytes
+// prototype int (__thiscall ?get_brighting@MapWin@@QAEHHHH@Z)(MapWin* this, int, int, int)
+// callers   1   call targets   1
+// kind      game
+// flags     frame;sp_ready;purged_ok
+// calls     0x0046FE70
+
+
+int MapWin::get_brighting(int x, int y, int corner) {
+    if (!on_map(x, y)) {
+        return 0;
+    }
+    int v0;
+    if (owned_ == 0) {
+        v0 = 0;
+    } else {
+        v0 = brighting_tile(owned_, y, x >> 1)->brightness[corner];
+    }
+    if (v0 != 0xff) {
+        return v0 - 0x80;
+    }
+    if (alt_at(x, y) < ALT_SHORE_LINE) {
+        brighting_tile(owned_, y, x >> 1)->brightness[corner] = 0x80;
+        return 0;
+    }
+    get_alt(x, y, 1);
+    int v1 = get_relative_alt_raw(x, y, 1);
+    get_alt(x, y, 2);
+    int v2 = get_relative_alt_raw(x, y, 2);
+    get_alt(x, y, 3);
+    int v3 = get_relative_alt_raw(x, y, 3);
+    get_alt(x, y, 4);
+    int v4 = get_relative_alt_raw(x, y, 4);
+    // The original indexes each 7x7 run from nibble 1 without a range check;
+    // a zero nibble reads the bytes in front of the run.
+    switch (corner) {
+    case 0:
+        v0 = MapLightingTable[v1 * 7 + v2 - 8];
+        break;
+    case 1:
+        v0 = MapLightingTable[v2 * 7 + v3 + 0x31 - 8];
+        break;
+    case 2:
+        v0 = MapLightingTable[v3 * 7 + v4 + 0x62 - 8];
+        break;
+    case 3:
+        v0 = MapLightingTable[v4 * 7 + v1 + 0x93 - 8];
+        break;
+    }
+    brighting_tile(owned_, y, x >> 1)->brightness[corner] = (unsigned char)(v0 + 0x80);
+    return v0;
+}
+
+// Fixed-slot bindings carried from 00470790.cpp
+// ORIGINAL: 0x00470790 ?get_point_light@MapWin@@QAEHHHH@Z 0x00470790-0x00470917 FILE BYTE_EXACT
+// HOMED 2026-09-04 from the 0x00470790 artifact. 22/139 under /O2 /GX.
+// These original storage identities have named bindings here or in map.h:
+// g_00685684 = AltDirectionTable, g_00685A24/g_00685B60/g_007F6750 =
+// AltLightBit1/the window's alt_light_bit2/AltLightBit200; the two remaining
+// CornerOffset tables map.h defines, g_0094988C = MapIsFlat (map.h), and the
+// tile read is `*map_tiles`/`*MapRowStride`. Two spellings measured:
+// TRIED: `map_loc(a1, a2)->bit2` for the tile read - 6/139, and the image's
+//            `mov eax,[0x68faf0]` came out relocation-masked to `[0]`; the
+//            explicit `*map_tiles` + `*MapRowStride` form reads the same two
+//            globals in the image's order and scored 9/139.
+// LEVER: the neighbour walk as an up-counting `for (j = 0; j < 4; ++j)` over
+//            `CornerOffsetX[a3-1]` / `CornerOffsetY[a3-1]` with the corner
+//            arguments `(j+1)&3` and `(j+2)&3`, instead of the do/while that
+//            carries a down-counting 0xfffffffe counter and its `check` temp
+//            - 9/139 -> 22/139, and the frame drops two slots.
+// TRIED: none confirmed byte-exact; MISMATCH #4 'mov' vs 'push' - the do/while neighbour-sum loop's register pressure does not reproduce the original's ebp-frame local layout.
+// size      391 bytes
+// prototype int (__thiscall ?get_point_light@MapWin@@QAEHHHH@Z)(MapWin* this, int, int, int)
+// callers   1   call targets   1
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     0x00470550
+
+// The image's neighbour wraps reload MapLongitudeBounds per arm (map.h's
+// flat-first wrap_map_x).
+int MapWin::get_point_light(int x, int y, int corner) {
+    int total = 0;
+    int localLight = 0;
+
+    unsigned int rec = MapTiles[static_cast<int>(MapLongitude) * y + (x >> 1)].visible[0];
+    if (rec & 1) {
+        const int shade = static_cast<int>(rec) >> 0x18;
+        if (shade >= 0) {
+            localLight = AltLightBit1[AltDirectionTable[corner + shade * 5]];
+        }
+    } else if (rec & 2) {
+        const int shade = static_cast<int>(rec) >> 0x18;
+        if (shade >= 0) {
+            localLight = TerrainLandmarkStorageWindowData
+                             .alt_light_bit2[AltDirectionTable[corner + shade * 5]];
+        }
+    } else if (rec & 0x200) {
+        const int shade = static_cast<int>(rec) >> 0x18;
+        if (shade >= 0) {
+            localLight = AltLightBit200[AltDirectionTable[corner + shade * 5]];
+        }
+    }
+
+    if (corner == 0) {
+        for (int i = 0; i < 4; ++i) {
+            total += get_brighting(x, y, i);
+        }
+        return (total >> 2) + localLight;
+    }
+
+    for (int j = 0; j < 4; ++j) {
+        const int prev_corner = j - 3;
+        total += get_brighting(wrap_map_x(x + CornerOffsetX[corner - 1][j]),
+                               y + CornerOffsetY[corner - 1][j], prev_corner & 3);
+        total += get_brighting(wrap_map_x(x + CornerOffsetX[corner - 1][j]),
+                               y + CornerOffsetY[corner - 1][j], (j - 2) & 3);
+    }
+
+    return (total >> 3) + localLight;
+}
+
+// ORIGINAL: 0x00470ED0 ?init_dummy@MapWin@@QAEXXZ 0x00470ED0-0x00470F68 FILE BYTE_EXACT
+// working copy - scaffold materialised by --work
+// size      152 bytes
+// prototype void (__thiscall ?init_dummy@MapWin@@QAEXXZ)(MapWin* this)
+// callers   1   call targets   2
 // kind      game
 // flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: n/a
-Status: Complete
-*/
+// calls     0x005D4510 0x00644EF2
 
-// Compiler-generated Win slot13 adjustor for the genuine MapWin resize
-// override. The virtual-base layout owns the receiver adjustment.
+void MapWin::init_dummy() {
+    int count;
+    int i;
+    int j;
+
+    altitude_scale_ = 0x19;
+    if (owned_ != 0) {
+        free_if_set(owned_);
+        owned_ = 0;
+    }
+    owned_ = static_cast<TerrainCacheEntry *>(mem_get(MapArea * sizeof(*owned_)));
+    count = MapArea;
+    if (count > 0) {
+        i = 0;
+        do {
+            for (j = 0; j < 4; j++) {
+                owned_[i].brightness[j] = 0xFF;
+            }
+            for (j = 0; j < 5; j++) {
+                owned_[i].altitude[j] = 0xFF;
+            }
+            owned_[i].terrain_bits = 0;
+            owned_[i].terrain_bits |= MapTiles[0].climate & 0xD0;
+            i++;
+        } while (i < MapArea);
+    }
+}
+
+// ORIGINAL: 0x004711A0 ?terrain_fixup@@YAXPAUMapWin@@@Z 0x004711A0-0x0047123B FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"reason":"Initialize the existing twelve-byte terrain cache through its named fields; preserve signed area tests and the first-tile climate source.","evidence":["Pinned4711F5/471206 write offsets0..3/4..8;47120F..471229 clears then masks first MapTiles climate into offset9; offsets10..11 are untouched.","Pinned4711E1..4711E3 uses signed JLE;47122B..471234 reloads MapArea and uses signed JL. Allocation remains unchecked."]}
+// symbol    ?terrain_fixup@@YAXPAVMapWin@@@Z
+// MapWin is a class here and a struct in the image, so the tag differs.
+// TRIED: hoisting `base = owned_+offset` into its own statement before the `j = j+1` increment, to force add-before-inc ordering - same MISMATCH #30 'add' vs 'inc' either way (/O2 schedules inc first regardless of source order). similarity 0.9667, rebuilt_bytes == original_bytes (155).
+// working copy - scaffold materialised by --work
+// size      155 bytes
+// prototype
+// callers   1   call targets   2
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     0x005D4510 0x00644EF2
+void __cdecl terrain_fixup(MapWin * window) {
+    int count2 = 0;
+    if (window != 0) {
+        if (window->owned_ != 0) {
+            free_if_set(window->owned_);
+            window->owned_ = 0;
+        }
+        window->owned_ = static_cast<TerrainCacheEntry *>(mem_get(MapArea * sizeof(*window->owned_)));
+        if (MapArea > 0) {
+            do {
+                int j;
+                for (j = 0; j < 4; j++) {
+                    window->owned_[count2].brightness[j] = 0xFF;
+                }
+                for (j = 0; j < 5; j++) {
+                    window->owned_[count2].altitude[j] = 0xFF;
+                }
+                window->owned_[count2].terrain_bits = 0;
+                const unsigned char first_climate = MapTiles[0].climate;
+                window->owned_[count2].terrain_bits |= first_climate & 0xd0;
+                count2 = count2 + 1;
+            } while (count2 < MapArea);
+        }
+    }
+}
+
+
 /*
-Purpose: Adjust the receiver from MapWin's thunk1 subobject to the one
-         MapWin::on_resize expects, then forward unchanged.
-// ORIGINAL: 0x00421890 ?on_resize@thunk1_MapWin@@QAEXHH@Z 0x00421890-0x00421898 FILE BYTE_EXACT
-// symbol    ?on_resize@MapWin@@$4PPPPPPPM@A@AEXHH@Z
-// size      8 bytes
-// prototype void (__thiscall ?on_resize@thunk1_MapWin@@QAEXHH@Z)(MapWin* this, int, int)
-// callers   0   call targets   0
+Purpose: Check whether the coordinates are on the map.
+// ORIGINAL: 0x004712A0 ?on_map@@YAHHH@Z 0x004712A0-0x004712CC BYTE_EXACT
+// body      src/map.h
+// size      44 bytes
+// prototype BOOL (__cdecl ?on_map@@YAHHH@Z)(int xCoord, int yCoord)
+// callers   7   call targets   0
 // kind      game
-// flags     sp_ready;purged_ok
+// flags     frame;hidden;sp_ready;purged_ok
 // calls     (none)
-Return Value: n/a
+Return Value: Are the coordinates on the map? true/false
 Status: Complete
 */
-
-// Compiler-generated Win slot17 receiver adjustment for MapWin mouse feedback.
-// The original catalogue name remains on the mapping below.
-/*
-Purpose: Adjust the receiver from MapWin's thunk1 subobject to the one
-         MapWin::on_mouse_move expects, then forward unchanged.
-// ORIGINAL: 0x004218B0 ?on_mouse_move@thunk1_MapWin@@QAEXHH@Z 0x004218B0-0x004218B8 FILE BYTE_EXACT
-// symbol    ?on_mouse_move@MapWin@@$4PPPPPPPM@A@AEXHH@Z
-// size      8 bytes
-// prototype void (__thiscall ?on_mouse_move@thunk1_MapWin@@QAEXHH@Z)(MapWin* this, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: n/a
-Status: Complete
-*/
-
-// The C++ compiler owns the scalar deleting destructor below. Do not
-// add a hand-written deleting wrapper or explicit destructor cascade.
-// Current source ownership is not original TU or COMDAT-selection proof.
-// ORIGINAL: 0x00421830 ??_GMapWin@@UAEPAXI@Z 0x00421830-0x00421866 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["historical seed:src/recovered/units/00421830.cpp", "task:window-generated-deletion-owners", "Pinned entry receives the MapWin virtual GraphicWin subobject at complete-object+0x21A6C; own-part destructor, virtual-base destructor and conditional delete are separate native stages.", "Fresh emitted code and receiver/target controls remain required. Duplicate COMDAT emission does not establish historical translation-unit placement or retained link selection."], "reason": "The existing real class lifetime generates this deleting entry; bind compiler-owned code rather than transcribing receiver arithmetic or invoking member/base destructors twice."}
-
-// ORIGINAL: 0x00421820 ??_Gthunk1_MapWin@@UAEPAXI@Z 0x00421820-0x00421828 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned image 01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf: constructor span at 0x004626E0 stores table 0x0066A57C; exact cell 0x0066A57C is 0x00421820.", "The complete original thunk bytes at 0x00421820 tail to pinned target 0x00421830.", "Fresh full build build-fpcqf1x8: ??_7MapWin@@6BWin@@@+0x0 COFF relocation selects ??_EMapWin@@$4PPPPPPPM@A@AEPAXI@Z; thunk bytes and its unique relative tail relocation target ??_EMapWin@@UAEPAXI@Z.", "The owner compile receipt inputs were unchanged and match current files at proposal emission; selected output is observed in the fresh MAP/PE but this proposal does not claim complete link-preservation acceptance.", "Historical source kind `game`, original identity/name, complete span, and parsed claims/lessons are checked unchanged after native-writer readback."], "reason": "The pinned MapWin constructor at 0x004626E0 installs the ??_7MapWin@@6BWin@@@ address point; its exact slot cell at +0x0 selects original identity 0x00421820. The fresh full-build owner COFF vftable relocation selects the compiler-generated thunk ??_EMapWin@@$4PPPPPPPM@A@AEPAXI@Z, whose unique physical relative tail targets ??_EMapWin@@UAEPAXI@Z. The original marker name and complete source history remain attached to this FILE identity."}
-// kind      game
-// symbol    ??_EMapWin@@$4PPPPPPPM@A@AEPAXI@Z
-
-// ORIGINAL: 0x00421950 ??_Gthunk2_MapWin@@UAEPAXI@Z 0x00421950-0x00421961 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned image 01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf: constructor span at 0x004626E0 stores table 0x0066A574; exact cell 0x0066A574 is 0x00421950.", "The complete original thunk bytes at 0x00421950 tail to pinned target 0x00421830.", "Fresh full build build-fpcqf1x8: ??_7MapWin@@6BBuffer@@@+0x0 COFF relocation selects ??_EMapWin@@$4PPPPPLLI@EEE@AEPAXI@Z; thunk bytes and its unique relative tail relocation target ??_EMapWin@@UAEPAXI@Z.", "The owner compile receipt inputs were unchanged and match current files at proposal emission; selected output is observed in the fresh MAP/PE but this proposal does not claim complete link-preservation acceptance.", "Historical source kind `game`, original identity/name, complete span, and parsed claims/lessons are checked unchanged after native-writer readback."], "reason": "The pinned MapWin constructor at 0x004626E0 installs the ??_7MapWin@@6BBuffer@@@ address point; its exact slot cell at +0x0 selects original identity 0x00421950. The fresh full-build owner COFF vftable relocation selects the compiler-generated thunk ??_EMapWin@@$4PPPPPLLI@EEE@AEPAXI@Z, whose unique physical relative tail targets ??_EMapWin@@UAEPAXI@Z. The original marker name and complete source history remain attached to this FILE identity."}
-// kind      game
-// symbol    ??_EMapWin@@$4PPPPPLLI@EEE@AEPAXI@Z
-
-// ORIGINAL: 0x00421920 ?on_nc_left_down@thunk1_MapWin@@QAEXHH@Z 0x00421920-0x00421928 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned image 01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf: constructor span at 0x004626E0 stores table 0x0066A57C; exact cell 0x0066A600 is 0x00421920.", "The complete original thunk bytes at 0x00421920 tail to pinned target 0x0046F700.", "Fresh full build build-fpcqf1x8: ??_7MapWin@@6BWin@@@+0x84 COFF relocation selects ?on_nc_left_down@MapWin@@$4PPPPPPPM@A@AEXHH@Z; thunk bytes and its unique relative tail relocation target ?on_nc_left_down@MapWin@@UAEXHH@Z.", "The owner compile receipt inputs were unchanged and match current files at proposal emission; selected output is observed in the fresh MAP/PE but this proposal does not claim complete link-preservation acceptance.", "Historical source kind `game`, original identity/name, complete span, and parsed claims/lessons are checked unchanged after native-writer readback."], "reason": "The pinned MapWin constructor at 0x004626E0 installs the ??_7MapWin@@6BWin@@@ address point; its exact slot cell at +0x84 selects original identity 0x00421920. The fresh full-build owner COFF vftable relocation selects the compiler-generated thunk ?on_nc_left_down@MapWin@@$4PPPPPPPM@A@AEXHH@Z, whose unique physical relative tail targets ?on_nc_left_down@MapWin@@UAEXHH@Z. The original marker name and complete source history remain attached to this FILE identity."}
-// kind      game
-// symbol    ?on_nc_left_down@MapWin@@$4PPPPPPPM@A@AEXHH@Z
-// ORIGINAL: 0x004210D0 sub_4210d0 0x004210D0-0x004210E7 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x004210D0..0x004210E6 adjusts ECX by +0x21A6C, calls MapWin destructor 0x00420F90, calls GraphicWin destructor 0x005D4DD0, then returns", "pinned BaseWin and replay cleanup continuations pass the complete embedded MapWin address in ECX before tail-jumping to 0x004210D0; helper uses its own receiver and does not read caller-frame state", "src/mapwin.h declares MapWin publicly virtually derives from GraphicWin; its pinned vbtable 0x0066C870 supplies the +0x21A6C virtual-base offset"], "reason": "Bind the pinned generated MapWin virtual-base teardown entry to the real MapWin object and its GraphicWin virtual base while retaining the canonical MapWin marker home."}
-// compile_context src/basewin.cpp
-// kind game
-// symbol    ??_DMapWin@@QAEXXZ
-// RECOVERY_GENERATED: v1 vbtable 0x0066C870 0x0066C878 ??_8MapWin@@7B@ 0x004626E0

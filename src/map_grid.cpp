@@ -44,6 +44,79 @@
 #include "palette.h"
 #include "crt_random_inline.h"
 
+// The paired diagonal steps are also the farm raster's one-based lookup
+// data at 0x66EF28/0x66EF3C. farm_get skips index zero and uses [index - 1].
+// Each axis occupies five dwords before the next row. The trailing
+// (0,0) matches the centre entry of the eight-direction pair below.
+// Only the four diagonal steps have confirmed river callers.
+// RECOVERY_OBJECT: v2 0x0066EF28 0x0066EF3C ?RiverStepX@@3QBHB 0x00409100
+const int RiverStepX[5] = { 1, 1, -1, -1, 0 };
+// RECOVERY_OBJECT: v2 0x0066EF3C 0x0066EF50 ?RiverStepY@@3QBHB 0x00409100
+const int RiverStepY[5] = { -1, 1, 1, -1, 0 };
+
+// The ordinary direction rows are shared by map and vehicle consumers.
+// battle_fight uses these when mode is zero; nonzero mode selects the full
+// RadiusOffsetX/Y owners in map.cpp, not separate eight-element Alt arrays.
+// The pinned bases are 66EF50/66EF74 versus 66EFBC/66F440. action_destroy
+// passes radius indices 1..24, so the latter must retain their 289 entries.
+// These are file-backed initial values rather than independent BSS storage.
+// The ordinary tables also contain the stationary centre at index eight.
+// Eight directions followed by the centre, sampled by scoot setup's nine
+// iterations. Both complete initial runs are present in original .rdata.
+// RECOVERY_OBJECT: v2 0x0066EF50 0x0066EF74 ?VehMoveDeltaX@@3QBHB 0x004BFE00
+const int VehMoveDeltaX[9] = {1, 2, 1, 0, -1, -2, -1, 0, 0};
+
+// RECOVERY_OBJECT: v2 0x0066EF74 0x0066EF98 ?VehMoveDeltaY@@3QBHB 0x004BFE00
+const int VehMoveDeltaY[9] = {-1, 0, 1, 2, 1, 0, -1, -2, 0};
+
+// Nine original direction indices, bounded by the next RadiusOffsetX
+// table at 0x0066EFBC. MapWin's legend and tutorial navigation consume
+// this permutation; it is independent data, not a callable/address alias.
+// RECOVERY_OBJECT: v2 0x0066EF98 0x0066EFBC ?MapDirectionPermutation@@3QBHB 0x0046F8C0
+const int MapDirectionPermutation[9] = { 9, 6, 3, 2, 1, 4, 7, 8, 5 };
+
+// RECOVERY_OBJECT: v2 0x0066EFBC 0x0066F440 ?RadiusOffsetX@@3QBHB 0x005C2CB0
+const int RadiusOffsetX[289] = {
+     0,  1,  2,  1,  0, -1, -2,  -1,   0,   2,   2,  -2,  -2,   1,   3,   3,   1,  -1,  -3,  -3,
+    -1,  4, -4,  0,  0,  1,  2,   3,   4,   5,   5,   4,   3,   2,   1,  -1,  -2,  -3,  -4,  -5,
+    -5, -4, -3, -2, -1,  0,  6,   0,  -6,   0,   1,   2,   3,   4,   5,   6,   7,   8,   7,   6,
+     5,  4,  3,  2,  1,  0, -1,  -2,  -3,  -4,  -5,  -6,  -7,  -8,  -7,  -6,  -5,  -4,  -3,  -2,
+    -1,  0,  1,  2,  3,  4,  5,   6,   7,   8,   9,  10,   9,   8,   7,   6,   5,   4,   3,   2,
+     1,  0, -1, -2, -3, -4, -5,  -6,  -7,  -8,  -9, -10,  -9,  -8,  -7,  -6,  -5,  -4,  -3,  -2,
+    -1,  0,  1,  2,  3,  4,  5,   6,   7,   8,   9,  10,  11,  12,  11,  10,   9,   8,   7,   6,
+     5,  4,  3,  2,  1,  0, -1,  -2,  -3,  -4,  -5,  -6,  -7,  -8,  -9, -10, -11, -12, -11, -10,
+    -9, -8, -7, -6, -5, -4, -3,  -2,  -1,   0,   1,   2,   3,   4,   5,   6,   7,   8,   9,  10,
+    11, 12, 13, 14, 13, 12, 11,  10,   9,   8,   7,   6,   5,   4,   3,   2,   1,   0,  -1,  -2,
+    -3, -4, -5, -6, -7, -8, -9, -10, -11, -12, -13, -14, -13, -12, -11, -10,  -9,  -8,  -7,  -6,
+    -5, -4, -3, -2, -1,  0,  1,   2,   3,   4,   5,   6,   7,   8,   9,  10,  11,  12,  13,  14,
+    15, 16, 15, 14, 13, 12, 11,  10,   9,   8,   7,   6,   5,   4,   3,   2,   1,   0,  -1,  -2,
+    -3, -4, -5, -6, -7, -8, -9, -10, -11, -12, -13, -14, -15, -16, -15, -14, -13, -12, -11, -10,
+    -9, -8, -7, -6, -5, -4, -3,  -2,  -1, };
+
+// RECOVERY_OBJECT: v2 0x0066F440 0x0066F8C4 ?RadiusOffsetY@@3QBHB 0x005C2CB0
+const int RadiusOffsetY[289] = {
+     0,  -1,   0,   1,   2,   1,   0,  -1,  -2,  -2,   2,   2,  -2,  -3, -1,  1,  3,  3,  1, -1,
+    -3,   0,   0,   4,  -4,  -5,  -4,  -3,  -2,  -1,   1,   2,   3,   4,  5,  5,  4,  3,  2,  1,
+    -1,  -2,  -3,  -4,  -5,   6,   0,  -6,   0,  -8,  -7,  -6,  -5,  -4, -3, -2, -1,  0,  1,  2,
+     3,   4,   5,   6,   7,   8,   7,   6,   5,   4,   3,   2,   1,   0, -1, -2, -3, -4, -5, -6,
+    -7, -10,  -9,  -8,  -7,  -6,  -5,  -4,  -3,  -2,  -1,   0,   1,   2,  3,  4,  5,  6,  7,  8,
+     9,  10,   9,   8,   7,   6,   5,   4,   3,   2,   1,   0,  -1,  -2, -3, -4, -5, -6, -7, -8,
+    -9, -12, -11, -10,  -9,  -8,  -7,  -6,  -5,  -4,  -3,  -2,  -1,   0,  1,  2,  3,  4,  5,  6,
+     7,   8,   9,  10,  11,  12,  11,  10,   9,   8,   7,   6,   5,   4,  3,  2,  1,  0, -1, -2,
+    -3,  -4,  -5,  -6,  -7,  -8,  -9, -10, -11, -14, -13, -12, -11, -10, -9, -8, -7, -6, -5, -4,
+    -3,  -2,  -1,   0,   1,   2,   3,   4,   5,   6,   7,   8,   9,  10, 11, 12, 13, 14, 13, 12,
+    11,  10,   9,   8,   7,   6,   5,   4,   3,   2,   1,   0,  -1,  -2, -3, -4, -5, -6, -7, -8,
+    -9, -10, -11, -12, -13, -16, -15, -14, -13, -12, -11, -10,  -9,  -8, -7, -6, -5, -4, -3, -2,
+    -1,   0,   1,   2,   3,   4,   5,   6,   7,   8,   9,  10,  11,  12, 13, 14, 15, 16, 15, 14,
+    13,  12,  11,  10,   9,   8,   7,   6,   5,   4,   3,   2,   1,   0, -1, -2, -3, -4, -5, -6,
+    -7,  -8,  -9, -10, -11, -12, -13, -14, -15, };
+
+// Single shared storage for the parallel radius offsets and ring limits.
+// Pinned neighboring starts delimit 289 signed dwords per offset axis;
+// the nine ring limits are independently read by MapWin::UNK6.
+// RECOVERY_OBJECT: v2 0x0066F8C4 0x0066F8E8 ?RadiusRange@@3QBHB 0x0046FC80
+const int RadiusRange[9] = { 1, 9, 25, 49, 81, 121, 169, 225, 289 };
+
 // Existing shared punctuation: declared in string_formatting.cpp and defined in socwin.cpp.
 static_assert(sizeof(AltDirectionTable) == 245, "landmark direction span");
 extern unsigned char AltTemplateArid[113];

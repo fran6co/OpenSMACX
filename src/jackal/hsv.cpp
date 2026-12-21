@@ -30,10 +30,7 @@
 // quick_root. No int3 edge separates them, so they may be one object or
 // several; the original filename is unknown.
 
-// HSV_to_RGB's six double constants, read at its operands. 0.0, 360.0 and 1.0
-// are linker-folded with other copies (RGB_to_HSV's hsv_zero and
-// hsv_hue_wrap_degrees below, random.cpp's 1.0), so this unit declares them
-// merged.
+// HSV_to_RGB shares 0.0 and 360.0 with RGB_to_HSV and 1.0 with random.cpp.
 // RECOVERY_LITERAL: v2 merged 0x0066D8D8 0x0066D8E0 __real@8@3fff8000000000000000 0x00628B70
 // RECOVERY_LITERAL: v2 merged 0x0066FA70 0x0066FA78 __real@8@00000000000000000000 0x00628B70
 // RECOVERY_LITERAL: v1 0x00670C20 0x00670C28 __real@8@40078000000000000000 0x00628B70
@@ -91,19 +88,12 @@ void __cdecl HSV_to_RGB(HSV *hsv_in, PALETTEENTRY *entry_out) {
     }
 }
 
-// RGB_to_HSV's named double operands. 0x00670C48 and 0x00670C50 sit among
-// HSV_to_RGB's own constants (0x00670C20..0x00670C38) in this member's
-// .rdata, so the function and its constants belong here, not with Palette.
-// 0.0 and 360.0 are the copies HSV_to_RGB's literals fold onto.
-// 0x0066FA70 and 0x00670C30 are bound once, by the merged HSV_to_RGB
-// literals above: in one unit the named copy and the literal share the cell.
-static const double hsv_zero = 0.0;                        // 0x0066FA70
-static const double hsv_sector_offset_b_minus_r = 2.0;     // 0x00670C48
-static const double hsv_sector_offset_r_minus_g = 4.0;     // 0x0066FDC8
-static const double hsv_hue_wrap_degrees = 360.0;          // 0x00670C30
+// RGB_to_HSV reads the byte-to-unit scale from the same constant group.
 // RECOVERY_OBJECT: v1 0x00670C50 _hsv_value_byte_scale
 static const double hsv_value_byte_scale = 0.00390625;     // 1/256, 0x00670C50
 
+// RECOVERY_LITERAL: v2 merged 0x0066FDC8 0x0066FDD0 __real@8@40018000000000000000 0x00628DB0
+// RECOVERY_LITERAL: v2 merged 0x00670C48 0x00670C50 __real@8@40008000000000000000 0x00628DB0
 // ORIGINAL: 0x00628DB0 ?RGB_to_HSV@@YAXPAUPALETTEENTRY@@PAUHSV@@@Z 0x00628DB0-0x00628F27 FILE BYTE_EXACT
 // symbol    ?RGB_to_HSV@@YAXPBUtagPALETTEENTRY@@PAUHSV@@@Z
 // size      375 bytes
@@ -115,7 +105,7 @@ static const double hsv_value_byte_scale = 0.00390625;     // 1/256, 0x00670C50
 // TRIED: 2026-08-24, from a 6/133 baseline to 96/133 (0.894 similar, best of all ten
 //   flag sets) on three levers, each independently measured: (1) dropped the
 //   `const double scale/zero` locals and the named `int ir/ig/ib` temporaries in
-//   favour of `hsv_value_byte_scale`/`hsv_zero` and inline `entry->peRed` casts -
+//   favour of `hsv_value_byte_scale`/`0.0` and inline `entry->peRed` casts -
 //   the named copies alone cost an extra callee-saved register (`push esi`) and
 //   12 bytes more stack frame the image never pays for, even though they are
 //   themselves `const` and should have folded; (2) wrote `out->h = ...;` directly
@@ -124,7 +114,7 @@ static const double hsv_value_byte_scale = 0.00390625;     // 1/256, 0x00670C50
 //   asymmetric tail (branch 1 stores-and-jumps-around, branches 2/3 share a
 //   tail-merged store) only appears when each arm owns its own store; (3) replaced
 //   `bool neg = h2 < zero; out->h = h2; if (neg) out->h = h2 + wrap;` with a direct
-//   `if (h2 < hsv_zero)` on the raw comparison - the image never materialises the
+//   `if (h2 < 0.0)` on the raw comparison - the image never materialises the
 //   condition as a byte (no `test al,al`), it stores h2 unconditionally then
 //   conditionally re-stores. Two plateaus remain, both isolated to single spots:
 //   the first vmax comparison (`(r<g)?g:r`) compiles `fld st(1); fcomp st(1)` where
@@ -183,9 +173,9 @@ void __cdecl RGB_to_HSV(const PALETTEENTRY *entry, HSV *out) {
         double vmin = (g < r) ? g : r;
         vmin = (b < vmax) ? b : vmin;
         out->v = vmax;
-        double s = (vmax != hsv_zero) ? (vmax - vmin) / vmax : hsv_zero;
+        double s = (vmax != 0.0) ? (vmax - vmin) / vmax : 0.0;
         out->s = s;
-        if (s == hsv_zero) {
+        if (s == 0.0) {
             // The transcription wrote this as two int stores of 0x00000000
             // and 0xBFF00000 - which are exactly the bit halves of the
             // double -1.0. Say the constant; the compiler emits the halves.
@@ -196,15 +186,15 @@ void __cdecl RGB_to_HSV(const PALETTEENTRY *entry, HSV *out) {
         if (r == vmax) {
             out->h = (g - b) / delta;
         } else if (g == vmax) {
-            out->h = (b - r) / delta + hsv_sector_offset_b_minus_r;
+            out->h = (b - r) / delta + 2.0;
         } else {
-            out->h = (r - g) / delta + hsv_sector_offset_r_minus_g;
+            out->h = (r - g) / delta + 4.0;
         }
         // Literals: named const doubles reorder these two (fmul operand
         // order, fst/fcom order); 0x66FA70/0x670C40 are shared constants.
         out->h *= 60.0;
         if (out->h < 0.0) {
-            out->h += hsv_hue_wrap_degrees;
+            out->h += 360.0;
         }
     }
 }

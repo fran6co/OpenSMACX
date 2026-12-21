@@ -262,23 +262,22 @@ extern const int VehMoveDeltaY[9];
 extern const int MapDirectionPermutation[9];
 // THE FOUR DIAGONALS, at 0x0066EF28 / 0x0066EF3C - what world_rivers
 // (0x005C38B0) steps along when it walks a channel, paired by index.
-extern const int RiverStepX[4];
-extern const int RiverStepY[4];
+extern const int RiverStepX[5];
+extern const int RiverStepY[5];
 
-// WHERE THESE TABLES LIVE IN THE SHIPPED IMAGE, read off the .data run at
+// WHERE THESE TABLES LIVE IN THE SHIPPED IMAGE, read off the .rdata run at
 // 0x0066EF28 in the pinned executable. The world-builder family walks them with a raw
 // index and no symbol, so this is the note that stops the next pass
 // re-deriving the layout from the addressing:
 //
-//   0x0066EF28  RiverStepX[4] = { 1, 1, -1, -1 }
-//   0x0066EF3C  RiverStepY[4] = { -1, 1, 1, -1 }
+//   0x0066EF28  RiverStepX[5] = { 1, 1, -1, -1, 0 }
+//   0x0066EF3C  RiverStepY[5] = { -1, 1, 1, -1, 0 }
 //               paired up they are the four diagonals, which is what
-//               world_rivers (0x005C38B0) steps along; the fifth dword at
-//               0x0066EF4C is zero padding.
+//               world_rivers (0x005C38B0) steps along; each fifth entry is zero.
 //   0x0066EF50  VehMoveDeltaX (9 ints)
 //   0x0066EF74  VehMoveDeltaY (9 ints)
 //   0x0066EF98  { 9, 6, 3, 2, 1, 4, 7, 8, 5 } - a 9-int permutation of 1..8,
-//               owned as MapDirectionPermutation in map.cpp.
+//               owned as MapDirectionPermutation in map_grid.cpp.
 //   0x0066EFBC  RadiusOffsetX (289 ints)
 //   0x0066F440  RadiusOffsetY (289 ints) - the second base is exactly
 //               0x484 = 289*4 past the first, which is what says "two

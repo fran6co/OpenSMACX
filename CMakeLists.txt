@@ -126,7 +126,7 @@ endif()
 # ends up on `eh.h(32): fatal error C1189: "eh.h is only for C++!"`. zlib
 # 1.0.2 must compile as C: it uses K&R parameter definitions that no C++
 # compiler will parse.
-add_library(zlib STATIC
+add_library(zlib OBJECT
     src/vendor/zlib-1.0.2/adler32.c
     src/vendor/zlib-1.0.2/compress.c
     src/vendor/zlib-1.0.2/deflate.c
@@ -311,10 +311,10 @@ endif()
 # records the image evidence for its membership. Files that still mix
 # library members with game-side inline copies remain application inputs until
 # they are split. This is not a claim of complete JACKAL.LIB recovery.
-add_subdirectory(src/jackal)
-# The AnimaTek Caviar/VOX library is its own archive with its own (VC5)
-# compiler recipe; Firaxis's Caviar wrapper is Jackal's src/jackal/caviar.cpp.
+# Preserve Caviar's own VC5 recipes while archiving the resulting objects
+# with the toolkit that consumes them.
 add_subdirectory(src/caviar)
+add_subdirectory(src/jackal)
 # EA UK's uV/uV2 movie player ("Play uV/uV2 Version 1.50, Martin Griffiths,
 # Electronic Arts UK 1997"): a separate third-party archive in the original,
 # linked after the game objects and before ddraw.lib's thunk and JACKAL.LIB.
@@ -628,7 +628,7 @@ target_compile_options(OpenSMACX PRIVATE "$<$<COMPILE_LANGUAGE:ASM_MASM>:-nologo
 
 # Preserve the import descriptor order of the shipped image. FileBox owns
 # the open/save dialog imports from comdlg32. DPLAYX comes from Jackal.
-target_link_libraries(OpenSMACX PRIVATE uv jackal caviar zlib
+target_link_libraries(OpenSMACX PRIVATE uv jackal
     advapi32 shell32 dxguid ddraw kernel32 user32 gdi32 winmm vfw32 dsound comdlg32)
 
 # `/MAP /MAPINFO:LINES` is the only debug format in this toolchain that gdb can

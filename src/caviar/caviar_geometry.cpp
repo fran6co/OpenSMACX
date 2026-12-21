@@ -357,3 +357,6 @@ bool __cdecl VOX_ObjectOutView(const VOX_Vect *position, float extent,
         static_cast<float>(view->bounds_.values_[5]) + delta) return true;
     return false;
 }
+
+// RECOVERY_OBJECT: v1 0x00670C18 ?CaviarBoundsRadiusScale@@3MB
+const float CaviarBoundsRadiusScale = 128.0f;        // 0x00670C18

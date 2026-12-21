@@ -484,6 +484,7 @@ union SpriteRasterRemapPointer {
 // RECOVERY_OBJECT: v1 0x009B3AC0 ?SpriteRasterRemapTable@@3TSpriteRasterRemapPointer@@A
 SpriteRasterRemapPointer SpriteRasterRemapTable;
 
+// RECOVERY_LITERAL: v2 merged 0x0066FDC8 0x0066FDD0 __real@8@40018000000000000000 0x005E3E50
 // ORIGINAL: 0x005E3E50 ?draw_mono@Sprite@@QAEHPAUBuffer@@HHHH@Z 0x005E3E50-0x005E4ADA BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned3210-byte worker loads file-backed sprites through9B6080; software paths cover1:1, shrinking and expansion. Initial unscaled top skip uses logical width while subsequent rows use pitch. Scaled origins truncate coordinate+offset*ratio, not scaled coordinates. Preserve final free_data and source-byte/run ordering; shared clip counts, table cursors and pitches retain their original storage while transient pixel cursors remain local.", "Existing seed identity and extent retained against the pinned original; catalogue class/return spellings are provenance, not a substitute for emitted symbol facts or fresh measurements."], "reason": "Recover the monochrome sprite blitter through actual Sprite storage, Buffer locking and scale tables."}
 // symbol    ?draw_mono@Sprite@@QAEHPAVBuffer@@HHHH@Z

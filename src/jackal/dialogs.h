@@ -169,7 +169,7 @@ class Dialogs : public ListBox,
 // reproduced without the per-unit gate.
 #ifdef DIALOGS_DTOR_INLINE
 // The image's copy keeps an ebp frame: its emitting unit was /Oy- (the
-// marker is measured in basewin.cpp, compile_context).
+// first copy is in apopup.cpp, in the Popup COMDAT group).
 inline Dialogs::~Dialogs() { close(); }
 #endif
 

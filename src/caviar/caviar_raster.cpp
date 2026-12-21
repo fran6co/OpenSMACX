@@ -210,7 +210,6 @@ void __cdecl VXR_RenderPartDirect(
         }
     }
 }
-extern void *vox_active_shadow_table_;
 
 // Scale a projected coordinate by 256 and round half away from zero
 // (image 0x63F1CF..0x63F200 and each sibling: fmul 671038, fcom 67103C,
@@ -994,4 +993,19 @@ extern "C" void __cdecl find_box_ex(const short *centre, const short *extent,
 #undef VOX_GROW
 #undef VOX_FIX8
 
-
+// RECOVERY_OBJECT: v1 0x00671038 ?CaviarProjectionDirectionScale@@3MB
+const float CaviarProjectionDirectionScale = 256.0f; // 0x00671038
+// RECOVERY_OBJECT: v1 0x0067103C ?CaviarProjectionRoundThreshold@@3MB
+const float CaviarProjectionRoundThreshold = 0.0f;   // 0x0067103C
+// RECOVERY_OBJECT: v1 0x00671040 ?CaviarProjectionRoundBelow@@3MB
+const float CaviarProjectionRoundBelow = -0.5f;      // 0x00671040
+// RECOVERY_OBJECT: v1 0x00671044 ?CaviarProjectionRoundAbove@@3MB
+const float CaviarProjectionRoundAbove = 0.5f;       // 0x00671044
+// RECOVERY_OBJECT: v1 0x00671048 ?CaviarProjectionAngleLimit@@3MB
+const float CaviarProjectionAngleLimit = 1.0f;                 // 0x00671048
+// RECOVERY_OBJECT: v1 0x0067104C ?CaviarProjectionAngleWrap@@3MB
+const float CaviarProjectionAngleWrap = -6.283185482025146484375f; // 0x0067104C
+// RECOVERY_OBJECT: v1 0x00671050 ?CaviarProjectionPolarScale@@3MB
+const float CaviarProjectionPolarScale = -14.64225482940673828125f; // 0x00671050
+// RECOVERY_OBJECT: v1 0x00671054 ?CaviarProjectionAzimuthScale@@3MB
+const float CaviarProjectionAzimuthScale = -14.1647891998291015625f; // 0x00671054

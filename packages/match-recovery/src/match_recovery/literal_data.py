@@ -18,6 +18,7 @@ MAX_LITERAL_BYTES = 1024 * 1024
 # VC6 names a float constant `__real@4@...` and a double `__real@8@...`;
 # the digit is the storage size in bytes.
 _VC6_REAL = re.compile(r"__real@(?P<size>[48])@[0-9a-f]{20}", re.ASCII)
+_VC5_TEMP = re.compile(r"\$T[0-9]+", re.ASCII)
 
 
 def _real_size(name):
@@ -78,6 +79,33 @@ def _static_string_storage(obj, symbol, declared_size):
                       "basis": "static_string_label"}
 
 
+def _static_scalar_storage(obj, symbol, declared_size):
+    """VC5 emits four-byte constants as adjacent TU-private $T labels.
+
+    The name alone conveys no type or size. Require an exact cell bounded
+    by the next definition or section end, with no aliases or relocations.
+    """
+    if (symbol.section <= 0 or symbol.storage != 3 or symbol.type
+            or obj.auxiliary.get(symbol.index) or declared_size != 4):
+        raise ValueError("unsupported static scalar definition")
+    section = obj.sections[symbol.section - 1]
+    size = obj.section_sizes[symbol.section - 1]
+    start = symbol.value
+    if (section.name != ".rdata" or section.flags & (0x80000000 | 0x20000000 | 0x1000 | 0x80 | 0x20)
+            or section.flags & 0x40000040 != 0x40000040 or len(section.data) != size
+            or section.relocations or start % 4 or start + 4 > size):
+        raise ValueError("static scalar requires initialized read-only non-COMDAT storage")
+    starts = [item.value for item in obj.symbols.values()
+              if item.section == symbol.section and item.index != symbol.index
+              and not (item.name == section.name and item.storage == 3 and item.value == 0
+                       and obj.auxiliary.get(item.index))]
+    if min((value for value in starts if value >= start), default=size) != start + 4:
+        raise ValueError("static scalar lacks a unique four-byte label extent")
+    return section.data[start:start + 4], {
+        "symbol": symbol.name, "section": symbol.section, "offset": start,
+        "size": 4, "label_extent": 4, "flags": section.flags, "basis": "static_scalar_label"}
+
+
 def literal_storage(obj, name, declared_size=None):
     """Observe a whole independent MSVC string or VC6 float/double literal.
 
@@ -92,6 +120,8 @@ def literal_storage(obj, name, declared_size=None):
     if len(definitions) != 1:
         raise ValueError("literal requires one unambiguous same-TU symbol")
     symbol = definitions[0]
+    if _VC5_TEMP.fullmatch(name):
+        return _static_scalar_storage(obj, symbol, declared_size)
     if _VC6_STATIC_STRING.fullmatch(name):
         if (symbol.section <= 0 or symbol.storage != 3 or symbol.type
                 or obj.auxiliary.get(symbol.index)):
@@ -153,7 +183,7 @@ def check_literals(bindings, objects, image, *, errors=None):
             contents, storage = literal_storage(objects[binding.unit], binding.symbol,
                                                 binding.span.end - binding.span.start)
             row.update(definition=Result.PASS, compiler_storage=storage)
-            real_size = _real_size(binding.symbol)
+            real_size = 4 if storage.get("basis") == "static_scalar_label" else _real_size(binding.symbol)
             numeric = real_size is not None
             sections = [flags for (span, _, _), flags in zip(image.sections, image.section_flags)
                         if span.start <= binding.span.start < binding.span.end <= span.end]
@@ -165,7 +195,7 @@ def check_literals(bindings, objects, image, *, errors=None):
                     and (binding.span.end - binding.span.start != real_size
                          or sections[0] & 0x80000000
                          or sections[0] & (0x40 | 0x80) != 0x40)):
-                raise ValueError("original VC6 float/double literal requires its named size of initialized read-only bytes")
+                raise ValueError("original numeric literal requires matching initialized read-only bytes")
             if binding.span.end - binding.span.start > MAX_LITERAL_BYTES:
                 raise ValueError("original literal exceeds bounded storage limit")
             original = image.read(binding.span) if numeric else image.read_initial(binding.span)

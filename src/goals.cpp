@@ -1656,24 +1656,3 @@ int __cdecl study_artifact(int veh_id) {
     }
     return 1;
 }
-
-
-
-
-
-
-
-// The ordinary direction rows are shared by map and vehicle consumers.
-// battle_fight uses these when mode is zero; nonzero mode selects the full
-// RadiusOffsetX/Y owners in map.cpp, not separate eight-element Alt arrays.
-// The pinned bases are 66EF50/66EF74 versus 66EFBC/66F440. action_destroy
-// passes radius indices 1..24, so the latter must retain their 289 entries.
-// These are file-backed initial values rather than independent BSS storage.
-// The ordinary tables also contain the stationary centre at index eight.
-// Eight directions followed by the centre, sampled by scoot setup's nine
-// iterations. Both complete initial runs are present in original .rdata.
-// RECOVERY_OBJECT: v2 0x0066EF50 0x0066EF74 ?VehMoveDeltaX@@3QBHB 0x004BFE00
-const int VehMoveDeltaX[9] = {1, 2, 1, 0, -1, -2, -1, 0, 0};
-
-// RECOVERY_OBJECT: v2 0x0066EF74 0x0066EF98 ?VehMoveDeltaY@@3QBHB 0x004BFE00
-const int VehMoveDeltaY[9] = {-1, 0, 1, 2, 1, 0, -1, -2, 0};

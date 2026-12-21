@@ -11,8 +11,8 @@
 # The original archive also held the AnimaTek Caviar (VC5) and zlib 1.0.2
 # objects. In the image their members interleave with Jackal's in
 # dependency-resolution waves, which LINK produces only within one archive.
-# This build keeps them as their own targets (src/caviar, zlib) by decision;
-# grouping does not change per-function bytes.
+# Keep the compiler settings on the individual object targets. The linker
+# searches the resulting archive as one set of members.
 #
 # The member list is in image order (each unit's main .text run, tumap.py);
 # LINK takes archive members by need, so the order records the evidence and
@@ -48,7 +48,7 @@ target_compile_definitions(jackal PRIVATE $<$<CONFIG:Debug>:BUILD_DEBUG>)
 target_compile_options(jackal PRIVATE /W4 "--repro-root=${PROJECT_SOURCE_DIR}")
 # Firaxis's Caviar wrapper (caviar.cpp) drives the AnimaTek library and
 # includes its headers.
-target_link_libraries(jackal PRIVATE caviar)
+target_link_libraries(jackal PUBLIC caviar zlib)
 
 # Native member-reference verification needs these owners' actual CodeView types.
 # Qualified /Z7 controls preserve their runtime code, data, EH and FPO content.
