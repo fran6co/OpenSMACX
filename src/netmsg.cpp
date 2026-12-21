@@ -43,6 +43,41 @@
 #include "game.h"
 #include "maininterface.h"
 
+/*
+Purpose: Construct the Popup base and the embedded Time, then install
+         NetMsg's own vtables and the three constructor arguments.
+// ORIGINAL: 0x0047ACF0 ??0NetMsg@@QAE@HHH@Z 0x0047ACF0-0x0047AD6E;0x00656440-0x00656452 BYTE_EXACT
+// LEVER: a real `NetMsg(int, int, int)` constructor, MISMATCH 11/31 -> SHAPE_EXACT 27/31, because the placement-new null guard disappears - the same lever that took MultiDebug::construct() to BYTE_EXACT. The two dynamic initialisers that build the NetMsg globals reach it as `ptr->NetMsg::NetMsg(...)`, explicit constructor call syntax with no new-expression, and stay BYTE_EXACT; written `new (ptr) NetMsg(...)` they pay the guard instead and 0x0047A7A0 falls to 1 of 9. `new (ptr) T()` and `ptr->T::T()` are not interchangeable here.
+// TRIED: the residual is register allocation past the prologue. An EARLIER refusal here blamed `push ecx` against `sub esp, 8` on "how many spill slots the two placement-news plus the `object` local need, not a control-flow difference" - that was backwards, and the placement-new null guard it could not see IS control flow. It is gone; what is left is not.
+// size      126 bytes
+// prototype void (__thiscall ??0NetMsg@@QAE@HHH@Z)(NetMsg* this, int, int, int)
+// callers   0   call targets   2
+// kind      game
+// flags     hidden;sp_ready;purged_ok;frame
+// calls     0x004048A0 0x006161D0
+//
+//        AND THE CALL SITES COST NOTHING, which took two attempts to get
+//        right and is the part worth remembering. Written
+//        `new (ptr) NetMsg(...)` in the retired init_thunks.cpp, the two dynamic
+//        initialisers pay the guard instead: 0x0047A7A0 went BYTE_EXACT ->
+//        1 of 9 agreeing, 17 compiled instructions against an image of 9,
+//        and the whole conversion was reverted as a bad trade on that basis.
+//        It was not a bad trade, it was the wrong spelling. Written
+//        `ptr->NetMsg::NetMsg(...)` - explicit constructor call syntax, no
+//        new-expression, which is what every other initialiser in that file
+//        already uses - there is no guard and both initialisers stay
+//        BYTE_EXACT. `new (ptr) T()` and `ptr->T::T()` are not
+//        interchangeable here: only the second is free.
+Return Value: n/a
+Status: Complete
+*/
+inline NetMsg::NetMsg(int a1, int a2, int a3) {
+    field_537C_ = a1;
+    field_5380_ = a2;
+    field_5384_ = 0;
+    field_5388_ = a3;
+}
+
 // Definition order follows the original NETMSG1, then NETMSG2 constructors.
 // Static destruction is therefore NETMSG2, then NETMSG1, like the atexit list.
 // Original constructor/teardown47A770/47A790 identify this object.
@@ -224,39 +259,3 @@ Status: Complete
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/0047ada0.cpp"], "reason": "Complete genuine NetMsg owner implementation replaces executable aliases/forwarders; original seed establishes catalogue identity and spans, native emitted symbols are separately recorded. Full private application compile/link and both native flag sets checked; preserve seed and historical claims, no exactness granted by binding."}
 // symbol    ??1NetMsg@@UAE@XZ
 // The destructor is compiler-generated: Time, then Popup and its members.
-
-/*
-Purpose: Construct the Popup base and the embedded Time, then install
-         NetMsg's own vtables and the three constructor arguments.
-// ORIGINAL: 0x0047ACF0 ??0NetMsg@@QAE@HHH@Z 0x0047ACF0-0x0047AD6E;0x00656440-0x00656452 BYTE_EXACT
-// LEVER: a real `NetMsg(int, int, int)` constructor, MISMATCH 11/31 -> SHAPE_EXACT 27/31, because the placement-new null guard disappears - the same lever that took MultiDebug::construct() to BYTE_EXACT. The two dynamic initialisers that build the NetMsg globals reach it as `ptr->NetMsg::NetMsg(...)`, explicit constructor call syntax with no new-expression, and stay BYTE_EXACT; written `new (ptr) NetMsg(...)` they pay the guard instead and 0x0047A7A0 falls to 1 of 9. `new (ptr) T()` and `ptr->T::T()` are not interchangeable here.
-// TRIED: the residual is register allocation past the prologue. An EARLIER refusal here blamed `push ecx` against `sub esp, 8` on "how many spill slots the two placement-news plus the `object` local need, not a control-flow difference" - that was backwards, and the placement-new null guard it could not see IS control flow. It is gone; what is left is not.
-// size      126 bytes
-// prototype void (__thiscall ??0NetMsg@@QAE@HHH@Z)(NetMsg* this, int, int, int)
-// callers   0   call targets   2
-// kind      game
-// flags     hidden;sp_ready;purged_ok;frame
-// calls     0x004048A0 0x006161D0
-//
-//        AND THE CALL SITES COST NOTHING, which took two attempts to get
-//        right and is the part worth remembering. Written
-//        `new (ptr) NetMsg(...)` in the retired init_thunks.cpp, the two dynamic
-//        initialisers pay the guard instead: 0x0047A7A0 went BYTE_EXACT ->
-//        1 of 9 agreeing, 17 compiled instructions against an image of 9,
-//        and the whole conversion was reverted as a bad trade on that basis.
-//        It was not a bad trade, it was the wrong spelling. Written
-//        `ptr->NetMsg::NetMsg(...)` - explicit constructor call syntax, no
-//        new-expression, which is what every other initialiser in that file
-//        already uses - there is no guard and both initialisers stay
-//        BYTE_EXACT. `new (ptr) T()` and `ptr->T::T()` are not
-//        interchangeable here: only the second is free.
-Return Value: n/a
-Status: Complete
-*/
-NetMsg::NetMsg(int a1, int a2, int a3) {
-    field_537C_ = a1;
-    field_5380_ = a2;
-    field_5384_ = 0;
-    field_5388_ = a3;
-}
-
