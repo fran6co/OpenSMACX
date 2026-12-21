@@ -9503,7 +9503,7 @@ Status: Complete
 
 // Canonical pixel acquisition keeps the original direct-call boundary.
 // Drawing methods with original inline acquisition share acquire_pixels().
-inline void *Buffer::get_data() {
+void *Buffer::get_data() {
     if (surface_ == nullptr) {
         locked_bits_ = dib_bits_;
         if (dib_bits_ != nullptr) {
