@@ -754,8 +754,8 @@ target_compile_options(OpenSMACX PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/W4>)
 # literal pushes found unpooled evidence in 46 units, too few repeats to tell
 # in 59, and pooled evidence only in the AnimaTek Caviar library
 # (caviar_loader pushes "CPU not supported" from two functions and "No room
-# for color table" twice in one through a single address each), so every unit
-# outside Caviar gets the explicit profile without /Gf. VC6
+# for color table" twice in one through a single address each). The uV
+# error tables independently show pooling via their initializer order. VC6
 # has no /Gf-, so the expansion is spelled out. /Oy and /Oi (UV only) are part of it
 # except in units whose own options disable them (/Oy-, /Oi-): both spellings
 # together make VC6 warn D4025, which fails the reproducibility pass. The profile is prepended so each unit's own
@@ -778,7 +778,9 @@ function(opensmacx_apply_optimization target)
         get_property(existing SOURCE "${absolute}" TARGET_DIRECTORY ${target} PROPERTY COMPILE_OPTIONS)
         if(absolute MATCHES "/src/uv/[^/]+[.]cpp$")
             # The uV player uses intrinsics and only explicit inlining.
-            set(profile /Og /Oi /Ot /Oy /Gs /Ob1)
+            # /Gf emits the 101 DirectDraw and setup strings in reverse
+            # initializer order, followed by the lookup fallback literal.
+            set(profile /Og /Oi /Ot /Oy /Gs /Gf /Ob1)
         elseif(arg_POOLED AND existing MATCHES "--compiler=vc5sp3")
             # /O2 also implies /Gy on VC5. The explicit expansion keeps the
             # four Caviar blitters following the two callback setup routines.

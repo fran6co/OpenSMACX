@@ -20,10 +20,9 @@
 // This is subsystem provenance, not proof of per-function original modules
 // or permission to replace these mappings with an unverified dependency.
 #include "stdafx.h"
+#include <dsetup.h>
 
-// The pinned image contains exactly 92 adjacent {HRESULT, relocated string}
-// records in this scanned table window. Text and order are preserved from the
-// image; no claim is made about storage beyond the observed window.
+// The DirectDraw lookup ends at the first setup error (0x00695108).
 struct MediaHResultText {
   HRESULT result;
   const char *text;
@@ -125,8 +124,20 @@ static MediaHResultText media_hresult_texts[] = {
     {0x8876024EL, "DDERR_UNSUPPORTEDMODE"},
 };
 
-// RECOVERY_OBJECT: v1 0x00695B34 _media_hresult_unknown
-static char media_hresult_unknown[] = "Uknown Error Code";
+// The two Windows releases retain these nine setup errors in this order.
+// No separate setup error lookup has been identified.
+// RECOVERY_OBJECT: v1 0x00695108 ?media_setup_errors@@3PAUMediaHResultText@@A
+MediaHResultText media_setup_errors[] = {
+    {DSETUPERR_BADWINDOWSVERSION, "The Windows version on your system is not supported by DirectX."},
+    {DSETUPERR_SOURCEFILENOTFOUND, "The required source files could not be found."},
+    {DSETUPERR_BADSOURCESIZE, "A file's size could not be verified or was incorrect."},
+    {DSETUPERR_BADSOURCETIME, "A file's date and time could not be verified or was incorrect."},
+    {DSETUPERR_NOCOPY, "A file's version could not be verified or was incorrect."},
+    {DSETUPERR_CANTFINDINF, "A required .INF file could not be found."},
+    {DSETUPERR_OUTOFDISKSPACE, "The setup program ran out of disk space during installation."},
+    {DSETUPERR_CANTFINDDIR, "The setup program could not find the working directory."},
+    {DSETUPERR_INTERNAL, "A Direct X internal error occurred."},
+};
 
 // ORIGINAL: 0x005CF120 sub_5cf120 0x005CF120-0x005CF144 BYTE_EXACT
 // symbol    @sub_5cf120@4
@@ -138,5 +149,6 @@ extern "C" char *__fastcall sub_5cf120(int code) {
     if (code == media_hresult_texts[i].result)
       return (char *)media_hresult_texts[i].text;
   }
-  return media_hresult_unknown;
+  // RECOVERY_LITERAL: v2 merged 0x00695B34 0x00695B46 ??_C@_0BC@FGFP@Uknown?5Error?5Code?$AA@ 0x005CF120
+  return "Uknown Error Code";
 }
