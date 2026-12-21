@@ -173,6 +173,7 @@ set(OPENSMACX_SOURCES
     src/fx.cpp
     src/hallfame.cpp
     src/help.cpp
+    src/help_dialog.cpp
     src/icons.cpp
     src/infowin.cpp
     src/interface.cpp
@@ -334,6 +335,7 @@ set_source_files_properties(
 set_source_files_properties(
     src/datalink.cpp
     src/help.cpp
+    src/help_dialog.cpp
     src/lookup.cpp
     src/interface.cpp
     src/console.cpp

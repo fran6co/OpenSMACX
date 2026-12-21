@@ -17,7 +17,7 @@
  */
 
 // Help unit: the original help-text/link builders and help_* topic wrappers
-// at 0x0044B340..0x0044CC18 (CC fill after FameWin, next unit 0x0044CC20).
+// at 0x0044B340..0x0044CBC2 (CC fill after FameWin, dialog at 0x0044CBD0).
 
 #include "stdafx.h"
 #include "interface_fonts.h"
@@ -40,14 +40,6 @@
 
 // help_tech_info pushes the shared separators 0x00682820 (" ") and
 // 0x00682E90 (", ") rather than unit literals.
-
-
-// Native4050A0 publishes this buffer and44CBD0 consumes it. The existing
-// 256-byte source capacity is retained; original allocation bounds unverified.
-// RECOVERY_OBJECT: v1 0x007591C8 ?PopupPendingLink@@3PADA
-char PopupPendingLink[256];    // 0x007591C8
-// RECOVERY_OBJECT: v1 0x007592C8 ?PopupPendingLinkFlag@@3HA
-int PopupPendingLinkFlag;      // 0x007592C8
 
 // Original wrapper 0x44C805 publishes its Popup receiver before invoking
 // the synchronous help-text builder; callback 0x44C7D6 reads that same slot.
@@ -1202,16 +1194,3 @@ Status: Product body; measure before granting a byte claim.
 // RECOVERY_LITERAL: v2 merged 0x00683544 0x0068354B ??_C@_06OJDK@$LINK?$DM?$AA@ 0x0044CB80
 // RECOVERY_LITERAL: v2 merged 0x00683540 0x00683542 ??_C@_01KPOD@?$DN?$AA@ 0x0044CB80
 // RECOVERY_LITERAL: v2 merged 0x0068353C 0x0068353E ??_C@_01FAFK@?$DO?$AA@ 0x0044CB80
-
-// Superseded seed removal retains historical Git provenance below.
-// ORIGINAL: 0x0044CBD0 sub_44cbd0 0x0044CBD0-0x0044CC18 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["historical seed:src/recovered/units/0044cbd0.cpp", "task:popup-linked-dialog-helper-owners", "Pinned44CBD0 clears pending flag before each two-argument X_pop5BF310. Existing Popup::on_link_clicked produces link and flag; caller/name remain provisional."], "reason": "Recover this complete operation in its genuine C++ popup/diplomacy owner using actual members, virtual dispatch and typed shared dependencies; retain original identity, spans, claims and seed discoveries."}
-// symbol    ?popup_pending_link_dialog@@YAXPBD@Z
-void __cdecl popup_pending_link_dialog(const char *label) {
-    PopupPendingLinkFlag = 0;
-    X_pop(label, 0);
-    while (PopupPendingLinkFlag != 0) {
-        PopupPendingLinkFlag = 0;
-        X_pop(PopupPendingLink, 0);
-    }
-}
