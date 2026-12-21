@@ -33,7 +33,14 @@ class Patch {
  public:
   Patch();
   virtual int set_fade(unsigned long interval);           // root slot 0
-  virtual int set_fade_in(unsigned long interval);        // root slot 1
+  // Root slot 1 (Mac Patch::set_fade_in) only remembers the interval.
+  // Sound overrides slot 0 to notify the device. Both root slots fold at 0x4482F0.
+  virtual int set_fade_in(unsigned long interval) {
+    const int invalid_interval = 10;
+    if (interval == 0) return invalid_interval;
+    fade_38_ = interval;
+    return 0;
+  }
 
  protected:
   // Nonvirtual: the original root table has no deleting-destructor slot.
@@ -304,11 +311,4 @@ inline Sound::~Sound() {
         chain_prev_ = nullptr;
         flags_40_ &= ~2u;
     }
-}
-
-inline int Sound::is_playing() {
-    if (device_) {
-        return device_->is_playing();
-    }
-    return 0;
 }

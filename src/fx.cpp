@@ -2857,8 +2857,7 @@ Status: Complete
 
 // ORIGINAL: 0x004482F0 sub_4482f0 0x004482F0-0x0044830C BYTE_EXACT
 // symbol    ?set_fade_in@Patch@@UAEHK@Z
-// compile_context src/sound.cpp
-// body      src/sound.cpp
+// body      src/sound.h
 
 
 // Purpose: Return the next Sound in the common chain (family slot 25).
