@@ -984,7 +984,9 @@ extern char BufferFlyingText[];
 extern int BufferFlyingX,BufferFlyingY,BufferFlyingWidth;
 extern int BufferStrHeight;  // 0x009B3A9C, shared running text-width accumulator
 extern int BufferLastWrapWriteResult;  // 0x009B39D8, shared line endpoint/fallback result
-extern char BufferMeasureSpace[],BufferWriteSpace[],BufferCenteredSpace[];
+extern int BufferPreferActivePalette;
+extern char PcxAssetPrefix[];
+const int BufferFlyingTextCapacity = 1024;
 char *__cdecl get_special(char *, int *);
 char *__cdecl get_special_link(char *, int *);
 
