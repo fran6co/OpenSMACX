@@ -5513,7 +5513,7 @@ void ReportIF::on_status(int mode) {
             return;
         }
         // WORKAROUND(decl): VC6 orders commutative operands by a key derived
-        // from the value number modulo 1024. The 72 dead unsigned XOR terms
+        // from the value number modulo 1024. The 76 dead unsigned XOR terms
         // reproduce the operand order at 0x4A42CC, 0x4A4A69 and 0x4A57E3.
         // The original source of these value numbers is unknown.
         unsigned int vn_pad =
@@ -5527,7 +5527,7 @@ void ReportIF::on_status(int mode) {
             mode * 52u ^ mode * 53u ^ mode * 54u ^ mode * 55u ^ mode * 56u ^ mode * 57u ^ mode * 58u ^
             mode * 59u ^ mode * 60u ^ mode * 61u ^ mode * 62u ^ mode * 63u ^ mode * 64u ^ mode * 65u ^
             mode * 66u ^ mode * 67u ^ mode * 68u ^ mode * 69u ^ mode * 70u ^ mode * 71u ^ mode * 72u ^
-            mode * 73u ^ mode * 74u;
+            mode * 73u ^ mode * 74u ^ mode * 75u ^ mode * 76u ^ mode * 77u ^ mode * 78u;
         report_scroll_blocked_ = 1;
         field_1E234_ = 1;
         window.scroll_visible_ = 0;

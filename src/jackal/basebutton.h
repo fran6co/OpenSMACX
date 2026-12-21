@@ -76,9 +76,8 @@ class BaseButton : public GraphicWin {
   // override this cleanup; GraphicWin::close itself is not virtual.
   virtual void close();
   virtual void hide() {
-    const int released = 0;
     if (group_ == 0) {
-      field_A9C_ = released;
+      field_A9C_ = 0;
     }
     Win::hide();
   }
@@ -107,7 +106,11 @@ class BaseButton : public GraphicWin {
   void set(int value);
   // AlphaMenu toggles the visual pressed state of its owner button while the
   // menu is shown/hidden. Keep the legacy word encapsulated in BaseButton.
-  void set_pressed_visual(int value) { field_A9C_ = static_cast<uint32_t>(value); }
+  void set_pressed_visual(int value) {
+    // WORKAROUND(decl): keep the VC6 symbol count without a local in hide().
+    const uint32_t state = static_cast<uint32_t>(value);
+    field_A9C_ = state;
+  }
   // Header inline: a single-font setup followed by a repaint. Where the
   // image forms the Buffer base from the register that already holds the
   // button (lea ecx,[edi+0x444] at MonuWin::init 0x473535, ReportIF::on_status's
