@@ -237,7 +237,6 @@ set(OPENSMACX_SOURCES
     src/lock.cpp
     src/lookup.cpp
     src/map_grid.cpp
-    src/scale_adjustment.cpp
     src/application_math.cpp
     src/message.cpp
     src/orders.cpp
@@ -571,7 +570,6 @@ set_property(SOURCE
 # Keep these measured frame-based helper owners on their explicit source profile.
 set_source_files_properties(
     src/span_math.cpp
-    src/scale_adjustment.cpp
     PROPERTIES COMPILE_OPTIONS "/Oy-")
 # Application arithmetic and text utilities use the established frame profile.
 # The remaining General helpers retain their existing source recipe.

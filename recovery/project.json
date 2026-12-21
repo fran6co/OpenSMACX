@@ -3389,23 +3389,6 @@
           "-c"
         ]
       },
-      "src/scale_adjustment.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "-MT",
-          "/W4",
-          "/Og",
-          "/Ot",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
-          "/Oy-",
-          "-c"
-        ]
-      },
       "src/span_math.cpp": {
         "flags": [
           "/nologo",
