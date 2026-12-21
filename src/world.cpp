@@ -15,7 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with OpenSMACX. If not, see <http://www.gnu.org/licenses/>.
  */
-// World-generation algorithms; shared Map storage remains in map.cpp.
+// World generation and the shared state it publishes to terrain actions.
 #include "stdafx.h"
 // No direct popup.h include: world.cpp uses no Popup, and popup.h ahead of
 // map.h flips the x/y reload order in world_volcano (0x005C6DB0). It still
@@ -1462,7 +1462,6 @@ void __cdecl world_UNK1(int x, int y) {
     climate_set(x, y, range(rainfall, 0, 2));
 }
 
-extern int TerraformDrownedBaseId;
 
 // Historical seed deferral, superseded by the reconstruction below:
 // NOTE (map pass, 2026-09-05): NOT homed - it stays behind its
@@ -3592,3 +3591,49 @@ int WorldProfileValues[20] = {
     2, 1, 0, 1, 2,
     2, 1, 0, 1, 2
 };
+
+// The Windows storage between the vehicle queries and the next display
+// globals also forms one group in the Mac build immediately before WorldWin.
+// world_alt_set and world_rainfall publish the results of terrain changes.
+// EIGHT OF THEM, one per player: the two sites below clear
+// `sizeof(int) * MaxPlayerNum` bytes, which is what the extent is.
+// world_alt_set (0x005C2033/0x005C2038) clears eight DWORDs here;
+// alt_set (0x00591432/0x00591453) reads and increments the faction's count.
+// These bindings retain starts; the observed 32-byte windows do not prove
+// the boundaries of any enclosing original allocation.
+// RECOVERY_OBJECT: v1 0x009B2290 ?MapBaseSubmergedCount@@3PAHA
+int MapBaseSubmergedCount[8];
+// world_alt_set (0x005C2042/0x005C2049) fills eight DWORDs with -1.
+// alt_set writes at 0x00591632; action_terraform reads at 0x004CA46C and
+// 0x004CA47E with distinct Console-faction and vehicle-faction indices.
+// Bound: `mov ecx, 8; rep stosd` resets the eight faction slots (0x005C2049); 0x009B22DC is a separate dword.
+// RECOVERY_OBJECT: v2 0x009B22BC 0x009B22DC ?MapBaseIdClosestSubmergedVeh@@3PAHA 0x005C2049
+int MapBaseIdClosestSubmergedVeh[8];
+// RECOVERY_OBJECT: v2 0x009B22B0 0x009B22B4 ?BrushVal1@@3HA 0x005C2793
+int BrushVal1;  // 0x009B22B0
+// RECOVERY_OBJECT: v4 0x009B22B8 ?BrushVal2@@3IA target ?BrushVal2@@3HA
+int BrushVal2;  // 0x009B22B8
+// RECOVERY_OBJECT: v2 0x009B22B4 0x009B22B8 ?WorldBuildVal1@@3HA 0x005C292E
+int WorldBuildVal1;  // 0x009B22B4
+// RECOVERY_OBJECT: v1 0x009B22EC ?WorldClimateSkipTerritoryReset@@3IA
+uint32_t WorldClimateSkipTerritoryReset;  // 0x009B22EC
+// The map-refresh request the regeneration steps honour. world_build raises
+// it alongside WorldClimateSkipTerritoryReset while it is regenerating the
+// terrain and clears it again immediately before world_climate; every
+// world_* step between the two (`world_shorelines`, and world_build's own
+// inner loops) reads it as "the visible map windows may be refreshed":
+// `if ((GameState & 0x80) != 0 && WorldClimateRedrawRequest != 0)
+//      console_map_win()->clear_terrain(), draw_map(1);`
+// RECOVERY_OBJECT: v2 0x009B22E8 0x009B22EC ?WorldClimateRedrawRequest@@3IA 0x005C3FEF
+uint32_t WorldClimateRedrawRequest;  // 0x009B22E8
+
+// 0x009B22DC and 0x009B22E0 close the storage following
+// MapBaseIdClosestSubmergedVeh[8] (0x009B22BC) and hold two ids the terraform
+// epilogue reads: the faction whose territory the tile sits in, and the base
+// that lost land to the raise/lower. Both are -1 when nobody is involved.
+// Extent: compiled sizeof 0x4; read as a dword at 0x004CA371.
+// RECOVERY_OBJECT: v2 0x009B22DC 0x009B22E0 ?TerraformTileFaction@@3HA 0x004CA371
+int TerraformTileFaction;    // 0x009B22DC
+// Extent: compiled sizeof 0x4; read as a dword at 0x004CA3F8.
+// RECOVERY_OBJECT: v2 0x009B22E0 0x009B22E4 ?TerraformDrownedBaseId@@3HA 0x004CA3F8
+int TerraformDrownedBaseId;  // 0x009B22E0

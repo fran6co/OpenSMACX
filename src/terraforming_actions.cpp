@@ -505,17 +505,6 @@ int __cdecl contribution(int veh_id, int terraform_id) {
 // below-shore-line (ocean) test that picks Terraforming[]'s preq_tech from its _sea twin.
 // 0x009A64B4
 
-// 0x009B22DC and 0x009B22E0 close the run map.cpp binds as
-// MapBaseIdClosestSubmergedVeh[8] (0x009B22BC) and hold two ids the terraform
-// epilogue reads: the faction whose territory the tile sits in, and the base
-// that lost land to the raise/lower. Both are -1 when nobody is involved.
-// Extent: compiled sizeof 0x4; read as a dword at 0x004CA371.
-// RECOVERY_OBJECT: v2 0x009B22DC 0x009B22E0 ?TerraformTileFaction@@3HA 0x004CA371
-int TerraformTileFaction;    // 0x009B22DC
-// Extent: compiled sizeof 0x4; read as a dword at 0x004CA3F8.
-// RECOVERY_OBJECT: v2 0x009B22E0 0x009B22E4 ?TerraformDrownedBaseId@@3HA 0x004CA3F8
-int TerraformDrownedBaseId;  // 0x009B22E0
-
 // 0x0090DB84. A latch: the first terraform a unit completes with no order
 // queued raises it and plays the unit-improvement sting, and nothing here
 // clears it.

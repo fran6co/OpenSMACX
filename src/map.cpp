@@ -43,41 +43,6 @@
 #include "xpops.h"
 #include "palette.h"
 
-// EIGHT OF THEM, one per player: the two sites below clear
-// `sizeof(int) * MaxPlayerNum` bytes, which is what the extent is.
-// world_alt_set (0x005C2033/0x005C2038) clears eight DWORDs here;
-// alt_set (0x00591432/0x00591453) reads and increments the faction's count.
-// These bindings retain starts; the observed 32-byte windows do not prove
-// the boundaries of any enclosing original allocation.
-// RECOVERY_OBJECT: v1 0x009B2290 ?MapBaseSubmergedCount@@3PAHA
-int MapBaseSubmergedCount[8];
-// world_alt_set (0x005C2042/0x005C2049) fills eight DWORDs with -1.
-// alt_set writes at 0x00591632; action_terraform reads at 0x004CA46C and
-// 0x004CA47E with distinct Console-faction and vehicle-faction indices.
-// Bound: `mov ecx, 8; rep stosd` resets the eight faction slots (0x005C2049); 0x009B22DC is a separate dword.
-// RECOVERY_OBJECT: v2 0x009B22BC 0x009B22DC ?MapBaseIdClosestSubmergedVeh@@3PAHA 0x005C2049
-int MapBaseIdClosestSubmergedVeh[8];
-// RECOVERY_OBJECT: v2 0x009B22B0 0x009B22B4 ?BrushVal1@@3HA 0x005C2793
-int BrushVal1;  // 0x009B22B0
-// RECOVERY_OBJECT: v4 0x009B22B8 ?BrushVal2@@3IA target ?BrushVal2@@3HA
-int BrushVal2;  // 0x009B22B8
-// RECOVERY_OBJECT: v2 0x009B22B4 0x009B22B8 ?WorldBuildVal1@@3HA 0x005C292E
-int WorldBuildVal1;  // 0x009B22B4
-// RECOVERY_OBJECT: v1 0x009B22EC ?WorldClimateSkipTerritoryReset@@3IA
-uint32_t WorldClimateSkipTerritoryReset;  // 0x009B22EC
-// The map-refresh request the regeneration steps honour. world_build raises
-// it alongside WorldClimateSkipTerritoryReset while it is regenerating the
-// terrain and clears it again immediately before world_climate; every
-// world_* step between the two (`world_shorelines`, and world_build's own
-// inner loops) reads it as "the visible map windows may be refreshed":
-// `if ((GameState & 0x80) != 0 && WorldClimateRedrawRequest != 0)
-//      console_map_win()->clear_terrain(), draw_map(1);`
-// RECOVERY_OBJECT: v2 0x009B22E8 0x009B22EC ?WorldClimateRedrawRequest@@3IA 0x005C3FEF
-uint32_t WorldClimateRedrawRequest;  // 0x009B22E8
-// Original CRT table slot 0x00682604 selects initializer 0x004C38B0, which
-// constructs this WorldWin and registers teardown 0x004C38D0. That teardown
-// destroys the same receiver at 0x008E9F60. Its complete extent is not yet proven.
-
 /*
 Purpose: Check for any type of zone of control conflicts (base and/or unit).
 // ORIGINAL: 0x005C89F0 ?zoc_any@@YAHHHH@Z 0x005C89F0-0x005C8AC0 BYTE_EXACT
