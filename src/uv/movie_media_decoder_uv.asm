@@ -13,7 +13,13 @@
         option casemap:none
 
 EXTERNDEF ?movie_media_conversion_tables@@3UMediaConversionTableStorage@@A:BYTE
-EXTERNDEF ?movie_media_transform_workspace@@3UMediaTransformWorkspace@@A:BYTE
+
+UVA_DATA SEGMENT DWORD PUBLIC 'DATA'
+PUBLIC ?movie_media_transform_workspace@@3UMediaTransformWorkspace@@A
+?movie_media_transform_workspace@@3UMediaTransformWorkspace@@A LABEL BYTE
+        DD 384 DUP(0)           ; six 8x8 blocks
+        DD 135 DUP(0)           ; row and butterfly temporaries
+UVA_DATA ENDS
 
 ; The MAD decoder tables begin at 009C314C, DWORD aligned after the
 ; IDCT workspace. VC6 would align this large aggregate to eight bytes.

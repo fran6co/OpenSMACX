@@ -188,24 +188,13 @@ MediaDecoderStaticStorage movie_media_decoder_static_storage = {
 #undef MAD_VLC
 #undef MAD_CODE
 
-// VC6 combines the contributions before and after the MAD lookup tables
-// into the unnamed section at 0x009C3000, stripping the $ suffixes.
-#pragma data_seg("$IDCT")
+// The IDCT and transform kernels own their private assembly workspaces.
 // RECOVERY_OBJECT: v1 0x009C3000 ?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A
-MediaDecoderIdctStorage movie_media_idct_storage = {
-    0, NULL, {0},
-    {0x5A82799A, // round(2^31 / sqrt(2))
-     0x3F0A8BD4, // sqrt(2) * sin(pi/8)
-     0x3FA73D75, // sqrt(2) * cos(pi/8)
-     0x3EC3EF15, // sin(pi/8)
-     0x59C00000}, // 1.5 * 2^52
-    {0}
-};
-#pragma data_seg()
-
-#pragma data_seg("UVA_DATA")
+extern MediaDecoderIdctStorage movie_media_idct_storage;
 // RECOVERY_OBJECT: v1 0x009C5000 ?movie_media_transform_workspace@@3UMediaTransformWorkspace@@A
-MediaTransformWorkspace movie_media_transform_workspace = {0};
+extern MediaTransformWorkspace movie_media_transform_workspace;
+
+#pragma data_seg("UVA_DATA$COLOR")
 // The conversion tables start with the 64-entry block scale lookup at
 // 0x9C5820, followed by the 12-byte bit state and three adjacent
 // 128-DWORD color banks. The remap table follows those banks exactly.

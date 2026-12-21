@@ -9,7 +9,17 @@ EXTERNDEF ?movie_media_decoder_tables@@3UMediaDecoderTableStorage@@A:BYTE
 EXTERNDEF ?movie_media_frame_bit_accumulator@@3IA:BYTE
 EXTERNDEF ?movie_media_frame_bit_count@@3HA:BYTE
 EXTERNDEF ?movie_media_frame_bit_cursor@@3PBEB:BYTE
-EXTERNDEF ?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A:BYTE
+
+$IDCT SEGMENT DWORD PUBLIC 'DATA'
+PUBLIC ?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A
+?movie_media_idct_storage@@3UMediaDecoderIdctStorage@@A LABEL BYTE
+        DD 0, 0                 ; output pitch and current destination
+        DD 4 DUP(0)             ; floating-point scratch
+        DD 05A82799Ah           ; round(2^31 / sqrt(2))
+        REAL4 0.541196100146197, 1.3065629648763766, 0.3826834323650898
+        REAL4 6755399441055744.0
+        DD 72 DUP(0)            ; butterfly intermediates
+$IDCT ENDS
 
 _TEXT SEGMENT DWORD PUBLIC 'CODE'
 
