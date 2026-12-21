@@ -3360,14 +3360,14 @@ void __cdecl synch_display(int stage, int arg1, int arg2, int arg3) {
 char NetDaemonFileTransferPath[0x104];
 
 
-// SyncFacility transfers 0x1920 bytes (0x533307). The loop at 0x533E70
-// copies 134 records of 0x30 bytes from this persistent receive buffer
-// into [0x9A4B68, 0x9A6488). Only that staging window is established.
-// RECOVERY_OBJECT: v2 0x0093AD8C 0x0093C6AC _NetDaemonRulesSyncStaging 0x00533E70
-// Each rule transfer stages one table here and the final chunk compacts it
-// into the live table, so the buffer is one union of the eleven tables.
+// The eleven incoming rule tables share one receive buffer. SyncFacility
+// transfers 134 records of 0x30 bytes (0x533307), using only 0x1920 bytes.
+// Both Mac builds place the next global 0x2000 bytes after this buffer.
+// Carbon synch loads the base into r30 at 0x129930 for all eleven cases.
+// The same capacity on Windows ends four bytes before the aligned NetDaemon.
+// RECOVERY_OBJECT: v2 0x0093AD8C 0x0093CD8C _NetDaemonRulesSyncStaging 0x00533E70
 static union {
-    unsigned char bytes[0x1920];
+    unsigned char bytes[0x2000];
     RulesTechnology technology[MaxTechnologyNum];
     RulesTerraforming terraforming[MaxTerrainNum];
     RulesTimeControl time_control[MaxTimeControlNum];
