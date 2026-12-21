@@ -16,6 +16,7 @@
  * along with OpenSMACX. If not, see <http://www.gnu.org/licenses/>.
  */
 #include "stdafx.h"
+#include "strings.h"
 #include "popup.h"
 #include "base.h"
 #include "planwin.h"
