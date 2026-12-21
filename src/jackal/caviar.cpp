@@ -85,10 +85,6 @@ extern const float CaviarProjectionAzimuthScale;
 typedef uint8_t CaviarProjectionAngleRowCandidate[0x860];
 extern CaviarProjectionAngleRowCandidate CaviarProjectionAngleData[24];
 extern const CaviarProjectionAngleRowCandidate *CaviarProjectionAngleRows[24];
-// 0x9BE6A0 stores an actual pointer into the selected row; the index may be
-// an interior byte selected by the 0x59-angle subtraction. It is not an
-// integer encoding to be reinterpreted by downstream consumers.
-extern const uint8_t *vox_projection_selected_angle_;
 
 // Generated at build time from the 23 polar intervals and 89 azimuths
 // used by the direction helper in caviar_raster.cpp.
@@ -112,11 +108,6 @@ const CaviarProjectionAngleRowCandidate *CaviarProjectionAngleRows[24] = {
     &CaviarProjectionAngleData[20], &CaviarProjectionAngleData[21],
     &CaviarProjectionAngleData[22], &CaviarProjectionAngleData[23]
 };
-
-// Pinned original initial bytes are zero. Runtime direction selection writes
-// an interior pointer into one of the owned immutable row windows.
-// RECOVERY_OBJECT: v1 0x009BE6A0 ?vox_projection_selected_angle_@@3PBEB
-const uint8_t *vox_projection_selected_angle_ = 0;
 
 struct CaviarSceneBuffers {
   static Buffer colour_;
