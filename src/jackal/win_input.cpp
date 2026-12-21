@@ -30,6 +30,11 @@
 #include "scroll.h"
 #include "net_class.h"  // ActiveNet - do_task routes the 0x402 notification to it
 
+// The Win message-status word shares the owner of its message-pump consumers.
+// Original dword: task setup clears it and flush_timer ORs in message flags.
+// RECOVERY_OBJECT: v2 0x009B7B9C 0x009B7BA0 ?MsgStatus@@3IA 0x005F0CC0
+uint32_t MsgStatus;  // 0x009B7B9C
+
 void __cdecl do_all_chars();
 
 // ORIGINAL: 0x005FC700 ?wait_task@@YAXXZ 0x005FC700-0x005FC7E4 BYTE_EXACT

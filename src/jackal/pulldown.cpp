@@ -25,10 +25,6 @@
 #include <stdlib.h>
 #include <ctype.h>
 
-// RECOVERY_OBJECT: v2 0x009B7B6C 0x009B7B70 ?MenuPullDownInputOrigin@@3HA 0x005F9640
-// Shared state written by Menu and PullDown keyboard navigation paths.
-int MenuPullDownInputOrigin;
-
 // RECOVERY_IMPORT: v1 __imp__PtInRect@12 USER32.dll name:PtInRect
 
 
@@ -628,12 +624,19 @@ void PullDown::UNK4() {
 
 // Original 0x005F8878/0x005F89AF copy this callback-default cell; no callable-target claim.
 // RECOVERY_OBJECT: v1 0x009B7B58 ?PullDownFieldF38Default@@3P6AHPAVGraphicWin@@HPAUtagRECT@@@ZA
-PullDownFillCallback PullDownFieldF38Default;  // 0x009B7B58
+PullDownFillCallback PullDownFieldF38Default = 0;  // 0x009B7B58
 // Original 0x005F8883/0x005F89BA copy the separate callback-default cell; no extent claim.
 // RECOVERY_OBJECT: v1 0x009B7B5C ?PullDownFieldF3CDefault@@3P6AHPAVGraphicWin@@@ZA
-PullDownBackfillCallback PullDownFieldF3CDefault;  // 0x009B7B5C
+PullDownBackfillCallback PullDownFieldF3CDefault = 0;  // 0x009B7B5C
+// RECOVERY_OBJECT: v1 0x009B7B60 ?PullDownDefaultBackground@@3HA
+int PullDownDefaultBackground = 0;             // 0x009B7B60
+// RECOVERY_OBJECT: v1 0x009B7B64 ?PullDownDefaultDisabledTextShadow@@3HA
+int PullDownDefaultDisabledTextShadow = 0;     // 0x009B7B64
 // RECOVERY_OBJECT: v1 0x009B7B68 ?PullDownDefaultFont@@3PAVFont@@A
-Font *PullDownDefaultFont;         // 0x009B7B68
+Font *PullDownDefaultFont = 0;         // 0x009B7B68
+// RECOVERY_OBJECT: v2 0x009B7B6C 0x009B7B70 ?MenuPullDownInputOrigin@@3HA 0x005F9640
+// Shared state written by Menu and PullDown keyboard navigation paths.
+int MenuPullDownInputOrigin = 0;
 
 // Shared menu geometry, initialized in the original image's .data.
 // RECOVERY_OBJECT: v2 0x00696E04 0x00696E08 ?PullDownTextPadding@@3HA 0x005F9170
@@ -649,21 +652,17 @@ int PullDownDefaultSelectedTextColor = 7;  // 0x00696E10
 int PullDownDefaultSelectedTextShadow = 7; // 0x00696E14
 // RECOVERY_OBJECT: v1 0x00696E18 ?PullDownDefaultDisabledTextColor@@3HA
 int PullDownDefaultDisabledTextColor = 248;// 0x00696E18
-// RECOVERY_OBJECT: v1 0x009B7B64 ?PullDownDefaultDisabledTextShadow@@3HA
-int PullDownDefaultDisabledTextShadow;     // 0x009B7B64
-// RECOVERY_OBJECT: v1 0x009B7B60 ?PullDownDefaultBackground@@3HA
-int PullDownDefaultBackground;             // 0x009B7B60
 
 // RECOVERY_OBJECT: v2 0x00696E1C 0x00696E20 ?PullDownBorderPadding@@3HA 0x005F9170
 int PullDownBorderPadding = 2;
 // These two reset words have no established event interpretation yet.
 // RECOVERY_OBJECT: v2 0x009B7B70 0x009B7B74 ?PullDownState009B7B70@@3HA 0x005F9170
-int PullDownState009B7B70;
+int PullDownState009B7B70 = 0;
 // RECOVERY_OBJECT: v2 0x009B7B74 0x009B7B78 ?PullDownState009B7B74@@3HA 0x005F9170
-int PullDownState009B7B74;
+int PullDownState009B7B74 = 0;
 // Published only for the duration of the modal call at 0x005F929C.
 // RECOVERY_OBJECT: v2 0x009B7B78 0x009B7B7C ?ActivePullDown@@3PAVPullDown@@A 0x005F9170
-PullDown *ActivePullDown;
+PullDown *ActivePullDown = 0;
 
 // ORIGINAL: 0x005F9170 ?show@PullDown@@QAEHHHP6AHXZ@Z 0x005F9170-0x005F9397 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x005F9170-0x005F9397"], "reason": "Original modal menu behavior expressed through the GraphicWin base, item members and typed callback."}

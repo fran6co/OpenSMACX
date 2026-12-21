@@ -104,10 +104,6 @@ Buffer Win::screen_buffer_;
 // RECOVERY_OBJECT: v1 0x009B7B10 ?DesignGridButtonIndex@@3HA
 int DesignGridButtonIndex;
 
-// The Win message-status word shares the owner of its message-pump consumers.
-// Original dword: task setup clears it and flush_timer ORs in message flags.
-// RECOVERY_OBJECT: v2 0x009B7B9C 0x009B7BA0 ?MsgStatus@@3IA 0x005F0CC0
-uint32_t MsgStatus;  // 0x009B7B9C
 // The process window handle is produced by Win::open's CreateWindowExA
 // and consumed by the window/message-pump and DirectDraw owners.
 // RECOVERY_OBJECT: v2 0x009B7B28 0x009B7B2C ?HandleMain@@3PAUHWND__@@A 0x005FBF00

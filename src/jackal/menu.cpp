@@ -43,9 +43,9 @@
 // coordinates in zero-initialized data. Their complete native xref census is
 // still needed before declaring these names/ownership final.
 // RECOVERY_OBJECT: v1 0x009B7B80 ?MenuLastMouseY@@3HA
-int MenuLastMouseY;
+int MenuLastMouseY = 0;
 // RECOVERY_OBJECT: v1 0x009B7B84 ?MenuLastMouseX@@3HA
-int MenuLastMouseX;
+int MenuLastMouseX = 0;
 extern int MenuDefaultColor1;
 extern int MenuDefaultColor2;
 extern int MenuDefaultColor3;
@@ -221,8 +221,6 @@ void Menu::UNK1() {
     field_A24_ = -1;
 }
 
-// RECOVERY_OBJECT: v1 0x009B7B94 ?MenuDefaultFont@@3PAVFont@@A
-Font *MenuDefaultFont; // 0x009B7B94, shared by menu sizing and the setter
 // RECOVERY_OBJECT: v1 0x00696E30 ?MenuDefaultColor1@@3HA
 int MenuDefaultColor1 = 247;         // 0x00696E30, paint/text palette index
 // RECOVERY_OBJECT: v1 0x00696E34 ?MenuDefaultColor2@@3HA
@@ -232,9 +230,11 @@ int MenuDefaultColor3 = 7;           // 0x00696E38, text palette index
 // RECOVERY_OBJECT: v2 0x00696E3C 0x00696E40 ?MenuSelection@@3HA 0x005FB830
 int MenuSelection = -1;
 // RECOVERY_OBJECT: v1 0x009B7B8C ?MenuDefaultSelectionColor@@3HA
-int MenuDefaultSelectionColor;       // 0x009B7B8C
+int MenuDefaultSelectionColor = 0;       // 0x009B7B8C
 // RECOVERY_OBJECT: v1 0x009B7B90 ?MenuDefaultSelectionTextColor@@3HA
-int MenuDefaultSelectionTextColor;   // 0x009B7B90
+int MenuDefaultSelectionTextColor = 0;   // 0x009B7B90
+// RECOVERY_OBJECT: v1 0x009B7B94 ?MenuDefaultFont@@3PAVFont@@A
+Font *MenuDefaultFont = 0; // 0x009B7B94, shared by menu sizing and the setter
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x005FAEE0 ?set_def_font@Menu@@QAAXPAUFont@@@Z 0x005FAEE0-0x005FAEEE BYTE_EXACT
