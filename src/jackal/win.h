@@ -662,8 +662,7 @@ class Win : public AutoSound {
   virtual int on_button_text_draw(GraphicWin *, char *, int) { return 0; }
   // Win::init asks slot 6 for an external Scroll before allocating its
   // own fallback. The default original body returns null.
-  // RECOVERY_SHARED: v1 0x00406B30 0x00406B33 ?on_scroll_create@Win@@UAEPAVScroll@@XZ 0x005EB3D0
-  virtual Scroll *on_scroll_create() { return 0; }  // slot 6, 0x00406B30
+  virtual Scroll *on_scroll_create();  // slot 6, 0x00406B30
   // Win::close passes the exact Scroll* being removed. The default
   // original body returns that pointer unchanged (0x00404230, ret 4).
   // That shared body keeps its EBP frame, so it binds through a /Oy- table
@@ -674,8 +673,7 @@ class Win : public AutoSound {
   virtual Scroll *on_scroll_delete(Scroll *scroll) {
     return scroll;
   }  // slot 7
-  // RECOVERY_SHARED: v1 0x00406B30 0x00406B33 ?on_listbox_scroll_create@Win@@UAEPAVScroll@@XZ 0x005EB3D0
-  virtual Scroll *on_listbox_scroll_create() { return 0; }  // slot 8
+  virtual Scroll *on_listbox_scroll_create();  // slot 8
   // ListBox and Dialogs forward Scroll replacement through this parent slot.
   // RECOVERY_SHARED: v1 0x00404230 0x0040423A ?on_listbox_scroll_delete@Win@@UAEPAVScroll@@PAV2@@Z 0x00404010
   virtual Scroll *on_listbox_scroll_delete(Scroll *value = 0) { return value; }  // slot 9
@@ -790,8 +788,7 @@ class Win : public AutoSound {
   // require the three-argument callback in slot46 and two-argument in slot47.
 // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_group_clicked@Win@@UAEXHH@Z 0x005D4CF0
   virtual void on_group_clicked(int, int) {}  // slot 47
-// RECOVERY_SHARED: v1 0x00406B20 0x00406B23 ?on_group_clicked@Win@@UAEXHHH@Z 0x005D4CF0
-  virtual void on_group_clicked(int, int, int) {}  // slot 46
+  virtual void on_group_clicked(int, int, int);  // slot 46
 // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_scrolled@Win@@UAEXHH@Z 0x005D4CF0
   virtual void on_scrolled(int = 0, int = 0) {}  // 0x00404260
 // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_scrolling@Win@@UAEXHH@Z 0x005D4CF0
@@ -1409,12 +1406,6 @@ int __cdecl cd_check();
 // name happened to fold anyway, which is what made it look like a per-body
 // register-allocation quirk rather than the type. Callers cast at use.
 
-int __cdecl pump_key_message();
-void __cdecl pump_all_key_messages();
-int __cdecl pump_mouse_move_message();
-int __cdecl pump_mouse_button_message();
-int __cdecl pump_sound_message();
-void __cdecl pump_all_sound_messages();
 void __cdecl do_all_sounds();
 
 // Source-owned original helper; identity and behavior evidence are in its TU.
@@ -1458,3 +1449,12 @@ BOOL __cdecl do_draw();
 BOOL __cdecl do_keyboard();
 
 void __cdecl do_all_non_input();
+
+// RECOVERY_SHARED: v1 0x00406B30 0x00406B33 ?on_scroll_create@Win@@UAEPAVScroll@@XZ 0x005EB3D0
+inline Scroll *Win::on_scroll_create() { return 0; }
+
+// RECOVERY_SHARED: v1 0x00406B30 0x00406B33 ?on_listbox_scroll_create@Win@@UAEPAVScroll@@XZ 0x005EB3D0
+inline Scroll *Win::on_listbox_scroll_create() { return 0; }
+
+// RECOVERY_SHARED: v1 0x00406B20 0x00406B23 ?on_group_clicked@Win@@UAEXHHH@Z 0x005D4CF0
+inline void Win::on_group_clicked(int, int, int) {}
