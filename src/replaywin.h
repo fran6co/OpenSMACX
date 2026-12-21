@@ -87,7 +87,6 @@ class ReplayWin : public GraphicWin {
   static void __cdecl timer_callback_daemon(int context);
   void init();
   void close();
-  ReplayWin() { ; }
   virtual void on_left_click(int, int) override;
   virtual void on_right_click(int, int);
   virtual void on_button_clicked(int);

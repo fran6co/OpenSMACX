@@ -480,7 +480,7 @@ void ReplayWin::timer_callback() {
     }
 
     year_label_[0] = 0;
-// RECOVERY_LITERAL: v1 0x006913FC 0x00691405 $SG49705 0x005AD9E0
+// RECOVERY_LITERAL: v1 0x006913FC 0x00691405 $SG49697 0x005AD9E0
     strcat(year_label_, Language == 0 ? "Replay: " : ReplayLocalizedPrefix);
     say_num(year_label_, game_year(replay_turn_));
 

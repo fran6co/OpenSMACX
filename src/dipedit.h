@@ -118,7 +118,6 @@ class DipEdit : public GraphicWin {
 
   void read_check();
   void do_check();  // 0x004DADA0, defined in src/console_commands.cpp
-  DipEdit() { ; }
   // NO USER DESTRUCTOR: ??1DipEdit (0x004E2240) is compiler-generated. The
   // image has no vptr stores at its entry (a user-declared empty dtor emits
   // both), and editor_diplomacy expands it inline. It is emitted where the
