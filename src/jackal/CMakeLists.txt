@@ -38,7 +38,7 @@ add_library(jackal STATIC
 add_library(jackal_tail STATIC
     font.cpp texture.cpp imagebutton.cpp
     random.cpp parse.cpp log.cpp polygon.cpp graphics_language.cpp
-    popup_api.cpp filemap.cpp number_parsing.cpp hsv.cpp stringbox.cpp
+    popup_api.cpp filemap.cpp general.cpp stringbox.cpp
     flic.cpp buttongroup.cpp autosound.cpp pushbutton.cpp directdraw.cpp
     jackal.cpp net_class.cpp checkbutton.cpp net_fifo.cpp vector.cpp
     env_open.cpp filebox.cpp texheap.cpp ddinit.cpp video.cpp cursor.cpp
@@ -66,7 +66,7 @@ target_link_libraries(jackal PUBLIC jackal_tail)
 set_property(SOURCE checkbox.cpp radiobut.cpp filewin.cpp palette.cpp
     strings.cpp buffer.cpp caviar.cpp log.cpp sprite.cpp texheap.cpp
     ddinit.cpp filefind.cpp parse.cpp trig.cpp menu.cpp window.cpp mem_get.cpp
-    env_open.cpp hsv.cpp net_class.cpp net_lists.cpp
+    env_open.cpp general.cpp net_class.cpp net_lists.cpp
     APPEND PROPERTY COMPILE_OPTIONS "/Z7")
 # Buffer's original hline5E1B94 and init5D77C3 call the CRT memset.
 # Keep memory-call selection at TU scope; this is an evidence-led build policy,
