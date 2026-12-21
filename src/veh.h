@@ -21,7 +21,7 @@
 #include <string.h>
 #include "time.h"
 
-// Prototype history is privately owned by prototype_history.cpp. Its genuine
+// veh.cpp searches the prototype history stored in terran.cpp. The
 // integer predicate return matches the original full-EAX caller protocol.
 int __cdecl is_bunged(int faction_id, int chassis_id, int weapon_id,
                        int armor_id, int ability_flags, int reactor_id);

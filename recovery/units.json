@@ -575,15 +575,23 @@
       ]
     },
     {
-      "name": "StringTableLabels",
+      "name": "StringTable",
       "start": "0x006168A0",
-      "end_exclusive": "0x00616A93",
+      "end_exclusive": "0x006169C5",
       "recovered_tu": "src/jackal/strings.cpp",
-      "reason": "Inferred complete known contribution core with a corresponding recovered CPP. Compiling placeholders or mismatched bodies remain eligible for source correspondence; this is not proven historical TU membership or byte-exact acceptance.",
+      "reason": "The StringTable lifetime and Strings methods form a contiguous run.",
       "evidence": [
-        "Eight Strings/StringTable primary identities and the two Labels lifecycle methods form this compact core, between the Time and Caviar contributions; every raw IDA start is already mapped and primary gaps are original NOP/INT3 padding.",
-        "StringTable at9B90D8 and Labels at9B90F8 remain distinct real objects. The genuine StringTable initializer/finalizer and the Labels allocation/parser methods now share this source home; no aggregate extent or original filename is inferred.",
-        "StringTemp and the distant clear/space providers remain in strings.cpp as separate ownership obligations. All original spans, claims, header-body witnesses and literal bindings are retained."
+        "The Mac build emits the STRINGS_CPP initializer beside Strings::get and the destructor. The Windows destructor ends before labels_shutdown."
+      ]
+    },
+    {
+      "name": "Labels",
+      "start": "0x006169D0",
+      "end_exclusive": "0x00616A93",
+      "recovered_tu": "src/jackal/labels.cpp",
+      "reason": "The label parser and shutdown function share the Labels object at 0x009B90F8.",
+      "evidence": [
+        "The Mac label functions occur together between Jackal startup and language selection, separately from the string table."
       ]
     },
     {

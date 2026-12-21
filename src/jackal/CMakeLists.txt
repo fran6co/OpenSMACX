@@ -22,15 +22,16 @@
 add_library(jackal STATIC
     mem_get.cpp heap.cpp net_lists.cpp graphicwin.cpp buffer.cpp sprite.cpp
     window.cpp pulldown.cpp spot.cpp menu.cpp win_input.cpp
-    text.cpp palette.cpp mci_video.cpp filefind.cpp
+    text.cpp palette.cpp mci_video.cpp filefind.cpp whitespace.cpp
     basepop.cpp scroll.cpp basebutton.cpp flatbutton.cpp
     stringlist.cpp dialog.cpp listbox.cpp radiobut.cpp checkbox.cpp
     spritebox.cpp editgroup.cpp dialogs.cpp filewin.cpp editbox.cpp time.cpp
-    strings.cpp caviar.cpp
+    strings.cpp labels.cpp caviar.cpp
     font.cpp texture.cpp imagebutton.cpp
     random.cpp parse.cpp log.cpp polygon.cpp graphics_language.cpp
-    # The conversion, media check and integer root boundaries are inferred.
-    popup_api.cpp filemap.cpp integer_conversion.cpp general.cpp cd_check.cpp quick_root.cpp stringbox.cpp
+    # The Mac build groups integer conversion and quick_root with the general
+    # helpers. The Windows-specific media check remains an inferred member.
+    popup_api.cpp filemap.cpp general.cpp cd_check.cpp stringbox.cpp
     flic.cpp
     buttongroup.cpp autosound.cpp pushbutton.cpp directdraw.cpp
     jackal.cpp net_class.cpp checkbutton.cpp net_fifo.cpp vector.cpp
@@ -54,9 +55,9 @@ target_sources(jackal PRIVATE $<TARGET_OBJECTS:caviar> $<TARGET_OBJECTS:zlib>)
 # Native member-reference verification needs these owners' actual CodeView types.
 # Qualified /Z7 controls preserve their runtime code, data, EH and FPO content.
 set_property(SOURCE checkbox.cpp radiobut.cpp filewin.cpp palette.cpp
-    strings.cpp buffer.cpp caviar.cpp log.cpp sprite.cpp texheap.cpp
-    ddinit.cpp filefind.cpp parse.cpp trig.cpp menu.cpp window.cpp mem_get.cpp
-    env_open.cpp integer_conversion.cpp general.cpp cd_check.cpp quick_root.cpp net_class.cpp net_lists.cpp
+    strings.cpp labels.cpp buffer.cpp caviar.cpp log.cpp sprite.cpp texheap.cpp
+    ddinit.cpp filefind.cpp whitespace.cpp parse.cpp trig.cpp menu.cpp window.cpp mem_get.cpp
+    env_open.cpp general.cpp cd_check.cpp net_class.cpp net_lists.cpp
     APPEND PROPERTY COMPILE_OPTIONS "/Z7")
 # Buffer's original hline5E1B94 and init5D77C3 call the CRT memset.
 # Keep memory-call selection at TU scope; this is an evidence-led build policy,

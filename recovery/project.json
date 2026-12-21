@@ -1912,7 +1912,7 @@
           "-c"
         ]
       },
-      "src/jackal/integer_conversion.cpp": {
+      "src/jackal/labels.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1948,7 +1948,7 @@
           "-c"
         ]
       },
-      "src/jackal/quick_root.cpp": {
+      "src/jackal/whitespace.cpp": {
         "flags": [
           "/nologo",
           "/TP",
