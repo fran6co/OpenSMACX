@@ -27,10 +27,6 @@ extern int ProtoSortIds[128];
 void __cdecl proto_sort(int faction_id);
 void __cdecl proto_sort_2(int faction_id);
 
-#include "game.h"
-#include "faction.h"   // MaxPlayerNum, which base_who inlines
-#include "base.h"      // Bases[], which port_to_port inlines
-
  /*
   * Map related objects, variables and functions.
   */
@@ -671,10 +667,6 @@ inline int __cdecl alt_detail_at(int x, int y) {
     return map_loc(x, y)->contour;
 }
 
-inline int __cdecl region_at(int x, int y) {
-    return map_loc(x, y)->region;
-}
-
 void __cdecl region_set(int x, int y, int region);
 
 void __cdecl bit_put(int x, int y, int bit);
@@ -688,6 +680,14 @@ inline int __cdecl bit_at(int x, int y) {
 }
 
 void __cdecl synch_bit(int x, int y, int faction_id);
+
+inline BOOL __cdecl is_ocean(int x, int y) {
+    return (map_loc(x, y)->climate & ~0x1F) < ALT_BIT_SHORE_LINE;
+}
+
+inline int __cdecl region_at(int x, int y) {
+    return map_loc(x, y)->region;
+}
 
 inline int __cdecl veh_who(int x, int y) {
     Map *tile = map_loc(x, y);
@@ -822,12 +822,12 @@ inline int cursor_dist(int x1, int y1, int x2, int y2) {
     return (abs(y1 - y2) + x_dist(x1, x2)) >> 1;
 }
 
-inline BOOL __cdecl is_ocean(int x, int y) {
-    return (map_loc(x, y)->climate & ~0x1F) < ALT_BIT_SHORE_LINE;
-}
-
 // Resource bonus queries use the canonical provider in map_grid.cpp.
 int __cdecl bonus_at(int x, int y, int unk_val);
+
+#include "game.h"
+#include "faction.h"   // MaxPlayerNum, which base_who inlines
+#include "base.h"      // Bases[], which port_to_port inlines
 
 inline int __cdecl base_who(int x, int y) {
     Map *tile = map_loc(x, y);

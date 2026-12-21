@@ -791,10 +791,6 @@ int __cdecl suggest_plan(int faction_id, int faction_id_2);
 
 void __cdecl set_base(int base_id);
 
-inline int __cdecl base_project(int project_id) {
-    return GameDataStateStorage.fields_.secret_project_.project_base[project_id];
-}
-
 inline BOOL __cdecl has_project(int project_id, int faction_id) {
     // WORKAROUND(inline): calling base_project() here makes base_minerals
     // (0x004E9CB0) exact but flips allocate_energy's (0x005267B0) PlayersData
@@ -852,6 +848,10 @@ inline BOOL __cdecl has_fac(int facility_id, int base_id, int queue_count) {
 // sites and expand it at the late ones (MATCHING_GUIDE 2.8).
 inline int __cdecl has_fac_built(int facility_id) {
     return has_fac(facility_id, BaseIDCurrentSelected, 0);
+}
+
+inline int __cdecl base_project(int project_id) {
+    return GameDataStateStorage.fields_.secret_project_.project_base[project_id];
 }
 
 int __cdecl breed_mod(int base_id, int faction_id);

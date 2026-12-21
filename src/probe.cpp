@@ -17,6 +17,7 @@
  */
 #include "stdafx.h"
 
+#include "faction.h"
 #include "tutwin.h"
 #include "probe.h"
 #include "console.h"
@@ -35,7 +36,6 @@
 
 #include "alpha.h"
 #include "base.h"
-#include "faction.h"
 #include "game.h"
 #include "general.h"
 #include "map.h"

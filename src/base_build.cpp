@@ -17,6 +17,7 @@
  */
 #include "stdafx.h"
 #include "strings.h"
+#include "map.h"
 #include "popup.h"
 #include "base.h"
 #include "planwin.h"
@@ -25,7 +26,6 @@
 #include "faction.h"
 #include "game.h"
 #include "log.h"
-#include "map.h"
 #include "text.h"
 #include "technology.h"
 #include "veh.h"
