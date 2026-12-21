@@ -20,6 +20,7 @@
 #include "dialog.h"
 #include "win.h"
 #include "stringstruct.h"
+#include "classlist_constructor.h"
 
 
 // Compiler-generated StringList deletion; no handwritten adjustor.

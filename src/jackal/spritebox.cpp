@@ -46,6 +46,7 @@
 #include "stdafx.h"
 #include <new>
 #include "spritebox.h"
+#include "classlist_constructor.h"
 #include "general.h"
 #include "dialog.h"
 #include "sounddevice.h"

@@ -7,6 +7,7 @@
 // Original adjustor subtracts 0x444 (Buffer subobject) and jumps to 0x0045F710; catalogue ??3 was corrected to ??_G, while this compiler emits ??_E.
 // symbol    ??_EInterlude@@WEEE@AEPAXI@Z
 #include "interlude.h"
+#include "classlist_constructor.h"
 #include "messagewin.h"
 #include "console.h"
 #include "faction.h"

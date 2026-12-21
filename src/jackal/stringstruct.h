@@ -248,15 +248,8 @@ class ClassList : public virtual HeapNew {
 // RECOVERY_GENERATED: v1 vbtable 0x006693B0 ? ??_8?$ClassList@VStringStruct@@@@7B@ 0x00401000
   virtual int fill_entry(T *entry);
   virtual void kill_entry(T *entry);
-  // The Mac constructor at 0xBCF08 clears these five fields in order.
-  // The compiler handles the virtual HeapNew base.
-  ClassList() {
-    head_ = 0;
-    current_ = 0;
-    entry_count_ = 0;
-    current_position_ = 0;
-    allocator_ = 0;
-  }
+  // The shared constructor is instantiated in stringstruct.cpp.
+  ClassList();
 
   // The compiler stages the base tables before this cleanup. StringList's
   // destructor owns the earlier derived stage, where its text-removal hook

@@ -22,6 +22,7 @@
 // kind      game
 #include "stdafx.h"
 #include "basepop.h"
+#include "classlist_constructor.h"
 #include "basepop_defaults.h"
 #include "dialogs.h"
 #include "general.h"  // mem_get in init_class

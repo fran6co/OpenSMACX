@@ -2454,20 +2454,10 @@ void Datalink::draw_chassis() {
     soft_update(&description_rect_);
 }
 
-// WORKAROUND(inline): Datalink's reactor, defense and ability drawers call
-// the explicit init(0)'s remove_all 0x00402970 at depth 3 (the
-// ClassList<StringStruct> constructor's depth-2 call comes from its charged
-// header cost since r48, stringstruct.h; draw_weapon, whose six sites served
-// only that call, needs none now), while their teardown
-// still expands ~ClassList's remove_all (0x0042E1FF call, then the walk).
-// Under the /Ob2 model (MATCHING_GUIDE 2.8 rule 8) that needs about four
-// more inline sites around init(0) than these bodies spell (fe screens
-// 2026-11-23, re-tuned for the Mac remove_all form: reactor exact with 2..3
-// after init and none before, defense and ability 5..10 after (any before),
-// weapon, before r48, a before plus b after with a + b >= 6, a >= 1 and
-// b <= 5, then six before: 5 or 0 + 6 lost it); charged
-// Buffer-setter forwarders refuted). The original providers of those sites are unknown;
-// each call to this empty inline stands in for one of them.
+// WORKAROUND(inline): reactor, defense and ability call remove_all in
+// init(0) but expand it during teardown. The empty calls stand in for
+// unidentified inline sites. All four draw methods use the shared
+// out-of-line ClassList constructor independently of this workaround.
 static inline void dl_list_budget_site() {}
 
 // ORIGINAL: 0x0042DEF0 ?draw_reactor@Datalink@@QAEXXZ 0x0042DEF0-0x0042E2D3;0x0065377A-0x006537AE BYTE_EXACT

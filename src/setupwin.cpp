@@ -23,6 +23,7 @@
 #include "stdafx.h"
 #include "interface_fonts.h"
 #include "setupwin.h"
+#include "classlist_constructor.h"
 #include "rectangle_operations.h"
 #include "filewin.h"
 #include "game.h"

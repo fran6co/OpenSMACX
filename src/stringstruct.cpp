@@ -21,6 +21,7 @@
 // compile_context src/alphanet.cpp
 // symbol    ??_G?$ClassList@VStringStruct@@@@UAEPAXI@Z
 #include "stringstruct.h"
+#include "classlist_constructor.h"
 // VC6 emits ClassList specializations in first-use order. Service and
 // session add (0x401760, 0x401D80) precede the sprite list (0x402550).
 #include "net_class.h"
@@ -71,10 +72,9 @@
 
 // ORIGINAL: 0x00401000 ??0StringStruct@@QAE@H@Z 0x00401000-0x00401058 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:stringstruct-lifecycle-coverage", "Pinned original0x401000", "historical seed:src/recovered/00401000.cpp", "Real virtual-base construction and physical compiler-generated lifecycle symbols."], "reason": "Original constructor initializes five list fields after genuine virtual-base owner capture and table staging. The seed explicit integer is the compiler-supplied most-derived flag, not a source parameter. Real out-of-line constructor owns this entry; retain historical matching obligation."}
-// body src/jackal/stringstruct.h
+// body src/jackal/classlist_constructor.h
 // symbol    ??0?$ClassList@VStringStruct@@@@QAE@XZ
-// Defined inline in stringstruct.h; the explicit instantiation at the end of
-// this unit keeps this copy emitted.
+// The explicit instantiation below emits the shared constructor.
 
 // The original primary table uses these shared defaults. Hook names describe
 // their list role; the catalogue's unrelated class names are retained as seeds.
@@ -161,7 +161,7 @@ Purpose: Construct the node's list block through its real C++ owner.
          this constructor clears the five list words.
 // ORIGINAL: 0x00401B80 sub_401b80 0x00401B80-0x00401BD8 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:ac10bd60dec2a76c1be67a8532d76f2d7dda30e0:src/recovered/units/00401b80.cpp"], "reason": "Retain the genuine source constructor, including natural inherited and virtual-base lifetime; superseded assembly scaffold is historical evidence, not another implementation."}
-// body src/jackal/stringstruct.h
+// body src/jackal/classlist_constructor.h
 // symbol    ??0?$ClassList@VPlayerStruct@@@@QAE@XZ
 // size      88 bytes
 Constructor implemented through the declared C++ base/member lifecycle; matching remains independently measurable.

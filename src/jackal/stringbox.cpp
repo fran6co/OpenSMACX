@@ -25,6 +25,7 @@
 #include "graphicwin.h"
 #include "scroll.h"
 #include "stringstruct.h"
+#include "classlist_constructor.h"
 // ~StringBox 0x004325C0 and its deleting entry 0x00432770 are copies emitted
 // by /Oy- game units (datalink.cpp, interface.cpp: compile_context).
 #include "stringbox.h"
