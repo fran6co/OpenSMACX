@@ -604,7 +604,7 @@ class Caviar {
  private:
   float scene_scale_;
   // Fields are carved out of the opaque span rather than appended, keeping
-  // the total at the pinned 0x13D0 - the static_assert below is what verifies
+  // the total at the pinned 0x14D0 - the static_assert below is what verifies
   // the carving did not shift anything.
   uint32_t field_4_;  // 0x4
   uint8_t field_8_[0xC];  // 0x8
@@ -626,7 +626,7 @@ class Caviar {
   // `fld dword ptr [ecx + 0xd5]`.
   //
   // Declaring those three as ordinary members makes VC6 pad to their natural
-  // 4-byte alignment and `sizeof(Caviar)` stops being 0x13D0. `#pragma pack(1)`
+  // 4-byte alignment and `sizeof(Caviar)` stops being 0x14D0. `#pragma pack(1)`
   // on the group alone gives it alignment 1, so it sits at 0xA5 with no
   // padding and the class size is unchanged - which the static_assert below
   // checks rather than takes on trust.
@@ -652,11 +652,15 @@ class Caviar {
   uint8_t *instance_palettes_[200]; // 0x10AC; 200 Win32 pointers end at 0x13CC
   // RECOVERY_MEMBER: v1 Caviar field_13CC_ 0x13CC 0x004C1D20
   uint32_t field_13CC_;  // 0x13CC
+  // The last observed field access ends at 0x13D0. All six containing
+  // windows leave another 0x100 bytes before their next field. The global
+  // renderer has the same 0x14D0 extent on Windows and Mac. Type unknown.
+  uint8_t field_13D0_[0x100];
 };
 
 static_assert(sizeof(CaviarData) == 0xC,
               "CaviarData layout must match the original executable");
-static_assert(sizeof(Caviar) == 0x13D0,
+static_assert(sizeof(Caviar) == 0x14D0,
               "Caviar layout must match the original executable");
 
 // The loader and its matching release walk own the CVR record allocations.

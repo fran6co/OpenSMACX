@@ -415,71 +415,7 @@ class BaseWin : public GraphicWin, public SubInterface {
   uint32_t field_1D140_;  // 0x1D140
   uint32_t field_1D144_;  // 0x1D144
   Time time_;  // 0x1D148
-  Caviar caviar_;  // 0x1D170
-  uint32_t field_1E540_;  // 0x1E540
-  uint32_t field_1E544_;  // 0x1E544
-  uint32_t field_1E548_;  // 0x1E548
-  uint32_t field_1E54C_;  // 0x1E54C
-  uint32_t field_1E550_;  // 0x1E550
-  uint32_t field_1E554_;  // 0x1E554
-  uint32_t field_1E558_;  // 0x1E558
-  uint32_t field_1E55C_;  // 0x1E55C
-  uint32_t field_1E560_;  // 0x1E560
-  uint32_t field_1E564_;  // 0x1E564
-  uint32_t field_1E568_;  // 0x1E568
-  uint32_t field_1E56C_;  // 0x1E56C
-  uint32_t field_1E570_;  // 0x1E570
-  uint32_t field_1E574_;  // 0x1E574
-  uint32_t field_1E578_;  // 0x1E578
-  uint32_t field_1E57C_;  // 0x1E57C
-  uint32_t field_1E580_;  // 0x1E580
-  uint32_t field_1E584_;  // 0x1E584
-  uint32_t field_1E588_;  // 0x1E588
-  uint32_t field_1E58C_;  // 0x1E58C
-  uint32_t field_1E590_;  // 0x1E590
-  uint32_t field_1E594_;  // 0x1E594
-  uint32_t field_1E598_;  // 0x1E598
-  uint32_t field_1E59C_;  // 0x1E59C
-  uint32_t field_1E5A0_;  // 0x1E5A0
-  uint32_t field_1E5A4_;  // 0x1E5A4
-  uint32_t field_1E5A8_;  // 0x1E5A8
-  uint32_t field_1E5AC_;  // 0x1E5AC
-  uint32_t field_1E5B0_;  // 0x1E5B0
-  uint32_t field_1E5B4_;  // 0x1E5B4
-  uint32_t field_1E5B8_;  // 0x1E5B8
-  uint32_t field_1E5BC_;  // 0x1E5BC
-  uint32_t field_1E5C0_;  // 0x1E5C0
-  uint32_t field_1E5C4_;  // 0x1E5C4
-  uint32_t field_1E5C8_;  // 0x1E5C8
-  uint32_t field_1E5CC_;  // 0x1E5CC
-  uint32_t field_1E5D0_;  // 0x1E5D0
-  uint32_t field_1E5D4_;  // 0x1E5D4
-  uint32_t field_1E5D8_;  // 0x1E5D8
-  uint32_t field_1E5DC_;  // 0x1E5DC
-  uint32_t field_1E5E0_;  // 0x1E5E0
-  uint32_t field_1E5E4_;  // 0x1E5E4
-  uint32_t field_1E5E8_;  // 0x1E5E8
-  uint32_t field_1E5EC_;  // 0x1E5EC
-  uint32_t field_1E5F0_;  // 0x1E5F0
-  uint32_t field_1E5F4_;  // 0x1E5F4
-  uint32_t field_1E5F8_;  // 0x1E5F8
-  uint32_t field_1E5FC_;  // 0x1E5FC
-  uint32_t field_1E600_;  // 0x1E600
-  uint32_t field_1E604_;  // 0x1E604
-  uint32_t field_1E608_;  // 0x1E608
-  uint32_t field_1E60C_;  // 0x1E60C
-  uint32_t field_1E610_;  // 0x1E610
-  uint32_t field_1E614_;  // 0x1E614
-  uint32_t field_1E618_;  // 0x1E618
-  uint32_t field_1E61C_;  // 0x1E61C
-  uint32_t field_1E620_;  // 0x1E620
-  uint32_t field_1E624_;  // 0x1E624
-  uint32_t field_1E628_;  // 0x1E628
-  uint32_t field_1E62C_;  // 0x1E62C
-  uint32_t field_1E630_;  // 0x1E630
-  uint32_t field_1E634_;  // 0x1E634
-  uint32_t field_1E638_;  // 0x1E638
-  uint32_t field_1E63C_;  // 0x1E63C
+  Caviar caviar_;  // 0x1D170, ends at 0x1E640
   // RECOVERY_MEMBER: v2 BaseWin camera_angles_ VOX_Vect 0x1E640 0x0041E8D0
   // Original 41F3D7 computes the rotation from an Euler vector; 41F43D
   // passes the whole matrix to Caviar::set_camera_direct. Its third row

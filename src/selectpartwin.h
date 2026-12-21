@@ -56,8 +56,7 @@ class SelectPartWin : public GraphicWin {
   // RECOVERY_MEMBER: v1 SelectPartWin reactor_id_ 0x2B98 0x00434039
   int reactor_id_;
   // RECOVERY_MEMBER: v2 SelectPartWin caviar_ Caviar 0x2B9C 0x004328B0
-  Caviar caviar_;                 // +0x2B9C
-  uint32_t field_3F6C_[64];     // unknown state, +0x3F6C..+0x406B
+  Caviar caviar_;  // 0x2B9C, ends at 0x406C
   // RECOVERY_MEMBER: v2 SelectPartWin buffer_ Buffer 0x406C 0x004328B0
   Buffer buffer_;                 // +0x406C
   // RECOVERY_MEMBER: v2 SelectPartWin font1_ Font 0x45F4 0x004328B0

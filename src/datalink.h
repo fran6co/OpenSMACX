@@ -201,8 +201,7 @@ class Datalink : public GraphicWin, public SubInterface {
   // Topic drawers construct/render through this receiver. Their reset at
   // Datalink+0x28D8 is Caviar's instance count at +0x13CC, not a separate field.
   // RECOVERY_MEMBER: v2 Datalink caviar_ Caviar 0x150C 0x0042D610
-  Caviar caviar_;  // 0x150C, ends at 0x28DC
-  uint8_t field_28DC_[0x100];  // 0x28DC
+  Caviar caviar_;  // 0x150C, ends at 0x29DC
   // Provisional name: set_cat 0x0042A2C0 stores the shown category; 0xE =
   // reports, 12 = special item drawing; ctor seeds 2
   uint32_t category_;  // 0x29DC

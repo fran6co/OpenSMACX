@@ -107,11 +107,7 @@ class ProdPicker : public GraphicWin {
   FlatButton flatButtons_[9];  // 0xB74
   Scroll scroll_;  // 0x7120
 
-  Caviar caviar_;  // 0x926C
-
-  // Remaining interior fields retain measured offsets and byte extent where
-  // no stronger source type is established.
-  uint8_t field_A63C_[0x100];  // 0xA63C
+  Caviar caviar_;  // 0x926C, ends at 0xA73C
   // Provisional name: exec 0x00494700 stores 0.0f and passes its address
   // (three angles) to caviar_apply_rotation
   float view_angle_x_;  // first camera angle passed as the three-float vector

@@ -43,7 +43,7 @@
 // lifetime order here; this does not establish whole-game startup ordering.
 // turn_start addresses this renderer at 0x008CC828 and its light/shadow
 // vectors at +0x60/+0x6C. It is the existing C++ static owner, not an alias.
-// RECOVERY_OBJECT: v1 0x008CC828 ?g_VEHDRAW_CAVIAR@@3VCaviar@@A
+// RECOVERY_OBJECT: v2 0x008CC828 0x008CDCF8 ?g_VEHDRAW_CAVIAR@@3VCaviar@@A 0x004BF6E0
 Caviar g_VEHDRAW_CAVIAR;
 
 // ORIGINAL: 0x004BF710 sub_4bf710 0x004BF710-0x004BF726 FILE BYTE_EXACT

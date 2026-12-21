@@ -406,71 +406,7 @@ class DesignWin : public GraphicWin, public SubInterface {
   // uint32_t are both 4/4 to VC6, so sizeof(DesignWin) stays 0x145B8.
   float scene_rotation_;  // 0x12770
   Time time_;  // 0x12774
-  Caviar caviar_;  // 0x1279C
-  uint32_t field_13B6C_;  // 0x13B6C
-  uint32_t field_13B70_;  // 0x13B70
-  uint32_t field_13B74_;  // 0x13B74
-  uint32_t field_13B78_;  // 0x13B78
-  uint32_t field_13B7C_;  // 0x13B7C
-  uint32_t field_13B80_;  // 0x13B80
-  uint32_t field_13B84_;  // 0x13B84
-  uint32_t field_13B88_;  // 0x13B88
-  uint32_t field_13B8C_;  // 0x13B8C
-  uint32_t field_13B90_;  // 0x13B90
-  uint32_t field_13B94_;  // 0x13B94
-  uint32_t field_13B98_;  // 0x13B98
-  uint32_t field_13B9C_;  // 0x13B9C
-  uint32_t field_13BA0_;  // 0x13BA0
-  uint32_t field_13BA4_;  // 0x13BA4
-  uint32_t field_13BA8_;  // 0x13BA8
-  uint32_t field_13BAC_;  // 0x13BAC
-  uint32_t field_13BB0_;  // 0x13BB0
-  uint32_t field_13BB4_;  // 0x13BB4
-  uint32_t field_13BB8_;  // 0x13BB8
-  uint32_t field_13BBC_;  // 0x13BBC
-  uint32_t field_13BC0_;  // 0x13BC0
-  uint32_t field_13BC4_;  // 0x13BC4
-  uint32_t field_13BC8_;  // 0x13BC8
-  uint32_t field_13BCC_;  // 0x13BCC
-  uint32_t field_13BD0_;  // 0x13BD0
-  uint32_t field_13BD4_;  // 0x13BD4
-  uint32_t field_13BD8_;  // 0x13BD8
-  uint32_t field_13BDC_;  // 0x13BDC
-  uint32_t field_13BE0_;  // 0x13BE0
-  uint32_t field_13BE4_;  // 0x13BE4
-  uint32_t field_13BE8_;  // 0x13BE8
-  uint32_t field_13BEC_;  // 0x13BEC
-  uint32_t field_13BF0_;  // 0x13BF0
-  uint32_t field_13BF4_;  // 0x13BF4
-  uint32_t field_13BF8_;  // 0x13BF8
-  uint32_t field_13BFC_;  // 0x13BFC
-  uint32_t field_13C00_;  // 0x13C00
-  uint32_t field_13C04_;  // 0x13C04
-  uint32_t field_13C08_;  // 0x13C08
-  uint32_t field_13C0C_;  // 0x13C0C
-  uint32_t field_13C10_;  // 0x13C10
-  uint32_t field_13C14_;  // 0x13C14
-  uint32_t field_13C18_;  // 0x13C18
-  uint32_t field_13C1C_;  // 0x13C1C
-  uint32_t field_13C20_;  // 0x13C20
-  uint32_t field_13C24_;  // 0x13C24
-  uint32_t field_13C28_;  // 0x13C28
-  uint32_t field_13C2C_;  // 0x13C2C
-  uint32_t field_13C30_;  // 0x13C30
-  uint32_t field_13C34_;  // 0x13C34
-  uint32_t field_13C38_;  // 0x13C38
-  uint32_t field_13C3C_;  // 0x13C3C
-  uint32_t field_13C40_;  // 0x13C40
-  uint32_t field_13C44_;  // 0x13C44
-  uint32_t field_13C48_;  // 0x13C48
-  uint32_t field_13C4C_;  // 0x13C4C
-  uint32_t field_13C50_;  // 0x13C50
-  uint32_t field_13C54_;  // 0x13C54
-  uint32_t field_13C58_;  // 0x13C58
-  uint32_t field_13C5C_;  // 0x13C5C
-  uint32_t field_13C60_;  // 0x13C60
-  uint32_t field_13C64_;  // 0x13C64
-  uint32_t field_13C68_;  // 0x13C68
+  Caviar caviar_;  // 0x1279C, ends at 0x13C6C
   Buffer buffer_;  // 0x13C6C
   int factionID_;  // 0x141F4
   int protoID_;  // 0x141F8

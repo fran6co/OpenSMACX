@@ -96,8 +96,7 @@ class StatusWin {
   // `cmp/je` on the pointer, since `operator new` may return null), which
   // is what an earlier raw-storage version of this class paid for no
   // reason - construction here never actually uses `operator new`.
-  Caviar caviar_;  // 0x30, sizeof(Caviar)
-  uint8_t field_1400_[0x100];  // 0x1400
+  Caviar caviar_;  // 0x30, ends at 0x1500
   VOX_Vect camera_angles_;  // 0x1500
   VOX_Matrix camera_rotation_;  // 0x150C
   Font font1_;  // 0x1530
