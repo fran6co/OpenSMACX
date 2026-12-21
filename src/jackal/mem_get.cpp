@@ -57,3 +57,10 @@ LPVOID __cdecl mem_get(int size) {
     }
     return result;
 }
+
+// Placement new publishes this pointer for the next HeapNew constructor.
+// The first Jackal BSS cell follows the movie decoder. Its home with the
+// allocator is inferred from archive extraction and the original code order.
+class Heap;
+// RECOVERY_OBJECT: v2 0x009B3374 0x009B3378 ?StringAllocationHeap@@3PAVHeap@@A 0x00401020
+Heap *StringAllocationHeap;  // 0x009B3374
