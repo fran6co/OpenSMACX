@@ -1708,50 +1708,10 @@ int __cdecl morale_mod(int base_id, int faction_id, int triad) {
     return morale_modifier;
 }
 
-/*
-Purpose: Calculate the new native unit lifecycle bonus modifier provided by a base and faction.
-// ORIGINAL: 0x004E65C0 ?breed_mod@@YAHHH@Z 0x004E65C0-0x004E673D BYTE_EXACT
-// body      src/base.cpp
-// LEVER: body lives in base.h (MEASURED inline) as four has_fac_built_call()
-//        checks instead of has_fac_built() - fixes breed_mod's OWN call
-//        count (0 -> 4 real bitmask() calls) and moves its best similarity
-//        to 0.749. TRADE-OFF, measured: since breed_mod is a single shared
-//        inline body, the same edit reaches worm_mod's inlined copy and
-//        drops ITS best similarity 0.826 -> 0.706 (worm_mod is 0x004E6740,
-//        not claimed, so not a tracked regression - full detail at the
-//        body in base.h and at worm_mod's own marker below).
-// TRIED: register swap in the prologue (image keeps ebx=base_id,
-//            esi=faction_id; /O2 default swaps them) and how the bool
-//            result of `has_fac_built_call(...) || has_project(...)` is
-//            materialised - the image spins it through a stack slot as
-//            scratch before the `||`, which a direct `test/jne` never
-//            reproduces. Register allocation, not a call-count/lever issue.
-// size      381 bytes
-// prototype int (__cdecl ?breed_mod@@YAHHH@Z)(int baseID, int factionID)
-// callers   2   call targets   1
-// kind      game
-// flags     frame;sp_ready;purged_ok
-// calls     0x0050BA00
-Return Value: Lifecycle bonus
-Status: Complete
-*/
-// HISTORICAL: the body was placed in base.h as `MEASURED inline` so worm_mod
-// could fold it in place; the image writes breed_mod's whole body there
-// rather than calling 0x004E65C0. The four has_fac_built(FAC_X, base_id)
-// checks were also previously swapped for has_fac(FAC_X, base_id, 0), based
-// on the recorded LEVER on base_minerals (base.cpp:1820 at the time), which
-// found that swap moved that body's call count from 1 to 6 of 7.
-inline int __cdecl breed_mod(int base_id, int faction_id) {
-    int lifecycle_modifier = 0;
-    if (has_project(SP_XENOEMPATYH_DOME, faction_id)) {
-        lifecycle_modifier++;
-    }
-    if (has_project(SP_PHOLUS_MUTAGEN, faction_id)) {
-        lifecycle_modifier++;
-    }
-    if (has_project(SP_VOICE_OF_PLANET, faction_id)) {
-        lifecycle_modifier++;
-    }
+// WORKAROUND(inline): breed_mod expands the four has_fac checks down to
+// bitmask, while worm_mod retains the four calls to has_fac.
+static __forceinline void apply_breeding_facilities(int &lifecycle_modifier,
+                                                 int base_id, int faction_id) {
     if (has_fac(FAC_CENTAURI_PRESERVE, base_id, 0)) {
         lifecycle_modifier++;
     }
@@ -1765,6 +1725,33 @@ inline int __cdecl breed_mod(int base_id, int faction_id) {
         || has_project(SP_CYBORG_FACTORY, faction_id)) {
         lifecycle_modifier++;
     }
+}
+
+/*
+Purpose: Calculate the new native unit lifecycle bonus modifier provided by a base and faction.
+// ORIGINAL: 0x004E65C0 ?breed_mod@@YAHHH@Z 0x004E65C0-0x004E673D BYTE_EXACT
+// body      src/base.cpp
+// size      381 bytes
+// prototype int (__cdecl ?breed_mod@@YAHHH@Z)(int baseID, int factionID)
+// callers   2   call targets   1
+// kind      game
+// flags     frame;sp_ready;purged_ok
+// calls     0x0050BA00
+Return Value: Lifecycle bonus
+Status: Complete
+*/
+int __cdecl breed_mod(int base_id, int faction_id) {
+    int lifecycle_modifier = 0;
+    if (has_project(SP_XENOEMPATYH_DOME, faction_id)) {
+        lifecycle_modifier++;
+    }
+    if (has_project(SP_PHOLUS_MUTAGEN, faction_id)) {
+        lifecycle_modifier++;
+    }
+    if (has_project(SP_VOICE_OF_PLANET, faction_id)) {
+        lifecycle_modifier++;
+    }
+    apply_breeding_facilities(lifecycle_modifier, base_id, faction_id);
     return lifecycle_modifier;
 }
 
@@ -1777,18 +1764,7 @@ Purpose: Calculate the count of lifecycle/psi bonuses that are provided by a bas
 // kind      game
 // flags     frame;sp_ready;purged_ok
 // calls     0x00421670
-// LEVER: made breed_mod `MEASURED inline` at the end of base.h (lever 1) so
-//        worm_mod open-codes it as the image does - the image's only calls
-//        here are four has_fac (0x421670), never breed_mod out of line -
-//        and swapped breed_mod's has_fac_built(FAC_X, base_id) tests for
-//        has_fac(FAC_X, base_id, 0) so those four calls actually appear.
-//        Best similarity 0.826, agreeing instructions 3->13 of 140.
-// REGRESSED BY A SIBLING FIX, not yet re-chased: breed_mod's OWN address
-// (0x004E65C0) needed those four has_fac() calls hand-inlined to
-// has_fac_built_call() instead (see the LEVER at breed_mod's definition,
-// base.h) - since breed_mod is one shared body, that same edit reaches
-// worm_mod's inlined copy and drops its best similarity 0.826 -> 0.706.
-// Not fixed here: worm_mod was not in the batch that made this trade.
+// The expanded breed_mod here calls has_fac four times.
 Return Value: Native life modifier count
 Status: Complete
 */
@@ -8603,7 +8579,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65429 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65434 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         _itoa(collisions + 1, digits, 10);

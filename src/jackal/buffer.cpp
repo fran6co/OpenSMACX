@@ -7044,6 +7044,12 @@ int Buffer::change_color(int a1, int a2) {
     return change_color(0, 0, dib_.bmiHeader.biWidth, -dib_.bmiHeader.biHeight, a1, a2);
 }
 
+static inline int clip_color_area(Buffer &buffer, RECT *rect, int x, int y,
+                                  int width, int height) {
+    set_rectangle_dimensions(rect, x, y, width, height);
+    return IntersectRect(rect, &buffer.current_clip(), rect);
+}
+
 // ORIGINAL: 0x005E2070 ?change_color@Buffer@@QAEHHHHHHH@Z 0x005E2070-0x005E220D BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason":"The bounded colour replacement owns the existing Buffer lock protocol and typed SDK descriptor. Keep its distinct counter publication, null-pixel failure and DIB cleanup paths rather than replacing them with a generic acquisition helper.","evidence":["pinned:0x005E212E invokes surface Lock slot +0x64 with null rectangle, descriptor, flag 1 and null event;0x005E21F6 invokes Unlock+0x80 after last-holder guards","source:Buffer surface_,locked_bits_,surface_lock_count_ and stride_ own the accessed storage","SDK:DDSURFACEDESC size 0x6C,lPitch+0x10,lpSurface+0x24; original initializes only dwSize before Lock"]}
 // TRIED: clip against rect1_, then a DirectDraw Lock/search-replace/ Unlock byte fill on the locked surface (Lock/Unlock are genuinely __stdcall COM methods - `this` is pushed as an explicit arg, not passed via ecx, confirmed by the disassembly never setting ecx before either indirect call). Landed at 0.67 similarity; diverges at #8 on the width_/ height_ range-check scheduling.
@@ -7056,17 +7062,13 @@ int Buffer::change_color(int a1, int a2) {
 // indirect  0x005E20C5 0x005E212E 0x005E21F6
 
 
-// `inline` lets the 2-argument and RECT overloads expand this body.
-inline int Buffer::change_color(int a1, int a2, int a3, int a4, int a5, int a6) {
+int Buffer::change_color(int a1, int a2, int a3, int a4, int a5, int a6) {
     if (dib_bits_ == 0 && surface_ == 0) {
         return 7;
     }
 
-    // The rectangle is built through the inline pointer helper: written as
-    // four direct field stores, VC6 reloads top before left after Lock.
     RECT rect;
-    set_rectangle_dimensions(&rect, a1, a2, a3, a4);
-    if (IntersectRect(&rect, &rect1_, &rect)) {
+    if (clip_color_area(*this, &rect, a1, a2, a3, a4)) {
         // get_data(x, y) applies the upper-bound checks and acquisition.
         char *pixel = reinterpret_cast<char *>(get_data(rect.left, rect.top));
         if (pixel == 0) {
@@ -7480,11 +7482,11 @@ int __stdcall Buffer::load_bmp(const char * a1, Palette * a2, int a3, int a4) {
         goto has_ext;
     }
     switch (Language) {
-// RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG45183 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG45191 0x005D7CA0
         case 1: strcat(path, ".bmf"); break;
-// RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG45185 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG45193 0x005D7CA0
         case 2: strcat(path, ".bmg"); break;
-// RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG45187 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG45195 0x005D7CA0
         default: strcat(path, ".bmp"); break;
     }
   has_ext:

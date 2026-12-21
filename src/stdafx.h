@@ -27,12 +27,6 @@
 //#define _CRT_SECURE_NO_WARNINGS 1 // eventually remove
 #define WIN32_LEAN_AND_MEAN       // Exclude rarely-used stuff from Windows headers
 
-// WORKAROUND(decl): VC6 discards some inline definitions even though the
-// original retained standalone copies. Force emission only where a natural
-// out-of-line definition or another caller has yet to be recovered.
-// The original executable has no exports.
-#define MEASURED __declspec(dllexport)
-
 #include "vc6_compat.h"
 
 // `<sdkddkver.h>` and `<random>` stood here behind

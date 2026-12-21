@@ -854,30 +854,7 @@ inline int __cdecl has_fac_built(int facility_id) {
     return has_fac(facility_id, BaseIDCurrentSelected, 0);
 }
 
-// HISTORICAL BODY PLACEMENT: breed_mod was in base.h as `MEASURED inline`; worm_mod
-// (base.cpp) is the caller that needs it folded in place - the image writes
-// breed_mod's whole body out there rather than calling 0x004E65C0.
-// HISTORICAL LEVER: breed_mod's OWN standalone body (0x004E65C0) calls bitmask() FOUR
-// times, directly, with LITERAL facility ids (push 0x1f/0x20/9/0x1e) - the
-// has_fac(FAC_X, base_id, 0) wrapper is never called there, where worm_mod's
-// inlined copy of this same source DOES keep has_fac() as four real calls
-// to 0x00421670 (its own marker note). Since has_fac(facility_id, base_id, 0)
-// is exactly has_fac_built(facility_id, base_id) when facility_id is a
-// compile-time constant below FacilityRepStart and queue_count is the
-// literal 0, spelling the CENTAURI_PRESERVE/TEMPLE_OF_PLANET/BIOLOGY_LAB/
-// BIOENHANCEMENT_CENTER checks with has_fac_built_call() (general.h
-// bitmask_call, forcing the real E8) here fixes breed_mod's call count
-// (0 -> 4 real bitmask calls, matching call_diff) and moves its best
-// similarity to 0.749. TRADE-OFF, measured: since breed_mod is a SINGLE
-// shared inline body, this same edit reaches worm_mod's inlined copy too -
-// its best similarity drops 0.826 -> 0.706 (worm_mod is 0x004E6740, not in
-// this pass's list and not a recorded match, so this is not a tracked
-// regression, but a future pass on worm_mod needs to know the source of
-// its drop is here, not there).
-// Current source has neither adapter: the `has_fac_built_call` and two-argument
-// `has_fac_built` spellings named above were recovery inventions (the image
-// has no such body); those sites are has_fac(id, base_id, 0).
-MEASURED int __cdecl breed_mod(int base_id, int faction_id);
+int __cdecl breed_mod(int base_id, int faction_id);
 
 void __cdecl compute_score(int faction, int *total, int *items, int recursive);
 // Unfinished implementation in base.cpp; retained original seed owns behavior.

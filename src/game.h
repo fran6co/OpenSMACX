@@ -436,7 +436,7 @@ extern char PronounBuffer[256];
 // SetupWin keeps its own pointer snapshot; this accessor refers to the live
 // shared slot for callback-sensitive consumers and lifetime operations.
 extern GraphicWin *OpeningWindow;
-MEASURED int __cdecl init_opening(const char *filename);
+int __cdecl init_opening(const char *filename);
 
 BOOL __cdecl not_my_turn();
 
