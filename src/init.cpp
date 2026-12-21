@@ -2632,12 +2632,6 @@ static inline void config_game_site_pad() {}
 
 // Full config_game candidate. Original identities/claims remain on the owning
 // TU; this ignored include is a body proposal, not a measurement or annotation.
-// WORKAROUND(decl): the six named locals tagged in the body (rules x2,
-// semaphore, bit x2, group) each compile to the same code; together they give
-// the function the local-symbol count the `[esi+eax-4]` base/index order at
-// 0x0058BE7B/0x0058BE8A needs (fe 59 -> 57; BACKEND 106.32). The count is
-// position-free (6-21 dead locals at the top work); which locals the original
-// named is unknown.
 int __cdecl config_game(int mode) {
     // Both name dialogs keep their edit destinations through popup.exec().
     char *faction_noun;
@@ -2713,8 +2707,7 @@ rules_menu:
 
         if (choice == 0) {
             GameDataStateStorage.fields_.game_rules_ &= 0xFFFF0000;
-            int rules = default_rules();  // WORKAROUND(decl): named local, see above
-            GameDataStateStorage.fields_.game_rules_ |= rules;
+            GameDataStateStorage.fields_.game_rules_ |= default_rules();
             goto select_faction;
         }
         if (choice == 1) {
@@ -2772,11 +2765,9 @@ custom_rules:
     GameDataStateStorage.fields_.game_rules_ &= 0xFFFF0000;
     GameDataStateStorage.fields_.game_state_ &= 0xFE7FFFFF;
     if (ConsoleGroupAction) {
-        int rules = default_rules();  // WORKAROUND(decl): named local, see above
-        GameDataStateStorage.fields_.game_rules_ |= rules;
+        GameDataStateStorage.fields_.game_rules_ |= default_rules();
         DefaultPrefs.ini.rules = GameDataStateStorage.fields_.game_rules_;
-        int semaphore = GameDataStateStorage.fields_.game_state_ & 0x01800000;  // WORKAROUND(decl): named local, see above
-        DefaultPrefs.ini.semaphore = semaphore;
+        DefaultPrefs.ini.semaphore = GameDataStateStorage.fields_.game_state_ & 0x01800000;
         goto custom_rules;
     }
     if (popup_get_check_bit(0)) GameDataStateStorage.fields_.game_rules_ |= 0x800;
@@ -2828,8 +2819,7 @@ select_faction:
                 faction = popup.exec();
                 if (faction < 0) {
                     if (bit_count(human_mask) > 1 && selected > 0 && (human_mask & (1 << selected))) {
-                        int bit = 1 << selected;  // WORKAROUND(decl): named local, see above
-                        human_mask &= ~bit;
+                        human_mask &= ~(1 << selected);
                         for (int f = 1; f < human_mask; ++f) {
                             if (human_mask & (1 << f)) {
                                 selected = f;
@@ -2967,15 +2957,13 @@ edit_names:
                 PickWinGlobal.listBox_.Dialog::window_y_, 0x80020);
             DefaultPrefs.faction_id = range(DefaultPrefs.faction_id, 1, 7);
             PickWinGlobal.listBox_.set_selected_id(DefaultPrefs.faction_id);
-            int group = PickWinGlobal.listBox_.Dialog::get_selected_id();  // WORKAROUND(decl): named local, see above
-            PickWinGlobal.group_selection_ = group;
+            PickWinGlobal.group_selection_ = PickWinGlobal.listBox_.Dialog::get_selected_id();
             PickWinGlobal.listBox_.set_selection_callback(thumb_routine);
             thumb_routine(DefaultPrefs.faction_id);
             picked = PickWinGlobal.go_girl();
             if (picked < 0) {
                 if (bit_count(human_mask) > 1 && selected > 0 && (human_mask & (1 << selected))) {
-                    int bit = 1 << selected;  // WORKAROUND(decl): named local, see above
-                    human_mask &= ~bit;
+                    human_mask &= ~(1 << selected);
                     for (int f = 1; f < human_mask; ++f) {
                         if (human_mask & (1 << f)) {
                             selected = f;
@@ -3337,8 +3325,8 @@ time_controls:
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0058C2A0 0x0058CE9C 0x0058CEB4 0x0058C3C9
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0058C2A0 0x0058CEB4 0x0058CECC 0x0058C715
-static inline int planet_digit(int value) {
-    return '0' + range(value, 1, 3);
+static inline char planet_digit(int value) {
+    return '0' + range(value + 1, 1, 3);
 }
 
 static inline void load_preview(Buffer &preview, const char *name) {
@@ -3348,26 +3336,26 @@ static inline void load_preview(Buffer &preview, const char *name) {
 // custom_planet's 20 unpooled $SG literals (the menu keys, picture names and
 // moon pictures), read from its pushed operands: 0x0068F754..0x0068F821 in
 // source order, each use its own copy.
-// RECOVERY_LITERAL: v1 0x0068F754 0x0068F75A $SG65290 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F75C 0x0068F767 $SG65297 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F768 0x0068F76D $SG65304 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F770 0x0068F77E $SG65306 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F780 0x0068F78A $SG65307 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F78C 0x0068F79A $SG65308 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F79C 0x0068F7A6 $SG65309 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7A8 0x0068F7B6 $SG65310 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7B8 0x0068F7C2 $SG65311 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7C4 0x0068F7CA $SG65312 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7CC 0x0068F7D2 $SG65314 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7D4 0x0068F7DF $SG65316 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7E0 0x0068F7E7 $SG65323 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7E8 0x0068F7F3 $SG65325 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7F4 0x0068F7F9 $SG65332 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7FC 0x0068F801 $SG65339 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F804 0x0068F80A $SG65341 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F80C 0x0068F812 $SG65343 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F814 0x0068F81B $SG65345 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F81C 0x0068F821 $SG65347 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F754 0x0068F75A $SG65284 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F75C 0x0068F767 $SG65291 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F768 0x0068F76D $SG65298 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F770 0x0068F77E $SG65300 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F780 0x0068F78A $SG65301 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F78C 0x0068F79A $SG65302 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F79C 0x0068F7A6 $SG65303 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7A8 0x0068F7B6 $SG65304 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7B8 0x0068F7C2 $SG65305 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7C4 0x0068F7CA $SG65306 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7CC 0x0068F7D2 $SG65308 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7D4 0x0068F7DF $SG65310 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7E0 0x0068F7E7 $SG65317 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7E8 0x0068F7F3 $SG65319 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7F4 0x0068F7F9 $SG65326 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7FC 0x0068F801 $SG65333 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F804 0x0068F80A $SG65335 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F80C 0x0068F812 $SG65337 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F814 0x0068F81B $SG65339 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F81C 0x0068F821 $SG65341 0x0058C2A0
 // ORIGINAL: 0x0058C2A0 ?custom_planet@@YAHHH@Z 0x0058C2A0-0x0058CE9C;0x006605A5-0x006607D7 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:newgame-menu-owner", "historical seed:src/unrecovered/0058c2a0.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:complete mapped native control flow", "source:existing SetupWin/Popup/Buffer/NetDaemon owner declarations; provisional bounded945820 and9B2074 objects, not raw image aliases"], "reason": "Source-owned new-game/menu family preserving complete original identity, auxiliary spans and historical seed findings; existing genuine object lifetimes and typed member owners. Unfinished bodies remain explicit, not implementation coverage."}
 // TRIED: exact 12-case image/message switch (jump table at 0x58ce9c) transcribed as a representative subset, not all 12 cases; Popup/SetupWin/Buffer[3] RAII locals reproduce the close cascade shape but not every StringStruct/list-walk detail.
@@ -3383,8 +3371,8 @@ int __cdecl custom_planet(int show_preview, int use_saved_choices) {
         setup.overlay_buffers_[1] = &previews[1];
         setup.overlay_buffers_[2] = &previews[2];
     }
-    for (int clear = 0; clear < 6; clear++) {
-        (&MapOceanCoverage)[clear] = 0;
+    for (int clear = 1; clear < 7; clear++) {
+        MapStorage.metadata_.planet_rules_[clear] = 0;
     }
 
     for (int i = 1; i < 7; i++) {
@@ -3405,8 +3393,8 @@ int __cdecl custom_planet(int show_preview, int use_saved_choices) {
                 strcat(filename, "S1L1C1.PCX");
                 { for (int image = 0; image < 3; image++) {
                     filename[1] = '1' + image;
-                    filename[3] = planet_digit(MapNativeLifeForms + 1);
-                    filename[5] = planet_digit(MapCloudCover + 1);
+                    filename[3] = planet_digit(MapNativeLifeForms);
+                    filename[5] = planet_digit(MapCloudCover);
                     load_preview(previews[image], filename);
                     if (WinScreenWidth == 800) {
                         setup.overlay_x_[image] = 449;
@@ -3437,8 +3425,8 @@ int __cdecl custom_planet(int show_preview, int use_saved_choices) {
                 filename[0] = 0;
                 strcat(filename, "S1L1C1.PCX");
                 { for (int image = 0; image < 3; image++) {
-                    filename[1] = planet_digit(MapOceanCoverage + 1);
-                    filename[3] = planet_digit(MapNativeLifeForms + 1);
+                    filename[1] = planet_digit(MapOceanCoverage);
+                    filename[3] = planet_digit(MapNativeLifeForms);
                     filename[5] = '1' + image;
                     load_preview(previews[image], filename);
                     if (WinScreenWidth == 800) {
@@ -3455,9 +3443,9 @@ int __cdecl custom_planet(int show_preview, int use_saved_choices) {
                 filename[0] = 0;
                 strcat(filename, "S1L1C1.PCX");
                 { for (int image = 0; image < 3; image++) {
-                    filename[1] = planet_digit(MapOceanCoverage + 1);
+                    filename[1] = planet_digit(MapOceanCoverage);
                     filename[3] = '1' + image;
-                    filename[5] = planet_digit(MapCloudCover + 1);
+                    filename[5] = planet_digit(MapCloudCover);
                     load_preview(previews[image], filename);
                     if (WinScreenWidth == 800) {
                         setup.overlay_x_[image] = 449;
@@ -3698,9 +3686,9 @@ static inline void map_menu_budget_probe(int x) {
 // map_menu's string operands, each read from the image's push operand at
 // 0x0058D710 ("MAPMENU"), 0x0058D840 ("maps\\xplanet.mp") and 0x0058D847
 // ("maps\\xplanetx.mp") and checked against the literal text in the body.
-// RECOVERY_LITERAL: v1 0x0068F8A0 0x0068F8A8 $SG65448 0x0058D6B0
-// RECOVERY_LITERAL: v1 0x0068F8A8 0x0068F8B8 $SG65466 0x0058D6B0
-// RECOVERY_LITERAL: v1 0x0068F8B8 0x0068F8C9 $SG65469 0x0058D6B0
+// RECOVERY_LITERAL: v1 0x0068F8A0 0x0068F8A8 $SG65442 0x0058D6B0
+// RECOVERY_LITERAL: v1 0x0068F8A8 0x0068F8B8 $SG65460 0x0058D6B0
+// RECOVERY_LITERAL: v1 0x0068F8B8 0x0068F8C9 $SG65463 0x0058D6B0
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0058D6B0 0x0058DB18 0x0058DB2C 0x0058D778
 // ORIGINAL: 0x0058D6B0 ?map_menu@@YAHH@Z 0x0058D6B0-0x0058DB17;0x00660989-0x00660A96 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:newgame-menu-owner", "historical seed:src/unrecovered/0058d6b0.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:complete mapped native control flow", "source:existing SetupWin/Popup/Buffer/NetDaemon owner declarations; provisional bounded945820 and9B2074 objects, not raw image aliases"], "reason": "Source-owned new-game/menu family preserving complete original identity, auxiliary spans and historical seed findings; existing genuine object lifetimes and typed member owners. Unfinished bodies remain explicit, not implementation coverage."}
@@ -3955,20 +3943,20 @@ static inline void apply_dialog_preference() {
 // checked against the literal text in the body; the repeated file names are
 // separate unpooled copies at distinct addresses.
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F8F4 0x0068F908 $SG65559 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F908 0x0068F916 $SG65561 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F918 0x0068F926 $SG65562 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F928 0x0068F935 $SG65564 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F938 0x0068F945 $SG65565 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F948 0x0068F956 $SG65570 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F958 0x0068F966 $SG65571 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F968 0x0068F975 $SG65573 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F978 0x0068F985 $SG65574 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F988 0x0068F990 $SG65575 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F990 0x0068F998 $SG65576 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F998 0x0068F9A5 $SG65601 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F9A8 0x0068F9AE $SG65619 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F9B0 0x0068F9B9 $SG65620 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F8F4 0x0068F908 $SG65553 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F908 0x0068F916 $SG65555 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F918 0x0068F926 $SG65556 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F928 0x0068F935 $SG65558 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F938 0x0068F945 $SG65559 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F948 0x0068F956 $SG65564 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F958 0x0068F966 $SG65565 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F968 0x0068F975 $SG65567 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F978 0x0068F985 $SG65568 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F988 0x0068F990 $SG65569 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F990 0x0068F998 $SG65570 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F998 0x0068F9A5 $SG65595 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F9A8 0x0068F9AE $SG65613 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F9B0 0x0068F9B9 $SG65614 0x0058E360
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0058E360 0x0058EE34 0x0058EE4C 0x0058E758
 
 // ORIGINAL: 0x0058E360 ?top_menu@@YAHH@Z 0x0058E360-0x0058EE31;0x00660A96-0x00660BD7 BYTE_EXACT
