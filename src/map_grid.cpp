@@ -125,6 +125,9 @@ extern unsigned char AltTemplateRainy[113];
 extern unsigned char AltTemplateFlat[113];
 extern unsigned char AltTemplateOcean[113];
 
+// RECOVERY_OBJECT: v4 0x0068FAF0 0x0068FAF4 ?MapLongitude@@3IA 0x004E7E50 target ?MapLongitude@@3HA
+int MapLongitude = 1;  // half-width tile-row stride; original default is 1
+
 // world_build copies eleven words from AltNaturalDefault to AltNatural.
 // world_rivers selects AltContour by the native altitude band. The three
 // adjacent original tables are separate real arrays, not pointers into an
@@ -164,9 +167,6 @@ Map *MapResamplePreviousTiles;
 int MapResamplePreviousWidth;
 // RECOVERY_OBJECT: v1 0x00945AD8 ?MapResamplePreviousHeight@@3HA
 int MapResamplePreviousHeight;
-// RECOVERY_OBJECT: v4 0x0068FAF0 0x0068FAF4 ?MapLongitude@@3IA 0x004E7E50 target ?MapLongitude@@3HA
-int MapLongitude = 1;  // half-width tile-row stride; original default is 1
-LPCSTR MapExtension = "MP";
 
 /*
 Purpose: Shutdown allocated map variables.
@@ -200,11 +200,11 @@ void __cdecl map_shutdown() {
 /*
 Purpose: Initialize map variables.
 // ORIGINAL: 0x00590ED0 ?map_init@@YAXXZ 0x00590ED0-0x00591036 BYTE_EXACT
-// LEVER: `sprintf_s(MapFilePath, 80, "maps\\%s.%s", label_get(676), MapExtension)`
+// LEVER: `sprintf_s(MapFilePath, 80, "maps\\%s.%s", label_get(676), MapFileExtension)`
 //        was ONE call the image never makes - it builds the path by hand into
 //        StringTemp ("no C++ library" idiom): StringTemp[0]=0; strcat "maps\\";
 //        strcat label_get(676); strcat "."; then strcpy StringTemp into
-//        MapFilePath and strcat MapExtension onto that. Took this from 5/105
+//        MapFilePath and strcat MapFileExtension onto that. Took this from 5/105
 //        (0.745 similar) to 25/105 (0.919 similar). TRIED beyond this
 //        point: the image pins ebx=0/edi=1 in registers across the whole
 //        function (push edi; mov edi,1 at entry; cmp eax,ebx instead of
@@ -235,7 +235,7 @@ BOOL __cdecl map_init() {
     strcat(StringTemp, label_get(676));
     strcat(StringTemp, ".");
     strcpy((LPSTR)MapFilePath, StringTemp);
-    strcat((LPSTR)MapFilePath, MapExtension);
+    strcat((LPSTR)MapFilePath, MapFileExtension);
     MapLongitude = MapLongitudeBounds / 2;
     MapArea = (MapLongitudeBounds / 2) * MapLatitudeBounds;
     MapAreaSqRoot = quick_root(MapArea);
