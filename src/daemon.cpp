@@ -2384,6 +2384,18 @@ int NetDaemon::automated_lock(int *veh_id, int target) {
 
 // Fixed-slot bindings carried from 00531300.cpp
 
+// WORKAROUND(inline): veh_drop spells out the wait loop, but all four
+// await_exec paths share these literals. await_synch has its own AWAITEXEC.
+static inline void log_exec_waiting() {
+    log_say("Client waiting for acknowledgement", ConsoleGlobal.faction_id_, 0, 0);
+}
+
+static inline char *exec_wait_popup() { return "AWAITEXEC"; }
+
+static inline void log_exec_received() {
+    log_say("Client received acknowledgement", ConsoleGlobal.faction_id_, 0, 0);
+}
+
 // ORIGINAL: 0x00531300 ?await_exec@NetDaemon@@QAEXH@Z 0x00531300-0x00531477 FILE BYTE_EXACT
 // size      375 bytes
 // prototype void (__thiscall ?await_exec@NetDaemon@@QAEXH@Z)(NetDaemon* this, int)
@@ -2428,9 +2440,9 @@ int NetDaemon::automated_lock(int *veh_id, int target) {
 
 void NetDaemon::await_exec(int opcode) {
     if (IsMultiplayerNet != 0) {
-        log_say("Client waiting for acknowledgement", ConsoleGlobal.faction_id_, 0, 0);
-        NetDaemonWaitTicks += wait("AWAITEXEC", &exec_pending_, 1, 2000);
-        log_say("Client received acknowledgement", ConsoleGlobal.faction_id_, 0, 0);
+        log_exec_waiting();
+        NetDaemonWaitTicks += wait(exec_wait_popup(), &exec_pending_, 1, 2000);
+        log_exec_received();
         if (opcode != 0) {
             unlock_veh();
         }
@@ -2599,7 +2611,7 @@ int NetDaemon::maybe_lock(int *veh_id, int flag, int payload_1C, int payload_20,
       ++move_requests_;
       // The image compares the count SIGNED here (`jle`), not unsigned.
       if (1 < move_requests_) {
-        // RECOVERY_LITERAL: v1 0x0068C474 0x0068C480 $SG63756 0x00531700
+        // RECOVERY_LITERAL: v1 0x0068C474 0x0068C480 $SG63762 0x00531700
         NetMsgPrimary.pop("MOVEPENDING", 0, 2, 0);
       }
     }
@@ -2800,8 +2812,7 @@ airdrop:
         // out of line and expands unlock_veh's unlock; no spelling of the
         // helpers reproduces that split, so the expansion is written out.
         if (IsMultiplayerNet != 0) {
-            log_say("Client waiting for acknowledgement",
-                    ConsoleGlobal.faction_id_, 0, 0);
+            log_exec_waiting();
             // Native reuses the dead coordinate parameters for the saved
             // action mode and the wait start time.
             y = NetDaemonNet.action_mode_;
@@ -2812,7 +2823,7 @@ airdrop:
                 if (ExitTurnLoop != 0) break;
                 if (!showed_wait_popup && timeGetTime() - x > 2000) {
                     showed_wait_popup = 1;
-                    NetMsgPrimary.pop("AWAITEXEC", 0, 2, nullptr);
+                    NetMsgPrimary.pop(exec_wait_popup(), 0, 2, nullptr);
                 }
                 wait_task();
                 // A constant member pointer keeps receive out of line here.
@@ -2824,8 +2835,7 @@ airdrop:
             if (showed_wait_popup) NetMsgPrimary.close();
             NetDaemonNet.action_mode_ = y;
             --NetBusyCount;
-            log_say("Client received acknowledgement",
-                    ConsoleGlobal.faction_id_, 0, 0);
+            log_exec_received();
             unlock_veh();
             exec_pending_ = 0;
         }
@@ -3097,17 +3107,13 @@ static_assert(offsetof(MessageEventPrefix, payload_10_) == 0x10,
 // 0xA000 adds a who_2_pid path that falls back to the same substitution, and
 // the default substitutes who_2_pid for any target but the local one. The
 // substitution's fallback is host_player_id(), the two words check_polling compares
-// (see net_class.h); the turn counter it reads once into `counter` is
-// lock_state_[0].dword_[5].
-//
-// Each of the three "value = (flag == 1) ? target : fallback" shapes needed
-// a dedicated local and an if/else pair - a single-branch if duplicated the
-// trailing send into both arms, a reused parameter compiled the load and
-// compare in the opposite order, and `target = target;` was folded away
-// entirely. Measured, and the three sites are spelled the same way for it.
+// (see net_class.h). VC6 keeps the session phase in a register across
+// the two tests. All three substitutions use the same destination local
+// before assigning target. Assigning target directly changes the load order.
 int NetDaemon::send_message(char *message, unsigned long length, int target) {
     int result = IsMultiplayerNet;
     if (result) {
+        int value;
         SyncHeaderPrefix *const header = reinterpret_cast<SyncHeaderPrefix *>(message);
         const unsigned short flags = header->flags;
         if (flags & 0x4000) {
@@ -3115,7 +3121,6 @@ int NetDaemon::send_message(char *message, unsigned long length, int target) {
             return Net::send(message, length, 0, 1);
         }
         if (flags & 0x8000) {
-            int value;
             if (NetDaemonNet.primary_state_.session_phase_ == 1) {
                 value = target;
             } else {
@@ -3125,14 +3130,13 @@ int NetDaemon::send_message(char *message, unsigned long length, int target) {
             return Net::send(message, length, target, 1);
         }
         if (flags & 0xA000) {
-            const int counter = NetDaemonNet.primary_state_.session_phase_;
             if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10) && ConsoleControlTurnActive == 0 &&
-                GameDataStateStorage.fields_.net_turn_faction_ > 0 && counter > 1) {
+                GameDataStateStorage.fields_.net_turn_faction_ > 0 &&
+                NetDaemonNet.primary_state_.session_phase_ > 1) {
                 return Net::send(message, length,
                                  AlphaNet::who_2_pid(GameDataStateStorage.fields_.net_turn_faction_), 1);
             }
-            int value;
-            if (counter == 1) {
+            if (NetDaemonNet.primary_state_.session_phase_ == 1) {
                 value = target;
             } else {
                 value = host_player_id();
@@ -3141,7 +3145,6 @@ int NetDaemon::send_message(char *message, unsigned long length, int target) {
             return Net::send(message, length, target, 1);
         }
 
-        int value;
         if (NetDaemonNet.primary_state_.session_phase_ == 1) {
             value = target;
         } else {
@@ -4369,7 +4372,7 @@ static inline NetWinLobbyRow *lobby_row(char *message) {
 // The separators at +0x3662 and +0x36A8 share storage with other units.
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x00534400
 // RECOVERY_LITERAL: v2 merged 0x00682E94 0x00682E97 ??_C@_02HFBK@?3?5?$AA@ 0x00534400
-// RECOVERY_LITERAL: v1 0x0068C570 0x0068C582 $SG63891 0x00534400
+// RECOVERY_LITERAL: v1 0x0068C570 0x0068C582 $SG63894 0x00534400
 // RECOVERY_LITERAL: v1 0x0068C730 0x0068C73E $SG64827 0x00534400
 // RECOVERY_LITERAL: v1 0x0068C740 0x0068C74E $SG64837 0x00534400
 // RECOVERY_LITERAL: v1 0x0068C750 0x0068C761 $SG64851 0x00534400
