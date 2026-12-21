@@ -151,8 +151,15 @@ target_include_directories(zlib PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src/vendor/z
 # are identical under both compilers, but the compiler records differ.
 target_compile_options(zlib PRIVATE --compiler=vc6sp3 /W0 $<$<NOT:$<CONFIG:Debug>>:/Ob1>)
 
+# The first five ClassList specializations have interleaved vftables and
+# vbtables at 0x6693A0..0x669450. VC6 groups their vftables together if
+# they share one translation unit. Keep the original table order here.
 set(OPENSMACX_SOURCES
     src/stringstruct.cpp
+    src/servicestruct.cpp
+    src/playerstruct.cpp
+    src/sessionstruct.cpp
+    src/spritestruct.cpp
     src/amenu.cpp
     src/amovie.cpp
     src/stdafx.cpp
@@ -427,6 +434,10 @@ set_source_files_properties(
 # Generic Sprite implementation and networking retain their measured default recipes.
 set_source_files_properties(
     src/stringstruct.cpp
+    src/servicestruct.cpp
+    src/playerstruct.cpp
+    src/sessionstruct.cpp
+    src/spritestruct.cpp
     src/councwin.cpp
     src/planwin.cpp
     PROPERTIES COMPILE_OPTIONS "/Oy-")
