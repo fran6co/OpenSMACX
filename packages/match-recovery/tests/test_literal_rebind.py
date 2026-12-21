@@ -363,6 +363,17 @@ def code_run(project, labels, references, write=False, **options):
 ABCS = ((100, b"abc\0"), (101, b"abc\0"), (102, b"hello\0"))
 
 
+def test_changed_extent_prevents_offset_based_duplicate_selection(code_project):
+    path = context_source(code_project, "$SG104")
+    path.write_bytes(path.read_bytes().replace(b"-0x00401010", b"-0x0040100F"))
+    before = path.read_bytes()
+    report = code_run(code_project, ABCS, [(1, 101), (7, 100)], write=True)
+    row, = report["units"][0]["bindings"]
+    assert row["status"] == "unproven"
+    assert "different compiled extent" in row["context"]
+    assert path.read_bytes() == before
+
+
 def test_evidence_function_relocation_resolves_several_shifts(code_project):
     # Stale $SG104: shifts -4 and -3 both fit the duplicates; f's own site names $SG101.
     path = context_source(code_project, "$SG104")

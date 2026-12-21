@@ -122,6 +122,11 @@ def _context_choice(binding, candidates, obj, image, context) -> tuple[int | Non
         if (kind == 6 and match and value <= offset < limit and int(match.group(1)) in wanted
                 and int.from_bytes(section.data[offset:offset + 4], "little") == 0):
             referenced.setdefault(int(match.group(1)), set()).add(offset - value)
+    # A shifted block can put a different copy of an identical string at
+    # the original operand offset. Leave duplicate selection to the TU-wide
+    # evidence when even the function extents disagree.
+    if len(referenced) > 1 and limit - value != end - start:
+        return None, f"{name} has multiple copies and a different compiled extent"
     exact = sorted(label for label, offsets in referenced.items()
                    if offsets & context_sites(binding, image, start, end))
     if len(exact) == 1:
