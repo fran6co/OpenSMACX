@@ -7,10 +7,8 @@
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  */
-// The VOX projection tables, split out of caviar.h unchanged and included at
-// the same point, so every unit that includes caviar.h sees the same
-// declarations in the same order. caviar_delta.cpp includes this header
-// alone (see its WORKAROUND(decl)). Expects int16_t/int32_t/uint32_t/uint8_t.
+// VOX projection tables shared by the raster and scene records.
+// Expects int16_t, int32_t, uint32_t and uint8_t.
 #pragma once
 
 // Independently measured isometric projection views. The row structures keep

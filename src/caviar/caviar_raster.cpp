@@ -7,44 +7,63 @@
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  */
-// The VOX library's raster and projection bodies, 0x0063E950..0x006404E2 in
-// the image, grouped by address (CPU detection at 0x0063E860 keeps
-// caviar_cpu.cpp; the delta-table builder at 0x006404F0 is in
-// caviar_delta.cpp). This grouping does not assert the original
-// translation-unit boundary.
-#include "stdafx.h"
-#include "caviar.h"
-#include "caviar_io.h"
-#include "caviar_cpu.h"
-#include "vector.h"
-// This library keeps its intrinsics (built /O2 on its own; the image has
-// inline block copies, fsqrt/fsin/fcos here): undo stdafx.h's game-wide list.
-#pragma intrinsic(memcpy, memset, sqrt, atan, atan2, pow, fabs, labs, exp, log, log10, tan, acos, asin, cosh, sinh, tanh, fmod)
-
-#include <stddef.h>
-#include <string.h>
-#include "vox_engine.h"
+// VOX raster routines, 0x0063E950 through 0x00640A42. The inferred delta builder placement
+// is after find_box_ex in the same VC5 code contribution. Splitting it
+// lets LINK extract four zlib objects between the two functions.
+//
+// WORKAROUND(decl): keep the renderer independent of the game and Windows
+// headers. VC5 orders the delta loop's address operands by symbol id.
+// The full CRT headers reverse the base and index on two instructions.
+// Declare just the four CRT intrinsics used here with their Win32 types.
+#if defined(_MSC_VER) && _MSC_VER == 1100
+typedef signed short int16_t;
+typedef unsigned short uint16_t;
+typedef int int32_t;
+typedef unsigned int uint32_t;
+typedef unsigned char uint8_t;
+#else
+#include <stdint.h>
+#endif
+#include "caviar_render_types.h"
+#include "vox_setup.h"
+#include "vox_raster.h"
 #include "caviar_projection_state.h"
 
+#include <float.h>
+#include <limits.h>
+
+extern const float CaviarProjectionAngleLimit;
+#if defined(_MSC_VER) && _MSC_VER == 1100
+typedef unsigned int uintptr_t;
+extern "C" int abs(int);
+extern "C" double acos(double);
+extern "C" double atan2(double, double);
+extern "C" void *memcpy(void *, const void *, unsigned int);
+#pragma intrinsic(memcpy, abs, acos, atan2)
+#else
+#include <math.h>
+#include <stdlib.h>
+#include <string.h>
+#endif
+
+// Three-component voxel array addition, not a gameplay Vector lifetime.
+// Inputs are reloaded between stores, preserving overlapping-array behavior.
+void __cdecl VOX_VectAdd(const float *left, const float *right, float *output);
+void __cdecl vec3_subtract(const float *left, const float *right, float *result);
+void __cdecl vec3_scale(const float *source, float scale, float *result);
+float __cdecl vec3_length(const float *vector);
+
+void __cdecl fill_delta_tab_ex();
+void __cdecl set_dir(const VoxRenderRecord *);
+void __cdecl set_dir_shadow(const VOX_Matrix *);
+
 static char vox_msg_no_address_tables[] = "No room for address tables";
-
-
 
 // Native 63F86C/63ECF3/63F344: a record's bit 0 selects either three bytes
 // per item or a byte extent stored at the payload start. That dword remains
 // part of the callback payload and need not be aligned. No padding is added.
 // The image computes it in line at each site (the library is /Ob1).
 #define VOX_PAYLOAD_EXTENT(item) (((item)->flags_ & 1) ? *(const uint32_t *)(item)->inline_payload_ : (item)->item_count_ * 3u)
-
-
-#include "caviar_raster_kernels.inc"
-
-
-// Caviar projection and scaled sprite owner bodies. Their shared state is
-// defined above in this translation unit; original callers and formats stay
-// distinct. Exact x87 exceptional behavior and indirect blitter reachability
-// remain explicit restoration obligations.
-
 
 // Scaled projection coordinate rounded half away from the threshold, written
 // out in line at every site in the image (the library is /Ob1). Same shape as
@@ -55,7 +74,6 @@ static char vox_msg_no_address_tables[] = "No room for address tables";
 // position and its scaled matrix, camera rotation, state direction, shape scale
 // and the visibility flag the draw computed. The matrix/direction inputs are
 // not a pair of clip rectangles.
-OPENSMACX_NOINLINE
 // SEED HISTORY: archived draw seed mapping used FILE mode; current source ownership is a BODY mapping.
 // ORIGINAL: 0x0063E950 sub_63e950 0x0063E950-0x0063EFFF BYTE_EXACT
 // symbol    ?VXR_RenderPartDirect@@YAXPAUVoxRenderRecord@@PBUCvrShape@@PBUVOX_Vect@@PAUVOX_Matrix@@32MH@Z
@@ -217,7 +235,6 @@ void __cdecl VXR_RenderPartDirect(
 #define VOX_PROJECT_ROUND(dst, value) { float scaled_ = (value) * CaviarProjectionDirectionScale; (dst) = (int)(scaled_ + (scaled_ < CaviarProjectionRoundThreshold ? CaviarProjectionRoundBelow : CaviarProjectionRoundAbove)); }
 
 // 0x0063F000. Five arguments: the shadow branch's counterpart of the above.
-OPENSMACX_NOINLINE
 // SEED HISTORY: archived draw seed mapping used FILE mode; current source ownership is a BODY mapping.
 // ORIGINAL: 0x0063F000 sub_63f000 0x0063F000-0x0063F5D7 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned 0x0063F000 reserves 0x58 bytes and saves four registers; after helper-argument cleanup at 0x0063F026, load 0x0063F0C1 from ESP+0x7C is entry ESP+0x14, the fifth cdecl argument. XOR EDI,EDI at 0x0063F02B and CMP ESI,EDI / SETNE BL at 0x0063F0CB / 0x0063F0D5 establish 0/1 normalization.", "The original caller supplies its scalar LOD local, not camera bounds. Flat/tiled and contained/clipped paths preserve this low bit while independently setting 0x10/0x20 flags. This corrects a source type/value interpretation without changing original identities, layout or quirks."], "reason": "Interpret the fifth shadow argument as scalar visibility and normalize its nonzero value into the dispatch low bit."}
@@ -599,7 +616,6 @@ extern "C" char __cdecl VOX_MakeBufStrAddrTab(VoxRenderRecord *record) {
     return 1;
 }
 
-
 /*
 Purpose: The isometric view-matrix builder: take the caller's nine source
          floats (a 3x3 transform), scale each by the single factor in
@@ -653,9 +669,6 @@ extern "C" void __cdecl set_transform(const VOX_Matrix *sources) {
     vox_projection_prepared_ = 0;
 }
 #undef ROUND_VIEW_SCALED
-
-
-
 
 // Typed candidates for the two direction-to-octant routines. Their shared
 // storage declarations are provisional and must be admitted only with the
@@ -720,7 +733,6 @@ void __cdecl set_light(
     vox_projection_selected_angle_ =
         (*CaviarProjectionAngleRows[polar_index]) + (0x59 - azimuth_index);
 }
-
 
 // Historical seed proposal; current ABI/field interpretation is stated below.
 // PROPOSAL: extern "C" int __cdecl sub_63fe00() ->
@@ -875,9 +887,6 @@ void __cdecl set_dir_shadow(const VOX_Matrix *source) {
 #pragma function(abs)
 #endif
 
-
-
-
 /*
 Purpose: The isometric box-projector: project the caller's centre and
          half-extent vectors through the fixed-point view matrix
@@ -1009,3 +1018,153 @@ const float CaviarProjectionAngleWrap = -6.283185482025146484375f; // 0x0067104C
 const float CaviarProjectionPolarScale = -14.64225482940673828125f; // 0x00671050
 // RECOVERY_OBJECT: v1 0x00671054 ?CaviarProjectionAzimuthScale@@3MB
 const float CaviarProjectionAzimuthScale = -14.1647891998291015625f; // 0x00671054
+
+#define PROJ_X0 ((int)CaviarFixedPointProjection.word_00_)
+#define PROJ_X1 ((int)CaviarFixedPointProjection.word_02_)
+#define PROJ_X2 ((int)CaviarFixedPointProjection.word_04_)
+#define PROJ_Y0 ((int)CaviarFixedPointProjection.word_06_)
+#define PROJ_Y1 ((int)CaviarFixedPointProjection.word_08_)
+#define PROJ_Y2 ((int)CaviarFixedPointProjection.word_0A_)
+#define PROJ_Z0 (CaviarFixedPointProjection.dword_0C_)
+#define PROJ_Z1 (CaviarFixedPointProjection.dword_10_)
+#define PROJ_Z2 (CaviarFixedPointProjection.dword_14_)
+#define PROJ_CELL(i) (CaviarKernelProjectionWindow.current_views_.cells_[i])
+
+// ORIGINAL: 0x006404F0 sub_6404f0 0x006404F0-0x00640A42 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned original entry and seed span transported by the native source writer; current symbol observed from the VC6 source overlay.", "The four-helper closure uses real shared Caviar projection storage and existing vector/matrix owners, not executable-address aliases.", "The projection builder at 0x640A27 advances its cursor before storing: packed rows begin at 0x9C0BA0, with fields at offsets0/4/8 and stride16, disjoint from callbacks at 0x9C0B80..0x9C0B94. This supersedes the earlier overlapping-output interpretation.", "Source arrays describe accessed windows, not proven original allocation bounds or original class names; remaining draw/setup callers are still unfinished."], "reason": "Complete typed Caviar helper in the existing renderer owner; preserve native branch/store order and historical restoration obligations."}
+// symbol    ?fill_delta_tab_ex@@YAXXZ
+// TRIED: this is SMACX's own isometric-tile offset-table builder, not zlib/CRT - checked, no recognisable library algorithm. Read a 6-short/3-int source record at 0x9C0A40, fanned it out formula- for-formula (per the Ghidra decomp, cross-checked against the disassembly's add/sub/shl/neg chains) into ~80 fixed-address cells declared by the scaffold, then transcribed the closing 26-iteration (0x1A) table walk with raw int*/uint* pointer arithmetic over 0x9C0840/0x9C0BA8. Compiles and is formula- faithful but MISMATCHES at instruction #0 (`sub esp,0x34` vs a `push`-first prologue) - at this size (~200 instructions, 79 scratch cells) the compiler's register/stack-slot allocation diverges from the first instruction, and chasing it further is a search this pass's budget does not cover.
+void __cdecl fill_delta_tab_ex() {
+    int i;
+
+    // Cell (a,b,c) = a*basis0 + b*basis1 + c*basis2, a,b,c in {-1,0,1},
+    // c fastest, (0,0,0) omitted. z is kept in 24.8 fixed point.
+    // Each cell is written as the plain signed sum, terms in basis order -
+    // the SMAC 1.5.2 Mac fill_delta_tab_ex's formulas (-b0 - b1 + b2 reads
+    // there as b2 - (b0 + b1), -b0 + b1 - b2 as (b1 - b0) - b2). VC5
+    // re-associates each sum: grouping is flattened, and the terms are
+    // ordered by their keys (see the WORKAROUND(decl) at the top of the file),
+    // so with the image's key order the plain basis-order spelling gives the
+    // image's pair temporaries.
+    // The three unit cells' float copies follow each component's store, as
+    // on the Mac and in the image (the fild of cells 13 and 15 precede the
+    // cell 16..21 stores, 0x640817..0x6408EA): 364 -> 281 fe rows with the
+    // image's 0x34 frame. `* 256` for the z shift gives 258 rows but a 0x30
+    // frame (one pair temporary fewer), so the shift stays.
+    PROJ_CELL(0).x_ = -PROJ_X0 - PROJ_X1 - PROJ_X2;
+    PROJ_CELL(0).y_ = -PROJ_Y0 - PROJ_Y1 - PROJ_Y2;
+    PROJ_CELL(0).z_ = (-PROJ_Z0 - PROJ_Z1 - PROJ_Z2) << 8;
+    PROJ_CELL(1).x_ = -PROJ_X0 - PROJ_X1;
+    PROJ_CELL(1).y_ = -PROJ_Y0 - PROJ_Y1;
+    PROJ_CELL(1).z_ = (-PROJ_Z0 - PROJ_Z1) << 8;
+    PROJ_CELL(2).x_ = -PROJ_X0 - PROJ_X1 + PROJ_X2;
+    PROJ_CELL(2).y_ = -PROJ_Y0 - PROJ_Y1 + PROJ_Y2;
+    PROJ_CELL(2).z_ = (-PROJ_Z0 - PROJ_Z1 + PROJ_Z2) << 8;
+    PROJ_CELL(3).x_ = -PROJ_X0 - PROJ_X2;
+    PROJ_CELL(3).y_ = -PROJ_Y0 - PROJ_Y2;
+    PROJ_CELL(3).z_ = (-PROJ_Z0 - PROJ_Z2) << 8;
+    PROJ_CELL(4).x_ = -PROJ_X0;
+    PROJ_CELL(4).y_ = -PROJ_Y0;
+    PROJ_CELL(4).z_ = -PROJ_Z0 << 8;
+    PROJ_CELL(5).x_ = -PROJ_X0 + PROJ_X2;
+    PROJ_CELL(5).y_ = -PROJ_Y0 + PROJ_Y2;
+    PROJ_CELL(5).z_ = (-PROJ_Z0 + PROJ_Z2) << 8;
+    PROJ_CELL(6).x_ = -PROJ_X0 + PROJ_X1 - PROJ_X2;
+    PROJ_CELL(6).y_ = -PROJ_Y0 + PROJ_Y1 - PROJ_Y2;
+    PROJ_CELL(6).z_ = (-PROJ_Z0 + PROJ_Z1 - PROJ_Z2) << 8;
+    PROJ_CELL(7).x_ = -PROJ_X0 + PROJ_X1;
+    PROJ_CELL(7).y_ = -PROJ_Y0 + PROJ_Y1;
+    PROJ_CELL(7).z_ = (-PROJ_Z0 + PROJ_Z1) << 8;
+    PROJ_CELL(8).x_ = -PROJ_X0 + PROJ_X1 + PROJ_X2;
+    PROJ_CELL(8).y_ = -PROJ_Y0 + PROJ_Y1 + PROJ_Y2;
+    PROJ_CELL(8).z_ = (-PROJ_Z0 + PROJ_Z1 + PROJ_Z2) << 8;
+    PROJ_CELL(9).x_ = -PROJ_X1 - PROJ_X2;
+    PROJ_CELL(9).y_ = -PROJ_Y1 - PROJ_Y2;
+    PROJ_CELL(9).z_ = (-PROJ_Z1 - PROJ_Z2) << 8;
+    PROJ_CELL(10).x_ = -PROJ_X1;
+    PROJ_CELL(10).y_ = -PROJ_Y1;
+    PROJ_CELL(10).z_ = -PROJ_Z1 << 8;
+    PROJ_CELL(11).x_ = -PROJ_X1 + PROJ_X2;
+    PROJ_CELL(11).y_ = -PROJ_Y1 + PROJ_Y2;
+    PROJ_CELL(11).z_ = (-PROJ_Z1 + PROJ_Z2) << 8;
+    PROJ_CELL(12).x_ = -PROJ_X2;
+    PROJ_CELL(12).y_ = -PROJ_Y2;
+    PROJ_CELL(12).z_ = -PROJ_Z2 << 8;
+    PROJ_CELL(13).x_ = PROJ_X2;
+    CaviarKernelProjectionWindow.current_views_.tail_.scratch_ec_ = (float)PROJ_CELL(13).x_;
+    PROJ_CELL(13).y_ = PROJ_Y2;
+    CaviarKernelProjectionWindow.current_views_.tail_.scratch_e0_ = (float)PROJ_CELL(13).y_;
+    PROJ_CELL(13).z_ = PROJ_Z2 << 8;
+    CaviarKernelProjectionWindow.current_views_.tail_.scratch_fc_ = (float)PROJ_CELL(13).z_;
+    PROJ_CELL(14).x_ = PROJ_X1 - PROJ_X2;
+    PROJ_CELL(14).y_ = PROJ_Y1 - PROJ_Y2;
+    PROJ_CELL(14).z_ = (PROJ_Z1 - PROJ_Z2) << 8;
+    PROJ_CELL(15).x_ = PROJ_X1;
+    CaviarKernelProjectionWindow.current_views_.tail_.scratch_f0_ = (float)PROJ_CELL(15).x_;
+    PROJ_CELL(15).y_ = PROJ_Y1;
+    CaviarKernelProjectionWindow.current_views_.tail_.scratch_e4_ = (float)PROJ_CELL(15).y_;
+    PROJ_CELL(15).z_ = PROJ_Z1 << 8;
+    CaviarKernelProjectionWindow.current_views_.tail_.scratch_a00_ = (float)PROJ_CELL(15).z_;
+    PROJ_CELL(16).x_ = PROJ_X1 + PROJ_X2;
+    PROJ_CELL(16).y_ = PROJ_Y1 + PROJ_Y2;
+    PROJ_CELL(16).z_ = (PROJ_Z1 + PROJ_Z2) << 8;
+    PROJ_CELL(17).x_ = PROJ_X0 - PROJ_X1 - PROJ_X2;
+    PROJ_CELL(17).y_ = PROJ_Y0 - PROJ_Y1 - PROJ_Y2;
+    PROJ_CELL(17).z_ = (PROJ_Z0 - PROJ_Z1 - PROJ_Z2) << 8;
+    PROJ_CELL(18).x_ = PROJ_X0 - PROJ_X1;
+    PROJ_CELL(18).y_ = PROJ_Y0 - PROJ_Y1;
+    PROJ_CELL(18).z_ = (PROJ_Z0 - PROJ_Z1) << 8;
+    PROJ_CELL(19).x_ = PROJ_X0 - PROJ_X1 + PROJ_X2;
+    PROJ_CELL(19).y_ = PROJ_Y0 - PROJ_Y1 + PROJ_Y2;
+    PROJ_CELL(19).z_ = (PROJ_Z0 - PROJ_Z1 + PROJ_Z2) << 8;
+    PROJ_CELL(20).x_ = PROJ_X0 - PROJ_X2;
+    PROJ_CELL(20).y_ = PROJ_Y0 - PROJ_Y2;
+    PROJ_CELL(20).z_ = (PROJ_Z0 - PROJ_Z2) << 8;
+    PROJ_CELL(21).x_ = PROJ_X0;
+    CaviarKernelProjectionWindow.current_views_.tail_.scratch_f4_ = (float)PROJ_CELL(21).x_;
+    PROJ_CELL(21).y_ = PROJ_Y0;
+    CaviarKernelProjectionWindow.current_views_.tail_.scratch_e8_ = (float)PROJ_CELL(21).y_;
+    PROJ_CELL(21).z_ = PROJ_Z0 << 8;
+    CaviarKernelProjectionWindow.current_views_.tail_.scratch_a04_ = (float)PROJ_CELL(21).z_;
+    PROJ_CELL(22).x_ = PROJ_X0 + PROJ_X2;
+    PROJ_CELL(22).y_ = PROJ_Y0 + PROJ_Y2;
+    PROJ_CELL(22).z_ = (PROJ_Z0 + PROJ_Z2) << 8;
+    PROJ_CELL(23).x_ = PROJ_X0 + PROJ_X1 - PROJ_X2;
+    PROJ_CELL(23).y_ = PROJ_Y0 + PROJ_Y1 - PROJ_Y2;
+    PROJ_CELL(23).z_ = (PROJ_Z0 + PROJ_Z1 - PROJ_Z2) << 8;
+    PROJ_CELL(24).x_ = PROJ_X0 + PROJ_X1;
+    PROJ_CELL(24).y_ = PROJ_Y0 + PROJ_Y1;
+    PROJ_CELL(24).z_ = (PROJ_Z0 + PROJ_Z1) << 8;
+    PROJ_CELL(25).x_ = PROJ_X0 + PROJ_X1 + PROJ_X2;
+    PROJ_CELL(25).y_ = PROJ_Y0 + PROJ_Y1 + PROJ_Y2;
+    PROJ_CELL(25).z_ = (PROJ_Z0 + PROJ_Z1 + PROJ_Z2) << 8;
+
+    // 6409E3..640A38: a cell cursor (ecx, with edi = -&cells[0] for the
+    // [edi+ecx+K] accesses) and a row cursor (esi), with the 26-trip counter
+    // kept as a dec/jne slot. Of the 64 pointer/index mixes of the six
+    // accesses only both cursors give the counter; an index loop lets VC6
+    // test one shared byte offset instead (cmp eax, 0x1A0). The stores
+    // follow the row's field order, packed_x, depth, packed_z, as in the Mac
+    // twin (stw 0/4/8(r23)).
+    CaviarProjectionCell *cell = &PROJ_CELL(0);
+    CaviarProjectionOutputRowCandidate *row = CaviarOutputMessageWindow.projection_rows_;
+    for (i = 0; i < 0x1A; i++, cell++, row++) {
+        (*row).packed_x_ =
+            ((*cell).x_ << 24) + ((*cell).y_ & 0xff);
+        (*row).depth_offset_ =
+            ((*cell).y_ >> 8) * (int32_t)vox_setup_copy_.depth_row_step_ +
+            ((*cell).x_ >> 8);
+        (*row).packed_z_ =
+            (((uint32_t)(*cell).z_ >> 16) + ((*cell).z_ << 16)) & 0xff00ffff;
+    }
+}
+#undef PROJ_CELL
+#undef PROJ_Z2
+#undef PROJ_Z1
+#undef PROJ_Z0
+#undef PROJ_Y2
+#undef PROJ_Y1
+#undef PROJ_Y0
+#undef PROJ_X2
+#undef PROJ_X1
+#undef PROJ_X0

@@ -16,12 +16,12 @@
  * along with OpenSMACX. If not, see <http://www.gnu.org/licenses/>.
  */
 #include "stdafx.h"
+#include "game.h"
 #include "general.h"  // range is used by veh.h inline members.
 #include "veh.h"
 #include "buffer.h"
 #include "designwin.h"
 #include "caviar.h"
-#include "game.h"
 #include "map.h"
 #include "mapwin.h"
 #include "console.h"
