@@ -1,5 +1,6 @@
 // Per-vehicle enemy movement, using genuine source-owned game APIs.
 #include "stdafx.h"
+#include "log.h"
 #include "alpha.h"
 #include "base.h"
 #include "console.h"
@@ -16,7 +17,6 @@
 #include "xpops.h"
 #include "popup.h"
 #include "council_proposals.h"
-#include "log.h"
 #include "netmsg.h"
 #include "crt_random.h"
 #include <stddef.h>
