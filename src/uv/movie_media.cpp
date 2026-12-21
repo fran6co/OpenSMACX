@@ -195,6 +195,23 @@ static inline void media_read_signed_field(BYTE *&p, unsigned int &count,
 #define media_decoder_lookup_a (MediaAdpcmTables.lookup_and_delta_words)
 #define media_decoder_lookup_b (MediaAdpcmTables.lookup_and_delta_words + 4)
 
+// The synchronous path expands the same cleanup that the worker calls
+// out of line at 0x005CAE00, between the worker and playback functions.
+static inline int release_stream(MediaRuntime *runtime) {
+  MediaDescriptor *stream_owner = runtime->descriptor;
+  if ((stream_owner->flags & 0x00080000) == 0 && stream_owner->stream != 0)
+    mmioClose(stream_owner->stream, 0);
+  if (runtime->input_ring_base != 0) free(runtime->input_ring_base);
+  if (runtime->decoded_ring_base != 0) free(runtime->decoded_ring_base);
+  for (int i = 0; i != 24; ++i) runtime->read_records[i].payload = 0;
+  // Native 5CAE58 reloads runtime->descriptor after close/free and record
+  // clearing; the gate is read from that current runtime->descriptor.
+  MediaDescriptor *output_owner = runtime->descriptor;
+  if (output_owner->stream_gate_7c != 0)
+    for (int j = 0; j != 24; ++j) runtime->output_records[j].payload = 0;
+  return 0;
+}
+
 // WORKAROUND(inline): the success path of sub_5cae80 as an expanded inline
 // helper. Evidence: the image lays that path out after the shared `return 0`
 // exit (0x005CAED3 follows the exit at 0x005CAECC) and its zero returns jump
@@ -237,7 +254,7 @@ static inline MediaDescriptor *media_start_playback(MediaDescriptor *descriptor,
       if (runtime->protocol_gate != 0) {
         MediaRuntime *r = descriptor->runtime;
         r->descriptor->elapsed_ticks = r->end_ticks - r->start_ticks;
-        r->sub_5cae00();
+        release_stream(r);
         r->release_session_interfaces();
         r->sub_5cc710();
         InterlockedExchange(&r->descriptor->state, 6);
@@ -699,8 +716,6 @@ extern "C" void __fastcall sub_5ca970(MediaRuntime *runtime) {
 // symbol    _sub_5caab0
 // kind      game
 // TRIED: nullary extern "C" __cdecl per the contract head - IDA's own guess (void*) matches the disassembly's [esp+0x14] read, so landed as sub_5caab0(void *param); this is a _beginthread worker (GetCurrentThread/SetThreadPriority/InterlockedXxx/ Sleep/GetTickCount/_endthread). sub_5cXXXXX helpers retyped __fastcall(void*[, void*]) to match their ecx/edx-only call sites (no stack pushes); slots 9/12 are COM-style (explicit self push). The former mismatch at instruction 168 was caused by reading shared output_lock_word as non-volatile; its volatile field type now matches the original stack-slot reload sequence.
-// Every callee is a real call in the image, sub_5cae00 included (through the
-// member pointer below).
 extern "C" void __cdecl sub_5caab0(void *argument) {
   // Same shape as MediaDescriptor::sub_5cb220: fields go through
   // r->descriptor, reloaded at each use.
@@ -710,8 +725,7 @@ extern "C" void __cdecl sub_5caab0(void *argument) {
   if (r->protocol_gate != 0) {
     MediaRuntime *owner = ((MediaDescriptor *)argument)->runtime;
     owner->descriptor->elapsed_ticks = owner->end_ticks - owner->start_ticks;
-    int (MediaRuntime::*const finish_session)() = &MediaRuntime::sub_5cae00;
-    (owner->*finish_session)();
+    owner->sub_5cae00();
     owner->release_session_interfaces();
     owner->sub_5cc710();
     InterlockedExchange(&owner->descriptor->state, 6);
@@ -724,20 +738,8 @@ extern "C" void __cdecl sub_5caab0(void *argument) {
 // ORIGINAL: 0x005CAE00 sub_5cae00 0x005CAE00-0x005CAE79 BYTE_EXACT
 // symbol    ?sub_5cae00@MediaRuntime@@QAEHXZ
 // kind      game
-// `inline`: sub_5cae80 inlines this body; sub_5caab0 calls it.
-inline int MediaRuntime::sub_5cae00() {
-  MediaDescriptor *stream_owner = descriptor;
-  if ((stream_owner->flags & 0x00080000) == 0 && stream_owner->stream != 0)
-    mmioClose(stream_owner->stream, 0);
-  if (input_ring_base != 0) free(input_ring_base);
-  if (decoded_ring_base != 0) free(decoded_ring_base);
-  for (int i = 0; i != 24; ++i) read_records[i].payload = 0;
-  // Native 5CAE58 reloads runtime->descriptor after close/free and record
-  // clearing; the gate is read from that current descriptor.
-  MediaDescriptor *output_owner = descriptor;
-  if (output_owner->stream_gate_7c != 0)
-    for (int j = 0; j != 24; ++j) output_records[j].payload = 0;
-  return 0;
+int MediaRuntime::sub_5cae00() {
+  return release_stream(this);
 }
 
 // ORIGINAL: 0x005CAE80 sub_5cae80 0x005CAE80-0x005CB046 BYTE_EXACT

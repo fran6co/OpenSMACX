@@ -48,7 +48,9 @@ PUBLIC ?movie_media_decoder_tables@@3UMediaDecoderTableStorage@@A
 $MAD ENDS
 
 ; UVA_DATA is the uV module's own data section in the original image.
-UVA_DATA SEGMENT DWORD PUBLIC 'DATA'
+; The coefficient tables follow the workspace and conversion tables even
+; though the MAD kernels precede the C++ frame decoder in the code section.
+UVA_DATA$MAD SEGMENT DWORD PUBLIC 'DATA'
 ; The transform constants and Huffman tables span 009C9594..009C9AA8.
 PUBLIC ?movie_media_coefficient_tables@@3UMediaCoefficientTableStorage@@A
 ?movie_media_coefficient_tables@@3UMediaCoefficientTableStorage@@A LABEL BYTE
@@ -200,7 +202,7 @@ ENDM
 ; 0x009C9AA8: the low three accumulator bits select one of eight run arms.
 movie_uv_coefficient_run_dispatch \
         DD m5cf150_5cf1ce, m5cf150_5cf239, m5cf150_5cf1ac, m5cf150_5cf26a, m5cf150_5cf1db, m5cf150_5cf226, m5cf150_5cf1bc, m5cf150_5cf26a
-UVA_DATA ENDS
+UVA_DATA$MAD ENDS
 
 _TEXT SEGMENT DWORD PUBLIC 'CODE'
 

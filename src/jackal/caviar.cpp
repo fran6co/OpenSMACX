@@ -526,6 +526,14 @@ void CaviarData::release_palette_chunk() {
     }
 }
 
+// Both releases retain this ECX-to-EAX leaf. A receiver-returning
+// method and an empty constructor would also have this register contract.
+// ORIGINAL: 0x00616D70 ?sub_616d70@@YIPAXPAX@Z 0x00616D70-0x00616D73 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence":["0x00616D70 and terran.exe 0x00630EB0 return ECX unchanged before the same neighboring routine."],"reason":"No direct call or relocated pointer identifies a receiver class. Express only the observed register argument and return value."}
+void *__fastcall sub_616d70(void *receiver) {
+    return receiver;
+}
+
 // Unreferenced in the pinned image (no call, jump or data reference).
 // Original effect: zero EAX and return; callee stack cleanup 12 bytes.
 // ORIGINAL: 0x00616D80 sub_616d80 0x00616D80-0x00616D85 BYTE_EXACT
