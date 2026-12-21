@@ -1370,16 +1370,6 @@ int Net::join_session(SessionStruct *session, char *player_name,
 // calls it out of line, while pick_service (0x004E26E0) expands it.
 
 
-// The modem and serial service-provider address GUIDs the DX5 SDK spells
-// DPAID_Modem / DPAID_Serial - dpaddr.h is not in this include set, so the
-// two create_session compares join NetLobbyAppGuid and
-// KeptServiceProviderGuid as literals read off the image (0x006717F0 /
-// 0x00671800). Two-player sessions are forced for both.
-static const GUID NetModemServiceGuid = {
-    0x44EAA760, 0xCB68, 0x11CF, {0x9C, 0x4E, 0x00, 0xA0, 0xC9, 0x05, 0x42, 0x5E}};
-static const GUID NetSerialServiceGuid = {
-    0x0F1D6860, 0x88D9, 0x11CF, {0x9C, 0x4E, 0x00, 0xA0, 0xC9, 0x05, 0x42, 0x5E}};
-
 /*
 Purpose: Host a named session: close any live one, size it to two players
          when the joined provider was the modem or the serial service, open
@@ -1426,8 +1416,8 @@ SessionStruct *Net::create_session(char *name, int max_players, char *password) 
     }
 
     // The modem and serial providers host exactly two players.
-    if (memcmp(&service_provider_guid_, &NetSerialServiceGuid, 0x10) == 0
-        || memcmp(&service_provider_guid_, &NetModemServiceGuid, 0x10) == 0) {
+    if (memcmp(&service_provider_guid_, &DPSPGUID_SERIAL, sizeof(GUID)) == 0
+        || memcmp(&service_provider_guid_, &DPSPGUID_MODEM, sizeof(GUID)) == 0) {
         max_players = 2;
     }
 
