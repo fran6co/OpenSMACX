@@ -168,19 +168,6 @@ static inline Sound *sound_device(Sound *device) {
     return device;
 }
 
-
-
-// Root slot 0 has the same original body as root slot 1. Sound overrides
-// only this slot to notify its wrapped device; the root only remembers it.
-// RECOVERY_SHARED: v1 0x004482F0 0x0044830C ?set_fade@Patch@@UAEHK@Z 0x004C6080
-inline int Patch::set_fade(unsigned long interval) {
-    if (interval == 0) {
-        return 10;
-    }
-    fade_38_ = interval;
-    return 0;
-}
-
 // RECOVERY_SHARED: v1 0x406b30 0x406b33 ?unload@VideoSoundState@@UAEHXZ 0x4c8620
 inline int VideoSoundState::unload() {
   return 0;
@@ -4458,6 +4445,18 @@ int __cdecl unload_active_sound_chain() {
     }
     return 0x0B;
 }
+
+// Root slot 0 has the same original body as root slot 1. Sound overrides
+// only this slot to notify its wrapped device; the root only remembers it.
+// RECOVERY_SHARED: v1 0x004482F0 0x0044830C ?set_fade@Patch@@UAEHK@Z 0x004C6080
+inline int Patch::set_fade(unsigned long interval) {
+    if (interval == 0) {
+        return 10;
+    }
+    fade_38_ = interval;
+    return 0;
+}
+
 // ORIGINAL: 0x004C8410 ??0Patch@@QAE@XZ 0x004C8410-0x004C8442 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:4C8410..4C8442: stores root table66E444, volume+4=7F, pan+8=0, zeroes+C..+2F and clears+30; +34/+38 remain untouched", "pinned:Sound constructor4C6080 publishes66E444 before Sound table66E3C0; Sound destructor4C6120 and shared unwind path4C8450 restore the same root; Ambience/Wave/Voice constructors stage the same prefix", "src/sound.h SoundFadeState actual members and RECOVERY_MEMBER bindings account for fields+4..+38; the root's two fade slots select the shared typed SoundFadeState behavior", "promoted historical seed src/recovered/units/004c8410.cpp retains original catalog name ??0Patch@@QAE@XZ, full50-byte span, and BYTE_EXACT claim"], "reason": "Own the complete initialized 0x3C SoundFadeState prefix through its existing real base class. The old Patch catalog name is retained only as historical function identity; it does not establish a Patch class or hierarchy. Leave delay_ and fade_38_ untouched. Externalizing this formerly inline constructor changes compiler call placement, so native matching/restoration across Sound-derived constructors remains required."}
 // symbol    ??0Patch@@QAE@XZ
