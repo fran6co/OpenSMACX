@@ -22,7 +22,9 @@
 // The first out-of-line Dialogs destructor belongs to the Popup COMDAT group.
 #define DIALOGS_DTOR_INLINE
 #include "stdafx.h"
+#include "radiobutton.h"
 #include "graphicwin.h"
+#include "dialogs.h"
 #include "interface_fonts.h"
 #include <shellapi.h>
 #include <mmsystem.h>
