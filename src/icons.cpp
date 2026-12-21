@@ -5086,3 +5086,14 @@ void __cdecl load_sprites() {
 // body      src/caviar.h
 
 inline void GraphicWin::set_frame_top_right(Sprite *sprite) { frame_top_right_ = sprite; }
+
+// Inferred unused palette banks. In terran.exe the last Texture ends at
+// 0x786A98 and the voxel rows start at 0x78E298. The body palette loop
+// stops at 0x79BA98 and the armor palette starts at 0x7A7A98. Those same
+// two extents survive separately among the expansion's icon objects.
+// Neither build reads them directly. The subdivision into 24-row palettes
+// follows the neighboring live tables. Their original roles are unknown.
+// RECOVERY_OBJECT: v1 0x0076EBF0 ?UnusedVoxelColorTables@@3PAY1BI@BAA@EA
+VoxelRow UnusedVoxelColorTables[5][24];
+// RECOVERY_OBJECT: v1 0x0077B100 ?UnusedBodyColorTables@@3PAY1BI@BAA@EA
+VoxelRow UnusedBodyColorTables[8][24];
