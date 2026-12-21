@@ -2329,8 +2329,24 @@ int IconPaletteRamps[3][5] = {
     {124, 123, 122, 121, 120},
 };
 
-// The intervening values have no established grouping. The final curve
-// uses 16-bit steps in both editions, ending immediately before the names.
+// Both editions retain three more increasing runs, each covering four
+// indices in a range of five or six. The leading trio and final single
+// index fall outside those runs. Palette interpretation and grouping are
+// provisional. These are distinct from the twelve live TerrainCoastPalette
+// samples taken from Rainfall.pcx by load_terrain.
+// RECOVERY_OBJECT: v1 0x00684914 ?IconPaletteIndices@@3PAHA
+int IconPaletteIndices[3] = {2, 160, 4};
+// RECOVERY_OBJECT: v1 0x00684920 ?IconPaletteSteps@@3PAY03HA
+int IconPaletteSteps[3][4] = {
+    {89, 90, 91, 93},
+    {204, 205, 206, 208},
+    {105, 106, 108, 110}
+};
+// RECOVERY_OBJECT: v1 0x00684950 ?IconPaletteLastIndex@@3HA
+int IconPaletteLastIndex = 55;
+
+// The final curve uses 16-bit steps in both editions, ending immediately
+// before the names.
 // RECOVERY_OBJECT: v1 0x00684954 ?IconFalloff@@3PAFA
 short IconFalloff[16] = {
     100, 100, 100, 100, 98, 97, 96, 95, 94, 93, 90, 80, 70, 60, 50, 40
@@ -3912,8 +3928,8 @@ VoxelRow VoxelRowColorTables[24];
 
 
 
-// RECOVERY_LITERAL: v1 0x00684F9C 0x00684FAD $SG68545 0x00451A10
-// RECOVERY_LITERAL: v1 0x00684FB0 0x00684FBC $SG68546 0x00451A10
+// RECOVERY_LITERAL: v1 0x00684F9C 0x00684FAD $SG68548 0x00451A10
+// RECOVERY_LITERAL: v1 0x00684FB0 0x00684FBC $SG68549 0x00451A10
 // ORIGINAL: 0x00451A10 ?load_palette@@YAXXZ 0x00451A10-0x00451C44;0x00655042-0x006550F9 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Earlier observation in the retired donor/seed: historical seed:src/recovered/units/00451a10.cpp", "task:asset-startup-loader-owner", "Native Buffer then Gamma lifetime; prefs key/default100; float operand66C540(0.01f) and existing PrefWinGammaCorrection6846A8; Palette1 PCX range10/236, Palette2 copy direction and Gamma apply1. Separate VGA port helper5D4240 is not this loader or a proved equivalent device path."], "reason": "Recover the complete asset loader through source-owned C++ objects, arrays and normal lifecycle while retaining original mappings and historical findings; no asset/runtime acceptance claimed."}
 void __cdecl load_palette() {
@@ -3926,7 +3942,7 @@ void __cdecl load_palette() {
     gamma.exec(&g_PALETTE1, PrefWinGammaCorrection, 1);
 }
 
-// RECOVERY_LITERAL: v1 0x00684FE4 0x00684FF2 $SG68678 0x00451C50
+// RECOVERY_LITERAL: v1 0x00684FE4 0x00684FF2 $SG68681 0x00451C50
 // ORIGINAL: 0x00451C50 ?load_terrain@@YAXXZ 0x00451C50-0x0045370C;0x006550F9-0x0065513A BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Body451C50..45370C and cleanup6550F9..65513A construct two four-Sprite arrays then a Buffer, with reverse destruction and partial-construction unwind. The unused first array remains real. CRT initializer/exit evidence beside asset definitions determines their counts and extents, not adjacency.", "Original451CD2 sets TextureRasterKey before the first load;452BB7 reinitializes scratch100x62 after TER1.PCX. Both correct retained-seed omissions/order. All service results are ignored; no rollback or early return is invented.", "Five sheets drive163 Texture extracts,101 Sprite extracts and198 repeated recolors. Twelve get_pixel results publish their low bytes immediately into TerrainCoastPalette. Two conversions call the genuine five-argument source-remap Sprite::draw5E9D44, reading its key after scratch init/fill.", "Original452258 reads the bounded53-byte remap input6846F8..68472D. The palette offsets precede the matching mask rows in writable data. Source owns its mapping and type; CMake materializes only pinned data into ignored build context. No runtime access to the old executable is used.", "Rocky receiver order0,2,1,3; fungus banks15+15; wreck/fossil/nexus/resource/pod permutations follow original calls. Source grouping is not proof of the historical TU or cross-TU CRT order. Buffer::change_color and other existing callees retain separate structural debt. Preserve full seed git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00451c50.cpp; no byte or runtime acceptance is claimed."], "reason": "Recover the complete terrain-sheet loader through genuine Texture, Sprite and Buffer owners, preserving asset ordering, shared palette publication and C++ lifetime."}
 // TRIED: sim 0.94, 1704/1715 mnemonics (99.4%); first divergence is the missing `mov byte ptr[ebp-4],N` SEH local-unwind state byte the compiler writes between constructing locals and the first call - not reproduced since it falls out of the compiler's own bookkeeping for the `Sprite arr1[4]; Sprite arr2[4]; Buffer buf804;` RAII locals (matching the original's `??_L`/`??_M` array-constructor-iterator calls) rather than anything we write by hand. Every Texture::extract/Sprite::extract/ change_color loop (including the two 4x4 grids with the `ebx==3&&esi==3` skip, the register-relative `esi±0x2c` sprite-table walks, and the get_pixel/palette-remap blocks) is transcribed from the disassembly, not approximated.
@@ -3946,7 +3962,7 @@ void __cdecl load_terrain() {
     unsigned char remap[256];
 
     TextureRasterKey = 9;
-    // RECOVERY_LITERAL: v1 0x00684FBC 0x00684FC8 $SG68567 0x00451C50
+    // RECOVERY_LITERAL: v1 0x00684FBC 0x00684FC8 $SG68570 0x00451C50
     g_PCX_PARSE_TEMP_BUFFER1.load_pcx("TEXTURE.PCX", 0, 10, 236);
     scratch.init(28, 28, 0, 0);
     g_RADIUS1_TEXTURE.extract(&g_PCX_PARSE_TEMP_BUFFER1, 1, 571, 56, 56, 0);
@@ -4037,7 +4053,7 @@ void __cdecl load_terrain() {
         }
     }
 
-    // RECOVERY_LITERAL: v1 0x00684FC8 0x00684FD5 $SG68652 0x00451C50
+    // RECOVERY_LITERAL: v1 0x00684FC8 0x00684FD5 $SG68655 0x00451C50
     g_PCX_PARSE_TEMP_BUFFER1.load_pcx("RAINFALL.PCX", 0, 10, 236);
     sub_450ed0(&g_RAINFALL_DOUBLE_TILE_SPRITES[0], 1, 52, 100, 100);
     remapped[0].extract(&g_PCX_PARSE_TEMP_BUFFER1, 265, 2, 333, 113, 56, 0);
@@ -4071,7 +4087,7 @@ void __cdecl load_terrain() {
     remapped[0].draw(&scratch, remapped[0].transparent_index(), 0, 0, remap);
     g_RAINFALL_SINGLE_TILE_TEXTURE.extract(&scratch, 0, 0, 60, 60, 0);
 
-    // RECOVERY_LITERAL: v1 0x00684FD8 0x00684FE1 $SG68677 0x00451C50
+    // RECOVERY_LITERAL: v1 0x00684FD8 0x00684FE1 $SG68680 0x00451C50
     g_PCX_PARSE_TEMP_BUFFER1.load_pcx("glow.pcx", 0, 0, 256);
     sub_450e30(&g_GLOW_SPRITES[0], 1, 1);
     sub_450e30(&g_GLOW_SPRITES[1], 102, 1);
@@ -4101,7 +4117,7 @@ void __cdecl load_terrain() {
     sub_450e30(&g_FOSSIL_FIELD_RIDGE_SPRITES[4], 329, 84);
     sub_450e30(&g_FOSSIL_FIELD_RIDGE_SPRITES[3], 430, 84);
     sub_450e30(&g_FOSSIL_FIELD_RIDGE_SPRITES[2], 531, 84);
-    // RECOVERY_LITERAL: v1 0x00684FF4 0x00684FFD $SG68679 0x00451C50
+    // RECOVERY_LITERAL: v1 0x00684FF4 0x00684FFD $SG68682 0x00451C50
     g_PCX_PARSE_TEMP_BUFFER1.load_pcx("TER1.PCX", 0, 10, 236);
     scratch.init(100, 62, 0, 0);
     for (n = 0, x = 1; n < 3; ++n, x += 101) {
@@ -4267,7 +4283,7 @@ void __cdecl load_box_sprites() {
     Buffer &canvas = g_PCX_PARSE_TEMP_BUFFER1;
     // Original ignores failure and continues the full publication sequence.
     // Original 0x453A82 names this 14-byte NUL-terminated literal.
-    // RECOVERY_LITERAL: v1 0x00685014 0x00685022 $SG68745 0x00453A70
+    // RECOVERY_LITERAL: v1 0x00685014 0x00685022 $SG68748 0x00453A70
     canvas.load_pcx("interface.pcx", 0, 10, 236);
     extract_interface_box_sprite(g_IFACE_LOCK_SPRITES[0], 247, 71, 15, 19);
     extract_interface_box_sprite(g_IFACE_LOCK_SPRITES[1], 263, 71, 15, 19);
@@ -4356,12 +4372,12 @@ void __cdecl load_box_sprites() {
 // RECOVERY_OBJECT: v2 0x0078D528 0x0078DD20 ?InterfaceBoxStyles@@3PAUBoxSpriteParams@@A 0x00453A70
 BoxSpriteParams InterfaceBoxStyles[51];
 
-// RECOVERY_LITERAL: v1 0x00685024 0x0068502E $SG68783 0x00453F70
+// RECOVERY_LITERAL: v1 0x00685024 0x0068502E $SG68786 0x00453F70
 // ORIGINAL: 0x00453F70 ?load_flags@@YAXXZ 0x00453F70-0x00454261;0x0065513A-0x0065515A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason":"Recover the complete faction flag sprite loader with real local lifetimes and shared palette/asset owners.","evidence":["Original453F70..454261 and unwind65513A..65515A construct fourteen local Sprites and destroy successful constructions in reverse. UNITS extracts seven pairs at y700/731; FLAGS extracts the same locals at y1/32, with repeated recolors before each extraction.","Every faction receives fourteen copies from UNITS, each followed by foreground then shadow recoloring. FLAGS replaces only factions whose live Players.rule_flags contains RFLAG_ALIEN; no expansion-aware extra guard. Color entries are reloaded after the preceding service call.","The shared PCX buffer closes once on ordinary completion, not during local Sprite exception cleanup. All service return values are ignored. Existing empty placeholder and obsolete image-string aliases are replaced; separate original-only callers and asset startup remain unfinished."]}
 
 void __cdecl load_flags() {
-    // RECOVERY_LITERAL: v1 0x00685030 0x0068503A $SG68802 0x00453F70
+    // RECOVERY_LITERAL: v1 0x00685030 0x0068503A $SG68805 0x00453F70
     Sprite source[7][2];
     Buffer &sheet = g_PCX_PARSE_TEMP_BUFFER1;
     sheet.load_pcx("UNITS.PCX", 0, 10, 236);
@@ -4406,13 +4422,13 @@ void __cdecl load_flags() {
     sheet.close();
 }
 
-// RECOVERY_LITERAL: v1 0x00685058 0x00685062 $SG68856 0x00454270
+// RECOVERY_LITERAL: v1 0x00685058 0x00685062 $SG68859 0x00454270
 // ORIGINAL: 0x00454270 ?load_vehicles@@YAXXZ 0x00454270-0x004547DB;0x0065515A-0x00655182 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original454270..4547DB plus unwind65515A..655182 constructs Sprite[2] then a singleton, and destroys them in reverse including partial unwind. All are real even though apparently unused; the shared PCX buffer is not a local lifetime.", "XI is9x16 sprites, XF is4 pairs of8 with receiver indices16*row+column and +8, not seed pointer+0x98. Original CRT construction/destruction independently bounds each Sprite bank. Four sheets perform244 extracts,74 Buffer recolors and37354 pixel queries before load_flags.", "Original palette loop only updates faction0, publishing each of four get_pixel results immediately into distinct eight-color owners. Two UNITS.PCX strings have distinct original storage685024 and685058; named constant arrays preserve the identities without old-image access or forced literal pooling.", "UNITS rows populate chassis9..18 with1,7 or3 variants; marker defaults and repeated get_pixel calls follow original order. The vertical marker scan uses sourceX-2/-1, not seed sourceY. Final chassis0..8 marker-Y stores target slot1 at4546CC while X uses slot0; no normalization or omitted ignored probes.", "load_flags is called after all marker scans; it closes the shared buffer once, followed by two further closes here. Service errors are ignored as in the original and exceptions only destroy locals. Existing unfinished loader/callee/runtime work remains separate; no byte claim or whole asset-startup acceptance."], "reason": "Recover the complete vehicle asset loader through genuine Sprite banks, chassis marker fields and shared palette owners."}
 void __cdecl load_vehicles() {
-    // RECOVERY_LITERAL: v1 0x0068503C 0x00685043 $SG68826 0x00454270
-    // RECOVERY_LITERAL: v1 0x00685044 0x0068504B $SG68844 0x00454270
-    // RECOVERY_LITERAL: v1 0x0068504C 0x00685058 $SG68851 0x00454270
+    // RECOVERY_LITERAL: v1 0x0068503C 0x00685043 $SG68829 0x00454270
+    // RECOVERY_LITERAL: v1 0x00685044 0x0068504B $SG68847 0x00454270
+    // RECOVERY_LITERAL: v1 0x0068504C 0x00685058 $SG68854 0x00454270
     // These apparently unused objects are real original lifetimes: two array
     // elements first, then a separate Sprite; exception cleanup reverses this.
     Sprite scratch[2];
@@ -4549,8 +4565,8 @@ void __cdecl load_vehicles() {
     // On exceptions there is no compensating close of the shared Buffer.
 }
 
-// RECOVERY_LITERAL: v1 0x00685064 0x00685071 $SG68920 0x004547E0
-// RECOVERY_LITERAL: v1 0x00685074 0x00685082 $SG68936 0x004547E0
+// RECOVERY_LITERAL: v1 0x00685064 0x00685071 $SG68923 0x004547E0
+// RECOVERY_LITERAL: v1 0x00685074 0x00685082 $SG68939 0x004547E0
 // ORIGINAL: 0x004547E0 ?load_icons@@YAXXZ 0x004547E0-0x00454D0C BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Earlier observation in the retired donor/seed: Full original4547E0..454D0C and retained seed src/recovered/units/004547e0.cpp establish the single no-argument loader, three sheet loads, recolor pairs before every extraction, all receivers/rectangles and unconditional terminal close.", "All service results are ignored. Original454B04 resets the arrow-column coordinate to104 before filler extraction. Menu and checkbox receivers belong to existing arrays, including checkbox element1 rather than separate75AF94 storage.", "Original per-asset CRT constructors/teardowns independently establish element counts and44-byte stride. Existing load_sprites startup and raw caption-icon publisher are separate unfinished ownership dependencies, not proof supplied by this binding."], "reason": "Complete original icon-sheet loader uses the existing shared PCX Buffer and thirteen existing Sprite groups. Recover ordinary C++ object/array accesses without original-address aliases or replacement assets."}
 void __cdecl load_icons() {
@@ -4594,7 +4610,7 @@ void __cdecl load_icons() {
     buffer.load_pcx("TER1WRECK.PCX", 0, 10, 236);
     sub_450ed0(&g_RED_ALIEN_HEAD_ICON_SPRITE, 768, 148, 28, 42);
 
-    // RECOVERY_LITERAL: v1 0x00685084 0x0068508E $SG68937 0x004547E0
+    // RECOVERY_LITERAL: v1 0x00685084 0x0068508E $SG68940 0x004547E0
     buffer.load_pcx("ICONS.PCX", 0, 10, 236);
     sub_450de0(&g_ICON_TILE_SQUARE_SPRITE, 1, 1);
 
@@ -4718,9 +4734,9 @@ void __cdecl load_misc() {
     g_BATTLE_SEALURK_SPRITE.iHeight_ = 0x73;
 }
 
-// RECOVERY_LITERAL: v1 0x00685128 0x00685135 $SG69008 0x00454FC0
-// RECOVERY_LITERAL: v1 0x0068511C 0x00685127 $SG68990 0x00454FC0
-// RECOVERY_LITERAL: v1 0x00685138 0x00685145 $SG69031 0x00454FC0
+// RECOVERY_LITERAL: v1 0x00685128 0x00685135 $SG69011 0x00454FC0
+// RECOVERY_LITERAL: v1 0x0068511C 0x00685127 $SG68993 0x00454FC0
+// RECOVERY_LITERAL: v1 0x00685138 0x00685145 $SG69034 0x00454FC0
 // ORIGINAL: 0x00454FC0 ?load_cursors@@YAXXZ 0x00454FC0-0x004553F3 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x00454FC0-0x004553F3 complete body; 0x00454FC6 reads DirectDraw state and skips on nonnull.", "image:0x00455006-0x00455049 scans 32 samples in each axis, including vertical row32; 0x00455099-0x0045509F publishes the last marker only after extraction.", "image:0x0045512E and 0x004551FB advance human receiver by four Sprite objects for the second variant. Original initializer/destructor loops at 0x0044F420-0x0044F693 independently establish citizen array extents.", "image:0x0068511C,0x00685128,0x00685138 contain independently inspected bounded filename strings CURSOR.PCX, NEWICONS.PCX and ALIENCIT.PCX."], "reason": "Populate genuine cursor and citizen Sprite arrays from the three asset sheets, preserving hotspot scanning, extraction order and original mode/failure behavior."}
 void __cdecl load_cursors() {
@@ -4799,10 +4815,10 @@ void __cdecl load_cursors() {
     g_PCX_PARSE_TEMP_BUFFER1.close();
 }
 
-// RECOVERY_LITERAL: v1 0x00685150 0x00685157 $SG69048 0x00455400
-// RECOVERY_LITERAL: v1 0x00685168 0x0068516F $SG69063 0x00455400
-// RECOVERY_LITERAL: v1 0x00685148 0x00685150 $SG69047 0x00455400
-// RECOVERY_LITERAL: v1 0x00685158 0x00685165 $SG69062 0x00455400
+// RECOVERY_LITERAL: v1 0x00685150 0x00685157 $SG69051 0x00455400
+// RECOVERY_LITERAL: v1 0x00685168 0x0068516F $SG69066 0x00455400
+// RECOVERY_LITERAL: v1 0x00685148 0x00685150 $SG69050 0x00455400
+// RECOVERY_LITERAL: v1 0x00685158 0x00685165 $SG69065 0x00455400
 // ORIGINAL: 0x00455400 ?load_cycling@@YAXXZ 0x00455400-0x004554C0 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["45540F guards both sections; 455432..45546B read three cycle arguments and call Palette init/start in order; 45547C..4554B9 accept ASCII-digit-led ocean lines with an eighty-entry bound and one trailing read. The retained seed and exact startup table remain available."], "reason": "The original ordered configuration loader owns palette cycle setup and writes the shared eighty-entry ocean shade table consumed by terrain generation."}
 // TRIED: nothing ruled out; landed at MISMATCH #50 (deep, near the second text_open/do-while), for-loop + do-while over text_get/text_item_number, Palette::init_cycle/start_cycle on the fixed g_0094c590 object
