@@ -562,27 +562,21 @@ set_property(SOURCE src/terraforming_actions.cpp APPEND PROPERTY COMPILE_OPTIONS
 add_executable(OpenSMACX ${OPENSMACX_SOURCES})
 add_subdirectory(src/uv)
 
-# The proprietary icon is a local input. RC builds the group and its nine
-# images, and LINK runs CVTRES when consuming the resulting resource file.
-set(OPENSMACX_ICON "${CMAKE_CURRENT_SOURCE_DIR}/.opensmacx/assets/terranx.ico"
-    CACHE FILEPATH "Local Alien Crossfire application icon")
-if(EXISTS "${OPENSMACX_ICON}")
-    set(icon_res "${CMAKE_CURRENT_BINARY_DIR}/terranx.res")
-    set(rc_wrapper "${CMAKE_CURRENT_SOURCE_DIR}/recovery/environment/vc6-rc")
-    configure_file("${OPENSMACX_ICON}" terranx.ico COPYONLY)
-    configure_file(src/terranx.rc terranx.rc COPYONLY)
-    add_custom_command(OUTPUT "${icon_res}"
-        COMMAND "${CMAKE_COMMAND}" -E env "VC6_ROOT=${VC6_ROOT}"
-                "${rc_wrapper}" /fo terranx.res terranx.rc
-        DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/terranx.ico"
-                "${CMAKE_CURRENT_BINARY_DIR}/terranx.rc"
-                "${rc_wrapper}" "${VC6_ROOT}/BIN/RC.EXE"
-        VERBATIM)
-    set_source_files_properties("${icon_res}" PROPERTIES EXTERNAL_OBJECT TRUE)
-    target_sources(OpenSMACX PRIVATE "${icon_res}")
-else()
-    message(STATUS "Building without the application icon (OPENSMACX_ICON is missing)")
-endif()
+# RC creates icon group 101 and its nine images. LINK consumes the .res
+# through the VC6 resource converter.
+set(icon_res "${CMAKE_CURRENT_BINARY_DIR}/terranx.res")
+set(rc_wrapper "${CMAKE_CURRENT_SOURCE_DIR}/recovery/environment/vc6-rc")
+configure_file(src/terranx.ico terranx.ico COPYONLY)
+configure_file(src/terranx.rc terranx.rc COPYONLY)
+add_custom_command(OUTPUT "${icon_res}"
+    COMMAND "${CMAKE_COMMAND}" -E env "VC6_ROOT=${VC6_ROOT}"
+            "${rc_wrapper}" /fo terranx.res terranx.rc
+    DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/terranx.ico"
+            "${CMAKE_CURRENT_BINARY_DIR}/terranx.rc"
+            "${rc_wrapper}" "${VC6_ROOT}/BIN/RC.EXE"
+    VERBATIM)
+set_source_files_properties("${icon_res}" PROPERTIES EXTERNAL_OBJECT TRUE)
+target_sources(OpenSMACX PRIVATE "${icon_res}")
 
 # Table generation is source-only. Recovery also verifies every generated
 # value against the pinned executable before publishing the includes.
