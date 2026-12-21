@@ -2653,6 +2653,13 @@
           "-c"
         ]
       },
+      "src/caviar/caviar_state.asm": {
+        "flags": [
+          "-nologo",
+          "-coff",
+          "-c"
+        ]
+      },
       "src/caviar/caviar_part_s1a_clipped.asm": {
         "flags": [
           "-nologo",

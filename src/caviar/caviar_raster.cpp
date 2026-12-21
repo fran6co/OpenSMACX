@@ -47,27 +47,27 @@ typedef unsigned char uint8_t;
 // RECOVERY_OBJECT: v3 0x009C0A04 ?CaviarProjectionScratchA04@@3MA member ?CaviarKernelProjectionWindow@@3TCaviarKernelProjectionWindowCandidate@@A current_views_.tail_.scratch_a04_
 // RECOVERY_OBJECT: v3 0x009C0A18 ?vox_active_ramp_a_@@3PAPAGA member ?CaviarKernelProjectionWindow@@3TCaviarKernelProjectionWindowCandidate@@A current_views_.tail_.active_ramp_a_
 // RECOVERY_OBJECT: v3 0x009C0A1C ?vox_active_size_code_@@3EA member ?CaviarKernelProjectionWindow@@3TCaviarKernelProjectionWindowCandidate@@A current_views_.tail_.active_size_code_
-CaviarKernelProjectionWindowCandidate CaviarKernelProjectionWindow = {0};
+extern CaviarKernelProjectionWindowCandidate CaviarKernelProjectionWindow;
 // RECOVERY_OBJECT: v1 0x009C0A40 ?CaviarFixedPointProjection@@3UCaviarFixedPointProjectionMatrix@@A
-CaviarFixedPointProjectionMatrix CaviarFixedPointProjection = {0}; // 0x009C0A40
+extern CaviarFixedPointProjectionMatrix CaviarFixedPointProjection; // 0x009C0A40
 // Provisional descriptive name for this separately mapped three-float
 // output window; the pin establishes its start and accessed bytes, not a wider
 // allocation, original symbol, or lifetime.
 // RECOVERY_OBJECT: v1 0x009C0A64 ?CaviarProjectionDirectionCandidate@@3UVOX_Vect@@A
-VOX_Vect CaviarProjectionDirectionCandidate = {0}; // 0x009C0A64 observed bytes 0x009C0A64..0x009C0A6F
+extern VOX_Vect CaviarProjectionDirectionCandidate; // 0x009C0A64 observed bytes 0x009C0A64..0x009C0A6F
 // RECOVERY_OBJECT: v1 0x009C0A70 ?vox_projection_component_@@3PAHA
-int32_t vox_projection_component_[3] = {0}; // 0x009C0A70..0x009C0A78
+extern int32_t vox_projection_component_[3]; // 0x009C0A70..0x009C0A78
 // RECOVERY_OBJECT: v1 0x009C0A7C ?CaviarProjectionScaledMatrix@@3PAMA
-float CaviarProjectionScaledMatrix[9] = {0}; // 0x009C0A7C
+extern float CaviarProjectionScaledMatrix[9]; // 0x009C0A7C
 
 // Separate direction-helper cells whose consumers share the existing
 // projection matrix/state rather than owning an invented scratch aggregate.
 // RECOVERY_OBJECT: v1 0x009C0AA0 ?vox_projection_matrix_@@3UVOX_Matrix@@A
-VOX_Matrix vox_projection_matrix_ = {0};    // 0x009C0AA0
+extern VOX_Matrix vox_projection_matrix_;    // 0x009C0AA0
 // RECOVERY_OBJECT: v1 0x009C0AC4 ?vox_projection_render_stage_@@3HA
-int32_t vox_projection_render_stage_ = 0;   // 0x009C0AC4
+extern int32_t vox_projection_render_stage_;   // 0x009C0AC4
 // RECOVERY_OBJECT: v1 0x009C0AC8 ?vox_projection_prepared_@@3HA
-int32_t vox_projection_prepared_ = 0;       // 0x009C0AC8
+extern int32_t vox_projection_prepared_;       // 0x009C0AC8
 
 extern const float CaviarProjectionAngleLimit;
 #if defined(_MSC_VER) && _MSC_VER == 1100
@@ -1207,31 +1207,31 @@ void __cdecl fill_delta_tab_ex() {
 #undef PROJ_X0
 
 // RECOVERY_OBJECT: v1 0x009C0ACC ?CaviarSceneProjectionScratch@@3UCaviarSceneProjectionScratchCandidate@@A
-CaviarSceneProjectionScratchCandidate CaviarSceneProjectionScratch = {0};
+extern CaviarSceneProjectionScratchCandidate CaviarSceneProjectionScratch;
 
 // RECOVERY_OBJECT: v1 0x009C0B70 ?vox_cpu_vendor@@3EA
-unsigned char vox_cpu_vendor = 0;
+extern unsigned char vox_cpu_vendor;
 // RECOVERY_OBJECT: v1 0x009C0B74 ?vox_projection_octant_mask_@@3HA
-int32_t vox_projection_octant_mask_ = 0;    // 0x009C0B74
+extern int32_t vox_projection_octant_mask_;    // 0x009C0B74
 
 // Pinned 63934C writes one DWORD at9C0B78 on accepted CPU setup.
 // This source scalar owns the corresponding storage; its complete original
 // allocation extent and an original descriptive name remain unproved.
 // RECOVERY_OBJECT: v1 0x009C0B78 ?vox_unk_9c0b78@@3IA
-uint32_t vox_unk_9c0b78 = 0;    // 0x009C0B78, zeroed on accepted CPU report
+extern uint32_t vox_unk_9c0b78;    // 0x009C0B78, zeroed on accepted CPU report
 
 // RECOVERY_OBJECT: v3 0x009C0B90 0x009C0B94 ?CaviarProjectionOutputWords@@3PAIA 0x006392E0 member ?CaviarOutputMessageWindow@@3UCaviarOutputMessageWindowCandidate@@A io_seek_
 // 6392E0 copies the six callbacks to 9C0B80, the window's start; the separately
 // mapped vox_clip_bottom_ at 9C0E60 bounds its 0x2E0 bytes.
 // RECOVERY_OBJECT: v2 0x009C0B80 0x009C0E60 ?CaviarOutputMessageWindow@@3UCaviarOutputMessageWindowCandidate@@A 0x006392E0
-CaviarOutputMessageWindowCandidate CaviarOutputMessageWindow = {0};
+extern CaviarOutputMessageWindowCandidate CaviarOutputMessageWindow;
 
 // The clipped renderers' bounds, written at each clipped entry from its
 // rect argument [left, top, right, bottom] and read only inside _SELFMOD.
 // 0x009C0E60: rect.bottom (0x664031 `mov eax,[edi+0Ch]; mov [0x9C0E60],eax`).
 // RECOVERY_OBJECT: v1 0x009C0E60 ?vox_clip_bottom_@@3HA
-int32_t vox_clip_bottom_ = 0;
+extern int32_t vox_clip_bottom_;
 // 0x009C0E64: rect.left - 1 (0x66400E..0x664016 `mov eax,[edi]; ...;
 // dec eax; mov [0x9C0E64],eax`).
 // RECOVERY_OBJECT: v1 0x009C0E64 ?vox_clip_left_minus_one_@@3HA
-int32_t vox_clip_left_minus_one_ = 0;
+extern int32_t vox_clip_left_minus_one_;
