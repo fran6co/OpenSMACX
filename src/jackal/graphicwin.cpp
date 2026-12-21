@@ -59,14 +59,6 @@ unsigned int GraphicWinBlitPolynomialWords[31] = {
 // RECOVERY_IMPORT: v1 __imp__IntersectRect@12 USER32.dll name:IntersectRect
 // RECOVERY_IMPORT: v1 __imp__BitBlt@36 GDI32.dll name:BitBlt
 
-// RECOVERY_OBJECT: v1 0x009B33C0 ?GraphicWinFieldA0CDefault@@3P6AHPAVGraphicWin@@PADPAVBuffer@@@ZA
-GraphicWinCaptionDraw GraphicWinFieldA0CDefault;  // 0x009B33C0
-
-// Eleven borrowed Sprite defaults, originally in PE zero-fill. The loader
-// publishes them through set_def_nc_sprites after creating the frame assets.
-// RECOVERY_OBJECT: v2 0x009B3394 0x009B33C0 ?GraphicWinInitDefaults@@3UGraphicWinFrameDefaults@@A 0x006027F2
-GraphicWinFrameDefaults GraphicWinInitDefaults;
-
 // Process-lifetime borrowed colour-map pointer, originally a zero-filled DWORD
 // at 0x009B3390. The pinned image has only the two fill loads: no direct writer
 // or address escape was found. That is not proof against computed indirect
@@ -74,6 +66,14 @@ GraphicWinFrameDefaults GraphicWinInitDefaults;
 // or destruction of the pointed-to table is evidenced here.
 // RECOVERY_OBJECT: v2 0x009B3390 0x009B3394 ?GraphicWinColorMapTable@@3PAEA 0x005D5350
 unsigned char *GraphicWinColorMapTable = nullptr;
+
+// Eleven borrowed Sprite defaults, originally in PE zero-fill. The loader
+// publishes them through set_def_nc_sprites after creating the frame assets.
+// RECOVERY_OBJECT: v2 0x009B3394 0x009B33C0 ?GraphicWinInitDefaults@@3UGraphicWinFrameDefaults@@A 0x006027F2
+GraphicWinFrameDefaults GraphicWinInitDefaults = {0};
+
+// RECOVERY_OBJECT: v1 0x009B33C0 ?GraphicWinFieldA0CDefault@@3P6AHPAVGraphicWin@@PADPAVBuffer@@@ZA
+GraphicWinCaptionDraw GraphicWinFieldA0CDefault = nullptr;  // 0x009B33C0
 
 /*
 Purpose: Construct the Win base and Buffer subobject, then install GraphicWin
