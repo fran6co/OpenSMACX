@@ -15,7 +15,6 @@
  * You should have received a copy of the GNU General Public License
  * along with OpenSMACX. If not, see <http://www.gnu.org/licenses/>.
  */
-#define DIALOG_LAYOUT_SETTERS  // stand-in: see Dialog::set_field_34/50 in dialog.h (design_workshop)
 #include "stdafx.h"
 #include "popup.h"
 #include "basepop.h"
@@ -87,10 +86,6 @@ int DesignConsiderChassis;
 // 0x580F07; both original writes use this independent four-byte scalar.
 // RECOVERY_OBJECT: v2 0x0093FC44 0x0093FC48 ?DesignConsiderReactor@@3HA 0x00580860
 int DesignConsiderReactor;
-// Workshop583FA2 publishes its faction here; preview583DB5/583DC1 reloads
-// it around veh_fake. This is distinct from the preceding reactor scalar.
-// RECOVERY_OBJECT: v2 0x0093FC48 0x0093FC4C ?WorkshopFaction@@3HA 0x00583E30
-int WorkshopFaction;
 // RECOVERY_OBJECT: v2 0x0093FC50 0x0093FC54 ?DesignConsiderArmor@@3HA 0x0043E490
 int DesignConsiderArmor;
 // RECOVERY_OBJECT: v2 0x0093FC54 0x0093FC58 ?DesignConsiderOverride@@3HA 0x0043E490
@@ -165,11 +160,630 @@ int __cdecl battle_kill(int cur, int *attacker_out, int *defender_out,
 // first selected prototype only while the scalar remains negative.
 // RECOVERY_OBJECT: v2 0x0068F0F0 0x0068F0F4 ?FirstProposedPrototype@@3HA 0x00580860
 int FirstProposedPrototype = -1;
-// Preview583CD7 and workshop583F9A read this signed zoom, initially -6.
-// Its four-byte initializer is independently backed by the pinned image;
-// the preceding FirstProposedPrototype ends at this address, exclusively.
-// RECOVERY_OBJECT: v2 0x0068F0F4 0x0068F0F8 ?WorkshopPreviewZoom@@3HA 0x00583CD0
-int WorkshopPreviewZoom = -6;
+
+/*
+Purpose: Calculate the armor strategy for the specified armor id.
+// ORIGINAL: 0x0057D270 ?arm_strat@@YAHHH@Z 0x0057D270-0x0057D2D5 BYTE_EXACT
+// size      101 bytes
+// prototype int (__cdecl ?arm_strat@@YAHHH@Z)(int armorID, int factionID)
+// callers   7   call targets   1
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     0x00501500
+Return Value: Armor strategy
+Status: Complete
+*/
+int __cdecl arm_strat(int armor_id, int faction_id) {
+    if (!ExpansionEnabled && armor_id > ARM_PSI_DEFENSE) {
+        return 1;
+    }
+    int8_t defense_rating = Armor[armor_id].defense_rating;
+    if (defense_rating < 0) {
+        return psi_factor((Rules.psi_combat_ratio_def[TRIAD_LAND]
+            * PlayersData[faction_id].enemy_best_weapon_value)
+            / Rules.psi_combat_ratio_atk[TRIAD_LAND], faction_id, false, false);
+    }
+    return defense_rating;
+}
+
+/*
+Purpose: Calculate the weapon strategy for the specified weapon id.
+// ORIGINAL: 0x0057D2E0 ?weap_strat@@YAHHH@Z 0x0057D2E0-0x0057D35D BYTE_EXACT
+// LEVER: the `!ExpansionEnabled && (a || b || c)` guard was three SEPARATE early-return `if`s under one outer `if (!ExpansionEnabled)`, not one `||` chain - the image has THREE distinct `mov eax,1; pop ebp; ret` blocks (no shared tail), which VC6 only emits for three genuinely separate `return` statements. Same `int8_t` / `(int)` cast pair as arm_strat for the byte read and the signed division.
+// size      125 bytes
+// prototype int (__cdecl ?weap_strat@@YAHHH@Z)(int weaponID, int factionID)
+// callers   7   call targets   1
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     0x00501500
+Return Value: Weapon strategy
+Status: Complete
+*/
+int __cdecl weap_strat(int weapon_id, int faction_id) {
+    if (!ExpansionEnabled) {
+        if (weapon_id == WPN_RESONANCE_LASER) {
+            return 1;
+        }
+        if (weapon_id == WPN_RESONANCE_BOLT) {
+            return 1;
+        }
+        if (weapon_id == WPN_STRING_DISRUPTOR) {
+            return 1;
+        }
+    }
+    int8_t offense_rating = Weapon[weapon_id].offense_rating;
+    if (offense_rating < 0) {
+        return psi_factor((Rules.psi_combat_ratio_atk[TRIAD_LAND]
+            * PlayersData[faction_id].enemy_best_armor_value)
+            / Rules.psi_combat_ratio_def[TRIAD_LAND], faction_id, true, false);
+    }
+    return offense_rating;
+}
+
+/*
+Purpose: Calculate the weapon value for the specified prototype.
+// ORIGINAL: 0x0057D360 ?weap_val@@YAHHH@Z 0x0057D360-0x0057D3ED BYTE_EXACT
+// size      141 bytes
+// prototype int (__cdecl ?weap_val@@YAHHH@Z)(int protoID, int factionID)
+// callers   5   call targets   1
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     0x00501500
+Return Value: Weapon value
+Status: Complete
+*/
+int __cdecl weap_val(int proto_id, int faction_id) {
+    return weap_strat(VehPrototypes[proto_id].weapon_id, faction_id);
+}
+
+/*
+Purpose: Calculate the armor value for the specified armor id.
+// ORIGINAL: 0x0057D3F0 ?arm_val@@YAHHH@Z 0x0057D3F0-0x0057D471 BYTE_EXACT
+// size      129 bytes
+// prototype int (__cdecl ?arm_val@@YAHHH@Z)(int armorID, int factionID)
+// callers   3   call targets   1
+// kind      game
+// flags     frame;sp_ready;purged_ok
+// calls     0x00501500
+// LEVER: WRONG CALLEE - arm_strat() (0x0057D270, own out-of-line function)
+//        is hand-inlined at this site, matching the image's one call
+//        (psi_factor), not arm_strat. Best similarity 0.980 (14->44 of 48).
+Return Value: Armor value
+Status: Complete
+*/
+int __cdecl arm_val(int armor_id, int faction_id) {
+    // The separate `*= 2` keeps prune_protos' inlined doubling at the merge.
+    int defense;
+    if (faction_id >= 0) {
+        defense = arm_strat(armor_id, faction_id);
+    } else {
+        defense = Armor[armor_id].defense_rating;
+    }
+    defense *= 2;
+    return defense;
+}
+
+/*
+Purpose: Calculate the armor value for the specified prototype.
+// ORIGINAL: 0x0057D480 ?armor_val@@YAHHH@Z 0x0057D480-0x0057D50D BYTE_EXACT
+// size      141 bytes
+// prototype int (__cdecl ?armor_val@@YAHHH@Z)(int protoID, int factionID)
+// callers   2   call targets   1
+// kind      game
+// flags     frame;sp_ready;purged_ok
+// calls     0x00501500
+// LEVER: WRONG CALLEE - arm_val() (0x0057D3F0) and arm_strat() (0x0057D270)
+//        are both hand-inlined at this site, matching the image's one call
+//        (psi_factor), not arm_val. Best similarity 0.981.
+Return Value: Armor value
+Status: Complete
+*/
+int __cdecl armor_val(int proto_id, int faction_id) {
+    return arm_val(VehPrototypes[proto_id].armor_id, faction_id);
+}
+
+/*
+Purpose: Calculate the carrying/transport capacity for the specified chassis, abilities and reactor.
+// ORIGINAL: 0x0057D510 ?transport_val@@YAHHHH@Z 0x0057D510-0x0057D556 BYTE_EXACT
+// LEVER: uint32_t -> int; image uses signed division (cdq/sub/sar) for `/2`, not shr
+// size      70 bytes
+// prototype int (__cdecl ?transport_val@@YAHHHH@Z)(int chassis, int ability, int reactor)
+// callers   2   call targets   0
+// kind      game
+// flags     frame;sp_ready;purged_ok
+// calls     (none)
+Return Value: Transport capacity
+Status: Complete
+*/
+// make_proto calls it out of line from the prototype-cost unit
+// (vehicle_cost.cpp), which sees only the declaration.
+int __cdecl transport_val(int chassis_id, int ability, int reactor_id) {
+    int transport = Chassis[chassis_id].cargo;
+    if (Chassis[chassis_id].triad == TRIAD_SEA) {
+        transport *= reactor_id;
+    }
+    if (ability & ABL_SLOW) {
+        transport /= 2; // -50%, rounded down
+    }
+    if (ability & ABL_HEAVY_TRANSPORT) {
+        transport = (3 * transport + 1) / 2; // +50%, rounded up
+    }
+    return transport;
+}
+
+/*
+Purpose: Generate offensive display string for the specified prototype. Replaced existing non-safe
+         strcat with string. Original function took a 2nd parameter with char buffer and didn't
+         return anything.
+// ORIGINAL: 0x0057D560 ?say_offense@@YAXPADH@Z 0x0057D560-0x0057D6C5 BYTE_EXACT
+// size      357 bytes
+// prototype void (__cdecl ?say_offense@@YAXPADH@Z)(int8*, int protoID)
+// callers   3   call targets   5
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     0x005BF1F0 0x005C0DB0 0x005C1150 0x00645470 0x0064FC88
+Return Value: Offensive display string
+Status: Complete
+*/
+void __cdecl say_offense(LPSTR stat, int proto_id) {
+    char num_buf[80];
+    if (has_abil(proto_id, ABL_AIR_SUPERIORITY)) {
+        strcat(stat, "<");
+    }
+    if (can_arty(proto_id, true)) {
+        paren_on(stat);
+    }
+    int off_rating = offense_proto(proto_id, -1, 0);
+    itoa(off_rating, num_buf, 10);
+    strcat(stat, num_buf);
+    if (has_abil(proto_id, ABL_DROP_POD)) {
+        strcat(stat, "^");
+    }
+    if (has_abil(proto_id, ABL_AMPHIBIOUS)) {
+        strcat(stat, "~");
+    }
+    if (has_abil(proto_id, ABL_NERVE_GAS)) {
+        strcat(stat, "x");
+    }
+    if (has_abil(proto_id, ABL_EMPATHIC)) {
+        strcat(stat, "e");
+    }
+    if (has_abil(proto_id, ABL_BLINK_DISPLACER)) {
+        strcat(stat, "!");
+    }
+    if (can_arty(proto_id, true)) {
+        paren_off(stat);
+    }
+    if (has_abil(proto_id, ABL_AIR_SUPERIORITY)) {
+        strcat(stat, ">");
+    }
+    uint8_t weapon_id = VehPrototypes[proto_id].weapon_id;
+    if (weapon_id == WPN_RESONANCE_LASER || weapon_id == WPN_RESONANCE_BOLT) {
+        strcat(stat, "r");
+    }
+}
+/*
+Purpose: Generate defense display string for the specified prototype. Replaced existing non-safe
+         strcat with string. Original function took a 2nd parameter with char buffer and didn't
+         return anything.
+// ORIGINAL: 0x0057D6D0 ?say_defense@@YAXPADH@Z 0x0057D6D0-0x0057D7C4 BYTE_EXACT
+// size      244 bytes
+// prototype void (__cdecl ?say_defense@@YAXPADH@Z)(int8*, int protoID)
+// callers   3   call targets   4
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     0x005BF1F0 0x005C1290 0x00645470 0x0064FC88
+Return Value: Defense display string
+Status: Complete
+*/
+void __cdecl say_defense(LPSTR stat, int proto_id) {
+    char num_buf[80];
+    if (has_abil(proto_id, ABL_AAA)) {
+// RECOVERY_LITERAL: v1 0x0068F118 0x0068F11A $SG61550 0x0057D6D0
+        strcat(stat, "<");
+    }
+    int def_rating = armor_proto(proto_id, -1, 0);
+    itoa(def_rating, num_buf, 10);
+    strcat(stat, num_buf);
+    if (has_abil(proto_id, ABL_COMM_JAMMER)) {
+// RECOVERY_LITERAL: v1 0x0068F11C 0x0068F11E $SG61553 0x0057D6D0
+        strcat(stat, "+");
+    }
+    if (has_abil(proto_id, ABL_TRANCE)) {
+// RECOVERY_LITERAL: v1 0x0068F120 0x0068F122 $SG61555 0x0057D6D0
+        strcat(stat, "t");
+    }
+    if (has_abil(proto_id, ABL_AAA)) {
+// RECOVERY_LITERAL: v1 0x0068F124 0x0068F126 $SG61557 0x0057D6D0
+        strcat(stat, ">");
+    }
+    if (VehPrototypes[proto_id].armor_id == ARM_PULSE_3_ARMOR
+        || VehPrototypes[proto_id].armor_id == ARM_PULSE_8_ARMOR) {
+// RECOVERY_LITERAL: v1 0x0068F128 0x0068F12A $SG61560 0x0057D6D0
+        strcat(stat, "p");
+    }
+    if (VehPrototypes[proto_id].armor_id == ARM_RESONANCE_3_ARMOR
+        || VehPrototypes[proto_id].armor_id == ARM_RESONANCE_8_ARMOR) {
+// RECOVERY_LITERAL: v1 0x0068F12C 0x0068F12E $SG61563 0x0057D6D0
+        strcat(stat, "r");
+    }
+}
+/*
+Purpose: Generate stats string for specified prototype. Replaced existing non-safe strcat with
+         string. Reworked to integrate with existing C code.
+// ORIGINAL: 0x0057D7D0 ?say_stats_3@@YAXPADH@Z 0x0057D7D0-0x0057D8D3 BYTE_EXACT
+// TRIED: else-if branch order off_rating<0/off_rating<99/else folded the "?"
+//            and "*" strcat tails together (29/92); reordering to
+//            off_rating<0/off_rating>=99/else (matching the disasm's own branch
+//            order) got to 51/92. def_rating stored to a named int8_t local, or
+//            inlined as Armor[...].armor_id].defense_rating, made no further
+//            difference; plateaus on the def_rating address computation
+//            (shl 4 + disp vs add const + shl 4), 4 spellings tried.
+// LEVER 2026-09-03: the speed division is SIGNED - `speed_proto(proto_id) /
+//            Rules.move_rate_roads` gives the image's `cdq / idiv`,
+//            where the uncast `uint32_t` field gave `xor edx,edx / div`.
+//            Same cast now at all three say_stats* sites (0x57D7D0,
+//            0x57D8E0, 0x57DAA0).
+// size      259 bytes
+// prototype void (__cdecl ?say_stats_3@@YAXPADH@Z)(int8*, int protoID)
+// callers   13   call targets   5
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     0x0057D560 0x0057D6D0 0x005C13B0 0x00645470 0x0064FC88
+Return Value: n/a
+Status: Complete
+*/
+void __cdecl say_stats_3(LPSTR stat, int proto_id) {
+    char num_buf[80];
+    int8_t off_rating = get_proto_offense_rating(proto_id);
+    if (off_rating < 0) {
+// RECOVERY_LITERAL: v1 0x0068F130 0x0068F132 $SG61571 0x0057D7D0
+        strcat(stat, "?"); // PSI
+    } else if (off_rating >= 99) {
+// RECOVERY_LITERAL: v1 0x0068F134 0x0068F136 $SG61574 0x0057D7D0
+        strcat(stat, "*");
+    } else {
+        say_offense(stat, proto_id);
+    }
+// RECOVERY_LITERAL: v1 0x0068F138 0x0068F13A $SG61576 0x0057D7D0
+    strcat(stat, "-");
+    if (get_proto_defense_rating(proto_id) < 0) {
+// RECOVERY_LITERAL: v1 0x0068F13C 0x0068F13E $SG61578 0x0057D7D0
+        strcat(stat, "?");
+    } else {
+        say_defense(stat, proto_id);
+    }
+// RECOVERY_LITERAL: v1 0x0068F140 0x0068F142 $SG61580 0x0057D7D0
+    strcat(stat, "-");
+    int speed = speed_proto(proto_id) / Rules.move_rate_roads;
+    itoa(speed, num_buf, 10);
+    strcat(stat, num_buf);
+    if (VehPrototypes[proto_id].reactor_id > RECT_FISSION) {
+// RECOVERY_LITERAL: v1 0x0068F144 0x0068F146 $SG61583 0x0057D7D0
+        strcat(stat, "*");
+        itoa(VehPrototypes[proto_id].reactor_id, num_buf, 10);
+        strcat(stat, num_buf);
+    }
+}
+/*
+Purpose: Generate stats string for specified prototype. List whether prototype is psi, sea or air.
+         Replaced existing non-safe strcat with string. Reworked to integrate with existing C code.
+// ORIGINAL: 0x0057D8E0 ?say_stats_2@@YAXPADH@Z 0x0057D8E0-0x0057DA94 BYTE_EXACT
+// TRIED: label_get(196/163/162) calls (25/140); open-coding
+//            StringTable.get((int)*((LPSTR*)Labels.strings_ptr + N)) plus the
+//            off_rating<0/>=99/else branch order got to 58/140. def_rating via
+//            get_proto_defense_rating() vs inlined Armor[...] made no further
+//            difference; plateaus on the same shl-vs-add-const address split
+//            seen at 0x0057D7D0. Call count is 19/21 (call_diff): same
+//            get(Labels[196])+strcat 'Psi' CSE across the off_rating<0 and
+//            def_rating<0 arms as 0x0057DAA0 - the compiler shares the pair,
+//            the image keeps two call sites.
+// size      436 bytes
+// prototype void (__cdecl ?say_stats_2@@YAXPADH@Z)(int8*, int protoID)
+// callers   4   call targets   6
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     0x0057D560 0x0057D6D0 0x005C13B0 0x006169A0 0x00645470 0x0064FC88
+Return Value: n/a
+Status: Complete
+*/
+void __cdecl say_stats_2(LPSTR stat, int proto_id) {
+    char num_buf[80];
+    int8_t off_rating = get_proto_offense_rating(proto_id);
+    if (off_rating < 0) {
+        strcat(stat, label_get(196)); // 'Psi'
+    } else if (off_rating >= 99) {
+        strcat(stat, "*");
+    } else {
+        say_offense(stat, proto_id);
+    }
+    strcat(stat, "-");
+    if (get_proto_defense_rating(proto_id) < 0) {
+        strcat(stat, label_get(196)); // 'Psi'
+    } else {
+        say_defense(stat, proto_id);
+    }
+    strcat(stat, "-");
+    int speed = speed_proto(proto_id) / Rules.move_rate_roads;
+    itoa(speed, num_buf, 10);
+    strcat(stat, num_buf);
+    if (get_proto_triad(proto_id) == TRIAD_SEA) {
+        strcat_space(stat);
+        strcat(stat, label_get(163)); // 'Sea'
+    }
+    if (get_proto_triad(proto_id) == TRIAD_AIR) {
+        strcat_space(stat);
+        strcat(stat, label_get(162)); // 'Air'
+    }
+    if (VehPrototypes[proto_id].reactor_id > 1) {
+        strcat(stat, "*");
+        itoa(VehPrototypes[proto_id].reactor_id, num_buf, 10);
+        strcat(stat, num_buf);
+    }
+}
+/*
+Purpose: Generate verbose stats string for specified prototype. Used by Design Workshop and Military
+         Command Nexus. Replaced existing non-safe strcat with string. Reworked to integrate with
+         existing C code.
+// ORIGINAL: 0x0057DAA0 ?say_stats@@YAXPADHPAD@Z 0x0057DAA0-0x0057DED8 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["pinned:57DCEA-57DCF0 strcat references682E90 comma-space-NUL", "pinned:57DDF0 triad arms separately append682820 space-NUL before localized Sea/Air labels"], "reason": "Retain the original comma-space separator followed by the separate triad space. The visible doubled space is original formatting, not a new output correction. Complete formatter matching and runtime remain obligations."}
+// symbol    ?say_stats@@YAXPADH0@Z
+// TRIED: std::string body called 82 vs the image's 44 (call_diff); rebuilt
+//            as char pointer + strcat/sprintf in the image's own branch shape (goto
+//            shared "defense+spacer+speed" tail, matching the two physical
+//            jumps into 0x57dd70) got the call count to 42/44. label_get(N)
+//            calls had to become the open-coded
+//            StringTable.get((int)*((LPSTR*)Labels.strings_ptr + N)) - the
+//            image never calls a separate label helper here. The
+//            `custom_spacer ? custom_spacer : "/"` after the offense append
+//            is two strcat call sites in the image (if/else, not a ternary
+//            merged into one call); the same spacer after the defense append
+//            IS one call site (a shared "push ebx or literal, then push+call"
+//            tail) - only the first needed splitting.
+//            Still 2 calls short: the compiler CSEs the two identical
+//            `StringTable.get(Labels[196])` + strcat 'Psi' pairs (one on the
+//            off_rating<0 arm, one on the def_rating<0 arm) into one shared
+//            block, where the image keeps them as two separate call sites.
+//            No source spelling tried defeated that merge. Also plateaus on
+//            prologue shape (push ebp/mov ebp,esp/sub esp,0x50 vs an
+//            esp-relative frame) picked by the flag search's own similarity
+//            metric; forcing /Oy- narrows but does not close it.
+// size      1080 bytes
+// prototype void (__cdecl ?say_stats@@YAXPADHPAD@Z)(int8*, int protoID, int8*)
+// callers   2   call targets   6
+// kind      game
+// flags     frame;sp_ready;purged_ok
+// calls     0x0057D560 0x0057D6D0 0x005C13B0 0x006169A0 0x00645470 0x0064FC88
+Return Value: n/a
+Status: Complete
+*/
+void __cdecl say_stats(LPSTR stat, int proto_id, LPSTR custom_spacer) {
+    char num_buf[80];
+    if (VehPrototypes[proto_id].plan == PLAN_RECONNAISANCE && get_proto_triad(proto_id) == TRIAD_LAND && get_proto_offense_rating(proto_id) == 1 && get_proto_defense_rating(proto_id) == 1
+        && !VehPrototypes[proto_id].ability_flags) {
+        char *name = PlansFullName[3]; // 'Explore/Defense'
+        strcat(stat, StringTable.get(name));
+        strcat_comma(stat);
+    } else if (Weapon[VehPrototypes[proto_id].weapon_id].mode < 3) { // Projectile, energy, missile
+        if (VehPrototypes[proto_id].plan != PLAN_DEFENSIVE || (get_proto_offense_rating(proto_id) >= 0 && get_proto_offense_rating(proto_id) <= get_proto_defense_rating(proto_id))) {
+            char *name = PlansShortName[VehPrototypes[proto_id].plan];
+            strcat(stat, StringTable.get(name));
+        } else {
+            char *name = Labels.strings_ptr[312]; // 'Combat'
+            strcat(stat, StringTable.get(name));
+        }
+        strcat_comma(stat);
+    }
+    if (get_proto_offense_rating(proto_id) < 0) {
+        strcat(stat, label_get(196)); // 'Psi'
+        goto append_spacer;
+    } else if (Weapon[VehPrototypes[proto_id].weapon_id].mode < 3) {
+        say_offense(stat, proto_id);
+append_spacer:
+        if (custom_spacer) {
+            strcat(stat, custom_spacer);
+        } else {
+            strcat(stat, "/");
+        }
+    } else {
+        if (get_proto_defense_rating(proto_id) == 1 && !VehPrototypes[proto_id].ability_flags && (Chassis[VehPrototypes[proto_id].chassis_id].speed == 1
+            || (Weapon[VehPrototypes[proto_id].weapon_id].mode == WPN_MODE_TRANSPORT && VehPrototypes[proto_id].chassis_id == CHSI_FOIL))) {
+            char *full_name = PlansFullName[Weapon[VehPrototypes[proto_id].weapon_id].mode];
+            strcat(stat, StringTable.get(full_name));
+            if (VehPrototypes[proto_id].plan == PLAN_NAVAL_TRANSPORT) {
+                paren_on(stat);
+                itoa(VehPrototypes[proto_id].carry_capacity, num_buf, 10);
+                strcat(stat, num_buf);
+                paren_off(stat);
+            }
+            if (get_proto_triad(proto_id)) { // sea, air
+                strcat_comma(stat); // Original separator; the later triad space remains.
+            }
+            goto append_triad;
+        }
+        {
+            char *name = PlansShortName[Weapon[VehPrototypes[proto_id].weapon_id].mode];
+            strcat(stat, StringTable.get(name));
+        }
+        if (VehPrototypes[proto_id].plan == PLAN_NAVAL_TRANSPORT) {
+            paren_on(stat);
+            itoa(VehPrototypes[proto_id].carry_capacity, num_buf, 10);
+            strcat(stat, num_buf);
+            paren_off(stat);
+        }
+        strcat_comma(stat);
+    }
+    if (get_proto_defense_rating(proto_id) < 0) {
+        strcat(stat, label_get(196)); // 'Psi'
+    } else {
+        say_defense(stat, proto_id);
+    }
+    if (custom_spacer) {
+        strcat(stat, custom_spacer);
+    } else {
+        strcat(stat, "/");
+    }
+    {
+        int speed = speed_proto(proto_id) / Rules.move_rate_roads;
+        itoa(speed, num_buf, 10);
+        strcat(stat, num_buf);
+    }
+append_triad:
+    if (get_proto_triad(proto_id) == TRIAD_SEA) {
+        strcat_space(stat);
+        strcat(stat, label_get(163)); // 'Sea'
+    }
+    if (get_proto_triad(proto_id) == TRIAD_AIR) {
+        strcat_space(stat);
+        strcat(stat, label_get(162)); // 'Air'
+    }
+    if (VehPrototypes[proto_id].reactor_id > 1) {
+        strcat_space(stat);
+        paren_on(stat);
+        strcat(stat, "*");
+        itoa(VehPrototypes[proto_id].reactor_id, num_buf, 10);
+        strcat(stat, num_buf);
+        paren_off(stat);
+    }
+}
+
+/*
+Purpose: Fill the eight bytes at a pointer with 0xff.
+
+             push ebp / mov ebp,esp / mov eax,[ebp+8] / mov cl,0xff
+             mov dword [eax],0xffffffff / mov byte [eax+4],cl ... [eax+7],cl
+             pop ebp / ret
+
+         One argument and a bare `ret`, so __cdecl - the caller cleans, and
+         nothing here needs to know whether it passes more. The original
+         writes the first four bytes as a dword and the next four one at a
+         time; the result is eight 0xff bytes either way.
+
+// HISTORICAL scaffold role: SCAFFOLD Transitional leaf collection, not completed genuine owner recovery; preserve body evidence during owner migration.
+// ORIGINAL: 0x0057DEE0 sub_57dee0 0x0057DEE0-0x0057DEFC BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["pinned 0x0057DEE0-0x0057DEFC: cdecl pointer argument; writes exactly the 8-byte range [target,target+8) to 0xFF, plain ret", "Pinned instruction stream is a bounded eight-byte memory write with no receiver, global, or struct-field interpretation.", "Source family: src/byte_utilities.cpp owns a bounded byte-fill utility; no original function name or translation-unit claim is made."], "reason": "Own this complete bounded byte-fill utility. The descriptive API makes no original symbol or translation-unit claim."}
+// symbol    ?fill_eight_bytes_ff@@YAXPAX@Z
+// historical original marker: 0x0057DEE0 sub_57dee0 0x0057DEE0-0x0057DEFC BYTE_EXACT
+// historical scaffold emitted-symbol hint: ?leaf_0057dee0_redirect@@YAXPAX@Z
+// size      28 bytes
+// prototype
+// callers   0   call targets   0
+// kind      game
+// flags     frame;sp_ready;purged_ok
+// calls     (none)
+Return Value: n/a
+Status: Complete
+*/
+
+void __cdecl fill_eight_bytes_ff(void *target) {
+    *static_cast<uint32_t *>(target) = 0xFFFFFFFFU;
+    uint8_t *const bytes = static_cast<uint8_t *>(target);
+    const uint8_t fill = 0xFF;
+    bytes[4] = fill;
+    bytes[5] = fill;
+    bytes[6] = fill;
+    bytes[7] = fill;
+}
+
+
+// The private prototype-history owner keeps its storage and readers/writers
+// together. The original source filename is unknown. The predicate is called
+// out of line from propose_proto5808B3, which tests full EAX at5808BB; both
+// original predicate exits define full EAX.
+
+static_assert(sizeof(ProtoBung) == 8, "Prototype history record stride");
+static_assert(offsetof(ProtoBung, chassis_id) == 4,
+              "Prototype history component offset");
+
+/*
+Purpose: Empty one faction's prototype-design run.
+// ORIGINAL: 0x0057DF00 ?clear_bunglist@@YAXH@Z 0x0057DF00-0x0057DF2F BYTE_EXACT
+// size      47 bytes
+// prototype void (__cdecl ?clear_bunglist@@YAXH@Z)(int factionID)
+// callers   3   call targets   0
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     (none)
+// HOMED from src/recovered/0057df00.cpp, 2026-09-04 - the first of this
+// file's archive-only claims to move into the build. The scaffold's
+// `entry[-5]` / `entry[-1]` byte arithmetic expects a pointer to the weapon
+// byte (+5), not the record base. Typed members express the actual stores.
+Return Value: n/a
+Historical byte claim remains a restoration obligation. The typed owner fixes
+the former reference-target error; a masked-byte match did not detect it.
+*/
+// The image inlines fill_eight_bytes_ff (0x0057DEE0) here, so the two share a TU.
+void __cdecl clear_bunglist(int faction_id) {
+    for (int i = 0; i < 64; i++) {
+        fill_eight_bytes_ff(&BungList[faction_id][i]);
+    }
+}
+
+/*
+Purpose: Record a prototype design in the faction's run.
+// ORIGINAL: 0x0057DF30 sub_57df30 0x0057DF30-0x0057DFB2 BYTE_EXACT
+// size      130 bytes
+// prototype void (__cdecl sub_57df30)(int factionID, int protoID)
+// symbol    ?proto_bung_put@@YAXHH@Z
+//           The image's catalogue name is an uninformative `sub_`; this tree
+//           names what the body does. Renames update this fact, not the bytes.
+// callers   1   call targets   0
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     (none)
+// HOMED from src/unrecovered/0057df30.cpp, 2026-09-04.
+// TRIED: a separate pointer variable for the RMW counter slot ('mov' then a
+//        stray 'lea' to materialise the address) - indexing the array
+//        directly drops the divergence from #10 to #22. MISMATCH remains open.
+Return Value: n/a
+Status: MISMATCH.
+*/
+// WORKAROUND(noinline): retire_proto and propose_proto call these out of
+// line (0x0057F1E1, 0x005808B3); /Ob2 expands them here. The bung family
+// (sub_57dee0 .. is_bunged, 0x0057DEE0-0x0057E037) follows the stat-text
+// band and may be its own unit; no layout evidence settles it.
+#pragma auto_inline(off)
+void __cdecl proto_bung_put(int faction_id, int proto_id) {
+    const int slot = PlayersData[faction_id].extension_words_[PD_PROTOTYPE_HISTORY_CURSOR];
+    PlayersData[faction_id].extension_words_[PD_PROTOTYPE_HISTORY_CURSOR] = (slot + 1) % 64;
+    BungList[faction_id][slot].ability_flags = VehPrototypes[proto_id].ability_flags;
+    BungList[faction_id][slot].chassis_id = VehPrototypes[proto_id].chassis_id;
+    BungList[faction_id][slot].weapon_id = VehPrototypes[proto_id].weapon_id;
+    BungList[faction_id][slot].armor_id = VehPrototypes[proto_id].armor_id;
+    BungList[faction_id][slot].reactor_id = VehPrototypes[proto_id].reactor_id;
+}
+
+/*
+Purpose: Was this exact prototype design already recorded for this faction?
+// ORIGINAL: 0x0057DFC0 ?is_bunged@@YA_NHHHHHH@Z 0x0057DFC0-0x0057E037 BYTE_EXACT
+// symbol    ?is_bunged@@YAHHHHHHH@Z
+// size      119 bytes
+// prototype bool (__cdecl ?is_bunged@@YA_NHHHHHH@Z)(int factionID, int chassisID, int weaponID, int armorID, int abilityFlags, int reactorID)
+// callers   1   call targets   0
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     (none)
+// HOMED from src/unrecovered/0057dfc0.cpp, 2026-09-04.
+Return Value: 1 when the faction's design run already holds the tuple.
+Status: MISMATCH.
+*/
+int __cdecl is_bunged(int faction_id, int chassis_id, int weapon_id,
+                       int armor_id, int ability_flags, int reactor_id) {
+    if ((1u << faction_id) & GameDataStateStorage.fields_.lock_masks_.human_mask_) {
+        int i = 0;
+        for (; i < 0x40; ++i) {
+            const ProtoBung &entry = BungList[faction_id][i];
+            if (entry.chassis_id == chassis_id && entry.weapon_id == weapon_id &&
+                entry.armor_id == armor_id &&
+                entry.ability_flags == (uint32_t)ability_flags &&
+                entry.reactor_id == reactor_id) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+#pragma auto_inline(on)
 
 // ORIGINAL: 0x0057E040 ?name_proto@@YAXPADHHHHHHH@Z 0x0057E040-0x0057EF95 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:ac10bd60dec2a76c1be67a8532d76f2d7dda30e0:src/unrecovered/0057e040.cpp;image:0x0057E040-0x0057EF95", "pinned image:0x0057EE10 or esi,-1;0x0057EE13 test edi,edi;0x0057EE1B..0x0057EE35 builds VehPrototypes[-1].veh_name and calls strcmp", "pinned image:0x0057EF67..0x0057EF71 resets ESI after a matched alternate suffix and increments/restarts at zero", "Owned accidental storage:Ability base0x009AB538,stride0x1C,abbreviation+8 =>0x009AB834 = VehPrototypes base0x009AB868-0x34;source:src/veh.h RulesAbility;source:src/alpha.cpp ability loader", "git:ac10bd60dec2a76c1be67a8532d76f2d7dda30e0:src/unrecovered/0057e040.cpp"], "reason": "Complete the original duplicate-name candidate loop, including its unconditional primary-collision restart before the differing-form alternate compare and its alternate-collision restart. The -1 candidate name view points to the source-owned object representation of Ability[27].abbreviation, preserving the native pointer-field-byte comparison instead of resolving the pointed-to rule string. The original unbounded strcmp read extent beyond that member remains unresolved; preserve its unsafe read/overflow behavior as an obligation. Full span and prior source/history remain intact; no byte-exact or runtime acceptance is claimed."}
@@ -2340,307 +2954,4 @@ void __cdecl consider_designs(int faction_id) {
                           reactor, -1, 0);
         }
     }
-}
-
-
-
-
-// ORIGINAL: 0x00583CB0 ?design_new_veh@@YAXHH@Z 0x00583CB0-0x00583CC7 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Retired exact seed git:b99127a8:src/recovered/00583cb0.cpp preserves the23byte original wrapper and direct43E9A0 exec call; designwin.cpp owns the actual71F2B0 singleton and corresponding exec identity."], "reason": "Dispatch the two original design arguments through the genuine source-owned TutWinDesWindow singleton and its DesignWin::exec method, not an original-address receiver."}
-void __cdecl design_new_veh(int faction_id, int prototype_id) {
-    TutWinDesWindow.exec(faction_id, prototype_id);
-}
-
-
-// Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x00583CD0 ?hq_list_draw@@YAXPAUGraphicWin@@HHHHH@Z 0x00583CD0-0x00583E2A BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned native583CD0..583E2A: signed scaling and centering, active bit0, shared zoom68F0F4 initial-6 and mutable faction93FC48, fake vehicle5C1D50, obsolete order byte11, Buffer secondary base444, veh_draw5594F0 and unity scale epilogue. Retained src/recovered/units/00583cd0.cpp; recovery/tasks/designwin-owner-coverage.json coupled callback authorization; no original-address aliases."], "reason": "Recover the workshop prototype preview through actual GraphicWin Buffer inheritance, VehPrototype and Veh owners, source-owned zoom/faction storage and sprite scaling. Preserve the seed identity and original span; catalogue struct spelling differs from the actual GraphicWin class symbol. No matching claim is granted."}
-// symbol    ?hq_list_draw@@YAXPAVGraphicWin@@HHHHH@Z
-void __cdecl hq_list_draw(GraphicWin *window, int prototype, int flags,
-                          int x, int y, int height) {
-    const int zoom = WorkshopPreviewZoom;
-    x += (flags & 1) ? by_zoom(132, WorkshopPreviewZoom) : 0;
-    if ((VehPrototypes[prototype].flags & 1) == 0) return;
-
-    const int draw_height = by_zoom(75, WorkshopPreviewZoom);
-    y += (height - draw_height) / 2;
-    if (MapWinCaptionScale > 0) {
-        Sprite::set_global_scale(MapWinCaptionScale, MapWinCaptionDivisor);
-    } else {
-        Sprite::set_global_scale(WorkshopPreviewZoom + 16, 16);
-    }
-    const int vehicle = veh_fake(prototype, WorkshopFaction);
-    if (VehPrototypes[prototype].obsolete_factions & (1 << WorkshopFaction))
-        Vehs[vehicle].order = 1;
-    veh_draw(window ? static_cast<Buffer *>(window) : 0,
-             vehicle, x, y, zoom, 0x2044, 0);
-    // The original publishes unity, rather than restoring the previous scale.
-    Sprite::set_global_scale(1, 1);
-}
-
-extern uint32_t UpgradePromptAnswered;
-
-// WORKAROUND(inline): dead /Ob2 budget probe (folds to no code). The image's
-// EH map has 56 states, teardown sites (1,2,5,6,6,7+9,7+13), and its call
-// sequence expands ~Scroll at the action-0 return but not at the mode return,
-// and ~Dialogs/~StringList/~Heap one level further at the DESIGNNO and final
-// returns. Ten probes (10..13 work; nine before the stepped prototype_id
-// below) after the action-0 return and one after the
-// DESIGNNO return reproduce both exactly (a 2-D probe grid; no other placement
-// does) once DESIGNNO goes through the veh_battle_msg wrapper (natural spend:
-// thirteen were needed with the raw NetMsgPrimary.pop(..., 5000, ...) call);
-// the rest of the natural spend the original had there is not found yet. Dialog
-// inline setters for field_34_/field_50_ (they reproduce the image's dead
-// `lea reg,[ebp+reg-0x320c]` after each store) and reading the action at each
-// test leave the required probe count unchanged.
-static inline void dw_probe(int x) { if (x == 1) x = 8; if (x == 2) x = 9; if (x == 3) x = 10; }
-// ORIGINAL: 0x00583E30 ?design_workshop@@YAHHH@Z 0x00583E30-0x00584B4B;0x0065FFD0-0x00660239 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned583E30..584B4B and65FFD0..660239; preserved git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00583e30.cpp; mode-zero list bypass, nonzero64-prototype scan,128 sorted list rows, ordered0/2/3/4/default action chain and native Popup cleanup funclets.", "Native5842DB tests priorflags8 before setting200; upgrade scan skips selected/inactive rows, passes faction/replacement/selected/zero, reports only scan exhaustion and rebuilds the entire list. Rename5845AE copies shared prompt result into the prototype name. Callback60BCDF return is discarded; real hq_list_draw owns preview behavior.", "Existing DesignWin/Popup/Dialog owners, WorkshopFaction/PreviewZoom and source-owned prototype/player storage; recovery/tasks/designwin-owner-coverage.json. Existing NetMsgPrimary fixed-address facade and unfinished callee behavior remain separate dependencies; no byte, runtime or game acceptance claim."], "reason": "Recover the complete production workshop dependency through real lexical Popup lifetime, typed dialog and prototype ownership, native list/action flow and source-owned preview callback. Preserve its original identity, seed and historical obligations instead of a link-only placeholder."}
-// TRIED: the two "layout" division computations (0x583F94-0x584054) simplified the signed-rounding cdq/and/sar idiom to a plain shift for the likely-positive case; the upgrade-candidate scan (0x5843D5-0x5843EB) approximated the per-slot style comparison rather than tracing every register precisely.
-int __cdecl design_workshop(int faction_id, int mode) {
-    Popup popup;
-    char number[80];
-    int slot;
-
-    // Native mode zero skips the automatic-design search and enters the list.
-    if (mode != 0) {
-        int best_score = 0;
-        int best_prototype = -1;
-        // The image addresses PlayersData[f].proto_id_*[pid] as [row+pid]: pid is a
-        // source variable stepped beside slot (MATCHING_GUIDE 2.7 rule 3), as the
-        // Mac twin's r3 (f << 6, stepped, copied into best) is.
-        int prototype_id = faction_id * MaxVehProtoFactionNum;
-        for (slot = 0; slot < MaxVehProtoFactionNum; ++slot, ++prototype_id) {
-            int score;
-            if (VehPrototypes[faction_id * MaxVehProtoFactionNum + slot].flags & PROTO_ACTIVE) {
-                if (!(VehPrototypes[faction_id * MaxVehProtoFactionNum + slot].obsolete_factions & (1 << faction_id)))
-                    continue;
-                if (PlayersData[faction_id].proto_id_active[prototype_id])
-                    continue;
-                score = 900 - PlayersData[faction_id].proto_id_queue[prototype_id];
-            } else {
-                score = 999;
-            }
-            if (score > best_score) {
-                best_score = score;
-                best_prototype = prototype_id;
-            }
-        }
-        if (best_prototype >= 0)
-            return TutWinDesWindow.exec(faction_id, best_prototype);
-    }
-
-again:
-    proto_sort(faction_id);
-    popups_medium();
-    popup.start("DESIGNSHOP", 2);
-    WorkshopFaction = faction_id;
-    PopupModalState = 5;
-    popup.dialogs().set_draw_callback(&hq_list_draw);
-    const int zoom = WorkshopPreviewZoom;
-    int width = by_zoom(132, WorkshopPreviewZoom);
-    popup.dialogs().set_field_34(width * 2 + 3);
-    popup.dialogs().fixed_item_height_ = by_zoom(75, zoom);
-    popup.dialogs().set_field_50(8);
-
-    for (int row = 0; row < 128; ++row) {
-        const int prototype_id = ProtoSortIds[row];
-        const int prototype_faction = prototype_id / MaxVehProtoFactionNum;
-        if (prototype_faction != 0 && prototype_faction != faction_id)
-            continue;
-        if (!(VehPrototypes[prototype_id].flags & PROTO_ACTIVE)) {
-            if (prototype_faction == 0)
-                continue;
-            StringTemp[0] = 0;
-            says("- ");
-            says(label_get(0x1b8 / 4));
-            says(" -");
-            popup.item(StringTemp, prototype_id);
-        } else {
-            if (prototype_faction == 0
-                && !has_tech(VehPrototypes[prototype_id].preq_tech, faction_id))
-                continue;
-            StringTemp[0] = 0;
-            if (VehPrototypes[prototype_id].obsolete_factions & (1 << faction_id))
-                says("-");
-            says(VehPrototypes[prototype_id].veh_name);
-            says("|");
-            if (VehPrototypes[prototype_id].obsolete_factions & (1 << faction_id)) {
-                says(label_get(0x368 / 4));
-                say_comma();
-            }
-            if (!(VehPrototypes[prototype_id].flags & 4) && prototype_id >= MaxVehProtoFactionNum) {
-                says(label_get(0x2e4 / 4));
-                say_comma();
-            }
-            says(label_get(0x160 / 4));
-            say_colon();
-            const int cost = cost_factor(faction_id, 1, -1) * VehPrototypes[prototype_id].cost;
-            itoa(cost, number, 10);
-            says(number);
-            say_comma();
-            say_stats(StringTemp, prototype_id, 0);
-            popup.item(StringTemp, prototype_id);
-        }
-    }
-
-    int selected = popup.exec();
-    popups_normal();
-    g_FX.play(0xf);
-    const uint32_t action = popup.input_poll_state();
-    if (action == 0)
-        return -1;
-    dw_probe(0);dw_probe(1);dw_probe(2);dw_probe(3);dw_probe(4);dw_probe(5);dw_probe(6);dw_probe(7);dw_probe(8);dw_probe(9);
-    if (action == 2) {
-        if (X_pop_ask("DESIGNNAME", 31, VehPrototypes[selected].veh_name, 0, 0) != 0)
-            return -1;
-        strcpy(VehPrototypes[selected].veh_name, ParseStrBuffer[0].str);
-        synch_proto(selected);
-        return -1;
-    }
-    if (action == 3) {
-        if (VehPrototypes[selected].obsolete_factions & (1 << faction_id)) {
-            if (VehPrototypes[selected].flags & 8)
-                VehPrototypes[selected].flags |= 0x200;
-            VehPrototypes[selected].flags |= 8;
-        } else {
-            VehPrototypes[selected].flags &= ~(0x200 | 8);
-        }
-        VehPrototypes[selected].obsolete_factions ^= (1 << faction_id);
-        synch_obs(selected);
-        goto again;
-    }
-    if (action == 4) {
-        if (NetDaemonNet.lock(2, -1, -1, 0, -1, -1) != 0)
-            goto again;
-        UpgradePromptAnswered = 0;
-        for (slot = 0; slot < MaxVehProtoFactionNum; ++slot) {
-            const int candidate_id = faction_id * MaxVehProtoFactionNum + slot;
-            if (candidate_id == selected)
-                continue;
-            if (VehPrototypes[candidate_id].flags & PROTO_ACTIVE
-                && !(VehPrototypes[candidate_id].obsolete_factions & (1 << faction_id))
-                && VehPrototypes[candidate_id].flags & 4
-                && VehPrototypes[candidate_id].plan == VehPrototypes[selected].plan
-                && VehPrototypes[candidate_id].category == VehPrototypes[selected].category
-                && get_proto_triad(candidate_id) == get_proto_triad(selected)) {
-                upgrade_prototype(faction_id, candidate_id, selected, 0);
-                break;
-            }
-        }
-        NetDaemonNet.unlock();
-        if (Players[faction_id].rule_flags & 0x80) {
-            if (slot >= MaxVehProtoFactionNum)
-                popp(ScriptPopupFile, "NOUPGRADE", 0, "alunit_sm.pcx", 0);
-        } else {
-            if (slot >= MaxVehProtoFactionNum)
-                popp(ScriptPopupFile, "NOUPGRADE", 0, "unit_sm.pcx", 0);
-        }
-        goto again;
-    }
-    int owner = selected / MaxVehProtoFactionNum;
-    if (owner == 0) {
-        veh_battle_msg("DESIGNNO", 0);
-        return -1;
-    }
-    dw_probe(0);
-    VehPrototypes[selected].flags &= ~0x80;
-    return TutWinDesWindow.exec(faction_id, selected);
-}
-
-
-/*
-Purpose: Test whether one ability is legal for a chassis/weapon/armor
-         combination under the faction rule flags: missile chassis carry no
-         abilities, the chassis triad gates the ability's land/sea/air bits,
-         the weapon's offense/mode pair picks the offensive/defensive and
-         special-mode bits, expansion-only abilities drop without
-         ExpansionEnabled, and the remaining flags gate psi ratings and
-         single-mode chassis.
-
-// ORIGINAL: 0x00584B50 ?abil_cond@@YAHHHHH@Z 0x00584B50-0x00584CFF FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence":["src/veh.h owns the declared Ability, Chassis, Weapon, and Armor record arrays and their field layouts consumed by this body.","designwin.cpp is the existing caller and includes veh.h; the proposal centralizes its declaration in veh.h instead of retaining a caller-local prototype.","All original ability-bit tests, expansion gates, signed ratings, and mode/speed branches are moved as written; no safety or mask normalization is added."],"reason":"Move the existing cdecl ability eligibility routine beside its actual vehicle-record owners and publish its single header declaration; do not alter its historical masks or branch order."}
-// TRIED: extern-array field access for the a1*7 flags table and a2*0x90/a3*0x10 lookups; diverges at #5 (prologue register order), not the field math
-// size      431 bytes
-// prototype int (__cdecl ?abil_cond@@YAHHHHH@Z)(int32 abilityID, int32 chassisID, int32 weaponID, int32 armorID)
-// callers   3   call targets   0
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     (none)
-// notes     Seed provenance (TRIED): the a1*7 dword step is Ability[]'s
-//           0x1C stride and the a2*0x90/a3*0x10/a4*0x10 lookups are
-//           Chassis[]/Weapon[]/Armor[] member reads (veh.h); the surviving
-//           divergence is #5, the prologue register order, not the field
-//           math - so this body is not measured exact.
-Return Value: 1 allowed, 0 not
-Status: Complete (rewritten from the image: triad switch, flags reread per test).
-*/
-int __cdecl abil_cond(int ability_id, int chassis_id, int weapon_id,
-                      int armor_id) {
-    if (Chassis[chassis_id].missile) {
-        return 0;
-    }
-    switch (Chassis[chassis_id].triad) {
-    case TRIAD_LAND:
-        if (!(Ability[ability_id].flags & 1)) {
-            return 0;
-        }
-        break;
-    case TRIAD_SEA:
-        if (!(Ability[ability_id].flags & 2)) {
-            return 0;
-        }
-        break;
-    case TRIAD_AIR:
-        if (!(Ability[ability_id].flags & 4)) {
-            return 0;
-        }
-        break;
-    }
-    int8_t offense = Weapon[weapon_id].offense_rating;
-    if (offense) {
-        if (!(Ability[ability_id].flags & 8)) {
-            return 0;
-        }
-    } else if (Weapon[weapon_id].mode == 9) {
-        if (!(Ability[ability_id].flags & 0x10)) {
-            return 0;
-        }
-    } else if (!(Ability[ability_id].flags & 0x20)) {
-        return 0;
-    }
-    if (Weapon[weapon_id].mode == 0xb && Ability[ability_id].flags & 0x40) {
-        return 0;
-    }
-    if (Weapon[weapon_id].mode != 0xb && Ability[ability_id].flags & 0x800) {
-        return 0;
-    }
-    if (!ExpansionEnabled) {
-        int bit = 1 << ability_id;
-        if (bit == 0x1000000) {
-            return 0;
-        }
-        if (bit == 0x2000000) {
-            return 0;
-        }
-        if (bit == 0x4000000) {
-            return 0;
-        }
-        if (bit == 0x8000000) {
-            return 0;
-        }
-        if (bit == 0x10000000) {
-            return 0;
-        }
-    }
-    if ((offense < 0 || Armor[armor_id].defense_rating < 0) && Ability[ability_id].flags & 0x80) {
-        return 0;
-    }
-    if (Ability[ability_id].flags & 0x100 && Weapon[weapon_id].mode != 7) {
-        return 0;
-    }
-    if (Ability[ability_id].flags & 0x200 && Chassis[chassis_id].speed > 1) {
-        return 0;
-    }
-    return 1;
 }

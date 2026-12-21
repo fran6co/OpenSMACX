@@ -162,115 +162,6 @@ struct MapDataTransferHeader {
     char opaque_after_format_[0x14];
 };
 
-// Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x005A6510 sub_5a6510 0x005A6510-0x005A6594 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["src/unrecovered/005a6510.cpp", "recovery/tasks/game-save-load-owner-coverage.json"], "reason": "Recover direction-sign lookup through the genuine nine-entry movement tables and historical C linkage. Preserve the exact seed obligation; new matching claims require native recording."}
-// symbol    ?sub_5a6510@@YAHHH@Z
-int __cdecl sub_5a6510(int x, int y) {
-    int direction_x = (x > 0) ? 1 : (x >= 0) - 1;
-    int direction_y = (y > 0) ? 1 : (y >= 0) - 1;
-    for (int i = 0; i < 9; i++) {
-        if (direction_x == (VehMoveDeltaX[i] > 0 ? 1 : (VehMoveDeltaX[i] >= 0) - 1)
-            && direction_y == (VehMoveDeltaY[i] > 0 ? 1 : (VehMoveDeltaY[i] >= 0) - 1)) {
-            return i;
-        }
-    }
-    return -1;
-}
-
-/*
-Purpose: Determine if the specified offsets are within the range radius.
-// ORIGINAL: 0x005A65A0 ?radius_move@@YAHHHH@Z 0x005A65A0-0x005A65D0 BYTE_EXACT
-// size      48 bytes
-// prototype int (__cdecl ?radius_move@@YAHHHH@Z)(int xCoord, int yCoord, int range)
-// callers   1   call targets   0
-// kind      game
-// flags     frame;sp_ready;purged_ok
-// calls     (none)
-Return Value: Range radius, otherwise -1 if not within range
-Status: Complete
-*/
-// Historical visibility note: the pinned image emits this body and also
-// calls it at different sites. The definition is now colocated with its
-// canonical marker; this pilot does not establish original TU provenance.
-
-
-int __cdecl radius_move(int x_radius_off, int y_radius_off, int range) {
-    for (int i = 0; i < range; i++) {
-        if (x_radius_off == RadiusOffsetX[i] && y_radius_off == RadiusOffsetY[i]) {
-            return i; // radius
-        }
-    }
-    return -1;
-}
-
-/*
-Purpose: Determine if the specified two tiles are within the range radius of each other.
-// ORIGINAL: 0x005A65D0 ?radius_move@@YAHHHHHH@Z 0x005A65D0-0x005A662C BYTE_EXACT
-// size      92 bytes
-// prototype int (__cdecl ?radius_move@@YAHHHHHH@Z)(int xCoordSrc, int yCoordSrc, int xCoordDst, int yCoordDst, int range)
-// callers   4   call targets   0
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     (none)
-// LEVER: two fixes, 0.709 -> 0.902 similar (3/40 raw, best flag set /O2 /Gy
-//        /GR- /Oy- /GX). (1) BUG IN THIS RECOVERY (not the original): the
-//        wraparound test compared against the precomputed `MapLongitude`
-//        global and adjusted by `MapLongitudeBounds` - a mismatched pair. The
-//        image reads ONLY `MapLongitudeBounds` (0x949870) here, computing its
-//        own `/2` inline via `cdq; sub; sar` for the threshold and using the
-//        UNHALVED value for the adjustment - the exact shape compass_move
-//        (0x005A6630) already documents, with `MapLongitudeBounds` where
-//        compass_move uses `MapLongitude`. Rewriting both threshold checks as
-//        `-((int)MapLongitudeBounds / 2)` / `((int)MapLongitudeBounds / 2)`
-//        and the adjustment as `MapLongitudeBounds` fixed the division shape.
-//        (2) Declaring `int y_radius_off = y_dst - y_src;` BEFORE
-//        `x_radius_off` (rather than evaluating `y_dst - y_src` inline at the
-//        tail call) matches the image computing the y-difference early,
-//        interleaved with the x-difference - moved 0.800 -> 0.902.
-// TRIED: remaining gap is an esi/ecx register swap running through the
-//            whole body - same register-allocation plateau as the rest of
-//            this file's xrange/on_map-loop family. Not chased further.
-Return Value: Range radius, otherwise -1 if not within range
-Status: Complete
-*/
-int __cdecl radius_move(int x_src, int y_src, int x_dst, int y_dst, int range) {
-    int x_radius_off = x_dst - x_src;
-    if (x_radius_off < -((int)MapLongitudeBounds / 2)) {
-        x_radius_off += MapLongitudeBounds;
-    }
-    if (x_radius_off > ((int)MapLongitudeBounds / 2)) {
-        x_radius_off -= MapLongitudeBounds;
-    }
-    int y_radius_off = y_dst - y_src;
-    return radius_move(x_radius_off, y_radius_off, range);
-}
-
-/*
-Purpose: Determine if the specified two tiles are within the radius directionally of each other.
-// ORIGINAL: 0x005A6630 ?compass_move@@YAHHHHH@Z 0x005A6630-0x005A66E0 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"reason":"Use the original full longitude bound for signed half-width thresholds and wrap adjustments, not the half-width tile-row stride.","evidence":["Pinned5A663A loads949870 MapLongitudeBounds into ESI; subsequent thresholds halve this register and wrapping adds/subtracts its unhalved value.","MapLongitude is the distinct68FAF0 packed-row stride; the historical LEVER below incorrectly interpreted the masked relocation target."]}
-// Historical LEVER (superseded wrong-global interpretation): this body had been copy-adapted from radius_move's wraparound test (compare against MapLongitude, adjust by MapLongitudeBounds), but the image never loads MapLongitudeBounds here at all - it computes `MapLongitude / 2` (a signed `cdq; sub; sar` halving, done twice) as the threshold AND adjusts by the un-halved `MapLongitude` itself. Matching that literally (`x_radius_off < -(ML/2)` / `+= ML`, and the mirrored upper bound) is BYTE_EXACT.
-// size      176 bytes
-// prototype int (__cdecl ?compass_move@@YAHHHHH@Z)(int xCoordSrc, int yCoordSrc, int xCoordDst, int yCoordDst)
-// callers   1   call targets   0
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: Range radius, otherwise -1 if not within range
-Status: Complete
-*/
-int __cdecl compass_move(int x_src, int y_src, int x_dst, int y_dst) {
-    int x_radius_off = x_dst - x_src;
-    if (x_radius_off < -((int)MapLongitudeBounds / 2)) {
-        x_radius_off += MapLongitudeBounds;
-    }
-    if (x_radius_off > ((int)MapLongitudeBounds / 2)) {
-        x_radius_off -= MapLongitudeBounds;
-    }
-    return sub_5a6510(x_radius_off, y_dst - y_src);
-}
-
 // ORIGINAL: 0x005A66E0 ?encrypt_write@@YAHPAXIIPAUFILE@@@Z 0x005A66E0-0x005A67A8 FILE BYTE_EXACT
 // symbol    ?encrypt_write@@YAHPAXIIPAU_iobuf@@@Z
 // this tree's FILE is struct _iobuf, so the tag differs from the image's
@@ -1512,9 +1403,9 @@ fail:
     return 1;
 }
 
-// RECOVERY_LITERAL: v1 0x00690D80 0x00690D82 $SG65661 0x005A94F0
-// RECOVERY_LITERAL: v1 0x00690D84 0x00690D87 $SG65663 0x005A94F0
-// RECOVERY_LITERAL: v1 0x00690D88 0x00690D8F $SG65666 0x005A94F0
+// RECOVERY_LITERAL: v1 0x00690D80 0x00690D82 $SG65616 0x005A94F0
+// RECOVERY_LITERAL: v1 0x00690D84 0x00690D87 $SG65618 0x005A94F0
+// RECOVERY_LITERAL: v1 0x00690D88 0x00690D8F $SG65621 0x005A94F0
 // ORIGINAL: 0x005A94F0 ?save_daemon@@YAHPAD@Z 0x005A94F0-0x005A96C3 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:ee0a7309708fe62c6408f9896b1bea59ef9f288b:src/unrecovered/005a94f0.cpp: complete identity/span and historical return-accumulator lesson", "Pinned5A95A1..5A95CD copies eight live process records93D4FC..93E1DC to93E978..93F658", "Pinned5389F0 preserves partial alias writes through the24-entry lock-state constructor loop", "src/game.cpp: reset_saved_process_slot_state separately initializes snapshot identity bytes at93E99C+i*19C", "recovery/tasks/save-daemon-owner-oct5.json", "recovery/tests/test_save_daemon_actual_source.py"], "reason": "Recover complete daemon save operation with original mutable-pointer ABI, error statuses, side-effect order and file cleanup. Persistent snapshot is an overlapping NetDaemon storage view; its observed endpoint is a lower bound, not a proven original class size or union declaration. Existing lock-state constructor initialization and separate startup identity initializer remain unchanged."}
 // TRIED: `fclose`/`remove` are catalogued nullary cdecl, so they are reached through explicit function-pointer casts rather than by name (a direct call fails C2660: too many arguments). The return-value accumulator (`edi`) starts at 2 before `header_write`, becomes 3 once the first `fwrite` succeeds, and only reaches 0 once `game_data` and the second `fwrite` both succeed - the fclose/remove tail runs unconditionally, and `remove` only when the status is still nonzero. Landing the closest control-flow-faithful form (divergence starts at instruction #6, on the `inc` vs. explicit reload of the reentrancy counter).
@@ -1613,9 +1504,9 @@ void __cdecl see_map_check() {
     }
 }
 
-// RECOVERY_LITERAL: v1 0x00690D90 0x00690D93 $SG65695 0x005A9760
-// RECOVERY_LITERAL: v1 0x00690D94 0x00690D9B $SG65700 0x005A9760
-// RECOVERY_LITERAL: v1 0x00690D9C 0x00690DA2 $SG65747 0x005A9760
+// RECOVERY_LITERAL: v1 0x00690D90 0x00690D93 $SG65650 0x005A9760
+// RECOVERY_LITERAL: v1 0x00690D94 0x00690D9B $SG65655 0x005A9760
+// RECOVERY_LITERAL: v1 0x00690D9C 0x00690DA2 $SG65702 0x005A9760
 // ORIGINAL: 0x005A9760 ?load_daemon@@YAHPADH@Z 0x005A9760-0x005A9B19 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/005a9760.cpp", "recovery/tasks/game-save-load-owner-coverage.json"], "reason": "Recover the complete load orchestration through actual windows, paths, player/base/vehicle state and PBEM/tamper lifecycle. The called game_data serializer remains explicitly unfinished; this is not working-game acceptance."}
 // symbol    ?load_daemon@@YAHPBDH@Z
@@ -1734,9 +1625,9 @@ int __cdecl load_daemon(LPCSTR path, int linearize_contours) {
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// RECOVERY_LITERAL: v1 0x00690DA4 0x00690DA6 $SG65762 0x005A9B20
-// RECOVERY_LITERAL: v1 0x00690DA8 0x00690DAB $SG65764 0x005A9B20
-// RECOVERY_LITERAL: v1 0x00690DAC 0x00690DB6 $SG65766 0x005A9B20
+// RECOVERY_LITERAL: v1 0x00690DA4 0x00690DA6 $SG65717 0x005A9B20
+// RECOVERY_LITERAL: v1 0x00690DA8 0x00690DAB $SG65719 0x005A9B20
+// RECOVERY_LITERAL: v1 0x00690DAC 0x00690DB6 $SG65721 0x005A9B20
 // ORIGINAL: 0x005A9B20 ?save_map_daemon@@YAHPAD@Z 0x005A9B20-0x005A9C05 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/unrecovered/005a9b20.cpp", "recovery/tasks/game-save-load-owner-coverage.json"], "reason": "Recover map-save header/version/data flow and preserve the original unconditional fclose and failed-file removal error behavior."}
 // symbol    ?save_map_daemon@@YAHPAD@Z
@@ -1767,9 +1658,9 @@ int __cdecl save_map_daemon(char *path) {
     return result;
 }
 
-// RECOVERY_LITERAL: v1 0x00690DB8 0x00690DBB $SG65778 0x005A9C10
-// RECOVERY_LITERAL: v1 0x00690DBC 0x00690DC3 $SG65783 0x005A9C10
-// RECOVERY_LITERAL: v1 0x00690DC4 0x00690DCE $SG65784 0x005A9C10
+// RECOVERY_LITERAL: v1 0x00690DB8 0x00690DBB $SG65733 0x005A9C10
+// RECOVERY_LITERAL: v1 0x00690DBC 0x00690DC3 $SG65738 0x005A9C10
+// RECOVERY_LITERAL: v1 0x00690DC4 0x00690DCE $SG65739 0x005A9C10
 // ORIGINAL: 0x005A9C10 ?load_map_daemon@@YAHPAD@Z 0x005A9C10-0x005A9DAD BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/005a9c10.cpp", "recovery/tasks/game-save-load-owner-coverage.json"], "reason": "Recover extension/header/version validation, map windows and map tiles, contour copy direction and Paths lifecycle through existing genuine owners."}
 // symbol    ?load_map_daemon@@YAHPAD@Z
@@ -2344,9 +2235,9 @@ int __cdecl load_map() {
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// RECOVERY_LITERAL: v1 0x00690F50 0x00690F53 $SG66034 0x005ABB90
-// RECOVERY_LITERAL: v1 0x00690F54 0x00690F56 $SG66039 0x005ABB90
-// RECOVERY_LITERAL: v1 0x00690F58 0x00690F63 $SG66043 0x005ABB90
+// RECOVERY_LITERAL: v1 0x00690F50 0x00690F53 $SG65989 0x005ABB90
+// RECOVERY_LITERAL: v1 0x00690F54 0x00690F56 $SG65994 0x005ABB90
+// RECOVERY_LITERAL: v1 0x00690F58 0x00690F63 $SG65998 0x005ABB90
 // ORIGINAL: 0x005ABB90 ?save_map@@YAXXZ 0x005ABB90-0x005ABD0C;0x0066221F-0x00662234 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/005abb90.cpp", "recovery/tasks/game-save-load-owner-coverage.json"], "reason": "Recover map-save dialog, selection, preference and save orchestration through lexical FileBox lifetime. Preserve both original spans including compiler cleanup; retain the seed."}
 // symbol    ?save_map@@YAXXZ
@@ -2380,7 +2271,7 @@ void __cdecl save_map() {
     save_map_daemon(name);
 }
 
-// RECOVERY_LITERAL: v1 0x00690F64 0x00690F8D $SG66046 0x005ABD10
+// RECOVERY_LITERAL: v1 0x00690F64 0x00690F8D $SG66001 0x005ABD10
 /*
 Purpose: Delete the initial auto-save game file.
 // ORIGINAL: 0x005ABD10 ?kill_auto_save@@YAXXZ 0x005ABD10-0x005ABD1C BYTE_EXACT
@@ -2472,7 +2363,7 @@ void __cdecl auto_save() {
 // RECOVERY_OBJECT: v1 0x00690D7C ?ScenEditorUndoPosition@@3HA
 int ScenEditorUndoPosition = 1; // 0x00690D7C
 
-// RECOVERY_LITERAL: v1 0x0069137C 0x0069139D $SG66081 0x005ABE40
+// RECOVERY_LITERAL: v1 0x0069137C 0x0069139D $SG66036 0x005ABE40
 /*
 Purpose: Load a Scenario Editor undo (type: 1) or redo (type: -1) auto-save. TODO: Revisit in the 
          future to fix some of the underlying issues with the undo/redo process.
@@ -2517,7 +2408,7 @@ void __cdecl load_undo(int type) {
     load_daemon(StringTemp, false);
 }
 
-// RECOVERY_LITERAL: v1 0x006913A0 0x006913C1 $SG66090 0x005ABEC0
+// RECOVERY_LITERAL: v1 0x006913A0 0x006913C1 $SG66045 0x005ABEC0
 /*
 Purpose: Remove all the existing Scenario Editor undo auto-saves.
 // ORIGINAL: 0x005ABEC0 ?wipe_undo@@YAXXZ 0x005ABEC0-0x005ABF14 BYTE_EXACT
@@ -2542,7 +2433,7 @@ void __cdecl wipe_undo() {
     }
 }
 
-// RECOVERY_LITERAL: v1 0x006913C4 0x006913E5 $SG66102 0x005ABF20
+// RECOVERY_LITERAL: v1 0x006913C4 0x006913E5 $SG66057 0x005ABF20
 /*
 Purpose: Handle the creation of an undo auto-save when certain Scenario Editor changes are made.
 // ORIGINAL: 0x005ABF20 ?auto_undo@@YAXXZ 0x005ABF20-0x005ABFEF BYTE_EXACT
@@ -2594,4 +2485,3 @@ void __cdecl auto_undo() {
     // so the name is already in hand.
     save_daemon(previous);
 }
-

@@ -1259,7 +1259,7 @@
           "-c"
         ]
       },
-      "src/vehicle_ratings.cpp": {
+      "src/design_workshop.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1277,7 +1277,7 @@
           "-c"
         ]
       },
-      "src/vehicle_stats.cpp": {
+      "src/radius.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1295,7 +1295,7 @@
           "-c"
         ]
       },
-      "src/prototype_history.cpp": {
+      "src/sort.cpp": {
         "flags": [
           "/nologo",
           "/TP",

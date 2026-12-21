@@ -226,13 +226,11 @@ set(OPENSMACX_SOURCES
     src/faction_treaty.cpp
     src/enemy.cpp
     src/goals.cpp
-    # Provisional boundaries within the vehicle contribution. The formatter
-    # family owns its literal run, and the prototype history shares an 8-byte record.
+    # The Mac build separates file headers from prototype design. Keep the
+    # rating functions visible to prune_protos and propose_proto for inlining.
     src/file_header.cpp
-    src/vehicle_ratings.cpp
-    src/vehicle_stats.cpp
-    src/prototype_history.cpp
     src/veh.cpp
+    src/design_workshop.cpp
     src/init.cpp
     src/language.cpp
     src/lock.cpp
@@ -249,11 +247,13 @@ set(OPENSMACX_SOURCES
     src/probe.cpp
     src/vehicle_cost.cpp
     src/winnodelist.cpp
+    src/radius.cpp
     src/game.cpp
     src/score.cpp
     src/replaywin.cpp
     src/setup.cpp
     src/social.cpp
+    src/sort.cpp
     src/stack.cpp
     src/tech.cpp
     src/terran.cpp
@@ -388,10 +388,8 @@ set_source_files_properties(
     src/faction_treaty.cpp
     src/aggression.cpp
     src/file_header.cpp
-    src/vehicle_ratings.cpp
-    src/vehicle_stats.cpp
-    src/prototype_history.cpp
     src/veh.cpp
+    src/design_workshop.cpp
     src/goals.cpp
     src/orders.cpp
     src/battle.cpp
@@ -411,10 +409,12 @@ set_source_files_properties(
 # Newgame's original entries and the measured in-class Flic cleanup retain this
 # source profile; this does not assert the original translation-unit boundary.
 set_source_files_properties(
+    src/radius.cpp
     src/game.cpp
     src/control.cpp
     src/setup.cpp
     src/social.cpp
+    src/sort.cpp
     src/colortables.cpp
     src/icons.cpp
     src/game_calendar.cpp
@@ -520,10 +520,8 @@ set_property(SOURCE
     src/score.cpp
     src/tutor.cpp
     src/file_header.cpp
-    src/vehicle_ratings.cpp
-    src/vehicle_stats.cpp
-    src/prototype_history.cpp
     src/veh.cpp
+    src/design_workshop.cpp
     src/goals.cpp
     src/orders.cpp
     src/battle.cpp
@@ -537,10 +535,12 @@ set_property(SOURCE
     src/console.cpp
     src/statwin.cpp
     src/credits.cpp
+    src/radius.cpp
     src/game.cpp
     src/control.cpp
     src/setup.cpp
     src/social.cpp
+    src/sort.cpp
     src/colortables.cpp
     src/game_calendar.cpp
     src/icons.cpp

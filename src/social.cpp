@@ -1010,32 +1010,3 @@ void __cdecl social_select(int faction_id) {
     if (IsMultiplayerNet == 0)
         social_set(selected_faction);
 }
-
-/*
-Purpose: For the count, sort both id and value arrays by the least to greatest value (ascending).
-// ORIGINAL: 0x005B5690 ?sort@@YAXHPAHPAH@Z 0x005B5690-0x005B56F5 BYTE_EXACT
-// The pinned original resets a pass flag at its head, sets it after both
-// swaps, and restarts immediately after the first swap in the pass.
-// symbol    ?sort@@YAXHPAH0@Z
-// size      101 bytes
-// prototype void (__cdecl ?sort@@YAXHPAHPAH@Z)(int count, int* id, int* value)
-// callers   2   call targets   1
-// kind      game
-// flags     frame;sp_ready;purged_ok
-// calls     0x00628A50
-Return Value: n/a
-Status: Complete
-*/
-void __cdecl sort(int count, int *id, int *value) {
-    int swapped;
-    do {
-        swapped = 0;
-        for (int i = 0; !swapped && i < count - 1; ++i) {
-            if (value[i] > value[i + 1]) {
-                swap(&value[i], &value[i + 1]);
-                swap(&id[i], &id[i + 1]);
-                swapped = 1;
-            }
-        }
-    } while (swapped != 0);
-}
