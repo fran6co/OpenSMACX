@@ -244,7 +244,7 @@ int __cdecl init_sound(void *window, unsigned long backends) {
         return loadResult;
     }
     if (SoundDllModule != 0) {
-        SoundXOrdinal3InitTimer()(0, 0);
+        SoundDllProcs.proc.init_timer(0, 0);
     }
     int result = WaveDeviceGlobal.init(window, backends);
     if (result != 0) {
@@ -273,7 +273,7 @@ int __cdecl release_sound() {
         return 1;
     }
 
-    SoundXOrdinal4ReleaseSound()();
+    SoundDllProcs.proc.release_sound();
 
     while (SoundChainHead != 0) {
         Sound *sound = SoundChainHead;
@@ -419,7 +419,7 @@ int __cdecl init_sound_timer(unsigned long timer, unsigned long resolution) {
     if (SoundDllModule == 0) {
         return 4;
     }
-    return SoundXOrdinal3InitTimer()(timer, resolution);
+    return SoundDllProcs.proc.init_timer(timer, resolution);
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -429,7 +429,7 @@ int __cdecl get_sound_version() {
     if (SoundDllModule == 0) {
         return 0;
     }
-    return static_cast<int>(SoundXOrdinal11Version()());
+    return static_cast<int>(SoundDllProcs.proc.version());
 }
 
 // Ordinal 1 is the device-creation callback already typed by

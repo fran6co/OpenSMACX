@@ -107,9 +107,12 @@ class Sound : public Patch {
   virtual int set_fade_in(unsigned int fade_in);   // slot 21 (0x4C65B0)
   virtual int is_looping();                        // slot 22 (0x4C6690)
   virtual int is_playing();                        // slot 23 (0x4C64C0)
-  virtual int is_loaded();                        // slot 24 (0x448380)
-  virtual Sound *get_next();                       // slot 25 (0x448310)
-  virtual Sound *get_prev();                       // slot 26 (0x448320)
+  // slot 24 (0x448380)
+  virtual int is_loaded() { return static_cast<int>(flags_40_ << 31) >> 31; }
+  // slot 25 (0x448310)
+  virtual Sound *get_next() { return chain_next_; }
+  // slot 26 (0x448320)
+  virtual Sound *get_prev() { return chain_prev_; }
   // Pure in the original base; Wave/Effect select 0x004C6F20, whose
   // stack argument is the mask and whose common return clears eax.
   virtual int set_attrib(unsigned long attrib) = 0; // slot 27 is pure in the pinned Sound table
@@ -123,7 +126,8 @@ class Sound : public Patch {
   // old tail declared get_time non-virtual after detach, which left Sound a
   // slot short and shifted every derived class's own slots one early.
   virtual int get_time();                          // slot 29 (0x4C66A0)
-  virtual uint32_t get_type();                     // slot 30 (0x448330)
+  // slot 30 (0x448330)
+  virtual uint32_t get_type() { return type_; }
   virtual int attach();                            // slot 31 (0x4C6370)
   virtual int detach();                            // slot 32 (0x4C63D0)
 
@@ -236,12 +240,6 @@ inline SoundXCreateSoundProc SoundXOrdinal1CreateSound() {
 inline SoundXDeleteSoundProc SoundXOrdinal2DeleteSound() {
   return SoundDllProcs.proc.delete_sound;
 }
-inline SoundXInitTimerProc SoundXOrdinal3InitTimer() {
-  return SoundDllProcs.proc.init_timer;
-}
-inline SoundXReleaseSoundProc SoundXOrdinal4ReleaseSound() {
-  return SoundDllProcs.proc.release_sound;
-}
 inline SoundXWaveDeviceCreateProc SoundXOrdinal5WaveDeviceCreate() {
   return SoundDllProcs.proc.wave_device_create;
 }
@@ -260,13 +258,9 @@ inline SoundXWaveInDeviceCreateProc SoundXOrdinal9WaveInDeviceCreate() {
 inline SoundXWaveInDeviceDeleteProc SoundXOrdinal10WaveInDeviceDelete() {
   return SoundDllProcs.proc.wave_in_device_delete;
 }
-inline SoundXVersionProc SoundXOrdinal11Version() {
-  return SoundDllProcs.proc.version;
-}
 
 // Product wrappers around the loader-owned module/export table.
 void __cdecl unload_sound_dll();
-int __cdecl init_sound_timer(unsigned long timer, unsigned long resolution);
 int __cdecl get_sound_version();
 int __cdecl sound_header_version();
 // Every accessor invocation reloads the current table cell; the loader's

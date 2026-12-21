@@ -2865,23 +2865,17 @@ Status: Complete
 // Ownership is also witnessed by attach/detach's typed chain manipulation.
 // ORIGINAL: 0x00448310 sub_448310 0x00448310-0x00448314 BYTE_EXACT
 // symbol    ?get_next@Sound@@UAEPAV1@XZ
-Sound *Sound::get_next() {
-    return chain_next_;
-}
+// body src/sound.h
 
 // Purpose: Return the previous Sound in the common chain (family slot 26).
 // ORIGINAL: 0x00448320 sub_448320 0x00448320-0x00448324 BYTE_EXACT
 // symbol    ?get_prev@Sound@@UAEPAV1@XZ
-Sound *Sound::get_prev() {
-    return chain_prev_;
-}
+// body src/sound.h
 
 // Purpose: Return the type field written by Sound::set_type (family slot 30).
 // ORIGINAL: 0x00448330 sub_448330 0x00448330-0x00448334 BYTE_EXACT
 // symbol    ?get_type@Sound@@UAEIXZ
-uint32_t Sound::get_type() {
-    return type_;
-}
+// body src/sound.h
 
 // The Windows multimedia clock is a system import, not storage in this build.
 // RECOVERY_IMPORT: v1 __imp__timeGetTime@0 WINMM.dll name:timeGetTime
@@ -2914,12 +2908,7 @@ uint32_t Sound::get_type() {
 // Historical seed catalog (inactive): deferred=()
 // ORIGINAL: 0x00448340 sub_448340 0x00448340-0x0044834F BYTE_EXACT
 // symbol    ?is_loaded@Wave@@UAEHXZ
-int Wave::is_loaded() {
-    if (device_ != 0) {
-        return device_->is_loaded();
-    }
-    return 0;
-}
+// body src/wave.h
 
 // Historical seed catalog (inactive): /*
 // Historical seed catalog (inactive): Purpose: Sign-extend bit 0 of field 0x40: 0 or -1.
@@ -2962,9 +2951,7 @@ int Wave::is_loaded() {
 // The original Sound table selects 0x00448380 at slot 24 (Mac Sound::is_loaded,
 // the same bit-0 sign extension). This
 // inherited integer contract sign-extends flags_40_ bit zero.
-int Sound::is_loaded() {
-    return static_cast<int>(flags_40_ << 31) >> 31;
-}
+// body src/sound.h
 
 
 // ORIGINAL: 0x004483C0 j_??1Ambience@@QAE@XZ 0x004483C0-0x004483C5 FILE BYTE_EXACT

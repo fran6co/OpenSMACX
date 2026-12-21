@@ -1431,17 +1431,13 @@ fallback:
 // ORIGINAL: 0x00406B70 sub_406b70 0x00406B70-0x00406B9C BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["historical seed:src/recovered/units/00406b70.cpp", "task:popup-linked-dialog-helper-owners", "Pinned Popup6695C8 slot48 forwards through actual Dialogs shared GraphicWin/Win virtual base. Other observed tables66A968/66CC20/66DE44 remain unresolved cross-owner occurrences, not new owner claims."], "reason": "Recover this complete operation in its genuine C++ popup/diplomacy owner using actual members, virtual dispatch and typed shared dependencies; retain original identity, spans, claims and seed discoveries."}
 // symbol    ?on_scrolled@Popup@@UAEXHH@Z
-inline void Popup::on_scrolled(int first, int second) {
-    dialogs_.on_scrolled(first, second);
-}
+// body src/popup.h
 
 // Superseded seed removal retains historical Git provenance below.
 // ORIGINAL: 0x00406BA0 sub_406ba0 0x00406BA0-0x00406BCC BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["historical seed:src/recovered/units/00406ba0.cpp", "task:popup-linked-dialog-helper-owners", "Pinned Popup6695C8 slot49 forwards through actual Dialogs shared GraphicWin/Win virtual base. Other observed tables66A968/66CC20/66DE44 remain unresolved cross-owner occurrences, not new owner claims."], "reason": "Recover this complete operation in its genuine C++ popup/diplomacy owner using actual members, virtual dispatch and typed shared dependencies; retain original identity, spans, claims and seed discoveries."}
 // symbol    ?on_scrolling@Popup@@UAEXHH@Z
-inline void Popup::on_scrolling(int first, int second) {
-    dialogs_.on_scrolling(first, second);
-}
+// body src/popup.h
 
 // The shared scratch slot at 0x009BC070 base_at() (base.cpp) already names -
 // its own comment there says the purpose is "inferred only from this one

@@ -112,9 +112,14 @@ class Wave : public Sound {
   int set_attrib(unsigned long attrib);
   int get_attrib();
 
-  // Slot 24 is inherited from Sound but Wave overrides it to call
+  // Slot 24 (0x00448340) is inherited from Sound but Wave overrides it to call
   // the DLL-created Sound-family object at device_ (+0x3C).
-  virtual int is_loaded();  // slot 24, original 0x00448340
+  virtual int is_loaded() {
+    if (device_ != 0) {
+      return device_->is_loaded();
+    }
+    return 0;
+  }
   // Original Wave (0x0066E44C) and Effect (0x0066B7A4) tables agree on
   // this derived virtual sequence, slots 33..56. In particular FX::init
   // calls set_pitch through slot 38, and Effect::init calls load at 35.
@@ -171,9 +176,6 @@ class Effect : public Wave {
   void init(char *fname, long flags);  // original mangled parameter J
 };
 
-// Owned by the original process at 0x007FFF00, directly after MultiWindow.
-extern Wave g_MULTIWIN_WAVE;
-
 // The process-wide wave, at the fixed address wave.cpp pins it to. Declared
 // here so control_game (game.cpp) reaches it by name.
 extern Wave g_WAVE_GENERAL;  // 0x00945ED0
@@ -222,6 +224,4 @@ extern Wave g_SCOOT_WAVE;  // 0x00749C18
 // hook storage before resolving a filename. The Win global names are
 // provisional descriptions of the observed consumers.
 typedef void(__cdecl *func_effect_callback)();
-void __cdecl input_callback();
 void __cdecl ok_callback();
-void __cdecl passover_callback();

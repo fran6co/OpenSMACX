@@ -60,8 +60,12 @@ class Popup : public BasePop {
   // 0x00404A80, homed in apopup.cpp.
   void hide();
   void on_redraw();
-  void on_scrolled(int first, int second) override;
-  void on_scrolling(int first, int second) override;
+  void on_scrolled(int first, int second) override {
+    dialogs_.on_scrolled(first, second);
+  }
+  void on_scrolling(int first, int second) override {
+    dialogs_.on_scrolling(first, second);
+  }
   virtual void on_adjust_button_placement(int *x, int *y, int *unused);
   Scroll *on_listbox_scroll_delete(Scroll *scroll) override;
 
@@ -305,7 +309,3 @@ inline int __cdecl popup_get_check_bit(int bit_index) {
 
 // Fill an existing popup with all six original time-control rows.
 void __cdecl time_controls_dialog(Popup *popup);
-
-// Provisional behavior names; original helper identities remain source mapped.
-void __cdecl popup_pending_link_dialog(const char *label);
-int __cdecl popup_faction_datalinks(int faction_id);
