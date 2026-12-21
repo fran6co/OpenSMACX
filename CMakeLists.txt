@@ -146,7 +146,10 @@ target_include_directories(zlib PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src/vendor/z
 # to them rather than the other way round. The original was compiled without
 # /Ob2: its static helpers (putShortMSB, flush_pending, bi_*, ...) stay out of
 # line, so /Ob1 overrides CMake's default C release flags.
-target_compile_options(zlib PRIVATE /W0 $<$<NOT:$<CONFIG:Debug>>:/Ob1>)
+# The image records 12 VC6 SP3 C objects and 132 RTM C objects. The twelve
+# zlib members of Jackal account for the SP3 group. Their linked sections
+# are identical under both compilers, but the compiler records differ.
+target_compile_options(zlib PRIVATE --compiler=vc6sp3 /W0 $<$<NOT:$<CONFIG:Debug>>:/Ob1>)
 
 set(OPENSMACX_SOURCES
     src/stringstruct.cpp
