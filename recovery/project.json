@@ -2453,6 +2453,23 @@
           "-c"
         ]
       },
+      "src/console_menu_policy.cpp": {
+        "flags": [
+          "/nologo",
+          "/TP",
+          "/Zm200",
+          "/GX",
+          "/Og",
+          "/Ot",
+          "/Gs",
+          "/Gy",
+          "/Ob2",
+          "-MT",
+          "/W4",
+          "/Oy-",
+          "-c"
+        ]
+      },
       "src/messagewin.cpp": {
         "flags": [
           "/nologo",
