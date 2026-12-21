@@ -40,9 +40,9 @@
 // ~Dialogs in place (0x41D0xx: close@Dialogs, ~EditGroup, ~SpriteBox, ...).
 #define DIALOGS_DTOR_INLINE
 #include "stdafx.h"
+#include "wave.h"
 #include "font_metrics.h"
 #include "interface_fonts.h"
-#include "wave.h"
 #include "basewin.h"
 #include "win.h"
 #include "subinterface.h"
