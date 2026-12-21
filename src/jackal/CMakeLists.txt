@@ -12,7 +12,8 @@
 # objects. In the image their members interleave with Jackal's in
 # dependency-resolution waves, which LINK produces only within one archive.
 # Keep the compiler settings on the individual object targets. The linker
-# searches those members together in the second archive.
+# searches the geometry object with the visual controls and the remaining
+# AnimaTek and zlib objects with the final group.
 #
 # The member list is in image order (each unit's main .text run, tumap.py);
 # LINK takes archive members by need, so the order records the evidence and
@@ -33,13 +34,17 @@ add_library(jackal STATIC
 # Reconstruct the extraction boundary after Caviar (0x616AA0..0x618EA0).
 # BaseWin's generated cleanup references ~Font before its constructor calls
 # Caviar. A single archive therefore puts Font's 0x7B0 bytes before Caviar.
-# Two searches preserve the image order without forcing any symbol live.
-# This is a layout reconstruction, not evidence for two historical libraries.
-add_library(jackal_tail STATIC
+# These search boundaries reproduce layout. The historical archive count is unknown.
+add_library(jackal_visual STATIC
     font.cpp texture.cpp imagebutton.cpp
     random.cpp parse.cpp log.cpp polygon.cpp graphics_language.cpp
     popup_api.cpp filemap.cpp general.cpp stringbox.cpp
-    flic.cpp buttongroup.cpp autosound.cpp pushbutton.cpp directdraw.cpp
+    flic.cpp)
+
+# Datalink constructs Flic first, but VC6 lists the ButtonGroup constructor
+# first in COFF. Finish the visual group before resolving ButtonGroup.
+add_library(jackal_tail STATIC
+    buttongroup.cpp autosound.cpp pushbutton.cpp directdraw.cpp
     jackal.cpp net_class.cpp checkbutton.cpp net_fifo.cpp vector.cpp
     env_open.cpp filebox.cpp texheap.cpp ddinit.cpp video.cpp cursor.cpp
     trig.cpp net_session_picker.cpp video_queue.cpp)
@@ -49,7 +54,7 @@ add_library(jackal_tail STATIC
 # under SP3 and gained ClassList<JackalVoiceRx>::add 0x00633180, while the
 # application lost 30. The wrapper's explicit recipe option selects the SP3
 # BIN (recovery/environment/wine.py, ~/opt/vc6sp3/PROVENANCE.md).
-foreach(part IN ITEMS jackal jackal_tail)
+foreach(part IN ITEMS jackal jackal_visual jackal_tail)
     target_include_directories(${part} PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
     get_target_property(_jackal_sources ${part} SOURCES)
     set_property(SOURCE ${_jackal_sources} APPEND PROPERTY COMPILE_OPTIONS "--compiler=vc6sp3")
@@ -58,8 +63,13 @@ foreach(part IN ITEMS jackal jackal_tail)
 endforeach()
 # Firaxis's Caviar wrapper (caviar.cpp) drives the AnimaTek library and
 # includes its headers.
-target_link_libraries(jackal_tail PUBLIC caviar zlib)
-target_link_libraries(jackal PUBLIC jackal_tail)
+set(geometry_object "/caviar_geometry[.]cpp[.]obj$")
+target_sources(jackal_visual PRIVATE "$<FILTER:$<TARGET_OBJECTS:caviar>,INCLUDE,${geometry_object}>")
+target_sources(jackal_tail PRIVATE "$<FILTER:$<TARGET_OBJECTS:caviar>,EXCLUDE,${geometry_object}>")
+target_include_directories(jackal_tail PUBLIC "$<TARGET_PROPERTY:caviar,INTERFACE_INCLUDE_DIRECTORIES>")
+target_link_libraries(jackal_tail PUBLIC zlib)
+target_link_libraries(jackal_visual PUBLIC jackal_tail)
+target_link_libraries(jackal PUBLIC jackal_visual)
 
 # Native member-reference verification needs these owners' actual CodeView types.
 # Qualified /Z7 controls preserve their runtime code, data, EH and FPO content.
