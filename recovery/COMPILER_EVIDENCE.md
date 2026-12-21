@@ -10,6 +10,37 @@ Rules established by the 2026-11 lean match loop (inline budget, EH teardown,
 loop shape, unit coupling) and the measured-neutral levers live in
 `MATCHING_GUIDE.md`.
 
+## LINK 6.00 and the first PE header difference
+
+The DOS field at file offset 0x3c points past the Rich records and linker
+padding. With the original DOS stub and eleven records, LINK can emit
+different PE offsets even though the Rich trailer stays at 0xe8.
+
+The original has 126 C++ contributions with product ID 0x000b1fe8 (RTM),
+66 with 0x000b20ff (SP3), and 29 with ID zero. Holding the other eight
+records fixed, splitting existing functions into separate objects in
+disposable links gave these controls.
+
+| RTM | SP3 | ID zero | Rich key | PE offset |
+| ---: | ---: | ---: | ---: | ---: |
+| 121 | 63 | 25 | 0x656ed45e | 0x108 |
+| 126 | 63 | 25 | 0x95718619 | 0x0f8 |
+| 121 | 66 | 25 | 0xe595c7db | 0x108 |
+| 126 | 66 | 25 | 0x15987996 | 0x100 |
+| 126 | 66 | 29 | 0x15987996 | 0x100 |
+
+For these images the stub contributes 0x884f3421 to the key. Add each
+32-bit product ID rotated left by its count modulo 32, wrapping the sum
+to 32 bits. ID zero changes the stored count at 0xbc without changing
+the key. The last row reproduced the original through the PE signature
+and section count, before timestamp normalization.
+
+The controls used game vehicle helpers, Jackal integer conversions and
+Caviar geometry routines. They establish sensitivity to object counts
+only. Splitting a callee from its callers changed code generation and
+displaced later functions. Recover actual boundaries from independent
+evidence such as inlining, contribution order and data ownership.
+
 ## Structural questions first
 
 - Regrouping MainInterface exposed duplicate dynamic initialization: a Wave
