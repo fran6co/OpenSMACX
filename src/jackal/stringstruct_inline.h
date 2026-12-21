@@ -16,9 +16,8 @@
 // (ClassList<JackalVoiceRx>::add 0x00633180, net_class.cpp), the Mac
 // template's add(int) and remove(int). The markers and the fatal-box literal
 // bindings stay in those .cpp files.
-// WORKAROUND(decl): only the units that instantiate these include this
-// header; the original stringstruct header probably carried them for every
-// list user, which would shift the declaration counts of every includer.
+// Keep the allocating implementation in the explicit instantiation units.
+// Datalink's topic renderers call the shared StringStruct add out of line.
 #include "stringstruct.h"
 #include "heap.h"
 #include "general.h"  // mem_get

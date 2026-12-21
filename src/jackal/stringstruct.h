@@ -248,12 +248,16 @@ class ClassList : public virtual HeapNew {
 // RECOVERY_GENERATED: v1 vbtable 0x006693B0 ? ??_8?$ClassList@VStringStruct@@@@7B@ 0x00401000
   virtual int fill_entry(T *entry);
   virtual void kill_entry(T *entry);
-  // Zeroes the five list fields between the list's vtable stage and
-  // StringList's stage, in the image's order. The ordinary inline definition
-  // below makes this initialization available to the original cross-TU
-  // construction chains; the virtual-base initialization flag remains
-  // compiler-owned, not an explicit source integer parameter.
-  ClassList();
+  // The Mac constructor at 0xBCF08 clears these five fields in order.
+  // The compiler handles the virtual HeapNew base.
+  ClassList() {
+    head_ = 0;
+    current_ = 0;
+    entry_count_ = 0;
+    current_position_ = 0;
+    allocator_ = 0;
+  }
+
   // The compiler stages the base tables before this cleanup. StringList's
   // destructor owns the earlier derived stage, where its text-removal hook
   // must still be active. These are real C++ destructor transitions, not
@@ -302,7 +306,6 @@ class ClassList : public virtual HeapNew {
   // 0x00401100 appends an entry and payload, then invokes the insertion hook.
   // Allocation failures retain the original partially updated list state.
   int add(int id);
-  // The Mac's remove(int); stringstruct_inline.h.
   void remove(int id);
   // The Mac's ClassList<T>::remove_current() (0x151238): unlink the cursor's
   // entry, re-reading current_ for each unlink step, advance the cursor, drop
@@ -367,60 +370,6 @@ int ClassList<T>::fill_entry(T *) { return 0; }
 template <class T>
 // RECOVERY_SHARED: v1 0x00404270 0x00404273 ?kill_entry@?$ClassList@VStringStruct@@@@UAEXPAVStringStruct@@@Z 0x00401000
 void ClassList<T>::kill_entry(T *) { }
-
-// 0x00401000: the header inline every unit sees (the Mac keeps it out of
-// line, 108 bytes, 21 sites in 18 functions); stringstruct.cpp's explicit
-// instantiation keeps the copy emitted. The image calls it from 12
-// functions, once each, all through a StringList local: Datalink::draw_unit,
-// draw_chassis, draw_reactor, draw_weapon, draw_defense, draw_ability
-// (0x0042CA13 .. 0x0042EE83), MonuWin::on_redraw (0x00473733),
-// NetWin::draw_session_info (0x00480956), PickTech::draw_tech (0x00485361),
-// QuayleWin::on_redraw (0x00495723), ReportIF::draw_projects (0x004AA103)
-// and UV2Player::show_post_movie_text (0x004BEF71; image symbol ?UNK3).
-// Each is a StringList local: StringList's implicit constructor expanded,
-// this base constructor called at depth 2. The image expands the whole chain
-// at the ten constructor sites that build a StringList member or base
-// (sub_4450B0, Interlude, ProdPicker x3, SetupWin, BasePop x2, Dialog,
-// StringBox).
-// WORKAROUND(inline): the original constructor is a CHARGED /Ob2 inline;
-// ours with five stores was free (MATCHING_GUIDE 2.8 rule 3), so it expanded
-// at all 22 sites and the depth-2 calls needed local probes (draw_tech
-// 8 x 24-if, draw_weapon 6 sites, uv2player 6+ sites). The out-of-line body
-// 0x00401000 is these five stores in this order after the HeapNew chain, no
-// EH frame, byte-exact, so the extra cost is not in emitted code: the
-// redundant allocator_ stores below are dead (the copy stays exact) and only
-// raise the source cost. Window (r48, 2026-11-25): 9..13 of them reproduce
-// all 22 decisions with the draw_tech and draw_weapon probes removed
-// (8 or fewer: draw_tech, draw_reactor, draw_weapon, draw_defense expand;
-// 14+: ProdPicker's third list is called). Refuted: a dearer HeapNew
-// constructor (8 dead global stores there break the four ClassList<T>::add
-// copies, ProdPicker, NetWin::draw_session_info, AlphaNet::pick_service);
-// later sites in an explicit StringList constructor (free sites there move
-// nothing); init(0) after the stores (it folds remove_all but adds an EH
-// frame the image lacks). Original spelling unknown.
-// The Mac witness does not supply it (r49, 2026-11-25): its out-of-line
-// constructor 0xBCF08 (108 bytes) is the vbase-flag test, the HeapNew stores,
-// the vftable/vbtable install and exactly these five zero stores (+8..+18),
-// with no call, no helper and no extra member store; StringList's own
-// constructor 0xBCE48 only calls it. Re-measured at r49 (fe screens and
-// feall --all): 0..8 dead stores lose only draw_weapon (draw_tech moves
-// 273 -> 372), 9..13 are flat, 14 loses ProdPicker. Same-code spellings that
-// stay free: a mem-initializer list (also reorders the stores: 17 lost),
-// pointer casts, `this->`, no `inline` keyword, `current_ = head_` copies,
-// a local, dead `if (field) field = 0` tests, `((void)0)` statements, and
-// the stores moved into a nested inline helper (nested size is not charged
-// to the constructor). memset changes the emitted code.
-template <class T>
-inline ClassList<T>::ClassList() {
-    head_ = 0;
-    current_ = 0;
-    entry_count_ = 0;
-    current_position_ = 0;
-    allocator_ = 0;
-    allocator_ = 0; allocator_ = 0; allocator_ = 0; allocator_ = 0;
-    allocator_ = 0; allocator_ = 0; allocator_ = 0; allocator_ = 0;
-    allocator_ = 0; allocator_ = 0; allocator_ = 0;
-}
 
 class StringList : public ClassList<StringStruct> {
  public:

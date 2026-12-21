@@ -58,7 +58,7 @@ MultiDebug::MultiDebug() {
     net_ = 0;
 }
 
-// RECOVERY_LITERAL: v1 0x00691E80 0x00691E90 $SG46516 0x005C9860
+// RECOVERY_LITERAL: v1 0x00691E80 0x00691E90 $SG46515 0x005C9860
 /*
 Purpose: Bring the standing debug window up on its GraphicWin base, then
          arm the pieces that make it a debug window: the face it draws with,

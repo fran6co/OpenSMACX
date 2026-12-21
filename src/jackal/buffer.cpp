@@ -776,11 +776,11 @@ int __stdcall Buffer::load_tga(const char * a1, Palette * a2, int a3, int a4) {
         goto has_ext;
     }
     switch (Language) {
-// RECOVERY_LITERAL: v1 0x00696C58 0x00696C5D $SG43430 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C58 0x00696C5D $SG43429 0x005D7B40
         case 1: strcat(path, ".tgf"); break;
-// RECOVERY_LITERAL: v1 0x00696C60 0x00696C65 $SG43432 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C60 0x00696C65 $SG43431 0x005D7B40
         case 2: strcat(path, ".tgg"); break;
-// RECOVERY_LITERAL: v1 0x00696C68 0x00696C6D $SG43434 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C68 0x00696C6D $SG43433 0x005D7B40
         default: strcat(path, ".tga"); break;
     }
   has_ext:
@@ -832,11 +832,11 @@ int __stdcall Buffer::load_bmp(const char * a1, Palette * a2, int a3, int a4) {
         goto has_ext;
     }
     switch (Language) {
-// RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG43463 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG43462 0x005D7CA0
         case 1: strcat(path, ".bmf"); break;
-// RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG43465 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG43464 0x005D7CA0
         case 2: strcat(path, ".bmg"); break;
-// RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG43467 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG43466 0x005D7CA0
         default: strcat(path, ".bmp"); break;
     }
   has_ext:
@@ -903,7 +903,7 @@ int Buffer::load_pcx(const char *filename, Palette *palette, int tgl, int height
         --scan;
     }
     if (scan == path) {
-// RECOVERY_LITERAL: v1 0x00696C88 0x00696C8D $SG43487 0x005D7DE0
+// RECOVERY_LITERAL: v1 0x00696C88 0x00696C8D $SG43486 0x005D7DE0
         strcat(path, ".pcx");
     }
 
@@ -3851,7 +3851,7 @@ char *Buffer::find_line_break_l(char * a1, int * a2, int a3) {
                 next_slot = field_514_;
                 break;
             case '$':
-// RECOVERY_LITERAL: v1 0x00696C90 0x00696C97 $SG44536 0x005DC410
+// RECOVERY_LITERAL: v1 0x00696C90 0x00696C97 $SG44535 0x005DC410
                 if (strncmp(cursor, "$LINK<", 6) == 0) {
                     markup_pending_ = 1;
                     next_slot = 3;
@@ -4019,7 +4019,7 @@ int Buffer::text_width(LPSTR text) {
 
 /*
 Purpose: Measure `len` bytes of a string, following the buffer's markup.
-// RECOVERY_LITERAL: v1 0x00696C98 0x00696C9F $SG44611 0x005DC7C0
+// RECOVERY_LITERAL: v1 0x00696C98 0x00696C9F $SG44610 0x005DC7C0
 // ORIGINAL: 0x005DC7C0 ?text_width@Buffer@@QAEHPADH@Z 0x005DC7C0-0x005DCA02 BYTE_EXACT
 // TRIED: THE HELPER SHAPE, spelled and refused. The image's scan is one
 //            helper INLINED TWICE - specialised on font slot 3, the '='
@@ -4338,13 +4338,13 @@ int Buffer::write_multi_font_raw_l(LPSTR text, int x_coord, int y_coord,
             next_slot = write_font_slot_;
             break;
         case '$':
-            // RECOVERY_LITERAL: v1 0x00696CA0 0x00696CA7 $SG44670 0x005DCAE0
+            // RECOVERY_LITERAL: v1 0x00696CA0 0x00696CA7 $SG44669 0x005DCAE0
             if (strncmp(stop, "$LINK<", 6) == 0) {
                 markup_pending_ = 1;
                 next_slot = 3;
                 if ((++link_count_) > 20) {
-                    // RECOVERY_LITERAL: v1 0x00696CA8 0x00696CB1 $SG44672 0x005DCAE0
-                    // RECOVERY_LITERAL: v1 0x00696CB4 0x00696CD6 $SG44673 0x005DCAE0
+                    // RECOVERY_LITERAL: v1 0x00696CA8 0x00696CB1 $SG44671 0x005DCAE0
+                    // RECOVERY_LITERAL: v1 0x00696CB4 0x00696CD6 $SG44672 0x005DCAE0
                     MessageBoxA(nullptr, "Maximum hypertext links exceeded!",
                                 "WARNING!", 0);
                 }
@@ -5468,7 +5468,7 @@ int Buffer::wrap_height_flying(char *a1, int a2) {
     return wrap_height_flying(a1);
 }
 
-// RECOVERY_LITERAL: v1 0x00696CD8 0x00696CDA $SG45073 0x005DDDE0
+// RECOVERY_LITERAL: v1 0x00696CD8 0x00696CDA $SG45072 0x005DDDE0
 // ORIGINAL: 0x005DDDE0 ?wrap_height_flying@Buffer@@QAEHPAD@Z 0x005DDDE0-0x005DDEEA BYTE_EXACT
 // Early returns (not nested ifs) and a `while (text)` loop: VC6 folds its
 // redundant test into the back-edge jmp, and pushes edi in the prologue.
@@ -5623,7 +5623,7 @@ int Buffer::wrap_flying(char *a1, int a2, int a3, int a4) {
     return wrap_flying(a1);
 }
 
-// RECOVERY_LITERAL: v1 0x00696CDC 0x00696CDE $SG45129 0x005DDFB0
+// RECOVERY_LITERAL: v1 0x00696CDC 0x00696CDE $SG45128 0x005DDFB0
 // ORIGINAL: 0x005DDFB0 ?wrap_flying@Buffer@@QAEHPAD@Z 0x005DDFB0-0x005DE1C8 FILE BYTE_EXACT
 // The image inlines text_width(LPSTR) and write_multi_font_raw; strlen is
 // evaluated before the available width, as in the bytes.
@@ -5820,7 +5820,7 @@ Purpose: Wrap and centre text inside the flying-text block: measure the
          running line against the available width, emit each completed line
          centred, advance the pen by one line height, and keep the trailing
          partial line in the accumulator.
-// RECOVERY_LITERAL: v1 0x00696CE0 0x00696CE2 $SG45165 0x005DE320
+// RECOVERY_LITERAL: v1 0x00696CE0 0x00696CE2 $SG45164 0x005DE320
 // ORIGINAL: 0x005DE320 sub_5de320 0x005DE320-0x005DE4C5 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original5DE320 reads9B3A90 X,9B3A94 Y,9B3A98 available width and9B3A9C running text-width accumulator; the latter already has the genuine BufferStrHeight owner.", "Original5DE372/5DE4B0 append into shared text9B33CC; record capacity is unproved and the separately documented1024-byte source proposal retains unbounded native writes.", "Original join and measured-space references682820/696CE0 use distinct source objects; width reads, procedure arguments and cursor updates preserve their native ordering."], "reason": "Rehome the centered flying-text wrapper to its actual Buffer receiver and shared source-owned accumulator."}
 // SUPERSEDED_BINDING_HISTORY: v1 {"evidence": ["Original5DE320..5DE4C5; retired seed git:da8a4b7f:src/unrecovered/005de320.cpp records the same identity and spans with its receiver TRIED note kept below.", "The flying-text state is buffer.cpp's own named binding block: FlyingTextBuf 0x009B33CC, FlyingTextY 0x009B3A94, FlyingTextHeight 0x009B3A98, with temp.h's BufferStrHeight (0x009B3A9C) as the running width accumulator; the bindings are redeclared here with the same names and addresses because they are TU-private there.", "The two one-space strings are 0x00682820 (socwin.cpp's SpaceText) and 0x00696CE0, both measured as single-space .rdata in the pinned image beside the 0x00696CD8/CDC pair buffer.cpp's census already records."], "reason": "Coverage transcription of the flying-text wrapper with an explicit Buffer receiver; the original is thiscall, so the free spelling notes the callee-pop divergence."}
