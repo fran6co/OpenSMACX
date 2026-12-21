@@ -16,7 +16,6 @@
 #include "caviar.h"
 #include "caviar_io.h"
 #include "caviar_cpu.h"
-#include "vox_engine.h"
 #include "vector.h"
 // This library keeps its intrinsics (built /O2 on its own; the image has
 // inline block copies, fsqrt/fsin/fcos here): undo stdafx.h's game-wide list.
@@ -24,6 +23,7 @@
 
 #include <stddef.h>
 #include <string.h>
+#include "vox_engine.h"
 #include "caviar_projection_state.h"
 
 static const char vox_msg_no_address_tables[] = "No room for address tables";
@@ -878,30 +878,6 @@ void __cdecl set_dir_shadow(const VOX_Matrix *source) {
 
 
 
-// WORKAROUND(decl): find_box_ex's operand orders follow its locals' front-end
-// ids (BACKEND5 11.2/11.8). fill_delta_tab_ex's body, which stood here, moved to
-// caviar_delta.cpp; 67..70 unused declarations in its place (period 8, within
-// 63..126) restore find_box_ex 0x006401B0. Stand-ins for the original unit's
-// unknown declaration set; remove with the header cleanup.
-// CANARY-PADS: extern vox_box_pad_
-extern int
-    vox_box_pad_0, vox_box_pad_1, vox_box_pad_2, vox_box_pad_3,
-    vox_box_pad_4, vox_box_pad_5, vox_box_pad_6, vox_box_pad_7,
-    vox_box_pad_8, vox_box_pad_9, vox_box_pad_10, vox_box_pad_11,
-    vox_box_pad_12, vox_box_pad_13, vox_box_pad_14, vox_box_pad_15,
-    vox_box_pad_16, vox_box_pad_17, vox_box_pad_18, vox_box_pad_19,
-    vox_box_pad_20, vox_box_pad_21, vox_box_pad_22, vox_box_pad_23,
-    vox_box_pad_24, vox_box_pad_25, vox_box_pad_26, vox_box_pad_27,
-    vox_box_pad_28, vox_box_pad_29, vox_box_pad_30, vox_box_pad_31,
-    vox_box_pad_32, vox_box_pad_33, vox_box_pad_34, vox_box_pad_35,
-    vox_box_pad_36, vox_box_pad_37, vox_box_pad_38, vox_box_pad_39,
-    vox_box_pad_40, vox_box_pad_41, vox_box_pad_42, vox_box_pad_43,
-    vox_box_pad_44, vox_box_pad_45, vox_box_pad_46, vox_box_pad_47,
-    vox_box_pad_48, vox_box_pad_49, vox_box_pad_50, vox_box_pad_51,
-    vox_box_pad_52, vox_box_pad_53, vox_box_pad_54, vox_box_pad_55,
-    vox_box_pad_56, vox_box_pad_57, vox_box_pad_58, vox_box_pad_59,
-    vox_box_pad_60, vox_box_pad_61, vox_box_pad_62, vox_box_pad_63,
-    vox_box_pad_64, vox_box_pad_65, vox_box_pad_66, vox_box_pad_67;
 
 /*
 Purpose: The isometric box-projector: project the caller's centre and

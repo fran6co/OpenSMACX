@@ -209,9 +209,7 @@ void __cdecl caviar_original_666a80( int32_t x, int32_t y, const int32_t *rect, 
 // complete original allocation/aggregate ownership is not established here.
 #include "vox_setup.h"
 extern void *vox_active_colour_table_;
-extern uint16_t **vox_active_ramp_a_;
 extern const int32_t *vox_active_ramp_b_;
-extern uint8_t vox_active_size_code_;
 extern int32_t vox_clip_right_doubled_;
 extern int32_t vox_clip_bottom_;
 extern int32_t vox_clip_left_minus_one_;
@@ -222,6 +220,8 @@ extern int32_t vox_projection_render_stage_;
 extern int32_t vox_projection_prepared_;
 extern int32_t vox_projection_octant_mask_;
 extern VOX_Vect CaviarProjectionDirectionCandidate;
+extern CaviarKernelProjectionWindowCandidate CaviarKernelProjectionWindow;
+extern CaviarOutputMessageWindowCandidate CaviarOutputMessageWindow;
 extern CaviarFixedPointProjectionMatrix CaviarFixedPointProjection;
 extern float CaviarProjectionScaledMatrix[9];
 extern const float CaviarProjectionDirectionScale;

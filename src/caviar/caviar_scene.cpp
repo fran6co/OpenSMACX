@@ -472,9 +472,9 @@ void __cdecl VOX_RenderScene(VoxRenderRecord *record, CaviarSceneContext *contex
     VOX_GetSceneDirtyRect(record, context, view, step);
 
     vox_active_colour_table_ = record->colour_table_;
-    vox_active_ramp_a_ = record->ramp_a_ptr_;
+    CaviarKernelProjectionWindow.current_views_.tail_.active_ramp_a_ = record->ramp_a_ptr_;
     vox_active_ramp_b_ = record->ramp_b_ptr_;
-    vox_active_size_code_ = record->setup_size_code_;
+    CaviarKernelProjectionWindow.current_views_.tail_.active_size_code_ = record->setup_size_code_;
     CaviarKernelProjectionWindow.current_views_.tail_.vox_scene_extent_ =
         static_cast<uint32_t>(reinterpret_cast<uintptr_t>(
             record->setup_block_->colour_buffer_)) -
@@ -1640,3 +1640,9 @@ remap8_63b2c6:
         ret
     }
 }
+
+#if defined(_M_IX86) || defined(__i386__)
+static_assert(offsetof(CaviarKernelAliasTailCandidate, active_ramp_a_) == 0x38 &&
+                  offsetof(CaviarKernelAliasTailCandidate, active_size_code_) == 0x3C,
+              "render setup stores the ramp and pixel size at 0x9C0A18 and 0x9C0A1C");
+#endif

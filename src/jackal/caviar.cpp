@@ -72,6 +72,8 @@ const float CaviarCameraDistance = -10000.0f;
 // RECOVERY_OBJECT: v3 0x009C09FC ?CaviarProjectionScratchFC@@3MA member ?CaviarKernelProjectionWindow@@3TCaviarKernelProjectionWindowCandidate@@A current_views_.tail_.scratch_fc_
 // RECOVERY_OBJECT: v3 0x009C0A00 ?CaviarProjectionScratchA00@@3MA member ?CaviarKernelProjectionWindow@@3TCaviarKernelProjectionWindowCandidate@@A current_views_.tail_.scratch_a00_
 // RECOVERY_OBJECT: v3 0x009C0A04 ?CaviarProjectionScratchA04@@3MA member ?CaviarKernelProjectionWindow@@3TCaviarKernelProjectionWindowCandidate@@A current_views_.tail_.scratch_a04_
+// RECOVERY_OBJECT: v3 0x009C0A18 ?vox_active_ramp_a_@@3PAPAGA member ?CaviarKernelProjectionWindow@@3TCaviarKernelProjectionWindowCandidate@@A current_views_.tail_.active_ramp_a_
+// RECOVERY_OBJECT: v3 0x009C0A1C ?vox_active_size_code_@@3EA member ?CaviarKernelProjectionWindow@@3TCaviarKernelProjectionWindowCandidate@@A current_views_.tail_.active_size_code_
 // RECOVERY_OBJECT: v3 0x009C0B90 0x009C0B94 ?CaviarProjectionOutputWords@@3PAIA 0x006392E0 member ?CaviarOutputMessageWindow@@3UCaviarOutputMessageWindowCandidate@@A io_seek_
 CaviarKernelProjectionWindowCandidate CaviarKernelProjectionWindow = {0};
 // 6392E0 copies the six callbacks to 9C0B80, the window's start; the separately
@@ -713,17 +715,10 @@ uint8_t CaviarColourSource[0x1800];
 
 } // namespace
 
-// 0x009C09F8. setup_block[0] minus setup_block[4] - the same two dwords the
-// clip rectangle the draw starts from is built out of.
-
-// 0x009C0A18, 0x009C082C, 0x009C0A1C. The record's two ramp tables and its
-// pixel-size code, copied to where the per-part walkers read them.
-uint16_t **vox_active_ramp_a_ = 0; // 0x009C0A18
 // 0x639EC3 stores ramp B; the shadow patchers (0x666F69, 0x66731D) and the
 // part patchers (0x664715, ...) read it.
 // RECOVERY_OBJECT: v1 0x009C082C ?vox_active_ramp_b_@@3PBHB
 const int32_t *vox_active_ramp_b_ = 0; // 0x009C082C
-uint8_t vox_active_size_code_ = 0;  // 0x009C0A1C
 
 // The clipped renderers' bounds, written at each clipped entry from its
 // rect argument [left, top, right, bottom] and read only inside _SELFMOD.

@@ -96,8 +96,6 @@ static_assert(offsetof(CaviarOutputMessageWindowCandidate, projection_rows_) ==
               "host projection rows remain disjoint from all six callbacks");
 #endif
 
-extern CaviarKernelProjectionWindowCandidate CaviarKernelProjectionWindow;
-extern CaviarOutputMessageWindowCandidate CaviarOutputMessageWindow;
 typedef char CaviarFixedPointProjectionMatrix_size_is_24[
     sizeof(CaviarFixedPointProjectionMatrix) == 0x18 ? 1 : -1];
 
@@ -399,7 +397,6 @@ struct VoxCameraBlock {
 };
 #pragma pack(pop)
 
-extern CaviarFixedPointProjectionMatrix CaviarFixedPointProjection;
 extern float CaviarProjectionScaledMatrix[9];
 extern int32_t vox_projection_render_stage_;
 extern int32_t vox_projection_prepared_;

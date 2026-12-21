@@ -15,84 +15,16 @@
  * You should have received a copy of the GNU General Public License
  * along with OpenSMACX. If not, see <http://www.gnu.org/licenses/>.
  */
-// WORKAROUND(decl): unit symbol-counter position (guide 2.5, "Bucket order of referenced
-// symbols"); declpad top sweep 2026-11-21 after the ClassList template. Re-tune after header batches.
-// HEADER-PADS: function VehicleRenderTopPad
-void VehicleRenderTopPad0();
-void VehicleRenderTopPad1();
-void VehicleRenderTopPad2();
-void VehicleRenderTopPad3();
-void VehicleRenderTopPad4();
-void VehicleRenderTopPad5();
-void VehicleRenderTopPad6();
-void VehicleRenderTopPad7();
-void VehicleRenderTopPad8();
 #include "stdafx.h"
-// WORKAROUND(decl): vehdraw_construct_armor 0x004C3090 ties on how many declarations precede
-// caviar.h's (pads here or before stdafx.h move it; pads after the last
-// include never do). fe sweep 2026-11-19, 0-63 pads: exact at 13-17, 29, 31-42, 47-50 and 54, no
-// other function of the unit changes; after the dead-declaration batch exact
-// at 4, 16-20, 22 and 29, so 18. The original header declaration
-// set is unknown; re-tune after header batches.
-// After the dead-helper batch (d64959c815), whole-unit fe sweep: exact at 0-1, 14, 16-27, 32-35, 39, 62-63, so 21.
-// Re-tuned 2026-11-19 against the sprite.h/popup.h headers (declpad padfree): exact at 10, 22-28, 38-39, 42-47 and
-// 51-62, so 56.
-// After veh_stack_top (veh.h, 2026-11-20): exact at 3, 15-17, 31-40 and 44-55, so 50.
-// After vehdraw_construct_chassis's split cases (2026-11-20): exact at 3, 16-17, 32, 45 and 49, so 16.
-// After header batches H1-H4 (e3964f871c), whole-unit fe sweep of this block: every fe-exact marker exact at 24-25,
-// 29-30, 32 and 48 (vehdraw_construct_chassis 0x004C2470 2 rows and/or vehdraw_construct_armor 0x004C3090
-// 12 rows elsewhere), so 25.
-// After header H7 (1caa85171b), whole-unit fe sweep of this block: every fe-exact marker exact at 8-10, 13, 26,
-// 28-29, 33-36, 41-44 and 48 (vehdraw_construct_chassis 2 rows and/or vehdraw_construct_armor 12 elsewhere), so 34.
-// After header H10 (e154b5a33c), whole-unit fe sweep of this block: every fe-exact marker and vehdraw_construct_armor
-// 0x004C3090 exact at 3-6, 8, 10, 22-23, 26, 29-32, 37-40 and 44 (chassis 2 rows and/or armor 12 elsewhere), so 38.
-// After batch 161 (GraphicWin::client_to_screen_fwd), whole-unit fe sweep of this block: every fe-exact marker,
-// vehdraw_construct_chassis 0x004C2470 and vehdraw_construct_armor 0x004C3090 included, exact at 34 and 46-53; so 34.
-// HEADER-PADS: function VehicleRenderHeaderPad
-void VehicleRenderHeaderPad0();
-void VehicleRenderHeaderPad1();
-void VehicleRenderHeaderPad2();
-void VehicleRenderHeaderPad3();
-void VehicleRenderHeaderPad4();
-void VehicleRenderHeaderPad5();
-void VehicleRenderHeaderPad6();
-void VehicleRenderHeaderPad7();
-void VehicleRenderHeaderPad8();
-void VehicleRenderHeaderPad9();
-void VehicleRenderHeaderPad10();
-void VehicleRenderHeaderPad11();
-void VehicleRenderHeaderPad12();
-void VehicleRenderHeaderPad13();
-void VehicleRenderHeaderPad14();
-void VehicleRenderHeaderPad15();
-void VehicleRenderHeaderPad16();
-void VehicleRenderHeaderPad17();
-void VehicleRenderHeaderPad18();
-void VehicleRenderHeaderPad19();
-void VehicleRenderHeaderPad20();
-void VehicleRenderHeaderPad21();
-void VehicleRenderHeaderPad22();
-void VehicleRenderHeaderPad23();
-void VehicleRenderHeaderPad24();
-void VehicleRenderHeaderPad25();
-void VehicleRenderHeaderPad26();
-void VehicleRenderHeaderPad27();
-void VehicleRenderHeaderPad28();
-void VehicleRenderHeaderPad29();
-void VehicleRenderHeaderPad30();
-void VehicleRenderHeaderPad31();
-void VehicleRenderHeaderPad32();
-void VehicleRenderHeaderPad33();
-
 #include "general.h"  // range is used by veh.h inline members.
 #include "veh.h"
 #include "buffer.h"
+#include "designwin.h"
 #include "caviar.h"
 #include "game.h"
 #include "map.h"
 #include "mapwin.h"
 #include "console.h"
-#include "designwin.h"
 #include "tutwin.h"  // TutWinDesWindow is the crawler-preview consumer.
 #include "interface_palette.h"
 #include "vector.h"

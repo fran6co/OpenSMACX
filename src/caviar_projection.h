@@ -58,7 +58,14 @@ struct CaviarKernelAliasTailCandidate {
   float scratch_fc_;             // +0x1C, 0x9C09FC
   float scratch_a00_;            // +0x20, 0x9C0A00
   float scratch_a04_;            // +0x24, 0x9C0A04
-  uint8_t unknown_18_[0x38];     // +0x28..+0x5F, remains untyped
+  uint8_t unknown_28_[0x10];
+  unsigned short **active_ramp_a_; // +0x38, 0x9C0A18
+  uint8_t active_size_code_;      // +0x3C, 0x9C0A1C
+#if defined(_M_IX86) || defined(__i386__)
+  uint8_t unknown_3d_[0x23];      // +0x3D..+0x5F
+#else
+  uint8_t remaining_[0x27 - sizeof(unsigned short **)];
+#endif
 };
 struct CaviarKernelKnownProjectionViewsCandidate {
   CaviarProjectionCell cells_[0x1A];
