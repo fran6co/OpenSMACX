@@ -86,15 +86,6 @@ void __cdecl set_dirty();                                 // 0x00592A80 ?set_dir
 void __cdecl world_build();                               // 0x005C86E0 ?world_build@@YAXXZ
 void __cdecl world_fungus();                              // 0x005C3440 ?world_fungus@@YAXXZ
 int __cdecl veh_unmoved(int veh_id);                          // 0x005C1AB0 ?veh_unmoved@@YAHH@Z
-void __cdecl double_cross(int faction_id, int faction_id_with, int treaty);        // 0x0050BCC0 ?double_cross@@YAXHHH@Z
-int __cdecl resource_yield(int x, int y, int resource_kind, int faction_id, int a5); // 0x004E7DC0 ?resource_yield@@YAHHHHHH@Z
-void __cdecl hall_of_fame(int is_retire);                        // 0x0044AE50 ?hall_of_fame@@YAXH@Z
-void __cdecl show_replay();                               // 0x005ADBF0 ?show_replay@@YAXXZ
-void __cdecl design_new_veh(int faction_id, int proto_id);              // 0x00583CB0 ?design_new_veh@@YAXHH@Z
-void __cdecl message_veh(int veh_id, int a2, int a3, int a4); // 0x00592E10 ?message_veh@@YAXHHHH@Z
-void __cdecl message_landmark(int landmark_id, int a2, char *text, int a4, int a5, int a6, int a7); // 0x00593110
-void __cdecl monument(int base_id);                            // 0x00476A50 ?monument@@YAXH@Z
-void __cdecl quayle(int base_id);                              // 0x00496670 ?quayle@@YAXH@Z
 
 static inline void parse_base_name(int slot, int base_id) {
     parse_says(slot, Bases[base_id].name_string, -1, -1);
@@ -113,6 +104,8 @@ static inline int go_to_plan(int vehicle) {
 // Original go_to writes this flag around the PlanWindow selection callback.
 // RECOVERY_OBJECT: v2 0x00688348 0x0068834C ?GoToPreviewActive@@3HA 0x004D6203
 int GoToPreviewActive = 1;
+// RECOVERY_OBJECT: v2 0x0068834C 0x00688350 ?GoToLastSelection@@3HA 0x004D7775
+int GoToLastSelection = -1;
 
 // Stateful selections shared between the scenario editor's vehicle and tech
 // dialogs.  Each is a distinct original data cell with an independent
@@ -137,144 +130,12 @@ int ScenarioPreviousPrototype = 0;
 extern int GoToSourceX;
 extern int GoToSourceY;
 
-// RECOVERY_OBJECT: v2 0x00688F98 0x00688FA4 ?ConsoleStrResetAllFac@@3PADA 0x004DBB40
-char ConsoleStrResetAllFac[] = "RESETALLFAC";  // 0x00688F98
-
 // THE PER-FACTION DWORD RUN at 0x00946138 - game.h binds that address as
 // TectonicDetonationCount, and editor_reset_faction is the reader that shows
 // it is a RUN of eight, one per faction slot: it walks factions 1..7 and
 // clears exactly one dword per pass, starting at 0x0094613C and stopping on
 // the exclusive 0x00946158 where RulesResource Resource[] begins. The run
 // sits between Citizen[9] and Resource[0], so it is not part of either array.
-
-// Original .data string at 0x00688FA4 is "RESETALLTECH", the confirmation
-// X_pop asks before editor_reset_tech throws every faction's
-// research away.
-// RECOVERY_OBJECT: v2 0x00688FA4 0x00688FB1 ?ConsoleStrResetAllTech@@3PADA 0x004DBC40
-char ConsoleStrResetAllTech[] = "RESETALLTECH";  // 0x00688FA4
-
-// Original .data strings passed by editor commands to x_pop_short / X_pop.
-// RECOVERY_OBJECT: v2 0x00689174 0x0068917E ?ConsoleEditorRockinessLabel@@3PADA 0x004E14A0
-char ConsoleEditorRockinessLabel[] = "ROCKOSITY";  // 0x00689174
-
-// RECOVERY_OBJECT: v2 0x00689120 0x0068912C ?ConsoleStrEditorMinor@@3PADA 0x004E0AD0
-char ConsoleStrEditorMinor[] = "EDITORMINOR";  // 0x00689120
-
-// RECOVERY_OBJECT: v2 0x00689148 0x00689150 ?ConsoleStrMapFlat@@3PADA 0x004E0F30
-char ConsoleStrMapFlat[] = "MAPFLAT";  // 0x00689148
-
-// RECOVERY_OBJECT: v2 0x00689150 0x00689159 ?ConsoleStrMapRound@@3PADA 0x004E0F30
-char ConsoleStrMapRound[] = "MAPROUND";  // 0x00689150
-
-// RECOVERY_OBJECT: v2 0x006890F0 0x006890FB ?ConsoleStrEditorYear@@3PADA 0x004E0210
-char ConsoleStrEditorYear[] = "EDITORYEAR";  // 0x006890F0
-
-// RECOVERY_OBJECT: v2 0x0068915C 0x00689166 ?ConsoleStrFungosity@@3PADA 0x004E13E0
-char ConsoleStrFungosity[] = "FUNGOSITY";  // 0x0068915C
-
-// RECOVERY_OBJECT: v2 0x00689168 0x00689173 ?ConsoleStrFungmotize@@3PADA 0x004E13E0
-char ConsoleStrFungmotize[] = "FUNGMOTIZE";  // 0x00689168
-
-// RECOVERY_OBJECT: v2 0x00689198 0x006891A3 ?ConsoleStrProtectOff@@3PADA 0x004E1F70
-char ConsoleStrProtectOff[] = "PROTECTOFF";  // 0x00689198
-
-// RECOVERY_OBJECT: v2 0x006891A4 0x006891AE ?ConsoleStrProtectOn@@3PADA 0x004E1F70
-char ConsoleStrProtectOn[] = "PROTECTON";  // 0x006891A4
-
-// RECOVERY_OBJECT: v2 0x00688E44 0x00688E4F ?ConsoleStrDesignated@@3PADA 0x004D7CF0
-char ConsoleStrDesignated[] = "DESIGNATED";  // 0x00688E44
-
-// RECOVERY_OBJECT: v2 0x00688E50 0x00688E5D ?ConsoleStrUndesignated@@3PADA 0x004D7CF0
-char ConsoleStrUndesignated[] = "UNDESIGNATED";  // 0x00688E50
-
-// Original .data strings passed to the editor pop helpers.
-// RECOVERY_OBJECT: v2 0x006890E0 0x006890ED ?ConsoleStrEditorEnergy@@3PADA 0x004E0120
-char ConsoleStrEditorEnergy[] = "EDITORENERGY";  // 0x006890E0
-
-// RECOVERY_OBJECT: v2 0x00689140 0x00689146 ?ConsoleStrBrush@@3PADA 0x004E0EA0
-char ConsoleStrBrush[] = "BRUSH";  // 0x00689140
-
-// Original .data labels sent to NetMsgPrimary. Duplicate texts remain distinct
-// arrays because the image contains separate text objects for each use.
-// RECOVERY_OBJECT: v2 0x00688C68 0x00688C70 ?ConsoleStrSimulNo@@3PADA 0x004D52A0
-char ConsoleStrSimulNo[] = "SIMULNO";  // 0x00688C68
-
-// RECOVERY_OBJECT: v2 0x00688C70 0x00688C7A ?ConsoleStrUnitMoved@@3PADA 0x004D52A0
-char ConsoleStrUnitMoved[] = "UNITMOVED";  // 0x00688C70
-
-// RECOVERY_OBJECT: v2 0x00688C7C 0x00688C84 ?ConsoleStrSimulNo2@@3PADA 0x004D52A0
-char ConsoleStrSimulNo2[] = "SIMULNO";  // 0x00688C7C
-
-// RECOVERY_OBJECT: v2 0x00688C84 0x00688C8E ?ConsoleStrUnitMoved2@@3PADA 0x004D52A0
-char ConsoleStrUnitMoved2[] = "UNITMOVED";  // 0x00688C84
-
-// RECOVERY_OBJECT: v2 0x00688C90 0x00688C9B ?ConsoleStrOnlyCombat@@3PADA 0x004D52A0
-char ConsoleStrOnlyCombat[] = "ONLYCOMBAT";  // 0x00688C90
-
-// RECOVERY_OBJECT: v2 0x00688C9C 0x00688CA4 ?ConsoleStrNotBase@@3PADA 0x004D52A0
-char ConsoleStrNotBase[] = "NOTBASE";  // 0x00688C9C
-
-// RECOVERY_OBJECT: v2 0x00688CA4 0x00688CAF ?ConsoleStrNotInTriad@@3PADA 0x004D52A0
-char ConsoleStrNotInTriad[] = "NOTINTRIAD";  // 0x00688CA4
-
-// RECOVERY_OBJECT: v2 0x00688E18 0x00688E29 _RoadToNeedTerraformers 0x004D7BE0
-static char RoadToNeedTerraformers[] = "NEEDTERRAFORMERS";
-// RECOVERY_OBJECT: v2 0x00688E2C 0x00688E37 _RoadToNotInTriad 0x004D7BE0
-static char RoadToNotInTriad[] = "NOTINTRIAD";
-// RECOVERY_OBJECT: v2 0x00688E38 0x00688E43 _RoadToNotInOcean 0x004D7BE0
-static char RoadToNotInOcean[] = "NOTINOCEAN";
-// RECOVERY_OBJECT: v2 0x00688EC8 0x00688ED3 _SetRoadToNotInOcean 0x004D8DC0
-static char SetRoadToNotInOcean[] = "NOTINOCEAN";
-
-// RECOVERY_OBJECT: v2 0x00688CB0 0x00688CBC ?ConsoleStrDestroyBomb@@3PADA 0x004D52A0
-char ConsoleStrDestroyBomb[] = "DESTROYBOMB";  // 0x00688CB0
-
-// RECOVERY_OBJECT: v2 0x00688CBC 0x00688CC4 ?ConsoleStrDestroy@@3PADA 0x004D52A0
-char ConsoleStrDestroy[] = "DESTROY";  // 0x00688CBC
-
-// RECOVERY_OBJECT: v2 0x00688CC4 0x00688CCC ?ConsoleStrNotHere@@3PADA 0x004D52A0
-char ConsoleStrNotHere[] = "NOTHERE";  // 0x00688CC4
-
-// RECOVERY_OBJECT: v2 0x00688EC0 0x00688EC7 ?ConsoleStrNoBomb@@3PADA 0x004D8CD0
-char ConsoleStrNoBomb[] = "NOBOMB";  // 0x00688EC0
-
-// RECOVERY_OBJECT: v2 0x00688FF4 0x00688FFE ?ConsoleStrScenParam@@3PADA 0x004DCCC0
-char ConsoleStrScenParam[] = "SCENPARAM";  // 0x00688FF4
-
-// RECOVERY_OBJECT: v2 0x00688F6C 0x00688F76 ?ConsoleStrEditorWhoListTitle@@3PADA 0x004D9AD0
-char ConsoleStrEditorWhoListTitle[] = "EDITORWHO";  // 0x00688F6C
-
-// RECOVERY_OBJECT: v2 0x00689000 0x0068900C ?ConsoleStrCustomNames@@3PADA 0x004DD1B0
-char ConsoleStrCustomNames[] = "CUSTOMNAMES";  // 0x00689000
-
-// The two disband dialog arms select distinct writable text objects. Equal
-// text used by other commands has a separate original identity. The NUL bytes
-// are known; full original allocation bounds and lifetime remain unproved.
-// RECOVERY_OBJECT: v1 0x00688908 _console_disband_alien_picture
-static char console_disband_alien_picture[] = "al_col_sm.pcx";
-// RECOVERY_OBJECT: v1 0x00688918 _console_disband_alien_caption
-static char console_disband_alien_caption[] = "DISBAND";
-// RECOVERY_OBJECT: v1 0x00688920 _console_disband_human_picture
-static char console_disband_human_picture[] = "colfoun_sm.pcx";
-// RECOVERY_OBJECT: v1 0x00688930 _console_disband_human_caption
-static char console_disband_human_caption[] = "DISBAND";
-
-// RECOVERY_OBJECT: v2 0x0068834C 0x00688350 ?GoToLastSelection@@3HA 0x004D7775
-int GoToLastSelection = -1;
-
-// Distinct writable message cells consumed by the original artillery command.
-// RECOVERY_OBJECT: v1 0x00688EF0 _ConsoleArtySimulNoText
-static char ConsoleArtySimulNoText[] = "SIMULNO";
-// RECOVERY_OBJECT: v1 0x00688EF8 _ConsoleArtyUnitMovedText
-static char ConsoleArtyUnitMovedText[] = "UNITMOVED";
-// RECOVERY_OBJECT: v1 0x00688F04 _ConsoleArtySeaText
-static char ConsoleArtySeaText[] = "SEAARTY";
-
-// RECOVERY_OBJECT: v1 0x00688568 _ConsoleUnloadNoText
-static char ConsoleUnloadNoText[] = "UNLOADNO";
-// RECOVERY_OBJECT: v1 0x00688574 _ConsoleUnloadNextText
-static char ConsoleUnloadNextText[] = "UNLOADNEXT";
-
 
 // ORIGINAL: 0x004CF7C0 ?new_base@Console@@QAEXH@Z 0x004CF7C0-0x004D0442 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004cf7c0.cpp", "image:terranx_original.exe:0x004CF7C0"], "reason": "Recover settlement creation through the actual Console receiver, typed vehicle/map/base/faction owners and genuine diplomacy contact. Native invalid-tile guards precede base_at, and ready_search uses this while update_data uses ConsoleGlobal."}
@@ -557,6 +418,8 @@ void Console::wait(int veh_id) {
     field_23BE4_ = 0;
 }
 
+// RECOVERY_LITERAL: v1 0x00688574 0x0068857F $SG62345 0x004D0689
+// RECOVERY_LITERAL: v1 0x00688568 0x00688571 $SG62343 0x004D0666
 // ORIGINAL: 0x004D04E0 ?unload@Console@@QAEXH@Z 0x004D04E0-0x004D06B6 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x004D04E0-0x004D06B6", "image:.data:0x00688568 contains UNLOADNO and .data:0x00688574 contains UNLOADNEXT", "source:src/veh.h", "source:src/netdaemon.h", "source:src/netmsg.h", "source:src/console.h"], "reason": "Recover cargo unloading through Veh stack links, chassis traits and source-owned movement/ability predicates; preserve the daemon lock/synchronization lifecycle, selected-vehicle Console state, and the image's localization keys without absolute-address aliases."}
 void Console::unload(int veh_id) {
@@ -597,11 +460,11 @@ void Console::unload(int veh_id) {
     }
     NetDaemonNet.unlock_veh();
     if (flags == 0) {
-        NetMsgPrimary.pop(ConsoleUnloadNoText, 0x1388, 0, nullptr);
+        NetMsgPrimary.pop("UNLOADNO", 0x1388, 0, nullptr);
         return;
     }
     if ((flags & 2) == 0) {
-        NetMsgPrimary.pop(ConsoleUnloadNextText, 0x1388, 0, nullptr);
+        NetMsgPrimary.pop("UNLOADNEXT", 0x1388, 0, nullptr);
         return;
     }
     field_23BE4_ = 0;
@@ -1066,16 +929,13 @@ void Console::hold(int veh_id, int waypoint_y) {
     }
 }
 
-// The image keeps separate cells for repeated literals in give_veh
-// (native_sm.pcx 0x006887F8/0x00688814, CANGIVE 0x00688860/0x00688890,
-// navun_sm.pcx 0x00688840/0x00688874). Pooled literals let VC6 merge arms.
-static char GiveVehNativePicture1[] = "native_sm.pcx";
-
-static char GiveVehAlienLabel[] = "CANGIVE";
-
-static char GiveVehAlienNavalPicture[] = "navun_sm.pcx";
-
 // Superseded seed deleted; seed paths below are historical Git provenance.
+// RECOVERY_LITERAL: v1 0x00688890 0x00688898 $SG62598 0x004D2A4D
+// RECOVERY_LITERAL: v1 0x00688874 0x00688881 $SG62596 0x004D2A3C
+// RECOVERY_LITERAL: v1 0x00688860 0x00688868 $SG62593 0x004D29E5
+// RECOVERY_LITERAL: v1 0x00688840 0x0068884D $SG62591 0x004D29EE
+// RECOVERY_LITERAL: v1 0x00688814 0x00688822 $SG62585 0x004D2916
+// RECOVERY_LITERAL: v1 0x006887F8 0x00688806 $SG62579 0x004D28B6
 // ORIGINAL: 0x004D26A0 ?give_veh@Console@@QAEXH@Z 0x004D26A0-0x004D2ABC BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original 004D26A0; retained seed src/recovered/units/004d26a0.cpp", "Native4D270F observes receiver faction after whose_territory;4D2889/296C reload vehicle prototype after the first parser;4D298F..4D2A28 reload receiver flags and current chassis after the second parser. Retain local action_give versus message2416 and original unlock/cancel paths.", "recovery/tasks/console-scenario-owner-wave.json; native scope decisions preserve the original baseline"], "reason": "Recover the complete Console command in its genuine owner, retaining original spans and seed evidence. Typed state and lifecycle/network APIs replace seed address arithmetic; this source binding is not byte, reference, structure or runtime acceptance."}
 void Console::give_veh(int vehicle_id) { // 0x004D26A0
@@ -1130,7 +990,7 @@ void Console::give_veh(int vehicle_id) { // 0x004D26A0
             if (answer == 2) {
                 recipient_faction = 0;
             }
-        } else if (popp(ScriptPopupFile, "CANGIVE1", 0, GiveVehNativePicture1, nullptr) == 0) {
+        } else if (popp(ScriptPopupFile, "CANGIVE1", 0, "native_sm.pcx", nullptr) == 0) {
             NetDaemonNet.unlock_veh();
             return;
         }
@@ -1141,11 +1001,11 @@ void Console::give_veh(int vehicle_id) { // 0x004D26A0
         parse_says(1, VehPrototypes[Vehs[vehicle_id].proto_id].veh_name, -1, -1);
         int answer;
         if (Players[faction_id_].rule_flags & RFLAG_ALIEN) {
-            answer = popp(ScriptPopupFile, GiveVehAlienLabel, 0,
+            answer = popp(ScriptPopupFile, "CANGIVE", 0,
                 Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].triad == TRIAD_AIR
                     ? "alair_sm.pcx"
                     : Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].triad == TRIAD_SEA
-                        ? GiveVehAlienNavalPicture : "alunit_sm.pcx",
+                        ? "navun_sm.pcx" : "alunit_sm.pcx",
                 nullptr);
         } else {
             answer = popp(ScriptPopupFile, "CANGIVE", 0,
@@ -1251,6 +1111,10 @@ void Console::disband(int veh_id) {
     }
 }
 
+// RECOVERY_LITERAL: v1 0x00688930 0x00688938 $SG62651 0x004D2EAC
+// RECOVERY_LITERAL: v1 0x00688920 0x0068892F $SG62650 0x004D2EA5
+// RECOVERY_LITERAL: v1 0x00688918 0x00688920 $SG62647 0x004D2E8C
+// RECOVERY_LITERAL: v1 0x00688908 0x00688916 $SG62646 0x004D2E85
 // ORIGINAL: 0x004D2DE0 ?disband@Console@@QAEXHH@Z 0x004D2DE0-0x004D2EF3 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/recovered/units/004d2de0.cpp: original identity and complete spans", "source:src/console.h: Console owner declarations and layout", "source:src/console.cpp: coupled navigation, selection and lifecycle caller relationships", "git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/recovered/units/004d2de0.cpp"], "reason": "The original Console operation is expressed by the corresponding real Console owner definition, using its recovered members and source-owned callees rather than the retained seed scaffold. Superseded scaffold retired at user request; historical claims and seed findings are transferred, not freshly granted. Current matching/restoration and any documented unfinished stages remain obligations."}
 // kind      game
@@ -1266,9 +1130,9 @@ void Console::disband(int x_coord, int y_coord) {
     if (base < 0) return;
     parse_says(0, Bases[base].name_string, -1, -1);
     if (Players[Bases[base].faction_id_current].rule_flags & 0x80) {
-        if (!popp(ScriptPopupFile, console_disband_alien_caption, 0, console_disband_alien_picture, nullptr)) return;
+        if (!popp(ScriptPopupFile, "DISBAND", 0, "al_col_sm.pcx", nullptr)) return;
     } else {
-        if (!popp(ScriptPopupFile, console_disband_human_caption, 0, console_disband_human_picture, nullptr)) return;
+        if (!popp(ScriptPopupFile, "DISBAND", 0, "colfoun_sm.pcx", nullptr)) return;
     }
     const int faction = Bases[base].faction_id_current;
     base_kill(base);
@@ -1365,15 +1229,15 @@ activate:
         veh_wake(vehicle);
         if (!veh_selectable(vehicle)) {
             ::draw_tile(Vehs[vehicle].x, Vehs[vehicle].y, 1);
-            if (!ConsoleGlobal.cursor_active_ && !(GameDataStateStorage.fields_.game_state_ & 2) &&
-                (!IsMultiplayerNet || (!ConsoleControlTurnActive &&
-                 !NetDaemonNet.automated_lock_active_))) {
-                if (popv(ScriptPopupFile, "ALREADYMOVED2", vehicle, 0))
-                    set_move(0);
-            } else if (IsMultiplayerNet) {
-                NetMsgPrimary.pop("ALREADYMOVED", 5000, 0, nullptr);
-            } else {
-                popv(ScriptPopupFile, "ALREADYMOVED", vehicle, 0);
+            if (ConsoleGlobal.cursor_active_ || (GameDataStateStorage.fields_.game_state_ & 2) ||
+                (IsMultiplayerNet && (ConsoleControlTurnActive ||
+                 NetDaemonNet.automated_lock_active_))) {
+                if (IsMultiplayerNet)
+                    NetMsgPrimary.pop("ALREADYMOVED", 5000, 0, nullptr);
+                else
+                    popv(ScriptPopupFile, "ALREADYMOVED", vehicle, 0);
+            } else if (popv(ScriptPopupFile, "ALREADYMOVED2", vehicle, 0)) {
+                set_move(0);
             }
         } else field_23BE4_ = 0;
         selected_vehicle_ = vehicle;
@@ -1426,14 +1290,15 @@ static inline int terraform_altitude_bits(const Map *tile) {
 // terraform_say_tech (no out-of-line copy in the image). Written with the
 // StringTemp/say_tech run open-coded instead, it overshoots (~Scroll exact,
 // ~FlatButton 21 against 20, EH 9).
-static inline void terraform_tech_message(int terraform_id, int is_sea) {
+static inline void terraform_tech_message(int terraform_id, int is_sea, char *tech,
+                                   char *farm, char *road) {
     terraform_say_tech(Terraforming[terraform_id].prerequisite_tech[is_sea]);
     if (terraform_id == TERRA_MAGTUBE) {
-        veh_battle_msg("HASROAD", nullptr);
+        veh_battle_msg(road, nullptr);
     } else if (terraform_id == TERRA_SOIL_ENR) {
-        veh_battle_msg("HASFARM", nullptr);
+        veh_battle_msg(farm, nullptr);
     } else {
-        veh_battle_msg("NOTUNTILTECH", nullptr);
+        veh_battle_msg(tech, nullptr);
     }
 }
 
@@ -1517,7 +1382,7 @@ void Console::terraform(int vehicle_id, int terraform_id) {
     if (!terrain_avail(terraform_id, is_sea, faction_id_) &&
         (terraform_id != TERRA_REMOVE_FUNGUS ||
          !has_abil(Vehs[vehicle_id].proto_id, ABL_FUNGICIDAL))) {
-        terraform_tech_message(terraform_id, is_sea);
+        terraform_tech_message(terraform_id, is_sea, "NOTUNTILTECH", "HASFARM", "HASROAD");
         return;
     }
 
@@ -1827,6 +1692,16 @@ void Console::terraform(int vehicle_id, int terraform_id) {
 Purpose: Run the destroy-order dialog on one vehicle: eligibility guards, the
          terraforming-option picker, the diplomacy consequences of attacking
          inside another faction's territory, then the destroy itself.
+// RECOVERY_LITERAL: v1 0x00688CC4 0x00688CCC $SG63007 0x004D5882
+// RECOVERY_LITERAL: v1 0x00688CBC 0x00688CC4 $SG62993 0x004D57DF
+// RECOVERY_LITERAL: v1 0x00688CB0 0x00688CBC $SG62992 0x004D57D8
+// RECOVERY_LITERAL: v1 0x00688CA4 0x00688CAF $SG62988 0x004D5721
+// RECOVERY_LITERAL: v1 0x00688C9C 0x00688CA4 $SG62985 0x004D5636
+// RECOVERY_LITERAL: v1 0x00688C90 0x00688C9B $SG62983 0x004D5595
+// RECOVERY_LITERAL: v1 0x00688C84 0x00688C8E $SG62974 0x004D5496
+// RECOVERY_LITERAL: v1 0x00688C7C 0x00688C84 $SG62972 0x004D5410
+// RECOVERY_LITERAL: v1 0x00688C70 0x00688C7A $SG62969 0x004D5349
+// RECOVERY_LITERAL: v1 0x00688C68 0x00688C70 $SG62967 0x004D52E9
 // ORIGINAL: 0x004D52A0 ?destroy@Console@@QAEXH@Z 0x004D52A0-0x004D5D23;0x0065AB02-0x0065AD6A FILE BYTE_EXACT
 // TRIED (seed history): an SEH-heavy function (7+ automatic RAII objects);
 //        the guard-clause prefix is transcribed from the raw disassembly and
@@ -1865,23 +1740,23 @@ void Console::destroy(int veh_id) {
     Popup popup;
 
     if (not_my_turn()) {
-        veh_battle_msg(ConsoleStrSimulNo, nullptr);
+        veh_battle_msg("SIMULNO", nullptr);
         return;
     }
     if (veh_ready(veh_id) == 0) {
-        veh_battle_msg(ConsoleStrUnitMoved, nullptr);
+        veh_battle_msg("UNITMOVED", nullptr);
         return;
     }
     if (NetDaemonNet.lock_veh(&veh_id, 0, -1, -1, 0) != 0) {
         return;
     }
     if (not_my_turn()) {
-        veh_battle_msg(ConsoleStrSimulNo2, nullptr);
+        veh_battle_msg("SIMULNO", nullptr);
         NetDaemonNet.unlock_veh();
         return;
     }
     if (veh_ready(veh_id) == 0) {
-        veh_battle_msg(ConsoleStrUnitMoved2, nullptr);
+        veh_battle_msg("UNITMOVED", nullptr);
         NetDaemonNet.unlock_veh();
         return;
     }
@@ -1896,26 +1771,26 @@ void Console::destroy(int veh_id) {
 
     if ((Weapon[weapon_id].offense_rating == 0) &&
         (Weapon[weapon_id].mode != WPN_MODE_TERRAFORMER)) {
-        veh_battle_msg(ConsoleStrOnlyCombat, nullptr);
+        veh_battle_msg("ONLYCOMBAT", nullptr);
         NetDaemonNet.unlock_veh();
         return;
     }
     if (base_who(vx, vy) >= 0) {
         NetDaemonNet.unlock_veh();
-        veh_battle_msg(ConsoleStrNotBase, nullptr);
+        veh_battle_msg("NOTBASE", nullptr);
         return;
     }
 
     const uint8_t triad = get_proto_triad(proto_id);
     if ((triad != 2) && (ocean != (triad == 1))) {
         NetDaemonNet.unlock_veh();
-        veh_battle_msg(ConsoleStrNotInTriad, nullptr);
+        veh_battle_msg("NOTINTRIAD", nullptr);
         return;
     }
 
     int item_count = 0;
     const uint32_t tile_flags = tile->bit;
-    const char *title = (triad == 2) ? ConsoleStrDestroyBomb : ConsoleStrDestroy;
+    const char *title = (triad == 2) ? "DESTROYBOMB" : "DESTROY";
     // Native4D57E9 passes -1, not the tile flags used by the option filter.
     popup.start(PopupStartCaption, title, -1, nullptr, 0x40);
 
@@ -1937,7 +1812,7 @@ void Console::destroy(int veh_id) {
 
     if (item_count == 0) {
         NetDaemonNet.unlock_veh();
-        veh_battle_msg(ConsoleStrNotHere, nullptr);
+        veh_battle_msg("NOTHERE", nullptr);
         return;
     }
 
@@ -2166,24 +2041,24 @@ void __cdecl Console::goto_routine(int base_id) {
 // matches 688D30..688E18 including padding. The two Base Sort copies
 // follow OBLITOK and GATENODEST respectively. The five punctuation
 // literals share the existing merged string pool used by other units.
-// RECOVERY_LITERAL: v1 0x00688D50 0x00688D5A $SG63152 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688D5C 0x00688D66 $SG63167 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688D68 0x00688D73 $SG63189 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688D74 0x00688D7F $SG63192 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688D80 0x00688D89 $SG63195 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688D8C 0x00688D94 $SG63218 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688D94 0x00688D99 $SG63219 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688D9C 0x00688DA3 $SG63221 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DA4 0x00688DAB $SG63223 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DAC 0x00688DB3 $SG63225 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DB4 0x00688DBB $SG63227 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DBC 0x00688DC3 $SG63229 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DC4 0x00688DCB $SG63231 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DCC 0x00688DCE $SG63291 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DD0 0x00688DDB $SG63314 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DDC 0x00688DE6 $SG63319 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DE8 0x00688DFA $SG63330 0x004D61A0
-// RECOVERY_LITERAL: v1 0x00688DFC 0x00688E17 $SG63335 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688D50 0x00688D5A $SG63097 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688D5C 0x00688D66 $SG63112 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688D68 0x00688D73 $SG63134 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688D74 0x00688D7F $SG63137 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688D80 0x00688D89 $SG63140 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688D8C 0x00688D94 $SG63163 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688D94 0x00688D99 $SG63164 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688D9C 0x00688DA3 $SG63166 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DA4 0x00688DAB $SG63168 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DAC 0x00688DB3 $SG63170 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DB4 0x00688DBB $SG63172 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DBC 0x00688DC3 $SG63174 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DC4 0x00688DCB $SG63176 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DCC 0x00688DCE $SG63236 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DD0 0x00688DDB $SG63259 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DDC 0x00688DE6 $SG63264 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DE8 0x00688DFA $SG63275 0x004D61A0
+// RECOVERY_LITERAL: v1 0x00688DFC 0x00688E17 $SG63280 0x004D61A0
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x004D61A0
 // RECOVERY_LITERAL: v2 merged 0x00682E90 0x00682E93 ??_C@_02GIEM@?0?5?$AA@ 0x004D61A0
 // RECOVERY_LITERAL: v2 merged 0x00682E94 0x00682E97 ??_C@_02HFBK@?3?5?$AA@ 0x004D61A0
@@ -2604,22 +2479,25 @@ finish:
 // The original order at 0x004D7BE0 checks the rover's plan, chassis and
 // current terrain before placing a road cursor.
 // Superseded seed deleted; seed paths below are historical Git provenance.
+// RECOVERY_LITERAL: v1 0x00688E38 0x00688E43 $SG63304 0x004D7C99
+// RECOVERY_LITERAL: v1 0x00688E2C 0x00688E37 $SG63301 0x004D7C4A
+// RECOVERY_LITERAL: v1 0x00688E18 0x00688E29 $SG63299 0x004D7C13
 // ORIGINAL: 0x004D7BE0 ?road_to@Console@@QAEXHH@Z 0x004D7BE0-0x004D7CED BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d7be0.cpp"], "reason": "Seed 004d7be0 identifies the Console road cursor order and extent; typed vehicle, prototype, terrain and technology owners preserve the sequence."}
 void Console::road_to(int veh_id, int cursor_mode) {
     const Veh &vehicle = Vehs[veh_id];
     const int prototype_id = Vehs[veh_id].proto_id;
     if (VehPrototypes[prototype_id].plan != 9) {
-        NetMsgPrimary.pop(RoadToNeedTerraformers, 5000, 0, 0);
+        NetMsgPrimary.pop("NEEDTERRAFORMERS", 5000, 0, 0);
         return;
     }
     if (Chassis[VehPrototypes[prototype_id].chassis_id].triad != TRIAD_LAND) {
-        NetMsgPrimary.pop(RoadToNotInTriad, 5000, 0, 0);
+        NetMsgPrimary.pop("NOTINTRIAD", 5000, 0, 0);
         return;
     }
     const Map &tile = MapTiles[vehicle.y * MapLongitude + (vehicle.x >> 1)];
     if ((tile.climate & ~0x1F) < 0x60) {
-        NetMsgPrimary.pop(RoadToNotInOcean, 5000, 0, 0);
+        NetMsgPrimary.pop("NOTINOCEAN", 5000, 0, 0);
         return;
     }
     if (cursor_mode != 0x1C ||
@@ -2628,6 +2506,8 @@ void Console::road_to(int veh_id, int cursor_mode) {
     }
 }
 
+// RECOVERY_LITERAL: v1 0x00688E50 0x00688E5D $SG63321 0x004D7DC6
+// RECOVERY_LITERAL: v1 0x00688E44 0x00688E4F $SG63320 0x004D7DB3
 // ORIGINAL: 0x004D7CF0 ?designate@Console@@QAEXH@Z 0x004D7CF0-0x004D7DD8 FILE BYTE_EXACT
 // size      232 bytes
 // prototype void (__thiscall ?designate@Console@@QAEXH@Z)(Console* this, int)
@@ -2659,10 +2539,10 @@ void Console::designate(int veh_id) {
             int16_t proto = Vehs[veh_id].proto_id;
             parse_says(0, VehPrototypes[proto].veh_name, -1, -1);
             if ((Vehs[veh_id].state & 0x80) != 0) {
-                NetMsgPrimary.pop(ConsoleStrDesignated, 5000, 0, 0);
+                NetMsgPrimary.pop("DESIGNATED", 5000, 0, 0);
                 return;
             }
-            NetMsgPrimary.pop(ConsoleStrUndesignated, 5000, 0, 0);
+            NetMsgPrimary.pop("UNDESIGNATED", 5000, 0, 0);
         }
     }
 }
@@ -2968,6 +2848,7 @@ void Console::automate(int veh_id, int order) {
 Purpose: Order one air unit on a bombing run against a tile: refuse unless the
          tile's base owner is at vendetta with us, lock the unit over the net,
          restate its order and resync.
+// RECOVERY_LITERAL: v1 0x00688EC0 0x00688EC7 $SG63447 0x004D8DAA
 // ORIGINAL: 0x004D8CD0 ?set_bombing_run@Console@@QAEXHHH@Z 0x004D8CD0-0x004D8DBE FILE BYTE_EXACT
 // TRIED (seed history): computing the veh_id*0xd flag-slot index once vs
 //        re-indexing read+write - both compile; landed at MISMATCH (edit_count
@@ -2985,7 +2866,7 @@ void Console::set_bombing_run(int veh_id, int x_coord, int y_coord) {
         (PlayersData[Vehs[veh_id].faction_id]
              .diplo_treaties[Bases[base_id].faction_id_current] &
          DTREATY_VENDETTA) == 0) {
-        NetMsgPrimary.pop(ConsoleStrNoBomb, 5000, 0, 0);
+        NetMsgPrimary.pop("NOBOMB", 5000, 0, 0);
         return;
     }
     if (NetDaemonNet.lock_veh(&veh_id, 0, -1, -1, 0) != 0) {
@@ -3002,6 +2883,7 @@ void Console::set_bombing_run(int veh_id, int x_coord, int y_coord) {
     NetDaemonNet.unlock_veh();
 }
 
+// RECOVERY_LITERAL: v1 0x00688EC8 0x00688ED3 $SG63463 0x004D8E8D
 // ORIGINAL: 0x004D8DC0 ?set_road_to@Console@@QAEXHHHH@Z 0x004D8DC0-0x004D8F37 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x004D8DC0-0x004D8F37", "source:src/veh.h", "source:src/map.h", "source:src/netdaemon.h"], "reason": "Represent the road target in Veh waypoint members and compare typed Map region values; use the existing map dimensions and NetDaemon vehicle-lock lifecycle rather than seed globals and byte offsets."}
 void Console::set_road_to(int veh_id, int x_coord, int y_coord, int order) {
@@ -3016,7 +2898,7 @@ void Console::set_road_to(int veh_id, int x_coord, int y_coord, int order) {
 
     const int target_index = MapLongitude * y_coord + (x_coord >> 1);
     if ((MapTiles[target_index].climate & ~0x1F) < 0x60) {
-        NetMsgPrimary.pop(SetRoadToNotInOcean, 5000, 0, 0);
+        NetMsgPrimary.pop("NOTINOCEAN", 5000, 0, 0);
         return;
     }
     if (MapTiles[target_index].region !=
@@ -3073,8 +2955,8 @@ void Console::explore(int veh_id) {
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d8fa0.cpp", "source:src/alpha.h", "pinned:0x004D8FF4 dword value 3 store before supply_options at 0x004D8FFE", "source:src/netdaemon.h:flat member action_mode_ at NetDaemon+0x1B74", "source:src/console.cpp:supply_options reads the same source-owned action flags"], "reason": "Seed 004d8fa0 identifies the Console convoy order and lock lifecycle; typed Veh, Base and RulesResource records replace receiver and table offsets. The resource label run at 0x0094615C is Resource[0].name_plural, with the singular member selected for a yield of one. The original pre-panel dword value 3 write at 0x004D8FF4 targets the already-owned NetDaemonNet.action_mode_, whose singleton-relative offset 0x1B74 identifies 0x0093E904. Preserve that write before supply_options without adding duplicate storage or claiming full matching/acceptance."}
 // Original convoy pushes at 004D9057/004D911D select distinct writable strings.
 // Current NUL-terminated literals have separate complete COMDATs, not lifetime proof.
-// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG63533 0x004D8FA0
-// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG63541 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG63485 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG63493 0x004D8FA0
 void Console::convoy(int veh_id) {
     if (NetDaemonNet.lock_veh(&veh_id, 0, -1, -1, 0) != 0) {
         return;
@@ -3117,23 +2999,26 @@ void Console::convoy(int veh_id) {
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
+// RECOVERY_LITERAL: v1 0x00688F04 0x00688F0C $SG63507 0x004D9269
+// RECOVERY_LITERAL: v1 0x00688EF8 0x00688F02 $SG63504 0x004D91DA
+// RECOVERY_LITERAL: v1 0x00688EF0 0x00688EF8 $SG63502 0x004D91AF
 // ORIGINAL: 0x004D9170 ?arty@Console@@QAEXH@Z 0x004D9170-0x004D92CD BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d9170.cpp: original identity and complete spans", "source:src/console.h: Console owner declarations and layout", "source:src/console.cpp: coupled navigation, selection and lifecycle caller relationships"], "reason": "The original Console operation is expressed by the corresponding real Console owner definition, using its recovered members and source-owned callees rather than the retained seed scaffold."}
 void Console::arty(int vehicle) {
     if (!can_arty(Vehs[vehicle].proto_id, 1)) return;
     if (not_my_turn()) {
-        NetMsgPrimary.pop(ConsoleArtySimulNoText, 5000, 0, nullptr);
+        NetMsgPrimary.pop("SIMULNO", 5000, 0, nullptr);
         return;
     }
     if (!veh_ready(vehicle)) {
-        NetMsgPrimary.pop(ConsoleArtyUnitMovedText, 5000, 0, nullptr);
+        NetMsgPrimary.pop("UNITMOVED", 5000, 0, nullptr);
         return;
     }
     Map *const tile = map_loc(Vehs[vehicle].x, Vehs[vehicle].y);
     if ((tile->climate & ~0x1F) < 0x60 &&
         Chassis[VehPrototypes[Vehs[vehicle].proto_id].chassis_id].triad != 1 &&
         base_who(Vehs[vehicle].x, Vehs[vehicle].y) < 0) {
-        NetMsgPrimary.pop(ConsoleArtySeaText, 5000, 0, nullptr);
+        NetMsgPrimary.pop("SEAARTY", 5000, 0, nullptr);
         return;
     }
     ConsoleGlobal.cursor_on(10, static_cast<int>(Rules.artillery_max_rng));
@@ -3322,10 +3207,10 @@ void Console::assemble() { // 0x004D95F0
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004D9970 ?editor_on@Console@@QAEXXZ 0x004D9970-0x004D9AC5 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d9970.cpp: original identity and complete spans", "source:src/console.h: Console owner declarations and layout", "source:src/console.cpp: coupled navigation, selection and lifecycle caller relationships"], "reason": "The original Console operation is expressed by the corresponding real Console owner definition, using its recovered members and source-owned callees rather than the retained seed scaffold."}
-// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG63663 0x004D999D
-// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG63665 0x004D99B4
-// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG63668 0x004D99F9
-// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG63670 0x004D9A11
+// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG63618 0x004D999D
+// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG63620 0x004D99B4
+// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG63623 0x004D99F9
+// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG63625 0x004D9A11
 void Console::editor_on() {
     if ((IsMultiplayerNet || IsMultiplayerPBEM) &&
         !(GameDataStateStorage.fields_.game_state_ & 0x61) &&
@@ -3379,6 +3264,15 @@ static inline void popup_faction_items(Popup &popup, int first_faction) {
 // The picker calls Dialogs::item on the Popup's +0x21D0 member: original
 // popup stack slot -0x5388 plus 0x21D0 equals the item receiver -0x31B8.
 // Its automatic destructor owns the historical teardown sequence.
+static inline const char *editor_who_title() {
+    return "EDITORWHO";
+}
+
+static inline void editor_message(char *label) {
+    NetMsgPrimary.pop(label, 5000, 0, nullptr);
+}
+
+// RECOVERY_LITERAL: v1 0x00688F6C 0x00688F76 $SG63640 0x004D9B0F
 // ORIGINAL: 0x004D9AD0 ?editor_who@Console@@QAEHHH@Z 0x004D9AD0-0x004D9DB4;0x0065B275-0x0065B347 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/unrecovered/004d9ad0.cpp", "source:src/console_commands.cpp:Console::editor_diplomacy", "source:src/faction.h:Player", "source:src/basepop.h:BasePop"], "reason": "Recover the editor faction picker through the typed popup, dialog member, faction nouns and post-start default value; C++ lifetime replaces the seed's explicit teardown. Superseded scaffold retired at user request; historical claims and seed findings are transferred, not freshly granted. Current matching/restoration and any documented unfinished stages remain obligations."}
 // kind      game
@@ -3387,7 +3281,7 @@ static inline void popup_faction_items(Popup &popup, int first_faction) {
 int Console::editor_who(int default_faction, int first_faction) {
     Popup popup;
     PopupModalState = 6;
-    popup.start(PopupStartCaption, ConsoleStrEditorWhoListTitle, -1, 0, 0x40);
+    popup.start(PopupStartCaption, editor_who_title(), -1, 0, 0x40);
     popup_faction_items(popup, first_faction);
     if (default_faction >= 0) {
         popup.set_value(default_faction);
@@ -3405,7 +3299,7 @@ static inline int editor_who_inline(int default_faction, int first_faction) {
     Popup popup;
     PopupModalState = 6;
     void (Popup::*const start5)(char *, const char *, int, char *, int) = &Popup::start;
-    (popup.*start5)(PopupStartCaption, ConsoleStrEditorWhoListTitle, -1, 0, 0x40);
+    (popup.*start5)(PopupStartCaption, editor_who_title(), -1, 0, 0x40);
     for (int faction = first_faction; faction < MaxPlayerNum; ++faction) {
         parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
         popup.dialogs().item(Players[faction].noun_faction, faction);
@@ -4217,6 +4111,7 @@ void Console::editor_diplomacy() {
 // Historical direct-address callers are retired now that action_destroy and
 // the BaseWin methods have typed source-owned implementations.
 
+// RECOVERY_LITERAL: v1 0x00688F98 0x00688FA4 $SG63792 0x004DBB49
 // ORIGINAL: 0x004DBB40 ?editor_reset_faction@Console@@QAEXXZ 0x004DBB40-0x004DBC32 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned4DBB70..4DBC25 and faction.h PlayerData stride0x20CC: +324/+328 se_alloc_psych/labs; +228/+238 pending/active models; +1D8 then+1D4 major_atrocities then atrocities; +124 integrity_blemishes.", "Pinned4DBBC7..4DBBE3 reads Base faction byte+4, masks governor+38 and clears queue_size+4C, not queue items. Pinned4DBBF4..4DBC0E reads Veh faction+E, clears order+11 and masks state+4.", "Pinned4DBB8D/90 alternates active then pending category stores. Base count is sampled after social_upkeep; vehicle count is sampled once after base traversal. Seven faction iterations retain TectonicDetonationCount words1..7 and every original mask."], "reason": "Reset faction editor state through existing PlayerData, SocialCategory, Base and Veh owners instead of raw interior-pointer walks; preserve dialog, modifier/upkeep calls and subsequent count snapshots."}
 // TRIED: nothing yet - MISMATCH #16 mov/push (94% mnemonic sim), a push/store reordering around the `compute_faction_modifiers` call; not chased further. `this` is unused throughout (thiscall receiver never touched).
@@ -4227,7 +4122,7 @@ void Console::editor_diplomacy() {
 // flags     frame;hidden;sp_ready;purged_ok
 // calls     0x005B0D70 0x005B44D0 0x005BF310
 void Console::editor_reset_faction() {
-    if (X_pop(ConsoleStrResetAllFac, (NullCallback)0) != 0) {
+    if (X_pop("RESETALLFAC", (NullCallback)0) != 0) {
         for (int faction_id = 1; faction_id < MaxPlayerNum; ++faction_id) {
             PlayersData[faction_id].se_alloc_labs = 5;
             PlayersData[faction_id].se_alloc_psych = 0;
@@ -4259,6 +4154,7 @@ void Console::editor_reset_faction() {
 
 // Fixed-slot bindings carried from 004dbc40.cpp
 
+// RECOVERY_LITERAL: v1 0x00688FA4 0x00688FB1 $SG63815 0x004DBC46
 // ORIGINAL: 0x004DBC40 ?editor_reset_tech@Console@@QAEXXZ 0x004DBC40-0x004DBD18 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["PlayersData96C9E0 stride20CC, rank35C:96EE08 is faction1 rank; seven advances reach97D39C, so faction0 remains untouched.", "Shared GameDataStateStorage9A6490 bitmap+1E0 is9A6670, exactly89 bytes; prototype9AB868 stride34 obsolete2C/flags30,512 records with flag-bit clearing only for IDs64..511.", "Vehs952828 stride34 signed proto_id+0A is952832; Console selected_vehicle_+23BDC is reread/decremented after veh_kill, which may clear selection and stop the walk at-2.", "Bases97D040 stride134 queue_size4C is97D08C, next dword is queue_production_id[0]; snapshot base count after the vehicle walk, clear queue_size then replace it with bit patternFFFFFFBB only for a signed queue item>=40.", "Pinned complete body4DBC40..4DBD18: popup acceptance precedes all resets; faction ranks,89-byte bitmap,512 prototypes,vehicle walk,base walk,draw_map(1) occur in that order.", "Pinned prototype loop clears flags bit0 with a byte-width AND; the named uint16_t flags expression preserves its final bits, while physical access width remains a strict compiler/matching obligation."], "reason": "Reset technology through genuine faction, shared game-state, prototype, vehicle and base owners. Preserve signed prototype tests, the kill callback's live selected-vehicle mutation, the post-kill base-count snapshot and original queue-size sentinel."}
 // TRIED: `field_23BDC_` named field is WRONG - it lands at 0x245f0, not 0x23bdc (raw `self+0x23bdc` cast is correct, per the "scaffold's named fields can be wrong" caution). `reinterpret_cast<int>` on the three pointer loop bounds gets `jl` instead of `jb` (pointer `<` compiles unsigned). Landed at MNEMONIC_ONLY: the one remaining diff is the `*p=0` store and the `p[1]` load at the very last loop swapped order (compiler schedules the independent load before the store regardless of source order) - tried a named temp, a ternary store, and an if/else split; none reproduced store-then-load.
@@ -4271,7 +4167,7 @@ void Console::editor_reset_faction() {
 // calls     0x0046B190 0x005BF310 0x005C08C0
 
 void Console::editor_reset_tech() {
-    if (X_pop(ConsoleStrResetAllTech, 0) != 0) {
+    if (X_pop("RESETALLTECH", 0) != 0) {
         for (int faction_id = 1; faction_id < MaxPlayerNum; ++faction_id) {
             PlayersData[faction_id].tech_ranking = 0;
         }
@@ -4597,6 +4493,7 @@ static inline void parse_say_num(int index, int value) {
 /*
 Purpose: Edit the seven scenario victory parameters on one SCENPARAM popup and
          re-parse the edited fields back into the game's objective globals.
+// RECOVERY_LITERAL: v1 0x00688FF4 0x00688FFE $SG63973 0x004DCE8A
 // ORIGINAL: 0x004DCCC0 ?editor_scen_param@Console@@QAEXXZ 0x004DCCC0-0x004DD1A1;0x0065B6A4-0x0065B7B0 FILE BYTE_EXACT
 // TRIED (seed history): mirrors the recovered AlphaNet::create/join siblings -
 //        a stack `Popup popup;` gives the SEH frame/alloca/dtor cascade for
@@ -4633,7 +4530,7 @@ void Console::editor_scen_param() {
     parse_says(5, StringTemp, -1, -1);
     parse_say_num(6, GameDataStateStorage.fields_.sunspot_duration_);
 
-    popup.start(PopupStartCaption, ConsoleStrScenParam, -1, nullptr, 0x44);
+    popup.start(PopupStartCaption, "SCENPARAM", -1, nullptr, 0x44);
 
     if (popup.exec(0, 0) < 0) {
         return;
@@ -4653,6 +4550,7 @@ void Console::editor_scen_param() {
 /*
 Purpose: Customise one faction's leader and faction names: pick the faction on
          a who-list popup, edit its five name fields, and resync the faction.
+// RECOVERY_LITERAL: v1 0x00689000 0x0068900C $SG63990 0x004DD347
 // ORIGINAL: 0x004DD1B0 ?custom_my_faction@Console@@QAEXXZ 0x004DD1B0-0x004DD6E5;0x0065B7B0-0x0065B872 FILE BYTE_EXACT
 // TRIED (seed history): two `Popup` locals matching the disassembly's two
 //        separate constructor calls; BasePop::dialogs_ reached the inner
@@ -4693,7 +4591,7 @@ void Console::custom_my_faction() {
         strcpy(name_buf, StringTable.get(Labels.strings_ptr[0x2E2]));
     }
 
-    popup.start(PopupStartCaption, ConsoleStrCustomNames, -1, nullptr, 0x44);
+    popup.start(PopupStartCaption, "CUSTOMNAMES", -1, nullptr, 0x44);
     popup.dialogs().edit(label_text(0x2B8 / 4), Players[faction_idx].name_leader, 0x17);
     popup.dialogs().edit(label_text(0x2BC / 4), Players[faction_idx].formal_name_faction, 0x27);
     popup.dialogs().edit(label_text(0x2C0 / 4), Players[faction_idx].noun_faction, 0x17);
@@ -5401,6 +5299,7 @@ again:
 /*
 Purpose: Ask the energy priority for one faction and refresh it - seeding the
          parser's per-faction defaults while the prompt loop runs.
+// RECOVERY_LITERAL: v1 0x006890E0 0x006890ED $SG64264 0x004E01D4
 // ORIGINAL: 0x004E0120 ?editor_energy@Console@@QAEXXZ 0x004E0120-0x004E020E FILE BYTE_EXACT
 // TRIED (seed history): statement order for the two loop-body stores - the
 //        original interleaves `push edi` BETWEEN the two default stores
@@ -5432,7 +5331,7 @@ void Console::editor_energy() {
         }
 
         const int answer = X_pop_ask_number(
-            ConsoleStrEditorEnergy, PlayersData[faction].energy_reserves,
+            "EDITORENERGY", PlayersData[faction].energy_reserves,
             (NullCallback)0);
         if (answer == 0) {
             PlayersData[faction].energy_reserves = ParseNumTable[0];
@@ -5442,12 +5341,13 @@ void Console::editor_energy() {
     }
 }
 
+// RECOVERY_LITERAL: v1 0x006890F0 0x006890FB $SG64271 0x004E0227
 // ORIGINAL: 0x004E0210 ?editor_date@Console@@QAEXXZ 0x004E0210-0x004E0282 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004e0210.cpp;source:src/console_commands.cpp:ConsoleStrEditorYear;source:src/game.h:game_year;source:src/game.h:TurnCurrentNum;source:src/game.h:StartingMissionYear;source:src/general.h:ParseNumTable;source:src/mapwin.h:MapWinTable;source:src/win.h:Win::on_redraw;source:src/basewin.h:BaseWin::on_redraw;source:src/console.h:Console::update_data"], "reason": "Recover the editor year prompt from its named EDITORYEAR string, the current turn/year fields, and the existing Console, MapWin and BaseWin owners. The seed’s indirect call through the primary MapWin pointer reaches the virtual GraphicWin base at Win::on_redraw slot 12."}
+// RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004e0210.cpp;image:0x006890F0;source:src/game.h:game_year;source:src/game.h:TurnCurrentNum;source:src/game.h:StartingMissionYear;source:src/general.h:ParseNumTable;source:src/mapwin.h:MapWinTable;source:src/win.h:Win::on_redraw;source:src/basewin.h:BaseWin::on_redraw;source:src/console.h:Console::update_data"], "reason": "Recover the editor year prompt from its named EDITORYEAR string, the current turn/year fields, and the existing Console, MapWin and BaseWin owners. The seed’s indirect call through the primary MapWin pointer reaches the virtual GraphicWin base at Win::on_redraw slot 12."}
 void Console::editor_date() {
     auto_undo();
     const int accepted = X_pop_ask_number(
-        ConsoleStrEditorYear, static_cast<int>(game_year(GameDataStateStorage.fields_.turn_current_num_)), 0);
+        "EDITORYEAR", static_cast<int>(game_year(GameDataStateStorage.fields_.turn_current_num_)), 0);
     if (accepted == 0) {
         GameDataStateStorage.fields_.turn_current_num_ = ParseNumTable[0] - ScenarioSave.starting_mission_year;
         if (GameDataStateStorage.fields_.turn_current_num_ < 1) {
@@ -5697,6 +5597,7 @@ void Console::editor_paints(int paint_id) {
     }
 }
 
+// RECOVERY_LITERAL: v1 0x00689120 0x0068912C $SG64345 0x004E0AD8
 // ORIGINAL: 0x004E0AD0 ?editor_minor@Console@@QAEXXZ 0x004E0AD0-0x004E0AF5 FILE BYTE_EXACT
 // size      37 bytes
 // prototype void (__thiscall ?editor_minor@Console@@QAEXXZ)(Console* this)
@@ -5708,12 +5609,11 @@ void Console::editor_paints(int paint_id) {
 //
 // Homed 2026-09-04. The scaffold's three-argument `X_pop(label, 0x40, 0)` is
 // this tree's x_pop_short (0x005BF3F0), the misnaming editor_rockiness
-// already documented in console.cpp; the label is console.cpp's own
-// ConsoleStrEditorMinor.
+// already documented in console.cpp; the label is "EDITORMINOR".
 
 
 void Console::editor_minor() {
-    int paint = x_pop_short(ConsoleStrEditorMinor, 0x40, (NullCallback)0);
+    int paint = x_pop_short("EDITORMINOR", 0x40, (NullCallback)0);
     if (paint >= 0) {
         editor_paints(paint + 0x1a);
     }
@@ -5754,6 +5654,7 @@ void Console::editor_terrain() {
 /*
 Purpose: Ask which terrain-improvement brush the scenario editor paints with
          and refresh the interface panes around the answer.
+// RECOVERY_LITERAL: v1 0x00689140 0x00689146 $SG64368 0x004E0EAB
 // ORIGINAL: 0x004E0EA0 ?editor_set_brush@Console@@QAEXXZ 0x004E0EA0-0x004E0F22 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["MainInterfaceGlobal original7AE820; header button_group_[4] begins1E878 with stride94. Element3 is7CD254, its selection field84 is7CD2D8, and the following MainInterface field1EAC8 is7CD2E8.", "Pinned MainInterface constructor45EF10 constructs four ButtonGroups at+1E878 with ctor62B7C0 and dtor4325B0; destructor45EB80 tears down that same owned array. Noncompact init populates group3 with brush buttons1036..1041.", "Pinned MainInterface init4596CD clears its+1EAC8 member; Console key517A0B/517A93 reads that same original cell. The former ConsoleModalState7CD2E8 symbol retains its unbounded identity as a member binding next to MainInterfaceGlobal."], "reason": "Use MainInterface's constructed editor button group and selection member rather than fixed original-address aliases, retaining dialog/redraw order, compact-view guard and conditional selection notification."}
 // size      130 bytes
@@ -5766,7 +5667,7 @@ Purpose: Ask which terrain-improvement brush the scenario editor paints with
 void Console::editor_set_brush() {
     PopupModalState = 6;
     const int answer =
-        x_pop_value_flags(ConsoleStrBrush, MapEditorBrushId, 0x40, (NullCallback)0);
+        x_pop_value_flags("BRUSH", MapEditorBrushId, 0x40, (NullCallback)0);
     PopupModalState = 0;
     if (answer >= 0) {
         MapEditorBrushId = answer;
@@ -5782,6 +5683,8 @@ void Console::editor_set_brush() {
     }
 }
 
+// RECOVERY_LITERAL: v1 0x00689150 0x00689159 $SG64380 0x004E0F70
+// RECOVERY_LITERAL: v1 0x00689148 0x00689150 $SG64378 0x004E0F62
 // ORIGINAL: 0x004E0F30 ?editor_flat@Console@@QAEXXZ 0x004E0F30-0x004E0F7D FILE BYTE_EXACT
 // size      77 bytes
 // prototype void (__thiscall ?editor_flat@Console@@QAEXXZ)(Console* this)
@@ -5793,7 +5696,7 @@ void Console::editor_set_brush() {
 //
 // Homed 2026-09-04. The bindings this body needed were already named in the
 // tree: 0x0094988C is map.cpp's MapIsFlat, 0x00689148/0x00689150 are
-// console.cpp's ConsoleStrMapFlat/ConsoleStrMapRound, and 0x008E9F60 is map.cpp's
+// "MAPFLAT"/"MAPROUND", and 0x008E9F60 is map.cpp's
 // WorldClimateWorldWin (declared here as a HANDOFF row until the shared
 // extern lands in worldwin.h).
 
@@ -5803,10 +5706,10 @@ void Console::editor_flat() {
     MapIsFlat ^= 1;
     redraw_editor_map();
     if (MapIsFlat & 1) {
-        X_pop(ConsoleStrMapFlat, (NullCallback)0);
+        X_pop("MAPFLAT", (NullCallback)0);
         return;
     }
-    X_pop(ConsoleStrMapRound, (NullCallback)0);
+    X_pop("MAPROUND", (NullCallback)0);
 }
 
 /*
@@ -6160,6 +6063,8 @@ void Console::editor_clear_terrain() {
     ::draw_map(1);
 }
 
+// RECOVERY_LITERAL: v1 0x00689168 0x00689173 $SG64484 0x004E140B
+// RECOVERY_LITERAL: v1 0x0068915C 0x00689166 $SG64480 0x004E13EE
 // ORIGINAL: 0x004E13E0 ?editor_fungus@Console@@QAEXXZ 0x004E13E0-0x004E149B FILE BYTE_EXACT
 // LEVER: the FUNGMOTIZE answer is tested directly, not carried in a boolean.
 //        The archive body spelled `plant = (confirmed != 0)` and `if (plant)`,
@@ -6196,7 +6101,7 @@ void Console::editor_clear_terrain() {
 
 void Console::editor_fungus() {
     auto_undo();
-    const int answer = x_pop_short(ConsoleStrFungosity, 0x40, 0);
+    const int answer = x_pop_short("FUNGOSITY", 0x40, 0);
     if (answer >= 0) {
         // The image carries no boolean here: it tests the FUNGMOTIZE answer
         // directly (`je 0x4e1472` at 0x004E141B skips the plant loop) and
@@ -6205,7 +6110,7 @@ void Console::editor_fungus() {
         // both of those.
         int confirmed = -1;
         if (answer > 0) {
-            confirmed = x_pop_short(ConsoleStrFungmotize, 0x40, 0);
+            confirmed = x_pop_short("FUNGMOTIZE", 0x40, 0);
             if (confirmed < 0) {
                 return;
             }
@@ -6240,6 +6145,7 @@ void Console::editor_fungus() {
     }
 }
 
+// RECOVERY_LITERAL: v1 0x00689174 0x0068917E $SG64503 0x004E14AA
 // ORIGINAL: 0x004E14A0 ?editor_rockiness@Console@@QAEXXZ 0x004E14A0-0x004E14C8 BYTE_EXACT
 // size      40 bytes
 // prototype void (__thiscall ?editor_rockiness@Console@@QAEXXZ)(Console* this)
@@ -6259,7 +6165,7 @@ void Console::editor_fungus() {
 //      general.h or map.h look like the home - and a pending_bodies forwarder;
 //      the shape is already written there beside the veh_ready/stack_kill
 //      ones.
-//   2. `ConsoleEditorRockinessLabel` is the image's .data string "ROCKOSITY" at
+//   2. The image stores "ROCKOSITY" at
 //      0x00689174. Nothing in the tree binds it. HOWEVER this is spelled, note
 //      that the image PUSHES the address as an immediate (`push 0x689174`),
 //      so a tree string literal at a different address will not match byte for
@@ -6274,13 +6180,13 @@ void Console::editor_fungus() {
 //
 // HOMED 2026-09-04: both blockers cleared. world_rocky is declared in map.h
 // beside its world_* siblings (the definition landed in map.cpp); the string
-// is bound as `ConsoleEditorRockinessLabel` at 0x00689174. No forwarder was needed -
+// is bound as `"ROCKOSITY"` at 0x00689174. No forwarder was needed -
 // world_rocky is a real definition in map.cpp, not a pending_bodies stub.
 
 
 void Console::editor_rockiness() {
     auto_undo();
-    if (x_pop_short(ConsoleEditorRockinessLabel, 0x40, 0) != 0) {
+    if (x_pop_short("ROCKOSITY", 0x40, 0) != 0) {
         world_rocky();
         ::draw_map(1);
     }
@@ -6291,8 +6197,8 @@ void Console::editor_rockiness() {
 // ORIGINAL: 0x004E14D0 ?editor_natural@Console@@QAEXH@Z 0x004E14D0-0x004E1E99;0x0065C38C-0x0065C564 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004e14d0.cpp records the original entry and full body/unwind spans; retained seed is not accepted source structure.", "Task console-scenario-owner-wave and its native grants authorize the thirteen owner methods, typed persistent editor state, existing Popup item sorting, and genuine technology-bit storage. Original instructions resolve callee argument roles and field ownership; dual configured compiler trials and host controls are diagnostics, not acceptance."], "reason": "Recover the selected scenario-editor operation in its existing typed Console owner, retaining its original spans, seed provenance and historical obligations."}
 // TRIED: `Popup popup;` RAII local with explicit business logic (world_* feature placement switch for a1!=0; landmark search/removal for a1==0, edx==7 vs the second switch->bit-index path) converging on popup.close(); diverges at instr #0 (alloca-probe prologue). RETURN TYPE: the 1/2/3/4/5 values set by the second jump table (0x4E18D2) are consumed immediately as an array index into 0x66F8C4 (never reach `ret` in EAX) - void stands, not a status return.
-// RECOVERY_LITERAL: v1 0x00689180 0x00689189 $SG64535 0x004E14D0
-// RECOVERY_LITERAL: v1 0x0068918C 0x00689197 $SG64536 0x004E14D0
+// RECOVERY_LITERAL: v1 0x00689180 0x00689189 $SG64509 0x004E14D0
+// RECOVERY_LITERAL: v1 0x0068918C 0x00689197 $SG64510 0x004E14D0
 void Console::editor_natural(int place) {
     Popup popup;
     auto_undo();
@@ -6496,6 +6402,8 @@ int Console::edit_lock() {
     return 0;
 }
 
+// RECOVERY_LITERAL: v1 0x006891A4 0x006891AE $SG64614 0x004E1FC4
+// RECOVERY_LITERAL: v1 0x00689198 0x006891A3 $SG64613 0x004E1F93
 // ORIGINAL: 0x004E1F70 ?editor_lock2@Console@@QAEXXZ 0x004E1F70-0x004E1FF6 FILE BYTE_EXACT
 // TRIED: straightforward if/else on the bit-test, reusing the already declared NetMsg::pop / MainInterface::draw_edit_pane / this member set_view(1). MISMATCH #0 'push' vs 'mov' remains open (register allocation for `this`/esi differs from the start).
 // size      134 bytes
@@ -6520,12 +6428,12 @@ int Console::edit_lock() {
 void Console::editor_lock2() {
     if (GameDataStateStorage.fields_.game_state_ & STATE_EDITOR_ONLY_MODE) {
         GameDataStateStorage.fields_.game_state_ &= ~STATE_EDITOR_ONLY_MODE;
-        NetMsgPrimary.pop(ConsoleStrProtectOff, 5000, 0, 0);
+        editor_message("PROTECTOFF");
         MainInterfaceGlobal.draw_edit_pane();
         return;
     }
     GameDataStateStorage.fields_.game_state_ |= STATE_EDITOR_ONLY_MODE;
-    NetMsgPrimary.pop(ConsoleStrProtectOn, 5000, 0, 0);
+    editor_message("PROTECTON");
     if (ConsoleGlobal.cursor_active_ != 0) {
         set_view(1);
     }
