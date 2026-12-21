@@ -83,6 +83,17 @@ Purpose: Try each movie format locally, then under the game directory
 Return Value: n/a
 Status: Complete
 */
+// Each path component and preference key has its own unpooled copy,
+// in lookup order, including both game-directory fallbacks.
+// RECOVERY_LITERAL: v1 0x0068275C 0x00682764 $SG52034 0x00403BE0
+// RECOVERY_LITERAL: v1 0x00682764 0x00682769 $SG52035 0x00403BE0
+// RECOVERY_LITERAL: v1 0x0068276C 0x00682774 $SG52039 0x00403BE0
+// RECOVERY_LITERAL: v1 0x00682774 0x0068277D $SG52040 0x00403BE0
+// RECOVERY_LITERAL: v1 0x00682780 0x00682785 $SG52041 0x00403BE0
+// RECOVERY_LITERAL: v1 0x00682788 0x0068278D $SG52043 0x00403BE0
+// RECOVERY_LITERAL: v1 0x00682790 0x00682798 $SG52046 0x00403BE0
+// RECOVERY_LITERAL: v1 0x00682798 0x006827A1 $SG52047 0x00403BE0
+// RECOVERY_LITERAL: v1 0x006827A4 0x006827A9 $SG52048 0x00403BE0
 void __cdecl amovie_project(char *movie) {
     UV2Player player;
     AlphaMovie win;
@@ -194,12 +205,9 @@ int AlphaMovie::exec(char *movie_name) {
     if (result != 0) {
         char retry_name[0x100];
         retry_name[0] = 0;
-        // At 0x004040EF the original reads the separate process-lifetime string at
-        // 0x006827AC. amovie_project has distinct pinned copies at 0x682774
-        // and 0x682798, so keep this use in its own source-owned object.
-        // RECOVERY_OBJECT: v1 0x006827AC _?RetryPath@?7??exec@AlphaMovie@@QAEHPAD@Z@4PADA
-        static char RetryPath[] = "k:\\game\\";
-        strcat(StringTemp, RetryPath);
+        // RECOVERY_LITERAL: v1 0x006827AC 0x006827B5 $SG52063 0x00404070
+        // The retry appends to StringTemp but loads the empty local path.
+        strcat(StringTemp, "k:\\game\\");
         strcat(StringTemp, movie_name);
         result = mciVideo_.load(retry_name, this, 0, 0);
         if (result != 0) {
