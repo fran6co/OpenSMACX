@@ -86,7 +86,6 @@ extern uint32_t MultiWinState7FFF7C;
 
 static_assert(offsetof(PlayerData, time_bonus_count) == 0x2054,
               "MultiWin time-bonus source offset");
-static char CaretSeparator[] = "^";  // original string at 0x006867C0
 // The rank separator after a player number (draw_player; MultiDebug::on_redraw
 // pushes the same text) is strcat_period's COMDAT literal (strings.h): it
 // closes this unit's .data, the first unit in link order that pushes it.
@@ -288,7 +287,7 @@ void MultiWin::on_right_click(int x, int y) {
         parse_says(1, Players[faction].name_leader, -1, -1);
         parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
         parse_says(2, Players[faction].noun_faction, -1, -1);
-        // RECOVERY_LITERAL: v1 0x0068677C 0x00686787 $SG58416 0x00478150
+        // RECOVERY_LITERAL: v1 0x0068677C 0x00686787 $SG58415 0x00478150
         NetMsgPrimary.pop("ELIMINATED", 5000, 0, 0);
         return;
     }
@@ -668,6 +667,15 @@ done:
   MultiWinState7FFF78 = local_c;
 }
 
+// RECOVERY_LITERAL: v1 0x006867C0 0x006867C2 $SG58606 0x00479270
+static inline void format_time_bonus(int carets) {
+    StringTemp[0] = 0;
+    space();
+    for (; carets > 0; --carets) {
+        strcat(StringTemp, "^");
+    }
+}
+
 // MultiWin::draw_time_bonus_markers, original 0x00479270. Add the supplied
 // rectangle to the time-bonus hotspot and render its caret markers.
 // The source header now declares the measured original member on its genuine owner.
@@ -690,11 +698,7 @@ void MultiWin::draw_time_bonus_markers(RECT *rect) {
     if (time_bonus >= 0) {
         int carets = (time_bonus > 3) ? 3 : time_bonus;
         if (carets != 0) {
-            StringTemp[0] = 0;
-            space();
-            for (; carets > 0; --carets) {
-                strcat(StringTemp, CaretSeparator);
-            }
+            format_time_bonus(carets);
             Buffer::write_cent_l(StringTemp, rect);
         }
     }
@@ -742,9 +746,7 @@ void MultiWin::draw(int draw_type) {
     const int time_bonus = PlayersData[ConsoleGlobal.faction_id_].time_bonus_count;
     int carets = time_bonus < 0 ? 0 : time_bonus > 3 ? 3 : time_bonus;
     if (carets != 0) {
-      StringTemp[0] = 0;
-      space();
-      for (; carets > 0; --carets) strcat(StringTemp, CaretSeparator);
+      format_time_bonus(carets);
       // WORKAROUND(noinline): the image calls 0x0047A720 out of line here and
       // expands the same inline at the no-player label below.
       int (MultiWin::*const write_centered)(LPSTR, RECT *) = &Buffer::write_cent_l;
