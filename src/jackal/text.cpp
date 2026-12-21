@@ -140,11 +140,10 @@ LPSTR TextBufferItemPtr = Txt.get_buffer_item();  // 0x009B7D04
 // ORIGINAL: 0x005FD510 sub_5fd510 0x005FD510-0x005FD527 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x68268c selects startup 0x5fd4e0..0x5fd507 and registers cleanup 0x5fd510..0x5fd527. Complete root decode proves the exclusive RET/JMP endpoints.", "The source-owned object ?TxtIndex@@3PAVTextIndex@@A is selected by physical COFF constructor/destructor relocations; current emitted finalizer is identified by the adjacent symbol fact. Original array construction and reverse destruction use four TextIndex elements at 9B7D08 with stride118.", "Buffer relative declaration order is PCX, interface array, middle, vehicle, special-text owner, Sprite, shared Buffer. Generated helpers are compiler output, not hand-authored address callbacks. Selected same-owner order does not establish full CRT order, dependency provider, linked preservation or runtime/game acceptance. Guarded cleanup is a separate unfinished obligation."], "reason": "Bind original fini operation to the genuine C++ lifetime of ?TxtIndex@@3PAVTextIndex@@A; retain original behavior and remaining matching obligations."}
 // symbol    _$E13
-#if defined(_MSC_VER) && _MSC_VER <= 1200
-// This copy is the large, called form in the original image.  memcpy is
-// intentionally not project-wide forced out of line because small copies in
-// other translation units are known to inline.
-#endif
+// Original init 0x005FD4E0 and teardown 0x005FD510 both name
+// this constructed array run: 4 elements, stride 0x118; names remain provisional.
+// RECOVERY_OBJECT: v2 0x009B7D08 0x009B8168 ?TxtIndex@@3PAVTextIndex@@A 0x005FD4E0
+TextIndex TxtIndex[MaxTextIndexNum];  // 0x009B7D08, 0x118 stride
 
 // ORIGINAL: 0x005FD530 ?text_close@@YAXXZ 0x005FD530-0x005FD54D BYTE_EXACT
 // size      29 bytes
@@ -429,7 +428,7 @@ BOOL Text::open(LPCSTR src_file_id, LPCSTR section_id) {
             strcat(file_name_, TextFileExtension);
         }
         close();
-// RECOVERY_LITERAL: v1 0x00696E7C 0x00696E7F $SG18546 0x005FDA00
+// RECOVERY_LITERAL: v1 0x00696E7C 0x00696E7F $SG18558 0x005FDA00
         text_file_ = env_open(file_name_, "rt");
         if (!text_file_) {
             return true;
@@ -438,7 +437,7 @@ BOOL Text::open(LPCSTR src_file_id, LPCSTR section_id) {
     } else if (text_file_) {
         is_file_open = true;
     } else {
-// RECOVERY_LITERAL: v1 0x00696E80 0x00696E83 $SG18551 0x005FDA00
+// RECOVERY_LITERAL: v1 0x00696E80 0x00696E83 $SG18563 0x005FDA00
         text_file_ = env_open(file_name_, "rt");
         if (!text_file_) {
             return true;
@@ -452,12 +451,12 @@ BOOL Text::open(LPCSTR src_file_id, LPCSTR section_id) {
     // std::string's constructor/destructor pull in an SEH frame (`mov eax,
     // fs:[0]` in the prologue) the image's `sub esp, 0x54` does not have.
     char sect_header[80];
-// RECOVERY_LITERAL: v1 0x00696E84 0x00696E86 $SG18555 0x005FDA00
+// RECOVERY_LITERAL: v1 0x00696E84 0x00696E86 $SG18567 0x005FDA00
     strcpy(sect_header, "#");
     strcat(sect_header, section_id);
     int seek_addr = text_search_index(file_name_, section_id);
     if (seek_addr >= 0) {
-// RECOVERY_LITERAL: v1 0x00696E88 0x00696E93 $SG18558 0x005FDA00
+// RECOVERY_LITERAL: v1 0x00696E88 0x00696E93 $SG18570 0x005FDA00
         log_say("Seeking to", section_id, seek_addr, 0, 0);
         fseek(text_file_, seek_addr, SEEK_SET);
         is_file_open = true;
@@ -836,23 +835,6 @@ int __cdecl text_search_index(LPCSTR source_txt, LPCSTR section_txt) {
     }
     return -1;
 }
-
-// ===== MANAGED GLOBALS - real objects, homed to their domain =====
-// In the shipped image these live at fixed data addresses and are
-// constructed before WinMain by the CRT's dynamic-initializer walk
-// (winedbg-confirmed: walker return 0x00644EEB, table at 0x682568..).
-// Here the same recovered constructors run through this build's own
-// startup, and the matching destructors close them at exit.
-// Was `TextIndex TxtIndexGlobal[4]` beside textindex.h's
-// `TextIndex *const TxtIndex = (TextIndex *)0x009B7D08` binding; the array is
-// that binding's storage, so the object carries the public name now. See
-// textindex.h.
-// Original init 0x005FD4E0 and teardown 0x005FD510 both name
-// this constructed array run: 4 elements, stride 0x118; names remain provisional.
-// RECOVERY_OBJECT: v2 0x009B7D08 0x009B8168 ?TxtIndex@@3PAVTextIndex@@A 0x005FD4E0
-TextIndex TxtIndex[MaxTextIndexNum];  // 0x009B7D08, 0x118 stride
-
-// global
 
 // ORIGINAL: 0x005FE270 ?text_clear_index@@YAXXZ 0x005FE270-0x005FE299 BYTE_EXACT
 // size      41 bytes
