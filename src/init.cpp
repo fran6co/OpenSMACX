@@ -4560,3 +4560,9 @@ int __cdecl game_reload(int mode, int reload) {
     WorldClimateSkipTerrainClear = 0;
     return 0;
 }
+
+// Both Windows editions retain this pair between the four styles and the
+// first parser literal. The comparison at 0x00588BEC uses the address as
+// the exclusive end of FontStyleTable. Neither value has a known reader.
+// RECOVERY_OBJECT: v1 0x0068F260 ?UnusedInitValues@@3PAHA
+int UnusedInitValues[2] = {15, 1};
