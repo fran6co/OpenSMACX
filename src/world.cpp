@@ -3581,3 +3581,14 @@ void __cdecl world_build() {
         WorldClimateWorldWin.clear_terrain();
     }
 }
+
+// Both Windows editions retain these four symmetric runs between the last
+// vehicle log message and the climate messages. Neither has a direct reader.
+// Ownership by the world generator and the grouping into rows are inferred.
+// RECOVERY_OBJECT: v1 0x00691DDC ?WorldProfileValues@@3PAHA
+int WorldProfileValues[20] = {
+    4, 5, 6, 5, 4,
+    6, 7, 8, 7, 6,
+    2, 1, 0, 1, 2,
+    2, 1, 0, 1, 2
+};
