@@ -626,10 +626,13 @@ target_compile_options(OpenSMACX PRIVATE "$<$<COMPILE_LANGUAGE:ASM_MASM>:-nologo
 # input is the build's business, and a pragma hides it from anyone reading
 # the build.
 
-# Preserve the import descriptor order of the shipped image. FileBox owns
-# the open/save dialog imports from comdlg32. DPLAYX comes from Jackal.
-target_link_libraries(OpenSMACX PRIVATE uv jackal
-    advapi32 shell32 dxguid ddraw kernel32 user32 gdi32 winmm vfw32 dsound comdlg32)
+# Search order inferred from the original import thunks. DirectDrawCreate
+# follows uV, before Jackal. Only the three VFW thunks follow Jackal's zlib.
+# The references introduced by uV and Jackal resolve on a later search in
+# the order DirectSound, file dialogs, DirectDrawEnumerateA and DirectPlay.
+target_link_libraries(OpenSMACX PRIVATE
+    advapi32 shell32 dxguid dsound comdlg32 uv ddraw dplayx
+    jackal kernel32 user32 gdi32 winmm vfw32)
 
 # `/MAP /MAPINFO:LINES` is the only debug format in this toolchain that gdb can
 # be taught to read. VC6's own three cannot be: the PDB is 2.0 (`JG`, which

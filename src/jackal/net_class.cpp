@@ -99,15 +99,7 @@
 #include "main.h"  // legacy include; popup.h includes BasePop's hook declaration
 #include "font.h"
 
-// The lobby probe's DirectPlay types and import. The image really does import
-// DirectPlayLobbyCreateA from DPLAYX.DLL, so the link input belongs beside the
-// only translation unit that names it - a `#pragma comment` here rather than a
-// `target_link_libraries` entry, which this file cannot reach.
 #include <dplobby.h>
-
-#if defined(_MSC_VER) && _MSC_VER <= 1200
-#pragma comment(lib, "dplayx.lib")
-#endif
 
 // Original Net API zeroing sites call the CRT rather than intrinsic stores.
 
@@ -475,10 +467,7 @@ Purpose: Probe the DirectPlay lobby for a connection the command line asked
 // The 0x6717C0/0x6717D0/0x6717E0 the image pushes are dxguid's
 // IID_IDirectPlay2A / DPAID_INet / DPSPGUID_TCPIP, and 0x697548 is its own
 // copy of the application GUID control_game passes in as `guid`. 0x697568 and
-// 0x69756c are the literals "tcp" and "0123456789". DirectPlayLobbyCreateA is
-// a real DPLAYX.DLL import, so this file carries the
-// `#pragma comment(lib, "dplayx.lib")` that names it - the one link input this
-// tree cannot reach from CMakeLists.txt.
+// 0x69756c are the literals "tcp" and "0123456789".
 //
 // QueryInterface fills the shared NetDirectPlay pointer with IDirectPlay2A.
 // Other Net entry points test that same pointer, rather than a separate flag
