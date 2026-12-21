@@ -4,7 +4,6 @@
 #include <stdint.h>
 #include <windows.h>
 
-#include "alphanet.h"
 #include "font.h"
 #include "graphicwin.h"
 #include "heap.h"

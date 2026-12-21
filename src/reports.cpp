@@ -137,7 +137,6 @@ void ReportIfDeclFnPad14();
 #include "menu.h"
 #include "win.h"
 #include "spritebox.h"
-#include "net_class.h"
 #include "flatbutton.h"
 #include "sprite.h"
 #include "buttongroup.h"

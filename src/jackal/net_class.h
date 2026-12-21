@@ -268,7 +268,74 @@ struct ServiceList : public ClassList<ServiceStruct> {
 // Historical bridge evidence remains in retained source history.
 
 
-class SessionList;
+// AlphaNet's session ledger at +0x144C. Both primary tables contain two
+// relocated code pointers, immediately followed by nonrelocated vbtables:
+// base 0x669408 -> {0x404250,0x404270}, vbtable {-4,0x18}; derived
+// 0x66EAE8 -> {0x5D4890,0x5D4990}, vbtable {-4,0x34}. Thus the base's
+// own storage ends at +0x1C, while the derived fields move its virtual
+// HeapNew to +0x38 (whole AlphaNet owner capture at +0x1488).
+// Insertion 0x00401D80 calls slot 0 with the newly allocated SessionStruct;
+// remove_all 0x00402970 calls slot 1 before virtual payload/node destruction.
+//
+// The base is ClassList<SessionStruct> (Mac Alien Crossfire build:
+// ClassList<SessionStruct> ctor, dtor, close, fill_entry, kill_entry,
+// remove_all; SessionList with its own dtor, fill_entry and kill_entry),
+// its ring nodes the shared LinkListEntry. Its pinned constructor
+// installs the virtual allocation-base view, the primary table and the
+// adjacent two-word vbtable {-4, +0x18}.
+// RECOVERY_GENERATED: v1 vtable 0x00669404 0x00669408 ??_7?$ClassList@VSessionStruct@@@@6BHeapNew@@@ 0x00401C80
+// RECOVERY_GENERATED: v1 vtable 0x00669408 0x00669410 ??_7?$ClassList@VSessionStruct@@@@6B0@@ 0x004E2490
+// RECOVERY_GENERATED: v1 vbtable 0x00669410 0x00669418 ??_8?$ClassList@VSessionStruct@@@@7B@ 0x00401C80
+// SessionList derives ClassList<SessionStruct> at +0 (0x004E2490).
+class SessionList : public ClassList<SessionStruct> {
+ public:
+  // RECOVERY_GENERATED: v1 vtable 0x0066EAE8 0x0066EAF0 ??_7SessionList@@6B?$ClassList@VSessionStruct@@@@@ 0x004E2490
+  // The Mac's SessionList::fill_entry/kill_entry (0x24AEF8/0x24B0A4).
+  virtual int fill_entry(SessionStruct *payload);
+  virtual void kill_entry(SessionStruct *payload);
+  // 0x005D49D0, between the hooks and PlayerList's in the image.
+  void sort_sessions();
+  // Provisional name: ServiceList::next_name's twin over session_name_.
+  // As an inline it puts next_entry at depth 2, where /Ob2 calls it
+  // (0x004E2FB7 and the session chooser call 0x00402500) and expands
+  // current_entry, as the image does.
+  char *next_name() {
+    next_entry();
+    return current_ ? current_entry()->session_name_ : 0;
+  }
+  // session_picker_dialog sees this body: /Ob2 expands it only at its
+  // no-password exit (0x00631997); its other exits call 0x004E3350 or the
+  // complete-object copy 0x004E34B0.
+  ~SessionList() { close(); }
+
+  // Original enumeration 0x00630C30 passes DPSESSIONDESC2's name, instance
+  // GUID, flags, maximum/current player counts and password at these offsets.
+  // They are borrowed inputs for the insertion hook, not owned strings.
+  // RECOVERY_MEMBER: v1 SessionList session_name_ 0x1C 0x005D4890
+  const char *session_name_;
+  // RECOVERY_MEMBER: v1 SessionList instance_guid_ 0x20 0x005D4890
+  const GUID *instance_guid_;
+  // RECOVERY_MEMBER: v1 SessionList session_flags_ 0x24 0x005D4890
+  uint32_t session_flags_;
+  // RECOVERY_MEMBER: v1 SessionList max_players_ 0x28 0x005D4890
+  uint32_t max_players_;
+  // RECOVERY_MEMBER: v1 SessionList current_players_ 0x2C 0x005D4890
+  uint32_t current_players_;
+  // RECOVERY_MEMBER: v1 SessionList password_ 0x30 0x005D4890
+  const char *password_;
+  // RECOVERY_MEMBER: v1 SessionList field_34_ 0x34 0x005D4890
+  uint32_t field_34_;
+
+ private:
+  // At original 0x005D4AB8, sort_sessions sets ECX from its saved ESI
+  // receiver at 0x005D4AB6 and passes both GUID pointers on the stack. The
+  // comparator reads those stack arguments and does not use incoming ECX.
+  // This private member expresses the observed call shape; original nominal
+  // ownership and the source-level name remain unknown.
+  int compare_session_guid(const GUID *left, const GUID *right);
+};
+static_assert(sizeof(SessionList) == 0x40, "session ledger fields precede its virtual allocation owner");
+
 class Net {
   // Original multiplayer startup changes this owner's existing voice flags.
   friend int __cdecl multiplayer_init(int);

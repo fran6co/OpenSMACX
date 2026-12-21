@@ -16,7 +16,6 @@
  * along with OpenSMACX. If not, see <http://www.gnu.org/licenses/>.
  */
 #include "stdafx.h"
-#include "alphanet.h"
 #include "stringstruct.h"
 #include "heap.h"
 #include "general.h"
