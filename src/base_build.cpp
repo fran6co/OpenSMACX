@@ -29,6 +29,7 @@
 #include "text.h"
 #include "technology.h"
 #include "veh.h"
+#include "base_port.h"
 #include "console.h"
 #include "datalink.h"
 #include "netdaemon.h"

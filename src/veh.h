@@ -856,10 +856,6 @@ uint32_t __cdecl planet_buster(int veh_id);
 // the two flags. VC6 unrolls this loop into the four original stores.
 void __cdecl battle_init();
 
-inline int __cdecl veh_moves(int veh_id) {
-    return range(speed(veh_id, false) - Vehs[veh_id].moves_expended, 0, 999);
-}
-
 int __cdecl abil_index(int ability_id);
 
 inline int __cdecl veh_top(int veh_id) {
@@ -871,6 +867,10 @@ inline int __cdecl veh_top(int veh_id) {
         top_veh_id = Vehs[top_veh_id].prev_veh_id_stack;
     }
     return top_veh_id;
+}
+
+inline int __cdecl veh_moves(int veh_id) {
+    return range(speed(veh_id, false) - Vehs[veh_id].moves_expended, 0, 999);
 }
 
 // WORKAROUND(decl): the image walks a stack to its top in two loop shapes.

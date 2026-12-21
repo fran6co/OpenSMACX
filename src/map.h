@@ -829,85 +829,6 @@ int __cdecl bonus_at(int x, int y, int unk_val);
 #include "faction.h"   // MaxPlayerNum, which base_who inlines
 #include "base.h"      // Bases[], which port_to_port inlines
 
-inline int __cdecl base_who(int x, int y) {
-    Map *tile = map_loc(x, y);
-    // Two early returns: Path::find's expansion (0x59B1C1, 0x59B1D5) stores
-    // -1 to its result in two separate copies, after `jne` and `jl`.
-    if (!(tile->bit & BIT_BASE_IN_TILE)) {
-        return -1;
-    }
-    // `int`, as in veh_who: the image's test is `jl`.
-    int owner = tile->val2 & 0xF;
-    if (owner >= MaxPlayerNum) {
-        return -1;
-    }
-    return owner;
-}
-
-// is_known is a header inline like base_who: its out-of-line copy 0x00579840
-// sits in the same run of copies in enemy_move's unit, the image calls it only
-// from enemy_move (13 sites), and every other caller expands the
-// MAP_REVEALED-or-visibility test.
-inline BOOL __cdecl is_known(int x, int y, int faction_id) {   // 00579840
-    return (PlayersData[faction_id].flags & PFLAG_MAP_REVEALED
-        || map_loc(x, y)->visibility & (1 << faction_id));
-}
-
-// is_port is a header inline like base_who and anything_at: its out-of-line
-// copy 0x00579A00 closes the run of header-inline copies in enemy_move's unit
-// (x_dist, base_who, anything_at, veh_top, veh_moves, proto_power), the image
-// calls it only from the budget-exhausted giants (probe 4, enemy_move 2), and
-// everything else (enemy_strategy, facility_avail, veh_avail, pact_withdraw,
-// time_warp, base_build) expands `is_coast(Bases[b].x, Bases[b].y, r)`.
-inline BOOL __cdecl is_port(int base_id, BOOL is_base_radius) {   // 00579A00
-    return is_coast(Bases[base_id].x, Bases[base_id].y, is_base_radius);
-}
-
-// Inline, as base_who: world_alt_set and action_fungal inline it.
-// Two early returns, as base_who: enemy_move's two expansions whose result
-// is kept (0x56BB35, 0x56C194) store -1 to `owner` in two separate copies,
-// after `jne` and after `jl`; the nested-if body has one. Same copy
-// (0x005798E0) and the same /Ob2 decisions in every caller.
-inline int __cdecl anything_at(int x, int y) {
-    Map *tile = map_loc(x, y);
-    if (!(tile->bit & (BIT_VEH_IN_TILE | BIT_BASE_IN_TILE))) {
-        return -1;
-    }
-    // `int`, as in veh_who: the image's test is `jl`.
-    int owner = tile->val2 & 0xF;
-    if (owner >= MaxPlayerNum) {
-        return -1;
-    }
-    return owner;
-}
-
-// Defined by the world-generation owner in world.cpp.
-BOOL __cdecl near_landmark(int x, int y);
-
-// Historical header-placement evidence follows; standalone ownership is in map.cpp.
-// Inline: naval_base (0x0050E3C0) and convoy (0x0050E5C0) call_diff MORE
-// by exactly this - the image inlines port_to_port's whole 422-byte body at both,
-// despite it having its own real callers elsewhere (get_there, veh.cpp's
-// valid_patrol) that keep it a real call there. This tree's compiler is less
-// selective: get_there (0x0056B320, not in this file's scope) went from
-// call_diff-clean to FEWER-by-one after this move - it was already MISMATCH
-// (12/147) and stays MISMATCH, so `osmx check` holds at 0 REGRESSED, but its call
-// shape is now slightly worse. valid_patrol (veh.cpp) was unaffected either way.
-// Left this way because naval_base/convoy's fix is unconditionally right (the
-// image really does inline it there) and per-call-site selectivity is not
-// something a header-scope `inline` keyword can express.
-BOOL __cdecl port_to_port(int base_id_src, int base_id_dst);
-
-void __cdecl lock_set(int x, int y, int faction_id);
-
-// Map owns this lookup and its same-unit landmark removal consumer.
-int __cdecl find_landmark(int x, int y, int radius_range_offset);
-
-void __cdecl map_shutdown();
-
-void __cdecl alt_set(int x, int y, int altitude);
-void __cdecl delete_landmark(int x, int y);
-
 // site_at is a header inline like is_known: its out-of-line copy 0x005797D0
 // sits in the run of header-inline copies in enemy_move's unit (x_dist,
 // site_at, is_known, base_who, ...), the image calls it only from enemy_move,
@@ -934,3 +855,58 @@ inline int __cdecl site_at(int x, int y, int is_ocean_site) {   // 005797D0
     site_set(x, y, site);
     return site;
 }
+
+// is_known is a header inline like base_who: its out-of-line copy 0x00579840
+// sits in the same run of copies in enemy_move's unit, the image calls it only
+// from enemy_move (13 sites), and every other caller expands the
+// MAP_REVEALED-or-visibility test.
+inline BOOL __cdecl is_known(int x, int y, int faction_id) {   // 00579840
+    return (PlayersData[faction_id].flags & PFLAG_MAP_REVEALED
+        || map_loc(x, y)->visibility & (1 << faction_id));
+}
+
+inline int __cdecl base_who(int x, int y) {
+    Map *tile = map_loc(x, y);
+    // Two early returns: Path::find's expansion (0x59B1C1, 0x59B1D5) stores
+    // -1 to its result in two separate copies, after `jne` and `jl`.
+    if (!(tile->bit & BIT_BASE_IN_TILE)) {
+        return -1;
+    }
+    // `int`, as in veh_who: the image's test is `jl`.
+    int owner = tile->val2 & 0xF;
+    if (owner >= MaxPlayerNum) {
+        return -1;
+    }
+    return owner;
+}
+
+// Inline, as base_who: world_alt_set and action_fungal inline it.
+// Two early returns, as base_who: enemy_move's two expansions whose result
+// is kept (0x56BB35, 0x56C194) store -1 to `owner` in two separate copies,
+// after `jne` and after `jl`; the nested-if body has one. Same copy
+// (0x005798E0) and the same /Ob2 decisions in every caller.
+inline int __cdecl anything_at(int x, int y) {
+    Map *tile = map_loc(x, y);
+    if (!(tile->bit & (BIT_VEH_IN_TILE | BIT_BASE_IN_TILE))) {
+        return -1;
+    }
+    // `int`, as in veh_who: the image's test is `jl`.
+    int owner = tile->val2 & 0xF;
+    if (owner >= MaxPlayerNum) {
+        return -1;
+    }
+    return owner;
+}
+
+// Defined by the world-generation owner in world.cpp.
+BOOL __cdecl near_landmark(int x, int y);
+
+void __cdecl lock_set(int x, int y, int faction_id);
+
+// Map owns this lookup and its same-unit landmark removal consumer.
+int __cdecl find_landmark(int x, int y, int radius_range_offset);
+
+void __cdecl map_shutdown();
+
+void __cdecl alt_set(int x, int y, int altitude);
+void __cdecl delete_landmark(int x, int y);
