@@ -72,12 +72,367 @@ StatusWin ConsoleStatusWin;  // 0x008C5568
 // RECOVERY_OBJECT: v2 0x006874C4 0x006874C8 ?DestinationVehicleId@@3HA 0x004B4BF0
 int DestinationVehicleId = -1;
 
-
-
 // Insert in src/statwin.cpp after the project headers; palette.cpp owns storage.
 extern int TextColourTable[195];
 
 void __cdecl help_any();
+
+// has_fac_built_call() (real bitmask() call, general.h bitmask_call) is now
+// declared in base.h, which this file already includes - no local
+// redeclaration needed.
+
+/*
+Purpose: Generate an output string for the specified unit's morale.
+// ORIGINAL: 0x004B3FD0 ?say_morale@@YAXPADHH@Z 0x004B3FD0-0x004B43BF BYTE_EXACT
+// LEVER: std::string -> strcat, matching the say_stats family (calls went
+//        from 16, mostly basic_string internals, to 10; strcat count now
+//        exactly 7, matching the image). TRIED: crèche/brood-pit was
+//        already the correct asymmetric if/else-if here, unlike
+//        get_basic_offense - no change needed.
+// LEVER: the ternary feeding the first strcat's `Strings::get()` argument
+//        rewritten as an if/else with the strcat duplicated into each arm -
+//        the image has 2 static call sites (one per branch) and the ternary
+//        let the compiler merge them to 1. call_diff went from 10 (image 14)
+//        to 11; best flag set's exact-instruction count nearly doubled,
+//        13/313 -> 26/313 at /O2 /GR- /Oy- /GX.
+// TRIED: `bitmask_call` forwarder for the crèche/brood-pit
+//        `has_fac_built()` sites (general.h, the same lever that helped
+//        base.cpp's pop_goal) - tried on the sibling morale_veh (0x5C0E40)
+//        first and reverted there, similarity fell at every flag set; not
+//        retried here on that evidence. Still open: the same bitmask() x3
+//        auto-inline wall (see get_basic_offense, 0x5015B0) accounts for the
+//        remaining call-count gap (11 vs 14: 3x bitmask via has_fac_built).
+// size      1007 bytes
+// prototype void (__cdecl ?say_morale@@YAXPADHH@Z)(int8* moraleOutput, int vehID, int factionIDvsNative)
+// callers   2   call targets   5
+// kind      game
+// flags     frame;sp_ready;purged_ok
+// calls     0x004E3A50 0x0050BA00 0x005C0E40 0x006169A0 0x00645470
+Return Value: n/a
+Status: Complete
+*/
+void __cdecl say_morale(LPSTR morale_output, int veh_id, int faction_id_vs_native) {
+    // TODO: Look into inconsistencies related to morale display
+    int morale = morale_veh(veh_id, false, faction_id_vs_native);
+    int faction_id = Vehs[veh_id].faction_id;
+    // LEVER: std::string -> raw strcat() straight onto morale_output, per
+    // the say_stats family above. The image's own `calls` list is 7 strcat
+    // sites, not a string builder: this fill, the drone-riot " (-)", " "
+    // and "(" as TWO separate strcat calls (not one " (" literal), the
+    // "+" loop body, ")", and the designate-defender "(d)".
+    if (Vehs[veh_id].proto_id < MaxVehProtoFactionNum &&
+        (get_proto_offense_rating(Vehs[veh_id].proto_id) < 0 || Vehs[veh_id].proto_id == BSC_SPORE_LAUNCHER)) {
+        char *name = Morale[morale].name_lifecycle;
+        strcat(morale_output, StringTable.get(name));
+    } else {
+        char *name = Morale[morale].name;
+        strcat(morale_output, StringTable.get(name));
+    }
+    if (VehPrototypes[Vehs[veh_id].proto_id].plan < PLAN_COLONIZATION) {
+        int morale_penalty = 0;
+        int home_base_id = Vehs[veh_id].home_base_id;
+        if (home_base_id >= 0 && Bases[home_base_id].state & BSTATE_DRONE_RIOTS_ACTIVE && morale > 0
+            && !(Players[faction_id].rule_flags & RFLAG_MORALE)) {
+            strcat(morale_output, " (-)");
+            morale_penalty = 1;
+        }
+        VehMoraleModifierCount = 0;
+        int base_id = base_at(Vehs[veh_id].x, Vehs[veh_id].y);
+        if (base_id >= 0 && morale < 6 && has_fac(FAC_CHILDREN_CRECHE, base_id, 0)) {
+            VehMoraleModifierCount++;
+            int morale_active = range(PlayersData[faction_id].soc_effect_active.values_[SocialEffect::MORALE], -4, 4);
+            if (morale_active <= -2) {
+                morale_active++;
+            }
+            if (morale_active < 0) {
+                int morale_cap = morale + VehMoraleModifierCount;
+                while (1) {
+                    if (morale_cap >= 6) {
+                        break;
+                    }
+                    VehMoraleModifierCount++;
+                    morale_cap++;
+                    if (++morale_active >= 0) {
+                        break;
+                    }
+                }
+            }
+            if(has_fac(FAC_BROOD_PIT, base_id, 0) && Vehs[veh_id].proto_id < MaxVehProtoFactionNum
+                && (get_proto_offense_rating(Vehs[veh_id].proto_id) < 0 || Vehs[veh_id].proto_id == BSC_SPORE_LAUNCHER)) {
+                VehMoraleModifierCount++;
+            }
+        } else if (base_id >= 0 && morale < 6 && has_fac(FAC_BROOD_PIT, base_id, 0)
+            && Vehs[veh_id].proto_id < MaxVehProtoFactionNum
+            && (get_proto_offense_rating(Vehs[veh_id].proto_id) < 0 || Vehs[veh_id].proto_id == BSC_SPORE_LAUNCHER)) {
+            VehMoraleModifierCount++;
+            int morale_active = range(PlayersData[faction_id].soc_effect_active.values_[SocialEffect::MORALE], -4, 4);
+            if (morale_active <= -2) {
+                morale_active++;
+            }
+            if (morale_active < 0) {
+                int morale_cap = morale + VehMoraleModifierCount;
+                while (1) {
+                    if (morale_cap >= 6) {
+                        break;
+                    }
+                    VehMoraleModifierCount++;
+                    morale_cap++;
+                    if (++morale_active >= 0) {
+                        break;
+                    }
+                }
+            }
+        }
+        int morale_pending = PlayersData[faction_id].soc_effect_pending.values_[SocialEffect::MORALE];
+        if (morale_pending == 2 || morale_pending == 3) {
+            VehMoraleModifierCount++;
+        }
+        if (!morale && !VehMoraleModifierCount) {
+            VehMoraleModifierCount = 1;
+        }
+        if(VehMoraleModifierCount) {
+            strcat_space(morale_output);
+            paren_on(morale_output);
+            for (int i = 0; i < VehMoraleModifierCount; i++) {
+                strcat(morale_output, "+");
+            }
+            paren_off(morale_output);
+        }
+        VehMoraleModifierCount -= morale_penalty;
+        if (Vehs[veh_id].state & VSTATE_DESIGNATE_DEFENDER) {
+            strcat(morale_output, "(d)");
+        }
+    }
+    // TODO: assumes at least 1032 char nulled buffer (stringTemp), eventually remove
+}
+
+/*
+Purpose: Get the morale string for the specified unit and store it in the stringTemp buffer.
+// ORIGINAL: 0x004B43C0 ?say_morale@@YAXHH@Z 0x004B43C0-0x004B43DA BYTE_EXACT
+// size      26 bytes
+// prototype void (__cdecl ?say_morale@@YAXHH@Z)(int vehID, int factionID)
+// callers   4   call targets   1
+// kind      game
+// flags     frame;sp_ready;purged_ok
+// calls     0x004B3FD0
+Return Value: n/a
+Status: Complete
+*/
+void __cdecl say_morale(int veh_id, int faction_id_vs_native) {
+    say_morale(StringTemp, veh_id, faction_id_vs_native);
+}
+
+// ORIGINAL: 0x004B43E0 ?say_orders@@YAXPADH@Z 0x004B43E0-0x004B496D BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["git:038351919772808e976813a96cd7a6d820dc1450:src/recovered/units/004b43e0.cpp: complete original identity/span and historical scaffolding measurement", "Pinned4B5C17 passes StatusWin::draw_active vehicle_id to4B43E0", "96C9B0 is Order[26].order[0]; original ORDERS parser populates this shared record", "Seed g_96c878x/stride12 is Order; g_94615cx/stride8 is Resource.name_plural; g_945d48x/stride4 is parsed Compass", "recovery/tasks/say-orders-owner-oct5.json", "recovery/tests/test_say_orders_actual_source.py"], "reason": "Recover complete vehicle order text builder through genuine vehicle, base, map and parsed rules owners; replace only the old executable forwarder. Native caller passes vehicle_id, not prototype_id. Preserve original branch, buffer and index behavior; parsed Compass/Resource pointer-shaped string IDs retain their current representation pending separate type cleanup."}
+// Historical seed observation: complete scaffold measured MISMATCH at3;
+// its obsolete tool instructions are retired, not a current body claim.
+void __cdecl say_orders(char *text, int veh_id) {
+    char number[80];
+    char suffix[80];
+    char prefix[80];
+    const uint32_t state = Vehs[veh_id].state;
+
+    const bool prefix_state = Vehs[veh_id].patrol_current_point >= Vehs[veh_id].waypoint_count;
+    if ((state & 0x00000200u) != 0
+        && (state & 0x01000200u) != 0x01000200u
+        && ((state & 0x02000200u) != 0x02000200u || prefix_state)) {
+        paren_on(text);
+        if (Vehs[veh_id].order_auto_type == 10) {
+            prefix[0] = '\0';
+            ::strcat(prefix, label_get(0x6F0 / 4));
+            const int base_id = base_at(Vehs[veh_id].waypoint_x[1],
+                                        Vehs[veh_id].waypoint_y[1]);
+            if (base_id >= 0) {
+                parse_says(0, Bases[base_id].name_string, -1, -1);
+                parse_string(prefix, suffix);
+                ::strcat(text, suffix);
+            }
+        } else {
+            char *label;
+            if (Vehs[veh_id].order_auto_type == 11) {
+                label = label_get(0x6F4 / 4);
+            } else if (VehPrototypes[Vehs[veh_id].proto_id].plan == 9
+                       && Vehs[veh_id].order_auto_type != 0) {
+                label = label_get(0x62C / 4 + Vehs[veh_id].order_auto_type);
+            } else {
+                label = label_get(0x62C / 4);
+            }
+            ::strcat(text, label);
+        }
+        paren_off(text);
+        strcat_space(text);
+    }
+
+    const uint32_t state_after_prefix = Vehs[veh_id].state;
+    if ((state_after_prefix & 0x00004000u) != 0) {
+        ::strcat(text, table_text(Order[26].order[0]));
+        return;
+    }
+
+    if ((state_after_prefix & 0x01000200u) == 0x01000200u) {
+        ::strcat(text, label_get(0x65C / 4));
+        strcat_colon(text);
+        for (int index = 0; index < Vehs[veh_id].waypoint_count + 1; ++index) {
+            say_loc(text, Vehs[veh_id].waypoint_x[index],
+                    Vehs[veh_id].waypoint_y[index], 0, 2, 0);
+            if (index < Vehs[veh_id].waypoint_count) {
+                strcat_space(text);
+                ::strcat(text, label_get(0x660 / 4));
+                strcat_space(text);
+            }
+        }
+        return;
+    }
+
+    // The sea flag indexes the order's land/sea label pair directly.
+    const int tile_index = Vehs[veh_id].y * MapLongitude
+                        + (Vehs[veh_id].x >> 1);
+    const int sea = (MapTiles[tile_index].climate & ~0x1F) < 0x60;
+    ::strcat(text, table_text(Order[Vehs[veh_id].order & 0x3F].order[sea]));
+
+    if (Vehs[veh_id].order == ORDER_CONVOY) {
+        strcat_space(text);
+        char *name = Resource[Vehs[veh_id].order_auto_type].name_plural;
+        ::strcat(text, StringTable.get(name));
+        const int base_id = base_at(Vehs[veh_id].x, Vehs[veh_id].y);
+        if (base_id >= 0) {
+            strcat_space(text);
+            ::strcat(text, label_get(0x6C8 / 4));
+            strcat_space(text);
+            say_base(text, Vehs[veh_id].home_base_id);
+        } else {
+            paren_on(text);
+            const int yield = resource_yield(
+                Vehs[veh_id].order_auto_type, Vehs[veh_id].faction_id,
+                Vehs[veh_id].home_base_id, Vehs[veh_id].x, Vehs[veh_id].y);
+            _itoa(yield, number, 10);
+            ::strcat(text, number);
+            ::strcat(text, label_get(0x5EC / 4));
+            paren_off(text);
+            strcat_space(text);
+        }
+    }
+
+    if ((static_cast<unsigned char>(Vehs[veh_id].order) & 0x3F) == ORDER_MOVE_TO) {
+        strcat_space(text);
+        say_loc(text, Vehs[veh_id].waypoint_x[0], Vehs[veh_id].waypoint_y[0], 0,
+                ((Vehs[veh_id].state & 0x02000200u) == 0x02000200u
+                 && Vehs[veh_id].patrol_current_point < Vehs[veh_id].waypoint_count)
+                    ? 2 : 1,
+                0);
+        if ((Vehs[veh_id].state & 0x02000200u) == 0x02000200u &&
+            Vehs[veh_id].patrol_current_point < Vehs[veh_id].waypoint_count) {
+            for (int index = 0; index < Vehs[veh_id].waypoint_count; ++index) {
+                strcat_space(text);
+                ::strcat(text, label_get(0x664 / 4));
+                strcat_space(text);
+                say_loc(text, Vehs[veh_id].waypoint_x[index + 1],
+                        Vehs[veh_id].waypoint_y[index + 1], 0, 2, 0);
+            }
+        }
+    }
+    if (Vehs[veh_id].order == ORDER_MOVE) {
+        strcat_space(text);
+        ::strcat(text, compass_name(Vehs[veh_id].waypoint_x[0]));
+    }
+    if (Vehs[veh_id].order == ORDER_ROAD_TO || Vehs[veh_id].order == ORDER_MAGTUBE_TO) {
+        strcat_space(text);
+        say_loc(text, Vehs[veh_id].waypoint_x[0], Vehs[veh_id].waypoint_y[0],
+                0, 2, 0);
+    }
+}
+
+// ORIGINAL: 0x004B4970 ?say_orders@@YAXH@Z 0x004B4970-0x004B4987 BYTE_EXACT
+// LEVER: 2026-09-05 homed from 004b4970.cpp. StringTemp (strings.h,
+//   0x009B86A0) is the buffer the image pushes, so `push 0x9b86a0` is the
+//   array's own address rather than a bound pointer's load.
+// size      22 bytes
+// prototype void (__cdecl ?say_orders@@YAXH@Z)(int vehID)
+// callers   2   call targets   1
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     0x004B43E0
+void say_orders(int veh_id) {
+    say_orders(StringTemp, veh_id);
+}
+
+// Fixed-slot bindings carried from 004b4990.cpp
+
+// ORIGINAL: 0x004B4990 ?UNK1@StatusWin@@QAEXXZ 0x004B4990-0x004B4A1E FILE BYTE_EXACT
+// working copy - scaffold materialised by --work
+// size      142 bytes
+// prototype void (__thiscall ?UNK1@StatusWin@@QAEXXZ)(StatusWin* this)
+// callers   0   call targets   1
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     0x00618F40
+
+// font.h's `int unk_1_; // height offset? set outside of class function`:
+// this is that outside setter. The offsets are the embedded Fonts' own starts
+// (font1_ 0x1530, font2_ 0x1558, font3_ 0x1580), so the int written is each
+// Font's first member.
+void StatusWin::UNK1() {
+    int size = (WinScreenWidth != 800) ? 12 : 10;
+    if (size != font_size_) {
+        font_size_ = size;
+        font1_.init(DefaultFontFace, size, 0);
+        font2_.init(DefaultFontFace, size, 2);
+        font3_.init(DefaultFontFace, size, 1);
+    }
+    if (WinScreenWidth != 800) {
+        font1_.unk_1_ = 4;
+        font2_.unk_1_ = 4;
+        font3_.unk_1_ = 4;
+    }
+}
+
+// ORIGINAL: 0x004B4A20 ?set_title@StatusWin@@QAEXH@Z 0x004B4A20-0x004B4BE3 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004b4a20.cpp", "StringTemp, label_get and vehicle/console declarations in src/", "StatusWin tile members in src/statuswin.h"], "reason": "Recover title assembly using source-owned string, label, console and vehicle state."}
+void StatusWin::set_title(int title_id) {
+    const unsigned int flags = static_cast<unsigned int>(title_id);
+    StringTemp[0] = '\0';
+
+    if (flags != 0) {
+        if (flags & 1) {
+            strcat(StringTemp, label_get(0x6B4 / 4));
+        } else if (flags & 0x10) {
+            strcat(StringTemp, label_get(0x6F8 / 4));
+        } else if (flags & 8) {
+            strcat(StringTemp, label_get(0x6FC / 4));
+        } else if (flags & 2) {
+            strcat(StringTemp, label_get(0x6B8 / 4));
+        } else {
+            strcat(StringTemp, label_get(0x250 / 4));
+        }
+        return;
+    }
+
+    strcat(StringTemp, label_get(0x8C / 4));
+    if (GameDataStateStorage.fields_.turn_current_num_ != 0) {
+        say_colon();
+        int x;
+        int y;
+        if (ConsoleGlobal.cursor_active_ == 0) {
+            strcat(StringTemp, label_get(0xC / 4));
+            x = iTileX_;
+            y = iTileY_;
+        } else {
+            strcat(StringTemp, label_get(8 / 4));
+            if (ConsoleGlobal.selected_vehicle_ < 0) {
+                return;
+            }
+            space();
+            x = Vehs[ConsoleGlobal.selected_vehicle_].x;
+            y = Vehs[ConsoleGlobal.selected_vehicle_].y;
+            strcat(StringTemp,
+                   VehPrototypes[Vehs[ConsoleGlobal.selected_vehicle_].proto_id].veh_name);
+            space();
+        }
+        space();
+        say_loc(StringTemp, x, y, ConsoleGlobal.cursor_active_,
+                ConsoleGlobal.cursor_active_ == 0, ConsoleGlobal.cursor_active_);
+    }
+}
 
 // The route destination renderer is called by MapWin::set_center. Its
 // retained seed indexes genuine Veh and chassis records, then publishes the
@@ -116,340 +471,422 @@ void StatusWin::UNK2() {
     ConsoleGlobal.cover_window_.Win::hide();
 }
 
-// WORKAROUND(inline): on_right_click's production label (0x004B9394) negates
-// the facility index into its own register (`neg eax`), sets ecx to
-// StringTable, then scales that register in place and loads the name. VC6
-// folds `Facility[ABS(p)]` / `Facility[-p]` written at the site into
-// `Facility - p*48` (no neg) and a named int index takes a round-robin
-// temporary for the scaling (ecx, one rotation off for the rest of the
-// function); an inline taking the index and naming the record keeps both.
-// The original helper is unidentified. The image scales the index in place
-// (`lea eax,[eax+eax*2]; shl eax,4`) and folds the table into the load
-// (`mov eax,[eax+Facility]`): the byte offset is a named value of its own,
-// which a record reference or pointer (`add eax,Facility; mov eax,[eax]`) or
-// a plain `Facility[id].name` (offset in a round-robin temporary) is not.
-static inline LPSTR facility_name(int id) {
-    const int offset = id * sizeof(RulesFacility);
-    return table_text(reinterpret_cast<RulesFacility *>(
-        reinterpret_cast<char *>(Facility) + offset)->name);
+// WORKAROUND(decl): one inline level around the damage taken. The image
+// expands both proto_power reactor ranges and calls veh_health's two ranges
+// (0x4B5A1A, 0x4B5A39); written directly all four expand, and with the
+// whole percentage behind one helper all four are called (since the
+// separators became header inlines, 36c2f5c31a). Only this level gives the
+// image's split (fe 418 -> 60 rows). Name and owner are unknown.
+static inline int status_damage_taken(int veh_id) {
+    return proto_power(veh_id) - veh_health(veh_id);
 }
 
-// on_right_click's space() calls (strings.h) push the shared " " COMDAT that
-// the linker kept from apopup.cpp, its first holder in link order: all seven
-// space() sites (0x004B92F0, 0x004B933E, 0x004B9378, 0x004B93D7, 0x004B9426,
-// 0x004B9475, 0x004B94C3) push 0x00682820, the folded copy of this unit's
-// ??_C literal.
-// RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x004B9010
-// RECOVERY_ASSOCIATED: v1 switch_selector 0x004B9010 0x004B9E30 0x004B9E8A 0x004B9659
-// RECOVERY_ASSOCIATED: v1 switch_targets 0x004B9010 0x004B9DF8 0x004B9E30 0x004B965F
-// ORIGINAL: 0x004B9010 ?on_right_click@StatusWin@@QAEXHHH@Z 0x004B9010-0x004B9DF8;0x00659AA0-0x00659BCA BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["image:0x4b9010"], "reason": "Recover the full original operation using owned C++ members and base lifetimes; retain all original branches and expose unresolved callees instead of executing original-address forwarders."}
-void StatusWin::on_right_click(int x, int y, int) {
-    PullDown menu;
-    PopMenu display_menu;
-    menu.init(0);
-    // Neither out-parameter is seeded; a missed spot still offers Help.
-    int object_index;
-    int menu_id;
-    int base_id;
-    int screen_y, screen_x;
-    if (spot_.check(x, y, &object_index, &menu_id) >= 0) {
-        if (menu_id == 3) {
-            display_menu.init();
-            char *text = StringTable.get(Labels.strings_ptr[0xFEC / 4]);
-            display_menu.dialogs().item(text, 0);
-            text = StringTable.get(Labels.strings_ptr[0xFF0 / 4]);
-            display_menu.dialogs().item(text, 1);
-            text = StringTable.get(Labels.strings_ptr[0xFF4 / 4]);
-            display_menu.dialogs().item(text, 2);
-            MainInterfaceGlobal.get_mouse_pos(&screen_x, &screen_y);
-            MainInterfaceGlobal.client_to_screen(&screen_x, &screen_y);
-            const int choice = display_menu.exec(screen_x, screen_y, 0);
-            if (choice >= 0) {
-                switch (choice) {
-                case 0:
-                    alt_display_ = 0;
-                    draw_status(-1, -1, -1, -1, 0);
-                    break;
-                case 1:
-                    alt_display_ = -1;
-                    draw_status(-1, -1, -1, -1, 0);
-                    break;
-                case 2:
-                    DatalinkMain.exec(9, 0);
-                    break;
-                }
-            }
-            return;
+// ORIGINAL: 0x004B4CF0 ?draw_active@StatusWin@@QAEXHHH@Z 0x004B4CF0-0x004B652B BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004b4cf0.cpp retained full transcription and original span", "MainInterfaceGlobal Buffer and status_left_rect_ layout", "Veh and Base records, destination state and box styles in source"], "reason": "Home the active-status panel's frame, unit/base identity display, selection spots and destination lifecycle in their real owners; retain omitted detail branches as restoration obligations."}
+// TRIED: full-function transcription (~1843 instructions, sim 0.46 vs original at /O2 /Oy-); diverges at instr #3. Both the vehicle- display and base-display halves are transcribed from Ghidra with the Buffer receiver confirmed as the fixed global g_007aec64 (checked against raw disasm at two call sites); the repeated chassis-speed/range mini-blocks were copied by pattern from the first verified instance rather than each re-checked individually against the disassembly.
+// The retained seed is the restoration reference for the colour palette,
+// punctuation and disputed row layout. Compiling this body does not establish
+// exact display behavior or byte restoration.
+void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
+    char digits[80];
+    const int row_pitch = font_line_advance(font1_);
+    MainInterfaceGlobal.set_font(&font1_, &font3_, &font2_, 0);
+
+    // The image copies the left panel rectangle, draws two inset frames,
+    // then reserves another three pixels on every side for active content.
+    RECT area = MainInterfaceGlobal.status_left_rect();
+    MainInterfaceGlobal.box_sprite(&area, &InterfaceBoxStyles[21]);
+    area.left += 3;
+    area.right -= 3;
+    area.top += 3;
+    area.bottom -= 3;
+    MainInterfaceGlobal.box_sprite(&area, &InterfaceBoxStyles[18]);
+    area.left += 3;
+    area.right -= 3;
+    area.top += 3;
+    area.bottom -= 3;
+    const int content_x = area.left;
+    const int content_y = area.top;
+    int line_y;
+    int next_x;
+
+    if (base_id < 0 && vehicle_id >= 0) {
+        MainInterfaceGlobal.set_clip(&area);
+        Buffer *buffer = &MainInterfaceGlobal;
+        veh_draw(buffer, vehicle_id,
+                 (area.right - by_zoom(100, -4)
+                  - area.left) / 2 + content_x,
+                 content_y, -4, 0x48, 0);
+        veh_draw(&MainInterfaceGlobal, vehicle_id, content_x, content_y, 0,
+                 0x1800, 0);
+        MainInterfaceGlobal.set_font(&font1_, 0, 0, 0);
+        line_y = by_zoom(75, -4) + content_y + 8;
+        StringTemp[0] = '\0';
+        strcat(StringTemp, VehPrototypes[Vehs[vehicle_id].proto_id].veh_name);
+        if ((GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR) &&
+            (GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE)) {
+            paren_on();
+            say_num(vehicle_id);
+            paren_off();
         }
-        if (menu_id != 2) {
-            if (menu_id == 0 || menu_id == 10) {
-                if (menu_id == 10) object_index = ConsoleGlobal.selected_vehicle_;
-                menu.add_item(6, StringTable.get(Labels.strings_ptr[0x958 / 4]));
-                menu.add_item(7, StringTable.get(Labels.strings_ptr[0x112C / 4]));
-                if (GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR) {
-                    menu.add_item(90, StringTable.get(Labels.strings_ptr[0xDFC / 4]));
-                }
-                menu.add_separator(99);
+        MainInterfaceGlobal.set_text_color(TextColourTable[12], TextColourTable[13], 1, 1);
+        line_y = MainInterfaceGlobal.wrap_cent(&font3_, StringTemp, content_x, line_y,
+                                   area.right - area.left);
+        MainInterfaceGlobal.set_text_color(TextColourTable[14], TextColourTable[15], 1, 1);
+        if (Vehs[vehicle_id].faction_id != 0 &&
+            Vehs[vehicle_id].faction_id != ConsoleGlobal.faction_id_) {
+            StringTemp[0] = '\0';
+            if (Language == 0) {
+                strcat(StringTemp,
+                       Players[Vehs[vehicle_id].faction_id].adj_name_faction);
             } else {
-                base_id = object_index;
-                if ((GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
-                    || Bases[base_id].faction_id_current == ConsoleGlobal.faction_id_
-                    || spying(Bases[base_id].faction_id_current)
-                    || (PlayersData[ConsoleGlobal.faction_id_].diplo_treaties[Bases[base_id].faction_id_current] & 1)) {
-                    menu.add_item(5, StringTable.get(Labels.strings_ptr[0x894 / 4]));
-                }
-                if (Bases[base_id].faction_id_current == ConsoleGlobal.faction_id_
-                    || (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) {
-                ::clear();
-                space();
-                strcat(StringTemp, StringTable.get(Labels.strings_ptr[0x898 / 4]));
-                menu.add_item(51, StringTemp);
-                ::clear();
-                space();
-                strcat(StringTemp, StringTable.get(Labels.strings_ptr[0x89C / 4]));
-                space();
-                // This caller passes the facility name through Strings::get.
-                // RulesFacility still types its stored string offset as LPSTR;
-                // that shared type/loader disagreement needs coupled recovery.
-                const int production = Bases[base_id].queue_production_id[0];
-                strcat(StringTemp, production < 0
-                    ? facility_name(ABS(production))  // WORKAROUND(inline): see facility_name
-                    : VehPrototypes[production].veh_name);
-                menu.add_item(52, StringTemp);
-                ::clear();
-                space();
-                strcat(StringTemp, label_get(0x8A0 / 4));
-                menu.add_item(53, StringTemp);
-                ::clear();
-                space();
-                strcat(StringTemp, label_get(0x8A4 / 4));
-                menu.add_item(54, StringTemp);
-                ::clear();
-                space();
-                strcat(StringTemp, label_get(0x8A8 / 4));
-                menu.add_item(55, StringTemp);
-                ::clear();
-                space();
-                strcat(StringTemp, label_get(0x8AC / 4));
-                menu.add_item(56, StringTemp);
-                menu.add_separator(99);
-                }
+                paren_on();
+                parse_set(Players[Vehs[vehicle_id].faction_id].noun_gender,
+                          Players[Vehs[vehicle_id].faction_id].is_noun_plural);
+                strcat(StringTemp,
+                       Players[Vehs[vehicle_id].faction_id].noun_faction);
+                paren_off();
+            }
+            line_y = MainInterfaceGlobal.wrap_cent(StringTemp, content_x, line_y,
+                                       area.right - area.left);
+        }
+
+        StringTemp[0] = '\0';
+        paren_on();
+        say_stats_3(StringTemp, Vehs[vehicle_id].proto_id);
+        if (Vehs[vehicle_id].state & VSTATE_DESIGNATE_DEFENDER) {
+            strcat(StringTemp, "#");
+        }
+        for (int ability = 0; ability < MaxAbilityNum; ++ability) {
+            if (has_abil(Vehs[vehicle_id].proto_id, 1 << ability)
+                && strlen(StringTable.get(Ability[ability].abbreviation))) {
+                say_comma();
+                strcat(StringTemp, table_text(Ability[ability].abbreviation));
             }
         }
-    }
-    menu.add_item(20, StringTable.get(Labels.strings_ptr[0x8FC / 4]));
-    MainInterfaceGlobal.client_to_screen(&x, &y);
-    menu.show(x, y, 0);
-    // Only the signed upper bound is tested, as in the image (0x004B95EB).
-    const int slot = menu.get_selected();
-    const int selected = slot < 64 ? menu.item_id(slot) : -1;
-    int network_blocked;
-    int faction_blocked;
-    if (IsMultiplayerNet) {
-        network_blocked = ConsoleControlTurnActive || NetDaemonNet.automated_lock_active_
-            || NetDaemonNet.primary_state_.leading_words_[2];
-        faction_blocked = (1 << ConsoleGlobal.faction_id_)
-            & NetDaemonNet.primary_state_.trailing_words_[6];
+        paren_off();
+        line_y = MainInterfaceGlobal.wrap_cent(StringTemp, content_x, line_y,
+                                   area.right - area.left);
+        if ((Vehs[vehicle_id].faction_id != 0
+             && VehPrototypes[Vehs[vehicle_id].proto_id].plan < 8)
+            || (VehPrototypes[Vehs[vehicle_id].proto_id].plan == PLAN_INFO_WARFARE
+                && morale_veh(vehicle_id, 1, 0) > 1)) {
+            StringTemp[0] = '\0';
+            say_morale(StringTemp, vehicle_id, 0);
+            if (Vehs[vehicle_id].faction_id != ConsoleGlobal.faction_id_
+                && !(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) {
+                line_y = MainInterfaceGlobal.wrap_cent(StringTemp, content_x, line_y,
+                                           area.right - area.left);
+            } else {
+                line_y = MainInterfaceGlobal.wrap(StringTemp, content_x, line_y,
+                                      area.right - area.left);
+            }
+        }
+        if (Vehs[vehicle_id].faction_id == ConsoleGlobal.faction_id_
+            || (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) {
+            base_id = Vehs[vehicle_id].home_base_id;
+            StringTemp[0] = '\0';
+            if (base_id < 0) {
+                strcat(StringTemp, label_get(0x308 / 4));
+            } else {
+                strcat(StringTemp, Bases[base_id].name_string);
+            }
+            line_y = MainInterfaceGlobal.wrap(StringTemp, content_x, line_y,
+                                  area.right - area.left);
+            if (Vehs[vehicle_id].faction_id == ConsoleGlobal.faction_id_) {
+                if (!veh_moves(vehicle_id)) {
+                    StringTemp[0] = '\0';
+                    strcat(StringTemp, label_get(0x9e4 / 4));
+                    MainInterfaceGlobal.set_text_color(0xf9, -1, 1, 1);
+                    line_y = MainInterfaceGlobal.wrap(StringTemp, content_x, line_y,
+                                          area.right - area.left);
+                } else {
+                    StringTemp[0] = '\0';
+                    strcat(StringTemp, label_get(0x1c / 4));
+                    say_colon();
+                    int moves = veh_moves(vehicle_id);
+                    int fraction = moves % Rules.move_rate_roads;
+                    say_num(moves / Rules.move_rate_roads);
+                    if (fraction) {
+                        space();
+                        say_num(fraction);
+                        strcat(StringTemp, "/");
+                        say_num(Rules.move_rate_roads);
+                    }
+                    line_y = MainInterfaceGlobal.wrap(StringTemp, content_x, line_y,
+                                          area.right - area.left);
+                }
+            }
+            if (Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].range) {
+                StringTemp[0] = '\0';
+                strcat(StringTemp, label_get(0x30c / 4));
+                say_colon();
+                next_x = MainInterfaceGlobal.write_l(StringTemp, content_x, line_y);
+                StringTemp[0] = '\0';
+                int moves = veh_moves(vehicle_id);
+                int fuel = (speed(vehicle_id, 0)
+                    * (Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].range
+                       + (moves == 0) - Vehs[vehicle_id].terraforming_turns)
+                    - Vehs[vehicle_id].moves_expended) / Rules.move_rate_roads;
+                say_num(fuel);
+                strcat(StringTemp, "/");
+                fuel = speed(vehicle_id, 0)
+                    * Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].range
+                    / Rules.move_rate_roads;
+                say_num(fuel);
+                MainInterfaceGlobal.set_text_color(0xfa, -1, 1, 1);
+                if (Vehs[vehicle_id].terraforming_turns
+                    && Vehs[vehicle_id].terraforming_turns
+                        >= Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].range / 2) {
+                    MainInterfaceGlobal.set_text_color(0xfb, -1, 1, 1);
+                }
+                if (Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].range == 1
+                    && veh_moves(vehicle_id) <= speed(vehicle_id, 0) / 2) {
+                    MainInterfaceGlobal.set_text_color(0xfb, -1, 1, 1);
+                }
+                if (action_home(vehicle_id, -1)) {
+                    MainInterfaceGlobal.set_text_color(0xf9, -1, 1, 1);
+                }
+                MainInterfaceGlobal.write_l(StringTemp, next_x, line_y);
+                line_y += row_pitch;
+            }
+            MainInterfaceGlobal.set_text_color(TextColourTable[14], TextColourTable[15], 1, 1);
+            if (veh_cargo(vehicle_id)) {
+                StringTemp[0] = '\0';
+                strcat(StringTemp, label_get(0x360 / 4));
+                say_colon();
+                int cargo = veh_cargo(vehicle_id) - stack_veh(vehicle_id, 0);
+                say_num(cargo);
+                strcat(StringTemp, "/");
+                cargo = veh_cargo(vehicle_id);
+                say_num(cargo);
+                MainInterfaceGlobal.write_l(StringTemp, content_x, line_y);
+                line_y += row_pitch;
+            }
+        }
+        if (Vehs[vehicle_id].dmg_incurred) {
+            StringTemp[0] = '\0';
+            strcat(StringTemp, label_get(0x628 / 4));
+            say_colon();
+            next_x = MainInterfaceGlobal.write_l(StringTemp, content_x, line_y);
+            MainInterfaceGlobal.set_text_color(0xfa, -1, 1, 1);
+            if (Vehs[vehicle_id].dmg_incurred >= proto_power(vehicle_id) / 3) {
+                MainInterfaceGlobal.set_text_color(0xfb, -1, 1, 1);
+            }
+            if (Vehs[vehicle_id].dmg_incurred >= proto_power(vehicle_id) * 2 / 3) {
+                MainInterfaceGlobal.set_text_color(0xf9, -1, 1, 1);
+            }
+            StringTemp[0] = '\0';
+            say_num(status_damage_taken(vehicle_id) * 100 / proto_power(vehicle_id));
+            strcat(StringTemp, "%");
+            MainInterfaceGlobal.write_l(StringTemp, next_x, line_y);
+            MainInterfaceGlobal.set_text_color(MessageWinTextColor, MessageWinTextBackground, 1, 1);
+            line_y += row_pitch;
+        }
+        if ((Vehs[vehicle_id].faction_id == ConsoleGlobal.faction_id_
+             || (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
+             || (PlayersData[ConsoleGlobal.faction_id_]
+                     .diplo_treaties[Vehs[vehicle_id].faction_id] & 1))
+            && (Vehs[vehicle_id].state & VSTATE_DESIGNATE_DEFENDER)) {
+            StringTemp[0] = '\0';
+            strcat(StringTemp, label_get(0x1048 / 4));
+            MainInterfaceGlobal.set_text_color(0xfb, -1, 1, 1);
+            MainInterfaceGlobal.write_l(StringTemp, content_x, line_y);
+            line_y += row_pitch;
+        }
+        MainInterfaceGlobal.set_text_color(TextColourTable[14], TextColourTable[15], 1, 1);
+        if (Vehs[vehicle_id].faction_id == ConsoleGlobal.faction_id_
+            || (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
+            || (PlayersData[ConsoleGlobal.faction_id_]
+                    .diplo_treaties[Vehs[vehicle_id].faction_id] & 1)) {
+            StringTemp[0] = '\0';
+            say_orders(StringTemp, vehicle_id);
+            line_y = MainInterfaceGlobal.wrap(StringTemp, content_x, line_y,
+                                  area.right - area.left);
+            if (Vehs[vehicle_id].order >= 4 && Vehs[vehicle_id].order < 0x18) {
+                int turns = action_terraform(vehicle_id, Vehs[vehicle_id].order - 4, 0);
+                StringTemp[0] = '\0';
+                strcat(StringTemp, "[");
+                strcat(StringTemp, label_get(0x71c / 4));
+                say_colon();
+                say_num(turns + 1);
+                strcat(StringTemp, "]");
+                MainInterfaceGlobal.set_text_color(0xfb, -1, 1, 1);
+                MainInterfaceGlobal.write_l(StringTemp, content_x, line_y);
+            }
+        }
+        if (add_spot) {
+            spot_.add(vehicle_id, 10, area.left, area.top,
+                      area.right - area.left, area.bottom - area.top);
+        }
+        base_id = -1;
+        if ((Vehs[vehicle_id].faction_id == ConsoleGlobal.faction_id_
+             || (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW))
+            && Vehs[vehicle_id].order == 0x18
+            && !(GameDataStateStorage.fields_.game_more_preferences_
+                 & MPREF_MAP_HIDE_ACTIVE_VEH_GOTO_PATH)) {
+            draw_my_dest(vehicle_id);
+            ConsoleGlobal.cover_window_.Win::show(0);
+        } else {
+            UNK2();
+        }
     } else {
-        faction_blocked = 0;
-        network_blocked = 0;
+        UNK2();
     }
 
-    switch (selected) {
-    case 1:
-        iUnitIndex_ = -1;
-        iCityIndex_ = base_id;
-        redraw();
-        break;
-    case 2:
-        iCityIndex_ = -1;
-        iUnitIndex_ = object_index;
-        redraw();
-        break;
-    case 5:
-        TutWinBaseWindow.zoom(base_id, 0);
-        break;
-    case 51:
-        if (!network_blocked && !faction_blocked) {
-            TutWinBaseWindow.soft_zoom(base_id);
-            TutWinBaseWindow.production(0, 0);
+    MainInterfaceGlobal.set_text_color(TextColourTable[14], TextColourTable[15], 1, 1);
+    MainInterfaceGlobal.restore_clip();
+    if (base_id >= 0) {
+        // 0x4B5DFF/0x4B5E54: each base_draw's Buffer* conversion (neg/sbb/and)
+        // is computed before the caption-scale ternary, as the vehicle half's
+        // first veh_draw does with its named pointer: a fresh named value per
+        // call, not the argument expression.
+        Buffer *buffer = &MainInterfaceGlobal;
+        base_draw(buffer, base_id,
+                  (area.right - by_zoom(100, -4)
+                   - area.left) / 2 + content_x,
+                  content_y, -4, 0x40);
+        buffer = &MainInterfaceGlobal;
+        base_draw(buffer, base_id,
+                  (area.right - by_zoom(100, -4)
+                   - area.left) / 2 + content_x,
+                  content_y, 0, 0x1800);
+        MainInterfaceGlobal.set_text_color(TextColourTable[14], TextColourTable[15], 1, 1);
+        MainInterfaceGlobal.set_font(&font1_, 0, 0, 0);
+        // WORKAROUND(inline): by_zoom(75, -4) here (the folded 56 is its
+        // fingerprint) spends one expansion too many: draw_active then calls
+        // range at 0x004B59DC instead of expanding it (23 rows). The other
+        // four by_zoom sites of this function fit the budget.
+        line_y = (MapWinCaptionScale > 0
+            ? MapWinCaptionScale * 75 / MapWinCaptionDivisor : 56) + content_y + 8;
+        StringTemp[0] = '\0';
+        strcat(StringTemp, Bases[base_id].name_string);
+        if ((GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR) &&
+            (GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE)) {
+            space();
+            paren_on();
+            say_num(base_id);
+            paren_off();
         }
-        break;
-    case 52:
-        if (!network_blocked && !faction_blocked) {
-            TutWinBaseWindow.soft_zoom(base_id);
-            TutWinBaseWindow.hurry();
-        }
-        break;
-    case 53:
-        if (!network_blocked && !faction_blocked) {
-            TutWinBaseWindow.soft_zoom(base_id);
-            TutWinBaseWindow.gov_on(0x1000000);
-        }
-        break;
-    case 54:
-        if (!network_blocked && !faction_blocked) {
-            TutWinBaseWindow.soft_zoom(base_id);
-            TutWinBaseWindow.gov_on(0x2000000);
-        }
-        break;
-    case 55:
-        if (!network_blocked && !faction_blocked) {
-            TutWinBaseWindow.soft_zoom(base_id);
-            TutWinBaseWindow.gov_on(0x4000000);
-        }
-        break;
-    case 56:
-        if (!network_blocked && !faction_blocked) {
-            TutWinBaseWindow.soft_zoom(base_id);
-            TutWinBaseWindow.gov_on(0x8000000);
-        }
-        break;
-    case 6:
-        if (veh_selectable(object_index)) {
-            ConsoleGlobal.selected_vehicle_ = object_index;
-            if (NetDaemonNet.lock_veh(&object_index, 0, -1, -1, 0) == 0) {
-                veh_wake(object_index);
-                synch_veh(object_index);
-                NetDaemonNet.await_synch();
-                NetDaemonNet.unlock_veh();
+        line_y = MainInterfaceGlobal.wrap_cent(&font3_, StringTemp, content_x, line_y,
+                                   area.right - area.left);
+        if (Bases[base_id].faction_id_current != ConsoleGlobal.faction_id_) {
+            StringTemp[0] = '\0';
+            if (Language == 0) {
+                strcat(StringTemp,
+                       Players[Bases[base_id].faction_id_current].adj_name_faction);
+            } else {
+                paren_on();
+                parse_set(Players[Bases[base_id].faction_id_current].noun_gender,
+                          Players[Bases[base_id].faction_id_current].is_noun_plural);
+                strcat(StringTemp,
+                       Players[Bases[base_id].faction_id_current].noun_faction);
+                paren_off();
             }
-            ConsoleGlobal.set_move(1);
+            line_y = MainInterfaceGlobal.wrap_cent(StringTemp, content_x, line_y,
+                                       area.right - area.left);
+            if (Bases[base_id].faction_id_current != ConsoleGlobal.faction_id_) {
+                StringTemp[0] = '\0';
+            } else {
+                space();
+            }
+            strcat(StringTemp, has_fac(FAC_HEADQUARTERS, base_id, 0)
+                ? label_get(0x5c4 / 4)
+                : Bases[base_id].population_size <= 1 ? label_get(0x2f0 / 4)
+                : Bases[base_id].population_size <= Rules.pop_limit_sans_hab_complex
+                    ? label_get(0x2f4 / 4) : label_get(0x570 / 4));
+            line_y = MainInterfaceGlobal.wrap_cent(StringTemp, content_x, line_y,
+                                       area.right - area.left);
+            StringTemp[0] = '\0';
+            if (has_fac(FAC_TACHYON_FIELD, base_id, 0)) {
+                strcat(StringTemp, table_text(Facility[FAC_TACHYON_FIELD].name));
+            } else if (has_fac(FAC_PERIMETER_DEFENSE, base_id, 0)) {
+                strcat(StringTemp, table_text(Facility[FAC_PERIMETER_DEFENSE].name));
+            }
+            if (strlen(StringTemp)) {
+                line_y = MainInterfaceGlobal.wrap_cent(StringTemp, content_x, line_y,
+                                           area.right - area.left);
+            }
+            if (Bases[base_id].state & BSTATE_DRONE_RIOTS_ACTIVE) {
+                StringTemp[0] = '\0';
+                strcat(StringTemp, label_get(0xb04 / 4));
+                MainInterfaceGlobal.set_text_color(0xf9, -1, 1, 1);
+                line_y = MainInterfaceGlobal.wrap_cent(StringTemp, content_x, line_y,
+                                           area.right - area.left);
+            }
+            if (Bases[base_id].nerve_staple_turns_left) {
+                StringTemp[0] = '\0';
+                strcat(StringTemp, label_get(0xb08 / 4));
+                say_colon();
+                say_num(Bases[base_id].nerve_staple_turns_left);
+                MainInterfaceGlobal.set_text_color(0xfb, -1, 1, 1);
+                line_y = MainInterfaceGlobal.wrap_cent(StringTemp, content_x, line_y,
+                                           area.right - area.left);
+            }
         }
-        break;
-    case 7:
-        iUnitIndex_ = object_index;
-        redraw();
-        break;
-    case 20:
-        help_any();
-        break;
-    case 90:
-        ConsoleGlobal.editor_edit_veh(object_index);
-        break;
+        MainInterfaceGlobal.set_text_color(TextColourTable[14], TextColourTable[15], 1, 1);
+        if (Bases[base_id].faction_id_current == ConsoleGlobal.faction_id_
+            || (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
+            || (PlayersData[ConsoleGlobal.faction_id_]
+                    .diplo_treaties[Bases[base_id].faction_id_current] & 1)
+            || spying(Bases[base_id].faction_id_current)) {
+            StringTemp[0] = '\0';
+            strcat(StringTemp, label_get(0x798 / 4));
+            say_colon();
+            int cost;
+            if (Bases[base_id].queue_production_id[0] >= 0) {
+                strcat(StringTemp,
+                       VehPrototypes[Bases[base_id].queue_production_id[0]].veh_name);
+                cost = VehPrototypes[Bases[base_id].queue_production_id[0]].cost;
+            } else {
+                strcat(StringTemp, table_text(
+                    Facility[-Bases[base_id].queue_production_id[0]].name));
+                cost = Facility[-Bases[base_id].queue_production_id[0]].cost;
+            }
+            if (Bases[base_id].queue_production_id[0] != -69) {
+                space();
+                paren_on();
+                say_num(Bases[base_id].minerals_accumulated);
+                strcat(StringTemp, "/");
+                cost *= cost_factor(Bases[base_id].faction_id_current, 1, -1);
+                say_num(cost);
+                paren_off();
+            }
+            if (strlen(StringTemp)) {
+                line_y = MainInterfaceGlobal.wrap_cent(StringTemp, content_x, line_y,
+                                           area.right - area.left);
+            }
+        }
+        if (add_spot) {
+            spot_.add(base_id, 1, area.left, area.top,
+                      area.right - area.left, area.bottom - area.top);
+        }
     }
-    if (selected != 5 && selected != 6 && (hover_vehicle_id_ >= 0 || hover_base_id_ >= 0)) {
-        hover_vehicle_id_ = hover_base_id_ = -1;
-        draw_active(active_vehicle_, active_base_, 0);
-    }
-}
-
-/*
-Purpose: Compose a StatusWin from its Caviar, three Font and one Spot
-         subobjects. All four are ordinary typed members now (see the class
-         comment in statuswin.h), so the implicit member-init sequence -
-         built in declaration order, with no null-pointer guard around any
-         of it - reproduces the image's four real constructor calls with an
-         empty body.
-// ORIGINAL: 0x004BA1A0 ??0StatusWin@@QAE@XZ 0x004BA1A0-0x004BA217;0x00659A60-0x00659A9F BYTE_EXACT
-// LEVER: a placement-new version of this body (since replaced) measured 7/32 - matching the SEH prologue through instruction 6, then diverging on register allocation. Every `new (self+off) T()` VC6 guards with a null-pointer `cmp`/`je`, which the image's real member-init sequence never emits; real typed members in declaration order drop the guard entirely.
-// size      182 bytes
-// prototype void (__thiscall ??0StatusWin@@QAE@XZ)(StatusWin* this)
-// callers   1   call targets   3
-// kind      game
-// flags     frame;sp_ready;purged_ok
-// calls     0x005FA860 0x00616DA0 0x00618EA0
-Return Value: n/a
-Status: Complete
-*/
-// The compiler supplies the default constructor.
-
-// THE INTERFACE TEXT COLOURS. One .bss run the boot fills by sampling
-// text.pcx: 0x008C6B5C through 0x008C6E68, 195 ints. The walk writes
-// p[-1] before it writes p[0], so the run starts one int below the lowest
-// table base the image names (0x008C6B60) and that lower edge is part of it.
-// The centred-title writers read [180] and [181], original 0x008C6E2C
-// and 0x008C6E30. These are initialized here, not independent Buffer globals.
-// The mandate row begins at [162] (original 0x008C6DE4), shared by map and
-// PickTech consumers.
-// InfoWin's normal/revealed primary and secondary colour pairs are [22..29],
-// initialized by the same swatch walk as every other interface colour. The
-// historical InfoTextColors identity names this slice, not another allocation.
-// textcolor_init's eleven swatch loops tile 0x008C6B5C..0x008C6E68 exactly
-// (the last ends `cmp esi, 0x8c6e68`), so the run is bounded at 195 ints.
-// RECOVERY_OBJECT: v2 0x008C6B5C 0x008C6E68 ?TextColourTable@@3PAHA 0x004BA220
-// RECOVERY_OBJECT: v5 0x008C6BB4 0x008C6BD4 ?InfoTextColors@@3PAY01HA 0x00458420 member ?TextColourTable@@3PAHA [22:30]
-int TextColourTable[195];
-
-/*
-Purpose: Tear down a StatusWin. All five subobjects are ordinary typed
-         members (see the class comment in statuswin.h), so the implicit
-         destruction sequence - reverse declaration order: Spot, font3,
-         font2, font1, then Caviar's own destructor, which forwards to
-         close() - reproduces the image's exact five-call sequence with an
-         empty body.
-// ORIGINAL: 0x004BA120 ??1StatusWin@@QAE@XZ 0x004BA120-0x004BA19E;0x00659A20-0x00659A5F BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["pinned:prolog 0x4BA125 registers handler 0x659A55; FuncInfo 0x678CC0 and unwind map 0x678CE0 contain four HIGHLOW-backed actions in the completely decoded cold region 0x659A20..0x659A5F."], "reason": "Preserve the historical destructor claim and strengthen its original mapping with the independently owned cleanup region; this does not assert that the newly included generated bytes currently match."}
-// LEVER: an explicit-call version of this body (since replaced) measured 0/32 - the image opens `push ebp; mov ebp,esp; push -1; push 0x659a55`, a real SEH frame protecting the four-subobject unwind, which straight-line explicit `~Font()`/`~Spot()`/`close()` calls never reproduced. The compiler's own implicit per-member destruction gets that protection for free.
-// size      126 bytes
-// prototype void (__thiscall ??1StatusWin@@QAE@XZ)(StatusWin* this)
-// callers   0   call targets   5
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-Return Value: n/a
-Status: Complete
-*/
-// The compiler supplies the destructor.
-
-/*
-Purpose: Unknown; the legacy implementation is a bare return with no body.
-// ORIGINAL: 0x004B9F80 ?close@StatusWin@@QAEXXZ 0x004B9F80-0x004B9F81 BYTE_EXACT
-// size      1 bytes
-// prototype void (__thiscall ?close@StatusWin@@QAEXXZ)(StatusWin* this)
-// callers   3   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: n/a
-Status: Complete
-*/
-void StatusWin::close() {
-}
-
-
-/*
-Purpose: Place the status window, invalidating the two cached values that
-         follow its position.
-// ORIGINAL: 0x004B9F90 ?set_loc@StatusWin@@QAEXHH@Z 0x004B9F90-0x004B9FB8 BYTE_EXACT
-// size      40 bytes
-// prototype void (__thiscall ?set_loc@StatusWin@@QAEXHH@Z)(StatusWin* this, int, int)
-// callers   8   call targets   0
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: n/a
-Status: Complete
-*/
-void StatusWin::set_loc(int x, int y) {
-    iTileX_ = x;
-    iTileY_ = y;
-    iCityIndex_ = -1;
-    iUnitIndex_ = -1;
-}
-
-
-
-/*
-Purpose: Release the status window's hold on the interface mode, if it holds
-         one. The original tail-jumps into the release, so nothing follows it.
-// ORIGINAL: 0x004B8970 ?reset@StatusWin@@QAEXXZ 0x004B8970-0x004B898F BYTE_EXACT
-// size      31 bytes
-// prototype void (__thiscall ?reset@StatusWin@@QAEXXZ)(StatusWin* this)
-// callers   8   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: n/a
-Status: Complete
-*/
-void StatusWin::reset() {
-    if (field_15D4_) {
-        field_15D4_ = 0;
-        g_BattleWin.release_iface_mode();
+    if (!add_spot) {
+        MainInterfaceGlobal.update(&area, static_cast<GraphicWin *>(0));
     }
 }
 
+// ORIGINAL: 0x004B6530 ?reset_active@StatusWin@@QAEXXZ 0x004B6530-0x004B6569 BYTE_EXACT
+// LEVER: 2026-09-05 homed from 004b6530.cpp once hover_vehicle_id_/15C8_ became
+//   signed. The guard is `a >= 0 || b >= 0`, tested with the image's own
+//   `jge`/`jl` - unsigned members would give `jae`/`jb` and -1 would stop
+//   meaning "nothing active". active_vehicle_ is read into a local BEFORE the
+//   two -1 stores, which is where the image's `mov edx,[ecx+0x15cc]` sits.
+// size      57 bytes
+// prototype void (__thiscall ?reset_active@StatusWin@@QAEXXZ)(StatusWin* this)
+// callers   2   call targets   1
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     0x004B4CF0
+void StatusWin::reset_active() {
+    if (hover_vehicle_id_ >= 0 || hover_base_id_ >= 0) {
+        int draw_arg = active_vehicle_;
+        hover_base_id_ = -1;
+        hover_vehicle_id_ = -1;
+        draw_active(draw_arg, active_base_, 0);
+    }
+}
 
 // Three fixed-address RECTs redraw() unions together, no established
 // identity beyond what this one function shows. Now defined in statuswin.h,
@@ -1125,399 +1562,141 @@ void StatusWin::draw(int tile_x, int tile_y, int city_index, int unit_index,
     MainInterfaceGlobal.soft_update(&localRect);
 }
 
-// WORKAROUND(decl): one inline level around the damage taken. The image
-// expands both proto_power reactor ranges and calls veh_health's two ranges
-// (0x4B5A1A, 0x4B5A39); written directly all four expand, and with the
-// whole percentage behind one helper all four are called (since the
-// separators became header inlines, 36c2f5c31a). Only this level gives the
-// image's split (fe 418 -> 60 rows). Name and owner are unknown.
-static inline int status_damage_taken(int veh_id) {
-    return proto_power(veh_id) - veh_health(veh_id);
+// Fixed-slot bindings carried from 004b8890.cpp. All of them already have
+// names in the tree - DefaultFontFace and WinScreenWidth in interface_fonts.h/win.h, the
+// three redraw RECTs in statuswin.h, MainInterfaceGlobal in mapwin.h - so the
+// carried lines are dropped and the uses read those instead.
+
+typedef int (__stdcall *UnionRectFn)(RECT *, const RECT *, const RECT *);
+
+// ORIGINAL: 0x004B8890 ?on_redraw@StatusWin@@QAEXXZ 0x004B8890-0x004B896B FILE BYTE_EXACT
+// working copy - scaffold materialised by --work
+// size      219 bytes
+// prototype void (__thiscall ?on_redraw@StatusWin@@QAEXXZ)(StatusWin* this)
+// callers   3   call targets   3
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     0x004B6570 0x005D5930 0x00618F40
+// indirect  0x004B8946 0x004B8955
+
+void StatusWin::on_redraw() {
+    UNK1();
+    draw_status(-1, -1, -1, -1, 0);
+
+    RECT rect;
+    UnionRect(&rect, &MainInterfaceGlobal.status_hit_rect(),
+              &MainInterfaceGlobal.status_right_rect());
+    UnionRect(&rect, &rect, &MainInterfaceGlobal.status_left_rect());
+
+    MainInterfaceGlobal.soft_update(&rect);
 }
 
-// ORIGINAL: 0x004B4CF0 ?draw_active@StatusWin@@QAEXHHH@Z 0x004B4CF0-0x004B652B BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004b4cf0.cpp retained full transcription and original span", "MainInterfaceGlobal Buffer and status_left_rect_ layout", "Veh and Base records, destination state and box styles in source"], "reason": "Home the active-status panel's frame, unit/base identity display, selection spots and destination lifecycle in their real owners; retain omitted detail branches as restoration obligations."}
-// TRIED: full-function transcription (~1843 instructions, sim 0.46 vs original at /O2 /Oy-); diverges at instr #3. Both the vehicle- display and base-display halves are transcribed from Ghidra with the Buffer receiver confirmed as the fixed global g_007aec64 (checked against raw disasm at two call sites); the repeated chassis-speed/range mini-blocks were copied by pattern from the first verified instance rather than each re-checked individually against the disassembly.
-// The retained seed is the restoration reference for the colour palette,
-// punctuation and disputed row layout. Compiling this body does not establish
-// exact display behavior or byte restoration.
-void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
-    char digits[80];
-    const int row_pitch = font_line_advance(font1_);
-    MainInterfaceGlobal.set_font(&font1_, &font3_, &font2_, 0);
+/*
+Purpose: Release the status window's hold on the interface mode, if it holds
+         one. The original tail-jumps into the release, so nothing follows it.
+// ORIGINAL: 0x004B8970 ?reset@StatusWin@@QAEXXZ 0x004B8970-0x004B898F BYTE_EXACT
+// size      31 bytes
+// prototype void (__thiscall ?reset@StatusWin@@QAEXXZ)(StatusWin* this)
+// callers   8   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: n/a
+Status: Complete
+*/
+void StatusWin::reset() {
+    if (field_15D4_) {
+        field_15D4_ = 0;
+        g_BattleWin.release_iface_mode();
+    }
+}
 
-    // The image copies the left panel rectangle, draws two inset frames,
-    // then reserves another three pixels on every side for active content.
-    RECT area = MainInterfaceGlobal.status_left_rect();
-    MainInterfaceGlobal.box_sprite(&area, &InterfaceBoxStyles[21]);
-    area.left += 3;
-    area.right -= 3;
-    area.top += 3;
-    area.bottom -= 3;
-    MainInterfaceGlobal.box_sprite(&area, &InterfaceBoxStyles[18]);
-    area.left += 3;
-    area.right -= 3;
-    area.top += 3;
-    area.bottom -= 3;
-    const int content_x = area.left;
-    const int content_y = area.top;
-    int line_y;
-    int next_x;
+// ORIGINAL: 0x004B8990 ?on_left_double_click@StatusWin@@QAEXHH@Z 0x004B8990-0x004B89BE BYTE_EXACT
+// LEVER: 2026-09-05 homed from 004b8990.cpp. fInOnClick_ brackets the
+//   on_left_click call, and on_left_click must stay out of line for the
+//   image's `call 0x4b8e40` - it is 403 bytes with a jump table, so it never
+//   inlines, but the forwarder in this file is what makes the call a real
+//   member call rather than a bound pointer.
+// size      46 bytes
+// prototype void (__thiscall ?on_left_double_click@StatusWin@@QAEXHH@Z)(StatusWin* this, int, int)
+// callers   1   call targets   1
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     0x004B8E40
+void StatusWin::on_left_double_click(int x, int y) {
+    fInOnClick_ = 1;
+    on_left_click(x, y);
+    fInOnClick_ = 0;
+}
 
-    if (base_id < 0 && vehicle_id >= 0) {
-        MainInterfaceGlobal.set_clip(&area);
-        Buffer *buffer = &MainInterfaceGlobal;
-        veh_draw(buffer, vehicle_id,
-                 (area.right - by_zoom(100, -4)
-                  - area.left) / 2 + content_x,
-                 content_y, -4, 0x48, 0);
-        veh_draw(&MainInterfaceGlobal, vehicle_id, content_x, content_y, 0,
-                 0x1800, 0);
-        MainInterfaceGlobal.set_font(&font1_, 0, 0, 0);
-        line_y = by_zoom(75, -4) + content_y + 8;
-        StringTemp[0] = '\0';
-        strcat(StringTemp, VehPrototypes[Vehs[vehicle_id].proto_id].veh_name);
-        if ((GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR) &&
-            (GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE)) {
-            paren_on();
-            say_num(vehicle_id);
-            paren_off();
-        }
-        MainInterfaceGlobal.set_text_color(TextColourTable[12], TextColourTable[13], 1, 1);
-        line_y = MainInterfaceGlobal.wrap_cent(&font3_, StringTemp, content_x, line_y,
-                                   area.right - area.left);
-        MainInterfaceGlobal.set_text_color(TextColourTable[14], TextColourTable[15], 1, 1);
-        if (Vehs[vehicle_id].faction_id != 0 &&
-            Vehs[vehicle_id].faction_id != ConsoleGlobal.faction_id_) {
-            StringTemp[0] = '\0';
-            if (Language == 0) {
-                strcat(StringTemp,
-                       Players[Vehs[vehicle_id].faction_id].adj_name_faction);
-            } else {
-                paren_on();
-                parse_set(Players[Vehs[vehicle_id].faction_id].noun_gender,
-                          Players[Vehs[vehicle_id].faction_id].is_noun_plural);
-                strcat(StringTemp,
-                       Players[Vehs[vehicle_id].faction_id].noun_faction);
-                paren_off();
-            }
-            line_y = MainInterfaceGlobal.wrap_cent(StringTemp, content_x, line_y,
-                                       area.right - area.left);
-        }
+// Private candidate bodies for the admitted StatusWin owner. This file is a
+// host-test extraction packet, not project source and carries no recovery
+// annotations or historical claims.
 
-        StringTemp[0] = '\0';
-        paren_on();
-        say_stats_3(StringTemp, Vehs[vehicle_id].proto_id);
-        if (Vehs[vehicle_id].state & VSTATE_DESIGNATE_DEFENDER) {
-            strcat(StringTemp, "#");
-        }
-        for (int ability = 0; ability < MaxAbilityNum; ++ability) {
-            if (has_abil(Vehs[vehicle_id].proto_id, 1 << ability)
-                && strlen(StringTable.get(Ability[ability].abbreviation))) {
-                say_comma();
-                strcat(StringTemp, table_text(Ability[ability].abbreviation));
-            }
-        }
-        paren_off();
-        line_y = MainInterfaceGlobal.wrap_cent(StringTemp, content_x, line_y,
-                                   area.right - area.left);
-        if ((Vehs[vehicle_id].faction_id != 0
-             && VehPrototypes[Vehs[vehicle_id].proto_id].plan < 8)
-            || (VehPrototypes[Vehs[vehicle_id].proto_id].plan == PLAN_INFO_WARFARE
-                && morale_veh(vehicle_id, 1, 0) > 1)) {
-            StringTemp[0] = '\0';
-            say_morale(StringTemp, vehicle_id, 0);
-            if (Vehs[vehicle_id].faction_id != ConsoleGlobal.faction_id_
-                && !(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) {
-                line_y = MainInterfaceGlobal.wrap_cent(StringTemp, content_x, line_y,
-                                           area.right - area.left);
-            } else {
-                line_y = MainInterfaceGlobal.wrap(StringTemp, content_x, line_y,
-                                      area.right - area.left);
-            }
-        }
-        if (Vehs[vehicle_id].faction_id == ConsoleGlobal.faction_id_
-            || (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) {
-            base_id = Vehs[vehicle_id].home_base_id;
-            StringTemp[0] = '\0';
-            if (base_id < 0) {
-                strcat(StringTemp, label_get(0x308 / 4));
-            } else {
-                strcat(StringTemp, Bases[base_id].name_string);
-            }
-            line_y = MainInterfaceGlobal.wrap(StringTemp, content_x, line_y,
-                                  area.right - area.left);
-            if (Vehs[vehicle_id].faction_id == ConsoleGlobal.faction_id_) {
-                if (!veh_moves(vehicle_id)) {
-                    StringTemp[0] = '\0';
-                    strcat(StringTemp, label_get(0x9e4 / 4));
-                    MainInterfaceGlobal.set_text_color(0xf9, -1, 1, 1);
-                    line_y = MainInterfaceGlobal.wrap(StringTemp, content_x, line_y,
-                                          area.right - area.left);
-                } else {
-                    StringTemp[0] = '\0';
-                    strcat(StringTemp, label_get(0x1c / 4));
-                    say_colon();
-                    int moves = veh_moves(vehicle_id);
-                    int fraction = moves % Rules.move_rate_roads;
-                    say_num(moves / Rules.move_rate_roads);
-                    if (fraction) {
-                        space();
-                        say_num(fraction);
-                        strcat(StringTemp, "/");
-                        say_num(Rules.move_rate_roads);
-                    }
-                    line_y = MainInterfaceGlobal.wrap(StringTemp, content_x, line_y,
-                                          area.right - area.left);
-                }
-            }
-            if (Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].range) {
-                StringTemp[0] = '\0';
-                strcat(StringTemp, label_get(0x30c / 4));
-                say_colon();
-                next_x = MainInterfaceGlobal.write_l(StringTemp, content_x, line_y);
-                StringTemp[0] = '\0';
-                int moves = veh_moves(vehicle_id);
-                int fuel = (speed(vehicle_id, 0)
-                    * (Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].range
-                       + (moves == 0) - Vehs[vehicle_id].terraforming_turns)
-                    - Vehs[vehicle_id].moves_expended) / Rules.move_rate_roads;
-                say_num(fuel);
-                strcat(StringTemp, "/");
-                fuel = speed(vehicle_id, 0)
-                    * Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].range
-                    / Rules.move_rate_roads;
-                say_num(fuel);
-                MainInterfaceGlobal.set_text_color(0xfa, -1, 1, 1);
-                if (Vehs[vehicle_id].terraforming_turns
-                    && Vehs[vehicle_id].terraforming_turns
-                        >= Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].range / 2) {
-                    MainInterfaceGlobal.set_text_color(0xfb, -1, 1, 1);
-                }
-                if (Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].range == 1
-                    && veh_moves(vehicle_id) <= speed(vehicle_id, 0) / 2) {
-                    MainInterfaceGlobal.set_text_color(0xfb, -1, 1, 1);
-                }
-                if (action_home(vehicle_id, -1)) {
-                    MainInterfaceGlobal.set_text_color(0xf9, -1, 1, 1);
-                }
-                MainInterfaceGlobal.write_l(StringTemp, next_x, line_y);
-                line_y += row_pitch;
-            }
-            MainInterfaceGlobal.set_text_color(TextColourTable[14], TextColourTable[15], 1, 1);
-            if (veh_cargo(vehicle_id)) {
-                StringTemp[0] = '\0';
-                strcat(StringTemp, label_get(0x360 / 4));
-                say_colon();
-                int cargo = veh_cargo(vehicle_id) - stack_veh(vehicle_id, 0);
-                say_num(cargo);
-                strcat(StringTemp, "/");
-                cargo = veh_cargo(vehicle_id);
-                say_num(cargo);
-                MainInterfaceGlobal.write_l(StringTemp, content_x, line_y);
-                line_y += row_pitch;
-            }
-        }
-        if (Vehs[vehicle_id].dmg_incurred) {
-            StringTemp[0] = '\0';
-            strcat(StringTemp, label_get(0x628 / 4));
-            say_colon();
-            next_x = MainInterfaceGlobal.write_l(StringTemp, content_x, line_y);
-            MainInterfaceGlobal.set_text_color(0xfa, -1, 1, 1);
-            if (Vehs[vehicle_id].dmg_incurred >= proto_power(vehicle_id) / 3) {
-                MainInterfaceGlobal.set_text_color(0xfb, -1, 1, 1);
-            }
-            if (Vehs[vehicle_id].dmg_incurred >= proto_power(vehicle_id) * 2 / 3) {
-                MainInterfaceGlobal.set_text_color(0xf9, -1, 1, 1);
-            }
-            StringTemp[0] = '\0';
-            say_num(status_damage_taken(vehicle_id) * 100 / proto_power(vehicle_id));
-            strcat(StringTemp, "%");
-            MainInterfaceGlobal.write_l(StringTemp, next_x, line_y);
-            MainInterfaceGlobal.set_text_color(MessageWinTextColor, MessageWinTextBackground, 1, 1);
-            line_y += row_pitch;
-        }
-        if ((Vehs[vehicle_id].faction_id == ConsoleGlobal.faction_id_
-             || (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
-             || (PlayersData[ConsoleGlobal.faction_id_]
-                     .diplo_treaties[Vehs[vehicle_id].faction_id] & 1))
-            && (Vehs[vehicle_id].state & VSTATE_DESIGNATE_DEFENDER)) {
-            StringTemp[0] = '\0';
-            strcat(StringTemp, label_get(0x1048 / 4));
-            MainInterfaceGlobal.set_text_color(0xfb, -1, 1, 1);
-            MainInterfaceGlobal.write_l(StringTemp, content_x, line_y);
-            line_y += row_pitch;
-        }
-        MainInterfaceGlobal.set_text_color(TextColourTable[14], TextColourTable[15], 1, 1);
-        if (Vehs[vehicle_id].faction_id == ConsoleGlobal.faction_id_
-            || (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
-            || (PlayersData[ConsoleGlobal.faction_id_]
-                    .diplo_treaties[Vehs[vehicle_id].faction_id] & 1)) {
-            StringTemp[0] = '\0';
-            say_orders(StringTemp, vehicle_id);
-            line_y = MainInterfaceGlobal.wrap(StringTemp, content_x, line_y,
-                                  area.right - area.left);
-            if (Vehs[vehicle_id].order >= 4 && Vehs[vehicle_id].order < 0x18) {
-                int turns = action_terraform(vehicle_id, Vehs[vehicle_id].order - 4, 0);
-                StringTemp[0] = '\0';
-                strcat(StringTemp, "[");
-                strcat(StringTemp, label_get(0x71c / 4));
-                say_colon();
-                say_num(turns + 1);
-                strcat(StringTemp, "]");
-                MainInterfaceGlobal.set_text_color(0xfb, -1, 1, 1);
-                MainInterfaceGlobal.write_l(StringTemp, content_x, line_y);
-            }
-        }
-        if (add_spot) {
-            spot_.add(vehicle_id, 10, area.left, area.top,
-                      area.right - area.left, area.bottom - area.top);
-        }
-        base_id = -1;
-        if ((Vehs[vehicle_id].faction_id == ConsoleGlobal.faction_id_
-             || (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW))
-            && Vehs[vehicle_id].order == 0x18
-            && !(GameDataStateStorage.fields_.game_more_preferences_
-                 & MPREF_MAP_HIDE_ACTIVE_VEH_GOTO_PATH)) {
-            draw_my_dest(vehicle_id);
-            ConsoleGlobal.cover_window_.Win::show(0);
-        } else {
-            UNK2();
-        }
+// Superseded seed deleted; seed paths below are historical Git provenance.
+// ORIGINAL: 0x004B89C0 ?arrow_left@StatusWin@@QAEXXZ 0x004B89C0-0x004B8BC5 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/004b89c0.cpp", "Pinned original01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf", "recovery/tests/test_statuswin_remaining_behavior.py"], "reason": "Home the complete typed StatusWin arrow_left operation. Retain the original seed and historical obligations; this product has no new measured claim."}
+void StatusWin::arrow_left() {
+    if (iUnitIndex_ == -1) {
+        return;
+    }
+
+    const int previous = Vehs[iUnitIndex_].prev_veh_id_stack;
+    if (previous >= 0) {
+        iUnitIndex_ = previous;
+
+        redraw();
+        return;
     } else {
-        UNK2();
+        const int base_id = base_at(iTileX_, iTileY_);
+        if (base_id < 0) {
+            return;
+        }
+        iCityIndex_ = base_id;
+        iUnitIndex_ = -1;
+
+        redraw();
+    }
+}
+
+// Superseded seed deleted; seed paths below are historical Git provenance.
+// ORIGINAL: 0x004B8BD0 ?arrow_right@StatusWin@@QAEXXZ 0x004B8BD0-0x004B8DF0 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/004b8bd0.cpp", "Pinned original01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf", "recovery/tests/test_statuswin_remaining_behavior.py"], "reason": "Home the complete typed StatusWin arrow_right operation. Retain the original seed and historical obligations; this product has no new measured claim. Historical seed obligation is carried by this product; current restoration is outstanding."}
+void StatusWin::arrow_right() {
+    if (iCityIndex_ >= 0) {
+        const int vehicle_id = veh_at(iTileX_, iTileY_);
+        if (vehicle_shown_ != 0 && vehicle_id >= 0) {
+            iCityIndex_ = -1;
+            iUnitIndex_ = vehicle_id;
+
+            redraw();
+            return;
+        }
+    } else if (iUnitIndex_ >= 0) {
+        const int next = Vehs[iUnitIndex_].next_veh_id_stack;
+        if (next >= 0) {
+            iUnitIndex_ = next;
+
+            redraw();
+            return;
+        }
+    }
+}
+
+// ORIGINAL: 0x004B8DF0 ?UNK3@StatusWin@@QAEXXZ 0x004B8DF0-0x004B8E31 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["The historical body tests StatusWin offsets +0x15BC and +0x15C0; statuswin.h maps these to iUnitIndex_ and iCityIndex_.", "The store at 0x0093928C is ConsoleGlobal.selected_vehicle_ (Console offset +0x23BDC), and the remaining dispatches match veh_wake, Console::set_move, and TutWinBaseWindow.zoom.", "git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/recovered/004b8df0.cpp"], "reason": "Home the compact selected-unit/base action in StatusWin using the recovered members and process-owned C++ objects. Superseded scaffold retired at user request; historical claims and seed findings are transferred, not freshly granted. Current matching/restoration and any documented unfinished stages remain obligations."}
+// kind      game
+void StatusWin::UNK3() {
+    const int unit_id = iUnitIndex_;
+    if (unit_id >= 0) {
+        veh_wake(unit_id);
+        ConsoleGlobal.selected_vehicle_ = unit_id;
+        ConsoleGlobal.set_move(1);
+        return;
     }
 
-    MainInterfaceGlobal.set_text_color(TextColourTable[14], TextColourTable[15], 1, 1);
-    MainInterfaceGlobal.restore_clip();
-    if (base_id >= 0) {
-        // 0x4B5DFF/0x4B5E54: each base_draw's Buffer* conversion (neg/sbb/and)
-        // is computed before the caption-scale ternary, as the vehicle half's
-        // first veh_draw does with its named pointer: a fresh named value per
-        // call, not the argument expression.
-        Buffer *buffer = &MainInterfaceGlobal;
-        base_draw(buffer, base_id,
-                  (area.right - by_zoom(100, -4)
-                   - area.left) / 2 + content_x,
-                  content_y, -4, 0x40);
-        buffer = &MainInterfaceGlobal;
-        base_draw(buffer, base_id,
-                  (area.right - by_zoom(100, -4)
-                   - area.left) / 2 + content_x,
-                  content_y, 0, 0x1800);
-        MainInterfaceGlobal.set_text_color(TextColourTable[14], TextColourTable[15], 1, 1);
-        MainInterfaceGlobal.set_font(&font1_, 0, 0, 0);
-        // WORKAROUND(inline): by_zoom(75, -4) here (the folded 56 is its
-        // fingerprint) spends one expansion too many: draw_active then calls
-        // range at 0x004B59DC instead of expanding it (23 rows). The other
-        // four by_zoom sites of this function fit the budget.
-        line_y = (MapWinCaptionScale > 0
-            ? MapWinCaptionScale * 75 / MapWinCaptionDivisor : 56) + content_y + 8;
-        StringTemp[0] = '\0';
-        strcat(StringTemp, Bases[base_id].name_string);
-        if ((GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR) &&
-            (GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE)) {
-            space();
-            paren_on();
-            say_num(base_id);
-            paren_off();
-        }
-        line_y = MainInterfaceGlobal.wrap_cent(&font3_, StringTemp, content_x, line_y,
-                                   area.right - area.left);
-        if (Bases[base_id].faction_id_current != ConsoleGlobal.faction_id_) {
-            StringTemp[0] = '\0';
-            if (Language == 0) {
-                strcat(StringTemp,
-                       Players[Bases[base_id].faction_id_current].adj_name_faction);
-            } else {
-                paren_on();
-                parse_set(Players[Bases[base_id].faction_id_current].noun_gender,
-                          Players[Bases[base_id].faction_id_current].is_noun_plural);
-                strcat(StringTemp,
-                       Players[Bases[base_id].faction_id_current].noun_faction);
-                paren_off();
-            }
-            line_y = MainInterfaceGlobal.wrap_cent(StringTemp, content_x, line_y,
-                                       area.right - area.left);
-            if (Bases[base_id].faction_id_current != ConsoleGlobal.faction_id_) {
-                StringTemp[0] = '\0';
-            } else {
-                space();
-            }
-            strcat(StringTemp, has_fac(FAC_HEADQUARTERS, base_id, 0)
-                ? label_get(0x5c4 / 4)
-                : Bases[base_id].population_size <= 1 ? label_get(0x2f0 / 4)
-                : Bases[base_id].population_size <= Rules.pop_limit_sans_hab_complex
-                    ? label_get(0x2f4 / 4) : label_get(0x570 / 4));
-            line_y = MainInterfaceGlobal.wrap_cent(StringTemp, content_x, line_y,
-                                       area.right - area.left);
-            StringTemp[0] = '\0';
-            if (has_fac(FAC_TACHYON_FIELD, base_id, 0)) {
-                strcat(StringTemp, table_text(Facility[FAC_TACHYON_FIELD].name));
-            } else if (has_fac(FAC_PERIMETER_DEFENSE, base_id, 0)) {
-                strcat(StringTemp, table_text(Facility[FAC_PERIMETER_DEFENSE].name));
-            }
-            if (strlen(StringTemp)) {
-                line_y = MainInterfaceGlobal.wrap_cent(StringTemp, content_x, line_y,
-                                           area.right - area.left);
-            }
-            if (Bases[base_id].state & BSTATE_DRONE_RIOTS_ACTIVE) {
-                StringTemp[0] = '\0';
-                strcat(StringTemp, label_get(0xb04 / 4));
-                MainInterfaceGlobal.set_text_color(0xf9, -1, 1, 1);
-                line_y = MainInterfaceGlobal.wrap_cent(StringTemp, content_x, line_y,
-                                           area.right - area.left);
-            }
-            if (Bases[base_id].nerve_staple_turns_left) {
-                StringTemp[0] = '\0';
-                strcat(StringTemp, label_get(0xb08 / 4));
-                say_colon();
-                say_num(Bases[base_id].nerve_staple_turns_left);
-                MainInterfaceGlobal.set_text_color(0xfb, -1, 1, 1);
-                line_y = MainInterfaceGlobal.wrap_cent(StringTemp, content_x, line_y,
-                                           area.right - area.left);
-            }
-        }
-        MainInterfaceGlobal.set_text_color(TextColourTable[14], TextColourTable[15], 1, 1);
-        if (Bases[base_id].faction_id_current == ConsoleGlobal.faction_id_
-            || (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
-            || (PlayersData[ConsoleGlobal.faction_id_]
-                    .diplo_treaties[Bases[base_id].faction_id_current] & 1)
-            || spying(Bases[base_id].faction_id_current)) {
-            StringTemp[0] = '\0';
-            strcat(StringTemp, label_get(0x798 / 4));
-            say_colon();
-            int cost;
-            if (Bases[base_id].queue_production_id[0] >= 0) {
-                strcat(StringTemp,
-                       VehPrototypes[Bases[base_id].queue_production_id[0]].veh_name);
-                cost = VehPrototypes[Bases[base_id].queue_production_id[0]].cost;
-            } else {
-                strcat(StringTemp, table_text(
-                    Facility[-Bases[base_id].queue_production_id[0]].name));
-                cost = Facility[-Bases[base_id].queue_production_id[0]].cost;
-            }
-            if (Bases[base_id].queue_production_id[0] != -69) {
-                space();
-                paren_on();
-                say_num(Bases[base_id].minerals_accumulated);
-                strcat(StringTemp, "/");
-                cost *= cost_factor(Bases[base_id].faction_id_current, 1, -1);
-                say_num(cost);
-                paren_off();
-            }
-            if (strlen(StringTemp)) {
-                line_y = MainInterfaceGlobal.wrap_cent(StringTemp, content_x, line_y,
-                                           area.right - area.left);
-            }
-        }
-        if (add_spot) {
-            spot_.add(base_id, 1, area.left, area.top,
-                      area.right - area.left, area.bottom - area.top);
-        }
-    }
-    if (!add_spot) {
-        MainInterfaceGlobal.update(&area, static_cast<GraphicWin *>(0));
+    if (iCityIndex_ >= 0) {
+        TutWinBaseWindow.zoom(iCityIndex_, 0);
     }
 }
 
@@ -1585,430 +1764,223 @@ void StatusWin::on_left_click(int x, int y) {
     }
 }
 
-// ORIGINAL: 0x004B4A20 ?set_title@StatusWin@@QAEXH@Z 0x004B4A20-0x004B4BE3 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004b4a20.cpp", "StringTemp, label_get and vehicle/console declarations in src/", "StatusWin tile members in src/statuswin.h"], "reason": "Recover title assembly using source-owned string, label, console and vehicle state."}
-void StatusWin::set_title(int title_id) {
-    const unsigned int flags = static_cast<unsigned int>(title_id);
-    StringTemp[0] = '\0';
-
-    if (flags != 0) {
-        if (flags & 1) {
-            strcat(StringTemp, label_get(0x6B4 / 4));
-        } else if (flags & 0x10) {
-            strcat(StringTemp, label_get(0x6F8 / 4));
-        } else if (flags & 8) {
-            strcat(StringTemp, label_get(0x6FC / 4));
-        } else if (flags & 2) {
-            strcat(StringTemp, label_get(0x6B8 / 4));
-        } else {
-            strcat(StringTemp, label_get(0x250 / 4));
-        }
-        return;
-    }
-
-    strcat(StringTemp, label_get(0x8C / 4));
-    if (GameDataStateStorage.fields_.turn_current_num_ != 0) {
-        say_colon();
-        int x;
-        int y;
-        if (ConsoleGlobal.cursor_active_ == 0) {
-            strcat(StringTemp, label_get(0xC / 4));
-            x = iTileX_;
-            y = iTileY_;
-        } else {
-            strcat(StringTemp, label_get(8 / 4));
-            if (ConsoleGlobal.selected_vehicle_ < 0) {
-                return;
-            }
-            space();
-            x = Vehs[ConsoleGlobal.selected_vehicle_].x;
-            y = Vehs[ConsoleGlobal.selected_vehicle_].y;
-            strcat(StringTemp,
-                   VehPrototypes[Vehs[ConsoleGlobal.selected_vehicle_].proto_id].veh_name);
-            space();
-        }
-        space();
-        say_loc(StringTemp, x, y, ConsoleGlobal.cursor_active_,
-                ConsoleGlobal.cursor_active_ == 0, ConsoleGlobal.cursor_active_);
-    }
+// WORKAROUND(inline): on_right_click's production label (0x004B9394) negates
+// the facility index into its own register (`neg eax`), sets ecx to
+// StringTable, then scales that register in place and loads the name. VC6
+// folds `Facility[ABS(p)]` / `Facility[-p]` written at the site into
+// `Facility - p*48` (no neg) and a named int index takes a round-robin
+// temporary for the scaling (ecx, one rotation off for the rest of the
+// function); an inline taking the index and naming the record keeps both.
+// The original helper is unidentified. The image scales the index in place
+// (`lea eax,[eax+eax*2]; shl eax,4`) and folds the table into the load
+// (`mov eax,[eax+Facility]`): the byte offset is a named value of its own,
+// which a record reference or pointer (`add eax,Facility; mov eax,[eax]`) or
+// a plain `Facility[id].name` (offset in a round-robin temporary) is not.
+static inline LPSTR facility_name(int id) {
+    const int offset = id * sizeof(RulesFacility);
+    return table_text(reinterpret_cast<RulesFacility *>(
+        reinterpret_cast<char *>(Facility) + offset)->name);
 }
 
-// ORIGINAL: 0x004B4970 ?say_orders@@YAXH@Z 0x004B4970-0x004B4987 BYTE_EXACT
-// LEVER: 2026-09-05 homed from 004b4970.cpp. StringTemp (strings.h,
-//   0x009B86A0) is the buffer the image pushes, so `push 0x9b86a0` is the
-//   array's own address rather than a bound pointer's load.
-// size      22 bytes
-// prototype void (__cdecl ?say_orders@@YAXH@Z)(int vehID)
-// callers   2   call targets   1
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     0x004B43E0
-void say_orders(int veh_id) {
-    say_orders(StringTemp, veh_id);
-}
-
-// has_fac_built_call() (real bitmask() call, general.h bitmask_call) is now
-// declared in base.h, which this file already includes - no local
-// redeclaration needed.
-
-/*
-Purpose: Generate an output string for the specified unit's morale.
-// ORIGINAL: 0x004B3FD0 ?say_morale@@YAXPADHH@Z 0x004B3FD0-0x004B43BF BYTE_EXACT
-// LEVER: std::string -> strcat, matching the say_stats family (calls went
-//        from 16, mostly basic_string internals, to 10; strcat count now
-//        exactly 7, matching the image). TRIED: crèche/brood-pit was
-//        already the correct asymmetric if/else-if here, unlike
-//        get_basic_offense - no change needed.
-// LEVER: the ternary feeding the first strcat's `Strings::get()` argument
-//        rewritten as an if/else with the strcat duplicated into each arm -
-//        the image has 2 static call sites (one per branch) and the ternary
-//        let the compiler merge them to 1. call_diff went from 10 (image 14)
-//        to 11; best flag set's exact-instruction count nearly doubled,
-//        13/313 -> 26/313 at /O2 /GR- /Oy- /GX.
-// TRIED: `bitmask_call` forwarder for the crèche/brood-pit
-//        `has_fac_built()` sites (general.h, the same lever that helped
-//        base.cpp's pop_goal) - tried on the sibling morale_veh (0x5C0E40)
-//        first and reverted there, similarity fell at every flag set; not
-//        retried here on that evidence. Still open: the same bitmask() x3
-//        auto-inline wall (see get_basic_offense, 0x5015B0) accounts for the
-//        remaining call-count gap (11 vs 14: 3x bitmask via has_fac_built).
-// size      1007 bytes
-// prototype void (__cdecl ?say_morale@@YAXPADHH@Z)(int8* moraleOutput, int vehID, int factionIDvsNative)
-// callers   2   call targets   5
-// kind      game
-// flags     frame;sp_ready;purged_ok
-// calls     0x004E3A50 0x0050BA00 0x005C0E40 0x006169A0 0x00645470
-Return Value: n/a
-Status: Complete
-*/
-void __cdecl say_morale(LPSTR morale_output, int veh_id, int faction_id_vs_native) {
-    // TODO: Look into inconsistencies related to morale display
-    int morale = morale_veh(veh_id, false, faction_id_vs_native);
-    int faction_id = Vehs[veh_id].faction_id;
-    // LEVER: std::string -> raw strcat() straight onto morale_output, per
-    // the say_stats family above. The image's own `calls` list is 7 strcat
-    // sites, not a string builder: this fill, the drone-riot " (-)", " "
-    // and "(" as TWO separate strcat calls (not one " (" literal), the
-    // "+" loop body, ")", and the designate-defender "(d)".
-    if (Vehs[veh_id].proto_id < MaxVehProtoFactionNum &&
-        (get_proto_offense_rating(Vehs[veh_id].proto_id) < 0 || Vehs[veh_id].proto_id == BSC_SPORE_LAUNCHER)) {
-        char *name = Morale[morale].name_lifecycle;
-        strcat(morale_output, StringTable.get(name));
-    } else {
-        char *name = Morale[morale].name;
-        strcat(morale_output, StringTable.get(name));
-    }
-    if (VehPrototypes[Vehs[veh_id].proto_id].plan < PLAN_COLONIZATION) {
-        int morale_penalty = 0;
-        int home_base_id = Vehs[veh_id].home_base_id;
-        if (home_base_id >= 0 && Bases[home_base_id].state & BSTATE_DRONE_RIOTS_ACTIVE && morale > 0
-            && !(Players[faction_id].rule_flags & RFLAG_MORALE)) {
-            strcat(morale_output, " (-)");
-            morale_penalty = 1;
-        }
-        VehMoraleModifierCount = 0;
-        int base_id = base_at(Vehs[veh_id].x, Vehs[veh_id].y);
-        if (base_id >= 0 && morale < 6 && has_fac(FAC_CHILDREN_CRECHE, base_id, 0)) {
-            VehMoraleModifierCount++;
-            int morale_active = range(PlayersData[faction_id].soc_effect_active.values_[SocialEffect::MORALE], -4, 4);
-            if (morale_active <= -2) {
-                morale_active++;
-            }
-            if (morale_active < 0) {
-                int morale_cap = morale + VehMoraleModifierCount;
-                while (1) {
-                    if (morale_cap >= 6) {
-                        break;
-                    }
-                    VehMoraleModifierCount++;
-                    morale_cap++;
-                    if (++morale_active >= 0) {
-                        break;
-                    }
+// on_right_click's space() calls (strings.h) push the shared " " COMDAT that
+// the linker kept from apopup.cpp, its first holder in link order: all seven
+// space() sites (0x004B92F0, 0x004B933E, 0x004B9378, 0x004B93D7, 0x004B9426,
+// 0x004B9475, 0x004B94C3) push 0x00682820, the folded copy of this unit's
+// ??_C literal.
+// RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x004B9010
+// RECOVERY_ASSOCIATED: v1 switch_selector 0x004B9010 0x004B9E30 0x004B9E8A 0x004B9659
+// RECOVERY_ASSOCIATED: v1 switch_targets 0x004B9010 0x004B9DF8 0x004B9E30 0x004B965F
+// ORIGINAL: 0x004B9010 ?on_right_click@StatusWin@@QAEXHHH@Z 0x004B9010-0x004B9DF8;0x00659AA0-0x00659BCA BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["image:0x4b9010"], "reason": "Recover the full original operation using owned C++ members and base lifetimes; retain all original branches and expose unresolved callees instead of executing original-address forwarders."}
+void StatusWin::on_right_click(int x, int y, int) {
+    PullDown menu;
+    PopMenu display_menu;
+    menu.init(0);
+    // Neither out-parameter is seeded; a missed spot still offers Help.
+    int object_index;
+    int menu_id;
+    int base_id;
+    int screen_y, screen_x;
+    if (spot_.check(x, y, &object_index, &menu_id) >= 0) {
+        if (menu_id == 3) {
+            display_menu.init();
+            char *text = StringTable.get(Labels.strings_ptr[0xFEC / 4]);
+            display_menu.dialogs().item(text, 0);
+            text = StringTable.get(Labels.strings_ptr[0xFF0 / 4]);
+            display_menu.dialogs().item(text, 1);
+            text = StringTable.get(Labels.strings_ptr[0xFF4 / 4]);
+            display_menu.dialogs().item(text, 2);
+            MainInterfaceGlobal.get_mouse_pos(&screen_x, &screen_y);
+            MainInterfaceGlobal.client_to_screen(&screen_x, &screen_y);
+            const int choice = display_menu.exec(screen_x, screen_y, 0);
+            if (choice >= 0) {
+                switch (choice) {
+                case 0:
+                    alt_display_ = 0;
+                    draw_status(-1, -1, -1, -1, 0);
+                    break;
+                case 1:
+                    alt_display_ = -1;
+                    draw_status(-1, -1, -1, -1, 0);
+                    break;
+                case 2:
+                    DatalinkMain.exec(9, 0);
+                    break;
                 }
             }
-            if(has_fac(FAC_BROOD_PIT, base_id, 0) && Vehs[veh_id].proto_id < MaxVehProtoFactionNum
-                && (get_proto_offense_rating(Vehs[veh_id].proto_id) < 0 || Vehs[veh_id].proto_id == BSC_SPORE_LAUNCHER)) {
-                VehMoraleModifierCount++;
-            }
-        } else if (base_id >= 0 && morale < 6 && has_fac(FAC_BROOD_PIT, base_id, 0)
-            && Vehs[veh_id].proto_id < MaxVehProtoFactionNum
-            && (get_proto_offense_rating(Vehs[veh_id].proto_id) < 0 || Vehs[veh_id].proto_id == BSC_SPORE_LAUNCHER)) {
-            VehMoraleModifierCount++;
-            int morale_active = range(PlayersData[faction_id].soc_effect_active.values_[SocialEffect::MORALE], -4, 4);
-            if (morale_active <= -2) {
-                morale_active++;
-            }
-            if (morale_active < 0) {
-                int morale_cap = morale + VehMoraleModifierCount;
-                while (1) {
-                    if (morale_cap >= 6) {
-                        break;
-                    }
-                    VehMoraleModifierCount++;
-                    morale_cap++;
-                    if (++morale_active >= 0) {
-                        break;
-                    }
+            return;
+        }
+        if (menu_id != 2) {
+            if (menu_id == 0 || menu_id == 10) {
+                if (menu_id == 10) object_index = ConsoleGlobal.selected_vehicle_;
+                menu.add_item(6, StringTable.get(Labels.strings_ptr[0x958 / 4]));
+                menu.add_item(7, StringTable.get(Labels.strings_ptr[0x112C / 4]));
+                if (GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR) {
+                    menu.add_item(90, StringTable.get(Labels.strings_ptr[0xDFC / 4]));
                 }
-            }
-        }
-        int morale_pending = PlayersData[faction_id].soc_effect_pending.values_[SocialEffect::MORALE];
-        if (morale_pending == 2 || morale_pending == 3) {
-            VehMoraleModifierCount++;
-        }
-        if (!morale && !VehMoraleModifierCount) {
-            VehMoraleModifierCount = 1;
-        }
-        if(VehMoraleModifierCount) {
-            strcat_space(morale_output);
-            paren_on(morale_output);
-            for (int i = 0; i < VehMoraleModifierCount; i++) {
-                strcat(morale_output, "+");
-            }
-            paren_off(morale_output);
-        }
-        VehMoraleModifierCount -= morale_penalty;
-        if (Vehs[veh_id].state & VSTATE_DESIGNATE_DEFENDER) {
-            strcat(morale_output, "(d)");
-        }
-    }
-    // TODO: assumes at least 1032 char nulled buffer (stringTemp), eventually remove
-}
-
-/*
-Purpose: Get the morale string for the specified unit and store it in the stringTemp buffer.
-// ORIGINAL: 0x004B43C0 ?say_morale@@YAXHH@Z 0x004B43C0-0x004B43DA BYTE_EXACT
-// size      26 bytes
-// prototype void (__cdecl ?say_morale@@YAXHH@Z)(int vehID, int factionID)
-// callers   4   call targets   1
-// kind      game
-// flags     frame;sp_ready;purged_ok
-// calls     0x004B3FD0
-Return Value: n/a
-Status: Complete
-*/
-void __cdecl say_morale(int veh_id, int faction_id_vs_native) {
-    say_morale(StringTemp, veh_id, faction_id_vs_native);
-}
-
-// ORIGINAL: 0x004B43E0 ?say_orders@@YAXPADH@Z 0x004B43E0-0x004B496D BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["git:038351919772808e976813a96cd7a6d820dc1450:src/recovered/units/004b43e0.cpp: complete original identity/span and historical scaffolding measurement", "Pinned4B5C17 passes StatusWin::draw_active vehicle_id to4B43E0", "96C9B0 is Order[26].order[0]; original ORDERS parser populates this shared record", "Seed g_96c878x/stride12 is Order; g_94615cx/stride8 is Resource.name_plural; g_945d48x/stride4 is parsed Compass", "recovery/tasks/say-orders-owner-oct5.json", "recovery/tests/test_say_orders_actual_source.py"], "reason": "Recover complete vehicle order text builder through genuine vehicle, base, map and parsed rules owners; replace only the old executable forwarder. Native caller passes vehicle_id, not prototype_id. Preserve original branch, buffer and index behavior; parsed Compass/Resource pointer-shaped string IDs retain their current representation pending separate type cleanup."}
-// Historical seed observation: complete scaffold measured MISMATCH at3;
-// its obsolete tool instructions are retired, not a current body claim.
-void __cdecl say_orders(char *text, int veh_id) {
-    char number[80];
-    char suffix[80];
-    char prefix[80];
-    const uint32_t state = Vehs[veh_id].state;
-
-    const bool prefix_state = Vehs[veh_id].patrol_current_point >= Vehs[veh_id].waypoint_count;
-    if ((state & 0x00000200u) != 0
-        && (state & 0x01000200u) != 0x01000200u
-        && ((state & 0x02000200u) != 0x02000200u || prefix_state)) {
-        paren_on(text);
-        if (Vehs[veh_id].order_auto_type == 10) {
-            prefix[0] = '\0';
-            ::strcat(prefix, label_get(0x6F0 / 4));
-            const int base_id = base_at(Vehs[veh_id].waypoint_x[1],
-                                        Vehs[veh_id].waypoint_y[1]);
-            if (base_id >= 0) {
-                parse_says(0, Bases[base_id].name_string, -1, -1);
-                parse_string(prefix, suffix);
-                ::strcat(text, suffix);
-            }
-        } else {
-            char *label;
-            if (Vehs[veh_id].order_auto_type == 11) {
-                label = label_get(0x6F4 / 4);
-            } else if (VehPrototypes[Vehs[veh_id].proto_id].plan == 9
-                       && Vehs[veh_id].order_auto_type != 0) {
-                label = label_get(0x62C / 4 + Vehs[veh_id].order_auto_type);
+                menu.add_separator(99);
             } else {
-                label = label_get(0x62C / 4);
-            }
-            ::strcat(text, label);
-        }
-        paren_off(text);
-        strcat_space(text);
-    }
-
-    const uint32_t state_after_prefix = Vehs[veh_id].state;
-    if ((state_after_prefix & 0x00004000u) != 0) {
-        ::strcat(text, table_text(Order[26].order[0]));
-        return;
-    }
-
-    if ((state_after_prefix & 0x01000200u) == 0x01000200u) {
-        ::strcat(text, label_get(0x65C / 4));
-        strcat_colon(text);
-        for (int index = 0; index < Vehs[veh_id].waypoint_count + 1; ++index) {
-            say_loc(text, Vehs[veh_id].waypoint_x[index],
-                    Vehs[veh_id].waypoint_y[index], 0, 2, 0);
-            if (index < Vehs[veh_id].waypoint_count) {
-                strcat_space(text);
-                ::strcat(text, label_get(0x660 / 4));
-                strcat_space(text);
-            }
-        }
-        return;
-    }
-
-    // The sea flag indexes the order's land/sea label pair directly.
-    const int tile_index = Vehs[veh_id].y * MapLongitude
-                        + (Vehs[veh_id].x >> 1);
-    const int sea = (MapTiles[tile_index].climate & ~0x1F) < 0x60;
-    ::strcat(text, table_text(Order[Vehs[veh_id].order & 0x3F].order[sea]));
-
-    if (Vehs[veh_id].order == ORDER_CONVOY) {
-        strcat_space(text);
-        char *name = Resource[Vehs[veh_id].order_auto_type].name_plural;
-        ::strcat(text, StringTable.get(name));
-        const int base_id = base_at(Vehs[veh_id].x, Vehs[veh_id].y);
-        if (base_id >= 0) {
-            strcat_space(text);
-            ::strcat(text, label_get(0x6C8 / 4));
-            strcat_space(text);
-            say_base(text, Vehs[veh_id].home_base_id);
-        } else {
-            paren_on(text);
-            const int yield = resource_yield(
-                Vehs[veh_id].order_auto_type, Vehs[veh_id].faction_id,
-                Vehs[veh_id].home_base_id, Vehs[veh_id].x, Vehs[veh_id].y);
-            _itoa(yield, number, 10);
-            ::strcat(text, number);
-            ::strcat(text, label_get(0x5EC / 4));
-            paren_off(text);
-            strcat_space(text);
-        }
-    }
-
-    if ((static_cast<unsigned char>(Vehs[veh_id].order) & 0x3F) == ORDER_MOVE_TO) {
-        strcat_space(text);
-        say_loc(text, Vehs[veh_id].waypoint_x[0], Vehs[veh_id].waypoint_y[0], 0,
-                ((Vehs[veh_id].state & 0x02000200u) == 0x02000200u
-                 && Vehs[veh_id].patrol_current_point < Vehs[veh_id].waypoint_count)
-                    ? 2 : 1,
-                0);
-        if ((Vehs[veh_id].state & 0x02000200u) == 0x02000200u &&
-            Vehs[veh_id].patrol_current_point < Vehs[veh_id].waypoint_count) {
-            for (int index = 0; index < Vehs[veh_id].waypoint_count; ++index) {
-                strcat_space(text);
-                ::strcat(text, label_get(0x664 / 4));
-                strcat_space(text);
-                say_loc(text, Vehs[veh_id].waypoint_x[index + 1],
-                        Vehs[veh_id].waypoint_y[index + 1], 0, 2, 0);
+                base_id = object_index;
+                if ((GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
+                    || Bases[base_id].faction_id_current == ConsoleGlobal.faction_id_
+                    || spying(Bases[base_id].faction_id_current)
+                    || (PlayersData[ConsoleGlobal.faction_id_].diplo_treaties[Bases[base_id].faction_id_current] & 1)) {
+                    menu.add_item(5, StringTable.get(Labels.strings_ptr[0x894 / 4]));
+                }
+                if (Bases[base_id].faction_id_current == ConsoleGlobal.faction_id_
+                    || (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) {
+                ::clear();
+                space();
+                strcat(StringTemp, StringTable.get(Labels.strings_ptr[0x898 / 4]));
+                menu.add_item(51, StringTemp);
+                ::clear();
+                space();
+                strcat(StringTemp, StringTable.get(Labels.strings_ptr[0x89C / 4]));
+                space();
+                // This caller passes the facility name through Strings::get.
+                // RulesFacility still types its stored string offset as LPSTR;
+                // that shared type/loader disagreement needs coupled recovery.
+                const int production = Bases[base_id].queue_production_id[0];
+                strcat(StringTemp, production < 0
+                    ? facility_name(ABS(production))  // WORKAROUND(inline): see facility_name
+                    : VehPrototypes[production].veh_name);
+                menu.add_item(52, StringTemp);
+                ::clear();
+                space();
+                strcat(StringTemp, label_get(0x8A0 / 4));
+                menu.add_item(53, StringTemp);
+                ::clear();
+                space();
+                strcat(StringTemp, label_get(0x8A4 / 4));
+                menu.add_item(54, StringTemp);
+                ::clear();
+                space();
+                strcat(StringTemp, label_get(0x8A8 / 4));
+                menu.add_item(55, StringTemp);
+                ::clear();
+                space();
+                strcat(StringTemp, label_get(0x8AC / 4));
+                menu.add_item(56, StringTemp);
+                menu.add_separator(99);
+                }
             }
         }
     }
-    if (Vehs[veh_id].order == ORDER_MOVE) {
-        strcat_space(text);
-        ::strcat(text, compass_name(Vehs[veh_id].waypoint_x[0]));
+    menu.add_item(20, StringTable.get(Labels.strings_ptr[0x8FC / 4]));
+    MainInterfaceGlobal.client_to_screen(&x, &y);
+    menu.show(x, y, 0);
+    // Only the signed upper bound is tested, as in the image (0x004B95EB).
+    const int slot = menu.get_selected();
+    const int selected = slot < 64 ? menu.item_id(slot) : -1;
+    int network_blocked;
+    int faction_blocked;
+    if (IsMultiplayerNet) {
+        network_blocked = ConsoleControlTurnActive || NetDaemonNet.automated_lock_active_
+            || NetDaemonNet.primary_state_.leading_words_[2];
+        faction_blocked = (1 << ConsoleGlobal.faction_id_)
+            & NetDaemonNet.primary_state_.trailing_words_[6];
+    } else {
+        faction_blocked = 0;
+        network_blocked = 0;
     }
-    if (Vehs[veh_id].order == ORDER_ROAD_TO || Vehs[veh_id].order == ORDER_MAGTUBE_TO) {
-        strcat_space(text);
-        say_loc(text, Vehs[veh_id].waypoint_x[0], Vehs[veh_id].waypoint_y[0],
-                0, 2, 0);
+
+    switch (selected) {
+    case 1:
+        iUnitIndex_ = -1;
+        iCityIndex_ = base_id;
+        redraw();
+        break;
+    case 2:
+        iCityIndex_ = -1;
+        iUnitIndex_ = object_index;
+        redraw();
+        break;
+    case 5:
+        TutWinBaseWindow.zoom(base_id, 0);
+        break;
+    case 51:
+        if (!network_blocked && !faction_blocked) {
+            TutWinBaseWindow.soft_zoom(base_id);
+            TutWinBaseWindow.production(0, 0);
+        }
+        break;
+    case 52:
+        if (!network_blocked && !faction_blocked) {
+            TutWinBaseWindow.soft_zoom(base_id);
+            TutWinBaseWindow.hurry();
+        }
+        break;
+    case 53:
+        if (!network_blocked && !faction_blocked) {
+            TutWinBaseWindow.soft_zoom(base_id);
+            TutWinBaseWindow.gov_on(0x1000000);
+        }
+        break;
+    case 54:
+        if (!network_blocked && !faction_blocked) {
+            TutWinBaseWindow.soft_zoom(base_id);
+            TutWinBaseWindow.gov_on(0x2000000);
+        }
+        break;
+    case 55:
+        if (!network_blocked && !faction_blocked) {
+            TutWinBaseWindow.soft_zoom(base_id);
+            TutWinBaseWindow.gov_on(0x4000000);
+        }
+        break;
+    case 56:
+        if (!network_blocked && !faction_blocked) {
+            TutWinBaseWindow.soft_zoom(base_id);
+            TutWinBaseWindow.gov_on(0x8000000);
+        }
+        break;
+    case 6:
+        if (veh_selectable(object_index)) {
+            ConsoleGlobal.selected_vehicle_ = object_index;
+            if (NetDaemonNet.lock_veh(&object_index, 0, -1, -1, 0) == 0) {
+                veh_wake(object_index);
+                synch_veh(object_index);
+                NetDaemonNet.await_synch();
+                NetDaemonNet.unlock_veh();
+            }
+            ConsoleGlobal.set_move(1);
+        }
+        break;
+    case 7:
+        iUnitIndex_ = object_index;
+        redraw();
+        break;
+    case 20:
+        help_any();
+        break;
+    case 90:
+        ConsoleGlobal.editor_edit_veh(object_index);
+        break;
     }
-}
-
-// ORIGINAL: 0x004B6530 ?reset_active@StatusWin@@QAEXXZ 0x004B6530-0x004B6569 BYTE_EXACT
-// LEVER: 2026-09-05 homed from 004b6530.cpp once hover_vehicle_id_/15C8_ became
-//   signed. The guard is `a >= 0 || b >= 0`, tested with the image's own
-//   `jge`/`jl` - unsigned members would give `jae`/`jb` and -1 would stop
-//   meaning "nothing active". active_vehicle_ is read into a local BEFORE the
-//   two -1 stores, which is where the image's `mov edx,[ecx+0x15cc]` sits.
-// size      57 bytes
-// prototype void (__thiscall ?reset_active@StatusWin@@QAEXXZ)(StatusWin* this)
-// callers   2   call targets   1
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     0x004B4CF0
-void StatusWin::reset_active() {
-    if (hover_vehicle_id_ >= 0 || hover_base_id_ >= 0) {
-        int draw_arg = active_vehicle_;
-        hover_base_id_ = -1;
-        hover_vehicle_id_ = -1;
-        draw_active(draw_arg, active_base_, 0);
+    if (selected != 5 && selected != 6 && (hover_vehicle_id_ >= 0 || hover_base_id_ >= 0)) {
+        hover_vehicle_id_ = hover_base_id_ = -1;
+        draw_active(active_vehicle_, active_base_, 0);
     }
-}
-
-// ORIGINAL: 0x004B8990 ?on_left_double_click@StatusWin@@QAEXHH@Z 0x004B8990-0x004B89BE BYTE_EXACT
-// LEVER: 2026-09-05 homed from 004b8990.cpp. fInOnClick_ brackets the
-//   on_left_click call, and on_left_click must stay out of line for the
-//   image's `call 0x4b8e40` - it is 403 bytes with a jump table, so it never
-//   inlines, but the forwarder in this file is what makes the call a real
-//   member call rather than a bound pointer.
-// size      46 bytes
-// prototype void (__thiscall ?on_left_double_click@StatusWin@@QAEXHH@Z)(StatusWin* this, int, int)
-// callers   1   call targets   1
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     0x004B8E40
-void StatusWin::on_left_double_click(int x, int y) {
-    fInOnClick_ = 1;
-    on_left_click(x, y);
-    fInOnClick_ = 0;
-}
-
-// Fixed-slot bindings carried from 004b4990.cpp
-
-// ORIGINAL: 0x004B4990 ?UNK1@StatusWin@@QAEXXZ 0x004B4990-0x004B4A1E FILE BYTE_EXACT
-// working copy - scaffold materialised by --work
-// size      142 bytes
-// prototype void (__thiscall ?UNK1@StatusWin@@QAEXXZ)(StatusWin* this)
-// callers   0   call targets   1
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     0x00618F40
-
-// font.h's `int unk_1_; // height offset? set outside of class function`:
-// this is that outside setter. The offsets are the embedded Fonts' own starts
-// (font1_ 0x1530, font2_ 0x1558, font3_ 0x1580), so the int written is each
-// Font's first member.
-void StatusWin::UNK1() {
-    int size = (WinScreenWidth != 800) ? 12 : 10;
-    if (size != font_size_) {
-        font_size_ = size;
-        font1_.init(DefaultFontFace, size, 0);
-        font2_.init(DefaultFontFace, size, 2);
-        font3_.init(DefaultFontFace, size, 1);
-    }
-    if (WinScreenWidth != 800) {
-        font1_.unk_1_ = 4;
-        font2_.unk_1_ = 4;
-        font3_.unk_1_ = 4;
-    }
-}
-
-// Fixed-slot bindings carried from 004b8890.cpp. All of them already have
-// names in the tree - DefaultFontFace and WinScreenWidth in interface_fonts.h/win.h, the
-// three redraw RECTs in statuswin.h, MainInterfaceGlobal in mapwin.h - so the
-// carried lines are dropped and the uses read those instead.
-
-typedef int (__stdcall *UnionRectFn)(RECT *, const RECT *, const RECT *);
-
-// ORIGINAL: 0x004B8890 ?on_redraw@StatusWin@@QAEXXZ 0x004B8890-0x004B896B FILE BYTE_EXACT
-// working copy - scaffold materialised by --work
-// size      219 bytes
-// prototype void (__thiscall ?on_redraw@StatusWin@@QAEXXZ)(StatusWin* this)
-// callers   3   call targets   3
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     0x004B6570 0x005D5930 0x00618F40
-// indirect  0x004B8946 0x004B8955
-
-
-void StatusWin::on_redraw() {
-    UNK1();
-    draw_status(-1, -1, -1, -1, 0);
-
-    RECT rect;
-    UnionRect(&rect, &MainInterfaceGlobal.status_hit_rect(),
-              &MainInterfaceGlobal.status_right_rect());
-    UnionRect(&rect, &rect, &MainInterfaceGlobal.status_left_rect());
-
-    MainInterfaceGlobal.soft_update(&rect);
 }
 
 /*
@@ -2064,76 +2036,41 @@ void StatusWin::redraw() {
     MainInterfaceGlobal.soft_update(&localRect);
 }
 
+// The compiler supplies the destructor.
 
-// ORIGINAL: 0x004B8DF0 ?UNK3@StatusWin@@QAEXXZ 0x004B8DF0-0x004B8E31 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["The historical body tests StatusWin offsets +0x15BC and +0x15C0; statuswin.h maps these to iUnitIndex_ and iCityIndex_.", "The store at 0x0093928C is ConsoleGlobal.selected_vehicle_ (Console offset +0x23BDC), and the remaining dispatches match veh_wake, Console::set_move, and TutWinBaseWindow.zoom.", "git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/recovered/004b8df0.cpp"], "reason": "Home the compact selected-unit/base action in StatusWin using the recovered members and process-owned C++ objects. Superseded scaffold retired at user request; historical claims and seed findings are transferred, not freshly granted. Current matching/restoration and any documented unfinished stages remain obligations."}
+/*
+Purpose: Unknown; the legacy implementation is a bare return with no body.
+// ORIGINAL: 0x004B9F80 ?close@StatusWin@@QAEXXZ 0x004B9F80-0x004B9F81 BYTE_EXACT
+// size      1 bytes
+// prototype void (__thiscall ?close@StatusWin@@QAEXXZ)(StatusWin* this)
+// callers   3   call targets   0
 // kind      game
-void StatusWin::UNK3() {
-    const int unit_id = iUnitIndex_;
-    if (unit_id >= 0) {
-        veh_wake(unit_id);
-        ConsoleGlobal.selected_vehicle_ = unit_id;
-        ConsoleGlobal.set_move(1);
-        return;
-    }
-
-    if (iCityIndex_ >= 0) {
-        TutWinBaseWindow.zoom(iCityIndex_, 0);
-    }
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: n/a
+Status: Complete
+*/
+void StatusWin::close() {
 }
 
-// Private candidate bodies for the admitted StatusWin owner. This file is a
-// host-test extraction packet, not project source and carries no recovery
-// annotations or historical claims.
-
-// Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x004B89C0 ?arrow_left@StatusWin@@QAEXXZ 0x004B89C0-0x004B8BC5 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/004b89c0.cpp", "Pinned original01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf", "recovery/tests/test_statuswin_remaining_behavior.py"], "reason": "Home the complete typed StatusWin arrow_left operation. Retain the original seed and historical obligations; this product has no new measured claim."}
-void StatusWin::arrow_left() {
-    if (iUnitIndex_ == -1) {
-        return;
-    }
-
-    const int previous = Vehs[iUnitIndex_].prev_veh_id_stack;
-    if (previous >= 0) {
-        iUnitIndex_ = previous;
-
-        redraw();
-        return;
-    } else {
-        const int base_id = base_at(iTileX_, iTileY_);
-        if (base_id < 0) {
-            return;
-        }
-        iCityIndex_ = base_id;
-        iUnitIndex_ = -1;
-
-        redraw();
-    }
-}
-
-// Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x004B8BD0 ?arrow_right@StatusWin@@QAEXXZ 0x004B8BD0-0x004B8DF0 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/004b8bd0.cpp", "Pinned original01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf", "recovery/tests/test_statuswin_remaining_behavior.py"], "reason": "Home the complete typed StatusWin arrow_right operation. Retain the original seed and historical obligations; this product has no new measured claim. Historical seed obligation is carried by this product; current restoration is outstanding."}
-void StatusWin::arrow_right() {
-    if (iCityIndex_ >= 0) {
-        const int vehicle_id = veh_at(iTileX_, iTileY_);
-        if (vehicle_shown_ != 0 && vehicle_id >= 0) {
-            iCityIndex_ = -1;
-            iUnitIndex_ = vehicle_id;
-
-            redraw();
-            return;
-        }
-    } else if (iUnitIndex_ >= 0) {
-        const int next = Vehs[iUnitIndex_].next_veh_id_stack;
-        if (next >= 0) {
-            iUnitIndex_ = next;
-
-            redraw();
-            return;
-        }
-    }
+/*
+Purpose: Place the status window, invalidating the two cached values that
+         follow its position.
+// ORIGINAL: 0x004B9F90 ?set_loc@StatusWin@@QAEXHH@Z 0x004B9F90-0x004B9FB8 BYTE_EXACT
+// size      40 bytes
+// prototype void (__thiscall ?set_loc@StatusWin@@QAEXHH@Z)(StatusWin* this, int, int)
+// callers   8   call targets   0
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: n/a
+Status: Complete
+*/
+void StatusWin::set_loc(int x, int y) {
+    iTileX_ = x;
+    iTileY_ = y;
+    iCityIndex_ = -1;
+    iUnitIndex_ = -1;
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -2183,3 +2120,60 @@ void StatusWin::init() {
     caviar_.scene_context_.shadow_vector_ = direction;
     caviar_.scene_context_.light_vector_ = direction;
 }
+
+// The compiler supplies the default constructor.
+
+// THE INTERFACE TEXT COLOURS. One .bss run the boot fills by sampling
+// text.pcx: 0x008C6B5C through 0x008C6E68, 195 ints. The walk writes
+// p[-1] before it writes p[0], so the run starts one int below the lowest
+// table base the image names (0x008C6B60) and that lower edge is part of it.
+// The centred-title writers read [180] and [181], original 0x008C6E2C
+// and 0x008C6E30. These are initialized here, not independent Buffer globals.
+// The mandate row begins at [162] (original 0x008C6DE4), shared by map and
+// PickTech consumers.
+// InfoWin's normal/revealed primary and secondary colour pairs are [22..29],
+// initialized by the same swatch walk as every other interface colour. The
+// historical InfoTextColors identity names this slice, not another allocation.
+// textcolor_init's eleven swatch loops tile 0x008C6B5C..0x008C6E68 exactly
+// (the last ends `cmp esi, 0x8c6e68`), so the run is bounded at 195 ints.
+// RECOVERY_OBJECT: v2 0x008C6B5C 0x008C6E68 ?TextColourTable@@3PAHA 0x004BA220
+// RECOVERY_OBJECT: v5 0x008C6BB4 0x008C6BD4 ?InfoTextColors@@3PAY01HA 0x00458420 member ?TextColourTable@@3PAHA [22:30]
+int TextColourTable[195];
+
+/*
+Purpose: Tear down a StatusWin. All five subobjects are ordinary typed
+         members (see the class comment in statuswin.h), so the implicit
+         destruction sequence - reverse declaration order: Spot, font3,
+         font2, font1, then Caviar's own destructor, which forwards to
+         close() - reproduces the image's exact five-call sequence with an
+         empty body.
+// ORIGINAL: 0x004BA120 ??1StatusWin@@QAE@XZ 0x004BA120-0x004BA19E;0x00659A20-0x00659A5F BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["pinned:prolog 0x4BA125 registers handler 0x659A55; FuncInfo 0x678CC0 and unwind map 0x678CE0 contain four HIGHLOW-backed actions in the completely decoded cold region 0x659A20..0x659A5F."], "reason": "Preserve the historical destructor claim and strengthen its original mapping with the independently owned cleanup region; this does not assert that the newly included generated bytes currently match."}
+// LEVER: an explicit-call version of this body (since replaced) measured 0/32 - the image opens `push ebp; mov ebp,esp; push -1; push 0x659a55`, a real SEH frame protecting the four-subobject unwind, which straight-line explicit `~Font()`/`~Spot()`/`close()` calls never reproduced. The compiler's own implicit per-member destruction gets that protection for free.
+// size      126 bytes
+// prototype void (__thiscall ??1StatusWin@@QAE@XZ)(StatusWin* this)
+// callers   0   call targets   5
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+Return Value: n/a
+Status: Complete
+*/
+
+/*
+Purpose: Compose a StatusWin from its Caviar, three Font and one Spot
+         subobjects. All four are ordinary typed members now (see the class
+         comment in statuswin.h), so the implicit member-init sequence -
+         built in declaration order, with no null-pointer guard around any
+         of it - reproduces the image's four real constructor calls with an
+         empty body.
+// ORIGINAL: 0x004BA1A0 ??0StatusWin@@QAE@XZ 0x004BA1A0-0x004BA217;0x00659A60-0x00659A9F BYTE_EXACT
+// LEVER: a placement-new version of this body (since replaced) measured 7/32 - matching the SEH prologue through instruction 6, then diverging on register allocation. Every `new (self+off) T()` VC6 guards with a null-pointer `cmp`/`je`, which the image's real member-init sequence never emits; real typed members in declaration order drop the guard entirely.
+// size      182 bytes
+// prototype void (__thiscall ??0StatusWin@@QAE@XZ)(StatusWin* this)
+// callers   1   call targets   3
+// kind      game
+// flags     frame;sp_ready;purged_ok
+// calls     0x005FA860 0x00616DA0 0x00618EA0
+Return Value: n/a
+Status: Complete
+*/

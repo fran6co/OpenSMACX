@@ -63,97 +63,6 @@ extern uint32_t Language;
 // The shared punctuation (0x00682E90..0x00682EA2) is strings.h's helper
 // literals, kept as COMDATs at the end of basewin.cpp's .data.
 
-// ORIGINAL: 0x004AEF10 ?exit@SocialWin@@QAEXXZ 0x004AEF10-0x004AF10C BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/recovered/units/004aef10.cpp", "image:terranx_original.exe:0x004AEF10", "Original instructions establish owner, bounded body and callback/state order; SocialWin reloads faction after social_upheaval and every later stateful call. GraphicWin dispatches through the real Buffer base.", "recovery/tasks/interface-contract-report-closure.json; bounded UI-five scope preserves original baseline"], "reason": "Recover the original in its genuine UI owner using actual members, globals and base/virtual calls. Retain seed evidence and historical obligations; this binding does not grant a current matching or runtime claim. Superseded scaffold retired at user request; historical claims and seed findings are transferred, not freshly granted. Current matching/restoration and any documented unfinished stages remain obligations."}
-// kind      game
-void SocialWin::exit() {
-    int upheaval = social_upheaval(factionID_, &socCategory_)
-        - PlayersData[factionID_].soc_upheaval_cost_paid;
-
-    if ((GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR) == 0
-        || (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) == 0) {
-        if (upheaval > 0) {
-            parse_num(0, upheaval);
-            parse_num(1, PlayersData[factionID_].energy_reserves);
-            if (upheaval > PlayersData[factionID_].energy_reserves) {
-                popp(ScriptPopupFile, "UPHEAVALTOOMUCH", 0, "genwarning_sm.pcx",
-                     pop_wait);
-                return;
-            }
-            if ((Players[factionID_].rule_flags & RFLAG_ALIEN) != 0) {
-                if (popp(ScriptPopupFile, "UPHEAVAL", 0, "Alopdir.pcx", pop_wait) == 0) {
-                    return;
-                }
-            } else {
-                if (popp(ScriptPopupFile, "UPHEAVAL", 0, "talent_sm.pcx", pop_wait) == 0) {
-                    return;
-                }
-            }
-        }
-    } else {
-        upheaval = 0;
-    }
-
-    if (upheaval >= PlayersData[factionID_].energy_reserves) {
-        upheaval = PlayersData[factionID_].energy_reserves;
-    }
-    PlayersData[factionID_].soc_upheaval_cost_paid += upheaval;
-    for (int i = 0; i < 4; ++i) {
-        PlayersData[factionID_].soc_category_pending.models_[i] = socCategory_.models_[i];
-    }
-    synch_alloc(factionID_);
-    synch_soc(factionID_);
-    net_energy(factionID_, -upheaval, 0, 0, 0);
-    social_calc(&PlayersData[factionID_].soc_category_pending,
-                &PlayersData[factionID_].soc_effect_pending, factionID_, 0, 0);
-    release_modal();
-}
-
-// Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x004B1E80 ?on_key_click@SocialWin@@QAEHHH@Z 0x004B1E80-0x004B1EB5 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/004b1e80.cpp", "image:terranx_original.exe:0x004B1E80", "Original instructions establish owner, bounded body and callback/state order; SocialWin reloads faction after social_upheaval and every later stateful call. GraphicWin dispatches through the real Buffer base.", "recovery/tasks/interface-contract-report-closure.json; bounded UI-five scope preserves original baseline"], "reason": "Recover the original in its genuine UI owner using actual members, globals and base/virtual calls. Retain seed evidence and historical obligations; this binding does not grant a current matching or runtime claim."}
-// symbol    ?on_key_click@SocialWin@@UAEHHH@Z
-int SocialWin::on_key_click(int, int key) {
-    TutorialWindow.reset();
-    switch (key) {
-        case 27:
-            reset();
-            // Native Escape handling resets, then shares the Enter exit path.
-        case 13:
-            exit();
-            break;
-    }
-    return 1;
-}
-
-// Superseded seed deleted; seed paths below are historical Git provenance.
-// RECOVERY_ASSOCIATED: v1 switch_targets 0x004B1E00 0x004B1E4C 0x004B1E5C 0x004B1E23
-// RECOVERY_ASSOCIATED: v1 switch_selector 0x004B1E00 0x004B1E5C 0x004B1E7B 0x004B1E1D
-// ORIGINAL: 0x004B1E00 ?on_button_clicked@SocialWin@@QAEXH@Z 0x004B1E00-0x004B1E49 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004b1e00.cpp", "image:terranx_original.exe:0x004B1E00", "Original instructions establish owner, bounded body and callback/state order; SocialWin reloads faction after social_upheaval and every later stateful call. GraphicWin dispatches through the real Buffer base.", "recovery/tasks/interface-contract-report-closure.json; bounded UI-five scope preserves original baseline"], "reason": "Recover the original in its genuine UI owner using actual members, globals and base/virtual calls. Retain seed evidence and historical obligations; this binding does not grant a current matching or runtime claim."}
-// symbol    ?on_button_clicked@SocialWin@@UAEXH@Z
-void SocialWin::on_button_clicked(int button_id) {
-    TutorialWindow.reset();
-    switch (button_id) {
-        case -2:
-        case 16:
-            reset();
-            // Written out, not a fall-through: VC6 merges this exit() into
-            // the switch's last case and lays that case and the epilogue
-            // right behind this block, so `default` targets the first
-            // epilogue copy and case 27 follows it, as in the image.
-            exit();
-            break;
-        case 27:
-            reset();
-            break;
-        case -1:
-        case 28:
-            exit();
-            break;
-    }
-}
-
 /*
 Purpose: Install the SubInterface vftable, construct the Spot, nine runs of
          further sub-objects (a CheckButton[3], four Sprite runs, a
@@ -207,6 +116,103 @@ SocialWin::SocialWin() {
     factionID_ = 0xFFFFFFFFU;
 }
 
+// Callees owned outside this TU. slide_show now has its full C++ body in
+// apopup.cpp. The remaining original-address helpers retain their seed
+// findings until complete compiled owners replace them; these are only
+// declarations, not additional function definitions.
+void __cdecl slide_show(GraphicWin *window, int mode);   // 0x0045D440
+void __cdecl slide_hide(GraphicWin *window, int mode);   // 0x0045D970
+
+/*
+ * Purpose: Recompute the social model for one category. Stores the chosen
+ *          model in the category slot, redraws it, snapshots the working
+ *          effect block as the undo copy, recalculates working and pending
+ *          effects, recomputes energy, then refreshes the pending player row.
+ *          The faction index selects the player rows; both calculation flags
+ *          remain zero.
+// ORIGINAL: 0x004AEBF0 ?UNK1@SocialWin@@QAEXHH@Z 0x004AEBF0-0x004AECD2 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"reason":"Recompute the selected faction's pending social model through its existing PlayerData members. Keep each row lookup at the original call site and retain global rereads after energy_compute. The final social_calc call has five arguments, not an omitted stack-residue argument.","evidence":["source:PlayersData begins at 0x0096C9E0 with PlayerData stride 0x20CC; pending category/effect members +0x228/+0x24C resolve to original 0x0096CC08/0x0096CC2C","pinned:0x004AEC65 addresses the pending effect row;0x004AECB6/0x004AECBC address pending effect/category after energy_compute","pinned:third social_calc arguments are pushed at 0x004AEC86,0x004AECA2,0x004AECA9,0x004AECC2 and0x004AECC3; both trailing flags are zero;0x004AECC9 cleans the complete deferred 0x44-byte call-argument area"]}
+// size      226 bytes
+// prototype void (__thiscall ?UNK1@SocialWin@@QAEXHH@Z)(SocialWin* this, int, int)
+// callers   2   call targets   3
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     0x00445130 0x004AF310 0x005B4210
+*/
+void SocialWin::UNK1(int soc_category, int soc_model) {
+    field_A1C_ = 0xFFFFFFFFU;
+    socCategory_.models_[soc_category] = soc_model;
+    draw_social(soc_category);
+
+    // Snapshot the eleven-word working effect block as the undo copy.
+    // Preserve the original scalar copy loop over all eleven effect words.
+    for (int effect = 0; effect < 11; ++effect) {
+        socEffectOrig_.values_[effect] = socEffect_.values_[effect];
+    }
+
+    social_calc(&socCategory_, &socEffect_, factionID_, 0, 0);
+    social_calc(&socCategory_, &PlayersData[factionID_].soc_effect_pending,
+                factionID_, 0, 0);
+
+    energy_compute(factionID_, 1);
+
+    breakthroughTurns_ = BreakthroughTurnsGlobal;
+    netIncome_ = NetIncomeGlobal;
+
+    social_calc(&PlayersData[factionID_].soc_category_pending,
+                &PlayersData[factionID_].soc_effect_pending,
+                factionID_, 0, 0);
+}
+
+// ORIGINAL: 0x004AECE0 ?reset@SocialWin@@QAEXXZ 0x004AECE0-0x004AEEF1 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["image:0x004AECE0-0x004AEEF1 resets the selected category, button groups, effect snapshots, social allocation values, calculated energy and visible-window redraw", "source:src/faction.h: PlayersData owns the pending SocialCategory, SocialEffect and social allocation values", "source:src/socialwin.h: SocialWin owns the working/original values and category button groups"], "reason": "Restore the panel from its owning PlayerData record through typed social calculation and button-group operations while retaining the mapped reset identity."}
+void SocialWin::reset() {
+    field_A1C_ = 0xFFFFFFFFU;
+    social_ai(factionID_, -1, -1, -1, -1, 0);
+
+    resetting_ = 1;
+    for (int category = 0; category < 4; ++category) {
+        const int model = static_cast<int>(
+            PlayersData[factionID_].soc_category_pending.models_[category]);
+        socCategory_.models_[category] = static_cast<uint32_t>(model);
+        buttonGroups_[category].set(model + category * 4, 1);
+    }
+    resetting_ = 0;
+
+    for (int effect = 0; effect < MaxSocialEffectNum; ++effect) {
+        const int value = PlayersData[factionID_].soc_effect_pending.values_[effect];
+        socEffectOrig_.values_[effect] = value;
+        socEffect_.values_[effect] = value;
+    }
+
+    const int allocations_changed =
+        PlayersData[factionID_].se_alloc_psych != static_cast<int>(savedAlloc_[1]) ||
+        PlayersData[factionID_].se_alloc_labs != static_cast<int>(savedAlloc_[2]);
+    PlayersData[factionID_].se_alloc_psych = static_cast<int>(savedAlloc_[1]);
+    PlayersData[factionID_].se_alloc_labs = static_cast<int>(savedAlloc_[2]);
+
+    for (int allocation = 0; allocation < 3; ++allocation) {
+        pendingAlloc_[allocation] = savedAlloc_[allocation];
+    }
+
+    if (allocations_changed) {
+        social_set(factionID_);
+        social_calc(&socCategory_, &socEffect_, factionID_, 0, 0);
+        social_calc(&socCategory_, &PlayersData[factionID_].soc_effect_pending,
+                    factionID_, 0, 0);
+    }
+
+    energy_compute(factionID_, 1);
+    breakthroughTurns_ = BreakthroughTurnsGlobal;
+    netIncome_ = NetIncomeGlobal;
+    social_calc(&PlayersData[factionID_].soc_category_pending,
+                &PlayersData[factionID_].soc_effect_pending, factionID_, 0, 0);
+
+    if (is_visible()) {
+        redraw();
+    }
+}
+
 /*
 Purpose: Unknown; the legacy implementation is a bare return with no body.
 // ORIGINAL: 0x004AEF00 ?UNK2@SocialWin@@QAEXXZ 0x004AEF00-0x004AEF01 BYTE_EXACT
@@ -222,419 +228,118 @@ Status: Complete
 void SocialWin::UNK2() {
 }
 
-/*
-Purpose: Unknown; the legacy implementation is a bare return with no body.
-// ORIGINAL: 0x004B1790 ?UNK3@SocialWin@@QAEXXZ 0x004B1790-0x004B1791 BYTE_EXACT
-// size      1 bytes
-// prototype void (__thiscall ?UNK3@SocialWin@@QAEXXZ)(SocialWin* this)
-// callers   0   call targets   0
+// ORIGINAL: 0x004AEF10 ?exit@SocialWin@@QAEXXZ 0x004AEF10-0x004AF10C BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/recovered/units/004aef10.cpp", "image:terranx_original.exe:0x004AEF10", "Original instructions establish owner, bounded body and callback/state order; SocialWin reloads faction after social_upheaval and every later stateful call. GraphicWin dispatches through the real Buffer base.", "recovery/tasks/interface-contract-report-closure.json; bounded UI-five scope preserves original baseline"], "reason": "Recover the original in its genuine UI owner using actual members, globals and base/virtual calls. Retain seed evidence and historical obligations; this binding does not grant a current matching or runtime claim. Superseded scaffold retired at user request; historical claims and seed findings are transferred, not freshly granted. Current matching/restoration and any documented unfinished stages remain obligations."}
 // kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: n/a
-Status: Complete
-*/
-void SocialWin::UNK3() {
-}
+void SocialWin::exit() {
+    int upheaval = social_upheaval(factionID_, &socCategory_)
+        - PlayersData[factionID_].soc_upheaval_cost_paid;
 
-// Original interface slot 3 ignores its coordinates and dismisses the
-// tutorial. Its seed's int result is incidental EAX from reset; interface
-// callers consume no result. Installing the full interface contract remains
-// part of the shared SubInterface hierarchy recovery.
-// ORIGINAL: 0x004B2210 ?on_iface_left_click@SocialWin@@QAEHHH@Z 0x004B2210-0x004B221D BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Original4B2210 loads8C6E68 and calls4BDDE0, then returns with8bytes callee cleanup. Neither coordinate is read. Table66DA50 slot3 identifies the secondary-interface callback; the current incomplete SubInterface contract still needs coordinated repair.", "The catalogued int return forwards incidental EAX from reset; interface slot3 callers do not consume it and the family contract is void(int,int). Preserve the seed identity and original exact obligation while publishing the compiler-observed source symbol."], "reason": "Home the tutorial-dismissal interface handler on SocialWin using the real process-lifetime TutorialWindow and recovered reset service."}
-// symbol    ?on_iface_left_click@SocialWin@@UAEXHH@Z
-void SocialWin::on_iface_left_click(int, int) {
-    TutorialWindow.reset();
-}
-
-// Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x004B2220 ?on_iface_right_click@SocialWin@@QAEXHH@Z 0x004B2220-0x004B23FA BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Original4B2220..4B23FA first resets TutorialWindow then tests interface-relative1E84C/1E85C/1E86C/1E83C, which are complete-object rectangles1F260/1F270/1F280/1F250. Labels.strings_ptr offsetsD24/D28/D2C/D1C select labels841/842/843/839; first match wins.", "Original4B2256/59 swaps argument stack contents before passing their reversed slot addresses to MainInterfaceGlobal.client_to_screen; this preserves logical x/y rather than the swapped coordinates in the seed. Every matching path constructs a degenerate screen rectangle and calls set_bubble_text on7AE820; no match only dismisses the tutorial."], "reason": "Recover social-panel tooltip selection with genuine rectangle members, label storage and the main-interface window receiver."}
-// symbol    ?on_iface_right_click@SocialWin@@UAEXHH@Z
-void SocialWin::on_iface_right_click(int x, int y) {
-    TutorialWindow.reset();
-    if (in_box(x, y, &tooltipEconomy_)) {
-        main_interface_bubble_callback(StringTable.get(Labels.strings_ptr[841]), x, y);
-        return;
-    }
-    if (in_box(x, y, &tooltipLabs_)) {
-        main_interface_bubble_callback(StringTable.get(Labels.strings_ptr[842]), x, y);
-        return;
-    }
-    if (in_box(x, y, &tooltipPsych_)) {
-        main_interface_bubble_callback(StringTable.get(Labels.strings_ptr[843]), x, y);
-        return;
-    }
-    if (in_box(x, y, &tooltipEffects_)) {
-        main_interface_bubble_callback(StringTable.get(Labels.strings_ptr[839]), x, y);
-    }
-}
-
-// ORIGINAL: 0x004B1B20 ?on_left_click@SocialWin@@QAEHHH@Z 0x004B1B20-0x004B1B2D BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["The 0x004B1B20 body ignores its coordinates and returns TutWin::reset at 0x004BDDE0 on the process-lifetime object at 0x008C6E68.", "src/tutwin.cpp owns that object as TutorialWindow and its reset service returns int."], "reason": "Home the SocialWin click dismissal through the typed tutorial singleton."}
-// symbol    ?on_left_click@SocialWin@@UAEXHH@Z
-void SocialWin::on_left_click(int, int) {
-    TutorialWindow.reset();
-}
-
-// ORIGINAL: 0x004B1BC0 ?on_right_click@SocialWin@@QAEXHH@Z 0x004B1BC0-0x004B1CD1 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["The 0x004B1BC0 body resets TutorialWindow, probes four contiguous category rectangles beginning at +0x1F110 then the faction-power rectangle at +0x1F2A0, and retrieves label slots 828 or 840.", "The existing SocialWin layout has those rectangles and the on_iface_right_click body establishes label_get, client_to_screen and set_bubble_text as the typed tooltip path."], "reason": "Recover the SocialWin right-click tooltip through real rectangle members and source-owned labels."}
-// symbol    ?on_right_click@SocialWin@@UAEXHH@Z
-void SocialWin::on_right_click(int x, int y) {
-    TutorialWindow.reset();
-    RECT *category = categoryHeaders_;
-    for (int i = 0; i < 4; ++i, ++category) {
-        if (in_box(x, y, category)) {
-            bubble_me_elmo2(StringTable.get(Labels.strings_ptr[828]), x, y);
-            return;
+    if ((GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR) == 0
+        || (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) == 0) {
+        if (upheaval > 0) {
+            parse_num(0, upheaval);
+            parse_num(1, PlayersData[factionID_].energy_reserves);
+            if (upheaval > PlayersData[factionID_].energy_reserves) {
+                popp(ScriptPopupFile, "UPHEAVALTOOMUCH", 0, "genwarning_sm.pcx",
+                     pop_wait);
+                return;
+            }
+            if ((Players[factionID_].rule_flags & RFLAG_ALIEN) != 0) {
+                if (popp(ScriptPopupFile, "UPHEAVAL", 0, "Alopdir.pcx", pop_wait) == 0) {
+                    return;
+                }
+            } else {
+                if (popp(ScriptPopupFile, "UPHEAVAL", 0, "talent_sm.pcx", pop_wait) == 0) {
+                    return;
+                }
+            }
         }
+    } else {
+        upheaval = 0;
     }
-    if (in_box(x, y, &tooltipFactionPower_)) {
-        bubble_me_elmo2(StringTable.get(Labels.strings_ptr[840]), x, y);
+
+    if (upheaval >= PlayersData[factionID_].energy_reserves) {
+        upheaval = PlayersData[factionID_].energy_reserves;
     }
+    PlayersData[factionID_].soc_upheaval_cost_paid += upheaval;
+    for (int i = 0; i < 4; ++i) {
+        PlayersData[factionID_].soc_category_pending.models_[i] = socCategory_.models_[i];
+    }
+    synch_alloc(factionID_);
+    synch_soc(factionID_);
+    net_energy(factionID_, -upheaval, 0, 0, 0);
+    social_calc(&PlayersData[factionID_].soc_category_pending,
+                &PlayersData[factionID_].soc_effect_pending, factionID_, 0, 0);
+    release_modal();
 }
 
-// ORIGINAL: 0x004B1FC0 ?on_mouse_leave@SocialWin@@QAEXHH@Z 0x004B1FC0-0x004B1FEC FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["The 0x004B1FC0 body calls Win::clear_bubble_text twice, then checks the signed hover value at +0xA2C and redraws mouseover only while it is nonnegative.", "The sibling on_iface_mouse_leave already proves the double clear is intentional, and draw_mouseover uses hover_selection_ as its hover selection."], "reason": "Home the mouse-leave path through the existing hover member and typed Win service."}
-// symbol    ?on_mouse_leave@SocialWin@@UAEXHH@Z
-void SocialWin::on_mouse_leave(int, int) {
-    ::Win::clear_bubble_text();
-    ::Win::clear_bubble_text();
-    if (hover_selection_ >= 0) {
-        hover_selection_ = -1;
-        draw_mouseover();
+/*
+ * Purpose: Maximize one effect column: arm effectMaximize_, then for every
+ *          category walk the four model rows for the best available score on
+ *          that effect, select it in the category's button group and apply it
+ *          through UNK1. A trailing redraw leaves the panels in step, and the
+ *          arm clears once the clicks that follow consume it.
+// ORIGINAL: 0x004AF110 ?maximize_effect@SocialWin@@QAEXH@Z 0x004AF110-0x004AF1D7 FILE BYTE_EXACT
+// size      199 bytes
+// prototype void (__thiscall ?maximize_effect@SocialWin@@QAEXH@Z)(SocialWin* this, int effectID)
+// callers   1   call targets   3
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     0x004AEBF0 0x005B4730 0x0062B870
+// indirect  0x004AF1BE
+*/
+void SocialWin::maximize_effect(int effect_id) {
+    effectMaximize_ = effect_id;
+    for (int category = 0; category < 4; ++category) {
+        int best_score = 0;
+        int best_model = 0;
+        for (int row = 0; row < 4; ++row) {
+            if (society_avail(category, row, factionID_)
+                && SocialCategories[category].model_effect[row].values_[effect_id]
+                    > best_score) {
+                best_model = row;
+                best_score =
+                    SocialCategories[category].model_effect[row].values_[effect_id];
+            }
+        }
+        buttonGroups_[category].set(best_model + category * 4, 1);
+        UNK1(category, best_model);
     }
-}
-
-// ORIGINAL: 0x004B26D0 ?close@SocialWin@@QAEXXZ 0x004B26D0-0x004B273C FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["The 0x004B26D0 body closes 35 FlatButton objects from +0x6020 at sizeof(FlatButton) stride, then four ButtonGroup objects from +0x1EB84 and a final group at +0x1EDD4.", "The existing SocialWin layout declares those exact arrays and the image finishes by clearing +0x2C28 and setting hover/effect selectors +0xA2C,+0xA30,+0x2C24 to minus one."], "reason": "Recover SocialWin cleanup through its real button arrays and named state members."}
-void SocialWin::close() {
-    for (int i = 0; i < 35; ++i) {
-        flatButtons_[i].close();
-    }
-    for (int j = 0; j < 4; ++j) {
-        buttonGroups_[j].close();
-    }
-    buttonGroup_.close();
-    resetting_ = 0;
-    hover_selection_ = -1;
-    effect_hover_button_id_ = -1;
+    redraw();
     effectMaximize_ = -1;
 }
 
+// The image's presets title is label slot 69 (0x114 / sizeof(LPSTR)) in the
+// loaded label table. The former unit scaffold kept that lookup as a raw
+// pointer walk; label_get owns the same lookup in the product source.
+// ORIGINAL: 0x004AF1E0 ?draw_presets@SocialWin@@QAEXXZ 0x004AF1E0-0x004AF307 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["git:seed:src/recovered/units/004af1e0.cpp; source:src/socialwin.h:tutRect1_,font1_; source:src/alpha.h:label_get; source:src/strings.h:StringTemp; source:src/game.cpp:InterfaceBoxStyles"], "reason": "Home the presets panel painter on SocialWin with its typed RECT, Buffer base, font and source-owned strings."}
+void SocialWin::draw_presets() {
+    RECT panel = tutRect1_;
+    Buffer::set_clip(&panel);
+    Buffer::box_sprite(&panel, &InterfaceBoxStyles[3]);
 
+    expand_rect(&panel, -3, -3);
 
-/*
-Purpose: Unknown; the legacy implementation ignores its arguments and returns.
-// ORIGINAL: 0x004B2400 ?on_iface_left_down@SocialWin@@QAEXHH@Z 0x004B2400-0x004B2403 BYTE_EXACT
-// symbol    ?on_iface_left_down@SocialWin@@UAEXHH@Z
-// size      3 bytes
-// prototype void (__thiscall ?on_iface_left_down@SocialWin@@QAEXHH@Z)(SocialWin* this, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: n/a
-Status: Complete
-*/
-void SocialWin::on_iface_left_down(int, int) {
-}
+    RECT title = panel;
+    title.bottom = title.top + 0x14;
+    Buffer::box_sprite(&title, &InterfaceBoxStyles[6]);
 
+    StringTemp[0] = '\0';
+    strcat(StringTemp, label_get(69));
+    CharUpperA(StringTemp);
 
-/*
-Purpose: Unknown; the legacy implementation ignores its arguments and returns.
-// ORIGINAL: 0x004B2410 ?on_iface_right_down@SocialWin@@QAEXHH@Z 0x004B2410-0x004B2413 BYTE_EXACT
-// symbol    ?on_iface_right_down@SocialWin@@UAEXHH@Z
-// size      3 bytes
-// prototype void (__thiscall ?on_iface_right_down@SocialWin@@QAEXHH@Z)(SocialWin* this, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: n/a
-Status: Complete
-*/
-void SocialWin::on_iface_right_down(int, int) {
-}
-
-
-/*
-Purpose: Unknown; the legacy implementation ignores its arguments and returns.
-// ORIGINAL: 0x004B2440 ?on_iface_selected@SocialWin@@QAEXHH@Z 0x004B2440-0x004B2443 BYTE_EXACT
-// symbol    ?on_iface_selected@SocialWin@@UAEXHH@Z
-// size      3 bytes
-// prototype void (__thiscall ?on_iface_selected@SocialWin@@QAEXHH@Z)(SocialWin* this, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: n/a
-Status: Complete
-*/
-void SocialWin::on_iface_selected(int, int) {
-}
-
-
-/*
-Purpose: Unknown; the legacy implementation ignores its arguments and returns.
-// ORIGINAL: 0x004B2450 ?on_iface_left_double_click@SocialWin@@QAEXHH@Z 0x004B2450-0x004B2453 BYTE_EXACT
-// symbol    ?on_iface_left_double_click@SocialWin@@UAEXHH@Z
-// size      3 bytes
-// prototype void (__thiscall ?on_iface_left_double_click@SocialWin@@QAEXHH@Z)(SocialWin* this, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: n/a
-Status: Complete
-*/
-void SocialWin::on_iface_left_double_click(int, int) {
-}
-
-
-/*
-Purpose: Unknown; the legacy implementation ignores its arguments and returns.
-// ORIGINAL: 0x004B2460 ?on_iface_right_double_click@SocialWin@@QAEXHH@Z 0x004B2460-0x004B2463 BYTE_EXACT
-// symbol    ?on_iface_right_double_click@SocialWin@@UAEXHH@Z
-// size      3 bytes
-// prototype void (__thiscall ?on_iface_right_double_click@SocialWin@@QAEXHH@Z)(SocialWin* this, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: n/a
-Status: Complete
-*/
-void SocialWin::on_iface_right_double_click(int, int) {
-}
-
-
-/*
-Purpose: Unknown; the legacy implementation ignores its arguments and returns.
-// ORIGINAL: 0x004B2670 ?on_iface_button_toggled@SocialWin@@QAEXHH@Z 0x004B2670-0x004B2673 BYTE_EXACT
-// symbol    ?on_iface_button_toggled@SocialWin@@UAEXHH@Z
-// size      3 bytes
-// prototype void (__thiscall ?on_iface_button_toggled@SocialWin@@QAEXHH@Z)(SocialWin* this, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: n/a
-Status: Complete
-*/
-void SocialWin::on_iface_button_toggled(int, int) {
-}
-
-
-/*
-Purpose: Unknown; the legacy implementation ignores its arguments and returns.
-// ORIGINAL: 0x004B2680 ?on_iface_group_clicked@SocialWin@@QAEXHHH@Z 0x004B2680-0x004B2683 BYTE_EXACT
-// symbol    ?on_iface_group_clicked@SocialWin@@UAEXHHH@Z
-// size      3 bytes
-// prototype void (__thiscall ?on_iface_group_clicked@SocialWin@@QAEXHHH@Z)(SocialWin* this, int, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: n/a
-Status: Complete
-*/
-void SocialWin::on_iface_group_clicked(int, int, int) {
-}
-
-// Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x004B2470 ?on_iface_button_clicked@SocialWin@@QAEXH@Z 0x004B2470-0x004B264E FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/004b2470.cpp retained original identity and spans", "recovery/tasks/interface-contract-report-closure.json authorized ownership recovery", "original:0x004B2470 complete control/member accesses and concrete interface table"], "reason": "Recover the concrete SubInterface owner operation through genuine window members and source-owned globals. Original table/call evidence identifies the callback receiver; the retained compatible seed supplies its complete original intervals, not an executable-address forwarding implementation."}
-// symbol    ?on_iface_button_clicked@SocialWin@@UAEXH@Z
-// RECOVERY_ASSOCIATED: v1 switch_targets 0x004B2470 0x004B2650 0x004B2668 0x004B2490
-void SocialWin::on_iface_button_clicked(int button_id) {
-    TutorialWindow.reset();
-
-    int index;
-    int delta;
-    switch (button_id) {
-    case 0x1D: index = 0; delta = -1; break;
-    case 0x1E: index = 0; delta = 1; break;
-    case 0x1F: index = 2; delta = -1; break;
-    case 0x20: index = 2; delta = 1; break;
-    case 0x21: index = 1; delta = -1; break;
-    case 0x22: index = 1; delta = 1; break;
-    default: return;
+    Buffer::set_font(&font1_, 0, 0, 0);
+    Buffer::set_text_color(0x9f, -1, 1, 1);
+    // The image null-checks the text before measuring it.
+    char *const text = StringTemp;
+    if (text != 0) {
+        Buffer::write_cent_l(text, &title, strlen(text));
     }
 
-    currentAlloc_[index] += delta;
-    if (currentAlloc_[index] < 0) currentAlloc_[index] = 0;
-    const int limit = energy_limit(factionID_);
-    if (currentAlloc_[index] > limit) {
-        field_2C5C_ = 1;
-        currentAlloc_[index] = energy_limit(factionID_);
-    }
-
-    allocate_energy(index, currentAlloc_[index]);
-
-    for (int allocation = 0; allocation < 3; ++allocation) {
-        currentAlloc_[allocation] = pendingAlloc_[allocation];
-    }
-
-    PlayersData[factionID_].se_alloc_psych = pendingAlloc_[1];
-    PlayersData[factionID_].se_alloc_labs = pendingAlloc_[2];
-    social_set(factionID_);
-
-    social_calc(&socCategory_, &socEffect_, factionID_, 0, 0);
-    social_calc(&socCategory_, &PlayersData[factionID_].soc_effect_pending,
-                factionID_, 0, 0);
-    energy_compute(factionID_, 1);
-
-    breakthroughTurns_ = BreakthroughTurnsGlobal;
-    netIncome_ = NetIncomeGlobal;
-    social_calc(&PlayersData[factionID_].soc_category_pending,
-                &PlayersData[factionID_].soc_effect_pending, factionID_, 0, 0);
-    redraw();
-}
-
-
-/*
-Purpose: Dismiss the bubble text when the pointer leaves. The whole body is two
-         consecutive calls to the static Win::clear_bubble_text and nothing
-         else; the arguments are ignored.
-
-         The SECOND call is not a transcription error. The original issues it,
-         and the two are observationally identical unless something re-arms the
-         bubble between them - which is why the fixture re-arms it rather than
-         asserting a single refresh and calling that agreement.
-// ORIGINAL: 0x004B2420 ?on_iface_mouse_move@SocialWin@@QAEXHH@Z 0x004B2420-0x004B242D BYTE_EXACT
-// symbol    ?on_iface_mouse_move@SocialWin@@UAEXHH@Z
-// size      13 bytes
-// prototype void (__thiscall ?on_iface_mouse_move@SocialWin@@QAEXHH@Z)(SocialWin* this, int, int)
-// callers   0   call targets   1
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     0x005F8500
-Return Value: n/a
-Status: Complete
-*/
-void SocialWin::on_iface_mouse_move(int, int) {
-    ::Win::clear_bubble_text();
-    ::Win::clear_bubble_text();
-}
-
-
-/*
-Purpose: Dismiss the bubble text when the pointer leaves. The whole body is two
-         consecutive calls to the static Win::clear_bubble_text and nothing
-         else; the arguments are ignored.
-
-         The SECOND call is not a transcription error. The original issues it,
-         and the two are observationally identical unless something re-arms the
-         bubble between them - which is why the fixture re-arms it rather than
-         asserting a single refresh and calling that agreement.
-// ORIGINAL: 0x004B2430 ?on_iface_mouse_leave@SocialWin@@QAEXHH@Z 0x004B2430-0x004B243D BYTE_EXACT
-// symbol    ?on_iface_mouse_leave@SocialWin@@UAEXHH@Z
-// size      13 bytes
-// prototype void (__thiscall ?on_iface_mouse_leave@SocialWin@@QAEXHH@Z)(SocialWin* this, int, int)
-// callers   0   call targets   1
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     0x005F8500
-Return Value: n/a
-Status: Complete
-*/
-void SocialWin::on_iface_mouse_leave(int, int) {
-    ::Win::clear_bubble_text();
-    ::Win::clear_bubble_text();
-}
-
-
-/*
-// ORIGINAL: 0x004B2690 ?show@SocialWin@@QAEXH@Z 0x004B2690-0x004B26AB BYTE_EXACT
-// symbol    ?show@SocialWin@@UAEXH@Z
-// size      27 bytes
-// prototype void (__thiscall ?show@SocialWin@@QAEXH@Z)(SocialWin* this, int)
-// callers   1   call targets   2
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     0x0045D310 0x005F7E90
-Status: Complete
-*/
-void SocialWin::show(int visible) {
-    if (!is_visible()) {
-        SubInterface::set_iface_mode();
-    }
-}
-
-/*
-// ORIGINAL: 0x004B26B0 ?hide@SocialWin@@QAEXXZ 0x004B26B0-0x004B26C9 BYTE_EXACT
-// symbol    ?hide@SocialWin@@UAEXXZ
-// size      25 bytes
-// prototype void (__thiscall ?hide@SocialWin@@QAEXXZ)(SocialWin* this)
-// callers   1   call targets   2
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     0x0045D380 0x005F7E90
-Status: Complete
-*/
-void SocialWin::hide() {
-    if (is_visible()) {
-        SubInterface::release_iface_mode();
-    }
-}
-
-/*
-Purpose: Step the receiver back to the subobject ??_GSocialWin@@UAEPAXI@Z
-         expects, then forward unchanged.
-// ORIGINAL: 0x004B3F90 ??_GSocialWin@@WEEE@AEPAXI@Z 0x004B3F90-0x004B3F9B BYTE_EXACT
-// symbol    ??_ESocialWin@@WEEE@AEPAXI@Z
-// CORRECTED from ??3SocialWin@@SAXPAXI@Z
-//   11 bytes, `sub ecx, 0x444; jmp 0x004B3F50` into
-//   ??_GSocialWin@@UAEPAXI@Z, which executes `ret 4`; no stack access
-//   and the receiver stays in ECX. `WEEE@` re-demangles to
-//   adjustor{1092} and 1092 == 0x444, the constant subtracted
-// size      11 bytes
-// prototype
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: the forwarded call's
-Status: Complete
-*/
-
-// ORIGINAL: 0x004B1B30 ?bubble_me_elmo2@SocialWin@@QAEXPADHH@Z 0x004B1B30-0x004B1B70 BYTE_EXACT
-// size      64 bytes
-// prototype void (__thiscall ?bubble_me_elmo2@SocialWin@@QAEXPADHH@Z)(SocialWin* this, LPCSTR, int, int)
-// callers   0   call targets   2
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     0x005ED240 0x005F83D0
-// 0x004B1B30  ?bubble_me_elmo2@SocialWin@@QAEXPADHH@Z  ->  ?bubble_me_elmo2@SocialWin@@QAEXPADHH@Z
-// LEVER: homed from 004b1b30.cpp. Idiomatic base calls (client_to_screen and
-// set_bubble_text are Win's, at SocialWin's own front) and the four RECT
-// stores spelled as one initialiser replaced two casts of `this`.
-//
-// A byte-exact Mizuchi match that no file in the tree owns yet. NOT in
-// OPENSMACX_SOURCES and not compiled: it is the emitter's verification style,
-// and rewriting it in the tree's own style is a later phase. See README.md
-// beside this file. Re-verified in bulk by byte_match_fanout.py --collect.
-
-
-void SocialWin::bubble_me_elmo2(char *text, int x, int y) {
-    client_to_screen(&x, &y);
-    RECT rect = { x, y, x, y };
-    set_bubble_text(text, &rect);
-}
-
-// ORIGINAL: 0x004B1B70 ?bubble_me_elmo2@SocialWin@@QAGXPADHH@Z 0x004B1B70-0x004B1BB2 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["task:datalink-interface-callback-owner", "Pinned4B1B70..4B1BB2 is a three-argument stdcall callback using explicit MainInterfaceGlobal7AE820 and its primary Win base. Historical SocialWin label remains canonical identity but does not imply a receiver. Converts coordinates before passing a point RECT to Win5F83D0.", "historical seed:src/recovered/004b1b70.cpp"], "reason": "Recover typed UI helper in its genuine source owner, retaining original identity, spans and historical obligations; remove superseded fixed-address seed."}
-// symbol    ?main_interface_bubble_callback@@YGXPADHH@Z
-void __stdcall main_interface_bubble_callback(char *text, int x, int y) {
-    MainInterfaceGlobal.client_to_screen(&x, &y);
-    RECT rectangle;
-    rectangle.left = x;
-    rectangle.top = y;
-    rectangle.right = x;
-    rectangle.bottom = y;
-    MainInterfaceGlobal.Win::set_bubble_text(text, &rectangle);
+    soft_update(&tutRect1_);
+    do_sound();
 }
 
 /*
@@ -668,8 +373,6 @@ void __stdcall main_interface_bubble_callback(char *text, int x, int y) {
 // Historical SocBaseIdProbe/Compare at 0x009A6568/0x009A6574 are
 // SecretProject.network_backbone/cloning_vats, not independent selectors.
 
-
-
 // ORIGINAL: 0x004AF310 ?draw_social@SocialWin@@QAEXH@Z 0x004AF310-0x004AF8BC FILE BYTE_EXACT
 // TRIED: transcribed directly from the disassembly (Ghidra's own decompilation agreed on the control flow and formulas once its confusing overlapping-stack-slot local numbering was resolved against the raw ebp-relative offsets) - the header/derived RECT pair, the per-row avail==0 header-only path, the count-then- draw two-pass loop over the fixed 11-entry table at 0x94b2cc (index 3 excluded), and the `this!=0 ? obj : 0` guard before each Sprite::draw. Draw receivers are the big/small Sprite sub-objects themselves (`bigIcon->draw(buffer, ...)`), not the Buffer - an early draft called the wrong receiver and was fixed before landing. Byte-exact once the zero test used the `x >= 0 ? x : -x` polarity (now alpha.h's ABS) and the icon index multiplied effect by 9 inside each arm (the image keeps a separate effect*9 induction variable).
 // working copy - scaffold materialised by --work
@@ -680,8 +383,6 @@ void __stdcall main_interface_bubble_callback(char *text, int x, int y) {
 // flags     frame;sp_ready;purged_ok
 // calls     0x005B4730 0x005D5930 0x005D8000 0x005DAC70 0x005DACB0 0x005DD130 0x005E2DD3 0x005E4B4A 0x005FD2B0 0x006169A0 0x006453E0 0x00645470
 // indirect  0x004AF409
-
-
 
 void SocialWin::draw_social(int a1) {
     RECT *header = &categoryHeaders_[a1];
@@ -803,260 +504,6 @@ void SocialWin::draw_social(int a1) {
     do_sound();
 }
 
-
-
-typedef void (__cdecl *SoundHookFn)(char *);
-
-// ORIGINAL: 0x004B19A0 ?on_redraw@SocialWin@@QAEXXZ 0x004B19A0-0x004B1B19 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["git:seed:src/recovered/units/004b19a0.cpp; source:src/socialwin.h:tooltipEconomy_,tooltipLabs_,tooltipPsych_,tutRect11_,tutRect12_,tutRect13_,flatButtons_; source:src/graphicwin.h:GraphicWin Buffer base; image:0x004B19A0-0x004B1B19"], "reason": "Recover SocialWin repaint orchestration through its real category/allocation rectangles, inherited GraphicWin Buffer and typed FlatButton child controls; retain the established panel ordering and child redraw sequence."}
-// symbol    ?on_redraw@SocialWin@@UAEXXZ
-void SocialWin::on_redraw() {
-    MainInterfaceGlobal.Buffer::restore_clip();
-
-    Buffer::restore_clip();
-    MainInterfaceGlobal.restore_back(1);
-
-    RECT panel;
-    UnionRect(&panel, &tooltipLabs_, &tooltipPsych_);
-    UnionRect(&panel, &panel, &tooltipEconomy_);
-    expand_rect(&panel, 3, 3);
-    MainInterfaceGlobal.Buffer::box_sprite(&panel, &InterfaceBoxStyles[3]);
-
-    UnionRect(&panel, &tutRect11_, &tutRect13_);
-    UnionRect(&panel, &panel, &tutRect12_);
-    expand_rect(&panel, 3, 3);
-    Buffer::box_sprite(&panel, &InterfaceBoxStyles[3]);
-
-    draw_presets();
-    for (int category = 0; category < MaxSocialCatNum; ++category) {
-        draw_social(category);
-    }
-    draw_faction_basal();
-    draw_info();
-    draw_overview();
-    draw_economy_alloc();
-    draw_labs_alloc();
-    draw_psych_alloc();
-    draw_mouseover();
-
-    for (int slot = 0; slot < 11; ++slot) {
-        if (slot != 3) {
-            int button = slot;
-            if (slot >= 3) --button;
-            flatButtons_[17 + button].redraw();
-        }
-    }
-}
-
-// ORIGINAL: 0x004B0D50 ?draw_psych_alloc@SocialWin@@QAEXXZ 0x004B0D50-0x004B0F92 FILE BYTE_EXACT
-// size      578 bytes
-// prototype void (__thiscall ?draw_psych_alloc@SocialWin@@QAEXXZ)(SocialWin* this)
-// callers   1   call targets   13
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     0x005D5930 0x005D8000 0x005DA860 0x005DAC70 0x005DACB0 0x005DD130 0x005E2DD3 0x005E3203 0x005FD2B0 0x006169A0 0x006453E0 0x00645470 0x0064FC88
-// indirect  0x004B0E7F
-// PRESERVED UNIT - measured NO_COMPILE.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x004B0D50
-// measured tier  NO_COMPILE
-// refusal        u004b0d50.cpp(212) : error C2079: 'buffer_' uses undefined class 'Buffer' u004b0d50.cpp(343) : error C2079: 'buffer_' uses undefined class 'Buffer'
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/004b0d50/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?draw_psych_alloc@SocialWin@@QAEXXZ  at 0x004B0D50  (578 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// The VC6 dialect limits and the source-form rules used to live here.
-// They are knowledge, not scaffolding, so they now live in the agent
-// system prompt (mizuchi.yaml, plugins.claude-runner.systemPrompt),
-// where they can be edited without regenerating anything and are in
-// context from the first token rather than behind a file read. This
-// emitter computes declarations; it does not carry lessons.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?draw_psych_alloc@SocialWin@@QAEXXZ  at 0x004B0D50  (578 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// The VC6 dialect limits and the source-form rules used to live here.
-// They are knowledge, not scaffolding, so they now live in the agent
-// system prompt (mizuchi.yaml, plugins.claude-runner.systemPrompt),
-// where they can be edited without regenerating anything and are in
-// context from the first token rather than behind a file read. This
-// emitter computes declarations; it does not carry lessons.
-
-
-void SocialWin::draw_psych_alloc() {
-    RECT local_rect = tooltipPsych_;
-    MainInterfaceGlobal.Buffer::restore_clip();
-    MainInterfaceGlobal.Buffer::box_sprite(&local_rect, &InterfaceBoxStyles[6]);
-
-    expand_rect(&local_rect, -3, -3);
-
-    RECT box_rect = local_rect;
-    expand_rect(&box_rect, -0x17, 0);
-    box_rect.bottom = box_rect.top + 0x14;
-    MainInterfaceGlobal.Buffer::box(&box_rect, 0xbc, 0xbc);
-
-    const int allocation = PlayersData[factionID_].se_alloc_psych;
-    StringTemp[0] = '\0';
-    strcat(StringTemp, label_get(318));
-    space();
-    char number[80];
-    _itoa(allocation * 10, number, 10);
-    strcat(StringTemp, number);
-    say_percent();
-    CharUpperA(StringTemp);
-
-    MainInterfaceGlobal.Buffer::set_font(&font1_, 0, 0, 0);
-    MainInterfaceGlobal.Buffer::set_text_color(0x9f, -1, 1, 1);
-    char *const text = StringTemp;
-    if (text != 0) {
-        MainInterfaceGlobal.Buffer::write_cent_l(text, &box_rect, strlen(text));
-    }
-
-    local_rect.top = local_rect.bottom - energyAllocLock_[0].height();
-    local_rect.left += energyAllocLock_[0].width();
-    box_rect = local_rect;
-    local_rect.left += (local_rect.right - local_rect.left) * allocation / 10;
-    if (local_rect.left < local_rect.right) {
-        box_rect.right = local_rect.left + (allocation != 0);
-        MainInterfaceGlobal.Buffer::tile(&energyAllocSlider_[4], local_rect.left, local_rect.top,
-                     local_rect.left, local_rect.top, local_rect.right - local_rect.left,
-                     local_rect.bottom - local_rect.top);
-    }
-    if (box_rect.left < box_rect.right) {
-        MainInterfaceGlobal.Buffer::tile(&energyAllocSlider_[5], box_rect.left, box_rect.top,
-                     box_rect.left, box_rect.top, box_rect.right - box_rect.left,
-                     box_rect.bottom - box_rect.top);
-    }
-
-    MainInterfaceGlobal.soft_update(&tooltipPsych_);
-    do_sound();
-}
-
-// Draw the unassigned energy share with the two slider buffers owned by the
-// SocialWin. PlayerData is the source owner for the psych and lab shares.
-// ORIGINAL: 0x004B08A0 ?draw_economy_alloc@SocialWin@@QAEXXZ 0x004B08A0-0x004B0AF2 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["git:seed:src/recovered/units/004b08a0.cpp; source:src/socialwin.h:tooltipEconomy_,energyAllocSlider_,energyAllocLock_; source:src/faction.h:PlayerData.se_alloc_psych,se_alloc_labs; image:0x004B08A0-0x004B0AF2"], "reason": "Home the economy allocation panel on SocialWin’s typed rectangles, slider buffers, font, and PlayerData allocation values."}
-void SocialWin::draw_economy_alloc() {
-    RECT panel = tooltipEconomy_;
-    MainInterfaceGlobal.Buffer::restore_clip();
-    MainInterfaceGlobal.Buffer::box_sprite(&panel, &InterfaceBoxStyles[6]);
-    expand_rect(&panel, -3, -3);
-
-    RECT title = panel;
-    expand_rect(&title, -0x17, 0);
-    title.bottom = title.top + 0x14;
-    MainInterfaceGlobal.Buffer::box(&title, 0xbc, 0xbc);
-
-    const int remaining = 10 - PlayersData[factionID_].se_alloc_psych - PlayersData[factionID_].se_alloc_labs;
-    StringTemp[0] = '\0';
-    strcat(StringTemp, label_get(366));
-    space();
-    char number[80];
-    _itoa(remaining * 10, number, 10);
-    strcat(StringTemp, number);
-    say_percent();
-    CharUpperA(StringTemp);
-
-    MainInterfaceGlobal.Buffer::set_font(&font1_, 0, 0, 0);
-    MainInterfaceGlobal.Buffer::set_text_color(0x9f, -1, 1, 1);
-    char *const text = StringTemp;
-    if (text != 0) {
-        MainInterfaceGlobal.Buffer::write_cent_l(text, &title, strlen(text));
-    }
-
-    panel.top = panel.bottom - energyAllocLock_[0].height();
-    panel.left += energyAllocLock_[0].width();
-    title = panel;
-    panel.left += (panel.right - panel.left) * remaining / 10;
-    if (panel.left < panel.right) {
-        title.right = panel.left + (remaining != 0);
-        MainInterfaceGlobal.Buffer::tile(&energyAllocSlider_[0], panel.left, panel.top,
-                     panel.left, panel.top, panel.right - panel.left,
-                     panel.bottom - panel.top);
-    }
-    if (title.left < title.right) {
-        MainInterfaceGlobal.Buffer::tile(&energyAllocSlider_[1], title.left, title.top,
-                     title.left, title.top, title.right - title.left,
-                     title.bottom - title.top);
-    }
-
-    MainInterfaceGlobal.soft_update(&tooltipEconomy_);
-    do_sound();
-}
-
-// Draw the labs share with the panel's own buffers and typed faction data.
-// ORIGINAL: 0x004B0B00 ?draw_labs_alloc@SocialWin@@QAEXXZ 0x004B0B00-0x004B0D42 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["git:seed:src/recovered/units/004b0b00.cpp; source:src/socialwin.h:tooltipLabs_,energyAllocSlider_,energyAllocLock_; source:src/faction.h:PlayerData.se_alloc_labs; image:0x004B0B00-0x004B0D42"], "reason": "Home the labs allocation panel on SocialWin’s typed rectangles, slider buffers, font, and PlayerData lab allocation."}
-void SocialWin::draw_labs_alloc() {
-    RECT panel = tooltipLabs_;
-    MainInterfaceGlobal.Buffer::restore_clip();
-    MainInterfaceGlobal.Buffer::box_sprite(&panel, &InterfaceBoxStyles[6]);
-    expand_rect(&panel, -3, -3);
-
-    RECT title = panel;
-    expand_rect(&title, -0x17, 0);
-    title.bottom = title.top + 0x14;
-    MainInterfaceGlobal.Buffer::box(&title, 0xbc, 0xbc);
-
-    const int allocation = PlayersData[factionID_].se_alloc_labs;
-    StringTemp[0] = '\0';
-    strcat(StringTemp, label_get(60));
-    space();
-    char number[80];
-    _itoa(allocation * 10, number, 10);
-    strcat(StringTemp, number);
-    say_percent();
-    CharUpperA(StringTemp);
-
-    MainInterfaceGlobal.Buffer::set_font(&font1_, 0, 0, 0);
-    MainInterfaceGlobal.Buffer::set_text_color(0x9f, -1, 1, 1);
-    char *const text = StringTemp;
-    if (text != 0) {
-        MainInterfaceGlobal.Buffer::write_cent_l(text, &title, strlen(text));
-    }
-
-    // The title rectangle is reused for the allocated share and the panel
-    // rectangle for the remainder.
-    panel.top = panel.bottom - energyAllocLock_[0].height();
-    panel.left += energyAllocLock_[0].width();
-    title = panel;
-    panel.left += (panel.right - panel.left) * allocation / 10;
-    if (panel.left < panel.right) {
-        title.right = panel.left + (allocation != 0);
-        MainInterfaceGlobal.Buffer::tile(&energyAllocSlider_[2], panel.left, panel.top,
-                     panel.left, panel.top, panel.right - panel.left,
-                     panel.bottom - panel.top);
-    }
-    if (title.left < title.right) {
-        MainInterfaceGlobal.Buffer::tile(&energyAllocSlider_[3], title.left, title.top,
-                     title.left, title.top, title.right - title.left,
-                     title.bottom - title.top);
-    }
-
-    MainInterfaceGlobal.soft_update(&tooltipLabs_);
-    do_sound();
-}
-
 // Draws one effect icon; the image converts the destination before indexing.
 
 // Paint the faction power strip from its owning Player name and base effects.
@@ -1112,382 +559,6 @@ void SocialWin::draw_faction_basal() {
     soft_update(&tooltipFactionPower_);
     do_sound();
 }
-
-// ORIGINAL: 0x004B1FF0 ?allocate_energy@SocialWin@@QAEXHH@Z 0x004B1FF0-0x004B211C FILE BYTE_EXACT
-// size      300 bytes
-// prototype void (__thiscall ?allocate_energy@SocialWin@@QAEXHH@Z)(SocialWin* this, int energyAllocID, int energyAllocSet)
-// callers   1   call targets   1
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     0x00445440
-// PRESERVED UNIT - measured MISMATCH.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x004B1FF0
-// measured tier  MISMATCH
-// divergence     1
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/004b1ff0/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?allocate_energy@SocialWin@@QAEXHH@Z  at 0x004B1FF0  (300 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// The VC6 dialect limits and the source-form rules used to live here.
-// They are knowledge, not scaffolding, so they now live in the agent
-// system prompt (mizuchi.yaml, plugins.claude-runner.systemPrompt),
-// where they can be edited without regenerating anything and are in
-// context from the first token rather than behind a file read. This
-// emitter computes declarations; it does not carry lessons.
-
-
-void SocialWin::allocate_energy(int a1, int a2) {
-    int limit = energy_limit(factionID_);
-    pendingAlloc_[a1] = a2;
-
-    while (pendingAlloc_[2] + pendingAlloc_[0] + pendingAlloc_[1] < 10) {
-        for (int attempts = 0; attempts < 3; ++attempts) {
-            int candidate = (a1 + attempts + 1) % 3;
-            if (a1 == candidate ||
-                (energyLockButtons_[candidate].checked_ == 0 &&
-                 pendingAlloc_[candidate] < limit)) {
-                ++pendingAlloc_[candidate];
-                break;
-            }
-        }
-    }
-
-    while (pendingAlloc_[2] + pendingAlloc_[0] + pendingAlloc_[1] > 10) {
-        for (int attempts = 0; attempts < 3; ++attempts) {
-            int candidate = (a1 + attempts + 1) % 3;
-            if (a1 == candidate ||
-                (energyLockButtons_[candidate].checked_ == 0 &&
-                 pendingAlloc_[candidate] != 0)) {
-                --pendingAlloc_[candidate];
-                break;
-            }
-        }
-    }
-}
-
-// The image's presets title is label slot 69 (0x114 / sizeof(LPSTR)) in the
-// loaded label table. The former unit scaffold kept that lookup as a raw
-// pointer walk; label_get owns the same lookup in the product source.
-// ORIGINAL: 0x004AF1E0 ?draw_presets@SocialWin@@QAEXXZ 0x004AF1E0-0x004AF307 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["git:seed:src/recovered/units/004af1e0.cpp; source:src/socialwin.h:tutRect1_,font1_; source:src/alpha.h:label_get; source:src/strings.h:StringTemp; source:src/game.cpp:InterfaceBoxStyles"], "reason": "Home the presets panel painter on SocialWin with its typed RECT, Buffer base, font and source-owned strings."}
-void SocialWin::draw_presets() {
-    RECT panel = tutRect1_;
-    Buffer::set_clip(&panel);
-    Buffer::box_sprite(&panel, &InterfaceBoxStyles[3]);
-
-    expand_rect(&panel, -3, -3);
-
-    RECT title = panel;
-    title.bottom = title.top + 0x14;
-    Buffer::box_sprite(&title, &InterfaceBoxStyles[6]);
-
-    StringTemp[0] = '\0';
-    strcat(StringTemp, label_get(69));
-    CharUpperA(StringTemp);
-
-    Buffer::set_font(&font1_, 0, 0, 0);
-    Buffer::set_text_color(0x9f, -1, 1, 1);
-    // The image null-checks the text before measuring it.
-    char *const text = StringTemp;
-    if (text != 0) {
-        Buffer::write_cent_l(text, &title, strlen(text));
-    }
-
-    soft_update(&tutRect1_);
-    do_sound();
-}
-
-// Callees owned outside this TU. slide_show now has its full C++ body in
-// apopup.cpp. The remaining original-address helpers retain their seed
-// findings until complete compiled owners replace them; these are only
-// declarations, not additional function definitions.
-void __cdecl slide_show(GraphicWin *window, int mode);   // 0x0045D440
-void __cdecl slide_hide(GraphicWin *window, int mode);   // 0x0045D970
-
-
-/*
- * Purpose: Recompute the social model for one category. Stores the chosen
- *          model in the category slot, redraws it, snapshots the working
- *          effect block as the undo copy, recalculates working and pending
- *          effects, recomputes energy, then refreshes the pending player row.
- *          The faction index selects the player rows; both calculation flags
- *          remain zero.
-// ORIGINAL: 0x004AEBF0 ?UNK1@SocialWin@@QAEXHH@Z 0x004AEBF0-0x004AECD2 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"reason":"Recompute the selected faction's pending social model through its existing PlayerData members. Keep each row lookup at the original call site and retain global rereads after energy_compute. The final social_calc call has five arguments, not an omitted stack-residue argument.","evidence":["source:PlayersData begins at 0x0096C9E0 with PlayerData stride 0x20CC; pending category/effect members +0x228/+0x24C resolve to original 0x0096CC08/0x0096CC2C","pinned:0x004AEC65 addresses the pending effect row;0x004AECB6/0x004AECBC address pending effect/category after energy_compute","pinned:third social_calc arguments are pushed at 0x004AEC86,0x004AECA2,0x004AECA9,0x004AECC2 and0x004AECC3; both trailing flags are zero;0x004AECC9 cleans the complete deferred 0x44-byte call-argument area"]}
-// size      226 bytes
-// prototype void (__thiscall ?UNK1@SocialWin@@QAEXHH@Z)(SocialWin* this, int, int)
-// callers   2   call targets   3
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     0x00445130 0x004AF310 0x005B4210
-*/
-void SocialWin::UNK1(int soc_category, int soc_model) {
-    field_A1C_ = 0xFFFFFFFFU;
-    socCategory_.models_[soc_category] = soc_model;
-    draw_social(soc_category);
-
-    // Snapshot the eleven-word working effect block as the undo copy.
-    // Preserve the original scalar copy loop over all eleven effect words.
-    for (int effect = 0; effect < 11; ++effect) {
-        socEffectOrig_.values_[effect] = socEffect_.values_[effect];
-    }
-
-    social_calc(&socCategory_, &socEffect_, factionID_, 0, 0);
-    social_calc(&socCategory_, &PlayersData[factionID_].soc_effect_pending,
-                factionID_, 0, 0);
-
-    energy_compute(factionID_, 1);
-
-    breakthroughTurns_ = BreakthroughTurnsGlobal;
-    netIncome_ = NetIncomeGlobal;
-
-    social_calc(&PlayersData[factionID_].soc_category_pending,
-                &PlayersData[factionID_].soc_effect_pending,
-                factionID_, 0, 0);
-}
-
-/*
- * Purpose: Maximize one effect column: arm effectMaximize_, then for every
- *          category walk the four model rows for the best available score on
- *          that effect, select it in the category's button group and apply it
- *          through UNK1. A trailing redraw leaves the panels in step, and the
- *          arm clears once the clicks that follow consume it.
-// ORIGINAL: 0x004AF110 ?maximize_effect@SocialWin@@QAEXH@Z 0x004AF110-0x004AF1D7 FILE BYTE_EXACT
-// size      199 bytes
-// prototype void (__thiscall ?maximize_effect@SocialWin@@QAEXH@Z)(SocialWin* this, int effectID)
-// callers   1   call targets   3
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     0x004AEBF0 0x005B4730 0x0062B870
-// indirect  0x004AF1BE
-*/
-void SocialWin::maximize_effect(int effect_id) {
-    effectMaximize_ = effect_id;
-    for (int category = 0; category < 4; ++category) {
-        int best_score = 0;
-        int best_model = 0;
-        for (int row = 0; row < 4; ++row) {
-            if (society_avail(category, row, factionID_)
-                && SocialCategories[category].model_effect[row].values_[effect_id]
-                    > best_score) {
-                best_model = row;
-                best_score =
-                    SocialCategories[category].model_effect[row].values_[effect_id];
-            }
-        }
-        buttonGroups_[category].set(best_model + category * 4, 1);
-        UNK1(category, best_model);
-    }
-    redraw();
-    effectMaximize_ = -1;
-}
-
-/*
- * Purpose: The SubInterface status slot. Opening repaints the front, shows
- *          every flat button and energy lock, refreshes the main view, slides
- *          the window in and shows it; closing slides it back out, hides it,
- *          and hides the same buttons again.
-// ORIGINAL: 0x004B2120 ?on_status@SocialWin@@QAEXH@Z 0x004B2120-0x004B2204 FILE BYTE_EXACT
-// symbol    ?on_status@SocialWin@@UAEXH@Z
-// size      228 bytes
-// prototype void (__thiscall ?on_status@SocialWin@@QAEXH@Z)(SocialWin* this, int)
-// callers   0   call targets   6
-// kind      game
-// flags     frame;sp_ready;purged_ok
-// calls     0x0045D440 0x0045D970 0x005D56B0 0x005ED9D0 0x005EDCD0 0x005FCBB0
-// indirect  0x004B213E 0x004B2152 0x004B216F 0x004B21D6 0x004B21F1
-*/
-void SocialWin::on_status(int mode) {
-    if (mode != 0) {
-        static_cast<GraphicWin *>(this)->on_redraw();
-        FlatButton *button = flatButtons_;
-        int count = 0x23;
-        do {
-            button->show(0);
-            ++button;
-            --count;
-        } while (count != 0);
-        CheckButton *lock = energyLockButtons_;
-        count = 3;
-        do {
-            lock->show(0);
-            ++lock;
-            --count;
-        } while (count != 0);
-        MainInterfaceGlobal.update(0);
-        do_all_draws();
-        slide_show(this, 0);
-        this->Win::show(3);
-    } else {
-        slide_hide(this, 0);
-        this->Win::hide();
-        do_all_draws();
-        FlatButton *button = flatButtons_;
-        int count = 0x23;
-        do {
-            button->hide();
-            ++button;
-            --count;
-        } while (count != 0);
-        CheckButton *lock = energyLockButtons_;
-        count = 3;
-        do {
-            lock->hide();
-            ++lock;
-            --count;
-        } while (count != 0);
-    }
-}
-
-/*
- * Purpose: True when the faction may take one social effect. A negative
- *          entry in the player's own effect table marks a blocked pick, and
- *          both halves gate on a base id whose owner is this faction: the
- *          compare id for the category/model pairs, the probe id for the
- *          frenzy row. The comparison has to survive as a VALUE across the
- *          join below, or VC6 folds it into a `cmp`/`jne` pair and keeps
- *          `this` in ecx.
-// ORIGINAL: 0x004B0FA0 ?immune@SocialWin@@QAEHHHH@Z 0x004B0FA0-0x004B1074 FILE BYTE_EXACT
-// LEVER: push/mov the faction test lives in an `int` set on BOTH paths of the
-//        `baseID >= 0` branch and tested after the join, not inside it. The
-//        join forces VC6 to MATERIALISE the comparison (`xor eax,eax; sete al;
-//        test eax,eax`) instead of folding it into `cmp/jne`, and that one
-//        extra live value is what pushes `this` out of ecx into the
-//        callee-saved edi (`mov edi, ecx`) - the whole prologue interleave
-//        follows from it.
-// size      212 bytes
-// prototype int (__thiscall ?immune@SocialWin@@QAEHHHH@Z)(SocialWin* this, int, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     frame;sp_ready;purged_ok
-// calls     (none)
-*/
-int SocialWin::immune(int soc_category, int soc_model, int effect_id) {
-    int faction_owns_base = 0;
-    int base_id = GameDataStateStorage.fields_.secret_project_.cloning_vats();
-    if (base_id >= 0) {
-        unsigned char base_faction_id = Bases[base_id].faction_id_current;
-        faction_owns_base = (static_cast<int>(base_faction_id) == factionID_);
-    }
-    if (faction_owns_base) {
-        if ((soc_category == 2 && soc_model == 1)
-            || (soc_category == 3 && soc_model == soc_category)) {
-            if (SocialCategories[soc_category].model_effect[soc_model]
-                    .values_[effect_id] < 0) {
-                return 1;
-            }
-        }
-    }
-
-    faction_owns_base = 0;
-    base_id = GameDataStateStorage.fields_.secret_project_.network_backbone();
-    if (base_id >= 0) {
-        unsigned char base_faction_id = Bases[base_id].faction_id_current;
-        faction_owns_base = (static_cast<int>(base_faction_id) == factionID_);
-    }
-    if (faction_owns_base) {
-        if (soc_category == 3 && soc_model == 1) {
-            if (SocialCategories[3].model_effect[1].values_[effect_id] < 0) {
-                return 1;
-            }
-        }
-    }
-    return 0;
-}
-
-/*
- * Purpose: Dispatch a click on the social panel's button grid. The right
- *          column (0x11..0x1a) is the maximize column: the row picks which
- *          effect to maximize, skipping the separator slot after the third
- *          row. The left grid (0..0xf) applies one model per category: the
- *          row is the category, the column the model, and when no maximize is
- *          armed and nothing is pending the group deselects and the panels
- *          redraw.
-// ORIGINAL: 0x004B1CE0 ?on_group_clicked@SocialWin@@QAEXHH@Z 0x004B1CE0-0x004B1D64 FILE BYTE_EXACT
-// symbol    ?on_group_clicked@SocialWin@@UAEXHH@Z
-// size      132 bytes
-// prototype void (__thiscall ?on_group_clicked@SocialWin@@QAEXHH@Z)(SocialWin* this, int, int)
-// callers   0   call targets   3
-// kind      game
-// flags     frame;sp_ready;purged_ok
-// calls     0x004AEBF0 0x004AF110 0x0062B870
-// indirect  0x004B1D59
-*/
-void SocialWin::on_group_clicked(int a1, int a2) {
-    if (a2 >= 0x11 && a2 < 0x1b) {
-        a2 -= 0x11;
-        if (a2 >= 3) {
-            ++a2;
-        }
-        maximize_effect(a2);
-        return;
-    }
-    if (a2 >= 0 && a2 < 0x10) {
-        int model = a2 % 4;
-        int category = a2 / 4;
-        UNK1(category, model);
-        if (effectMaximize_ == -1 && resetting_ == 0) {
-            buttonGroup_.set(-1, 1);
-            redraw();
-        }
-    }
-}
-
-/*
- * Purpose: Track the pointer across the social panel's two hover regions.
- *          Rows 0..0xf are the category/model buttons: entering a new one
- *          repaints just the mouseover panel. Rows 0x11..0x1b are the effect
- *          column: entering clears to -1 and repaints the overview (leaving
- *          the hover cleared), otherwise the new effect id repaints it too.
- *          Every path ends in the shared do_all_draws pass.
-// ORIGINAL: 0x004B1D70 ?on_button_passover@SocialWin@@QAEXHH@Z 0x004B1D70-0x004B1DF3 FILE BYTE_EXACT
-// symbol    ?on_button_passover@SocialWin@@UAEXHH@Z
-// size      131 bytes
-// prototype void (__thiscall ?on_button_passover@SocialWin@@QAEXHH@Z)(SocialWin* this, int, int)
-// callers   0   call targets   3
-// kind      game
-// flags     frame;sp_ready;purged_ok
-// calls     0x004B0410 0x004B1080 0x005FCBB0
-*/
-void SocialWin::on_button_passover(int a1, int a2) {
-    if (a1 >= 0 && a1 < 0x10 && a2 != 0 && hover_selection_ != a1) {
-        hover_selection_ = a1;
-        draw_mouseover();
-    }
-    if (a1 >= 0x11 && a1 <= 0x1b) {
-        if (a2 == 0) {
-            if (effect_hover_button_id_ != -1) {
-                effect_hover_button_id_ = -1;
-                draw_overview();
-                do_all_draws();
-                return;
-            }
-        } else if (effect_hover_button_id_ != a1) {
-            effect_hover_button_id_ = a1;
-            draw_overview();
-        }
-    }
-    do_all_draws();
-}
-
 
 // Descriptive name. The Mac build tests the sign and negates
 // (cmpwi; blt; neg) inside the upheaval arm; written as an in-place
@@ -1596,14 +667,14 @@ void SocialWin::draw_info() {
             > 10 - PlayersData[factionID_].se_alloc_psych - PlayersData[factionID_].se_alloc_labs) {
             _itoa(-range(shift * imbalance, 0, 0x28), number, 10);
             strcat(StringTemp, number);
-// RECOVERY_LITERAL: v1 0x00687480 0x00687483 $SG59176 0x004AFB60
+// RECOVERY_LITERAL: v1 0x00687480 0x00687483 $SG58892 0x004AFB60
             strcat(StringTemp, "% ");
             strcat(StringTemp, label_get(60));
             if (10 - PlayersData[factionID_].se_alloc_psych - PlayersData[factionID_].se_alloc_labs != 0) {
                 say_comma();
                 _itoa(-range(shift * imbalance * 2, 0, 0x50), number, 10);
                 strcat(StringTemp, number);
-// RECOVERY_LITERAL: v1 0x00687484 0x00687487 $SG59178 0x004AFB60
+// RECOVERY_LITERAL: v1 0x00687484 0x00687487 $SG58894 0x004AFB60
                 strcat(StringTemp, "% ");
                 strcat(StringTemp, label_get(169));
             }
@@ -1611,14 +682,14 @@ void SocialWin::draw_info() {
             if (PlayersData[factionID_].se_alloc_labs != 0) {
                 _itoa(-range(shift * imbalance * 2, 0, 0x50), number, 10);
                 strcat(StringTemp, number);
-// RECOVERY_LITERAL: v1 0x00687488 0x0068748B $SG59181 0x004AFB60
+// RECOVERY_LITERAL: v1 0x00687488 0x0068748B $SG58897 0x004AFB60
                 strcat(StringTemp, "% ");
                 strcat(StringTemp, label_get(60));
                 say_comma();
             }
             _itoa(-range(shift * imbalance, 0, 0x28), number, 10);
             strcat(StringTemp, number);
-// RECOVERY_LITERAL: v1 0x0068748C 0x0068748F $SG59182 0x004AFB60
+// RECOVERY_LITERAL: v1 0x0068748C 0x0068748F $SG58898 0x004AFB60
             strcat(StringTemp, "% ");
             strcat(StringTemp, label_get(169));
         }
@@ -1631,7 +702,7 @@ void SocialWin::draw_info() {
         StringTemp[0] = 0;
         strcat(StringTemp, label_get(350));
         say_colon();
-// RECOVERY_LITERAL: v1 0x00687490 0x00687492 $SG59184 0x004AFB60
+// RECOVERY_LITERAL: v1 0x00687490 0x00687492 $SG58900 0x004AFB60
         strcat(StringTemp, "+");
         _itoa(upheaval_magnitude(upheaval), number, 10);
         strcat(StringTemp, number);
@@ -1710,7 +781,7 @@ void SocialWin::draw_overview() {
         }
 
         StringTemp[0] = 0;
-// RECOVERY_LITERAL: v1 0x0068749C 0x006874A0 $SG59209 0x004B0410
+// RECOVERY_LITERAL: v1 0x0068749C 0x006874A0 $SG58925 0x004B0410
         strcat(StringTemp, "SOC");
         strcat(StringTemp, SocialEffects[effect].set1);
         if (text_open(0, StringTemp) != 0) {
@@ -1757,7 +828,7 @@ void SocialWin::draw_overview() {
 
         StringTemp[0] = 0;
         if (socEffect_.values_[effect] > 0) {
-// RECOVERY_LITERAL: v1 0x006874A0 0x006874A2 $SG59229 0x004B0410
+// RECOVERY_LITERAL: v1 0x006874A0 0x006874A2 $SG58945 0x004B0410
             strcat(StringTemp, "+");
         }
         char number[80];
@@ -1783,100 +854,268 @@ void SocialWin::draw_overview() {
     do_sound();
 }
 
-// ORIGINAL: 0x004AECE0 ?reset@SocialWin@@QAEXXZ 0x004AECE0-0x004AEEF1 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["image:0x004AECE0-0x004AEEF1 resets the selected category, button groups, effect snapshots, social allocation values, calculated energy and visible-window redraw", "source:src/faction.h: PlayersData owns the pending SocialCategory, SocialEffect and social allocation values", "source:src/socialwin.h: SocialWin owns the working/original values and category button groups"], "reason": "Restore the panel from its owning PlayerData record through typed social calculation and button-group operations while retaining the mapped reset identity."}
-void SocialWin::reset() {
-    field_A1C_ = 0xFFFFFFFFU;
-    social_ai(factionID_, -1, -1, -1, -1, 0);
+// Draw the unassigned energy share with the two slider buffers owned by the
+// SocialWin. PlayerData is the source owner for the psych and lab shares.
+// ORIGINAL: 0x004B08A0 ?draw_economy_alloc@SocialWin@@QAEXXZ 0x004B08A0-0x004B0AF2 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["git:seed:src/recovered/units/004b08a0.cpp; source:src/socialwin.h:tooltipEconomy_,energyAllocSlider_,energyAllocLock_; source:src/faction.h:PlayerData.se_alloc_psych,se_alloc_labs; image:0x004B08A0-0x004B0AF2"], "reason": "Home the economy allocation panel on SocialWin’s typed rectangles, slider buffers, font, and PlayerData allocation values."}
+void SocialWin::draw_economy_alloc() {
+    RECT panel = tooltipEconomy_;
+    MainInterfaceGlobal.Buffer::restore_clip();
+    MainInterfaceGlobal.Buffer::box_sprite(&panel, &InterfaceBoxStyles[6]);
+    expand_rect(&panel, -3, -3);
 
-    resetting_ = 1;
-    for (int category = 0; category < 4; ++category) {
-        const int model = static_cast<int>(
-            PlayersData[factionID_].soc_category_pending.models_[category]);
-        socCategory_.models_[category] = static_cast<uint32_t>(model);
-        buttonGroups_[category].set(model + category * 4, 1);
-    }
-    resetting_ = 0;
+    RECT title = panel;
+    expand_rect(&title, -0x17, 0);
+    title.bottom = title.top + 0x14;
+    MainInterfaceGlobal.Buffer::box(&title, 0xbc, 0xbc);
 
-    for (int effect = 0; effect < MaxSocialEffectNum; ++effect) {
-        const int value = PlayersData[factionID_].soc_effect_pending.values_[effect];
-        socEffectOrig_.values_[effect] = value;
-        socEffect_.values_[effect] = value;
-    }
+    const int remaining = 10 - PlayersData[factionID_].se_alloc_psych - PlayersData[factionID_].se_alloc_labs;
+    StringTemp[0] = '\0';
+    strcat(StringTemp, label_get(366));
+    space();
+    char number[80];
+    _itoa(remaining * 10, number, 10);
+    strcat(StringTemp, number);
+    say_percent();
+    CharUpperA(StringTemp);
 
-    const int allocations_changed =
-        PlayersData[factionID_].se_alloc_psych != static_cast<int>(savedAlloc_[1]) ||
-        PlayersData[factionID_].se_alloc_labs != static_cast<int>(savedAlloc_[2]);
-    PlayersData[factionID_].se_alloc_psych = static_cast<int>(savedAlloc_[1]);
-    PlayersData[factionID_].se_alloc_labs = static_cast<int>(savedAlloc_[2]);
-
-    for (int allocation = 0; allocation < 3; ++allocation) {
-        pendingAlloc_[allocation] = savedAlloc_[allocation];
-    }
-
-    if (allocations_changed) {
-        social_set(factionID_);
-        social_calc(&socCategory_, &socEffect_, factionID_, 0, 0);
-        social_calc(&socCategory_, &PlayersData[factionID_].soc_effect_pending,
-                    factionID_, 0, 0);
+    MainInterfaceGlobal.Buffer::set_font(&font1_, 0, 0, 0);
+    MainInterfaceGlobal.Buffer::set_text_color(0x9f, -1, 1, 1);
+    char *const text = StringTemp;
+    if (text != 0) {
+        MainInterfaceGlobal.Buffer::write_cent_l(text, &title, strlen(text));
     }
 
-    energy_compute(factionID_, 1);
-    breakthroughTurns_ = BreakthroughTurnsGlobal;
-    netIncome_ = NetIncomeGlobal;
-    social_calc(&PlayersData[factionID_].soc_category_pending,
-                &PlayersData[factionID_].soc_effect_pending, factionID_, 0, 0);
-
-    if (is_visible()) {
-        redraw();
+    panel.top = panel.bottom - energyAllocLock_[0].height();
+    panel.left += energyAllocLock_[0].width();
+    title = panel;
+    panel.left += (panel.right - panel.left) * remaining / 10;
+    if (panel.left < panel.right) {
+        title.right = panel.left + (remaining != 0);
+        MainInterfaceGlobal.Buffer::tile(&energyAllocSlider_[0], panel.left, panel.top,
+                     panel.left, panel.top, panel.right - panel.left,
+                     panel.bottom - panel.top);
     }
+    if (title.left < title.right) {
+        MainInterfaceGlobal.Buffer::tile(&energyAllocSlider_[1], title.left, title.top,
+                     title.left, title.top, title.right - title.left,
+                     title.bottom - title.top);
+    }
+
+    MainInterfaceGlobal.soft_update(&tooltipEconomy_);
+    do_sound();
+}
+
+// Draw the labs share with the panel's own buffers and typed faction data.
+// ORIGINAL: 0x004B0B00 ?draw_labs_alloc@SocialWin@@QAEXXZ 0x004B0B00-0x004B0D42 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["git:seed:src/recovered/units/004b0b00.cpp; source:src/socialwin.h:tooltipLabs_,energyAllocSlider_,energyAllocLock_; source:src/faction.h:PlayerData.se_alloc_labs; image:0x004B0B00-0x004B0D42"], "reason": "Home the labs allocation panel on SocialWin’s typed rectangles, slider buffers, font, and PlayerData lab allocation."}
+void SocialWin::draw_labs_alloc() {
+    RECT panel = tooltipLabs_;
+    MainInterfaceGlobal.Buffer::restore_clip();
+    MainInterfaceGlobal.Buffer::box_sprite(&panel, &InterfaceBoxStyles[6]);
+    expand_rect(&panel, -3, -3);
+
+    RECT title = panel;
+    expand_rect(&title, -0x17, 0);
+    title.bottom = title.top + 0x14;
+    MainInterfaceGlobal.Buffer::box(&title, 0xbc, 0xbc);
+
+    const int allocation = PlayersData[factionID_].se_alloc_labs;
+    StringTemp[0] = '\0';
+    strcat(StringTemp, label_get(60));
+    space();
+    char number[80];
+    _itoa(allocation * 10, number, 10);
+    strcat(StringTemp, number);
+    say_percent();
+    CharUpperA(StringTemp);
+
+    MainInterfaceGlobal.Buffer::set_font(&font1_, 0, 0, 0);
+    MainInterfaceGlobal.Buffer::set_text_color(0x9f, -1, 1, 1);
+    char *const text = StringTemp;
+    if (text != 0) {
+        MainInterfaceGlobal.Buffer::write_cent_l(text, &title, strlen(text));
+    }
+
+    // The title rectangle is reused for the allocated share and the panel
+    // rectangle for the remainder.
+    panel.top = panel.bottom - energyAllocLock_[0].height();
+    panel.left += energyAllocLock_[0].width();
+    title = panel;
+    panel.left += (panel.right - panel.left) * allocation / 10;
+    if (panel.left < panel.right) {
+        title.right = panel.left + (allocation != 0);
+        MainInterfaceGlobal.Buffer::tile(&energyAllocSlider_[2], panel.left, panel.top,
+                     panel.left, panel.top, panel.right - panel.left,
+                     panel.bottom - panel.top);
+    }
+    if (title.left < title.right) {
+        MainInterfaceGlobal.Buffer::tile(&energyAllocSlider_[3], title.left, title.top,
+                     title.left, title.top, title.right - title.left,
+                     title.bottom - title.top);
+    }
+
+    MainInterfaceGlobal.soft_update(&tooltipLabs_);
+    do_sound();
+}
+
+// ORIGINAL: 0x004B0D50 ?draw_psych_alloc@SocialWin@@QAEXXZ 0x004B0D50-0x004B0F92 FILE BYTE_EXACT
+// size      578 bytes
+// prototype void (__thiscall ?draw_psych_alloc@SocialWin@@QAEXXZ)(SocialWin* this)
+// callers   1   call targets   13
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     0x005D5930 0x005D8000 0x005DA860 0x005DAC70 0x005DACB0 0x005DD130 0x005E2DD3 0x005E3203 0x005FD2B0 0x006169A0 0x006453E0 0x00645470 0x0064FC88
+// indirect  0x004B0E7F
+// PRESERVED UNIT - measured NO_COMPILE.
+//
+// Kept for COVERAGE. This directory IS on the ratchet: every file here
+// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
+// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
+// quarter of the project's total. It is still in no build; the earlier
+// header said "on no ratchet", which stopped being true when the map
+// moved into src/ and was still being written into new files.
+//
+// address        0x004B0D50
+// measured tier  NO_COMPILE
+// refusal        u004b0d50.cpp(212) : error C2079: 'buffer_' uses undefined class 'Buffer' u004b0d50.cpp(343) : error C2079: 'buffer_' uses undefined class 'Buffer'
+//
+// The WHOLE unit as measured, scaffolding included: for the units
+// that are byte-exact yet refuse extraction, the agent tuned the
+// emitted scaffolding and the body alone will not reproduce the
+// verdict. To resume, copy everything below back over
+//   build/byte-match/004b0d50/unit.cpp
+// and score it with tools/agent_brief.py.
+// GENERATED SKELETON - tools/emit_translation_unit.py
+// subject: ?draw_psych_alloc@SocialWin@@QAEXXZ  at 0x004B0D50  (578 bytes)
+//
+// A VERIFICATION ARTIFACT, not product source: classes are opaque and
+// globals are bound to fixed addresses, because both are byte-visible
+// and both differ from the style src/ is written in.
+//
+// The VC6 dialect limits and the source-form rules used to live here.
+// They are knowledge, not scaffolding, so they now live in the agent
+// system prompt (mizuchi.yaml, plugins.claude-runner.systemPrompt),
+// where they can be edited without regenerating anything and are in
+// context from the first token rather than behind a file read. This
+// emitter computes declarations; it does not carry lessons.
+// GENERATED SKELETON - tools/emit_translation_unit.py
+// subject: ?draw_psych_alloc@SocialWin@@QAEXXZ  at 0x004B0D50  (578 bytes)
+//
+// A VERIFICATION ARTIFACT, not product source: classes are opaque and
+// globals are bound to fixed addresses, because both are byte-visible
+// and both differ from the style src/ is written in.
+//
+// The VC6 dialect limits and the source-form rules used to live here.
+// They are knowledge, not scaffolding, so they now live in the agent
+// system prompt (mizuchi.yaml, plugins.claude-runner.systemPrompt),
+// where they can be edited without regenerating anything and are in
+// context from the first token rather than behind a file read. This
+// emitter computes declarations; it does not carry lessons.
+
+void SocialWin::draw_psych_alloc() {
+    RECT local_rect = tooltipPsych_;
+    MainInterfaceGlobal.Buffer::restore_clip();
+    MainInterfaceGlobal.Buffer::box_sprite(&local_rect, &InterfaceBoxStyles[6]);
+
+    expand_rect(&local_rect, -3, -3);
+
+    RECT box_rect = local_rect;
+    expand_rect(&box_rect, -0x17, 0);
+    box_rect.bottom = box_rect.top + 0x14;
+    MainInterfaceGlobal.Buffer::box(&box_rect, 0xbc, 0xbc);
+
+    const int allocation = PlayersData[factionID_].se_alloc_psych;
+    StringTemp[0] = '\0';
+    strcat(StringTemp, label_get(318));
+    space();
+    char number[80];
+    _itoa(allocation * 10, number, 10);
+    strcat(StringTemp, number);
+    say_percent();
+    CharUpperA(StringTemp);
+
+    MainInterfaceGlobal.Buffer::set_font(&font1_, 0, 0, 0);
+    MainInterfaceGlobal.Buffer::set_text_color(0x9f, -1, 1, 1);
+    char *const text = StringTemp;
+    if (text != 0) {
+        MainInterfaceGlobal.Buffer::write_cent_l(text, &box_rect, strlen(text));
+    }
+
+    local_rect.top = local_rect.bottom - energyAllocLock_[0].height();
+    local_rect.left += energyAllocLock_[0].width();
+    box_rect = local_rect;
+    local_rect.left += (local_rect.right - local_rect.left) * allocation / 10;
+    if (local_rect.left < local_rect.right) {
+        box_rect.right = local_rect.left + (allocation != 0);
+        MainInterfaceGlobal.Buffer::tile(&energyAllocSlider_[4], local_rect.left, local_rect.top,
+                     local_rect.left, local_rect.top, local_rect.right - local_rect.left,
+                     local_rect.bottom - local_rect.top);
+    }
+    if (box_rect.left < box_rect.right) {
+        MainInterfaceGlobal.Buffer::tile(&energyAllocSlider_[5], box_rect.left, box_rect.top,
+                     box_rect.left, box_rect.top, box_rect.right - box_rect.left,
+                     box_rect.bottom - box_rect.top);
+    }
+
+    MainInterfaceGlobal.soft_update(&tooltipPsych_);
+    do_sound();
 }
 
 /*
- * Purpose: Track the pointer over the social panel: the bubble is cleared
- *          (twice, exactly as the original does), then the four category
- *          tooltip rectangles are scanned row by row - each available row
- *          tests its grid rectangle against the cursor, and the inner row
- *          scan stops at a hit while the outer category scan keeps running,
- *          so a later category's hit wins. The faction-power rectangle maps
- *          the hover to -2, anything else to the grid index or -1, and a
- *          changed hover repaints the mouseover panel.
-// ORIGINAL: 0x004B1EC0 ?on_mouse_move@SocialWin@@QAEXHH@Z 0x004B1EC0-0x004B1FB2 FILE BYTE_EXACT
-// symbol    ?on_mouse_move@SocialWin@@UAEXHH@Z
-// size      242 bytes
-// prototype void (__thiscall ?on_mouse_move@SocialWin@@QAEXHH@Z)(SocialWin* this, int, int)
-// callers   0   call targets   4
+ * Purpose: True when the faction may take one social effect. A negative
+ *          entry in the player's own effect table marks a blocked pick, and
+ *          both halves gate on a base id whose owner is this faction: the
+ *          compare id for the category/model pairs, the probe id for the
+ *          frenzy row. The comparison has to survive as a VALUE across the
+ *          join below, or VC6 folds it into a `cmp`/`jne` pair and keeps
+ *          `this` in ecx.
+// ORIGINAL: 0x004B0FA0 ?immune@SocialWin@@QAEHHHH@Z 0x004B0FA0-0x004B1074 FILE BYTE_EXACT
+// LEVER: push/mov the faction test lives in an `int` set on BOTH paths of the
+//        `baseID >= 0` branch and tested after the join, not inside it. The
+//        join forces VC6 to MATERIALISE the comparison (`xor eax,eax; sete al;
+//        test eax,eax`) instead of folding it into `cmp/jne`, and that one
+//        extra live value is what pushes `this` out of ecx into the
+//        callee-saved edi (`mov edi, ecx`) - the whole prologue interleave
+//        follows from it.
+// size      212 bytes
+// prototype int (__thiscall ?immune@SocialWin@@QAEHHHH@Z)(SocialWin* this, int, int, int)
+// callers   0   call targets   0
 // kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     0x004B1080 0x005B4730 0x005F8500 0x005FA7E0
+// flags     frame;sp_ready;purged_ok
+// calls     (none)
 */
-void SocialWin::on_mouse_move(int a1, int a2) {
-    ::Win::clear_bubble_text();
-    ::Win::clear_bubble_text();
-
-    int hover = -1;
-    for (int category = 0; category < 4; ++category) {
-        for (int row = 0; row < 4; ++row) {
-            if (society_avail(category, row, factionID_) == 0) {
-                continue;
-            }
-            RECT rect = categoryHeaders_[category];
-            rect.left = modelRects_[row + category * 4].left;
-            rect.right = modelRects_[row + category * 4].right;
-            if (in_box(a1, a2, &rect) != 0) {
-                hover = row + category * 4;
-                break;
+int SocialWin::immune(int soc_category, int soc_model, int effect_id) {
+    int faction_owns_base = 0;
+    int base_id = GameDataStateStorage.fields_.secret_project_.cloning_vats();
+    if (base_id >= 0) {
+        unsigned char base_faction_id = Bases[base_id].faction_id_current;
+        faction_owns_base = (static_cast<int>(base_faction_id) == factionID_);
+    }
+    if (faction_owns_base) {
+        if ((soc_category == 2 && soc_model == 1)
+            || (soc_category == 3 && soc_model == soc_category)) {
+            if (SocialCategories[soc_category].model_effect[soc_model]
+                    .values_[effect_id] < 0) {
+                return 1;
             }
         }
     }
 
-    if (in_box(a1, a2, &tooltipFactionPower_) != 0) {
-        hover = -2;
+    faction_owns_base = 0;
+    base_id = GameDataStateStorage.fields_.secret_project_.network_backbone();
+    if (base_id >= 0) {
+        unsigned char base_faction_id = Bases[base_id].faction_id_current;
+        faction_owns_base = (static_cast<int>(base_faction_id) == factionID_);
     }
-    if (hover != hover_selection_) {
-        hover_selection_ = hover;
-        draw_mouseover();
+    if (faction_owns_base) {
+        if (soc_category == 3 && soc_model == 1) {
+            if (SocialCategories[3].model_effect[1].values_[effect_id] < 0) {
+                return 1;
+            }
+        }
     }
+    return 0;
 }
 
 /*
@@ -2005,11 +1244,11 @@ void SocialWin::draw_mouseover() {
 
                 StringTemp[0] = 0;
                 if (value < 0) {
-// RECOVERY_LITERAL: v1 0x006874A4 0x006874A6 $SG59324 0x004B1080
+// RECOVERY_LITERAL: v1 0x006874A4 0x006874A6 $SG59050 0x004B1080
                     strcat(StringTemp, "-");
                     MainInterfaceGlobal.Buffer::set_text_color(0x67, -1, 1, 1);
                 } else {
-// RECOVERY_LITERAL: v1 0x006874A8 0x006874AA $SG59326 0x004B1080
+// RECOVERY_LITERAL: v1 0x006874A8 0x006874AA $SG59052 0x004B1080
                     strcat(StringTemp, "+");
                     MainInterfaceGlobal.Buffer::set_text_color(0x98, -1, 1, 1);
                 }
@@ -2035,6 +1274,21 @@ void SocialWin::draw_mouseover() {
 
     MainInterfaceGlobal.soft_update(&tutRect9_);
     do_sound();
+}
+
+/*
+Purpose: Unknown; the legacy implementation is a bare return with no body.
+// ORIGINAL: 0x004B1790 ?UNK3@SocialWin@@QAEXXZ 0x004B1790-0x004B1791 BYTE_EXACT
+// size      1 bytes
+// prototype void (__thiscall ?UNK3@SocialWin@@QAEXXZ)(SocialWin* this)
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: n/a
+Status: Complete
+*/
+void SocialWin::UNK3() {
 }
 
 /*
@@ -2109,7 +1363,7 @@ int SocialWin::on_button_text_draw(GraphicWin *window, char *text, int button_id
 
     StringTemp[0] = 0;
     if (socEffect_.values_[effect] > 0) {
-// RECOVERY_LITERAL: v1 0x006874AC 0x006874AE $SG59356 0x004B17A0
+// RECOVERY_LITERAL: v1 0x006874AC 0x006874AE $SG59085 0x004B17A0
         strcat(StringTemp, "+");
     }
     char number[80];
@@ -2123,6 +1377,709 @@ int SocialWin::on_button_text_draw(GraphicWin *window, char *text, int button_id
     return 1;
 }
 
+typedef void (__cdecl *SoundHookFn)(char *);
+
+// ORIGINAL: 0x004B19A0 ?on_redraw@SocialWin@@QAEXXZ 0x004B19A0-0x004B1B19 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["git:seed:src/recovered/units/004b19a0.cpp; source:src/socialwin.h:tooltipEconomy_,tooltipLabs_,tooltipPsych_,tutRect11_,tutRect12_,tutRect13_,flatButtons_; source:src/graphicwin.h:GraphicWin Buffer base; image:0x004B19A0-0x004B1B19"], "reason": "Recover SocialWin repaint orchestration through its real category/allocation rectangles, inherited GraphicWin Buffer and typed FlatButton child controls; retain the established panel ordering and child redraw sequence."}
+// symbol    ?on_redraw@SocialWin@@UAEXXZ
+void SocialWin::on_redraw() {
+    MainInterfaceGlobal.Buffer::restore_clip();
+
+    Buffer::restore_clip();
+    MainInterfaceGlobal.restore_back(1);
+
+    RECT panel;
+    UnionRect(&panel, &tooltipLabs_, &tooltipPsych_);
+    UnionRect(&panel, &panel, &tooltipEconomy_);
+    expand_rect(&panel, 3, 3);
+    MainInterfaceGlobal.Buffer::box_sprite(&panel, &InterfaceBoxStyles[3]);
+
+    UnionRect(&panel, &tutRect11_, &tutRect13_);
+    UnionRect(&panel, &panel, &tutRect12_);
+    expand_rect(&panel, 3, 3);
+    Buffer::box_sprite(&panel, &InterfaceBoxStyles[3]);
+
+    draw_presets();
+    for (int category = 0; category < MaxSocialCatNum; ++category) {
+        draw_social(category);
+    }
+    draw_faction_basal();
+    draw_info();
+    draw_overview();
+    draw_economy_alloc();
+    draw_labs_alloc();
+    draw_psych_alloc();
+    draw_mouseover();
+
+    for (int slot = 0; slot < 11; ++slot) {
+        if (slot != 3) {
+            int button = slot;
+            if (slot >= 3) --button;
+            flatButtons_[17 + button].redraw();
+        }
+    }
+}
+
+// ORIGINAL: 0x004B1B20 ?on_left_click@SocialWin@@QAEHHH@Z 0x004B1B20-0x004B1B2D BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["The 0x004B1B20 body ignores its coordinates and returns TutWin::reset at 0x004BDDE0 on the process-lifetime object at 0x008C6E68.", "src/tutwin.cpp owns that object as TutorialWindow and its reset service returns int."], "reason": "Home the SocialWin click dismissal through the typed tutorial singleton."}
+// symbol    ?on_left_click@SocialWin@@UAEXHH@Z
+void SocialWin::on_left_click(int, int) {
+    TutorialWindow.reset();
+}
+
+// ORIGINAL: 0x004B1B30 ?bubble_me_elmo2@SocialWin@@QAEXPADHH@Z 0x004B1B30-0x004B1B70 BYTE_EXACT
+// size      64 bytes
+// prototype void (__thiscall ?bubble_me_elmo2@SocialWin@@QAEXPADHH@Z)(SocialWin* this, LPCSTR, int, int)
+// callers   0   call targets   2
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     0x005ED240 0x005F83D0
+// 0x004B1B30  ?bubble_me_elmo2@SocialWin@@QAEXPADHH@Z  ->  ?bubble_me_elmo2@SocialWin@@QAEXPADHH@Z
+// LEVER: homed from 004b1b30.cpp. Idiomatic base calls (client_to_screen and
+// set_bubble_text are Win's, at SocialWin's own front) and the four RECT
+// stores spelled as one initialiser replaced two casts of `this`.
+//
+// A byte-exact Mizuchi match that no file in the tree owns yet. NOT in
+// OPENSMACX_SOURCES and not compiled: it is the emitter's verification style,
+// and rewriting it in the tree's own style is a later phase. See README.md
+// beside this file. Re-verified in bulk by byte_match_fanout.py --collect.
+
+void SocialWin::bubble_me_elmo2(char *text, int x, int y) {
+    client_to_screen(&x, &y);
+    RECT rect = { x, y, x, y };
+    set_bubble_text(text, &rect);
+}
+
+// ORIGINAL: 0x004B1B70 ?bubble_me_elmo2@SocialWin@@QAGXPADHH@Z 0x004B1B70-0x004B1BB2 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["task:datalink-interface-callback-owner", "Pinned4B1B70..4B1BB2 is a three-argument stdcall callback using explicit MainInterfaceGlobal7AE820 and its primary Win base. Historical SocialWin label remains canonical identity but does not imply a receiver. Converts coordinates before passing a point RECT to Win5F83D0.", "historical seed:src/recovered/004b1b70.cpp"], "reason": "Recover typed UI helper in its genuine source owner, retaining original identity, spans and historical obligations; remove superseded fixed-address seed."}
+// symbol    ?main_interface_bubble_callback@@YGXPADHH@Z
+void __stdcall main_interface_bubble_callback(char *text, int x, int y) {
+    MainInterfaceGlobal.client_to_screen(&x, &y);
+    RECT rectangle;
+    rectangle.left = x;
+    rectangle.top = y;
+    rectangle.right = x;
+    rectangle.bottom = y;
+    MainInterfaceGlobal.Win::set_bubble_text(text, &rectangle);
+}
+
+// ORIGINAL: 0x004B1BC0 ?on_right_click@SocialWin@@QAEXHH@Z 0x004B1BC0-0x004B1CD1 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["The 0x004B1BC0 body resets TutorialWindow, probes four contiguous category rectangles beginning at +0x1F110 then the faction-power rectangle at +0x1F2A0, and retrieves label slots 828 or 840.", "The existing SocialWin layout has those rectangles and the on_iface_right_click body establishes label_get, client_to_screen and set_bubble_text as the typed tooltip path."], "reason": "Recover the SocialWin right-click tooltip through real rectangle members and source-owned labels."}
+// symbol    ?on_right_click@SocialWin@@UAEXHH@Z
+void SocialWin::on_right_click(int x, int y) {
+    TutorialWindow.reset();
+    RECT *category = categoryHeaders_;
+    for (int i = 0; i < 4; ++i, ++category) {
+        if (in_box(x, y, category)) {
+            bubble_me_elmo2(StringTable.get(Labels.strings_ptr[828]), x, y);
+            return;
+        }
+    }
+    if (in_box(x, y, &tooltipFactionPower_)) {
+        bubble_me_elmo2(StringTable.get(Labels.strings_ptr[840]), x, y);
+    }
+}
+
+/*
+ * Purpose: Dispatch a click on the social panel's button grid. The right
+ *          column (0x11..0x1a) is the maximize column: the row picks which
+ *          effect to maximize, skipping the separator slot after the third
+ *          row. The left grid (0..0xf) applies one model per category: the
+ *          row is the category, the column the model, and when no maximize is
+ *          armed and nothing is pending the group deselects and the panels
+ *          redraw.
+// ORIGINAL: 0x004B1CE0 ?on_group_clicked@SocialWin@@QAEXHH@Z 0x004B1CE0-0x004B1D64 FILE BYTE_EXACT
+// symbol    ?on_group_clicked@SocialWin@@UAEXHH@Z
+// size      132 bytes
+// prototype void (__thiscall ?on_group_clicked@SocialWin@@QAEXHH@Z)(SocialWin* this, int, int)
+// callers   0   call targets   3
+// kind      game
+// flags     frame;sp_ready;purged_ok
+// calls     0x004AEBF0 0x004AF110 0x0062B870
+// indirect  0x004B1D59
+*/
+void SocialWin::on_group_clicked(int a1, int a2) {
+    if (a2 >= 0x11 && a2 < 0x1b) {
+        a2 -= 0x11;
+        if (a2 >= 3) {
+            ++a2;
+        }
+        maximize_effect(a2);
+        return;
+    }
+    if (a2 >= 0 && a2 < 0x10) {
+        int model = a2 % 4;
+        int category = a2 / 4;
+        UNK1(category, model);
+        if (effectMaximize_ == -1 && resetting_ == 0) {
+            buttonGroup_.set(-1, 1);
+            redraw();
+        }
+    }
+}
+
+/*
+ * Purpose: Track the pointer across the social panel's two hover regions.
+ *          Rows 0..0xf are the category/model buttons: entering a new one
+ *          repaints just the mouseover panel. Rows 0x11..0x1b are the effect
+ *          column: entering clears to -1 and repaints the overview (leaving
+ *          the hover cleared), otherwise the new effect id repaints it too.
+ *          Every path ends in the shared do_all_draws pass.
+// ORIGINAL: 0x004B1D70 ?on_button_passover@SocialWin@@QAEXHH@Z 0x004B1D70-0x004B1DF3 FILE BYTE_EXACT
+// symbol    ?on_button_passover@SocialWin@@UAEXHH@Z
+// size      131 bytes
+// prototype void (__thiscall ?on_button_passover@SocialWin@@QAEXHH@Z)(SocialWin* this, int, int)
+// callers   0   call targets   3
+// kind      game
+// flags     frame;sp_ready;purged_ok
+// calls     0x004B0410 0x004B1080 0x005FCBB0
+*/
+void SocialWin::on_button_passover(int a1, int a2) {
+    if (a1 >= 0 && a1 < 0x10 && a2 != 0 && hover_selection_ != a1) {
+        hover_selection_ = a1;
+        draw_mouseover();
+    }
+    if (a1 >= 0x11 && a1 <= 0x1b) {
+        if (a2 == 0) {
+            if (effect_hover_button_id_ != -1) {
+                effect_hover_button_id_ = -1;
+                draw_overview();
+                do_all_draws();
+                return;
+            }
+        } else if (effect_hover_button_id_ != a1) {
+            effect_hover_button_id_ = a1;
+            draw_overview();
+        }
+    }
+    do_all_draws();
+}
+
+// Superseded seed deleted; seed paths below are historical Git provenance.
+// RECOVERY_ASSOCIATED: v1 switch_targets 0x004B1E00 0x004B1E4C 0x004B1E5C 0x004B1E23
+// RECOVERY_ASSOCIATED: v1 switch_selector 0x004B1E00 0x004B1E5C 0x004B1E7B 0x004B1E1D
+// ORIGINAL: 0x004B1E00 ?on_button_clicked@SocialWin@@QAEXH@Z 0x004B1E00-0x004B1E49 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004b1e00.cpp", "image:terranx_original.exe:0x004B1E00", "Original instructions establish owner, bounded body and callback/state order; SocialWin reloads faction after social_upheaval and every later stateful call. GraphicWin dispatches through the real Buffer base.", "recovery/tasks/interface-contract-report-closure.json; bounded UI-five scope preserves original baseline"], "reason": "Recover the original in its genuine UI owner using actual members, globals and base/virtual calls. Retain seed evidence and historical obligations; this binding does not grant a current matching or runtime claim."}
+// symbol    ?on_button_clicked@SocialWin@@UAEXH@Z
+void SocialWin::on_button_clicked(int button_id) {
+    TutorialWindow.reset();
+    switch (button_id) {
+        case -2:
+        case 16:
+            reset();
+            // Written out, not a fall-through: VC6 merges this exit() into
+            // the switch's last case and lays that case and the epilogue
+            // right behind this block, so `default` targets the first
+            // epilogue copy and case 27 follows it, as in the image.
+            exit();
+            break;
+        case 27:
+            reset();
+            break;
+        case -1:
+        case 28:
+            exit();
+            break;
+    }
+}
+
+// Superseded seed deleted; seed paths below are historical Git provenance.
+// ORIGINAL: 0x004B1E80 ?on_key_click@SocialWin@@QAEHHH@Z 0x004B1E80-0x004B1EB5 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/004b1e80.cpp", "image:terranx_original.exe:0x004B1E80", "Original instructions establish owner, bounded body and callback/state order; SocialWin reloads faction after social_upheaval and every later stateful call. GraphicWin dispatches through the real Buffer base.", "recovery/tasks/interface-contract-report-closure.json; bounded UI-five scope preserves original baseline"], "reason": "Recover the original in its genuine UI owner using actual members, globals and base/virtual calls. Retain seed evidence and historical obligations; this binding does not grant a current matching or runtime claim."}
+// symbol    ?on_key_click@SocialWin@@UAEHHH@Z
+int SocialWin::on_key_click(int, int key) {
+    TutorialWindow.reset();
+    switch (key) {
+        case 27:
+            reset();
+            // Native Escape handling resets, then shares the Enter exit path.
+        case 13:
+            exit();
+            break;
+    }
+    return 1;
+}
+
+/*
+ * Purpose: Track the pointer over the social panel: the bubble is cleared
+ *          (twice, exactly as the original does), then the four category
+ *          tooltip rectangles are scanned row by row - each available row
+ *          tests its grid rectangle against the cursor, and the inner row
+ *          scan stops at a hit while the outer category scan keeps running,
+ *          so a later category's hit wins. The faction-power rectangle maps
+ *          the hover to -2, anything else to the grid index or -1, and a
+ *          changed hover repaints the mouseover panel.
+// ORIGINAL: 0x004B1EC0 ?on_mouse_move@SocialWin@@QAEXHH@Z 0x004B1EC0-0x004B1FB2 FILE BYTE_EXACT
+// symbol    ?on_mouse_move@SocialWin@@UAEXHH@Z
+// size      242 bytes
+// prototype void (__thiscall ?on_mouse_move@SocialWin@@QAEXHH@Z)(SocialWin* this, int, int)
+// callers   0   call targets   4
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     0x004B1080 0x005B4730 0x005F8500 0x005FA7E0
+*/
+void SocialWin::on_mouse_move(int a1, int a2) {
+    ::Win::clear_bubble_text();
+    ::Win::clear_bubble_text();
+
+    int hover = -1;
+    for (int category = 0; category < 4; ++category) {
+        for (int row = 0; row < 4; ++row) {
+            if (society_avail(category, row, factionID_) == 0) {
+                continue;
+            }
+            RECT rect = categoryHeaders_[category];
+            rect.left = modelRects_[row + category * 4].left;
+            rect.right = modelRects_[row + category * 4].right;
+            if (in_box(a1, a2, &rect) != 0) {
+                hover = row + category * 4;
+                break;
+            }
+        }
+    }
+
+    if (in_box(a1, a2, &tooltipFactionPower_) != 0) {
+        hover = -2;
+    }
+    if (hover != hover_selection_) {
+        hover_selection_ = hover;
+        draw_mouseover();
+    }
+}
+
+// ORIGINAL: 0x004B1FC0 ?on_mouse_leave@SocialWin@@QAEXHH@Z 0x004B1FC0-0x004B1FEC FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["The 0x004B1FC0 body calls Win::clear_bubble_text twice, then checks the signed hover value at +0xA2C and redraws mouseover only while it is nonnegative.", "The sibling on_iface_mouse_leave already proves the double clear is intentional, and draw_mouseover uses hover_selection_ as its hover selection."], "reason": "Home the mouse-leave path through the existing hover member and typed Win service."}
+// symbol    ?on_mouse_leave@SocialWin@@UAEXHH@Z
+void SocialWin::on_mouse_leave(int, int) {
+    ::Win::clear_bubble_text();
+    ::Win::clear_bubble_text();
+    if (hover_selection_ >= 0) {
+        hover_selection_ = -1;
+        draw_mouseover();
+    }
+}
+
+// ORIGINAL: 0x004B1FF0 ?allocate_energy@SocialWin@@QAEXHH@Z 0x004B1FF0-0x004B211C FILE BYTE_EXACT
+// size      300 bytes
+// prototype void (__thiscall ?allocate_energy@SocialWin@@QAEXHH@Z)(SocialWin* this, int energyAllocID, int energyAllocSet)
+// callers   1   call targets   1
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     0x00445440
+// PRESERVED UNIT - measured MISMATCH.
+//
+// Kept for COVERAGE. This directory IS on the ratchet: every file here
+// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
+// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
+// quarter of the project's total. It is still in no build; the earlier
+// header said "on no ratchet", which stopped being true when the map
+// moved into src/ and was still being written into new files.
+//
+// address        0x004B1FF0
+// measured tier  MISMATCH
+// divergence     1
+//
+// The WHOLE unit as measured, scaffolding included: for the units
+// that are byte-exact yet refuse extraction, the agent tuned the
+// emitted scaffolding and the body alone will not reproduce the
+// verdict. To resume, copy everything below back over
+//   build/byte-match/004b1ff0/unit.cpp
+// and score it with tools/agent_brief.py.
+// GENERATED SKELETON - tools/emit_translation_unit.py
+// subject: ?allocate_energy@SocialWin@@QAEXHH@Z  at 0x004B1FF0  (300 bytes)
+//
+// A VERIFICATION ARTIFACT, not product source: classes are opaque and
+// globals are bound to fixed addresses, because both are byte-visible
+// and both differ from the style src/ is written in.
+//
+// The VC6 dialect limits and the source-form rules used to live here.
+// They are knowledge, not scaffolding, so they now live in the agent
+// system prompt (mizuchi.yaml, plugins.claude-runner.systemPrompt),
+// where they can be edited without regenerating anything and are in
+// context from the first token rather than behind a file read. This
+// emitter computes declarations; it does not carry lessons.
+
+void SocialWin::allocate_energy(int a1, int a2) {
+    int limit = energy_limit(factionID_);
+    pendingAlloc_[a1] = a2;
+
+    while (pendingAlloc_[2] + pendingAlloc_[0] + pendingAlloc_[1] < 10) {
+        for (int attempts = 0; attempts < 3; ++attempts) {
+            int candidate = (a1 + attempts + 1) % 3;
+            if (a1 == candidate ||
+                (energyLockButtons_[candidate].checked_ == 0 &&
+                 pendingAlloc_[candidate] < limit)) {
+                ++pendingAlloc_[candidate];
+                break;
+            }
+        }
+    }
+
+    while (pendingAlloc_[2] + pendingAlloc_[0] + pendingAlloc_[1] > 10) {
+        for (int attempts = 0; attempts < 3; ++attempts) {
+            int candidate = (a1 + attempts + 1) % 3;
+            if (a1 == candidate ||
+                (energyLockButtons_[candidate].checked_ == 0 &&
+                 pendingAlloc_[candidate] != 0)) {
+                --pendingAlloc_[candidate];
+                break;
+            }
+        }
+    }
+}
+
+/*
+ * Purpose: The SubInterface status slot. Opening repaints the front, shows
+ *          every flat button and energy lock, refreshes the main view, slides
+ *          the window in and shows it; closing slides it back out, hides it,
+ *          and hides the same buttons again.
+// ORIGINAL: 0x004B2120 ?on_status@SocialWin@@QAEXH@Z 0x004B2120-0x004B2204 FILE BYTE_EXACT
+// symbol    ?on_status@SocialWin@@UAEXH@Z
+// size      228 bytes
+// prototype void (__thiscall ?on_status@SocialWin@@QAEXH@Z)(SocialWin* this, int)
+// callers   0   call targets   6
+// kind      game
+// flags     frame;sp_ready;purged_ok
+// calls     0x0045D440 0x0045D970 0x005D56B0 0x005ED9D0 0x005EDCD0 0x005FCBB0
+// indirect  0x004B213E 0x004B2152 0x004B216F 0x004B21D6 0x004B21F1
+*/
+void SocialWin::on_status(int mode) {
+    if (mode != 0) {
+        static_cast<GraphicWin *>(this)->on_redraw();
+        FlatButton *button = flatButtons_;
+        int count = 0x23;
+        do {
+            button->show(0);
+            ++button;
+            --count;
+        } while (count != 0);
+        CheckButton *lock = energyLockButtons_;
+        count = 3;
+        do {
+            lock->show(0);
+            ++lock;
+            --count;
+        } while (count != 0);
+        MainInterfaceGlobal.update(0);
+        do_all_draws();
+        slide_show(this, 0);
+        this->Win::show(3);
+    } else {
+        slide_hide(this, 0);
+        this->Win::hide();
+        do_all_draws();
+        FlatButton *button = flatButtons_;
+        int count = 0x23;
+        do {
+            button->hide();
+            ++button;
+            --count;
+        } while (count != 0);
+        CheckButton *lock = energyLockButtons_;
+        count = 3;
+        do {
+            lock->hide();
+            ++lock;
+            --count;
+        } while (count != 0);
+    }
+}
+
+// Original interface slot 3 ignores its coordinates and dismisses the
+// tutorial. Its seed's int result is incidental EAX from reset; interface
+// callers consume no result. Installing the full interface contract remains
+// part of the shared SubInterface hierarchy recovery.
+// ORIGINAL: 0x004B2210 ?on_iface_left_click@SocialWin@@QAEHHH@Z 0x004B2210-0x004B221D BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Original4B2210 loads8C6E68 and calls4BDDE0, then returns with8bytes callee cleanup. Neither coordinate is read. Table66DA50 slot3 identifies the secondary-interface callback; the current incomplete SubInterface contract still needs coordinated repair.", "The catalogued int return forwards incidental EAX from reset; interface slot3 callers do not consume it and the family contract is void(int,int). Preserve the seed identity and original exact obligation while publishing the compiler-observed source symbol."], "reason": "Home the tutorial-dismissal interface handler on SocialWin using the real process-lifetime TutorialWindow and recovered reset service."}
+// symbol    ?on_iface_left_click@SocialWin@@UAEXHH@Z
+void SocialWin::on_iface_left_click(int, int) {
+    TutorialWindow.reset();
+}
+
+// Superseded seed deleted; seed paths below are historical Git provenance.
+// ORIGINAL: 0x004B2220 ?on_iface_right_click@SocialWin@@QAEXHH@Z 0x004B2220-0x004B23FA BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Original4B2220..4B23FA first resets TutorialWindow then tests interface-relative1E84C/1E85C/1E86C/1E83C, which are complete-object rectangles1F260/1F270/1F280/1F250. Labels.strings_ptr offsetsD24/D28/D2C/D1C select labels841/842/843/839; first match wins.", "Original4B2256/59 swaps argument stack contents before passing their reversed slot addresses to MainInterfaceGlobal.client_to_screen; this preserves logical x/y rather than the swapped coordinates in the seed. Every matching path constructs a degenerate screen rectangle and calls set_bubble_text on7AE820; no match only dismisses the tutorial."], "reason": "Recover social-panel tooltip selection with genuine rectangle members, label storage and the main-interface window receiver."}
+// symbol    ?on_iface_right_click@SocialWin@@UAEXHH@Z
+void SocialWin::on_iface_right_click(int x, int y) {
+    TutorialWindow.reset();
+    if (in_box(x, y, &tooltipEconomy_)) {
+        main_interface_bubble_callback(StringTable.get(Labels.strings_ptr[841]), x, y);
+        return;
+    }
+    if (in_box(x, y, &tooltipLabs_)) {
+        main_interface_bubble_callback(StringTable.get(Labels.strings_ptr[842]), x, y);
+        return;
+    }
+    if (in_box(x, y, &tooltipPsych_)) {
+        main_interface_bubble_callback(StringTable.get(Labels.strings_ptr[843]), x, y);
+        return;
+    }
+    if (in_box(x, y, &tooltipEffects_)) {
+        main_interface_bubble_callback(StringTable.get(Labels.strings_ptr[839]), x, y);
+    }
+}
+
+/*
+Purpose: Unknown; the legacy implementation ignores its arguments and returns.
+// ORIGINAL: 0x004B2400 ?on_iface_left_down@SocialWin@@QAEXHH@Z 0x004B2400-0x004B2403 BYTE_EXACT
+// symbol    ?on_iface_left_down@SocialWin@@UAEXHH@Z
+// size      3 bytes
+// prototype void (__thiscall ?on_iface_left_down@SocialWin@@QAEXHH@Z)(SocialWin* this, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: n/a
+Status: Complete
+*/
+void SocialWin::on_iface_left_down(int, int) {
+}
+
+/*
+Purpose: Unknown; the legacy implementation ignores its arguments and returns.
+// ORIGINAL: 0x004B2410 ?on_iface_right_down@SocialWin@@QAEXHH@Z 0x004B2410-0x004B2413 BYTE_EXACT
+// symbol    ?on_iface_right_down@SocialWin@@UAEXHH@Z
+// size      3 bytes
+// prototype void (__thiscall ?on_iface_right_down@SocialWin@@QAEXHH@Z)(SocialWin* this, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: n/a
+Status: Complete
+*/
+void SocialWin::on_iface_right_down(int, int) {
+}
+
+/*
+Purpose: Dismiss the bubble text when the pointer leaves. The whole body is two
+         consecutive calls to the static Win::clear_bubble_text and nothing
+         else; the arguments are ignored.
+
+         The SECOND call is not a transcription error. The original issues it,
+         and the two are observationally identical unless something re-arms the
+         bubble between them - which is why the fixture re-arms it rather than
+         asserting a single refresh and calling that agreement.
+// ORIGINAL: 0x004B2420 ?on_iface_mouse_move@SocialWin@@QAEXHH@Z 0x004B2420-0x004B242D BYTE_EXACT
+// symbol    ?on_iface_mouse_move@SocialWin@@UAEXHH@Z
+// size      13 bytes
+// prototype void (__thiscall ?on_iface_mouse_move@SocialWin@@QAEXHH@Z)(SocialWin* this, int, int)
+// callers   0   call targets   1
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     0x005F8500
+Return Value: n/a
+Status: Complete
+*/
+void SocialWin::on_iface_mouse_move(int, int) {
+    ::Win::clear_bubble_text();
+    ::Win::clear_bubble_text();
+}
+
+/*
+Purpose: Dismiss the bubble text when the pointer leaves. The whole body is two
+         consecutive calls to the static Win::clear_bubble_text and nothing
+         else; the arguments are ignored.
+
+         The SECOND call is not a transcription error. The original issues it,
+         and the two are observationally identical unless something re-arms the
+         bubble between them - which is why the fixture re-arms it rather than
+         asserting a single refresh and calling that agreement.
+// ORIGINAL: 0x004B2430 ?on_iface_mouse_leave@SocialWin@@QAEXHH@Z 0x004B2430-0x004B243D BYTE_EXACT
+// symbol    ?on_iface_mouse_leave@SocialWin@@UAEXHH@Z
+// size      13 bytes
+// prototype void (__thiscall ?on_iface_mouse_leave@SocialWin@@QAEXHH@Z)(SocialWin* this, int, int)
+// callers   0   call targets   1
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     0x005F8500
+Return Value: n/a
+Status: Complete
+*/
+void SocialWin::on_iface_mouse_leave(int, int) {
+    ::Win::clear_bubble_text();
+    ::Win::clear_bubble_text();
+}
+
+/*
+Purpose: Unknown; the legacy implementation ignores its arguments and returns.
+// ORIGINAL: 0x004B2440 ?on_iface_selected@SocialWin@@QAEXHH@Z 0x004B2440-0x004B2443 BYTE_EXACT
+// symbol    ?on_iface_selected@SocialWin@@UAEXHH@Z
+// size      3 bytes
+// prototype void (__thiscall ?on_iface_selected@SocialWin@@QAEXHH@Z)(SocialWin* this, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: n/a
+Status: Complete
+*/
+void SocialWin::on_iface_selected(int, int) {
+}
+
+/*
+Purpose: Unknown; the legacy implementation ignores its arguments and returns.
+// ORIGINAL: 0x004B2450 ?on_iface_left_double_click@SocialWin@@QAEXHH@Z 0x004B2450-0x004B2453 BYTE_EXACT
+// symbol    ?on_iface_left_double_click@SocialWin@@UAEXHH@Z
+// size      3 bytes
+// prototype void (__thiscall ?on_iface_left_double_click@SocialWin@@QAEXHH@Z)(SocialWin* this, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: n/a
+Status: Complete
+*/
+void SocialWin::on_iface_left_double_click(int, int) {
+}
+
+/*
+Purpose: Unknown; the legacy implementation ignores its arguments and returns.
+// ORIGINAL: 0x004B2460 ?on_iface_right_double_click@SocialWin@@QAEXHH@Z 0x004B2460-0x004B2463 BYTE_EXACT
+// symbol    ?on_iface_right_double_click@SocialWin@@UAEXHH@Z
+// size      3 bytes
+// prototype void (__thiscall ?on_iface_right_double_click@SocialWin@@QAEXHH@Z)(SocialWin* this, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: n/a
+Status: Complete
+*/
+void SocialWin::on_iface_right_double_click(int, int) {
+}
+
+// Superseded seed deleted; seed paths below are historical Git provenance.
+// ORIGINAL: 0x004B2470 ?on_iface_button_clicked@SocialWin@@QAEXH@Z 0x004B2470-0x004B264E FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/004b2470.cpp retained original identity and spans", "recovery/tasks/interface-contract-report-closure.json authorized ownership recovery", "original:0x004B2470 complete control/member accesses and concrete interface table"], "reason": "Recover the concrete SubInterface owner operation through genuine window members and source-owned globals. Original table/call evidence identifies the callback receiver; the retained compatible seed supplies its complete original intervals, not an executable-address forwarding implementation."}
+// symbol    ?on_iface_button_clicked@SocialWin@@UAEXH@Z
+// RECOVERY_ASSOCIATED: v1 switch_targets 0x004B2470 0x004B2650 0x004B2668 0x004B2490
+void SocialWin::on_iface_button_clicked(int button_id) {
+    TutorialWindow.reset();
+
+    int index;
+    int delta;
+    switch (button_id) {
+    case 0x1D: index = 0; delta = -1; break;
+    case 0x1E: index = 0; delta = 1; break;
+    case 0x1F: index = 2; delta = -1; break;
+    case 0x20: index = 2; delta = 1; break;
+    case 0x21: index = 1; delta = -1; break;
+    case 0x22: index = 1; delta = 1; break;
+    default: return;
+    }
+
+    currentAlloc_[index] += delta;
+    if (currentAlloc_[index] < 0) currentAlloc_[index] = 0;
+    const int limit = energy_limit(factionID_);
+    if (currentAlloc_[index] > limit) {
+        field_2C5C_ = 1;
+        currentAlloc_[index] = energy_limit(factionID_);
+    }
+
+    allocate_energy(index, currentAlloc_[index]);
+
+    for (int allocation = 0; allocation < 3; ++allocation) {
+        currentAlloc_[allocation] = pendingAlloc_[allocation];
+    }
+
+    PlayersData[factionID_].se_alloc_psych = pendingAlloc_[1];
+    PlayersData[factionID_].se_alloc_labs = pendingAlloc_[2];
+    social_set(factionID_);
+
+    social_calc(&socCategory_, &socEffect_, factionID_, 0, 0);
+    social_calc(&socCategory_, &PlayersData[factionID_].soc_effect_pending,
+                factionID_, 0, 0);
+    energy_compute(factionID_, 1);
+
+    breakthroughTurns_ = BreakthroughTurnsGlobal;
+    netIncome_ = NetIncomeGlobal;
+    social_calc(&PlayersData[factionID_].soc_category_pending,
+                &PlayersData[factionID_].soc_effect_pending, factionID_, 0, 0);
+    redraw();
+}
+
+/*
+Purpose: Unknown; the legacy implementation ignores its arguments and returns.
+// ORIGINAL: 0x004B2670 ?on_iface_button_toggled@SocialWin@@QAEXHH@Z 0x004B2670-0x004B2673 BYTE_EXACT
+// symbol    ?on_iface_button_toggled@SocialWin@@UAEXHH@Z
+// size      3 bytes
+// prototype void (__thiscall ?on_iface_button_toggled@SocialWin@@QAEXHH@Z)(SocialWin* this, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: n/a
+Status: Complete
+*/
+void SocialWin::on_iface_button_toggled(int, int) {
+}
+
+/*
+Purpose: Unknown; the legacy implementation ignores its arguments and returns.
+// ORIGINAL: 0x004B2680 ?on_iface_group_clicked@SocialWin@@QAEXHHH@Z 0x004B2680-0x004B2683 BYTE_EXACT
+// symbol    ?on_iface_group_clicked@SocialWin@@UAEXHHH@Z
+// size      3 bytes
+// prototype void (__thiscall ?on_iface_group_clicked@SocialWin@@QAEXHHH@Z)(SocialWin* this, int, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: n/a
+Status: Complete
+*/
+void SocialWin::on_iface_group_clicked(int, int, int) {
+}
+
+/*
+// ORIGINAL: 0x004B2690 ?show@SocialWin@@QAEXH@Z 0x004B2690-0x004B26AB BYTE_EXACT
+// symbol    ?show@SocialWin@@UAEXH@Z
+// size      27 bytes
+// prototype void (__thiscall ?show@SocialWin@@QAEXH@Z)(SocialWin* this, int)
+// callers   1   call targets   2
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     0x0045D310 0x005F7E90
+Status: Complete
+*/
+void SocialWin::show(int visible) {
+    if (!is_visible()) {
+        SubInterface::set_iface_mode();
+    }
+}
+
+/*
+// ORIGINAL: 0x004B26B0 ?hide@SocialWin@@QAEXXZ 0x004B26B0-0x004B26C9 BYTE_EXACT
+// symbol    ?hide@SocialWin@@UAEXXZ
+// size      25 bytes
+// prototype void (__thiscall ?hide@SocialWin@@QAEXXZ)(SocialWin* this)
+// callers   1   call targets   2
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     0x0045D380 0x005F7E90
+Status: Complete
+*/
+void SocialWin::hide() {
+    if (is_visible()) {
+        SubInterface::release_iface_mode();
+    }
+}
+
+// ORIGINAL: 0x004B26D0 ?close@SocialWin@@QAEXXZ 0x004B26D0-0x004B273C FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["The 0x004B26D0 body closes 35 FlatButton objects from +0x6020 at sizeof(FlatButton) stride, then four ButtonGroup objects from +0x1EB84 and a final group at +0x1EDD4.", "The existing SocialWin layout declares those exact arrays and the image finishes by clearing +0x2C28 and setting hover/effect selectors +0xA2C,+0xA30,+0x2C24 to minus one."], "reason": "Recover SocialWin cleanup through its real button arrays and named state members."}
+void SocialWin::close() {
+    for (int i = 0; i < 35; ++i) {
+        flatButtons_[i].close();
+    }
+    for (int j = 0; j < 4; ++j) {
+        buttonGroups_[j].close();
+    }
+    buttonGroup_.close();
+    resetting_ = 0;
+    hover_selection_ = -1;
+    effect_hover_button_id_ = -1;
+    effectMaximize_ = -1;
+}
 
 // Existing source owners behind the original storage used by init:
 // InterfaceRegistry[2] is the SubInterface pointer slot at 0x007AE7F8;
@@ -2759,3 +2716,23 @@ SocialWin::~SocialWin() {
     resetting_ = 0;
     effectMaximize_ = -1;
 }
+
+/*
+Purpose: Step the receiver back to the subobject ??_GSocialWin@@UAEPAXI@Z
+         expects, then forward unchanged.
+// ORIGINAL: 0x004B3F90 ??_GSocialWin@@WEEE@AEPAXI@Z 0x004B3F90-0x004B3F9B BYTE_EXACT
+// symbol    ??_ESocialWin@@WEEE@AEPAXI@Z
+// CORRECTED from ??3SocialWin@@SAXPAXI@Z
+//   11 bytes, `sub ecx, 0x444; jmp 0x004B3F50` into
+//   ??_GSocialWin@@UAEPAXI@Z, which executes `ret 4`; no stack access
+//   and the receiver stays in ECX. `WEEE@` re-demangles to
+//   adjustor{1092} and 1092 == 0x444, the constant subtracted
+// size      11 bytes
+// prototype
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: the forwarded call's
+Status: Complete
+*/

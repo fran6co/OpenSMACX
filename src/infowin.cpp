@@ -47,7 +47,6 @@
 #include "technology.h"
 #include <cstring>
 
-
 // Process-wide InfoWin lifecycle; original table callback 0x004562C0
 // constructs the object at 0x007AD2A0 and registers its teardown.
 // Extent: ctor 0x00459500 builds button_ (PushButton, asserted 0xB00) at +0x9D0,
@@ -56,11 +55,25 @@
 InfoWin ConsoleInfoWin;
 void __cdecl help_any();
 
-
 static void infowin_append_number(char *out, int value) {
     char number[80];
     _itoa(value, number, 10);
     strcat(out, number);
+}
+
+/*
+Purpose: Unknown; the legacy implementation is a bare return with no body.
+// ORIGINAL: 0x004562F0 ?UNK1@InfoWin@@QAEXXZ 0x004562F0-0x004562F1 BYTE_EXACT
+// size      1 bytes
+// prototype void (__thiscall ?UNK1@InfoWin@@QAEXXZ)(InfoWin* this)
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: n/a
+Status: Complete
+*/
+void InfoWin::UNK1() {
 }
 
 // setup_text's string literals, read from the pushed operands of the pinned
@@ -75,53 +88,53 @@ static void infowin_append_number(char *out, int value) {
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x00456300
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x00456300
 // RECOVERY_LITERAL: v2 merged 0x00682EA0 0x00682EA2 ??_C@_01FCCL@?$CF?$AA@ 0x00456300
-// RECOVERY_LITERAL: v1 0x0068518C 0x0068518E $SG55046 0x00456300
-// RECOVERY_LITERAL: v1 0x00685190 0x00685192 $SG55047 0x00456300
-// RECOVERY_LITERAL: v1 0x00685194 0x00685196 $SG55050 0x00456300
-// RECOVERY_LITERAL: v1 0x00685198 0x0068519A $SG55051 0x00456300
-// RECOVERY_LITERAL: v1 0x0068519C 0x0068519E $SG55052 0x00456300
-// RECOVERY_LITERAL: v1 0x006851A0 0x006851A2 $SG55054 0x00456300
-// RECOVERY_LITERAL: v1 0x006851A4 0x006851A6 $SG55055 0x00456300
-// RECOVERY_LITERAL: v1 0x006851A8 0x006851AA $SG55056 0x00456300
-// RECOVERY_LITERAL: v1 0x006851AC 0x006851AE $SG55057 0x00456300
-// RECOVERY_LITERAL: v1 0x006851B0 0x006851B2 $SG55058 0x00456300
-// RECOVERY_LITERAL: v1 0x006851B4 0x006851B6 $SG55059 0x00456300
-// RECOVERY_LITERAL: v1 0x006851B8 0x006851BA $SG55061 0x00456300
-// RECOVERY_LITERAL: v1 0x006851BC 0x006851BE $SG55063 0x00456300
-// RECOVERY_LITERAL: v1 0x006851C0 0x006851C2 $SG55064 0x00456300
-// RECOVERY_LITERAL: v1 0x006851C4 0x006851C6 $SG55065 0x00456300
-// RECOVERY_LITERAL: v1 0x006851C8 0x006851CA $SG55066 0x00456300
-// RECOVERY_LITERAL: v1 0x006851CC 0x006851CE $SG55067 0x00456300
-// RECOVERY_LITERAL: v1 0x006851D0 0x006851D2 $SG55068 0x00456300
-// RECOVERY_LITERAL: v1 0x006851D4 0x006851E0 $SG55070 0x00456300
-// RECOVERY_LITERAL: v1 0x006851E0 0x006851E2 $SG55071 0x00456300
-// RECOVERY_LITERAL: v1 0x006851E4 0x006851E6 $SG55072 0x00456300
-// RECOVERY_LITERAL: v1 0x006851E8 0x006851EA $SG55073 0x00456300
-// RECOVERY_LITERAL: v1 0x006851EC 0x006851EE $SG55074 0x00456300
-// RECOVERY_LITERAL: v1 0x006851F0 0x006851F2 $SG55086 0x00456300
-// RECOVERY_LITERAL: v1 0x006851F4 0x006851F6 $SG55087 0x00456300
-// RECOVERY_LITERAL: v1 0x006851F8 0x006851FA $SG55088 0x00456300
-// RECOVERY_LITERAL: v1 0x006851FC 0x006851FE $SG55089 0x00456300
-// RECOVERY_LITERAL: v1 0x00685200 0x00685202 $SG55090 0x00456300
-// RECOVERY_LITERAL: v1 0x00685204 0x00685206 $SG55091 0x00456300
-// RECOVERY_LITERAL: v1 0x00685208 0x0068520A $SG55097 0x00456300
-// RECOVERY_LITERAL: v1 0x0068520C 0x0068520E $SG55098 0x00456300
-// RECOVERY_LITERAL: v1 0x00685210 0x00685212 $SG55103 0x00456300
-// RECOVERY_LITERAL: v1 0x00685214 0x00685216 $SG55104 0x00456300
-// RECOVERY_LITERAL: v1 0x00685218 0x0068521A $SG55109 0x00456300
-// RECOVERY_LITERAL: v1 0x0068521C 0x0068521E $SG55110 0x00456300
-// RECOVERY_LITERAL: v1 0x00685220 0x00685222 $SG55115 0x00456300
-// RECOVERY_LITERAL: v1 0x00685224 0x00685226 $SG55116 0x00456300
-// RECOVERY_LITERAL: v1 0x00685228 0x0068522A $SG55127 0x00456300
-// RECOVERY_LITERAL: v1 0x0068522C 0x0068522E $SG55128 0x00456300
-// RECOVERY_LITERAL: v1 0x00685230 0x00685232 $SG55131 0x00456300
-// RECOVERY_LITERAL: v1 0x00685234 0x00685236 $SG55132 0x00456300
-// RECOVERY_LITERAL: v1 0x00685238 0x00685241 $SG55180 0x00456300
-// RECOVERY_LITERAL: v1 0x00685244 0x00685246 $SG55188 0x00456300
-// RECOVERY_LITERAL: v1 0x00685248 0x0068524A $SG55189 0x00456300
-// RECOVERY_LITERAL: v1 0x0068524C 0x0068524E $SG55207 0x00456300
-// RECOVERY_LITERAL: v1 0x00685250 0x00685252 $SG55210 0x00456300
-// RECOVERY_LITERAL: v1 0x00685254 0x00685256 $SG55211 0x00456300
+// RECOVERY_LITERAL: v1 0x0068518C 0x0068518E $SG55049 0x00456300
+// RECOVERY_LITERAL: v1 0x00685190 0x00685192 $SG55050 0x00456300
+// RECOVERY_LITERAL: v1 0x00685194 0x00685196 $SG55053 0x00456300
+// RECOVERY_LITERAL: v1 0x00685198 0x0068519A $SG55054 0x00456300
+// RECOVERY_LITERAL: v1 0x0068519C 0x0068519E $SG55055 0x00456300
+// RECOVERY_LITERAL: v1 0x006851A0 0x006851A2 $SG55057 0x00456300
+// RECOVERY_LITERAL: v1 0x006851A4 0x006851A6 $SG55058 0x00456300
+// RECOVERY_LITERAL: v1 0x006851A8 0x006851AA $SG55059 0x00456300
+// RECOVERY_LITERAL: v1 0x006851AC 0x006851AE $SG55060 0x00456300
+// RECOVERY_LITERAL: v1 0x006851B0 0x006851B2 $SG55061 0x00456300
+// RECOVERY_LITERAL: v1 0x006851B4 0x006851B6 $SG55062 0x00456300
+// RECOVERY_LITERAL: v1 0x006851B8 0x006851BA $SG55064 0x00456300
+// RECOVERY_LITERAL: v1 0x006851BC 0x006851BE $SG55066 0x00456300
+// RECOVERY_LITERAL: v1 0x006851C0 0x006851C2 $SG55067 0x00456300
+// RECOVERY_LITERAL: v1 0x006851C4 0x006851C6 $SG55068 0x00456300
+// RECOVERY_LITERAL: v1 0x006851C8 0x006851CA $SG55069 0x00456300
+// RECOVERY_LITERAL: v1 0x006851CC 0x006851CE $SG55070 0x00456300
+// RECOVERY_LITERAL: v1 0x006851D0 0x006851D2 $SG55071 0x00456300
+// RECOVERY_LITERAL: v1 0x006851D4 0x006851E0 $SG55073 0x00456300
+// RECOVERY_LITERAL: v1 0x006851E0 0x006851E2 $SG55074 0x00456300
+// RECOVERY_LITERAL: v1 0x006851E4 0x006851E6 $SG55075 0x00456300
+// RECOVERY_LITERAL: v1 0x006851E8 0x006851EA $SG55076 0x00456300
+// RECOVERY_LITERAL: v1 0x006851EC 0x006851EE $SG55077 0x00456300
+// RECOVERY_LITERAL: v1 0x006851F0 0x006851F2 $SG55089 0x00456300
+// RECOVERY_LITERAL: v1 0x006851F4 0x006851F6 $SG55090 0x00456300
+// RECOVERY_LITERAL: v1 0x006851F8 0x006851FA $SG55091 0x00456300
+// RECOVERY_LITERAL: v1 0x006851FC 0x006851FE $SG55092 0x00456300
+// RECOVERY_LITERAL: v1 0x00685200 0x00685202 $SG55093 0x00456300
+// RECOVERY_LITERAL: v1 0x00685204 0x00685206 $SG55094 0x00456300
+// RECOVERY_LITERAL: v1 0x00685208 0x0068520A $SG55100 0x00456300
+// RECOVERY_LITERAL: v1 0x0068520C 0x0068520E $SG55101 0x00456300
+// RECOVERY_LITERAL: v1 0x00685210 0x00685212 $SG55106 0x00456300
+// RECOVERY_LITERAL: v1 0x00685214 0x00685216 $SG55107 0x00456300
+// RECOVERY_LITERAL: v1 0x00685218 0x0068521A $SG55112 0x00456300
+// RECOVERY_LITERAL: v1 0x0068521C 0x0068521E $SG55113 0x00456300
+// RECOVERY_LITERAL: v1 0x00685220 0x00685222 $SG55118 0x00456300
+// RECOVERY_LITERAL: v1 0x00685224 0x00685226 $SG55119 0x00456300
+// RECOVERY_LITERAL: v1 0x00685228 0x0068522A $SG55130 0x00456300
+// RECOVERY_LITERAL: v1 0x0068522C 0x0068522E $SG55131 0x00456300
+// RECOVERY_LITERAL: v1 0x00685230 0x00685232 $SG55134 0x00456300
+// RECOVERY_LITERAL: v1 0x00685234 0x00685236 $SG55135 0x00456300
+// RECOVERY_LITERAL: v1 0x00685238 0x00685241 $SG55183 0x00456300
+// RECOVERY_LITERAL: v1 0x00685244 0x00685246 $SG55191 0x00456300
+// RECOVERY_LITERAL: v1 0x00685248 0x0068524A $SG55192 0x00456300
+// RECOVERY_LITERAL: v1 0x0068524C 0x0068524E $SG55210 0x00456300
+// RECOVERY_LITERAL: v1 0x00685250 0x00685252 $SG55213 0x00456300
+// RECOVERY_LITERAL: v1 0x00685254 0x00685256 $SG55214 0x00456300
 // ORIGINAL: 0x00456300 ?setup_text@InfoWin@@QAEXXZ 0x00456300-0x0045838D BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00456300.cpp; pinned body00456300..0045838D", "Native eight-way jump table004583A8; pane-state normalization is signed remainder modulo8. Font+0C is natural line height, separately from adjusted row pitch.", "Native ranking scores use indices1..7; history reads signed16 samples with incrementing turn stride/divisor. Best-stat ties select later living factions, region sums use indices5..66.", "Rules string fields are real heap pointers produced by text_item_string/Strings::put; Strings::get retains a historical32-bit integer address ABI. Explicit call-boundary conversions do not make these fields ordinal indices.", "recovery/tasks/infowin-ownership.json; complete-owner scope expansion retained; actual-source host damage controls and fresh native compilation required"], "reason": "Recover the complete information-pane text and chart builder through genuine InfoWin rows, Font metrics, faction/rules storage and Buffer graphics. Preserve the existing original identity, seed and historical obligations; this binding is not a matching, runtime or acceptance claim."}
 // Transcribed from the image in its block order: the case bodies are laid out
@@ -735,156 +748,6 @@ void InfoWin::setup_text() {
         }
     }
 }
-extern RECT InfoPanelBounds;
-
-// The original compares the cached interface width at 0x00939E5C, not the
-// live Win screen width, and reads the GraphicWin virtual base's DIB height
-// through ConsoleGlobal. `pixel_height()` handles its top-down sign.
-// ORIGINAL: 0x00458D60 ?UNK4@InfoWin@@QAEXXZ 0x00458D60-0x00458DBB BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["image:0x00458D60-0x00458DBB compares the cached interface-width object at 0x00939E5C", "git:9e39965b:src/recovered/units/00458d60.cpp", "source:src/game.h:IfaceScreenWidth", "source:src/console.h:GraphicWin virtual base", "source:src/buffer.h:Dib"], "reason": "The original stores one RECT at 0x00939EF8, selecting its extent from IfaceScreenWidth and the Console GraphicWin Buffer DIB height; the source name describes the observed behavior, not the catalog placeholder UNK4."}
-// symbol    ?configure_panel_bounds@InfoWin@@QAEXXZ
-void InfoWin::configure_panel_bounds() {
-    int panel_width;
-    int panel_height;
-    if (IfaceScreenWidth >= 1000) {
-        panel_width = 250;
-        panel_height = 212;
-    } else {
-        panel_width = 200;
-        panel_height = 180;
-    }
-    int top = ConsoleGlobal.pixel_height();
-    InfoPanelBounds.left = 0;
-    InfoPanelBounds.right = panel_width;
-    InfoPanelBounds.top = top;
-    InfoPanelBounds.bottom = top + panel_height;
-    StatusFlags |= 4;
-}
-
-// ORIGINAL: 0x004592A0 ?init@InfoWin@@QAEXXZ 0x004592A0-0x00459414 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["image:0x004592A0-0x00459414", "git:9e39965b:src/recovered/units/004592a0.cpp", "source:src/infowin.h:owned members", "source:src/maininterface.h:info_panel_frame_"], "reason": "Initialize the typed InfoWin pane states, font, paired pane rectangles, bounds and timer callback in the owner; the original reads MainInterfaceGlobal+0xDA0 as one panel RECT and conditionally initializes the shared panel extent."}
-void InfoWin::init() {
-    pane_states_[0] = -1;
-    pane_states_[1] = -1;
-    redraw_phase_ = -1;
-    field_B4_ = -1;
-    timer_suppressed_ = 0;
-    hold_toggle_ = 0;
-    timer_pending_ = 0;
-    field_84_ = 1;
-    active_pane_ = 1;
-
-    if ((StatusFlags & 4) == 0) configure_panel_bounds();
-
-    if (WinScreenWidth == 800) {
-        font_.init(const_cast<char *>(DefaultFontFace), 10, 0);
-    } else {
-        font_.init(const_cast<char *>(DefaultFontFace), 12, 0);
-    }
-    font_.unk_1_ = 4;
-
-    RECT pane = MainInterfaceGlobal.info_panel_frame();
-    // The image narrows by 0x20 first, then insets every edge by 7.
-    pane.right -= 0x20;
-    expand_rect(&pane, -7, -7);
-    if (WinScreenWidth != 800) {
-        pane.right = (pane.right - pane.left - 3) / 2 + pane.left;
-        pane_rects_[0] = pane;
-        const int stride = pane.right - pane.left + 3;
-        pane.left += stride;
-        pane.right += stride;
-    } else {
-        pane_rects_[0] = pane;
-    }
-    pane_rects_[1] = pane;
-    UnionRect(&bounds_, &pane_rects_[0], &pane_rects_[1]);
-    timer_.start(InfoWin::timer_daemon, 10, 50, 50);
-}
-
-// The timer dispatches a plain C callback. Its argument is forwarded as the
-// timer stage, while the process-wide information window owns the state.
-// ORIGINAL: 0x00459260 ?timer_daemon@InfoWin@@QAAXH@Z 0x00459260-0x0045927C BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["image:0x00459260-0x0045927C", "git:8e72de62:src/recovered/00459260.cpp", "source:src/console.cpp:ConsoleInfoWin", "source:src/map.cpp:WorldClimateSkipTerrainClear"], "reason": "The stack-only callback forwards its tick argument to the process-wide InfoWin timer_proc unless climate terrain clearing is active; the old Q-prefixed catalog label is not evidence for an instance receiver."}
-// symbol    ?timer_daemon@InfoWin@@SAXH@Z
-void __cdecl InfoWin::timer_daemon(int tick) {
-    if (WorldClimateSkipTerrainClear == 0) {
-        ConsoleInfoWin.timer_proc(tick);
-    }
-}
-
-// Reveal the active pane until it has reached its timed limit. The final
-// pause is suppressed while the adjacent main-interface control is visible.
-// That control is flat_button_[11]: MainInterfaceGlobal is at 0x007AE820,
-// the array begins at +0xE00, and each FlatButton occupies 0xB4C bytes
-// (flatbutton.h:66), placing element 11 at 0x007B7264.
-// ORIGINAL: 0x00459150 ?timer_proc@InfoWin@@QAEXH@Z 0x00459150-0x00459260 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/00459150.cpp"], "reason": "Home InfoWin timer behavior with typed pane members and MainInterface flat-button slot"}
-void InfoWin::timer_proc(int a1) {
-    if (timer_suppressed_ != 0) return;
-    if (IfaceIdToSlotStorage[ActiveIfaceIdStorage] != 0) return;
-    if (MainInterfaceGlobal.flat_button_[11].is_visible() != 0) return;
-
-    ++visible_characters_[active_pane_];
-    const int pane = active_pane_;
-    const int length = text_lengths_[pane];
-    const int count = visible_characters_[pane];
-    if (count > length + 0x32) {
-        int mouse_x;
-        int mouse_y;
-        MainInterfaceGlobal.get_mouse_pos(&mouse_x, &mouse_y);
-        // A named flag: the image tests all three conditions before laying
-        // out the hold arm as the fall-through.
-        int hold = in_box(mouse_x, mouse_y, &bounds_) != 0 ||
-                   timer_pending_ != 0 || hold_toggle_ != 0;
-        if (hold) {
-            const int current_pane = active_pane_;
-            visible_characters_[current_pane] =
-                text_lengths_[current_pane] + 0x28;
-            hold_toggle_ = hold_toggle_ == 0 ? 1 : 0;
-            draw_text(-1);
-            return;
-        }
-        timer_change(a1);
-        return;
-    }
-
-    if (count <= length + 1) draw_text(pane);
-}
-
-// Advance the selected information pane through its valid display states,
-// then repaint the newly selected pane.
-// ORIGINAL: 0x00458FF0 ?timer_change@InfoWin@@QAEXH@Z 0x00458FF0-0x00459141 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["git:c4c11a8a:src/recovered/units/00458ff0.cpp", "source:src/infowin.h", "source:src/game.cpp:InterfaceBoxStyles", "pinned:0x004590C7-0x004590DF clears 0x007AF174, 0x007AF17C, 0x007AF178 and 0x007AF180 after successful state_valid", "source:MainInterfaceGlobal at 0x007AE820 has its GraphicWin Buffer subobject at +0x444; those destinations are Buffer +0x510, +0x518, +0x514 and +0x51C", "source:Buffer::reset_text_state clears the existing fields in that original order; InfoWin::draw_text uses the same owner operation"], "reason": "Home the timed pane transition with owned InfoWin state, pane rectangle and box style. The former animation-counter alias actually addressed MainInterfaceGlobal's Buffer text state; reset those members after the successful validity loop, preserving the original store order and callbacks."}
-void InfoWin::timer_change(int) {
-    if (IfaceIdToSlotStorage[ActiveIfaceIdStorage] != 0) return;
-
-    const int old_pane = active_pane_;
-    hold_toggle_ = 0;
-    if (WinScreenWidth == 800) {
-        active_pane_ = 0;
-    } else {
-        active_pane_ = (old_pane - 1) & 1;
-    }
-
-    int first = 1;
-    for (;;) {
-        if (redraw_phase_ >= 0) {
-            pane_states_[active_pane_] = (redraw_phase_ + 1) % 8;
-        } else {
-            pane_states_[active_pane_] =
-                (pane_states_[first ? old_pane : active_pane_] + 1) % 8;
-        }
-        redraw_phase_ = -1;
-        first = 0;
-        if (state_valid(pane_states_[active_pane_])) break;
-    }
-
-    MainInterfaceGlobal.reset_text_state();
-    visible_characters_[0] = 0;
-    visible_characters_[1] = 0;
-    timer_pending_ = 0;
-    UNK2();
-}
 
 // ORIGINAL: 0x00458420 ?draw_text@InfoWin@@QAEXH@Z 0x00458420-0x004588A9 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x00458420-0x004588A9"], "reason": "Recovered original behavior through real source classes and owned members; source remains subject to byte and structural verification."}
@@ -1015,18 +878,18 @@ void InfoWin::UNK2() {
 }
 
 /*
-Purpose: Unknown; the legacy implementation is a bare return with no body.
-// ORIGINAL: 0x004562F0 ?UNK1@InfoWin@@QAEXXZ 0x004562F0-0x004562F1 BYTE_EXACT
-// size      1 bytes
-// prototype void (__thiscall ?UNK1@InfoWin@@QAEXXZ)(InfoWin* this)
-// callers   0   call targets   0
+Purpose: Unknown; the legacy implementation ignores its arguments and returns.
+// ORIGINAL: 0x00458900 ?change@InfoWin@@QAEXH@Z 0x00458900-0x00458903 BYTE_EXACT
+// size      3 bytes
+// prototype void (__thiscall ?change@InfoWin@@QAEXH@Z)(InfoWin* this, int)
+// callers   10   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
 // calls     (none)
 Return Value: n/a
 Status: Complete
 */
-void InfoWin::UNK1() {
+void InfoWin::change(int) {
 }
 
 /*
@@ -1042,6 +905,21 @@ Return Value: n/a
 Status: Complete
 */
 void InfoWin::on_redraw() {
+}
+
+/*
+Purpose: Unknown; the legacy implementation ignores its arguments and returns.
+// ORIGINAL: 0x00458920 ?UNK3@InfoWin@@QAEXHH@Z 0x00458920-0x00458923 BYTE_EXACT
+// size      3 bytes
+// prototype void (__thiscall ?UNK3@InfoWin@@QAEXHH@Z)(InfoWin* this, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: n/a
+Status: Complete
+*/
+void InfoWin::UNK3(int, int) {
 }
 
 // ORIGINAL: 0x00458930 ?on_left_click@InfoWin@@QAEXHH@Z 0x00458930-0x004589C0 BYTE_EXACT
@@ -1063,6 +941,99 @@ void InfoWin::on_left_click(int, int) {
     visible_characters_[0] = text_lengths_[0] + 1;
     visible_characters_[1] = text_lengths_[1] + 1;
     draw_text(-1);
+}
+
+// The original pulls each menu caption from the label table, then applies
+// the chosen state to the active pane. The menu's stored item ID is not the
+// same as its selected slot; PullDown owns that translation.
+// ORIGINAL: 0x004589C0 ?right_menu@InfoWin@@QAEXHH@Z 0x004589C0-0x00458D3A;0x00655280-0x00655295 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["image:0x004589C0-0x00458D3A", "image:0x00655280-0x00655295", "git:bfa66ccf:src/recovered/units/004589c0.cpp", "source:src/pulldown.h:get_selected_id"], "reason": "Home the information-pane context menu with the real PullDown item-ID API, source-owned label table, pane state and MainInterface renderer; retain the original secondary EH span as a restoration obligation."}
+void InfoWin::right_menu(int x, int y) {
+    PullDown menu;
+    MainInterfaceGlobal.client_to_screen(&x, &y);
+    menu.init(0);
+    if (state_valid(0)) menu.add_item(0, StringTable.get(Labels.strings_ptr[0x92C / 4]));
+    if (state_valid(1)) menu.add_item(1, StringTable.get(Labels.strings_ptr[0x930 / 4]));
+    if (state_valid(2)) menu.add_item(2, StringTable.get(Labels.strings_ptr[0x934 / 4]));
+    if (state_valid(3)) menu.add_item(3, StringTable.get(Labels.strings_ptr[0x938 / 4]));
+    if (state_valid(4)) menu.add_item(4, StringTable.get(Labels.strings_ptr[0x948 / 4]));
+    if (state_valid(5)) menu.add_item(5, StringTable.get(Labels.strings_ptr[0x94C / 4]));
+    if (state_valid(6)) menu.add_item(6, StringTable.get(Labels.strings_ptr[0x950 / 4]));
+    if (state_valid(7)) menu.add_item(7, StringTable.get(Labels.strings_ptr[0x954 / 4]));
+    menu.add_separator(99);
+    menu.add_item(20, StringTable.get(Labels.strings_ptr[0x8FC / 4]));
+    menu.show(x, y, pop_expire);
+
+    if ((GameDataStateStorage.fields_.game_state_ & STATE_UNK_800) == 0) {
+        const int selected_index = menu.get_selected();
+        // The pinned caller checks only the signed upper bound before indexing.
+        if (selected_index < 64) {
+            const int selection = menu.item_id(selected_index);
+            if (selection >= 0 && selection <= 16 && state_valid(selection)) {
+                const int pane = active_pane_;
+                pane_states_[pane] = selection;
+                while (!state_valid(pane_states_[pane])) {
+                    pane_states_[pane] = (pane_states_[pane] + 1) % 8;
+                }
+                hold_toggle_ = 0;
+                visible_characters_[0] = text_lengths_[0] + 1;
+                visible_characters_[1] = text_lengths_[1] + 1;
+                timer_pending_ = 0;
+                MainInterfaceGlobal.box_sprite(&pane_rects_[active_pane_],
+                                               &InterfaceBoxStyles[18]);
+                // The original tests the pane-state array address, not contents.
+                if (pane_states_ != 0) {
+                    visible_characters_[0] = 0;
+                    visible_characters_[1] = 0;
+                }
+                setup_text();
+                draw_text(active_pane_);
+                return;
+            } else if (selection == 20) {
+                help_any();
+            }
+        }
+    }
+}
+
+/*
+// ORIGINAL: 0x00458D40 ?on_right_click@InfoWin@@QAEXHH@Z 0x00458D40-0x00458D54 BYTE_EXACT
+// size      20 bytes
+// prototype void (__thiscall ?on_right_click@InfoWin@@QAEXHH@Z)(InfoWin* this, int, int)
+// callers   1   call targets   1
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     0x004589C0
+Status: Complete
+*/
+void InfoWin::on_right_click(int a, int b) {
+    right_menu(a, b);
+}
+
+extern RECT InfoPanelBounds;
+
+// The original compares the cached interface width at 0x00939E5C, not the
+// live Win screen width, and reads the GraphicWin virtual base's DIB height
+// through ConsoleGlobal. `pixel_height()` handles its top-down sign.
+// ORIGINAL: 0x00458D60 ?UNK4@InfoWin@@QAEXXZ 0x00458D60-0x00458DBB BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["image:0x00458D60-0x00458DBB compares the cached interface-width object at 0x00939E5C", "git:9e39965b:src/recovered/units/00458d60.cpp", "source:src/game.h:IfaceScreenWidth", "source:src/console.h:GraphicWin virtual base", "source:src/buffer.h:Dib"], "reason": "The original stores one RECT at 0x00939EF8, selecting its extent from IfaceScreenWidth and the Console GraphicWin Buffer DIB height; the source name describes the observed behavior, not the catalog placeholder UNK4."}
+// symbol    ?configure_panel_bounds@InfoWin@@QAEXXZ
+void InfoWin::configure_panel_bounds() {
+    int panel_width;
+    int panel_height;
+    if (IfaceScreenWidth >= 1000) {
+        panel_width = 250;
+        panel_height = 212;
+    } else {
+        panel_width = 200;
+        panel_height = 180;
+    }
+    int top = ConsoleGlobal.pixel_height();
+    InfoPanelBounds.left = 0;
+    InfoPanelBounds.right = panel_width;
+    InfoPanelBounds.top = top;
+    InfoPanelBounds.bottom = top + panel_height;
+    StatusFlags |= 4;
 }
 
 // State numbers are presentation modes; their display names remain unknown.
@@ -1146,40 +1117,90 @@ void InfoWin::set_state(int state, int a2) {
     UNK2();
 }
 
+// Advance the selected information pane through its valid display states,
+// then repaint the newly selected pane.
+// ORIGINAL: 0x00458FF0 ?timer_change@InfoWin@@QAEXH@Z 0x00458FF0-0x00459141 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["git:c4c11a8a:src/recovered/units/00458ff0.cpp", "source:src/infowin.h", "source:src/game.cpp:InterfaceBoxStyles", "pinned:0x004590C7-0x004590DF clears 0x007AF174, 0x007AF17C, 0x007AF178 and 0x007AF180 after successful state_valid", "source:MainInterfaceGlobal at 0x007AE820 has its GraphicWin Buffer subobject at +0x444; those destinations are Buffer +0x510, +0x518, +0x514 and +0x51C", "source:Buffer::reset_text_state clears the existing fields in that original order; InfoWin::draw_text uses the same owner operation"], "reason": "Home the timed pane transition with owned InfoWin state, pane rectangle and box style. The former animation-counter alias actually addressed MainInterfaceGlobal's Buffer text state; reset those members after the successful validity loop, preserving the original store order and callbacks."}
+void InfoWin::timer_change(int) {
+    if (IfaceIdToSlotStorage[ActiveIfaceIdStorage] != 0) return;
 
+    const int old_pane = active_pane_;
+    hold_toggle_ = 0;
+    if (WinScreenWidth == 800) {
+        active_pane_ = 0;
+    } else {
+        active_pane_ = (old_pane - 1) & 1;
+    }
 
-/*
-Purpose: Unknown; the legacy implementation ignores its arguments and returns.
-// ORIGINAL: 0x00458900 ?change@InfoWin@@QAEXH@Z 0x00458900-0x00458903 BYTE_EXACT
-// size      3 bytes
-// prototype void (__thiscall ?change@InfoWin@@QAEXH@Z)(InfoWin* this, int)
-// callers   10   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: n/a
-Status: Complete
-*/
-void InfoWin::change(int) {
+    int first = 1;
+    for (;;) {
+        if (redraw_phase_ >= 0) {
+            pane_states_[active_pane_] = (redraw_phase_ + 1) % 8;
+        } else {
+            pane_states_[active_pane_] =
+                (pane_states_[first ? old_pane : active_pane_] + 1) % 8;
+        }
+        redraw_phase_ = -1;
+        first = 0;
+        if (state_valid(pane_states_[active_pane_])) break;
+    }
+
+    MainInterfaceGlobal.reset_text_state();
+    visible_characters_[0] = 0;
+    visible_characters_[1] = 0;
+    timer_pending_ = 0;
+    UNK2();
 }
 
+// Reveal the active pane until it has reached its timed limit. The final
+// pause is suppressed while the adjacent main-interface control is visible.
+// That control is flat_button_[11]: MainInterfaceGlobal is at 0x007AE820,
+// the array begins at +0xE00, and each FlatButton occupies 0xB4C bytes
+// (flatbutton.h:66), placing element 11 at 0x007B7264.
+// ORIGINAL: 0x00459150 ?timer_proc@InfoWin@@QAEXH@Z 0x00459150-0x00459260 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/00459150.cpp"], "reason": "Home InfoWin timer behavior with typed pane members and MainInterface flat-button slot"}
+void InfoWin::timer_proc(int a1) {
+    if (timer_suppressed_ != 0) return;
+    if (IfaceIdToSlotStorage[ActiveIfaceIdStorage] != 0) return;
+    if (MainInterfaceGlobal.flat_button_[11].is_visible() != 0) return;
 
-/*
-Purpose: Unknown; the legacy implementation ignores its arguments and returns.
-// ORIGINAL: 0x00458920 ?UNK3@InfoWin@@QAEXHH@Z 0x00458920-0x00458923 BYTE_EXACT
-// size      3 bytes
-// prototype void (__thiscall ?UNK3@InfoWin@@QAEXHH@Z)(InfoWin* this, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: n/a
-Status: Complete
-*/
-void InfoWin::UNK3(int, int) {
+    ++visible_characters_[active_pane_];
+    const int pane = active_pane_;
+    const int length = text_lengths_[pane];
+    const int count = visible_characters_[pane];
+    if (count > length + 0x32) {
+        int mouse_x;
+        int mouse_y;
+        MainInterfaceGlobal.get_mouse_pos(&mouse_x, &mouse_y);
+        // A named flag: the image tests all three conditions before laying
+        // out the hold arm as the fall-through.
+        int hold = in_box(mouse_x, mouse_y, &bounds_) != 0 ||
+                   timer_pending_ != 0 || hold_toggle_ != 0;
+        if (hold) {
+            const int current_pane = active_pane_;
+            visible_characters_[current_pane] =
+                text_lengths_[current_pane] + 0x28;
+            hold_toggle_ = hold_toggle_ == 0 ? 1 : 0;
+            draw_text(-1);
+            return;
+        }
+        timer_change(a1);
+        return;
+    }
+
+    if (count <= length + 1) draw_text(pane);
 }
 
-
+// The timer dispatches a plain C callback. Its argument is forwarded as the
+// timer stage, while the process-wide information window owns the state.
+// ORIGINAL: 0x00459260 ?timer_daemon@InfoWin@@QAAXH@Z 0x00459260-0x0045927C BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["image:0x00459260-0x0045927C", "git:8e72de62:src/recovered/00459260.cpp", "source:src/console.cpp:ConsoleInfoWin", "source:src/map.cpp:WorldClimateSkipTerrainClear"], "reason": "The stack-only callback forwards its tick argument to the process-wide InfoWin timer_proc unless climate terrain clearing is active; the old Q-prefixed catalog label is not evidence for an instance receiver."}
+// symbol    ?timer_daemon@InfoWin@@SAXH@Z
+void __cdecl InfoWin::timer_daemon(int tick) {
+    if (WorldClimateSkipTerrainClear == 0) {
+        ConsoleInfoWin.timer_proc(tick);
+    }
+}
 
 /*
 Purpose: Cancel the pending info-window timer, if one is outstanding.
@@ -1200,118 +1221,46 @@ void InfoWin::reset() {
     }
 }
 
+// ORIGINAL: 0x004592A0 ?init@InfoWin@@QAEXXZ 0x004592A0-0x00459414 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["image:0x004592A0-0x00459414", "git:9e39965b:src/recovered/units/004592a0.cpp", "source:src/infowin.h:owned members", "source:src/maininterface.h:info_panel_frame_"], "reason": "Initialize the typed InfoWin pane states, font, paired pane rectangles, bounds and timer callback in the owner; the original reads MainInterfaceGlobal+0xDA0 as one panel RECT and conditionally initializes the shared panel extent."}
+void InfoWin::init() {
+    pane_states_[0] = -1;
+    pane_states_[1] = -1;
+    redraw_phase_ = -1;
+    field_B4_ = -1;
+    timer_suppressed_ = 0;
+    hold_toggle_ = 0;
+    timer_pending_ = 0;
+    field_84_ = 1;
+    active_pane_ = 1;
 
-/*
-// ORIGINAL: 0x00458D40 ?on_right_click@InfoWin@@QAEXHH@Z 0x00458D40-0x00458D54 BYTE_EXACT
-// size      20 bytes
-// prototype void (__thiscall ?on_right_click@InfoWin@@QAEXHH@Z)(InfoWin* this, int, int)
-// callers   1   call targets   1
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     0x004589C0
-Status: Complete
-*/
-void InfoWin::on_right_click(int a, int b) {
-    right_menu(a, b);
-}
+    if ((StatusFlags & 4) == 0) configure_panel_bounds();
 
-// The original pulls each menu caption from the label table, then applies
-// the chosen state to the active pane. The menu's stored item ID is not the
-// same as its selected slot; PullDown owns that translation.
-// ORIGINAL: 0x004589C0 ?right_menu@InfoWin@@QAEXHH@Z 0x004589C0-0x00458D3A;0x00655280-0x00655295 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["image:0x004589C0-0x00458D3A", "image:0x00655280-0x00655295", "git:bfa66ccf:src/recovered/units/004589c0.cpp", "source:src/pulldown.h:get_selected_id"], "reason": "Home the information-pane context menu with the real PullDown item-ID API, source-owned label table, pane state and MainInterface renderer; retain the original secondary EH span as a restoration obligation."}
-void InfoWin::right_menu(int x, int y) {
-    PullDown menu;
-    MainInterfaceGlobal.client_to_screen(&x, &y);
-    menu.init(0);
-    if (state_valid(0)) menu.add_item(0, StringTable.get(Labels.strings_ptr[0x92C / 4]));
-    if (state_valid(1)) menu.add_item(1, StringTable.get(Labels.strings_ptr[0x930 / 4]));
-    if (state_valid(2)) menu.add_item(2, StringTable.get(Labels.strings_ptr[0x934 / 4]));
-    if (state_valid(3)) menu.add_item(3, StringTable.get(Labels.strings_ptr[0x938 / 4]));
-    if (state_valid(4)) menu.add_item(4, StringTable.get(Labels.strings_ptr[0x948 / 4]));
-    if (state_valid(5)) menu.add_item(5, StringTable.get(Labels.strings_ptr[0x94C / 4]));
-    if (state_valid(6)) menu.add_item(6, StringTable.get(Labels.strings_ptr[0x950 / 4]));
-    if (state_valid(7)) menu.add_item(7, StringTable.get(Labels.strings_ptr[0x954 / 4]));
-    menu.add_separator(99);
-    menu.add_item(20, StringTable.get(Labels.strings_ptr[0x8FC / 4]));
-    menu.show(x, y, pop_expire);
-
-    if ((GameDataStateStorage.fields_.game_state_ & STATE_UNK_800) == 0) {
-        const int selected_index = menu.get_selected();
-        // The pinned caller checks only the signed upper bound before indexing.
-        if (selected_index < 64) {
-            const int selection = menu.item_id(selected_index);
-            if (selection >= 0 && selection <= 16 && state_valid(selection)) {
-                const int pane = active_pane_;
-                pane_states_[pane] = selection;
-                while (!state_valid(pane_states_[pane])) {
-                    pane_states_[pane] = (pane_states_[pane] + 1) % 8;
-                }
-                hold_toggle_ = 0;
-                visible_characters_[0] = text_lengths_[0] + 1;
-                visible_characters_[1] = text_lengths_[1] + 1;
-                timer_pending_ = 0;
-                MainInterfaceGlobal.box_sprite(&pane_rects_[active_pane_],
-                                               &InterfaceBoxStyles[18]);
-                // The original tests the pane-state array address, not contents.
-                if (pane_states_ != 0) {
-                    visible_characters_[0] = 0;
-                    visible_characters_[1] = 0;
-                }
-                setup_text();
-                draw_text(active_pane_);
-                return;
-            } else if (selection == 20) {
-                help_any();
-            }
-        }
+    if (WinScreenWidth == 800) {
+        font_.init(const_cast<char *>(DefaultFontFace), 10, 0);
+    } else {
+        font_.init(const_cast<char *>(DefaultFontFace), 12, 0);
     }
+    font_.unk_1_ = 4;
+
+    RECT pane = MainInterfaceGlobal.info_panel_frame();
+    // The image narrows by 0x20 first, then insets every edge by 7.
+    pane.right -= 0x20;
+    expand_rect(&pane, -7, -7);
+    if (WinScreenWidth != 800) {
+        pane.right = (pane.right - pane.left - 3) / 2 + pane.left;
+        pane_rects_[0] = pane;
+        const int stride = pane.right - pane.left + 3;
+        pane.left += stride;
+        pane.right += stride;
+    } else {
+        pane_rects_[0] = pane;
+    }
+    pane_rects_[1] = pane;
+    UnionRect(&bounds_, &pane_rects_[0], &pane_rects_[1]);
+    timer_.start(InfoWin::timer_daemon, 10, 50, 50);
 }
 
-
-// ---------------------------------------------------------------------------
-// DEFINED IN THE HEADER, CLAIMED HERE.
-//
-// These pieces are written in-class so the image's own inlining reproduces -
-// a constructor or destructor the compiler is expected to fold into its
-// caller. A marker cannot live beside them: `decomp.reader` globs `*.cpp`
-// and `*.c`, and a comparison compiles a TRANSLATION UNIT, so a marker in a
-// header could be neither read nor measured. VC6 emits each of them into
-// this unit's object as its own COMDAT anyway, which is what the comparison
-// pulls out, and the `body` fact says where to go to edit one.
-//
-// The ratchet still covers the header: this unit includes it, so breaking an
-// in-class body here fails the claim below. Measured, not assumed.
-// ---------------------------------------------------------------------------
-
-/*
-// ORIGINAL: 0x00459500 ??0InfoWin@@QAE@XZ 0x00459500-0x00459556;0x00655260-0x00655280 BYTE_EXACT
-// size      118 bytes
-// prototype void (__thiscall ??0InfoWin@@QAE@XZ)(InfoWin* this)
-// callers   1   call targets   3
-// kind      game
-// flags     frame;sp_ready;purged_ok
-// calls     0x006161D0 0x00618EA0 0x0062BF20
-*/
-
-// Time, Font and PushButton are owned members. Their adjusted receivers
-// (+0x30, +0x58, +0x9D0) are explicit in the original construction sequence.
-// Ordinary member initialization supplies construction and unwind cleanup.
-// The compiler supplies the default constructor.
-
-/*
-Purpose: Tear down an InfoWin: destroy the PushButton, Font and Time
-         subobjects in reverse construction order.
-// ORIGINAL: 0x004594A0 ??1InfoWin@@QAE@XZ 0x004594A0-0x004594FB;0x00655240-0x00655260 BYTE_EXACT
-// size      123 bytes
-// prototype void (__thiscall ??1InfoWin@@QAE@XZ)(InfoWin* this)
-// callers   0   call targets   3
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     0x00616200 0x00618EE0 0x0062C010
-Return Value: n/a
-Status: Complete
-*/
 // The compiler supplies the destructor.
 
 // ORIGINAL: 0x00459420 ?UNK5@InfoWin@@QAEXHHHHH@Z 0x00459420-0x0045949B;0x00655295-0x006552BA FILE BYTE_EXACT
@@ -1350,6 +1299,51 @@ void InfoWin::UNK5(int, int, int, int, int) {
         font_c.init(0, 0, 0);
     }
 }
+
+// Time, Font and PushButton are owned members. Their adjusted receivers
+// (+0x30, +0x58, +0x9D0) are explicit in the original construction sequence.
+// Ordinary member initialization supplies construction and unwind cleanup.
+// The compiler supplies the default constructor.
+
+/*
+Purpose: Tear down an InfoWin: destroy the PushButton, Font and Time
+         subobjects in reverse construction order.
+// ORIGINAL: 0x004594A0 ??1InfoWin@@QAE@XZ 0x004594A0-0x004594FB;0x00655240-0x00655260 BYTE_EXACT
+// size      123 bytes
+// prototype void (__thiscall ??1InfoWin@@QAE@XZ)(InfoWin* this)
+// callers   0   call targets   3
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     0x00616200 0x00618EE0 0x0062C010
+Return Value: n/a
+Status: Complete
+*/
+
+// ---------------------------------------------------------------------------
+// DEFINED IN THE HEADER, CLAIMED HERE.
+//
+// These pieces are written in-class so the image's own inlining reproduces -
+// a constructor or destructor the compiler is expected to fold into its
+// caller. A marker cannot live beside them: `decomp.reader` globs `*.cpp`
+// and `*.c`, and a comparison compiles a TRANSLATION UNIT, so a marker in a
+// header could be neither read nor measured. VC6 emits each of them into
+// this unit's object as its own COMDAT anyway, which is what the comparison
+// pulls out, and the `body` fact says where to go to edit one.
+//
+// The ratchet still covers the header: this unit includes it, so breaking an
+// in-class body here fails the claim below. Measured, not assumed.
+// ---------------------------------------------------------------------------
+
+/*
+// ORIGINAL: 0x00459500 ??0InfoWin@@QAE@XZ 0x00459500-0x00459556;0x00655260-0x00655280 BYTE_EXACT
+// size      118 bytes
+// prototype void (__thiscall ??0InfoWin@@QAE@XZ)(InfoWin* this)
+// callers   1   call targets   3
+// kind      game
+// flags     frame;sp_ready;purged_ok
+// calls     0x006161D0 0x00618EA0 0x0062BF20
+*/
+
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00456300 0x00458390 0x004583A8 0x0045633B
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00456300 0x004583A8 0x004583C8 0x004564EF
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00456300 0x004583C8 0x004583F4 0x00457F9E

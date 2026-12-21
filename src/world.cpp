@@ -110,6 +110,149 @@ void WorldHeaderPad53();
 #include "xpops.h"
 #include "palette.h"
 
+// veh_init (0x005C03D0) is still an archived body with no product definition,
+// and world_fungus is its only caller in this file - the same handoff shape
+// console.cpp carries at its head. Its forwarder is in pending_bodies.cpp.
+
+/*
+Purpose: Fill the fractal's raw 19x19 field with random values, copy it into
+         the smooth field the sampler reads, and wrap both fields' edges.
+// ORIGINAL: 0x005C1E20 ?init@Fractal@@QAEXXZ 0x005C1E20-0x005C1F12 FILE BYTE_EXACT
+// symbol    ?init@Fractal@@QAEXXZ
+// size      242 bytes
+// prototype void (__thiscall ?init@Fractal@@QAEXXZ)(Fractal* this)
+// callers   2   call targets   1
+// kind      game
+// flags     frame;sp_ready;purged_ok
+// calls     0x0064601D  (the C library rand)
+// BUG IN THE ORIGINAL: the weighted pass in the middle sums each grid_[1]
+// byte times 4 against eight RadiusOffsetX neighbours of grid_[1] and then
+// throws the sum away - `mov esi, [ebp-4]` right after the inner loop
+// discards it and reloads the row pointer before the store, which stores the
+// byte it just read. Kept rather than eliminated: VC6 did not eliminate it
+// either, so the dead arithmetic is what the shipped bytes do. Ghidra's own
+// decompilation of this block drops it entirely (leaving a no-op pointer
+// walk), which is the trap; the loop below is written from the raw bytes.
+// LEVER: the same one that took ?sample to BYTE_EXACT - subscript the two
+// fields as `grid_[1][row][col]` rather than walking a flat pointer. 37 of
+// 86, against 7 of 86 for the walked-pointer spelling.
+// TRIED: a walked row pointer for the first loop with a do-while row counter
+// (the shape the image's own registers suggest) - 19 of 86, worse, because it
+// reintroduces the named pointer locals the image does not spill. The image
+// keeps `this` in EBX unspilled, recomputes each loop's pointer from it and
+// reuses ONE stack slot (first the row counter, then the grid_[1] row
+// pointer); at that earlier checkpoint this tree reserved three slots
+// (`sub esp, 0xc` against `push ecx`) and swapped ESI/EDI. That stack-slot
+// diagnosis is historical, not a requirement on the current implementation.
+*/
+void Fractal::init() {
+    // grid_[1]: 18 rows of 18 columns of rand() % 16, then the two wraps.
+    for (int row = 0; row < 18; ++row) {
+        for (int col = 0; col < 18; ++col) {
+            grid_[1][row][col] = static_cast<char>(rand() % 16);
+        }
+        grid_[1][row][18] = grid_[1][row][0];
+    }
+    for (int wrap_col = 0; wrap_col < 18; ++wrap_col) {
+        grid_[1][18][wrap_col] = grid_[1][0][wrap_col];
+    }
+
+    // grid_[0][row][col] = grid_[1][row][col] for rows 0..16, cols 0..16.
+    // The dead weighted sum is the image's; see the BUG note above. Its
+    // neighbor load at 0x005C1EA7 includes the 19-byte row offset advanced
+    // at 0x005C1ECA. The original unchecked reads can extend beyond grid_;
+    // do not remove them, clamp them or infer extra object storage from them.
+    for (int band_row = 0; band_row <= 16; ++band_row) {
+        for (int band_col = 0; band_col <= 16; ++band_col) {
+            int total = grid_[1][band_row][band_col] * 4;
+            for (int neighbor = 1; neighbor <= 8; ++neighbor) {
+                int step = RadiusOffsetX[neighbor];
+                total += (&grid_[1][0][0])[20 + band_row * 19 + step * 20
+                                          + band_col];
+            }
+            grid_[0][band_row][band_col] = grid_[1][band_row][band_col];
+        }
+    }
+
+    // grid_[0] col 16 = col 0, then row 16 = row 0.
+    for (int dup_row = 0; dup_row <= 16; ++dup_row) {
+        grid_[0][dup_row][16] = grid_[0][dup_row][0];
+    }
+    for (int dup_col = 0; dup_col <= 16; ++dup_col) {
+        grid_[0][16][dup_col] = grid_[0][0][dup_col];
+    }
+}
+
+/*
+Purpose: Blend the four grid_[0] taps around a 0..255 coordinate pair into one
+         0..15 sample. Both world passes call it at two spacings to get two
+         octaves of noise.
+// ORIGINAL: 0x005C1F20 ?UNK1@Fractal@@QAEHHH@Z 0x005C1F20-0x005C1FB9 FILE BYTE_EXACT
+// symbol    ?sample@Fractal@@QAEHHH@Z
+// size      153 bytes
+// prototype int (__thiscall ?UNK1@Fractal@@QAEHHH@Z)(Fractal* this, int, int)
+// callers   3   call targets   0
+// kind      game
+// flags     (none)
+// calls     (none)
+*/
+int Fractal::sample(int x_coord, int y_coord) {
+    // Subtracted IN PLACE - the image loads each argument and `sub`s 0x80,
+    // and reusing the parameter is what puts col_fraction in its stack slot.
+    x_coord -= 0x80;
+    y_coord -= 0x80;
+    int row = (x_coord >> 8) & 0xf;
+    int col = (y_coord >> 8) & 0xf;
+    int col_fraction = (y_coord >> 3) & 0x1f;
+    int row_fraction = (x_coord >> 3) & 0x1f;
+
+    int top = grid_[0][row + 1][col] * row_fraction
+              + grid_[0][row][col] * (32 - row_fraction);
+    int bottom = grid_[0][row][col + 1] * (32 - row_fraction)
+                 + grid_[0][row + 1][col + 1] * row_fraction;
+
+    return (top * (32 - col_fraction) + bottom * col_fraction) >> 5;
+}
+
+/*
+Purpose: Two octaves of sample() reduced to one 0..100 intensity - the value
+         the fungus and erosion passes threshold against. Both callers spell
+         the same arithmetic inline, which is how the name was read off them.
+// ORIGINAL: 0x005C1FC0 ?UNK2@Fractal@@QAEHHHH@Z 0x005C1FC0-0x005C2020 FILE BYTE_EXACT
+// symbol    ?contour@Fractal@@QAEHHHH@Z
+// size      96 bytes
+// prototype int (__thiscall ?UNK2@Fractal@@QAEHHHH@Z)(Fractal* this, int, int, int)
+// callers   0   call targets   1
+// kind      game
+// flags     frame;sp_ready;purged_ok
+// calls     0x005C1F20
+// LEVER: both scaled coordinates live in registers ACROSS the first call -
+// the image shifts the same two registers again for the second octave - so
+// the octaves are spelled as `coarse_x` / `coarse_y` locals, and the *5 lands
+// before the second call. 33 of 40.
+// TRIED: `sample(x << 4, y << 4)` then `(x << 4) << shift` inline at the call
+// sites, which re-derives the shift from the argument each time (10 of 40);
+// the clamp as a nested ternary `value < 0 ? 0 : value > 100 ? 100 : value`
+// against two early returns - identical 33 of 40, the zero arm is the only
+// disagreement either way (the image jumps forward to it, this tree inlines
+// it behind a `jns`), so the shape is block placement, not source form.
+*/
+int Fractal::contour(int x_coord, int y_coord, int shift) {
+    // Preserve the original scaled-coordinate reuse and arithmetic order.
+    int coarse_x = x_coord << 4;
+    int coarse_y = y_coord << 4;
+    int coarse = sample(coarse_x, coarse_y) * 5;
+    int fine = sample(coarse_x << shift, coarse_y << shift);
+    int value = (coarse + fine * 2) * 7 >> 8;
+    if (value >= 0) {
+        if (value > 100) {
+            return 100;
+        }
+        return value;
+    }
+    return 0;
+}
+
 /*
 Purpose: Handle setting the world altitude.
 // ORIGINAL: 0x005C2020 ?world_alt_set@@YAXHHHH@Z 0x005C2020-0x005C2374 BYTE_EXACT
@@ -219,7 +362,7 @@ Purpose: Handle lowering the altitude of the specified tile.
 //            pre-decrement value, `--altitude` fixed it. `int altitude`, not `uint32_t`, to
 //            match.
 // size      91 bytes
-// prototype 
+// prototype
 // callers   3   call targets   1
 // kind      game
 // flags     frame;hidden;sp_ready;purged_ok
@@ -513,6 +656,340 @@ void __cdecl build_hills(int altitude) {
     }
 }
 
+// Historical source-seed record retained during owner migration.
+// The dated BLOCKED note below is historical evidence, not current status.
+// BLOCKED (map pass, 2026-09-05): NOT homed - world_build (map.cpp) reaches it
+//   through a pending_bodies.cpp forwarder. Everything this body needs is now
+//   NAMED, which was the only thing missing: Fractal is src/fractal.h
+//   (char grid_[2][19][19], 722 bytes - this body's `sub esp, 0x314` is that
+//   plus its fourteen stack locals), VehMoveDeltaX/VehMoveDeltaY are map.h's
+//   tables at 0x0066EF50/0x0066EF74, 0x0066EFE0/0x0066F464 are
+//   RadiusOffsetX[9]/RadiusOffsetY[9], 0x0068FB50 is &AltNatural[1],
+//   0x00945B00 is path.cpp's Paths (Paths.continents() at 0x005C2D0F), and the
+//   WorldBuilder fields at 0x009502F0..0x00950304 are deep_water / shelf /
+//   plains / beach / hills. The rewrite is tree-style only: keep this
+//   artifact's five goto targets distinct - 0x005C2DF6 is "do the level
+//   computation", 0x005C3058 is its band switch, 0x005C30DE is the post-walk
+//   coast clamp, and the two that SETTLE for the tile are 0x005C321F and
+//   0x005C3058's tail - and note that `local_1c` / `local_8` are read before
+//   they are written on the band==2 path (BUG IN THE ORIGINAL, carry-over from
+//   the previous tile; reproduce it, do not fix it).
+
+// ORIGINAL: 0x005C2CB0 ?world_erosion@@YAXXZ 0x005C2CB0-0x005C3299 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned image 01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf: complete original entry 0x005C2CB0 with span 0x005C2CB0-0x005C3299; native disassembly traced across both erosion passes.", "src/fractal.h owns the 722-byte Fractal sampled by the two native calls; src/map.h owns Map, map_tiles, neighbor tables and AltNatural; src/path.h owns Paths.continents; map.cpp includes the genuine WorldBuilder and terrain interfaces.", "Pinned native flow initializes the per-tile intensity at 0x005C2DC1, 0x005C2DCA or 0x005C2DCF before altitude dispatch at 0x005C2DF6, and initializes neighbor counters before their walks at 0x005C2E18, 0x005C2EB1 and 0x005C2F43. The seed's uninitialized/carry warning is historical, not a proved current defect; the owner body follows the pinned initialized paths.", "Pinned branch targets 0x005C30B6/0x005C3221 settle altitude-2 low threshold directly; 0x005C30DE applies the independent altitude-3 neighbor clamp before coast blending."], "reason": "Home the pinned 0x005C2CB0 terrain-erosion body in map.cpp's real Fractal, Map, WorldBuilder, Paths and altitude-table owners while preserving the original image identity and extent."}
+// TRIED: Ghidra-shaped goto/label transcription (verified instruction-by- instruction against the raw disassembly for control flow, push order and branch polarity) compiles and matches through instruction #41; diverges afterward on register-allocation shape (shl vs mov) inside the inner tile loop. Not chased further given the function's size (~500 instructions).
+void __cdecl world_erosion() {
+    Fractal fractal;
+    fractal.init();
+
+    int world_scale;
+    int map_scale;
+    if (MapLandCoverage == 1) {
+        map_scale = quick_root(0xC80);
+        world_scale = quick_root(MapArea);
+    } else {
+        world_scale = 1;
+        map_scale = 1;
+    }
+
+    for (int pass = 0; pass < 2; ++pass) {
+        if (pass) {
+            world_shorelines();
+        }
+        Paths.continents();
+        for (int y = 0; y < MapLatitudeBounds; ++y) {
+            for (int x = y & 1; x < MapLongitudeBounds; x += 2) {
+                Map *tile = map_loc(x, y);
+                int alt = tile->climate >> 5;
+                int contour = tile->contour;
+                int coarse_x = x << 4;
+                int coarse_y = y << 4;
+                int level = fractal.sample(coarse_x, coarse_y) * 5;
+                level += fractal.sample(coarse_x << 3, coarse_y << 3) * 2;
+                int intensity = range(level * 7 >> 8, 0, 100);
+                int result = intensity;
+
+                if (alt <= 2) {
+                    if (pass) continue;
+                } else {
+                    if (!pass) continue;
+                }
+
+                int count;
+                int i;
+                int region;
+                int flag;
+                if (alt >= 2 && alt <= 3) {
+                    count = 0;
+                    for (i = 0; i < 8; ++i) {
+                        int nx = wrap_map_x(x + VehMoveDeltaX[i]);
+                        int ny = y + VehMoveDeltaY[i];
+                        if (on_map(nx, ny)
+                            && (map_loc(nx, ny)->climate & ~0x1F) <= ALT_BIT_OCEAN_SHELF) {
+                            ++count;
+                        }
+                    }
+                    if (alt == 3) {
+                        flag = 0;
+                        region = map_loc(x, y)->region;
+                        for (i = 0; i < 16; ++i) {
+                            int nx = wrap_map_x(x + RadiusOffsetX[i + 9]);
+                            int ny = y + RadiusOffsetY[i + 9];
+                            if (on_map(nx, ny)) {
+                                Map *sq = map_loc(nx, ny);
+                                if ((sq->climate & ~0x1F) > ALT_BIT_OCEAN_SHELF) {
+                                    int r = sq->region;
+                                    if (r < 64 && r != region) {
+                                        ++flag;
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        flag = 0;
+                        region = -1;
+                        for (i = 0; i < 8; ++i) {
+                            int nx = wrap_map_x(x + VehMoveDeltaX[i]);
+                            int ny = y + VehMoveDeltaY[i];
+                            if (!on_map(nx, ny)) {
+                                continue;
+                            }
+                            Map *sq = map_loc(nx, ny);
+                            if ((sq->climate & ~0x1F) <= ALT_BIT_OCEAN_SHELF) {
+                                continue;
+                            }
+                            if (region < 0) {
+                                region = sq->region;
+                            } else {
+                                int r = sq->region;
+                                if (region != r) {
+                                    if (Continents[region].tile_count + Continents[r].tile_count
+                                        >= MapArea * 50 / 3200) {
+                                        flag = 1;
+                                    }
+                                    if (Continents[r].tile_count > Continents[region].tile_count) {
+                                        region = r;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (alt <= 1) {
+                    result = intensity - WorldBuilder.deep_water;
+                } else if (alt <= 2) {
+                    if (flag) {
+                        count = range(count + 4, 0, 8);
+                    }
+                    if (intensity < contour) {
+                        result = WorldBuilder.shelf + intensity;
+                    }
+                    if (result >= (int)AltNatural[alt + 1]) {
+                        result -= (count - 3) * WorldBuilder.shelf / 4;
+                    }
+                } else if (alt <= 3) {
+                    if (flag) {
+                        count = range(count + 4, 0, 8);
+                    }
+                    result = (8 - count) * WorldBuilder.plains * world_scale / (map_scale * 8) + intensity;
+                    if (result < contour) {
+                        result += (MapErosiveForces * WorldBuilder.hills / 2 * (8 - count)
+                                   / (range(MapOceanCoverage, 1, 2) * 8)
+                                   + WorldBuilder.beach) * world_scale / map_scale;
+                    } else {
+                        result = (result - contour) * (8 - range(count, 0, 8)) * MapErosiveForces
+                                 / (range(MapOceanCoverage, 1, 2) * 8) + contour;
+                    }
+                } else if (alt <= 4) {
+                    if (intensity > contour) {
+                        result = intensity * 2 - contour;
+                    }
+                    result += MapErosiveForces * WorldBuilder.hills + WorldBuilder.peaks;
+                } else {
+                    result = MapErosiveForces * WorldBuilder.hills + intensity;
+                }
+
+                result = (result + contour + 1) / 2;
+                if (!MapErosiveForces && result > 0x4A) {
+                    result = 0x4A;
+                }
+                alt_put_detail(x, y, result);
+            }
+            do_all_non_input();
+        }
+    }
+}
+
+// ORIGINAL: 0x005C32A0 ?world_rocky@@YAXXZ 0x005C32A0-0x005C343F FILE BYTE_EXACT
+// size      415 bytes
+// prototype
+// callers   2   call targets   5
+// kind      game
+// flags     sp_ready;purged_ok
+// calls     0x00591BC0 0x00591D60 0x00591F00 0x005FCB20 0x0064601D
+// PRESERVED UNIT - measured MISMATCH.
+//
+// Kept for COVERAGE. This directory IS on the ratchet: every file here
+// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
+// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
+// quarter of the project's total. It is still in no build; the earlier
+// header said "on no ratchet", which stopped being true when the map
+// moved into src/ and was still being written into new files.
+//
+// address        0x005C32A0
+// measured tier  MISMATCH
+// divergence     66
+//
+// The WHOLE unit as measured, scaffolding included: for the units
+// that are byte-exact yet refuse extraction, the agent tuned the
+// emitted scaffolding and the body alone will not reproduce the
+// GENERATED SKELETON - tools/emit_translation_unit.py
+// subject: ?world_rocky@@YAXXZ  at 0x005C32A0  (415 bytes)
+//
+// A VERIFICATION ARTIFACT, not product source: classes are opaque and
+// globals are bound to fixed addresses, because both are byte-visible
+// and both differ from the style src/ is written in.
+//
+// The VC6 dialect limits and the source-form rules used to live here.
+// They are knowledge, not scaffolding, so they now live in the agent
+// system prompt (mizuchi.yaml, plugins.claude-runner.systemPrompt),
+// where they can be edited without regenerating anything and are in
+// context from the first token rather than behind a file read. This
+// emitter computes declarations; it does not carry lessons.
+void __cdecl world_rocky() {
+    for (int y = 0; y < MapLatitudeBounds; y++) {
+        for (int x = y & 1; x < MapLongitudeBounds; x += 2) {
+            int half_x = x >> 1;
+            Map *rec = &MapTiles[MapLongitude * y + half_x];
+            // offset 0xc is the tile's bit2: a landmark code already on the
+            // tile disqualifies it from being re-rolled.
+            uint32_t val3 = rec->visible[0];
+
+            bool skip = false;
+            if ((val3 & 0x80000001) == 1 && static_cast<int>(val3 & 0xff000000) < 0x15000000) {
+                skip = true;
+            } else if ((val3 & 0x80004000) == 0x4000) {
+                unsigned int hi = val3 & 0xff000000;
+                if (static_cast<int>(hi) < 0x9000000 || hi == 0xc000000 || hi == 0xa000000 ||
+                    hi == 0x13000000 || hi == 0xf000000 || hi == 0x14000000 || hi == 0x10000000) {
+                    skip = true;
+                }
+            }
+
+            if (skip) {
+                continue;
+            }
+
+            int minerals = minerals_at(x, y);
+            rocky_set(x, y, minerals);
+
+            Map *tile = &MapTiles[MapLongitude * y + half_x];
+            uint32_t flags = tile->visible[0];
+
+            if ((flags & 0x80) != 0 && (tile->climate & ~0x1F) < ALT_BIT_SHORE_LINE) {
+                continue;
+            }
+            if ((tile->climate & ~0x1F) < ALT_BIT_SHORE_LINE
+                || ((flags & 0x80000004) == 4 && !(rand() % 2))) {
+                bit_set(x, y, 0x10000, true);
+            } else if ((map_loc(x, y)->climate & ~0x1F) > 0x80 || climate_at(x, y) > 1) {
+                bit_set(x, y, 0x20000, true);
+            }
+        }
+        do_all_non_input();
+    }
+}
+
+/*
+Purpose: Paint xenofungus over the map. A Fractal field is sampled at two
+         spacings per tile to get a 0..100 intensity, the intensity bands and
+         the native-life-forms setting decide whether the tile takes fungus,
+         and tiles that pass get bit 0x20 set in their `bit` dword and every
+         other flag in MapTileFlagClearMask stripped. On a 1-in-40 roll a
+         fungus vehicle is seeded on the tile, which SMACX only (see
+         ExpansionEnabled).
+// ORIGINAL: 0x005C3440 ?world_fungus@@YAXXZ 0x005C3440-0x005C3678 FILE BYTE_EXACT
+// size      568 bytes
+// prototype void (__cdecl ?world_fungus@@YAXXZ)()
+// callers   2   call targets   5
+// kind      game
+// flags     frame;sp_ready;purged_ok
+// calls     0x005C03D0 0x005C1E20 0x005C1F20 0x005FCB20 0x0064601D
+// LEVER: homed 2026-09-05 over src/fractal.h. The image's `sub esp, 0x2e4`
+// is the Fractal object (722 bytes) plus the four int locals - no padding -
+// which is what pinned sizeof(Fractal) to 0x2D2 and settled the class layout.
+// Every fixed address in it is a tree name except MapTileFlagClearMask
+// (0x006919EC, named on this pass - see map.cpp's definition).
+// call_diff MORE is the known `MEASURED inline` do_all_non_input ceiling
+// (AGENT_BRIEF: the image CALLS 0x005FCB20 once per row, this tree expands
+// each site into check_net/do_net/do_non_input).
+// TRIED: the y loop counter wants to live in EDI (the image's first
+// callee-saved push) and lands in EBX here, which shifts every later
+// register. Declaring `int y_coord = 0` BEFORE fungus_level with the rows as
+// a do/while - the image's own statement order, and worth 7 of 183 -> 29 of
+// 183 - is the best of four measured shapes: a for-loop inside the guard
+// (7 of 183), an early `return` instead of the guard (7 of 183), and
+// computing coarse_y/fine_y before the x-loop guard all scored worse. The
+// remaining 154 disagreeing instructions are that one register assignment
+// cascading; the call sequence, both sample spacings and every tile-field
+// offset are the image's.
+*/
+void __cdecl world_fungus() {
+    Fractal fractal;
+    fractal.init();
+
+    int fungus_level = (static_cast<uint32_t>(MapNativeLifeForms) - 1u) * WorldBuilder.fungus;
+
+    for (int y_coord = 0; y_coord < MapLatitudeBounds; y_coord++) {
+        for (int x_coord = y_coord & 1; x_coord < MapLongitudeBounds; x_coord += 2) {
+            int coarse_x = x_coord << 4;
+            int coarse_y = y_coord << 4;
+            int level = fractal.sample(coarse_x, coarse_y) * 5;
+            level += fractal.sample(coarse_x << 4, coarse_y << 4) * 2;
+            level = range(level * 7 >> 8, 0, 100);
+
+            uint32_t bit2 = bit2_at(x_coord, y_coord);
+            if ((bit2 & 0x80000002) == 2 && (int)(bit2 & 0xff000000) < 0x9000000) {
+                continue;
+            }
+
+            if (level < 20 - fungus_level
+                || level > fungus_level * 2 + 25) {
+                if (level < 40 - fungus_level
+                    || level > fungus_level * 2 + 45) {
+                    if (level < 60 - fungus_level
+                        || level > fungus_level * 2 + 65) {
+                        // Only the first and last rows fall through here.
+                        if (y_coord != 0
+                            && y_coord != MapLatitudeBounds - 1) {
+                            continue;
+                        }
+                        if (rand() % 2 == 0) {
+                            continue;
+                        }
+                    }
+                }
+            }
+
+            Map *tile = map_loc(x_coord, y_coord);
+            if ((tile->val3 & ~0x3F) >= 0x80 && !is_ocean(x_coord, y_coord)) {
+                continue;
+            }
+
+            map_loc(x_coord, y_coord)->bit |= 0x20;
+            map_loc(x_coord, y_coord)->bit &= ~MapTileFlagClearMask;
+
+            if (rand() % 40 == 0 && !is_ocean(x_coord, y_coord)
+                && ExpansionEnabled != 0) {
+                veh_init(0x13, 0, x_coord, y_coord);
+            }
+        }
+
+        do_all_non_input();
+    }
+}
+
 /*
 Purpose: Build out the world river beds.
 // ORIGINAL: 0x005C3680 ?world_riverbeds@@YAXXZ 0x005C3680-0x005C38AF BYTE_EXACT
@@ -590,6 +1067,341 @@ next_trial:
 }
 
 /*
+Purpose: Carve rivers. Every land tile is tried as a source in turn: the
+         walker picks a weighted random direction each step, prefers downhill
+         and existing channels, stops at the sea or after 999 steps, and marks
+         the tiles it ran through. Tiles that stayed dry keep bit 0x200 out of
+         their `bit` dword; bit 0x80 is then set on every tile a river crossed.
+// ORIGINAL: 0x005C38B0 ?world_rivers@@YAXXZ 0x005C38B0-0x005C3F66 FILE BYTE_EXACT
+// size      1718 bytes
+// prototype void (__cdecl ?world_rivers@@YAXXZ)()
+// callers   1   call targets   6
+// kind      game
+// flags     frame;sp_ready;purged_ok
+// calls     0x00591260 0x00591290 0x005FCB20 0x006257E0 0x00625810
+// LEVER: homed 2026-09-05 out of src/unrecovered/005c38b0.cpp (deleted).
+//   Every fixed address was already a tree name once AltContour (0x0068FB20)
+//   landed: RiverStepX / RiverStepY are the paired diagonal tables the
+//   RadiusOffset note in map.h documents, and the rest are MapLongitude /
+//   MapLongitudeBounds / MapLatitudeBounds / MapArea / MapIsFlat /
+//   map_tiles(). Its six calls are random_reseed, random (three sites),
+//   alt_put_detail and do_all_non_input.
+// TRIED: byte-exactness is out of reach on this pass. The image tests
+//   `tile->bit` with byte-width forms (`test ch, 1` for the 0x100 bit) and
+//   interleaves its fourteen stack locals differently from any spelling
+//   measured here; the archived transcription stopped at instruction #15 of
+//   the framed build for the same reason. The control flow, the field offsets
+//   and the call sequence below are the image's, so call_diff and
+//   dead_branches can both check it. The five ways a step can end early are
+//   NOT interchangeable, and this is the part a rewrite gets wrong: hitting
+//   water (bit 0x80) or a three-river junction ABANDONS the whole walk with
+//   to_sea cleared and the head not advanced, while a candidate whose own
+//   eight neighbours disqualify it only drops out of the four-direction loop.
+// LEVER: rewritten from the image block by block. Restored image behaviour:
+//   the walk's exit on bit 0x1000000 also clears to_sea (5C3A16/5C3E6D); a
+//   higher neighbour carrying a river, or a joined/ocean neighbour on the
+//   current path, rejects the candidate (5C3CB4/5C3CC4/5C3CC9 -> 5C3D13)
+//   instead of keeping it; hill_run resets when the altitude band changes
+//   (5C3DD5); the mouth test is inlined anything_at() < 0.
+*/
+void __cdecl world_rivers() {
+    int river_count = 0;  // incremented per source and never read
+    int i;
+    Map *tile = MapTiles;
+    for (i = 0; i < MapArea; i++, tile++) {
+        tile->bit &= ~(BIT_RIVER | BIT_RIVER_LAKE);
+    }
+    for (int y = 0; y < MapLatitudeBounds; y++) {
+        for (int x = y & 1; x < MapLongitudeBounds; x += 2) {
+            if (!(map_loc(x, y)->bit & BIT_RIVERBED)
+                || (map_loc(x, y)->climate & ~0x1F) < ALT_BIT_SHORE_LINE) {
+                continue;
+            }
+            // A fresh source: forget every earlier river's path first.
+            tile = MapTiles;
+            for (i = 0; i < MapArea; i++, tile++) {
+                tile->visible[0] &= 0xff7fffff;
+            }
+            random_reseed(y * 0x2f + x * 0x1f);
+            int river_dir = random(0, 4);
+            int cur_x = x;
+            int cur_y = y;
+            int band = map_loc(x, y)->climate >> 5;
+            int contour = map_loc(x, y)->contour;
+            // Mac twin order: the walk counters first (steps, joined,
+            // to_sea), then the loop-top group the PC build has rotated
+            // ahead of the loop (path mark, parity, hill run).
+            int steps = 0;
+            int joined = 0;      // stepped into an existing river
+            int to_sea = 1;      // the walk has not been abandoned
+            map_loc(x, y)->visible[0] |= 0x800000;
+            int step_parity = 1;
+            int hill_run = 1;    // tiles walked at this altitude
+            while (!(map_loc(cur_x, cur_y)->bit & BIT_THERMAL_BORE)) {
+                int cand_weight[3];
+                int cand_dir[3];
+                int cand_split[3];
+                int turn = (random(0, 2) + (river_dir - (step_parity & 1))) & 3;
+                int cand_count = 0;
+                int total_weight = 0;
+                int best_contour = 9999;
+                // A counter from 0 added to 8, not a running base from 8: the image
+                // stores the 8 last in the loop preheader (0x005C3A51, after the
+                // hoisted river_dir ^ 2), which this spelling reproduces and the
+                // `weight_base = 8` local does not (vc6sched: equal-height stores
+                // issue in tuple order; fe 104 -> 102).
+                int weight_step = 0;
+                for (int dir = 0; dir < 4; dir++) {
+                    // The reverse direction is written at the test: VC6
+                    // hoists it as its own temporary (0x5C3A3E, edi with a
+                    // home at [ebp-0x58] and a loop-head reload); a named
+                    // local was reloaded into edx every iteration.
+                    if (dir == (river_dir ^ 2)) {
+                        continue;
+                    }
+                    int t = RiverStepX[dir] + cur_x;
+                    int next_x = wrap_map_x(t);
+                    int next_y = RiverStepY[dir] + cur_y;
+                    if (!on_map(next_x, next_y)) {
+                        continue;
+                    }
+                    {
+                        Map *next = map_loc(next_x, next_y);
+                        // Mac witness: an abandoned walk clears the
+                        // candidates and to_sea and leaves the scan; a
+                        // rejected candidate zeroes its weight.
+                        if (next->bit & BIT_RIVER) {
+                            cand_count = 0;
+                            to_sea = 0;
+                            break;
+                        }
+                        // One neighbour triple for both scans: the image loads the
+                        // map width global first for the second scan's map_loc
+                        // (0x5C3C5D `mov ecx, [G]; imul ecx, esi`), so its y is a
+                        // local numbered below 31 (MATCHING_GUIDE 3.4).
+                        int tj, jx, jy;
+                        if (next->bit & BIT_RIVERBED) {
+                            int rivers = 0;
+                            for (int j = 0; j < 4; j++) {
+                                jx = wrap_map_x(RiverStepX[j] + next_x);
+                                jy = RiverStepY[j] + next_y;
+                                if (on_map(jx, jy) && (map_loc(jx, jy)->bit & BIT_RIVERBED)) {
+                                    rivers++;
+                                }
+                            }
+                            if (rivers > 1) {
+                                cand_count = 0;
+                                to_sea = 0;
+                                break;
+                            }
+                        }
+                        int nb_climate = next->climate;
+                        if ((next->climate >> 5) > band) {
+                            continue;
+                        }
+                        int nb_contour = next->contour;
+                        int weight = range(contour - nb_contour + 2, 1, 9999) * 0x20;
+                        if (dir == turn) {
+                            weight += 0x1f;
+                        }
+                        if (nb_contour > contour) {
+                            if (nb_contour > best_contour) {
+                                continue;
+                            }
+                            best_contour = nb_contour;
+                            weight = 8 + weight_step++;
+                        }
+                        int next_split = 0;
+                        int climb = 0;
+                        for (int k = 0; k < 4; k++) {
+                            if (k == (dir ^ 2)) {
+                                continue;
+                            }
+                            tj = RiverStepX[k] + next_x;
+                            jx = wrap_map_x(tj);
+                            jy = RiverStepY[k] + next_y;
+                            if (!on_map(jx, jy)) {
+                                continue;
+                            }
+                            Map *around = map_loc(jx, jy);
+                            if ((around->climate & ~0x1F) < ALT_BIT_SHORE_LINE
+                                && (nb_climate & ~0x1F) >= ALT_BIT_SHORE_LINE
+                                && hill_run < 5) {
+                                weight /= 2;
+                            }
+                            if (around->contour > nb_contour) {
+                                climb++;
+                                if (around->bit & BIT_RIVER) {
+                                    weight = 0;
+                                    break;
+                                }
+                            }
+                            if (around->visible[0] & 0x800000) {
+                                if (joined || (around->climate & ~0x1F) < ALT_BIT_SHORE_LINE) {
+                                    weight = 0;
+                                    break;
+                                }
+                                next_split = 1;
+                                weight /= 8;
+                            }
+                        }
+                        if (!weight) {
+                            continue;
+                        }
+                        if (climb == 3) {
+                            weight = 1;
+                        }
+                        total_weight += weight;
+                        cand_weight[cand_count] = weight;
+                        cand_split[cand_count] = next_split;
+                        cand_dir[cand_count] = dir;
+                        cand_count++;
+                    }
+                }
+                if (cand_count) {
+                    int pick = random(0, total_weight);
+                    river_dir = 0;
+                    for (i = 0; i < cand_count; i++) {
+                        if (pick < cand_weight[i]) {
+                            river_dir = cand_dir[i];
+                            joined = cand_split[i];
+                            break;
+                        }
+                        pick -= cand_weight[i];
+                    }
+                    int ts = RiverStepX[river_dir] + cur_x;
+                    cur_x = wrap_map_x(ts);
+                    cur_y = cur_y + RiverStepY[river_dir];
+                    // The new band is stored before the compare (0x5C3DD5): a
+                    // separate `alt` compared first is a candidate of its own.
+                    const int old_band = band;
+                    band = map_loc(cur_x, cur_y)->climate >> 5;
+                    if (band != old_band) {
+                        hill_run = 0;
+                    }
+                    int new_contour = map_loc(cur_x, cur_y)->contour;
+                    if (new_contour > contour) {
+                        new_contour = AltContour[band];
+                        if (contour - 1 > new_contour) {
+                            new_contour = contour - 1;
+                        }
+                        alt_put_detail(cur_x, cur_y, new_contour);
+                    }
+                    contour = new_contour;
+                    if (++steps >= 1000) {
+                        goto river_done;
+                    }
+                    map_loc(cur_x, cur_y)->visible[0] |= 0x800000;
+                    step_parity++;
+                    hill_run++;
+                } else {
+                    goto river_done;
+                }
+            }
+            // Only the thermal-bore exit reaches here.
+            to_sea = 0;
+        river_done:
+            if (band >= 3
+                && !(map_loc(cur_x, cur_y)->bit & BIT_RIVER)
+                && to_sea
+                && anything_at(cur_x, cur_y) < 0) {
+                map_loc(cur_x, cur_y)->bit |= BIT_RIVER_LAKE;
+            }
+            river_count++;
+            tile = MapTiles;
+            for (i = 0; i < MapArea; i++, tile++) {
+                if (tile->visible[0] & 0x800000) {
+                    tile->bit |= BIT_RIVER;
+                }
+            }
+        }
+        do_all_non_input();
+    }
+    tile = MapTiles;
+    for (i = 0; i < MapArea; i++, tile++) {
+        tile->visible[0] &= 0xff7fffff;
+    }
+}
+
+/*
+Purpose: Re-cut every land tile's altitude bands from the shore-to-peak
+         threshold table, then walk the map six more times spreading each
+         natural altitude level one step outwards; refresh the visible map
+         windows as it goes when the omniscient view is on and the
+         regeneration is allowed to redraw.
+// ORIGINAL: 0x005C3F70 ?world_shorelines@@YAXXZ 0x005C3F70-0x005C40E3 FILE BYTE_EXACT
+// size      371 bytes
+// prototype void (__cdecl ?world_shorelines@@YAXXZ)()
+// callers   3   call targets   7
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     0x0046AF40 0x0046B190 0x0046FD90 0x00591290 0x00591AD0 0x005C2020 0x005FCB20
+// LEVER: homed from src/recovered/units/005c3f70.cpp on this pass. Its five
+//   fixed-address bindings are the tree's names - MapLatitudeBounds,
+//   MapLongitudeBounds, MapLongitude (the tile row stride), MapSeaLevel,
+//   AltNatural (the threshold table the closing walk steps down), the
+//   LockMapTable slot for the tile records themselves - so nothing is bound
+//   twice. The byte read of GameState's omniscient bit is spelled as the
+//   dword test the rest of this TU uses.
+// TRIED: byte-exactness is capped by the same ceiling AGENT_BRIEF records for
+//   Path::continent - the image CALLS 0x005FCB20 (do_all_non_input) twice and
+//   this tree's `MEASURED inline` in temp.h expands each site into
+//   check_net/do_net/do_non_input, 14 calls against the image's 8 and 167
+//   instructions against 131 (call_diff MORE). The call sequence itself is
+//   the image's: alt_set, temp_set, draw_tile, do_all_non_input,
+//   world_alt_set, do_all_non_input, MapWin::clear_terrain, draw_map.
+Status: homed, not yet byte-exact.
+*/
+void __cdecl world_shorelines() {
+    for (int y = 0; y < MapLatitudeBounds; y++) {
+        for (int x = y & 1; x < MapLongitudeBounds; x += 2) {
+            int tile_index = MapLongitude * y + (x >> 1);
+            int altitude = 0;
+            Map *tile = &MapTiles[tile_index];
+            int depth = tile->contour - MapSeaLevel;
+
+            for (int natural_index = 6; natural_index >= 0; natural_index--) {
+                if (depth >= static_cast<int32_t>(AltNatural[natural_index])) {
+                    altitude = natural_index;
+                    break;
+                }
+            }
+
+            alt_set(x, y, altitude);
+
+            if ((GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) != 0
+                && WorldClimateRedrawRequest != 0) {
+                if (altitude >= 3) {
+                    temp_set(x, y, range(altitude - 3, 0, 2));
+                }
+                draw_tile(x, y, 2);
+            }
+        }
+        do_all_non_input();
+    }
+
+    for (int natural = 6; natural >= 2; natural--) {
+        for (int y = 0; y < MapLatitudeBounds; y++) {
+            for (int x = y & 1; x < MapLongitudeBounds; x += 2) {
+                int tile_index = MapLongitude * y + (x >> 1);
+                Map *tile = &MapTiles[tile_index];
+                int rocky = tile->climate >> 5;
+                if (rocky == natural) {
+                    world_alt_set(x, y, rocky, 1);
+                }
+            }
+            do_all_non_input();
+        }
+    }
+
+    if ((GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) != 0
+        && WorldClimateRedrawRequest != 0) {
+        MapWinTable[0]->clear_terrain();
+        draw_map(1);
+    }
+}
+
+/*
 Purpose: Determine if there are any issues with how the world continents are set up.
 // ORIGINAL: 0x005C40F0 ?world_validate@@YAHXZ 0x005C40F0-0x005C416B BYTE_EXACT
 // LEVER: three fixes, 0.609 -> 0.914 similar (20/52). (1) `val1`/`val2`/
@@ -610,7 +1422,7 @@ Purpose: Determine if there are any issues with how the world continents are set
 //            swapping `val1`/`val2` declaration order made it one
 //            instruction worse (19/52), not better.
 // size      123 bytes
-// prototype 
+// prototype
 // callers   1   call targets   1
 // kind      game
 // flags     hidden;sp_ready;purged_ok
@@ -649,7 +1461,7 @@ Purpose: Set up the world temperature.
 // LEVER: rewritten from the image: abs-macro distance, signed code byte, nine
 //   radius tiles (the old body checked eight), and a dead tile-pointer walk.
 // size      657 bytes
-// prototype 
+// prototype
 // callers   2   call targets   4
 // kind      game
 // flags     frame;sp_ready;purged_ok
@@ -702,6 +1514,306 @@ void __cdecl world_temperature() {
     }
 }
 
+// ORIGINAL: 0x005C4410 ?world_UNK1@@YAXHH@Z 0x005C4410-0x005C4467 FILE BYTE_EXACT
+// size      87 bytes
+// prototype void (__cdecl ?world_UNK1@@YAXHH@Z)(int xCoord, int yCoord)
+// callers   0   call targets   1
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     0x00591A80
+void __cdecl world_UNK1(int x, int y) {
+    int rainfall = ((map_loc(x, y)->climate >> 3) & 3) + 1;
+    climate_set(x, y, range(rainfall, 0, 2));
+}
+
+extern int TerraformTileFaction;
+extern int TerraformDrownedBaseId;
+
+// Historical seed deferral, superseded by the reconstruction below:
+// NOTE (map pass, 2026-09-05): NOT homed - it stays behind its
+//   pending_bodies.cpp forwarder, and this artifact is a CONDENSATION, not a
+//   register-level transcription, so homing it means re-deriving pass 2's
+//   middle ~80 instructions from the raw bytes first. It does not touch
+//   Fractal at all (its only calls are do_all_non_input x3, base_find x2 and
+//   climate_set) and it names no new globals, so the Fractal class pass that
+//   unblocked world_erosion and world_fungus leaves this one where it was.
+//   Its frame is `sub esp, 0x38` with no stack object.
+// ORIGINAL: 0x005C4470 ?world_rainfall@@YAXXZ 0x005C4470-0x005C4FC1 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"reason":"Recover the complete three-pass rainfall algorithm through existing Map storage, WorldBuilder terrain parameters and real base/climate APIs. The common land-terrain join and west-to-east scan continuation come from the original control flow, not the old condensed seed. Restore these original state, callback-read and column-arithmetic effects without normalizing the zero-carry, lock-byte or persistent-cursor quirks. The retained TRIED condensation describes seed history; these branch corrections do not establish full-game or linked-preservation acceptance.","evidence":["original:0x005C4470-0x005C4FC1; image:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf","git:1f61a95d:src/unrecovered/005c4470.cpp","Original0x5C45AD joins at0x5C47DB before all-tile altitude processing; original0x5C499D/0x5C49A7 join at0x5C49E5 before the east scan.","src/map.h Map and radius tables; src/alpha.h RulesWorldbuilder; src/base.h base_find; src/console.h ConsoleGlobal; existing src/veh.cpp terraform results.","Pinned5C4665/46F3/4774 and4919/49BB/49EB/4A86 reload cloud cover at the consumer and cloudmass scan tails; row callbacks service networking. Entry5C4487/448C resets drowned-base then tile-faction.","Pinned5C4C2A/57/5D/6B separates altitude0..2 carry/reset/counter decay from exactly3;5C4CE2 reaches4C6B without forcing carry.5C4B33 preserves x>>1 through river IDIV3 at4CA3.","Pinned5C4ACF/4B84/4DD7/4E61/4E89 retains a separate Map cursor for scratch, live old/final climate and each processed record, while4B27..49 indexes live terrain storage. Base callbacks may alter climate;5C4DFE tests only the lock-mask low byte."]}
+// TRIED: no Ghidra hypothesis was available for this address, so this is a from-scratch disassembly transcription (three map passes: windward-hint marking, 2-bit rainfall-class finalization with base_find caching, moderate-rain propagation). Pass 2's middle heuristic (unk_1 bit cascade feeding the 0-3 class value) is a best-effort condensation of ~80 instructions, not a literal register replay - the surrounding loop bounds, byte-merge write and base_find call sites are transcribed directly.
+void __cdecl world_rainfall() {
+    // [ebp-0x20] (imgmerge.py, par-6): both passes keep the tile altitude in one home
+    int altitude_20;
+    int x;
+    int saved_faction = ConsoleGlobal.faction_id_;
+    TerraformDrownedBaseId = -1;
+    TerraformTileFaction = -1;
+    Map *tile = MapTiles;
+    for (int i = 0; i < MapArea; i++, tile++) {
+        tile->work_flags = 0;
+    }
+
+    int y;
+    for (y = 0; y < MapLatitudeBounds; y++) {
+        for (x = y & 1; x < MapLongitudeBounds; x += 2) {
+            if (map_loc(x, y)->bit & BIT_CONDENSER) {
+                for (i = 0; i < 9; i++) {
+                    int x_radius = wrap_map_x(x + RadiusOffsetX[i]);
+                    int y_radius = y + RadiusOffsetY[i];
+                    if (on_map(x_radius, y_radius)) {
+                        if (map_loc(x_radius, y_radius)->work_flags & 1) {
+                            map_loc(x_radius, y_radius)->work_flags |= 4;
+                        } else {
+                            map_loc(x_radius, y_radius)->work_flags |= 1;
+                        }
+                    }
+                }
+            }
+            if (is_ocean(x, y)) {
+                for (int k = 0; k < 3; k++) {
+                    int x_west = wrap_map_x(x - k * 2 - 2);
+                    int x_here = wrap_map_x(x - k * 2);
+                    if (on_map(x_west, y) && on_map(x_here, y)) {
+                        int alt_west = alt_at(x_west, y);
+                        int alt_here = alt_at(x_here, y);
+                        if (alt_west >= alt_here) {
+                            // The level arm tests the cloud cover twice (Mac twin
+                            // 0x1EDBB0..0x1EDBCC: blt, bne, bgt, bgt); VC6 threads
+                            // the repeat, so each arm loads k and MapCloudCover
+                            // itself (image 0x5C465A..0x5C4676).
+                            if (alt_west != alt_here || k <= MapCloudCover) {
+                                if (k <= MapCloudCover) {
+                                    map_loc(x_west, y)->work_flags &= ~0x10;
+                                }
+                            }
+                        }
+                    }
+                }
+                int x_east = wrap_map_x(x + 2);
+                if (on_map(x_east, y)) {
+                    map_loc(x_east, y)->work_flags |= 0x80;
+                }
+                if (MapCloudCover > 0) {
+                    int x_east2 = wrap_map_x(x + 4);
+                    if (on_map(x_east2, y)
+                        && (temp_at(x_east2, y) > 1 || MapCloudCover > 1)) {
+                        map_loc(x_east2, y)->work_flags |= 0x80;
+                        if (MapCloudCover > 1) {
+                            int x_east3 = wrap_map_x(x + 6);
+                            if (on_map(x_east3, y) && temp_at(x_east3, y)) {
+                                map_loc(x_east3, y)->work_flags |= 0x80;
+                            }
+                        }
+                    }
+                }
+            }
+            altitude_20 = alt_at(x, y);
+            if (altitude_20 <= 4) {
+                if (altitude_20 >= 3 && (bit_at(x, y) & BIT_FOREST)) {
+                    for (int y_forest = y - 1; y_forest <= y + 1; y_forest++) {
+                        int x_forest = xrange(x + 1);
+                        if (on_map(x_forest, y_forest)) {
+                            map_loc(x_forest, y_forest)->work_flags |= 0x40;
+                        }
+                    }
+                    int x_forest2 = wrap_map_x(x + 2);
+                    if (on_map(x_forest2, y)) {
+                        map_loc(x_forest2, y)->work_flags |= 0x40;
+                    }
+                }
+            } else {
+                int cloudmass = (int)(altitude_20 > 5 ? WorldBuilder.cloudmass_peaks
+                                                   : WorldBuilder.cloudmass_hills);
+                for (i = -1;
+                     i >= -((MapCloudCover - 1) * WorldBuilder.rainfall_coeff + cloudmass);
+                     i--) {
+                    int x_cloud = xrange(x + i * 2);
+                    if (on_map(x_cloud, y)) {
+                        if (is_ocean(x_cloud, y) || alt_at(x_cloud, y) >= altitude_20) {
+                            break;
+                        }
+                        map_loc(x_cloud, y)->work_flags |= 0x20;
+                    }
+                }
+                for (i = 1;
+                     i <= cloudmass - (MapCloudCover - 1) * WorldBuilder.rainfall_coeff;
+                     i++) {
+                    int x_cloud = wrap_map_x(x + i * 2);
+                    if (on_map(x_cloud, y)) {
+                        if (is_ocean(x_cloud, y) || alt_at(x_cloud, y) >= altitude_20) {
+                            break;
+                        }
+                        map_loc(x_cloud, y)->work_flags |= 0x10;
+                    }
+                }
+            }
+        }
+        do_all_non_input();
+    }
+
+    Map *cursor = MapTiles;
+    int pass2_count = 0;
+    int rain_carry = 0;
+    int cloud_count = 0;
+    for (y = 0; y < MapLatitudeBounds; y++) {
+        for (x = y & 1; x < MapLongitudeBounds; x += 2, cursor++) {
+            if (y > 0 && y < MapLatitudeBounds - 1) {
+                int adjustment = 0;
+                int rainfall_class = 0;
+                Map *tile = map_loc(x, y);
+                int climate = tile->climate;
+                int temperature = climate & 7;
+                if ((tile->visible[0] & 0x80000040) == 0x40 || (tile->visible[0] & 0x80000100) == 0x100) {
+                    rain_carry = 1;
+                }
+                uint8_t scratch = cursor->work_flags;
+                if (scratch & 0x20) {
+                    // Store order 0x005C4B97..0x005C4BA1: cloud_count, rain_carry, rainfall_class
+                    // (equal-height stores issue in tuple order; vc6sched).
+                    cloud_count = 0;
+                    rain_carry = 1;
+                    rainfall_class = 1;
+                }
+                altitude_20 = (uint32_t)climate >> 5;
+                if (scratch & 0x80) {
+                    rain_carry = (climate & 7) > 1;
+                    pass2_count = 0;
+                    cloud_count = 0;
+                    if (MapCloudCover >= 1) {
+                        adjustment = 1;
+                    }
+                }
+                if (scratch & 0x10) {
+                    if (rain_carry) {
+                        rain_carry--;
+                    }
+                    adjustment--;
+                }
+                if ((scratch & 0x40) && altitude_20 <= 5 && altitude_20 <= 4) {
+                    pass2_count = 0;
+                    cloud_count = 0;
+                    adjustment = adjustment < 0 ? 0 : adjustment;
+                }
+                if (altitude_20 > 3) {
+                    if (++pass2_count > WorldBuilder.rainfall_coeff * MapCloudCover * 4 + 1
+                        && rain_carry) {
+                        rain_carry--;
+                    }
+                } else {
+                    // One shared decay block (image 0x5C4C6B/0x5C4C72): the
+                    // altitude-3 arms thread into it.
+                    if (altitude_20 < 3) {
+                        cloud_count = 0;
+                        rain_carry = 1;
+                    }
+                    if (altitude_20 < 3 || !rain_carry || pass2_count) {
+                        if (pass2_count) {
+                            pass2_count += -1 - MapCloudCover;
+                            if (pass2_count < 1) {
+                                pass2_count = 0;
+                                cloud_count = 0;
+                                if (MapCloudCover || altitude_20 < 3) {
+                                    rain_carry = 1;
+                                }
+                            }
+                        }
+                    } else if (++cloud_count > MapCloudCover * 4 + 2) {
+                        rain_carry = 0;
+                        cloud_count = 0;
+                    }
+                }
+                if (tile->bit & BIT_RIVER) {
+                    if ((x >> 1) % 3 && adjustment < 0) {
+                        adjustment = 0;
+                    }
+                    rain_carry = 1;
+                    cloud_count = 0;
+                }
+                if (scratch & 0x02) {
+                    rainfall_class--;
+                    rain_carry = 0;
+                } else if (rain_carry) {
+                    adjustment += rain_carry;
+                }
+                if (altitude_20 <= (temperature != 0) + 4) {
+                    rainfall_class += adjustment;
+                } else if (MapCloudCover - altitude_20 + temperature + 5 >= 2 && adjustment > 0) {
+                    rainfall_class++;
+                }
+                if ((tile->visible[0] & 0x80000004) == 0x4 && (climate & ~0x1F) >= 0x60 && altitude_20 < 6) {
+                    int distance = (int)tile->visible[0] >> 24;
+                    distance = ABS(distance);
+                    if (distance < 0x31) {
+                        rainfall_class += 2;
+                    } else if (distance < 0x51 && altitude_20 < 5) {
+                        rainfall_class += 2;
+                    } else {
+                        rainfall_class++;
+                    }
+                }
+                uint32_t coastal = tile->visible[0] & 0x80000040;
+                if (coastal == 0x40) {
+                    rainfall_class = 0;
+                }
+                if ((tile->visible[0] & 0x80004000) == 0x4000) {
+                    rainfall_class = 0;
+                } else {
+                    rainfall_class = range(rainfall_class, 0, 2);
+                }
+                if (scratch & 0x01) {
+                    rain_carry = 1;
+                    if (rainfall_class < 2) {
+                        rainfall_class++;
+                    }
+                }
+                if (scratch & 0x04) {
+                    rain_carry = 1;
+                    if (rainfall_class < 2) {
+                        rainfall_class++;
+                    }
+                }
+                if (GameDataStateStorage.fields_.turn_current_num_) {
+                    int old_class = (cursor->climate >> 3) & 3;
+                    if (old_class != rainfall_class && TerraformDrownedBaseId < 0) {
+                        if (old_class > rainfall_class
+                            && (TerraformTileFaction < 0 || !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1u << TerraformTileFaction)))) {
+                            int base_id = base_find(x, y);
+                            if (base_id >= 0) {
+                                TerraformTileFaction = Bases[base_id].faction_id_current;
+                            }
+                        }
+                        int base_id = base_find(x, y, saved_faction);
+                        if (base_id >= 0 && BaseFindDist <= 2) {
+                            TerraformDrownedBaseId = base_id;
+                        }
+                    }
+                }
+                cursor->climate = (uint8_t)((cursor->climate & 0xE7) | (rainfall_class << 3));
+            } else {
+                cursor->climate &= 0xE7;
+            }
+        }
+        do_all_non_input();
+    }
+
+    for (y = 0; y < MapLatitudeBounds; y++) {
+        for (x = y & 1; x < MapLongitudeBounds; x += 2) {
+            if (!climate_at(x, y)) {
+                for (i = 0; i < 8; i++) {
+                    int x_radius = wrap_map_x(x + VehMoveDeltaX[i]);
+                    int y_radius = y + VehMoveDeltaY[i];
+                    if (on_map(x_radius, y_radius) && !is_ocean(x_radius, y_radius)
+                        && climate_at(x_radius, y_radius) == 2) {
+                        climate_set(x, y, 1);
+                        break;
+                    }
+                }
+            }
+        }
+        do_all_non_input();
+    }
+}
+
 /*
 Purpose: Score the specified tile as a site for a new base.
 // ORIGINAL: 0x005C4FD0 ?world_site@@YAHHHH@Z 0x005C4FD0-0x005C55B5 BYTE_EXACT
@@ -711,7 +1823,7 @@ Purpose: Score the specified tile as a site for a new base.
 // TRIED: remaining mismatch is register allocation across a 1509-byte body, the prior
 //            pass's noted plateau for this family - not chased further.
 // size      1509 bytes
-// prototype 
+// prototype
 // callers   8   call targets   2
 // kind      game
 // flags     frame;sp_ready;purged_ok
@@ -922,7 +2034,7 @@ Purpose: Analysis of the world map.
 //   `||`), and both continents need tile_count >= 40, not > 40. The inner
 //   ring tests alt_at, the outer is_ocean, as the two arms of the image do.
 // size      760 bytes
-// prototype 
+// prototype
 // callers   1   call targets   1
 // kind      game
 // flags     frame;sp_ready;purged_ok
@@ -992,366 +2104,6 @@ void __cdecl world_analysis() {
     }
 }
 
-// veh_init (0x005C03D0) is still an archived body with no product definition,
-// and world_fungus is its only caller in this file - the same handoff shape
-// console.cpp carries at its head. Its forwarder is in pending_bodies.cpp.
-
-/*
-Purpose: Fill the fractal's raw 19x19 field with random values, copy it into
-         the smooth field the sampler reads, and wrap both fields' edges.
-// ORIGINAL: 0x005C1E20 ?init@Fractal@@QAEXXZ 0x005C1E20-0x005C1F12 FILE BYTE_EXACT
-// symbol    ?init@Fractal@@QAEXXZ
-// size      242 bytes
-// prototype void (__thiscall ?init@Fractal@@QAEXXZ)(Fractal* this)
-// callers   2   call targets   1
-// kind      game
-// flags     frame;sp_ready;purged_ok
-// calls     0x0064601D  (the C library rand)
-// BUG IN THE ORIGINAL: the weighted pass in the middle sums each grid_[1]
-// byte times 4 against eight RadiusOffsetX neighbours of grid_[1] and then
-// throws the sum away - `mov esi, [ebp-4]` right after the inner loop
-// discards it and reloads the row pointer before the store, which stores the
-// byte it just read. Kept rather than eliminated: VC6 did not eliminate it
-// either, so the dead arithmetic is what the shipped bytes do. Ghidra's own
-// decompilation of this block drops it entirely (leaving a no-op pointer
-// walk), which is the trap; the loop below is written from the raw bytes.
-// LEVER: the same one that took ?sample to BYTE_EXACT - subscript the two
-// fields as `grid_[1][row][col]` rather than walking a flat pointer. 37 of
-// 86, against 7 of 86 for the walked-pointer spelling.
-// TRIED: a walked row pointer for the first loop with a do-while row counter
-// (the shape the image's own registers suggest) - 19 of 86, worse, because it
-// reintroduces the named pointer locals the image does not spill. The image
-// keeps `this` in EBX unspilled, recomputes each loop's pointer from it and
-// reuses ONE stack slot (first the row counter, then the grid_[1] row
-// pointer); at that earlier checkpoint this tree reserved three slots
-// (`sub esp, 0xc` against `push ecx`) and swapped ESI/EDI. That stack-slot
-// diagnosis is historical, not a requirement on the current implementation.
-*/
-void Fractal::init() {
-    // grid_[1]: 18 rows of 18 columns of rand() % 16, then the two wraps.
-    for (int row = 0; row < 18; ++row) {
-        for (int col = 0; col < 18; ++col) {
-            grid_[1][row][col] = static_cast<char>(rand() % 16);
-        }
-        grid_[1][row][18] = grid_[1][row][0];
-    }
-    for (int wrap_col = 0; wrap_col < 18; ++wrap_col) {
-        grid_[1][18][wrap_col] = grid_[1][0][wrap_col];
-    }
-
-    // grid_[0][row][col] = grid_[1][row][col] for rows 0..16, cols 0..16.
-    // The dead weighted sum is the image's; see the BUG note above. Its
-    // neighbor load at 0x005C1EA7 includes the 19-byte row offset advanced
-    // at 0x005C1ECA. The original unchecked reads can extend beyond grid_;
-    // do not remove them, clamp them or infer extra object storage from them.
-    for (int band_row = 0; band_row <= 16; ++band_row) {
-        for (int band_col = 0; band_col <= 16; ++band_col) {
-            int total = grid_[1][band_row][band_col] * 4;
-            for (int neighbor = 1; neighbor <= 8; ++neighbor) {
-                int step = RadiusOffsetX[neighbor];
-                total += (&grid_[1][0][0])[20 + band_row * 19 + step * 20
-                                          + band_col];
-            }
-            grid_[0][band_row][band_col] = grid_[1][band_row][band_col];
-        }
-    }
-
-    // grid_[0] col 16 = col 0, then row 16 = row 0.
-    for (int dup_row = 0; dup_row <= 16; ++dup_row) {
-        grid_[0][dup_row][16] = grid_[0][dup_row][0];
-    }
-    for (int dup_col = 0; dup_col <= 16; ++dup_col) {
-        grid_[0][16][dup_col] = grid_[0][0][dup_col];
-    }
-}
-
-/*
-Purpose: Blend the four grid_[0] taps around a 0..255 coordinate pair into one
-         0..15 sample. Both world passes call it at two spacings to get two
-         octaves of noise.
-// ORIGINAL: 0x005C1F20 ?UNK1@Fractal@@QAEHHH@Z 0x005C1F20-0x005C1FB9 FILE BYTE_EXACT
-// symbol    ?sample@Fractal@@QAEHHH@Z
-// size      153 bytes
-// prototype int (__thiscall ?UNK1@Fractal@@QAEHHH@Z)(Fractal* this, int, int)
-// callers   3   call targets   0
-// kind      game
-// flags     (none)
-// calls     (none)
-*/
-int Fractal::sample(int x_coord, int y_coord) {
-    // Subtracted IN PLACE - the image loads each argument and `sub`s 0x80,
-    // and reusing the parameter is what puts col_fraction in its stack slot.
-    x_coord -= 0x80;
-    y_coord -= 0x80;
-    int row = (x_coord >> 8) & 0xf;
-    int col = (y_coord >> 8) & 0xf;
-    int col_fraction = (y_coord >> 3) & 0x1f;
-    int row_fraction = (x_coord >> 3) & 0x1f;
-
-    int top = grid_[0][row + 1][col] * row_fraction
-              + grid_[0][row][col] * (32 - row_fraction);
-    int bottom = grid_[0][row][col + 1] * (32 - row_fraction)
-                 + grid_[0][row + 1][col + 1] * row_fraction;
-
-    return (top * (32 - col_fraction) + bottom * col_fraction) >> 5;
-}
-
-/*
-Purpose: Two octaves of sample() reduced to one 0..100 intensity - the value
-         the fungus and erosion passes threshold against. Both callers spell
-         the same arithmetic inline, which is how the name was read off them.
-// ORIGINAL: 0x005C1FC0 ?UNK2@Fractal@@QAEHHHH@Z 0x005C1FC0-0x005C2020 FILE BYTE_EXACT
-// symbol    ?contour@Fractal@@QAEHHHH@Z
-// size      96 bytes
-// prototype int (__thiscall ?UNK2@Fractal@@QAEHHHH@Z)(Fractal* this, int, int, int)
-// callers   0   call targets   1
-// kind      game
-// flags     frame;sp_ready;purged_ok
-// calls     0x005C1F20
-// LEVER: both scaled coordinates live in registers ACROSS the first call -
-// the image shifts the same two registers again for the second octave - so
-// the octaves are spelled as `coarse_x` / `coarse_y` locals, and the *5 lands
-// before the second call. 33 of 40.
-// TRIED: `sample(x << 4, y << 4)` then `(x << 4) << shift` inline at the call
-// sites, which re-derives the shift from the argument each time (10 of 40);
-// the clamp as a nested ternary `value < 0 ? 0 : value > 100 ? 100 : value`
-// against two early returns - identical 33 of 40, the zero arm is the only
-// disagreement either way (the image jumps forward to it, this tree inlines
-// it behind a `jns`), so the shape is block placement, not source form.
-*/
-int Fractal::contour(int x_coord, int y_coord, int shift) {
-    // Preserve the original scaled-coordinate reuse and arithmetic order.
-    int coarse_x = x_coord << 4;
-    int coarse_y = y_coord << 4;
-    int coarse = sample(coarse_x, coarse_y) * 5;
-    int fine = sample(coarse_x << shift, coarse_y << shift);
-    int value = (coarse + fine * 2) * 7 >> 8;
-    if (value >= 0) {
-        if (value > 100) {
-            return 100;
-        }
-        return value;
-    }
-    return 0;
-}
-
-/*
-Purpose: Paint xenofungus over the map. A Fractal field is sampled at two
-         spacings per tile to get a 0..100 intensity, the intensity bands and
-         the native-life-forms setting decide whether the tile takes fungus,
-         and tiles that pass get bit 0x20 set in their `bit` dword and every
-         other flag in MapTileFlagClearMask stripped. On a 1-in-40 roll a
-         fungus vehicle is seeded on the tile, which SMACX only (see
-         ExpansionEnabled).
-// ORIGINAL: 0x005C3440 ?world_fungus@@YAXXZ 0x005C3440-0x005C3678 FILE BYTE_EXACT
-// size      568 bytes
-// prototype void (__cdecl ?world_fungus@@YAXXZ)()
-// callers   2   call targets   5
-// kind      game
-// flags     frame;sp_ready;purged_ok
-// calls     0x005C03D0 0x005C1E20 0x005C1F20 0x005FCB20 0x0064601D
-// LEVER: homed 2026-09-05 over src/fractal.h. The image's `sub esp, 0x2e4`
-// is the Fractal object (722 bytes) plus the four int locals - no padding -
-// which is what pinned sizeof(Fractal) to 0x2D2 and settled the class layout.
-// Every fixed address in it is a tree name except MapTileFlagClearMask
-// (0x006919EC, named on this pass - see map.cpp's definition).
-// call_diff MORE is the known `MEASURED inline` do_all_non_input ceiling
-// (AGENT_BRIEF: the image CALLS 0x005FCB20 once per row, this tree expands
-// each site into check_net/do_net/do_non_input).
-// TRIED: the y loop counter wants to live in EDI (the image's first
-// callee-saved push) and lands in EBX here, which shifts every later
-// register. Declaring `int y_coord = 0` BEFORE fungus_level with the rows as
-// a do/while - the image's own statement order, and worth 7 of 183 -> 29 of
-// 183 - is the best of four measured shapes: a for-loop inside the guard
-// (7 of 183), an early `return` instead of the guard (7 of 183), and
-// computing coarse_y/fine_y before the x-loop guard all scored worse. The
-// remaining 154 disagreeing instructions are that one register assignment
-// cascading; the call sequence, both sample spacings and every tile-field
-// offset are the image's.
-*/
-void __cdecl world_fungus() {
-    Fractal fractal;
-    fractal.init();
-
-    int fungus_level = (static_cast<uint32_t>(MapNativeLifeForms) - 1u) * WorldBuilder.fungus;
-
-    for (int y_coord = 0; y_coord < MapLatitudeBounds; y_coord++) {
-        for (int x_coord = y_coord & 1; x_coord < MapLongitudeBounds; x_coord += 2) {
-            int coarse_x = x_coord << 4;
-            int coarse_y = y_coord << 4;
-            int level = fractal.sample(coarse_x, coarse_y) * 5;
-            level += fractal.sample(coarse_x << 4, coarse_y << 4) * 2;
-            level = range(level * 7 >> 8, 0, 100);
-
-            uint32_t bit2 = bit2_at(x_coord, y_coord);
-            if ((bit2 & 0x80000002) == 2 && (int)(bit2 & 0xff000000) < 0x9000000) {
-                continue;
-            }
-
-            if (level < 20 - fungus_level
-                || level > fungus_level * 2 + 25) {
-                if (level < 40 - fungus_level
-                    || level > fungus_level * 2 + 45) {
-                    if (level < 60 - fungus_level
-                        || level > fungus_level * 2 + 65) {
-                        // Only the first and last rows fall through here.
-                        if (y_coord != 0
-                            && y_coord != MapLatitudeBounds - 1) {
-                            continue;
-                        }
-                        if (rand() % 2 == 0) {
-                            continue;
-                        }
-                    }
-                }
-            }
-
-            Map *tile = map_loc(x_coord, y_coord);
-            if ((tile->val3 & ~0x3F) >= 0x80 && !is_ocean(x_coord, y_coord)) {
-                continue;
-            }
-
-            map_loc(x_coord, y_coord)->bit |= 0x20;
-            map_loc(x_coord, y_coord)->bit &= ~MapTileFlagClearMask;
-
-            if (rand() % 40 == 0 && !is_ocean(x_coord, y_coord)
-                && ExpansionEnabled != 0) {
-                veh_init(0x13, 0, x_coord, y_coord);
-            }
-        }
-
-        do_all_non_input();
-    }
-}
-
-/*
-Purpose: Re-cut every land tile's altitude bands from the shore-to-peak
-         threshold table, then walk the map six more times spreading each
-         natural altitude level one step outwards; refresh the visible map
-         windows as it goes when the omniscient view is on and the
-         regeneration is allowed to redraw.
-// ORIGINAL: 0x005C3F70 ?world_shorelines@@YAXXZ 0x005C3F70-0x005C40E3 FILE BYTE_EXACT
-// size      371 bytes
-// prototype void (__cdecl ?world_shorelines@@YAXXZ)()
-// callers   3   call targets   7
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     0x0046AF40 0x0046B190 0x0046FD90 0x00591290 0x00591AD0 0x005C2020 0x005FCB20
-// LEVER: homed from src/recovered/units/005c3f70.cpp on this pass. Its five
-//   fixed-address bindings are the tree's names - MapLatitudeBounds,
-//   MapLongitudeBounds, MapLongitude (the tile row stride), MapSeaLevel,
-//   AltNatural (the threshold table the closing walk steps down), the
-//   LockMapTable slot for the tile records themselves - so nothing is bound
-//   twice. The byte read of GameState's omniscient bit is spelled as the
-//   dword test the rest of this TU uses.
-// TRIED: byte-exactness is capped by the same ceiling AGENT_BRIEF records for
-//   Path::continent - the image CALLS 0x005FCB20 (do_all_non_input) twice and
-//   this tree's `MEASURED inline` in temp.h expands each site into
-//   check_net/do_net/do_non_input, 14 calls against the image's 8 and 167
-//   instructions against 131 (call_diff MORE). The call sequence itself is
-//   the image's: alt_set, temp_set, draw_tile, do_all_non_input,
-//   world_alt_set, do_all_non_input, MapWin::clear_terrain, draw_map.
-Status: homed, not yet byte-exact.
-*/
-void __cdecl world_shorelines() {
-    for (int y = 0; y < MapLatitudeBounds; y++) {
-        for (int x = y & 1; x < MapLongitudeBounds; x += 2) {
-            int tile_index = MapLongitude * y + (x >> 1);
-            int altitude = 0;
-            Map *tile = &MapTiles[tile_index];
-            int depth = tile->contour - MapSeaLevel;
-
-            for (int natural_index = 6; natural_index >= 0; natural_index--) {
-                if (depth >= static_cast<int32_t>(AltNatural[natural_index])) {
-                    altitude = natural_index;
-                    break;
-                }
-            }
-
-            alt_set(x, y, altitude);
-
-            if ((GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) != 0
-                && WorldClimateRedrawRequest != 0) {
-                if (altitude >= 3) {
-                    temp_set(x, y, range(altitude - 3, 0, 2));
-                }
-                draw_tile(x, y, 2);
-            }
-        }
-        do_all_non_input();
-    }
-
-    for (int natural = 6; natural >= 2; natural--) {
-        for (int y = 0; y < MapLatitudeBounds; y++) {
-            for (int x = y & 1; x < MapLongitudeBounds; x += 2) {
-                int tile_index = MapLongitude * y + (x >> 1);
-                Map *tile = &MapTiles[tile_index];
-                int rocky = tile->climate >> 5;
-                if (rocky == natural) {
-                    world_alt_set(x, y, rocky, 1);
-                }
-            }
-            do_all_non_input();
-        }
-    }
-
-    if ((GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) != 0
-        && WorldClimateRedrawRequest != 0) {
-        MapWinTable[0]->clear_terrain();
-        draw_map(1);
-    }
-}
-
-
-/*
-Purpose: Regenerate the world's climate: shorelines, temperature, rivers,
-         rainfall, continents, then analysis; reset territory unless told
-         not to; reseed the random generator from the clock; and clear
-         terrain on every live map window (plus the world overview window)
-         unless told not to.
-// ORIGINAL: 0x005C5A30 ?world_climate@@YAXXZ 0x005C5A30-0x005C5ADB BYTE_EXACT
-// size      171 bytes
-// prototype void (__cdecl ?world_climate@@YAXXZ)()
-// callers   18   call targets   12
-// kind      game
-// flags     sp_ready;purged_ok
-// calls     0x0046FD90 0x004C45E0 0x0051E760 0x00523DD0 0x0059C790 0x005C38B0
-//           0x005C3F70 0x005C4170 0x005C4470 0x005C55C0 0x006257E0 0x006262F0
-// indirect  0x005C5A7B
-Return Value: n/a
-Status: Complete
-*/
-void __cdecl world_climate() {
-    do_checksums(2);
-// RECOVERY_LITERAL: v1 0x00691E2C 0x00691E4A $SG58357 0x005C5A30
-    log_say("-- ADJUSTING WORLD CLIMATE --", 0, 0, 0);
-    world_shorelines();
-    world_temperature();
-    world_rivers();
-    world_rainfall();
-    Paths.continents();
-    world_analysis();
-    if (WorldClimateSkipTerritoryReset == 0) {
-        reset_territory();
-    }
-
-    random_reseed(timeGetTime());
-
-    if (WorldClimateSkipTerrainClear == 0) {
-        for (int slot = 0; slot < 8; ++slot) {
-            MapWin *const window = MapWinTable[slot];
-            if (window->view_active_ != 0) {
-                window->clear_terrain();
-            }
-        }
-        WorldClimateWorldWin.clear_terrain();
-    }
-
-// RECOVERY_LITERAL: v1 0x00691E4C 0x00691E69 $SG58366 0x005C5A30
-    log_say("-- WORLD CLIMATE COMPLETE --", 0, 0, 0);
-    do_checksums(3);
-}
-
 /*
 Purpose: Set the default altitude details for the specified tile.
 // ORIGINAL: 0x005C58C0 ?world_alt_put_detail@@YAXHH@Z 0x005C58C0-0x005C58DB BYTE_EXACT
@@ -1398,7 +2150,7 @@ Purpose: Set up the world polar caps.
 //            dword), and the AltNatural[3] argument is not cast to
 //            uint8_t - the image pushes the full dword.
 // size      335 bytes
-// prototype 
+// prototype
 // callers   2   call targets   2
 // kind      game
 // flags     hidden;sp_ready;purged_ok
@@ -1449,6 +2201,55 @@ void __cdecl world_polar_caps() {
         }
         alt_put_detail(x_rand * 2, MapLatitudeBounds - 2, AltNatural[3]);
     }
+}
+
+/*
+Purpose: Regenerate the world's climate: shorelines, temperature, rivers,
+         rainfall, continents, then analysis; reset territory unless told
+         not to; reseed the random generator from the clock; and clear
+         terrain on every live map window (plus the world overview window)
+         unless told not to.
+// ORIGINAL: 0x005C5A30 ?world_climate@@YAXXZ 0x005C5A30-0x005C5ADB BYTE_EXACT
+// size      171 bytes
+// prototype void (__cdecl ?world_climate@@YAXXZ)()
+// callers   18   call targets   12
+// kind      game
+// flags     sp_ready;purged_ok
+// calls     0x0046FD90 0x004C45E0 0x0051E760 0x00523DD0 0x0059C790 0x005C38B0
+//           0x005C3F70 0x005C4170 0x005C4470 0x005C55C0 0x006257E0 0x006262F0
+// indirect  0x005C5A7B
+Return Value: n/a
+Status: Complete
+*/
+void __cdecl world_climate() {
+    do_checksums(2);
+// RECOVERY_LITERAL: v1 0x00691E2C 0x00691E4A $SG58779 0x005C5A30
+    log_say("-- ADJUSTING WORLD CLIMATE --", 0, 0, 0);
+    world_shorelines();
+    world_temperature();
+    world_rivers();
+    world_rainfall();
+    Paths.continents();
+    world_analysis();
+    if (WorldClimateSkipTerritoryReset == 0) {
+        reset_territory();
+    }
+
+    random_reseed(timeGetTime());
+
+    if (WorldClimateSkipTerrainClear == 0) {
+        for (int slot = 0; slot < 8; ++slot) {
+            MapWin *const window = MapWinTable[slot];
+            if (window->view_active_ != 0) {
+                window->clear_terrain();
+            }
+        }
+        WorldClimateWorldWin.clear_terrain();
+    }
+
+// RECOVERY_LITERAL: v1 0x00691E4C 0x00691E69 $SG58788 0x005C5A30
+    log_say("-- WORLD CLIMATE COMPLETE --", 0, 0, 0);
+    do_checksums(3);
 }
 
 /*
@@ -2447,7 +3248,7 @@ void __cdecl world_canyon(int x, int y) {
         if (loc_attempts >= 1000) { // redundant check? would have already returned, remove?
             return;
         }
-    } 
+    }
     for (uint32_t i = 0; i < 12; i++) {
         uint32_t offset = WorldCanyonOffsetValues[i];
         int x_radius = wrap_map_x(x + RadiusOffsetX[offset]);
@@ -2689,7 +3490,7 @@ Purpose: Set up all the landmarks.
 //            for, so no byte-exact match is reachable while that landmark is
 //            generated. Historical deviation, not the current faithful sequence.
 // size      172 bytes
-// prototype 
+// prototype
 // callers   0   call targets   15
 // kind      game
 // flags     hidden;sp_ready;purged_ok
@@ -2718,519 +3519,6 @@ void __cdecl world_landmarks() {
     world_fresh(-1, -1);
     world_geothermal(-1, -1);
     fixup_landmarks();
-}
-
-// ORIGINAL: 0x005C32A0 ?world_rocky@@YAXXZ 0x005C32A0-0x005C343F FILE BYTE_EXACT
-// size      415 bytes
-// prototype 
-// callers   2   call targets   5
-// kind      game
-// flags     sp_ready;purged_ok
-// calls     0x00591BC0 0x00591D60 0x00591F00 0x005FCB20 0x0064601D
-// PRESERVED UNIT - measured MISMATCH.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x005C32A0
-// measured tier  MISMATCH
-// divergence     66
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?world_rocky@@YAXXZ  at 0x005C32A0  (415 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// The VC6 dialect limits and the source-form rules used to live here.
-// They are knowledge, not scaffolding, so they now live in the agent
-// system prompt (mizuchi.yaml, plugins.claude-runner.systemPrompt),
-// where they can be edited without regenerating anything and are in
-// context from the first token rather than behind a file read. This
-// emitter computes declarations; it does not carry lessons.
-void __cdecl world_rocky() {
-    for (int y = 0; y < MapLatitudeBounds; y++) {
-        for (int x = y & 1; x < MapLongitudeBounds; x += 2) {
-            int half_x = x >> 1;
-            Map *rec = &MapTiles[MapLongitude * y + half_x];
-            // offset 0xc is the tile's bit2: a landmark code already on the
-            // tile disqualifies it from being re-rolled.
-            uint32_t val3 = rec->visible[0];
-
-            bool skip = false;
-            if ((val3 & 0x80000001) == 1 && static_cast<int>(val3 & 0xff000000) < 0x15000000) {
-                skip = true;
-            } else if ((val3 & 0x80004000) == 0x4000) {
-                unsigned int hi = val3 & 0xff000000;
-                if (static_cast<int>(hi) < 0x9000000 || hi == 0xc000000 || hi == 0xa000000 ||
-                    hi == 0x13000000 || hi == 0xf000000 || hi == 0x14000000 || hi == 0x10000000) {
-                    skip = true;
-                }
-            }
-
-            if (skip) {
-                continue;
-            }
-
-            int minerals = minerals_at(x, y);
-            rocky_set(x, y, minerals);
-
-            Map *tile = &MapTiles[MapLongitude * y + half_x];
-            uint32_t flags = tile->visible[0];
-
-            if ((flags & 0x80) != 0 && (tile->climate & ~0x1F) < ALT_BIT_SHORE_LINE) {
-                continue;
-            }
-            if ((tile->climate & ~0x1F) < ALT_BIT_SHORE_LINE
-                || ((flags & 0x80000004) == 4 && !(rand() % 2))) {
-                bit_set(x, y, 0x10000, true);
-            } else if ((map_loc(x, y)->climate & ~0x1F) > 0x80 || climate_at(x, y) > 1) {
-                bit_set(x, y, 0x20000, true);
-            }
-        }
-        do_all_non_input();
-    }
-}
-
-// ORIGINAL: 0x005C4410 ?world_UNK1@@YAXHH@Z 0x005C4410-0x005C4467 FILE BYTE_EXACT
-// size      87 bytes
-// prototype void (__cdecl ?world_UNK1@@YAXHH@Z)(int xCoord, int yCoord)
-// callers   0   call targets   1
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     0x00591A80
-void __cdecl world_UNK1(int x, int y) {
-    int rainfall = ((map_loc(x, y)->climate >> 3) & 3) + 1;
-    climate_set(x, y, range(rainfall, 0, 2));
-}
-/*
-Purpose: Carve rivers. Every land tile is tried as a source in turn: the
-         walker picks a weighted random direction each step, prefers downhill
-         and existing channels, stops at the sea or after 999 steps, and marks
-         the tiles it ran through. Tiles that stayed dry keep bit 0x200 out of
-         their `bit` dword; bit 0x80 is then set on every tile a river crossed.
-// ORIGINAL: 0x005C38B0 ?world_rivers@@YAXXZ 0x005C38B0-0x005C3F66 FILE BYTE_EXACT
-// size      1718 bytes
-// prototype void (__cdecl ?world_rivers@@YAXXZ)()
-// callers   1   call targets   6
-// kind      game
-// flags     frame;sp_ready;purged_ok
-// calls     0x00591260 0x00591290 0x005FCB20 0x006257E0 0x00625810
-// LEVER: homed 2026-09-05 out of src/unrecovered/005c38b0.cpp (deleted).
-//   Every fixed address was already a tree name once AltContour (0x0068FB20)
-//   landed: RiverStepX / RiverStepY are the paired diagonal tables the
-//   RadiusOffset note in map.h documents, and the rest are MapLongitude /
-//   MapLongitudeBounds / MapLatitudeBounds / MapArea / MapIsFlat /
-//   map_tiles(). Its six calls are random_reseed, random (three sites),
-//   alt_put_detail and do_all_non_input.
-// TRIED: byte-exactness is out of reach on this pass. The image tests
-//   `tile->bit` with byte-width forms (`test ch, 1` for the 0x100 bit) and
-//   interleaves its fourteen stack locals differently from any spelling
-//   measured here; the archived transcription stopped at instruction #15 of
-//   the framed build for the same reason. The control flow, the field offsets
-//   and the call sequence below are the image's, so call_diff and
-//   dead_branches can both check it. The five ways a step can end early are
-//   NOT interchangeable, and this is the part a rewrite gets wrong: hitting
-//   water (bit 0x80) or a three-river junction ABANDONS the whole walk with
-//   to_sea cleared and the head not advanced, while a candidate whose own
-//   eight neighbours disqualify it only drops out of the four-direction loop.
-// LEVER: rewritten from the image block by block. Restored image behaviour:
-//   the walk's exit on bit 0x1000000 also clears to_sea (5C3A16/5C3E6D); a
-//   higher neighbour carrying a river, or a joined/ocean neighbour on the
-//   current path, rejects the candidate (5C3CB4/5C3CC4/5C3CC9 -> 5C3D13)
-//   instead of keeping it; hill_run resets when the altitude band changes
-//   (5C3DD5); the mouth test is inlined anything_at() < 0.
-*/
-void __cdecl world_rivers() {
-    int river_count = 0;  // incremented per source and never read
-    int i;
-    Map *tile = MapTiles;
-    for (i = 0; i < MapArea; i++, tile++) {
-        tile->bit &= ~(BIT_RIVER | BIT_RIVER_LAKE);
-    }
-    for (int y = 0; y < MapLatitudeBounds; y++) {
-        for (int x = y & 1; x < MapLongitudeBounds; x += 2) {
-            if (!(map_loc(x, y)->bit & BIT_RIVERBED)
-                || (map_loc(x, y)->climate & ~0x1F) < ALT_BIT_SHORE_LINE) {
-                continue;
-            }
-            // A fresh source: forget every earlier river's path first.
-            tile = MapTiles;
-            for (i = 0; i < MapArea; i++, tile++) {
-                tile->visible[0] &= 0xff7fffff;
-            }
-            random_reseed(y * 0x2f + x * 0x1f);
-            int river_dir = random(0, 4);
-            int cur_x = x;
-            int cur_y = y;
-            int band = map_loc(x, y)->climate >> 5;
-            int contour = map_loc(x, y)->contour;
-            // Mac twin order: the walk counters first (steps, joined,
-            // to_sea), then the loop-top group the PC build has rotated
-            // ahead of the loop (path mark, parity, hill run).
-            int steps = 0;
-            int joined = 0;      // stepped into an existing river
-            int to_sea = 1;      // the walk has not been abandoned
-            map_loc(x, y)->visible[0] |= 0x800000;
-            int step_parity = 1;
-            int hill_run = 1;    // tiles walked at this altitude
-            while (!(map_loc(cur_x, cur_y)->bit & BIT_THERMAL_BORE)) {
-                int cand_weight[3];
-                int cand_dir[3];
-                int cand_split[3];
-                int turn = (random(0, 2) + (river_dir - (step_parity & 1))) & 3;
-                int cand_count = 0;
-                int total_weight = 0;
-                int best_contour = 9999;
-                // A counter from 0 added to 8, not a running base from 8: the image
-                // stores the 8 last in the loop preheader (0x005C3A51, after the
-                // hoisted river_dir ^ 2), which this spelling reproduces and the
-                // `weight_base = 8` local does not (vc6sched: equal-height stores
-                // issue in tuple order; fe 104 -> 102).
-                int weight_step = 0;
-                for (int dir = 0; dir < 4; dir++) {
-                    // The reverse direction is written at the test: VC6
-                    // hoists it as its own temporary (0x5C3A3E, edi with a
-                    // home at [ebp-0x58] and a loop-head reload); a named
-                    // local was reloaded into edx every iteration.
-                    if (dir == (river_dir ^ 2)) {
-                        continue;
-                    }
-                    int t = RiverStepX[dir] + cur_x;
-                    int next_x = wrap_map_x(t);
-                    int next_y = RiverStepY[dir] + cur_y;
-                    if (!on_map(next_x, next_y)) {
-                        continue;
-                    }
-                    {
-                        Map *next = map_loc(next_x, next_y);
-                        // Mac witness: an abandoned walk clears the
-                        // candidates and to_sea and leaves the scan; a
-                        // rejected candidate zeroes its weight.
-                        if (next->bit & BIT_RIVER) {
-                            cand_count = 0;
-                            to_sea = 0;
-                            break;
-                        }
-                        // One neighbour triple for both scans: the image loads the
-                        // map width global first for the second scan's map_loc
-                        // (0x5C3C5D `mov ecx, [G]; imul ecx, esi`), so its y is a
-                        // local numbered below 31 (MATCHING_GUIDE 3.4).
-                        int tj, jx, jy;
-                        if (next->bit & BIT_RIVERBED) {
-                            int rivers = 0;
-                            for (int j = 0; j < 4; j++) {
-                                jx = wrap_map_x(RiverStepX[j] + next_x);
-                                jy = RiverStepY[j] + next_y;
-                                if (on_map(jx, jy) && (map_loc(jx, jy)->bit & BIT_RIVERBED)) {
-                                    rivers++;
-                                }
-                            }
-                            if (rivers > 1) {
-                                cand_count = 0;
-                                to_sea = 0;
-                                break;
-                            }
-                        }
-                        int nb_climate = next->climate;
-                        if ((next->climate >> 5) > band) {
-                            continue;
-                        }
-                        int nb_contour = next->contour;
-                        int weight = range(contour - nb_contour + 2, 1, 9999) * 0x20;
-                        if (dir == turn) {
-                            weight += 0x1f;
-                        }
-                        if (nb_contour > contour) {
-                            if (nb_contour > best_contour) {
-                                continue;
-                            }
-                            best_contour = nb_contour;
-                            weight = 8 + weight_step++;
-                        }
-                        int next_split = 0;
-                        int climb = 0;
-                        for (int k = 0; k < 4; k++) {
-                            if (k == (dir ^ 2)) {
-                                continue;
-                            }
-                            tj = RiverStepX[k] + next_x;
-                            jx = wrap_map_x(tj);
-                            jy = RiverStepY[k] + next_y;
-                            if (!on_map(jx, jy)) {
-                                continue;
-                            }
-                            Map *around = map_loc(jx, jy);
-                            if ((around->climate & ~0x1F) < ALT_BIT_SHORE_LINE
-                                && (nb_climate & ~0x1F) >= ALT_BIT_SHORE_LINE
-                                && hill_run < 5) {
-                                weight /= 2;
-                            }
-                            if (around->contour > nb_contour) {
-                                climb++;
-                                if (around->bit & BIT_RIVER) {
-                                    weight = 0;
-                                    break;
-                                }
-                            }
-                            if (around->visible[0] & 0x800000) {
-                                if (joined || (around->climate & ~0x1F) < ALT_BIT_SHORE_LINE) {
-                                    weight = 0;
-                                    break;
-                                }
-                                next_split = 1;
-                                weight /= 8;
-                            }
-                        }
-                        if (!weight) {
-                            continue;
-                        }
-                        if (climb == 3) {
-                            weight = 1;
-                        }
-                        total_weight += weight;
-                        cand_weight[cand_count] = weight;
-                        cand_split[cand_count] = next_split;
-                        cand_dir[cand_count] = dir;
-                        cand_count++;
-                    }
-                }
-                if (cand_count) {
-                    int pick = random(0, total_weight);
-                    river_dir = 0;
-                    for (i = 0; i < cand_count; i++) {
-                        if (pick < cand_weight[i]) {
-                            river_dir = cand_dir[i];
-                            joined = cand_split[i];
-                            break;
-                        }
-                        pick -= cand_weight[i];
-                    }
-                    int ts = RiverStepX[river_dir] + cur_x;
-                    cur_x = wrap_map_x(ts);
-                    cur_y = cur_y + RiverStepY[river_dir];
-                    // The new band is stored before the compare (0x5C3DD5): a
-                    // separate `alt` compared first is a candidate of its own.
-                    const int old_band = band;
-                    band = map_loc(cur_x, cur_y)->climate >> 5;
-                    if (band != old_band) {
-                        hill_run = 0;
-                    }
-                    int new_contour = map_loc(cur_x, cur_y)->contour;
-                    if (new_contour > contour) {
-                        new_contour = AltContour[band];
-                        if (contour - 1 > new_contour) {
-                            new_contour = contour - 1;
-                        }
-                        alt_put_detail(cur_x, cur_y, new_contour);
-                    }
-                    contour = new_contour;
-                    if (++steps >= 1000) {
-                        goto river_done;
-                    }
-                    map_loc(cur_x, cur_y)->visible[0] |= 0x800000;
-                    step_parity++;
-                    hill_run++;
-                } else {
-                    goto river_done;
-                }
-            }
-            // Only the thermal-bore exit reaches here.
-            to_sea = 0;
-        river_done:
-            if (band >= 3
-                && !(map_loc(cur_x, cur_y)->bit & BIT_RIVER)
-                && to_sea
-                && anything_at(cur_x, cur_y) < 0) {
-                map_loc(cur_x, cur_y)->bit |= BIT_RIVER_LAKE;
-            }
-            river_count++;
-            tile = MapTiles;
-            for (i = 0; i < MapArea; i++, tile++) {
-                if (tile->visible[0] & 0x800000) {
-                    tile->bit |= BIT_RIVER;
-                }
-            }
-        }
-        do_all_non_input();
-    }
-    tile = MapTiles;
-    for (i = 0; i < MapArea; i++, tile++) {
-        tile->visible[0] &= 0xff7fffff;
-    }
-}
-
-// Historical source-seed record retained during owner migration.
-// The dated BLOCKED note below is historical evidence, not current status.
-// BLOCKED (map pass, 2026-09-05): NOT homed - world_build (map.cpp) reaches it
-//   through a pending_bodies.cpp forwarder. Everything this body needs is now
-//   NAMED, which was the only thing missing: Fractal is src/fractal.h
-//   (char grid_[2][19][19], 722 bytes - this body's `sub esp, 0x314` is that
-//   plus its fourteen stack locals), VehMoveDeltaX/VehMoveDeltaY are map.h's
-//   tables at 0x0066EF50/0x0066EF74, 0x0066EFE0/0x0066F464 are
-//   RadiusOffsetX[9]/RadiusOffsetY[9], 0x0068FB50 is &AltNatural[1],
-//   0x00945B00 is path.cpp's Paths (Paths.continents() at 0x005C2D0F), and the
-//   WorldBuilder fields at 0x009502F0..0x00950304 are deep_water / shelf /
-//   plains / beach / hills. The rewrite is tree-style only: keep this
-//   artifact's five goto targets distinct - 0x005C2DF6 is "do the level
-//   computation", 0x005C3058 is its band switch, 0x005C30DE is the post-walk
-//   coast clamp, and the two that SETTLE for the tile are 0x005C321F and
-//   0x005C3058's tail - and note that `local_1c` / `local_8` are read before
-//   they are written on the band==2 path (BUG IN THE ORIGINAL, carry-over from
-//   the previous tile; reproduce it, do not fix it).
-
-// ORIGINAL: 0x005C2CB0 ?world_erosion@@YAXXZ 0x005C2CB0-0x005C3299 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned image 01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf: complete original entry 0x005C2CB0 with span 0x005C2CB0-0x005C3299; native disassembly traced across both erosion passes.", "src/fractal.h owns the 722-byte Fractal sampled by the two native calls; src/map.h owns Map, map_tiles, neighbor tables and AltNatural; src/path.h owns Paths.continents; map.cpp includes the genuine WorldBuilder and terrain interfaces.", "Pinned native flow initializes the per-tile intensity at 0x005C2DC1, 0x005C2DCA or 0x005C2DCF before altitude dispatch at 0x005C2DF6, and initializes neighbor counters before their walks at 0x005C2E18, 0x005C2EB1 and 0x005C2F43. The seed's uninitialized/carry warning is historical, not a proved current defect; the owner body follows the pinned initialized paths.", "Pinned branch targets 0x005C30B6/0x005C3221 settle altitude-2 low threshold directly; 0x005C30DE applies the independent altitude-3 neighbor clamp before coast blending."], "reason": "Home the pinned 0x005C2CB0 terrain-erosion body in map.cpp's real Fractal, Map, WorldBuilder, Paths and altitude-table owners while preserving the original image identity and extent."}
-// TRIED: Ghidra-shaped goto/label transcription (verified instruction-by- instruction against the raw disassembly for control flow, push order and branch polarity) compiles and matches through instruction #41; diverges afterward on register-allocation shape (shl vs mov) inside the inner tile loop. Not chased further given the function's size (~500 instructions).
-void __cdecl world_erosion() {
-    Fractal fractal;
-    fractal.init();
-
-    int world_scale;
-    int map_scale;
-    if (MapLandCoverage == 1) {
-        map_scale = quick_root(0xC80);
-        world_scale = quick_root(MapArea);
-    } else {
-        world_scale = 1;
-        map_scale = 1;
-    }
-
-    for (int pass = 0; pass < 2; ++pass) {
-        if (pass) {
-            world_shorelines();
-        }
-        Paths.continents();
-        for (int y = 0; y < MapLatitudeBounds; ++y) {
-            for (int x = y & 1; x < MapLongitudeBounds; x += 2) {
-                Map *tile = map_loc(x, y);
-                int alt = tile->climate >> 5;
-                int contour = tile->contour;
-                int coarse_x = x << 4;
-                int coarse_y = y << 4;
-                int level = fractal.sample(coarse_x, coarse_y) * 5;
-                level += fractal.sample(coarse_x << 3, coarse_y << 3) * 2;
-                int intensity = range(level * 7 >> 8, 0, 100);
-                int result = intensity;
-
-                if (alt <= 2) {
-                    if (pass) continue;
-                } else {
-                    if (!pass) continue;
-                }
-
-                int count;
-                int i;
-                int region;
-                int flag;
-                if (alt >= 2 && alt <= 3) {
-                    count = 0;
-                    for (i = 0; i < 8; ++i) {
-                        int nx = wrap_map_x(x + VehMoveDeltaX[i]);
-                        int ny = y + VehMoveDeltaY[i];
-                        if (on_map(nx, ny)
-                            && (map_loc(nx, ny)->climate & ~0x1F) <= ALT_BIT_OCEAN_SHELF) {
-                            ++count;
-                        }
-                    }
-                    if (alt == 3) {
-                        flag = 0;
-                        region = map_loc(x, y)->region;
-                        for (i = 0; i < 16; ++i) {
-                            int nx = wrap_map_x(x + RadiusOffsetX[i + 9]);
-                            int ny = y + RadiusOffsetY[i + 9];
-                            if (on_map(nx, ny)) {
-                                Map *sq = map_loc(nx, ny);
-                                if ((sq->climate & ~0x1F) > ALT_BIT_OCEAN_SHELF) {
-                                    int r = sq->region;
-                                    if (r < 64 && r != region) {
-                                        ++flag;
-                                    }
-                                }
-                            }
-                        }
-                    } else {
-                        flag = 0;
-                        region = -1;
-                        for (i = 0; i < 8; ++i) {
-                            int nx = wrap_map_x(x + VehMoveDeltaX[i]);
-                            int ny = y + VehMoveDeltaY[i];
-                            if (!on_map(nx, ny)) {
-                                continue;
-                            }
-                            Map *sq = map_loc(nx, ny);
-                            if ((sq->climate & ~0x1F) <= ALT_BIT_OCEAN_SHELF) {
-                                continue;
-                            }
-                            if (region < 0) {
-                                region = sq->region;
-                            } else {
-                                int r = sq->region;
-                                if (region != r) {
-                                    if (Continents[region].tile_count + Continents[r].tile_count
-                                        >= MapArea * 50 / 3200) {
-                                        flag = 1;
-                                    }
-                                    if (Continents[r].tile_count > Continents[region].tile_count) {
-                                        region = r;
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                if (alt <= 1) {
-                    result = intensity - WorldBuilder.deep_water;
-                } else if (alt <= 2) {
-                    if (flag) {
-                        count = range(count + 4, 0, 8);
-                    }
-                    if (intensity < contour) {
-                        result = WorldBuilder.shelf + intensity;
-                    }
-                    if (result >= (int)AltNatural[alt + 1]) {
-                        result -= (count - 3) * WorldBuilder.shelf / 4;
-                    }
-                } else if (alt <= 3) {
-                    if (flag) {
-                        count = range(count + 4, 0, 8);
-                    }
-                    result = (8 - count) * WorldBuilder.plains * world_scale / (map_scale * 8) + intensity;
-                    if (result < contour) {
-                        result += (MapErosiveForces * WorldBuilder.hills / 2 * (8 - count)
-                                   / (range(MapOceanCoverage, 1, 2) * 8)
-                                   + WorldBuilder.beach) * world_scale / map_scale;
-                    } else {
-                        result = (result - contour) * (8 - range(count, 0, 8)) * MapErosiveForces
-                                 / (range(MapOceanCoverage, 1, 2) * 8) + contour;
-                    }
-                } else if (alt <= 4) {
-                    if (intensity > contour) {
-                        result = intensity * 2 - contour;
-                    }
-                    result += MapErosiveForces * WorldBuilder.hills + WorldBuilder.peaks;
-                } else {
-                    result = MapErosiveForces * WorldBuilder.hills + intensity;
-                }
-
-                result = (result + contour + 1) / 2;
-                if (!MapErosiveForces && result > 0x4A) {
-                    result = 0x4A;
-                }
-                alt_put_detail(x, y, result);
-            }
-            do_all_non_input();
-        }
-    }
 }
 
 /*
@@ -3358,295 +3646,3 @@ void __cdecl world_build() {
         WorldClimateWorldWin.clear_terrain();
     }
 }
-
-extern int TerraformTileFaction;
-extern int TerraformDrownedBaseId;
-
-
-
-
-// Historical seed deferral, superseded by the reconstruction below:
-// NOTE (map pass, 2026-09-05): NOT homed - it stays behind its
-//   pending_bodies.cpp forwarder, and this artifact is a CONDENSATION, not a
-//   register-level transcription, so homing it means re-deriving pass 2's
-//   middle ~80 instructions from the raw bytes first. It does not touch
-//   Fractal at all (its only calls are do_all_non_input x3, base_find x2 and
-//   climate_set) and it names no new globals, so the Fractal class pass that
-//   unblocked world_erosion and world_fungus leaves this one where it was.
-//   Its frame is `sub esp, 0x38` with no stack object.
-// ORIGINAL: 0x005C4470 ?world_rainfall@@YAXXZ 0x005C4470-0x005C4FC1 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"reason":"Recover the complete three-pass rainfall algorithm through existing Map storage, WorldBuilder terrain parameters and real base/climate APIs. The common land-terrain join and west-to-east scan continuation come from the original control flow, not the old condensed seed. Restore these original state, callback-read and column-arithmetic effects without normalizing the zero-carry, lock-byte or persistent-cursor quirks. The retained TRIED condensation describes seed history; these branch corrections do not establish full-game or linked-preservation acceptance.","evidence":["original:0x005C4470-0x005C4FC1; image:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf","git:1f61a95d:src/unrecovered/005c4470.cpp","Original0x5C45AD joins at0x5C47DB before all-tile altitude processing; original0x5C499D/0x5C49A7 join at0x5C49E5 before the east scan.","src/map.h Map and radius tables; src/alpha.h RulesWorldbuilder; src/base.h base_find; src/console.h ConsoleGlobal; existing src/veh.cpp terraform results.","Pinned5C4665/46F3/4774 and4919/49BB/49EB/4A86 reload cloud cover at the consumer and cloudmass scan tails; row callbacks service networking. Entry5C4487/448C resets drowned-base then tile-faction.","Pinned5C4C2A/57/5D/6B separates altitude0..2 carry/reset/counter decay from exactly3;5C4CE2 reaches4C6B without forcing carry.5C4B33 preserves x>>1 through river IDIV3 at4CA3.","Pinned5C4ACF/4B84/4DD7/4E61/4E89 retains a separate Map cursor for scratch, live old/final climate and each processed record, while4B27..49 indexes live terrain storage. Base callbacks may alter climate;5C4DFE tests only the lock-mask low byte."]}
-// TRIED: no Ghidra hypothesis was available for this address, so this is a from-scratch disassembly transcription (three map passes: windward-hint marking, 2-bit rainfall-class finalization with base_find caching, moderate-rain propagation). Pass 2's middle heuristic (unk_1 bit cascade feeding the 0-3 class value) is a best-effort condensation of ~80 instructions, not a literal register replay - the surrounding loop bounds, byte-merge write and base_find call sites are transcribed directly.
-void __cdecl world_rainfall() {
-    // [ebp-0x20] (imgmerge.py, par-6): both passes keep the tile altitude in one home
-    int altitude_20;
-    int x;
-    int saved_faction = ConsoleGlobal.faction_id_;
-    TerraformDrownedBaseId = -1;
-    TerraformTileFaction = -1;
-    Map *tile = MapTiles;
-    for (int i = 0; i < MapArea; i++, tile++) {
-        tile->work_flags = 0;
-    }
-
-    int y;
-    for (y = 0; y < MapLatitudeBounds; y++) {
-        for (x = y & 1; x < MapLongitudeBounds; x += 2) {
-            if (map_loc(x, y)->bit & BIT_CONDENSER) {
-                for (i = 0; i < 9; i++) {
-                    int x_radius = wrap_map_x(x + RadiusOffsetX[i]);
-                    int y_radius = y + RadiusOffsetY[i];
-                    if (on_map(x_radius, y_radius)) {
-                        if (map_loc(x_radius, y_radius)->work_flags & 1) {
-                            map_loc(x_radius, y_radius)->work_flags |= 4;
-                        } else {
-                            map_loc(x_radius, y_radius)->work_flags |= 1;
-                        }
-                    }
-                }
-            }
-            if (is_ocean(x, y)) {
-                for (int k = 0; k < 3; k++) {
-                    int x_west = wrap_map_x(x - k * 2 - 2);
-                    int x_here = wrap_map_x(x - k * 2);
-                    if (on_map(x_west, y) && on_map(x_here, y)) {
-                        int alt_west = alt_at(x_west, y);
-                        int alt_here = alt_at(x_here, y);
-                        if (alt_west >= alt_here) {
-                            // The level arm tests the cloud cover twice (Mac twin
-                            // 0x1EDBB0..0x1EDBCC: blt, bne, bgt, bgt); VC6 threads
-                            // the repeat, so each arm loads k and MapCloudCover
-                            // itself (image 0x5C465A..0x5C4676).
-                            if (alt_west != alt_here || k <= MapCloudCover) {
-                                if (k <= MapCloudCover) {
-                                    map_loc(x_west, y)->work_flags &= ~0x10;
-                                }
-                            }
-                        }
-                    }
-                }
-                int x_east = wrap_map_x(x + 2);
-                if (on_map(x_east, y)) {
-                    map_loc(x_east, y)->work_flags |= 0x80;
-                }
-                if (MapCloudCover > 0) {
-                    int x_east2 = wrap_map_x(x + 4);
-                    if (on_map(x_east2, y)
-                        && (temp_at(x_east2, y) > 1 || MapCloudCover > 1)) {
-                        map_loc(x_east2, y)->work_flags |= 0x80;
-                        if (MapCloudCover > 1) {
-                            int x_east3 = wrap_map_x(x + 6);
-                            if (on_map(x_east3, y) && temp_at(x_east3, y)) {
-                                map_loc(x_east3, y)->work_flags |= 0x80;
-                            }
-                        }
-                    }
-                }
-            }
-            altitude_20 = alt_at(x, y);
-            if (altitude_20 <= 4) {
-                if (altitude_20 >= 3 && (bit_at(x, y) & BIT_FOREST)) {
-                    for (int y_forest = y - 1; y_forest <= y + 1; y_forest++) {
-                        int x_forest = xrange(x + 1);
-                        if (on_map(x_forest, y_forest)) {
-                            map_loc(x_forest, y_forest)->work_flags |= 0x40;
-                        }
-                    }
-                    int x_forest2 = wrap_map_x(x + 2);
-                    if (on_map(x_forest2, y)) {
-                        map_loc(x_forest2, y)->work_flags |= 0x40;
-                    }
-                }
-            } else {
-                int cloudmass = (int)(altitude_20 > 5 ? WorldBuilder.cloudmass_peaks
-                                                   : WorldBuilder.cloudmass_hills);
-                for (i = -1;
-                     i >= -((MapCloudCover - 1) * WorldBuilder.rainfall_coeff + cloudmass);
-                     i--) {
-                    int x_cloud = xrange(x + i * 2);
-                    if (on_map(x_cloud, y)) {
-                        if (is_ocean(x_cloud, y) || alt_at(x_cloud, y) >= altitude_20) {
-                            break;
-                        }
-                        map_loc(x_cloud, y)->work_flags |= 0x20;
-                    }
-                }
-                for (i = 1;
-                     i <= cloudmass - (MapCloudCover - 1) * WorldBuilder.rainfall_coeff;
-                     i++) {
-                    int x_cloud = wrap_map_x(x + i * 2);
-                    if (on_map(x_cloud, y)) {
-                        if (is_ocean(x_cloud, y) || alt_at(x_cloud, y) >= altitude_20) {
-                            break;
-                        }
-                        map_loc(x_cloud, y)->work_flags |= 0x10;
-                    }
-                }
-            }
-        }
-        do_all_non_input();
-    }
-
-    Map *cursor = MapTiles;
-    int pass2_count = 0;
-    int rain_carry = 0;
-    int cloud_count = 0;
-    for (y = 0; y < MapLatitudeBounds; y++) {
-        for (x = y & 1; x < MapLongitudeBounds; x += 2, cursor++) {
-            if (y > 0 && y < MapLatitudeBounds - 1) {
-                int adjustment = 0;
-                int rainfall_class = 0;
-                Map *tile = map_loc(x, y);
-                int climate = tile->climate;
-                int temperature = climate & 7;
-                if ((tile->visible[0] & 0x80000040) == 0x40 || (tile->visible[0] & 0x80000100) == 0x100) {
-                    rain_carry = 1;
-                }
-                uint8_t scratch = cursor->work_flags;
-                if (scratch & 0x20) {
-                    // Store order 0x005C4B97..0x005C4BA1: cloud_count, rain_carry, rainfall_class
-                    // (equal-height stores issue in tuple order; vc6sched).
-                    cloud_count = 0;
-                    rain_carry = 1;
-                    rainfall_class = 1;
-                }
-                altitude_20 = (uint32_t)climate >> 5;
-                if (scratch & 0x80) {
-                    rain_carry = (climate & 7) > 1;
-                    pass2_count = 0;
-                    cloud_count = 0;
-                    if (MapCloudCover >= 1) {
-                        adjustment = 1;
-                    }
-                }
-                if (scratch & 0x10) {
-                    if (rain_carry) {
-                        rain_carry--;
-                    }
-                    adjustment--;
-                }
-                if ((scratch & 0x40) && altitude_20 <= 5 && altitude_20 <= 4) {
-                    pass2_count = 0;
-                    cloud_count = 0;
-                    adjustment = adjustment < 0 ? 0 : adjustment;
-                }
-                if (altitude_20 > 3) {
-                    if (++pass2_count > WorldBuilder.rainfall_coeff * MapCloudCover * 4 + 1
-                        && rain_carry) {
-                        rain_carry--;
-                    }
-                } else {
-                    // One shared decay block (image 0x5C4C6B/0x5C4C72): the
-                    // altitude-3 arms thread into it.
-                    if (altitude_20 < 3) {
-                        cloud_count = 0;
-                        rain_carry = 1;
-                    }
-                    if (altitude_20 < 3 || !rain_carry || pass2_count) {
-                        if (pass2_count) {
-                            pass2_count += -1 - MapCloudCover;
-                            if (pass2_count < 1) {
-                                pass2_count = 0;
-                                cloud_count = 0;
-                                if (MapCloudCover || altitude_20 < 3) {
-                                    rain_carry = 1;
-                                }
-                            }
-                        }
-                    } else if (++cloud_count > MapCloudCover * 4 + 2) {
-                        rain_carry = 0;
-                        cloud_count = 0;
-                    }
-                }
-                if (tile->bit & BIT_RIVER) {
-                    if ((x >> 1) % 3 && adjustment < 0) {
-                        adjustment = 0;
-                    }
-                    rain_carry = 1;
-                    cloud_count = 0;
-                }
-                if (scratch & 0x02) {
-                    rainfall_class--;
-                    rain_carry = 0;
-                } else if (rain_carry) {
-                    adjustment += rain_carry;
-                }
-                if (altitude_20 <= (temperature != 0) + 4) {
-                    rainfall_class += adjustment;
-                } else if (MapCloudCover - altitude_20 + temperature + 5 >= 2 && adjustment > 0) {
-                    rainfall_class++;
-                }
-                if ((tile->visible[0] & 0x80000004) == 0x4 && (climate & ~0x1F) >= 0x60 && altitude_20 < 6) {
-                    int distance = (int)tile->visible[0] >> 24;
-                    distance = ABS(distance);
-                    if (distance < 0x31) {
-                        rainfall_class += 2;
-                    } else if (distance < 0x51 && altitude_20 < 5) {
-                        rainfall_class += 2;
-                    } else {
-                        rainfall_class++;
-                    }
-                }
-                uint32_t coastal = tile->visible[0] & 0x80000040;
-                if (coastal == 0x40) {
-                    rainfall_class = 0;
-                }
-                if ((tile->visible[0] & 0x80004000) == 0x4000) {
-                    rainfall_class = 0;
-                } else {
-                    rainfall_class = range(rainfall_class, 0, 2);
-                }
-                if (scratch & 0x01) {
-                    rain_carry = 1;
-                    if (rainfall_class < 2) {
-                        rainfall_class++;
-                    }
-                }
-                if (scratch & 0x04) {
-                    rain_carry = 1;
-                    if (rainfall_class < 2) {
-                        rainfall_class++;
-                    }
-                }
-                if (GameDataStateStorage.fields_.turn_current_num_) {
-                    int old_class = (cursor->climate >> 3) & 3;
-                    if (old_class != rainfall_class && TerraformDrownedBaseId < 0) {
-                        if (old_class > rainfall_class
-                            && (TerraformTileFaction < 0 || !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1u << TerraformTileFaction)))) {
-                            int base_id = base_find(x, y);
-                            if (base_id >= 0) {
-                                TerraformTileFaction = Bases[base_id].faction_id_current;
-                            }
-                        }
-                        int base_id = base_find(x, y, saved_faction);
-                        if (base_id >= 0 && BaseFindDist <= 2) {
-                            TerraformDrownedBaseId = base_id;
-                        }
-                    }
-                }
-                cursor->climate = (uint8_t)((cursor->climate & 0xE7) | (rainfall_class << 3));
-            } else {
-                cursor->climate &= 0xE7;
-            }
-        }
-        do_all_non_input();
-    }
-
-    for (y = 0; y < MapLatitudeBounds; y++) {
-        for (x = y & 1; x < MapLongitudeBounds; x += 2) {
-            if (!climate_at(x, y)) {
-                for (i = 0; i < 8; i++) {
-                    int x_radius = wrap_map_x(x + VehMoveDeltaX[i]);
-                    int y_radius = y + VehMoveDeltaY[i];
-                    if (on_map(x_radius, y_radius) && !is_ocean(x_radius, y_radius)
-                        && climate_at(x_radius, y_radius) == 2) {
-                        climate_set(x, y, 1);
-                        break;
-                    }
-                }
-            }
-        }
-        do_all_non_input();
-    }
-}
-

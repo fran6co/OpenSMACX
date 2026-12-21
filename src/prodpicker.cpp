@@ -44,71 +44,124 @@ void __cdecl slide_hide(GraphicWin *window, int mode);
 void __cdecl scroll_show(GraphicWin *window, Scroll *scroll);
 void __cdecl scroll_hide(GraphicWin *window, Scroll *scroll);
 
-// The production editor groups facilities into four display categories.
-// RECOVERY_ASSOCIATED: v1 switch_targets 0x00493B70 0x00493BB4 0x00493BC4 0x00493B94
-// RECOVERY_ASSOCIATED: v1 switch_selector 0x00493B70 0x00493BC4 0x00493C06 0x00493B8E
-// ORIGINAL: 0x00493B70 ?edbc_fac@ProdPicker@@QAEHH@Z 0x00493B70-0x00493BB3 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["git:f2a0f5dd:src/recovered/units/00493b70.cpp", "source:src/prodpicker.h"], "reason": "Home the category mapping in the real ProdPicker owner; this method reads no object storage and needs no fixed-image binding."}
-int ProdPicker::edbc_fac(int facility_id) {
-    if (facility_id >= 0x46) return 1;
-    switch (facility_id) {
-    case 4: case 0x1B: case 0x1C: case 0x1D: case 0x1E: case 0x44:
-        return 3;
-    case 3: case 0x1F: case 0x20:
-        return 0;
-    case 8: case 0xF: case 0x10: case 0x11:
-        return 1;
-    default:
-        return 2;
-    }
-}
-// RECOVERY_ASSOCIATED: v1 switch_targets 0x00493AF0 0x00493B4C 0x00493B70 0x00493B2B
-// The original 0x009AB892/+0x009AB898 reads are plan and flags members of
-// the 0x34-byte VehPrototypes entries, not independent address constants.
-// ORIGINAL: 0x00493AF0 ?edbc_unit@ProdPicker@@QAEHH@Z 0x00493AF0-0x00493B4A FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["git:f2a0f5dd:src/unrecovered/00493af0.cpp", "source:src/veh.h:VehPrototype"], "reason": "Recover prototype category selection through the source-owned prototype array and its named plan/flags members."}
-int ProdPicker::edbc_unit(int prototype_id) {
-    if (prototype_id >= 0x40 && (VehPrototypes[prototype_id].flags & 4) == 0)
-        return 1;
-    switch (VehPrototypes[prototype_id].plan) {
-    case 3: case 7: case 8:
-        return 0;
-    case 9: case 10:
-        return 2;
-    case 11:
-        return 1;
-    default:
-        return 3;
-    }
-}
-
-// The constructor owns a Scroll at +0x7120, currently explicit storage to
-// preserve construction order. Wheel events are delivered to that object.
-// ORIGINAL: 0x00493C20 ?on_mousewheel@ProdPicker@@QAEXH@Z 0x00493C20-0x00493C68 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/recovered/units/00493c20.cpp", "source:src/prodpicker.h", "source:src/scroll.h"], "reason": "Dispatch each wheel step through the real embedded Scroll. Preserve the original wrapped negative count and its nonpositive INT_MIN no-step path; retain the original identity, spans, historical claim and virtual member ABI."}
-// symbol    ?on_mousewheel@ProdPicker@@UAEXH@Z
-// Current virtual override emits UAE; retain the catalogued QAE identity above.
+/*
+Purpose: Step the receiver back to the subobject ??_GProdPicker@@UAEPAXI@Z
+         expects, then forward unchanged.
+// ORIGINAL: 0x00421970 ??_GProdPicker@@WEEE@AEPAXI@Z 0x00421970-0x0042197B BYTE_EXACT
+// symbol    ??_EProdPicker@@WEEE@AEPAXI@Z
+// CORRECTED from ??3ProdPicker@@SAXPAXI@Z
+//   11 bytes, `sub ecx, 0x444; jmp 0x004213A0` into
+//   ??_GProdPicker@@UAEPAXI@Z, which executes `ret 4`; no stack access
+//   and the receiver stays in ECX. `WEEE@` re-demangles to
+//   adjustor{1092} and 1092 == 0x444, the constant subtracted
+// size      11 bytes
+// prototype
+// callers   0   call targets   0
 // kind      game
-void ProdPicker::on_mousewheel(int delta) {
-    if (delta < 0) {
-        const int count = static_cast<int>(
-            0U - static_cast<unsigned int>(delta));
-        if (count > 0) {
-            Scroll *const scroll = &scroll_;
-            int remaining = count;
-            do {
-                scroll->on_mousewheel_down(1);
-            } while (--remaining != 0);
-        }
-    } else if (delta > 0) {
-        Scroll *const scroll = &scroll_;
-        int remaining = delta;
-        do {
-            scroll->on_mousewheel_up(1);
-        } while (--remaining != 0);
-    }
+// flags     sp_ready;purged_ok
+// calls     (none)
+Return Value: the forwarded call's
+Status: Complete
+*/
+
+// The three 0x30-byte blocks at 0xA780/0xA7B0/0xA7E0 - read once as unnamed
+// "generic sub-objects" staged through a computed adjustor - are StringLists
+// (see prodpicker.h): prod_picker_unknown_a7_block's store sequence is
+// StringList's compiler-emitted construction, stage for stage. The helper
+// and basepop.cpp's hand copies of the tables (BasePopVbtable,
+// BasePopStageTables6693A0/6698C0) are gone; prod_a_/prod_b_/prod_c_ build
+// from the declaration.
+
+/*
+// ORIGINAL: 0x00492420 ??0ProdPicker@@QAE@XZ 0x00492420-0x004926AD;0x00658B70-0x00658C09 BYTE_EXACT
+// TRIED: register allocation - compiled body agrees on the SEH prologue
+//            (7/7) then diverges at the push ebx/esi/edi save order; VC6
+//            chose a different callee-save order for this body's register
+//            pressure. MISMATCH, 11/127 instructions agree. The three
+//            0x30-byte sub-objects at 0xA780/0xA7B0/0xA7E0 were reproduced
+//            at their raw offset (prod_picker_unknown_a7_block) until the
+//            StringList identification; the per-block instruction
+//            SCHEDULING (which register holds the vtable pointer, when it
+//            gets reloaded) varies between the three in the image in a way
+//            plain repeated C++ does not reproduce.
+// TRIED: real declared members (Sprite[3]/Font x4/Time/FlatButton[9]/
+//            Scroll/Caviar) built implicitly instead of placement-new
+//            measured WORSE, 8/127 against the raw-storage baseline's 11/127.
+//            That byte-only experiment is superseded: the class now has a
+//            verified same-size typed layout and real lifetime, so the lower
+//            constructor score is retained as a restoration obligation rather
+//            than a reason to keep explicit placement-new.
+// size      806 bytes
+// prototype void (__thiscall ??0ProdPicker@@QAE@XZ)(ProdPicker* this)
+// callers   1   call targets   7
+// kind      game
+// flags     frame;sp_ready;purged_ok
+// calls     0x005D4CF0 0x006051D0 0x006161D0 0x00616DA0 0x00618EA0 0x006456E4 0x006457C2
+*/
+// C++ constructs the GraphicWin base before these typed members;
+// declaration order follows the image's subobject order. Their destructors
+// similarly own teardown after this destructor body.
+ProdPicker::ProdPicker() {
+    field_A830_ = 0x86;
+    field_A834_ = 0x86;
+    field_A14_ = 0;
+    default_row_height_ = 0x6C;
+    field_A83C_ = 0x5E;
 }
 
+/*
+Purpose: Close the picker - clear the field at 0xA14 that marks it live, then
+         run the GraphicWin close it inherits.
+// ORIGINAL: 0x004926B0 ?close@ProdPicker@@QAEXXZ 0x004926B0-0x004926BF BYTE_EXACT
+// size      15 bytes
+// prototype void (__thiscall ?close@ProdPicker@@QAEXXZ)(ProdPicker* this)
+// callers   2   call targets   0
+// kind      game
+// flags     sp_ready;purged_ok
+// calls     (none)
+Return Value: n/a
+Status: Complete
+*/
+void ProdPicker::close() {
+    field_A14_ = 0;
+    GraphicWin::close();
+}
+
+// Superseded seed deleted; seed paths below are historical Git provenance.
+// ORIGINAL: 0x004926C0 ?show@ProdPicker@@QAEXH@Z 0x004926C0-0x00492735 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/004926c0.cpp", "Pinned original coordinator review: actual label-pointer dereference, camera word3F48F5C3, static cdecl callback ABI, row-end clamps and modal-parent/button suppression order."], "reason": "Recover ProdPicker owner behavior through existing window bases, owned StringLists/controls and typed Base/Caviar camera state; preserve historical seed identity and extents as restoration obligations, not current match claims."}
+// symbol    ?show@ProdPicker@@UAEXH@Z
+void ProdPicker::show(int) {
+    if (is_visible() != 0) return;
+
+    if (queue_slot_ != 0) {
+        TutWinBaseWindow.flatButtons_[20].set_pressed_visual(1);
+        TutWinBaseWindow.flatButtons_[20].redraw();
+    }
+    if (TutWinBaseWindow.is_visible() == 0)
+        slide_show(this, 0);
+    if (visible_capacity_ < production_count_)
+        scroll_show(this, &scroll_);
+    Win::show(2);
+}
+
+// Superseded seed deleted; seed paths below are historical Git provenance.
+// ORIGINAL: 0x00492740 ?hide@ProdPicker@@QAEXXZ 0x00492740-0x004927B1 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00492740.cpp", "Pinned original coordinator review: actual label-pointer dereference, camera word3F48F5C3, static cdecl callback ABI, row-end clamps and modal-parent/button suppression order."], "reason": "Recover ProdPicker owner behavior through existing window bases, owned StringLists/controls and typed Base/Caviar camera state; preserve historical seed identity and extents as restoration obligations, not current match claims."}
+// symbol    ?hide@ProdPicker@@UAEXXZ
+void ProdPicker::hide() {
+    if (is_visible() == 0) return;
+
+    if (queue_slot_ != 0) {
+        TutWinBaseWindow.flatButtons_[20].set_pressed_visual(0);
+        TutWinBaseWindow.flatButtons_[20].redraw();
+    }
+    if (visible_capacity_ < production_count_)
+        scroll_hide(this, &scroll_);
+    if (TutWinBaseWindow.is_visible() == 0)
+        slide_hide(this, 0);
+    Win::hide();
+}
 
 // WORKAROUND(inline): budget pads for draw_item. The image expands the
 // prod_c_ current_text -> current_entry pair twice and then calls
@@ -283,273 +336,6 @@ void ProdPicker::draw_item(int item, int update) {
     if (update) soft_update(&update_area);
 }
 
-// ORIGINAL: 0x004941C0 ?on_left_click@ProdPicker@@QAEXHH@Z 0x004941C0-0x0049422F BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004941c0.cpp", "source:src/prodpicker.h", "source:src/prodpicker.cpp"], "reason": "Apply the click-to-grid selection through the picker’s measured geometry and redraw both changed cells through draw_item and GraphicWin."}
-// symbol    ?on_left_click@ProdPicker@@UAEXHH@Z
-void ProdPicker::on_left_click(int x, int y) {
-    const uint32_t oldSelection = selected_item_;
-    selected_item_ = first_visible_ + (y / row_height_ * column_count_ + x / cell_width_);
-    if (oldSelection != selected_item_) {
-        blink_color_ = 0;
-        draw_item(static_cast<int>(oldSelection), 0);
-        draw_item(static_cast<int>(selected_item_), 0);
-        soft_update();
-    }
-}
-
-// ORIGINAL: 0x00493C70 ?on_redraw@ProdPicker@@QAEXXZ 0x00493C70-0x00493CA6 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/recovered/00493c70.cpp"], "reason": "Home the redraw callback in ProdPicker; it repaints exactly the currently visible item interval through the typed draw_item operation. Superseded scaffold retired at user request; historical claims and seed findings are transferred, not freshly granted. Current matching/restoration and any documented unfinished stages remain obligations."}
-// kind      game
-// symbol    ?on_redraw@ProdPicker@@UAEXXZ
-void ProdPicker::on_redraw() {
-    int item = static_cast<int>(first_visible_);
-    for (; item < first_visible_ + visible_capacity_; ++item) {
-        draw_item(item, 0);
-    }
-}
-
-// ORIGINAL: 0x00494230 ?on_left_double_click@ProdPicker@@QAEXHH@Z 0x00494230-0x00494271 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["git:f30e8c53a1277c18e33f96dcc5c056bdb9a890e6:src/recovered/units/00494230.cpp", "source:src/win.h:Win::on_left_click (candidate spelling for the inherited Win slot-19 callback; fresh emitted-symbol evidence is pending)", "source:src/prodpicker.h:ProdPicker::on_button_clicked"], "reason": "Home the measured left double click event in ProdPicker and forward its notification and button selection through inherited virtual behavior."}
-// symbol    ?on_left_double_click@ProdPicker@@UAEXHH@Z
-void ProdPicker::on_left_double_click(int x, int y) {
-    on_left_click(x, y);
-    if (queue_slot_ == 0) {
-        on_button_clicked(-1);
-    } else {
-        on_button_clicked(5);
-    }
-}
-
-// Superseded seed deleted; seed paths below are historical Git provenance.
-// Historical seed observations (not fresh measurements or acceptance):
-// TRIED: `switch(a1)` with case 2 falling through to case 7 reproduces the jump-table dispatch; MISMATCH remains in the prologue (push esi/edi ordering around the range check), not the switch body itself.
-// ORIGINAL: 0x004945D0 ?on_button_clicked@ProdPicker@@QAEXH@Z 0x004945D0-0x004946A1 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["source:src/unrecovered/004945d0.cpp"], "reason": "Recover product-selection button routing against ProdPicker selection and action members, then release modality and hide when the cancel action closes a modal picker."}
-// symbol    ?on_button_clicked@ProdPicker@@UAEXH@Z
-// RECOVERY_ASSOCIATED: v1 switch_targets 0x004945D0 0x004946A4 0x004946CC 0x004945E5
-void ProdPicker::on_button_clicked(int button_id) {
-    switch (button_id) {
-    case 0:
-        if (selected_item_ == static_cast<uint32_t>(-1)) return;
-        selected_action_ = 1;
-        break;
-    case 1:
-        selected_action_ = 2;
-        break;
-    case 3:
-        selected_action_ = 3;
-        break;
-    case 2:
-        if (selected_item_ == static_cast<uint32_t>(-1)) return;
-        // The same action as case 7, written out here and again in the
-        // switch's last case, not a fall-through. VC6 merges the two
-        // identical endings into the last case, lays that case and the code
-        // after the switch right behind this block, and puts cases 4, 5, 6,
-        // -1 and -2 after the epilogue, each jumping back, as the image has.
-        selected_action_ = 7;
-        break;
-    case 4:
-        selected_action_ = 4;
-        break;
-    case 5:
-        if (selected_item_ == static_cast<uint32_t>(-1)) return;
-        selected_action_ = 5;
-        break;
-    case 6:
-        selected_action_ = 6;
-        break;
-    case -1:
-        selected_action_ = 0;
-        break;
-    case -2:
-        selected_action_ = 0;
-        selected_item_ = static_cast<uint32_t>(-1);
-        break;
-    case 7:
-        selected_action_ = 7;
-        break;
-    default:
-        return;
-    }
-    release_modal();
-    if (queue_slot_ != 0 && (button_id == -1 || button_id == -2)) {
-        hide();
-    }
-}
-
-// ORIGINAL: 0x00493CB0 ?on_scrolled@ProdPicker@@QAEXHH@Z 0x00493CB0-0x00493E6F BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/00493cb0.cpp", "source:src/prodpicker.h", "source:src/buffer.h", "source:src/win.h", "pinned original own table 0x0066A250, pointer word at +0xC0, identifies original entry 0x00493CB0", "source:src/win.h inherited virtual interface; actual emitted method ?vslot_48@ProdPicker@@UAEXHH@Z in primary Win table ??_7ProdPicker@@6BWin@@@"], "reason": "Scroll the displayed item window using measured picker geometry, its real Buffer blit operation, draw_item, and inherited redraw virtual. The original own Win table binds this entry as virtual slot 48. Use genuine member dispatch, not an opaque redirect; retain the catalogued original spelling as historical evidence. The previous on_scrolled definition is the class slot-48 target; renaming connects the unchanged body to its real virtual slot."}
-// symbol    ?on_scrolled@ProdPicker@@UAEXHH@Z
-void ProdPicker::on_scrolled(int, int position) {
-    const int oldPosition = first_visible_;
-    first_visible_ = column_count_ * position;
-    // ABS of the difference: the macro's negative arm compiles to the
-    // reversed subtraction, so an INT_MIN distance stays negative.
-    int distance = ABS(first_visible_ - oldPosition);
-    if (distance > column_count_) {
-        redraw();
-    } else if (first_visible_ < oldPosition) {
-        // The list moves down one row: the rows are copied from the list
-        // rectangle to a copy of it shifted by a row, and the vacated first
-        // row is redrawn. The shifted copy is the rectangle the image keeps
-        // in memory (0x10 frame); the list rectangle itself folds away.
-        RECT list;
-        RECT moved;
-        restore_clip();
-        set_rectangle_dimensions(&list, 0x15, 4, cell_width_ * column_count_ + 2,
-                                 (visible_rows_ - 1) * row_height_);
-        list.right += 2;
-        moved = list;
-        offset_rect(&moved, 0, row_height_);
-        copy(this, list.left, list.top, moved.left, moved.top,
-             moved.right - moved.left, moved.bottom - moved.top);
-
-        for (int item = first_visible_; item < first_visible_ + column_count_;
-             ++item) {
-            draw_item(item, 0);
-        }
-    } else if (first_visible_ > oldPosition) {
-        // The list moves up one row: the shifted copy is now the source.
-        RECT list;
-        RECT moved;
-        restore_clip();
-        set_rectangle_dimensions(&list, 0x15, 4, cell_width_ * column_count_ + 2,
-                                 (visible_rows_ - 1) * row_height_);
-        list.right += 2;
-        moved = list;
-        offset_rect(&moved, 0, row_height_);
-        copy(this, moved.left, moved.top, list.left, list.top,
-             list.right - list.left, list.bottom - list.top);
-
-        const int first = (visible_rows_ - 1) * column_count_
-            + first_visible_;
-        for (int item = first; item < column_count_ + first; ++item) {
-            draw_item(item, 0);
-        }
-    }
-    soft_update();
-}
-
-// The legacy keyboard handler is a direct ProdPicker operation (not a Win
-// virtual override). Its second argument is the key code; the first is unused.
-// Superseded seed deleted; seed paths below are historical Git provenance.
-// Historical seed observations (not fresh measurements or acceptance):
-// TRIED: a straight port of the jump-table switch (12 case labels, two cross-case gotos folded away algebraically once traced by hand) - matches semantics and field offsets (confirmed against param_1[N] * 4 in the Ghidra dump) but the compiler's jump table shape/ordering diverges early; not chased further.
-// RECOVERY_ASSOCIATED: v1 switch_targets 0x00494280 0x00494548 0x0049456C 0x004942AF
-// RECOVERY_ASSOCIATED: v1 switch_selector 0x00494280 0x0049456C 0x004945B4 0x004942A9
-// ORIGINAL: 0x00494280 ?on_key_click@ProdPicker@@QAEHHH@Z 0x00494280-0x00494545 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["src/unrecovered/00494280.cpp", "Pinned original coordinator review: actual label-pointer dereference, camera word3F48F5C3, static cdecl callback ABI, row-end clamps and modal-parent/button suppression order."], "reason": "Recover ProdPicker owner behavior through existing window bases, owned StringLists/controls and typed Base/Caviar camera state; preserve historical seed identity and extents as restoration obligations, not current match claims."}
-// symbol    ?on_key_click@ProdPicker@@UAEHHH@Z
-int ProdPicker::on_key_click(int repeat, int key) {
-    (void)repeat;
-    const int oldFirst = first_visible_;
-    const int oldSelection = selected_item_;
-
-    switch (key) {
-    case 0x26: // Up; keypad 8
-    case 0x68:
-    {
-        const int step = column_count_;
-        if (oldSelection < step) return 1;
-        int current;
-        do {
-            current = selected_item_ - step;
-            selected_item_ = current;
-        } while (current >= visible_capacity_ + oldFirst);
-        if (current < oldFirst) {
-            first_visible_ = oldFirst - step;
-            scroll_.set_pos(scroll_.position() - 1);
-        }
-        break;
-    }
-    case 0x28: // Down; keypad 2
-    case 0x62:
-    {
-        const int step = column_count_;
-        if (oldSelection > production_count_ - step - 1) {
-            if (production_count_ <= visible_capacity_) return 1;
-            scroll_.set_pos(scroll_.position() + 1);
-            first_visible_ = scroll_.position() * column_count_;
-        } else {
-            do {
-                selected_item_ += step;
-            } while (selected_item_ < oldFirst);
-            const int current = selected_item_;
-            if (current >= visible_capacity_ + oldFirst) {
-                first_visible_ = step + oldFirst;
-                scroll_.set_pos(scroll_.position() + 1);
-            }
-        }
-        break;
-    }
-    case 0x25: // Left; keypad 4
-    case 100:
-    {
-        const int first = (oldSelection / column_count_) * column_count_;
-        int last = first + column_count_ - 1;
-        if (last >= production_count_ - 1) last = production_count_ - 1;
-        selected_item_ = oldSelection - 1;
-        selected_item_ = range(selected_item_, first, last);
-        break;
-    }
-    case 0x27: // Right; keypad 6
-    case 0x66:
-    {
-        const int first = (oldSelection / column_count_) * column_count_;
-        int last = first + column_count_ - 1;
-        if (last >= production_count_ - 1) last = production_count_ - 1;
-        selected_item_ = oldSelection + 1;
-        selected_item_ = range(selected_item_, first, last);
-        break;
-    }
-    case 0x23: // End
-        selected_item_ = production_count_ - 1;
-        if (visible_capacity_ < production_count_)
-            first_visible_ = (selected_item_ / column_count_ + 1)
-                * column_count_ - visible_capacity_;
-        scroll_.set_pos(first_visible_ / column_count_);
-        break;
-    case 0x24: // Home
-        scroll_.set_pos(0);
-        first_visible_ = 0;
-        selected_item_ = 0;
-        break;
-    case 0x21: // Page Up
-        if (production_count_ <= visible_capacity_) return 1;
-        scroll_.set_pos(scroll_.position() - scroll_.paging());
-        first_visible_ = column_count_ * scroll_.position();
-        break;
-    case 0x22: // Page Down
-        if (production_count_ <= visible_capacity_) return 1;
-        scroll_.set_pos(scroll_.paging() + scroll_.position());
-        first_visible_ = column_count_ * scroll_.position();
-        break;
-    }
-
-    if (oldFirst != first_visible_) {
-        blink_color_ = 0;
-        redraw();
-    } else if (oldSelection != selected_item_) {
-        blink_color_ = 0;
-        draw_item(oldSelection, 0);
-        draw_item(selected_item_, 0);
-    }
-    soft_update();
-    return 1;
-}
-
-// This helper's second parameter is the target picker. The receiver is not
-// used by the original operation; the supplied picker owns both mutations.
-// Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x004946D0 ?UNK2@ProdPicker@@QAAXHPAUProdPicker@@@Z 0x004946D0-0x004946F7 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/004946d0.cpp", "Pinned original coordinator review: actual label-pointer dereference, camera word3F48F5C3, static cdecl callback ABI, row-end clamps and modal-parent/button suppression order."], "reason": "Recover ProdPicker owner behavior through existing window bases, owned StringLists/controls and typed Base/Caviar camera state; preserve historical seed identity and extents as restoration obligations, not current match claims."}
-// symbol    ?UNK2@ProdPicker@@SAXHPAV1@@Z
-void __cdecl ProdPicker::UNK2(int, ProdPicker *picker) {
-    if (picker == 0) return;
-    ++picker->blink_color_;
-    picker->draw_item(picker->selected_item_, 1);
-}
-
 // The inline edbc_unit/edbc_fac switches keep their tables after the body.
 // TMPASSOC switch_targets 0x00492FA0 0x00493A70 0x00493A94 0x004934B8
 // TMPASSOC switch_targets 0x00492FA0 0x00493A94 0x00493AA4 0x0049389C
@@ -561,13 +347,13 @@ void __cdecl ProdPicker::UNK2(int, ProdPicker *picker) {
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00492fa0.cpp", "Pinned original coordinator review: actual label-pointer dereference, camera word3F48F5C3, static cdecl callback ABI, row-end clamps and modal-parent/button suppression order."], "reason": "Recover ProdPicker owner behavior through existing window bases, owned StringLists/controls and typed Base/Caviar camera state; preserve historical seed identity and extents as restoration obligations, not current match claims."}
 // TRIED: void return confirmed (0,1,2,3 are switch-derived flag bits; 9999/999999 are itoa() display clamps, not status codes - the single `ret` has no `mov eax,K` before it, eax at exit is whatever Font::init() last returned). Structural transcription via named ProdPicker::field_XXXX_ members instead of raw pointer casts didn't close the divergence; prologue shape differs (#0 push vs sub) from local layout, not a wrong op.
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x00492FA0
-// RECOVERY_LITERAL: v1 0x00686DF0 0x00686DF2 $SG60117 0x00492FA0
+// RECOVERY_LITERAL: v1 0x00686DF0 0x00686DF2 $SG59975 0x00492FA0
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x00492FA0
-// RECOVERY_LITERAL: v1 0x00686DF4 0x00686DF6 $SG60121 0x00492FA0
-// RECOVERY_LITERAL: v1 0x00686DF8 0x00686DFA $SG60122 0x00492FA0
+// RECOVERY_LITERAL: v1 0x00686DF4 0x00686DF6 $SG59979 0x00492FA0
+// RECOVERY_LITERAL: v1 0x00686DF8 0x00686DFA $SG59980 0x00492FA0
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x00492FA0
-// RECOVERY_LITERAL: v1 0x00686DFC 0x00686DFE $SG60155 0x00492FA0
-// RECOVERY_LITERAL: v1 0x00686E00 0x00686E02 $SG60156 0x00492FA0
+// RECOVERY_LITERAL: v1 0x00686DFC 0x00686DFE $SG60013 0x00492FA0
+// RECOVERY_LITERAL: v1 0x00686E00 0x00686E02 $SG60014 0x00492FA0
 void ProdPicker::calculate() {
     int has_proto_cost = 0;
     const int base_id = BaseIDCurrentSelected;
@@ -796,6 +582,480 @@ void ProdPicker::calculate() {
     }
 }
 
+// RECOVERY_ASSOCIATED: v1 switch_targets 0x00493AF0 0x00493B4C 0x00493B70 0x00493B2B
+// The original 0x009AB892/+0x009AB898 reads are plan and flags members of
+// the 0x34-byte VehPrototypes entries, not independent address constants.
+// ORIGINAL: 0x00493AF0 ?edbc_unit@ProdPicker@@QAEHH@Z 0x00493AF0-0x00493B4A FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["git:f2a0f5dd:src/unrecovered/00493af0.cpp", "source:src/veh.h:VehPrototype"], "reason": "Recover prototype category selection through the source-owned prototype array and its named plan/flags members."}
+int ProdPicker::edbc_unit(int prototype_id) {
+    if (prototype_id >= 0x40 && (VehPrototypes[prototype_id].flags & 4) == 0)
+        return 1;
+    switch (VehPrototypes[prototype_id].plan) {
+    case 3: case 7: case 8:
+        return 0;
+    case 9: case 10:
+        return 2;
+    case 11:
+        return 1;
+    default:
+        return 3;
+    }
+}
+
+// The production editor groups facilities into four display categories.
+// RECOVERY_ASSOCIATED: v1 switch_targets 0x00493B70 0x00493BB4 0x00493BC4 0x00493B94
+// RECOVERY_ASSOCIATED: v1 switch_selector 0x00493B70 0x00493BC4 0x00493C06 0x00493B8E
+// ORIGINAL: 0x00493B70 ?edbc_fac@ProdPicker@@QAEHH@Z 0x00493B70-0x00493BB3 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["git:f2a0f5dd:src/recovered/units/00493b70.cpp", "source:src/prodpicker.h"], "reason": "Home the category mapping in the real ProdPicker owner; this method reads no object storage and needs no fixed-image binding."}
+int ProdPicker::edbc_fac(int facility_id) {
+    if (facility_id >= 0x46) return 1;
+    switch (facility_id) {
+    case 4: case 0x1B: case 0x1C: case 0x1D: case 0x1E: case 0x44:
+        return 3;
+    case 3: case 0x1F: case 0x20:
+        return 0;
+    case 8: case 0xF: case 0x10: case 0x11:
+        return 1;
+    default:
+        return 2;
+    }
+}
+
+/*
+Purpose: Unknown; the legacy implementation ignores its arguments and returns 1.
+// ORIGINAL: 0x00493C10 ?UNK1@ProdPicker@@QAEHH@Z 0x00493C10-0x00493C18 BYTE_EXACT
+// size      8 bytes
+// prototype int (__thiscall ?UNK1@ProdPicker@@QAEHH@Z)(ProdPicker* this, int)
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: 1, always
+Status: Complete
+*/
+int ProdPicker::UNK1(int) {
+    return 1;
+}
+
+// The constructor owns a Scroll at +0x7120, currently explicit storage to
+// preserve construction order. Wheel events are delivered to that object.
+// ORIGINAL: 0x00493C20 ?on_mousewheel@ProdPicker@@QAEXH@Z 0x00493C20-0x00493C68 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/recovered/units/00493c20.cpp", "source:src/prodpicker.h", "source:src/scroll.h"], "reason": "Dispatch each wheel step through the real embedded Scroll. Preserve the original wrapped negative count and its nonpositive INT_MIN no-step path; retain the original identity, spans, historical claim and virtual member ABI."}
+// symbol    ?on_mousewheel@ProdPicker@@UAEXH@Z
+// Current virtual override emits UAE; retain the catalogued QAE identity above.
+// kind      game
+void ProdPicker::on_mousewheel(int delta) {
+    if (delta < 0) {
+        const int count = static_cast<int>(
+            0U - static_cast<unsigned int>(delta));
+        if (count > 0) {
+            Scroll *const scroll = &scroll_;
+            int remaining = count;
+            do {
+                scroll->on_mousewheel_down(1);
+            } while (--remaining != 0);
+        }
+    } else if (delta > 0) {
+        Scroll *const scroll = &scroll_;
+        int remaining = delta;
+        do {
+            scroll->on_mousewheel_up(1);
+        } while (--remaining != 0);
+    }
+}
+
+// ORIGINAL: 0x00493C70 ?on_redraw@ProdPicker@@QAEXXZ 0x00493C70-0x00493CA6 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/recovered/00493c70.cpp"], "reason": "Home the redraw callback in ProdPicker; it repaints exactly the currently visible item interval through the typed draw_item operation. Superseded scaffold retired at user request; historical claims and seed findings are transferred, not freshly granted. Current matching/restoration and any documented unfinished stages remain obligations."}
+// kind      game
+// symbol    ?on_redraw@ProdPicker@@UAEXXZ
+void ProdPicker::on_redraw() {
+    int item = static_cast<int>(first_visible_);
+    for (; item < first_visible_ + visible_capacity_; ++item) {
+        draw_item(item, 0);
+    }
+}
+
+// ORIGINAL: 0x00493CB0 ?on_scrolled@ProdPicker@@QAEXHH@Z 0x00493CB0-0x00493E6F BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/00493cb0.cpp", "source:src/prodpicker.h", "source:src/buffer.h", "source:src/win.h", "pinned original own table 0x0066A250, pointer word at +0xC0, identifies original entry 0x00493CB0", "source:src/win.h inherited virtual interface; actual emitted method ?vslot_48@ProdPicker@@UAEXHH@Z in primary Win table ??_7ProdPicker@@6BWin@@@"], "reason": "Scroll the displayed item window using measured picker geometry, its real Buffer blit operation, draw_item, and inherited redraw virtual. The original own Win table binds this entry as virtual slot 48. Use genuine member dispatch, not an opaque redirect; retain the catalogued original spelling as historical evidence. The previous on_scrolled definition is the class slot-48 target; renaming connects the unchanged body to its real virtual slot."}
+// symbol    ?on_scrolled@ProdPicker@@UAEXHH@Z
+void ProdPicker::on_scrolled(int, int position) {
+    const int oldPosition = first_visible_;
+    first_visible_ = column_count_ * position;
+    // ABS of the difference: the macro's negative arm compiles to the
+    // reversed subtraction, so an INT_MIN distance stays negative.
+    int distance = ABS(first_visible_ - oldPosition);
+    if (distance > column_count_) {
+        redraw();
+    } else if (first_visible_ < oldPosition) {
+        // The list moves down one row: the rows are copied from the list
+        // rectangle to a copy of it shifted by a row, and the vacated first
+        // row is redrawn. The shifted copy is the rectangle the image keeps
+        // in memory (0x10 frame); the list rectangle itself folds away.
+        RECT list;
+        RECT moved;
+        restore_clip();
+        set_rectangle_dimensions(&list, 0x15, 4, cell_width_ * column_count_ + 2,
+                                 (visible_rows_ - 1) * row_height_);
+        list.right += 2;
+        moved = list;
+        offset_rect(&moved, 0, row_height_);
+        copy(this, list.left, list.top, moved.left, moved.top,
+             moved.right - moved.left, moved.bottom - moved.top);
+
+        for (int item = first_visible_; item < first_visible_ + column_count_;
+             ++item) {
+            draw_item(item, 0);
+        }
+    } else if (first_visible_ > oldPosition) {
+        // The list moves up one row: the shifted copy is now the source.
+        RECT list;
+        RECT moved;
+        restore_clip();
+        set_rectangle_dimensions(&list, 0x15, 4, cell_width_ * column_count_ + 2,
+                                 (visible_rows_ - 1) * row_height_);
+        list.right += 2;
+        moved = list;
+        offset_rect(&moved, 0, row_height_);
+        copy(this, moved.left, moved.top, list.left, list.top,
+             list.right - list.left, list.bottom - list.top);
+
+        const int first = (visible_rows_ - 1) * column_count_
+            + first_visible_;
+        for (int item = first; item < column_count_ + first; ++item) {
+            draw_item(item, 0);
+        }
+    }
+    soft_update();
+}
+
+/*
+Purpose: ?on_scrolling@ProdPicker@@QAEXHH@Z - dispatch to slot 0xc0 of this object's OWN
+         vtable, forwarding 2 argument(s).
+// ORIGINAL: 0x00493E70 ?on_scrolling@ProdPicker@@QAEXHH@Z 0x00493E70-0x00493E87 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["pinned original own table 0x0066A250, pointer word at +0xC4, identifies original entry 0x00493E70", "source:src/win.h inherited virtual interface; actual emitted method ?vslot_49@ProdPicker@@UAEXHH@Z in primary Win table ??_7ProdPicker@@6BWin@@@"], "reason": "The original own Win table binds this entry as virtual slot 49. Use genuine member dispatch, not an opaque redirect; retain the catalogued original spelling as historical evidence."}
+// symbol    ?on_scrolling@ProdPicker@@UAEXHH@Z
+// size      23 bytes
+// prototype void (__thiscall ?on_scrolling@ProdPicker@@QAEXHH@Z)(ProdPicker* this, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     frame;sp_ready;purged_ok
+// calls     (none)
+// indirect  0x00493E7D
+Return Value: n/a
+Status: Complete
+*/
+void ProdPicker::on_scrolling(int code, int position) {
+  on_scrolled(code, position);
+}
+
+/*
+Purpose: Unknown; the legacy implementation ignores its arguments and returns.
+// ORIGINAL: 0x00493E90 ?on_mouse_move@ProdPicker@@QAEXHH@Z 0x00493E90-0x00493E93 BYTE_EXACT
+// symbol    ?on_mouse_move@ProdPicker@@UAEXHH@Z
+// size      3 bytes
+// prototype void (__thiscall ?on_mouse_move@ProdPicker@@QAEXHH@Z)(ProdPicker* this, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: n/a
+Status: Complete
+*/
+void ProdPicker::on_mouse_move(int, int) {
+}
+
+// Superseded seed deleted; seed paths below are historical Git provenance.
+// ORIGINAL: 0x00493EA0 ?on_right_click@ProdPicker@@QAEXHH@Z 0x00493EA0-0x0049419F;0x00658C09-0x00658C1E FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00493ea0.cpp", "Pinned original coordinator review: actual label-pointer dereference, camera word3F48F5C3, static cdecl callback ABI, row-end clamps and modal-parent/button suppression order."], "reason": "Recover ProdPicker owner behavior through existing window bases, owned StringLists/controls and typed Base/Caviar camera state; preserve historical seed identity and extents as restoration obligations, not current match claims."}
+// symbol    ?on_right_click@ProdPicker@@UAEXHH@Z
+void ProdPicker::on_right_click(int x, int y) {
+    PullDown menu;
+    on_left_click(x, y);
+    client_to_screen(&x, &y);
+
+    // The seek result is ignored: a failed bound leaves the cursor where it
+    // was and the flag test still reads it.
+    prod_a_.seek_pos(selected_item_);
+    const uint32_t flags = prod_a_.current_flags();
+    const int productionId = (flags & 0x20) != 0
+        ? prod_a_.current_id() : -1;
+
+    menu.init();
+    if (queue_slot_ == 0)
+        menu.add_item(5, StringTable.get(Labels.strings_ptr[0x1148 / 4]));
+    menu.add_item(4, StringTable.get(Labels.strings_ptr[0x1144 / 4]));
+    // Faction-designed prototypes (id >= 0x40) always offer the obsolete row.
+    if (productionId >= 0
+        && (productionId >= 0x40
+            || (Weapon[VehPrototypes[productionId].weapon_id].offense_rating >= 0
+                && productionId != 0x0F))) {
+        menu.add_item(1, StringTable.get(Labels.strings_ptr[0xE40 / 4]));
+    }
+    if (!IsMultiplayerNet)
+        menu.add_item(3, StringTable.get(Labels.strings_ptr[0x1140 / 4]));
+    menu.add_item(2, StringTable.get(Labels.strings_ptr[0x8FC / 4]));
+    menu.show(x, y, 0);
+
+    const int selectedItem = menu.get_selected();
+    // Native's signed upper-bound check admits cancellation (-1), whose
+    // items_[-1].id is GraphicWin's word at +0xA0C (original behaviour).
+    const uint32_t action = selectedItem < 0x40
+        ? static_cast<uint32_t>(menu.item_id(selectedItem)) : 0xffffffffU;
+
+    // Original SUB EAX,1 wraps for every 32-bit callback/item word.
+    switch (action - 1U) {
+    case 0:
+    {
+        VehPrototypes[productionId].obsolete_factions |=
+            static_cast<uint8_t>(1U << BaseCurrent->faction_id_current);
+        synch_proto(productionId);
+        calculate();
+        redraw();
+        break;
+    }
+    case 1:
+        on_button_clicked(0);
+        break;
+    case 2:
+    {
+        for (int proto = 0; proto < MaxVehProtoNum; ++proto) {
+            if (VehPrototypes[proto].flags & PROTO_ACTIVE)
+                VehPrototypes[proto].obsolete_factions &= static_cast<uint8_t>(
+                    ~(1U << BaseCurrent->faction_id_current));
+        }
+        calculate();
+        redraw();
+        break;
+    }
+    case 3:
+        on_button_clicked(5);
+        break;
+    case 4:
+        on_button_clicked(-1);
+        break;
+    default:
+        break;
+    }
+}
+
+// ORIGINAL: 0x004941C0 ?on_left_click@ProdPicker@@QAEXHH@Z 0x004941C0-0x0049422F BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004941c0.cpp", "source:src/prodpicker.h", "source:src/prodpicker.cpp"], "reason": "Apply the click-to-grid selection through the picker’s measured geometry and redraw both changed cells through draw_item and GraphicWin."}
+// symbol    ?on_left_click@ProdPicker@@UAEXHH@Z
+void ProdPicker::on_left_click(int x, int y) {
+    const uint32_t oldSelection = selected_item_;
+    selected_item_ = first_visible_ + (y / row_height_ * column_count_ + x / cell_width_);
+    if (oldSelection != selected_item_) {
+        blink_color_ = 0;
+        draw_item(static_cast<int>(oldSelection), 0);
+        draw_item(static_cast<int>(selected_item_), 0);
+        soft_update();
+    }
+}
+
+// ORIGINAL: 0x00494230 ?on_left_double_click@ProdPicker@@QAEXHH@Z 0x00494230-0x00494271 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["git:f30e8c53a1277c18e33f96dcc5c056bdb9a890e6:src/recovered/units/00494230.cpp", "source:src/win.h:Win::on_left_click (candidate spelling for the inherited Win slot-19 callback; fresh emitted-symbol evidence is pending)", "source:src/prodpicker.h:ProdPicker::on_button_clicked"], "reason": "Home the measured left double click event in ProdPicker and forward its notification and button selection through inherited virtual behavior."}
+// symbol    ?on_left_double_click@ProdPicker@@UAEXHH@Z
+void ProdPicker::on_left_double_click(int x, int y) {
+    on_left_click(x, y);
+    if (queue_slot_ == 0) {
+        on_button_clicked(-1);
+    } else {
+        on_button_clicked(5);
+    }
+}
+
+// The legacy keyboard handler is a direct ProdPicker operation (not a Win
+// virtual override). Its second argument is the key code; the first is unused.
+// Superseded seed deleted; seed paths below are historical Git provenance.
+// Historical seed observations (not fresh measurements or acceptance):
+// TRIED: a straight port of the jump-table switch (12 case labels, two cross-case gotos folded away algebraically once traced by hand) - matches semantics and field offsets (confirmed against param_1[N] * 4 in the Ghidra dump) but the compiler's jump table shape/ordering diverges early; not chased further.
+// RECOVERY_ASSOCIATED: v1 switch_targets 0x00494280 0x00494548 0x0049456C 0x004942AF
+// RECOVERY_ASSOCIATED: v1 switch_selector 0x00494280 0x0049456C 0x004945B4 0x004942A9
+// ORIGINAL: 0x00494280 ?on_key_click@ProdPicker@@QAEHHH@Z 0x00494280-0x00494545 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["src/unrecovered/00494280.cpp", "Pinned original coordinator review: actual label-pointer dereference, camera word3F48F5C3, static cdecl callback ABI, row-end clamps and modal-parent/button suppression order."], "reason": "Recover ProdPicker owner behavior through existing window bases, owned StringLists/controls and typed Base/Caviar camera state; preserve historical seed identity and extents as restoration obligations, not current match claims."}
+// symbol    ?on_key_click@ProdPicker@@UAEHHH@Z
+int ProdPicker::on_key_click(int repeat, int key) {
+    (void)repeat;
+    const int oldFirst = first_visible_;
+    const int oldSelection = selected_item_;
+
+    switch (key) {
+    case 0x26: // Up; keypad 8
+    case 0x68:
+    {
+        const int step = column_count_;
+        if (oldSelection < step) return 1;
+        int current;
+        do {
+            current = selected_item_ - step;
+            selected_item_ = current;
+        } while (current >= visible_capacity_ + oldFirst);
+        if (current < oldFirst) {
+            first_visible_ = oldFirst - step;
+            scroll_.set_pos(scroll_.position() - 1);
+        }
+        break;
+    }
+    case 0x28: // Down; keypad 2
+    case 0x62:
+    {
+        const int step = column_count_;
+        if (oldSelection > production_count_ - step - 1) {
+            if (production_count_ <= visible_capacity_) return 1;
+            scroll_.set_pos(scroll_.position() + 1);
+            first_visible_ = scroll_.position() * column_count_;
+        } else {
+            do {
+                selected_item_ += step;
+            } while (selected_item_ < oldFirst);
+            const int current = selected_item_;
+            if (current >= visible_capacity_ + oldFirst) {
+                first_visible_ = step + oldFirst;
+                scroll_.set_pos(scroll_.position() + 1);
+            }
+        }
+        break;
+    }
+    case 0x25: // Left; keypad 4
+    case 100:
+    {
+        const int first = (oldSelection / column_count_) * column_count_;
+        int last = first + column_count_ - 1;
+        if (last >= production_count_ - 1) last = production_count_ - 1;
+        selected_item_ = oldSelection - 1;
+        selected_item_ = range(selected_item_, first, last);
+        break;
+    }
+    case 0x27: // Right; keypad 6
+    case 0x66:
+    {
+        const int first = (oldSelection / column_count_) * column_count_;
+        int last = first + column_count_ - 1;
+        if (last >= production_count_ - 1) last = production_count_ - 1;
+        selected_item_ = oldSelection + 1;
+        selected_item_ = range(selected_item_, first, last);
+        break;
+    }
+    case 0x23: // End
+        selected_item_ = production_count_ - 1;
+        if (visible_capacity_ < production_count_)
+            first_visible_ = (selected_item_ / column_count_ + 1)
+                * column_count_ - visible_capacity_;
+        scroll_.set_pos(first_visible_ / column_count_);
+        break;
+    case 0x24: // Home
+        scroll_.set_pos(0);
+        first_visible_ = 0;
+        selected_item_ = 0;
+        break;
+    case 0x21: // Page Up
+        if (production_count_ <= visible_capacity_) return 1;
+        scroll_.set_pos(scroll_.position() - scroll_.paging());
+        first_visible_ = column_count_ * scroll_.position();
+        break;
+    case 0x22: // Page Down
+        if (production_count_ <= visible_capacity_) return 1;
+        scroll_.set_pos(scroll_.paging() + scroll_.position());
+        first_visible_ = column_count_ * scroll_.position();
+        break;
+    }
+
+    if (oldFirst != first_visible_) {
+        blink_color_ = 0;
+        redraw();
+    } else if (oldSelection != selected_item_) {
+        blink_color_ = 0;
+        draw_item(oldSelection, 0);
+        draw_item(selected_item_, 0);
+    }
+    soft_update();
+    return 1;
+}
+
+/*
+Purpose: Unknown; the legacy implementation is a constant return that returns.
+// ORIGINAL: 0x004945C0 ?on_redraw_nc@ProdPicker@@QAEXPAURECT@@H@Z 0x004945C0-0x004945C3 BYTE_EXACT
+// symbol    ?on_redraw_nc@ProdPicker@@UAEXPAUtagRECT@@H@Z
+// size      3 bytes
+// prototype void (__thiscall ?on_redraw_nc@ProdPicker@@QAEXPAURECT@@H@Z)(ProdPicker* this, RECT*, int)
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: n/a
+Status: Complete
+*/
+void ProdPicker::on_redraw_nc(RECT *, int) {
+}
+
+// Superseded seed deleted; seed paths below are historical Git provenance.
+// Historical seed observations (not fresh measurements or acceptance):
+// TRIED: `switch(a1)` with case 2 falling through to case 7 reproduces the jump-table dispatch; MISMATCH remains in the prologue (push esi/edi ordering around the range check), not the switch body itself.
+// ORIGINAL: 0x004945D0 ?on_button_clicked@ProdPicker@@QAEXH@Z 0x004945D0-0x004946A1 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["source:src/unrecovered/004945d0.cpp"], "reason": "Recover product-selection button routing against ProdPicker selection and action members, then release modality and hide when the cancel action closes a modal picker."}
+// symbol    ?on_button_clicked@ProdPicker@@UAEXH@Z
+// RECOVERY_ASSOCIATED: v1 switch_targets 0x004945D0 0x004946A4 0x004946CC 0x004945E5
+void ProdPicker::on_button_clicked(int button_id) {
+    switch (button_id) {
+    case 0:
+        if (selected_item_ == static_cast<uint32_t>(-1)) return;
+        selected_action_ = 1;
+        break;
+    case 1:
+        selected_action_ = 2;
+        break;
+    case 3:
+        selected_action_ = 3;
+        break;
+    case 2:
+        if (selected_item_ == static_cast<uint32_t>(-1)) return;
+        // The same action as case 7, written out here and again in the
+        // switch's last case, not a fall-through. VC6 merges the two
+        // identical endings into the last case, lays that case and the code
+        // after the switch right behind this block, and puts cases 4, 5, 6,
+        // -1 and -2 after the epilogue, each jumping back, as the image has.
+        selected_action_ = 7;
+        break;
+    case 4:
+        selected_action_ = 4;
+        break;
+    case 5:
+        if (selected_item_ == static_cast<uint32_t>(-1)) return;
+        selected_action_ = 5;
+        break;
+    case 6:
+        selected_action_ = 6;
+        break;
+    case -1:
+        selected_action_ = 0;
+        break;
+    case -2:
+        selected_action_ = 0;
+        selected_item_ = static_cast<uint32_t>(-1);
+        break;
+    case 7:
+        selected_action_ = 7;
+        break;
+    default:
+        return;
+    }
+    release_modal();
+    if (queue_slot_ != 0 && (button_id == -1 || button_id == -2)) {
+        hide();
+    }
+}
+
+// This helper's second parameter is the target picker. The receiver is not
+// used by the original operation; the supplied picker owns both mutations.
+// Superseded seed deleted; seed paths below are historical Git provenance.
+// ORIGINAL: 0x004946D0 ?UNK2@ProdPicker@@QAAXHPAUProdPicker@@@Z 0x004946D0-0x004946F7 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/004946d0.cpp", "Pinned original coordinator review: actual label-pointer dereference, camera word3F48F5C3, static cdecl callback ABI, row-end clamps and modal-parent/button suppression order."], "reason": "Recover ProdPicker owner behavior through existing window bases, owned StringLists/controls and typed Base/Caviar camera state; preserve historical seed identity and extents as restoration obligations, not current match claims."}
+// symbol    ?UNK2@ProdPicker@@SAXHPAV1@@Z
+void __cdecl ProdPicker::UNK2(int, ProdPicker *picker) {
+    if (picker == 0) return;
+    ++picker->blink_color_;
+    picker->draw_item(picker->selected_item_, 1);
+}
 
 // RECOVERY_LITERAL: v2 merged 0x0066AA40 0x0066AA44 __real@4@c00c9c40000000000000 0x00494700
 // ORIGINAL: 0x00494700 ?exec@ProdPicker@@QAEHPAUBase@@HPAUGraphicWin@@H@Z 0x00494700-0x0049515F;0x00658C1E-0x00658C3E FILE BYTE_EXACT
@@ -1035,195 +1295,6 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
     return result;
 }
 
-// Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x00493EA0 ?on_right_click@ProdPicker@@QAEXHH@Z 0x00493EA0-0x0049419F;0x00658C09-0x00658C1E FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00493ea0.cpp", "Pinned original coordinator review: actual label-pointer dereference, camera word3F48F5C3, static cdecl callback ABI, row-end clamps and modal-parent/button suppression order."], "reason": "Recover ProdPicker owner behavior through existing window bases, owned StringLists/controls and typed Base/Caviar camera state; preserve historical seed identity and extents as restoration obligations, not current match claims."}
-// symbol    ?on_right_click@ProdPicker@@UAEXHH@Z
-void ProdPicker::on_right_click(int x, int y) {
-    PullDown menu;
-    on_left_click(x, y);
-    client_to_screen(&x, &y);
-
-    // The seek result is ignored: a failed bound leaves the cursor where it
-    // was and the flag test still reads it.
-    prod_a_.seek_pos(selected_item_);
-    const uint32_t flags = prod_a_.current_flags();
-    const int productionId = (flags & 0x20) != 0
-        ? prod_a_.current_id() : -1;
-
-    menu.init();
-    if (queue_slot_ == 0)
-        menu.add_item(5, StringTable.get(Labels.strings_ptr[0x1148 / 4]));
-    menu.add_item(4, StringTable.get(Labels.strings_ptr[0x1144 / 4]));
-    // Faction-designed prototypes (id >= 0x40) always offer the obsolete row.
-    if (productionId >= 0
-        && (productionId >= 0x40
-            || (Weapon[VehPrototypes[productionId].weapon_id].offense_rating >= 0
-                && productionId != 0x0F))) {
-        menu.add_item(1, StringTable.get(Labels.strings_ptr[0xE40 / 4]));
-    }
-    if (!IsMultiplayerNet)
-        menu.add_item(3, StringTable.get(Labels.strings_ptr[0x1140 / 4]));
-    menu.add_item(2, StringTable.get(Labels.strings_ptr[0x8FC / 4]));
-    menu.show(x, y, 0);
-
-    const int selectedItem = menu.get_selected();
-    // Native's signed upper-bound check admits cancellation (-1), whose
-    // items_[-1].id is GraphicWin's word at +0xA0C (original behaviour).
-    const uint32_t action = selectedItem < 0x40
-        ? static_cast<uint32_t>(menu.item_id(selectedItem)) : 0xffffffffU;
-
-    // Original SUB EAX,1 wraps for every 32-bit callback/item word.
-    switch (action - 1U) {
-    case 0:
-    {
-        VehPrototypes[productionId].obsolete_factions |=
-            static_cast<uint8_t>(1U << BaseCurrent->faction_id_current);
-        synch_proto(productionId);
-        calculate();
-        redraw();
-        break;
-    }
-    case 1:
-        on_button_clicked(0);
-        break;
-    case 2:
-    {
-        for (int proto = 0; proto < MaxVehProtoNum; ++proto) {
-            if (VehPrototypes[proto].flags & PROTO_ACTIVE)
-                VehPrototypes[proto].obsolete_factions &= static_cast<uint8_t>(
-                    ~(1U << BaseCurrent->faction_id_current));
-        }
-        calculate();
-        redraw();
-        break;
-    }
-    case 3:
-        on_button_clicked(5);
-        break;
-    case 4:
-        on_button_clicked(-1);
-        break;
-    default:
-        break;
-    }
-}
-
-// The three 0x30-byte blocks at 0xA780/0xA7B0/0xA7E0 - read once as unnamed
-// "generic sub-objects" staged through a computed adjustor - are StringLists
-// (see prodpicker.h): prod_picker_unknown_a7_block's store sequence is
-// StringList's compiler-emitted construction, stage for stage. The helper
-// and basepop.cpp's hand copies of the tables (BasePopVbtable,
-// BasePopStageTables6693A0/6698C0) are gone; prod_a_/prod_b_/prod_c_ build
-// from the declaration.
-
-/*
-// ORIGINAL: 0x00492420 ??0ProdPicker@@QAE@XZ 0x00492420-0x004926AD;0x00658B70-0x00658C09 BYTE_EXACT
-// TRIED: register allocation - compiled body agrees on the SEH prologue
-//            (7/7) then diverges at the push ebx/esi/edi save order; VC6
-//            chose a different callee-save order for this body's register
-//            pressure. MISMATCH, 11/127 instructions agree. The three
-//            0x30-byte sub-objects at 0xA780/0xA7B0/0xA7E0 were reproduced
-//            at their raw offset (prod_picker_unknown_a7_block) until the
-//            StringList identification; the per-block instruction
-//            SCHEDULING (which register holds the vtable pointer, when it
-//            gets reloaded) varies between the three in the image in a way
-//            plain repeated C++ does not reproduce.
-// TRIED: real declared members (Sprite[3]/Font x4/Time/FlatButton[9]/
-//            Scroll/Caviar) built implicitly instead of placement-new
-//            measured WORSE, 8/127 against the raw-storage baseline's 11/127.
-//            That byte-only experiment is superseded: the class now has a
-//            verified same-size typed layout and real lifetime, so the lower
-//            constructor score is retained as a restoration obligation rather
-//            than a reason to keep explicit placement-new.
-// size      806 bytes
-// prototype void (__thiscall ??0ProdPicker@@QAE@XZ)(ProdPicker* this)
-// callers   1   call targets   7
-// kind      game
-// flags     frame;sp_ready;purged_ok
-// calls     0x005D4CF0 0x006051D0 0x006161D0 0x00616DA0 0x00618EA0 0x006456E4 0x006457C2
-*/
-// C++ constructs the GraphicWin base before these typed members;
-// declaration order follows the image's subobject order. Their destructors
-// similarly own teardown after this destructor body.
-ProdPicker::ProdPicker() {
-    field_A830_ = 0x86;
-    field_A834_ = 0x86;
-    field_A14_ = 0;
-    default_row_height_ = 0x6C;
-    field_A83C_ = 0x5E;
-}
-
-// Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x004926C0 ?show@ProdPicker@@QAEXH@Z 0x004926C0-0x00492735 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/004926c0.cpp", "Pinned original coordinator review: actual label-pointer dereference, camera word3F48F5C3, static cdecl callback ABI, row-end clamps and modal-parent/button suppression order."], "reason": "Recover ProdPicker owner behavior through existing window bases, owned StringLists/controls and typed Base/Caviar camera state; preserve historical seed identity and extents as restoration obligations, not current match claims."}
-// symbol    ?show@ProdPicker@@UAEXH@Z
-void ProdPicker::show(int) {
-    if (is_visible() != 0) return;
-
-    if (queue_slot_ != 0) {
-        TutWinBaseWindow.flatButtons_[20].set_pressed_visual(1);
-        TutWinBaseWindow.flatButtons_[20].redraw();
-    }
-    if (TutWinBaseWindow.is_visible() == 0)
-        slide_show(this, 0);
-    if (visible_capacity_ < production_count_)
-        scroll_show(this, &scroll_);
-    Win::show(2);
-}
-
-// Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x00492740 ?hide@ProdPicker@@QAEXXZ 0x00492740-0x004927B1 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00492740.cpp", "Pinned original coordinator review: actual label-pointer dereference, camera word3F48F5C3, static cdecl callback ABI, row-end clamps and modal-parent/button suppression order."], "reason": "Recover ProdPicker owner behavior through existing window bases, owned StringLists/controls and typed Base/Caviar camera state; preserve historical seed identity and extents as restoration obligations, not current match claims."}
-// symbol    ?hide@ProdPicker@@UAEXXZ
-void ProdPicker::hide() {
-    if (is_visible() == 0) return;
-
-    if (queue_slot_ != 0) {
-        TutWinBaseWindow.flatButtons_[20].set_pressed_visual(0);
-        TutWinBaseWindow.flatButtons_[20].redraw();
-    }
-    if (visible_capacity_ < production_count_)
-        scroll_hide(this, &scroll_);
-    if (TutWinBaseWindow.is_visible() == 0)
-        slide_hide(this, 0);
-    Win::hide();
-}
-
-/*
-Purpose: Unknown; the legacy implementation ignores its arguments and returns 1.
-// ORIGINAL: 0x00493C10 ?UNK1@ProdPicker@@QAEHH@Z 0x00493C10-0x00493C18 BYTE_EXACT
-// size      8 bytes
-// prototype int (__thiscall ?UNK1@ProdPicker@@QAEHH@Z)(ProdPicker* this, int)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: 1, always
-Status: Complete
-*/
-int ProdPicker::UNK1(int) {
-    return 1;
-}
-
-
-/*
-Purpose: Unknown; the legacy implementation ignores its arguments and returns.
-// ORIGINAL: 0x00493E90 ?on_mouse_move@ProdPicker@@QAEXHH@Z 0x00493E90-0x00493E93 BYTE_EXACT
-// symbol    ?on_mouse_move@ProdPicker@@UAEXHH@Z
-// size      3 bytes
-// prototype void (__thiscall ?on_mouse_move@ProdPicker@@QAEXHH@Z)(ProdPicker* this, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: n/a
-Status: Complete
-*/
-void ProdPicker::on_mouse_move(int, int) {
-}
-
-
 /*
 Purpose: Unknown; the legacy implementation ignores its arguments and returns.
 // ORIGINAL: 0x00495160 ?UNK3@ProdPicker@@QAEXH@Z 0x00495160-0x00495163 BYTE_EXACT
@@ -1239,81 +1310,5 @@ Status: Complete
 void ProdPicker::UNK3(int) {
 }
 
-
-/*
-Purpose: Close the picker - clear the field at 0xA14 that marks it live, then
-         run the GraphicWin close it inherits.
-// ORIGINAL: 0x004926B0 ?close@ProdPicker@@QAEXXZ 0x004926B0-0x004926BF BYTE_EXACT
-// size      15 bytes
-// prototype void (__thiscall ?close@ProdPicker@@QAEXXZ)(ProdPicker* this)
-// callers   2   call targets   0
-// kind      game
-// flags     sp_ready;purged_ok
-// calls     (none)
-Return Value: n/a
-Status: Complete
-*/
-void ProdPicker::close() {
-    field_A14_ = 0;
-    GraphicWin::close();
-}
-
-
-/*
-Purpose: Unknown; the legacy implementation is a constant return that returns.
-// ORIGINAL: 0x004945C0 ?on_redraw_nc@ProdPicker@@QAEXPAURECT@@H@Z 0x004945C0-0x004945C3 BYTE_EXACT
-// symbol    ?on_redraw_nc@ProdPicker@@UAEXPAUtagRECT@@H@Z
-// size      3 bytes
-// prototype void (__thiscall ?on_redraw_nc@ProdPicker@@QAEXPAURECT@@H@Z)(ProdPicker* this, RECT*, int)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: n/a
-Status: Complete
-*/
-void ProdPicker::on_redraw_nc(RECT *, int) {
-}
-
-
-/*
-Purpose: Step the receiver back to the subobject ??_GProdPicker@@UAEPAXI@Z
-         expects, then forward unchanged.
-// ORIGINAL: 0x00421970 ??_GProdPicker@@WEEE@AEPAXI@Z 0x00421970-0x0042197B BYTE_EXACT
-// symbol    ??_EProdPicker@@WEEE@AEPAXI@Z
-// CORRECTED from ??3ProdPicker@@SAXPAXI@Z
-//   11 bytes, `sub ecx, 0x444; jmp 0x004213A0` into
-//   ??_GProdPicker@@UAEPAXI@Z, which executes `ret 4`; no stack access
-//   and the receiver stays in ECX. `WEEE@` re-demangles to
-//   adjustor{1092} and 1092 == 0x444, the constant subtracted
-// size      11 bytes
-// prototype 
-// callers   0   call targets   0
-// kind      game
-// flags     sp_ready;purged_ok
-// calls     (none)
-Return Value: the forwarded call's
-Status: Complete
-*/
-
-/*
-Purpose: ?on_scrolling@ProdPicker@@QAEXHH@Z - dispatch to slot 0xc0 of this object's OWN
-         vtable, forwarding 2 argument(s).
-// ORIGINAL: 0x00493E70 ?on_scrolling@ProdPicker@@QAEXHH@Z 0x00493E70-0x00493E87 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["pinned original own table 0x0066A250, pointer word at +0xC4, identifies original entry 0x00493E70", "source:src/win.h inherited virtual interface; actual emitted method ?vslot_49@ProdPicker@@UAEXHH@Z in primary Win table ??_7ProdPicker@@6BWin@@@"], "reason": "The original own Win table binds this entry as virtual slot 49. Use genuine member dispatch, not an opaque redirect; retain the catalogued original spelling as historical evidence."}
-// symbol    ?on_scrolling@ProdPicker@@UAEXHH@Z
-// size      23 bytes
-// prototype void (__thiscall ?on_scrolling@ProdPicker@@QAEXHH@Z)(ProdPicker* this, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     frame;sp_ready;purged_ok
-// calls     (none)
-// indirect  0x00493E7D
-Return Value: n/a
-Status: Complete
-*/
-void ProdPicker::on_scrolling(int code, int position) {
-  on_scrolled(code, position);
-}
 // RECOVERY_GENERATED: v1 vtable 0x0066A250 0x0066A3B8 ??_7ProdPicker@@6BWin@@@ 0x00492420
 // RECOVERY_GENERATED: v1 vtable 0x0066A248 ? ??_7ProdPicker@@6BBuffer@@@ 0x00492420
