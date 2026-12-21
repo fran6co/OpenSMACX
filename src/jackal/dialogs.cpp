@@ -112,6 +112,14 @@ its complete compiler correspondence remains unqualified.
 // kind      game
 // symbol    ?close@Dialogs@@QAEXXZ
 
+// WORKAROUND(noinline): the original ~Dialogs copy (0x00406910) was emitted
+// by a unit that could not see this body and calls it; keep this unit's
+// measured header-inline copy from folding the empty body away.
+#pragma auto_inline(off)
+void Dialogs::close() {
+}
+#pragma auto_inline(on)
+
 // Everything after the prologue is the compiler's: the five vbtable
 // pointers, the GraphicWin and Dialog virtual-base construction, and the
 // five base constructors (ListBox/RadioButton/CheckBox/SpriteBox/EditGroup,
@@ -561,14 +569,6 @@ void Dialogs::on_scrolling(int a, int b) {
             break;
     }
 }
-
-// WORKAROUND(noinline): the original ~Dialogs copy (0x00406910) was emitted
-// by a unit that could not see this body and calls it; keep this unit's
-// measured header-inline copy from folding the empty body away.
-#pragma auto_inline(off)
-void Dialogs::close() {
-}
-#pragma auto_inline(on)
 
 /*
 Purpose: Route mouse move by the owned kind_ through qualified widget bases.

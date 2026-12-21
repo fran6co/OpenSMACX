@@ -148,6 +148,95 @@ values, so their order is genuinely not observable.
 // 0x00404420 are independently mapped in graphicwin.cpp.
 inline GraphicWin *Buffer::is_graphicwin() { return nullptr; }
 
+// RECOVERY_GENERATED: v1 vtable 0x0066FDBC ? ??_7Buffer@@6B@ 0x005D7210
+Buffer::Buffer() {
+    // `spot_` is constructed ahead of this body by declaration order, and
+    // the vtable store the image makes here is the compiler's, not source.
+    for (size_t slot = 0; slot < OwnedAllocationCount; ++slot) {
+        link_labels_[slot] = nullptr;
+    }
+    palette_ = nullptr;
+    field_C_ = 0;
+    field_8_ = 0;
+    field_14_ = 0;
+    field_10_ = 0;
+    field_18_ = 0;
+    init_flags_ = 0;
+    locked_bits_ = nullptr;
+    dib_bits_ = nullptr;
+    surface_ = nullptr;
+    clipper_ = nullptr;
+    hdc2_ = nullptr;
+    hdc_ = nullptr;
+    hdc_lock_count_ = 0;
+    surface_lock_count_ = 0;
+    previous_bitmap_ = nullptr;
+    bitmap_handle_ = nullptr;
+    palette_seed_ = 0;
+    stride_ = 0;
+    field_50C_ = -1;
+    write_font_slot_ = 0;
+    field_514_ = 0;
+    font_slot_ = 0;
+    markup_pending_ = 0;
+    markup_enabled_ = BufferField520Default;
+    field_524_ = 0;
+
+    // Four font slots and four color-parameter columns. Only the primary font
+    // gets the process default; the other three start unset. Each slot's
+    // shadow color defaults to -1, the value the drawing code tests for.
+    fonts_[0] = FontDefault;
+    text_parameters_[0][0] = 0;
+    text_parameters_[1][0] = -1;
+    text_parameters_[2][0] = 2;
+    text_parameters_[3][0] = 2;
+    fonts_[1] = nullptr;
+    text_parameters_[0][1] = -1;
+    text_parameters_[1][1] = -1;
+    text_parameters_[2][1] = 2;
+    text_parameters_[3][1] = 2;
+    fonts_[2] = nullptr;
+    text_parameters_[0][2] = -1;
+    text_parameters_[1][2] = -1;
+    text_parameters_[2][2] = 2;
+    text_parameters_[3][2] = 2;
+    fonts_[3] = nullptr;
+    text_parameters_[0][3] = -1;
+    text_parameters_[1][3] = -1;
+    text_parameters_[2][3] = 2;
+    text_parameters_[3][3] = 2;
+    has_palette_ = 0;
+    field_580_ = 0;
+    clip_region_ = nullptr;
+    graphic_owner_ = 0;
+
+    // An 8-bit top-down DIB with a full 256-colour table and nothing drawn in
+    // it yet; `Buffer::init` fills in the dimensions.
+    dib_.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    dib_.bmiHeader.biWidth = 0;
+    dib_.bmiHeader.biHeight = 0;
+    dib_.bmiHeader.biPlanes = 1;
+    dib_.bmiHeader.biBitCount = 8;
+    dib_.bmiHeader.biCompression = BI_RGB;
+    dib_.bmiHeader.biSizeImage = 0;
+    dib_.bmiHeader.biXPelsPerMeter = 0;
+    dib_.bmiHeader.biYPelsPerMeter = 0;
+    dib_.bmiHeader.biClrUsed = 256;
+    dib_.bmiHeader.biClrImportant = 0;
+
+    if (PaletteCurrent) {
+        PaletteCurrent->get_rgbquad(dib_.bmiColors, 0, 256);
+    } else {
+        // No palette yet: a blue ramp, so the table is at least well-formed.
+        for (int entry = 0; entry < 256; ++entry) {
+            dib_.bmiColors[entry].rgbRed = 0;
+            dib_.bmiColors[entry].rgbGreen = 0;
+            dib_.bmiColors[entry].rgbBlue = static_cast<BYTE>(entry);
+            dib_.bmiColors[entry].rgbReserved = 0;
+        }
+    }
+}
+
 /*
 Purpose: Destroy a Buffer by installing its virtual table, releasing every
          owned resource, and destroying the trailing Spot subobject.
@@ -645,11 +734,11 @@ int __stdcall Buffer::load_tga(const char * a1, Palette * a2, int a3, int a4) {
         goto has_ext;
     }
     switch (Language) {
-// RECOVERY_LITERAL: v1 0x00696C58 0x00696C5D $SG43409 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C58 0x00696C5D $SG43424 0x005D7B40
         case 1: strcat(path, ".tgf"); break;
-// RECOVERY_LITERAL: v1 0x00696C60 0x00696C65 $SG43411 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C60 0x00696C65 $SG43426 0x005D7B40
         case 2: strcat(path, ".tgg"); break;
-// RECOVERY_LITERAL: v1 0x00696C68 0x00696C6D $SG43413 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C68 0x00696C6D $SG43428 0x005D7B40
         default: strcat(path, ".tga"); break;
     }
   has_ext:
@@ -701,11 +790,11 @@ int __stdcall Buffer::load_bmp(const char * a1, Palette * a2, int a3, int a4) {
         goto has_ext;
     }
     switch (Language) {
-// RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG43442 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG43457 0x005D7CA0
         case 1: strcat(path, ".bmf"); break;
-// RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG43444 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG43459 0x005D7CA0
         case 2: strcat(path, ".bmg"); break;
-// RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG43446 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG43461 0x005D7CA0
         default: strcat(path, ".bmp"); break;
     }
   has_ext:
@@ -772,7 +861,7 @@ int Buffer::load_pcx(const char *filename, Palette *palette, int tgl, int height
         --scan;
     }
     if (scan == path) {
-// RECOVERY_LITERAL: v1 0x00696C88 0x00696C8D $SG43466 0x005D7DE0
+// RECOVERY_LITERAL: v1 0x00696C88 0x00696C8D $SG43481 0x005D7DE0
         strcat(path, ".pcx");
     }
 
@@ -1464,38 +1553,6 @@ int Buffer::draw_multi_table_dest(Buffer * a1, int a2, int a3, int a4, int a5, i
     return result;
 }
 
-int Buffer::copy_scaled(Buffer *source, RECT *source_rect, RECT *destination_rect) {
-    if (source_rect == 0 || destination_rect == 0) return 3;
-    int destination_height, destination_width, destination_top, destination_left;
-    int source_height, source_width, source_top, source_left;
-    buffer_rect_extent(destination_rect, &destination_left, &destination_top,
-                       &destination_width, &destination_height);
-    buffer_rect_extent(source_rect, &source_left, &source_top,
-                       &source_width, &source_height);
-    // These native failure arms deliberately retain the failed acquisition's
-    // count; adding a balancing release would change original behavior.
-    if (source != 0) {
-        HDC source_dc = source->get_hdc();
-        if (source_dc != 0) {
-            HDC destination_dc = get_hdc();
-            if (destination_dc == 0) {
-                source->release_hdc(1);
-            } else {
-                sync_to_palette(PaletteActive);
-                source->sync_to_palette(PaletteActive);
-                // Native005D9B91 pushes the receiver DC as source;005D9BA2 pushes
-                // the source object's DC as destination. Preserve this native reversal.
-                StretchBlt(source_dc, destination_left, destination_top,
-                           destination_width, destination_height, destination_dc,
-                           source_left, source_top, source_width, source_height, SRCCOPY);
-                source->release_hdc(1);
-                release_hdc(1);
-            }
-        }
-    }
-    return 8;
-}
-
 /*
 Purpose: Copy a region of this buffer into the destination buffer at the same coordinates.
 // ORIGINAL: 0x005D95B0 ?copy@Buffer@@QAEHPAVBuffer@@HHHH@Z 0x005D95B0-0x005D95D3 BYTE_EXACT
@@ -1607,6 +1664,38 @@ static inline void buffer_rect_extent(const RECT *rect, int *left, int *top,
     *width = rect->right - rect->left;
     *top = rect->top;
     *left = rect->left;
+}
+
+int Buffer::copy_scaled(Buffer *source, RECT *source_rect, RECT *destination_rect) {
+    if (source_rect == 0 || destination_rect == 0) return 3;
+    int destination_height, destination_width, destination_top, destination_left;
+    int source_height, source_width, source_top, source_left;
+    buffer_rect_extent(destination_rect, &destination_left, &destination_top,
+                       &destination_width, &destination_height);
+    buffer_rect_extent(source_rect, &source_left, &source_top,
+                       &source_width, &source_height);
+    // These native failure arms deliberately retain the failed acquisition's
+    // count; adding a balancing release would change original behavior.
+    if (source != 0) {
+        HDC source_dc = source->get_hdc();
+        if (source_dc != 0) {
+            HDC destination_dc = get_hdc();
+            if (destination_dc == 0) {
+                source->release_hdc(1);
+            } else {
+                sync_to_palette(PaletteActive);
+                source->sync_to_palette(PaletteActive);
+                // Native005D9B91 pushes the receiver DC as source;005D9BA2 pushes
+                // the source object's DC as destination. Preserve this native reversal.
+                StretchBlt(source_dc, destination_left, destination_top,
+                           destination_width, destination_height, destination_dc,
+                           source_left, source_top, source_width, source_height, SRCCOPY);
+                source->release_hdc(1);
+                release_hdc(1);
+            }
+        }
+    }
+    return 8;
 }
 
 // ORIGINAL: 0x005D9BE0 ?copy_to_window@Buffer@@QAEHPAVWin@@HHHHHH@Z 0x005D9BE0-0x005D9FAF FILE BYTE_EXACT
@@ -1882,95 +1971,6 @@ int __stdcall sub_5da6a0(int, int, int) {
 // kind      game
 int __stdcall sub_5da6b0(int, int, int, int) {
     return 8;
-}
-
-// RECOVERY_GENERATED: v1 vtable 0x0066FDBC ? ??_7Buffer@@6B@ 0x005D7210
-Buffer::Buffer() {
-    // `spot_` is constructed ahead of this body by declaration order, and
-    // the vtable store the image makes here is the compiler's, not source.
-    for (size_t slot = 0; slot < OwnedAllocationCount; ++slot) {
-        link_labels_[slot] = nullptr;
-    }
-    palette_ = nullptr;
-    field_C_ = 0;
-    field_8_ = 0;
-    field_14_ = 0;
-    field_10_ = 0;
-    field_18_ = 0;
-    init_flags_ = 0;
-    locked_bits_ = nullptr;
-    dib_bits_ = nullptr;
-    surface_ = nullptr;
-    clipper_ = nullptr;
-    hdc2_ = nullptr;
-    hdc_ = nullptr;
-    hdc_lock_count_ = 0;
-    surface_lock_count_ = 0;
-    previous_bitmap_ = nullptr;
-    bitmap_handle_ = nullptr;
-    palette_seed_ = 0;
-    stride_ = 0;
-    field_50C_ = -1;
-    write_font_slot_ = 0;
-    field_514_ = 0;
-    font_slot_ = 0;
-    markup_pending_ = 0;
-    markup_enabled_ = BufferField520Default;
-    field_524_ = 0;
-
-    // Four font slots and four color-parameter columns. Only the primary font
-    // gets the process default; the other three start unset. Each slot's
-    // shadow color defaults to -1, the value the drawing code tests for.
-    fonts_[0] = FontDefault;
-    text_parameters_[0][0] = 0;
-    text_parameters_[1][0] = -1;
-    text_parameters_[2][0] = 2;
-    text_parameters_[3][0] = 2;
-    fonts_[1] = nullptr;
-    text_parameters_[0][1] = -1;
-    text_parameters_[1][1] = -1;
-    text_parameters_[2][1] = 2;
-    text_parameters_[3][1] = 2;
-    fonts_[2] = nullptr;
-    text_parameters_[0][2] = -1;
-    text_parameters_[1][2] = -1;
-    text_parameters_[2][2] = 2;
-    text_parameters_[3][2] = 2;
-    fonts_[3] = nullptr;
-    text_parameters_[0][3] = -1;
-    text_parameters_[1][3] = -1;
-    text_parameters_[2][3] = 2;
-    text_parameters_[3][3] = 2;
-    has_palette_ = 0;
-    field_580_ = 0;
-    clip_region_ = nullptr;
-    graphic_owner_ = 0;
-
-    // An 8-bit top-down DIB with a full 256-colour table and nothing drawn in
-    // it yet; `Buffer::init` fills in the dimensions.
-    dib_.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-    dib_.bmiHeader.biWidth = 0;
-    dib_.bmiHeader.biHeight = 0;
-    dib_.bmiHeader.biPlanes = 1;
-    dib_.bmiHeader.biBitCount = 8;
-    dib_.bmiHeader.biCompression = BI_RGB;
-    dib_.bmiHeader.biSizeImage = 0;
-    dib_.bmiHeader.biXPelsPerMeter = 0;
-    dib_.bmiHeader.biYPelsPerMeter = 0;
-    dib_.bmiHeader.biClrUsed = 256;
-    dib_.bmiHeader.biClrImportant = 0;
-
-    if (PaletteCurrent) {
-        PaletteCurrent->get_rgbquad(dib_.bmiColors, 0, 256);
-    } else {
-        // No palette yet: a blue ramp, so the table is at least well-formed.
-        for (int entry = 0; entry < 256; ++entry) {
-            dib_.bmiColors[entry].rgbRed = 0;
-            dib_.bmiColors[entry].rgbGreen = 0;
-            dib_.bmiColors[entry].rgbBlue = static_cast<BYTE>(entry);
-            dib_.bmiColors[entry].rgbReserved = 0;
-        }
-    }
 }
 
 /*
@@ -2313,27 +2313,6 @@ int Buffer::set_font(Font *font1, Font *font2, Font *font3, Font *font4) {
 // payload pair before measuring it. The pointer lives in the buffer word the
 // header still names `field_C_`.
 
-// ORIGINAL: 0x005DAD70 ?write_strings_height@Buffer@@QAEHPAUStringList@@HH@Z 0x005DAD70-0x005DB03E FILE BYTE_EXACT
-// compile_context src/jackal/buffer.cpp
-// symbol    ?write_strings_height@Buffer@@QAEHPAVStringList@@HH@Z
-//           The image spells the list `PAUStringList@@`; this tree declares
-//           `class StringList`, and the first visible tag declaration fixes
-//           VC6's mangling key, so the object holds `PAVStringList@@` - the
-//           same type, spelled the way this tree emits it.
-// size      718 bytes
-// prototype int (__thiscall ?write_strings_height@Buffer@@QAEHPAUStringList@@HH@Z)(Buffer* this, StringList*, int, int)
-// callers   4   call targets   11
-// kind      game
-// flags     sp_ready;purged_ok
-// calls     0x00402500 0x00402530 0x005DC360 0x005DC410 0x005DCAB0 0x005DDDA0 0x005DDDE0 0x005DDEF0 0x005E3630 0x005E3650 0x006453E0
-// indirect  0x005DADCB 0x005DAF78
-// provenance (retired seed): src/unrecovered/005dad70.cpp. Homed for COVERAGE,
-// no byte claim. Measures a StringList without drawing it. The entry payload's
-// metadata word picks the per-entry path - 3 is a bare font advance, 2 a
-// manual find_line_break_l walk, anything else the flying writer's own
-// measurement - and `width` is stored as the wrap width the flying family
-// reads back.
-
 /*
 Purpose: Set the primary text colors for the four color slots.
 // ORIGINAL: 0x005DACB0 ?set_text_color@Buffer@@QAEXHHHH@Z 0x005DACB0-0x005DACDB BYTE_EXACT
@@ -2414,6 +2393,93 @@ void Buffer::set_text_color_hyper(int color1, int color2, int color3, int color4
     text_parameters_[3][3] = color4;
 }
 
+// ORIGINAL: 0x005DAD70 ?write_strings_height@Buffer@@QAEHPAUStringList@@HH@Z 0x005DAD70-0x005DB03E FILE BYTE_EXACT
+// compile_context src/jackal/buffer.cpp
+// symbol    ?write_strings_height@Buffer@@QAEHPAVStringList@@HH@Z
+//           The image spells the list `PAUStringList@@`; this tree declares
+//           `class StringList`, and the first visible tag declaration fixes
+//           VC6's mangling key, so the object holds `PAVStringList@@` - the
+//           same type, spelled the way this tree emits it.
+// size      718 bytes
+// prototype int (__thiscall ?write_strings_height@Buffer@@QAEHPAUStringList@@HH@Z)(Buffer* this, StringList*, int, int)
+// callers   4   call targets   11
+// kind      game
+// flags     sp_ready;purged_ok
+// calls     0x00402500 0x00402530 0x005DC360 0x005DC410 0x005DCAB0 0x005DDDA0 0x005DDDE0 0x005DDEF0 0x005E3630 0x005E3650 0x006453E0
+// indirect  0x005DADCB 0x005DAF78
+// provenance (retired seed): src/unrecovered/005dad70.cpp. Homed for COVERAGE,
+// no byte claim. Measures a StringList without drawing it. The entry payload's
+// metadata word picks the per-entry path - 3 is a bare font advance, 2 a
+// manual find_line_break_l walk, anything else the flying writer's own
+// measurement - and `width` is stored as the wrap width the flying family
+// reads back.
+
+// StringStruct::current_id (0x00401640) is the header inline. Both writers
+// expand it at their first callback site (`cmp [list+8],0; ...;
+// mov eax,[list+0xc]; mov eax,[eax+4]`) and write_strings calls it out of
+// line in its plain-text arm (0x005DB3B6) once the budget is spent.
+// write_strings_height needs no budget probe since the round-36 ClassList
+// header inlines: without one its loop expands current_flags and current_id
+// around six out-of-line current_entry calls as the image does. The
+// payload==3 arm's wrap_height_flying tail merges into the else arm's call
+// once wrap_height walks its own `line` copy (see there).
+
+int Buffer::write_strings_height(StringList *strings, int width, int flags) {
+    if (strings == 0) {
+        return 0;
+    }
+    if ((flags & 2) == 0) {
+        strings->seek_pos(0);
+    }
+
+    // The payload node's metadata word (+8) and text (+4) are what
+    // StringStructPayload declares; `current_entry` walks to the current one.
+    int payload = strings->current_flags();
+
+    if (field_C_ != 0) {
+        field_C_(strings->current_id(), payload);
+    }
+
+    int total_height = 0;
+    if (payload == 3) {
+        total_height = text_line_height();
+        wrap_height_flying(nullptr, width);
+    } else if (payload == 2) {
+        total_height += wrap_height(strings->current_text(), width);
+        wrap_height_flying(nullptr, width);
+    } else {
+        wrap_height_flying(strings->current_text(), width);
+    }
+
+    while (strings->current_position_ < strings->num() - 1) {
+        strings->next_text();
+
+        payload = strings->current_flags();
+
+        if (field_C_ != 0) {
+            field_C_(strings->current_id(), payload);
+        }
+
+        if (strings->current_flags() != 0) {
+            total_height += wrap_height_flying_flush();
+
+            if (payload == 3) {
+                total_height += text_line_height();
+                wrap_height_flying(nullptr, width);
+            } else if (payload == 2) {
+                total_height += wrap_height(strings->current_text(), width);
+                wrap_height_flying(nullptr, width);
+            } else {
+                wrap_height_flying(strings->current_text(), width);
+            }
+        } else {
+            wrap_height_flying(strings->current_text());
+        }
+    }
+
+    return wrap_height_flying_flush() + total_height;
+}
+
 // ORIGINAL: 0x005DB040 ?write_strings@Buffer@@QAEHPAUStringList@@HHHH@Z 0x005DB040-0x005DB3F6 FILE BYTE_EXACT
 // compile_context src/jackal/buffer.cpp
 // symbol    ?write_strings@Buffer@@QAEHPAVStringList@@HHHH@Z
@@ -2421,6 +2487,58 @@ void Buffer::set_text_color_hyper(int color1, int color2, int color3, int color4
 // TRIED: the scaffold's `extern "C" sub_5eXXXX()` externs implied the wrong conventions for their callers here (nullary cdecl); the disasm's ecx=receiver setup before each call site shows they are thiscall members (sub_5e3630/current_entry family on StringStruct with ecx=a1, sub_5e3650 on Font, sub_5e3660/ 3690/3730/3770 on Buffer with ecx=this) - redeclared as such, since relocations are masked and only the caller-side marshalling bytes are scored. Confirmed against the already- recovered src/recovered/005e3730.cpp and git:276d612614085e5d57743cf8cc92903d9468e346:src/recovered/units/005e3770.cpp (both thiscall(Buffer*,...)), and against src/leaf_recoveries.cpp's sub_5e3630/3650/3660 bodies for their real (nullary/one-int) arities. Reaches MISMATCH, 265/318 mnemonics shared (0.836), 956 vs 950 bytes, first divergence at #1 (prologue register order).
 // The final word is flags, not a clipping height: bit1 retains list position.
 // Pixel clipping reads this Buffer's signed native DIB height independently.
+
+int Buffer::write_strings(StringList *strings, int left, int top, int width,
+                          int flags) {
+    if (strings == 0) return top;
+    if ((flags & 2) == 0) {
+        strings->seek_pos(0);
+    }
+    int kind = strings->current_flags();
+    if (field_C_ != 0) {
+        field_C_(strings->current_id(), kind);
+    }
+    if (kind == 3) {
+        top += text_line_height();
+        wrap_flying(0, left, top, width);
+    } else if (kind == 2) {
+        top = wrap_cent(strings->current_text(), left, top, width);
+        wrap_flying(0, left, top, width);
+    } else {
+        wrap_flying(strings->current_text(), left, top, width);
+    }
+
+    while (strings->current_position_ < strings->num() - 1) {
+        if (top > -dib_.bmiHeader.biHeight) break;
+        strings->next_text();
+        kind = strings->current_flags();
+        if (strings->current_flags() != 0) {
+            int y = wrap_flying_flush();
+            if (field_C_ != 0) {
+                field_C_(strings->current_id(), kind);
+            }
+            if (y >= top) top = y;
+            if (kind == 3) {
+                top += text_line_height();
+                wrap_flying(0, left, top, width);
+            } else if (kind == 2) {
+                top = wrap_cent(strings->current_text(), left, top, width);
+                wrap_flying(0, left, top, width);
+            } else {
+                wrap_flying(strings->current_text(), left, top, width);
+            }
+        } else {
+            if (field_C_ != 0) {
+                // current_id stays a call here (0x005DB3B6).
+                field_C_(strings->current_id(), kind);
+            }
+            wrap_flying(strings->current_text());
+        }
+    }
+    int flushed = wrap_flying_flush();
+    if (flushed >= top) top = flushed;
+    return top;
+}
 
 #include "stdafx.h"
 #include "buffer.h"
@@ -3688,7 +3806,7 @@ char *Buffer::find_line_break_l(char * a1, int * a2, int a3) {
                 next_slot = field_514_;
                 break;
             case '$':
-// RECOVERY_LITERAL: v1 0x00696C90 0x00696C97 $SG44474 0x005DC410
+// RECOVERY_LITERAL: v1 0x00696C90 0x00696C97 $SG44531 0x005DC410
                 if (strncmp(cursor, "$LINK<", 6) == 0) {
                     markup_pending_ = 1;
                     next_slot = 3;
@@ -3856,7 +3974,7 @@ int Buffer::text_width(LPSTR text) {
 
 /*
 Purpose: Measure `len` bytes of a string, following the buffer's markup.
-// RECOVERY_LITERAL: v1 0x00696C98 0x00696C9F $SG44549 0x005DC7C0
+// RECOVERY_LITERAL: v1 0x00696C98 0x00696C9F $SG44606 0x005DC7C0
 // ORIGINAL: 0x005DC7C0 ?text_width@Buffer@@QAEHPADH@Z 0x005DC7C0-0x005DCA02 BYTE_EXACT
 // TRIED: THE HELPER SHAPE, spelled and refused. The image's scan is one
 //            helper INLINED TWICE - specialised on font slot 3, the '='
@@ -4175,13 +4293,13 @@ int Buffer::write_multi_font_raw_l(LPSTR text, int x_coord, int y_coord,
             next_slot = write_font_slot_;
             break;
         case '$':
-            // RECOVERY_LITERAL: v1 0x00696CA0 0x00696CA7 $SG44608 0x005DCAE0
+            // RECOVERY_LITERAL: v1 0x00696CA0 0x00696CA7 $SG44665 0x005DCAE0
             if (strncmp(stop, "$LINK<", 6) == 0) {
                 markup_pending_ = 1;
                 next_slot = 3;
                 if ((++link_count_) > 20) {
-                    // RECOVERY_LITERAL: v1 0x00696CA8 0x00696CB1 $SG44610 0x005DCAE0
-                    // RECOVERY_LITERAL: v1 0x00696CB4 0x00696CD6 $SG44611 0x005DCAE0
+                    // RECOVERY_LITERAL: v1 0x00696CA8 0x00696CB1 $SG44667 0x005DCAE0
+                    // RECOVERY_LITERAL: v1 0x00696CB4 0x00696CD6 $SG44668 0x005DCAE0
                     MessageBoxA(nullptr, "Maximum hypertext links exceeded!",
                                 "WARNING!", 0);
                 }
@@ -9682,72 +9800,6 @@ Status: Complete
 // CheckBox/RadioButton and other drawing/selection owners retain the same
 // guarded field chase inline at their original sites.
 
-// StringStruct::current_id (0x00401640) is the header inline. Both writers
-// expand it at their first callback site (`cmp [list+8],0; ...;
-// mov eax,[list+0xc]; mov eax,[eax+4]`) and write_strings calls it out of
-// line in its plain-text arm (0x005DB3B6) once the budget is spent.
-// write_strings_height needs no budget probe since the round-36 ClassList
-// header inlines: without one its loop expands current_flags and current_id
-// around six out-of-line current_entry calls as the image does. The
-// payload==3 arm's wrap_height_flying tail merges into the else arm's call
-// once wrap_height walks its own `line` copy (see there).
-
-int Buffer::write_strings_height(StringList *strings, int width, int flags) {
-    if (strings == 0) {
-        return 0;
-    }
-    if ((flags & 2) == 0) {
-        strings->seek_pos(0);
-    }
-
-    // The payload node's metadata word (+8) and text (+4) are what
-    // StringStructPayload declares; `current_entry` walks to the current one.
-    int payload = strings->current_flags();
-
-    if (field_C_ != 0) {
-        field_C_(strings->current_id(), payload);
-    }
-
-    int total_height = 0;
-    if (payload == 3) {
-        total_height = text_line_height();
-        wrap_height_flying(nullptr, width);
-    } else if (payload == 2) {
-        total_height += wrap_height(strings->current_text(), width);
-        wrap_height_flying(nullptr, width);
-    } else {
-        wrap_height_flying(strings->current_text(), width);
-    }
-
-    while (strings->current_position_ < strings->num() - 1) {
-        strings->next_text();
-
-        payload = strings->current_flags();
-
-        if (field_C_ != 0) {
-            field_C_(strings->current_id(), payload);
-        }
-
-        if (strings->current_flags() != 0) {
-            total_height += wrap_height_flying_flush();
-
-            if (payload == 3) {
-                total_height += text_line_height();
-                wrap_height_flying(nullptr, width);
-            } else if (payload == 2) {
-                total_height += wrap_height(strings->current_text(), width);
-                wrap_height_flying(nullptr, width);
-            } else {
-                wrap_height_flying(strings->current_text(), width);
-            }
-        } else {
-            wrap_height_flying(strings->current_text());
-        }
-    }
-
-    return wrap_height_flying_flush() + total_height;
-}
-
 // Lifecycle-independent Buffer text-slot selection; the historical claim
 // below remains a restoration obligation.
 /*
@@ -9829,57 +9881,6 @@ int Buffer::write_multi_font_raw(char *text, int x, int y) {
     return write_l(text, x, y, static_cast<int>(strlen(text)));
 }
 
-int Buffer::write_strings(StringList *strings, int left, int top, int width,
-                          int flags) {
-    if (strings == 0) return top;
-    if ((flags & 2) == 0) {
-        strings->seek_pos(0);
-    }
-    int kind = strings->current_flags();
-    if (field_C_ != 0) {
-        field_C_(strings->current_id(), kind);
-    }
-    if (kind == 3) {
-        top += text_line_height();
-        wrap_flying(0, left, top, width);
-    } else if (kind == 2) {
-        top = wrap_cent(strings->current_text(), left, top, width);
-        wrap_flying(0, left, top, width);
-    } else {
-        wrap_flying(strings->current_text(), left, top, width);
-    }
-
-    while (strings->current_position_ < strings->num() - 1) {
-        if (top > -dib_.bmiHeader.biHeight) break;
-        strings->next_text();
-        kind = strings->current_flags();
-        if (strings->current_flags() != 0) {
-            int y = wrap_flying_flush();
-            if (field_C_ != 0) {
-                field_C_(strings->current_id(), kind);
-            }
-            if (y >= top) top = y;
-            if (kind == 3) {
-                top += text_line_height();
-                wrap_flying(0, left, top, width);
-            } else if (kind == 2) {
-                top = wrap_cent(strings->current_text(), left, top, width);
-                wrap_flying(0, left, top, width);
-            } else {
-                wrap_flying(strings->current_text(), left, top, width);
-            }
-        } else {
-            if (field_C_ != 0) {
-                // current_id stays a call here (0x005DB3B6).
-                field_C_(strings->current_id(), kind);
-            }
-            wrap_flying(strings->current_text());
-        }
-    }
-    int flushed = wrap_flying_flush();
-    if (flushed >= top) top = flushed;
-    return top;
-}
 // Provider evidence for the moved Font helper: the pinned image has three
 // direct calls from these two Buffer string writers and two inline expansions.
 // The helper sits between Buffer's deleting entry and select_text_slot in the

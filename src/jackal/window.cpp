@@ -1154,6 +1154,22 @@ void Win::release_hdc() {
 //    prologue), it had enough register pressure to do so. That is a
 //    hard case - the tool reports a similarity ratio so you can tell a
 //    near miss from a wrong body.
+// ===== homed from src/recovered/units/005ec740.cpp =====
+
+int Win::set_cursor(Sprite* sprite, int hot_x, int hot_y) {
+    if (sprite != 0) {
+        cursor_sprite_ = sprite;
+        cursor_hot_x_ = hot_x;
+        cursor_hot_y_ = hot_y;
+    }
+    // IDENTIFIED: the image emits `push 1; push 0; call 0x5f1820` here, and
+    // 0x005F1820 is `Win::update_cursor`. The artifact spelled it `fn(0, 1)`
+    // with no declaration; deleting the call was wrong, and listing_diff
+    // against this body is what named the target.
+    Win::update_cursor(nullptr, 1);
+    return 0;
+}
+
 // Purpose: Accept a null cell pointer or publish a nonnull HCURSOR cell.
 // ORIGINAL: 0x005EC780 ?set_cursor@Win@@QAEHPAUHCURSOR@@@Z 0x005EC780-0x005EC7BC FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned entry 0x005EC780 guards the cell pointer before dereferencing its four-byte HCURSOR value, rejects a null cell, then clears cursor_sprite_ and cursor_name_, stores the cell in cursor_handle_, and calls update_cursor(0, 1). Win::cursor_handle_ is HCURSOR*, and update_cursor reads the same cell as HCURSOR before SetCursor.", "The source HCURSOR cell type follows its typed storage and consumer; this does not infer an original source spelling or ownership/lifetime."], "reason": "Read the cursor cell through its evidenced pointer type while preserving the original guard and publication sequence."}
@@ -1208,6 +1224,19 @@ void Win::release_hdc() {
 // where they can be edited without regenerating anything and are in
 // context from the first token rather than behind a file read. This
 // emitter computes declarations; it does not carry lessons.
+// ===== homed from src/recovered/units/005ec780.cpp =====
+
+int Win::set_cursor(HCURSOR *name) {
+    if (name != 0 && *name == 0) {
+        return 7;
+    }
+    cursor_sprite_ = 0;
+    cursor_handle_ = name;
+    cursor_name_ = 0;
+    Win::update_cursor(nullptr, 1);
+    return 0;
+}
+
 /*
 Purpose: Select a system cursor by name and refresh the displayed cursor.
 // ORIGINAL: 0x005EC7C0 ?set_cursor@Win@@QAEHH@Z 0x005EC7C0-0x005EC7FE BYTE_EXACT
@@ -2176,19 +2205,6 @@ int Win::move(int x, int y) {
 // ===== homed from src/unrecovered/005ed520.cpp =====
 
 
-// ===== homed from src/recovered/units/005ec780.cpp =====
-
-int Win::set_cursor(HCURSOR *name) {
-    if (name != 0 && *name == 0) {
-        return 7;
-    }
-    cursor_sprite_ = 0;
-    cursor_handle_ = name;
-    cursor_name_ = 0;
-    Win::update_cursor(nullptr, 1);
-    return 0;
-}
-
 // ===== homed from src/unrecovered/005ed880.cpp =====
 
 // ORIGINAL: 0x005ED880 ?resize@Win@@QAEHHHH@Z 0x005ED880-0x005ED9B5 FILE BYTE_EXACT
@@ -2558,22 +2574,6 @@ Purpose: Legacy stub; the original body returns 0 without reading its
 Status: Complete
 */
 int Win::UNK6(int) {
-    return 0;
-}
-
-// ===== homed from src/recovered/units/005ec740.cpp =====
-
-int Win::set_cursor(Sprite* sprite, int hot_x, int hot_y) {
-    if (sprite != 0) {
-        cursor_sprite_ = sprite;
-        cursor_hot_x_ = hot_x;
-        cursor_hot_y_ = hot_y;
-    }
-    // IDENTIFIED: the image emits `push 1; push 0; call 0x5f1820` here, and
-    // 0x005F1820 is `Win::update_cursor`. The artifact spelled it `fn(0, 1)`
-    // with no declaration; deleting the call was wrong, and listing_diff
-    // against this body is what named the target.
-    Win::update_cursor(nullptr, 1);
     return 0;
 }
 
@@ -3527,14 +3527,6 @@ int Win::key_down_event(int key) {
 
 static int drb_budget_probe(int x);
 
-void Win::draw_rect_border(int x1, int y1, int x2, int y2, HGDIOBJ pen1, HGDIOBJ pen2, int unused7) {
-    drb_budget_probe(0);  // stand-in, see above
-    sub_5ef1e0(x1 + 1, y1, x2 + 1, y1, pen1, unused7);
-    sub_5ef1e0(x1, y2, x2, y2, pen2, unused7);
-    sub_5ef1e0(x1, y1, x1, y2, pen1, unused7);
-    sub_5ef1e0(x2, y1 + 1, x2, y2 + 1, pen2, unused7);
-}
-
 // ORIGINAL: 0x005EEDC0 ?key_up_event@Win@@QAEHH@Z 0x005EEDC0-0x005EEE67 FILE BYTE_EXACT
 // kind game
 // TRIED: `int result = 0;` declared after the recursion block (0.944 sim, edi push/xor split from the prologue) vs hoisted to the top before the flags check (0.96 sim, matches original's push-edi-then-xor ordering more closely, one push/xor pair still swapped). Landed the hoisted form. Recursive call's `this` is a COMPUTED pointer (field_D0->field_4, or 0), not the same `this` - matches the disassembly's explicit ecx reload, which ghidra's decompilation silently dropped.
@@ -3792,6 +3784,14 @@ static int drb_budget_probe(int x) {
     return x;
 }
 
+void Win::draw_rect_border(int x1, int y1, int x2, int y2, HGDIOBJ pen1, HGDIOBJ pen2, int unused7) {
+    drb_budget_probe(0);  // stand-in, see above
+    sub_5ef1e0(x1 + 1, y1, x2 + 1, y1, pen1, unused7);
+    sub_5ef1e0(x1, y2, x2, y2, pen2, unused7);
+    sub_5ef1e0(x1, y1, x1, y2, pen1, unused7);
+    sub_5ef1e0(x2, y1 + 1, x2, y2 + 1, pen2, unused7);
+}
+
 // Superseded seed removed; complete operation now belongs to Win.
 // ORIGINAL: 0x005EF640 sub_5ef640 0x005EF640-0x005EF946 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:5091b297af78ce086d367a8da03ee93cc2be0c34:src/unrecovered/005ef640.cpp", "pinned:terranx_original:0x5ef640", "source:src/win.h", "source:src/graphicwin.h"], "reason": "Native Win receiver and four popped arguments, top/light bottom/dark left/light right/dark HDC acquisition order. Source names are descriptive, not recovered historical spellings. Preserve all original spans and historical findings; no new matching or full acceptance claim."}
@@ -3814,6 +3814,22 @@ static int dre_budget_probe(int x) {
     if (x == 9) x = 10;
     if (x == 10) x = 11;
     return x;
+}
+
+void Win::draw_rect_edges(RECT *rect, HGDIOBJ light_pen, HGDIOBJ dark_pen,
+                          int unused) {
+    dre_budget_probe(0);  // WORKAROUND(inline), see above
+    // The image is the four line helpers of draw_rect_border, expanded
+    // directly. Declaration order (bottom, right, top, left) picks the
+    // image's frame slots; 23 of the 24 orders measured miss.
+    int y2 = rect->bottom;
+    int x2 = rect->right;
+    int y1 = rect->top;
+    int x1 = rect->left;
+    sub_5ef1e0(x1 + 1, y1, x2 + 1, y1, light_pen, unused);
+    sub_5ef1e0(x1, y2, x2, y2, dark_pen, unused);
+    sub_5ef1e0(x1, y1, x1, y2, light_pen, unused);
+    sub_5ef1e0(x2, y1 + 1, x2, y2 + 1, dark_pen, unused);
 }
 
 // ORIGINAL: 0x005EF950 sub_5ef950 0x005EF950-0x005EFB99 FILE BYTE_EXACT
@@ -3878,22 +3894,6 @@ void Win::paint_tiled(Buffer *tile, int x_origin, int y_origin, int clip_left,
     }
 
     Win::release_hdc();
-}
-
-void Win::draw_rect_edges(RECT *rect, HGDIOBJ light_pen, HGDIOBJ dark_pen,
-                          int unused) {
-    dre_budget_probe(0);  // WORKAROUND(inline), see above
-    // The image is the four line helpers of draw_rect_border, expanded
-    // directly. Declaration order (bottom, right, top, left) picks the
-    // image's frame slots; 23 of the 24 orders measured miss.
-    int y2 = rect->bottom;
-    int x2 = rect->right;
-    int y1 = rect->top;
-    int x1 = rect->left;
-    sub_5ef1e0(x1 + 1, y1, x2 + 1, y1, light_pen, unused);
-    sub_5ef1e0(x1, y2, x2, y2, dark_pen, unused);
-    sub_5ef1e0(x1, y1, x1, y2, light_pen, unused);
-    sub_5ef1e0(x2, y1 + 1, x2, y2 + 1, dark_pen, unused);
 }
 
 // Superseded seed removed; complete operation now belongs to Win.

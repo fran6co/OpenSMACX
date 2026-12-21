@@ -729,58 +729,6 @@ int GraphicWin::resize_screen_and_sync_palette() {
   return 0;
 }
 
-void GraphicWin::redraw() {
-    if (HandleMain == nullptr) {
-        return;
-    }
-    // Win's own re-entrancy latch, named now that the base's fields are
-    // protected.
-    uint32_t state = paint_state_;
-    if ((state & 1) != 0) {
-        return;
-    }
-    state |= 1;
-    paint_state_ = state;
-    WinCallbackWindow = this;
-
-    // The paint hook, called before the paint itself.
-    if (paint_hook_ != nullptr) {
-        paint_hook_();
-    }
-    // The window's own paint, vtable slot 12: the image reaches it the way
-    // any virtual call is reached, so the call is spelled as one.
-    on_redraw();
-    this->overlay_nonclient(nullptr);
-
-    // Re-read, do NOT reuse the latched value: the original reloads at
-    // 0x005D5ABB before clearing bit 0, so any bit the paint hook or the
-    // virtual paint set on 0x1A0 survives this clear.
-    state = paint_state_;
-    state &= 0xFFFFFFFEU;
-    paint_state_ = state;
-
-    if (!static_cast<Win *>(this)->is_visible()) {
-        return;
-    }
-    // The surface RECT inside the Buffer subobject - the same field
-    // update() reads below.
-    RECT area = rect2_;
-    int x_offset = 0;
-    int y_offset = 0;
-    static_cast<Win *>(this)->client_to_screen(&x_offset, &y_offset);
-    area.left += x_offset;
-    area.right += x_offset;
-    area.top += y_offset;
-    area.bottom += y_offset;
-    // The window handle is read again here rather than reused from the guard
-    // above, matching the original's second load at 0x005D5B43. THE REAL
-    // API, not a lazily-resolved pointer: the image just calls
-    // `dword ptr [0x669304]` unconditionally - that address IS
-    // `InvalidateRect`'s own IAT slot, which the compiler already produces
-    // an indirect call through for an ordinary imported function.
-    InvalidateRect(HandleMain, &area, FALSE);
-}
-
 /*
 Purpose: Update a screen rectangle of this window: build the client
          rectangle from the four arguments, hand it to update_window,
@@ -872,36 +820,6 @@ void GraphicWin::soft_update(int x, int y, int width, int height) {
     soft_update(&local);
 }
 
-/*
-Purpose: Repaint the window and invalidate the screen area it occupies. A
-         window already inside a redraw is skipped, so a paint hook that
-         redraws again cannot recurse.
-// ORIGINAL: 0x005D5A70 ?redraw@GraphicWin@@QAEXXZ 0x005D5A70-0x005D5B64 BYTE_EXACT
-// symbol    ?redraw@GraphicWin@@UAEXXZ
-// LEVER: `InvalidateRect(...)` called directly instead of through a
-//        manually lazily-resolved function pointer read from a hardcoded
-//        IAT address - the image just calls `dword ptr [0x669304]`
-//        unconditionally, which is what an ordinary imported-function call
-//        already compiles to. Dropped the now-dead
-//        `GraphicWinInvalidateRect`/`GraphicWinInvalidateRectImport`
-//        globals with it. 45/69 -> 69/69.
-// size      244 bytes
-// prototype void (__thiscall ?redraw@GraphicWin@@QAEXXZ)(GraphicWin* this)
-// callers   42   call targets   3
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     0x005D6AC0 0x005ED240 0x005F7E90
-// indirect  0x005D5AA9 0x005D5AAF 0x005D5B59
-Return Value: n/a
-Status: Complete
-Verification note: the calling convention of the 0xA10 paint hook is inferred,
-         not decoded. It is reached by a bare `call eax` at 0x005D5AA9 with
-         nothing pushed and ECX not set, which rules out __thiscall but leaves
-         zero-argument __cdecl and __stdcall indistinguishable - they are
-         ABI-identical here, so either spelling works and neither is a
-         callee-pop fact.
-*/
-
 // Invalidate the Buffer bounds in screen coordinates without repainting now.
 // ORIGINAL: 0x005D5890 ?soft_update@GraphicWin@@QAEXXZ 0x005D5890-0x005D592D BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original 0x005D58A3 reads the Buffer rectangle at GraphicWin+0x474; 0x005D58E0 calls Win::client_to_screen on a zero origin and 0x005D5922 calls USER32 InvalidateRect with HandleMain and erase=false. Complete span retained from src/unrecovered/005d5890.cpp."], "reason": "Invalidate the visible GraphicWin Buffer bounds through its real Win base and the SDK import, without copying pixels or calling the original executable."}
@@ -933,6 +851,88 @@ void GraphicWin::soft_update(RECT *area) {
     Win::client_to_screen(&x, &y);
     offset_rect(&local, x, y);
     InvalidateRect(HandleMain, &local, FALSE);
+}
+
+/*
+Purpose: Repaint the window and invalidate the screen area it occupies. A
+         window already inside a redraw is skipped, so a paint hook that
+         redraws again cannot recurse.
+// ORIGINAL: 0x005D5A70 ?redraw@GraphicWin@@QAEXXZ 0x005D5A70-0x005D5B64 BYTE_EXACT
+// symbol    ?redraw@GraphicWin@@UAEXXZ
+// LEVER: `InvalidateRect(...)` called directly instead of through a
+//        manually lazily-resolved function pointer read from a hardcoded
+//        IAT address - the image just calls `dword ptr [0x669304]`
+//        unconditionally, which is what an ordinary imported-function call
+//        already compiles to. Dropped the now-dead
+//        `GraphicWinInvalidateRect`/`GraphicWinInvalidateRectImport`
+//        globals with it. 45/69 -> 69/69.
+// size      244 bytes
+// prototype void (__thiscall ?redraw@GraphicWin@@QAEXXZ)(GraphicWin* this)
+// callers   42   call targets   3
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     0x005D6AC0 0x005ED240 0x005F7E90
+// indirect  0x005D5AA9 0x005D5AAF 0x005D5B59
+Return Value: n/a
+Status: Complete
+Verification note: the calling convention of the 0xA10 paint hook is inferred,
+         not decoded. It is reached by a bare `call eax` at 0x005D5AA9 with
+         nothing pushed and ECX not set, which rules out __thiscall but leaves
+         zero-argument __cdecl and __stdcall indistinguishable - they are
+         ABI-identical here, so either spelling works and neither is a
+         callee-pop fact.
+*/
+
+void GraphicWin::redraw() {
+    if (HandleMain == nullptr) {
+        return;
+    }
+    // Win's own re-entrancy latch, named now that the base's fields are
+    // protected.
+    uint32_t state = paint_state_;
+    if ((state & 1) != 0) {
+        return;
+    }
+    state |= 1;
+    paint_state_ = state;
+    WinCallbackWindow = this;
+
+    // The paint hook, called before the paint itself.
+    if (paint_hook_ != nullptr) {
+        paint_hook_();
+    }
+    // The window's own paint, vtable slot 12: the image reaches it the way
+    // any virtual call is reached, so the call is spelled as one.
+    on_redraw();
+    this->overlay_nonclient(nullptr);
+
+    // Re-read, do NOT reuse the latched value: the original reloads at
+    // 0x005D5ABB before clearing bit 0, so any bit the paint hook or the
+    // virtual paint set on 0x1A0 survives this clear.
+    state = paint_state_;
+    state &= 0xFFFFFFFEU;
+    paint_state_ = state;
+
+    if (!static_cast<Win *>(this)->is_visible()) {
+        return;
+    }
+    // The surface RECT inside the Buffer subobject - the same field
+    // update() reads below.
+    RECT area = rect2_;
+    int x_offset = 0;
+    int y_offset = 0;
+    static_cast<Win *>(this)->client_to_screen(&x_offset, &y_offset);
+    area.left += x_offset;
+    area.right += x_offset;
+    area.top += y_offset;
+    area.bottom += y_offset;
+    // The window handle is read again here rather than reused from the guard
+    // above, matching the original's second load at 0x005D5B43. THE REAL
+    // API, not a lazily-resolved pointer: the image just calls
+    // `dword ptr [0x669304]` unconditionally - that address IS
+    // `InvalidateRect`'s own IAT slot, which the compiler already produces
+    // an indirect call through for an ordinary imported function.
+    InvalidateRect(HandleMain, &area, FALSE);
 }
 
 // ORIGINAL: 0x005D5B70 sub_5d5b70 0x005D5B70-0x005D5B75 BYTE_EXACT

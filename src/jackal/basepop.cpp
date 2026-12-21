@@ -368,6 +368,159 @@ BasePopDefaultWindowLayout BasePopDefaultLayout;  // 0x009B8D04
 static inline int replace_caption(char *&, char *, int);
 static inline void read_color_prefix(char *&, int &);
 
+BasePop::BasePop() {
+
+    // GraphicWin(), heap_(), flat_button1_(), flat_button2_(), sprite_(),
+    // item_ids_() and unit_ids_() run via ordinary member construction -
+    // their declaration order matches the disassembly's construction order.
+
+    // item_ids_'s construction, like unit_ids_'s, is the compiler's now.
+
+    // unit_ids_'s construction (vbtable, staged vtables, allocator
+    // hand-off, StringStruct zeroing) is the compiler's now, emitted from
+    // the declared StringList member - these were its hand-spelled copy.
+
+    popup_style_ = static_cast<int>(BasePopDefaultField30A4);
+    config_callback_ = BasePopDefaultField3094;
+
+    text_block_[0] = BasePopDefaultBlock2E64;
+    text_block_[1] = BasePopDefaultBlock2F7C;
+    {
+        // A STRAIGHT COPY OF ALL 27 DWORDS, not a transpose. The image's loop
+        // loads 0x9b8d10 + 4*column + 0xC*row and stores 0x31b8 + 4*column +
+        // 0xC*row - the SAME index on both sides, nine rows of three dwords,
+        // one turn per column. The earlier spelling here walked row*3+column
+        // against column*8+row over eight rows: twenty-four of the twenty-
+        // seven slots, scrambled, and the last one never written.
+        for (int column = 0; column < 3; ++column) {
+            default_block_[column + 0] = BasePopDefaultBlock31B8[column];
+            default_block_[column + 3] = BasePopDefaultBlock31C4[column];
+            default_block_[column + 6] = BasePopDefaultBlock31D0[column];
+            default_block_[column + 9] = BasePopDefaultBlock31DC[column];
+            default_block_[column + 12] = BasePopDefaultBlock31E8[column];
+            default_block_[column + 15] = BasePopDefaultBlock31F4[column];
+            default_block_[column + 18] = BasePopDefaultBlock3200[column];
+            default_block_[column + 21] = BasePopDefaultBlock320C[column];
+            default_block_[column + 24] = BasePopDefaultBlock3218[column];
+        }
+    }
+
+    field_21C8_ = 0;
+    control_x_ = -1;
+    ok_text_ = 0;
+    cancel_text_ = 0;
+    owner_window_ = this;
+    field_20F4_ = 0;
+    selected_id_ = 0;
+    popup_flags_ = 0;
+    field_30AC_ = 0;
+    value_ = -1;
+    // Eight contiguous dwords: VC6 turns this loop into the image's
+    // `rep stosd` (a memset call schedules the edi setup differently).
+    for (int i = 0; i < 8; ++i) {
+        item_buttons_[i] = 0;
+    }
+    owned_text_ = 0;
+    default_margin_top_ = BasePopDefaultField21B0[3];
+    default_margin_bottom_ = BasePopDefaultField21B0[2];
+    default_margin_left_ = BasePopDefaultField21B0[0];
+    default_margin_right_ = BasePopDefaultField21B0[1];
+    default_padding_ = BasePopDefaultField21C0[0];
+    default_button_gap_ = BasePopDefaultField21C0[1];
+
+    sprite_.close();
+
+    caller_sprite_ = 0;
+    field_214C_ = BasePopDefaultField2148[1];
+    field_2148_ = BasePopDefaultField2148[0];
+    field_30B0_ = 0;
+    popup_x_ = 0;
+    popup_y_ = 0;
+    popup_width_ = 0;
+    popup_height_ = 0;
+    field_30C4_ = 0;
+    field_30C8_ = 0;
+    button_width_ = 0;
+    button_height_ = 0;
+    field_30D4_ = 0;
+    picture_inset_x_ = 0;
+    picture_inset_y_ = 0;
+    padding_ = 0;
+    button_gap_ = 0;
+    margin_top_ = 0;
+    margin_bottom_ = 0;
+    margin_left_ = 0;
+    margin_right_ = 0;
+    loc_a_ = 0x1000;
+    loc_b_ = 0x1000;
+    field_3100_ = 0;
+    picture_scale_ = BasePopDefaultField3104[0];
+    picture_divisor_ = BasePopDefaultField3104[1];
+    field_310C_ = BasePopDefaultField3104[2];
+    string_font1_ = BasePopDefaultStringFonts[0];
+    string_color_a_ = static_cast<int>(BasePopDefaultStringColors[0][0]);
+    string_color_b_ = static_cast<int>(BasePopDefaultStringColors[1][0]);
+    string_color_c_ = static_cast<int>(BasePopDefaultStringColors[2][0]);
+    string_color_d_ = static_cast<int>(BasePopDefaultStringColors[3][0]);
+    string_font2_ = BasePopDefaultStringFonts[1];
+    string_color_2a_ = static_cast<int>(BasePopDefaultStringColors[0][1]);
+    string_color_2b_ = static_cast<int>(BasePopDefaultStringColors[1][1]);
+    string_color_2c_ = static_cast<int>(BasePopDefaultStringColors[2][1]);
+    string_color_2d_ = static_cast<int>(BasePopDefaultStringColors[3][1]);
+    string_font3_ = BasePopDefaultStringFonts[2];
+    string_color_3a_ = static_cast<int>(BasePopDefaultStringColors[0][2]);
+    string_color_3b_ = static_cast<int>(BasePopDefaultStringColors[1][2]);
+    string_color_3c_ = static_cast<int>(BasePopDefaultStringColors[2][2]);
+    string_color_3d_ = static_cast<int>(BasePopDefaultStringColors[3][2]);
+    string_font4_ = BasePopDefaultStringFonts[3];
+    string_color_hyper_a_ = static_cast<int>(BasePopDefaultStringColors[0][3]);
+    string_color_hyper_b_ = static_cast<int>(BasePopDefaultStringColors[1][3]);
+    string_color_hyperc_ = static_cast<int>(BasePopDefaultStringColors[2][3]);
+    string_color_hyper_d_ = static_cast<int>(BasePopDefaultStringColors[3][3]);
+    sprite_click_callback_ = 0;
+    sprite_double_click_callback_ = 0;
+    redraw_callback_ = 0;
+    button_font1_ = BasePopDefaultButtonFonts[0];
+    button_color_a_ = static_cast<uint8_t>(BasePopDefaultButtonColors[0][0]);
+    button_color_b_ = static_cast<int>(BasePopDefaultButtonColors[1][0]);
+    button_color_c_ = static_cast<int>(BasePopDefaultButtonColors[2][0]);
+    button_color_d_ = static_cast<int>(BasePopDefaultButtonColors[3][0]);
+    button_font2_ = BasePopDefaultButtonFonts[1];
+    button_color_2a_ = static_cast<uint8_t>(BasePopDefaultButtonColors[0][1]);
+    button_color_2b_ = static_cast<int>(BasePopDefaultButtonColors[1][1]);
+    button_color_2c_ = static_cast<int>(BasePopDefaultButtonColors[2][1]);
+    button_color_2d_ = static_cast<int>(BasePopDefaultButtonColors[3][1]);
+    button_font3_ = BasePopDefaultButtonFonts[2];
+    button_color_3a_ = static_cast<uint8_t>(BasePopDefaultButtonColors[0][2]);
+    button_color_3b_ = static_cast<int>(BasePopDefaultButtonColors[1][2]);
+    button_color_3c_ = static_cast<int>(BasePopDefaultButtonColors[2][2]);
+    button_color_3d_ = static_cast<int>(BasePopDefaultButtonColors[3][2]);
+    field_31A0_ = BasePopButtonDefaults.button_color;
+    field_31A4_ = BasePopButtonDefaults.bevel_upper;
+    field_31A8_ = BasePopButtonDefaults.bevel_lower;
+    field_31AC_ = BasePopButtonDefaults.bevel_thickness;
+    field_31B0_ = BasePopDefaultField31B0[0];
+    field_31B4_ = BasePopDefaultField31B0[1];
+    fallback_parent_window_ = 0;
+    fallback_parent_window_ = BasePopDefaultField322C;
+    external_window_ = BasePopDefaultLayout.external_window;
+    default_loc_a_ = BasePopDefaultLayout.loc_x;
+    default_loc_b_ = BasePopDefaultLayout.loc_y;
+    dialog_width_ = BasePopDefaultDialogSize[0];
+    dialog_height_ = BasePopDefaultDialogSize[1];
+
+    if (external_window_ != 0) {
+        // Dialogs is already a compiler-constructed member in the observed
+        // base/member order above; the old omission rationale is superseded.
+        set_width(dialog_width_);
+        set_height(dialog_height_);
+
+        set_loc(default_loc_a_, default_loc_b_);
+        dialogs_.set_style_bits(3);
+    }
+
+}
+
 // ORIGINAL: 0x00600F00 ?close@BasePop@@QAEXXZ 0x00600F00-0x006015A9 FILE BYTE_EXACT
 // TRIED: calling StringStruct::remove_all() for the two entry walks (the
 //        function the image inlines here - same guard, same do/while, same
@@ -1989,6 +2142,424 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
 }
 #pragma function(memcpy)
 
+// RECOVERY_ASSOCIATED: v1 switch_targets 0x00603800 0x006042D4 0x006042FC 0x00603C85
+// ORIGINAL: 0x00603800 ?calculate_dimensions@BasePop@@QAEHXZ 0x00603800-0x006042D2 FILE BYTE_EXACT
+// symbol    ?calculate_dimensions@BasePop@@UAEHXZ
+// size      2770 bytes
+// prototype int (__thiscall ?calculate_dimensions@BasePop@@QAEHXZ)(BasePop* this)
+// callers   1   call targets   16
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     0x005DAC70 0x005DACB0 0x005DACE0 0x005DAD10 0x005DAD40 0x005DC360 0x005DCAB0 0x005DDDA0 0x005DDDE0 0x005DDEF0 0x006051A0 0x006099D0 0x00609FA0 0x0060A020 0x006120B0 0x006132A0
+// indirect  0x0060407A
+// LEVER: the popup lays its own dialog out, then hands the result to
+//        Dialogs::calculate_dimensions twice - once before the text walk and
+//        once again after the height moves - and both calls run on the same
+//        `dialogs_` member, which is what the forwarder at 0x006132A0 in
+//        pending_bodies.cpp is for.
+// LEVER: the embedded Dialog virtual base is reached as a QUALIFIED MEMBER
+//        ACCESS, the way set_width and on_redraw do it - the unqualified name
+//        finds ListBox's own field at the same offset and stores there.
+// LEVER: the owner's surface, not the popup's, carries every text call:
+//        `owner_window_->set_text_color(...)` folds the +0x444 into the
+//        receiver the image already holds (`mov ecx,[esi+0xa3c];
+//        add ecx,0x444`), and wrap_height at 0x00603EFD and 0x00603F03 runs
+//        on `this` instead - the one place the popup's own surface is used.
+// The notification stores at popup offsets 0x2210, 0x2224 and 0x2234
+// belong to ListBox, RadioButton and CheckBox respectively. Their handlers
+// invoke the stored value as a cdecl callback, and the installed entry at
+// 0x006044D0 loads its popup through WinModalFocus instead of an incoming
+// receiver. Use the qualified callback members and the static function.
+// The kind-9 stores at 0x225c/0x2260 are SpriteBox::field_1C_/field_20_
+// written as members (the image loads both sources before either store;
+// the old dialog_cfg pointer serialised them). The text walk expands
+// seek_pos(0) and next_entry() from stringstruct.h (restored original
+// behaviour: the walk now starts from the first entry, and the non-text
+// arms re-read the current entry's text as the image does). The list
+// edge is the windef max macro over the Dialog's drawn width, evaluated
+// twice. The caller sprite is read once into a local (the image holds it
+// in ebx across the scale stores), the start-up position goes through the
+// same-unit set_loc (both loads before either test, 0x00603AEF), and the
+// show bits go through one Dialog member (set_style_bit_0_and_1): the image
+// computes the Dialog receiver once for the |= and the set_style_bit_1 call,
+// which two qualified statements recompute and a `Dialog &` local null-checks
+// (148 -> 132 rows, 703 instructions on both sides, 2026-12-03).
+// RESIDUAL: register colouring (zero/0x400 constants in ebp/edi,
+// caller_sprite_ held in ebx, border_x spilled); an inline Dialog accessor
+// for the 5C/2C and 60/30 pairs (header proposal) moves it 0.917 -> 0.920.
+// TRIED: folding the anchor away, each store written
+//        `*(&dialogs_.ListBox::field_2C_ + N) = v` - VC6 does NOT fold it
+//        back into the one store; the body grew past what the FPO path would
+//        take, the scorer switched to /O2 /Oy- /GX, and the frame-pointer
+//        prologue dropped agreement to 10 of 703. Worse in both directions.
+// TRIED: signed-arithmetic sweep on the unsigned fields, which is real and
+//        stays: `(default_padding_*3)/2` needs `static_cast<int>` or VC6 emits
+//        `shr` where the image has `cdq/sub/sar` (81 -> 138 on that alone);
+//        the two `max(field_30D4_, picture_inset_y_)` tests and
+//        `edge > picture_inset_x_` need it for `jle` against `jbe`; and
+//        button_width_'s divisor needs it for `idiv` against `div`. They do not
+//        move the score past the register cascade, but they are the image's
+//        arithmetic and they are not optional.
+// TRIED: 2,770 bytes transcribed and the call census agrees with the image
+//        (call_diff reports 0 bodies disagreeing about call count) - the
+//        control flow, the two Dialogs::calculate_dimensions calls, the
+//        sixteen callees and the vtable slot 0x174 are all in the right
+//        order. What is left is allocation, not structure.
+// NOTE: the blank line below is load-bearing. This block's comment run runs
+//        straight into start's marker otherwise, and the reader's fact window
+//        then reads START's `// symbol` as this body's - `_coff_function_masked`
+//        takes the emitted symbol over the catalogued name, so measurement
+//        pulled start's body out of the object and scored it against these
+//        703 bytes. 4 of 703 was start, not this function.
+
+// WORKAROUND(decl): the tagged locals affect VC6's register choices as
+// a group (BACKEND 106.32). Keeping the last flush inline gives the
+// add followed by lea at 0x6041FB. The original names are unknown.
+int BasePop::calculate_dimensions() {
+    // THE OWNER'S SURFACE, for every text call below. GraphicWin's Buffer
+    // base sits 0x444 in, behind its Win base; calling the inherited method
+    // straight on the pointer lets VC6 fold that 0x444 into the receiver it
+    // is already holding.
+    owner_window_->set_text_color(string_color_a_, string_color_b_,
+                                  string_color_c_, string_color_d_);
+    owner_window_->set_text_color2(string_color_2a_, string_color_2b_,
+                                   string_color_2c_, string_color_2d_);
+    owner_window_->set_text_color3(string_color_3a_, string_color_3b_,
+                                   string_color_3c_, string_color_3d_);
+    owner_window_->set_text_color_hyper(string_color_hyper_a_,
+                                        string_color_hyper_b_,
+                                        string_color_hyperc_,
+                                        string_color_hyper_d_);
+    owner_window_->set_font(string_font1_, string_font2_, string_font3_,
+                            string_font4_);
+
+    // THE TWO ROW-COUNT GROWS: one for the fallout bit, one for a popup that
+    // is neither wide-screen-scaled nor hyperlinked.
+    field_30B0_ = field_20F4_;
+    if ((popup_flags_ & 0x40) != 0) {
+        ++field_30B0_;
+    }
+    if ((popup_flags_ & 0x10100) == 0) {
+        ++field_30B0_;
+    }
+
+    // The dialog's inset: the wide-screen 3/2 grow applies only when the
+    // popup draws into itself and the screen is wide.
+    if (external_window_ != 0) {
+        padding_ = 0;
+        const int gap = default_button_gap_;
+        button_gap_ = gap;
+    } else if ((popup_flags_ & 0x400) == 0 && WinScreenWidth >= 0x400) {
+        // SIGNED: the image's `cdq / sub eax,edx / sar eax,1` is the signed
+        // divide, and the fields are the unsigned dwords they are stored in.
+        padding_ = (default_padding_ * 3) / 2;
+        button_gap_ = (default_button_gap_ * 3) / 2;
+    } else {
+        padding_ = default_padding_;
+        button_gap_ = default_button_gap_;
+    }
+    // The image emits this pair twice, once per arm of the test above, and
+    // with a different register pair each time - so the source branches here
+    // again rather than falling through.
+    if (external_window_ != 0) {
+        margin_top_ = default_margin_top_;
+        margin_bottom_ = default_margin_bottom_;
+    } else {
+        // WORKAROUND(decl): this reference preserves the base/index
+        // order of the later Dialog accesses starting at 0x603B60.
+        const uint32_t &default_top = default_margin_top_;
+        margin_top_ = default_top;
+        margin_bottom_ = default_margin_bottom_;
+    }
+
+    // Both side margins are stored once, after the top/bottom arms (the
+    // Mac twin copies all four per arm; the image stores this pair once).
+    // The left value is a local: the image keeps it in a frame slot
+    // ([esp+0x10]) to the requested-width sum below, while the right one
+    // is read again from default_margin_right_.
+    Sprite *const sprite = caller_sprite_;
+    // WORKAROUND(volatile): keep left in ECX across the right margin
+    // load at 0x6039D7 and reload it into ECX at 0x603A2B.
+    const int left = static_cast<const volatile uint32_t &>(default_margin_left_);
+    // WORKAROUND(decl): keep the right margin reload at 0x603A6B
+    // separate from the copy below.
+    const uint32_t &default_right = default_margin_right_;
+    margin_left_ = left;
+    margin_right_ = default_margin_right_;
+
+    if (sprite != 0) {
+        // The caller's picture scales the dialog: its width sets the left
+        // edge, its height the top one, both through the shared pair at
+        // 0x3104/0x3108, and the top one adds the inset when the list is
+        // showing anything.
+        // The empty arm shares the zero already in EBP at 0x6039F1.
+        const int top_extra = unit_ids_.num() ? button_gap_ : 0;
+        const int scale = picture_scale_;
+        const int divide = picture_divisor_;
+        picture_inset_x_ = (sprite->iWidth_ * scale / divide) + padding_ + top_extra;
+        picture_inset_y_ = sprite->iHeight_ * scale / divide;
+    } else {
+        // x first: the image stores 0x30D8 then 0x30DC (0x00603A3E/0x00603A44),
+        // both from the const-0 register (`xor ebp,ebp` at 0x00603A2F, which
+        // also serves the `cmp ..,ebp` tests at 0x00603A59/0x00603A97).
+        picture_inset_x_ = 0;
+        picture_inset_y_ = picture_inset_x_;
+    }
+
+    // The row pitch comes from the first button font's height, read whether
+    // or not anything below runs - the image loads it before the guard.
+    // WORKAROUND(decl): the pointer reference gives the EAX to EDX
+    // load sequence at 0x603A4A and leaves EAX free for the window test.
+    Font *font = button_font1_;
+    Font *&button_font = font;
+    const int button_height = button_font->height_;
+
+    if (external_window_ != 0) {
+        // THE EMBEDDED DIALOG VIRTUAL BASE, as a qualified member access.
+        // WORKAROUND(volatile): the doubled padding leaves eax before
+        // dialog_width_ loads into eax (0x603A71..0x603A75).
+        const int width = dialog_width_ - static_cast<const volatile int &>(padding_) * 2
+                          - default_right - left;
+        dialogs_.Dialog::requested_width_ = width;
+        const int shrink = field_30B0_ != 0 ? button_height_ : 0;
+        // WORKAROUND(decl): subtract through a reference to load the
+        // bottom margin before the top one at 0x603AAB and 0x603AB1.
+        int available_height = dialog_height_;
+        int &height = available_height;
+        height -= shrink;
+        height -= margin_bottom_;
+        height -= margin_top_;
+        if (external_window_ == 0 && (popup_flags_ & 0x400) == 0 &&
+            WinScreenWidth >= 0x400) {
+            height = (height * 3) / 2;
+        }
+        dialogs_.Dialog::requested_height_ = height;
+        set_loc(default_loc_a_, default_loc_b_);
+        dialogs_.Dialog::set_style_bit_0_and_1(1);
+    }
+
+    int result = dialogs_.calculate_dimensions();
+    if (result != 0) {
+        return result;
+    }
+
+    if (external_window_ != 0) {
+        // With a window attached the popup's own edges win outright.
+        popup_width_ = dialogs_.Dialog::laid_out_width();
+        popup_height_ = dialogs_.Dialog::laid_out_height();
+    } else {
+        // Without one the list's own edge competes with the drawn popup's
+        // (the windef max macro: the edge expression is evaluated twice),
+        // and control_x_ offsets it when it is set at all.
+        int width = control_x_;
+        if (width == -1) {
+            popup_width_ = max(static_cast<int>(dialogs_.Dialog::laid_out_width()), picture_inset_x_) + padding_ * 2;
+        } else {
+            const int edge = max(static_cast<int>(dialogs_.Dialog::laid_out_width()), picture_inset_x_);
+            // WORKAROUND(decl): the reference keeps the running width in
+            // EBP and folds the padding load into the add at 0x603C58.
+            int &offset = width;
+            offset += padding_;
+            offset += edge;
+            popup_width_ = offset;
+        }
+    }
+    field_30C4_ = dialogs_.Dialog::laid_out_height_;
+    // The kind decides which sub-dialog this popup configures. `double_click`
+    // is the notification each of the three slots receives.
+    // WORKAROUND(inline): these six dialogs() calls keep the side
+    // margins in distinct VC6 alias slots. Direct accesses here move
+    // the right margin store ahead of the left at 0x6039DF.
+    switch (dialogs_.kind_ + 1) {
+      case 0:
+        break;
+      case 2:
+        dialogs().CheckBox::double_click_callback_ =
+            &BasePop::double_click;
+        break;
+      case 3:
+        if (value_ != -1) {
+            dialogs_.ListBox::set_selected_id(value_);
+        } else {
+            dialogs_.ListBox::set_selected_pos(0, 1);
+        }
+        dialogs().ListBox::double_click_callback_ =
+            &BasePop::double_click;
+        break;
+      case 5:
+        if (value_ != -1) {
+            dialogs_.EditGroup::set_text_limits(value_);
+        }
+        break;
+      case 9:
+        // WORKAROUND(volatile): each store precedes the next callback
+        // load at 0x603CF6 and 0x603D02. VC6 otherwise groups the loads.
+        static_cast<SpriteBox::ClickCallback volatile &>(dialogs().SpriteBox::field_68_) =
+            sprite_click_callback_;
+        static_cast<SpriteBox::ClickCallback volatile &>(dialogs().SpriteBox::double_click_callback_) =
+            sprite_double_click_callback_;
+        dialogs_.SpriteBox::set_redraw_callback(redraw_callback_);
+        dialogs_.SpriteBox::field_20_ = picture_divisor_;               // 0x2260
+        dialogs().SpriteBox::field_1C_ = picture_scale_;               // 0x225c
+        break;
+      default:
+        if (value_ != -1) {
+            dialogs_.Dialog::set_selected_id(value_);
+        } else {
+            dialogs_.Dialog::selected_position_ = 0;
+        }
+        dialogs().RadioButton::double_click_callback_ =
+            &BasePop::double_click;
+        break;
+    }
+
+    // THE TEXT WALK, from the list's first entry (seek_pos(0) expands
+    // here). text_left is the popup's usable width with both insets and the
+    // list offset taken out; the image computes it once, into EBX, and hands
+    // it to every wrap call that follows.
+    unit_ids_.seek_pos(0);
+    const int text_left =
+        popup_width_ - picture_inset_x_ - field_21C8_ - padding_ * 2;
+
+    int wrap_kind = unit_ids_.current_flags();
+    field_30D4_ = 0;
+    if (wrap_kind == 3) {
+        field_30D4_ += owner_window_->text_line_height();
+        owner_window_->wrap_height_flying(static_cast<char *>(0), text_left);
+    } else if (wrap_kind == 2) {
+        char *text = unit_ids_.current_text();
+        field_30D4_ += owner_window_->wrap_height(text, text_left);
+        owner_window_->wrap_height_flying(static_cast<char *>(0), text_left);
+    } else {
+        char *text = unit_ids_.current_text();
+        owner_window_->wrap_height_flying(text, text_left);
+    }
+
+    // The remaining items, each reached through the inline next_entry().
+    for (int index = 0; index < unit_ids_.num() - 1; ++index) {
+        // StringList::next_text. BUG IN THE original: with a cursor but no
+        // head the text is read through a null payload (address 4); the
+        // image emits `xor eax,eax / mov ebp,[eax+4]` there.
+        char *text = unit_ids_.next_text();
+
+        // Only the wrap-kind-2 arm uses `text`; every other arm reads the
+        // current entry's text afresh (`head_ ? payload->text : 0`).
+        int kind = unit_ids_.current_flags();
+        if (kind != 0) {
+            field_30D4_ += owner_window_->wrap_height_flying_flush();
+            if (kind == 2) {
+                field_30D4_ += wrap_height(text, text_left);
+                owner_window_->wrap_height_flying(static_cast<char *>(0),
+                                                  text_left);
+            } else if (kind == 3) {
+                field_30D4_ += owner_window_->text_line_height();
+                owner_window_->wrap_height_flying(static_cast<char *>(0),
+                                                  text_left);
+            } else {
+                owner_window_->wrap_height_flying(unit_ids_.current_text(), text_left);
+            }
+        } else {
+            owner_window_->wrap_height_flying(unit_ids_.current_text());
+        }
+    }
+
+    field_30D4_ += owner_window_->wrap_height_flying_flush();
+    const int text_height = field_30D4_;
+
+    if (field_30B0_ != 0) {
+        // One row of slack per line, rounded to the font's four-byte grid.
+        button_height_ = (button_height * 8 - button_height) / 4;
+        // SIGNED: the image divides with `cdq / idiv`, and the fields are
+        // stored as unsigned dwords, so every operand is widened here.
+        button_width_ =
+            (popup_width_ - padding_ * 2 - (field_30B0_ - 1) * button_gap_) /
+            field_30B0_;
+    } else {
+        button_height_ = 0;
+        button_width_ = 0;
+    }
+
+    if (external_window_ != 0 && (popup_flags_ & 2) != 0) {
+        // The dialog grew: run the layout a second time with the new height.
+        // WORKAROUND(volatile): the doubled gap moves from EAX to ECX
+        // at 0x60404B before dialog_height_ is loaded into EAX.
+        const int height = dialog_height_ - static_cast<const volatile int &>(button_gap_) * 2
+                           - button_height_ - text_height;
+        dialogs_.Dialog::requested_height_ = height;
+        result = dialogs_.calculate_dimensions();
+        if (result != 0) {
+            return result;
+        }
+    }
+
+    // WORKAROUND(decl): bind the field here and read it after the hook.
+    // This keeps the right margin load at 0x6040A9 before the left.
+    const uint32_t &right_margin = margin_right_;
+
+    // Slot 0x174 - the popup's own layout hook, run after the dialog settles.
+    on_adjust_button_width();
+
+    if ((popup_flags_ & 0x100) != 0) {
+        button_height_ = 0;
+    }
+
+    if (external_window_ != 0) {
+        // WORKAROUND(volatile): as in the first width calculation, the
+        // padding load precedes the dialog width (0x60409D..0x6040A3).
+        const int width = dialog_width_ - static_cast<const volatile int &>(padding_) * 2
+                          - margin_left_ - right_margin;
+        dialogs_.Dialog::requested_width_ = width;
+        int top = field_30D4_ > static_cast<int>(picture_inset_y_)
+                     ? field_30D4_
+                     : static_cast<int>(picture_inset_y_);
+        int height = dialog_height_ - (field_30B0_ != 0 ? button_height_ : 0) -
+                     top - margin_bottom_ - margin_top_;
+        if (external_window_ == 0 && (popup_flags_ & 0x400) == 0 &&
+            WinScreenWidth >= 0x400) {
+            height = (height * 3) / 2;
+        }
+        dialogs_.Dialog::requested_height_ = height;
+        set_loc(default_loc_a_, default_loc_b_);
+        dialogs_.set_style_bits(3);
+    }
+    // A second test, not a nested one: its false edge at 0x00604190 enters
+    // the else arm at 0x006041D4, the same target as the first test's.
+    if (external_window_ != 0) {
+        popup_width_ = dialog_width_;
+        popup_height_ = dialog_height_;
+        if (dialogs_.kind_ == -1) {
+            field_30C4_ = 0;
+            dialogs_.Dialog::laid_out_height_ = 0;
+        }
+    } else {
+        int top = field_30D4_ > static_cast<int>(picture_inset_y_)
+                     ? field_30D4_
+                     : static_cast<int>(picture_inset_y_);
+        popup_height_ = field_30C4_ + padding_ * 2 + top + button_height_;
+        if (field_30C4_ != 0) {
+            popup_height_ += button_gap_;
+        }
+        if (button_height_ != 0) {
+            popup_height_ += button_gap_;
+        }
+        popup_height_ += margin_bottom_ + margin_top_;
+        popup_width_ += margin_right_ + margin_left_;
+    }
+
+    // THE PUBLISHED EXTENT: the next popup opens below/behind this one.
+    // WORKAROUND(decl): the running sum keeps the loads in margin,
+    // padding and inset order at 0x60427A.
+    uint32_t right = owner_window_ != this ? popup_x_ : 0;
+    uint32_t &edge = right;
+    edge += margin_left_;
+    edge += padding_;
+    edge += picture_inset_x_;
+    BasePopDrawnRight = edge;
+    BasePopDrawnBottom = (owner_window_ != this ? popup_y_ : 0) +
+                         padding_ + field_30D4_ + margin_top_;
+    return 0;
+}
+
 // ORIGINAL: 0x00604300 ?on_button_clicked@BasePop@@QAEXH@Z 0x00604300-0x006043CA FILE BYTE_EXACT
 // symbol    ?on_button_clicked@BasePop@@UAEXH@Z
 //           Q->U 2026-09-06, Win's front slots 44/45 taking the image's
@@ -2747,159 +3318,6 @@ uint32_t BasePopDefaultField30A4;  // 0x009B8DCC
 // RECOVERY_OBJECT: v2 0x009B8DD0 0x009B8DD4 ?BasePopDefaultField322C@@3PAVWin@@A 0x0058E360
 Win *BasePopDefaultField322C;  // 0x009B8DD0
 
-BasePop::BasePop() {
-
-    // GraphicWin(), heap_(), flat_button1_(), flat_button2_(), sprite_(),
-    // item_ids_() and unit_ids_() run via ordinary member construction -
-    // their declaration order matches the disassembly's construction order.
-
-    // item_ids_'s construction, like unit_ids_'s, is the compiler's now.
-
-    // unit_ids_'s construction (vbtable, staged vtables, allocator
-    // hand-off, StringStruct zeroing) is the compiler's now, emitted from
-    // the declared StringList member - these were its hand-spelled copy.
-
-    popup_style_ = static_cast<int>(BasePopDefaultField30A4);
-    config_callback_ = BasePopDefaultField3094;
-
-    text_block_[0] = BasePopDefaultBlock2E64;
-    text_block_[1] = BasePopDefaultBlock2F7C;
-    {
-        // A STRAIGHT COPY OF ALL 27 DWORDS, not a transpose. The image's loop
-        // loads 0x9b8d10 + 4*column + 0xC*row and stores 0x31b8 + 4*column +
-        // 0xC*row - the SAME index on both sides, nine rows of three dwords,
-        // one turn per column. The earlier spelling here walked row*3+column
-        // against column*8+row over eight rows: twenty-four of the twenty-
-        // seven slots, scrambled, and the last one never written.
-        for (int column = 0; column < 3; ++column) {
-            default_block_[column + 0] = BasePopDefaultBlock31B8[column];
-            default_block_[column + 3] = BasePopDefaultBlock31C4[column];
-            default_block_[column + 6] = BasePopDefaultBlock31D0[column];
-            default_block_[column + 9] = BasePopDefaultBlock31DC[column];
-            default_block_[column + 12] = BasePopDefaultBlock31E8[column];
-            default_block_[column + 15] = BasePopDefaultBlock31F4[column];
-            default_block_[column + 18] = BasePopDefaultBlock3200[column];
-            default_block_[column + 21] = BasePopDefaultBlock320C[column];
-            default_block_[column + 24] = BasePopDefaultBlock3218[column];
-        }
-    }
-
-    field_21C8_ = 0;
-    control_x_ = -1;
-    ok_text_ = 0;
-    cancel_text_ = 0;
-    owner_window_ = this;
-    field_20F4_ = 0;
-    selected_id_ = 0;
-    popup_flags_ = 0;
-    field_30AC_ = 0;
-    value_ = -1;
-    // Eight contiguous dwords: VC6 turns this loop into the image's
-    // `rep stosd` (a memset call schedules the edi setup differently).
-    for (int i = 0; i < 8; ++i) {
-        item_buttons_[i] = 0;
-    }
-    owned_text_ = 0;
-    default_margin_top_ = BasePopDefaultField21B0[3];
-    default_margin_bottom_ = BasePopDefaultField21B0[2];
-    default_margin_left_ = BasePopDefaultField21B0[0];
-    default_margin_right_ = BasePopDefaultField21B0[1];
-    default_padding_ = BasePopDefaultField21C0[0];
-    default_button_gap_ = BasePopDefaultField21C0[1];
-
-    sprite_.close();
-
-    caller_sprite_ = 0;
-    field_214C_ = BasePopDefaultField2148[1];
-    field_2148_ = BasePopDefaultField2148[0];
-    field_30B0_ = 0;
-    popup_x_ = 0;
-    popup_y_ = 0;
-    popup_width_ = 0;
-    popup_height_ = 0;
-    field_30C4_ = 0;
-    field_30C8_ = 0;
-    button_width_ = 0;
-    button_height_ = 0;
-    field_30D4_ = 0;
-    picture_inset_x_ = 0;
-    picture_inset_y_ = 0;
-    padding_ = 0;
-    button_gap_ = 0;
-    margin_top_ = 0;
-    margin_bottom_ = 0;
-    margin_left_ = 0;
-    margin_right_ = 0;
-    loc_a_ = 0x1000;
-    loc_b_ = 0x1000;
-    field_3100_ = 0;
-    picture_scale_ = BasePopDefaultField3104[0];
-    picture_divisor_ = BasePopDefaultField3104[1];
-    field_310C_ = BasePopDefaultField3104[2];
-    string_font1_ = BasePopDefaultStringFonts[0];
-    string_color_a_ = static_cast<int>(BasePopDefaultStringColors[0][0]);
-    string_color_b_ = static_cast<int>(BasePopDefaultStringColors[1][0]);
-    string_color_c_ = static_cast<int>(BasePopDefaultStringColors[2][0]);
-    string_color_d_ = static_cast<int>(BasePopDefaultStringColors[3][0]);
-    string_font2_ = BasePopDefaultStringFonts[1];
-    string_color_2a_ = static_cast<int>(BasePopDefaultStringColors[0][1]);
-    string_color_2b_ = static_cast<int>(BasePopDefaultStringColors[1][1]);
-    string_color_2c_ = static_cast<int>(BasePopDefaultStringColors[2][1]);
-    string_color_2d_ = static_cast<int>(BasePopDefaultStringColors[3][1]);
-    string_font3_ = BasePopDefaultStringFonts[2];
-    string_color_3a_ = static_cast<int>(BasePopDefaultStringColors[0][2]);
-    string_color_3b_ = static_cast<int>(BasePopDefaultStringColors[1][2]);
-    string_color_3c_ = static_cast<int>(BasePopDefaultStringColors[2][2]);
-    string_color_3d_ = static_cast<int>(BasePopDefaultStringColors[3][2]);
-    string_font4_ = BasePopDefaultStringFonts[3];
-    string_color_hyper_a_ = static_cast<int>(BasePopDefaultStringColors[0][3]);
-    string_color_hyper_b_ = static_cast<int>(BasePopDefaultStringColors[1][3]);
-    string_color_hyperc_ = static_cast<int>(BasePopDefaultStringColors[2][3]);
-    string_color_hyper_d_ = static_cast<int>(BasePopDefaultStringColors[3][3]);
-    sprite_click_callback_ = 0;
-    sprite_double_click_callback_ = 0;
-    redraw_callback_ = 0;
-    button_font1_ = BasePopDefaultButtonFonts[0];
-    button_color_a_ = static_cast<uint8_t>(BasePopDefaultButtonColors[0][0]);
-    button_color_b_ = static_cast<int>(BasePopDefaultButtonColors[1][0]);
-    button_color_c_ = static_cast<int>(BasePopDefaultButtonColors[2][0]);
-    button_color_d_ = static_cast<int>(BasePopDefaultButtonColors[3][0]);
-    button_font2_ = BasePopDefaultButtonFonts[1];
-    button_color_2a_ = static_cast<uint8_t>(BasePopDefaultButtonColors[0][1]);
-    button_color_2b_ = static_cast<int>(BasePopDefaultButtonColors[1][1]);
-    button_color_2c_ = static_cast<int>(BasePopDefaultButtonColors[2][1]);
-    button_color_2d_ = static_cast<int>(BasePopDefaultButtonColors[3][1]);
-    button_font3_ = BasePopDefaultButtonFonts[2];
-    button_color_3a_ = static_cast<uint8_t>(BasePopDefaultButtonColors[0][2]);
-    button_color_3b_ = static_cast<int>(BasePopDefaultButtonColors[1][2]);
-    button_color_3c_ = static_cast<int>(BasePopDefaultButtonColors[2][2]);
-    button_color_3d_ = static_cast<int>(BasePopDefaultButtonColors[3][2]);
-    field_31A0_ = BasePopButtonDefaults.button_color;
-    field_31A4_ = BasePopButtonDefaults.bevel_upper;
-    field_31A8_ = BasePopButtonDefaults.bevel_lower;
-    field_31AC_ = BasePopButtonDefaults.bevel_thickness;
-    field_31B0_ = BasePopDefaultField31B0[0];
-    field_31B4_ = BasePopDefaultField31B0[1];
-    fallback_parent_window_ = 0;
-    fallback_parent_window_ = BasePopDefaultField322C;
-    external_window_ = BasePopDefaultLayout.external_window;
-    default_loc_a_ = BasePopDefaultLayout.loc_x;
-    default_loc_b_ = BasePopDefaultLayout.loc_y;
-    dialog_width_ = BasePopDefaultDialogSize[0];
-    dialog_height_ = BasePopDefaultDialogSize[1];
-
-    if (external_window_ != 0) {
-        // Dialogs is already a compiler-constructed member in the observed
-        // base/member order above; the old omission rationale is superseded.
-        set_width(dialog_width_);
-        set_height(dialog_height_);
-
-        set_loc(default_loc_a_, default_loc_b_);
-        dialogs_.set_style_bits(3);
-    }
-
-}
-
 // Fixed-slot bindings carried from 00600f00.cpp
 
 /*
@@ -3534,76 +3952,6 @@ void BasePop::set_external_window(GraphicWin *external_window, int loc_x,
     }
 }
 
-// RECOVERY_ASSOCIATED: v1 switch_targets 0x00603800 0x006042D4 0x006042FC 0x00603C85
-// ORIGINAL: 0x00603800 ?calculate_dimensions@BasePop@@QAEHXZ 0x00603800-0x006042D2 FILE BYTE_EXACT
-// symbol    ?calculate_dimensions@BasePop@@UAEHXZ
-// size      2770 bytes
-// prototype int (__thiscall ?calculate_dimensions@BasePop@@QAEHXZ)(BasePop* this)
-// callers   1   call targets   16
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     0x005DAC70 0x005DACB0 0x005DACE0 0x005DAD10 0x005DAD40 0x005DC360 0x005DCAB0 0x005DDDA0 0x005DDDE0 0x005DDEF0 0x006051A0 0x006099D0 0x00609FA0 0x0060A020 0x006120B0 0x006132A0
-// indirect  0x0060407A
-// LEVER: the popup lays its own dialog out, then hands the result to
-//        Dialogs::calculate_dimensions twice - once before the text walk and
-//        once again after the height moves - and both calls run on the same
-//        `dialogs_` member, which is what the forwarder at 0x006132A0 in
-//        pending_bodies.cpp is for.
-// LEVER: the embedded Dialog virtual base is reached as a QUALIFIED MEMBER
-//        ACCESS, the way set_width and on_redraw do it - the unqualified name
-//        finds ListBox's own field at the same offset and stores there.
-// LEVER: the owner's surface, not the popup's, carries every text call:
-//        `owner_window_->set_text_color(...)` folds the +0x444 into the
-//        receiver the image already holds (`mov ecx,[esi+0xa3c];
-//        add ecx,0x444`), and wrap_height at 0x00603EFD and 0x00603F03 runs
-//        on `this` instead - the one place the popup's own surface is used.
-// The notification stores at popup offsets 0x2210, 0x2224 and 0x2234
-// belong to ListBox, RadioButton and CheckBox respectively. Their handlers
-// invoke the stored value as a cdecl callback, and the installed entry at
-// 0x006044D0 loads its popup through WinModalFocus instead of an incoming
-// receiver. Use the qualified callback members and the static function.
-// The kind-9 stores at 0x225c/0x2260 are SpriteBox::field_1C_/field_20_
-// written as members (the image loads both sources before either store;
-// the old dialog_cfg pointer serialised them). The text walk expands
-// seek_pos(0) and next_entry() from stringstruct.h (restored original
-// behaviour: the walk now starts from the first entry, and the non-text
-// arms re-read the current entry's text as the image does). The list
-// edge is the windef max macro over the Dialog's drawn width, evaluated
-// twice. The caller sprite is read once into a local (the image holds it
-// in ebx across the scale stores), the start-up position goes through the
-// same-unit set_loc (both loads before either test, 0x00603AEF), and the
-// show bits go through one Dialog member (set_style_bit_0_and_1): the image
-// computes the Dialog receiver once for the |= and the set_style_bit_1 call,
-// which two qualified statements recompute and a `Dialog &` local null-checks
-// (148 -> 132 rows, 703 instructions on both sides, 2026-12-03).
-// RESIDUAL: register colouring (zero/0x400 constants in ebp/edi,
-// caller_sprite_ held in ebx, border_x spilled); an inline Dialog accessor
-// for the 5C/2C and 60/30 pairs (header proposal) moves it 0.917 -> 0.920.
-// TRIED: folding the anchor away, each store written
-//        `*(&dialogs_.ListBox::field_2C_ + N) = v` - VC6 does NOT fold it
-//        back into the one store; the body grew past what the FPO path would
-//        take, the scorer switched to /O2 /Oy- /GX, and the frame-pointer
-//        prologue dropped agreement to 10 of 703. Worse in both directions.
-// TRIED: signed-arithmetic sweep on the unsigned fields, which is real and
-//        stays: `(default_padding_*3)/2` needs `static_cast<int>` or VC6 emits
-//        `shr` where the image has `cdq/sub/sar` (81 -> 138 on that alone);
-//        the two `max(field_30D4_, picture_inset_y_)` tests and
-//        `edge > picture_inset_x_` need it for `jle` against `jbe`; and
-//        button_width_'s divisor needs it for `idiv` against `div`. They do not
-//        move the score past the register cascade, but they are the image's
-//        arithmetic and they are not optional.
-// TRIED: 2,770 bytes transcribed and the call census agrees with the image
-//        (call_diff reports 0 bodies disagreeing about call count) - the
-//        control flow, the two Dialogs::calculate_dimensions calls, the
-//        sixteen callees and the vtable slot 0x174 are all in the right
-//        order. What is left is allocation, not structure.
-// NOTE: the blank line below is load-bearing. This block's comment run runs
-//        straight into start's marker otherwise, and the reader's fact window
-//        then reads START's `// symbol` as this body's - `_coff_function_masked`
-//        takes the emitted symbol over the catalogued name, so measurement
-//        pulled start's body out of the object and scored it against these
-//        703 bytes. 4 of 703 was start, not this function.
-
 // ORIGINAL: 0x006050F0 ?set_def_external_window@BasePop@@QAAXPAUGraphicWin@@HHHH@Z 0x006050F0-0x00605121 FILE BYTE_EXACT
 // symbol    ?set_def_external_window@BasePop@@SAXPAVGraphicWin@@HHHH@Z
 // size      49 bytes
@@ -3628,354 +3976,6 @@ void BasePop::set_def_external_window(GraphicWin *external_window, int loc_x,
     BasePopDefaultLayout.loc_y = loc_y;
     BasePopDefaultDialogSize[0] = width;
     BasePopDefaultDialogSize[1] = height;
-}
-
-// WORKAROUND(decl): the tagged locals affect VC6's register choices as
-// a group (BACKEND 106.32). Keeping the last flush inline gives the
-// add followed by lea at 0x6041FB. The original names are unknown.
-int BasePop::calculate_dimensions() {
-    // THE OWNER'S SURFACE, for every text call below. GraphicWin's Buffer
-    // base sits 0x444 in, behind its Win base; calling the inherited method
-    // straight on the pointer lets VC6 fold that 0x444 into the receiver it
-    // is already holding.
-    owner_window_->set_text_color(string_color_a_, string_color_b_,
-                                  string_color_c_, string_color_d_);
-    owner_window_->set_text_color2(string_color_2a_, string_color_2b_,
-                                   string_color_2c_, string_color_2d_);
-    owner_window_->set_text_color3(string_color_3a_, string_color_3b_,
-                                   string_color_3c_, string_color_3d_);
-    owner_window_->set_text_color_hyper(string_color_hyper_a_,
-                                        string_color_hyper_b_,
-                                        string_color_hyperc_,
-                                        string_color_hyper_d_);
-    owner_window_->set_font(string_font1_, string_font2_, string_font3_,
-                            string_font4_);
-
-    // THE TWO ROW-COUNT GROWS: one for the fallout bit, one for a popup that
-    // is neither wide-screen-scaled nor hyperlinked.
-    field_30B0_ = field_20F4_;
-    if ((popup_flags_ & 0x40) != 0) {
-        ++field_30B0_;
-    }
-    if ((popup_flags_ & 0x10100) == 0) {
-        ++field_30B0_;
-    }
-
-    // The dialog's inset: the wide-screen 3/2 grow applies only when the
-    // popup draws into itself and the screen is wide.
-    if (external_window_ != 0) {
-        padding_ = 0;
-        const int gap = default_button_gap_;
-        button_gap_ = gap;
-    } else if ((popup_flags_ & 0x400) == 0 && WinScreenWidth >= 0x400) {
-        // SIGNED: the image's `cdq / sub eax,edx / sar eax,1` is the signed
-        // divide, and the fields are the unsigned dwords they are stored in.
-        padding_ = (default_padding_ * 3) / 2;
-        button_gap_ = (default_button_gap_ * 3) / 2;
-    } else {
-        padding_ = default_padding_;
-        button_gap_ = default_button_gap_;
-    }
-    // The image emits this pair twice, once per arm of the test above, and
-    // with a different register pair each time - so the source branches here
-    // again rather than falling through.
-    if (external_window_ != 0) {
-        margin_top_ = default_margin_top_;
-        margin_bottom_ = default_margin_bottom_;
-    } else {
-        // WORKAROUND(decl): this reference preserves the base/index
-        // order of the later Dialog accesses starting at 0x603B60.
-        const uint32_t &default_top = default_margin_top_;
-        margin_top_ = default_top;
-        margin_bottom_ = default_margin_bottom_;
-    }
-
-    // Both side margins are stored once, after the top/bottom arms (the
-    // Mac twin copies all four per arm; the image stores this pair once).
-    // The left value is a local: the image keeps it in a frame slot
-    // ([esp+0x10]) to the requested-width sum below, while the right one
-    // is read again from default_margin_right_.
-    Sprite *const sprite = caller_sprite_;
-    // WORKAROUND(volatile): keep left in ECX across the right margin
-    // load at 0x6039D7 and reload it into ECX at 0x603A2B.
-    const int left = static_cast<const volatile uint32_t &>(default_margin_left_);
-    // WORKAROUND(decl): keep the right margin reload at 0x603A6B
-    // separate from the copy below.
-    const uint32_t &default_right = default_margin_right_;
-    margin_left_ = left;
-    margin_right_ = default_margin_right_;
-
-    if (sprite != 0) {
-        // The caller's picture scales the dialog: its width sets the left
-        // edge, its height the top one, both through the shared pair at
-        // 0x3104/0x3108, and the top one adds the inset when the list is
-        // showing anything.
-        // The empty arm shares the zero already in EBP at 0x6039F1.
-        const int top_extra = unit_ids_.num() ? button_gap_ : 0;
-        const int scale = picture_scale_;
-        const int divide = picture_divisor_;
-        picture_inset_x_ = (sprite->iWidth_ * scale / divide) + padding_ + top_extra;
-        picture_inset_y_ = sprite->iHeight_ * scale / divide;
-    } else {
-        // x first: the image stores 0x30D8 then 0x30DC (0x00603A3E/0x00603A44),
-        // both from the const-0 register (`xor ebp,ebp` at 0x00603A2F, which
-        // also serves the `cmp ..,ebp` tests at 0x00603A59/0x00603A97).
-        picture_inset_x_ = 0;
-        picture_inset_y_ = picture_inset_x_;
-    }
-
-    // The row pitch comes from the first button font's height, read whether
-    // or not anything below runs - the image loads it before the guard.
-    // WORKAROUND(decl): the pointer reference gives the EAX to EDX
-    // load sequence at 0x603A4A and leaves EAX free for the window test.
-    Font *font = button_font1_;
-    Font *&button_font = font;
-    const int button_height = button_font->height_;
-
-    if (external_window_ != 0) {
-        // THE EMBEDDED DIALOG VIRTUAL BASE, as a qualified member access.
-        // WORKAROUND(volatile): the doubled padding leaves eax before
-        // dialog_width_ loads into eax (0x603A71..0x603A75).
-        const int width = dialog_width_ - static_cast<const volatile int &>(padding_) * 2
-                          - default_right - left;
-        dialogs_.Dialog::requested_width_ = width;
-        const int shrink = field_30B0_ != 0 ? button_height_ : 0;
-        // WORKAROUND(decl): subtract through a reference to load the
-        // bottom margin before the top one at 0x603AAB and 0x603AB1.
-        int available_height = dialog_height_;
-        int &height = available_height;
-        height -= shrink;
-        height -= margin_bottom_;
-        height -= margin_top_;
-        if (external_window_ == 0 && (popup_flags_ & 0x400) == 0 &&
-            WinScreenWidth >= 0x400) {
-            height = (height * 3) / 2;
-        }
-        dialogs_.Dialog::requested_height_ = height;
-        set_loc(default_loc_a_, default_loc_b_);
-        dialogs_.Dialog::set_style_bit_0_and_1(1);
-    }
-
-    int result = dialogs_.calculate_dimensions();
-    if (result != 0) {
-        return result;
-    }
-
-    if (external_window_ != 0) {
-        // With a window attached the popup's own edges win outright.
-        popup_width_ = dialogs_.Dialog::laid_out_width();
-        popup_height_ = dialogs_.Dialog::laid_out_height();
-    } else {
-        // Without one the list's own edge competes with the drawn popup's
-        // (the windef max macro: the edge expression is evaluated twice),
-        // and control_x_ offsets it when it is set at all.
-        int width = control_x_;
-        if (width == -1) {
-            popup_width_ = max(static_cast<int>(dialogs_.Dialog::laid_out_width()), picture_inset_x_) + padding_ * 2;
-        } else {
-            const int edge = max(static_cast<int>(dialogs_.Dialog::laid_out_width()), picture_inset_x_);
-            // WORKAROUND(decl): the reference keeps the running width in
-            // EBP and folds the padding load into the add at 0x603C58.
-            int &offset = width;
-            offset += padding_;
-            offset += edge;
-            popup_width_ = offset;
-        }
-    }
-    field_30C4_ = dialogs_.Dialog::laid_out_height_;
-    // The kind decides which sub-dialog this popup configures. `double_click`
-    // is the notification each of the three slots receives.
-    // WORKAROUND(inline): these six dialogs() calls keep the side
-    // margins in distinct VC6 alias slots. Direct accesses here move
-    // the right margin store ahead of the left at 0x6039DF.
-    switch (dialogs_.kind_ + 1) {
-      case 0:
-        break;
-      case 2:
-        dialogs().CheckBox::double_click_callback_ =
-            &BasePop::double_click;
-        break;
-      case 3:
-        if (value_ != -1) {
-            dialogs_.ListBox::set_selected_id(value_);
-        } else {
-            dialogs_.ListBox::set_selected_pos(0, 1);
-        }
-        dialogs().ListBox::double_click_callback_ =
-            &BasePop::double_click;
-        break;
-      case 5:
-        if (value_ != -1) {
-            dialogs_.EditGroup::set_text_limits(value_);
-        }
-        break;
-      case 9:
-        // WORKAROUND(volatile): each store precedes the next callback
-        // load at 0x603CF6 and 0x603D02. VC6 otherwise groups the loads.
-        static_cast<SpriteBox::ClickCallback volatile &>(dialogs().SpriteBox::field_68_) =
-            sprite_click_callback_;
-        static_cast<SpriteBox::ClickCallback volatile &>(dialogs().SpriteBox::double_click_callback_) =
-            sprite_double_click_callback_;
-        dialogs_.SpriteBox::set_redraw_callback(redraw_callback_);
-        dialogs_.SpriteBox::field_20_ = picture_divisor_;               // 0x2260
-        dialogs().SpriteBox::field_1C_ = picture_scale_;               // 0x225c
-        break;
-      default:
-        if (value_ != -1) {
-            dialogs_.Dialog::set_selected_id(value_);
-        } else {
-            dialogs_.Dialog::selected_position_ = 0;
-        }
-        dialogs().RadioButton::double_click_callback_ =
-            &BasePop::double_click;
-        break;
-    }
-
-    // THE TEXT WALK, from the list's first entry (seek_pos(0) expands
-    // here). text_left is the popup's usable width with both insets and the
-    // list offset taken out; the image computes it once, into EBX, and hands
-    // it to every wrap call that follows.
-    unit_ids_.seek_pos(0);
-    const int text_left =
-        popup_width_ - picture_inset_x_ - field_21C8_ - padding_ * 2;
-
-    int wrap_kind = unit_ids_.current_flags();
-    field_30D4_ = 0;
-    if (wrap_kind == 3) {
-        field_30D4_ += owner_window_->text_line_height();
-        owner_window_->wrap_height_flying(static_cast<char *>(0), text_left);
-    } else if (wrap_kind == 2) {
-        char *text = unit_ids_.current_text();
-        field_30D4_ += owner_window_->wrap_height(text, text_left);
-        owner_window_->wrap_height_flying(static_cast<char *>(0), text_left);
-    } else {
-        char *text = unit_ids_.current_text();
-        owner_window_->wrap_height_flying(text, text_left);
-    }
-
-    // The remaining items, each reached through the inline next_entry().
-    for (int index = 0; index < unit_ids_.num() - 1; ++index) {
-        // StringList::next_text. BUG IN THE original: with a cursor but no
-        // head the text is read through a null payload (address 4); the
-        // image emits `xor eax,eax / mov ebp,[eax+4]` there.
-        char *text = unit_ids_.next_text();
-
-        // Only the wrap-kind-2 arm uses `text`; every other arm reads the
-        // current entry's text afresh (`head_ ? payload->text : 0`).
-        int kind = unit_ids_.current_flags();
-        if (kind != 0) {
-            field_30D4_ += owner_window_->wrap_height_flying_flush();
-            if (kind == 2) {
-                field_30D4_ += wrap_height(text, text_left);
-                owner_window_->wrap_height_flying(static_cast<char *>(0),
-                                                  text_left);
-            } else if (kind == 3) {
-                field_30D4_ += owner_window_->text_line_height();
-                owner_window_->wrap_height_flying(static_cast<char *>(0),
-                                                  text_left);
-            } else {
-                owner_window_->wrap_height_flying(unit_ids_.current_text(), text_left);
-            }
-        } else {
-            owner_window_->wrap_height_flying(unit_ids_.current_text());
-        }
-    }
-
-    field_30D4_ += owner_window_->wrap_height_flying_flush();
-    const int text_height = field_30D4_;
-
-    if (field_30B0_ != 0) {
-        // One row of slack per line, rounded to the font's four-byte grid.
-        button_height_ = (button_height * 8 - button_height) / 4;
-        // SIGNED: the image divides with `cdq / idiv`, and the fields are
-        // stored as unsigned dwords, so every operand is widened here.
-        button_width_ =
-            (popup_width_ - padding_ * 2 - (field_30B0_ - 1) * button_gap_) /
-            field_30B0_;
-    } else {
-        button_height_ = 0;
-        button_width_ = 0;
-    }
-
-    if (external_window_ != 0 && (popup_flags_ & 2) != 0) {
-        // The dialog grew: run the layout a second time with the new height.
-        // WORKAROUND(volatile): the doubled gap moves from EAX to ECX
-        // at 0x60404B before dialog_height_ is loaded into EAX.
-        const int height = dialog_height_ - static_cast<const volatile int &>(button_gap_) * 2
-                           - button_height_ - text_height;
-        dialogs_.Dialog::requested_height_ = height;
-        result = dialogs_.calculate_dimensions();
-        if (result != 0) {
-            return result;
-        }
-    }
-
-    // WORKAROUND(decl): bind the field here and read it after the hook.
-    // This keeps the right margin load at 0x6040A9 before the left.
-    const uint32_t &right_margin = margin_right_;
-
-    // Slot 0x174 - the popup's own layout hook, run after the dialog settles.
-    on_adjust_button_width();
-
-    if ((popup_flags_ & 0x100) != 0) {
-        button_height_ = 0;
-    }
-
-    if (external_window_ != 0) {
-        // WORKAROUND(volatile): as in the first width calculation, the
-        // padding load precedes the dialog width (0x60409D..0x6040A3).
-        const int width = dialog_width_ - static_cast<const volatile int &>(padding_) * 2
-                          - margin_left_ - right_margin;
-        dialogs_.Dialog::requested_width_ = width;
-        int top = field_30D4_ > static_cast<int>(picture_inset_y_)
-                     ? field_30D4_
-                     : static_cast<int>(picture_inset_y_);
-        int height = dialog_height_ - (field_30B0_ != 0 ? button_height_ : 0) -
-                     top - margin_bottom_ - margin_top_;
-        if (external_window_ == 0 && (popup_flags_ & 0x400) == 0 &&
-            WinScreenWidth >= 0x400) {
-            height = (height * 3) / 2;
-        }
-        dialogs_.Dialog::requested_height_ = height;
-        set_loc(default_loc_a_, default_loc_b_);
-        dialogs_.set_style_bits(3);
-    }
-    // A second test, not a nested one: its false edge at 0x00604190 enters
-    // the else arm at 0x006041D4, the same target as the first test's.
-    if (external_window_ != 0) {
-        popup_width_ = dialog_width_;
-        popup_height_ = dialog_height_;
-        if (dialogs_.kind_ == -1) {
-            field_30C4_ = 0;
-            dialogs_.Dialog::laid_out_height_ = 0;
-        }
-    } else {
-        int top = field_30D4_ > static_cast<int>(picture_inset_y_)
-                     ? field_30D4_
-                     : static_cast<int>(picture_inset_y_);
-        popup_height_ = field_30C4_ + padding_ * 2 + top + button_height_;
-        if (field_30C4_ != 0) {
-            popup_height_ += button_gap_;
-        }
-        if (button_height_ != 0) {
-            popup_height_ += button_gap_;
-        }
-        popup_height_ += margin_bottom_ + margin_top_;
-        popup_width_ += margin_right_ + margin_left_;
-    }
-
-    // THE PUBLISHED EXTENT: the next popup opens below/behind this one.
-    // WORKAROUND(decl): the running sum keeps the loads in margin,
-    // padding and inset order at 0x60427A.
-    uint32_t right = owner_window_ != this ? popup_x_ : 0;
-    uint32_t &edge = right;
-    edge += margin_left_;
-    edge += padding_;
-    edge += picture_inset_x_;
-    BasePopDrawnRight = edge;
-    BasePopDrawnBottom = (owner_window_ != this ? popup_y_ : 0) +
-                         padding_ + field_30D4_ + margin_top_;
-    return 0;
 }
 
 // ORIGINAL: 0x00605130 ?on_left_down@BasePop@@QAEXHH@Z 0x00605130-0x00605172 FILE BYTE_EXACT

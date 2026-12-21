@@ -127,7 +127,10 @@ static GUID NetLobbyAppGuid = {
 // Pinned630C3E reads the DWORD published/cleared at62E4B8/62E4CB.
 // This binding covers that observed four-byte pointer cell only.
 SessionList *SessionEnumTarget;
+BOOL __stdcall enumerate_provider_callback(LPGUID, LPSTR, DWORD, DWORD, LPVOID);
 BOOL __stdcall enumerate_session_callback(LPCDPSESSIONDESC2, LPDWORD, DWORD, LPVOID);
+static void __cdecl net_receive_thread(void *argument);
+
 // Source-only typed algorithms shared by genuine list owners. They own no
 // executable identity. Each instantiated body/reference requires measurement;
 // sharing source does not prove the original compiler folded any particular pair.
@@ -345,6 +348,51 @@ void Net::broadcast_player_table() {
     if (packet != 0) {
         free(packet);
     }
+}
+
+Net::Net() {
+    // voice_tx_ (0x58), jackal_voice_rx_ (0xB0), three queues (0xE8..0x14B)
+    // and allocation_node_ (0x700) construct implicitly. The node's virtual
+    // base at 0x758 is constructed before its list member at 0x72C, whose
+    // own allocation base is at 0x750. This preserves the original owner
+    // capture order; treating all three as sequential Net members did not.
+    // The scalar state and sixteen player slots below are the constructor's
+    // direct stores. In particular, the player +0x0C word is not cleared here.
+    ActiveNet = this;
+    poll_time_DC_ = 0;
+    poll_timeout_E0_ = 0x4E20;
+    NetDirectPlay = 0;
+    field_6DC_ = 0;
+    local_player_id_ = 0;
+    host_player_id_ = 0;
+    buffer_6E0_ = 0;
+    field_6E4_ = 0;
+    field_6FC_ = 0xC8;
+    for (int player = 0; player != 16; ++player) {
+        players_[player].player_id_ = 0;
+        players_[player].guaranteed_count_ = 0;
+        players_[player].sending_ = 0;
+        players_[player].flags_14_ = 0;
+        players_[player].stamp_10_ = 0;
+    }
+    field_6D4_ = 0x64;
+    voice_flags_D8_ = 0;
+    field_E4_ = 1;
+    // Original 0x0062D8A3..0x0062D8AC initializes the window's voice inputs.
+    voice_hotkey_48_ = 0;
+    voice_hotkey_4c_ = 0;
+    voice_target_50_ = 0;
+    field_54_ = 0;
+    thread_info_.owner_ = 0;
+    thread_info_.buffer_ = 0;
+    thread_info_.direct_play_ = 0;
+    thread_info_.thread_id_ = 0;
+    thread_info_.events_[0] = 0;
+    thread_info_.events_[1] = 0;
+    thread_info_.events_[2] = 0;
+    thread_info_.events_[3] = 0;
+    thread_info_.events_[4] = 0;
+    thread_info_.lock_initialized_ = 0;
 }
 
 /*
@@ -891,30 +939,6 @@ void Net::close() {
     field_54_ = 0;
 }
 
-// ORIGINAL: 0x00630BF0 sub_630bf0 0x00630BF0-0x00630C29 BYTE_EXACT
-// symbol    ?enumerate_provider_callback@@YGHPAU_GUID@@PADKKPAX@Z
-// size      58 bytes
-// prototype int (__stdcall sub_630bf0)(const void*, int, int, int, int)
-// callers   1   call targets   1
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// DirectPlayEnumerateA's callback. `ret 0x14` pins five stack dwords and
-// stdcall; the catalogue's own head spells them LPGUID/LPSTR/DWORD, which no
-// declaration here can carry, so they are the plain pointer/int they are on
-// the wire. Only the provider whose GUID matches KeptServiceProviderGuid is
-// kept, and its description pointer and id land in the ServiceStruct the
-// caller parked in ServiceEnumTarget.
-BOOL __stdcall enumerate_provider_callback(LPGUID provider, LPSTR name,
-                                            DWORD, DWORD, LPVOID) {
-    if (memcmp(provider, &KeptServiceProviderGuid, sizeof(GUID)) != 0) {
-        ServiceList *const list = ServiceEnumTarget;
-        list->name_ = name;
-        list->provider_guid_ = provider;
-        list->add(0);
-    }
-    return TRUE;
-}
-
 
 // ORIGINAL: 0x0062E250 ?poll_services@Net@@QAEHPAUServiceList@@@Z 0x0062E250-0x0062E299 BYTE_EXACT
 // symbol    ?poll_services@Net@@QAEHPAUServiceList@@@Z
@@ -983,7 +1007,7 @@ int Net::join_service(ServiceStruct *service) {
     if (memcmp(provider, &KeptServiceProviderGuid, 0x10) == 0) {
         // The internet service: hand off to the Zone launcher. SW_SHOW, and
         // anything under a successful-process answer reports "failed".
-// RECOVERY_LITERAL: v1 0x00697578 0x00697585 $SG54387 0x0062E2A0
+// RECOVERY_LITERAL: v1 0x00697578 0x00697585 $SG54392 0x0062E2A0
         unsigned int started = WinExec("mplaynow.exe", SW_SHOW);
         return started < 0x15 ? 1 : 0x16;
     }
@@ -1130,80 +1154,10 @@ int Net::enumerate_sessions(SessionList *ledger, const char *password) {
 }
 #pragma auto_inline(on)
 
-Net::Net() {
-    // voice_tx_ (0x58), jackal_voice_rx_ (0xB0), three queues (0xE8..0x14B)
-    // and allocation_node_ (0x700) construct implicitly. The node's virtual
-    // base at 0x758 is constructed before its list member at 0x72C, whose
-    // own allocation base is at 0x750. This preserves the original owner
-    // capture order; treating all three as sequential Net members did not.
-    // The scalar state and sixteen player slots below are the constructor's
-    // direct stores. In particular, the player +0x0C word is not cleared here.
-    ActiveNet = this;
-    poll_time_DC_ = 0;
-    poll_timeout_E0_ = 0x4E20;
-    NetDirectPlay = 0;
-    field_6DC_ = 0;
-    local_player_id_ = 0;
-    host_player_id_ = 0;
-    buffer_6E0_ = 0;
-    field_6E4_ = 0;
-    field_6FC_ = 0xC8;
-    for (int player = 0; player != 16; ++player) {
-        players_[player].player_id_ = 0;
-        players_[player].guaranteed_count_ = 0;
-        players_[player].sending_ = 0;
-        players_[player].flags_14_ = 0;
-        players_[player].stamp_10_ = 0;
-    }
-    field_6D4_ = 0x64;
-    voice_flags_D8_ = 0;
-    field_E4_ = 1;
-    // Original 0x0062D8A3..0x0062D8AC initializes the window's voice inputs.
-    voice_hotkey_48_ = 0;
-    voice_hotkey_4c_ = 0;
-    voice_target_50_ = 0;
-    field_54_ = 0;
-    thread_info_.owner_ = 0;
-    thread_info_.buffer_ = 0;
-    thread_info_.direct_play_ = 0;
-    thread_info_.thread_id_ = 0;
-    thread_info_.events_[0] = 0;
-    thread_info_.events_[1] = 0;
-    thread_info_.events_[2] = 0;
-    thread_info_.events_[3] = 0;
-    thread_info_.events_[4] = 0;
-    thread_info_.lock_initialized_ = 0;
-}
-
 // PlayerList::~PlayerList: body in net_class.h (inlined by ~Net).
 
 
 
-
-// Superseded seed deleted; seed paths below are historical Git provenance.
-// Historical seed observations (not fresh measurements or acceptance):
-// TRIED: EnterCriticalSection called only once per iteration - calling through `[dword ptr g_0066917c]` directly (not cached in a local like leaveCS/wait, which are each called twice) got the prologue's push/mov schedule to within 1 byte of the original.
-// ORIGINAL: 0x00632740 sub_632740 0x00632740-0x006327D2 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["src/unrecovered/00632740.cpp"], "reason": "Rehome seed catalogue identity and original extents into compiled owning class; native-emitted symbol is separate and no new byte claim granted."}
-// symbol    ?net_receive_thread@@YAXPAX@Z
-static void __cdecl net_receive_thread(void *argument) {
-    NetThreadInfo *const thread_info =
-        static_cast<NetThreadInfo *>(argument);
-    HANDLE events[2];
-    events[0] = thread_info->events_[2];
-    events[1] = thread_info->events_[3];
-    while (WaitForMultipleObjects(2, events, FALSE, INFINITE) == WAIT_OBJECT_0) {
-        EnterCriticalSection(&thread_info->receive_lock_);
-        if (thread_info->direct_play_ == 0) {
-            LeaveCriticalSection(&thread_info->receive_lock_);
-            break;
-        }
-        while (Net::internal_receive(thread_info) != 0) {
-        }
-        LeaveCriticalSection(&thread_info->receive_lock_);
-    }
-    _endthread();
-}
 
 
 // WORKAROUND(inline): join_session's two string copies append through an inline
@@ -1426,27 +1380,6 @@ int Net::join_session(SessionStruct *session, char *player_name,
 // calls it out of line, while pick_service (0x004E26E0) expands it.
 
 
-BOOL __stdcall enumerate_session_callback(LPCDPSESSIONDESC2 descriptor,
-                                          LPDWORD, DWORD, LPVOID) {
-    if (descriptor == 0) return FALSE;
-    // Native captures these descriptor inputs before publishing any into the
-    // borrowed ledger, then calls insertion and ignores its status entirely.
-    const char *password = descriptor->lpszPasswordA;
-    const DWORD current = descriptor->dwCurrentPlayers;
-    const char *name = descriptor->lpszSessionNameA;
-    const DWORD maximum = descriptor->dwMaxPlayers;
-    const DWORD flags = descriptor->dwFlags;
-    SessionList *ledger = SessionEnumTarget;
-    ledger->session_name_ = name;
-    ledger->instance_guid_ = &descriptor->guidInstance;
-    ledger->session_flags_ = flags;
-    ledger->max_players_ = maximum;
-    ledger->current_players_ = current;
-    ledger->password_ = password;
-    ledger->add(0);
-    return TRUE;
-}
-
 // The modem and serial service-provider address GUIDs the DX5 SDK spells
 // DPAID_Modem / DPAID_Serial - dpaddr.h is not in this include set, so the
 // two create_session compares join NetLobbyAppGuid and
@@ -1663,7 +1596,7 @@ int __stdcall sub_62ee00(int first, int second) {
 // ORIGINAL: 0x0062EE20 sub_62ee20 0x0062EE20-0x0062EE71 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned62EE20..62EE71; flags bit2 and field8 on sixteen 58-byte NetPlayer records; shared object9BE4BC.", "git:06163ca7db005f89326ea0681a26af574b6ae2c3:src/recovered/units/0062ee20.cpp"], "reason": "Recover the SDK group enumeration callback against the same source-owned NetPlayerTable used by player enumeration; mark genuine matching NetPlayer records."}
 // symbol    ?net_group_player_callback@@YGHKKPBUDPNAME@@KPAX@Z
-static int __stdcall net_group_player_callback(unsigned long player_id,
+int __stdcall net_group_player_callback(unsigned long player_id,
                                                unsigned long,
                                                const DPNAME *, unsigned long,
                                                void *) {
@@ -1895,7 +1828,6 @@ finish:
 unsigned char NetGetScratch[0x2000];
 
 
-static int __stdcall net_group_player_callback(unsigned long player_id, unsigned long, const DPNAME *, unsigned long, void *);
 
 // ORIGINAL: 0x0062F390 sub_62f390 0x0062F390-0x0062F89D BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original 0x00631A60 callsite passes (buffer, size, voice_key, 0x100, 0).", "Pinned 0x0062F390 body uses the shared NetPlayerTable, Net FIFO, DirectPlay send interface, events and timeout UI.", "No byte claim is transferred or granted; preserve the native indeterminate pending/retry stack reads."], "reason": "Recover the group sender as a real Net member; pinned process_voice passes data, byte count, destination, packet type and flags in that order."}
@@ -2882,6 +2814,51 @@ unsigned int NetPlayerWriteIndex;
 // RECOVERY_OBJECT: v2 0x009BE4BC 0x009BE4C0 ?NetPlayerTable@@3PAVNetPlayer@@A 0x00630C80
 NetPlayer *NetPlayerTable;
 
+// ORIGINAL: 0x00630BF0 sub_630bf0 0x00630BF0-0x00630C29 BYTE_EXACT
+// symbol    ?enumerate_provider_callback@@YGHPAU_GUID@@PADKKPAX@Z
+// size      58 bytes
+// prototype int (__stdcall sub_630bf0)(const void*, int, int, int, int)
+// callers   1   call targets   1
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// DirectPlayEnumerateA's callback. `ret 0x14` pins five stack dwords and
+// stdcall; the catalogue's own head spells them LPGUID/LPSTR/DWORD, which no
+// declaration here can carry, so they are the plain pointer/int they are on
+// the wire. Only the provider whose GUID matches KeptServiceProviderGuid is
+// kept, and its description pointer and id land in the ServiceStruct the
+// caller parked in ServiceEnumTarget.
+BOOL __stdcall enumerate_provider_callback(LPGUID provider, LPSTR name,
+                                            DWORD, DWORD, LPVOID) {
+    if (memcmp(provider, &KeptServiceProviderGuid, sizeof(GUID)) != 0) {
+        ServiceList *const list = ServiceEnumTarget;
+        list->name_ = name;
+        list->provider_guid_ = provider;
+        list->add(0);
+    }
+    return TRUE;
+}
+
+BOOL __stdcall enumerate_session_callback(LPCDPSESSIONDESC2 descriptor,
+                                          LPDWORD, DWORD, LPVOID) {
+    if (descriptor == 0) return FALSE;
+    // Native captures these descriptor inputs before publishing any into the
+    // borrowed ledger, then calls insertion and ignores its status entirely.
+    const char *password = descriptor->lpszPasswordA;
+    const DWORD current = descriptor->dwCurrentPlayers;
+    const char *name = descriptor->lpszSessionNameA;
+    const DWORD maximum = descriptor->dwMaxPlayers;
+    const DWORD flags = descriptor->dwFlags;
+    SessionList *ledger = SessionEnumTarget;
+    ledger->session_name_ = name;
+    ledger->instance_guid_ = &descriptor->guidInstance;
+    ledger->session_flags_ = flags;
+    ledger->max_players_ = maximum;
+    ledger->current_players_ = current;
+    ledger->password_ = password;
+    ledger->add(0);
+    return TRUE;
+}
+
 /*
 Purpose: Append one player to the callback-selected table: record the original
          DirectPlay id, read one byte of remote player data through the SDK
@@ -3339,47 +3316,47 @@ void Net::close_game() {
 // these parse_says token literals; its common popup binds jackal/DPLAYERROR.
 // Each target/selector pair belongs to the indicated guarded dispatch.
 // These are source interpretations; code spans and historical claims stay intact.
-// RECOVERY_LITERAL: v1 0x00697B34 0x00697B4D $SG55503 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697B50 0x00697B63 $SG55509 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697B64 0x00697B78 $SG55515 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697B78 0x00697B8D $SG55521 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697B90 0x00697BA4 $SG55527 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697BA4 0x00697BBA $SG55533 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697BBC 0x00697BD3 $SG55539 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697BD4 0x00697BEC $SG55545 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697BEC 0x00697C06 $SG55551 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C08 0x00697C18 $SG55557 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C18 0x00697C26 $SG55560 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C28 0x00697C3B $SG55566 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C3C 0x00697C50 $SG55572 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C50 0x00697C63 $SG55575 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C64 0x00697C78 $SG55581 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C78 0x00697C85 $SG55587 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C88 0x00697C9B $SG55593 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C9C 0x00697CAB $SG55596 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697CAC 0x00697CBD $SG55602 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697CC0 0x00697CD8 $SG55608 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697CD8 0x00697CE8 $SG55614 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697CE8 0x00697CF9 $SG55620 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697CFC 0x00697D0D $SG55626 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D10 0x00697D1E $SG55632 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D20 0x00697D32 $SG55638 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D34 0x00697D46 $SG55641 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D48 0x00697D53 $SG55647 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D54 0x00697D65 $SG55653 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D68 0x00697D7A $SG55656 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D7C 0x00697D95 $SG55662 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D98 0x00697DA9 $SG55668 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697DAC 0x00697DBE $SG55674 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697DC0 0x00697DD5 $SG55680 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697DD8 0x00697DF0 $SG55686 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697DF0 0x00697E04 $SG55692 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697E04 0x00697E1B $SG55698 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697E1C 0x00697E34 $SG55704 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697E34 0x00697E4D $SG55710 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697E50 0x00697E61 $SG55716 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697E64 0x00697E6F $SG55719 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697E70 0x00697E77 $SG55720 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697B34 0x00697B4D $SG55491 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697B50 0x00697B63 $SG55497 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697B64 0x00697B78 $SG55503 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697B78 0x00697B8D $SG55509 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697B90 0x00697BA4 $SG55515 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697BA4 0x00697BBA $SG55521 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697BBC 0x00697BD3 $SG55527 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697BD4 0x00697BEC $SG55533 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697BEC 0x00697C06 $SG55539 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C08 0x00697C18 $SG55545 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C18 0x00697C26 $SG55548 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C28 0x00697C3B $SG55554 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C3C 0x00697C50 $SG55560 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C50 0x00697C63 $SG55563 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C64 0x00697C78 $SG55569 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C78 0x00697C85 $SG55575 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C88 0x00697C9B $SG55581 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C9C 0x00697CAB $SG55584 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697CAC 0x00697CBD $SG55590 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697CC0 0x00697CD8 $SG55596 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697CD8 0x00697CE8 $SG55602 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697CE8 0x00697CF9 $SG55608 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697CFC 0x00697D0D $SG55614 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D10 0x00697D1E $SG55620 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D20 0x00697D32 $SG55626 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D34 0x00697D46 $SG55629 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D48 0x00697D53 $SG55635 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D54 0x00697D65 $SG55641 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D68 0x00697D7A $SG55644 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D7C 0x00697D95 $SG55650 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D98 0x00697DA9 $SG55656 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697DAC 0x00697DBE $SG55662 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697DC0 0x00697DD5 $SG55668 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697DD8 0x00697DF0 $SG55674 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697DF0 0x00697E04 $SG55680 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697E04 0x00697E1B $SG55686 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697E1C 0x00697E34 $SG55692 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697E34 0x00697E4D $SG55698 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697E50 0x00697E61 $SG55704 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697E64 0x00697E6F $SG55707 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697E70 0x00697E77 $SG55708 0x00631BA0
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00631BA0 0x00631EDC 0x00631EF0 0x00631C51
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x00631BA0 0x00631EF0 0x00631F0A 0x00631C4B
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00631BA0 0x00631F0C 0x00631F34 0x00631CB4
@@ -3675,15 +3652,15 @@ void Net::set_polling(int flag) {
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00632350 0x00632728 0x00632738 0x00632528
 // Net::drop_player's popup script literals: the two-host ask, the tolerance
 // menu (twice) and the client/host captions, each bound at its image operand.
-// RECOVERY_LITERAL: v1 0x00697E78 0x00697E8A $SG55800 0x00632350
-// RECOVERY_LITERAL: v1 0x00697E8C 0x00697E93 $SG55801 0x00632350
-// RECOVERY_LITERAL: v1 0x00697E94 0x00697EA8 $SG55813 0x00632350
-// RECOVERY_LITERAL: v1 0x00697EA8 0x00697EAF $SG55814 0x00632350
-// RECOVERY_LITERAL: v1 0x00697EB0 0x00697EC3 $SG55820 0x00632350
-// RECOVERY_LITERAL: v1 0x00697EC4 0x00697ED5 $SG55821 0x00632350
-// RECOVERY_LITERAL: v1 0x00697ED8 0x00697EDF $SG55823 0x00632350
-// RECOVERY_LITERAL: v1 0x00697EE0 0x00697EF4 $SG55834 0x00632350
-// RECOVERY_LITERAL: v1 0x00697EF4 0x00697EFB $SG55835 0x00632350
+// RECOVERY_LITERAL: v1 0x00697E78 0x00697E8A $SG55788 0x00632350
+// RECOVERY_LITERAL: v1 0x00697E8C 0x00697E93 $SG55789 0x00632350
+// RECOVERY_LITERAL: v1 0x00697E94 0x00697EA8 $SG55801 0x00632350
+// RECOVERY_LITERAL: v1 0x00697EA8 0x00697EAF $SG55802 0x00632350
+// RECOVERY_LITERAL: v1 0x00697EB0 0x00697EC3 $SG55808 0x00632350
+// RECOVERY_LITERAL: v1 0x00697EC4 0x00697ED5 $SG55809 0x00632350
+// RECOVERY_LITERAL: v1 0x00697ED8 0x00697EDF $SG55811 0x00632350
+// RECOVERY_LITERAL: v1 0x00697EE0 0x00697EF4 $SG55822 0x00632350
+// RECOVERY_LITERAL: v1 0x00697EF4 0x00697EFB $SG55823 0x00632350
 /*
 Purpose: Cut one player out of the session by id, or everyone when the caller
          hands 0xFFFFFFFF. The interactive half (reason 0) asks first: the
@@ -3848,6 +3825,31 @@ static_assert(offsetof(DPMSG_SETPLAYERORGROUPDATA, lpData) == 0xC, "player data 
 static_assert(offsetof(DPMSG_SETPLAYERORGROUPNAME, dpnName) == 0xC, "changed name header");
 static_assert(offsetof(DPNAME, lpszLongNameA) == 0xC, "ANSI long name field");
 static_assert(sizeof(MMIOINFO) == 0x48, "voice packet MMIOINFO extent");
+
+// Superseded seed deleted; seed paths below are historical Git provenance.
+// Historical seed observations (not fresh measurements or acceptance):
+// TRIED: EnterCriticalSection called only once per iteration - calling through `[dword ptr g_0066917c]` directly (not cached in a local like leaveCS/wait, which are each called twice) got the prologue's push/mov schedule to within 1 byte of the original.
+// ORIGINAL: 0x00632740 sub_632740 0x00632740-0x006327D2 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["src/unrecovered/00632740.cpp"], "reason": "Rehome seed catalogue identity and original extents into compiled owning class; native-emitted symbol is separate and no new byte claim granted."}
+// symbol    ?net_receive_thread@@YAXPAX@Z
+static void __cdecl net_receive_thread(void *argument) {
+    NetThreadInfo *const thread_info =
+        static_cast<NetThreadInfo *>(argument);
+    HANDLE events[2];
+    events[0] = thread_info->events_[2];
+    events[1] = thread_info->events_[3];
+    while (WaitForMultipleObjects(2, events, FALSE, INFINITE) == WAIT_OBJECT_0) {
+        EnterCriticalSection(&thread_info->receive_lock_);
+        if (thread_info->direct_play_ == 0) {
+            LeaveCriticalSection(&thread_info->receive_lock_);
+            break;
+        }
+        while (Net::internal_receive(thread_info) != 0) {
+        }
+        LeaveCriticalSection(&thread_info->receive_lock_);
+    }
+    _endthread();
+}
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x006327E0 ?internal_receive@Net@@QAAHPAUNetThreadInfo@@@Z 0x006327E0-0x00632CB3 BYTE_EXACT
@@ -4217,8 +4219,6 @@ int Net::check_message(unsigned long player, unsigned long stamp) {
 // body src/jackal/stringstruct_inline.h
 // The Mac's ClassList<JackalVoiceRx>::add(int): the template body,
 // instantiated here by Net::sub_632cc0's call.
-
-static void __cdecl net_receive_thread(void *argument);
 
 
 
