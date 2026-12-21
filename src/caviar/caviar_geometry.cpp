@@ -8,16 +8,8 @@
  * (at your option) any later version.
  */
 #include "stdafx.h"
-#include "caviar.h"
-#include "vox_engine.h"
-#include "caviar_projection_state.h"
-#include "vector.h"
+#include "caviar_render_types.h"
 #include <math.h>
-#include <cmath>
-// This library keeps its intrinsics (built /O2 on its own; the image has
-// inline block copies, fsqrt/fsin/fcos here): undo stdafx.h's game-wide list.
-#pragma intrinsic(memcpy, memset, sqrt, atan, atan2, pow, fabs, labs, exp, log, log10, tan, acos, asin, cosh, sinh, tanh, fmod)
-#include <float.h>
 
 // The rotation helper uses x87 trig intrinsics. The scene and lighting
 // routines call the runtime instead.
@@ -32,9 +24,7 @@
 // no named shared product. VC5 re-associates them by symbol key and forms
 // the two shared products itself (sz*sy, cz*sy). Byte-exact under the VC5 SP3
 // back end; under VC5 RTM the first scheduling pass reaches x87 depth 8
-// and no value stays on the FPU stack. Spelling the walk's start
-// `matrix->values[0]` (or `&matrix->values[0][0]`) flips VOX_MatVect and
-// VOX_VectAdd to MNEMONIC_ONLY; the cast keeps them exact.
+// and no value stays on the FPU stack.
 void __cdecl caviar_apply_rotation(const float *angles, VOX_Matrix *matrix) {
     float cx = (float)cos(angles[0]);
     float sx = (float)sin(angles[0]);

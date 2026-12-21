@@ -8,16 +8,7 @@
  * (at your option) any later version.
  */
 #include "stdafx.h"
-#include "caviar.h"
-#include "vox_engine.h"
 #include "caviar_projection_state.h"
-#include "vector.h"
-#include <math.h>
-#include <cmath>
-// This library keeps its intrinsics (built /O2 on its own; the image has
-// inline block copies, fsqrt/fsin/fcos here): undo stdafx.h's game-wide list.
-#pragma intrinsic(memcpy, memset, sqrt, atan, atan2, pow, fabs, labs, exp, log, log10, tan, acos, asin, cosh, sinh, tanh, fmod)
-#include <float.h>
 
 // 0x00627E20. A 3x3 times a 3x3, 303 bytes - nine dot products over the same
 // rows the vector multiply walks.
