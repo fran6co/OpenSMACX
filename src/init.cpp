@@ -3346,40 +3346,37 @@ time_controls:
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0058C2A0 0x0058CE9C 0x0058CEB4 0x0058C3C9
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0058C2A0 0x0058CEB4 0x0058CECC 0x0058C715
-// WORKAROUND(inline): dead /Ob2 budget probe, not recovered code; a constant
-// argument folds it away. One branchy expansion before the slot loop's
-// cancel return makes the final teardown call ~StringList's second stage out
-// of line as the image does (0x0058CE12); the image's EH map then matches
-// exactly. The original's spend is not identified.
-static inline int custom_planet_budget_probe(int x) {
-    if (x == 0) x = 7; if (x == 1) x = 8; if (x == 2) x = 9; if (x == 3) x = 10;
-    if (x == 4) x = 11; if (x == 5) x = 12; if (x == 6) x = 13; if (x == 7) x = 14; if (x == 8) x = 15; if (x == 9) x = 16; if (x == 10) x = 17; if (x == 11) x = 18;
-    return x;
+static inline int planet_digit(int value) {
+    return '0' + range(value, 1, 3);
+}
+
+static inline void load_preview(Buffer &preview, const char *name) {
+    preview.load_pcx(name, 0, 10, 0xEC);
 }
 
 // custom_planet's 20 unpooled $SG literals (the menu keys, picture names and
 // moon pictures), read from its pushed operands: 0x0068F754..0x0068F821 in
 // source order, each use its own copy.
-// RECOVERY_LITERAL: v1 0x0068F754 0x0068F75A $SG65294 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F75C 0x0068F767 $SG65301 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F768 0x0068F76D $SG65308 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F770 0x0068F77E $SG65310 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F780 0x0068F78A $SG65311 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F78C 0x0068F79A $SG65312 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F79C 0x0068F7A6 $SG65313 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7A8 0x0068F7B6 $SG65314 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7B8 0x0068F7C2 $SG65315 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7C4 0x0068F7CA $SG65316 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7CC 0x0068F7D2 $SG65318 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7D4 0x0068F7DF $SG65320 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7E0 0x0068F7E7 $SG65327 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7E8 0x0068F7F3 $SG65329 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7F4 0x0068F7F9 $SG65336 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F7FC 0x0068F801 $SG65343 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F804 0x0068F80A $SG65345 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F80C 0x0068F812 $SG65347 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F814 0x0068F81B $SG65349 0x0058C2A0
-// RECOVERY_LITERAL: v1 0x0068F81C 0x0068F821 $SG65351 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F754 0x0068F75A $SG65286 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F75C 0x0068F767 $SG65293 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F768 0x0068F76D $SG65300 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F770 0x0068F77E $SG65302 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F780 0x0068F78A $SG65303 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F78C 0x0068F79A $SG65304 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F79C 0x0068F7A6 $SG65305 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7A8 0x0068F7B6 $SG65306 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7B8 0x0068F7C2 $SG65307 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7C4 0x0068F7CA $SG65308 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7CC 0x0068F7D2 $SG65310 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7D4 0x0068F7DF $SG65312 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7E0 0x0068F7E7 $SG65319 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7E8 0x0068F7F3 $SG65321 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7F4 0x0068F7F9 $SG65328 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F7FC 0x0068F801 $SG65335 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F804 0x0068F80A $SG65337 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F80C 0x0068F812 $SG65339 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F814 0x0068F81B $SG65341 0x0058C2A0
+// RECOVERY_LITERAL: v1 0x0068F81C 0x0068F821 $SG65343 0x0058C2A0
 // ORIGINAL: 0x0058C2A0 ?custom_planet@@YAHHH@Z 0x0058C2A0-0x0058CE9C;0x006605A5-0x006607D7 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:newgame-menu-owner", "historical seed:src/unrecovered/0058c2a0.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:complete mapped native control flow", "source:existing SetupWin/Popup/Buffer/NetDaemon owner declarations; provisional bounded945820 and9B2074 objects, not raw image aliases"], "reason": "Source-owned new-game/menu family preserving complete original identity, auxiliary spans and historical seed findings; existing genuine object lifetimes and typed member owners. Unfinished bodies remain explicit, not implementation coverage."}
 // TRIED: exact 12-case image/message switch (jump table at 0x58ce9c) transcribed as a representative subset, not all 12 cases; Popup/SetupWin/Buffer[3] RAII locals reproduce the close cascade shape but not every StringStruct/list-walk detail.
@@ -3389,7 +3386,6 @@ int __cdecl custom_planet(int show_preview, int use_saved_choices) {
     SetupWin setup;
     int slots[6] = {1, 3, 6, 5, 0, 0};
     char filename[64];
-    custom_planet_budget_probe(1000);  // WORKAROUND(inline): see custom_planet_budget_probe
 
     if (show_preview) {
         setup.overlay_buffers_[0] = &previews[0];
@@ -3418,9 +3414,9 @@ int __cdecl custom_planet(int show_preview, int use_saved_choices) {
                 strcat(filename, "S1L1C1.PCX");
                 { for (int image = 0; image < 3; image++) {
                     filename[1] = '1' + image;
-                    filename[3] = range(MapNativeLifeForms + 1, 1, 3) + '0';
-                    filename[5] = range(MapCloudCover + 1, 1, 3) + '0';
-                    previews[image].load_pcx(filename, 0, 10, 0xEC);
+                    filename[3] = planet_digit(MapNativeLifeForms + 1);
+                    filename[5] = planet_digit(MapCloudCover + 1);
+                    load_preview(previews[image], filename);
                     if (WinScreenWidth == 800) {
                         setup.overlay_x_[image] = 449;
                         setup.overlay_y_[image] = -168;
@@ -3432,9 +3428,9 @@ int __cdecl custom_planet(int show_preview, int use_saved_choices) {
                 strcat(StringTemp, "LAND");
                 break;
             case 3:
-                previews[0].load_pcx(WinScreenWidth == 800 ? "moon1_800.pcx" : "MOON1.PCX", 0, 10, 0xEC);
-                previews[1].load_pcx(WinScreenWidth == 800 ? "moon2_800.pcx" : "MOON2.PCX", 0, 10, 0xEC);
-                previews[2].load_pcx(WinScreenWidth == 800 ? "moon3_800.pcx" : "MOON3.PCX", 0, 10, 0xEC);
+                load_preview(previews[0], WinScreenWidth == 800 ? "moon1_800.pcx" : "MOON1.PCX");
+                load_preview(previews[1], WinScreenWidth == 800 ? "moon2_800.pcx" : "MOON2.PCX");
+                load_preview(previews[2], WinScreenWidth == 800 ? "moon3_800.pcx" : "MOON3.PCX");
                 setup.overlay_x_[0] = 0;
                 setup.overlay_y_[0] = 0;
                 setup.overlay_x_[1] = 0;
@@ -3450,10 +3446,10 @@ int __cdecl custom_planet(int show_preview, int use_saved_choices) {
                 filename[0] = 0;
                 strcat(filename, "S1L1C1.PCX");
                 { for (int image = 0; image < 3; image++) {
-                    filename[1] = range(MapOceanCoverage + 1, 1, 3) + '0';
-                    filename[3] = range(MapNativeLifeForms + 1, 1, 3) + '0';
+                    filename[1] = planet_digit(MapOceanCoverage + 1);
+                    filename[3] = planet_digit(MapNativeLifeForms + 1);
                     filename[5] = '1' + image;
-                    previews[image].load_pcx(filename, 0, 10, 0xEC);
+                    load_preview(previews[image], filename);
                     if (WinScreenWidth == 800) {
                         setup.overlay_x_[image] = 449;
                         setup.overlay_y_[image] = -168;
@@ -3468,10 +3464,10 @@ int __cdecl custom_planet(int show_preview, int use_saved_choices) {
                 filename[0] = 0;
                 strcat(filename, "S1L1C1.PCX");
                 { for (int image = 0; image < 3; image++) {
-                    filename[1] = range(MapOceanCoverage + 1, 1, 3) + '0';
+                    filename[1] = planet_digit(MapOceanCoverage + 1);
                     filename[3] = '1' + image;
-                    filename[5] = range(MapCloudCover + 1, 1, 3) + '0';
-                    previews[image].load_pcx(filename, 0, 10, 0xEC);
+                    filename[5] = planet_digit(MapCloudCover + 1);
+                    load_preview(previews[image], filename);
                     if (WinScreenWidth == 800) {
                         setup.overlay_x_[image] = 449;
                         setup.overlay_y_[image] = -168;
@@ -3711,9 +3707,9 @@ static inline void map_menu_budget_probe(int x) {
 // map_menu's string operands, each read from the image's push operand at
 // 0x0058D710 ("MAPMENU"), 0x0058D840 ("maps\\xplanet.mp") and 0x0058D847
 // ("maps\\xplanetx.mp") and checked against the literal text in the body.
-// RECOVERY_LITERAL: v1 0x0068F8A0 0x0068F8A8 $SG65452 0x0058D6B0
-// RECOVERY_LITERAL: v1 0x0068F8A8 0x0068F8B8 $SG65470 0x0058D6B0
-// RECOVERY_LITERAL: v1 0x0068F8B8 0x0068F8C9 $SG65473 0x0058D6B0
+// RECOVERY_LITERAL: v1 0x0068F8A0 0x0068F8A8 $SG65444 0x0058D6B0
+// RECOVERY_LITERAL: v1 0x0068F8A8 0x0068F8B8 $SG65462 0x0058D6B0
+// RECOVERY_LITERAL: v1 0x0068F8B8 0x0068F8C9 $SG65465 0x0058D6B0
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0058D6B0 0x0058DB18 0x0058DB2C 0x0058D778
 // ORIGINAL: 0x0058D6B0 ?map_menu@@YAHH@Z 0x0058D6B0-0x0058DB17;0x00660989-0x00660A96 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:newgame-menu-owner", "historical seed:src/unrecovered/0058d6b0.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:complete mapped native control flow", "source:existing SetupWin/Popup/Buffer/NetDaemon owner declarations; provisional bounded945820 and9B2074 objects, not raw image aliases"], "reason": "Source-owned new-game/menu family preserving complete original identity, auxiliary spans and historical seed findings; existing genuine object lifetimes and typed member owners. Unfinished bodies remain explicit, not implementation coverage."}
@@ -3968,20 +3964,20 @@ static inline void apply_dialog_preference() {
 // checked against the literal text in the body; the repeated file names are
 // separate unpooled copies at distinct addresses.
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F8F4 0x0068F908 $SG65563 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F908 0x0068F916 $SG65565 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F918 0x0068F926 $SG65566 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F928 0x0068F935 $SG65568 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F938 0x0068F945 $SG65569 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F948 0x0068F956 $SG65574 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F958 0x0068F966 $SG65575 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F968 0x0068F975 $SG65577 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F978 0x0068F985 $SG65578 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F988 0x0068F990 $SG65579 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F990 0x0068F998 $SG65580 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F998 0x0068F9A5 $SG65605 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F9A8 0x0068F9AE $SG65623 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F9B0 0x0068F9B9 $SG65624 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F8F4 0x0068F908 $SG65555 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F908 0x0068F916 $SG65557 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F918 0x0068F926 $SG65558 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F928 0x0068F935 $SG65560 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F938 0x0068F945 $SG65561 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F948 0x0068F956 $SG65566 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F958 0x0068F966 $SG65567 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F968 0x0068F975 $SG65569 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F978 0x0068F985 $SG65570 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F988 0x0068F990 $SG65571 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F990 0x0068F998 $SG65572 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F998 0x0068F9A5 $SG65597 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F9A8 0x0068F9AE $SG65615 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F9B0 0x0068F9B9 $SG65616 0x0058E360
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0058E360 0x0058EE34 0x0058EE4C 0x0058E758
 
 // ORIGINAL: 0x0058E360 ?top_menu@@YAHH@Z 0x0058E360-0x0058EE31;0x00660A96-0x00660BD7 BYTE_EXACT
