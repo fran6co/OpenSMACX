@@ -42,11 +42,6 @@
 #include "stdafx.h"
 #include "crt_random_inline.h"  // bounded_crt_random
 
-// Distinct writable string cells observed at the original call sites.
-// These role names do not claim original source names or allocation bounds.
-// RECOVERY_OBJECT: v1 0x0068A9A4 _EraseLandmarkDeniedKey
-static char EraseLandmarkDeniedKey[] = "LANDMARKNO";
-
 // Original auto_play_callback at 0x0050E890 uses this named USER32 export; PE imports supply its slot.
 // RECOVERY_IMPORT: v1 __imp__SetCursorPos@8 USER32.dll name:SetCursorPos
 #include "prefwin.h"  // Console owns preference-window calls.
@@ -1453,39 +1448,8 @@ void Console::cursor_off() {
     }
 }
 
-// Original .data text inputs, with separate writable owners for each
-// address even when another input has the same contents.
-// RECOVERY_OBJECT: v2 0x0068A9CC 0x0068A9D7 ?ConsoleStrMenuSimple@@3PADA 0x00516970
-char ConsoleStrMenuSimple[] = "MENUSIMPLE";  // 0x0068A9CC
-// RECOVERY_OBJECT: v2 0x0068A9C0 0x0068A9CB ?ConsoleStrMenuDetail@@3PADA 0x00516930
-char ConsoleStrMenuDetail[] = "MENUDETAIL";  // 0x0068A9C0
-// The caption/label popup passes this separate body-key object at 0x0068AA0C.
-// RECOVERY_OBJECT: v1 0x0068AA0C _StrScenarioObjectivesPopup
-static char StrScenarioObjectivesPopup[] = "OBJECTIVES";
-// Its title argument uses this distinct writable object at 0x0068AA18.
-// RECOVERY_OBJECT: v1 0x0068AA18 _StrScenarioObjectivesTitle
-static char StrScenarioObjectivesTitle[] = "SCENARIO";
-// One Console-owned confirmation string is shared by the original quit/new/menu/key callers.
-// RECOVERY_OBJECT: v2 0x0068A7D4 0x0068A7E2 _ConsoleReallyWimpOut 0x0051BFAD
-static char ConsoleReallyWimpOut[] = "REALLYWIMPOUT";
-// RECOVERY_OBJECT: v2 0x0068A8E0 0x0068A8ED ?ConsoleStrTerraSurvey2@@3PADA 0x00515530
-char ConsoleStrTerraSurvey2[] = "TERRASURVEY2";  // 0x0068A8E0
-// RECOVERY_OBJECT: v2 0x0068A8D4 0x0068A8DF ?ConsoleStrTechChange@@3PADA 0x00515010
-char ConsoleStrTechChange[] = "TECHCHANGE";  // 0x0068A8D4
-// RECOVERY_OBJECT: v2 0x0068AA7C 0x0068AA8B ?ConsoleStrAcLogoSm@@3PADA 0x00517180
-char ConsoleStrAcLogoSm[] = "ac_logo_sm.pcx";  // 0x0068AA7C
-// RECOVERY_OBJECT: v2 0x0068AA8C 0x0068AA9C ?ConsoleStrVersionControlX@@3PADA 0x00517180
-char ConsoleStrVersionControlX[] = "VERSIONCONTROLX";  // 0x0068AA8C
 extern char *ConsoleVersionRelease;
 extern char *ConsoleVersionBuildDate;
-
-
-// RECOVERY_OBJECT: v2 0x0068A8C8 0x0068A8D3 ?ConsoleStrTechRandom@@3PADA 0x00514F50
-char ConsoleStrTechRandom[] = "TECHRANDOM";  // 0x0068A8C8
-// RECOVERY_OBJECT: v2 0x0068A93C 0x0068A945 ?ConsoleStrHostTime@@3PADA 0x00515900
-char ConsoleStrHostTime[] = "HOSTTIME";  // 0x0068A93C
-// RECOVERY_OBJECT: v2 0x0068A948 0x0068A953 ?ConsoleStrCustomTime@@3PADA 0x00515900
-char ConsoleStrCustomTime[] = "CUSTOMTIME";  // 0x0068A948
 
 // THE TIME-CONTROLS STATE the CUSTOMTIME dialog drives: 0x009A64E0 is the
 // preselected row (start's value slot copies it into the popup) and
@@ -2303,9 +2267,30 @@ void Console::turn_hints() { // 0x00511800
     }
 }
 
-int __cdecl tut_check(int marker);  // WORKAROUND(decl): unit symbol-counter residue for give_hints' 0x512B87 join reloads (edi, ebx, esi); padany: 4 rows at pads 1-8, 11 at 0 (r105 nj)
-// WORKAROUND(decl): 2 dummy declarations move the unit symbol counter (period 64) to the image's tie; standin.py D axis, fe exact at 2.
-void StandinDecl_sg_0();void StandinDecl_sg_1();
+// WORKAROUND(inline): the image keeps one unreferenced label per preference
+// page between retire_game's and set_ai's literals (BASICPREFS 0x0068A86C ..
+// MAPPREFS 0x0068A8BC, in the address order of the six set_* functions): each
+// passed it to an expanded inline that ignores it. Helper name unknown.
+static inline void console_prefs_page(const char *, int page) {
+    ConsolePrefWin.PrefWin::display(page);
+}
+
+inline void Console::reset_turn_view() {
+    ambience(0x1E);
+    cursor_active_ = 0;
+    cursor_blink_phase_ = 1;
+    field_23BFC_ = 1;
+    if (survey_mode_ != 0) {
+        survey_mode_ = 0;
+        MapWinTable[0]->draw_map(1);
+    }
+    ::draw_cursor();
+    ConsoleInfoWin.change(0);
+    ConsoleStatusWin.redraw();
+    MapWinTable[0]->main_caption();
+    menu_update();
+}
+
 // ORIGINAL: 0x00511BB0 ?give_hints@Console@@QAEXXZ 0x00511BB0-0x00513B85 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned511BB0..513B85; retained git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00511bb0.cpp; original vehicle-turn caller513BD5", "Initial state2000 branch511C37 encloses early cards and colonist scan; clearstate enters51222C. Tutorial stage511E71 is TutorialWindow+53C0 via set_tour_stage, not separate DesignTutorState73396C. Colonist tail uses ConsoleGlobal faction and always returns; scan ownership uses faction snapshot across whose_territory.", "Native51318A..197 evaluates unowned or own-faction candidate sites, skips hostile-owned ones. Enemy-base scan exhaustion5136AE..B7 continues enemyvehicle/territory hints, never explorationchecker. Matchingpod513596 enters5135E6; valid six-sprite index uses captured triad and bounded coordinates. Historical intermediate source added a defensive bounds check under an earlier permission; faithful-milestone recovery supersedes that deviation and restores the unchecked original dispatch.", "Shared terra epilogue5134E1..F5 calls tut_map then GameState|400; farm writes before its call. All33 distinct original caption literals independently read bounded from pinned data. Actual Sprite sizeof2C and existing banks govern indices; no fixed executable data/function aliases.", "recovery/tasks/console-scenario-owner-wave.json; complete-owner expansion and corrected native-flow history retained; actual-source host controls required", "Pinned 0x5134xx..0x5135E6 predecessor walks the eight RadiusBase offsets, wraps longitude on round maps, rejects y outside [0,MapLatitudeBounds) and x outside [0,MapLongitudeBounds), requires goody_at, and retains the first candidate whose terrain triad matches the selected vehicle.", "Pinned 0x5135E6 calls tut_check(0x2000) before any Unity sprite-index arithmetic; rejection returns immediately. On acceptance, 0x5135FB..0x513623 computes (5*y+7*x) / 3 with signed idiv and forms the captured sea/land discriminator plus 2*remainder; 0x513628..0x513639 performs the indexed table-address calculation and draw call with no intervening range branch.", "Current source's matching-pod inputs are captured only after give_hints_in_map accepts bounded coordinates; selected_is_sea is the captured sea/land discriminator and the native modulo result selects one of the six existing g_TER1_UNITY_POD_SPRITES. Preserve callback/checker ordering and the unchecked native indexed dispatch; do not add an invalid-index runtime scenario."], "reason": "Recover the complete Console tutorial-hint owner using typed vehicle/design/rules/map/faction storage, real tutorial windows and source-owned sprite banks. Preserve original identity, seed and historical obligations; no matching or runtime acceptance is implied. Restore the original unchecked Unity-pod dispatch after the checker; earlier behavior-fix permission is superseded by the faithful milestone."}
 // TRIED: literal per-instruction register simulation (eax/ebx/ecx/edx/esi/edi as locals) with goto-labeled control flow matching every branch target; not tried: reconstructing idiomatic per-block source (member/local variable reuse) that would let the compiler's CSE match the original's code size - rebuilt is 4555 bytes against 8149 original, same first divergence at the prologue (push vs sub), so the whole body likely needs restructuring, not a single-instruction fix.
@@ -3540,13 +3525,14 @@ void Console::move_cursor(int direction) {
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
+// RECOVERY_LITERAL: v1 0x0068A7D4 0x0068A7E2 $SG64196 0x00514990
 // ORIGINAL: 0x00514990 ?quit_game@Console@@QAEXXZ 0x00514990-0x00514B2C BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/00514990.cpp: original identity and complete spans", "source:src/console.h: Console owner declarations and layout", "source:src/console.cpp: coupled navigation, selection and lifecycle caller relationships"], "reason": "The original Console operation is expressed by the corresponding real Console owner definition, using its recovered members and source-owned callees rather than the retained seed scaffold."}
 void Console::quit_game() {
-// RECOVERY_LITERAL: v1 0x0068A7E4 0x0068A7EF $SG64205 0x00514990
+// RECOVERY_LITERAL: v1 0x0068A7E4 0x0068A7EF $SG64197 0x00514990
     if (!X_pop((IsMultiplayerNet || IsMultiplayerPBEM) &&
                bit_count(GameDataStateStorage.fields_.lock_masks_.human_mask_) > 1
-                   ? ConsoleReallyWimpOut : "REALLYQUIT", nullptr)) return;
+                   ? "REALLYWIMPOUT" : "REALLYQUIT", nullptr)) return;
     if (IsMultiplayerPBEM) {
         // The original modifies only the human-faction byte of this word.
         GameDataStateStorage.fields_.lock_masks_.human_mask_ &=
@@ -3556,19 +3542,17 @@ void Console::quit_game() {
     if ((GameDataStateStorage.fields_.game_rules_ & 0x400) && !IsMultiplayerPBEM) auto_save();
     net_hang_up_if_net();
     ExitTurnLoop = 1;
-// RECOVERY_LITERAL: v1 0x0068A7F0 0x0068A818 $SG64209 0x00514990
+// RECOVERY_LITERAL: v1 0x0068A7F0 0x0068A818 $SG64201 0x00514990
     log_say("Quit***********************************", 0, 0, 0);
 }
 
 
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
+// RECOVERY_LITERAL: v1 0x0068A818 0x0068A826 $SG64209 0x00514B30
 // ORIGINAL: 0x00514B30 ?retire_game@Console@@QAEXXZ 0x00514B30-0x00514D2B BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original 00514B30; retained seed src/recovered/units/00514b30.cpp", "Native514B55..64 passes the low-byte greater-than-one boolean into bit_count. Native514D10 writes closed-network==0 to93A948 GameRestartQueued,514D16 sets9B2068 ExitTurnLoop. Existing typed close-network helper reproduces lock clear/transport close; scenario, PBEM, ironman and replay branches remain distinct.", "recovery/tasks/console-scenario-owner-wave.json; native scope decisions preserve the original baseline"], "reason": "Recover the complete Console command in its genuine owner, retaining original spans and seed evidence. Typed state and lifecycle/network APIs replace seed address arithmetic; this source binding is not byte, reference, structure or runtime acceptance."}
 void Console::retire_game() { // 0x00514B30
-    // This function owns a separate static string for the distinct retirement pointer.
-// RECOVERY_OBJECT: v1 0x0068A818 _?retire_wimpout@?1??retire_game@Console@@QAEXXZ@4PADA
-    static char retire_wimpout[] = "REALLYWIMPOUT";
     int closed_network = 0;
     if (GameDataStateStorage.fields_.game_rules_ & RULES_IRONMAN) {
         auto_save();
@@ -3577,9 +3561,9 @@ void Console::retire_game() { // 0x00514B30
     const bool multiple_players =
         (IsMultiplayerNet || IsMultiplayerPBEM) &&
         bit_count(GameDataStateStorage.fields_.lock_masks_.human_mask_ > 1) != 0;
-    const char *const prompt = multiple_players ? retire_wimpout :
-// RECOVERY_LITERAL: v1 0x0068A828 0x0068A836 $SG64219 0x00514B30
-// RECOVERY_LITERAL: v1 0x0068A838 0x0068A845 $SG64220 0x00514B30
+    const char *const prompt = multiple_players ? "REALLYWIMPOUT" :
+// RECOVERY_LITERAL: v1 0x0068A828 0x0068A836 $SG64210 0x00514B30
+// RECOVERY_LITERAL: v1 0x0068A838 0x0068A845 $SG64211 0x00514B30
         (GameDataStateStorage.fields_.game_rules_ & RULES_IRONMAN) ? "REALLYRETIRE2" : "REALLYRETIRE";
     if (!X_pop(prompt, nullptr)) {
         return;
@@ -3611,7 +3595,7 @@ void Console::retire_game() { // 0x00514B30
     }
     GameRestartQueued = !closed_network;
     ExitTurnLoop = 1;
-// RECOVERY_LITERAL: v1 0x0068A848 0x0068A86C $SG64228 0x00514B30
+// RECOVERY_LITERAL: v1 0x0068A848 0x0068A86C $SG64219 0x00514B30
     log_say("Retire*****************************", 0, 0, 0);
 }
 
@@ -3624,13 +3608,6 @@ void Console::new_game() {
     if (ExitTurnLoop) GameRestartQueued = 1;
 }
 
-// WORKAROUND(inline): the image keeps one unreferenced label per preference
-// page between retire_game's and set_ai's literals (BASICPREFS 0x0068A86C ..
-// MAPPREFS 0x0068A8BC, in the address order of the six set_* functions): each
-// passed it to an expanded inline that ignores it. Helper name unknown.
-static inline void console_prefs_page(const char *, int page) {
-    ConsolePrefWin.PrefWin::display(page);
-}
 
 /*
 Purpose: Open the shared preferences window to the preferences page.
@@ -3772,7 +3749,7 @@ static inline void edit_ai_priorities(int faction_id) {
     popup_set_write_check_bit(3, PlayersData[faction_id].ai_power);
     // The pinned reads/writes at 96CDC0..96CDCC are the four named priority
     // fields at PlayersData + 0x3E0..0x3EC (VC6 CodeView offsets 992..1004).
-    if (x_pop_short(ConsoleStrTechRandom, 1, (NullCallback)0) >= 0) {
+    if (x_pop_short("TECHRANDOM", 1, (NullCallback)0) >= 0) {
         // Readback: the image reads the state's low byte once into a register
         // (0x514FC2 `mov cl, byte ptr`) and redoes `movsx; and K; shr k` per
         // field, one value register in order. That is one int local set by an
@@ -3796,6 +3773,7 @@ static inline void edit_ai_priorities(int faction_id) {
 /*
 Purpose: Edit one faction's four AI priority toggles through the checkbox
          popup, store the answer back and resync that faction's AI.
+// RECOVERY_LITERAL: v1 0x0068A8C8 0x0068A8D3 $SG64254 0x00514F50
 // ORIGINAL: 0x00514F50 ?set_ai@Console@@QAEXH@Z 0x00514F50-0x0051500F FILE BYTE_EXACT
 // TRIED (seed history): closest at 171/191 bytes (mnemonic similarity 0.80) -
 //        VC6 folds each field access into a `[eax*4+CONST]` SIB scale instead
@@ -3812,6 +3790,7 @@ void Console::set_ai(int faction_id) {
     edit_ai_priorities(faction_id);
 }
 
+// RECOVERY_LITERAL: v1 0x0068A8D4 0x0068A8DF $SG64281 0x00515010
 // ORIGINAL: 0x00515010 ?set_tech@Console@@QAEXH@Z 0x00515010-0x005150C2 FILE BYTE_EXACT
 // size      178 bytes
 // prototype void (__thiscall ?set_tech@Console@@QAEXH@Z)(Console* this, int factionID)
@@ -3836,7 +3815,7 @@ void Console::set_tech(int faction_id) {
     if (*research != 0 && *researching >= 0) {
         parse_say(0, Technology[*researching].name, -1, -1);
         parse_num(0, *research);
-        if (X_pop(ConsoleStrTechChange, (NullCallback)0) == 0) {
+        if (X_pop("TECHCHANGE", (NullCallback)0) == 0) {
             return;
         }
     }
@@ -4035,6 +4014,7 @@ void Console::survey() {
     MapWinTable[0]->view_flags_ = saved;
 }
 
+// RECOVERY_LITERAL: v1 0x0068A8E0 0x0068A8ED $SG64354 0x00515530
 // ORIGINAL: 0x00515530 ?survey2@Console@@QAEXXZ 0x00515530-0x005155F5 FILE BYTE_EXACT
 // size      197 bytes
 // prototype void (__thiscall ?survey2@Console@@QAEXXZ)(Console* this)
@@ -4061,7 +4041,7 @@ void Console::survey2() {
         MapWinTable[0]->view_flags_ & 0xffffefff;
     if (tut_check(0x400) != 0) {
         const int slot = ConsoleGlobal.cursor_history_index_;
-        TutorialWindow.tut_map(ConsoleStrTerraSurvey2, ConsoleGlobal.cursor_history_x_[slot],
+        TutorialWindow.tut_map("TERRASURVEY2", ConsoleGlobal.cursor_history_x_[slot],
                                ConsoleGlobal.cursor_history_y_[slot], -1, nullptr, 0, -1, -1);
     }
 }
@@ -4395,6 +4375,8 @@ static int parse_turn_time_clamped(int value) {
 /*
 Purpose: Open the multiplayer time-controls dialog, and on a CUSTOMTIME accept
          re-parse and clamp the seven per-faction turn times and resync.
+// RECOVERY_LITERAL: v1 0x0068A93C 0x0068A945 $SG64426 0x00515900
+// RECOVERY_LITERAL: v1 0x0068A948 0x0068A953 $SG64431 0x00515900
 // ORIGINAL: 0x00515900 ?time_controls@Console@@QAEXXZ 0x00515900-0x00515EE6;0x0065D2EF-0x0065D3F3 FILE BYTE_EXACT
 // TRIED (seed history): a single automatic `Popup popup;` local standing in
 //        for the ~20 individual unwind funclets of the original's Popup
@@ -4415,7 +4397,7 @@ void Console::time_controls() {
     }
 
     if (console_turns_assigned() == 0) {
-        NetMsgPrimary.pop(ConsoleStrHostTime, 5000, 0, 0);
+        NetMsgPrimary.pop("HOSTTIME", 5000, 0, 0);
         return;
     }
 
@@ -4459,7 +4441,7 @@ void Console::time_controls() {
         say_num(custom->accumulated);
         parse_says(6, StringTemp, -1, -1);
 
-        popup.start(PopupStartCaption, ConsoleStrCustomTime, -1, nullptr, 0x44, nullptr);
+        popup.start(PopupStartCaption, "CUSTOMTIME", -1, nullptr, 0x44, nullptr);
         if (popup.exec(0, 0) >= 0) {
             custom->base = parse_turn_time_clamped(atoi(ParseStrBuffer[0].str));
             custom->unit = parse_turn_time_clamped(atoi(ParseStrBuffer[1].str));
@@ -4592,6 +4574,7 @@ void Console::name_landmark(int x, int y) {
 // cursor-history coordinate when either supplied coordinate is outside the
 // map, then asks for confirmation before deleting the named landmark.
 // The three popup keys are the strings at 0x0068A994/0x0068A9A4/0x0068A9B0.
+// RECOVERY_LITERAL: v1 0x0068A9A4 0x0068A9AF $SG64503 0x00516490
 // ORIGINAL: 0x00516490 ?erase_landmark@Console@@QAEXHH@Z 0x00516490-0x005165A6 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["The original 0x00516490..0x005165A6 seed searches a landmark, checks editor permission, confirms LANDMARKKILL, then either sends a multiplayer message or deletes and redraws locally.", "src/map.h owns MapLandmark, MapLandmarkCount, map bounds and landmark helpers; src/console.h owns cursor-history coordinates and faction_id_; src/game.h owns GameState and IsMultiplayerNet.", "The pinned image stores popup keys LANDMARKNONE, LANDMARKNO and LANDMARKKILL at 0x0068A994, 0x0068A9A4 and 0x0068A9B0.", "git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/recovered/units/00516490.cpp"], "reason": "Recover the Console landmark removal command through typed map, game and cursor owners while preserving its historical byte claim in the separate seed until remeasurement. Superseded scaffold retired at user request; historical claims and seed findings are transferred, not freshly granted. Current matching/restoration and any documented unfinished stages remain obligations."}
 // kind      game
@@ -4605,18 +4588,18 @@ void Console::erase_landmark(int x_coord, int y_coord) {
 
     const int landmark_id = find_landmark(x_coord, y_coord, 1);
     if (landmark_id < 0) {
-// RECOVERY_LITERAL: v1 0x0068A994 0x0068A9A1 $SG64509 0x00516490
+// RECOVERY_LITERAL: v1 0x0068A994 0x0068A9A1 $SG64501 0x00516490
         NetMsgPrimary.pop("LANDMARKNONE", 5000, 0, nullptr);
         return;
     }
     if ((GameDataStateStorage.fields_.game_state_ & 0x80) == 0 &&
         valid_landmark(x_coord, y_coord, ConsoleGlobal.faction_id_) == 0) {
-        NetMsgPrimary.pop(EraseLandmarkDeniedKey, 5000, 0, nullptr);
+        NetMsgPrimary.pop("LANDMARKNO", 5000, 0, nullptr);
         return;
     }
 
     parse_says(0, MapLandmark[landmark_id].name, -1, -1);
-// RECOVERY_LITERAL: v1 0x0068A9B0 0x0068A9BD $SG64512 0x00516490
+// RECOVERY_LITERAL: v1 0x0068A9B0 0x0068A9BD $SG64505 0x00516490
     if (X_pop("LANDMARKKILL", nullptr) == 0) {
         return;
     }
@@ -4698,14 +4681,16 @@ void Console::cursor_key(int, int character, int) {
     }
 }
 
+// RECOVERY_LITERAL: v1 0x0068A9C0 0x0068A9CB $SG64552 0x00516930
 // ORIGINAL: 0x00516930 ?menu_detail@Console@@QAEXXZ 0x00516930-0x00516961 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["The 0x00516930 seed sets GameMorePreferences bit 0x200000, calls the Console member at +0x22A2C using its current vehicle, and passes the image string at 0x0068A9C0 to X_pop.", "src/console.h identifies alpha_menu_ at Console +0x22A2C and selected_vehicle_; src/console.cpp already binds the matching MENUDETAIL text as ConsoleStrMenuDetail, and alpha.h names GameMorePreferences."], "reason": "Express menu detail activation through the existing preference flag, typed AlphaMenu member, Console selection state and established string binding."}
+// RECOVERY_BINDING: v1 {"evidence": ["The 0x00516930 seed sets GameMorePreferences bit 0x200000, calls the Console member at +0x22A2C using its current vehicle, and passes the image string at 0x0068A9C0 to X_pop.", "src/console.h identifies alpha_menu_ at Console +0x22A2C and selected_vehicle_; src/console.cpp binds the MENUDETAIL literal, and alpha.h names GameMorePreferences."], "reason": "Express menu detail activation through the existing preference flag, typed AlphaMenu member, Console selection state and established string binding."}
 void Console::menu_detail() {
     GameDataStateStorage.fields_.game_more_preferences_ |= 0x200000;
     alpha_menu_.check(selected_vehicle_);
-    X_pop(ConsoleStrMenuDetail, 0);
+    X_pop("MENUDETAIL", 0);
 }
 
+// RECOVERY_LITERAL: v1 0x0068A9CC 0x0068A9D7 $SG64556 0x00516970
 // ORIGINAL: 0x00516970 ?menu_simple@Console@@QAEXXZ 0x00516970-0x005169A1 FILE BYTE_EXACT
 // size      49 bytes
 // prototype void (__thiscall ?menu_simple@Console@@QAEXXZ)(Console* this)
@@ -4792,7 +4777,7 @@ void Console::menu_simple() {
     // form replaces the MainMenu pun this body used to carry.
     GameDataStateStorage.fields_.game_more_preferences_ &= 0xffdfffff;
     alpha_menu_.check(selected_vehicle_);
-    X_pop(ConsoleStrMenuSimple, 0);
+    X_pop("MENUSIMPLE", 0);
 }
 
 // ORIGINAL: 0x005169B0 ?base_me@Console@@QAEXXZ 0x005169B0-0x005169E6 BYTE_EXACT
@@ -4898,6 +4883,8 @@ void Console::end_my_turn() {
     focus_vehicle_ = current_selection;
 }
 
+// RECOVERY_LITERAL: v1 0x0068AA0C 0x0068AA17 $SG64588 0x00516C50
+// RECOVERY_LITERAL: v1 0x0068AA18 0x0068AA21 $SG64589 0x00516C50
 // ORIGINAL: 0x00516C50 ?show_scen_objectives@Console@@QAEXXZ 0x00516C50-0x00516D98 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["The 0x00516C50 seed parses ObjectiveReqVictory, ObjectivesSuddenDeathVictory and EndingMissionYear before processing faction-specific names.", "src/faction.h defines Players as 0x59C Player records: the seed's 0x00946A50, 0x00946A9C, 0x00946A84, 0x00946D4C, 0x00946D50 and 0x00946D34 references correspond to Player::is_leader_female, title_leader, name_leader, noun_gender, is_noun_plural and noun_faction.", "src/game.h owns GameRules and victory settings; general.h owns GenderDefault, PluralityDefault, parse_num, parse_says and say_year; strings.h owns StringTemp. The original popup keys at 0x0068AA0C and 0x0068AA18 are OBJECTIVES and SCENARIO, respectively.", "The seed's 0x005BF330 caption/label/callback call is represented by xpops.h's x_pop_caption_label, whose implementation forwards with the defaults (-1, no override, flags 0) to the typed full popup."], "reason": "Render scenario objectives through the existing faction, game-state, parser, scratch-buffer and popup owners, preserving the pinned OBJECTIVES and SCENARIO key values."}
 void Console::show_scen_objectives() {
@@ -4920,7 +4907,7 @@ void Console::show_scen_objectives() {
     say_year(StringTemp);
     parse_says(4, StringTemp, -1, -1);
     parse_says(0, StringTemp, -1, -1);
-    X_pop(StrScenarioObjectivesTitle, StrScenarioObjectivesPopup, 0);
+    X_pop("SCENARIO", "OBJECTIVES", 0);
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -5019,31 +5006,33 @@ void Console::use_time_bonus() {
     if (!IsMultiplayerNet) return;
     if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10) &&
         GameDataStateStorage.fields_.net_turn_faction_ != ConsoleGlobal.faction_id_) {
-// RECOVERY_LITERAL: v1 0x0068AA48 0x0068AA50 $SG64640 0x00517060
+// RECOVERY_LITERAL: v1 0x0068AA48 0x0068AA50 $SG64637 0x00517060
         NetMsgPrimary.pop("SIMULNO", 5000, 0, nullptr);
         return;
     }
     const int faction = ConsoleGlobal.faction_id_;
     if (PlayersData[faction].time_bonus_count <= 0) {
         parse_num(0, TimeControl[selection].refresh);
-// RECOVERY_LITERAL: v1 0x0068AA50 0x0068AA5E $SG64643 0x00517060
+// RECOVERY_LITERAL: v1 0x0068AA50 0x0068AA5E $SG64640 0x00517060
         NetMsgPrimary.pop("NOTIMEBONUSES", 5000, 0, nullptr);
         return;
     }
     if (GameDataStateStorage.fields_.game_state_ & 0x800) {
-// RECOVERY_LITERAL: v1 0x0068AA60 0x0068AA6D $SG64645 0x00517060
+// RECOVERY_LITERAL: v1 0x0068AA60 0x0068AA6D $SG64642 0x00517060
         NetMsgPrimary.pop("NOBONUSATEND", 5000, 0, nullptr);
         return;
     }
     if ((GameDataStateStorage.fields_.game_state_ & 2) &&
         ((1u << faction_id_) & NetDaemonNet.primary_state_.trailing_words_[6])) {
-// RECOVERY_LITERAL: v1 0x0068AA70 0x0068AA7C $SG64647 0x00517060
+// RECOVERY_LITERAL: v1 0x0068AA70 0x0068AA7C $SG64644 0x00517060
         NetMsgPrimary.pop("NOBONUSDONE", 5000, 0, nullptr);
         return;
     }
     message_data(0x2306, 0, 0, 0, 0, 0);
 }
 
+// RECOVERY_LITERAL: v1 0x0068AA7C 0x0068AA8B $SG64649 0x00517180
+// RECOVERY_LITERAL: v1 0x0068AA8C 0x0068AA9C $SG64650 0x00517180
 // ORIGINAL: 0x00517180 ?show_version@Console@@QAEXXZ 0x00517180-0x005171C1 FILE BYTE_EXACT
 // size      65 bytes
 // prototype void (__thiscall ?show_version@Console@@QAEXXZ)(Console* this)
@@ -5063,7 +5052,7 @@ void Console::use_time_bonus() {
 void Console::show_version() {
     parse_says(0, ConsoleVersionRelease, -1, -1);
     parse_says(1, ConsoleVersionBuildDate, -1, -1);
-    popp(ScriptPopupFile, ConsoleStrVersionControlX, 0, ConsoleStrAcLogoSm,
+    popp(ScriptPopupFile, "VERSIONCONTROLX", 0, "ac_logo_sm.pcx",
          (NullCallback)0);
 }
 
@@ -5190,94 +5179,79 @@ unsigned char ConsoleKeyByteRegion[6] = {0};
 // RECOVERY_OBJECT: v2 0x00939FCC 0x00939FD0 ?ConsoleInterludeSelection@@3HA 0x00518871
 int ConsoleInterludeSelection = 0;
 
-inline void Console::reset_turn_view() {
-    ambience(0x1E);
-    cursor_active_ = 0;
-    cursor_blink_phase_ = 1;
-    field_23BFC_ = 1;
-    if (survey_mode_ != 0) {
-        survey_mode_ = 0;
-        MapWinTable[0]->draw_map(1);
-    }
-    ::draw_cursor();
-    ConsoleInfoWin.change(0);
-    ConsoleStatusWin.redraw();
-    MapWinTable[0]->main_caption();
-    menu_update();
-}
 
-// RECOVERY_LITERAL: v1 0x0068AA9C 0x0068AAA2 $SG64804 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AAA4 0x0068AAAE $SG64928 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AAB0 0x0068AABE $SG64999 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AAC0 0x0068AAD0 $SG65009 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AAD0 0x0068AADF $SG65015 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AAE0 0x0068AAEC $SG65017 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AA9C 0x0068AAA2 $SG64799 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AAA4 0x0068AAAE $SG64923 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AAB0 0x0068AABE $SG64994 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AAC0 0x0068AAD0 $SG65004 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AAD0 0x0068AADF $SG65010 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AAE0 0x0068AAEC $SG65012 0x005178C0
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AAEC 0x0068AAEE $SG65023 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AAF0 0x0068AAF2 $SG65024 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AAF4 0x0068AAF6 $SG65025 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AAF8 0x0068AB03 $SG65026 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AB04 0x0068AB0D $SG65029 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AB10 0x0068AB15 $SG65030 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AB18 0x0068AB27 $SG65031 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AB28 0x0068AB2F $SG65045 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AB30 0x0068AB32 $SG65046 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AB34 0x0068AB45 $SG65047 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AB48 0x0068AB4A $SG65052 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AB4C 0x0068AB56 $SG65053 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AB58 0x0068AB65 $SG65054 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AB68 0x0068AB70 $SG65055 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AB70 0x0068AB78 $SG65056 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AB78 0x0068AB81 $SG65057 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AB84 0x0068AB8C $SG65063 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AB8C 0x0068AB98 $SG65068 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AB98 0x0068ABA8 $SG65074 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068ABA8 0x0068ABB6 $SG65078 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068ABB8 0x0068ABC8 $SG65082 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068ABC8 0x0068ABD8 $SG65086 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068ABD8 0x0068ABE4 $SG65090 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068ABE4 0x0068ABF1 $SG65094 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068ABF4 0x0068AC02 $SG65098 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AC04 0x0068AC06 $SG65099 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AC08 0x0068AC17 $SG65100 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AC18 0x0068AC1E $SG65112 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AAEC 0x0068AAEE $SG65018 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AAF0 0x0068AAF2 $SG65019 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AAF4 0x0068AAF6 $SG65020 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AAF8 0x0068AB03 $SG65021 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AB04 0x0068AB0D $SG65024 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AB10 0x0068AB15 $SG65025 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AB18 0x0068AB27 $SG65026 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AB28 0x0068AB2F $SG65040 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AB30 0x0068AB32 $SG65041 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AB34 0x0068AB45 $SG65042 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AB48 0x0068AB4A $SG65047 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AB4C 0x0068AB56 $SG65048 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AB58 0x0068AB65 $SG65049 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AB68 0x0068AB70 $SG65050 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AB70 0x0068AB78 $SG65051 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AB78 0x0068AB81 $SG65052 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AB84 0x0068AB8C $SG65058 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AB8C 0x0068AB98 $SG65063 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AB98 0x0068ABA8 $SG65069 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ABA8 0x0068ABB6 $SG65073 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ABB8 0x0068ABC8 $SG65077 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ABC8 0x0068ABD8 $SG65081 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ABD8 0x0068ABE4 $SG65085 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ABE4 0x0068ABF1 $SG65089 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ABF4 0x0068AC02 $SG65093 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AC04 0x0068AC06 $SG65094 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AC08 0x0068AC17 $SG65095 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AC18 0x0068AC1E $SG65107 0x005178C0
 // RECOVERY_LITERAL: v2 merged 0x00682E94 0x00682E97 ??_C@_02HFBK@?3?5?$AA@ 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AC20 0x0068AC22 $SG65113 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AC24 0x0068AC32 $SG65114 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AC34 0x0068AC37 $SG65129 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AC38 0x0068AC3A $SG65130 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AC3C 0x0068AC3E $SG65131 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AC40 0x0068AC42 $SG65132 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AC44 0x0068AC55 $SG65133 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AC58 0x0068AC5A $SG65138 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AC5C 0x0068AC5F $SG65139 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AC60 0x0068AC63 $SG65140 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AC64 0x0068AC6A $SG65141 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AC6C 0x0068AC74 $SG65142 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AC74 0x0068AC7E $SG65143 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AC80 0x0068AC8A $SG65144 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AC8C 0x0068AC98 $SG65145 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AC98 0x0068ACA0 $SG65146 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068ACA0 0x0068ACA8 $SG65147 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068ACA8 0x0068ACB0 $SG65149 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068ACB0 0x0068ACB8 $SG65151 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068ACB8 0x0068ACBD $SG65157 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068ACC0 0x0068ACC2 $SG65158 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068ACC4 0x0068ACD5 $SG65159 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068ACD8 0x0068ACDA $SG65164 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068ACDC 0x0068ACDF $SG65165 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068ACE0 0x0068ACE3 $SG65166 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068ACE4 0x0068ACEB $SG65167 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068ACEC 0x0068ACF1 $SG65168 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068ACF4 0x0068ACFC $SG65169 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068ACFC 0x0068AD04 $SG65170 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AD04 0x0068AD0B $SG65171 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AD0C 0x0068AD12 $SG65172 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AD14 0x0068AD27 $SG65173 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AD28 0x0068AD32 $SG65257 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AD34 0x0068AD3D $SG65266 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AD40 0x0068AD48 $SG65385 0x005178C0
-// RECOVERY_LITERAL: v1 0x0068AD48 0x0068AD52 $SG65388 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AC20 0x0068AC22 $SG65108 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AC24 0x0068AC32 $SG65109 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AC34 0x0068AC37 $SG65124 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AC38 0x0068AC3A $SG65125 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AC3C 0x0068AC3E $SG65126 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AC40 0x0068AC42 $SG65127 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AC44 0x0068AC55 $SG65128 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AC58 0x0068AC5A $SG65133 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AC5C 0x0068AC5F $SG65134 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AC60 0x0068AC63 $SG65135 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AC64 0x0068AC6A $SG65136 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AC6C 0x0068AC74 $SG65137 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AC74 0x0068AC7E $SG65138 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AC80 0x0068AC8A $SG65139 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AC8C 0x0068AC98 $SG65140 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AC98 0x0068ACA0 $SG65141 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ACA0 0x0068ACA8 $SG65142 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ACA8 0x0068ACB0 $SG65144 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ACB0 0x0068ACB8 $SG65146 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ACB8 0x0068ACBD $SG65152 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ACC0 0x0068ACC2 $SG65153 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ACC4 0x0068ACD5 $SG65154 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ACD8 0x0068ACDA $SG65159 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ACDC 0x0068ACDF $SG65160 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ACE0 0x0068ACE3 $SG65161 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ACE4 0x0068ACEB $SG65162 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ACEC 0x0068ACF1 $SG65163 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ACF4 0x0068ACFC $SG65164 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068ACFC 0x0068AD04 $SG65165 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AD04 0x0068AD0B $SG65166 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AD0C 0x0068AD12 $SG65167 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AD14 0x0068AD27 $SG65168 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AD28 0x0068AD32 $SG65252 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AD34 0x0068AD3D $SG65261 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AD40 0x0068AD48 $SG65380 0x005178C0
+// RECOVERY_LITERAL: v1 0x0068AD48 0x0068AD52 $SG65383 0x005178C0
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x005178C0 0x0051B690 0x0051B6CA 0x00517923
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x005178C0 0x0051B670 0x0051B690 0x00517929
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x005178C0 0x0051B6DC 0x0051B739 0x00517FD7
@@ -6737,7 +6711,7 @@ void Console::menu_proc(int command) {
                 return;
             }
         }
-// RECOVERY_LITERAL: v1 0x0068AD54 0x0068AD5F $SG65424 0x0051BC70
+// RECOVERY_LITERAL: v1 0x0068AD54 0x0068AD5F $SG65419 0x0051BC70
         log_say_hex("Menu Event", command, 0, 0);
     }
 
@@ -6806,7 +6780,7 @@ void Console::menu_proc(int command) {
         if (edit_lock() == 0) {
             set_move(0);
         } else {
-// RECOVERY_LITERAL: v1 0x0068AD70 0x0068AD7A $SG65468 0x0051BC70
+// RECOVERY_LITERAL: v1 0x0068AD70 0x0068AD7A $SG65463 0x0051BC70
             NetMsgPrimary.pop("PROTECTED", 5000, 0, nullptr);
         }
         break;
@@ -6884,7 +6858,7 @@ void Console::menu_proc(int command) {
     case 0x313:
         // Separate "PROTECTED" literal from case 0x200's (0x68AD7C vs 0x68AD70).
         if (edit_lock() != 0) {
-// RECOVERY_LITERAL: v1 0x0068AD7C 0x0068AD86 $SG65515 0x0051BC70
+// RECOVERY_LITERAL: v1 0x0068AD7C 0x0068AD86 $SG65510 0x0051BC70
             NetMsgPrimary.pop("PROTECTED", 5000, 0, nullptr);
         } else {
             activate(ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_],
@@ -6935,7 +6909,7 @@ void Console::menu_proc(int command) {
     case 0x724: TutorialWindow.set_tour_stage(7); TutorialWindow.tour(); break;
     case 0x725: TutorialWindow.set_tour_stage(6); TutorialWindow.tour(); break;
     case 0x800: chat(0); break;
-// RECOVERY_LITERAL: v1 0x0068AD60 0x0068AD6E $SG65556 0x0051BC70
+// RECOVERY_LITERAL: v1 0x0068AD60 0x0068AD6E $SG65551 0x0051BC70
     case 0x801: X_pop("VOICEOVERDATA", &pop_wait); break;
     case 0x802: MultiWindow.on_button_clicked(2); break;
     case 0x803: custom_my_faction(); break;
