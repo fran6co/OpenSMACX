@@ -43,6 +43,13 @@
 
 extern int TextColourTable[195];
 
+// CRT startup/atexit establish a live
+// object beginning at 0x822718. The candidate class footprint reaches 0x834D68,
+// but that does not prove the original allocation extent; the caption buffer
+// operand begins at 0x834D6C, with a four-byte gap. Keep only a start binding.
+// RECOVERY_OBJECT: v1 0x00822718 ?PickWinGlobal@@3VPickWin@@A
+PickWin PickWinGlobal;
+
 // The image's dword at 0x00834D68 is zero and has no reference. It sits between
 // PickWinGlobal and PickWinCaptionBuffer, which only a zero-initialised
 // definition ahead of PickWinCaptionBuffer reproduces:
@@ -171,7 +178,6 @@ int PickWin::go_girl() {
 // borrowed C string. Win::init copies the caption immediately into owned
 // storage. Its extent and indirect writers have not been established.
 extern char PickWinCaptionBuffer[];  // initial VA 0x00834D6C; capacity unknown
-extern PickWin PickWinGlobal;        // initialized by the native .CRT wrapper
 
 
 // WORKAROUND(decl): the list reset at 0x00489DF4..0x00489E4E (and again at
@@ -441,16 +447,16 @@ void PickWin::init(void (__cdecl *callback)(int), int mode, int faction) {
 // operand at the relocation site and checked against the literal text in
 // the body; the repeated "JENN282" and "|" are separate unpooled copies at
 // distinct addresses, in source order.
-// RECOVERY_LITERAL: v1 0x00686AD0 0x00686AD9 $SG51082 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686ADC 0x00686AE8 $SG51086 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686AE8 0x00686AF0 $SG51096 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686AF0 0x00686AF8 $SG51097 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686AF8 0x00686B00 $SG51105 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686B00 0x00686B02 $SG51106 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686B04 0x00686B0C $SG51137 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686B0C 0x00686B14 $SG51138 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686B14 0x00686B1C $SG51147 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686B1C 0x00686B1E $SG51148 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686AD0 0x00686AD9 $SG51126 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686ADC 0x00686AE8 $SG51130 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686AE8 0x00686AF0 $SG51140 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686AF0 0x00686AF8 $SG51141 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686AF8 0x00686B00 $SG51149 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686B00 0x00686B02 $SG51150 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686B04 0x00686B0C $SG51181 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686B0C 0x00686B14 $SG51182 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686B14 0x00686B1C $SG51191 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686B1C 0x00686B1E $SG51192 0x00489BA0
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x00489BA0
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x00489BA0
 // ORIGINAL: 0x00489BA0 ?on_button_clicked@PickWin@@QAEXH@Z 0x00489BA0-0x0048A798;0x00657F85-0x006581C9 BYTE_EXACT
@@ -744,13 +750,6 @@ void PickWin::on_redraw() {
 // deleting destructor emit this body; an explicit empty destructor additionally
 // rewrites derived vptrs before member teardown, unlike the original.
 
-
-// CRT startup/atexit establish a live
-// object beginning at 0x822718. The candidate class footprint reaches 0x834D68,
-// but that does not prove the original allocation extent; the caption buffer
-// operand begins at 0x834D6C, with a four-byte gap. Keep only a start binding.
-// RECOVERY_OBJECT: v1 0x00822718 ?PickWinGlobal@@3VPickWin@@A
-PickWin PickWinGlobal;
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x00488780 ?list_was_dblclicked@@YAXH@Z 0x00488780-0x0048879D BYTE_EXACT

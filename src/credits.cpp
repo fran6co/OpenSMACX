@@ -39,7 +39,10 @@ extern LPCSTR CreditsFontFace;
 
 int __cdecl pop_wait();
 
-extern Wave g_CREDITS_WAVE;
+// Pinned init 0x00428750 and registered fini 0x00428770 load this same
+// Wave receiver; start identity only, not complete bounds or startup order.
+// RECOVERY_OBJECT: v1 0x00703E30 ?g_CREDITS_WAVE@@3VWave@@A
+Wave g_CREDITS_WAVE;  // 0x00703E30
 
 // ORIGINAL: 0x00428780 ??0Credits@@QAE@XZ 0x00428780-0x00428830;0x00653110-0x0065315A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["retired seed git:2911e1d2:src/unrecovered/00428780.cpp records the member construction order and zero-filled line array", "Credits embeds real GraphicWin, Font, Buffer, FlatButton and Time members of the original sizes"], "reason": "Use genuine C++ base and member construction instead of fixed vtable stores and placement-new at raw offsets."}
@@ -201,24 +204,6 @@ void Credits::draw_credits() {
   }
   graphicWin2_.on_update();
 }
-
-// ===== MANAGED GLOBALS - real objects, homed to their domain =====
-// In the shipped image these live at fixed data addresses and are
-// constructed before WinMain by the CRT's dynamic-initializer walk
-// (winedbg-confirmed: walker return 0x00644EEB, table at 0x682568..).
-// Here the same recovered constructors run through this build's own
-// startup, and the matching destructors close them at exit. Addresses of
-// the ones documented individually live beside their definitions.
-// Pinned init 0x00428750 and registered fini 0x00428770 load this same
-// Wave receiver; start identity only, not complete bounds or startup order.
-// RECOVERY_OBJECT: v1 0x00703E30 ?g_CREDITS_WAVE@@3VWave@@A
-Wave g_CREDITS_WAVE;  // 0x00703E30
-// ===== MANAGED GLOBALS - real objects, homed to their domain =====
-// In the shipped image these live at fixed data addresses and are
-// constructed before WinMain by the CRT's dynamic-initializer walk
-// (winedbg-confirmed: walker return 0x00644EEB, table at 0x682568..).
-// Here the same recovered constructors run through this build's own
-// startup, and the matching destructors close them at exit.
 
 /*
 Purpose: ?on_key_click@Credits@@QAEXHH@Z - dispatch to slot 0xe8 of this object's OWN

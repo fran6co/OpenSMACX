@@ -38,6 +38,12 @@ static char FameWinWideCaption[4];
 #include "reportif.h"
 #include "tutwin.h"
 
+// hall_of_fame's receiver at 0x0074DAF8 and the original g_FAMEWIN
+// initializer/finalizer at 0x004483D0/0x004483F0 identify this as a
+// process-lifetime object. Its end is the adjacent HallOfFameIOMode slot.
+// RECOVERY_OBJECT: v2 0x0074DAF8 0x00759194 ?g_FAMEWIN@@3VFameWin@@A 0x004483D0
+FameWin g_FAMEWIN;
+
 // RECOVERY_OBJECT: v2 0x00759194 0x00759198 ?HallOfFameIOMode@@3HA 0x0044AF90
 int HallOfFameIOMode;  // 0x00759194
 
@@ -858,8 +864,8 @@ int __cdecl hof_save() {
     // The pinned hall_of_fame and hof_save fopen calls both reference the
     // initial "wb\0" bytes at 0x68460C; this writable-data correspondence does
     // not claim runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x68460C 0x68460F $SG59008 0x44AE50
-    // RECOVERY_LITERAL: v1 0x684610 0x68461D $SG59009 0x44AE50
+    // RECOVERY_LITERAL: v1 0x68460C 0x68460F $SG59042 0x44AE50
+    // RECOVERY_LITERAL: v1 0x684610 0x68461D $SG59043 0x44AE50
     FILE *file = fopen("hallfame.jhh", "wb");
     if (file == 0) {
         return 1;
@@ -887,8 +893,8 @@ int __cdecl hof_load() {
     // The pinned hall_of_fame and hof_load fopen calls both reference the
     // initial "rb\0" bytes at 0x684620; this writable-data correspondence does
     // not claim runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x684620 0x684623 $SG59014 0x44AE50
-    // RECOVERY_LITERAL: v1 0x684624 0x684631 $SG59015 0x44AE50
+    // RECOVERY_LITERAL: v1 0x684620 0x684623 $SG59048 0x44AE50
+    // RECOVERY_LITERAL: v1 0x684624 0x684631 $SG59049 0x44AE50
     FILE *f = fopen("hallfame.jhh", "rb");
     if (f == 0) {
         clear_hall_of_fame();
@@ -900,12 +906,6 @@ int __cdecl hof_load() {
 }
 
 
-
-// hall_of_fame's receiver at 0x0074DAF8 and the original g_FAMEWIN
-// initializer/finalizer at 0x004483D0/0x004483F0 identify this as a
-// process-lifetime object. Its end is the adjacent HallOfFameIOMode slot.
-// RECOVERY_OBJECT: v2 0x0074DAF8 0x00759194 ?g_FAMEWIN@@3VFameWin@@A 0x004483D0
-FameWin g_FAMEWIN;
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x0044B100 ??1FameWin@@QAE@XZ 0x0044B100-0x0044B1FF;0x00654D60-0x00654DF6 FILE BYTE_EXACT

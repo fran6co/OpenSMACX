@@ -49,6 +49,10 @@
 #include "console.h"   // ConsoleGlobal, the object at 0x009156B0
 #include "mapwin.h"    // MainInterfaceGlobal, the object at 0x007AE820
 
+// Extent: compiled sizeof 0xa0; next mapped object 0x006EEF7C, gap unreferenced.
+// RECOVERY_OBJECT: v2 0x006EEED8 0x006EEF78 ?g_BattleWin@@3VBattleWin@@A 0x004219B0
+BattleWin g_BattleWin;  // 0x006EEED8
+
 // Superseded seed deleted; the seed path below is historical Git provenance.
 // ORIGINAL: 0x004219E0 ?init@BattleWin@@QAEXXZ 0x004219E0-0x00421B1F BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["pinned image 4219E0..421B1F complete instructions", "historical seed src/recovered/units/004219e0.cpp", "421B0D stores the incoming receiver at 7AE818, slot 10 of InterfaceRegistry at 7AE7F0; BattleWin's SubInterface base is at offset zero"], "reason": "Initialize the genuine BattleWin owner, preserving rectangle arithmetic and automatic Buffer lifetime, then publish its typed interface pointer in the shared registry. The old independent receiver-slot interpretation was incorrect; its original identity is retained beside InterfaceRegistry."}
@@ -161,16 +165,16 @@ inline void report_unit_color(O &o, T0 p0, T1 p1, T2 p2, T3 p3) { o.set_text_col
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x00421B50
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x00421B50
 // RECOVERY_LITERAL: v2 merged 0x00682E94 0x00682E97 ??_C@_02HFBK@?3?5?$AA@ 0x00421B50
-// RECOVERY_LITERAL: v1 0x00682EA4 0x00682EA6 $SG51555 0x00421B50
-// RECOVERY_LITERAL: v1 0x00682EA8 0x00682EAA $SG51556 0x00421B50
-// RECOVERY_LITERAL: v1 0x00682EAC 0x00682EAE $SG51563 0x00421B50
-// RECOVERY_LITERAL: v1 0x00682EB0 0x00682EB2 $SG51564 0x00421B50
-// RECOVERY_LITERAL: v1 0x00682EB4 0x00682EB6 $SG51565 0x00421B50
-// RECOVERY_LITERAL: v1 0x00682EB8 0x00682EBA $SG51566 0x00421B50
-// RECOVERY_LITERAL: v1 0x00682EBC 0x00682EBE $SG51569 0x00421B50
-// RECOVERY_LITERAL: v1 0x00682EC0 0x00682EC2 $SG51570 0x00421B50
-// RECOVERY_LITERAL: v1 0x00682EC4 0x00682EC6 $SG51571 0x00421B50
-// RECOVERY_LITERAL: v1 0x00682EC8 0x00682ECA $SG51572 0x00421B50
+// RECOVERY_LITERAL: v1 0x00682EA4 0x00682EA6 $SG51575 0x00421B50
+// RECOVERY_LITERAL: v1 0x00682EA8 0x00682EAA $SG51576 0x00421B50
+// RECOVERY_LITERAL: v1 0x00682EAC 0x00682EAE $SG51583 0x00421B50
+// RECOVERY_LITERAL: v1 0x00682EB0 0x00682EB2 $SG51584 0x00421B50
+// RECOVERY_LITERAL: v1 0x00682EB4 0x00682EB6 $SG51585 0x00421B50
+// RECOVERY_LITERAL: v1 0x00682EB8 0x00682EBA $SG51586 0x00421B50
+// RECOVERY_LITERAL: v1 0x00682EBC 0x00682EBE $SG51589 0x00421B50
+// RECOVERY_LITERAL: v1 0x00682EC0 0x00682EC2 $SG51590 0x00421B50
+// RECOVERY_LITERAL: v1 0x00682EC4 0x00682EC6 $SG51591 0x00421B50
+// RECOVERY_LITERAL: v1 0x00682EC8 0x00682ECA $SG51592 0x00421B50
 // Rewritten from the image (2026-11-13): two written-out portrait blocks, the
 // report re-entered by `goto again` with first_vehicle_id replaced, ten
 // say_num expansions (one 0x50 buffer each). Restored original behaviour:
@@ -775,23 +779,6 @@ void BattleWin::on_iface_selected(int, int) {
 // member was also tried, 1 of 2.
 
 
-// ===== MANAGED GLOBALS - real objects, homed to their domain =====
-// In the shipped image these live at fixed data addresses and are
-// constructed before WinMain by the CRT's dynamic-initializer walk
-// (winedbg-confirmed: walker return 0x00644EEB, table at 0x682568..).
-// Here the same recovered constructors run through this build's own
-// startup, and the matching destructors close them at exit. Addresses of
-// the ones documented individually live beside their definitions.
-// Extent: compiled sizeof 0xa0; next mapped object 0x006EEF7C, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x006EEED8 0x006EEF78 ?g_BattleWin@@3VBattleWin@@A 0x004219B0
-BattleWin g_BattleWin;  // 0x006EEED8
-
-// ===== MANAGED GLOBALS - real objects, homed to their domain =====
-// In the shipped image these live at fixed data addresses and are
-// constructed before WinMain by the CRT's dynamic-initializer walk
-// (winedbg-confirmed: walker return 0x00644EEB, table at 0x682568..).
-// Here the same recovered constructors run through this build's own
-// startup, and the matching destructors close them at exit.
 // ===== atexit-registered timer callbacks (image teardown thunks) =====
 /*
 Purpose: ?timer_callback_daemon@BattleWin@@QAAXHH@Z - run 1 (ORIGINAL(s)->*teardown)() on fixed globals,

@@ -39,6 +39,13 @@
 // RECOVERY_GENERATED: v1 vtable 0x0066C880 ? ??_7MonuWin@@6BWin@@@ 0x00477C80
 // RECOVERY_GENERATED: v1 vtable 0x0066C878 0x0066C880 ??_7MonuWin@@6BBuffer@@@ 0x00477C80
 
+// Trigger476AE1 supplies this complete singleton to init. The constructor
+// and destructor establish36DC bytes; the adjacent count is independent.
+// RECOVERY_OBJECT: v2 0x007F9F58 0x007FD634 ?MonumentWindowGlobal@@3VMonuWin@@A 0x00476A50
+MonuWin MonumentWindowGlobal;
+// RECOVERY_OBJECT: v2 0x007FD634 0x007FD638 ?MonumentWindowCount@@3HA 0x00476A50
+int MonumentWindowCount;
+
 // The window captions the two GraphicWin::init calls pass; each is
 // referenced only by MonuWin::init (0x4722BB, 0x472361) and lies in the
 // uninitialised .data tail after MonumentWindowCount.
@@ -940,13 +947,6 @@ int MonuWin::on_key_click(int key, int state) {
   }
   return 1;
 }
-
-// Trigger476AE1 supplies this complete singleton to init. The constructor
-// and destructor establish36DC bytes; the adjacent count is independent.
-// RECOVERY_OBJECT: v2 0x007F9F58 0x007FD634 ?MonumentWindowGlobal@@3VMonuWin@@A 0x00476A50
-MonuWin MonumentWindowGlobal;
-// RECOVERY_OBJECT: v2 0x007FD634 0x007FD638 ?MonumentWindowCount@@3HA 0x00476A50
-int MonumentWindowCount;
 
 // Native476A50: Player flags use59C-byte stride, records use4F4-byte stride.
 // Both tables have real source owners; the old int-pointer scaling was wrong.
