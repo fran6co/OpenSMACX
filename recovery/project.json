@@ -1430,23 +1430,6 @@
           "-c"
         ]
       },
-      "src/graphicwin.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "/Og",
-          "/Ot",
-          "/Oy",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
-          "-MT",
-          "/W4",
-          "-c"
-        ]
-      },
       "src/jackal/strings.cpp": {
         "flags": [
           "/nologo",
@@ -2861,23 +2844,6 @@
           "/Gy",
           "/Ob2",
           "/Oy-",
-          "-c"
-        ]
-      },
-      "src/graphicwin_events.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "-MT",
-          "/W4",
-          "/Og",
-          "/Ot",
-          "/Oy",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
           "-c"
         ]
       },

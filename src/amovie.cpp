@@ -24,6 +24,16 @@
 #include "filewin.h"
 #include "spritebox.h"
 #include "net_class.h"
+
+// VC6 emits the inline movie destructor after the MCI member and before
+// the UV2 player destructor introduced by the next header.
+// ORIGINAL: 0x00404310 ??1AlphaMovie@@QAE@XZ 0x00404310-0x00404395;0x00650710-0x0065073B BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["source:src/unrecovered/00404310.cpp", "source:src/alphamovie.cpp:amovie_project"], "reason": "Model AlphaMovie teardown as a C++ destructor with explicit close and compiler-managed MCIVideo/member and GraphicWin/base destruction"}
+// symbol    ??1AlphaMovie@@UAE@XZ
+inline AlphaMovie::~AlphaMovie() {
+    close();
+}
+
 #include "uv2player.h"  // amovie_project's player
 #include "mapwin.h"  // MainInterfaceGlobal, the owner passed to GraphicWin::init
 #include "console.h"  // flush_input
@@ -43,8 +53,8 @@
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x00403BA0 ?amovie_project@@YAXH@Z 0x00403BA0-0x00403BDF BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Native403BA3..3BD4 opens MOVLIST/PROJECTS, consumes one row plus positive project_id rows, then dispatches text_item to the real char* movie overload403BE0; initial literals682754/682748 verified in pinned image.", "src/recovered/units/00403ba0.cpp", "Root-only console-movie-wrapper-20261001 central dependency closure; immutable task baseline preserved."], "reason": "Recover complete source-owned movie selection and project-index wrapper with proper Popup lifetime, typed facilities, actual text parsing and existing movie playback. Retain exact seed identities and all original spans; no match or acceptance claim is granted by this binding."}
-// RECOVERY_LITERAL: v1 0x00682748 0x00682751 $SG56789 0x00403BA0
-// RECOVERY_LITERAL: v1 0x00682754 0x0068275C $SG56790 0x00403BA0
+// RECOVERY_LITERAL: v1 0x00682748 0x00682751 $SG56796 0x00403BA0
+// RECOVERY_LITERAL: v1 0x00682754 0x0068275C $SG56797 0x00403BA0
 void __cdecl amovie_project(int project_id) {
     if (text_open("MOVLIST", "PROJECTS") != 0) return;
     text_get();
@@ -343,8 +353,16 @@ int AlphaMovie::on_key_click(int, int) {
 // symbol    ?on_lose_mouse_capture@Win@@UAEXXZ
 // body      src/jackal/win.h
 
+// ORIGINAL: 0x00404290 ?update@AlphaMovie@@QAEXXZ 0x00404290-0x00404298 BYTE_EXACT
+// symbol    ?on_update@GraphicWin@@UAEXXZ
+// body      src/jackal/graphicwin.h
+
 // ORIGINAL: 0x004042A0 ?UNK8@AlphaMovie@@QAEHHH@Z 0x004042A0-0x004042A8 BYTE_EXACT
 // symbol    ?on_link_clicked@GraphicWin@@UAEHHPAD@Z
+// body      src/jackal/graphicwin.h
+
+// ORIGINAL: 0x004042B0 sub_4042b0 0x004042B0-0x004042B3 FILE BYTE_EXACT
+// symbol    ?is_graphicwin@GraphicWin@@UAEPAV1@XZ
 // body      src/jackal/graphicwin.h
 
 /*
@@ -366,13 +384,6 @@ Purpose: Shut the MCI device down; the palette member is destroyed by the
 Return Value: n/a
 Status: Complete
 */
-
-// ORIGINAL: 0x00404310 ??1AlphaMovie@@QAE@XZ 0x00404310-0x00404395;0x00650710-0x0065073B BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["source:src/unrecovered/00404310.cpp", "source:src/alphamovie.cpp:amovie_project"], "reason": "Model AlphaMovie teardown as a C++ destructor with explicit close and compiler-managed MCIVideo/member and GraphicWin/base destruction"}
-// symbol    ??1AlphaMovie@@UAE@XZ
-AlphaMovie::~AlphaMovie() {
-    close();
-}
 
 // ORIGINAL: 0x004043A0 ??_GAlphaMovie@@UAEPAXI@Z 0x004043A0-0x004043C1 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["historical deleting-thunk source src/deleting_thunks.cpp; original full spans retained: 0x004043A0-0x004043C1", "Pinned class constructor ??0AlphaMovie@@QAE@XZ at 0x00404010 stores original class/view table VA 0x669458 at 0x00404049 (mov dword ptr [esi], 0x669458); the current genuine owner vftable ??_7AlphaMovie@@6BWin@@@ selects generated ??_GAlphaMovie@@UAEPAXI@Z in slot 0 (+0x0) through weak entry ??_EAlphaMovie@@UAEPAXI@Z (mode 2).", "Pinned ??_GAlphaMovie@@UAEPAXI@Z at 0x004043A0 calls the source-mapped ??1AlphaMovie@@QAE@XZ at 0x00404310, then tests byte ptr [ebp + 8], 1; je 0x4043ba bypasses scalar delete when bit 0 is clear, while bit 0 set calls 0x0064557F; it save original this; call destructor; delete only when flags bit 0 is set; return saved this with ret 4.", "The real class lifetime is owned by src/alphamovie.cpp; its compiler-emitted deleting symbol and vftable slot carry this original identity. Hand-written adapter bodies with live adjustor callers remain until those callers are independently qualified and transferred. The linked weak/COMDAT copy is not used to choose source ownership.", "the source writer preserves the historical mapping's exactness state (historical exactness obligation retained); current compiler extent is not asserted equal to the original span"], "reason": "Bind the original AlphaMovie scalar deleting-destructor identity to the actual compiler-emitted class deleting destructor in its genuine owner translation unit. The original constructor's pinned vptr store and the current owner's physical table slot identify this class/view; no callback/thunk body is hand-authored here."}
@@ -398,6 +409,12 @@ Return Value: n/a
 Status: Complete
 */
 
+
+// ORIGINAL: 0x00404420 sub_404420 0x00404420-0x0040442B FILE BYTE_EXACT
+// symbol    ?is_graphicwin@GraphicWin@@WEEE@AEPAV1@XZ
+// Compiler-owned secondary-base entry: Buffer lies at GraphicWin +0x444.
+// Original Buffer-side slot 1 at 0x00670C5C points here; this entry forwards
+// to the self-query at 0x004042B0. There is no handwritten C++ thunk body.
 
 /*
 Purpose: Step the receiver back to the subobject ??_GAlphaMovie@@UAEPAXI@Z

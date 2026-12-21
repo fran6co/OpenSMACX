@@ -58,14 +58,6 @@ GraphicWinCaptionDraw GraphicWinFieldA0CDefault;  // 0x009B33C0
 // RECOVERY_OBJECT: v2 0x009B3394 0x009B33C0 ?GraphicWinInitDefaults@@3UGraphicWinFrameDefaults@@A 0x006027F2
 GraphicWinFrameDefaults GraphicWinInitDefaults;
 
-
-// ORIGINAL: 0x00404420 sub_404420 0x00404420-0x0040442B FILE BYTE_EXACT
-// compile_context src/apopup.cpp
-// symbol    ?is_graphicwin@GraphicWin@@WEEE@AEPAV1@XZ
-// Compiler-owned secondary-base entry: Buffer lies at GraphicWin +0x444.
-// Original Buffer-side slot 1 at 0x00670C5C points here; this entry forwards
-// to the self-query at 0x004042B0. There is no handwritten C++ thunk body.
-
 // Process-lifetime borrowed colour-map pointer, originally a zero-filled DWORD
 // at 0x009B3390. The pinned image has only the two fill loads: no direct writer
 // or address escape was found. That is not proof against computed indirect

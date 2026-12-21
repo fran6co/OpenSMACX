@@ -74,15 +74,9 @@ struct GraphicWinFrameDefaults {
     Sprite *noncaption_middle;
 };
 
-
  /*
   * GraphicWin class
   */
-// The optional paint hook stored at 0xA10. See redraw's Verification note:
-// it is entered by a bare `call eax` with nothing pushed and ECX not set, so
-// it is not __thiscall, and zero-argument __cdecl and __stdcall are
-// indistinguishable here.
-typedef void(__cdecl func_graphic_win_paint_hook)();
 typedef int (__cdecl *GraphicWinCaptionDraw)(GraphicWin *, char *, Buffer *);
 // These public bases let derived controls use their inherited Win and Buffer
 // state. Their access labels do not establish the original source visibility.
@@ -110,7 +104,7 @@ class GraphicWin : public Win, public Buffer {
   // Install instance frame assets, then recompute available corner minima.
   void apply_frame_sprites(const NCSprites *sprites);
   // load_interface455C73 changes this one corner before recomputing minima.
-  void set_frame_top_right(Sprite *sprite) { frame_top_right_ = sprite; }
+  void set_frame_top_right(Sprite *sprite);
 
  public:
   // Paint frame sprites or the owned-buffer overlay, preserving the clip.
@@ -126,9 +120,6 @@ class GraphicWin : public Win, public Buffer {
   void on_mouse_move(int x, int y, unsigned int keys, int from_parent);
   GraphicWin();
   ~GraphicWin();
-  // One override serves Win slot 61 and Buffer slot 1. The secondary-base
-  // entry adjusts Buffer's receiver back to this GraphicWin automatically.
-  virtual GraphicWin *is_graphicwin();
   // Distinct allocated screen buffer; the inherited Buffer remains a separate source.
   Buffer *owned_buffer() const { return owned_buffer_; }
   virtual int resize(int width, int height, int client_size);
@@ -140,6 +131,9 @@ class GraphicWin : public Win, public Buffer {
   // this derived entry (0x005D63E0), which delegates to Win::set_rects.
   virtual void set_rects();
 
+  // Win slot 63: constructor-installed table 0x0066FC50 selects 0x00404290.
+  // AlphaMovie, MapWin and Console inherit this same surface-update callback.
+  virtual void on_update() { update(0); }
   // Original table66FC50 ends with these two slots after Win's88 slots.
   // Win::on_l_button_down5F652E consumes slot88's result: nonzero continues
   // ordinary left-down delivery. StringBox432720 forwards the same hook.
@@ -147,6 +141,9 @@ class GraphicWin : public Win, public Buffer {
   // and canvas pointers. All observed original derived tables inherit it.
   // 0x004042A0 is mapped through AlphaMovie in amovie.cpp.
   virtual int on_link_clicked(int, char *) { return 1; }  // slot88,4042A0
+  // One override serves Win slot 61 and Buffer slot 1. The secondary-base
+  // entry adjusts Buffer's receiver back to this GraphicWin automatically.
+  virtual GraphicWin *is_graphicwin() { return this; }
 // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_caption_draw@GraphicWin@@UAEXPADPAVBuffer@@@Z 0x005D4CF0
   virtual void on_caption_draw(char *, Buffer *) {}       // slot89,404260
   // Original GraphicWin vtable slot 67 overrides Win's non-client painter.
@@ -185,9 +182,6 @@ class GraphicWin : public Win, public Buffer {
   void fill(int color);
   // Win slot 62; original PushButton entry 0x00670D58 selects 0x005D5A70.
   virtual void redraw();
-  // Win slot 63: constructor-installed table 0x0066FC50 selects 0x00404290.
-  // AlphaMovie, MapWin and Console inherit this same surface-update callback.
-  virtual void on_update();
   // 0x005D56B0  ?update@GraphicWin@@QAEXPAUGraphicWin@@@Z - public,
   // __thiscall, void(GraphicWin *). The one-argument overload; the siblings
   // take (int, int, int, int, GraphicWin *) and (RECT *, GraphicWin *).
@@ -264,26 +258,21 @@ class GraphicWin : public Win, public Buffer {
   // by default, installed from outside, entered with no arguments. Was
   // `uint32_t paint_hook_` - same four bytes, and the caller stops casting.
   // Provisional name: GraphicWin::update 0x005D5630 calls it before on_redraw
-  func_graphic_win_paint_hook *paint_hook_;
+  // The optional paint hook stored at 0xA10. See redraw's Verification note:
+  // it is entered by a bare `call eax` with nothing pushed and ECX not set, so
+  // it is not __thiscall, and zero-argument __cdecl and __stdcall are
+  // indistinguishable here.
+  void (__cdecl *paint_hook_)();
 };
 
 // Buffer::fill is not recovered yet, so it is reached through a seam on the
 // window's own buffer at 0x444.
-
 
 static_assert(sizeof(GraphicWin) == 0xA14,
               "GraphicWin layout must match the legacy ABI");
 
 // Process default copied into caption_draw_hook_ by close().
 extern GraphicWinCaptionDraw GraphicWinFieldA0CDefault;
-
-
-
-// Borrowed process colour-map pointer, initially null in the pinned image.
-// Both transparent fill overloads consult it after copying the parent surface.
-// A null pointer leaves the copied pixels unchanged.
-extern unsigned char *GraphicWinColorMapTable;
-
 
 // The eleven process window defaults init republishes, at 0x009B3394 - one
 // contiguous block between the colour-map slot GraphicWinColorMapTable

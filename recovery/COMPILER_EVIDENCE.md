@@ -158,7 +158,7 @@ loop shape, unit coupling) and the measured-neutral levers live in
 - Imported disassembler names and `library` flags are not dependency or class
   identities. Tiny bodies can collide with library signatures: the IDA9 export
   calls `0x004042B0` an `Iostream_init` constructor, while the original table
-  slots and adjustor at `0x00404420`, preserved in `src/graphicwin.cpp`, identify
+  slots and adjustor at `0x00404420`, preserved in `src/amovie.cpp`, identify
   the real `GraphicWin::get_graphic_win` self-query. The same export's
   `Iostream_init` labels at `0x00616D70` and `0x00634BA0` therefore do not prove
   runtime ownership. Its Concurrency template labels at `0x00447D10` and
