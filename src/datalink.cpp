@@ -185,6 +185,17 @@ static inline void dl_upper_name(LPSTR name) {
     CharUpperA(StringTemp);
 }
 
+// Reverse-order member/base destruction belongs to the compiler. In particular,
+// Caviar::~Caviar owns close(); this body must not close the renderer twice.
+// ORIGINAL: 0x00432290 ??1Datalink@@QAE@XZ 0x00432290-0x004325AA;0x006531D0-0x006533A2 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["git:f2ebb605:src/recovered/units/00432290.cpp"], "reason": "Original construction and reverse teardown establish real Flic/Caviar, an eighteen-element FlatButton array and eleven Font members. The owner performs its scalar initialization/reset; genuine member/base lifetimes replace manual vtables and original-address teardown."}
+// symbol    ??1Datalink@@UAE@XZ
+inline Datalink::~Datalink() {
+    history_[0] = 0;
+    history_count_ = 0;
+    suppress_history_ = 0;
+}
+
 // The Datalink singleton, 0x00703EA0 in the shipped image - the storage the
 // `Datalink *const DatalinkMain` binding used to name (see datalink.h). Plain
 // data, not a call target; the Datalink constructor that builds it runs from
@@ -2990,7 +3001,7 @@ static inline void append_upper_name(LPSTR name) {
 // The unpooled TU still has one "TECH" object for draw_tech and the copy
 // draw_entry expands: both sites go through this helper's literal.
 static inline void append_tech_topic() {
-    // RECOVERY_LITERAL: v1 0x006834D8 0x006834DD $SG55647 0x00430B30
+    // RECOVERY_LITERAL: v1 0x006834D8 0x006834DD $SG55651 0x00430B30
     strcat(StringTemp, "TECH");
 }
 
@@ -3188,7 +3199,7 @@ void Datalink::draw_terraform() {
     // The help topics are this unit's own literals: 0x004317E7 pushes
     // "HELPTERRAFORM", 0x0043187F "HELPTERRA", 0x0043189C/0x004318A3 the
     // "LAND"/"SEA" pair.
-    // RECOVERY_LITERAL: v1 0x00683514 0x00683522 $SG55725 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683514 0x00683522 $SG55729 0x00431180
     strcat(StringTemp, "HELPTERRAFORM");
     popup.start(DatalinkHelpFile, StringTemp, -1, 0, 0, 0);
     set_font(&body_font_, 0, 0, &link_font_);
@@ -3197,10 +3208,10 @@ void Datalink::draw_terraform() {
     set_text_color_hyper(0x96, -1, 1, 1);
     write_strings(&popup.unit_ids_, rect.left, rect.top, rect.right - rect.left, 0);
     StringTemp[0] = 0;
-    // RECOVERY_LITERAL: v1 0x00683524 0x0068352E $SG55726 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683524 0x0068352E $SG55730 0x00431180
     strcat(StringTemp, "HELPTERRA");
-    // RECOVERY_LITERAL: v1 0x00683530 0x00683535 $SG55727 0x00431180
-    // RECOVERY_LITERAL: v1 0x00683538 0x0068353C $SG55728 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683530 0x00683535 $SG55731 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683538 0x0068353C $SG55732 0x00431180
     strcat(StringTemp, land ? "LAND" : "SEA");
     char number[80];
     itoa(action, number, 10);
@@ -3686,16 +3697,5 @@ void Datalink::on_iface_group_clicked(int, int, int category) {
         listBox_.redraw();
         draw_entry();
     }
-}
-
-// Reverse-order member/base destruction belongs to the compiler. In particular,
-// Caviar::~Caviar owns close(); this body must not close the renderer twice.
-// ORIGINAL: 0x00432290 ??1Datalink@@QAE@XZ 0x00432290-0x004325AA;0x006531D0-0x006533A2 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["git:f2ebb605:src/recovered/units/00432290.cpp"], "reason": "Original construction and reverse teardown establish real Flic/Caviar, an eighteen-element FlatButton array and eleven Font members. The owner performs its scalar initialization/reset; genuine member/base lifetimes replace manual vtables and original-address teardown."}
-// symbol    ??1Datalink@@UAE@XZ
-Datalink::~Datalink() {
-    history_[0] = 0;
-    history_count_ = 0;
-    suppress_history_ = 0;
 }
 

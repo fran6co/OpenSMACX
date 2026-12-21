@@ -99,6 +99,31 @@ static_assert(offsetof(NetWinFactionDataPrefix, sequence_) == 0x0C,
 // used by Console.
 
 
+// Native 0x004834E0: explicit resource and control shutdown precedes normal
+// compiler-owned teardown of the typed members and GraphicWin base.
+// Superseded seed deleted; seed paths below are historical Git provenance.
+// ORIGINAL: 0x004834E0 ??1NetWin@@QAE@XZ 0x004834E0-0x004837B4;0x00656650-0x0065673F BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/004834e0.cpp", "recovery/tasks/netwin-owner-coverage.json"], "reason": "Recover true destructor with typed automatic member and base teardown, retaining observed explicit frees, state resets and close calls. Native baseline/candidate controls and complete isolated application compile/link passed; no matching or game acceptance claim."}
+// symbol    ??1NetWin@@UAE@XZ
+inline NetWin::~NetWin() {
+    if (faction_records_ != nullptr) {
+        free_if_set(faction_records_);
+        faction_records_ = nullptr;
+    }
+    if (faction_records_copy_ != nullptr) {
+        free_if_set(faction_records_copy_);
+        faction_records_copy_ = nullptr;
+    }
+    field_761C_ = -1;
+    field_7620_ = -1;
+
+    spot_.shutdown();
+    stringBox_.close();
+    editBox_.close();
+    checkBox_.close();
+    flatButton1_.close();
+}
+
 // Startup at 0x0047AFF0 passes 0x0080A6F8 to the NetWin constructor.
 // NetWin::close clears the last observed dword at +0x7730 (0x00481D43).
 // The initial storage span excludes the unassigned dword at 0x00811E2C.
@@ -1613,8 +1638,8 @@ Purpose: Paint the custom-rules panel: the panel and title frames, the
          is set. The standing free-technology checkbox (row id 100, the
          inverted 0x10 bit) is drawn before the text opens; row 15 draws
          nothing; after row 7 the walk jumps to the second column.
-// RECOVERY_LITERAL: v1 0x006868A4 0x006868A6 $SG57548 0x0047F960
-// RECOVERY_LITERAL: v1 0x006868A8 0x006868AE $SG57550 0x0047F960
+// RECOVERY_LITERAL: v1 0x006868A4 0x006868A6 $SG57559 0x0047F960
+// RECOVERY_LITERAL: v1 0x006868A8 0x006868AE $SG57561 0x0047F960
 // ORIGINAL: 0x0047F960 ?draw_custom_rules@NetWin@@QAEXXZ 0x0047F960-0x0047FE2E FILE BYTE_EXACT
 // symbol    ?draw_custom_rules@NetWin@@QAEXXZ
 // size      1230 bytes
@@ -2827,7 +2852,7 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
     // Slow path: rebuild the table from the localized faction text. The
     // CUSTOMFACTIONS count is discovered by walking until text_item is empty.
     int custom_count = 0;
-// RECOVERY_LITERAL: v1 0x00686908 0x00686917 $SG57835 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686908 0x00686917 $SG57840 0x00481FD0
     if (text_open(AlphaxFileID, "CUSTOMFACTIONS") == 0) {
         text_get();
         while (*text_item() != 0) {
@@ -2856,7 +2881,7 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
 
     faction_records_->record_count_ = static_cast<uint8_t>(record_count);
     faction_records_->record_type_ = 7;
-// RECOVERY_LITERAL: v1 0x00686918 0x00686921 $SG57848 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686918 0x00686921 $SG57853 0x00481FD0
     if (text_open(AlphaxFileID, "FACTIONS") != 0) {
         return;
     }
@@ -2869,7 +2894,7 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
         text_get();
         strcpy(faction_records_->records_[name_index++].filename_, text_item());
     }
-// RECOVERY_LITERAL: v1 0x00686924 0x00686930 $SG57855 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686924 0x00686930 $SG57860 0x00481FD0
     if (text_open(AlphaxFileID, "NEWFACTIONS") != 0) {
         return;
     }
@@ -2878,7 +2903,7 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
         text_get();
         strcpy(faction_records_->records_[name_index++].filename_, text_item());
     }
-// RECOVERY_LITERAL: v1 0x00686930 0x0068693F $SG57860 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686930 0x0068693F $SG57865 0x00481FD0
     if (text_open(AlphaxFileID, "CUSTOMFACTIONS") != 0) {
         return;
     }
@@ -2908,11 +2933,11 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
         faction_records_->records_[record_index].leader_name_[0x17] = 0;
 
         StringTemp[0] = 0;
-// RECOVERY_LITERAL: v1 0x00686940 0x00686945 $SG57870 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686940 0x00686945 $SG57875 0x00481FD0
         netwin_art_name(faction_records_->records_[record_index].filename_, ".pcx");
 
         if (buffer.load_pcx(StringTemp, 0, 0xa, 0xec) != 0) {
-// RECOVERY_LITERAL: v1 0x00686948 0x00686954 $SG57872 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686948 0x00686954 $SG57877 0x00481FD0
             buffer.load_pcx("faction.pcx", 0, 0xa, 0xec);
         }
         faction_records_->records_[record_index].color_ =
@@ -3505,32 +3530,6 @@ Status: Complete
 */
 void NetWin::alloc_slots() {
 }
-
-// Native 0x004834E0: explicit resource and control shutdown precedes normal
-// compiler-owned teardown of the typed members and GraphicWin base.
-// Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x004834E0 ??1NetWin@@QAE@XZ 0x004834E0-0x004837B4;0x00656650-0x0065673F BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/004834e0.cpp", "recovery/tasks/netwin-owner-coverage.json"], "reason": "Recover true destructor with typed automatic member and base teardown, retaining observed explicit frees, state resets and close calls. Native baseline/candidate controls and complete isolated application compile/link passed; no matching or game acceptance claim."}
-// symbol    ??1NetWin@@UAE@XZ
-NetWin::~NetWin() {
-    if (faction_records_ != nullptr) {
-        free_if_set(faction_records_);
-        faction_records_ = nullptr;
-    }
-    if (faction_records_copy_ != nullptr) {
-        free_if_set(faction_records_copy_);
-        faction_records_copy_ = nullptr;
-    }
-    field_761C_ = -1;
-    field_7620_ = -1;
-
-    spot_.shutdown();
-    stringBox_.close();
-    editBox_.close();
-    checkBox_.close();
-    flatButton1_.close();
-}
-
 
 /*
 Purpose: Construct a lobby row, not the GraphicWin base. Native4824C2

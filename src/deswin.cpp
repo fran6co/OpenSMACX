@@ -79,6 +79,13 @@
 
 // Renderer origin is the existing veh.cpp object VehLightDirMap.
 
+// ORIGINAL: 0x0043ECB0 ??1DesignWin@@QAE@XZ 0x0043ECB0-0x0043EDA6;0x00653E70-0x00653F0D BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["task:designwin-lifetime-owner", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:43ECB0..43EDA6;653E70..653F0D", "actual source:designwin.h member/base declarations; reverse fonts3/2/1,Buffer,Caviar,Time,Spots2/1,FlatButtons25,GraphicWin;SubInterface destructor trivial.", "historical seed:src/recovered/units/0043ecb0.cpp; complete identity/spans/status and useful findings retained; retirement requires native verification."], "reason": "Recover normal and exception-unwind destruction through genuine DesignWin members and bases. Body invokes close(); the compiler owns reverse subobject destruction, EH cleanup and vptr transitions. Original unclaimed seed measured mismatch at instruction10; no matching claim is granted."}
+// symbol    ??1DesignWin@@UAE@XZ
+inline DesignWin::~DesignWin() {
+    close();
+}
+
 // The vehicle chassis animation queries this same window's Win base at
 // 0x004C2BE9; the original receiver is the complete object at 0x0071F2B0.
 // Extent: compiled sizeof 0x145b8; next mapped object 0x0073396C, gap unreferenced.
@@ -1739,7 +1746,7 @@ void DesignWin::draw_special_1(int redraw) {
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0x228 / 4));
     space();
-// RECOVERY_LITERAL: v1 0x00683554 0x00683556 $SG61287 0x00435B30
+// RECOVERY_LITERAL: v1 0x00683554 0x00683556 $SG61291 0x00435B30
     strcat(StringTemp, "1"); // Original first special-ability title numeral.
     CharUpperA(StringTemp);
     Buffer::set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
@@ -1785,7 +1792,7 @@ void DesignWin::draw_special_2(int redraw) {
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0x228 / 4));
     space();
-// RECOVERY_LITERAL: v1 0x00683560 0x00683562 $SG61300 0x00435DE0
+// RECOVERY_LITERAL: v1 0x00683560 0x00683562 $SG61304 0x00435DE0
     strcat(StringTemp, "2"); // Original second special-ability title numeral.
     CharUpperA(StringTemp);
     Buffer::set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
@@ -3840,7 +3847,7 @@ void DesignWin::select_name() {
     // The original prompt token at 0x006838F4 is DESIGNNAME.
 // The retained prototype-name prompt identifies DESIGNNAME independently of measurement.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x006838F4 0x006838FF $SG62110 0x0043BE30
+// RECOVERY_LITERAL: v1 0x006838F4 0x006838FF $SG62114 0x0043BE30
     if (X_pop_ask("DESIGNNAME", 31, name, 0, 0) == 0) {
         if (strlen(ParseStrBuffer[0].str) == 0) {
             prototype_name_[0] = 0;
@@ -5557,13 +5564,6 @@ inline int DesignWin::on_iface_dialog_back_draw(GraphicWin *) {
 // RECOVERY_SHARED: v1 0x00404240 0x00404245 ?on_iface_dialog_item_back_draw@DesignWin@@UAEHPAVGraphicWin@@HHPAUtagRECT@@@Z 0x0043D120
 inline int DesignWin::on_iface_dialog_item_back_draw(GraphicWin *, int, int, RECT *) {
     return 0;
-}
-
-// ORIGINAL: 0x0043ECB0 ??1DesignWin@@QAE@XZ 0x0043ECB0-0x0043EDA6;0x00653E70-0x00653F0D BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["task:designwin-lifetime-owner", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:43ECB0..43EDA6;653E70..653F0D", "actual source:designwin.h member/base declarations; reverse fonts3/2/1,Buffer,Caviar,Time,Spots2/1,FlatButtons25,GraphicWin;SubInterface destructor trivial.", "historical seed:src/recovered/units/0043ecb0.cpp; complete identity/spans/status and useful findings retained; retirement requires native verification."], "reason": "Recover normal and exception-unwind destruction through genuine DesignWin members and bases. Body invokes close(); the compiler owns reverse subobject destruction, EH cleanup and vptr transitions. Original unclaimed seed measured mismatch at instruction10; no matching claim is granted."}
-// symbol    ??1DesignWin@@UAE@XZ
-DesignWin::~DesignWin() {
-    close();
 }
 
 // 0x0043EE10 destructor seed: reset and close the enclosing GraphicWin and

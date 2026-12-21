@@ -56,6 +56,16 @@ void __cdecl slide_hide(GraphicWin *window, int mode);
 // RECOVERY_OBJECT: v1 0x00737CD0 ?DiploCallbackState737CD0@@3HA
 int DiploCallbackState737CD0;
 
+// Superseded seed deleted; seed paths below are historical Git provenance.
+// ORIGINAL: 0x00440D50 ??1DiploPop@@QAE@XZ 0x00440D50-0x00440EB8;0x006547B0-0x00654871 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Original440D50..440EB8 and unwind6547B0..654871 restore the class tables, perform the same two Time stops, virtual hide and direct GraphicWin close as close(), then resetA94/20B0/2154. Normal C++ destructor dispatch supplies those table transitions; no table stores are handwritten.", "440DEB onward destroys FlatButton[3] in reverse, then Flic2/Flic1 including their Palette/Buffer members, Time2/Time1, Font3/Font2/Font1, and GraphicWin. The complete unwind path preserves the same partially live subobjects. Existing downstream lifecycle and renderer limitations are not waived."], "reason": "Recover complete diplomacy-popup destruction through close followed by automatic reverse member and base destruction."}
+// symbol    ??1DiploPop@@UAE@XZ
+inline DiploPop::~DiploPop() {
+    // The original inlines close before reverse member/base teardown.
+    // Normal C++ destruction also owns partial-construction unwinding.
+    close();
+}
+
 // CRT entry 0x0043EFC0 constructs this object and registers 0x0043EFE0,
 // which destroys the same receiver. The CRT table at 0x00682080 contains
 // that initializer. Its complete constructed member footprint is 0x433C;
@@ -1007,14 +1017,4 @@ void DiploPop::init() {
         flatButtons_[button_index].hide();
     }
     field_20B0_ = 0;
-}
-
-// Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x00440D50 ??1DiploPop@@QAE@XZ 0x00440D50-0x00440EB8;0x006547B0-0x00654871 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Original440D50..440EB8 and unwind6547B0..654871 restore the class tables, perform the same two Time stops, virtual hide and direct GraphicWin close as close(), then resetA94/20B0/2154. Normal C++ destructor dispatch supplies those table transitions; no table stores are handwritten.", "440DEB onward destroys FlatButton[3] in reverse, then Flic2/Flic1 including their Palette/Buffer members, Time2/Time1, Font3/Font2/Font1, and GraphicWin. The complete unwind path preserves the same partially live subobjects. Existing downstream lifecycle and renderer limitations are not waived."], "reason": "Recover complete diplomacy-popup destruction through close followed by automatic reverse member and base destruction."}
-// symbol    ??1DiploPop@@UAE@XZ
-DiploPop::~DiploPop() {
-    // The original inlines close before reverse member/base teardown.
-    // Normal C++ destruction also owns partial-construction unwinding.
-    close();
 }
