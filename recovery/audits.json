@@ -29,7 +29,6 @@
         "short-named fixed-address binding": 0,
         "anonymous fixed-address global": 0,
         "word_state.cpp markers": 3,
-        "span_math.cpp markers": 1,
         "stringstruct.cpp markers": 26
       },
       "counters": [
@@ -37,12 +36,6 @@
           "name": "word_state.cpp markers",
           "kind": "text",
           "path": "src/word_state.cpp",
-          "pattern": "ORIGINAL: 0x"
-        },
-        {
-          "name": "span_math.cpp markers",
-          "kind": "text",
-          "path": "src/span_math.cpp",
           "pattern": "ORIGINAL: 0x"
         },
         {

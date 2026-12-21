@@ -173,6 +173,52 @@ void __cdecl load_inverts() {
     }
 }
 
+namespace span_math {
+
+// Only +0x10/+0x14 are supported; the prefix is a bounded access view,
+// not a complete object layout or named original owner.
+struct EndpointPairView {
+    uint32_t reserved_00_[4];
+    int low_at_10_;
+    int high_at_14_;
+};
+
+typedef char EndpointPairView_low_at_10[
+    offsetof(EndpointPairView, low_at_10_) == 0x10 ? 1 : -1];
+typedef char EndpointPairView_high_at_14[
+    offsetof(EndpointPairView, high_at_14_) == 0x14 ? 1 : -1];
+
+
+
+/*
+Purpose: Half the sum of an argument and a span read out of a structure.
+
+             mov ecx,[ebp+8] / mov eax,[ecx+0x14] / mov edx,[ecx+0x10]
+             sub eax,edx / mov edx,[ebp+0xc] / add eax,edx
+             cdq / sub eax,edx / sar eax,1 / ret
+
+         Arithmetic wraps in 32 bits before signed division by two; the
+         original cdq/sub/sar sequence truncates toward zero.
+
+// RECOVERY_ROLE: SCAFFOLD Bounded standalone span arithmetic; original argument type, caller domain and containing object remain unresolved.
+// ORIGINAL: 0x00408470 sub_408470 0x00408470-0x0040848A BYTE_EXACT
+// RECOVERY_BINDING: v1 {"reason":"Own the complete cdecl span calculation between load_inverts and the BaseWin constructor in original address order, with a typed access prefix rather than a void-pointer redirect; do not infer an original class or complete allocation.","evidence":["pinned:0x00408470-0x0040848A reads the pointer at stack+8 and int addend at stack+C, loads pointer+14 before pointer+10, wraps subtraction/addition and divides the signed result by two toward zero","source:EndpointPairView models only the accessed +10/+14 words; caller and original containing type remain unknown"]}
+// symbol    ?half_span_plus_addend@span_math@@YAHPBUEndpointPairView@1@H@Z
+// size      26 bytes
+// prototype unresolved: (const prefix view *, int addend)
+// callers   0   call targets   0
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: (a->[0x14] - a->[0x10] + b) / 2
+Status: Complete
+*/
+int half_span_plus_addend(const EndpointPairView *source,
+                                     int addend) {
+    return (source->high_at_14_ - source->low_at_10_ + addend) / 2;
+}
+}  // namespace span_math
+
 /*
 Purpose: Construct BaseWin's large aggregate of sub-windows: a ProdPicker, a
          second GraphicWin, several Sprite runs, a FlatButton, a Buffer, a
@@ -1078,12 +1124,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
     // Cases in the image's block order (jump table 0x40BFE4).
     switch (action) {
     case 1:
-        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG62632 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG62653 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 0; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 2:
-        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG62636 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG62657 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].order = 0;
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
@@ -1111,12 +1157,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         zoom(Vehs[vehicle_id].home_base_id, 0);
         return;
     case 10:
-        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG62647 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG62668 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { sleep(vehicle_id); synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 11:
-        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG62651 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG62672 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 2; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
@@ -1127,7 +1173,7 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         else if (ReportWinGlobal.is_visible()) ReportWinGlobal.redraw();
         return;
     case 30:
-        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG62659 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG62680 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
         Vehs[vehicle_id].order = 24;
@@ -4666,10 +4712,10 @@ setup:
                     parse_num(2, BaseCurrent->minerals_accumulated - proposed);
 
                     StringTemp[0] = 0;
-                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG64049 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG64070 0x00417040
                     strcat(StringTemp, "RETOOLPENALTY");
                     say_num(Rules.retool_strictness);
-                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG64051 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG64072 0x00417040
                     if (Rules.retool_exemption != 0) strcat(StringTemp, "A");
 
                     popup.start(PopupStartCaption, StringTemp, -1, 0, 0, 0);
@@ -4708,7 +4754,7 @@ setup:
             }
         }
 
-        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG64071 0x00417040
+        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG64092 0x00417040
         log_say("BASE: changed production", BaseIDCurrentSelected, a1,
                 BaseCurrent->queue_production_id[a1]);
         if (a1 == 0) {
@@ -5042,7 +5088,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64228 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64249 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;

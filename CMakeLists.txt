@@ -158,7 +158,6 @@ set(OPENSMACX_SOURCES
     src/stdafx.cpp
     src/apopup.cpp
     src/asave.cpp
-    src/span_math.cpp
     src/basewin.cpp
     src/battlewin.cpp
     src/colortables.cpp
@@ -562,10 +561,6 @@ set_property(SOURCE
     src/socwin.cpp
     src/vehdraw.cpp
     APPEND PROPERTY COMPILE_OPTIONS "/Z7")
-# Keep these measured frame-based helper owners on their explicit source profile.
-set_source_files_properties(
-    src/span_math.cpp
-    PROPERTIES COMPILE_OPTIONS "/Oy-")
 # Application arithmetic and text utilities use the established frame profile.
 # The remaining General helpers retain their existing source recipe.
 set_source_files_properties(src/application_math.cpp src/bitmask.cpp 
