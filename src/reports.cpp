@@ -330,39 +330,18 @@ inline int ReportIF::on_iface_dialog_back_draw(::GraphicWin *) {
 // ORIGINAL: 0x00496950 _$E19 0x00496950-0x0049695A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x6825ec selects original initializer0x496930..0x496946, registering fini0x496950..0x49695a; complete independent decode establishes exclusive boundaries.", "Source-owned object?ReportWinGlobal@@3VReportWin@@A identifies original storage0x876478. Startup arguments/calls: call 0x4ad6b0; push 0x496950. Cleanup receiver/calls: mov ecx, 0x876478; jmp 0x4ad3b0. Constructor/destructor targets retain their existing class-owned source mappings.", "Historical standalone ReportWin COFF selected local initializer _$E21 through .CRT$XCU and cleanup _$E19, both referencing the genuine source global. Original NetMsg argument triples and implicit PlanWin/Console most-derived flags are preserved by the existing declarations; complete virtual-base teardown is compiler-owned, not authored offsets.", "Current local helper symbols interpret present emission, not original debug names or historical TU boundaries. Object starts do not prove allocation extents. This binding establishes neither cross-TU global order, masked-reference correctness, strict linked preservation, dependency-provider equivalence nor runtime/game acceptance; excluded guarded sprite cleanup remains separate.", "The source-owned ReportWinGlobal now shares reportif.cpp with ReportIfGlobal, in pinned CRT order. Physical compiler qualification resolves its initializer to _$E13 and cleanup to _$E11, targeting the actual ReportWin constructor/destructor; the adjacent symbol fact binds the corresponding original entry. These local names do not prove a historical filename or retained selection."], "reason": "Bind original exit identity to the genuine compiler-generated lifetime of ?ReportWinGlobal@@3VReportWin@@A in its actual source owner; no manual lifecycle callback is authored."}
 // symbol    _$E19
-#include "stdafx.h"
 #include "font_metrics.h"
 #include <math.h>
 #include <stddef.h>
 #include "random.h"
-#include "basewin.h"
 #include "infowin.h"
 #include "popup.h"
 #include "mapwin.h"
-#include "reportwin.h"
-#include "reportif.h"  // ReportIfGlobal - the singleton on_key_click re-reports
-#include "menu.h"
-#include "win.h"
-#include "sprite.h"  // g_IFACE_TECH_TREE_ARROW_SPRITES - labs_line's arrow
 #include "datalink.h"  // DatalinkMain - the research screen's host window
-#include "maininterface.h"  // MainInterfaceGlobal - the set_modal owner
 #include "tutwin.h"  // TutWinBaseWindow - the report's base-map zoom target
-#include "alpha.h"
 #include "socialwin.h"
-#include "console.h"
-#include "technology.h"
-#include "game.h"
-#include "base.h"
-#include "netdaemon.h"
 #include "pulldown.h"
-#include "faction.h"
-#include "log.h"
-#include "veh.h"
-#include "worldwin.h"
-#include "map.h"
-#include "general.h"
 #include "council.h"
-#include "text.h"
 
 static_assert(offsetof(ReportWin, attack_frame_) == 0xF934,
               "ReportWin explosion frame offset");
@@ -1945,10 +1924,7 @@ void ReportWin::draw_labs() {
         // One index for the scan and the child loops: the image keeps the
         // scan counter in the children's i slot [ebp-0xc] (packrev).
         for (; i < 0xB2 && count <= 4; i++) {
-            // WORKAROUND(decl): the folded prerequisite test keeps VC6's
-            // memory operand on the left at 0x4996DE with the social scan below.
-            if (((&Technology[i >> 1].preq_tech_1)[i & 1]
-                     ? (&Technology[i >> 1].preq_tech_1)[i & 1] : 0) == tech) {
+            if ((&Technology[i >> 1].preq_tech_1)[i & 1] == tech) {
                 // UNSURE: the image carries both count and a pointer.
                 ids[3 + count] = i >> 1;
                 count++;
@@ -2316,10 +2292,7 @@ void ReportWin::draw_labs() {
             // 0x49A8D0..0x49AACA: armor.
             StringTemp[0] = 0;
             for (v_4 = 0; v_4 < 14; v_4++) {
-                // WORKAROUND(decl): VC6 folds the identical arms after placing
-                // the shared ids[0] reload at 0x499FE8 on both passes.
-                if ((Armor[v_4].preq_tech
-                         ? Armor[v_4].preq_tech : Armor[v_4].preq_tech) == tech) {
+                if (Armor[v_4].preq_tech == tech) {
                     if (!StringTemp[0]) {
                         strcat(StringTemp, label_get(0x128 / 4));
                         say_colon();
@@ -2418,12 +2391,9 @@ void ReportWin::draw_labs() {
             // 0x49AD86..0x49AF76: facilities 1..133.
             StringTemp[0] = 0;
             for (v_4_L2454 = 1; v_4_L2454 < 134; v_4_L2454++) {
-                // WORKAROUND(decl): folded tests keep all four comparisons
-                // against EBX memory-first at 0x49AD9C, 0x49ADA1, 0x49ADFA
-                // and 0x49AEC5 despite the volatile read in the social scan.
                 const RulesFacility &facility = Facility[v_4_L2454];
-                if ((facility.preq_tech ? facility.preq_tech : 0) == tech
-                    || (facility.free_tech ? facility.free_tech : 0) == tech) {
+                if (facility.preq_tech == tech
+                    || facility.free_tech == tech) {
                     if (!StringTemp[0]) {
                         strcat(StringTemp, label_get(0x110 / 4));
                         say_colon();
@@ -2432,7 +2402,7 @@ void ReportWin::draw_labs() {
                     }
                     // Genuine original: the opening parenthesis of the
                     // free-facility note precedes the facility name.
-                    if ((facility.free_tech ? facility.free_tech : 0) == tech) {
+                    if (facility.free_tech == tech) {
                         paren_on();
                     }
                     if (!datalink) {
@@ -2446,7 +2416,7 @@ void ReportWin::draw_labs() {
                         LPSTR name = StringTable.get(facility.name);
                         help_create_link(StringTemp, name, id);
                     }
-                    if ((facility.free_tech ? facility.free_tech : 0) == tech) {
+                    if (facility.free_tech == tech) {
                         space();
                         strcat(StringTemp, label_get(0x4DC / 4));
                         paren_off();
@@ -2469,10 +2439,8 @@ void ReportWin::draw_labs() {
             StringTemp[0] = 0;
             for (v_4 = 0; v_4 < 4; v_4++) {
                 for (int j = 0; j < 4; j++) {
-                    // WORKAROUND(volatile): load tech before the prerequisite
-                    // and compare EAX against EDX at 0x49AF97.
-                    if (SocialCategories[v_4].preq_tech[j]
-                        == static_cast<const volatile int &>(tech)) {
+                    const int prerequisite = SocialCategories[v_4].preq_tech[j];
+                    if (tech == prerequisite) {
                         if (!StringTemp[0]) {
                             strcat(StringTemp, label_get(0x118 / 4));
                             say_colon();
