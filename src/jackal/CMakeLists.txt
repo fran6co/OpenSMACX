@@ -12,7 +12,7 @@
 # objects. In the image their members interleave with Jackal's in
 # dependency-resolution waves, which LINK produces only within one archive.
 # Keep the compiler settings on the individual object targets. The linker
-# searches the resulting archive as one set of members.
+# searches those members together in the second archive.
 #
 # The member list is in image order (each unit's main .text run, tumap.py);
 # LINK takes archive members by need, so the order records the evidence and
@@ -28,27 +28,38 @@ add_library(jackal STATIC
     basepop.cpp scroll.cpp basebutton.cpp flatbutton.cpp
     stringlist.cpp dialog.cpp listbox.cpp radiobut.cpp checkbox.cpp
     spritebox.cpp editgroup.cpp dialogs.cpp filewin.cpp editbox.cpp time.cpp
-    strings.cpp caviar.cpp font.cpp texture.cpp imagebutton.cpp
+    strings.cpp caviar.cpp)
+
+# Reconstruct the extraction boundary after Caviar (0x616AA0..0x618EA0).
+# BaseWin's generated cleanup references ~Font before its constructor calls
+# Caviar. A single archive therefore puts Font's 0x7B0 bytes before Caviar.
+# Two searches preserve the image order without forcing any symbol live.
+# This is a layout reconstruction, not evidence for two historical libraries.
+add_library(jackal_tail STATIC
+    font.cpp texture.cpp imagebutton.cpp
     random.cpp parse.cpp log.cpp polygon.cpp graphics_language.cpp
     popup_api.cpp filemap.cpp number_parsing.cpp hsv.cpp stringbox.cpp
     flic.cpp buttongroup.cpp autosound.cpp pushbutton.cpp directdraw.cpp
     jackal.cpp net_class.cpp checkbutton.cpp net_fifo.cpp vector.cpp
     env_open.cpp filebox.cpp texheap.cpp ddinit.cpp video.cpp cursor.cpp
     trig.cpp net_session_picker.cpp video_queue.cpp)
-target_include_directories(jackal PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 # JACKAL.LIB was built with the VC6 SP3 back end (build 8447), the game with
 # RTM (8168): the image's Rich header has 66 C++ objects at 8447 beside 126 at
 # 8168, and a paired whole-tree screen (2026-11-21) lost no Jackal function
 # under SP3 and gained ClassList<JackalVoiceRx>::add 0x00633180, while the
 # application lost 30. The wrapper's explicit recipe option selects the SP3
 # BIN (recovery/environment/wine.py, ~/opt/vc6sp3/PROVENANCE.md).
-get_target_property(_jackal_sources jackal SOURCES)
-set_property(SOURCE ${_jackal_sources} APPEND PROPERTY COMPILE_OPTIONS "--compiler=vc6sp3")
-target_compile_definitions(jackal PRIVATE $<$<CONFIG:Debug>:BUILD_DEBUG>)
-target_compile_options(jackal PRIVATE /W4 "--repro-root=${PROJECT_SOURCE_DIR}")
+foreach(part IN ITEMS jackal jackal_tail)
+    target_include_directories(${part} PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+    get_target_property(_jackal_sources ${part} SOURCES)
+    set_property(SOURCE ${_jackal_sources} APPEND PROPERTY COMPILE_OPTIONS "--compiler=vc6sp3")
+    target_compile_definitions(${part} PRIVATE $<$<CONFIG:Debug>:BUILD_DEBUG>)
+    target_compile_options(${part} PRIVATE /W4 "--repro-root=${PROJECT_SOURCE_DIR}")
+endforeach()
 # Firaxis's Caviar wrapper (caviar.cpp) drives the AnimaTek library and
 # includes its headers.
-target_link_libraries(jackal PUBLIC caviar zlib)
+target_link_libraries(jackal_tail PUBLIC caviar zlib)
+target_link_libraries(jackal PUBLIC jackal_tail)
 
 # Native member-reference verification needs these owners' actual CodeView types.
 # Qualified /Z7 controls preserve their runtime code, data, EH and FPO content.

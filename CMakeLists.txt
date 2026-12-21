@@ -603,6 +603,7 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
 target_include_directories(OpenSMACX PRIVATE "${OPENSMACX_TERRAIN_DIRECTORY}" src/uv)
 # The Firaxis Caviar wrapper in Jackal reads generated tables too.
 target_include_directories(jackal PRIVATE "${OPENSMACX_TERRAIN_DIRECTORY}")
+target_include_directories(jackal_tail PRIVATE "${OPENSMACX_TERRAIN_DIRECTORY}")
 
 target_compile_definitions(OpenSMACX PRIVATE
     $<$<CONFIG:Debug>:BUILD_DEBUG>
@@ -631,7 +632,7 @@ target_compile_options(OpenSMACX PRIVATE "$<$<COMPILE_LANGUAGE:ASM_MASM>:-nologo
 # DirectDrawCreate follows uV. Jackal adds DirectDrawEnumerateA and
 # DirectPlay, which follow the CRT and the DirectSound and dialog imports.
 target_link_libraries(OpenSMACX PRIVATE
-    advapi32 shell32 dxguid ddraw dplayx jackal kernel32 user32 gdi32 winmm vfw32
+    advapi32 shell32 dxguid ddraw dplayx jackal jackal_tail kernel32 user32 gdi32 winmm vfw32
     libcmt dsound comdlg32)
 
 # `/MAP /MAPINFO:LINES` is the only debug format in this toolchain that gdb can
@@ -812,6 +813,7 @@ function(opensmacx_apply_optimization target)
 endfunction()
 opensmacx_apply_optimization(OpenSMACX NO_INTRINSICS)
 opensmacx_apply_optimization(jackal NO_INTRINSICS)
+opensmacx_apply_optimization(jackal_tail NO_INTRINSICS)
 opensmacx_apply_optimization(caviar POOLED)
 
 
