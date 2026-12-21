@@ -100,14 +100,7 @@ Buffer Win::drawing_buffer_;
 // RECOVERY_OBJECT: v4 0x009B7490 0x009B7A18 ?ScreenBuffer@@3VBuffer@@A 0x0044CF7C target ?screen_buffer_@Win@@2VBuffer@@A
 Buffer Win::screen_buffer_;
 
-// The initializer's 14-entry grid uses process-wide scratch storage.
-// RECOVERY_OBJECT: v1 0x009B7B10 ?DesignGridButtonIndex@@3HA
-int DesignGridButtonIndex;
 
-// The process window handle is produced by Win::open's CreateWindowExA
-// and consumed by the window/message-pump and DirectDraw owners.
-// RECOVERY_OBJECT: v2 0x009B7B28 0x009B7B2C ?HandleMain@@3PAUHWND__@@A 0x005FBF00
-HWND HandleMain;  // 0x009B7B28
 // `DirectDrawCreate` (DDInit::init) is the one symbol this tree needs out of
 // ddraw.lib; it is on the CMake link line now, where dxguid already was.
 
@@ -815,119 +808,232 @@ int Win::UNK1(int, int, int, int, int, int, int, int, int) {
     return 0;
 }
 
-// RECOVERY_OBJECT: v2 0x009B7B2C 0x009B7B30 ?WinSharedHdc@@3PAUHDC__@@A 0x005EB9A0
-HDC WinSharedHdc;          // 0x009B7B2C
 // Original: set_modal writes the indexed receiver at 5EE1B2; release_modal compacts/clears it. Start only, not original capacity.
 // RECOVERY_OBJECT: v1 0x009B6EF8 ?WinModalStack@@3PAPAVWin@@A
 Win *WinModalStack[4];     // 0x009B6EF8
-// Original: init_class publishes GetModuleHandleA at 5F0242; close_class reloads/clears this cell at 5F0504/5F0516.
-// RECOVERY_OBJECT: v1 0x009B7B14 ?WinInstance@@3PAUHINSTANCE__@@A
-HINSTANCE WinInstance;     // 0x009B7B14
-// RECOVERY_OBJECT: v2 0x009B7B1C 0x009B7B20 ?WinScreenWidth@@3HA 0x004E0EA0
-int WinScreenWidth;        // 0x009B7B1C
-// Original 0x005EFD14 stores SM_CYSCREEN's result, read at 0x005D559B/0x0050E925; start only.
-// Bound: scalar; every original access is a dword at the start, never indexed, and the following bytes are never referenced.
-// RECOVERY_OBJECT: v2 0x009B7B20 0x009B7B24 ?WinScreenHeight@@3HA 0x004032E6
-int WinScreenHeight;       // 0x009B7B20
-// Original 0x005F2502 publishes a receiver; 0x005F2290 loads it and 0x005F257A clears the cell.
-// RECOVERY_OBJECT: v2 0x009B7AAC 0x009B7AB0 ?WinTrackingWindow@@3PAVWin@@A 0x005F0959
-Win *WinTrackingWindow;    // 0x009B7AAC
-// Original: OnMouseMove reads/publishes the hover pointer at 5F22D6/5F231C. This binds pointer storage, not its pointee.
-// Bound: scalar; every original access is a dword at the start, never indexed, and the following bytes are never referenced.
-// RECOVERY_OBJECT: v2 0x009B7A7C 0x009B7A80 ?WinHoverWindow@@3PAVWin@@A 0x005EB713
-Win *WinHoverWindow;      // 0x009B7A7C
-// flush_input clears these Win pointer cells at 5FD15D/5FD163 and again
-// at 5FD19E/5FD1A4. These bind starts only, not allocation or lifetime bounds.
-// RECOVERY_OBJECT: v2 0x009B7ACC 0x009B7AD0 ?WinPointerOwner1@@3PAVWin@@A 0x005EB641
-Win *WinPointerOwner1;
-// RECOVERY_OBJECT: v2 0x009B7AD0 0x009B7AD4 ?WinPointerOwner2@@3PAVWin@@A 0x005EB646
-Win *WinPointerOwner2;
-// Independent DWORD loads/stores at 615E60/615E6C and 615E72/615EDB;
-// 5F60DD/5F60E5 compare and clear the second pointer, not its pointee.
-// RECOVERY_OBJECT: v2 0x009B7ABC 0x009B7AC0 ?WinPointerOwner3@@3PAVWin@@A 0x00615E60
-Win *WinPointerOwner3;
-// RECOVERY_OBJECT: v2 0x009B7AC0 0x009B7AC4 ?WinPointerOwner4@@3PAVWin@@A 0x00615E60
-Win *WinPointerOwner4;
-// Original 0x005EE314 restores the pointer compared with receivers at 0x0063C390/0x0063C4E8; cell only.
-// RECOVERY_OBJECT: v2 0x009B7AE0 0x009B7AE4 ?WinFocusWindow@@3PAVWin@@A 0x004A5D33
-Win *WinFocusWindow;       // 0x009B7AE0
-// Original: set_modal publishes owner at 5EE1F5; release_modal restores it at 5EE30E; get_mouse_window reloads it at 5F71FE.
-// RECOVERY_OBJECT: v2 0x009B7ADC 0x009B7AE0 ?WinModalWindow@@3PAVWin@@A 0x005EE1F5
-Win *WinModalWindow;       // 0x009B7ADC
 // init stores Win pointers at 5EC067/5EC08C; add_parent repeats those
 // array accesses at 5F509C/5F50C7. init admits 40 roots (5EC030);
 // those pointer slots end at the independently used dirty RECT (5F17C7).
 // add_parent has no capacity guard: this extent is not a bounds-safety proof.
 // RECOVERY_OBJECT: v2 0x009B6E48 0x009B6EE8 ?WinRootWindows@@3PAPAVWin@@A 0x005EBD80
 Win *WinRootWindows[40];
-// init increments this scalar at 5EC092-93; on_char reloads it at
-// 5F611E/5F6168. It is the count value, not an address-backed alias.
-// RECOVERY_OBJECT: v1 0x009B7B34 ?WinRootCount@@3HA
-int WinRootCount;
-// Original 0x005F2309/0x005F251E pass this shared scalar through mouse dispatch; start only.
-// RECOVERY_OBJECT: v2 0x009B7AA4 0x009B7AA8 ?WinMouseDirect@@3HA 0x005F09E8
-int WinMouseDirect;        // 0x009B7AA4
 // RECOVERY_OBJECT: v2 0x009B6628 0x009B662C ?WinMouseScreenX@@3HA 0x005F6AF3
 int WinMouseScreenX;       // 0x009B6628
 // RECOVERY_OBJECT: v2 0x009B662C 0x009B6630 ?WinMouseScreenY@@3HA 0x005F6B01
 int WinMouseScreenY;       // 0x009B662C
-// Extent: compiled sizeof 0x4; read as a dword at 0x005F187D.
-// RECOVERY_OBJECT: v2 0x009B7A40 0x009B7A44 ?WinClipWidth@@3HA 0x005F187D
-int WinClipWidth;            // 0x009B7A40
-// Extent: compiled sizeof 0x4; read as a dword at 0x005F1878.
-// RECOVERY_OBJECT: v2 0x009B7A44 0x009B7A48 ?WinClipHeight@@3HA 0x005F1878
-int WinClipHeight;           // 0x009B7A44
+
+// Original: set_modal writes indexed owners at 5EE1B9; release_modal compacts/clears and restores them. Start only, not capacity.
+// RECOVERY_OBJECT: v1 0x009B7A1C ?WinFocusStack@@3PAPAVWin@@A
+Win *WinFocusStack[4] = {0};     // 0x009B7A1C
+// 0x009B7A2C and the pair below it: a sprite drawn over the screen after the
+// bubble, at 0x009B7A30 across and 0x009B7A34 down. Its frame comes from its
+// own `cTransparentIndex_` at +8. update_cursor stores the cursor's x to
+// 0x009B7A30 and its y to 0x009B7A34, and update_screen and flip use them as
+// a rectangle's left and top, so the first is X and the second Y (the names
+// were swapped before 2026-11-11; the code never depended on them).
+// Extent: compiled sizeof 0x4; compared as a dword at 0x005F186C.
+// RECOVERY_OBJECT: v2 0x009B7A2C 0x009B7A30 ?WinFlipSprite@@3PAVSprite@@A 0x005F186C
+Sprite *WinFlipSprite = 0;
+// Extent: compiled sizeof 0x4; read as a dword at 0x005F188A.
+// RECOVERY_OBJECT: v2 0x009B7A30 0x009B7A34 ?WinFlipSpriteX@@3HA 0x005F188A
+int WinFlipSpriteX = 0;                    // 0x009B7A30
+// Extent: compiled sizeof 0x4; read as a dword at 0x005F1883.
+// RECOVERY_OBJECT: v2 0x009B7A34 0x009B7A38 ?WinFlipSpriteY@@3HA 0x005F1883
+int WinFlipSpriteY = 0;                    // 0x009B7A34
 // Extent: compiled sizeof 0x4; written as a dword at 0x005F19A3.
 // RECOVERY_OBJECT: v2 0x009B7A38 0x009B7A3C ?WinDragOffsetX@@3HA 0x005F19A3
-int WinDragOffsetX;          // 0x009B7A38
+int WinDragOffsetX = 0;          // 0x009B7A38
 // Extent: compiled sizeof 0x4; written as a dword at 0x005F19AF.
 // RECOVERY_OBJECT: v2 0x009B7A3C 0x009B7A40 ?WinDragOffsetY@@3HA 0x005F19AF
-int WinDragOffsetY;          // 0x009B7A3C
+int WinDragOffsetY = 0;          // 0x009B7A3C
+// Extent: compiled sizeof 0x4; read as a dword at 0x005F187D.
+// RECOVERY_OBJECT: v2 0x009B7A40 0x009B7A44 ?WinClipWidth@@3HA 0x005F187D
+int WinClipWidth = 0;            // 0x009B7A40
+// Extent: compiled sizeof 0x4; read as a dword at 0x005F1878.
+// RECOVERY_OBJECT: v2 0x009B7A44 0x009B7A48 ?WinClipHeight@@3HA 0x005F1878
+int WinClipHeight = 0;           // 0x009B7A44
+// 0x009B7A48. Called with no arguments at the top of every flip when it is
+// set. Nothing recovered installs it yet.
+// RECOVERY_OBJECT: v2 0x009B7A48 0x009B7A4C ?WinFlipHook@@3P6AXXZA 0x005EFD21
+void (*WinFlipHook)() = 0;
+// Original: set_bubble_text clears/publishes this pointer at 5F83FC/5F841B; clear_bubble_text clears it at 5F8512.
+// RECOVERY_OBJECT: v1 0x009B7A4C ?WinBubbleCompanion@@3PAVWin@@A
+Win *WinBubbleCompanion = 0;   // 0x009B7A4C
+// RECOVERY_OBJECT: v4 0x009B7A50 ?WinBubbleActive@@3HA target ?WinBubbleActive@@3PADA
+char *WinBubbleActive = 0;       // 0x009B7A50, borrowed; never freed by Win
+// 0x009B7A54 / 0x009B7A64 / 0x00696D2C / 0x00696D30. The bubble's font, the
+// colour its box is filled with, its text colour and its edge colour. The
+// last two are in `.data` and both hold 255.
+// RECOVERY_OBJECT: v2 0x009B7A54 0x009B7A58 ?WinBubbleFont@@3PAVFont@@A 0x00588F44
+Font *WinBubbleFont = 0;
+// RECOVERY_OBJECT: v2 0x009B7A64 0x009B7A68 ?WinBubbleFillColour@@3HA 0x005EFD87
+int WinBubbleFillColour = 0;
+int WinBubbleTextColour = 255;         // 0x00696D2C
+int WinBubbleEdgeColour = 255;         // 0x00696D30
+
+// RECOVERY_OBJECT: v1 0x009B7A68 ?WinBackBuffer@@3PAVBuffer@@A
+Buffer *WinBackBuffer = 0;         // 0x009B7A68
+// on_char loads this pointer at 5F612F/5F615F; hide independently does
+// so at 5EDDE3/5EDE13. The binding names pointer storage, not its pointee.
+// RECOVERY_OBJECT: v1 0x009B7A6C ?WinZOrderWindow@@3PAVWin@@A
+Win *WinZOrderWindow = 0;
+// RECOVERY_OBJECT: v1 0x009B7A70 ?WinViewOriginX@@3HA
+int WinViewOriginX = 0;          // 0x009B7A70
+// RECOVERY_OBJECT: v1 0x009B7A74 ?WinViewOriginY@@3HA
+int WinViewOriginY = 0;          // 0x009B7A74
+// on_char 5F6148 and hide 5EDDFD clear this scalar directly when the
+// selected root is encountered; its wider flag meaning remains provisional.
+// RECOVERY_OBJECT: v1 0x009B7A78 ?WinZOrderFlag@@3HA
+int WinZOrderFlag = 0;
+// Original: OnMouseMove reads/publishes the hover pointer at 5F22D6/5F231C. This binds pointer storage, not its pointee.
+// Bound: scalar; every original access is a dword at the start, never indexed, and the following bytes are never referenced.
+// RECOVERY_OBJECT: v2 0x009B7A7C 0x009B7A80 ?WinHoverWindow@@3PAVWin@@A 0x005EB713
+Win *WinHoverWindow = 0;      // 0x009B7A7C
+
+// Original 0x00445BC1 installs the callback; 0x005F255B reloads this cell, not a callback target binding.
+// RECOVERY_OBJECT: v2 0x009B7A88 0x009B7A8C ?WinMessageHook@@3P6AXXZA 0x00445BC1
+void(__cdecl *WinMessageHook)() = 0;                            // 0x009B7A88
+// RECOVERY_OBJECT: v2 0x009B7A8C 0x009B7A90 ?WinKeyHook@@3P6AXI@ZA 0x005F07D8
+void(__cdecl *WinKeyHook)(WPARAM key) = 0;                      // 0x009B7A8C
+// Original 0x005EE79A/0x005F2543 load and invoke this callback cell; its target remains unbound.
+// RECOVERY_OBJECT: v1 0x009B7A90 ?WinLeftDownHook@@3P6AXHH@ZA
+void(__cdecl *WinLeftDownHook)(int x, int y) = 0;  // 0x009B7A90
+// The original's only caller is OnRButtonDown (also expanded into
+// window_proc's right-button arms), passing the translated coordinates; the
+// (HWND, LPARAM) reading came from a window_proc reconstruction that called
+// it from every mouse arm. Only a two-word cdecl call shape is proved.
+// RECOVERY_OBJECT: v4 0x009B7A94 0x009B7A98 ?WinMouseHook@@3P6AXPAUHWND__@@J@ZA 0x005F0B4E target ?WinMouseHook@@3P6AXHH@ZA
+// (int, int): its only callers, OnRButtonDown and that handler's expansion
+// in window_proc, pass the translated coordinates get_mouse_window wrote
+// back; nothing in the image passes it an HWND. No writer is recovered.
+void(__cdecl *WinMouseHook)(int x, int y) = 0;  // 0x009B7A94
+// BaseButton::on_left_click (607A20) loads these independent nullary
+// callbacks for button IDs -1/-2. Effect::init (445BB0) installs the OK
+// callback; no original cancel producer has been identified. The cells
+// occupy PE loader-zeroed virtual storage, not file-backed initializer bytes.
+// These start bindings do not infer the bounds of neighboring hook storage.
+// RECOVERY_OBJECT: v1 0x009B7A98 ?WinOkHook@@3P6AXXZA
+void(__cdecl *WinOkHook)() = 0;
+// RECOVERY_OBJECT: v1 0x009B7A9C ?WinCancelHook@@3P6AXXZA
+void(__cdecl *WinCancelHook)() = 0;
+// Effect::init installs the pass-over sound callback here; FlatButton's
+// original on_mouse_move (608500) invokes it on hover entry, not completion.
+// RECOVERY_OBJECT: v1 0x009B7AA0 ?WinButtonHoverHook@@3P6AXXZA
+void(__cdecl *WinButtonHoverHook)() = 0;
+
+// Original 0x005F2309/0x005F251E pass this shared scalar through mouse dispatch; start only.
+// RECOVERY_OBJECT: v2 0x009B7AA4 0x009B7AA8 ?WinMouseDirect@@3HA 0x005F09E8
+int WinMouseDirect = 0;        // 0x009B7AA4
+// RECOVERY_OBJECT: v2 0x009B7AA8 0x009B7AAC ?WinTrackingMode@@3HA 0x005F7580
+int WinTrackingMode = 0;       // 0x009B7AA8
+// Original 0x005F2502 publishes a receiver; 0x005F2290 loads it and 0x005F257A clears the cell.
+// RECOVERY_OBJECT: v2 0x009B7AAC 0x009B7AB0 ?WinTrackingWindow@@3PAVWin@@A 0x005F0959
+Win *WinTrackingWindow = 0;    // 0x009B7AAC
+// RECOVERY_OBJECT: v2 0x009B7AB0 0x009B7AB4 ?WinTrackingX@@3HA 0x005F7580
+int WinTrackingX = 0;          // 0x009B7AB0
+// RECOVERY_OBJECT: v2 0x009B7AB4 0x009B7AB8 ?WinTrackingY@@3HA 0x005F7580
+int WinTrackingY = 0;          // 0x009B7AB4
+// Shared current receiver for window callbacks and redraw, not a pointer
+// through which to overwrite the previous receiver's object storage.
+// RECOVERY_OBJECT: v2 0x009B7AB8 0x009B7ABC ?WinCallbackWindow@@3PAVWin@@A 0x0060F8B0
+Win *WinCallbackWindow = 0;
+// Independent DWORD loads/stores at 615E60/615E6C and 615E72/615EDB;
+// 5F60DD/5F60E5 compare and clear the second pointer, not its pointee.
+// RECOVERY_OBJECT: v2 0x009B7ABC 0x009B7AC0 ?WinPointerOwner3@@3PAVWin@@A 0x00615E60
+Win *WinPointerOwner3 = 0;
+// RECOVERY_OBJECT: v2 0x009B7AC0 0x009B7AC4 ?WinPointerOwner4@@3PAVWin@@A 0x00615E60
+Win *WinPointerOwner4 = 0;
+// RECOVERY_OBJECT: v2 0x009B7AC4 0x009B7AC8 ?WinInputFocus@@3PAVWin@@A 0x005EE1ED
+Win *WinInputFocus = 0;       // 0x009B7AC4
+// RECOVERY_OBJECT: v2 0x009B7AC8 0x009B7ACC ?WinActiveWindow@@3PAVWin@@A 0x005F15F0
+Win *WinActiveWindow = 0;     // 0x009B7AC8
+
+// flush_input clears these Win pointer cells at 5FD15D/5FD163 and again
+// at 5FD19E/5FD1A4. These bind starts only, not allocation or lifetime bounds.
+// RECOVERY_OBJECT: v2 0x009B7ACC 0x009B7AD0 ?WinPointerOwner1@@3PAVWin@@A 0x005EB641
+Win *WinPointerOwner1 = 0;
+// RECOVERY_OBJECT: v2 0x009B7AD0 0x009B7AD4 ?WinPointerOwner2@@3PAVWin@@A 0x005EB646
+Win *WinPointerOwner2 = 0;
+// Original 0x00607832/0x0060867A test the drag-mode scalar shared with Win handlers; start only.
+// RECOVERY_OBJECT: v1 0x009B7AD4 ?WinSizingFlag@@3HA
+int WinSizingFlag = 0;           // 0x009B7AD4
+// 0x009B7AD8. Chooses how a partial flip reaches the screen: zero blits the
+// whole surface, non-zero intersects the caller's rectangle first.
+// Pinned40375C/4037E1/4037FF write the full DWORD at9B7AD8;
+// Win::flip5EFF20 reads that same clipping selector. This binds only
+// its source-owned start, not original allocation bounds or lifetime.
+// RECOVERY_OBJECT: v2 0x009B7AD8 0x009B7ADC ?WinFlipClipped@@3HA 0x0040375C
+int WinFlipClipped = 0;
+// Original: set_modal publishes owner at 5EE1F5; release_modal restores it at 5EE30E; get_mouse_window reloads it at 5F71FE.
+// RECOVERY_OBJECT: v2 0x009B7ADC 0x009B7AE0 ?WinModalWindow@@3PAVWin@@A 0x005EE1F5
+Win *WinModalWindow = 0;       // 0x009B7ADC
+// Original 0x005EE314 restores the pointer compared with receivers at 0x0063C390/0x0063C4E8; cell only.
+// RECOVERY_OBJECT: v2 0x009B7AE0 0x009B7AE4 ?WinFocusWindow@@3PAVWin@@A 0x004A5D33
+Win *WinFocusWindow = 0;       // 0x009B7AE0
+// Original 0x005EE280/0x005EE290 updates modal depth; auto_play at 0x0050E8A0 tests the value; start only.
+// RECOVERY_OBJECT: v1 0x009B7AE4 ?WinModalDepth@@3HA
+int WinModalDepth = 0;           // 0x009B7AE4
+// RECOVERY_OBJECT: v2 0x009B7AEC 0x009B7AF0 ?WinDefaultFocus@@3PAVWin@@A 0x005F15E0
+Win *WinDefaultFocus = 0;      // 0x009B7AEC
+// Semantic defaults record: ctor 5EB485/4A9/4FD/515 and close
+// 5EBA46/5EBA5E/5EBABB/5EBAD2 read four independent fields only.
+// The original zero-filled extent ends before the caption-pointer owners.
+// RECOVERY_OBJECT: v2 0x009B7AF0 0x009B7B00 ?WinDynamicDefaults@@3UWinDynamicDefaultsTable@@A 0x005EB3D0
+WinDynamicDefaultsTable WinDynamicDefaults = {0};  // 0x009B7AF0
+
 // Independent pointer slots, initially null. game_init (58F3FE/408/412)
 // publishes existing menu Sprite elements; redo_caption_buttons reads
 // maximize/restore at 5F27F0/5F27DC. No restore writer was found.
 // RECOVERY_OBJECT: v2 0x009B7B00 0x009B7B04 ?WinCloseIcon@@3PAVSprite@@A 0x0058F2F0
-Sprite *WinCloseIcon;        // 0x009B7B00
+Sprite *WinCloseIcon = 0;        // 0x009B7B00
 // RECOVERY_OBJECT: v2 0x009B7B04 0x009B7B08 ?WinMaximizeIcon@@3PAVSprite@@A 0x005F2760
-Sprite *WinMaximizeIcon;     // 0x009B7B04
+Sprite *WinMaximizeIcon = 0;     // 0x009B7B04
 // RECOVERY_OBJECT: v2 0x009B7B08 0x009B7B0C ?WinRestoreIcon@@3PAVSprite@@A 0x005F2760
-Sprite *WinRestoreIcon;      // 0x009B7B08
+Sprite *WinRestoreIcon = 0;      // 0x009B7B08
 // RECOVERY_OBJECT: v2 0x009B7B0C 0x009B7B10 ?WinMinimizeIcon@@3PAVSprite@@A 0x0058F2F0
-Sprite *WinMinimizeIcon;     // 0x009B7B0C
-// Original 0x00607832/0x0060867A test the drag-mode scalar shared with Win handlers; start only.
-// RECOVERY_OBJECT: v1 0x009B7AD4 ?WinSizingFlag@@3HA
-int WinSizingFlag;           // 0x009B7AD4
-// Original 0x005EE280/0x005EE290 updates modal depth; auto_play at 0x0050E8A0 tests the value; start only.
-// RECOVERY_OBJECT: v1 0x009B7AE4 ?WinModalDepth@@3HA
-int WinModalDepth;           // 0x009B7AE4
+Sprite *WinMinimizeIcon = 0;     // 0x009B7B0C
+// The initializer's 14-entry grid uses process-wide scratch storage.
+// RECOVERY_OBJECT: v1 0x009B7B10 ?DesignGridButtonIndex@@3HA
+int DesignGridButtonIndex = 0;
+// Original: init_class publishes GetModuleHandleA at 5F0242; close_class reloads/clears this cell at 5F0504/5F0516.
+// RECOVERY_OBJECT: v1 0x009B7B14 ?WinInstance@@3PAUHINSTANCE__@@A
+HINSTANCE WinInstance = 0;     // 0x009B7B14
 // RECOVERY_OBJECT: v2 0x009B7B18 0x009B7B1C ?WinKeyModifiers@@3HA 0x005F5EDA
-int WinKeyModifiers;         // 0x009B7B18
-// RECOVERY_OBJECT: v1 0x009B7A70 ?WinViewOriginX@@3HA
-int WinViewOriginX;          // 0x009B7A70
-// RECOVERY_OBJECT: v1 0x009B7A74 ?WinViewOriginY@@3HA
-int WinViewOriginY;          // 0x009B7A74
-// RECOVERY_OBJECT: v2 0x009B7AA8 0x009B7AAC ?WinTrackingMode@@3HA 0x005F7580
-int WinTrackingMode;       // 0x009B7AA8
-// RECOVERY_OBJECT: v2 0x009B7AB0 0x009B7AB4 ?WinTrackingX@@3HA 0x005F7580
-int WinTrackingX;          // 0x009B7AB0
-// RECOVERY_OBJECT: v2 0x009B7AB4 0x009B7AB8 ?WinTrackingY@@3HA 0x005F7580
-int WinTrackingY;          // 0x009B7AB4
-// RECOVERY_OBJECT: v1 0x009B7A68 ?WinBackBuffer@@3PAVBuffer@@A
-Buffer *WinBackBuffer;         // 0x009B7A68
+int WinKeyModifiers = 0;         // 0x009B7B18
+// RECOVERY_OBJECT: v2 0x009B7B1C 0x009B7B20 ?WinScreenWidth@@3HA 0x004E0EA0
+int WinScreenWidth = 0;        // 0x009B7B1C
+// Original 0x005EFD14 stores SM_CYSCREEN's result, read at 0x005D559B/0x0050E925; start only.
+// Bound: scalar; every original access is a dword at the start, never indexed, and the following bytes are never referenced.
+// RECOVERY_OBJECT: v2 0x009B7B20 0x009B7B24 ?WinScreenHeight@@3HA 0x004032E6
+int WinScreenHeight = 0;       // 0x009B7B20
+
+// The process window handle is produced by Win::open's CreateWindowExA
+// and consumed by the window/message-pump and DirectDraw owners.
+// RECOVERY_OBJECT: v2 0x009B7B28 0x009B7B2C ?HandleMain@@3PAUHWND__@@A 0x005FBF00
+HWND HandleMain = 0;  // 0x009B7B28
+// RECOVERY_OBJECT: v2 0x009B7B2C 0x009B7B30 ?WinSharedHdc@@3PAUHDC__@@A 0x005EB9A0
+HDC WinSharedHdc = 0;          // 0x009B7B2C
+// RECOVERY_OBJECT: v1 0x009B7B30 ?WinZOrderCount@@3HA
+int WinZOrderCount = 0;
+// init increments this scalar at 5EC092-93; on_char reloads it at
+// 5F611E/5F6168. It is the count value, not an address-backed alias.
+// RECOVERY_OBJECT: v1 0x009B7B34 ?WinRootCount@@3HA
+int WinRootCount = 0;
 // Native pass_dialog_focus publishes this focus pointer at 0x005ECD51.
 // RECOVERY_OBJECT: v1 0x009B7B38 ?WinPendingFocus@@3PAVWin@@A
-Win *WinPendingFocus;       // 0x009B7B38
-// Shared current receiver for window callbacks and redraw, not a pointer
-// through which to overwrite the previous receiver's object storage.
-// RECOVERY_OBJECT: v2 0x009B7AB8 0x009B7ABC ?WinCallbackWindow@@3PAVWin@@A 0x0060F8B0
-Win *WinCallbackWindow;
-// RECOVERY_OBJECT: v2 0x009B7AC4 0x009B7AC8 ?WinInputFocus@@3PAVWin@@A 0x005EE1ED
-Win *WinInputFocus;       // 0x009B7AC4
-// RECOVERY_OBJECT: v2 0x009B7AC8 0x009B7ACC ?WinActiveWindow@@3PAVWin@@A 0x005F15F0
-Win *WinActiveWindow;     // 0x009B7AC8
-// Original: set_bubble_text clears/publishes this pointer at 5F83FC/5F841B; clear_bubble_text clears it at 5F8512.
-// RECOVERY_OBJECT: v1 0x009B7A4C ?WinBubbleCompanion@@3PAVWin@@A
-Win *WinBubbleCompanion;   // 0x009B7A4C
+Win *WinPendingFocus = 0;       // 0x009B7B38
+// Original: OnMouseMove clears/tests this cell at 5F2299/5F22E0; update_cursor sets it in hit-region branches.
+// RECOVERY_OBJECT: v2 0x009B7B3C 0x009B7B40 ?WinCursorMoved@@3HA 0x005F0961
+int WinCursorMoved = 0;        // 0x009B7B3C
+// These are distinct HWND-valued dwords. Their starts are observed;
+// extent, setup and lifetime remain unresolved.
+// RECOVERY_OBJECT: v1 0x009B7B40 ?WinReparentMatchParent@@3PAUHWND__@@A
+HWND WinReparentMatchParent = 0;
+// RECOVERY_OBJECT: v1 0x009B7B44 ?WinReparentTargetParent@@3PAUHWND__@@A
+HWND WinReparentTargetParent = 0;
+// RECOVERY_OBJECT: v1 0x009B7B48 ?WinKeyRing@@3PADA
+char WinKeyRing[10] = {0};       // 0x009B7B48
+
 // RECOVERY_OBJECT: v1 0x009B6630 ?WinZOrderArray@@3PAPAVWin@@A
 Win *WinZOrderArray[512];
 // RECOVERY_OBJECT: v1 0x009B6E38 ?WinBubbleRect@@3UtagRECT@@A
@@ -938,69 +1044,12 @@ RECT WinBubbleRect;        // 0x009B6E38
 // and flip at 5F17DC. Its right member at 9B6EF0 is not a modal result.
 // RECOVERY_OBJECT: v2 0x009B6EE8 0x009B6EF8 ?WinDirtyRect@@3UtagRECT@@A 0x005F1750
 RECT WinDirtyRect;
-// RECOVERY_OBJECT: v2 0x009B7AEC 0x009B7AF0 ?WinDefaultFocus@@3PAVWin@@A 0x005F15E0
-Win *WinDefaultFocus;      // 0x009B7AEC
-// Original: set_modal writes indexed owners at 5EE1B9; release_modal compacts/clears and restores them. Start only, not capacity.
-// RECOVERY_OBJECT: v1 0x009B7A1C ?WinFocusStack@@3PAPAVWin@@A
-Win *WinFocusStack[4];     // 0x009B7A1C
 // RECOVERY_OBJECT: v1 0x00696D34 ?WinStaticDefaults@@3PAIA
 uint32_t WinStaticDefaults[10] = {  // 0x00696D34, the image's values
     247, 24, 0xffffffff, 1, 1, 8, 0xffffffff, 7, 2, 1};
-// RECOVERY_OBJECT: v1 0x009B7B48 ?WinKeyRing@@3PADA
-char WinKeyRing[10];       // 0x009B7B48
 // Original: The key matcher reads this pointer at 5F5F6E; on_char advances/wraps it at 5F61B8/5F61BF. Ring bounds remain unproven.
 // RECOVERY_OBJECT: v1 0x00696D5C ?WinKeyRingCursor@@3PADA
 char *WinKeyRingCursor = WinKeyRing;  // 0x00696D5C
-// Semantic defaults record: ctor 5EB485/4A9/4FD/515 and close
-// 5EBA46/5EBA5E/5EBABB/5EBAD2 read four independent fields only.
-// The original zero-filled extent ends before the caption-pointer owners.
-// RECOVERY_OBJECT: v2 0x009B7AF0 0x009B7B00 ?WinDynamicDefaults@@3UWinDynamicDefaultsTable@@A 0x005EB3D0
-WinDynamicDefaultsTable WinDynamicDefaults;  // 0x009B7AF0
-// RECOVERY_OBJECT: v4 0x009B7A50 ?WinBubbleActive@@3HA target ?WinBubbleActive@@3PADA
-char *WinBubbleActive;       // 0x009B7A50, borrowed; never freed by Win
-// on_char loads this pointer at 5F612F/5F615F; hide independently does
-// so at 5EDDE3/5EDE13. The binding names pointer storage, not its pointee.
-// RECOVERY_OBJECT: v1 0x009B7A6C ?WinZOrderWindow@@3PAVWin@@A
-Win *WinZOrderWindow;
-// RECOVERY_OBJECT: v1 0x009B7B30 ?WinZOrderCount@@3HA
-int WinZOrderCount;
-// on_char 5F6148 and hide 5EDDFD clear this scalar directly when the
-// selected root is encountered; its wider flag meaning remains provisional.
-// RECOVERY_OBJECT: v1 0x009B7A78 ?WinZOrderFlag@@3HA
-int WinZOrderFlag;
-// Original 0x005EE79A/0x005F2543 load and invoke this callback cell; its target remains unbound.
-// RECOVERY_OBJECT: v1 0x009B7A90 ?WinLeftDownHook@@3P6AXHH@ZA
-void(__cdecl *WinLeftDownHook)(int x, int y);  // 0x009B7A90
-// Original: OnMouseMove clears/tests this cell at 5F2299/5F22E0; update_cursor sets it in hit-region branches.
-// RECOVERY_OBJECT: v2 0x009B7B3C 0x009B7B40 ?WinCursorMoved@@3HA 0x005F0961
-int WinCursorMoved;        // 0x009B7B3C
-// Original 0x00445BC1 installs the callback; 0x005F255B reloads this cell, not a callback target binding.
-// RECOVERY_OBJECT: v2 0x009B7A88 0x009B7A8C ?WinMessageHook@@3P6AXXZA 0x00445BC1
-void(__cdecl *WinMessageHook)();                            // 0x009B7A88
-// BaseButton::on_left_click (607A20) loads these independent nullary
-// callbacks for button IDs -1/-2. Effect::init (445BB0) installs the OK
-// callback; no original cancel producer has been identified. The cells
-// occupy PE loader-zeroed virtual storage, not file-backed initializer bytes.
-// These start bindings do not infer the bounds of neighboring hook storage.
-// RECOVERY_OBJECT: v1 0x009B7A98 ?WinOkHook@@3P6AXXZA
-void(__cdecl *WinOkHook)();
-// RECOVERY_OBJECT: v1 0x009B7A9C ?WinCancelHook@@3P6AXXZA
-void(__cdecl *WinCancelHook)();
-// Effect::init installs the pass-over sound callback here; FlatButton's
-// original on_mouse_move (608500) invokes it on hover entry, not completion.
-// RECOVERY_OBJECT: v1 0x009B7AA0 ?WinButtonHoverHook@@3P6AXXZA
-void(__cdecl *WinButtonHoverHook)();
-// The original's only caller is OnRButtonDown (also expanded into
-// window_proc's right-button arms), passing the translated coordinates; the
-// (HWND, LPARAM) reading came from a window_proc reconstruction that called
-// it from every mouse arm. Only a two-word cdecl call shape is proved.
-// RECOVERY_OBJECT: v4 0x009B7A94 0x009B7A98 ?WinMouseHook@@3P6AXPAUHWND__@@J@ZA 0x005F0B4E target ?WinMouseHook@@3P6AXHH@ZA
-// (int, int): its only callers, OnRButtonDown and that handler's expansion
-// in window_proc, pass the translated coordinates get_mouse_window wrote
-// back; nothing in the image passes it an HWND. No writer is recovered.
-void(__cdecl *WinMouseHook)(int x, int y);  // 0x009B7A94
-// RECOVERY_OBJECT: v2 0x009B7A8C 0x009B7A90 ?WinKeyHook@@3P6AXI@ZA 0x005F07D8
-void(__cdecl *WinKeyHook)(WPARAM key);                      // 0x009B7A8C
 
 /*
 Purpose: Acquire the process-wide device context, taking one reference.
@@ -3915,48 +3964,6 @@ int __cdecl DDInitRefreshScreenMetrics() {
 }
 
 
-
-// The globals `Win::flip` reaches, all of them past `.data`'s stored bytes
-// and so zero-fill - real objects for the same reason `WinHdcRefCount` and
-// `WinSharedHdc` are, and none of them named anywhere before this body came
-// out of src/recovered.
-//
-// 0x009B7A48. Called with no arguments at the top of every flip when it is
-// set. Nothing recovered installs it yet.
-// RECOVERY_OBJECT: v2 0x009B7A48 0x009B7A4C ?WinFlipHook@@3P6AXXZA 0x005EFD21
-void (*WinFlipHook)();
-// 0x009B7A54 / 0x009B7A64 / 0x00696D2C / 0x00696D30. The bubble's font, the
-// colour its box is filled with, its text colour and its edge colour. The
-// last two are in `.data` and both hold 255.
-// RECOVERY_OBJECT: v2 0x009B7A54 0x009B7A58 ?WinBubbleFont@@3PAVFont@@A 0x00588F44
-Font *WinBubbleFont;
-// RECOVERY_OBJECT: v2 0x009B7A64 0x009B7A68 ?WinBubbleFillColour@@3HA 0x005EFD87
-int WinBubbleFillColour;
-int WinBubbleTextColour = 255;         // 0x00696D2C
-int WinBubbleEdgeColour = 255;         // 0x00696D30
-// 0x009B7A2C and the pair below it: a sprite drawn over the screen after the
-// bubble, at 0x009B7A30 across and 0x009B7A34 down. Its frame comes from its
-// own `cTransparentIndex_` at +8. update_cursor stores the cursor's x to
-// 0x009B7A30 and its y to 0x009B7A34, and update_screen and flip use them as
-// a rectangle's left and top, so the first is X and the second Y (the names
-// were swapped before 2026-11-11; the code never depended on them).
-// Extent: compiled sizeof 0x4; compared as a dword at 0x005F186C.
-// RECOVERY_OBJECT: v2 0x009B7A2C 0x009B7A30 ?WinFlipSprite@@3PAVSprite@@A 0x005F186C
-Sprite *WinFlipSprite;
-// Extent: compiled sizeof 0x4; read as a dword at 0x005F188A.
-// RECOVERY_OBJECT: v2 0x009B7A30 0x009B7A34 ?WinFlipSpriteX@@3HA 0x005F188A
-int WinFlipSpriteX;                    // 0x009B7A30
-// Extent: compiled sizeof 0x4; read as a dword at 0x005F1883.
-// RECOVERY_OBJECT: v2 0x009B7A34 0x009B7A38 ?WinFlipSpriteY@@3HA 0x005F1883
-int WinFlipSpriteY;                    // 0x009B7A34
-// 0x009B7AD8. Chooses how a partial flip reaches the screen: zero blits the
-// whole surface, non-zero intersects the caller's rectangle first.
-// Pinned40375C/4037E1/4037FF write the full DWORD at9B7AD8;
-// Win::flip5EFF20 reads that same clipping selector. This binds only
-// its source-owned start, not original allocation bounds or lifetime.
-// RECOVERY_OBJECT: v2 0x009B7AD8 0x009B7ADC ?WinFlipClipped@@3HA 0x0040375C
-int WinFlipClipped;
-
 /*
 Purpose: Present the screen buffer: draw the bubble text over it, flip or
          blit the DirectDraw surface, and copy the result to the window.
@@ -6654,12 +6661,6 @@ void __cdecl Win::update() {
 // RECOVERY_IMPORT: v1 __imp__GetParent@4 USER32.dll name:GetParent
 // RECOVERY_IMPORT: v1 __imp__SetParent@8 USER32.dll name:SetParent
 
-// These are distinct HWND-valued dwords. Their starts are observed;
-// extent, setup and lifetime remain unresolved.
-// RECOVERY_OBJECT: v1 0x009B7B40 ?WinReparentMatchParent@@3PAUHWND__@@A
-HWND WinReparentMatchParent;
-// RECOVERY_OBJECT: v1 0x009B7B44 ?WinReparentTargetParent@@3PAUHWND__@@A
-HWND WinReparentTargetParent;
 
 // ORIGINAL 0x005F4D50 is a free stdcall HWND adapter. The original
 // reads its second stack argument only by popping it in ret 8.
