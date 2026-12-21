@@ -500,7 +500,7 @@ def caviar_projection_rows_initializer(root: Path, original: Path | None,
 
     pin = image_pin(root)
     bindings = [item for item in read_objects(root, pin)
-                if item.unit == "src/caviar/caviar_raster.cpp"
+                if item.unit == "src/caviar/caviar_angles.cpp"
                 and item.origin.address == _CAVIAR_PROJECTION_ROWS.start and item.span is None
                 and item.symbol == _CAVIAR_PROJECTION_ROW_SYMBOL]
     if len(bindings) != 1:

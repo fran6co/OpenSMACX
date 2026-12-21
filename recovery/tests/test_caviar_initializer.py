@@ -35,7 +35,7 @@ def setup(tmp_path):
     subprocess.run(['git', 'init', '-q', str(root)], check=True, capture_output=True)
     pin = hashlib.sha256(raw).hexdigest()
     (root / 'src/IMAGE_PIN').write_text('sha256 ' + pin + '\n')
-    (root / 'src/caviar/caviar_raster.cpp').write_text('// RECOVERY_OBJECT: v1 0x00401000 ' + hook._CAVIAR_PROJECTION_ROW_SYMBOL + '\nconst unsigned char rows[24] = {};\n')
+    (root / 'src/caviar/caviar_angles.cpp').write_text('// RECOVERY_OBJECT: v1 0x00401000 ' + hook._CAVIAR_PROJECTION_ROW_SYMBOL + '\nconst unsigned char rows[24] = {};\n')
     original = tmp_path / 'synthetic.exe'
     original.write_bytes(raw)
     output = root / 'build/recovery/preparation/terrain-data/caviar_angle_rows.inc'
@@ -60,10 +60,10 @@ def test_refusal_preserves_cache(setup, damage):
     if damage == 'pin':
         (root / 'src/IMAGE_PIN').write_text('sha256 ' + '0' * 64 + '\n')
     elif damage == 'symbol':
-        source = root / 'src/caviar/caviar_raster.cpp'
+        source = root / 'src/caviar/caviar_angles.cpp'
         source.write_text(source.read_text().replace(hook._CAVIAR_PROJECTION_ROW_SYMBOL, '_wrong'))
     elif damage == 'bounded':
-        (root / 'src/caviar/caviar_raster.cpp').write_text('// RECOVERY_OBJECT: v2 0x00401000 0x00401018 ' + hook._CAVIAR_PROJECTION_ROW_SYMBOL + ' 0x00401000\n')
+        (root / 'src/caviar/caviar_angles.cpp').write_text('// RECOVERY_OBJECT: v2 0x00401000 0x00401018 ' + hook._CAVIAR_PROJECTION_ROW_SYMBOL + ' 0x00401000\n')
     elif damage == 'symlink':
         original_output = output.with_name('previous.inc')
         output.rename(original_output)

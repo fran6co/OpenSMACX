@@ -17,6 +17,7 @@ add_library(caviar OBJECT
     caviar_scene.cpp
     caviar_blit.asm
     caviar_cpu.cpp
+    caviar_angles.cpp
     caviar_raster.cpp
     caviar_part_s1a_clipped.asm
     caviar_part_s1a_contained.asm
@@ -47,6 +48,7 @@ set_property(TARGET caviar PROPERTY COMPILE_OPTIONS ${_caviar_options})
 set(CAVIAR_VC5_SOURCES
     caviar_geometry.cpp
     caviar_loader.cpp
+    caviar_angles.cpp
     caviar_raster.cpp caviar_scene.cpp)
 # The library was built without automatic inlining (/Ob1): the image calls
 # small helpers out of line where /Ob2 would inline them. The root profile
@@ -54,5 +56,5 @@ set(CAVIAR_VC5_SOURCES
 set_property(SOURCE ${CAVIAR_VC5_SOURCES} APPEND PROPERTY COMPILE_OPTIONS "--compiler=vc5sp3" "$<$<CONFIG:Release,RelWithDebInfo>:/Ob1>")
 
 # Native member-reference verification needs these owners' CodeView types.
-set_property(SOURCE caviar_scene.cpp caviar_raster.cpp caviar_loader.cpp
+set_property(SOURCE caviar_angles.cpp caviar_scene.cpp caviar_raster.cpp caviar_loader.cpp
     APPEND PROPERTY COMPILE_OPTIONS "/Z7")

@@ -597,7 +597,7 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/src/map.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/map_grid.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/uv/movie_media_decoder.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/caviar/caviar_raster.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/caviar/caviar_angles.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/jackal/graphicwin.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/recovery/terrain_data.py")
 target_include_directories(OpenSMACX PRIVATE "${OPENSMACX_TERRAIN_DIRECTORY}" src/uv)
@@ -633,7 +633,7 @@ target_compile_options(OpenSMACX PRIVATE "$<$<COMPILE_LANGUAGE:ASM_MASM>:-nologo
 # DirectDrawCreate follows uV. Jackal adds DirectDrawEnumerateA and
 # DirectPlay, which follow the CRT and the DirectSound and dialog imports.
 target_link_libraries(OpenSMACX PRIVATE
-    advapi32 shell32 dxguid ddraw dplayx jackal jackal_visual jackal_tail caviar_renderer zlib_support kernel32 user32 gdi32 winmm vfw32
+    advapi32 shell32 dxguid ddraw dplayx jackal jackal_visual jackal_tail caviar_renderer jackal_support kernel32 user32 gdi32 winmm vfw32
     libcmt dsound comdlg32)
 
 # `/MAP /MAPINFO:LINES` is the only debug format in this toolchain that gdb can

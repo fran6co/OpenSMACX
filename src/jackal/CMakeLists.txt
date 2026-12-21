@@ -67,8 +67,9 @@ set(geometry_object "/caviar_geometry[.]cpp[.]obj$")
 target_sources(jackal_visual PRIVATE "$<FILTER:$<TARGET_OBJECTS:caviar>,INCLUDE,${geometry_object}>")
 # The CPU detector and raster kernels follow the session picker. Resolving
 # the preference override in the same archive pulls the detector before Cursor.
+set(angle_object "/caviar_angles[.]cpp[.]obj$")
 set(renderer_objects "/caviar_(cpu|raster)[.]cpp[.]obj$")
-target_sources(jackal_tail PRIVATE "$<FILTER:$<TARGET_OBJECTS:caviar>,EXCLUDE,${geometry_object}|${renderer_objects}>")
+target_sources(jackal_tail PRIVATE "$<FILTER:$<TARGET_OBJECTS:caviar>,EXCLUDE,${geometry_object}|${renderer_objects}|${angle_object}>")
 add_library(caviar_renderer STATIC "$<FILTER:$<TARGET_OBJECTS:caviar>,INCLUDE,${renderer_objects}>")
 set_target_properties(caviar_renderer PROPERTIES LINKER_LANGUAGE CXX)
 target_link_libraries(jackal_tail PUBLIC caviar_renderer)
@@ -78,9 +79,13 @@ target_include_directories(jackal_tail PUBLIC "$<TARGET_PROPERTY:caviar,INTERFAC
 set(stream_objects "/(compress|uncompr|deflate|inflate)[.]c[.]obj$")
 target_include_directories(jackal_tail PUBLIC "$<TARGET_PROPERTY:zlib,INTERFACE_INCLUDE_DIRECTORIES>")
 target_sources(jackal_tail PRIVATE "$<FILTER:$<TARGET_OBJECTS:zlib>,INCLUDE,${stream_objects}>")
-add_library(zlib_support STATIC "$<FILTER:$<TARGET_OBJECTS:zlib>,EXCLUDE,${stream_objects}>")
-set_target_properties(zlib_support PROPERTIES LINKER_LANGUAGE C)
-target_link_libraries(jackal_tail PUBLIC zlib_support)
+# The renderer references its angle rows before the block inflater pulls
+# in the Huffman trees. Keep both dependencies in the same archive search.
+add_library(jackal_support STATIC
+    "$<FILTER:$<TARGET_OBJECTS:caviar>,INCLUDE,${angle_object}>"
+    "$<FILTER:$<TARGET_OBJECTS:zlib>,EXCLUDE,${stream_objects}>")
+set_target_properties(jackal_support PROPERTIES LINKER_LANGUAGE CXX)
+target_link_libraries(jackal_tail PUBLIC jackal_support)
 target_link_libraries(jackal_visual PUBLIC jackal_tail)
 target_link_libraries(jackal PUBLIC jackal_visual)
 

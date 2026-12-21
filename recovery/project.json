@@ -352,6 +352,20 @@
           "-c"
         ]
       },
+      "src/caviar/caviar_angles.cpp": {
+        "flags": [
+          "/nologo",
+          "/TP",
+          "/Zm200",
+          "/GX",
+          "/O2",
+          "/Ob1",
+          "-MT",
+          "/W4",
+          "/Z7",
+          "-c"
+        ]
+      },
       "src/caviar/caviar_raster.cpp": {
         "flags": [
           "/nologo",
