@@ -1312,23 +1312,6 @@
           "-c"
         ]
       },
-      "src/jackal/dialog_style.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "/Og",
-          "/Ot",
-          "/Oy",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
-          "-MT",
-          "/W4",
-          "-c"
-        ]
-      },
       "src/jackal/window.cpp": {
         "flags": [
           "/nologo",
@@ -3395,23 +3378,6 @@
           "-MT",
           "/W0",
           "/Ob1",
-          "-c"
-        ]
-      },
-      "src/jackal/win_coordinates.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "-MT",
-          "/W4",
-          "/Og",
-          "/Ot",
-          "/Oy",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
           "-c"
         ]
       },

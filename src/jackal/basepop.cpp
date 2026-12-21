@@ -1564,7 +1564,7 @@ Purpose: Run the popup modally: size and position it, lay out its two caption
 //        bottom_border_thickness; };` in win.h lets the local below lose its
 //        int[3] spelling.
 // LANDED (2026-09-06, dialogs finisher): the two show-bit setters are Dialog's
-//        set_style_bit_0/1, defined and mapped out of line in dialog.cpp
+//        set_style_bit_0/1, defined out of line below
 //        (original identities 0x00605180/0x006051A0), and this
 //        body makes the two real calls - call_diff 39 of 42 -> 41 of 42.
 //        LEVER: the receiver is bound ONCE, `Dialog &dialog = dialogs_;`, not
@@ -4120,3 +4120,44 @@ Status: Complete
 // BODY IN basepop.h, as an in-class `MEASURED` inline member.
 // RECOVERY_GENERATED: v1 vtable 0x006698D4 0x00669A58 ??_7BasePop@@6BWin@@@ 0x00600860
 // RECOVERY_GENERATED: v1 vtable 0x006698CC 0x006698D4 ??_7BasePop@@6BBuffer@@@ 0x00600860
+
+// The two Dialog setters immediately follow BasePop::on_left_down in the
+// image. Only BasePop calls them. Their original declaration is unknown.
+// WORKAROUND(noinline): VC6 expands all three calls when it sees these
+// bodies here. The original calls both in exec and the second in
+// calculate_dimensions after expanding the first style update.
+#pragma auto_inline(off)
+// ORIGINAL: 0x00605180 ?UNK3@BasePop@@QAEXH@Z 0x00605180-0x0060519B BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["pinned:602758-602775 forms the embedded Dialogs virtual Dialog base before calls605180/6051A0", "pinned:603B16-603B35 forms the same Dialog receiver and writes Dialog+20 before calling6051A0", "pinned:setters605180-60519B and6051A0-6051BB update low style bits preserving upper bits", "historical:BasePop catalogue names and byte claims retained, but identical-body folding does not establish a second BasePop owner"], "reason": "Bind the preserved setter identity to the actual Dialog receiver proved by original callers; remove the unsupported BasePop alias and its erroneous AutoSound flag attribution."}
+// symbol    ?set_style_bit_0@Dialog@@QAEXH@Z
+// size      27 bytes
+// prototype void (__thiscall ?UNK3@BasePop@@QAEXH@Z)(BasePop* this, int)
+// callers   1   call targets   0
+// kind      game
+// flags     sp_ready;purged_ok
+// calls     (none)
+void Dialog::set_style_bit_0(int on) {
+    if (on) {
+        style_bits_ |= 1U;
+    } else {
+        style_bits_ &= ~1U;
+    }
+}
+
+// ORIGINAL: 0x006051A0 ?UNK4@BasePop@@QAEXH@Z 0x006051A0-0x006051BB BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["pinned:602758-602775 forms the embedded Dialogs virtual Dialog base before calls605180/6051A0", "pinned:603B16-603B35 forms the same Dialog receiver and writes Dialog+20 before calling6051A0", "pinned:setters605180-60519B and6051A0-6051BB update low style bits preserving upper bits", "historical:BasePop catalogue names and byte claims retained, but identical-body folding does not establish a second BasePop owner"], "reason": "Bind the preserved setter identity to the actual Dialog receiver proved by original callers; remove the unsupported BasePop alias and its erroneous AutoSound flag attribution."}
+// symbol    ?set_style_bit_1@Dialog@@QAEXH@Z
+// size      27 bytes
+// prototype void (__thiscall ?UNK4@BasePop@@QAEXH@Z)(BasePop* this, int)
+// callers   2   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+void Dialog::set_style_bit_1(int on) {
+    if (on) {
+        style_bits_ |= 2U;
+    } else {
+        style_bits_ &= ~2U;
+    }
+}
+#pragma auto_inline(on)

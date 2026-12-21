@@ -27,7 +27,7 @@
 // ORIGINAL: 0x005EB3B0 sub_5eb3b0 0x005EB3B0-0x005EB3CF FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned Win::screen_buffer_ storage starts at 0x9B7490; startup 0x5EB390 constructs the complete Buffer and registers finalizer 0x5EB3B0. The finalizer tests and publishes mask 2 of shared byte0x009B6E30 before the complete Buffer destructor0x005D7410, preserving other bits and repeated-cleanup skip.", "Original CRT slots0x00682678/0x0068267C register drawing then screen; ordinary class-static definitions retain that order and compiler-owned reverse cleanup. No placement storage, manual guard, accessor call, or dynamic pointer/reference facade remains.", "Original0x009B74C0 is screen Buffer+0x30 rect2_, established by pinned0x005EFED9/0x005EFEDE/0x005EFEE3; rendering accesses the real member. The original complete allocation bound remains unproved.", "Current compiler names are carried by the function symbol and object-target facts, not treated as historical debug names. Static members add no instance fields. Fresh strict measurement remains required; this binding transports no claim."], "reason": "Bind the pinned lifetime to typed class-static storage and compiler-generated initialization/destruction. Preserve original identity, spans, historical claims and guard/order obligations. Original nominal declarations and complete historical TU boundaries, linked data placement and game behavior remain unproved."}
 // symbol    _$E20
-// RECOVERY_LITERAL: v1 0x00696DEC 0x00696DF8 $SG50309 0x005F04E0
+// RECOVERY_LITERAL: v1 0x00696DEC 0x00696DF8 $SG50301 0x005F04E0
 #include "stdafx.h"
 // Drawing imports resolve by SDK export identity in the pinned PE directory.
 // RECOVERY_IMPORT: v1 __imp__CreateSolidBrush@4 GDI32.dll name:CreateSolidBrush
@@ -249,11 +249,32 @@ Win::Win() {
     paint_state_ = 2;
 }
 
-// ===== homed from src/unrecovered/005f1340.cpp =====
-
-// DUPLICATE `Win::OnPaint` removed: two artifacts carried the same body.
-
-// ===== homed from src/unrecovered/005eb640.cpp =====
+static inline void release_pointer_owners(Win *window) {
+    // The mouse owner is evaluated twice; is_descendant is inlined.
+    if ((WinPointerOwner1 != 0 ? WinPointerOwner1 : WinPointerOwner2) != window) {
+        Win *owner;
+        if (WinPointerOwner1 != 0) {
+            owner = WinPointerOwner1;
+        } else if (WinPointerOwner2 != 0) {
+            owner = WinPointerOwner2;
+        } else {
+            owner = 0;
+        }
+        if (!window->is_descendant(owner)) {
+            goto keep_owner;
+        }
+    }
+    WinPointerOwner1 = 0;
+    WinPointerOwner2 = 0;
+keep_owner:
+    if (WinPointerOwner3 == window) {
+        WinPointerOwner3 = 0;
+        window->on_lose_mouse_capture();
+    }
+    if (WinPointerOwner4 == window) {
+        WinPointerOwner4 = 0;
+    }
+}
 
 /*
 Purpose: Close a window: clear it from every focus/bubble/hover slot, hide
@@ -279,35 +300,9 @@ Purpose: Close a window: clear it from every focus/bubble/hover slot, hide
 void Win::close() {
     int i;
     int count;
-    // The mouse owner is evaluated twice; is_descendant is inlined.
-    if ((WinPointerOwner1 != 0 ? WinPointerOwner1 : WinPointerOwner2) != this) {
-        Win *owner;
-        if (WinPointerOwner1 != 0) {
-            owner = WinPointerOwner1;
-        } else if (WinPointerOwner2 != 0) {
-            owner = WinPointerOwner2;
-        } else {
-            owner = 0;
-        }
-        if (!is_descendant(owner)) {
-            goto keep_owner;
-        }
-    }
-    WinPointerOwner1 = 0;
-    WinPointerOwner2 = 0;
-keep_owner:
-    if (WinPointerOwner3 == this) {
-        WinPointerOwner3 = 0;
-        this->on_lose_mouse_capture();
-    }
-    if (WinPointerOwner4 == this) {
-        WinPointerOwner4 = 0;
-    }
-    if ((WinBubbleCompanion == this) && (WinBubbleActive != 0)) {
-        WinBubbleCompanion = nullptr;
-        WinBubbleActive = 0;
-        update_screen(&WinBubbleRect, 0);
-        flip(&WinBubbleRect);
+    release_pointer_owners(this);
+    if (WinBubbleCompanion == this) {
+        clear_bubble_text();
     }
     if (WinHoverWindow == this) {
         WinHoverWindow = 0;
@@ -597,8 +592,8 @@ int Win::init(int x, int y, int width, int height, char * caption,
             this->close();
             // Per-site literals in the image (the caption, pushed first,
             // was allocated first): 0x00696D60 and 0x00696D80.
-            // RECOVERY_LITERAL: v1 0x00696D80 0x00696D92 $SG49319 0x005EBD80
-            // RECOVERY_LITERAL: v1 0x00696D60 0x00696D7E $SG49318 0x005EBD80
+            // RECOVERY_LITERAL: v1 0x00696D80 0x00696D92 $SG49322 0x005EBD80
+            // RECOVERY_LITERAL: v1 0x00696D60 0x00696D7E $SG49321 0x005EBD80
             MessageBoxA(0, "Too many children", "Increase #define MAX_CHILDREN", 0);
             // MEASURED at 0x005EBFC4: `push 4; call 0x644dff` - the CRT's exit with
             // status 4, not a member call.
@@ -610,8 +605,8 @@ int Win::init(int x, int y, int width, int height, char * caption,
     } else {
         if (WinRootCount == 0x28) {
             this->close();
-            // RECOVERY_LITERAL: v1 0x00696DB4 0x00696DC5 $SG49323 0x005EBD80
-            // RECOVERY_LITERAL: v1 0x00696D94 0x00696DB1 $SG49322 0x005EBD80
+            // RECOVERY_LITERAL: v1 0x00696DB4 0x00696DC5 $SG49326 0x005EBD80
+            // RECOVERY_LITERAL: v1 0x00696D94 0x00696DB1 $SG49325 0x005EBD80
             MessageBoxA(0, "Too many parents", "Increase #define MAX_PARENTS", 0);
             exit(4);
         }
@@ -2387,40 +2382,12 @@ typedef void(__stdcall *ThreeArgFn)(int, int, int);
 // ORIGINAL: 0x005EDCD0 ?hide@Win@@QAEXXZ 0x005EDCD0-0x005EDE56 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git3cb99d431fb928d698e7eb29afee4ac2fc664027 deleted src/recovered/units/005edcd0.cpp and homed this body without its mapping. The parent has canonical symbol?hide@Win@@QAEXXZ and complete390-byte span0x005EDCD0-0x005EDE56 with a MISMATCH note, not an exact claim. The current body retains the homed-from heading and genuine Win declaration; original WorldWin::set_detail_map tail-calls this exact entry on the distinct WorldClimateWorldWin global."], "reason": "Restore the original identity lost when the existing Win::hide implementation was homed. Preserve its historically unclaimed state; the catalogue nonvirtual spelling is provenance, while the actual product declaration is virtual."}
 // symbol    ?hide@Win@@UAEXXZ
-// `inline` here only: Win::on_char (0x005F5FB0) expands this whole body,
-// beyond /Ob2's automatic limit; other units still call 0x005EDCD0.
-inline void Win::hide() {
+void Win::hide() {
     if (iSomeFlag_ & 1) {
-        if (WinBubbleCompanion == this && WinBubbleActive != 0) {
-            WinBubbleCompanion = 0;
-            WinBubbleActive = 0;
-            update_screen(&WinBubbleRect, 0);
-            flip(&WinBubbleRect);
+        if (WinBubbleCompanion == this) {
+            clear_bubble_text();
         }
-        // The mouse owner is evaluated twice; is_descendant is inlined.
-        if ((WinPointerOwner1 != 0 ? WinPointerOwner1 : WinPointerOwner2) != this) {
-            Win *owner;
-            if (WinPointerOwner1 != 0) {
-                owner = WinPointerOwner1;
-            } else if (WinPointerOwner2 != 0) {
-                owner = WinPointerOwner2;
-            } else {
-                owner = 0;
-            }
-            if (!is_descendant(owner)) {
-                goto keep_owner;
-            }
-        }
-        WinPointerOwner1 = 0;
-        WinPointerOwner2 = 0;
-    keep_owner:
-        if (WinPointerOwner3 == this) {
-            WinPointerOwner3 = 0;
-            this->on_lose_mouse_capture();
-        }
-        if (WinPointerOwner4 == this) {
-            WinPointerOwner4 = 0;
-        }
+        release_pointer_owners(this);
         iSomeFlag_ &= ~1u;
         if (WinFocusWindow == this) {
             this->release_modal();
@@ -4334,7 +4301,7 @@ int __cdecl Win::init_class(LPSTR window_name) {
     wndclass.lpszMenuName = nullptr;
     // `JackalClass` is at 0x00696DC8 and again at 0x00696DD4: one per-site
     // literal for the registration and one for the creation (unpooled).
-    // RECOVERY_LITERAL: v1 0x00696DC8 0x00696DD4 $SG50296 0x005F01F0
+    // RECOVERY_LITERAL: v1 0x00696DC8 0x00696DD4 $SG50288 0x005F01F0
     wndclass.lpszClassName = "JackalClass";
 
     if (RegisterClassA(&wndclass) == 0) {
@@ -4343,7 +4310,7 @@ int __cdecl Win::init_class(LPSTR window_name) {
 
     WinScreenWidth = GetSystemMetrics(SM_CXSCREEN);
     WinScreenHeight = GetSystemMetrics(SM_CYSCREEN);
-    // RECOVERY_LITERAL: v1 0x00696DD4 0x00696DE0 $SG50299 0x005F01F0
+    // RECOVERY_LITERAL: v1 0x00696DD4 0x00696DE0 $SG50291 0x005F01F0
     HandleMain = CreateWindowExA(
         WS_EX_APPWINDOW, "JackalClass", window_name, WS_POPUP,
         0, 0, WinScreenWidth, WinScreenHeight,
@@ -7906,7 +7873,7 @@ int __cdecl typed_keys_differ(char *code, int length) {
 void Win::on_char(char param2, int param3) {
     *WinKeyRingCursor = param2;
     // typed_keys_differ is inlined (it reads the code backward from its end).
-// RECOVERY_LITERAL: v1 0x00696DF8 0x00696DFF $SG51628 0x005F5FB0
+// RECOVERY_LITERAL: v1 0x00696DF8 0x00696DFF $SG51620 0x005F5FB0
     if (!typed_keys_differ("mdebug", 6)) {
         // Toggle the debug window; hide() is inlined here.
         if (WinBubbleWindow.is_visible()) {
@@ -9083,7 +9050,7 @@ void Win::set_bubble_text(char * text, RECT * rect) {
             *caret = 0;
         }
         int line_width = WinBubbleFont->width(str) +
-// RECOVERY_LITERAL: v1 0x00696E00 0x00696E02 $SG52020 0x005F83D0
+// RECOVERY_LITERAL: v1 0x00696E00 0x00696E02 $SG52012 0x005F83D0
                          WinBubbleFont->width(" ") * 2;
         if (line_width > max_width) {
             max_width = line_width;

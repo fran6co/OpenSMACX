@@ -218,8 +218,8 @@ set(OPENSMACX_SOURCES
     src/control.cpp
     src/council.cpp
     src/daemon.cpp
-    src/faction.cpp
     src/danger.cpp
+    src/faction.cpp
     src/draw.cpp
     src/faction_treaty.cpp
     src/enemy.cpp
