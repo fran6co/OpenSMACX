@@ -6,6 +6,28 @@ verification run in the library; the former application operation bridge is
 removed. Local compiler scripts remain in `environment/`. See
 [the portable package](../packages/match-recovery/README.md) for starting an unrelated project.
 
+After linking, check structural placement before tuning individual function bodies.
+
+```sh
+cmake --build build
+uv run recover placement --map build/OpenSMACX.map --summary
+uv run recover placement --map build/OpenSMACX.map > build/placement.json
+```
+
+The report compares source annotations with the supplied MAP. It cannot
+detect a stale build. Start with source units showing internal differences.
+Each adjacent pair is consecutive in original address order within that
+source unit. Equal signed address deltas preserve the pair's spacing.
+For a uniformly shifted group, investigate the preceding contribution,
+alignment and linker folding before editing its bodies. A single function
+has no spacing evidence. Source grouping and basename agreement are clues
+to ownership. An archive or folded method may appear under another owner.
+
+Objects and literal bindings have separate denominators. Missing symbols
+are unresolved in the MAP and may still exist in the image. Member views,
+function fragments and component records are reported separately. These
+counts cannot establish completeness of unannotated data or byte equality.
+
 Measure the reviewed candidate translation-unit cores:
 
 ```sh

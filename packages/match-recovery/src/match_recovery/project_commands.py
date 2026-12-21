@@ -156,6 +156,10 @@ def register(commands):
     recording.add_argument("--arguments", dest="arguments_file", type=Path,
                            help="Project-relative JSON compiler argv array; default uses configured compiler recipes")
     recording.add_argument("--jobs", type=int, default=None, help="Concurrent TUs, each on its own leased compiler slot; default: the project's parallel pool, else 1")
+    placement = commands.add_parser("placement", help="Compare source addresses and TU spacing with an MSVC MAP")
+    placement.add_argument("--root", type=Path, default=Path.cwd())
+    placement.add_argument("--map", type=Path, required=True)
+    placement.add_argument("--summary", action="store_true")
     claims = commands.add_parser("check-claims", help="Check source-owned obligation identities against history; not current matching")
     claims.add_argument("--root", type=Path, default=Path.cwd())
     claims.add_argument("--summary", action="store_true")
@@ -648,6 +652,9 @@ def invoke_project(root: Path, arguments: dict) -> tuple[int, object]:
         if arguments.get("summary"):
             output.pop("observations")
         return {"pass": 0, "fail": 1, "unknown": 3}[output["result"]], output
+    if arguments.get("command") == "placement":
+        from .placement import placement_report
+        return 0, placement_report(root, root / arguments["map"], arguments["summary"])
     if arguments.get("command") == "check-claims":
         from .claim_integrity import check_claims
         output = check_claims(root)
