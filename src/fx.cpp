@@ -49,32 +49,12 @@ int DiploRedrawFlag;  // 0x0074DA9C
 // placement does not establish an original object-module boundary.
 
 
-// The pinned cascade is a Midi trackset operation. 0x00683C2C's image
-// initializer is -0x4B0; no wider allocation/lifetime is claimed here.
-// RECOVERY_OBJECT: v1 0x00683C2C ?MidiTracksetTransposition@@3HA
-int MidiTracksetTransposition = -0x4B0;
-
-
-
 // Sound::get_type and the other small Sound-family virtuals at the end of this
 // TU (0x004482F0..0x00448384) are emitted here in the image, after the
 // ambience code; Sound::set_type stays with its constructors in sound.cpp.
 
 
-// Separate writable path arguments identified by original relocated operands.
-// Names describe their roles; original names and complete allocation bounds are unknown.
-// RECOVERY_OBJECT: v1 0x00683CA4 _EffectFxPathPrefix
-static char EffectFxPathPrefix[] = "fx\\";
-// RECOVERY_OBJECT: v1 0x00683CA8 _EffectFxPathWaveSuffix
-static char EffectFxPathWaveSuffix[] = ".wav";
-// RECOVERY_OBJECT: v1 0x00683CB0 _EffectBinaryReadMode
-static char EffectBinaryReadMode[] = "rb";
-// RECOVERY_OBJECT: v1 0x00683CB4 _EffectFallbackWaveSuffix
-static char EffectFallbackWaveSuffix[] = ".wav";
-
-// FX publishes these existing owners; they are defined in their domain TUs.
-extern Wave g_OK_WAVE, g_ALPHAMENU_WAVE, g_SCOOT_WAVE, g_PASSOVER_WAVE;
-extern Wave g_MENU_UP_WAVE, g_MENU_DOWN_WAVE;
+extern Wave g_ALPHAMENU_WAVE;
 
 // load_music's ambience set names are not literals: they are eight 24-byte
 // writable slots at 0x00683A18..0x00683AD7 (strcat pushes 0x00683A30 ..
@@ -101,33 +81,13 @@ int EffectOkPitch;
 // One pointer; the next mapped object, EffectOkPitch, begins at 0x0074DAA8.
 // RECOVERY_OBJECT: v2 0x0074DAA0 0x0074DAA4 ?FactionMusic@@3PAVFactionAmbience@@A 0x00491380
 FactionAmbience *FactionMusic = nullptr;
-// RECOVERY_OBJECT: v1 0x00683BF4 ?LastAmbienceVehicle@@3HA
-int LastAmbienceVehicle = -1;
-
 // This exact cell is source-owned here. The former AmbienceTransitionMarker
 // at 0x0074C5E4 is g_FX.engine_effect_index_ (g_FX 0x00749CF8 + 0x28EC).
 // RECOVERY_OBJECT: v2 0x00683BF0 0x00683BF4 ?AmbienceCurrentEffect@@3HA 0x00446B54
 int AmbienceCurrentEffect = -1;
+// RECOVERY_OBJECT: v1 0x00683BF4 ?LastAmbienceVehicle@@3HA
+int LastAmbienceVehicle = -1;
 
-// Original447DD0 individually reads/writes each four-byte sequencer cell.
-// RECOVERY_OBJECT: v1 0x00683C30 _AAmbiencePass
-static int AAmbiencePass = 6;             //683C30
-// RECOVERY_OBJECT: v1 0x00683C34 _AAmbienceRandomRange
-static int AAmbienceRandomRange = 1;      //683C34
-// RECOVERY_OBJECT: v1 0x00683C38 _AAmbiencePhase
-static int AAmbiencePhase = 3;            //683C38
-// RECOVERY_OBJECT: v1 0x00683C3C _AAmbienceCents
-static int AAmbienceCents = -600;         //683C3C
-// RECOVERY_OBJECT: v1 0x00683C40 _AAmbienceCentsStep
-static int AAmbienceCentsStep = 200;      //683C40
-// RECOVERY_OBJECT: v1 0x00683C44 _AAmbienceLevel
-static int AAmbienceLevel = 90;           //683C44
-// RECOVERY_OBJECT: v1 0x00683C48 _AAmbienceTrack0
-static int AAmbienceTrack0 = 18;          //683C48
-// RECOVERY_OBJECT: v1 0x00683C4C _AAmbienceTrack1
-static int AAmbienceTrack1 = 21;          //683C4C
-// RECOVERY_OBJECT: v1 0x00683C50 _AAmbienceTrack2
-static int AAmbienceTrack2 = 24;          //683C50
 // RECOVERY_OBJECT: v1 0x0074DAE8 _AAmbiencePhase3Cents
 static int AAmbiencePhase3Cents = 0;      //74DAE8
 // RECOVERY_OBJECT: v1 0x0074DAF0 _AAmbienceAlternate
@@ -135,15 +95,11 @@ static int AAmbienceAlternate = 0;        //74DAF0
 
 // RECOVERY_OBJECT: v1 0x0074DAD4 _BAmbienceHostility
 static uint8_t BAmbienceHostility = 0;    //74DAD4
-// RECOVERY_OBJECT: v1 0x00683C18 _BAmbienceAmbientPass
-static int BAmbienceAmbientPass = 3;      //683C18
+
 // RECOVERY_OBJECT: v1 0x0074DAD8 _BAmbienceMusicPass
 static int BAmbienceMusicPass = 0;        //74DAD8
 // RECOVERY_OBJECT: v1 0x0074DADC _BAmbienceTrackPass
 static int BAmbienceTrackPass = 0;        //74DADC
-// RECOVERY_OBJECT: v1 0x00683C1C _BAmbienceAlternate
-static uint8_t BAmbienceAlternate = 1;    //683C1C
-
 inline UAmbience::UAmbience() {}
 
 // ===== MANAGED GLOBALS - real objects, homed to their domain =====
@@ -184,8 +140,7 @@ inline UAmbience::UAmbience() {}
 static uint8_t AmbienceClockArmed = 0; // Original 0x0074C5E8, independently read initial bytes.
 // RECOVERY_OBJECT: v1 0x0074D8EC _AmbienceClock
 static int AmbienceClock = 0; // Original 0x0074D8EC, independently read initial bytes.
-// RECOVERY_OBJECT: v1 0x00683C14 _AmbienceGeneralTick
-static int AmbienceGeneralTick = 17; // Original 0x00683C14, independently read initial bytes.
+
 // RECOVERY_OBJECT: v1 0x00683BF8 _MAmbienceStep
 static int MAmbienceStep = 5; // Original 0x00683BF8, independently read initial bytes.
 // RECOVERY_OBJECT: v1 0x00683BFC _MAmbienceStepBase
@@ -219,6 +174,13 @@ static int SAmbiencePass0 = 0; // Original 0x0074DACC, independently read initia
 // RECOVERY_OBJECT: v1 0x0074DAD0 _SAmbiencePass1
 static int SAmbiencePass1 = 0; // Original 0x0074DAD0, independently read initial bytes.
 
+// RECOVERY_OBJECT: v1 0x00683C14 _AmbienceGeneralTick
+static int AmbienceGeneralTick = 17; // Original 0x00683C14, independently read initial bytes.
+// RECOVERY_OBJECT: v1 0x00683C18 _BAmbienceAmbientPass
+static int BAmbienceAmbientPass = 3;      //683C18
+// RECOVERY_OBJECT: v1 0x00683C1C _BAmbienceAlternate
+static uint8_t BAmbienceAlternate = 1;    //683C1C
+
 // Fixed-slot bindings carried from 00447c00.cpp
 // AmbienceClockArmed's sibling at 0x00683C20: UAmbience's own one-shot
 // gate, compared against 0x18 and never written here.
@@ -235,6 +197,31 @@ static int GAmbienceStep = 7; // Original 0x00683C24, independently read initial
 // RECOVERY_OBJECT: v1 0x00683C28 _SAmbienceArmed
 static int SAmbienceArmed = 1; // Original 0x00683C28, independently read initial bytes.
 
+
+// The pinned cascade is a Midi trackset operation. 0x00683C2C's image
+// initializer is -0x4B0; no wider allocation/lifetime is claimed here.
+// RECOVERY_OBJECT: v1 0x00683C2C ?MidiTracksetTransposition@@3HA
+int MidiTracksetTransposition = -0x4B0;
+
+// Original447DD0 individually reads/writes each four-byte sequencer cell.
+// RECOVERY_OBJECT: v1 0x00683C30 _AAmbiencePass
+static int AAmbiencePass = 6;             //683C30
+// RECOVERY_OBJECT: v1 0x00683C34 _AAmbienceRandomRange
+static int AAmbienceRandomRange = 1;      //683C34
+// RECOVERY_OBJECT: v1 0x00683C38 _AAmbiencePhase
+static int AAmbiencePhase = 3;            //683C38
+// RECOVERY_OBJECT: v1 0x00683C3C _AAmbienceCents
+static int AAmbienceCents = -600;         //683C3C
+// RECOVERY_OBJECT: v1 0x00683C40 _AAmbienceCentsStep
+static int AAmbienceCentsStep = 200;      //683C40
+// RECOVERY_OBJECT: v1 0x00683C44 _AAmbienceLevel
+static int AAmbienceLevel = 90;           //683C44
+// RECOVERY_OBJECT: v1 0x00683C48 _AAmbienceTrack0
+static int AAmbienceTrack0 = 18;          //683C48
+// RECOVERY_OBJECT: v1 0x00683C4C _AAmbienceTrack1
+static int AAmbienceTrack1 = 21;          //683C4C
+// RECOVERY_OBJECT: v1 0x00683C50 _AAmbienceTrack2
+static int AAmbienceTrack2 = 24;          //683C50
 
 // Inferred Wave-resource storage/lifetime contribution; original TU identity remains unproven.
 
@@ -292,6 +279,34 @@ static int SAmbienceArmed = 1; // Original 0x00683C28, independently read initia
 // ORIGINAL: 0x004455E0 _$E19 0x004455E0-0x004455EA FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x6820a8 selects initializer0x4455c0..0x4455d6, registering exit0x4455e0..0x4455ea. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x74da40 bound to?g_AMBIENCE@@3VAmbience@@A.", "Original startup instruction evidence: [[\"0x4455c0\", \"mov\", \"ecx, 0x74da40\"], [\"0x4455c5\", \"call\", \"0x4c8460\"], [\"0x4455ca\", \"push\", \"0x4455e0\"], [\"0x4455cf\", \"call\", \"0x645398\"], [\"0x4455d4\", \"pop\", \"ecx\"], [\"0x4455d5\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x4455e0\", \"mov\", \"ecx, 0x74da40\"], [\"0x4455e5\", \"jmp\", \"0x4483c0\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/ambience.cpp COFF selects _$E21 via .CRT$XCU, registering _$E19. Startup relocation targets: [\"?g_AMBIENCE@@3VAmbience@@A\", \"??0Ambience@@QAE@XZ\", \"_$E19\", \"_atexit\"]; exit targets: [\"?g_AMBIENCE@@3VAmbience@@A\", \"??1Ambience@@UAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f05c; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned ?g_AMBIENCE@@3VAmbience@@A; preserve complete original identity and remaining restoration/structure obligations."}
 // symbol    _$E49
+
+// CRT slots 0x68208C through 0x6820A8 initialize these in declaration order.
+// FX::init supplies these receivers; array teardown independently witnesses
+// the CPU bank's 45 elements and 0x6C stride.
+// FX::init loads and configures these existing menu sound owners.
+
+// RECOVERY_OBJECT: v2 0x0074C5F0 0x0074D8EC ?g_CPU_WAVES@@3PAVWave@@A 0x00445CD0
+Wave g_CPU_WAVES[45];  // 0x0074C5F0, 0x6c stride
+// RECOVERY_OBJECT: v1 0x00749C88 ?g_MENU_UP_WAVE@@3VWave@@A
+Wave g_MENU_UP_WAVE;  // 0x00749C88
+// RECOVERY_OBJECT: v1 0x0074D960 ?g_MENU_DOWN_WAVE@@3VWave@@A
+Wave g_MENU_DOWN_WAVE;  // 0x0074D960
+// RECOVERY_OBJECT: v1 0x00749C18 ?g_SCOOT_WAVE@@3VWave@@A
+Wave g_SCOOT_WAVE;  // 0x00749C18
+// RECOVERY_OBJECT: v1 0x0074D8F0 ?g_OK_WAVE@@3VWave@@A
+Wave g_OK_WAVE;  // 0x0074D8F0
+// RECOVERY_OBJECT: v1 0x0074D9D0 ?g_PASSOVER_WAVE@@3VWave@@A
+Wave g_PASSOVER_WAVE;  // 0x0074D9D0
+
+// 0x28F0 bytes: 97 Effects of 0x6C, then engine_effect_index_ at +0x28EC
+// (written absolutely by ambience at 0x00446C59); the next object starts at
+// 0x0074C5E8. The historical AmbienceTransitionMarker identity is that member.
+// RECOVERY_OBJECT: v2 0x00749CF8 0x0074C5E8 ?g_FX@@3VFX@@A 0x004482A0
+// RECOVERY_OBJECT: v3 0x0074C5E4 0x0074C5E8 ?AmbienceTransitionMarker@@3HA 0x00446C59 member ?g_FX@@3VFX@@A engine_effect_index_
+FX g_FX;
+
+// RECOVERY_OBJECT: v1 0x0074DA40 ?g_AMBIENCE@@3VAmbience@@A
+Ambience g_AMBIENCE;  // 0x0074DA40
 
 // ORIGINAL: 0x004455F0 ?wave_it@@YAXH@Z 0x004455F0-0x0044564D FILE BYTE_EXACT
 // size      93 bytes
@@ -542,19 +557,23 @@ void Effect::init(char *fname, long flags) {
     path[0] = '\0';
     // Original path arguments use four distinct writable objects.
     // Equal .wav contents do not identify one shared original object.
-    strcat(path, EffectFxPathPrefix);
+    // RECOVERY_LITERAL: v1 0x00683CA4 0x00683CA8 $SG53680 0x00445BB0
+    strcat(path, "fx\\");
     strcat(path, fname);
     if (!strchr(path, '.')) {
-        strcat(path, EffectFxPathWaveSuffix);
+        // RECOVERY_LITERAL: v1 0x00683CA8 0x00683CAD $SG53682 0x00445BB0
+        strcat(path, ".wav");
     }
-    FILE *const file = fopen(path, EffectBinaryReadMode);
+    // RECOVERY_LITERAL: v1 0x00683CB0 0x00683CB3 $SG53684 0x00445BB0
+    FILE *const file = fopen(path, "rb");
     if (!file) {
         // No such file under fx\\: rebuild the path from the raw argument,
         // extension pass included, and let Wave::init report what it finds.
         path[0] = '\0';
         strcat(path, fname);
         if (!strchr(path, '.')) {
-            strcat(path, EffectFallbackWaveSuffix);
+            // RECOVERY_LITERAL: v1 0x00683CB4 0x00683CB9 $SG53687 0x00445BB0
+            strcat(path, ".wav");
         }
     } else {
         fclose(file);
@@ -2776,54 +2795,6 @@ Status: Complete
 */
 FX::FX() {
 }
-
-// ===== MANAGED GLOBALS - real objects, homed to their domain =====
-// In the shipped image these live at fixed data addresses and are
-// constructed before WinMain by the CRT's dynamic-initializer walk
-// (winedbg-confirmed: walker return 0x00644EEB, table at 0x682568..).
-// Here the same recovered constructors run through this build's own
-// startup, and the matching destructors close them at exit. Addresses of
-// the ones documented individually live beside their definitions.
-// FX::init supplies these receivers; array teardown independently witnesses
-// the CPU bank's 45 elements and 0x6C stride.
-// FX::init loads and configures these existing menu sound owners.
-
-// RECOVERY_OBJECT: v2 0x0074C5F0 0x0074D8EC ?g_CPU_WAVES@@3PAVWave@@A 0x00445CD0
-Wave g_CPU_WAVES[45];  // 0x0074C5F0, 0x6c stride
-// RECOVERY_OBJECT: v1 0x00749C88 ?g_MENU_UP_WAVE@@3VWave@@A
-Wave g_MENU_UP_WAVE;  // 0x00749C88
-// RECOVERY_OBJECT: v1 0x0074D960 ?g_MENU_DOWN_WAVE@@3VWave@@A
-Wave g_MENU_DOWN_WAVE;  // 0x0074D960
-// RECOVERY_OBJECT: v1 0x00749C18 ?g_SCOOT_WAVE@@3VWave@@A
-Wave g_SCOOT_WAVE;  // 0x00749C18
-// RECOVERY_OBJECT: v1 0x0074D8F0 ?g_OK_WAVE@@3VWave@@A
-Wave g_OK_WAVE;  // 0x0074D8F0
-// RECOVERY_OBJECT: v1 0x0074D9D0 ?g_PASSOVER_WAVE@@3VWave@@A
-Wave g_PASSOVER_WAVE;  // 0x0074D9D0
-
-// ===== MANAGED GLOBALS - real objects, homed to their domain =====
-// In the shipped image these live at fixed data addresses and are
-// constructed before WinMain by the CRT's dynamic-initializer walk
-// (winedbg-confirmed: walker return 0x00644EEB, table at 0x682568..).
-// Here the same recovered constructors run through this build's own
-// startup, and the matching destructors close them at exit. Addresses of
-// the ones documented individually live beside their definitions.
-// 0x28F0 bytes: 97 Effects of 0x6C, then engine_effect_index_ at +0x28EC
-// (written absolutely by ambience at 0x00446C59); the next object starts at
-// 0x0074C5E8. The historical AmbienceTransitionMarker identity is that member.
-// RECOVERY_OBJECT: v2 0x00749CF8 0x0074C5E8 ?g_FX@@3VFX@@A 0x004482A0
-// RECOVERY_OBJECT: v3 0x0074C5E4 0x0074C5E8 ?AmbienceTransitionMarker@@3HA 0x00446C59 member ?g_FX@@3VFX@@A engine_effect_index_
-FX g_FX;
-
-// ===== MANAGED GLOBALS - real objects, homed to their domain =====
-// In the shipped image these live at fixed data addresses and are
-// constructed before WinMain by the CRT's dynamic-initializer walk
-// (winedbg-confirmed: walker return 0x00644EEB, table at 0x682568..).
-// Here the same recovered constructors run through this build's own
-// startup, and the matching destructors close them at exit. Addresses of
-// the ones documented individually live beside their definitions.
-// RECOVERY_OBJECT: v1 0x0074DA40 ?g_AMBIENCE@@3VAmbience@@A
-Ambience g_AMBIENCE;  // 0x0074DA40
 
 /*
 Purpose: Tear down an Effect, which is a Wave and nothing more.
