@@ -1167,17 +1167,9 @@ int __cdecl setup_player(int faction_id, int conqueror, int retry);
 int __cdecl eliminate_player(int faction_id, int conqueror);
 void __cdecl buy_council_vote(int, int, int, int);
 
-// Battle-planning state and labels shared with PlanWin.
+// Battle-planning state shared with PlanWin.
 extern int PlanBattleFactionA;
 extern int PlanBattleFactionB;
-extern char BattlePlansNoActionLabel[];
-extern char BattlePlansMapSharingLabel[];
-extern char BattlePlansInvalidPlanLabel[];
-extern char BattlePlansLabel[];
-extern char BattlePlanLabel[];
-extern char BattlePlansRegionRejectedLabel[];
-extern char BattlePlansDistanceRejectedLabel[];
-extern char BattlePlansSelectionLabel[];
 void __cdecl battle_plans(int faction_a, int faction_b);
 
 // Shared ranked technology IDs written by tech_analysis and read/reset by
@@ -1196,6 +1188,15 @@ void __cdecl enemy_strategy(int faction_id);
 
 // Native shared diplomacy workflow cells; semantic names remain provisional.
 extern int DiplomacyMapTransferChanged;
+// COUNTERMENU returns these offer IDs. Both threats share one response.
+const int DIPLO_OFFER_GOODWILL = 1;
+const int DIPLO_OFFER_NAME_PRICE = 2;
+const int DIPLO_OFFER_THREAT = 3;
+const int DIPLO_OFFER_TECH = 4;
+const int DIPLO_OFFER_ENERGY = 5;
+const int DIPLO_OFFER_LOAN = 6;
+const int DIPLO_OFFER_ALL_TECH = 7;
+const int DIPLO_OFFER_BASE = 8;
 extern int DiplomacyProposalMode;
 void __cdecl intervention(int target_faction, int attacker_faction);
 int __cdecl pact_withdraw(int faction_id, int partner_id);
