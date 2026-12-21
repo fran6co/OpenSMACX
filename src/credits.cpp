@@ -368,7 +368,7 @@ void __cdecl show_credits() {
 // RECOVERY_BINDING: v1 {"evidence": ["retired seed git:2911e1d2:src/recovered/units/00428e90.cpp records close followed by reverse member/base teardown", "The class declares the original typed owned subobjects"], "reason": "Let VC6 destroy the real C++ members and base after the image's explicit close phase."}
 // symbol    ??1Credits@@UAE@XZ
 // GraphicWin's inherited virtual destructor makes this destructor virtual.
-Credits::~Credits() {
+inline Credits::~Credits() {
   close();
 }
 
