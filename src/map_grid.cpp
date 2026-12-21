@@ -1838,3 +1838,9 @@ void __cdecl map_resample(int width, int height) {
     // The scratch pointer deliberately remains stale after free, as original.
     world_climate();
 }
+
+// Both Windows editions retain this word between the two supply-pod
+// multipliers and the map directory string. The Mac build omits it.
+// No direct reader establishes its role in the map generator.
+// RECOVERY_OBJECT: v1 0x0068FB80 ?UnusedMapValue@@3HA
+int UnusedMapValue = 2;
