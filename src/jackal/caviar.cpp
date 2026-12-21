@@ -177,25 +177,8 @@ uint8_t CaviarColourSource[0x1800];
 
 } // namespace
 
-// 0x639EC3 stores ramp B; the shadow patchers (0x666F69, 0x66731D) and the
-// part patchers (0x664715, ...) read it.
-// RECOVERY_OBJECT: v1 0x009C082C ?vox_active_ramp_b_@@3PBHB
-const int32_t *vox_active_ramp_b_ = 0; // 0x009C082C
-
-// Preferences can force this CPU rank. Keep it with the shared renderer
-// state after ramp B. Defining it in the detector pulls that object ahead
-// of Cursor, and defining it in the loader widens the dispatch read.
-// The original object boundary is inferred from these two constraints.
-// Extent: compiled sizeof 0x1; next mapped object 0x009C0834, gap unreferenced.
-// RECOVERY_OBJECT: v2 0x009C0830 0x009C0831 ?CaviarVoxelAlgoFlag@@3EA 0x0061861E
-unsigned char CaviarVoxelAlgoFlag = 0;
 // The clipped renderers' bounds, written at each clipped entry from its
 // rect argument [left, top, right, bottom] and read only inside _SELFMOD.
-// 0x009C0828: rect.right * 2, the right bound of the two-pixel renderers
-// (0x665CD2 and 0x6673B2 `shl eax,1; mov [0x9C0828],eax`; compared at
-// 0x665E8B). The one-pixel renderers keep rect.right at 0x009C0A10.
-// RECOVERY_OBJECT: v1 0x009C0828 ?vox_clip_right_doubled_@@3HA
-int32_t vox_clip_right_doubled_ = 0;
 // 0x009C0E60: rect.bottom (0x664031 `mov eax,[edi+0Ch]; mov [0x9C0E60],eax`).
 // RECOVERY_OBJECT: v1 0x009C0E60 ?vox_clip_bottom_@@3HA
 int32_t vox_clip_bottom_ = 0;

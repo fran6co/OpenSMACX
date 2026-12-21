@@ -65,9 +65,22 @@ endforeach()
 # includes its headers.
 set(geometry_object "/caviar_geometry[.]cpp[.]obj$")
 target_sources(jackal_visual PRIVATE "$<FILTER:$<TARGET_OBJECTS:caviar>,INCLUDE,${geometry_object}>")
-target_sources(jackal_tail PRIVATE "$<FILTER:$<TARGET_OBJECTS:caviar>,EXCLUDE,${geometry_object}>")
+# The CPU detector and raster kernels follow the session picker. Resolving
+# the preference override in the same archive pulls the detector before Cursor.
+set(renderer_objects "/caviar_(cpu|raster)[.]cpp[.]obj$")
+target_sources(jackal_tail PRIVATE "$<FILTER:$<TARGET_OBJECTS:caviar>,EXCLUDE,${geometry_object}|${renderer_objects}>")
+add_library(caviar_renderer STATIC "$<FILTER:$<TARGET_OBJECTS:caviar>,INCLUDE,${renderer_objects}>")
+set_target_properties(caviar_renderer PROPERTIES LINKER_LANGUAGE CXX)
+target_link_libraries(jackal_tail PUBLIC caviar_renderer)
 target_include_directories(jackal_tail PUBLIC "$<TARGET_PROPERTY:caviar,INTERFACE_INCLUDE_DIRECTORIES>")
-target_link_libraries(jackal_tail PUBLIC zlib)
+# The two streams precede the CPU detector, while the transitive zlib
+# dependencies start after the raster routines.
+set(stream_objects "/(compress|uncompr|deflate|inflate)[.]c[.]obj$")
+target_include_directories(jackal_tail PUBLIC "$<TARGET_PROPERTY:zlib,INTERFACE_INCLUDE_DIRECTORIES>")
+target_sources(jackal_tail PRIVATE "$<FILTER:$<TARGET_OBJECTS:zlib>,INCLUDE,${stream_objects}>")
+add_library(zlib_support STATIC "$<FILTER:$<TARGET_OBJECTS:zlib>,EXCLUDE,${stream_objects}>")
+set_target_properties(zlib_support PROPERTIES LINKER_LANGUAGE C)
+target_link_libraries(jackal_tail PUBLIC zlib_support)
 target_link_libraries(jackal_visual PUBLIC jackal_tail)
 target_link_libraries(jackal PUBLIC jackal_visual)
 

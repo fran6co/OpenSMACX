@@ -1,5 +1,10 @@
 #pragma once
 
+struct CvrRecord;
+struct CvrChunkHeader;
+typedef char (__cdecl *vox_user_chunk_fn)(int, CvrRecord *, CvrChunkHeader *);
+extern vox_user_chunk_fn vox_user_chunk;
+
 // Renderer rank and vendor are shared by CPU detection, preferences and
 // renderer selection. They are bytes, not pointers or executable aliases.
 extern unsigned char CaviarVoxelAlgoFlag;

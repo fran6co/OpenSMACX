@@ -40,9 +40,6 @@
 
 // The engine's data slots, real storage now - each was a binding on the
 // image address in its name, which the standalone build does not map.
-typedef char (__cdecl *vox_user_chunk_fn)(int, CvrRecord *, CvrChunkHeader *);
-// RECOVERY_OBJECT: v2 0x009C0834 0x009C0838 ?vox_user_chunk@@3P6ADHPAUCvrRecord@@PAUCvrChunkHeader@@@ZA 0x006381F0
-vox_user_chunk_fn vox_user_chunk = 0; // 0x009C0834, zeroed on accepted CPU report
 // Pinned 63934C writes one DWORD at9C0B78 on accepted CPU setup.
 // This source scalar owns the corresponding storage; its complete original
 // allocation extent and an original descriptive name remain unproved.
