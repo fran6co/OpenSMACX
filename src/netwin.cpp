@@ -3550,7 +3550,7 @@ Purpose: Construct a lobby row, not the GraphicWin base. Native4824C2
 Return Value: n/a
 Status: Complete
 */
-NetWinConstructedLobbyRow::NetWinConstructedLobbyRow() {
+inline NetWinConstructedLobbyRow::NetWinConstructedLobbyRow() {
     payload_.owner_ = 0;
     payload_.prefix_ = -1;
     payload_.ready_or_occupied_ = 0;
