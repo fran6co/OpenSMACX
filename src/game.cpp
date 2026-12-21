@@ -156,40 +156,6 @@ int __cdecl encrypt_read(void *buffer, unsigned int size, unsigned int count, FI
 
 int __cdecl encrypt_write(void *buffer, unsigned int size, unsigned int count, FILE *file);
 
-// RECOVERY_OBJECT: v1 0x00690D88 _SaveHeaderText
-static char SaveHeaderText[] = "TERRAN";
-
-static char GameSaveReadMode[] = "rb";
-
-static char GameSaveHeaderText[] = "TERRAN";
-
-// RECOVERY_OBJECT: v1 0x00690DAC _MapSaveHeaderText
-static char MapSaveHeaderText[] = "TERRANMAP";
-
-// load_map_daemon's own three texts (image 0x690DB8, 0x690DBC, 0x690DC4);
-// its saved-game header is not save_daemon's object.
-static char OpenFileMode[] = "rb";
-
-static char LoadMapSaveHeaderText[] = "TERRAN";
-
-static char MapHeaderText[] = "TERRANMAP";
-
-// RECOVERY_OBJECT: v1 0x00690F50 _MapFileFilterPattern
-static char MapFileFilterPattern[] = "*.";
-
-// RECOVERY_OBJECT: v1 0x00690F54 _EmptyMapName
-static char EmptyMapName[] = "?";
-
-// RECOVERY_OBJECT: v1 0x00690F58 _LatestMapPreference
-static char LatestMapPreference[] = "Latest Map";
-
-// Distinct writable string cells observed at the original call sites.
-// These role names do not claim original source names or allocation bounds.
-// RECOVERY_OBJECT: v1 0x00690F64 _InitialAutoSaveDeletePath
-static char InitialAutoSaveDeletePath[] = "saves\\auto\\Alpha Centauri Autosave 1.SAV";
-// RECOVERY_OBJECT: v1 0x00690D9C ?GameSaveMultiplayerMarker@@3PADA
-char GameSaveMultiplayerMarker[] = "multi";  // native string starts at 0x00690D9C
-
 struct MapDataTransferHeader {
     char opaque_before_format_[0x380];
     int format_version_;
@@ -1546,14 +1512,13 @@ fail:
     return 1;
 }
 
+// RECOVERY_LITERAL: v1 0x00690D80 0x00690D82 $SG65785 0x005A94F0
+// RECOVERY_LITERAL: v1 0x00690D84 0x00690D87 $SG65787 0x005A94F0
+// RECOVERY_LITERAL: v1 0x00690D88 0x00690D8F $SG65790 0x005A94F0
 // ORIGINAL: 0x005A94F0 ?save_daemon@@YAHPAD@Z 0x005A94F0-0x005A96C3 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:ee0a7309708fe62c6408f9896b1bea59ef9f288b:src/unrecovered/005a94f0.cpp: complete identity/span and historical return-accumulator lesson", "Pinned5A95A1..5A95CD copies eight live process records93D4FC..93E1DC to93E978..93F658", "Pinned5389F0 preserves partial alias writes through the24-entry lock-state constructor loop", "src/game.cpp: reset_saved_process_slot_state separately initializes snapshot identity bytes at93E99C+i*19C", "recovery/tasks/save-daemon-owner-oct5.json", "recovery/tests/test_save_daemon_actual_source.py"], "reason": "Recover complete daemon save operation with original mutable-pointer ABI, error statuses, side-effect order and file cleanup. Persistent snapshot is an overlapping NetDaemon storage view; its observed endpoint is a lower bound, not a proven original class size or union declaration. Existing lock-state constructor initialization and separate startup identity initializer remain unchanged."}
 // TRIED: `fclose`/`remove` are catalogued nullary cdecl, so they are reached through explicit function-pointer casts rather than by name (a direct call fails C2660: too many arguments). The return-value accumulator (`edi`) starts at 2 before `header_write`, becomes 3 once the first `fwrite` succeeds, and only reaches 0 once `game_data` and the second `fwrite` both succeed - the fclose/remove tail runs unconditionally, and `remove` only when the status is still nonzero. Landing the closest control-flow-faithful form (divergence starts at instruction #6, on the `inc` vs. explicit reload of the reentrancy counter).
 int __cdecl save_daemon(char *save_path) {
-// RECOVERY_OBJECT: v1 0x00690D80 _?PathDot@?1??save_daemon@@YAHPAD@Z@4PADA
-    static char PathDot[] = ".";
-// RECOVERY_OBJECT: v1 0x00690D84 _?SaveFileMode@?1??save_daemon@@YAHPAD@Z@4PADA
-    static char SaveFileMode[] = "wb";
 
     if (IsMultiplayerPBEM != 0) ++TamperSaveSerial;
 
@@ -1585,15 +1550,15 @@ int __cdecl save_daemon(char *save_path) {
     filename[0] = 0;
     strcat(filename, save_path);
     if (strchr(filename, '.') == 0) {
-        strcat(filename, PathDot);
+        strcat(filename, ".");
         strcat(filename, SaveGameFileExtension);
     }
 
-    FILE *file = env_open(filename, SaveFileMode);
+    FILE *file = env_open(filename, "wb");
     if (file == 0) return 1;
 
     int result = 2;
-    header_write(SaveHeaderText, file);
+    header_write("TERRAN", file);
     int version = 0x56;
     if (fwrite(&version, 4, 1, file) != 0) {
         result = 3;
@@ -1648,6 +1613,9 @@ void __cdecl see_map_check() {
     }
 }
 
+// RECOVERY_LITERAL: v1 0x00690D90 0x00690D93 $SG65819 0x005A9760
+// RECOVERY_LITERAL: v1 0x00690D94 0x00690D9B $SG65824 0x005A9760
+// RECOVERY_LITERAL: v1 0x00690D9C 0x00690DA2 $SG65871 0x005A9760
 // ORIGINAL: 0x005A9760 ?load_daemon@@YAHPADH@Z 0x005A9760-0x005A9B19 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/005a9760.cpp", "recovery/tasks/game-save-load-owner-coverage.json"], "reason": "Recover the complete load orchestration through actual windows, paths, player/base/vehicle state and PBEM/tamper lifecycle. The called game_data serializer remains explicitly unfinished; this is not working-game acceptance."}
 // symbol    ?load_daemon@@YAHPBDH@Z
@@ -1657,12 +1625,12 @@ int __cdecl load_daemon(LPCSTR path, int linearize_contours) {
     // Function-scope reads keep their own frame slots, as in the image.
     int version;
     int seed;
-    FILE *file = env_open(path, GameSaveReadMode);
+    FILE *file = env_open(path, "rb");
     if (file == 0) return 1;
     int result = 2;
     char header[256];
     header_check(header, file);
-    if (strcmp(header, GameSaveHeaderText) == 0) {
+    if (strcmp(header, "TERRAN") == 0) {
         result = 3;
         if (fread(&version, sizeof(version), 1, file) != 0 && version >= 0x56) {
             for (size_t close_slot = 2; close_slot < MapWinTableSlots; ++close_slot) {
@@ -1736,7 +1704,7 @@ int __cdecl load_daemon(LPCSTR path, int linearize_contours) {
                 rebuild_vehicle_bits();
                 rebuild_base_bits();
 
-                if (strstr(path, GameSaveMultiplayerMarker) != 0 && IsMultiplayerNet == 0) {
+                if (strstr(path, "multi") != 0 && IsMultiplayerNet == 0) {
                     ConsoleGlobal.cursor_active_ = 0;
                     GameDataStateStorage.fields_.game_state_ |= 0x10C0;
                     const unsigned char state_low_byte = static_cast<unsigned char>(GameDataStateStorage.fields_.game_state_);
@@ -1766,28 +1734,27 @@ int __cdecl load_daemon(LPCSTR path, int linearize_contours) {
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
+// RECOVERY_LITERAL: v1 0x00690DA4 0x00690DA6 $SG65886 0x005A9B20
+// RECOVERY_LITERAL: v1 0x00690DA8 0x00690DAB $SG65888 0x005A9B20
+// RECOVERY_LITERAL: v1 0x00690DAC 0x00690DB6 $SG65890 0x005A9B20
 // ORIGINAL: 0x005A9B20 ?save_map_daemon@@YAHPAD@Z 0x005A9B20-0x005A9C05 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/unrecovered/005a9b20.cpp", "recovery/tasks/game-save-load-owner-coverage.json"], "reason": "Recover map-save header/version/data flow and preserve the original unconditional fclose and failed-file removal error behavior."}
 // symbol    ?save_map_daemon@@YAHPAD@Z
 int __cdecl save_map_daemon(char *path) {
-// RECOVERY_OBJECT: v1 0x00690DA4 _?PathDot@?1??save_map_daemon@@YAHPAD@Z@4PADA
-    static char PathDot[] = ".";
-// RECOVERY_OBJECT: v1 0x00690DA8 _?SaveFileMode@?1??save_map_daemon@@YAHPAD@Z@4PADA
-    static char SaveFileMode[] = "wb";
 
     int result = 1;
     char filename[256];
     filename[0] = 0;
     strcat(filename, path);
     if (strchr(filename, '.') == 0) {
-        strcat(filename, PathDot);
+        strcat(filename, ".");
         strcat(filename, MapFileExtension);
     }
 
-    FILE *file = env_open(filename, SaveFileMode);
+    FILE *file = env_open(filename, "wb");
     if (file != 0) {
         result = 2;
-        header_write(MapSaveHeaderText, file);
+        header_write("TERRANMAP", file);
         int version = 5;
         if (fwrite(&version, sizeof(version), 1, file) != 0) {
             result = 3;
@@ -1800,6 +1767,9 @@ int __cdecl save_map_daemon(char *path) {
     return result;
 }
 
+// RECOVERY_LITERAL: v1 0x00690DB8 0x00690DBB $SG65902 0x005A9C10
+// RECOVERY_LITERAL: v1 0x00690DBC 0x00690DC3 $SG65907 0x005A9C10
+// RECOVERY_LITERAL: v1 0x00690DC4 0x00690DCE $SG65908 0x005A9C10
 // ORIGINAL: 0x005A9C10 ?load_map_daemon@@YAHPAD@Z 0x005A9C10-0x005A9DAD BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/005a9c10.cpp", "recovery/tasks/game-save-load-owner-coverage.json"], "reason": "Recover extension/header/version validation, map windows and map tiles, contour copy direction and Paths lifecycle through existing genuine owners."}
 // symbol    ?load_map_daemon@@YAHPAD@Z
@@ -1813,13 +1783,13 @@ int __cdecl load_map_daemon(char *path) {
         is_saved_game = 1;
     }
 
-    FILE *file = env_open(path, OpenFileMode);
+    FILE *file = env_open(path, "rb");
     if (file == 0) return 1;
 
     int result = 2;
     char header[256];
     header_check(header, file);
-    const char *expected_header = is_saved_game ? LoadMapSaveHeaderText : MapHeaderText;
+    const char *expected_header = is_saved_game ? "TERRAN" : "TERRANMAP";
     if (strcmp(header, expected_header) == 0) {
         result = 3;
         int version;
@@ -2265,8 +2235,8 @@ again:
         FactionDiplomacyPortraits[ConsoleGlobal.faction_id_], 0);
     do_all_draws();
     if (choice >= 0) {
-        // Image 0x005AB332..0x005AB37D: wipe_undo, defined earlier in this
-        // unit, is expanded here with its own UndoPath static (0x006913A0).
+        // Image 0x005AB332..0x005AB37D: wipe_undo is expanded here with
+        // the same path literal as the standalone function (0x006913A0).
         wipe_undo();
         goto done;
     }
@@ -2374,6 +2344,9 @@ int __cdecl load_map() {
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
+// RECOVERY_LITERAL: v1 0x00690F50 0x00690F53 $SG66158 0x005ABB90
+// RECOVERY_LITERAL: v1 0x00690F54 0x00690F56 $SG66163 0x005ABB90
+// RECOVERY_LITERAL: v1 0x00690F58 0x00690F63 $SG66167 0x005ABB90
 // ORIGINAL: 0x005ABB90 ?save_map@@YAXXZ 0x005ABB90-0x005ABD0C;0x0066221F-0x00662234 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/005abb90.cpp", "recovery/tasks/game-save-load-owner-coverage.json"], "reason": "Recover map-save dialog, selection, preference and save orchestration through lexical FileBox lifetime. Preserve both original spans including compiler cleanup; retain the seed."}
 // symbol    ?save_map@@YAXXZ
@@ -2384,7 +2357,7 @@ void __cdecl save_map() {
 
     char filter[256];
     filter[0] = 0;
-    strcat(filter, MapFileFilterPattern);
+    strcat(filter, "*.");
     strcat(filter, MapFileExtension);
     box.add_filter(filter, StringTable.get(Labels.strings_ptr[0x678 / 4]));
 
@@ -2394,7 +2367,7 @@ void __cdecl save_map() {
 
     char name[256];
     strcpy(name, selection);
-    if (strcmp(name, EmptyMapName) == 0) {
+    if (strcmp(name, "?") == 0) {
         strcpy(name, StringTemp);
     }
     char preference_value[256];
@@ -2403,10 +2376,11 @@ void __cdecl save_map() {
     if (dot != 0) *dot = 0;
 
     strncpy(MapFilePath, preference_value, 0x4B);
-    prefs_put(LatestMapPreference, preference_value);
+    prefs_put("Latest Map", preference_value);
     save_map_daemon(name);
 }
 
+// RECOVERY_LITERAL: v1 0x00690F64 0x00690F8D $SG66170 0x005ABD10
 /*
 Purpose: Delete the initial auto-save game file.
 // ORIGINAL: 0x005ABD10 ?kill_auto_save@@YAXXZ 0x005ABD10-0x005ABD1C BYTE_EXACT
@@ -2420,7 +2394,7 @@ Return Value: n/a
 Status: Complete
 */
 void __cdecl kill_auto_save() {
-    remove(InitialAutoSaveDeletePath);
+    remove("saves\\auto\\Alpha Centauri Autosave 1.SAV");
 }
 
 /*
@@ -2498,6 +2472,7 @@ void __cdecl auto_save() {
 // RECOVERY_OBJECT: v1 0x00690D7C ?ScenEditorUndoPosition@@3HA
 int ScenEditorUndoPosition = 1; // 0x00690D7C
 
+// RECOVERY_LITERAL: v1 0x0069137C 0x0069139D $SG66205 0x005ABE40
 /*
 Purpose: Load a Scenario Editor undo (type: 1) or redo (type: -1) auto-save. TODO: Revisit in the 
          future to fix some of the underlying issues with the undo/redo process.
@@ -2532,9 +2507,7 @@ void __cdecl load_undo(int type) {
     // appended, and no `draw_map` call - the image's own call targets are
     // just strcat x2, _itoa and load_daemon.
     StringTemp[0] = 0;
-    // RECOVERY_OBJECT: v1 0x0069137C _?UndoPath@?4??load_undo@@YAXH@Z@4PADA
-    static char UndoPath[] = "saves\\auto\\Scenario Editor Undo ";
-    strcat(StringTemp, UndoPath);
+    strcat(StringTemp, "saves\\auto\\Scenario Editor Undo ");
     char number[80];
     _itoa(ScenEditorUndoPosition, number, 10);
     strcat(StringTemp, number);
@@ -2544,6 +2517,7 @@ void __cdecl load_undo(int type) {
     load_daemon(StringTemp, false);
 }
 
+// RECOVERY_LITERAL: v1 0x006913A0 0x006913C1 $SG66214 0x005ABEC0
 /*
 Purpose: Remove all the existing Scenario Editor undo auto-saves.
 // ORIGINAL: 0x005ABEC0 ?wipe_undo@@YAXXZ 0x005ABEC0-0x005ABF14 BYTE_EXACT
@@ -2560,9 +2534,7 @@ Status: Complete
 void __cdecl wipe_undo() {
     for (int i = 9; i >= 1; i--) {
         StringTemp[0] = 0;
-        // RECOVERY_OBJECT: v1 0x006913A0 _?UndoPath@?3??wipe_undo@@YAXXZ@4PADA
-        static char UndoPath[] = "saves\\auto\\Scenario Editor Undo ";
-        strcat(StringTemp, UndoPath);
+        strcat(StringTemp, "saves\\auto\\Scenario Editor Undo ");
         char number[80];
         _itoa(i, number, 10);
         strcat(StringTemp, number);
@@ -2570,6 +2542,7 @@ void __cdecl wipe_undo() {
     }
 }
 
+// RECOVERY_LITERAL: v1 0x006913C4 0x006913E5 $SG66226 0x005ABF20
 /*
 Purpose: Handle the creation of an undo auto-save when certain Scenario Editor changes are made.
 // ORIGINAL: 0x005ABF20 ?auto_undo@@YAXXZ 0x005ABF20-0x005ABFEF BYTE_EXACT
@@ -2598,12 +2571,10 @@ void __cdecl auto_undo() {
     char previous[256];
     char current[256];
     char number[80];
-    // RECOVERY_OBJECT: v1 0x006913C4 _?UndoPath@?4??auto_undo@@YAXXZ@4PADA
-    static char UndoPath[] = "saves\\auto\\Scenario Editor Undo ";
     previous[0] = 0;
     for (int i = 9; i >= 1; i--) {
         current[0] = 0;
-        strcat(current, UndoPath);
+        strcat(current, "saves\\auto\\Scenario Editor Undo ");
         _itoa(i, number, 10);
         strcat(current, number);
         if (strlen(previous) == 0) {
