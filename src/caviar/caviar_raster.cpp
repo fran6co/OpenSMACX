@@ -32,6 +32,45 @@ typedef unsigned char uint8_t;
 #include <float.h>
 #include <limits.h>
 
+// The projection helpers and the assembly draw kernels share these cells.
+// The 0x200-byte view describes observed accesses. Its original allocation
+// and the boundaries between scratch values remain inferred.
+// RECOVERY_OBJECT: v3 0x009C0840 ?CaviarProjectionCells@@3PAUCaviarProjectionCell@@A member ?CaviarKernelProjectionWindow@@3TCaviarKernelProjectionWindowCandidate@@A current_views_.cells_
+// RECOVERY_OBJECT: v3 0x009C09E0 ?CaviarProjectionScratchE0@@3MA member ?CaviarKernelProjectionWindow@@3TCaviarKernelProjectionWindowCandidate@@A current_views_.tail_.scratch_e0_
+// RECOVERY_OBJECT: v3 0x009C09E4 ?CaviarProjectionScratchE4@@3MA member ?CaviarKernelProjectionWindow@@3TCaviarKernelProjectionWindowCandidate@@A current_views_.tail_.scratch_e4_
+// RECOVERY_OBJECT: v3 0x009C09E8 ?CaviarProjectionScratchE8@@3MA member ?CaviarKernelProjectionWindow@@3TCaviarKernelProjectionWindowCandidate@@A current_views_.tail_.scratch_e8_
+// RECOVERY_OBJECT: v3 0x009C09EC ?CaviarProjectionScratchEC@@3MA member ?CaviarKernelProjectionWindow@@3TCaviarKernelProjectionWindowCandidate@@A current_views_.tail_.scratch_ec_
+// RECOVERY_OBJECT: v3 0x009C09F0 ?CaviarProjectionScratchF0@@3MA member ?CaviarKernelProjectionWindow@@3TCaviarKernelProjectionWindowCandidate@@A current_views_.tail_.scratch_f0_
+// RECOVERY_OBJECT: v3 0x009C09F4 ?CaviarProjectionScratchF4@@3MA member ?CaviarKernelProjectionWindow@@3TCaviarKernelProjectionWindowCandidate@@A current_views_.tail_.scratch_f4_
+// RECOVERY_OBJECT: v3 0x009C09FC ?CaviarProjectionScratchFC@@3MA member ?CaviarKernelProjectionWindow@@3TCaviarKernelProjectionWindowCandidate@@A current_views_.tail_.scratch_fc_
+// RECOVERY_OBJECT: v3 0x009C0A00 ?CaviarProjectionScratchA00@@3MA member ?CaviarKernelProjectionWindow@@3TCaviarKernelProjectionWindowCandidate@@A current_views_.tail_.scratch_a00_
+// RECOVERY_OBJECT: v3 0x009C0A04 ?CaviarProjectionScratchA04@@3MA member ?CaviarKernelProjectionWindow@@3TCaviarKernelProjectionWindowCandidate@@A current_views_.tail_.scratch_a04_
+// RECOVERY_OBJECT: v3 0x009C0A18 ?vox_active_ramp_a_@@3PAPAGA member ?CaviarKernelProjectionWindow@@3TCaviarKernelProjectionWindowCandidate@@A current_views_.tail_.active_ramp_a_
+// RECOVERY_OBJECT: v3 0x009C0A1C ?vox_active_size_code_@@3EA member ?CaviarKernelProjectionWindow@@3TCaviarKernelProjectionWindowCandidate@@A current_views_.tail_.active_size_code_
+CaviarKernelProjectionWindowCandidate CaviarKernelProjectionWindow = {0};
+// RECOVERY_OBJECT: v1 0x009C0A40 ?CaviarFixedPointProjection@@3UCaviarFixedPointProjectionMatrix@@A
+CaviarFixedPointProjectionMatrix CaviarFixedPointProjection = {0}; // 0x009C0A40
+// Provisional descriptive name for this separately mapped three-float
+// output window; the pin establishes its start and accessed bytes, not a wider
+// allocation, original symbol, or lifetime.
+// RECOVERY_OBJECT: v1 0x009C0A64 ?CaviarProjectionDirectionCandidate@@3UVOX_Vect@@A
+VOX_Vect CaviarProjectionDirectionCandidate = {0}; // 0x009C0A64 observed bytes 0x009C0A64..0x009C0A6F
+// RECOVERY_OBJECT: v1 0x009C0A70 ?vox_projection_component_@@3PAHA
+int32_t vox_projection_component_[3] = {0}; // 0x009C0A70..0x009C0A78
+// RECOVERY_OBJECT: v1 0x009C0A7C ?CaviarProjectionScaledMatrix@@3PAMA
+float CaviarProjectionScaledMatrix[9] = {0}; // 0x009C0A7C
+
+// Separate direction-helper cells whose consumers share the existing
+// projection matrix/state rather than owning an invented scratch aggregate.
+// RECOVERY_OBJECT: v1 0x009C0AA0 ?vox_projection_matrix_@@3UVOX_Matrix@@A
+VOX_Matrix vox_projection_matrix_ = {0};    // 0x009C0AA0
+// RECOVERY_OBJECT: v1 0x009C0AC4 ?vox_projection_render_stage_@@3HA
+int32_t vox_projection_render_stage_ = 0;   // 0x009C0AC4
+// RECOVERY_OBJECT: v1 0x009C0AC8 ?vox_projection_prepared_@@3HA
+int32_t vox_projection_prepared_ = 0;       // 0x009C0AC8
+// RECOVERY_OBJECT: v1 0x009C0B74 ?vox_projection_octant_mask_@@3HA
+int32_t vox_projection_octant_mask_ = 0;    // 0x009C0B74
+
 extern const float CaviarProjectionAngleLimit;
 #if defined(_MSC_VER) && _MSC_VER == 1100
 typedef unsigned int uintptr_t;
