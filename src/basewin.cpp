@@ -41,6 +41,7 @@
 #define DIALOGS_DTOR_INLINE
 #include "stdafx.h"
 #include "reportwin.h"
+#include "mapwin.h"
 #include "wave.h"
 #include "font_metrics.h"
 #include "interface_fonts.h"
@@ -63,7 +64,6 @@
 #include "netdaemon.h"
 #include "popup.h"
 #include "pulldown.h"
-#include "mapwin.h"
 #include "technology.h"
 #include "text.h"
 #include "tutwin.h"
