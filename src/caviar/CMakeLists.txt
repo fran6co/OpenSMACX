@@ -12,13 +12,8 @@
 # VC5 has no /GZ (D4002), so this directory's debug profile omits it.
 set(CMAKE_CXX_FLAGS_DEBUG "/Z7 /Ob0 /Od /Oy-")
 add_library(caviar OBJECT
-    # Inferred geometry owners. The image fixes their order but does not
-    # distinguish individual VC5 objects from unmarked assembly objects.
+    # One geometry member keeps rotation through visibility together.
     caviar_geometry.cpp
-    caviar_matrix.cpp
-    caviar_vector.cpp
-    caviar_normalize.cpp
-    caviar_visibility.cpp
     caviar_loader.cpp
     caviar_scene.cpp
     caviar_blit.asm
@@ -53,10 +48,6 @@ set_property(TARGET caviar PROPERTY COMPILE_OPTIONS ${_caviar_options})
 # Measured per unit (2026-11-07); see recovery/COMPILER_EVIDENCE.md.
 set(CAVIAR_VC5_SOURCES
     caviar_geometry.cpp
-    caviar_matrix.cpp
-    caviar_vector.cpp
-    caviar_normalize.cpp
-    caviar_visibility.cpp
     caviar_loader.cpp
     caviar_angles.cpp
     caviar_raster.cpp caviar_scene.cpp)

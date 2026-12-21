@@ -2173,58 +2173,6 @@
           "-c"
         ]
       },
-      "src/caviar/caviar_matrix.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "/O2",
-          "/Ob1",
-          "-MT",
-          "/W4",
-          "-c"
-        ]
-      },
-      "src/caviar/caviar_vector.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "/O2",
-          "/Ob1",
-          "-MT",
-          "/W4",
-          "-c"
-        ]
-      },
-      "src/caviar/caviar_normalize.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "/O2",
-          "/Ob1",
-          "-MT",
-          "/W4",
-          "-c"
-        ]
-      },
-      "src/caviar/caviar_visibility.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "/O2",
-          "/Ob1",
-          "-MT",
-          "/W4",
-          "-c"
-        ]
-      },
       "src/jackal/checkbutton.cpp": {
         "flags": [
           "/nologo",
