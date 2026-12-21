@@ -42,7 +42,6 @@
 #include "strings.h"
 #include "tutwin.h"
 
-
 // The Mac's add_message tests head_, then calls current_entry() (which tests
 // head_ again); VC6 folds the pair into the image's single test.
 static inline uint32_t current_message_height(StringList &items) {
@@ -65,6 +64,186 @@ Sprite g_IFACE_GREEN_RIGHT_ARROW_SPRITE[1];
 // historical object identity is retained beside ConsoleGlobal in console.cpp.
 // The two text colours (0x0068A5A4, 0x0068A5B0) are elements of
 // icons.cpp's IfaceColorTable; their identities moved there.
+
+/*
+Purpose: Unknown; the legacy implementation ignores its arguments and returns.
+// ORIGINAL: 0x004713A0 ?UNK1@MessageWin@@QAEXHHHHH@Z 0x004713A0-0x004713A3 BYTE_EXACT
+// size      3 bytes
+// prototype void (__thiscall ?UNK1@MessageWin@@QAEXHHHHH@Z)(MessageWin* this, int, int, int, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     sp_ready;purged_ok
+// calls     (none)
+Return Value: n/a
+Status: Complete
+*/
+void MessageWin::UNK1(int, int, int, int, int) {
+}
+
+// 0x004713B0 is now source-owned here; the archived seed remains historical
+// evidence and Popup::on_exec reaches this typed member by name.
+// Superseded seed deleted; seed paths below are historical Git provenance.
+// ORIGINAL: 0x004713B0 ?add_base@MessageWin@@QAEXHPADPAUSprite@@@Z 0x004713B0-0x00471461 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["source:src/unrecovered/004713b0.cpp", "source:src/popup.cpp", "image:0x004713B0-0x00471461"], "reason": "The existing MessageWin product method replaces the archived fixed-address forwarder; the original call and seed identify the MessageWin receiver, base ID, text, and unused Sprite pointer."}
+// symbol    ?add_base@MessageWin@@QAEXHPADPAVSprite@@@Z
+void MessageWin::add_base(int base_id, char *text, Sprite *source) {
+    // The archived third argument is a Sprite*, and the observed body never
+    // reads it. PBEM queues a line for the base's faction when it is not the
+    // local faction, then bypasses the visible desktop list.
+    (void)source;
+    if (IsMultiplayerPBEM) {
+        const int faction = Bases[base_id].faction_id_current;
+        if (faction != ConsoleGlobal.faction_id_) {
+            StringList &pending = MessageWinDeferredBaseMessages[faction];
+            pending.pending_text_ = text;
+            pending.field_20_ = 0;
+            pending.field_24_ = 0;
+            pending.add(base_id | 0x40000000);
+            return;
+        }
+    }
+    if (IsMultiplayerNet) {
+        ++NetDaemonNet.network_message_count();
+    }
+    ++ConsoleGlobal.message_count_;
+    listBox_.item(text, base_id | 0x40000000);
+    listBox_.set_selected_pos(-1, 1);
+    listBox_.update_changes();
+    MainInterfaceGlobal.button_group(0).set(1000, 1);
+}
+
+/*
+Purpose: Construct the Sprite base, then the three plain members in
+         declaration order (font_, listBox_, stringBox_) via automatic
+         base+member construction - no explicit statement in the body.
+// ORIGINAL: 0x00472190 ??0MessageWin@@QAE@XZ 0x00472190-0x004721F1;0x00655F30-0x00655F58 BYTE_EXACT
+// size      97 bytes
+// prototype void (__thiscall ??0MessageWin@@QAE@XZ)(MessageWin* this)
+// callers   0   call targets   4
+// kind      game
+// flags     hidden;sp_ready;purged_ok;frame
+// calls     0x005E37E0 0x00618EA0 0x00609DB0 0x00629110
+Return Value: n/a
+Status: Complete
+*/
+// The compiler supplies the default constructor.
+
+/*
+Purpose: Tear the three plain members down in reverse declaration order
+         (stringBox_, listBox_, font_), then the Sprite base - no explicit
+         statement in the body, all of it automatic member teardown.
+// ORIGINAL: 0x00472020 ??1MessageWin@@QAE@XZ 0x00472020-0x00472184;0x00655EA0-0x00655F23 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["pinned:prolog 0x472025 registers handler 0x655F19; FuncInfo 0x675DA0 and unwind map 0x675DC0 contain 11 HIGHLOW-backed actions in the completely decoded cold region 0x655EA0..0x655F23."], "reason": "The complete destructor mapping includes its original compiler-generated borrowed-frame cleanup actions and handler; real source-owned lifetime restoration remains required."}
+// size      356 bytes
+// prototype void (__thiscall ??1MessageWin@@QAE@XZ)(MessageWin* this)
+// callers   0   call targets   8
+// kind      game
+// flags     hidden;sp_ready;purged_ok;frame
+// calls     0x00401060 0x00402970 0x00406880 0x005D4DD0 0x005E3820 0x00605370 0x00607040 0x00607DA0 0x00608E10 0x00609EC0 0x00618EE0 0x00629210
+// TRIED: byte-exact is not reachable from here, by a wide margin. The
+//        image's teardown is NOT a plain reverse-order destructor call per
+//        member - StringBox's own destructor (0x629210) is inlined open at
+//        the call site alongside manual teardown of ListBox's two virtual
+//        bases (explicit `call 0x5D4DD0` - GraphicWin::close() - three
+//        times, `call 0x608E10` - Dialog-shaped - and more), none of which
+//        this tree models. `font_.~Font()` (0x618EE0, real, BYTE_EXACT) and
+//        the Sprite base (0x5E3820) are the only two subobjects here that
+//        are actually recovered; stringBox_ and listBox_ are the same two
+//        unrecovered, widely-shared classes the constructor's own note
+//        names (StringBox 248 bytes, ListBox's virtual-inheritance
+//        modelling documented blocked in listbox.h). Left as automatic
+//        member teardown through whatever each member's CURRENT destructor
+//        is, rather than hand-writing the inlined-open shape above.
+Return Value: n/a
+Status: Complete
+*/
+// The compiler supplies the destructor.
+
+// 0x00471470, archived in src/recovered/units/00471470.cpp. The original
+// ignores the first and last arguments and appends a 0x20000000-tagged row.
+// Superseded seed deleted; seed paths below are historical Git provenance.
+// ORIGINAL: 0x00471470 ?UNK2@MessageWin@@QAEHHPADH@Z 0x00471470-0x004714C2 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/00471470.cpp", "image:0x00471470"], "reason": "The archived receiver and list insertion call chain identify this MessageWin variant; its first and last arguments are unused in the seed."}
+int MessageWin::UNK2(int, char *text, int) {
+    const int id = BaseIDCurrentSelected | 0x20000000;
+    ++ConsoleGlobal.message_count_;
+    listBox_.item(text, id);
+    listBox_.set_selected_pos(-1, 1);
+    listBox_.update_changes();
+    return MainInterfaceGlobal.button_group(0).set(1000, 1);
+}
+
+// 0x004714D0, archived in src/unrecovered/004714d0.cpp. The original's
+// four-argument return (`ret 0x10`) is more reliable than the old catalogue
+// prototype, which omitted the unused fourth argument.
+// ORIGINAL: 0x004714D0 ?UNK3@MessageWin@@QAEHHHPAD@Z 0x004714D0-0x0047152B BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004714d0.cpp", "image:0x004714D0"], "reason": "The archived MessageWin list variant packs map coordinates; its ret 0x10 proves a fourth unused stack argument absent from the catalogue prototype."}
+// TRIED: the scaffolding's 3-arg UNK3 declaration can't express the `ret 0x10` 4th unused stack param, so wrote a 4-arg shim method on a derived class instead; diverges at #6 (lea vs mov)
+// symbol    ?UNK3@MessageWin@@QAEHHHPADH@Z
+int MessageWin::UNK3(int x, int y, char *text, int) {
+    const int id = (MapLongitudeBounds * y + x) | 0x80000000;
+    ++ConsoleGlobal.message_count_;
+    listBox_.item(text, id);
+    listBox_.set_selected_pos(-1, 1);
+    listBox_.update_changes();
+    return MainInterfaceGlobal.button_group(0).set(1000, 1);
+}
+
+// 0x00471530. The archived scaffold walks ListBox's virtual Dialog base
+// through its vbtable. That base and its StringList are real C++ objects now.
+// The archived seed remains as historical evidence; this product body has a
+// native binding and currently measures a mismatch.
+// Superseded seed deleted; seed paths below are historical Git provenance.
+// ORIGINAL: 0x00471530 ?add_message@MessageWin@@QAEXPADH@Z 0x00471530-0x00471794 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/00471530.cpp", "image:0x00471530"], "reason": "The product MessageWin append method implements the archived ListBox and virtual Dialog list walk on the real embedded members."}
+void MessageWin::add_message(char *text, int item_id) {
+    if (ConsoleGlobal.message_count_ != 0) {
+        listBox_.item_list_.seek_pos(ConsoleGlobal.message_count_ - 1);
+        if (listBox_.item_list_.current_text() != 0) {
+            if (item_id == 0 && strcmp(text, listBox_.item_list_.current_text()) == 0) {
+                return;
+            }
+        }
+    }
+
+    ++ConsoleGlobal.message_count_;
+    listBox_.item(text, item_id | 0x10000000);
+    listBox_.set_selected_pos(-1, 1);
+
+    while (ConsoleGlobal.message_count_ > 100) {
+        --ConsoleGlobal.message_count_;
+
+        listBox_.item_list_.seek_id(listBox_.pos_to_id(0));
+
+        listBox_.field_20_ -= current_message_height(listBox_.item_list_);
+        listBox_.item_list_.remove_current();
+    }
+    listBox_.update_changes();
+}
+
+// 0x004717A0. The list's real Dialog base owns the entry chain and its
+// allocator. Keep the containing ListBox open while removing its rows.
+// ORIGINAL: 0x004717A0 ?clear@MessageWin@@QAEXXZ 0x004717A0-0x00471864 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004717a0.cpp", "image:0x004717A0"], "reason": "The archived MessageWin reset walks the embedded ListBox Dialog entries and clears the same pane state and button group."}
+// TRIED: MISMATCH, closest at 194/196 bytes (mnemonic_similarity 0.99, 1 edit). Same embedded-manager close-and-relink shape as SetupWin::close/Dialog::init, but reached through a vbtable: `listBox_.vbtable_pointer_` (self+0x64) is a pointer to a displacement table, slot 2 (`[vtbl+8]`) is the byte displacement to the virtual base holding the manager - `char *base = self + vbtable[2] + 0x120;` reproduces the `[edx+ebx+0x128]`/`lea esi,[edx+ebx+0x120]` addressing exactly. Only the SECOND vtable-adjustment "deleting dtor" call (vtbl[1] read as a displacement, this-adjusted, that pointer's own vtbl[0] called with arg 1) still diverges by a handful of instructions - the same register-allocator nuance as the second call site in 0x004AD9C0 and 0x00609730, not chased further.
+void MessageWin::clear() {
+    ConsoleGlobal.message_count_ = 0;
+    listBox_.clear_items();
+    MainInterfaceGlobal.button_group(0).set(1001, 1);
+}
+
+// 0x00471870. The original passes the list's GraphicWin to the callback;
+// its embedded Buffer is a real C++ base, and the arrow is a real Sprite.
+// ORIGINAL: 0x00471870 ?listbox_draw@MessageWin@@QAAHPAUGraphicWin@@HHHHH@Z 0x00471870-0x004718BF BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/recovered/00471870.cpp", "image:0x00471870"], "reason": "The archived callback draws the real interface arrow Sprite into the supplied GraphicWin Buffer and is installed by MessageWin init. Superseded scaffold retired at user request; historical claims and seed findings are transferred, not freshly granted. Current matching/restoration and any documented unfinished stages remain obligations."}
+// kind      game
+// symbol    ?listbox_draw@MessageWin@@SAXPAVGraphicWin@@HHHHH@Z
+void __cdecl MessageWin::listbox_draw(GraphicWin *target, int, int, int left,
+                                       int top, int height) {
+    Sprite &arrow = g_IFACE_GREEN_RIGHT_ARROW_SPRITE[0];
+    arrow.draw(static_cast<Buffer *>(target), arrow.transparent_index(),
+               left + 4, top + (height - arrow.height()) / 2, 1, 1);
+}
 
 // 0x004718C0. PullDown::get_selected returns a slot; the image reads that
 // slot's action ID, whose bits mean navigate (1) and remove (2). The three
@@ -146,101 +325,6 @@ void MessageWin::on_selected(int code, int) {
     menu_busy = 0;
 }
 
-// 0x00471530. The archived scaffold walks ListBox's virtual Dialog base
-// through its vbtable. That base and its StringList are real C++ objects now.
-// The archived seed remains as historical evidence; this product body has a
-// native binding and currently measures a mismatch.
-// Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x00471530 ?add_message@MessageWin@@QAEXPADH@Z 0x00471530-0x00471794 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/00471530.cpp", "image:0x00471530"], "reason": "The product MessageWin append method implements the archived ListBox and virtual Dialog list walk on the real embedded members."}
-void MessageWin::add_message(char *text, int item_id) {
-    if (ConsoleGlobal.message_count_ != 0) {
-        listBox_.item_list_.seek_pos(ConsoleGlobal.message_count_ - 1);
-        if (listBox_.item_list_.current_text() != 0) {
-            if (item_id == 0 && strcmp(text, listBox_.item_list_.current_text()) == 0) {
-                return;
-            }
-        }
-    }
-
-    ++ConsoleGlobal.message_count_;
-    listBox_.item(text, item_id | 0x10000000);
-    listBox_.set_selected_pos(-1, 1);
-
-    while (ConsoleGlobal.message_count_ > 100) {
-        --ConsoleGlobal.message_count_;
-
-        listBox_.item_list_.seek_id(listBox_.pos_to_id(0));
-
-        listBox_.field_20_ -= current_message_height(listBox_.item_list_);
-        listBox_.item_list_.remove_current();
-    }
-    listBox_.update_changes();
-}
-
-/*
-Purpose: Construct the Sprite base, then the three plain members in
-         declaration order (font_, listBox_, stringBox_) via automatic
-         base+member construction - no explicit statement in the body.
-// ORIGINAL: 0x00472190 ??0MessageWin@@QAE@XZ 0x00472190-0x004721F1;0x00655F30-0x00655F58 BYTE_EXACT
-// size      97 bytes
-// prototype void (__thiscall ??0MessageWin@@QAE@XZ)(MessageWin* this)
-// callers   0   call targets   4
-// kind      game
-// flags     hidden;sp_ready;purged_ok;frame
-// calls     0x005E37E0 0x00618EA0 0x00609DB0 0x00629110
-Return Value: n/a
-Status: Complete
-*/
-// The compiler supplies the default constructor.
-
-/*
-Purpose: Tear the three plain members down in reverse declaration order
-         (stringBox_, listBox_, font_), then the Sprite base - no explicit
-         statement in the body, all of it automatic member teardown.
-// ORIGINAL: 0x00472020 ??1MessageWin@@QAE@XZ 0x00472020-0x00472184;0x00655EA0-0x00655F23 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["pinned:prolog 0x472025 registers handler 0x655F19; FuncInfo 0x675DA0 and unwind map 0x675DC0 contain 11 HIGHLOW-backed actions in the completely decoded cold region 0x655EA0..0x655F23."], "reason": "The complete destructor mapping includes its original compiler-generated borrowed-frame cleanup actions and handler; real source-owned lifetime restoration remains required."}
-// size      356 bytes
-// prototype void (__thiscall ??1MessageWin@@QAE@XZ)(MessageWin* this)
-// callers   0   call targets   8
-// kind      game
-// flags     hidden;sp_ready;purged_ok;frame
-// calls     0x00401060 0x00402970 0x00406880 0x005D4DD0 0x005E3820 0x00605370 0x00607040 0x00607DA0 0x00608E10 0x00609EC0 0x00618EE0 0x00629210
-// TRIED: byte-exact is not reachable from here, by a wide margin. The
-//        image's teardown is NOT a plain reverse-order destructor call per
-//        member - StringBox's own destructor (0x629210) is inlined open at
-//        the call site alongside manual teardown of ListBox's two virtual
-//        bases (explicit `call 0x5D4DD0` - GraphicWin::close() - three
-//        times, `call 0x608E10` - Dialog-shaped - and more), none of which
-//        this tree models. `font_.~Font()` (0x618EE0, real, BYTE_EXACT) and
-//        the Sprite base (0x5E3820) are the only two subobjects here that
-//        are actually recovered; stringBox_ and listBox_ are the same two
-//        unrecovered, widely-shared classes the constructor's own note
-//        names (StringBox 248 bytes, ListBox's virtual-inheritance
-//        modelling documented blocked in listbox.h). Left as automatic
-//        member teardown through whatever each member's CURRENT destructor
-//        is, rather than hand-writing the inlined-open shape above.
-Return Value: n/a
-Status: Complete
-*/
-// The compiler supplies the destructor.
-
-/*
-Purpose: Unknown; the legacy implementation ignores its arguments and returns.
-// ORIGINAL: 0x004713A0 ?UNK1@MessageWin@@QAEXHHHHH@Z 0x004713A0-0x004713A3 BYTE_EXACT
-// size      3 bytes
-// prototype void (__thiscall ?UNK1@MessageWin@@QAEXHHHHH@Z)(MessageWin* this, int, int, int, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     sp_ready;purged_ok
-// calls     (none)
-Return Value: n/a
-Status: Complete
-*/
-void MessageWin::UNK1(int, int, int, int, int) {
-}
-
-
 /*
 Purpose: Unknown; the legacy implementation ignores its arguments and returns.
 // ORIGINAL: 0x00471D40 ?UNK4@MessageWin@@QAEXH@Z 0x00471D40-0x00471D43 BYTE_EXACT
@@ -254,122 +338,6 @@ Return Value: n/a
 Status: Complete
 */
 void MessageWin::UNK4(int) {
-}
-
-
-// 0x004713B0 is now source-owned here; the archived seed remains historical
-// evidence and Popup::on_exec reaches this typed member by name.
-// Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x004713B0 ?add_base@MessageWin@@QAEXHPADPAUSprite@@@Z 0x004713B0-0x00471461 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["source:src/unrecovered/004713b0.cpp", "source:src/popup.cpp", "image:0x004713B0-0x00471461"], "reason": "The existing MessageWin product method replaces the archived fixed-address forwarder; the original call and seed identify the MessageWin receiver, base ID, text, and unused Sprite pointer."}
-// symbol    ?add_base@MessageWin@@QAEXHPADPAVSprite@@@Z
-void MessageWin::add_base(int base_id, char *text, Sprite *source) {
-    // The archived third argument is a Sprite*, and the observed body never
-    // reads it. PBEM queues a line for the base's faction when it is not the
-    // local faction, then bypasses the visible desktop list.
-    (void)source;
-    if (IsMultiplayerPBEM) {
-        const int faction = Bases[base_id].faction_id_current;
-        if (faction != ConsoleGlobal.faction_id_) {
-            StringList &pending = MessageWinDeferredBaseMessages[faction];
-            pending.pending_text_ = text;
-            pending.field_20_ = 0;
-            pending.field_24_ = 0;
-            pending.add(base_id | 0x40000000);
-            return;
-        }
-    }
-    if (IsMultiplayerNet) {
-        ++NetDaemonNet.network_message_count();
-    }
-    ++ConsoleGlobal.message_count_;
-    listBox_.item(text, base_id | 0x40000000);
-    listBox_.set_selected_pos(-1, 1);
-    listBox_.update_changes();
-    MainInterfaceGlobal.button_group(0).set(1000, 1);
-}
-
-// 0x00471470, archived in src/recovered/units/00471470.cpp. The original
-// ignores the first and last arguments and appends a 0x20000000-tagged row.
-// Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x00471470 ?UNK2@MessageWin@@QAEHHPADH@Z 0x00471470-0x004714C2 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/00471470.cpp", "image:0x00471470"], "reason": "The archived receiver and list insertion call chain identify this MessageWin variant; its first and last arguments are unused in the seed."}
-int MessageWin::UNK2(int, char *text, int) {
-    const int id = BaseIDCurrentSelected | 0x20000000;
-    ++ConsoleGlobal.message_count_;
-    listBox_.item(text, id);
-    listBox_.set_selected_pos(-1, 1);
-    listBox_.update_changes();
-    return MainInterfaceGlobal.button_group(0).set(1000, 1);
-}
-
-// 0x004714D0, archived in src/unrecovered/004714d0.cpp. The original's
-// four-argument return (`ret 0x10`) is more reliable than the old catalogue
-// prototype, which omitted the unused fourth argument.
-// ORIGINAL: 0x004714D0 ?UNK3@MessageWin@@QAEHHHPAD@Z 0x004714D0-0x0047152B BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004714d0.cpp", "image:0x004714D0"], "reason": "The archived MessageWin list variant packs map coordinates; its ret 0x10 proves a fourth unused stack argument absent from the catalogue prototype."}
-// TRIED: the scaffolding's 3-arg UNK3 declaration can't express the `ret 0x10` 4th unused stack param, so wrote a 4-arg shim method on a derived class instead; diverges at #6 (lea vs mov)
-// symbol    ?UNK3@MessageWin@@QAEHHHPADH@Z
-int MessageWin::UNK3(int x, int y, char *text, int) {
-    const int id = (MapLongitudeBounds * y + x) | 0x80000000;
-    ++ConsoleGlobal.message_count_;
-    listBox_.item(text, id);
-    listBox_.set_selected_pos(-1, 1);
-    listBox_.update_changes();
-    return MainInterfaceGlobal.button_group(0).set(1000, 1);
-}
-
-// 0x004717A0. The list's real Dialog base owns the entry chain and its
-// allocator. Keep the containing ListBox open while removing its rows.
-// ORIGINAL: 0x004717A0 ?clear@MessageWin@@QAEXXZ 0x004717A0-0x00471864 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004717a0.cpp", "image:0x004717A0"], "reason": "The archived MessageWin reset walks the embedded ListBox Dialog entries and clears the same pane state and button group."}
-// TRIED: MISMATCH, closest at 194/196 bytes (mnemonic_similarity 0.99, 1 edit). Same embedded-manager close-and-relink shape as SetupWin::close/Dialog::init, but reached through a vbtable: `listBox_.vbtable_pointer_` (self+0x64) is a pointer to a displacement table, slot 2 (`[vtbl+8]`) is the byte displacement to the virtual base holding the manager - `char *base = self + vbtable[2] + 0x120;` reproduces the `[edx+ebx+0x128]`/`lea esi,[edx+ebx+0x120]` addressing exactly. Only the SECOND vtable-adjustment "deleting dtor" call (vtbl[1] read as a displacement, this-adjusted, that pointer's own vtbl[0] called with arg 1) still diverges by a handful of instructions - the same register-allocator nuance as the second call site in 0x004AD9C0 and 0x00609730, not chased further.
-void MessageWin::clear() {
-    ConsoleGlobal.message_count_ = 0;
-    listBox_.clear_items();
-    MainInterfaceGlobal.button_group(0).set(1001, 1);
-}
-
-// 0x00471870. The original passes the list's GraphicWin to the callback;
-// its embedded Buffer is a real C++ base, and the arrow is a real Sprite.
-// ORIGINAL: 0x00471870 ?listbox_draw@MessageWin@@QAAHPAUGraphicWin@@HHHHH@Z 0x00471870-0x004718BF BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/recovered/00471870.cpp", "image:0x00471870"], "reason": "The archived callback draws the real interface arrow Sprite into the supplied GraphicWin Buffer and is installed by MessageWin init. Superseded scaffold retired at user request; historical claims and seed findings are transferred, not freshly granted. Current matching/restoration and any documented unfinished stages remain obligations."}
-// kind      game
-// symbol    ?listbox_draw@MessageWin@@SAXPAVGraphicWin@@HHHHH@Z
-void __cdecl MessageWin::listbox_draw(GraphicWin *target, int, int, int left,
-                                       int top, int height) {
-    Sprite &arrow = g_IFACE_GREEN_RIGHT_ARROW_SPRITE[0];
-    arrow.draw(static_cast<Buffer *>(target), arrow.transparent_index(),
-               left + 4, top + (height - arrow.height()) / 2, 1, 1);
-}
-
-// 0x00471F70. The frame record at 0x0078D7F8 is style 18 in the existing
-// InterfaceBoxStyles table, and GraphicWin owns the buffer and working rect.
-// Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x00471F70 ?listbox_fill@MessageWin@@QAAHPAUGraphicWin@@HHPAURECT@@@Z 0x00471F70-0x00471FC2 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/00471f70.cpp", "image:0x00471F70"], "reason": "The archived callback fills the supplied GraphicWin and draws InterfaceBoxStyles entry 18 into its Buffer."}
-// symbol    ?listbox_fill@MessageWin@@SAHPAVGraphicWin@@HHPAUtagRECT@@@Z
-int __cdecl MessageWin::listbox_fill(GraphicWin *target, int, int, RECT *) {
-    RECT area = *target->buffer_working_rect();
-    target->fill(9);
-    target->box_sprite(&area, &InterfaceBoxStyles[18]);
-    return 1;
-}
-
-// Original identity and current emitted callback symbol are retained separately.
-// Returning zero lets ListBox continue rendering the row after setting its colors.
-// ORIGINAL: 0x00471FD0 ?listbox_write@MessageWin@@QAAHPAUGraphicWin@@HHPAURECT@@PAD@Z 0x00471FD0-0x0047201F BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/recovered/units/00471fd0.cpp", "image:0x00471FD0"], "reason": "The archived callback selects two text colors for the supplied GraphicWin Buffer and is installed by MessageWin init. Superseded scaffold retired at user request; historical claims and seed findings are transferred, not freshly granted. Current matching/restoration and any documented unfinished stages remain obligations."}
-// kind      game
-// symbol    ?listbox_write@MessageWin@@SAHPAVGraphicWin@@HHPAUtagRECT@@PAD@Z
-int __cdecl MessageWin::listbox_write(GraphicWin *target, int item_id, int,
-                                       RECT *, char *) {
-    target->set_text_color(MessageWinTextColor, MessageWinTextBackground, 1, 1);
-
-    if ((item_id & 0x10000000) != 0 && (item_id & 0xefffffff) != 0) {
-        target->set_text_color(MessageWinTextColor, -1, 1, 1);
-    }
-    return 0;
 }
 
 // 0x00471D50. The embedded controls and the desktop are typed objects here.
@@ -411,6 +379,35 @@ int MessageWin::init() {
     listBox_.Dialog::frame_width_ = 0;
     listBox_.attach(&MainInterfaceGlobal, rect->left, bounds_.top, 0x1000000);
     ConsoleGlobal.message_count_ = 0;
+    return 0;
+}
+
+// 0x00471F70. The frame record at 0x0078D7F8 is style 18 in the existing
+// InterfaceBoxStyles table, and GraphicWin owns the buffer and working rect.
+// Superseded seed deleted; seed paths below are historical Git provenance.
+// ORIGINAL: 0x00471F70 ?listbox_fill@MessageWin@@QAAHPAUGraphicWin@@HHPAURECT@@@Z 0x00471F70-0x00471FC2 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/00471f70.cpp", "image:0x00471F70"], "reason": "The archived callback fills the supplied GraphicWin and draws InterfaceBoxStyles entry 18 into its Buffer."}
+// symbol    ?listbox_fill@MessageWin@@SAHPAVGraphicWin@@HHPAUtagRECT@@@Z
+int __cdecl MessageWin::listbox_fill(GraphicWin *target, int, int, RECT *) {
+    RECT area = *target->buffer_working_rect();
+    target->fill(9);
+    target->box_sprite(&area, &InterfaceBoxStyles[18]);
+    return 1;
+}
+
+// Original identity and current emitted callback symbol are retained separately.
+// Returning zero lets ListBox continue rendering the row after setting its colors.
+// ORIGINAL: 0x00471FD0 ?listbox_write@MessageWin@@QAAHPAUGraphicWin@@HHPAURECT@@PAD@Z 0x00471FD0-0x0047201F BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/recovered/units/00471fd0.cpp", "image:0x00471FD0"], "reason": "The archived callback selects two text colors for the supplied GraphicWin Buffer and is installed by MessageWin init. Superseded scaffold retired at user request; historical claims and seed findings are transferred, not freshly granted. Current matching/restoration and any documented unfinished stages remain obligations."}
+// kind      game
+// symbol    ?listbox_write@MessageWin@@SAHPAVGraphicWin@@HHPAUtagRECT@@PAD@Z
+int __cdecl MessageWin::listbox_write(GraphicWin *target, int item_id, int,
+                                       RECT *, char *) {
+    target->set_text_color(MessageWinTextColor, MessageWinTextBackground, 1, 1);
+
+    if ((item_id & 0x10000000) != 0 && (item_id & 0xefffffff) != 0) {
+        target->set_text_color(MessageWinTextColor, -1, 1, 1);
+    }
     return 0;
 }
 

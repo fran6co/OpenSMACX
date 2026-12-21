@@ -29,15 +29,6 @@ Return Value: n/a
 Status: Complete
 */
 
-
-
-
-
-
-
-
-
-
 /*
  * RECOVERY_HISTORY: v1 address=0x00406910 source_sha256=b9ca59ee315f7c22463bf4789d49e0ed78c55d78f6773313c380cdddcd2de80a envelope_sha256=825c7a3f5bdb2b6a203f894fe3864115c7aeccdbeb950a4d203646540761b48f
  * [ARCHIVE] /*
@@ -127,7 +118,6 @@ its complete compiler correspondence remains unqualified.
 // each run with a cleared flag). The image's 0x2B0-byte ??0Dialogs spends
 // itself entirely on that machinery; this body has nothing to add.
 
-
 // ---------------------------------------------------------------------------
 // Merged from the retired src/dialogs_recovery.cpp on 2026-08-20, following
 // src/text_recovery.cpp, which went into text.cpp on 2026-08-15. A class's
@@ -135,9 +125,29 @@ its complete compiler correspondence remains unqualified.
 // piece compiles in decides what can be inlined into it.
 // ---------------------------------------------------------------------------
 
-
-
-
+// RECOVERY_ASSOCIATED: v1 switch_targets 0x00612970 0x00612A48 0x00612A60 0x0061298F
+// RECOVERY_ASSOCIATED: v1 switch_selector 0x00612970 0x00612A60 0x00612A70 0x00612989
+// ORIGINAL: 0x00612970 ?attach@Dialogs@@QAEHHPAUGraphicWin@@HHH@Z 0x00612970-0x00612A48 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence":["Pinned image 0x00612970 masks its first argument with 0x1f, stores the result in Dialogs::kind_, then directly dispatches cases 16, 2, 1, 8 and 4 to RadioButton, ListBox, CheckBox, SpriteBox and EditGroup::attach respectively; the default returns 3.","The source declares those five direct widget bases and their attach(GraphicWin*,int,int,int) methods. Qualified base calls let C++ select the existing subobjects and apply their compiler-known adjustments."],"reason":"Home the kind-selecting attach entry through Dialogs::kind_ and its real widget base subobjects."}
+// symbol    ?attach@Dialogs@@QAEHHPAVGraphicWin@@HHH@Z
+// LEVER: switch case DECLARATION ORDER matched the jump-table's physical block layout (0x10, 2, 1, 8, 4, default) - not case-value order and not Ghidra's own printed order (1, 2, default, 4, 8, 0x10).
+int Dialogs::attach(int kind, GraphicWin *parent, int x, int y, int flags) {
+    kind_ = kind & 0x1f;
+    switch (kind_) {
+    case 16:
+        return RadioButton::attach(parent, x, y, flags);
+    case 2:
+        return ListBox::attach(parent, x, y, flags);
+    case 1:
+        return CheckBox::attach(parent, x, y, flags);
+    case 8:
+        return SpriteBox::attach(parent, x, y, flags);
+    case 4:
+        return EditGroup::attach(parent, x, y, flags);
+    default:
+        return 3;
+    }
+}
 
 /*
 Purpose: Fetch one item's text, from whichever widget this kind of dialog
@@ -177,8 +187,203 @@ int Dialogs::item(char *text, int index) {
     }
 }
 
+// RECOVERY_ASSOCIATED: v1 switch_targets 0x00612AE0 0x00612B58 0x00612B70 0x00612AF1
+// RECOVERY_ASSOCIATED: v1 switch_selector 0x00612AE0 0x00612B70 0x00612B80 0x00612AEB
+// ORIGINAL: 0x00612AE0 ?on_mouse_leave@Dialogs@@QAEXHH@Z 0x00612AE0-0x00612B58 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Retained 0x00612AE0 seed; shared virtual Dialog and GraphicWin bases; Dialogs kind_ and named widget base APIs"], "reason": "Home on_mouse_leave as a typed Dialogs kind dispatcher"}
+// symbol    ?on_mouse_leave@Dialogs@@UAEXHH@Z
+void Dialogs::on_mouse_leave(int x, int y) {
+    switch (kind_) {
+    case 16:
+        RadioButton::on_mouse_leave(x, y);
+        break;
+    case 2:
+        ListBox::on_mouse_leave(x, y);
+        break;
+    case 1:
+        CheckBox::on_mouse_leave(x, y);
+        break;
+    case 4:
+        return;
+    case 8:
+        SpriteBox::on_mouse_leave(x, y);
+        break;
+    }
+}
 
+// RECOVERY_ASSOCIATED: v1 switch_targets 0x00612B80 0x00612BF8 0x00612C0C 0x00612B91
+// RECOVERY_ASSOCIATED: v1 switch_selector 0x00612B80 0x00612C0C 0x00612C1C 0x00612B8B
+// ORIGINAL: 0x00612B80 ?on_mouse_move@Dialogs@@QAEXHH@Z 0x00612B80-0x00612BF8 FILE BYTE_EXACT
+// symbol    ?on_mouse_move@Dialogs@@UAEXHH@Z
+// size      120 bytes
+// kind      game
+void Dialogs::on_mouse_move(int a1, int a2) {
+    switch (kind_) {
+        case 16:
+            RadioButton::on_mouse_move(a1, a2);
+            break;
+        case 2:
+            ListBox::on_mouse_move(a1, a2);
+            break;
+        case 1:
+            CheckBox::on_mouse_move(a1, a2);
+            break;
+        case 8:
+            SpriteBox::on_mouse_move(a1, a2);
+            break;
+        default:
+            break;
+    }
+}
 
+// These recovered dispatch bodies preserve the archived case maps but route
+// through declared C++ subobjects. The image's per-base thunks account for the
+// different receiver seen by the old bodies (the GraphicWin view is +0x188);
+// this source implementation begins with a proper Dialogs receiver, reads
+// kind_ and lets qualified base calls perform the compiler-known adjustment.
+// RECOVERY_ASSOCIATED: v1 switch_targets 0x00612C20 0x00612C98 0x00612CB0 0x00612C31
+// RECOVERY_ASSOCIATED: v1 switch_selector 0x00612C20 0x00612CB0 0x00612CC0 0x00612C2B
+// ORIGINAL: 0x00612C20 ?on_left_down@Dialogs@@QAEXHH@Z 0x00612C20-0x00612C98 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Retained 0x00612C20 seed; shared virtual Dialog and GraphicWin bases; Dialogs kind_ and named widget base APIs"], "reason": "Home on_left_down as a typed Dialogs kind dispatcher"}
+// symbol    ?on_left_down@Dialogs@@UAEXHH@Z
+void Dialogs::on_left_down(int x, int y) {
+    switch (kind_) {
+    case 16:
+        RadioButton::on_left_down(x, y);
+        break;
+    case 2:
+        ListBox::on_left_down(x, y);
+        break;
+    case 1:
+        CheckBox::on_left_down(x, y);
+        break;
+    case 4:
+        return;
+    case 8:
+        SpriteBox::on_left_down(x, y);
+        break;
+    }
+}
+
+// RECOVERY_ASSOCIATED: v1 switch_targets 0x00612CC0 0x00612D2C 0x00612D44 0x00612CD1
+// RECOVERY_ASSOCIATED: v1 switch_selector 0x00612CC0 0x00612D44 0x00612D54 0x00612CCB
+// ORIGINAL: 0x00612CC0 ?on_key_down@Dialogs@@QAEHH@Z 0x00612CC0-0x00612D29 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Retained 0x00612CC0 seed; shared virtual Dialog and GraphicWin bases; Dialogs kind_ and named widget base APIs"], "reason": "Home on_key_down as a typed Dialogs kind dispatcher"}
+// symbol    ?on_key_down@Dialogs@@UAEHH@Z
+int Dialogs::on_key_down(int key) {
+    switch (kind_) {
+    case 16:
+        return RadioButton::on_key_down(key);
+    case 2:
+        return ListBox::on_key_down(key);
+    case 1:
+        return CheckBox::on_key_down(key);
+    case 4:
+        return 0;
+    case 8:
+        return SpriteBox::on_key_down(key);
+    default:
+        return 0;
+    }
+    return 0;
+}
+
+// RECOVERY_ASSOCIATED: v1 switch_targets 0x00612D60 0x00612DD8 0x00612DEC 0x00612D71
+// RECOVERY_ASSOCIATED: v1 switch_selector 0x00612D60 0x00612DEC 0x00612DFC 0x00612D6B
+// ORIGINAL: 0x00612D60 ?on_left_double_click@Dialogs@@QAEXHH@Z 0x00612D60-0x00612DD8 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Retained 0x00612D60 seed; shared virtual Dialog and GraphicWin bases; Dialogs kind_ and named widget base APIs"], "reason": "Home on_left_double_click as a typed Dialogs kind dispatcher"}
+// symbol    ?on_left_double_click@Dialogs@@UAEXHH@Z
+void Dialogs::on_left_double_click(int x, int y) {
+    switch (kind_) {
+    case 16:
+        RadioButton::on_left_double_click(x, y);
+        break;
+    case 2:
+        ListBox::on_left_double_click(x, y);
+        break;
+    case 1:
+        CheckBox::on_left_double_click(x, y);
+        break;
+    case 8:
+        SpriteBox::on_left_double_click(x, y);
+        break;
+    }
+}
+
+// RECOVERY_ASSOCIATED: v1 switch_targets 0x00612E00 0x00612E50 0x00612E68 0x00612E11
+// RECOVERY_ASSOCIATED: v1 switch_selector 0x00612E00 0x00612E68 0x00612E78 0x00612E0B
+// ORIGINAL: 0x00612E00 ?on_redraw@Dialogs@@QAEXXZ 0x00612E00-0x00612E4D BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence":["Pinned image 0x00612E00 reads the selector from the shared GraphicWin receiver's -8 location, corresponding to Dialogs::kind_ at complete-object +0x180.","The retained seed's direct tail targets identify cases 1/2/4/8/16 as CheckBox/ListBox/EditGroup/SpriteBox/RadioButton::on_redraw. The five typed base views are already declared by Dialogs."],"reason":"Home the redraw kind dispatcher through its named selector and declared widget base subobjects."}
+// symbol    ?on_redraw@Dialogs@@UAEXXZ
+void Dialogs::on_redraw() {
+    switch (kind_) {
+    case 16:
+        RadioButton::on_redraw();
+        break;
+    case 2:
+        ListBox::on_redraw();
+        break;
+    case 1:
+        CheckBox::on_redraw();
+        break;
+    case 8:
+        SpriteBox::on_redraw();
+        break;
+    case 4:
+        EditGroup::on_redraw();
+        break;
+    }
+}
+
+// RECOVERY_ASSOCIATED: v1 switch_targets 0x00612E80 0x00612EB0 0x00612EBC 0x00612E91
+// RECOVERY_ASSOCIATED: v1 switch_selector 0x00612E80 0x00612EBC 0x00612ECC 0x00612E8B
+/*
+Purpose: Forward a left click to the embedded SpriteBox only for kind 8;
+         other kinds and out-of-range selectors are no-ops.
+// ORIGINAL: 0x00612E80 ?on_left_click@Dialogs@@QAEXHH@Z 0x00612E80-0x00612EB0 BYTE_EXACT
+// symbol    ?on_left_click@Dialogs@@UAEXHH@Z
+// size      48 bytes
+// prototype void (__thiscall ?on_left_click@Dialogs@@QAEXHH@Z)(Dialogs* this, int xCoord, int yCoord)
+// callers   0   call targets   1
+// kind      game
+// calls     0x00611060
+//
+// HISTORICAL ARCHIVE NOTE: the archived verification unit reported a
+// sixteen-case switch and MEASURED SHAPE_EXACT 14/14, 1.000 similarity: every
+// in-span byte agreed modulo relocations (the case-map address, jump-table
+// address and SpriteBox::on_left_click call). It observed that the 24 bytes
+// past the span—the image's inline case map and jump table—differed because
+// this tree's /Gy object placed them in a separate comdat rather than inline
+// after the function; the artifact's BYTE_EXACT measurement came from a
+// single-function unit where those tables landed inline. That archived
+// sixteen-case routing interpretation is superseded: direct decoding of the
+// pinned selector table at 0x612EBC, indexed by kind-1, reaches the SpriteBox
+// block only for kind 8; every other in-range kind reaches the default return.
+// The old shape and section-placement observations do not establish routing.
+Return Value: n/a
+Status: Complete
+*/
+void Dialogs::on_left_click(int a, int b) {
+    switch (kind_) {
+    case 1:
+        CheckBox::on_left_click(a, b);
+        break;
+    case 2:
+        ListBox::on_left_click(a, b);
+        break;
+    case 4:
+        EditGroup::on_left_click(a, b);
+        break;
+    case 8:
+        SpriteBox::on_left_click(a, b);
+        break;
+    case 16:
+        RadioButton::on_left_click(a, b);
+        break;
+    default:
+        break;
+    }
+}
 
 /*
 Purpose: Forward on right down to the embedded widget, but only when the
@@ -329,6 +534,9 @@ void Dialogs::on_scrolled(int code, int pos) {
     }
 }
 
+// RECOVERY_ASSOCIATED: v1 switch_targets 0x00612A70 0x00612AC0 0x00612ACC 0x00612A86
+// RECOVERY_ASSOCIATED: v1 switch_selector 0x00612A70 0x00612ACC 0x00612ADC 0x00612A80
+
 /*
 Purpose: Route the scrolling event by the Dialogs kind to its declared
          ListBox base. The generated interface receiver adjustment is
@@ -351,188 +559,6 @@ void Dialogs::on_scrolling(int a, int b) {
             break;
         default:
             break;
-    }
-}
-
-/*
-Purpose: Forward on mousewheel to the embedded widget, but only when the
-         active dialog is the list-box kind (2). The pinned receiver is the
-         interface view; this complete-object method reads kind_ and calls
-         the actual ListBox base handler.
-// ORIGINAL: 0x00612FC0 ?on_mousewheel@Dialogs@@QAEXH@Z 0x00612FC0-0x00612FDB BYTE_EXACT
-// symbol    ?on_mousewheel@Dialogs@@UAEXH@Z
-// size      27 bytes
-// prototype void (__thiscall ?on_mousewheel@Dialogs@@QAEXH@Z)(Dialogs* this, int)
-// callers   0   call targets   1
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     0x0060CB70
-Return Value: n/a
-Status: Complete
-*/
-void Dialogs::on_mousewheel(int a) {
-    switch (kind_) {
-        case 2:
-            ListBox::on_mousewheel(a);
-            break;
-        default:
-            break;
-    }
-}
-
-// ORIGINAL: 0x00613320 ?init@Dialogs@@QAEHHHHHH@Z 0x00613320-0x006133F2 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence":["Retained 0x00613320 seed records the five-integer Dialogs initializer's direct call order: RadioButton::close, shared Dialog initialization, ListBox::close, shared Dialog initialization, CheckBox::close, shared Dialog initialization, SpriteBox initialization, EditGroup::close, then shared Dialog initialization.","The pinned image's callee 0x00609300 is Dialog::init(int,int,int,int,int); the corresponding typed overload is declared and defined in dialog.h/dialog.cpp."],"reason":"Home the five-integer Dialogs initializer through its real widget base subobjects and shared virtual Dialog."}
-// TRIED: 208 vs 210 bytes; the RadioButton::close() receiver compiles to `mov ecx,eax; call` instead of a direct `lea ecx,[..]; call`. Tried a shared base-address local, no local at all, and a named typed-pointer local for the receiver; all three landed on the same divergence, so it looks like inherent codegen for a computed `this` into a non-virtual thiscall call, not a source-form choice.
-int Dialogs::init(int left, int top, int right, int bottom, int heap_size) {
-    int result = RadioButton::init(left, top, right, bottom, heap_size);
-    if (result != 0) return result;
-
-    result = ListBox::init(left, top, right, bottom, heap_size);
-    if (result != 0) return result;
-
-    result = CheckBox::init(left, top, right, bottom, heap_size);
-    if (result != 0) return result;
-
-    result = SpriteBox::init(left, top, right, bottom, heap_size);
-    if (result != 0) return result;
-
-    return EditGroup::init(left, top, right, bottom, heap_size);
-}
-
-// Seed catalogue: 0 callers; callees 0x00609470, 0x00609F20, 0x0060D1B0,
-// 0x0060E7C0, 0x00610480, 0x00611A90.
-// ORIGINAL: 0x00613400 ?init@Dialogs@@QAEHPAURECT@@H@Z 0x00613400-0x00613491 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence":["Retained 0x00613400 seed and direct-call order in pinned image; Dialogs' declared shared virtual Dialog and five widget bases"],"reason":"Home the RECT/flags initializer as typed Dialogs base operations"}
-// symbol    ?init@Dialogs@@QAEHPAUtagRECT@@H@Z
-int Dialogs::init(RECT *group_id, int flags) {
-    int result = RadioButton::init(group_id, flags);
-    if (result != 0) return result;
-
-    result = ListBox::init(group_id, flags);
-    if (result != 0) return result;
-
-    result = CheckBox::init(group_id, flags);
-    if (result != 0) return result;
-
-    result = SpriteBox::init(group_id, flags);
-    if (result != 0) return result;
-
-    return EditGroup::init(group_id, flags);
-}
-
-// Seed catalogue: 1 caller; callees 0x006095F0, 0x00609F20, 0x0060D1B0,
-// 0x0060E7C0, 0x00610420, 0x00611A90.
-// ORIGINAL: 0x006134A0 ?init@Dialogs@@QAEHH@Z 0x006134A0-0x00613524 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence":["Retained 0x006134A0 seed and direct-call order in pinned image; Dialogs' declared shared virtual Dialog and five widget bases"],"reason":"Home the file-name initializer as typed Dialogs base operations"}
-int Dialogs::init(int file_name) {
-    int result = RadioButton::init(file_name);
-    if (result != 0) return result;
-
-    result = ListBox::init(file_name);
-    if (result != 0) return result;
-
-    result = CheckBox::init(file_name);
-    if (result != 0) return result;
-
-    result = SpriteBox::init(file_name);
-    if (result != 0) return result;
-
-    return EditGroup::init(file_name);
-}
-
-// Seed catalogue: 0 callers; callees 0x00609730, 0x00609F20, 0x0060D1B0,
-// 0x0060E7C0, 0x006104D0, 0x00611A90.
-// ORIGINAL: 0x00613530 ?init@Dialogs@@QAEHHHHHPAUHeap@@@Z 0x00613530-0x00613602 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence":["Retained 0x00613530 seed and direct-call order in pinned image; Dialogs' declared shared virtual Dialog and five widget bases"],"reason":"Home the geometry and heap initializer as typed Dialogs base operations"}
-// symbol    ?init@Dialogs@@QAEHHHHHPAVHeap@@@Z
-int Dialogs::init(int x, int y, int width, int height, Heap *heap) {
-    int result = RadioButton::init(x, y, width, height, heap);
-    if (result != 0) return result;
-
-    result = ListBox::init(x, y, width, height, heap);
-    if (result != 0) return result;
-
-    result = CheckBox::init(x, y, width, height, heap);
-    if (result != 0) return result;
-
-    result = SpriteBox::init(x, y, width, height, heap);
-    if (result != 0) return result;
-
-    return EditGroup::init(x, y, width, height, heap);
-}
-
-// ORIGINAL: 0x00613610 ?init@Dialogs@@QAEHPAURECT@@PAUHeap@@@Z 0x00613610-0x006136A1 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence":["Retained 0x00613610 seed plus pinned inspect show the first argument remains RECT* through each direct Dialog call to 0x006097F0 and through SpriteBox::init at 0x00610510.","Dialog::init(RECT*,Heap*) is source-owned in dialog.cpp; the retained generated scaffold's reinterpret_cast<Heap*>(rect) is disproved by those target signatures."],"reason":"Home the rectangle-and-heap Dialogs initializer with the image's genuine RECT* and Heap* arguments."}
-// symbol    ?init@Dialogs@@QAEHPAUtagRECT@@PAVHeap@@@Z
-int Dialogs::init(RECT *rect, Heap *heap) {
-    int result = RadioButton::init(rect, heap);
-    if (result != 0) return result;
-
-    result = ListBox::init(rect, heap);
-    if (result != 0) return result;
-
-    result = CheckBox::init(rect, heap);
-    if (result != 0) return result;
-
-    result = SpriteBox::init(rect, heap);
-    if (result != 0) return result;
-
-    return EditGroup::init(rect, heap);
-}
-
-// Seed catalogue: 1 caller; callees 0x006098D0, 0x00609F20, 0x0060D1B0,
-// 0x0060E7C0, 0x006104B0, 0x00611A90.
-// ORIGINAL: 0x006136B0 ?init@Dialogs@@QAEHPAUHeap@@@Z 0x006136B0-0x00613734 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence":["Retained 0x006136B0 seed and direct-call order in pinned image; Dialogs' declared shared virtual Dialog and five widget bases"],"reason":"Home the heap initializer as typed Dialogs base operations while retaining its historical byte claim"}
-// symbol    ?init@Dialogs@@QAEHPAVHeap@@@Z
-int Dialogs::init(Heap *heap) {
-    int result = RadioButton::init(heap);
-    if (result != 0) return result;
-
-    result = ListBox::init(heap);
-    if (result != 0) return result;
-
-    result = CheckBox::init(heap);
-    if (result != 0) return result;
-
-    result = SpriteBox::init(heap);
-    if (result != 0) return result;
-
-    return EditGroup::init(heap);
-}
-
-// RECOVERY_ASSOCIATED: v1 switch_targets 0x00612A70 0x00612AC0 0x00612ACC 0x00612A86
-// RECOVERY_ASSOCIATED: v1 switch_selector 0x00612A70 0x00612ACC 0x00612ADC 0x00612A80
-
-// RECOVERY_ASSOCIATED: v1 switch_targets 0x00613740 0x00613774 0x00613780 0x00613754
-// RECOVERY_ASSOCIATED: v1 switch_selector 0x00613740 0x00613780 0x00613790 0x0061374E
-/*
-Purpose: Count the items this kind of dialog holds.
-// ORIGINAL: 0x00613740 ?get_num_items@Dialogs@@QAEHXZ 0x00613740-0x00613772 BYTE_EXACT
-// LEVER: `dialog_of` marked `__forceinline` - the image has zero call
-//        targets here, so its vbtable lookup is inlined, not called.
-// The original count read is the shared Dialog::item_list_ entry_count_.
-// size      50 bytes
-// prototype int (__thiscall ?get_num_items@Dialogs@@QAEHXZ)(Dialogs* this)
-// callers   4   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: the count, zero for kinds that hold no items
-Status: Complete
-*/
-int Dialogs::get_num_items() {
-    switch (kind_) {
-        case 1:
-        case 2:
-        case 4:
-        case 16: {
-            return Dialog::item_list_.num();
-        }
-        case 8:
-            return SpriteBox::list_.num();
-        default:
-            return 0;
     }
 }
 
@@ -1124,225 +1150,29 @@ Return Value: n/a
 Status: Complete
 */
 
-// RECOVERY_ASSOCIATED: v1 switch_targets 0x00612970 0x00612A48 0x00612A60 0x0061298F
-// RECOVERY_ASSOCIATED: v1 switch_selector 0x00612970 0x00612A60 0x00612A70 0x00612989
-// ORIGINAL: 0x00612970 ?attach@Dialogs@@QAEHHPAUGraphicWin@@HHH@Z 0x00612970-0x00612A48 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence":["Pinned image 0x00612970 masks its first argument with 0x1f, stores the result in Dialogs::kind_, then directly dispatches cases 16, 2, 1, 8 and 4 to RadioButton, ListBox, CheckBox, SpriteBox and EditGroup::attach respectively; the default returns 3.","The source declares those five direct widget bases and their attach(GraphicWin*,int,int,int) methods. Qualified base calls let C++ select the existing subobjects and apply their compiler-known adjustments."],"reason":"Home the kind-selecting attach entry through Dialogs::kind_ and its real widget base subobjects."}
-// symbol    ?attach@Dialogs@@QAEHHPAVGraphicWin@@HHH@Z
-// LEVER: switch case DECLARATION ORDER matched the jump-table's physical block layout (0x10, 2, 1, 8, 4, default) - not case-value order and not Ghidra's own printed order (1, 2, default, 4, 8, 0x10).
-int Dialogs::attach(int kind, GraphicWin *parent, int x, int y, int flags) {
-    kind_ = kind & 0x1f;
-    switch (kind_) {
-    case 16:
-        return RadioButton::attach(parent, x, y, flags);
-    case 2:
-        return ListBox::attach(parent, x, y, flags);
-    case 1:
-        return CheckBox::attach(parent, x, y, flags);
-    case 8:
-        return SpriteBox::attach(parent, x, y, flags);
-    case 4:
-        return EditGroup::attach(parent, x, y, flags);
-    default:
-        return 3;
-    }
-}
-
-// RECOVERY_ASSOCIATED: v1 switch_targets 0x00612AE0 0x00612B58 0x00612B70 0x00612AF1
-// RECOVERY_ASSOCIATED: v1 switch_selector 0x00612AE0 0x00612B70 0x00612B80 0x00612AEB
-// ORIGINAL: 0x00612AE0 ?on_mouse_leave@Dialogs@@QAEXHH@Z 0x00612AE0-0x00612B58 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Retained 0x00612AE0 seed; shared virtual Dialog and GraphicWin bases; Dialogs kind_ and named widget base APIs"], "reason": "Home on_mouse_leave as a typed Dialogs kind dispatcher"}
-// symbol    ?on_mouse_leave@Dialogs@@UAEXHH@Z
-void Dialogs::on_mouse_leave(int x, int y) {
-    switch (kind_) {
-    case 16:
-        RadioButton::on_mouse_leave(x, y);
-        break;
-    case 2:
-        ListBox::on_mouse_leave(x, y);
-        break;
-    case 1:
-        CheckBox::on_mouse_leave(x, y);
-        break;
-    case 4:
-        return;
-    case 8:
-        SpriteBox::on_mouse_leave(x, y);
-        break;
-    }
-}
-
-// RECOVERY_ASSOCIATED: v1 switch_targets 0x00612B80 0x00612BF8 0x00612C0C 0x00612B91
-// RECOVERY_ASSOCIATED: v1 switch_selector 0x00612B80 0x00612C0C 0x00612C1C 0x00612B8B
-// ORIGINAL: 0x00612B80 ?on_mouse_move@Dialogs@@QAEXHH@Z 0x00612B80-0x00612BF8 FILE BYTE_EXACT
-// symbol    ?on_mouse_move@Dialogs@@UAEXHH@Z
-// size      120 bytes
-// kind      game
-void Dialogs::on_mouse_move(int a1, int a2) {
-    switch (kind_) {
-        case 16:
-            RadioButton::on_mouse_move(a1, a2);
-            break;
-        case 2:
-            ListBox::on_mouse_move(a1, a2);
-            break;
-        case 1:
-            CheckBox::on_mouse_move(a1, a2);
-            break;
-        case 8:
-            SpriteBox::on_mouse_move(a1, a2);
-            break;
-        default:
-            break;
-    }
-}
-
-// These recovered dispatch bodies preserve the archived case maps but route
-// through declared C++ subobjects. The image's per-base thunks account for the
-// different receiver seen by the old bodies (the GraphicWin view is +0x188);
-// this source implementation begins with a proper Dialogs receiver, reads
-// kind_ and lets qualified base calls perform the compiler-known adjustment.
-// RECOVERY_ASSOCIATED: v1 switch_targets 0x00612C20 0x00612C98 0x00612CB0 0x00612C31
-// RECOVERY_ASSOCIATED: v1 switch_selector 0x00612C20 0x00612CB0 0x00612CC0 0x00612C2B
-// ORIGINAL: 0x00612C20 ?on_left_down@Dialogs@@QAEXHH@Z 0x00612C20-0x00612C98 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Retained 0x00612C20 seed; shared virtual Dialog and GraphicWin bases; Dialogs kind_ and named widget base APIs"], "reason": "Home on_left_down as a typed Dialogs kind dispatcher"}
-// symbol    ?on_left_down@Dialogs@@UAEXHH@Z
-void Dialogs::on_left_down(int x, int y) {
-    switch (kind_) {
-    case 16:
-        RadioButton::on_left_down(x, y);
-        break;
-    case 2:
-        ListBox::on_left_down(x, y);
-        break;
-    case 1:
-        CheckBox::on_left_down(x, y);
-        break;
-    case 4:
-        return;
-    case 8:
-        SpriteBox::on_left_down(x, y);
-        break;
-    }
-}
-
-// RECOVERY_ASSOCIATED: v1 switch_targets 0x00612CC0 0x00612D2C 0x00612D44 0x00612CD1
-// RECOVERY_ASSOCIATED: v1 switch_selector 0x00612CC0 0x00612D44 0x00612D54 0x00612CCB
-// ORIGINAL: 0x00612CC0 ?on_key_down@Dialogs@@QAEHH@Z 0x00612CC0-0x00612D29 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Retained 0x00612CC0 seed; shared virtual Dialog and GraphicWin bases; Dialogs kind_ and named widget base APIs"], "reason": "Home on_key_down as a typed Dialogs kind dispatcher"}
-// symbol    ?on_key_down@Dialogs@@UAEHH@Z
-int Dialogs::on_key_down(int key) {
-    switch (kind_) {
-    case 16:
-        return RadioButton::on_key_down(key);
-    case 2:
-        return ListBox::on_key_down(key);
-    case 1:
-        return CheckBox::on_key_down(key);
-    case 4:
-        return 0;
-    case 8:
-        return SpriteBox::on_key_down(key);
-    default:
-        return 0;
-    }
-    return 0;
-}
-
-// RECOVERY_ASSOCIATED: v1 switch_targets 0x00612D60 0x00612DD8 0x00612DEC 0x00612D71
-// RECOVERY_ASSOCIATED: v1 switch_selector 0x00612D60 0x00612DEC 0x00612DFC 0x00612D6B
-// ORIGINAL: 0x00612D60 ?on_left_double_click@Dialogs@@QAEXHH@Z 0x00612D60-0x00612DD8 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Retained 0x00612D60 seed; shared virtual Dialog and GraphicWin bases; Dialogs kind_ and named widget base APIs"], "reason": "Home on_left_double_click as a typed Dialogs kind dispatcher"}
-// symbol    ?on_left_double_click@Dialogs@@UAEXHH@Z
-void Dialogs::on_left_double_click(int x, int y) {
-    switch (kind_) {
-    case 16:
-        RadioButton::on_left_double_click(x, y);
-        break;
-    case 2:
-        ListBox::on_left_double_click(x, y);
-        break;
-    case 1:
-        CheckBox::on_left_double_click(x, y);
-        break;
-    case 8:
-        SpriteBox::on_left_double_click(x, y);
-        break;
-    }
-}
-
-// RECOVERY_ASSOCIATED: v1 switch_targets 0x00612E00 0x00612E50 0x00612E68 0x00612E11
-// RECOVERY_ASSOCIATED: v1 switch_selector 0x00612E00 0x00612E68 0x00612E78 0x00612E0B
-// ORIGINAL: 0x00612E00 ?on_redraw@Dialogs@@QAEXXZ 0x00612E00-0x00612E4D BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence":["Pinned image 0x00612E00 reads the selector from the shared GraphicWin receiver's -8 location, corresponding to Dialogs::kind_ at complete-object +0x180.","The retained seed's direct tail targets identify cases 1/2/4/8/16 as CheckBox/ListBox/EditGroup/SpriteBox/RadioButton::on_redraw. The five typed base views are already declared by Dialogs."],"reason":"Home the redraw kind dispatcher through its named selector and declared widget base subobjects."}
-// symbol    ?on_redraw@Dialogs@@UAEXXZ
-void Dialogs::on_redraw() {
-    switch (kind_) {
-    case 16:
-        RadioButton::on_redraw();
-        break;
-    case 2:
-        ListBox::on_redraw();
-        break;
-    case 1:
-        CheckBox::on_redraw();
-        break;
-    case 8:
-        SpriteBox::on_redraw();
-        break;
-    case 4:
-        EditGroup::on_redraw();
-        break;
-    }
-}
-
-// RECOVERY_ASSOCIATED: v1 switch_targets 0x00612E80 0x00612EB0 0x00612EBC 0x00612E91
-// RECOVERY_ASSOCIATED: v1 switch_selector 0x00612E80 0x00612EBC 0x00612ECC 0x00612E8B
 /*
-Purpose: Forward a left click to the embedded SpriteBox only for kind 8;
-         other kinds and out-of-range selectors are no-ops.
-// ORIGINAL: 0x00612E80 ?on_left_click@Dialogs@@QAEXHH@Z 0x00612E80-0x00612EB0 BYTE_EXACT
-// symbol    ?on_left_click@Dialogs@@UAEXHH@Z
-// size      48 bytes
-// prototype void (__thiscall ?on_left_click@Dialogs@@QAEXHH@Z)(Dialogs* this, int xCoord, int yCoord)
+Purpose: Forward on mousewheel to the embedded widget, but only when the
+         active dialog is the list-box kind (2). The pinned receiver is the
+         interface view; this complete-object method reads kind_ and calls
+         the actual ListBox base handler.
+// ORIGINAL: 0x00612FC0 ?on_mousewheel@Dialogs@@QAEXH@Z 0x00612FC0-0x00612FDB BYTE_EXACT
+// symbol    ?on_mousewheel@Dialogs@@UAEXH@Z
+// size      27 bytes
+// prototype void (__thiscall ?on_mousewheel@Dialogs@@QAEXH@Z)(Dialogs* this, int)
 // callers   0   call targets   1
 // kind      game
-// calls     0x00611060
-//
-// HISTORICAL ARCHIVE NOTE: the archived verification unit reported a
-// sixteen-case switch and MEASURED SHAPE_EXACT 14/14, 1.000 similarity: every
-// in-span byte agreed modulo relocations (the case-map address, jump-table
-// address and SpriteBox::on_left_click call). It observed that the 24 bytes
-// past the span—the image's inline case map and jump table—differed because
-// this tree's /Gy object placed them in a separate comdat rather than inline
-// after the function; the artifact's BYTE_EXACT measurement came from a
-// single-function unit where those tables landed inline. That archived
-// sixteen-case routing interpretation is superseded: direct decoding of the
-// pinned selector table at 0x612EBC, indexed by kind-1, reaches the SpriteBox
-// block only for kind 8; every other in-range kind reaches the default return.
-// The old shape and section-placement observations do not establish routing.
+// flags     hidden;sp_ready;purged_ok
+// calls     0x0060CB70
 Return Value: n/a
 Status: Complete
 */
-void Dialogs::on_left_click(int a, int b) {
+void Dialogs::on_mousewheel(int a) {
     switch (kind_) {
-    case 1:
-        CheckBox::on_left_click(a, b);
-        break;
-    case 2:
-        ListBox::on_left_click(a, b);
-        break;
-    case 4:
-        EditGroup::on_left_click(a, b);
-        break;
-    case 8:
-        SpriteBox::on_left_click(a, b);
-        break;
-    case 16:
-        RadioButton::on_left_click(a, b);
-        break;
-    default:
-        break;
+        case 2:
+            ListBox::on_mousewheel(a);
+            break;
+        default:
+            break;
     }
 }
 
@@ -1431,10 +1261,6 @@ Scroll *Dialogs::on_scroll_create() {
     return 0;
 }
 
-// ====================
-// Window-event handlers, promoted out of the artifact archives
-// ====================
-
 /*
 Purpose: Hand a closing scroll control to the list box: only when the active
          dialog is the list-box kind (2) and the scroll's flags byte has bit
@@ -1493,7 +1319,6 @@ Scroll *Dialogs::on_scroll_delete(Scroll *scroll) {
 // independent member writes compile to - do not hoist either field into a
 // local.
 
-
 int Dialogs::calculate_dimensions() {
     switch (kind_) {
       case 0x10:
@@ -1510,6 +1335,163 @@ int Dialogs::calculate_dimensions() {
         Dialog::laid_out_width_ = 0;
         Dialog::laid_out_height_ = 0;
         return 0;
+    }
+}
+
+// ORIGINAL: 0x00613320 ?init@Dialogs@@QAEHHHHHH@Z 0x00613320-0x006133F2 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence":["Retained 0x00613320 seed records the five-integer Dialogs initializer's direct call order: RadioButton::close, shared Dialog initialization, ListBox::close, shared Dialog initialization, CheckBox::close, shared Dialog initialization, SpriteBox initialization, EditGroup::close, then shared Dialog initialization.","The pinned image's callee 0x00609300 is Dialog::init(int,int,int,int,int); the corresponding typed overload is declared and defined in dialog.h/dialog.cpp."],"reason":"Home the five-integer Dialogs initializer through its real widget base subobjects and shared virtual Dialog."}
+// TRIED: 208 vs 210 bytes; the RadioButton::close() receiver compiles to `mov ecx,eax; call` instead of a direct `lea ecx,[..]; call`. Tried a shared base-address local, no local at all, and a named typed-pointer local for the receiver; all three landed on the same divergence, so it looks like inherent codegen for a computed `this` into a non-virtual thiscall call, not a source-form choice.
+int Dialogs::init(int left, int top, int right, int bottom, int heap_size) {
+    int result = RadioButton::init(left, top, right, bottom, heap_size);
+    if (result != 0) return result;
+
+    result = ListBox::init(left, top, right, bottom, heap_size);
+    if (result != 0) return result;
+
+    result = CheckBox::init(left, top, right, bottom, heap_size);
+    if (result != 0) return result;
+
+    result = SpriteBox::init(left, top, right, bottom, heap_size);
+    if (result != 0) return result;
+
+    return EditGroup::init(left, top, right, bottom, heap_size);
+}
+
+// Seed catalogue: 0 callers; callees 0x00609470, 0x00609F20, 0x0060D1B0,
+// 0x0060E7C0, 0x00610480, 0x00611A90.
+// ORIGINAL: 0x00613400 ?init@Dialogs@@QAEHPAURECT@@H@Z 0x00613400-0x00613491 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence":["Retained 0x00613400 seed and direct-call order in pinned image; Dialogs' declared shared virtual Dialog and five widget bases"],"reason":"Home the RECT/flags initializer as typed Dialogs base operations"}
+// symbol    ?init@Dialogs@@QAEHPAUtagRECT@@H@Z
+int Dialogs::init(RECT *group_id, int flags) {
+    int result = RadioButton::init(group_id, flags);
+    if (result != 0) return result;
+
+    result = ListBox::init(group_id, flags);
+    if (result != 0) return result;
+
+    result = CheckBox::init(group_id, flags);
+    if (result != 0) return result;
+
+    result = SpriteBox::init(group_id, flags);
+    if (result != 0) return result;
+
+    return EditGroup::init(group_id, flags);
+}
+
+// Seed catalogue: 1 caller; callees 0x006095F0, 0x00609F20, 0x0060D1B0,
+// 0x0060E7C0, 0x00610420, 0x00611A90.
+// ORIGINAL: 0x006134A0 ?init@Dialogs@@QAEHH@Z 0x006134A0-0x00613524 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence":["Retained 0x006134A0 seed and direct-call order in pinned image; Dialogs' declared shared virtual Dialog and five widget bases"],"reason":"Home the file-name initializer as typed Dialogs base operations"}
+int Dialogs::init(int file_name) {
+    int result = RadioButton::init(file_name);
+    if (result != 0) return result;
+
+    result = ListBox::init(file_name);
+    if (result != 0) return result;
+
+    result = CheckBox::init(file_name);
+    if (result != 0) return result;
+
+    result = SpriteBox::init(file_name);
+    if (result != 0) return result;
+
+    return EditGroup::init(file_name);
+}
+
+// Seed catalogue: 0 callers; callees 0x00609730, 0x00609F20, 0x0060D1B0,
+// 0x0060E7C0, 0x006104D0, 0x00611A90.
+// ORIGINAL: 0x00613530 ?init@Dialogs@@QAEHHHHHPAUHeap@@@Z 0x00613530-0x00613602 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence":["Retained 0x00613530 seed and direct-call order in pinned image; Dialogs' declared shared virtual Dialog and five widget bases"],"reason":"Home the geometry and heap initializer as typed Dialogs base operations"}
+// symbol    ?init@Dialogs@@QAEHHHHHPAVHeap@@@Z
+int Dialogs::init(int x, int y, int width, int height, Heap *heap) {
+    int result = RadioButton::init(x, y, width, height, heap);
+    if (result != 0) return result;
+
+    result = ListBox::init(x, y, width, height, heap);
+    if (result != 0) return result;
+
+    result = CheckBox::init(x, y, width, height, heap);
+    if (result != 0) return result;
+
+    result = SpriteBox::init(x, y, width, height, heap);
+    if (result != 0) return result;
+
+    return EditGroup::init(x, y, width, height, heap);
+}
+
+// ORIGINAL: 0x00613610 ?init@Dialogs@@QAEHPAURECT@@PAUHeap@@@Z 0x00613610-0x006136A1 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence":["Retained 0x00613610 seed plus pinned inspect show the first argument remains RECT* through each direct Dialog call to 0x006097F0 and through SpriteBox::init at 0x00610510.","Dialog::init(RECT*,Heap*) is source-owned in dialog.cpp; the retained generated scaffold's reinterpret_cast<Heap*>(rect) is disproved by those target signatures."],"reason":"Home the rectangle-and-heap Dialogs initializer with the image's genuine RECT* and Heap* arguments."}
+// symbol    ?init@Dialogs@@QAEHPAUtagRECT@@PAVHeap@@@Z
+int Dialogs::init(RECT *rect, Heap *heap) {
+    int result = RadioButton::init(rect, heap);
+    if (result != 0) return result;
+
+    result = ListBox::init(rect, heap);
+    if (result != 0) return result;
+
+    result = CheckBox::init(rect, heap);
+    if (result != 0) return result;
+
+    result = SpriteBox::init(rect, heap);
+    if (result != 0) return result;
+
+    return EditGroup::init(rect, heap);
+}
+
+// ====================
+// Window-event handlers, promoted out of the artifact archives
+// ====================
+
+// Seed catalogue: 1 caller; callees 0x006098D0, 0x00609F20, 0x0060D1B0,
+// 0x0060E7C0, 0x006104B0, 0x00611A90.
+// ORIGINAL: 0x006136B0 ?init@Dialogs@@QAEHPAUHeap@@@Z 0x006136B0-0x00613734 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence":["Retained 0x006136B0 seed and direct-call order in pinned image; Dialogs' declared shared virtual Dialog and five widget bases"],"reason":"Home the heap initializer as typed Dialogs base operations while retaining its historical byte claim"}
+// symbol    ?init@Dialogs@@QAEHPAVHeap@@@Z
+int Dialogs::init(Heap *heap) {
+    int result = RadioButton::init(heap);
+    if (result != 0) return result;
+
+    result = ListBox::init(heap);
+    if (result != 0) return result;
+
+    result = CheckBox::init(heap);
+    if (result != 0) return result;
+
+    result = SpriteBox::init(heap);
+    if (result != 0) return result;
+
+    return EditGroup::init(heap);
+}
+
+// RECOVERY_ASSOCIATED: v1 switch_targets 0x00613740 0x00613774 0x00613780 0x00613754
+// RECOVERY_ASSOCIATED: v1 switch_selector 0x00613740 0x00613780 0x00613790 0x0061374E
+/*
+Purpose: Count the items this kind of dialog holds.
+// ORIGINAL: 0x00613740 ?get_num_items@Dialogs@@QAEHXZ 0x00613740-0x00613772 BYTE_EXACT
+// LEVER: `dialog_of` marked `__forceinline` - the image has zero call
+//        targets here, so its vbtable lookup is inlined, not called.
+// The original count read is the shared Dialog::item_list_ entry_count_.
+// size      50 bytes
+// prototype int (__thiscall ?get_num_items@Dialogs@@QAEHXZ)(Dialogs* this)
+// callers   4   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: the count, zero for kinds that hold no items
+Status: Complete
+*/
+int Dialogs::get_num_items() {
+    switch (kind_) {
+        case 1:
+        case 2:
+        case 4:
+        case 16: {
+            return Dialog::item_list_.num();
+        }
+        case 8:
+            return SpriteBox::list_.num();
+        default:
+            return 0;
     }
 }
 

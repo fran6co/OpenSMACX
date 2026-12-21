@@ -78,7 +78,6 @@ Sprite::Sprite() {
     fObj1Exists_ = 0;
 }
 
-
 /*
 Purpose: Release a sprite's allocations, discount its pixel memory, and clear
          every field except the type byte.
@@ -123,6 +122,49 @@ void Sprite::close() {
     // (MATCHING_GUIDE 2.1), yet the image expands it in extract and load.
     fObj1Exists_ = iTopOffset_ = iLeftOffset_ = iHeight_ = iWidth_ = iSpriteHeight_
         = iSpriteWidth_ = iSpriteWidth2_ = 0;
+}
+
+// ORIGINAL: 0x005E3890 ?init@Sprite@@QAEHPADHH@Z 0x005E3890-0x005E3953 FILE BYTE_EXACT
+// Re-target a live sprite at a new PCX file: release the previous pixel block
+// (charging its size back to SpriteMemoryUsed) and file name, clear the
+// geometry, copy the new name into heap storage, and store the requested
+// width/height into both the source and the displayed dimension pairs.
+int Sprite::init(char *filename, int width, int height) {
+    if (filename == 0) {
+        return 0x10;
+    }
+    if (fObj1Exists_ == 0 && pcBits_ != 0) {
+        SpriteMemoryUsed = static_cast<int>(
+            static_cast<uint32_t>(SpriteMemoryUsed)
+            - static_cast<uint32_t>(iSpriteHeight_)
+                  * static_cast<uint32_t>(iSpriteWidth_));
+        free_if_set(pcBits_);
+        pcBits_ = 0;
+    }
+    if (ppszFileName_ != 0) {
+        free_if_set(ppszFileName_);
+        ppszFileName_ = 0;
+    }
+    iSpriteWidth2_ = 0;
+    iSpriteWidth_ = 0;
+    iSpriteHeight_ = 0;
+    iWidth_ = 0;
+    iHeight_ = 0;
+    iLeftOffset_ = 0;
+    iTopOffset_ = 0;
+    fObj1Exists_ = 0;
+    ppszFileName_ = static_cast<char *>(mem_get(strlen(filename) + 1));
+    if (ppszFileName_ == 0) {
+        return 4;
+    }
+    ppszFileName_[0] = 0;
+    strcat(ppszFileName_, filename);
+    iSpriteWidth2_ = width;
+    iSpriteWidth_ = width;
+    iSpriteHeight_ = height;
+    iWidth_ = width;
+    iHeight_ = height;
+    return 0;
 }
 
 /*
@@ -370,23 +412,6 @@ int Sprite::extract(Buffer *buffer, int transparent, int left, int top,
     return 3;
 }
 
-// Clip skips and transient pixel cursors are local, but counts, table cursors
-// and pitches use the shared storage above. Pixel loops preserve source order,
-// including overlapping source/destination and expansion replication.
-// ORIGINAL: 0x005E3E00 ?draw_mono@Sprite@@QAEHPAUBuffer@@HHHHHH@Z 0x005E3E00-0x005E3E50 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned5E3E00 saves696D18/1C, substitutes final two parameters, calls5E3E50 with destination/key/x/y/color, restores denominator then numerator and returns result. Retain the claimed same-span seed and its restoration obligation; this binding is not a new claim.", "Existing seed identity and extent retained against the pinned original; catalogue class/return spellings are provenance, not a substitute for emitted symbol facts or fresh measurements."], "reason": "Recover the genuine mono scaling overload rather than changing global layout or copying an opaque seed class."}
-// symbol    ?draw_mono@Sprite@@QAEHPAVBuffer@@HHHHHH@Z
-int Sprite::draw_mono(Buffer *destination, int transparent, int x, int y,
-                      int color, int numerator, int denominator) {
-    const int saved_numerator = SpriteScaleNumerator;
-    const int saved_denominator = SpriteScaleDenominator;
-    set_global_scale(numerator, denominator);
-    const int result = draw_mono(destination, transparent, x, y, color);
-    set_global_scale(saved_numerator, saved_denominator);
-    return result;
-}
-
-
 // Sprite's first initialised object: 0x00696D14 runs straight into
 // SpriteScaleNumerator at 0x00696D18, while Buffer's .data ends at 0x00696CE4.
 // Not Buffer's: Buffer's readers load it from memory, which a const
@@ -483,6 +508,22 @@ union SpriteRasterRemapPointer {
 };
 // RECOVERY_OBJECT: v1 0x009B3AC0 ?SpriteRasterRemapTable@@3TSpriteRasterRemapPointer@@A
 SpriteRasterRemapPointer SpriteRasterRemapTable;
+
+// Clip skips and transient pixel cursors are local, but counts, table cursors
+// and pitches use the shared storage above. Pixel loops preserve source order,
+// including overlapping source/destination and expansion replication.
+// ORIGINAL: 0x005E3E00 ?draw_mono@Sprite@@QAEHPAUBuffer@@HHHHHH@Z 0x005E3E00-0x005E3E50 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned5E3E00 saves696D18/1C, substitutes final two parameters, calls5E3E50 with destination/key/x/y/color, restores denominator then numerator and returns result. Retain the claimed same-span seed and its restoration obligation; this binding is not a new claim.", "Existing seed identity and extent retained against the pinned original; catalogue class/return spellings are provenance, not a substitute for emitted symbol facts or fresh measurements."], "reason": "Recover the genuine mono scaling overload rather than changing global layout or copying an opaque seed class."}
+// symbol    ?draw_mono@Sprite@@QAEHPAVBuffer@@HHHHHH@Z
+int Sprite::draw_mono(Buffer *destination, int transparent, int x, int y,
+                      int color, int numerator, int denominator) {
+    const int saved_numerator = SpriteScaleNumerator;
+    const int saved_denominator = SpriteScaleDenominator;
+    set_global_scale(numerator, denominator);
+    const int result = draw_mono(destination, transparent, x, y, color);
+    set_global_scale(saved_numerator, saved_denominator);
+    return result;
+}
 
 // RECOVERY_LITERAL: v2 merged 0x0066FDC8 0x0066FDD0 __real@8@40018000000000000000 0x005E3E50
 // ORIGINAL: 0x005E3E50 ?draw_mono@Sprite@@QAEHPAUBuffer@@HHHH@Z 0x005E3E50-0x005E4ADA BYTE_EXACT
@@ -1544,7 +1585,6 @@ int Sprite::draw_mono(Buffer *destination, int transparent, int x, int y,
     return 0;
 }
 
-
 /*
 Purpose: Legacy stub; the original body returns 0 without reading its
          arguments.
@@ -1562,6 +1602,13 @@ int Sprite::draw_noop(Buffer *, int, int, int, int, int, int) {
     return 0;
 }
 
+// Shared four-byte sprite-memory counter: the constructor at 0x005E37E6/
+// 0x005E37EF reads/writes it, and close at 0x005E3833/0x005E383F updates
+// the same scalar. Its original storage is in .data's loader-zero-filled
+// tail, not a pointer into the executable. The constructor adds sizeof(Sprite);
+// pixel-release paths subtract pixel area, so full accounting is still unclear.
+// RECOVERY_OBJECT: v2 0x009B6618 0x009B661C ?SpriteMemoryUsed@@3HA 0x005E37E0
+int SpriteMemoryUsed = 0;
 
 /*
 Purpose: Legacy stub; the original body returns 0 without reading its
@@ -1579,14 +1626,6 @@ Status: Complete
 int Sprite::draw_noop(Buffer *, int, int, int, int) {
     return 0;
 }
-
-// Shared four-byte sprite-memory counter: the constructor at 0x005E37E6/
-// 0x005E37EF reads/writes it, and close at 0x005E3833/0x005E383F updates
-// the same scalar. Its original storage is in .data's loader-zero-filled
-// tail, not a pointer into the executable. The constructor adds sizeof(Sprite);
-// pixel-release paths subtract pixel area, so full accounting is still unclear.
-// RECOVERY_OBJECT: v2 0x009B6618 0x009B661C ?SpriteMemoryUsed@@3HA 0x005E37E0
-int SpriteMemoryUsed = 0;
 
 /*
 Purpose: Draw with a temporary scale and a destination remap table.
@@ -3959,6 +3998,29 @@ int Sprite::draw_dest(Buffer *destination, int transparent, int x, int y,
     return 0;
 }
 
+/*
+Purpose: Draw into a destination buffer with scale ratio x/y for this call, then
+         restoring what was there. The five-argument overload does the work.
+// ORIGINAL: 0x005E6652 ?draw_dest@Sprite@@QAEHPAUBuffer@@HHHHHPAE@Z 0x005E6652-0x005E66A2 BYTE_EXACT
+// symbol    ?draw_dest@Sprite@@QAEHPAVBuffer@@HHHHHPAE@Z
+// size      80 bytes
+// prototype int (__thiscall ?draw_dest@Sprite@@QAEHPAUBuffer@@HHHHHPAE@Z)(Sprite* this, Buffer*, int, int, int, int, int, unsigned int8*)
+// callers   1   call targets   1
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     0x005E5833
+Status: Complete
+*/
+int Sprite::draw_dest(Buffer *buffer, int a, int b, int c, int x, int y,
+                      unsigned char *bits) {
+    const int saved_numerator = SpriteScaleNumerator;
+    const int saved_denominator = SpriteScaleDenominator;
+    set_global_scale(x, y);
+    const int result = draw_dest(buffer, a, b, c, bits);
+    set_global_scale(saved_numerator, saved_denominator);
+    return result;
+}
+
 // ORIGINAL: 0x005E66A2 ?draw_dest_unk1@Sprite@@QAEHPAUBuffer@@HHPAE@Z 0x005E66A2-0x005E73CC BYTE_EXACT
 // draw_dest's sibling with no transparency key of its own: the stencil is
 // `source byte == 0 -> destination = table[destination]` (cmp byte ptr [esi],0
@@ -6218,1762 +6280,6 @@ int Sprite::draw_dest_source(Buffer *destination, int transparent, int x, int y,
     return result;
 }
 
-// ORIGINAL: 0x005E9D44 ?draw@Sprite@@QAEHPAUBuffer@@HHHPAE@Z 0x005E9D44-0x005EAAFF BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Terrain loader calls4522AF/45238B select this five-argument worker. Unlike plain Sprite draw it has no filename-load branch. Unit/shrink compare the low-byte key then map every other source value, including zero; expansion also skips zero.", "Expansion consumes the low byte of each Y selector:1/2/3 repeats that many rows, all other values repeat4. Four-row lookups5EA54D/5EA5A0/5EA5F3/5EA646 alone read table[first destination pixel], while other modes read table[source]. Map once per source pixel before row-major replication, preserving live source/destination/table overlap.", "Unit clipping reloads pcBits afterward with the earlier pitch. Scaled clipping retains preclip source bits and post-first-clip destination bits; original-position base uses the old pitch, traversal the reloaded pitch. Retain shared float32 ratio/cache and genuine helper owners.", "This structured kernel assumes valid buffers/tables, positive bounded scaling and ordinary fitting geometry. Zero low-byte shrink steps have a pathological original wrap loop. Extreme x87 cancellation, altered FP environment and asynchronous aliases of historical assembly scratch are not established by the portable spelling. No original bug fix is authorized. Preserve the full seed in src/unrecovered/005e9d44.cpp."], "reason": "Recover the complete source-remap Sprite worker used by terrain-sheet conversion, using genuine members, clipped-table helpers and typed Buffer access."}
-// symbol    ?draw@Sprite@@QAEHPAVBuffer@@HHHPAE@Z
-int Sprite::draw(Buffer *destination, int transparent, int x, int y,
-                 unsigned char *table) {
-    int source_y;
-    int source_col;
-    RECT rc_clip;
-    int dest_col_ofs;
-    unsigned char *dest_ptr;
-    RECT original;
-    int start_x;
-    unsigned char *source;
-    int dest_y;
-    int start_y;
-    int w;
-    int scaled_height;
-    int scaled_cx;
-    int s_top;
-    int sc_left;
-    int h;
-    if (pcBits_ == 0 || destination == 0 || destination->get_data() == 0) {
-        return 3;
-    }
-    if (SpriteScaleNumerator != SpriteScaleDenominator
-        && (SpriteCachedScaleNumerator != SpriteScaleNumerator
-            || SpriteCachedScaleDenominator != SpriteScaleDenominator)) {
-        SpriteScalingRatio = static_cast<float>(SpriteScaleNumerator) / SpriteScaleDenominator;
-        if (SpriteScalingRatio > 4.0) {
-            destination->free_data(1);
-            return 0;
-        }
-        fill_scaling_table();
-        SpriteCachedScaleNumerator = SpriteScaleNumerator;
-        SpriteCachedScaleDenominator = SpriteScaleDenominator;
-    }
-    transparent = static_cast<unsigned char>(transparent);
-    SpriteRasterSourcePitch = iSpriteWidth2_;
-    SpriteRasterDestinationPitch = destination->stride_;
-    source = pcBits_;
-    if (SpriteScaleNumerator == SpriteScaleDenominator) {
-        h = iSpriteHeight_;
-        w = iSpriteWidth_;
-        start_y = y + iTopOffset_;
-        start_x = x + iLeftOffset_;
-        rc_clip.left = start_x;
-        rc_clip.top = start_y;
-        rc_clip.right = start_x + w;
-        rc_clip.bottom = start_y + h;
-        original = rc_clip;
-        if (!IntersectRect(&rc_clip, &rc_clip, &destination->rect1_)) {
-            destination->free_data(1);
-            return 0;
-        }
-        source = pcBits_ + (rc_clip.left - original.left)
-            + (rc_clip.top - original.top) * SpriteRasterSourcePitch;
-        dest_ptr = static_cast<unsigned char *>(destination->locked_bits_) + rc_clip.left
-            + rc_clip.top * SpriteRasterDestinationPitch;
-        SpriteRasterDestinationRowCount = rc_clip.bottom - rc_clip.top;
-        SpriteRasterDestinationColumnCount = rc_clip.right - rc_clip.left;
-        SpriteRasterGroupCount = SpriteRasterDestinationColumnCount >> 2;
-        SpriteRasterSourceRowTail = SpriteRasterSourcePitch - SpriteRasterDestinationColumnCount;
-        SpriteRasterDestinationRowTail = SpriteRasterDestinationPitch - SpriteRasterDestinationColumnCount;
-        // Hand-written assembly: computed `lea edx, label` / `jmp edx` entry
-        // into an unrolled four-pixel keyed fill.
-        __asm {
-                        push esi
-                        push edi
-                        mov esi, dword ptr [source]
-                        mov edi, dword ptr [dest_ptr]
-                        mov ecx, dword ptr [SpriteRasterGroupCount]
-                        mov al, byte ptr [transparent]
-                        mov edx, dword ptr [table]
-                        xor ebx, ebx
-                        push ebp
-                        mov ebp, edx
-                        mov edx, dword ptr [SpriteRasterDestinationColumnCount]
-                        and edx, 0x3
-                        je T1_2d
-                        dec edx
-                        je T1_35
-                        dec edx
-                        je T1_44
-                        dec edx
-                        je T1_53
-                    T1_2d:
-                        lea edx, T1_a1
-                        jmp T1_a1
-                    T1_35:
-                        lea edx, T1_b3
-                        inc ecx
-                        mov dword ptr [SpriteRasterGroupCount], ecx
-                        jmp T1_b3
-                    T1_44:
-                        lea edx, T1_ad
-                        inc ecx
-                        mov dword ptr [SpriteRasterGroupCount], ecx
-                        jmp T1_ad
-                    T1_53:
-                        lea edx, T1_a7
-                        inc ecx
-                        mov dword ptr [SpriteRasterGroupCount], ecx
-                        jmp T1_a7
-                    T1_62:
-                        jmp edx
-                    T1_64:
-                        cmp byte ptr [esi], al
-                        je T1_a5
-                    T1_68:
-                        mov bl, byte ptr [esi]
-                        mov bl, byte ptr [ebp+ebx]
-                        mov byte ptr [edi], bl
-                        inc esi
-                        inc edi
-                        cmp byte ptr [esi], al
-                        je T1_ab
-                    T1_76:
-                        mov bl, byte ptr [esi]
-                        mov bl, byte ptr [ebp+ebx]
-                        mov byte ptr [edi], bl
-                        inc esi
-                        inc edi
-                        cmp byte ptr [esi], al
-                        je T1_b1
-                    T1_84:
-                        mov bl, byte ptr [esi]
-                        mov bl, byte ptr [ebp+ebx]
-                        mov byte ptr [edi], bl
-                        inc esi
-                        inc edi
-                        cmp byte ptr [esi], al
-                        je T1_b7
-                    T1_92:
-                        mov bl, byte ptr [esi]
-                        mov bl, byte ptr [ebp+ebx]
-                        mov byte ptr [edi], bl
-                        inc esi
-                        inc edi
-                        dec ecx
-                        jne T1_64
-                        jmp T1_bc
-                    T1_a1:
-                        cmp byte ptr [esi], al
-                        jne T1_68
-                    T1_a5:
-                        inc esi
-                        inc edi
-                    T1_a7:
-                        cmp byte ptr [esi], al
-                        jne T1_76
-                    T1_ab:
-                        inc esi
-                        inc edi
-                    T1_ad:
-                        cmp byte ptr [esi], al
-                        jne T1_84
-                    T1_b1:
-                        inc esi
-                        inc edi
-                    T1_b3:
-                        cmp byte ptr [esi], al
-                        jne T1_92
-                    T1_b7:
-                        inc esi
-                        inc edi
-                        dec ecx
-                        jne T1_a1
-                    T1_bc:
-                        mov ecx, dword ptr [SpriteRasterGroupCount]
-                        add esi, dword ptr [SpriteRasterSourceRowTail]
-                        add edi, dword ptr [SpriteRasterDestinationRowTail]
-                        dec dword ptr [SpriteRasterDestinationRowCount]
-                        jne T1_62
-                        pop ebp
-                        pop edi
-                        pop esi
-        }
-    } else {
-        scaled_height = static_cast<int>(iSpriteHeight_ * SpriteScalingRatio);
-        scaled_cx = static_cast<int>(iSpriteWidth_ * SpriteScalingRatio);
-        s_top = static_cast<int>(y + iTopOffset_ * SpriteScalingRatio);
-        sc_left = static_cast<int>(x + iLeftOffset_ * SpriteScalingRatio);
-        rc_clip.left = sc_left;
-        rc_clip.top = s_top;
-        rc_clip.right = sc_left + scaled_cx;
-        rc_clip.bottom = s_top + scaled_height;
-        original = rc_clip;
-        if (!IntersectRect(&rc_clip, &rc_clip, &destination->rect1_)) {
-            destination->free_data(1);
-            return 0;
-        }
-        rc_clip = original;
-        dest_ptr = static_cast<unsigned char *>(destination->locked_bits_) + rc_clip.left
-            + rc_clip.top * SpriteRasterDestinationPitch;
-        SpriteRasterDestinationPitch = destination->stride_;
-        if (SpriteScaleNumerator < SpriteScaleDenominator) {
-            if (original.right - original.left < SpriteMinimumScaledWidth
-                || original.bottom - original.top < SpriteMinimumScaledHeight) {
-                destination->free_data(1);
-                return 0;
-            }
-            IntersectRect(&rc_clip, &original, &destination->rect1_);
-            SpriteRasterXTable = get_clipped_x_table_shrink(&original, &rc_clip,
-                &dest_col_ofs, &source_col, &SpriteRasterDestinationColumnCount,
-                &SpriteRasterSourceColumnCount);
-            if (SpriteRasterXTable == 0) {
-                destination->free_data(1);
-                return 0;
-            }
-            SpriteRasterYTable = get_clipped_y_table_shrink(&original, &rc_clip,
-                &dest_y, &source_y, &SpriteRasterDestinationRowCount,
-                &SpriteRasterSourceRowCount);
-            if (SpriteRasterYTable == 0) {
-                destination->free_data(1);
-                return 0;
-            }
-            SpriteRasterGroupCount = SpriteRasterDestinationColumnCount >> 2;
-            SpriteRasterDestinationRowTail = SpriteRasterDestinationPitch - SpriteRasterDestinationColumnCount;
-            SpriteRasterSourceRowTail = SpriteRasterSourcePitch - SpriteRasterSourceColumnCount;
-            dest_ptr += dest_col_ofs + SpriteRasterDestinationPitch * dest_y;
-            // Hand-written assembly: one-operand MUL row offset and computed
-            // `jmp ebx` entry into an X-table stepped keyed fill.
-            __asm {
-                            push esi
-                            push edi
-                            mov eax, dword ptr [SpriteRasterSourcePitch]
-                            mul dword ptr [source_y]
-                            mov esi, eax
-                            add esi, dword ptr [source_col]
-                            add esi, dword ptr [source]
-                            mov edi, dword ptr [dest_ptr]
-                            mov edx, dword ptr [SpriteRasterXTable]
-                            mov ecx, dword ptr [SpriteRasterGroupCount]
-                            mov ebx, dword ptr [table]
-                            mov ah, byte ptr [transparent]
-                            push ebp
-                            mov ebp, ebx
-                            mov ebx, dword ptr [SpriteRasterDestinationColumnCount]
-                            and ebx, 0x3
-                            je T2_3e
-                            dec ebx
-                            je T2_51
-                            dec ebx
-                            je T2_6b
-                            dec ebx
-                            je T2_82
-                        T2_3e:
-                            lea ebx, T2_ec
-                            mov dword ptr [SpriteRasterShrinkEntry], ebx
-                            xor ebx, ebx
-                            jmp T2_ec
-                        T2_51:
-                            lea ebx, T2_10a
-                            mov dword ptr [SpriteRasterShrinkEntry], ebx
-                            xor ebx, ebx
-                            inc ecx
-                            mov dword ptr [SpriteRasterGroupCount], ecx
-                            jmp T2_10a
-                        T2_6b:
-                            lea ebx, T2_100
-                            mov dword ptr [SpriteRasterShrinkEntry], ebx
-                            xor ebx, ebx
-                            inc ecx
-                            mov dword ptr [SpriteRasterGroupCount], ecx
-                            jmp T2_100
-                        T2_82:
-                            lea ebx, T2_f6
-                            mov dword ptr [SpriteRasterShrinkEntry], ebx
-                            xor ebx, ebx
-                            inc ecx
-                            mov dword ptr [SpriteRasterGroupCount], ecx
-                            jmp T2_f6
-                        T2_99:
-                            jmp dword ptr [SpriteRasterShrinkEntry]
-                        T2_9f:
-                            cmp byte ptr [esi], ah
-                            je T2_f0
-                        T2_a3:
-                            mov bl, byte ptr [esi]
-                            mov bl, byte ptr [ebp+ebx]
-                            mov byte ptr [edi], bl
-                            add esi, dword ptr [edx]
-                            inc edi
-                            add edx, 0x4
-                            cmp byte ptr [esi], ah
-                            je T2_fa
-                        T2_b5:
-                            mov bl, byte ptr [esi]
-                            mov bl, byte ptr [ebp+ebx]
-                            mov byte ptr [edi], bl
-                            add esi, dword ptr [edx]
-                            inc edi
-                            add edx, 0x4
-                            cmp byte ptr [esi], ah
-                            je T2_104
-                        T2_c7:
-                            mov bl, byte ptr [esi]
-                            mov bl, byte ptr [ebp+ebx]
-                            mov byte ptr [edi], bl
-                            add esi, dword ptr [edx]
-                            inc edi
-                            add edx, 0x4
-                            cmp byte ptr [esi], ah
-                            je T2_10e
-                        T2_d9:
-                            mov bl, byte ptr [esi]
-                            mov bl, byte ptr [ebp+ebx]
-                            mov byte ptr [edi], bl
-                            add esi, dword ptr [edx]
-                            inc edi
-                            add edx, 0x4
-                            dec ecx
-                            jne T2_9f
-                            jmp T2_117
-                        T2_ec:
-                            cmp byte ptr [esi], ah
-                            jne T2_a3
-                        T2_f0:
-                            inc edi
-                            add esi, dword ptr [edx]
-                            add edx, 0x4
-                        T2_f6:
-                            cmp byte ptr [esi], ah
-                            jne T2_b5
-                        T2_fa:
-                            inc edi
-                            add esi, dword ptr [edx]
-                            add edx, 0x4
-                        T2_100:
-                            cmp byte ptr [esi], ah
-                            jne T2_c7
-                        T2_104:
-                            inc edi
-                            add esi, dword ptr [edx]
-                            add edx, 0x4
-                        T2_10a:
-                            cmp byte ptr [esi], ah
-                            jne T2_d9
-                        T2_10e:
-                            inc edi
-                            add esi, dword ptr [edx]
-                            add edx, 0x4
-                            dec ecx
-                            jne T2_ec
-                        T2_117:
-                            mov ecx, dword ptr [SpriteRasterYTable]
-                            mov al, byte ptr [ecx]
-                            add ecx, 0x4
-                            mov dword ptr [SpriteRasterYTable], ecx
-                            xor ecx, ecx
-                            mov cl, al
-                            dec ecx
-                            je T2_138
-                        T2_12f:
-                            add esi, dword ptr [SpriteRasterSourcePitch]
-                            dec ecx
-                            jne T2_12f
-                        T2_138:
-                            add esi, dword ptr [SpriteRasterSourceRowTail]
-                            add edi, dword ptr [SpriteRasterDestinationRowTail]
-                            mov edx, dword ptr [SpriteRasterXTable]
-                            mov ecx, dword ptr [SpriteRasterDestinationRowCount]
-                            dec ecx
-                            mov dword ptr [SpriteRasterDestinationRowCount], ecx
-                            mov ecx, dword ptr [SpriteRasterGroupCount]
-                            jne T2_99
-                            pop ebp
-                            pop edi
-                            pop esi
-            }
-        } else {
-            IntersectRect(&rc_clip, &original, &destination->rect1_);
-            SpriteRasterXTable = get_clipped_x_table_expand(&original, &rc_clip,
-                &source_col, &dest_col_ofs, &SpriteRasterSourceColumnCount,
-                &SpriteRasterDestinationColumnCount);
-            if (SpriteRasterXTable == 0) {
-                destination->free_data(1);
-                return 0;
-            }
-            SpriteRasterYTable = get_clipped_y_table_expand(&original, &rc_clip,
-                &source_y, &dest_y, &SpriteRasterSourceRowCount,
-                &SpriteRasterDestinationRowCount);
-            if (SpriteRasterYTable == 0) {
-                destination->free_data(1);
-                return 0;
-            }
-            dest_ptr += dest_col_ofs + SpriteRasterDestinationPitch * dest_y;
-            SpriteRasterDestinationRowTail = SpriteRasterDestinationPitch - SpriteRasterDestinationColumnCount;
-            SpriteRasterGroupCount = SpriteRasterSourceColumnCount >> 2;
-            SpriteRasterGroupRemainder = SpriteRasterSourceColumnCount - (SpriteRasterGroupCount << 2);
-            SpriteRasterSourceRowTail = SpriteRasterSourcePitch - SpriteRasterSourceColumnCount;
-            SpriteRasterRemapTable.single = table;
-            // Hand-written assembly: 16-bit PUSHF/POPF around CLD, EBP as the
-            // row counter, and replicated expansion rows.
-            __asm {
-                            push edi
-                            push esi
-                            pushf
-                            cld
-                            mov eax, dword ptr [SpriteRasterSourcePitch]
-                            mul dword ptr [source_y]
-                            mov esi, eax
-                            add esi, dword ptr [source_col]
-                            add esi, dword ptr [source]
-                            mov edi, dword ptr [dest_ptr]
-                            mov edx, dword ptr [SpriteRasterXTable]
-                            mov ah, byte ptr [transparent]
-                            mov ebx, dword ptr [SpriteRasterSourceColumnCount]
-                            and ebx, 0x3
-                            push ebp
-                            mov ebp, dword ptr [SpriteRasterDestinationPitch]
-                            je T3_40
-                            mov ecx, dword ptr [SpriteRasterGroupCount]
-                            inc ecx
-                            mov dword ptr [SpriteRasterGroupCount], ecx
-                        T3_40:
-                            mov ecx, dword ptr [SpriteRasterGroupCount]
-                            mov dword ptr [SpriteRasterColumnCountdown], ecx
-                            mov ecx, dword ptr [SpriteRasterYTable]
-                            mov al, byte ptr [ecx]
-                            add ecx, 0x4
-                            mov dword ptr [SpriteRasterYTable], ecx
-                            mov edx, dword ptr [SpriteRasterXTable]
-                            cmp al, 0x1
-                            je T3_52a
-                            cmp al, 0x2
-                            je T3_3d7
-                            cmp al, 0x3
-                            je T3_24c
-                            mov ebx, dword ptr [SpriteRasterSourceColumnCount]
-                            and ebx, 0x3
-                            je T3_9e
-                            dec ebx
-                            je T3_8f
-                            dec ebx
-                            je T3_94
-                            dec ebx
-                            je T3_99
-                        T3_8f:
-                            jmp T3_22b
-                        T3_94:
-                            jmp T3_21d
-                        T3_99:
-                            jmp T3_20f
-                        T3_9e:
-                            cmp byte ptr [esi], ah
-                            je T3_209
-                        T3_a6:
-                            cmp byte ptr [esi], 0x0
-                            mov ecx, dword ptr [edx]
-                            je T3_eb
-                            xor ebx, ebx
-                            mov bl, byte ptr [edi]
-                            add ebx, dword ptr [SpriteRasterRemapTable]
-                            mov al, byte ptr [ebx]
-                        T3_b9:
-                            mov byte ptr [edi], al
-                            inc edi
-                            dec ecx
-                            jne T3_b9
-                            add edi, ebp
-                            sub edi, dword ptr [edx]
-                            mov ecx, dword ptr [edx]
-                        T3_c5:
-                            mov byte ptr [edi], al
-                            inc edi
-                            dec ecx
-                            jne T3_c5
-                            add edi, ebp
-                            sub edi, dword ptr [edx]
-                            mov ecx, dword ptr [edx]
-                        T3_d1:
-                            mov byte ptr [edi], al
-                            inc edi
-                            dec ecx
-                            jne T3_d1
-                            add edi, ebp
-                            sub edi, dword ptr [edx]
-                            mov ecx, dword ptr [edx]
-                        T3_dd:
-                            mov byte ptr [edi], al
-                            inc edi
-                            dec ecx
-                            jne T3_dd
-                            sub edi, ebp
-                            sub edi, ebp
-                            sub edi, ebp
-                            jmp T3_ed
-                        T3_eb:
-                            add edi, ecx
-                        T3_ed:
-                            inc esi
-                            add edx, 0x4
-                            cmp byte ptr [esi], ah
-                            je T3_217
-                        T3_f9:
-                            cmp byte ptr [esi], 0x0
-                            mov ecx, dword ptr [edx]
-                            je T3_13e
-                            xor ebx, ebx
-                            mov bl, byte ptr [edi]
-                            add ebx, dword ptr [SpriteRasterRemapTable]
-                            mov al, byte ptr [ebx]
-                        T3_10c:
-                            mov byte ptr [edi], al
-                            inc edi
-                            dec ecx
-                            jne T3_10c
-                            add edi, ebp
-                            sub edi, dword ptr [edx]
-                            mov ecx, dword ptr [edx]
-                        T3_118:
-                            mov byte ptr [edi], al
-                            inc edi
-                            dec ecx
-                            jne T3_118
-                            add edi, ebp
-                            sub edi, dword ptr [edx]
-                            mov ecx, dword ptr [edx]
-                        T3_124:
-                            mov byte ptr [edi], al
-                            inc edi
-                            dec ecx
-                            jne T3_124
-                            add edi, ebp
-                            sub edi, dword ptr [edx]
-                            mov ecx, dword ptr [edx]
-                        T3_130:
-                            mov byte ptr [edi], al
-                            inc edi
-                            dec ecx
-                            jne T3_130
-                            sub edi, ebp
-                            sub edi, ebp
-                            sub edi, ebp
-                            jmp T3_140
-                        T3_13e:
-                            add edi, ecx
-                        T3_140:
-                            inc esi
-                            add edx, 0x4
-                            cmp byte ptr [esi], ah
-                            je T3_225
-                        T3_14c:
-                            cmp byte ptr [esi], 0x0
-                            mov ecx, dword ptr [edx]
-                            je T3_191
-                            xor ebx, ebx
-                            mov bl, byte ptr [edi]
-                            add ebx, dword ptr [SpriteRasterRemapTable]
-                            mov al, byte ptr [ebx]
-                        T3_15f:
-                            mov byte ptr [edi], al
-                            inc edi
-                            dec ecx
-                            jne T3_15f
-                            add edi, ebp
-                            sub edi, dword ptr [edx]
-                            mov ecx, dword ptr [edx]
-                        T3_16b:
-                            mov byte ptr [edi], al
-                            inc edi
-                            dec ecx
-                            jne T3_16b
-                            add edi, ebp
-                            sub edi, dword ptr [edx]
-                            mov ecx, dword ptr [edx]
-                        T3_177:
-                            mov byte ptr [edi], al
-                            inc edi
-                            dec ecx
-                            jne T3_177
-                            add edi, ebp
-                            sub edi, dword ptr [edx]
-                            mov ecx, dword ptr [edx]
-                        T3_183:
-                            mov byte ptr [edi], al
-                            inc edi
-                            dec ecx
-                            jne T3_183
-                            sub edi, ebp
-                            sub edi, ebp
-                            sub edi, ebp
-                            jmp T3_193
-                        T3_191:
-                            add edi, ecx
-                        T3_193:
-                            inc esi
-                            add edx, 0x4
-                            cmp byte ptr [esi], ah
-                            je T3_233
-                        T3_19f:
-                            cmp byte ptr [esi], 0x0
-                            mov ecx, dword ptr [edx]
-                            je T3_1e4
-                            xor ebx, ebx
-                            mov bl, byte ptr [edi]
-                            add ebx, dword ptr [SpriteRasterRemapTable]
-                            mov al, byte ptr [ebx]
-                        T3_1b2:
-                            mov byte ptr [edi], al
-                            inc edi
-                            dec ecx
-                            jne T3_1b2
-                            add edi, ebp
-                            sub edi, dword ptr [edx]
-                            mov ecx, dword ptr [edx]
-                        T3_1be:
-                            mov byte ptr [edi], al
-                            inc edi
-                            dec ecx
-                            jne T3_1be
-                            add edi, ebp
-                            sub edi, dword ptr [edx]
-                            mov ecx, dword ptr [edx]
-                        T3_1ca:
-                            mov byte ptr [edi], al
-                            inc edi
-                            dec ecx
-                            jne T3_1ca
-                            add edi, ebp
-                            sub edi, dword ptr [edx]
-                            mov ecx, dword ptr [edx]
-                        T3_1d6:
-                            mov byte ptr [edi], al
-                            inc edi
-                            dec ecx
-                            jne T3_1d6
-                            sub edi, ebp
-                            sub edi, ebp
-                            sub edi, ebp
-                            jmp T3_1e6
-                        T3_1e4:
-                            add edi, ecx
-                        T3_1e6:
-                            inc esi
-                            add edx, 0x4
-                            dec dword ptr [SpriteRasterColumnCountdown]
-                            jne T3_9e
-                            lea edi, [edi+2*ebp]
-                            lea edi, [edi+ebp]
-                            jmp T3_62f
-                        T3_201:
-                            cmp byte ptr [esi], ah
-                            jne T3_a6
-                        T3_209:
-                            inc esi
-                            add edi, dword ptr [edx]
-                            add edx, 0x4
-                        T3_20f:
-                            cmp byte ptr [esi], ah
-                            jne T3_f9
-                        T3_217:
-                            inc esi
-                            add edi, dword ptr [edx]
-                            add edx, 0x4
-                        T3_21d:
-                            cmp byte ptr [esi], ah
-                            jne T3_14c
-                        T3_225:
-                            inc esi
-                            add edi, dword ptr [edx]
-                            add edx, 0x4
-                        T3_22b:
-                            cmp byte ptr [esi], ah
-                            jne T3_19f
-                        T3_233:
-                            inc esi
-                            add edi, dword ptr [edx]
-                            add edx, 0x4
-                            dec dword ptr [SpriteRasterColumnCountdown]
-                            jne T3_201
-                            lea edi, [edi+2*ebp]
-                            lea edi, [edi+ebp]
-                            jmp T3_62f
-                        T3_24c:
-                            mov ebx, dword ptr [SpriteRasterSourceColumnCount]
-                            and ebx, 0x3
-                            je T3_26f
-                            dec ebx
-                            je T3_260
-                            dec ebx
-                            je T3_265
-                            dec ebx
-                            je T3_26a
-                        T3_260:
-                            jmp T3_3bd
-                        T3_265:
-                            jmp T3_3af
-                        T3_26a:
-                            jmp T3_3a1
-                        T3_26f:
-                            cmp byte ptr [esi], ah
-                            je T3_39b
-                        T3_277:
-                            cmp byte ptr [esi], 0x0
-                            mov ecx, dword ptr [edx]
-                            je T3_2ae
-                            xor ebx, ebx
-                            mov bl, byte ptr [esi]
-                            add ebx, dword ptr [SpriteRasterRemapTable]
-                            mov al, byte ptr [ebx]
-                        T3_28a:
-                            mov byte ptr [edi], al
-                            inc edi
-                            dec ecx
-                            jne T3_28a
-                            add edi, ebp
-                            sub edi, dword ptr [edx]
-                            mov ecx, dword ptr [edx]
-                        T3_296:
-                            mov byte ptr [edi], al
-                            inc edi
-                            dec ecx
-                            jne T3_296
-                            add edi, ebp
-                            sub edi, dword ptr [edx]
-                            mov ecx, dword ptr [edx]
-                        T3_2a2:
-                            mov byte ptr [edi], al
-                            inc edi
-                            dec ecx
-                            jne T3_2a2
-                            sub edi, ebp
-                            sub edi, ebp
-                            jmp T3_2b0
-                        T3_2ae:
-                            add edi, ecx
-                        T3_2b0:
-                            inc esi
-                            add edx, 0x4
-                            cmp byte ptr [esi], ah
-                            je T3_3a9
-                        T3_2bc:
-                            cmp byte ptr [esi], 0x0
-                            mov ecx, dword ptr [edx]
-                            je T3_2f3
-                            xor ebx, ebx
-                            mov bl, byte ptr [esi]
-                            add ebx, dword ptr [SpriteRasterRemapTable]
-                            mov al, byte ptr [ebx]
-                        T3_2cf:
-                            mov byte ptr [edi], al
-                            inc edi
-                            dec ecx
-                            jne T3_2cf
-                            add edi, ebp
-                            sub edi, dword ptr [edx]
-                            mov ecx, dword ptr [edx]
-                        T3_2db:
-                            mov byte ptr [edi], al
-                            inc edi
-                            dec ecx
-                            jne T3_2db
-                            add edi, ebp
-                            sub edi, dword ptr [edx]
-                            mov ecx, dword ptr [edx]
-                        T3_2e7:
-                            mov byte ptr [edi], al
-                            inc edi
-                            dec ecx
-                            jne T3_2e7
-                            sub edi, ebp
-                            sub edi, ebp
-                            jmp T3_2f5
-                        T3_2f3:
-                            add edi, ecx
-                        T3_2f5:
-                            inc esi
-                            add edx, 0x4
-                            cmp byte ptr [esi], ah
-                            je T3_3b7
-                        T3_301:
-                            cmp byte ptr [esi], 0x0
-                            mov ecx, dword ptr [edx]
-                            je T3_338
-                            xor ebx, ebx
-                            mov bl, byte ptr [esi]
-                            add ebx, dword ptr [SpriteRasterRemapTable]
-                            mov al, byte ptr [ebx]
-                        T3_314:
-                            mov byte ptr [edi], al
-                            inc edi
-                            dec ecx
-                            jne T3_314
-                            add edi, ebp
-                            sub edi, dword ptr [edx]
-                            mov ecx, dword ptr [edx]
-                        T3_320:
-                            mov byte ptr [edi], al
-                            inc edi
-                            dec ecx
-                            jne T3_320
-                            add edi, ebp
-                            sub edi, dword ptr [edx]
-                            mov ecx, dword ptr [edx]
-                        T3_32c:
-                            mov byte ptr [edi], al
-                            inc edi
-                            dec ecx
-                            jne T3_32c
-                            sub edi, ebp
-                            sub edi, ebp
-                            jmp T3_33a
-                        T3_338:
-                            add edi, ecx
-                        T3_33a:
-                            inc esi
-                            add edx, 0x4
-                            cmp byte ptr [esi], ah
-                            je T3_3c1
-                        T3_342:
-                            cmp byte ptr [esi], 0x0
-                            mov ecx, dword ptr [edx]
-                            je T3_379
-                            xor ebx, ebx
-                            mov bl, byte ptr [esi]
-                            add ebx, dword ptr [SpriteRasterRemapTable]
-                            mov al, byte ptr [ebx]
-                        T3_355:
-                            mov byte ptr [edi], al
-                            inc edi
-                            dec ecx
-                            jne T3_355
-                            add edi, ebp
-                            sub edi, dword ptr [edx]
-                            mov ecx, dword ptr [edx]
-                        T3_361:
-                            mov byte ptr [edi], al
-                            inc edi
-                            dec ecx
-                            jne T3_361
-                            add edi, ebp
-                            sub edi, dword ptr [edx]
-                            mov ecx, dword ptr [edx]
-                        T3_36d:
-                            mov byte ptr [edi], al
-                            inc edi
-                            dec ecx
-                            jne T3_36d
-                            sub edi, ebp
-                            sub edi, ebp
-                            jmp T3_37b
-                        T3_379:
-                            add edi, ecx
-                        T3_37b:
-                            inc esi
-                            add edx, 0x4
-                            dec dword ptr [SpriteRasterColumnCountdown]
-                            jne T3_26f
-                            lea edi, [edi+2*ebp]
-                            jmp T3_62f
-                        T3_393:
-                            cmp byte ptr [esi], ah
-                            jne T3_277
-                        T3_39b:
-                            inc esi
-                            add edi, dword ptr [edx]
-                            add edx, 0x4
-                        T3_3a1:
-                            cmp byte ptr [esi], ah
-                            jne T3_2bc
-                        T3_3a9:
-                            inc esi
-                            add edi, dword ptr [edx]
-                            add edx, 0x4
-                        T3_3af:
-                            cmp byte ptr [esi], ah
-                            jne T3_301
-                        T3_3b7:
-                            inc esi
-                            add edi, dword ptr [edx]
-                            add edx, 0x4
-                        T3_3bd:
-                            cmp byte ptr [esi], ah
-                            jne T3_342
-                        T3_3c1:
-                            inc esi
-                            add edi, dword ptr [edx]
-                            add edx, 0x4
-                            dec dword ptr [SpriteRasterColumnCountdown]
-                            jne T3_393
-                            lea edi, [edi+2*ebp]
-                            jmp T3_62f
-                        T3_3d7:
-                            mov ebx, dword ptr [SpriteRasterSourceColumnCount]
-                            and ebx, 0x3
-                            je T3_3fa
-                            dec ebx
-                            je T3_3eb
-                            dec ebx
-                            je T3_3f0
-                            dec ebx
-                            je T3_3f5
-                        T3_3eb:
-                            jmp T3_510
-                        T3_3f0:
-                            jmp T3_502
-                        T3_3f5:
-                            jmp T3_4f4
-                        T3_3fa:
-                            cmp byte ptr [esi], ah
-                            je T3_4ee
-                        T3_402:
-                            cmp byte ptr [esi], 0x0
-                            mov ecx, dword ptr [edx]
-                            je T3_42b
-                            xor ebx, ebx
-                            mov bl, byte ptr [esi]
-                            add ebx, dword ptr [SpriteRasterRemapTable]
-                            mov al, byte ptr [ebx]
-                        T3_415:
-                            mov byte ptr [edi], al
-                            inc edi
-                            dec ecx
-                            jne T3_415
-                            add edi, ebp
-                            sub edi, dword ptr [edx]
-                            mov ecx, dword ptr [edx]
-                        T3_421:
-                            mov byte ptr [edi], al
-                            inc edi
-                            dec ecx
-                            jne T3_421
-                            sub edi, ebp
-                            jmp T3_42d
-                        T3_42b:
-                            add edi, ecx
-                        T3_42d:
-                            inc esi
-                            add edx, 0x4
-                            cmp byte ptr [esi], ah
-                            je T3_4fc
-                        T3_439:
-                            cmp byte ptr [esi], 0x0
-                            mov ecx, dword ptr [edx]
-                            je T3_462
-                            xor ebx, ebx
-                            mov bl, byte ptr [esi]
-                            add ebx, dword ptr [SpriteRasterRemapTable]
-                            mov al, byte ptr [ebx]
-                        T3_44c:
-                            mov byte ptr [edi], al
-                            inc edi
-                            dec ecx
-                            jne T3_44c
-                            add edi, ebp
-                            sub edi, dword ptr [edx]
-                            mov ecx, dword ptr [edx]
-                        T3_458:
-                            mov byte ptr [edi], al
-                            inc edi
-                            dec ecx
-                            jne T3_458
-                            sub edi, ebp
-                            jmp T3_464
-                        T3_462:
-                            add edi, ecx
-                        T3_464:
-                            inc esi
-                            add edx, 0x4
-                            cmp byte ptr [esi], ah
-                            je T3_50a
-                        T3_470:
-                            cmp byte ptr [esi], 0x0
-                            mov ecx, dword ptr [edx]
-                            je T3_499
-                            xor ebx, ebx
-                            mov bl, byte ptr [esi]
-                            add ebx, dword ptr [SpriteRasterRemapTable]
-                            mov al, byte ptr [ebx]
-                        T3_483:
-                            mov byte ptr [edi], al
-                            inc edi
-                            dec ecx
-                            jne T3_483
-                            add edi, ebp
-                            sub edi, dword ptr [edx]
-                            mov ecx, dword ptr [edx]
-                        T3_48f:
-                            mov byte ptr [edi], al
-                            inc edi
-                            dec ecx
-                            jne T3_48f
-                            sub edi, ebp
-                            jmp T3_49b
-                        T3_499:
-                            add edi, ecx
-                        T3_49b:
-                            inc esi
-                            add edx, 0x4
-                            cmp byte ptr [esi], ah
-                            je T3_514
-                        T3_4a3:
-                            cmp byte ptr [esi], 0x0
-                            mov ecx, dword ptr [edx]
-                            je T3_4cc
-                            xor ebx, ebx
-                            mov bl, byte ptr [esi]
-                            add ebx, dword ptr [SpriteRasterRemapTable]
-                            mov al, byte ptr [ebx]
-                        T3_4b6:
-                            mov byte ptr [edi], al
-                            inc edi
-                            dec ecx
-                            jne T3_4b6
-                            add edi, ebp
-                            sub edi, dword ptr [edx]
-                            mov ecx, dword ptr [edx]
-                        T3_4c2:
-                            mov byte ptr [edi], al
-                            inc edi
-                            dec ecx
-                            jne T3_4c2
-                            sub edi, ebp
-                            jmp T3_4ce
-                        T3_4cc:
-                            add edi, ecx
-                        T3_4ce:
-                            inc esi
-                            add edx, 0x4
-                            dec dword ptr [SpriteRasterColumnCountdown]
-                            jne T3_3fa
-                            lea edi, [edi+ebp]
-                            jmp T3_62f
-                        T3_4e6:
-                            cmp byte ptr [esi], ah
-                            jne T3_402
-                        T3_4ee:
-                            inc esi
-                            add edi, dword ptr [edx]
-                            add edx, 0x4
-                        T3_4f4:
-                            cmp byte ptr [esi], ah
-                            jne T3_439
-                        T3_4fc:
-                            inc esi
-                            add edi, dword ptr [edx]
-                            add edx, 0x4
-                        T3_502:
-                            cmp byte ptr [esi], ah
-                            jne T3_470
-                        T3_50a:
-                            inc esi
-                            add edi, dword ptr [edx]
-                            add edx, 0x4
-                        T3_510:
-                            cmp byte ptr [esi], ah
-                            jne T3_4a3
-                        T3_514:
-                            inc esi
-                            add edi, dword ptr [edx]
-                            add edx, 0x4
-                            dec dword ptr [SpriteRasterColumnCountdown]
-                            jne T3_4e6
-                            lea edi, [edi+ebp]
-                            jmp T3_62f
-                        T3_52a:
-                            mov ebx, dword ptr [SpriteRasterSourceColumnCount]
-                            and ebx, 0x3
-                            je T3_54d
-                            dec ebx
-                            je T3_53e
-                            dec ebx
-                            je T3_543
-                            dec ebx
-                            je T3_548
-                        T3_53e:
-                            jmp T3_61d
-                        T3_543:
-                            jmp T3_613
-                        T3_548:
-                            jmp T3_605
-                        T3_54d:
-                            cmp byte ptr [esi], ah
-                            je T3_5ff
-                        T3_555:
-                            cmp byte ptr [esi], 0x0
-                            mov ecx, dword ptr [edx]
-                            je T3_570
-                            xor ebx, ebx
-                            mov bl, byte ptr [esi]
-                            add ebx, dword ptr [SpriteRasterRemapTable]
-                            mov al, byte ptr [ebx]
-                        T3_568:
-                            mov byte ptr [edi], al
-                            inc edi
-                            dec ecx
-                            jne T3_568
-                            jmp T3_572
-                        T3_570:
-                            add edi, ecx
-                        T3_572:
-                            inc esi
-                            add edx, 0x4
-                            cmp byte ptr [esi], ah
-                            je T3_60d
-                        T3_57e:
-                            cmp byte ptr [esi], 0x0
-                            mov ecx, dword ptr [edx]
-                            je T3_599
-                            xor ebx, ebx
-                            mov bl, byte ptr [esi]
-                            add ebx, dword ptr [SpriteRasterRemapTable]
-                            mov al, byte ptr [ebx]
-                        T3_591:
-                            mov byte ptr [edi], al
-                            inc edi
-                            dec ecx
-                            jne T3_591
-                            jmp T3_59b
-                        T3_599:
-                            add edi, ecx
-                        T3_59b:
-                            inc esi
-                            add edx, 0x4
-                            cmp byte ptr [esi], ah
-                            je T3_617
-                        T3_5a3:
-                            cmp byte ptr [esi], 0x0
-                            mov ecx, dword ptr [edx]
-                            je T3_5be
-                            xor ebx, ebx
-                            mov bl, byte ptr [esi]
-                            add ebx, dword ptr [SpriteRasterRemapTable]
-                            mov al, byte ptr [ebx]
-                        T3_5b6:
-                            mov byte ptr [edi], al
-                            inc edi
-                            dec ecx
-                            jne T3_5b6
-                            jmp T3_5c0
-                        T3_5be:
-                            add edi, ecx
-                        T3_5c0:
-                            inc esi
-                            add edx, 0x4
-                            cmp byte ptr [esi], ah
-                            je T3_621
-                        T3_5c8:
-                            cmp byte ptr [esi], 0x0
-                            mov ecx, dword ptr [edx]
-                            je T3_5e3
-                            xor ebx, ebx
-                            mov bl, byte ptr [esi]
-                            add ebx, dword ptr [SpriteRasterRemapTable]
-                            mov al, byte ptr [ebx]
-                        T3_5db:
-                            mov byte ptr [edi], al
-                            inc edi
-                            dec ecx
-                            jne T3_5db
-                            jmp T3_5e5
-                        T3_5e3:
-                            add edi, ecx
-                        T3_5e5:
-                            inc esi
-                            add edx, 0x4
-                            dec dword ptr [SpriteRasterColumnCountdown]
-                            jne T3_54d
-                            jmp T3_62f
-                        T3_5f7:
-                            cmp byte ptr [esi], ah
-                            jne T3_555
-                        T3_5ff:
-                            inc esi
-                            add edi, dword ptr [edx]
-                            add edx, 0x4
-                        T3_605:
-                            cmp byte ptr [esi], ah
-                            jne T3_57e
-                        T3_60d:
-                            inc esi
-                            add edi, dword ptr [edx]
-                            add edx, 0x4
-                        T3_613:
-                            cmp byte ptr [esi], ah
-                            jne T3_5a3
-                        T3_617:
-                            inc esi
-                            add edi, dword ptr [edx]
-                            add edx, 0x4
-                        T3_61d:
-                            cmp byte ptr [esi], ah
-                            jne T3_5c8
-                        T3_621:
-                            inc esi
-                            add edi, dword ptr [edx]
-                            add edx, 0x4
-                            dec dword ptr [SpriteRasterColumnCountdown]
-                            jne T3_5f7
-                        T3_62f:
-                            add esi, dword ptr [SpriteRasterSourceRowTail]
-                            add edi, dword ptr [SpriteRasterDestinationRowTail]
-                            dec dword ptr [SpriteRasterSourceRowCount]
-                            jne T3_40
-                            pop ebp
-                            popf
-                            pop esi
-                            pop edi
-            }
-        }
-    }
-    destination->free_data(1);
-    return 0;
-}
-
-
-/*
-Purpose: Unknown; the legacy implementation ignores its arguments and returns.
-// ORIGINAL: 0x005EAAFF ?UNK3@Sprite@@QAEXHH@Z 0x005EAAFF-0x005EAB02 BYTE_EXACT
-// size      3 bytes
-// prototype void (__thiscall ?UNK3@Sprite@@QAEXHH@Z)(Sprite* this, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: n/a
-Status: Complete
-*/
-void Sprite::UNK3(int, int) {
-}
-
-// ORIGINAL: 0x005EAB0F ?get_clipped_x_table_expand@Sprite@@QAEHPAURECT@@PAURECT@@PAHPAHPAHPAH@Z 0x005EAB0F-0x005EABB7 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Original returns9B53EC and caller5E5244 consumes EAX as an int-table pointer. It clips partial first/last runs and reports source and destination extents, retaining ordered alias-visible output stores.", "Existing seed identity and extent retained against the pinned original; catalogue class/return spellings are provenance, not a substitute for emitted symbol facts or fresh measurements."], "reason": "Recover expansion clipping as a typed pointer to the actual X run table."}
-// symbol    ?get_clipped_x_table_expand@Sprite@@QAEPAHPAUtagRECT@@0PAH111@Z
-// Capture rectangle-derived values before writes; the caller can alias
-// source_skip with a RECT coordinate.
-int *Sprite::get_clipped_x_table_expand(RECT *full, RECT *clipped, int *source_skip,
-    int *destination_skip, int *source_count, int *destination_count) {
-    const int skip = clipped->left - full->left;
-    int extent = clipped->right - clipped->left;
-    if (extent == 0) return 0;
-    *destination_count = extent;
-    *destination_skip = skip;
-    int index = 0;
-    int adjusted_skip = skip;
-    while (adjusted_skip > 0) { adjusted_skip -= SpriteScalingSteps[index]; ++index; }
-    const int *input = SpriteScalingSteps + index;
-    int count;
-    int *output;
-    if (adjusted_skip < 0) {
-        const int remaining = -adjusted_skip;
-        extent -= remaining;
-        SpriteClippedXSteps[0] = remaining;
-        output = SpriteClippedXSteps + 1;
-        *source_skip = index - 1;
-        count = 1;
-    } else {
-        output = SpriteClippedXSteps;
-        *source_skip = index;
-        count = 0;
-    }
-    while (extent > 0) {
-        const int step = *input++;
-        *output++ = step;
-        extent -= step;
-        ++count;
-    }
-    if (extent < 0) {
-        --output;
-        *output = *output + extent;
-    }
-    *source_count = count;
-    return SpriteClippedXSteps;
-}
-
-// ORIGINAL: 0x005EABBF ?get_clipped_y_table_expand@Sprite@@QAEHPAURECT@@PAURECT@@PAHPAHPAHPAH@Z 0x005EABBF-0x005EAC69 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Original returns9B4760 and caller5E5285 consumes EAX as an int-table pointer. Top/bottom coordinate counterpart of5EAB0F with its own scratch table.", "Existing seed identity and extent retained against the pinned original; catalogue class/return spellings are provenance, not a substitute for emitted symbol facts or fresh measurements."], "reason": "Recover expansion clipping as a typed pointer to the independent Y run table."}
-// symbol    ?get_clipped_y_table_expand@Sprite@@QAEPAHPAUtagRECT@@0PAH111@Z
-// Preserve the X routine's ordered stores and partial head/tail handling for
-// the independent Y scratch table.
-int *Sprite::get_clipped_y_table_expand(RECT *full, RECT *clipped, int *source_skip,
-    int *destination_skip, int *source_count, int *destination_count) {
-    const int skip = clipped->top - full->top;
-    int extent = clipped->bottom - clipped->top;
-    if (extent == 0) return 0;
-    *destination_count = extent;
-    *destination_skip = skip;
-    int index = 0;
-    int adjusted_skip = skip;
-    while (adjusted_skip > 0) { adjusted_skip -= SpriteScalingSteps[index]; ++index; }
-    const int *input = SpriteScalingSteps + index;
-    int count;
-    int *output;
-    if (adjusted_skip < 0) {
-        const int remaining = -adjusted_skip;
-        extent -= remaining;
-        SpriteClippedYSteps[0] = remaining;
-        output = SpriteClippedYSteps + 1;
-        *source_skip = index - 1;
-        count = 1;
-    } else {
-        output = SpriteClippedYSteps;
-        *source_skip = index;
-        count = 0;
-    }
-    while (extent > 0) {
-        const int step = *input++;
-        *output++ = step;
-        extent -= step;
-        ++count;
-    }
-    if (extent < 0) {
-        --output;
-        *output = *output + extent;
-    }
-    *source_count = count;
-    return SpriteClippedYSteps;
-}
-
-// ORIGINAL: 0x005EAC6F ?get_clipped_x_table_shrink@Sprite@@QAEHPAURECT@@PAURECT@@PAHPAHPAHPAH@Z 0x005EAC6F-0x005EACFB BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Original computes source prefix skip and total source advances from9B3AD8; returned9B53EC is consumed as a pointer by5E503C. Output roles differ from expansion and retain alias-visible writes.", "Existing seed identity and extent retained against the pinned original; catalogue class/return spellings are provenance, not a substitute for emitted symbol facts or fresh measurements."], "reason": "Recover shrinking X clipping using actual source-advance entries."}
-// symbol    ?get_clipped_x_table_shrink@Sprite@@QAEPAHPAUtagRECT@@0PAH111@Z
-// The zero-extent return precedes output writes; nonpositive extents retain
-// the original signed loop behavior.
-int *Sprite::get_clipped_x_table_shrink(RECT *full, RECT *clipped, int *destination_skip,
-    int *source_skip, int *destination_count, int *source_count) {
-    const int skip = clipped->left - full->left;
-    const int extent = clipped->right - clipped->left;
-    if (extent == 0) return 0;
-    *destination_skip = skip;
-    *destination_count = extent;
-    *source_skip = 0;
-    int index = 0;
-    while (index < skip) {
-        *source_skip += SpriteScalingSteps[index];
-        ++index;
-    }
-    *source_count = 0;
-    for (int i = 0; i < extent; ++i) {
-        SpriteClippedXSteps[i] = SpriteScalingSteps[i + index];
-        *source_count += SpriteScalingSteps[i + index];
-    }
-    return SpriteClippedXSteps;
-}
-
-// ORIGINAL: 0x005EACFF ?get_clipped_y_table_shrink@Sprite@@QAEHPAURECT@@PAURECT@@PAHPAHPAHPAH@Z 0x005EACFF-0x005EAD8D BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Original top/bottom counterpart of5EAC6F returns9B4760. Callers read one int entry per row but pixel kernels explicitly consume its low byte.", "Existing seed identity and extent retained against the pinned original; catalogue class/return spellings are provenance, not a substitute for emitted symbol facts or fresh measurements."], "reason": "Recover shrinking Y clipping with an independent source-advance table."}
-// symbol    ?get_clipped_y_table_shrink@Sprite@@QAEPAHPAUtagRECT@@0PAH111@Z
-// Keep the same no-write zero-extent return and signed iteration as X.
-int *Sprite::get_clipped_y_table_shrink(RECT *full, RECT *clipped, int *destination_skip,
-    int *source_skip, int *destination_count, int *source_count) {
-    const int skip = clipped->top - full->top;
-    const int extent = clipped->bottom - clipped->top;
-    if (extent == 0) return 0;
-    *destination_skip = skip;
-    *destination_count = extent;
-    *source_skip = 0;
-    int index = 0;
-    while (index < skip) {
-        *source_skip += SpriteScalingSteps[index];
-        ++index;
-    }
-    *source_count = 0;
-    for (int i = 0; i < extent; ++i) {
-        SpriteClippedYSteps[i] = SpriteScalingSteps[i + index];
-        *source_count += SpriteScalingSteps[i + index];
-    }
-    return SpriteClippedYSteps;
-}
-
-
-/*
-Purpose: Unknown; the legacy implementation ignores its arguments and returns.
-// ORIGINAL: 0x005EAD8F ?UNK4@Sprite@@QAEXHH@Z 0x005EAD8F-0x005EAD92 BYTE_EXACT
-// size      3 bytes
-// prototype void (__thiscall ?UNK4@Sprite@@QAEXHH@Z)(Sprite* this, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: n/a
-Status: Complete
-*/
-void Sprite::UNK4(int, int) {
-}
-
-
-// ORIGINAL: 0x005EAD9F ?change_color@Sprite@@QAEHHH@Z 0x005EAD9F-0x005EAE4E BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Original5EADA5 tests the pixel pointer; null returns7.5EADBC multiplies height by stride, not source or display width.5EADFA skips all work when the four-byte group count is zero, including non-null one-to-three-byte buffers; preserve that asymmetry rather than the seed full-scan loop.", "For valid nonnegative allocated sprite sizes, original unrolled byte comparisons and tail replace only matches after masking both colors to8bits. No transparency/metadata change or service call occurs; borrowed pixels are modified too. Malformed dimensions/overflowed allocation domains are not established as safe. Genuine C++ loop remains unclaimed; no assembly or copied machine code."], "reason": "Recover the sprite pixel recoloring service using the genuine owned/borrowed pixel pointer and stride."}
-int Sprite::change_color(int old_color, int new_color) {
-    if (pcBits_ == 0) {
-        return 7;
-    }
-    unsigned char *pixels;
-    int group_count;
-    int tail_count;
-    old_color = static_cast<unsigned char>(old_color);
-    pixels = pcBits_;
-    group_count = (iSpriteHeight_ * iSpriteWidth2_) >> 2;
-    new_color = static_cast<unsigned char>(new_color);
-    tail_count = (iSpriteHeight_ * iSpriteWidth2_) - (group_count << 2);
-    // Hand-written assembly: unrolled compare chains with `loop`, `and ecx,ecx` tests, mov ah writes.
-    // A zero group count skips the tail too; a negative product wraps the LOOP count.
-    __asm {
-        push esi
-        mov esi, pixels
-        mov ecx, group_count
-        mov al, byte ptr old_color
-        mov ah, byte ptr new_color
-        and ecx, ecx
-        je recolor_done
-    scan_0:
-        cmp [esi], al
-        je hit_0
-    scan_1:
-        inc esi
-        cmp [esi], al
-        je hit_1
-    scan_2:
-        inc esi
-        cmp [esi], al
-        je hit_2
-    scan_3:
-        inc esi
-        cmp [esi], al
-        je hit_3
-    scan_next:
-        inc esi
-        loop scan_0
-        dec esi
-        jmp tail_start
-    hit_loop:
-        cmp [esi], al
-        jne scan_1
-    hit_0:
-        mov [esi], ah
-        inc esi
-        cmp [esi], al
-        jne scan_2
-    hit_1:
-        mov [esi], ah
-        inc esi
-        cmp [esi], al
-        jne scan_3
-    hit_2:
-        mov [esi], ah
-        inc esi
-        cmp [esi], al
-        jne scan_next
-    hit_3:
-        mov [esi], ah
-        inc esi
-        loop hit_loop
-        dec esi
-    tail_start:
-        mov ecx, tail_count
-        and ecx, ecx
-        je recolor_done
-    tail_loop:
-        inc esi
-        cmp [esi], al
-        jne tail_next
-        mov [esi], ah
-    tail_next:
-        loop tail_loop
-    recolor_done:
-        pop esi
-    }
-    return 0;
-}
-
-// ORIGINAL: 0x005EAE4F ?copy@Sprite@@QAEHPAUSprite@@@Z 0x005EAE4F-0x005EAF34 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["5EAE57 checks source bits before touching destination.5EAE6C..5EAEC4 performs the same owned/borrowed cleanup and field clearing as Sprite::close, preserving the transparent key.5EAEC7 captures wrapped32bit stride*height only after cleanup; allocation pointer publishes before null failure4.", "5EAEEA rereads source bits after allocation;5EAEF5..5EAF29 reads metadata after memcpy, writes dimensions/offsets/key, clears borrowed status and copies stride last. Original has no pixel-allocation increment to SpriteMemoryUsed and no self/null destination guard. Valid pixel allocations and ordinary C++ memcpy domains remain required; no behavioral repair is invented."], "reason": "Recover source.copy(destination) through Sprite ownership and close semantics, retaining original allocation failure and metadata observation order."}
-// symbol    ?copy@Sprite@@QAEHPAV1@@Z
-int Sprite::copy(Sprite *destination) {
-    if (pcBits_ == 0) {
-        return 7;
-    }
-    if (destination->fObj1Exists_ == 0 && destination->pcBits_ != 0) {
-        SpriteMemoryUsed = static_cast<int>(
-            static_cast<uint32_t>(SpriteMemoryUsed)
-            - static_cast<uint32_t>(destination->iSpriteHeight_)
-                  * static_cast<uint32_t>(destination->iSpriteWidth_));
-        free_if_set(destination->pcBits_);
-        destination->pcBits_ = 0;
-    }
-    if (destination->ppszFileName_ != 0) {
-        free_if_set(destination->ppszFileName_);
-        destination->ppszFileName_ = 0;
-    }
-    destination->iSpriteWidth2_ = 0;
-    destination->iSpriteWidth_ = 0;
-    destination->iSpriteHeight_ = 0;
-    destination->iWidth_ = 0;
-    destination->iHeight_ = 0;
-    destination->iLeftOffset_ = 0;
-    destination->iTopOffset_ = 0;
-    destination->fObj1Exists_ = 0;
-    unsigned int size = static_cast<unsigned int>(iSpriteWidth2_);
-    size *= static_cast<unsigned int>(iSpriteHeight_);
-    unsigned char *pixels = static_cast<unsigned char *>(mem_get(size));
-    destination->pcBits_ = pixels;
-    if (pixels == 0) {
-        return 4;
-    }
-    memcpy(pixels, pcBits_, size);
-    // These are fresh source reads AFTER copying, not a saved descriptor.
-    // The original does not charge this allocation to SpriteMemoryUsed.
-    destination->iSpriteWidth_ = iSpriteWidth_;
-    destination->iSpriteHeight_ = iSpriteHeight_;
-    destination->iWidth_ = iWidth_;
-    destination->iHeight_ = iHeight_;
-    destination->iLeftOffset_ = iLeftOffset_;
-    destination->iTopOffset_ = iTopOffset_;
-    destination->cTransparentIndex_ = cTransparentIndex_;
-    destination->fObj1Exists_ = 0;
-    destination->iSpriteWidth2_ = iSpriteWidth2_;
-    return 0;
-}
-
-
-
-
-// ---------------------------------------------------------------------------
-// DEFINED IN THE HEADER, CLAIMED HERE.
-//
-// These pieces are written in-class so the image's own inlining reproduces -
-// a constructor or destructor the compiler is expected to fold into its
-// caller. A marker cannot live beside them: `decomp.reader` globs `*.cpp`
-// and `*.c`, and a comparison compiles a TRANSLATION UNIT, so a marker in a
-// header could be neither read nor measured. VC6 emits each of them into
-// this unit's object as its own COMDAT anyway, which is what the comparison
-// pulls out, and the `body` fact says where to go to edit one.
-//
-// The ratchet still covers the header: this unit includes it, so breaking an
-// in-class body here fails the claim below. Measured, not assumed.
-// ---------------------------------------------------------------------------
-
-
-/*
-Purpose: Turn the sprite into a one-pixel placeholder of the given extent.
-// ORIGINAL: 0x005EAF3F ?create_blank@Sprite@@QAEHHHH@Z 0x005EAF3F-0x005EAF86 BYTE_EXACT
-// LEVER: `iHeight_ = height` sits BETWEEN the two zero stores, not after
-//   them. The image loads height into edx at the function's second
-//   instruction and keeps it live across the whole body, so height's first
-//   source use has to be early; but its STORE is the second-to-last. Slotting
-//   the statement between `iLeftOffset_ = 0` and `iTopOffset_ = 0` does both
-//   at once - the load hoists to the top and the store schedules down to
-//   0x005EAF68, immediately before the depth byte store. Statement order
-//   alone, no temps: 23/25 -> 25/25.
-// size      71 bytes
-// prototype int (__thiscall ?create_blank@Sprite@@QAEHHHH@Z)(Sprite* this, int, int, int)
-// kind      game
-// calls     0x005D4510
-Return Value: No errors (0); allocation failed (4)
-Status: Complete
-
-PROMOTED FROM src/recovered/units/005eaf3f.cpp, which wrote every field as
-`iWidth_`.
-
-ONE BYTE OF PIXELS. The sheet is 1x1 and the extent is whatever the caller
-asked for, so this is a placeholder that draws a single colour - and
-`iSpriteWidth2_` takes the width while `iSpriteWidth_` takes 1, which is the
-pair the drawing code reads as "sheet stride" and "frame width".
-*/
-// Sprite::init_class (net_session_picker.cpp, another unit) calls this out
-// of line; it sees only the declaration.
-int Sprite::create_blank(int width, int height, int depth) {
-    iWidth_ = width;
-    iSpriteWidth2_ = width;
-    iSpriteWidth_ = 1;
-    iSpriteHeight_ = 1;
-    iLeftOffset_ = 0;
-    iHeight_ = height;
-    iTopOffset_ = 0;
-    cTransparentIndex_ = static_cast<unsigned char>(depth);
-    pcBits_ = static_cast<unsigned char *>(mem_get(1));
-    return pcBits_ ? 0 : 4;
-}
-
-// ORIGINAL: 0x005EB20F ?fill_scaling_table@Sprite@@QAEXXZ 0x005EB20F-0x005EB294 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned5EB20F..5EB294 divides larger by smaller scale operands, biases error by quotient parity, and fills9B3AD8 until9B4758. Integer error operations wrap32bits before signed branches; cache publication belongs to callers.", "Existing seed identity and extent retained against the pinned original; catalogue class/return spellings are provenance, not a substitute for emitted symbol facts or fresh measurements."], "reason": "Recover the shared800-entry scale-step table generator with its original quotient-parity phase."}
-void Sprite::fill_scaling_table() {
-    const int larger = SpriteScaleNumerator > SpriteScaleDenominator
-        ? SpriteScaleNumerator : SpriteScaleDenominator;
-    const int smaller = SpriteScaleNumerator < SpriteScaleDenominator
-        ? SpriteScaleNumerator : SpriteScaleDenominator;
-    int quotient, twice_remainder, twice_divisor, error;
-    if (smaller > 1) {
-        quotient = larger / smaller;
-        twice_remainder = static_cast<int>(static_cast<uint32_t>(larger % smaller) * 2u);
-        twice_divisor = static_cast<int>(static_cast<uint32_t>(smaller) * 2u);
-        error = static_cast<int>(static_cast<uint32_t>(twice_remainder >> 1) -
-                                 static_cast<uint32_t>(twice_divisor));
-    } else {
-        quotient = larger;
-        error = twice_divisor = twice_remainder = 0;
-    }
-    // Original integer error accumulation wraps at 32 bits before its signed
-    // branch. Positive scale operands alone do not guarantee no overflow.
-    if (quotient & 1)
-        error = static_cast<int>(static_cast<uint32_t>(error) + static_cast<uint32_t>(larger));
-    int i = 0;
-    if (smaller == 1) {
-        for (i = 0; i < SpriteScalingTableCount; ++i) {
-            SpriteScalingSteps[i] = quotient;
-        }
-    } else {
-        for (i = 0; i < SpriteScalingTableCount; ++i) {
-            error = static_cast<int>(static_cast<uint32_t>(error) + static_cast<uint32_t>(twice_remainder));
-            SpriteScalingSteps[i] = quotient;
-            if (error > 0) {
-                error = static_cast<int>(static_cast<uint32_t>(error) - static_cast<uint32_t>(twice_divisor));
-                SpriteScalingSteps[i] = static_cast<int>(static_cast<uint32_t>(quotient) + 1u);
-            }
-        }
-    }
-}
-
-// SpriteList's entry virtuals close this unit: 0x005EB29F and 0x005EB32F keep
-// the 16-byte phase of Sprite::create_blank .. fill_scaling_table
-// (0x005EAAFF..0x005EB20F, all at xxxF) and window.cpp starts aligned at
-// 0x005EB350, so they are part of sprite.cpp's own contribution.
-
-// ORIGINAL: 0x005EB29F ?fill_entry@SpriteList@@QAEHPAUSpriteStruct@@@Z 0x005EB29F-0x005EB320 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["git:1240d9eead700ef28006f35018fca68d1123defd:src/unrecovered/005eb29f.cpp", "pinned:SpriteList tables6708A0/6708A4;6116E0 calls611730 with virtual-baseview+28", "pinned:SpriteListBase tables66943C/669438 and list fields +8..+18; StringStruct independently uses 6693A4/6693A0", "source:src/spritebox.h;source:src/stringstruct.h", "source:recovery/tests/test_spritelist_base_lifetime.py", "historical-source:recovery/tests/test_sprite_list_lifecycle_actual_source.py"], "reason": "Recover SpriteList's typed payload insertion on its own ring owner and distinct polymorphic string/sprite payload siblings. SpriteListBase is modeled as a sibling owner with the compatible ring layout and virtual allocation base; combined constructor and destructor table-stage evidence supports this model, while transient constructor-stage elision remains possible. Preserve original identities, spans and historical claims; the original 611730 walk and current lifecycle structure remain matching obligations. The historical kill_entry int-return contract remains unresolved for unknown indirect callers; the current void hook follows observed result-discarding callers without inventing a return."}
-// symbol    ?fill_entry@SpriteList@@UAEHPAUSpriteStruct@@@Z
-// Historical seed finding: int8 catalogue spelling means char, not signed char; PAD/PAC mangling distinction
-// Historical seed finding: generated verification scaffold is not product source
-// Historical seed finding: writes sprite at payload+4, label at +8, metadata at +C; null source writes zero label and metadata
-// Historical seed finding: allocator is list+0x18; allocation failure returns 4 after payload label pointer was stored
-// Historical seed finding: calls/callee evidence at 0x5D4510, 0x5D4680, 0x6453E0, 0x645470
-int SpriteList::fill_entry(SpriteStruct *payload) {
-    payload->sprite_ = pending_sprite_;
-    if (pending_label_ == 0) {
-        payload->label_ = 0;
-    } else {
-        char *copy;
-        if (allocator_ != 0) {
-            copy = static_cast<char *>(allocator_->get(strlen(pending_label_) + 1));
-        } else {
-            copy = static_cast<char *>(mem_get(strlen(pending_label_) + 1));
-        }
-        payload->label_ = copy;
-        if (copy == 0) return 4;
-        *copy = '\0';
-        strcat(payload->label_, pending_label_);
-    }
-    payload->field_C_ = field_24_;
-    return 0;
-}
-
-// ORIGINAL: 0x005EB32F ?kill_entry@SpriteList@@QAEHPAUSpriteStruct@@@Z 0x005EB32F-0x005EB34B FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["git:1240d9eead700ef28006f35018fca68d1123defd:src/recovered/units/005eb32f.cpp", "pinned:SpriteList tables6708A0/6708A4;6116E0 calls611730 with virtual-baseview+28", "pinned:SpriteListBase tables66943C/669438 and list fields +8..+18; StringStruct independently uses 6693A4/6693A0", "source:src/spritebox.h;source:src/stringstruct.h", "source:recovery/tests/test_spritelist_base_lifetime.py", "historical-source:recovery/tests/test_sprite_list_lifecycle_actual_source.py"], "reason": "Recover SpriteList's typed payload removal on its own ring owner and distinct polymorphic string/sprite payload siblings. SpriteListBase is modeled as a sibling owner with the compatible ring layout and virtual allocation base; combined constructor and destructor table-stage evidence supports this model, while transient constructor-stage elision remains possible. Preserve original identities, spans and historical claims. The historical kill_entry int-return contract remains unresolved for unknown indirect callers; the current void hook follows observed result-discarding callers without inventing a return."}
-// symbol    ?kill_entry@SpriteList@@UAEXPAUSpriteStruct@@@Z
-// Historical seed finding: historical body reads allocator at +0x18, payload label at +8, frees only when allocator is null
-// Historical seed finding: catalogue records one _free call at 0x644EF2
-// Historical seed finding: guard-vs-early-return source-form note: a second ret4 changed the matched shape
-// Historical seed finding: same-polarity guards, ternary lowering, loop lowering and dummy-member-pointer advice are seed lessons, not current behavior mandates
-// Historical seed finding: all observed mapped direct virtual callers discard EAX; indirect caller domain and original return contract remain unresolved
-// Historical seed finding: the old claim does not establish current source equivalence
-void SpriteList::kill_entry(SpriteStruct *payload) {
-    if (allocator_ == 0) {
-        if (payload->label_ != 0) {
-            free_if_set(payload->label_);
-        }
-    }
-}
-
-
-// File-format view, not a recovered runtime class. Original persistence
-// places stride immediately after the transparency byte, without padding.
-#pragma pack(push, 1)
-// File scalar access must retain byte alignment, including the stride at 0x19.
-struct SpriteFileInt {
-    int value;
-};
-struct SpriteFileHeader {
-    int sprite_width;
-    int sprite_height;
-    int width;
-    int height;
-    int left_offset;
-    int top_offset;
-    unsigned char transparent_index;
-    int stride;
-};
-#pragma pack(pop)
-static_assert(sizeof(SpriteFileHeader) == 0x1D, "packed Sprite file header");
-
-
-// ORIGINAL: 0x005E3890 ?init@Sprite@@QAEHPADHH@Z 0x005E3890-0x005E3953 FILE BYTE_EXACT
-// Re-target a live sprite at a new PCX file: release the previous pixel block
-// (charging its size back to SpriteMemoryUsed) and file name, clear the
-// geometry, copy the new name into heap storage, and store the requested
-// width/height into both the source and the displayed dimension pairs.
-int Sprite::init(char *filename, int width, int height) {
-    if (filename == 0) {
-        return 0x10;
-    }
-    if (fObj1Exists_ == 0 && pcBits_ != 0) {
-        SpriteMemoryUsed = static_cast<int>(
-            static_cast<uint32_t>(SpriteMemoryUsed)
-            - static_cast<uint32_t>(iSpriteHeight_)
-                  * static_cast<uint32_t>(iSpriteWidth_));
-        free_if_set(pcBits_);
-        pcBits_ = 0;
-    }
-    if (ppszFileName_ != 0) {
-        free_if_set(ppszFileName_);
-        ppszFileName_ = 0;
-    }
-    iSpriteWidth2_ = 0;
-    iSpriteWidth_ = 0;
-    iSpriteHeight_ = 0;
-    iWidth_ = 0;
-    iHeight_ = 0;
-    iLeftOffset_ = 0;
-    iTopOffset_ = 0;
-    fObj1Exists_ = 0;
-    ppszFileName_ = static_cast<char *>(mem_get(strlen(filename) + 1));
-    if (ppszFileName_ == 0) {
-        return 4;
-    }
-    ppszFileName_[0] = 0;
-    strcat(ppszFileName_, filename);
-    iSpriteWidth2_ = width;
-    iSpriteWidth_ = width;
-    iSpriteHeight_ = height;
-    iWidth_ = width;
-    iHeight_ = height;
-    return 0;
-}
-
-// ===== MANAGED GLOBALS - real objects, homed to their domain =====
-// In the shipped image these live at fixed data addresses and are
-// constructed before WinMain by the CRT's dynamic-initializer walk
-// (winedbg-confirmed: walker return 0x00644EEB, table at 0x682568..).
-// Here the same recovered constructors run through this build's own
-// startup, and the matching destructors close them at exit.
-
-/*
-Purpose: Draw into a destination buffer with scale ratio x/y for this call, then
-         restoring what was there. The five-argument overload does the work.
-// ORIGINAL: 0x005E6652 ?draw_dest@Sprite@@QAEHPAUBuffer@@HHHHHPAE@Z 0x005E6652-0x005E66A2 BYTE_EXACT
-// symbol    ?draw_dest@Sprite@@QAEHPAVBuffer@@HHHHHPAE@Z
-// size      80 bytes
-// prototype int (__thiscall ?draw_dest@Sprite@@QAEHPAUBuffer@@HHHHHPAE@Z)(Sprite* this, Buffer*, int, int, int, int, int, unsigned int8*)
-// callers   1   call targets   1
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     0x005E5833
-Status: Complete
-*/
-int Sprite::draw_dest(Buffer *buffer, int a, int b, int c, int x, int y,
-                      unsigned char *bits) {
-    const int saved_numerator = SpriteScaleNumerator;
-    const int saved_denominator = SpriteScaleDenominator;
-    set_global_scale(x, y);
-    const int result = draw_dest(buffer, a, b, c, bits);
-    set_global_scale(saved_numerator, saved_denominator);
-    return result;
-}
-
 /*
 Purpose: Draw into a destination buffer through the unk2 worker with ratio x/y,
          substituting the pair into the class scale for the duration of
@@ -9267,7 +7573,6 @@ int Sprite::draw_multi_table_dest(Buffer *buffer, int a, int b, int c, int x,
     return result;
 }
 
-
 // ORIGINAL: 0x005E8FF5 ?draw_multi_table_dest@Sprite@@QAEHPAUBuffer@@HHHPAE@Z 0x005E8FF5-0x005E9D44 FILE BYTE_EXACT
 // symbol    ?draw_multi_table_dest@Sprite@@QAEHPAVBuffer@@HHHPAY0BAA@E@Z
 // draw_dest's 16-bit-table sibling: every drawn destination pixel samples the
@@ -10415,6 +8720,1603 @@ int Sprite::draw_multi_table_dest(Buffer *destination, int transparent, int x,
     return 0;
 }
 
+// ORIGINAL: 0x005E9D44 ?draw@Sprite@@QAEHPAUBuffer@@HHHPAE@Z 0x005E9D44-0x005EAAFF BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Terrain loader calls4522AF/45238B select this five-argument worker. Unlike plain Sprite draw it has no filename-load branch. Unit/shrink compare the low-byte key then map every other source value, including zero; expansion also skips zero.", "Expansion consumes the low byte of each Y selector:1/2/3 repeats that many rows, all other values repeat4. Four-row lookups5EA54D/5EA5A0/5EA5F3/5EA646 alone read table[first destination pixel], while other modes read table[source]. Map once per source pixel before row-major replication, preserving live source/destination/table overlap.", "Unit clipping reloads pcBits afterward with the earlier pitch. Scaled clipping retains preclip source bits and post-first-clip destination bits; original-position base uses the old pitch, traversal the reloaded pitch. Retain shared float32 ratio/cache and genuine helper owners.", "This structured kernel assumes valid buffers/tables, positive bounded scaling and ordinary fitting geometry. Zero low-byte shrink steps have a pathological original wrap loop. Extreme x87 cancellation, altered FP environment and asynchronous aliases of historical assembly scratch are not established by the portable spelling. No original bug fix is authorized. Preserve the full seed in src/unrecovered/005e9d44.cpp."], "reason": "Recover the complete source-remap Sprite worker used by terrain-sheet conversion, using genuine members, clipped-table helpers and typed Buffer access."}
+// symbol    ?draw@Sprite@@QAEHPAVBuffer@@HHHPAE@Z
+int Sprite::draw(Buffer *destination, int transparent, int x, int y,
+                 unsigned char *table) {
+    int source_y;
+    int source_col;
+    RECT rc_clip;
+    int dest_col_ofs;
+    unsigned char *dest_ptr;
+    RECT original;
+    int start_x;
+    unsigned char *source;
+    int dest_y;
+    int start_y;
+    int w;
+    int scaled_height;
+    int scaled_cx;
+    int s_top;
+    int sc_left;
+    int h;
+    if (pcBits_ == 0 || destination == 0 || destination->get_data() == 0) {
+        return 3;
+    }
+    if (SpriteScaleNumerator != SpriteScaleDenominator
+        && (SpriteCachedScaleNumerator != SpriteScaleNumerator
+            || SpriteCachedScaleDenominator != SpriteScaleDenominator)) {
+        SpriteScalingRatio = static_cast<float>(SpriteScaleNumerator) / SpriteScaleDenominator;
+        if (SpriteScalingRatio > 4.0) {
+            destination->free_data(1);
+            return 0;
+        }
+        fill_scaling_table();
+        SpriteCachedScaleNumerator = SpriteScaleNumerator;
+        SpriteCachedScaleDenominator = SpriteScaleDenominator;
+    }
+    transparent = static_cast<unsigned char>(transparent);
+    SpriteRasterSourcePitch = iSpriteWidth2_;
+    SpriteRasterDestinationPitch = destination->stride_;
+    source = pcBits_;
+    if (SpriteScaleNumerator == SpriteScaleDenominator) {
+        h = iSpriteHeight_;
+        w = iSpriteWidth_;
+        start_y = y + iTopOffset_;
+        start_x = x + iLeftOffset_;
+        rc_clip.left = start_x;
+        rc_clip.top = start_y;
+        rc_clip.right = start_x + w;
+        rc_clip.bottom = start_y + h;
+        original = rc_clip;
+        if (!IntersectRect(&rc_clip, &rc_clip, &destination->rect1_)) {
+            destination->free_data(1);
+            return 0;
+        }
+        source = pcBits_ + (rc_clip.left - original.left)
+            + (rc_clip.top - original.top) * SpriteRasterSourcePitch;
+        dest_ptr = static_cast<unsigned char *>(destination->locked_bits_) + rc_clip.left
+            + rc_clip.top * SpriteRasterDestinationPitch;
+        SpriteRasterDestinationRowCount = rc_clip.bottom - rc_clip.top;
+        SpriteRasterDestinationColumnCount = rc_clip.right - rc_clip.left;
+        SpriteRasterGroupCount = SpriteRasterDestinationColumnCount >> 2;
+        SpriteRasterSourceRowTail = SpriteRasterSourcePitch - SpriteRasterDestinationColumnCount;
+        SpriteRasterDestinationRowTail = SpriteRasterDestinationPitch - SpriteRasterDestinationColumnCount;
+        // Hand-written assembly: computed `lea edx, label` / `jmp edx` entry
+        // into an unrolled four-pixel keyed fill.
+        __asm {
+                        push esi
+                        push edi
+                        mov esi, dword ptr [source]
+                        mov edi, dword ptr [dest_ptr]
+                        mov ecx, dword ptr [SpriteRasterGroupCount]
+                        mov al, byte ptr [transparent]
+                        mov edx, dword ptr [table]
+                        xor ebx, ebx
+                        push ebp
+                        mov ebp, edx
+                        mov edx, dword ptr [SpriteRasterDestinationColumnCount]
+                        and edx, 0x3
+                        je T1_2d
+                        dec edx
+                        je T1_35
+                        dec edx
+                        je T1_44
+                        dec edx
+                        je T1_53
+                    T1_2d:
+                        lea edx, T1_a1
+                        jmp T1_a1
+                    T1_35:
+                        lea edx, T1_b3
+                        inc ecx
+                        mov dword ptr [SpriteRasterGroupCount], ecx
+                        jmp T1_b3
+                    T1_44:
+                        lea edx, T1_ad
+                        inc ecx
+                        mov dword ptr [SpriteRasterGroupCount], ecx
+                        jmp T1_ad
+                    T1_53:
+                        lea edx, T1_a7
+                        inc ecx
+                        mov dword ptr [SpriteRasterGroupCount], ecx
+                        jmp T1_a7
+                    T1_62:
+                        jmp edx
+                    T1_64:
+                        cmp byte ptr [esi], al
+                        je T1_a5
+                    T1_68:
+                        mov bl, byte ptr [esi]
+                        mov bl, byte ptr [ebp+ebx]
+                        mov byte ptr [edi], bl
+                        inc esi
+                        inc edi
+                        cmp byte ptr [esi], al
+                        je T1_ab
+                    T1_76:
+                        mov bl, byte ptr [esi]
+                        mov bl, byte ptr [ebp+ebx]
+                        mov byte ptr [edi], bl
+                        inc esi
+                        inc edi
+                        cmp byte ptr [esi], al
+                        je T1_b1
+                    T1_84:
+                        mov bl, byte ptr [esi]
+                        mov bl, byte ptr [ebp+ebx]
+                        mov byte ptr [edi], bl
+                        inc esi
+                        inc edi
+                        cmp byte ptr [esi], al
+                        je T1_b7
+                    T1_92:
+                        mov bl, byte ptr [esi]
+                        mov bl, byte ptr [ebp+ebx]
+                        mov byte ptr [edi], bl
+                        inc esi
+                        inc edi
+                        dec ecx
+                        jne T1_64
+                        jmp T1_bc
+                    T1_a1:
+                        cmp byte ptr [esi], al
+                        jne T1_68
+                    T1_a5:
+                        inc esi
+                        inc edi
+                    T1_a7:
+                        cmp byte ptr [esi], al
+                        jne T1_76
+                    T1_ab:
+                        inc esi
+                        inc edi
+                    T1_ad:
+                        cmp byte ptr [esi], al
+                        jne T1_84
+                    T1_b1:
+                        inc esi
+                        inc edi
+                    T1_b3:
+                        cmp byte ptr [esi], al
+                        jne T1_92
+                    T1_b7:
+                        inc esi
+                        inc edi
+                        dec ecx
+                        jne T1_a1
+                    T1_bc:
+                        mov ecx, dword ptr [SpriteRasterGroupCount]
+                        add esi, dword ptr [SpriteRasterSourceRowTail]
+                        add edi, dword ptr [SpriteRasterDestinationRowTail]
+                        dec dword ptr [SpriteRasterDestinationRowCount]
+                        jne T1_62
+                        pop ebp
+                        pop edi
+                        pop esi
+        }
+    } else {
+        scaled_height = static_cast<int>(iSpriteHeight_ * SpriteScalingRatio);
+        scaled_cx = static_cast<int>(iSpriteWidth_ * SpriteScalingRatio);
+        s_top = static_cast<int>(y + iTopOffset_ * SpriteScalingRatio);
+        sc_left = static_cast<int>(x + iLeftOffset_ * SpriteScalingRatio);
+        rc_clip.left = sc_left;
+        rc_clip.top = s_top;
+        rc_clip.right = sc_left + scaled_cx;
+        rc_clip.bottom = s_top + scaled_height;
+        original = rc_clip;
+        if (!IntersectRect(&rc_clip, &rc_clip, &destination->rect1_)) {
+            destination->free_data(1);
+            return 0;
+        }
+        rc_clip = original;
+        dest_ptr = static_cast<unsigned char *>(destination->locked_bits_) + rc_clip.left
+            + rc_clip.top * SpriteRasterDestinationPitch;
+        SpriteRasterDestinationPitch = destination->stride_;
+        if (SpriteScaleNumerator < SpriteScaleDenominator) {
+            if (original.right - original.left < SpriteMinimumScaledWidth
+                || original.bottom - original.top < SpriteMinimumScaledHeight) {
+                destination->free_data(1);
+                return 0;
+            }
+            IntersectRect(&rc_clip, &original, &destination->rect1_);
+            SpriteRasterXTable = get_clipped_x_table_shrink(&original, &rc_clip,
+                &dest_col_ofs, &source_col, &SpriteRasterDestinationColumnCount,
+                &SpriteRasterSourceColumnCount);
+            if (SpriteRasterXTable == 0) {
+                destination->free_data(1);
+                return 0;
+            }
+            SpriteRasterYTable = get_clipped_y_table_shrink(&original, &rc_clip,
+                &dest_y, &source_y, &SpriteRasterDestinationRowCount,
+                &SpriteRasterSourceRowCount);
+            if (SpriteRasterYTable == 0) {
+                destination->free_data(1);
+                return 0;
+            }
+            SpriteRasterGroupCount = SpriteRasterDestinationColumnCount >> 2;
+            SpriteRasterDestinationRowTail = SpriteRasterDestinationPitch - SpriteRasterDestinationColumnCount;
+            SpriteRasterSourceRowTail = SpriteRasterSourcePitch - SpriteRasterSourceColumnCount;
+            dest_ptr += dest_col_ofs + SpriteRasterDestinationPitch * dest_y;
+            // Hand-written assembly: one-operand MUL row offset and computed
+            // `jmp ebx` entry into an X-table stepped keyed fill.
+            __asm {
+                            push esi
+                            push edi
+                            mov eax, dword ptr [SpriteRasterSourcePitch]
+                            mul dword ptr [source_y]
+                            mov esi, eax
+                            add esi, dword ptr [source_col]
+                            add esi, dword ptr [source]
+                            mov edi, dword ptr [dest_ptr]
+                            mov edx, dword ptr [SpriteRasterXTable]
+                            mov ecx, dword ptr [SpriteRasterGroupCount]
+                            mov ebx, dword ptr [table]
+                            mov ah, byte ptr [transparent]
+                            push ebp
+                            mov ebp, ebx
+                            mov ebx, dword ptr [SpriteRasterDestinationColumnCount]
+                            and ebx, 0x3
+                            je T2_3e
+                            dec ebx
+                            je T2_51
+                            dec ebx
+                            je T2_6b
+                            dec ebx
+                            je T2_82
+                        T2_3e:
+                            lea ebx, T2_ec
+                            mov dword ptr [SpriteRasterShrinkEntry], ebx
+                            xor ebx, ebx
+                            jmp T2_ec
+                        T2_51:
+                            lea ebx, T2_10a
+                            mov dword ptr [SpriteRasterShrinkEntry], ebx
+                            xor ebx, ebx
+                            inc ecx
+                            mov dword ptr [SpriteRasterGroupCount], ecx
+                            jmp T2_10a
+                        T2_6b:
+                            lea ebx, T2_100
+                            mov dword ptr [SpriteRasterShrinkEntry], ebx
+                            xor ebx, ebx
+                            inc ecx
+                            mov dword ptr [SpriteRasterGroupCount], ecx
+                            jmp T2_100
+                        T2_82:
+                            lea ebx, T2_f6
+                            mov dword ptr [SpriteRasterShrinkEntry], ebx
+                            xor ebx, ebx
+                            inc ecx
+                            mov dword ptr [SpriteRasterGroupCount], ecx
+                            jmp T2_f6
+                        T2_99:
+                            jmp dword ptr [SpriteRasterShrinkEntry]
+                        T2_9f:
+                            cmp byte ptr [esi], ah
+                            je T2_f0
+                        T2_a3:
+                            mov bl, byte ptr [esi]
+                            mov bl, byte ptr [ebp+ebx]
+                            mov byte ptr [edi], bl
+                            add esi, dword ptr [edx]
+                            inc edi
+                            add edx, 0x4
+                            cmp byte ptr [esi], ah
+                            je T2_fa
+                        T2_b5:
+                            mov bl, byte ptr [esi]
+                            mov bl, byte ptr [ebp+ebx]
+                            mov byte ptr [edi], bl
+                            add esi, dword ptr [edx]
+                            inc edi
+                            add edx, 0x4
+                            cmp byte ptr [esi], ah
+                            je T2_104
+                        T2_c7:
+                            mov bl, byte ptr [esi]
+                            mov bl, byte ptr [ebp+ebx]
+                            mov byte ptr [edi], bl
+                            add esi, dword ptr [edx]
+                            inc edi
+                            add edx, 0x4
+                            cmp byte ptr [esi], ah
+                            je T2_10e
+                        T2_d9:
+                            mov bl, byte ptr [esi]
+                            mov bl, byte ptr [ebp+ebx]
+                            mov byte ptr [edi], bl
+                            add esi, dword ptr [edx]
+                            inc edi
+                            add edx, 0x4
+                            dec ecx
+                            jne T2_9f
+                            jmp T2_117
+                        T2_ec:
+                            cmp byte ptr [esi], ah
+                            jne T2_a3
+                        T2_f0:
+                            inc edi
+                            add esi, dword ptr [edx]
+                            add edx, 0x4
+                        T2_f6:
+                            cmp byte ptr [esi], ah
+                            jne T2_b5
+                        T2_fa:
+                            inc edi
+                            add esi, dword ptr [edx]
+                            add edx, 0x4
+                        T2_100:
+                            cmp byte ptr [esi], ah
+                            jne T2_c7
+                        T2_104:
+                            inc edi
+                            add esi, dword ptr [edx]
+                            add edx, 0x4
+                        T2_10a:
+                            cmp byte ptr [esi], ah
+                            jne T2_d9
+                        T2_10e:
+                            inc edi
+                            add esi, dword ptr [edx]
+                            add edx, 0x4
+                            dec ecx
+                            jne T2_ec
+                        T2_117:
+                            mov ecx, dword ptr [SpriteRasterYTable]
+                            mov al, byte ptr [ecx]
+                            add ecx, 0x4
+                            mov dword ptr [SpriteRasterYTable], ecx
+                            xor ecx, ecx
+                            mov cl, al
+                            dec ecx
+                            je T2_138
+                        T2_12f:
+                            add esi, dword ptr [SpriteRasterSourcePitch]
+                            dec ecx
+                            jne T2_12f
+                        T2_138:
+                            add esi, dword ptr [SpriteRasterSourceRowTail]
+                            add edi, dword ptr [SpriteRasterDestinationRowTail]
+                            mov edx, dword ptr [SpriteRasterXTable]
+                            mov ecx, dword ptr [SpriteRasterDestinationRowCount]
+                            dec ecx
+                            mov dword ptr [SpriteRasterDestinationRowCount], ecx
+                            mov ecx, dword ptr [SpriteRasterGroupCount]
+                            jne T2_99
+                            pop ebp
+                            pop edi
+                            pop esi
+            }
+        } else {
+            IntersectRect(&rc_clip, &original, &destination->rect1_);
+            SpriteRasterXTable = get_clipped_x_table_expand(&original, &rc_clip,
+                &source_col, &dest_col_ofs, &SpriteRasterSourceColumnCount,
+                &SpriteRasterDestinationColumnCount);
+            if (SpriteRasterXTable == 0) {
+                destination->free_data(1);
+                return 0;
+            }
+            SpriteRasterYTable = get_clipped_y_table_expand(&original, &rc_clip,
+                &source_y, &dest_y, &SpriteRasterSourceRowCount,
+                &SpriteRasterDestinationRowCount);
+            if (SpriteRasterYTable == 0) {
+                destination->free_data(1);
+                return 0;
+            }
+            dest_ptr += dest_col_ofs + SpriteRasterDestinationPitch * dest_y;
+            SpriteRasterDestinationRowTail = SpriteRasterDestinationPitch - SpriteRasterDestinationColumnCount;
+            SpriteRasterGroupCount = SpriteRasterSourceColumnCount >> 2;
+            SpriteRasterGroupRemainder = SpriteRasterSourceColumnCount - (SpriteRasterGroupCount << 2);
+            SpriteRasterSourceRowTail = SpriteRasterSourcePitch - SpriteRasterSourceColumnCount;
+            SpriteRasterRemapTable.single = table;
+            // Hand-written assembly: 16-bit PUSHF/POPF around CLD, EBP as the
+            // row counter, and replicated expansion rows.
+            __asm {
+                            push edi
+                            push esi
+                            pushf
+                            cld
+                            mov eax, dword ptr [SpriteRasterSourcePitch]
+                            mul dword ptr [source_y]
+                            mov esi, eax
+                            add esi, dword ptr [source_col]
+                            add esi, dword ptr [source]
+                            mov edi, dword ptr [dest_ptr]
+                            mov edx, dword ptr [SpriteRasterXTable]
+                            mov ah, byte ptr [transparent]
+                            mov ebx, dword ptr [SpriteRasterSourceColumnCount]
+                            and ebx, 0x3
+                            push ebp
+                            mov ebp, dword ptr [SpriteRasterDestinationPitch]
+                            je T3_40
+                            mov ecx, dword ptr [SpriteRasterGroupCount]
+                            inc ecx
+                            mov dword ptr [SpriteRasterGroupCount], ecx
+                        T3_40:
+                            mov ecx, dword ptr [SpriteRasterGroupCount]
+                            mov dword ptr [SpriteRasterColumnCountdown], ecx
+                            mov ecx, dword ptr [SpriteRasterYTable]
+                            mov al, byte ptr [ecx]
+                            add ecx, 0x4
+                            mov dword ptr [SpriteRasterYTable], ecx
+                            mov edx, dword ptr [SpriteRasterXTable]
+                            cmp al, 0x1
+                            je T3_52a
+                            cmp al, 0x2
+                            je T3_3d7
+                            cmp al, 0x3
+                            je T3_24c
+                            mov ebx, dword ptr [SpriteRasterSourceColumnCount]
+                            and ebx, 0x3
+                            je T3_9e
+                            dec ebx
+                            je T3_8f
+                            dec ebx
+                            je T3_94
+                            dec ebx
+                            je T3_99
+                        T3_8f:
+                            jmp T3_22b
+                        T3_94:
+                            jmp T3_21d
+                        T3_99:
+                            jmp T3_20f
+                        T3_9e:
+                            cmp byte ptr [esi], ah
+                            je T3_209
+                        T3_a6:
+                            cmp byte ptr [esi], 0x0
+                            mov ecx, dword ptr [edx]
+                            je T3_eb
+                            xor ebx, ebx
+                            mov bl, byte ptr [edi]
+                            add ebx, dword ptr [SpriteRasterRemapTable]
+                            mov al, byte ptr [ebx]
+                        T3_b9:
+                            mov byte ptr [edi], al
+                            inc edi
+                            dec ecx
+                            jne T3_b9
+                            add edi, ebp
+                            sub edi, dword ptr [edx]
+                            mov ecx, dword ptr [edx]
+                        T3_c5:
+                            mov byte ptr [edi], al
+                            inc edi
+                            dec ecx
+                            jne T3_c5
+                            add edi, ebp
+                            sub edi, dword ptr [edx]
+                            mov ecx, dword ptr [edx]
+                        T3_d1:
+                            mov byte ptr [edi], al
+                            inc edi
+                            dec ecx
+                            jne T3_d1
+                            add edi, ebp
+                            sub edi, dword ptr [edx]
+                            mov ecx, dword ptr [edx]
+                        T3_dd:
+                            mov byte ptr [edi], al
+                            inc edi
+                            dec ecx
+                            jne T3_dd
+                            sub edi, ebp
+                            sub edi, ebp
+                            sub edi, ebp
+                            jmp T3_ed
+                        T3_eb:
+                            add edi, ecx
+                        T3_ed:
+                            inc esi
+                            add edx, 0x4
+                            cmp byte ptr [esi], ah
+                            je T3_217
+                        T3_f9:
+                            cmp byte ptr [esi], 0x0
+                            mov ecx, dword ptr [edx]
+                            je T3_13e
+                            xor ebx, ebx
+                            mov bl, byte ptr [edi]
+                            add ebx, dword ptr [SpriteRasterRemapTable]
+                            mov al, byte ptr [ebx]
+                        T3_10c:
+                            mov byte ptr [edi], al
+                            inc edi
+                            dec ecx
+                            jne T3_10c
+                            add edi, ebp
+                            sub edi, dword ptr [edx]
+                            mov ecx, dword ptr [edx]
+                        T3_118:
+                            mov byte ptr [edi], al
+                            inc edi
+                            dec ecx
+                            jne T3_118
+                            add edi, ebp
+                            sub edi, dword ptr [edx]
+                            mov ecx, dword ptr [edx]
+                        T3_124:
+                            mov byte ptr [edi], al
+                            inc edi
+                            dec ecx
+                            jne T3_124
+                            add edi, ebp
+                            sub edi, dword ptr [edx]
+                            mov ecx, dword ptr [edx]
+                        T3_130:
+                            mov byte ptr [edi], al
+                            inc edi
+                            dec ecx
+                            jne T3_130
+                            sub edi, ebp
+                            sub edi, ebp
+                            sub edi, ebp
+                            jmp T3_140
+                        T3_13e:
+                            add edi, ecx
+                        T3_140:
+                            inc esi
+                            add edx, 0x4
+                            cmp byte ptr [esi], ah
+                            je T3_225
+                        T3_14c:
+                            cmp byte ptr [esi], 0x0
+                            mov ecx, dword ptr [edx]
+                            je T3_191
+                            xor ebx, ebx
+                            mov bl, byte ptr [edi]
+                            add ebx, dword ptr [SpriteRasterRemapTable]
+                            mov al, byte ptr [ebx]
+                        T3_15f:
+                            mov byte ptr [edi], al
+                            inc edi
+                            dec ecx
+                            jne T3_15f
+                            add edi, ebp
+                            sub edi, dword ptr [edx]
+                            mov ecx, dword ptr [edx]
+                        T3_16b:
+                            mov byte ptr [edi], al
+                            inc edi
+                            dec ecx
+                            jne T3_16b
+                            add edi, ebp
+                            sub edi, dword ptr [edx]
+                            mov ecx, dword ptr [edx]
+                        T3_177:
+                            mov byte ptr [edi], al
+                            inc edi
+                            dec ecx
+                            jne T3_177
+                            add edi, ebp
+                            sub edi, dword ptr [edx]
+                            mov ecx, dword ptr [edx]
+                        T3_183:
+                            mov byte ptr [edi], al
+                            inc edi
+                            dec ecx
+                            jne T3_183
+                            sub edi, ebp
+                            sub edi, ebp
+                            sub edi, ebp
+                            jmp T3_193
+                        T3_191:
+                            add edi, ecx
+                        T3_193:
+                            inc esi
+                            add edx, 0x4
+                            cmp byte ptr [esi], ah
+                            je T3_233
+                        T3_19f:
+                            cmp byte ptr [esi], 0x0
+                            mov ecx, dword ptr [edx]
+                            je T3_1e4
+                            xor ebx, ebx
+                            mov bl, byte ptr [edi]
+                            add ebx, dword ptr [SpriteRasterRemapTable]
+                            mov al, byte ptr [ebx]
+                        T3_1b2:
+                            mov byte ptr [edi], al
+                            inc edi
+                            dec ecx
+                            jne T3_1b2
+                            add edi, ebp
+                            sub edi, dword ptr [edx]
+                            mov ecx, dword ptr [edx]
+                        T3_1be:
+                            mov byte ptr [edi], al
+                            inc edi
+                            dec ecx
+                            jne T3_1be
+                            add edi, ebp
+                            sub edi, dword ptr [edx]
+                            mov ecx, dword ptr [edx]
+                        T3_1ca:
+                            mov byte ptr [edi], al
+                            inc edi
+                            dec ecx
+                            jne T3_1ca
+                            add edi, ebp
+                            sub edi, dword ptr [edx]
+                            mov ecx, dword ptr [edx]
+                        T3_1d6:
+                            mov byte ptr [edi], al
+                            inc edi
+                            dec ecx
+                            jne T3_1d6
+                            sub edi, ebp
+                            sub edi, ebp
+                            sub edi, ebp
+                            jmp T3_1e6
+                        T3_1e4:
+                            add edi, ecx
+                        T3_1e6:
+                            inc esi
+                            add edx, 0x4
+                            dec dword ptr [SpriteRasterColumnCountdown]
+                            jne T3_9e
+                            lea edi, [edi+2*ebp]
+                            lea edi, [edi+ebp]
+                            jmp T3_62f
+                        T3_201:
+                            cmp byte ptr [esi], ah
+                            jne T3_a6
+                        T3_209:
+                            inc esi
+                            add edi, dword ptr [edx]
+                            add edx, 0x4
+                        T3_20f:
+                            cmp byte ptr [esi], ah
+                            jne T3_f9
+                        T3_217:
+                            inc esi
+                            add edi, dword ptr [edx]
+                            add edx, 0x4
+                        T3_21d:
+                            cmp byte ptr [esi], ah
+                            jne T3_14c
+                        T3_225:
+                            inc esi
+                            add edi, dword ptr [edx]
+                            add edx, 0x4
+                        T3_22b:
+                            cmp byte ptr [esi], ah
+                            jne T3_19f
+                        T3_233:
+                            inc esi
+                            add edi, dword ptr [edx]
+                            add edx, 0x4
+                            dec dword ptr [SpriteRasterColumnCountdown]
+                            jne T3_201
+                            lea edi, [edi+2*ebp]
+                            lea edi, [edi+ebp]
+                            jmp T3_62f
+                        T3_24c:
+                            mov ebx, dword ptr [SpriteRasterSourceColumnCount]
+                            and ebx, 0x3
+                            je T3_26f
+                            dec ebx
+                            je T3_260
+                            dec ebx
+                            je T3_265
+                            dec ebx
+                            je T3_26a
+                        T3_260:
+                            jmp T3_3bd
+                        T3_265:
+                            jmp T3_3af
+                        T3_26a:
+                            jmp T3_3a1
+                        T3_26f:
+                            cmp byte ptr [esi], ah
+                            je T3_39b
+                        T3_277:
+                            cmp byte ptr [esi], 0x0
+                            mov ecx, dword ptr [edx]
+                            je T3_2ae
+                            xor ebx, ebx
+                            mov bl, byte ptr [esi]
+                            add ebx, dword ptr [SpriteRasterRemapTable]
+                            mov al, byte ptr [ebx]
+                        T3_28a:
+                            mov byte ptr [edi], al
+                            inc edi
+                            dec ecx
+                            jne T3_28a
+                            add edi, ebp
+                            sub edi, dword ptr [edx]
+                            mov ecx, dword ptr [edx]
+                        T3_296:
+                            mov byte ptr [edi], al
+                            inc edi
+                            dec ecx
+                            jne T3_296
+                            add edi, ebp
+                            sub edi, dword ptr [edx]
+                            mov ecx, dword ptr [edx]
+                        T3_2a2:
+                            mov byte ptr [edi], al
+                            inc edi
+                            dec ecx
+                            jne T3_2a2
+                            sub edi, ebp
+                            sub edi, ebp
+                            jmp T3_2b0
+                        T3_2ae:
+                            add edi, ecx
+                        T3_2b0:
+                            inc esi
+                            add edx, 0x4
+                            cmp byte ptr [esi], ah
+                            je T3_3a9
+                        T3_2bc:
+                            cmp byte ptr [esi], 0x0
+                            mov ecx, dword ptr [edx]
+                            je T3_2f3
+                            xor ebx, ebx
+                            mov bl, byte ptr [esi]
+                            add ebx, dword ptr [SpriteRasterRemapTable]
+                            mov al, byte ptr [ebx]
+                        T3_2cf:
+                            mov byte ptr [edi], al
+                            inc edi
+                            dec ecx
+                            jne T3_2cf
+                            add edi, ebp
+                            sub edi, dword ptr [edx]
+                            mov ecx, dword ptr [edx]
+                        T3_2db:
+                            mov byte ptr [edi], al
+                            inc edi
+                            dec ecx
+                            jne T3_2db
+                            add edi, ebp
+                            sub edi, dword ptr [edx]
+                            mov ecx, dword ptr [edx]
+                        T3_2e7:
+                            mov byte ptr [edi], al
+                            inc edi
+                            dec ecx
+                            jne T3_2e7
+                            sub edi, ebp
+                            sub edi, ebp
+                            jmp T3_2f5
+                        T3_2f3:
+                            add edi, ecx
+                        T3_2f5:
+                            inc esi
+                            add edx, 0x4
+                            cmp byte ptr [esi], ah
+                            je T3_3b7
+                        T3_301:
+                            cmp byte ptr [esi], 0x0
+                            mov ecx, dword ptr [edx]
+                            je T3_338
+                            xor ebx, ebx
+                            mov bl, byte ptr [esi]
+                            add ebx, dword ptr [SpriteRasterRemapTable]
+                            mov al, byte ptr [ebx]
+                        T3_314:
+                            mov byte ptr [edi], al
+                            inc edi
+                            dec ecx
+                            jne T3_314
+                            add edi, ebp
+                            sub edi, dword ptr [edx]
+                            mov ecx, dword ptr [edx]
+                        T3_320:
+                            mov byte ptr [edi], al
+                            inc edi
+                            dec ecx
+                            jne T3_320
+                            add edi, ebp
+                            sub edi, dword ptr [edx]
+                            mov ecx, dword ptr [edx]
+                        T3_32c:
+                            mov byte ptr [edi], al
+                            inc edi
+                            dec ecx
+                            jne T3_32c
+                            sub edi, ebp
+                            sub edi, ebp
+                            jmp T3_33a
+                        T3_338:
+                            add edi, ecx
+                        T3_33a:
+                            inc esi
+                            add edx, 0x4
+                            cmp byte ptr [esi], ah
+                            je T3_3c1
+                        T3_342:
+                            cmp byte ptr [esi], 0x0
+                            mov ecx, dword ptr [edx]
+                            je T3_379
+                            xor ebx, ebx
+                            mov bl, byte ptr [esi]
+                            add ebx, dword ptr [SpriteRasterRemapTable]
+                            mov al, byte ptr [ebx]
+                        T3_355:
+                            mov byte ptr [edi], al
+                            inc edi
+                            dec ecx
+                            jne T3_355
+                            add edi, ebp
+                            sub edi, dword ptr [edx]
+                            mov ecx, dword ptr [edx]
+                        T3_361:
+                            mov byte ptr [edi], al
+                            inc edi
+                            dec ecx
+                            jne T3_361
+                            add edi, ebp
+                            sub edi, dword ptr [edx]
+                            mov ecx, dword ptr [edx]
+                        T3_36d:
+                            mov byte ptr [edi], al
+                            inc edi
+                            dec ecx
+                            jne T3_36d
+                            sub edi, ebp
+                            sub edi, ebp
+                            jmp T3_37b
+                        T3_379:
+                            add edi, ecx
+                        T3_37b:
+                            inc esi
+                            add edx, 0x4
+                            dec dword ptr [SpriteRasterColumnCountdown]
+                            jne T3_26f
+                            lea edi, [edi+2*ebp]
+                            jmp T3_62f
+                        T3_393:
+                            cmp byte ptr [esi], ah
+                            jne T3_277
+                        T3_39b:
+                            inc esi
+                            add edi, dword ptr [edx]
+                            add edx, 0x4
+                        T3_3a1:
+                            cmp byte ptr [esi], ah
+                            jne T3_2bc
+                        T3_3a9:
+                            inc esi
+                            add edi, dword ptr [edx]
+                            add edx, 0x4
+                        T3_3af:
+                            cmp byte ptr [esi], ah
+                            jne T3_301
+                        T3_3b7:
+                            inc esi
+                            add edi, dword ptr [edx]
+                            add edx, 0x4
+                        T3_3bd:
+                            cmp byte ptr [esi], ah
+                            jne T3_342
+                        T3_3c1:
+                            inc esi
+                            add edi, dword ptr [edx]
+                            add edx, 0x4
+                            dec dword ptr [SpriteRasterColumnCountdown]
+                            jne T3_393
+                            lea edi, [edi+2*ebp]
+                            jmp T3_62f
+                        T3_3d7:
+                            mov ebx, dword ptr [SpriteRasterSourceColumnCount]
+                            and ebx, 0x3
+                            je T3_3fa
+                            dec ebx
+                            je T3_3eb
+                            dec ebx
+                            je T3_3f0
+                            dec ebx
+                            je T3_3f5
+                        T3_3eb:
+                            jmp T3_510
+                        T3_3f0:
+                            jmp T3_502
+                        T3_3f5:
+                            jmp T3_4f4
+                        T3_3fa:
+                            cmp byte ptr [esi], ah
+                            je T3_4ee
+                        T3_402:
+                            cmp byte ptr [esi], 0x0
+                            mov ecx, dword ptr [edx]
+                            je T3_42b
+                            xor ebx, ebx
+                            mov bl, byte ptr [esi]
+                            add ebx, dword ptr [SpriteRasterRemapTable]
+                            mov al, byte ptr [ebx]
+                        T3_415:
+                            mov byte ptr [edi], al
+                            inc edi
+                            dec ecx
+                            jne T3_415
+                            add edi, ebp
+                            sub edi, dword ptr [edx]
+                            mov ecx, dword ptr [edx]
+                        T3_421:
+                            mov byte ptr [edi], al
+                            inc edi
+                            dec ecx
+                            jne T3_421
+                            sub edi, ebp
+                            jmp T3_42d
+                        T3_42b:
+                            add edi, ecx
+                        T3_42d:
+                            inc esi
+                            add edx, 0x4
+                            cmp byte ptr [esi], ah
+                            je T3_4fc
+                        T3_439:
+                            cmp byte ptr [esi], 0x0
+                            mov ecx, dword ptr [edx]
+                            je T3_462
+                            xor ebx, ebx
+                            mov bl, byte ptr [esi]
+                            add ebx, dword ptr [SpriteRasterRemapTable]
+                            mov al, byte ptr [ebx]
+                        T3_44c:
+                            mov byte ptr [edi], al
+                            inc edi
+                            dec ecx
+                            jne T3_44c
+                            add edi, ebp
+                            sub edi, dword ptr [edx]
+                            mov ecx, dword ptr [edx]
+                        T3_458:
+                            mov byte ptr [edi], al
+                            inc edi
+                            dec ecx
+                            jne T3_458
+                            sub edi, ebp
+                            jmp T3_464
+                        T3_462:
+                            add edi, ecx
+                        T3_464:
+                            inc esi
+                            add edx, 0x4
+                            cmp byte ptr [esi], ah
+                            je T3_50a
+                        T3_470:
+                            cmp byte ptr [esi], 0x0
+                            mov ecx, dword ptr [edx]
+                            je T3_499
+                            xor ebx, ebx
+                            mov bl, byte ptr [esi]
+                            add ebx, dword ptr [SpriteRasterRemapTable]
+                            mov al, byte ptr [ebx]
+                        T3_483:
+                            mov byte ptr [edi], al
+                            inc edi
+                            dec ecx
+                            jne T3_483
+                            add edi, ebp
+                            sub edi, dword ptr [edx]
+                            mov ecx, dword ptr [edx]
+                        T3_48f:
+                            mov byte ptr [edi], al
+                            inc edi
+                            dec ecx
+                            jne T3_48f
+                            sub edi, ebp
+                            jmp T3_49b
+                        T3_499:
+                            add edi, ecx
+                        T3_49b:
+                            inc esi
+                            add edx, 0x4
+                            cmp byte ptr [esi], ah
+                            je T3_514
+                        T3_4a3:
+                            cmp byte ptr [esi], 0x0
+                            mov ecx, dword ptr [edx]
+                            je T3_4cc
+                            xor ebx, ebx
+                            mov bl, byte ptr [esi]
+                            add ebx, dword ptr [SpriteRasterRemapTable]
+                            mov al, byte ptr [ebx]
+                        T3_4b6:
+                            mov byte ptr [edi], al
+                            inc edi
+                            dec ecx
+                            jne T3_4b6
+                            add edi, ebp
+                            sub edi, dword ptr [edx]
+                            mov ecx, dword ptr [edx]
+                        T3_4c2:
+                            mov byte ptr [edi], al
+                            inc edi
+                            dec ecx
+                            jne T3_4c2
+                            sub edi, ebp
+                            jmp T3_4ce
+                        T3_4cc:
+                            add edi, ecx
+                        T3_4ce:
+                            inc esi
+                            add edx, 0x4
+                            dec dword ptr [SpriteRasterColumnCountdown]
+                            jne T3_3fa
+                            lea edi, [edi+ebp]
+                            jmp T3_62f
+                        T3_4e6:
+                            cmp byte ptr [esi], ah
+                            jne T3_402
+                        T3_4ee:
+                            inc esi
+                            add edi, dword ptr [edx]
+                            add edx, 0x4
+                        T3_4f4:
+                            cmp byte ptr [esi], ah
+                            jne T3_439
+                        T3_4fc:
+                            inc esi
+                            add edi, dword ptr [edx]
+                            add edx, 0x4
+                        T3_502:
+                            cmp byte ptr [esi], ah
+                            jne T3_470
+                        T3_50a:
+                            inc esi
+                            add edi, dword ptr [edx]
+                            add edx, 0x4
+                        T3_510:
+                            cmp byte ptr [esi], ah
+                            jne T3_4a3
+                        T3_514:
+                            inc esi
+                            add edi, dword ptr [edx]
+                            add edx, 0x4
+                            dec dword ptr [SpriteRasterColumnCountdown]
+                            jne T3_4e6
+                            lea edi, [edi+ebp]
+                            jmp T3_62f
+                        T3_52a:
+                            mov ebx, dword ptr [SpriteRasterSourceColumnCount]
+                            and ebx, 0x3
+                            je T3_54d
+                            dec ebx
+                            je T3_53e
+                            dec ebx
+                            je T3_543
+                            dec ebx
+                            je T3_548
+                        T3_53e:
+                            jmp T3_61d
+                        T3_543:
+                            jmp T3_613
+                        T3_548:
+                            jmp T3_605
+                        T3_54d:
+                            cmp byte ptr [esi], ah
+                            je T3_5ff
+                        T3_555:
+                            cmp byte ptr [esi], 0x0
+                            mov ecx, dword ptr [edx]
+                            je T3_570
+                            xor ebx, ebx
+                            mov bl, byte ptr [esi]
+                            add ebx, dword ptr [SpriteRasterRemapTable]
+                            mov al, byte ptr [ebx]
+                        T3_568:
+                            mov byte ptr [edi], al
+                            inc edi
+                            dec ecx
+                            jne T3_568
+                            jmp T3_572
+                        T3_570:
+                            add edi, ecx
+                        T3_572:
+                            inc esi
+                            add edx, 0x4
+                            cmp byte ptr [esi], ah
+                            je T3_60d
+                        T3_57e:
+                            cmp byte ptr [esi], 0x0
+                            mov ecx, dword ptr [edx]
+                            je T3_599
+                            xor ebx, ebx
+                            mov bl, byte ptr [esi]
+                            add ebx, dword ptr [SpriteRasterRemapTable]
+                            mov al, byte ptr [ebx]
+                        T3_591:
+                            mov byte ptr [edi], al
+                            inc edi
+                            dec ecx
+                            jne T3_591
+                            jmp T3_59b
+                        T3_599:
+                            add edi, ecx
+                        T3_59b:
+                            inc esi
+                            add edx, 0x4
+                            cmp byte ptr [esi], ah
+                            je T3_617
+                        T3_5a3:
+                            cmp byte ptr [esi], 0x0
+                            mov ecx, dword ptr [edx]
+                            je T3_5be
+                            xor ebx, ebx
+                            mov bl, byte ptr [esi]
+                            add ebx, dword ptr [SpriteRasterRemapTable]
+                            mov al, byte ptr [ebx]
+                        T3_5b6:
+                            mov byte ptr [edi], al
+                            inc edi
+                            dec ecx
+                            jne T3_5b6
+                            jmp T3_5c0
+                        T3_5be:
+                            add edi, ecx
+                        T3_5c0:
+                            inc esi
+                            add edx, 0x4
+                            cmp byte ptr [esi], ah
+                            je T3_621
+                        T3_5c8:
+                            cmp byte ptr [esi], 0x0
+                            mov ecx, dword ptr [edx]
+                            je T3_5e3
+                            xor ebx, ebx
+                            mov bl, byte ptr [esi]
+                            add ebx, dword ptr [SpriteRasterRemapTable]
+                            mov al, byte ptr [ebx]
+                        T3_5db:
+                            mov byte ptr [edi], al
+                            inc edi
+                            dec ecx
+                            jne T3_5db
+                            jmp T3_5e5
+                        T3_5e3:
+                            add edi, ecx
+                        T3_5e5:
+                            inc esi
+                            add edx, 0x4
+                            dec dword ptr [SpriteRasterColumnCountdown]
+                            jne T3_54d
+                            jmp T3_62f
+                        T3_5f7:
+                            cmp byte ptr [esi], ah
+                            jne T3_555
+                        T3_5ff:
+                            inc esi
+                            add edi, dword ptr [edx]
+                            add edx, 0x4
+                        T3_605:
+                            cmp byte ptr [esi], ah
+                            jne T3_57e
+                        T3_60d:
+                            inc esi
+                            add edi, dword ptr [edx]
+                            add edx, 0x4
+                        T3_613:
+                            cmp byte ptr [esi], ah
+                            jne T3_5a3
+                        T3_617:
+                            inc esi
+                            add edi, dword ptr [edx]
+                            add edx, 0x4
+                        T3_61d:
+                            cmp byte ptr [esi], ah
+                            jne T3_5c8
+                        T3_621:
+                            inc esi
+                            add edi, dword ptr [edx]
+                            add edx, 0x4
+                            dec dword ptr [SpriteRasterColumnCountdown]
+                            jne T3_5f7
+                        T3_62f:
+                            add esi, dword ptr [SpriteRasterSourceRowTail]
+                            add edi, dword ptr [SpriteRasterDestinationRowTail]
+                            dec dword ptr [SpriteRasterSourceRowCount]
+                            jne T3_40
+                            pop ebp
+                            popf
+                            pop esi
+                            pop edi
+            }
+        }
+    }
+    destination->free_data(1);
+    return 0;
+}
+
+/*
+Purpose: Unknown; the legacy implementation ignores its arguments and returns.
+// ORIGINAL: 0x005EAAFF ?UNK3@Sprite@@QAEXHH@Z 0x005EAAFF-0x005EAB02 BYTE_EXACT
+// size      3 bytes
+// prototype void (__thiscall ?UNK3@Sprite@@QAEXHH@Z)(Sprite* this, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: n/a
+Status: Complete
+*/
+void Sprite::UNK3(int, int) {
+}
+
+// ORIGINAL: 0x005EAB0F ?get_clipped_x_table_expand@Sprite@@QAEHPAURECT@@PAURECT@@PAHPAHPAHPAH@Z 0x005EAB0F-0x005EABB7 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Original returns9B53EC and caller5E5244 consumes EAX as an int-table pointer. It clips partial first/last runs and reports source and destination extents, retaining ordered alias-visible output stores.", "Existing seed identity and extent retained against the pinned original; catalogue class/return spellings are provenance, not a substitute for emitted symbol facts or fresh measurements."], "reason": "Recover expansion clipping as a typed pointer to the actual X run table."}
+// symbol    ?get_clipped_x_table_expand@Sprite@@QAEPAHPAUtagRECT@@0PAH111@Z
+// Capture rectangle-derived values before writes; the caller can alias
+// source_skip with a RECT coordinate.
+int *Sprite::get_clipped_x_table_expand(RECT *full, RECT *clipped, int *source_skip,
+    int *destination_skip, int *source_count, int *destination_count) {
+    const int skip = clipped->left - full->left;
+    int extent = clipped->right - clipped->left;
+    if (extent == 0) return 0;
+    *destination_count = extent;
+    *destination_skip = skip;
+    int index = 0;
+    int adjusted_skip = skip;
+    while (adjusted_skip > 0) { adjusted_skip -= SpriteScalingSteps[index]; ++index; }
+    const int *input = SpriteScalingSteps + index;
+    int count;
+    int *output;
+    if (adjusted_skip < 0) {
+        const int remaining = -adjusted_skip;
+        extent -= remaining;
+        SpriteClippedXSteps[0] = remaining;
+        output = SpriteClippedXSteps + 1;
+        *source_skip = index - 1;
+        count = 1;
+    } else {
+        output = SpriteClippedXSteps;
+        *source_skip = index;
+        count = 0;
+    }
+    while (extent > 0) {
+        const int step = *input++;
+        *output++ = step;
+        extent -= step;
+        ++count;
+    }
+    if (extent < 0) {
+        --output;
+        *output = *output + extent;
+    }
+    *source_count = count;
+    return SpriteClippedXSteps;
+}
+
+// ---------------------------------------------------------------------------
+// DEFINED IN THE HEADER, CLAIMED HERE.
+//
+// These pieces are written in-class so the image's own inlining reproduces -
+// a constructor or destructor the compiler is expected to fold into its
+// caller. A marker cannot live beside them: `decomp.reader` globs `*.cpp`
+// and `*.c`, and a comparison compiles a TRANSLATION UNIT, so a marker in a
+// header could be neither read nor measured. VC6 emits each of them into
+// this unit's object as its own COMDAT anyway, which is what the comparison
+// pulls out, and the `body` fact says where to go to edit one.
+//
+// The ratchet still covers the header: this unit includes it, so breaking an
+// in-class body here fails the claim below. Measured, not assumed.
+// ---------------------------------------------------------------------------
+
+// ORIGINAL: 0x005EABBF ?get_clipped_y_table_expand@Sprite@@QAEHPAURECT@@PAURECT@@PAHPAHPAHPAH@Z 0x005EABBF-0x005EAC69 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Original returns9B4760 and caller5E5285 consumes EAX as an int-table pointer. Top/bottom coordinate counterpart of5EAB0F with its own scratch table.", "Existing seed identity and extent retained against the pinned original; catalogue class/return spellings are provenance, not a substitute for emitted symbol facts or fresh measurements."], "reason": "Recover expansion clipping as a typed pointer to the independent Y run table."}
+// symbol    ?get_clipped_y_table_expand@Sprite@@QAEPAHPAUtagRECT@@0PAH111@Z
+// Preserve the X routine's ordered stores and partial head/tail handling for
+// the independent Y scratch table.
+int *Sprite::get_clipped_y_table_expand(RECT *full, RECT *clipped, int *source_skip,
+    int *destination_skip, int *source_count, int *destination_count) {
+    const int skip = clipped->top - full->top;
+    int extent = clipped->bottom - clipped->top;
+    if (extent == 0) return 0;
+    *destination_count = extent;
+    *destination_skip = skip;
+    int index = 0;
+    int adjusted_skip = skip;
+    while (adjusted_skip > 0) { adjusted_skip -= SpriteScalingSteps[index]; ++index; }
+    const int *input = SpriteScalingSteps + index;
+    int count;
+    int *output;
+    if (adjusted_skip < 0) {
+        const int remaining = -adjusted_skip;
+        extent -= remaining;
+        SpriteClippedYSteps[0] = remaining;
+        output = SpriteClippedYSteps + 1;
+        *source_skip = index - 1;
+        count = 1;
+    } else {
+        output = SpriteClippedYSteps;
+        *source_skip = index;
+        count = 0;
+    }
+    while (extent > 0) {
+        const int step = *input++;
+        *output++ = step;
+        extent -= step;
+        ++count;
+    }
+    if (extent < 0) {
+        --output;
+        *output = *output + extent;
+    }
+    *source_count = count;
+    return SpriteClippedYSteps;
+}
+
+// ORIGINAL: 0x005EAC6F ?get_clipped_x_table_shrink@Sprite@@QAEHPAURECT@@PAURECT@@PAHPAHPAHPAH@Z 0x005EAC6F-0x005EACFB BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Original computes source prefix skip and total source advances from9B3AD8; returned9B53EC is consumed as a pointer by5E503C. Output roles differ from expansion and retain alias-visible writes.", "Existing seed identity and extent retained against the pinned original; catalogue class/return spellings are provenance, not a substitute for emitted symbol facts or fresh measurements."], "reason": "Recover shrinking X clipping using actual source-advance entries."}
+// symbol    ?get_clipped_x_table_shrink@Sprite@@QAEPAHPAUtagRECT@@0PAH111@Z
+// The zero-extent return precedes output writes; nonpositive extents retain
+// the original signed loop behavior.
+int *Sprite::get_clipped_x_table_shrink(RECT *full, RECT *clipped, int *destination_skip,
+    int *source_skip, int *destination_count, int *source_count) {
+    const int skip = clipped->left - full->left;
+    const int extent = clipped->right - clipped->left;
+    if (extent == 0) return 0;
+    *destination_skip = skip;
+    *destination_count = extent;
+    *source_skip = 0;
+    int index = 0;
+    while (index < skip) {
+        *source_skip += SpriteScalingSteps[index];
+        ++index;
+    }
+    *source_count = 0;
+    for (int i = 0; i < extent; ++i) {
+        SpriteClippedXSteps[i] = SpriteScalingSteps[i + index];
+        *source_count += SpriteScalingSteps[i + index];
+    }
+    return SpriteClippedXSteps;
+}
+
+// SpriteList's entry virtuals close this unit: 0x005EB29F and 0x005EB32F keep
+// the 16-byte phase of Sprite::create_blank .. fill_scaling_table
+// (0x005EAAFF..0x005EB20F, all at xxxF) and window.cpp starts aligned at
+// 0x005EB350, so they are part of sprite.cpp's own contribution.
+
+// ORIGINAL: 0x005EACFF ?get_clipped_y_table_shrink@Sprite@@QAEHPAURECT@@PAURECT@@PAHPAHPAHPAH@Z 0x005EACFF-0x005EAD8D BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Original top/bottom counterpart of5EAC6F returns9B4760. Callers read one int entry per row but pixel kernels explicitly consume its low byte.", "Existing seed identity and extent retained against the pinned original; catalogue class/return spellings are provenance, not a substitute for emitted symbol facts or fresh measurements."], "reason": "Recover shrinking Y clipping with an independent source-advance table."}
+// symbol    ?get_clipped_y_table_shrink@Sprite@@QAEPAHPAUtagRECT@@0PAH111@Z
+// Keep the same no-write zero-extent return and signed iteration as X.
+int *Sprite::get_clipped_y_table_shrink(RECT *full, RECT *clipped, int *destination_skip,
+    int *source_skip, int *destination_count, int *source_count) {
+    const int skip = clipped->top - full->top;
+    const int extent = clipped->bottom - clipped->top;
+    if (extent == 0) return 0;
+    *destination_skip = skip;
+    *destination_count = extent;
+    *source_skip = 0;
+    int index = 0;
+    while (index < skip) {
+        *source_skip += SpriteScalingSteps[index];
+        ++index;
+    }
+    *source_count = 0;
+    for (int i = 0; i < extent; ++i) {
+        SpriteClippedYSteps[i] = SpriteScalingSteps[i + index];
+        *source_count += SpriteScalingSteps[i + index];
+    }
+    return SpriteClippedYSteps;
+}
+
+/*
+Purpose: Unknown; the legacy implementation ignores its arguments and returns.
+// ORIGINAL: 0x005EAD8F ?UNK4@Sprite@@QAEXHH@Z 0x005EAD8F-0x005EAD92 BYTE_EXACT
+// size      3 bytes
+// prototype void (__thiscall ?UNK4@Sprite@@QAEXHH@Z)(Sprite* this, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: n/a
+Status: Complete
+*/
+void Sprite::UNK4(int, int) {
+}
+
+// File-format view, not a recovered runtime class. Original persistence
+// places stride immediately after the transparency byte, without padding.
+#pragma pack(push, 1)
+// File scalar access must retain byte alignment, including the stride at 0x19.
+struct SpriteFileInt {
+    int value;
+};
+struct SpriteFileHeader {
+    int sprite_width;
+    int sprite_height;
+    int width;
+    int height;
+    int left_offset;
+    int top_offset;
+    unsigned char transparent_index;
+    int stride;
+};
+#pragma pack(pop)
+static_assert(sizeof(SpriteFileHeader) == 0x1D, "packed Sprite file header");
+
+// ORIGINAL: 0x005EAD9F ?change_color@Sprite@@QAEHHH@Z 0x005EAD9F-0x005EAE4E BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Original5EADA5 tests the pixel pointer; null returns7.5EADBC multiplies height by stride, not source or display width.5EADFA skips all work when the four-byte group count is zero, including non-null one-to-three-byte buffers; preserve that asymmetry rather than the seed full-scan loop.", "For valid nonnegative allocated sprite sizes, original unrolled byte comparisons and tail replace only matches after masking both colors to8bits. No transparency/metadata change or service call occurs; borrowed pixels are modified too. Malformed dimensions/overflowed allocation domains are not established as safe. Genuine C++ loop remains unclaimed; no assembly or copied machine code."], "reason": "Recover the sprite pixel recoloring service using the genuine owned/borrowed pixel pointer and stride."}
+int Sprite::change_color(int old_color, int new_color) {
+    if (pcBits_ == 0) {
+        return 7;
+    }
+    unsigned char *pixels;
+    int group_count;
+    int tail_count;
+    old_color = static_cast<unsigned char>(old_color);
+    pixels = pcBits_;
+    group_count = (iSpriteHeight_ * iSpriteWidth2_) >> 2;
+    new_color = static_cast<unsigned char>(new_color);
+    tail_count = (iSpriteHeight_ * iSpriteWidth2_) - (group_count << 2);
+    // Hand-written assembly: unrolled compare chains with `loop`, `and ecx,ecx` tests, mov ah writes.
+    // A zero group count skips the tail too; a negative product wraps the LOOP count.
+    __asm {
+        push esi
+        mov esi, pixels
+        mov ecx, group_count
+        mov al, byte ptr old_color
+        mov ah, byte ptr new_color
+        and ecx, ecx
+        je recolor_done
+    scan_0:
+        cmp [esi], al
+        je hit_0
+    scan_1:
+        inc esi
+        cmp [esi], al
+        je hit_1
+    scan_2:
+        inc esi
+        cmp [esi], al
+        je hit_2
+    scan_3:
+        inc esi
+        cmp [esi], al
+        je hit_3
+    scan_next:
+        inc esi
+        loop scan_0
+        dec esi
+        jmp tail_start
+    hit_loop:
+        cmp [esi], al
+        jne scan_1
+    hit_0:
+        mov [esi], ah
+        inc esi
+        cmp [esi], al
+        jne scan_2
+    hit_1:
+        mov [esi], ah
+        inc esi
+        cmp [esi], al
+        jne scan_3
+    hit_2:
+        mov [esi], ah
+        inc esi
+        cmp [esi], al
+        jne scan_next
+    hit_3:
+        mov [esi], ah
+        inc esi
+        loop hit_loop
+        dec esi
+    tail_start:
+        mov ecx, tail_count
+        and ecx, ecx
+        je recolor_done
+    tail_loop:
+        inc esi
+        cmp [esi], al
+        jne tail_next
+        mov [esi], ah
+    tail_next:
+        loop tail_loop
+    recolor_done:
+        pop esi
+    }
+    return 0;
+}
+
+// ===== MANAGED GLOBALS - real objects, homed to their domain =====
+// In the shipped image these live at fixed data addresses and are
+// constructed before WinMain by the CRT's dynamic-initializer walk
+// (winedbg-confirmed: walker return 0x00644EEB, table at 0x682568..).
+// Here the same recovered constructors run through this build's own
+// startup, and the matching destructors close them at exit.
+
+// ORIGINAL: 0x005EAE4F ?copy@Sprite@@QAEHPAUSprite@@@Z 0x005EAE4F-0x005EAF34 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["5EAE57 checks source bits before touching destination.5EAE6C..5EAEC4 performs the same owned/borrowed cleanup and field clearing as Sprite::close, preserving the transparent key.5EAEC7 captures wrapped32bit stride*height only after cleanup; allocation pointer publishes before null failure4.", "5EAEEA rereads source bits after allocation;5EAEF5..5EAF29 reads metadata after memcpy, writes dimensions/offsets/key, clears borrowed status and copies stride last. Original has no pixel-allocation increment to SpriteMemoryUsed and no self/null destination guard. Valid pixel allocations and ordinary C++ memcpy domains remain required; no behavioral repair is invented."], "reason": "Recover source.copy(destination) through Sprite ownership and close semantics, retaining original allocation failure and metadata observation order."}
+// symbol    ?copy@Sprite@@QAEHPAV1@@Z
+int Sprite::copy(Sprite *destination) {
+    if (pcBits_ == 0) {
+        return 7;
+    }
+    if (destination->fObj1Exists_ == 0 && destination->pcBits_ != 0) {
+        SpriteMemoryUsed = static_cast<int>(
+            static_cast<uint32_t>(SpriteMemoryUsed)
+            - static_cast<uint32_t>(destination->iSpriteHeight_)
+                  * static_cast<uint32_t>(destination->iSpriteWidth_));
+        free_if_set(destination->pcBits_);
+        destination->pcBits_ = 0;
+    }
+    if (destination->ppszFileName_ != 0) {
+        free_if_set(destination->ppszFileName_);
+        destination->ppszFileName_ = 0;
+    }
+    destination->iSpriteWidth2_ = 0;
+    destination->iSpriteWidth_ = 0;
+    destination->iSpriteHeight_ = 0;
+    destination->iWidth_ = 0;
+    destination->iHeight_ = 0;
+    destination->iLeftOffset_ = 0;
+    destination->iTopOffset_ = 0;
+    destination->fObj1Exists_ = 0;
+    unsigned int size = static_cast<unsigned int>(iSpriteWidth2_);
+    size *= static_cast<unsigned int>(iSpriteHeight_);
+    unsigned char *pixels = static_cast<unsigned char *>(mem_get(size));
+    destination->pcBits_ = pixels;
+    if (pixels == 0) {
+        return 4;
+    }
+    memcpy(pixels, pcBits_, size);
+    // These are fresh source reads AFTER copying, not a saved descriptor.
+    // The original does not charge this allocation to SpriteMemoryUsed.
+    destination->iSpriteWidth_ = iSpriteWidth_;
+    destination->iSpriteHeight_ = iSpriteHeight_;
+    destination->iWidth_ = iWidth_;
+    destination->iHeight_ = iHeight_;
+    destination->iLeftOffset_ = iLeftOffset_;
+    destination->iTopOffset_ = iTopOffset_;
+    destination->cTransparentIndex_ = cTransparentIndex_;
+    destination->fObj1Exists_ = 0;
+    destination->iSpriteWidth2_ = iSpriteWidth2_;
+    return 0;
+}
+
+/*
+Purpose: Turn the sprite into a one-pixel placeholder of the given extent.
+// ORIGINAL: 0x005EAF3F ?create_blank@Sprite@@QAEHHHH@Z 0x005EAF3F-0x005EAF86 BYTE_EXACT
+// LEVER: `iHeight_ = height` sits BETWEEN the two zero stores, not after
+//   them. The image loads height into edx at the function's second
+//   instruction and keeps it live across the whole body, so height's first
+//   source use has to be early; but its STORE is the second-to-last. Slotting
+//   the statement between `iLeftOffset_ = 0` and `iTopOffset_ = 0` does both
+//   at once - the load hoists to the top and the store schedules down to
+//   0x005EAF68, immediately before the depth byte store. Statement order
+//   alone, no temps: 23/25 -> 25/25.
+// size      71 bytes
+// prototype int (__thiscall ?create_blank@Sprite@@QAEHHHH@Z)(Sprite* this, int, int, int)
+// kind      game
+// calls     0x005D4510
+Return Value: No errors (0); allocation failed (4)
+Status: Complete
+
+PROMOTED FROM src/recovered/units/005eaf3f.cpp, which wrote every field as
+`iWidth_`.
+
+ONE BYTE OF PIXELS. The sheet is 1x1 and the extent is whatever the caller
+asked for, so this is a placeholder that draws a single colour - and
+`iSpriteWidth2_` takes the width while `iSpriteWidth_` takes 1, which is the
+pair the drawing code reads as "sheet stride" and "frame width".
+*/
+// Sprite::init_class (net_session_picker.cpp, another unit) calls this out
+// of line; it sees only the declaration.
+int Sprite::create_blank(int width, int height, int depth) {
+    iWidth_ = width;
+    iSpriteWidth2_ = width;
+    iSpriteWidth_ = 1;
+    iSpriteHeight_ = 1;
+    iLeftOffset_ = 0;
+    iHeight_ = height;
+    iTopOffset_ = 0;
+    cTransparentIndex_ = static_cast<unsigned char>(depth);
+    pcBits_ = static_cast<unsigned char *>(mem_get(1));
+    return pcBits_ ? 0 : 4;
+}
+
 // ORIGINAL: 0x005EAF8F ?save@Sprite@@QAEHH@Z 0x005EAF8F-0x005EB0B2;0x00662C30-0x00662C42 BYTE_EXACT
 // symbol    ?save@Sprite@@QAEHPBD@Z
 // Writes the sprite to a Filemap-mapped file: six metadata ints, the
@@ -10492,4 +10394,88 @@ int Sprite::load(const char *filename) {
     memcpy(pcBits_, cursor, iSpriteWidth2_ * iSpriteHeight_);
     fm.close();
     return 0;
+}
+
+// ORIGINAL: 0x005EB20F ?fill_scaling_table@Sprite@@QAEXXZ 0x005EB20F-0x005EB294 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned5EB20F..5EB294 divides larger by smaller scale operands, biases error by quotient parity, and fills9B3AD8 until9B4758. Integer error operations wrap32bits before signed branches; cache publication belongs to callers.", "Existing seed identity and extent retained against the pinned original; catalogue class/return spellings are provenance, not a substitute for emitted symbol facts or fresh measurements."], "reason": "Recover the shared800-entry scale-step table generator with its original quotient-parity phase."}
+void Sprite::fill_scaling_table() {
+    const int larger = SpriteScaleNumerator > SpriteScaleDenominator
+        ? SpriteScaleNumerator : SpriteScaleDenominator;
+    const int smaller = SpriteScaleNumerator < SpriteScaleDenominator
+        ? SpriteScaleNumerator : SpriteScaleDenominator;
+    int quotient, twice_remainder, twice_divisor, error;
+    if (smaller > 1) {
+        quotient = larger / smaller;
+        twice_remainder = static_cast<int>(static_cast<uint32_t>(larger % smaller) * 2u);
+        twice_divisor = static_cast<int>(static_cast<uint32_t>(smaller) * 2u);
+        error = static_cast<int>(static_cast<uint32_t>(twice_remainder >> 1) -
+                                 static_cast<uint32_t>(twice_divisor));
+    } else {
+        quotient = larger;
+        error = twice_divisor = twice_remainder = 0;
+    }
+    // Original integer error accumulation wraps at 32 bits before its signed
+    // branch. Positive scale operands alone do not guarantee no overflow.
+    if (quotient & 1)
+        error = static_cast<int>(static_cast<uint32_t>(error) + static_cast<uint32_t>(larger));
+    int i = 0;
+    if (smaller == 1) {
+        for (i = 0; i < SpriteScalingTableCount; ++i) {
+            SpriteScalingSteps[i] = quotient;
+        }
+    } else {
+        for (i = 0; i < SpriteScalingTableCount; ++i) {
+            error = static_cast<int>(static_cast<uint32_t>(error) + static_cast<uint32_t>(twice_remainder));
+            SpriteScalingSteps[i] = quotient;
+            if (error > 0) {
+                error = static_cast<int>(static_cast<uint32_t>(error) - static_cast<uint32_t>(twice_divisor));
+                SpriteScalingSteps[i] = static_cast<int>(static_cast<uint32_t>(quotient) + 1u);
+            }
+        }
+    }
+}
+
+// ORIGINAL: 0x005EB29F ?fill_entry@SpriteList@@QAEHPAUSpriteStruct@@@Z 0x005EB29F-0x005EB320 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["git:1240d9eead700ef28006f35018fca68d1123defd:src/unrecovered/005eb29f.cpp", "pinned:SpriteList tables6708A0/6708A4;6116E0 calls611730 with virtual-baseview+28", "pinned:SpriteListBase tables66943C/669438 and list fields +8..+18; StringStruct independently uses 6693A4/6693A0", "source:src/spritebox.h;source:src/stringstruct.h", "source:recovery/tests/test_spritelist_base_lifetime.py", "historical-source:recovery/tests/test_sprite_list_lifecycle_actual_source.py"], "reason": "Recover SpriteList's typed payload insertion on its own ring owner and distinct polymorphic string/sprite payload siblings. SpriteListBase is modeled as a sibling owner with the compatible ring layout and virtual allocation base; combined constructor and destructor table-stage evidence supports this model, while transient constructor-stage elision remains possible. Preserve original identities, spans and historical claims; the original 611730 walk and current lifecycle structure remain matching obligations. The historical kill_entry int-return contract remains unresolved for unknown indirect callers; the current void hook follows observed result-discarding callers without inventing a return."}
+// symbol    ?fill_entry@SpriteList@@UAEHPAUSpriteStruct@@@Z
+// Historical seed finding: int8 catalogue spelling means char, not signed char; PAD/PAC mangling distinction
+// Historical seed finding: generated verification scaffold is not product source
+// Historical seed finding: writes sprite at payload+4, label at +8, metadata at +C; null source writes zero label and metadata
+// Historical seed finding: allocator is list+0x18; allocation failure returns 4 after payload label pointer was stored
+// Historical seed finding: calls/callee evidence at 0x5D4510, 0x5D4680, 0x6453E0, 0x645470
+int SpriteList::fill_entry(SpriteStruct *payload) {
+    payload->sprite_ = pending_sprite_;
+    if (pending_label_ == 0) {
+        payload->label_ = 0;
+    } else {
+        char *copy;
+        if (allocator_ != 0) {
+            copy = static_cast<char *>(allocator_->get(strlen(pending_label_) + 1));
+        } else {
+            copy = static_cast<char *>(mem_get(strlen(pending_label_) + 1));
+        }
+        payload->label_ = copy;
+        if (copy == 0) return 4;
+        *copy = '\0';
+        strcat(payload->label_, pending_label_);
+    }
+    payload->field_C_ = field_24_;
+    return 0;
+}
+
+// ORIGINAL: 0x005EB32F ?kill_entry@SpriteList@@QAEHPAUSpriteStruct@@@Z 0x005EB32F-0x005EB34B FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["git:1240d9eead700ef28006f35018fca68d1123defd:src/recovered/units/005eb32f.cpp", "pinned:SpriteList tables6708A0/6708A4;6116E0 calls611730 with virtual-baseview+28", "pinned:SpriteListBase tables66943C/669438 and list fields +8..+18; StringStruct independently uses 6693A4/6693A0", "source:src/spritebox.h;source:src/stringstruct.h", "source:recovery/tests/test_spritelist_base_lifetime.py", "historical-source:recovery/tests/test_sprite_list_lifecycle_actual_source.py"], "reason": "Recover SpriteList's typed payload removal on its own ring owner and distinct polymorphic string/sprite payload siblings. SpriteListBase is modeled as a sibling owner with the compatible ring layout and virtual allocation base; combined constructor and destructor table-stage evidence supports this model, while transient constructor-stage elision remains possible. Preserve original identities, spans and historical claims. The historical kill_entry int-return contract remains unresolved for unknown indirect callers; the current void hook follows observed result-discarding callers without inventing a return."}
+// symbol    ?kill_entry@SpriteList@@UAEXPAUSpriteStruct@@@Z
+// Historical seed finding: historical body reads allocator at +0x18, payload label at +8, frees only when allocator is null
+// Historical seed finding: catalogue records one _free call at 0x644EF2
+// Historical seed finding: guard-vs-early-return source-form note: a second ret4 changed the matched shape
+// Historical seed finding: same-polarity guards, ternary lowering, loop lowering and dummy-member-pointer advice are seed lessons, not current behavior mandates
+// Historical seed finding: all observed mapped direct virtual callers discard EAX; indirect caller domain and original return contract remain unresolved
+// Historical seed finding: the old claim does not establish current source equivalence
+void SpriteList::kill_entry(SpriteStruct *payload) {
+    if (allocator_ == 0) {
+        if (payload->label_ != 0) {
+            free_if_set(payload->label_);
+        }
+    }
 }

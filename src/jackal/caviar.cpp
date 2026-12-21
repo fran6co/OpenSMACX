@@ -49,7 +49,6 @@
 #include <stdlib.h>
 #include <stddef.h>
 
-
 // Shared accessed windows for the 6404F0 producer, raster/scalar/shadow
 // consumers, and stage-error writer. Their source types retain the known
 // member identities qualified by the fresh standalone Caviar COFF/CodeView
@@ -180,6 +179,145 @@ Buffer CaviarSceneBuffers::shadow_;
 // Engine lifetime API; the definition is owned by caviar_loader.cpp.
 void vox_engine_close();
 
+// RECOVERY_OBJECT: v1 0x009C0ACC ?CaviarSceneProjectionScratch@@3UCaviarSceneProjectionScratchCandidate@@A
+CaviarSceneProjectionScratchCandidate CaviarSceneProjectionScratch = {0};
+
+// ---------------------------------------------------------------------------
+// Shared voxel renderer workspace initialized by Caviar::init_class.
+// The original colour surface ends at the viewport rectangle and the
+// shadow surface ends at the colour tables.
+
+namespace {
+
+// Original pointer cell at 0x009B9100; the allocation it holds is separate.
+// The colour table contains 0x10000 16-bit entries (0x20000 bytes), filled
+// with 0xffff and shared with the render record. Ramp A advances 0x80 words
+// per shade level; viewport clearing advances 0x100 words per scene row.
+// RECOVERY_OBJECT: v1 0x009B9100 ?CaviarSceneMemory@?%src/caviar.cpp@@3PAGA
+uint16_t *CaviarSceneMemory;
+
+} // namespace
+
+namespace {
+
+// 0x009B9690..0x009B969C: the viewport rectangle accumulated by both render
+// entry points. The image clears it in left, right, bottom, top order.
+// RECOVERY_OBJECT: v1 0x009B9690 ?CaviarViewportState@?%src/caviar.cpp@@3UtagRECT@@A
+RECT CaviarViewportState;
+
+// 0x009B9C38. Passed twice to VOX_NewScnRenderHnd, which reads it as the
+// colour-table source (0x1800 bytes for pixel size 1) and the shadow-table
+// source (0x100 bytes) - the old "record's name" reading was the binding's,
+// not the body's. render_mono (0x00617620) fills the complete 0x1800-byte
+// window; object_start (0x00618DA0) copies it when renderer bit 3 is set.
+// These full-width accesses bound the source backing window, whose end is
+// the independently mapped CaviarScene at 0x009BB438. This is not an original
+// symbol-table or allocation-provenance claim. The loader's virtual zero-fill
+// supplies its initial zeros; subsequent draws deliberately replace them.
+// RECOVERY_OBJECT: v2 0x009B9C38 0x009BB438 ?CaviarColourSource@?%src/caviar.cpp@@3PAEA 0x00617620
+uint8_t CaviarColourSource[0x1800];
+
+// The CPU rank at original0x009C0830 is owned by caviar_cpu.cpp. Preferences
+// can force its fallback rank; detection and renderer selection share it.
+
+// ---------------------------------------------------------------------------
+// THE ENGINE'S PER-DRAW SCRATCH. Every one of these is written at the top of
+// the engine's own draw (VOX_RenderScene, homed at the foot of this file) from
+// the render record and the descriptor block it is handed, and read back by
+// that draw and by the helpers it calls. Their image addresses are named on
+// each; the rebuilt program gives them its own, which is what every other
+// global in this file does too.
+// ---------------------------------------------------------------------------
+
+} // namespace
+
+// 0x639EC3 stores ramp B; the shadow patchers (0x666F69, 0x66731D) and the
+// part patchers (0x664715, ...) read it.
+// RECOVERY_OBJECT: v1 0x009C082C ?vox_active_ramp_b_@@3PBHB
+const int32_t *vox_active_ramp_b_ = 0; // 0x009C082C
+
+// The clipped renderers' bounds, written at each clipped entry from its
+// rect argument [left, top, right, bottom] and read only inside _SELFMOD.
+// 0x009C0828: rect.right * 2, the right bound of the two-pixel renderers
+// (0x665CD2 and 0x6673B2 `shl eax,1; mov [0x9C0828],eax`; compared at
+// 0x665E8B). The one-pixel renderers keep rect.right at 0x009C0A10.
+// RECOVERY_OBJECT: v1 0x009C0828 ?vox_clip_right_doubled_@@3HA
+int32_t vox_clip_right_doubled_ = 0;
+// 0x009C0E60: rect.bottom (0x664031 `mov eax,[edi+0Ch]; mov [0x9C0E60],eax`).
+// RECOVERY_OBJECT: v1 0x009C0E60 ?vox_clip_bottom_@@3HA
+int32_t vox_clip_bottom_ = 0;
+// 0x009C0E64: rect.left - 1 (0x66400E..0x664016 `mov eax,[edi]; ...;
+// dec eax; mov [0x9C0E64],eax`).
+// RECOVERY_OBJECT: v1 0x009C0E64 ?vox_clip_left_minus_one_@@3HA
+int32_t vox_clip_left_minus_one_ = 0;
+
+namespace {
+
+// The scene render record this function fills and hands to VOX_NewScnRenderHnd;
+// the created handle lands at the tail (+0x40, 0x009BB478).
+struct CaviarSceneRecord {
+  RECT scene_rect_;        // 0x9BB438, accumulated scene bounds
+  CaviarSceneSetupDescriptorCandidate setup_; // 0x9BB448, borrowed by the record
+#if defined(_M_IX86) || defined(__i386__)
+  uint8_t setup_to_renderer_gap_[4]; // 0x9BB46C..0x9BB46F
+#endif
+  // 0x9BB470. The renderer object the engine's per-object callbacks dispatch
+  // through: object_start's own body opens `mov ecx, [0x9bb470]` rather than
+  // using the receiver it was passed. Nothing recovered writes this slot, so
+  // it is null until whatever sets it in the image is recovered.
+  Caviar *renderer_;       // 0x9BB470
+  // 0x9BB474. The caller's borrowed colour-table source lands here before
+  // render; object_start reads it for a 0x1800-byte copy and never writes it.
+  const void *render_argument_;
+  VoxRenderRecord *created_;  // 0x9BB478
+};
+#if defined(_M_IX86) || defined(__i386__)
+static_assert(offsetof(CaviarSceneRecord, setup_) == 0x10,
+              "the borrowed setup view begins at scene+0x10");
+static_assert(offsetof(CaviarSceneRecord, renderer_) == 0x38,
+              "renderer storage remains at scene+0x38");
+static_assert(offsetof(CaviarSceneRecord, created_) == 0x40,
+              "created record remains at scene+0x40");
+#endif
+
+// RECOVERY_OBJECT: v1 0x009BB438 ?CaviarScene@?%src/caviar.cpp@@3UCaviarSceneRecord@1@A
+CaviarSceneRecord CaviarScene;
+
+} // namespace
+
+static inline void caviar_shadow(float elevation, float azimuth, float &x, float &y, float &z) {
+    float sin_elevation = (float)sin(elevation);
+    float sin_azimuth = (float)sin(azimuth);
+    float cos_elevation = (float)cos(elevation);
+    float cos_azimuth = (float)cos(azimuth);
+    x = cos_azimuth * sin_elevation;
+    y = sin_azimuth * sin_elevation;
+    z = cos_elevation;
+}
+
+// ---------------------------------------------------------------------------
+// The five engine helpers the scene draw reaches that are not recovered yet.
+// Their argument counts are read off the draw's own pushes and stack cleans
+// (0x639E97 `call 0x6396a0` / `add esp, 0x18` and so on); the stand-ins keep
+// the draw's calls `call rel32`, the same device VOX_RenderScene uses.
+// ---------------------------------------------------------------------------
+
+// The record's clip bounds as the engine hands them to its callers, .data
+// 0x009B96A0..0x009B96AC. Named 2026-09-04 from the two bodies that fill it:
+// all four come off the created VoxRenderRecord's own clip fields
+// (+0x8/+0xc/+0x10/+0x14), the min edges incremented by one.
+// RECOVERY_OBJECT: v1 0x009B96A0 ?vox_clip_rect@@3PAIA
+uint32_t vox_clip_rect[4];     // 0x009B96A0
+
+void __cdecl VOX_DeleteScnRenderHnd(VoxRenderRecord *record);
+
+// ---------------------------------------------------------------------------
+// The six vx_* IO shims init_class hands the engine. Each is one pure
+// forwarding call; the image bodies shuffle their stack operands into the
+// callee's order and nothing else. Homed 2026-08-29 from the image bytes
+// (the source the array above used to spell as raw .text literals).
+// ---------------------------------------------------------------------------
+
 // ORIGINAL: 0x00616B20 sub_616b20 0x00616B20-0x00616B2D BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["pinned:0x00616B20-0x00616B2D returns ECX in EAX after zeroing dwords +0/+4/+8", "source:src/caviar.h VoxInstance is exactly 0xC with three pointer members and RECOVERY_MEMBER anchors at +4/+8", "pinned:0x00616DA0 initializes 200 twelve-byte slot records inline at Caviar+0x74C; it does not directly call 0x00616B20"], "reason": "Own the three pointer-zeroing stores on the existing 0xC VoxInstance type. Moving its inline constructor out of the header exposes this source definition but changes the Caviar array-construction code shape; constructor return-register/ABI and all callers remain native-review obligations."}
 // symbol    ??0VoxTriple616B20@@QAE@XZ
@@ -254,472 +392,6 @@ void PointerTripletTable::release_contents() {
     count_ = 0;
     field_08_ = 0;
 }
-
-/*
-Purpose: Initialize the Caviar renderer's object records and default scalar fields.
-// ORIGINAL: 0x00616DA0 ??0Caviar@@QAE@XZ 0x00616DA0-0x00616DD6 BYTE_EXACT
-// LEVER: 0 of 16 -> SHAPE_EXACT 12 of 16, on two changes that are one idea. The image initializes the 200-element `VoxInstance` array through its three pointer members and does not memset `slots_`. The residual is a pointer bias in VC6's array-construction loop; see TRIED below. CaviarData is a separate loaded-record type and is not the element type of this member array.
-// TRIED: the residual 4 instructions are a pointer bias inside VC6's array-construction loop and no source form here reaches it. The image walks `[eax + 0x750]` and stores at `[edx - 4]`, `[edx]`, `[edx + 4]`; this tree walks `[eax + 0x74c]` and stores at `[edx]`, `[edx + 4]`, `[edx + 8]`. Same element, same order, same encoded length - only the base is biased by 4. listing_diff reports 0 differing runs, which is why this is SHAPE_EXACT rather than a structural mismatch.
-// size      54 bytes
-// prototype void (__thiscall ??0Caviar@@QAE@XZ)(Caviar* this)
-// callers   7   call targets   0
-// kind      game
-// flags     sp_ready;purged_ok
-// calls     (none)
-// notes     Runtime redirect installed by DllMain after byte-signature validation
-Return Value: n/a
-Status: Complete
-*/
-Caviar::Caviar() {
-    for (int i = 0; i < 200; i++) {
-        slots_[i].instance_colour_ = 0;
-        slots_[i].instance_vector_ = 0;
-        slots_[i].instance_matrix_ = 0;
-    }
-    field_108_ = 0x461C4000;
-    field_13CC_ = 0;
-    scene_scale_ = 0.6666667f;
-}
-
-
-/*
-Purpose: Release every allocation the renderer holds and reset the scene.
-// ORIGINAL: 0x00617020 ?close@Caviar@@QAEXXZ 0x00617020-0x0061707F BYTE_EXACT
-// size      95 bytes
-// prototype void (__thiscall ?close@Caviar@@QAEXXZ)(Caviar* this)
-// callers   11   call targets   1
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     0x00644EF2
-//
-// PROMOTED from src/recovered/00617020.cpp, which was byte-exact but not
-// compiled - so it proved the artifact and not this tree, and `class Caviar`
-// did not even declare `close`. Its body reached the slots as
-// `reinterpret_cast<char *>(this) + 0x750` walked by a raw `record += 0xc`;
-// `slots_` says the same thing in the type, and see the note on it in the
-// header for why the arithmetic reconciles.
-//
-// The image visits all 200 entries in increasing address order, freeing and
-// clearing each entry's colour, vector and matrix allocations in that order.
-Return Value: n/a
-Status: Complete
-*/
-void Caviar::close() {
-    for (int index = 0; index < 200; ++index) {
-        if (slots_[index].instance_colour_ != nullptr) {
-            free_if_set(slots_[index].instance_colour_);
-            slots_[index].instance_colour_ = nullptr;
-        }
-        if (slots_[index].instance_vector_ != nullptr) {
-            free_if_set(slots_[index].instance_vector_);
-            slots_[index].instance_vector_ = nullptr;
-        }
-        if (slots_[index].instance_matrix_ != nullptr) {
-            free_if_set(slots_[index].instance_matrix_);
-            slots_[index].instance_matrix_ = nullptr;
-        }
-    }
-
-    field_4_ = 0;
-    scene_scale_ = 2.0f / 3.0f;
-}
-
-
-
-
-
-
-
-/*
-Purpose: Unknown; the legacy implementation ignores its arguments and returns 0.
-// ORIGINAL: 0x006176C0 ?UNK3@Caviar@@QAEHHHH@Z 0x006176C0-0x006176C5 BYTE_EXACT
-// size      5 bytes
-// prototype int (__thiscall ?UNK3@Caviar@@QAEHHHH@Z)(Caviar* this, int, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: 0, always
-Status: Complete
-*/
-int Caviar::UNK3(int, int, int) {
-    return 0;
-}
-
-
-/*
-Purpose: Unknown; the legacy implementation ignores its arguments and returns 0.
-// ORIGINAL: 0x006176D0 ?UNK4@Caviar@@QAEHHHHH@Z 0x006176D0-0x006176D5 BYTE_EXACT
-// size      5 bytes
-// prototype int (__thiscall ?UNK4@Caviar@@QAEHHHHH@Z)(Caviar* this, int, int, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     sp_ready;purged_ok
-// calls     (none)
-Return Value: 0, always
-Status: Complete
-*/
-int Caviar::UNK4(int, int, int, int) {
-    return 0;
-}
-
-
-/*
-Purpose: Unknown; the legacy implementation ignores its arguments and returns.
-// ORIGINAL: 0x00618250 ?UNK5@Caviar@@QAEXHH@Z 0x00618250-0x00618253 BYTE_EXACT
-// size      3 bytes
-// prototype void (__thiscall ?UNK5@Caviar@@QAEXHH@Z)(Caviar* this, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: n/a
-Status: Complete
-*/
-void Caviar::UNK5(int, int) {
-}
-
-
-/*
-Purpose: Unknown; the legacy implementation ignores its arguments and returns.
-// ORIGINAL: 0x00618260 ?UNK6@Caviar@@QAEXHH@Z 0x00618260-0x00618263 BYTE_EXACT
-// size      3 bytes
-// prototype void (__thiscall ?UNK6@Caviar@@QAEXHH@Z)(Caviar* this, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: n/a
-Status: Complete
-*/
-void Caviar::UNK6(int, int) {
-}
-
-
-/*
-Purpose: Unknown; the legacy implementation ignores its arguments and returns.
-// ORIGINAL: 0x00618270 ?UNK7@Caviar@@QAEXHH@Z 0x00618270-0x00618273 BYTE_EXACT
-// size      3 bytes
-// prototype void (__thiscall ?UNK7@Caviar@@QAEXHH@Z)(Caviar* this, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     sp_ready;purged_ok
-// calls     (none)
-Return Value: n/a
-Status: Complete
-*/
-void Caviar::UNK7(int, int) {
-}
-
-
-/*
-Purpose: Store a single value at 0x108.
-// ORIGINAL: 0x00618280 ?UNK8@Caviar@@QAEXH@Z 0x00618280-0x0061828D BYTE_EXACT
-// size      13 bytes
-// prototype void (__thiscall ?UNK8@Caviar@@QAEXH@Z)(Caviar* this, int)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: n/a
-Status: Complete
-*/
-void Caviar::UNK8(int menu_id) {
-    field_108_ = menu_id;
-}
-
-
-/*
-Purpose: Unknown; the legacy implementation ignores its arguments and returns.
-// ORIGINAL: 0x00618290 ?UNK9@Caviar@@QAEXHHH@Z 0x00618290-0x00618293 BYTE_EXACT
-// size      3 bytes
-// prototype void (__thiscall ?UNK9@Caviar@@QAEXHHH@Z)(Caviar* this, int, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: n/a
-Status: Complete
-*/
-void Caviar::UNK9(int, int, int) {
-}
-
-/*
-Purpose: Copy a camera position and orientation directly into the renderer state.
-// ORIGINAL: 0x006182A0 ?set_camera_direct@Caviar@@QAEXPAUVOX_Vect@@PAUVOX_Matrix@@@Z 0x006182A0-0x0061831F BYTE_EXACT
-// LEVER: TWELVE ELEMENT COPIES, no struct assignment anywhere. Every store in the image is `mov [ecx + disp32], reg` off the incoming `this` - 0xA5, 0xA9, 0xAD for the vector and 0xB1 through 0xD1 for the matrix - so nothing ever takes the address of a subobject. `camera_view_.camera_.position = *camera` (12 bytes) forms `lea edx, [ecx + 0xa5]` and indexes off it, and `camera_view_.camera_.rotation = *matrix` (36 bytes) is over VC6's inline-copy threshold and becomes `rep movsd`, which also costs the EDI/ESI pair and moves the two null tests behind the pushes: 21 compiled instructions against 33, agreeing 0. Assigning the twelve floats one at a time gives 33 of 33, BYTE_EXACT.
-// TRIED: MEASURED, all with the same 5 of 33 - three 12-byte `memcpy`s for the matrix rows (42 compiled), a `for (row)` loop over three row memcpys (34), splitting `camera && matrix` into two guard clauses (42), and keeping the struct assignment for `position` while spelling the nine matrix floats out (36). It is the struct assignment that costs it, not the copy width and not the chained condition - the image really does test both and share one `ret 8`.
-// TRIED: `record` DROPPED THIS LINE the first time. Re-recording a body whose tier changes rewrites its annotation from the parsed state and keeps only the LEVER; the TRIED text is discarded silently. Re-added after the claim was banked, and verified with `osmx show` rather than by reading the diff.
-// symbol    ?set_camera_direct@Caviar@@QAEXPBUVOX_Vect@@PBUVOX_Matrix@@@Z
-// size      127 bytes
-// prototype void (__thiscall ?set_camera_direct@Caviar@@QAEXPAUVOX_Vect@@PAUVOX_Matrix@@@Z)(Caviar* this, VOX_Vect*, VOX_Matrix*)
-// callers   10   call targets   0
-// kind      game
-// flags     sp_ready;purged_ok
-// calls     (none)
-// notes     Runtime redirect installed by DllMain after byte-signature validation
-Return Value: n/a
-Status: Complete
-*/
-void Caviar::set_camera_direct(const VOX_Vect *camera, const VOX_Matrix *matrix) {
-    if (camera && matrix) {
-        camera_view_.camera_.position.values[0] = camera->values[0];
-        camera_view_.camera_.position.values[1] = camera->values[1];
-        camera_view_.camera_.position.values[2] = camera->values[2];
-        camera_view_.camera_.rotation.values[0][0] = matrix->values[0][0];
-        camera_view_.camera_.rotation.values[0][1] = matrix->values[0][1];
-        camera_view_.camera_.rotation.values[0][2] = matrix->values[0][2];
-        camera_view_.camera_.rotation.values[1][0] = matrix->values[1][0];
-        camera_view_.camera_.rotation.values[1][1] = matrix->values[1][1];
-        camera_view_.camera_.rotation.values[1][2] = matrix->values[1][2];
-        camera_view_.camera_.rotation.values[2][0] = matrix->values[2][0];
-        camera_view_.camera_.rotation.values[2][1] = matrix->values[2][1];
-        camera_view_.camera_.rotation.values[2][2] = matrix->values[2][2];
-    }
-}
-
-/*
-Purpose: Store three values into the triplet at 0x2C.
-// ORIGINAL: 0x00618320 ?UNK10@Caviar@@QAEXHHH@Z 0x00618320-0x00618338 BYTE_EXACT
-// symbol    ?UNK10@Caviar@@QAEXMMM@Z
-//           (the three arguments are typed float because the fields they fill
-//           are the floats render subtracts the camera offset from; the
-//           catalogue spells them H, and either way the store is one dword.)
-// size      24 bytes
-// prototype void (__thiscall ?UNK10@Caviar@@QAEXHHH@Z)(Caviar* this, int, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: n/a
-Status: Complete
-*/
-void Caviar::UNK10(float offset_x, float offset_y, float offset_z) {
-    scene_context_.state_.scene_offset_.values[0] = offset_x;
-    scene_context_.state_.scene_offset_.values[1] = offset_y;
-    scene_context_.state_.scene_offset_.values[2] = offset_z;
-}
-
-
-/*
-Purpose: Read back the three values at 0x2C, 0x30 and 0x34, skipping any output
-         whose pointer is null.
-
-             test eax,eax / je next / mov edx,[ecx+0x2C] / mov [eax],edx
-
-         repeated per output. Each null check guards only its OWN store, so a
-         caller passing the middle pointer null still receives the other two -
-         which is what the three independent branches encode and what a single
-         guard around all three would get wrong.
-
-         The mangled name declares three ints; they are used as pointers, and
-         the parameters are typed that way here because that is what the body
-         does with them.
-// ORIGINAL: 0x00618340 ?UNK11@Caviar@@QAEXHHH@Z 0x00618340-0x0061836A BYTE_EXACT
-// symbol    ?UNK11@Caviar@@QAEXPAM00@Z
-//           (the three outputs are typed float*, the same dwords the image
-//           copies - its catalogue spells them H, which no pointer can be.)
-// size      42 bytes
-// prototype void (__thiscall ?UNK11@Caviar@@QAEXHHH@Z)(Caviar* this, int, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     sp_ready;purged_ok
-// calls     (none)
-Return Value: n/a
-Status: Complete
-*/
-void Caviar::UNK11(float *out1, float *out2, float *out3) {
-    if (out1) {
-        *out1 = scene_context_.state_.scene_offset_.values[0];
-    }
-    if (out2) {
-        *out2 = scene_context_.state_.scene_offset_.values[1];
-    }
-    if (out3) {
-        *out3 = scene_context_.state_.scene_offset_.values[2];
-    }
-}
-
-
-
-/*
-Purpose: Set the scene's rotation, handing the three angles and the matrix at
-         0x38 to the helper that applies them.
-// ORIGINAL: 0x00618370 ?set_scene_rotation@Caviar@@QAEXMMM@Z 0x00618370-0x0061839F BYTE_EXACT
-// size      47 bytes
-// prototype void (__thiscall ?set_scene_rotation@Caviar@@QAEXMMM@Z)(Caviar* this, float, float, float)
-// callers   13   call targets   1
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     0x00627D00
-Return Value: n/a
-Status: Complete
-*/
-void Caviar::set_scene_rotation(float x, float y, float z) {
-    float angles[3] = {x, y, z};
-    caviar_apply_rotation(angles, &scene_context_.state_.scene_rotation_);
-}
-
-
-/*
-Purpose: Unknown; the legacy implementation ignores its arguments and returns.
-// ORIGINAL: 0x006183A0 ?UNK12@Caviar@@QAEXHHH@Z 0x006183A0-0x006183A3 BYTE_EXACT
-// size      3 bytes
-// prototype void (__thiscall ?UNK12@Caviar@@QAEXHHH@Z)(Caviar* this, int, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: n/a
-Status: Complete
-*/
-void Caviar::UNK12(int, int, int) {
-}
-
-/*
-Purpose: Set the Caviar renderer scaling factor.
-// ORIGINAL: 0x006183B0 ?set_scaling@Caviar@@QAEXM@Z 0x006183B0-0x006183BD BYTE_EXACT
-// size      13 bytes
-// prototype void (__thiscall ?set_scaling@Caviar@@QAEXM@Z)(Caviar* this, float)
-// callers   24   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-// notes     Runtime redirect installed by DllMain after byte-signature validation
-Return Value: n/a
-Status: Complete
-*/
-void Caviar::set_scaling(float scaling) {
-    camera_view_.camera_.scaling = scaling;
-}
-
-/*
-Purpose: Read the Caviar renderer scaling factor.
-// ORIGINAL: 0x006183C0 ?get_scaling@Caviar@@QAEMXZ 0x006183C0-0x006183C7 BYTE_EXACT
-// size      7 bytes
-// prototype float (__thiscall ?get_scaling@Caviar@@QAEMXZ)(Caviar* this)
-// callers   1   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-// notes     Runtime redirect installed by DllMain after byte-signature validation
-Return Value: Current scaling factor
-Status: Complete
-*/
-float Caviar::get_scaling() {
-    return camera_view_.camera_.scaling;
-}
-
-
-// RECOVERY_OBJECT: v1 0x009C0ACC ?CaviarSceneProjectionScratch@@3UCaviarSceneProjectionScratchCandidate@@A
-CaviarSceneProjectionScratchCandidate CaviarSceneProjectionScratch = {0};
-
-// ---------------------------------------------------------------------------
-// Shared voxel renderer workspace initialized by Caviar::init_class.
-// The original colour surface ends at the viewport rectangle and the
-// shadow surface ends at the colour tables.
-
-namespace {
-
-// Original pointer cell at 0x009B9100; the allocation it holds is separate.
-// The colour table contains 0x10000 16-bit entries (0x20000 bytes), filled
-// with 0xffff and shared with the render record. Ramp A advances 0x80 words
-// per shade level; viewport clearing advances 0x100 words per scene row.
-// RECOVERY_OBJECT: v1 0x009B9100 ?CaviarSceneMemory@?%src/caviar.cpp@@3PAGA
-uint16_t *CaviarSceneMemory;
-
-} // namespace
-
-namespace {
-
-// 0x009B9690..0x009B969C: the viewport rectangle accumulated by both render
-// entry points. The image clears it in left, right, bottom, top order.
-// RECOVERY_OBJECT: v1 0x009B9690 ?CaviarViewportState@?%src/caviar.cpp@@3UtagRECT@@A
-RECT CaviarViewportState;
-
-// 0x009B9C38. Passed twice to VOX_NewScnRenderHnd, which reads it as the
-// colour-table source (0x1800 bytes for pixel size 1) and the shadow-table
-// source (0x100 bytes) - the old "record's name" reading was the binding's,
-// not the body's. render_mono (0x00617620) fills the complete 0x1800-byte
-// window; object_start (0x00618DA0) copies it when renderer bit 3 is set.
-// These full-width accesses bound the source backing window, whose end is
-// the independently mapped CaviarScene at 0x009BB438. This is not an original
-// symbol-table or allocation-provenance claim. The loader's virtual zero-fill
-// supplies its initial zeros; subsequent draws deliberately replace them.
-// RECOVERY_OBJECT: v2 0x009B9C38 0x009BB438 ?CaviarColourSource@?%src/caviar.cpp@@3PAEA 0x00617620
-uint8_t CaviarColourSource[0x1800];
-
-// The CPU rank at original0x009C0830 is owned by caviar_cpu.cpp. Preferences
-// can force its fallback rank; detection and renderer selection share it.
-
-// ---------------------------------------------------------------------------
-// THE ENGINE'S PER-DRAW SCRATCH. Every one of these is written at the top of
-// the engine's own draw (VOX_RenderScene, homed at the foot of this file) from
-// the render record and the descriptor block it is handed, and read back by
-// that draw and by the helpers it calls. Their image addresses are named on
-// each; the rebuilt program gives them its own, which is what every other
-// global in this file does too.
-// ---------------------------------------------------------------------------
-
-
-} // namespace
-
-// 0x639EC3 stores ramp B; the shadow patchers (0x666F69, 0x66731D) and the
-// part patchers (0x664715, ...) read it.
-// RECOVERY_OBJECT: v1 0x009C082C ?vox_active_ramp_b_@@3PBHB
-const int32_t *vox_active_ramp_b_ = 0; // 0x009C082C
-
-// The clipped renderers' bounds, written at each clipped entry from its
-// rect argument [left, top, right, bottom] and read only inside _SELFMOD.
-// 0x009C0828: rect.right * 2, the right bound of the two-pixel renderers
-// (0x665CD2 and 0x6673B2 `shl eax,1; mov [0x9C0828],eax`; compared at
-// 0x665E8B). The one-pixel renderers keep rect.right at 0x009C0A10.
-// RECOVERY_OBJECT: v1 0x009C0828 ?vox_clip_right_doubled_@@3HA
-int32_t vox_clip_right_doubled_ = 0;
-// 0x009C0E60: rect.bottom (0x664031 `mov eax,[edi+0Ch]; mov [0x9C0E60],eax`).
-// RECOVERY_OBJECT: v1 0x009C0E60 ?vox_clip_bottom_@@3HA
-int32_t vox_clip_bottom_ = 0;
-// 0x009C0E64: rect.left - 1 (0x66400E..0x664016 `mov eax,[edi]; ...;
-// dec eax; mov [0x9C0E64],eax`).
-// RECOVERY_OBJECT: v1 0x009C0E64 ?vox_clip_left_minus_one_@@3HA
-int32_t vox_clip_left_minus_one_ = 0;
-
-namespace {
-
-
-// The scene render record this function fills and hands to VOX_NewScnRenderHnd;
-// the created handle lands at the tail (+0x40, 0x009BB478).
-struct CaviarSceneRecord {
-  RECT scene_rect_;        // 0x9BB438, accumulated scene bounds
-  CaviarSceneSetupDescriptorCandidate setup_; // 0x9BB448, borrowed by the record
-#if defined(_M_IX86) || defined(__i386__)
-  uint8_t setup_to_renderer_gap_[4]; // 0x9BB46C..0x9BB46F
-#endif
-  // 0x9BB470. The renderer object the engine's per-object callbacks dispatch
-  // through: object_start's own body opens `mov ecx, [0x9bb470]` rather than
-  // using the receiver it was passed. Nothing recovered writes this slot, so
-  // it is null until whatever sets it in the image is recovered.
-  Caviar *renderer_;       // 0x9BB470
-  // 0x9BB474. The caller's borrowed colour-table source lands here before
-  // render; object_start reads it for a 0x1800-byte copy and never writes it.
-  const void *render_argument_;
-  VoxRenderRecord *created_;  // 0x9BB478
-};
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(offsetof(CaviarSceneRecord, setup_) == 0x10,
-              "the borrowed setup view begins at scene+0x10");
-static_assert(offsetof(CaviarSceneRecord, renderer_) == 0x38,
-              "renderer storage remains at scene+0x38");
-static_assert(offsetof(CaviarSceneRecord, created_) == 0x40,
-              "created record remains at scene+0x40");
-#endif
-
-// RECOVERY_OBJECT: v1 0x009BB438 ?CaviarScene@?%src/caviar.cpp@@3UCaviarSceneRecord@1@A
-CaviarSceneRecord CaviarScene;
-
-
-} // namespace
-
 
 // The two methods above require out-of-line memcpy. Restore the ordinary
 // intrinsic context for following ordinary copies. The original callbacks
@@ -869,15 +541,30 @@ int __stdcall sub_616d80(int, int, int) {
 void __cdecl nullsub_195() {
 }
 
-
-static inline void caviar_shadow(float elevation, float azimuth, float &x, float &y, float &z) {
-    float sin_elevation = (float)sin(elevation);
-    float sin_azimuth = (float)sin(azimuth);
-    float cos_elevation = (float)cos(elevation);
-    float cos_azimuth = (float)cos(azimuth);
-    x = cos_azimuth * sin_elevation;
-    y = sin_azimuth * sin_elevation;
-    z = cos_elevation;
+/*
+Purpose: Initialize the Caviar renderer's object records and default scalar fields.
+// ORIGINAL: 0x00616DA0 ??0Caviar@@QAE@XZ 0x00616DA0-0x00616DD6 BYTE_EXACT
+// LEVER: 0 of 16 -> SHAPE_EXACT 12 of 16, on two changes that are one idea. The image initializes the 200-element `VoxInstance` array through its three pointer members and does not memset `slots_`. The residual is a pointer bias in VC6's array-construction loop; see TRIED below. CaviarData is a separate loaded-record type and is not the element type of this member array.
+// TRIED: the residual 4 instructions are a pointer bias inside VC6's array-construction loop and no source form here reaches it. The image walks `[eax + 0x750]` and stores at `[edx - 4]`, `[edx]`, `[edx + 4]`; this tree walks `[eax + 0x74c]` and stores at `[edx]`, `[edx + 4]`, `[edx + 8]`. Same element, same order, same encoded length - only the base is biased by 4. listing_diff reports 0 differing runs, which is why this is SHAPE_EXACT rather than a structural mismatch.
+// size      54 bytes
+// prototype void (__thiscall ??0Caviar@@QAE@XZ)(Caviar* this)
+// callers   7   call targets   0
+// kind      game
+// flags     sp_ready;purged_ok
+// calls     (none)
+// notes     Runtime redirect installed by DllMain after byte-signature validation
+Return Value: n/a
+Status: Complete
+*/
+Caviar::Caviar() {
+    for (int i = 0; i < 200; i++) {
+        slots_[i].instance_colour_ = 0;
+        slots_[i].instance_vector_ = 0;
+        slots_[i].instance_matrix_ = 0;
+    }
+    field_108_ = 0x461C4000;
+    field_13CC_ = 0;
+    scene_scale_ = 0.6666667f;
 }
 
 /*
@@ -1013,14 +700,47 @@ int Caviar::init() {
     return 0;
 }
 
-// ---------------------------------------------------------------------------
-// The five engine helpers the scene draw reaches that are not recovered yet.
-// Their argument counts are read off the draw's own pushes and stack cleans
-// (0x639E97 `call 0x6396a0` / `add esp, 0x18` and so on); the stand-ins keep
-// the draw's calls `call rel32`, the same device VOX_RenderScene uses.
-// ---------------------------------------------------------------------------
+/*
+Purpose: Release every allocation the renderer holds and reset the scene.
+// ORIGINAL: 0x00617020 ?close@Caviar@@QAEXXZ 0x00617020-0x0061707F BYTE_EXACT
+// size      95 bytes
+// prototype void (__thiscall ?close@Caviar@@QAEXXZ)(Caviar* this)
+// callers   11   call targets   1
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     0x00644EF2
+//
+// PROMOTED from src/recovered/00617020.cpp, which was byte-exact but not
+// compiled - so it proved the artifact and not this tree, and `class Caviar`
+// did not even declare `close`. Its body reached the slots as
+// `reinterpret_cast<char *>(this) + 0x750` walked by a raw `record += 0xc`;
+// `slots_` says the same thing in the type, and see the note on it in the
+// header for why the arithmetic reconciles.
+//
+// The image visits all 200 entries in increasing address order, freeing and
+// clearing each entry's colour, vector and matrix allocations in that order.
+Return Value: n/a
+Status: Complete
+*/
+void Caviar::close() {
+    for (int index = 0; index < 200; ++index) {
+        if (slots_[index].instance_colour_ != nullptr) {
+            free_if_set(slots_[index].instance_colour_);
+            slots_[index].instance_colour_ = nullptr;
+        }
+        if (slots_[index].instance_vector_ != nullptr) {
+            free_if_set(slots_[index].instance_vector_);
+            slots_[index].instance_vector_ = nullptr;
+        }
+        if (slots_[index].instance_matrix_ != nullptr) {
+            free_if_set(slots_[index].instance_matrix_);
+            slots_[index].instance_matrix_ = nullptr;
+        }
+    }
 
-
+    field_4_ = 0;
+    scene_scale_ = 2.0f / 3.0f;
+}
 
 /*
 Purpose: Draw the scene. Resets the six channel bounds to their defaults,
@@ -1139,7 +859,6 @@ int Caviar::render_multi_table_dest(Buffer *buffer, int centre_x, int centre_y,
     clear_buffers(flags & 1);
     return 0;
 }
-
 
 /*
 Purpose: The renderer's own draw. Rejects a draw with the renderer switched
@@ -1349,26 +1068,6 @@ int Caviar::render_mono(Buffer *buffer, int centre_x, int centre_y,
     return result;
 }
 
-
-// The record's clip bounds as the engine hands them to its callers, .data
-// 0x009B96A0..0x009B96AC. Named 2026-09-04 from the two bodies that fill it:
-// all four come off the created VoxRenderRecord's own clip fields
-// (+0x8/+0xc/+0x10/+0x14), the min edges incremented by one.
-// RECOVERY_OBJECT: v1 0x009B96A0 ?vox_clip_rect@@3PAIA
-uint32_t vox_clip_rect[4];     // 0x009B96A0
-
-
-
-
-
-
-
-
-
-
-
-
-
 /*
 Purpose: Render through the scene record with a colour-table override: store
          the table into the scene record's slot at +0x3C, set field_4_'s bit
@@ -1403,6 +1102,38 @@ int Caviar::render_with_colour_table(Buffer *buffer, int centre_x,
     int result = render(buffer, centre_x, centre_y, render_flags);
     field_4_ &= 0xffffffef;
     return result;
+}
+
+/*
+Purpose: Unknown; the legacy implementation ignores its arguments and returns 0.
+// ORIGINAL: 0x006176C0 ?UNK3@Caviar@@QAEHHHH@Z 0x006176C0-0x006176C5 BYTE_EXACT
+// size      5 bytes
+// prototype int (__thiscall ?UNK3@Caviar@@QAEHHHH@Z)(Caviar* this, int, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: 0, always
+Status: Complete
+*/
+int Caviar::UNK3(int, int, int) {
+    return 0;
+}
+
+/*
+Purpose: Unknown; the legacy implementation ignores its arguments and returns 0.
+// ORIGINAL: 0x006176D0 ?UNK4@Caviar@@QAEHHHHH@Z 0x006176D0-0x006176D5 BYTE_EXACT
+// size      5 bytes
+// prototype int (__thiscall ?UNK4@Caviar@@QAEHHHHH@Z)(Caviar* this, int, int, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     sp_ready;purged_ok
+// calls     (none)
+Return Value: 0, always
+Status: Complete
+*/
+int Caviar::UNK4(int, int, int, int) {
+    return 0;
 }
 
 /*
@@ -1789,7 +1520,243 @@ void Caviar::set_shadow_vector(float elevation, float azimuth) {
                   scene_context_.shadow_vector_.values[2]);
 }
 
+/*
+Purpose: Unknown; the legacy implementation ignores its arguments and returns.
+// ORIGINAL: 0x00618250 ?UNK5@Caviar@@QAEXHH@Z 0x00618250-0x00618253 BYTE_EXACT
+// size      3 bytes
+// prototype void (__thiscall ?UNK5@Caviar@@QAEXHH@Z)(Caviar* this, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: n/a
+Status: Complete
+*/
+void Caviar::UNK5(int, int) {
+}
 
+/*
+Purpose: Unknown; the legacy implementation ignores its arguments and returns.
+// ORIGINAL: 0x00618260 ?UNK6@Caviar@@QAEXHH@Z 0x00618260-0x00618263 BYTE_EXACT
+// size      3 bytes
+// prototype void (__thiscall ?UNK6@Caviar@@QAEXHH@Z)(Caviar* this, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: n/a
+Status: Complete
+*/
+void Caviar::UNK6(int, int) {
+}
+
+/*
+Purpose: Unknown; the legacy implementation ignores its arguments and returns.
+// ORIGINAL: 0x00618270 ?UNK7@Caviar@@QAEXHH@Z 0x00618270-0x00618273 BYTE_EXACT
+// size      3 bytes
+// prototype void (__thiscall ?UNK7@Caviar@@QAEXHH@Z)(Caviar* this, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     sp_ready;purged_ok
+// calls     (none)
+Return Value: n/a
+Status: Complete
+*/
+void Caviar::UNK7(int, int) {
+}
+
+/*
+Purpose: Store a single value at 0x108.
+// ORIGINAL: 0x00618280 ?UNK8@Caviar@@QAEXH@Z 0x00618280-0x0061828D BYTE_EXACT
+// size      13 bytes
+// prototype void (__thiscall ?UNK8@Caviar@@QAEXH@Z)(Caviar* this, int)
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: n/a
+Status: Complete
+*/
+void Caviar::UNK8(int menu_id) {
+    field_108_ = menu_id;
+}
+
+/*
+Purpose: Unknown; the legacy implementation ignores its arguments and returns.
+// ORIGINAL: 0x00618290 ?UNK9@Caviar@@QAEXHHH@Z 0x00618290-0x00618293 BYTE_EXACT
+// size      3 bytes
+// prototype void (__thiscall ?UNK9@Caviar@@QAEXHHH@Z)(Caviar* this, int, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: n/a
+Status: Complete
+*/
+void Caviar::UNK9(int, int, int) {
+}
+
+/*
+Purpose: Copy a camera position and orientation directly into the renderer state.
+// ORIGINAL: 0x006182A0 ?set_camera_direct@Caviar@@QAEXPAUVOX_Vect@@PAUVOX_Matrix@@@Z 0x006182A0-0x0061831F BYTE_EXACT
+// LEVER: TWELVE ELEMENT COPIES, no struct assignment anywhere. Every store in the image is `mov [ecx + disp32], reg` off the incoming `this` - 0xA5, 0xA9, 0xAD for the vector and 0xB1 through 0xD1 for the matrix - so nothing ever takes the address of a subobject. `camera_view_.camera_.position = *camera` (12 bytes) forms `lea edx, [ecx + 0xa5]` and indexes off it, and `camera_view_.camera_.rotation = *matrix` (36 bytes) is over VC6's inline-copy threshold and becomes `rep movsd`, which also costs the EDI/ESI pair and moves the two null tests behind the pushes: 21 compiled instructions against 33, agreeing 0. Assigning the twelve floats one at a time gives 33 of 33, BYTE_EXACT.
+// TRIED: MEASURED, all with the same 5 of 33 - three 12-byte `memcpy`s for the matrix rows (42 compiled), a `for (row)` loop over three row memcpys (34), splitting `camera && matrix` into two guard clauses (42), and keeping the struct assignment for `position` while spelling the nine matrix floats out (36). It is the struct assignment that costs it, not the copy width and not the chained condition - the image really does test both and share one `ret 8`.
+// TRIED: `record` DROPPED THIS LINE the first time. Re-recording a body whose tier changes rewrites its annotation from the parsed state and keeps only the LEVER; the TRIED text is discarded silently. Re-added after the claim was banked, and verified with `osmx show` rather than by reading the diff.
+// symbol    ?set_camera_direct@Caviar@@QAEXPBUVOX_Vect@@PBUVOX_Matrix@@@Z
+// size      127 bytes
+// prototype void (__thiscall ?set_camera_direct@Caviar@@QAEXPAUVOX_Vect@@PAUVOX_Matrix@@@Z)(Caviar* this, VOX_Vect*, VOX_Matrix*)
+// callers   10   call targets   0
+// kind      game
+// flags     sp_ready;purged_ok
+// calls     (none)
+// notes     Runtime redirect installed by DllMain after byte-signature validation
+Return Value: n/a
+Status: Complete
+*/
+void Caviar::set_camera_direct(const VOX_Vect *camera, const VOX_Matrix *matrix) {
+    if (camera && matrix) {
+        camera_view_.camera_.position.values[0] = camera->values[0];
+        camera_view_.camera_.position.values[1] = camera->values[1];
+        camera_view_.camera_.position.values[2] = camera->values[2];
+        camera_view_.camera_.rotation.values[0][0] = matrix->values[0][0];
+        camera_view_.camera_.rotation.values[0][1] = matrix->values[0][1];
+        camera_view_.camera_.rotation.values[0][2] = matrix->values[0][2];
+        camera_view_.camera_.rotation.values[1][0] = matrix->values[1][0];
+        camera_view_.camera_.rotation.values[1][1] = matrix->values[1][1];
+        camera_view_.camera_.rotation.values[1][2] = matrix->values[1][2];
+        camera_view_.camera_.rotation.values[2][0] = matrix->values[2][0];
+        camera_view_.camera_.rotation.values[2][1] = matrix->values[2][1];
+        camera_view_.camera_.rotation.values[2][2] = matrix->values[2][2];
+    }
+}
+
+/*
+Purpose: Store three values into the triplet at 0x2C.
+// ORIGINAL: 0x00618320 ?UNK10@Caviar@@QAEXHHH@Z 0x00618320-0x00618338 BYTE_EXACT
+// symbol    ?UNK10@Caviar@@QAEXMMM@Z
+//           (the three arguments are typed float because the fields they fill
+//           are the floats render subtracts the camera offset from; the
+//           catalogue spells them H, and either way the store is one dword.)
+// size      24 bytes
+// prototype void (__thiscall ?UNK10@Caviar@@QAEXHHH@Z)(Caviar* this, int, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: n/a
+Status: Complete
+*/
+void Caviar::UNK10(float offset_x, float offset_y, float offset_z) {
+    scene_context_.state_.scene_offset_.values[0] = offset_x;
+    scene_context_.state_.scene_offset_.values[1] = offset_y;
+    scene_context_.state_.scene_offset_.values[2] = offset_z;
+}
+
+/*
+Purpose: Read back the three values at 0x2C, 0x30 and 0x34, skipping any output
+         whose pointer is null.
+
+             test eax,eax / je next / mov edx,[ecx+0x2C] / mov [eax],edx
+
+         repeated per output. Each null check guards only its OWN store, so a
+         caller passing the middle pointer null still receives the other two -
+         which is what the three independent branches encode and what a single
+         guard around all three would get wrong.
+
+         The mangled name declares three ints; they are used as pointers, and
+         the parameters are typed that way here because that is what the body
+         does with them.
+// ORIGINAL: 0x00618340 ?UNK11@Caviar@@QAEXHHH@Z 0x00618340-0x0061836A BYTE_EXACT
+// symbol    ?UNK11@Caviar@@QAEXPAM00@Z
+//           (the three outputs are typed float*, the same dwords the image
+//           copies - its catalogue spells them H, which no pointer can be.)
+// size      42 bytes
+// prototype void (__thiscall ?UNK11@Caviar@@QAEXHHH@Z)(Caviar* this, int, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     sp_ready;purged_ok
+// calls     (none)
+Return Value: n/a
+Status: Complete
+*/
+void Caviar::UNK11(float *out1, float *out2, float *out3) {
+    if (out1) {
+        *out1 = scene_context_.state_.scene_offset_.values[0];
+    }
+    if (out2) {
+        *out2 = scene_context_.state_.scene_offset_.values[1];
+    }
+    if (out3) {
+        *out3 = scene_context_.state_.scene_offset_.values[2];
+    }
+}
+
+/*
+Purpose: Set the scene's rotation, handing the three angles and the matrix at
+         0x38 to the helper that applies them.
+// ORIGINAL: 0x00618370 ?set_scene_rotation@Caviar@@QAEXMMM@Z 0x00618370-0x0061839F BYTE_EXACT
+// size      47 bytes
+// prototype void (__thiscall ?set_scene_rotation@Caviar@@QAEXMMM@Z)(Caviar* this, float, float, float)
+// callers   13   call targets   1
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     0x00627D00
+Return Value: n/a
+Status: Complete
+*/
+void Caviar::set_scene_rotation(float x, float y, float z) {
+    float angles[3] = {x, y, z};
+    caviar_apply_rotation(angles, &scene_context_.state_.scene_rotation_);
+}
+
+/*
+Purpose: Unknown; the legacy implementation ignores its arguments and returns.
+// ORIGINAL: 0x006183A0 ?UNK12@Caviar@@QAEXHHH@Z 0x006183A0-0x006183A3 BYTE_EXACT
+// size      3 bytes
+// prototype void (__thiscall ?UNK12@Caviar@@QAEXHHH@Z)(Caviar* this, int, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: n/a
+Status: Complete
+*/
+void Caviar::UNK12(int, int, int) {
+}
+
+/*
+Purpose: Set the Caviar renderer scaling factor.
+// ORIGINAL: 0x006183B0 ?set_scaling@Caviar@@QAEXM@Z 0x006183B0-0x006183BD BYTE_EXACT
+// size      13 bytes
+// prototype void (__thiscall ?set_scaling@Caviar@@QAEXM@Z)(Caviar* this, float)
+// callers   24   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+// notes     Runtime redirect installed by DllMain after byte-signature validation
+Return Value: n/a
+Status: Complete
+*/
+void Caviar::set_scaling(float scaling) {
+    camera_view_.camera_.scaling = scaling;
+}
+
+/*
+Purpose: Read the Caviar renderer scaling factor.
+// ORIGINAL: 0x006183C0 ?get_scaling@Caviar@@QAEMXZ 0x006183C0-0x006183C7 BYTE_EXACT
+// size      7 bytes
+// prototype float (__thiscall ?get_scaling@Caviar@@QAEMXZ)(Caviar* this)
+// callers   1   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+// notes     Runtime redirect installed by DllMain after byte-signature validation
+Return Value: Current scaling factor
+Status: Complete
+*/
+float Caviar::get_scaling() {
+    return camera_view_.camera_.scaling;
+}
 
 /*
 Purpose: Point the renderer at a Buffer and reset the six channel bounds to
@@ -1837,10 +1804,6 @@ int Caviar::set_buffer(Buffer *buffer) {
     camera_view_.bounds_.values_[5] = 0x100;
     return 0;
 }
-
-
-
-
 
 /*
 Purpose: Install a shadow table into the created render record: the record's
@@ -1942,7 +1905,6 @@ void Caviar::clear_buffers(int fill) {
         }
     }
 }
-
 
 /*
 Purpose: Fill the engine's clip rectangle from the created render record and
@@ -2283,8 +2245,6 @@ int Caviar::init_class() {
     return 0;
 }
 
-void __cdecl VOX_DeleteScnRenderHnd(VoxRenderRecord *record);
-
 /*
 Purpose: Tear the scene down: close the two scene surfaces, release the shared
          scene memory, empty the render record's state and release the record,
@@ -2383,13 +2343,6 @@ void __cdecl Caviar::object_start(VOX_ScnRenderHnd *handle, long instance,
         memcpy(handle->colour_table_, self.instance_palettes_[instance], 0x1800);
     }
 }
-
-// ---------------------------------------------------------------------------
-// The six vx_* IO shims init_class hands the engine. Each is one pure
-// forwarding call; the image bodies shuffle their stack operands into the
-// callee's order and nothing else. Homed 2026-08-29 from the image bytes
-// (the source the array above used to spell as raw .text literals).
-// ---------------------------------------------------------------------------
 
 /*
 Purpose: The engine's allocation callback - return mem_get's pointer with

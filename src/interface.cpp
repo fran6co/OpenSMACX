@@ -112,7 +112,6 @@ extern int WindowAnimationFrameDelay;
 #include "win.h"
 #include "autosound.h"
 
-
 // Original dword writes/reads in45D170,45C3A0,45CA40 respectively.
 // Independently read initial bytes:7D3934/7D3938/7D3944 all zero;
 // 68526C is initialized to one. Names retain bounded observed roles.
@@ -133,168 +132,7 @@ int MainInterfaceEndTurnAnimation = 1;
 // RECOVERY_OBJECT: v3 0x007AE818 ?BattleWinInitReceiver@@3PAVBattleWin@@A member ?InterfaceRegistry@@3PAPAVSubInterface@@A [10]
 SubInterface *InterfaceRegistry[InterfaceSlotCount];
 
-// The image appends the shared ": " (0x00682E94) and " " (0x00682820) strings
-// at every use in draw_edit_pane: the COMDAT literals of strings.h's
-// strcat_colon/strcat_space, which LINK keeps from basewin.cpp/popup.cpp.
-// This unit's own literals stay separate per use.
-// RECOVERY_LITERAL: v2 merged 0x00682E94 0x00682E97 ??_C@_02HFBK@?3?5?$AA@ 0x0045B550
-// RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0045B550
-// RECOVERY_LITERAL: v1 0x00685364 0x00685366 $SG58008 0x0045B550
-// RECOVERY_LITERAL: v1 0x00685368 0x0068536A $SG58009 0x0045B550
-// RECOVERY_LITERAL: v1 0x0068536C 0x0068536E $SG58038 0x0045B550
-// RECOVERY_LITERAL: v1 0x00685370 0x00685372 $SG58041 0x0045B550
-// RECOVERY_LITERAL: v1 0x00685374 0x00685376 $SG58042 0x0045B550
-// RECOVERY_LITERAL: v1 0x00685378 0x0068537A $SG58043 0x0045B550
-// RECOVERY_LITERAL: v1 0x0068537C 0x0068537E $SG58048 0x0045B550
-// RECOVERY_ASSOCIATED: v1 switch_targets 0x0045B550 0x0045BBF8 0x0045BC24 0x0045B720
-// RECOVERY_ASSOCIATED: v1 switch_selector 0x0045B550 0x0045BC24 0x0045BC42 0x0045B71A
-// ORIGINAL: 0x0045B550 ?draw_edit_pane@MainInterface@@QAEXXZ 0x0045B550-0x0045BBF7 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["src/maininterface.h", "git:11bfcdd0:recovery/tasks/maininterface-owner-coverage.json", "git:291c01ea:src/unrecovered/0045b550.cpp"], "reason": "Original owner calls, secondary interface receiver and ordinary embedded-member lifecycle identify this MainInterface operation; compatible historical seed spans are retained, without a matching claim."}
-// Historical seed interpretation below mistook retained font arguments
-// for extra find_font arguments; original45B5B7..45B5E5 retains all three.
-// TRIED: the 30-way switch is transcribed from the actual jump table (0x0045BBF8) and case table (0x0045BC24) read out of the image with pefile, not hand-decoded, so the VALUES it produces should be right even though the emitted `cmp`/`jmp` shape won't match a real jump table; find_font's three call sites each push one more dword than the declared 2-int signature consumes (`add esp,8` after three pushes) - the extra value is dropped rather than guessed at.
-void MainInterface::draw_edit_pane() {
-    if (WinScreenWidth < 1024 || MainInterfaceGlobal.button_group_[0].field_84_ != 1002) return;
-    RECT rect = editor_text_rect_;
-    MainInterfaceGlobal.Buffer::set_text_color(TextColourTable[22], TextColourTable[23], 1, 1);
-    MainInterfaceGlobal.Buffer::set_font(find_font(10, 0), find_font(10, 2), find_font(10, 1), 0);
-    MainInterfaceGlobal.Buffer::box_sprite(&rect, &InterfaceBoxStyles[0]);
-    expand_rect(&rect, -4, -4);
-    const int x = rect.left;
-    int y = rect.top;
-    char line[256];
-    char number[80];
-
-    line[0] = 0;
-    strcat(line, label_get(0x6A8 / 4));
-    strcat_colon(line);
-    strcat(line, "{");
-    strcat(line, MapFilePath);
-    strcat(line, "}");
-    MainInterfaceGlobal.Buffer::write_l(line, x, y);
-    y += MainInterfaceGlobal.Buffer::text_line_height();
-
-    line[0] = 0;
-    strcat(line, label_get(0x6A4 / 4));
-    strcat_colon(line);
-    switch (MapEditorPaintId) {
-    case 0: { LPSTR name = Labels.strings_ptr[0xEBC / 4]; strcat(line, StringTable.get(name)); } break;
-    case 1: { LPSTR name = Labels.strings_ptr[0xEC0 / 4]; strcat(line, StringTable.get(name)); } break;
-    case 2: { LPSTR name = Labels.strings_ptr[0xEC4 / 4]; strcat(line, StringTable.get(name)); } break;
-    case 3: { LPSTR name = Labels.strings_ptr[0xEC8 / 4]; strcat(line, StringTable.get(name)); } break;
-    case 4: { LPSTR name = Labels.strings_ptr[0xECC / 4]; strcat(line, StringTable.get(name)); } break;
-    case 5: { LPSTR name = Labels.strings_ptr[0xED0 / 4]; strcat(line, StringTable.get(name)); } break;
-    case 26: { LPSTR name = Natural[2].name_short; strcat(line, StringTable.get(name)); } break;
-    case 27: { LPSTR name = Natural[6].name_short; strcat(line, StringTable.get(name)); } break;
-    case 28: { LPSTR name = Natural[3].name_short; strcat(line, StringTable.get(name)); } break;
-    case 29: { LPSTR name = Natural[10].name_short; strcat(line, StringTable.get(name)); } break;
-    default: strcat(line, StringTable.get(Terraforming[MapEditorPaintId - 6].name[0])); break;
-    }
-    MainInterfaceGlobal.Buffer::write_l(line, x, y);
-    y += MainInterfaceGlobal.Buffer::text_line_height();
-
-    line[0] = 0;
-    strcat(line, label_get(0x684 / 4));
-    strcat_colon(line);
-    if (MapEditorBrushId == 1) {
-        { LPSTR name = Labels.strings_ptr[0x688 / 4]; strcat(line, StringTable.get(name)); }
-    } else {
-        _itoa(MapEditorBrushId != 0 ? MapEditorBrushId - 1 : 0, number, 10);
-        strcat(line, number);
-    }
-    MainInterfaceGlobal.Buffer::write_l(line, x, y);
-    y += MainInterfaceGlobal.Buffer::text_line_height();
-
-    line[0] = 0;
-    strcat(line, label_get(0xD7C / 4));
-    strcat_colon(line);
-    _itoa(MapLongitudeBounds / 2, number, 10);
-    strcat(line, number);
-    strcat(line, "x");
-    _itoa(MapLatitudeBounds, number, 10);
-    strcat(line, number);
-    strcat_space(line);
-    if (MapIsFlat & 1) {
-        strcat(line, label_get(0xD80 / 4));
-    } else {
-        strcat(line, label_get(0xD84 / 4));
-    }
-    MainInterfaceGlobal.Buffer::write_l(line, x, y);
-    y += MainInterfaceGlobal.Buffer::text_line_height();
-
-    line[0] = 0;
-    strcat(line, label_get(0x84 / 4));
-    strcat_colon(line);
-    strcat(line, "{");
-    // Original 0x45BA7E loads the cloud setting, not the planet-size setting.
-    strcat(line, label_get(0x50 / 4 + MapCloudCover));
-    strcat(line, "}");
-    MainInterfaceGlobal.Buffer::write_l(line, x, y);
-    y += MainInterfaceGlobal.Buffer::text_line_height();
-
-    line[0] = 0;
-    strcat(line, "{");
-    if (GetKeyState(VK_SCROLL) & 1) {
-        strcat(line, label_get(0xF50 / 4));
-    } else if (ConsoleGlobal.edit_lock()) {
-        strcat(line, label_get(0x1020 / 4));
-    } else {
-        strcat(line, label_get(0xF54 / 4));
-    }
-    strcat(line, "}");
-    MainInterfaceGlobal.Buffer::write_l(line, x, y);
-    y += MainInterfaceGlobal.Buffer::text_line_height();
-    soft_update(&editor_text_rect_);
-}
-
-// ORIGINAL: 0x0045C3A0 ?redraw_complete@MainInterface@@QAEXXZ 0x0045C3A0-0x0045C5AF FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["src/maininterface.h", "git:11bfcdd0:recovery/tasks/maininterface-owner-coverage.json", "git:291c01ea:src/recovered/units/0045c3a0.cpp"], "reason": "Original owner calls, secondary interface receiver and ordinary embedded-member lifecycle identify this MainInterface operation; compatible historical seed spans are retained, without a matching claim."}
-void MainInterface::redraw_complete() {
-    if (IfaceIdToSlotStorage[ActiveIfaceIdStorage] != 0
-        && MainInterfaceGlobal.field_4_ != 10) return;
-    char text[256];
-    RECT button_rect;
-    MainInterfaceGlobal.set_text_color(0x65, -1, 1, 1);
-    text[0] = 0;
-    strcat(text, StringTable.get(Labels.strings_ptr[0x68 / 4]));
-    CharUpperA(text);
-    spot_.get_rect(5, 0, &button_rect);
-    MainInterfaceGlobal.set_font(&font1_, 0, 0, 0);
-    if ((GameDataStateStorage.fields_.game_state_ & 2) && (!IsMultiplayerNet
-        || !(GameDataStateStorage.fields_.net_turn_flags_ & 0x10) || GameDataStateStorage.fields_.net_turn_faction_ == ConsoleGlobal.faction_id_)
-        && (ConsoleGlobal.field_23BE4_ || (IsMultiplayerNet
-            && NetDaemonNet.primary_state_.trailing_words_[6] != 0xFF
-            && NetDaemonNet.primary_state_.trailing_words_[6] != 0))) {
-        flic2_.decode_stored_frame();
-        MainInterfaceEndTurnAnimation = 1;
-    } else {
-        flic2_.rewind();
-        flic2_.decode_stored_frame();
-        MainInterfaceEndTurnAnimation = 0;
-    }
-    if (IsMultiplayerNet && (GameDataStateStorage.fields_.game_state_ & 2)
-        && !(GameDataStateStorage.fields_.net_turn_flags_ & 0x10)
-        && NetDaemonNet.primary_state_.trailing_words_[6] != 0xFF
-        && (NetDaemonNet.primary_state_.trailing_words_[6] & (1u << ConsoleGlobal.faction_id_))) {
-        text[0] = 0;
-        strcat(text, StringTable.get(Labels.strings_ptr[0x3FC / 4]));
-    } else {
-        text[0] = 0;
-        strcat(text, StringTable.get(Labels.strings_ptr[0x68 / 4]));
-    }
-    ++MainInterfaceRedrawCount;
-    CharUpperA(text);
-    MainInterfaceGlobal.set_text_color(0x65, -1, 1, 1);
-    // Same null test of the buffer address before strlen as set_date.
-    if (text) MainInterfaceGlobal.write_cent_l(text, &button_rect, strlen(text));
-    MainInterfaceGlobal.soft_update(&button_rect);
-}
-
-// ORIGINAL: 0x0045EF10 ??0MainInterface@@QAE@XZ 0x0045EF10-0x0045F1BE;0x00655530-0x00655723 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["src/maininterface.h", "git:11bfcdd0:recovery/tasks/maininterface-owner-coverage.json", "git:291c01ea:src/recovered/units/0045ef10.cpp"], "reason": "Original owner calls, secondary interface receiver and ordinary embedded-member lifecycle identify this MainInterface operation; compatible historical seed spans are retained, without a matching claim."}
-// The compiler supplies the default constructor.
-
-void __cdecl main_interface_timer_callback(int, void *);
+static inline void restore_back_strip(RECT *, int);
 
 // ORIGINAL: 0x004595C0 ?bung_momma@@YAXXZ 0x004595C0-0x0045967F BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:818efd04347d6f83e98e66d75a443fb646d75aaa:src/unrecovered/004595c0.cpp", "Pinned4595C0..45967F font7CFEDC is MainInterface7AE820+216BC, its third Font; native title bounds and shared StringBox identify actual members.", "recovery/tasks/startup-desktop-owner-oct5.json", "recovery/tests/test_startup_actual_source.py", "source:src/maininterface.cpp: the sole startup helper initializes MainInterfaceGlobal.tertiary_font(), shared_string_box() and title_bounds() through the actual MainInterface/Console bases."], "reason": "Keep the shared MainInterface message-box setup beside its real MainInterface owner and owned resources; preserve the free __cdecl API and startup call. This current source correspondence does not prove a historical filename."}
@@ -325,18 +163,18 @@ void __cdecl bung_momma() {
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00459680 0x0045B500 0x0045B52C 0x0045B1DC
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x00459680 0x0045B52C 0x0045B545 0x0045B1D6
-// RECOVERY_LITERAL: v1 0x00685298 0x006852A6 $SG58104 0x00459680
-// RECOVERY_LITERAL: v1 0x006852A8 0x006852B6 $SG58108 0x00459680
-// RECOVERY_LITERAL: v1 0x006852B8 0x006852C7 $SG58109 0x00459680
-// RECOVERY_LITERAL: v1 0x006852C8 0x006852D7 $SG58112 0x00459680
-// RECOVERY_LITERAL: v1 0x006852D8 0x006852E9 $SG58113 0x00459680
-// RECOVERY_LITERAL: v1 0x006852EC 0x006852FC $SG58115 0x00459680
-// RECOVERY_LITERAL: v1 0x006852FC 0x0068530E $SG58116 0x00459680
-// RECOVERY_LITERAL: v1 0x00685310 0x00685319 $SG58117 0x00459680
-// RECOVERY_LITERAL: v1 0x0068531C 0x0068532C $SG58119 0x00459680
-// RECOVERY_LITERAL: v1 0x0068532C 0x0068533D $SG58121 0x00459680
-// RECOVERY_LITERAL: v1 0x00685340 0x0068534E $SG58147 0x00459680
-// RECOVERY_LITERAL: v1 0x00685350 0x00685361 $SG58218 0x00459680
+// RECOVERY_LITERAL: v1 0x00685298 0x006852A6 $SG58040 0x00459680
+// RECOVERY_LITERAL: v1 0x006852A8 0x006852B6 $SG58044 0x00459680
+// RECOVERY_LITERAL: v1 0x006852B8 0x006852C7 $SG58045 0x00459680
+// RECOVERY_LITERAL: v1 0x006852C8 0x006852D7 $SG58048 0x00459680
+// RECOVERY_LITERAL: v1 0x006852D8 0x006852E9 $SG58049 0x00459680
+// RECOVERY_LITERAL: v1 0x006852EC 0x006852FC $SG58051 0x00459680
+// RECOVERY_LITERAL: v1 0x006852FC 0x0068530E $SG58052 0x00459680
+// RECOVERY_LITERAL: v1 0x00685310 0x00685319 $SG58053 0x00459680
+// RECOVERY_LITERAL: v1 0x0068531C 0x0068532C $SG58055 0x00459680
+// RECOVERY_LITERAL: v1 0x0068532C 0x0068533D $SG58057 0x00459680
+// RECOVERY_LITERAL: v1 0x00685340 0x0068534E $SG58083 0x00459680
+// RECOVERY_LITERAL: v1 0x00685350 0x00685361 $SG58154 0x00459680
 // ORIGINAL: 0x00459680 ?init@MainInterface@@QAEHH@Z 0x00459680-0x0045B500;0x00655730-0x00655745 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/maininterface.h", "git:11bfcdd0:recovery/tasks/maininterface-owner-coverage.json", "git:291c01ea:src/unrecovered/00459680.cpp"], "reason": "Original owner calls, secondary interface receiver and ordinary embedded-member lifecycle identify this MainInterface operation; compatible historical seed spans are retained, without a matching claim."}
 int MainInterface::init(int) {
@@ -817,12 +655,125 @@ int MainInterface::init(int) {
     return 0;
 }
 
-// ORIGINAL: 0x0045EB80 ??1MainInterface@@QAE@XZ 0x0045EB80-0x0045EF0A;0x006552C0-0x0065552F FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["src/maininterface.h", "git:11bfcdd0:recovery/tasks/maininterface-owner-coverage.json", "git:291c01ea:src/unrecovered/0045eb80.cpp"], "reason": "Original owner calls, secondary interface receiver and ordinary embedded-member lifecycle identify this MainInterface operation; compatible historical seed spans are retained, without a matching claim."}
-// symbol    ??1MainInterface@@UAE@XZ
-// TRIED: plain reinterpret_cast pointer-offset calls into close()/dtors in disasm order (same shape as 0x00408170's AlphaSave dtor); compiles and matches through instruction #17, then diverges because the real destructor's ~35-state SEH unwind table (one `mov byte ptr [ebp-4], N` per sub-object cleanup, with matching funclets) only emerges from genuine implicit member/base destruction, not explicit calls in a hand-written body.
-// The implicitly defined destructor (no user declaration in maininterface.h)
-// supplies the reverse member/base teardown; VC6 emits it here as a COMDAT.
+// ORIGINAL: 0x0045EF10 ??0MainInterface@@QAE@XZ 0x0045EF10-0x0045F1BE;0x00655530-0x00655723 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["src/maininterface.h", "git:11bfcdd0:recovery/tasks/maininterface-owner-coverage.json", "git:291c01ea:src/recovered/units/0045ef10.cpp"], "reason": "Original owner calls, secondary interface receiver and ordinary embedded-member lifecycle identify this MainInterface operation; compatible historical seed spans are retained, without a matching claim."}
+// The compiler supplies the default constructor.
+
+void __cdecl main_interface_timer_callback(int, void *);
+
+// The image appends the shared ": " (0x00682E94) and " " (0x00682820) strings
+// at every use in draw_edit_pane: the COMDAT literals of strings.h's
+// strcat_colon/strcat_space, which LINK keeps from basewin.cpp/popup.cpp.
+// This unit's own literals stay separate per use.
+// RECOVERY_LITERAL: v2 merged 0x00682E94 0x00682E97 ??_C@_02HFBK@?3?5?$AA@ 0x0045B550
+// RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0045B550
+// RECOVERY_LITERAL: v1 0x00685364 0x00685366 $SG58169 0x0045B550
+// RECOVERY_LITERAL: v1 0x00685368 0x0068536A $SG58170 0x0045B550
+// RECOVERY_LITERAL: v1 0x0068536C 0x0068536E $SG58199 0x0045B550
+// RECOVERY_LITERAL: v1 0x00685370 0x00685372 $SG58202 0x0045B550
+// RECOVERY_LITERAL: v1 0x00685374 0x00685376 $SG58203 0x0045B550
+// RECOVERY_LITERAL: v1 0x00685378 0x0068537A $SG58204 0x0045B550
+// RECOVERY_LITERAL: v1 0x0068537C 0x0068537E $SG58209 0x0045B550
+// RECOVERY_ASSOCIATED: v1 switch_targets 0x0045B550 0x0045BBF8 0x0045BC24 0x0045B720
+// RECOVERY_ASSOCIATED: v1 switch_selector 0x0045B550 0x0045BC24 0x0045BC42 0x0045B71A
+// ORIGINAL: 0x0045B550 ?draw_edit_pane@MainInterface@@QAEXXZ 0x0045B550-0x0045BBF7 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["src/maininterface.h", "git:11bfcdd0:recovery/tasks/maininterface-owner-coverage.json", "git:291c01ea:src/unrecovered/0045b550.cpp"], "reason": "Original owner calls, secondary interface receiver and ordinary embedded-member lifecycle identify this MainInterface operation; compatible historical seed spans are retained, without a matching claim."}
+// Historical seed interpretation below mistook retained font arguments
+// for extra find_font arguments; original45B5B7..45B5E5 retains all three.
+// TRIED: the 30-way switch is transcribed from the actual jump table (0x0045BBF8) and case table (0x0045BC24) read out of the image with pefile, not hand-decoded, so the VALUES it produces should be right even though the emitted `cmp`/`jmp` shape won't match a real jump table; find_font's three call sites each push one more dword than the declared 2-int signature consumes (`add esp,8` after three pushes) - the extra value is dropped rather than guessed at.
+void MainInterface::draw_edit_pane() {
+    if (WinScreenWidth < 1024 || MainInterfaceGlobal.button_group_[0].field_84_ != 1002) return;
+    RECT rect = editor_text_rect_;
+    MainInterfaceGlobal.Buffer::set_text_color(TextColourTable[22], TextColourTable[23], 1, 1);
+    MainInterfaceGlobal.Buffer::set_font(find_font(10, 0), find_font(10, 2), find_font(10, 1), 0);
+    MainInterfaceGlobal.Buffer::box_sprite(&rect, &InterfaceBoxStyles[0]);
+    expand_rect(&rect, -4, -4);
+    const int x = rect.left;
+    int y = rect.top;
+    char line[256];
+    char number[80];
+
+    line[0] = 0;
+    strcat(line, label_get(0x6A8 / 4));
+    strcat_colon(line);
+    strcat(line, "{");
+    strcat(line, MapFilePath);
+    strcat(line, "}");
+    MainInterfaceGlobal.Buffer::write_l(line, x, y);
+    y += MainInterfaceGlobal.Buffer::text_line_height();
+
+    line[0] = 0;
+    strcat(line, label_get(0x6A4 / 4));
+    strcat_colon(line);
+    switch (MapEditorPaintId) {
+    case 0: { LPSTR name = Labels.strings_ptr[0xEBC / 4]; strcat(line, StringTable.get(name)); } break;
+    case 1: { LPSTR name = Labels.strings_ptr[0xEC0 / 4]; strcat(line, StringTable.get(name)); } break;
+    case 2: { LPSTR name = Labels.strings_ptr[0xEC4 / 4]; strcat(line, StringTable.get(name)); } break;
+    case 3: { LPSTR name = Labels.strings_ptr[0xEC8 / 4]; strcat(line, StringTable.get(name)); } break;
+    case 4: { LPSTR name = Labels.strings_ptr[0xECC / 4]; strcat(line, StringTable.get(name)); } break;
+    case 5: { LPSTR name = Labels.strings_ptr[0xED0 / 4]; strcat(line, StringTable.get(name)); } break;
+    case 26: { LPSTR name = Natural[2].name_short; strcat(line, StringTable.get(name)); } break;
+    case 27: { LPSTR name = Natural[6].name_short; strcat(line, StringTable.get(name)); } break;
+    case 28: { LPSTR name = Natural[3].name_short; strcat(line, StringTable.get(name)); } break;
+    case 29: { LPSTR name = Natural[10].name_short; strcat(line, StringTable.get(name)); } break;
+    default: strcat(line, StringTable.get(Terraforming[MapEditorPaintId - 6].name[0])); break;
+    }
+    MainInterfaceGlobal.Buffer::write_l(line, x, y);
+    y += MainInterfaceGlobal.Buffer::text_line_height();
+
+    line[0] = 0;
+    strcat(line, label_get(0x684 / 4));
+    strcat_colon(line);
+    if (MapEditorBrushId == 1) {
+        { LPSTR name = Labels.strings_ptr[0x688 / 4]; strcat(line, StringTable.get(name)); }
+    } else {
+        _itoa(MapEditorBrushId != 0 ? MapEditorBrushId - 1 : 0, number, 10);
+        strcat(line, number);
+    }
+    MainInterfaceGlobal.Buffer::write_l(line, x, y);
+    y += MainInterfaceGlobal.Buffer::text_line_height();
+
+    line[0] = 0;
+    strcat(line, label_get(0xD7C / 4));
+    strcat_colon(line);
+    _itoa(MapLongitudeBounds / 2, number, 10);
+    strcat(line, number);
+    strcat(line, "x");
+    _itoa(MapLatitudeBounds, number, 10);
+    strcat(line, number);
+    strcat_space(line);
+    if (MapIsFlat & 1) {
+        strcat(line, label_get(0xD80 / 4));
+    } else {
+        strcat(line, label_get(0xD84 / 4));
+    }
+    MainInterfaceGlobal.Buffer::write_l(line, x, y);
+    y += MainInterfaceGlobal.Buffer::text_line_height();
+
+    line[0] = 0;
+    strcat(line, label_get(0x84 / 4));
+    strcat_colon(line);
+    strcat(line, "{");
+    // Original 0x45BA7E loads the cloud setting, not the planet-size setting.
+    strcat(line, label_get(0x50 / 4 + MapCloudCover));
+    strcat(line, "}");
+    MainInterfaceGlobal.Buffer::write_l(line, x, y);
+    y += MainInterfaceGlobal.Buffer::text_line_height();
+
+    line[0] = 0;
+    strcat(line, "{");
+    if (GetKeyState(VK_SCROLL) & 1) {
+        strcat(line, label_get(0xF50 / 4));
+    } else if (ConsoleGlobal.edit_lock()) {
+        strcat(line, label_get(0x1020 / 4));
+    } else {
+        strcat(line, label_get(0xF54 / 4));
+    }
+    strcat(line, "}");
+    MainInterfaceGlobal.Buffer::write_l(line, x, y);
+    y += MainInterfaceGlobal.Buffer::text_line_height();
+    soft_update(&editor_text_rect_);
+}
 
 // ORIGINAL: 0x0045BC50 ?on_redraw@MainInterface@@QAEXXZ 0x0045BC50-0x0045BE7D FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/maininterface.h", "git:11bfcdd0:recovery/tasks/maininterface-owner-coverage.json", "git:291c01ea:src/recovered/units/0045bc50.cpp"], "reason": "Original owner calls, secondary interface receiver and ordinary embedded-member lifecycle identify this MainInterface operation; compatible historical seed spans are retained, without a matching claim."}
@@ -867,6 +818,1538 @@ void MainInterface::on_redraw() {
     }
     ConsoleGlobal.update_data(1);
     redraw_complete();
+}
+
+// ORIGINAL: 0x0045EB80 ??1MainInterface@@QAE@XZ 0x0045EB80-0x0045EF0A;0x006552C0-0x0065552F FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["src/maininterface.h", "git:11bfcdd0:recovery/tasks/maininterface-owner-coverage.json", "git:291c01ea:src/unrecovered/0045eb80.cpp"], "reason": "Original owner calls, secondary interface receiver and ordinary embedded-member lifecycle identify this MainInterface operation; compatible historical seed spans are retained, without a matching claim."}
+// symbol    ??1MainInterface@@UAE@XZ
+// TRIED: plain reinterpret_cast pointer-offset calls into close()/dtors in disasm order (same shape as 0x00408170's AlphaSave dtor); compiles and matches through instruction #17, then diverges because the real destructor's ~35-state SEH unwind table (one `mov byte ptr [ebp-4], N` per sub-object cleanup, with matching funclets) only emerges from genuine implicit member/base destruction, not explicit calls in a hand-written body.
+// The implicitly defined destructor (no user declaration in maininterface.h)
+// supplies the reverse member/base teardown; VC6 emits it here as a COMDAT.
+
+// ORIGINAL: 0x0045BE80 ?set_date@MainInterface@@QAEXPAD@Z 0x0045BE80-0x0045C0AF FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["src/maininterface.h", "git:11bfcdd0:recovery/tasks/maininterface-owner-coverage.json", "git:291c01ea:src/recovered/units/0045be80.cpp"], "reason": "Original owner calls, secondary interface receiver and ordinary embedded-member lifecycle identify this MainInterface operation; compatible historical seed spans are retained, without a matching claim."}
+void MainInterface::set_date(char *) {
+    const int mode = IfaceIdToSlotStorage[ActiveIfaceIdStorage];
+    if (mode != 0 && mode != 10
+        && !(mode == 5 && (ReportIfGlobal.report_category_ == 4 || ReportIfGlobal.report_category_ == 5))) return;
+    set_font(&font2_, 0, 0, 0);
+    set_text_color(MessageWinTextColor, MessageWinTextBackground, 1, 1);
+    RECT rect;
+    UnionRect(&rect, &date_rect_, &rect3_);
+    expand_rect(&rect, 3, 3);
+    MainInterfaceGlobal.box_sprite(&rect, &InterfaceBoxStyles[21]);
+    RECT outline = rect;
+    MainInterfaceGlobal.box_sprite(&date_rect_, &InterfaceBoxStyles[18]);
+    rect = date_rect_;
+    expand_rect(&rect, -3, -3);
+    const int x = rect.left;
+    int y = rect.top;
+    StringTemp[0] = 0;
+    strcat(StringTemp, label_get(0));
+    space();
+    say_year(StringTemp);
+    // The image keeps a null test of the StringTemp address before strlen.
+    if (StringTemp) write_l(StringTemp, x, y, strlen(StringTemp));
+    y += text_line_height();
+    StringTemp[0] = 0;
+    strcat(StringTemp, label_get(0x90 / 4));
+    say_colon();
+    char number[80];
+    _itoa(static_cast<int>(static_cast<uint32_t>(PlayersData[ConsoleGlobal.faction_id_].energy_reserves)
+          - PlayersData[ConsoleGlobal.faction_id_].hurry_cost_total), number, 10);
+    strcat(StringTemp, number);
+    if (StringTemp) write_l(StringTemp, x, y, strlen(StringTemp));
+    soft_update(&outline);
+}
+
+// ORIGINAL: 0x0045C0B0 ?chat@MainInterface@@QAEXPADH@Z 0x0045C0B0-0x0045C0E6 BYTE_EXACT
+// LEVER: 2026-09-05 homed from 0045c0b0.cpp. No local Font here and so no SEH
+//   frame - the body is one straight line. `mov ecx, 0x7f67f8` is the real
+//   InterfaceMessageWin, and `[eax*4 + 0x68fa30]` is ChatItemIdTable indexed
+//   by the channel, which VC6 folds into the SIB addressing on its own.
+// size      53 bytes
+// prototype void (__thiscall ?chat@MainInterface@@QAEXPADH@Z)(MainInterface* this, int8*, int)
+// callers   1   call targets   2
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     0x00471530 0x00629710
+void MainInterface::chat(char *text, int channel) {
+    string_box_.add(text, 0x2710, 2);
+    InterfaceMessageWin.add_message(text, ChatItemIdTable[channel]);
+}
+
+// ORIGINAL: 0x0045C0F0 ?set_message@MainInterface@@QAEXPADHHHH@Z 0x0045C0F0-0x0045C163;0x00655745-0x00655757 BYTE_EXACT
+// LEVER: 2026-09-05 homed from 0045c0f0.cpp, exactly as that record's own
+//   LEVER line says: the LOCAL `Font font;` is what earns the SEH frame
+//   (`push -1 / push 0x65574d / mov fs:[0]`) - a non-trivially-destructible
+//   automatic under /GX - and direct calls to string_box_.add and the real
+//   InterfaceMessageWin reproduce the rest. Nothing names the three ints.
+//   `ret 0x14` pops this plus four arguments, so the signature is four ints
+//   after the text, exactly as the mangled name spells - none of them read.
+// size      114 bytes
+// prototype void (__thiscall ?set_message@MainInterface@@QAEXPADHHHH@Z)(MainInterface* this, int8*, int, int, int)
+// callers   0   call targets   3
+// kind      game
+// flags     frame;sp_ready;purged_ok
+// calls     0x00471530 0x00618EA0 0x00618EE0 0x00629710
+void MainInterface::set_message(char *text, int, int, int, int) {
+    Font font;
+    string_box_.add(text, 0x1388, 2);
+    InterfaceMessageWin.add_message(text, 0);
+}
+
+/*
+Purpose: Clear the interface message; the legacy implementation is intentionally empty.
+// ORIGINAL: 0x0045C170 ?clear_message@MainInterface@@QAEXXZ 0x0045C170-0x0045C171 BYTE_EXACT
+// size      1 bytes
+// prototype void (__thiscall ?clear_message@MainInterface@@QAEXXZ)(MainInterface* this)
+// callers   1   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+// notes     Runtime redirect installed by DllMain after byte-signature validation
+Return Value: n/a
+Status: Complete
+*/
+void MainInterface::clear_message() {
+}
+
+/*
+// ORIGINAL: 0x0045C180 ?timer_callback_daemon@MainInterface@@QAEXH@Z 0x0045C180-0x0045C1F4 FILE BYTE_EXACT
+// TRIED: the scaffold bound the IAT slot as `static int *const g_00669328`
+// and dispatched through its own `UnionRectProc` typedef; the slot is
+// USER32!UnionRect (tools/iat_names.py), and windows.h already declares it, so
+// TRIED: 2026-09-03 homing pass. The body is faithful - alert_/time1_/time2_
+//        by name, the switch and the UnionRect call all land - and it still
+//        measures MISMATCH 6/42, because the image CALLS Time::stop
+//        (0x00616730) here while time.h keeps `stop` in-class MEASURED so
+//        that `close` and `~Time` inline it. VC6 has no __declspec(noinline),
+//        so the one source cannot serve both call sites: this tree expands
+//        the whole teardown (the `not edi / and edi, 1` flush test) in both
+//        switch arms, 80 instructions against the image's 42. Same ceiling
+//        time.h already documents for port_to_port / has_tech /
+//        do_all_non_input. Fixing it means splitting `stop` into an in-class
+//        inline for `close`/`~Time` and an out-of-line definition for the
+//        daemon callers - time.h, not this TU.
+// TRIED: the scaffold bound the IAT slot as `static int *const g_00669328`
+// `call dword ptr [__imp_UnionRect]`. The offsets the scaffold cast through
+// are the declared members alert_ / time1_ / time2_
+// (tools/header_offsets.py: 0x216f0 / 0x25040 / 0x25068), so the body reads
+// them by name now.
+*/
+void MainInterface::timer_callback_daemon(int a1) {
+    RECT local;
+    switch (a1) {
+    case 0:
+        time1_.stop();
+        break;
+    case 1:
+        if (alert_ == -1) {
+            time2_.stop();
+            return;
+        }
+        alert_ += 1;
+        UnionRect(&local,
+                  &menu_animation_bounds_, &multiplayer_animation_bounds_);
+        GraphicWin::soft_update(&local);
+        break;
+    }
+}
+
+/*
+// ORIGINAL: 0x0045C200 ?timer_callback_daemon@MainInterface@@QAAXHH@Z 0x0045C200-0x0045C273 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["pinned image 01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf: 0x45C200 reads callback parameters from [ebp+8]/[ebp+0xC], branches on mode 0/1, and accesses context+0x216F0,+0x25040,+0x25068,+0xDE0,+0xDF0", "src/maininterface.h declares MainInterface at the exact receiver layout, with alert_ at +0x216F0, time1_ at +0x25040, time2_ at +0x25068, and the corresponding RECT members at +0xDE0/+0xDF0", "MainInterface::init registers the free callback with borrowed this context for both embedded Time instances; mode 0/1 selects time1_/time2_", "neighboring mapped MainInterface::timer_callback_daemon(int) and set_alert(int) access the same genuine members; the callback remains a free two-argument __cdecl entry"], "reason": "Keep the exact free callback entry, express the borrowed context as the existing MainInterface owner, and use that owner's fields. The friend declaration grants only this callback access; it does not turn it into a member or alter registration/lifetime. The stripped catalogue spelling is not proof of the intended source type."}
+// symbol    ?main_interface_timer_callback@@YAXHPAX@Z
+// TRIED: both stack parameters are read directly ([ebp+8], [ebp+0xc]) with no
+//        `this` anywhere, so the scaffold's MainInterface member cannot be
+//        defined out-of-line - that adds an implicit `this` ahead of them and
+//        shifts both to +0xc/+0x10. It is a free function here.
+// TRIED: the same `Time::stop` ceiling as 0x0045C180. The image CALLS
+//        0x00616730; time.h keeps `stop` in-class MEASURED so `close`/`~Time`
+//        inline it, and VC6 has no noinline. Demoted rather than mismatched
+//        forever; split `stop` in time.h and both bodies re-earn.
+*/
+void __cdecl main_interface_timer_callback(int a1, void *context) {
+    if (context == nullptr) return;
+
+    MainInterface *self = static_cast<MainInterface *>(context);
+    switch (a1) {
+    case 0:
+        self->time1_.stop();
+        break;
+    case 1: {
+        if (self->alert_ == static_cast<uint32_t>(-1)) {
+            self->time2_.stop();
+            return;
+        }
+        self->alert_ += 1;
+
+        RECT rc;
+        UnionRect(&rc, &self->menu_animation_bounds_,
+                  &self->multiplayer_animation_bounds_);
+        self->soft_update(&rc);
+        break;
+    }
+    }
+}
+
+/*
+Purpose: Unknown; the legacy implementation ignores its arguments and returns.
+// ORIGINAL: 0x0045C280 ?UNK1@MainInterface@@QAEXH@Z 0x0045C280-0x0045C283 BYTE_EXACT
+// size      3 bytes
+// prototype void (__thiscall ?UNK1@MainInterface@@QAEXH@Z)(MainInterface* this, int)
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: n/a
+Status: Complete
+*/
+void MainInterface::UNK1(int) {
+}
+
+// ORIGINAL: 0x0045C290 ?restore_back@MainInterface@@QAEXH@Z 0x0045C290-0x0045C393 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"reason":"The receiver owns the six frame RECTs; drawing uses the separate process-global MainInterfaceGlobal Buffer, not the receiver's Buffer.","evidence":["pinned:0x0045C290 reads receiver+D80/D90/DA0/DB0/DC0/DD0","src/maininterface.h:rect4_,right_frame_rect_,info_panel_frame_,lower_frame_rect_,rect1_,lower_animation_bounds_","src/maininterface.h:MainInterfaceGlobal;src/buffer.h:restore_clip uses rect2_; global+444 is Buffer and global+474 is rect2_"]}
+// size      259 bytes
+// prototype void (__thiscall ?restore_back@MainInterface@@QAEXH@Z)(MainInterface* this, int)
+// callers   12   call targets   2
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     0x005D8000 0x005DA860
+
+// WORKAROUND(noinline): on_redraw, slide_show and slide_hide (this band) and
+// eight other units call 0x0045C290 out of line; as spelled here the body is
+// under VC6's per-callee auto-inline size cap and /Ob2 expands it into
+// on_redraw. The original spelling that is over the cap is not found.
+#pragma auto_inline(off)
+void MainInterface::restore_back(int a1) {
+    if (a1 != 0) {
+        MainInterfaceGlobal.Buffer::restore_clip();
+    }
+    restore_back_strip(&rect4_, 0);
+    restore_back_strip(MainInterfaceTileFlag != 0 ? &lower_animation_bounds_
+                                                  : &lower_frame_rect_, 1);
+    restore_back_strip(MainInterfaceTileFlag != 0 ? &rect1_ : &info_panel_frame_, 0);
+    restore_back_strip(&right_frame_rect_, 0);
+}
+#pragma auto_inline(on)
+
+// ORIGINAL: 0x0045C3A0 ?redraw_complete@MainInterface@@QAEXXZ 0x0045C3A0-0x0045C5AF FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["src/maininterface.h", "git:11bfcdd0:recovery/tasks/maininterface-owner-coverage.json", "git:291c01ea:src/recovered/units/0045c3a0.cpp"], "reason": "Original owner calls, secondary interface receiver and ordinary embedded-member lifecycle identify this MainInterface operation; compatible historical seed spans are retained, without a matching claim."}
+void MainInterface::redraw_complete() {
+    if (IfaceIdToSlotStorage[ActiveIfaceIdStorage] != 0
+        && MainInterfaceGlobal.field_4_ != 10) return;
+    char text[256];
+    RECT button_rect;
+    MainInterfaceGlobal.set_text_color(0x65, -1, 1, 1);
+    text[0] = 0;
+    strcat(text, StringTable.get(Labels.strings_ptr[0x68 / 4]));
+    CharUpperA(text);
+    spot_.get_rect(5, 0, &button_rect);
+    MainInterfaceGlobal.set_font(&font1_, 0, 0, 0);
+    if ((GameDataStateStorage.fields_.game_state_ & 2) && (!IsMultiplayerNet
+        || !(GameDataStateStorage.fields_.net_turn_flags_ & 0x10) || GameDataStateStorage.fields_.net_turn_faction_ == ConsoleGlobal.faction_id_)
+        && (ConsoleGlobal.field_23BE4_ || (IsMultiplayerNet
+            && NetDaemonNet.primary_state_.trailing_words_[6] != 0xFF
+            && NetDaemonNet.primary_state_.trailing_words_[6] != 0))) {
+        flic2_.decode_stored_frame();
+        MainInterfaceEndTurnAnimation = 1;
+    } else {
+        flic2_.rewind();
+        flic2_.decode_stored_frame();
+        MainInterfaceEndTurnAnimation = 0;
+    }
+    if (IsMultiplayerNet && (GameDataStateStorage.fields_.game_state_ & 2)
+        && !(GameDataStateStorage.fields_.net_turn_flags_ & 0x10)
+        && NetDaemonNet.primary_state_.trailing_words_[6] != 0xFF
+        && (NetDaemonNet.primary_state_.trailing_words_[6] & (1u << ConsoleGlobal.faction_id_))) {
+        text[0] = 0;
+        strcat(text, StringTable.get(Labels.strings_ptr[0x3FC / 4]));
+    } else {
+        text[0] = 0;
+        strcat(text, StringTable.get(Labels.strings_ptr[0x68 / 4]));
+    }
+    ++MainInterfaceRedrawCount;
+    CharUpperA(text);
+    MainInterfaceGlobal.set_text_color(0x65, -1, 1, 1);
+    // Same null test of the buffer address before strlen as set_date.
+    if (text) MainInterfaceGlobal.write_cent_l(text, &button_rect, strlen(text));
+    MainInterfaceGlobal.soft_update(&button_rect);
+}
+
+/*
+Purpose: Unknown; the legacy implementation is a bare return with no body.
+// ORIGINAL: 0x0045C5B0 ?UNK2@MainInterface@@QAEXXZ 0x0045C5B0-0x0045C5B1 BYTE_EXACT
+// size      1 bytes
+// prototype void (__thiscall ?UNK2@MainInterface@@QAEXXZ)(MainInterface* this)
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: n/a
+Status: Complete
+*/
+void MainInterface::UNK2() {
+}
+
+// ORIGINAL: 0x0045C5C0 ?on_scrolling@MainInterface@@QAEXHH@Z 0x0045C5C0-0x0045C5F4 FILE BYTE_EXACT
+// symbol    ?on_scrolling@MainInterface@@UAEXHH@Z
+// LEVER: 2026-09-04 every dispatch in this file went from a VCall shim to a
+//   named virtual - IfaceRegistryEntry (maininterface.h) declares the
+//   nineteen slots the concrete interface table at 0x66C544 installs, so
+//   `target->on_iface_left_click(a1, a2)` is the image's
+//   `mov edx,[ecx] / call dword ptr [edx+0xNN]` with no shim. All sixteen
+//   bodies that dispatch re-measured BYTE_EXACT through the change. Binding
+//   IfaceRegistry as `IfaceRegistryEntry *const *const` instead of
+//   `int *const` costs the match: VC6 then materialises the table pointer
+//   with its own `mov reg,[imm]` instead of folding the index into the
+//   address, so the binding stays `int *const` and the cast happens at the
+//   use.
+// size      52 bytes
+// prototype void (__thiscall ?on_scrolling@MainInterface@@QAEXHH@Z)(MainInterface* this, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     (none)
+// indirect  0x0045C5ED
+// PRESERVED UNIT - measured BYTE_EXACT.
+//
+// Kept for COVERAGE. This directory IS on the ratchet: every file here
+// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
+// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
+// quarter of the project's total. It is still in no build; the earlier
+// header said "on no ratchet", which stopped being true when the map
+// moved into src/ and was still being written into new files.
+//
+// address        0x0045C5C0
+// measured tier  BYTE_EXACT
+//
+// The WHOLE unit as measured, scaffolding included: for the units
+// that are byte-exact yet refuse extraction, the agent tuned the
+// emitted scaffolding and the body alone will not reproduce the
+// verdict. To resume, copy everything below back over
+//   build/byte-match/0045c5c0/unit.cpp
+// and score it with tools/agent_brief.py.
+// GENERATED SKELETON - tools/emit_translation_unit.py
+// subject: ?on_scrolling@MainInterface@@QAEXHH@Z  at 0x0045C5C0  (52 bytes)
+//
+// A VERIFICATION ARTIFACT, not product source: classes are opaque and
+// globals are bound to fixed addresses, because both are byte-visible
+// and both differ from the style src/ is written in.
+//
+// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
+// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
+// and declaring `int i` twice in one function (VC6 leaks for-scope).
+// static_cast/reinterpret_cast are fine and are the right spelling.
+//
+// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
+// attempts to it. They are here rather than in a prompt so the next
+// agent does not rediscover them:
+//
+//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
+//    swapped; `if (x) {...}` gives `je`.
+//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
+//    two special cases branching FAR away, write them negated and
+//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
+//    sequential guard clauses, which inline each body instead.
+//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
+//    a thiscall function POINTER, take a member-function pointer of a
+//    dummy class instead of spelling the convention. An indirect VIRTUAL
+//    call is spelled by the name of the method, which is what makes
+//    `call dword ptr [eax+0xNN]`.
+//  * Loop form is visible: while / do-while / for lower differently,
+//    and so does counting up versus down.
+//  * If the original dedicates a callee-saved register to a constant
+//    across the whole body (an extra `push ebx`/`push edi` in the
+//    prologue), it had enough register pressure to do so. That is a
+//    hard case - the tool reports a similarity ratio so you can tell a
+//    near miss from a wrong body.
+
+void MainInterface::on_scrolling(int a1, int a2) {
+    if (WorldClimateSkipTerrainClear != 1u) {
+        int index = ActiveIfaceIdStorage;
+        int subindex = IfaceIdToSlotStorage[index];
+        SubInterface *target = InterfaceRegistry[subindex];
+        if (target != 0) {
+            target->on_iface_scrolling(a1, a2);
+        }
+    }
+}
+
+// ORIGINAL: 0x0045C600 ?on_scrolled@MainInterface@@QAEXHH@Z 0x0045C600-0x0045C634 FILE BYTE_EXACT
+// symbol    ?on_scrolled@MainInterface@@UAEXHH@Z
+// size      52 bytes
+// prototype void (__thiscall ?on_scrolled@MainInterface@@QAEXHH@Z)(MainInterface* this, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     (none)
+// indirect  0x0045C62D
+// PRESERVED UNIT - measured BYTE_EXACT.
+//
+// Kept for COVERAGE. This directory IS on the ratchet: every file here
+// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
+// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
+// quarter of the project's total. It is still in no build; the earlier
+// header said "on no ratchet", which stopped being true when the map
+// moved into src/ and was still being written into new files.
+//
+// address        0x0045C600
+// measured tier  BYTE_EXACT
+//
+// The WHOLE unit as measured, scaffolding included: for the units
+// that are byte-exact yet refuse extraction, the agent tuned the
+// emitted scaffolding and the body alone will not reproduce the
+// verdict. To resume, copy everything below back over
+//   build/byte-match/0045c600/unit.cpp
+// and score it with tools/agent_brief.py.
+// GENERATED SKELETON - tools/emit_translation_unit.py
+// subject: ?on_scrolled@MainInterface@@QAEXHH@Z  at 0x0045C600  (52 bytes)
+//
+// A VERIFICATION ARTIFACT, not product source: classes are opaque and
+// globals are bound to fixed addresses, because both are byte-visible
+// and both differ from the style src/ is written in.
+//
+// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
+// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
+// and declaring `int i` twice in one function (VC6 leaks for-scope).
+// static_cast/reinterpret_cast are fine and are the right spelling.
+//
+// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
+// attempts to it. They are here rather than in a prompt so the next
+// agent does not rediscover them:
+//
+//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
+//    swapped; `if (x) {...}` gives `je`.
+//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
+//    two special cases branching FAR away, write them negated and
+//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
+//    sequential guard clauses, which inline each body instead.
+//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
+//    a thiscall function POINTER, take a member-function pointer of a
+//    dummy class instead of spelling the convention. An indirect VIRTUAL
+//    call is spelled by the name of the method, which is what makes
+//    `call dword ptr [eax+0xNN]`.
+//  * Loop form is visible: while / do-while / for lower differently,
+//    and so does counting up versus down.
+//  * If the original dedicates a callee-saved register to a constant
+//    across the whole body (an extra `push ebx`/`push edi` in the
+//    prologue), it had enough register pressure to do so. That is a
+//    hard case - the tool reports a similarity ratio so you can tell a
+//    near miss from a wrong body.
+
+void MainInterface::on_scrolled(int a1, int a2) {
+    if (WorldClimateSkipTerrainClear != 1u) {
+        int group = IfaceIdToSlotStorage[ActiveIfaceIdStorage];
+        SubInterface *target = InterfaceRegistry[group];
+        if (target) {
+            target->on_iface_scrolled(a1, a2);
+        }
+    }
+}
+
+// ORIGINAL: 0x0045C640 ?on_left_double_click@MainInterface@@QAEXHH@Z 0x0045C640-0x0045C674 FILE BYTE_EXACT
+// symbol    ?on_left_double_click@MainInterface@@UAEXHH@Z
+// size      52 bytes
+// prototype void (__thiscall ?on_left_double_click@MainInterface@@QAEXHH@Z)(MainInterface* this, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     (none)
+// indirect  0x0045C66D
+// PRESERVED UNIT - measured BYTE_EXACT.
+//
+// Kept for COVERAGE. This directory IS on the ratchet: every file here
+// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
+// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
+// quarter of the project's total. It is still in no build; the earlier
+// header said "on no ratchet", which stopped being true when the map
+// moved into src/ and was still being written into new files.
+//
+// address        0x0045C640
+// measured tier  BYTE_EXACT
+//
+// The WHOLE unit as measured, scaffolding included: for the units
+// that are byte-exact yet refuse extraction, the agent tuned the
+// emitted scaffolding and the body alone will not reproduce the
+// verdict. To resume, copy everything below back over
+//   build/byte-match/0045c640/unit.cpp
+// and score it with tools/agent_brief.py.
+// GENERATED SKELETON - tools/emit_translation_unit.py
+// subject: ?on_left_double_click@MainInterface@@QAEXHH@Z  at 0x0045C640  (52 bytes)
+//
+// A VERIFICATION ARTIFACT, not product source: classes are opaque and
+// globals are bound to fixed addresses, because both are byte-visible
+// and both differ from the style src/ is written in.
+//
+// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
+// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
+// and declaring `int i` twice in one function (VC6 leaks for-scope).
+// static_cast/reinterpret_cast are fine and are the right spelling.
+//
+// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
+// attempts to it. They are here rather than in a prompt so the next
+// agent does not rediscover them:
+//
+//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
+//    swapped; `if (x) {...}` gives `je`.
+//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
+//    two special cases branching FAR away, write them negated and
+//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
+//    sequential guard clauses, which inline each body instead.
+//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
+//    a thiscall function POINTER, take a member-function pointer of a
+//    dummy class instead of spelling the convention. An indirect VIRTUAL
+//    call is spelled by the name of the method, which is what makes
+//    `call dword ptr [eax+0xNN]`.
+//  * Loop form is visible: while / do-while / for lower differently,
+//    and so does counting up versus down.
+//  * If the original dedicates a callee-saved register to a constant
+//    across the whole body (an extra `push ebx`/`push edi` in the
+//    prologue), it had enough register pressure to do so. That is a
+//    hard case - the tool reports a similarity ratio so you can tell a
+//    near miss from a wrong body.
+
+void MainInterface::on_left_double_click(int a1, int a2) {
+    if (WorldClimateSkipTerrainClear != 1u) {
+        int index = ActiveIfaceIdStorage;
+        int subindex = IfaceIdToSlotStorage[index];
+        SubInterface *target = InterfaceRegistry[subindex];
+        if (target != 0) {
+            target->on_iface_left_double_click(a1, a2);
+        }
+    }
+}
+
+// ORIGINAL: 0x0045C680 ?on_right_double_click@MainInterface@@QAEXHH@Z 0x0045C680-0x0045C6B4 FILE BYTE_EXACT
+// symbol    ?on_right_double_click@MainInterface@@UAEXHH@Z
+// size      52 bytes
+// prototype void (__thiscall ?on_right_double_click@MainInterface@@QAEXHH@Z)(MainInterface* this, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     (none)
+// indirect  0x0045C6AD
+// PRESERVED UNIT - measured BYTE_EXACT.
+//
+// Kept for COVERAGE. This directory IS on the ratchet: every file here
+// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
+// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
+// quarter of the project's total. It is still in no build; the earlier
+// header said "on no ratchet", which stopped being true when the map
+// moved into src/ and was still being written into new files.
+//
+// address        0x0045C680
+// measured tier  BYTE_EXACT
+//
+// The WHOLE unit as measured, scaffolding included: for the units
+// that are byte-exact yet refuse extraction, the agent tuned the
+// emitted scaffolding and the body alone will not reproduce the
+// verdict. To resume, copy everything below back over
+//   build/byte-match/0045c680/unit.cpp
+// and score it with tools/agent_brief.py.
+// GENERATED SKELETON - tools/emit_translation_unit.py
+// subject: ?on_right_double_click@MainInterface@@QAEXHH@Z  at 0x0045C680  (52 bytes)
+//
+// A VERIFICATION ARTIFACT, not product source: classes are opaque and
+// globals are bound to fixed addresses, because both are byte-visible
+// and both differ from the style src/ is written in.
+//
+// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
+// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
+// and declaring `int i` twice in one function (VC6 leaks for-scope).
+// static_cast/reinterpret_cast are fine and are the right spelling.
+//
+// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
+// attempts to it. They are here rather than in a prompt so the next
+// agent does not rediscover them:
+//
+//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
+//    swapped; `if (x) {...}` gives `je`.
+//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
+//    two special cases branching FAR away, write them negated and
+//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
+//    sequential guard clauses, which inline each body instead.
+//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
+//    a thiscall function POINTER, take a member-function pointer of a
+//    dummy class instead of spelling the convention. An indirect VIRTUAL
+//    call is spelled by the name of the method, which is what makes
+//    `call dword ptr [eax+0xNN]`.
+//  * Loop form is visible: while / do-while / for lower differently,
+//    and so does counting up versus down.
+//  * If the original dedicates a callee-saved register to a constant
+//    across the whole body (an extra `push ebx`/`push edi` in the
+//    prologue), it had enough register pressure to do so. That is a
+//    hard case - the tool reports a similarity ratio so you can tell a
+//    near miss from a wrong body.
+
+void MainInterface::on_right_double_click(int a1, int a2) {
+    if (WorldClimateSkipTerrainClear != 1u) {
+        int interface_index = IfaceIdToSlotStorage[ActiveIfaceIdStorage];
+        SubInterface *target = InterfaceRegistry[interface_index];
+        if (target != 0) {
+            target->on_iface_right_double_click(a1, a2);
+        }
+    }
+}
+
+// ORIGINAL: 0x0045C6C0 ?on_left_up@MainInterface@@QAEXHH@Z 0x0045C6C0-0x0045C6F4 FILE BYTE_EXACT
+// symbol    ?on_left_up@MainInterface@@UAEXHH@Z
+// size      52 bytes
+// prototype void (__thiscall ?on_left_up@MainInterface@@QAEXHH@Z)(MainInterface* this, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     (none)
+// indirect  0x0045C6ED
+// PRESERVED UNIT - measured BYTE_EXACT.
+//
+// Kept for COVERAGE. This directory IS on the ratchet: every file here
+// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
+// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
+// quarter of the project's total. It is still in no build; the earlier
+// header said "on no ratchet", which stopped being true when the map
+// moved into src/ and was still being written into new files.
+//
+// address        0x0045C6C0
+// measured tier  BYTE_EXACT
+//
+// The WHOLE unit as measured, scaffolding included: for the units
+// that are byte-exact yet refuse extraction, the agent tuned the
+// emitted scaffolding and the body alone will not reproduce the
+// verdict. To resume, copy everything below back over
+//   build/byte-match/0045c6c0/unit.cpp
+// and score it with tools/agent_brief.py.
+// GENERATED SKELETON - tools/emit_translation_unit.py
+// subject: ?on_left_up@MainInterface@@QAEXHH@Z  at 0x0045C6C0  (52 bytes)
+//
+// A VERIFICATION ARTIFACT, not product source: classes are opaque and
+// globals are bound to fixed addresses, because both are byte-visible
+// and both differ from the style src/ is written in.
+//
+// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
+// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
+// and declaring `int i` twice in one function (VC6 leaks for-scope).
+// static_cast/reinterpret_cast are fine and are the right spelling.
+//
+// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
+// attempts to it. They are here rather than in a prompt so the next
+// agent does not rediscover them:
+//
+//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
+//    swapped; `if (x) {...}` gives `je`.
+//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
+//    two special cases branching FAR away, write them negated and
+//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
+//    sequential guard clauses, which inline each body instead.
+//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
+//    a thiscall function POINTER, take a member-function pointer of a
+//    dummy class instead of spelling the convention. An indirect VIRTUAL
+//    call is spelled by the name of the method, which is what makes
+//    `call dword ptr [eax+0xNN]`.
+//  * Loop form is visible: while / do-while / for lower differently,
+//    and so does counting up versus down.
+//  * If the original dedicates a callee-saved register to a constant
+//    across the whole body (an extra `push ebx`/`push edi` in the
+//    prologue), it had enough register pressure to do so. That is a
+//    hard case - the tool reports a similarity ratio so you can tell a
+//    near miss from a wrong body.
+
+void MainInterface::on_left_up(int a1, int a2) {
+    if (WorldClimateSkipTerrainClear != 1u) {
+        int group = IfaceIdToSlotStorage[ActiveIfaceIdStorage];
+        SubInterface *target = InterfaceRegistry[group];
+        if (target) {
+            target->on_iface_left_up(a1, a2);
+        }
+    }
+}
+
+// THE RECEIVER MAP, RESOLVED. Every body below this line until the next
+// non-iface method takes the IfaceRegistryEntry subobject as `this`, not the
+// window front - so the members it names compile base-relative:
+//
+//     spot_                  ->  [esi + 0x24620]   (front + 0x25034)
+//     iface_redraw_pending_  ->  [esi + 0x20CD8]   (front + 0x216EC)
+//     redraw_complete()      ->  lea ecx,[esi - 0xA14] then call
+//
+// That is not a spelling this tree chose. VC6 12.00.8168 compiles an override
+// of a SECONDARY base's virtual with the base subobject as `this`, puts the
+// override's raw address in the secondary vftable, and emits no adjustor
+// thunk - probed against a GraphicWin-sized first base under /O2 /Gy /GR- /GX
+// on 2026-09-05. The image is the same shape: the handlers read the entry-
+// relative offsets above, the table at 0x66C544 holds the raw bodies, and
+// .text has no `sub ecx,0xA14` thunk anywhere. See maininterface.h.
+
+// The second cursor hit-test and hovered ids belong to ConsoleStatusWin:
+// its +0x15E0 Spot and +0x15C4/+0x15C8 ids are original 0x008C6B48 and
+// 0x008C6B2C/0x008C6B30. Vehicle removal compacts the same vehicle member.
+
+// ORIGINAL: 0x0045C700 ?on_left_click@MainInterface@@QAEXHH@Z 0x0045C700-0x0045C734 FILE BYTE_EXACT
+// symbol    ?on_left_click@MainInterface@@UAEXHH@Z
+// size      52 bytes
+// prototype void (__thiscall ?on_left_click@MainInterface@@QAEXHH@Z)(MainInterface* this, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     (none)
+// indirect  0x0045C72D
+// PRESERVED UNIT - measured BYTE_EXACT.
+//
+// Kept for COVERAGE. This directory IS on the ratchet: every file here
+// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
+// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
+// quarter of the project's total. It is still in no build; the earlier
+// header said "on no ratchet", which stopped being true when the map
+// moved into src/ and was still being written into new files.
+//
+// address        0x0045C700
+// measured tier  BYTE_EXACT
+//
+// The WHOLE unit as measured, scaffolding included: for the units
+// that are byte-exact yet refuse extraction, the agent tuned the
+// emitted scaffolding and the body alone will not reproduce the
+// verdict. To resume, copy everything below back over
+//   build/byte-match/0045c700/unit.cpp
+// and score it with tools/agent_brief.py.
+// GENERATED SKELETON - tools/emit_translation_unit.py
+// subject: ?on_left_click@MainInterface@@QAEXHH@Z  at 0x0045C700  (52 bytes)
+//
+// A VERIFICATION ARTIFACT, not product source: classes are opaque and
+// globals are bound to fixed addresses, because both are byte-visible
+// and both differ from the style src/ is written in.
+//
+// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
+// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
+// and declaring `int i` twice in one function (VC6 leaks for-scope).
+// static_cast/reinterpret_cast are fine and are the right spelling.
+//
+// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
+// attempts to it. They are here rather than in a prompt so the next
+// agent does not rediscover them:
+//
+//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
+//    swapped; `if (x) {...}` gives `je`.
+//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
+//    two special cases branching FAR away, write them negated and
+//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
+//    sequential guard clauses, which inline each body instead.
+//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
+//    a thiscall function POINTER, take a member-function pointer of a
+//    dummy class instead of spelling the convention. An indirect VIRTUAL
+//    call is spelled by the name of the method, which is what makes
+//    `call dword ptr [eax+0xNN]`.
+//  * Loop form is visible: while / do-while / for lower differently,
+//    and so does counting up versus down.
+//  * If the original dedicates a callee-saved register to a constant
+//    across the whole body (an extra `push ebx`/`push edi` in the
+//    prologue), it had enough register pressure to do so. That is a
+//    hard case - the tool reports a similarity ratio so you can tell a
+//    near miss from a wrong body.
+
+void MainInterface::on_left_click(int a1, int a2) {
+    if (WorldClimateSkipTerrainClear != 1u) {
+        int index = ActiveIfaceIdStorage;
+        int subindex = IfaceIdToSlotStorage[index];
+        SubInterface *target = InterfaceRegistry[subindex];
+        if (target != 0) {
+            target->on_iface_left_click(a1, a2);
+        }
+    }
+}
+
+// ORIGINAL: 0x0045C740 ?on_right_click@MainInterface@@QAEXHH@Z 0x0045C740-0x0045C774 FILE BYTE_EXACT
+// symbol    ?on_right_click@MainInterface@@UAEXHH@Z
+// size      52 bytes
+// prototype void (__thiscall ?on_right_click@MainInterface@@QAEXHH@Z)(MainInterface* this, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     (none)
+// indirect  0x0045C76D
+// PRESERVED UNIT - measured BYTE_EXACT.
+//
+// Kept for COVERAGE. This directory IS on the ratchet: every file here
+// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
+// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
+// quarter of the project's total. It is still in no build; the earlier
+// header said "on no ratchet", which stopped being true when the map
+// moved into src/ and was still being written into new files.
+//
+// address        0x0045C740
+// measured tier  BYTE_EXACT
+//
+// The WHOLE unit as measured, scaffolding included: for the units
+// that are byte-exact yet refuse extraction, the agent tuned the
+// emitted scaffolding and the body alone will not reproduce the
+// verdict. To resume, copy everything below back over
+//   build/byte-match/0045c740/unit.cpp
+// and score it with tools/agent_brief.py.
+// GENERATED SKELETON - tools/emit_translation_unit.py
+// subject: ?on_right_click@MainInterface@@QAEXHH@Z  at 0x0045C740  (52 bytes)
+//
+// A VERIFICATION ARTIFACT, not product source: classes are opaque and
+// globals are bound to fixed addresses, because both are byte-visible
+// and both differ from the style src/ is written in.
+//
+// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
+// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
+// and declaring `int i` twice in one function (VC6 leaks for-scope).
+// static_cast/reinterpret_cast are fine and are the right spelling.
+//
+// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
+// attempts to it. They are here rather than in a prompt so the next
+// agent does not rediscover them:
+//
+//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
+//    swapped; `if (x) {...}` gives `je`.
+//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
+//    two special cases branching FAR away, write them negated and
+//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
+//    sequential guard clauses, which inline each body instead.
+//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
+//    a thiscall function POINTER, take a member-function pointer of a
+//    dummy class instead of spelling the convention. An indirect VIRTUAL
+//    call is spelled by the name of the method, which is what makes
+//    `call dword ptr [eax+0xNN]`.
+//  * Loop form is visible: while / do-while / for lower differently,
+//    and so does counting up versus down.
+//  * If the original dedicates a callee-saved register to a constant
+//    across the whole body (an extra `push ebx`/`push edi` in the
+//    prologue), it had enough register pressure to do so. That is a
+//    hard case - the tool reports a similarity ratio so you can tell a
+//    near miss from a wrong body.
+
+void MainInterface::on_right_click(int a1, int a2) {
+    if (WorldClimateSkipTerrainClear != 1u) {
+        int interface_index = IfaceIdToSlotStorage[ActiveIfaceIdStorage];
+        SubInterface *target = InterfaceRegistry[interface_index];
+        if (target != 0) {
+            target->on_iface_right_click(a1, a2);
+        }
+    }
+}
+
+// ORIGINAL: 0x0045C780 ?on_left_down@MainInterface@@QAEXHH@Z 0x0045C780-0x0045C7B4 FILE BYTE_EXACT
+// symbol    ?on_left_down@MainInterface@@UAEXHH@Z
+// size      52 bytes
+// prototype void (__thiscall ?on_left_down@MainInterface@@QAEXHH@Z)(MainInterface* this, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     (none)
+// indirect  0x0045C7AD
+// PRESERVED UNIT - measured BYTE_EXACT.
+//
+// Kept for COVERAGE. This directory IS on the ratchet: every file here
+// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
+// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
+// quarter of the project's total. It is still in no build; the earlier
+// header said "on no ratchet", which stopped being true when the map
+// moved into src/ and was still being written into new files.
+//
+// address        0x0045C780
+// measured tier  BYTE_EXACT
+//
+// The WHOLE unit as measured, scaffolding included: for the units
+// that are byte-exact yet refuse extraction, the agent tuned the
+// emitted scaffolding and the body alone will not reproduce the
+// verdict. To resume, copy everything below back over
+//   build/byte-match/0045c780/unit.cpp
+// and score it with tools/agent_brief.py.
+// GENERATED SKELETON - tools/emit_translation_unit.py
+// subject: ?on_left_down@MainInterface@@QAEXHH@Z  at 0x0045C780  (52 bytes)
+//
+// A VERIFICATION ARTIFACT, not product source: classes are opaque and
+// globals are bound to fixed addresses, because both are byte-visible
+// and both differ from the style src/ is written in.
+//
+// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
+// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
+// and declaring `int i` twice in one function (VC6 leaks for-scope).
+// static_cast/reinterpret_cast are fine and are the right spelling.
+//
+// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
+// attempts to it. They are here rather than in a prompt so the next
+// agent does not rediscover them:
+//
+//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
+//    swapped; `if (x) {...}` gives `je`.
+//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
+//    two special cases branching FAR away, write them negated and
+//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
+//    sequential guard clauses, which inline each body instead.
+//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
+//    a thiscall function POINTER, take a member-function pointer of a
+//    dummy class instead of spelling the convention. An indirect VIRTUAL
+//    call is spelled by the name of the method, which is what makes
+//    `call dword ptr [eax+0xNN]`.
+//  * Loop form is visible: while / do-while / for lower differently,
+//    and so does counting up versus down.
+//  * If the original dedicates a callee-saved register to a constant
+//    across the whole body (an extra `push ebx`/`push edi` in the
+//    prologue), it had enough register pressure to do so. That is a
+//    hard case - the tool reports a similarity ratio so you can tell a
+//    near miss from a wrong body.
+
+void MainInterface::on_left_down(int a1, int a2) {
+    if (WorldClimateSkipTerrainClear != 1u) {
+        int group = IfaceIdToSlotStorage[ActiveIfaceIdStorage];
+        SubInterface *target = InterfaceRegistry[group];
+        if (target) {
+            target->on_iface_left_down(a1, a2);
+        }
+    }
+}
+
+// ORIGINAL: 0x0045C7C0 ?on_right_down@MainInterface@@QAEXHH@Z 0x0045C7C0-0x0045C7F4 FILE BYTE_EXACT
+// symbol    ?on_right_down@MainInterface@@UAEXHH@Z
+// size      52 bytes
+// prototype void (__thiscall ?on_right_down@MainInterface@@QAEXHH@Z)(MainInterface* this, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     (none)
+// indirect  0x0045C7ED
+// PRESERVED UNIT - measured BYTE_EXACT.
+//
+// Kept for COVERAGE. This directory IS on the ratchet: every file here
+// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
+// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
+// quarter of the project's total. It is still in no build; the earlier
+// header said "on no ratchet", which stopped being true when the map
+// moved into src/ and was still being written into new files.
+//
+// address        0x0045C7C0
+// measured tier  BYTE_EXACT
+//
+// The WHOLE unit as measured, scaffolding included: for the units
+// that are byte-exact yet refuse extraction, the agent tuned the
+// emitted scaffolding and the body alone will not reproduce the
+// verdict. To resume, copy everything below back over
+//   build/byte-match/0045c7c0/unit.cpp
+// and score it with tools/agent_brief.py.
+// GENERATED SKELETON - tools/emit_translation_unit.py
+// subject: ?on_right_down@MainInterface@@QAEXHH@Z  at 0x0045C7C0  (52 bytes)
+//
+// A VERIFICATION ARTIFACT, not product source: classes are opaque and
+// globals are bound to fixed addresses, because both are byte-visible
+// and both differ from the style src/ is written in.
+//
+// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
+// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
+// and declaring `int i` twice in one function (VC6 leaks for-scope).
+// static_cast/reinterpret_cast are fine and are the right spelling.
+//
+// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
+// attempts to it. They are here rather than in a prompt so the next
+// agent does not rediscover them:
+//
+//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
+//    swapped; `if (x) {...}` gives `je`.
+//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
+//    two special cases branching FAR away, write them negated and
+//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
+//    sequential guard clauses, which inline each body instead.
+//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
+//    a thiscall function POINTER, take a member-function pointer of a
+//    dummy class instead of spelling the convention. An indirect VIRTUAL
+//    call is spelled by the name of the method, which is what makes
+//    `call dword ptr [eax+0xNN]`.
+//  * Loop form is visible: while / do-while / for lower differently,
+//    and so does counting up versus down.
+//  * If the original dedicates a callee-saved register to a constant
+//    across the whole body (an extra `push ebx`/`push edi` in the
+//    prologue), it had enough register pressure to do so. That is a
+//    hard case - the tool reports a similarity ratio so you can tell a
+//    near miss from a wrong body.
+
+void MainInterface::on_right_down(int a1, int a2) {
+    if (WorldClimateSkipTerrainClear != 1u) {
+        int index = ActiveIfaceIdStorage;
+        int subindex = IfaceIdToSlotStorage[index];
+        SubInterface *target = InterfaceRegistry[subindex];
+        if (target != 0) {
+            target->on_iface_right_click(a1, a2);
+        }
+    }
+}
+
+/*
+Purpose: Hand the clicked button id to whichever interface mode is active.
+// ORIGINAL: 0x0045C800 ?on_button_clicked@MainInterface@@QAEXH@Z 0x0045C800-0x0045C830 BYTE_EXACT
+// size      48 bytes
+// prototype void (__thiscall ?on_button_clicked@MainInterface@@QAEXH@Z)(MainInterface* this, int)
+// callers   0   call targets   0
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     (none)
+// indirect  0x0045C829
+// LEVER: homed 2026-09-04 by the receiver map. The receiver is never touched,
+//   so the body is the two guards and the dispatch - and the dispatch is now
+//   a call by name: IfaceRegistryEntry declares the nineteen slots the
+//   concrete table at 0x66C544 installs, slot 13 (offset 0x34) being
+//   on_iface_button_clicked, so `target->on_iface_button_clicked(a1)` is the
+//   image's `mov edx,[ecx] / call dword ptr [edx+0x34]` and the VCall shim
+//   that used to stand in for it is gone. receiver stays unspelled because
+//   the registry entries are SubInterface subobjects (front+0xA14), not
+//   windows, and this method's own `this` never reaches the body.
+// symbol    ?on_button_clicked@MainInterface@@UAEXH@Z
+//           was `QAEXH@Z - unchanged; this one is a MainInterface member and
+//           stays one`, until 2026-09-06 when Win's front slots 44/45 took
+//           the image's own names: this body now overrides Win's slot 44, so
+//           VC6 mangles it virtual and enters it on the front table
+//           (0x66C648 holds it) while the image still spells the body Q.
+Return Value: n/a
+Status: homed from src/recovered/0045c800.cpp on this pass.
+*/
+void MainInterface::on_button_clicked(int a1) {
+    if (WorldClimateSkipTerrainClear != 1u) {
+        int index = ActiveIfaceIdStorage;
+        int subindex = IfaceIdToSlotStorage[index];
+        SubInterface *target = InterfaceRegistry[subindex];
+        if (target != 0) {
+            target->on_iface_button_clicked(a1);
+        }
+    }
+}
+
+// ORIGINAL: 0x0045C830 ?on_button_pressed@MainInterface@@QAEHH@Z 0x0045C830-0x0045C866 FILE BYTE_EXACT
+// symbol    ?on_button_pressed@MainInterface@@UAEHH@Z
+// size      54 bytes
+// prototype int (__thiscall ?on_button_pressed@MainInterface@@QAEHH@Z)(MainInterface* this, int)
+// callers   0   call targets   0
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     (none)
+// indirect  0x0045C859
+// PRESERVED UNIT - measured BYTE_EXACT.
+//
+// Kept for COVERAGE. This directory IS on the ratchet: every file here
+// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
+// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
+// quarter of the project's total. It is still in no build; the earlier
+// header said "on no ratchet", which stopped being true when the map
+// moved into src/ and was still being written into new files.
+//
+// address        0x0045C830
+// measured tier  BYTE_EXACT
+//
+// The WHOLE unit as measured, scaffolding included: for the units
+// that are byte-exact yet refuse extraction, the agent tuned the
+// emitted scaffolding and the body alone will not reproduce the
+// verdict. To resume, copy everything below back over
+//   build/byte-match/0045c830/unit.cpp
+// and score it with tools/agent_brief.py.
+// GENERATED SKELETON - tools/emit_translation_unit.py
+// subject: ?on_button_pressed@MainInterface@@QAEHH@Z  at 0x0045C830  (54 bytes)
+//
+// A VERIFICATION ARTIFACT, not product source: classes are opaque and
+// globals are bound to fixed addresses, because both are byte-visible
+// and both differ from the style src/ is written in.
+//
+// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
+// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
+// and declaring `int i` twice in one function (VC6 leaks for-scope).
+// static_cast/reinterpret_cast are fine and are the right spelling.
+//
+// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
+// attempts to it. They are here rather than in a prompt so the next
+// agent does not rediscover them:
+//
+//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
+//    swapped; `if (x) {...}` gives `je`.
+//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
+//    two special cases branching FAR away, write them negated and
+//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
+//    sequential guard clauses, which inline each body instead.
+//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
+//    a thiscall function POINTER, take a member-function pointer of a
+//    dummy class instead of spelling the convention. An indirect VIRTUAL
+//    call is spelled by the name of the method, which is what makes
+//    `call dword ptr [eax+0xNN]`.
+//  * Loop form is visible: while / do-while / for lower differently,
+//    and so does counting up versus down.
+//  * If the original dedicates a callee-saved register to a constant
+//    across the whole body (an extra `push ebx`/`push edi` in the
+//    prologue), it had enough register pressure to do so. That is a
+//    hard case - the tool reports a similarity ratio so you can tell a
+//    near miss from a wrong body.
+
+int MainInterface::on_button_pressed(int a1) {
+    if (WorldClimateSkipTerrainClear != 1u) {
+        int index1 = ActiveIfaceIdStorage;
+        int index2 = IfaceIdToSlotStorage[index1];
+        SubInterface *obj = InterfaceRegistry[index2];
+        if (obj != 0) {
+            return obj->on_iface_button_pressed(a1);
+        }
+    }
+    return 0;
+}
+
+// ORIGINAL: 0x0045C870 ?on_button_toggled@MainInterface@@QAEXHH@Z 0x0045C870-0x0045C8A4 FILE BYTE_EXACT
+// symbol    ?on_button_toggled@MainInterface@@UAEXHH@Z
+//           Q->U 2026-09-06, Win's front slots 44/45 taking the image's
+//           own names (on_button_clicked / on_button_toggled): the body is
+//           now an override of the window's slot, so VC6 mangles it virtual
+//           and enters it on the front table, while the image spells the
+//           same body Q and its own table holds the raw address.
+// size      52 bytes
+// prototype void (__thiscall ?on_button_toggled@MainInterface@@QAEXHH@Z)(MainInterface* this, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     (none)
+// indirect  0x0045C89D
+// PRESERVED UNIT - measured BYTE_EXACT.
+//
+// Kept for COVERAGE. This directory IS on the ratchet: every file here
+// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
+// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
+// quarter of the project's total. It is still in no build; the earlier
+// header said "on no ratchet", which stopped being true when the map
+// moved into src/ and was still being written into new files.
+//
+// address        0x0045C870
+// measured tier  BYTE_EXACT
+//
+// The WHOLE unit as measured, scaffolding included: for the units
+// that are byte-exact yet refuse extraction, the agent tuned the
+// emitted scaffolding and the body alone will not reproduce the
+// verdict. To resume, copy everything below back over
+//   build/byte-match/0045c870/unit.cpp
+// and score it with tools/agent_brief.py.
+// GENERATED SKELETON - tools/emit_translation_unit.py
+// subject: ?on_button_toggled@MainInterface@@QAEXHH@Z  at 0x0045C870  (52 bytes)
+//
+// A VERIFICATION ARTIFACT, not product source: classes are opaque and
+// globals are bound to fixed addresses, because both are byte-visible
+// and both differ from the style src/ is written in.
+//
+// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
+// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
+// and declaring `int i` twice in one function (VC6 leaks for-scope).
+// static_cast/reinterpret_cast are fine and are the right spelling.
+//
+// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
+// attempts to it. They are here rather than in a prompt so the next
+// agent does not rediscover them:
+//
+//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
+//    swapped; `if (x) {...}` gives `je`.
+//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
+//    two special cases branching FAR away, write them negated and
+//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
+//    sequential guard clauses, which inline each body instead.
+//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
+//    a thiscall function POINTER, take a member-function pointer of a
+//    dummy class instead of spelling the convention. An indirect VIRTUAL
+//    call is spelled by the name of the method, which is what makes
+//    `call dword ptr [eax+0xNN]`.
+//  * Loop form is visible: while / do-while / for lower differently,
+//    and so does counting up versus down.
+//  * If the original dedicates a callee-saved register to a constant
+//    across the whole body (an extra `push ebx`/`push edi` in the
+//    prologue), it had enough register pressure to do so. That is a
+//    hard case - the tool reports a similarity ratio so you can tell a
+//    near miss from a wrong body.
+
+void MainInterface::on_button_toggled(int a1, int a2) {
+    if (WorldClimateSkipTerrainClear != 1u) {
+        int interface_index = IfaceIdToSlotStorage[ActiveIfaceIdStorage];
+        SubInterface *target = InterfaceRegistry[interface_index];
+        if (target != 0) {
+            target->on_iface_button_toggled(a1, a2);
+        }
+    }
+}
+
+// ORIGINAL: 0x0045C8B0 ?on_dialog_back_draw@MainInterface@@QAEHPAUGraphicWin@@@Z 0x0045C8B0-0x0045C8E6 FILE BYTE_EXACT
+// symbol    ?on_dialog_back_draw@MainInterface@@UAEHPAVGraphicWin@@@Z
+// size      54 bytes
+// prototype int (__thiscall ?on_dialog_back_draw@MainInterface@@QAEHPAUGraphicWin@@@Z)(MainInterface* this, GraphicWin*)
+// callers   0   call targets   0
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     (none)
+// indirect  0x0045C8D9
+// PRESERVED UNIT - measured BYTE_EXACT.
+//
+// Kept for COVERAGE. This directory IS on the ratchet: every file here
+// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
+// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
+// quarter of the project's total. It is still in no build; the earlier
+// header said "on no ratchet", which stopped being true when the map
+// moved into src/ and was still being written into new files.
+//
+// address        0x0045C8B0
+// measured tier  BYTE_EXACT
+//
+// The WHOLE unit as measured, scaffolding included: for the units
+// that are byte-exact yet refuse extraction, the agent tuned the
+// emitted scaffolding and the body alone will not reproduce the
+// verdict. To resume, copy everything below back over
+//   build/byte-match/0045c8b0/unit.cpp
+// and score it with tools/agent_brief.py.
+// GENERATED SKELETON - tools/emit_translation_unit.py
+// subject: ?on_dialog_back_draw@MainInterface@@QAEHPAUGraphicWin@@@Z  at 0x0045C8B0  (54 bytes)
+//
+// A VERIFICATION ARTIFACT, not product source: classes are opaque and
+// globals are bound to fixed addresses, because both are byte-visible
+// and both differ from the style src/ is written in.
+//
+// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
+// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
+// and declaring `int i` twice in one function (VC6 leaks for-scope).
+// static_cast/reinterpret_cast are fine and are the right spelling.
+//
+// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
+// attempts to it. They are here rather than in a prompt so the next
+// agent does not rediscover them:
+//
+//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
+//    swapped; `if (x) {...}` gives `je`.
+//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
+//    two special cases branching FAR away, write them negated and
+//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
+//    sequential guard clauses, which inline each body instead.
+//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
+//    a thiscall function POINTER, take a member-function pointer of a
+//    dummy class instead of spelling the convention. An indirect VIRTUAL
+//    call is spelled by the name of the method, which is what makes
+//    `call dword ptr [eax+0xNN]`.
+//  * Loop form is visible: while / do-while / for lower differently,
+//    and so does counting up versus down.
+//  * If the original dedicates a callee-saved register to a constant
+//    across the whole body (an extra `push ebx`/`push edi` in the
+//    prologue), it had enough register pressure to do so. That is a
+//    hard case - the tool reports a similarity ratio so you can tell a
+//    near miss from a wrong body.
+
+int MainInterface::on_dialog_back_draw(GraphicWin* a1) {
+    if (WorldClimateSkipTerrainClear != 1u) {
+        int index2 = IfaceIdToSlotStorage[ActiveIfaceIdStorage];
+        SubInterface *obj = InterfaceRegistry[index2];
+        if (obj != 0) {
+            return obj->on_iface_dialog_back_draw(a1);
+        }
+    }
+    return 0;
+}
+
+// ORIGINAL: 0x0045C8F0 ?on_dialog_item_back_draw@MainInterface@@QAEHPAUGraphicWin@@HHPAURECT@@@Z 0x0045C8F0-0x0045C932 FILE BYTE_EXACT
+// symbol    ?on_dialog_item_back_draw@MainInterface@@UAEHPAVGraphicWin@@HHPAUtagRECT@@@Z
+// size      66 bytes
+// prototype int (__thiscall ?on_dialog_item_back_draw@MainInterface@@QAEHPAUGraphicWin@@HHPAURECT@@@Z)(MainInterface* this, GraphicWin*, int, int, RECT*)
+// callers   0   call targets   0
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     (none)
+// indirect  0x0045C925
+// PRESERVED UNIT - measured BYTE_EXACT.
+//
+// Kept for COVERAGE. This directory IS on the ratchet: every file here
+// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
+// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
+// quarter of the project's total. It is still in no build; the earlier
+// header said "on no ratchet", which stopped being true when the map
+// moved into src/ and was still being written into new files.
+//
+// address        0x0045C8F0
+// measured tier  BYTE_EXACT
+//
+// The WHOLE unit as measured, scaffolding included: for the units
+// that are byte-exact yet refuse extraction, the agent tuned the
+// emitted scaffolding and the body alone will not reproduce the
+// verdict. To resume, copy everything below back over
+//   build/byte-match/0045c8f0/unit.cpp
+// and score it with tools/agent_brief.py.
+// GENERATED SKELETON - tools/emit_translation_unit.py
+// subject: ?on_dialog_item_back_draw@MainInterface@@QAEHPAUGraphicWin@@HHPAURECT@@@Z  at 0x0045C8F0  (66 bytes)
+//
+// A VERIFICATION ARTIFACT, not product source: classes are opaque and
+// globals are bound to fixed addresses, because both are byte-visible
+// and both differ from the style src/ is written in.
+//
+// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
+// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
+// and declaring `int i` twice in one function (VC6 leaks for-scope).
+// static_cast/reinterpret_cast are fine and are the right spelling.
+//
+// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
+// attempts to it. They are here rather than in a prompt so the next
+// agent does not rediscover them:
+//
+//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
+//    swapped; `if (x) {...}` gives `je`.
+//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
+//    two special cases branching FAR away, write them negated and
+//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
+//    sequential guard clauses, which inline each body instead.
+//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
+//    a thiscall function POINTER, take a member-function pointer of a
+//    dummy class instead of spelling the convention. An indirect VIRTUAL
+//    call is spelled by the name of the method, which is what makes
+//    `call dword ptr [eax+0xNN]`.
+//  * Loop form is visible: while / do-while / for lower differently,
+//    and so does counting up versus down.
+//  * If the original dedicates a callee-saved register to a constant
+//    across the whole body (an extra `push ebx`/`push edi` in the
+//    prologue), it had enough register pressure to do so. That is a
+//    hard case - the tool reports a similarity ratio so you can tell a
+//    near miss from a wrong body.
+
+int MainInterface::on_dialog_item_back_draw(GraphicWin* a1, int a2, int a3, RECT* a4) {
+    if (WorldClimateSkipTerrainClear != 1u) {
+        int idx1 = ActiveIfaceIdStorage;
+        int idx2 = IfaceIdToSlotStorage[idx1];
+        SubInterface *obj = InterfaceRegistry[idx2];
+        if (obj != 0) {
+            return obj->on_iface_dialog_item_back_draw(a1, a2, a3, a4);
+        }
+    }
+    return 0;
+}
+
+// RECOVERY_OBJECT: v2 0x007D3930 0x007D3934 ?MainInterfaceTileFlag@@3HA 0x0045C290
+int MainInterfaceTileFlag;
+
+// The four frame strips share one inset tile helper; the lower strip
+// widens one pixel back to the left.
+static inline void restore_back_strip(RECT *rect, int widen) {
+    RECT r = *rect;
+    expand_rect(&r, -1, -1);
+    r.left -= widen;
+    MainInterfaceGlobal.Buffer::tile(InterfaceBoxStyles[9].mask_, r.left, r.top, r.left, r.top,
+                                     r.right - r.left, r.bottom - r.top);
+}
+
+// ORIGINAL: 0x0045C940 ?on_group_clicked@MainInterface@@QAEXHHH@Z 0x0045C940-0x0045C978 FILE BYTE_EXACT
+// symbol    ?on_group_clicked@MainInterface@@UAEXHHH@Z
+// size      56 bytes
+// prototype void (__thiscall ?on_group_clicked@MainInterface@@QAEXHHH@Z)(MainInterface* this, int, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     (none)
+// indirect  0x0045C971
+// PRESERVED UNIT - measured BYTE_EXACT.
+//
+// Kept for COVERAGE. This directory IS on the ratchet: every file here
+// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
+// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
+// quarter of the project's total. It is still in no build; the earlier
+// header said "on no ratchet", which stopped being true when the map
+// moved into src/ and was still being written into new files.
+//
+// address        0x0045C940
+// measured tier  BYTE_EXACT
+//
+// The WHOLE unit as measured, scaffolding included: for the units
+// that are byte-exact yet refuse extraction, the agent tuned the
+// emitted scaffolding and the body alone will not reproduce the
+// verdict. To resume, copy everything below back over
+//   build/byte-match/0045c940/unit.cpp
+// and score it with tools/agent_brief.py.
+// GENERATED SKELETON - tools/emit_translation_unit.py
+// subject: ?on_group_clicked@MainInterface@@QAEXHHH@Z  at 0x0045C940  (56 bytes)
+//
+// A VERIFICATION ARTIFACT, not product source: classes are opaque and
+// globals are bound to fixed addresses, because both are byte-visible
+// and both differ from the style src/ is written in.
+//
+// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
+// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
+// and declaring `int i` twice in one function (VC6 leaks for-scope).
+// static_cast/reinterpret_cast are fine and are the right spelling.
+//
+// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
+// attempts to it. They are here rather than in a prompt so the next
+// agent does not rediscover them:
+//
+//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
+//    swapped; `if (x) {...}` gives `je`.
+//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
+//    two special cases branching FAR away, write them negated and
+//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
+//    sequential guard clauses, which inline each body instead.
+//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
+//    a thiscall function POINTER, take a member-function pointer of a
+//    dummy class instead of spelling the convention. An indirect VIRTUAL
+//    call is spelled by the name of the method, which is what makes
+//    `call dword ptr [eax+0xNN]`.
+//  * Loop form is visible: while / do-while / for lower differently,
+//    and so does counting up versus down.
+//  * If the original dedicates a callee-saved register to a constant
+//    across the whole body (an extra `push ebx`/`push edi` in the
+//    prologue), it had enough register pressure to do so. That is a
+//    hard case - the tool reports a similarity ratio so you can tell a
+//    near miss from a wrong body.
+
+void MainInterface::on_group_clicked(int a1, int a2, int a3) {
+    if (WorldClimateSkipTerrainClear != 1u) {
+        SubInterface *target = InterfaceRegistry[IfaceIdToSlotStorage[ActiveIfaceIdStorage]];
+        if (target != 0) {
+            target->on_iface_group_clicked(a1, a2, a3);
+        }
+    }
+}
+
+// ORIGINAL: 0x0045C980 ?on_mouse_move@MainInterface@@QAEXHH@Z 0x0045C980-0x0045C9B4 BYTE_EXACT
+// symbol    ?on_mouse_move@MainInterface@@UAEXHH@Z
+// size      52 bytes
+// prototype void (__thiscall ?on_mouse_move@MainInterface@@QAEXHH@Z)(MainInterface* this, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     (none)
+// indirect  0x0045C9AD
+// 0x0045C980  ?on_mouse_move@MainInterface@@QAEXHH@Z  ->  ?on_mouse_move@MainInterface@@QAEXHH@Z
+//
+// A byte-exact Mizuchi match that no file in the tree owns yet. NOT in
+// OPENSMACX_SOURCES and not compiled: it is the emitter's verification style,
+// and rewriting it in the tree's own style is a later phase. See README.md
+// beside this file. Re-verified in bulk by byte_match_fanout.py --collect.
+
+void MainInterface::on_mouse_move(int a1, int a2) {
+    if (WorldClimateSkipTerrainClear != 1u) {
+        int mid = IfaceIdToSlotStorage[ActiveIfaceIdStorage];
+        SubInterface *obj = InterfaceRegistry[mid];
+        if (obj != 0) {
+            obj->on_iface_mouse_move(a1, a2);
+        }
+    }
+}
+
+// Fixed-slot bindings carried from 0045c5c0.cpp. IfaceRegistry is typed as
+// the registry entry the receiver map in maininterface.h names, so the
+// dispatch is a call by name instead of a shim.
+// The original id-to-slot run ends where the separate registry begins.
+// Bound: `mov ecx, 0x1e; rep stosd` clears 30 dwords from the start (0x004596D7).
+// RECOVERY_OBJECT: v2 0x007AE778 0x007AE7F0 ?IfaceIdToSlotStorage@@3PAHA 0x004596D7
+int IfaceIdToSlotStorage[30];
+// RECOVERY_OBJECT: v2 0x007D392C 0x007D3930 ?ActiveIfaceIdStorage@@3HA 0x00404BE8
+int ActiveIfaceIdStorage;
+
+// The MessageWin the interface events are delivered to is now the real global
+// InterfaceMessageWin (messagewin.h / messagewin.cpp) - game.cpp's system_init
+// builds the same object through InterfaceMessageWin.init(), and the image's
+// handlers reach it by its address, `mov ecx, 0x7f67f8` before the call.
+
+// ORIGINAL: 0x0045C9C0 ?on_mouse_leave@MainInterface@@QAEXHH@Z 0x0045C9C0-0x0045C9F4 BYTE_EXACT
+// symbol    ?on_mouse_leave@MainInterface@@UAEXHH@Z
+// size      52 bytes
+// prototype void (__thiscall ?on_mouse_leave@MainInterface@@QAEXHH@Z)(MainInterface* this, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     (none)
+// indirect  0x0045C9ED
+// 0x0045C9C0  ?on_mouse_leave@MainInterface@@QAEXHH@Z  ->  ?on_mouse_leave@MainInterface@@QAEXHH@Z
+//
+// A byte-exact Mizuchi match that no file in the tree owns yet. NOT in
+// OPENSMACX_SOURCES and not compiled: it is the emitter's verification style,
+// and rewriting it in the tree's own style is a later phase. See README.md
+// beside this file. Re-verified in bulk by byte_match_fanout.py --collect.
+
+void MainInterface::on_mouse_leave(int a1, int a2) {
+    if (WorldClimateSkipTerrainClear != 1u) {
+        int index = ActiveIfaceIdStorage;
+        int subindex = IfaceIdToSlotStorage[index];
+        SubInterface *target = InterfaceRegistry[subindex];
+        if (target != 0) {
+            target->on_iface_mouse_leave(a1, a2);
+        }
+    }
+}
+
+// ORIGINAL: 0x0045CA00 ?on_selected@MainInterface@@QAEXHH@Z 0x0045CA00-0x0045CA34 FILE BYTE_EXACT
+// symbol    ?on_selected@MainInterface@@UAEXHH@Z
+// size      52 bytes
+// prototype void (__thiscall ?on_selected@MainInterface@@QAEXHH@Z)(MainInterface* this, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     (none)
+// indirect  0x0045CA2D
+// PRESERVED UNIT - measured BYTE_EXACT.
+//
+// Kept for COVERAGE. This directory IS on the ratchet: every file here
+// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
+// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
+// quarter of the project's total. It is still in no build; the earlier
+// header said "on no ratchet", which stopped being true when the map
+// moved into src/ and was still being written into new files.
+//
+// address        0x0045CA00
+// measured tier  BYTE_EXACT
+//
+// The WHOLE unit as measured, scaffolding included: for the units
+// that are byte-exact yet refuse extraction, the agent tuned the
+// emitted scaffolding and the body alone will not reproduce the
+// verdict. To resume, copy everything below back over
+//   build/byte-match/0045ca00/unit.cpp
+// and score it with tools/agent_brief.py.
+// GENERATED SKELETON - tools/emit_translation_unit.py
+// subject: ?on_selected@MainInterface@@QAEXHH@Z  at 0x0045CA00  (52 bytes)
+//
+// A VERIFICATION ARTIFACT, not product source: classes are opaque and
+// globals are bound to fixed addresses, because both are byte-visible
+// and both differ from the style src/ is written in.
+//
+// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
+// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
+// and declaring `int i` twice in one function (VC6 leaks for-scope).
+// static_cast/reinterpret_cast are fine and are the right spelling.
+//
+// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
+// attempts to it. They are here rather than in a prompt so the next
+// agent does not rediscover them:
+//
+//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
+//    swapped; `if (x) {...}` gives `je`.
+//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
+//    two special cases branching FAR away, write them negated and
+//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
+//    sequential guard clauses, which inline each body instead.
+//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
+//    a thiscall function POINTER, take a member-function pointer of a
+//    dummy class instead of spelling the convention. An indirect VIRTUAL
+//    call is spelled by the name of the method, which is what makes
+//    `call dword ptr [eax+0xNN]`.
+//  * Loop form is visible: while / do-while / for lower differently,
+//    and so does counting up versus down.
+//  * If the original dedicates a callee-saved register to a constant
+//    across the whole body (an extra `push ebx`/`push edi` in the
+//    prologue), it had enough register pressure to do so. That is a
+//    hard case - the tool reports a similarity ratio so you can tell a
+//    near miss from a wrong body.
+
+void MainInterface::on_selected(int a1, int a2) {
+    if (WorldClimateSkipTerrainClear != 1u) {
+        int interface_index = IfaceIdToSlotStorage[ActiveIfaceIdStorage];
+        SubInterface *target = InterfaceRegistry[interface_index];
+        if (target != 0) {
+            target->on_iface_selected(a1, a2);
+        }
+    }
 }
 
 // ORIGINAL: 0x0045CA40 ?on_status@MainInterface@@QAEXH@Z 0x0045CA40-0x0045CC78 FILE BYTE_EXACT
@@ -921,162 +2404,6 @@ void MainInterface::on_status(int active) {
     }
 }
 
-// The unsigned button-1003 guard admits eight entries; the indexed jump at
-// 0x0045D184 selects the DWORD targets following the independent function body.
-// Each target is an instruction start within that body. The intervening
-// three-byte LEA preserves its register and flags; it is not extra body code.
-// RECOVERY_ASSOCIATED: v1 switch_targets 0x0045D170 0x0045D274 0x0045D294 0x0045D184
-// ORIGINAL: 0x0045D170 ?on_iface_button_clicked@MainInterface@@QAEXH@Z 0x0045D170-0x0045D271 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["src/maininterface.h", "git:11bfcdd0:recovery/tasks/maininterface-owner-coverage.json", "git:291c01ea:src/recovered/units/0045d170.cpp"], "reason": "Original owner calls, secondary interface receiver and ordinary embedded-member lifecycle identify this MainInterface operation; compatible historical seed spans are retained, without a matching claim."}
-// symbol    ?on_iface_button_clicked@MainInterface@@UAEXH@Z
-void MainInterface::on_iface_button_clicked(int button) {
-    switch (button) {
-    case 1008:
-    case 1009: {
-        int vehicle = veh_at(ConsoleStatusWin.iTileX_, ConsoleStatusWin.iTileY_);
-        if (vehicle < 0) return;
-        veh_demote(vehicle);
-        break;
-    }
-    case 1010: {
-        int vehicle = veh_at(ConsoleStatusWin.iTileX_, ConsoleStatusWin.iTileY_);
-        if (vehicle < 0) return;
-        while (Vehs[vehicle].next_veh_id_stack >= 0)
-            vehicle = Vehs[vehicle].next_veh_id_stack;
-        veh_promote(vehicle);
-        break;
-    }
-    case 1003:
-        if (ConsoleGlobal.alpha_menu_.is_visible()) {
-            ConsoleGlobal.alpha_menu_.hide_menus();
-            ConsoleGlobal.alpha_menu_.hide();
-        } else ConsoleGlobal.alpha_menu_.show();
-        return;
-    case 1004:
-        if (MultiWindow.panel_open()) MultiWindow.hide();
-        else MultiWindow.show();
-        return;
-    default: return;
-    }
-    MainInterfaceStatusRedrawFlag = 1;
-    ConsoleStatusWin.on_redraw();
-    MainInterfaceStatusRedrawFlag = 0;
-}
-
-// ORIGINAL: 0x0045BE80 ?set_date@MainInterface@@QAEXPAD@Z 0x0045BE80-0x0045C0AF FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["src/maininterface.h", "git:11bfcdd0:recovery/tasks/maininterface-owner-coverage.json", "git:291c01ea:src/recovered/units/0045be80.cpp"], "reason": "Original owner calls, secondary interface receiver and ordinary embedded-member lifecycle identify this MainInterface operation; compatible historical seed spans are retained, without a matching claim."}
-void MainInterface::set_date(char *) {
-    const int mode = IfaceIdToSlotStorage[ActiveIfaceIdStorage];
-    if (mode != 0 && mode != 10
-        && !(mode == 5 && (ReportIfGlobal.report_category_ == 4 || ReportIfGlobal.report_category_ == 5))) return;
-    set_font(&font2_, 0, 0, 0);
-    set_text_color(MessageWinTextColor, MessageWinTextBackground, 1, 1);
-    RECT rect;
-    UnionRect(&rect, &date_rect_, &rect3_);
-    expand_rect(&rect, 3, 3);
-    MainInterfaceGlobal.box_sprite(&rect, &InterfaceBoxStyles[21]);
-    RECT outline = rect;
-    MainInterfaceGlobal.box_sprite(&date_rect_, &InterfaceBoxStyles[18]);
-    rect = date_rect_;
-    expand_rect(&rect, -3, -3);
-    const int x = rect.left;
-    int y = rect.top;
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0));
-    space();
-    say_year(StringTemp);
-    // The image keeps a null test of the StringTemp address before strlen.
-    if (StringTemp) write_l(StringTemp, x, y, strlen(StringTemp));
-    y += text_line_height();
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0x90 / 4));
-    say_colon();
-    char number[80];
-    _itoa(static_cast<int>(static_cast<uint32_t>(PlayersData[ConsoleGlobal.faction_id_].energy_reserves)
-          - PlayersData[ConsoleGlobal.faction_id_].hurry_cost_total), number, 10);
-    strcat(StringTemp, number);
-    if (StringTemp) write_l(StringTemp, x, y, strlen(StringTemp));
-    soft_update(&outline);
-}
-
-/*
-Purpose: Clear the interface message; the legacy implementation is intentionally empty.
-// ORIGINAL: 0x0045C170 ?clear_message@MainInterface@@QAEXXZ 0x0045C170-0x0045C171 BYTE_EXACT
-// size      1 bytes
-// prototype void (__thiscall ?clear_message@MainInterface@@QAEXXZ)(MainInterface* this)
-// callers   1   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-// notes     Runtime redirect installed by DllMain after byte-signature validation
-Return Value: n/a
-Status: Complete
-*/
-void MainInterface::clear_message() {
-}
-
-/*
-Purpose: Unknown; the legacy implementation is a bare return with no body.
-// ORIGINAL: 0x0045C5B0 ?UNK2@MainInterface@@QAEXXZ 0x0045C5B0-0x0045C5B1 BYTE_EXACT
-// size      1 bytes
-// prototype void (__thiscall ?UNK2@MainInterface@@QAEXXZ)(MainInterface* this)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: n/a
-Status: Complete
-*/
-void MainInterface::UNK2() {
-}
-
-/*
-Purpose: Unknown; the legacy implementation is a bare return with no body.
-// ORIGINAL: 0x0045EB60 ?UNK3@MainInterface@@QAEXXZ 0x0045EB60-0x0045EB61 BYTE_EXACT
-// size      1 bytes
-// prototype void (__thiscall ?UNK3@MainInterface@@QAEXXZ)(MainInterface* this)
-// callers   0   call targets   0
-// kind      game
-// flags     sp_ready;purged_ok
-// calls     (none)
-Return Value: n/a
-Status: Complete
-*/
-void MainInterface::UNK3() {
-}
-
-/*
-Purpose: Unknown; the legacy implementation is a bare return with no body.
-// ORIGINAL: 0x0045EB70 ?UNK4@MainInterface@@QAEXXZ 0x0045EB70-0x0045EB71 BYTE_EXACT
-// size      1 bytes
-// prototype void (__thiscall ?UNK4@MainInterface@@QAEXXZ)(MainInterface* this)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: n/a
-Status: Complete
-*/
-void MainInterface::UNK4() {
-}
-
-
-/*
-Purpose: Unknown; the legacy implementation ignores its arguments and returns.
-// ORIGINAL: 0x0045C280 ?UNK1@MainInterface@@QAEXH@Z 0x0045C280-0x0045C283 BYTE_EXACT
-// size      3 bytes
-// prototype void (__thiscall ?UNK1@MainInterface@@QAEXH@Z)(MainInterface* this, int)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: n/a
-Status: Complete
-*/
-void MainInterface::UNK1(int) {
-}
-
-
 /*
 Purpose: Unknown; the legacy implementation ignores its arguments and returns.
 // ORIGINAL: 0x0045CC80 ?on_iface_scrolled@MainInterface@@QAEXHH@Z 0x0045CC80-0x0045CC83 BYTE_EXACT
@@ -1092,7 +2419,6 @@ Status: Complete
 */
 void MainInterface::on_iface_scrolled(int, int) {
 }
-
 
 /*
 Purpose: Unknown; the legacy implementation ignores its arguments and returns.
@@ -1110,7 +2436,6 @@ Status: Complete
 void MainInterface::on_iface_scrolling(int, int) {
 }
 
-
 /*
 Purpose: Unknown; the legacy implementation ignores its arguments and returns.
 // ORIGINAL: 0x0045CCA0 ?on_iface_button_toggled@MainInterface@@QAEXHH@Z 0x0045CCA0-0x0045CCA3 BYTE_EXACT
@@ -1127,39 +2452,33 @@ Status: Complete
 void MainInterface::on_iface_button_toggled(int, int) {
 }
 
-
-/*
-Purpose: Unknown; the legacy implementation ignores its arguments and returns.
-// ORIGINAL: 0x0045CDB0 ?on_iface_right_double_click@MainInterface@@QAEXHH@Z 0x0045CDB0-0x0045CDB3 BYTE_EXACT
-// symbol    ?on_iface_right_double_click@MainInterface@@UAEXHH@Z
-// size      3 bytes
-// prototype void (__thiscall ?on_iface_right_double_click@MainInterface@@QAEXHH@Z)(MainInterface* this, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: n/a
-Status: Complete
-*/
-void MainInterface::on_iface_right_double_click(int, int) {
-}
-
-
-/*
-Purpose: Unknown; the legacy implementation ignores its arguments and returns 0.
-// ORIGINAL: 0x0045D160 ?on_iface_button_pressed@MainInterface@@QAEHH@Z 0x0045D160-0x0045D165 BYTE_EXACT
-// symbol    ?on_iface_button_pressed@MainInterface@@UAEHH@Z
-// size      5 bytes
-// prototype int (__thiscall ?on_iface_button_pressed@MainInterface@@QAEHH@Z)(MainInterface* this, int)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: 0, always
-Status: Complete
-*/
-int MainInterface::on_iface_button_pressed(int) {
-    return 0;
+// Group0 dispatches the primary window's virtual on_redraw slot12.
+// Its secondary receiver is adjusted by the declared C++ base, not offsets.
+// ORIGINAL: 0x0045CCB0 ?on_iface_group_clicked@MainInterface@@QAEXHHH@Z 0x0045CCB0-0x0045CD75 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["src/maininterface.h", "git:291c01ea:src/unrecovered/0045ccb0.cpp"], "reason": "Original secondary interface receiver, spot hit test and mapped owner callbacks identify this MainInterface operation; compatible historical seed and its obligations remain retained."}
+// symbol    ?on_iface_group_clicked@MainInterface@@UAEXHHH@Z
+void MainInterface::on_iface_group_clicked(int group, int, int selected) {
+    if (IfaceIdToSlotStorage[ActiveIfaceIdStorage] != 0 || selected < 0) return;
+    selected -= 1000;
+    if (group == 0) { on_redraw(); return; }
+    if (group == 2) {
+        int tool;
+        if (selected >= 17) {
+            tool = selected - 17;
+            for (int index = 0; index < MaxTerrainNum; ++index)
+                if (!Terraforming[index].bit && tool >= index) ++tool;
+            tool += 6;
+        } else tool = selected - 11;
+        ConsoleGlobal.editor_paints(tool);
+        return;
+    }
+    if (group == 3) {
+        MapEditorBrushId = selected - 36;
+        MainInterfaceGlobal.draw_edit_pane();
+        return;
+    }
+    if (selected == 6) WorldClimateWorldWin.set_world_map();
+    else WorldClimateWorldWin.set_detail_map();
 }
 
 // ORIGINAL: 0x0045CD80 ?on_iface_left_double_click@MainInterface@@QAEXHH@Z 0x0045CD80-0x0045CDB0 BYTE_EXACT
@@ -1184,61 +2503,23 @@ void MainInterface::on_iface_left_double_click(int x, int y) {
     }
 }
 
-// THE RECEIVER MAP, RESOLVED. Every body below this line until the next
-// non-iface method takes the IfaceRegistryEntry subobject as `this`, not the
-// window front - so the members it names compile base-relative:
-//
-//     spot_                  ->  [esi + 0x24620]   (front + 0x25034)
-//     iface_redraw_pending_  ->  [esi + 0x20CD8]   (front + 0x216EC)
-//     redraw_complete()      ->  lea ecx,[esi - 0xA14] then call
-//
-// That is not a spelling this tree chose. VC6 12.00.8168 compiles an override
-// of a SECONDARY base's virtual with the base subobject as `this`, puts the
-// override's raw address in the secondary vftable, and emits no adjustor
-// thunk - probed against a GraphicWin-sized first base under /O2 /Gy /GR- /GX
-// on 2026-09-05. The image is the same shape: the handlers read the entry-
-// relative offsets above, the table at 0x66C544 holds the raw bodies, and
-// .text has no `sub ecx,0xA14` thunk anywhere. See maininterface.h.
-
-// The second cursor hit-test and hovered ids belong to ConsoleStatusWin:
-// its +0x15E0 Spot and +0x15C4/+0x15C8 ids are original 0x008C6B48 and
-// 0x008C6B2C/0x008C6B30. Vehicle removal compacts the same vehicle member.
-
-
-// ORIGINAL: 0x0045D110 ?on_iface_mouse_leave@MainInterface@@QAEXHH@Z 0x0045D110-0x0045D13F BYTE_EXACT
-// symbol    ?on_iface_mouse_leave@MainInterface@@UAEXHH@Z
-// LEVER: 2026-09-05 the receiver map. This was the body that named the wall:
-//   as a MainInterface method with field_A14_/field_A18_ standing in for the
-//   SubInterface subobject there was no spelling for `cmp [esi+0x20cd8],1` at
-//   all - a downcast folded the displacement to 0x216EC and cost the match.
-//   Declaring IfaceRegistryEntry as MainInterface's second base is what makes
-//   it fall out: `this` is the entry, iface_redraw_pending_ is entry-relative,
-//   and the unqualified redraw_complete() call is where VC6's own -0xA14 goes.
-//   Neither argument is read. ConsoleStatusWin.reset_active is the real
-//   0x004B6530, homed in statwin.cpp.
-// size      47 bytes
-// prototype void (__thiscall ?on_iface_mouse_leave@MainInterface@@QAEXHH@Z)(MainInterface* this, int, int)
-// callers   0   call targets   2
+/*
+Purpose: Unknown; the legacy implementation ignores its arguments and returns.
+// ORIGINAL: 0x0045CDB0 ?on_iface_right_double_click@MainInterface@@QAEXHH@Z 0x0045CDB0-0x0045CDB3 BYTE_EXACT
+// symbol    ?on_iface_right_double_click@MainInterface@@UAEXHH@Z
+// size      3 bytes
+// prototype void (__thiscall ?on_iface_right_double_click@MainInterface@@QAEXHH@Z)(MainInterface* this, int, int)
+// callers   0   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
-// calls     0x0045C3A0 0x004B6530
-void MainInterface::on_iface_mouse_leave(int, int) {
-    ConsoleStatusWin.reset_active();
-    if (iface_redraw_pending_ == 1) {
-        iface_redraw_pending_ = 0;
-        redraw_complete();
-    }
+// calls     (none)
+Return Value: n/a
+Status: Complete
+*/
+void MainInterface::on_iface_right_double_click(int, int) {
 }
 
-// The original secondary receiver reaches spot_ at entry+24620; the
-// declared secondary base supplies the complete-object adjustment.
-// ORIGINAL: 0x0045CF40 ?on_iface_left_down@MainInterface@@QAEXHH@Z 0x0045CF40-0x0045CF75 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["src/maininterface.h", "git:291c01ea:src/recovered/units/0045cf40.cpp"], "reason": "Original secondary interface receiver, spot hit test and mapped owner callbacks identify this MainInterface operation; compatible historical seed and its obligations remain retained."}
-// symbol    ?on_iface_left_down@MainInterface@@UAEXHH@Z
-void MainInterface::on_iface_left_down(int a1, int a2) {
-    if (spot_.check(a1, a2, &a2, 0) != -1 && a2 == 5)
-        ConsoleGlobal.end_my_turn();
-}
+// Fixed-slot bindings carried from 0045c830.cpp
 
 // ORIGINAL: 0x0045CDC0 ?on_iface_left_click@MainInterface@@QAEXHH@Z 0x0045CDC0-0x0045CE72 BYTE_EXACT
 // symbol    ?on_iface_left_click@MainInterface@@UAEXHH@Z
@@ -1301,33 +2582,14 @@ void MainInterface::on_iface_right_click(int x, int y) {
     }
 }
 
-// Group0 dispatches the primary window's virtual on_redraw slot12.
-// Its secondary receiver is adjusted by the declared C++ base, not offsets.
-// ORIGINAL: 0x0045CCB0 ?on_iface_group_clicked@MainInterface@@QAEXHHH@Z 0x0045CCB0-0x0045CD75 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["src/maininterface.h", "git:291c01ea:src/unrecovered/0045ccb0.cpp"], "reason": "Original secondary interface receiver, spot hit test and mapped owner callbacks identify this MainInterface operation; compatible historical seed and its obligations remain retained."}
-// symbol    ?on_iface_group_clicked@MainInterface@@UAEXHHH@Z
-void MainInterface::on_iface_group_clicked(int group, int, int selected) {
-    if (IfaceIdToSlotStorage[ActiveIfaceIdStorage] != 0 || selected < 0) return;
-    selected -= 1000;
-    if (group == 0) { on_redraw(); return; }
-    if (group == 2) {
-        int tool;
-        if (selected >= 17) {
-            tool = selected - 17;
-            for (int index = 0; index < MaxTerrainNum; ++index)
-                if (!Terraforming[index].bit && tool >= index) ++tool;
-            tool += 6;
-        } else tool = selected - 11;
-        ConsoleGlobal.editor_paints(tool);
-        return;
-    }
-    if (group == 3) {
-        MapEditorBrushId = selected - 36;
-        MainInterfaceGlobal.draw_edit_pane();
-        return;
-    }
-    if (selected == 6) WorldClimateWorldWin.set_world_map();
-    else WorldClimateWorldWin.set_detail_map();
+// The original secondary receiver reaches spot_ at entry+24620; the
+// declared secondary base supplies the complete-object adjustment.
+// ORIGINAL: 0x0045CF40 ?on_iface_left_down@MainInterface@@QAEXHH@Z 0x0045CF40-0x0045CF75 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["src/maininterface.h", "git:291c01ea:src/recovered/units/0045cf40.cpp"], "reason": "Original secondary interface receiver, spot hit test and mapped owner callbacks identify this MainInterface operation; compatible historical seed and its obligations remain retained."}
+// symbol    ?on_iface_left_down@MainInterface@@UAEXHH@Z
+void MainInterface::on_iface_left_down(int a1, int a2) {
+    if (spot_.check(a1, a2, &a2, 0) != -1 && a2 == 5)
+        ConsoleGlobal.end_my_turn();
 }
 
 // ORIGINAL: 0x0045CF80 ?on_iface_right_down@MainInterface@@QAEXHH@Z 0x0045CF80-0x0045CFFD BYTE_EXACT
@@ -1417,138 +2679,30 @@ void MainInterface::on_iface_mouse_move(int a1, int a2) {
     }
 }
 
-// ORIGINAL: 0x0045C0F0 ?set_message@MainInterface@@QAEXPADHHHH@Z 0x0045C0F0-0x0045C163;0x00655745-0x00655757 BYTE_EXACT
-// LEVER: 2026-09-05 homed from 0045c0f0.cpp, exactly as that record's own
-//   LEVER line says: the LOCAL `Font font;` is what earns the SEH frame
-//   (`push -1 / push 0x65574d / mov fs:[0]`) - a non-trivially-destructible
-//   automatic under /GX - and direct calls to string_box_.add and the real
-//   InterfaceMessageWin reproduce the rest. Nothing names the three ints.
-//   `ret 0x14` pops this plus four arguments, so the signature is four ints
-//   after the text, exactly as the mangled name spells - none of them read.
-// size      114 bytes
-// prototype void (__thiscall ?set_message@MainInterface@@QAEXPADHHHH@Z)(MainInterface* this, int8*, int, int, int)
-// callers   0   call targets   3
+// ORIGINAL: 0x0045D110 ?on_iface_mouse_leave@MainInterface@@QAEXHH@Z 0x0045D110-0x0045D13F BYTE_EXACT
+// symbol    ?on_iface_mouse_leave@MainInterface@@UAEXHH@Z
+// LEVER: 2026-09-05 the receiver map. This was the body that named the wall:
+//   as a MainInterface method with field_A14_/field_A18_ standing in for the
+//   SubInterface subobject there was no spelling for `cmp [esi+0x20cd8],1` at
+//   all - a downcast folded the displacement to 0x216EC and cost the match.
+//   Declaring IfaceRegistryEntry as MainInterface's second base is what makes
+//   it fall out: `this` is the entry, iface_redraw_pending_ is entry-relative,
+//   and the unqualified redraw_complete() call is where VC6's own -0xA14 goes.
+//   Neither argument is read. ConsoleStatusWin.reset_active is the real
+//   0x004B6530, homed in statwin.cpp.
+// size      47 bytes
+// prototype void (__thiscall ?on_iface_mouse_leave@MainInterface@@QAEXHH@Z)(MainInterface* this, int, int)
+// callers   0   call targets   2
 // kind      game
-// flags     frame;sp_ready;purged_ok
-// calls     0x00471530 0x00618EA0 0x00618EE0 0x00629710
-void MainInterface::set_message(char *text, int, int, int, int) {
-    Font font;
-    string_box_.add(text, 0x1388, 2);
-    InterfaceMessageWin.add_message(text, 0);
-}
-
-// ORIGINAL: 0x0045C0B0 ?chat@MainInterface@@QAEXPADH@Z 0x0045C0B0-0x0045C0E6 BYTE_EXACT
-// LEVER: 2026-09-05 homed from 0045c0b0.cpp. No local Font here and so no SEH
-//   frame - the body is one straight line. `mov ecx, 0x7f67f8` is the real
-//   InterfaceMessageWin, and `[eax*4 + 0x68fa30]` is ChatItemIdTable indexed
-//   by the channel, which VC6 folds into the SIB addressing on its own.
-// size      53 bytes
-// prototype void (__thiscall ?chat@MainInterface@@QAEXPADH@Z)(MainInterface* this, int8*, int)
-// callers   1   call targets   2
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     0x00471530 0x00629710
-void MainInterface::chat(char *text, int channel) {
-    string_box_.add(text, 0x2710, 2);
-    InterfaceMessageWin.add_message(text, ChatItemIdTable[channel]);
-}
-
-// RECOVERY_OBJECT: v2 0x007D3930 0x007D3934 ?MainInterfaceTileFlag@@3HA 0x0045C290
-int MainInterfaceTileFlag;
-
-// The four frame strips share one inset tile helper; the lower strip
-// widens one pixel back to the left.
-static inline void restore_back_strip(RECT *rect, int widen) {
-    RECT r = *rect;
-    expand_rect(&r, -1, -1);
-    r.left -= widen;
-    MainInterfaceGlobal.Buffer::tile(InterfaceBoxStyles[9].mask_, r.left, r.top, r.left, r.top,
-                                     r.right - r.left, r.bottom - r.top);
-}
-
-// ORIGINAL: 0x0045C290 ?restore_back@MainInterface@@QAEXH@Z 0x0045C290-0x0045C393 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"reason":"The receiver owns the six frame RECTs; drawing uses the separate process-global MainInterfaceGlobal Buffer, not the receiver's Buffer.","evidence":["pinned:0x0045C290 reads receiver+D80/D90/DA0/DB0/DC0/DD0","src/maininterface.h:rect4_,right_frame_rect_,info_panel_frame_,lower_frame_rect_,rect1_,lower_animation_bounds_","src/maininterface.h:MainInterfaceGlobal;src/buffer.h:restore_clip uses rect2_; global+444 is Buffer and global+474 is rect2_"]}
-// size      259 bytes
-// prototype void (__thiscall ?restore_back@MainInterface@@QAEXH@Z)(MainInterface* this, int)
-// callers   12   call targets   2
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     0x005D8000 0x005DA860
-
-// WORKAROUND(noinline): on_redraw, slide_show and slide_hide (this band) and
-// eight other units call 0x0045C290 out of line; as spelled here the body is
-// under VC6's per-callee auto-inline size cap and /Ob2 expands it into
-// on_redraw. The original spelling that is over the cap is not found.
-#pragma auto_inline(off)
-void MainInterface::restore_back(int a1) {
-    if (a1 != 0) {
-        MainInterfaceGlobal.Buffer::restore_clip();
-    }
-    restore_back_strip(&rect4_, 0);
-    restore_back_strip(MainInterfaceTileFlag != 0 ? &lower_animation_bounds_
-                                                  : &lower_frame_rect_, 1);
-    restore_back_strip(MainInterfaceTileFlag != 0 ? &rect1_ : &info_panel_frame_, 0);
-    restore_back_strip(&right_frame_rect_, 0);
-}
-#pragma auto_inline(on)
-
-
-/*
-// ORIGINAL: 0x0045C180 ?timer_callback_daemon@MainInterface@@QAEXH@Z 0x0045C180-0x0045C1F4 FILE BYTE_EXACT
-// TRIED: the scaffold bound the IAT slot as `static int *const g_00669328`
-// and dispatched through its own `UnionRectProc` typedef; the slot is
-// USER32!UnionRect (tools/iat_names.py), and windows.h already declares it, so
-// TRIED: 2026-09-03 homing pass. The body is faithful - alert_/time1_/time2_
-//        by name, the switch and the UnionRect call all land - and it still
-//        measures MISMATCH 6/42, because the image CALLS Time::stop
-//        (0x00616730) here while time.h keeps `stop` in-class MEASURED so
-//        that `close` and `~Time` inline it. VC6 has no __declspec(noinline),
-//        so the one source cannot serve both call sites: this tree expands
-//        the whole teardown (the `not edi / and edi, 1` flush test) in both
-//        switch arms, 80 instructions against the image's 42. Same ceiling
-//        time.h already documents for port_to_port / has_tech /
-//        do_all_non_input. Fixing it means splitting `stop` into an in-class
-//        inline for `close`/`~Time` and an out-of-line definition for the
-//        daemon callers - time.h, not this TU.
-// TRIED: the scaffold bound the IAT slot as `static int *const g_00669328`
-// `call dword ptr [__imp_UnionRect]`. The offsets the scaffold cast through
-// are the declared members alert_ / time1_ / time2_
-// (tools/header_offsets.py: 0x216f0 / 0x25040 / 0x25068), so the body reads
-// them by name now.
-*/
-void MainInterface::timer_callback_daemon(int a1) {
-    RECT local;
-    switch (a1) {
-    case 0:
-        time1_.stop();
-        break;
-    case 1:
-        if (alert_ == -1) {
-            time2_.stop();
-            return;
-        }
-        alert_ += 1;
-        UnionRect(&local,
-                  &menu_animation_bounds_, &multiplayer_animation_bounds_);
-        GraphicWin::soft_update(&local);
-        break;
+// flags     hidden;sp_ready;purged_ok
+// calls     0x0045C3A0 0x004B6530
+void MainInterface::on_iface_mouse_leave(int, int) {
+    ConsoleStatusWin.reset_active();
+    if (iface_redraw_pending_ == 1) {
+        iface_redraw_pending_ = 0;
+        redraw_complete();
     }
 }
-
-// Fixed-slot bindings carried from 0045c5c0.cpp. IfaceRegistry is typed as
-// the registry entry the receiver map in maininterface.h names, so the
-// dispatch is a call by name instead of a shim.
-// The original id-to-slot run ends where the separate registry begins.
-// Bound: `mov ecx, 0x1e; rep stosd` clears 30 dwords from the start (0x004596D7).
-// RECOVERY_OBJECT: v2 0x007AE778 0x007AE7F0 ?IfaceIdToSlotStorage@@3PAHA 0x004596D7
-int IfaceIdToSlotStorage[30];
-// RECOVERY_OBJECT: v2 0x007D392C 0x007D3930 ?ActiveIfaceIdStorage@@3HA 0x00404BE8
-int ActiveIfaceIdStorage;
-
-// The MessageWin the interface events are delivered to is now the real global
-// InterfaceMessageWin (messagewin.h / messagewin.cpp) - game.cpp's system_init
-// builds the same object through InterfaceMessageWin.init(), and the image's
-// handlers reach it by its address, `mov ecx, 0x7f67f8` before the call.
 
 // ORIGINAL: 0x0045D140 ?on_iface_selected@MainInterface@@QAEXHH@Z 0x0045D140-0x0045D159 BYTE_EXACT
 // symbol    ?on_iface_selected@MainInterface@@UAEXHH@Z
@@ -1573,1128 +2727,66 @@ void MainInterface::on_iface_selected(int code, int mode) {
     InterfaceMessageWin.on_selected(code, mode);
 }
 
-
-// ORIGINAL: 0x0045C5C0 ?on_scrolling@MainInterface@@QAEXHH@Z 0x0045C5C0-0x0045C5F4 FILE BYTE_EXACT
-// symbol    ?on_scrolling@MainInterface@@UAEXHH@Z
-// LEVER: 2026-09-04 every dispatch in this file went from a VCall shim to a
-//   named virtual - IfaceRegistryEntry (maininterface.h) declares the
-//   nineteen slots the concrete interface table at 0x66C544 installs, so
-//   `target->on_iface_left_click(a1, a2)` is the image's
-//   `mov edx,[ecx] / call dword ptr [edx+0xNN]` with no shim. All sixteen
-//   bodies that dispatch re-measured BYTE_EXACT through the change. Binding
-//   IfaceRegistry as `IfaceRegistryEntry *const *const` instead of
-//   `int *const` costs the match: VC6 then materialises the table pointer
-//   with its own `mov reg,[imm]` instead of folding the index into the
-//   address, so the binding stays `int *const` and the cast happens at the
-//   use.
-// size      52 bytes
-// prototype void (__thiscall ?on_scrolling@MainInterface@@QAEXHH@Z)(MainInterface* this, int, int)
+/*
+Purpose: Unknown; the legacy implementation ignores its arguments and returns 0.
+// ORIGINAL: 0x0045D160 ?on_iface_button_pressed@MainInterface@@QAEHH@Z 0x0045D160-0x0045D165 BYTE_EXACT
+// symbol    ?on_iface_button_pressed@MainInterface@@UAEHH@Z
+// size      5 bytes
+// prototype int (__thiscall ?on_iface_button_pressed@MainInterface@@QAEHH@Z)(MainInterface* this, int)
 // callers   0   call targets   0
 // kind      game
-// flags     frame;hidden;sp_ready;purged_ok
+// flags     hidden;sp_ready;purged_ok
 // calls     (none)
-// indirect  0x0045C5ED
-// PRESERVED UNIT - measured BYTE_EXACT.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x0045C5C0
-// measured tier  BYTE_EXACT
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/0045c5c0/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?on_scrolling@MainInterface@@QAEXHH@Z  at 0x0045C5C0  (52 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
-// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
-// and declaring `int i` twice in one function (VC6 leaks for-scope).
-// static_cast/reinterpret_cast are fine and are the right spelling.
-//
-// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
-// attempts to it. They are here rather than in a prompt so the next
-// agent does not rediscover them:
-//
-//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
-//    swapped; `if (x) {...}` gives `je`.
-//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
-//    two special cases branching FAR away, write them negated and
-//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
-//    sequential guard clauses, which inline each body instead.
-//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
-//    a thiscall function POINTER, take a member-function pointer of a
-//    dummy class instead of spelling the convention. An indirect VIRTUAL
-//    call is spelled by the name of the method, which is what makes
-//    `call dword ptr [eax+0xNN]`.
-//  * Loop form is visible: while / do-while / for lower differently,
-//    and so does counting up versus down.
-//  * If the original dedicates a callee-saved register to a constant
-//    across the whole body (an extra `push ebx`/`push edi` in the
-//    prologue), it had enough register pressure to do so. That is a
-//    hard case - the tool reports a similarity ratio so you can tell a
-//    near miss from a wrong body.
-
-
-void MainInterface::on_scrolling(int a1, int a2) {
-    if (WorldClimateSkipTerrainClear != 1u) {
-        int index = ActiveIfaceIdStorage;
-        int subindex = IfaceIdToSlotStorage[index];
-        SubInterface *target = InterfaceRegistry[subindex];
-        if (target != 0) {
-            target->on_iface_scrolling(a1, a2);
-        }
-    }
-}
-
-
-// ORIGINAL: 0x0045C640 ?on_left_double_click@MainInterface@@QAEXHH@Z 0x0045C640-0x0045C674 FILE BYTE_EXACT
-// symbol    ?on_left_double_click@MainInterface@@UAEXHH@Z
-// size      52 bytes
-// prototype void (__thiscall ?on_left_double_click@MainInterface@@QAEXHH@Z)(MainInterface* this, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     (none)
-// indirect  0x0045C66D
-// PRESERVED UNIT - measured BYTE_EXACT.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x0045C640
-// measured tier  BYTE_EXACT
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/0045c640/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?on_left_double_click@MainInterface@@QAEXHH@Z  at 0x0045C640  (52 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
-// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
-// and declaring `int i` twice in one function (VC6 leaks for-scope).
-// static_cast/reinterpret_cast are fine and are the right spelling.
-//
-// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
-// attempts to it. They are here rather than in a prompt so the next
-// agent does not rediscover them:
-//
-//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
-//    swapped; `if (x) {...}` gives `je`.
-//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
-//    two special cases branching FAR away, write them negated and
-//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
-//    sequential guard clauses, which inline each body instead.
-//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
-//    a thiscall function POINTER, take a member-function pointer of a
-//    dummy class instead of spelling the convention. An indirect VIRTUAL
-//    call is spelled by the name of the method, which is what makes
-//    `call dword ptr [eax+0xNN]`.
-//  * Loop form is visible: while / do-while / for lower differently,
-//    and so does counting up versus down.
-//  * If the original dedicates a callee-saved register to a constant
-//    across the whole body (an extra `push ebx`/`push edi` in the
-//    prologue), it had enough register pressure to do so. That is a
-//    hard case - the tool reports a similarity ratio so you can tell a
-//    near miss from a wrong body.
-
-
-void MainInterface::on_left_double_click(int a1, int a2) {
-    if (WorldClimateSkipTerrainClear != 1u) {
-        int index = ActiveIfaceIdStorage;
-        int subindex = IfaceIdToSlotStorage[index];
-        SubInterface *target = InterfaceRegistry[subindex];
-        if (target != 0) {
-            target->on_iface_left_double_click(a1, a2);
-        }
-    }
-}
-
-// ORIGINAL: 0x0045C680 ?on_right_double_click@MainInterface@@QAEXHH@Z 0x0045C680-0x0045C6B4 FILE BYTE_EXACT
-// symbol    ?on_right_double_click@MainInterface@@UAEXHH@Z
-// size      52 bytes
-// prototype void (__thiscall ?on_right_double_click@MainInterface@@QAEXHH@Z)(MainInterface* this, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     (none)
-// indirect  0x0045C6AD
-// PRESERVED UNIT - measured BYTE_EXACT.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x0045C680
-// measured tier  BYTE_EXACT
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/0045c680/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?on_right_double_click@MainInterface@@QAEXHH@Z  at 0x0045C680  (52 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
-// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
-// and declaring `int i` twice in one function (VC6 leaks for-scope).
-// static_cast/reinterpret_cast are fine and are the right spelling.
-//
-// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
-// attempts to it. They are here rather than in a prompt so the next
-// agent does not rediscover them:
-//
-//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
-//    swapped; `if (x) {...}` gives `je`.
-//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
-//    two special cases branching FAR away, write them negated and
-//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
-//    sequential guard clauses, which inline each body instead.
-//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
-//    a thiscall function POINTER, take a member-function pointer of a
-//    dummy class instead of spelling the convention. An indirect VIRTUAL
-//    call is spelled by the name of the method, which is what makes
-//    `call dword ptr [eax+0xNN]`.
-//  * Loop form is visible: while / do-while / for lower differently,
-//    and so does counting up versus down.
-//  * If the original dedicates a callee-saved register to a constant
-//    across the whole body (an extra `push ebx`/`push edi` in the
-//    prologue), it had enough register pressure to do so. That is a
-//    hard case - the tool reports a similarity ratio so you can tell a
-//    near miss from a wrong body.
-
-
-void MainInterface::on_right_double_click(int a1, int a2) {
-    if (WorldClimateSkipTerrainClear != 1u) {
-        int interface_index = IfaceIdToSlotStorage[ActiveIfaceIdStorage];
-        SubInterface *target = InterfaceRegistry[interface_index];
-        if (target != 0) {
-            target->on_iface_right_double_click(a1, a2);
-        }
-    }
-}
-
-// ORIGINAL: 0x0045C6C0 ?on_left_up@MainInterface@@QAEXHH@Z 0x0045C6C0-0x0045C6F4 FILE BYTE_EXACT
-// symbol    ?on_left_up@MainInterface@@UAEXHH@Z
-// size      52 bytes
-// prototype void (__thiscall ?on_left_up@MainInterface@@QAEXHH@Z)(MainInterface* this, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     (none)
-// indirect  0x0045C6ED
-// PRESERVED UNIT - measured BYTE_EXACT.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x0045C6C0
-// measured tier  BYTE_EXACT
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/0045c6c0/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?on_left_up@MainInterface@@QAEXHH@Z  at 0x0045C6C0  (52 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
-// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
-// and declaring `int i` twice in one function (VC6 leaks for-scope).
-// static_cast/reinterpret_cast are fine and are the right spelling.
-//
-// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
-// attempts to it. They are here rather than in a prompt so the next
-// agent does not rediscover them:
-//
-//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
-//    swapped; `if (x) {...}` gives `je`.
-//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
-//    two special cases branching FAR away, write them negated and
-//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
-//    sequential guard clauses, which inline each body instead.
-//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
-//    a thiscall function POINTER, take a member-function pointer of a
-//    dummy class instead of spelling the convention. An indirect VIRTUAL
-//    call is spelled by the name of the method, which is what makes
-//    `call dword ptr [eax+0xNN]`.
-//  * Loop form is visible: while / do-while / for lower differently,
-//    and so does counting up versus down.
-//  * If the original dedicates a callee-saved register to a constant
-//    across the whole body (an extra `push ebx`/`push edi` in the
-//    prologue), it had enough register pressure to do so. That is a
-//    hard case - the tool reports a similarity ratio so you can tell a
-//    near miss from a wrong body.
-
-
-void MainInterface::on_left_up(int a1, int a2) {
-    if (WorldClimateSkipTerrainClear != 1u) {
-        int group = IfaceIdToSlotStorage[ActiveIfaceIdStorage];
-        SubInterface *target = InterfaceRegistry[group];
-        if (target) {
-            target->on_iface_left_up(a1, a2);
-        }
-    }
-}
-
-
-// ORIGINAL: 0x0045C700 ?on_left_click@MainInterface@@QAEXHH@Z 0x0045C700-0x0045C734 FILE BYTE_EXACT
-// symbol    ?on_left_click@MainInterface@@UAEXHH@Z
-// size      52 bytes
-// prototype void (__thiscall ?on_left_click@MainInterface@@QAEXHH@Z)(MainInterface* this, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     (none)
-// indirect  0x0045C72D
-// PRESERVED UNIT - measured BYTE_EXACT.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x0045C700
-// measured tier  BYTE_EXACT
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/0045c700/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?on_left_click@MainInterface@@QAEXHH@Z  at 0x0045C700  (52 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
-// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
-// and declaring `int i` twice in one function (VC6 leaks for-scope).
-// static_cast/reinterpret_cast are fine and are the right spelling.
-//
-// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
-// attempts to it. They are here rather than in a prompt so the next
-// agent does not rediscover them:
-//
-//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
-//    swapped; `if (x) {...}` gives `je`.
-//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
-//    two special cases branching FAR away, write them negated and
-//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
-//    sequential guard clauses, which inline each body instead.
-//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
-//    a thiscall function POINTER, take a member-function pointer of a
-//    dummy class instead of spelling the convention. An indirect VIRTUAL
-//    call is spelled by the name of the method, which is what makes
-//    `call dword ptr [eax+0xNN]`.
-//  * Loop form is visible: while / do-while / for lower differently,
-//    and so does counting up versus down.
-//  * If the original dedicates a callee-saved register to a constant
-//    across the whole body (an extra `push ebx`/`push edi` in the
-//    prologue), it had enough register pressure to do so. That is a
-//    hard case - the tool reports a similarity ratio so you can tell a
-//    near miss from a wrong body.
-
-
-void MainInterface::on_left_click(int a1, int a2) {
-    if (WorldClimateSkipTerrainClear != 1u) {
-        int index = ActiveIfaceIdStorage;
-        int subindex = IfaceIdToSlotStorage[index];
-        SubInterface *target = InterfaceRegistry[subindex];
-        if (target != 0) {
-            target->on_iface_left_click(a1, a2);
-        }
-    }
-}
-
-// ORIGINAL: 0x0045C740 ?on_right_click@MainInterface@@QAEXHH@Z 0x0045C740-0x0045C774 FILE BYTE_EXACT
-// symbol    ?on_right_click@MainInterface@@UAEXHH@Z
-// size      52 bytes
-// prototype void (__thiscall ?on_right_click@MainInterface@@QAEXHH@Z)(MainInterface* this, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     (none)
-// indirect  0x0045C76D
-// PRESERVED UNIT - measured BYTE_EXACT.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x0045C740
-// measured tier  BYTE_EXACT
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/0045c740/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?on_right_click@MainInterface@@QAEXHH@Z  at 0x0045C740  (52 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
-// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
-// and declaring `int i` twice in one function (VC6 leaks for-scope).
-// static_cast/reinterpret_cast are fine and are the right spelling.
-//
-// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
-// attempts to it. They are here rather than in a prompt so the next
-// agent does not rediscover them:
-//
-//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
-//    swapped; `if (x) {...}` gives `je`.
-//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
-//    two special cases branching FAR away, write them negated and
-//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
-//    sequential guard clauses, which inline each body instead.
-//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
-//    a thiscall function POINTER, take a member-function pointer of a
-//    dummy class instead of spelling the convention. An indirect VIRTUAL
-//    call is spelled by the name of the method, which is what makes
-//    `call dword ptr [eax+0xNN]`.
-//  * Loop form is visible: while / do-while / for lower differently,
-//    and so does counting up versus down.
-//  * If the original dedicates a callee-saved register to a constant
-//    across the whole body (an extra `push ebx`/`push edi` in the
-//    prologue), it had enough register pressure to do so. That is a
-//    hard case - the tool reports a similarity ratio so you can tell a
-//    near miss from a wrong body.
-
-
-void MainInterface::on_right_click(int a1, int a2) {
-    if (WorldClimateSkipTerrainClear != 1u) {
-        int interface_index = IfaceIdToSlotStorage[ActiveIfaceIdStorage];
-        SubInterface *target = InterfaceRegistry[interface_index];
-        if (target != 0) {
-            target->on_iface_right_click(a1, a2);
-        }
-    }
-}
-
-// ORIGINAL: 0x0045C780 ?on_left_down@MainInterface@@QAEXHH@Z 0x0045C780-0x0045C7B4 FILE BYTE_EXACT
-// symbol    ?on_left_down@MainInterface@@UAEXHH@Z
-// size      52 bytes
-// prototype void (__thiscall ?on_left_down@MainInterface@@QAEXHH@Z)(MainInterface* this, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     (none)
-// indirect  0x0045C7AD
-// PRESERVED UNIT - measured BYTE_EXACT.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x0045C780
-// measured tier  BYTE_EXACT
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/0045c780/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?on_left_down@MainInterface@@QAEXHH@Z  at 0x0045C780  (52 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
-// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
-// and declaring `int i` twice in one function (VC6 leaks for-scope).
-// static_cast/reinterpret_cast are fine and are the right spelling.
-//
-// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
-// attempts to it. They are here rather than in a prompt so the next
-// agent does not rediscover them:
-//
-//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
-//    swapped; `if (x) {...}` gives `je`.
-//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
-//    two special cases branching FAR away, write them negated and
-//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
-//    sequential guard clauses, which inline each body instead.
-//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
-//    a thiscall function POINTER, take a member-function pointer of a
-//    dummy class instead of spelling the convention. An indirect VIRTUAL
-//    call is spelled by the name of the method, which is what makes
-//    `call dword ptr [eax+0xNN]`.
-//  * Loop form is visible: while / do-while / for lower differently,
-//    and so does counting up versus down.
-//  * If the original dedicates a callee-saved register to a constant
-//    across the whole body (an extra `push ebx`/`push edi` in the
-//    prologue), it had enough register pressure to do so. That is a
-//    hard case - the tool reports a similarity ratio so you can tell a
-//    near miss from a wrong body.
-
-
-void MainInterface::on_left_down(int a1, int a2) {
-    if (WorldClimateSkipTerrainClear != 1u) {
-        int group = IfaceIdToSlotStorage[ActiveIfaceIdStorage];
-        SubInterface *target = InterfaceRegistry[group];
-        if (target) {
-            target->on_iface_left_down(a1, a2);
-        }
-    }
-}
-
-// ORIGINAL: 0x0045C7C0 ?on_right_down@MainInterface@@QAEXHH@Z 0x0045C7C0-0x0045C7F4 FILE BYTE_EXACT
-// symbol    ?on_right_down@MainInterface@@UAEXHH@Z
-// size      52 bytes
-// prototype void (__thiscall ?on_right_down@MainInterface@@QAEXHH@Z)(MainInterface* this, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     (none)
-// indirect  0x0045C7ED
-// PRESERVED UNIT - measured BYTE_EXACT.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x0045C7C0
-// measured tier  BYTE_EXACT
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/0045c7c0/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?on_right_down@MainInterface@@QAEXHH@Z  at 0x0045C7C0  (52 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
-// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
-// and declaring `int i` twice in one function (VC6 leaks for-scope).
-// static_cast/reinterpret_cast are fine and are the right spelling.
-//
-// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
-// attempts to it. They are here rather than in a prompt so the next
-// agent does not rediscover them:
-//
-//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
-//    swapped; `if (x) {...}` gives `je`.
-//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
-//    two special cases branching FAR away, write them negated and
-//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
-//    sequential guard clauses, which inline each body instead.
-//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
-//    a thiscall function POINTER, take a member-function pointer of a
-//    dummy class instead of spelling the convention. An indirect VIRTUAL
-//    call is spelled by the name of the method, which is what makes
-//    `call dword ptr [eax+0xNN]`.
-//  * Loop form is visible: while / do-while / for lower differently,
-//    and so does counting up versus down.
-//  * If the original dedicates a callee-saved register to a constant
-//    across the whole body (an extra `push ebx`/`push edi` in the
-//    prologue), it had enough register pressure to do so. That is a
-//    hard case - the tool reports a similarity ratio so you can tell a
-//    near miss from a wrong body.
-
-void MainInterface::on_right_down(int a1, int a2) {
-    if (WorldClimateSkipTerrainClear != 1u) {
-        int index = ActiveIfaceIdStorage;
-        int subindex = IfaceIdToSlotStorage[index];
-        SubInterface *target = InterfaceRegistry[subindex];
-        if (target != 0) {
-            target->on_iface_right_click(a1, a2);
-        }
-    }
-}
-
-// Fixed-slot bindings carried from 0045c830.cpp
-
-
-// ORIGINAL: 0x0045C830 ?on_button_pressed@MainInterface@@QAEHH@Z 0x0045C830-0x0045C866 FILE BYTE_EXACT
-// symbol    ?on_button_pressed@MainInterface@@UAEHH@Z
-// size      54 bytes
-// prototype int (__thiscall ?on_button_pressed@MainInterface@@QAEHH@Z)(MainInterface* this, int)
-// callers   0   call targets   0
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     (none)
-// indirect  0x0045C859
-// PRESERVED UNIT - measured BYTE_EXACT.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x0045C830
-// measured tier  BYTE_EXACT
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/0045c830/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?on_button_pressed@MainInterface@@QAEHH@Z  at 0x0045C830  (54 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
-// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
-// and declaring `int i` twice in one function (VC6 leaks for-scope).
-// static_cast/reinterpret_cast are fine and are the right spelling.
-//
-// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
-// attempts to it. They are here rather than in a prompt so the next
-// agent does not rediscover them:
-//
-//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
-//    swapped; `if (x) {...}` gives `je`.
-//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
-//    two special cases branching FAR away, write them negated and
-//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
-//    sequential guard clauses, which inline each body instead.
-//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
-//    a thiscall function POINTER, take a member-function pointer of a
-//    dummy class instead of spelling the convention. An indirect VIRTUAL
-//    call is spelled by the name of the method, which is what makes
-//    `call dword ptr [eax+0xNN]`.
-//  * Loop form is visible: while / do-while / for lower differently,
-//    and so does counting up versus down.
-//  * If the original dedicates a callee-saved register to a constant
-//    across the whole body (an extra `push ebx`/`push edi` in the
-//    prologue), it had enough register pressure to do so. That is a
-//    hard case - the tool reports a similarity ratio so you can tell a
-//    near miss from a wrong body.
-
-
-int MainInterface::on_button_pressed(int a1) {
-    if (WorldClimateSkipTerrainClear != 1u) {
-        int index1 = ActiveIfaceIdStorage;
-        int index2 = IfaceIdToSlotStorage[index1];
-        SubInterface *obj = InterfaceRegistry[index2];
-        if (obj != 0) {
-            return obj->on_iface_button_pressed(a1);
-        }
-    }
+Return Value: 0, always
+Status: Complete
+*/
+int MainInterface::on_iface_button_pressed(int) {
     return 0;
 }
 
-// ORIGINAL: 0x0045C870 ?on_button_toggled@MainInterface@@QAEXHH@Z 0x0045C870-0x0045C8A4 FILE BYTE_EXACT
-// symbol    ?on_button_toggled@MainInterface@@UAEXHH@Z
-//           Q->U 2026-09-06, Win's front slots 44/45 taking the image's
-//           own names (on_button_clicked / on_button_toggled): the body is
-//           now an override of the window's slot, so VC6 mangles it virtual
-//           and enters it on the front table, while the image spells the
-//           same body Q and its own table holds the raw address.
-// size      52 bytes
-// prototype void (__thiscall ?on_button_toggled@MainInterface@@QAEXHH@Z)(MainInterface* this, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     (none)
-// indirect  0x0045C89D
-// PRESERVED UNIT - measured BYTE_EXACT.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x0045C870
-// measured tier  BYTE_EXACT
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/0045c870/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?on_button_toggled@MainInterface@@QAEXHH@Z  at 0x0045C870  (52 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
-// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
-// and declaring `int i` twice in one function (VC6 leaks for-scope).
-// static_cast/reinterpret_cast are fine and are the right spelling.
-//
-// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
-// attempts to it. They are here rather than in a prompt so the next
-// agent does not rediscover them:
-//
-//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
-//    swapped; `if (x) {...}` gives `je`.
-//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
-//    two special cases branching FAR away, write them negated and
-//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
-//    sequential guard clauses, which inline each body instead.
-//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
-//    a thiscall function POINTER, take a member-function pointer of a
-//    dummy class instead of spelling the convention. An indirect VIRTUAL
-//    call is spelled by the name of the method, which is what makes
-//    `call dword ptr [eax+0xNN]`.
-//  * Loop form is visible: while / do-while / for lower differently,
-//    and so does counting up versus down.
-//  * If the original dedicates a callee-saved register to a constant
-//    across the whole body (an extra `push ebx`/`push edi` in the
-//    prologue), it had enough register pressure to do so. That is a
-//    hard case - the tool reports a similarity ratio so you can tell a
-//    near miss from a wrong body.
-
-
-void MainInterface::on_button_toggled(int a1, int a2) {
-    if (WorldClimateSkipTerrainClear != 1u) {
-        int interface_index = IfaceIdToSlotStorage[ActiveIfaceIdStorage];
-        SubInterface *target = InterfaceRegistry[interface_index];
-        if (target != 0) {
-            target->on_iface_button_toggled(a1, a2);
-        }
+// The unsigned button-1003 guard admits eight entries; the indexed jump at
+// 0x0045D184 selects the DWORD targets following the independent function body.
+// Each target is an instruction start within that body. The intervening
+// three-byte LEA preserves its register and flags; it is not extra body code.
+// RECOVERY_ASSOCIATED: v1 switch_targets 0x0045D170 0x0045D274 0x0045D294 0x0045D184
+// ORIGINAL: 0x0045D170 ?on_iface_button_clicked@MainInterface@@QAEXH@Z 0x0045D170-0x0045D271 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["src/maininterface.h", "git:11bfcdd0:recovery/tasks/maininterface-owner-coverage.json", "git:291c01ea:src/recovered/units/0045d170.cpp"], "reason": "Original owner calls, secondary interface receiver and ordinary embedded-member lifecycle identify this MainInterface operation; compatible historical seed spans are retained, without a matching claim."}
+// symbol    ?on_iface_button_clicked@MainInterface@@UAEXH@Z
+void MainInterface::on_iface_button_clicked(int button) {
+    switch (button) {
+    case 1008:
+    case 1009: {
+        int vehicle = veh_at(ConsoleStatusWin.iTileX_, ConsoleStatusWin.iTileY_);
+        if (vehicle < 0) return;
+        veh_demote(vehicle);
+        break;
     }
+    case 1010: {
+        int vehicle = veh_at(ConsoleStatusWin.iTileX_, ConsoleStatusWin.iTileY_);
+        if (vehicle < 0) return;
+        while (Vehs[vehicle].next_veh_id_stack >= 0)
+            vehicle = Vehs[vehicle].next_veh_id_stack;
+        veh_promote(vehicle);
+        break;
+    }
+    case 1003:
+        if (ConsoleGlobal.alpha_menu_.is_visible()) {
+            ConsoleGlobal.alpha_menu_.hide_menus();
+            ConsoleGlobal.alpha_menu_.hide();
+        } else ConsoleGlobal.alpha_menu_.show();
+        return;
+    case 1004:
+        if (MultiWindow.panel_open()) MultiWindow.hide();
+        else MultiWindow.show();
+        return;
+    default: return;
+    }
+    MainInterfaceStatusRedrawFlag = 1;
+    ConsoleStatusWin.on_redraw();
+    MainInterfaceStatusRedrawFlag = 0;
 }
 
-
-// ORIGINAL: 0x0045C8B0 ?on_dialog_back_draw@MainInterface@@QAEHPAUGraphicWin@@@Z 0x0045C8B0-0x0045C8E6 FILE BYTE_EXACT
-// symbol    ?on_dialog_back_draw@MainInterface@@UAEHPAVGraphicWin@@@Z
-// size      54 bytes
-// prototype int (__thiscall ?on_dialog_back_draw@MainInterface@@QAEHPAUGraphicWin@@@Z)(MainInterface* this, GraphicWin*)
-// callers   0   call targets   0
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     (none)
-// indirect  0x0045C8D9
-// PRESERVED UNIT - measured BYTE_EXACT.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x0045C8B0
-// measured tier  BYTE_EXACT
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/0045c8b0/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?on_dialog_back_draw@MainInterface@@QAEHPAUGraphicWin@@@Z  at 0x0045C8B0  (54 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
-// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
-// and declaring `int i` twice in one function (VC6 leaks for-scope).
-// static_cast/reinterpret_cast are fine and are the right spelling.
-//
-// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
-// attempts to it. They are here rather than in a prompt so the next
-// agent does not rediscover them:
-//
-//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
-//    swapped; `if (x) {...}` gives `je`.
-//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
-//    two special cases branching FAR away, write them negated and
-//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
-//    sequential guard clauses, which inline each body instead.
-//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
-//    a thiscall function POINTER, take a member-function pointer of a
-//    dummy class instead of spelling the convention. An indirect VIRTUAL
-//    call is spelled by the name of the method, which is what makes
-//    `call dword ptr [eax+0xNN]`.
-//  * Loop form is visible: while / do-while / for lower differently,
-//    and so does counting up versus down.
-//  * If the original dedicates a callee-saved register to a constant
-//    across the whole body (an extra `push ebx`/`push edi` in the
-//    prologue), it had enough register pressure to do so. That is a
-//    hard case - the tool reports a similarity ratio so you can tell a
-//    near miss from a wrong body.
-
-
-int MainInterface::on_dialog_back_draw(GraphicWin* a1) {
-    if (WorldClimateSkipTerrainClear != 1u) {
-        int index2 = IfaceIdToSlotStorage[ActiveIfaceIdStorage];
-        SubInterface *obj = InterfaceRegistry[index2];
-        if (obj != 0) {
-            return obj->on_iface_dialog_back_draw(a1);
-        }
-    }
-    return 0;
-}
-
-// ORIGINAL: 0x0045C8F0 ?on_dialog_item_back_draw@MainInterface@@QAEHPAUGraphicWin@@HHPAURECT@@@Z 0x0045C8F0-0x0045C932 FILE BYTE_EXACT
-// symbol    ?on_dialog_item_back_draw@MainInterface@@UAEHPAVGraphicWin@@HHPAUtagRECT@@@Z
-// size      66 bytes
-// prototype int (__thiscall ?on_dialog_item_back_draw@MainInterface@@QAEHPAUGraphicWin@@HHPAURECT@@@Z)(MainInterface* this, GraphicWin*, int, int, RECT*)
-// callers   0   call targets   0
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     (none)
-// indirect  0x0045C925
-// PRESERVED UNIT - measured BYTE_EXACT.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x0045C8F0
-// measured tier  BYTE_EXACT
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/0045c8f0/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?on_dialog_item_back_draw@MainInterface@@QAEHPAUGraphicWin@@HHPAURECT@@@Z  at 0x0045C8F0  (66 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
-// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
-// and declaring `int i` twice in one function (VC6 leaks for-scope).
-// static_cast/reinterpret_cast are fine and are the right spelling.
-//
-// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
-// attempts to it. They are here rather than in a prompt so the next
-// agent does not rediscover them:
-//
-//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
-//    swapped; `if (x) {...}` gives `je`.
-//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
-//    two special cases branching FAR away, write them negated and
-//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
-//    sequential guard clauses, which inline each body instead.
-//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
-//    a thiscall function POINTER, take a member-function pointer of a
-//    dummy class instead of spelling the convention. An indirect VIRTUAL
-//    call is spelled by the name of the method, which is what makes
-//    `call dword ptr [eax+0xNN]`.
-//  * Loop form is visible: while / do-while / for lower differently,
-//    and so does counting up versus down.
-//  * If the original dedicates a callee-saved register to a constant
-//    across the whole body (an extra `push ebx`/`push edi` in the
-//    prologue), it had enough register pressure to do so. That is a
-//    hard case - the tool reports a similarity ratio so you can tell a
-//    near miss from a wrong body.
-
-
-int MainInterface::on_dialog_item_back_draw(GraphicWin* a1, int a2, int a3, RECT* a4) {
-    if (WorldClimateSkipTerrainClear != 1u) {
-        int idx1 = ActiveIfaceIdStorage;
-        int idx2 = IfaceIdToSlotStorage[idx1];
-        SubInterface *obj = InterfaceRegistry[idx2];
-        if (obj != 0) {
-            return obj->on_iface_dialog_item_back_draw(a1, a2, a3, a4);
-        }
-    }
-    return 0;
-}
-
-
-// ORIGINAL: 0x0045C980 ?on_mouse_move@MainInterface@@QAEXHH@Z 0x0045C980-0x0045C9B4 BYTE_EXACT
-// symbol    ?on_mouse_move@MainInterface@@UAEXHH@Z
-// size      52 bytes
-// prototype void (__thiscall ?on_mouse_move@MainInterface@@QAEXHH@Z)(MainInterface* this, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     (none)
-// indirect  0x0045C9AD
-// 0x0045C980  ?on_mouse_move@MainInterface@@QAEXHH@Z  ->  ?on_mouse_move@MainInterface@@QAEXHH@Z
-//
-// A byte-exact Mizuchi match that no file in the tree owns yet. NOT in
-// OPENSMACX_SOURCES and not compiled: it is the emitter's verification style,
-// and rewriting it in the tree's own style is a later phase. See README.md
-// beside this file. Re-verified in bulk by byte_match_fanout.py --collect.
-
-
-void MainInterface::on_mouse_move(int a1, int a2) {
-    if (WorldClimateSkipTerrainClear != 1u) {
-        int mid = IfaceIdToSlotStorage[ActiveIfaceIdStorage];
-        SubInterface *obj = InterfaceRegistry[mid];
-        if (obj != 0) {
-            obj->on_iface_mouse_move(a1, a2);
-        }
-    }
-}
-
-// ORIGINAL: 0x0045C940 ?on_group_clicked@MainInterface@@QAEXHHH@Z 0x0045C940-0x0045C978 FILE BYTE_EXACT
-// symbol    ?on_group_clicked@MainInterface@@UAEXHHH@Z
-// size      56 bytes
-// prototype void (__thiscall ?on_group_clicked@MainInterface@@QAEXHHH@Z)(MainInterface* this, int, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     (none)
-// indirect  0x0045C971
-// PRESERVED UNIT - measured BYTE_EXACT.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x0045C940
-// measured tier  BYTE_EXACT
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/0045c940/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?on_group_clicked@MainInterface@@QAEXHHH@Z  at 0x0045C940  (56 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
-// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
-// and declaring `int i` twice in one function (VC6 leaks for-scope).
-// static_cast/reinterpret_cast are fine and are the right spelling.
-//
-// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
-// attempts to it. They are here rather than in a prompt so the next
-// agent does not rediscover them:
-//
-//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
-//    swapped; `if (x) {...}` gives `je`.
-//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
-//    two special cases branching FAR away, write them negated and
-//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
-//    sequential guard clauses, which inline each body instead.
-//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
-//    a thiscall function POINTER, take a member-function pointer of a
-//    dummy class instead of spelling the convention. An indirect VIRTUAL
-//    call is spelled by the name of the method, which is what makes
-//    `call dword ptr [eax+0xNN]`.
-//  * Loop form is visible: while / do-while / for lower differently,
-//    and so does counting up versus down.
-//  * If the original dedicates a callee-saved register to a constant
-//    across the whole body (an extra `push ebx`/`push edi` in the
-//    prologue), it had enough register pressure to do so. That is a
-//    hard case - the tool reports a similarity ratio so you can tell a
-//    near miss from a wrong body.
-
-
-void MainInterface::on_group_clicked(int a1, int a2, int a3) {
-    if (WorldClimateSkipTerrainClear != 1u) {
-        SubInterface *target = InterfaceRegistry[IfaceIdToSlotStorage[ActiveIfaceIdStorage]];
-        if (target != 0) {
-            target->on_iface_group_clicked(a1, a2, a3);
-        }
-    }
-}
-
-
-// ORIGINAL: 0x0045C9C0 ?on_mouse_leave@MainInterface@@QAEXHH@Z 0x0045C9C0-0x0045C9F4 BYTE_EXACT
-// symbol    ?on_mouse_leave@MainInterface@@UAEXHH@Z
-// size      52 bytes
-// prototype void (__thiscall ?on_mouse_leave@MainInterface@@QAEXHH@Z)(MainInterface* this, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     (none)
-// indirect  0x0045C9ED
-// 0x0045C9C0  ?on_mouse_leave@MainInterface@@QAEXHH@Z  ->  ?on_mouse_leave@MainInterface@@QAEXHH@Z
-//
-// A byte-exact Mizuchi match that no file in the tree owns yet. NOT in
-// OPENSMACX_SOURCES and not compiled: it is the emitter's verification style,
-// and rewriting it in the tree's own style is a later phase. See README.md
-// beside this file. Re-verified in bulk by byte_match_fanout.py --collect.
-
-
-void MainInterface::on_mouse_leave(int a1, int a2) {
-    if (WorldClimateSkipTerrainClear != 1u) {
-        int index = ActiveIfaceIdStorage;
-        int subindex = IfaceIdToSlotStorage[index];
-        SubInterface *target = InterfaceRegistry[subindex];
-        if (target != 0) {
-            target->on_iface_mouse_leave(a1, a2);
-        }
-    }
-}
-
-// ORIGINAL: 0x0045CA00 ?on_selected@MainInterface@@QAEXHH@Z 0x0045CA00-0x0045CA34 FILE BYTE_EXACT
-// symbol    ?on_selected@MainInterface@@UAEXHH@Z
-// size      52 bytes
-// prototype void (__thiscall ?on_selected@MainInterface@@QAEXHH@Z)(MainInterface* this, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     (none)
-// indirect  0x0045CA2D
-// PRESERVED UNIT - measured BYTE_EXACT.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x0045CA00
-// measured tier  BYTE_EXACT
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/0045ca00/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?on_selected@MainInterface@@QAEXHH@Z  at 0x0045CA00  (52 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
-// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
-// and declaring `int i` twice in one function (VC6 leaks for-scope).
-// static_cast/reinterpret_cast are fine and are the right spelling.
-//
-// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
-// attempts to it. They are here rather than in a prompt so the next
-// agent does not rediscover them:
-//
-//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
-//    swapped; `if (x) {...}` gives `je`.
-//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
-//    two special cases branching FAR away, write them negated and
-//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
-//    sequential guard clauses, which inline each body instead.
-//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
-//    a thiscall function POINTER, take a member-function pointer of a
-//    dummy class instead of spelling the convention. An indirect VIRTUAL
-//    call is spelled by the name of the method, which is what makes
-//    `call dword ptr [eax+0xNN]`.
-//  * Loop form is visible: while / do-while / for lower differently,
-//    and so does counting up versus down.
-//  * If the original dedicates a callee-saved register to a constant
-//    across the whole body (an extra `push ebx`/`push edi` in the
-//    prologue), it had enough register pressure to do so. That is a
-//    hard case - the tool reports a similarity ratio so you can tell a
-//    near miss from a wrong body.
-
-
-void MainInterface::on_selected(int a1, int a2) {
-    if (WorldClimateSkipTerrainClear != 1u) {
-        int interface_index = IfaceIdToSlotStorage[ActiveIfaceIdStorage];
-        SubInterface *target = InterfaceRegistry[interface_index];
-        if (target != 0) {
-            target->on_iface_selected(a1, a2);
-        }
-    }
-}
+// Fixed-slot bindings carried from 0045c600.cpp
 
 // ORIGINAL: 0x0045D2A0 ?set_alert@MainInterface@@QAEXH@Z 0x0045D2A0-0x0045D2D1 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason":"Alert state and timer are owned by this MainInterface instance, not fixed image-address views.","evidence":["pinned:0x0045D2A0 writes receiver+216F0 before Time::start on receiver+25068","src/maininterface.h:alert_,time2_;src/maininterface.cpp:timer_callback_daemon"]}
@@ -2705,7 +2797,6 @@ void MainInterface::on_selected(int a1, int a2) {
 // flags     frame;hidden;sp_ready;purged_ok
 // calls     0x00616650
 
-
 void MainInterface::set_alert(int a1) {
     if (a1 != 0) {
         alert_ = 0;
@@ -2714,189 +2805,6 @@ void MainInterface::set_alert(int a1) {
     }
     alert_ = -1;
 }
-
-// Fixed-slot bindings carried from 0045c600.cpp
-
-// ORIGINAL: 0x0045C600 ?on_scrolled@MainInterface@@QAEXHH@Z 0x0045C600-0x0045C634 FILE BYTE_EXACT
-// symbol    ?on_scrolled@MainInterface@@UAEXHH@Z
-// size      52 bytes
-// prototype void (__thiscall ?on_scrolled@MainInterface@@QAEXHH@Z)(MainInterface* this, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     (none)
-// indirect  0x0045C62D
-// PRESERVED UNIT - measured BYTE_EXACT.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x0045C600
-// measured tier  BYTE_EXACT
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/0045c600/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?on_scrolled@MainInterface@@QAEXHH@Z  at 0x0045C600  (52 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
-// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
-// and declaring `int i` twice in one function (VC6 leaks for-scope).
-// static_cast/reinterpret_cast are fine and are the right spelling.
-//
-// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
-// attempts to it. They are here rather than in a prompt so the next
-// agent does not rediscover them:
-//
-//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
-//    swapped; `if (x) {...}` gives `je`.
-//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
-//    two special cases branching FAR away, write them negated and
-//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
-//    sequential guard clauses, which inline each body instead.
-//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
-//    a thiscall function POINTER, take a member-function pointer of a
-//    dummy class instead of spelling the convention. An indirect VIRTUAL
-//    call is spelled by the name of the method, which is what makes
-//    `call dword ptr [eax+0xNN]`.
-//  * Loop form is visible: while / do-while / for lower differently,
-//    and so does counting up versus down.
-//  * If the original dedicates a callee-saved register to a constant
-//    across the whole body (an extra `push ebx`/`push edi` in the
-//    prologue), it had enough register pressure to do so. That is a
-//    hard case - the tool reports a similarity ratio so you can tell a
-//    near miss from a wrong body.
-
-
-void MainInterface::on_scrolled(int a1, int a2) {
-    if (WorldClimateSkipTerrainClear != 1u) {
-        int group = IfaceIdToSlotStorage[ActiveIfaceIdStorage];
-        SubInterface *target = InterfaceRegistry[group];
-        if (target) {
-            target->on_iface_scrolled(a1, a2);
-        }
-    }
-}
-
-
-/*
-// ORIGINAL: 0x0045C200 ?timer_callback_daemon@MainInterface@@QAAXHH@Z 0x0045C200-0x0045C273 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["pinned image 01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf: 0x45C200 reads callback parameters from [ebp+8]/[ebp+0xC], branches on mode 0/1, and accesses context+0x216F0,+0x25040,+0x25068,+0xDE0,+0xDF0", "src/maininterface.h declares MainInterface at the exact receiver layout, with alert_ at +0x216F0, time1_ at +0x25040, time2_ at +0x25068, and the corresponding RECT members at +0xDE0/+0xDF0", "MainInterface::init registers the free callback with borrowed this context for both embedded Time instances; mode 0/1 selects time1_/time2_", "neighboring mapped MainInterface::timer_callback_daemon(int) and set_alert(int) access the same genuine members; the callback remains a free two-argument __cdecl entry"], "reason": "Keep the exact free callback entry, express the borrowed context as the existing MainInterface owner, and use that owner's fields. The friend declaration grants only this callback access; it does not turn it into a member or alter registration/lifetime. The stripped catalogue spelling is not proof of the intended source type."}
-// symbol    ?main_interface_timer_callback@@YAXHPAX@Z
-// TRIED: both stack parameters are read directly ([ebp+8], [ebp+0xc]) with no
-//        `this` anywhere, so the scaffold's MainInterface member cannot be
-//        defined out-of-line - that adds an implicit `this` ahead of them and
-//        shifts both to +0xc/+0x10. It is a free function here.
-// TRIED: the same `Time::stop` ceiling as 0x0045C180. The image CALLS
-//        0x00616730; time.h keeps `stop` in-class MEASURED so `close`/`~Time`
-//        inline it, and VC6 has no noinline. Demoted rather than mismatched
-//        forever; split `stop` in time.h and both bodies re-earn.
-*/
-void __cdecl main_interface_timer_callback(int a1, void *context) {
-    if (context == nullptr) return;
-
-    MainInterface *self = static_cast<MainInterface *>(context);
-    switch (a1) {
-    case 0:
-        self->time1_.stop();
-        break;
-    case 1: {
-        if (self->alert_ == static_cast<uint32_t>(-1)) {
-            self->time2_.stop();
-            return;
-        }
-        self->alert_ += 1;
-
-        RECT rc;
-        UnionRect(&rc, &self->menu_animation_bounds_,
-                  &self->multiplayer_animation_bounds_);
-        self->soft_update(&rc);
-        break;
-    }
-    }
-}
-
-/*
-Purpose: Hand the clicked button id to whichever interface mode is active.
-// ORIGINAL: 0x0045C800 ?on_button_clicked@MainInterface@@QAEXH@Z 0x0045C800-0x0045C830 BYTE_EXACT
-// size      48 bytes
-// prototype void (__thiscall ?on_button_clicked@MainInterface@@QAEXH@Z)(MainInterface* this, int)
-// callers   0   call targets   0
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     (none)
-// indirect  0x0045C829
-// LEVER: homed 2026-09-04 by the receiver map. The receiver is never touched,
-//   so the body is the two guards and the dispatch - and the dispatch is now
-//   a call by name: IfaceRegistryEntry declares the nineteen slots the
-//   concrete table at 0x66C544 installs, slot 13 (offset 0x34) being
-//   on_iface_button_clicked, so `target->on_iface_button_clicked(a1)` is the
-//   image's `mov edx,[ecx] / call dword ptr [edx+0x34]` and the VCall shim
-//   that used to stand in for it is gone. receiver stays unspelled because
-//   the registry entries are SubInterface subobjects (front+0xA14), not
-//   windows, and this method's own `this` never reaches the body.
-// symbol    ?on_button_clicked@MainInterface@@UAEXH@Z
-//           was `QAEXH@Z - unchanged; this one is a MainInterface member and
-//           stays one`, until 2026-09-06 when Win's front slots 44/45 took
-//           the image's own names: this body now overrides Win's slot 44, so
-//           VC6 mangles it virtual and enters it on the front table
-//           (0x66C648 holds it) while the image still spells the body Q.
-Return Value: n/a
-Status: homed from src/recovered/0045c800.cpp on this pass.
-*/
-void MainInterface::on_button_clicked(int a1) {
-    if (WorldClimateSkipTerrainClear != 1u) {
-        int index = ActiveIfaceIdStorage;
-        int subindex = IfaceIdToSlotStorage[index];
-        SubInterface *target = InterfaceRegistry[subindex];
-        if (target != 0) {
-            target->on_iface_button_clicked(a1);
-        }
-    }
-}
-
-// Original interface table 0x0066C544 slot 6 targets this shared complete body.
-// RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_iface_left_up@MainInterface@@UAEXHH@Z 0x0045CA40
-inline void MainInterface::on_iface_left_up(int, int) {}
-
-// Original interface table 0x0066C544 slot 17 targets this shared complete body.
-// RECOVERY_SHARED: v1 0x00404250 0x00404255 ?on_iface_dialog_back_draw@MainInterface@@UAEHPAVGraphicWin@@@Z 0x0045CA40
-inline int MainInterface::on_iface_dialog_back_draw(GraphicWin *) {
-    return 0;
-}
-
-// Original interface table 0x0066C544 slot 18 targets this shared complete body.
-// RECOVERY_SHARED: v1 0x00404240 0x00404245 ?on_iface_dialog_item_back_draw@MainInterface@@UAEHPAVGraphicWin@@HHPAUtagRECT@@@Z 0x0045CA40
-inline int MainInterface::on_iface_dialog_item_back_draw(GraphicWin *, int, int,
-                                                   RECT *) {
-    return 0;
-}
-
-/*
-// ORIGINAL: 0x004325B0 ??1ButtonGroup@@QAE@XZ 0x004325B0-0x004325B5 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned original4325B0..4325B5 jumps to ButtonGroup::close62B7F0.", "MainInterface constructor45EF10 constructs four embedded ButtonGroup objects at offset1E878, stride94, with original destructor callback4325B0.", "PrefWin finalizer48D540 loads its ButtonGroup object8577F0 and jumps directly to close62B7F0; an out-of-line-only destructor adds an incorrect intermediate target.", "Ordinary inline destruction preserves cleanup while the real MainInterface member array naturally requires the standalone callback. No dummy use, export, virtualness or compiler-policy change."], "reason": "ButtonGroup owns the inline destructor body. This current translation unit emits its standalone array-lifetime entry; original translation-unit provenance remains unknown."}
-// body src/jackal/buttongroup.h
-// size      5 bytes
-// prototype void (__thiscall ??1ButtonGroup@@QAE@XZ)(ButtonGroup* this)
-// callers   0   call targets   0
-// kind      thunk
-// flags     hidden;thunk;sp_ready;purged_ok
-// calls     (none)
-*/
-// RECOVERY_GENERATED: v1 vtable 0x0066C598 ? ??_7MainInterface@@6BWin@@@ 0x0045EF10
 
 // These SubInterface mode-stack methods use the shared registry and mode
 // storage declared with MainInterface. ReportIF::done calls the shared
@@ -2942,6 +2850,36 @@ void SubInterface::set_iface_mode() {
         next->on_status(1);
     }
 }
+
+// Original interface table 0x0066C544 slot 6 targets this shared complete body.
+// RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_iface_left_up@MainInterface@@UAEXHH@Z 0x0045CA40
+inline void MainInterface::on_iface_left_up(int, int) {}
+
+// Original interface table 0x0066C544 slot 17 targets this shared complete body.
+// RECOVERY_SHARED: v1 0x00404250 0x00404255 ?on_iface_dialog_back_draw@MainInterface@@UAEHPAVGraphicWin@@@Z 0x0045CA40
+inline int MainInterface::on_iface_dialog_back_draw(GraphicWin *) {
+    return 0;
+}
+
+// Original interface table 0x0066C544 slot 18 targets this shared complete body.
+// RECOVERY_SHARED: v1 0x00404240 0x00404245 ?on_iface_dialog_item_back_draw@MainInterface@@UAEHPAVGraphicWin@@HHPAUtagRECT@@@Z 0x0045CA40
+inline int MainInterface::on_iface_dialog_item_back_draw(GraphicWin *, int, int,
+                                                   RECT *) {
+    return 0;
+}
+
+/*
+// ORIGINAL: 0x004325B0 ??1ButtonGroup@@QAE@XZ 0x004325B0-0x004325B5 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned original4325B0..4325B5 jumps to ButtonGroup::close62B7F0.", "MainInterface constructor45EF10 constructs four embedded ButtonGroup objects at offset1E878, stride94, with original destructor callback4325B0.", "PrefWin finalizer48D540 loads its ButtonGroup object8577F0 and jumps directly to close62B7F0; an out-of-line-only destructor adds an incorrect intermediate target.", "Ordinary inline destruction preserves cleanup while the real MainInterface member array naturally requires the standalone callback. No dummy use, export, virtualness or compiler-policy change."], "reason": "ButtonGroup owns the inline destructor body. This current translation unit emits its standalone array-lifetime entry; original translation-unit provenance remains unknown."}
+// body src/jackal/buttongroup.h
+// size      5 bytes
+// prototype void (__thiscall ??1ButtonGroup@@QAE@XZ)(ButtonGroup* this)
+// callers   0   call targets   0
+// kind      thunk
+// flags     hidden;thunk;sp_ready;purged_ok
+// calls     (none)
+*/
+// RECOVERY_GENERATED: v1 vtable 0x0066C598 ? ??_7MainInterface@@6BWin@@@ 0x0045EF10
 
 // ORIGINAL: 0x0045D380 ?release_iface_mode@SubInterface@@QAEXXZ 0x0045D380-0x0045D43F BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/0045d380.cpp", "image:terranx_original.exe:0x0045D380", "source:src/maininterface.h:InterfaceRegistry and mode-stack storage; source:src/multiwin.h:owned Sprite offsets; native callback-sensitive mode reload and downward repeated removal", "recovery/tasks/interface-contract-report-closure.json; owner expansion interface-registry-multiwin-small-20261001"], "reason": "Recover the original in its genuine C++ owner using source-owned interface registry and mode stack, real virtual callbacks, or owned MultiWin sprite geometry. Preserve historical seed obligations; this binding grants no current byte or runtime claim."}
@@ -3096,6 +3034,7 @@ void __cdecl slide_show(GraphicWin *window, int mode) {
     }
     WinFlipClipped = 0;
 }
+
 // ORIGINAL: 0x0045D970 ?slide_hide@@YAXPAUGraphicWin@@H@Z 0x0045D970-0x0045DEA0;0x00655777-0x006557A2 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:c0b358f0:src/recovered/units/0045d970.cpp original hot/cold spans and retained seed findings.", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x45d970 full native register, rectangle mutation, receiver, call and lifetime audit.", "source:src/console.h virtual GraphicWin base; src/maininterface.h existing Sprite arrays and interface-up member; src/buffer.h source-receiver copy, full bounds and DIB geometry.", "source:src/maininterface.cpp: the helper uses MainInterfaceGlobal-owned slide/scroll sprites, interface geometry and shared transition state; its Wave configuration belongs to MainInterface::init.", "pinned:Pinned cold unwind regions remain consecutive with MainInterface dtor/ctor/init/set_message: 0x6552C0-0x65552F, 0x655530-0x655723, 0x655730-0x655745, 0x655745-0x655757, followed by these four helper spans 0x655757-0x655777, 0x655777-0x6557A2, 0x6557A2-0x6557CD, and 0x6557CD-0x6557F8; no other mapped span intersects this detached range."], "reason": "Keep this free ?slide_hide UI transition helper with the MainInterface resource and lifetime provider while preserving its existing __cdecl signature and external window callers. This is an inferred source correspondence, not proof of an original filename or historical TU boundary."}
 // symbol    ?slide_hide@@YAXPAVGraphicWin@@H@Z
@@ -3222,6 +3161,7 @@ void __cdecl slide_hide(GraphicWin *window, int mode) {
     }
     WinFlipClipped = 0;
 }
+
 // ORIGINAL: 0x0045DEA0 ?scroll_show@@YAXPAUGraphicWin@@PAUScroll@@@Z 0x0045DEA0-0x0045E535;0x006557A2-0x006557CD BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:b5de4871:src/unrecovered/0045dea0.cpp complete original identity/spans and historical discoveries", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x45dea0 full native stack/register/call/lifetime audit.", "source:src/maininterface.h existing Sprite arrays; src/buffer.h source-receiver copy and signed DIB height; src/console.h real virtual GraphicWin base, no raw-offset alias.", "source:src/maininterface.cpp: the helper uses MainInterfaceGlobal-owned slide/scroll sprites, interface geometry and shared transition state; its Wave configuration belongs to MainInterface::init.", "pinned:Pinned cold unwind regions remain consecutive with MainInterface dtor/ctor/init/set_message: 0x6552C0-0x65552F, 0x655530-0x655723, 0x655730-0x655745, 0x655745-0x655757, followed by these four helper spans 0x655757-0x655777, 0x655777-0x6557A2, 0x6557A2-0x6557CD, and 0x6557CD-0x6557F8; no other mapped span intersects this detached range."], "reason": "Keep this free ?scroll_show UI transition helper with the MainInterface resource and lifetime provider while preserving its existing __cdecl signature and external window callers. This is an inferred source correspondence, not proof of an original filename or historical TU boundary."}
 // symbol    ?scroll_show@@YAXPAVGraphicWin@@PAVScroll@@@Z
@@ -3475,4 +3415,32 @@ void __cdecl scroll_hide(GraphicWin *window, Scroll *scroll) {
                       1, 1);
     window->Buffer::restore_clip();
     scroll->hide();
+}
+/*
+Purpose: Unknown; the legacy implementation is a bare return with no body.
+// ORIGINAL: 0x0045EB60 ?UNK3@MainInterface@@QAEXXZ 0x0045EB60-0x0045EB61 BYTE_EXACT
+// size      1 bytes
+// prototype void (__thiscall ?UNK3@MainInterface@@QAEXXZ)(MainInterface* this)
+// callers   0   call targets   0
+// kind      game
+// flags     sp_ready;purged_ok
+// calls     (none)
+Return Value: n/a
+Status: Complete
+*/
+void MainInterface::UNK3() {
+}
+/*
+Purpose: Unknown; the legacy implementation is a bare return with no body.
+// ORIGINAL: 0x0045EB70 ?UNK4@MainInterface@@QAEXXZ 0x0045EB70-0x0045EB71 BYTE_EXACT
+// size      1 bytes
+// prototype void (__thiscall ?UNK4@MainInterface@@QAEXXZ)(MainInterface* this)
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: n/a
+Status: Complete
+*/
+void MainInterface::UNK4() {
 }

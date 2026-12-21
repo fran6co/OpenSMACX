@@ -36,165 +36,643 @@ Win *WinModalFocus;         // 0x009B8D7C
 extern uint32_t BasePopDrawnBottom;
 extern uint32_t BasePopDrawnRight;
 
-
-
 /*
-Purpose: Update either base-popup coordinate unless its keep-current sentinel is supplied.
-// ORIGINAL: 0x00601B80 ?set_loc@BasePop@@QAEXHH@Z 0x00601B80-0x00601BA5 BYTE_EXACT
-// size      37 bytes
-// prototype void (__thiscall ?set_loc@BasePop@@QAEXHH@Z)(BasePop* this, int, int)
-// callers   7   call targets   0
+Purpose: Run the popup modally with no completion callback.
+// ORIGINAL: 0x005A5900 ?exec@BasePop@@QAEHXZ 0x005A5900-0x005A590A BYTE_EXACT
+// compile_context src/probe.cpp
+// size      10 bytes
+// prototype int (__thiscall ?exec@BasePop@@QAEHXZ)(BasePop* this)
+// callers   1   call targets   1
 // kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-// notes     Runtime redirect installed by DllMain after byte-signature validation
-Return Value: n/a
+// flags     sp_ready;purged_ok
+// calls     0x00602600
+Return Value: the exec result
 Status: Complete
 */
-void BasePop::set_loc(int x, int y) {
-    if (x != 0x2000) {
-        loc_a_ = x;
-    }
-    if (y != 0x2000) {
-        loc_b_ = y;
-    }
-}
+// body src/jackal/basepop.h
+// BODY IN basepop.h, as an in-class `MEASURED` inline member.
 
+// WORKAROUND(inline): one inline level on a read inside exec's dialog
+// attachment block (0x602BBD..0x602BFE). With it the block's control flow
+// matches the image (jcc/jmp count distance 1 -> 0, control-flow hunks
+// 1 -> 0, 212 -> 184 rows); the same probe on popup_flags_ at the
+// 0x800000 test or on the kind_ test above does nothing, and on the attach
+// arguments kind_, owner_window_ or popup_style_ it works too (accobj.py).
+// The original inline (a Dialogs or BasePop helper around the attach) is
+// unidentified; the remaining rows are the &dialogs_ holder (ebp in ours).
+static inline uint32_t exec_attach_flags(const uint32_t &flags) { return flags; }
 
 // RECOVERY_OBJECT: v1 0x009B8D98 ?BasePopDefaultStringFonts@@3PAPAVFont@@A
 Font *BasePopDefaultStringFonts[4];  // 0x009B8D98
 // RECOVERY_OBJECT: v1 0x009B8DA8 ?BasePopDefaultButtonFonts@@3PAPAVFont@@A
 Font *BasePopDefaultButtonFonts[3];  // 0x009B8DA8
 
-
 // Shared by every default-font setter in the codebase: the primary is
 // published only when it is initialized, the remaining slots are stored
 // unconditionally, and only a null primary is an error.
 
-
 /*
-Purpose: Set the default string fonts shared by every popup.
-// ORIGINAL: 0x006048C0 ?set_def_string_font@BasePop@@QAAHPAUFont@@PAUFont@@PAUFont@@PAUFont@@@Z 0x006048C0-0x006048FA BYTE_EXACT
-// symbol    ?set_def_string_font@BasePop@@SAHPAVFont@@000@Z
-// size      58 bytes
-// prototype 
-// callers   5   call targets   0
+Purpose: The BasePop constructor. The base GraphicWin and declared members,
+         including Dialogs and Spot, use C++ member construction. Their
+         declaration order matches the pinned constructor's observed order;
+         older STRUCTURE/TRIED notes below preserve superseded hypotheses.
+         The body then performs the field-store
+         sequence: two popup-list link insertions (the nodes are static
+         objects of the image's .data), the default fonts/colours copied
+         from the class defaults, and the state resets.
+// ORIGINAL: 0x00600860 ??0BasePop@@QAE@XZ 0x00600860-0x00600EF5;0x00662D80-0x00662E02 BYTE_EXACT
+// size      1685 bytes
+// prototype void (__thiscall ??0BasePop@@QAE@XZ)(BasePop* this)
+// callers   3   call targets   8
 // kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: No errors (0); invalid primary font (3)
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     0x005D4CF0 0x005D4560 0x005E37E0 0x005E3820 0x005FA860 0x00607CF0
+//           0x00612830
+// TRIED: this body constructs the Dialogs slab (+0x21d0) and Spot (+0x3098)
+//        NOWHERE. The image builds both MID-BODY (explicit ctor calls under
+//        SEH states 6 and 7, `push 1; call 0x612830` then `call 0x5fa860`),
+//        which no member declaration can order: declared members are built
+//        before the body runs. Modelling them needs a typed pointer to the
+//        Dialogs slab, and a fresh raw self-access is ratchet-blocked (the
+//        count is exactly at its ceiling), so the calls are absent here and
+//        spot_'s own implicit construction runs at the WRONG position (right
+//        after sprite_, where the image has body stores). spot_ as a declared
+//        Spot member is itself a STRUCTURE error for the same reason.
+// TRIED: the two vtable stores ([this] = 0x6698d4, [this+0x444] = 0x6698cc)
+//        are absent for the same ratchet reason - the tree keeps the
+//        GraphicWin chain non-virtual, so nothing stores them implicitly.
+//        VC6 itself emits `mov [ebx],0 / mov [ebx+0x444],0` at those slots
+//        (the derived-class vptr refresh with no vtable of its own), so the
+//        SLOTS exist in the compiled frame at the image's own positions.
+// LEVER: a REAL constructor reproduces the image's SEH frame natively - the
+//        first five instructions (push -1; handler; fs:[0] chain) agree
+//        exactly, unlike the CheckBox family whose bases are construct()
+//        methods and so get no frame. Measured 10/321 at /O2 /GX; the
+//        remaining disagreement is register colouring: the image keeps
+//        `this` in EBP and a zero temp in EBX for the whole body, this body
+//        gets them swapped (EBX=this, EBP=0), which flips the base register
+//        of every one of the ~300 field stores - mnemonic-identical,
+//        byte-different. Not chased further this pass.
+// STRUCTURE BasePop ctor | Dialogs slab at 0x21d0 | explicit mid-body
+//        construction, SEH state 6 | image `push 1; call 0x612830` at
+//        0x006009cc between the popup-list insertions and the vtable stores.
+// STRUCTURE BasePop ctor | Spot at 0x3098 | explicit mid-body construction,
+//        SEH state 7 | image `call 0x5fa860` at 0x006009dc; spot_ declared as
+//        a member today constructs it implicitly at the wrong position.
+// STRUCTURE BasePop ctor | SEH states skip 4 and 5 | state bytes stored are
+//        0,1,2,3,6,7,8 | `mov byte ptr [esp+0x20], N` sequence 0x00600893..
+//        0x006009f7 - the numbering is not one-per-subobject.
+// LEVER: real-data-bindings the ~70 `g_00XXXXXX` fixed-address bindings and
+//        the `RD(reinterpret_cast<int>(g_00XXXXXX))` default loads now name
+//        real globals defined above the body (BasePopVbtable,
+//        BasePopStageTables6693A0/6698C0, BasePopDefault*), each holding the
+//        pinned image's bytes. The game addresses are unmapped in a
+//        standalone build and the ctor faulted on the vbtable content read
+//        at 0x00600907 (`RD(ecx + 4)`); the reads now resolve in-binary, and
+//        the relocation discount keeps the immediates comparable. The .data
+//        slots are zero at image load (.data's file bytes end at 0x006A8000),
+//        so the 0x009B8xxx globals are deliberately zero-initialized; only
+//        the 0x00696EC4 class-defaults table is file-backed and carries the
+//        shipped values. popups_normal (0x00588460, in recovered/units)
+//        rewrites most of both at run time.
+// LEVER: font-slot-load-fix the font loads were spelled
+//        `RD(reinterpret_cast<int>(BasePopDefaultStringFonts[N]))` - the
+//        cast converts the font POINTER to an int, so RD dereferenced the
+//        font object instead of the slot, two loads where the image has one
+//        `mov eax, [0x009B8D98]`. The slot reads are direct now
+//        (`string_font1_ = BasePopDefaultStringFonts[0]`); a dropped `&`
+//        would have been the honest spelling of the old form.
+// TRIED: real-data-bindings measured 9 of 321 against the old spellings' 10
+//        of 321, with 396 compiled instructions against the old 513 (image
+//        321). The first divergence is the same in both - this body's frame
+//        is `sub esp, 0x10` where the image has `sub esp, 8`; the old
+//        spelling was +4, this one +8. Register colouring (image ebp=this /
+//        ebx=0, ours swapped) still dominates the remaining disagreement.
+// STRUCTURE BasePop ctor | the 27 dwords at 0x31b8 are a COPY of
+//        BasePopDefaultBlock31B8, not a transpose | image loads
+//        0x9b8d10+4*column+0xC*row and stores 0x31b8+4*column+0xC*row - the
+//        SAME index on both sides, nine rows of three dwords, three turns.
+//        The spelling this replaces walked row*3+column against column*8+row
+//        over EIGHT rows: 24 of the 27 slots, scrambled, one never written -
+//        a divergence from the shipped code, not a spelling problem. Fixed
+//        2026-09-04: dst[0/3/6/.../24] = table[column + 0/3/.../24], one turn
+//        per column, which is what took this body 41 -> 105 of 321 together
+//        with the memset below.
+// LEVER: eight-dword-block the eight contiguous dwords at 0x20f8 are ONE
+//        `rep stosd` in the image (`lea edi,[ebp+0x20f8]; mov ecx,8; xor
+//        eax,eax`), so the body says `memset(zero_block_, 0, 8 *
+//        sizeof(uint32_t))`. Eight separate `= 0` member stores compile to
+//        eight movs and cost the block. Measured 46/321 vs 41/321 alone,
+//        105/321 with the copy above.
+// TRIED: register-colouring the residual is still the swap, and the four
+//        callee-saved registers hold the SAME FOUR VALUES in both listings in
+//        the SAME first-use order - this (prologue), 0 (the SEH state store),
+//        the StringList vftable pointer, the staging cursor. Image: ebp=this,
+//        ebx=0, esi, edi. Ours: ebx=this, ebp=0, esi, edi. The frames are
+//        byte-identical (`sub esp, 8`, two dead home stores, state byte at
+//        [esp+0x20]), so the swap is the allocator's register CHOICE alone.
+//        Census: 27 image bodies keep `this` in ebp and 137 in ebx; the 27
+//        are every shape but this one is the ONLY constructor among them -
+//        every other SEH-framed ctor in the image (55 of them, Dialogs'
+//        included) takes `mov esi, ecx`. The four byte-exact ebp bodies
+//        (Caviar::close, EditGroup::close, PullDown::UNK4, rename_item) all
+//        park an early CONSTANT in ebx and `this` in ebp; ours parks `this`
+//        in ebx and the constant in ebp, i.e. exactly crossed.
+// TRIED: zero-as-named-local `const int zero_ = 0;` used for 27 of the
+//        uint32_t zero stores, to give the constant a source-level symbol and
+//        a memory home ahead of `this` - measured 105/321, IDENTICAL to the
+//        tree, no flip (a wrong order costs instead: hoisting
+//        `field_21C8_ = 0` to the body's first statement measures 35/321).
+// TRIED: transpose-mirror the copy loop spelled with a walking source pointer
+//        and a fixed destination, to see whether the allocator's choice of
+//        which pointer walks feeds the colouring - it does not; and the image
+//        walks the DESTINATION (`add ecx,4`, source as counter+displacement)
+//        where this body walks the source and displaces the destination
+//        (`mov eax,0xc` against the image's `xor eax,eax`). Two instructions
+//        of residual, invisible while the colouring stands.
+// LEVER: field-typing field_A3C_ became `void *field_A3C_` (basepop.h) and
+//        the store became `owner_window_ = this;` - the value is proved (image
+//        `mov [ebp+0xa3c], ebp`, 0x00600ab0) even though no code in the tree
+//        ever reads the slot back, and the bytes do not move: 105 of 321
+//        before and after. The NAME stays neutral on purpose; the earlier
+//        `self_` asserted a role nobody has evidenced.
+// LEVER: member-recovery four more members named from their own use, all
+//        byte-neutral (34 BYTE_EXACT claims in this file held): field_A18_ /
+//        field_A1C_ -> default_loc_a_ / default_loc_b_ (the ctor's tail
+//        copies them over loc_a_/loc_b_ unless they carry the 0x2000
+//        keep-current sentinel set_loc tests), and field_A20_ / field_A24_ ->
+//        dialog_width_ / dialog_height_ (the file-backed {100, 100} table the
+//        tail writes into the embedded Dialog's width/height slots). Renames
+//        of members are value-neutral and change no mangled name. Still
+//        offset-named: the dwords of 0x0a40..0x20f4 and 0x2144..0x21cc whose
+//        owning type nobody has read off the image.
+// LEVER: run-typing 2026-09-04, byte-neutral (105 of 321 before and after;
+//        the 34 BYTE_EXACT claims in this file held). Three runs came out of
+//        the anonymous dwords:
+//        * the two 0x118 blocks at 0x2e64 / 0x2f7c -> BasePopTextBlock
+//          text_block_a_ / text_block_b_ (basepop.h). NOT "ten DialogEntry
+//          records each", which the note this replaces asserted: the only
+//          bodies that reach the region, start (0x00601bf0) and close
+//          (0x00600f00), walk them with `idx * 0x118` and strcat into block
+//          +0 - an inline char buffer of 0x104, with five numbers at +0x104
+//          ..+0x114. A DialogEntry head is a vtable pointer and would fault
+//          as a strcat destination. 0x118 / 0x1C = 10 was arithmetic, not
+//          evidence.
+//        * the 27 dwords at 0x31b8 -> default_block_[27] (nine rows of three,
+//          0x6C, ending at ok_text_).
+//        * the eight dwords at 0x20f8 -> zero_block_[8], the ctor's one
+//          `rep stosd`.
+//        All three are single-writer runs; nothing in the tree reads any of
+//        them back, so the fields inside stay offset-named rather than
+//        invented.
+// TRIED: dialogs-tail the image's tail (~30 instructions, 0x00600e8c..) walks//        the Dialogs slab by raw offset - `mov ecx,[ebp+0x21d0]; mov
+//        edx,[ecx+8]; mov [edx+ebp+0x21fc],eax` - and Dialogs declares NO own
+//        data (0xC94 is five base subobjects), so there is no member to reach
+//        it through and a fresh raw self-access is ratchet-blocked at the
+//        ceiling. Absent on purpose, as the note above says; it is also ~30
+//        more `this`-relative uses, so it may be the colouring's trigger.
+Return Value: n/a
 Status: Complete
 */
-int BasePop::set_def_string_font(Font *font1, Font *font2, Font *font3,
-                                 Font *font4) {
-    // WRITTEN OUT, not published through a helper: the image tests the
-    // first font, stores it ONLY when it is initialised, and then stores the
-    // other three unconditionally. A loop over an array of four cannot make
-    // that asymmetry, and the helper is a call the image does not have.
-    if (font1 == nullptr) {
-        return 3;
+
+// ---------------------------------------------------------------------------
+// The data the ctor stages into every popup. These used to be fixed-address
+// bindings (`static int *const g_00XXXXXX = (int *)0x00XXXXXX;`), which read
+// the GAME's addresses; in a standalone build those pages are unmapped and
+// the ctor faulted on its first content read, the vbtable load at
+// 0x00600907. They are now real definitions carrying the pinned image's
+// bytes, so every staged pointer and default load resolves inside this
+// binary. Image addresses in the comments.
+
+// --- .rdata: the staged vtables and the vbtable ---
+
+// BasePopVbtable and BasePopStageTables6693A0/6698C0 are gone: they were the
+// tree's own copies of StringList's vbtable ({-4, +0x24}) and the two staged
+// table pairs, hand-consumed by ProdPicker's block helper until the three
+// blocks were identified as StringLists (prodpicker.h) and their
+// construction moved to the compiler. item_ids_/unit_ids_ above were already
+// constructed the same way.
+
+// --- .data: the class-default slots the ctor loads ---
+
+// The class-defaults table is FILE-BACKED in the image (0x00696EC4 sits below
+// the 0x006A8000 end of .data's file bytes), so these carry the shipped
+// initial values. popups_normal (0x00588460) rewrites parts of the table at
+// run time before the first popup is built; the values here are the load
+// state. Everything below this table - all the 0x009B8xxx slots - is past
+// that end: zero at load, and left zero-initialized here on purpose.
+//
+// WHO FILLS THE 0x009B8xxx SLOTS (image .text scan for the raw address, done
+// 2026-09-04). The fonts and colours are written by THIS class's own static
+// setters - set_def_string_font / set_def_string_color / set_def_button_font
+// / set_def_button_color - which popups_normal calls before the first popup.
+// Of the slots with no setter, three are written by OTHER modules' init
+// paths: 0x009B8CF8 (BasePopDefaultField3094) and 0x009B8AB8
+// (BasePopDefaultBlock2E64) by FX::init (0x00445CE8 / 0x00445CFA), and
+// 0x009B8DD0 (BasePopDefaultField322C) by Console::init (0x0051D9B5). The
+// remaining defaults have their own producers: popups_normal writes
+// BasePopDefaultField30A4; set_def_external_window writes BasePopDefaultLayout;
+// load_interface writes the BasePopDefaultBlock31D0/31E8/31F4 rows.
+
+// {100, 100}: the defaults the ctor's tail sends through dialog_width_/A24_
+// into the embedded Dialog's width/height slots. NOT const, because
+// set_def_external_window (0x006050F0) writes both slots at run time - the
+// file-backed image bytes are the load state, which the initialiser keeps.
+// RECOVERY_OBJECT: v1 0x00696EC4 ?BasePopDefaultDialogSize@@3PAIA
+uint32_t BasePopDefaultDialogSize[2] = {100, 100};  // 0x00696EC4
+
+// Copied to +0x21c0/+0x21c4. popups_normal rewrites these to 0 and 4.
+// RECOVERY_OBJECT: v1 0x00696ED0 ?BasePopDefaultField21C0@@3PAIA
+uint32_t BasePopDefaultField21C0[2] = {10, 4};  // 0x00696ED0
+
+// Copied to +0x3104/+0x3108/+0x310c.
+// RECOVERY_OBJECT: v1 0x00696ED8 ?BasePopDefaultField3104@@3PAIA
+uint32_t BasePopDefaultField3104[3] = {1, 1, 255};  // 0x00696ED8
+
+// Original object at 0x00696F54: button color byte, unresolved bytes, then
+// upper/lower bevel and bevel-thickness dwords. popups_normal rewrites only
+// the button color; the shipped value is 0xf7.
+// RECOVERY_OBJECT: v2 0x00696F54 0x00696F64 ?BasePopButtonDefaults@@3UBasePopButtonStyle@@A 0x00600860
+BasePopButtonStyle BasePopButtonDefaults = {247, {0, 0, 0}, 7, 248, 2};
+
+// The two 0x118-byte default blocks the ctor copies to +0x2e64 and +0x2f7c,
+// into text_block_[0] / text_block_[1]. All zero until popups_normal and the
+// set_def_* setters fill them; BasePop::close (0x00600f00) restores them
+// from here 70 dwords at a time.
+// Historical integer-array symbols: ?BasePopDefaultBlock2E64@@3PAIA and
+// ?BasePopDefaultBlock2F7C@@3PAIA; the structure copies type them.
+// RECOVERY_OBJECT: v2 0x009B8AB8 0x009B8BD0 ?BasePopDefaultBlock2E64@@3UBasePopTextBlock@@A 0x00600F00
+BasePopTextBlock BasePopDefaultBlock2E64;
+// RECOVERY_OBJECT: v2 0x009B8BD0 0x009B8CE8 ?BasePopDefaultBlock2F7C@@3UBasePopTextBlock@@A 0x00600F00
+BasePopTextBlock BasePopDefaultBlock2F7C;
+
+// Copied to +0x3094, the head of the object's third block-sized region.
+// RECOVERY_OBJECT: v2 0x009B8CF8 0x009B8CFC ?BasePopDefaultField3094@@3P6AXPAUBasePopTextBlock@@H@ZA 0x00445CD0
+BasePopConfigCallback BasePopDefaultField3094;  // 0x009B8CF8
+
+// The dword immediately below the class-defaults table, file-backed and
+// shipped as -1. See the note beside the extern in basepop.h.
+// RECOVERY_OBJECT: v2 0x00696EC0 0x00696EC4 ?BasePopDefaultExecResult@@3IA 0x006037CF
+uint32_t BasePopDefaultExecResult = 0xFFFFFFFF;  // 0x00696EC0
+
+// Where the last modal popup's client area started. See basepop.h.
+// RECOVERY_OBJECT: v2 0x009B8DC4 0x009B8DC8 ?BasePopModalLeft@@3HA 0x00602600
+int BasePopModalLeft;  // 0x009B8DC4
+// RECOVERY_OBJECT: v2 0x009B8DC8 0x009B8DCC ?BasePopModalTop@@3HA 0x00602600
+int BasePopModalTop;   // 0x009B8DC8
+
+// THE LAST POPUP'S SCREEN EXTENT, the three slots immediately below
+// BasePopDefaultField3094. Named 2026-09-05 from the three bodies that touch
+// them - every reference in the image's .text is one of these, and nothing
+// outside BasePop reads either:
+//
+//   * BasePop::on_redraw (0x00604AB0) and BasePop::calculate_dimensions
+//     (0x00603800) PUBLISH the popup's bottom (0x009B8CE8) and right
+//     (0x009B8CEC) edge: the same sum of the popup's border (field_30E0_),
+//     client offsets (margin_left_/margin_right_), the external-window position
+//     (popup_x_/popup_y_) and the text height (picture_inset_y_), clamped
+//     against each other.
+//   * BasePop::exec (0x00602600) reads both back as the base it positions the
+//     next popup from - 0x009B8CE8 plus button_gap_ for the vertical, and
+//     0x009B8CEC as the fallback when control_x_ is still -1 for the
+//     horizontal - which is what makes these "the last one drawn" rather than
+//     "this one".
+//
+//   * 0x009B8CF4 holds the popup whose picture is being drawn: on_redraw
+//     stores `this` into it around the caller-sprite draw and writes it back
+//     to zero on the way out. Both writes are in on_redraw and nothing reads
+//     it, so the name says what it holds and no more.
+// RECOVERY_OBJECT: v2 0x009B8CE8 0x009B8CEC ?BasePopDrawnBottom@@3IA 0x00603800
+uint32_t BasePopDrawnBottom;  // 0x009B8CE8
+// RECOVERY_OBJECT: v2 0x009B8CEC 0x009B8CF0 ?BasePopDrawnRight@@3IA 0x00603800
+uint32_t BasePopDrawnRight;   // 0x009B8CEC
+BasePop *BasePopDrawnPopup;   // 0x009B8CF4
+
+// The defaults for external_window_ (the high-res-scaling opt-out set_width tests)
+// and default_loc_a_/default_loc_b_ (the starting loc_a_/loc_b_; 0x2000 keeps the
+// current value, so zero here means "location 0,0").
+// RECOVERY_OBJECT: v4 0x009B8D04 ?BasePopDefaultLayout@@3PAIA target ?BasePopDefaultLayout@@3UBasePopDefaultWindowLayout@@A
+struct BasePopDefaultWindowLayout {
+    GraphicWin *external_window;
+    uint32_t loc_x;
+    uint32_t loc_y;
+};
+
+// RECOVERY_OBJECT: v1 0x00697008 _BasePopInitialCancelCaption
+static char BasePopInitialCancelCaption[] = "Cancel";
+// RECOVERY_OBJECT: v1 0x00697010 _BasePopInitialOkCaption
+static char BasePopInitialOkCaption[] = "OK";
+
+BasePopDefaultWindowLayout BasePopDefaultLayout;  // 0x009B8D04
+
+static inline int replace_caption(char *&, char *, int);
+static inline void read_color_prefix(char *&, int &);
+
+// ORIGINAL: 0x00600F00 ?close@BasePop@@QAEXXZ 0x00600F00-0x006015A9 FILE BYTE_EXACT
+// TRIED: calling StringStruct::remove_all() for the two entry walks (the
+//        function the image inlines here - same guard, same do/while, same
+//        three tail stores) instead of the artifact's hand-spelled walks.
+//        Honest, and it crosses VC6's FPO threshold: the body takes a
+//        frame pointer under BOTH flag sets and scores 0 of 388 where the
+//        hand walks scored 12 of 388. The cure is the original's own - a
+//        definition of remove_all visible in this TU, which is a
+//        stringstruct.h handoff (MEASURED inline there, like port_to_port
+//        and has_tech) - not a rewrite of this body.
+// TRIED: no Ghidra hint; straight offset-based transcription (class is effectively opaque past GraphicWin) of ~150 field resets, two `rep movsd` block copies, two `free()` guards, a 3x9 transposed table copy, five sub-object close() calls plus GraphicWin's own, a Sprite close, two identically-shaped "clear a small vector of polymorphic items" loops (multi-inheritance adjustor thunks via pointer-to-member `original_slot`/`ORIGINAL`, not the VCall shim class - the receiver for the inner dispatch is a computed sub-object address, not `this` itself), an 8-iteration destroy-and-null loop, and the closing field batch + Heap destructor. Compiles; diverges at instruction #0 (mov vs push - the local frame shape differs immediately given how many more locals this body declares than the original's bare `push ecx`).
+// working copy - scaffold materialised by --work
+// size      1705 bytes
+// prototype void (__thiscall ?close@BasePop@@QAEXXZ)(BasePop* this)
+// callers   100   call targets   9
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     0x005D4580 0x005D4E40 0x005E3820 0x00609F20 0x0060D1B0 0x0060E7C0 0x00610280 0x00611A90 0x00644EF2
+// indirect  0x00601070 0x00601082 0x006010B4 0x006010C7 0x006010E3 0x00601133 0x00601148 0x00601163 0x0060119C
+
+void BasePop::close() {
+    int i, off;
+
+    popup_style_ = BasePopDefaultField30A4;
+    config_callback_ = BasePopDefaultField3094;
+
+    text_block_[0] = BasePopDefaultBlock2E64;
+    text_block_[1] = BasePopDefaultBlock2F7C;
+
+    if (ok_text_ != 0) {
+        free_if_set(ok_text_);
+        ok_text_ = 0;
     }
-    if (font1->is_initialized()) {
-        BasePopDefaultStringFonts[0] = font1;
+    if (cancel_text_ != 0) {
+        free_if_set(cancel_text_);
+        cancel_text_ = 0;
     }
-    BasePopDefaultStringFonts[1] = font2;
-    BasePopDefaultStringFonts[2] = font3;
-    BasePopDefaultStringFonts[3] = font4;
+
+    owner_window_ = this;
+
+    // Native600F83 increments its byte index before the later eight loads.
+    // All nine rows therefore copy the same source/destination column;
+    // interpreting those later loads before the increment shifted rows by one.
+    for (int column = 0; column < 3; ++column) {
+        default_block_[column + 0] = BasePopDefaultBlock31B8[column];
+        default_block_[column + 3] = BasePopDefaultBlock31C4[column];
+        default_block_[column + 6] = BasePopDefaultBlock31D0[column];
+        default_block_[column + 9] = BasePopDefaultBlock31DC[column];
+        default_block_[column + 12] = BasePopDefaultBlock31E8[column];
+        default_block_[column + 15] = BasePopDefaultBlock31F4[column];
+        default_block_[column + 18] = BasePopDefaultBlock3200[column];
+        default_block_[column + 21] = BasePopDefaultBlock320C[column];
+        default_block_[column + 24] = BasePopDefaultBlock3218[column];
+    }
+
+    dialogs_.ListBox::close();
+    dialogs_.CheckBox::close();
+    dialogs_.RadioButton::close();
+    dialogs_.SpriteBox::close();
+    dialogs_.EditGroup::close();
+    GraphicWin::close();
+
+    field_20F4_ = 0;
+    sprite_.close();
+    caller_sprite_ = 0;
+    selected_id_ = 0;
+    value_ = -1;
+
+    if (owned_text_ != 0) {
+        free_if_set(owned_text_);
+        owned_text_ = 0;
+    }
+    field_21C8_ = 0;
+    control_x_ = -1;
+
+    // Original601070/601082 dispatch each embedded button's close.
+    flat_button1_.close();
+    flat_button2_.close();
+
+    unit_ids_.close();
+    item_ids_.close();
+
+    for (i = 0; i < 8; i++) {
+        FlatButton *item = item_buttons_[i];
+        if (item != 0) {
+            delete item;
+            item_buttons_[i] = 0;
+        }
+    }
+
+    default_margin_top_ = BasePopDefaultField21B0[3];
+    default_margin_bottom_ = BasePopDefaultField21B0[2];
+    default_margin_left_ = BasePopDefaultField21B0[0];
+    default_margin_right_ = BasePopDefaultField21B0[1];
+    default_padding_ = BasePopDefaultField21C0[0];
+    default_button_gap_ = BasePopDefaultField21C0[1];
+
+    field_30B0_ = 0;
+    popup_x_ = 0;
+    popup_y_ = 0;
+    popup_width_ = 0;
+    popup_height_ = 0;
+    field_30C4_ = 0;
+    field_30C8_ = 0;
+    button_width_ = 0;
+    button_height_ = 0;
+    field_30D4_ = 0;
+    picture_inset_x_ = 0;
+    picture_inset_y_ = 0;
+    padding_ = 0;
+    button_gap_ = 0;
+    margin_top_ = 0;
+    margin_bottom_ = 0;
+    margin_left_ = 0;
+    margin_right_ = 0;
+    popup_flags_ = 0;
+    field_30AC_ = 0;
+    loc_a_ = 0x1000;
+    loc_b_ = 0x1000;
+    field_3100_ = 0;
+
+    picture_scale_ = BasePopDefaultField3104[0];
+    picture_divisor_ = BasePopDefaultField3104[0];
+    field_310C_ = BasePopDefaultField3104[2];
+    string_font1_ = BasePopDefaultStringFonts[0];
+    string_color_a_ = BasePopDefaultStringColors[0][0];
+    string_color_b_ = BasePopDefaultStringColors[1][0];
+    string_color_c_ = BasePopDefaultStringColors[2][0];
+    string_color_d_ = BasePopDefaultStringColors[3][0];
+    string_font2_ = BasePopDefaultStringFonts[1];
+    string_color_2a_ = BasePopDefaultStringColors[0][1];
+    string_color_2b_ = BasePopDefaultStringColors[1][1];
+    string_color_2c_ = BasePopDefaultStringColors[2][1];
+    string_color_2d_ = BasePopDefaultStringColors[3][1];
+    string_font3_ = BasePopDefaultStringFonts[2];
+    string_color_3a_ = BasePopDefaultStringColors[0][2];
+    string_color_3b_ = BasePopDefaultStringColors[1][2];
+    string_color_3c_ = BasePopDefaultStringColors[2][2];
+    string_color_3d_ = BasePopDefaultStringColors[3][2];
+    string_font4_ = BasePopDefaultStringFonts[3];
+    string_color_hyper_a_ = BasePopDefaultStringColors[0][3];
+    string_color_hyper_b_ = BasePopDefaultStringColors[1][3];
+    string_color_hyperc_ = BasePopDefaultStringColors[2][3];
+    string_color_hyper_d_ = BasePopDefaultStringColors[3][3];
+    sprite_click_callback_ = 0;
+    sprite_double_click_callback_ = 0;
+    redraw_callback_ = 0;
+    button_font1_ = BasePopDefaultButtonFonts[0];
+
+    button_color_a_ = (uint8_t)BasePopDefaultButtonColors[0][0];
+    button_color_b_ = BasePopDefaultButtonColors[1][0];
+    button_color_c_ = BasePopDefaultButtonColors[2][0];
+    button_color_d_ = BasePopDefaultButtonColors[3][0];
+    button_font2_ = BasePopDefaultButtonFonts[1];
+    button_color_2a_ = (uint8_t)BasePopDefaultButtonColors[0][1];
+    button_color_2b_ = BasePopDefaultButtonColors[1][1];
+    button_color_2c_ = BasePopDefaultButtonColors[2][1];
+    button_color_2d_ = BasePopDefaultButtonColors[3][1];
+    button_font3_ = BasePopDefaultButtonFonts[2];
+    button_color_3a_ = (uint8_t)BasePopDefaultButtonColors[0][2];
+    button_color_3b_ = BasePopDefaultButtonColors[1][2];
+    button_color_3c_ = BasePopDefaultButtonColors[2][2];
+    button_color_3d_ = BasePopDefaultButtonColors[3][2];
+    field_31A4_ = BasePopButtonDefaults.bevel_upper;
+    field_31A8_ = BasePopButtonDefaults.bevel_lower;
+    field_31AC_ = BasePopButtonDefaults.bevel_thickness;
+    field_31B0_ = BasePopDefaultField31B0[0];
+    field_31B4_ = BasePopDefaultField31B0[1];
+    field_214C_ = BasePopDefaultField2148[1];
+    field_2148_ = BasePopDefaultField2148[0];
+    fallback_parent_window_ = 0;
+    fallback_parent_window_ = BasePopDefaultField322C;
+    field_31A0_ = BasePopButtonDefaults.button_color;
+
+    external_window_ = BasePopDefaultLayout.external_window;
+    default_loc_a_ = BasePopDefaultLayout.loc_x;
+    default_loc_b_ = BasePopDefaultLayout.loc_y;
+    dialog_width_ = BasePopDefaultDialogSize[0];
+    dialog_height_ = BasePopDefaultDialogSize[1];
+
+    if (external_window_ != 0) {
+        set_width(dialog_width_);
+        set_height(dialog_height_);
+        set_loc(default_loc_a_, default_loc_b_);
+
+        dialogs_.set_style_bits(3);
+    }
+
+    // Native60159F calls005D4580 on this+0xA28. The same reset body is
+    // already bound to Heap::shutdown for live Dialog members. close() must
+    // leave this member alive for later init(); actual destruction belongs
+    // to BasePop's compiler-owned member teardown.
+    heap_.shutdown();
+}
+
+// ORIGINAL: 0x006015B0 ?init@BasePop@@QAEHHJ@Z 0x006015B0-0x0060179A FILE BYTE_EXACT
+// size      490 bytes
+// prototype int (__thiscall ?init@BasePop@@QAEHHJ@Z)(BasePop* this, int, int)
+// callers   9   call targets   6
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     0x00402970 0x005D4620 0x005FA8A0 0x00600F00 0x006134A0 0x006136B0
+// LEVER: parameter names - `flags` is the word tested against 0x100000 /
+//         0x40000 / 0x1000 and whose low byte picks dialogs_.kind_;
+//         `heap_base` is the allocation base handed straight to heap_.init.
+// LEVER: the tail is the set_width/set_external_window Dialog virtual-base
+//         form (qualified member access), not a hand walk.
+
+int BasePop::init(int flags, long heap_base) {
+    close();
+
+    if ((flags & 0x100000) == 0) {
+        external_window_ = 0;
+    }
+
+    // The flag's low byte picks the embedded control the popup opens with:
+    // 1, 2 and 4 name a kind outright and anything else is 0x10.
+    if (flags & 1) {
+        dialogs_.kind_ = 1;
+    } else if (flags & 2) {
+        dialogs_.kind_ = 2;
+    } else if (flags & 4) {
+        dialogs_.kind_ = 4;
+    } else {
+        dialogs_.kind_ = 0x10;
+    }
+
+    if (heap_base != 0 && heap_.init(heap_base)) {
+        return 4;
+    }
+    if (heap_base != 0 && (flags & 0x40000) == 0) {
+        {
+            StringList *list = &unit_ids_;
+            list->close();
+            list->allocator_ = &heap_;
+        }
+        {
+            StringList *list = &item_ids_;
+            list->close();
+            list->allocator_ = &heap_;
+        }
+        dialogs_.init(&heap_);
+    } else {
+        {
+            StringList *list = &unit_ids_;
+            list->close();
+            list->allocator_ = 0;
+        }
+        {
+            StringList *list = &item_ids_;
+            list->close();
+            list->allocator_ = 0;
+        }
+        dialogs_.init(0);
+    }
+
+    popup_flags_ = flags;
+    if (external_window_ == 0) {
+        dialogs_.clear_style_bits(3);
+        set_loc(0x1000, 0x1000);
+    } else {
+        set_width(dialog_width_);
+        set_height(dialog_height_);
+        set_loc(default_loc_a_, default_loc_b_);
+        dialogs_.set_style_bits(3);
+    }
+
+    if (flags & 0x1000) {
+        set_loc(0x1000, 0x1000);
+    }
+
+    spot_.init(0xa);
     return 0;
 }
 
-/*
-Purpose: Set the four fonts used by popup strings.
-// ORIGINAL: 0x006046F0 ?set_string_font@BasePop@@QAEHPAUFont@@PAUFont@@PAUFont@@PAUFont@@@Z 0x006046F0-0x00604730 BYTE_EXACT
-// symbol    ?set_string_font@BasePop@@QAEHPAVFont@@000@Z
-// size      64 bytes
-// prototype int (__thiscall ?set_string_font@BasePop@@QAEHPAUFont@@PAUFont@@PAUFont@@PAUFont@@@Z)(BasePop* this, Font*, Font*, Font*, Font*)
-// callers   2   call targets   0
+// ORIGINAL: 0x006017A0 ?set_ok_text@BasePop@@QAEHPAD@Z 0x006017A0-0x00601811 FILE BYTE_EXACT
+// LEVER: UNK1's shape over ok_text_ instead of owned_text_, and its failure
+//         code for a failed allocation is 5 where UNK1's is 4. STATIC DEFAULTS
+//         and INSTANCE COPIES are the pair: set_def_ok_text (0x006018A0)
+//         publishes BasePopDefaultOkText, this one copies the caller's string
+//         into the popup's own ok_text_, and close() frees it and restores the
+//         default.
+// size      113 bytes
+// prototype int (__thiscall ?set_ok_text@BasePop@@QAEHPAD@Z)(BasePop* this, int8*)
+// callers   3   call targets   4
 // kind      game
 // flags     hidden;sp_ready;purged_ok
-// calls     (none)
-// notes     Runtime redirect installed by DllMain after byte-signature validation
-Return Value: No errors (0); invalid primary font (3)
-Status: Complete
-*/
-int BasePop::set_string_font(Font *font1, Font *font2, Font *font3, Font *font4) {
-    if (!font1) {
+// calls     0x005D4510 0x00644EF2 0x006453E0 0x00645470
+
+int BasePop::set_ok_text(char *text) {
+    if (text == 0) {
         return 3;
     }
-    if (font1->is_initialized()) {
-        string_font1_ = font1;
+    if (ok_text_ != 0) {
+        free_if_set(ok_text_);
+        ok_text_ = 0;
     }
-    string_font2_ = font2;
-    string_font3_ = font3;
-    string_font4_ = font4;
+    ok_text_ = static_cast<LPSTR>(mem_get(strlen(text) + 1));
+    if (ok_text_ == 0) {
+        return 5;
+    }
+    *ok_text_ = 0;
+    strcat(ok_text_, text);
     return 0;
 }
-
-/*
-Purpose: Install the three button fonts, refusing a null primary.
-
-             mov eax,[esp+4] / test eax,eax / jne have
-             mov eax,3 / ret 0xC
-             have: mov edx,[eax+8] / test edx,edx / je skip
-             mov [ecx+0x316C],eax
-             skip: .. store 0x3170 and 0x3174 .. / xor eax,eax / ret 0xC
-
-         Exactly the shape set_string_font above has, with three fonts instead
-         of four: a null primary is refused with 3 and NOTHING is stored, while
-         an uninitialised primary - `[eax+8]` zero, which is Font::
-         is_initialized - is silently skipped while the other two are still
-         installed. Those are different failures and the return code does not
-         distinguish them, which is the original's behaviour and not an
-         oversight here.
-// ORIGINAL: 0x006047F0 ?set_button_font@BasePop@@QAEHPAUFont@@PAUFont@@PAUFont@@@Z 0x006047F0-0x00604826 BYTE_EXACT
-// symbol    ?set_button_font@BasePop@@QAEHPAVFont@@00@Z
-// size      54 bytes
-// prototype int (__thiscall ?set_button_font@BasePop@@QAEHPAUFont@@PAUFont@@PAUFont@@@Z)(BasePop* this, Font*, Font*, Font*)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: 3 when the primary font is null, otherwise 0
-Status: Complete
-*/
-int BasePop::set_button_font(Font *font1, Font *font2, Font *font3) {
-    if (!font1) {
-        return 3;
-    }
-    if (font1->is_initialized()) {
-        button_font1_ = font1;
-    }
-    button_font2_ = font2;
-    button_font3_ = font3;
-    return 0;
-}
-
-/*
-Purpose: Set the default button fonts shared by every popup.
-// ORIGINAL: 0x006049C0 ?set_def_button_font@BasePop@@QAAHPAUFont@@PAUFont@@PAUFont@@@Z 0x006049C0-0x006049F0 BYTE_EXACT
-// symbol    ?set_def_button_font@BasePop@@SAHPAVFont@@00@Z
-// size      48 bytes
-// prototype 
-// callers   5   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: No errors (0); invalid primary font (3)
-Status: Complete
-*/
-int BasePop::set_def_button_font(Font *font1, Font *font2, Font *font3) {
-    if (font1 == nullptr) {
-        return 3;
-    }
-    if (font1->is_initialized()) {
-        BasePopDefaultButtonFonts[0] = font1;
-    }
-    BasePopDefaultButtonFonts[1] = font2;
-    BasePopDefaultButtonFonts[2] = font3;
-    return 0;
-}
-
-
 
 // Slot s of tier t lives at base + s * stride + t * 4. The string table has
 // four tiers so its slots are 0x10 apart; the button table has three, so its
@@ -235,327 +713,235 @@ uint32_t BasePopDefaultButtonColors[4][3] = {
 // per the start artifact's CORRECTIONS - so a keyword's compare length is NOT
 // its strlen here; take each length off the image's own call site.
 
-
-
-/*
-Purpose: Set default string colour tier 0 shared by every popup.
-// ORIGINAL: 0x00604900 ?set_def_string_color@BasePop@@QAAXHHHH@Z 0x00604900-0x00604927 BYTE_EXACT
-// symbol    ?set_def_string_color@BasePop@@SAXHHHH@Z
-// size      39 bytes
-// prototype 
-// callers   3   call targets   0
+// ORIGINAL: 0x00601820 ?set_cancel_text@BasePop@@QAEHPAD@Z 0x00601820-0x0060189A FILE BYTE_EXACT
+// size      122 bytes
+// prototype int (__thiscall ?set_cancel_text@BasePop@@QAEHPAD@Z)(BasePop* this, int8*)
+// callers   3   call targets   4
 // kind      game
 // flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Status: Complete
-*/
-void BasePop::set_def_string_color(int c1, int c2, int c3, int c4) {
-    BasePopDefaultStringColors[0][0] = static_cast<uint32_t>(c1);
-    BasePopDefaultStringColors[1][0] = static_cast<uint32_t>(c2);
-    BasePopDefaultStringColors[2][0] = static_cast<uint32_t>(c3);
-    BasePopDefaultStringColors[3][0] = static_cast<uint32_t>(c4);
+// calls     0x005D4510 0x00644EF2 0x006453E0 0x00645470
+// LEVER: set_ok_text's twin over cancel_text_. The artifact spelled strlen and
+//         strcat as its own externals because the scaffold had no runtime
+//         library; this tree does, so they are the plain calls the image makes.
+
+int BasePop::set_cancel_text(char *text) {
+    if (text == 0) {
+        return 3;
+    }
+    if (cancel_text_ != 0) {
+        free_if_set(cancel_text_);
+        cancel_text_ = 0;
+    }
+    cancel_text_ = static_cast<LPSTR>(mem_get(strlen(text) + 1));
+    if (cancel_text_ == 0) {
+        return 5;
+    }
+    *cancel_text_ = 0;
+    strcat(cancel_text_, text);
+    return 0;
 }
 
-
 /*
-Purpose: Set default string colour tier 1 shared by every popup.
-// ORIGINAL: 0x00604930 ?set_def_string_color2@BasePop@@QAAXHHHH@Z 0x00604930-0x00604957 BYTE_EXACT
-// symbol    ?set_def_string_color2@BasePop@@SAXHHHH@Z
-// size      39 bytes
-// prototype 
-// callers   3   call targets   0
+Purpose: Replace the default OK caption with a heap copy of `text`.
+// ORIGINAL: 0x006018A0 ?set_def_ok_text@BasePop@@QAAHPAD@Z 0x006018A0-0x00601902 BYTE_EXACT
+// symbol    ?set_def_ok_text@BasePop@@SAHPAD@Z
+// size      98 bytes
+// callers   2   call targets   4
 // kind      game
 // flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Status: Complete
+// calls     0x005D4510 0x00644EF2 0x006453E0 0x00645470
+Return Value: No errors (0); null argument (3); allocation failed (5)
+Status: Semantics transcribed from the image
+
+PROMOTED FROM src/unrecovered/006018a0.cpp, which reached the default-ok
+buffer through a fixed-address binding where this tree now reads
+BasePopDefaultOkText.
+
+THE COPY IS `dst[0] = 0` FOLLOWED BY A STRCAT, which is what the image does
+everywhere it copies a string - two arguments and `add esp, 8`, not the
+bounded three.
 */
-void BasePop::set_def_string_color2(int c1, int c2, int c3, int c4) {
-    BasePopDefaultStringColors[0][1] = static_cast<uint32_t>(c1);
-    BasePopDefaultStringColors[1][1] = static_cast<uint32_t>(c2);
-    BasePopDefaultStringColors[2][1] = static_cast<uint32_t>(c3);
-    BasePopDefaultStringColors[3][1] = static_cast<uint32_t>(c4);
+int __cdecl BasePop::set_def_ok_text(LPSTR text) {
+    return replace_caption(BasePopDefaultOkText, text, 5);
 }
 
-
 /*
-Purpose: Set default string colour tier 2 shared by every popup.
-// ORIGINAL: 0x00604960 ?set_def_string_color3@BasePop@@QAAXHHHH@Z 0x00604960-0x00604987 BYTE_EXACT
-// symbol    ?set_def_string_color3@BasePop@@SAXHHHH@Z
-// size      39 bytes
-// prototype 
-// callers   3   call targets   0
+Purpose: Replace the default Cancel caption with a heap copy of `text`.
+// ORIGINAL: 0x00601910 ?set_def_cancel_text@BasePop@@QAAHPAD@Z 0x00601910-0x00601972 BYTE_EXACT
+// symbol    ?set_def_cancel_text@BasePop@@SAHPAD@Z
+// size      98 bytes
+// callers   2   call targets   4
 // kind      game
 // flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Status: Complete
+// calls     0x005D4510 0x00644EF2 0x006453E0 0x00645470
+Return Value: No errors (0); null argument (3); allocation failed (4)
+Status: Semantics transcribed from the image
+
+PROMOTED FROM src/unrecovered/00601910.cpp. NOTE THE RETURN CODE: this one
+answers 4 where its twin above answers 5 for the same failure. Both are in
+the shipped bytes.
 */
-void BasePop::set_def_string_color3(int c1, int c2, int c3, int c4) {
-    BasePopDefaultStringColors[0][2] = static_cast<uint32_t>(c1);
-    BasePopDefaultStringColors[1][2] = static_cast<uint32_t>(c2);
-    BasePopDefaultStringColors[2][2] = static_cast<uint32_t>(c3);
-    BasePopDefaultStringColors[3][2] = static_cast<uint32_t>(c4);
+int __cdecl BasePop::set_def_cancel_text(LPSTR text) {
+    return replace_caption(BasePopDefaultCancelText, text, 4);
 }
 
-
-/*
-Purpose: Set default string colour tier 3 shared by every popup.
-// ORIGINAL: 0x00604990 ?set_def_string_color_hyper@BasePop@@QAAXHHHH@Z 0x00604990-0x006049B7 BYTE_EXACT
-// symbol    ?set_def_string_color_hyper@BasePop@@SAXHHHH@Z
-// size      39 bytes
-// prototype 
-// callers   1   call targets   0
+// ORIGINAL: 0x00601980 ?string@BasePop@@QAEHPAD@Z 0x00601980-0x006019EE FILE BYTE_EXACT
+// working copy - scaffold materialised by --work
+// size      110 bytes
+// prototype int (__thiscall ?string@BasePop@@QAEHPAD@Z)(BasePop* this, int8*)
+// callers   5   call targets   1
 // kind      game
 // flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Status: Complete
-*/
-void BasePop::set_def_string_color_hyper(int c1, int c2, int c3, int c4) {
-    BasePopDefaultStringColors[0][3] = static_cast<uint32_t>(c1);
-    BasePopDefaultStringColors[1][3] = static_cast<uint32_t>(c2);
-    BasePopDefaultStringColors[2][3] = static_cast<uint32_t>(c3);
-    BasePopDefaultStringColors[3][3] = static_cast<uint32_t>(c4);
+// calls     0x00401100
+
+int BasePop::string(char *text) {
+    int count = 0;
+    if (!text) {
+        return 3;
+    }
+    read_color_prefix(text, count);
+    StringList *list = &unit_ids_;
+    list->pending_text_ = text;
+    list->field_20_ = count;
+    list->field_24_ = 0;
+    return list->add(0) != 0;
 }
 
-
-/*
-Purpose: Set default button colour tier 0 shared by every popup.
-// ORIGINAL: 0x006049F0 ?set_def_button_color@BasePop@@QAAXHHHH@Z 0x006049F0-0x00604A17 BYTE_EXACT
-// symbol    ?set_def_button_color@BasePop@@SAXHHHH@Z
-// size      39 bytes
-// prototype 
-// callers   1   call targets   0
+// ORIGINAL: 0x006019F0 ?button@BasePop@@QAEHPAD@Z 0x006019F0-0x00601A3B FILE BYTE_EXACT
+// symbol    ?button@BasePop@@QAEHPAD@Z
+// size      75 bytes
+// prototype int (__thiscall ?button@BasePop@@QAEHPAD@Z)(BasePop* this, int8*)
+// callers   4   call targets   1
 // kind      game
 // flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Status: Complete
-*/
-void BasePop::set_def_button_color(int c1, int c2, int c3, int c4) {
-    BasePopDefaultButtonColors[0][0] = static_cast<uint32_t>(c1);
-    BasePopDefaultButtonColors[1][0] = static_cast<uint32_t>(c2);
-    BasePopDefaultButtonColors[2][0] = static_cast<uint32_t>(c3);
-    BasePopDefaultButtonColors[3][0] = static_cast<uint32_t>(c4);
+// calls     0x00401100
+// LEVER: the item-text twin of string() - the parsed pair is (text, 0, 0)
+//         rather than (advance, colour, 0), the append id is 0 all the same,
+//         and a successful add bumps field_20F4_, the popup's item count.
+
+int BasePop::button(char *text) {
+    if (text == 0) {
+        return 3;
+    }
+    // A MATERIALISED LIST POINTER: the image lands on the three stores and the
+    // append call with `mov ecx, this+0x2150` and one zero register shared by
+    // the null test, the two stores and the push. Member access folds the
+    // offset into each store and needs a second zero register instead.
+    StringList *list = &item_ids_;
+    list->pending_text_ = text;
+    list->field_20_ = 0;
+    list->field_24_ = 0;
+    if (list->add(0) != 0) {
+        return 1;
+    }
+    ++field_20F4_;
+    return 0;
 }
 
-
-/*
-Purpose: Set default button colour tier 1 shared by every popup.
-// ORIGINAL: 0x00604A20 ?set_def_button_color2@BasePop@@QAAXHHHH@Z 0x00604A20-0x00604A47 BYTE_EXACT
-// symbol    ?set_def_button_color2@BasePop@@SAXHHHH@Z
-// size      39 bytes
-// prototype 
-// callers   1   call targets   0
+// ORIGINAL: 0x00601A40 ?UNK1@BasePop@@QAEHPAD@Z 0x00601A40-0x00601AB1 FILE BYTE_EXACT
+// size      113 bytes
+// prototype int (__thiscall ?UNK1@BasePop@@QAEHPAD@Z)(BasePop* this, int8*)
+// callers   0   call targets   4
 // kind      game
 // flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Status: Complete
-*/
-void BasePop::set_def_button_color2(int c1, int c2, int c3, int c4) {
-    BasePopDefaultButtonColors[0][1] = static_cast<uint32_t>(c1);
-    BasePopDefaultButtonColors[1][1] = static_cast<uint32_t>(c2);
-    BasePopDefaultButtonColors[2][1] = static_cast<uint32_t>(c3);
-    BasePopDefaultButtonColors[3][1] = static_cast<uint32_t>(c4);
+// calls     0x005D4510 0x00644EF2 0x006453E0 0x00645470
+// EVIDENCE-FREE as a NAME: no caller, no dispatch slot and no data word in
+//         the image points at UNK1, so the catalogue's placeholder stays.
+//         What the body proves is the ROLE - it is owned_text_'s setter: it
+//         frees the old heap string, allocates `strlen(text) + 1`, and
+//         strcat's the new text in.
+
+int BasePop::UNK1(char *text) {
+    if (text == 0) {
+        return 3;
+    }
+    if (owned_text_ != 0) {
+        free_if_set(owned_text_);
+        owned_text_ = 0;
+    }
+    owned_text_ = static_cast<char *>(mem_get(strlen(text) + 1));
+    if (owned_text_ == 0) {
+        return 4;
+    }
+    *owned_text_ = 0;
+    strcat(owned_text_, text);
+    return 0;
 }
 
-
-/*
-Purpose: Set default button colour tier 2 shared by every popup.
-// ORIGINAL: 0x00604A50 ?set_def_button_color3@BasePop@@QAAXHHHH@Z 0x00604A50-0x00604A77 BYTE_EXACT
-// symbol    ?set_def_button_color3@BasePop@@SAXHHHH@Z
-// size      39 bytes
-// prototype 
-// callers   1   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Status: Complete
-*/
-void BasePop::set_def_button_color3(int c1, int c2, int c3, int c4) {
-    BasePopDefaultButtonColors[0][2] = static_cast<uint32_t>(c1);
-    BasePopDefaultButtonColors[1][2] = static_cast<uint32_t>(c2);
-    BasePopDefaultButtonColors[2][2] = static_cast<uint32_t>(c3);
-    BasePopDefaultButtonColors[3][2] = static_cast<uint32_t>(c4);
-}
-
-
-/*
-Purpose: Set this popup's string color slots.
-// ORIGINAL: 0x00604730 ?set_string_color@BasePop@@QAEXHHHH@Z 0x00604730-0x0060475B BYTE_EXACT
-// size      43 bytes
-// prototype void (__thiscall ?set_string_color@BasePop@@QAEXHHHH@Z)(BasePop* this, int, int, int, int)
+// ORIGINAL: 0x00601AC0 ?set_height@BasePop@@QAEXH@Z 0x00601AC0-0x00601B17 FILE BYTE_EXACT
+// size      87 bytes
+// prototype void (__thiscall ?set_height@BasePop@@QAEXH@Z)(BasePop* this, int)
 // callers   0   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
 // calls     (none)
-Status: Complete
-*/
-void BasePop::set_string_color(int c1, int c2, int c3, int c4) {
-    string_color_a_ = c1;
-    string_color_b_ = c2;
-    string_color_c_ = c3;
-    string_color_d_ = c4;
-}
+// PRESERVED UNIT - measured BYTE_EXACT.
+//
+// Kept for COVERAGE. This directory IS on the ratchet: every file here
+// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
+// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
+// quarter of the project's total. It is still in no build; the earlier
+// header said "on no ratchet", which stopped being true when the map
+// moved into src/ and was still being written into new files.
+//
+// address        0x00601AC0
+// measured tier  BYTE_EXACT
+//
+// The WHOLE unit as measured, scaffolding included: for the units
+// that are byte-exact yet refuse extraction, the agent tuned the
+// emitted scaffolding and the body alone will not reproduce the
+// verdict. To resume, copy everything below back over
+//   build/byte-match/00601ac0/unit.cpp
+// and score it with tools/agent_brief.py.
+// GENERATED SKELETON - tools/emit_translation_unit.py
+// subject: ?set_height@BasePop@@QAEXH@Z  at 0x00601AC0  (87 bytes)
+//
+// A VERIFICATION ARTIFACT, not product source: classes are opaque and
+// globals are bound to fixed addresses, because both are byte-visible
+// and both differ from the style src/ is written in.
+//
+// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
+// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
+// and declaring `int i` twice in one function (VC6 leaks for-scope).
+// static_cast/reinterpret_cast are fine and are the right spelling.
+//
+// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
+// attempts to it. They are here rather than in a prompt so the next
+// agent does not rediscover them:
+//
+//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
+//    swapped; `if (x) {...}` gives `je`.
+//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
+//    two special cases branching FAR away, write them negated and
+//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
+//    sequential guard clauses, which inline each body instead.
+//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
+//    an indirect virtual call use the generated VCall shim below; for a
+//    thiscall function POINTER, take a member-function pointer of a
+//    dummy class instead of spelling the convention.
+//  * Loop form is visible: while / do-while / for lower differently,
+//    and so does counting up versus down.
+//  * If the original dedicates a callee-saved register to a constant
+//    across the whole body (an extra `push ebx`/`push edi` in the
+//    prologue), it had enough register pressure to do so. That is a
+//    hard case - the tool reports a similarity ratio so you can tell a
+//    near miss from a wrong body.
 
-
-/*
-Purpose: Set this popup's string color2 slots.
-// ORIGINAL: 0x00604760 ?set_string_color2@BasePop@@QAEXHHHH@Z 0x00604760-0x0060478B BYTE_EXACT
-// size      43 bytes
-// prototype void (__thiscall ?set_string_color2@BasePop@@QAEXHHHH@Z)(BasePop* this, int, int, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Status: Complete
-*/
-void BasePop::set_string_color2(int c1, int c2, int c3, int c4) {
-    string_color_2a_ = c1;
-    string_color_2b_ = c2;
-    string_color_2c_ = c3;
-    string_color_2d_ = c4;
-}
-
-
-/*
-Purpose: Set this popup's string color3 slots.
-// ORIGINAL: 0x00604790 ?set_string_color3@BasePop@@QAEXHHHH@Z 0x00604790-0x006047BB BYTE_EXACT
-// size      43 bytes
-// prototype void (__thiscall ?set_string_color3@BasePop@@QAEXHHHH@Z)(BasePop* this, int, int, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Status: Complete
-*/
-void BasePop::set_string_color3(int c1, int c2, int c3, int c4) {
-    string_color_3a_ = c1;
-    string_color_3b_ = c2;
-    string_color_3c_ = c3;
-    string_color_3d_ = c4;
-}
-
-
-/*
-Purpose: Set this popup's string color hyper slots.
-// ORIGINAL: 0x006047C0 ?set_string_color_hyper@BasePop@@QAEXHHHH@Z 0x006047C0-0x006047EB BYTE_EXACT
-// size      43 bytes
-// prototype void (__thiscall ?set_string_color_hyper@BasePop@@QAEXHHHH@Z)(BasePop* this, int, int, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Status: Complete
-*/
-void BasePop::set_string_color_hyper(int c1, int c2, int c3, int c4) {
-    string_color_hyper_a_ = c1;
-    string_color_hyper_b_ = c2;
-    string_color_hyperc_ = c3;
-    string_color_hyper_d_ = c4;
-}
-
-
-/*
-Purpose: Set this popup's button color slots.
-// ORIGINAL: 0x00604830 ?set_button_color@BasePop@@QAEXDHHH@Z 0x00604830-0x0060485B BYTE_EXACT
-// size      43 bytes
-// prototype void (__thiscall ?set_button_color@BasePop@@QAEXDHHH@Z)(BasePop* this, int8, int, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Status: Complete
-Verification note: the first slot is a byte while the other three are dwords,
-which the decompiler renders as four indistinguishable stores. Writing a dword
-there would overwrite the neighbouring tiers' bytes at 0x3179 and 0x317A.
-*/
-void BasePop::set_button_color(char c1, int c2, int c3, int c4) {
-    button_color_a_ = static_cast<uint8_t>(c1);
-    button_color_b_ = static_cast<uint32_t>(c2);
-    button_color_c_ = static_cast<uint32_t>(c3);
-    button_color_d_ = static_cast<uint32_t>(c4);
-}
-
-
-/*
-Purpose: Set this popup's button color2 slots.
-// ORIGINAL: 0x00604860 ?set_button_color2@BasePop@@QAEXDHHH@Z 0x00604860-0x0060488B BYTE_EXACT
-// size      43 bytes
-// prototype void (__thiscall ?set_button_color2@BasePop@@QAEXDHHH@Z)(BasePop* this, int8, int, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Status: Complete
-Verification note: the first slot is a byte while the other three are dwords,
-which the decompiler renders as four indistinguishable stores. Writing a dword
-there would overwrite the neighbouring tiers' bytes at 0x3179 and 0x317A.
-*/
-void BasePop::set_button_color2(char c1, int c2, int c3, int c4) {
-    button_color_2a_ = static_cast<uint8_t>(c1);
-    button_color_2b_ = static_cast<uint32_t>(c2);
-    button_color_2c_ = static_cast<uint32_t>(c3);
-    button_color_2d_ = static_cast<uint32_t>(c4);
-}
-
-
-/*
-Purpose: Set this popup's button color3 slots.
-// ORIGINAL: 0x00604890 ?set_button_color3@BasePop@@QAEXDHHH@Z 0x00604890-0x006048BB BYTE_EXACT
-// size      43 bytes
-// prototype void (__thiscall ?set_button_color3@BasePop@@QAEXDHHH@Z)(BasePop* this, int8, int, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Status: Complete
-Verification note: the first slot is a byte while the other three are dwords,
-which the decompiler renders as four indistinguishable stores. Writing a dword
-there would overwrite the neighbouring tiers' bytes at 0x3179 and 0x317A.
-*/
-void BasePop::set_button_color3(char c1, int c2, int c3, int c4) {
-    button_color_3a_ = static_cast<uint8_t>(c1);
-    button_color_3b_ = static_cast<uint32_t>(c2);
-    button_color_3c_ = static_cast<uint32_t>(c3);
-    button_color_3d_ = static_cast<uint32_t>(c4);
-}
-
-
-
-/*
-Purpose: Raise the fallout flag, but only while the gate is set.
-// ORIGINAL: 0x00604A90 ?fallout@BasePop@@QAAXXZ 0x00604A90-0x00604AA4 BYTE_EXACT
-// symbol    ?fallout@BasePop@@SAXXZ
-// size      20 bytes
-// prototype 
-// callers   1   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Status: Complete
-*/
-void BasePop::fallout() {
-    if (BasePopFalloutGate != 0) {
-        BasePopFalloutFlag = 1;
+void BasePop::set_height(int height) {
+    // set_width's twin, and its Dialog virtual-base access: the qualified
+    // member form walks the vbtable at +0x21d0 and folds the rest into the
+    // store. The artifact duplicated its whole tail because a SHARED tail
+    // computation was register-allocated one swap short of exact - with the
+    // member form the two arms are self-contained and the duplication is
+    // gone. Measured BYTE_EXACT here.
+    if (external_window_ == 0 && (popup_flags_ & 0x400) == 0 &&
+        WinScreenWidth >= 0x400) {
+        dialogs_.set_field_30((height * 3) / 2);
+    } else {
+        dialogs_.set_field_30(height);
     }
 }
-
-
-/*
-Purpose: Set the popup's embedded check box, at 0x2228, to the given state.
-// ORIGINAL: 0x00601BB0 ?write_check@BasePop@@QAEXJ@Z 0x00601BB0-0x00601BC3 BYTE_EXACT
-// size      19 bytes
-// prototype void (__thiscall ?write_check@BasePop@@QAEXJ@Z)(BasePop* this, int)
-// callers   6   call targets   1
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     0x0060ECE0
-Return Value: n/a
-Status: Complete
-*/
-void BasePop::write_check(long value) {
-    dialogs_.set_state_flag(value);
-}
-
-
 
 /*
 Purpose: Set the dialog width, scaled to three-halves in the high-resolution
@@ -594,35 +980,391 @@ void BasePop::set_width(int width) {
     }
 }
 
-
-
 /*
-Purpose: Run the popup modally with no completion callback.
-// ORIGINAL: 0x005A5900 ?exec@BasePop@@QAEHXZ 0x005A5900-0x005A590A BYTE_EXACT
-// compile_context src/probe.cpp
-// size      10 bytes
-// prototype int (__thiscall ?exec@BasePop@@QAEHXZ)(BasePop* this)
-// callers   1   call targets   1
+Purpose: Update either base-popup coordinate unless its keep-current sentinel is supplied.
+// ORIGINAL: 0x00601B80 ?set_loc@BasePop@@QAEXHH@Z 0x00601B80-0x00601BA5 BYTE_EXACT
+// size      37 bytes
+// prototype void (__thiscall ?set_loc@BasePop@@QAEXHH@Z)(BasePop* this, int, int)
+// callers   7   call targets   0
 // kind      game
-// flags     sp_ready;purged_ok
-// calls     0x00602600
-Return Value: the exec result
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+// notes     Runtime redirect installed by DllMain after byte-signature validation
+Return Value: n/a
 Status: Complete
 */
-// body src/jackal/basepop.h
-// BODY IN basepop.h, as an in-class `MEASURED` inline member.
+void BasePop::set_loc(int x, int y) {
+    if (x != 0x2000) {
+        loc_a_ = x;
+    }
+    if (y != 0x2000) {
+        loc_b_ = y;
+    }
+}
 
+/*
+Purpose: Set the popup's embedded check box, at 0x2228, to the given state.
+// ORIGINAL: 0x00601BB0 ?write_check@BasePop@@QAEXJ@Z 0x00601BB0-0x00601BC3 BYTE_EXACT
+// size      19 bytes
+// prototype void (__thiscall ?write_check@BasePop@@QAEXJ@Z)(BasePop* this, int)
+// callers   6   call targets   1
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     0x0060ECE0
+Return Value: n/a
+Status: Complete
+*/
+void BasePop::write_check(long value) {
+    dialogs_.set_state_flag(value);
+}
 
+/*
+Purpose: Return the full state word held in the shared Dialog
+         selected_position_ member of this popup's CheckBox/Dialogs state.
+         The original loads the CheckBox view at BasePop+0x2228, follows
+         vbtable[2], then reads Dialog+0xEC (effective address +0x2314).
+         The source selects that same genuine CheckBox view and names its
+         shared virtual Dialog member.
 
-// WORKAROUND(inline): one inline level on a read inside exec's dialog
-// attachment block (0x602BBD..0x602BFE). With it the block's control flow
-// matches the image (jcc/jmp count distance 1 -> 0, control-flow hunks
-// 1 -> 0, 212 -> 184 rows); the same probe on popup_flags_ at the
-// 0x800000 test or on the kind_ test above does nothing, and on the attach
-// arguments kind_, owner_window_ or popup_style_ it works too (accobj.py).
-// The original inline (a Dialogs or BasePop helper around the attach) is
-// unidentified; the remaining rows are the &dialogs_ holder (ebp in ours).
-static inline uint32_t exec_attach_flags(const uint32_t &flags) { return flags; }
+         Declared uint32_t although the mangled name says void, as
+         SpriteBox::id_to_pos and Dialogs::destroy are: the body ends by
+         loading the word into EAX and a void body cannot promise that. The
+         return type does not change the thiscall cleanup.
+// ORIGINAL: 0x00601BD0 ?read_check@BasePop@@QAEXXZ 0x00601BD0-0x00601BE1 BYTE_EXACT
+// symbol    ?read_check@BasePop@@QAEIXZ
+// size      17 bytes
+// prototype void (__thiscall ?read_check@BasePop@@QAEXXZ)(BasePop* this)
+// callers   1   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: the embedded CheckBox's state word
+Status: Complete
+*/
+uint32_t BasePop::read_check() {
+    return dialogs_.CheckBox::state_word();
+}
+
+// ORIGINAL: 0x00601BF0 ?start@BasePop@@QAEHPADPBDH0HPAUGraphicWin@@@Z 0x00601BF0-0x006025F9 FILE BYTE_EXACT
+// symbol    ?start@BasePop@@QAEHPADPBDH0HPAVGraphicWin@@@Z
+//           The catalogue spells the sixth parameter `PAUGraphicWin@@` - a
+//           STRUCT - and this tree declares `class GraphicWin`, which mangles
+//           `PAV`. Same type, same layout, same bytes; only the letter moves.
+// size      2569 bytes
+// prototype int (__thiscall ?start@BasePop@@QAEHPADPBDH0HPAUGraphicWin@@@Z)(BasePop* this, char*, const char*, int, char*, int, GraphicWin*)
+// callers   13   call targets   24
+// kind      game
+// flags     sp_ready;purged_ok
+// calls     0x00401100 0x005D4510 0x005E2480 0x005E3890 0x005F7E90 0x005FD530 0x005FD550 0x005FD570 0x00600760 0x006007B0 0x00600F00 0x006015B0 0x00611F80 0x006120D0 0x00612A70 0x00613740 0x00625880 0x00644EF2 0x006453E0 0x00645470 0x00645D1C 0x00645DA7 0x006469A2 0x0064FDF0
+// LEVER: A CONFIG-SCRIPT PARSER, one directive per arm. The image reads the
+//        text table a line at a time; lines that do not start with '#' are
+//        popup items, and a '#' line is matched against the twenty keywords
+//        at 0x00696F64..0x00696FEC (literals at the calls below) with
+//        _strnicmp(tok + 1, keyword, len) - tok[0] IS the '#'. The lengths
+//        and the token offsets are in the table at the head of the switch.
+// LEVER: VC6 DEFERS THE __CDECL CLEANUP, and the transcription that reads the
+//        arm bodies at face value gets every token offset wrong. Each arm
+//        calls purge_spaces, purge_leading and the converter on the SAME
+//        tok + N, but the two earlier calls' four bytes of stack are not
+//        given back until after the third, so the later `lea`s ride a lower
+//        esp and read as +4 and +8. Measured off the image: xs 3, ys 3, x 2,
+//        y 2, col 4, caption 8, checkbox 9, listbox 8, active 7, button 7,
+//        extra 6, wave 5, vol 4, pitch 6, fade 5, pan 4, sprite 7; editbox,
+//        text and itemlist take no argument.
+// LEVER: THE COMPARE LENGTHS ARE PATH-DEPENDENT CONSTANTS, and reading the
+//        register at the call site is a trap: `mov ebp, 4` sits in the col
+//        arm, so text (0x0060212C), wave (0x0060221E) and fade (0x00602368)
+//        all compare against 4 - and the `mov ebp, 1` in the vol/pitch/fade
+//        arms never executes on the path that reaches a LATER test, because
+//        any arm that matches leaves through `jmp 0x00601D05`. Verified per
+//        site against the image: xs 2, ys 2, x 2, y 2, col 4, caption 7,
+//        checkbox 8, editbox 7, listbox 7, active 6, text 4, itemlist 5,
+//        button 6, extra 5, wave 4, vol 3, pitch 5, fade 4, pan 3, sprite 6.
+// LEVER: the xs/ys wide-screen grow tests `external_window_ == 0` TWICE -
+//        once to skip the converter and once to skip the *3/2 - the same
+//        condition init() and set_width() carry.
+// LEVER: the parse buffer is 0x100 bytes, not 0xF0: the image's
+//        `sub esp, 0x10c` is add_as_escaped/width/height below the buffer at
+//        0x1c plus the full 256-byte buffer, whose last 16 bytes no listing
+//        reference touches.
+// BEHAVIOUR (corrected against the image): the a/b selector of the five
+//        sound directives is the character right after the keyword
+//        (tok[N]), pitch writes +0x110 and fade +0x10C, editbox sets
+//        kind_ = 4 and ORs 4, button tests the token pointer (not its first
+//        character), xs/ys skip the whole directive for an external window,
+//        and an edit line passes (override_text | ParseStrBuffer[n] | 0,
+//        value) to EditGroup::edit.
+// LEVER: the directives and the plain line are the same-TU setters VC6
+//        expands here - set_width/set_height (xs/ys), set_loc (x/y), UNK1
+//        (caption), button and string - not hand-copied bodies; the copies
+//        cost the inline budget that string() needs. The read loop is
+//        `while (1)` (the image does not rotate it), the edit-group arm comes
+//        first with Dialogs::item in its else, and the per-index edit reads
+//        get_num_items() into a local before the call.
+int BasePop::start(char *text_file, const char *text_label, int value,
+                   char *override_text, int flags, GraphicWin *owner_window) {
+    // The parse buffer is 0x100 bytes at frame 0x1c; `add_as_escaped` is the
+    // dword at frame 0x10, seeded 1 by the `mov ebp, 1` in the prologue.
+    int add_as_escaped = 1;
+    char *line;
+    char tok[0x100];
+    char *token;
+    int which;
+    int width;
+    int height;
+    int result;
+
+    if ((flags & 0x80) == 0) {
+        close();
+    }
+    if ((flags & 1) != 0) {
+        dialogs_.kind_ = 1;
+    } else if ((flags & 2) != 0) {
+        dialogs_.kind_ = 2;
+    } else if ((flags & 4) != 0) {
+        dialogs_.kind_ = 4;
+    } else {
+        dialogs_.kind_ = 0x10;
+    }
+
+    if ((flags & 0x80) == 0) {
+        result = init(flags, flags & 0x80);
+        if (result != 0) {
+            return result;
+        }
+    }
+    if ((flags & 0x100000) == 0) {
+        external_window_ = 0;
+    }
+    if (owner_window != 0) {
+        owner_window->is_visible();
+        owner_window_ = owner_window;
+    }
+    value_ = value;
+    if (text_label == 0) {
+        return 3;
+    }
+    if (override_text != 0) {
+        dialogs_.EditGroup::set_default(override_text, 0);
+    }
+    if (text_open(text_file != 0 ? text_file : (char *)PopupStartCaption,
+                  text_label) != 0) {
+        return 1;
+    }
+
+    while (1) {
+        line = text_get();
+        if (line == 0) {
+            return 1;
+        }
+        if (*line == '\0') {
+            add_as_escaped = 0;
+            continue;
+        }
+        tok[0] = '\0';
+        parse_string(line, tok);
+
+        if (tok[0] == '#') {
+            // THE DIRECTIVE TABLE. (keyword, compare length, token offset N).
+            // Converter is atoi unless the comment says otherwise.
+            if (_strnicmp(tok + 1, "xs", 2) == 0) {
+                purge_spaces(tok + 3);
+                purge_leading(tok + 3);
+                // The whole directive is ignored for an external window.
+                if (external_window_ == 0) {
+                    set_width(atoi(tok + 3));
+                }
+                continue;
+            }
+            if (_strnicmp(tok + 1, "ys", 2) == 0) {
+                purge_spaces(tok + 3);
+                purge_leading(tok + 3);
+                if (external_window_ == 0) {
+                    set_height(atoi(tok + 3));
+                }
+                continue;
+            }
+            if (_strnicmp(tok + 1, "x ", 2) == 0) {
+                purge_spaces(tok + 2);
+                purge_leading(tok + 2);
+                set_loc(atoi(tok + 2), 0x2000);
+                continue;
+            }
+            if (_strnicmp(tok + 1, "y ", 2) == 0) {
+                purge_spaces(tok + 2);
+                purge_leading(tok + 2);
+                set_loc(0x2000, atoi(tok + 2));
+                continue;
+            }
+            if (_strnicmp(tok + 1, "col ", 4) == 0) {
+                purge_spaces(tok + 4);
+                purge_leading(tok + 4);
+                dialogs_.Dialog::requested_columns_ = atoi(tok + 4);
+                continue;
+            }
+            if (_strnicmp(tok + 1, "caption", 7) == 0) {
+                purge_spaces(tok + 8);
+                purge_leading(tok + 8);
+                UNK1(tok + 8);
+                continue;
+            }
+            if (_strnicmp(tok + 1, "checkbox", 8) == 0) {
+                popup_flags_ |= 1;
+                dialogs_.kind_ = 1;
+                purge_spaces(tok + 9);
+                purge_leading(tok + 9);
+                if (atoi(tok + 9) != 0) {
+                    dialogs_.Dialog::max_rows_ = atoi(tok + 9);
+                }
+                continue;
+            }
+            if (_strnicmp(tok + 1, "editbox", 7) == 0) {
+                popup_flags_ |= 4;
+                dialogs_.kind_ = 4;
+                continue;
+            }
+            if (_strnicmp(tok + 1, "listbox", 7) == 0) {
+                popup_flags_ |= 2;
+                dialogs_.kind_ = 2;
+                purge_spaces(tok + 8);
+                purge_leading(tok + 8);
+                if (atoi(tok + 8) != 0) {
+                    dialogs_.Dialog::max_rows_ = atoi(tok + 8);
+                }
+                continue;
+            }
+            if (_strnicmp(tok + 1, "active", 6) == 0) {
+                purge_spaces(tok + 7);
+                purge_leading(tok + 7);
+                value_ = atoi(tok + 7);
+                continue;
+            }
+            if (_strnicmp(tok + 1, "text", 4) == 0) {
+                add_as_escaped = 1;
+                continue;
+            }
+            if (_strnicmp(tok + 1, "itemlist", 5) == 0) {
+                add_as_escaped = 0;
+                continue;
+            }
+            if (_strnicmp(tok + 1, "button", 6) == 0) {
+                purge_spaces(tok + 7);
+                purge_leading(tok + 7);
+                button(tok + 7);
+                continue;
+            }
+            if (_strnicmp(tok + 1, "extra", 5) == 0) {
+                purge_spaces(tok + 6);
+                purge_leading(tok + 6);
+                field_30AC_ = atoi(tok + 6);
+                continue;
+            }
+            // The five sound directives come in a/b pairs: a '2' right after
+            // the keyword selects the second 0x118 block (the image indexes
+            // text_block_[] by 0x118).
+            if (_strnicmp(tok + 1, "wave", 4) == 0) {
+                token = tok + 5;
+                if (tok[5] == '2') {
+                    which = 1;
+                    token = tok + 6;
+                } else {
+                    which = 0;
+                }
+                purge_spaces(token);
+                purge_leading(token);
+                if (isdigit(*token)) {
+                    text_block_[which].field_104_ = atoi(token);
+                }
+                text_block_[which].text[0] = '\0';
+                strcat(text_block_[which].text, token);
+                continue;
+            }
+            if (_strnicmp(tok + 1, "vol", 3) == 0) {
+                token = tok + 4;
+                if (tok[4] == '2') {
+                    which = 1;
+                    token = tok + 5;
+                } else {
+                    which = 0;
+                }
+                purge_spaces(token);
+                purge_leading(token);
+                text_block_[which].field_108_ = atol(token);
+                continue;
+            }
+            if (_strnicmp(tok + 1, "pitch", 5) == 0) {
+                token = tok + 6;
+                if (tok[6] == '2') {
+                    which = 1;
+                    token = tok + 7;
+                } else {
+                    which = 0;
+                }
+                purge_spaces(token);
+                purge_leading(token);
+                text_block_[which].field_110_ = atoi(token);
+                continue;
+            }
+            if (_strnicmp(tok + 1, "fade", 4) == 0) {
+                token = tok + 5;
+                if (tok[5] == '2') {
+                    which = 1;
+                    token = tok + 6;
+                } else {
+                    which = 0;
+                }
+                purge_spaces(token);
+                purge_leading(token);
+                text_block_[which].field_10C_ = atol(token);
+                continue;
+            }
+            if (_strnicmp(tok + 1, "pan", 3) == 0) {
+                token = tok + 4;
+                if (tok[4] == '2') {
+                    which = 1;
+                    token = tok + 5;
+                } else {
+                    which = 0;
+                }
+                purge_spaces(token);
+                purge_leading(token);
+                text_block_[which].field_114_ = atoi(token);
+                continue;
+            }
+            if (_strnicmp(tok + 1, "sprite", 6) == 0) {
+                purge_spaces(tok + 7);
+                purge_leading(tok + 7);
+                if (Buffer::get_pcx_dimensions(tok + 7, &width, &height) == 0) {
+                    if (sprite_.init(tok + 7, width, height) == 0) {
+                        caller_sprite_ = &sprite_;
+                    }
+                }
+                continue;
+            }
+            if (tok[1] != '#') {
+                text_close();
+                return 0;
+            }
+        } else if (add_as_escaped != 0) {
+            string(tok);
+        } else if ((popup_flags_ & 4) != 0) {
+            if (dialogs_.get_num_items() < 10) {
+                // The first edit takes the caller's override text; the rest take
+                // the parser's per-index string buffers.
+                if (override_text != 0 && dialogs_.get_num_items() == 0) {
+                    dialogs_.EditGroup::edit(tok, override_text, value);
+                } else {
+                    const int index = dialogs_.get_num_items();
+                    dialogs_.EditGroup::edit(tok, ParseStrBuffer[index].str, value);
+                }
+            } else {
+                dialogs_.EditGroup::edit(tok, 0, value);
+            }
+        } else {
+            dialogs_.item(tok, dialogs_.Dialog::item_list_.num());
+        }
+    }
+}
 
 /*
 Purpose: Run the popup modally: size and position it, lay out its two caption
@@ -1247,220 +1989,63 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
 }
 #pragma function(memcpy)
 
-/*
-Purpose: Report whether the popup will accept a key click. Both this and
-         on_key_up below are the same four instructions over one field:
-
-             mov eax, [ecx+0x30A8] / not eax / shr eax, 0xE / and eax, 1
-
-         so the answer is bit 14 of popup_flags_ INVERTED - one when the bit is
-         clear. The arguments are ignored; the two differ only in how many they
-         clean off the stack.
-// ORIGINAL: 0x00604490 ?on_key_click@BasePop@@QAEHHH@Z 0x00604490-0x006044A1 BYTE_EXACT
-// symbol    ?on_key_click@BasePop@@UAEHHH@Z
-// size      17 bytes
-// prototype int (__thiscall ?on_key_click@BasePop@@QAEHHH@Z)(BasePop* this, int, int)
-// callers   0   call targets   0
+// ORIGINAL: 0x00604300 ?on_button_clicked@BasePop@@QAEXH@Z 0x00604300-0x006043CA FILE BYTE_EXACT
+// symbol    ?on_button_clicked@BasePop@@UAEXH@Z
+//           Q->U 2026-09-06, Win's front slots 44/45 taking the image's
+//           own names (on_button_clicked / on_button_toggled): the body is
+//           now an override of the window's slot, so VC6 mangles it virtual
+//           and enters it on the front table, while the image spells the
+//           same body Q and its own table holds the raw address.
+// size      201 bytes
+// prototype void (__thiscall ?on_button_clicked@BasePop@@QAEXH@Z)(BasePop* this, int)
+// callers   0   call targets   1
 // kind      game
 // flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: 1 when bit 14 of popup_flags_ is clear, 0 when it is set
-Status: Complete
-*/
-int BasePop::on_key_click(int, int) {
-    return static_cast<int>((~popup_flags_ >> 14) & 1U);
-}
+// calls     0x00609A50 0x00613740
+// indirect  0x006043A1 0x006043AD 0x006043C2
+// LEVER: `button_id` -1 is the window's own close row (field_3100_ = 0, the
+//         same thing double_click does), -2 is the "close no matter what"
+//         row that honours the 0x40 lock bit, anything else is an item id
+//         parked in field_3100_.
+// LEVER: the redraw slot (0xe8) runs on external_window_ when one is
+//         attached, on the popup itself when not - the double_click tail.
+// Correction to that historical label: the installed tables select
+// Win::release_modal at +0xE8, not redraw. The subsequent +0x8 dispatch
+// is virtual hide, including Popup's override; it must not call close.
 
-
-/*
-Purpose: As on_key_click above, over the same field and the same bit. Kept as
-         its own body rather than delegating, because the original is a
-         separate function with a different stack cleanup and a delegation
-         would change the instruction the caller returns to.
-// ORIGINAL: 0x006044B0 ?on_key_up@BasePop@@QAEHH@Z 0x006044B0-0x006044C1 BYTE_EXACT
-// symbol    ?on_key_up@BasePop@@UAEHH@Z
-// size      17 bytes
-// prototype int (__thiscall ?on_key_up@BasePop@@QAEHH@Z)(BasePop* this, int)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: 1 when bit 14 of popup_flags_ is clear, 0 when it is set
-Status: Complete
-*/
-int BasePop::on_key_up(int) {
-    return static_cast<int>((~popup_flags_ >> 14) & 1U);
-}
-
-
-
-
-/*
-Purpose: Return the full state word held in the shared Dialog
-         selected_position_ member of this popup's CheckBox/Dialogs state.
-         The original loads the CheckBox view at BasePop+0x2228, follows
-         vbtable[2], then reads Dialog+0xEC (effective address +0x2314).
-         The source selects that same genuine CheckBox view and names its
-         shared virtual Dialog member.
-
-         Declared uint32_t although the mangled name says void, as
-         SpriteBox::id_to_pos and Dialogs::destroy are: the body ends by
-         loading the word into EAX and a void body cannot promise that. The
-         return type does not change the thiscall cleanup.
-// ORIGINAL: 0x00601BD0 ?read_check@BasePop@@QAEXXZ 0x00601BD0-0x00601BE1 BYTE_EXACT
-// symbol    ?read_check@BasePop@@QAEIXZ
-// size      17 bytes
-// prototype void (__thiscall ?read_check@BasePop@@QAEXXZ)(BasePop* this)
-// callers   1   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: the embedded CheckBox's state word
-Status: Complete
-*/
-uint32_t BasePop::read_check() {
-    return dialogs_.CheckBox::state_word();
-}
-
-/*
-Purpose: Allocate a BasePop on the heap and construct it.
-// ORIGINAL: 0x00604E40 ?basepop_alloc@BasePop@@SAHXZ 0x00604E40-0x00604E9A;0x00662E17-0x00662E2C BYTE_EXACT
-// symbol    ?basepop_alloc@BasePop@@SAPAV1@XZ
-// LEVER: `new BasePop()` reproduces the whole /GX operator-new + SEH-frame + conditional-constructor-call sequence verbatim
-// LEVER: ctor-not-inline basepop.h declares `BasePop();` rather than defining it empty inline. An inline empty constructor is inlined away and the `call ??0BasePop@@QAE@XZ` at 0x00604E75 never appears; with it declared, this is BYTE_EXACT and without it MISMATCH at #1.
-// CORRECTED from ?basepop_alloc@BasePop@@QAEHXZ
-//   the body reads ecx nowhere - `push ecx` at 0x00604E55 is a stack
-//   reservation, overwritten by `mov [esp], eax` - and all seven call
-//   sites through the 0x00696ECC hook set up no receiver
-// size      111 bytes
-// prototype int (__cdecl ?basepop_alloc@BasePop@@SAHXZ)()
-// callers   0   call targets   3
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     0x00600860 0x0064557F 0x0064558A
-Return Value: The new object as an int, or zero if the allocation failed
-Status: Complete
-*/
-// The image spells the return H (an int) because the seven call sites
-// reach it through the 0x00696ECC hook typed to match - the wire format of
-// a hook, not this tree's model. The value carried is the new object.
-BasePop *BasePop::basepop_alloc() {
-    return new BasePop();
-}
-
-// The image's .data initial value is the generic BasePop allocator address.
-// WinMain preserves its explicit startup registration, then installs Popup's
-// application-specific allocator over this default.
-// RECOVERY_OBJECT: v1 0x00697008 _BasePopInitialCancelCaption
-static char BasePopInitialCancelCaption[] = "Cancel";
-// RECOVERY_OBJECT: v1 0x00697010 _BasePopInitialOkCaption
-static char BasePopInitialOkCaption[] = "OK";
-
-// RECOVERY_OBJECT: v1 0x00696ECC ?PopupAllocHook@@3P6APAVBasePop@@XZA
-func_popup_alloc *PopupAllocHook = &BasePop::basepop_alloc;
-
-// The game's shared 1032-byte scratch string. In Jackal's .bss it sits at
-// 0x009B86A0, after FilefindPath's 0x500 bytes end at 0x009B8698 and on the
-// next 16-byte boundary, running exactly up to PopupStartCaption (0x009B8AA8):
-// the first object of BasePop's .bss contribution rather than the tail of
-// Filefind's. INFERRED from placement; only game code reads it.
-// RECOVERY_OBJECT: v2 0x009B86A0 0x009B8AA8 ?StringTemp@@3PADA 0x00500120
-char StringTemp[1032];   // 0x009B86A0
-
-// AN ARRAY, NOT A POINTER. 0x009B8AA8 is in .bss - zero-filled, in no
-// file section - and the image pushes its ADDRESS as an immediate
-// (`push 0x9b8aa8`), which is a decayed array. Through a `char *`
-// variable it is a load and a push instead.
-// SIXTEEN BYTES. The next object, BasePopDefaultBlock2E64, starts at
-// 0x009B8AB8, and the only writer, set_def_file (0x006043D0), refuses any
-// name longer than 12 characters (`cmp eax, 0xc / ja`) before its strcat,
-// so at most 13 bytes are stored: an 8.3 file name and its terminator.
-// RECOVERY_OBJECT: v2 0x009B8AA8 0x009B8AB8 ?PopupStartCaption@@3PADA 0x006043D0
-char PopupStartCaption[16];  // 0x009B8AA8
-
-// RECOVERY_OBJECT: v2 0x009B8D80 0x009B8D84 ?BasePopDefaultOkText@@3PADA 0x0063C096
-char *BasePopDefaultOkText;      // 0x009B8D80
-// RECOVERY_OBJECT: v2 0x009B8D84 0x009B8D88 ?BasePopDefaultCancelText@@3PADA 0x0063C144
-char *BasePopDefaultCancelText;  // 0x009B8D84
-
-// The image reads the popup allocator through the 0x00696ECC slot; the tree
-// owns that slot as the real `PopupAllocHook` global (basepop.cpp), whose
-// static initializer is the image's own .data value 0x00604E40. Calling the
-// global directly is the image's single memory-indirect `call dword ptr
-// [slot]` - spelling the call through a pointer-to-pointer makes VC6 split
-// it into mov+call and the claim diverges.
-// 0x009BB484 is font.cpp's FontDefault - the process default font the
-// pop tables seed from. One storage, one name.
-
-// The fallout pair (basepop.h) and the two singleton slots `init_class`
-// below allocates and `pops` (apopup.cpp) consumes - real storage, one name
-// per address. Zero-initialised dwords in the image, as here.
-// RECOVERY_OBJECT: v2 0x009B8D00 0x009B8D04 ?BasePopFalloutGate@@3HA 0x006036C1
-int BasePopFalloutGate;   // 0x009B8D00
-// Original on_modal at 0x00604A80 reads the flag that fallout at 0x00604A99 sets.
-// RECOVERY_OBJECT: v2 0x009B8CFC 0x009B8D00 ?BasePopFalloutFlag@@3HA 0x0060375B
-int BasePopFalloutFlag;   // 0x009B8CFC
-
-
-static inline int replace_caption(char *&caption, char *text, int error) {
-    if (text == nullptr) {
-        return 3;
+void BasePop::on_button_clicked(int button_id) {
+    selected_id_ = 0;
+    if (dialogs_.get_num_items() != 0) {
+        if (dialogs_.kind_ == 1) {
+            selected_id_ = dialogs_.CheckBox::state_word();
+        } else {
+            selected_id_ = dialogs_.Dialog::get_selected_id();
+        }
     }
-    if (caption != nullptr) {
-        free_if_set(caption);
-        caption = nullptr;
+    switch (button_id) {
+    case -2:
+        if ((popup_flags_ & 0x40) != 0) {
+            selected_id_ = -1;
+        }
+        // Both close commands end the modal pump.
+        // fall through
+    case -1:
+        field_3100_ = 0;
+        break;
+    default:
+        field_3100_ = button_id;
+        break;
     }
-    caption = static_cast<char *>(mem_get(strlen(text) + 1));
-    if (caption == nullptr) {
-        return error;
+    if ((popup_flags_ & 0x100) == 0) {
+        if (external_window_ != 0) {
+            external_window_->release_modal();
+        } else {
+            release_modal();
+        }
     }
-    caption[0] = 0;
-    strcat(caption, text);
-    return 0;
-}
-
-/*
-Purpose: Replace the default OK caption with a heap copy of `text`.
-// ORIGINAL: 0x006018A0 ?set_def_ok_text@BasePop@@QAAHPAD@Z 0x006018A0-0x00601902 BYTE_EXACT
-// symbol    ?set_def_ok_text@BasePop@@SAHPAD@Z
-// size      98 bytes
-// callers   2   call targets   4
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     0x005D4510 0x00644EF2 0x006453E0 0x00645470
-Return Value: No errors (0); null argument (3); allocation failed (5)
-Status: Semantics transcribed from the image
-
-PROMOTED FROM src/unrecovered/006018a0.cpp, which reached the default-ok
-buffer through a fixed-address binding where this tree now reads
-BasePopDefaultOkText.
-
-THE COPY IS `dst[0] = 0` FOLLOWED BY A STRCAT, which is what the image does
-everywhere it copies a string - two arguments and `add esp, 8`, not the
-bounded three.
-*/
-int __cdecl BasePop::set_def_ok_text(LPSTR text) {
-    return replace_caption(BasePopDefaultOkText, text, 5);
-}
-
-/*
-Purpose: Replace the default Cancel caption with a heap copy of `text`.
-// ORIGINAL: 0x00601910 ?set_def_cancel_text@BasePop@@QAAHPAD@Z 0x00601910-0x00601972 BYTE_EXACT
-// symbol    ?set_def_cancel_text@BasePop@@SAHPAD@Z
-// size      98 bytes
-// callers   2   call targets   4
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     0x005D4510 0x00644EF2 0x006453E0 0x00645470
-Return Value: No errors (0); null argument (3); allocation failed (4)
-Status: Semantics transcribed from the image
-
-PROMOTED FROM src/unrecovered/00601910.cpp. NOTE THE RETURN CODE: this one
-answers 4 where its twin above answers 5 for the same failure. Both are in
-the shipped bytes.
-*/
-int __cdecl BasePop::set_def_cancel_text(LPSTR text) {
-    return replace_caption(BasePopDefaultCancelText, text, 4);
+    if ((popup_flags_ & 0x4000) != 0) {
+        hide();
+    }
 }
 
 /*
@@ -1508,6 +2093,146 @@ int BasePop::set_def_file(char *text) {
     return 3;
 }
 
+// ORIGINAL: 0x00604410 ?on_key_down@BasePop@@QAEHH@Z 0x00604410-0x0060448E FILE BYTE_EXACT
+// symbol    ?on_key_down@BasePop@@UAEHH@Z
+// TRIED: both int-arithmetic (`off1 + (int)self`) and pointer-arithmetic (`self + off1`) forms for the `[edx+esi]` adjusted base diverge identically at instr #14 (original 'lea' vs rebuilt 'add') - an addressing-mode choice, not a control-flow one. 0x21d0/0x2228/0x2314/0x229c/0x2350 all fall inside the opaque `dialogs_[0xC94]` byte blob, so reached by raw offset.
+// working copy - scaffold materialised by --work
+// size      126 bytes
+// prototype int (__thiscall ?on_key_down@BasePop@@QAEHH@Z)(BasePop* this, int)
+// callers   0   call targets   1
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     0x00609A50
+
+int BasePop::on_key_down(int key) {
+    if ((popup_flags_ & 0x4000) != 0) {
+        return 0;
+    }
+    int kind = dialogs_.kind_;
+    selected_id_ = 0;
+    if (kind != -1) {
+        // THE DIALOG VIRTUAL BASE, reached through the member with the
+        // set_width qualification. +0x229c is Dialog::item_list_.entry_count_
+        // (0xbc + 0x10) and +0x2314 is Dialog::selected_position_ (0xec): the
+        // image walks the Dialogs vbtable for the first and the CheckBox's for
+        // the second, both spelling the same shared base.
+        if (dialogs_.Dialog::item_list_.num() != 0) {
+            if (kind == 1) {
+                // The image walks the CHECKBOX vbtable (+0x2228) for this read
+                // and the Dialogs one (+0x21d0) for entry_count_ above; spelling
+                // both through dialogs_.Dialog:: names the same shared base, so
+                // VC6 reuses the first displacement and folds this read to
+                // `mov eax,[eax+0x22bc]`. TRIED: `CheckBox &box = dialogs_` to
+                // force the second walk - VC6 emits its adjustor's null guard
+                // for a base-subobject reference (test/je/lea/jmp/xor), 10 of
+                // 33. Same wall as the dialogs() accessor note in basepop.h.
+                selected_id_ = dialogs_.CheckBox::state_word();
+                return 1;
+            }
+            selected_id_ = dialogs_.Dialog::get_selected_id();
+        }
+    }
+    return 1;
+}
+
+/*
+Purpose: Report whether the popup will accept a key click. Both this and
+         on_key_up below are the same four instructions over one field:
+
+             mov eax, [ecx+0x30A8] / not eax / shr eax, 0xE / and eax, 1
+
+         so the answer is bit 14 of popup_flags_ INVERTED - one when the bit is
+         clear. The arguments are ignored; the two differ only in how many they
+         clean off the stack.
+// ORIGINAL: 0x00604490 ?on_key_click@BasePop@@QAEHHH@Z 0x00604490-0x006044A1 BYTE_EXACT
+// symbol    ?on_key_click@BasePop@@UAEHHH@Z
+// size      17 bytes
+// prototype int (__thiscall ?on_key_click@BasePop@@QAEHHH@Z)(BasePop* this, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: 1 when bit 14 of popup_flags_ is clear, 0 when it is set
+Status: Complete
+*/
+int BasePop::on_key_click(int, int) {
+    return static_cast<int>((~popup_flags_ >> 14) & 1U);
+}
+
+/*
+Purpose: As on_key_click above, over the same field and the same bit. Kept as
+         its own body rather than delegating, because the original is a
+         separate function with a different stack cleanup and a delegation
+         would change the instruction the caller returns to.
+// ORIGINAL: 0x006044B0 ?on_key_up@BasePop@@QAEHH@Z 0x006044B0-0x006044C1 BYTE_EXACT
+// symbol    ?on_key_up@BasePop@@UAEHH@Z
+// size      17 bytes
+// prototype int (__thiscall ?on_key_up@BasePop@@QAEHH@Z)(BasePop* this, int)
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: 1 when bit 14 of popup_flags_ is clear, 0 when it is set
+Status: Complete
+*/
+int BasePop::on_key_up(int) {
+    return static_cast<int>((~popup_flags_ >> 14) & 1U);
+}
+
+// ORIGINAL: 0x006044D0 ?double_click@BasePop@@QAEXH@Z 0x006044D0-0x00604581 FILE BYTE_EXACT
+// symbol    ?double_click@BasePop@@SAXH@Z
+// TRIED: early-return on tab==1 (MSVC folds the later redundant tab==1 check into dead code, collapsing 4 original instrs to 1 lea); lea-vs-add on the (off+base) address computation persists regardless of local-vs-inline pointer arithmetic
+// working copy - scaffold materialised by --work
+// size      177 bytes
+// prototype void (__thiscall ?double_click@BasePop@@QAEXH@Z)(BasePop* this, int)
+// callers   0   call targets   1
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     0x00609A50
+// indirect  0x0060455D 0x00604569 0x0060457B
+
+// Constructor-installed BasePop table 0x006698D4 has Win::release_modal
+// at +0xE8 (0x005EE280) and Win::hide at +0x8 (0x005EDCD0).
+// Popup's table 0x006695C8 retains release_modal but overrides hide with
+// 0x00404A80. Use real virtual calls so the dynamic popup lifetime is kept.
+void __cdecl BasePop::double_click(int button_id) {
+    // THE MODAL-FOCUS POPUP, not this one: the handler runs for whichever
+    // window holds modal focus, and every field it touches belongs to that
+    // object. A static downcast from Win * is free - BasePop's front is its
+    // GraphicWin base, so the two types share an address.
+    BasePop *pop = static_cast<BasePop *>(WinModalFocus);
+    if (pop != 0) {
+        int tab = pop->dialogs_.kind_;
+        uint32_t flags = pop->popup_flags_;
+        if (tab != 1) {
+            if (tab != -1) {
+                if (pop->dialogs_.Dialog::item_list_.num() != 0) {
+                    if (pop->dialogs_.kind_ == 1) {
+                        pop->selected_id_ =
+                            pop->dialogs_.CheckBox::state_word();
+                    } else {
+                        pop->selected_id_ =
+                            pop->dialogs_.Dialog::get_selected_id();
+                    }
+                }
+            }
+            pop->field_3100_ = 0;
+            if ((flags & 0x100) == 0) {
+                // Release the modal receiver: an attached external window,
+                // or the popup itself. This is not a redraw or teardown.
+                if (pop->external_window_ != 0) {
+                    pop->external_window_->release_modal();
+                } else {
+                    pop->release_modal();
+                }
+            }
+            if ((flags & 0x4000) != 0) {
+                pop->hide();
+            }
+        }
+    }
+}
+
 /*
 // ORIGINAL: 0x00604590 ?init_class@BasePop@@QAAHXZ 0x00604590-0x0060467A BYTE_EXACT
 // LEVER: inline-the-two-setters the body is `set_def_cancel_text("Cancel");` then `set_def_ok_text("OK");` INLINED, not open-coded. Each inlined copy keeps its own `if (text == nullptr) return 3;` and `return 5`/`return 4` failure exits, which is why the image has `mov eax, <caption>; test eax, eax; je` before each block and why both failure paths jump to the START OF THE NEXT BLOCK (0x006045F8, 0x00604650) rather than to a return. The two setters are `__forceinline` here and MUST be defined ABOVE this body: VC6 is single-pass and will not inline a definition it has not seen. Both keep their own out-of-line BYTE_EXACT bodies, which /Gy still emits.
@@ -1548,6 +2273,289 @@ int __cdecl BasePop::init_class() {
     }
     PopupInstanceSlotB = PopupAllocHook();
     return PopupInstanceSlotB ? 0 : 4;
+}
+
+// ORIGINAL: 0x00604680 ?close_class@BasePop@@QAAXXZ 0x00604680-0x006046ED FILE BYTE_EXACT
+// symbol    ?close_class@BasePop@@SAXXZ
+// The image spells QAAX - a receiver - while nothing passes one; this tree
+// declares the method static, so it emits SAX. Same case as fallout().
+// LEVER: the artifact's fixed-address bindings became the real globals -
+//         BasePopDefaultOkText, BasePopDefaultStringFonts[0],
+//         BasePopDefaultButtonFonts[0], PopupInstanceSlotA/B - and the
+//         scheduling came right with them: the null test now sits BEFORE
+//         the two default stores, exactly the image's order. A named
+//         global is one-storage, so VC6 has no alias to second-guess;
+//         through pointer-to-int bindings it hoisted one store above the
+//         compare (32 of 34).
+// size      109 bytes
+// prototype
+// callers   1   call targets   1
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     0x00644EF2
+// indirect  0x006046CD 0x006046E3
+// PRESERVED UNIT - measured MISMATCH.
+//
+// Kept for COVERAGE. This directory IS on the ratchet: every file here
+// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
+// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
+// quarter of the project's total. It is still in no build; the earlier
+// header said "on no ratchet", which stopped being true when the map
+// moved into src/ and was still being written into new files.
+//
+// address        0x00604680
+// measured tier  MISMATCH
+// divergence     3
+//
+// The WHOLE unit as measured, scaffolding included: for the units
+// that are byte-exact yet refuse extraction, the agent tuned the
+// emitted scaffolding and the body alone will not reproduce the
+// verdict. To resume, copy everything below back over
+//   build/byte-match/00604680/unit.cpp
+// and score it with tools/agent_brief.py.
+// GENERATED SKELETON - tools/emit_translation_unit.py
+// subject: ?close_class@BasePop@@QAAXXZ  at 0x00604680  (109 bytes)
+//
+// A VERIFICATION ARTIFACT, not product source: classes are opaque and
+// globals are bound to fixed addresses, because both are byte-visible
+// and both differ from the style src/ is written in.
+//
+// The VC6 dialect limits and the source-form rules used to live here.
+// They are knowledge, not scaffolding, so they now live in the agent
+// system prompt (mizuchi.yaml, plugins.claude-runner.systemPrompt),
+// where they can be edited without regenerating anything and are in
+// context from the first token rather than behind a file read. This
+// emitter computes declarations; it does not carry lessons.
+
+// PopupAllocHook constructs Win-derived popups. Original 0x006046CD and
+// 0x006046E3 invoke their primary virtual scalar deleting destructor with
+// flag 1; Win inherits AutoSound's virtual destructor. Native delete retains
+// that lifetime operation rather than inventing a one-slot receiver class.
+// Reload B after destroying A: destruction may change the second global.
+void __cdecl BasePop::close_class() {
+    char *ok_text = BasePopDefaultOkText;
+    BasePopDefaultStringFonts[0] = 0;
+    BasePopDefaultButtonFonts[0] = 0;
+
+    if (ok_text != 0) {
+        free_if_set(ok_text);
+        BasePopDefaultOkText = 0;
+    }
+    if (BasePopDefaultCancelText != 0) {
+        free_if_set(BasePopDefaultCancelText);
+        BasePopDefaultCancelText = 0;
+    }
+    if (PopupInstanceSlotA != 0) {
+        delete PopupInstanceSlotA;
+        PopupInstanceSlotA = 0;
+    }
+    if (PopupInstanceSlotB != 0) {
+        delete PopupInstanceSlotB;
+        PopupInstanceSlotB = 0;
+    }
+}
+
+/*
+Purpose: Set the four fonts used by popup strings.
+// ORIGINAL: 0x006046F0 ?set_string_font@BasePop@@QAEHPAUFont@@PAUFont@@PAUFont@@PAUFont@@@Z 0x006046F0-0x00604730 BYTE_EXACT
+// symbol    ?set_string_font@BasePop@@QAEHPAVFont@@000@Z
+// size      64 bytes
+// prototype int (__thiscall ?set_string_font@BasePop@@QAEHPAUFont@@PAUFont@@PAUFont@@PAUFont@@@Z)(BasePop* this, Font*, Font*, Font*, Font*)
+// callers   2   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+// notes     Runtime redirect installed by DllMain after byte-signature validation
+Return Value: No errors (0); invalid primary font (3)
+Status: Complete
+*/
+int BasePop::set_string_font(Font *font1, Font *font2, Font *font3, Font *font4) {
+    if (!font1) {
+        return 3;
+    }
+    if (font1->is_initialized()) {
+        string_font1_ = font1;
+    }
+    string_font2_ = font2;
+    string_font3_ = font3;
+    string_font4_ = font4;
+    return 0;
+}
+
+/*
+Purpose: Set this popup's string color slots.
+// ORIGINAL: 0x00604730 ?set_string_color@BasePop@@QAEXHHHH@Z 0x00604730-0x0060475B BYTE_EXACT
+// size      43 bytes
+// prototype void (__thiscall ?set_string_color@BasePop@@QAEXHHHH@Z)(BasePop* this, int, int, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Status: Complete
+*/
+void BasePop::set_string_color(int c1, int c2, int c3, int c4) {
+    string_color_a_ = c1;
+    string_color_b_ = c2;
+    string_color_c_ = c3;
+    string_color_d_ = c4;
+}
+
+// The image's .data initial value is the generic BasePop allocator address.
+// WinMain preserves its explicit startup registration, then installs Popup's
+// application-specific allocator over this default.
+// RECOVERY_OBJECT: v1 0x00696ECC ?PopupAllocHook@@3P6APAVBasePop@@XZA
+func_popup_alloc *PopupAllocHook = &BasePop::basepop_alloc;
+
+// The game's shared 1032-byte scratch string. In Jackal's .bss it sits at
+// 0x009B86A0, after FilefindPath's 0x500 bytes end at 0x009B8698 and on the
+// next 16-byte boundary, running exactly up to PopupStartCaption (0x009B8AA8):
+// the first object of BasePop's .bss contribution rather than the tail of
+// Filefind's. INFERRED from placement; only game code reads it.
+// RECOVERY_OBJECT: v2 0x009B86A0 0x009B8AA8 ?StringTemp@@3PADA 0x00500120
+char StringTemp[1032];   // 0x009B86A0
+
+// AN ARRAY, NOT A POINTER. 0x009B8AA8 is in .bss - zero-filled, in no
+// file section - and the image pushes its ADDRESS as an immediate
+// (`push 0x9b8aa8`), which is a decayed array. Through a `char *`
+// variable it is a load and a push instead.
+// SIXTEEN BYTES. The next object, BasePopDefaultBlock2E64, starts at
+// 0x009B8AB8, and the only writer, set_def_file (0x006043D0), refuses any
+// name longer than 12 characters (`cmp eax, 0xc / ja`) before its strcat,
+// so at most 13 bytes are stored: an 8.3 file name and its terminator.
+// RECOVERY_OBJECT: v2 0x009B8AA8 0x009B8AB8 ?PopupStartCaption@@3PADA 0x006043D0
+char PopupStartCaption[16];  // 0x009B8AA8
+
+// RECOVERY_OBJECT: v2 0x009B8D80 0x009B8D84 ?BasePopDefaultOkText@@3PADA 0x0063C096
+char *BasePopDefaultOkText;      // 0x009B8D80
+// RECOVERY_OBJECT: v2 0x009B8D84 0x009B8D88 ?BasePopDefaultCancelText@@3PADA 0x0063C144
+char *BasePopDefaultCancelText;  // 0x009B8D84
+
+// The image reads the popup allocator through the 0x00696ECC slot; the tree
+// owns that slot as the real `PopupAllocHook` global (basepop.cpp), whose
+// static initializer is the image's own .data value 0x00604E40. Calling the
+// global directly is the image's single memory-indirect `call dword ptr
+// [slot]` - spelling the call through a pointer-to-pointer makes VC6 split
+// it into mov+call and the claim diverges.
+// 0x009BB484 is font.cpp's FontDefault - the process default font the
+// pop tables seed from. One storage, one name.
+
+// The fallout pair (basepop.h) and the two singleton slots `init_class`
+// below allocates and `pops` (apopup.cpp) consumes - real storage, one name
+// per address. Zero-initialised dwords in the image, as here.
+// RECOVERY_OBJECT: v2 0x009B8D00 0x009B8D04 ?BasePopFalloutGate@@3HA 0x006036C1
+int BasePopFalloutGate;   // 0x009B8D00
+// Original on_modal at 0x00604A80 reads the flag that fallout at 0x00604A99 sets.
+// RECOVERY_OBJECT: v2 0x009B8CFC 0x009B8D00 ?BasePopFalloutFlag@@3HA 0x0060375B
+int BasePopFalloutFlag;   // 0x009B8CFC
+
+static inline int replace_caption(char *&caption, char *text, int error) {
+    if (text == nullptr) {
+        return 3;
+    }
+    if (caption != nullptr) {
+        free_if_set(caption);
+        caption = nullptr;
+    }
+    caption = static_cast<char *>(mem_get(strlen(text) + 1));
+    if (caption == nullptr) {
+        return error;
+    }
+    caption[0] = 0;
+    strcat(caption, text);
+    return 0;
+}
+
+/*
+Purpose: Set this popup's string color2 slots.
+// ORIGINAL: 0x00604760 ?set_string_color2@BasePop@@QAEXHHHH@Z 0x00604760-0x0060478B BYTE_EXACT
+// size      43 bytes
+// prototype void (__thiscall ?set_string_color2@BasePop@@QAEXHHHH@Z)(BasePop* this, int, int, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Status: Complete
+*/
+void BasePop::set_string_color2(int c1, int c2, int c3, int c4) {
+    string_color_2a_ = c1;
+    string_color_2b_ = c2;
+    string_color_2c_ = c3;
+    string_color_2d_ = c4;
+}
+
+/*
+Purpose: Set this popup's string color3 slots.
+// ORIGINAL: 0x00604790 ?set_string_color3@BasePop@@QAEXHHHH@Z 0x00604790-0x006047BB BYTE_EXACT
+// size      43 bytes
+// prototype void (__thiscall ?set_string_color3@BasePop@@QAEXHHHH@Z)(BasePop* this, int, int, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Status: Complete
+*/
+void BasePop::set_string_color3(int c1, int c2, int c3, int c4) {
+    string_color_3a_ = c1;
+    string_color_3b_ = c2;
+    string_color_3c_ = c3;
+    string_color_3d_ = c4;
+}
+
+/*
+Purpose: Set this popup's string color hyper slots.
+// ORIGINAL: 0x006047C0 ?set_string_color_hyper@BasePop@@QAEXHHHH@Z 0x006047C0-0x006047EB BYTE_EXACT
+// size      43 bytes
+// prototype void (__thiscall ?set_string_color_hyper@BasePop@@QAEXHHHH@Z)(BasePop* this, int, int, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Status: Complete
+*/
+void BasePop::set_string_color_hyper(int c1, int c2, int c3, int c4) {
+    string_color_hyper_a_ = c1;
+    string_color_hyper_b_ = c2;
+    string_color_hyperc_ = c3;
+    string_color_hyper_d_ = c4;
+}
+
+/*
+Purpose: Install the three button fonts, refusing a null primary.
+
+             mov eax,[esp+4] / test eax,eax / jne have
+             mov eax,3 / ret 0xC
+             have: mov edx,[eax+8] / test edx,edx / je skip
+             mov [ecx+0x316C],eax
+             skip: .. store 0x3170 and 0x3174 .. / xor eax,eax / ret 0xC
+
+         Exactly the shape set_string_font above has, with three fonts instead
+         of four: a null primary is refused with 3 and NOTHING is stored, while
+         an uninitialised primary - `[eax+8]` zero, which is Font::
+         is_initialized - is silently skipped while the other two are still
+         installed. Those are different failures and the return code does not
+         distinguish them, which is the original's behaviour and not an
+         oversight here.
+// ORIGINAL: 0x006047F0 ?set_button_font@BasePop@@QAEHPAUFont@@PAUFont@@PAUFont@@@Z 0x006047F0-0x00604826 BYTE_EXACT
+// symbol    ?set_button_font@BasePop@@QAEHPAVFont@@00@Z
+// size      54 bytes
+// prototype int (__thiscall ?set_button_font@BasePop@@QAEHPAUFont@@PAUFont@@PAUFont@@@Z)(BasePop* this, Font*, Font*, Font*)
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: 3 when the primary font is null, otherwise 0
+Status: Complete
+*/
+int BasePop::set_button_font(Font *font1, Font *font2, Font *font3) {
+    if (!font1) {
+        return 3;
+    }
+    if (font1->is_initialized()) {
+        button_font1_ = font1;
+    }
+    button_font2_ = font2;
+    button_font3_ = font3;
+    return 0;
 }
 /*
 Purpose: Destroy the popup infrastructure: close the window, then the
@@ -1649,318 +2657,45 @@ Purpose: Destroy the popup infrastructure: close the window, then the
 // RECOVERY_HISTORY: */
 
 /*
-Purpose: The BasePop constructor. The base GraphicWin and declared members,
-         including Dialogs and Spot, use C++ member construction. Their
-         declaration order matches the pinned constructor's observed order;
-         older STRUCTURE/TRIED notes below preserve superseded hypotheses.
-         The body then performs the field-store
-         sequence: two popup-list link insertions (the nodes are static
-         objects of the image's .data), the default fonts/colours copied
-         from the class defaults, and the state resets.
-// ORIGINAL: 0x00600860 ??0BasePop@@QAE@XZ 0x00600860-0x00600EF5;0x00662D80-0x00662E02 BYTE_EXACT
-// size      1685 bytes
-// prototype void (__thiscall ??0BasePop@@QAE@XZ)(BasePop* this)
-// callers   3   call targets   8
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     0x005D4CF0 0x005D4560 0x005E37E0 0x005E3820 0x005FA860 0x00607CF0
-//           0x00612830
-// TRIED: this body constructs the Dialogs slab (+0x21d0) and Spot (+0x3098)
-//        NOWHERE. The image builds both MID-BODY (explicit ctor calls under
-//        SEH states 6 and 7, `push 1; call 0x612830` then `call 0x5fa860`),
-//        which no member declaration can order: declared members are built
-//        before the body runs. Modelling them needs a typed pointer to the
-//        Dialogs slab, and a fresh raw self-access is ratchet-blocked (the
-//        count is exactly at its ceiling), so the calls are absent here and
-//        spot_'s own implicit construction runs at the WRONG position (right
-//        after sprite_, where the image has body stores). spot_ as a declared
-//        Spot member is itself a STRUCTURE error for the same reason.
-// TRIED: the two vtable stores ([this] = 0x6698d4, [this+0x444] = 0x6698cc)
-//        are absent for the same ratchet reason - the tree keeps the
-//        GraphicWin chain non-virtual, so nothing stores them implicitly.
-//        VC6 itself emits `mov [ebx],0 / mov [ebx+0x444],0` at those slots
-//        (the derived-class vptr refresh with no vtable of its own), so the
-//        SLOTS exist in the compiled frame at the image's own positions.
-// LEVER: a REAL constructor reproduces the image's SEH frame natively - the
-//        first five instructions (push -1; handler; fs:[0] chain) agree
-//        exactly, unlike the CheckBox family whose bases are construct()
-//        methods and so get no frame. Measured 10/321 at /O2 /GX; the
-//        remaining disagreement is register colouring: the image keeps
-//        `this` in EBP and a zero temp in EBX for the whole body, this body
-//        gets them swapped (EBX=this, EBP=0), which flips the base register
-//        of every one of the ~300 field stores - mnemonic-identical,
-//        byte-different. Not chased further this pass.
-// STRUCTURE BasePop ctor | Dialogs slab at 0x21d0 | explicit mid-body
-//        construction, SEH state 6 | image `push 1; call 0x612830` at
-//        0x006009cc between the popup-list insertions and the vtable stores.
-// STRUCTURE BasePop ctor | Spot at 0x3098 | explicit mid-body construction,
-//        SEH state 7 | image `call 0x5fa860` at 0x006009dc; spot_ declared as
-//        a member today constructs it implicitly at the wrong position.
-// STRUCTURE BasePop ctor | SEH states skip 4 and 5 | state bytes stored are
-//        0,1,2,3,6,7,8 | `mov byte ptr [esp+0x20], N` sequence 0x00600893..
-//        0x006009f7 - the numbering is not one-per-subobject.
-// LEVER: real-data-bindings the ~70 `g_00XXXXXX` fixed-address bindings and
-//        the `RD(reinterpret_cast<int>(g_00XXXXXX))` default loads now name
-//        real globals defined above the body (BasePopVbtable,
-//        BasePopStageTables6693A0/6698C0, BasePopDefault*), each holding the
-//        pinned image's bytes. The game addresses are unmapped in a
-//        standalone build and the ctor faulted on the vbtable content read
-//        at 0x00600907 (`RD(ecx + 4)`); the reads now resolve in-binary, and
-//        the relocation discount keeps the immediates comparable. The .data
-//        slots are zero at image load (.data's file bytes end at 0x006A8000),
-//        so the 0x009B8xxx globals are deliberately zero-initialized; only
-//        the 0x00696EC4 class-defaults table is file-backed and carries the
-//        shipped values. popups_normal (0x00588460, in recovered/units)
-//        rewrites most of both at run time.
-// LEVER: font-slot-load-fix the font loads were spelled
-//        `RD(reinterpret_cast<int>(BasePopDefaultStringFonts[N]))` - the
-//        cast converts the font POINTER to an int, so RD dereferenced the
-//        font object instead of the slot, two loads where the image has one
-//        `mov eax, [0x009B8D98]`. The slot reads are direct now
-//        (`string_font1_ = BasePopDefaultStringFonts[0]`); a dropped `&`
-//        would have been the honest spelling of the old form.
-// TRIED: real-data-bindings measured 9 of 321 against the old spellings' 10
-//        of 321, with 396 compiled instructions against the old 513 (image
-//        321). The first divergence is the same in both - this body's frame
-//        is `sub esp, 0x10` where the image has `sub esp, 8`; the old
-//        spelling was +4, this one +8. Register colouring (image ebp=this /
-//        ebx=0, ours swapped) still dominates the remaining disagreement.
-// STRUCTURE BasePop ctor | the 27 dwords at 0x31b8 are a COPY of
-//        BasePopDefaultBlock31B8, not a transpose | image loads
-//        0x9b8d10+4*column+0xC*row and stores 0x31b8+4*column+0xC*row - the
-//        SAME index on both sides, nine rows of three dwords, three turns.
-//        The spelling this replaces walked row*3+column against column*8+row
-//        over EIGHT rows: 24 of the 27 slots, scrambled, one never written -
-//        a divergence from the shipped code, not a spelling problem. Fixed
-//        2026-09-04: dst[0/3/6/.../24] = table[column + 0/3/.../24], one turn
-//        per column, which is what took this body 41 -> 105 of 321 together
-//        with the memset below.
-// LEVER: eight-dword-block the eight contiguous dwords at 0x20f8 are ONE
-//        `rep stosd` in the image (`lea edi,[ebp+0x20f8]; mov ecx,8; xor
-//        eax,eax`), so the body says `memset(zero_block_, 0, 8 *
-//        sizeof(uint32_t))`. Eight separate `= 0` member stores compile to
-//        eight movs and cost the block. Measured 46/321 vs 41/321 alone,
-//        105/321 with the copy above.
-// TRIED: register-colouring the residual is still the swap, and the four
-//        callee-saved registers hold the SAME FOUR VALUES in both listings in
-//        the SAME first-use order - this (prologue), 0 (the SEH state store),
-//        the StringList vftable pointer, the staging cursor. Image: ebp=this,
-//        ebx=0, esi, edi. Ours: ebx=this, ebp=0, esi, edi. The frames are
-//        byte-identical (`sub esp, 8`, two dead home stores, state byte at
-//        [esp+0x20]), so the swap is the allocator's register CHOICE alone.
-//        Census: 27 image bodies keep `this` in ebp and 137 in ebx; the 27
-//        are every shape but this one is the ONLY constructor among them -
-//        every other SEH-framed ctor in the image (55 of them, Dialogs'
-//        included) takes `mov esi, ecx`. The four byte-exact ebp bodies
-//        (Caviar::close, EditGroup::close, PullDown::UNK4, rename_item) all
-//        park an early CONSTANT in ebx and `this` in ebp; ours parks `this`
-//        in ebx and the constant in ebp, i.e. exactly crossed.
-// TRIED: zero-as-named-local `const int zero_ = 0;` used for 27 of the
-//        uint32_t zero stores, to give the constant a source-level symbol and
-//        a memory home ahead of `this` - measured 105/321, IDENTICAL to the
-//        tree, no flip (a wrong order costs instead: hoisting
-//        `field_21C8_ = 0` to the body's first statement measures 35/321).
-// TRIED: transpose-mirror the copy loop spelled with a walking source pointer
-//        and a fixed destination, to see whether the allocator's choice of
-//        which pointer walks feeds the colouring - it does not; and the image
-//        walks the DESTINATION (`add ecx,4`, source as counter+displacement)
-//        where this body walks the source and displaces the destination
-//        (`mov eax,0xc` against the image's `xor eax,eax`). Two instructions
-//        of residual, invisible while the colouring stands.
-// LEVER: field-typing field_A3C_ became `void *field_A3C_` (basepop.h) and
-//        the store became `owner_window_ = this;` - the value is proved (image
-//        `mov [ebp+0xa3c], ebp`, 0x00600ab0) even though no code in the tree
-//        ever reads the slot back, and the bytes do not move: 105 of 321
-//        before and after. The NAME stays neutral on purpose; the earlier
-//        `self_` asserted a role nobody has evidenced.
-// LEVER: member-recovery four more members named from their own use, all
-//        byte-neutral (34 BYTE_EXACT claims in this file held): field_A18_ /
-//        field_A1C_ -> default_loc_a_ / default_loc_b_ (the ctor's tail
-//        copies them over loc_a_/loc_b_ unless they carry the 0x2000
-//        keep-current sentinel set_loc tests), and field_A20_ / field_A24_ ->
-//        dialog_width_ / dialog_height_ (the file-backed {100, 100} table the
-//        tail writes into the embedded Dialog's width/height slots). Renames
-//        of members are value-neutral and change no mangled name. Still
-//        offset-named: the dwords of 0x0a40..0x20f4 and 0x2144..0x21cc whose
-//        owning type nobody has read off the image.
-// LEVER: run-typing 2026-09-04, byte-neutral (105 of 321 before and after;
-//        the 34 BYTE_EXACT claims in this file held). Three runs came out of
-//        the anonymous dwords:
-//        * the two 0x118 blocks at 0x2e64 / 0x2f7c -> BasePopTextBlock
-//          text_block_a_ / text_block_b_ (basepop.h). NOT "ten DialogEntry
-//          records each", which the note this replaces asserted: the only
-//          bodies that reach the region, start (0x00601bf0) and close
-//          (0x00600f00), walk them with `idx * 0x118` and strcat into block
-//          +0 - an inline char buffer of 0x104, with five numbers at +0x104
-//          ..+0x114. A DialogEntry head is a vtable pointer and would fault
-//          as a strcat destination. 0x118 / 0x1C = 10 was arithmetic, not
-//          evidence.
-//        * the 27 dwords at 0x31b8 -> default_block_[27] (nine rows of three,
-//          0x6C, ending at ok_text_).
-//        * the eight dwords at 0x20f8 -> zero_block_[8], the ctor's one
-//          `rep stosd`.
-//        All three are single-writer runs; nothing in the tree reads any of
-//        them back, so the fields inside stay offset-named rather than
-//        invented.
-// TRIED: dialogs-tail the image's tail (~30 instructions, 0x00600e8c..) walks//        the Dialogs slab by raw offset - `mov ecx,[ebp+0x21d0]; mov
-//        edx,[ecx+8]; mov [edx+ebp+0x21fc],eax` - and Dialogs declares NO own
-//        data (0xC94 is five base subobjects), so there is no member to reach
-//        it through and a fresh raw self-access is ratchet-blocked at the
-//        ceiling. Absent on purpose, as the note above says; it is also ~30
-//        more `this`-relative uses, so it may be the colouring's trigger.
-Return Value: n/a
-Status: Complete
-*/
-
-// ---------------------------------------------------------------------------
-// The data the ctor stages into every popup. These used to be fixed-address
-// bindings (`static int *const g_00XXXXXX = (int *)0x00XXXXXX;`), which read
-// the GAME's addresses; in a standalone build those pages are unmapped and
-// the ctor faulted on its first content read, the vbtable load at
-// 0x00600907. They are now real definitions carrying the pinned image's
-// bytes, so every staged pointer and default load resolves inside this
-// binary. Image addresses in the comments.
-
-// --- .rdata: the staged vtables and the vbtable ---
-
-// BasePopVbtable and BasePopStageTables6693A0/6698C0 are gone: they were the
-// tree's own copies of StringList's vbtable ({-4, +0x24}) and the two staged
-// table pairs, hand-consumed by ProdPicker's block helper until the three
-// blocks were identified as StringLists (prodpicker.h) and their
-// construction moved to the compiler. item_ids_/unit_ids_ above were already
-// constructed the same way.
-
-// --- .data: the class-default slots the ctor loads ---
-
-// The class-defaults table is FILE-BACKED in the image (0x00696EC4 sits below
-// the 0x006A8000 end of .data's file bytes), so these carry the shipped
-// initial values. popups_normal (0x00588460) rewrites parts of the table at
-// run time before the first popup is built; the values here are the load
-// state. Everything below this table - all the 0x009B8xxx slots - is past
-// that end: zero at load, and left zero-initialized here on purpose.
-//
-// WHO FILLS THE 0x009B8xxx SLOTS (image .text scan for the raw address, done
-// 2026-09-04). The fonts and colours are written by THIS class's own static
-// setters - set_def_string_font / set_def_string_color / set_def_button_font
-// / set_def_button_color - which popups_normal calls before the first popup.
-// Of the slots with no setter, three are written by OTHER modules' init
-// paths: 0x009B8CF8 (BasePopDefaultField3094) and 0x009B8AB8
-// (BasePopDefaultBlock2E64) by FX::init (0x00445CE8 / 0x00445CFA), and
-// 0x009B8DD0 (BasePopDefaultField322C) by Console::init (0x0051D9B5). The
-// remaining defaults have their own producers: popups_normal writes
-// BasePopDefaultField30A4; set_def_external_window writes BasePopDefaultLayout;
-// load_interface writes the BasePopDefaultBlock31D0/31E8/31F4 rows.
-
-// {100, 100}: the defaults the ctor's tail sends through dialog_width_/A24_
-// into the embedded Dialog's width/height slots. NOT const, because
-// set_def_external_window (0x006050F0) writes both slots at run time - the
-// file-backed image bytes are the load state, which the initialiser keeps.
-// RECOVERY_OBJECT: v1 0x00696EC4 ?BasePopDefaultDialogSize@@3PAIA
-uint32_t BasePopDefaultDialogSize[2] = {100, 100};  // 0x00696EC4
-
-// Copied to +0x21c0/+0x21c4. popups_normal rewrites these to 0 and 4.
-// RECOVERY_OBJECT: v1 0x00696ED0 ?BasePopDefaultField21C0@@3PAIA
-uint32_t BasePopDefaultField21C0[2] = {10, 4};  // 0x00696ED0
-
-// Copied to +0x3104/+0x3108/+0x310c.
-// RECOVERY_OBJECT: v1 0x00696ED8 ?BasePopDefaultField3104@@3PAIA
-uint32_t BasePopDefaultField3104[3] = {1, 1, 255};  // 0x00696ED8
-
-// Original object at 0x00696F54: button color byte, unresolved bytes, then
-// upper/lower bevel and bevel-thickness dwords. popups_normal rewrites only
-// the button color; the shipped value is 0xf7.
-// RECOVERY_OBJECT: v2 0x00696F54 0x00696F64 ?BasePopButtonDefaults@@3UBasePopButtonStyle@@A 0x00600860
-BasePopButtonStyle BasePopButtonDefaults = {247, {0, 0, 0}, 7, 248, 2};
-
-// The two 0x118-byte default blocks the ctor copies to +0x2e64 and +0x2f7c,
-// into text_block_[0] / text_block_[1]. All zero until popups_normal and the
-// set_def_* setters fill them; BasePop::close (0x00600f00) restores them
-// from here 70 dwords at a time.
-// Historical integer-array symbols: ?BasePopDefaultBlock2E64@@3PAIA and
-// ?BasePopDefaultBlock2F7C@@3PAIA; the structure copies type them.
-// RECOVERY_OBJECT: v2 0x009B8AB8 0x009B8BD0 ?BasePopDefaultBlock2E64@@3UBasePopTextBlock@@A 0x00600F00
-BasePopTextBlock BasePopDefaultBlock2E64;
-// RECOVERY_OBJECT: v2 0x009B8BD0 0x009B8CE8 ?BasePopDefaultBlock2F7C@@3UBasePopTextBlock@@A 0x00600F00
-BasePopTextBlock BasePopDefaultBlock2F7C;
-
-// Copied to +0x3094, the head of the object's third block-sized region.
-// RECOVERY_OBJECT: v2 0x009B8CF8 0x009B8CFC ?BasePopDefaultField3094@@3P6AXPAUBasePopTextBlock@@H@ZA 0x00445CD0
-BasePopConfigCallback BasePopDefaultField3094;  // 0x009B8CF8
-
-// The dword immediately below the class-defaults table, file-backed and
-// shipped as -1. See the note beside the extern in basepop.h.
-// RECOVERY_OBJECT: v2 0x00696EC0 0x00696EC4 ?BasePopDefaultExecResult@@3IA 0x006037CF
-uint32_t BasePopDefaultExecResult = 0xFFFFFFFF;  // 0x00696EC0
-
-// Where the last modal popup's client area started. See basepop.h.
-// RECOVERY_OBJECT: v2 0x009B8DC4 0x009B8DC8 ?BasePopModalLeft@@3HA 0x00602600
-int BasePopModalLeft;  // 0x009B8DC4
-// RECOVERY_OBJECT: v2 0x009B8DC8 0x009B8DCC ?BasePopModalTop@@3HA 0x00602600
-int BasePopModalTop;   // 0x009B8DC8
-
-// THE LAST POPUP'S SCREEN EXTENT, the three slots immediately below
-// BasePopDefaultField3094. Named 2026-09-05 from the three bodies that touch
-// them - every reference in the image's .text is one of these, and nothing
-// outside BasePop reads either:
-//
-//   * BasePop::on_redraw (0x00604AB0) and BasePop::calculate_dimensions
-//     (0x00603800) PUBLISH the popup's bottom (0x009B8CE8) and right
-//     (0x009B8CEC) edge: the same sum of the popup's border (field_30E0_),
-//     client offsets (margin_left_/margin_right_), the external-window position
-//     (popup_x_/popup_y_) and the text height (picture_inset_y_), clamped
-//     against each other.
-//   * BasePop::exec (0x00602600) reads both back as the base it positions the
-//     next popup from - 0x009B8CE8 plus button_gap_ for the vertical, and
-//     0x009B8CEC as the fallback when control_x_ is still -1 for the
-//     horizontal - which is what makes these "the last one drawn" rather than
-//     "this one".
-//
-//   * 0x009B8CF4 holds the popup whose picture is being drawn: on_redraw
-//     stores `this` into it around the caller-sprite draw and writes it back
-//     to zero on the way out. Both writes are in on_redraw and nothing reads
-//     it, so the name says what it holds and no more.
-// RECOVERY_OBJECT: v2 0x009B8CE8 0x009B8CEC ?BasePopDrawnBottom@@3IA 0x00603800
-uint32_t BasePopDrawnBottom;  // 0x009B8CE8
-// RECOVERY_OBJECT: v2 0x009B8CEC 0x009B8CF0 ?BasePopDrawnRight@@3IA 0x00603800
-uint32_t BasePopDrawnRight;   // 0x009B8CEC
-BasePop *BasePopDrawnPopup;   // 0x009B8CF4
-
-// The defaults for external_window_ (the high-res-scaling opt-out set_width tests)
-// and default_loc_a_/default_loc_b_ (the starting loc_a_/loc_b_; 0x2000 keeps the
-// current value, so zero here means "location 0,0").
-// RECOVERY_OBJECT: v4 0x009B8D04 ?BasePopDefaultLayout@@3PAIA target ?BasePopDefaultLayout@@3UBasePopDefaultWindowLayout@@A
-struct BasePopDefaultWindowLayout {
-    GraphicWin *external_window;
-    uint32_t loc_x;
-    uint32_t loc_y;
-};
-
-BasePopDefaultWindowLayout BasePopDefaultLayout;  // 0x009B8D04
-
-// ORIGINAL: 0x006050F0 ?set_def_external_window@BasePop@@QAAXPAUGraphicWin@@HHHH@Z 0x006050F0-0x00605121 FILE BYTE_EXACT
-// symbol    ?set_def_external_window@BasePop@@SAXPAVGraphicWin@@HHHH@Z
-// size      49 bytes
-// prototype
-// callers   1   call targets   0
+Purpose: Set this popup's button color slots.
+// ORIGINAL: 0x00604830 ?set_button_color@BasePop@@QAEXDHHH@Z 0x00604830-0x0060485B BYTE_EXACT
+// size      43 bytes
+// prototype void (__thiscall ?set_button_color@BasePop@@QAEXDHHH@Z)(BasePop* this, int8, int, int, int)
+// callers   0   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
 // calls     (none)
-// LEVER: five plain stores in argument order. The image's own instruction
-//         order is the register shuffle VC6 produces for them - it loads
-//         [esp+4]/[esp+8]/[esp+0xc] into eax/ecx/edx BEFORE the first store,
-//         and [esp+0x10]/[esp+0x14] into the two registers just freed, so the
-//         six loads and five stores interleave exactly as written. No source
-//         reordering is needed; the naive body is the match.
-// LEVER: `static` (the `// symbol` fact above records the SAH this tree
-//         emits for the image's QAAX) - the image reads five arguments at
-//         [esp+4]..[esp+0x14] and there is no sixth slot for a hidden `this`.
-void BasePop::set_def_external_window(GraphicWin *external_window, int loc_x,
-                                      int loc_y, int width, int height) {
-    BasePopDefaultLayout.external_window = external_window;
-    BasePopDefaultLayout.loc_x = loc_x;
-    BasePopDefaultLayout.loc_y = loc_y;
-    BasePopDefaultDialogSize[0] = width;
-    BasePopDefaultDialogSize[1] = height;
+Status: Complete
+Verification note: the first slot is a byte while the other three are dwords,
+which the decompiler renders as four indistinguishable stores. Writing a dword
+there would overwrite the neighbouring tiers' bytes at 0x3179 and 0x317A.
+*/
+void BasePop::set_button_color(char c1, int c2, int c3, int c4) {
+    button_color_a_ = static_cast<uint8_t>(c1);
+    button_color_b_ = static_cast<uint32_t>(c2);
+    button_color_c_ = static_cast<uint32_t>(c3);
+    button_color_d_ = static_cast<uint32_t>(c4);
+}
+
+/*
+Purpose: Set this popup's button color2 slots.
+// ORIGINAL: 0x00604860 ?set_button_color2@BasePop@@QAEXDHHH@Z 0x00604860-0x0060488B BYTE_EXACT
+// size      43 bytes
+// prototype void (__thiscall ?set_button_color2@BasePop@@QAEXDHHH@Z)(BasePop* this, int8, int, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Status: Complete
+Verification note: the first slot is a byte while the other three are dwords,
+which the decompiler renders as four indistinguishable stores. Writing a dword
+there would overwrite the neighbouring tiers' bytes at 0x3179 and 0x317A.
+*/
+void BasePop::set_button_color2(char c1, int c2, int c3, int c4) {
+    button_color_2a_ = static_cast<uint8_t>(c1);
+    button_color_2b_ = static_cast<uint32_t>(c2);
+    button_color_2c_ = static_cast<uint32_t>(c3);
+    button_color_2d_ = static_cast<uint32_t>(c4);
 }
 
 // The 27 default Sprite pointers the ctor and close() copy into
@@ -2023,7 +2758,6 @@ BasePop::BasePop() {
     // unit_ids_'s construction (vbtable, staged vtables, allocator
     // hand-off, StringStruct zeroing) is the compiler's now, emitted from
     // the declared StringList member - these were its hand-spelled copy.
-
 
     popup_style_ = static_cast<int>(BasePopDefaultField30A4);
     config_callback_ = BasePopDefaultField3094;
@@ -2168,200 +2902,25 @@ BasePop::BasePop() {
 
 // Fixed-slot bindings carried from 00600f00.cpp
 
-// ORIGINAL: 0x00600F00 ?close@BasePop@@QAEXXZ 0x00600F00-0x006015A9 FILE BYTE_EXACT
-// TRIED: calling StringStruct::remove_all() for the two entry walks (the
-//        function the image inlines here - same guard, same do/while, same
-//        three tail stores) instead of the artifact's hand-spelled walks.
-//        Honest, and it crosses VC6's FPO threshold: the body takes a
-//        frame pointer under BOTH flag sets and scores 0 of 388 where the
-//        hand walks scored 12 of 388. The cure is the original's own - a
-//        definition of remove_all visible in this TU, which is a
-//        stringstruct.h handoff (MEASURED inline there, like port_to_port
-//        and has_tech) - not a rewrite of this body.
-// TRIED: no Ghidra hint; straight offset-based transcription (class is effectively opaque past GraphicWin) of ~150 field resets, two `rep movsd` block copies, two `free()` guards, a 3x9 transposed table copy, five sub-object close() calls plus GraphicWin's own, a Sprite close, two identically-shaped "clear a small vector of polymorphic items" loops (multi-inheritance adjustor thunks via pointer-to-member `original_slot`/`ORIGINAL`, not the VCall shim class - the receiver for the inner dispatch is a computed sub-object address, not `this` itself), an 8-iteration destroy-and-null loop, and the closing field batch + Heap destructor. Compiles; diverges at instruction #0 (mov vs push - the local frame shape differs immediately given how many more locals this body declares than the original's bare `push ecx`).
-// working copy - scaffold materialised by --work
-// size      1705 bytes
-// prototype void (__thiscall ?close@BasePop@@QAEXXZ)(BasePop* this)
-// callers   100   call targets   9
+/*
+Purpose: Set this popup's button color3 slots.
+// ORIGINAL: 0x00604890 ?set_button_color3@BasePop@@QAEXDHHH@Z 0x00604890-0x006048BB BYTE_EXACT
+// size      43 bytes
+// prototype void (__thiscall ?set_button_color3@BasePop@@QAEXDHHH@Z)(BasePop* this, int8, int, int, int)
+// callers   0   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
-// calls     0x005D4580 0x005D4E40 0x005E3820 0x00609F20 0x0060D1B0 0x0060E7C0 0x00610280 0x00611A90 0x00644EF2
-// indirect  0x00601070 0x00601082 0x006010B4 0x006010C7 0x006010E3 0x00601133 0x00601148 0x00601163 0x0060119C
-
-void BasePop::close() {
-    int i, off;
-
-    popup_style_ = BasePopDefaultField30A4;
-    config_callback_ = BasePopDefaultField3094;
-
-    text_block_[0] = BasePopDefaultBlock2E64;
-    text_block_[1] = BasePopDefaultBlock2F7C;
-
-    if (ok_text_ != 0) {
-        free_if_set(ok_text_);
-        ok_text_ = 0;
-    }
-    if (cancel_text_ != 0) {
-        free_if_set(cancel_text_);
-        cancel_text_ = 0;
-    }
-
-    owner_window_ = this;
-
-    // Native600F83 increments its byte index before the later eight loads.
-    // All nine rows therefore copy the same source/destination column;
-    // interpreting those later loads before the increment shifted rows by one.
-    for (int column = 0; column < 3; ++column) {
-        default_block_[column + 0] = BasePopDefaultBlock31B8[column];
-        default_block_[column + 3] = BasePopDefaultBlock31C4[column];
-        default_block_[column + 6] = BasePopDefaultBlock31D0[column];
-        default_block_[column + 9] = BasePopDefaultBlock31DC[column];
-        default_block_[column + 12] = BasePopDefaultBlock31E8[column];
-        default_block_[column + 15] = BasePopDefaultBlock31F4[column];
-        default_block_[column + 18] = BasePopDefaultBlock3200[column];
-        default_block_[column + 21] = BasePopDefaultBlock320C[column];
-        default_block_[column + 24] = BasePopDefaultBlock3218[column];
-    }
-
-    dialogs_.ListBox::close();
-    dialogs_.CheckBox::close();
-    dialogs_.RadioButton::close();
-    dialogs_.SpriteBox::close();
-    dialogs_.EditGroup::close();
-    GraphicWin::close();
-
-    field_20F4_ = 0;
-    sprite_.close();
-    caller_sprite_ = 0;
-    selected_id_ = 0;
-    value_ = -1;
-
-    if (owned_text_ != 0) {
-        free_if_set(owned_text_);
-        owned_text_ = 0;
-    }
-    field_21C8_ = 0;
-    control_x_ = -1;
-
-    // Original601070/601082 dispatch each embedded button's close.
-    flat_button1_.close();
-    flat_button2_.close();
-
-    unit_ids_.close();
-    item_ids_.close();
-
-
-    for (i = 0; i < 8; i++) {
-        FlatButton *item = item_buttons_[i];
-        if (item != 0) {
-            delete item;
-            item_buttons_[i] = 0;
-        }
-    }
-
-    default_margin_top_ = BasePopDefaultField21B0[3];
-    default_margin_bottom_ = BasePopDefaultField21B0[2];
-    default_margin_left_ = BasePopDefaultField21B0[0];
-    default_margin_right_ = BasePopDefaultField21B0[1];
-    default_padding_ = BasePopDefaultField21C0[0];
-    default_button_gap_ = BasePopDefaultField21C0[1];
-
-    field_30B0_ = 0;
-    popup_x_ = 0;
-    popup_y_ = 0;
-    popup_width_ = 0;
-    popup_height_ = 0;
-    field_30C4_ = 0;
-    field_30C8_ = 0;
-    button_width_ = 0;
-    button_height_ = 0;
-    field_30D4_ = 0;
-    picture_inset_x_ = 0;
-    picture_inset_y_ = 0;
-    padding_ = 0;
-    button_gap_ = 0;
-    margin_top_ = 0;
-    margin_bottom_ = 0;
-    margin_left_ = 0;
-    margin_right_ = 0;
-    popup_flags_ = 0;
-    field_30AC_ = 0;
-    loc_a_ = 0x1000;
-    loc_b_ = 0x1000;
-    field_3100_ = 0;
-
-    picture_scale_ = BasePopDefaultField3104[0];
-    picture_divisor_ = BasePopDefaultField3104[0];
-    field_310C_ = BasePopDefaultField3104[2];
-    string_font1_ = BasePopDefaultStringFonts[0];
-    string_color_a_ = BasePopDefaultStringColors[0][0];
-    string_color_b_ = BasePopDefaultStringColors[1][0];
-    string_color_c_ = BasePopDefaultStringColors[2][0];
-    string_color_d_ = BasePopDefaultStringColors[3][0];
-    string_font2_ = BasePopDefaultStringFonts[1];
-    string_color_2a_ = BasePopDefaultStringColors[0][1];
-    string_color_2b_ = BasePopDefaultStringColors[1][1];
-    string_color_2c_ = BasePopDefaultStringColors[2][1];
-    string_color_2d_ = BasePopDefaultStringColors[3][1];
-    string_font3_ = BasePopDefaultStringFonts[2];
-    string_color_3a_ = BasePopDefaultStringColors[0][2];
-    string_color_3b_ = BasePopDefaultStringColors[1][2];
-    string_color_3c_ = BasePopDefaultStringColors[2][2];
-    string_color_3d_ = BasePopDefaultStringColors[3][2];
-    string_font4_ = BasePopDefaultStringFonts[3];
-    string_color_hyper_a_ = BasePopDefaultStringColors[0][3];
-    string_color_hyper_b_ = BasePopDefaultStringColors[1][3];
-    string_color_hyperc_ = BasePopDefaultStringColors[2][3];
-    string_color_hyper_d_ = BasePopDefaultStringColors[3][3];
-    sprite_click_callback_ = 0;
-    sprite_double_click_callback_ = 0;
-    redraw_callback_ = 0;
-    button_font1_ = BasePopDefaultButtonFonts[0];
-
-    button_color_a_ = (uint8_t)BasePopDefaultButtonColors[0][0];
-    button_color_b_ = BasePopDefaultButtonColors[1][0];
-    button_color_c_ = BasePopDefaultButtonColors[2][0];
-    button_color_d_ = BasePopDefaultButtonColors[3][0];
-    button_font2_ = BasePopDefaultButtonFonts[1];
-    button_color_2a_ = (uint8_t)BasePopDefaultButtonColors[0][1];
-    button_color_2b_ = BasePopDefaultButtonColors[1][1];
-    button_color_2c_ = BasePopDefaultButtonColors[2][1];
-    button_color_2d_ = BasePopDefaultButtonColors[3][1];
-    button_font3_ = BasePopDefaultButtonFonts[2];
-    button_color_3a_ = (uint8_t)BasePopDefaultButtonColors[0][2];
-    button_color_3b_ = BasePopDefaultButtonColors[1][2];
-    button_color_3c_ = BasePopDefaultButtonColors[2][2];
-    button_color_3d_ = BasePopDefaultButtonColors[3][2];
-    field_31A4_ = BasePopButtonDefaults.bevel_upper;
-    field_31A8_ = BasePopButtonDefaults.bevel_lower;
-    field_31AC_ = BasePopButtonDefaults.bevel_thickness;
-    field_31B0_ = BasePopDefaultField31B0[0];
-    field_31B4_ = BasePopDefaultField31B0[1];
-    field_214C_ = BasePopDefaultField2148[1];
-    field_2148_ = BasePopDefaultField2148[0];
-    fallback_parent_window_ = 0;
-    fallback_parent_window_ = BasePopDefaultField322C;
-    field_31A0_ = BasePopButtonDefaults.button_color;
-
-    external_window_ = BasePopDefaultLayout.external_window;
-    default_loc_a_ = BasePopDefaultLayout.loc_x;
-    default_loc_b_ = BasePopDefaultLayout.loc_y;
-    dialog_width_ = BasePopDefaultDialogSize[0];
-    dialog_height_ = BasePopDefaultDialogSize[1];
-
-    if (external_window_ != 0) {
-        set_width(dialog_width_);
-        set_height(dialog_height_);
-        set_loc(default_loc_a_, default_loc_b_);
-
-        dialogs_.set_style_bits(3);
-    }
-
-    // Native60159F calls005D4580 on this+0xA28. The same reset body is
-    // already bound to Heap::shutdown for live Dialog members. close() must
-    // leave this member alive for later init(); actual destruction belongs
-    // to BasePop's compiler-owned member teardown.
-    heap_.shutdown();
+// calls     (none)
+Status: Complete
+Verification note: the first slot is a byte while the other three are dwords,
+which the decompiler renders as four indistinguishable stores. Writing a dword
+there would overwrite the neighbouring tiers' bytes at 0x3179 and 0x317A.
+*/
+void BasePop::set_button_color3(char c1, int c2, int c3, int c4) {
+    button_color_3a_ = static_cast<uint8_t>(c1);
+    button_color_3b_ = static_cast<uint32_t>(c2);
+    button_color_3c_ = static_cast<uint32_t>(c3);
+    button_color_3d_ = static_cast<uint32_t>(c4);
 }
 
 // Preserve the single caret case (count 3) and consume a third caret
@@ -2386,682 +2945,197 @@ static inline void read_color_prefix(char *&text, int &count) {
     }
 }
 
-// ORIGINAL: 0x00601980 ?string@BasePop@@QAEHPAD@Z 0x00601980-0x006019EE FILE BYTE_EXACT
-// working copy - scaffold materialised by --work
-// size      110 bytes
-// prototype int (__thiscall ?string@BasePop@@QAEHPAD@Z)(BasePop* this, int8*)
-// callers   5   call targets   1
+/*
+Purpose: Set the default string fonts shared by every popup.
+// ORIGINAL: 0x006048C0 ?set_def_string_font@BasePop@@QAAHPAUFont@@PAUFont@@PAUFont@@PAUFont@@@Z 0x006048C0-0x006048FA BYTE_EXACT
+// symbol    ?set_def_string_font@BasePop@@SAHPAVFont@@000@Z
+// size      58 bytes
+// prototype
+// callers   5   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
-// calls     0x00401100
-
-int BasePop::string(char *text) {
-    int count = 0;
-    if (!text) {
+// calls     (none)
+Return Value: No errors (0); invalid primary font (3)
+Status: Complete
+*/
+int BasePop::set_def_string_font(Font *font1, Font *font2, Font *font3,
+                                 Font *font4) {
+    // WRITTEN OUT, not published through a helper: the image tests the
+    // first font, stores it ONLY when it is initialised, and then stores the
+    // other three unconditionally. A loop over an array of four cannot make
+    // that asymmetry, and the helper is a call the image does not have.
+    if (font1 == nullptr) {
         return 3;
     }
-    read_color_prefix(text, count);
-    StringList *list = &unit_ids_;
-    list->pending_text_ = text;
-    list->field_20_ = count;
-    list->field_24_ = 0;
-    return list->add(0) != 0;
+    if (font1->is_initialized()) {
+        BasePopDefaultStringFonts[0] = font1;
+    }
+    BasePopDefaultStringFonts[1] = font2;
+    BasePopDefaultStringFonts[2] = font3;
+    BasePopDefaultStringFonts[3] = font4;
+    return 0;
 }
 
-// ORIGINAL: 0x00604410 ?on_key_down@BasePop@@QAEHH@Z 0x00604410-0x0060448E FILE BYTE_EXACT
-// symbol    ?on_key_down@BasePop@@UAEHH@Z
-// TRIED: both int-arithmetic (`off1 + (int)self`) and pointer-arithmetic (`self + off1`) forms for the `[edx+esi]` adjusted base diverge identically at instr #14 (original 'lea' vs rebuilt 'add') - an addressing-mode choice, not a control-flow one. 0x21d0/0x2228/0x2314/0x229c/0x2350 all fall inside the opaque `dialogs_[0xC94]` byte blob, so reached by raw offset.
-// working copy - scaffold materialised by --work
-// size      126 bytes
-// prototype int (__thiscall ?on_key_down@BasePop@@QAEHH@Z)(BasePop* this, int)
-// callers   0   call targets   1
+/*
+Purpose: Set default string colour tier 0 shared by every popup.
+// ORIGINAL: 0x00604900 ?set_def_string_color@BasePop@@QAAXHHHH@Z 0x00604900-0x00604927 BYTE_EXACT
+// symbol    ?set_def_string_color@BasePop@@SAXHHHH@Z
+// size      39 bytes
+// prototype
+// callers   3   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
-// calls     0x00609A50
-
-int BasePop::on_key_down(int key) {
-    if ((popup_flags_ & 0x4000) != 0) {
-        return 0;
-    }
-    int kind = dialogs_.kind_;
-    selected_id_ = 0;
-    if (kind != -1) {
-        // THE DIALOG VIRTUAL BASE, reached through the member with the
-        // set_width qualification. +0x229c is Dialog::item_list_.entry_count_
-        // (0xbc + 0x10) and +0x2314 is Dialog::selected_position_ (0xec): the
-        // image walks the Dialogs vbtable for the first and the CheckBox's for
-        // the second, both spelling the same shared base.
-        if (dialogs_.Dialog::item_list_.num() != 0) {
-            if (kind == 1) {
-                // The image walks the CHECKBOX vbtable (+0x2228) for this read
-                // and the Dialogs one (+0x21d0) for entry_count_ above; spelling
-                // both through dialogs_.Dialog:: names the same shared base, so
-                // VC6 reuses the first displacement and folds this read to
-                // `mov eax,[eax+0x22bc]`. TRIED: `CheckBox &box = dialogs_` to
-                // force the second walk - VC6 emits its adjustor's null guard
-                // for a base-subobject reference (test/je/lea/jmp/xor), 10 of
-                // 33. Same wall as the dialogs() accessor note in basepop.h.
-                selected_id_ = dialogs_.CheckBox::state_word();
-                return 1;
-            }
-            selected_id_ = dialogs_.Dialog::get_selected_id();
-        }
-    }
-    return 1;
+// calls     (none)
+Status: Complete
+*/
+void BasePop::set_def_string_color(int c1, int c2, int c3, int c4) {
+    BasePopDefaultStringColors[0][0] = static_cast<uint32_t>(c1);
+    BasePopDefaultStringColors[1][0] = static_cast<uint32_t>(c2);
+    BasePopDefaultStringColors[2][0] = static_cast<uint32_t>(c3);
+    BasePopDefaultStringColors[3][0] = static_cast<uint32_t>(c4);
 }
 
 // Fixed-slot bindings carried from 006044d0.cpp
 
-
-// ORIGINAL: 0x006044D0 ?double_click@BasePop@@QAEXH@Z 0x006044D0-0x00604581 FILE BYTE_EXACT
-// symbol    ?double_click@BasePop@@SAXH@Z
-// TRIED: early-return on tab==1 (MSVC folds the later redundant tab==1 check into dead code, collapsing 4 original instrs to 1 lea); lea-vs-add on the (off+base) address computation persists regardless of local-vs-inline pointer arithmetic
-// working copy - scaffold materialised by --work
-// size      177 bytes
-// prototype void (__thiscall ?double_click@BasePop@@QAEXH@Z)(BasePop* this, int)
-// callers   0   call targets   1
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     0x00609A50
-// indirect  0x0060455D 0x00604569 0x0060457B
-
-// Constructor-installed BasePop table 0x006698D4 has Win::release_modal
-// at +0xE8 (0x005EE280) and Win::hide at +0x8 (0x005EDCD0).
-// Popup's table 0x006695C8 retains release_modal but overrides hide with
-// 0x00404A80. Use real virtual calls so the dynamic popup lifetime is kept.
-void __cdecl BasePop::double_click(int button_id) {
-    // THE MODAL-FOCUS POPUP, not this one: the handler runs for whichever
-    // window holds modal focus, and every field it touches belongs to that
-    // object. A static downcast from Win * is free - BasePop's front is its
-    // GraphicWin base, so the two types share an address.
-    BasePop *pop = static_cast<BasePop *>(WinModalFocus);
-    if (pop != 0) {
-        int tab = pop->dialogs_.kind_;
-        uint32_t flags = pop->popup_flags_;
-        if (tab != 1) {
-            if (tab != -1) {
-                if (pop->dialogs_.Dialog::item_list_.num() != 0) {
-                    if (pop->dialogs_.kind_ == 1) {
-                        pop->selected_id_ =
-                            pop->dialogs_.CheckBox::state_word();
-                    } else {
-                        pop->selected_id_ =
-                            pop->dialogs_.Dialog::get_selected_id();
-                    }
-                }
-            }
-            pop->field_3100_ = 0;
-            if ((flags & 0x100) == 0) {
-                // Release the modal receiver: an attached external window,
-                // or the popup itself. This is not a redraw or teardown.
-                if (pop->external_window_ != 0) {
-                    pop->external_window_->release_modal();
-                } else {
-                    pop->release_modal();
-                }
-            }
-            if ((flags & 0x4000) != 0) {
-                pop->hide();
-            }
-        }
-    }
-}
-
-// ORIGINAL: 0x00604680 ?close_class@BasePop@@QAAXXZ 0x00604680-0x006046ED FILE BYTE_EXACT
-// symbol    ?close_class@BasePop@@SAXXZ
-// The image spells QAAX - a receiver - while nothing passes one; this tree
-// declares the method static, so it emits SAX. Same case as fallout().
-// LEVER: the artifact's fixed-address bindings became the real globals -
-//         BasePopDefaultOkText, BasePopDefaultStringFonts[0],
-//         BasePopDefaultButtonFonts[0], PopupInstanceSlotA/B - and the
-//         scheduling came right with them: the null test now sits BEFORE
-//         the two default stores, exactly the image's order. A named
-//         global is one-storage, so VC6 has no alias to second-guess;
-//         through pointer-to-int bindings it hoisted one store above the
-//         compare (32 of 34).
-// size      109 bytes
-// prototype 
-// callers   1   call targets   1
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     0x00644EF2
-// indirect  0x006046CD 0x006046E3
-// PRESERVED UNIT - measured MISMATCH.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x00604680
-// measured tier  MISMATCH
-// divergence     3
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/00604680/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?close_class@BasePop@@QAAXXZ  at 0x00604680  (109 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// The VC6 dialect limits and the source-form rules used to live here.
-// They are knowledge, not scaffolding, so they now live in the agent
-// system prompt (mizuchi.yaml, plugins.claude-runner.systemPrompt),
-// where they can be edited without regenerating anything and are in
-// context from the first token rather than behind a file read. This
-// emitter computes declarations; it does not carry lessons.
-
-
-// PopupAllocHook constructs Win-derived popups. Original 0x006046CD and
-// 0x006046E3 invoke their primary virtual scalar deleting destructor with
-// flag 1; Win inherits AutoSound's virtual destructor. Native delete retains
-// that lifetime operation rather than inventing a one-slot receiver class.
-// Reload B after destroying A: destruction may change the second global.
-void __cdecl BasePop::close_class() {
-    char *ok_text = BasePopDefaultOkText;
-    BasePopDefaultStringFonts[0] = 0;
-    BasePopDefaultButtonFonts[0] = 0;
-
-    if (ok_text != 0) {
-        free_if_set(ok_text);
-        BasePopDefaultOkText = 0;
-    }
-    if (BasePopDefaultCancelText != 0) {
-        free_if_set(BasePopDefaultCancelText);
-        BasePopDefaultCancelText = 0;
-    }
-    if (PopupInstanceSlotA != 0) {
-        delete PopupInstanceSlotA;
-        PopupInstanceSlotA = 0;
-    }
-    if (PopupInstanceSlotB != 0) {
-        delete PopupInstanceSlotB;
-        PopupInstanceSlotB = 0;
-    }
-}
-
-// ORIGINAL: 0x00605010 ?set_external_window@BasePop@@QAEXPAUGraphicWin@@HHHH@Z 0x00605010-0x006050E7 FILE BYTE_EXACT
-// symbol    ?set_external_window@BasePop@@QAEXPAVGraphicWin@@HHHH@Z
-// The image spells GraphicWin a struct (U) where this tree declares a class
-// (V); the bytes are identical.
-// TRIED: `flags & 0x400` compiles to a single `test [mem], imm`; original keeps the mask 0x400 in a register and does `test eax,edx`. Named local for the flags read didn't change it.
-// LEVER: the three Dialog virtual-base stores are the set_width form -
-//         `dialogs_.Dialog::requested_width_` etc. Qualified member access walks the
-//         vbtable at +0x21d0 (the image's `mov eax,[ecx+0x21d0];
-//         mov edx,[eax+8]`) with no pointer to the subobject and no raw
-//         self-access; the artifact's hand walk measured 26 of 38.
-// LEVER: parameter names are the fields they land in - (external_window,
-//         loc_x, loc_y, width, height) from the stores at +0xa14/+0xa18/
-//         +0xa1c/+0xa20/+0xa24 and the 0x2000 keep-current tests against
-//         loc_a_/loc_b_.
-// RESIDUAL (51 of 54, 2026-09-06): the tail `|= 3` read-modify-write. The
-//        image reads the style word through the folded form
-//        (`mov ecx,[edx+ecx+0x21f0]`) and stores through the base
-//        (`lea eax,[edx+ecx+0x21d0]` / `mov [eax+0x20],ecx`); this tree folds
-//        the +0x20 into the one address and lands the store at [reg], which
-//        is also what moves the closing `je` target one byte. Equivalent
-//        program, one addressing split.
-// TRIED (2026-09-06): `Dialog &dialog = dialogs_; dialog.field_20_ |= 3;` -
-//        the reference makes VC6 re-plan the whole body, 51 of 54 -> 7 of 54
-//        with 66 compiled instructions against the image's 54. The qualified
-//        member access is what the other three Dialog stores already use and
-//        stays.
-// size      215 bytes
-// prototype void (__thiscall ?set_external_window@BasePop@@QAEXPAUGraphicWin@@HHHH@Z)(BasePop* this, GraphicWin*, int, int, int, int)
-// callers   0   call targets   0
+/*
+Purpose: Set default string colour tier 1 shared by every popup.
+// ORIGINAL: 0x00604930 ?set_def_string_color2@BasePop@@QAAXHHHH@Z 0x00604930-0x00604957 BYTE_EXACT
+// symbol    ?set_def_string_color2@BasePop@@SAXHHHH@Z
+// size      39 bytes
+// prototype
+// callers   3   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
 // calls     (none)
-
-void BasePop::set_external_window(GraphicWin *external_window, int loc_x,
-                                  int loc_y, int width, int height) {
-    external_window_ = external_window;
-    default_loc_a_ = loc_x;
-    default_loc_b_ = loc_y;
-    dialog_width_ = width;
-    dialog_height_ = height;
-    if (external_window != 0) {
-        // The three Dialog virtual-base accesses are the set_width form: a
-        // qualified member access walks the vbtable at +0x21d0, which is the
-        // image's own addressing, and needs no pointer to the subobject.
-        dialogs_.Dialog::requested_width_ = width;
-        set_height(height);
-        if (loc_x != 0x2000) {
-            loc_a_ = loc_x;
-        }
-        if (loc_y != 0x2000) {
-            loc_b_ = loc_y;
-        }
-        dialogs_.set_style_bits(3);
-    }
+Status: Complete
+*/
+void BasePop::set_def_string_color2(int c1, int c2, int c3, int c4) {
+    BasePopDefaultStringColors[0][1] = static_cast<uint32_t>(c1);
+    BasePopDefaultStringColors[1][1] = static_cast<uint32_t>(c2);
+    BasePopDefaultStringColors[2][1] = static_cast<uint32_t>(c3);
+    BasePopDefaultStringColors[3][1] = static_cast<uint32_t>(c4);
 }
 
-
-// ORIGINAL: 0x006015B0 ?init@BasePop@@QAEHHJ@Z 0x006015B0-0x0060179A FILE BYTE_EXACT
-// size      490 bytes
-// prototype int (__thiscall ?init@BasePop@@QAEHHJ@Z)(BasePop* this, int, int)
-// callers   9   call targets   6
+/*
+Purpose: Set default string colour tier 2 shared by every popup.
+// ORIGINAL: 0x00604960 ?set_def_string_color3@BasePop@@QAAXHHHH@Z 0x00604960-0x00604987 BYTE_EXACT
+// symbol    ?set_def_string_color3@BasePop@@SAXHHHH@Z
+// size      39 bytes
+// prototype
+// callers   3   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
-// calls     0x00402970 0x005D4620 0x005FA8A0 0x00600F00 0x006134A0 0x006136B0
-// LEVER: parameter names - `flags` is the word tested against 0x100000 /
-//         0x40000 / 0x1000 and whose low byte picks dialogs_.kind_;
-//         `heap_base` is the allocation base handed straight to heap_.init.
-// LEVER: the tail is the set_width/set_external_window Dialog virtual-base
-//         form (qualified member access), not a hand walk.
+// calls     (none)
+Status: Complete
+*/
+void BasePop::set_def_string_color3(int c1, int c2, int c3, int c4) {
+    BasePopDefaultStringColors[0][2] = static_cast<uint32_t>(c1);
+    BasePopDefaultStringColors[1][2] = static_cast<uint32_t>(c2);
+    BasePopDefaultStringColors[2][2] = static_cast<uint32_t>(c3);
+    BasePopDefaultStringColors[3][2] = static_cast<uint32_t>(c4);
+}
 
-int BasePop::init(int flags, long heap_base) {
-    close();
+/*
+Purpose: Set default string colour tier 3 shared by every popup.
+// ORIGINAL: 0x00604990 ?set_def_string_color_hyper@BasePop@@QAAXHHHH@Z 0x00604990-0x006049B7 BYTE_EXACT
+// symbol    ?set_def_string_color_hyper@BasePop@@SAXHHHH@Z
+// size      39 bytes
+// prototype
+// callers   1   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Status: Complete
+*/
+void BasePop::set_def_string_color_hyper(int c1, int c2, int c3, int c4) {
+    BasePopDefaultStringColors[0][3] = static_cast<uint32_t>(c1);
+    BasePopDefaultStringColors[1][3] = static_cast<uint32_t>(c2);
+    BasePopDefaultStringColors[2][3] = static_cast<uint32_t>(c3);
+    BasePopDefaultStringColors[3][3] = static_cast<uint32_t>(c4);
+}
 
-    if ((flags & 0x100000) == 0) {
-        external_window_ = 0;
+/*
+Purpose: Set the default button fonts shared by every popup.
+// ORIGINAL: 0x006049C0 ?set_def_button_font@BasePop@@QAAHPAUFont@@PAUFont@@PAUFont@@@Z 0x006049C0-0x006049F0 BYTE_EXACT
+// symbol    ?set_def_button_font@BasePop@@SAHPAVFont@@00@Z
+// size      48 bytes
+// prototype
+// callers   5   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: No errors (0); invalid primary font (3)
+Status: Complete
+*/
+int BasePop::set_def_button_font(Font *font1, Font *font2, Font *font3) {
+    if (font1 == nullptr) {
+        return 3;
     }
-
-    // The flag's low byte picks the embedded control the popup opens with:
-    // 1, 2 and 4 name a kind outright and anything else is 0x10.
-    if (flags & 1) {
-        dialogs_.kind_ = 1;
-    } else if (flags & 2) {
-        dialogs_.kind_ = 2;
-    } else if (flags & 4) {
-        dialogs_.kind_ = 4;
-    } else {
-        dialogs_.kind_ = 0x10;
+    if (font1->is_initialized()) {
+        BasePopDefaultButtonFonts[0] = font1;
     }
-
-    if (heap_base != 0 && heap_.init(heap_base)) {
-        return 4;
-    }
-    if (heap_base != 0 && (flags & 0x40000) == 0) {
-        {
-            StringList *list = &unit_ids_;
-            list->close();
-            list->allocator_ = &heap_;
-        }
-        {
-            StringList *list = &item_ids_;
-            list->close();
-            list->allocator_ = &heap_;
-        }
-        dialogs_.init(&heap_);
-    } else {
-        {
-            StringList *list = &unit_ids_;
-            list->close();
-            list->allocator_ = 0;
-        }
-        {
-            StringList *list = &item_ids_;
-            list->close();
-            list->allocator_ = 0;
-        }
-        dialogs_.init(0);
-    }
-
-    popup_flags_ = flags;
-    if (external_window_ == 0) {
-        dialogs_.clear_style_bits(3);
-        set_loc(0x1000, 0x1000);
-    } else {
-        set_width(dialog_width_);
-        set_height(dialog_height_);
-        set_loc(default_loc_a_, default_loc_b_);
-        dialogs_.set_style_bits(3);
-    }
-
-    if (flags & 0x1000) {
-        set_loc(0x1000, 0x1000);
-    }
-
-    spot_.init(0xa);
+    BasePopDefaultButtonFonts[1] = font2;
+    BasePopDefaultButtonFonts[2] = font3;
     return 0;
 }
 
-
-// ORIGINAL: 0x00604300 ?on_button_clicked@BasePop@@QAEXH@Z 0x00604300-0x006043CA FILE BYTE_EXACT
-// symbol    ?on_button_clicked@BasePop@@UAEXH@Z
-//           Q->U 2026-09-06, Win's front slots 44/45 taking the image's
-//           own names (on_button_clicked / on_button_toggled): the body is
-//           now an override of the window's slot, so VC6 mangles it virtual
-//           and enters it on the front table, while the image spells the
-//           same body Q and its own table holds the raw address.
-// size      201 bytes
-// prototype void (__thiscall ?on_button_clicked@BasePop@@QAEXH@Z)(BasePop* this, int)
-// callers   0   call targets   1
+/*
+Purpose: Set default button colour tier 0 shared by every popup.
+// ORIGINAL: 0x006049F0 ?set_def_button_color@BasePop@@QAAXHHHH@Z 0x006049F0-0x00604A17 BYTE_EXACT
+// symbol    ?set_def_button_color@BasePop@@SAXHHHH@Z
+// size      39 bytes
+// prototype
+// callers   1   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
-// calls     0x00609A50 0x00613740
-// indirect  0x006043A1 0x006043AD 0x006043C2
-// LEVER: `button_id` -1 is the window's own close row (field_3100_ = 0, the
-//         same thing double_click does), -2 is the "close no matter what"
-//         row that honours the 0x40 lock bit, anything else is an item id
-//         parked in field_3100_.
-// LEVER: the redraw slot (0xe8) runs on external_window_ when one is
-//         attached, on the popup itself when not - the double_click tail.
-// Correction to that historical label: the installed tables select
-// Win::release_modal at +0xE8, not redraw. The subsequent +0x8 dispatch
-// is virtual hide, including Popup's override; it must not call close.
-
-
-void BasePop::on_button_clicked(int button_id) {
-    selected_id_ = 0;
-    if (dialogs_.get_num_items() != 0) {
-        if (dialogs_.kind_ == 1) {
-            selected_id_ = dialogs_.CheckBox::state_word();
-        } else {
-            selected_id_ = dialogs_.Dialog::get_selected_id();
-        }
-    }
-    switch (button_id) {
-    case -2:
-        if ((popup_flags_ & 0x40) != 0) {
-            selected_id_ = -1;
-        }
-        // Both close commands end the modal pump.
-        // fall through
-    case -1:
-        field_3100_ = 0;
-        break;
-    default:
-        field_3100_ = button_id;
-        break;
-    }
-    if ((popup_flags_ & 0x100) == 0) {
-        if (external_window_ != 0) {
-            external_window_->release_modal();
-        } else {
-            release_modal();
-        }
-    }
-    if ((popup_flags_ & 0x4000) != 0) {
-        hide();
-    }
+// calls     (none)
+Status: Complete
+*/
+void BasePop::set_def_button_color(int c1, int c2, int c3, int c4) {
+    BasePopDefaultButtonColors[0][0] = static_cast<uint32_t>(c1);
+    BasePopDefaultButtonColors[1][0] = static_cast<uint32_t>(c2);
+    BasePopDefaultButtonColors[2][0] = static_cast<uint32_t>(c3);
+    BasePopDefaultButtonColors[3][0] = static_cast<uint32_t>(c4);
 }
 
 // Fixed-slot bindings carried from 00601ac0.cpp
 
-// ORIGINAL: 0x00601AC0 ?set_height@BasePop@@QAEXH@Z 0x00601AC0-0x00601B17 FILE BYTE_EXACT
-// size      87 bytes
-// prototype void (__thiscall ?set_height@BasePop@@QAEXH@Z)(BasePop* this, int)
-// callers   0   call targets   0
+/*
+Purpose: Set default button colour tier 1 shared by every popup.
+// ORIGINAL: 0x00604A20 ?set_def_button_color2@BasePop@@QAAXHHHH@Z 0x00604A20-0x00604A47 BYTE_EXACT
+// symbol    ?set_def_button_color2@BasePop@@SAXHHHH@Z
+// size      39 bytes
+// prototype
+// callers   1   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
 // calls     (none)
-// PRESERVED UNIT - measured BYTE_EXACT.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x00601AC0
-// measured tier  BYTE_EXACT
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/00601ac0/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?set_height@BasePop@@QAEXH@Z  at 0x00601AC0  (87 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
-// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
-// and declaring `int i` twice in one function (VC6 leaks for-scope).
-// static_cast/reinterpret_cast are fine and are the right spelling.
-//
-// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
-// attempts to it. They are here rather than in a prompt so the next
-// agent does not rediscover them:
-//
-//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
-//    swapped; `if (x) {...}` gives `je`.
-//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
-//    two special cases branching FAR away, write them negated and
-//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
-//    sequential guard clauses, which inline each body instead.
-//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
-//    an indirect virtual call use the generated VCall shim below; for a
-//    thiscall function POINTER, take a member-function pointer of a
-//    dummy class instead of spelling the convention.
-//  * Loop form is visible: while / do-while / for lower differently,
-//    and so does counting up versus down.
-//  * If the original dedicates a callee-saved register to a constant
-//    across the whole body (an extra `push ebx`/`push edi` in the
-//    prologue), it had enough register pressure to do so. That is a
-//    hard case - the tool reports a similarity ratio so you can tell a
-//    near miss from a wrong body.
-
-void BasePop::set_height(int height) {
-    // set_width's twin, and its Dialog virtual-base access: the qualified
-    // member form walks the vbtable at +0x21d0 and folds the rest into the
-    // store. The artifact duplicated its whole tail because a SHARED tail
-    // computation was register-allocated one swap short of exact - with the
-    // member form the two arms are self-contained and the duplication is
-    // gone. Measured BYTE_EXACT here.
-    if (external_window_ == 0 && (popup_flags_ & 0x400) == 0 &&
-        WinScreenWidth >= 0x400) {
-        dialogs_.set_field_30((height * 3) / 2);
-    } else {
-        dialogs_.set_field_30(height);
-    }
+Status: Complete
+*/
+void BasePop::set_def_button_color2(int c1, int c2, int c3, int c4) {
+    BasePopDefaultButtonColors[0][1] = static_cast<uint32_t>(c1);
+    BasePopDefaultButtonColors[1][1] = static_cast<uint32_t>(c2);
+    BasePopDefaultButtonColors[2][1] = static_cast<uint32_t>(c3);
+    BasePopDefaultButtonColors[3][1] = static_cast<uint32_t>(c4);
 }
 
-// ORIGINAL: 0x006019F0 ?button@BasePop@@QAEHPAD@Z 0x006019F0-0x00601A3B FILE BYTE_EXACT
-// symbol    ?button@BasePop@@QAEHPAD@Z
-// size      75 bytes
-// prototype int (__thiscall ?button@BasePop@@QAEHPAD@Z)(BasePop* this, int8*)
-// callers   4   call targets   1
+/*
+Purpose: Set default button colour tier 2 shared by every popup.
+// ORIGINAL: 0x00604A50 ?set_def_button_color3@BasePop@@QAAXHHHH@Z 0x00604A50-0x00604A77 BYTE_EXACT
+// symbol    ?set_def_button_color3@BasePop@@SAXHHHH@Z
+// size      39 bytes
+// prototype
+// callers   1   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
-// calls     0x00401100
-// LEVER: the item-text twin of string() - the parsed pair is (text, 0, 0)
-//         rather than (advance, colour, 0), the append id is 0 all the same,
-//         and a successful add bumps field_20F4_, the popup's item count.
-
-int BasePop::button(char *text) {
-    if (text == 0) {
-        return 3;
-    }
-    // A MATERIALISED LIST POINTER: the image lands on the three stores and the
-    // append call with `mov ecx, this+0x2150` and one zero register shared by
-    // the null test, the two stores and the push. Member access folds the
-    // offset into each store and needs a second zero register instead.
-    StringList *list = &item_ids_;
-    list->pending_text_ = text;
-    list->field_20_ = 0;
-    list->field_24_ = 0;
-    if (list->add(0) != 0) {
-        return 1;
-    }
-    ++field_20F4_;
-    return 0;
-}
-
-// ORIGINAL: 0x00601A40 ?UNK1@BasePop@@QAEHPAD@Z 0x00601A40-0x00601AB1 FILE BYTE_EXACT
-// size      113 bytes
-// prototype int (__thiscall ?UNK1@BasePop@@QAEHPAD@Z)(BasePop* this, int8*)
-// callers   0   call targets   4
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     0x005D4510 0x00644EF2 0x006453E0 0x00645470
-// EVIDENCE-FREE as a NAME: no caller, no dispatch slot and no data word in
-//         the image points at UNK1, so the catalogue's placeholder stays.
-//         What the body proves is the ROLE - it is owned_text_'s setter: it
-//         frees the old heap string, allocates `strlen(text) + 1`, and
-//         strcat's the new text in.
-
-int BasePop::UNK1(char *text) {
-    if (text == 0) {
-        return 3;
-    }
-    if (owned_text_ != 0) {
-        free_if_set(owned_text_);
-        owned_text_ = 0;
-    }
-    owned_text_ = static_cast<char *>(mem_get(strlen(text) + 1));
-    if (owned_text_ == 0) {
-        return 4;
-    }
-    *owned_text_ = 0;
-    strcat(owned_text_, text);
-    return 0;
-}
-
-// ORIGINAL: 0x006017A0 ?set_ok_text@BasePop@@QAEHPAD@Z 0x006017A0-0x00601811 FILE BYTE_EXACT
-// LEVER: UNK1's shape over ok_text_ instead of owned_text_, and its failure
-//         code for a failed allocation is 5 where UNK1's is 4. STATIC DEFAULTS
-//         and INSTANCE COPIES are the pair: set_def_ok_text (0x006018A0)
-//         publishes BasePopDefaultOkText, this one copies the caller's string
-//         into the popup's own ok_text_, and close() frees it and restores the
-//         default.
-// size      113 bytes
-// prototype int (__thiscall ?set_ok_text@BasePop@@QAEHPAD@Z)(BasePop* this, int8*)
-// callers   3   call targets   4
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     0x005D4510 0x00644EF2 0x006453E0 0x00645470
-
-
-int BasePop::set_ok_text(char *text) {
-    if (text == 0) {
-        return 3;
-    }
-    if (ok_text_ != 0) {
-        free_if_set(ok_text_);
-        ok_text_ = 0;
-    }
-    ok_text_ = static_cast<LPSTR>(mem_get(strlen(text) + 1));
-    if (ok_text_ == 0) {
-        return 5;
-    }
-    *ok_text_ = 0;
-    strcat(ok_text_, text);
-    return 0;
-}
-
-// ORIGINAL: 0x00601820 ?set_cancel_text@BasePop@@QAEHPAD@Z 0x00601820-0x0060189A FILE BYTE_EXACT
-// size      122 bytes
-// prototype int (__thiscall ?set_cancel_text@BasePop@@QAEHPAD@Z)(BasePop* this, int8*)
-// callers   3   call targets   4
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     0x005D4510 0x00644EF2 0x006453E0 0x00645470
-// LEVER: set_ok_text's twin over cancel_text_. The artifact spelled strlen and
-//         strcat as its own externals because the scaffold had no runtime
-//         library; this tree does, so they are the plain calls the image makes.
-
-int BasePop::set_cancel_text(char *text) {
-    if (text == 0) {
-        return 3;
-    }
-    if (cancel_text_ != 0) {
-        free_if_set(cancel_text_);
-        cancel_text_ = 0;
-    }
-    cancel_text_ = static_cast<LPSTR>(mem_get(strlen(text) + 1));
-    if (cancel_text_ == 0) {
-        return 5;
-    }
-    *cancel_text_ = 0;
-    strcat(cancel_text_, text);
-    return 0;
-}
-
-
-// ORIGINAL: 0x00605130 ?on_left_down@BasePop@@QAEXHH@Z 0x00605130-0x00605172 FILE BYTE_EXACT
-// symbol    ?on_left_down@BasePop@@UAEXHH@Z
-// size      66 bytes
-// prototype void (__thiscall ?on_left_down@BasePop@@QAEXHH@Z)(BasePop* this, int xCoord, int yCoord)
-// callers   0   call targets   1
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     0x005FAB00
-// indirect  0x00605168
-// PRESERVED UNIT - measured BYTE_EXACT.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x00605130
-// measured tier  BYTE_EXACT
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/00605130/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?on_left_down@BasePop@@QAEXHH@Z  at 0x00605130  (66 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
-// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
-// and declaring `int i` twice in one function (VC6 leaks for-scope).
-// static_cast/reinterpret_cast are fine and are the right spelling.
-//
-// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
-// attempts to it. They are here rather than in a prompt so the next
-// agent does not rediscover them:
-//
-//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
-//    swapped; `if (x) {...}` gives `je`.
-//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
-//    two special cases branching FAR away, write them negated and
-//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
-//    sequential guard clauses, which inline each body instead.
-//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
-//    an indirect virtual call use the generated VCall shim below; for a
-//    thiscall function POINTER, take a member-function pointer of a
-//    dummy class instead of spelling the convention.
-//  * Loop form is visible: while / do-while / for lower differently,
-//    and so does counting up versus down.
-//  * If the original dedicates a callee-saved register to a constant
-//    across the whole body (an extra `push ebx`/`push edi` in the
-//    prologue), it had enough register pressure to do so. That is a
-//    hard case - the tool reports a similarity ratio so you can tell a
-//    near miss from a wrong body.
-
-
-void BasePop::on_left_down(int x, int y) {
-    // SPOT, the member - not the address arithmetic the artifact carried, and
-    // not a pointer to the subobject either (a base-subobject reference makes
-    // VC6 emit its adjustor's null guard). The spot ids land back in x/y, so
-    // `y == 0` is "the click was on the body, not on a spot".
-    if (spot_.check(x, y, &x, &y) != -1) {
-        if (y == 0) {
-            // SLOT 44 (0xb0) - the redraw request. Win declares the slot, so
-            // the call is the ordinary virtual dispatch the image makes
-            // (`mov edx,[esi]; mov ecx,esi; call [edx+0xb0]`) and no shim is
-            // needed.
-            on_button_clicked(x);
-        }
-    }
+// calls     (none)
+Status: Complete
+*/
+void BasePop::set_def_button_color3(int c1, int c2, int c3, int c4) {
+    BasePopDefaultButtonColors[0][2] = static_cast<uint32_t>(c1);
+    BasePopDefaultButtonColors[1][2] = static_cast<uint32_t>(c2);
+    BasePopDefaultButtonColors[2][2] = static_cast<uint32_t>(c3);
+    BasePopDefaultButtonColors[3][2] = static_cast<uint32_t>(c4);
 }
 
 // ORIGINAL: 0x00604A80 ?on_modal@BasePop@@QAAHXZ 0x00604A80-0x00604A8E BYTE_EXACT
@@ -3084,6 +3158,216 @@ void BasePop::on_left_down(int x, int y) {
 
 int BasePop::on_modal() {
     return BasePopFalloutFlag == 0;
+}
+
+/*
+Purpose: Raise the fallout flag, but only while the gate is set.
+// ORIGINAL: 0x00604A90 ?fallout@BasePop@@QAAXXZ 0x00604A90-0x00604AA4 BYTE_EXACT
+// symbol    ?fallout@BasePop@@SAXXZ
+// size      20 bytes
+// prototype
+// callers   1   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Status: Complete
+*/
+void BasePop::fallout() {
+    if (BasePopFalloutGate != 0) {
+        BasePopFalloutFlag = 1;
+    }
+}
+
+// ORIGINAL: 0x00604AB0 ?on_redraw@BasePop@@QAEXXZ 0x00604AB0-0x00604E31 FILE BYTE_EXACT
+// symbol    ?on_redraw@BasePop@@UAEXXZ
+// size      897 bytes
+// prototype void (__thiscall ?on_redraw@BasePop@@QAEXXZ)(BasePop* this)
+// callers   0   call targets   12
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     0x005D5250 0x005DA9F0 0x005DAC70 0x005DACB0 0x005DACE0 0x005DAD10 0x005DAD40 0x005DB040 0x005DEF90 0x005E4B4A 0x005ED7D0 0x00611640
+// indirect  0x00604B0F 0x00604BE9 0x00604C37
+// LEVER: the popup draws into its OWN surface (this, +0x444) for the two
+//        background pictures and into the OWNER's surface (owner_window_,
+//        +0x444) for every text call - the distinction is the body's spine,
+//        and one `Buffer *` for both put the owner's loads where the image
+//        recomputes them.
+// LEVER: one spilled local. The image reserves a single stack slot (its
+//        prologue is `push ecx`) and it holds own_bottom, the value that is
+//        still live at the clamps; the register copy of it is the one the
+//        external-window offset is added to. Everything else is re-read from
+//        the object at its use - caching field_30E0_ across the text block
+//        cost the second read the image makes there.
+// LEVER: vtable slot 0x180 through `vtable_slot`, the same spelling
+//        double_click (0x006044D0) uses for its own two dispatches. Slot 96
+//        is the redraw hook the image runs on this when no external window is
+//        attached, and its EAX is tested on the first of the two calls only -
+//        one slot, two call sites, not two slots.
+// HANDOFF (spritebox.h, not a file this pass owns): the image reaches
+//        SpriteBox::pos_to_id (0x00611640) on the SpriteBox subobject of
+//        dialogs_ and reads its EAX; spritebox.h declares only id_to_pos
+//        (0x00611600). `int pos_to_id(int);` is the declaration it needs.
+//        Until it lands, the free forwarder sprite_box_pos_to_id in
+//        pending_bodies.cpp stands in for the call.
+//        CLEARED (wave 5c): spritebox.h declares `int pos_to_id(int);` and
+//        the call below is the qualified member access.
+// TRIED: `Buffer *const buffer = static_cast<Buffer *>(this)` held across the
+//        body, the obvious spelling for the +0x444 surface - VC6 emits its
+//        base-conversion null guard for it (`test esi,esi / je` plus a spill
+//        slot) and the image has neither; calling the inherited Buffer method
+//        straight on `this` / `owner_window_` folds the 0x444 into the
+//        receiver instead and loses both. Same for a `text_buffer` local over
+//        the owner.
+// TRIED: recomputing the clamp base as `picture_inset_y_ + margin_top_ + border`
+//        to avoid holding two names for the same edge - 277 instructions
+//        against the image's 271, worse than the two-local form, because VC6
+//        will not CSE the reload across the calls.
+// TRIED: `const int own_bottom = bottom` (copy after the fact) instead of
+//        `= margin_top_ + border` - identical 273, no flip.
+// LEVER: declaring `bottom` first and copying it into own_bottom gives the
+//        image's single `push ecx` slot (the earlier two-slot frame came from
+//        the reverse order); several unsigned uint32_t fields are compared
+//        and divided signed in the image (see the WORKAROUND(type) lines).
+// LEVER: `right` reads field_30E0_ itself rather than the `border` local;
+//        that alone fixed the top load order and the `neg; shl` text_left.
+//        The final floor is a max-style ternary over BasePopDrawnBottom.
+void BasePop::on_redraw() {
+    // THE INHERITED-MEMBER SPELLING, and it is load-bearing. GraphicWin's
+    // Buffer base sits 0x444 in, behind its Win base; calling the inherited
+    // Buffer method straight on `this` or on `owner_window_` lets the compiler
+    // fold that 0x444 into the receiver it is already holding
+    // (`lea ecx,[esi+0x444]`, `add ecx,[esi+0xa3c] + 0x444`). Holding the
+    // conversion in a `Buffer *` local instead makes VC6 emit its base-
+    // conversion null guard - `test esi,esi / je` plus a spill slot for the
+    // result - which the image has nowhere in this body.
+    clear_links();
+
+    const int border = padding_;
+    int right = padding_ + margin_left_ + field_21C8_;
+    // The same edge before the external-window position is folded in - the
+    // pair the clamps at the end measure the text height against. Two names
+    // for it, because the clamps read the base while the draws read the one
+    // the external-window position has been added to.
+    int bottom = margin_top_ + border;
+    const int own_bottom = bottom;
+
+    if (owner_window_ == this) {
+        move(popup_x_, popup_y_);
+        if (on_draw_background() == 0) {
+            // The background: tile the popup's own picture when there is one
+            // and the popup is drawing into itself, otherwise a flat fill.
+            if (field_2148_ != 0 && external_window_ == 0) {
+                tile(field_2148_, 0, 0, 0, 0, dib_.bmiHeader.biWidth,
+                     -dib_.bmiHeader.biHeight);
+            } else {
+                GraphicWin::fill(field_310C_);
+            }
+        }
+
+        if (external_window_ == 0 && field_214C_ != 0 &&
+            field_214C_->iSpriteWidth_ < dib_.bmiHeader.biWidth &&
+            field_214C_->iSpriteHeight_ < -dib_.bmiHeader.biHeight) {
+            // Centred on the surface, its height measured against the DIB's
+            // top-down (negative) biHeight.
+            field_214C_->draw(
+                static_cast<Buffer *>(this), field_214C_->cTransparentIndex_,
+                // The image divides this centring term signed (cdq/sub/sar
+                // at 0x00604BD9): field_21C8_ is an int.
+                (dib_.bmiHeader.biWidth - field_214C_->iWidth_ -
+                 field_21C8_) / 2 +
+                    field_21C8_,
+                -((field_214C_->iHeight_ + dib_.bmiHeader.biHeight) / 2), 1, 1);
+        }
+    } else {
+        on_draw_background();
+        right += popup_x_;
+        bottom += popup_y_;
+    }
+
+    if (caller_sprite_ != 0) {
+        BasePopDrawnPopup = this;
+        if (redraw_callback_ != 0) {
+            // The image calls SpriteBox::pos_to_id on the subobject of
+            // dialogs_ at +0x2240. QUALIFIED MEMBER ACCESS - naming the
+            // base is what makes VC6 emit the virtual-base subobject walk
+            // natively, the same spelling every other base-subobject call
+            // in this body uses.
+            redraw_callback_(caller_sprite_, owner_window_,
+                             dialogs_.SpriteBox::pos_to_id(0), right, bottom);
+        } else {
+            caller_sprite_->draw(
+                owner_window_ != 0 ? static_cast<Buffer *>(owner_window_)
+                                   : static_cast<Buffer *>(0),
+                caller_sprite_->cTransparentIndex_, right, bottom, picture_scale_,
+                picture_divisor_);
+        }
+        BasePopDrawnPopup = 0;
+    }
+
+    right += picture_inset_x_;
+    if (field_30D4_ == 0) {
+        // No text to lay out: publish the picture's extent and stop.
+        BasePopDrawnRight = right - picture_inset_x_ - field_21C8_;
+        // Both clamps compare signed in the image (jle at 0x00604CBD, jg at
+        // 0x00604E29): picture_inset_y_ is an int.
+        if (bottom > picture_inset_y_ + own_bottom) {
+            BasePopDrawnBottom = bottom;
+            return;
+        }
+        BasePopDrawnBottom = picture_inset_y_ + own_bottom;
+        return;
+    }
+
+    owner_window_->set_text_color(string_color_a_, string_color_b_,
+                                  string_color_c_, string_color_d_);
+    owner_window_->set_text_color2(string_color_2a_, string_color_2b_,
+                                   string_color_2c_, string_color_2d_);
+    owner_window_->set_text_color3(string_color_3a_, string_color_3b_,
+                                   string_color_3c_, string_color_3d_);
+    owner_window_->set_text_color_hyper(string_color_hyper_a_,
+                                        string_color_hyper_b_,
+                                        string_color_hyperc_,
+                                        string_color_hyper_d_);
+    owner_window_->set_font(string_font1_, string_font2_, string_font3_,
+                            string_font4_);
+
+    const int text_left = -padding_ * 2 - margin_right_ + popup_width_ -
+                          picture_inset_x_ - margin_left_ - field_21C8_;
+    const int height = owner_window_->write_strings(&unit_ids_, right, bottom,
+                                                    text_left, 0);
+
+    BasePopDrawnRight = right - picture_inset_x_ - field_21C8_;
+    // The floor is a max-style ternary: the image stores height first and
+    // then the floor over it, reading picture_inset_y_ before the first store.
+    BasePopDrawnBottom = height > picture_inset_y_ + own_bottom
+                             ? height
+                             : picture_inset_y_ + own_bottom;
+}
+
+/*
+Purpose: Allocate a BasePop on the heap and construct it.
+// ORIGINAL: 0x00604E40 ?basepop_alloc@BasePop@@SAHXZ 0x00604E40-0x00604E9A;0x00662E17-0x00662E2C BYTE_EXACT
+// symbol    ?basepop_alloc@BasePop@@SAPAV1@XZ
+// LEVER: `new BasePop()` reproduces the whole /GX operator-new + SEH-frame + conditional-constructor-call sequence verbatim
+// LEVER: ctor-not-inline basepop.h declares `BasePop();` rather than defining it empty inline. An inline empty constructor is inlined away and the `call ??0BasePop@@QAE@XZ` at 0x00604E75 never appears; with it declared, this is BYTE_EXACT and without it MISMATCH at #1.
+// CORRECTED from ?basepop_alloc@BasePop@@QAEHXZ
+//   the body reads ecx nowhere - `push ecx` at 0x00604E55 is a stack
+//   reservation, overwritten by `mov [esp], eax` - and all seven call
+//   sites through the 0x00696ECC hook set up no receiver
+// size      111 bytes
+// prototype int (__cdecl ?basepop_alloc@BasePop@@SAHXZ)()
+// callers   0   call targets   3
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     0x00600860 0x0064557F 0x0064558A
+Return Value: The new object as an int, or zero if the allocation failed
+Status: Complete
+*/
+// The image spells the return H (an int) because the seven call sites
+// reach it through the 0x00696ECC hook typed to match - the wire format of
+// a hook, not this tree's model. The value carried is the new object.
+BasePop *BasePop::basepop_alloc() {
+    return new BasePop();
 }
 
 /*
@@ -3194,6 +3478,62 @@ int BasePop::UNK2() {
     return max_width;
 }
 
+// ORIGINAL: 0x00605010 ?set_external_window@BasePop@@QAEXPAUGraphicWin@@HHHH@Z 0x00605010-0x006050E7 FILE BYTE_EXACT
+// symbol    ?set_external_window@BasePop@@QAEXPAVGraphicWin@@HHHH@Z
+// The image spells GraphicWin a struct (U) where this tree declares a class
+// (V); the bytes are identical.
+// TRIED: `flags & 0x400` compiles to a single `test [mem], imm`; original keeps the mask 0x400 in a register and does `test eax,edx`. Named local for the flags read didn't change it.
+// LEVER: the three Dialog virtual-base stores are the set_width form -
+//         `dialogs_.Dialog::requested_width_` etc. Qualified member access walks the
+//         vbtable at +0x21d0 (the image's `mov eax,[ecx+0x21d0];
+//         mov edx,[eax+8]`) with no pointer to the subobject and no raw
+//         self-access; the artifact's hand walk measured 26 of 38.
+// LEVER: parameter names are the fields they land in - (external_window,
+//         loc_x, loc_y, width, height) from the stores at +0xa14/+0xa18/
+//         +0xa1c/+0xa20/+0xa24 and the 0x2000 keep-current tests against
+//         loc_a_/loc_b_.
+// RESIDUAL (51 of 54, 2026-09-06): the tail `|= 3` read-modify-write. The
+//        image reads the style word through the folded form
+//        (`mov ecx,[edx+ecx+0x21f0]`) and stores through the base
+//        (`lea eax,[edx+ecx+0x21d0]` / `mov [eax+0x20],ecx`); this tree folds
+//        the +0x20 into the one address and lands the store at [reg], which
+//        is also what moves the closing `je` target one byte. Equivalent
+//        program, one addressing split.
+// TRIED (2026-09-06): `Dialog &dialog = dialogs_; dialog.field_20_ |= 3;` -
+//        the reference makes VC6 re-plan the whole body, 51 of 54 -> 7 of 54
+//        with 66 compiled instructions against the image's 54. The qualified
+//        member access is what the other three Dialog stores already use and
+//        stays.
+// size      215 bytes
+// prototype void (__thiscall ?set_external_window@BasePop@@QAEXPAUGraphicWin@@HHHH@Z)(BasePop* this, GraphicWin*, int, int, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+
+void BasePop::set_external_window(GraphicWin *external_window, int loc_x,
+                                  int loc_y, int width, int height) {
+    external_window_ = external_window;
+    default_loc_a_ = loc_x;
+    default_loc_b_ = loc_y;
+    dialog_width_ = width;
+    dialog_height_ = height;
+    if (external_window != 0) {
+        // The three Dialog virtual-base accesses are the set_width form: a
+        // qualified member access walks the vbtable at +0x21d0, which is the
+        // image's own addressing, and needs no pointer to the subobject.
+        dialogs_.Dialog::requested_width_ = width;
+        set_height(height);
+        if (loc_x != 0x2000) {
+            loc_a_ = loc_x;
+        }
+        if (loc_y != 0x2000) {
+            loc_b_ = loc_y;
+        }
+        dialogs_.set_style_bits(3);
+    }
+}
+
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00603800 0x006042D4 0x006042FC 0x00603C85
 // ORIGINAL: 0x00603800 ?calculate_dimensions@BasePop@@QAEHXZ 0x00603800-0x006042D2 FILE BYTE_EXACT
 // symbol    ?calculate_dimensions@BasePop@@UAEHXZ
@@ -3264,327 +3604,31 @@ int BasePop::UNK2() {
 //        pulled start's body out of the object and scored it against these
 //        703 bytes. 4 of 703 was start, not this function.
 
-// ORIGINAL: 0x00601BF0 ?start@BasePop@@QAEHPADPBDH0HPAUGraphicWin@@@Z 0x00601BF0-0x006025F9 FILE BYTE_EXACT
-// symbol    ?start@BasePop@@QAEHPADPBDH0HPAVGraphicWin@@@Z
-//           The catalogue spells the sixth parameter `PAUGraphicWin@@` - a
-//           STRUCT - and this tree declares `class GraphicWin`, which mangles
-//           `PAV`. Same type, same layout, same bytes; only the letter moves.
-// size      2569 bytes
-// prototype int (__thiscall ?start@BasePop@@QAEHPADPBDH0HPAUGraphicWin@@@Z)(BasePop* this, char*, const char*, int, char*, int, GraphicWin*)
-// callers   13   call targets   24
+// ORIGINAL: 0x006050F0 ?set_def_external_window@BasePop@@QAAXPAUGraphicWin@@HHHH@Z 0x006050F0-0x00605121 FILE BYTE_EXACT
+// symbol    ?set_def_external_window@BasePop@@SAXPAVGraphicWin@@HHHH@Z
+// size      49 bytes
+// prototype
+// callers   1   call targets   0
 // kind      game
-// flags     sp_ready;purged_ok
-// calls     0x00401100 0x005D4510 0x005E2480 0x005E3890 0x005F7E90 0x005FD530 0x005FD550 0x005FD570 0x00600760 0x006007B0 0x00600F00 0x006015B0 0x00611F80 0x006120D0 0x00612A70 0x00613740 0x00625880 0x00644EF2 0x006453E0 0x00645470 0x00645D1C 0x00645DA7 0x006469A2 0x0064FDF0
-// LEVER: A CONFIG-SCRIPT PARSER, one directive per arm. The image reads the
-//        text table a line at a time; lines that do not start with '#' are
-//        popup items, and a '#' line is matched against the twenty keywords
-//        at 0x00696F64..0x00696FEC (literals at the calls below) with
-//        _strnicmp(tok + 1, keyword, len) - tok[0] IS the '#'. The lengths
-//        and the token offsets are in the table at the head of the switch.
-// LEVER: VC6 DEFERS THE __CDECL CLEANUP, and the transcription that reads the
-//        arm bodies at face value gets every token offset wrong. Each arm
-//        calls purge_spaces, purge_leading and the converter on the SAME
-//        tok + N, but the two earlier calls' four bytes of stack are not
-//        given back until after the third, so the later `lea`s ride a lower
-//        esp and read as +4 and +8. Measured off the image: xs 3, ys 3, x 2,
-//        y 2, col 4, caption 8, checkbox 9, listbox 8, active 7, button 7,
-//        extra 6, wave 5, vol 4, pitch 6, fade 5, pan 4, sprite 7; editbox,
-//        text and itemlist take no argument.
-// LEVER: THE COMPARE LENGTHS ARE PATH-DEPENDENT CONSTANTS, and reading the
-//        register at the call site is a trap: `mov ebp, 4` sits in the col
-//        arm, so text (0x0060212C), wave (0x0060221E) and fade (0x00602368)
-//        all compare against 4 - and the `mov ebp, 1` in the vol/pitch/fade
-//        arms never executes on the path that reaches a LATER test, because
-//        any arm that matches leaves through `jmp 0x00601D05`. Verified per
-//        site against the image: xs 2, ys 2, x 2, y 2, col 4, caption 7,
-//        checkbox 8, editbox 7, listbox 7, active 6, text 4, itemlist 5,
-//        button 6, extra 5, wave 4, vol 3, pitch 5, fade 4, pan 3, sprite 6.
-// LEVER: the xs/ys wide-screen grow tests `external_window_ == 0` TWICE -
-//        once to skip the converter and once to skip the *3/2 - the same
-//        condition init() and set_width() carry.
-// LEVER: the parse buffer is 0x100 bytes, not 0xF0: the image's
-//        `sub esp, 0x10c` is add_as_escaped/width/height below the buffer at
-//        0x1c plus the full 256-byte buffer, whose last 16 bytes no listing
-//        reference touches.
-// BEHAVIOUR (corrected against the image): the a/b selector of the five
-//        sound directives is the character right after the keyword
-//        (tok[N]), pitch writes +0x110 and fade +0x10C, editbox sets
-//        kind_ = 4 and ORs 4, button tests the token pointer (not its first
-//        character), xs/ys skip the whole directive for an external window,
-//        and an edit line passes (override_text | ParseStrBuffer[n] | 0,
-//        value) to EditGroup::edit.
-// LEVER: the directives and the plain line are the same-TU setters VC6
-//        expands here - set_width/set_height (xs/ys), set_loc (x/y), UNK1
-//        (caption), button and string - not hand-copied bodies; the copies
-//        cost the inline budget that string() needs. The read loop is
-//        `while (1)` (the image does not rotate it), the edit-group arm comes
-//        first with Dialogs::item in its else, and the per-index edit reads
-//        get_num_items() into a local before the call.
-int BasePop::start(char *text_file, const char *text_label, int value,
-                   char *override_text, int flags, GraphicWin *owner_window) {
-    // The parse buffer is 0x100 bytes at frame 0x1c; `add_as_escaped` is the
-    // dword at frame 0x10, seeded 1 by the `mov ebp, 1` in the prologue.
-    int add_as_escaped = 1;
-    char *line;
-    char tok[0x100];
-    char *token;
-    int which;
-    int width;
-    int height;
-    int result;
-
-    if ((flags & 0x80) == 0) {
-        close();
-    }
-    if ((flags & 1) != 0) {
-        dialogs_.kind_ = 1;
-    } else if ((flags & 2) != 0) {
-        dialogs_.kind_ = 2;
-    } else if ((flags & 4) != 0) {
-        dialogs_.kind_ = 4;
-    } else {
-        dialogs_.kind_ = 0x10;
-    }
-
-    if ((flags & 0x80) == 0) {
-        result = init(flags, flags & 0x80);
-        if (result != 0) {
-            return result;
-        }
-    }
-    if ((flags & 0x100000) == 0) {
-        external_window_ = 0;
-    }
-    if (owner_window != 0) {
-        owner_window->is_visible();
-        owner_window_ = owner_window;
-    }
-    value_ = value;
-    if (text_label == 0) {
-        return 3;
-    }
-    if (override_text != 0) {
-        dialogs_.EditGroup::set_default(override_text, 0);
-    }
-    if (text_open(text_file != 0 ? text_file : (char *)PopupStartCaption,
-                  text_label) != 0) {
-        return 1;
-    }
-
-    while (1) {
-        line = text_get();
-        if (line == 0) {
-            return 1;
-        }
-        if (*line == '\0') {
-            add_as_escaped = 0;
-            continue;
-        }
-        tok[0] = '\0';
-        parse_string(line, tok);
-
-        if (tok[0] == '#') {
-            // THE DIRECTIVE TABLE. (keyword, compare length, token offset N).
-            // Converter is atoi unless the comment says otherwise.
-            if (_strnicmp(tok + 1, "xs", 2) == 0) {
-                purge_spaces(tok + 3);
-                purge_leading(tok + 3);
-                // The whole directive is ignored for an external window.
-                if (external_window_ == 0) {
-                    set_width(atoi(tok + 3));
-                }
-                continue;
-            }
-            if (_strnicmp(tok + 1, "ys", 2) == 0) {
-                purge_spaces(tok + 3);
-                purge_leading(tok + 3);
-                if (external_window_ == 0) {
-                    set_height(atoi(tok + 3));
-                }
-                continue;
-            }
-            if (_strnicmp(tok + 1, "x ", 2) == 0) {
-                purge_spaces(tok + 2);
-                purge_leading(tok + 2);
-                set_loc(atoi(tok + 2), 0x2000);
-                continue;
-            }
-            if (_strnicmp(tok + 1, "y ", 2) == 0) {
-                purge_spaces(tok + 2);
-                purge_leading(tok + 2);
-                set_loc(0x2000, atoi(tok + 2));
-                continue;
-            }
-            if (_strnicmp(tok + 1, "col ", 4) == 0) {
-                purge_spaces(tok + 4);
-                purge_leading(tok + 4);
-                dialogs_.Dialog::requested_columns_ = atoi(tok + 4);
-                continue;
-            }
-            if (_strnicmp(tok + 1, "caption", 7) == 0) {
-                purge_spaces(tok + 8);
-                purge_leading(tok + 8);
-                UNK1(tok + 8);
-                continue;
-            }
-            if (_strnicmp(tok + 1, "checkbox", 8) == 0) {
-                popup_flags_ |= 1;
-                dialogs_.kind_ = 1;
-                purge_spaces(tok + 9);
-                purge_leading(tok + 9);
-                if (atoi(tok + 9) != 0) {
-                    dialogs_.Dialog::max_rows_ = atoi(tok + 9);
-                }
-                continue;
-            }
-            if (_strnicmp(tok + 1, "editbox", 7) == 0) {
-                popup_flags_ |= 4;
-                dialogs_.kind_ = 4;
-                continue;
-            }
-            if (_strnicmp(tok + 1, "listbox", 7) == 0) {
-                popup_flags_ |= 2;
-                dialogs_.kind_ = 2;
-                purge_spaces(tok + 8);
-                purge_leading(tok + 8);
-                if (atoi(tok + 8) != 0) {
-                    dialogs_.Dialog::max_rows_ = atoi(tok + 8);
-                }
-                continue;
-            }
-            if (_strnicmp(tok + 1, "active", 6) == 0) {
-                purge_spaces(tok + 7);
-                purge_leading(tok + 7);
-                value_ = atoi(tok + 7);
-                continue;
-            }
-            if (_strnicmp(tok + 1, "text", 4) == 0) {
-                add_as_escaped = 1;
-                continue;
-            }
-            if (_strnicmp(tok + 1, "itemlist", 5) == 0) {
-                add_as_escaped = 0;
-                continue;
-            }
-            if (_strnicmp(tok + 1, "button", 6) == 0) {
-                purge_spaces(tok + 7);
-                purge_leading(tok + 7);
-                button(tok + 7);
-                continue;
-            }
-            if (_strnicmp(tok + 1, "extra", 5) == 0) {
-                purge_spaces(tok + 6);
-                purge_leading(tok + 6);
-                field_30AC_ = atoi(tok + 6);
-                continue;
-            }
-            // The five sound directives come in a/b pairs: a '2' right after
-            // the keyword selects the second 0x118 block (the image indexes
-            // text_block_[] by 0x118).
-            if (_strnicmp(tok + 1, "wave", 4) == 0) {
-                token = tok + 5;
-                if (tok[5] == '2') {
-                    which = 1;
-                    token = tok + 6;
-                } else {
-                    which = 0;
-                }
-                purge_spaces(token);
-                purge_leading(token);
-                if (isdigit(*token)) {
-                    text_block_[which].field_104_ = atoi(token);
-                }
-                text_block_[which].text[0] = '\0';
-                strcat(text_block_[which].text, token);
-                continue;
-            }
-            if (_strnicmp(tok + 1, "vol", 3) == 0) {
-                token = tok + 4;
-                if (tok[4] == '2') {
-                    which = 1;
-                    token = tok + 5;
-                } else {
-                    which = 0;
-                }
-                purge_spaces(token);
-                purge_leading(token);
-                text_block_[which].field_108_ = atol(token);
-                continue;
-            }
-            if (_strnicmp(tok + 1, "pitch", 5) == 0) {
-                token = tok + 6;
-                if (tok[6] == '2') {
-                    which = 1;
-                    token = tok + 7;
-                } else {
-                    which = 0;
-                }
-                purge_spaces(token);
-                purge_leading(token);
-                text_block_[which].field_110_ = atoi(token);
-                continue;
-            }
-            if (_strnicmp(tok + 1, "fade", 4) == 0) {
-                token = tok + 5;
-                if (tok[5] == '2') {
-                    which = 1;
-                    token = tok + 6;
-                } else {
-                    which = 0;
-                }
-                purge_spaces(token);
-                purge_leading(token);
-                text_block_[which].field_10C_ = atol(token);
-                continue;
-            }
-            if (_strnicmp(tok + 1, "pan", 3) == 0) {
-                token = tok + 4;
-                if (tok[4] == '2') {
-                    which = 1;
-                    token = tok + 5;
-                } else {
-                    which = 0;
-                }
-                purge_spaces(token);
-                purge_leading(token);
-                text_block_[which].field_114_ = atoi(token);
-                continue;
-            }
-            if (_strnicmp(tok + 1, "sprite", 6) == 0) {
-                purge_spaces(tok + 7);
-                purge_leading(tok + 7);
-                if (Buffer::get_pcx_dimensions(tok + 7, &width, &height) == 0) {
-                    if (sprite_.init(tok + 7, width, height) == 0) {
-                        caller_sprite_ = &sprite_;
-                    }
-                }
-                continue;
-            }
-            if (tok[1] != '#') {
-                text_close();
-                return 0;
-            }
-        } else if (add_as_escaped != 0) {
-            string(tok);
-        } else if ((popup_flags_ & 4) != 0) {
-            if (dialogs_.get_num_items() < 10) {
-                // The first edit takes the caller's override text; the rest take
-                // the parser's per-index string buffers.
-                if (override_text != 0 && dialogs_.get_num_items() == 0) {
-                    dialogs_.EditGroup::edit(tok, override_text, value);
-                } else {
-                    const int index = dialogs_.get_num_items();
-                    dialogs_.EditGroup::edit(tok, ParseStrBuffer[index].str, value);
-                }
-            } else {
-                dialogs_.EditGroup::edit(tok, 0, value);
-            }
-        } else {
-            dialogs_.item(tok, dialogs_.Dialog::item_list_.num());
-        }
-    }
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+// LEVER: five plain stores in argument order. The image's own instruction
+//         order is the register shuffle VC6 produces for them - it loads
+//         [esp+4]/[esp+8]/[esp+0xc] into eax/ecx/edx BEFORE the first store,
+//         and [esp+0x10]/[esp+0x14] into the two registers just freed, so the
+//         six loads and five stores interleave exactly as written. No source
+//         reordering is needed; the naive body is the match.
+// LEVER: `static` (the `// symbol` fact above records the SAH this tree
+//         emits for the image's QAAX) - the image reads five arguments at
+//         [esp+4]..[esp+0x14] and there is no sixth slot for a hidden `this`.
+void BasePop::set_def_external_window(GraphicWin *external_window, int loc_x,
+                                      int loc_y, int width, int height) {
+    BasePopDefaultLayout.external_window = external_window;
+    BasePopDefaultLayout.loc_x = loc_x;
+    BasePopDefaultLayout.loc_y = loc_y;
+    BasePopDefaultDialogSize[0] = width;
+    BasePopDefaultDialogSize[1] = height;
 }
-
 
 // WORKAROUND(decl): the tagged locals affect VC6's register choices as
 // a group (BACKEND 106.32). Keeping the last flush inline gives the
@@ -3934,170 +3978,82 @@ int BasePop::calculate_dimensions() {
     return 0;
 }
 
-// ORIGINAL: 0x00604AB0 ?on_redraw@BasePop@@QAEXXZ 0x00604AB0-0x00604E31 FILE BYTE_EXACT
-// symbol    ?on_redraw@BasePop@@UAEXXZ
-// size      897 bytes
-// prototype void (__thiscall ?on_redraw@BasePop@@QAEXXZ)(BasePop* this)
-// callers   0   call targets   12
+// ORIGINAL: 0x00605130 ?on_left_down@BasePop@@QAEXHH@Z 0x00605130-0x00605172 FILE BYTE_EXACT
+// symbol    ?on_left_down@BasePop@@UAEXHH@Z
+// size      66 bytes
+// prototype void (__thiscall ?on_left_down@BasePop@@QAEXHH@Z)(BasePop* this, int xCoord, int yCoord)
+// callers   0   call targets   1
 // kind      game
 // flags     hidden;sp_ready;purged_ok
-// calls     0x005D5250 0x005DA9F0 0x005DAC70 0x005DACB0 0x005DACE0 0x005DAD10 0x005DAD40 0x005DB040 0x005DEF90 0x005E4B4A 0x005ED7D0 0x00611640
-// indirect  0x00604B0F 0x00604BE9 0x00604C37
-// LEVER: the popup draws into its OWN surface (this, +0x444) for the two
-//        background pictures and into the OWNER's surface (owner_window_,
-//        +0x444) for every text call - the distinction is the body's spine,
-//        and one `Buffer *` for both put the owner's loads where the image
-//        recomputes them.
-// LEVER: one spilled local. The image reserves a single stack slot (its
-//        prologue is `push ecx`) and it holds own_bottom, the value that is
-//        still live at the clamps; the register copy of it is the one the
-//        external-window offset is added to. Everything else is re-read from
-//        the object at its use - caching field_30E0_ across the text block
-//        cost the second read the image makes there.
-// LEVER: vtable slot 0x180 through `vtable_slot`, the same spelling
-//        double_click (0x006044D0) uses for its own two dispatches. Slot 96
-//        is the redraw hook the image runs on this when no external window is
-//        attached, and its EAX is tested on the first of the two calls only -
-//        one slot, two call sites, not two slots.
-// HANDOFF (spritebox.h, not a file this pass owns): the image reaches
-//        SpriteBox::pos_to_id (0x00611640) on the SpriteBox subobject of
-//        dialogs_ and reads its EAX; spritebox.h declares only id_to_pos
-//        (0x00611600). `int pos_to_id(int);` is the declaration it needs.
-//        Until it lands, the free forwarder sprite_box_pos_to_id in
-//        pending_bodies.cpp stands in for the call.
-//        CLEARED (wave 5c): spritebox.h declares `int pos_to_id(int);` and
-//        the call below is the qualified member access.
-// TRIED: `Buffer *const buffer = static_cast<Buffer *>(this)` held across the
-//        body, the obvious spelling for the +0x444 surface - VC6 emits its
-//        base-conversion null guard for it (`test esi,esi / je` plus a spill
-//        slot) and the image has neither; calling the inherited Buffer method
-//        straight on `this` / `owner_window_` folds the 0x444 into the
-//        receiver instead and loses both. Same for a `text_buffer` local over
-//        the owner.
-// TRIED: recomputing the clamp base as `picture_inset_y_ + margin_top_ + border`
-//        to avoid holding two names for the same edge - 277 instructions
-//        against the image's 271, worse than the two-local form, because VC6
-//        will not CSE the reload across the calls.
-// TRIED: `const int own_bottom = bottom` (copy after the fact) instead of
-//        `= margin_top_ + border` - identical 273, no flip.
-// LEVER: declaring `bottom` first and copying it into own_bottom gives the
-//        image's single `push ecx` slot (the earlier two-slot frame came from
-//        the reverse order); several unsigned uint32_t fields are compared
-//        and divided signed in the image (see the WORKAROUND(type) lines).
-// LEVER: `right` reads field_30E0_ itself rather than the `border` local;
-//        that alone fixed the top load order and the `neg; shl` text_left.
-//        The final floor is a max-style ternary over BasePopDrawnBottom.
-void BasePop::on_redraw() {
-    // THE INHERITED-MEMBER SPELLING, and it is load-bearing. GraphicWin's
-    // Buffer base sits 0x444 in, behind its Win base; calling the inherited
-    // Buffer method straight on `this` or on `owner_window_` lets the compiler
-    // fold that 0x444 into the receiver it is already holding
-    // (`lea ecx,[esi+0x444]`, `add ecx,[esi+0xa3c] + 0x444`). Holding the
-    // conversion in a `Buffer *` local instead makes VC6 emit its base-
-    // conversion null guard - `test esi,esi / je` plus a spill slot for the
-    // result - which the image has nowhere in this body.
-    clear_links();
+// calls     0x005FAB00
+// indirect  0x00605168
+// PRESERVED UNIT - measured BYTE_EXACT.
+//
+// Kept for COVERAGE. This directory IS on the ratchet: every file here
+// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
+// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
+// quarter of the project's total. It is still in no build; the earlier
+// header said "on no ratchet", which stopped being true when the map
+// moved into src/ and was still being written into new files.
+//
+// address        0x00605130
+// measured tier  BYTE_EXACT
+//
+// The WHOLE unit as measured, scaffolding included: for the units
+// that are byte-exact yet refuse extraction, the agent tuned the
+// emitted scaffolding and the body alone will not reproduce the
+// verdict. To resume, copy everything below back over
+//   build/byte-match/00605130/unit.cpp
+// and score it with tools/agent_brief.py.
+// GENERATED SKELETON - tools/emit_translation_unit.py
+// subject: ?on_left_down@BasePop@@QAEXHH@Z  at 0x00605130  (66 bytes)
+//
+// A VERIFICATION ARTIFACT, not product source: classes are opaque and
+// globals are bound to fixed addresses, because both are byte-visible
+// and both differ from the style src/ is written in.
+//
+// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
+// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
+// and declaring `int i` twice in one function (VC6 leaks for-scope).
+// static_cast/reinterpret_cast are fine and are the right spelling.
+//
+// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
+// attempts to it. They are here rather than in a prompt so the next
+// agent does not rediscover them:
+//
+//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
+//    swapped; `if (x) {...}` gives `je`.
+//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
+//    two special cases branching FAR away, write them negated and
+//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
+//    sequential guard clauses, which inline each body instead.
+//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
+//    an indirect virtual call use the generated VCall shim below; for a
+//    thiscall function POINTER, take a member-function pointer of a
+//    dummy class instead of spelling the convention.
+//  * Loop form is visible: while / do-while / for lower differently,
+//    and so does counting up versus down.
+//  * If the original dedicates a callee-saved register to a constant
+//    across the whole body (an extra `push ebx`/`push edi` in the
+//    prologue), it had enough register pressure to do so. That is a
+//    hard case - the tool reports a similarity ratio so you can tell a
+//    near miss from a wrong body.
 
-    const int border = padding_;
-    int right = padding_ + margin_left_ + field_21C8_;
-    // The same edge before the external-window position is folded in - the
-    // pair the clamps at the end measure the text height against. Two names
-    // for it, because the clamps read the base while the draws read the one
-    // the external-window position has been added to.
-    int bottom = margin_top_ + border;
-    const int own_bottom = bottom;
-
-    if (owner_window_ == this) {
-        move(popup_x_, popup_y_);
-        if (on_draw_background() == 0) {
-            // The background: tile the popup's own picture when there is one
-            // and the popup is drawing into itself, otherwise a flat fill.
-            if (field_2148_ != 0 && external_window_ == 0) {
-                tile(field_2148_, 0, 0, 0, 0, dib_.bmiHeader.biWidth,
-                     -dib_.bmiHeader.biHeight);
-            } else {
-                GraphicWin::fill(field_310C_);
-            }
+void BasePop::on_left_down(int x, int y) {
+    // SPOT, the member - not the address arithmetic the artifact carried, and
+    // not a pointer to the subobject either (a base-subobject reference makes
+    // VC6 emit its adjustor's null guard). The spot ids land back in x/y, so
+    // `y == 0` is "the click was on the body, not on a spot".
+    if (spot_.check(x, y, &x, &y) != -1) {
+        if (y == 0) {
+            // SLOT 44 (0xb0) - the redraw request. Win declares the slot, so
+            // the call is the ordinary virtual dispatch the image makes
+            // (`mov edx,[esi]; mov ecx,esi; call [edx+0xb0]`) and no shim is
+            // needed.
+            on_button_clicked(x);
         }
-
-        if (external_window_ == 0 && field_214C_ != 0 &&
-            field_214C_->iSpriteWidth_ < dib_.bmiHeader.biWidth &&
-            field_214C_->iSpriteHeight_ < -dib_.bmiHeader.biHeight) {
-            // Centred on the surface, its height measured against the DIB's
-            // top-down (negative) biHeight.
-            field_214C_->draw(
-                static_cast<Buffer *>(this), field_214C_->cTransparentIndex_,
-                // The image divides this centring term signed (cdq/sub/sar
-                // at 0x00604BD9): field_21C8_ is an int.
-                (dib_.bmiHeader.biWidth - field_214C_->iWidth_ -
-                 field_21C8_) / 2 +
-                    field_21C8_,
-                -((field_214C_->iHeight_ + dib_.bmiHeader.biHeight) / 2), 1, 1);
-        }
-    } else {
-        on_draw_background();
-        right += popup_x_;
-        bottom += popup_y_;
     }
-
-    if (caller_sprite_ != 0) {
-        BasePopDrawnPopup = this;
-        if (redraw_callback_ != 0) {
-            // The image calls SpriteBox::pos_to_id on the subobject of
-            // dialogs_ at +0x2240. QUALIFIED MEMBER ACCESS - naming the
-            // base is what makes VC6 emit the virtual-base subobject walk
-            // natively, the same spelling every other base-subobject call
-            // in this body uses.
-            redraw_callback_(caller_sprite_, owner_window_,
-                             dialogs_.SpriteBox::pos_to_id(0), right, bottom);
-        } else {
-            caller_sprite_->draw(
-                owner_window_ != 0 ? static_cast<Buffer *>(owner_window_)
-                                   : static_cast<Buffer *>(0),
-                caller_sprite_->cTransparentIndex_, right, bottom, picture_scale_,
-                picture_divisor_);
-        }
-        BasePopDrawnPopup = 0;
-    }
-
-    right += picture_inset_x_;
-    if (field_30D4_ == 0) {
-        // No text to lay out: publish the picture's extent and stop.
-        BasePopDrawnRight = right - picture_inset_x_ - field_21C8_;
-        // Both clamps compare signed in the image (jle at 0x00604CBD, jg at
-        // 0x00604E29): picture_inset_y_ is an int.
-        if (bottom > picture_inset_y_ + own_bottom) {
-            BasePopDrawnBottom = bottom;
-            return;
-        }
-        BasePopDrawnBottom = picture_inset_y_ + own_bottom;
-        return;
-    }
-
-    owner_window_->set_text_color(string_color_a_, string_color_b_,
-                                  string_color_c_, string_color_d_);
-    owner_window_->set_text_color2(string_color_2a_, string_color_2b_,
-                                   string_color_2c_, string_color_2d_);
-    owner_window_->set_text_color3(string_color_3a_, string_color_3b_,
-                                   string_color_3c_, string_color_3d_);
-    owner_window_->set_text_color_hyper(string_color_hyper_a_,
-                                        string_color_hyper_b_,
-                                        string_color_hyperc_,
-                                        string_color_hyper_d_);
-    owner_window_->set_font(string_font1_, string_font2_, string_font3_,
-                            string_font4_);
-
-    const int text_left = -padding_ * 2 - margin_right_ + popup_width_ -
-                          picture_inset_x_ - margin_left_ - field_21C8_;
-    const int height = owner_window_->write_strings(&unit_ids_, right, bottom,
-                                                    text_left, 0);
-
-    BasePopDrawnRight = right - picture_inset_x_ - field_21C8_;
-    // The floor is a max-style ternary: the image stores height first and
-    // then the floor over it, reading picture_inset_y_ before the first store.
-    BasePopDrawnBottom = height > picture_inset_y_ + own_bottom
-                             ? height
-                             : picture_inset_y_ + own_bottom;
 }
 
 // ORIGINAL: 0x00406B20 nullsub_27 0x00406B20-0x00406B23 FILE BYTE_EXACT

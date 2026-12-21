@@ -42,51 +42,40 @@
 // RECOVERY_OBJECT: v1 0x008A6268 ?SetupMenuFileScratch@@3PADA
 char SetupMenuFileScratch[1024];
 
-// Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x004AE340 ?on_left_click@SetupWin@@QAEXHH@Z 0x004AE340-0x004AE380 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004ae340.cpp", "image:terranx_original.exe:0x004AE340", "Native4AE349/4AE368 preserves original y in EDI across Spot output mutation; feedback receives incoming coordinate.", "recovery/tasks/interface-contract-report-closure.json; bounded UI-five scope preserves original baseline"], "reason": "Recover the original in its genuine UI owner using actual members, globals and base/virtual calls. Retain seed evidence and historical obligations; this binding does not grant a current matching or runtime claim."}
-// symbol    ?on_left_click@SetupWin@@UAEXHH@Z
-void SetupWin::on_left_click(int x, int y) {
-    int position;
-    if (spot_.check(x, y, &position, 0) != -1) {
-        on_mouse_move(x, y);
-        release_modal();
-    }
+// ORIGINAL: 0x004AD880 ??0SetupWin@@QAE@XZ 0x004AD880-0x004AD9C0;0x006595D0-0x0065960C BYTE_EXACT
+// RECOVERY_BINDING: v1 {"reason":"Recover the complete body in its genuine C++ owner, with real embedded members, shared virtual bases, lifecycle and parent operations. Compiler-generated overrides/adjustors replace executable-address or vbtable stand-ins; no current matching claim is granted.","evidence":["git:391d42a9:src/recovered/units/004ad880.cpp","image:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf","recovery/tasks/ui-eight-owner-coverage.json","Original entry 0x004ad880; physical VC6 COFF emitted symbol ??0SetupWin@@QAE@XZ."]}
+SetupWin::SetupWin() {
+    overlay_buffers_[0] = 0;
+    overlay_buffers_[1] = 0;
+    overlay_buffers_[2] = 0;
+    selected_row_ = 0;
+    row_count_ = 0;
+    opening_window_snapshot_ = OpeningWindow;
+    menu_popup_ = 0;
+    screen_width_ = WinScreenWidth;
+    screen_height_ = WinScreenHeight;
 }
 
+// SetupWin::close, 0x004AD9C0. The setup owner clears its per-window fields,
+// closes its Buffer and Spot members, then drains the embedded StringList.
 /*
-Purpose: Unknown; the legacy implementation ignores its arguments and returns 0.
-// ORIGINAL: 0x004ADAD0 ?UNK3@SetupWin@@QAEHH@Z 0x004ADAD0-0x004ADAD5 BYTE_EXACT
-// size      5 bytes
-// prototype int (__thiscall ?UNK3@SetupWin@@QAEHH@Z)(SetupWin* this, int)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: 0, always
-Status: Complete
+Purpose: Clear SetupWin state and release its Buffer, Spot and embedded list.
+// ORIGINAL: 0x004AD9C0 ?close@SetupWin@@QAEXXZ 0x004AD9C0-0x004ADA7B FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned original 0x004AD9C0..0x004ADA7A is ?close@SetupWin@@QAEXXZ; inspect --callers finds 13 direct incoming calls in mapped newgame.cpp spans.", "Pinned operation order is selected_row, row_count, field_A14, field_A18, Buffer::close at +0xA44, Spot::shutdown at +0xFD4, embedded list cleanup at +0xFE0, and unconditional cursor reset at +0xFF4. These are existing SetupWin members.", "The +0xFE0 record is the declared embedded StringList menu_entries_; StringStructEntry/payload types and StringList::on_remove/remove_all are source-owned. `StringStruct::remove_all` uses the same head/next/payload callback and deleting sequence as the pinned loop, with a live entry_count_ reload each iteration.", "SetupWin::~SetupWin already uses menu_entries_.remove_all() after the same state/Buffer/Spot cleanup. This migration does not broaden SetupWin extent or invent the unused item_texts_ pointer as the list owner.", "Pinned standalone destructor 4AE790 restores SetupWin vptrs, performs close-state/Buffer/Spot/list cleanup, then destroys its actual members and GraphicWin base.", "All 13 mapped newgame calls to 4AD9C0 follow identical derived vptr restoration and precede member/base destruction: compiler-expanded destructor-body calls, not explicit pre-destruction closes.", "Pinned Popup close404900 and BasePop destructor4064D0 are distinct identities; terminal Popup close calls likewise belong to generated Popup destruction. Preserve config_game nonterminal close before object reuse.", "size_of_planet and custom_planet declare Popup before SetupWin; map_menu/top_menu declare SetupWin before Popup; config_game declares Popup before SetupWin. Reverse automatic destruction reproduces the observed owner order.", "Pinned size_of_planet success writes UnkBitfield1 before SetupWin destruction; config_game mode-bit2 success converges on common destruction. Automatic lifetimes cover both without duplicate terminal close calls."], "reason": "Recover SetupWin cleanup through its genuine members and ordinary destructor lifetime. The destructor invokes close once before compiler-owned member/base teardown; callers rely on automatic destruction rather than duplicate explicit closes. Original normal/error/exceptional cleanup and historical matching obligations remain; no new matching claim."}
+// symbol    ?close@SetupWin@@QAEXXZ
 */
-int SetupWin::UNK3(int) {
-    return 0;
+void SetupWin::close() {
+    selected_row_ = 0;
+    row_count_ = 0;
+    screen_width_ = 0;
+    screen_height_ = 0;
+    buffer_.close();
+    spot_.shutdown();
+
+    StringList &entries = menu_entries_;
+    entries.remove_all();
+    entries.current_position_ = 0;
 }
-
-
-/*
-Purpose: Unknown; the legacy implementation ignores its arguments and returns 0.
-// ORIGINAL: 0x004ADAE0 ?UNK4@SetupWin@@QAEHH@Z 0x004ADAE0-0x004ADAE5 BYTE_EXACT
-// size      5 bytes
-// prototype int (__thiscall ?UNK4@SetupWin@@QAEHH@Z)(SetupWin* this, int)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: 0, always
-Status: Complete
-*/
-int SetupWin::UNK4(int) {
-    return 0;
-}
-
 
 /*
 Purpose: Scale the argument by the field at 0xA14 and divide by 1024.
@@ -127,7 +116,6 @@ int SetupWin::UNK1(int pos) {
                                 * static_cast<uint32_t>(pos)) / 1024;
 }
 
-
 /*
 Purpose: As UNK1, over the field at 0xA18 and dividing by 768.
 
@@ -159,6 +147,37 @@ int SetupWin::UNK2(int pos) {
                                 * static_cast<uint32_t>(pos)) / 768;
 }
 
+/*
+Purpose: Unknown; the legacy implementation ignores its arguments and returns 0.
+// ORIGINAL: 0x004ADAD0 ?UNK3@SetupWin@@QAEHH@Z 0x004ADAD0-0x004ADAD5 BYTE_EXACT
+// size      5 bytes
+// prototype int (__thiscall ?UNK3@SetupWin@@QAEHH@Z)(SetupWin* this, int)
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: 0, always
+Status: Complete
+*/
+int SetupWin::UNK3(int) {
+    return 0;
+}
+
+/*
+Purpose: Unknown; the legacy implementation ignores its arguments and returns 0.
+// ORIGINAL: 0x004ADAE0 ?UNK4@SetupWin@@QAEHH@Z 0x004ADAE0-0x004ADAE5 BYTE_EXACT
+// size      5 bytes
+// prototype int (__thiscall ?UNK4@SetupWin@@QAEHH@Z)(SetupWin* this, int)
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: 0, always
+Status: Complete
+*/
+int SetupWin::UNK4(int) {
+    return 0;
+}
 
 /*
 // ORIGINAL: 0x004ADAF0 ?do_menu@SetupWin@@QAEHPADHH@Z 0x004ADAF0-0x004ADB11 BYTE_EXACT
@@ -404,6 +423,18 @@ int SetupWin::do_menu_rightside(char *filename, int flags) {
     return static_cast<int>(selected_row_);
 }
 
+// Superseded seed deleted; seed paths below are historical Git provenance.
+// ORIGINAL: 0x004AE340 ?on_left_click@SetupWin@@QAEXHH@Z 0x004AE340-0x004AE380 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004ae340.cpp", "image:terranx_original.exe:0x004AE340", "Native4AE349/4AE368 preserves original y in EDI across Spot output mutation; feedback receives incoming coordinate.", "recovery/tasks/interface-contract-report-closure.json; bounded UI-five scope preserves original baseline"], "reason": "Recover the original in its genuine UI owner using actual members, globals and base/virtual calls. Retain seed evidence and historical obligations; this binding does not grant a current matching or runtime claim."}
+// symbol    ?on_left_click@SetupWin@@UAEXHH@Z
+void SetupWin::on_left_click(int x, int y) {
+    int position;
+    if (spot_.check(x, y, &position, 0) != -1) {
+        on_mouse_move(x, y);
+        release_modal();
+    }
+}
+
 // ORIGINAL: 0x004AE380 ?on_mouse_move@SetupWin@@QAEHHH@Z 0x004AE380-0x004AE3DA BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/unrecovered/004ae380.cpp"], "reason": "Home SetupWin hover selection through typed Spot and selected-item fields"}
 // symbol    ?on_mouse_move@SetupWin@@UAEXHH@Z
@@ -424,6 +455,39 @@ void SetupWin::on_mouse_move(int x, int y) {
     soft_update();
 }
 
+// RECOVERY_ASSOCIATED: v1 switch_targets 0x004AE3E0 0x004AE4A0 0x004AE4B4 0x004AE3FE
+// RECOVERY_ASSOCIATED: v1 switch_selector 0x004AE3E0 0x004AE4B4 0x004AE4D0 0x004AE3F8
+// ORIGINAL: 0x004AE3E0 ?on_key_click@SetupWin@@QAEHHH@Z 0x004AE3E0-0x004AE49D BYTE_EXACT
+// RECOVERY_BINDING: v1 {"reason":"Recover the complete body in its genuine C++ owner, with real embedded members, shared virtual bases, lifecycle and parent operations. Compiler-generated overrides/adjustors replace executable-address or vbtable stand-ins; no current matching claim is granted.","evidence":["git:391d42a9:src/unrecovered/004ae3e0.cpp","image:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf","recovery/tasks/ui-eight-owner-coverage.json","Original entry 0x004ae3e0; physical VC6 COFF emitted symbol ?on_key_click@SetupWin@@UAEHHH@Z."]}
+// symbol    ?on_key_click@SetupWin@@UAEHHH@Z
+int SetupWin::on_key_click(int, int key) {
+    int current;
+    int next;
+    switch (key) {
+    case 0x26:
+        current = static_cast<int>(selected_row_);
+        next = current == 0 ? row_count_ - 1 : current - 1;
+        goto selection_changed;
+    case 0x28:
+        current = static_cast<int>(selected_row_);
+        next = current == row_count_ - 1 ? 0 : current + 1;
+selection_changed:
+        draw_item(current, 0);
+        selected_row_ = static_cast<uint32_t>(next);
+        draw_item(next, 1);
+        soft_update();
+        return 1;
+    case 0x1b:
+        selected_row_ = static_cast<uint32_t>(-1);
+        release_modal();
+        return 1;
+    case 0x0d:
+        release_modal();
+        return 1;
+    default:
+        return 0;
+    }
+}
 
 // ORIGINAL: 0x004AE4D0 ?draw_item@SetupWin@@QAEHHH@Z 0x004AE4D0-0x004AE757 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004ae4d0.cpp", "source:src/setupwin.h:SetupWin", "source:src/stringstruct.h:StringList", "source:src/game.h:opening_window"], "reason": "Restore the item-row painter, text cursor, and selected overlay through typed SetupWin members and a real StringList; the opening-window producer remains a separate storage migration."}
@@ -489,43 +553,6 @@ void SetupWin::draw_item(int position, int selected) {
     }
 }
 
-// ORIGINAL: 0x004AD880 ??0SetupWin@@QAE@XZ 0x004AD880-0x004AD9C0;0x006595D0-0x0065960C BYTE_EXACT
-// RECOVERY_BINDING: v1 {"reason":"Recover the complete body in its genuine C++ owner, with real embedded members, shared virtual bases, lifecycle and parent operations. Compiler-generated overrides/adjustors replace executable-address or vbtable stand-ins; no current matching claim is granted.","evidence":["git:391d42a9:src/recovered/units/004ad880.cpp","image:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf","recovery/tasks/ui-eight-owner-coverage.json","Original entry 0x004ad880; physical VC6 COFF emitted symbol ??0SetupWin@@QAE@XZ."]}
-SetupWin::SetupWin() {
-    overlay_buffers_[0] = 0;
-    overlay_buffers_[1] = 0;
-    overlay_buffers_[2] = 0;
-    selected_row_ = 0;
-    row_count_ = 0;
-    opening_window_snapshot_ = OpeningWindow;
-    menu_popup_ = 0;
-    screen_width_ = WinScreenWidth;
-    screen_height_ = WinScreenHeight;
-}
-
-// SetupWin::close, 0x004AD9C0. The setup owner clears its per-window fields,
-// closes its Buffer and Spot members, then drains the embedded StringList.
-/*
-Purpose: Clear SetupWin state and release its Buffer, Spot and embedded list.
-// ORIGINAL: 0x004AD9C0 ?close@SetupWin@@QAEXXZ 0x004AD9C0-0x004ADA7B FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned original 0x004AD9C0..0x004ADA7A is ?close@SetupWin@@QAEXXZ; inspect --callers finds 13 direct incoming calls in mapped newgame.cpp spans.", "Pinned operation order is selected_row, row_count, field_A14, field_A18, Buffer::close at +0xA44, Spot::shutdown at +0xFD4, embedded list cleanup at +0xFE0, and unconditional cursor reset at +0xFF4. These are existing SetupWin members.", "The +0xFE0 record is the declared embedded StringList menu_entries_; StringStructEntry/payload types and StringList::on_remove/remove_all are source-owned. `StringStruct::remove_all` uses the same head/next/payload callback and deleting sequence as the pinned loop, with a live entry_count_ reload each iteration.", "SetupWin::~SetupWin already uses menu_entries_.remove_all() after the same state/Buffer/Spot cleanup. This migration does not broaden SetupWin extent or invent the unused item_texts_ pointer as the list owner.", "Pinned standalone destructor 4AE790 restores SetupWin vptrs, performs close-state/Buffer/Spot/list cleanup, then destroys its actual members and GraphicWin base.", "All 13 mapped newgame calls to 4AD9C0 follow identical derived vptr restoration and precede member/base destruction: compiler-expanded destructor-body calls, not explicit pre-destruction closes.", "Pinned Popup close404900 and BasePop destructor4064D0 are distinct identities; terminal Popup close calls likewise belong to generated Popup destruction. Preserve config_game nonterminal close before object reuse.", "size_of_planet and custom_planet declare Popup before SetupWin; map_menu/top_menu declare SetupWin before Popup; config_game declares Popup before SetupWin. Reverse automatic destruction reproduces the observed owner order.", "Pinned size_of_planet success writes UnkBitfield1 before SetupWin destruction; config_game mode-bit2 success converges on common destruction. Automatic lifetimes cover both without duplicate terminal close calls."], "reason": "Recover SetupWin cleanup through its genuine members and ordinary destructor lifetime. The destructor invokes close once before compiler-owned member/base teardown; callers rely on automatic destruction rather than duplicate explicit closes. Original normal/error/exceptional cleanup and historical matching obligations remain; no new matching claim."}
-// symbol    ?close@SetupWin@@QAEXXZ
-*/
-void SetupWin::close() {
-    selected_row_ = 0;
-    row_count_ = 0;
-    screen_width_ = 0;
-    screen_height_ = 0;
-    buffer_.close();
-    spot_.shutdown();
-
-    StringList &entries = menu_entries_;
-    entries.remove_all();
-    entries.current_position_ = 0;
-}
-
-
-
 // ORIGINAL: 0x004AE790 ??1SetupWin@@QAE@XZ 0x004AE790-0x004AE99E;0x006596A0-0x006596F5 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:391d42a9:src/recovered/units/004ae790.cpp", "image:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf", "recovery/tasks/ui-eight-owner-coverage.json", "Original entry 0x004ae790; physical VC6 COFF emitted symbol ??1SetupWin@@UAE@XZ.", "Pinned standalone destructor 4AE790 restores SetupWin vptrs, performs close-state/Buffer/Spot/list cleanup, then destroys its actual members and GraphicWin base.", "All 13 mapped newgame calls to 4AD9C0 follow identical derived vptr restoration and precede member/base destruction: compiler-expanded destructor-body calls, not explicit pre-destruction closes.", "Pinned Popup close404900 and BasePop destructor4064D0 are distinct identities; terminal Popup close calls likewise belong to generated Popup destruction. Preserve config_game nonterminal close before object reuse.", "size_of_planet and custom_planet declare Popup before SetupWin; map_menu/top_menu declare SetupWin before Popup; config_game declares Popup before SetupWin. Reverse automatic destruction reproduces the observed owner order.", "Pinned size_of_planet success writes UnkBitfield1 before SetupWin destruction; config_game mode-bit2 success converges on common destruction. Automatic lifetimes cover both without duplicate terminal close calls."], "reason": "Recover SetupWin cleanup through its genuine members and ordinary destructor lifetime. The destructor invokes close once before compiler-owned member/base teardown; callers rely on automatic destruction rather than duplicate explicit closes. Original normal/error/exceptional cleanup and historical matching obligations remain; no new matching claim."}
 // symbol    ??1SetupWin@@UAE@XZ
@@ -547,40 +574,6 @@ inline SetupWin::~SetupWin() {
     StringList &entries = menu_entries_;
     entries.remove_all();
     entries.current_position_ = 0;
-}
-
-// RECOVERY_ASSOCIATED: v1 switch_targets 0x004AE3E0 0x004AE4A0 0x004AE4B4 0x004AE3FE
-// RECOVERY_ASSOCIATED: v1 switch_selector 0x004AE3E0 0x004AE4B4 0x004AE4D0 0x004AE3F8
-// ORIGINAL: 0x004AE3E0 ?on_key_click@SetupWin@@QAEHHH@Z 0x004AE3E0-0x004AE49D BYTE_EXACT
-// RECOVERY_BINDING: v1 {"reason":"Recover the complete body in its genuine C++ owner, with real embedded members, shared virtual bases, lifecycle and parent operations. Compiler-generated overrides/adjustors replace executable-address or vbtable stand-ins; no current matching claim is granted.","evidence":["git:391d42a9:src/unrecovered/004ae3e0.cpp","image:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf","recovery/tasks/ui-eight-owner-coverage.json","Original entry 0x004ae3e0; physical VC6 COFF emitted symbol ?on_key_click@SetupWin@@UAEHHH@Z."]}
-// symbol    ?on_key_click@SetupWin@@UAEHHH@Z
-int SetupWin::on_key_click(int, int key) {
-    int current;
-    int next;
-    switch (key) {
-    case 0x26:
-        current = static_cast<int>(selected_row_);
-        next = current == 0 ? row_count_ - 1 : current - 1;
-        goto selection_changed;
-    case 0x28:
-        current = static_cast<int>(selected_row_);
-        next = current == row_count_ - 1 ? 0 : current + 1;
-selection_changed:
-        draw_item(current, 0);
-        selected_row_ = static_cast<uint32_t>(next);
-        draw_item(next, 1);
-        soft_update();
-        return 1;
-    case 0x1b:
-        selected_row_ = static_cast<uint32_t>(-1);
-        release_modal();
-        return 1;
-    case 0x0d:
-        release_modal();
-        return 1;
-    default:
-        return 0;
-    }
 }
 
 // ORIGINAL: 0x004AE9A0 ??_GSetupWin@@WEEE@AEPAXI@Z 0x004AE9A0-0x004AE9AB FILE BYTE_EXACT

@@ -58,39 +58,7 @@ MultiDebug::MultiDebug() {
     net_ = 0;
 }
 
-// ORIGINAL: 0x005C9E00 ??1MultiDebug@@QAE@XZ 0x005C9E00-0x005C9E77;0x00662AD0-0x00662AF0 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"reason":"The retained destructor seed identifies the complete MultiDebug teardown and its Font/GraphicWin cleanup funclets; the declared members own these lifetimes.","evidence":["src/unrecovered/005c9e00.cpp","original:0x005C9E3C clears net_ before Time, Font and GraphicWin teardown","original:0x00662AD0-0x00662AF0 contains the base and font cleanup funclets"]}
-// Deleted seed provenance: git:ee30a69d14801283c26950b1385f39f087e6d82b:src/unrecovered/005c9e00.cpp
-// symbol    ??1MultiDebug@@UAE@XZ
-// The complete destructor clears the session before Time, Font and GraphicWin
-// teardown. Their reverse declaration order also owns exception cleanup;
-// explicitly calling the original destructor here would destroy them twice.
-MultiDebug::~MultiDebug() {
-    net_ = 0;
-}
-
-// ORIGINAL: 0x005C9E80 ??_GMultiDebug@@UAEPAXI@Z 0x005C9E80-0x005C9EA1 FILE BYTE_EXACT
-// symbol    ??_GMultiDebug@@UAEPAXI@Z
-// Natural scalar deletion calls the complete destructor and conditionally
-// releases the object. The Buffer-base entry below adjusts to this receiver.
-
-/*
-Purpose: Close the debug session by clearing its network pointer.
-// ORIGINAL: 0x005C98E0 ?close@MultiDebug@@QAEXXZ 0x005C98E0-0x005C98EB BYTE_EXACT
-// size      11 bytes
-// prototype void (__thiscall ?close@MultiDebug@@QAEXXZ)(MultiDebug* this)
-// callers   1   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: n/a
-Status: Complete
-*/
-void MultiDebug::close() {
-    net_ = 0;
-}
-
-// RECOVERY_LITERAL: v1 0x00691E80 0x00691E90 $SG46522 0x005C9860
+// RECOVERY_LITERAL: v1 0x00691E80 0x00691E90 $SG46516 0x005C9860
 /*
 Purpose: Bring the standing debug window up on its GraphicWin base, then
          arm the pieces that make it a debug window: the face it draws with,
@@ -133,6 +101,32 @@ int MultiDebug::init(Net *net, Win *window, unsigned char *shadow_table) {
     return 0;
 }
 
+// ORIGINAL: 0x005C9E80 ??_GMultiDebug@@UAEPAXI@Z 0x005C9E80-0x005C9EA1 FILE BYTE_EXACT
+// symbol    ??_GMultiDebug@@UAEPAXI@Z
+// Natural scalar deletion calls the complete destructor and conditionally
+// releases the object. The Buffer-base entry below adjusts to this receiver.
+
+/*
+Purpose: Close the debug session by clearing its network pointer.
+// ORIGINAL: 0x005C98E0 ?close@MultiDebug@@QAEXXZ 0x005C98E0-0x005C98EB BYTE_EXACT
+// size      11 bytes
+// prototype void (__thiscall ?close@MultiDebug@@QAEXXZ)(MultiDebug* this)
+// callers   1   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: n/a
+Status: Complete
+*/
+void MultiDebug::close() {
+    net_ = 0;
+}
+
+// ORIGINAL: 0x005C98F0 ?timer_callback@MultiDebug@@QAEXXZ 0x005C98F0-0x005C98F8 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"reason":"Recover MultiDebug's existing instance callback as a typed call to its inherited redraw slot, replacing the seed-only vtable-shaped shim.","evidence":["original:0x005C98F0 dispatches the receiver through virtual slot 62", "source:src/win.h declares redraw at slot 62 and src/graphicwin.h provides the inherited redraw implementation", "source:src/multidebug.cpp timer_callback_daemon already dispatches self->redraw() on the same MultiDebug receiver"]}
+void MultiDebug::timer_callback() {
+    redraw();
+}
 
 /*
 Purpose: Forward the timer tick to the object's own virtual slot 62.
@@ -141,7 +135,7 @@ Purpose: Forward the timer tick to the object's own virtual slot 62.
 // The original loads its sole payload from [ebp+8] and returns with plain
 // ret. The catalogue's Q spelling is not evidence of a hidden C++ receiver.
 // size      20 bytes
-// prototype 
+// prototype
 // callers   0   call targets   0
 // kind      game
 // flags     frame;hidden;sp_ready;purged_ok
@@ -155,12 +149,6 @@ void __cdecl MultiDebug::timer_callback_daemon(int context) {
     if (self != 0) {
         self->redraw();
     }
-}
-
-// ORIGINAL: 0x005C98F0 ?timer_callback@MultiDebug@@QAEXXZ 0x005C98F0-0x005C98F8 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"reason":"Recover MultiDebug's existing instance callback as a typed call to its inherited redraw slot, replacing the seed-only vtable-shaped shim.","evidence":["original:0x005C98F0 dispatches the receiver through virtual slot 62", "source:src/win.h declares redraw at slot 62 and src/graphicwin.h provides the inherited redraw implementation", "source:src/multidebug.cpp timer_callback_daemon already dispatches self->redraw() on the same MultiDebug receiver"]}
-void MultiDebug::timer_callback() {
-    redraw();
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -253,6 +241,17 @@ void MultiDebug::on_redraw() {
     }
 }
 
+// ORIGINAL: 0x005C9E00 ??1MultiDebug@@QAE@XZ 0x005C9E00-0x005C9E77;0x00662AD0-0x00662AF0 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"reason":"The retained destructor seed identifies the complete MultiDebug teardown and its Font/GraphicWin cleanup funclets; the declared members own these lifetimes.","evidence":["src/unrecovered/005c9e00.cpp","original:0x005C9E3C clears net_ before Time, Font and GraphicWin teardown","original:0x00662AD0-0x00662AF0 contains the base and font cleanup funclets"]}
+// Deleted seed provenance: git:ee30a69d14801283c26950b1385f39f087e6d82b:src/unrecovered/005c9e00.cpp
+// symbol    ??1MultiDebug@@UAE@XZ
+// The complete destructor clears the session before Time, Font and GraphicWin
+// teardown. Their reverse declaration order also owns exception cleanup;
+// explicitly calling the original destructor here would destroy them twice.
+MultiDebug::~MultiDebug() {
+    net_ = 0;
+}
+
 /*
 Purpose: Step the receiver back to the subobject ??_GMultiDebug@@UAEPAXI@Z
          expects, then forward unchanged.
@@ -264,7 +263,7 @@ Purpose: Step the receiver back to the subobject ??_GMultiDebug@@UAEPAXI@Z
 //   and the receiver stays in ECX. `WEEE@` re-demangles to
 //   adjustor{1092} and 1092 == 0x444, the constant subtracted
 // size      11 bytes
-// prototype 
+// prototype
 // callers   0   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok

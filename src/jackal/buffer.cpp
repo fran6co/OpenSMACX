@@ -62,14 +62,10 @@
 // RECOVERY_IMPORT: v1 __imp__Pie@36 GDI32.dll name:Pie
 // RECOVERY_IMPORT: v1 __imp__Ellipse@20 GDI32.dll name:Ellipse
 
-
-
-
 // THE ORIGINAL'S MIN, which evaluates both arguments twice. `write_cent_l`
 // calls `strlen` four times because it uses this twice, and that is not a
 // transcription artefact - it is what a macro does and what the image has.
 #define BUFFER_MIN(a, b) ((a) < (b) ? (a) : (b))
-
 
 // The `link_labels_` table's length, needed by the constructor as well as by
 // `init` and `close`, so it is declared ahead of all three.
@@ -152,7 +148,6 @@ values, so their order is genuinely not observable.
 // 0x00404420 are independently mapped in graphicwin.cpp.
 inline GraphicWin *Buffer::is_graphicwin() { return nullptr; }
 
-
 /*
 Purpose: Destroy a Buffer by installing its virtual table, releasing every
          owned resource, and destroying the trailing Spot subobject.
@@ -194,7 +189,33 @@ Status: Complete
 
 Buffer::~Buffer() { close(); }
 
+// Text layout switch tables, keyed by the owning function address.
+// RECOVERY_ASSOCIATED: v1 switch_targets 0x005DC410 0x005DC70C 0x005DC728 0x005DC50F
+// RECOVERY_ASSOCIATED: v1 switch_selector 0x005DC410 0x005DC728 0x005DC782 0x005DC509
+// RECOVERY_ASSOCIATED: v1 switch_targets 0x005DC7C0 0x005DCA04 0x005DCA20 0x005DC8B8
+// RECOVERY_ASSOCIATED: v1 switch_selector 0x005DC7C0 0x005DCA20 0x005DCA7A 0x005DC8B2
+// RECOVERY_ASSOCIATED: v1 switch_targets 0x005DCAE0 0x005DCE24 0x005DCE40 0x005DCBD0
+// RECOVERY_ASSOCIATED: v1 switch_selector 0x005DCAE0 0x005DCE40 0x005DCE9A 0x005DCBCA
 
+// The GDI text colour: an RGB from the DIB colour table when the buffer is
+// palette-backed (init flag 4), otherwise a palette-relative index. A textual
+// macro, as the image shows: 0x005DBE98/0x005DBEBD re-read the colour word
+// from memory in the index arm instead of reusing the loaded table index.
+// Both write_raw_l sites use it; VC6 merges the two SetTextColor calls of
+// the run-colour site into one (0x005DC08A).
+#define BUFFER_SET_TEXT_COLOR(color)                                          \
+    if ((init_flags_ & 4) != 0)                                               \
+        SetTextColor(hdc2_, RGB(dib_.bmiColors[color].rgbRed,                 \
+                                dib_.bmiColors[color].rgbGreen,               \
+                                dib_.bmiColors[color].rgbBlue));              \
+    else                                                                      \
+        SetTextColor(hdc2_, (WORD)(color) | 0x10ff0000)
+
+static inline void buffer_rect_extent(const RECT *, int *, int *, int *, int *);
+// RECOVERY_OBJECT: v1 0x0066FDB8 _BufferGouraudScale256
+static const float BufferGouraudScale256 = 256.0f;
+static int buffer_gouraud_difference(int, int);
+static void buffer_gouraud_edge_step(EdgeScan &);
 
 /*
 Purpose: Release every resource the buffer owns and reset it to its
@@ -323,7 +344,6 @@ void Buffer::close() {
     palette_ = nullptr;
     init_flags_ = 0;
 }
-
 
 /*
 Purpose: Give the buffer a size and the storage behind it - a DirectDraw
@@ -568,6 +588,21 @@ int Buffer::probe_image_file(const char *filename, Palette *, int, int) {
 // shared lock pair is `get_data` / `free_data`.
 // ---------------------------------------------------------------------------
 
+// ORIGINAL: 0x005D7AE0 sub_5d7ae0 0x005D7AE0-0x005D7B1D BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["task:graphicwin-buffer-input-owner", "pinned:5D54A0/5D54D0 adjust GraphicWin receiver to Buffer at +444; 5D7AE0 forwards unchanged receiver to load_pcx.", "pinned:5D5590 virtual Win resize slot3, failure return, then move and Buffer palette synchronization in that order.", "pinned:5D7AE0 input fields +C/+10 only; PcxInputView is an accessed-prefix description, not a proven complete allocation or original name.", "historical seed:src/recovered/005d7ae0.cpp; original mappings and parsed findings preserved."], "reason": "Rehome the original operation into genuine GraphicWin/Buffer inheritance and methods, preserving historical identity, spans, claims and findings."}
+// symbol    ?load_pcx_from_source@Buffer@@QAEHPAUPcxInputView@@PAVPalette@@HH@Z
+int Buffer::load_pcx_from_source(PcxInputView *source, Palette *palette,
+                                 int color_base, int color_count) {
+  if (source == 0) {
+    return 3;
+  }
+  if (source->data_ == 0) {
+    return 7;
+  }
+  return load_pcx(source->data_, source->size_, palette, color_base,
+                  color_count);
+}
+
 // ORIGINAL: 0x005D7B20 ?load_tga@Buffer@@QAGHPBD@Z 0x005D7B20-0x005D7B36 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/recovered/units/005d7b20.cpp"], "reason": "Retain the existing source implementation and complete original mapping. Superseded scaffold retired at user request; historical claims and seed findings are transferred, not freshly granted. Current matching/restoration and any documented unfinished stages remain obligations."}
 // symbol    ?load_tga@Buffer@@SGHPBD@Z
@@ -610,11 +645,11 @@ int __stdcall Buffer::load_tga(const char * a1, Palette * a2, int a3, int a4) {
         goto has_ext;
     }
     switch (Language) {
-// RECOVERY_LITERAL: v1 0x00696C58 0x00696C5D $SG43388 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C58 0x00696C5D $SG43409 0x005D7B40
         case 1: strcat(path, ".tgf"); break;
-// RECOVERY_LITERAL: v1 0x00696C60 0x00696C65 $SG43390 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C60 0x00696C65 $SG43411 0x005D7B40
         case 2: strcat(path, ".tgg"); break;
-// RECOVERY_LITERAL: v1 0x00696C68 0x00696C6D $SG43392 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C68 0x00696C6D $SG43413 0x005D7B40
         default: strcat(path, ".tga"); break;
     }
   has_ext:
@@ -666,11 +701,11 @@ int __stdcall Buffer::load_bmp(const char * a1, Palette * a2, int a3, int a4) {
         goto has_ext;
     }
     switch (Language) {
-// RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG43421 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG43442 0x005D7CA0
         case 1: strcat(path, ".bmf"); break;
-// RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG43423 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG43444 0x005D7CA0
         case 2: strcat(path, ".bmg"); break;
-// RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG43425 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG43446 0x005D7CA0
         default: strcat(path, ".bmp"); break;
     }
   has_ext:
@@ -737,7 +772,7 @@ int Buffer::load_pcx(const char *filename, Palette *palette, int tgl, int height
         --scan;
     }
     if (scan == path) {
-// RECOVERY_LITERAL: v1 0x00696C88 0x00696C8D $SG43445 0x005D7DE0
+// RECOVERY_LITERAL: v1 0x00696C88 0x00696C8D $SG43466 0x005D7DE0
         strcat(path, ".pcx");
     }
 
@@ -768,7 +803,6 @@ int __stdcall Buffer::probe_pcx(const char *filename, Palette *palette,
     }
     return 0;
 }
-
 
 /*
 Purpose: Clip the buffer to a rectangle, updating the GDI clip region and the
@@ -903,6 +937,10 @@ int Buffer::set_clip(int left, int top, int width, int height) {
     return set_clip(&area);
 }
 
+// All buffer blitters borrow the same Sprite descriptor. Its real object
+// definition and original construction evidence are below.
+// It shares the special-text cleanup byte, but uses its independent bit 2.
+
 /*
 Purpose: Build a RECT from the four coordinates and forward to the RECT
          overload.
@@ -921,10 +959,6 @@ int Buffer::fill(int left, int top, int width, int height, int color) {
     SetRect(&area, left, top, left + width, top + height);
     return fill(&area, color);
 }
-
-// All buffer blitters borrow the same Sprite descriptor. Its real object
-// definition and original construction evidence are below.
-// It shares the special-text cleanup byte, but uses its independent bit 2.
 
 // ORIGINAL: 0x005D8290 ?setup_buff_sprite@Buffer@@QAEXH@Z 0x005D8290-0x005D835C FILE BYTE_EXACT
 // LEVER: NAMED MEMBERS AND THE REAL INTERFACE. This was `*(int *)((char *)this
@@ -1061,25 +1095,6 @@ int Buffer::draw(Buffer *destination, int index, int x, int y,
     return result;
 }
 
-
-// Original entries 5D8650, 5D8FE0 and 5D91D0 have the same Buffer receiver,
-// field accesses and shared Sprite publisher as draw_dest_source at 5D8DF0.
-// These are actual Buffer members, not an invented subclass or a second
-// Sprite layout. Existing Buffer friendship grants access to the real owner.
-// draw_unk2 is provisional; its callee at 5E4AEA is an original zero-return
-// drawing hook. The destination remains a genuine Buffer pointer throughout.
-// ORIGINAL: 0x005D8650 sub_5d8650 0x005D8650-0x005D873E FILE BYTE_EXACT
-// symbol    ?draw_unk2@Buffer@@QAEHPAV1@HHHH@Z
-// size      238 bytes
-int Buffer::draw_unk2(Buffer *source, int transparent_in, int x, int y,
-                           int table) {
-    setup_buff_sprite(transparent_in);
-    int result = shared_sprite_.draw_noop(source,
-                                      transparent_in, x, y, table);
-    release_buff_sprite();
-    return result;
-}
-
 // Provisional capacity: independent native capacity evidence is absent.
 // The1024-byte proposal uses the next independent global boundary,
 // with explicit coordinator/user approval for build continuity only.
@@ -1087,8 +1102,6 @@ int Buffer::draw_unk2(Buffer *source, int transparent_in, int x, int y,
 // unbounded strcat/memcpy and their original overflow obligations.
 // RECOVERY_OBJECT: v1 0x009B33CC ?BufferFlyingText@@3PADA
 char BufferFlyingText[1024];
-
-
 
 extern char BufferFlyingText[];
 // RECOVERY_OBJECT: v1 0x009B3A90 ?BufferFlyingX@@3HA
@@ -1110,7 +1123,23 @@ char BufferWriteSpace[] = " ";
 // RECOVERY_OBJECT: v1 0x00696CE0 ?BufferCenteredSpace@@3PADA
 char BufferCenteredSpace[] = " ";
 
-
+// Original entries 5D8650, 5D8FE0 and 5D91D0 have the same Buffer receiver,
+// field accesses and shared Sprite publisher as draw_dest_source at 5D8DF0.
+// These are actual Buffer members, not an invented subclass or a second
+// Sprite layout. Existing Buffer friendship grants access to the real owner.
+// draw_unk2 is provisional; its callee at 5E4AEA is an original zero-return
+// drawing hook. The destination remains a genuine Buffer pointer throughout.
+// ORIGINAL: 0x005D8650 sub_5d8650 0x005D8650-0x005D873E FILE BYTE_EXACT
+// symbol    ?draw_unk2@Buffer@@QAEHPAV1@HHHH@Z
+// size      238 bytes
+int Buffer::draw_unk2(Buffer *source, int transparent_in, int x, int y,
+                           int table) {
+    setup_buff_sprite(transparent_in);
+    int result = shared_sprite_.draw_noop(source,
+                                      transparent_in, x, y, table);
+    release_buff_sprite();
+    return result;
+}
 
 // ORIGINAL: 0x005D8740 sub_5d8740 0x005D8740-0x005D8838 FILE BYTE_EXACT
 // symbol    ?draw_unk2@Buffer@@QAEHPAV1@HHHHHH@Z
@@ -1186,7 +1215,6 @@ int Buffer::draw_mono(Buffer *destination, int transparent, int x, int y,
 // (Sprite::draw_dest) takes `unsigned char *` as its last param where this
 // function's own a5 is `int`, so the tail call casts it.
 
-
 int Buffer::draw_dest(Buffer *destination, int transparent_in, int x, int y,
                       unsigned char *table) {
     setup_buff_sprite(transparent_in);
@@ -1223,10 +1251,92 @@ int Buffer::draw_dest(Buffer *destination, int transparent_in, int x, int y,
 // calls     0x005E6652
 // indirect  0x005D8BD7
 
-
 int Buffer::draw_dest(Buffer * a1, int a2, int a3, int a4, int a5, int a6, unsigned char * a7) {
     setup_buff_sprite(a2);
     int result = shared_sprite_.draw_dest(a1, a2, a3, a4, a5, a6, a7);
+    release_buff_sprite();
+    return result;
+}
+
+// Existing original5D8C20..5D8D00: ECX is the actual Buffer receiver; +54
+// is dib_bits_, +58 DirectDraw surface, +6C surface lock count, +80/+84
+// DIB dimensions and +4A8 stride. The apparent "state block" is the real
+// g_BUFFER_SPRITE object, NOT a second object adjacent to it.
+// Native5D8CF0 draws BEFORE5D8CF5 clears its pcBits_. The former free
+// scaffold cleared before the call and also lost the fourth stack argument
+// through a wrong fastcall EDX argument spelling. Catalogue remains void;
+// no source caller presently provides a result-use contract to change it.
+/*
+Purpose: Publish the unit draw state and draw one unit sprite through the
+         shared surface sprite, releasing the actor when its countdown ends.
+// ORIGINAL: 0x005D8C20 sub_5d8c20 0x005D8C20-0x005D8D00 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Original5D8C20 fields50/54/58/6C/80/84/4A8 are Buffer locked/DIB pixels, DirectDraw surface, lock count, DIB dimensions and stride.", "Original9B3A54..78 are members of g_BUFFER_SPRITE; surface slot80 is DirectDraw Unlock, not an actor stop hook.", "Original5D8CF0 forwards four stack arguments to genuine Sprite5E66A2;5D8CF5 clears the borrowed pixels AFTER that call."], "reason": "Rehome the four-argument shared-Sprite wrapper to the real Buffer receiver, correcting the former actor/fixed-alias interpretation."}
+// symbol    ?draw_dest_unk1@Buffer@@QAEXPAV1@HHPAE@Z
+// SUPERSEDED_BINDING_HISTORY: v1 {"evidence": ["Original5D8C20..5D8D00; retired seed git:ee30a69d:src/unrecovered/005d8c20.cpp records the same identity and spans with its register-order TRIED note kept below.", "The shared surface sprite is buffer.cpp's g_BUFFER_SPRITE (0x009B3A50) and the published draw-state block is its 0x9B3A54..0x9B3A78 neighbour, with the transparency byte 0x00696D14; the actor countdown fields are the seed's 0x50/0x58/0x6C walks.", "The slot-0x80 dispatch is the actor's own stop hook (stdcall through vtbl+0x80), exactly as the seed calls it."], "reason": "Coverage transcription of the four-argument unit draw wrapper with the state publish and countdown walks kept at the measured order."}
+Status: Coverage transcription - unclaimed body
+*/
+void Buffer::draw_dest_unk1(Buffer *destination, int x, int y,
+                            unsigned char *table) {
+    setup_buff_sprite(-1);
+    shared_sprite_.draw_dest_unk1(destination, x, y, table);
+    shared_sprite_.pcBits_ = 0;
+}
+
+// Existing original5D8D00..5D8DEA: same physical owner/order, six stack
+// arguments forwarded to genuine already-recovered Sprite5E73CC.
+/*
+Purpose: Publish the unit draw state and draw one unit sprite with the
+         extended arguments, releasing the actor when its countdown ends.
+// ORIGINAL: 0x005D8D00 sub_5d8d00 0x005D8D00-0x005D8DEA FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Original5D8D00 has the same real Buffer and shared Sprite member closure as5D8C20, not a distinct actor/state object.", "Original5D8DDA forwards six stack arguments to genuine Sprite5E73CC;5D8DDF clears the borrowed pixels AFTER that call."], "reason": "Rehome the six-argument shared-Sprite wrapper to the real Buffer receiver and genuine descriptor lifetime."}
+// symbol    ?draw_dest_unk1@Buffer@@QAEXPAV1@HHHHPAE@Z
+// SUPERSEDED_BINDING_HISTORY: v1 {"evidence": ["Original5D8D00..5D8DEA; retired seed git:ee30a69d:src/unrecovered/005d8d00.cpp records the same identity and spans with its shared TRIED note kept below.", "Same published block and actor fields as sub_5d8c20 above; the trailing two arguments ride straight through to sprite.h's six-argument draw_dest_unk1 exactly as the seed forwards them."], "reason": "Coverage transcription of the six-argument unit draw wrapper beside its four-argument twin."}
+Status: Coverage transcription - unclaimed body
+*/
+void Buffer::draw_dest_unk1(Buffer *destination, int x, int y,
+                            int numerator, int denominator,
+                            unsigned char *table) {
+    setup_buff_sprite(-1);
+    shared_sprite_.draw_dest_unk1(destination, x, y,
+                                  numerator, denominator, table);
+    shared_sprite_.pcBits_ = 0;
+}
+
+/*
+Purpose: The Buffer draw wrapper whose descriptor is the shared surface
+         Sprite (Buffer::shared_sprite_, 0x009B3A50), the draw_dest_source member:
+         lock the surface (or reuse the DIB bits), publish this buffer's
+         geometry into the sprite descriptor the way every draw_* sibling
+         does, release the lock when this body holds the last one, then
+         draw through the sprite's source-remap entry and clear the bits
+         slot it published.
+
+// ORIGINAL: 0x005D8DF0 ?draw_dest_source@Buffer@@QAEHPAVBuffer@@HHHPAE@Z 0x005D8DF0-0x005D8EDE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence":["buffer.h declares the real draw_dest_source overload; buffer.cpp owns Buffer drawing siblings and g_BUFFER_SPRITE.","The full existing body preserves lock/DIB publication, Sprite draw and post-call clear order; its retained seed lesson explains the historical claim."],"reason":"Move this existing Buffer member beside its siblings and owner global; preserve the complete seed provenance and byte claim as an obligation."}
+// symbol    ?draw_dest_source@Buffer@@QAEHPAV1@HHHPAE@Z
+//           The image spells the leading `Buffer *` as `PAVBuffer@@`; VC6 emits
+//           the back-reference `PAV1@` for the same type, the same fact the
+//           0x005D8A30 sibling records. Bytes are unchanged.
+// size      238 bytes
+// Deleted seed provenance: git:123267b4afb63f4fd3396772db0fcf89d35259c9:src/unrecovered/005d8df0.cpp
+Status: Coverage promotion of the retained seed (src/unrecovered/005d8df0.cpp).
+        The seed's dropped-claim note is the reason this body is here: it was
+        byte-exact as a scaffold and lost its claim the day Buffer became
+        polymorphic, with the instruction to promote it into the file that
+        owns its class. The declaration already lives in buffer.h beside the
+        other draw_* overloads; the body is the byte-exact sibling spelling
+        of 0x005D8A30 (Buffer::draw_dest) with this member's own tail - a5 is
+        `unsigned char *` on both sides, so the sprite call forwards it with
+        no cast.
+*/
+// The earlier declaration and definition own the shared Sprite at 0x009B3A50.
+// A post-definition extern makes VC6 register its construction again.
+
+int Buffer::draw_dest_source(Buffer *source, int transparent_in, int x, int y,
+                             unsigned char *bits) {
+    setup_buff_sprite(transparent_in);
+    int result = shared_sprite_.draw_dest_source(source, transparent_in,
+                                                  x, y, bits);
     release_buff_sprite();
     return result;
 }
@@ -1244,7 +1354,6 @@ int Buffer::draw_dest_source(Buffer *destination, int transparent, int x, int y,
     shared_sprite_.pcBits_ = 0;
     return result;
 }
-
 
 // ORIGINAL: 0x005D8FE0 sub_5d8fe0 0x005D8FE0-0x005D90CE FILE BYTE_EXACT
 // symbol    ?draw@Buffer@@QAEHPAV1@HHHPAE@Z
@@ -1269,7 +1378,6 @@ int Buffer::draw(Buffer *destination, int transparent, int x, int y,
     shared_sprite_.pcBits_ = 0;
     return result;
 }
-
 
 // ORIGINAL: 0x005D91D0 sub_5d91d0 0x005D91D0-0x005D92BE FILE BYTE_EXACT
 // symbol    ?draw_dest_unk2@Buffer@@QAEHPAV1@HHHPAE@Z
@@ -1316,7 +1424,6 @@ int Buffer::draw_dest_unk2(Buffer *destination, int transparent, int x, int y,
 // (Sprite::draw_multi_table_dest) receives a pointer to 256-byte rows; this
 // wrapper carries the row-pointer type through to its tail call.
 
-
 int Buffer::draw_multi_table_dest(Buffer *destination, int transparent_in, int x,
                                   int y, ColorTable *table) {
     setup_buff_sprite(transparent_in);
@@ -1325,6 +1432,10 @@ int Buffer::draw_multi_table_dest(Buffer *destination, int transparent_in, int x
     release_buff_sprite();
     return result;
 }
+
+// Original696BF4 stores the initial palette-selection policy value1.
+// RECOVERY_OBJECT: v1 0x00696BF4 ?BufferPreferActivePalette@@3HA
+int BufferPreferActivePalette = 1;
 
 // ORIGINAL: 0x005D94B0 ?draw_multi_table_dest@Buffer@@QAEHPAVBuffer@@HHHHHPAE@Z 0x005D94B0-0x005D95A8 FILE BYTE_EXACT
 // TRIED: the same two corrections as draw_dest above (second parameter is
@@ -1346,12 +1457,43 @@ int Buffer::draw_multi_table_dest(Buffer *destination, int transparent_in, int x
 // calls     0x005E8FA5
 // indirect  0x005D9567
 
-
 int Buffer::draw_multi_table_dest(Buffer * a1, int a2, int a3, int a4, int a5, int a6, ColorTable * a7) {
     setup_buff_sprite(a2);
     int result = shared_sprite_.draw_multi_table_dest(a1, a2, a3, a4, a5, a6, a7);
     release_buff_sprite();
     return result;
+}
+
+int Buffer::copy_scaled(Buffer *source, RECT *source_rect, RECT *destination_rect) {
+    if (source_rect == 0 || destination_rect == 0) return 3;
+    int destination_height, destination_width, destination_top, destination_left;
+    int source_height, source_width, source_top, source_left;
+    buffer_rect_extent(destination_rect, &destination_left, &destination_top,
+                       &destination_width, &destination_height);
+    buffer_rect_extent(source_rect, &source_left, &source_top,
+                       &source_width, &source_height);
+    // These native failure arms deliberately retain the failed acquisition's
+    // count; adding a balancing release would change original behavior.
+    if (source != 0) {
+        HDC source_dc = source->get_hdc();
+        if (source_dc != 0) {
+            HDC destination_dc = get_hdc();
+            if (destination_dc == 0) {
+                source->release_hdc(1);
+            } else {
+                sync_to_palette(PaletteActive);
+                source->sync_to_palette(PaletteActive);
+                // Native005D9B91 pushes the receiver DC as source;005D9BA2 pushes
+                // the source object's DC as destination. Preserve this native reversal.
+                StretchBlt(source_dc, destination_left, destination_top,
+                           destination_width, destination_height, destination_dc,
+                           source_left, source_top, source_width, source_height, SRCCOPY);
+                source->release_hdc(1);
+                release_hdc(1);
+            }
+        }
+    }
+    return 8;
 }
 
 /*
@@ -1376,7 +1518,6 @@ int Buffer::copy(Buffer *buffer, int xCoord, int yCoord, int width,
                  int height) {
     return copy(buffer, xCoord, yCoord, xCoord, yCoord, width, height);
 }
-
 
 /*
 Purpose: Copy the rectangle-described region of this buffer into the destination
@@ -1451,13 +1592,6 @@ int Buffer::copy(Buffer *destination, int src_x, int src_y, int src_w,
     return 0;
 }
 
-
-
-
-// Original696BF4 stores the initial palette-selection policy value1.
-// RECOVERY_OBJECT: v1 0x00696BF4 ?BufferPreferActivePalette@@3HA
-int BufferPreferActivePalette = 1;
-
 // ORIGINAL: 0x005D98F0 sub_5d98f0 0x005D98F0-0x005D9BD7 FILE BYTE_EXACT
 // symbol    ?copy_scaled@Buffer@@QAEHPAV1@PAUtagRECT@@1@Z
 // TRIED: plain extern "C" __stdcall(a1,a2,a3) per IDA's guess - landed as Buffer::sub_5d98f0(Buffer *srcBuf, RECT *srcRect, RECT *destRect) __thiscall instead: `this`(edi) drives the same HDC-acquire/refcount pattern as srcBuf, and only srcRect/ destRect are null-checked (srcBuf is checked separately, non-fatally). slot001 is plain VCall (no push, this in ecx); slot017/026 are COM-style (this explicitly pushed as arg 0) despite reusing the same ecx register - frame differs from #3 on, not pursued further given the size of this function.
@@ -1473,38 +1607,6 @@ static inline void buffer_rect_extent(const RECT *rect, int *left, int *top,
     *width = rect->right - rect->left;
     *top = rect->top;
     *left = rect->left;
-}
-
-int Buffer::copy_scaled(Buffer *source, RECT *source_rect, RECT *destination_rect) {
-    if (source_rect == 0 || destination_rect == 0) return 3;
-    int destination_height, destination_width, destination_top, destination_left;
-    int source_height, source_width, source_top, source_left;
-    buffer_rect_extent(destination_rect, &destination_left, &destination_top,
-                       &destination_width, &destination_height);
-    buffer_rect_extent(source_rect, &source_left, &source_top,
-                       &source_width, &source_height);
-    // These native failure arms deliberately retain the failed acquisition's
-    // count; adding a balancing release would change original behavior.
-    if (source != 0) {
-        HDC source_dc = source->get_hdc();
-        if (source_dc != 0) {
-            HDC destination_dc = get_hdc();
-            if (destination_dc == 0) {
-                source->release_hdc(1);
-            } else {
-                sync_to_palette(PaletteActive);
-                source->sync_to_palette(PaletteActive);
-                // Native005D9B91 pushes the receiver DC as source;005D9BA2 pushes
-                // the source object's DC as destination. Preserve this native reversal.
-                StretchBlt(source_dc, destination_left, destination_top,
-                           destination_width, destination_height, destination_dc,
-                           source_left, source_top, source_width, source_height, SRCCOPY);
-                source->release_hdc(1);
-                release_hdc(1);
-            }
-        }
-    }
-    return 8;
 }
 
 // ORIGINAL: 0x005D9BE0 ?copy_to_window@Buffer@@QAEHPAVWin@@HHHHHH@Z 0x005D9BE0-0x005D9FAF FILE BYTE_EXACT
@@ -1687,7 +1789,6 @@ int Buffer::map_colors(int left, int top, int right, int bottom,
 // calls     (none)
 // indirect  0x005DA530 0x005DA5B5 0x005DA666
 
-
 int Buffer::map_colors(RECT *area, unsigned char *table) {
     if (area == nullptr) {
         return 16;
@@ -1749,7 +1850,6 @@ int Buffer::map_colors(RECT *area, unsigned char *table) {
     return 0;
 }
 
-
 /*
 // ORIGINAL: 0x005DA680 ?poly@Buffer@@QAEHPAUVert@@HH@Z 0x005DA680-0x005DA69B BYTE_EXACT
 // size      27 bytes
@@ -1782,6 +1882,95 @@ int __stdcall sub_5da6a0(int, int, int) {
 // kind      game
 int __stdcall sub_5da6b0(int, int, int, int) {
     return 8;
+}
+
+// RECOVERY_GENERATED: v1 vtable 0x0066FDBC ? ??_7Buffer@@6B@ 0x005D7210
+Buffer::Buffer() {
+    // `spot_` is constructed ahead of this body by declaration order, and
+    // the vtable store the image makes here is the compiler's, not source.
+    for (size_t slot = 0; slot < OwnedAllocationCount; ++slot) {
+        link_labels_[slot] = nullptr;
+    }
+    palette_ = nullptr;
+    field_C_ = 0;
+    field_8_ = 0;
+    field_14_ = 0;
+    field_10_ = 0;
+    field_18_ = 0;
+    init_flags_ = 0;
+    locked_bits_ = nullptr;
+    dib_bits_ = nullptr;
+    surface_ = nullptr;
+    clipper_ = nullptr;
+    hdc2_ = nullptr;
+    hdc_ = nullptr;
+    hdc_lock_count_ = 0;
+    surface_lock_count_ = 0;
+    previous_bitmap_ = nullptr;
+    bitmap_handle_ = nullptr;
+    palette_seed_ = 0;
+    stride_ = 0;
+    field_50C_ = -1;
+    write_font_slot_ = 0;
+    field_514_ = 0;
+    font_slot_ = 0;
+    markup_pending_ = 0;
+    markup_enabled_ = BufferField520Default;
+    field_524_ = 0;
+
+    // Four font slots and four color-parameter columns. Only the primary font
+    // gets the process default; the other three start unset. Each slot's
+    // shadow color defaults to -1, the value the drawing code tests for.
+    fonts_[0] = FontDefault;
+    text_parameters_[0][0] = 0;
+    text_parameters_[1][0] = -1;
+    text_parameters_[2][0] = 2;
+    text_parameters_[3][0] = 2;
+    fonts_[1] = nullptr;
+    text_parameters_[0][1] = -1;
+    text_parameters_[1][1] = -1;
+    text_parameters_[2][1] = 2;
+    text_parameters_[3][1] = 2;
+    fonts_[2] = nullptr;
+    text_parameters_[0][2] = -1;
+    text_parameters_[1][2] = -1;
+    text_parameters_[2][2] = 2;
+    text_parameters_[3][2] = 2;
+    fonts_[3] = nullptr;
+    text_parameters_[0][3] = -1;
+    text_parameters_[1][3] = -1;
+    text_parameters_[2][3] = 2;
+    text_parameters_[3][3] = 2;
+    has_palette_ = 0;
+    field_580_ = 0;
+    clip_region_ = nullptr;
+    graphic_owner_ = 0;
+
+    // An 8-bit top-down DIB with a full 256-colour table and nothing drawn in
+    // it yet; `Buffer::init` fills in the dimensions.
+    dib_.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    dib_.bmiHeader.biWidth = 0;
+    dib_.bmiHeader.biHeight = 0;
+    dib_.bmiHeader.biPlanes = 1;
+    dib_.bmiHeader.biBitCount = 8;
+    dib_.bmiHeader.biCompression = BI_RGB;
+    dib_.bmiHeader.biSizeImage = 0;
+    dib_.bmiHeader.biXPelsPerMeter = 0;
+    dib_.bmiHeader.biYPelsPerMeter = 0;
+    dib_.bmiHeader.biClrUsed = 256;
+    dib_.bmiHeader.biClrImportant = 0;
+
+    if (PaletteCurrent) {
+        PaletteCurrent->get_rgbquad(dib_.bmiColors, 0, 256);
+    } else {
+        // No palette yet: a blue ramp, so the table is at least well-formed.
+        for (int entry = 0; entry < 256; ++entry) {
+            dib_.bmiColors[entry].rgbRed = 0;
+            dib_.bmiColors[entry].rgbGreen = 0;
+            dib_.bmiColors[entry].rgbBlue = static_cast<BYTE>(entry);
+            dib_.bmiColors[entry].rgbReserved = 0;
+        }
+    }
 }
 
 /*
@@ -2093,96 +2282,6 @@ void Buffer::set_dc_text_color(unsigned int color) {
     }
 }
 
-// RECOVERY_GENERATED: v1 vtable 0x0066FDBC ? ??_7Buffer@@6B@ 0x005D7210
-Buffer::Buffer() {
-    // `spot_` is constructed ahead of this body by declaration order, and
-    // the vtable store the image makes here is the compiler's, not source.
-    for (size_t slot = 0; slot < OwnedAllocationCount; ++slot) {
-        link_labels_[slot] = nullptr;
-    }
-    palette_ = nullptr;
-    field_C_ = 0;
-    field_8_ = 0;
-    field_14_ = 0;
-    field_10_ = 0;
-    field_18_ = 0;
-    init_flags_ = 0;
-    locked_bits_ = nullptr;
-    dib_bits_ = nullptr;
-    surface_ = nullptr;
-    clipper_ = nullptr;
-    hdc2_ = nullptr;
-    hdc_ = nullptr;
-    hdc_lock_count_ = 0;
-    surface_lock_count_ = 0;
-    previous_bitmap_ = nullptr;
-    bitmap_handle_ = nullptr;
-    palette_seed_ = 0;
-    stride_ = 0;
-    field_50C_ = -1;
-    write_font_slot_ = 0;
-    field_514_ = 0;
-    font_slot_ = 0;
-    markup_pending_ = 0;
-    markup_enabled_ = BufferField520Default;
-    field_524_ = 0;
-
-    // Four font slots and four color-parameter columns. Only the primary font
-    // gets the process default; the other three start unset. Each slot's
-    // shadow color defaults to -1, the value the drawing code tests for.
-    fonts_[0] = FontDefault;
-    text_parameters_[0][0] = 0;
-    text_parameters_[1][0] = -1;
-    text_parameters_[2][0] = 2;
-    text_parameters_[3][0] = 2;
-    fonts_[1] = nullptr;
-    text_parameters_[0][1] = -1;
-    text_parameters_[1][1] = -1;
-    text_parameters_[2][1] = 2;
-    text_parameters_[3][1] = 2;
-    fonts_[2] = nullptr;
-    text_parameters_[0][2] = -1;
-    text_parameters_[1][2] = -1;
-    text_parameters_[2][2] = 2;
-    text_parameters_[3][2] = 2;
-    fonts_[3] = nullptr;
-    text_parameters_[0][3] = -1;
-    text_parameters_[1][3] = -1;
-    text_parameters_[2][3] = 2;
-    text_parameters_[3][3] = 2;
-    has_palette_ = 0;
-    field_580_ = 0;
-    clip_region_ = nullptr;
-    graphic_owner_ = 0;
-
-    // An 8-bit top-down DIB with a full 256-colour table and nothing drawn in
-    // it yet; `Buffer::init` fills in the dimensions.
-    dib_.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-    dib_.bmiHeader.biWidth = 0;
-    dib_.bmiHeader.biHeight = 0;
-    dib_.bmiHeader.biPlanes = 1;
-    dib_.bmiHeader.biBitCount = 8;
-    dib_.bmiHeader.biCompression = BI_RGB;
-    dib_.bmiHeader.biSizeImage = 0;
-    dib_.bmiHeader.biXPelsPerMeter = 0;
-    dib_.bmiHeader.biYPelsPerMeter = 0;
-    dib_.bmiHeader.biClrUsed = 256;
-    dib_.bmiHeader.biClrImportant = 0;
-
-    if (PaletteCurrent) {
-        PaletteCurrent->get_rgbquad(dib_.bmiColors, 0, 256);
-    } else {
-        // No palette yet: a blue ramp, so the table is at least well-formed.
-        for (int entry = 0; entry < 256; ++entry) {
-            dib_.bmiColors[entry].rgbRed = 0;
-            dib_.bmiColors[entry].rgbGreen = 0;
-            dib_.bmiColors[entry].rgbBlue = static_cast<BYTE>(entry);
-            dib_.bmiColors[entry].rgbReserved = 0;
-        }
-    }
-}
-
-
 /*
 Purpose: Set the four fonts used by the buffer.
 // ORIGINAL: 0x005DAC70 ?set_font@Buffer@@QAEHPAVFont@@PAVFont@@PAVFont@@PAVFont@@@Z 0x005DAC70-0x005DACB0 BYTE_EXACT
@@ -2209,6 +2308,31 @@ int Buffer::set_font(Font *font1, Font *font2, Font *font3, Font *font4) {
     fonts_[3] = font4;
     return 0;
 }
+
+// The per-entry callback `write_strings_height` consults with each id and
+// payload pair before measuring it. The pointer lives in the buffer word the
+// header still names `field_C_`.
+
+// ORIGINAL: 0x005DAD70 ?write_strings_height@Buffer@@QAEHPAUStringList@@HH@Z 0x005DAD70-0x005DB03E FILE BYTE_EXACT
+// compile_context src/jackal/buffer.cpp
+// symbol    ?write_strings_height@Buffer@@QAEHPAVStringList@@HH@Z
+//           The image spells the list `PAUStringList@@`; this tree declares
+//           `class StringList`, and the first visible tag declaration fixes
+//           VC6's mangling key, so the object holds `PAVStringList@@` - the
+//           same type, spelled the way this tree emits it.
+// size      718 bytes
+// prototype int (__thiscall ?write_strings_height@Buffer@@QAEHPAUStringList@@HH@Z)(Buffer* this, StringList*, int, int)
+// callers   4   call targets   11
+// kind      game
+// flags     sp_ready;purged_ok
+// calls     0x00402500 0x00402530 0x005DC360 0x005DC410 0x005DCAB0 0x005DDDA0 0x005DDDE0 0x005DDEF0 0x005E3630 0x005E3650 0x006453E0
+// indirect  0x005DADCB 0x005DAF78
+// provenance (retired seed): src/unrecovered/005dad70.cpp. Homed for COVERAGE,
+// no byte claim. Measures a StringList without drawing it. The entry payload's
+// metadata word picks the per-entry path - 3 is a bare font advance, 2 a
+// manual find_line_break_l walk, anything else the flying writer's own
+// measurement - and `width` is stored as the wrap width the flying family
+// reads back.
 
 /*
 Purpose: Set the primary text colors for the four color slots.
@@ -2290,31 +2414,217 @@ void Buffer::set_text_color_hyper(int color1, int color2, int color3, int color4
     text_parameters_[3][3] = color4;
 }
 
-// The per-entry callback `write_strings_height` consults with each id and
-// payload pair before measuring it. The pointer lives in the buffer word the
-// header still names `field_C_`.
-
-
-// ORIGINAL: 0x005DAD70 ?write_strings_height@Buffer@@QAEHPAUStringList@@HH@Z 0x005DAD70-0x005DB03E FILE BYTE_EXACT
+// ORIGINAL: 0x005DB040 ?write_strings@Buffer@@QAEHPAUStringList@@HHHH@Z 0x005DB040-0x005DB3F6 FILE BYTE_EXACT
 // compile_context src/jackal/buffer.cpp
-// symbol    ?write_strings_height@Buffer@@QAEHPAVStringList@@HH@Z
-//           The image spells the list `PAUStringList@@`; this tree declares
-//           `class StringList`, and the first visible tag declaration fixes
-//           VC6's mangling key, so the object holds `PAVStringList@@` - the
-//           same type, spelled the way this tree emits it.
-// size      718 bytes
-// prototype int (__thiscall ?write_strings_height@Buffer@@QAEHPAUStringList@@HH@Z)(Buffer* this, StringList*, int, int)
-// callers   4   call targets   11
+// symbol    ?write_strings@Buffer@@QAEHPAVStringList@@HHHH@Z
+// Deleted seed provenance: git:4014c7f4:src/recovered/005e3730.cpp
+// TRIED: the scaffold's `extern "C" sub_5eXXXX()` externs implied the wrong conventions for their callers here (nullary cdecl); the disasm's ecx=receiver setup before each call site shows they are thiscall members (sub_5e3630/current_entry family on StringStruct with ecx=a1, sub_5e3650 on Font, sub_5e3660/ 3690/3730/3770 on Buffer with ecx=this) - redeclared as such, since relocations are masked and only the caller-side marshalling bytes are scored. Confirmed against the already- recovered src/recovered/005e3730.cpp and git:276d612614085e5d57743cf8cc92903d9468e346:src/recovered/units/005e3770.cpp (both thiscall(Buffer*,...)), and against src/leaf_recoveries.cpp's sub_5e3630/3650/3660 bodies for their real (nullary/one-int) arities. Reaches MISMATCH, 265/318 mnemonics shared (0.836), 956 vs 950 bytes, first divergence at #1 (prologue register order).
+// The final word is flags, not a clipping height: bit1 retains list position.
+// Pixel clipping reads this Buffer's signed native DIB height independently.
+
+#include "stdafx.h"
+#include "buffer.h"
+#include "vert.h"
+#include "texture.h"
+#include "general.h"
+#include <float.h>
+
+// Individually native-proven shared scratch; no inferred aggregate across
+// unrelated neighboring objects. Numeric row positions avoid making invalid
+// pointers during clipping of rows above an acquired allocation.
+union BufferGouraudRow { int coordinate; uintptr_t address; };
+// TU-private origin; native static-object reference verification remains unknown.
+// RECOVERY_OBJECT: v1 0x009B37D0 _BufferGouraudLight
+static int BufferGouraudLight;              //9B37D0..D4
+// TU-private origin; native static-object reference verification remains unknown.
+// RECOVERY_OBJECT: v1 0x009B37D4 _BufferGouraudPitch
+static int BufferGouraudPitch;              //9B37D4..D8
+// TU-private origin; native static-object reference verification remains unknown.
+// RECOVERY_OBJECT: v1 0x009B39C0 _BufferGouraudCount
+static int BufferGouraudCount;              //9B39C0..C4
+// TU-private origin; native static-object reference verification remains unknown.
+// RECOVERY_OBJECT: v1 0x009B39C4 _BufferGouraudBottomVertex
+static int BufferGouraudBottomVertex;       //9B39C4..C8
+// TU-private origin; native static-object reference verification remains unknown.
+// RECOVERY_OBJECT: v1 0x009B39E0 _BufferGouraudLeft
+static int BufferGouraudLeft;               //9B39E0..E4
+// TU-private origin; native static-object reference verification remains unknown.
+// RECOVERY_OBJECT: v1 0x009B39F0 _BufferGouraudClipLeft
+static int BufferGouraudClipLeft;           //9B39F0..F4
+// TU-private origin; native static-object reference verification remains unknown.
+// RECOVERY_OBJECT: v1 0x009B39F4 _BufferGouraudClipTop
+static BufferGouraudRow BufferGouraudClipTop;//9B39F4..F8
+// TU-private origin; native static-object reference verification remains unknown.
+// RECOVERY_OBJECT: v1 0x009B3A00 _BufferGouraudPixels
+static unsigned char *BufferGouraudPixels;  //9B3A00..04
+// TU-private origin; native static-object reference verification remains unknown.
+// RECOVERY_OBJECT: v1 0x009B3A04 _BufferGouraudRight
+static int BufferGouraudRight;              //9B3A04..08
+// TU-private origin; native static-object reference verification remains unknown.
+// RECOVERY_OBJECT: v1 0x009B3A0C _BufferGouraudVertices
+static Vert *BufferGouraudVertices;         //9B3A0C..10
+// TU-private origin; native static-object reference verification remains unknown.
+// RECOVERY_OBJECT: v1 0x009B3A18 _BufferGouraudLights
+static int *BufferGouraudLights;            //9B3A18..1C
+// TU-private origin; native static-object reference verification remains unknown.
+// RECOVERY_OBJECT: v1 0x009B3A20 _BufferGouraudMode
+static int BufferGouraudMode;               //9B3A20..24
+// TU-private origin; native static-object reference verification remains unknown.
+// RECOVERY_OBJECT: v1 0x009B3A24 _BufferGouraudY
+static BufferGouraudRow BufferGouraudY;      //9B3A24..28
+// TU-private origin; native static-object reference verification remains unknown.
+// RECOVERY_OBJECT: v1 0x009B3A3C _BufferGouraudAlpha
+static unsigned char BufferGouraudAlpha;    //9B3A3C..3D
+// TU-private origin; native static-object reference verification remains unknown.
+// RECOVERY_OBJECT: v1 0x009B3A3E _BufferGouraudStep
+static unsigned short BufferGouraudStep;   //9B3A3E..40
+// TU-private origin; native static-object reference verification remains unknown.
+// RECOVERY_OBJECT: v1 0x009B3A44 _BufferGouraudClipRight
+static int BufferGouraudClipRight;          //9B3A44..48
+// TU-private origin; native static-object reference verification remains unknown.
+// RECOVERY_OBJECT: v1 0x009B3A48 _BufferGouraudClipBottom
+static BufferGouraudRow BufferGouraudClipBottom;//9B3A48..4C
+
+static int buffer_gouraud_fixed(int v) {
+    return static_cast<int>(static_cast<unsigned int>(v) << 16);
+}
+
+// ORIGINAL: 0x005DB400 sub_5db400 0x005DB400-0x005DB44F FILE BYTE_EXACT
+// symbol    ?write_vertical@Buffer@@QAEHPAVFont@@PADPAUtagRECT@@@Z
+// size      79 bytes
+// prototype
+// callers   0   call targets   1
 // kind      game
-// flags     sp_ready;purged_ok
-// calls     0x00402500 0x00402530 0x005DC360 0x005DC410 0x005DCAB0 0x005DDDA0 0x005DDDE0 0x005DDEF0 0x005E3630 0x005E3650 0x006453E0
-// indirect  0x005DADCB 0x005DAF78
-// provenance (retired seed): src/unrecovered/005dad70.cpp. Homed for COVERAGE,
-// no byte claim. Measures a StringList without drawing it. The entry payload's
-// metadata word picks the per-entry path - 3 is a bare font advance, 2 a
-// manual find_line_break_l walk, anything else the flying writer's own
-// measurement - and `width` is stored as the wrap width the flying family
-// reads back.
+// flags     hidden;sp_ready;purged_ok
+// calls     0x005DB450
+// PRESERVED UNIT - measured MNEMONIC_ONLY.
+//
+// Kept for COVERAGE. This directory IS on the ratchet: every file here
+// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
+// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
+// quarter of the project's total. It is still in no build; the earlier
+// header said "on no ratchet", which stopped being true when the map
+// moved into src/ and was still being written into new files.
+//
+// address        0x005DB400
+// measured tier  MNEMONIC_ONLY
+//
+// The WHOLE unit as measured, scaffolding included: for the units
+// that are byte-exact yet refuse extraction, the agent tuned the
+// emitted scaffolding and the body alone will not reproduce the
+// verdict. To resume, copy everything below back over
+//   build/byte-match/005db400/unit.cpp
+// and score it with tools/agent_brief.py.
+// GENERATED SKELETON - tools/emit_translation_unit.py
+// subject: sub_5db400  at 0x005DB400  (79 bytes)
+//
+// A VERIFICATION ARTIFACT, not product source: classes are opaque and
+// globals are bound to fixed addresses, because both are byte-visible
+// and both differ from the style src/ is written in.
+//
+// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
+// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
+// and declaring `int i` twice in one function (VC6 leaks for-scope).
+// static_cast/reinterpret_cast are fine and are the right spelling.
+//
+// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
+// attempts to it. They are here rather than in a prompt so the next
+// agent does not rediscover them:
+//
+//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
+//    swapped; `if (x) {...}` gives `je`.
+//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
+//    two special cases branching FAR away, write them negated and
+//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
+//    sequential guard clauses, which inline each body instead.
+//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
+//    an indirect virtual call use the generated VCall shim below; for a
+//    thiscall function POINTER, take a member-function pointer of a
+//    dummy class instead of spelling the convention.
+//  * Loop form is visible: while / do-while / for lower differently,
+//    and so does counting up versus down.
+//  * If the original dedicates a callee-saved register to a constant
+//    across the whole body (an extra `push ebx`/`push edi` in the
+//    prologue), it had enough register pressure to do so. That is a
+//    hard case - the tool reports a similarity ratio so you can tell a
+//    near miss from a wrong body.
+// ---- callees, declared and never defined (a definition would be inlined) ----
+// Redeclared: the scaffold's guess used `int8` and `CHAR`, neither of which
+// this unit's typedefs define (C2065 on both), and both stack arguments are
+// forwarded verbatim from this function's own `int` parameters - no
+// `add esp` follows the call, so the callee (declared __stdcall) cleans its
+// own two dwords, matching what is forwarded here.
+// `ecx+0x52c` is read with no stack access at entry, so the receiver is a
+// real `this`: this is a `__thiscall` member. `ret 0xc` cleans exactly
+// three explicit stack arguments.
+
+int Buffer::write_vertical(Font *font, char *text, RECT *area) {
+    BufferFontTriple *const fonts = &font_triple_;
+    BufferFontTriple savedFonts = *fonts;
+    if (font != 0 && font->is_initialized()) {
+        fonts->primary = font;
+        fonts_[1] = 0;
+        fonts_[2] = 0;
+    }
+    int result = write_vertical(text, area);
+    *fonts = savedFonts;
+    return result;
+}
+
+/*
+Purpose: Write a vertical column of single-character centred lines: each
+         character of the text becomes its own centred line, advancing by the
+         font's line advance, which is first shrunk until the whole column
+         fits the rectangle's height.
+// ORIGINAL: 0x005DB450 sub_5db450 0x005DB450-0x005DB571 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Original5DB469 saves receiver RECT20, the real Buffer rect1_ clip; the prior free scaffold saved RECT30 instead.", "Original5DB450 calls Buffer set_clip and centered length writer per character; Font metrics/default source are genuine owned members, with original clip restore and null-area behavior retained."], "reason": "Rehome the vertical text writer to its actual Buffer receiver and natural existing text/Font APIs."}
+// SUPERSEDED_BINDING_HISTORY: v1 {"evidence": ["Original5DB450..5DB571; retired seed git:da8a4b7f:src/unrecovered/005db450.cpp records the same identity and spans with its receiver-analysis TRIED note kept below.", "The receiver is a Buffer (rect1_ at +0x30, font1_ at +0x52C); the two public members used are set_clip and the five-int write_cent_l, and the default font comes from font.h's FontDefault at 0x009BB484. rect1_ and font1_ are spelled as documented offsets because this free function is not a member or friend of Buffer.", "The line-advance arithmetic (line_height_ when the font's unk_1_ is negative, height_ + unk_1_ otherwise, then shrunk against the font's own height_) is Font's private layout at +0xC/+0x10 with unk_1_ at +0, exactly as the seed measured."], "reason": "Coverage transcription of the vertical caption writer with an explicit Buffer receiver; the original is thiscall, so the free spelling notes the callee-pop divergence."}
+// symbol    ?write_vertical@Buffer@@QAEHPADPAUtagRECT@@@Z
+// TRIED: the fallback stack-only signature has the wrong arity - the real function reads ecx as a Buffer receiver (rect1_ at 0x20, font1_ at 0x52c, both matching Buffer's already-catalogued layout), then a text pointer and a RECT pointer on the stack. It draws each character of the text into a one-byte local buffer and calls write_cent_l once per character, advancing y by the font's line height each time - a vertical column of single-character lines, not a normal horizontal string write. Landed as a free stdcall function taking the receiver explicitly, rather than a Buffer member, because a new top-level type declared here to carry the method would truncate the region this file's own extractor reads at that type's own closing brace, before the real definition.
+Status: Coverage transcription - unclaimed body
+*/
+int Buffer::write_vertical(char *text, RECT *area) {
+    if (area == 0) return 0;
+    // Native5DB469 explicitly saves Buffer+20 rect1_, contradicting current
+    // stringstruct free scaffold's +30/rect2_ saved rectangle.
+    RECT saved = rect1_;
+    set_clip(area);
+    int length = static_cast<int>(strlen(text));
+    int advance = text_line_height();
+    int room = area->bottom - area->top;
+    // One default-font test per pass, then the shrink test: the image
+    // reloads fonts_[0] after storing FontDefault (0x005DB4E9) and joins the
+    // test path there; the former duplicated test in both arms merged the
+    // reload away.
+    for (;;) {
+        if (fonts_[0] == 0) {
+            fonts_[0] = FontDefault;
+        }
+        if (advance <= fonts_[0]->height_ || advance * length <= room) break;
+        --advance;
+    }
+    // Image order: top (EDI), left (spilled), then right - left in ESI.
+    // area keeps EDI and y ESI as in the image only with write_cent_text's
+    // single return and no `length` local (buffer.h).
+    int y = area->top;
+    int x = area->left;
+    int width = area->right - area->left;
+    char one_character[2];
+    one_character[1] = 0;
+    // No cached char: the image tests *p from memory and reloads it into cl
+    // for the store (0x005DB514..0x005DB520), as this spelling does; the
+    // former `(c = *p) != 0` kept one load in al (44 -> 51 rows, registers).
+    char *p = text;
+    while (*p) {
+        one_character[0] = *p;
+        p++;
+        write_cent_text(one_character, x, y, width);
+        y += advance;
+    }
+    set_clip(&saved);
+    return y;
+}
 
 // ORIGINAL: 0x005DB580 ?write_l@Buffer@@QAEHPAVFont@@PADHHH@Z 0x005DB580-0x005DB65F FILE BYTE_EXACT
 // working copy - scaffold materialised by --work
@@ -2366,7 +2676,6 @@ nothing_drawn:
     *fonts = savedFonts;
     return result;
 }
-
 
 // ORIGINAL: 0x005DB660 ?write_l@Buffer@@QAEHPAVFont@@PADPAURECT@@H@Z 0x005DB660-0x005DB6B4 FILE BYTE_EXACT
 // symbol    ?write_l@Buffer@@QAEHPAVFont@@PADPAUtagRECT@@H@Z
@@ -2429,7 +2738,6 @@ nothing_drawn:
 //    prologue), it had enough register pressure to do so. That is a
 //    hard case - the tool reports a similarity ratio so you can tell a
 //    near miss from a wrong body.
-
 
 int Buffer::write_l(Font *a1, char *a2, RECT *a3, int a4) {
     BufferFontTriple *const fonts = &font_triple_;
@@ -2643,7 +2951,6 @@ int Buffer::write_right_l(Font *font, char *text, int x_coord, int y_coord,
     return result;
 }
 
-
 // ORIGINAL: 0x005DB930 ?write_right_l@Buffer@@QAEHPAVFont@@PADPAURECT@@H@Z 0x005DB930-0x005DB984 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/recovered/units/005db930.cpp"], "reason": "Retain the existing source implementation and complete original mapping. Superseded scaffold retired at user request; historical claims and seed findings are transferred, not freshly granted. Current matching/restoration and any documented unfinished stages remain obligations."}
 // symbol    ?write_right_l@Buffer@@QAEHPAVFont@@PADPAUtagRECT@@H@Z
@@ -2737,7 +3044,6 @@ int Buffer::wrap(Font *font_override, char *text, RECT *area) {
 // kind      game
 // flags     hidden;sp_ready;purged_ok
 // calls     0x005DC410 0x005DD020 0x006453E0
-
 
 int Buffer::wrap_cent(Font * font_override, char * text, int x_coord,
                       int y_coord, int width) {
@@ -2878,7 +3184,6 @@ int Buffer::wrap_cent(Font *font_override, char *text, int x_coord, int y_coord,
 //    hard case - the tool reports a similarity ratio so you can tell a
 //    near miss from a wrong body.
 
-
 int Buffer::wrap_cent(Font *font_override, char *text, RECT *area) {
     BufferFontTriple *const fonts = &font_triple_;
     BufferFontTriple savedFonts = *fonts;
@@ -2931,7 +3236,6 @@ int Buffer::wrap_right(Font *font_override, char *text, int x_coord,
 // and rewriting it in the tree's own style is a later phase. See README.md
 // beside this file. Re-verified in bulk by byte_match_fanout.py --collect.
 
-
 int Buffer::wrap_right(Font *font, char *text, RECT *area) {
     BufferFontTriple *const fonts = &font_triple_;
     BufferFontTriple savedFonts = *fonts;
@@ -2943,6 +3247,346 @@ int Buffer::wrap_right(Font *font, char *text, RECT *area) {
     int result = wrap_right(text, area);
     *fonts = savedFonts;
     return result;
+}
+
+// ORIGINAL: 0x005DBD00 ?write_raw_l@Buffer@@QAEHPADHHH@Z 0x005DBD00-0x005DC2C3 FILE BYTE_EXACT
+// TRIED: near-verbatim transcription of the (clean, no-SEH) Ghidra decompilation via `int *p = (int*)this;` field indexing (cross-checked against raw asm offsets: 0x50/0x58/0x60/0x520 /0x52c/0x53c/0x54c/0x55c/0x56c all confirmed). The five `call dword ptr [0x6690xx]` sites are real Win32 GDI calls (SetBkMode/SelectObject/SetTextColor/TextOutA/GetStockObject, identified via Ghidra's WinAPI signatures) dispatched through the catalogued IAT-slot globals via a typedef'd function pointer, matching the original's indirect-call-through-memory shape. The two `(**(code**)(*piVar1+N))(piVar1,arg)` heap callbacks are cast as `__stdcall(int,int)` rather than routed through the VCall thiscall shim, since the disassembly pushes the receiver as an explicit stack arg instead of leaving it in ecx. The Font::width() receiver index (uStack_10 vs uStack_8 vs a third stack slot) is not fully disambiguated across all five call sites - used uStack_10 uniformly as the closest guess. Reaches MISMATCH #0 ('sub' vs 'push'): the original has no EBP frame (esp-relative addressing throughout), which a plain C++ local-variable body does not reproduce.
+// Native complete closure; the seed discarded atoi's result. Original ordinary
+// and shadow colors/offsets use the selected color bank; preserve that indexing.
+int Buffer::write_raw_l(char *text, int x, int y, int length) {
+    if (field_8_ != 0) {
+        int result = field_8_(text, x, y, length);
+        if (result != 0) return result;
+    }
+    if (length == 0) return x;
+    if (get_hdc() == 0) return x;
+    SetBkMode(hdc2_, TRANSPARENT);
+
+    // The array keeps the selected slot live across service callbacks. Producer
+    // domains0..3 remain required; no new invalid-slot guard/clamp is invented.
+    unsigned int font_slot;
+    unsigned int color_slot;
+    int bounds_height;
+    if (markup_enabled_ == 0) {
+        font_slot = 0;
+        color_slot = 0;
+        y += fonts_[0]->height_;
+    } else {
+        unsigned int requested = write_font_slot_;
+        bounds_height = 0;
+        font_slot = fonts_[requested] != 0 ? requested : 0;
+        color_slot = text_parameters_[0][requested] != static_cast<uint32_t>(-1) ? requested : 0;
+        if (fonts_[0] != 0 && fonts_[0]->height_ > 0) bounds_height = fonts_[0]->height_;
+        if (fonts_[1] != 0 && fonts_[1]->height_ > bounds_height) bounds_height = fonts_[1]->height_;
+        if (fonts_[2] != 0 && fonts_[2]->height_ > bounds_height) bounds_height = fonts_[2]->height_;
+        y += bounds_height;
+    }
+    SelectObject(hdc2_, fonts_[font_slot]->font_obj_);
+    // Native005DBE61 reloads EDI from the selected color slot. Both shadow
+    // banks and the non-special foreground use that slot, not always bank0.
+    if (text_parameters_[1][color_slot] != static_cast<uint32_t>(-1)) {
+        BUFFER_SET_TEXT_COLOR(text_parameters_[1][color_slot]);
+        TextOutA(hdc2_, static_cast<int>(text_parameters_[2][color_slot]) + x,
+                   static_cast<int>(text_parameters_[3][color_slot]) + y, text, length);
+    }
+    int remaining = length;
+    int second_bounds = 0;
+    if (field_524_ == 0) {
+        BUFFER_SET_TEXT_COLOR(text_parameters_[0][color_slot]);
+        TextOutA(hdc2_, x, y, text, length);
+        SelectObject(hdc2_, GetStockObject(SYSTEM_FONT));
+        release_hdc(1);
+        return fonts_[font_slot]->width(text, length) + x;
+    }
+
+    char *cursor = text;
+    for (;;) {
+        int special = static_cast<int>(field_528_);
+        if (special >= 0) {
+            field_528_ = static_cast<uint32_t>(-1);
+            second_bounds = 1;
+        } else {
+            char *delimiter = strchr(cursor, '~');
+            int segment_length = delimiter != 0
+                ? static_cast<int>(delimiter - cursor) : remaining;
+            BUFFER_SET_TEXT_COLOR(text_parameters_[0][color_slot]);
+            TextOutA(hdc2_, x, y, cursor, segment_length);
+            if (delimiter == 0) {
+                SelectObject(hdc2_, GetStockObject(SYSTEM_FONT));
+                release_hdc(1);
+                return fonts_[font_slot]->width(text, length) + x;
+            }
+            special = atoi(delimiter + 1);
+            x += fonts_[font_slot]->width(cursor, segment_length);
+            cursor += segment_length + 2;
+            remaining -= segment_length + 2;
+        }
+        char *delimiter = strchr(cursor, '~');
+        int segment_length;
+        if (delimiter != 0) {
+            segment_length = static_cast<int>(delimiter - cursor);
+        } else {
+            segment_length = remaining;
+            field_528_ = special;
+        }
+        SetTextColor(hdc2_, (WORD)special_texts_[special].color_ | 0x10ff0000);
+        TextOutA(hdc2_, x, y, cursor, segment_length);
+        // The pen moves in place (`x += ...`, 0x005DC17D-0x005DC194): the
+        // image keeps the measured width, not a second end-of-run local.
+        int run_width = fonts_[font_slot]->width(cursor, segment_length);
+        RECT &bounds = special_texts_[special].bounds[second_bounds];
+        bounds.left = x;
+        bounds.top = y;
+        bounds.right = run_width + x;
+        bounds.bottom = bounds_height + y;
+        cursor += segment_length + 1;
+        x += run_width;
+        remaining -= segment_length + 1;
+        if (static_cast<int>(field_528_) >= 0) {
+            SelectObject(hdc2_, GetStockObject(SYSTEM_FONT));
+            release_hdc(1);
+            return fonts_[font_slot]->width(text, length) + x;
+        }
+    }
+}
+
+// ORIGINAL: 0x005DC2D0 ?get_special@@YAHPADPAH@Z 0x005DC2D0-0x005DC30C FILE BYTE_EXACT
+// symbol    ?get_special@@YAPADPADPAH@Z
+// size      60 bytes
+// prototype
+// callers   0   call targets   0
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     (none)
+// PRESERVED UNIT - measured MISMATCH.
+//
+// Kept for COVERAGE. This directory IS on the ratchet: every file here
+// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
+// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
+// quarter of the project's total. It is still in no build; the earlier
+// header said "on no ratchet", which stopped being true when the map
+// moved into src/ and was still being written into new files.
+//
+// address        0x005DC2D0
+// measured tier  MISMATCH
+// divergence     5
+//
+// The WHOLE unit as measured, scaffolding included: for the units
+// that are byte-exact yet refuse extraction, the agent tuned the
+// emitted scaffolding and the body alone will not reproduce the
+// verdict. To resume, copy everything below back over
+//   build/byte-match/005dc2d0/unit.cpp
+// and score it with tools/agent_brief.py.
+// GENERATED SKELETON - tools/emit_translation_unit.py
+// subject: ?get_special@@YAHPADPAH@Z  at 0x005DC2D0  (60 bytes)
+//
+// A VERIFICATION ARTIFACT, not product source: classes are opaque and
+// globals are bound to fixed addresses, because both are byte-visible
+// and both differ from the style src/ is written in.
+//
+// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
+// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
+// and declaring `int i` twice in one function (VC6 leaks for-scope).
+// static_cast/reinterpret_cast are fine and are the right spelling.
+//
+// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
+// attempts to it. They are here rather than in a prompt so the next
+// agent does not rediscover them:
+//
+//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
+//    swapped; `if (x) {...}` gives `je`.
+//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
+//    two special cases branching FAR away, write them negated and
+//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
+//    sequential guard clauses, which inline each body instead.
+//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
+//    an indirect virtual call use the generated VCall shim below; for a
+//    thiscall function POINTER, take a member-function pointer of a
+//    dummy class instead of spelling the convention.
+//  * Loop form is visible: while / do-while / for lower differently,
+//    and so does counting up versus down.
+//  * If the original dedicates a callee-saved register to a constant
+//    across the whole body (an extra `push ebx`/`push edi` in the
+//    prologue), it had enough register pressure to do so. That is a
+//    hard case - the tool reports a similarity ratio so you can tell a
+//    near miss from a wrong body.
+// Mangled `PADPAH` decodes plainly to (char*, int*); the scaffold's opaque
+// `struct int8` forward-decl is IDA's guess, not the mangled ground truth.
+//
+// NEAR MISS, not byte-exact. Ruled out, all confirmed by direct
+// recompilation across all four measured flag sets:
+//   - Loop shape: `do { c = *p; if (special) break; ++p; } while (--n);`
+//     (fused decrement-and-test) reproduces the ORIGINAL's single
+//     dec/jne-tail loop with no rotation. The moment `--n` is written as
+//     its own statement before a separate `while (n != 0)`, the backend
+//     rotates the loop and duplicates the character reload plus an extra
+//     `jmp` - a 059-vs-052-byte, one-`jmp` difference that persists
+//     through `break`, `goto label`, and a plain nested `if`, so it is
+//     the fused-decrement spelling that matters, not the exit mechanism.
+//   - Return-value merge: the original does a REDUNDANT round trip -
+//     `mov [ebp+8], eax` after the loop, then a SHARED `mov eax,[ebp+8]`
+//     at the join with the early (`n==0`) exit, which already had the
+//     right value in eax and needed no reload. Every source form that
+//     reproduces this (reassigning the scan pointer back into `a1`,
+//     into a fresh `result` local, single vs. two `return` statements)
+//     brings back the loop rotation above - the two byte-costs appear
+//     ONLY together, never the round trip alone, across all four flag
+//     sets. Whatever produces the plain non-rotated loop keeps the
+//     pointer in eax across the join with no stack traffic (52-57 bytes,
+//     8 short of the original's 60).
+//   - Register choice tracks the same pair: the clean 52-byte shape picks
+//     esi to hold `a2`; the original spends ebx. Never isolated the
+//     source shape that flips it independent of the above.
+// Best reached: MISMATCH, 59/60 bytes, one edit (an inserted `jmp` from
+// the rotation), mnemonic similarity 0.833.
+
+// Hand-written assembly: `and edx,edx` test, dec edx/jne scan, result stored back to the parameter.
+char *__cdecl get_special(char *text, int *remaining) {
+    __asm {
+        mov eax, text
+        mov ebx, remaining
+        mov edx, [ebx]
+        and edx, edx
+        je scan_done
+    scan_next:
+        mov cl, [eax]
+        cmp cl, 0x7b
+        je scan_found
+        cmp cl, 0x7d
+        je scan_found
+        cmp cl, 0x5b
+        je scan_found
+        cmp cl, 0x5d
+        je scan_found
+        cmp cl, 0x24
+        je scan_found
+        inc eax
+        dec edx
+        jne scan_next
+    scan_found:
+        mov [ebx], edx
+        mov text, eax
+        jmp scan_done
+    scan_done:
+    }
+    return text;
+}
+
+// ORIGINAL: 0x005DC310 ?get_special_link@@YAHPADPAH@Z 0x005DC310-0x005DC351 FILE BYTE_EXACT
+// symbol    ?get_special_link@@YAPADPADPAH@Z
+// size      65 bytes
+// prototype
+// callers   0   call targets   0
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     (none)
+// PRESERVED UNIT - measured MISMATCH.
+//
+// Kept for COVERAGE. This directory IS on the ratchet: every file here
+// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
+// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
+// quarter of the project's total. It is still in no build; the earlier
+// header said "on no ratchet", which stopped being true when the map
+// moved into src/ and was still being written into new files.
+//
+// address        0x005DC310
+// measured tier  MISMATCH
+// divergence     2
+//
+// The WHOLE unit as measured, scaffolding included: for the units
+// that are byte-exact yet refuse extraction, the agent tuned the
+// emitted scaffolding and the body alone will not reproduce the
+// verdict. To resume, copy everything below back over
+//   build/byte-match/005dc310/unit.cpp
+// and score it with tools/agent_brief.py.
+// GENERATED SKELETON - tools/emit_translation_unit.py
+// subject: ?get_special_link@@YAHPADPAH@Z  at 0x005DC310  (65 bytes)
+//
+// A VERIFICATION ARTIFACT, not product source: classes are opaque and
+// globals are bound to fixed addresses, because both are byte-visible
+// and both differ from the style src/ is written in.
+//
+// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
+// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
+// and declaring `int i` twice in one function (VC6 leaks for-scope).
+// static_cast/reinterpret_cast are fine and are the right spelling.
+//
+// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
+// attempts to it. They are here rather than in a prompt so the next
+// agent does not rediscover them:
+//
+//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
+//    swapped; `if (x) {...}` gives `je`.
+//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
+//    two special cases branching FAR away, write them negated and
+//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
+//    sequential guard clauses, which inline each body instead.
+//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
+//    an indirect virtual call use the generated VCall shim below; for a
+//    thiscall function POINTER, take a member-function pointer of a
+//    dummy class instead of spelling the convention.
+//  * Loop form is visible: while / do-while / for lower differently,
+//    and so does counting up versus down.
+//  * If the original dedicates a callee-saved register to a constant
+//    across the whole body (an extra `push ebx`/`push edi` in the
+//    prologue), it had enough register pressure to do so. That is a
+//    hard case - the tool reports a similarity ratio so you can tell a
+//    near miss from a wrong body.
+// `struct int8;` above is the scaffolding's own placeholder type (no
+// `int8` typedef is in scope in this unit, so `int8*` could not have
+// compiled) - the catalogue's `int8` means plain `char` (see the note
+// other units in this pass carry), so the parameter is spelled `char *`
+// directly instead of redeclaring the missing typedef.
+//
+// RULED OUT, not reached: the original keeps a1's stack home ([ebp+8])
+// live as a second copy of the cursor - `mov [ebp+8], eax` on the
+// loop-exhausted/found path, `mov eax, [ebp+8]` at the single shared
+// return - and dedicates a callee-saved `ebx` to `a2` for the whole
+// body (`push ebx` in the prologue, matching the note above), while
+// comparing through `cl`. None of the four measured flag sets
+// reproduce both the register dedication AND a non-rotated
+// `dec edx; jne` tail at once from any spelling tried here: forcing the
+// stack round-trip (splitting the cursor into its own local reassigned
+// back to `a1` at the end) gets the round-trip under /O1 but also
+// rotates the loop (peels the first read, adds a `jmp` back into the
+// middle) - not present in the original - which scores WORSE
+// (mnemonic_similarity 0.8438 vs 0.8814 below). This is the better of
+// the two: same loop shape as the original, just without the spill.
+
+// Hand-written assembly: `and edx,edx` test, dec edx/jne scan, result stored back to the parameter.
+char *__cdecl get_special_link(char *text, int *remaining) {
+    __asm {
+        mov eax, text
+        mov ebx, remaining
+        mov edx, [ebx]
+        and edx, edx
+        je scan_done
+    scan_next:
+        mov cl, [eax]
+        cmp cl, 0x7b
+        je scan_found
+        cmp cl, 0x7d
+        je scan_found
+        cmp cl, 0x5b
+        je scan_found
+        cmp cl, 0x5d
+        je scan_found
+        cmp cl, 0x24
+        je scan_found
+        cmp cl, 0x3d
+        je scan_found
+        inc eax
+        dec edx
+        jne scan_next
+    scan_found:
+        mov [ebx], edx
+        mov text, eax
+        jmp scan_done
+    scan_done:
+    }
+    return text;
 }
 
 // ORIGINAL: 0x005DC360 ?wrap_height@Buffer@@QAEHPADH@Z 0x005DC360-0x005DC40A FILE BYTE_EXACT
@@ -2988,8 +3632,6 @@ int Buffer::wrap_height(char * text, int width) {
     return total;
 }
 
-// RECOVERY_ASSOCIATED: v1 switch_targets 0x005DC410 0x005DC70C 0x005DC728 0x005DC50F
-// RECOVERY_ASSOCIATED: v1 switch_selector 0x005DC410 0x005DC728 0x005DC782 0x005DC509
 // ORIGINAL: 0x005DC410 ?find_line_break_l@Buffer@@QAEHPADPAHH@Z 0x005DC410-0x005DC70A FILE BYTE_EXACT
 // symbol    ?find_line_break_l@Buffer@@QAEPADPADPAHH@Z
 // TRIED: same bracket-skip/jump-table markup dispatch as Buffer::text_width (0x005DC7C0), verified against the raw jump/byte tables at 0x5dc70c/0x5dc728 (identical shape, different literal token address 0x696c90). The four find-break-then-adjust call sites collapse to one resolve_break() helper (space-before or segment-start keeps the position, else memrchr back to the last space). Reaches MISMATCH, 147/265 mnemonics shared, first divergence at #2 (frame setup, not the parser).
@@ -3000,7 +3642,6 @@ int Buffer::wrap_height(char * text, int width) {
 // kind      game
 // flags     frame;sp_ready;purged_ok
 // calls     0x00619370 0x00628AF0 0x006458F0 0x00645DD0
-
 
 // LEVER (2026-11-11): the image's scan loops are the hand-written
 //        get_special/get_special_link assembly helpers expanded inline (see
@@ -3047,7 +3688,7 @@ char *Buffer::find_line_break_l(char * a1, int * a2, int a3) {
                 next_slot = field_514_;
                 break;
             case '$':
-// RECOVERY_LITERAL: v1 0x00696C90 0x00696C97 $SG44268 0x005DC410
+// RECOVERY_LITERAL: v1 0x00696C90 0x00696C97 $SG44474 0x005DC410
                 if (strncmp(cursor, "$LINK<", 6) == 0) {
                     markup_pending_ = 1;
                     next_slot = 3;
@@ -3162,6 +3803,38 @@ char *Buffer::find_line_break_l(char * a1, int * a2, int a3) {
     return 0;
 }
 
+// Current flying-text storage: genuine shared text array and signed X/Y/width
+// objects.9B3A98 is available WIDTH;9B3A9C is the independently owned running
+// text-width accumulator BufferStrHeight. Array capacity is explicitly
+// provisional; see its definition. The old fixed-alias interpretation below
+// is preserved only as superseded history, not current binding evidence.
+// THE FLYING-TEXT BLOCK, and the two space constants its writer joins lines
+// with. Named bindings, not objects: the image holds them at these fixed
+// data addresses and nothing in this build maps them, so the binding form
+// (the same convention socwin.cpp's SpaceText uses) keeps the addresses
+// visible without inventing storage for them.
+//
+//   0x009BB484  the process default font - font.h's own FontDefault, which
+//               is why no binding for it is declared here
+//   0x009B33CC  the accumulator `wrap_flying` builds each line in
+//   0x009B3A90  the pen x the next line is written at
+//   0x009B3A94  the pen y the next line is written at
+//   0x009B3A98  the height still available before the next wrap
+//               (0x009B3A9C, the next slot up, is temp.h's BufferStrHeight)
+//   0x00696CD8 / 0x00696CDC  two distinct one-space .rdata strings: the
+//               first is what `wrap_height_flying` measures as the
+//               more-text-follows indicator, the second is what `wrap_flying`
+//               measures for the same purpose on its own path
+// 0x00682820 - the one-space .rdata string, the same constant
+// socwin.cpp's SpaceText binding names.
+
+// One shared result word, not separate status and NetWin X-coordinate slots.
+// Successful line writes leave their horizontal endpoint here; the original
+// fallback paths also store an input X or 3. NetWin reads it after wrap while
+// using wrap's separate return as the vertical endpoint. Preserve those quirks.
+// RECOVERY_OBJECT: v1 0x009B39D8 ?BufferLastWrapWriteResult@@3HA
+int BufferLastWrapWriteResult;
+
 /*
 Purpose: Measure a null-terminated string with the buffer's text font.
 // ORIGINAL: 0x005DC790 ?text_width@Buffer@@QAEHPAD@Z 0x005DC790-0x005DC7BA BYTE_EXACT
@@ -3181,12 +3854,9 @@ int Buffer::text_width(LPSTR text) {
     return text_width(text, static_cast<int>(strlen(text)));
 }
 
-
-// RECOVERY_ASSOCIATED: v1 switch_targets 0x005DC7C0 0x005DCA04 0x005DCA20 0x005DC8B8
-// RECOVERY_ASSOCIATED: v1 switch_selector 0x005DC7C0 0x005DCA20 0x005DCA7A 0x005DC8B2
 /*
 Purpose: Measure `len` bytes of a string, following the buffer's markup.
-// RECOVERY_LITERAL: v1 0x00696C98 0x00696C9F $SG44343 0x005DC7C0
+// RECOVERY_LITERAL: v1 0x00696C98 0x00696C9F $SG44549 0x005DC7C0
 // ORIGINAL: 0x005DC7C0 ?text_width@Buffer@@QAEHPADH@Z 0x005DC7C0-0x005DCA02 BYTE_EXACT
 // TRIED: THE HELPER SHAPE, spelled and refused. The image's scan is one
 //            helper INLINED TWICE - specialised on font slot 3, the '='
@@ -3382,7 +4052,6 @@ int Buffer::text_width(LPSTR text, int len) {
     return width;
 }
 
-
 /*
 Purpose: Report the height of the buffer's text font, resolving the process
          default the first time it is needed.
@@ -3412,6 +4081,7 @@ int Buffer::text_height() {
     return fonts_[0]->height_;
 }
 
+// Fixed-slot bindings carried from 005dd450.cpp
 
 /*
 Purpose: Report the line height of the buffer's primary font, falling back to
@@ -3436,9 +4106,6 @@ int Buffer::text_line_height() {
     return fonts_[0]->line_advance();
 }
 
-
-// RECOVERY_ASSOCIATED: v1 switch_targets 0x005DCAE0 0x005DCE24 0x005DCE40 0x005DCBD0
-// RECOVERY_ASSOCIATED: v1 switch_selector 0x005DCAE0 0x005DCE40 0x005DCE9A 0x005DCBCA
 /*
 Purpose: Draw a string, switching fonts on markup and recording link regions.
 // ORIGINAL: 0x005DCAE0 ?write_multi_font_raw_l@Buffer@@QAEHPADHHH@Z 0x005DCAE0-0x005DCE23 BYTE_EXACT
@@ -3508,13 +4175,13 @@ int Buffer::write_multi_font_raw_l(LPSTR text, int x_coord, int y_coord,
             next_slot = write_font_slot_;
             break;
         case '$':
-            // RECOVERY_LITERAL: v1 0x00696CA0 0x00696CA7 $SG44402 0x005DCAE0
+            // RECOVERY_LITERAL: v1 0x00696CA0 0x00696CA7 $SG44608 0x005DCAE0
             if (strncmp(stop, "$LINK<", 6) == 0) {
                 markup_pending_ = 1;
                 next_slot = 3;
                 if ((++link_count_) > 20) {
-                    // RECOVERY_LITERAL: v1 0x00696CA8 0x00696CB1 $SG44404 0x005DCAE0
-                    // RECOVERY_LITERAL: v1 0x00696CB4 0x00696CD6 $SG44405 0x005DCAE0
+                    // RECOVERY_LITERAL: v1 0x00696CA8 0x00696CB1 $SG44610 0x005DCAE0
+                    // RECOVERY_LITERAL: v1 0x00696CB4 0x00696CD6 $SG44611 0x005DCAE0
                     MessageBoxA(nullptr, "Maximum hypertext links exceeded!",
                                 "WARNING!", 0);
                 }
@@ -3687,7 +4354,6 @@ int Buffer::write_l(LPSTR text, int x_coord, int y_coord, int len) {
     return write_multi_font_raw_l(text, x_coord, y_coord, len);
 }
 
-
 /*
 Purpose: Draw at most `len` characters of a string flush against a
          rectangle's left edge and vertically centred on the text font.
@@ -3780,7 +4446,6 @@ int Buffer::write_l(LPSTR text, RECT *rect, int len) {
     const int y_coord = area.top + (area.bottom - text_height() - area.top) / 2;
     return write_multi_font_raw_l(text, area.left, y_coord, len);
 }
-
 
 /*
 Purpose: Draw at most `len` characters of a string horizontally centred in a
@@ -3891,7 +4556,6 @@ int Buffer::write_cent_l(LPSTR text, int x_coord, int y_coord, int width,
 // and rewriting it in the tree's own style is a later phase. See README.md
 // beside this file. Re-verified in bulk by byte_match_fanout.py --collect.
 
-
 int Buffer::write_cent_l(char *a1, int a2, int a3, int a4, int a5, int a6) {
     RECT r;
     r.left = a2;
@@ -3900,7 +4564,6 @@ int Buffer::write_cent_l(char *a1, int a2, int a3, int a4, int a5, int a6) {
     r.bottom = a3 + a5;
     return write_cent_l(a1, &r, a6);
 }
-
 
 /*
 Purpose: Draw at most `len` characters of a string centred both horizontally
@@ -3993,38 +4656,6 @@ int Buffer::write_cent_l(LPSTR text, RECT *rect, int len) {
     return write_multi_font_raw_l(text, x_coord, y_coord, len);
 }
 
-// Current flying-text storage: genuine shared text array and signed X/Y/width
-// objects.9B3A98 is available WIDTH;9B3A9C is the independently owned running
-// text-width accumulator BufferStrHeight. Array capacity is explicitly
-// provisional; see its definition. The old fixed-alias interpretation below
-// is preserved only as superseded history, not current binding evidence.
-// THE FLYING-TEXT BLOCK, and the two space constants its writer joins lines
-// with. Named bindings, not objects: the image holds them at these fixed
-// data addresses and nothing in this build maps them, so the binding form
-// (the same convention socwin.cpp's SpaceText uses) keeps the addresses
-// visible without inventing storage for them.
-//
-//   0x009BB484  the process default font - font.h's own FontDefault, which
-//               is why no binding for it is declared here
-//   0x009B33CC  the accumulator `wrap_flying` builds each line in
-//   0x009B3A90  the pen x the next line is written at
-//   0x009B3A94  the pen y the next line is written at
-//   0x009B3A98  the height still available before the next wrap
-//               (0x009B3A9C, the next slot up, is temp.h's BufferStrHeight)
-//   0x00696CD8 / 0x00696CDC  two distinct one-space .rdata strings: the
-//               first is what `wrap_height_flying` measures as the
-//               more-text-follows indicator, the second is what `wrap_flying`
-//               measures for the same purpose on its own path
-// 0x00682820 - the one-space .rdata string, the same constant
-// socwin.cpp's SpaceText binding names.
-
-// One shared result word, not separate status and NetWin X-coordinate slots.
-// Successful line writes leave their horizontal endpoint here; the original
-// fallback paths also store an input X or 3. NetWin reads it after wrap while
-// using wrap's separate return as the vertical endpoint. Preserve those quirks.
-// RECOVERY_OBJECT: v1 0x009B39D8 ?BufferLastWrapWriteResult@@3HA
-int BufferLastWrapWriteResult;
-
 // ORIGINAL: 0x005DD250 ?write_cent_l@Buffer@@QAEHPADHHH@Z 0x005DD250-0x005DD2F3 FILE BYTE_EXACT
 // working copy - scaffold materialised by --work
 // size      163 bytes
@@ -4033,7 +4664,6 @@ int BufferLastWrapWriteResult;
 // kind      game
 // flags     hidden;sp_ready;purged_ok
 // calls     0x005DC7C0 0x005DCAE0 0x006453E0
-
 
 int Buffer::write_cent_l(char *text, int x_coord, int y_coord, int len) {
     if (text == 0) {
@@ -4159,8 +4789,6 @@ int Buffer::write_right_l(char *text, int x_coord, int y_coord, int len) {
     return 3;
 }
 
-// Fixed-slot bindings carried from 005dd450.cpp
-
 // ORIGINAL: 0x005DD450 ?write_right_l@Buffer@@QAEHPADPAURECT@@H@Z 0x005DD450-0x005DD52B FILE BYTE_EXACT
 // symbol    ?write_right_l@Buffer@@QAEHPADPAUtagRECT@@H@Z
 // TRIED: bare `strlen` (MSVC inlines it as `repne scasb`, needs `#pragma function(strlen)` to force the real call). With the pragma the structure and call sequence match, but the register allocator puts a1/this in different registers than the original (ebp/esi here vs ebx/edi there); not reproduced. 78/85 shared.
@@ -4171,7 +4799,6 @@ int Buffer::write_right_l(char *text, int x_coord, int y_coord, int len) {
 // kind      game
 // flags     hidden;sp_ready;purged_ok
 // calls     0x005DC7C0 0x005DCAE0 0x006453E0
-
 
 int Buffer::write_right_l(char *text, RECT *area, int len) {
     if (text != 0 && area != 0) {
@@ -4258,7 +4885,6 @@ int Buffer::wrap(char * a1, RECT * a2) {
 // flags     hidden;sp_ready;purged_ok
 // calls     0x005DC410 0x005DCAE0 0x006453E0
 
-
 int Buffer::wrap(char *text, int x, int y, int width) {
     if (text == 0 || width == 0) {
         return y;
@@ -4301,7 +4927,6 @@ int Buffer::wrap(char *text, int x, int y, int width) {
 // kind      game
 // flags     hidden;sp_ready;purged_ok
 // calls     0x005DC410 0x005DD020 0x006453E0
-
 
 // Walks its own `line` copy, taken after the two resets, in a test-first
 // while (Mac 0x227C20 `mr r29,r4`, 0x227C24 `b` to the bottom test).
@@ -4537,7 +5162,6 @@ int Buffer::wrap_right(char *text, int x_coord, int y_coord, int max_width) {
 // context from the first token rather than behind a file read. This
 // emitter computes declarations; it does not carry lessons.
 
-
 int Buffer::wrap_right(char *text, RECT *area) {
     if (text != 0 && area != 0) {
         BufferStrHeight = 0;
@@ -4587,6 +5211,26 @@ int Buffer::wrap_right(char *text, RECT *area) {
         return total;
     }
     return area->top;
+}
+
+static inline HBRUSH palette_brush(int color) {
+    const PALETTEENTRY &entry = PaletteActive->entries()[color];
+    return CreateSolidBrush(RGB(entry.peRed, entry.peGreen, entry.peBlue));
+}
+
+static inline double pie_radius(int amount, int total, float half_width,
+                                float half_height, float ratio) {
+    float height_squared = half_height * half_height;
+    // WORKAROUND(type): the scale, half_width and cosine references keep
+    // the x87 operations intact and make area reload first at 0x005DF44C.
+    const float &scale = height_squared * half_width;
+    double numerator = scale * half_width;
+    double denominator = ratio * ratio * half_width * half_width
+        + height_squared;
+    double radius = sqrt(numerator / denominator);
+    radius += 0.5;
+    if (amount * 2 > total) radius = -radius;
+    return radius;
 }
 
 // ORIGINAL: 0x005DDDA0 ?wrap_height_flying@Buffer@@QAEHPADH@Z 0x005DDDA0-0x005DDDD2 FILE BYTE_EXACT
@@ -4650,7 +5294,6 @@ int Buffer::wrap_right(char *text, RECT *area) {
 //    hard case - the tool reports a similarity ratio so you can tell a
 //    near miss from a wrong body.
 
-
 int Buffer::wrap_height_flying(char *a1, int a2) {
     int value = field_10_;
     field_18_ = 0;
@@ -4671,7 +5314,6 @@ int Buffer::wrap_height_flying(char *a1, int a2) {
 // kind      game
 // flags     hidden;sp_ready;purged_ok
 // calls     0x005DC410 0x005DC7C0 0x006453E0
-
 
 // `line` copies the text after the font default, as the Mac moves r4 there
 // (0x22820C `mr r26,r4`) while it saves `this` at entry (BACKEND 72).
@@ -4738,6 +5380,69 @@ int Buffer::wrap_height_flying_flush() {
     return BufferFlyingY;
 }
 
+// QueryInterface output at 62CDBD, interface load/call at 62CDEF and
+// release/clear at 62D100..62D13A establish this four-byte pointer slot.
+// Typed ownership: 62CD50 queries IID_IDirectDraw2 at 66FC38. The original
+// four-byte slot and evidence 454FC0 remain unchanged. Historical interpretation
+// ?BufferDirectDraw@@3PAUIDirectDraw@@A, ID
+// 5e3e31ec571e75aee88ad3ac82d452b4f2e1d1387927bdb14c6aa08b4a3556d1,
+// remains a restoration obligation; do not claim that obsolete symbol is emitted.
+// The current Draw2 symbol's four-byte initial zeros agree with the pinned image,
+// not a proof of the historical interpretation, linked allocation or acceptance.
+// 0x009BC494
+// 0x00696BF0, holding 1. `Buffer::Buffer` and `Buffer::close` are its
+// only two references in the whole image and both READ it, so it is a
+// default that the two restore into `markup_enabled_` rather than state.
+//
+// NOT `const`. It lives in `.data` below the zero-fill line, so the value
+// is known - but the original loads it, `mov eax, [0x696bf0]`, and a `const`
+// the compiler can see folds to `mov eax, 1`. A mutable global keeps the
+// load, and the relocation is masked.
+// Original 0x005D72B7/0x005D75C9 load this initial-1 default for construction/reset; start only.
+// RECOVERY_OBJECT: v1 0x00696BF0 ?BufferField520Default@@3IA
+uint32_t BufferField520Default = 1;
+
+// Shared fill scratch: stride minus painted width. Original 5DFE63 writes
+// this DWORD and 5DFE98 reads it after each completed row; direct-address
+// scanning finds no other users. Its initial image storage is zero-filled.
+// Keep the observed shared storage, not a fixed-address alias or an invented
+// per-Buffer member. Direct scans do not rule out computed indirect access.
+// RECOVERY_OBJECT: v2 0x009B3A10 0x009B3A14 ?BufferFillRowGap@@3IA 0x005DFCD0
+uint32_t BufferFillRowGap;
+
+// 0x00696BF8. Every PCX the game ships is prefixed with this and a NUL;
+// `load_pcx` steps over both when it finds them. One writable .data object
+// shared by load_pcx and get_pcx_dimensions (four pushes each), not a
+// per-function literal or a read-only constant.
+// RECOVERY_OBJECT: v1 0x00696BF8 ?PcxAssetPrefix@@3PADA
+char PcxAssetPrefix[] = "monkey sweats on a tuesday";
+
+// The pinned PCX writer copies all 0x80 bytes after assigning only the named
+// fields below; retain the untouched palette and reserved byte ranges in this
+// local format view without asserting an original C++ type or owner.
+struct PcxHeaderView {
+    uint8_t manufacturer;
+    uint8_t version;
+    uint8_t encoding;
+    uint8_t bits_per_pixel;
+    uint16_t x_min;
+    uint16_t y_min;
+    uint16_t x_max;
+    uint16_t y_max;
+    uint16_t h_res;
+    uint16_t v_res;
+    uint8_t palette[48];
+    uint8_t reserved_40;
+    uint8_t planes;
+    uint16_t bytes_per_line;
+    uint16_t palette_type;
+    uint16_t screen_width;
+    uint16_t screen_height;
+    uint8_t reserved[54];
+};
+
+static const size_t PcxHeaderSize = 0x80;
+
 // ORIGINAL: 0x005DDF60 ?wrap_flying@Buffer@@QAEHPADHHH@Z 0x005DDF60-0x005DDFA6 BYTE_EXACT
 // size      70 bytes
 // prototype int (__thiscall ?wrap_flying@Buffer@@QAEHPADHHH@Z)(Buffer* this, int8*, int, int, int)
@@ -4751,7 +5456,6 @@ int Buffer::wrap_height_flying_flush() {
 // OPENSMACX_SOURCES and not compiled: it is the emitter's verification style,
 // and rewriting it in the tree's own style is a later phase. See README.md
 // beside this file. Re-verified in bulk by byte_match_fanout.py --collect.
-
 
 int Buffer::wrap_flying(char *a1, int a2, int a3, int a4) {
     uint32_t saved = field_10_;
@@ -4826,7 +5530,6 @@ int Buffer::wrap_flying(char *text) {
     return BufferFlyingY;
 }
 
-
 // ORIGINAL: 0x005DE1D0 ?wrap_flying_flush@Buffer@@QAEHXZ 0x005DE1D0-0x005DE2DE BYTE_EXACT
 // TRIED: the `_strlen` no-arg-extern lever (0x006141C0) moved the divergence from instruction 0 to instruction 5. The original reads `FlyingTextX`/`FlyingTextY` into ebx/ebp up front, before the text/font-metric checks that guard the call using them; this source form evaluates them only at the call site, which is a hoisting choice VC6 made differently. Not chased further.
 // size      270 bytes
@@ -4835,7 +5538,6 @@ int Buffer::wrap_flying(char *text) {
 // kind      game
 // flags     hidden;sp_ready;purged_ok
 // calls     0x005DCAE0 0x006453E0
-
 
 int Buffer::wrap_flying_flush() {
     const char *const text = (const char *)BufferFlyingText;
@@ -4851,6 +5553,218 @@ int Buffer::wrap_flying_flush() {
     return BufferFlyingY;
 }
 
+// ORIGINAL: 0x005DE2E0 sub_5de2e0 0x005DE2E0-0x005DE31A FILE BYTE_EXACT
+// symbol    ?wrap_cent_flying@Buffer@@QAEHPADHHH@Z
+// size      58 bytes
+// prototype
+// callers   0   call targets   1
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     0x005DE320
+// PRESERVED UNIT - measured MNEMONIC_ONLY.
+//
+// Kept for COVERAGE. This directory IS on the ratchet: every file here
+// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
+// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
+// quarter of the project's total. It is still in no build; the earlier
+// header said "on no ratchet", which stopped being true when the map
+// moved into src/ and was still being written into new files.
+//
+// address        0x005DE2E0
+// measured tier  MNEMONIC_ONLY
+//
+// The WHOLE unit as measured, scaffolding included: for the units
+// that are byte-exact yet refuse extraction, the agent tuned the
+// emitted scaffolding and the body alone will not reproduce the
+// verdict. To resume, copy everything below back over
+//   build/byte-match/005de2e0/unit.cpp
+// and score it with tools/agent_brief.py.
+// GENERATED SKELETON - tools/emit_translation_unit.py
+// subject: sub_5de2e0  at 0x005DE2E0  (58 bytes)
+//
+// A VERIFICATION ARTIFACT, not product source: classes are opaque and
+// globals are bound to fixed addresses, because both are byte-visible
+// and both differ from the style src/ is written in.
+//
+// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
+// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
+// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
+// and declaring `int i` twice in one function (VC6 leaks for-scope).
+// static_cast/reinterpret_cast are fine and are the right spelling.
+//
+// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
+// attempts to it. They are here rather than in a prompt so the next
+// agent does not rediscover them:
+//
+//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
+//    swapped; `if (x) {...}` gives `je`.
+//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
+//    two special cases branching FAR away, write them negated and
+//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
+//    sequential guard clauses, which inline each body instead.
+//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
+//    an indirect virtual call use the generated VCall shim below; for a
+//    thiscall function POINTER, take a member-function pointer of a
+//    dummy class instead of spelling the convention.
+//  * Loop form is visible: while / do-while / for lower differently,
+//    and so does counting up versus down.
+//  * If the original dedicates a callee-saved register to a constant
+//    across the whole body (an extra `push ebx`/`push edi` in the
+//    prologue), it had enough register pressure to do so. That is a
+//    hard case - the tool reports a similarity ratio so you can tell a
+//    near miss from a wrong body.
+// ---- callees, declared and never defined (a definition would be inlined) ----
+// The scaffold's guess (`LPCSTR lpString`) names an undeclared type and does
+// not compile (C2065). `sub_5de320` is reached with a plain stack int (the
+// pushed value is `eax` loaded straight from a stack dword, never treated as
+// a pointer), so it is redeclared here with that arity/type instead.
+// ---- fixed globals this body references ----
+// The const-pointer spelling reproduces the original's
+// encoding including the address; `extern T *g` does not.
+// `mov dword ptr [ecx + 0x18], eax` with no stack access for the receiver:
+// ecx is `this`, so this is a __thiscall member, not the free __stdcall the
+// scaffold guessed. The comparison is over the object's code rather than a
+// symbol lookup, so the class is free to be introduced here.
+// NEAR MISS, not byte-exact: MNEMONIC_ONLY, 57 of 58 bytes. Every mnemonic
+// and the `ret 0x10` pop count already match, in order; the residual is pure
+// register allocation, not a wrong operation. The original stores a2, a3 AND
+// a4 all through EDX (`mov dword ptr [addr], edx`, 6 bytes each), reloading
+// it fresh before each store, and keeps a1 in EAX alone for the trailing
+// `push`/call - ECX is dead the instant the `this`-store finishes.
+//
+// This body's compile instead treats the position of each store, not its
+// identity: whichever real store sits SECOND in program order gets hoisted
+// to a load at the very top of the function into EDX; whichever sits FIRST
+// gets ECX (recycling the just-freed `this` register); whichever sits THIRD
+// gets EAX, which folds to the short `A3 moffs32` form (5 bytes) instead of
+// the general 6-byte ModRM the original has there - the whole 58-vs-57 gap.
+// Confirmed positional, not value-linked: swapping which of a2/a3/a4 occupy
+// which of the three statement slots (7 source permutations tried,
+// including grouping the two zero-stores first, pre-loading `a1` into a
+// named local ahead of everything else, and giving `this`'s field a real
+// class member instead of a pointer cast) always reproduces the identical
+// ECX/EDX/EAX-short pattern, just relabelled - so the extra ECX use is a
+// property of the STATEMENT SHAPE (three pass-through stores plus a
+// terminal call), not of which source spelling names which value. Ruled
+// out rather than found: this reads as the same class of backend scheduling
+// artifact called out for `lea`/`push` ordering elsewhere, extended to
+// register selection, and is left for whoever can compare against a build
+// that pins VC6's register allocator directly.
+
+int Buffer::wrap_cent_flying(char *text, int x, int y, int width) {
+    field_18_ = 0;
+    BufferFlyingX = x;
+    BufferStrHeight = 0;
+    BufferFlyingY = y;
+    BufferFlyingWidth = width;
+    BufferFlyingText[0] = 0;
+    return wrap_cent_flying(text);
+}
+
+/*
+Purpose: Wrap and centre text inside the flying-text block: measure the
+         running line against the available width, emit each completed line
+         centred, advance the pen by one line height, and keep the trailing
+         partial line in the accumulator.
+// ORIGINAL: 0x005DE320 sub_5de320 0x005DE320-0x005DE4C5 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Original5DE320 reads9B3A90 X,9B3A94 Y,9B3A98 available width and9B3A9C running text-width accumulator; the latter already has the genuine BufferStrHeight owner.", "Original5DE372/5DE4B0 append into shared text9B33CC; record capacity is unproved and the separately documented1024-byte source proposal retains unbounded native writes.", "Original join and measured-space references682820/696CE0 use distinct source objects; width reads, procedure arguments and cursor updates preserve their native ordering."], "reason": "Rehome the centered flying-text wrapper to its actual Buffer receiver and shared source-owned accumulator."}
+// SUPERSEDED_BINDING_HISTORY: v1 {"evidence": ["Original5DE320..5DE4C5; retired seed git:da8a4b7f:src/unrecovered/005de320.cpp records the same identity and spans with its receiver TRIED note kept below.", "The flying-text state is buffer.cpp's own named binding block: FlyingTextBuf 0x009B33CC, FlyingTextY 0x009B3A94, FlyingTextHeight 0x009B3A98, with temp.h's BufferStrHeight (0x009B3A9C) as the running width accumulator; the bindings are redeclared here with the same names and addresses because they are TU-private there.", "The two one-space strings are 0x00682820 (socwin.cpp's SpaceText) and 0x00696CE0, both measured as single-space .rdata in the pinned image beside the 0x00696CD8/CDC pair buffer.cpp's census already records."], "reason": "Coverage transcription of the flying-text wrapper with an explicit Buffer receiver; the original is thiscall, so the free spelling notes the callee-pop divergence."}
+// symbol    ?wrap_cent_flying@Buffer@@QAEHPAD@Z
+// TRIED: MISMATCH #2 push/sub - the disassembly reads no stack args and takes the receiver in ecx (no [ecx+N] though; it is only used to call Buffer methods), so this is modelled as a Buffer __thiscall member instead of the placeholder's free __stdcall function; stack-frame shape still differs after that.
+Status: Coverage transcription - unclaimed body
+*/
+// 0x00682820, socwin.cpp's SpaceText: the one-space join string.
+// 0x00696CE0, measured " " in the pinned image; the census in buffer.cpp
+// records its one-space neighbours 0x00696CD8/0x00696CDC. socwin.cpp's
+// SpaceText names the other space string this family joins with.
+int Buffer::wrap_cent_flying(char *text) {
+    if (BufferFlyingWidth == 0) {
+        return 0;
+    }
+    if (text == 0) {
+        return BufferFlyingY;
+    }
+    if (*text == 0) {
+        return BufferFlyingY;
+    }
+    for (;;) {
+        if (BufferFlyingText[0] != 0) {
+            strcat_space(BufferFlyingText);
+            BufferStrHeight += text_width(BufferCenteredSpace);
+        }
+        char *next;
+        if (BufferStrHeight < BufferFlyingWidth) {
+            // Native strlen occurs before BOTH live width reads.
+            int length = static_cast<int>(strlen(text));
+            int available = BufferFlyingWidth - BufferStrHeight;
+            next = find_line_break_l(text, &available, length);
+        } else {
+            next = text;
+        }
+        if (next == 0) {
+            break;
+        }
+        char *end = BufferFlyingText + strlen(BufferFlyingText);
+        memcpy(end, text, next - text);
+        end[next - text] = 0;
+        write_cent(BufferFlyingText, BufferFlyingX, BufferFlyingY, BufferFlyingWidth);
+        BufferFlyingText[0] = 0;
+        BufferStrHeight = 0;
+        field_18_ = field_18_ + 1;
+        BufferFlyingY += text_line_height();
+        text = next;
+    }
+    strcat(BufferFlyingText, text);
+    return BufferFlyingY;
+}
+
+// ORIGINAL: 0x005DE4D0 sub_5de4d0 0x005DE4D0-0x005DE580 FILE BYTE_EXACT
+// symbol    ?wrap_cent_flying_flush@Buffer@@QAEHXZ
+// working copy - scaffold materialised by --work
+// size      176 bytes
+// prototype
+// callers   0   call targets   2
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     0x005DD020 0x006453E0
+// GENERATED SKELETON - tools/emit_translation_unit.py
+// subject: sub_5de4d0  at 0x005DE4D0  (176 bytes)
+//
+// A VERIFICATION ARTIFACT, not product source: classes are opaque and
+// globals are bound to fixed addresses, because both are byte-visible
+// and both differ from the style src/ is written in.
+//
+// The VC6 dialect limits and the source-form rules used to live here.
+// They are knowledge, not scaffolding, so they now live in the agent
+// system prompt (mizuchi.yaml, plugins.claude-runner.systemPrompt),
+// where they can be edited without regenerating anything and are in
+// context from the first token rather than behind a file read. This
+// emitter computes declarations; it does not carry lessons.
+// `char`, NOT `signed char`. They are distinct MSVC types and mangle
+// differently - D against C - and the catalogue's `int8` means the first:
+// counted over every catalogued mangled name, `PAD` appears 508 times and
+// `PAC` once. Spelling it `signed char` made 150 derived prototypes emit a
+// symbol no target object holds. `int8_t` keeps its C meaning below; neither
+// catalogue ever uses it.
+// ---- callees, declared and never defined (a definition would be inlined) ----
+// ---- fixed globals this body references ----
+// The const-pointer spelling reproduces the original's
+// encoding including the address; `extern T *g` does not.
+
+int Buffer::wrap_cent_flying_flush() {
+    if (BufferFlyingText[0] != 0) {
+        write_cent(BufferFlyingText, BufferFlyingX, BufferFlyingY, BufferFlyingWidth);
+        ++field_18_;
+    }
+    BufferFlyingText[0] = 0;
+    BufferFlyingWidth = 0;
+    write_font_slot_ = 0;
+    font_slot_ = 0;
+    field_514_ = 0;
+    markup_pending_ = 0;
+    return BufferFlyingY + text_line_height();
+}
+
 // ORIGINAL: 0x005DE580 ?change_color@Buffer@@QAEHHH@Z 0x005DE580-0x005DE721 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason":"The whole-surface colour replacement uses Buffer's existing pixel storage, pitch and holder state, with the real DirectDraw Lock/Unlock contract. IntersectRect is an imported function, not an IAT-slot object to dereference again; preserve original clipping, failed-acquisition and last-holder behavior.","evidence":["pinned:0x005DE5D3 calls directly through import slot 0x00669338; the old source's extra dereference compiled to a call through the imported function's first word","pinned:0x005DE642 invokes surface slot +0x64 with null rectangle, descriptor, flag 1 and null event;0x005DE70A invokes +0x80 with current locked bits","source:Buffer members locked_bits_+0x50,dib_bits_+0x54,surface_+0x58,surface_lock_count_+0x6C,stride_+0x4A8","SDK:DDSURFACEDESC size 0x6C,lPitch+0x10,lpSurface+0x24; original initializes only dwSize before Lock"]}
 // TRIED: MISMATCH #7 xor/mov - get_data()/free_data() logic inlined by hand (raw uint32_t offsets, matching Buffer::get_data's own style) rather than calling the real methods, since neither is a catalogued callee of this address; register allocation differs from the original past that point.
@@ -4862,7 +5776,6 @@ int Buffer::wrap_flying_flush() {
 // calls     (none)
 // indirect  0x005DE5D3 0x005DE642 0x005DE70A
 // To start: tools/decomp_status.py --work 0x005DE580
-
 
 int Buffer::change_color(int a1, int a2) {
     return change_color(0, 0, dib_.bmiHeader.biWidth, -dib_.bmiHeader.biHeight, a1, a2);
@@ -4891,7 +5804,6 @@ int Buffer::change_color(RECT *area, int find_color, int replace_color) {
     return change_color(area->left, area->top, area->right - area->left,
                         area->bottom - area->top, find_color, replace_color);
 }
-
 
 /*
 Purpose: Republish a palette into the buffer's colour table and device context,
@@ -4945,6 +5857,259 @@ int Buffer::sync_to_palette(Palette *palette) {
     return 0;
 }
 
+// ORIGINAL: 0x005DEA20 sub_5dea20 0x005DEA20-0x005DEB1C FILE BYTE_EXACT
+// symbol    ?setup_buffer_gouraud_edge@@YAHPAUEdgeScan@@H@Z
+// TRIED: `int *a1, int a2` signature (IDA's int,int guess with the pointer made explicit - the disassembly never touches [ecx]), do/while over a hoisted `idx` local mirroring the ASM's search-then-fill-record shape. Reproduces the whole body but diverges at MISMATCH #2 (original never sets up an ebp frame, addressing args purely off esp; every C form tried here gets a `push`-heavy prologue instead of the original's early `mov ebx,[esp+0xc]`).
+int __cdecl setup_buffer_gouraud_edge(EdgeScan *edge, int vertex) {
+    // Tail-recursive in the original: VC6 turns the self call into the
+    // back edge, keeping a separate failure exit for a negative count.
+    if (vertex == BufferGouraudBottomVertex) {
+        return 0;
+    }
+    const int direction = edge->f0;
+    int next;
+    next = vertex + direction;
+    if (next > BufferGouraudCount - 1) next = 0;
+    else if (next < 0) next = BufferGouraudCount - 1;
+    edge->counter = BufferGouraudVertices[next].y - BufferGouraudVertices[vertex].y;
+    if (edge->counter == 0) {
+        return setup_buffer_gouraud_edge(edge, next);
+    }
+    if (edge->counter < 0) return 0;
+    const int fixed_rows = buffer_gouraud_fixed(edge->counter);
+    edge->id = next;
+    edge->accumC = BufferGouraudVertices[vertex].x;
+    int delta = BufferGouraudVertices[next].x - BufferGouraudVertices[vertex].x;
+    if (delta < 0) {
+        delta = -delta;
+        edge->fracAccum = 1 - edge->counter;
+        edge->extraDeltaC = -1;
+        edge->deltaC = -(delta / edge->counter);
+    } else {
+        edge->extraDeltaC = 1;
+        edge->fracAccum = 0;
+        edge->deltaC = delta / edge->counter;
+    }
+    edge->fracDelta = delta % edge->counter;
+    edge->fracSub = edge->counter;
+    edge->accumD = buffer_gouraud_fixed(BufferGouraudLights[vertex]);
+    edge->deltaD = fixed_div(buffer_gouraud_difference(
+        buffer_gouraud_fixed(BufferGouraudLights[next]), edge->accumD),
+        fixed_rows);
+    return 1;
+}
+
+// ORIGINAL: 0x005DEB20 sub_5deb20 0x005DEB20-0x005DEF8F FILE BYTE_EXACT
+// symbol    ?gouraud@Buffer@@QAEHPAUVert@@PAHHHH@Z
+// Original method receiver is Buffer, and five explicit stack args are vertex
+// pointer, light pointer, vertex count, mode DWORD, alpha DWORD (only its low
+// byte is published). Mode/alpha are published/read scratch even though this
+// native raster arm ignores them.
+// Extrema must establish both indices (-32765<Y<32767 somewhere), arithmetic
+// and fixed division must fit, and row addresses retain signed native order.
+// Out-of-domain uninitialized/stale indices are NOT replaced with vertex0.
+// FINIT, the control-word and FILD/FDIVP/FISTP blocks and the clipped span
+// loop (shrd, EBP as the pixel counter) are original hand-written assembly.
+// alpha is 4 bytes: the frame packer (SLOTS.md) walks a byte parameter's home
+// first, and then `control` would join alpha's home (+0x1a); the image has it
+// in count's (+0x12), so all five parameters walk as 4-byte symbols. With that,
+// separate `done` and `max_x` locals take the image's homes (+0xc, +0x18).
+// Stores: Pitch written before Mode schedules the stride load as the image
+// (relchk clean; 30 -> 25). Edge step: accumC before accumD (47 -> 30). The
+// loop top publishes Left, Light, then Right (w1 r44: 25 -> 0).
+int Buffer::gouraud(Vert *vertices, int *lights, int count, int mode,
+                     int alpha) {
+    int min_y;
+    int max_y;
+    int min_x;
+    int top;
+    EdgeScan left;
+    EdgeScan right;
+    unsigned short control;
+    int span;
+    int delta;
+    int done;
+    int max_x;
+    if (vertices == 0) return 16; // Native does not validate lights.
+    BufferGouraudPixels = static_cast<unsigned char *>(get_data());
+    if (BufferGouraudPixels != 0) {
+        // Hand-written assembly: the rasterizer resets the FPU with FINIT.
+        __asm finit
+        BufferGouraudVertices = vertices;
+        BufferGouraudLights = lights;
+        BufferGouraudPitch = stride_;
+        BufferGouraudMode = mode;
+        BufferGouraudCount = count;
+        BufferGouraudAlpha = alpha;
+        RECT *clip = &rect1_;
+        if (clip != 0) {
+            BufferGouraudClipRight = clip->right;
+            BufferGouraudClipLeft = clip->left;
+            BufferGouraudClipBottom.coordinate = clip->bottom;
+            BufferGouraudClipTop.coordinate = clip->top;
+            max_y = -0x7ffd;
+            min_y = 0x7fff;
+            min_x = 0x7fff;
+            max_x = -0x7ffd;
+            for (int i = 0; i < count; ++i) {
+                if (vertices[i].y < min_y) {
+                    min_y = vertices[i].y;
+                    top = i;
+                }
+                if (vertices[i].y > max_y) {
+                    max_y = vertices[i].y;
+                    BufferGouraudBottomVertex = i;
+                }
+                if (vertices[i].x < min_x) {
+                    min_x = vertices[i].x;
+                }
+                if (vertices[i].x > max_x) {
+                    max_x = vertices[i].x;
+                }
+            }
+            if (min_y < max_y) {
+                const int pitch = BufferGouraudPitch;
+                const int base = reinterpret_cast<int>(BufferGouraudPixels);
+                BufferGouraudY.coordinate = pitch * min_y + base;
+                BufferGouraudClipBottom.coordinate =
+                    BufferGouraudClipBottom.coordinate * pitch + base;
+                BufferGouraudClipTop.coordinate =
+                    BufferGouraudClipTop.coordinate * pitch + base;
+                left.f0 = -1;
+                if (setup_buffer_gouraud_edge(&left, top)) {
+                    right.f0 = 1;
+                    if (setup_buffer_gouraud_edge(&right, top)) {
+                        // Hand-written assembly: truncating rounding, 24-bit
+                        // precision control word.
+                        __asm {
+                            fstcw control
+                            mov ax, control
+                            and ax, 0xfcff
+                            or ax, 0xc00
+                            mov control, ax
+                            fldcw control
+                        }
+                        span = (right.accumC - left.accumC) << 16;
+                        if (span > 0) {
+                            delta = right.accumD - left.accumD;
+                            __asm {
+                                fild delta
+                                fild span
+                                fdivp st(1), st
+                            }
+                        }
+                        if (BufferGouraudY.coordinate < BufferGouraudClipBottom.coordinate) {
+                            done = 0;
+                            for (;;) {
+                                BufferGouraudLeft = left.accumC;
+                                BufferGouraudLight = left.accumD;
+                                BufferGouraudRight = right.accumC;
+                                if (--left.counter == 0) {
+                                    if (!setup_buffer_gouraud_edge(&left, left.id)) {
+                                        done = 1;
+                                        goto edges_done;
+                                    }
+                                } else {
+                                    buffer_gouraud_edge_step(left);
+                                }
+                                if (--right.counter == 0) {
+                                    if (!setup_buffer_gouraud_edge(&right, right.id)) {
+                                        done = 1;
+                                    }
+                                } else {
+                                    buffer_gouraud_edge_step(right);
+                                }
+                            edges_done:
+                                if (span > 0) {
+                                    // Hand-written assembly: scale the light
+                                    // slope and store it as a 16-bit step.
+                                    __asm {
+                                        fmul BufferGouraudScale256
+                                        fistp BufferGouraudStep
+                                    }
+                                }
+                                span = (right.accumC - left.accumC) << 16;
+                                if (span > 0) {
+                                    delta = right.accumD - left.accumD;
+                                    __asm {
+                                        fild delta
+                                        fild span
+                                        fdivp st(1), st
+                                    }
+                                }
+                                if (BufferGouraudY.coordinate >= BufferGouraudClipBottom.coordinate) {
+                                    break;
+                                }
+                                if (BufferGouraudY.coordinate >= BufferGouraudClipTop.coordinate) {
+                                    // Hand-written assembly: clipped span with
+                                    // shrd light skip and EBP as the counter.
+                                    __asm {
+                                    mov ebx, BufferGouraudRight
+                                    mov ecx, BufferGouraudLeft
+                                    cmp ebx, BufferGouraudClipLeft
+                                    jle span_done
+                                    cmp ecx, BufferGouraudClipRight
+                                    jge span_done
+                                    sub ebx, ecx
+                                    jle span_done
+                                    shl ebx, 0x10
+                                    mov ebx, BufferGouraudRight
+                                    cmp ebx, BufferGouraudClipRight
+                                    jl right_clipped
+                                    mov ebx, BufferGouraudClipRight
+                                right_clipped:
+                                    mov edi, BufferGouraudLeft
+                                    cmp edi, BufferGouraudClipLeft
+                                    jge left_clipped
+                                    sub edi, BufferGouraudClipLeft
+                                    neg edi
+                                    xor eax, eax
+                                    mov ax, BufferGouraudStep
+                                    imul edi
+                                    shrd eax, edx, 8
+                                    add eax, BufferGouraudLight
+                                    mov BufferGouraudLight, eax
+                                    mov edi, BufferGouraudClipLeft
+                                    mov BufferGouraudLeft, edi
+                                left_clipped:
+                                    sub ebx, edi
+                                    mov ecx, ebx
+                                    mov edi, dword ptr [BufferGouraudY]
+                                    add edi, BufferGouraudLeft
+                                    mov eax, BufferGouraudLight
+                                    shr eax, 8
+                                    mov bx, BufferGouraudStep
+                                    mov esi, BufferGouraudMode
+                                    xor edx, edx
+                                    mov dh, byte ptr [BufferGouraudMode]
+                                    push ebp
+                                    mov ebp, ecx
+                                    mov cl, BufferGouraudAlpha
+                                pixel:
+                                    mov byte ptr [edi], ah
+                                    add ax, bx
+                                    inc edi
+                                    dec ebp
+                                    jns pixel
+                                    pop ebp
+                                span_done:
+                                    }
+                                }
+                                if (done) {
+                                    break;
+                                }
+                                BufferGouraudY.coordinate += BufferGouraudPitch;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    free_data(1);
+    __asm finit
+    return 0;
+}
 
 /*
 Purpose: Reset the buffer's link table - reinitialise the spot list to 40
@@ -4969,27 +6134,6 @@ void Buffer::clear_links() {
             link_labels_[index] = nullptr;
         }
     }
-}
-
-
-static inline HBRUSH palette_brush(int color) {
-    const PALETTEENTRY &entry = PaletteActive->entries()[color];
-    return CreateSolidBrush(RGB(entry.peRed, entry.peGreen, entry.peBlue));
-}
-
-static inline double pie_radius(int amount, int total, float half_width,
-                                float half_height, float ratio) {
-    float height_squared = half_height * half_height;
-    // WORKAROUND(type): the scale, half_width and cosine references keep
-    // the x87 operations intact and make area reload first at 0x005DF44C.
-    const float &scale = height_squared * half_width;
-    double numerator = scale * half_width;
-    double denominator = ratio * ratio * half_width * half_width
-        + height_squared;
-    double radius = sqrt(numerator / denominator);
-    radius += 0.5;
-    if (amount * 2 > total) radius = -radius;
-    return radius;
 }
 
 // ORIGINAL: 0x005DEFE0 sub_5defe0 0x005DEFE0-0x005DF56B FILE BYTE_EXACT
@@ -5098,6 +6242,16 @@ int Buffer::draw_pie(RECT *area, int first_color, int second_color,
     return 0;
 }
 
+// ====================
+// THE TWO DOTTED PRIMITIVES. Both are HAND-WRITTEN ASSEMBLY IN THE ORIGINAL
+// (the earlier census found the shipped bytes count the run down with the
+// `loop` opcode, which VC6 never emits), so byte-exactness is NOT reachable
+// from C++ and the honest ceiling here is semantic equivalence. Same wall
+// `vline` documented; do not grind spellings here and do not write `__asm`.
+//
+// The lock / unlock in the middle is `get_data` and `free_data`, exactly as
+// the byte-exact `hline` uses them; the only difference is the step.
+
 /*
 Purpose: Initialize shared Buffer state; the legacy implementation has no state to initialize.
 // ORIGINAL: 0x005DF570 ?init_class@Buffer@@QAAHXZ 0x005DF570-0x005DF573 BYTE_EXACT
@@ -5133,73 +6287,11 @@ Status: Complete
 void Buffer::close_class() {
 }
 
-
-
-// QueryInterface output at 62CDBD, interface load/call at 62CDEF and
-// release/clear at 62D100..62D13A establish this four-byte pointer slot.
-// Typed ownership: 62CD50 queries IID_IDirectDraw2 at 66FC38. The original
-// four-byte slot and evidence 454FC0 remain unchanged. Historical interpretation
-// ?BufferDirectDraw@@3PAUIDirectDraw@@A, ID
-// 5e3e31ec571e75aee88ad3ac82d452b4f2e1d1387927bdb14c6aa08b4a3556d1,
-// remains a restoration obligation; do not claim that obsolete symbol is emitted.
-// The current Draw2 symbol's four-byte initial zeros agree with the pinned image,
-// not a proof of the historical interpretation, linked allocation or acceptance.
-// 0x009BC494
-// 0x00696BF0, holding 1. `Buffer::Buffer` and `Buffer::close` are its
-// only two references in the whole image and both READ it, so it is a
-// default that the two restore into `markup_enabled_` rather than state.
-//
-// NOT `const`. It lives in `.data` below the zero-fill line, so the value
-// is known - but the original loads it, `mov eax, [0x696bf0]`, and a `const`
-// the compiler can see folds to `mov eax, 1`. A mutable global keeps the
-// load, and the relocation is masked.
-// Original 0x005D72B7/0x005D75C9 load this initial-1 default for construction/reset; start only.
-// RECOVERY_OBJECT: v1 0x00696BF0 ?BufferField520Default@@3IA
-uint32_t BufferField520Default = 1;
-
-// Shared fill scratch: stride minus painted width. Original 5DFE63 writes
-// this DWORD and 5DFE98 reads it after each completed row; direct-address
-// scanning finds no other users. Its initial image storage is zero-filled.
-// Keep the observed shared storage, not a fixed-address alias or an invented
-// per-Buffer member. Direct scans do not rule out computed indirect access.
-// RECOVERY_OBJECT: v2 0x009B3A10 0x009B3A14 ?BufferFillRowGap@@3IA 0x005DFCD0
-uint32_t BufferFillRowGap;
-
-
-// 0x00696BF8. Every PCX the game ships is prefixed with this and a NUL;
-// `load_pcx` steps over both when it finds them. One writable .data object
-// shared by load_pcx and get_pcx_dimensions (four pushes each), not a
-// per-function literal or a read-only constant.
-// RECOVERY_OBJECT: v1 0x00696BF8 ?PcxAssetPrefix@@3PADA
-char PcxAssetPrefix[] = "monkey sweats on a tuesday";
-
-
-// The pinned PCX writer copies all 0x80 bytes after assigning only the named
-// fields below; retain the untouched palette and reserved byte ranges in this
-// local format view without asserting an original C++ type or owner.
-struct PcxHeaderView {
-    uint8_t manufacturer;
-    uint8_t version;
-    uint8_t encoding;
-    uint8_t bits_per_pixel;
-    uint16_t x_min;
-    uint16_t y_min;
-    uint16_t x_max;
-    uint16_t y_max;
-    uint16_t h_res;
-    uint16_t v_res;
-    uint8_t palette[48];
-    uint8_t reserved_40;
-    uint8_t planes;
-    uint16_t bytes_per_line;
-    uint16_t palette_type;
-    uint16_t screen_width;
-    uint16_t screen_height;
-    uint8_t reserved[54];
-};
-
-static const size_t PcxHeaderSize = 0x80;
-
+static inline int clip_color_area(Buffer &buffer, RECT *rect, int x, int y,
+                                  int width, int height) {
+    set_rectangle_dimensions(rect, x, y, width, height);
+    return IntersectRect(rect, &buffer.current_clip(), rect);
+}
 
 // ORIGINAL: 0x005DF590 ?write_pcx@Buffer@@QAEHPAD@Z 0x005DF590-0x005DF907;0x00662BFC-0x00662C11 BYTE_EXACT
 // size      908 bytes
@@ -5311,6 +6403,17 @@ int Buffer::write_pcx(char *filename) {
     }
 }
 
+// DirectDraw surface vtable slots 0x19 (Lock) and 0x20 (Unlock), reached the
+// way window.cpp reaches its own: an explicit index through the interface's
+// vtable. A `VCall` shim would say the same thing in bytes and cost the
+// compiler-work ratchet a site for a call that is not a C++ virtual at all.
+
+/*
+Purpose: One pixel out of the surface, for the pixel-precise hit test in
+         get_mouse_window_recurse. HOMED from src/unrecovered/005e2210.cpp
+         on 2026-08-25 because homing that caller made this the last
+         undefined symbol in the link; 15 callers tree-wide.
+*/
 
 // ORIGINAL: 0x005DF910 ?write_bmp@Buffer@@QAEHPAD@Z 0x005DF910-0x005DFB3F BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned write_bmp epilogue ends with RET4 at5DFB3C..5DFB3F;5DFB3F is alignment NOP. The independent5DFB40..5DFB48 body is MOV EAX,8;RET16, corroborated by both IDA catalogues. It is not writer padding or a writer cold block.", "Historical unclaimed seed extent5DF910..5DFB48 is retained here as provenance. The separate5DFB40 entry has no established C++ owner or signature; do not count it implemented by this writer, create an adapter, or infer ownership merely from adjacency. No byte claim was attached to the combined extent."], "reason": "Bind the BMP writer only to its reachable original body; the old seed extent swallowed a separate still-unowned constant-return entry."}
@@ -6063,7 +7166,6 @@ int Buffer::copy(Buffer *buffer, int xCoord, int yCoord, int wx, int wy,
     return 0;
 }
 
-
 // Draw an inclusive-endpoint segment inside the half-open active clip.
 // The original acquires before rejecting a non-axis-aligned segment and
 // releases on every acquired clipping exit. Clipping advances the original
@@ -6093,8 +7195,6 @@ Status: Coverage transcription of the retained seed (src/unrecovered/005e07a0.cp
         calls are IDirectDrawSurface2 slots 25 (Lock) and 32 (Unlock) on the
         surface the buffer keeps at 0x58.
 */
-
-
 
 void Buffer::fill_line(int x1, int y1, int x2, int y2, char fill_colour) {
     int error = 0;
@@ -6160,6 +7260,15 @@ void Buffer::fill_line(int x1, int y1, int x2, int y2, char fill_colour) {
     }
 }
 
+// Shared scratch words used only by the mapped mask-copy routine in the
+// observed direct reference set. Names describe roles, not original names;
+// separate bindings do not assert an original aggregate or exclude aliases.
+// RECOVERY_OBJECT: v2 0x009B3A80 0x009B3A84 ?BufferMaskGroupCount@@3HA 0x005E2B00
+int BufferMaskGroupCount = 0;
+// RECOVERY_OBJECT: v2 0x009B3A84 0x009B3A88 ?BufferMaskSourceRowGap@@3HA 0x005E2B00
+int BufferMaskSourceRowGap = 0;
+// RECOVERY_OBJECT: v2 0x009B37D8 0x009B37DC ?BufferMaskDestinationRowGap@@3HA 0x005E2B00
+int BufferMaskDestinationRowGap = 0;
 
 // The patterned line plots each point inline: negative phases count the
 // first colour's run up to zero, positive ones the second colour's run down,
@@ -6840,7 +7949,6 @@ void Buffer::vline(int x, int y1, int y2, int first_color, int second_color,
     free_data(1);
 }
 
-
 // Bresenham line with the original's four explicit octant walks, in the
 // image's block order. Each walk first skips the clipped leading points
 // without plotting, then writes the first pixel before its endpoint check:
@@ -7048,9 +8156,6 @@ done:
     free_data(1);
 }
 
-
-
-
 /*
 Purpose: Fill one horizontal run of pixels, clipped to the buffer's rectangle.
 // ORIGINAL: 0x005E1A80 ?hline@Buffer@@QAEXHHHH@Z 0x005E1A80-0x005E1BF0 BYTE_EXACT
@@ -7212,17 +8317,6 @@ void Buffer::vline(int x, int y1, int y2, int color) {
     free_data(1);
 }
 
-
-// ====================
-// THE TWO DOTTED PRIMITIVES. Both are HAND-WRITTEN ASSEMBLY IN THE ORIGINAL
-// (the earlier census found the shipped bytes count the run down with the
-// `loop` opcode, which VC6 never emits), so byte-exactness is NOT reachable
-// from C++ and the honest ceiling here is semantic equivalence. Same wall
-// `vline` documented; do not grind spellings here and do not write `__asm`.
-//
-// The lock / unlock in the middle is `get_data` and `free_data`, exactly as
-// the byte-exact `hline` uses them; the only difference is the step.
-
 // ORIGINAL: 0x005E1D70 ?dotted_hline@Buffer@@QAEXHHHH@Z 0x005E1D70-0x005E1EE4 FILE BYTE_EXACT
 // size      372 bytes
 // prototype void (__thiscall ?dotted_hline@Buffer@@QAEXHHHH@Z)(Buffer* this, int, int, int, int)
@@ -7366,11 +8460,11 @@ void Buffer::dotted_vline(int x, int y1, int y2, int color) {
     free_data(1);
 }
 
-static inline int clip_color_area(Buffer &buffer, RECT *rect, int x, int y,
-                                  int width, int height) {
-    set_rectangle_dimensions(rect, x, y, width, height);
-    return IntersectRect(rect, &buffer.current_clip(), rect);
-}
+// An RGNDATA holding exactly one rectangle: 48 bytes, which is what the
+// original reserves - `Buffer::set_clip` builds the block at `esp + 0x24`
+// and its last store is `esp + 0x50`, so 0x30 bytes, `RGNDATAHEADER`'s 32
+// plus a `RECT`'s 16.
+//
 
 // ORIGINAL: 0x005E2070 ?change_color@Buffer@@QAEHHHHHHH@Z 0x005E2070-0x005E220D BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason":"The bounded colour replacement owns the existing Buffer lock protocol and typed SDK descriptor. Keep its distinct counter publication, null-pixel failure and DIB cleanup paths rather than replacing them with a generic acquisition helper.","evidence":["pinned:0x005E212E invokes surface Lock slot +0x64 with null rectangle, descriptor, flag 1 and null event;0x005E21F6 invokes Unlock+0x80 after last-holder guards","source:Buffer surface_,locked_bits_,surface_lock_count_ and stride_ own the accessed storage","SDK:DDSURFACEDESC size 0x6C,lPitch+0x10,lpSurface+0x24; original initializes only dwSize before Lock"]}
@@ -7382,7 +8476,6 @@ static inline int clip_color_area(Buffer &buffer, RECT *rect, int x, int y,
 // flags     frame;hidden;sp_ready;purged_ok
 // calls     (none)
 // indirect  0x005E20C5 0x005E212E 0x005E21F6
-
 
 int Buffer::change_color(int a1, int a2, int a3, int a4, int a5, int a6) {
     if (dib_bits_ == 0 && surface_ == 0) {
@@ -7432,18 +8525,6 @@ int Buffer::change_color(int a1, int a2, int a3, int a4, int a5, int a6) {
     }
     return 0;
 }
-
-// DirectDraw surface vtable slots 0x19 (Lock) and 0x20 (Unlock), reached the
-// way window.cpp reaches its own: an explicit index through the interface's
-// vtable. A `VCall` shim would say the same thing in bytes and cost the
-// compiler-work ratchet a site for a call that is not a C++ virtual at all.
-
-/*
-Purpose: One pixel out of the surface, for the pixel-precise hit test in
-         get_mouse_window_recurse. HOMED from src/unrecovered/005e2210.cpp
-         on 2026-08-25 because homing that caller made this the last
-         undefined symbol in the link; 15 callers tree-wide.
-*/
 
 // ORIGINAL: 0x005E2210 ?get_pixel@Buffer@@QAEHHH@Z 0x005E2210-0x005E232E FILE BYTE_EXACT
 // LEVER: the pun came out and the members went in - `self + 0x58/0x80/0x84`
@@ -7547,6 +8628,24 @@ int __stdcall sub_5e2470(int, int, int, int, int) {
     return 8;
 }
 
+// Original seed comment lines below are preserved verbatim as historical lessons;
+// scaffold types/fixed addresses are replaced by actual Buffer/Font members.
+// New descriptive member names lack original mangled-name evidence.
+// Shared storage declarations are real objects. The original flying-text
+// capacity remains unverified; its source array is explicitly provisional.
+#include "buffer.h"
+#include "font.h"
+
+#include <string.h>
+
+#ifdef _MSC_VER
+#endif
+
+extern char BufferFlyingText[];
+extern int BufferFlyingX;
+extern int BufferFlyingY;
+extern int BufferFlyingWidth;
+
 // Read the dimensions from the mapped PCX header without loading its image
 // data into a Buffer. The file carries the same optional asset watermark as
 // the regular PCX decoder above. The original three-argument cdecl callers
@@ -7599,6 +8698,13 @@ int Buffer::get_pcx_dimensions(const char *filename, int *width, int *height) {
 
     return 3;
 }
+
+// These wrappers belong to Buffer and use its shared Sprite. Existing original
+// identities and historical evidence are retained beside their real members.
+
+// Bound: scalar; every original access is a dword at the start, never indexed, and the following bytes are never referenced.
+// RECOVERY_OBJECT: v2 0x009B3AB0 0x009B3AB4 ?WinHdcRefCount@@3HA 0x005EC690
+int WinHdcRefCount;        // 0x009B3AB0
 
 /*
 Purpose: Decode a PCX image out of memory into this buffer, then install the
@@ -7739,16 +8845,6 @@ int Buffer::load_pcx(BYTE *data, DWORD size, Palette *palette,
     sync_to_palette(palette);
     return 0;
 }
-
-// Shared scratch words used only by the mapped mask-copy routine in the
-// observed direct reference set. Names describe roles, not original names;
-// separate bindings do not assert an original aggregate or exclude aliases.
-// RECOVERY_OBJECT: v2 0x009B3A80 0x009B3A84 ?BufferMaskGroupCount@@3HA 0x005E2B00
-int BufferMaskGroupCount = 0;
-// RECOVERY_OBJECT: v2 0x009B3A84 0x009B3A88 ?BufferMaskSourceRowGap@@3HA 0x005E2B00
-int BufferMaskSourceRowGap = 0;
-// RECOVERY_OBJECT: v2 0x009B37D8 0x009B37DC ?BufferMaskDestinationRowGap@@3HA 0x005E2B00
-int BufferMaskDestinationRowGap = 0;
 
 /*
 Purpose: Blit one rectangle from this buffer into `dest`, replacing every
@@ -8190,7 +9286,6 @@ void Buffer::box(int left, int top, int right, int bottom, int color1, int color
     vline(right, top + 1, bottom, color2);
 }
 
-
 /*
 Purpose: Outline a rectangle as a two-color bevel: the top and left edges in
          the first color, the bottom and right edges in the second, with the
@@ -8351,14 +9446,6 @@ unsigned char *Buffer::get_data(int x, int y) {
     return 0;
 }
 
-
-
-// An RGNDATA holding exactly one rectangle: 48 bytes, which is what the
-// original reserves - `Buffer::set_clip` builds the block at `esp + 0x24`
-// and its last store is `esp + 0x50`, so 0x30 bytes, `RGNDATAHEADER`'s 32
-// plus a `RECT`'s 16.
-//
-
 /*
 Purpose: Release acquired references to the buffer's pixel data, unlocking the
          DirectDraw surface once the last reference is dropped.
@@ -8402,7 +9489,6 @@ void Buffer::free_data(int count) {
     }
 }
 
-
 /*
 Purpose: Acquire the device context, taking one reference on the shared handle.
 // ORIGINAL: 0x005E3503 ?get_hdc@Buffer@@QAEHXZ 0x005E3503-0x005E355C BYTE_EXACT
@@ -8441,7 +9527,6 @@ HDC Buffer::get_hdc() {
       ++hdc_lock_count_;
       return hdc2_;
   }
-
 
 /*
 Purpose: Drop the given number of device-context references, releasing the
@@ -8485,976 +9570,6 @@ void Buffer::release_hdc(int count) {
     }
 }
 
-// ORIGINAL: 0x005E3690 sub_5e3690 0x005E3690-0x005E372A FILE BYTE_EXACT
-// symbol    ?write_multi_font_raw@Buffer@@QAEHPADHH@Z
-// TRIED: naked strlen() got inlined to repne scasb (0.36 mnemonic sim); an untyped `_strlen` nullary alias + StrlenFn cast keeps the CALL and lifted similarity to 0.88. Buffer_5e3690 : public Buffer gives a real __thiscall receiver since explicit __thiscall is C4234.
-// working copy - scaffold materialised by --work
-// size      154 bytes
-// prototype int (__stdcall sub_5E3690)(LPCSTR lpString, int x, int y)
-// callers   1   call targets   2
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     0x005DCAE0 0x006453E0
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: sub_5e3690  at 0x005E3690  (154 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// The VC6 dialect limits and the source-form rules used to live here.
-// They are knowledge, not scaffolding, so they now live in the agent
-// system prompt (mizuchi.yaml, plugins.claude-runner.systemPrompt),
-// where they can be edited without regenerating anything and are in
-// context from the first token rather than behind a file read. This
-// emitter computes declarations; it does not carry lessons.
-// `char`, NOT `signed char`. They are distinct MSVC types and mangle
-// differently - D against C - and the catalogue's `int8` means the first:
-// counted over every catalogued mangled name, `PAD` appears 508 times and
-// `PAC` once. Spelling it `signed char` made 150 derived prototypes emit a
-// symbol no target object holds. `int8_t` keeps its C meaning below; neither
-// catalogue ever uses it.
-// ---- callees, declared and never defined (a definition would be inlined) ----
-// `strlen` above is the fast intrinsic MSVC recognises by name and inlines
-// under /O2; the original calls out to it. Reach the real symbol through an
-// untyped nullary alias and a function-pointer cast.
-
-int Buffer::write_multi_font_raw(char *text, int x, int y) {
-    if (text == 0) {
-        return x;
-    }
-    return write_l(text, x, y, static_cast<int>(strlen(text)));
-}
-
-// Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x005E3730 sub_5e3730 0x005E3730-0x005E376B BYTE_EXACT
-// symbol    ?write_cent@Buffer@@QAEHPADHHH@Z
-// size      59 bytes
-// prototype int (__stdcall sub_5E3730)(LPCSTR lpString, int, int y, int)
-// callers   1   call targets   2
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     0x005DD020 0x006453E0
-// 0x005E3730  sub_5e3730  ->  _sub_5e3730
-//
-// The retained seed's BufferProxy receiver is now the genuine Buffer owner.
-
-int Buffer::write_cent(char *text, int x, int y, int width) {
-    if (text == 0) {
-        return x;
-    }
-    return write_cent_l(text, x, y, width, static_cast<int>(strlen(text)));
-}
-
-
-// Original seed comment lines below are preserved verbatim as historical lessons;
-// scaffold types/fixed addresses are replaced by actual Buffer/Font members.
-// New descriptive member names lack original mangled-name evidence.
-// Shared storage declarations are real objects. The original flying-text
-// capacity remains unverified; its source array is explicitly provisional.
-#include "buffer.h"
-#include "font.h"
-
-#include <string.h>
-
-#ifdef _MSC_VER
-#endif
-
-extern char BufferFlyingText[];
-extern int BufferFlyingX;
-extern int BufferFlyingY;
-extern int BufferFlyingWidth;
-
-// ORIGINAL: 0x005D7AE0 sub_5d7ae0 0x005D7AE0-0x005D7B1D BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["task:graphicwin-buffer-input-owner", "pinned:5D54A0/5D54D0 adjust GraphicWin receiver to Buffer at +444; 5D7AE0 forwards unchanged receiver to load_pcx.", "pinned:5D5590 virtual Win resize slot3, failure return, then move and Buffer palette synchronization in that order.", "pinned:5D7AE0 input fields +C/+10 only; PcxInputView is an accessed-prefix description, not a proven complete allocation or original name.", "historical seed:src/recovered/005d7ae0.cpp; original mappings and parsed findings preserved."], "reason": "Rehome the original operation into genuine GraphicWin/Buffer inheritance and methods, preserving historical identity, spans, claims and findings."}
-// symbol    ?load_pcx_from_source@Buffer@@QAEHPAUPcxInputView@@PAVPalette@@HH@Z
-int Buffer::load_pcx_from_source(PcxInputView *source, Palette *palette,
-                                 int color_base, int color_count) {
-  if (source == 0) {
-    return 3;
-  }
-  if (source->data_ == 0) {
-    return 7;
-  }
-  return load_pcx(source->data_, source->size_, palette, color_base,
-                  color_count);
-}
-
-
-// These wrappers belong to Buffer and use its shared Sprite. Existing original
-// identities and historical evidence are retained beside their real members.
-
-// Bound: scalar; every original access is a dword at the start, never indexed, and the following bytes are never referenced.
-// RECOVERY_OBJECT: v2 0x009B3AB0 0x009B3AB4 ?WinHdcRefCount@@3HA 0x005EC690
-int WinHdcRefCount;        // 0x009B3AB0
-
-// Existing original5D8C20..5D8D00: ECX is the actual Buffer receiver; +54
-// is dib_bits_, +58 DirectDraw surface, +6C surface lock count, +80/+84
-// DIB dimensions and +4A8 stride. The apparent "state block" is the real
-// g_BUFFER_SPRITE object, NOT a second object adjacent to it.
-// Native5D8CF0 draws BEFORE5D8CF5 clears its pcBits_. The former free
-// scaffold cleared before the call and also lost the fourth stack argument
-// through a wrong fastcall EDX argument spelling. Catalogue remains void;
-// no source caller presently provides a result-use contract to change it.
-/*
-Purpose: Publish the unit draw state and draw one unit sprite through the
-         shared surface sprite, releasing the actor when its countdown ends.
-// ORIGINAL: 0x005D8C20 sub_5d8c20 0x005D8C20-0x005D8D00 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Original5D8C20 fields50/54/58/6C/80/84/4A8 are Buffer locked/DIB pixels, DirectDraw surface, lock count, DIB dimensions and stride.", "Original9B3A54..78 are members of g_BUFFER_SPRITE; surface slot80 is DirectDraw Unlock, not an actor stop hook.", "Original5D8CF0 forwards four stack arguments to genuine Sprite5E66A2;5D8CF5 clears the borrowed pixels AFTER that call."], "reason": "Rehome the four-argument shared-Sprite wrapper to the real Buffer receiver, correcting the former actor/fixed-alias interpretation."}
-// symbol    ?draw_dest_unk1@Buffer@@QAEXPAV1@HHPAE@Z
-// SUPERSEDED_BINDING_HISTORY: v1 {"evidence": ["Original5D8C20..5D8D00; retired seed git:ee30a69d:src/unrecovered/005d8c20.cpp records the same identity and spans with its register-order TRIED note kept below.", "The shared surface sprite is buffer.cpp's g_BUFFER_SPRITE (0x009B3A50) and the published draw-state block is its 0x9B3A54..0x9B3A78 neighbour, with the transparency byte 0x00696D14; the actor countdown fields are the seed's 0x50/0x58/0x6C walks.", "The slot-0x80 dispatch is the actor's own stop hook (stdcall through vtbl+0x80), exactly as the seed calls it."], "reason": "Coverage transcription of the four-argument unit draw wrapper with the state publish and countdown walks kept at the measured order."}
-Status: Coverage transcription - unclaimed body
-*/
-void Buffer::draw_dest_unk1(Buffer *destination, int x, int y,
-                            unsigned char *table) {
-    setup_buff_sprite(-1);
-    shared_sprite_.draw_dest_unk1(destination, x, y, table);
-    shared_sprite_.pcBits_ = 0;
-}
-
-// Existing original5D8D00..5D8DEA: same physical owner/order, six stack
-// arguments forwarded to genuine already-recovered Sprite5E73CC.
-/*
-Purpose: Publish the unit draw state and draw one unit sprite with the
-         extended arguments, releasing the actor when its countdown ends.
-// ORIGINAL: 0x005D8D00 sub_5d8d00 0x005D8D00-0x005D8DEA FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Original5D8D00 has the same real Buffer and shared Sprite member closure as5D8C20, not a distinct actor/state object.", "Original5D8DDA forwards six stack arguments to genuine Sprite5E73CC;5D8DDF clears the borrowed pixels AFTER that call."], "reason": "Rehome the six-argument shared-Sprite wrapper to the real Buffer receiver and genuine descriptor lifetime."}
-// symbol    ?draw_dest_unk1@Buffer@@QAEXPAV1@HHHHPAE@Z
-// SUPERSEDED_BINDING_HISTORY: v1 {"evidence": ["Original5D8D00..5D8DEA; retired seed git:ee30a69d:src/unrecovered/005d8d00.cpp records the same identity and spans with its shared TRIED note kept below.", "Same published block and actor fields as sub_5d8c20 above; the trailing two arguments ride straight through to sprite.h's six-argument draw_dest_unk1 exactly as the seed forwards them."], "reason": "Coverage transcription of the six-argument unit draw wrapper beside its four-argument twin."}
-Status: Coverage transcription - unclaimed body
-*/
-void Buffer::draw_dest_unk1(Buffer *destination, int x, int y,
-                            int numerator, int denominator,
-                            unsigned char *table) {
-    setup_buff_sprite(-1);
-    shared_sprite_.draw_dest_unk1(destination, x, y,
-                                  numerator, denominator, table);
-    shared_sprite_.pcBits_ = 0;
-}
-
-/*
-Purpose: The Buffer draw wrapper whose descriptor is the shared surface
-         Sprite (Buffer::shared_sprite_, 0x009B3A50), the draw_dest_source member:
-         lock the surface (or reuse the DIB bits), publish this buffer's
-         geometry into the sprite descriptor the way every draw_* sibling
-         does, release the lock when this body holds the last one, then
-         draw through the sprite's source-remap entry and clear the bits
-         slot it published.
-
-// ORIGINAL: 0x005D8DF0 ?draw_dest_source@Buffer@@QAEHPAVBuffer@@HHHPAE@Z 0x005D8DF0-0x005D8EDE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence":["buffer.h declares the real draw_dest_source overload; buffer.cpp owns Buffer drawing siblings and g_BUFFER_SPRITE.","The full existing body preserves lock/DIB publication, Sprite draw and post-call clear order; its retained seed lesson explains the historical claim."],"reason":"Move this existing Buffer member beside its siblings and owner global; preserve the complete seed provenance and byte claim as an obligation."}
-// symbol    ?draw_dest_source@Buffer@@QAEHPAV1@HHHPAE@Z
-//           The image spells the leading `Buffer *` as `PAVBuffer@@`; VC6 emits
-//           the back-reference `PAV1@` for the same type, the same fact the
-//           0x005D8A30 sibling records. Bytes are unchanged.
-// size      238 bytes
-// Deleted seed provenance: git:123267b4afb63f4fd3396772db0fcf89d35259c9:src/unrecovered/005d8df0.cpp
-Status: Coverage promotion of the retained seed (src/unrecovered/005d8df0.cpp).
-        The seed's dropped-claim note is the reason this body is here: it was
-        byte-exact as a scaffold and lost its claim the day Buffer became
-        polymorphic, with the instruction to promote it into the file that
-        owns its class. The declaration already lives in buffer.h beside the
-        other draw_* overloads; the body is the byte-exact sibling spelling
-        of 0x005D8A30 (Buffer::draw_dest) with this member's own tail - a5 is
-        `unsigned char *` on both sides, so the sprite call forwards it with
-        no cast.
-*/
-// The earlier declaration and definition own the shared Sprite at 0x009B3A50.
-// A post-definition extern makes VC6 register its construction again.
-
-int Buffer::draw_dest_source(Buffer *source, int transparent_in, int x, int y,
-                             unsigned char *bits) {
-    setup_buff_sprite(transparent_in);
-    int result = shared_sprite_.draw_dest_source(source, transparent_in,
-                                                  x, y, bits);
-    release_buff_sprite();
-    return result;
-}
-
-// ORIGINAL: 0x005DB040 ?write_strings@Buffer@@QAEHPAUStringList@@HHHH@Z 0x005DB040-0x005DB3F6 FILE BYTE_EXACT
-// compile_context src/jackal/buffer.cpp
-// symbol    ?write_strings@Buffer@@QAEHPAVStringList@@HHHH@Z
-// Deleted seed provenance: git:4014c7f4:src/recovered/005e3730.cpp
-// TRIED: the scaffold's `extern "C" sub_5eXXXX()` externs implied the wrong conventions for their callers here (nullary cdecl); the disasm's ecx=receiver setup before each call site shows they are thiscall members (sub_5e3630/current_entry family on StringStruct with ecx=a1, sub_5e3650 on Font, sub_5e3660/ 3690/3730/3770 on Buffer with ecx=this) - redeclared as such, since relocations are masked and only the caller-side marshalling bytes are scored. Confirmed against the already- recovered src/recovered/005e3730.cpp and git:276d612614085e5d57743cf8cc92903d9468e346:src/recovered/units/005e3770.cpp (both thiscall(Buffer*,...)), and against src/leaf_recoveries.cpp's sub_5e3630/3650/3660 bodies for their real (nullary/one-int) arities. Reaches MISMATCH, 265/318 mnemonics shared (0.836), 956 vs 950 bytes, first divergence at #1 (prologue register order).
-// The final word is flags, not a clipping height: bit1 retains list position.
-// Pixel clipping reads this Buffer's signed native DIB height independently.
-
-
-
-
-
-#include "stdafx.h"
-#include "buffer.h"
-#include "vert.h"
-#include "texture.h"
-#include "general.h"
-#include <float.h>
-
-// Individually native-proven shared scratch; no inferred aggregate across
-// unrelated neighboring objects. Numeric row positions avoid making invalid
-// pointers during clipping of rows above an acquired allocation.
-union BufferGouraudRow { int coordinate; uintptr_t address; };
-// TU-private origin; native static-object reference verification remains unknown.
-// RECOVERY_OBJECT: v1 0x009B37D0 _BufferGouraudLight
-static int BufferGouraudLight;              //9B37D0..D4
-// TU-private origin; native static-object reference verification remains unknown.
-// RECOVERY_OBJECT: v1 0x009B37D4 _BufferGouraudPitch
-static int BufferGouraudPitch;              //9B37D4..D8
-// TU-private origin; native static-object reference verification remains unknown.
-// RECOVERY_OBJECT: v1 0x009B39C0 _BufferGouraudCount
-static int BufferGouraudCount;              //9B39C0..C4
-// TU-private origin; native static-object reference verification remains unknown.
-// RECOVERY_OBJECT: v1 0x009B39C4 _BufferGouraudBottomVertex
-static int BufferGouraudBottomVertex;       //9B39C4..C8
-// TU-private origin; native static-object reference verification remains unknown.
-// RECOVERY_OBJECT: v1 0x009B39E0 _BufferGouraudLeft
-static int BufferGouraudLeft;               //9B39E0..E4
-// TU-private origin; native static-object reference verification remains unknown.
-// RECOVERY_OBJECT: v1 0x009B39F0 _BufferGouraudClipLeft
-static int BufferGouraudClipLeft;           //9B39F0..F4
-// TU-private origin; native static-object reference verification remains unknown.
-// RECOVERY_OBJECT: v1 0x009B39F4 _BufferGouraudClipTop
-static BufferGouraudRow BufferGouraudClipTop;//9B39F4..F8
-// TU-private origin; native static-object reference verification remains unknown.
-// RECOVERY_OBJECT: v1 0x009B3A00 _BufferGouraudPixels
-static unsigned char *BufferGouraudPixels;  //9B3A00..04
-// TU-private origin; native static-object reference verification remains unknown.
-// RECOVERY_OBJECT: v1 0x009B3A04 _BufferGouraudRight
-static int BufferGouraudRight;              //9B3A04..08
-// TU-private origin; native static-object reference verification remains unknown.
-// RECOVERY_OBJECT: v1 0x009B3A0C _BufferGouraudVertices
-static Vert *BufferGouraudVertices;         //9B3A0C..10
-// TU-private origin; native static-object reference verification remains unknown.
-// RECOVERY_OBJECT: v1 0x009B3A18 _BufferGouraudLights
-static int *BufferGouraudLights;            //9B3A18..1C
-// TU-private origin; native static-object reference verification remains unknown.
-// RECOVERY_OBJECT: v1 0x009B3A20 _BufferGouraudMode
-static int BufferGouraudMode;               //9B3A20..24
-// TU-private origin; native static-object reference verification remains unknown.
-// RECOVERY_OBJECT: v1 0x009B3A24 _BufferGouraudY
-static BufferGouraudRow BufferGouraudY;      //9B3A24..28
-// TU-private origin; native static-object reference verification remains unknown.
-// RECOVERY_OBJECT: v1 0x009B3A3C _BufferGouraudAlpha
-static unsigned char BufferGouraudAlpha;    //9B3A3C..3D
-// TU-private origin; native static-object reference verification remains unknown.
-// RECOVERY_OBJECT: v1 0x009B3A3E _BufferGouraudStep
-static unsigned short BufferGouraudStep;   //9B3A3E..40
-// TU-private origin; native static-object reference verification remains unknown.
-// RECOVERY_OBJECT: v1 0x009B3A44 _BufferGouraudClipRight
-static int BufferGouraudClipRight;          //9B3A44..48
-// TU-private origin; native static-object reference verification remains unknown.
-// RECOVERY_OBJECT: v1 0x009B3A48 _BufferGouraudClipBottom
-static BufferGouraudRow BufferGouraudClipBottom;//9B3A48..4C
-
-static int buffer_gouraud_fixed(int v) {
-    return static_cast<int>(static_cast<unsigned int>(v) << 16);
-}
-
-// ORIGINAL: 0x005DB400 sub_5db400 0x005DB400-0x005DB44F FILE BYTE_EXACT
-// symbol    ?write_vertical@Buffer@@QAEHPAVFont@@PADPAUtagRECT@@@Z
-// size      79 bytes
-// prototype
-// callers   0   call targets   1
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     0x005DB450
-// PRESERVED UNIT - measured MNEMONIC_ONLY.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x005DB400
-// measured tier  MNEMONIC_ONLY
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/005db400/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: sub_5db400  at 0x005DB400  (79 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
-// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
-// and declaring `int i` twice in one function (VC6 leaks for-scope).
-// static_cast/reinterpret_cast are fine and are the right spelling.
-//
-// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
-// attempts to it. They are here rather than in a prompt so the next
-// agent does not rediscover them:
-//
-//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
-//    swapped; `if (x) {...}` gives `je`.
-//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
-//    two special cases branching FAR away, write them negated and
-//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
-//    sequential guard clauses, which inline each body instead.
-//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
-//    an indirect virtual call use the generated VCall shim below; for a
-//    thiscall function POINTER, take a member-function pointer of a
-//    dummy class instead of spelling the convention.
-//  * Loop form is visible: while / do-while / for lower differently,
-//    and so does counting up versus down.
-//  * If the original dedicates a callee-saved register to a constant
-//    across the whole body (an extra `push ebx`/`push edi` in the
-//    prologue), it had enough register pressure to do so. That is a
-//    hard case - the tool reports a similarity ratio so you can tell a
-//    near miss from a wrong body.
-// ---- callees, declared and never defined (a definition would be inlined) ----
-// Redeclared: the scaffold's guess used `int8` and `CHAR`, neither of which
-// this unit's typedefs define (C2065 on both), and both stack arguments are
-// forwarded verbatim from this function's own `int` parameters - no
-// `add esp` follows the call, so the callee (declared __stdcall) cleans its
-// own two dwords, matching what is forwarded here.
-// `ecx+0x52c` is read with no stack access at entry, so the receiver is a
-// real `this`: this is a `__thiscall` member. `ret 0xc` cleans exactly
-// three explicit stack arguments.
-
-int Buffer::write_vertical(Font *font, char *text, RECT *area) {
-    BufferFontTriple *const fonts = &font_triple_;
-    BufferFontTriple savedFonts = *fonts;
-    if (font != 0 && font->is_initialized()) {
-        fonts->primary = font;
-        fonts_[1] = 0;
-        fonts_[2] = 0;
-    }
-    int result = write_vertical(text, area);
-    *fonts = savedFonts;
-    return result;
-}
-
-
-/*
-Purpose: Write a vertical column of single-character centred lines: each
-         character of the text becomes its own centred line, advancing by the
-         font's line advance, which is first shrunk until the whole column
-         fits the rectangle's height.
-// ORIGINAL: 0x005DB450 sub_5db450 0x005DB450-0x005DB571 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Original5DB469 saves receiver RECT20, the real Buffer rect1_ clip; the prior free scaffold saved RECT30 instead.", "Original5DB450 calls Buffer set_clip and centered length writer per character; Font metrics/default source are genuine owned members, with original clip restore and null-area behavior retained."], "reason": "Rehome the vertical text writer to its actual Buffer receiver and natural existing text/Font APIs."}
-// SUPERSEDED_BINDING_HISTORY: v1 {"evidence": ["Original5DB450..5DB571; retired seed git:da8a4b7f:src/unrecovered/005db450.cpp records the same identity and spans with its receiver-analysis TRIED note kept below.", "The receiver is a Buffer (rect1_ at +0x30, font1_ at +0x52C); the two public members used are set_clip and the five-int write_cent_l, and the default font comes from font.h's FontDefault at 0x009BB484. rect1_ and font1_ are spelled as documented offsets because this free function is not a member or friend of Buffer.", "The line-advance arithmetic (line_height_ when the font's unk_1_ is negative, height_ + unk_1_ otherwise, then shrunk against the font's own height_) is Font's private layout at +0xC/+0x10 with unk_1_ at +0, exactly as the seed measured."], "reason": "Coverage transcription of the vertical caption writer with an explicit Buffer receiver; the original is thiscall, so the free spelling notes the callee-pop divergence."}
-// symbol    ?write_vertical@Buffer@@QAEHPADPAUtagRECT@@@Z
-// TRIED: the fallback stack-only signature has the wrong arity - the real function reads ecx as a Buffer receiver (rect1_ at 0x20, font1_ at 0x52c, both matching Buffer's already-catalogued layout), then a text pointer and a RECT pointer on the stack. It draws each character of the text into a one-byte local buffer and calls write_cent_l once per character, advancing y by the font's line height each time - a vertical column of single-character lines, not a normal horizontal string write. Landed as a free stdcall function taking the receiver explicitly, rather than a Buffer member, because a new top-level type declared here to carry the method would truncate the region this file's own extractor reads at that type's own closing brace, before the real definition.
-Status: Coverage transcription - unclaimed body
-*/
-int Buffer::write_vertical(char *text, RECT *area) {
-    if (area == 0) return 0;
-    // Native5DB469 explicitly saves Buffer+20 rect1_, contradicting current
-    // stringstruct free scaffold's +30/rect2_ saved rectangle.
-    RECT saved = rect1_;
-    set_clip(area);
-    int length = static_cast<int>(strlen(text));
-    int advance = text_line_height();
-    int room = area->bottom - area->top;
-    // One default-font test per pass, then the shrink test: the image
-    // reloads fonts_[0] after storing FontDefault (0x005DB4E9) and joins the
-    // test path there; the former duplicated test in both arms merged the
-    // reload away.
-    for (;;) {
-        if (fonts_[0] == 0) {
-            fonts_[0] = FontDefault;
-        }
-        if (advance <= fonts_[0]->height_ || advance * length <= room) break;
-        --advance;
-    }
-    // Image order: top (EDI), left (spilled), then right - left in ESI.
-    // area keeps EDI and y ESI as in the image only with write_cent_text's
-    // single return and no `length` local (buffer.h).
-    int y = area->top;
-    int x = area->left;
-    int width = area->right - area->left;
-    char one_character[2];
-    one_character[1] = 0;
-    // No cached char: the image tests *p from memory and reloads it into cl
-    // for the store (0x005DB514..0x005DB520), as this spelling does; the
-    // former `(c = *p) != 0` kept one load in al (44 -> 51 rows, registers).
-    char *p = text;
-    while (*p) {
-        one_character[0] = *p;
-        p++;
-        write_cent_text(one_character, x, y, width);
-        y += advance;
-    }
-    set_clip(&saved);
-    return y;
-}
-
-// The GDI text colour: an RGB from the DIB colour table when the buffer is
-// palette-backed (init flag 4), otherwise a palette-relative index. A textual
-// macro, as the image shows: 0x005DBE98/0x005DBEBD re-read the colour word
-// from memory in the index arm instead of reusing the loaded table index.
-// Both write_raw_l sites use it; VC6 merges the two SetTextColor calls of
-// the run-colour site into one (0x005DC08A).
-#define BUFFER_SET_TEXT_COLOR(color)                                          \
-    if ((init_flags_ & 4) != 0)                                               \
-        SetTextColor(hdc2_, RGB(dib_.bmiColors[color].rgbRed,                 \
-                                dib_.bmiColors[color].rgbGreen,               \
-                                dib_.bmiColors[color].rgbBlue));              \
-    else                                                                      \
-        SetTextColor(hdc2_, (WORD)(color) | 0x10ff0000)
-
-// ORIGINAL: 0x005DBD00 ?write_raw_l@Buffer@@QAEHPADHHH@Z 0x005DBD00-0x005DC2C3 FILE BYTE_EXACT
-// TRIED: near-verbatim transcription of the (clean, no-SEH) Ghidra decompilation via `int *p = (int*)this;` field indexing (cross-checked against raw asm offsets: 0x50/0x58/0x60/0x520 /0x52c/0x53c/0x54c/0x55c/0x56c all confirmed). The five `call dword ptr [0x6690xx]` sites are real Win32 GDI calls (SetBkMode/SelectObject/SetTextColor/TextOutA/GetStockObject, identified via Ghidra's WinAPI signatures) dispatched through the catalogued IAT-slot globals via a typedef'd function pointer, matching the original's indirect-call-through-memory shape. The two `(**(code**)(*piVar1+N))(piVar1,arg)` heap callbacks are cast as `__stdcall(int,int)` rather than routed through the VCall thiscall shim, since the disassembly pushes the receiver as an explicit stack arg instead of leaving it in ecx. The Font::width() receiver index (uStack_10 vs uStack_8 vs a third stack slot) is not fully disambiguated across all five call sites - used uStack_10 uniformly as the closest guess. Reaches MISMATCH #0 ('sub' vs 'push'): the original has no EBP frame (esp-relative addressing throughout), which a plain C++ local-variable body does not reproduce.
-// Native complete closure; the seed discarded atoi's result. Original ordinary
-// and shadow colors/offsets use the selected color bank; preserve that indexing.
-int Buffer::write_raw_l(char *text, int x, int y, int length) {
-    if (field_8_ != 0) {
-        int result = field_8_(text, x, y, length);
-        if (result != 0) return result;
-    }
-    if (length == 0) return x;
-    if (get_hdc() == 0) return x;
-    SetBkMode(hdc2_, TRANSPARENT);
-
-    // The array keeps the selected slot live across service callbacks. Producer
-    // domains0..3 remain required; no new invalid-slot guard/clamp is invented.
-    unsigned int font_slot;
-    unsigned int color_slot;
-    int bounds_height;
-    if (markup_enabled_ == 0) {
-        font_slot = 0;
-        color_slot = 0;
-        y += fonts_[0]->height_;
-    } else {
-        unsigned int requested = write_font_slot_;
-        bounds_height = 0;
-        font_slot = fonts_[requested] != 0 ? requested : 0;
-        color_slot = text_parameters_[0][requested] != static_cast<uint32_t>(-1) ? requested : 0;
-        if (fonts_[0] != 0 && fonts_[0]->height_ > 0) bounds_height = fonts_[0]->height_;
-        if (fonts_[1] != 0 && fonts_[1]->height_ > bounds_height) bounds_height = fonts_[1]->height_;
-        if (fonts_[2] != 0 && fonts_[2]->height_ > bounds_height) bounds_height = fonts_[2]->height_;
-        y += bounds_height;
-    }
-    SelectObject(hdc2_, fonts_[font_slot]->font_obj_);
-    // Native005DBE61 reloads EDI from the selected color slot. Both shadow
-    // banks and the non-special foreground use that slot, not always bank0.
-    if (text_parameters_[1][color_slot] != static_cast<uint32_t>(-1)) {
-        BUFFER_SET_TEXT_COLOR(text_parameters_[1][color_slot]);
-        TextOutA(hdc2_, static_cast<int>(text_parameters_[2][color_slot]) + x,
-                   static_cast<int>(text_parameters_[3][color_slot]) + y, text, length);
-    }
-    int remaining = length;
-    int second_bounds = 0;
-    if (field_524_ == 0) {
-        BUFFER_SET_TEXT_COLOR(text_parameters_[0][color_slot]);
-        TextOutA(hdc2_, x, y, text, length);
-        SelectObject(hdc2_, GetStockObject(SYSTEM_FONT));
-        release_hdc(1);
-        return fonts_[font_slot]->width(text, length) + x;
-    }
-
-    char *cursor = text;
-    for (;;) {
-        int special = static_cast<int>(field_528_);
-        if (special >= 0) {
-            field_528_ = static_cast<uint32_t>(-1);
-            second_bounds = 1;
-        } else {
-            char *delimiter = strchr(cursor, '~');
-            int segment_length = delimiter != 0
-                ? static_cast<int>(delimiter - cursor) : remaining;
-            BUFFER_SET_TEXT_COLOR(text_parameters_[0][color_slot]);
-            TextOutA(hdc2_, x, y, cursor, segment_length);
-            if (delimiter == 0) {
-                SelectObject(hdc2_, GetStockObject(SYSTEM_FONT));
-                release_hdc(1);
-                return fonts_[font_slot]->width(text, length) + x;
-            }
-            special = atoi(delimiter + 1);
-            x += fonts_[font_slot]->width(cursor, segment_length);
-            cursor += segment_length + 2;
-            remaining -= segment_length + 2;
-        }
-        char *delimiter = strchr(cursor, '~');
-        int segment_length;
-        if (delimiter != 0) {
-            segment_length = static_cast<int>(delimiter - cursor);
-        } else {
-            segment_length = remaining;
-            field_528_ = special;
-        }
-        SetTextColor(hdc2_, (WORD)special_texts_[special].color_ | 0x10ff0000);
-        TextOutA(hdc2_, x, y, cursor, segment_length);
-        // The pen moves in place (`x += ...`, 0x005DC17D-0x005DC194): the
-        // image keeps the measured width, not a second end-of-run local.
-        int run_width = fonts_[font_slot]->width(cursor, segment_length);
-        RECT &bounds = special_texts_[special].bounds[second_bounds];
-        bounds.left = x;
-        bounds.top = y;
-        bounds.right = run_width + x;
-        bounds.bottom = bounds_height + y;
-        cursor += segment_length + 1;
-        x += run_width;
-        remaining -= segment_length + 1;
-        if (static_cast<int>(field_528_) >= 0) {
-            SelectObject(hdc2_, GetStockObject(SYSTEM_FONT));
-            release_hdc(1);
-            return fonts_[font_slot]->width(text, length) + x;
-        }
-    }
-}
-
-// ORIGINAL: 0x005DC2D0 ?get_special@@YAHPADPAH@Z 0x005DC2D0-0x005DC30C FILE BYTE_EXACT
-// symbol    ?get_special@@YAPADPADPAH@Z
-// size      60 bytes
-// prototype
-// callers   0   call targets   0
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     (none)
-// PRESERVED UNIT - measured MISMATCH.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x005DC2D0
-// measured tier  MISMATCH
-// divergence     5
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/005dc2d0/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?get_special@@YAHPADPAH@Z  at 0x005DC2D0  (60 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
-// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
-// and declaring `int i` twice in one function (VC6 leaks for-scope).
-// static_cast/reinterpret_cast are fine and are the right spelling.
-//
-// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
-// attempts to it. They are here rather than in a prompt so the next
-// agent does not rediscover them:
-//
-//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
-//    swapped; `if (x) {...}` gives `je`.
-//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
-//    two special cases branching FAR away, write them negated and
-//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
-//    sequential guard clauses, which inline each body instead.
-//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
-//    an indirect virtual call use the generated VCall shim below; for a
-//    thiscall function POINTER, take a member-function pointer of a
-//    dummy class instead of spelling the convention.
-//  * Loop form is visible: while / do-while / for lower differently,
-//    and so does counting up versus down.
-//  * If the original dedicates a callee-saved register to a constant
-//    across the whole body (an extra `push ebx`/`push edi` in the
-//    prologue), it had enough register pressure to do so. That is a
-//    hard case - the tool reports a similarity ratio so you can tell a
-//    near miss from a wrong body.
-// Mangled `PADPAH` decodes plainly to (char*, int*); the scaffold's opaque
-// `struct int8` forward-decl is IDA's guess, not the mangled ground truth.
-//
-// NEAR MISS, not byte-exact. Ruled out, all confirmed by direct
-// recompilation across all four measured flag sets:
-//   - Loop shape: `do { c = *p; if (special) break; ++p; } while (--n);`
-//     (fused decrement-and-test) reproduces the ORIGINAL's single
-//     dec/jne-tail loop with no rotation. The moment `--n` is written as
-//     its own statement before a separate `while (n != 0)`, the backend
-//     rotates the loop and duplicates the character reload plus an extra
-//     `jmp` - a 059-vs-052-byte, one-`jmp` difference that persists
-//     through `break`, `goto label`, and a plain nested `if`, so it is
-//     the fused-decrement spelling that matters, not the exit mechanism.
-//   - Return-value merge: the original does a REDUNDANT round trip -
-//     `mov [ebp+8], eax` after the loop, then a SHARED `mov eax,[ebp+8]`
-//     at the join with the early (`n==0`) exit, which already had the
-//     right value in eax and needed no reload. Every source form that
-//     reproduces this (reassigning the scan pointer back into `a1`,
-//     into a fresh `result` local, single vs. two `return` statements)
-//     brings back the loop rotation above - the two byte-costs appear
-//     ONLY together, never the round trip alone, across all four flag
-//     sets. Whatever produces the plain non-rotated loop keeps the
-//     pointer in eax across the join with no stack traffic (52-57 bytes,
-//     8 short of the original's 60).
-//   - Register choice tracks the same pair: the clean 52-byte shape picks
-//     esi to hold `a2`; the original spends ebx. Never isolated the
-//     source shape that flips it independent of the above.
-// Best reached: MISMATCH, 59/60 bytes, one edit (an inserted `jmp` from
-// the rotation), mnemonic similarity 0.833.
-
-// Hand-written assembly: `and edx,edx` test, dec edx/jne scan, result stored back to the parameter.
-char *__cdecl get_special(char *text, int *remaining) {
-    __asm {
-        mov eax, text
-        mov ebx, remaining
-        mov edx, [ebx]
-        and edx, edx
-        je scan_done
-    scan_next:
-        mov cl, [eax]
-        cmp cl, 0x7b
-        je scan_found
-        cmp cl, 0x7d
-        je scan_found
-        cmp cl, 0x5b
-        je scan_found
-        cmp cl, 0x5d
-        je scan_found
-        cmp cl, 0x24
-        je scan_found
-        inc eax
-        dec edx
-        jne scan_next
-    scan_found:
-        mov [ebx], edx
-        mov text, eax
-        jmp scan_done
-    scan_done:
-    }
-    return text;
-}
-
-// ORIGINAL: 0x005DC310 ?get_special_link@@YAHPADPAH@Z 0x005DC310-0x005DC351 FILE BYTE_EXACT
-// symbol    ?get_special_link@@YAPADPADPAH@Z
-// size      65 bytes
-// prototype
-// callers   0   call targets   0
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     (none)
-// PRESERVED UNIT - measured MISMATCH.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x005DC310
-// measured tier  MISMATCH
-// divergence     2
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/005dc310/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?get_special_link@@YAHPADPAH@Z  at 0x005DC310  (65 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
-// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
-// and declaring `int i` twice in one function (VC6 leaks for-scope).
-// static_cast/reinterpret_cast are fine and are the right spelling.
-//
-// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
-// attempts to it. They are here rather than in a prompt so the next
-// agent does not rediscover them:
-//
-//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
-//    swapped; `if (x) {...}` gives `je`.
-//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
-//    two special cases branching FAR away, write them negated and
-//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
-//    sequential guard clauses, which inline each body instead.
-//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
-//    an indirect virtual call use the generated VCall shim below; for a
-//    thiscall function POINTER, take a member-function pointer of a
-//    dummy class instead of spelling the convention.
-//  * Loop form is visible: while / do-while / for lower differently,
-//    and so does counting up versus down.
-//  * If the original dedicates a callee-saved register to a constant
-//    across the whole body (an extra `push ebx`/`push edi` in the
-//    prologue), it had enough register pressure to do so. That is a
-//    hard case - the tool reports a similarity ratio so you can tell a
-//    near miss from a wrong body.
-// `struct int8;` above is the scaffolding's own placeholder type (no
-// `int8` typedef is in scope in this unit, so `int8*` could not have
-// compiled) - the catalogue's `int8` means plain `char` (see the note
-// other units in this pass carry), so the parameter is spelled `char *`
-// directly instead of redeclaring the missing typedef.
-//
-// RULED OUT, not reached: the original keeps a1's stack home ([ebp+8])
-// live as a second copy of the cursor - `mov [ebp+8], eax` on the
-// loop-exhausted/found path, `mov eax, [ebp+8]` at the single shared
-// return - and dedicates a callee-saved `ebx` to `a2` for the whole
-// body (`push ebx` in the prologue, matching the note above), while
-// comparing through `cl`. None of the four measured flag sets
-// reproduce both the register dedication AND a non-rotated
-// `dec edx; jne` tail at once from any spelling tried here: forcing the
-// stack round-trip (splitting the cursor into its own local reassigned
-// back to `a1` at the end) gets the round-trip under /O1 but also
-// rotates the loop (peels the first read, adds a `jmp` back into the
-// middle) - not present in the original - which scores WORSE
-// (mnemonic_similarity 0.8438 vs 0.8814 below). This is the better of
-// the two: same loop shape as the original, just without the spill.
-
-// Hand-written assembly: `and edx,edx` test, dec edx/jne scan, result stored back to the parameter.
-char *__cdecl get_special_link(char *text, int *remaining) {
-    __asm {
-        mov eax, text
-        mov ebx, remaining
-        mov edx, [ebx]
-        and edx, edx
-        je scan_done
-    scan_next:
-        mov cl, [eax]
-        cmp cl, 0x7b
-        je scan_found
-        cmp cl, 0x7d
-        je scan_found
-        cmp cl, 0x5b
-        je scan_found
-        cmp cl, 0x5d
-        je scan_found
-        cmp cl, 0x24
-        je scan_found
-        cmp cl, 0x3d
-        je scan_found
-        inc eax
-        dec edx
-        jne scan_next
-    scan_found:
-        mov [ebx], edx
-        mov text, eax
-        jmp scan_done
-    scan_done:
-    }
-    return text;
-}
-
-// ORIGINAL: 0x005DE2E0 sub_5de2e0 0x005DE2E0-0x005DE31A FILE BYTE_EXACT
-// symbol    ?wrap_cent_flying@Buffer@@QAEHPADHHH@Z
-// size      58 bytes
-// prototype
-// callers   0   call targets   1
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     0x005DE320
-// PRESERVED UNIT - measured MNEMONIC_ONLY.
-//
-// Kept for COVERAGE. This directory IS on the ratchet: every file here
-// carries an ORIGINAL marker, `decomp_status.py` compiles and measures
-// it, and 336 of the 1,108 now carry a BYTE_EXACT claim - better than a
-// quarter of the project's total. It is still in no build; the earlier
-// header said "on no ratchet", which stopped being true when the map
-// moved into src/ and was still being written into new files.
-//
-// address        0x005DE2E0
-// measured tier  MNEMONIC_ONLY
-//
-// The WHOLE unit as measured, scaffolding included: for the units
-// that are byte-exact yet refuse extraction, the agent tuned the
-// emitted scaffolding and the body alone will not reproduce the
-// verdict. To resume, copy everything below back over
-//   build/byte-match/005de2e0/unit.cpp
-// and score it with tools/agent_brief.py.
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: sub_5de2e0  at 0x005DE2E0  (58 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// VC6 DIALECT - this must compile under cl 12.00.8168, which is the
-// only compiler this project builds with. Avoid: auto, nullptr, constexpr,
-// static_assert, enum class, range-for, lambdas, long long, <cstdint>,
-// and declaring `int i` twice in one function (VC6 leaks for-scope).
-// static_cast/reinterpret_cast are fine and are the right spelling.
-//
-// SOURCE-FORM RULES, each one learned by a fan-out agent that lost
-// attempts to it. They are here rather than in a prompt so the next
-// agent does not rediscover them:
-//
-//  * A ternary is not an if. `x ? a : b` lowers to `jne` with the arms
-//    swapped; `if (x) {...}` gives `je`.
-//  * VC6 NEVER hoists a same-polarity guard's body out of line. To get
-//    two special cases branching FAR away, write them negated and
-//    NESTED - `if (a != X) { if (a != Y) { return D; } ...; }` - not as
-//    sequential guard clauses, which inline each body instead.
-//  * VC6 rejects `__thiscall` on a free function pointer (C4234). For
-//    an indirect virtual call use the generated VCall shim below; for a
-//    thiscall function POINTER, take a member-function pointer of a
-//    dummy class instead of spelling the convention.
-//  * Loop form is visible: while / do-while / for lower differently,
-//    and so does counting up versus down.
-//  * If the original dedicates a callee-saved register to a constant
-//    across the whole body (an extra `push ebx`/`push edi` in the
-//    prologue), it had enough register pressure to do so. That is a
-//    hard case - the tool reports a similarity ratio so you can tell a
-//    near miss from a wrong body.
-// ---- callees, declared and never defined (a definition would be inlined) ----
-// The scaffold's guess (`LPCSTR lpString`) names an undeclared type and does
-// not compile (C2065). `sub_5de320` is reached with a plain stack int (the
-// pushed value is `eax` loaded straight from a stack dword, never treated as
-// a pointer), so it is redeclared here with that arity/type instead.
-// ---- fixed globals this body references ----
-// The const-pointer spelling reproduces the original's
-// encoding including the address; `extern T *g` does not.
-// `mov dword ptr [ecx + 0x18], eax` with no stack access for the receiver:
-// ecx is `this`, so this is a __thiscall member, not the free __stdcall the
-// scaffold guessed. The comparison is over the object's code rather than a
-// symbol lookup, so the class is free to be introduced here.
-// NEAR MISS, not byte-exact: MNEMONIC_ONLY, 57 of 58 bytes. Every mnemonic
-// and the `ret 0x10` pop count already match, in order; the residual is pure
-// register allocation, not a wrong operation. The original stores a2, a3 AND
-// a4 all through EDX (`mov dword ptr [addr], edx`, 6 bytes each), reloading
-// it fresh before each store, and keeps a1 in EAX alone for the trailing
-// `push`/call - ECX is dead the instant the `this`-store finishes.
-//
-// This body's compile instead treats the position of each store, not its
-// identity: whichever real store sits SECOND in program order gets hoisted
-// to a load at the very top of the function into EDX; whichever sits FIRST
-// gets ECX (recycling the just-freed `this` register); whichever sits THIRD
-// gets EAX, which folds to the short `A3 moffs32` form (5 bytes) instead of
-// the general 6-byte ModRM the original has there - the whole 58-vs-57 gap.
-// Confirmed positional, not value-linked: swapping which of a2/a3/a4 occupy
-// which of the three statement slots (7 source permutations tried,
-// including grouping the two zero-stores first, pre-loading `a1` into a
-// named local ahead of everything else, and giving `this`'s field a real
-// class member instead of a pointer cast) always reproduces the identical
-// ECX/EDX/EAX-short pattern, just relabelled - so the extra ECX use is a
-// property of the STATEMENT SHAPE (three pass-through stores plus a
-// terminal call), not of which source spelling names which value. Ruled
-// out rather than found: this reads as the same class of backend scheduling
-// artifact called out for `lea`/`push` ordering elsewhere, extended to
-// register selection, and is left for whoever can compare against a build
-// that pins VC6's register allocator directly.
-
-int Buffer::wrap_cent_flying(char *text, int x, int y, int width) {
-    field_18_ = 0;
-    BufferFlyingX = x;
-    BufferStrHeight = 0;
-    BufferFlyingY = y;
-    BufferFlyingWidth = width;
-    BufferFlyingText[0] = 0;
-    return wrap_cent_flying(text);
-}
-
-
-/*
-Purpose: Wrap and centre text inside the flying-text block: measure the
-         running line against the available width, emit each completed line
-         centred, advance the pen by one line height, and keep the trailing
-         partial line in the accumulator.
-// ORIGINAL: 0x005DE320 sub_5de320 0x005DE320-0x005DE4C5 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Original5DE320 reads9B3A90 X,9B3A94 Y,9B3A98 available width and9B3A9C running text-width accumulator; the latter already has the genuine BufferStrHeight owner.", "Original5DE372/5DE4B0 append into shared text9B33CC; record capacity is unproved and the separately documented1024-byte source proposal retains unbounded native writes.", "Original join and measured-space references682820/696CE0 use distinct source objects; width reads, procedure arguments and cursor updates preserve their native ordering."], "reason": "Rehome the centered flying-text wrapper to its actual Buffer receiver and shared source-owned accumulator."}
-// SUPERSEDED_BINDING_HISTORY: v1 {"evidence": ["Original5DE320..5DE4C5; retired seed git:da8a4b7f:src/unrecovered/005de320.cpp records the same identity and spans with its receiver TRIED note kept below.", "The flying-text state is buffer.cpp's own named binding block: FlyingTextBuf 0x009B33CC, FlyingTextY 0x009B3A94, FlyingTextHeight 0x009B3A98, with temp.h's BufferStrHeight (0x009B3A9C) as the running width accumulator; the bindings are redeclared here with the same names and addresses because they are TU-private there.", "The two one-space strings are 0x00682820 (socwin.cpp's SpaceText) and 0x00696CE0, both measured as single-space .rdata in the pinned image beside the 0x00696CD8/CDC pair buffer.cpp's census already records."], "reason": "Coverage transcription of the flying-text wrapper with an explicit Buffer receiver; the original is thiscall, so the free spelling notes the callee-pop divergence."}
-// symbol    ?wrap_cent_flying@Buffer@@QAEHPAD@Z
-// TRIED: MISMATCH #2 push/sub - the disassembly reads no stack args and takes the receiver in ecx (no [ecx+N] though; it is only used to call Buffer methods), so this is modelled as a Buffer __thiscall member instead of the placeholder's free __stdcall function; stack-frame shape still differs after that.
-Status: Coverage transcription - unclaimed body
-*/
-// 0x00682820, socwin.cpp's SpaceText: the one-space join string.
-// 0x00696CE0, measured " " in the pinned image; the census in buffer.cpp
-// records its one-space neighbours 0x00696CD8/0x00696CDC. socwin.cpp's
-// SpaceText names the other space string this family joins with.
-int Buffer::wrap_cent_flying(char *text) {
-    if (BufferFlyingWidth == 0) {
-        return 0;
-    }
-    if (text == 0) {
-        return BufferFlyingY;
-    }
-    if (*text == 0) {
-        return BufferFlyingY;
-    }
-    for (;;) {
-        if (BufferFlyingText[0] != 0) {
-            strcat_space(BufferFlyingText);
-            BufferStrHeight += text_width(BufferCenteredSpace);
-        }
-        char *next;
-        if (BufferStrHeight < BufferFlyingWidth) {
-            // Native strlen occurs before BOTH live width reads.
-            int length = static_cast<int>(strlen(text));
-            int available = BufferFlyingWidth - BufferStrHeight;
-            next = find_line_break_l(text, &available, length);
-        } else {
-            next = text;
-        }
-        if (next == 0) {
-            break;
-        }
-        char *end = BufferFlyingText + strlen(BufferFlyingText);
-        memcpy(end, text, next - text);
-        end[next - text] = 0;
-        write_cent(BufferFlyingText, BufferFlyingX, BufferFlyingY, BufferFlyingWidth);
-        BufferFlyingText[0] = 0;
-        BufferStrHeight = 0;
-        field_18_ = field_18_ + 1;
-        BufferFlyingY += text_line_height();
-        text = next;
-    }
-    strcat(BufferFlyingText, text);
-    return BufferFlyingY;
-}
-
-// ORIGINAL: 0x005DE4D0 sub_5de4d0 0x005DE4D0-0x005DE580 FILE BYTE_EXACT
-// symbol    ?wrap_cent_flying_flush@Buffer@@QAEHXZ
-// working copy - scaffold materialised by --work
-// size      176 bytes
-// prototype
-// callers   0   call targets   2
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     0x005DD020 0x006453E0
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: sub_5de4d0  at 0x005DE4D0  (176 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// The VC6 dialect limits and the source-form rules used to live here.
-// They are knowledge, not scaffolding, so they now live in the agent
-// system prompt (mizuchi.yaml, plugins.claude-runner.systemPrompt),
-// where they can be edited without regenerating anything and are in
-// context from the first token rather than behind a file read. This
-// emitter computes declarations; it does not carry lessons.
-// `char`, NOT `signed char`. They are distinct MSVC types and mangle
-// differently - D against C - and the catalogue's `int8` means the first:
-// counted over every catalogued mangled name, `PAD` appears 508 times and
-// `PAC` once. Spelling it `signed char` made 150 derived prototypes emit a
-// symbol no target object holds. `int8_t` keeps its C meaning below; neither
-// catalogue ever uses it.
-// ---- callees, declared and never defined (a definition would be inlined) ----
-// ---- fixed globals this body references ----
-// The const-pointer spelling reproduces the original's
-// encoding including the address; `extern T *g` does not.
-
-int Buffer::wrap_cent_flying_flush() {
-    if (BufferFlyingText[0] != 0) {
-        write_cent(BufferFlyingText, BufferFlyingX, BufferFlyingY, BufferFlyingWidth);
-        ++field_18_;
-    }
-    BufferFlyingText[0] = 0;
-    BufferFlyingWidth = 0;
-    write_font_slot_ = 0;
-    font_slot_ = 0;
-    field_514_ = 0;
-    markup_pending_ = 0;
-    return BufferFlyingY + text_line_height();
-}
-
 static int buffer_gouraud_difference(int a, int b) {
     return static_cast<int>(static_cast<unsigned int>(a) - static_cast<unsigned int>(b));
 }
@@ -9468,266 +9583,6 @@ static void buffer_gouraud_edge_step(EdgeScan &edge) {
         edge.fracAccum -= edge.fracSub;
     }
 }
-// RECOVERY_OBJECT: v1 0x0066FDB8 _BufferGouraudScale256
-static const float BufferGouraudScale256 = 256.0f;
-
-// ORIGINAL: 0x005DEA20 sub_5dea20 0x005DEA20-0x005DEB1C FILE BYTE_EXACT
-// symbol    ?setup_buffer_gouraud_edge@@YAHPAUEdgeScan@@H@Z
-// TRIED: `int *a1, int a2` signature (IDA's int,int guess with the pointer made explicit - the disassembly never touches [ecx]), do/while over a hoisted `idx` local mirroring the ASM's search-then-fill-record shape. Reproduces the whole body but diverges at MISMATCH #2 (original never sets up an ebp frame, addressing args purely off esp; every C form tried here gets a `push`-heavy prologue instead of the original's early `mov ebx,[esp+0xc]`).
-int __cdecl setup_buffer_gouraud_edge(EdgeScan *edge, int vertex) {
-    // Tail-recursive in the original: VC6 turns the self call into the
-    // back edge, keeping a separate failure exit for a negative count.
-    if (vertex == BufferGouraudBottomVertex) {
-        return 0;
-    }
-    const int direction = edge->f0;
-    int next;
-    next = vertex + direction;
-    if (next > BufferGouraudCount - 1) next = 0;
-    else if (next < 0) next = BufferGouraudCount - 1;
-    edge->counter = BufferGouraudVertices[next].y - BufferGouraudVertices[vertex].y;
-    if (edge->counter == 0) {
-        return setup_buffer_gouraud_edge(edge, next);
-    }
-    if (edge->counter < 0) return 0;
-    const int fixed_rows = buffer_gouraud_fixed(edge->counter);
-    edge->id = next;
-    edge->accumC = BufferGouraudVertices[vertex].x;
-    int delta = BufferGouraudVertices[next].x - BufferGouraudVertices[vertex].x;
-    if (delta < 0) {
-        delta = -delta;
-        edge->fracAccum = 1 - edge->counter;
-        edge->extraDeltaC = -1;
-        edge->deltaC = -(delta / edge->counter);
-    } else {
-        edge->extraDeltaC = 1;
-        edge->fracAccum = 0;
-        edge->deltaC = delta / edge->counter;
-    }
-    edge->fracDelta = delta % edge->counter;
-    edge->fracSub = edge->counter;
-    edge->accumD = buffer_gouraud_fixed(BufferGouraudLights[vertex]);
-    edge->deltaD = fixed_div(buffer_gouraud_difference(
-        buffer_gouraud_fixed(BufferGouraudLights[next]), edge->accumD),
-        fixed_rows);
-    return 1;
-}
-
-// ORIGINAL: 0x005DEB20 sub_5deb20 0x005DEB20-0x005DEF8F FILE BYTE_EXACT
-// symbol    ?gouraud@Buffer@@QAEHPAUVert@@PAHHHH@Z
-// Original method receiver is Buffer, and five explicit stack args are vertex
-// pointer, light pointer, vertex count, mode DWORD, alpha DWORD (only its low
-// byte is published). Mode/alpha are published/read scratch even though this
-// native raster arm ignores them.
-// Extrema must establish both indices (-32765<Y<32767 somewhere), arithmetic
-// and fixed division must fit, and row addresses retain signed native order.
-// Out-of-domain uninitialized/stale indices are NOT replaced with vertex0.
-// FINIT, the control-word and FILD/FDIVP/FISTP blocks and the clipped span
-// loop (shrd, EBP as the pixel counter) are original hand-written assembly.
-// alpha is 4 bytes: the frame packer (SLOTS.md) walks a byte parameter's home
-// first, and then `control` would join alpha's home (+0x1a); the image has it
-// in count's (+0x12), so all five parameters walk as 4-byte symbols. With that,
-// separate `done` and `max_x` locals take the image's homes (+0xc, +0x18).
-// Stores: Pitch written before Mode schedules the stride load as the image
-// (relchk clean; 30 -> 25). Edge step: accumC before accumD (47 -> 30). The
-// loop top publishes Left, Light, then Right (w1 r44: 25 -> 0).
-int Buffer::gouraud(Vert *vertices, int *lights, int count, int mode,
-                     int alpha) {
-    int min_y;
-    int max_y;
-    int min_x;
-    int top;
-    EdgeScan left;
-    EdgeScan right;
-    unsigned short control;
-    int span;
-    int delta;
-    int done;
-    int max_x;
-    if (vertices == 0) return 16; // Native does not validate lights.
-    BufferGouraudPixels = static_cast<unsigned char *>(get_data());
-    if (BufferGouraudPixels != 0) {
-        // Hand-written assembly: the rasterizer resets the FPU with FINIT.
-        __asm finit
-        BufferGouraudVertices = vertices;
-        BufferGouraudLights = lights;
-        BufferGouraudPitch = stride_;
-        BufferGouraudMode = mode;
-        BufferGouraudCount = count;
-        BufferGouraudAlpha = alpha;
-        RECT *clip = &rect1_;
-        if (clip != 0) {
-            BufferGouraudClipRight = clip->right;
-            BufferGouraudClipLeft = clip->left;
-            BufferGouraudClipBottom.coordinate = clip->bottom;
-            BufferGouraudClipTop.coordinate = clip->top;
-            max_y = -0x7ffd;
-            min_y = 0x7fff;
-            min_x = 0x7fff;
-            max_x = -0x7ffd;
-            for (int i = 0; i < count; ++i) {
-                if (vertices[i].y < min_y) {
-                    min_y = vertices[i].y;
-                    top = i;
-                }
-                if (vertices[i].y > max_y) {
-                    max_y = vertices[i].y;
-                    BufferGouraudBottomVertex = i;
-                }
-                if (vertices[i].x < min_x) {
-                    min_x = vertices[i].x;
-                }
-                if (vertices[i].x > max_x) {
-                    max_x = vertices[i].x;
-                }
-            }
-            if (min_y < max_y) {
-                const int pitch = BufferGouraudPitch;
-                const int base = reinterpret_cast<int>(BufferGouraudPixels);
-                BufferGouraudY.coordinate = pitch * min_y + base;
-                BufferGouraudClipBottom.coordinate =
-                    BufferGouraudClipBottom.coordinate * pitch + base;
-                BufferGouraudClipTop.coordinate =
-                    BufferGouraudClipTop.coordinate * pitch + base;
-                left.f0 = -1;
-                if (setup_buffer_gouraud_edge(&left, top)) {
-                    right.f0 = 1;
-                    if (setup_buffer_gouraud_edge(&right, top)) {
-                        // Hand-written assembly: truncating rounding, 24-bit
-                        // precision control word.
-                        __asm {
-                            fstcw control
-                            mov ax, control
-                            and ax, 0xfcff
-                            or ax, 0xc00
-                            mov control, ax
-                            fldcw control
-                        }
-                        span = (right.accumC - left.accumC) << 16;
-                        if (span > 0) {
-                            delta = right.accumD - left.accumD;
-                            __asm {
-                                fild delta
-                                fild span
-                                fdivp st(1), st
-                            }
-                        }
-                        if (BufferGouraudY.coordinate < BufferGouraudClipBottom.coordinate) {
-                            done = 0;
-                            for (;;) {
-                                BufferGouraudLeft = left.accumC;
-                                BufferGouraudLight = left.accumD;
-                                BufferGouraudRight = right.accumC;
-                                if (--left.counter == 0) {
-                                    if (!setup_buffer_gouraud_edge(&left, left.id)) {
-                                        done = 1;
-                                        goto edges_done;
-                                    }
-                                } else {
-                                    buffer_gouraud_edge_step(left);
-                                }
-                                if (--right.counter == 0) {
-                                    if (!setup_buffer_gouraud_edge(&right, right.id)) {
-                                        done = 1;
-                                    }
-                                } else {
-                                    buffer_gouraud_edge_step(right);
-                                }
-                            edges_done:
-                                if (span > 0) {
-                                    // Hand-written assembly: scale the light
-                                    // slope and store it as a 16-bit step.
-                                    __asm {
-                                        fmul BufferGouraudScale256
-                                        fistp BufferGouraudStep
-                                    }
-                                }
-                                span = (right.accumC - left.accumC) << 16;
-                                if (span > 0) {
-                                    delta = right.accumD - left.accumD;
-                                    __asm {
-                                        fild delta
-                                        fild span
-                                        fdivp st(1), st
-                                    }
-                                }
-                                if (BufferGouraudY.coordinate >= BufferGouraudClipBottom.coordinate) {
-                                    break;
-                                }
-                                if (BufferGouraudY.coordinate >= BufferGouraudClipTop.coordinate) {
-                                    // Hand-written assembly: clipped span with
-                                    // shrd light skip and EBP as the counter.
-                                    __asm {
-                                    mov ebx, BufferGouraudRight
-                                    mov ecx, BufferGouraudLeft
-                                    cmp ebx, BufferGouraudClipLeft
-                                    jle span_done
-                                    cmp ecx, BufferGouraudClipRight
-                                    jge span_done
-                                    sub ebx, ecx
-                                    jle span_done
-                                    shl ebx, 0x10
-                                    mov ebx, BufferGouraudRight
-                                    cmp ebx, BufferGouraudClipRight
-                                    jl right_clipped
-                                    mov ebx, BufferGouraudClipRight
-                                right_clipped:
-                                    mov edi, BufferGouraudLeft
-                                    cmp edi, BufferGouraudClipLeft
-                                    jge left_clipped
-                                    sub edi, BufferGouraudClipLeft
-                                    neg edi
-                                    xor eax, eax
-                                    mov ax, BufferGouraudStep
-                                    imul edi
-                                    shrd eax, edx, 8
-                                    add eax, BufferGouraudLight
-                                    mov BufferGouraudLight, eax
-                                    mov edi, BufferGouraudClipLeft
-                                    mov BufferGouraudLeft, edi
-                                left_clipped:
-                                    sub ebx, edi
-                                    mov ecx, ebx
-                                    mov edi, dword ptr [BufferGouraudY]
-                                    add edi, BufferGouraudLeft
-                                    mov eax, BufferGouraudLight
-                                    shr eax, 8
-                                    mov bx, BufferGouraudStep
-                                    mov esi, BufferGouraudMode
-                                    xor edx, edx
-                                    mov dh, byte ptr [BufferGouraudMode]
-                                    push ebp
-                                    mov ebp, ecx
-                                    mov cl, BufferGouraudAlpha
-                                pixel:
-                                    mov byte ptr [edi], ah
-                                    add ax, bx
-                                    inc edi
-                                    dec ebp
-                                    jns pixel
-                                    pop ebp
-                                span_done:
-                                    }
-                                }
-                                if (done) {
-                                    break;
-                                }
-                                BufferGouraudY.coordinate += BufferGouraudPitch;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-    free_data(1);
-    __asm finit
-    return 0;
-}
-
-
-
-
 
 /*
 Purpose: Set 9 field(s) to constants.
@@ -9893,6 +9748,87 @@ int Buffer::write_strings_height(StringList *strings, int width, int flags) {
     return wrap_height_flying_flush() + total_height;
 }
 
+// Lifecycle-independent Buffer text-slot selection; the historical claim
+// below remains a restoration obligation.
+/*
+Purpose: Store an argument into three fields, clamping anything outside 0..3
+         to zero, and clear a fourth.
+
+             mov eax,[esp+4] / test eax,eax / jl zero / cmp eax,3 / jle keep
+       zero: xor eax,eax
+       keep: mov [ecx+0x510],eax / mov [ecx+0x518],eax / mov [ecx+0x514],eax
+             mov dword [ecx+0x51c],0 / ret 4
+
+         Both bounds are SIGNED (`jl`, `jle`) and the upper one is inclusive:
+         3 is kept, 4 is not. Two mutants of the LOWER bound survive the
+         sweep and are equivalent rather than untested: at 0 the clamp target
+         and the value coincide, so `< 0`, `< 1` and `<= 0` all store 0. The
+         clamp VALUE is a different matter and is covered - changing it to 1
+         fails the fixture. The three destinations are 0x510, 0x518 and
+         0x514 - written in that order, which is not ascending, and a
+         transcription that tidied it would still be correct only because the
+         value stored is the same for all three.
+
+// ORIGINAL: 0x005E3660 sub_5e3660 0x005E3660-0x005E368E BYTE_EXACT
+// symbol    ?select_text_slot@Buffer@@QAEXH@Z
+// size      46 bytes
+// prototype
+// callers   1   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: n/a
+Status: Complete
+*/
+void Buffer::select_text_slot(int requested) {
+    const int value = requested < 0 || requested > 3 ? 0 : requested;
+    write_font_slot_ = value;
+    font_slot_ = value;
+    field_514_ = value;
+    markup_pending_ = 0;
+}
+
+// ORIGINAL: 0x005E3690 sub_5e3690 0x005E3690-0x005E372A FILE BYTE_EXACT
+// symbol    ?write_multi_font_raw@Buffer@@QAEHPADHH@Z
+// TRIED: naked strlen() got inlined to repne scasb (0.36 mnemonic sim); an untyped `_strlen` nullary alias + StrlenFn cast keeps the CALL and lifted similarity to 0.88. Buffer_5e3690 : public Buffer gives a real __thiscall receiver since explicit __thiscall is C4234.
+// working copy - scaffold materialised by --work
+// size      154 bytes
+// prototype int (__stdcall sub_5E3690)(LPCSTR lpString, int x, int y)
+// callers   1   call targets   2
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     0x005DCAE0 0x006453E0
+// GENERATED SKELETON - tools/emit_translation_unit.py
+// subject: sub_5e3690  at 0x005E3690  (154 bytes)
+//
+// A VERIFICATION ARTIFACT, not product source: classes are opaque and
+// globals are bound to fixed addresses, because both are byte-visible
+// and both differ from the style src/ is written in.
+//
+// The VC6 dialect limits and the source-form rules used to live here.
+// They are knowledge, not scaffolding, so they now live in the agent
+// system prompt (mizuchi.yaml, plugins.claude-runner.systemPrompt),
+// where they can be edited without regenerating anything and are in
+// context from the first token rather than behind a file read. This
+// emitter computes declarations; it does not carry lessons.
+// `char`, NOT `signed char`. They are distinct MSVC types and mangle
+// differently - D against C - and the catalogue's `int8` means the first:
+// counted over every catalogued mangled name, `PAD` appears 508 times and
+// `PAC` once. Spelling it `signed char` made 150 derived prototypes emit a
+// symbol no target object holds. `int8_t` keeps its C meaning below; neither
+// catalogue ever uses it.
+// ---- callees, declared and never defined (a definition would be inlined) ----
+// `strlen` above is the fast intrinsic MSVC recognises by name and inlines
+// under /O2; the original calls out to it. Reach the real symbol through an
+// untyped nullary alias and a function-pointer cast.
+
+int Buffer::write_multi_font_raw(char *text, int x, int y) {
+    if (text == 0) {
+        return x;
+    }
+    return write_l(text, x, y, static_cast<int>(strlen(text)));
+}
+
 int Buffer::write_strings(StringList *strings, int left, int top, int width,
                           int flags) {
     if (strings == 0) return top;
@@ -9950,10 +9886,6 @@ int Buffer::write_strings(StringList *strings, int left, int top, int width,
 // original address range. Its original member, header-COMDAT, or free-helper
 // form remains unproved.
 
-
-
-
-
 extern char BufferFlyingText[];
 extern int BufferFlyingX, BufferFlyingY, BufferFlyingWidth;
 
@@ -9982,44 +9914,24 @@ Return Value: field 0x10 + field 0, or field 0xc
 Status: Complete
 */
 
-// Lifecycle-independent Buffer text-slot selection; the historical claim
-// below remains a restoration obligation.
-/*
-Purpose: Store an argument into three fields, clamping anything outside 0..3
-         to zero, and clear a fourth.
-
-             mov eax,[esp+4] / test eax,eax / jl zero / cmp eax,3 / jle keep
-       zero: xor eax,eax
-       keep: mov [ecx+0x510],eax / mov [ecx+0x518],eax / mov [ecx+0x514],eax
-             mov dword [ecx+0x51c],0 / ret 4
-
-         Both bounds are SIGNED (`jl`, `jle`) and the upper one is inclusive:
-         3 is kept, 4 is not. Two mutants of the LOWER bound survive the
-         sweep and are equivalent rather than untested: at 0 the clamp target
-         and the value coincide, so `< 0`, `< 1` and `<= 0` all store 0. The
-         clamp VALUE is a different matter and is covered - changing it to 1
-         fails the fixture. The three destinations are 0x510, 0x518 and
-         0x514 - written in that order, which is not ascending, and a
-         transcription that tidied it would still be correct only because the
-         value stored is the same for all three.
-
-// ORIGINAL: 0x005E3660 sub_5e3660 0x005E3660-0x005E368E BYTE_EXACT
-// symbol    ?select_text_slot@Buffer@@QAEXH@Z
-// size      46 bytes
-// prototype
-// callers   1   call targets   0
+// Superseded seed deleted; seed paths below are historical Git provenance.
+// ORIGINAL: 0x005E3730 sub_5e3730 0x005E3730-0x005E376B BYTE_EXACT
+// symbol    ?write_cent@Buffer@@QAEHPADHHH@Z
+// size      59 bytes
+// prototype int (__stdcall sub_5E3730)(LPCSTR lpString, int, int y, int)
+// callers   1   call targets   2
 // kind      game
 // flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: n/a
-Status: Complete
-*/
-void Buffer::select_text_slot(int requested) {
-    const int value = requested < 0 || requested > 3 ? 0 : requested;
-    write_font_slot_ = value;
-    font_slot_ = value;
-    field_514_ = value;
-    markup_pending_ = 0;
+// calls     0x005DD020 0x006453E0
+// 0x005E3730  sub_5e3730  ->  _sub_5e3730
+//
+// The retained seed's BufferProxy receiver is now the genuine Buffer owner.
+
+int Buffer::write_cent(char *text, int x, int y, int width) {
+    if (text == 0) {
+        return x;
+    }
+    return write_cent_l(text, x, y, width, static_cast<int>(strlen(text)));
 }
 
 // ORIGINAL: 0x005E3770 sub_5e3770 0x005E3770-0x005E37A9 FILE BYTE_EXACT

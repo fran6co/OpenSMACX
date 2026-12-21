@@ -81,64 +81,6 @@ void PickTech::close() {
 // symbol    ??1PickTech@@UAE@XZ
 // TRIED: same class as 0x00484AC0 (PickTech's ctor, already landed MISMATCH #1) - the scaffold's PickTech is opaque (no real GraphicWin/Font subobjects), so explicit `->close()`/`->~Font()`/`->~GraphicWin()` calls reproduce the CALL SEQUENCE but not the `push -1/push handler/mov fs:[0]` SEH-unwind prologue, which only a compiler-recognised subobject with a non-trivial destructor would trigger. Field-store order (vtables first, then the four zeroed fields, matches disassembly) is otherwise exact.
 
-// ORIGINAL: 0x00485FC0 ?on_mouse_move@PickTech@@QAEXHH@Z 0x00485FC0-0x004860A6 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["image:0x00485FC0; retired seed git:288b790f:src/unrecovered/00485fc0.cpp; constructor484AC0/destructor488690 establish native C5C ownership.", "image:66CFCC callbackslots17/19/22/25; native rule-bank and UI call sites retain owner and evaluation order.", "source:src/stringstruct.cpp historical484B80 transcription; the canonical caption owns Font line-advance and Buffer wrap semantics."], "reason": "Genuine GraphicWin-derived PickTech owner with four automatic Font members, source-owned rule/global references, real callback dispatch and lexical popup/list lifetimes."}
-// symbol    ?on_mouse_move@PickTech@@UAEXHH@Z
-// TRIED: flipping `field*(field+1) <= a1` to `a1 >= field*(field+1)` fixed two jge/jle polarity flips, reaching 0.987 mnemonic similarity; the one remaining `a2 - 0x1d` compiles to `add eax,-0x1d` no matter how the subtraction is spelled (single temp, split statement, reordered operands all tried).
-void PickTech::on_mouse_move(int x, int y) {
-    y -= 0x1D;
-    if (x < 0 || y < 0 ||
-        x >= column_count_ * (cell_width_ + 1) ||
-        y >= row_count_ * (cell_height_ + 1)) {
-        const int current = selected_index_;
-        if (current >= 0) {
-            draw_item(current, 0);
-            soft_update();
-        }
-        selection_active_ = 0;
-        selected_index_ = -1;
-    } else {
-        const int index = (y / (cell_height_ + 1)) * column_count_
-                        + x / (cell_width_ + 1);
-        if (index != selected_index_ || selection_active_ == 0) {
-            const int active = draw_item(index, 1);
-            selection_active_ = active;
-            const int previous = selected_index_;
-            if (previous >= 0 && previous != index) draw_item(previous, 0);
-            selected_index_ = index;
-            on_update();
-        }
-    }
-}
-
-// ORIGINAL: 0x004863F0 ?draw_item@PickTech@@QAEHHH@Z 0x004863F0-0x0048650C BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["image:0x004863F0; retired seed git:288b790f:src/unrecovered/004863f0.cpp; constructor484AC0/destructor488690 establish native C5C ownership.", "image:66CFCC callbackslots17/19/22/25; native rule-bank and UI call sites retain owner and evaluation order.", "source:src/stringstruct.cpp historical484B80 transcription; the canonical caption owns Font line-advance and Buffer wrap semantics."], "reason": "Genuine GraphicWin-derived PickTech owner with four automatic Font members, source-owned rule/global references, real callback dispatch and lexical popup/list lifetimes."}
-// symbol    ?draw_item@PickTech@@QAEHHH@Z
-// TRIED: a `Rect4{left,top,right,bottom}` local (matches the RECT the original builds on the stack field-by-field) and the `-(int)(a2!=0)&2` neg/sbb/and idiom for the sprite-params table offset, per the lever for a `guard ? obj : 0` shape. Landed at 0.71 similarity: the original keeps a stack frame (`push ebp; mov ebp,esp`) that this body's simpler local set let VC6 omit, the same shape seen on 0x00458DC0/0x004863F0-sized leaf-ish functions this batch.
-int PickTech::draw_item(int item, int selected) {
-    if (item >= item_count_) return 0;
-
-    RECT rect;
-    rect.right = cell_width_;
-    rect.bottom = cell_height_;
-    rect.left = (item % column_count_) * (cell_width_ + 1) + 1;
-    rect.top = (item / column_count_) * (cell_height_ + 1) + 0x1E;
-    rect.right += rect.left;
-    rect.bottom += rect.top;
-
-    Buffer::set_clip(&rect);
-    rect.right -= 3;
-    rect.bottom -= 3;
-    rect.left = max(rect.left, 3);
-    rect.right = min(rect.right, Buffer::pixel_width() - 3);
-    rect.top = max(rect.top, 0x1D);
-    rect.bottom = min(rect.bottom, Buffer::pixel_height() - 3);
-    Buffer::box_sprite(&rect, &InterfaceBoxStyles[selected ? 2 : 0]);
-    const int result = draw_tech(technology_ids_[item], &rect, selected);
-    Buffer::restore_clip();
-    return result;
-}
-
 // This is the owned member counterpart of the current stringstruct.cpp
 // receiver-offset transcription. All five addresses are established by the
 // seed accesses; Buffer is GraphicWin's real secondary base, not a byte view.
@@ -160,118 +102,6 @@ void PickTech::UNK1(char *text) {
         page_bottom_ -= Buffer::wrap_height(text, page_width_ - 2);
         Buffer::wrap_cent(text, page_x_ + 1, page_bottom_, page_width_ - 2);
     }
-}
-
-// ORIGINAL: 0x004860B0 ?on_left_click@PickTech@@QAEXHH@Z 0x004860B0-0x00486109 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["image:0x004860B0; retired seed git:288b790f:src/recovered/units/004860b0.cpp; constructor484AC0/destructor488690 establish native C5C ownership.", "image:66CFCC callbackslots17/19/22/25; native rule-bank and UI call sites retain owner and evaluation order.", "source:src/stringstruct.cpp historical484B80 transcription; the canonical caption owns Font line-advance and Buffer wrap semantics."], "reason": "Genuine GraphicWin-derived PickTech owner with four automatic Font members, source-owned rule/global references, real callback dispatch and lexical popup/list lifetimes."}
-// symbol    ?on_left_click@PickTech@@UAEXHH@Z
-void PickTech::on_left_click(int x, int y) {
-    on_mouse_move(x, y);
-    if (selection_active_ != 0) {
-        if (WinPointerOwner3 == this) {
-            WinPointerOwner3 = 0;
-            on_lose_mouse_capture();
-        }
-        if (WinPointerOwner4 == this) WinPointerOwner4 = 0;
-        release_modal();
-    }
-}
-
-// ORIGINAL: 0x00486110 ?on_right_click@PickTech@@QAEXHH@Z 0x00486110-0x0048616A BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["image:0x00486110; retired seed git:288b790f:src/recovered/units/00486110.cpp; constructor484AC0/destructor488690 establish native C5C ownership.", "image:66CFCC callbackslots17/19/22/25; native rule-bank and UI call sites retain owner and evaluation order.", "source:src/stringstruct.cpp historical484B80 transcription; the canonical caption owns Font line-advance and Buffer wrap semantics."], "reason": "Genuine GraphicWin-derived PickTech owner with four automatic Font members, source-owned rule/global references, real callback dispatch and lexical popup/list lifetimes."}
-// symbol    ?on_right_click@PickTech@@UAEXHH@Z
-void PickTech::on_right_click(int x, int y) {
-    on_mouse_move(x, y);
-    if (selection_active_ != 0) {
-        hide();
-        do_all_draws();
-        const int tech_id = technology_ids_[selected_index_];
-        DatalinkMain.exec(0x0E, tech_id);
-        set_modal(0, 0, 0);
-    }
-}
-
-// RECOVERY_ASSOCIATED: v1 switch_targets 0x00486170 0x004863B0 0x004863C4 0x004861B7
-// RECOVERY_ASSOCIATED: v1 switch_selector 0x00486170 0x004863C4 0x004863E4 0x004861B1
-// ORIGINAL: 0x00486170 ?on_key_click@PickTech@@QAEHHH@Z 0x00486170-0x004863AD BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["image:0x00486170; retired seed git:288b790f:src/unrecovered/00486170.cpp; constructor484AC0/destructor488690 establish native C5C ownership.", "image:66CFCC callbackslots17/19/22/25; native rule-bank and UI call sites retain owner and evaluation order.", "source:src/stringstruct.cpp historical484B80 transcription; the canonical caption owns Font line-advance and Buffer wrap semantics."], "reason": "Genuine GraphicWin-derived PickTech owner with four automatic Font members, source-owned rule/global references, real callback dispatch and lexical popup/list lifetimes."}
-// symbol    ?on_key_click@PickTech@@UAEHHH@Z
-int PickTech::on_key_click(int character, int key) {
-    int i;
-    const int previous = selected_index_;
-    int column = previous % column_count_;
-    int row = previous / column_count_;
-
-    switch (key) {
-    case 8:
-    case 0x25:
-    case 0x64:
-        --column;
-        if (column < 0) column = column_count_ - 1;
-        break;
-    case 9:
-    case 0x27:
-    case 0x66:
-        column = (column + 1) % column_count_;
-        break;
-    case 0x26:
-    case 0x68:
-        --row;
-        if (row < 0) row = row_count_ - 1;
-        break;
-    case 0x28:
-    case 0x62:
-        row = (row + 1) % row_count_;
-        break;
-    case 0x0D:
-    case 0x20:
-    case 0x48:
-    case 0x70:
-    case 0x1000D: {
-        if (selected_index_ < 0 || selected_index_ >= item_count_) {
-            if (selected_index_ >= 0) draw_item(selected_index_, 0);
-            selected_index_ = 0;
-            draw_item(0, 1);
-            on_update();
-        }
-        const int tech_id = technology_ids_[selected_index_];
-        if (tech_id < 0) return 1;
-        if (key == 0x70 || key == 0x48) {
-            help_any();
-            return 1;
-        }
-        if (WinPointerOwner3 == this) {
-            WinPointerOwner3 = 0;
-            on_lose_mouse_capture();
-        }
-        if (WinPointerOwner4 == this) WinPointerOwner4 = 0;
-        release_modal();
-        return 1;
-    }
-    default:
-        break;
-    }
-
-    int selected = column_count_ * row + column;
-    if (previous < 0) selected_index_ = 0;
-    if (character != 0) {
-        for (i = 0; i < item_count_; ++i) {
-            const int tech = technology_ids_[i];
-            StringTemp[0] = '\0';
-            say_tech(StringTemp, tech, 0);
-            if (toupper(character) == StringTemp[0]) {
-                selected = i;
-                break;
-            }
-        }
-    }
-    if (selected != selected_index_) {
-        selection_active_ = draw_item(selected, 1);
-        if (selected_index_ >= 0) draw_item(selected_index_, 0);
-        selected_index_ = selected;
-        on_update();
-    }
-    return 1;
 }
 
 // ORIGINAL: 0x00484C60 ?draw_tech@PickTech@@QAEHHPAURECT@@H@Z 0x00484C60-0x00485FBD;0x0065766C-0x006576A0 BYTE_EXACT
@@ -665,6 +495,176 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
     // deallocates the circular entries at scope exit. The source seed's
     // handwritten linked-list approximation is deliberately not retained.
     return 1;
+}
+
+// ORIGINAL: 0x00485FC0 ?on_mouse_move@PickTech@@QAEXHH@Z 0x00485FC0-0x004860A6 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["image:0x00485FC0; retired seed git:288b790f:src/unrecovered/00485fc0.cpp; constructor484AC0/destructor488690 establish native C5C ownership.", "image:66CFCC callbackslots17/19/22/25; native rule-bank and UI call sites retain owner and evaluation order.", "source:src/stringstruct.cpp historical484B80 transcription; the canonical caption owns Font line-advance and Buffer wrap semantics."], "reason": "Genuine GraphicWin-derived PickTech owner with four automatic Font members, source-owned rule/global references, real callback dispatch and lexical popup/list lifetimes."}
+// symbol    ?on_mouse_move@PickTech@@UAEXHH@Z
+// TRIED: flipping `field*(field+1) <= a1` to `a1 >= field*(field+1)` fixed two jge/jle polarity flips, reaching 0.987 mnemonic similarity; the one remaining `a2 - 0x1d` compiles to `add eax,-0x1d` no matter how the subtraction is spelled (single temp, split statement, reordered operands all tried).
+void PickTech::on_mouse_move(int x, int y) {
+    y -= 0x1D;
+    if (x < 0 || y < 0 ||
+        x >= column_count_ * (cell_width_ + 1) ||
+        y >= row_count_ * (cell_height_ + 1)) {
+        const int current = selected_index_;
+        if (current >= 0) {
+            draw_item(current, 0);
+            soft_update();
+        }
+        selection_active_ = 0;
+        selected_index_ = -1;
+    } else {
+        const int index = (y / (cell_height_ + 1)) * column_count_
+                        + x / (cell_width_ + 1);
+        if (index != selected_index_ || selection_active_ == 0) {
+            const int active = draw_item(index, 1);
+            selection_active_ = active;
+            const int previous = selected_index_;
+            if (previous >= 0 && previous != index) draw_item(previous, 0);
+            selected_index_ = index;
+            on_update();
+        }
+    }
+}
+
+// ORIGINAL: 0x004860B0 ?on_left_click@PickTech@@QAEXHH@Z 0x004860B0-0x00486109 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["image:0x004860B0; retired seed git:288b790f:src/recovered/units/004860b0.cpp; constructor484AC0/destructor488690 establish native C5C ownership.", "image:66CFCC callbackslots17/19/22/25; native rule-bank and UI call sites retain owner and evaluation order.", "source:src/stringstruct.cpp historical484B80 transcription; the canonical caption owns Font line-advance and Buffer wrap semantics."], "reason": "Genuine GraphicWin-derived PickTech owner with four automatic Font members, source-owned rule/global references, real callback dispatch and lexical popup/list lifetimes."}
+// symbol    ?on_left_click@PickTech@@UAEXHH@Z
+void PickTech::on_left_click(int x, int y) {
+    on_mouse_move(x, y);
+    if (selection_active_ != 0) {
+        if (WinPointerOwner3 == this) {
+            WinPointerOwner3 = 0;
+            on_lose_mouse_capture();
+        }
+        if (WinPointerOwner4 == this) WinPointerOwner4 = 0;
+        release_modal();
+    }
+}
+
+// ORIGINAL: 0x00486110 ?on_right_click@PickTech@@QAEXHH@Z 0x00486110-0x0048616A BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["image:0x00486110; retired seed git:288b790f:src/recovered/units/00486110.cpp; constructor484AC0/destructor488690 establish native C5C ownership.", "image:66CFCC callbackslots17/19/22/25; native rule-bank and UI call sites retain owner and evaluation order.", "source:src/stringstruct.cpp historical484B80 transcription; the canonical caption owns Font line-advance and Buffer wrap semantics."], "reason": "Genuine GraphicWin-derived PickTech owner with four automatic Font members, source-owned rule/global references, real callback dispatch and lexical popup/list lifetimes."}
+// symbol    ?on_right_click@PickTech@@UAEXHH@Z
+void PickTech::on_right_click(int x, int y) {
+    on_mouse_move(x, y);
+    if (selection_active_ != 0) {
+        hide();
+        do_all_draws();
+        const int tech_id = technology_ids_[selected_index_];
+        DatalinkMain.exec(0x0E, tech_id);
+        set_modal(0, 0, 0);
+    }
+}
+
+// RECOVERY_ASSOCIATED: v1 switch_targets 0x00486170 0x004863B0 0x004863C4 0x004861B7
+// RECOVERY_ASSOCIATED: v1 switch_selector 0x00486170 0x004863C4 0x004863E4 0x004861B1
+// ORIGINAL: 0x00486170 ?on_key_click@PickTech@@QAEHHH@Z 0x00486170-0x004863AD BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["image:0x00486170; retired seed git:288b790f:src/unrecovered/00486170.cpp; constructor484AC0/destructor488690 establish native C5C ownership.", "image:66CFCC callbackslots17/19/22/25; native rule-bank and UI call sites retain owner and evaluation order.", "source:src/stringstruct.cpp historical484B80 transcription; the canonical caption owns Font line-advance and Buffer wrap semantics."], "reason": "Genuine GraphicWin-derived PickTech owner with four automatic Font members, source-owned rule/global references, real callback dispatch and lexical popup/list lifetimes."}
+// symbol    ?on_key_click@PickTech@@UAEHHH@Z
+int PickTech::on_key_click(int character, int key) {
+    int i;
+    const int previous = selected_index_;
+    int column = previous % column_count_;
+    int row = previous / column_count_;
+
+    switch (key) {
+    case 8:
+    case 0x25:
+    case 0x64:
+        --column;
+        if (column < 0) column = column_count_ - 1;
+        break;
+    case 9:
+    case 0x27:
+    case 0x66:
+        column = (column + 1) % column_count_;
+        break;
+    case 0x26:
+    case 0x68:
+        --row;
+        if (row < 0) row = row_count_ - 1;
+        break;
+    case 0x28:
+    case 0x62:
+        row = (row + 1) % row_count_;
+        break;
+    case 0x0D:
+    case 0x20:
+    case 0x48:
+    case 0x70:
+    case 0x1000D: {
+        if (selected_index_ < 0 || selected_index_ >= item_count_) {
+            if (selected_index_ >= 0) draw_item(selected_index_, 0);
+            selected_index_ = 0;
+            draw_item(0, 1);
+            on_update();
+        }
+        const int tech_id = technology_ids_[selected_index_];
+        if (tech_id < 0) return 1;
+        if (key == 0x70 || key == 0x48) {
+            help_any();
+            return 1;
+        }
+        if (WinPointerOwner3 == this) {
+            WinPointerOwner3 = 0;
+            on_lose_mouse_capture();
+        }
+        if (WinPointerOwner4 == this) WinPointerOwner4 = 0;
+        release_modal();
+        return 1;
+    }
+    default:
+        break;
+    }
+
+    int selected = column_count_ * row + column;
+    if (previous < 0) selected_index_ = 0;
+    if (character != 0) {
+        for (i = 0; i < item_count_; ++i) {
+            const int tech = technology_ids_[i];
+            StringTemp[0] = '\0';
+            say_tech(StringTemp, tech, 0);
+            if (toupper(character) == StringTemp[0]) {
+                selected = i;
+                break;
+            }
+        }
+    }
+    if (selected != selected_index_) {
+        selection_active_ = draw_item(selected, 1);
+        if (selected_index_ >= 0) draw_item(selected_index_, 0);
+        selected_index_ = selected;
+        on_update();
+    }
+    return 1;
+}
+
+// ORIGINAL: 0x004863F0 ?draw_item@PickTech@@QAEHHH@Z 0x004863F0-0x0048650C BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["image:0x004863F0; retired seed git:288b790f:src/unrecovered/004863f0.cpp; constructor484AC0/destructor488690 establish native C5C ownership.", "image:66CFCC callbackslots17/19/22/25; native rule-bank and UI call sites retain owner and evaluation order.", "source:src/stringstruct.cpp historical484B80 transcription; the canonical caption owns Font line-advance and Buffer wrap semantics."], "reason": "Genuine GraphicWin-derived PickTech owner with four automatic Font members, source-owned rule/global references, real callback dispatch and lexical popup/list lifetimes."}
+// symbol    ?draw_item@PickTech@@QAEHHH@Z
+// TRIED: a `Rect4{left,top,right,bottom}` local (matches the RECT the original builds on the stack field-by-field) and the `-(int)(a2!=0)&2` neg/sbb/and idiom for the sprite-params table offset, per the lever for a `guard ? obj : 0` shape. Landed at 0.71 similarity: the original keeps a stack frame (`push ebp; mov ebp,esp`) that this body's simpler local set let VC6 omit, the same shape seen on 0x00458DC0/0x004863F0-sized leaf-ish functions this batch.
+int PickTech::draw_item(int item, int selected) {
+    if (item >= item_count_) return 0;
+
+    RECT rect;
+    rect.right = cell_width_;
+    rect.bottom = cell_height_;
+    rect.left = (item % column_count_) * (cell_width_ + 1) + 1;
+    rect.top = (item / column_count_) * (cell_height_ + 1) + 0x1E;
+    rect.right += rect.left;
+    rect.bottom += rect.top;
+
+    Buffer::set_clip(&rect);
+    rect.right -= 3;
+    rect.bottom -= 3;
+    rect.left = max(rect.left, 3);
+    rect.right = min(rect.right, Buffer::pixel_width() - 3);
+    rect.top = max(rect.top, 0x1D);
+    rect.bottom = min(rect.bottom, Buffer::pixel_height() - 3);
+    Buffer::box_sprite(&rect, &InterfaceBoxStyles[selected ? 2 : 0]);
+    const int result = draw_tech(technology_ids_[item], &rect, selected);
+    Buffer::restore_clip();
+    return result;
 }
 
 // Full typed PickTech::pick candidate. Repository integration remains coordinator-owned.

@@ -82,43 +82,28 @@
 #include "time.h"
 #include <cstring>
 
+static inline bool planwin_base_known_to_faction(const Base &, int);
+
 // Original CRT slot 0x00682570 selects the PlanWin initializer at 0x0048AE00.
 // Its most-derived construction begins at 0x00834D70 and the registered
 // teardown destroys that same complete object through its virtual base.
 // RECOVERY_OBJECT: v2 0x00834D70 0x008577D4 ?PlanWindow@@3VPlanWin@@A 0x0048AE00
 PlanWin PlanWindow;
 
-/*
-Purpose: Build a plan window - attach its embedded GraphicWin, the MapWin
-         base beneath it, and its own Buffer.
-// ORIGINAL: 0x0048BCD0 ??0PlanWin@@QAE@H@Z 0x0048BCD0-0x0048BD7E;0x006581D0-0x00658205 BYTE_EXACT
-// LEVER: store order, not declaration order - the image writes blink_phase_
-// before field_21A68_, so the two clears sit in that order in the body. 46/48
-// SHAPE_EXACT 1.000-similar flipped to 48/48 on the swap alone; nothing else
-// in the constructor moved.
-// symbol    ??0PlanWin@@QAE@XZ
-// size      227 bytes
-// prototype void (__thiscall ??0PlanWin@@QAE@H@Z)(PlanWin* this, int)
-// callers   1   call targets   3
-// kind      game
-// flags     frame;sp_ready;purged_ok
-// calls     0x004626E0 0x005D4CF0 0x005D7210
-Return Value: this
+// ORIGINAL: 0x0048AE40 ?add_line@PlanWin@@QAEXHHHHH@Z 0x0048AE40-0x0048AE90 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["The original accepts four signed coordinates and one color, storing the coordinates at +0x2200C + count*0x10 and the color at +0x21FFC + count*4.", "PlanWin's line_count_, line_colors_, and line_records_ declarations occupy those measured offsets and preserve the 0x50-byte derived tail."], "reason": "Home the coordinate-based plan-line insertion through typed PlanWin line storage."}
+void PlanWin::add_line(int x1, int y1, int x2, int y2, int color) {
+    if (line_count_ >= 4) {
+        return;
+    }
 
-The compiler owns the construction machinery from the declarations in
-planwin.h: the vbtable store, the MapWin base stage (the hidden flag
-pushed 0, where the image's ??0PlanWin pushes it once), the virtual
-GraphicWin base at +0x22050 under PlanWin's own flag, buffer_, and the
-vbase-branch vtable pair plus vtordisp the old hand body spelled at
-graphic_win. The body keeps the two scalar clears. One accepted divergence
-by direction: the image builds the +0x22050 GraphicWin through the
-`GraphicWin::construct()` method (0x005D4CF0 in its call list) - the same
-hand-rolled vtable idiom this sweep exists to remove - where the real
-constructor chain calls ??0GraphicWin.
-*/
-PlanWin::PlanWin() {
-    blink_phase_ = 0;
-    active_ = 0;
+    PlanLineRecord &line = line_records_[line_count_];
+    line.x1 = x1;
+    line.y1 = y1;
+    line.x2 = x2;
+    line.y2 = y2;
+    line_colors_[line_count_] = color;
+    ++line_count_;
 }
 
 /*
@@ -146,20 +131,25 @@ the unclaimed body shape while preserving the original object relationship.
 // The implicit destructor retains the declared Buffer, MapWin and virtual
 // GraphicWin lifetimes without a separate cleanup body.
 
-// Initialize the plan display using its inherited MapWin and virtual
-// GraphicWin state. The image does not read the caption argument.
-// ORIGINAL: 0x0048BC60 ?init@PlanWin@@QAEXPAD@Z 0x0048BC60-0x0048BCC5 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["image:0x0048BC60-0x0048BCC5;git:f2db92dc:src/recovered/units/0048bc60.cpp", "source:src/planwin.h:PlanWin;source:src/mapwin.h:MapWin;source:src/buffer.h:Buffer"], "reason": "The PlanWin member initializes its inherited MapWin fields and its own Buffer from the virtual GraphicWin dimensions, preserving the observed object relationships."}
-void PlanWin::init(char *) {
-    active_ = 1;
-    line_count_ = 0;
-    map_view_index_ = 1;
-    MapWin::clear(1);
-    MapWin::init(3, 0);
-    zoom_offset_ = -14;
+// ORIGINAL: 0x0048AE90 ?add_line@PlanWin@@QAEXHHH@Z 0x0048AE90-0x0048AF14 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["The original overload treats its first two arguments as Base indices and reads their source-owned signed x/y members before storing the four coordinates and color in the same PlanWin arrays.", "Base::x and Base::y are declared at offsets 0 and 2 with RECOVERY_MEMBER evidence; PlanWin's line arrays occupy +0x21FFC and +0x2200C.", "git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/unrecovered/0048ae90.cpp"], "reason": "Home the base-to-base plan line using the existing Base and PlanWin members instead of address arithmetic. Superseded scaffold retired at user request; historical claims and seed findings are transferred, not freshly granted. Current matching/restoration and any documented unfinished stages remain obligations."}
+void PlanWin::add_line(int base_id1, int base_id2, int color) {
+    const int second_y = Bases[base_id2].y;
+    const int second_x = Bases[base_id2].x;
+    const int first_y = Bases[base_id1].y;
+    const int first_x = Bases[base_id1].x;
 
-    buffer_.init(dib_.bmiHeader.biWidth,
-                 -dib_.bmiHeader.biHeight, 0, 0);
+    if (line_count_ >= 4) {
+        return;
+    }
+
+    PlanLineRecord &line = line_records_[line_count_];
+    line.x1 = first_x;
+    line.y1 = first_y;
+    line.x2 = second_x;
+    line.y2 = second_y;
+    line_colors_[line_count_] = color;
+    ++line_count_;
 }
 
 // Midpoint along the shorter horizontal interval on a wrapped map. The
@@ -172,6 +162,156 @@ static inline int plan_horizontal_midpoint(int left, int right) {
         return wrap_map_x(distance / 2 + max(left, right));
     }
     return wrap_map_x(distance / 2 + min(left, right));
+}
+
+// ORIGINAL: 0x0048AF20 ?clear_lines@PlanWin@@QAEXXZ 0x0048AF20-0x0048AF2B BYTE_EXACT
+// kind      game
+void PlanWin::clear_lines() {
+    line_count_ = 0;
+}
+
+// ORIGINAL: 0x0048AF30 ?on_redraw@PlanWin@@QAEXXZ 0x0048AF30-0x0048B3B7 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["image:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x0048AF30:0048AF30-0048B3B7", "source:src/planwin.h:PlanWin and genuine MapWin/GraphicWin interfaces", "source:src/faction.h:PlayerData, battle faction state and label declarations", "recovery/tasks/planwin-battle-owner-coverage.json"], "reason": "Use the pinned native body with the real typed owner and preserve the seed's original identity and history."}
+// symbol    ?on_redraw@PlanWin@@UAEXXZ
+void PlanWin::on_redraw() {
+    if (active_ == 0) return;
+
+    // Each `this` -> Buffer conversion is written at its use: the image
+    // re-derives it with a null test at every call (0x0048AF47, 0x0048B0A7),
+    // and the patterned lines are the inlined draw_line member.
+    buffer_.copy(this, 0, 0, dib_.bmiHeader.biWidth, -dib_.bmiHeader.biHeight);
+
+    // One base counter, one line counter and one pixel pair serve every
+    // loop: the image keeps each in a single frame slot (base counter
+    // [ebp-4] in the draw loop and the endpoint search, line counter
+    // [ebp-0xc] in both line loops, pixels [ebp-0x18]/[ebp-8]).
+    int base_index;
+    int line_index;
+    int pixel_x, pixel_y;
+    for (base_index = 0; base_index < GameDataStateStorage.fields_.base_current_count_;
+         ++base_index) {
+        if (!planwin_base_known_to_faction(Bases[base_index], ConsoleGlobal.faction_id_)) continue;
+
+        int intersects_plan_line = 0;
+        if (blink_phase_ != 0) {
+            for (line_index = 0; line_index < line_count_;
+                 ++line_index) {
+                if (Bases[base_index].x == line_records_[line_index].x1
+                    && Bases[base_index].y == line_records_[line_index].y1) {
+                    intersects_plan_line = 1;
+                }
+                if (Bases[base_index].x == line_records_[line_index].x2
+                    && Bases[base_index].y == line_records_[line_index].y2) {
+                    intersects_plan_line = 1;
+                }
+            }
+        }
+
+        tile_to_pixel(Bases[base_index].x, Bases[base_index].y, &pixel_x, &pixel_y);
+        base_draw(this, base_index, pixel_x,
+                  pixel_y - tile_center_dy_, zoom_offset_,
+                  0x100 | ((blink_phase_ != 0 && intersects_plan_line) ? 0x200 : 0));
+    }
+
+    for (line_index = 0; line_index < line_count_;
+         ++line_index) {
+        int endpoint_index;
+        for (endpoint_index = 0; endpoint_index < 2; ++endpoint_index) {
+            int endpoint_x, endpoint_y;
+            if (endpoint_index != 0) {
+                endpoint_x = line_records_[line_index].x1;
+                endpoint_y = line_records_[line_index].y1;
+            } else {
+                endpoint_x = line_records_[line_index].x2;
+                endpoint_y = line_records_[line_index].y2;
+            }
+            for (base_index = 0;
+                 base_index < GameDataStateStorage.fields_.base_current_count_;
+                 ++base_index) {
+                if (planwin_base_known_to_faction(Bases[base_index], ConsoleGlobal.faction_id_)
+                    && Bases[base_index].x == endpoint_x
+                    && Bases[base_index].y == endpoint_y)
+                    goto next_endpoint;
+            }
+
+            tile_to_pixel(endpoint_x, endpoint_y, &pixel_x, &pixel_y);
+            pixel_y -= tile_center_dy_;
+            {
+                const int vehicle_id = veh_fake(2, ConsoleGlobal.faction_id_);
+                veh_draw(this, vehicle_id, pixel_x, pixel_y,
+                         zoom_offset_, 0x100 | (blink_phase_ ? 0x200 : 0), 1);
+            }
+        next_endpoint:;
+        }
+    }
+
+    for (line_index = 0; line_index < line_count_;
+         ++line_index) {
+        const PlanLineRecord &record = line_records_[line_index];
+        draw_line(record.x1, record.y1, record.x2, record.y2,
+                  line_colors_[line_index]);
+    }
+
+    // Native indirect call is Win slot 63, named on_update() in GraphicWin.
+    on_update();
+}
+
+/*
+Purpose: Restore the window's backing image from the plan window's own buffer.
+// ORIGINAL: 0x0048B3C0 ?UNK1@PlanWin@@QAEXXZ 0x0048B3C0-0x0048B3EF BYTE_EXACT
+// size      47 bytes
+// prototype void (__thiscall ?UNK1@PlanWin@@QAEXXZ)(PlanWin* this)
+// callers   0   call targets   1
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     0x005D95B0
+Return Value: n/a
+Status: Complete
+
+The height is passed negated. That is the original's, not a transcription
+slip: it loads the buffer's field at 0x84 and runs `neg edx` before pushing.
+*/
+void PlanWin::UNK1() {
+    copy(&buffer_, 0, 0, pixel_width(), pixel_height());
+}
+
+/*
+Purpose: Clear the plan window's line count.
+// size      11 bytes
+// prototype void (__thiscall ?clear_lines@PlanWin@@QAEXXZ)(PlanWin* this)
+// callers   5   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: n/a
+Status: Complete
+*/
+
+// ORIGINAL: 0x0048B3F0 ?back_redraw@PlanWin@@QAEXXZ 0x0048B3F0-0x0048B445 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["The body sets MapWin +0x1DD70, fills the GraphicWin virtual base, redraws the MapWin, then copies that base's Buffer into PlanWin's own Buffer using DIB width and top-down height.", "MapWin virtually inherits GraphicWin and PlanWin declares its own Buffer at +0x21A70. Typed base conversions follow the vbtable; Buffer::dib_ supplies the observed +0x4C4/+0x4C8 dimensions.", "Pinned48B432 forms ECX=virtual GraphicWin base+0x444 (Buffer source);48B43D pushes PlanWin+0x21A70 as destination before Buffer::copy5D95B0. Its five-argument wrapper and full blitter preserve receiver-as-source and pointer-argument-as-destination."], "reason": "Recover PlanWin's backing-image refresh through its real MapWin/GraphicWin hierarchy and typed buffers."}
+// WORKAROUND(noinline): opticenter (this band) and four other units call
+// 0x0048B3F0 out of line; /Ob2 expands it into opticenter here. opticenter
+// also refuses xrange (below), so this is its budget, not the size cap.
+#pragma auto_inline(off)
+void PlanWin::back_redraw() {
+    view_flags_ = 0x84010002;
+    GraphicWin::fill(0);
+    draw_map(0);
+    Buffer::copy(&buffer_, 0, 0, dib_.bmiHeader.biWidth,
+                 -dib_.bmiHeader.biHeight);
+}
+#pragma auto_inline(on)
+
+static inline bool planwin_base_known_to_faction(const Base &base, int faction) {
+    if (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) return true;
+    if ((PlayersData[faction].flags & PFLAG_MAP_REVEALED) == 0) {
+        const int tile_index = base.y * MapLongitude
+                             + (base.x >> 1);
+        if ((MapTiles[tile_index].visibility & (1 << faction)) == 0)
+            return false;
+    }
+    return base.faction_id_current == faction
+        || (base.visibility & (1 << faction)) != 0;
 }
 
 // Center the view between two horizontal pairs and their vertical spans.
@@ -294,19 +434,6 @@ void PlanWin::monocenter(int x, int y, int force_redraw) {
     }
 }
 
-/*
-Purpose: Clear the plan window's line count.
-// size      11 bytes
-// prototype void (__thiscall ?clear_lines@PlanWin@@QAEXXZ)(PlanWin* this)
-// callers   5   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: n/a
-Status: Complete
-*/
-
-
 // ORIGINAL: 0x0048BAB0 ?draw_line_base@PlanWin@@QAEXHHH@Z 0x0048BAB0-0x0048BB72 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x0048BAB0:0048BAB0-0048BB72", "source:src/planwin.h:PlanWin and genuine MapWin/GraphicWin interfaces", "source:src/faction.h:PlayerData, battle faction state and label declarations", "recovery/tasks/planwin-battle-owner-coverage.json"], "reason": "Use the pinned native body with the real typed owner and preserve the seed's original identity and history."}
 // TRIED: extern short table array for the runtime-indexed 0x97d040 lookup (lever: address does index arithmetic); vbase-adjustor read from vtbl+4 for the Buffer receiver. MISMATCH from #14: the a1*0x9a index multiply lowers via a different lea/shl chain than the original's
@@ -324,145 +451,6 @@ void PlanWin::draw_line_base(int base_id1, int base_id2, int color) {
 
     line(base_id1, pixel_y1, pixel_x2, pixel_y2, 0, color,
          4, 4, PlanLineCounter);
-}
-
-
-
-
-
-static inline bool planwin_base_known_to_faction(const Base &base, int faction) {
-    if (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) return true;
-    if ((PlayersData[faction].flags & PFLAG_MAP_REVEALED) == 0) {
-        const int tile_index = base.y * MapLongitude
-                             + (base.x >> 1);
-        if ((MapTiles[tile_index].visibility & (1 << faction)) == 0)
-            return false;
-    }
-    return base.faction_id_current == faction
-        || (base.visibility & (1 << faction)) != 0;
-}
-
-// ORIGINAL: 0x0048AF30 ?on_redraw@PlanWin@@QAEXXZ 0x0048AF30-0x0048B3B7 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["image:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x0048AF30:0048AF30-0048B3B7", "source:src/planwin.h:PlanWin and genuine MapWin/GraphicWin interfaces", "source:src/faction.h:PlayerData, battle faction state and label declarations", "recovery/tasks/planwin-battle-owner-coverage.json"], "reason": "Use the pinned native body with the real typed owner and preserve the seed's original identity and history."}
-// symbol    ?on_redraw@PlanWin@@UAEXXZ
-void PlanWin::on_redraw() {
-    if (active_ == 0) return;
-
-    // Each `this` -> Buffer conversion is written at its use: the image
-    // re-derives it with a null test at every call (0x0048AF47, 0x0048B0A7),
-    // and the patterned lines are the inlined draw_line member.
-    buffer_.copy(this, 0, 0, dib_.bmiHeader.biWidth, -dib_.bmiHeader.biHeight);
-
-    // One base counter, one line counter and one pixel pair serve every
-    // loop: the image keeps each in a single frame slot (base counter
-    // [ebp-4] in the draw loop and the endpoint search, line counter
-    // [ebp-0xc] in both line loops, pixels [ebp-0x18]/[ebp-8]).
-    int base_index;
-    int line_index;
-    int pixel_x, pixel_y;
-    for (base_index = 0; base_index < GameDataStateStorage.fields_.base_current_count_;
-         ++base_index) {
-        if (!planwin_base_known_to_faction(Bases[base_index], ConsoleGlobal.faction_id_)) continue;
-
-        int intersects_plan_line = 0;
-        if (blink_phase_ != 0) {
-            for (line_index = 0; line_index < line_count_;
-                 ++line_index) {
-                if (Bases[base_index].x == line_records_[line_index].x1
-                    && Bases[base_index].y == line_records_[line_index].y1) {
-                    intersects_plan_line = 1;
-                }
-                if (Bases[base_index].x == line_records_[line_index].x2
-                    && Bases[base_index].y == line_records_[line_index].y2) {
-                    intersects_plan_line = 1;
-                }
-            }
-        }
-
-        tile_to_pixel(Bases[base_index].x, Bases[base_index].y, &pixel_x, &pixel_y);
-        base_draw(this, base_index, pixel_x,
-                  pixel_y - tile_center_dy_, zoom_offset_,
-                  0x100 | ((blink_phase_ != 0 && intersects_plan_line) ? 0x200 : 0));
-    }
-
-    for (line_index = 0; line_index < line_count_;
-         ++line_index) {
-        int endpoint_index;
-        for (endpoint_index = 0; endpoint_index < 2; ++endpoint_index) {
-            int endpoint_x, endpoint_y;
-            if (endpoint_index != 0) {
-                endpoint_x = line_records_[line_index].x1;
-                endpoint_y = line_records_[line_index].y1;
-            } else {
-                endpoint_x = line_records_[line_index].x2;
-                endpoint_y = line_records_[line_index].y2;
-            }
-            for (base_index = 0;
-                 base_index < GameDataStateStorage.fields_.base_current_count_;
-                 ++base_index) {
-                if (planwin_base_known_to_faction(Bases[base_index], ConsoleGlobal.faction_id_)
-                    && Bases[base_index].x == endpoint_x
-                    && Bases[base_index].y == endpoint_y)
-                    goto next_endpoint;
-            }
-
-            tile_to_pixel(endpoint_x, endpoint_y, &pixel_x, &pixel_y);
-            pixel_y -= tile_center_dy_;
-            {
-                const int vehicle_id = veh_fake(2, ConsoleGlobal.faction_id_);
-                veh_draw(this, vehicle_id, pixel_x, pixel_y,
-                         zoom_offset_, 0x100 | (blink_phase_ ? 0x200 : 0), 1);
-            }
-        next_endpoint:;
-        }
-    }
-
-    for (line_index = 0; line_index < line_count_;
-         ++line_index) {
-        const PlanLineRecord &record = line_records_[line_index];
-        draw_line(record.x1, record.y1, record.x2, record.y2,
-                  line_colors_[line_index]);
-    }
-
-    // Native indirect call is Win slot 63, named on_update() in GraphicWin.
-    on_update();
-}
-
-// ORIGINAL: 0x0048AE40 ?add_line@PlanWin@@QAEXHHHHH@Z 0x0048AE40-0x0048AE90 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["The original accepts four signed coordinates and one color, storing the coordinates at +0x2200C + count*0x10 and the color at +0x21FFC + count*4.", "PlanWin's line_count_, line_colors_, and line_records_ declarations occupy those measured offsets and preserve the 0x50-byte derived tail."], "reason": "Home the coordinate-based plan-line insertion through typed PlanWin line storage."}
-void PlanWin::add_line(int x1, int y1, int x2, int y2, int color) {
-    if (line_count_ >= 4) {
-        return;
-    }
-
-    PlanLineRecord &line = line_records_[line_count_];
-    line.x1 = x1;
-    line.y1 = y1;
-    line.x2 = x2;
-    line.y2 = y2;
-    line_colors_[line_count_] = color;
-    ++line_count_;
-}
-
-// ORIGINAL: 0x0048AE90 ?add_line@PlanWin@@QAEXHHH@Z 0x0048AE90-0x0048AF14 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["The original overload treats its first two arguments as Base indices and reads their source-owned signed x/y members before storing the four coordinates and color in the same PlanWin arrays.", "Base::x and Base::y are declared at offsets 0 and 2 with RECOVERY_MEMBER evidence; PlanWin's line arrays occupy +0x21FFC and +0x2200C.", "git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/unrecovered/0048ae90.cpp"], "reason": "Home the base-to-base plan line using the existing Base and PlanWin members instead of address arithmetic. Superseded scaffold retired at user request; historical claims and seed findings are transferred, not freshly granted. Current matching/restoration and any documented unfinished stages remain obligations."}
-void PlanWin::add_line(int base_id1, int base_id2, int color) {
-    const int second_y = Bases[base_id2].y;
-    const int second_x = Bases[base_id2].x;
-    const int first_y = Bases[base_id1].y;
-    const int first_x = Bases[base_id1].x;
-
-    if (line_count_ >= 4) {
-        return;
-    }
-
-    PlanLineRecord &line = line_records_[line_count_];
-    line.x1 = first_x;
-    line.y1 = first_y;
-    line.x2 = second_x;
-    line.y2 = second_y;
-    line_colors_[line_count_] = color;
-    ++line_count_;
 }
 
 // The original body at 0x0048BB80 projects both tile endpoints through the
@@ -489,12 +477,25 @@ void PlanWin::draw_line(int tile_x1, int tile_y1, int tile_x2, int tile_y2,
          4, 4, PlanLineCounter);
 }
 
-// ORIGINAL: 0x0048AF20 ?clear_lines@PlanWin@@QAEXXZ 0x0048AF20-0x0048AF2B BYTE_EXACT
+/*
+Purpose: Toggle the plan window's blink phase and redraw, when blinking is on.
+// ORIGINAL: 0x0048BC20 ?blink@PlanWin@@QAEXXZ 0x0048BC20-0x0048BC4B BYTE_EXACT
+// size      43 bytes
+// prototype void (__thiscall ?blink@PlanWin@@QAEXXZ)(PlanWin* this)
+// callers   1   call targets   0
 // kind      game
-void PlanWin::clear_lines() {
-    line_count_ = 0;
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: n/a
+Status: Complete
+*/
+void PlanWin::blink() {
+    if (!active_) {
+        return;
+    }
+    blink_phase_ = (blink_phase_ == 0) ? 1 : 0;
+    on_redraw();
 }
-
 
 /*
 Purpose: Close the plan window by dropping its blink state and running the
@@ -525,47 +526,21 @@ void PlanWin::close() {
     MapWin::close();
 }
 
+// Initialize the plan display using its inherited MapWin and virtual
+// GraphicWin state. The image does not read the caption argument.
+// ORIGINAL: 0x0048BC60 ?init@PlanWin@@QAEXPAD@Z 0x0048BC60-0x0048BCC5 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["image:0x0048BC60-0x0048BCC5;git:f2db92dc:src/recovered/units/0048bc60.cpp", "source:src/planwin.h:PlanWin;source:src/mapwin.h:MapWin;source:src/buffer.h:Buffer"], "reason": "The PlanWin member initializes its inherited MapWin fields and its own Buffer from the virtual GraphicWin dimensions, preserving the observed object relationships."}
+void PlanWin::init(char *) {
+    active_ = 1;
+    line_count_ = 0;
+    map_view_index_ = 1;
+    MapWin::clear(1);
+    MapWin::init(3, 0);
+    zoom_offset_ = -14;
 
-/*
-Purpose: Toggle the plan window's blink phase and redraw, when blinking is on.
-// ORIGINAL: 0x0048BC20 ?blink@PlanWin@@QAEXXZ 0x0048BC20-0x0048BC4B BYTE_EXACT
-// size      43 bytes
-// prototype void (__thiscall ?blink@PlanWin@@QAEXXZ)(PlanWin* this)
-// callers   1   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: n/a
-Status: Complete
-*/
-void PlanWin::blink() {
-    if (!active_) {
-        return;
-    }
-    blink_phase_ = (blink_phase_ == 0) ? 1 : 0;
-    on_redraw();
+    buffer_.init(dib_.bmiHeader.biWidth,
+                 -dib_.bmiHeader.biHeight, 0, 0);
 }
-
-
-/*
-Purpose: Restore the window's backing image from the plan window's own buffer.
-// ORIGINAL: 0x0048B3C0 ?UNK1@PlanWin@@QAEXXZ 0x0048B3C0-0x0048B3EF BYTE_EXACT
-// size      47 bytes
-// prototype void (__thiscall ?UNK1@PlanWin@@QAEXXZ)(PlanWin* this)
-// callers   0   call targets   1
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     0x005D95B0
-Return Value: n/a
-Status: Complete
-
-The height is passed negated. That is the original's, not a transcription
-slip: it loads the buffer's field at 0x84 and runs `neg edx` before pushing.
-*/
-void PlanWin::UNK1() {
-    copy(&buffer_, 0, 0, pixel_width(), pixel_height());
-}
-
 
 // Compiler-generated Win-branch capture adjustor from the genuine
 // MapWin override and virtual GraphicWin base; no handwritten thunk body.
@@ -659,20 +634,38 @@ Status: Complete
 // RECOVERY_GENERATED: v1 vbtable 0x0066D414 0x0066D41C ??_8PlanWin@@7B@ 0x0048BCD0
 // RECOVERY_GENERATED: v1 vtable 0x0066D2A4 ? ??_7PlanWin@@6BBuffer@@@ 0x0048BCD0
 
-// ORIGINAL: 0x0048B3F0 ?back_redraw@PlanWin@@QAEXXZ 0x0048B3F0-0x0048B445 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["The body sets MapWin +0x1DD70, fills the GraphicWin virtual base, redraws the MapWin, then copies that base's Buffer into PlanWin's own Buffer using DIB width and top-down height.", "MapWin virtually inherits GraphicWin and PlanWin declares its own Buffer at +0x21A70. Typed base conversions follow the vbtable; Buffer::dib_ supplies the observed +0x4C4/+0x4C8 dimensions.", "Pinned48B432 forms ECX=virtual GraphicWin base+0x444 (Buffer source);48B43D pushes PlanWin+0x21A70 as destination before Buffer::copy5D95B0. Its five-argument wrapper and full blitter preserve receiver-as-source and pointer-argument-as-destination."], "reason": "Recover PlanWin's backing-image refresh through its real MapWin/GraphicWin hierarchy and typed buffers."}
-// WORKAROUND(noinline): opticenter (this band) and four other units call
-// 0x0048B3F0 out of line; /Ob2 expands it into opticenter here. opticenter
-// also refuses xrange (below), so this is its budget, not the size cap.
-#pragma auto_inline(off)
-void PlanWin::back_redraw() {
-    view_flags_ = 0x84010002;
-    GraphicWin::fill(0);
-    draw_map(0);
-    Buffer::copy(&buffer_, 0, 0, dib_.bmiHeader.biWidth,
-                 -dib_.bmiHeader.biHeight);
+/*
+Purpose: Build a plan window - attach its embedded GraphicWin, the MapWin
+         base beneath it, and its own Buffer.
+// ORIGINAL: 0x0048BCD0 ??0PlanWin@@QAE@H@Z 0x0048BCD0-0x0048BD7E;0x006581D0-0x00658205 BYTE_EXACT
+// LEVER: store order, not declaration order - the image writes blink_phase_
+// before field_21A68_, so the two clears sit in that order in the body. 46/48
+// SHAPE_EXACT 1.000-similar flipped to 48/48 on the swap alone; nothing else
+// in the constructor moved.
+// symbol    ??0PlanWin@@QAE@XZ
+// size      227 bytes
+// prototype void (__thiscall ??0PlanWin@@QAE@H@Z)(PlanWin* this, int)
+// callers   1   call targets   3
+// kind      game
+// flags     frame;sp_ready;purged_ok
+// calls     0x004626E0 0x005D4CF0 0x005D7210
+Return Value: this
+
+The compiler owns the construction machinery from the declarations in
+planwin.h: the vbtable store, the MapWin base stage (the hidden flag
+pushed 0, where the image's ??0PlanWin pushes it once), the virtual
+GraphicWin base at +0x22050 under PlanWin's own flag, buffer_, and the
+vbase-branch vtable pair plus vtordisp the old hand body spelled at
+graphic_win. The body keeps the two scalar clears. One accepted divergence
+by direction: the image builds the +0x22050 GraphicWin through the
+`GraphicWin::construct()` method (0x005D4CF0 in its call list) - the same
+hand-rolled vtable idiom this sweep exists to remove - where the real
+constructor chain calls ??0GraphicWin.
+*/
+PlanWin::PlanWin() {
+    blink_phase_ = 0;
+    active_ = 0;
 }
-#pragma auto_inline(on)
 
 // The pinned opticenter call at 0x0048B692 reaches this external helper.
 // Its selected body lies in the inferred PlanWin contribution core.

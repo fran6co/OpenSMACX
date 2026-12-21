@@ -106,79 +106,14 @@ char PickWinCaptionBuffer[1] = { 0 };
 // Base and typed members perform the native lifecycle exactly once.
 // The compiler supplies the default constructor.
 
-
-/*
-Purpose: Unknown; the legacy implementation ignores its arguments and returns.
-// ORIGINAL: 0x00489B10 ?on_button_passover@PickWin@@QAEXHH@Z 0x00489B10-0x00489B13 BYTE_EXACT
-// symbol    ?on_button_passover@PickWin@@UAEXHH@Z
-// size      3 bytes
-// prototype void (__thiscall ?on_button_passover@PickWin@@QAEXHH@Z)(PickWin* this, int, int)
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: n/a
-Status: Complete
-*/
-void PickWin::on_button_passover(int, int) {
+// Superseded seed deleted; seed paths below are historical Git provenance.
+// ORIGINAL: 0x00488780 ?list_was_dblclicked@@YAXH@Z 0x00488780-0x0048879D BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/00488780.cpp"], "reason": "Recover genuine typed PickWin owner behavior and automatic subobject lifetime from pinned native flow and preserved seed; historical identity and restoration obligations retained, no exactness claim."}
+void __cdecl list_was_dblclicked(int faction_id) {
+  if (faction_id >= 1 && faction_id <= 7) {
+    PickWinGlobal.on_button_clicked(faction_id);
+  }
 }
-
-
-/*
-Purpose: Step the receiver back to the subobject ??_GPickWin@@UAEPAXI@Z
-         expects, then forward unchanged.
-// ORIGINAL: 0x0048ADF0 ??_GPickWin@@WEEE@AEPAXI@Z 0x0048ADF0-0x0048ADFB BYTE_EXACT
-// symbol    ??_EPickWin@@WEEE@AEPAXI@Z
-// CORRECTED from ??3PickWin@@SAXPAXI@Z
-//   11 bytes, `sub ecx, 0x444; jmp 0x0048ADC0` into
-//   ??_GPickWin@@UAEPAXI@Z, which executes `ret 4`; no stack access and
-//   the receiver stays in ECX. `WEEE@` re-demangles to adjustor{1092}
-//   and 1092 == 0x444, the constant subtracted
-// size      11 bytes
-// prototype 
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: the forwarded call's
-Status: Complete
-*/
-
-// ORIGINAL: 0x00489B00 ?close@PickWin@@QAEXXZ 0x00489B00-0x00489B05 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["The seed body dispatches to GraphicWin::close through the PickWin base subobject; PickWin derives directly from GraphicWin without receiver adjustment."], "reason": "Express the close thunk as an ordinary qualified base call in PickWin's product source."}
-void PickWin::close() {
-    GraphicWin::close();
-}
-
-// ORIGINAL: 0x0048A7C0 ?on_key_click@PickWin@@QAEHHH@Z 0x0048A7C0-0x0048A80D FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["The seed uses Win vtable slot 44 for on_button_clicked with 0x103 on Escape and 0x108 on Enter; Escape and other keys clear PickWin field +0x5DA4, while Enter returns before the clear.", "PickWin's class storage declares random_pick_ at the measured +0x5DA4 offset, and its inherited on_button_clicked is Win's slot-44 virtual."], "reason": "Home the compact key handler through PickWin's typed field and inherited Win behavior."}
-// symbol    ?on_key_click@PickWin@@UAEHHH@Z
-int PickWin::on_key_click(int, int key) {
-    if (key == 0x1B) {
-        on_button_clicked(0x103);
-    } else if (key == 0x0D) {
-        on_button_clicked(0x108);
-        return 1;
-    }
-    random_pick_ = 0;
-    return 1;
-}
-
-// ORIGINAL: 0x0048A810 ?go_girl@PickWin@@QAEHXZ 0x0048A810-0x0048A83C FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["The seed's three virtual calls resolve to Win/GraphicWin redraw (slot 62), show (slot 1), and set_modal (slot 57) on the same receiver.", "PickWin's declared field_5DA8_ is the returned value at +0x5DA8."], "reason": "Replace opaque vtable-slot replay with the inherited Win interface and PickWin's typed result field."}
-int PickWin::go_girl() {
-    redraw();
-    show(0);
-    set_modal(0, nullptr, nullptr);
-    return picked_faction_;
-}
-
-
-// The original global immediately before PlanWindow is passed only as a
-// borrowed C string. Win::init copies the caption immediately into owned
-// storage. Its extent and indirect writers have not been established.
-extern char PickWinCaptionBuffer[];  // initial VA 0x00834D6C; capacity unknown
-
 
 // WORKAROUND(decl): the list reset at 0x00489DF4..0x00489E4E (and again at
 // 0x0048A226) stores ListBox +0x2C/+0x14, the four Dialog fields, then Win
@@ -207,6 +142,26 @@ struct PickWinListAccess : ListBox {
 static inline int pickwin_next_x(PickWin *window, int width) {
   return window->cursor_.x += width + 1;
 }
+
+/*
+Purpose: Step the receiver back to the subobject ??_GPickWin@@UAEPAXI@Z
+         expects, then forward unchanged.
+// ORIGINAL: 0x0048ADF0 ??_GPickWin@@WEEE@AEPAXI@Z 0x0048ADF0-0x0048ADFB BYTE_EXACT
+// symbol    ??_EPickWin@@WEEE@AEPAXI@Z
+// CORRECTED from ??3PickWin@@SAXPAXI@Z
+//   11 bytes, `sub ecx, 0x444; jmp 0x0048ADC0` into
+//   ??_GPickWin@@UAEPAXI@Z, which executes `ret 4`; no stack access and
+//   the receiver stays in ECX. `WEEE@` re-demangles to adjustor{1092}
+//   and 1092 == 0x444, the constant subtracted
+// size      11 bytes
+// prototype
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: the forwarded call's
+Status: Complete
+*/
 
 // ORIGINAL: 0x004887A0 ?init@PickWin@@QAEXP6AXH@ZHH@Z 0x004887A0-0x0048965F;0x00657F70-0x00657F85 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004887a0.cpp"], "reason": "Recover genuine typed PickWin owner behavior and automatic subobject lifetime from pinned native flow and preserved seed; historical identity and restoration obligations retained, no exactness claim."}
@@ -442,21 +397,140 @@ void PickWin::init(void (__cdecl *callback)(int), int mode, int faction) {
   buttonGroup_.set(0x104, 1);
 }
 
+// Superseded seed deleted; seed paths below are historical Git provenance.
+// ORIGINAL: 0x00489660 ?on_redraw@PickWin@@QAEXXZ 0x00489660-0x00489AF7 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00489660.cpp"], "reason": "Recover genuine typed PickWin owner behavior and automatic subobject lifetime from pinned native flow and preserved seed; historical identity and restoration obligations retained, no exactness claim."}
+// symbol    ?on_redraw@PickWin@@UAEXXZ
+void PickWin::on_redraw() {
+  GraphicWin::fill(9);
+  Buffer::box_sprite(&frame_rect_, &InterfaceBoxStyles[9]);
+  Buffer::box_sprite(&header_panel_rect_, &InterfaceBoxStyles[3]);
+  expand_rect(&header_panel_rect_, -3, -3);
+  Buffer::box_sprite(&header_panel_rect_, &InterfaceBoxStyles[6]);
+  StringTemp[0] = '\0';
+  strcat(StringTemp, label_get(0x45A));
+  Buffer::write_cent_l(StringTemp, &header_panel_rect_);
+  expand_rect(&header_panel_rect_, 3, 3);
+
+  RECT group;
+  group.left = list_area_rect_.left;
+  group.top = list_area_rect_.top;
+  group.right = list_area_rect_.right + 0x12;
+  group.bottom = list_area_rect_.bottom;
+  expand_rect(&group, 3, 3);
+  Buffer::box_sprite(&group, &InterfaceBoxStyles[3]);
+
+  int selected = listBox_.Dialog::get_selected_id();
+  int row_y = play_selected_rect_.top + 10;
+  int line_y = row_y + 0x39;
+  int center_x = (play_selected_rect_.left + play_selected_rect_.right) / 2;
+  int list_x = list_area_rect_.left - 10;
+  int join_x = (list_x + play_selected_rect_.right) / 2;
+
+  if (buttonGroup_.field_84_ == 0x105) {
+    Buffer::vline(center_x, play_random_rect_.bottom - 2, line_y - 2, 0xE0);
+    Buffer::put_pixel(center_x + 1, line_y - 1, 0xE0);
+    Buffer::hline(center_x + 2, join_x, line_y, 0xE0);
+    Buffer::vline(join_x, row_y + 2, row_y + 0x70, 0xE0);
+    for (int row = 0; row < 7; ++row) {
+      int y = row_y + row * 0x13;
+      Buffer::put_pixel(join_x + 1, y + (row != 0 ? -(row == 6) : 1), 0xE0);
+      Buffer::hline(join_x + 2, list_x, y, 0xE0);
+      sprite5_.draw(static_cast<Buffer *>(this), list_x, y - 6);
+    }
+  } else if (selected > 0 && selected < 8) {
+    --selected;
+    int y = row_y + selected * 0x13;
+    Buffer::hline(play_selected_rect_.right, join_x - 2, row_y, 0xE0);
+    if (selected != 0) {
+      Buffer::put_pixel(join_x - 1, row_y + 1, 0xE0);
+      Buffer::put_pixel(join_x + 1, y - 1, 0xE0);
+      Buffer::vline(join_x, row_y + 2, y - 2, 0xE0);
+    } else {
+      Buffer::hline(join_x - 2, join_x + 2, row_y, 0xE0);
+    }
+    Buffer::hline(join_x + 2, list_x, y, 0xE0);
+    sprite5_.draw(static_cast<Buffer *>(this), list_x, y - 6);
+  }
+
+  flatButton1_.show(0);
+  flatButton2_.show(0);
+  flatButton3_.show(0);
+  flatButtons10_[0].show(0);
+  flatButtons10_[1].show(0);
+  flatButtons10_[2].show(0);
+  flatButtons10_[3].show(0);
+  flatButtons10_[4].show(0);
+  flatButtons10_[5].show(0);
+  flatButtons10_[6].show(0);
+  listBox_.show(0);
+  flatButton4_.show(0);
+  flatButton5_.show(0);
+  flatButton6_.show(0);
+  flatButton9_.show(0);
+  flatButton8_.show(0);
+  flatButton7_.show(0);
+}
+
+// ORIGINAL: 0x00489B00 ?close@PickWin@@QAEXXZ 0x00489B00-0x00489B05 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["The seed body dispatches to GraphicWin::close through the PickWin base subobject; PickWin derives directly from GraphicWin without receiver adjustment."], "reason": "Express the close thunk as an ordinary qualified base call in PickWin's product source."}
+void PickWin::close() {
+    GraphicWin::close();
+}
+
+// The original global immediately before PlanWindow is passed only as a
+// borrowed C string. Win::init copies the caption immediately into owned
+// storage. Its extent and indirect writers have not been established.
+extern char PickWinCaptionBuffer[];  // initial VA 0x00834D6C; capacity unknown
+
+/*
+Purpose: Unknown; the legacy implementation ignores its arguments and returns.
+// ORIGINAL: 0x00489B10 ?on_button_passover@PickWin@@QAEXHH@Z 0x00489B10-0x00489B13 BYTE_EXACT
+// symbol    ?on_button_passover@PickWin@@UAEXHH@Z
+// size      3 bytes
+// prototype void (__thiscall ?on_button_passover@PickWin@@QAEXHH@Z)(PickWin* this, int, int)
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: n/a
+Status: Complete
+*/
+void PickWin::on_button_passover(int, int) {
+}
+
+// Superseded seed deleted; seed paths below are historical Git provenance.
+// ORIGINAL: 0x00489B20 ?on_group_clicked@PickWin@@QAEXHHH@Z 0x00489B20-0x00489B94 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00489b20.cpp"], "reason": "Recover genuine typed PickWin owner behavior and automatic subobject lifetime from pinned native flow and preserved seed; historical identity and restoration obligations retained, no exactness claim."}
+// symbol    ?on_group_clicked@PickWin@@UAEXHHH@Z
+void PickWin::on_group_clicked(int a1, int, int mode) {
+  if (a1 != 0) {
+    return;
+  }
+
+  if (mode == 0x105) {
+    group_selection_ = listBox_.Dialog::get_selected_id();
+    listBox_.set_selected_pos(-1, 1);
+  } else {
+    listBox_.set_selected_id(group_selection_);
+  }
+  redraw();
+}
 
 // PickWin::on_button_clicked's string operands, each read from the image's
 // operand at the relocation site and checked against the literal text in
 // the body; the repeated "JENN282" and "|" are separate unpooled copies at
 // distinct addresses, in source order.
-// RECOVERY_LITERAL: v1 0x00686AD0 0x00686AD9 $SG51126 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686ADC 0x00686AE8 $SG51130 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686AE8 0x00686AF0 $SG51140 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686AF0 0x00686AF8 $SG51141 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686AF8 0x00686B00 $SG51149 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686B00 0x00686B02 $SG51150 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686B04 0x00686B0C $SG51181 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686B0C 0x00686B14 $SG51182 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686B14 0x00686B1C $SG51191 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686B1C 0x00686B1E $SG51192 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686AD0 0x00686AD9 $SG51151 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686ADC 0x00686AE8 $SG51155 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686AE8 0x00686AF0 $SG51165 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686AF0 0x00686AF8 $SG51166 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686AF8 0x00686B00 $SG51174 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686B00 0x00686B02 $SG51175 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686B04 0x00686B0C $SG51206 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686B0C 0x00686B14 $SG51207 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686B14 0x00686B1C $SG51216 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686B1C 0x00686B1E $SG51217 0x00489BA0
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x00489BA0
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x00489BA0
 // ORIGINAL: 0x00489BA0 ?on_button_clicked@PickWin@@QAEXH@Z 0x00489BA0-0x0048A798;0x00657F85-0x006581C9 BYTE_EXACT
@@ -627,24 +701,37 @@ void PickWin::on_button_clicked(int button) {
   }
 }
 
+// ORIGINAL: 0x0048A7C0 ?on_key_click@PickWin@@QAEHHH@Z 0x0048A7C0-0x0048A80D FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["The seed uses Win vtable slot 44 for on_button_clicked with 0x103 on Escape and 0x108 on Enter; Escape and other keys clear PickWin field +0x5DA4, while Enter returns before the clear.", "PickWin's class storage declares random_pick_ at the measured +0x5DA4 offset, and its inherited on_button_clicked is Win's slot-44 virtual."], "reason": "Home the compact key handler through PickWin's typed field and inherited Win behavior."}
+// symbol    ?on_key_click@PickWin@@UAEHHH@Z
+int PickWin::on_key_click(int, int key) {
+    if (key == 0x1B) {
+        on_button_clicked(0x103);
+    } else if (key == 0x0D) {
+        on_button_clicked(0x108);
+        return 1;
+    }
+    random_pick_ = 0;
+    return 1;
+}
+
+// ORIGINAL: 0x0048A810 ?go_girl@PickWin@@QAEHXZ 0x0048A810-0x0048A83C FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["The seed's three virtual calls resolve to Win/GraphicWin redraw (slot 62), show (slot 1), and set_modal (slot 57) on the same receiver.", "PickWin's declared field_5DA8_ is the returned value at +0x5DA8."], "reason": "Replace opaque vtable-slot replay with the inherited Win interface and PickWin's typed result field."}
+int PickWin::go_girl() {
+    redraw();
+    show(0);
+    set_modal(0, nullptr, nullptr);
+    return picked_faction_;
+}
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x00489B20 ?on_group_clicked@PickWin@@QAEXHHH@Z 0x00489B20-0x00489B94 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00489b20.cpp"], "reason": "Recover genuine typed PickWin owner behavior and automatic subobject lifetime from pinned native flow and preserved seed; historical identity and restoration obligations retained, no exactness claim."}
-// symbol    ?on_group_clicked@PickWin@@UAEXHHH@Z
-void PickWin::on_group_clicked(int a1, int, int mode) {
-  if (a1 != 0) {
-    return;
-  }
-
-  if (mode == 0x105) {
-    group_selection_ = listBox_.Dialog::get_selected_id();
-    listBox_.set_selected_pos(-1, 1);
-  } else {
-    listBox_.set_selected_id(group_selection_);
-  }
-  redraw();
-}
+// ORIGINAL: 0x0048A8E0 ??1PickWin@@QAE@XZ 0x0048A8E0-0x0048AC09;0x00657C70-0x00657E2F FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/0048a8e0.cpp"], "reason": "Recover genuine typed PickWin owner behavior and automatic subobject lifetime from pinned native flow and preserved seed; historical identity and restoration obligations retained, no exactness claim."}
+// symbol    ??1PickWin@@UAE@XZ
+// The implicit destructor owns reverse member/base teardown, including array
+// cleanup and exception unwinding. The real PickWinGlobal lifetime and virtual
+// deleting destructor emit this body; an explicit empty destructor additionally
+// rewrites derived vptrs before member teardown, unlike the original.
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x0048A840 ?on_dialog_item_back_draw@PickWin@@QAEHPAUGraphicWin@@HHPAURECT@@@Z 0x0048A840-0x0048A8D3 BYTE_EXACT
@@ -663,101 +750,6 @@ int PickWin::on_dialog_item_back_draw(GraphicWin *window, int, int index,
   canvas.set_text_color(TextColourTable[80 - 2 * index],
                         TextColourTable[81 - 2 * index], 1, 1);
   return 1;
-}
-
-// Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x00489660 ?on_redraw@PickWin@@QAEXXZ 0x00489660-0x00489AF7 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00489660.cpp"], "reason": "Recover genuine typed PickWin owner behavior and automatic subobject lifetime from pinned native flow and preserved seed; historical identity and restoration obligations retained, no exactness claim."}
-// symbol    ?on_redraw@PickWin@@UAEXXZ
-void PickWin::on_redraw() {
-  GraphicWin::fill(9);
-  Buffer::box_sprite(&frame_rect_, &InterfaceBoxStyles[9]);
-  Buffer::box_sprite(&header_panel_rect_, &InterfaceBoxStyles[3]);
-  expand_rect(&header_panel_rect_, -3, -3);
-  Buffer::box_sprite(&header_panel_rect_, &InterfaceBoxStyles[6]);
-  StringTemp[0] = '\0';
-  strcat(StringTemp, label_get(0x45A));
-  Buffer::write_cent_l(StringTemp, &header_panel_rect_);
-  expand_rect(&header_panel_rect_, 3, 3);
-
-  RECT group;
-  group.left = list_area_rect_.left;
-  group.top = list_area_rect_.top;
-  group.right = list_area_rect_.right + 0x12;
-  group.bottom = list_area_rect_.bottom;
-  expand_rect(&group, 3, 3);
-  Buffer::box_sprite(&group, &InterfaceBoxStyles[3]);
-
-  int selected = listBox_.Dialog::get_selected_id();
-  int row_y = play_selected_rect_.top + 10;
-  int line_y = row_y + 0x39;
-  int center_x = (play_selected_rect_.left + play_selected_rect_.right) / 2;
-  int list_x = list_area_rect_.left - 10;
-  int join_x = (list_x + play_selected_rect_.right) / 2;
-
-  if (buttonGroup_.field_84_ == 0x105) {
-    Buffer::vline(center_x, play_random_rect_.bottom - 2, line_y - 2, 0xE0);
-    Buffer::put_pixel(center_x + 1, line_y - 1, 0xE0);
-    Buffer::hline(center_x + 2, join_x, line_y, 0xE0);
-    Buffer::vline(join_x, row_y + 2, row_y + 0x70, 0xE0);
-    for (int row = 0; row < 7; ++row) {
-      int y = row_y + row * 0x13;
-      Buffer::put_pixel(join_x + 1, y + (row != 0 ? -(row == 6) : 1), 0xE0);
-      Buffer::hline(join_x + 2, list_x, y, 0xE0);
-      sprite5_.draw(static_cast<Buffer *>(this), list_x, y - 6);
-    }
-  } else if (selected > 0 && selected < 8) {
-    --selected;
-    int y = row_y + selected * 0x13;
-    Buffer::hline(play_selected_rect_.right, join_x - 2, row_y, 0xE0);
-    if (selected != 0) {
-      Buffer::put_pixel(join_x - 1, row_y + 1, 0xE0);
-      Buffer::put_pixel(join_x + 1, y - 1, 0xE0);
-      Buffer::vline(join_x, row_y + 2, y - 2, 0xE0);
-    } else {
-      Buffer::hline(join_x - 2, join_x + 2, row_y, 0xE0);
-    }
-    Buffer::hline(join_x + 2, list_x, y, 0xE0);
-    sprite5_.draw(static_cast<Buffer *>(this), list_x, y - 6);
-  }
-
-  flatButton1_.show(0);
-  flatButton2_.show(0);
-  flatButton3_.show(0);
-  flatButtons10_[0].show(0);
-  flatButtons10_[1].show(0);
-  flatButtons10_[2].show(0);
-  flatButtons10_[3].show(0);
-  flatButtons10_[4].show(0);
-  flatButtons10_[5].show(0);
-  flatButtons10_[6].show(0);
-  listBox_.show(0);
-  flatButton4_.show(0);
-  flatButton5_.show(0);
-  flatButton6_.show(0);
-  flatButton9_.show(0);
-  flatButton8_.show(0);
-  flatButton7_.show(0);
-}
-
-
-// Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x0048A8E0 ??1PickWin@@QAE@XZ 0x0048A8E0-0x0048AC09;0x00657C70-0x00657E2F FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/0048a8e0.cpp"], "reason": "Recover genuine typed PickWin owner behavior and automatic subobject lifetime from pinned native flow and preserved seed; historical identity and restoration obligations retained, no exactness claim."}
-// symbol    ??1PickWin@@UAE@XZ
-// The implicit destructor owns reverse member/base teardown, including array
-// cleanup and exception unwinding. The real PickWinGlobal lifetime and virtual
-// deleting destructor emit this body; an explicit empty destructor additionally
-// rewrites derived vptrs before member teardown, unlike the original.
-
-
-// Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x00488780 ?list_was_dblclicked@@YAXH@Z 0x00488780-0x0048879D BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/00488780.cpp"], "reason": "Recover genuine typed PickWin owner behavior and automatic subobject lifetime from pinned native flow and preserved seed; historical identity and restoration obligations retained, no exactness claim."}
-void __cdecl list_was_dblclicked(int faction_id) {
-  if (faction_id >= 1 && faction_id <= 7) {
-    PickWinGlobal.on_button_clicked(faction_id);
-  }
 }
 // RECOVERY_GENERATED: v1 vtable 0x0066D13C ? ??_7PickWin@@6BWin@@@ 0x0048AC10
 // RECOVERY_GENERATED: v1 vtable 0x0066D134 ? ??_7PickWin@@6BBuffer@@@ 0x0048AC10

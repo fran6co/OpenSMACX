@@ -44,6 +44,15 @@
 
 #include <cstring>
 
+// The first mask is for two-bit row numbers. The displacement at
+// 0x5D5BF3 is biased by two words into the end of Heap's "Heap Notice!!"
+// string. The other Windows build has the same masks after a different
+// string. Preserve the original unchecked index for heights below two.
+// RECOVERY_OBJECT: v1 0x00696B74 ?GraphicWinBlitPolynomialWords@@3PAIA
+unsigned int GraphicWinBlitPolynomialWords[31] = {
+#include "graphicwin_palette_polynomials.inc"
+};
+
 // SDK import identity; the original IAT slot is derived from the pinned image.
 // RECOVERY_IMPORT: v1 __imp__InvalidateRect@12 USER32.dll name:InvalidateRect
 // RECOVERY_IMPORT: v1 __imp__GetWindowRect@8 USER32.dll name:GetWindowRect
@@ -122,7 +131,6 @@ GraphicWin::GraphicWin() {
     caption_draw_hook_ = GraphicWinFieldA0CDefault;
 }
 
-
 /*
 Purpose: Destroy a GraphicWin by installing the original virtual tables,
          clearing the trailing field, and destroying the Buffer subobject
@@ -144,7 +152,6 @@ Status: Complete; compiler-generated Buffer and Win base destruction.
 GraphicWin::~GraphicWin() {
     paint_hook_ = 0;
 }
-
 
 /*
 Purpose: Close a GraphicWin by closing its Win base and Buffer subobject,
@@ -377,7 +384,6 @@ int GraphicWin::init(int x, int y, int width, int height, LPSTR title,
 // conversion and surface allocation remain separate recovery dependencies;
 // tests of this orchestration do not establish their complete behavior.
 
-
 // ORIGINAL: 0x005D50A0 ?init@GraphicWin@@QAEHPAURECT@@PADHPAUWin@@PAUMenu@@PAUBorderSizing@@@Z 0x005D50A0-0x005D50E8 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:9a42cdd31299b3c5e87986205ba49b55ab29af72:src/recovered/005d50a0.cpp retains the historical 72-byte seed; the pinned original 0x005D50A0-0x005D50E8 returns 0x10 for null bounds and forwards nonnull rectangle coordinates to 0x005D4EF0."], "reason": "Home the byte-exact rectangle initializer in GraphicWin so MapWin and other owners use its real null behavior and base lifetime."}
 // symbol    ?init@GraphicWin@@QAEHPAUtagRECT@@PADHPAVWin@@PAVMenu@@PAUBorderSizing@@@Z
@@ -446,7 +452,6 @@ int GraphicWin::reinitialize(int a1, int a2, int width, int height,
 // kind      game
 void __cdecl nullsub_224() {
 }
-
 
 // USER32!InvalidateRect - called directly (see GraphicWin::redraw below).
 // image address 0x00669304 is that call's own IAT slot; it is not read as
@@ -610,7 +615,6 @@ int GraphicWin::fill(RECT *area, int color) {
     return 0;
 }
 
-
 /*
 Purpose: Fill a rectangle in the window's own buffer.
 // ORIGINAL: 0x005D5440 ?fill@GraphicWin@@QAEHHHHHH@Z 0x005D5440-0x005D5467 BYTE_EXACT
@@ -628,6 +632,44 @@ int GraphicWin::fill(int x1, int y1, int x2, int y2, int color) {
     // The surface subobject: Buffer is a real base at 0x444, so the qualified
     // call names it directly instead of casting the offset by hand.
     return Buffer::fill(x1, y1, x2, y2, color);
+}
+
+// Historical adapter reasoning is retained below. The recovered method
+// now expresses the genuine Buffer-base call rather than dropping its receiver.
+/*
+Purpose: Forward all four arguments to 005D7A10.
+
+             mov eax,[esp+0x10] / mov edx,[esp+0xc] / push eax
+             mov eax,[esp+0xc] / push edx / mov edx,[esp+0xc]
+             push eax / push edx / add ecx,0x444 / call 005D7A10 / ret 0x10
+
+         The interleaved reads and pushes look like a shuffle and are not: each
+         `[esp+0xc]` is read AFTER a push has moved ESP, so they walk backwards
+         through the arguments and re-push them in the same order.
+
+         `add ecx,0x444` computes a subobject pointer that 005D7A10 never
+         reads - it takes everything from the stack. The adjustment is
+         therefore unobservable, and reproducing it would be copying a leftover
+         rather than the function. That is a claim about the callee, and it is
+         checked: see its recovery above, which reads `[esp+4]` and nothing
+         else.
+
+// ORIGINAL: 0x005D5470 sub_5d5470 0x005D5470-0x005D5492 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"reason":"Recover the status helper and its paired forwarding method in the existing genuine Buffer/GraphicWin owners; retain original results, stack arguments, mappings and historical obligations.","evidence":["Pinned 5D5470 preserves four stack arguments, adjusts ECX by +0x444 and directly calls 5D7A10.","The existing 5D54A0/5D54D0 GraphicWin wrapper family uses the same secondary Buffer base and four-word stack shape.","Buffer's mapped 5D7AE0 loader independently observes PcxInputView data at +0x0C; 5D7A10 tests only that field.","Source names are provisional descriptions; the three unused trailing machine words remain opaque int parameters, not inferred Palette or color semantics."]}
+// Historical project symbol: ?leaf_005d5470_redirect@@YIHPAX0PBXHHH@Z
+// symbol    ?check_pcx_input_data@GraphicWin@@QAEHPAUPcxInputView@@HHH@Z
+// size      34 bytes
+// prototype
+// callers   0   call targets   1
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     0x005D7A10
+Return Value: whatever 005D7A10 returns
+Status: Complete
+*/
+int GraphicWin::check_pcx_input_data(PcxInputView *source,
+                                    int second, int third, int fourth) {
+    return Buffer::check_pcx_input_data(source, second, third, fourth);
 }
 
 // ORIGINAL: 0x005D54A0 sub_5d54a0 0x005D54A0-0x005D54C2 BYTE_EXACT
@@ -687,16 +729,6 @@ int GraphicWin::resize_screen_and_sync_palette() {
   return 0;
 }
 
-// ORIGINAL: 0x005D5630 ?update@GraphicWin@@QAEXPAURECT@@PAUGraphicWin@@@Z 0x005D5630-0x005D56AA BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["image:0x005D5630-0x005D56AA"], "reason": "Rectangle update through real Buffer/Win bases; original returns zero and ignores its second explicit argument."}
-// symbol    ?update@GraphicWin@@QAEHPAUtagRECT@@PAV1@@Z
-int GraphicWin::update(RECT *area, GraphicWin *source) {
-    if (!area) area = &rect2_;
-    update(area->left, area->top, area->right - area->left,
-           area->bottom - area->top, source);
-    return 0;
-}
-
 void GraphicWin::redraw() {
     if (HandleMain == nullptr) {
         return;
@@ -749,8 +781,53 @@ void GraphicWin::redraw() {
     InvalidateRect(HandleMain, &area, FALSE);
 }
 
+/*
+Purpose: Update a screen rectangle of this window: build the client
+         rectangle from the four arguments, hand it to update_window,
+         convert it to screen coordinates and flip exactly that region to
+         the display - the synchronous variant soft_update is the deferred
+         counterpart of.
 
+// ORIGINAL: 0x005D55D0 ?update@GraphicWin@@QAEXHHHHPAUGraphicWin@@@Z 0x005D55D0-0x005D562F FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence":["graphicwin.h declares the exact five-argument member; graphicwin.cpp already owns the adjacent update overloads.","The fifth source parameter remains intentionally unused; this move does not change any address-based callers."],"reason":"Move the existing overload to GraphicWin's actual implementation TU, retaining the unused fifth argument and original full body."}
+// symbol    ?update@GraphicWin@@QAEXHHHHPAV1@@Z
+// size      95 bytes
+// prototype void (__thiscall ?update@GraphicWin@@QAEXHHHHPAUGraphicWin@@@Z)(GraphicWin* this, int, int, int, int, GraphicWin*)
+// callers   2   call targets   4
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     0x005ECFE0 0x005EFD20 0x005F74A0 0x005F7E90
+// Homed from src/recovered/units/005d55d0.cpp. The fifth argument is part
+// of the symbol and dead in the body: the image's 95 bytes are the
+// is_visible guard, the rectangle arithmetic (right = x + width,
+// bottom = y + height) and the three Win calls (update_window at
+// 0x005F74A0, client_to_screen(RECT *) at 0x005ECFE0 and the static
+// __cdecl flip at 0x005EFD20, caller-cleaned), nothing else.
+Status: Coverage transcription - unclaimed body
+*/
+void GraphicWin::update(int x, int y, int width, int height,
+                        GraphicWin *source) {
+    if (is_visible()) {
+        RECT rect;
+        rect.left = x;
+        rect.top = y;
+        rect.right = x + width;
+        rect.bottom = y + height;
+        update_window(&rect);
+        client_to_screen(&rect);
+        flip(&rect);
+    }
+}
 
+// ORIGINAL: 0x005D5630 ?update@GraphicWin@@QAEXPAURECT@@PAUGraphicWin@@@Z 0x005D5630-0x005D56AA BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["image:0x005D5630-0x005D56AA"], "reason": "Rectangle update through real Buffer/Win bases; original returns zero and ignores its second explicit argument."}
+// symbol    ?update@GraphicWin@@QAEHPAUtagRECT@@PAV1@@Z
+int GraphicWin::update(RECT *area, GraphicWin *source) {
+    if (!area) area = &rect2_;
+    update(area->left, area->top, area->right - area->left,
+           area->bottom - area->top, source);
+    return 0;
+}
 
 /*
 Purpose: When visible, tell the window to update and flip a rect the size of
@@ -795,6 +872,36 @@ void GraphicWin::soft_update(int x, int y, int width, int height) {
     soft_update(&local);
 }
 
+/*
+Purpose: Repaint the window and invalidate the screen area it occupies. A
+         window already inside a redraw is skipped, so a paint hook that
+         redraws again cannot recurse.
+// ORIGINAL: 0x005D5A70 ?redraw@GraphicWin@@QAEXXZ 0x005D5A70-0x005D5B64 BYTE_EXACT
+// symbol    ?redraw@GraphicWin@@UAEXXZ
+// LEVER: `InvalidateRect(...)` called directly instead of through a
+//        manually lazily-resolved function pointer read from a hardcoded
+//        IAT address - the image just calls `dword ptr [0x669304]`
+//        unconditionally, which is what an ordinary imported-function call
+//        already compiles to. Dropped the now-dead
+//        `GraphicWinInvalidateRect`/`GraphicWinInvalidateRectImport`
+//        globals with it. 45/69 -> 69/69.
+// size      244 bytes
+// prototype void (__thiscall ?redraw@GraphicWin@@QAEXXZ)(GraphicWin* this)
+// callers   42   call targets   3
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     0x005D6AC0 0x005ED240 0x005F7E90
+// indirect  0x005D5AA9 0x005D5AAF 0x005D5B59
+Return Value: n/a
+Status: Complete
+Verification note: the calling convention of the 0xA10 paint hook is inferred,
+         not decoded. It is reached by a bare `call eax` at 0x005D5AA9 with
+         nothing pushed and ECX not set, which rules out __thiscall but leaves
+         zero-argument __cdecl and __stdcall indistinguishable - they are
+         ABI-identical here, so either spelling works and neither is a
+         callee-pop fact.
+*/
+
 // Invalidate the Buffer bounds in screen coordinates without repainting now.
 // ORIGINAL: 0x005D5890 ?soft_update@GraphicWin@@QAEXXZ 0x005D5890-0x005D592D BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original 0x005D58A3 reads the Buffer rectangle at GraphicWin+0x474; 0x005D58E0 calls Win::client_to_screen on a zero origin and 0x005D5922 calls USER32 InvalidateRect with HandleMain and erase=false. Complete span retained from src/unrecovered/005d5890.cpp."], "reason": "Invalidate the visible GraphicWin Buffer bounds through its real Win base and the SDK import, without copying pixels or calling the original executable."}
@@ -828,36 +935,100 @@ void GraphicWin::soft_update(RECT *area) {
     InvalidateRect(HandleMain, &local, FALSE);
 }
 
+// ORIGINAL: 0x005D5B70 sub_5d5b70 0x005D5B70-0x005D5B75 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence":["Pinned5D5B70 is one E9 direct tail jump to5D5B80 and preserves ECX and stack.","No original C++ method name, direct caller or sampled virtual slot is proven; source forwarding member is provisional pending compiler output."],"reason":"Retain the full original forwarding identity in the genuine GraphicWin owner without an executable-address alias or hand-written jump."}
+// symbol    ?blit_palette_pattern_rows_entry@GraphicWin@@QAEXXZ
+// kind thunk
+// LEVER: plain tailcall to a declared nullary callee; last-statement return
+void GraphicWin::blit_palette_pattern_rows_entry() {
+    blit_palette_pattern_rows();
+}
 
+// ORIGINAL: 0x005D5B80 sub_5d5b80 0x005D5B80-0x005D5C4E BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence":["Pinned5D5B80 uses ECX as the same receiver for Win calls and passes GraphicWin+444 as Buffer receiver.","GraphicWin's existing Win,Buffer bases and Buffer DIB width/height fields account for all observed object reads.","Source uses existing PaletteActive, Buffer methods, Win methods, bit_count_signed and BitBlt import; no code-address dependency.","The indexed operand has an addend of -8 relative to the first row mask at 696B74."],"reason":"Provisional descriptive GraphicWin owner for the complete palette-synchronized LFSR row blit; preserve the native branches, lock cleanup and row recurrence."}
+// symbol    ?blit_palette_pattern_rows@GraphicWin@@QAEXXZ
+// kind game
+// TRIED: Win::get_hdc/release_hdc called w/ explicit this (mismatch at implicit-ecx call sites); LFSR loop as do/while matching asm
+// Original EAX is call residue on several return paths; no result consumer or
+// original method spelling is proven. This provisional void API adds no result.
+void GraphicWin::blit_palette_pattern_rows() {
+    Buffer::sync_to_palette(PaletteActive);
+    sync_palette();
+    PaletteActive->set();
+
+    HDC const window_dc = Win::get_hdc();
+    if (window_dc == 0) {
+        return;
+    }
+
+    HDC const buffer_dc = Buffer::get_hdc();
+    if (buffer_dc == 0) {
+        Win::release_hdc();
+        return;
+    }
+
+    int const rows = -dib_.bmiHeader.biHeight;
+    int const width = dib_.bmiHeader.biWidth;
+    unsigned int const polynomial =
+        GraphicWinBlitPolynomialWords[bit_count_signed(rows) - 2];
+
+    unsigned int y = 1;
+    do {
+        if (static_cast<int>(y) < rows) {
+            BitBlt(window_dc, 0, static_cast<int>(y), width, 1,
+                   buffer_dc, 0, static_cast<int>(y), SRCCOPY);
+        }
+        if ((y & 1U) != 0) {
+            y >>= 1;
+        } else {
+            y = (y >> 1) ^ polynomial;
+        }
+    } while (y != 1);
+
+    Win::release_hdc();
+    Buffer::release_hdc(static_cast<int>(y));
+}
+
+// PrevWndFunc, 0x005D5C50. The shared window-procedure pre-filter: route the
+// two messages the owner handles itself (window size and cursor
+// selection) into the object stored in the window's userdata, and hand every
+// other message to Win::window_proc through CallWindowProcA.
 /*
-Purpose: Repaint the window and invalidate the screen area it occupies. A
-         window already inside a redraw is skipped, so a paint hook that
-         redraws again cannot recurse.
-// ORIGINAL: 0x005D5A70 ?redraw@GraphicWin@@QAEXXZ 0x005D5A70-0x005D5B64 BYTE_EXACT
-// symbol    ?redraw@GraphicWin@@UAEXXZ
-// LEVER: `InvalidateRect(...)` called directly instead of through a
-//        manually lazily-resolved function pointer read from a hardcoded
-//        IAT address - the image just calls `dword ptr [0x669304]`
-//        unconditionally, which is what an ordinary imported-function call
-//        already compiles to. Dropped the now-dead
-//        `GraphicWinInvalidateRect`/`GraphicWinInvalidateRectImport`
-//        globals with it. 45/69 -> 69/69.
-// size      244 bytes
-// prototype void (__thiscall ?redraw@GraphicWin@@QAEXXZ)(GraphicWin* this)
-// callers   42   call targets   3
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     0x005D6AC0 0x005ED240 0x005F7E90
-// indirect  0x005D5AA9 0x005D5AAF 0x005D5B59
-Return Value: n/a
-Status: Complete
-Verification note: the calling convention of the 0xA10 paint hook is inferred,
-         not decoded. It is reached by a bare `call eax` at 0x005D5AA9 with
-         nothing pushed and ECX not set, which rules out __thiscall but leaves
-         zero-argument __cdecl and __stdcall indistinguishable - they are
-         ABI-identical here, so either spelling works and neither is a
-         callee-pop fact.
+Purpose: Pre-filter the owner window's messages before the shared window
+         procedure sees them.
+// ORIGINAL: 0x005D5C50 PrevWndFunc 0x005D5C50-0x005D5CEA FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Historical seed git:ee30a69d:src/unrecovered/005d5c50.cpp retains original identity/spans.", "Pinned 5D5C50..5D5CEA handles WM_SIZE at Win virtual slot71 with signed low/high16-bit dimensions; WM_SETCURSOR uses slot85 with zero-extended words and returns its result.", "Win::on_size(unsigned int,int,int) and on_set_cursor(void*,unsigned int,unsigned int) are existing source-owned virtual slots71/85; Dialog::UNK2 calls this free WNDPROC through CallWindowProcA.", "GWL_USERDATA is the same genuine Win view used by the typed message adapters in win.cpp. Keep message-specific userdata lookup, null returns, the four-slot 32-bit stdcall WNDPROC boundary, and Win::window_proc fallback.", "Pinned GraphicWin candidate interval 0x005D4CF0..0x005D716B contains these shared Win-view callback providers among 38 GraphicWin mappings; the 303-byte inter-primary complement is independently classified NOP/INT3 padding. This is an inferred contribution, not proof of a historical object boundary.", "The callback reads the generic Win userdata view and dispatches slots 71 and 85, which the genuine GraphicWin view overrides. Dialog::UNK2 is a concrete CallWindowProcA caller; the original dynamic registration set remains incomplete."], "reason": "Keep this shared Win-view callback provider with the inferred GraphicWin contribution because it dispatches through slots overridden by GraphicWin. Preserve the generic Win receiver/API and external callers; current source correspondence does not prove GraphicWin-only semantics or a historical TU boundary."}
+// symbol    _PrevWndFunc@16
+Status: Coverage transcription - unclaimed body
 */
+extern "C" LRESULT __stdcall PrevWndFunc(HWND window, UINT message,
+                                         WPARAM wparam, LPARAM lparam) {
+    if (message != 5) {
+        if (message != 0x20) {
+            return CallWindowProcA(&Win::window_proc,
+                                   (HWND)window, (UINT)message, (WPARAM)wparam,
+                                   (LPARAM)lparam);
+        }
+        Win *const owner = reinterpret_cast<Win *>(
+            GetWindowLongA((HWND)window, GWL_USERDATA));
+        if (owner != 0) {
+            return owner->on_set_cursor(
+                reinterpret_cast<void *>(wparam),
+                static_cast<unsigned short>(lparam),
+                static_cast<unsigned short>(
+                    static_cast<unsigned int>(lparam) >> 16));
+        }
+        return 0;
+    }
+    Win *const owner = reinterpret_cast<Win *>(
+        GetWindowLongA((HWND)window, GWL_USERDATA));
+    if (owner != 0) {
+        owner->on_size(static_cast<unsigned int>(wparam),
+                       static_cast<short>(lparam),
+                       static_cast<short>(static_cast<unsigned int>(lparam) >> 16));
+    }
+    return 0;
+}
 
 // ORIGINAL: 0x005D5CF0 ?on_paint@GraphicWin@@QAEHPAURECT@@@Z 0x005D5CF0-0x005D620A BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["GraphicWin table66FC50 slot73 and EditBox table66A038 slot73 both select5D5CF0, with an unadjusted Win receiver and Buffer base at444. The original caller ignores a return; use the existing Win void paint signature.", "Original5D5E04 and5D5E56 establish destination clipping;5D61D4 rereads WinBackBuffer before restoring its clip.5D61CF passes width then height to Buffer copy. Real surface Blt and software drawing own separate branches."], "reason": "Recover the inherited GraphicWin paint override selected by the original tables; keep the seed and its original span."}
@@ -1042,8 +1213,6 @@ void GraphicWin::on_size(unsigned int flags, int width, int height) {
     }
 }
 
-
-
 /*
 // ORIGINAL: 0x005D6310 ?on_mouse_move@GraphicWin@@QAEXHHIH@Z 0x005D6310-0x005D632C BYTE_EXACT
 // symbol    ?on_mouse_move@GraphicWin@@UAEXHHIH@Z
@@ -1074,6 +1243,66 @@ void GraphicWin::on_mouse_move(int x, int y, unsigned int keys, int from_parent)
 int GraphicWin::on_set_cursor(void *window, unsigned int hit, unsigned int message) {
     return Win::OnSetCursor(HandleMain, window, hit, message);
 }
+
+// Superseded seed deleted; binding references retain historical provenance.
+// ORIGINAL: 0x005D6350 sub_5d6350 0x005D6350-0x005D637B BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["task:win-message-adapter-owner-extension original identity/spans, claims and useful findings retained from src/recovered/005d6350.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x5d6350 full native body and API/vcall sequence.", "source:src/win.h actual slots16,70,71,74,85; original helper names and caller/registration routes remain unknown.", "Pinned GraphicWin candidate interval 0x005D4CF0..0x005D716B contains this shared Win-view callback among 38 GraphicWin mappings; the 303-byte inter-primary complement is independently classified NOP/INT3 padding. This is an inferred contribution, not proof of a historical object boundary.", "The callback consumes Win userdata and dispatches slot 71, overridden by GraphicWin::on_size; its general Win contract and possible use by other Win views remain intact."], "reason": "Keep this shared Win-view callback provider with the inferred GraphicWin contribution because it dispatches through slots overridden by GraphicWin. Preserve the generic Win receiver/API and external callers; current source correspondence does not prove GraphicWin-only semantics or a historical TU boundary."}
+// symbol    ?win_forward_size@@YAXPAUHWND__@@IHH@Z
+// kind      game
+void __cdecl win_forward_size(HWND hwnd, unsigned int flags, int width, int height) {
+    Win *const owner = reinterpret_cast<Win *>(
+        GetWindowLongA(hwnd, GWL_USERDATA));
+    if (owner != 0) {
+        owner->on_size(flags, width, height);
+    }
+}
+
+// Superseded seed deleted; binding references retain historical provenance.
+// ORIGINAL: 0x005D6380 sub_5d6380 0x005D6380-0x005D63AA BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["task:win-message-adapter-owner-extension original identity/spans, claims and useful findings retained from src/recovered/units/005d6380.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x5d6380 full native body and API/vcall sequence.", "source:src/win.h actual slots16,70,71,74,85; original helper names and caller/registration routes remain unknown.", "Pinned GraphicWin candidate interval 0x005D4CF0..0x005D716B contains this shared Win-view callback among 38 GraphicWin mappings; the 303-byte inter-primary complement is independently classified NOP/INT3 padding. This is an inferred contribution, not proof of a historical object boundary.", "The callback consumes Win userdata and dispatches slot 16, overridden by GraphicWin::on_mouse_move; its general Win contract and possible use by other Win views remain intact."], "reason": "Keep this shared Win-view callback provider with the inferred GraphicWin contribution because it dispatches through slots overridden by GraphicWin. Preserve the generic Win receiver/API and external callers; current source correspondence does not prove GraphicWin-only semantics or a historical TU boundary."}
+// symbol    ?win_forward_mouse_move@@YAXPAUHWND__@@HHI@Z
+// kind      game
+void __cdecl win_forward_mouse_move(HWND hwnd, int x, int y, unsigned int keys) {
+    Win *const owner = reinterpret_cast<Win *>(GetWindowLongA(hwnd, GWL_USERDATA));
+    if (owner != 0) {
+        owner->on_mouse_move(x, y, keys, 0);
+    }
+}
+
+// Superseded seed deleted; binding references retain historical provenance.
+// ORIGINAL: 0x005D63B0 sub_5d63b0 0x005D63B0-0x005D63DE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["task:win-message-adapter-owner-extension original identity/spans, claims and useful findings retained from src/recovered/units/005d63b0.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x5d63b0 full native body and API/vcall sequence.", "source:src/win.h actual slots16,70,71,74,85; original helper names and caller/registration routes remain unknown.", "Pinned GraphicWin candidate interval 0x005D4CF0..0x005D716B contains this shared Win-view callback among 38 GraphicWin mappings; the 303-byte inter-primary complement is independently classified NOP/INT3 padding. This is an inferred contribution, not proof of a historical object boundary.", "The callback consumes Win userdata and dispatches slot 85, overridden by GraphicWin::on_set_cursor; its general Win contract and possible use by other Win views remain intact."], "reason": "Keep this shared Win-view callback provider with the inferred GraphicWin contribution because it dispatches through slots overridden by GraphicWin. Preserve the generic Win receiver/API and external callers; current source correspondence does not prove GraphicWin-only semantics or a historical TU boundary."}
+// symbol    ?win_forward_set_cursor@@YAHPAUHWND__@@PAXII@Z
+// kind      game
+int __cdecl win_forward_set_cursor(HWND hwnd, void *cursor, unsigned int hit,
+                       unsigned int message) {
+    Win *const owner = reinterpret_cast<Win *>(
+        GetWindowLongA(hwnd, GWL_USERDATA));
+    if (owner != 0) {
+        return owner->on_set_cursor(cursor, hit, message);
+    }
+    return 0;
+}
+
+/*
+Purpose: Step the receiver back to the subobject ??_GGraphicWin@@UAEPAXI@Z
+         expects, then forward unchanged.
+// ORIGINAL: 0x005D7160 ??_GGraphicWin@@WEEE@AEPAXI@Z 0x005D7160-0x005D716B FILE BYTE_EXACT
+// symbol    ??_EGraphicWin@@WEEE@AEPAXI@Z
+// CORRECTED from ??3GraphicWin@@SAXPAXI@Z
+//   11 bytes, `sub ecx, 0x444; jmp 0x005D7140` into
+//   ??_GGraphicWin@@UAEPAXI@Z, which executes `ret 4`; no stack access
+//   and the receiver stays in ECX. `WEEE@` re-demangles to
+//   adjustor{1092} and 1092 == 0x444, the constant subtracted
+// size      11 bytes
+// prototype
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+Return Value: the forwarded call's
+Status: Complete
+*/
 
 // The original derived entry delegates non-client rectangle setup to Win.
 // ORIGINAL: 0x005D63E0 ?set_rects@GraphicWin@@QAEXXZ 0x005D63E0-0x005D63E5 FILE BYTE_EXACT
@@ -1225,7 +1454,6 @@ void GraphicWin::on_redraw_nc(RECT *area, int side) {
     }
 }
 
-
 // Superseded seed deleted; binding references retain historical provenance.
 // ORIGINAL: 0x005D68C0 sub_5d68c0 0x005D68C0-0x005D6A42 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:graphicwin-frame-sprite-owner original identity/spans and all seed lessons retained from src/unrecovered/005d68c0.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:5D68C0..5D6A42 complete native stores, guards and signed jg/equality joins.", "source:src/graphicwin.h existing NCSprites and frame fields; Sprite width18/height1C and Win minima134/138; compute_min_size5D7030 corroborates selection and wrap semantics."], "reason": "Recover complete instance frame-sprite publication in genuine GraphicWin with existing NCSprites, Sprite accessors and Win minimum members. apply_frame_sprites is a provisional semantic name; preserve source input order, caption-bit selection, null guards and low32-bit sums before signed comparison."}
@@ -1289,6 +1517,11 @@ void __cdecl GraphicWin::set_def_nc_sprites(NCSprites *sprites) {
         GraphicWinInitDefaults.noncaption_middle = sprites->noncaption_middle;
     }
 }
+
+// RECOVERY_IMPORT: v1 __imp__CallWindowProcA@20 USER32.dll name:CallWindowProcA
+// GetWindowLongA remains bound once in window.cpp; it is the shared USER32 import used by both Win and these callbacks.
+
+// Transported shared Win-view callbacks in the inferred GraphicWin contribution.
 
 // ORIGINAL: 0x005D6AC0 ?overlay_nonclient@GraphicWin@@QAEXPAURECT@@@Z 0x005D6AC0-0x005D6EB7 FILE BYTE_EXACT
 // symbol    ?overlay_nonclient@GraphicWin@@QAEXPAUtagRECT@@@Z
@@ -1437,7 +1670,6 @@ void GraphicWin::load_all_nc_sprites_from_defs() {
     }
 }
 
-
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x005D7030 ?compute_min_size@GraphicWin@@QAEXXZ 0x005D7030-0x005D7140 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Complete original5D7030..5D7140 has no callees. Flag0x10 selects caption or noncaption top corners; bottom corners are shared. Every selected pointer must exist before either previous minimum changes.", "OriginalSprite displayed width18/height1C accesses and signed greater-than branches establish independent horizontal and vertical corner-sum maxima. Preserve low32-bit addition before signed comparison, real Sprite accessors and existing Win minimum members. Seed Buffer receiver casts are incorrect; remove the product pending forwarder without changing the historical unclaimed identity."], "reason": "Recover genuine GraphicWin frame behavior required by the interface asset loader, retaining its original seed identity."}
@@ -1458,253 +1690,4 @@ void GraphicWin::compute_min_size() {
         min_frame_height_ = frame_noncaption_left_->height() + frame_bottom_left_->height();
         min_frame_height_ = max((int)min_frame_height_, frame_bottom_right_->height() + frame_noncaption_right_->height());
     }
-}
-
-
-
-
-/*
-Purpose: Step the receiver back to the subobject ??_GGraphicWin@@UAEPAXI@Z
-         expects, then forward unchanged.
-// ORIGINAL: 0x005D7160 ??_GGraphicWin@@WEEE@AEPAXI@Z 0x005D7160-0x005D716B FILE BYTE_EXACT
-// symbol    ??_EGraphicWin@@WEEE@AEPAXI@Z
-// CORRECTED from ??3GraphicWin@@SAXPAXI@Z
-//   11 bytes, `sub ecx, 0x444; jmp 0x005D7140` into
-//   ??_GGraphicWin@@UAEPAXI@Z, which executes `ret 4`; no stack access
-//   and the receiver stays in ECX. `WEEE@` re-demangles to
-//   adjustor{1092} and 1092 == 0x444, the constant subtracted
-// size      11 bytes
-// prototype 
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-Return Value: the forwarded call's
-Status: Complete
-*/
-
-// The first mask is for two-bit row numbers. The displacement at
-// 0x5D5BF3 is biased by two words into the end of Heap's "Heap Notice!!"
-// string. The other Windows build has the same masks after a different
-// string. Preserve the original unchecked index for heights below two.
-// RECOVERY_OBJECT: v1 0x00696B74 ?GraphicWinBlitPolynomialWords@@3PAIA
-unsigned int GraphicWinBlitPolynomialWords[31] = {
-#include "graphicwin_palette_polynomials.inc"
-};
-
-
-// Historical adapter reasoning is retained below. The recovered method
-// now expresses the genuine Buffer-base call rather than dropping its receiver.
-/*
-Purpose: Forward all four arguments to 005D7A10.
-
-             mov eax,[esp+0x10] / mov edx,[esp+0xc] / push eax
-             mov eax,[esp+0xc] / push edx / mov edx,[esp+0xc]
-             push eax / push edx / add ecx,0x444 / call 005D7A10 / ret 0x10
-
-         The interleaved reads and pushes look like a shuffle and are not: each
-         `[esp+0xc]` is read AFTER a push has moved ESP, so they walk backwards
-         through the arguments and re-push them in the same order.
-
-         `add ecx,0x444` computes a subobject pointer that 005D7A10 never
-         reads - it takes everything from the stack. The adjustment is
-         therefore unobservable, and reproducing it would be copying a leftover
-         rather than the function. That is a claim about the callee, and it is
-         checked: see its recovery above, which reads `[esp+4]` and nothing
-         else.
-
-// ORIGINAL: 0x005D5470 sub_5d5470 0x005D5470-0x005D5492 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"reason":"Recover the status helper and its paired forwarding method in the existing genuine Buffer/GraphicWin owners; retain original results, stack arguments, mappings and historical obligations.","evidence":["Pinned 5D5470 preserves four stack arguments, adjusts ECX by +0x444 and directly calls 5D7A10.","The existing 5D54A0/5D54D0 GraphicWin wrapper family uses the same secondary Buffer base and four-word stack shape.","Buffer's mapped 5D7AE0 loader independently observes PcxInputView data at +0x0C; 5D7A10 tests only that field.","Source names are provisional descriptions; the three unused trailing machine words remain opaque int parameters, not inferred Palette or color semantics."]}
-// Historical project symbol: ?leaf_005d5470_redirect@@YIHPAX0PBXHHH@Z
-// symbol    ?check_pcx_input_data@GraphicWin@@QAEHPAUPcxInputView@@HHH@Z
-// size      34 bytes
-// prototype
-// callers   0   call targets   1
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     0x005D7A10
-Return Value: whatever 005D7A10 returns
-Status: Complete
-*/
-int GraphicWin::check_pcx_input_data(PcxInputView *source,
-                                    int second, int third, int fourth) {
-    return Buffer::check_pcx_input_data(source, second, third, fourth);
-}
-
-/*
-Purpose: Update a screen rectangle of this window: build the client
-         rectangle from the four arguments, hand it to update_window,
-         convert it to screen coordinates and flip exactly that region to
-         the display - the synchronous variant soft_update is the deferred
-         counterpart of.
-
-// ORIGINAL: 0x005D55D0 ?update@GraphicWin@@QAEXHHHHPAUGraphicWin@@@Z 0x005D55D0-0x005D562F FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence":["graphicwin.h declares the exact five-argument member; graphicwin.cpp already owns the adjacent update overloads.","The fifth source parameter remains intentionally unused; this move does not change any address-based callers."],"reason":"Move the existing overload to GraphicWin's actual implementation TU, retaining the unused fifth argument and original full body."}
-// symbol    ?update@GraphicWin@@QAEXHHHHPAV1@@Z
-// size      95 bytes
-// prototype void (__thiscall ?update@GraphicWin@@QAEXHHHHPAUGraphicWin@@@Z)(GraphicWin* this, int, int, int, int, GraphicWin*)
-// callers   2   call targets   4
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     0x005ECFE0 0x005EFD20 0x005F74A0 0x005F7E90
-// Homed from src/recovered/units/005d55d0.cpp. The fifth argument is part
-// of the symbol and dead in the body: the image's 95 bytes are the
-// is_visible guard, the rectangle arithmetic (right = x + width,
-// bottom = y + height) and the three Win calls (update_window at
-// 0x005F74A0, client_to_screen(RECT *) at 0x005ECFE0 and the static
-// __cdecl flip at 0x005EFD20, caller-cleaned), nothing else.
-Status: Coverage transcription - unclaimed body
-*/
-void GraphicWin::update(int x, int y, int width, int height,
-                        GraphicWin *source) {
-    if (is_visible()) {
-        RECT rect;
-        rect.left = x;
-        rect.top = y;
-        rect.right = x + width;
-        rect.bottom = y + height;
-        update_window(&rect);
-        client_to_screen(&rect);
-        flip(&rect);
-    }
-}
-
-// ORIGINAL: 0x005D5B70 sub_5d5b70 0x005D5B70-0x005D5B75 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence":["Pinned5D5B70 is one E9 direct tail jump to5D5B80 and preserves ECX and stack.","No original C++ method name, direct caller or sampled virtual slot is proven; source forwarding member is provisional pending compiler output."],"reason":"Retain the full original forwarding identity in the genuine GraphicWin owner without an executable-address alias or hand-written jump."}
-// symbol    ?blit_palette_pattern_rows_entry@GraphicWin@@QAEXXZ
-// kind thunk
-// LEVER: plain tailcall to a declared nullary callee; last-statement return
-void GraphicWin::blit_palette_pattern_rows_entry() {
-    blit_palette_pattern_rows();
-}
-
-// ORIGINAL: 0x005D5B80 sub_5d5b80 0x005D5B80-0x005D5C4E BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence":["Pinned5D5B80 uses ECX as the same receiver for Win calls and passes GraphicWin+444 as Buffer receiver.","GraphicWin's existing Win,Buffer bases and Buffer DIB width/height fields account for all observed object reads.","Source uses existing PaletteActive, Buffer methods, Win methods, bit_count_signed and BitBlt import; no code-address dependency.","The indexed operand has an addend of -8 relative to the first row mask at 696B74."],"reason":"Provisional descriptive GraphicWin owner for the complete palette-synchronized LFSR row blit; preserve the native branches, lock cleanup and row recurrence."}
-// symbol    ?blit_palette_pattern_rows@GraphicWin@@QAEXXZ
-// kind game
-// TRIED: Win::get_hdc/release_hdc called w/ explicit this (mismatch at implicit-ecx call sites); LFSR loop as do/while matching asm
-// Original EAX is call residue on several return paths; no result consumer or
-// original method spelling is proven. This provisional void API adds no result.
-void GraphicWin::blit_palette_pattern_rows() {
-    Buffer::sync_to_palette(PaletteActive);
-    sync_palette();
-    PaletteActive->set();
-
-    HDC const window_dc = Win::get_hdc();
-    if (window_dc == 0) {
-        return;
-    }
-
-    HDC const buffer_dc = Buffer::get_hdc();
-    if (buffer_dc == 0) {
-        Win::release_hdc();
-        return;
-    }
-
-    int const rows = -dib_.bmiHeader.biHeight;
-    int const width = dib_.bmiHeader.biWidth;
-    unsigned int const polynomial =
-        GraphicWinBlitPolynomialWords[bit_count_signed(rows) - 2];
-
-    unsigned int y = 1;
-    do {
-        if (static_cast<int>(y) < rows) {
-            BitBlt(window_dc, 0, static_cast<int>(y), width, 1,
-                   buffer_dc, 0, static_cast<int>(y), SRCCOPY);
-        }
-        if ((y & 1U) != 0) {
-            y >>= 1;
-        } else {
-            y = (y >> 1) ^ polynomial;
-        }
-    } while (y != 1);
-
-    Win::release_hdc();
-    Buffer::release_hdc(static_cast<int>(y));
-}
-
-// RECOVERY_IMPORT: v1 __imp__CallWindowProcA@20 USER32.dll name:CallWindowProcA
-// GetWindowLongA remains bound once in window.cpp; it is the shared USER32 import used by both Win and these callbacks.
-
-// Transported shared Win-view callbacks in the inferred GraphicWin contribution.
-
-// PrevWndFunc, 0x005D5C50. The shared window-procedure pre-filter: route the
-// two messages the owner handles itself (window size and cursor
-// selection) into the object stored in the window's userdata, and hand every
-// other message to Win::window_proc through CallWindowProcA.
-/*
-Purpose: Pre-filter the owner window's messages before the shared window
-         procedure sees them.
-// ORIGINAL: 0x005D5C50 PrevWndFunc 0x005D5C50-0x005D5CEA FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Historical seed git:ee30a69d:src/unrecovered/005d5c50.cpp retains original identity/spans.", "Pinned 5D5C50..5D5CEA handles WM_SIZE at Win virtual slot71 with signed low/high16-bit dimensions; WM_SETCURSOR uses slot85 with zero-extended words and returns its result.", "Win::on_size(unsigned int,int,int) and on_set_cursor(void*,unsigned int,unsigned int) are existing source-owned virtual slots71/85; Dialog::UNK2 calls this free WNDPROC through CallWindowProcA.", "GWL_USERDATA is the same genuine Win view used by the typed message adapters in win.cpp. Keep message-specific userdata lookup, null returns, the four-slot 32-bit stdcall WNDPROC boundary, and Win::window_proc fallback.", "Pinned GraphicWin candidate interval 0x005D4CF0..0x005D716B contains these shared Win-view callback providers among 38 GraphicWin mappings; the 303-byte inter-primary complement is independently classified NOP/INT3 padding. This is an inferred contribution, not proof of a historical object boundary.", "The callback reads the generic Win userdata view and dispatches slots 71 and 85, which the genuine GraphicWin view overrides. Dialog::UNK2 is a concrete CallWindowProcA caller; the original dynamic registration set remains incomplete."], "reason": "Keep this shared Win-view callback provider with the inferred GraphicWin contribution because it dispatches through slots overridden by GraphicWin. Preserve the generic Win receiver/API and external callers; current source correspondence does not prove GraphicWin-only semantics or a historical TU boundary."}
-// symbol    _PrevWndFunc@16
-Status: Coverage transcription - unclaimed body
-*/
-extern "C" LRESULT __stdcall PrevWndFunc(HWND window, UINT message,
-                                         WPARAM wparam, LPARAM lparam) {
-    if (message != 5) {
-        if (message != 0x20) {
-            return CallWindowProcA(&Win::window_proc,
-                                   (HWND)window, (UINT)message, (WPARAM)wparam,
-                                   (LPARAM)lparam);
-        }
-        Win *const owner = reinterpret_cast<Win *>(
-            GetWindowLongA((HWND)window, GWL_USERDATA));
-        if (owner != 0) {
-            return owner->on_set_cursor(
-                reinterpret_cast<void *>(wparam),
-                static_cast<unsigned short>(lparam),
-                static_cast<unsigned short>(
-                    static_cast<unsigned int>(lparam) >> 16));
-        }
-        return 0;
-    }
-    Win *const owner = reinterpret_cast<Win *>(
-        GetWindowLongA((HWND)window, GWL_USERDATA));
-    if (owner != 0) {
-        owner->on_size(static_cast<unsigned int>(wparam),
-                       static_cast<short>(lparam),
-                       static_cast<short>(static_cast<unsigned int>(lparam) >> 16));
-    }
-    return 0;
-}
-
-// Superseded seed deleted; binding references retain historical provenance.
-// ORIGINAL: 0x005D6350 sub_5d6350 0x005D6350-0x005D637B BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["task:win-message-adapter-owner-extension original identity/spans, claims and useful findings retained from src/recovered/005d6350.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x5d6350 full native body and API/vcall sequence.", "source:src/win.h actual slots16,70,71,74,85; original helper names and caller/registration routes remain unknown.", "Pinned GraphicWin candidate interval 0x005D4CF0..0x005D716B contains this shared Win-view callback among 38 GraphicWin mappings; the 303-byte inter-primary complement is independently classified NOP/INT3 padding. This is an inferred contribution, not proof of a historical object boundary.", "The callback consumes Win userdata and dispatches slot 71, overridden by GraphicWin::on_size; its general Win contract and possible use by other Win views remain intact."], "reason": "Keep this shared Win-view callback provider with the inferred GraphicWin contribution because it dispatches through slots overridden by GraphicWin. Preserve the generic Win receiver/API and external callers; current source correspondence does not prove GraphicWin-only semantics or a historical TU boundary."}
-// symbol    ?win_forward_size@@YAXPAUHWND__@@IHH@Z
-// kind      game
-void __cdecl win_forward_size(HWND hwnd, unsigned int flags, int width, int height) {
-    Win *const owner = reinterpret_cast<Win *>(
-        GetWindowLongA(hwnd, GWL_USERDATA));
-    if (owner != 0) {
-        owner->on_size(flags, width, height);
-    }
-}
-
-// Superseded seed deleted; binding references retain historical provenance.
-// ORIGINAL: 0x005D6380 sub_5d6380 0x005D6380-0x005D63AA BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["task:win-message-adapter-owner-extension original identity/spans, claims and useful findings retained from src/recovered/units/005d6380.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x5d6380 full native body and API/vcall sequence.", "source:src/win.h actual slots16,70,71,74,85; original helper names and caller/registration routes remain unknown.", "Pinned GraphicWin candidate interval 0x005D4CF0..0x005D716B contains this shared Win-view callback among 38 GraphicWin mappings; the 303-byte inter-primary complement is independently classified NOP/INT3 padding. This is an inferred contribution, not proof of a historical object boundary.", "The callback consumes Win userdata and dispatches slot 16, overridden by GraphicWin::on_mouse_move; its general Win contract and possible use by other Win views remain intact."], "reason": "Keep this shared Win-view callback provider with the inferred GraphicWin contribution because it dispatches through slots overridden by GraphicWin. Preserve the generic Win receiver/API and external callers; current source correspondence does not prove GraphicWin-only semantics or a historical TU boundary."}
-// symbol    ?win_forward_mouse_move@@YAXPAUHWND__@@HHI@Z
-// kind      game
-void __cdecl win_forward_mouse_move(HWND hwnd, int x, int y, unsigned int keys) {
-    Win *const owner = reinterpret_cast<Win *>(GetWindowLongA(hwnd, GWL_USERDATA));
-    if (owner != 0) {
-        owner->on_mouse_move(x, y, keys, 0);
-    }
-}
-
-// Superseded seed deleted; binding references retain historical provenance.
-// ORIGINAL: 0x005D63B0 sub_5d63b0 0x005D63B0-0x005D63DE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["task:win-message-adapter-owner-extension original identity/spans, claims and useful findings retained from src/recovered/units/005d63b0.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x5d63b0 full native body and API/vcall sequence.", "source:src/win.h actual slots16,70,71,74,85; original helper names and caller/registration routes remain unknown.", "Pinned GraphicWin candidate interval 0x005D4CF0..0x005D716B contains this shared Win-view callback among 38 GraphicWin mappings; the 303-byte inter-primary complement is independently classified NOP/INT3 padding. This is an inferred contribution, not proof of a historical object boundary.", "The callback consumes Win userdata and dispatches slot 85, overridden by GraphicWin::on_set_cursor; its general Win contract and possible use by other Win views remain intact."], "reason": "Keep this shared Win-view callback provider with the inferred GraphicWin contribution because it dispatches through slots overridden by GraphicWin. Preserve the generic Win receiver/API and external callers; current source correspondence does not prove GraphicWin-only semantics or a historical TU boundary."}
-// symbol    ?win_forward_set_cursor@@YAHPAUHWND__@@PAXII@Z
-// kind      game
-int __cdecl win_forward_set_cursor(HWND hwnd, void *cursor, unsigned int hit,
-                       unsigned int message) {
-    Win *const owner = reinterpret_cast<Win *>(
-        GetWindowLongA(hwnd, GWL_USERDATA));
-    if (owner != 0) {
-        return owner->on_set_cursor(cursor, hit, message);
-    }
-    return 0;
 }
