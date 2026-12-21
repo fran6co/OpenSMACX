@@ -23,7 +23,7 @@ def input_label(text: str) -> LinkInput:
     archive = re.fullmatch(r"([^()]+\.lib)\(([^()]+)\)", text, re.IGNORECASE)
     if archive:
         library, member = archive.groups()
-    elif re.fullmatch(r"[^()]+\.(?:obj|exp)", text, re.IGNORECASE):
+    elif re.fullmatch(r"[^()]+\.(?:obj|exp|res)", text, re.IGNORECASE):
         library, member = None, text
     else:
         raise ValueError("unsupported final-pass input label")

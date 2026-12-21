@@ -69,3 +69,8 @@ def test_import_descriptor_control_symbol_is_not_a_filename():
 def test_no_export_generation_is_required_for_a_plain_executable():
     report = parse_link_log(b"Start Pass1\nEnd Pass1\nStart Pass2\na.obj\nEnd Pass2\n")
     assert report["export_generations"] == 0 and report["input_count"] == 1
+
+
+def test_resource_is_a_distinct_final_input():
+    report = parse_link_log(LOG.replace("End Pass2", "     app.res\nEnd Pass2").encode())
+    assert report["inputs"][-1] == {"label": "app.res", "library": None, "member": "app.res"}

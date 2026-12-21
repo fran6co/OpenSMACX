@@ -217,6 +217,7 @@ set(OPENSMACX_SOURCES
     src/console.cpp
     src/control.cpp
     src/council.cpp
+    src/cursors.cpp
     src/daemon.cpp
     src/danger.cpp
     src/faction.cpp
@@ -347,6 +348,7 @@ set_source_files_properties(
 # Keep the controlled diplomacy/network/overview owners on their measured
 # frame-preserving source profiles; application defaults and link settings stay fixed.
 set_source_files_properties(
+    src/cursors.cpp
     src/daemon.cpp
     src/message.cpp
     src/diplowin.cpp
@@ -532,6 +534,7 @@ set_property(SOURCE
     src/map_grid.cpp
     src/mapwin.cpp
     src/mapwin_terrain.cpp
+    src/cursors.cpp
     src/daemon.cpp
     src/prefwin.cpp
     src/newtechwin.cpp
@@ -575,8 +578,14 @@ add_custom_command(OUTPUT "${icon_res}"
             "${CMAKE_CURRENT_BINARY_DIR}/terranx.rc"
             "${rc_wrapper}" "${VC6_ROOT}/BIN/RC.EXE"
     VERBATIM)
-set_source_files_properties("${icon_res}" PROPERTIES EXTERNAL_OBJECT TRUE)
-target_sources(OpenSMACX PRIVATE "${icon_res}")
+# The original names the module in an empty PE export directory. Pass RC
+# output after the compiled objects, before LINK generates the export object.
+configure_file(src/terranx.def terranx.def COPYONLY)
+add_custom_target(terranx_resources DEPENDS "${icon_res}")
+add_dependencies(OpenSMACX terranx_resources)
+set_property(TARGET OpenSMACX APPEND PROPERTY LINK_DEPENDS
+    "${CMAKE_CURRENT_BINARY_DIR}/terranx.def" "${icon_res}")
+target_link_options(OpenSMACX PRIVATE "/DEF:terranx.def" "terranx.res")
 
 # Table generation is source-only. Recovery also verifies every generated
 # value against the pinned executable before publishing the includes.
