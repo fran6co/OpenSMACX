@@ -17,28 +17,8 @@
  */
 #define DIALOGS_DTOR_INLINE  // stand-in: see ~Dialogs in dialogs.h
 #include "stdafx.h"
-// WORKAROUND(decl): battle_plans 0x0054B1C0 symbol-counter tie (guide 2.5, bucket order of referenced
-// symbols). Header H14 (43a874da9a) put 8 symbols into map.h (wrap_x_in_place; 8 prototypes in its place
-// give the same rows, its name and its position inside map.h are neutral) and battle_plans went 64 -> 136
-// rows at every count of FactionDeclFnPad. Whole-unit fe sweep of this block (FactionDeclFnPad at 20): every
-// fe-exact marker and buy_council_vote exact and battle_plans back to 64 rows at 4, 10, 13, 17, 22, 24, 31,
-// 45, 48 and 61 (136 at most others), so 4. Re-tune after header batches.
-// Re-tuned with propose_attack exact (466ceea153): all others exact at 0,3,7,9,10,13,16,18,23,24,28,30,31,...; 10 also keeps battle_plans at 64.
-// Canary re-tune after the header batches (wip ba02b9c16a): buy_council_vote 0x0053EB50 exact, battle_plans
-// 0x0054B1C0 64 rows (136 elsewhere) and diplomacy_check 0x0053A980 626 rows (not 627) together at 58 and 61;
-// 61 loses propose_attack 0x00545E80, 58 keeps every other marker (checked unit-wide), so 58.
-// After d6335f500b (map.h, proposal_menu's spend), whole-unit fe sweep of this block (DeclFn block at 20): every
-// fe-exact marker, battle_plans 0x0054B1C0, buy_council_vote 0x0053EB50 and propose_attack 0x00545E80 included,
-// exact at 11, 25, 32, 38, 41-42, 44-45, 47, 49, 51-52, 55-56, 60 and 62-63; so 56.
-// After 316f67f4ce (map.h/dialog.h batch), whole-unit fe sweep of this block (DeclFn block at 20): every
-// fe-exact marker, battle_plans 0x0054B1C0 included, exact at 13, 26, 38-39, 45, 50, 52, 54-55, 59 and 62-63; so 55.
-// After r92 (diplomacy_check's max() census), whole-unit fe sweep of this block: every fe-exact marker,
-// propose_attack 0x00545E80 included, exact at 1, 6, 20, 33, 36-37, 39-42, 45-46, 50 and 57-58; so 57.
-// After w3 r109 (diplomacy_check's weapon terms written inline), whole-unit fe sweep of this block:
-// every fe-exact marker, propose_attack, buy_council_vote and battle_plans included, exact at 0, 24,
-// 32-34, 37, 44, 48 and 63; so 33.
-// The two file-local ally selectors shift the tie. Five declarations keep all historical matches.
-// HEADER-PADS: function FactionHeaderPad
+#include "popup.h"
+#include "tutwin.h"
 #include "worldwin.h"
 #include "general.h"
 #include "crt_random_inline.h"
@@ -46,13 +26,11 @@
 #include "time.h"
 #include "win.h"
 #include "faction.h"
-#include "tutwin.h"
 #include "alpha.h"
 #include "base.h"
 #include "council.h"
 #include "path.h"
 #include "councwin.h"
-#include "popup.h"
 #include "dialogs.h"
 #include "text.h"
 #include "game.h"
@@ -81,52 +59,6 @@
 #include "faction_inline.h"  // has_treaty/has_agenda and the shared diplomacy helpers
 #include "filemap.h" // Filemap::open_read
 #include "crt_random.h"
-// WORKAROUND(decl): counter coupling. buy_council_vote (0x0053EB50) lays its
-// post-loop margin store out as the image does (`mov eax, esi; jmp`) only with
-// extra distinct declarations in the unit: with base.h's one-level has_fac,
-// 4-8 unused function declarations match (0-3 do not; 4 extern variables match,
-// 3 and 5 do not). The original's extra declarations are unidentified.
-// The tie-break is the front-end symbol counter modulo 64 (guide 2.5);
-// `recover canary src/faction.cpp` computes the pad count (none since the
-// dead-declaration batch of 2026-11-19: fe sweep exact at 0-22, 27-28 and
-// most of 31-61).
-// After the dead-helper batch (d64959c815), whole-unit fe sweep: buy_council_vote 0x0053EB50 exact at 0-4, 7-9,
-// 11-12, 15-16, 18-21, 23, 28, 35, 46, 48-53, 55, 57, 60, 62-63, so 50, the middle of the widest run.
-// After the EditBox setters (par-5 round 5, 2026-11-19), whole-unit fe sweep: buy_council_vote exact at 0-3, 5-6,
-// 8-9, 12-13, 15-16, 18-19, 21-23, 26, 28-33, 35-36, 38-39, 41-42, 44, 46, 60, 62 (25 and 45 failed to compile in
-// the sweep), so 31, inside the widest run.
-// CANARY: 0x0053EB50 ?buy_council_vote@@YAXHHHH@Z residues 0,2,4-30,32-33,35,38-39,43-47,49-50,54,56-63
-// After header batches H1-H4 (e3964f871c), whole-unit fe sweep of this block: every fe-exact marker exact at
-// 1-8, 12, 15-24, 27-28, 31-46, 48-49, 51, 53, 56-58, 60 and 62 (buy_council_vote 0x0053EB50 2 rows elsewhere;
-// battle_plans 0x0054B1C0 64 rows at every count), so 38, the middle of the widest run.
-// After header H10 (e154b5a33c), whole-unit fe sweep of this block: every fe-exact marker and buy_council_vote
-// 0x0053EB50 exact at 0-5, 7, 9-11, 13-16, 19-20, 23, 26-37, 40-56, 58 and 60-63 (battle_plans 0x0054B1C0
-// 136 rows at every count), so 48, the middle of the widest run.
-// After header H11 (fe9d322807), whole-unit fe sweep of this block: every fe-exact marker and buy_council_vote
-// 0x0053EB50 exact at 0, 2-3, 5, 9, 11-14, 16-24, 26-30, 33-34, 36-41, 44, 61 and 63, so 20, the middle of the
-// widest run.
-// CANARY-PADS: function FactionDeclFnPad
-void FactionDeclFnPad0();
-void FactionDeclFnPad1();
-void FactionDeclFnPad2();
-void FactionDeclFnPad3();
-void FactionDeclFnPad4();
-void FactionDeclFnPad5();
-void FactionDeclFnPad6();
-void FactionDeclFnPad7();
-void FactionDeclFnPad8();
-void FactionDeclFnPad9();
-void FactionDeclFnPad10();
-void FactionDeclFnPad11();
-void FactionDeclFnPad12();
-void FactionDeclFnPad13();
-void FactionDeclFnPad14();
-void FactionDeclFnPad15();
-void FactionDeclFnPad16();
-void FactionDeclFnPad17();
-void FactionDeclFnPad18();
-void FactionDeclFnPad19();
-
 // Both original producers453A20/455EB0 fill192 four-byte pointers to the
 // first24 members of those eight objects, independently bounding
 //76E590..76E890. Initial pointer storage is zero.
@@ -2415,7 +2347,7 @@ void __cdecl pact_of_brotherhood(int faction_id, int faction_id_with) {
 
 // The pact, transferred-map and tutorial paths select distinct script topics.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x0068D5D4 0x0068D5DD $SG63140 0x0053CAF0
+// RECOVERY_LITERAL: v1 0x0068D5D4 0x0068D5DD $SG63120 0x0053CAF0
     X_pops("MAKEPACT", 0x100000,
                  FactionDiplomacyPortraits[faction_id_with], pop_wait);
     if (IsMultiplayerNet != 0) {
@@ -2427,7 +2359,7 @@ void __cdecl pact_of_brotherhood(int faction_id, int faction_id_with) {
     }
 
     parse_says(0, get_pact(faction_id), -1, -1);
-// RECOVERY_LITERAL: v1 0x0068D5E0 0x0068D5EC $SG63143 0x0053CAF0
+// RECOVERY_LITERAL: v1 0x0068D5E0 0x0068D5EC $SG63123 0x0053CAF0
     X_pops("HERESTHEMAP", 0x100000,
                  FactionDiplomacyPortraits[faction_id_with], pop_wait);
     scan_prototypes(faction_id, faction_id_with);
@@ -2445,7 +2377,7 @@ void __cdecl pact_of_brotherhood(int faction_id, int faction_id_with) {
         PluralityDefault = 0;
         parse_says(2, Players[faction_id_with].name_leader, -1, -1);
         parse_says(3, Players[faction_id_with].adj_name_faction, -1, -1);
-// RECOVERY_LITERAL: v1 0x0068D5EC 0x0068D5F1 $SG63146 0x0053CAF0
+// RECOVERY_LITERAL: v1 0x0068D5EC 0x0068D5F1 $SG63126 0x0053CAF0
         X_pop(TutorialPopupCaption, "PACT", nullptr);
     }
 }
@@ -2498,7 +2430,7 @@ void __cdecl make_treaty(int faction_id, int faction_id_with) {
     StringTemp[0] = 0;
 // Treaty, commerce and withdrawal notifications retain their script-topic identities.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x0068D5F4 0x0068D5FF $SG63153 0x0053CE10
+// RECOVERY_LITERAL: v1 0x0068D5F4 0x0068D5FF $SG63133 0x0053CE10
     strcat(StringTemp, "MAKETREATY");
     char number[80];
     const int choice = static_cast<int>(random(0, 2));
@@ -2512,7 +2444,7 @@ void __cdecl make_treaty(int faction_id, int faction_id_with) {
             GenderDefault = Players[faction_id_with].noun_gender;
             PluralityDefault = Players[faction_id_with].is_noun_plural;
             parse_says(0, Players[faction_id_with].noun_faction, -1, -1);
-// RECOVERY_LITERAL: v1 0x0068D600 0x0068D609 $SG63160 0x0053CE10
+// RECOVERY_LITERAL: v1 0x0068D600 0x0068D609 $SG63140 0x0053CE10
             X_pop(TutorialPopupCaption, "COMMERCE", nullptr);
         }
     }
@@ -2522,7 +2454,7 @@ void __cdecl make_treaty(int faction_id, int faction_id_with) {
         PluralityDefault = Players[faction_id_with].is_noun_plural;
         parse_says(0, Players[faction_id_with].noun_faction, -1, -1);
         parse_says(1, Players[faction_id_with].adj_name_faction, -1, -1);
-// RECOVERY_LITERAL: v1 0x0068D60C 0x0068D618 $SG63162 0x0053CE10
+// RECOVERY_LITERAL: v1 0x0068D60C 0x0068D618 $SG63142 0x0053CE10
         NetMsgPrimary.pop("TIMETOLEAVE", 5000, 0, nullptr);
     }
 }
@@ -2578,8 +2510,8 @@ static void say_leader(int title_slot, int name_slot, int faction) {
     parse_says(name_slot, Players[faction].name_leader, -1, -1);
 }
 
-// RECOVERY_LITERAL: v1 0x0068D62C 0x0068D630 $SG63192 0x0053D360
-// RECOVERY_LITERAL: v1 0x0068D630 0x0068D634 $SG63207 0x0053D360
+// RECOVERY_LITERAL: v1 0x0068D62C 0x0068D630 $SG63172 0x0053D360
+// RECOVERY_LITERAL: v1 0x0068D630 0x0068D634 $SG63187 0x0053D360
 // ORIGINAL: 0x0053D360 ?introduce@@YAXHH@Z 0x0053D360-0x0053DCB9;0x0065E53A-0x0065E622 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/0053d360.cpp", "image:terranx_original.exe:0x0053D360"], "reason": "Recover the genuine faction contact/introduction owner using Popup lifetime, typed Player/PlayerData, real diplomacy state and portrait storage; native guards and callee order correct retained seed contradictions."}
 // TRIED: `Popup popup;` RAII reproduces the whole BasePop/Scroll/ FlatButton/Sprite/Dialogs/Spot/Heap teardown cascade structurally (compiles, calls in the right order), but the prologue already diverges at instr #2 (mov vs push) - the frame/SEH setup this compiler emits for that one local doesn't match byte-for-byte. Field offsets into Players (0x00946A50, stride 0x59C) were cross-checked against src/faction.h's real Player layout and line up exactly.
@@ -2837,15 +2769,15 @@ void __cdecl demands_withdrawal(int faction_id, int faction_id_with) {
     case 2:
 // The withdrawal response selects the war, refusal or acceptance script topic.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x0068D674 0x0068D67F $SG63289 0x0053E4C0
+// RECOVERY_LITERAL: v1 0x0068D674 0x0068D67F $SG63269 0x0053E4C0
         NetMsgPrimary.pop("WITHSUNWAR", 5000, 0, 0);
         break;
     case 1:
-// RECOVERY_LITERAL: v1 0x0068D680 0x0068D68A $SG63291 0x0053E4C0
+// RECOVERY_LITERAL: v1 0x0068D680 0x0068D68A $SG63271 0x0053E4C0
         NetMsgPrimary.pop("WITHSUNNO", 5000, 0, 0);
         break;
     case 0:
-// RECOVERY_LITERAL: v1 0x0068D68C 0x0068D697 $SG63293 0x0053E4C0
+// RECOVERY_LITERAL: v1 0x0068D68C 0x0068D697 $SG63273 0x0053E4C0
         NetMsgPrimary.pop("WITHSUNYES", 5000, 0, 0);
         break;
     default:
@@ -3484,18 +3416,18 @@ int __cdecl buy_tech(int faction_id, int other_faction_id, int action,
     return 1;
 }
 
-// RECOVERY_LITERAL: v1 0x0068D75C 0x0068D763 $SG63543 0x00540630
-// RECOVERY_LITERAL: v1 0x0068D764 0x0068D76F $SG63545 0x00540630
-// RECOVERY_LITERAL: v1 0x0068D770 0x0068D77A $SG63547 0x00540630
-// RECOVERY_LITERAL: v1 0x0068D77C 0x0068D784 $SG63555 0x00540630
-// RECOVERY_LITERAL: v1 0x0068D784 0x0068D790 $SG63556 0x00540630
-// RECOVERY_LITERAL: v1 0x0068D790 0x0068D79E $SG63568 0x00540630
-// RECOVERY_LITERAL: v1 0x0068D7A0 0x0068D7AB $SG63574 0x00540630
-// RECOVERY_LITERAL: v1 0x0068D7AC 0x0068D7AE $SG63576 0x00540630
-// RECOVERY_LITERAL: v1 0x0068D7B0 0x0068D7B5 $SG63585 0x00540630
-// RECOVERY_LITERAL: v1 0x0068D7B8 0x0068D7BD $SG63587 0x00540630
-// RECOVERY_LITERAL: v1 0x0068D7C0 0x0068D7CB $SG63588 0x00540630
-// RECOVERY_LITERAL: v1 0x0068D7CC 0x0068D7DA $SG63590 0x00540630
+// RECOVERY_LITERAL: v1 0x0068D75C 0x0068D763 $SG63523 0x00540630
+// RECOVERY_LITERAL: v1 0x0068D764 0x0068D76F $SG63525 0x00540630
+// RECOVERY_LITERAL: v1 0x0068D770 0x0068D77A $SG63527 0x00540630
+// RECOVERY_LITERAL: v1 0x0068D77C 0x0068D784 $SG63535 0x00540630
+// RECOVERY_LITERAL: v1 0x0068D784 0x0068D790 $SG63536 0x00540630
+// RECOVERY_LITERAL: v1 0x0068D790 0x0068D79E $SG63548 0x00540630
+// RECOVERY_LITERAL: v1 0x0068D7A0 0x0068D7AB $SG63554 0x00540630
+// RECOVERY_LITERAL: v1 0x0068D7AC 0x0068D7AE $SG63556 0x00540630
+// RECOVERY_LITERAL: v1 0x0068D7B0 0x0068D7B5 $SG63565 0x00540630
+// RECOVERY_LITERAL: v1 0x0068D7B8 0x0068D7BD $SG63567 0x00540630
+// RECOVERY_LITERAL: v1 0x0068D7C0 0x0068D7CB $SG63568 0x00540630
+// RECOVERY_LITERAL: v1 0x0068D7CC 0x0068D7DA $SG63570 0x00540630
 // ORIGINAL: 0x00540630 ?energy_trade@@YAHHH@Z 0x00540630-0x005410F3 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:diplomacy-actions-owner-coverage", "Pinned540630-5410F3 full decoded instructions and verified literal keys68D74C-68D7CC", "Native54067D other-to-actor pact row;5406F1 tech_ranking35C;540D81/540D93 commerce304;54093B/54094A scaled3/4;540F15 wrapped signed product divided100;54106D storesperiodcount", "historical seed:src/unrecovered/00540630.cpp", "Pinned540958/540960/540967: load F800, unguarded byte at GameTechAchieved9A6670+F800, bit_count;54096F..54098F: subtract1, clamp1..99, signed divide. Independent outgoing FAA8 may be valid when F800=-1; neighboring-storage runtime effects remain unverified."], "reason": "Recover complete faction freebie, energy-for-technology and loan flows through existing typed faction/global owners and real popup/parser/network services. Preserve directed treaty rows, technology versus commerce ranking, wrapped signed valuation, live modal selections, network transfer order, native period-count loan field and the original unguarded selected-technology bitmap read. Invalid-index runtime effects, matching and game acceptance remain unproved."}
 // symbol    ?energy_trade@@YAHHH@Z
@@ -4871,13 +4803,13 @@ void __cdecl propose_trade_maps(int faction_id, int faction_id_with) {
         parse_says(0, Players[faction_id_with].adj_name_faction, -1, -1);
 // Map-trade refusal and proposal use separate script topics.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x0068DA60 0x0068DA68 $SG64099 0x00545D60
+// RECOVERY_LITERAL: v1 0x0068DA60 0x0068DA68 $SG64079 0x00545D60
         X_pops("REJMAPS", 0x100000,
                      FactionDiplomacyPortraits[faction_id_with], pop_wait);
         return;
     }
 
-// RECOVERY_LITERAL: v1 0x0068DA68 0x0068DA72 $SG64100 0x00545D60
+// RECOVERY_LITERAL: v1 0x0068DA68 0x0068DA72 $SG64080 0x00545D60
     X_pops("TRADEMAPS", 0x100000,
                  FactionDiplomacyPortraits[faction_id_with], pop_wait);
 
@@ -6261,14 +6193,14 @@ static inline int base_seen_by_faction(int base_id, int faction_id) {
         || (Bases[base_id].visibility & (1 << faction_id));
 }
 
-// RECOVERY_LITERAL: v1 0x0068DD20 0x0068DD31 $SG64649 0x0054B1C0
-// RECOVERY_LITERAL: v1 0x0068DD34 0x0068DD43 $SG64651 0x0054B1C0
-// RECOVERY_LITERAL: v1 0x0068DD44 0x0068DD52 $SG64654 0x0054B1C0
-// RECOVERY_LITERAL: v1 0x0068DD54 0x0068DD60 $SG64658 0x0054B1C0
-// RECOVERY_LITERAL: v1 0x0068DD60 0x0068DD6B $SG64660 0x0054B1C0
-// RECOVERY_LITERAL: v1 0x0068DD6C 0x0068DD75 $SG64682 0x0054B1C0
-// RECOVERY_LITERAL: v1 0x0068DD78 0x0068DD81 $SG64687 0x0054B1C0
-// RECOVERY_LITERAL: v1 0x0068DD84 0x0068DD8E $SG64689 0x0054B1C0
+// RECOVERY_LITERAL: v1 0x0068DD20 0x0068DD31 $SG64629 0x0054B1C0
+// RECOVERY_LITERAL: v1 0x0068DD34 0x0068DD43 $SG64631 0x0054B1C0
+// RECOVERY_LITERAL: v1 0x0068DD44 0x0068DD52 $SG64634 0x0054B1C0
+// RECOVERY_LITERAL: v1 0x0068DD54 0x0068DD60 $SG64638 0x0054B1C0
+// RECOVERY_LITERAL: v1 0x0068DD60 0x0068DD6B $SG64640 0x0054B1C0
+// RECOVERY_LITERAL: v1 0x0068DD6C 0x0068DD75 $SG64662 0x0054B1C0
+// RECOVERY_LITERAL: v1 0x0068DD78 0x0068DD81 $SG64667 0x0054B1C0
+// RECOVERY_LITERAL: v1 0x0068DD84 0x0068DD8E $SG64669 0x0054B1C0
 // ORIGINAL: 0x0054B1C0 ?battle_plans@@YAXHH@Z 0x0054B1C0-0x0054BEBE;0x0065F662-0x0065F8FC BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x0054B1C0:0054B1C0-0054BEBE,0065F662-0065F8FC", "source:src/planwin.h:PlanWin and genuine MapWin/GraphicWin interfaces", "source:src/faction.h:PlayerData, battle faction state and label declarations", "recovery/tasks/planwin-battle-owner-coverage.json"], "reason": "Use the pinned native body with the real typed owner and preserve the seed's original identity and history."}
 // TRIED: same Popup-teardown-cascade shape as PickWin (mechanical EBP(x) buffer transcription, reused from that pattern). The post-BasePop::exec block (0x54B978-0x54BA25, writing g_0096cdd0/cdd4/da54/da58) is OMITTED - falls straight to the close@PlanWin cascade instead of computing those derived fields, since the base_find/tile-ownership arithmetic there wasn't independently re-verified in the time available. sim 0.18-0.61 across flag sets.
@@ -6800,10 +6732,10 @@ void __cdecl give_a_base(int base_id, int new_owner) {
     base_compute(1);
 }
 
-// RECOVERY_LITERAL: v1 0x0068DE4C 0x0068DE58 $SG64921 0x0054D410
-// RECOVERY_LITERAL: v1 0x0068DE58 0x0068DE65 $SG64923 0x0054D410
-// RECOVERY_LITERAL: v1 0x0068DE68 0x0068DE6F $SG64928 0x0054D410
-// RECOVERY_LITERAL: v1 0x0068DE70 0x0068DE7B $SG64929 0x0054D410
+// RECOVERY_LITERAL: v1 0x0068DE4C 0x0068DE58 $SG64901 0x0054D410
+// RECOVERY_LITERAL: v1 0x0068DE58 0x0068DE65 $SG64903 0x0054D410
+// RECOVERY_LITERAL: v1 0x0068DE68 0x0068DE6F $SG64908 0x0054D410
+// RECOVERY_LITERAL: v1 0x0068DE70 0x0068DE7B $SG64909 0x0054D410
 // ORIGINAL: 0x0054D410 ?base_swap@@YAXHH@Z 0x0054D410-0x0054DC8C BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:diplomacy-actions-owner-coverage", "Pinned original54D410-54DC8C; caller54F77E", "historical seed:src/unrecovered/0054d410.cpp", "Independent native review:54D483/54D4FF name pointers;54D4AC/54D52E former owner;54D5C2-54D5E4 facilities; original dialogue keys and energy/tech/base transfer tuples."], "reason": "Recover complete base exchange, energy purchase and all-technology settlement with real Base/PlayerData fields, original lock/transfer order and source-owned selectors. Native Base+5 is former owner, Base+13h is the name start. Preserve catalogue void ABI: its sole caller does not consume a result."}
 // symbol    ?base_swap@@YAHHH@Z
@@ -7343,11 +7275,11 @@ static int communicate_budget_probe(int x) {
 
 // make_a_proposal's string operands, each read from the image's push operand
 // and checked against the literal text in the body (unpooled, one copy each).
-// RECOVERY_LITERAL: v1 0x0068DF20 0x0068DF2B $SG65133 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF2C 0x0068DF3A $SG65135 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF3C 0x0068DF3E $SG65164 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF40 0x0068DF4C $SG65169 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF4C 0x0068DF5B $SG65173 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF20 0x0068DF2B $SG65113 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF2C 0x0068DF3A $SG65115 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF3C 0x0068DF3E $SG65144 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF40 0x0068DF4C $SG65149 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF4C 0x0068DF5B $SG65153 0x0054F420
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0054F420 0x0054FFAC 0x0054FFD0 0x0054FA67
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0054F420
 // ORIGINAL: 0x0054F420 ?make_a_proposal@@YAXHHH@Z 0x0054F420-0x0054FFAB;0x0065FD5F-0x0065FF4F BYTE_EXACT
@@ -7552,11 +7484,11 @@ void __cdecl make_a_proposal(int faction_id, int other_faction_id,
 
 // Complete retained communicate continuation; the prior unfinished
 // binding/history below remains a historical restoration obligation.
-int communicate_round_down_multiple(int value, int step);
+inline int communicate_round_down_multiple(int value, int step);
 
-// RECOVERY_LITERAL: v1 0x0068E0B8 0x0068E0C5 $SG65532 0x0054FFD0
-// RECOVERY_LITERAL: v1 0x0068E0C8 0x0068E0CA $SG65534 0x0054FFD0
-// RECOVERY_LITERAL: v1 0x0068E0CC 0x0068E0CE $SG65536 0x0054FFD0
+// RECOVERY_LITERAL: v1 0x0068E0B8 0x0068E0C5 $SG65512 0x0054FFD0
+// RECOVERY_LITERAL: v1 0x0068E0C8 0x0068E0CA $SG65514 0x0054FFD0
+// RECOVERY_LITERAL: v1 0x0068E0CC 0x0068E0CE $SG65516 0x0054FFD0
 // ORIGINAL: 0x0054FFD0 ?communicate@@YAXHHH@Z 0x0054FFD0-0x00558980;0x0065FF4F-0x0065FF64 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["original:0x0054FFD0-0x00558980;0x0065FF4F-0x0065FF64", "source:src/unrecovered/0054ffd0.cpp:retained-seed", "task:base-colony-economy-coverage-wave:diplomacy-communicate-link-continuity-20261003", "Retired seed src/unrecovered/0054ffd0.cpp retains its complete original identity, hot/cold spans and historical findings in this owner", "SocialEffect.values_ is the genuine eleven-word indexed owner; original out-of-domain selector effects remain unresolved", "recovery/tests/test_communicate_owner.py: actual-source bounded behavior and mutation controls", "recovery/tasks/owner-coverage-wave-oct6.json"], "reason": "Recover the complete diplomacy conversation, topic and action paths through real faction, Base, social-effect array and UI owners, preserving original unchecked selectors, arithmetic, error and uninitialized-state behavior. Prior unfinished decision retained as history: Explicitly unfinished owner body for link continuity while complete communicate hot/cold behavior remains under recovery. The seed and original mapping are retained; this empty body does not implement diplomacy, reproduce its bytes or satisfy the pending dependency."}
 // TRIED: the seven-way relationship-topic greeting text build (war/ vendetta/truce/treaty/pact, chosen via has_treaty bits and distance, each with its own get_adjective_leader/ get_noun_phrase string chain and jump-table case 0-6) was collapsed to one generic diplomacy_caption() + say_num(0) call. The diplomacy_menu() result loop and its 8-way action dispatch (cases 0/1-2/3/4/5/6/7) were read from the raw disassembly (no Ghidra hypothesis was reliable there either) and reproduced with real callee names/order; the patience/ loop-exit condition nesting is approximated, not exact.
@@ -10737,6 +10669,6 @@ Purpose: Round an integer DOWN to a multiple of another, toward zero.
 Return Value: the largest multiple of `step` no further from zero than `value`
 Status: Complete
 */
-int communicate_round_down_multiple(int value, int step) {
+inline int communicate_round_down_multiple(int value, int step) {
     return value / step * step;
 }
