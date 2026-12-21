@@ -18,6 +18,13 @@
 #include "stdafx.h"
 #include "general.h"
 #include "map.h"
+#include "alpha.h"
+
+// In the Windows image the eight direction names lie between the prototype
+// sort IDs and the save state. The Mac build places the same 32-byte table
+// immediately before the reports globals, like the compass routines.
+// RECOVERY_OBJECT: v1 0x00945D48 ?Compass@@3PAPADA
+LPSTR Compass[MaxCompassNum];      // 0x00945D48
 
 // Radius and compass operations precede the report window in the Mac build.
 // ORIGINAL: 0x005A6510 sub_5a6510 0x005A6510-0x005A6594 BYTE_EXACT

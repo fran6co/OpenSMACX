@@ -782,7 +782,7 @@ void __cdecl prefs_put(LPCSTR key_name, int value, BOOL tgl_binary);
 void __cdecl prefs_save(BOOL save_factions);
 void __cdecl prefs_use();
 BOOL __cdecl labels_init();
-// Alpha owns Compass storage and populates it from #COMPASS.
+// read_rules fills the compass names in radius.cpp from #COMPASS.
 // say_orders indexes this parsed eight-direction table by waypoint direction.
 extern LPSTR Compass[MaxCompassNum];
 // Typed view over Compass's existing #COMPASS parsing and eight-entry

@@ -168,11 +168,6 @@ char *__cdecl sub_584d30(char *dest, char *src, unsigned int count) {
     return result;
 }
 
-// Alpha owns the parsed #COMPASS pointer IDs populated by read_rules.
-// RECOVERY_OBJECT: v1 0x00945D48 ?Compass@@3PAPADA
-LPSTR Compass[MaxCompassNum];      // 0x00945D48
-
-
 // rankings (0x005AC690) writes the eight native dwords at
 // [0x009A64EC,0x009A650C). setup_player's apparent endgame selector
 // cells 0x009A6504/0x009A6508 are entries 6/7 of this same allocation;
