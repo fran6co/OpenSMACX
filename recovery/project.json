@@ -1112,6 +1112,24 @@
           "-c"
         ]
       },
+      "src/energy.cpp": {
+        "flags": [
+          "/nologo",
+          "/TP",
+          "/Zm200",
+          "/GX",
+          "/Og",
+          "/Ot",
+          "/Gs",
+          "/Gy",
+          "/Ob2",
+          "-MT",
+          "/W4",
+          "/Oy-",
+          "/Z7",
+          "-c"
+        ]
+      },
       "src/console_commands.cpp": {
         "flags": [
           "/nologo",

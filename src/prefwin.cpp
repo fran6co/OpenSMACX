@@ -735,7 +735,7 @@ static int label_index(int byte_offset) { return byte_offset / 4; }
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004921E0 ??0PrefWin@@QAE@XZ 0x004921E0-0x004923DA;0x00658930-0x00658ABC FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/004921e0.cpp", "recovery/tasks/prefwin-owner-coverage-wave.json", "Original control parent 8578D8; ctor/destructor member order, 800-pixel branch, checkbox text-context and callback order independently reviewed."], "reason": "Recover the complete PrefWin ownership group through a genuine GraphicWin base and compiler-owned embedded control lifetimes; preserve seed identity, original spans and unresolved discoveries without granting byte claims."}
-PrefWin::PrefWin() : GraphicWin() {}
+// The compiler supplies the default constructor.
 
 // ORIGINAL: 0x00491DF0 ??1PrefWin@@QAE@XZ 0x00491DF0-0x004921DF;0x006586C0-0x00658924 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00491df0.cpp", "recovery/tasks/prefwin-owner-coverage-wave.json", "Original control parent 8578D8; ctor/destructor member order, 800-pixel branch, checkbox text-context and callback order independently reviewed."], "reason": "Recover the complete PrefWin ownership group through a genuine GraphicWin base and compiler-owned embedded control lifetimes; preserve seed identity, original spans and unresolved discoveries without granting byte claims."}
@@ -1264,17 +1264,17 @@ void PrefWin::init() {
   volumeMusicScroll_.set_range(0, 0x7F);
 
   // 0x48F3DD: set_pos and its on_scrolling (virtual, vtable +0xC4) interleaved.
-// RECOVERY_LITERAL: v1 0x00686D00 0x00686D0C $SG55983 0x0048D840
+// RECOVERY_LITERAL: v1 0x00686D00 0x00686D0C $SG55982 0x0048D840
   volumeMainScroll_.set_pos(prefs_get("Main Volume", 0x7F, 0));    // 0x686D00 "Main Volume"
   on_scrolling(0x50, volumeMainScroll_.position());                     // [esi+0xB1B8]
-// RECOVERY_LITERAL: v1 0x00686D0C 0x00686D19 $SG55984 0x0048D840
+// RECOVERY_LITERAL: v1 0x00686D0C 0x00686D19 $SG55983 0x0048D840
   volumeVoiceScroll_.set_pos(prefs_get("Voice Volume", 0x55, 0));  // 0x686D0C "Voice Volume"
   on_scrolling(0x51, volumeVoiceScroll_.position());
-// RECOVERY_LITERAL: v1 0x00686D1C 0x00686D27 $SG55985 0x0048D840
+// RECOVERY_LITERAL: v1 0x00686D1C 0x00686D27 $SG55984 0x0048D840
   volumeSFXScroll_.set_pos(prefs_get("SFX Volume", 0x5F, 0));      // 0x686D1C "SFX Volume"
   on_scrolling(0x52, volumeSFXScroll_.position());
   if (FactionMusic) {  // 0x74DAA0; the shared `push 0` precedes the cmp
-// RECOVERY_LITERAL: v1 0x00686D28 0x00686D35 $SG55987 0x0048D840
+// RECOVERY_LITERAL: v1 0x00686D28 0x00686D35 $SG55986 0x0048D840
     volumeMusicScroll_.set_pos(prefs_get("Music Volume", 0x3F, 0));  // 0x686D28 "Music Volume"
     on_scrolling(0x53, volumeMusicScroll_.position());
   } else {
@@ -1431,13 +1431,13 @@ void PrefWin::destroy() {
     AlphaIniPrefs.announce = warningsFinal_;
     prefs_use();
     prefs_save(0);
-// RECOVERY_LITERAL: v1 0x00686D38 0x00686D44 $SG56006 0x0048FDD0
+// RECOVERY_LITERAL: v1 0x00686D38 0x00686D44 $SG56005 0x0048FDD0
     prefs_put("Main Volume", volumeMainScroll_.position(), 0);
-// RECOVERY_LITERAL: v1 0x00686D44 0x00686D51 $SG56007 0x0048FDD0
+// RECOVERY_LITERAL: v1 0x00686D44 0x00686D51 $SG56006 0x0048FDD0
     prefs_put("Voice Volume", volumeVoiceScroll_.position(), 0);
-// RECOVERY_LITERAL: v1 0x00686D54 0x00686D61 $SG56008 0x0048FDD0
+// RECOVERY_LITERAL: v1 0x00686D54 0x00686D61 $SG56007 0x0048FDD0
     prefs_put("Music Volume", volumeMusicScroll_.position(), 0);
-// RECOVERY_LITERAL: v1 0x00686D64 0x00686D6F $SG56009 0x0048FDD0
+// RECOVERY_LITERAL: v1 0x00686D64 0x00686D6F $SG56008 0x0048FDD0
     prefs_put("SFX Volume", volumeSFXScroll_.position(), 0);
     accepted_ = 0;
   }

@@ -66,8 +66,6 @@ class InfoWin {
   // the selected action either switches a pane or opens help. Kept
   // out-of-line after on_right_click to preserve its direct call.
   void right_menu(int a1, int a2);
-  InfoWin();
-  ~InfoWin();
   void UNK1();
   void on_redraw();
   const RECT &bounds() const { return bounds_; }

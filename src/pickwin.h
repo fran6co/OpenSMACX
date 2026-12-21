@@ -52,7 +52,6 @@ struct PickWinCursor {
 
 class PickWin : public GraphicWin {
  public:
-  PickWin();
   void init(void (__cdecl *callback)(int), int mode, int faction);
   void on_redraw();
   void on_group_clicked(int source, int unused, int mode) override;

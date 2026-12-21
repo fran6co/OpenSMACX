@@ -46,7 +46,6 @@ class ReportWin : public GraphicWin {
   int &shared_report_selection() { return report_selection_; }
   // Original8846E8=876478+E270; report_intel writes the owning window's flag.
   void select_intel_topic() { field_E270_ = 1; }
-  ReportWin();
   void init();
   // Win slot 12: reset and repaint the active ReportIF category.
   virtual void on_redraw();

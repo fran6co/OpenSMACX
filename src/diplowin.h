@@ -67,7 +67,6 @@ class DiploWin : public GraphicWin, public SubInterface {
  public:
   void hide();
   void show(int visible);
-  DiploWin();
   void on_redraw() override;
   void on_button_clicked(int button_id) override;
   void on_status(int mode) override;

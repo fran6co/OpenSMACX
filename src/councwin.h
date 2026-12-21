@@ -56,9 +56,7 @@ class CouncWin : public GraphicWin, public SubInterface {
   void init(int proposal, int faction_id);
   void on_mouse_leave(int a1, int a2);
   void on_mouse_move(int x, int y);
-  // 0x00428620, defined out of line at the foot of councwin.cpp: the image
-  // has a real body there (231 bytes) and it is not inlined anywhere.
-  CouncWin();
+  // VC6 emits the implicit constructor at 0x00428620 after the destructor.
   // NO DECLARED DESTRUCTOR, and that is not an omission: the image's
   // ??1CouncWin (0x00428550) is the compiler's IMPLICIT one - the member
   // teardown chain (the ??_M walk over buttons_[6], the six Fonts in reverse,

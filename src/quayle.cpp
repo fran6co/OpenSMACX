@@ -47,7 +47,7 @@ QuayleWin QuayleWinGlobal;
 // ORIGINAL: 0x00496810 ??0QuayleWin@@QAE@XZ 0x00496810-0x004968B4;0x00658CB0-0x00658D08 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original entry 00496810; retained seed git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00496810.cpp", "recovery/tasks/quaylewin-owner-coverage-wave.json", "QuayleWin constructor layout and virtual-slot evidence; fresh isolated build and host controls"], "reason": "Rehome the retained QuayleWin seed into its real GraphicWin owner with typed subobjects; preserve original spans and historical seed obligations."}
 // TRIED: same shape as 0x00484AC0 (PickTech's ctor) - placement-new for the 7 subobjects (GraphicWin base, FlatButton x2, Spot, ListBox(1), Buffer x2, in disassembly order) plus the 2 vtable stores reproduce the call sequence but not the opaque scaffold's missing SEH-unwind prologue (see 0x00484AC0's note for why).
-QuayleWin::QuayleWin() {}
+// The compiler supplies the default constructor.
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x00496710 ??1QuayleWin@@QAE@XZ 0x00496710-0x00496801;0x00658C40-0x00658CA8 FILE BYTE_EXACT

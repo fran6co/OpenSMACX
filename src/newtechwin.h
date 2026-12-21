@@ -36,7 +36,6 @@ class NewTechWin : public GraphicWin {
   // technology window's source contribution, not instance data.
   static Sprite technology_sprites_[6];
 
-  NewTechWin();
   void exec(int technology_id, int other_faction_id);
   // No destructor is declared: the image's ??1NewTechWin (0x00484810) is
   // compiler-generated - it stores no NewTechWin tables before member

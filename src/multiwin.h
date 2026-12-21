@@ -24,7 +24,6 @@ extern int MultiWindowContactStatusMask;
 // RECOVERY_BASE: v1 MultiWin GraphicWin 0x0 0x0047A590
 class MultiWin : public GraphicWin {
  public:
-  MultiWin();
 
   void draw(int draw_type);
   void draw_time_bonus_markers(RECT *rect);

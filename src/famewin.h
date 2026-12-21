@@ -14,7 +14,6 @@
 class FameWin : public GraphicWin {
  public:
   friend void __cdecl hall_of_fame(int add_current_player);
-  FameWin();
 
   int init();
   void close();

@@ -923,4 +923,4 @@ FameWin g_FAMEWIN;
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x0044B200 ??0FameWin@@QAE@XZ 0x0044B200-0x0044B2F3;0x00654E00-0x00654E8E BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/0044b200.cpp"], "reason": "Typed C++ member lifetime follows the original constructor call sequence; the seed remains the historical body interpretation."}
-FameWin::FameWin() {}
+// The compiler supplies the default constructor.

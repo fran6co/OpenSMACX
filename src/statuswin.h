@@ -51,8 +51,6 @@ class StatusWin {
   void draw_status(int a1, int a2, int a3, int a4, int a5);
 
  public:
-  StatusWin();
-  ~StatusWin();
   void close();
   void set_loc(int x, int y);
   void reset();

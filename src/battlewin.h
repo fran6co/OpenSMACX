@@ -84,11 +84,8 @@ class BattleWin : public SubInterface {
   // directly through explicit qualification rather than virtual dispatch.
   void on_iface_button_clicked(int button_id);
 
-  // DEFINED IN battlewin.cpp, not empty: its marker claims 27 image bytes and
-  // the body was `{ ; }` - the image installs the SubInterface vtable, builds
-  // the Time member at +8, then installs BattleWin's own vtable. Promoted from
-  // src/recovered/units/00422ee0.cpp.
-  BattleWin();
+  // The implicit constructor installs the SubInterface table, constructs
+  // Time at +8 and then installs BattleWin's table.
   // NO DECLARED DESTRUCTOR: the image's ??1BattleWin is two instructions -
   // `add ecx, 8` and a tail `jmp` into ~Time - which is the compiler's
   // IMPLICIT destructor destroying the Time member and nothing else. A

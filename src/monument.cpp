@@ -1780,4 +1780,4 @@ void __cdecl mon_killed_faction(int faction_id, int counterpart) {
 // ORIGINAL: 0x00477C80 ??0MonuWin@@QAE@XZ 0x00477C80-0x00477DC7;0x00656080-0x0065615E BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x00477C80; retired seed provenance git:d8200f17:src/recovered/units/00477c80.cpp; original spans and historical lessons retained.", "image:477C80/477B10 member order and36DC extent; primary66C880 slots12/17/19/25/44.", "image:476A50 binds singleton7F9F58 and independent count7FD634; Player59C and MonumentFaction4F4 strides.", "image:4737EE..475E58 localized owner/grammar cases; 472230/4736E0 resource, clipping, sprite and Spot accesses."], "reason": "Genuine GraphicWin-derived MonuWin owner with actual FlatButton/Spot/Buffer/Sprite members, real callback slots and automatic lifetimes; localized parser owner and grammar inputs follow the original branches rather than current-faction stand-ins."}
 // symbol    ??0MonuWin@@QAE@XZ
-MonuWin::MonuWin() : GraphicWin() {}
+// The compiler supplies the default constructor.

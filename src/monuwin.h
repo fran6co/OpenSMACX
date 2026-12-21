@@ -11,7 +11,6 @@
 class MonuWin : public GraphicWin {
   friend void __cdecl monument(int);
  public:
-  MonuWin();
   int init();
   void on_redraw() override;
   void close();

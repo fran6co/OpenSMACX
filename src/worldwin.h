@@ -53,9 +53,6 @@ class WorldWin : public GraphicWin {
   void set_world_map();
   void show_all();
   void hide_all();
-  // Original CRT initializer 0x004C38B0 constructs WorldClimateWorldWin.
-  // Declared members, including mapWin_'s virtual base, construct automatically.
-  WorldWin();
   void init(int reset_map);
   // Implicit destruction owns mapWin_, both Buffers and the GraphicWin base.
   // Its naturally emitted 0x004C4A70 identity is mapped in worldwin.cpp.

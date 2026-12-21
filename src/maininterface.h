@@ -244,7 +244,6 @@ class MainInterface : public GraphicWin, public SubInterface {
  public:
   // 0x0045BE80: redraw date and available energy for the current interface.
   void set_date(char *text);
-  MainInterface();
   // Ordinary C++ teardown releases owned members in reverse declaration order.
   // No user-declared destructor: the image's ??1MainInterface (0x0045EB80)
   // never re-stores the vtable pointers, which is VC6's implicit destructor.

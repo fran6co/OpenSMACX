@@ -192,8 +192,7 @@ Purpose: Construct the Sprite base, then the three plain members in
 Return Value: n/a
 Status: Complete
 */
-MessageWin::MessageWin() {
-}
+// The compiler supplies the default constructor.
 
 /*
 Purpose: Tear the three plain members down in reverse declaration order
@@ -224,8 +223,7 @@ Purpose: Tear the three plain members down in reverse declaration order
 Return Value: n/a
 Status: Complete
 */
-MessageWin::~MessageWin() {
-}
+// The compiler supplies the destructor.
 
 /*
 Purpose: Unknown; the legacy implementation ignores its arguments and returns.

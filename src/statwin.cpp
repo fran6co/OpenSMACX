@@ -342,8 +342,7 @@ Purpose: Compose a StatusWin from its Caviar, three Font and one Spot
 Return Value: n/a
 Status: Complete
 */
-StatusWin::StatusWin() {
-}
+// The compiler supplies the default constructor.
 
 // THE INTERFACE TEXT COLOURS. One .bss run the boot fills by sampling
 // text.pcx: 0x008C6B5C through 0x008C6E68, 195 ints. The walk writes
@@ -380,8 +379,7 @@ Purpose: Tear down a StatusWin. All five subobjects are ordinary typed
 Return Value: n/a
 Status: Complete
 */
-StatusWin::~StatusWin() {
-}
+// The compiler supplies the destructor.
 
 /*
 Purpose: Unknown; the legacy implementation is a bare return with no body.

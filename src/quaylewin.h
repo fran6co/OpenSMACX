@@ -11,7 +11,6 @@
 // RECOVERY_BASE: v1 QuayleWin GraphicWin 0x0 0x00496810
 class QuayleWin : public GraphicWin {
  public:
-  QuayleWin();
   // Member and base teardown is supplied by the implicit virtual destructor.
 
   int init();

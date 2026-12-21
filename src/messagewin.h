@@ -44,8 +44,6 @@ extern int MessageWinTextBackground;
   */
 class MessageWin : public Sprite {
  public:
-  MessageWin();
-  ~MessageWin();
   void UNK1(int a1, int a2, int a3, int a4, int a5);
   void UNK4(int a1);
   // 0x004718C0 ?on_selected@MessageWin@@QAEXHH@Z. MainInterface's interface

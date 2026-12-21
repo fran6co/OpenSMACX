@@ -66,7 +66,6 @@ class ReportIF : public SubInterface {
 
  public:
   void done();
-  ReportIF();
   void close_labs();
   void close_ops();
   void close_energy();

@@ -875,8 +875,7 @@ Status: Complete
 // constructed in between - and all three are the compiler's now: the base is
 // a real polymorphic interface, the Time a real member, so the body is empty
 // and the two stores plus the out-of-line ??0Time call fall out of it.
-BattleWin::BattleWin() {
-}
+// The compiler supplies the default constructor.
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00421B50 0x00422BFC 0x00422C14 0x00421EAD
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x00421B50 0x00422C14 0x00422C1F 0x00421EA7

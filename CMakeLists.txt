@@ -169,6 +169,7 @@ set(OPENSMACX_SOURCES
     src/deswin.cpp
     src/diplopop.cpp
     src/diplowin.cpp
+    src/energy.cpp
     src/fx.cpp
     src/hallfame.cpp
     src/help.cpp
@@ -351,6 +352,7 @@ set_source_files_properties(
     src/daemon.cpp
     src/message.cpp
     src/diplowin.cpp
+    src/energy.cpp
     src/diplopop.cpp
     src/worldwin.cpp
     PROPERTIES COMPILE_OPTIONS "/Oy-")
@@ -538,6 +540,7 @@ set_property(SOURCE
     src/datalink.cpp
     src/deswin.cpp
     src/diplowin.cpp
+    src/energy.cpp
     src/infowin.cpp
     src/messagewin.cpp
     src/netwin.cpp

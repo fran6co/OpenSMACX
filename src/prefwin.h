@@ -24,7 +24,6 @@ extern ButtonGroup PrefWinButtonGroup;
 // borrowed/owned according to their respective class lifetimes.
 class PrefWin : public GraphicWin {
  public:
-  PrefWin();
   // Implicit destructor: the pinned teardown does not reinstall PrefWin tables.
 
   void init();

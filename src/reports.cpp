@@ -48,85 +48,7 @@ void ReportIfTopPad20();
 void ReportIfTopPad21();
 void ReportIfTopPad22();
 void ReportIfTopPad23();
-void ReportIfTopPad24();
-void ReportIfTopPad25();
-void ReportIfTopPad26();
-void ReportIfTopPad27();
-void ReportIfTopPad28();
-void ReportIfTopPad29();
-void ReportIfTopPad30();
-void ReportIfTopPad31();
-void ReportIfTopPad32();
-void ReportIfTopPad33();
-void ReportIfTopPad34();
-void ReportIfTopPad35();
 #include "stdafx.h"
-// WORKAROUND(decl): on_iface_button_clicked 0x004A6330 counter alignment (guide 2.5, 3.6; history above the
-// old position after help_link.h).
-// Whole-unit fe sweep of this block (after par-2's draw_ops/draw_sat edits): exact at 12-21, 27-46, 48-55 and 58;
-// sat_attack 0x004A0260 keeps 15 rows and draw_sat 0x004AA970 55 at 36, so 36.
-// After par-1's header batch (3974fcd826): every other fe-exact function of the unit stays exact and
-// 0x004A6330 is exact at 4-13, 16-19, 25-29, 40-45 and 55, so 9.
-// After close_ops calls close_projects (par-6 r24): exact at 0, 16-25, 36-40 and 50-55, so 16.
-// After the strings.h extern retirement and veh_stack_top (0534fe63f5): every fe-exact function of the
-// unit stays exact at 6-9, 19, 29-33 and 50-55, so 19.
-// After draw_labs' goto-target rewrite (f734a4927b): every fe-exact function of the unit stays exact at
-// 6-9, 30-34 and 50-55, so 31.
-// CANARY: 0x004A6330 ?on_iface_button_clicked@ReportIF@@UAEXH@Z residues 1,7-10,21-27,38
-// After the ListBox one-value setters (listbox.h set_list_field_8/2C, h1-w2), partial sweep: every fe-exact function of the unit stays exact at 12 (8 flips on_iface_button_clicked), so 12.
-// After header batches H1-H4 (e3964f871c), whole-unit fe sweep of this block: every fe-exact marker exact at 0-11, 20-21,
-// 30-31, 40-41 and 49-63 (on_iface_button_clicked 0x004A6330 2 rows elsewhere); sat_attack 0x004A0260 15 rows
-// at 58-62 (17 at 63 and 0-10), so 60.
-// After header H7 (1caa85171b), whole-unit fe sweep of this block: every fe-exact marker and on_iface_button_clicked
-// exact at 0, 6-10, 18, 26-27 and 35-53; sat_attack 0x004A0260 and draw_sat 0x004AA970 both at 15 rows only at 35-37
-// within those, so 36.
-// After header H9 (184da4804b), whole-unit fe sweep of this block: every fe-exact marker and on_iface_button_clicked
-// exact at 4, 14, 24-25, 35-46 and 57; sat_attack 0x004A0260 and draw_sat 0x004AA970 both at 15 rows only at 42
-// within those (17 at 36), so 42.
-// After header H10 (e154b5a33c), whole-unit fe sweep of this block: every fe-exact marker and on_iface_button_clicked
-// exact at 0, 10, 20-39, 50 and 61-63; sat_attack 0x004A0260 and draw_sat 0x004AA970 both at 15 rows only at 10,
-// 20-21 and 35-38 within those (draw_sat 17 at 42), so 36.
-// After header H11 (fe9d322807), whole-unit fe sweep of this block: every fe-exact marker and on_iface_button_clicked
-// exact at 7, 17-36, 47 and 58-61; sat_attack 0x004A0260 and draw_sat 0x004AA970 both at 15 rows only at 7, 18 and
-// 32-35 within those (both 17 at 36), so 33.
-// After header H12 (74c245c22c), whole-unit fe sweep of this block: every fe-exact marker and on_iface_button_clicked
-// exact at 4-6, 16-28 and 38-57; sat_attack 0x004A0260 and draw_sat 0x004AA970 both at 15 rows only at 16-18, 23 and
-// 25-26 within those, so 17.
-// After draw_intel's invented report_append_leader helper was written out (one function fewer), whole-unit fe
-// sweep: every fe-exact marker and on_iface_button_clicked exact at 0-5, 15, 27-28, 42-48 and 60-63; sat_attack
-// and draw_sat unchanged (15 rows), so 15.
-// After header H14 (wrap_x_in_place), sweep: all others exact at 10, 17-20, 27-33, 36-50, 62-63; so 17.
-// After the draw_projects goto latch (r42-b), sweep: all others exact at 0-5, 32-33, 43-44 and 46-50; so 48.
-// After labs_line's per-arm box tails (r48-g1), ReportIfTopPad sweep: all others exact at 37, 41-43, 47, 50-51
-// and 53 (55 flips sat_attack); so 53.
-// After draw_ops' icon first mention (wkM2), sweep: all others exact at 21, 36, 41-43, 47, 50-52 and 55; so 52.
-// After the header batch 28fe4fe002 (canary re-tune), whole-unit fe sweep of this block: every fe-exact marker,
-// sat_attack 0x004A0260 and on_iface_button_clicked 0x004A6330 included, exact at 40, 44-46, 50, 53-54 and 56; so 53.
-// After 1c8dc191ac (map.h), sweep: every fe-exact marker, sat_attack 0x004A0260 and on_iface_button_clicked
-// 0x004A6330 included, exact at 1-2, 18, 20, 22-25, 27-28, 30, 32, 34, 39-40, 45, 47, 50 and 53; so 47.
-// After 316f67f4ce (map.h/dialog.h batch), sweep: every fe-exact marker, sat_attack 0x004A0260 and
-// on_iface_button_clicked 0x004A6330 included, exact at 16, 30, 35, 39-41, 44-46 and 49; so 46.
-// After batch 161 (GraphicWin::client_to_screen_fwd), sweep: every fe-exact marker, sat_attack 0x004A0260 and
-// on_iface_button_clicked 0x004A6330 included, exact at 10, 24, 26, 33-36, 39, 44 and 57; so 44.
-// After batch 177 (get_specialist writes its parameter, base.h), sweep: every fe-exact marker, sat_attack
-// 0x004A0260 and on_iface_button_clicked 0x004A6330 included, exact at 9, 14, 16-18, 24-25, 30-33, 40, 43 and 56;
-// so 31.
-// CANARY-PADS: function ReportIfDeclFnPad
-void ReportIfDeclFnPad0();
-void ReportIfDeclFnPad1();
-void ReportIfDeclFnPad2();
-void ReportIfDeclFnPad3();
-void ReportIfDeclFnPad4();
-void ReportIfDeclFnPad5();
-void ReportIfDeclFnPad6();
-void ReportIfDeclFnPad7();
-void ReportIfDeclFnPad8();
-void ReportIfDeclFnPad9();
-void ReportIfDeclFnPad10();
-void ReportIfDeclFnPad11();
-void ReportIfDeclFnPad12();
-void ReportIfDeclFnPad13();
-void ReportIfDeclFnPad14();
 #include "interface_fonts.h"
 #include "reportif.h"
 #include "base.h"    // BaseCurrentCount bounds the report's fixed sort workspace
@@ -158,33 +80,13 @@ void ReportIfDeclFnPad14();
 #include "rectangle_operations.h"
 #include "text.h"
 #include "help_link.h"
-// WORKAROUND(decl): counter coupling. After faction.h began defining
-// get_name/get_title and this unit switched to help_link.h, the same
-// this/button reload order also needs more distinct unused function
-// declarations (the window moves with header inline counts; extern variables no longer move
-// it). Only 0x004A6330 changes in the unit's object. With base.h's one-level
-// has_fac, map.h's two wrap inlines and the array-typed RulesTerraforming,
-// RulesOrder, RulesCitizen and Player ideology rows only 12 matches (1-11, 13,
-// 14 and 16 flip it); before those retypes the window was 6-8. spot.h's gated
-// Spot::add RECT inline moved it again. The tie-break is the front-end symbol counter modulo 64 (guide 2.5);
-// `recover canary src/reports.cpp` computes the pad count. Re-tuned
-// 2026-11-19 after the header batch (fe sweep 0-63): exact at 8, 19-23 and
-// 34-61; sat_attack 0x004A0260 (not exact) keeps its 15 rows only at 35-46
-// and 56-61 (17 at 8 and 19-23), so 40, mid-window. Re-tuned again after
-// the dead-declaration batch (fe sweep 0-63): exact at 1, 3-6, 12-17 and
-// 27-32 (0 flips it), so 4.
-// After the dead-helper batch (d64959c815), whole-unit fe sweep: on_iface_button_clicked exact at 24-32,
-// 35-43 and 50-58; sat_attack 0x004A0260 (not exact) keeps 15 rows and draw_sat 0x004AA970 54 at 32, 36, 51, 55, 57-58, so 36.
-// After sat_attack's function-scope attack_target, whole-unit fe sweep: on_iface_button_clicked exact at 26-34, 37-45, 52-60;
-// sat_attack keeps 15 rows and draw_sat 54 at 34, 37, 55, 56, 58, 60, so 37.
-// After the in-place field reads (a6ad496be0), whole-unit fe sweep: on_iface_button_clicked exact at 27-35, 38-46, 53-61;
-// sat_attack keeps 15 rows and draw_sat 54 only at 35, so 35.
-// After Scroll::set_field_A64 and BaseButton::set_bevel_upper (Gamma::exec), whole-unit fe sweep: on_iface_button_clicked
-// exact at 0-18, 29, 40-44, 55-63; sat_attack 15 and draw_sat 54 at 0-3, 29, 43, 55-58, 60-63, so 0: no pads.
-// Re-tuned 2026-11-19 against the sprite.h/popup.h headers: pads here are exact only at 11-12, 49-50 and 60-61,
-// pads right behind stdafx.h (moved there, see below) have a wide window.
-
-
+// WORKAROUND(decl): VC6 register tie in on_iface_button_clicked.
+// CANARY-PADS: function ReportIfDeclFnPad
+void ReportIfDeclFnPad0();
+void ReportIfDeclFnPad1();
+void ReportIfDeclFnPad2();
+void ReportIfDeclFnPad3();
+void ReportIfDeclFnPad4();
 extern char *DatalinkHelpFile;
 // Every report renderer pushes these shared separator objects (0x00682820
 // " ", 0x00682E90 ", ", 0x00682E94 ": ") instead of unit literals; only
@@ -1005,7 +907,7 @@ void ReportWin::on_left_click(int x, int y) {
                     if (base_id >= 1024 && (base_id -= 1024,
                             Bases[base_id].faction_id_current == ConsoleGlobal.faction_id_)) {
                         // The log_say string operand at on_left_click + 0x1DD points here.
-                        // RECOVERY_LITERAL: v1 0x00686ED0 0x00686EE5 $SG61353 0x00496E10
+                        // RECOVERY_LITERAL: v1 0x00686ED0 0x00686EE5 $SG61362 0x00496E10
                         log_say("Global EDBC base set", 0, 0, 0);
                         if (!NetDaemonNet.lock_base(base_id, 0, -1, -1)) {
                             TutWinBaseWindow.soft_zoom(base_id);
@@ -1037,7 +939,7 @@ void ReportWin::on_left_click(int x, int y) {
                         // across log_say instead of reloading it.
                         const int slot = payload;
                         // The log_say string operand at on_left_click + 0x311 points here.
-                        // RECOVERY_LITERAL: v1 0x00686EE8 0x00686F04 $SG61374 0x00496E10
+                        // RECOVERY_LITERAL: v1 0x00686EE8 0x00686F04 $SG61383 0x00496E10
                         log_say("Reports left_click garrison", base_id, slot, 0);
                         TutWinBaseWindow.soft_zoom(base_id);
                         TutWinBaseWindow.garrison_click(slot, x, y, 0);
@@ -1089,7 +991,7 @@ void ReportWin::on_left_click(int x, int y) {
             } else {
                 TutWinBaseWindow.soft_zoom(base_id);
                 // The log_say string operand at on_left_click + 0x51B points here.
-                // RECOVERY_LITERAL: v1 0x00686F04 0x00686F1C $SG61418 0x00496E10
+                // RECOVERY_LITERAL: v1 0x00686F04 0x00686F1C $SG61427 0x00496E10
                 log_say("Base report psych click", 0, 0, 0);
                 if (NetDaemonNet.lock_base(BaseIDCurrentSelected, 0, -1, -1)) return;
                 int i;
@@ -1676,19 +1578,19 @@ static inline void set_lab_button_border(FlatButton *button) {
 // RECOVERY_LITERAL: v2 merged 0x0068353C 0x0068353E ??_C@_01FAFK@?$DO?$AA@ 0x00498B30
 // RECOVERY_LITERAL: v2 merged 0x00683540 0x00683542 ??_C@_01KPOD@?$DN?$AA@ 0x00498B30
 // RECOVERY_LITERAL: v2 merged 0x00683544 0x0068354B ??_C@_06OJDK@$LINK?$DM?$AA@ 0x00498B30
-// RECOVERY_LITERAL: v1 0x00686F5C 0x00686F5E $SG61778 0x00498B30
-// RECOVERY_LITERAL: v1 0x00686F60 0x00686F62 $SG61782 0x00498B30
-// RECOVERY_LITERAL: v1 0x00686F64 0x00686F66 $SG61783 0x00498B30
-// RECOVERY_LITERAL: v1 0x00686F68 0x00686F6A $SG61787 0x00498B30
-// RECOVERY_LITERAL: v1 0x00686F6C 0x00686F6E $SG61788 0x00498B30
-// RECOVERY_LITERAL: v1 0x00686F70 0x00686F72 $SG61792 0x00498B30
-// RECOVERY_LITERAL: v1 0x00686F74 0x00686F76 $SG61794 0x00498B30
-// RECOVERY_LITERAL: v1 0x00686F78 0x00686F7F $SG61831 0x00498B30
-// RECOVERY_LITERAL: v1 0x00686F80 0x00686F8B $SG61835 0x00498B30
-// RECOVERY_LITERAL: v1 0x00686F8C 0x00686F8E $SG61885 0x00498B30
-// RECOVERY_LITERAL: v1 0x00686F90 0x00686F92 $SG61886 0x00498B30
-// RECOVERY_LITERAL: v1 0x00686F94 0x00686F96 $SG61892 0x00498B30
-// RECOVERY_LITERAL: v1 0x00686F98 0x00686F9A $SG61893 0x00498B30
+// RECOVERY_LITERAL: v1 0x00686F5C 0x00686F5E $SG61787 0x00498B30
+// RECOVERY_LITERAL: v1 0x00686F60 0x00686F62 $SG61791 0x00498B30
+// RECOVERY_LITERAL: v1 0x00686F64 0x00686F66 $SG61792 0x00498B30
+// RECOVERY_LITERAL: v1 0x00686F68 0x00686F6A $SG61796 0x00498B30
+// RECOVERY_LITERAL: v1 0x00686F6C 0x00686F6E $SG61797 0x00498B30
+// RECOVERY_LITERAL: v1 0x00686F70 0x00686F72 $SG61801 0x00498B30
+// RECOVERY_LITERAL: v1 0x00686F74 0x00686F76 $SG61803 0x00498B30
+// RECOVERY_LITERAL: v1 0x00686F78 0x00686F7F $SG61840 0x00498B30
+// RECOVERY_LITERAL: v1 0x00686F80 0x00686F8B $SG61844 0x00498B30
+// RECOVERY_LITERAL: v1 0x00686F8C 0x00686F8E $SG61894 0x00498B30
+// RECOVERY_LITERAL: v1 0x00686F90 0x00686F92 $SG61895 0x00498B30
+// RECOVERY_LITERAL: v1 0x00686F94 0x00686F96 $SG61901 0x00498B30
+// RECOVERY_LITERAL: v1 0x00686F98 0x00686F9A $SG61902 0x00498B30
 // ORIGINAL: 0x00498B30 ?draw_labs@ReportWin@@QAEXXZ 0x00498B30-0x0049B1DC BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x00498B30-0x0049B1DC", "git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00498b30.cpp", "Retired recovered seed provenance: source:src/recovered/units/00430b30.cpp", "pinned:0x0049A5FC stores kind0x62 then0x0049A606 stores the chassis name value after the link text and before chassis detail formatting", "pinned:0x0049A7CD stores kind0x63 then0x0049A7D7 stores the weapon name value after the link text and before weapon detail formatting", "pinned:0x0049A9E1 stores kind0x64 then0x0049A9EB stores the armor name value after the link text and before armor detail formatting", "source:src/datalink.h TechnologyHelpEntryName/Kind are the independently observed 4-byte shared objects; Datalink help and tech_achieved reset use the same pair", "source:src/reportif.cpp reportwin_draw_lab_unlock_sections already traverses these same typed Chassis/Weapon/Armor rows and preserves its original lab detail and callback paths"], "reason": "The ReportWin laboratory page is shared by the ordinary report and Datalink entry renderer. Recover its real Buffer hosts, FlatButton members, technology Sprite array and ReportIf fonts; original chart geometry, status rows and unlock-list scans identify these owners. Retain the historical seed for further matching and runtime verification. Preserve the shared technology-help entry name/kind pair at the original chassis, weapon and armor emission points while keeping ReportWin's real two-pass lab/unlock rendering, existing table bounds, section order and link/detail ordering."}
 // TRIED: full pixel-geometry reconstruction of the lab-tier bar chart (labs_line/FUN_0049b450/vtable-slot draw calls with exact coordinate math across up to 15 rows and 4 switch-selected sprite tables) - this pass preserves top-level branch shape and call order, not the per-row layout arithmetic.
@@ -3501,11 +3403,11 @@ static inline int draw_ops_value(int v) { return v; }
 // The page's own literals, read from the push operands at the same offsets of
 // the pinned body (masked exact): "[" +0x27C, "-" +0x312, "]" +0x3D9,
 // "(!)" +0x7E8, "/" +0xC8D.
-// RECOVERY_LITERAL: v1 0x006870A8 0x006870AA $SG62330 0x0049D540
-// RECOVERY_LITERAL: v1 0x006870AC 0x006870AE $SG62332 0x0049D540
-// RECOVERY_LITERAL: v1 0x006870B0 0x006870B2 $SG62345 0x0049D540
-// RECOVERY_LITERAL: v1 0x006870B4 0x006870B8 $SG62369 0x0049D540
-// RECOVERY_LITERAL: v1 0x006870B8 0x006870BA $SG62392 0x0049D540
+// RECOVERY_LITERAL: v1 0x006870A8 0x006870AA $SG62339 0x0049D540
+// RECOVERY_LITERAL: v1 0x006870AC 0x006870AE $SG62341 0x0049D540
+// RECOVERY_LITERAL: v1 0x006870B0 0x006870B2 $SG62354 0x0049D540
+// RECOVERY_LITERAL: v1 0x006870B4 0x006870B8 $SG62378 0x0049D540
+// RECOVERY_LITERAL: v1 0x006870B8 0x006870BA $SG62401 0x0049D540
 void ReportWin::draw_ops() {
     // [ebp-0x10] (imgmerge.py, par-6): the image keeps the queue item cost and both citizen loop indexes in one home
     int v_10;
@@ -4044,11 +3946,11 @@ void ReportWin::draw_projects() {
 // ORIGINAL: 0x0049F350 ?draw_sat@ReportWin@@QAEXXZ 0x0049F350-0x0049FE1E BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/unrecovered/0049f350.cpp", "source:src/reportwin.h", "source:src/reportif.h", "image:original ReportWin instructions, callbacks and lifecycle evidence"], "reason": "Recover this report-window operation in its genuine owner using typed members, natural subobject lifetimes and shared source-owned state; retained catalogue identity and spans remain distinct from current emitted symbols."}
 // The image calls sqrt out of line here (0x49FC32, 0x49FC69).
-// RECOVERY_LITERAL: v1 0x006870DC 0x006870DE $SG62537 0x0049F350
-// RECOVERY_LITERAL: v1 0x006870E0 0x006870E2 $SG62538 0x0049F350
-// RECOVERY_LITERAL: v1 0x006870E4 0x006870E6 $SG62580 0x0049F350
-// RECOVERY_LITERAL: v1 0x006870E8 0x006870F6 $SG62589 0x0049F350
-// RECOVERY_LITERAL: v1 0x006870F8 0x00687106 $SG62590 0x0049F350
+// RECOVERY_LITERAL: v1 0x006870DC 0x006870DE $SG62546 0x0049F350
+// RECOVERY_LITERAL: v1 0x006870E0 0x006870E2 $SG62547 0x0049F350
+// RECOVERY_LITERAL: v1 0x006870E4 0x006870E6 $SG62589 0x0049F350
+// RECOVERY_LITERAL: v1 0x006870E8 0x006870F6 $SG62598 0x0049F350
+// RECOVERY_LITERAL: v1 0x006870F8 0x00687106 $SG62599 0x0049F350
 // draw_sat's floating constants are the linker-folded VC6 __real COMDATs
 // 0x0066D8BC..0x0066D8E0 (6.28f, -0.125, 0.125, 0.0625f, 700.0f, 1.0), read
 // from the operands at the same offsets of the pinned body (masked exact) and
@@ -6244,9 +6146,9 @@ int ReportIF::on_iface_dialog_item_back_draw(::GraphicWin *, int, int, RECT *) {
 // The three log_say texts are this handler's own copies in the pinned image
 // (0x687280, 0x687298, 0x6872B8; on_left_click keeps a separate EDBC copy at
 // 0x686F04). The image's advanced-governor text ends in "set".
-// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG63377 0x004A6330
-// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG63392 0x004A6330
-// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG63403 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG63386 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG63401 0x004A6330
+// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG63412 0x004A6330
 // symbol    ?on_iface_button_clicked@ReportIF@@UAEXH@Z
 void ReportIF::on_iface_button_clicked(int button) {
     int row;
@@ -6497,27 +6399,27 @@ void ReportIF::on_iface_group_clicked(int group, int, int item) {
 // RECOVERY_LITERAL: v2 merged 0x00682E94 0x00682E97 ??_C@_02HFBK@?3?5?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG63518 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG63519 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG63520 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG63529 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG63530 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG63533 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG63542 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG63543 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG63546 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG63574 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG63575 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG63576 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG63579 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG63580 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG63581 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG63584 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG63585 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG63586 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG63589 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG63590 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG63591 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG63527 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG63528 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG63529 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG63538 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG63539 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG63542 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG63551 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG63552 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG63555 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG63583 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG63584 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG63585 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG63588 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG63589 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG63590 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG63593 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG63594 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG63595 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG63598 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG63599 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG63600 0x004A7000
 void ReportIF::draw_labs() {
     char lab_text[80];   // [ebp-0xC8]
     char text[80];       // [ebp-0x78]
@@ -8425,9 +8327,7 @@ Purpose: Construct the SubInterface base, then every
 // flags     frame;sp_ready;purged_ok
 // calls     0x005FA860 0x00607CF0 0x00609DB0 0x0062B7C0 0x006456E4 0x006457C2
 */
-ReportIF::ReportIF() {
-    // Declaration-order construction / reverse-order teardown is automatic.
-}
+// The compiler supplies the default constructor.
 
 /*
 Purpose: Construct every sub-object in image order - a FlatButton[7] run, a
@@ -8463,10 +8363,7 @@ Purpose: Construct every sub-object in image order - a FlatButton[7] run, a
 // flags     frame;sp_ready;purged_ok
 // calls     0x005D4CF0 0x005D7210 0x005FA860 0x006051D0 0x00607CF0 0x00609DB0 0x006161D0 0x00629D60 0x0062B7C0 0x006456E4 0x006457C2
 */
-ReportWin::ReportWin() {
-    // The base and members construct once, in declaration order. The extra
-    // argument at the original ListBox call is its most-derived ABI flag.
-}
+// The compiler supplies the default constructor.
 
 // RECOVERY_GENERATED: v1 vtable 0x0066D754 ? ??_7ReportWin@@6BWin@@@ 0x004AD6B0
 // RECOVERY_GENERATED: v1 vtable 0x0066D74C ? ??_7ReportWin@@6BBuffer@@@ 0x004AD6B0
