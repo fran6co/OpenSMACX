@@ -437,13 +437,6 @@ int SpriteScaleDenominator = 1;  // 0x00696D1C
 int SpriteCachedScaleNumerator = -1;
 // RECOVERY_OBJECT: v2 0x00696D24 0x00696D28 ?SpriteCachedScaleDenominator@@3HA 0x005E3E50
 int SpriteCachedScaleDenominator = -1;
-// RECOVERY_OBJECT: v2 0x009B6624 0x009B6628 ?SpriteScalingRatio@@3MA 0x005E3E50
-float SpriteScalingRatio;
-// RECOVERY_OBJECT: v2 0x009B661C 0x009B6620 ?SpriteMinimumScaledWidth@@3HA 0x005E3E50
-int SpriteMinimumScaledWidth;
-// RECOVERY_OBJECT: v2 0x009B6620 0x009B6624 ?SpriteMinimumScaledHeight@@3HA 0x005E3E50
-int SpriteMinimumScaledHeight;
-
 // Scaling ratios, clipping tables, and renderer clip state are distinct shared
 // cells. The eight renderers share these counts, returned-table cursors and
 // pitches. For example, 5E4DC6/4DD2 publish unit-clipped dimensions; 5E503C
@@ -452,27 +445,7 @@ int SpriteMinimumScaledHeight;
 // prior state. These cells start in the image's zero-filled data tail, not
 // per-call zeroed storage. Other row-tail/dispatch scratch remains unresolved.
 // RECOVERY_OBJECT: v1 0x009B3AB8 ?SpriteRasterYTable@@3PAHA
-int *SpriteRasterYTable;
-// RECOVERY_OBJECT: v1 0x009B3AD4 ?SpriteRasterDestinationColumnCount@@3HA
-int SpriteRasterDestinationColumnCount;
-// RECOVERY_OBJECT: v2 0x009B3AD8 0x009B4758 ?SpriteScalingSteps@@3PAHA 0x005EB20F
-int SpriteScalingSteps[SpriteScalingTableCount];
-// RECOVERY_OBJECT: v1 0x009B475C ?SpriteRasterSourceColumnCount@@3HA
-int SpriteRasterSourceColumnCount;
-// RECOVERY_OBJECT: v2 0x009B4760 0x009B53E0 ?SpriteClippedYSteps@@3PAHA 0x005EABBF
-int SpriteClippedYSteps[SpriteScalingTableCount];
-// RECOVERY_OBJECT: v1 0x009B53E8 ?SpriteRasterDestinationRowCount@@3HA
-int SpriteRasterDestinationRowCount;
-// RECOVERY_OBJECT: v2 0x009B53EC 0x009B606C ?SpriteClippedXSteps@@3PAHA 0x005EAB0F
-int SpriteClippedXSteps[SpriteScalingTableCount];
-// RECOVERY_OBJECT: v1 0x009B606C ?SpriteRasterXTable@@3PAHA
-int *SpriteRasterXTable;
-// RECOVERY_OBJECT: v1 0x009B6074 ?SpriteRasterSourceRowCount@@3HA
-int SpriteRasterSourceRowCount;
-// RECOVERY_OBJECT: v1 0x009B3AC8 ?SpriteRasterDestinationPitch@@3HA
-int SpriteRasterDestinationPitch;
-// RECOVERY_OBJECT: v1 0x009B6070 ?SpriteRasterSourcePitch@@3HA
-int SpriteRasterSourcePitch;
+int *SpriteRasterYTable = 0;
 // Successful unit clipping publishes source then destination row tails
 // (5E40AD/40BF); successful scaled helpers publish destination then source
 // (5E436E/437F). Rejected paths retain prior values. Scaled source tails
@@ -481,22 +454,7 @@ int SpriteRasterSourcePitch;
 // Byte-offset arithmetic below preserves the 32-bit row displacement, not
 // the original shrink selector-zero loop's 2^32-1 repeated pitch additions.
 // RECOVERY_OBJECT: v1 0x009B3ABC ?SpriteRasterSourceRowTail@@3HA
-int SpriteRasterSourceRowTail;
-// RECOVERY_OBJECT: v1 0x009B3ACC ?SpriteRasterDestinationRowTail@@3HA
-int SpriteRasterDestinationRowTail;
-// Unrolled-group count, expansion remainder and mono fill colour cells.
-// RECOVERY_OBJECT: v1 0x009B6078 ?SpriteRasterGroupCount@@3HA
-int SpriteRasterGroupCount;
-// RECOVERY_OBJECT: v1 0x009B4758 ?SpriteRasterGroupRemainder@@3HA
-int SpriteRasterGroupRemainder;
-// RECOVERY_OBJECT: v1 0x009B53E0 ?SpriteRasterMonoColor@@3HA
-int SpriteRasterMonoColor;
-// Saved computed-jump entry of the shrinking remap worker and the
-// expansion workers' column countdown.
-// RECOVERY_OBJECT: v1 0x009B3AC4 ?SpriteRasterShrinkEntry@@3HA
-int SpriteRasterShrinkEntry;
-// RECOVERY_OBJECT: v1 0x009B53E4 ?SpriteRasterColumnCountdown@@3HA
-int SpriteRasterColumnCountdown;
+int SpriteRasterSourceRowTail = 0;
 // The six later workers publish this cell only after both clipping helpers
 // succeed (for example 5E5FEC and 5EA499); rejected, unit and shrink paths
 // leave its prior value stale. The multi-table worker's [source][destination]
@@ -507,7 +465,55 @@ union SpriteRasterRemapPointer {
     unsigned char (*multi)[256];
 };
 // RECOVERY_OBJECT: v1 0x009B3AC0 ?SpriteRasterRemapTable@@3TSpriteRasterRemapPointer@@A
-SpriteRasterRemapPointer SpriteRasterRemapTable;
+SpriteRasterRemapPointer SpriteRasterRemapTable = {0};
+// Saved computed-jump entry of the shrinking remap worker.
+// RECOVERY_OBJECT: v1 0x009B3AC4 ?SpriteRasterShrinkEntry@@3HA
+int SpriteRasterShrinkEntry = 0;
+// RECOVERY_OBJECT: v1 0x009B3AC8 ?SpriteRasterDestinationPitch@@3HA
+int SpriteRasterDestinationPitch = 0;
+// RECOVERY_OBJECT: v1 0x009B3ACC ?SpriteRasterDestinationRowTail@@3HA
+int SpriteRasterDestinationRowTail = 0;
+// RECOVERY_OBJECT: v1 0x009B3AD4 ?SpriteRasterDestinationColumnCount@@3HA
+int SpriteRasterDestinationColumnCount = 0;
+// RECOVERY_OBJECT: v2 0x009B3AD8 0x009B4758 ?SpriteScalingSteps@@3PAHA 0x005EB20F
+int SpriteScalingSteps[SpriteScalingTableCount] = {0};
+// RECOVERY_OBJECT: v1 0x009B4758 ?SpriteRasterGroupRemainder@@3HA
+int SpriteRasterGroupRemainder = 0;
+// RECOVERY_OBJECT: v1 0x009B475C ?SpriteRasterSourceColumnCount@@3HA
+int SpriteRasterSourceColumnCount = 0;
+// RECOVERY_OBJECT: v2 0x009B4760 0x009B53E0 ?SpriteClippedYSteps@@3PAHA 0x005EABBF
+int SpriteClippedYSteps[SpriteScalingTableCount] = {0};
+// RECOVERY_OBJECT: v1 0x009B53E0 ?SpriteRasterMonoColor@@3HA
+int SpriteRasterMonoColor = 0;
+// Column countdown for expansion.
+// RECOVERY_OBJECT: v1 0x009B53E4 ?SpriteRasterColumnCountdown@@3HA
+int SpriteRasterColumnCountdown = 0;
+// RECOVERY_OBJECT: v1 0x009B53E8 ?SpriteRasterDestinationRowCount@@3HA
+int SpriteRasterDestinationRowCount = 0;
+// RECOVERY_OBJECT: v2 0x009B53EC 0x009B606C ?SpriteClippedXSteps@@3PAHA 0x005EAB0F
+int SpriteClippedXSteps[SpriteScalingTableCount] = {0};
+// RECOVERY_OBJECT: v1 0x009B606C ?SpriteRasterXTable@@3PAHA
+int *SpriteRasterXTable = 0;
+// RECOVERY_OBJECT: v1 0x009B6070 ?SpriteRasterSourcePitch@@3HA
+int SpriteRasterSourcePitch = 0;
+// RECOVERY_OBJECT: v1 0x009B6074 ?SpriteRasterSourceRowCount@@3HA
+int SpriteRasterSourceRowCount = 0;
+// RECOVERY_OBJECT: v1 0x009B6078 ?SpriteRasterGroupCount@@3HA
+int SpriteRasterGroupCount = 0;
+
+// Shared four-byte sprite-memory counter: the constructor at 0x005E37E6/
+// 0x005E37EF reads/writes it, and close at 0x005E3833/0x005E383F updates
+// the same scalar. Its original storage is in .data's loader-zero-filled
+// tail, not a pointer into the executable. The constructor adds sizeof(Sprite);
+// pixel-release paths subtract pixel area, so full accounting is still unclear.
+// RECOVERY_OBJECT: v2 0x009B6618 0x009B661C ?SpriteMemoryUsed@@3HA 0x005E37E0
+int SpriteMemoryUsed = 0;
+// RECOVERY_OBJECT: v2 0x009B661C 0x009B6620 ?SpriteMinimumScaledWidth@@3HA 0x005E3E50
+int SpriteMinimumScaledWidth = 0;
+// RECOVERY_OBJECT: v2 0x009B6620 0x009B6624 ?SpriteMinimumScaledHeight@@3HA 0x005E3E50
+int SpriteMinimumScaledHeight = 0;
+// RECOVERY_OBJECT: v2 0x009B6624 0x009B6628 ?SpriteScalingRatio@@3MA 0x005E3E50
+float SpriteScalingRatio = 0.0f;
 
 // Clip skips and transient pixel cursors are local, but counts, table cursors
 // and pitches use the shared storage above. Pixel loops preserve source order,
@@ -1601,14 +1607,6 @@ Status: Complete
 int Sprite::draw_noop(Buffer *, int, int, int, int, int, int) {
     return 0;
 }
-
-// Shared four-byte sprite-memory counter: the constructor at 0x005E37E6/
-// 0x005E37EF reads/writes it, and close at 0x005E3833/0x005E383F updates
-// the same scalar. Its original storage is in .data's loader-zero-filled
-// tail, not a pointer into the executable. The constructor adds sizeof(Sprite);
-// pixel-release paths subtract pixel area, so full accounting is still unclear.
-// RECOVERY_OBJECT: v2 0x009B6618 0x009B661C ?SpriteMemoryUsed@@3HA 0x005E37E0
-int SpriteMemoryUsed = 0;
 
 /*
 Purpose: Legacy stub; the original body returns 0 without reading its
