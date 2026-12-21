@@ -4,7 +4,73 @@
         .model flat
         option casemap:none
 
-EXTERNDEF ?MediaAdpcmTables@@3UMediaAdpcmStorage@@A:BYTE
+; IMA ADPCM has 89 step sizes and a signed four-bit sample code.
+; Shift each contribution separately to preserve the decoder's rounding.
+AdpcmRow MACRO stepSize
+        LOCAL nibble, delta
+        nibble = 0
+        REPT 16
+                delta = stepSize SHR 3
+                IF nibble AND 1
+                        delta = delta + (stepSize SHR 2)
+                ENDIF
+                IF nibble AND 2
+                        delta = delta + (stepSize SHR 1)
+                ENDIF
+                IF nibble AND 4
+                        delta = delta + stepSize
+                ENDIF
+                IF nibble AND 8
+                        DD -delta
+                ELSE
+                        DD delta
+                ENDIF
+                nibble = nibble + 1
+        ENDM
+ENDM
+
+AdpcmDeltas MACRO
+        IRP sizeValue, <7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28>
+                AdpcmRow sizeValue
+        ENDM
+        IRP sizeValue, <31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107, 118>
+                AdpcmRow sizeValue
+        ENDM
+        IRP sizeValue, <130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494>
+                AdpcmRow sizeValue
+        ENDM
+        IRP sizeValue, <544, 598, 658, 724, 796, 876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066>
+                AdpcmRow sizeValue
+        ENDM
+        IRP sizeValue, <2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894, 6484, 7132, 7845, 8630>
+                AdpcmRow sizeValue
+        ENDM
+        IRP sizeValue, <9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767>
+                AdpcmRow sizeValue
+        ENDM
+ENDM
+
+; Both releases retain a copy with byte adjustments just before the
+; coefficient table. No direct reference to this first copy is known.
+_DATA SEGMENT DWORD PUBLIC 'DATA'
+PUBLIC _media_adpcm_deltas, _media_adpcm_index_adjust
+_media_adpcm_deltas LABEL DWORD
+        AdpcmDeltas
+_media_adpcm_index_adjust DB -1, -1, -1, -1, 2, 4, 6, 8
+
+; C++ coefficient lookups at offsets 0 and 16 extend into the first
+; delta row. The assembly decoders keep the step index in bytes.
+PUBLIC ?MediaAdpcmTables@@3UMediaAdpcmStorage@@A
+?MediaAdpcmTables@@3UMediaAdpcmStorage@@A LABEL DWORD
+        DD 0, 240, 460, 392, 0, 0, -208, -220
+adpcm_deltas LABEL DWORD
+        AdpcmDeltas
+adpcm_adjust DD -64, -64, -64, -64, 128, 256, 384, 512
+predictor_left DD 0
+predictor_right DD 0
+step_index_left DD 0
+step_index_right DD 0
+_DATA ENDS
 
 _TEXT SEGMENT DWORD PUBLIC 'CODE'
 
@@ -60,7 +126,7 @@ m5ce640_5ce673:
         and bl, 0fh
         inc esi
 m5ce640_5ce677:
-        add edx, dword ptr [eax + ebx*4 + ?MediaAdpcmTables@@3UMediaAdpcmStorage@@A + 20h]
+        add edx, dword ptr [eax + ebx*4 + adpcm_deltas]
         cmp edx, 7fffh
         jg m5ce640_5ce6d5
         cmp edx, 0ffff8000h
@@ -70,7 +136,7 @@ m5ce640_5ce68e:
         add edi, 2
         inc ecx
         and bl, 7
-        add eax, dword ptr [ebx*4 + ?MediaAdpcmTables@@3UMediaAdpcmStorage@@A + 1660h]
+        add eax, dword ptr [ebx*4 + adpcm_adjust]
         cmp eax, 1600h
         jg m5ce640_5ce6bd
         cmp eax, 0
@@ -131,74 +197,74 @@ m5ce640_5ce6dc:
         mov edx, dword ptr [ebp + 18h]
         mov edx, dword ptr [edx]
         movsx eax, dx
-        mov dword ptr [?MediaAdpcmTables@@3UMediaAdpcmStorage@@A + 1688h], eax
+        mov dword ptr [step_index_left], eax
         shr edx, 10h
         movsx eax, dx
-        mov dword ptr [?MediaAdpcmTables@@3UMediaAdpcmStorage@@A + 168ch], eax
+        mov dword ptr [step_index_right], eax
         mov edx, dword ptr [ebp + 14h]
         mov edx, dword ptr [edx]
         movsx eax, dx
-        mov dword ptr [?MediaAdpcmTables@@3UMediaAdpcmStorage@@A + 1680h], eax
+        mov dword ptr [predictor_left], eax
         shr edx, 10h
         movsx eax, dx
-        mov dword ptr [?MediaAdpcmTables@@3UMediaAdpcmStorage@@A + 1684h], eax
+        mov dword ptr [predictor_right], eax
         mov esi, dword ptr [ebp + 8]
         mov edi, dword ptr [ebp + 0ch]
         xor ebx, ebx
 m5ce6e3_5ce721:
         mov bl, byte ptr [esi]
         shr bl, 4
-        mov eax, dword ptr [?MediaAdpcmTables@@3UMediaAdpcmStorage@@A + 1688h]
-        mov edx, dword ptr [?MediaAdpcmTables@@3UMediaAdpcmStorage@@A + 1680h]
-        add edx, dword ptr [eax + ebx*4 + ?MediaAdpcmTables@@3UMediaAdpcmStorage@@A + 20h]
+        mov eax, dword ptr [step_index_left]
+        mov edx, dword ptr [predictor_left]
+        add edx, dword ptr [eax + ebx*4 + adpcm_deltas]
         cmp edx, 7fffh
         jg m5ce6e3_5ce824
         cmp edx, 0ffff8000h
         jl m5ce6e3_5ce82e
 m5ce6e3_5ce750:
         mov word ptr [edi + ecx*4], dx
-        mov dword ptr [?MediaAdpcmTables@@3UMediaAdpcmStorage@@A + 1680h], edx
+        mov dword ptr [predictor_left], edx
         and bl, 7
-        add eax, dword ptr [ebx*4 + ?MediaAdpcmTables@@3UMediaAdpcmStorage@@A + 1660h]
+        add eax, dword ptr [ebx*4 + adpcm_adjust]
         cmp eax, 1600h
         jg m5ce6e3_5ce810
         cmp eax, 0
         jl m5ce6e3_5ce81a
 m5ce6e3_5ce778:
-        mov dword ptr [?MediaAdpcmTables@@3UMediaAdpcmStorage@@A + 1688h], eax
+        mov dword ptr [step_index_left], eax
         mov bl, byte ptr [esi]
         and bl, 0fh
-        mov eax, dword ptr [?MediaAdpcmTables@@3UMediaAdpcmStorage@@A + 168ch]
-        mov edx, dword ptr [?MediaAdpcmTables@@3UMediaAdpcmStorage@@A + 1684h]
-        add edx, dword ptr [eax + ebx*4 + ?MediaAdpcmTables@@3UMediaAdpcmStorage@@A + 20h]
+        mov eax, dword ptr [step_index_right]
+        mov edx, dword ptr [predictor_right]
+        add edx, dword ptr [eax + ebx*4 + adpcm_deltas]
         cmp edx, 7fffh
         jg m5ce6e3_5ce846
         cmp edx, 0ffff8000h
         jl m5ce6e3_5ce850
 m5ce6e3_5ce7ac:
         mov word ptr [edi + ecx*4 + 2], dx
-        mov dword ptr [?MediaAdpcmTables@@3UMediaAdpcmStorage@@A + 1684h], edx
+        mov dword ptr [predictor_right], edx
         and bl, 7
-        add eax, dword ptr [ebx*4 + ?MediaAdpcmTables@@3UMediaAdpcmStorage@@A + 1660h]
+        add eax, dword ptr [ebx*4 + adpcm_adjust]
         cmp eax, 1600h
         jg m5ce6e3_5ce838
         cmp eax, 0
         jl m5ce6e3_5ce83f
 m5ce6e3_5ce7cd:
-        mov dword ptr [?MediaAdpcmTables@@3UMediaAdpcmStorage@@A + 168ch], eax
+        mov dword ptr [step_index_right], eax
         add ecx, 1
         inc esi
         cmp ecx, dword ptr [ebp + 10h]
         jl m5ce6e3_5ce721
-        mov edx, dword ptr [?MediaAdpcmTables@@3UMediaAdpcmStorage@@A + 1684h]
+        mov edx, dword ptr [predictor_right]
         shl edx, 10h
-        mov ecx, dword ptr [?MediaAdpcmTables@@3UMediaAdpcmStorage@@A + 1680h]
+        mov ecx, dword ptr [predictor_left]
         mov dx, cx
         mov ecx, dword ptr [ebp + 14h]
         mov dword ptr [ecx], edx
-        mov edx, dword ptr [?MediaAdpcmTables@@3UMediaAdpcmStorage@@A + 168ch]
+        mov edx, dword ptr [step_index_right]
         shl edx, 10h
-        mov ecx, dword ptr [?MediaAdpcmTables@@3UMediaAdpcmStorage@@A + 1688h]
+        mov ecx, dword ptr [step_index_left]
         mov dx, cx
         mov ecx, dword ptr [ebp + 18h]
         mov dword ptr [ecx], edx

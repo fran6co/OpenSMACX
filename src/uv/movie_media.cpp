@@ -61,6 +61,19 @@ inline int media_fixed_mul(int factor, int value) {
 }
 #pragma warning(default : 4035)
 
+// Both Windows releases keep pointers to these strings immediately before
+// the transform tables. No consumer of the identification strings is known.
+extern char media_version_text[];
+extern char media_rgb_text[];
+// RECOVERY_OBJECT: v1 0x00691EF4 ?media_version@@3PBDB
+const char *media_version = media_version_text;
+// RECOVERY_OBJECT: v1 0x00691EF8 ?media_rgb_id@@3PBDB
+const char *media_rgb_id = media_rgb_text;
+// RECOVERY_OBJECT: v1 0x00691EFC ?media_rgb_text@@3PADA
+char media_rgb_text[] = "RGB15324546";
+// RECOVERY_OBJECT: v1 0x00691F08 ?media_version_text@@3PADA
+char media_version_text[] = "Play uV/uV2 Version 1.50, Martin Griffiths, Electronic Arts UK 1997";
+
 // Minimum source table read by native builders 5CC940 and 5CD2D0. Their
 // indexed accesses cover 64 DWORDs at 0x691F4C..0x69204B; this does not claim
 // an extent for surrounding original data.
@@ -87,6 +100,15 @@ static DWORD media_block_quant_order[64] = {
     22, 26, 27, 29, 32, 35, 40, 48, 26, 27, 29, 32, 35, 40, 48, 58,
     26, 27, 29, 34, 38, 46, 56, 69, 27, 29, 35, 38, 46, 56, 69, 83,
 };
+
+// The hand-written decoder owns both IMA tables. They start on four-byte
+// boundaries in both releases. VC6 aligns the large C++ aggregate to eight.
+// RECOVERY_OBJECT: v1 0x0069214C _media_adpcm_deltas
+extern "C" int media_adpcm_deltas[89][16];
+// RECOVERY_OBJECT: v1 0x0069378C _media_adpcm_index_adjust
+extern "C" signed char media_adpcm_index_adjust[8];
+// RECOVERY_OBJECT: v2 0x00693794 0x00694E24 ?MediaAdpcmTables@@3UMediaAdpcmStorage@@A 0x005CE6E3
+extern MediaAdpcmStorage MediaAdpcmTables;
 
 int __fastcall sub_5cdad0(IDirectDraw2 *, IDirectDrawSurface2 **, int, int, int);
 void __cdecl sub_5cd3b0(char, char, char, char, char, char,
@@ -187,7 +209,7 @@ static inline void media_read_signed_field(BYTE *&p, unsigned int &count,
 }
 
 // 5CDB90/5CDD10's coefficient views overlap each other and the beginning of
-// the existing general.cpp IMA delta table. All are views into the one
+// the second IMA delta table. All are views into the one
 // source-owned MediaAdpcmTables POD declared in general.h; never duplicate
 // the initial 20 words or read the executable's fixed addresses.
 // Macros, not `int *const` locals: VC6 reads such a pointer from storage
