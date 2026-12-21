@@ -35,12 +35,11 @@
 #include "stringstruct.h"
 #include <cstring>
 
-// 0x008A6268 is the sole original reference to this process-wide filename
-// scratch space (SetupWin::do_menu at 0x004ADB4B). The right-side menu may
-// append a filename suffix. Its original extent is not established; reserve
-// ample product storage without asserting an exact original data span.
-// RECOVERY_OBJECT: v1 0x008A6268 ?SetupMenuFileScratch@@3PADA
-char SetupMenuFileScratch[1024];
+// The Popup overload passes an empty filename. The Mac string at 0x2B43C
+// ends immediately before "script.txt". The Windows address is in BSS,
+// eight bytes before the aligned SocialWin. The callee never appends to it.
+// RECOVERY_OBJECT: v2 0x008A6268 0x008A6269 ?SetupMenuEmptyFilename@@3PADA 0x004ADB20
+char SetupMenuEmptyFilename[] = "";
 
 // ORIGINAL: 0x004AD880 ??0SetupWin@@QAE@XZ 0x004AD880-0x004AD9C0;0x006595D0-0x0065960C BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason":"Recover the complete body in its genuine C++ owner, with real embedded members, shared virtual bases, lifecycle and parent operations. Compiler-generated overrides/adjustors replace executable-address or vbtable stand-ins; no current matching claim is granted.","evidence":["git:391d42a9:src/recovered/units/004ad880.cpp","image:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf","recovery/tasks/ui-eight-owner-coverage.json","Original entry 0x004ad880; physical VC6 COFF emitted symbol ??0SetupWin@@QAE@XZ."]}
@@ -206,7 +205,7 @@ int SetupWin::do_menu(Popup *popup, int menu_kind, int flags) {
     menu_popup_ = popup;
     switch (menu_kind) {
     case 1: {
-        const int result = do_menu_rightside(SetupMenuFileScratch, flags);
+        const int result = do_menu_rightside(SetupMenuEmptyFilename, flags);
         menu_popup_ = nullptr;
         return result;
     }
