@@ -8950,14 +8950,9 @@ L_579201:
 // vehicle's move and reports whether the turn moved on.
 // ---------------------------------------------------------------------------
 
-// Original direct-address writable .data strings passed to the logging calls.
-// RECOVERY_OBJECT: v2 0x0068EAFC 0x0068EB0F ?LogEnemyVehicleDone@@3PADA 0x00579240
-char LogEnemyVehicleDone[] = "Enemy Vehicle DONE";
-// RECOVERY_OBJECT: v2 0x0068EB10 0x0068EB25 ?LogEnemyVehicleAction@@3PADA 0x00579240
-char LogEnemyVehicleAction[] = "Enemy Vehicle ACTION";
-// RECOVERY_OBJECT: v2 0x0068EB28 0x0068EB36 ?LogEnemyVehicle@@3PADA 0x00579240
-char LogEnemyVehicle[] = "Enemy Vehicle";
-
+// RECOVERY_LITERAL: v1 0x0068EAFC 0x0068EB0F $SG61685 0x00579240
+// RECOVERY_LITERAL: v1 0x0068EB10 0x0068EB25 $SG61693 0x00579240
+// RECOVERY_LITERAL: v1 0x0068EB28 0x0068EB36 $SG61696 0x00579240
 // ORIGINAL: 0x00579240 ?enemy_veh@@YAHH@Z 0x00579240-0x005794C8 BYTE_EXACT
 // LEVER (2026-11-07, enemy TU): byte-exact once (1) the faction is an int
 //        local passed through two identity switches before zoc_any - the
@@ -9034,7 +9029,7 @@ int __cdecl enemy_veh(int veh_id) {
 
     if (!veh_moves(veh_id)) {
         if (IsMultiplayerNet != 0) {
-            log_say(LogEnemyVehicleDone, veh_id, 0, 0);
+            log_say("Enemy Vehicle DONE", veh_id, 0, 0);
         }
         if (is_local_turn) {
             synch_veh(veh_id);
@@ -9058,7 +9053,7 @@ after_move:
             message[0] = 0;
             _itoa(veh_id, number_text, 10);
             strcat(message, number_text);
-            log_say(LogEnemyVehicleAction, message, Vehs[veh_id].order,
+            log_say("Enemy Vehicle ACTION", message, Vehs[veh_id].order,
                     Vehs[veh_id].waypoint_x[0], Vehs[veh_id].waypoint_y[0]);
         }
 
@@ -9069,7 +9064,7 @@ after_move:
         if (IsMultiplayerNet != 0) {
             message[0] = Vehs[veh_id].move_to_ai_type;
             message[1] = 0;
-            log_say(LogEnemyVehicle, message, veh_id, Vehs[veh_id].x,
+            log_say("Enemy Vehicle", message, veh_id, Vehs[veh_id].x,
                     Vehs[veh_id].y);
         }
     }
