@@ -1583,10 +1583,6 @@ int VehBattleModifier[BattleModifierCount];  // 0x009155F0
 // RECOVERY_OBJECT: v2 0x0090F554 0x0090F7D4 ?VehBattleDisplay@@3PAY0FA@DA 0x004228A9
 char VehBattleDisplay[BattleModifierCount][BattleLabelCapacity];  // 0x0090F554
 
-// boom temporarily suppresses one vehicle while redrawing the affected tile,
-// then restores -1. This is separate from the Console's selected vehicle.
-// RECOVERY_OBJECT: v2 0x00689F30 0x00689F34 ?VehDrawSuppressedVehicle@@3HA 0x005593E0
-int VehDrawSuppressedVehicle = -1;
 // Independent original selection scratch words; both start at -1. The
 // selection painter uses these source-owned words, not original addresses.
 // Provisional names (H13): battle_fight stores the attacking vehicle in the
@@ -1595,6 +1591,10 @@ int VehDrawSuppressedVehicle = -1;
 int BattleDrawAttacker = -1;
 // RECOVERY_OBJECT: v4 0x00689F2C ?VehDrawSelection689F2C@@3HA target ?BattleDrawDefender@@3HA
 int BattleDrawDefender = -1;
+// boom temporarily suppresses one vehicle while redrawing the affected tile,
+// then restores -1. This is separate from the Console's selected vehicle.
+// RECOVERY_OBJECT: v2 0x00689F30 0x00689F34 ?VehDrawSuppressedVehicle@@3HA 0x005593E0
+int VehDrawSuppressedVehicle = -1;
 // The paired arrays are indexed by the prototype weapon byte (+0x25). The
 // original reads both at 0x504DB0..0x504DF7; the first selects a 16-frame
 // indexed-sprite bank and the second selects its explosion colour group.
@@ -2281,18 +2281,10 @@ void __cdecl battle_kill_chaff(int veh_id, int *attacker_out,
     }
 }
 
-// The battle-resolution messages. Each is the (label, icon) pair a
-// NetMsgPrimary.pop takes: the label is the phrase id key, the icon the small
-// portrait drawn beside the line.
-// RECOVERY_OBJECT: v2 0x0068A0A8 0x0068A0AF ?VehLabelMORALE@@3PADA 0x005062B0
-char VehLabelMORALE[] = "MORALE";
-// RECOVERY_OBJECT: v2 0x0068A098 0x0068A0A6 ?VehIconBATWON_SM_PCX@@3PADA 0x005062B0
-char VehIconBATWON_SM_PCX[] = "batwon_sm.pcx";
-// RECOVERY_OBJECT: v2 0x0068A0C0 0x0068A0C8 ?VehLabelMORALE2@@3PADA 0x005062B0
-char VehLabelMORALE2[] = "MORALE2";
-// RECOVERY_OBJECT: v2 0x0068A0B0 0x0068A0BE ?VehIconBATWON2_SM_PCX@@3PADA 0x005062B0
-char VehIconBATWON2_SM_PCX[] = "batwon_sm.pcx";
-
+// RECOVERY_LITERAL: v1 0x0068A098 0x0068A0A6 $SG62475 0x005062B0
+// RECOVERY_LITERAL: v1 0x0068A0A8 0x0068A0AF $SG62476 0x005062B0
+// RECOVERY_LITERAL: v1 0x0068A0B0 0x0068A0BE $SG62477 0x005062B0
+// RECOVERY_LITERAL: v1 0x0068A0C0 0x0068A0C8 $SG62478 0x005062B0
 /*
 Purpose: Bump a vehicle up a morale step, and say so.
 // ORIGINAL: 0x005062B0 ?promote@@YAXH@Z 0x005062B0-0x0050648B BYTE_EXACT
@@ -2345,17 +2337,14 @@ void __cdecl promote(int veh_id) {
 
     parse_says(1, VehPrototypes[Vehs[veh_id].proto_id].veh_name, -1, -1);
 
-    if (Vehs[veh_id].proto_id < 0x40) {
-        if (Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating < 0) {
-            parse_say(0, Morale[morale_veh(veh_id, 1, 0)].name_lifecycle, -1, -1);
-            NetMsgPrimary.pop(VehLabelMORALE2, 0xffffec78, 0,
-                             VehIconBATWON2_SM_PCX);
-            return;
-        }
+    if (Vehs[veh_id].proto_id >= 0x40 ||
+        Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating >= 0) {
+        parse_say(0, Morale[morale_veh(veh_id, 1, 0)].name, -1, -1);
+        NetMsgPrimary.pop("MORALE", "batwon_sm.pcx");
+        return;
     }
-
-    parse_say(0, Morale[morale_veh(veh_id, 1, 0)].name, -1, -1);
-    NetMsgPrimary.pop(VehLabelMORALE, 0xffffec78, 0, VehIconBATWON_SM_PCX);
+    parse_say(0, Morale[morale_veh(veh_id, 1, 0)].name_lifecycle, -1, -1);
+    NetMsgPrimary.pop("MORALE2", "batwon_sm.pcx");
 }
 
 /*

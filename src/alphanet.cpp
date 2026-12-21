@@ -12,6 +12,9 @@
 // RECOVERY_BINDING: v1 {"evidence": ["git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/recovered/units/004e29e0.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the independent historical exact seed.", "git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/recovered/units/004e29e0.cpp"], "reason": "Existing real xpops4args wrapper drives whole create/join operation. Superseded scaffold retired at user request; historical claims and seed findings are transferred, not freshly granted. Current matching/restoration and any documented unfinished stages remain obligations."}
 // kind      game
 // symbol    ?do_join_or_create@AlphaNet@@QAEHXZ
+// RECOVERY_LITERAL: v1 0x00689298 0x0068929F $SG56812 0x004E2AB4
+// RECOVERY_LITERAL: v1 0x006892B8 0x006892BF $SG56816 0x004E2AD8
+// RECOVERY_LITERAL: v1 0x006892D8 0x006892DF $SG56820 0x004E2AF3
 // ORIGINAL: 0x004E2A30 ?create@AlphaNet@@QAEHXZ 0x004E2A30-0x004E2E4B;0x0065C664-0x0065C771 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:0e184947304cbb843b26264d5145e9b9b452cf16:src/unrecovered/004e2a30.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the transferred historical seed findings and complete original spans.", "git:0e184947304cbb843b26264d5145e9b9b452cf16:src/unrecovered/004e2a30.cpp", "Historical seed spelling ?create@AlphaNet@@QAEHXZ; current source mapping ?create@AlphaNet@@QAEHXZ; emitted symbol ?create@AlphaNet@@QAEHXZ."], "reason": "Create flow with typed node/session fields; preserve complete seed EH spans. Superseded seed retired after owner review; original spans, existing claims and useful seed findings remain in source. This cleanup grants no new match or acceptance claim."}
 // symbol    ?do_create@AlphaNet@@QAEHXZ
@@ -19,6 +22,9 @@
 // Historical seed observations (not fresh measurements or acceptance):
 // TRIED: automatic Popup dtor cascade for the SEH frame (LEVER #1); direct pushes for start()/X_pop() arg order re-derived from disasm; join_session/positioning logic transcribed twice (matches two inlined copies in the original). Diverges at instruction #15 (register alloc order for the shared cleanup path), not re-derived further.
 // TRIED: mirrors the recovered sibling ?join@AlphaNet@@QAEHXZ (src/unrecovered/004e2e50.cpp) - a stack `Popup popup;` gives the SEH frame/alloca/dtor cascade for free (LEVER #1). Reaches MISMATCH #10 (`lea` vs `push`, a register-allocation detail a few instructions into the body) with this shape. Measured: capturing join_session's result AND the *g_0093d4f0 read into two named locals and branching/returning from BOTH (`int savedResult = *g_0093d4f0; if(joined==0){...return 0;} return savedResult;`) makes the compiler drop the SEH frame entirely (regresses to MISMATCH #0, `push`->`mov` at the very first instruction) even though the ORIGINAL disassembly has this exact duplicated-cleanup shape; inlining the join_session call straight into the `if` condition and reading *g_0093d4f0 only on the return statement (no intermediate locals) keeps the frame. Not chased further - a VC6 /GX codegen threshold this pass's budget does not cover.
+// RECOVERY_LITERAL: v1 0x00689318 0x0068931F $SG56838 0x004E2EB2
+// RECOVERY_LITERAL: v1 0x0068934C 0x00689353 $SG56845 0x004E2F34
+// RECOVERY_LITERAL: v1 0x00689368 0x0068936F $SG56849 0x004E2F5B
 // ORIGINAL: 0x004E2E50 ?join@AlphaNet@@QAEHXZ 0x004E2E50-0x004E31D6;0x0065C771-0x0065C7EC FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/unrecovered/004e2e50.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the independent historical exact seed."], "reason": "Session enumeration/cursor/selection flow; negative popup branch bypasses seek in original and reviewed correction."}
 // symbol    ?do_join@AlphaNet@@QAEHXZ
@@ -100,25 +106,6 @@ NetWinSessionDataStorage NetWinSessionData;
 // config_players and the network receive path subsequently populate them.
 // RECOVERY_OBJECT: v4 0x0090DB98 0x0090E778 ?NetWinLobbyRows@@3PAUNetWinLobbyRow@@A 0x0047B450 target ?NetWinLobbyRows@@3UNetWinLobbyRowsStorage@@A
 NetWinLobbyRowsStorage NetWinLobbyRows;
-
-// Language arrays declare seven bytes; original allocation bounds and lifetimes remain unproved.
-// Eight distinct writable original seven-byte script-name instances are
-// observed at the respective call operands. These provisional role names
-// preserve that storage identity; historical global names and TU are unproved.
-// RECOVERY_OBJECT: v1 0x00689238 ?AlphaNetServiceScript@@3PADA
-char AlphaNetServiceScript[7] = "jackal";
-// RECOVERY_OBJECT: v1 0x00689298 ?AlphaNetCreateScript@@3PADA
-char AlphaNetCreateScript[7] = "jackal";
-// RECOVERY_OBJECT: v1 0x006892B8 ?AlphaNetMissingSessionScript@@3PADA
-char AlphaNetMissingSessionScript[7] = "jackal";
-// RECOVERY_OBJECT: v1 0x006892D8 ?AlphaNetMissingPlayerScript@@3PADA
-char AlphaNetMissingPlayerScript[7] = "jackal";
-// RECOVERY_OBJECT: v1 0x00689318 ?AlphaNetJoinScript@@3PADA
-char AlphaNetJoinScript[7] = "jackal";
-// RECOVERY_OBJECT: v1 0x0068934C ?AlphaNetNoSessionsScript@@3PADA
-char AlphaNetNoSessionsScript[7] = "jackal";
-// RECOVERY_OBJECT: v1 0x00689368 ?AlphaNetSessionsScript@@3PADA
-char AlphaNetSessionsScript[7] = "jackal";
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
 
@@ -279,6 +266,7 @@ static void pick_service_probe(int x) {
     if (x == 7) x = 8;
 }
 
+// RECOVERY_LITERAL: v1 0x00689238 0x0068923F $SG56767 0x004E27F0
 // ORIGINAL: 0x004E26E0 ?pick_service@AlphaNet@@QAEHPAH@Z 0x004E26E0-0x004E29DF;0x0065C630-0x0065C664 BYTE_EXACT
 // kind      game
 // Historical TRIED record predates separating the complete ServiceList cleanup helper below.
@@ -293,7 +281,7 @@ int AlphaNet::pick_service(int *allow_pbem) {
     if (popup == 0) return 4;
     int result = poll_services(&providers);
     if (result == 0) {
-        result = popup->start(AlphaNetServiceScript, "SELECTSERVICE", -1, 0, 0x42, 0);
+        result = popup->start("jackal", "SELECTSERVICE", -1, 0, 0x42, 0);
         if (result == 0) {
             providers.seek_pos(-1);
             for (int row = 0; row < providers.num(); ++row) {
@@ -322,8 +310,8 @@ int AlphaNet::do_join_or_create() {
     // 4E 45 54 43 4F 4E 4E 45 43 54 5F 4A 4F 49 4E 5F 4F 52 5F 43 52 45 41
     // 54 45 00 at 0x689240. This writable-data correspondence does not claim
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x689240 0x68925A $SG56798 0x4E29E0
-    // RECOVERY_LITERAL: v1 0x68925C 0x689263 $SG56799 0x4E29E0
+    // RECOVERY_LITERAL: v1 0x689240 0x68925A $SG56792 0x4E29E0
+    // RECOVERY_LITERAL: v1 0x68925C 0x689263 $SG56793 0x4E29E0
     const int selected = x_pop_caption_flags("jackal", "NETCONNECT_JOIN_OR_CREATE", 0x50, 0);
     if (selected < 0) return 1;
     if (selected == 1) {
@@ -341,9 +329,9 @@ int AlphaNet::do_create() {
     prefs_get("Net Name", "---", 0);
     strcpy(ParseStrBuffer[1].str, TextBufferGetPtr);
     for (;;) {
-        if (x_pop_caption_value_flags(AlphaNetCreateScript, "NETCONNECT_CREATE", 0x1F, 0x44, 0) == -1) return 0;
-        if (ParseStrBuffer[0].str[0] == 0) X_pop(AlphaNetMissingSessionScript, "NETCONNECT_NEED_SESSION", 0);
-        else if (ParseStrBuffer[1].str[0] == 0) X_pop(AlphaNetMissingPlayerScript, "NETCONNECT_NEED_PLAYER", 0);
+        if (x_pop_caption_value_flags("jackal", "NETCONNECT_CREATE", 0x1F, 0x44, 0) == -1) return 0;
+        if (ParseStrBuffer[0].str[0] == 0) X_pop("jackal", "NETCONNECT_NEED_SESSION", 0);
+        else if (ParseStrBuffer[1].str[0] == 0) X_pop("jackal", "NETCONNECT_NEED_PLAYER", 0);
         else break;
     }    prefs_put("Net Session", ParseStrBuffer[0].str);
     prefs_put("Net Name", ParseStrBuffer[1].str);
@@ -359,7 +347,7 @@ int AlphaNet::do_join() {
     Popup popup;
     prefs_get("Net Name", "---", 0);
     strcpy(ParseStrBuffer[0].str, TextBufferGetPtr);
-    if (x_pop_caption_value_flags(AlphaNetJoinScript, "NETCONNECT_JOIN", 0x1F, 0x44, 0) == -1) return 0;
+    if (x_pop_caption_value_flags("jackal", "NETCONNECT_JOIN", 0x1F, 0x44, 0) == -1) return 0;
     prefs_put("Net Name", ParseStrBuffer[0].str);
     int selected;
 again:
@@ -370,11 +358,11 @@ again:
     }
     NetDaemonNet.enumerate_sessions(&ledger_, 0);
     if (ledger_.entry_count_ == 0) {
-        X_pop(AlphaNetNoSessionsScript, "NETCONNECT_SESSION_NOT_FOUND", 0);
+        X_pop("jackal", "NETCONNECT_SESSION_NOT_FOUND", 0);
         if (ConsoleGroupAction != 1) return 0;
         goto again;
     }
-    popup.start(AlphaNetSessionsScript, "NETCONNECT_SESSIONS", -1, 0, 0x42);
+    popup.start("jackal", "NETCONNECT_SESSIONS", -1, 0, 0x42);
     ledger_.seek_pos(-1);
     for (int row = 0; row < ledger_.num(); ++row) {
         popup.item(ledger_.next_name(), row);
