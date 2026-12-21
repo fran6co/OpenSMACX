@@ -60,8 +60,8 @@
 
 // 0x00689218 - the DirectPlay application GUID the lobby check registers the
 // session under, bytes read off the image. The trailing words spell "DEST".
-// RECOVERY_OBJECT: v2 0x00689218 0x00689228 ?LobbyAppGuid@@3U_GUID@@B 0x004E31E0
-const GUID LobbyAppGuid = {0x02D1B480, 0xD680, 0x11D0,
+// RECOVERY_OBJECT: v2 0x00689218 0x00689228 ?LobbyAppGuid@@3U_GUID@@A 0x004E31E0
+GUID LobbyAppGuid = {0x02D1B480, 0xD680, 0x11D0,
                                   {0x82, 0x1E, 0x44, 0x45, 0x53, 0x54, 0x00, 0x00}};
 
 // Superseded seed deleted; seed paths below are historical Git provenance.

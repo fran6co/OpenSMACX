@@ -1442,13 +1442,13 @@ char ConsoleStrMenuSimple[] = "MENUSIMPLE";  // 0x0068A9CC
 char ConsoleStrMenuDetail[] = "MENUDETAIL";  // 0x0068A9C0
 // The caption/label popup passes this separate body-key object at 0x0068AA0C.
 // RECOVERY_OBJECT: v1 0x0068AA0C _StrScenarioObjectivesPopup
-static const char StrScenarioObjectivesPopup[] = "OBJECTIVES";
+static char StrScenarioObjectivesPopup[] = "OBJECTIVES";
 // Its title argument uses this distinct writable object at 0x0068AA18.
 // RECOVERY_OBJECT: v1 0x0068AA18 _StrScenarioObjectivesTitle
 static char StrScenarioObjectivesTitle[] = "SCENARIO";
 // One Console-owned confirmation string is shared by the original quit/new/menu/key callers.
 // RECOVERY_OBJECT: v2 0x0068A7D4 0x0068A7E2 _ConsoleReallyWimpOut 0x0051BFAD
-static const char ConsoleReallyWimpOut[] = "REALLYWIMPOUT";
+static char ConsoleReallyWimpOut[] = "REALLYWIMPOUT";
 // RECOVERY_OBJECT: v2 0x0068A8E0 0x0068A8ED ?ConsoleStrTerraSurvey2@@3PADA 0x00515530
 char ConsoleStrTerraSurvey2[] = "TERRASURVEY2";  // 0x0068A8E0
 // RECOVERY_OBJECT: v2 0x0068A8D4 0x0068A8DF ?ConsoleStrTechChange@@3PADA 0x00515010
@@ -3548,8 +3548,8 @@ void Console::quit_game() {
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original 00514B30; retained seed src/recovered/units/00514b30.cpp", "Native514B55..64 passes the low-byte greater-than-one boolean into bit_count. Native514D10 writes closed-network==0 to93A948 GameRestartQueued,514D16 sets9B2068 ExitTurnLoop. Existing typed close-network helper reproduces lock clear/transport close; scenario, PBEM, ironman and replay branches remain distinct.", "recovery/tasks/console-scenario-owner-wave.json; native scope decisions preserve the original baseline"], "reason": "Recover the complete Console command in its genuine owner, retaining original spans and seed evidence. Typed state and lifecycle/network APIs replace seed address arithmetic; this source binding is not byte, reference, structure or runtime acceptance."}
 void Console::retire_game() { // 0x00514B30
     // This function owns a separate static string for the distinct retirement pointer.
-// RECOVERY_OBJECT: v1 0x0068A818 _?retire_wimpout@?1??retire_game@Console@@QAEXXZ@4QBDB
-    static const char retire_wimpout[] = "REALLYWIMPOUT";
+// RECOVERY_OBJECT: v1 0x0068A818 _?retire_wimpout@?1??retire_game@Console@@QAEXXZ@4PADA
+    static char retire_wimpout[] = "REALLYWIMPOUT";
     int closed_network = 0;
     if (GameDataStateStorage.fields_.game_rules_ & RULES_IRONMAN) {
         auto_save();

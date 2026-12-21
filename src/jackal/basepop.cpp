@@ -1889,8 +1889,8 @@ BasePopConfigCallback BasePopDefaultField3094;  // 0x009B8CF8
 
 // The dword immediately below the class-defaults table, file-backed and
 // shipped as -1. See the note beside the extern in basepop.h.
-// RECOVERY_OBJECT: v2 0x00696EC0 0x00696EC4 ?BasePopDefaultExecResult@@3IB 0x006037CF
-const uint32_t BasePopDefaultExecResult = 0xFFFFFFFF;  // 0x00696EC0
+// RECOVERY_OBJECT: v2 0x00696EC0 0x00696EC4 ?BasePopDefaultExecResult@@3IA 0x006037CF
+uint32_t BasePopDefaultExecResult = 0xFFFFFFFF;  // 0x00696EC0
 
 // Where the last modal popup's client area started. See basepop.h.
 // RECOVERY_OBJECT: v2 0x009B8DC4 0x009B8DC8 ?BasePopModalLeft@@3HA 0x00602600

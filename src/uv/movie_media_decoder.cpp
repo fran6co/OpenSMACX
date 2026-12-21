@@ -4905,7 +4905,7 @@ struct MediaHResultText {
 };
 
 // RECOVERY_OBJECT: v1 0x00694E28 _media_hresult_texts
-static const MediaHResultText media_hresult_texts[] = {
+static MediaHResultText media_hresult_texts[] = {
     {0x88760005L, "DDERR_ALREADYINITIALIZED"},
     {0x8876000AL, "DDERR_CANNOTATTACHSURFACE"},
     {0x88760014L, "DDERR_CANNOTDETACHSURFACE"},
@@ -5001,7 +5001,7 @@ static const MediaHResultText media_hresult_texts[] = {
 };
 
 // RECOVERY_OBJECT: v1 0x00695B34 _media_hresult_unknown
-static const char media_hresult_unknown[] = "Uknown Error Code";
+static char media_hresult_unknown[] = "Uknown Error Code";
 
 // ORIGINAL: 0x005CF120 sub_5cf120 0x005CF120-0x005CF144 BYTE_EXACT
 // symbol    @sub_5cf120@4
@@ -5013,7 +5013,7 @@ extern "C" char *__fastcall sub_5cf120(int code) {
     if (code == media_hresult_texts[i].result)
       return (char *)media_hresult_texts[i].text;
   }
-  return (char *)media_hresult_unknown;
+  return media_hresult_unknown;
 }
 
 

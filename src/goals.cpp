@@ -1672,8 +1672,8 @@ int __cdecl study_artifact(int veh_id) {
 // The ordinary tables also contain the stationary centre at index eight.
 // Eight directions followed by the centre, sampled by scoot setup's nine
 // iterations. Both complete initial runs are present in original .rdata.
-// RECOVERY_OBJECT: v2 0x0066EF50 0x0066EF74 ?VehMoveDeltaX@@3PAHA 0x004BFE00
-int VehMoveDeltaX[9] = {1, 2, 1, 0, -1, -2, -1, 0, 0};
+// RECOVERY_OBJECT: v2 0x0066EF50 0x0066EF74 ?VehMoveDeltaX@@3QBHB 0x004BFE00
+const int VehMoveDeltaX[9] = {1, 2, 1, 0, -1, -2, -1, 0, 0};
 
-// RECOVERY_OBJECT: v2 0x0066EF74 0x0066EF98 ?VehMoveDeltaY@@3PAHA 0x004BFE00
-int VehMoveDeltaY[9] = {-1, 0, 1, 2, 1, 0, -1, -2, 0};
+// RECOVERY_OBJECT: v2 0x0066EF74 0x0066EF98 ?VehMoveDeltaY@@3QBHB 0x004BFE00
+const int VehMoveDeltaY[9] = {-1, 0, 1, 2, 1, 0, -1, -2, 0};

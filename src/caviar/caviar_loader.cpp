@@ -71,21 +71,21 @@ uint32_t vox_record_count = 0;  // 0x009BE69C, records created, bumped per creat
 // image: a data SLOT at 0x00698A9C holds the string's pointer and the body
 // loads through it. Keep that writable pointer slot separate from its text.
 // RECOVERY_OBJECT: v2 0x00698AFC 0x00698B0F _vox_msg_no_setup 0x006185A0
-static const char vox_msg_no_setup[] = "No setup parameter";        // 0x00698AFC
+static char vox_msg_no_setup[] = "No setup parameter";        // 0x00698AFC
 // RECOVERY_OBJECT: v2 0x00698AD8 0x00698AE7 _vox_msg_setup_empty 0x006185A0
-static const char vox_msg_setup_empty[] = "Setup is empty";         // 0x00698AD8
+static char vox_msg_setup_empty[] = "Setup is empty";         // 0x00698AD8
 // RECOVERY_OBJECT: v2 0x00698AE8 0x00698AFA _vox_msg_cpu_unsupported 0x006185A0
-static const char vox_msg_cpu_unsupported[] = "CPU not supported";  // 0x00698AE8
+static char vox_msg_cpu_unsupported[] = "CPU not supported";  // 0x00698AE8
 // RECOVERY_OBJECT: v2 0x00698B10 0x00698B29 _vox_msg_no_shadow 0x006393C0
-static const char vox_msg_no_shadow[] = "No room for shadow table"; // 0x00698B10
+static char vox_msg_no_shadow[] = "No room for shadow table"; // 0x00698B10
 // RECOVERY_OBJECT: v2 0x00698B2C 0x00698B44 _vox_msg_no_colour 0x006393C0
-static const char vox_msg_no_colour[] = "No room for color table";  // 0x00698B2C
+static char vox_msg_no_colour[] = "No room for color table";  // 0x00698B2C
 // RECOVERY_OBJECT: v2 0x00698B44 0x00698B58 _vox_msg_no_handler 0x006393C0
-static const char vox_msg_no_handler[] = "No room for handler";     // 0x00698B44
+static char vox_msg_no_handler[] = "No room for handler";     // 0x00698B44
 // RECOVERY_OBJECT: v2 0x00698B58 0x00698B6E _vox_msg_no_colortab 0x006393C0
-static const char vox_msg_no_colortab[] = "No ColorTab parameter";  // 0x00698B58
+static char vox_msg_no_colortab[] = "No ColorTab parameter";  // 0x00698B58
 // RECOVERY_OBJECT: v2 0x00698AC0 0x00698AD7 _vox_msg_unsupported_pixel 0x00698A9C
-static const char vox_msg_unsupported_pixel[] = "Unsupported pixel size"; // 0x00698AC0
+static char vox_msg_unsupported_pixel[] = "Unsupported pixel size"; // 0x00698AC0
 // The image keeps a distinct writable pointer slot in .data at 0x00698A9C;
 // this is not another literal and its initializer points to the message above.
 // RECOVERY_OBJECT: v2 0x00698A9C 0x00698AA0 _vox_msg_unsupported_pixel_slot 0x006393C0
@@ -101,18 +101,18 @@ static const char *vox_msg_unsupported_pixel_slot = vox_msg_unsupported_pixel; /
 // The eight engine messages above stay literals because their callers push
 // the address straight out.
 // RECOVERY_OBJECT: v1 0x006989D0 _vox_msg_bad_file_format
-static const char *const vox_msg_bad_file_format = "Bad file format";  // 0x006989D0
+static const char *vox_msg_bad_file_format = "Bad file format";  // 0x006989D0
 // Historical spelling evidence: the image loads the No-room pointer slot
 // before pushing it (`mov edx,[0x6989d8] / push edx`); a literal array changed
 // that instruction shape. These retain the existing pointer declarations.
 // These descriptive pointer names bind only the independently observed starts.
 // Original containing allocation, string extents and lifetime stay unknown.
 // RECOVERY_OBJECT: v1 0x006989D4 _vox_msg_reading_file
-static const char *const vox_msg_reading_file = "Reading file";        // 0x006989D4
+static const char *vox_msg_reading_file = "Reading file";        // 0x006989D4
 // RECOVERY_OBJECT: v1 0x006989D8 _vox_msg_no_room
-static const char *const vox_msg_no_room = "No room";                  // 0x006989D8
+static const char *vox_msg_no_room = "No room";                  // 0x006989D8
 // RECOVERY_OBJECT: v1 0x006989E0 _vox_msg_user_chunk
-static const char *const vox_msg_user_chunk = "Error reading user data chunk"; // 0x006989E0
+static const char *vox_msg_user_chunk = "Error reading user data chunk"; // 0x006989E0
 
 // These operations share the configured Caviar callback table, not its
 // storage. Error staging stays in the engine owner. This source grouping

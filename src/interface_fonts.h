@@ -12,8 +12,8 @@
 // and `FontTable + N` read identically off the arrays: the loop-indexed loads
 // fold to the same `[disp32 + index*4]` form, the displacement relocated.
 static const size_t FontSizeTableCount = 12;
-extern const int FontSizeTable[FontSizeTableCount];  // 0x0068F220
-extern const int FontStyleTable[4];                  // 0x0068F250
+extern int FontSizeTable[FontSizeTableCount];  // 0x0068F220
+extern int FontStyleTable[4];                  // 0x0068F250
 extern Font FontTable[48];                           // 0x0093FC58, 0x28 stride
 
 Font *__cdecl find_font(int size, int style);

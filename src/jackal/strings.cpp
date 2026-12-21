@@ -60,8 +60,8 @@ Strings StringTable;  // 0x009B90D8
 // one function that cannot yet afford the helper (see strings.h). The image
 // has no such object: the text is a COMDAT literal kept by apopup.cpp, whose
 // merged literal binding shares this extent.
-// RECOVERY_OBJECT: v2 0x00682820 0x00682822 ?BufferJoinSpace@@3QBDB 0x0058E360
-extern const char BufferJoinSpace[] = " ";
+// RECOVERY_OBJECT: v2 0x00682820 0x00682822 ?BufferJoinSpace@@3PADA 0x0058E360
+char BufferJoinSpace[] = " ";
 
 /*
 Purpose: Initialize the class instance with a new string table of the specified size.

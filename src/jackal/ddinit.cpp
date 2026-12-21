@@ -76,7 +76,7 @@ int DDInit::init_default_mode(int depth) {
 // a window-class-name literal, distinct from `WinClassName` below. Read out
 // of the image at 0x00697F3C rather than assumed.
 // RECOVERY_OBJECT: v1 0x00697F3C _DDInitClassName
-static const char DDInitClassName[] = "DirectDClass";
+static char DDInitClassName[] = "DirectDClass";
 
 /*
 Purpose: Tear down whatever DirectDraw surface and device window this

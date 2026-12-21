@@ -109,8 +109,8 @@ _VC6_ANONYMOUS_DATA = re.compile(
 # VC6 local data uses an additional underscore, a lexical-scope component and
 # an entire ordinary cdecl free-function name. The scope component is a
 # single decimal digit, the zero form `@`, or the encoded multi-digit form
-# `[B-P][A-P]*@`. Recognize only the observed class-object and const-char-array
-# trailers, plus older character/integer array forms. This retains the complete
+# `[B-P][A-P]*@`. Recognize the observed class objects, integer scalars,
+# and character and integer arrays. This retains the complete
 # opaque identity; it does not infer a C++
 # expression, class, array extent, or storage lifetime.
 _VC6_LOCAL_SCOPE = r"(?:\?[0-9]\?|\?@\?|\?[B-P][A-P]*@\?)"
@@ -118,17 +118,17 @@ _VC6_LOCAL_FUNCTION = r"(?P<function>\?[A-Za-z_]\w*@@YA[A-Za-z_0-9@]+Z)"
 _VC6_LOCAL_DATA = re.compile(
     r"_\?[A-Za-z_]\w*@" + _VC6_LOCAL_SCOPE + _VC6_LOCAL_FUNCTION +
     r"(?:@4(?:PAV|V)[A-Za-z_]\w*@@A|@4QAY0(?:[0-9]|[A-P]+@)\$\$CBDA"
-    r"|@4QB[DH]B|@4PADA)", re.ASCII)
-# The older const-character-array trailer also occurs inside an ordinary
-# public thiscall member. Keep this envelope separate: recognizing it does
+    r"|@4QB[DH]B|@4PADA|@4PAY0(?:[0-9]|[B-P][A-P]*@)DA|@4[HI]A)", re.ASCII)
+# Character arrays and signed integer locals occur inside ordinary
+# public thiscall members. Keep this envelope separate: recognizing it does
 # not extend the free-function class-object or newer array encodings above.
 # The complete enclosing signature is checked by arity before admitting the
 # opaque identity. Neither reader resolves a local into a source expression
 # or infers the array's bounds, contents or lifetime.
-_VC6_MEMBER_LOCAL_ARRAY = re.compile(
+_VC6_MEMBER_LOCAL_DATA = re.compile(
     r"_\?[A-Za-z_]\w*@" + _VC6_LOCAL_SCOPE +
     r"(?P<function>\?[A-Za-z_]\w*@[A-Za-z_]\w*@@QAE[A-Za-z_0-9@]+Z)"
-    r"@4QBDB", re.ASCII)
+    r"@4(?:QBDB|PADA|HA)", re.ASCII)
 # VC6's observed double-constant identity uses an 80-bit hexadecimal spelling.
 # Keep it opaque; reading this name neither decodes a value nor proves storage
 # bounds, pooling, or which instruction selects it.
@@ -212,7 +212,7 @@ def qualified_name(mangled: str) -> str:
     if anonymous_data is not None:
         return anonymous_data["scope"] + "::" + anonymous_data["name"]
     local_data = (_VC6_LOCAL_DATA.fullmatch(mangled)
-                  or _VC6_MEMBER_LOCAL_ARRAY.fullmatch(mangled))
+                  or _VC6_MEMBER_LOCAL_DATA.fullmatch(mangled))
     if local_data is not None and arity(local_data["function"]) is not None:
         return mangled
     if _LOCAL_SCOPE_HEAD.match(mangled):

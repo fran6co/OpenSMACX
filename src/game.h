@@ -465,7 +465,7 @@ void __cdecl time_warp();
 
 
 // Existing application GUID storage, shared with AlphaNet setup.
-extern const GUID LobbyAppGuid;
+extern GUID LobbyAppGuid;
 
 // Shared native945D78 load-request selector, owned in game.cpp.
 int __cdecl sub_5a6510(int x, int y);

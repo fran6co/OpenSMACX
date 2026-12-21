@@ -5841,7 +5841,7 @@ int Buffer::wrap_height_flying(char *text) {
         }
         line = next;
     }
-    BufferStrHeight += text_width(const_cast<char *>(BufferMeasureSpace));
+    BufferStrHeight += text_width(BufferMeasureSpace);
     return BufferFlyingY;
 }
 
@@ -5958,7 +5958,7 @@ int Buffer::wrap_flying(char *text) {
     for (;;) {
         if (BufferFlyingText[0] != 0) {
             strcat_space(BufferFlyingText);
-            BufferStrHeight += text_width(const_cast<char *>(BufferWriteSpace));
+            BufferStrHeight += text_width(BufferWriteSpace);
         }
         char *next;
         if (BufferStrHeight < BufferFlyingWidth) {
@@ -6912,7 +6912,7 @@ char *Buffer::find_line_break_l(char * a1, int * a2, int a3) {
                 next_slot = field_514_;
                 break;
             case '$':
-// RECOVERY_LITERAL: v1 0x00696C90 0x00696C97 $SG44984 0x005DC410
+// RECOVERY_LITERAL: v1 0x00696C90 0x00696C97 $SG44982 0x005DC410
                 if (strncmp(cursor, "$LINK<", 6) == 0) {
                     markup_pending_ = 1;
                     next_slot = 3;
@@ -7482,11 +7482,11 @@ int __stdcall Buffer::load_bmp(const char * a1, Palette * a2, int a3, int a4) {
         goto has_ext;
     }
     switch (Language) {
-// RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG45191 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG45189 0x005D7CA0
         case 1: strcat(path, ".bmf"); break;
-// RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG45193 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG45191 0x005D7CA0
         case 2: strcat(path, ".bmg"); break;
-// RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG45195 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG45193 0x005D7CA0
         default: strcat(path, ".bmp"); break;
     }
   has_ext:
@@ -8279,12 +8279,12 @@ int BufferFlyingWidth;
 // RECOVERY_OBJECT: v1 0x009B3A9C ?BufferStrHeight@@3HA
 int BufferStrHeight;  // 0x009B3A9C
 // BufferJoinSpace (0x00682820) is kept by apopup.cpp, the first unit that references it.
-// RECOVERY_OBJECT: v1 0x00696CD8 ?BufferMeasureSpace@@3QBDB
-extern const char BufferMeasureSpace[] = " ";
-// RECOVERY_OBJECT: v1 0x00696CDC ?BufferWriteSpace@@3QBDB
-extern const char BufferWriteSpace[] = " ";
-// RECOVERY_OBJECT: v1 0x00696CE0 ?BufferCenteredSpace@@3QBDB
-extern const char BufferCenteredSpace[] = " ";
+// RECOVERY_OBJECT: v1 0x00696CD8 ?BufferMeasureSpace@@3PADA
+char BufferMeasureSpace[] = " ";
+// RECOVERY_OBJECT: v1 0x00696CDC ?BufferWriteSpace@@3PADA
+char BufferWriteSpace[] = " ";
+// RECOVERY_OBJECT: v1 0x00696CE0 ?BufferCenteredSpace@@3PADA
+char BufferCenteredSpace[] = " ";
 
 
 #include "stdafx.h"
@@ -9845,7 +9845,7 @@ int Buffer::wrap_cent_flying(char *text) {
     for (;;) {
         if (BufferFlyingText[0] != 0) {
             strcat_space(BufferFlyingText);
-            BufferStrHeight += text_width(const_cast<char *>(BufferCenteredSpace));
+            BufferStrHeight += text_width(BufferCenteredSpace);
         }
         char *next;
         if (BufferStrHeight < BufferFlyingWidth) {

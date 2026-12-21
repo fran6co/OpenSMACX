@@ -882,7 +882,7 @@ extern Win *BasePopDefaultField322C;  // 0x009B8DD0
 // the modal pump reported a dismissal and the popup is not lockable - so the
 // table's own default is "answer -1", the same value the early-return paths
 // spell literally.
-extern const uint32_t BasePopDefaultExecResult;  // 0x00696EC0
+extern uint32_t BasePopDefaultExecResult;  // 0x00696EC0
 
 // Where the last modal popup's client area started. exec (0x00602600,
 // 0x00603724) publishes both from this->client_rect_ after the pump returns

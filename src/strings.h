@@ -203,4 +203,4 @@ inline void __cdecl strcat_period(char *text) {
 // (MATCHING_GUIDE 2.8, "A pushed literal's address decides"), so the site is
 // a header inline. Defined in strings.cpp, bound to the literal's
 // address. Cleanup: find top_menu's overspend, then use space().
-extern const char BufferJoinSpace[];
+extern char BufferJoinSpace[];

@@ -256,8 +256,8 @@ extern const int RadiusRange[9];
 // eight-neighbour erosion steps.
 // The same direction rows are already mapped and defined in veh.cpp.
 // Map clients share that storage; the former RadiusBase spelling duplicated it.
-extern int VehMoveDeltaX[9];
-extern int VehMoveDeltaY[9];
+extern const int VehMoveDeltaX[9];
+extern const int VehMoveDeltaY[9];
 // Original 0x0066EF98..0x0066EFBC, nine direction indices.
 extern const int MapDirectionPermutation[9];
 // THE FOUR DIAGONALS, at 0x0066EF28 / 0x0066EF3C - what world_rivers

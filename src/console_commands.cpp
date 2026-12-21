@@ -1069,11 +1069,11 @@ void Console::hold(int veh_id, int waypoint_y) {
 // The image keeps separate cells for repeated literals in give_veh
 // (native_sm.pcx 0x006887F8/0x00688814, CANGIVE 0x00688860/0x00688890,
 // navun_sm.pcx 0x00688840/0x00688874). Pooled literals let VC6 merge arms.
-static const char GiveVehNativePicture1[] = "native_sm.pcx";
+static char GiveVehNativePicture1[] = "native_sm.pcx";
 
-static const char GiveVehAlienLabel[] = "CANGIVE";
+static char GiveVehAlienLabel[] = "CANGIVE";
 
-static const char GiveVehAlienNavalPicture[] = "navun_sm.pcx";
+static char GiveVehAlienNavalPicture[] = "navun_sm.pcx";
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004D26A0 ?give_veh@Console@@QAEXH@Z 0x004D26A0-0x004D2ABC BYTE_EXACT

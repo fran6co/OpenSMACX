@@ -37,25 +37,25 @@
 
 
 // RECOVERY_OBJECT: v1 0x00690110 _alpha_primary_laptop_key
-static const char alpha_primary_laptop_key[] = "Laptop";
+static char alpha_primary_laptop_key[] = "Laptop";
 
 // RECOVERY_OBJECT: v1 0x00690118 _alpha_secondary_laptop_key
-static const char alpha_secondary_laptop_key[] = "Laptop";
+static char alpha_secondary_laptop_key[] = "Laptop";
 
 // RECOVERY_OBJECT: v1 0x006900FC _alpha_profile_default_zero
-static const char alpha_profile_default_zero[] = "0";
+static char alpha_profile_default_zero[] = "0";
 
 // RECOVERY_OBJECT: v1 0x00690204 _alpha_binary_output_zero
-static const char alpha_binary_output_zero[] = "0";
+static char alpha_binary_output_zero[] = "0";
 
 // RECOVERY_OBJECT: v1 0x00690200 _alpha_binary_output_one
-static const char alpha_binary_output_one[] = "1";
+static char alpha_binary_output_one[] = "1";
 
 // RECOVERY_OBJECT: v1 0x00690100 _alpha_profile_format_key
-static const char alpha_profile_format_key[] = "Prefs Format";
+static char alpha_profile_format_key[] = "Prefs Format";
 
 // RECOVERY_OBJECT: v1 0x00690120 _alpha_faction_prefix
-static const char alpha_faction_prefix[] = "Faction";
+static char alpha_faction_prefix[] = "Faction";
 
 // The profile APIs are SDK imports, not recovered bodies: prefs_get (both
 // overloads), prefs_fac_load, prefs_load and both prefs_put overloads reach
@@ -534,10 +534,9 @@ void __cdecl prefs_put(LPCSTR key_name, int value, BOOL tgl_binary) {
     WritePrivateProfileStringA(PrefsSection, key_name, StringTemp, PrefsFile);
 }
 
-// WORKAROUND(inline): pinned prefs_save 0x0059E5D0 expands prefs_put(LPCSTR,int,BOOL)
-// inline at its first seven sites (through "More Preferences", 0x0059E7xx) and calls
-// 0x0059E530 from "Semaphore" on; the /Ob2 budget here stops one site earlier. This
-// forced twin of prefs_put's body covers the seventh site without spending budget.
+// WORKAROUND(inline): 0x0059E5D0 expands the first five numeric writes
+// and both binary preferences. VC6 stops before the binary pair with
+// the writable output strings. Calls from Semaphore onward stay out of line.
 static __forceinline void prefs_put_inline(LPCSTR key_name, int value, BOOL tgl_binary) {
     StringTemp[0] = 0;
     if (tgl_binary) {
@@ -592,7 +591,7 @@ void __cdecl prefs_save(BOOL save_factions) {
     prefs_put("Map Type", DefaultPrefs.map_type, false);
     prefs_put("Top Menu", DefaultPrefs.top_menu, false);
     prefs_put("Faction", DefaultPrefs.faction_id, false);
-    prefs_put("Preferences", AlphaIniPrefs.preferences, true);
+    prefs_put_inline("Preferences", AlphaIniPrefs.preferences, true);
     prefs_put_inline("More Preferences", AlphaIniPrefs.more_preferences, true);
     prefs_put("Semaphore", AlphaIniPrefs.semaphore, true);
     prefs_put("Announce", AlphaIniPrefs.announce, true);

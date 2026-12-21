@@ -279,9 +279,9 @@ char *__cdecl sub_584d30(char *dest, char *src, unsigned int count) {
 // identify separate instances. These role names and const arrays describe the
 // reconstruction; original declarations, qualifiers and full bounds are unknown.
 // RECOVERY_OBJECT: v1 0x0068F2F0 _alpha_tech_identifiers_section
-static const char alpha_tech_identifiers_section[] = "TECHNOLOGY";
+static char alpha_tech_identifiers_section[] = "TECHNOLOGY";
 // RECOVERY_OBJECT: v1 0x0068F30C _alpha_tech_values_section
-static const char alpha_tech_values_section[] = "TECHNOLOGY";
+static char alpha_tech_values_section[] = "TECHNOLOGY";
 // Alpha owns the parsed #COMPASS pointer IDs populated by read_rules.
 // RECOVERY_OBJECT: v1 0x00945D48 ?Compass@@3PAPADA
 LPSTR Compass[MaxCompassNum];      // 0x00945D48
@@ -2520,13 +2520,13 @@ Font FontTable[48];  // 0x0093FC58, 0x28 stride
 // 0x0068F220, twelve point sizes find_font matches against. The values are
 // the image's own .data dwords (image_data.py, 0x28 0x24 0x20 0x18 0x16 0x14
 // 0x12 0x10 0x0e 0x0c 0x0a 0x08), largest first.
-// RECOVERY_OBJECT: v1 0x0068F220 ?FontSizeTable@@3QBHB
-const int FontSizeTable[FontSizeTableCount] = {
+// RECOVERY_OBJECT: v1 0x0068F220 ?FontSizeTable@@3PAHA
+int FontSizeTable[FontSizeTableCount] = {
     0x28, 0x24, 0x20, 0x18, 0x16, 0x14, 0x12, 0x10, 0x0e, 0x0c, 0x0a, 0x08};
 
 // Original 0x0068F250..0x0068F260: config_popups indexes all four styles.
-// RECOVERY_OBJECT: v1 0x0068F250 ?FontStyleTable@@3QBHB
-const int FontStyleTable[4] = {0, 1, 2, 4};
+// RECOVERY_OBJECT: v1 0x0068F250 ?FontStyleTable@@3PAHA
+int FontStyleTable[4] = {0, 1, 2, 4};
 
 
 void __cdecl world_build();

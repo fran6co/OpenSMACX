@@ -101,7 +101,7 @@ inline int media_fixed_mul(int factor, int value) {
 // an extent for surrounding original data.
 // Extent: compiled sizeof 0x100; next mapped object at 0x0069204C.
 // RECOVERY_OBJECT: v2 0x00691F4C 0x0069204C _media_block_transform_weights 0x005CCE6A
-static const DWORD media_block_transform_weights[64] = {
+static DWORD media_block_transform_weights[64] = {
     8192, 5906, 6270, 6967, 8192, 10426, 15137, 29692,
     5906, 4258, 4520, 5023, 5906, 7517, 10913, 21407,
     6270, 4520, 4799, 5332, 6270, 7980, 11585, 22725,
@@ -346,7 +346,7 @@ void __fastcall MediaPixelFormat::sub_5cc450(MediaRuntime *) {
 // these exact 64 DWORD entries. These indexed values are a neutral source
 // table, not a claim that adjacent original words share the same owner.
 // RECOVERY_OBJECT: v1 0x0069204C _media_block_quant_order
-static const DWORD media_block_quant_order[64] = {
+static DWORD media_block_quant_order[64] = {
     8, 16, 19, 22, 26, 27, 29, 34, 16, 16, 22, 24, 27, 29, 34, 37,
     19, 22, 26, 27, 29, 34, 34, 38, 22, 22, 26, 27, 29, 34, 37, 40,
     22, 26, 27, 29, 32, 35, 40, 48, 26, 27, 29, 32, 35, 40, 48, 58,

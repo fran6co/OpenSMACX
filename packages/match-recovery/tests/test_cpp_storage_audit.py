@@ -77,6 +77,19 @@ def test_compact_objects_and_legacy_aliases_share_identity(format, symbol):
     assert rows[0]["symbols"] == ["Alias", "Global"]
 
 
+def test_renamed_object_uses_current_storage_name_and_still_detects_aliases():
+    sources = {
+        "unit.cc": "// RECOVERY_OBJECT: v4 0x12345678 ?Historical@@3HA target ?Current@@3HA\nint Current;\n",
+        "unit.hpp": "extern int Current; // 0x12345678\n",
+    }
+    counts, _, _ = findings(sources, "msvc")
+    assert counts["duplicate global identities"] == 0
+    sources["other.hpp"] = "extern int Historical; // 0x12345678\n"
+    counts, _, rows = findings(sources, "msvc")
+    assert counts["duplicate global identities"] == 1
+    assert rows[0]["symbols"] == ["Current", "Historical"]
+
+
 def test_anonymous_object_and_distinct_alias_keep_the_full_scoped_identity():
     counts, _, rows = findings({
         "nested/unit.cc": "namespace {\n// RECOVERY_OBJECT: v1 0x12345678 ?Global@?%nested/unit.cc@@3HA\nint Global;\n}\n",
@@ -205,8 +218,9 @@ def test_local_char_array_object_keeps_full_encoded_identity_and_duplicate_detec
         }, "msvc")
 
 
-def test_member_local_array_keeps_alias_detection_and_scope_distinctions():
-    symbol = "_?path@?7??exec@Movie@@QAEHPAD@Z@4QBDB"
+@pytest.mark.parametrize("trailer", ["QBDB", "PADA"])
+def test_member_local_array_keeps_alias_detection_and_scope_distinctions(trailer):
+    symbol = f"_?path@?7??exec@Movie@@QAEHPAD@Z@4{trailer}"
     other = symbol.replace("@?7?", "@?8?")
     counts, _, rows = findings({
         "movie.cpp": f"// RECOVERY_OBJECT: v1 0x12345678 {symbol}\n"

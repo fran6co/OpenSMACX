@@ -122,7 +122,7 @@
 // and that game.cpp keeps its own copy of, so it is spelled once more here
 // rather than shared: game.cpp's is file-local and this one is too.
 // RECOVERY_OBJECT: v2 0x00697548 0x00697558 _NetLobbyAppGuid 0x0062D9E0
-static const GUID NetLobbyAppGuid = {
+static GUID NetLobbyAppGuid = {
     0x02D1B480, 0xD680, 0x11D0, {0x82, 0x1E, 0x44, 0x45, 0x53, 0x54, 0x00, 0x00}};
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -211,7 +211,7 @@ ServiceList *ServiceEnumTarget;  // 0x009BE5F0
 // each provider's GUID to sub_630bf0, which compares these 16 bytes against it
 // and keeps only the match. Read off the image at 0x00697558.
 // RECOVERY_OBJECT: v2 0x00697558 0x00697568 _KeptServiceProviderGuid 0x00630BF0
-static const GUID KeptServiceProviderGuid = {
+static GUID KeptServiceProviderGuid = {
     0xD8D29744, 0x208A, 0x11D0, {0xBC, 0x9D, 0x00, 0xA0, 0x24, 0x29, 0x67, 0xB6}};
 
 

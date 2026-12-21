@@ -169,31 +169,31 @@ int __cdecl encrypt_read(void *buffer, unsigned int size, unsigned int count, FI
 int __cdecl encrypt_write(void *buffer, unsigned int size, unsigned int count, FILE *file);
 
 // RECOVERY_OBJECT: v1 0x00690D88 _SaveHeaderText
-static const char SaveHeaderText[] = "TERRAN";
+static char SaveHeaderText[] = "TERRAN";
 
-static const char GameSaveReadMode[] = "rb";
+static char GameSaveReadMode[] = "rb";
 
-static const char GameSaveHeaderText[] = "TERRAN";
+static char GameSaveHeaderText[] = "TERRAN";
 
 // RECOVERY_OBJECT: v1 0x00690DAC _MapSaveHeaderText
-static const char MapSaveHeaderText[] = "TERRANMAP";
+static char MapSaveHeaderText[] = "TERRANMAP";
 
 // load_map_daemon's own three texts (image 0x690DB8, 0x690DBC, 0x690DC4);
 // its saved-game header is not save_daemon's object.
-static const char OpenFileMode[] = "rb";
+static char OpenFileMode[] = "rb";
 
-static const char LoadMapSaveHeaderText[] = "TERRAN";
+static char LoadMapSaveHeaderText[] = "TERRAN";
 
-static const char MapHeaderText[] = "TERRANMAP";
+static char MapHeaderText[] = "TERRANMAP";
 
 // RECOVERY_OBJECT: v1 0x00690F50 _MapFileFilterPattern
-static const char MapFileFilterPattern[] = "*.";
+static char MapFileFilterPattern[] = "*.";
 
 // RECOVERY_OBJECT: v1 0x00690F54 _EmptyMapName
-static const char EmptyMapName[] = "?";
+static char EmptyMapName[] = "?";
 
 // RECOVERY_OBJECT: v1 0x00690F58 _LatestMapPreference
-static const char LatestMapPreference[] = "Latest Map";
+static char LatestMapPreference[] = "Latest Map";
 
 // Distinct writable string cells observed at the original call sites.
 // These role names do not claim original source names or allocation bounds.
@@ -2544,8 +2544,8 @@ void __cdecl load_undo(int type) {
     // appended, and no `draw_map` call - the image's own call targets are
     // just strcat x2, _itoa and load_daemon.
     StringTemp[0] = 0;
-    // RECOVERY_OBJECT: v1 0x0069137C _?UndoPath@?4??load_undo@@YAXH@Z@4QBDB
-    static const char UndoPath[] = "saves\\auto\\Scenario Editor Undo ";
+    // RECOVERY_OBJECT: v1 0x0069137C _?UndoPath@?4??load_undo@@YAXH@Z@4PADA
+    static char UndoPath[] = "saves\\auto\\Scenario Editor Undo ";
     strcat(StringTemp, UndoPath);
     char number[80];
     _itoa(ScenEditorUndoPosition, number, 10);
@@ -2572,8 +2572,8 @@ Status: Complete
 void __cdecl wipe_undo() {
     for (int i = 9; i >= 1; i--) {
         StringTemp[0] = 0;
-        // RECOVERY_OBJECT: v1 0x006913A0 _?UndoPath@?3??wipe_undo@@YAXXZ@4QBDB
-        static const char UndoPath[] = "saves\\auto\\Scenario Editor Undo ";
+        // RECOVERY_OBJECT: v1 0x006913A0 _?UndoPath@?3??wipe_undo@@YAXXZ@4PADA
+        static char UndoPath[] = "saves\\auto\\Scenario Editor Undo ";
         strcat(StringTemp, UndoPath);
         char number[80];
         _itoa(i, number, 10);
@@ -2610,8 +2610,8 @@ void __cdecl auto_undo() {
     char previous[256];
     char current[256];
     char number[80];
-    // RECOVERY_OBJECT: v1 0x006913C4 _?UndoPath@?4??auto_undo@@YAXXZ@4QBDB
-    static const char UndoPath[] = "saves\\auto\\Scenario Editor Undo ";
+    // RECOVERY_OBJECT: v1 0x006913C4 _?UndoPath@?4??auto_undo@@YAXXZ@4PADA
+    static char UndoPath[] = "saves\\auto\\Scenario Editor Undo ";
     previous[0] = 0;
     for (int i = 9; i >= 1; i--) {
         current[0] = 0;

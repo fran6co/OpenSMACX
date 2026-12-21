@@ -26,7 +26,7 @@
 #include "vox_engine.h"
 #include "caviar_projection_state.h"
 
-static const char vox_msg_no_address_tables[] = "No room for address tables";
+static char vox_msg_no_address_tables[] = "No room for address tables";
 
 
 

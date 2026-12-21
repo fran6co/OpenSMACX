@@ -79,11 +79,11 @@ void Credits::unload() {
 // Distinct source-owned text objects selected by the original calls. These
 // names describe their roles; the original source spellings are unknown.
 // RECOVERY_OBJECT: v2 0x0068328C 0x006832A0 _CreditsOpeningMenuWavePath 0x00428880
-const char CreditsOpeningMenuWavePath[] = "fx\\opening menu.wav";
+static char CreditsOpeningMenuWavePath[] = "fx\\opening menu.wav";
 // RECOVERY_OBJECT: v2 0x006832A0 0x006832A8 _CreditsSectionLabel 0x00428880
-const char CreditsSectionLabel[] = "CREDITS";
+static char CreditsSectionLabel[] = "CREDITS";
 // RECOVERY_OBJECT: v2 0x006832A8 0x006832B0 _CreditsFileLabel 0x00428880
-const char CreditsFileLabel[] = "CREDITS";
+static char CreditsFileLabel[] = "CREDITS";
 
 // The credits text section owns up to 512 heap-allocated lines. The source
 // fields and the Text buffer pointer replace the retained seed's raw offsets

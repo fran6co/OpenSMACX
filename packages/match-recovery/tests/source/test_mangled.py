@@ -172,6 +172,9 @@ def test_recognized_anonymous_data_cannot_become_a_function_or_class_witness(enc
     "_?key@?1??phrase@@YAPADHH@Z@4QBDB",
     "_?rates@?1??cost@@YAHHHH@Z@4QBHB",
     "_?dot@?1??save@@YAHPAD@Z@4PADA",
+    "_?tokens@?IF@??parse_tokens@@YAHPAD0@Z@4PAY0BE@DA",
+    "_?saved@?1??work@@YAHHHH@Z@4HA",
+    "_?index@?1??work@@YAHHHH@Z@4IA",
     "_?label@?1??popup@@YAHPADPBDH0HP6AHXZ@Z@4QBDB",
     "_?label@?1??popup@@YAHPADPBDH0HPAVSprite@@HHP6AHXZ@Z@4QBDB",
 ])
@@ -224,6 +227,9 @@ def test_local_array_reader_accepts_the_retained_real_symbol_shape():
 
 @pytest.mark.parametrize("symbol", [
     "_?path@?7??exec@Movie@@QAEHPAD@Z@4QBDB",
+    "_?path@?7??exec@Movie@@QAEHPAD@Z@4PADA",
+    "_?title@?1??show@Panel@@QAEXXZ@4PADA",
+    "_?busy@?1??select@Panel@@QAEXHH@Z@4HA",
     "_?path@?8??exec@Movie@@QAEHPAD@Z@4QBDB",
     "_?path@?7??exec@OtherMovie@@QAEHPAD@Z@4QBDB",
     "_?path@?7??exec@Movie@@QAEHH@Z@4QBDB",
@@ -246,6 +252,7 @@ def test_member_local_array_retains_opaque_scope_and_overload_identity(symbol):
     "_?path@?7??exec@Movie@@YAHHPAD@Z@4QBDB", # not a member signature
     "_?path@?7??exec@Movie@@QAEHPAD@Z@3QBDB",
     "_?path@?7??exec@Movie@@QAEHPAD@Z@4QBDA",
+    "_?path@?7??exec@Movie@@QAEHPAD@Z@4PADB",
     "_?path@?7??exec@Movie@@QAEHPAD@Z@4QBDBextra",
     "_?path@?7??exec@Movie@@QAEHPAD@Z@4QBDB\nextra",
     "_?path@?7???0Movie@@QAE@XZ@4QBDB",       # constructor not covered
@@ -293,7 +300,9 @@ def test_malformed_legacy_array_and_real_data_envelopes_refuse(symbol):
     "_?saved@?1??work@@YAHHHH@Z@4PAVBuffer@@Aextra",
     "_?saved@?1??work@@YAHHHH@Z@4PAVBuffer@@A\nextra",
     "_?saved@?1??work@@YAHHHH@Z@4UBuffer@@A",
-    "_?saved@?1??work@@YAHHHH@Z@4HA",
+    "_?saved@?1??work@@YAHHHH@Z@4H",
+    "_?saved@?1??work@@YAHHHH@Z@4IAextra",
+    "_?tokens@?IF@??parse_tokens@@YAHPAD0@Z@4PAY0BE@DB",
     "_?saved@?1??work@@YAHW@Z@4VBuffer@@A",  # unreadable enclosing signature
     "_?saved@?1??work@@YAHHHH@Z",            # function, not local data
     "_?saved@?1??work@Class@@QAEHH@Z@4VBuffer@@A",

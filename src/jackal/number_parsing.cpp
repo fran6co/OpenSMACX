@@ -371,7 +371,8 @@ Status: Complete
 // inside terranx.exe - unmapped here, so the body read garbage. This array is
 // that storage: the image's own bytes ('0', '9', NUL), and the loads fold to
 // the same `byte ptr [disp32]` form, the displacement relocated.
-char findnum_digits[] = "09";  // 0x00670C1C
+// RECOVERY_OBJECT: v2 0x00670C1C 0x00670C1F _findnum_digits 0x00628B3C
+static const char findnum_digits[] = "09";  // 0x00670C1C
 
 // Hand-written assembly: `and reg,reg` tests, dl/dh digit bounds, result via local.
 char *__cdecl findnum(char *str) {

@@ -87,7 +87,7 @@ extern uint32_t MultiWinState7FFF7C;
 
 static_assert(offsetof(PlayerData, time_bonus_count) == 0x2054,
               "MultiWin time-bonus source offset");
-static const char CaretSeparator[] = "^";  // original string at 0x006867C0
+static char CaretSeparator[] = "^";  // original string at 0x006867C0
 // The rank separator after a player number (draw_player; MultiDebug::on_redraw
 // pushes the same text) is strcat_period's COMDAT literal (strings.h): it
 // closes this unit's .data, the first unit in link order that pushes it.

@@ -673,8 +673,8 @@ int __cdecl abil_cond(int ability_id, int chassis_id, int weapon_id,
 // before wrapping. The Alt twins are the same eight steps rotated one place and
 // are what the mirrored map orientation uses.
 // The ninth entry is the centre, sampled by vehdraw_scoot_start.
-extern int VehMoveDeltaX[9];  // 0x0066EF50
-extern int VehMoveDeltaY[9];  // 0x0066EF74
+extern const int VehMoveDeltaX[9];  // 0x0066EF50
+extern const int VehMoveDeltaY[9];  // 0x0066EF74
 extern RulesChassis Chassis[ChassisStorageCount];  // 0x0094A330, 0x90 stride
 // Exactly fills to SocialCategories (0x0094B000): 26 * 0x10 = 0x1A0.
 extern RulesWeapon Weapon[MaxWeaponNum];  // 0x0094AE60, 0x10 stride

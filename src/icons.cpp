@@ -4341,9 +4341,9 @@ BoxSpriteParams InterfaceBoxStyles[51];
 // and vehicle loaders respectively. Named constant arrays preserve those
 // separate storage identities without old-image pointers or literal pooling.
 // RECOVERY_OBJECT: v2 0x00685024 0x0068502E _FlagUnitSheet 0x00453F70
-static const char FlagUnitSheet[] = "UNITS.PCX";
+static char FlagUnitSheet[] = "UNITS.PCX";
 // RECOVERY_OBJECT: v2 0x00685058 0x00685062 _VehicleUnitSheet 0x00454270
-static const char VehicleUnitSheet[] = "UNITS.PCX";
+static char VehicleUnitSheet[] = "UNITS.PCX";
 
 void __cdecl load_flags() {
     // RECOVERY_LITERAL: v1 0x00685030 0x0068503A $SG68903 0x00453F70

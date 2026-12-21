@@ -130,6 +130,15 @@ def storage_findings(files, *, pin, address_space, symbol_format):
             name = qualified_name(obj.symbol) if symbol_format == "msvc" else obj.symbol
             if not name:
                 raise ValueError(f"cannot identify mapped object {obj.symbol}")
+            # A v4 rename preserves the historical symbol for continuity.
+            # Compare declarations with the actual source target. Members
+            # still retain their own identity rather than their parent's.
+            # Compiler-generated _$S guards have no C++ declaration name.
+            if obj.target_symbol is not None and not (
+                    symbol_format == "msvc" and re.fullmatch(r"_\$S[0-9]+", obj.target_symbol)):
+                name = qualified_name(obj.target_symbol) if symbol_format == "msvc" else obj.target_symbol
+                if not name:
+                    raise ValueError(f"cannot identify mapped object target {obj.target_symbol}")
             is_offset_zero_member = len(group) == 2 and obj.parent_symbol is not None
             binding(obj.origin.address, name, obj.unit, obj.line, "source_object",
                     counts_as_storage=not is_offset_zero_member)

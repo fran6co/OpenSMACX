@@ -1220,7 +1220,7 @@ extern int WinViewOriginY;          // 0x009B7A74
 // byte ptr [0x696d14]` - the zero-extension of a byte-typed object - and
 // the int spelling forced every reader to load a dword and mask
 // (setup_buff_sprite measured 60/64 that way, 64/64 as a byte).
-extern const unsigned char WinFillColour;  // 0x00696D14
+extern unsigned char WinFillColour;  // 0x00696D14
 extern int WinTrackingMode;  // 0x009B7AA8, the hit-test code that started it
 extern int WinTrackingX;     // 0x009B7AB0
 extern int WinTrackingY;     // 0x009B7AB4

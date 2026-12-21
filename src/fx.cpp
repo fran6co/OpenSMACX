@@ -89,7 +89,7 @@ static char FxAmbienceSetFiles[8][24] = {
 // Original FX initialization copies 70 words from 0x00683AD8. The shared
 // text-block type supplies the extent and callback-visible field meanings.
 // RECOVERY_OBJECT: v2 0x00683AD8 0x00683BF0 _FxPopupSoundDefaults 0x00445CD0
-const BasePopTextBlock FxPopupSoundDefaults = {"", -1, 127, 50, 0, 0};
+static BasePopTextBlock FxPopupSoundDefaults = {"", -1, 127, 50, 0, 0};
 
 
 
