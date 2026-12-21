@@ -37,6 +37,7 @@ def parser() -> argparse.ArgumentParser:
         help="Write a copy of a linked executable with every source-declared RECOVERY_IMAGE_PATCH that "
              "verifies; exit 0 all applied, 2 some refused (output holds the rest), 1 nothing written")
     patcher.add_argument("--root", type=Path, default=Path.cwd())
+    patcher.add_argument("--resource-tail", help="Append UTF-16 text after the PE resource directory")
     patcher.add_argument("--pe-timestamp", type=lambda value: int(value, 0),
                          help="Set the COFF and export timestamps on the output copy (Unix seconds)")
     for option in ("exe", "map", "out"):
@@ -259,7 +260,8 @@ def _dispatch(args) -> int:
                 output.update(diagnostic_count=len(notes), diagnostic_examples=notes[:8])
         elif args.command == "apply-image-patches":
             from .image_patch_apply import apply_image_patches
-            output = apply_image_patches(args.root, args.exe, args.map, args.out, pe_timestamp=args.pe_timestamp)
+            output = apply_image_patches(args.root, args.exe, args.map, args.out, pe_timestamp=args.pe_timestamp,
+                                         resource_tail=args.resource_tail)
             if args.summary:
                 for row in output["patches"]:
                     row.pop("replaced_instructions", None)

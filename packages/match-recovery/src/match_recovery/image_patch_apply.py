@@ -20,8 +20,8 @@ The source declarations are the only list. For every declaration:
 
 Then the declared bytes are written at `built address + span offset`. The
 relocation table is left alone, as the original patcher left it: an absolute
-field of the replaced instructions keeps its stale HIGHLOW entry. Nothing
-else in the file changes (no checksum, timestamp or size change).
+field of the replaced instructions keeps its stale HIGHLOW entry. Optional PE metadata operations are separate from instruction patches.
+They preserve file size and leave the linked input untouched.
 
 Patches are independent. Each declaration is verified and written on its own,
 so one function whose body is still being reworked does not withhold the
@@ -194,8 +194,33 @@ def _timestamp_offsets(image: PeImage) -> dict[str, int]:
     return offsets
 
 
+def _resource_tail(image: PeImage, text: str) -> tuple[int, int, bytes]:
+    """Append a UTF-16 text fragment outside the resource directory."""
+    if not text or "\0" in text or image.section_names.count(".rsrc") != 1 or len(image.directories) < 3:
+        raise ValueError("expected text and one resource section")
+    index = image.section_names.index(".rsrc")
+    span, raw, capacity = image.sections[index]
+    rva, size = image.directories[2]
+    pe, = struct.unpack_from("<I", image.data, 0x3C)
+    table = pe + 24 + struct.unpack_from("<H", image.data, pe + 20)[0]
+    field = table + 40 * index + 8
+    if (image.base + rva != span.start or size < 16
+            or struct.unpack_from("<I", image.data, field)[0] != size
+            or image.section_flags[index] & 0x20000000):
+        raise ValueError("expected the resource directory to fill a non-executable section")
+    payload = text.encode("utf-16le")
+    start = raw + size
+    end = start + len(payload)
+    if (raw < table + 40 * len(image.sections) or end > raw + capacity
+            or any(image.data[start:end])
+            or any(i != index and n and a < end and start < a + n
+                   for i, (_, a, n) in enumerate(image.sections))):
+        raise ValueError("resource tail requires unused space within the raw section")
+    return field, start, payload
+
+
 def apply_image_patches(root: Path, exe: Path, map_path: Path, out: Path, *,
-                        pe_timestamp: int | None = None) -> dict:
+                        pe_timestamp: int | None = None, resource_tail: str | None = None) -> dict:
     """Write `out` = `exe` with every declared patch that verifies; never touches `exe`.
 
     See the module text for `result` (`pass`, `partial`, `fail`).
@@ -225,12 +250,14 @@ def apply_image_patches(root: Path, exe: Path, map_path: Path, out: Path, *,
         declared, orphans = _scan_declarations(Path(root))
         report["refused"].extend(orphans)
         report["declared"] = len(declared) + len(orphans)
-        if declared or pe_timestamp is not None:
+        if declared or pe_timestamp is not None or resource_tail is not None:
             image = PeImage(data, report["input_sha256"])
         if pe_timestamp is not None:
             if type(pe_timestamp) is not int or not 0 <= pe_timestamp <= 0xFFFFFFFF:
                 raise ValueError("PE timestamp must be an unsigned 32-bit value")
             offsets = _timestamp_offsets(image)
+        if resource_tail is not None:
+            field, start, payload = _resource_tail(image, resource_tail)
         if declared:
             mapping = parse_link_map(Path(map_path).read_bytes())
             mapping.validate(image)
@@ -259,6 +286,10 @@ def apply_image_patches(root: Path, exe: Path, map_path: Path, out: Path, *,
                 return fail("PE timestamp overlaps a declared instruction patch")
             struct.pack_into("<I", patched, offset, pe_timestamp)
         report["pe_timestamp"] = {"value": pe_timestamp, "offsets": offsets}
+    if resource_tail is not None:
+        patched[start:start + len(payload)] = payload
+        struct.pack_into("<I", patched, field, image.directories[2][1] + len(payload))
+        report["resource_tail"] = {"offset": start, "size": len(payload)}
     try:
         temporary.write_bytes(bytes(patched))
         temporary.replace(out)

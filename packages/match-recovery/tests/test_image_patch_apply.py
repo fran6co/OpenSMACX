@@ -320,3 +320,25 @@ def test_cli_partial_exit_code_and_refused_list(tmp_path, capsys):
     assert printed["result"] == "partial" and not printed["complete"]
     assert "1 declared patch(es) refused, 1 applied; app.patched.exe written WITHOUT them" in captured.err
     assert f"refused 0x{ORIGINAL:08X} f.cc:1" in captured.err and "no run of complete" in captured.err
+
+
+@pytest.mark.parametrize("occupied", [False, True])
+def test_resource_tail_extends_section_only_in_free_space(tmp_path, occupied):
+    exe, mapping, out = project(tmp_path, NOP)
+    raw = bytearray(exe.read_bytes()) + bytearray(512)
+    struct.pack_into("<H", raw, 0x86, 2)
+    struct.pack_into("<II", raw, 0x98 + 112, 0x2000, 16)
+    section = 0x178 + 40
+    struct.pack_into("<8sIIII", raw, section, b".rsrc", 16, 0x2000, 512, 1024)
+    raw[1040] = int(occupied)
+    exe.write_bytes(raw)
+    report = apply_image_patches(tmp_path, exe, mapping, out, resource_tail="abc")
+    assert exe.read_bytes() == raw
+    if occupied:
+        assert report["result"] == "fail" and not out.exists()
+        return
+    assert report["result"] == "pass"
+    raw[FILE_AT:FILE_AT + len(CALL)] = b"\x90" * len(CALL)
+    raw[1040:1046] = "abc".encode("utf-16le")
+    struct.pack_into("<I", raw, section + 8, 22)
+    assert out.read_bytes() == raw

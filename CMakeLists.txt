@@ -748,6 +748,9 @@ add_custom_command(TARGET OpenSMACX POST_BUILD
             # The shipped COFF and export headers both record 1999-12-20 20:30:55 UTC.
             # VC6 /Brepro still writes wall time in the export directory.
             --pe-timestamp 0x385e91ff
+            # The shipped .rsrc extends beyond its 0x53d8 directory by
+            # this ownership notice fragment (70 bytes, no terminator).
+            --resource-tail "property of their respective owners"
             --summary
             "$<IF:$<BOOL:${OPENSMACX_REQUIRE_IMAGE_PATCHES}>,--summary,--warn-only>"
     BYPRODUCTS "${CMAKE_CURRENT_BINARY_DIR}/OpenSMACX.patched.exe"
