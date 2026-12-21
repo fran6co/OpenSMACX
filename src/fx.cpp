@@ -545,14 +545,14 @@ void Effect::init(char *fname, long flags) {
     path[0] = '\0';
     // Original path arguments use four distinct writable objects.
     // Equal .wav contents do not identify one shared original object.
-    // RECOVERY_LITERAL: v1 0x00683CA4 0x00683CA8 $SG53667 0x00445BB0
+    // RECOVERY_LITERAL: v1 0x00683CA4 0x00683CA8 $SG53683 0x00445BB0
     strcat(path, "fx\\");
     strcat(path, fname);
     if (!strchr(path, '.')) {
-        // RECOVERY_LITERAL: v1 0x00683CA8 0x00683CAD $SG53669 0x00445BB0
+        // RECOVERY_LITERAL: v1 0x00683CA8 0x00683CAD $SG53685 0x00445BB0
         strcat(path, ".wav");
     }
-    // RECOVERY_LITERAL: v1 0x00683CB0 0x00683CB3 $SG53671 0x00445BB0
+    // RECOVERY_LITERAL: v1 0x00683CB0 0x00683CB3 $SG53687 0x00445BB0
     FILE *const file = fopen(path, "rb");
     if (!file) {
         // No such file under fx\\: rebuild the path from the raw argument,
@@ -560,7 +560,7 @@ void Effect::init(char *fname, long flags) {
         path[0] = '\0';
         strcat(path, fname);
         if (!strchr(path, '.')) {
-            // RECOVERY_LITERAL: v1 0x00683CB4 0x00683CB9 $SG53674 0x00445BB0
+            // RECOVERY_LITERAL: v1 0x00683CB4 0x00683CB9 $SG53690 0x00445BB0
             strcat(path, ".wav");
         }
     } else {
@@ -2751,7 +2751,7 @@ void AAmbience::tech() {
 
 /*
 Purpose: Destroy the contained Effect objects in reverse construction order.
-// ORIGINAL: 0x00448290 ??1FX@@QAE@XZ 0x00448290-0x004482A0 BYTE_EXACT
+// ORIGINAL: 0x00448290 ??1FX@@QAE@XZ 0x00448290-0x004482A0 FILE BYTE_EXACT
 // size      16 bytes
 // prototype void (__thiscall ??1FX@@QAE@XZ)(FX* this)
 // callers   0   call targets   1
@@ -2761,8 +2761,6 @@ Purpose: Destroy the contained Effect objects in reverse construction order.
 Return Value: n/a
 Status: Complete
 */
-FX::~FX() {
-}
 
 // The implicit Effect constructor at 0x004482D0 installs the derived table;
 // its Wave tail includes FX::init's virtual pitch target at slot 38.
@@ -2771,7 +2769,7 @@ FX::~FX() {
 /*
 Purpose: Construct the 97 contained Effect objects, including compiler-owned
          cleanup of already-constructed elements if construction throws.
-// ORIGINAL: 0x004482A0 ??0FX@@QAE@XZ 0x004482A0-0x004482BB BYTE_EXACT
+// ORIGINAL: 0x004482A0 ??0FX@@QAE@XZ 0x004482A0-0x004482BB FILE BYTE_EXACT
 // size      27 bytes
 // prototype void (__thiscall ??0FX@@QAE@XZ)(FX* this)
 // callers   1   call targets   1
@@ -2781,8 +2779,6 @@ Purpose: Construct the 97 contained Effect objects, including compiler-owned
 Return Value: n/a (the constructor ABI returns the object pointer in eax)
 Status: Complete
 */
-FX::FX() {
-}
 
 /*
 Purpose: Tear down an Effect, which is a Wave and nothing more.

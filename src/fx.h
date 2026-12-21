@@ -43,8 +43,6 @@ class FX {
   void stop(int a1);
   void set_pitch(int effect, int pitch);
   void engine_pitch(int pitch);
-  FX();
-  ~FX();
 
  private:
   // RECOVERY_MEMBER: v4 FX effects_ Effect[97] 0x0 0x28EC 0x004482A0
