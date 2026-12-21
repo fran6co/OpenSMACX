@@ -434,7 +434,6 @@ extern int SpriteCachedScaleNumerator;    // 0x00696D20, initially -1
 extern int SpriteCachedScaleDenominator;  // 0x00696D24, initially -1
 // load_cursors populates these existing sprite objects. Human citizens have
 // four moods in each of two variants; alien citizens have one four-mood set.
-extern Sprite g_CURSOR_SPRITES[12];
 extern Sprite g_CITIZEN_LG_CURSOR_SPRITES[8];
 extern Sprite g_SPECIALIST_LG_CURSOR_SPRITES[7];
 extern Sprite g_CITIZEN_SM_CURSOR_SPRITES[8];

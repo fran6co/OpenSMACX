@@ -1512,9 +1512,9 @@ fail:
     return 1;
 }
 
-// RECOVERY_LITERAL: v1 0x00690D80 0x00690D82 $SG65664 0x005A94F0
-// RECOVERY_LITERAL: v1 0x00690D84 0x00690D87 $SG65666 0x005A94F0
-// RECOVERY_LITERAL: v1 0x00690D88 0x00690D8F $SG65669 0x005A94F0
+// RECOVERY_LITERAL: v1 0x00690D80 0x00690D82 $SG65661 0x005A94F0
+// RECOVERY_LITERAL: v1 0x00690D84 0x00690D87 $SG65663 0x005A94F0
+// RECOVERY_LITERAL: v1 0x00690D88 0x00690D8F $SG65666 0x005A94F0
 // ORIGINAL: 0x005A94F0 ?save_daemon@@YAHPAD@Z 0x005A94F0-0x005A96C3 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:ee0a7309708fe62c6408f9896b1bea59ef9f288b:src/unrecovered/005a94f0.cpp: complete identity/span and historical return-accumulator lesson", "Pinned5A95A1..5A95CD copies eight live process records93D4FC..93E1DC to93E978..93F658", "Pinned5389F0 preserves partial alias writes through the24-entry lock-state constructor loop", "src/game.cpp: reset_saved_process_slot_state separately initializes snapshot identity bytes at93E99C+i*19C", "recovery/tasks/save-daemon-owner-oct5.json", "recovery/tests/test_save_daemon_actual_source.py"], "reason": "Recover complete daemon save operation with original mutable-pointer ABI, error statuses, side-effect order and file cleanup. Persistent snapshot is an overlapping NetDaemon storage view; its observed endpoint is a lower bound, not a proven original class size or union declaration. Existing lock-state constructor initialization and separate startup identity initializer remain unchanged."}
 // TRIED: `fclose`/`remove` are catalogued nullary cdecl, so they are reached through explicit function-pointer casts rather than by name (a direct call fails C2660: too many arguments). The return-value accumulator (`edi`) starts at 2 before `header_write`, becomes 3 once the first `fwrite` succeeds, and only reaches 0 once `game_data` and the second `fwrite` both succeed - the fclose/remove tail runs unconditionally, and `remove` only when the status is still nonzero. Landing the closest control-flow-faithful form (divergence starts at instruction #6, on the `inc` vs. explicit reload of the reentrancy counter).
@@ -1613,9 +1613,9 @@ void __cdecl see_map_check() {
     }
 }
 
-// RECOVERY_LITERAL: v1 0x00690D90 0x00690D93 $SG65698 0x005A9760
-// RECOVERY_LITERAL: v1 0x00690D94 0x00690D9B $SG65703 0x005A9760
-// RECOVERY_LITERAL: v1 0x00690D9C 0x00690DA2 $SG65750 0x005A9760
+// RECOVERY_LITERAL: v1 0x00690D90 0x00690D93 $SG65695 0x005A9760
+// RECOVERY_LITERAL: v1 0x00690D94 0x00690D9B $SG65700 0x005A9760
+// RECOVERY_LITERAL: v1 0x00690D9C 0x00690DA2 $SG65747 0x005A9760
 // ORIGINAL: 0x005A9760 ?load_daemon@@YAHPADH@Z 0x005A9760-0x005A9B19 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/005a9760.cpp", "recovery/tasks/game-save-load-owner-coverage.json"], "reason": "Recover the complete load orchestration through actual windows, paths, player/base/vehicle state and PBEM/tamper lifecycle. The called game_data serializer remains explicitly unfinished; this is not working-game acceptance."}
 // symbol    ?load_daemon@@YAHPBDH@Z
@@ -1734,9 +1734,9 @@ int __cdecl load_daemon(LPCSTR path, int linearize_contours) {
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// RECOVERY_LITERAL: v1 0x00690DA4 0x00690DA6 $SG65765 0x005A9B20
-// RECOVERY_LITERAL: v1 0x00690DA8 0x00690DAB $SG65767 0x005A9B20
-// RECOVERY_LITERAL: v1 0x00690DAC 0x00690DB6 $SG65769 0x005A9B20
+// RECOVERY_LITERAL: v1 0x00690DA4 0x00690DA6 $SG65762 0x005A9B20
+// RECOVERY_LITERAL: v1 0x00690DA8 0x00690DAB $SG65764 0x005A9B20
+// RECOVERY_LITERAL: v1 0x00690DAC 0x00690DB6 $SG65766 0x005A9B20
 // ORIGINAL: 0x005A9B20 ?save_map_daemon@@YAHPAD@Z 0x005A9B20-0x005A9C05 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/unrecovered/005a9b20.cpp", "recovery/tasks/game-save-load-owner-coverage.json"], "reason": "Recover map-save header/version/data flow and preserve the original unconditional fclose and failed-file removal error behavior."}
 // symbol    ?save_map_daemon@@YAHPAD@Z
@@ -1767,9 +1767,9 @@ int __cdecl save_map_daemon(char *path) {
     return result;
 }
 
-// RECOVERY_LITERAL: v1 0x00690DB8 0x00690DBB $SG65781 0x005A9C10
-// RECOVERY_LITERAL: v1 0x00690DBC 0x00690DC3 $SG65786 0x005A9C10
-// RECOVERY_LITERAL: v1 0x00690DC4 0x00690DCE $SG65787 0x005A9C10
+// RECOVERY_LITERAL: v1 0x00690DB8 0x00690DBB $SG65778 0x005A9C10
+// RECOVERY_LITERAL: v1 0x00690DBC 0x00690DC3 $SG65783 0x005A9C10
+// RECOVERY_LITERAL: v1 0x00690DC4 0x00690DCE $SG65784 0x005A9C10
 // ORIGINAL: 0x005A9C10 ?load_map_daemon@@YAHPAD@Z 0x005A9C10-0x005A9DAD BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/005a9c10.cpp", "recovery/tasks/game-save-load-owner-coverage.json"], "reason": "Recover extension/header/version validation, map windows and map tiles, contour copy direction and Paths lifecycle through existing genuine owners."}
 // symbol    ?load_map_daemon@@YAHPAD@Z
@@ -2344,9 +2344,9 @@ int __cdecl load_map() {
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// RECOVERY_LITERAL: v1 0x00690F50 0x00690F53 $SG66037 0x005ABB90
-// RECOVERY_LITERAL: v1 0x00690F54 0x00690F56 $SG66042 0x005ABB90
-// RECOVERY_LITERAL: v1 0x00690F58 0x00690F63 $SG66046 0x005ABB90
+// RECOVERY_LITERAL: v1 0x00690F50 0x00690F53 $SG66034 0x005ABB90
+// RECOVERY_LITERAL: v1 0x00690F54 0x00690F56 $SG66039 0x005ABB90
+// RECOVERY_LITERAL: v1 0x00690F58 0x00690F63 $SG66043 0x005ABB90
 // ORIGINAL: 0x005ABB90 ?save_map@@YAXXZ 0x005ABB90-0x005ABD0C;0x0066221F-0x00662234 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/005abb90.cpp", "recovery/tasks/game-save-load-owner-coverage.json"], "reason": "Recover map-save dialog, selection, preference and save orchestration through lexical FileBox lifetime. Preserve both original spans including compiler cleanup; retain the seed."}
 // symbol    ?save_map@@YAXXZ
@@ -2380,7 +2380,7 @@ void __cdecl save_map() {
     save_map_daemon(name);
 }
 
-// RECOVERY_LITERAL: v1 0x00690F64 0x00690F8D $SG66049 0x005ABD10
+// RECOVERY_LITERAL: v1 0x00690F64 0x00690F8D $SG66046 0x005ABD10
 /*
 Purpose: Delete the initial auto-save game file.
 // ORIGINAL: 0x005ABD10 ?kill_auto_save@@YAXXZ 0x005ABD10-0x005ABD1C BYTE_EXACT
@@ -2472,7 +2472,7 @@ void __cdecl auto_save() {
 // RECOVERY_OBJECT: v1 0x00690D7C ?ScenEditorUndoPosition@@3HA
 int ScenEditorUndoPosition = 1; // 0x00690D7C
 
-// RECOVERY_LITERAL: v1 0x0069137C 0x0069139D $SG66084 0x005ABE40
+// RECOVERY_LITERAL: v1 0x0069137C 0x0069139D $SG66081 0x005ABE40
 /*
 Purpose: Load a Scenario Editor undo (type: 1) or redo (type: -1) auto-save. TODO: Revisit in the 
          future to fix some of the underlying issues with the undo/redo process.
@@ -2517,7 +2517,7 @@ void __cdecl load_undo(int type) {
     load_daemon(StringTemp, false);
 }
 
-// RECOVERY_LITERAL: v1 0x006913A0 0x006913C1 $SG66093 0x005ABEC0
+// RECOVERY_LITERAL: v1 0x006913A0 0x006913C1 $SG66090 0x005ABEC0
 /*
 Purpose: Remove all the existing Scenario Editor undo auto-saves.
 // ORIGINAL: 0x005ABEC0 ?wipe_undo@@YAXXZ 0x005ABEC0-0x005ABF14 BYTE_EXACT
@@ -2542,7 +2542,7 @@ void __cdecl wipe_undo() {
     }
 }
 
-// RECOVERY_LITERAL: v1 0x006913C4 0x006913E5 $SG66105 0x005ABF20
+// RECOVERY_LITERAL: v1 0x006913C4 0x006913E5 $SG66102 0x005ABF20
 /*
 Purpose: Handle the creation of an undo auto-save when certain Scenario Editor changes are made.
 // ORIGINAL: 0x005ABF20 ?auto_undo@@YAXXZ 0x005ABF20-0x005ABFEF BYTE_EXACT

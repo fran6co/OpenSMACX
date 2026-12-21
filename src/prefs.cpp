@@ -90,8 +90,8 @@ inline int __cdecl prefs_get_inline(LPCSTR key_name, int default_value, BOOL use
         } \
     }
 
-// RECOVERY_LITERAL: v1 0x006900FC 0x006900FE $SG51260 0x0059D980
-// RECOVERY_LITERAL: v1 0x00690100 0x0069010D $SG51261 0x0059D980
+// RECOVERY_LITERAL: v1 0x006900FC 0x006900FE $SG51257 0x0059D980
+// RECOVERY_LITERAL: v1 0x00690100 0x0069010D $SG51258 0x0059D980
 /*
 Purpose: Attempt to read the setting's value from the ini file.
 // ORIGINAL: 0x0059D980 ?prefs_get@@YAPADPADPADH@Z 0x0059D980-0x0059DA19 BYTE_EXACT
@@ -146,7 +146,7 @@ static inline uint32_t default_prefs_impl(bool loading) {
         | PREF_AV_SECRET_PROJECT_MOVIES | PREF_AV_SLIDING_WINDOWS | PREF_AV_MAP_ANIMATIONS;
 }
 
-// RECOVERY_LITERAL: v1 0x00690110 0x00690117 $SG51269 0x0059DA20
+// RECOVERY_LITERAL: v1 0x00690110 0x00690117 $SG51266 0x0059DA20
 /*
 Purpose: Get the default value for the 1st set of preferences.
 // ORIGINAL: 0x0059DA20 ?default_prefs@@YAHXZ 0x0059DA20-0x0059DA99 BYTE_EXACT
@@ -175,7 +175,7 @@ static inline uint32_t default_prefs2_impl(bool loading) {
     return (loading ? prefs_get(key, 0, false) : prefs_get_inline(key, 0, false)) ? base_prefs2 : base_prefs2 | MPREF_AV_SLIDING_SCROLLBARS;
 }
 
-// RECOVERY_LITERAL: v1 0x00690118 0x0069011F $SG51277 0x0059DAA0
+// RECOVERY_LITERAL: v1 0x00690118 0x0069011F $SG51274 0x0059DAA0
 /*
 Purpose: Get the default value for the 2nd set of preferences.
 // ORIGINAL: 0x0059DAA0 ?default_prefs2@@YAHXZ 0x0059DAA0-0x0059DB19 BYTE_EXACT
@@ -258,7 +258,7 @@ int __cdecl prefs_get(LPCSTR key_name, int default_value, BOOL use_default) {
 
 #pragma auto_inline(on)
 
-// RECOVERY_LITERAL: v1 0x00690120 0x00690128 $SG51296 0x0059DBD0
+// RECOVERY_LITERAL: v1 0x00690120 0x00690128 $SG51293 0x0059DBD0
 /*
 Purpose: Read the faction filenames and search for keys from the ini file (SMACX only). This has 
          the added effect of forcing the player's search_key to be set to the filename value. 
@@ -458,8 +458,8 @@ static __forceinline void prefs_put_inline(LPCSTR key_name, int value, BOOL tgl_
     WritePrivateProfileStringA(PrefsSection, key_name, StringTemp, PrefsFile);
 }
 
-// RECOVERY_LITERAL: v1 0x00690200 0x00690202 $SG51387 0x0059E530
-// RECOVERY_LITERAL: v1 0x00690204 0x00690206 $SG51391 0x0059E530
+// RECOVERY_LITERAL: v1 0x00690200 0x00690202 $SG51384 0x0059E530
+// RECOVERY_LITERAL: v1 0x00690204 0x00690206 $SG51388 0x0059E530
 /*
 Purpose: Write the value as either an integer or a binary string to the pref key inside the ini.
 // ORIGINAL: 0x0059E530 ?prefs_put@@YAXPADHH@Z 0x0059E530-0x0059E5CD BYTE_EXACT
@@ -491,7 +491,7 @@ void __cdecl prefs_put(LPCSTR key_name, int value, BOOL tgl_binary) {
 }
 #pragma auto_inline(on)
 
-// RECOVERY_LITERAL: v1 0x00690208 0x00690215 $SG51402 0x0059E5D0
+// RECOVERY_LITERAL: v1 0x00690208 0x00690215 $SG51399 0x0059E5D0
 /*
 Purpose: Save the most common preferences from memory to the game's ini. 
 // ORIGINAL: 0x0059E5D0 ?prefs_save@@YAXH@Z 0x0059E5D0-0x0059E946 BYTE_EXACT

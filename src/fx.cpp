@@ -545,14 +545,14 @@ void Effect::init(char *fname, long flags) {
     path[0] = '\0';
     // Original path arguments use four distinct writable objects.
     // Equal .wav contents do not identify one shared original object.
-    // RECOVERY_LITERAL: v1 0x00683CA4 0x00683CA8 $SG53672 0x00445BB0
+    // RECOVERY_LITERAL: v1 0x00683CA4 0x00683CA8 $SG53669 0x00445BB0
     strcat(path, "fx\\");
     strcat(path, fname);
     if (!strchr(path, '.')) {
-        // RECOVERY_LITERAL: v1 0x00683CA8 0x00683CAD $SG53674 0x00445BB0
+        // RECOVERY_LITERAL: v1 0x00683CA8 0x00683CAD $SG53671 0x00445BB0
         strcat(path, ".wav");
     }
-    // RECOVERY_LITERAL: v1 0x00683CB0 0x00683CB3 $SG53676 0x00445BB0
+    // RECOVERY_LITERAL: v1 0x00683CB0 0x00683CB3 $SG53673 0x00445BB0
     FILE *const file = fopen(path, "rb");
     if (!file) {
         // No such file under fx\\: rebuild the path from the raw argument,
@@ -560,7 +560,7 @@ void Effect::init(char *fname, long flags) {
         path[0] = '\0';
         strcat(path, fname);
         if (!strchr(path, '.')) {
-            // RECOVERY_LITERAL: v1 0x00683CB4 0x00683CB9 $SG53679 0x00445BB0
+            // RECOVERY_LITERAL: v1 0x00683CB4 0x00683CB9 $SG53676 0x00445BB0
             strcat(path, ".wav");
         }
     } else {
