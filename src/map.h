@@ -400,11 +400,7 @@ static_assert(sizeof(void *) != 4 || offsetof(MapStorageWindow, abstract_tiles_)
               "native abstract pointer cell");
 static_assert(sizeof(void *) != 4 || sizeof(MapStorageWindow) == 0xAA4,
               "native map file storage extent");
-// The tile-flag mask cleared off a Map record's `bit` dword, and the value
-// argument at the four tile-setter sites that hand the mask over rather than
-// applying it. Image .data holds 0x00288050. See map.cpp, which defines it
-// beside the evidence.
-extern uint32_t MapTileFlagClearMask;          // 0x006919EC
+extern int TerraformTileFaction;
 void __cdecl map_resample(int width, int height);
 extern int MapBaseSubmergedCount[8];
 extern int MapBaseIdClosestSubmergedVeh[8];
@@ -536,7 +532,7 @@ void __cdecl world_rainfall();
 // Names this pass settled, so nothing is re-derived:
 //   0x0068FB20                      AltContour (map.h, below)
 //   0x0068FAF4                      AltNaturalDefault (map.h, below)
-//   0x006919EC                      MapTileFlagClearMask (map.cpp defines it)
+//   0x006919EC                      Terraforming[TERRA_PLANT_FUNGUS].bit_incompatible
 //   0x0068FB50                      &AltNatural[1]
 //   0x00945B00                      Paths (path.cpp)
 //   0x009A6488                      ExpansionEnabled (game.cpp)

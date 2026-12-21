@@ -17,69 +17,6 @@
  */
 // World-generation algorithms; shared Map storage remains in map.cpp.
 #include "stdafx.h"
-// WORKAROUND(decl): world_volcano 0x005C6DB0 is a header-position tie (guide 2.5): it
-// flipped when the dead non-original declarations (kill_nl, env_open_old,
-// sort_descending, auto_save_debug, sub_63bb20, ...) left general.h and the
-// other headers. fe sweep 2026-11-19, 0-63 pads: exact at 5-61, no other
-// function of the unit changes. Re-tune after header batches.
-// After the dead-helper batch (d64959c815), whole-unit fe sweep: exact at 5-61, so 20.
-// After header H11 (fe9d322807), whole-unit fe sweep: exact at 26-63 and 0-18 (a run that wraps mod 64), no
-// other function of the unit changes, so 54, the middle of that run.
-// HEADER-PADS: function WorldHeaderPad
-void WorldHeaderPad0();
-void WorldHeaderPad1();
-void WorldHeaderPad2();
-void WorldHeaderPad3();
-void WorldHeaderPad4();
-void WorldHeaderPad5();
-void WorldHeaderPad6();
-void WorldHeaderPad7();
-void WorldHeaderPad8();
-void WorldHeaderPad9();
-void WorldHeaderPad10();
-void WorldHeaderPad11();
-void WorldHeaderPad12();
-void WorldHeaderPad13();
-void WorldHeaderPad14();
-void WorldHeaderPad15();
-void WorldHeaderPad16();
-void WorldHeaderPad17();
-void WorldHeaderPad18();
-void WorldHeaderPad19();
-void WorldHeaderPad20();
-void WorldHeaderPad21();
-void WorldHeaderPad22();
-void WorldHeaderPad23();
-void WorldHeaderPad24();
-void WorldHeaderPad25();
-void WorldHeaderPad26();
-void WorldHeaderPad27();
-void WorldHeaderPad28();
-void WorldHeaderPad29();
-void WorldHeaderPad30();
-void WorldHeaderPad31();
-void WorldHeaderPad32();
-void WorldHeaderPad33();
-void WorldHeaderPad34();
-void WorldHeaderPad35();
-void WorldHeaderPad36();
-void WorldHeaderPad37();
-void WorldHeaderPad38();
-void WorldHeaderPad39();
-void WorldHeaderPad40();
-void WorldHeaderPad41();
-void WorldHeaderPad42();
-void WorldHeaderPad43();
-void WorldHeaderPad44();
-void WorldHeaderPad45();
-void WorldHeaderPad46();
-void WorldHeaderPad47();
-void WorldHeaderPad48();
-void WorldHeaderPad49();
-void WorldHeaderPad50();
-void WorldHeaderPad51();
-void WorldHeaderPad52();
-void WorldHeaderPad53();
 // No direct popup.h include: world.cpp uses no Popup, and popup.h ahead of
 // map.h flips the x/y reload order in world_volcano (0x005C6DB0). It still
 // arrives later through netmsg.h, which is harmless.
@@ -87,6 +24,7 @@ void WorldHeaderPad53();
 #include "crt_random_inline.h"
 #include "win.h"
 #include "map.h"
+#include "terraforming.h"
 #include "map_coordinates.h"
 #include "fractal.h"  // Fractal - world_erosion / world_fungus build one on the stack
 #include "alpha.h"
@@ -906,7 +844,7 @@ Purpose: Paint xenofungus over the map. A Fractal field is sampled at two
          spacings per tile to get a 0..100 intensity, the intensity bands and
          the native-life-forms setting decide whether the tile takes fungus,
          and tiles that pass get bit 0x20 set in their `bit` dword and every
-         other flag in MapTileFlagClearMask stripped. On a 1-in-40 roll a
+         flag incompatible with planted fungus stripped. On a 1-in-40 roll a
          fungus vehicle is seeded on the tile, which SMACX only (see
          ExpansionEnabled).
 // ORIGINAL: 0x005C3440 ?world_fungus@@YAXXZ 0x005C3440-0x005C3678 FILE BYTE_EXACT
@@ -919,8 +857,6 @@ Purpose: Paint xenofungus over the map. A Fractal field is sampled at two
 // LEVER: homed 2026-09-05 over src/fractal.h. The image's `sub esp, 0x2e4`
 // is the Fractal object (722 bytes) plus the four int locals - no padding -
 // which is what pinned sizeof(Fractal) to 0x2D2 and settled the class layout.
-// Every fixed address in it is a tree name except MapTileFlagClearMask
-// (0x006919EC, named on this pass - see map.cpp's definition).
 // call_diff MORE is the known `MEASURED inline` do_all_non_input ceiling
 // (AGENT_BRIEF: the image CALLS 0x005FCB20 once per row, this tree expands
 // each site into check_net/do_net/do_non_input).
@@ -977,8 +913,8 @@ void __cdecl world_fungus() {
                 continue;
             }
 
-            map_loc(x_coord, y_coord)->bit |= 0x20;
-            map_loc(x_coord, y_coord)->bit &= ~MapTileFlagClearMask;
+            map_loc(x_coord, y_coord)->bit |= BIT_FUNGUS;
+            map_loc(x_coord, y_coord)->bit &= ~Terraforming[TERRA_PLANT_FUNGUS].bit_incompatible;
 
             if (rand() % 40 == 0 && !is_ocean(x_coord, y_coord)
                 && ExpansionEnabled != 0) {
@@ -1526,7 +1462,6 @@ void __cdecl world_UNK1(int x, int y) {
     climate_set(x, y, range(rainfall, 0, 2));
 }
 
-extern int TerraformTileFaction;
 extern int TerraformDrownedBaseId;
 
 // Historical seed deferral, superseded by the reconstruction below:
@@ -2223,7 +2158,7 @@ Status: Complete
 */
 void __cdecl world_climate() {
     do_checksums(2);
-// RECOVERY_LITERAL: v1 0x00691E2C 0x00691E4A $SG58779 0x005C5A30
+// RECOVERY_LITERAL: v1 0x00691E2C 0x00691E4A $SG58782 0x005C5A30
     log_say("-- ADJUSTING WORLD CLIMATE --", 0, 0, 0);
     world_shorelines();
     world_temperature();
@@ -2247,7 +2182,7 @@ void __cdecl world_climate() {
         WorldClimateWorldWin.clear_terrain();
     }
 
-// RECOVERY_LITERAL: v1 0x00691E4C 0x00691E69 $SG58788 0x005C5A30
+// RECOVERY_LITERAL: v1 0x00691E4C 0x00691E69 $SG58791 0x005C5A30
     log_say("-- WORLD CLIMATE COMPLETE --", 0, 0, 0);
     do_checksums(3);
 }

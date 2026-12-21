@@ -6913,7 +6913,7 @@ production_again:
         if (project_id == SP_VOICE_OF_PLANET) {
             // Planet's voice spreads fungus around one inland site per
             // living faction, then at random across the map.
-            int handled[MaxPlayerNum];
+            BOOL handled[MaxPlayerNum];
             // BUG(original): never initialised. The image keeps it in the
             // [ebp-0x10] slot, so it carries whatever an earlier bitmask
             // offset or compiler temporary left there, and it is not reset
@@ -6935,9 +6935,9 @@ production_again:
                 int x;
                 int y;
                 do {
-                    int offset = rnd(288, "BIGCROD");
-                    x = wrap_map_x(Bases[scan_id].x + RadiusOffsetX[offset + 1]);
-                    y = Bases[scan_id].y + RadiusOffsetY[offset + 1];
+                    int offset = rnd(288, "BIGCROD") + 1;
+                    x = wrap_map_x(Bases[scan_id].x + RadiusOffsetX[offset]);
+                    y = Bases[scan_id].y + RadiusOffsetY[offset];
                     if (++tries >= 1000) {
                         break;
                     }
@@ -6954,7 +6954,7 @@ production_again:
                     int y_radius = y + RadiusOffsetY[i];
                     if (on_map(x_radius, y_radius) && base_who(x_radius, y_radius) < 0) {
                         bit_set(x_radius, y_radius, BIT_FUNGUS, TRUE);
-                        bit_set(x_radius, y_radius, MapTileFlagClearMask, FALSE);
+                        bit_set(x_radius, y_radius, Terraforming[TERRA_PLANT_FUNGUS].bit_incompatible, FALSE);
                         synch_bit(x_radius, y_radius, ConsoleGlobal.faction_id_);
                         draw_tile(x_radius, y_radius, 2);
                     }
@@ -6972,7 +6972,7 @@ production_again:
                 }
                 if (on_map(x, y) && base_who(x, y) < 0) {
                     bit_set(x, y, BIT_FUNGUS, TRUE);
-                    bit_set(x, y, MapTileFlagClearMask, FALSE);
+                    bit_set(x, y, Terraforming[TERRA_PLANT_FUNGUS].bit_incompatible, FALSE);
                     synch_bit(x, y, ConsoleGlobal.faction_id_);
                     draw_tile(x, y, 2);
                 }
@@ -8101,7 +8101,7 @@ void __cdecl base_ecology() {
         }
         if (prob) {
             if (prob > 1) {
-                prob += bit_count(bit_at(x, y) & MapTileFlagClearMask);
+                prob += bit_count(bit_at(x, y) & Terraforming[TERRA_PLANT_FUNGUS].bit_incompatible);
                 if (i < 9) {
                     prob++;
                 }
@@ -8169,13 +8169,13 @@ void __cdecl base_ecology() {
             // BUG(original): the improvement scan reuses the spread loop's
             // counter, so after it runs (i == 19) the spread loop ends.
             for (i = 0; i < 19; i++) {
-                if (Terraforming[i].bit & MapTileFlagClearMask & bit) {
+                if (Terraforming[i].bit & Terraforming[TERRA_PLANT_FUNGUS].bit_incompatible & bit) {
                     report_terraform = i;
                 }
             }
         }
         bit_set(x, y, BIT_FUNGUS, true);
-        bit_set(x, y, MapTileFlagClearMask, false);
+        bit_set(x, y, Terraforming[TERRA_PLANT_FUNGUS].bit_incompatible, false);
         if ((map_loc(x, y)->climate >> 5) < ALT_OCEAN_SHELF) {
             world_alt_set(x, y, ALT_OCEAN_SHELF, false);
         }

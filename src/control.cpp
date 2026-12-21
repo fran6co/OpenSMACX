@@ -2221,7 +2221,7 @@ void __cdecl do_fungal_towers() {
             if (on_map(spread_x, spread_y)) {
                 bit_set(spread_x, spread_y, BIT_FUNGUS, 1);
                 // This native mask is 0x0028805C, distinct from the nearby
-                // MapTileFlagClearMask data value (0x00288050).
+                // fungus incompatibility mask (0x00288050).
                 bit_set(spread_x, spread_y, 0x0028805C, 0);
                 synch_bit(spread_x, spread_y, 1);
                 synch_bit(spread_x, spread_y, 2);
