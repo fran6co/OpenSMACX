@@ -98,14 +98,14 @@ def test_host_stage_link_paths_preserve_prefix_case_and_library_multiplicity():
                  '/implib:app.lib', '/pdb:app.pdb', '/version:0.0', '/machine:X86',
                  '/INCREMENTAL:NO', '/subsystem:windows', '/MAP:/project/build/app.map',
                  '/MAPINFO:LINES', '/FIXED:NO', '/VERBOSE', 'zlib.lib', 'user32.lib',
-                 'gdi32.lib', 'user32.lib', 'gdi32.lib']
+                 'gdi32.lib', 'user32.lib', 'gdi32.lib', '/ORDER:@test.order']
     result = validate_syntax(arguments, '/project/build', 'link-wrapper')
     assert result['unsupported'] == []
     assert [(row['argument'], row['start'], row['kind']) for row in result['operands']] == [
         (1, 0, 'input_file'), (2, 5, 'output_file'), (3, 8, 'output_file'),
-        (4, 5, 'output_file'), (9, 5, 'output_file')]
+        (4, 5, 'output_file'), (9, 5, 'output_file'), (18, 8, 'input_file')]
     assert result['operands'][3]['path'] == '/project/build/app.pdb'  # No file existence claim.
-    assert all(row['argument'] < 13 for row in result['operands'])
+    assert result['operands'][-1]['path'] == '/project/build/test.order'
 
 
 def test_separated_path_options_and_macro_literals_remain_exact():
@@ -151,7 +151,7 @@ def test_exact_codecs_support_root_and_spaces(spelling, path):
     (['/I'], 'compiler-effective'),
     (['/D'], 'compiler-effective'),
     (['C:\\source\\unit.cpp'], 'compiler-effective'),
-    (['/ORDER:@build/order.txt'], 'link-wrapper'),
+    (['/ORDER:@../order.txt'], 'link-wrapper'),
     (['/out:'], 'link-wrapper'),
     (['C:runtime.lib'], 'link-wrapper'),
     (['unknown-bare-input'], 'link-wrapper'),

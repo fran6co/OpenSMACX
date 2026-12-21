@@ -13,7 +13,7 @@ from pathlib import PurePosixPath, PureWindowsPath
 import re
 
 from .link_file_evidence import parse_link_files
-from .link_input_coverage import _input_inventory
+from .link_input_coverage import _input_inventory, _order_input
 from .model import Result, Span
 from .msvc_link_map import parse_link_map
 from .pe_coff import PeImage
@@ -70,6 +70,9 @@ def _option(word):
 def _policy(evidence, records):
     gaps = []
     for word in evidence["arguments"]:
+        if _order_input(word, evidence):
+            # The input inventory separately verifies the symbol list.
+            continue
         # The compiler boundary already resolved explicit files and library
         # searches. A bare file is not an option; response files are unsupported.
         if not word.startswith(("/", "-", "@")) or word in evidence["explicit_inputs"]:

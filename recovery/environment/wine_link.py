@@ -60,6 +60,14 @@ def capture_before(arguments: list[str], executable: Path, library_dirs: list[st
         except OSError as error:
             gaps.append(str(error))
     for word in arguments:
+        if word.upper().startswith(("/ORDER:@", "-ORDER:@")):
+            try:
+                path = host_path(word[8:], cwd)
+                files.add(path)
+                explicit.append(str(path))
+            except (OSError, ValueError) as error:
+                gaps.append(str(error))
+            continue
         if word.startswith("@"):
             gaps.append("unexpanded linker response file: " + word)
             continue

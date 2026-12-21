@@ -8,6 +8,7 @@ It does not choose common allocations or claim exact archive-member selection.
 
 from collections import Counter
 import hashlib
+import re
 from pathlib import Path, PurePosixPath, PureWindowsPath
 
 from .coff_archive import CoffArchive
@@ -15,6 +16,14 @@ from .coff_inventory import inventory_object
 from .link_file_evidence import parse_link_files, verify_link_files
 from .model import Result
 from .msvc_link_log import parse_link_log
+
+
+def _order_input(word, evidence):
+    """Recognize a local LINK symbol list only when explicitly captured."""
+    if not re.fullmatch(r"[/\-]order:@[a-z0-9_-]+\.order", word, re.I | re.ASCII):
+        return None
+    path = str(Path(evidence["cwd"]) / word[8:])
+    return path if evidence["explicit_inputs"].count(path) == 1 else None
 
 
 def input_coverage(data: bytes, log_data: bytes) -> dict:
@@ -45,13 +54,27 @@ def _input_inventory(data: bytes, log_data: bytes) -> tuple[dict, list[dict]]:
         return row
 
     library_paths = {row["path"] for row in files["library_searches"] if row["path"]}
+    orders = set()
+    for word in evidence["arguments"]:
+        if word.lower().startswith(("/order:", "-order:")):
+            order = _order_input(word, evidence)
+            if not order or order in orders or order in library_paths:
+                gaps.append({"path": word, "reason": "unbound or ambiguous order file"})
+            else:
+                orders.add(order)
     for path in sorted({*evidence["explicit_inputs"], *library_paths}):
         try:
             row = file_rows[path]
             if row["result"] != Result.PASS:
                 raise ValueError("input lacks stable file observations")
             raw = read(path, row["after"])
-            if path in library_paths or raw.startswith(b"!<arch>\n"):
+            if path in orders:
+                # A control file has no COFF definitions. Limit that conclusion
+                # to simple decorated names, one per line, with no directives.
+                if not raw or not all(re.fullmatch(rb"\?[A-Za-z0-9_?$@]+", line)
+                                      for line in raw.splitlines()):
+                    raise ValueError("unsupported symbol order file")
+            elif path in library_paths or raw.startswith(b"!<arch>\n"):
                 archive = CoffArchive(raw)
                 if not archive.members:
                     raise ValueError("empty input archive")

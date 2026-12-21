@@ -637,7 +637,15 @@ target_link_libraries(OpenSMACX PRIVATE
 # with `/MAPINFO:LINES`, a line table per source, which is what
 # `recover debug-sidecar` turns into an ELF gdb loads beside a live winedbg.
 # It is a side file: the linked bytes are the same with it and without.
+# The first contribution consists of ClassList template instantiations and
+# compiler helpers. VC6 emits them in a different order from the image.
+# Reconstruct their relative order by symbol, including folded aliases.
+# Whether the historical project used an order file is unknown.
+configure_file(cmake/classlist.order classlist.order COPYONLY)
+set_property(TARGET OpenSMACX APPEND PROPERTY LINK_DEPENDS
+    "${CMAKE_CURRENT_BINARY_DIR}/classlist.order")
 target_link_options(OpenSMACX PRIVATE
+    "$<$<CONFIG:Release>:/ORDER:@classlist.order>"
     "/MAP:${CMAKE_CURRENT_BINARY_DIR}/OpenSMACX.map" "/MAPINFO:LINES"
     # The original retains absolute-pointer fixups. VC6's nonincremental
     # Release link otherwise drops them even when instruction operands agree.

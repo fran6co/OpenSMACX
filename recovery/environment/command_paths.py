@@ -78,7 +78,8 @@ def describe_command(arguments, cwd, *, stage):
                         ('/Fd', 'pdb_output'), ('/I', 'input_directory'))
     linker_options = (('/OUT:', 'output_file'), ('/IMPLIB:', 'output_file'),
                       ('/PDB:', 'output_file'), ('/MAP:', 'output_file'),
-                      ('/LIBPATH:', 'input_directory'), ('/DEF:', 'input_file'))
+                      ('/LIBPATH:', 'input_directory'), ('/DEF:', 'input_file'),
+                      ('/ORDER:@', 'input_file'))
     index = 0
     while index < len(arguments):
         word = arguments[index]

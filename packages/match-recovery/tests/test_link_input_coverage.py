@@ -37,6 +37,23 @@ def verify(value, log):
     return input_coverage(json.dumps(value).encode(), log.encode())
 
 
+def test_order_file_needs_bound_stable_symbols(tmp_path):
+    value, log = inputs(tmp_path)
+    path = tmp_path / "sequence.order"
+    value["arguments"].append("/ORDER:@sequence.order")
+    assert verify(value, log)["result"] == "unknown"
+    value["explicit_inputs"].append(str(path))
+    raw = b"??0?$List@VItem@@@@QAE@XZ\r\n?add@List@@QAEHH@Z\r\n"
+    path.write_bytes(raw)
+    value["files"].append({"path": str(path), "before": stamp(raw), "after": stamp(raw)})
+    report = verify(value, log)
+    assert report["result"] == "pass" and report["record_count"] == 5
+    path.write_bytes(coff_fixture())
+    assert verify(value, log)["result"] != "pass"
+    value["files"][-1].update(before=stamp(path.read_bytes()), after=stamp(path.read_bytes()))
+    assert verify(value, log)["result"] == "unknown"
+
+
 def test_all_final_labels_have_conservative_candidates_without_selecting_repeated_imports(tmp_path):
     report = verify(*inputs(tmp_path))
     assert report["result"] == "pass" and report["input_count"] == 5 and report["record_count"] == 5

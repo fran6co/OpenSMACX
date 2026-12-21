@@ -30,6 +30,17 @@ def test_capture_resolves_actual_wine_case_and_preserves_file_observations(tmp_p
     assert verify_link_files(json.dumps(after).encode(), log.encode())["result"] == "pass"
 
 
+def test_link_order_is_observed_before_and_after_link(tmp_path):
+    sdk, tool = setup(tmp_path)
+    order = tmp_path / "sequence.order"
+    order.write_bytes(b"?first@@YAXXZ\n")
+    before = capture_before(["app.obj", "/ORDER:@sequence.order"], tool, [str(sdk)], tmp_path)
+    assert before["explicit_inputs"] == [str(tmp_path / "app.obj"), str(order)]
+    order.write_bytes(b"?second@@YAXXZ\n")
+    row = next(r for r in capture_after(before, "")["files"] if r["path"] == str(order))
+    assert row["before"] != row["after"]
+
+
 def test_searched_library_created_after_capture_cannot_gain_a_prelink_identity(tmp_path):
     sdk, tool = setup(tmp_path)
     before = capture_before(["app.obj"], tool, [str(sdk)], tmp_path)
