@@ -274,12 +274,23 @@ Status: Complete
 // BasePopDefaultField30A4; set_def_external_window writes BasePopDefaultLayout;
 // load_interface writes the BasePopDefaultBlock31D0/31E8/31F4 rows.
 
+// The dword immediately below the class-defaults table, file-backed and
+// shipped as -1. See the note beside the extern in basepop.h.
+// RECOVERY_OBJECT: v2 0x00696EC0 0x00696EC4 ?BasePopDefaultExecResult@@3IA 0x006037CF
+uint32_t BasePopDefaultExecResult = 0xFFFFFFFF;  // 0x00696EC0
+
 // {100, 100}: the defaults the ctor's tail sends through dialog_width_/A24_
 // into the embedded Dialog's width/height slots. NOT const, because
 // set_def_external_window (0x006050F0) writes both slots at run time - the
 // file-backed image bytes are the load state, which the initialiser keeps.
 // RECOVERY_OBJECT: v1 0x00696EC4 ?BasePopDefaultDialogSize@@3PAIA
 uint32_t BasePopDefaultDialogSize[2] = {100, 100};  // 0x00696EC4
+
+// The image's .data initial value is the generic BasePop allocator address.
+// WinMain preserves its explicit startup registration, then installs Popup's
+// application-specific allocator over this default.
+// RECOVERY_OBJECT: v1 0x00696ECC ?PopupAllocHook@@3P6APAVBasePop@@XZA
+func_popup_alloc *PopupAllocHook = &BasePop::basepop_alloc;
 
 // Copied to +0x21c0/+0x21c4. popups_normal rewrites these to 0 and 4.
 // RECOVERY_OBJECT: v1 0x00696ED0 ?BasePopDefaultField21C0@@3PAIA
@@ -288,6 +299,31 @@ uint32_t BasePopDefaultField21C0[2] = {10, 4};  // 0x00696ED0
 // Copied to +0x3104/+0x3108/+0x310c.
 // RECOVERY_OBJECT: v1 0x00696ED8 ?BasePopDefaultField3104@@3PAIA
 uint32_t BasePopDefaultField3104[3] = {1, 1, 255};  // 0x00696ED8
+
+// Slot s of tier t lives at base + s * stride + t * 4. The string table has
+// four tiers so its slots are 0x10 apart; the button table has three, so its
+// slots are 0xC apart. Getting that stride wrong writes into a sibling slot
+// rather than a sibling tier, which is why the tests compare whole tables.
+// ARRAYS, NOT POINTERS, and the shape is [slot][tier]: the string table has
+// four tiers so its four slots are 0x10 apart, the button table has three so
+// its slots are 0xC apart. `BasePopDefaultStringColors[1][0]` is 0x00696EF4,
+// which is where the image's second store goes.
+// The initializers are the image's own file bytes at 0x00696EE4 and
+// 0x00696F24 (this table is below .data's 0x006A8000 file-backed end, unlike
+// the 0x009B8xxx slots): transparent for slot 0, white for slots 0-1 tier 1+,
+// and palette index 1 for slots 2-3.
+// RECOVERY_OBJECT: v1 0x00696EE4 ?BasePopDefaultStringColors@@3PAY03IA
+uint32_t BasePopDefaultStringColors[4][4] = {
+    {0x00000000, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF},
+    {0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF},
+    {0x00000001, 0x00000001, 0x00000001, 0x00000001},
+    {0x00000001, 0x00000001, 0x00000001, 0x00000001}};  // 0x00696EE4
+// RECOVERY_OBJECT: v1 0x00696F24 ?BasePopDefaultButtonColors@@3PAY02IA
+uint32_t BasePopDefaultButtonColors[4][3] = {
+    {0x00000000, 0xFFFFFFFF, 0xFFFFFFFF},
+    {0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF},
+    {0x00000001, 0x00000001, 0x00000001},
+    {0x00000001, 0x00000001, 0x00000001}};  // 0x00696F24
 
 // Original object at 0x00696F54: button color byte, unresolved bytes, then
 // upper/lower bevel and bevel-thickness dwords. popups_normal rewrites only
@@ -309,11 +345,6 @@ BasePopTextBlock BasePopDefaultBlock2F7C;
 // Copied to +0x3094, the head of the object's third block-sized region.
 // RECOVERY_OBJECT: v2 0x009B8CF8 0x009B8CFC ?BasePopDefaultField3094@@3P6AXPAUBasePopTextBlock@@H@ZA 0x00445CD0
 BasePopConfigCallback BasePopDefaultField3094;  // 0x009B8CF8
-
-// The dword immediately below the class-defaults table, file-backed and
-// shipped as -1. See the note beside the extern in basepop.h.
-// RECOVERY_OBJECT: v2 0x00696EC0 0x00696EC4 ?BasePopDefaultExecResult@@3IA 0x006037CF
-uint32_t BasePopDefaultExecResult = 0xFFFFFFFF;  // 0x00696EC0
 
 // Where the last modal popup's client area started. See basepop.h.
 // RECOVERY_OBJECT: v2 0x009B8DC4 0x009B8DC8 ?BasePopModalLeft@@3HA 0x00602600
@@ -827,31 +858,6 @@ int BasePop::set_ok_text(char *text) {
     strcat(ok_text_, text);
     return 0;
 }
-
-// Slot s of tier t lives at base + s * stride + t * 4. The string table has
-// four tiers so its slots are 0x10 apart; the button table has three, so its
-// slots are 0xC apart. Getting that stride wrong writes into a sibling slot
-// rather than a sibling tier, which is why the tests compare whole tables.
-// ARRAYS, NOT POINTERS, and the shape is [slot][tier]: the string table has
-// four tiers so its four slots are 0x10 apart, the button table has three so
-// its slots are 0xC apart. `BasePopDefaultStringColors[1][0]` is 0x00696EF4,
-// which is where the image's second store goes.
-// The initializers are the image's own file bytes at 0x00696EE4 and
-// 0x00696F24 (this table is below .data's 0x006A8000 file-backed end, unlike
-// the 0x009B8xxx slots): transparent for slot 0, white for slots 0-1 tier 1+,
-// and palette index 1 for slots 2-3.
-// RECOVERY_OBJECT: v1 0x00696EE4 ?BasePopDefaultStringColors@@3PAY03IA
-uint32_t BasePopDefaultStringColors[4][4] = {
-    {0x00000000, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF},
-    {0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF},
-    {0x00000001, 0x00000001, 0x00000001, 0x00000001},
-    {0x00000001, 0x00000001, 0x00000001, 0x00000001}};  // 0x00696EE4
-// RECOVERY_OBJECT: v1 0x00696F24 ?BasePopDefaultButtonColors@@3PAY02IA
-uint32_t BasePopDefaultButtonColors[4][3] = {
-    {0x00000000, 0xFFFFFFFF, 0xFFFFFFFF},
-    {0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF},
-    {0x00000001, 0x00000001, 0x00000001},
-    {0x00000001, 0x00000001, 0x00000001}};  // 0x00696F24
 
 // THE TWENTY CONFIG DIRECTIVE KEYWORDS BasePop::start (0x00601BF0) compares
 // each '#' line against are written as literals at their _strnicmp calls in
@@ -2971,12 +2977,6 @@ void BasePop::set_string_color(int c1, int c2, int c3, int c4) {
     string_color_c_ = c3;
     string_color_d_ = c4;
 }
-
-// The image's .data initial value is the generic BasePop allocator address.
-// WinMain preserves its explicit startup registration, then installs Popup's
-// application-specific allocator over this default.
-// RECOVERY_OBJECT: v1 0x00696ECC ?PopupAllocHook@@3P6APAVBasePop@@XZA
-func_popup_alloc *PopupAllocHook = &BasePop::basepop_alloc;
 
 // The game's shared 1032-byte scratch string. In Jackal's .bss it sits at
 // 0x009B86A0, after FilefindPath's 0x500 bytes end at 0x009B8698 and on the

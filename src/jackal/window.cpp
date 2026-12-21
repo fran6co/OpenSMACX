@@ -947,14 +947,14 @@ Win *WinDefaultFocus;      // 0x009B7AEC
 // Original: set_modal writes indexed owners at 5EE1B9; release_modal compacts/clears and restores them. Start only, not capacity.
 // RECOVERY_OBJECT: v1 0x009B7A1C ?WinFocusStack@@3PAPAVWin@@A
 Win *WinFocusStack[4];     // 0x009B7A1C
+// RECOVERY_OBJECT: v1 0x00696D34 ?WinStaticDefaults@@3PAIA
+uint32_t WinStaticDefaults[10] = {  // 0x00696D34, the image's values
+    247, 24, 0xffffffff, 1, 1, 8, 0xffffffff, 7, 2, 1};
 // RECOVERY_OBJECT: v1 0x009B7B48 ?WinKeyRing@@3PADA
 char WinKeyRing[10];       // 0x009B7B48
 // Original: The key matcher reads this pointer at 5F5F6E; on_char advances/wraps it at 5F61B8/5F61BF. Ring bounds remain unproven.
 // RECOVERY_OBJECT: v1 0x00696D5C ?WinKeyRingCursor@@3PADA
 char *WinKeyRingCursor = WinKeyRing;  // 0x00696D5C
-// RECOVERY_OBJECT: v1 0x00696D34 ?WinStaticDefaults@@3PAIA
-uint32_t WinStaticDefaults[10] = {  // 0x00696D34, the image's values
-    247, 24, 0xffffffff, 1, 1, 8, 0xffffffff, 7, 2, 1};
 // Semantic defaults record: ctor 5EB485/4A9/4FD/515 and close
 // 5EBA46/5EBA5E/5EBABB/5EBAD2 read four independent fields only.
 // The original zero-filled extent ends before the caption-pointer owners.

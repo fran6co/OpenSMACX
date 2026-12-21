@@ -635,6 +635,9 @@ PullDownBackfillCallback PullDownFieldF3CDefault;  // 0x009B7B5C
 // RECOVERY_OBJECT: v1 0x009B7B68 ?PullDownDefaultFont@@3PAVFont@@A
 Font *PullDownDefaultFont;         // 0x009B7B68
 
+// Shared menu geometry, initialized in the original image's .data.
+// RECOVERY_OBJECT: v2 0x00696E04 0x00696E08 ?PullDownTextPadding@@3HA 0x005F9170
+int PullDownTextPadding = 10;
 // Palette indices shared by the popup policy and PullDown rendering.
 // RECOVERY_OBJECT: v1 0x00696E08 ?PullDownDefaultTextColor@@3HA
 int PullDownDefaultTextColor = 247;        // 0x00696E08
@@ -651,9 +654,6 @@ int PullDownDefaultDisabledTextShadow;     // 0x009B7B64
 // RECOVERY_OBJECT: v1 0x009B7B60 ?PullDownDefaultBackground@@3HA
 int PullDownDefaultBackground;             // 0x009B7B60
 
-// Shared menu geometry, initialized in the original image's .data.
-// RECOVERY_OBJECT: v2 0x00696E04 0x00696E08 ?PullDownTextPadding@@3HA 0x005F9170
-int PullDownTextPadding = 10;
 // RECOVERY_OBJECT: v2 0x00696E1C 0x00696E20 ?PullDownBorderPadding@@3HA 0x005F9170
 int PullDownBorderPadding = 2;
 // These two reset words have no established event interpretation yet.

@@ -221,8 +221,6 @@ void Menu::UNK1() {
     field_A24_ = -1;
 }
 
-// RECOVERY_OBJECT: v2 0x00696E3C 0x00696E40 ?MenuSelection@@3HA 0x005FB830
-int MenuSelection = -1;
 // RECOVERY_OBJECT: v1 0x009B7B94 ?MenuDefaultFont@@3PAVFont@@A
 Font *MenuDefaultFont; // 0x009B7B94, shared by menu sizing and the setter
 // RECOVERY_OBJECT: v1 0x00696E30 ?MenuDefaultColor1@@3HA
@@ -231,6 +229,8 @@ int MenuDefaultColor1 = 247;         // 0x00696E30, paint/text palette index
 int MenuDefaultColor2 = 255;         // 0x00696E34, text palette index
 // RECOVERY_OBJECT: v1 0x00696E38 ?MenuDefaultColor3@@3HA
 int MenuDefaultColor3 = 7;           // 0x00696E38, text palette index
+// RECOVERY_OBJECT: v2 0x00696E3C 0x00696E40 ?MenuSelection@@3HA 0x005FB830
+int MenuSelection = -1;
 // RECOVERY_OBJECT: v1 0x009B7B8C ?MenuDefaultSelectionColor@@3HA
 int MenuDefaultSelectionColor;       // 0x009B7B8C
 // RECOVERY_OBJECT: v1 0x009B7B90 ?MenuDefaultSelectionTextColor@@3HA

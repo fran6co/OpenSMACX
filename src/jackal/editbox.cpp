@@ -52,10 +52,6 @@ static void __fastcall stop_edit_timer(Time *timer) {
  */
 // RECOVERY_OBJECT: v2 0x006971DC 0x006971E0 ?EditBoxDefaultB1C@@3IA 0x00614E50
 uint32_t EditBoxDefaultB1C = 255;
-// RECOVERY_OBJECT: v2 0x006971F8 0x006971FC ?EditBoxDefaultB20@@3IA 0x00614E50
-uint32_t EditBoxDefaultB20 = -1;
-// RECOVERY_OBJECT: v2 0x006971F4 0x006971F8 ?EditBoxDefaultB24@@3IA 0x00614E50
-uint32_t EditBoxDefaultB24 = -1;
 // RECOVERY_OBJECT: v2 0x009B90B8 0x009B90BC ?EditBoxDefaultB28@@3IA 0x00614E50
 uint32_t EditBoxDefaultB28;
 // RECOVERY_OBJECT: v2 0x009B90BC 0x009B90C0 ?EditBoxDefaultB2C@@3IA 0x00614E50
@@ -75,6 +71,10 @@ int EditBoxTextColor2 = -1;
 int EditBoxTextColor3 = 1;
 // RECOVERY_OBJECT: v2 0x006971F0 0x006971F4 ?EditBoxTextColor4@@3HA 0x00614FE0
 int EditBoxTextColor4 = 1;
+// RECOVERY_OBJECT: v2 0x006971F4 0x006971F8 ?EditBoxDefaultB24@@3IA 0x00614E50
+uint32_t EditBoxDefaultB24 = -1;
+// RECOVERY_OBJECT: v2 0x006971F8 0x006971FC ?EditBoxDefaultB20@@3IA 0x00614E50
+uint32_t EditBoxDefaultB20 = -1;
 
 /*
 Purpose: Construct the GraphicWin base and trailing Time member, then publish
