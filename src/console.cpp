@@ -5178,7 +5178,7 @@ extern int ConsoleNoMapOverrideLatch;
 
 extern int ConsoleNoMapOverrideLatch;
 
-void Console::reset_turn_view() {
+inline void Console::reset_turn_view() {
     ambience(0x1E);
     cursor_active_ = 0;
     cursor_blink_phase_ = 1;

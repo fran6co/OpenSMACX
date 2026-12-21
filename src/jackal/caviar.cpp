@@ -213,18 +213,6 @@ const float CaviarProjectionNearPositiveEpsilon = 1.0e-6f;  // 0x0067100C
 // Engine lifetime API; the definition is owned by caviar_loader.cpp.
 void vox_engine_close();
 
-namespace {
-
-
-OPENSMACX_NOINLINE
-uint32_t load_scaling_bits(const void *source) {
-    uint32_t value;
-    memcpy(&value, source, sizeof(value));
-    return value;
-}
-
-} // namespace
-
 // ORIGINAL: 0x00616B20 sub_616b20 0x00616B20-0x00616B2D BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["pinned:0x00616B20-0x00616B2D returns ECX in EAX after zeroing dwords +0/+4/+8", "source:src/caviar.h VoxInstance is exactly 0xC with three pointer members and RECOVERY_MEMBER anchors at +4/+8", "pinned:0x00616DA0 initializes 200 twelve-byte slot records inline at Caviar+0x74C; it does not directly call 0x00616B20"], "reason": "Own the three pointer-zeroing stores on the existing 0xC VoxInstance type. Moving its inline constructor out of the header exposes this source definition but changes the Caviar array-construction code shape; constructor return-register/ABI and all callers remain native-review obligations."}
 // symbol    ??0VoxTriple616B20@@QAE@XZ

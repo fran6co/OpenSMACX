@@ -342,12 +342,6 @@ Status: Complete
 // CheckBox::on_left_down and inlines it in Datalink::draw_concept and
 // draw_adv_concept. The definition moved; the claim is unchanged.
 
-
-extern "C" int __cdecl string_struct_seek_id_source(ClassList<StringStruct> *self, int id) {
-    return self->seek_id(id);
-}
-
-
 /*
 Purpose: Release every entry in the list, notifying the owner about each
          payload before destroying the payload and its entry.

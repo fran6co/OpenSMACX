@@ -3001,23 +3001,6 @@
           "-c"
         ]
       },
-      "src/movie_decoder_idct.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "-MT",
-          "/W4",
-          "/Og",
-          "/Ot",
-          "/Oy",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
-          "-c"
-        ]
-      },
       "src/multiwin.cpp": {
         "flags": [
           "/nologo",

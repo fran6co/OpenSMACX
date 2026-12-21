@@ -367,7 +367,7 @@ char DatalinkAdvConceptSection[] = "CONCEPTSX";
 // See datalink.h. Defined out of line only so VCall's declaration, which
 // basewin.cpp also carries locally, is not dragged into every TU that includes
 // this header; /Ob2 re-inlines the body at each of the five callers below.
-void Datalink::repaint_slot() {
+inline void Datalink::repaint_slot() {
     listBox_.redraw();
 }
 

@@ -173,8 +173,6 @@ void __cdecl sub_5cea09(const BYTE *component_rows,
 // Semantic decoder bodies normalized from the shared-register 5D0AAB/5D0D82
 // flow. Six block outputs occupy observed interleaved positions in the one
 // caller-owned 0x800-byte scratch frame.
-void movie_media_decode_six_coefficient_blocks(
-    MediaDecoderContext *context, DWORD *scratch_words);
 DWORD __cdecl sub_5d0aab(MediaDecoderContext *context, DWORD *scratch_words,
                          const BYTE *input, DWORD bit_position);
 DWORD __cdecl sub_5d0d82(MediaDecoderContext *context, DWORD predictor_value,

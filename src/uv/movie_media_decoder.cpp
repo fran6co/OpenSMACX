@@ -24,7 +24,6 @@
 #include "general.h"
 #include "movie_decoder_owner.h"
 #include "movie_decoder_huffman.h"
-#include "movie_decoder_idct.h"
 // This library keeps its intrinsics (built /O2 on its own; the image has
 // inline block copies, fsqrt/fsin/fcos here): undo stdafx.h's game-wide list.
 #pragma intrinsic(memcpy, memset, sqrt, atan, atan2, pow, fabs, labs, exp, log, log10, tan, acos, asin, cosh, sinh, tanh, fmod)
@@ -1496,15 +1495,6 @@ m5d0aab_5d0d68:
         mov ecx, 0x20
         lea edx, [esp + 0x504]
     }
-}
-
-void movie_media_decode_six_coefficient_blocks(
-    MediaDecoderContext *context, DWORD *scratch_words) {
-  const BYTE *const input = context->compressed_input_200;
-  const DWORD initial_bit_position = context->bit_position_204;
-  const DWORD bit_position = sub_5d0aab(
-      context, scratch_words, input, initial_bit_position);
-  context->bit_position_204 = bit_position;
 }
 
 // ORIGINAL: 0x005D1466 sub_5d1466 0x005D1466-0x005D1654 BYTE_EXACT

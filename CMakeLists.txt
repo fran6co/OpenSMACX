@@ -153,7 +153,6 @@ set(OPENSMACX_SOURCES
     src/alphanet_records.cpp
     src/amenu.cpp
     src/amovie.cpp
-    src/movie_decoder_idct.cpp
     src/graphicwin_events.cpp
     src/graphicwin.cpp
     src/stdafx.cpp
