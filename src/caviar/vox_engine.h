@@ -143,7 +143,6 @@ void __cdecl caviar_original_666a80( int32_t x, int32_t y, const int32_t *rect, 
 // The draw currently accesses this 24-byte x86 window at 0x009BE6A4. The
 // complete original allocation/aggregate ownership is not established here.
 #include "vox_setup.h"
-extern const float CaviarBoundsRadiusScale;
 void vox_engine_close();
 void __cdecl VOX_DeleteScnRenderHnd(VoxRenderRecord *);
 struct CaviarSceneProjectionScratchCandidate;

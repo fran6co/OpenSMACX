@@ -80,6 +80,7 @@ void __cdecl VOX_MatMult(const float (*left)[3], const float (*right)[3],
 // All cofactors are formed before any destination write. This preserves the
 // inverse's in-place/overlapping behavior, unlike the sequential multiply.
 // A zero determinant is not special-cased in the original arithmetic.
+// RECOVERY_LITERAL: v1 0x00670C08 0x00670C0C $T15110 0x00627F50
 // ORIGINAL: 0x00627F50 ?vox_matrix_inverse@@YAXPAY02$$CBMPAY02M@Z 0x00627F50-0x006280DF BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original body, complete seed extent, and fresh VC6 symbol observation; recovery/tests/test_caviar_geometry.py checks original expression trees and bounded host behavior.", "Inverse snapshots cofactor inputs before stores and has no singular guard; cross preserves sequential overlapping writes; rotation uses scoped x87 intrinsics and reads all angles before stores. Numerical spill precision is not established by these structural bindings."], "reason": "Source-owned voxel geometry with typed matrix rows and original arithmetic/store ordering."}
 void __cdecl vox_matrix_inverse(const float (*matrix)[3], float (*out)[3]) {
@@ -280,6 +281,7 @@ OPENSMACX_NOINLINE
 // no prior push are three plain __cdecl arguments (float*, float, int),
 // matching the Ghidra hint's arity.
 // symbol    ?vox_part_behind@@YA_NPBUVOX_Vect@@MPBUVoxCameraBlock@@@Z
+// RECOVERY_LITERAL: v1 0x00670C18 0x00670C1C $T15111 0x006282E0
 // ORIGINAL: 0x006282E0 sub_6282e0 0x006282E0-0x00628377 BYTE_EXACT
 // symbol    ?VOX_ObjectOutView@@YA_NPBUVOX_Vect@@MPBUVoxCameraBlock@@@Z
 bool __cdecl VOX_ObjectOutView(const VOX_Vect *position, float extent,
@@ -287,7 +289,7 @@ bool __cdecl VOX_ObjectOutView(const VOX_Vect *position, float extent,
     if (position->values[2] < view->bounds_.lead_[3]) return true;
     if (position->values[2] > view->bounds_.lead_[4]) return true;
     float delta = extent * CaviarSceneProjectionScratch.projected_scale_;
-    delta *= CaviarBoundsRadiusScale;
+    delta *= 128.0f;
     if (position->values[0] < -delta) return true;
     if (position->values[0] >
         static_cast<float>(view->bounds_.values_[4]) + delta) return true;
@@ -296,6 +298,3 @@ bool __cdecl VOX_ObjectOutView(const VOX_Vect *position, float extent,
         static_cast<float>(view->bounds_.values_[5]) + delta) return true;
     return false;
 }
-
-// RECOVERY_OBJECT: v1 0x00670C18 ?CaviarBoundsRadiusScale@@3MB
-const float CaviarBoundsRadiusScale = 128.0f;        // 0x00670C18
