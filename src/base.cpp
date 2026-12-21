@@ -571,8 +571,8 @@ Purpose: Find the best specialist available to the current base with more weight
 Return Value: Best citizen id (always going to be 1, 4, or 6 based on default weights)
 Status: Complete
 */
-// inline: base_doctors (0x004F5F30) expands this body twice; the standalone stays emitted.
-inline uint32_t  __cdecl best_specialist() {
+// With /Ob2, base_doctors (0x004F5F30) expands this body twice; the standalone stays emitted.
+uint32_t  __cdecl best_specialist() {
     int current_bonus = -999;
     uint32_t citizen_id = 0;
     for (int i = 0; i < MaxSpecialistNum; i++) {

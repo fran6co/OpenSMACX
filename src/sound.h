@@ -46,7 +46,7 @@ class Patch {
   // Nonvirtual: the original root table has no deleting-destructor slot.
   // This real destructor lets the compiler own the final base-table store
   // and the derived constructor's exception cleanup.
-  ~Patch() {}
+  ~Patch();
 
   uint32_t volume_;       // 0x04
   int32_t pan_8_;         // 0x08
@@ -268,6 +268,7 @@ inline SoundXVersionProc SoundXOrdinal11Version() {
 void __cdecl unload_sound_dll();
 int __cdecl init_sound_timer(unsigned long timer, unsigned long resolution);
 int __cdecl get_sound_version();
+int __cdecl sound_header_version();
 // Every accessor invocation reloads the current table cell; the loader's
 // ordinal storage and ordering remain unchanged.
 
@@ -275,40 +276,19 @@ int __cdecl release_sound();
 
 int __cdecl unload_active_sound_chain();
 
-// All derived translation units must see the same inline base teardown.
-// The canonical original identity and shared cleanup spans remain in sound.cpp.
 extern int WaveDeviceReleaseGuard;
-inline Sound::~Sound() {
-    // The original closes with the root table at 0x004C61C1 and has an
-    // exception cleanup at 0x004C8450. Patch owns both lifetime
-    // effects; do not install a table by hand or flatten this base to alter
-    // the destructor's code shape. Remaining hooks/chain globals still need
-    // independent recovery before the whole sound lifetime is accepted.
-    if (fname_) {
-        operator delete(fname_);
-        fname_ = nullptr;
-    }
-    if (device_) {
-        if (WaveDeviceReleaseGuard) {
-            (SoundXOrdinal2DeleteSound())(device_);
-        }
-        device_ = nullptr;
-    }
-    if (flags_40_ & 2) {
-        Sound *const prev = chain_prev_;
-        if (prev) {
-            prev->chain_next_ = chain_next_;
-        } else {
-            SoundChainHead = chain_next_;
-        }
-        Sound *const next = chain_next_;
-        if (next) {
-            next->chain_prev_ = chain_prev_;
-        } else {
-            SoundChainTail = chain_prev_;
-        }
-        chain_next_ = nullptr;
-        chain_prev_ = nullptr;
-        flags_40_ &= ~2u;
-    }
-}
+
+class TimeRangeReceiverView {
+public:
+    // Endpoint operations and sample share only the observed fields;
+    // original class and lifetime ownership are not established.
+    void set_lower_endpoint(int value);
+    void set_upper_endpoint(int value);
+    int sample();
+private:
+    unsigned char unobserved_prefix_0_[4];
+    unsigned char enabled_flags_4_;
+    unsigned char unobserved_bytes_5_7_[3];
+    int lower_bound_8_;
+    int upper_bound_C_;
+};

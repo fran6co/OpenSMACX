@@ -64,6 +64,12 @@
 GUID LobbyAppGuid = {0x02D1B480, 0xD680, 0x11D0,
                                   {0x82, 0x1E, 0x44, 0x45, 0x53, 0x54, 0x00, 0x00}};
 
+// Defined in this TU: Net::choose_service (0x00630D70) never expands it,
+// while pick_service expands its final teardown.
+inline ServiceList::~ServiceList() {
+    close();
+}
+
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004E2400 sub_4e2400 0x004E2400-0x004E2444 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682614 directly selects0x4E2400 as the first callback in the adjacent network-state startup sequence.", "The callback stores only options bytes0,1,2,4,5,6,7,8,9,A,B; NetWinSessionOptionsStorage contains only the existing 0x18-byte NetWinSessionOptionsState at offset zero and its constructor performs exactly those stores."], "reason": "Own the original selected options initialization in the storage object's constructor without adding value-initialization or changing the shared wire type."}
@@ -311,32 +317,13 @@ int AlphaNet::pick_service(int *allow_pbem) {
     return result;
 }
 
-// ORIGINAL: 0x004E32C0 nullsub_164 0x004E32C0-0x004E32C3 BYTE_EXACT
-// symbol    ?on_name_changed@AlphaNet@@UAEXPADK@Z
-void AlphaNet::on_name_changed(char *, unsigned long) { }
-
-// ORIGINAL: 0x004E32D0 nullsub_165 0x004E32D0-0x004E32D1 BYTE_EXACT
-// symbol    ?on_session_lost@AlphaNet@@UAEXXZ
-void AlphaNet::on_session_lost() { }
-
-// ORIGINAL: 0x004E32E0 nullsub_166 0x004E32E0-0x004E32E1 BYTE_EXACT
-// symbol    ?on_host_inherited@AlphaNet@@UAEXXZ
-void AlphaNet::on_host_inherited() { }
-
-// Intentional no-op overrides, independently present in AlphaNet's original
-// table. The preserved original identities belong to these methods, not
-// free fastcall functions with invented receiver arguments.
-// ORIGINAL: 0x004E32F0 nullsub_20 0x004E32F0-0x004E32F3 BYTE_EXACT
-// symbol    ?on_send_failed@AlphaNet@@UAEXHH@Z
-void AlphaNet::on_send_failed(int, int) { }
-
 int AlphaNet::do_join_or_create() {
     // The pinned do_join_or_create and setup calls both reference bytes
     // 4E 45 54 43 4F 4E 4E 45 43 54 5F 4A 4F 49 4E 5F 4F 52 5F 43 52 45 41
     // 54 45 00 at 0x689240. This writable-data correspondence does not claim
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x689240 0x68925A $SG56811 0x4E29E0
-    // RECOVERY_LITERAL: v1 0x68925C 0x689263 $SG56812 0x4E29E0
+    // RECOVERY_LITERAL: v1 0x689240 0x68925A $SG56798 0x4E29E0
+    // RECOVERY_LITERAL: v1 0x68925C 0x689263 $SG56799 0x4E29E0
     const int selected = x_pop_caption_flags("jackal", "NETCONNECT_JOIN_OR_CREATE", 0x50, 0);
     if (selected < 0) return 1;
     if (selected == 1) {
@@ -433,16 +420,38 @@ int AlphaNet::setup(int option) {
     return 0;
 }
 
-// Defined in this TU: Net::choose_service (0x00630D70) never expands it,
-// while pick_service expands its final teardown.
-ServiceList::~ServiceList() {
-    close();
-}
+// ORIGINAL: 0x004E32C0 nullsub_164 0x004E32C0-0x004E32C3 BYTE_EXACT
+// symbol    ?on_name_changed@AlphaNet@@UAEXPADK@Z
+void AlphaNet::on_name_changed(char *, unsigned long) { }
 
+// ORIGINAL: 0x004E32D0 nullsub_165 0x004E32D0-0x004E32D1 BYTE_EXACT
+// symbol    ?on_session_lost@AlphaNet@@UAEXXZ
+void AlphaNet::on_session_lost() { }
 
-// ClassList<JackalVoiceRx>'s out-of-line remove_all (0x00538EC0), which
-// ~AlphaNet and ~NetDaemon call,
-// and the receiver list's generated destructors (0x004E3660, 0x004E3900)
-// come from this unit's instantiation, as the other ClassList<T> members do
-// from stringstruct.cpp and alphanet_records.cpp.
-template class ClassList<JackalVoiceRx>;
+// ORIGINAL: 0x004E32E0 nullsub_166 0x004E32E0-0x004E32E1 BYTE_EXACT
+// symbol    ?on_host_inherited@AlphaNet@@UAEXXZ
+void AlphaNet::on_host_inherited() { }
+
+// Intentional no-op overrides, independently present in AlphaNet's original
+// table. The preserved original identities belong to these methods, not
+// free fastcall functions with invented receiver arguments.
+// ORIGINAL: 0x004E32F0 nullsub_20 0x004E32F0-0x004E32F3 BYTE_EXACT
+// symbol    ?on_send_failed@AlphaNet@@UAEXHH@Z
+void AlphaNet::on_send_failed(int, int) { }
+
+// ORIGINAL: 0x004E3300 sub_4e3300 0x004E3300-0x004E334B FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/recovered/units/004e3300.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the independent historical exact seed.", "Genuine declared C++ destructor emits the independently named generated COFF body; original receiver/table/lifetime interpretation and current emitted ABI remain separate from the historical byte obligation.", "Pinned original picker0x633010/0x663730 and ledger0x4E3350/0x65C7F0 preserve separate ledger and base cleanup roles."], "reason": "Receiver-38 then calls4E3350; publishes ledger owner and conditionally frees complete object on bit1. Superseded scaffold retired after observing this independently emitted generated body; historical claims and findings transfer without a new matching or linked-preservation claim. Original picker and ledger normal/cold paths retain distinct derived/base cleanup stages. Class-defined unchanged destructors expose that nested lifetime; the callback-sensitive walker remains inline. The canonical records owner retains this identity; the named compilation context physically emits the body. Definition visibility and emission do not establish original TU, helper identity or linked selection."}
+// symbol    ??_GSessionList@@UAEPAXI@Z
+// ORIGINAL: 0x004E3350 sub_4e3350 0x004E3350-0x004E34A8;0x0065C7F0-0x0065C805 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["git:0e184947304cbb843b26264d5145e9b9b452cf16:src/unrecovered/004e3350.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the transferred historical seed findings and complete original spans.", "git:0e184947304cbb843b26264d5145e9b9b452cf16:src/unrecovered/004e3350.cpp", "Historical seed spelling sub_4e3350; current source mapping sub_4e3350; emitted symbol ??1AlphaNetLedger@@UAE@XZ.", "Pinned original picker0x633010/0x663730 and ledger0x4E3350/0x65C7F0 preserve separate ledger and base cleanup roles."], "reason": "Receiver-38 stages session-derived tables, walk then session-base cleanup; retained65C7F0 EH span. Superseded seed retired after owner review; original spans, existing claims and useful seed findings remain in source. This cleanup grants no new match or acceptance claim. Original picker and ledger normal/cold paths retain distinct derived/base cleanup stages. Class-defined unchanged destructors expose that nested lifetime; the callback-sensitive walker remains inline. The canonical records owner retains this identity; the named compilation context physically emits the body. Definition visibility and emission do not establish original TU, helper identity or linked selection."}
+// body src/alphanet.h
+// symbol    ??1SessionList@@UAE@XZ
+// TRIED: no SEH-frame modelling attempted - the function installs a real fs:[0] frame (push -1; push 0x65c7fb; ...) whose unwind funclet at 0x0065C7F0 calls the real `SessionStruct::close` (0x00401ce0, see src/alphanet.cpp) on `this-0x1c`, matching the precedent at 0x004C86D0/0x00538D10: none of the calls in the body throws in practice, so the frame is unreachable and is dropped. `ecx` does real work (`lea edi,[ecx-0x38]`, no stack access) so this is __thiscall, written as `ClassX::sub_4e3350()` per the 0x004E3300 precedent, which already calls `sub->sub_4e3350()` on the same class. The body is TWO back-to-back rounds of the same list-teardown loop (own-stage vtable 0x66eae8/0x66eae4 first, then the same 0x669408/0x669404 pair `SessionStruct::close` itself uses), both operating on the SAME member at `this-0x38`; reproduced as two literal blocks (not a loop, matching the original's duplication) via a `VCall` shim for the two indirect calls per node (slot1 with `this=self,payload`, slot0 with an adjusted `this` and `arg=1`), simplified to skip the raw adjustor-thunk arithmetic (same simplification already accepted at 0x0062E010's `Net::close`). 0.496 mnemonic similarity - the dropped SEH prologue alone accounts for most of the gap - not chased further.
+// ORIGINAL: 0x004E34B0 sub_4e34b0 0x004E34B0-0x004E34CB FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/recovered/units/004e34b0.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the independent historical exact seed.", "Genuine declared C++ destructor emits the independently named generated COFF body; original receiver/table/lifetime interpretation and current emitted ABI remain separate from the historical byte obligation."], "reason": "Complete receiver+38 calls4E3350 then publishes virtual allocation owner; no delete flag/free. Superseded scaffold retired after observing this independently emitted generated body; historical claims and findings transfer without a new matching or linked-preservation claim."}
+// symbol    ??_DSessionList@@QAEXXZ
+
+// Original AlphaNet teardown clears the list in both derived and base stages,
+// then lets the virtual allocation base publish its saved owner. The former
+// cleanup bridge is retired in favor of genuine list/member destruction.
+// Typed payload fields and hooks still do not prove unseen factory lifetimes.

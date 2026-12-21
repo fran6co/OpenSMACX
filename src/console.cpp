@@ -239,12 +239,25 @@ extern WorldWin WorldClimateWorldWin;  // 0x008E9F60
 // RECOVERY_OBJECT: v1 0x00939FD4 ?PlanLineCounter@@3HA
 int PlanLineCounter;    // 0x00939FD4
 
-
-
-
-
-
-
+// 0x009156B0 - the bare declaration is what the image has: its ??__E
+// dynamic initialiser pushes the hidden most-derived flag (push 1 at
+// 0x0050E852) and the compiler emits that push for a most-derived global
+// on its own. The old explicit `ConsoleGlobal(1)` was the flag spelled as
+// a real int - the exact doubling Console(int) carried.
+// Absolute cursor loads at 0x00510A01..0x00510A19 address this object's
+// history members. The following stores instead use the method receiver.
+// The 0x247A8-byte Console runs to its virtual GraphicWin base's end:
+// ??0Console builds that base at +0x23D94 (0x0050F494) and the 0xA14-byte
+// GraphicWin ends at 0x00939E58. Formerly separate globals inside that
+// extent are Console members, constructed or cleared by ??0Console:
+// CoverWindow (+0x21A68, ??0GraphicWin at 0x0050F4B3), Blink2Counter
+// (+0x23C04, cleared at 0x0050F5B6) and MessageWinMessageCount (+0x23D20,
+// between constructor-initialized +0x23D18 and the +0x23D28 Sprite).
+// RECOVERY_OBJECT: v2 0x009156B0 0x00939E58 ?ConsoleGlobal@@3VConsole@@A 0x0050E850
+// RECOVERY_OBJECT: v3 0x00937118 ?CoverWindow@@3VGraphicWin@@A member ?ConsoleGlobal@@3VConsole@@A cover_window_
+// RECOVERY_OBJECT: v3 0x009392B4 ?Blink2Counter@@3HA member ?ConsoleGlobal@@3VConsole@@A blink2_counter_
+// RECOVERY_OBJECT: v3 0x009393D0 0x009393D4 ?MessageWinMessageCount@@3HA 0x00471530 member ?ConsoleGlobal@@3VConsole@@A message_count_
+Console ConsoleGlobal;
 
 // ORIGINAL: 0x0050E890 ?auto_play_callback@@YAXH@Z 0x0050E890-0x0050E97E BYTE_EXACT
 // size      238 bytes
@@ -326,31 +339,11 @@ void __cdecl auto_play_callback(int) {
                  static_cast<unsigned short>((y & 0xff) << 8) | (x & 0xff));
 }
 
-// ====================
-
-// 0x009156B0 - the bare declaration is what the image has: its ??__E
-// dynamic initialiser pushes the hidden most-derived flag (push 1 at
-// 0x0050E852) and the compiler emits that push for a most-derived global
-// on its own. The old explicit `ConsoleGlobal(1)` was the flag spelled as
-// a real int - the exact doubling Console(int) carried.
-// Absolute cursor loads at 0x00510A01..0x00510A19 address this object's
-// history members. The following stores instead use the method receiver.
 // Native 0x0068A5D0 is exactly the writable initialized text plus terminator;
 // this constant-initialized source array adds no global constructor.
 // RECOVERY_OBJECT: v2 0x0068A5D0 0x0068A5E0 ?CursorNextDangerMsg1@@3PADA 0x005109B0
 char CursorNextDangerMsg1[16] = "Bad Cursor Move";
-// The 0x247A8-byte Console runs to its virtual GraphicWin base's end:
-// ??0Console builds that base at +0x23D94 (0x0050F494) and the 0xA14-byte
-// GraphicWin ends at 0x00939E58. Formerly separate globals inside that
-// extent are Console members, constructed or cleared by ??0Console:
-// CoverWindow (+0x21A68, ??0GraphicWin at 0x0050F4B3), Blink2Counter
-// (+0x23C04, cleared at 0x0050F5B6) and MessageWinMessageCount (+0x23D20,
-// between constructor-initialized +0x23D18 and the +0x23D28 Sprite).
-// RECOVERY_OBJECT: v2 0x009156B0 0x00939E58 ?ConsoleGlobal@@3VConsole@@A 0x0050E850
-// RECOVERY_OBJECT: v3 0x00937118 ?CoverWindow@@3VGraphicWin@@A member ?ConsoleGlobal@@3VConsole@@A cover_window_
-// RECOVERY_OBJECT: v3 0x009392B4 ?Blink2Counter@@3HA member ?ConsoleGlobal@@3VConsole@@A blink2_counter_
-// RECOVERY_OBJECT: v3 0x009393D0 0x009393D4 ?MessageWinMessageCount@@3HA 0x00471530 member ?ConsoleGlobal@@3VConsole@@A message_count_
-Console ConsoleGlobal;
+
 // ===== MANAGED GLOBALS - real objects, homed to their domain =====
 // In the shipped image these live at fixed data addresses and are
 // constructed before WinMain by the CRT's dynamic-initializer walk

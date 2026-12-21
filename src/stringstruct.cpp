@@ -151,10 +151,59 @@ template class ClassList<ServiceStruct>;
 // 0x00402296) has no unwind state, as in the image; implicitly instantiated,
 // it keeps the vbase flag and state 8 (fe 2026-11-21: 0x00401D80 57 -> 0
 // rows; placing this line after the session list measures the same, so it
-// is the explicit instantiation, not its position). alphanet_records.cpp
-// still instantiates it too (COMDAT), for its 0x00401BE0 marker.
+// is the explicit instantiation, not its position).
 template class ClassList<PlayerStruct>;
 
+
+/*
+Purpose: Construct the node's list block through its real C++ owner.
+         The shared allocation virtual base captures the original heap owner;
+         this constructor clears the five list words.
+// ORIGINAL: 0x00401B80 sub_401b80 0x00401B80-0x00401BD8 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["git:ac10bd60dec2a76c1be67a8532d76f2d7dda30e0:src/recovered/units/00401b80.cpp"], "reason": "Retain the genuine source constructor, including natural inherited and virtual-base lifetime; superseded assembly scaffold is historical evidence, not another implementation."}
+// body src/jackal/stringstruct.h
+// symbol    ??0?$ClassList@VPlayerStruct@@@@QAE@XZ
+// size      88 bytes
+Constructor implemented through the declared C++ base/member lifecycle; matching remains independently measurable.
+*/
+
+// ~ClassList<PlayerStruct> belongs to this game unit: ??_G?$ClassList@VPlayerStruct@@@@ 0x00402AD0
+// and ~PlayerList 0x004023A0 here expand it, while ~Net, ~AlphaNet and
+// ~NetDaemon call 0x00401BE0 out of line.
+/*
+// ORIGINAL: 0x00401BE0 sub_401be0 0x00401BE0-0x00401C79 BYTE_EXACT
+// symbol    ??1?$ClassList@VPlayerStruct@@@@UAE@XZ
+// size      153 bytes
+// prototype
+// callers   3   call targets   0
+// kind      game
+// flags     frame;sp_ready;purged_ok
+// calls     (none)
+// indirect  0x00401C22 0x00401C34 0x00401C50
+Status: Complete
+*/
+// The receiver arrives in ECX pointing 0x1c into the real object - a
+// virtual-base subobject - so the body first recovers the object's own
+// start (`self`). It then writes two vtable pointers: its own, and a
+// second one reached through a displacement read out of a small table at
+// self+4 (a vbtable: entry [1] holds the byte offset from self+4 to the
+// virtual base's vtable slot, because that offset is only known once the
+// most-derived class is). The same "read a vtable, take its [1] entry as
+// a THIS-adjustment rather than a function, add it to the pointer, then
+// call through the adjusted object's own vtable[0]" shape recurs for
+// every node torn down in the loop below - that is the scalar deleting
+// destructor called through a pointer typed as a virtual base, which is
+// why the adjustment has to be data instead of a compile-time constant.
+
+// ORIGINAL: 0x00402AD0 sub_402ad0 0x00402AD0-0x00402B36 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00402ad0.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the independent historical exact seed."], "reason": "Receiver-1C, stages nested-base6693F4/6693F0, clear402970, owner publication then bit1/free."}
+// symbol    ??_G?$ClassList@VPlayerStruct@@@@UAEPAXI@Z
+
+// Session list construction calls the global placement delete from its unwind handlers.
+// ORIGINAL: 0x00402320 sub_402320 0x00402320-0x00402349 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["git:30611dd8dcac1d36c7ad6321170c4bf4cc359561:src/recovered/00402320.cpp", "pinned:terranx_original:0x402320", "source:src/net_class.cpp"], "reason": "Original cleanup preserves StringAllocationHeap on null input; otherwise free only when owner is null, then clear handoff. Real Net/AlphaNet placement-delete callers discard its result. Indirect return consumers remain unverified. Preserve all original spans, names, claims and seed discoveries; no new byte grant."}
+// symbol    ??3@YAXPAXPAVHeap@@@Z
+// body      src/jackal/stringstruct_inline.h
 
 // The session list's constructor and add (Mac ClassList<SessionStruct>),
 // moved with their identities from net_class.cpp and alphanet_records.cpp:
@@ -228,6 +277,25 @@ Purpose: Build and link one selection node for the container this owns:
 Status: The Mac's ClassList<SessionStruct>::add, the template body above.
 */
 template class ClassList<SessionStruct>;
+
+/*
+// ORIGINAL: 0x00401CE0 SessionStruct::close 0x00401CE0-0x00401D79 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned original picker0x633010/0x663730 and ledger0x4E3350/0x65C7F0 preserve separate ledger and base cleanup roles."], "reason": "Original picker and ledger normal/cold paths retain distinct derived/base cleanup stages. Class-defined unchanged destructors expose that nested lifetime; the callback-sensitive walker remains inline. The canonical records owner retains this identity; the named compilation context physically emits the body. Definition visibility and emission do not establish original TU, helper identity or linked selection."}
+// body src/jackal/stringstruct.h
+// symbol    ??1?$ClassList@VSessionStruct@@@@UAE@XZ
+// size      153 bytes
+// prototype
+// callers   1   call targets   0
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     (none)
+// indirect  0x00401D22 0x00401D34 0x00401D50
+Status: Complete
+*/
+
+// ORIGINAL: 0x00402B40 SessionStruct::dt 0x00402B40-0x00402BA6 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00402b40.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the independent historical exact seed."], "reason": "Receiver-1C, stages session-base669408/669404, clear402970, owner publication then bit1/free."}
+// symbol    ??_G?$ClassList@VSessionStruct@@@@UAEPAXI@Z
 
 // SpriteList owns the sprite-specific payload lifecycle. Ordinary close is a
 // separate list clear with no original identity; 0x611730 is associated with

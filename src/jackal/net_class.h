@@ -103,7 +103,7 @@ class PlayerList : public ClassList<PlayerStruct> {
 
 // Inline: ~Net and its inlined copies in ~AlphaNet/~NetDaemon expand this
 // body; 0x004023A0 is the standalone copy of the /Oy- 0x00401000 game unit
-// (alphanet_records.cpp, compile_context).
+// (stringstruct.cpp).
 inline PlayerList::~PlayerList() {
   close();
   // Natural base destruction supplies the distinct second list stage.

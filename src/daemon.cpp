@@ -6121,3 +6121,18 @@ NetDaemon::~NetDaemon() {
     // AlphaNet owns transport close, Heap and ledger destruction; Net owns
     // its remaining list, queue and voice cleanup. Do not repeat base lifetimes.
 }
+
+// The Mac's ClassList<JackalVoiceRx>::remove_all; its hooks are the
+// template's no-op defaults.
+// ORIGINAL: 0x00538EC0 ??1JackalVoiceRx@@QAE@XZ 0x00538EC0-0x00538F2E FILE BYTE_EXACT
+// kind      game
+// symbol    ?remove_all@?$ClassList@VJackalVoiceRx@@@@QAEXXZ
+// The catalogue destructor label names this shared list-clearing helper.
+// Callers stage receiver/base tables and allocation-owner handoff outside it
+// (0x00538E5A..0x00538E9E); the complete receiver destructor is separate
+// (0x004E3660). Keep the original identity, not the skeleton's class fiction.
+// Insertion 0x00633180 establishes distinct 0x1C circular entries and 0x60
+// voice payloads. The three virtual calls below are respectively a receiver
+// hook, Sound-family destruction, and entry virtual-base destruction.
+// This does not complete Net/AlphaNet/NetDaemon lifetime recovery.
+// body      src/jackal/stringstruct.h

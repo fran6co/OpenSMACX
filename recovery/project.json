@@ -2596,23 +2596,6 @@
           "-c"
         ]
       },
-      "src/alphanet_records.cpp": {
-        "flags": [
-          "/nologo",
-          "/TP",
-          "/Zm200",
-          "/GX",
-          "-MT",
-          "/W4",
-          "/Og",
-          "/Ot",
-          "/Gs",
-          "/Gy",
-          "/Ob2",
-          "/Oy-",
-          "-c"
-        ]
-      },
       "src/asave.cpp": {
         "flags": [
           "/nologo",

@@ -153,7 +153,6 @@ target_compile_options(zlib PRIVATE --compiler=vc6sp3 /W0 $<$<NOT:$<CONFIG:Debug
 
 set(OPENSMACX_SOURCES
     src/stringstruct.cpp
-    src/alphanet_records.cpp
     src/amenu.cpp
     src/amovie.cpp
     src/stdafx.cpp
@@ -322,7 +321,7 @@ add_subdirectory(src/uv)
 # ebp frame in the image (the per-function optimize("y", off) regions that
 # stood in for this are gone).
 set_source_files_properties(
-    src/credits.cpp src/draw.cpp src/alphanet_records.cpp
+    src/credits.cpp src/draw.cpp
     src/stringbox.cpp src/checkbutton.cpp src/main.cpp
     PROPERTIES COMPILE_OPTIONS "/Oy-")
 # The Midi, device-wrapper and sound-loader bodies also retain frame-based

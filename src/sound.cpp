@@ -223,22 +223,6 @@ inline int Midi::get_game_hwnd() { return 0; }
 // RECOVERY_SHARED: v1 0x00406B30 0x00406B33 ?get_attrib@Midi@@UAEHXZ 0x004C75B0
 inline int Midi::get_attrib() { return 0; }
 
-class TimeRangeReceiverView {
-public:
-    // Endpoint operations and sample share only the observed fields;
-    // original class and lifetime ownership are not established.
-    void set_lower_endpoint(int value);
-    void set_upper_endpoint(int value);
-    int sample();
-private:
-    unsigned char unobserved_prefix_0_[4];
-    unsigned char enabled_flags_4_;
-    unsigned char unobserved_bytes_5_7_[3];
-    int lower_bound_8_;
-    int upper_bound_C_;
-};
-
-
 /*
 // ORIGINAL: 0x004C5CE0 ?init_sound@@YAHPAXK@Z 0x004C5CE0-0x004C5D8E BYTE_EXACT
 // size      174 bytes
@@ -334,11 +318,6 @@ int __cdecl release_sound() {
 // forward into the original image. Its one unrecovered callee, the message
 // helper below, is homed in the same file so the pair loads as one story.
 
-// ---- callees, declared and never defined here ----
-// sound_header_version runs from general.cpp: the sound-header version the
-// game was built with, a real `mov eax,1 / ret` recovered under its own name.
-int __cdecl sound_header_version();
-// sound_version_warning is homed below, under its own marker in this file.
 void __cdecl sound_version_warning(const char *text, const char *caption);
 
 // The module handle and the version slot are sound.h's SoundDllModule and
@@ -518,6 +497,46 @@ Sound::Sound() {
     flags_40_ &= ~1u;
     Sound::set_fade(1000);
     type_ = 0;
+}
+
+/*
+Purpose: Destroy the sound. This is exactly the body ~Wave inlines as its
+         base stage: publish the Sound vtable, return the filename copy to
+         the game heap (cleared only when there was one), put the wrapped
+         device through the guarded release hook and forget it, unlink from
+         the sound chain, and publish the ultimate base's vtable on the way
+         out through its real Patch base. The compiler owns the
+         exception cleanup; remaining external hooks are not lifetime proof.
+// ORIGINAL: 0x004C6120 ??1Sound@@QAE@XZ 0x004C6120-0x004C61D4;0x00659EE2-0x00659EF4 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:Sound destructor at 0x004C6120 has main body 0x004C6120..0x004C61D3, base-stage helper 0x004C8450..0x004C8456, and EH continuation 0x00659EE2..0x00659EF3", "the original Sound destructor marker retains BYTE_EXACT; removing the helper span from this mapping does not withdraw or grant that claim", "the helper now has its own original source identity at 0x004C8450 as sub_4c8450"], "reason": "Preserve the historical complete Sound destructor byte claim as a restoration obligation: its former compound span included the independent SoundFadeState unwind entry, now mapped separately."}
+// symbol    ??1Sound@@UAE@XZ
+// size      205 bytes
+// prototype void (__thiscall ??1Sound@@QAE@XZ)(Sound* this)
+// callers   1   call targets   1
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     0x0064557F
+// indirect  0x004C616E
+Return Value: n/a
+Status: Complete
+*/
+Sound::~Sound() {
+    // The original closes with the root table at 0x004C61C1 and has an
+    // exception cleanup at 0x004C8450. Patch owns both lifetime
+    // effects; do not install a table by hand or flatten this base to alter
+    // the destructor's code shape. Remaining hooks/chain globals still need
+    // independent recovery before the whole sound lifetime is accepted.
+    if (fname_) {
+        operator delete(fname_);
+        fname_ = nullptr;
+    }
+    if (device_) {
+        if (WaveDeviceReleaseGuard) {
+            (SoundXOrdinal2DeleteSound())(device_);
+        }
+        device_ = nullptr;
+    }
+    detach();
 }
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x004C61E0 0x004C6260 0x004C627C 0x004C61EE
@@ -1303,30 +1322,6 @@ void Sound::set_pan(int a1) {
         sound_device(device_)->set_pan(pan);
     }
 }
-
-/*
-Purpose: Destroy the sound. This is exactly the body ~Wave inlines as its
-         base stage: publish the Sound vtable, return the filename copy to
-         the game heap (cleared only when there was one), put the wrapped
-         device through the guarded release hook and forget it, unlink from
-         the sound chain, and publish the ultimate base's vtable on the way
-         out through its real Patch base. The compiler owns the
-         exception cleanup; remaining external hooks are not lifetime proof.
-// ORIGINAL: 0x004C6120 ??1Sound@@QAE@XZ 0x004C6120-0x004C61D4;0x00659EE2-0x00659EF4 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:Sound destructor at 0x004C6120 has main body 0x004C6120..0x004C61D3, base-stage helper 0x004C8450..0x004C8456, and EH continuation 0x00659EE2..0x00659EF3", "the original Sound destructor marker retains BYTE_EXACT; removing the helper span from this mapping does not withdraw or grant that claim", "the helper now has its own original source identity at 0x004C8450 as sub_4c8450"], "reason": "Preserve the historical complete Sound destructor byte claim as a restoration obligation: its former compound span included the independent SoundFadeState unwind entry, now mapped separately."}
-// symbol    ??1Sound@@UAE@XZ
-// body      src/sound.h
-// size      205 bytes
-// prototype void (__thiscall ??1Sound@@QAE@XZ)(Sound* this)
-// callers   1   call targets   1
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     0x0064557F
-// indirect  0x004C616E
-Return Value: n/a
-Status: Complete
-*/
-
 
 /*
 Purpose: Build the inherited Sound/Fade state once, then initialize Wave's
@@ -4477,6 +4472,7 @@ Patch::Patch() {
 // ORIGINAL: 0x004C8450 sub_4c8450 0x004C8450-0x004C8457 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x004C8450..0x004C8456 stores root table 0x0066E444 through ECX and returns; the next NOP at 0x004C8457 is outside the mapped span", "pinned constructor EH continuations load saved receiver into ECX and tail-jump to 0x004C8450; the helper has its own entry and RET", "src/sound.h declares the genuine protected nonvirtual SoundFadeState destructor; SoundFadeState root table 0x0066E444 is staged by its real constructor", "historical Sound destructor mapping at 0x004C6120 included 0x004C8450..0x004C8457 and retains its BYTE_EXACT token as an obligation after this span is independently mapped"], "reason": "Bind the pinned independent ECX SoundFadeState base-stage unwind entry to the genuine protected nonvirtual SoundFadeState destructor; keep the full historical Sound destructor claim as a restoration obligation after separating this generated entry."}
 // symbol    ??1Patch@@IAE@XZ
+Patch::~Patch() {}
 
 // RECOVERY_GENERATED: v1 vtable 0x66e790 0x66e82c ??_7VideoSoundState@@6B@ 0x004c8620
 // Video playback, composed resources and Sound-derived audio ownership.
@@ -4754,7 +4750,20 @@ int VideoSoundState::get_time() {
   return 0;
 }
 
-// RECOVERY_LITERAL: v1 0x00687B24 0x00687B2D $SG63222 0x004C8960
+// It forwards the device's slot 37 result verbatim, or zero when no device
+// exists; this is the operation Net's receive worker uses as its level.
+// Superseded seed deleted; seed paths below are historical Git provenance.
+// ORIGINAL: 0x004C9390 sub_4c9390 0x004C9390-0x004C93A2 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/004c9390.cpp"], "reason": "Rehome seed catalogue identity and original extents into compiled owning class; native-emitted symbol is separate and no new byte claim granted."}
+// symbol    ?get_nbuffers@VoiceRx@@UAEHXZ
+inline int VoiceRx::get_nbuffers() {
+    if (device_ != 0) {
+        return static_cast<VoiceRxDeviceInterface *>(device_)->get_nbuffers();
+    }
+    return 0;
+}
+
+// RECOVERY_LITERAL: v1 0x00687B24 0x00687B2D $SG63221 0x004C8960
 // ORIGINAL: 0x004C8960 ??0VoiceRx@@QAE@XZ 0x004C8960-0x004C8A43;0x00659F8A-0x00659FA4 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original 4C8960/4C8CC0 constructors, 4C8A50/4C8DB0 destructors and 66E82C/66E8C4 tables; native VC6 emits Sound base at0, Rx extent54, Tx extent58 and own flag54.", "631A60 consumes record18/20 and returns the same record; soundx.dll kind7 slots34/35 allocate MMIOINFO48 and enforce pointer identity. Shared cleanup/EH spans remain historical obligations."], "reason": "Voice Rx and Tx genuinely derive from Sound; natural lifecycle stages and typed DLL device contracts replace raw wrappers. Tx returns and consumes the exact borrowed SDK MMIOINFO pointer, not an integer handle."}
 // symbol    ??0VoiceRx@@QAE@XZ
@@ -4939,7 +4948,18 @@ int VoiceRx::get_buffer_size() {
     return 0;
 }
 
-// RECOVERY_LITERAL: v1 0x00687B30 0x00687B39 $SG63290 0x004C8CC0
+// ORIGINAL: 0x004C93E0 sub_4c93e0 0x004C93E0-0x004C93E8 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["pinned:Sound table 0x0066E3C0 slot 27 at 0x0066E42C selects 0x00645844, the pure-call path", "pinned:Midi table 0x0066E538 slot 27 at 0x0066E5A4 selects 0x004C93E0", "pinned:Ambience table 0x0066E664 preserves the Midi slot-27 selection at 0x004C93E0", "pinned:0x004C93E0 is mov eax,0x0b; ret 4; the source method has the observed one-dword thiscall stack cleanup and integer result", "source:Midi derives from Sound; Ambience derives from Midi; global Ambience g_AMBIENCE and faction ambience objects require a concrete Midi contract", "history:the complete existing 0x004C93E0 identity, original span, claim and adapter-origin note are transferred from retired src/field_accessors.cpp; no new claim is granted"], "reason": "Transfer the existing constant-return identity to Midi's real inherited virtual override. Sound's original table is pure; Midi and Ambience tables select this ABI-compatible method. The source API name is the current genuine owner, not a claim about the original undecorated catalog spelling."}
+// symbol    ?set_attrib@Midi@@UAEHK@Z
+// size      8 bytes
+// prototype
+// callers   0   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+inline int Midi::set_attrib(unsigned long) { return 0x0B; }
+
+// RECOVERY_LITERAL: v1 0x00687B30 0x00687B39 $SG63293 0x004C8CC0
 /*
 Purpose: Build a VoiceTx: full volume, centred pan, cleared regions, a
          1000ms default fade, the "Voice Tx" name on the CRT heap, and
@@ -5274,30 +5294,6 @@ Status: Complete
 // RECOVERY_GENERATED: v1 vtable 0x66e8c4 0x66e95c ??_7VoiceTx@@6B@ 0x4c8cc0
 // Slot2 is compiler weak _E with library-search mode2 and physical _G fallback;
 // that observation does not establish final linked table selection.
-
-// It forwards the device's slot 37 result verbatim, or zero when no device
-// exists; this is the operation Net's receive worker uses as its level.
-// Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x004C9390 sub_4c9390 0x004C9390-0x004C93A2 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/004c9390.cpp"], "reason": "Rehome seed catalogue identity and original extents into compiled owning class; native-emitted symbol is separate and no new byte claim granted."}
-// symbol    ?get_nbuffers@VoiceRx@@UAEHXZ
-int VoiceRx::get_nbuffers() {
-    if (device_ != 0) {
-        return static_cast<VoiceRxDeviceInterface *>(device_)->get_nbuffers();
-    }
-    return 0;
-}
-
-// ORIGINAL: 0x004C93E0 sub_4c93e0 0x004C93E0-0x004C93E8 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["pinned:Sound table 0x0066E3C0 slot 27 at 0x0066E42C selects 0x00645844, the pure-call path", "pinned:Midi table 0x0066E538 slot 27 at 0x0066E5A4 selects 0x004C93E0", "pinned:Ambience table 0x0066E664 preserves the Midi slot-27 selection at 0x004C93E0", "pinned:0x004C93E0 is mov eax,0x0b; ret 4; the source method has the observed one-dword thiscall stack cleanup and integer result", "source:Midi derives from Sound; Ambience derives from Midi; global Ambience g_AMBIENCE and faction ambience objects require a concrete Midi contract", "history:the complete existing 0x004C93E0 identity, original span, claim and adapter-origin note are transferred from retired src/field_accessors.cpp; no new claim is granted"], "reason": "Transfer the existing constant-return identity to Midi's real inherited virtual override. Sound's original table is pure; Midi and Ambience tables select this ABI-compatible method. The source API name is the current genuine owner, not a claim about the original undecorated catalog spelling."}
-// symbol    ?set_attrib@Midi@@UAEHK@Z
-// size      8 bytes
-// prototype
-// callers   0   call targets   0
-// kind      game
-// flags     hidden;sp_ready;purged_ok
-// calls     (none)
-inline int Midi::set_attrib(unsigned long) { return 0x0B; }
 
 // ORIGINAL: 0x004C93B0 ??_GVoiceRx@@UAEPAXI@Z 0x004C93B0-0x004C93D1 FILE BYTE_EXACT
 // symbol    ??_GVoiceRx@@UAEPAXI@Z

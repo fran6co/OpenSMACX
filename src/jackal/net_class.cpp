@@ -40,10 +40,6 @@
 // compile_context src/alphanet.cpp
 // symbol    ??_G?$ClassList@UServiceStruct@@@@UAEPAXI@Z
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x00402AD0 sub_402ad0 0x00402AD0-0x00402B36 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00402ad0.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the independent historical exact seed."], "reason": "Receiver-1C, stages nested-base6693F4/6693F0, clear402970, owner publication then bit1/free."}
-// compile_context src/alphanet_records.cpp
-// symbol    ??_G?$ClassList@VPlayerStruct@@@@UAEPAXI@Z
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x00402CC0 sub_402cc0 0x00402CC0-0x00402D0B FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00402cc0.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the independent historical exact seed."], "reason": "Receiver-58 then calls402DD0; node owner publication then bit1/free. This anchors402DD0 to outer SessionStruct, not nested PlayerList."}
@@ -214,29 +210,6 @@ ServiceList *ServiceEnumTarget;  // 0x009BE5F0
 static GUID KeptServiceProviderGuid = {
     0xD8D29744, 0x208A, 0x11D0, {0xBC, 0x9D, 0x00, 0xA0, 0x24, 0x29, 0x67, 0xB6}};
 
-
-
-// The Mac's ClassList<JackalVoiceRx>::remove_all; its hooks are the
-// template's no-op defaults.
-// ORIGINAL: 0x00538EC0 ??1JackalVoiceRx@@QAE@XZ 0x00538EC0-0x00538F2E FILE BYTE_EXACT
-// compile_context src/alphanet.cpp
-// kind      game
-// symbol    ?remove_all@?$ClassList@VJackalVoiceRx@@@@QAEXXZ
-// The catalogue destructor label names this shared list-clearing helper.
-// Callers stage receiver/base tables and allocation-owner handoff outside it
-// (0x00538E5A..0x00538E9E); the complete receiver destructor is separate
-// (0x004E3660). Keep the original identity, not the skeleton's class fiction.
-// Insertion 0x00633180 establishes distinct 0x1C circular entries and 0x60
-// voice payloads. The three virtual calls below are respectively a receiver
-// hook, Sound-family destruction, and entry virtual-base destruction.
-// This does not complete Net/AlphaNet/NetDaemon lifetime recovery.
-// These list/lifetime definitions retain frame-based original code while the
-// protocol and callback definitions in this recovered TU omit the frame. The
-// local settings reproduce that distinction without asserting original TU
-// boundaries; each empty-option restore returns to command-line optimization.
-// The template's body in stringstruct.h; alphanet.cpp's instantiation
-// emits the out-of-line copy.
-// body      src/jackal/stringstruct.h
 
 
 // The hooks are ClassList<T>'s defaults (stringstruct.h); the node
@@ -1202,30 +1175,6 @@ Net::Net() {
     thread_info_.events_[4] = 0;
     thread_info_.lock_initialized_ = 0;
 }
-
-
-/*
-Purpose: Construct the node's list block through its real C++ owner.
-         The shared allocation virtual base captures the original heap owner;
-         this constructor clears the five list words.
-// ORIGINAL: 0x00401B80 sub_401b80 0x00401B80-0x00401BD8 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["git:ac10bd60dec2a76c1be67a8532d76f2d7dda30e0:src/recovered/units/00401b80.cpp"], "reason": "Retain the genuine source constructor, including natural inherited and virtual-base lifetime; superseded assembly scaffold is historical evidence, not another implementation."}
-// compile_context src/alphanet_records.cpp
-// body src/jackal/stringstruct.h
-// symbol    ??0?$ClassList@VPlayerStruct@@@@QAE@XZ
-// size      88 bytes
-Constructor implemented through the declared C++ base/member lifecycle; matching remains independently measurable.
-*/
-
-
-
-
-
-
-
-
-
-
 
 // PlayerList::~PlayerList: body in net_class.h (inlined by ~Net).
 
