@@ -176,6 +176,10 @@ int32_t PrefWinTitleButtonHeight = 20;
 int32_t PrefWinToggleWidth = 120;
 // RECOVERY_OBJECT: v2 0x00686B90 0x00686B94 ?PrefWinToggleHeight@@3HA 0x0048D840
 int32_t PrefWinToggleHeight = 20;
+// Both Windows builds have an eleventh geometry word after the toggle
+// dimensions. No direct reader identifies the control it belongs to.
+// RECOVERY_OBJECT: v1 0x00686B94 ?PrefWinGeometryConstant_686B94@@3HA
+int32_t PrefWinGeometryConstant_686B94 = 20;
 
 /*
 Purpose: sub_48d550 - arithmetic over 2 fixed global(s), one
@@ -1235,17 +1239,17 @@ void PrefWin::init() {
   volumeMusicScroll_.set_range(0, 0x7F);
 
   // 0x48F3DD: set_pos and its on_scrolling (virtual, vtable +0xC4) interleaved.
-// RECOVERY_LITERAL: v1 0x00686D00 0x00686D0C $SG55982 0x0048D840
+// RECOVERY_LITERAL: v1 0x00686D00 0x00686D0C $SG55983 0x0048D840
   volumeMainScroll_.set_pos(prefs_get("Main Volume", 0x7F, 0));    // 0x686D00 "Main Volume"
   on_scrolling(0x50, volumeMainScroll_.position());                     // [esi+0xB1B8]
-// RECOVERY_LITERAL: v1 0x00686D0C 0x00686D19 $SG55983 0x0048D840
+// RECOVERY_LITERAL: v1 0x00686D0C 0x00686D19 $SG55984 0x0048D840
   volumeVoiceScroll_.set_pos(prefs_get("Voice Volume", 0x55, 0));  // 0x686D0C "Voice Volume"
   on_scrolling(0x51, volumeVoiceScroll_.position());
-// RECOVERY_LITERAL: v1 0x00686D1C 0x00686D27 $SG55984 0x0048D840
+// RECOVERY_LITERAL: v1 0x00686D1C 0x00686D27 $SG55985 0x0048D840
   volumeSFXScroll_.set_pos(prefs_get("SFX Volume", 0x5F, 0));      // 0x686D1C "SFX Volume"
   on_scrolling(0x52, volumeSFXScroll_.position());
   if (FactionMusic) {  // 0x74DAA0; the shared `push 0` precedes the cmp
-// RECOVERY_LITERAL: v1 0x00686D28 0x00686D35 $SG55986 0x0048D840
+// RECOVERY_LITERAL: v1 0x00686D28 0x00686D35 $SG55987 0x0048D840
     volumeMusicScroll_.set_pos(prefs_get("Music Volume", 0x3F, 0));  // 0x686D28 "Music Volume"
     on_scrolling(0x53, volumeMusicScroll_.position());
   } else {
@@ -1438,13 +1442,13 @@ void PrefWin::destroy() {
     AlphaIniPrefs.announce = warningsFinal_;
     prefs_use();
     prefs_save(0);
-// RECOVERY_LITERAL: v1 0x00686D38 0x00686D44 $SG56023 0x0048FDD0
+// RECOVERY_LITERAL: v1 0x00686D38 0x00686D44 $SG56024 0x0048FDD0
     prefs_put("Main Volume", volumeMainScroll_.position(), 0);
-// RECOVERY_LITERAL: v1 0x00686D44 0x00686D51 $SG56024 0x0048FDD0
+// RECOVERY_LITERAL: v1 0x00686D44 0x00686D51 $SG56025 0x0048FDD0
     prefs_put("Voice Volume", volumeVoiceScroll_.position(), 0);
-// RECOVERY_LITERAL: v1 0x00686D54 0x00686D61 $SG56025 0x0048FDD0
+// RECOVERY_LITERAL: v1 0x00686D54 0x00686D61 $SG56026 0x0048FDD0
     prefs_put("Music Volume", volumeMusicScroll_.position(), 0);
-// RECOVERY_LITERAL: v1 0x00686D64 0x00686D6F $SG56026 0x0048FDD0
+// RECOVERY_LITERAL: v1 0x00686D64 0x00686D6F $SG56027 0x0048FDD0
     prefs_put("SFX Volume", volumeSFXScroll_.position(), 0);
     accepted_ = 0;
   }
