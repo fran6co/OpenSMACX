@@ -19,9 +19,8 @@
 #include "general.h"
 #include "basepop.h"
 
-// Inferred TU 0x006003A0-0x00600859 (filefind_* and the string trimmers),
-// between MCIVideo and BasePop; FilefindPath follows MCIVideo's .bss
-// directly. No init/CC boundary on either side, so the extent is inferred.
+// FilefindPath follows MCIVideo's storage. The next code and data
+// contributions are the string helpers and StringTemp.
 
 // RECOVERY_IMPORT: v1 __imp__FindClose@4 KERNEL32.dll name:FindClose
 // RECOVERY_IMPORT: v1 __imp__FindFirstFileA@8 KERNEL32.dll name:FindFirstFileA
