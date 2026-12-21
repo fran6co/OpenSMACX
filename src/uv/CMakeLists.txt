@@ -1,10 +1,11 @@
 # EA UK's uV/uV2 movie player library ("Play uV/uV2 Version 1.50, Martin
 # Griffiths, Electronic Arts UK 1997", at 0x00691F08 just before its data).
 # Image boundary: 0x005C9EC0..0x005D44FB, directly after the last game object.
-# Directly linking the assembly objects puts the unidentified compiler
-# record ahead of the import records in the final pass. Archive extraction
-# restores their original relationship. IDCT member order remains unresolved.
-add_library(uv STATIC
+# Keep the contributions in image order. Demand extraction from one static
+# archive moves IDCT behind the frame decoders and changes alignment before
+# DirectDraw. Direct objects reproduce the code order, although the original
+# packaging is unknown and the Rich record sequence remains unresolved.
+add_library(uv OBJECT
     movie_media.cpp
     movie_media_adpcm.asm
     movie_media_idct.asm
