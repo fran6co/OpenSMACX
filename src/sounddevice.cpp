@@ -75,6 +75,10 @@ inline void Wave_Device::timer_unhook() {}
 // kind game
 // symbol    ??1SoundDeviceBase@@IAE@XZ
 
+SoundDeviceBase::~SoundDeviceBase() {
+    SoundDeviceBase::release();
+}
+
 /*
 Purpose: Build the device singleton in two vtable stages: the base's vtable
          (0x0066E098) up first while the scalar fields settle - full master
@@ -1593,7 +1597,7 @@ int Midi_Device::init(void *window, unsigned long backends) {
 // symbol    ?release@Midi_Device@@UAEHXZ
 int Midi_Device::release() {
     if (device_14_ != 0) {
-        SoundXDeviceAbi::release_device(device_14_);
+        SoundDeviceBase::release();
         if (device_14_ != 0) {
             if (SoundXOrdinal8MidiDeviceDelete() != 0) {
                 SoundXOrdinal8MidiDeviceDelete()();
@@ -1987,7 +1991,7 @@ int Wave_In_Device::init(void *window, unsigned long backends) {
 // symbol    ?release@Wave_In_Device@@UAEHXZ
 int Wave_In_Device::release() {
     if (device_14_ != 0) {
-        SoundXDeviceAbi::release_device(device_14_);
+        SoundDeviceBase::release();
         delete_device();
         device_14_ = 0;
     }
@@ -2311,7 +2315,7 @@ Purpose: Append a wave to a group's node list. A fresh 12-byte node comes
 Return Value: n/a
 Status: Complete
 */
-void WaveGroupList::insert(Wave *a1) {
+inline void WaveGroupList::insert(Wave *a1) {
     WaveGroupNode *node = new WaveGroupNode(a1);
     WaveGroupNode *const tail = this->tail;
     if (tail) {

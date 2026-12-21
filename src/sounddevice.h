@@ -150,11 +150,12 @@ static_assert(sizeof(Wave_In_Device) == 0x20,
 extern Midi_Device g_MIDI_DEVICE;
 extern Wave_In_Device g_WAVE_IN_DEVICE;
 
-inline SoundDeviceBase::~SoundDeviceBase() {
+inline int SoundDeviceBase::release() {
     void *const device = device_14_;
     if (device) {
         SoundXDeviceAbi::release_device(device);
     }
+    return 0;
 }
 
 // SoundX ordinals 7..10 provide opaque MIDI and Wave-In provider callbacks;
