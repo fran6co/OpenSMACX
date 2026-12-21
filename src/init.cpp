@@ -2535,6 +2535,7 @@ int MapSetupStatus;
 // RECOVERY_OBJECT: v2 0x00945824 0x00945828 ?OpeningWindow@@3PAVGraphicWin@@A 0x00589B60
 GraphicWin *OpeningWindow = 0;
 
+// RECOVERY_OBJECT: v1 0x00945838 ?PronounBuffer@@3PADA
 char PronounBuffer[256];  // 0x00945838 - see game.h for the naming evidence
 
 
@@ -4448,7 +4449,7 @@ Purpose: Bring the shared system up, once per process: create the four data
 //   spell it differently. What is left is the register the label value lands
 //   in and the register holding `Labels.strings_ptr` across the StringTemp
 //   store (image eax/eax, ours eax/ecx on the first caption), plus the
-//   `SystemInterfaceFlags` read-modify-write, which the image interleaves with
+//   `ConsoleGlobal.view_flags_` read-modify-write, which the image interleaves with
 //   maininterface_init's argument setup and runs in esi while ours runs it as
 //   a block in edx and re-derives the zero twice. All register assignment;
 //   /Ob0 scores worse (53/135) because map_win_table and friends turn into
@@ -4496,7 +4497,9 @@ int __cdecl system_init() {
     }
 
     MapWinTable[0] = &ConsoleGlobal;
-    SystemInterfaceFlags &= ~0x8C0u;
+    // Slot zero is the Console. The original modifies its MapWin flags
+    // directly, even before the rest of the interface is initialized.
+    ConsoleGlobal.view_flags_ &= ~0x8C0u;
 
     MainInterfaceGlobal.init(0);
     g_BattleWin.init();

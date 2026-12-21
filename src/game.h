@@ -390,12 +390,8 @@ void __cdecl bung_momma();                         // ?bung_momma@@YAXXZ
 // a callable private-table target; use the declared Windows API.
 // RECOVERY_IMPORT: v1 __imp__CharUpperA@4 USER32.dll name:CharUpperA
 
-// A flags dword nothing else in the image touches: system_init is its only
-// reader and its only writer, and it clears 0x8C0 - bits 0x40 and 0x800 - out
-// of it. Zero-initialised .data, so on the first pass the read and the masked
-// write-back are both zero. Named for where it is used; the image gives no
-// other clue to what the two bits mean.
-extern uint32_t SystemInterfaceFlags;  // 0x00933420
+// Console keyboard and menu input interrupt the FLIC playback wait.
+extern int ConsoleNoMapOverrideLatch;
 
 // Shared shadow palette-index remap, filled by colortables_init. MultiDebug
 // retains this table pointer; it is not storage for debug text.

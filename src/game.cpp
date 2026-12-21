@@ -91,9 +91,6 @@
 
 
 extern Wave g_CRASH_LANDING_WAVE;
-extern int ConsoleNoMapOverrideLatch;
-
-uint32_t SystemInterfaceFlags;  // 0x00933420
 
 typedef char ScenarioSaveStateHasNativeExtent[
     sizeof(ScenarioSaveState) == 0x98 ? 1 : -1];
@@ -104,15 +101,6 @@ typedef char ScenarioSaveVictoryBonusOffset[offsetof(ScenarioSaveState, victory_
 typedef char ScenarioSaveStartingYearOffset[offsetof(ScenarioSaveState, starting_mission_year) == 0x10 ? 1 : -1];
 typedef char ScenarioSaveEndingYearOffset[offsetof(ScenarioSaveState, ending_mission_year) == 0x14 ? 1 : -1];
 typedef char ScenarioSaveTailOffset[offsetof(ScenarioSaveState, reserved_tail) == 0x18 ? 1 : -1];
-// Native control_game reads only this pinned NUL-terminated source string;
-// one byte is the observed lower bound, not its complete original capacity.
-char SaveGameFileName[1];  // 0x0093AA0C
-
-
-
-
-
-
 
 // Original 0x00455400: palette cycles and ocean offsets are one ordered
 // configuration load. A missing cycling section also skips ocean offsets;

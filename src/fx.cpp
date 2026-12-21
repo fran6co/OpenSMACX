@@ -398,6 +398,7 @@ Status: Complete
 */
 // The last-played entry of the wave bank (popup.h). Zero-initialised, as
 // the image's dword at 0x0074DAA4 is.
+// RECOVERY_OBJECT: v2 0x0074DAA4 0x0074DAA8 ?PopupWaveLastIndex@@3HA 0x0044560C
 int PopupWaveLastIndex;  // 0x0074DAA4
 
 void __cdecl popup_wave_callback(BasePopTextBlock *popup, int) {

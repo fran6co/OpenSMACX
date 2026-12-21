@@ -346,6 +346,7 @@ int BasePopModalTop;   // 0x009B8DC8
 uint32_t BasePopDrawnBottom;  // 0x009B8CE8
 // RECOVERY_OBJECT: v2 0x009B8CEC 0x009B8CF0 ?BasePopDrawnRight@@3IA 0x00603800
 uint32_t BasePopDrawnRight;   // 0x009B8CEC
+// RECOVERY_OBJECT: v2 0x009B8CF4 0x009B8CF8 ?BasePopDrawnPopup@@3PAVBasePop@@A 0x00604C0B
 BasePop *BasePopDrawnPopup;   // 0x009B8CF4
 
 // The defaults for external_window_ (the high-res-scaling opt-out set_width tests)

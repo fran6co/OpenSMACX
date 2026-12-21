@@ -57,9 +57,11 @@ int MapBaseSubmergedCount[8];
 // Bound: `mov ecx, 8; rep stosd` resets the eight faction slots (0x005C2049); 0x009B22DC is a separate dword.
 // RECOVERY_OBJECT: v2 0x009B22BC 0x009B22DC ?MapBaseIdClosestSubmergedVeh@@3PAHA 0x005C2049
 int MapBaseIdClosestSubmergedVeh[8];
+// RECOVERY_OBJECT: v2 0x009B22B0 0x009B22B4 ?BrushVal1@@3HA 0x005C2793
 int BrushVal1;  // 0x009B22B0
 // RECOVERY_OBJECT: v4 0x009B22B8 ?BrushVal2@@3IA target ?BrushVal2@@3HA
 int BrushVal2;  // 0x009B22B8
+// RECOVERY_OBJECT: v2 0x009B22B4 0x009B22B8 ?WorldBuildVal1@@3HA 0x005C292E
 int WorldBuildVal1;  // 0x009B22B4
 // RECOVERY_OBJECT: v1 0x009B22EC ?WorldClimateSkipTerritoryReset@@3IA
 uint32_t WorldClimateSkipTerritoryReset;  // 0x009B22EC
@@ -70,6 +72,7 @@ uint32_t WorldClimateSkipTerritoryReset;  // 0x009B22EC
 // inner loops) reads it as "the visible map windows may be refreshed":
 // `if ((GameState & 0x80) != 0 && WorldClimateRedrawRequest != 0)
 //      console_map_win()->clear_terrain(), draw_map(1);`
+// RECOVERY_OBJECT: v2 0x009B22E8 0x009B22EC ?WorldClimateRedrawRequest@@3IA 0x005C3FEF
 uint32_t WorldClimateRedrawRequest;  // 0x009B22E8
 // Original CRT table slot 0x00682604 selects initializer 0x004C38B0, which
 // constructs this WorldWin and registers teardown 0x004C38D0. That teardown

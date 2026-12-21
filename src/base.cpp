@@ -1806,6 +1806,7 @@ int __cdecl worm_mod(int base_id, int faction_id) {
 // RECOVERY_OBJECT: v2 0x0090EA3C 0x0090EA40 ?UpgradePromptAnswered@@3IA 0x00438B19
 uint32_t UpgradePromptAnswered;  // 0x0090EA3C
 
+// RECOVERY_OBJECT: v2 0x0090E918 0x0090E91C ?BaseCurrentGrowthRate@@3HA 0x004E9BAD
 int BaseCurrentGrowthRate;  // 0x0090E918
 // RECOVERY_OBJECT: v2 0x0090E980 0x0090E984 ?BaseCurrentVehPacifismCount@@3HA 0x004E9550
 int BaseCurrentVehPacifismCount;  // 0x0090E980

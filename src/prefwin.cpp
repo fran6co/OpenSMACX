@@ -669,6 +669,7 @@ int32_t PrefWinGeometryValue_8578B8 = static_cast<int32_t>(static_cast<uint32_t>
 
 // Original caption storage begins NUL; the writable extent and indirect
 // writers at its image location 0x872CAC remain unproved.
+// RECOVERY_OBJECT: v1 0x00872CAC _PrefWinCaption
 static char PrefWinCaption[] = "";
 
 // The geometry object is recovered in the adjacent global-arithmetic owner.

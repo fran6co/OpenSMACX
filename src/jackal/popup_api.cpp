@@ -74,6 +74,7 @@ static int PopupSavedLocY = 0x2000;  // 0x006973E0
 // origin, popup_width_/_30C0_ a width and height added to that origin to
 // close the rectangle. Inferred from the arithmetic pattern alone.
 // Zero-initialised .bss in the image at 0x009BC058..0x009BC064.
+// RECOVERY_OBJECT: v2 0x009BC058 0x009BC068 _PopupCloseRect 0x006277BA
 static RECT PopupCloseRect;  // 0x009BC058
 
 // Original627110, alongside the saved-location objects in this API owner.

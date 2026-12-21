@@ -155,11 +155,6 @@ Status: Complete
 
 
 
-// 0x009A64C8
-BOOL VehBitError;  // 0x009B228C
-int VehMoraleModifierCount; // only used by say_morale(), optimize to local var?
-
-
 // The original calls the CRT atan entry after storing a double argument;
 // the compiler's default fpatan intrinsic bypasses that rounding boundary.
 

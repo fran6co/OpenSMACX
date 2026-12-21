@@ -130,6 +130,7 @@ Font g_JACKAL_FONT;
  * a name in this tree could be unrecoverable.
  */
 
+// RECOVERY_OBJECT: v1 0x007D3970 ?CommandLineText@@3PADA
 char CommandLineText[0x108];  // 0x007D3970
 
 // WinMain's version check and engine bring-up are one inline wrapper around

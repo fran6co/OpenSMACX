@@ -573,9 +573,13 @@ char ScenarioSaveNameBuffer[256];
 // Sync opcode 0x84 transfers 0x90 bytes at 0x533273, ending at PlansShortName.
 // RECOVERY_OBJECT: v2 0x00945F50 0x00945FE0 ?ResourceInfo@@3PAURulesResourceinfo@@A 0x00533A6A
 RulesResourceinfo ResourceInfo[MaxResourceInfoNum]; // 0x00945F50
+// RECOVERY_OBJECT: v1 0x00945FE0 ?PlansShortName@@3PAPADA
 LPSTR PlansShortName[MaxPlanNum];  // 0x00945FE0
+// RECOVERY_OBJECT: v1 0x00946178 ?OffenseModes@@3PAURulesCombatMode@@A
 RulesCombatMode OffenseModes[MaxOffenseModeNum];  // 0x00946178
+// RECOVERY_OBJECT: v1 0x009461A8 ?BonusName@@3PAURulesBonusName@@A
 RulesBonusName BonusName[MaxBonusNameNum];                  // 0x009461A8
+// RECOVERY_OBJECT: v1 0x00946A00 ?DefenseModes@@3PAURulesCombatMode@@A
 RulesCombatMode DefenseModes[MaxDefenseModeNum];  // 0x00946A00
 // setup_text operand field for Repute[] at 0x00457067 (8 pointers, ends at Players).
 // RECOVERY_OBJECT: v2 0x00946A30 0x00946A50 ?Repute@@3PAPADA 0x00456300
@@ -593,6 +597,7 @@ LPSTR Mood[MaxMoodNum];                                     // 0x0094C9E4
 LPSTR Triad[MaxTriadNum];  // 0x0094F1A8
 // RECOVERY_OBJECT: v2 0x00952360 0x0095239C ?PlansFullName@@3PAPADA 0x0057DC76
 LPSTR PlansFullName[MaxPlanNum];  // 0x00952360
+// RECOVERY_OBJECT: v1 0x0096C85C ?Difficulty@@3PAPADA
 LPSTR Difficulty[MaxDiffNum];      // 0x0096C85C
 // setup_text operand fields for FactionRankingHistory+0x12/+0x20 at 0x00457C99/0x00457D94 (8000 x 2 bytes, after Proposal).
 // RECOVERY_OBJECT: v2 0x009A68AC 0x009AA72C ?FactionRankingHistory@@3PAGA 0x00456300

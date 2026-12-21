@@ -34,6 +34,8 @@ int VehLiftX;  // 0x009B2278
 // Extent: compiled sizeof 0x4; 0x9B2288 unreferenced; VehBitError is 0x9B228C.
 // RECOVERY_OBJECT: v2 0x009B2284 0x009B2288 ?VehLiftY@@3HA 0x004BF932
 int VehLiftY;  // 0x009B2284
+// RECOVERY_OBJECT: v2 0x009B228C 0x009B2290 ?VehBitError@@3HA 0x005BFF1C
+BOOL VehBitError;
 
 
 // WORKAROUND(inline): the image keeps two literals no instruction references

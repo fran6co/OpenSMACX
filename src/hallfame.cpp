@@ -2,7 +2,9 @@
 // The two original call sites pass distinct, zero-filled BSS addresses as
 // window captions. No writer or external bounded extent is known; retain
 // separate source-owned empty buffers rather than aliasing executable data.
+// RECOVERY_OBJECT: v1 0x0075919C _FameWinStandardCaption
 static char FameWinStandardCaption[4];
+// RECOVERY_OBJECT: v1 0x007591A0 _FameWinWideCaption
 static char FameWinWideCaption[4];
 
 // ORIGINAL: 0x0044B330 ??_GFameWin@@WEEE@AEPAXI@Z 0x0044B330-0x0044B33B FILE BYTE_EXACT

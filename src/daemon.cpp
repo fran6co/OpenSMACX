@@ -117,6 +117,7 @@ unsigned int NetDaemonProgressLastTick;
 // Four bytes below IsMultiplayerNet. on_player_deleted
 // (0x0052E370) sets it when a client leaves; a lock whose wait saw it comes
 // back with the "NOLOCK" popup instead of a lock.
+// RECOVERY_OBJECT: v2 0x0093F65C 0x0093F660 ?NetPlayerDropped@@3HA 0x0052E897
 int NetPlayerDropped;  // 0x0093F65C
 
 // The spock pair: synch (0x00532E00) raises 0x93F670 when it has something to

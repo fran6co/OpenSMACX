@@ -876,7 +876,9 @@ int WinRootCount;
 // Original 0x005F2309/0x005F251E pass this shared scalar through mouse dispatch; start only.
 // RECOVERY_OBJECT: v2 0x009B7AA4 0x009B7AA8 ?WinMouseDirect@@3HA 0x005F09E8
 int WinMouseDirect;        // 0x009B7AA4
+// RECOVERY_OBJECT: v2 0x009B6628 0x009B662C ?WinMouseScreenX@@3HA 0x005F6AF3
 int WinMouseScreenX;       // 0x009B6628
+// RECOVERY_OBJECT: v2 0x009B662C 0x009B6630 ?WinMouseScreenY@@3HA 0x005F6B01
 int WinMouseScreenY;       // 0x009B662C
 // Extent: compiled sizeof 0x4; read as a dword at 0x005F187D.
 // RECOVERY_OBJECT: v2 0x009B7A40 0x009B7A44 ?WinClipWidth@@3HA 0x005F187D
@@ -907,6 +909,7 @@ int WinSizingFlag;           // 0x009B7AD4
 // Original 0x005EE280/0x005EE290 updates modal depth; auto_play at 0x0050E8A0 tests the value; start only.
 // RECOVERY_OBJECT: v1 0x009B7AE4 ?WinModalDepth@@3HA
 int WinModalDepth;           // 0x009B7AE4
+// RECOVERY_OBJECT: v2 0x009B7B18 0x009B7B1C ?WinKeyModifiers@@3HA 0x005F5EDA
 int WinKeyModifiers;         // 0x009B7B18
 // RECOVERY_OBJECT: v1 0x009B7A70 ?WinViewOriginX@@3HA
 int WinViewOriginX;          // 0x009B7A70
@@ -3957,11 +3960,14 @@ int __cdecl DDInitRefreshScreenMetrics() {
 //
 // 0x009B7A48. Called with no arguments at the top of every flip when it is
 // set. Nothing recovered installs it yet.
+// RECOVERY_OBJECT: v2 0x009B7A48 0x009B7A4C ?WinFlipHook@@3P6AXXZA 0x005EFD21
 void (*WinFlipHook)();
 // 0x009B7A54 / 0x009B7A64 / 0x00696D2C / 0x00696D30. The bubble's font, the
 // colour its box is filled with, its text colour and its edge colour. The
 // last two are in `.data` and both hold 255.
+// RECOVERY_OBJECT: v2 0x009B7A54 0x009B7A58 ?WinBubbleFont@@3PAVFont@@A 0x00588F44
 Font *WinBubbleFont;
+// RECOVERY_OBJECT: v2 0x009B7A64 0x009B7A68 ?WinBubbleFillColour@@3HA 0x005EFD87
 int WinBubbleFillColour;
 int WinBubbleTextColour = 255;         // 0x00696D2C
 int WinBubbleEdgeColour = 255;         // 0x00696D30

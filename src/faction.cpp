@@ -146,7 +146,9 @@ uint32_t DiploFrictionFactionID;  // 0x0093FAC0
 // scan_prototypes when it is still negative, and turns it into a trade item
 // code by adding 0x61. mention_prototypes (0x0053A230) reads the second, which
 // is the prototype the speaking faction brags about.
+// RECOVERY_OBJECT: v2 0x0093F804 0x0093F808 ?BestProtoForTrade@@3HA 0x0053A486
 int BestProtoForTrade;  // 0x0093F804
+// RECOVERY_OBJECT: v2 0x0093FA40 0x0093FA44 ?BestProtoToMention@@3HA 0x0053A237
 int BestProtoToMention;  // 0x0093FA40
 // introduce (0x0053D360) stores 1 here; diplomacy_ends (0x0053E470)
 // stores 0. InfoWin::state_valid tests the dword at 0x00458E25/0x00458E95.

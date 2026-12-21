@@ -142,7 +142,6 @@
 Wave g_CRASH_LANDING_WAVE;  // 0x00945E08
 
 
-extern int ConsoleNoMapOverrideLatch;
 
 // WORKAROUND(inline): dead /Ob2 budget probe (folds to nothing). Without eight
 // expansions after the no-vehicle return, that site's teardown expands

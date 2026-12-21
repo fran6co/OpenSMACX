@@ -64,6 +64,8 @@
 // free function say_morale (0x004B3FD0) reads and writes absolutely.
 // RECOVERY_OBJECT: v2 0x008C5568 0x008C6B54 ?ConsoleStatusWin@@3VStatusWin@@A 0x004B3FA0
 StatusWin ConsoleStatusWin;  // 0x008C5568
+// RECOVERY_OBJECT: v2 0x008C6B54 0x008C6B58 ?VehMoraleModifierCount@@3HA 0x004B40F0
+int VehMoraleModifierCount;
 
 // 0x006874C4: draw_my_dest publishes a vehicle index after validation;
 // StatusWin clears it to -1. Pinned original .data bytes at 0x006874C4 are

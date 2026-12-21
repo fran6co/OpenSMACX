@@ -337,7 +337,11 @@ def _lookup_udt_member(index, name, records, active=frozenset()):
     next_active = active | {owner_type}
     for base in bases:
         if base["virtual"]:
-            raise ValueError("inherited member lookup cannot resolve a virtual base offset")
+            # A complete virtual base can establish absence without a vbtable.
+            # Never use its layout to infer an offset in the derived object.
+            if _lookup_udt_member(base["type_index"], name, records, next_active) is not None:
+                raise ValueError("inherited member lookup cannot resolve a virtual base offset")
+            continue
         base_type, base_size, _, _, _ = _complete_udt(base["type_index"], records)
         base_offset = base["offset"]
         if base_offset < 0 or base_size <= 0 or base_offset + base_size > owner_size:

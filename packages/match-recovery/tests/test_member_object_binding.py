@@ -153,12 +153,14 @@ def inherited_chain_object(*, parent_entries=None, parent_size=32,
     return obj
 
 
-def two_base_owner_object(*, direct_member=False, incomplete=False, virtual=False,
+def two_base_owner_object(*, direct_member=False, incomplete=False, virtual=False, unrelated=False,
                           repeated=False, parent_size=32):
     """Parent with independently encoded bases for ambiguity/refusal controls."""
     member_fields = _field_list([("member", "value", 0x74, 0)])
     member_type = _udt(0x1000, 1, 4, "Base")
     second_fields = _field_list([("base", 0x1001, 0)])
+    if unrelated:
+        second_fields = _field_list([("member", "other", 0x74, 0)])
     second_type = _udt(0x1002, 1, 4, "Second")
     if incomplete:
         second_fields = record(0x1203, b"")
@@ -166,7 +168,7 @@ def two_base_owner_object(*, direct_member=False, incomplete=False, virtual=Fals
                              + b"\x06Second")
     entries = [("base", 0x1001, 0)]
     if virtual:
-        entries.append(("virtual_base", 0x1001))
+        entries.append(("virtual_base", 0x1003 if unrelated else 0x1001))
     elif repeated:
         entries.append(("base", 0x1001, 8))
     else:
@@ -495,6 +497,14 @@ def test_direct_member_hides_same_named_inherited_and_virtual_members():
     obj = two_base_owner_object(direct_member=True, virtual=True)
     layout = member_data_layout(obj, PARENT, ("value",))
     assert (layout["member_offset"], layout["size"]) == (20, 4)
+
+
+def test_unrelated_virtual_base_does_not_hide_nonvirtual_member():
+    obj = two_base_owner_object(virtual=True, unrelated=True)
+    layout = member_data_layout(obj, PARENT, ("value",))
+    assert (layout["member_offset"], layout["size"]) == (0, 4)
+    with pytest.raises(ValueError, match="virtual base offset"):
+        member_data_layout(obj, PARENT, ("other",))
 
 
 @pytest.mark.parametrize("obj,reason", [
