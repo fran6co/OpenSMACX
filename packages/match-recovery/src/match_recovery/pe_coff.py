@@ -108,6 +108,7 @@ class CoffRecords:
         if strings_size < 4:
             raise ValueError("invalid COFF string table")
         strings = _slice(data, strings_at, strings_size)
+        self._strings = strings
         symbols, auxiliary, index = {}, {}, 0
         while index < sym_count:
             at = sym_offset + index * 18
@@ -147,6 +148,21 @@ class CoffRecords:
         self.auxiliary = auxiliary
         self.section_sizes = tuple(_unpack("<I", data, section_table + index * 40 + 16)[0] for index in range(count))
 
+    def resolved_section_name(self, number: int) -> str:
+        """Resolve /decimal names without changing the raw linker input labels."""
+        name = self.sections[number - 1].name
+        if not name.startswith("/"):
+            return name
+        if not name[1:].isdigit():
+            raise ValueError("unsupported COFF section name encoding")
+        offset = int(name[1:])
+        if not 4 <= offset < len(self._strings):
+            raise ValueError("invalid COFF section string offset")
+        end = self._strings.find(b"\0", offset)
+        if end <= offset:
+            raise ValueError("empty or unterminated COFF section name")
+        return self._strings[offset:end].decode("ascii")
+
 
 class Coff(CoffRecords):
     # Optional debug_type_twin.DebugTypeTwin, attached only after it is proved
@@ -169,7 +185,7 @@ class Coff(CoffRecords):
             if symbol.section <= 0 or symbol.storage != 3 or symbol.type != 0:
                 continue
             section = sections[symbol.section - 1]
-            if symbol.name != section.name:
+            if symbol.name != self.resolved_section_name(symbol.section):
                 continue
             raw = auxiliary.get(index, b"")
             if symbol.value != 0 or len(raw) != 18 or symbol.section in definitions:

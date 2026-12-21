@@ -155,9 +155,10 @@ def data_layout(obj, name):
         raise ValueError("requires one defined external or static COFF data symbol")
     symbol = definitions[0]
     section = obj.sections[symbol.section - 1]
-    if symbol.storage == 3 and (symbol.name == section.name or symbol.index in obj.auxiliary):
+    section_name = obj.resolved_section_name(symbol.section)
+    if symbol.storage == 3 and (symbol.name == section_name or symbol.index in obj.auxiliary):
         raise ValueError("static data requires an ordinary definition, not section/auxiliary metadata")
-    if section.flags & 0x20 or not section.flags & (0x40 | 0x80) or section.name.startswith(".tls"):
+    if section.flags & 0x20 or not section.flags & (0x40 | 0x80) or section_name.startswith(".tls"):
         raise ValueError("unsupported COFF data storage section")
     records = _type_records(obj)
     debug_sections = [(i + 1, s) for i, s in enumerate(obj.sections) if s.name == ".debug$S"]
@@ -191,7 +192,8 @@ def data_layout(obj, name):
             if symbol.value + extent > obj.section_sizes[symbol.section - 1]:
                 raise ValueError("data type extends beyond its COFF section")
             if any(s.index != symbol.index and s.section == symbol.section and s.storage in (2, 3)
-                   and s.name != section.name and symbol.value <= s.value < symbol.value + extent
+                   and not (s.name == section_name and s.index in obj.auxiliary)
+                   and symbol.value <= s.value < symbol.value + extent
                    for s in obj.symbols.values()):
                 raise ValueError("data type overlaps another COFF definition")
             matches.append({"symbol": name, "source_name": source_name, "section": symbol.section,
@@ -271,7 +273,7 @@ def _local_static_layout(obj, symbol, section):
         return None
     element, array = decoded[0]
     others = [s for s in obj.symbols.values() if s.index != symbol.index and s.section == symbol.section
-              and s.storage in (2, 3) and not (s.name == section.name and s.index in obj.auxiliary)]
+              and s.storage in (2, 3) and not (s.name == obj.resolved_section_name(symbol.section) and s.index in obj.auxiliary)]
     if any(s.value == symbol.value for s in others):
         return None
     following = [s.value for s in others if s.value > symbol.value]

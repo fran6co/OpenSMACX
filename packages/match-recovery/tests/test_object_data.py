@@ -300,3 +300,22 @@ def test_static_pointer_initializer_resolves_a_vc5_suffixed_same_owner_static():
     assert check({(binding.unit, "_h"): 0x402000}) == "pass"
     assert check({(binding.unit, "_h"): 0x402004}) == "fail"
     assert check({("code/other.cc", "_h"): 0x402000}) == "unknown"
+
+
+def test_long_data_section_name_only_exempts_valid_section_metadata():
+    raw = bytearray(data_fixture()[:-4])
+    raw[20:28] = b"/4".ljust(8, b"\0")
+    struct.pack_into("<I", raw, 12, 4)
+    raw += struct.pack("<IIIhHBB", 0, 4, 0, 1, 0, 3, 1)
+    raw += struct.pack("<I14x", 4)
+    name = b"TABLES$COLOR\0"
+    raw += struct.pack("<I", 4 + len(name)) + name
+    obj = Coff(bytes(raw))
+    assert obj.sections[0].name == "/4"
+    assert data_layout(obj, "_g")["size"] == 4
+    obj.symbols[1] = replace(obj.symbols[1], section=1, name="TABLES$COLOR")
+    with pytest.raises(ValueError, match="overlaps"):
+        data_layout(obj, "_g")
+    raw[20:28] = b"/999".ljust(8, b"\0")
+    with pytest.raises(ValueError, match="section string offset"):
+        Coff(bytes(raw))
