@@ -1,11 +1,9 @@
 # EA UK's uV/uV2 movie player library ("Play uV/uV2 Version 1.50, Martin
 # Griffiths, Electronic Arts UK 1997", at 0x00691F08 just before its data).
 # Image boundary: 0x005C9EC0..0x005D44FB, directly after the last game object.
-# Keep the contributions in image order. Demand extraction from one static
-# archive moves IDCT behind the frame decoders and changes alignment before
-# DirectDraw. Direct objects reproduce the code order, although the original
-# packaging is unknown and the Rich record sequence remains unresolved.
-add_library(uv OBJECT
+# Direct objects reorder the Rich records and change which game COMDATs
+# survive identical code folding. Preserve the archive boundary.
+add_library(uv STATIC
     movie_media.cpp
     movie_media_adpcm.asm
     movie_media_idct.asm
@@ -14,6 +12,18 @@ add_library(uv OBJECT
     movie_media_decoder.cpp
     movie_media_decoder_g6.cpp
     movie_media_output.asm)
+
+# LINK 6 searches an archive by unresolved symbol, ignoring member order.
+# Express the observed player, ADPCM, IDCT, HRESULT and transform sequence
+# using existing entry points. All five members are also pulled without
+# /INCLUDE, but IDCT then follows the decoders. The remaining three members
+# follow naturally. The original mechanism for ordering them is unknown.
+target_link_options(uv INTERFACE
+    "$<$<CONFIG:Release>:/INCLUDE:_sub_5cb610>"
+    "$<$<CONFIG:Release>:/INCLUDE:?sub_5ce6e3@@YAXPAEPAFHPAH2@Z>"
+    "$<$<CONFIG:Release>:/INCLUDE:?decode_coefficients@movie_decoder_huffman@@YAHXZ>"
+    "$<$<CONFIG:Release>:/INCLUDE:@sub_5cf120@4>"
+    "$<$<CONFIG:Release>:/INCLUDE:?sub_5d02cc@@YAXPAEPAXH@Z>")
 
 target_compile_definitions(uv PRIVATE $<$<CONFIG:Debug>:BUILD_DEBUG>)
 target_compile_options(uv PRIVATE
