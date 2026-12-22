@@ -334,6 +334,12 @@ set_source_files_properties(
     src/credits.cpp src/draw.cpp
     src/main.cpp src/console_menu_policy.cpp
     PROPERTIES COMPILE_OPTIONS "/Oy-")
+# Keep WinMain and the font lifetime helpers as separate contributions.
+# With all three retained, LINK folds the shared three-argument and zero-return
+# callbacks into the popup unit, as in the image. The historical flags are
+# unknown. Applying /Gy to the whole game discards required functions.
+set_property(SOURCE src/main.cpp APPEND PROPERTY COMPILE_OPTIONS
+    "$<$<CONFIG:Release,RelWithDebInfo>:/Gy>")
 # The Midi, device-wrapper and sound-loader bodies also retain frame-based
 # argument accesses in the measured application release profile.
 set_source_files_properties(
