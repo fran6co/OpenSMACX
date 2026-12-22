@@ -40,7 +40,6 @@
 // ~Dialogs in place (0x41D0xx: close@Dialogs, ~EditGroup, ~SpriteBox, ...).
 #define DIALOGS_DTOR_INLINE
 #include "stdafx.h"
-#include "mapwin.h"
 #include "reportwin.h"
 #include "wave.h"
 #include "font_metrics.h"
@@ -90,8 +89,6 @@
 #include "reportif.h"
 #include "wave_device.h"
 
-// Existing shared text.pcx palette publication, owned by palette.cpp.
-extern int PopupWriteCheckState;
 extern Wave g_MENU_DOWN_WAVE;
 // The exception maps precede the constructor even though the linker
 // places the shared inline destructor bodies after the ordinary methods.
