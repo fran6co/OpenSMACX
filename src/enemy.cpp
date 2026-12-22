@@ -4394,7 +4394,6 @@ static const int YieldScoreShift = 9;
 static const int ProbeDistanceWeight = 16;
 static const int SiteValueWeight = 10000;
 static const int ApproachScore = 10;
-static const int FastZocApproachScore = 20;
 static const int ForeignTerritoryBonus = 3;
 static const int FriendlyOccupantPenalty = 6;
 static const int NearbyBaseBonus = 4;
@@ -4406,7 +4405,6 @@ static const int FastRoadBonus = 256;
 static const int RoadBonus = 8;
 
 static const int MissingNodePenalty = 1000;
-static const int NodeInUsePenalty = 2000;
 
 static const int MonolithDetourPenalty = 1000;
 static const int AwayFromHomePenalty = 1000;
@@ -4433,6 +4431,10 @@ static const int NativeFungusBonus = 256;
 static const int FungusBonus = 8;
 static const int FungusPenalty = 256;
 static const int StackPenalty = 8;
+
+static inline bool sunspots_active() {
+    return GameDataStateStorage.fields_.sunspot_duration_ > 0;
+}
 
 // Each enemy_move operand points to the same NUL-terminated text as its
 // compiler literal. The four identical DESTROY messages have distinct addresses.
@@ -5154,12 +5156,12 @@ L_56cf7a:
                     // Mac: `score += 2000` per arm; the image calls stack_check
                     // before it tests the base square (named result).
                     if (Bases[search.base_id].state & 0x400) {
-                        search.score += NodeInUsePenalty;
+                        search.score += 2 * MissingNodePenalty;
                     } else {
                         int stack_count
                             = stack_check(veh_at(Bases[search.base_id].x, Bases[search.base_id].y), STACK_PLAN, PLAN_ALIEN_ARTIFACT, -1, -1);
                         if (stack_count > (x == Bases[search.base_id].x && y == Bases[search.base_id].y)) {
-                            search.score += NodeInUsePenalty;
+                            search.score += 2 * MissingNodePenalty;
                         }
                     }
                 }
@@ -5185,9 +5187,8 @@ L_56cf7a:
         for (search.base_id = 0; search.base_id < GameDataStateStorage.fields_.base_current_count_; search.base_id++) {
             if (Bases[search.base_id].faction_id_current != faction_id) continue;
             coord = Bases[search.base_id].y;
-            ax = Bases[search.base_id].x;
-            if (region_at(ax, Bases[search.base_id].y) == region) {
-                int d = cursor_dist(x, y, ax, coord);
+            if (region_at(Bases[search.base_id].x, coord) == region) {
+                int d = cursor_dist(x, y, Bases[search.base_id].x, coord);
                 if (Bases[search.base_id].queue_production_id[0] <= -70 && d < best_score) {
                     best_score = d;
                     best_id = search.base_id;
@@ -6518,7 +6519,7 @@ L_57138d:
                  PlayersData[faction_id].diplo_betrayed[owner] > 3 - PlayersData[faction_id].ai_fight * 2)) {
                 // The original retains this diagnostic immediately before the live one.
                 // No surviving reference establishes how it was used.
-                const char *const ai_oblit_message = "Enemy doing OBLIT (ai)";
+                (void)"Enemy doing OBLIT (ai)";
                 log_say("Enemy doing OBLIT", veh_id, x, y);
                 action_oblit(veh_id, home_base);
                 return 1;
@@ -6782,7 +6783,7 @@ L_571982:
                                 search.score = ApproachScore;
                                 if (zoc_sea(tx, ty, faction_id)) {
                                     if (hex_cost(proto_id, faction_id, x, y, tx, ty, 0) < veh_moves(veh_id) - 1) {
-                                        search.score = FastZocApproachScore;
+                                        search.score = 2 * ApproachScore;
                                     } else {
                                         continue;
                                     }
@@ -8548,7 +8549,7 @@ L_57717f:
             search.score -= TreatyPenalty;
             if (!(has_treaty(faction_id, owner, 1))
                 && (at_sea || !(has_treaty(faction_id, owner, 0x2020))
-                    || GameDataStateStorage.fields_.sunspot_duration_ > 0))
+                    || sunspots_active()))
                 continue;
         }
     }
