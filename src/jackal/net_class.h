@@ -107,21 +107,13 @@ template <> __declspec(nothrow) inline ClassList<PlayerStruct>::ClassList() {
 class PlayerList : public ClassList<PlayerStruct> {
  public:
   PlayerList() {}  // Leave the source text and field_20_ untouched.
-  virtual ~PlayerList();
+  virtual ~PlayerList() { close(); }
   // The Mac's PlayerList::fill_entry/kill_entry (0x24B150/0x24B238).
   virtual int fill_entry(PlayerStruct *payload);  // 5D4C50
   virtual void kill_entry(PlayerStruct *payload); // 5D4CC0
   const char *source_text_;                 // +1C, borrowed hook input
   uint32_t field_20_;                       // +20, role not established
 };
-
-// Inline: ~Net and its inlined copies in ~AlphaNet/~NetDaemon expand this
-// body; 0x004023A0 is the standalone copy of the /Oy- 0x00401000 game unit
-// (stringstruct.cpp).
-inline PlayerList::~PlayerList() {
-  close();
-  // Natural base destruction supplies the distinct second list stage.
-}
 
 // Provisional name for the distinct allocation-owning node at Net+0x700.
 // Original construction at 0x0062D763 installs a vbptr at relative zero:
@@ -173,16 +165,13 @@ class SessionStruct : public virtual HeapNew {
     }
   }
 
-  PlayerList &players();
-  int listed_players() const;
+  PlayerList &players() { return entries_; }
+  int listed_players() const { return entries_.entry_count_; }
 
  private:
   // RECOVERY_MEMBER: v2 SessionStruct entries_ PlayerList 0x2C 0x0062D6A0
   PlayerList entries_;             // +2C, natural member destruction
 };
-
-inline PlayerList &SessionStruct::players() { return entries_; }
-inline int SessionStruct::listed_players() const { return entries_.entry_count_; }
 
 static_assert(sizeof(SessionStruct) == 0x60,
               "allocation node extent from original allocation and virtual base");
@@ -383,18 +372,18 @@ class Net {
   // Shared no-op code addresses do not make these AlphaMovie methods.
   // RECOVERY_GENERATED: v1 vtable 0x0066EB04 0x0066EB1C ??_7Net@@6B@ 0x0062D6A0
   // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_send_failed@Net@@UAEXHH@Z 0x0062D6A0
-  virtual void on_send_failed(int, int) {}
+  virtual void on_send_failed(int, int);
   // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_player_added@Net@@UAEXPADK@Z 0x0062D6A0
-  virtual void on_player_added(char *, unsigned long) {}
+  virtual void on_player_added(char *, unsigned long);
   // 0x0062E420 is the non-virtual session enumeration operation. The former
   // on_player_added(char *, unsigned int) interpretation is superseded:
   // its actual arguments are the session ledger and optional password.
   // The distinct inherited virtual slot above and six-slot table remain.
   int enumerate_sessions(SessionList *ledger, const char *password);
   // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_player_deleted@Net@@UAEXPADK@Z 0x0062D6A0
-  virtual void on_player_deleted(char *, unsigned long) {}
+  virtual void on_player_deleted(char *, unsigned long);
   // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_name_changed@Net@@UAEXPADK@Z 0x0062D6A0
-  virtual void on_name_changed(char *, unsigned long) {}
+  virtual void on_name_changed(char *, unsigned long);
   // RECOVERY_SHARED: v1 0x00404280 0x00404281 ?on_session_lost@Net@@UAEXXZ 0x0062D6A0
   virtual void on_session_lost() {}
   // RECOVERY_SHARED: v1 0x00404280 0x00404281 ?on_host_inherited@Net@@UAEXXZ 0x0062D6A0
@@ -531,7 +520,7 @@ class Net {
 
  public:
   Net();
-  ~Net();
+  ~Net() { close(); }
   int poll_players(int);
   // `K`, not `I`. MSVC decorates `unsigned long` K and `unsigned int` I,
   // and this tree spells uint32_t as unsigned int - same width, different
@@ -632,30 +621,7 @@ class Net {
 
 static_assert(sizeof(Net) == 0x768, "Net ends before AlphaNet's player count");
 
-// Inline: ~AlphaNet/~NetDaemon (0x00538B60/0x00538D10) expand this body and
-// its member teardown; 0x004E34D0 is the standalone copy of the /Oy-
-// alphanet unit (compile_context).
-inline Net::~Net() { close(); }
-
-
-
-// Published by Net construction; the window and network pumps read the
-// same source-owned pointer. Its original binding is beside the definition.
-extern Net *ActiveNet;
-// The old host ID is published before drop_player installs its successor.
-extern uint32_t NetHostChangeSlot;
-// QueryInterface requests IID_IDirectPlay2A; the SDK aliases that interface
-// to IDirectPlay2. All source reads and writes share this one pointer object.
-extern IDirectPlay2 *NetDirectPlay;
-// Shared callback selection storage at original 9BC4B8 and 9BE4BC.
-extern unsigned int NetPlayerWriteIndex;
-extern NetPlayer *NetPlayerTable;
-
-// Independent shared re-entrancy words used by check_polling. Pinned initial
-// data is zero; coordinator-owned object mappings retain their original spans.
-extern uint32_t NetReapBusy;
-extern uint32_t NetKeepAliveBusy;
-
-// Shared receive/queue-copy storage. Original Receive advertises the 0x2000
-// capacity initialized by Net::init, not the old four-byte scalar declaration.
-extern unsigned char NetGetScratch[0x2000];  // 0x009BC4BC
+inline void Net::on_send_failed(int, int) {}
+inline void Net::on_player_added(char *, unsigned long) {}
+inline void Net::on_player_deleted(char *, unsigned long) {}
+inline void Net::on_name_changed(char *, unsigned long) {}

@@ -28,7 +28,7 @@
 #include "multidebug.h"
 #include "jackal.h"
 #include "scroll.h"
-#include "net_class.h"  // ActiveNet - do_task routes the 0x402 notification to it
+#include "net_state.h"  // ActiveNet - do_task routes the 0x402 notification to it
 
 // The Win message-status word shares the owner of its message-pump consumers.
 // Original dword: task setup clears it and flush_timer ORs in message flags.
