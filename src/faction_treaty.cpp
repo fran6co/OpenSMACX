@@ -1,90 +1,5 @@
-// WORKAROUND(decl): unit symbol-counter position (guide 2.5, "Bucket order of referenced
-// symbols"); declpad top sweep 2026-11-21 after the ClassList template. Re-tune after header batches.
-// After the header batch 28fe4fe002 (canary re-tune), whole-unit fe sweep of this block: every fe-exact marker,
-// wants_to_attack 0x0055BC80 and territory 0x0055EB80 included, exact at 0-1, 34-50 and 52-63; so 34.
-// HEADER-PADS: function FactionTreatyTopPad
-void FactionTreatyTopPad0();
-void FactionTreatyTopPad1();
-void FactionTreatyTopPad2();
-void FactionTreatyTopPad3();
-void FactionTreatyTopPad4();
-void FactionTreatyTopPad5();
-void FactionTreatyTopPad6();
-void FactionTreatyTopPad7();
-void FactionTreatyTopPad8();
-void FactionTreatyTopPad9();
-void FactionTreatyTopPad10();
-void FactionTreatyTopPad11();
-void FactionTreatyTopPad12();
-void FactionTreatyTopPad13();
-void FactionTreatyTopPad14();
-void FactionTreatyTopPad15();
-void FactionTreatyTopPad16();
-void FactionTreatyTopPad17();
-void FactionTreatyTopPad18();
-void FactionTreatyTopPad19();
-void FactionTreatyTopPad20();
-void FactionTreatyTopPad21();
-void FactionTreatyTopPad22();
-void FactionTreatyTopPad23();
-void FactionTreatyTopPad24();
-void FactionTreatyTopPad25();
-void FactionTreatyTopPad26();
-void FactionTreatyTopPad27();
-void FactionTreatyTopPad28();
-void FactionTreatyTopPad29();
-void FactionTreatyTopPad30();
-void FactionTreatyTopPad31();
-void FactionTreatyTopPad32();
-void FactionTreatyTopPad33();
 #include "stdafx.h"
-// WORKAROUND(decl): wants_to_attack 0x0055BC80 ties on how many declarations precede
-// faction.h's (pads here or before stdafx.h move it; pads after the last
-// include never do). fe sweep 2026-11-19, 0-63 pads: exact at 14-45, no
-// other function of the unit changes; after the dead-helper batch
-// (d64959c815) exact at 1-27 and 60-63 (territory 0x0055EB80 flips at 0), so
-// 12. The original header declaration
-// set is unknown; re-tune after header batches.
-// Re-tuned 2026-11-19 against the sprite.h/popup.h headers (whole-unit fe sweep of this block): wants_to_attack exact
-// at 22-53 (territory 0x0055EB80 flips at 20 only), so 37.
-// HEADER-PADS: function FactionTreatyHeaderPad
-void FactionTreatyHeaderPad0();
-void FactionTreatyHeaderPad1();
-void FactionTreatyHeaderPad2();
-void FactionTreatyHeaderPad3();
-void FactionTreatyHeaderPad4();
-void FactionTreatyHeaderPad5();
-void FactionTreatyHeaderPad6();
-void FactionTreatyHeaderPad7();
-void FactionTreatyHeaderPad8();
-void FactionTreatyHeaderPad9();
-void FactionTreatyHeaderPad10();
-void FactionTreatyHeaderPad11();
-void FactionTreatyHeaderPad12();
-void FactionTreatyHeaderPad13();
-void FactionTreatyHeaderPad14();
-void FactionTreatyHeaderPad15();
-void FactionTreatyHeaderPad16();
-void FactionTreatyHeaderPad17();
-void FactionTreatyHeaderPad18();
-void FactionTreatyHeaderPad19();
-void FactionTreatyHeaderPad20();
-void FactionTreatyHeaderPad21();
-void FactionTreatyHeaderPad22();
-void FactionTreatyHeaderPad23();
-void FactionTreatyHeaderPad24();
-void FactionTreatyHeaderPad25();
-void FactionTreatyHeaderPad26();
-void FactionTreatyHeaderPad27();
-void FactionTreatyHeaderPad28();
-void FactionTreatyHeaderPad29();
-void FactionTreatyHeaderPad30();
-void FactionTreatyHeaderPad31();
-void FactionTreatyHeaderPad32();
-void FactionTreatyHeaderPad33();
-void FactionTreatyHeaderPad34();
-void FactionTreatyHeaderPad35();
-void FactionTreatyHeaderPad36();
+#include "random.h"
 #include "faction.h"
 #include "map.h"
 #include "base.h"
@@ -97,7 +12,6 @@ void FactionTreatyHeaderPad36();
 #include "netdaemon.h"
 #include "multiwin.h"
 #include "xpops.h"
-#include "random.h"
 #include "faction_inline.h"
 
 // Treaty/agenda writers and the AI diplomacy run, 0x0055B760-0x00560ACD
