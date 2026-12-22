@@ -111,6 +111,56 @@ int DiplomacyContactResult;
 int DiploFocusX = -1;
 // RECOVERY_OBJECT: v2 0x0068D440 0x0068D444 ?DiploFocusY@@3HA 0x0053E470
 int DiploFocusY = -1;
+
+// Network diplomacy log messages.
+// RECOVERY_OBJECT: v2 0x0068D444 0x0068D456 ?DiploLabelSendingTREATYON@@3PADA 0x005391C0
+char DiploLabelSendingTREATYON[] = "Sending TREATY ON"; // 0x0068D444
+// RECOVERY_OBJECT: v2 0x0068D458 0x0068D46B ?DiploLabelSendingTREATYOFF@@3PADA 0x00539230
+char DiploLabelSendingTREATYOFF[] = "Sending TREATY OFF"; // 0x0068D458
+// RECOVERY_OBJECT: v2 0x0068D46C 0x0068D47F ?DiploLabelSendingSETTREATY@@3PADA 0x005392A0
+char DiploLabelSendingSETTREATY[] = "Sending SET TREATY"; // 0x0068D46C
+// RECOVERY_OBJECT: v2 0x0068D480 0x0068D492 ?DiploLabelSendingAGENDAON@@3PADA 0x00539310
+char DiploLabelSendingAGENDAON[] = "Sending AGENDA ON"; // 0x0068D480
+// RECOVERY_OBJECT: v2 0x0068D494 0x0068D4A7 ?DiploLabelSendingAGENDAOFF@@3PADA 0x00539380
+char DiploLabelSendingAGENDAOFF[] = "Sending AGENDA OFF"; // 0x0068D494
+// RECOVERY_OBJECT: v2 0x0068D4A8 0x0068D4BB ?DiploLabelSendingSETAGENDA@@3PADA 0x005393F0
+char DiploLabelSendingSETAGENDA[] = "Sending SET AGENDA"; // 0x0068D4A8
+// RECOVERY_OBJECT: v2 0x0068D4BC 0x0068D4CB ?DiploLabelSendingENERGY@@3PADA 0x00539460
+char DiploLabelSendingENERGY[] = "Sending ENERGY"; // 0x0068D4BC
+// RECOVERY_OBJECT: v2 0x0068D4CC 0x0068D4D9 ?DiploLabelSendingLOAN@@3PADA 0x00539510
+char DiploLabelSendingLOAN[] = "Sending LOAN"; // 0x0068D4CC
+// RECOVERY_OBJECT: v2 0x0068D4DC 0x0068D4EF ?DiploLabelSendingTRADEMAPS@@3PADA 0x00539580
+char DiploLabelSendingTRADEMAPS[] = "Sending TRADE MAPS"; // 0x0068D4DC
+// RECOVERY_OBJECT: v2 0x0068D4F0 0x0068D4FD ?DiploLabelSendingTECH@@3PADA 0x005395F0
+char DiploLabelSendingTECH[] = "Sending TECH"; // 0x0068D4F0
+// RECOVERY_OBJECT: v2 0x0068D500 0x0068D512 ?DiploLabelSendingPACTENDS@@3PADA 0x00539660
+char DiploLabelSendingPACTENDS[] = "Sending PACT ENDS"; // 0x0068D500
+// RECOVERY_OBJECT: v2 0x0068D514 0x0068D527 ?DiploLabelSendingWITHDRAWAL@@3PADA 0x005396D0
+char DiploLabelSendingWITHDRAWAL[] = "Sending WITHDRAWAL"; // 0x0068D514
+// RECOVERY_OBJECT: v2 0x0068D528 0x0068D53A ?DiploLabelSendingCEDEBASE@@3PADA 0x00539740
+char DiploLabelSendingCEDEBASE[] = "Sending CEDE BASE"; // 0x0068D528
+// RECOVERY_OBJECT: v2 0x0068D53C 0x0068D551 ?DiploLabelSendingDOUBLECROSS@@3PADA 0x005397B0
+char DiploLabelSendingDOUBLECROSS[] = "Sending DOUBLE CROSS"; // 0x0068D53C
+// RECOVERY_OBJECT: v2 0x0068D554 0x0068D56C ?DiploLabelGettingDIPLOMATICLOCK@@3PADA 0x0053E5C0
+char DiploLabelGettingDIPLOMATICLOCK[] = "Getting DIPLOMATIC LOCK"; // 0x0068D554
+// RECOVERY_OBJECT: v2 0x0068D56C 0x0068D577 ?DiploLabelNEEDGLOBAL@@3PADA 0x0053E5C0
+char DiploLabelNEEDGLOBAL[] = "NEEDGLOBAL"; // 0x0068D56C
+// RECOVERY_OBJECT: v2 0x0068D578 0x0068D592 ?DiploLabelReleasingDIPLOMATICLOCK@@3PADA 0x005398C0
+char DiploLabelReleasingDIPLOMATICLOCK[] = "Releasing DIPLOMATIC LOCK"; // 0x0068D578
+
+// Original region walk clears indices1..127, deliberately retaining index0.
+// RECOVERY_OBJECT: v2 0x0093F818 0x0093FA18 ?DiplomacyRegionMask@@3PAIA 0x0053AE84
+uint32_t DiplomacyRegionMask[128];
+// Shared map-transfer outcome. Native543A3B clears and543AF0 sets;
+// proposal producers545E5B/545E72/54F62D and reader557AEE remain seed
+// obligations, not proof of completed diplomacy workflow coverage.
+// RECOVERY_OBJECT: v2 0x0093FAD8 0x0093FADC ?DiplomacyMapTransferChanged@@3HA 0x00543A20
+int DiplomacyMapTransferChanged;
+// Shared modal proposal result/mode, not a private default for base gifting.
+// proposal_menu54DCF0 clears/stores it; native gift path reads mode3.
+// RECOVERY_OBJECT: v2 0x0093FAB0 0x0093FAB4 ?DiplomacyProposalMode@@3HA 0x0054DCF0
+int DiplomacyProposalMode;
+
 // The faction whose voice the next popup speaks in. Popup::start (0x00406380)
 // and popp(0x0048C0A0) are the only readers: each bounds it to 1..7 and, when
 // Players[it].rule_flags has RFLAG_ALIEN, reads the dialogue out of
@@ -2368,7 +2418,7 @@ void __cdecl pact_of_brotherhood(int faction_id, int faction_id_with) {
 
 // The pact, transferred-map and tutorial paths select distinct script topics.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x0068D5D4 0x0068D5DD $SG62923 0x0053CAF0
+// RECOVERY_LITERAL: v1 0x0068D5D4 0x0068D5DD $SG62922 0x0053CAF0
     X_pops("MAKEPACT", 0x100000,
                  FactionDiplomacyPortraits[faction_id_with], pop_wait);
     if (IsMultiplayerNet != 0) {
@@ -2380,7 +2430,7 @@ void __cdecl pact_of_brotherhood(int faction_id, int faction_id_with) {
     }
 
     parse_says(0, get_pact(faction_id), -1, -1);
-// RECOVERY_LITERAL: v1 0x0068D5E0 0x0068D5EC $SG62926 0x0053CAF0
+// RECOVERY_LITERAL: v1 0x0068D5E0 0x0068D5EC $SG62925 0x0053CAF0
     X_pops("HERESTHEMAP", 0x100000,
                  FactionDiplomacyPortraits[faction_id_with], pop_wait);
     scan_prototypes(faction_id, faction_id_with);
@@ -2398,7 +2448,7 @@ void __cdecl pact_of_brotherhood(int faction_id, int faction_id_with) {
         PluralityDefault = 0;
         parse_says(2, Players[faction_id_with].name_leader, -1, -1);
         parse_says(3, Players[faction_id_with].adj_name_faction, -1, -1);
-// RECOVERY_LITERAL: v1 0x0068D5EC 0x0068D5F1 $SG62929 0x0053CAF0
+// RECOVERY_LITERAL: v1 0x0068D5EC 0x0068D5F1 $SG62928 0x0053CAF0
         X_pop(TutorialPopupCaption, "PACT", nullptr);
     }
 }
@@ -2451,7 +2501,7 @@ void __cdecl make_treaty(int faction_id, int faction_id_with) {
     StringTemp[0] = 0;
 // Treaty, commerce and withdrawal notifications retain their script-topic identities.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x0068D5F4 0x0068D5FF $SG62936 0x0053CE10
+// RECOVERY_LITERAL: v1 0x0068D5F4 0x0068D5FF $SG62935 0x0053CE10
     strcat(StringTemp, "MAKETREATY");
     char number[80];
     const int choice = static_cast<int>(random(0, 2));
@@ -2465,7 +2515,7 @@ void __cdecl make_treaty(int faction_id, int faction_id_with) {
             GenderDefault = Players[faction_id_with].noun_gender;
             PluralityDefault = Players[faction_id_with].is_noun_plural;
             parse_says(0, Players[faction_id_with].noun_faction, -1, -1);
-// RECOVERY_LITERAL: v1 0x0068D600 0x0068D609 $SG62943 0x0053CE10
+// RECOVERY_LITERAL: v1 0x0068D600 0x0068D609 $SG62942 0x0053CE10
             X_pop(TutorialPopupCaption, "COMMERCE", nullptr);
         }
     }
@@ -2475,7 +2525,7 @@ void __cdecl make_treaty(int faction_id, int faction_id_with) {
         PluralityDefault = Players[faction_id_with].is_noun_plural;
         parse_says(0, Players[faction_id_with].noun_faction, -1, -1);
         parse_says(1, Players[faction_id_with].adj_name_faction, -1, -1);
-// RECOVERY_LITERAL: v1 0x0068D60C 0x0068D618 $SG62945 0x0053CE10
+// RECOVERY_LITERAL: v1 0x0068D60C 0x0068D618 $SG62944 0x0053CE10
         NetMsgPrimary.pop("TIMETOLEAVE", 5000, 0, nullptr);
     }
 }
@@ -2531,8 +2581,8 @@ static void say_leader(int title_slot, int name_slot, int faction) {
     parse_says(name_slot, Players[faction].name_leader, -1, -1);
 }
 
-// RECOVERY_LITERAL: v1 0x0068D62C 0x0068D630 $SG62975 0x0053D360
-// RECOVERY_LITERAL: v1 0x0068D630 0x0068D634 $SG62990 0x0053D360
+// RECOVERY_LITERAL: v1 0x0068D62C 0x0068D630 $SG62974 0x0053D360
+// RECOVERY_LITERAL: v1 0x0068D630 0x0068D634 $SG62989 0x0053D360
 // ORIGINAL: 0x0053D360 ?introduce@@YAXHH@Z 0x0053D360-0x0053DCB9;0x0065E53A-0x0065E622 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/0053d360.cpp", "image:terranx_original.exe:0x0053D360"], "reason": "Recover the genuine faction contact/introduction owner using Popup lifetime, typed Player/PlayerData, real diplomacy state and portrait storage; native guards and callee order correct retained seed contradictions."}
 // TRIED: `Popup popup;` RAII reproduces the whole BasePop/Scroll/ FlatButton/Sprite/Dialogs/Spot/Heap teardown cascade structurally (compiles, calls in the right order), but the prologue already diverges at instr #2 (mov vs push) - the frame/SEH setup this compiler emits for that one local doesn't match byte-for-byte. Field offsets into Players (0x00946A50, stride 0x59C) were cross-checked against src/faction.h's real Player layout and line up exactly.
@@ -2790,15 +2840,15 @@ void __cdecl demands_withdrawal(int faction_id, int faction_id_with) {
     case 2:
 // The withdrawal response selects the war, refusal or acceptance script topic.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x0068D674 0x0068D67F $SG63072 0x0053E4C0
+// RECOVERY_LITERAL: v1 0x0068D674 0x0068D67F $SG63071 0x0053E4C0
         NetMsgPrimary.pop("WITHSUNWAR", 5000, 0, 0);
         break;
     case 1:
-// RECOVERY_LITERAL: v1 0x0068D680 0x0068D68A $SG63074 0x0053E4C0
+// RECOVERY_LITERAL: v1 0x0068D680 0x0068D68A $SG63073 0x0053E4C0
         NetMsgPrimary.pop("WITHSUNNO", 5000, 0, 0);
         break;
     case 0:
-// RECOVERY_LITERAL: v1 0x0068D68C 0x0068D697 $SG63076 0x0053E4C0
+// RECOVERY_LITERAL: v1 0x0068D68C 0x0068D697 $SG63075 0x0053E4C0
         NetMsgPrimary.pop("WITHSUNYES", 5000, 0, 0);
         break;
     default:
@@ -2859,9 +2909,6 @@ void __cdecl renounce_pact(int faction_id, int faction_id_with) {
 // Original 0x005398F5/0x00539904 and 0x00539942/0x00539951 bracket wait_loop with 1/0.
 // RECOVERY_OBJECT: v2 0x0093FAC4 0x0093FAC8 ?PopupWaitActive@@3HA 0x0053540C
 int PopupWaitActive;  // 0x0093FAC4
-// Original region walk clears indices1..127, deliberately retaining index0.
-// RECOVERY_OBJECT: v2 0x0093F818 0x0093FA18 ?DiplomacyRegionMask@@3PAIA 0x0053AE84
-uint32_t DiplomacyRegionMask[128];
 // RECOVERY_OBJECT: v2 0x0093F7B4 0x0093F7B8 ?DiploScratchF7B4@@3HA 0x0055778C
 // communicate clears this DWORD at 55778A, writes one at 55782E, and tests
 // it at 55792C before the ordered agenda update at 557935. The broader
@@ -3437,18 +3484,18 @@ int __cdecl buy_tech(int faction_id, int other_faction_id, int action,
     return 1;
 }
 
-// RECOVERY_LITERAL: v1 0x0068D75C 0x0068D763 $SG63339 0x00540630
-// RECOVERY_LITERAL: v1 0x0068D764 0x0068D76F $SG63341 0x00540630
-// RECOVERY_LITERAL: v1 0x0068D770 0x0068D77A $SG63343 0x00540630
-// RECOVERY_LITERAL: v1 0x0068D77C 0x0068D784 $SG63351 0x00540630
-// RECOVERY_LITERAL: v1 0x0068D784 0x0068D790 $SG63352 0x00540630
-// RECOVERY_LITERAL: v1 0x0068D790 0x0068D79E $SG63364 0x00540630
-// RECOVERY_LITERAL: v1 0x0068D7A0 0x0068D7AB $SG63370 0x00540630
-// RECOVERY_LITERAL: v1 0x0068D7AC 0x0068D7AE $SG63372 0x00540630
-// RECOVERY_LITERAL: v1 0x0068D7B0 0x0068D7B5 $SG63381 0x00540630
-// RECOVERY_LITERAL: v1 0x0068D7B8 0x0068D7BD $SG63383 0x00540630
-// RECOVERY_LITERAL: v1 0x0068D7C0 0x0068D7CB $SG63384 0x00540630
-// RECOVERY_LITERAL: v1 0x0068D7CC 0x0068D7DA $SG63386 0x00540630
+// RECOVERY_LITERAL: v1 0x0068D75C 0x0068D763 $SG63338 0x00540630
+// RECOVERY_LITERAL: v1 0x0068D764 0x0068D76F $SG63340 0x00540630
+// RECOVERY_LITERAL: v1 0x0068D770 0x0068D77A $SG63342 0x00540630
+// RECOVERY_LITERAL: v1 0x0068D77C 0x0068D784 $SG63350 0x00540630
+// RECOVERY_LITERAL: v1 0x0068D784 0x0068D790 $SG63351 0x00540630
+// RECOVERY_LITERAL: v1 0x0068D790 0x0068D79E $SG63363 0x00540630
+// RECOVERY_LITERAL: v1 0x0068D7A0 0x0068D7AB $SG63369 0x00540630
+// RECOVERY_LITERAL: v1 0x0068D7AC 0x0068D7AE $SG63371 0x00540630
+// RECOVERY_LITERAL: v1 0x0068D7B0 0x0068D7B5 $SG63380 0x00540630
+// RECOVERY_LITERAL: v1 0x0068D7B8 0x0068D7BD $SG63382 0x00540630
+// RECOVERY_LITERAL: v1 0x0068D7C0 0x0068D7CB $SG63383 0x00540630
+// RECOVERY_LITERAL: v1 0x0068D7CC 0x0068D7DA $SG63385 0x00540630
 // ORIGINAL: 0x00540630 ?energy_trade@@YAHHH@Z 0x00540630-0x005410F3 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:diplomacy-actions-owner-coverage", "Pinned540630-5410F3 full decoded instructions and verified literal keys68D74C-68D7CC", "Native54067D other-to-actor pact row;5406F1 tech_ranking35C;540D81/540D93 commerce304;54093B/54094A scaled3/4;540F15 wrapped signed product divided100;54106D storesperiodcount", "historical seed:src/unrecovered/00540630.cpp", "Pinned540958/540960/540967: load F800, unguarded byte at GameTechAchieved9A6670+F800, bit_count;54096F..54098F: subtract1, clamp1..99, signed divide. Independent outgoing FAA8 may be valid when F800=-1; neighboring-storage runtime effects remain unverified."], "reason": "Recover complete faction freebie, energy-for-technology and loan flows through existing typed faction/global owners and real popup/parser/network services. Preserve directed treaty rows, technology versus commerce ranking, wrapped signed valuation, live modal selections, network transfer order, native period-count loan field and the original unguarded selected-technology bitmap read. Invalid-index runtime effects, matching and game acceptance remain unproved."}
 // symbol    ?energy_trade@@YAHHH@Z
@@ -4168,15 +4215,6 @@ again:
     goto again;
 }
 
-// Shared map-transfer outcome. Native543A3B clears and543AF0 sets;
-// proposal producers545E5B/545E72/54F62D and reader557AEE remain seed
-// obligations, not proof of completed diplomacy workflow coverage.
-// RECOVERY_OBJECT: v2 0x0093FAD8 0x0093FADC ?DiplomacyMapTransferChanged@@3HA 0x00543A20
-int DiplomacyMapTransferChanged;
-// Shared modal proposal result/mode, not a private default for base gifting.
-// proposal_menu54DCF0 clears/stores it; native gift path reads mode3.
-// RECOVERY_OBJECT: v2 0x0093FAB0 0x0093FAB4 ?DiplomacyProposalMode@@3HA 0x0054DCF0
-int DiplomacyProposalMode;
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x00543A20 ?trade_maps@@YAXHH@Z 0x00543A20-0x00543BC0 BYTE_EXACT
@@ -10474,44 +10512,6 @@ void __cdecl commlink_attempt(int target_faction) {
         treaty_on(local_faction, target_faction, 0x88000008);
     }
 }
-
-// Diplomacy script keys and resource paths formerly borrowed from fixed image
-// string addresses. Keep one writable source-owned object for each distinct
-// original address, including the several break_sm.pcx copies.
-// RECOVERY_OBJECT: v2 0x0068D444 0x0068D456 ?DiploLabelSendingTREATYON@@3PADA 0x005391C0
-char DiploLabelSendingTREATYON[] = "Sending TREATY ON"; // 0x0068D444
-// RECOVERY_OBJECT: v2 0x0068D458 0x0068D46B ?DiploLabelSendingTREATYOFF@@3PADA 0x00539230
-char DiploLabelSendingTREATYOFF[] = "Sending TREATY OFF"; // 0x0068D458
-// RECOVERY_OBJECT: v2 0x0068D46C 0x0068D47F ?DiploLabelSendingSETTREATY@@3PADA 0x005392A0
-char DiploLabelSendingSETTREATY[] = "Sending SET TREATY"; // 0x0068D46C
-// RECOVERY_OBJECT: v2 0x0068D480 0x0068D492 ?DiploLabelSendingAGENDAON@@3PADA 0x00539310
-char DiploLabelSendingAGENDAON[] = "Sending AGENDA ON"; // 0x0068D480
-// RECOVERY_OBJECT: v2 0x0068D494 0x0068D4A7 ?DiploLabelSendingAGENDAOFF@@3PADA 0x00539380
-char DiploLabelSendingAGENDAOFF[] = "Sending AGENDA OFF"; // 0x0068D494
-// RECOVERY_OBJECT: v2 0x0068D4A8 0x0068D4BB ?DiploLabelSendingSETAGENDA@@3PADA 0x005393F0
-char DiploLabelSendingSETAGENDA[] = "Sending SET AGENDA"; // 0x0068D4A8
-// RECOVERY_OBJECT: v2 0x0068D4BC 0x0068D4CB ?DiploLabelSendingENERGY@@3PADA 0x00539460
-char DiploLabelSendingENERGY[] = "Sending ENERGY"; // 0x0068D4BC
-// RECOVERY_OBJECT: v2 0x0068D4CC 0x0068D4D9 ?DiploLabelSendingLOAN@@3PADA 0x00539510
-char DiploLabelSendingLOAN[] = "Sending LOAN"; // 0x0068D4CC
-// RECOVERY_OBJECT: v2 0x0068D4DC 0x0068D4EF ?DiploLabelSendingTRADEMAPS@@3PADA 0x00539580
-char DiploLabelSendingTRADEMAPS[] = "Sending TRADE MAPS"; // 0x0068D4DC
-// RECOVERY_OBJECT: v2 0x0068D4F0 0x0068D4FD ?DiploLabelSendingTECH@@3PADA 0x005395F0
-char DiploLabelSendingTECH[] = "Sending TECH"; // 0x0068D4F0
-// RECOVERY_OBJECT: v2 0x0068D500 0x0068D512 ?DiploLabelSendingPACTENDS@@3PADA 0x00539660
-char DiploLabelSendingPACTENDS[] = "Sending PACT ENDS"; // 0x0068D500
-// RECOVERY_OBJECT: v2 0x0068D514 0x0068D527 ?DiploLabelSendingWITHDRAWAL@@3PADA 0x005396D0
-char DiploLabelSendingWITHDRAWAL[] = "Sending WITHDRAWAL"; // 0x0068D514
-// RECOVERY_OBJECT: v2 0x0068D528 0x0068D53A ?DiploLabelSendingCEDEBASE@@3PADA 0x00539740
-char DiploLabelSendingCEDEBASE[] = "Sending CEDE BASE"; // 0x0068D528
-// RECOVERY_OBJECT: v2 0x0068D53C 0x0068D551 ?DiploLabelSendingDOUBLECROSS@@3PADA 0x005397B0
-char DiploLabelSendingDOUBLECROSS[] = "Sending DOUBLE CROSS"; // 0x0068D53C
-// RECOVERY_OBJECT: v2 0x0068D554 0x0068D56C ?DiploLabelGettingDIPLOMATICLOCK@@3PADA 0x0053E5C0
-char DiploLabelGettingDIPLOMATICLOCK[] = "Getting DIPLOMATIC LOCK"; // 0x0068D554
-// RECOVERY_OBJECT: v2 0x0068D56C 0x0068D577 ?DiploLabelNEEDGLOBAL@@3PADA 0x0053E5C0
-char DiploLabelNEEDGLOBAL[] = "NEEDGLOBAL"; // 0x0068D56C
-// RECOVERY_OBJECT: v2 0x0068D578 0x0068D592 ?DiploLabelReleasingDIPLOMATICLOCK@@3PADA 0x005398C0
-char DiploLabelReleasingDIPLOMATICLOCK[] = "Releasing DIPLOMATIC LOCK"; // 0x0068D578
 
 void __cdecl interlude(int id, char *filename, int arg3, int arg4);
 

@@ -701,10 +701,7 @@ extern Sprite *FactionBaseSprites[MaxPlayerNum][2][4][3];  // 0x0076E590
 extern uint16_t FactionRankingHistory[MaxPlayerNum * MaxRankingHistoryTurns];  // 0x009A68AC
 extern int FactionRankingScores[MaxPlayerNum];  // 0x00945DD8; signed score and -1 sentinel
 extern int DiploFriction;
-extern uint32_t DiploFrictionFactionIDWith;
 extern uint32_t DiploFrictionFactionID;
-extern int BestProtoForTrade;
-extern int BestProtoToMention;
 extern int PopupDialogFactionID;
 // Bit 0 of the diplomacy flag word at 0x0074DA9C. treaty_on sets it when a
 // vendetta lands on a pair with the local faction in it and clears it again
@@ -732,8 +729,6 @@ int __cdecl pop_expire();    // 0x00539920, turn-expiry wait callback
 // introduce enters diplomacy; diplomacy_ends clears this shared state.
 extern int DiplomacyActive;
 extern int DiplomacyEndState;
-extern int DiplomacyAuxiliaryState;
-extern int DiplomacyContactResult;
 
 // THE SQUARE THE DIPLOMACY SCREEN CENTRES ON, both -1 in the shipped image
 // (meaning "none") and both reset to -1 when the screen comes down.
@@ -743,175 +738,6 @@ extern int DiplomacyContactResult;
 extern int DiploFocusX;
 extern int DiploFocusY;
 
-// Historical image label inventory retained as seed evidence; the inactive
-// address/text pairings below are not fresh verification claims. A full
-// source/header scan found that only the 31 labels declared after this block
-// have current source consumers; the others remain documented here but are
-// not runtime bindings. Popup keys resolve through the script database, while
-// the .pcx entries are file names. Duplicate contents at different original
-// addresses are intentionally represented by distinct source arrays below.
-/*
-char *const DiploLabelSendingTREATYON = (char *)0x0068D444;  // "Sending TREATY ON"
-char *const DiploLabelSendingTREATYOFF = (char *)0x0068D458;  // "Sending TREATY OFF"
-char *const DiploLabelSendingSETTREATY = (char *)0x0068D46C;  // "Sending SET TREATY"
-char *const DiploLabelSendingAGENDAON = (char *)0x0068D480;  // "Sending AGENDA ON"
-char *const DiploLabelSendingAGENDAOFF = (char *)0x0068D494;  // "Sending AGENDA OFF"
-char *const DiploLabelSendingSETAGENDA = (char *)0x0068D4A8;  // "Sending SET AGENDA"
-char *const DiploLabelSendingENERGY = (char *)0x0068D4BC;  // "Sending ENERGY"
-char *const DiploLabelSendingLOAN = (char *)0x0068D4CC;  // "Sending LOAN"
-char *const DiploLabelSendingTRADEMAPS = (char *)0x0068D4DC;  // "Sending TRADE MAPS"
-char *const DiploLabelSendingTECH = (char *)0x0068D4F0;  // "Sending TECH"
-char *const DiploLabelSendingPACTENDS = (char *)0x0068D500;  // "Sending PACT ENDS"
-char *const DiploLabelSendingWITHDRAWAL = (char *)0x0068D514;  // "Sending WITHDRAWAL"
-char *const DiploLabelSendingCEDEBASE = (char *)0x0068D528;  // "Sending CEDE BASE"
-char *const DiploLabelSendingDOUBLECROSS = (char *)0x0068D53C;  // "Sending DOUBLE CROSS"
-char *const DiploLabelGettingDIPLOMATICLOCK = (char *)0x0068D554;  // "Getting DIPLOMATIC LOCK"
-char *const DiploLabelNEEDGLOBAL = (char *)0x0068D56C;  // "NEEDGLOBAL"
-char *const DiploLabelReleasingDIPLOMATICLOCK = (char *)0x0068D578;  // "Releasing DIPLOMATIC LOCK"
-char *const DiploLabelDash = (char *)0x0068D594;  // " - "
-char *const DiploLabelPROTO = (char *)0x0068D598;  // "PROTO"
-char *const DiploLabelPACT = (char *)0x0068D5A0;  // "PACT"
-char *const DiploLabelRIVAL = (char *)0x0068D5A8;  // "RIVAL"
-char *const DiploLabelENDPACT1 = (char *)0x0068D5B0;  // "ENDPACT1"
-char *const DiploLabelENDPACT2 = (char *)0x0068D5BC;  // "ENDPACT2"
-char *const DiploLabelENDPACT3 = (char *)0x0068D5C8;  // "ENDPACT3"
-char *const DiploLabelMAKEPACT = (char *)0x0068D5D4;  // "MAKEPACT"
-char *const DiploLabelHERESTHEMAP = (char *)0x0068D5E0;  // "HERESTHEMAP"
-char *const DiploLabelPACT_5EC = (char *)0x0068D5EC;  // "PACT"
-char *const DiploLabelMAKETREATY = (char *)0x0068D5F4;  // "MAKETREATY"
-char *const DiploLabelCOMMERCE = (char *)0x0068D600;  // "COMMERCE"
-char *const DiploLabelTIMETOLEAVE = (char *)0x0068D60C;  // "TIMETOLEAVE"
-char *const DiploLabelMAKETRUCE = (char *)0x0068D618;  // "MAKETRUCE"
-char *const DiploLabelINTRO = (char *)0x0068D624;  // "INTRO"
-char *const DiploLabelNEW = (char *)0x0068D62C;  // "NEW"
-char *const DiploLabelMAD = (char *)0x0068D630;  // "MAD"
-char *const DiploLabelPLANETBUSTER0 = (char *)0x0068D634;  // "PLANETBUSTER0"
-char *const DiploLabelPLANETBUSTER = (char *)0x0068D644;  // "PLANETBUSTER"
-char *const DiploLabelURGENTCOMM = (char *)0x0068D654;  // "URGENTCOMM"
-char *const DiploLabelURGENTCOMM_660 = (char *)0x0068D660;  // "URGENTCOMM"
-char *const DiploLabelCOMM = (char *)0x0068D66C;  // "COMM"
-char *const DiploLabelWITHSUNWAR = (char *)0x0068D674;  // "WITHSUNWAR"
-char *const DiploLabelWITHSUNNO = (char *)0x0068D680;  // "WITHSUNNO"
-char *const DiploLabelWITHSUNYES = (char *)0x0068D68C;  // "WITHSUNYES"
-char *const DiploLabelBROKEPACT = (char *)0x0068D698;  // "BROKEPACT"
-char *const DiploLabelHIVE = (char *)0x0068D6A4;  // "HIVE"
-char *const DiploLabelBUYNOTALK = (char *)0x0068D6AC;  // "BUYNOTALK"
-char *const DiploLabelBUYPROMISED = (char *)0x0068D6B8;  // "BUYPROMISED"
-char *const DiploLabelBUYALREADY = (char *)0x0068D6C4;  // "BUYALREADY"
-char *const DiploLabelBUYNO = (char *)0x0068D6D0;  // "BUYNO"
-char *const DiploLabelBUYNO_6D8 = (char *)0x0068D6D8;  // "BUYNO"
-char *const DiploLabelBUYVOTE = (char *)0x0068D6E0;  // "BUYVOTE"
-char *const DiploLabelYEA = (char *)0x0068D6E8;  // "YEA"
-char *const DiploLabelNAY = (char *)0x0068D6EC;  // "NAY"
-char *const DiploLabelABSTAIN = (char *)0x0068D6F0;  // "ABSTAIN"
-char *const DiploLabelGOV = (char *)0x0068D6F8;  // "GOV"
-char *const DiploLabel4 = (char *)0x0068D6FC;  // "4"
-char *const DiploLabel3 = (char *)0x0068D700;  // "3"
-char *const DiploLabel2 = (char *)0x0068D704;  // "2"
-char *const DiploLabel1 = (char *)0x0068D708;  // "1"
-char *const DiploLabelA = (char *)0x0068D70C;  // "A"
-char *const DiploLabelBUYVOTEMENU = (char *)0x0068D710;  // "BUYVOTEMENU"
-char *const DiploLabelUNIV = (char *)0x0068D71C;  // "UNIV"
-char *const DiploLabelBUY = (char *)0x0068D724;  // "BUY"
-char *const DiploLabelPROTO_728 = (char *)0x0068D728;  // "PROTO"
-char *const DiploLabelCOMMLINK = (char *)0x0068D730;  // "COMMLINK"
-char *const DiploLabelTECH = (char *)0x0068D73C;  // "TECH"
-char *const DiploLabelHIGH = (char *)0x0068D744;  // "HIGH"
-char *const DiploLabelENERGYFREEBIE = (char *)0x0068D74C;  // "ENERGYFREEBIE"
-char *const DiploLabelMORGAN = (char *)0x0068D75C;  // "MORGAN"
-char *const DiploLabelENERGYLOAN = (char *)0x0068D764;  // "ENERGYLOAN"
-char *const DiploLabelREJENERGY = (char *)0x0068D770;  // "REJENERGY"
-char *const DiploLabelBELIEVE = (char *)0x0068D77C;  // "BELIEVE"
-char *const DiploLabelREJSELLNONE = (char *)0x0068D784;  // "REJSELLNONE"
-char *const DiploLabelREJSELLAFFORD = (char *)0x0068D790;  // "REJSELLAFFORD"
-char *const DiploLabelENERGYTECH = (char *)0x0068D7A0;  // "ENERGYTECH"
-char *const DiploLabel2_7AC = (char *)0x0068D7AC;  // "2"
-char *const DiploLabelHIVE_7B0 = (char *)0x0068D7B0;  // "HIVE"
-char *const DiploLabelUNIV_7B8 = (char *)0x0068D7B8;  // "UNIV"
-char *const DiploLabelSELLSECOND = (char *)0x0068D7C0;  // "SELLSECOND"
-char *const DiploLabelREJSELLSECOND = (char *)0x0068D7CC;  // "REJSELLSECOND"
-char *const DiploLabelUNIV_7DC = (char *)0x0068D7DC;  // "UNIV"
-char *const DiploLabelREJTECHHATE = (char *)0x0068D7E4;  // "REJTECHHATE"
-char *const DiploLabelREJTECHFEAR = (char *)0x0068D7F0;  // "REJTECHFEAR"
-char *const DiploLabelREJTECHFEAR_7FC = (char *)0x0068D7FC;  // "REJTECHFEAR"
-char *const DiploLabelHIVE_808 = (char *)0x0068D808;  // "HIVE"
-char *const DiploLabelREJTECHFEAR1 = (char *)0x0068D810;  // "REJTECHFEAR1"
-char *const DiploLabelREJTECHADVANCED = (char *)0x0068D820;  // "REJTECHADVANCED"
-char *const DiploLabelREJTECHPROJ = (char *)0x0068D830;  // "REJTECHPROJ"
-char *const DiploLabelCOMMLINKFREE = (char *)0x0068D83C;  // "COMMLINKFREE"
-char *const DiploLabelTECHSLAVE = (char *)0x0068D84C;  // "TECHSLAVE"
-char *const DiploLabelTECHFREEBIE = (char *)0x0068D858;  // "TECHFREEBIE"
-char *const DiploLabelREJCOMMLINK = (char *)0x0068D864;  // "REJCOMMLINK"
-char *const DiploLabelREJTECHLATER = (char *)0x0068D870;  // "REJTECHLATER"
-char *const DiploLabelCOMMLINKTECH = (char *)0x0068D880;  // "COMMLINKTECH"
-char *const DiploLabelTRADETECH = (char *)0x0068D890;  // "TRADETECH"
-char *const DiploLabelTRADETECHOPT = (char *)0x0068D89C;  // "TRADETECHOPT"
-char *const DiploLabelREJTECHINSTEAD = (char *)0x0068D8AC;  // "REJTECHINSTEAD"
-char *const DiploLabelHIVE_8BC = (char *)0x0068D8BC;  // "HIVE"
-char *const DiploLabelUNIV_8C4 = (char *)0x0068D8C4;  // "UNIV"
-char *const DiploLabelREJTECHSECOND = (char *)0x0068D8CC;  // "REJTECHSECOND"
-char *const DiploLabelNETMET = (char *)0x0068E5C4;  // "NETMET"
-char *const DiploLabelNETMET_5CC = (char *)0x0068E5CC;  // "NETMET"
-char *const DiploLabelPACTATTACKS = (char *)0x0068E5D4;  // "PACTATTACKS"
-char *const DiploLabelENEMYWAR = (char *)0x0068E5E0;  // "ENEMYWAR"
-char *const DiploLabelPACTUNPACT = (char *)0x0068E604;  // "PACTUNPACT"
-char *const DiploLabelENEMYPACTENDS = (char *)0x0068E610;  // "ENEMYPACTENDS"
-char *const DiploLabelPACTTRUCE = (char *)0x0068E620;  // "PACTTRUCE"
-char *const DiploLabelTEAM = (char *)0x0068E638;  // "TEAM"
-char *const DiploLabelENEMYTRUCE = (char *)0x0068E668;  // "ENEMYTRUCE"
-char *const DiploLabelENEMYTREATY = (char *)0x0068E674;  // "ENEMYTREATY"
-char *const DiploLabelENEMIESTEAMUP = (char *)0x0068E680;  // "ENEMIESTEAMUP"
-char *const DiploLabel1_690 = (char *)0x0068E690;  // "1"
-char *const DiploLabel0 = (char *)0x0068E694;  // "0"
-char *const DiploLabelCARETAKE = (char *)0x0068E698;  // "CARETAKE"
-char *const DiploLabelGUYMEETSAL = (char *)0x0068E6A4;  // "GUYMEETSAL"
-char *const DiploLabelGUYMEETSALNOPSYCH = (char *)0x0068E6B0;  // "GUYMEETSALNOPSYCH"
-char *const DiploLabelALMEETSAL = (char *)0x0068E6C4;  // "ALMEETSAL"
-char *const DiploLabelALMEETSGUY = (char *)0x0068E6D0;  // "ALMEETSGUY"
-char *const DiploLabelALMEETSGUYNOPSYCH = (char *)0x0068E6DC;  // "ALMEETSGUYNOPSYCH"
-char *const DiploLabelGUYMEETSAL_6F0 = (char *)0x0068E6F0;  // "GUYMEETSAL"
-char *const DiploLabelGUYMEETSALNOPSYCH_6FC = (char *)0x0068E6FC;  // "GUYMEETSALNOPSYCH"
-char *const DiploLabelALMEETSAL_710 = (char *)0x0068E710;  // "ALMEETSAL"
-char *const DiploLabelALMEETSGUY_71C = (char *)0x0068E71C;  // "ALMEETSGUY"
-char *const DiploLabelALMEETSGUYNOPSYCH_728 = (char *)0x0068E728;  // "ALMEETSGUYNOPSYCH"
-char *const DiploLabelATROCITYSPOTS = (char *)0x0068E73C;  // "ATROCITYSPOTS"
-char *const DiploLabelATROCIOUSITY = (char *)0x0068E75C;  // "ATROCIOUSITY"
-char *const DiploLabelATROCITY = (char *)0x0068E76C;  // "ATROCITY"
-char *const DiploLabel2_778 = (char *)0x0068E778;  // "2"
-char *const DiploLabel1_77C = (char *)0x0068E77C;  // "1"
-char *const DiploLabelMAJORATROCITY = "MAJORATROCITY";  // "MAJORATROCITY"
-char *const DiploLabelCouncilSmPcx = "council_sm.pcx";  // "council_sm.pcx"
-char *const DiploLabelBreakSmPcx = (char *)0x0068E7A0;  // "break_sm.pcx"
-char *const DiploLabelBREAKINGPACT = (char *)0x0068E7B0;  // "BREAKINGPACT"
-char *const DiploLabelBreakSmPcx_7C0 = (char *)0x0068E7C0;  // "break_sm.pcx"
-char *const DiploLabelBREAKINGTREATY = (char *)0x0068E7D0;  // "BREAKINGTREATY"
-char *const DiploLabelBreakSmPcx_7E0 = (char *)0x0068E7E0;  // "break_sm.pcx"
-char *const DiploLabelBREAKINGTRUCE = (char *)0x0068E7F0;  // "BREAKINGTRUCE"
-char *const DiploLabelBreakSmPcx_800 = (char *)0x0068E800;  // "break_sm.pcx"
-char *const DiploLabelBEGINVENDETTA = (char *)0x0068E810;  // "BEGINVENDETTA"
-char *const DiploLabelMORGAN_82C = (char *)0x0068E82C;  // "MORGAN"
-*/
-
-extern char DiploLabelSendingTREATYON[];
-extern char DiploLabelSendingTREATYOFF[];
-extern char DiploLabelSendingSETTREATY[];
-extern char DiploLabelSendingAGENDAON[];
-extern char DiploLabelSendingAGENDAOFF[];
-extern char DiploLabelSendingSETAGENDA[];
-extern char DiploLabelSendingENERGY[];
-extern char DiploLabelSendingLOAN[];
-extern char DiploLabelSendingTRADEMAPS[];
-extern char DiploLabelSendingTECH[];
-extern char DiploLabelSendingPACTENDS[];
-extern char DiploLabelSendingWITHDRAWAL[];
-extern char DiploLabelSendingCEDEBASE[];
-extern char DiploLabelSendingDOUBLECROSS[];
-extern char DiploLabelGettingDIPLOMATICLOCK[];
-extern char DiploLabelNEEDGLOBAL[];
-extern char DiploLabelReleasingDIPLOMATICLOCK[];
-// The sound ambience an event asks for by id. Declared here because
-// treaty_on is the homed caller that needs it; the body is still an
-// unrecovered pending_bodies forwarder.
 int __cdecl ambience(int ambience_id);
 
 void __cdecl psych_check(int faction_id, int *drones, int *talents);
@@ -1167,9 +993,6 @@ int __cdecl setup_player(int faction_id, int conqueror, int retry);
 int __cdecl eliminate_player(int faction_id, int conqueror);
 void __cdecl buy_council_vote(int, int, int, int);
 
-// Battle-planning state shared with PlanWin.
-extern int PlanBattleFactionA;
-extern int PlanBattleFactionB;
 void __cdecl battle_plans(int faction_a, int faction_b);
 
 // Technology offers shared with the Council, probe and AI routines.
@@ -1182,8 +1005,6 @@ int __cdecl wants_to_speak(int faction_id, int other_faction_id);
 void __cdecl introduce(int faction_id, int other_faction_id);
 void __cdecl enemy_strategy(int faction_id);
 
-// Native shared diplomacy workflow cells; semantic names remain provisional.
-extern int DiplomacyMapTransferChanged;
 // COUNTERMENU returns these offer IDs. Both threats share one response.
 const int DIPLO_OFFER_GOODWILL = 1;
 const int DIPLO_OFFER_NAME_PRICE = 2;
@@ -1193,7 +1014,6 @@ const int DIPLO_OFFER_ENERGY = 5;
 const int DIPLO_OFFER_LOAN = 6;
 const int DIPLO_OFFER_ALL_TECH = 7;
 const int DIPLO_OFFER_BASE = 8;
-extern int DiplomacyProposalMode;
 void __cdecl intervention(int target_faction, int attacker_faction);
 int __cdecl pact_withdraw(int faction_id, int partner_id);
 
@@ -1257,5 +1077,3 @@ int __cdecl diplo_lock(int patience); // existing faction owner, native 539820
 int __cdecl break_treaty(int faction_id, int target_faction_id, int treaty_bits);
 void __cdecl diplo_unlock();         // existing faction owner, native 5398C0
 extern uint32_t FactionDiplomacyFlags[MaxPlayerNum]; // native 93F678
-extern uint32_t DiplomacyRegionMask[128];           // native 93F818
-extern int DiplomacyProposalGateCount;             // existing native 93F7D0
