@@ -1438,6 +1438,18 @@ void __cdecl do_all_non_input();
 
 // The shared default drawing and button handlers belong to the AlphaMovie
 // contribution. Keep their definitions together without changing virtual slots.
+// RECOVERY_SHARED: v1 0x00406B20 0x00406B23 ?on_group_clicked@Win@@UAEXHHH@Z 0x005D4CF0
+inline void Win::on_group_clicked(int, int, int) {}
+
+inline int Win::on_dialog_item_back_draw(GraphicWin *, int, int, RECT *) { return 0; }
+inline int Win::on_dialog_back_draw(GraphicWin *) { return 0; }
+inline int Win::on_button_text_draw(GraphicWin *, char *, int) { return 0; }
+
+// RECOVERY_SHARED: v1 0x00406B30 0x00406B33 ?on_scroll_create@Win@@UAEPAVScroll@@XZ 0x005EB3D0
+inline Scroll *Win::on_scroll_create() { return 0; }
+// RECOVERY_SHARED: v1 0x00406B30 0x00406B33 ?on_listbox_scroll_create@Win@@UAEPAVScroll@@XZ 0x005EB3D0
+inline Scroll *Win::on_listbox_scroll_create() { return 0; }
+
 // RECOVERY_SHARED: v1 0x00404270 0x00404273 ?on_button_up@Win@@UAEXH@Z 0x005D4CF0
 inline void Win::on_button_up(int) {}
 inline void Win::on_button_down(int) {}
@@ -1446,16 +1458,3 @@ inline void Win::on_button_clicked(int) {}
 
 // RECOVERY_SHARED: v1 0x00404280 0x00404281 ?on_sys_close@Win@@UAEXXZ 0x005D4CF0
 inline void Win::on_sys_close() {}
-
-// RECOVERY_SHARED: v1 0x00406B30 0x00406B33 ?on_scroll_create@Win@@UAEPAVScroll@@XZ 0x005EB3D0
-inline Scroll *Win::on_scroll_create() { return 0; }
-
-// RECOVERY_SHARED: v1 0x00406B30 0x00406B33 ?on_listbox_scroll_create@Win@@UAEPAVScroll@@XZ 0x005EB3D0
-inline Scroll *Win::on_listbox_scroll_create() { return 0; }
-
-// RECOVERY_SHARED: v1 0x00406B20 0x00406B23 ?on_group_clicked@Win@@UAEXHHH@Z 0x005D4CF0
-inline void Win::on_group_clicked(int, int, int) {}
-
-inline int Win::on_dialog_item_back_draw(GraphicWin *, int, int, RECT *) { return 0; }
-inline int Win::on_dialog_back_draw(GraphicWin *) { return 0; }
-inline int Win::on_button_text_draw(GraphicWin *, char *, int) { return 0; }
