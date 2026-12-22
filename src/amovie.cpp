@@ -50,8 +50,8 @@ inline AlphaMovie::~AlphaMovie() {
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x00403BA0 ?amovie_project@@YAXH@Z 0x00403BA0-0x00403BDF BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Native403BA3..3BD4 opens MOVLIST/PROJECTS, consumes one row plus positive project_id rows, then dispatches text_item to the real char* movie overload403BE0; initial literals682754/682748 verified in pinned image.", "src/recovered/units/00403ba0.cpp", "Root-only console-movie-wrapper-20261001 central dependency closure; immutable task baseline preserved."], "reason": "Recover complete source-owned movie selection and project-index wrapper with proper Popup lifetime, typed facilities, actual text parsing and existing movie playback. Retain exact seed identities and all original spans; no match or acceptance claim is granted by this binding."}
-// RECOVERY_LITERAL: v1 0x00682748 0x00682751 $SG52011 0x00403BA0
-// RECOVERY_LITERAL: v1 0x00682754 0x0068275C $SG52012 0x00403BA0
+// RECOVERY_LITERAL: v1 0x00682748 0x00682751 $SG51992 0x00403BA0
+// RECOVERY_LITERAL: v1 0x00682754 0x0068275C $SG51993 0x00403BA0
 void __cdecl amovie_project(int project_id) {
     if (text_open("MOVLIST", "PROJECTS") != 0) return;
     text_get();
@@ -85,15 +85,15 @@ Status: Complete
 */
 // Each path component and preference key has its own unpooled copy,
 // in lookup order, including both game-directory fallbacks.
-// RECOVERY_LITERAL: v1 0x0068275C 0x00682764 $SG52039 0x00403BE0
-// RECOVERY_LITERAL: v1 0x00682764 0x00682769 $SG52040 0x00403BE0
-// RECOVERY_LITERAL: v1 0x0068276C 0x00682774 $SG52044 0x00403BE0
-// RECOVERY_LITERAL: v1 0x00682774 0x0068277D $SG52045 0x00403BE0
-// RECOVERY_LITERAL: v1 0x00682780 0x00682785 $SG52046 0x00403BE0
-// RECOVERY_LITERAL: v1 0x00682788 0x0068278D $SG52048 0x00403BE0
-// RECOVERY_LITERAL: v1 0x00682790 0x00682798 $SG52051 0x00403BE0
-// RECOVERY_LITERAL: v1 0x00682798 0x006827A1 $SG52052 0x00403BE0
-// RECOVERY_LITERAL: v1 0x006827A4 0x006827A9 $SG52053 0x00403BE0
+// RECOVERY_LITERAL: v1 0x0068275C 0x00682764 $SG52020 0x00403BE0
+// RECOVERY_LITERAL: v1 0x00682764 0x00682769 $SG52021 0x00403BE0
+// RECOVERY_LITERAL: v1 0x0068276C 0x00682774 $SG52025 0x00403BE0
+// RECOVERY_LITERAL: v1 0x00682774 0x0068277D $SG52026 0x00403BE0
+// RECOVERY_LITERAL: v1 0x00682780 0x00682785 $SG52027 0x00403BE0
+// RECOVERY_LITERAL: v1 0x00682788 0x0068278D $SG52029 0x00403BE0
+// RECOVERY_LITERAL: v1 0x00682790 0x00682798 $SG52032 0x00403BE0
+// RECOVERY_LITERAL: v1 0x00682798 0x006827A1 $SG52033 0x00403BE0
+// RECOVERY_LITERAL: v1 0x006827A4 0x006827A9 $SG52034 0x00403BE0
 void __cdecl amovie_project(char *movie) {
     UV2Player player;
     AlphaMovie win;
@@ -205,7 +205,7 @@ int AlphaMovie::exec(char *movie_name) {
     if (result != 0) {
         char retry_name[0x100];
         retry_name[0] = 0;
-        // RECOVERY_LITERAL: v1 0x006827AC 0x006827B5 $SG52068 0x00404070
+        // RECOVERY_LITERAL: v1 0x006827AC 0x006827B5 $SG52049 0x00404070
         // The retry appends to StringTemp but loads the empty local path.
         strcat(StringTemp, "k:\\game\\");
         strcat(StringTemp, movie_name);

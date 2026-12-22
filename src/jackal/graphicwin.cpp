@@ -67,10 +67,30 @@ unsigned int GraphicWinBlitPolynomialWords[31] = {
 // RECOVERY_OBJECT: v2 0x009B3390 0x009B3394 ?GraphicWinColorMapTable@@3PAEA 0x005D5350
 unsigned char *GraphicWinColorMapTable = nullptr;
 
-// Eleven borrowed Sprite defaults, originally in PE zero-fill. The loader
-// publishes them through set_def_nc_sprites after creating the frame assets.
-// RECOVERY_OBJECT: v2 0x009B3394 0x009B33C0 ?GraphicWinInitDefaults@@3UGraphicWinFrameDefaults@@A 0x006027F2
-GraphicWinFrameDefaults GraphicWinInitDefaults = {0};
+// set_def_nc_sprites publishes borrowed pointers individually. Their storage
+// order differs from NCSprites, and BasePop reads only the first pointer.
+// RECOVERY_OBJECT: v4 0x009B3394 0x009B3398 ?GraphicWinInitDefaults@@3UGraphicWinFrameDefaults@@A 0x006027F2 target ?GraphicWinDefaultTopLeft@@3PAVSprite@@A
+Sprite *GraphicWinDefaultTopLeft = nullptr;
+// RECOVERY_OBJECT: v2 0x009B3398 0x009B339C ?GraphicWinDefaultBottomLeft@@3PAVSprite@@A 0x005D6A6C
+Sprite *GraphicWinDefaultBottomLeft = nullptr;
+// RECOVERY_OBJECT: v2 0x009B339C 0x009B33A0 ?GraphicWinDefaultTopRight@@3PAVSprite@@A 0x005D6A63
+Sprite *GraphicWinDefaultTopRight = nullptr;
+// RECOVERY_OBJECT: v2 0x009B33A0 0x009B33A4 ?GraphicWinDefaultBottomRight@@3PAVSprite@@A 0x005D6A75
+Sprite *GraphicWinDefaultBottomRight = nullptr;
+// RECOVERY_OBJECT: v2 0x009B33A4 0x009B33A8 ?GraphicWinDefaultTop@@3PAVSprite@@A 0x005D6A7E
+Sprite *GraphicWinDefaultTop = nullptr;
+// RECOVERY_OBJECT: v2 0x009B33A8 0x009B33AC ?GraphicWinDefaultBottom@@3PAVSprite@@A 0x005D6A99
+Sprite *GraphicWinDefaultBottom = nullptr;
+// RECOVERY_OBJECT: v2 0x009B33AC 0x009B33B0 ?GraphicWinDefaultLeft@@3PAVSprite@@A 0x005D6A87
+Sprite *GraphicWinDefaultLeft = nullptr;
+// RECOVERY_OBJECT: v2 0x009B33B0 0x009B33B4 ?GraphicWinDefaultRight@@3PAVSprite@@A 0x005D6A90
+Sprite *GraphicWinDefaultRight = nullptr;
+// RECOVERY_OBJECT: v2 0x009B33B4 0x009B33B8 ?GraphicWinDefaultNoncaptionRight@@3PAVSprite@@A 0x005D6AAB
+Sprite *GraphicWinDefaultNoncaptionRight = nullptr;
+// RECOVERY_OBJECT: v2 0x009B33B8 0x009B33BC ?GraphicWinDefaultNoncaptionLeft@@3PAVSprite@@A 0x005D6AA2
+Sprite *GraphicWinDefaultNoncaptionLeft = nullptr;
+// RECOVERY_OBJECT: v2 0x009B33BC 0x009B33C0 ?GraphicWinDefaultNoncaptionMiddle@@3PAVSprite@@A 0x005D6AB4
+Sprite *GraphicWinDefaultNoncaptionMiddle = nullptr;
 
 // RECOVERY_OBJECT: v1 0x009B33C0 ?GraphicWinFieldA0CDefault@@3P6AHPAVGraphicWin@@PADPAVBuffer@@@ZA
 GraphicWinCaptionDraw GraphicWinFieldA0CDefault = nullptr;  // 0x009B33C0
@@ -222,15 +242,6 @@ Purpose: Initialise a GraphicWin. Reset the window, republish the eleven
          Win base, then size and initialise the window's own drawing surface
          and sync it to the active palette.
 // ORIGINAL: 0x005D4EF0 ?init@GraphicWin@@QAEHHHHHPADHPAUWin@@PAUMenu@@PAUBorderSizing@@@Z 0x005D4EF0-0x005D5096;0x00662B34-0x00662B49 BYTE_EXACT
-// LEVER: dropped the `uint32_t *const defaults = GraphicWinInitDefaults;`
-//        local from the eleven-slot default table copy - `defaults` was
-//        already a fixed-address constant, and caching it in a local
-//        forced VC6 to hold it in a register across all eleven reads
-//        instead of folding each one to its own absolute address the way
-//        the image's eleven independent `mov reg, [0x9b33xx]` do. Indexing
-//        `GraphicWinInitDefaults[N]` directly at each site instead reached
-//        0.943 similar (up from a fresh mismatch at the very top of this
-//        block).
 // TRIED: remaining gap is a small, consistent eax/ecx swap around the
 //            nonclient-flags/scrollbar-thickness pair near the end of the
 //            function (`nonclient_flags`/`thickness` locals) - not chased
@@ -318,17 +329,17 @@ int GraphicWin::init(int x, int y, int width, int height, LPSTR title,
         // Every destination is GraphicWin's own field, so it is written
         // directly rather than through an aliased pointer into `this`.
         // The named defaults are real source-owned pointer storage.
-        frame_top_left_ = GraphicWinInitDefaults.top_left;
-        frame_top_right_ = GraphicWinInitDefaults.top_right;
-        frame_bottom_left_ = GraphicWinInitDefaults.bottom_left;
-        frame_bottom_right_ = GraphicWinInitDefaults.bottom_right;
-        frame_top_ = GraphicWinInitDefaults.top;
-        frame_bottom_ = GraphicWinInitDefaults.bottom;
-        frame_left_ = GraphicWinInitDefaults.left;
-        frame_right_ = GraphicWinInitDefaults.right;
-        frame_noncaption_left_ = GraphicWinInitDefaults.noncaption_left;
-        frame_noncaption_right_ = GraphicWinInitDefaults.noncaption_right;
-        frame_noncaption_middle_ = GraphicWinInitDefaults.noncaption_middle;
+        frame_top_left_ = GraphicWinDefaultTopLeft;
+        frame_top_right_ = GraphicWinDefaultTopRight;
+        frame_bottom_left_ = GraphicWinDefaultBottomLeft;
+        frame_bottom_right_ = GraphicWinDefaultBottomRight;
+        frame_top_ = GraphicWinDefaultTop;
+        frame_bottom_ = GraphicWinDefaultBottom;
+        frame_left_ = GraphicWinDefaultLeft;
+        frame_right_ = GraphicWinDefaultRight;
+        frame_noncaption_left_ = GraphicWinDefaultNoncaptionLeft;
+        frame_noncaption_right_ = GraphicWinDefaultNoncaptionRight;
+        frame_noncaption_middle_ = GraphicWinDefaultNoncaptionMiddle;
     }
 
     // A separately owned Buffer, not another construction of our Buffer base.
@@ -406,17 +417,17 @@ int GraphicWin::reinitialize(int a1, int a2, int width, int height,
                              int a5, int flags, int a7, int a8, int a9) {
     close();
     if ((flags & 0x30000000) != 0) {
-        frame_top_left_ = GraphicWinInitDefaults.top_left;
-        frame_top_right_ = GraphicWinInitDefaults.top_right;
-        frame_bottom_left_ = GraphicWinInitDefaults.bottom_left;
-        frame_bottom_right_ = GraphicWinInitDefaults.bottom_right;
-        frame_top_ = GraphicWinInitDefaults.top;
-        frame_bottom_ = GraphicWinInitDefaults.bottom;
-        frame_left_ = GraphicWinInitDefaults.left;
-        frame_right_ = GraphicWinInitDefaults.right;
-        frame_noncaption_left_ = GraphicWinInitDefaults.noncaption_left;
-        frame_noncaption_right_ = GraphicWinInitDefaults.noncaption_right;
-        frame_noncaption_middle_ = GraphicWinInitDefaults.noncaption_middle;
+        frame_top_left_ = GraphicWinDefaultTopLeft;
+        frame_top_right_ = GraphicWinDefaultTopRight;
+        frame_bottom_left_ = GraphicWinDefaultBottomLeft;
+        frame_bottom_right_ = GraphicWinDefaultBottomRight;
+        frame_top_ = GraphicWinDefaultTop;
+        frame_bottom_ = GraphicWinDefaultBottom;
+        frame_left_ = GraphicWinDefaultLeft;
+        frame_right_ = GraphicWinDefaultRight;
+        frame_noncaption_left_ = GraphicWinDefaultNoncaptionLeft;
+        frame_noncaption_right_ = GraphicWinDefaultNoncaptionRight;
+        frame_noncaption_middle_ = GraphicWinDefaultNoncaptionMiddle;
     }
 
     int result = Win::UNK1(a1, a2, width, height, a5, flags, a7, a8, a9);
@@ -1504,17 +1515,17 @@ void GraphicWin::apply_frame_sprites(const NCSprites *sprites) {
 // static class ownership follows the catalogue, not its QAA decoration.
 void __cdecl GraphicWin::set_def_nc_sprites(NCSprites *sprites) {
     if (sprites != nullptr) {
-        GraphicWinInitDefaults.top_left = sprites->top_left;
-        GraphicWinInitDefaults.top_right = sprites->top_right;
-        GraphicWinInitDefaults.bottom_left = sprites->bottom_left;
-        GraphicWinInitDefaults.bottom_right = sprites->bottom_right;
-        GraphicWinInitDefaults.top = sprites->top;
-        GraphicWinInitDefaults.left = sprites->left;
-        GraphicWinInitDefaults.right = sprites->right;
-        GraphicWinInitDefaults.bottom = sprites->bottom;
-        GraphicWinInitDefaults.noncaption_left = sprites->noncaption_left;
-        GraphicWinInitDefaults.noncaption_right = sprites->noncaption_right;
-        GraphicWinInitDefaults.noncaption_middle = sprites->noncaption_middle;
+        GraphicWinDefaultTopLeft = sprites->top_left;
+        GraphicWinDefaultTopRight = sprites->top_right;
+        GraphicWinDefaultBottomLeft = sprites->bottom_left;
+        GraphicWinDefaultBottomRight = sprites->bottom_right;
+        GraphicWinDefaultTop = sprites->top;
+        GraphicWinDefaultLeft = sprites->left;
+        GraphicWinDefaultRight = sprites->right;
+        GraphicWinDefaultBottom = sprites->bottom;
+        GraphicWinDefaultNoncaptionLeft = sprites->noncaption_left;
+        GraphicWinDefaultNoncaptionRight = sprites->noncaption_right;
+        GraphicWinDefaultNoncaptionMiddle = sprites->noncaption_middle;
     }
 }
 
@@ -1634,17 +1645,17 @@ void GraphicWin::overlay_nonclient(RECT *area) {
 // This receiver's fields and the init copy use the same data interpretation.
 void GraphicWin::load_nc_sprites_from_defs() {
     if (iFlags_ & 0x30000000) {
-        frame_top_left_ = GraphicWinInitDefaults.top_left;
-        frame_top_right_ = GraphicWinInitDefaults.top_right;
-        frame_bottom_left_ = GraphicWinInitDefaults.bottom_left;
-        frame_bottom_right_ = GraphicWinInitDefaults.bottom_right;
-        frame_top_ = GraphicWinInitDefaults.top;
-        frame_bottom_ = GraphicWinInitDefaults.bottom;
-        frame_left_ = GraphicWinInitDefaults.left;
-        frame_right_ = GraphicWinInitDefaults.right;
-        frame_noncaption_left_ = GraphicWinInitDefaults.noncaption_left;
-        frame_noncaption_right_ = GraphicWinInitDefaults.noncaption_right;
-        frame_noncaption_middle_ = GraphicWinInitDefaults.noncaption_middle;
+        frame_top_left_ = GraphicWinDefaultTopLeft;
+        frame_top_right_ = GraphicWinDefaultTopRight;
+        frame_bottom_left_ = GraphicWinDefaultBottomLeft;
+        frame_bottom_right_ = GraphicWinDefaultBottomRight;
+        frame_top_ = GraphicWinDefaultTop;
+        frame_bottom_ = GraphicWinDefaultBottom;
+        frame_left_ = GraphicWinDefaultLeft;
+        frame_right_ = GraphicWinDefaultRight;
+        frame_noncaption_left_ = GraphicWinDefaultNoncaptionLeft;
+        frame_noncaption_right_ = GraphicWinDefaultNoncaptionRight;
+        frame_noncaption_middle_ = GraphicWinDefaultNoncaptionMiddle;
     }
 }
 
@@ -1652,7 +1663,7 @@ void GraphicWin::load_nc_sprites_from_defs() {
 // replace the current registry entry or change the live registry count.
 // load_interface calls this class-wide operation without a receiver.
 // ORIGINAL: 0x005D6F50 ?load_all_nc_sprites_from_defs@GraphicWin@@QAEXXZ 0x005D6F50-0x005D7022 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Original4559FD calls5D6F50 without setting a receiver. The complete body iterates existing WinZOrderArray9B6630 with signed live WinZOrderCount9B7B30; slot61 get_graphic_win is only a predicate and the array receiver is reloaded after its callback.", "The existing real eleven-Sprite-pointer GraphicWinInitDefaults9B3394 record and load_nc_sprites_from_defs5D6EC0 implement the identical flags30000000 guarded copy. Preserve seed history/exact obligation and observe the emitted static function symbol."], "reason": "Recover genuine GraphicWin frame behavior required by the interface asset loader, retaining its original seed identity."}
+// RECOVERY_BINDING: v1 {"evidence": ["Original4559FD calls5D6F50 without setting a receiver. The complete body iterates existing WinZOrderArray9B6630 with signed live WinZOrderCount9B7B30; slot61 get_graphic_win is only a predicate and the array receiver is reloaded after its callback.", "The eleven default Sprite pointers starting at 9B3394 and load_nc_sprites_from_defs5D6EC0 implement the identical flags30000000 guarded copy. Preserve seed history/exact obligation and observe the emitted static function symbol."], "reason": "Recover genuine GraphicWin frame behavior required by the interface asset loader, retaining its original seed identity."}
 // symbol    ?load_all_nc_sprites_from_defs@GraphicWin@@SAXXZ
 void GraphicWin::load_all_nc_sprites_from_defs() {
     int index = 0;

@@ -1774,7 +1774,7 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
         } else {
             style |= 0x400000;
         }
-        if (GraphicWinInitDefaults.top_left != 0) {
+        if (GraphicWinDefaultTopLeft != 0) {
             style |= 0x10000000;
         }
         if ((popup_flags_ & 0x4100) != 0) {

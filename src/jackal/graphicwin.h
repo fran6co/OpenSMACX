@@ -49,30 +49,6 @@ struct NCSprites {
     Sprite *noncaption_right;
 };
 
-struct GraphicWinFrameDefaults {
-    // RECOVERY_MEMBER: v3 GraphicWinFrameDefaults top_left Sprite* 0x0 0x005D6A50
-    Sprite *top_left;
-    // RECOVERY_MEMBER: v3 GraphicWinFrameDefaults bottom_left Sprite* 0x4 0x005D6A50
-    Sprite *bottom_left;
-    // RECOVERY_MEMBER: v3 GraphicWinFrameDefaults top_right Sprite* 0x8 0x005D6A50
-    Sprite *top_right;
-    // RECOVERY_MEMBER: v3 GraphicWinFrameDefaults bottom_right Sprite* 0xC 0x005D6A50
-    Sprite *bottom_right;
-    // RECOVERY_MEMBER: v3 GraphicWinFrameDefaults top Sprite* 0x10 0x005D6A50
-    Sprite *top;
-    // RECOVERY_MEMBER: v3 GraphicWinFrameDefaults bottom Sprite* 0x14 0x005D6A50
-    Sprite *bottom;
-    // RECOVERY_MEMBER: v3 GraphicWinFrameDefaults left Sprite* 0x18 0x005D6A50
-    Sprite *left;
-    // RECOVERY_MEMBER: v3 GraphicWinFrameDefaults right Sprite* 0x1C 0x005D6A50
-    Sprite *right;
-    // RECOVERY_MEMBER: v3 GraphicWinFrameDefaults noncaption_right Sprite* 0x20 0x005D6A50
-    Sprite *noncaption_right;
-    // RECOVERY_MEMBER: v3 GraphicWinFrameDefaults noncaption_left Sprite* 0x24 0x005D6A50
-    Sprite *noncaption_left;
-    // RECOVERY_MEMBER: v3 GraphicWinFrameDefaults noncaption_middle Sprite* 0x28 0x005D6A50
-    Sprite *noncaption_middle;
-};
 
  /*
   * GraphicWin class
@@ -274,7 +250,5 @@ static_assert(sizeof(GraphicWin) == 0xA14,
 // Process default copied into caption_draw_hook_ by close().
 extern GraphicWinCaptionDraw GraphicWinFieldA0CDefault;
 
-// The eleven process window defaults init republishes, at 0x009B3394 - one
-// contiguous block between the colour-map slot GraphicWinColorMapTable
-// already binds at 0x009B3390 and GraphicWinFieldA0CDefault at 0x009B33C0.
-extern GraphicWinFrameDefaults GraphicWinInitDefaults;
+// BasePop tests the top-left sprite before loading the default frame.
+extern Sprite *GraphicWinDefaultTopLeft;
