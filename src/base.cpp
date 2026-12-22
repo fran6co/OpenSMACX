@@ -3220,9 +3220,6 @@ Purpose: Calculate minerals and ecological damage for the current base.
 //   (has_fac_built) and exceed VC6's inline budget, which expands
 //   shallower levels first, then in source order; the two later direct
 //   has_fac() sites still inline. Plain int arithmetic, no wrappers.
-//   The has_project() reads go through base_project() (one more inline
-//   level); that budget shift is what moves the eco_damage IMUL ahead of
-//   diff_factor's, as in the image.
 // size      1343 bytes
 // prototype
 // callers   7   call targets   2
@@ -3236,7 +3233,9 @@ void __cdecl base_minerals() {
     uint32_t faction_id = BaseCurrent->faction_id_current;
     BaseCurrent->intake_2[RSC_MINERALS] = (BaseCurrent->intake_2[RSC_MINERALS] + (int)BaseCurrentConvoyTo[RSC_MINERALS]);
     int mineral_bonus = 0;
-    if (has_fac_built(FAC_QUANTUM_CONVERTER) || has_project(SP_SINGULARITY_INDUCTOR, faction_id)) {
+    const BOOL has_quantum_converter = has_fac_built(FAC_QUANTUM_CONVERTER)
+        || has_project(SP_SINGULARITY_INDUCTOR, faction_id);
+    if (has_quantum_converter) {
         mineral_bonus = 1;
     }
     if (has_fac_built(FAC_ROBOTIC_ASSEMBLY_PLANT)) {
