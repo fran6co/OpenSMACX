@@ -241,11 +241,11 @@ int TutWin::on_key_click(int key, int code) {
 // Reset at 0x004BDDE0 clears this process-wide marker after the tutorial's
 // own state; it is separate from TutorialWindow, whose extent ends at 8CC240.
 // RECOVERY_OBJECT: v2 0x008CC244 0x008CC248 ?TutWinShownFlag@@3IA 0x004BDDE0
-uint32_t TutWinShownFlag;
+uint32_t TutWinShownFlag = 0;
 // The adjacent process flags are independently owned by the tutorial
 // window. Their fixed-image identities are recorded by the coordinator.
 // RECOVERY_OBJECT: v1 0x008CC248 ?TutWinTourPending@@3HA
-int TutWinTourPending;
+int TutWinTourPending = 0;
 
 // THE TWO TUTORIAL-SHOWN BIT SETS, one per checker. tut_check and tut_check2
 // each OR their argument in and refuse to fire again while the bit is set;
