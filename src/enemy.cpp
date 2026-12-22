@@ -4394,7 +4394,6 @@ static const int YieldScoreShift = 9;
 static const int ProbeDistanceWeight = 16;
 static const int SiteValueWeight = 10000;
 static const int ApproachScore = 10;
-static const int FastZocApproachScore = 20;
 static const int ForeignTerritoryBonus = 3;
 static const int FriendlyOccupantPenalty = 6;
 static const int NearbyBaseBonus = 4;
@@ -4436,27 +4435,28 @@ static const int StackPenalty = 8;
 
 // Each enemy_move operand points to the same NUL-terminated text as its
 // compiler literal. The four identical DESTROY messages have distinct addresses.
-// RECOVERY_LITERAL: v1 0x0068E908 0x0068E916 $SG59664 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068E918 0x0068E926 $SG59666 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068E928 0x0068E933 $SG59993 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068E934 0x0068E952 $SG60115 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068E954 0x0068E972 $SG60116 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068E974 0x0068E98E $SG60120 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068E990 0x0068E9A4 $SG60121 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068E9A4 0x0068E9C4 $SG60175 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068E9C4 0x0068E9E1 $SG60319 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068E9E4 0x0068EA01 $SG60323 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068EA04 0x0068EA21 $SG60326 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068EA24 0x0068EA41 $SG60329 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068EA44 0x0068EA58 $SG60330 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068EA70 0x0068EA82 $SG60376 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068EA84 0x0068EA95 $SG60474 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068EA98 0x0068EAA2 $SG61320 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068EAA4 0x0068EAAB $SG61340 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068EAAC 0x0068EAB6 $SG61442 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068EAB8 0x0068EABF $SG61497 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068EAC0 0x0068EADE $SG61547 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068EAE0 0x0068EAFB $SG61551 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068E908 0x0068E916 $SG59663 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068E918 0x0068E926 $SG59665 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068E928 0x0068E933 $SG59992 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068E934 0x0068E952 $SG60114 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068E954 0x0068E972 $SG60115 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068E974 0x0068E98E $SG60119 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068E990 0x0068E9A4 $SG60120 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068E9A4 0x0068E9C4 $SG60174 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068E9C4 0x0068E9E1 $SG60318 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068E9E4 0x0068EA01 $SG60322 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068EA04 0x0068EA21 $SG60325 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068EA24 0x0068EA41 $SG60328 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068EA44 0x0068EA58 $SG60329 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068EA58 0x0068EA6F $SG60376 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068EA70 0x0068EA82 $SG60377 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068EA84 0x0068EA95 $SG60475 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068EA98 0x0068EAA2 $SG61321 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068EAA4 0x0068EAAB $SG61341 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068EAAC 0x0068EAB6 $SG61443 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068EAB8 0x0068EABF $SG61498 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068EAC0 0x0068EADE $SG61548 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068EAE0 0x0068EAFB $SG61552 0x0056B5B0
 
 // Complete owner assembly. Native stack words are stored only on proven edges.
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0056B5B0 0x00579208 0x00579238 0x00577DD3
@@ -6518,6 +6518,9 @@ L_57138d:
                 (has_treaty(faction_id, owner, DTREATY_ATROCITY_VICTIM) ||
                  PlayersData[owner].integrity_blemishes > 5 ||
                  PlayersData[faction_id].diplo_betrayed[owner] > 3 - PlayersData[faction_id].ai_fight * 2)) {
+                // The original retains this diagnostic immediately before the live one.
+                // No surviving reference establishes how it was used.
+                const char *const ai_oblit_message = "Enemy doing OBLIT (ai)";
                 log_say("Enemy doing OBLIT", veh_id, x, y);
                 action_oblit(veh_id, home_base);
                 return 1;
@@ -6781,7 +6784,7 @@ L_571982:
                                 search.score = ApproachScore;
                                 if (zoc_sea(tx, ty, faction_id)) {
                                     if (hex_cost(proto_id, faction_id, x, y, tx, ty, 0) < veh_moves(veh_id) - 1) {
-                                        search.score = FastZocApproachScore;
+                                        search.score = 2 * ApproachScore;
                                     } else {
                                         continue;
                                     }
@@ -8987,9 +8990,9 @@ L_579201:
 // vehicle's move and reports whether the turn moved on.
 // ---------------------------------------------------------------------------
 
-// RECOVERY_LITERAL: v1 0x0068EAFC 0x0068EB0F $SG61621 0x00579240
-// RECOVERY_LITERAL: v1 0x0068EB10 0x0068EB25 $SG61629 0x00579240
-// RECOVERY_LITERAL: v1 0x0068EB28 0x0068EB36 $SG61632 0x00579240
+// RECOVERY_LITERAL: v1 0x0068EAFC 0x0068EB0F $SG61622 0x00579240
+// RECOVERY_LITERAL: v1 0x0068EB10 0x0068EB25 $SG61630 0x00579240
+// RECOVERY_LITERAL: v1 0x0068EB28 0x0068EB36 $SG61633 0x00579240
 // ORIGINAL: 0x00579240 ?enemy_veh@@YAHH@Z 0x00579240-0x005794C8 BYTE_EXACT
 // LEVER (2026-11-07, enemy TU): byte-exact once (1) the faction is an int
 //        local passed through two identity switches before zoc_any - the
