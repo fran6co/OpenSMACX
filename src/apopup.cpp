@@ -22,11 +22,11 @@
 // The first out-of-line Dialogs destructor belongs to the Popup COMDAT group.
 #define DIALOGS_DTOR_INLINE
 #include "stdafx.h"
-// StringList teardown precedes the Win modal default and Sprite teardown.
+#include "main.h"  // PopupModalActive, shared modal width override.
+#include "sprite.h"
+#include "graphicwin.h"
 #include "stringstruct.h"
 #include "buffer.h"
-#include "graphicwin.h"
-#include "sprite.h"
 #include "text.h"
 #include "basebutton.h"
 #include "flatbutton.h"
@@ -41,7 +41,6 @@
 #include "basepop_defaults.h"
 #include "popup_fonts.h"
 #include "diplopop.h"
-#include "main.h"  // PopupModalActive, shared modal width override.
 #include "wave.h"
 #include "fx.h"
 #include "ambience.h"

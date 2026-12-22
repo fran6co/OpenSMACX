@@ -41,17 +41,17 @@
 #define DIALOGS_DTOR_INLINE
 #include "stdafx.h"
 #include "sprite.h"
+#include "wave.h"
 // MapWin teardown precedes Caviar in the BaseWin contribution.
 #include "mapwin.h"
 #include "popmenu.h"
 #include "prodpicker.h"
 #include "font_metrics.h"
-#include "wave.h"
 #include "reportwin.h"
 #include "interface_fonts.h"
 #include "basewin.h"
 #include "fx.h"
-#include "apopup.h"  // VC6 emits the ProdPicker adjustment before PopMenu with these declarations visible.
+#include "apopup.h"
 #include "win.h"
 #include "subinterface.h"
 #include "rectangle_operations.h"
