@@ -302,13 +302,10 @@ extern int EndgameExitReason;
 extern int ControlTurnPhase;  // 0x009B2070
 // Research/upkeep phase: distinct from the UI/control-turn phase above.
 extern int TurnUpkeepPhase;  // 0x00945F48
-// control_game reads this pinned NUL-terminated source string. Only one byte
-// is established; the complete original capacity and any indirect producer
-// remain unknown.
-extern char SaveGameFileName[1];  // 0x0093AA0C lower-bound view
-// The working copy filefind_set_alternate runs on. Same unknown bound.
-extern char SaveNameBuffer[256];
-extern char ScenarioSaveNameBuffer[256];  // 0x009B2178
+// The serializer transfers two 256-byte path records.
+typedef char GameSaveName[256];
+extern GameSaveName SaveNameBuffer;
+extern GameSaveName ScenarioSaveNameBuffer;
 
 // The multiplayer window, 0x007FD648 in the image - a REAL OBJECT defined in
 // game.cpp, not the `GraphicWin *const MultiWindow` binding that named

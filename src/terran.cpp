@@ -545,9 +545,9 @@ int ControlTurnPhase;
 int GameSessionActive;
 // Original serializer transfers two adjacent, independent256-byte records.
 // RECOVERY_OBJECT: v2 0x009B2078 0x009B2178 ?SaveNameBuffer@@3PADA 0x005A6AC0
-char SaveNameBuffer[256];
+GameSaveName SaveNameBuffer;
 // RECOVERY_OBJECT: v2 0x009B2178 0x009B2278 ?ScenarioSaveNameBuffer@@3PADA 0x005A6AC0
-char ScenarioSaveNameBuffer[256];
+GameSaveName ScenarioSaveNameBuffer;
 
 // Unbound rules tables of the same run (address comments only), in image order.
 // Each address is zero-initialised data in the shipped image (image_data.py:

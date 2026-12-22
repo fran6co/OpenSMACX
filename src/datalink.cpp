@@ -150,13 +150,7 @@ void DatalinkHeaderPad32();
 extern int MainInterfaceTileFlag;
 extern char *DatalinkBlurbFile;
 
-// draw_terraform passes this writable empty string (0x004317B4). Only its
-// initial NUL is established: the bound below is that one byte, a lower
-// bound on the original storage, which ends at or before the next object
-// (g_DESIGNWIN_WAVE, 0x0071F240); the 8-aligned start after DatalinkMain's
-// end (0x0071F234) suggests a new .bss contribution.
-// RECOVERY_OBJECT: v2 0x0071F238 0x0071F239 ?DatalinkTerraformExtraText@@3PADA 0x004317B4
-char DatalinkTerraformExtraText[1];
+// RECOVERY_LITERAL: v1 0x0071F238 0x0071F239 $SG55596 0x00431180
 
 static inline void dl_body_colors(Datalink *self, int link_color) {
     self->set_text_color(0x98, -1, 1, 1);
@@ -3001,7 +2995,7 @@ static inline void append_upper_name(LPSTR name) {
 // The unpooled TU still has one "TECH" object for draw_tech and the copy
 // draw_entry expands: both sites go through this helper's literal.
 static inline void append_tech_topic() {
-    // RECOVERY_LITERAL: v1 0x006834D8 0x006834DD $SG55519 0x00430B30
+    // RECOVERY_LITERAL: v1 0x006834D8 0x006834DD $SG55518 0x00430B30
     strcat(StringTemp, "TECH");
 }
 
@@ -3193,7 +3187,7 @@ void Datalink::draw_terraform() {
         // short of the image.
         parse_says(2, StringTable.get(Labels.strings_ptr[0x1110 / 4]), -1, -1);
     } else {
-        parse_says(2, DatalinkTerraformExtraText, -1, -1);
+        parse_says(2, "", -1, -1);
     }
     StringTemp[0] = 0;
     // The help topics are this unit's own literals: 0x004317E7 pushes

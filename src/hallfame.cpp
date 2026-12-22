@@ -1,11 +1,6 @@
 
-// The two original call sites pass distinct, zero-filled BSS addresses as
-// window captions. No writer or external bounded extent is known; retain
-// separate source-owned empty buffers rather than aliasing executable data.
-// RECOVERY_OBJECT: v1 0x0075919C _FameWinStandardCaption
-static char FameWinStandardCaption[4];
-// RECOVERY_OBJECT: v1 0x007591A0 _FameWinWideCaption
-static char FameWinWideCaption[4];
+// RECOVERY_LITERAL: v1 0x0075919C 0x0075919D $SG58504 0x00448400
+// RECOVERY_LITERAL: v1 0x007591A0 0x007591A1 $SG58508 0x00448400
 
 // ORIGINAL: 0x0044B330 ??_GFameWin@@WEEE@AEPAXI@Z 0x0044B330-0x0044B33B FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original ??_GFameWin@@WEEE@AEPAXI@Z at 0x0044b330 is an 11-byte secondary scalar deleting adjustor; it subtracts 0x444 from ECX and tail-jumps to the complete-object FameWin scalar deleting entry without touching stack or flags.", "Historical seed correction: the earlier `??3` deallocation interpretation was refuted; the original is a `??_G` scalar-deleting adjustor. `WEEE` demangles to adjustor{1092}, equal to 0x444.", "Pinned FameWin constructor at 0x0044b2db stores Buffer-view vftable 0x0066c260 at this+0x444; the source owner is the typed FameWin GraphicWin/Buffer multiple-inheritance view.", "Current src/famewin.cpp COFF Buffer-view vftable first slot selects generated ??_EFameWin@@WEEE@AEPAXI@Z; its body performs the same 0x444 adjustment and preserves the flag argument.", "Current FameWin COFF weak external ??_EFameWin@@UAEPAXI@Z records search mode 2 (library search) and fallback target ??_GFameWin@@UAEPAXI@Z; this linked image resolves both primary labels to the same physical class deleting body. The object fallback and linked address are per-build evidence, not a general E/G equivalence or owner-selection rule.", "That measured current primary body calls FameWin::~FameWin, tests flags bit 0, calls operator delete only when bit 0 is set, returns the saved object pointer, and uses ret 4; this is the per-class measured E-to-G scalar path, not a general vector/scalar equivalence.", "The removed transitional C++ names were ?adjust_this_fame_win@@YIPAXPAX0I@Z and ?scalar_delete_fame_win@@YIPAXPAX0I@Z; no callers exist outside deleting_thunks.cpp/.h, and the current generated Buffer vftable uses the class-owned E adjustor instead.", "Historical seed metadata noted flags hidden;sp_ready;purged_ok, zero direct callers, and no direct call targets. These remain historical observations only; they do not establish virtual-dispatch completeness or acceptance.", "The old secondary record had no BYTE_EXACT or SEMANTIC claim. Its original identity, full span, kind and parsed history are moved unchanged; no matching claim is granted."], "reason": "Bind the pinned secondary scalar deleting identity for FameWin to its measured genuine Buffer-view generated adjustor. Keep the original G identity and point its current symbol fact at the owner-emitted E adjustor; the per-object weak fallback and bit-0 path above establish why this exact current implementation preserves the original operation."}
@@ -63,14 +58,14 @@ int FameWin::init() {
     origin_x_ = 0;
     origin_y_ = 0;
     set_rectangle_dimensions(&frame_rect_, 0, 0, window_width_, window_height_);
-    GraphicWin::init(0, 0, 800, 600, FameWinStandardCaption, 0x1000000, 0, 0, 0);
+    GraphicWin::init(0, 0, 800, 600, "", 0x1000000, 0, 0, 0);
   } else {
     origin_x_ = 0x77;
     origin_y_ = 0x50;
     set_rectangle_dimensions(&frame_rect_, 0x77, 0x50, window_width_, window_height_);
     int y = WinScreenHeight - 0x300;
     int x = (WinScreenWidth - 0x400) / 2;
-    GraphicWin::init(x, y, 0x400, 0x300, FameWinWideCaption, 0x1000000, 0, 0, 0);
+    GraphicWin::init(x, y, 0x400, 0x300, "", 0x1000000, 0, 0, 0);
   }
 
   Font *font = ReportIfGlobal.font14_;
