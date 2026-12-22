@@ -2,6 +2,7 @@
 #include "stdafx.h"
 #include "log.h"
 #include "alpha.h"
+#include "veh.h"
 #include "base.h"
 #include "console.h"
 #include "faction.h"
@@ -13,7 +14,6 @@
 #include "win.h"
 #include "map.h"
 #include "terraforming.h"
-#include "veh.h"
 #include "stack_query.h"
 #include "base_port.h"
 #include "xpops.h"
@@ -4399,32 +4399,36 @@ enum EnemyMoveWeight {
     ColonyRegionBonus = 16,
     IntrudingProbeBonus = 99,
     EnemyBaseBonus = 9999,
-    MonolithBonus = 99
+    MonolithBonus = 99,
+    NativeFungusBonus = 256,
+    FungusBonus = 8,
+    FungusPenalty = 256,
+    StackPenalty = 8
 };
 
 // Each enemy_move operand points to the same NUL-terminated text as its
 // compiler literal. The four identical DESTROY messages have distinct addresses.
-// RECOVERY_LITERAL: v1 0x0068E908 0x0068E916 $SG59628 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068E918 0x0068E926 $SG59630 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068E928 0x0068E933 $SG59957 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068E934 0x0068E952 $SG60079 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068E954 0x0068E972 $SG60080 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068E974 0x0068E98E $SG60084 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068E990 0x0068E9A4 $SG60085 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068E9A4 0x0068E9C4 $SG60139 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068E9C4 0x0068E9E1 $SG60283 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068E9E4 0x0068EA01 $SG60287 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068EA04 0x0068EA21 $SG60290 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068EA24 0x0068EA41 $SG60293 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068EA44 0x0068EA58 $SG60294 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068EA70 0x0068EA82 $SG60340 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068EA84 0x0068EA95 $SG60438 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068EA98 0x0068EAA2 $SG61284 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068EAA4 0x0068EAAB $SG61304 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068EAAC 0x0068EAB6 $SG61406 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068EAB8 0x0068EABF $SG61461 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068EAC0 0x0068EADE $SG61511 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068EAE0 0x0068EAFB $SG61515 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068E908 0x0068E916 $SG59632 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068E918 0x0068E926 $SG59634 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068E928 0x0068E933 $SG59961 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068E934 0x0068E952 $SG60083 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068E954 0x0068E972 $SG60084 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068E974 0x0068E98E $SG60088 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068E990 0x0068E9A4 $SG60089 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068E9A4 0x0068E9C4 $SG60143 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068E9C4 0x0068E9E1 $SG60287 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068E9E4 0x0068EA01 $SG60291 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068EA04 0x0068EA21 $SG60294 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068EA24 0x0068EA41 $SG60297 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068EA44 0x0068EA58 $SG60298 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068EA70 0x0068EA82 $SG60344 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068EA84 0x0068EA95 $SG60442 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068EA98 0x0068EAA2 $SG61288 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068EAA4 0x0068EAAB $SG61308 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068EAAC 0x0068EAB6 $SG61410 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068EAB8 0x0068EABF $SG61465 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068EAC0 0x0068EADE $SG61515 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068EAE0 0x0068EAFB $SG61519 0x0056B5B0
 
 // Complete owner assembly. Native stack words are stored only on proven edges.
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0056B5B0 0x00579208 0x00579238 0x00577DD3
@@ -6819,23 +6823,23 @@ L_5725e2:
                                             }
                                         }
                                     }
-                                    if ((map_loc(tx, ty)->bit & BIT_FUNGUS) && alt_at(tx, ty) >= ALT_OCEAN_SHELF) {
+                                    if ((bit_at(tx, ty) & BIT_FUNGUS) && alt_at(tx, ty) >= ALT_OCEAN_SHELF) {
                                         if (has_project(8, faction_id)
                                             || (get_proto_offense_rating(Vehs[veh_id].proto_id) < 0
                                                 && proto_id < 0x40)) {
                                             if (Vehs[veh_id].proto_id < 0x40
                                                 && (get_proto_offense_rating(Vehs[veh_id].proto_id) < 0
                                                     || Vehs[veh_id].proto_id == 0xF)) {
-                                                search.score += 0x100;
+                                                search.score += NativeFungusBonus;
                                             } else {
-                                                search.score += 8;
+                                                search.score += FungusBonus;
                                             }
                                         } else if (!has_tech(Rules.tech_ease_fungus_movement, faction_id)) {
-                                            search.score -= 0x100;
+                                            search.score -= FungusPenalty;
                                         }
                                     }
                                     other_id = veh_at(tx, ty);
-                                    search.score -= stack_check(other_id, STACK_COUNT, -1, -1, -1) * 8;
+                                    search.score -= stack_check(other_id, STACK_COUNT, -1, -1, -1) * StackPenalty;
                                     if (search.score >= best_score) {
                                         best_score = search.score;
                                         move_choice.best_dir = i;
@@ -8955,9 +8959,9 @@ L_579201:
 // vehicle's move and reports whether the turn moved on.
 // ---------------------------------------------------------------------------
 
-// RECOVERY_LITERAL: v1 0x0068EAFC 0x0068EB0F $SG61585 0x00579240
-// RECOVERY_LITERAL: v1 0x0068EB10 0x0068EB25 $SG61593 0x00579240
-// RECOVERY_LITERAL: v1 0x0068EB28 0x0068EB36 $SG61596 0x00579240
+// RECOVERY_LITERAL: v1 0x0068EAFC 0x0068EB0F $SG61589 0x00579240
+// RECOVERY_LITERAL: v1 0x0068EB10 0x0068EB25 $SG61597 0x00579240
+// RECOVERY_LITERAL: v1 0x0068EB28 0x0068EB36 $SG61600 0x00579240
 // ORIGINAL: 0x00579240 ?enemy_veh@@YAHH@Z 0x00579240-0x005794C8 BYTE_EXACT
 // LEVER (2026-11-07, enemy TU): byte-exact once (1) the faction is an int
 //        local passed through two identity switches before zoc_any - the
