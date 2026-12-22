@@ -7,7 +7,13 @@
         .model flat
         option casemap:none
 
-EXTERNDEF ?CaviarBlitState@@3UCaviarBlitStateCandidate@@A:BYTE
+; The blitters share three zero dwords in initialized data immediately
+; following the scene messages. A C++ zero initializer puts them in BSS.
+_DATA SEGMENT DWORD PUBLIC 'DATA'
+PUBLIC ?CaviarBlitState@@3UCaviarBlitStateCandidate@@A
+?CaviarBlitState@@3UCaviarBlitStateCandidate@@A DD 0, 0, 0
+_DATA ENDS
+
 cursor_address EQU ?CaviarBlitState@@3UCaviarBlitStateCandidate@@A
 source_pitch EQU ?CaviarBlitState@@3UCaviarBlitStateCandidate@@A + 4
 destination_pitch EQU ?CaviarBlitState@@3UCaviarBlitStateCandidate@@A + 8

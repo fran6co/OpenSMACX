@@ -7,9 +7,9 @@
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  */
-// The VOX library's scene setup and draw, 0x006396A0..0x0063A6EF in the
-// image, grouped by address. This grouping does not assert the original
-// translation-unit boundary.
+// The scene unit appears to start at callback setup (0x006392E0).
+// The error literals share one pool and the record count immediately
+// precedes the projection state. The original source boundary is inferred.
 // WORKAROUND(decl): VC5 orders a commutative x87 operand list, after CSE, by
 // a key whose low half is a leaf's front-end symbol id; this unit's
 // stdafx.h/windows.h prefix numbers CaviarSceneProjectionScratch near 0x3B8F,
@@ -38,6 +38,13 @@ extern CaviarSceneProjectionScratchCandidate CaviarSceneProjectionScratch;
 // (src/caviar/caviar_part_*.asm, src/caviar/caviar_shadow_*.asm) read and patch through
 // these, so they have external linkage: an assembler cannot name a symbol in
 // an anonymous namespace.
+
+extern uint32_t vox_unk_9c0b78;
+// Original 6395EC/6395F2 increments and 639680/63968D decrements this counter.
+// Bind its observed start; an exclusive original allocation is not established.
+// Extent: compiled sizeof 0x4; next mapped object at 0x009BE6A0.
+// RECOVERY_OBJECT: v2 0x009BE69C 0x009BE6A0 ?vox_record_count@@3IA 0x006395EC
+uint32_t vox_record_count = 0;  // 0x009BE69C, records created, bumped per create
 
 // Pinned original initial bytes are zero. Runtime direction selection writes
 // an interior pointer into one of the owned immutable row windows.
@@ -89,7 +96,7 @@ typedef char CaviarBlitStateCandidate_destination_pitch_at_8[
 // RECOVERY_OBJECT: v3 0x00698B70 0x00698B74 ?vox_blit_cursor@@3IA 0x0063B11C member ?CaviarBlitState@@3UCaviarBlitStateCandidate@@A destination_cursor_
 // RECOVERY_OBJECT: v3 0x00698B74 0x00698B78 ?vox_blit_row_bytes@@3IA 0x0063B072 member ?CaviarBlitState@@3UCaviarBlitStateCandidate@@A source_row_bytes_
 // RECOVERY_OBJECT: v3 0x00698B78 0x00698B7C ?vox_blit_dst_stride@@3IA 0x0063B11C member ?CaviarBlitState@@3UCaviarBlitStateCandidate@@A destination_stride_bytes_
-CaviarBlitStateCandidate CaviarBlitState = {0, 0, 0};
+extern CaviarBlitStateCandidate CaviarBlitState;
 
 // 0x009BE6C4. Set to 1 at the draw's entry and cleared on the way out; if the
 // draw is entered while it is set the image spins on `jmp $+0` forever.
@@ -97,6 +104,348 @@ namespace {
 uint8_t vox_scene_busy = 0;
 } // namespace
 
+
+// This mutable global starts with native rows (1,0,.1),(0,1,.1),(0,0,0).
+// The builder changes cells [0][2] and [2][2], leaving [1][2] untouched.
+// RECOVERY_OBJECT: v1 0x00698A78 ?CaviarProjectionShadowBasis@@3UVOX_Matrix@@A
+VOX_Matrix CaviarProjectionShadowBasis = {
+  {
+    {1.0f, 0.0f, 0.1f},
+    {0.0f, 1.0f, 0.1f},
+    {0.0f, 0.0f, 0.0f}
+  }
+}; // 0x00698A78
+
+// VC5 pools the two pointer initializers and the seven direct messages
+// together after the scene matrix and writable error slots.
+// RECOVERY_LITERAL: v1 0x00698AA8 0x00698ABF ??_C@_0BH@MNJM@Invalid?5shadow?5quality?$AA@ 0x00698AA0
+// RECOVERY_LITERAL: v1 0x00698AC0 0x00698AD7 ??_C@_0BH@KPAG@Unsupported?5pixel?5size?$AA@ 0x00698A9C
+// RECOVERY_LITERAL: v1 0x00698AD8 0x00698AE7 ??_C@_0P@IEGB@Setup?5is?5empty?$AA@ 0x006392E0
+// RECOVERY_LITERAL: v1 0x00698AE8 0x00698AFA ??_C@_0BC@ILIH@CPU?5not?5supported?$AA@ 0x006392E0
+// RECOVERY_LITERAL: v1 0x00698AFC 0x00698B0F ??_C@_0BD@FKFM@No?5setup?5parameter?$AA@ 0x006392E0
+// RECOVERY_LITERAL: v1 0x00698B10 0x00698B29 ??_C@_0BJ@KCCA@No?5room?5for?5shadow?5table?$AA@ 0x006393C0
+// RECOVERY_LITERAL: v1 0x00698B2C 0x00698B44 ??_C@_0BI@PLLP@No?5room?5for?5color?5table?$AA@ 0x006393C0
+// RECOVERY_LITERAL: v1 0x00698B44 0x00698B58 ??_C@_0BE@IKBA@No?5room?5for?5handler?$AA@ 0x006393C0
+// RECOVERY_LITERAL: v1 0x00698B58 0x00698B6E ??_C@_0BG@EDIP@No?5ColorTab?5parameter?$AA@ 0x006393C0
+// RECOVERY_OBJECT: v2 0x00698A9C 0x00698AA0 _vox_msg_unsupported_pixel_slot 0x006393C0
+static const char *vox_msg_unsupported_pixel_slot = "Unsupported pixel size";
+
+/*
+Purpose: Install the six vx_* file-IO callbacks and vet the machine's CPU rank.
+         0 = accepted, 1 = rejected (init_class then shows CAVIAR_INVALIDCPU
+         when the stored preference is also out of range).
+// ORIGINAL: 0x006392E0 sub_6392e0 0x006392E0-0x0063937F FILE BYTE_EXACT
+// symbol    ?vox_init_callbacks@@YADPBUVoxIoCallbacks@@H@Z
+// The LEVER/TRIED measurements below are historical notes from the earlier
+// integer-array/void-slot source model; this typed table supersedes that model.
+// LEVER: the callback-table address must reach the memcpy intrinsic as a
+//        LITERAL - a file-scope `void *const` variable compiles
+//        `mov edi, dword ptr [var]` where the image folds `mov edi, 0x9c0b80`
+//        (listing_diff, /O2 /GX). Macros, not const variables, for the slots.
+// TRIED: `algo_flag == 0 || 5 < algo_flag` compiles `test al,al; je` against
+//        the image's `test al,al; jbe` - SOLVED 2026-09-03: the test is the
+//        RANGE form `CaviarVoxelAlgoFlag <= 0 || 5 < CaviarVoxelAlgoFlag` on
+//        the global directly (init_class's copy of the same check reads
+//        `cmp al,bl; jbe`, also an unsigned `<= 0`). With the old
+//        `const uint8_t algo_flag` local the front end folded `<= 0` back to
+//        `== 0`; testing the global does not. Remaining after that: ONLY the
+//        edi save placement (6 differing runs, all edi).
+// TRIED: the image pushes edi in the save block (instruction 3, hoisted above
+//        the first `jne` by scheduling) and pops it on all four return paths,
+//        while this tree's memcpy intrinsic push/pops edi around its own
+//        rep movsd - image 58 instructions, this tree 55. No spelling tried
+//        made VC6 dedicate edi as a callee-saved register here: caching the
+//        table pointer in a local (`void *table = vox_callback_table;`)
+//        folds away and changes nothing.
+// TRIED: at the frameless sets this body is 8 of 58 with only those edi runs
+//        differing, against 1 of 58 at the /Oy- sets - but the /Oy- variant
+//        scores 0.941 similar against 0.920 and `measure` picks it, so the
+//        banked tier reads worse than the body is. Same pattern on 0x63AF60
+//        (7 of 96 frameless, 0 of 96 /Oy-).
+*/
+char __cdecl vox_init_callbacks(const VoxIoCallbacks *callbacks, int flag) {
+    if (callbacks == 0) {
+        VOX_SetErrorMessage("No setup parameter");
+        return 1;
+    }
+    if (callbacks->allocate != 0 && callbacks->release != 0 &&
+        callbacks->read != 0 && callbacks->write != 0 &&
+        callbacks->seek != 0 && callbacks->tell != 0) {
+        memcpy(&CaviarOutputMessageWindow, callbacks, sizeof(*callbacks));
+        vox_detect_cpu();
+        // The RANGE form, not `== 0`: the image branches `test al,al; jbe`
+        // here and `cmp al,bl; jbe` in init_class - an unsigned `<= 0`
+        // comparison, not an equality test. Spelled `== 0`, VC6 emits `je`
+        // and the byte differs.
+        if (CaviarVoxelAlgoFlag <= 0 || 5 < CaviarVoxelAlgoFlag) {
+            VOX_SetErrorMessage("CPU not supported");
+            return 1;
+        }
+        vox_user_chunk = 0;
+        vox_unk_9c0b78 = 0;
+        return 0;
+    }
+    VOX_SetErrorMessage("Setup is empty");
+    return 1;
+}
+
+
+// RECOVERY_ASSOCIATED: v1 switch_targets 0x006393C0 0x00639614 0x00639628 0x006395B5
+// 0x00639380, the engine's shutdown hook, is a nullsub - a function whose
+// whole body is one `ret`. close_class calls it, so a body that does nothing
+// is the faithful spelling; the engine module owns its definition.
+// ORIGINAL: 0x00639380 nullsub_16 0x00639380-0x00639381 BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["pinned:0x00639380-0x00639381 is a single RET", "source:src/caviar.cpp Caviar::close_class calls vox_engine_close for the original shutdown hook", "pinned/current owner facts identify one original caller; the source body remains deliberately empty"], "reason": "Rehome the no-op shutdown-hook identity onto the already-called, out-of-line vox_engine_close owner; no separate adapter body is retained."}
+// symbol    ?vox_engine_close@@YAXXZ
+// kind      game
+void vox_engine_close() {
+}
+
+/*
+Purpose: Stage the engine's ERROR MESSAGE: copy the caller's string into
+         the shared buffer vox_message_buffer (0x9C0D60). Named
+         VOX_SetErrorMessage 2026-08-30 from the buffer's readers - the engine
+         clears it to NUL before each use (0x0063830E), strlen-tests it and
+         stages a default when empty (0x006383F1, "Error reading user data
+         chunk"), and copies a staged default out of it wholesale
+         (0x0063FA61) - every vox_* error path stages through here first.
+         The
+         catalogued nullary-int contract is wrong on both counts - the body
+         reads a real stack argument, and `return 0;` would insert an
+         `xor eax,eax` ahead of the expansion's `and ecx,3`.
+// ORIGINAL: 0x00639390 sub_639390 0x00639390-0x006393B9 FILE BYTE_EXACT
+// symbol    _VOX_SetErrorMessage
+// size      41 bytes
+// callers   12   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// calls     (none)
+//
+// LEVER: stdafx.h's `#pragma function(strcpy)` makes every strcpy a call,
+//        but the image INLINES this one (`repne scasb` + `rep movsd/movsb`
+//        is VC6's /Oi expansion). A TU-local `#pragma intrinsic(strcpy)`
+//        just above the body restores the expansion at exactly this one
+//        site - destination as a literal `(char *)0x009C0D60` so the
+//        immediate folds - and BYTE_EXACT fell out first try. The pragma
+//        sits below every other body in this file, none of which calls
+//        strcpy, so nothing else can move.
+//
+// PROMOTED from src/recovered/00639390.cpp.
+Return Value: n/a
+*/
+// The image INLINES this one strcpy - the `repne scasb` + `rep movsd/movsb`
+// tail is VC6's own /Oi expansion, and calling strcpy while discarding the
+// result is what reproduces it. Every other string op in the shipped image
+// is an out-of-line call, which is why stdafx.h turns the four string
+// routines into calls tree-wide - so this one TU-local pragma restores the
+// expansion exactly where the image has it. Placed below every other body
+// in this file, none of which calls strcpy, so nothing else can move.
+#if defined(_MSC_VER) && _MSC_VER <= 1200
+#pragma intrinsic(strcpy)
+#endif
+// The engine's staged-message slot, 0x009C0D60 in the image - real storage
+// now. Every error arm writes it via VOX_SetErrorMessage; the engine clears it,
+// strlen-tests it and reads it back (0x0063830E/0x006383F1/0x0063FA61 - the
+// last copies 27 bytes, so the slot holds at least that; the image's extent
+// is unpinned, 0x100 is comfortable).
+
+extern "C" void __cdecl VOX_SetErrorMessage(const char *message) {
+    strcpy(CaviarOutputMessageWindow.message_, message);
+}
+// Restore stdafx.h's out-of-line strcpy for the bodies that follow.
+#if defined(_MSC_VER) && _MSC_VER <= 1200
+#pragma function(strcpy)
+#endif
+
+
+/*
+Purpose: Create the scene render record: allocate it, copy the colour and
+         shadow tables for the descriptor's pixel size, fill the clip bounds
+         and viewport extents, then run the per-CPU-rank init handler. The
+         record pointer, or 0 on any failure.
+// ORIGINAL: 0x006393C0 sub_6393c0 0x006393C0-0x00639612 FILE BYTE_EXACT
+// symbol    ?VOX_NewScnRenderHnd@@YAPAUVoxRenderRecord@@HPAX0PAUCaviarSceneSetupDescriptorCandidate@@H@Z
+// NAMED RETURN 2026-08-30: the catalogue's K (unsigned long) decorates a
+// pointer - the body allocates a VoxRenderRecord and every caller stores it
+// as one; the return register carries the same dword either way.
+// LEVER: the alloc/free slots must be MACROS on the raw addresses: a const
+//        pointer variable compiles `mov eax,[var]; call dword ptr [eax]`
+//        where the image calls `call dword ptr [0x9c0b80]` straight through
+//        the slot (listing_diff, /O2 /GX).
+// LEVER: the pixel-size dispatch is a switch with grouped cases - case 1/2
+//        and 3/5 reproduce the image's dec/je/dec/je chain (an if/else-if
+//        chain compiles cmp/jne; 0x0063AE20's marker says the same), and the
+//        algo switch's five-entry jump table with one range check falls out
+//        of the same spelling on *CaviarVoxelAlgoFlag.
+// TRIED: the image keeps `xor ebp, ebp` live for EVERY null test and zero
+//        store (cmp reg,ebp / mov [ebx+N],ebp); every spelling tried emits
+//        test/imm forms instead - the persistent zero register is the main
+//        remaining divergence and no source shape reached it.
+// TRIED: per-case constant memcpys duplicate the shadow-table rep movsd the
+//        image merges across the two pixel sizes (`mov ecx,0x8000; jmp L;
+//        mov ecx,0x40; L: mov edi,eax; rep movsd`); a merged variable-size
+//        memcpy would call the CRT instead - neither matches.
+// TRIED: pixel_size as uint8_t and as unsigned int; the uint8_t spelling
+//        reads the byte straight into al, the image widens through edx
+//        (xor edx,edx / mov dl,[eax+0x20] / mov eax,edx).
+*/
+VoxRenderRecord *__cdecl VOX_NewScnRenderHnd(
+    int setup_id, void *setup_data, void *shadow_data,
+    CaviarSceneSetupDescriptorCandidate *setup_block, int size_code) {
+    if (setup_data == 0) {
+        VOX_SetErrorMessage("No ColorTab parameter");
+        return 0;
+    }
+    VoxRenderRecord *record = (VoxRenderRecord *)vox_alloc_slot(0x80);
+    if (record == 0) {
+        VOX_SetErrorMessage("No room for handler");
+        return 0;
+    }
+    memset(record, 0, sizeof(VoxRenderRecord));
+    record->setup_id_ = setup_id;
+    record->setup_block_ = setup_block;
+    record->setup_size_code_ = (uint8_t)size_code;
+
+    // unsigned int, not uint8_t: the image zeroes a register and reads the
+    // byte into its low half (xor edx,edx / mov dl,[eax+0x20]) before the
+    // dispatch, which is the widening of a 32-bit local.
+    const unsigned int pixel_size = setup_block->pixel_size_;
+    switch (pixel_size) {
+    case 1:
+        record->colour_table_ = (void *)vox_alloc_slot(0x1800);
+        if (record->colour_table_ == 0) {
+            VOX_SetErrorMessage("No room for color table");
+            return 0;
+        }
+        memcpy(record->colour_table_, setup_data, 0x1800);
+        if (shadow_data != 0) {
+            record->shadow_table_ = (void *)vox_alloc_slot(0x100);
+            if (record->shadow_table_ == 0) {
+                VOX_SetErrorMessage("No room for shadow table");
+                vox_free_slot(record->colour_table_);
+                return 0;
+            }
+            memcpy(record->shadow_table_, shadow_data, 0x100);
+        }
+        break;
+    case 2:
+        record->colour_table_ = (void *)vox_alloc_slot(0x3000);
+        if (record->colour_table_ == 0) {
+            VOX_SetErrorMessage("No room for color table");
+            return 0;
+        }
+        memcpy(record->colour_table_, setup_data, 0x3000);
+        if (shadow_data != 0) {
+            record->shadow_table_ = (void *)vox_alloc_slot(0x20000);
+            if (record->shadow_table_ == 0) {
+                VOX_SetErrorMessage("No room for shadow table");
+                vox_free_slot(record->colour_table_);
+                return 0;
+            }
+            memcpy(record->shadow_table_, shadow_data, 0x20000);
+        }
+        break;
+    default:
+        VOX_SetErrorMessage(vox_msg_unsupported_pixel_slot);
+        return 0;
+    }
+
+    // 0x00639547-0x00639578: both clip windows start empty, their mins at
+    // +0x7FFF and maxes at -0x7FFF, extents and the draw origin at 0.
+    record->primary_clip_.left_ = 0x7FFF;
+    record->primary_clip_.top_ = 0x7FFF;
+    record->primary_clip_.right_ = -0x7FFF;
+    record->primary_clip_.bottom_ = -0x7FFF;
+    record->primary_clip_.width_ = 0;
+    record->primary_clip_.height_ = 0;
+    record->secondary_clip_.left_ = 0x7FFF;
+    record->secondary_clip_.top_ = 0x7FFF;
+    record->secondary_clip_.right_ = -0x7FFF;
+    record->secondary_clip_.bottom_ = -0x7FFF;
+    record->secondary_clip_.width_ = 0;
+    record->secondary_clip_.height_ = 0;
+    record->draw_.left_ = 0;
+    record->draw_.top_ = 0;
+
+    // Original bound setup sign-extends each low word. The descriptor's
+    // full dwords still control the later row-table allocation path.
+    record->draw_.right_ =
+        static_cast<int>(static_cast<int16_t>(static_cast<uint16_t>(
+            setup_block->colour_width_))) - 1;
+    record->draw_.bottom_ =
+        static_cast<int>(static_cast<int16_t>(static_cast<uint16_t>(
+            setup_block->height_))) - 1;
+    if (record->draw_.right_ >= 0 && record->draw_.bottom_ >= 0) {
+        record->draw_.width_ = record->draw_.right_ + 1;
+        record->draw_.height_ = record->draw_.bottom_ + 1;
+    } else {
+        record->draw_.width_ = 0;
+        record->draw_.height_ = 0;
+    }
+
+    switch (CaviarVoxelAlgoFlag) {
+    case 1:
+    case 2:
+    case 4:
+        set_pentium_callbacks(record);
+        break;
+    case 3:
+    case 5:
+        set_pentmmx_callbacks(record);
+        break;
+    default:
+        VOX_SetErrorMessage("CPU not supported");
+        return 0;
+    }
+    record->ramp_a_ptr_ = 0;
+    record->ramp_b_ptr_ = 0;
+    if (setup_block->colour_width_ != 0 && setup_block->height_ != 0 &&
+        VOX_MakeBufStrAddrTab(record) != 0) {
+        return 0;
+    }
+    vox_record_count += 1;
+    return record;
+}
+
+
+/*
+Purpose: Release a render record and the four tables it owns, then drop the
+         count of records in existence. The colour and shadow tables and the
+         two ramp pointer arrays are each freed only when non-null; the record
+         itself is freed whatever it holds.
+// ORIGINAL: 0x00639630 sub_639630 0x00639630-0x00639694 BYTE_EXACT
+// symbol    ?VOX_DeleteScnRenderHnd@@YAXPAUVoxRenderRecord@@@Z
+// size      100 bytes
+// prototype void (__cdecl sub_639630)(int param_1)
+// callers   1   call targets   0
+// kind      game
+// flags     hidden;sp_ready;purged_ok
+// indirect  0x0063963D 0x0063964E 0x0063965F 0x00639670 0x0063967A
+//
+// Historical homing evidence (2026-09-05): the record it tears down is the one VoxRenderRecord
+// models and its caller is Caviar::close_class. Every release still uses
+// the engine's live release callback, shared with caviar_free_record.
+Return Value: n/a
+Status: Complete
+*/
+void __cdecl VOX_DeleteScnRenderHnd(VoxRenderRecord *record) {
+    if (record->colour_table_ != 0) {
+        CaviarOutputMessageWindow.io_release_(record->colour_table_);
+    }
+    if (record->shadow_table_ != 0) {
+        CaviarOutputMessageWindow.io_release_(record->shadow_table_);
+    }
+    if (record->ramp_a_ptr_ != 0) {
+        CaviarOutputMessageWindow.io_release_(record->ramp_a_ptr_);
+    }
+    if (record->ramp_b_ptr_ != 0) {
+        CaviarOutputMessageWindow.io_release_(record->ramp_b_ptr_);
+    }
+    CaviarOutputMessageWindow.io_release_(record);
+    if (vox_record_count != 0) {
+        --vox_record_count;
+    }
+}
 
 // 0x00671010 (0.5f, the visibility cut) and 0x00671014 (128.0f, the shadow
 // radius scale) are this unit's float literals, written at their uses.
@@ -110,76 +459,20 @@ uint8_t vox_scene_busy = 0;
 // Callee return is the final x87 value; the caller discards it.  Its two
 // output pointers are intentionally independent formals because native code
 // writes both even though the mapped caller passes the same address.
-extern VOX_Matrix CaviarProjectionShadowBasis;
 extern CaviarSceneProjectionScratchCandidate CaviarSceneProjectionScratch;
 
 
 
-// RECOVERY_LITERAL: v1 0x00670FF8 0x00670FFC $T15990 0x006396A0
-// RECOVERY_LITERAL: v1 0x00670FFC 0x00671000 $T15991 0x006396A0
-// RECOVERY_LITERAL: v1 0x00671000 0x00671004 $T15992 0x006396A0
-// RECOVERY_LITERAL: v1 0x00671004 0x00671008 $T15993 0x006396A0
-// RECOVERY_LITERAL: v1 0x00671008 0x0067100C $T15994 0x006396A0
-// RECOVERY_LITERAL: v1 0x0067100C 0x00671010 $T15995 0x006396A0
+// RECOVERY_LITERAL: v1 0x00670FF8 0x00670FFC $T15622 0x006396A0
+// RECOVERY_LITERAL: v1 0x00670FFC 0x00671000 $T15623 0x006396A0
+// RECOVERY_LITERAL: v1 0x00671000 0x00671004 $T15624 0x006396A0
+// RECOVERY_LITERAL: v1 0x00671004 0x00671008 $T15625 0x006396A0
+// RECOVERY_LITERAL: v1 0x00671008 0x0067100C $T15626 0x006396A0
+// RECOVERY_LITERAL: v1 0x0067100C 0x00671010 $T15627 0x006396A0
 // ORIGINAL: 0x006396A0 sub_6396a0 0x006396A0-0x00639E54 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original identity/name/span and complete historical lesson run are transported from the matching seed record by match_recovery.source.", "The staged typed definition is uniquely found by match_recovery.source.reader.function_line and compiles in the coordinator's three-TU VC6 overlay.", "The emitted symbol is read from the coordinator's fresh native COFF observation log; it is not inferred from the C++ spelling.", "Caviar data access windows and initialization remain separate coordinator-owned object-mapping obligations; this transfer creates no allocation-bound or initializer claim."], "reason": "Rehome this complete pinned original identity from its generated seed file to the typed Caviar renderer owner; preserve the original span and seed lesson history without asserting BYTE_EXACT. The old FILE interpretation is converted to a function BODY because the new owner contains multiple original identities."}
 // symbol    ?VOX_SetSceneTransform@@YAMPAUVoxRenderRecord@@PAUCaviarSceneContext@@PAUVoxCameraBlock@@HPAM3@Z
 // TRIED: dense FPU tile/sprite-projection math, esp-relative (frameless) args - tracked esp displacement by hand across every sub/add esp to resolve which [esp+N] occurrences are the same real argument vs reused scratch slots (found Ghidra's own decompile conflated two different pointers under one "param_1", corrected to p1+4 vs p1+0xc). Signature changed to float(int,int,int,int,float*,float*) - FPU return, matches trailing fld+ret with no output slot. Compiles, sim 0.61 framed/frameless (tied). fxch-heavy FPU scheduling makes byte-exact implausible by hand; not retried given size (1972 bytes).
-// WORKAROUND(decl): 236 unused function declarations (two front-end ids each)
-// before VOX_SetSceneTransform; the original's declaration set before this
-// body is unknown. Two id-keyed orders depend on the count:
-// - after CSE the two loads of `camera->camera_.scaling *
-//   context->projection_scale_` are ordered by their CSE records' creation
-//   order, which moves with the parameters' ids (vc5trace README, round 6);
-//   the image's `fld [edi+0x30]; fmul [esi+0x78]` (0x6397F0) holds at 28..39,
-//   156..186 and 220..250 pads;
-// - the address `instances_[0].instance_vector_[step]` is a commutative add of
-//   two rank-1 size-1 trees whose key hash is an XOR fold: id(context) ^ 8 for
-//   the vector-pointer load and id(step) ^ 0x14F for `step * 12`. The larger
-//   one is lowered first and the SP3 scratch round robin (eax, ecx, edx) then
-//   gives the image's `mov ecx,[esi+0xc]; lea edx,[eax+eax*2]` (0x63976D) only
-//   when the load comes first, i.e. when bit 8 of id(context) is set
-//   (124..251 pads here). BACKEND5.md 11.
-extern int vox_transform_pad_0(int), vox_transform_pad_1(int), vox_transform_pad_2(int), vox_transform_pad_3(int), vox_transform_pad_4(int), vox_transform_pad_5(int);
-extern int vox_transform_pad_6(int), vox_transform_pad_7(int), vox_transform_pad_8(int), vox_transform_pad_9(int), vox_transform_pad_10(int), vox_transform_pad_11(int);
-extern int vox_transform_pad_12(int), vox_transform_pad_13(int), vox_transform_pad_14(int), vox_transform_pad_15(int), vox_transform_pad_16(int), vox_transform_pad_17(int);
-extern int vox_transform_pad_18(int), vox_transform_pad_19(int), vox_transform_pad_20(int), vox_transform_pad_21(int), vox_transform_pad_22(int), vox_transform_pad_23(int);
-extern int vox_transform_pad_24(int), vox_transform_pad_25(int), vox_transform_pad_26(int), vox_transform_pad_27(int), vox_transform_pad_28(int), vox_transform_pad_29(int);
-extern int vox_transform_pad_30(int), vox_transform_pad_31(int), vox_transform_pad_32(int), vox_transform_pad_33(int), vox_transform_pad_34(int), vox_transform_pad_35(int);
-extern int vox_transform_pad_36(int), vox_transform_pad_37(int), vox_transform_pad_38(int), vox_transform_pad_39(int), vox_transform_pad_40(int), vox_transform_pad_41(int);
-extern int vox_transform_pad_42(int), vox_transform_pad_43(int), vox_transform_pad_44(int), vox_transform_pad_45(int), vox_transform_pad_46(int), vox_transform_pad_47(int);
-extern int vox_transform_pad_48(int), vox_transform_pad_49(int), vox_transform_pad_50(int), vox_transform_pad_51(int), vox_transform_pad_52(int), vox_transform_pad_53(int);
-extern int vox_transform_pad_54(int), vox_transform_pad_55(int), vox_transform_pad_56(int), vox_transform_pad_57(int), vox_transform_pad_58(int), vox_transform_pad_59(int);
-extern int vox_transform_pad_60(int), vox_transform_pad_61(int), vox_transform_pad_62(int), vox_transform_pad_63(int), vox_transform_pad_64(int), vox_transform_pad_65(int);
-extern int vox_transform_pad_66(int), vox_transform_pad_67(int), vox_transform_pad_68(int), vox_transform_pad_69(int), vox_transform_pad_70(int), vox_transform_pad_71(int);
-extern int vox_transform_pad_72(int), vox_transform_pad_73(int), vox_transform_pad_74(int), vox_transform_pad_75(int), vox_transform_pad_76(int), vox_transform_pad_77(int);
-extern int vox_transform_pad_78(int), vox_transform_pad_79(int), vox_transform_pad_80(int), vox_transform_pad_81(int), vox_transform_pad_82(int), vox_transform_pad_83(int);
-extern int vox_transform_pad_84(int), vox_transform_pad_85(int), vox_transform_pad_86(int), vox_transform_pad_87(int), vox_transform_pad_88(int), vox_transform_pad_89(int);
-extern int vox_transform_pad_90(int), vox_transform_pad_91(int), vox_transform_pad_92(int), vox_transform_pad_93(int), vox_transform_pad_94(int), vox_transform_pad_95(int);
-extern int vox_transform_pad_96(int), vox_transform_pad_97(int), vox_transform_pad_98(int), vox_transform_pad_99(int), vox_transform_pad_100(int), vox_transform_pad_101(int);
-extern int vox_transform_pad_102(int), vox_transform_pad_103(int), vox_transform_pad_104(int), vox_transform_pad_105(int), vox_transform_pad_106(int), vox_transform_pad_107(int);
-extern int vox_transform_pad_108(int), vox_transform_pad_109(int), vox_transform_pad_110(int), vox_transform_pad_111(int), vox_transform_pad_112(int), vox_transform_pad_113(int);
-extern int vox_transform_pad_114(int), vox_transform_pad_115(int), vox_transform_pad_116(int), vox_transform_pad_117(int), vox_transform_pad_118(int), vox_transform_pad_119(int);
-extern int vox_transform_pad_120(int), vox_transform_pad_121(int), vox_transform_pad_122(int), vox_transform_pad_123(int), vox_transform_pad_124(int), vox_transform_pad_125(int);
-extern int vox_transform_pad_126(int), vox_transform_pad_127(int), vox_transform_pad_128(int), vox_transform_pad_129(int), vox_transform_pad_130(int), vox_transform_pad_131(int);
-extern int vox_transform_pad_132(int), vox_transform_pad_133(int), vox_transform_pad_134(int), vox_transform_pad_135(int), vox_transform_pad_136(int), vox_transform_pad_137(int);
-extern int vox_transform_pad_138(int), vox_transform_pad_139(int), vox_transform_pad_140(int), vox_transform_pad_141(int), vox_transform_pad_142(int), vox_transform_pad_143(int);
-extern int vox_transform_pad_144(int), vox_transform_pad_145(int), vox_transform_pad_146(int), vox_transform_pad_147(int), vox_transform_pad_148(int), vox_transform_pad_149(int);
-extern int vox_transform_pad_150(int), vox_transform_pad_151(int), vox_transform_pad_152(int), vox_transform_pad_153(int), vox_transform_pad_154(int), vox_transform_pad_155(int);
-extern int vox_transform_pad_156(int), vox_transform_pad_157(int), vox_transform_pad_158(int), vox_transform_pad_159(int), vox_transform_pad_160(int), vox_transform_pad_161(int);
-extern int vox_transform_pad_162(int), vox_transform_pad_163(int), vox_transform_pad_164(int), vox_transform_pad_165(int), vox_transform_pad_166(int), vox_transform_pad_167(int);
-extern int vox_transform_pad_168(int), vox_transform_pad_169(int), vox_transform_pad_170(int), vox_transform_pad_171(int), vox_transform_pad_172(int), vox_transform_pad_173(int);
-extern int vox_transform_pad_174(int), vox_transform_pad_175(int), vox_transform_pad_176(int), vox_transform_pad_177(int), vox_transform_pad_178(int), vox_transform_pad_179(int);
-extern int vox_transform_pad_180(int), vox_transform_pad_181(int), vox_transform_pad_182(int), vox_transform_pad_183(int), vox_transform_pad_184(int), vox_transform_pad_185(int);
-extern int vox_transform_pad_186(int), vox_transform_pad_187(int), vox_transform_pad_188(int), vox_transform_pad_189(int), vox_transform_pad_190(int), vox_transform_pad_191(int);
-extern int vox_transform_pad_192(int), vox_transform_pad_193(int), vox_transform_pad_194(int), vox_transform_pad_195(int), vox_transform_pad_196(int), vox_transform_pad_197(int);
-extern int vox_transform_pad_198(int), vox_transform_pad_199(int), vox_transform_pad_200(int), vox_transform_pad_201(int), vox_transform_pad_202(int), vox_transform_pad_203(int);
-extern int vox_transform_pad_204(int), vox_transform_pad_205(int), vox_transform_pad_206(int), vox_transform_pad_207(int), vox_transform_pad_208(int), vox_transform_pad_209(int);
-extern int vox_transform_pad_210(int), vox_transform_pad_211(int), vox_transform_pad_212(int), vox_transform_pad_213(int), vox_transform_pad_214(int), vox_transform_pad_215(int);
-extern int vox_transform_pad_216(int), vox_transform_pad_217(int), vox_transform_pad_218(int), vox_transform_pad_219(int), vox_transform_pad_220(int), vox_transform_pad_221(int);
-extern int vox_transform_pad_222(int), vox_transform_pad_223(int), vox_transform_pad_224(int), vox_transform_pad_225(int), vox_transform_pad_226(int), vox_transform_pad_227(int);
-extern int vox_transform_pad_228(int), vox_transform_pad_229(int), vox_transform_pad_230(int), vox_transform_pad_231(int), vox_transform_pad_232(int), vox_transform_pad_233(int);
-extern int vox_transform_pad_234(int), vox_transform_pad_235(int);
 float __cdecl VOX_SetSceneTransform(
     VoxRenderRecord *record, CaviarSceneContext *context,
     VoxCameraBlock *camera, int step, float *output_a, float *output_b) {
@@ -434,8 +727,8 @@ Purpose: Draw the scene. Refuses to re-enter, stages the record and the
          part to the record's per-object callback or, when the shadow byte on
          the state asks for it, draws the part and its shadow through the
          second view.
-// RECOVERY_LITERAL: v1 0x00671010 0x00671014 $T16007 0x00639E60
-// RECOVERY_LITERAL: v1 0x00671014 0x00671018 $T16008 0x00639E60
+// RECOVERY_LITERAL: v1 0x00671010 0x00671014 $T15639 0x00639E60
+// RECOVERY_LITERAL: v1 0x00671014 0x00671018 $T15640 0x00639E60
 // ORIGINAL: 0x00639E60 sub_639e60 0x00639E60-0x0063A279 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned 0x00639FA9 seeds local ESP+0x10 with 1 and 0x00639FC9 clears it above the LOD cut. At 0x0063A1EC three outstanding matrix-multiply arguments make ESP+0x1C that same local; cleanup at 0x0063A1F0 removes 0x0C bytes, then 0x0063A1FB pushes the scalar as argument 5 to 0x0063F000 at 0x0063A23B.", "The main and shadow passes consume the same precomputed visibility, including shadow-only paths. Existing caller bounds checks and callback ordering are unchanged; the former bounds-pointer argument incorrectly forced the shadow low flag on."], "reason": "Pass the computed scalar LOD visibility to shadow rendering, not the address of the camera bounds."}
 // symbol    ?VOX_RenderScene@@YAXPAUVoxRenderRecord@@PAUCaviarSceneContext@@PAUVoxCameraBlock@@H@Z
