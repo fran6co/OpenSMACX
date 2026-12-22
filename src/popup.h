@@ -215,23 +215,6 @@ extern int PopupModalState;  // 0x006A721C
 class Wave;
 class FX;
 
-// The callback's dependencies, every one rebindable: the sound-enable flag
-// word (bit 0x400 gates everything), the context whose field at 0x50 turns
-// wave 0x19 into 0x25 for a secret project, the voiceover wave, the
-// forty-five entry popup wave bank with its last-played index beside it,
-// the owner whose virtual at 0x138 fires after wave 0x19, and the FX bank
-// that plays effect 0x38 after wave 0x10.
-
-// The four dependencies that are REAL OBJECTS in this binary are reached by
-// their own names: the flag word is `GamePreferences` (game.cpp,
-// 0x009A6490), the voiceover wave is `g_WAVE_GENERAL` and the forty-five
-// entry bank is `g_CPU_WAVES` (wave.cpp, 0x00945ED0 and 0x0074C5F0), and
-// the FX bank is `g_FX` (fx.cpp, 0x00749CF8) - all declared by the headers
-// this file's users already include. The last-played index has no home yet,
-// so it is real storage homed to apopup.cpp; in the image it is the
-// zero-initialised dword at 0x0074DAA4 beside the bank. The owner accessor
-// is source-owned by ambience.cpp; the clock uses the SDK import.
-extern int PopupWaveLastIndex;  // 0x0074DAA4
 void __cdecl config_popups();
 void __cdecl popups_normal();
 void __cdecl popups_small();
@@ -262,14 +245,7 @@ void __cdecl wave_it(int wave_id);
 void __cdecl veh_sprite_draw(Sprite *sprite, GraphicWin *owner, int vehicle,
                             int x, int y);
 
-/* Original popup convenience overloads recovered in apopup.cpp. */
-int __cdecl POP3(const char *section, const char *unused, int recipient,
-                 int x, int y);
-// Header inline: apopup.cpp and battle_fight's early report expand it in place;
-// battle_fight's late COMBATWIN report calls the copy at 0x0050B8D0.
-inline int __cdecl POP3(const char *section, int mode, int x, int y) {   // 0050B8D0
-    return POP3(section, static_cast<const char *>(0), mode, x, y);
-}
+#include "apopup.h"
 
 // Existing source owner: apopup.cpp, original 0x00405140.
 int __cdecl POP2(const char *caption, const char *image, int base_id);

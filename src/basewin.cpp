@@ -46,6 +46,7 @@
 #include "interface_fonts.h"
 #include "basewin.h"
 #include "fx.h"
+#include "apopup.h"  // VC6 emits the ProdPicker adjustment before PopMenu with these declarations visible.
 #include "win.h"
 #include "subinterface.h"
 #include "rectangle_operations.h"

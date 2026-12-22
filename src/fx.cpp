@@ -308,6 +308,9 @@ FX g_FX;
 // RECOVERY_OBJECT: v1 0x0074DA40 ?g_AMBIENCE@@3VAmbience@@A
 Ambience g_AMBIENCE;  // 0x0074DA40
 
+// RECOVERY_OBJECT: v2 0x0074DAA4 0x0074DAA8 ?PopupWaveLastIndex@@3HA 0x0044560C
+int PopupWaveLastIndex;  // 0x0074DAA4
+
 // ORIGINAL: 0x004455F0 ?wave_it@@YAXH@Z 0x004455F0-0x0044564D FILE BYTE_EXACT
 // size      93 bytes
 // prototype
@@ -396,11 +399,6 @@ Purpose: Sound a popup's wave. Nothing sounds unless bit 0x400 of the flag
 Return Value: n/a
 Status: Complete
 */
-// The last-played entry of the wave bank (popup.h). Zero-initialised, as
-// the image's dword at 0x0074DAA4 is.
-// RECOVERY_OBJECT: v2 0x0074DAA4 0x0074DAA8 ?PopupWaveLastIndex@@3HA 0x0044560C
-int PopupWaveLastIndex;  // 0x0074DAA4
-
 void __cdecl popup_wave_callback(BasePopTextBlock *popup, int) {
     if (!(GameDataStateStorage.fields_.game_preferences_ & 0x400)) {
         return;

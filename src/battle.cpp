@@ -16,7 +16,13 @@
  * along with OpenSMACX. If not, see <http://www.gnu.org/licenses/>.
  */
 #include "stdafx.h"
+#include "strings.h"
+#include "apopup.h"
+#include "general.h"
+#include "veh_stack.h"
+#include "faction.h"
 #include "popup.h"
+#include "veh.h"
 #include "basepop.h"
 #include "text.h"
 #include "basewin.h"
@@ -26,19 +32,15 @@
 #include "interlude.h"
 #include "time.h"
 #include "win.h"
-#include "veh.h"
 #include "council.h"
 #include "lock.h"  // map_tile_bytes() - the map-record table pointer
 #include "alpha.h"
 #include "base.h"
-#include "faction.h"
 #include "game.h"
 #include "interface_palette.h"
-#include "general.h" // range
 #include "flic.h"
 #include "log.h"
 #include "map.h"
-#include "strings.h"
 #include "palette.h"  // Reactor-zero naming observes the existing palette slot.
 #include "technology.h"
 #include "terraforming.h"
@@ -2715,7 +2717,6 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
     if (0) { nerve_gas = 3; }  if (0) { nerve_gas = 4; }  if (0) { nerve_gas = 5; }
     if (0) { nerve_gas = 6; }  if (0) { nerve_gas = 7; }  if (0) { nerve_gas = 8; }
     if (0) { nerve_gas = 9; }  if (0) { nerve_gas = 10; } if (0) { nerve_gas = 11; }
-    if (0) { nerve_gas = 12; } if (0) { nerve_gas = 13; }
 
     // 0x506B03: initial mode
     if (mode != 0 ||
@@ -2971,10 +2972,7 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
     // 0x5078E2: nerve gas bonus (inlined add_bat; label_get runs unconditionally)
     if (nerve_gas) {
         att_strength += att_strength / 2;
-        // WORKAROUND(decl): named call argument for `StringTable.get(Labels.strings_ptr[0x155])` (sg chain7, standin.py C axis):
-        // battle_fight 1438 -> 1432
-        char * standin_c18 = StringTable.get(Labels.strings_ptr[0x155]);
-        add_bat(0, 50, standin_c18);
+        add_bat(0, 50, label_text(0x155));
     }
 
     // 0x507944
@@ -4059,7 +4057,7 @@ L_50b203:
 
     // 0x50B2FA: on-screen aftermath
     if (allow_interceptor != 0) {
-        if (!(!(atk_left != 0))) {
+        if (atk_left != 0) {
             draw_tile(src_x, src_y, 1);
             draw_tile_fixup(target_x, target_y, 2, 1);
         } else {
