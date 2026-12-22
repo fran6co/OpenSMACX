@@ -115,12 +115,12 @@ SpriteBox::SpriteBox() {
     // the receiver the old hand walks computed (GraphicWin vbase through the
     // vbtable, then the Buffer base at its +0x444) is what the compiler
     // computes for a Buffer member call from this class.
-    Buffer::set_text_color(DialogDefaults[24], DialogDefaults[27],
-                           DialogDefaults[30], DialogDefaults[33]);
-    Buffer::set_text_color2(DialogDefaults[25], DialogDefaults[28],
-                            DialogDefaults[31], DialogDefaults[34]);
-    Buffer::set_text_color3(DialogDefaults[26], DialogDefaults[29],
-                            DialogDefaults[32], DialogDefaults[35]);
+    Buffer::set_text_color(DialogStyleDefaults[5], DialogStyleDefaults[8],
+                           DialogStyleDefaults[11], DialogStyleDefaults[14]);
+    Buffer::set_text_color2(DialogStyleDefaults[6], DialogStyleDefaults[9],
+                            DialogStyleDefaults[12], DialogStyleDefaults[15]);
+    Buffer::set_text_color3(DialogStyleDefaults[7], DialogStyleDefaults[10],
+                            DialogStyleDefaults[13], DialogStyleDefaults[16]);
     Buffer::set_font(DialogDefaultFonts[0], DialogDefaultFonts[1],
                      DialogDefaultFonts[2], 0);
 }
@@ -213,12 +213,12 @@ void SpriteBox::close() {
 
     spots_.shutdown();
     field_8_ = SpriteBoxDefaultField8;
-    Buffer::set_text_color(DialogDefaults[24], DialogDefaults[27],
-                           DialogDefaults[30], DialogDefaults[33]);
-    Buffer::set_text_color2(DialogDefaults[25], DialogDefaults[28],
-                            DialogDefaults[31], DialogDefaults[34]);
-    Buffer::set_text_color3(DialogDefaults[26], DialogDefaults[29],
-                            DialogDefaults[32], DialogDefaults[35]);
+    Buffer::set_text_color(DialogStyleDefaults[5], DialogStyleDefaults[8],
+                           DialogStyleDefaults[11], DialogStyleDefaults[14]);
+    Buffer::set_text_color2(DialogStyleDefaults[6], DialogStyleDefaults[9],
+                            DialogStyleDefaults[12], DialogStyleDefaults[15]);
+    Buffer::set_text_color3(DialogStyleDefaults[7], DialogStyleDefaults[10],
+                            DialogStyleDefaults[13], DialogStyleDefaults[16]);
     Buffer::set_font(DialogDefaultFonts[0], DialogDefaultFonts[1],
                      DialogDefaultFonts[2], 0);
 }

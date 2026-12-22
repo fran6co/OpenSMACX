@@ -24,6 +24,7 @@
 #include "stdafx.h"
 #include "general.h"
 #include "basebutton.h"
+#include "basebutton_defaults.h"
 #include "buttongroup.h"
 #include "palette.h"
 #include "sound.h"
@@ -40,29 +41,13 @@ uint32_t BaseButtonA98Default;  // 0x009B8E30
 #include <new>
 #include "win_pointer.h"
 
-// THE DIALOG DEFAULTS TABLE, the image's .data run 0x0069704C..0x006970DC,
-// defined with the shipped values: BaseButton's bevel color set (0x4C..0x5C,
-// which its ctor reads into color_/bevel_upper_/bevel_lower_/
-// bevel_thickness_), the dimmed "..." text color pair (0x90/0x94), the
-// twelve text-color slots (0x9C..0xD8 region - CheckBox/RadioButton/
-// SpriteBox/Dialog read these for their text_color_ members), and the
-// geometry/flag defaults (0x98 and 0xA0..0xDC). Index = (address -
-// 0x0069704C) / 4; slot 36 also supplies the default Dialog style word.
-//
-// WRITABLE, and the const it used to carry was a modelling lie: the image's
-// set_def_dialog_text_color (0x00609D50, homed just below) STORES the twelve
-// text-color slots 24..35 at runtime. Reads elsewhere are unchanged by the
-// missing const; the ctor's BYTE_EXACT claim re-measured clean on it.
-// RECOVERY_OBJECT: v2 0x0069704C 0x006970E0 ?DialogDefaults@@3PAIA 0x0058E360
-uint32_t DialogDefaults[37] = {
+// The former 0x0069704C..0x006970E0 run includes two FlatButton literals
+// at 0x00697090 and 0x00697094, followed by Dialog's own defaults.
+// RECOVERY_OBJECT: v4 0x0069704C 0x00697090 ?DialogDefaults@@3PAIA 0x0058E360 target ?BaseButtonDefaults@@3PAIA
+uint32_t BaseButtonDefaults[17] = {
     247, 7, 248, 2, 125, 0,
     0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF,
     1, 1, 1, 1, 1, 1,
-    0x002E2E2E, 0x002E2E2E,
-    320, 6, 1, 12, 255, 0,
-    0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF,
-    1, 1, 1, 1, 1, 1,
-    3,
 };
 
 // The pinned constructor stores these starts at 0x00606F77/7D; its matching COFF relocations at +0x49/+0x53 name the Win/Buffer tables.
@@ -100,13 +85,13 @@ BaseButton::BaseButton() {
     // element, including 0, straight into the operand (the same lever that
     // took close() from 2/47 to 41/47).
     field_A94_ = BaseButtonA94Default;
-    color_ = DialogDefaults[0];
-    bevel_upper_ = DialogDefaults[1];
-    bevel_lower_ = DialogDefaults[2];
-    bevel_thickness_ = DialogDefaults[3];
+    color_ = BaseButtonDefaults[0];
+    bevel_upper_ = BaseButtonDefaults[1];
+    bevel_lower_ = BaseButtonDefaults[2];
+    bevel_thickness_ = BaseButtonDefaults[3];
     field_A98_ = BaseButtonA98Default;
     field_AA4_ = 0;
-    field_AA0_ = DialogDefaults[4];
+    field_AA0_ = BaseButtonDefaults[4];
 }
 
 /*
@@ -168,13 +153,13 @@ void BaseButton::close() {
     field_AB0_ = 0;
     field_AB4_ = 0;
     field_A94_ = BaseButtonA94Default;
-    color_ = DialogDefaults[0];
-    bevel_upper_ = DialogDefaults[1];
-    bevel_lower_ = DialogDefaults[2];
-    bevel_thickness_ = DialogDefaults[3];
+    color_ = BaseButtonDefaults[0];
+    bevel_upper_ = BaseButtonDefaults[1];
+    bevel_lower_ = BaseButtonDefaults[2];
+    bevel_thickness_ = BaseButtonDefaults[3];
     field_A98_ = BaseButtonA98Default;
     field_AA4_ = 0;
-    field_AA0_ = DialogDefaults[4];
+    field_AA0_ = BaseButtonDefaults[4];
 
     if (name_ != nullptr) {
         free_if_set(name_);
@@ -294,14 +279,14 @@ int BaseButton::init(LPCSTR name, int id, int x, int y, int width, int height,
     // construction, so a set_def_text_color issued between construct and init
     // is the one that lands.
     Buffer::set_text_color(
-        static_cast<int>(DialogDefaults[5]), static_cast<int>(DialogDefaults[8]),
-        static_cast<int>(DialogDefaults[11]), static_cast<int>(DialogDefaults[14]));
+        static_cast<int>(BaseButtonDefaults[5]), static_cast<int>(BaseButtonDefaults[8]),
+        static_cast<int>(BaseButtonDefaults[11]), static_cast<int>(BaseButtonDefaults[14]));
     Buffer::set_text_color2(
-        static_cast<int>(DialogDefaults[6]), static_cast<int>(DialogDefaults[9]),
-        static_cast<int>(DialogDefaults[12]), static_cast<int>(DialogDefaults[15]));
+        static_cast<int>(BaseButtonDefaults[6]), static_cast<int>(BaseButtonDefaults[9]),
+        static_cast<int>(BaseButtonDefaults[12]), static_cast<int>(BaseButtonDefaults[15]));
     Buffer::set_text_color3(
-        static_cast<int>(DialogDefaults[7]), static_cast<int>(DialogDefaults[10]),
-        static_cast<int>(DialogDefaults[13]), static_cast<int>(DialogDefaults[16]));
+        static_cast<int>(BaseButtonDefaults[7]), static_cast<int>(BaseButtonDefaults[10]),
+        static_cast<int>(BaseButtonDefaults[13]), static_cast<int>(BaseButtonDefaults[16]));
 
     // The fourth font slot is a literal null pushed at 0x00607335, not a
     // fourth default. set_font's result is discarded, so an uninitialised
@@ -411,10 +396,10 @@ Purpose: Set the primary default text colours shared by every button.
 Status: Complete
 */
 void BaseButton::set_def_text_color(int color1, int color2, int color3, int color4) {
-    DialogDefaults[5] = static_cast<uint32_t>(color1);
-    DialogDefaults[8] = static_cast<uint32_t>(color2);
-    DialogDefaults[11] = static_cast<uint32_t>(color3);
-    DialogDefaults[14] = static_cast<uint32_t>(color4);
+    BaseButtonDefaults[5] = static_cast<uint32_t>(color1);
+    BaseButtonDefaults[8] = static_cast<uint32_t>(color2);
+    BaseButtonDefaults[11] = static_cast<uint32_t>(color3);
+    BaseButtonDefaults[14] = static_cast<uint32_t>(color4);
 }
 
 /*
@@ -430,10 +415,10 @@ Purpose: Set the secondary default text colours shared by every button.
 Status: Complete
 */
 void BaseButton::set_def_text_color2(int color1, int color2, int color3, int color4) {
-    DialogDefaults[6] = static_cast<uint32_t>(color1);
-    DialogDefaults[9] = static_cast<uint32_t>(color2);
-    DialogDefaults[12] = static_cast<uint32_t>(color3);
-    DialogDefaults[15] = static_cast<uint32_t>(color4);
+    BaseButtonDefaults[6] = static_cast<uint32_t>(color1);
+    BaseButtonDefaults[9] = static_cast<uint32_t>(color2);
+    BaseButtonDefaults[12] = static_cast<uint32_t>(color3);
+    BaseButtonDefaults[15] = static_cast<uint32_t>(color4);
 }
 
 /*
@@ -449,10 +434,10 @@ Purpose: Set the tertiary default text colours shared by every button.
 Status: Complete
 */
 void BaseButton::set_def_text_color3(int color1, int color2, int color3, int color4) {
-    DialogDefaults[7] = static_cast<uint32_t>(color1);
-    DialogDefaults[10] = static_cast<uint32_t>(color2);
-    DialogDefaults[13] = static_cast<uint32_t>(color3);
-    DialogDefaults[16] = static_cast<uint32_t>(color4);
+    BaseButtonDefaults[7] = static_cast<uint32_t>(color1);
+    BaseButtonDefaults[10] = static_cast<uint32_t>(color2);
+    BaseButtonDefaults[13] = static_cast<uint32_t>(color3);
+    BaseButtonDefaults[16] = static_cast<uint32_t>(color4);
 }
 
 /*

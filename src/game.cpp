@@ -2134,9 +2134,9 @@ again:
 
 done:
     if (~GameDataStateStorage.fields_.game_preferences_ & 0x20000000u) {
-        DialogDefaults[36] |= 4u;
+        DialogStyleDefaults[17] |= 4u;
     } else {
-        DialogDefaults[36] &= ~4u;
+        DialogStyleDefaults[17] &= ~4u;
     }
     return result;
 }

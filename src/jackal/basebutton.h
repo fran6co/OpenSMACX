@@ -164,7 +164,7 @@ class BaseButton : public GraphicWin {
   // apply_button_bevel can name the words instead of walking the object
   // address. The image writes all six at each of its three button sites
   // (0x00602EF6, 0x00603291, 0x006035DC), and the constructor seeds them from
-  // DialogDefaults[0..3] and the two BaseButtonA94/A98 defaults. Access is
+  // BaseButtonDefaults[0..3] and the two BaseButtonA94/A98 defaults. Access is
   // compile-time only: the members keep their declaration order and offsets,
   // which is what pins the layout.
   // Gamma::exec 0x005C922E: the colour store precedes the zero register load when the upper bevel goes
@@ -201,13 +201,12 @@ class BaseButton : public GraphicWin {
 static_assert(sizeof(BaseButton) == 0xAB8,
               "BaseButton layout must match the legacy ABI");
 
-// Shared defaults storage is declared once in dialog_defaults.h;
-// BaseButton uses words 0..16.
+// Shared button defaults are declared in basebutton_defaults.h.
 // 0x009B8E2C's two slots are named below (BaseButtonA94Default /
 // BaseButtonA98Default); the old `uint32_t *const BaseButtonDynamicDefaults`
 // pointer binding that stood here had zero users and is gone.
 
-// Interleaved default colour words at DialogDefaults[5..16], published by
+// Interleaved default colour words at BaseButtonDefaults[5..16], published by
 // the setters and read by init. Keep accesses on the source-owned array object:
 // the VC6 build does not fold a pointer alias to this global into direct
 // stores.

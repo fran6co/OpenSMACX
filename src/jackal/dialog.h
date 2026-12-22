@@ -139,7 +139,7 @@ class Dialog {
   // Static default shared by every dialog; __cdecl in the original.
   static int set_def_dialog_font(Font *font1, Font *font2, Font *font3);
   // 0x00609D50: no receiver (five stack arguments, bare `ret`); writes the
-  // four text-color groups of DialogDefaults.
+  // four text-color groups of DialogStyleDefaults.
   static void __cdecl set_def_dialog_text_color(int color_a, int color_b,
                                                 int color_c, int color_d,
                                                 int slot);
@@ -278,7 +278,7 @@ class Dialog {
   uint32_t laid_out_height() { return laid_out_height_ != 0 ? laid_out_height_ : requested_height_; }
   int item_width_;  // 0x64, provisional: one cell's width (CheckBox/SpriteBox layout and item rects)
   int item_height_;  // 0x68, provisional: one cell's height (SpriteBox draw: cell_height)
-  // Provisional name: ctor 0x00608C10 seeds DialogDefaults[23];
+  // Provisional name: ctor 0x00608C10 seeds DialogStyleDefaults[4];
   // EditGroup::attach 0x00611AF0 copies it into EditBox fill_color_
   uint32_t edit_fill_color_;
   Font *font1_;
@@ -349,16 +349,6 @@ static_assert(sizeof(Dialog) == 0xF4, "Dialog layout must match the original exe
 // AN ARRAY, NOT A POINTER: three fonts at 0x009B8EC0, stored into
 // directly by `set_def_dialog_font`.
 extern Font *DialogDefaultFonts[3];
-
-// THE DIALOG DEFAULTS TABLE, with an observed initialized run from
-// 0x0069704C through 0x006970DF (37 dwords; this does not prove the original
-// allocation extent; index = (address - 0x0069704C) / 4):
-// BaseButton's bevel set at [0..4], the dimmed "..." pair at [17]/[18], the
-// twelve text-color slots at [24]..[35], and the geometry/flag defaults at
-// [19]/[20]/[21]/[22]/[23]/[36]. Slot [36] is also the shared style word;
-// the original color setter's accepted slot 3 writes it through [33 + slot].
-// NOT CONST: the image's set_def_dialog_text_color (0x00609D50, homed in
-// dialog.cpp) writes the twelve text-color slots at runtime.
 
 // The zero-init .bss slots the Dialog constructor reads its field defaults
 // from (0x009B8EB4..0x009B8ED8), rebindable like ListBoxCloseDynamicDefault.

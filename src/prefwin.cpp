@@ -1296,9 +1296,9 @@ void PrefWin::display(int page) {
   Win::set_def_focus(preference_window());
   set_modal(0, pop_wait, nullptr);
   if (~GameDataStateStorage.fields_.game_preferences_ & 0x20000000)
-    DialogDefaults[36] |= 4u;
+    DialogStyleDefaults[17] |= 4u;
   else
-    DialogDefaults[36] &= ~4u;
+    DialogStyleDefaults[17] &= ~4u;
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.

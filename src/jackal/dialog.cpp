@@ -22,6 +22,13 @@
 #include "stringstruct.h"
 #include "classlist_constructor.h"
 
+// RECOVERY_OBJECT: v2 0x00697098 0x006970E0 ?DialogStyleDefaults@@3PAIA 0x00608C10
+uint32_t DialogStyleDefaults[18] = {
+    320, 6, 1, 12, 255, 0,
+    0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF,
+    1, 1, 1, 1, 1, 1,
+    3,
+};
 
 // Compiler-generated StringList deletion; no handwritten adjustor.
 /*
@@ -103,7 +110,7 @@ Purpose: Construct a Dialog: construct the embedded Heap and the item list,
 // ORIGINAL: 0x00608C10 ??0Dialog@@QAE@XZ 0x00608C10-0x00608E09 BYTE_EXACT
 // LEVER (2026-09-03, 99 of 103 -> 103 of 103): the last two assignments are
 //        the other way round from the order a reader would expect -
-//        `text_color_3d_ = DialogDefaults[35]` comes BEFORE
+//        `text_color_3d_ = DialogStyleDefaults[16]` comes BEFORE
 //        `field_1C_ = -1`. That is what puts the image's
 //        `mov edx,[0x6970d8]` (the 3d default load) above the
 //        `mov [esi+0x1c],eax` (the field_1C_ store): VC6 knows the two
@@ -125,50 +132,50 @@ Dialog::Dialog() {
     // selected_position_/field_F0_ after field_30_, field_34_ between
     // field_44_ and field_48_, and field_1C_ near the end. The three -1
     // stores are the image's one `or eax,-1` reused.
-    style_bits_ = DialogDefaults[36];
+    style_bits_ = DialogStyleDefaults[17];
     window_x_ = 0;
     window_y_ = 0;
-    requested_width_ = DialogDefaults[19];
+    requested_width_ = DialogStyleDefaults[0];
     requested_height_ = DialogField30Default;
     selected_position_ = 0;
     hover_index_ = -1;
     field_38_ = 0;
     field_3C_ = 0;
     margin_ = DialogField40Default;
-    cell_spacing_ = DialogDefaults[20];
+    cell_spacing_ = DialogStyleDefaults[1];
     glyph_width_ = DialogField34Default;
     fixed_item_height_ = -1;
-    requested_columns_ = DialogDefaults[21];
-    max_rows_ = DialogDefaults[22];
+    requested_columns_ = DialogStyleDefaults[2];
+    max_rows_ = DialogStyleDefaults[3];
     column_count_ = 0;
     row_count_ = 0;
     laid_out_width_ = 0;
     laid_out_height_ = 0;
     item_width_ = 0;
     item_height_ = 0;
-    edit_fill_color_ = DialogDefaults[23];
+    edit_fill_color_ = DialogStyleDefaults[4];
     frame_color1_ = DialogFieldACDefault;
     frame_color2_ = DialogFieldB0Default;
     frame_width_ = DialogFieldB4Default;
     focus_color_ = DialogFieldB8Default;
     font1_ = DialogDefaultFonts[0];
-    text_color_a_ = DialogDefaults[24];
-    text_color_b_ = DialogDefaults[27];
-    text_color_c_ = DialogDefaults[30];
-    text_color_d_ = DialogDefaults[33];
+    text_color_a_ = DialogStyleDefaults[5];
+    text_color_b_ = DialogStyleDefaults[8];
+    text_color_c_ = DialogStyleDefaults[11];
+    text_color_d_ = DialogStyleDefaults[14];
     font2_ = DialogDefaultFonts[1];
-    text_color_2a_ = DialogDefaults[25];
-    text_color_2b_ = DialogDefaults[28];
-    text_color_2c_ = DialogDefaults[31];
-    text_color_2d_ = DialogDefaults[34];
+    text_color_2a_ = DialogStyleDefaults[6];
+    text_color_2b_ = DialogStyleDefaults[9];
+    text_color_2c_ = DialogStyleDefaults[12];
+    text_color_2d_ = DialogStyleDefaults[15];
     font3_ = DialogDefaultFonts[2];
-    text_color_3a_ = DialogDefaults[26];
-    text_color_3b_ = DialogDefaults[29];
-    text_color_3c_ = DialogDefaults[32];
+    text_color_3a_ = DialogStyleDefaults[7];
+    text_color_3b_ = DialogStyleDefaults[10];
+    text_color_3c_ = DialogStyleDefaults[13];
     // THIS ORDER, 3d_ BEFORE field_1C_: it is what hoists the image's
     // `mov edx,[0x6970d8]` above the `mov [esi+0x1c],eax` store. See the
     // LEVER note on the marker above.
-    text_color_3d_ = DialogDefaults[35];
+    text_color_3d_ = DialogStyleDefaults[16];
     heap_size_ = -1;
     heap_size_ = -1;
 }
@@ -245,47 +252,47 @@ void Dialog::close() {
     list->current_position_ = 0;
     heap_.shutdown();
     heap_ptr_ = 0;
-    style_bits_ = DialogDefaults[36];
+    style_bits_ = DialogStyleDefaults[17];
     window_x_ = 0;
     window_y_ = 0;
-    requested_width_ = DialogDefaults[19];
+    requested_width_ = DialogStyleDefaults[0];
     requested_height_ = DialogField30Default;
     selected_position_ = 0;
     hover_index_ = -1;
     field_38_ = 0;
     field_3C_ = 0;
     margin_ = DialogField40Default;
-    cell_spacing_ = DialogDefaults[20];
+    cell_spacing_ = DialogStyleDefaults[1];
     fixed_item_height_ = -1;
     glyph_width_ = DialogField34Default;
-    requested_columns_ = DialogDefaults[21];
-    max_rows_ = DialogDefaults[22];
+    requested_columns_ = DialogStyleDefaults[2];
+    max_rows_ = DialogStyleDefaults[3];
     column_count_ = 0;
     row_count_ = 0;
     laid_out_width_ = 0;
     laid_out_height_ = 0;
     item_width_ = 0;
     item_height_ = 0;
-    edit_fill_color_ = DialogDefaults[23];
+    edit_fill_color_ = DialogStyleDefaults[4];
     frame_color1_ = DialogFieldACDefault;
     frame_color2_ = DialogFieldB0Default;
     frame_width_ = DialogFieldB4Default;
     focus_color_ = DialogFieldB8Default;
     font1_ = DialogDefaultFonts[0];
-    text_color_a_ = DialogDefaults[24];
-    text_color_b_ = DialogDefaults[27];
-    text_color_c_ = DialogDefaults[30];
-    text_color_d_ = DialogDefaults[33];
+    text_color_a_ = DialogStyleDefaults[5];
+    text_color_b_ = DialogStyleDefaults[8];
+    text_color_c_ = DialogStyleDefaults[11];
+    text_color_d_ = DialogStyleDefaults[14];
     font2_ = DialogDefaultFonts[1];
-    text_color_2a_ = DialogDefaults[25];
-    text_color_2b_ = DialogDefaults[28];
-    text_color_2c_ = DialogDefaults[31];
-    text_color_2d_ = DialogDefaults[34];
+    text_color_2a_ = DialogStyleDefaults[6];
+    text_color_2b_ = DialogStyleDefaults[9];
+    text_color_2c_ = DialogStyleDefaults[12];
+    text_color_2d_ = DialogStyleDefaults[15];
     font3_ = DialogDefaultFonts[2];
-    text_color_3a_ = DialogDefaults[26];
-    text_color_3b_ = DialogDefaults[29];
-    text_color_3c_ = DialogDefaults[32];
-    text_color_3d_ = DialogDefaults[35];
+    text_color_3a_ = DialogStyleDefaults[7];
+    text_color_3b_ = DialogStyleDefaults[10];
+    text_color_3c_ = DialogStyleDefaults[13];
+    text_color_3d_ = DialogStyleDefaults[16];
     heap_size_ = -1;
 }
 
@@ -1066,10 +1073,10 @@ void __cdecl Dialog::set_def_dialog_text_color(
     if (slot < 0 || slot > 3) {
         slot = 0;
     }
-    DialogDefaults[24 + slot] = color_a;
-    DialogDefaults[27 + slot] = color_b;
-    DialogDefaults[30 + slot] = color_c;
-    DialogDefaults[33 + slot] = color_d;
+    DialogStyleDefaults[5 + slot] = color_a;
+    DialogStyleDefaults[8 + slot] = color_b;
+    DialogStyleDefaults[11 + slot] = color_c;
+    DialogStyleDefaults[14 + slot] = color_d;
 }
 
 /*

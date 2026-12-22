@@ -42,7 +42,7 @@ extern Font g_JACKAL_FONT;
  *     below 0x006A8000   the image holds the bytes. Read them and write the
  *                        value into the source - `DefaultFontFace` in
  *                        interface_fonts.h is 0x00691B2C holding 0x00691BD4,
- *                        which is "Arial"; the final observed DialogDefaults
+ *                        which is "Arial"; the final observed DialogStyleDefaults
  *                        word is stored as 3.
  *     at or above        zero-fill. No bytes exist in the file, so C++
  *                        zero-initialisation at namespace scope IS the
