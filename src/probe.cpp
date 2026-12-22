@@ -16,10 +16,9 @@
  * along with OpenSMACX. If not, see <http://www.gnu.org/licenses/>.
  */
 #include "stdafx.h"
-#include "faction.h"
+#include "random.h"
+#include "labels.h"
 #include "strings.h"
-#include "basepop.h"
-#include "probe.h"
 
 #include <mmsystem.h>
 // 0x005A58D0 (`jmp [__imp__timeGetTime@0]`, among probe's own COMDATs, called
@@ -31,11 +30,16 @@
 // symbol    ?probe_time@@YAKXZ
 inline DWORD probe_time() { return timeGetTime(); }
 
-#include "alpha.h"
+#include "apopup.h"
+#include "general.h"
+#include "basepop.h"
+#include "map.h"
+#include "faction.h"
+#include "probe.h"
+
 #include "tutwin.h"
 #include "console.h"
 #include "infowin.h"
-#include "random.h"
 #include "reportif.h"
 #include "xpops.h"
 
@@ -47,10 +51,9 @@ inline DWORD probe_time() { return timeGetTime(); }
 #include "sprite.h"
 #include "text.h"
 
+#include "alpha.h"
 #include "base.h"
 #include "game.h"
-#include "general.h"
-#include "map.h"
 #include "technology.h"
 #include "veh.h"
 #include "base_port.h"

@@ -807,26 +807,11 @@ void __cdecl labels_shutdown();
 LPSTR __cdecl text_get();
 LPSTR __cdecl text_item();
 
-int __cdecl tech_item();
-
 static const int DefaultHurryPercent = 100;
 static const int DefaultTechCostPercent = 100;
 void __cdecl clear_faction(Player *player);
 
-struct Label {
-    LPSTR *strings_ptr;
-    int count;
-};
-
-extern Label Labels;  // 0x009B90F8; storage and lifecycle owned by strings.cpp
-
-// say_label is a header inline like says and space: the image calls it out
-// of line only from probe (one site), whose object contributes the copy just
-// after probe (0x005A5880, beside space's), and expands it elsewhere.
-inline void __cdecl say_label(int label_offset) {   // 005A5880
-    LPSTR label_value = Labels.strings_ptr[label_offset];
-    strcat(StringTemp, StringTable.get(label_value));
-}
+#include "labels.h"
 
 // BODY IN alpha.h: "Original Offset: n/a" - a helper the recovery added, not
 // a function the image has its own address for. `say_base` (base.cpp) needs
