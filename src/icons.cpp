@@ -4844,6 +4844,28 @@ int InterfaceTopLeftMetric;             // 0x0078DD7C
 // RECOVERY_OBJECT: v1 0x0078A30C ?InterfaceMidRightMetric@@3HA
 int InterfaceMidRightMetric;            // 0x0078A30C
 
+// The frame pieces on iface.pcx have one-pixel gutters.
+enum InterfaceFrame {
+    FrameLeftX = 547, FrameLeftWidth = 77,
+    FrameCenterX = FrameLeftX + FrameLeftWidth + 1, FrameCenterWidth = 36,
+    FrameRightX = FrameCenterX + FrameCenterWidth + 1, FrameRightWidth = 61,
+    FrameTopY = 38, FrameTopHeight = 66,
+    FrameMiddleY = FrameTopY + FrameTopHeight + 1, FrameMiddleHeight = 38,
+    FrameBottomY = FrameMiddleY + FrameMiddleHeight + 1, FrameBottomHeight = 41,
+    NonCaptionY = 195, NonCaptionHeight = 31,
+    NonCaptionLeftWidth = 35,
+    NonCaptionCenterX = FrameLeftX + NonCaptionLeftWidth + 1, NonCaptionCenterWidth = 48,
+    NonCaptionRightX = NonCaptionCenterX + NonCaptionCenterWidth + 1, NonCaptionRightWidth = 36
+};
+
+enum BaseButtonPiece {
+    FirstRowLeft = 18, FirstRowCenter, FirstRowRight,
+    SecondRowLeft, SecondRowCenter, SecondRowRight,
+    ThirdRowLeft, ThirdRowCenter, ThirdRowRight
+};
+
+enum InterfaceSwatches { SwatchX = 931, SwatchStartY = 2, SwatchStep = 11, SwatchCount = 10 };
+
 // ORIGINAL: 0x00455610 ?load_interface@@YAXH@Z 0x00455610-0x00455E41 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/unrecovered/00455610.cpp: retained original spans and seed history", "source:recovery/tasks/popup-font-configuration-owner-closure.json: coordinator-authorized ownership scope", "manual: independent frozen C++ review of original callback, font style order, palette, geometry and sprite assignments", "compiler:build/recovery/popup-font-physical-emission.json;build/recovery/interface-producer-physical.json: actual emitted symbols in both historical flag sets"], "reason": "Original-backed real font/default producer and consumer closure through source-owned storage and C++ classes; preserves seed extents and historical matching obligations without granting a new claim."}
 // symbol    ?load_interface@@YAXH@Z
@@ -4851,22 +4873,22 @@ void __cdecl load_interface(int mode) {
     Buffer &canvas = g_PCX_PARSE_TEMP_BUFFER1;
     GraphicWinFieldA0CDefault = &def_caption_draw;
     canvas.load_pcx("iface.pcx", 0, 10, 0xEC);
-    int y = 2;
-    for (int i = 0; i < 10; ++i, y += 11)
-        IfaceColorTable[i] = canvas.get_pixel(0x3A3, y);
+    int y = SwatchStartY;
+    for (int i = 0; i < SwatchCount; ++i, y += SwatchStep)
+        IfaceColorTable[i] = canvas.get_pixel(SwatchX, y);
 
     canvas.change_color(0x108, 0x109);
-    sub_450ed0(&g_IFACE_GENERAL_WINDOWS_TOP_LEFT_SPRITE, 0x223, 0x26, 0x4D, 0x42);
-    sub_450ed0(&g_IFACE_GENERAL_WINDOWS_TOP_RIGHT_SPRITE, 0x296, 0x26, 0x3D, 0x42);
-    sub_450ed0(&g_IFACE_GENERAL_WINDOWS_BOT_LEFT_SPRITE, 0x223, 0x90, 0x4D, 0x29);
-    sub_450ed0(&g_IFACE_GENERAL_WINDOWS_BOT_RIGHT_SPRITE, 0x296, 0x90, 0x3D, 0x29);
-    sub_450ed0(&g_IFACE_GENERAL_WINDOWS_TOP_MID_SPRITE, 0x271, 0x26, 0x24, 0x42);
-    sub_450ed0(&g_IFACE_GENERAL_WINDOWS_BOT_MID_SPRITE, 0x271, 0x90, 0x24, 0x29);
-    sub_450ed0(&g_IFACE_GENERAL_WINDOWS_MID_LEFT_SPRITE, 0x223, 0x69, 0x4D, 0x26);
-    sub_450ed0(&g_IFACE_GENERAL_WINDOWS_MID_RIGHT_SPRITE, 0x296, 0x69, 0x3D, 0x26);
-    sub_450ed0(&g_IFACE_GENERAL_WINDOWS_NONCAP_LEFT_SPRITE, 0x223, 0xC3, 0x23, 0x1F);
-    sub_450ed0(&g_IFACE_GENERAL_WINDOWS_NONCAP_MID_SPRITE, 0x247, 0xC3, 0x30, 0x1F);
-    sub_450ed0(&g_IFACE_GENERAL_WINDOWS_NONCAP_RIGHT_SPRITE, 0x278, 0xC3, 0x24, 0x1F);
+    sub_450ed0(&g_IFACE_GENERAL_WINDOWS_TOP_LEFT_SPRITE, FrameLeftX, FrameTopY, FrameLeftWidth, FrameTopHeight);
+    sub_450ed0(&g_IFACE_GENERAL_WINDOWS_TOP_RIGHT_SPRITE, FrameRightX, FrameTopY, FrameRightWidth, FrameTopHeight);
+    sub_450ed0(&g_IFACE_GENERAL_WINDOWS_BOT_LEFT_SPRITE, FrameLeftX, FrameBottomY, FrameLeftWidth, FrameBottomHeight);
+    sub_450ed0(&g_IFACE_GENERAL_WINDOWS_BOT_RIGHT_SPRITE, FrameRightX, FrameBottomY, FrameRightWidth, FrameBottomHeight);
+    sub_450ed0(&g_IFACE_GENERAL_WINDOWS_TOP_MID_SPRITE, FrameCenterX, FrameTopY, FrameCenterWidth, FrameTopHeight);
+    sub_450ed0(&g_IFACE_GENERAL_WINDOWS_BOT_MID_SPRITE, FrameCenterX, FrameBottomY, FrameCenterWidth, FrameBottomHeight);
+    sub_450ed0(&g_IFACE_GENERAL_WINDOWS_MID_LEFT_SPRITE, FrameLeftX, FrameMiddleY, FrameLeftWidth, FrameMiddleHeight);
+    sub_450ed0(&g_IFACE_GENERAL_WINDOWS_MID_RIGHT_SPRITE, FrameRightX, FrameMiddleY, FrameRightWidth, FrameMiddleHeight);
+    sub_450ed0(&g_IFACE_GENERAL_WINDOWS_NONCAP_LEFT_SPRITE, FrameLeftX, NonCaptionY, NonCaptionLeftWidth, NonCaptionHeight);
+    sub_450ed0(&g_IFACE_GENERAL_WINDOWS_NONCAP_MID_SPRITE, NonCaptionCenterX, NonCaptionY, NonCaptionCenterWidth, NonCaptionHeight);
+    sub_450ed0(&g_IFACE_GENERAL_WINDOWS_NONCAP_RIGHT_SPRITE, NonCaptionRightX, NonCaptionY, NonCaptionRightWidth, NonCaptionHeight);
 
     NCSprites defaults;
     defaults.top_left = &g_IFACE_GENERAL_WINDOWS_TOP_LEFT_SPRITE;
@@ -4884,21 +4906,21 @@ void __cdecl load_interface(int mode) {
     GraphicWin::load_all_nc_sprites_from_defs();
 
     // These are borrowed entries into BasePop's default button rows.
-    BasePopDefaultBlock31E8[0] = &g_BASEWIN_SPRITES[18];
-    BasePopDefaultBlock31E8[1] = &g_BASEWIN_SPRITES[21];
-    BasePopDefaultBlock31E8[2] = &g_BASEWIN_SPRITES[24];
-    BasePopDefaultBlock31F4[0] = &g_BASEWIN_SPRITES[20];
-    BasePopDefaultBlock31F4[1] = &g_BASEWIN_SPRITES[23];
-    BasePopDefaultBlock31F4[2] = &g_BASEWIN_SPRITES[26];
-    BasePopDefaultBlock31D0[0] = &g_BASEWIN_SPRITES[19];
-    BasePopDefaultBlock31D0[1] = &g_BASEWIN_SPRITES[22];
-    BasePopDefaultBlock31D0[2] = &g_BASEWIN_SPRITES[25];
-    PushButtonDefaults[4] = &g_BASEWIN_SPRITES[18];
-    PushButtonDefaults[13] = &g_BASEWIN_SPRITES[24];
-    PushButtonDefaults[2] = &g_BASEWIN_SPRITES[19];
-    PushButtonDefaults[11] = &g_BASEWIN_SPRITES[25];
-    PushButtonDefaults[5] = &g_BASEWIN_SPRITES[20];
-    PushButtonDefaults[14] = &g_BASEWIN_SPRITES[26];
+    BasePopDefaultBlock31E8[0] = &g_BASEWIN_SPRITES[FirstRowLeft];
+    BasePopDefaultBlock31E8[1] = &g_BASEWIN_SPRITES[SecondRowLeft];
+    BasePopDefaultBlock31E8[2] = &g_BASEWIN_SPRITES[ThirdRowLeft];
+    BasePopDefaultBlock31F4[0] = &g_BASEWIN_SPRITES[FirstRowRight];
+    BasePopDefaultBlock31F4[1] = &g_BASEWIN_SPRITES[SecondRowRight];
+    BasePopDefaultBlock31F4[2] = &g_BASEWIN_SPRITES[ThirdRowRight];
+    BasePopDefaultBlock31D0[0] = &g_BASEWIN_SPRITES[FirstRowCenter];
+    BasePopDefaultBlock31D0[1] = &g_BASEWIN_SPRITES[SecondRowCenter];
+    BasePopDefaultBlock31D0[2] = &g_BASEWIN_SPRITES[ThirdRowCenter];
+    PushButtonDefaults[4] = &g_BASEWIN_SPRITES[FirstRowLeft];
+    PushButtonDefaults[13] = &g_BASEWIN_SPRITES[ThirdRowLeft];
+    PushButtonDefaults[2] = &g_BASEWIN_SPRITES[FirstRowCenter];
+    PushButtonDefaults[11] = &g_BASEWIN_SPRITES[ThirdRowCenter];
+    PushButtonDefaults[5] = &g_BASEWIN_SPRITES[FirstRowRight];
+    PushButtonDefaults[14] = &g_BASEWIN_SPRITES[ThirdRowRight];
     PushButtonDefaults[6] = 0;
     PushButtonDefaults[15] = 0;
     PushButtonDefaults[7] = 0;
@@ -4913,15 +4935,15 @@ void __cdecl load_interface(int mode) {
     PushButtonDefaults[17] = 0;
     // Mac witness order: the FlatButton defaults as one block, then the three
     // constant metrics, then the sprite-derived ones (18 -> 5 fe rows).
-    FlatButtonDefaultTopLeft[0] = &g_BASEWIN_SPRITES[18];
-    FlatButtonDefaultTopLeft[1] = &g_BASEWIN_SPRITES[21];
-    FlatButtonDefaultTopLeft[2] = &g_BASEWIN_SPRITES[24];
-    FlatButtonDefaultTopTiles[0] = &g_BASEWIN_SPRITES[19];
-    FlatButtonDefaultTopTiles[1] = &g_BASEWIN_SPRITES[22];
-    FlatButtonDefaultTopTiles[2] = &g_BASEWIN_SPRITES[25];
-    FlatButtonDefaultTopRight[0] = &g_BASEWIN_SPRITES[20];
-    FlatButtonDefaultTopRight[1] = &g_BASEWIN_SPRITES[23];
-    FlatButtonDefaultTopRight[2] = &g_BASEWIN_SPRITES[26];
+    FlatButtonDefaultTopLeft[0] = &g_BASEWIN_SPRITES[FirstRowLeft];
+    FlatButtonDefaultTopLeft[1] = &g_BASEWIN_SPRITES[SecondRowLeft];
+    FlatButtonDefaultTopLeft[2] = &g_BASEWIN_SPRITES[ThirdRowLeft];
+    FlatButtonDefaultTopTiles[0] = &g_BASEWIN_SPRITES[FirstRowCenter];
+    FlatButtonDefaultTopTiles[1] = &g_BASEWIN_SPRITES[SecondRowCenter];
+    FlatButtonDefaultTopTiles[2] = &g_BASEWIN_SPRITES[ThirdRowCenter];
+    FlatButtonDefaultTopRight[0] = &g_BASEWIN_SPRITES[FirstRowRight];
+    FlatButtonDefaultTopRight[1] = &g_BASEWIN_SPRITES[SecondRowRight];
+    FlatButtonDefaultTopRight[2] = &g_BASEWIN_SPRITES[ThirdRowRight];
     FlatButtonDefaultBottomLeft[0] = 0;
     FlatButtonDefaultBottomLeft[1] = 0;
     FlatButtonDefaultBottomLeft[2] = 0;
