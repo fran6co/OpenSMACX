@@ -2815,6 +2815,14 @@ int __cdecl alien_base(int veh_id, int x, int y) {
 }
 
 
+// RECOVERY_LITERAL: v1 0x0068E834 0x0068E845 $SG58780 0x00566810
+// RECOVERY_LITERAL: v1 0x0068E848 0x0068E856 $SG58781 0x00566810
+// RECOVERY_LITERAL: v1 0x0068E858 0x0068E868 $SG58783 0x00566810
+// RECOVERY_LITERAL: v1 0x0068E868 0x0068E879 $SG58784 0x00566810
+// RECOVERY_LITERAL: v1 0x0068E87C 0x0068E88C $SG58785 0x00566810
+// RECOVERY_LITERAL: v1 0x0068E88C 0x0068E89A $SG58786 0x00566810
+// RECOVERY_LITERAL: v1 0x0068E89C 0x0068E8BA $SG58816 0x00566810
+// RECOVERY_LITERAL: v1 0x0068E8BC 0x0068E8D0 $SG58818 0x00566810
 // ORIGINAL: 0x00566810 ?alien_move@@YAHH@Z 0x00566810-0x005678B9 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["historical retired seed src/unrecovered/00566810.cpp", "recovery/tasks/alien-buster-owner-oct5.json", "pinned full native instruction/argument and directed-field review; compiler-observed current function symbol", "PlayerData sites[14].base_id alias: native addresses and compiler offsetof witness; original policy order checked by actual-product controls"], "reason": "Full vehicle-owner semantic recovery with actual Base, PlayerData, vehicle, map and callback relationships. Preserve original no-base adjacent-storage reads, native radius exits and uninitialized launch scratch; byte restoration and runtime fidelity remain unfinished."}
 // symbol    ?alien_move@@YAHH@Z
