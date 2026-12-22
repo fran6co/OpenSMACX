@@ -24,6 +24,7 @@ class GraphicWin;
 class Texture;
 class CheckBox;  // controls may draw their selected-state sprites
 class RadioButton;  // controls may draw their selected-state sprites
+class BasePop;  // popup backgrounds use the sprite dimensions and transparency
 
 class Heap;
 
