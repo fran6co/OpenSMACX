@@ -144,10 +144,8 @@ inline PlayerList::~PlayerList() {
 // base stage to unwind (~Net 0x004E34D0, six states); readers cast the
 // ring payload.
 class SessionStruct : public virtual HeapNew {
-  // Consumer access to the measured nested entry list; no parallel storage.
-  friend class NetSessionPickerWin;
  public:
-  SessionStruct() {}  // Only the bases and player list are constructed.
+  // Implicit construction initializes the bases and player list only.
   // No user destructor: the implicit one (0x00402DD0) does not restage
   // this node's table before destroying entries_.
   // RECOVERY_MEMBER: v1 SessionStruct session_name_ 0x4 0x005D4890
@@ -175,10 +173,16 @@ class SessionStruct : public virtual HeapNew {
     }
   }
 
+  PlayerList &players();
+  int listed_players() const;
+
  private:
   // RECOVERY_MEMBER: v2 SessionStruct entries_ PlayerList 0x2C 0x0062D6A0
   PlayerList entries_;             // +2C, natural member destruction
 };
+
+inline PlayerList &SessionStruct::players() { return entries_; }
+inline int SessionStruct::listed_players() const { return entries_.entry_count_; }
 
 static_assert(sizeof(SessionStruct) == 0x60,
               "allocation node extent from original allocation and virtual base");

@@ -98,7 +98,6 @@
 // RECOVERY_GENERATED: v1 vtable 0x0066A730 0x0066A738 ??_7PopMenu@@6BBuffer@@PullDown@@@ 0x00421640
 class PopMenu : public Popup, public PullDown {
  public:
-  PopMenu() { ; }
   // Original 0x00421400 is compiler-generated: PullDown then Popup in
   // reverse base order. A user-declared destructor, even an empty one,
   // restages PopMenu's own tables first, which the image does not do.

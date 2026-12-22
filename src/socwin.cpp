@@ -27,6 +27,7 @@
 // symbol    _$E14
 #include "stdafx.h"
 #include "font_metrics.h"
+#include "sprite.h"
 #include "buffer.h"
 #include "socialwin.h"
 #include "win.h"

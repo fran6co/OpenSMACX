@@ -568,7 +568,7 @@ void NetSessionPickerWin::draw_selected_rows() {
   // operation passes the exact SessionStruct* payload as that ID.
   SessionStruct *selected = reinterpret_cast<SessionStruct *>(
       static_cast<uintptr_t>(static_cast<unsigned int>(selected_id)));
-  PlayerList &list = selected->entries_;
+  PlayerList &list = selected->players();
 
   rect = *rows;
   rect.top += static_cast<int>(selected->max_players_) * tail_.row_height_;
@@ -584,7 +584,7 @@ void NetSessionPickerWin::draw_selected_rows() {
                          tail_.selected_text_color_c_,
                          tail_.selected_text_color_d_, tail_.selected_text_color_e_);
 
-  for (int i = 0; i < selected->entries_.entry_count_; i++) {
+  for (int i = 0; i < selected->listed_players(); i++) {
     list.next_entry();
     if (list.current_ != 0) {
       PlayerStruct *payload = list.current_entry();
