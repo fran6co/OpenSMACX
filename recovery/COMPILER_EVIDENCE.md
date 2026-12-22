@@ -652,6 +652,24 @@ the shared return at 0x00406840 between StringList and Sprite. Check both
 folds together when reconstructing these inline definitions. The partition
 indices depend on the complete candidate sequence.
 
+The two Ambience addresses constrain both folding and destructor generation.
+At 0x00448396 the deleting destructor calls 0x004483C0. That target is
+exactly one five-byte jump to Midi::~Midi at 0x004C7670. An empty
+`virtual ~Ambience() {}` moves the deleting contribution from sound.cpp
+to fx.cpp and puts both symbols at the expected addresses under the
+c5a93ffe6 build policy. It also writes the Ambience vptr before the jump,
+extending the target to eleven bytes. Keep the implicit destructor while
+recovering the order. Check the call destination and the complete jump
+even when both MAP addresses agree.
+
+The five leading ClassList objects share compiler-generated contributions.
+Reordering them can change which object first provides each contribution.
+For c5a93ffe6, all 120 object orders were linked with the existing order
+file. None selected the frame.obj unwind filter at 0x00648C08 or placed
+both Ambience bodies correctly. A sort replay for a new object order
+needs the newly selected inputs, since permuting slices of the old trace
+can predict folds that the actual linker never sees.
+
 With ordinary main.cpp flags, switching from Wine to the media DLL
 moved original-address agreement from 3,205 to 5,301 of 5,666 functions.
 With /Gy on main.cpp the corresponding counts were 3,783 and 3,293.
