@@ -41,6 +41,32 @@ only. Splitting a callee from its callers changed code generation and
 displaced later functions. Recover actual boundaries from independent
 evidence such as inlining, contribution order and data ownership.
 
+## Distinguishing LINK contributions from later PE changes
+
+The pinned expansion image has two import directories. Use RVAs throughout.
+The PE header selects the one at 0x60A000. Its lookup tables follow descriptor
+order, its named imports have zero hints, and its descriptors point back to
+the IAT at 0x269000. For placement, compare each DLL and name or ordinal at
+its actual FirstThunk slot. Matching the set of imports or the DLL start
+addresses alone misses permutations within a DLL.
+
+The older descriptor array survives at 0x280528, immediately after the
+exception data. Its lookup tables start at 0x280618. The nine descriptors
+with nonzero OriginalFirstThunk yield 68 imports, all at the same IAT slots
+as in the active directory. All 64 named entries there have the same hints
+as the VC6 import libraries. KERNEL32 and USER32 have zero OriginalFirstThunk
+in the older array. Use the active directory for those 153 identities.
+Comparing the active hints with VC6's would misdiagnose an SDK mismatch.
+
+Two section ends need separate provenance. The last exception handler
+ends at exclusive RVA 0x2639AD. A 24-byte string-length routine follows
+it through the end of .text. The empty export directory at 0x281870 has
+size 0x34 including the module name. A further 13 characters spelling
+`GetSysteminfo` extend .rdata beyond that directory. The export count is
+zero, so the adjacent string supplies no evidence for a C++ export.
+The local base-game image ends those sections at the handler and module
+name respectively. The origin of the expansion's extra tails remains open.
+
 ## Structural questions first
 
 - Regrouping MainInterface exposed duplicate dynamic initialization: a Wave
