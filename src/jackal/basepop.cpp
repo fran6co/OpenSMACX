@@ -391,11 +391,6 @@ struct BasePopDefaultWindowLayout {
     uint32_t loc_y;
 };
 
-// RECOVERY_OBJECT: v1 0x00697008 _BasePopInitialCancelCaption
-static char BasePopInitialCancelCaption[] = "Cancel";
-// RECOVERY_OBJECT: v1 0x00697010 _BasePopInitialOkCaption
-static char BasePopInitialOkCaption[] = "OK";
-
 BasePopDefaultWindowLayout BasePopDefaultLayout;  // 0x009B8D04
 
 static inline int replace_caption(char *&, char *, int);
@@ -2843,8 +2838,10 @@ int __cdecl BasePop::init_class() {
     BasePopDefaultStringFonts[0] = FontDefault;
     BasePopDefaultButtonFonts[0] = FontDefault;
 
-    set_def_cancel_text(BasePopInitialCancelCaption);
-    set_def_ok_text(BasePopInitialOkCaption);
+    // RECOVERY_OBJECT: v6 0x00697008 _BasePopInitialCancelCaption target local $SG45505
+    // RECOVERY_OBJECT: v6 0x00697010 _BasePopInitialOkCaption target local $SG45506
+    set_def_cancel_text("Cancel");
+    set_def_ok_text("OK");
 
     PopupInstanceSlotA = PopupAllocHook();
     if (PopupInstanceSlotA == 0) {
