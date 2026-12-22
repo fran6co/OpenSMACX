@@ -1882,20 +1882,15 @@ void __cdecl clear_scenario() {
 // address CSE that pulls `reload` into one cached piece across both
 // setup_player loops. The two "formal"/"noun" label reads are written out
 // (argument before `this`, as 0x005B3C71).
-// The image passes zero-filled 0x945E78/0x945E7C cells, not literals, as
-// the cleared "Latest Save"/"Latest Scenario" values; nothing else
-// references either cell. Names are descriptive.
-// RECOVERY_OBJECT: v1 0x00945E78 ?LatestSaveCleared@@3PADA
-char LatestSaveCleared[4];
-// RECOVERY_OBJECT: v1 0x00945E7C ?LatestScenarioCleared@@3PADA
-char LatestScenarioCleared[4];
+// RECOVERY_LITERAL: v1 0x00945E78 0x00945E79 $SG65638 0x005B3920
+// RECOVERY_LITERAL: v1 0x00945E7C 0x00945E7D $SG65640 0x005B3920
 
 void __cdecl setup_game(int reload) {
     int rejected;
     GameDataStateStorage.fields_.legacy_game_save_name_[0] = 0;
 
-    prefs_put("Latest Save", LatestSaveCleared);
-    prefs_put("Latest Scenario", LatestScenarioCleared);
+    prefs_put("Latest Save", "");
+    prefs_put("Latest Scenario", "");
     if (GameDataStateStorage.fields_.diff_level_current_ == 0 && reload == 0 &&
         prefs_get("DontResetBeginnerPrefs", 0, 0) == 0) {
         prefs_load(1);

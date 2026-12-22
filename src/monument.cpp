@@ -46,13 +46,8 @@ MonuWin MonumentWindowGlobal;
 // RECOVERY_OBJECT: v2 0x007FD634 0x007FD638 ?MonumentWindowCount@@3HA 0x00476A50
 int MonumentWindowCount;
 
-// The window captions the two GraphicWin::init calls pass; each is
-// referenced only by MonuWin::init (0x4722BB, 0x472361) and lies in the
-// uninitialised .data tail after MonumentWindowCount.
-// RECOVERY_OBJECT: v2 0x007FD63C 0x007FD640 ?MonuWinWindowedTitle@@3PADA 0x00472230
-char MonuWinWindowedTitle[4];
-// RECOVERY_OBJECT: v2 0x007FD640 0x007FD644 ?MonuWinFullscreenTitle@@3PADA 0x00472230
-char MonuWinFullscreenTitle[4];
+// RECOVERY_LITERAL: v1 0x007FD63C 0x007FD63D $SG58586 0x00472230
+// RECOVERY_LITERAL: v1 0x007FD640 0x007FD641 $SG58594 0x00472230
 
 // Main initialization pass.  The coordinate tables and sprite source
 // rectangles below are the observed constructor-owned UI data; all storage
@@ -77,7 +72,7 @@ int MonuWin::init() {
     origin_x_ = 0;
     origin_y_ = 0;
     set_rectangle_dimensions(&client_rect_, 0, 0, width, height);
-    GraphicWin::init(0, 0, 0x320, 0x258, MonuWinWindowedTitle, 0x1000000, 0, 0, 0);
+    GraphicWin::init(0, 0, 0x320, 0x258, "", 0x1000000, 0, 0, 0);
   } else {
     const int width = window_width_;
     const int x = (0x400 - width) / 2;
@@ -91,7 +86,7 @@ int MonuWin::init() {
       int y = WinScreenHeight - 0x300;
       int x = (WinScreenWidth - 0x400) / 2;
       GraphicWin::init(x, y, 0x400, 0x300,
-                       MonuWinFullscreenTitle, 0x1000000, 0, 0, 0);
+                       "", 0x1000000, 0, 0, 0);
     }
   }
   frame_or_page_ = ReportIfGlobal.font12_->line_advance();

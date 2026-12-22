@@ -34,10 +34,7 @@
 // adjacent to the replay sound object, not an image-text pointer.
 // RECOVERY_OBJECT: v2 0x00945E00 0x00945E08 ?ReplayLocalizedPrefix@@3PADA 0x005AD9E0
 char ReplayLocalizedPrefix[8];
-// The short localized replay title at 0x00945DFC is a distinct four-byte
-// writable object, immediately before ReplayLocalizedPrefix.
-// RECOVERY_OBJECT: v2 0x00945DFC 0x00945E00 ?ReplayLocalizedTitle@@3PADA 0x005AD720
-char ReplayLocalizedTitle[4];
+// RECOVERY_LITERAL: v1 0x00945DFC 0x00945DFD $SG49536 0x005AD720
 
 /*
 Purpose: ?on_left_click@ReplayWin@@QAEXHH@Z - dispatch to slot 0xe8 of this object's OWN
@@ -388,7 +385,7 @@ void ReplayWin::init() {
 
     year_label_[0] = 0;
     // The initial title is "Replay"; the timer later prefixes the year with "Replay: ".
-    strcat(year_label_, Language == 0 ? "Replay" : ReplayLocalizedTitle);
+    strcat(year_label_, Language == 0 ? "Replay" : "");
 
     rect.top += 0x17;
     rect.bottom -= 0x17;

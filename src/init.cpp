@@ -2432,20 +2432,17 @@ Popup ConfigFactionPreview;
 // RECOVERY_OBJECT: v2 0x00945818 0x0094581C ?ConfigFactionDetailMode@@3HA 0x005898A0
 int ConfigFactionDetailMode;
 
-// The image uses this zero-filled byte string only as initial prompt text.
-// The adjacent PronounBuffer is independently owned; no overlay is introduced.
-// RECOVERY_OBJECT: v1 0x00945834 ?ConfigRandomLeaderInitial@@3PADA
-char ConfigRandomLeaderInitial[4];
+// RECOVERY_LITERAL: v1 0x00945834 0x00945835 $SG64981 0x00589D30
 
 // ORIGINAL: 0x005898A0 ?thumb_routine@@YAXH@Z 0x005898A0-0x00589A24 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["historical seed:src/recovered/units/005898a0.cpp", "pinned:5898A0..589A24; preview9403E0; detail945818; diplomacy art78EE48 with65C faction stride", "source:Popup537C and PickWin redraw/ListBox cdecl(int) callback contract; allocation/lifetime selection still requires native qualification"], "reason": "Typed shared faction preview callback with real Popup/SpriteBox/FactionArt owners and genuine global storage; no executable-address aliases or manual vtables."}
-// RECOVERY_LITERAL: v1 0x0068F5C0 0x0068F5CB $SG64740 0x005898A0
-// RECOVERY_LITERAL: v1 0x0068F5CC 0x0068F5D2 $SG64742 0x005898A0
-// RECOVERY_LITERAL: v1 0x0068F5D4 0x0068F5DF $SG64744 0x005898A0
+// RECOVERY_LITERAL: v1 0x0068F5C0 0x0068F5CB $SG64739 0x005898A0
+// RECOVERY_LITERAL: v1 0x0068F5CC 0x0068F5D2 $SG64741 0x005898A0
+// RECOVERY_LITERAL: v1 0x0068F5D4 0x0068F5DF $SG64743 0x005898A0
 void __cdecl thumb_routine(int faction) {
     if (ExpansionEnabled) {
         PickWinGlobal.GraphicWin::redraw();
-// RECOVERY_LITERAL: v1 0x0068F5B8 0x0068F5C0 $SG64738 0x005898A0
+// RECOVERY_LITERAL: v1 0x0068F5B8 0x0068F5C0 $SG64737 0x005898A0
         if (strcmp(Players[faction].filename, "JENN282") == 0) {
             ConfigFactionPreview.close();
             return;
@@ -3078,7 +3075,7 @@ random_name:
                 if (PickWinGlobal.random_pick_ == 0x105) strcat(StringTemp, "3");
                 int answer;
                 if (PickWinGlobal.random_pick_ == 0x105)
-                    answer = X_pop_ask(StringTemp, 0x17, ConfigRandomLeaderInitial, 0, 0);
+                    answer = X_pop_ask(StringTemp, 0x17, "", 0, 0);
                 else
                     answer = X_pop_ask(StringTemp, 0x17, Players[picked].name_leader, 0, 0);
                 ConfigFactionPreview.close();

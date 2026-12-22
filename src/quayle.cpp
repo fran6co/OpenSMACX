@@ -27,12 +27,8 @@
 #include "tutwin.h"
 #include "stringstruct.h"
 
-// Independent caption cells passed by the original initializer. Their writers
-// and string extent remain recovery obligations; do not infer a larger buffer.
-// RECOVERY_OBJECT: v1 0x00876470 ?QuayleStandardCaption@@3PADA
-char QuayleStandardCaption[4];
-// RECOVERY_OBJECT: v1 0x00876474 ?QuayleWideCaption@@3PADA
-char QuayleWideCaption[4];
+// RECOVERY_LITERAL: v1 0x00876470 0x00876471 $SG58361 0x004951A0
+// RECOVERY_LITERAL: v1 0x00876474 0x00876475 $SG58363 0x004951A0
 
 // The constructor at496896/49689C installs these compiler-generated tables.
 // The +444 table belongs to GraphicWin's inherited Buffer subobject.
@@ -68,12 +64,12 @@ int QuayleWin::init() {
     origin_x_ = 0;
     origin_y_ = 0;
     set_rectangle_dimensions(&window_rect_, 0, 0, window_width_, window_height_);
-    GraphicWin::init(0, 0, 0x320, 0x258, QuayleStandardCaption, 0x1000000, 0, 0, 0);
+    GraphicWin::init(0, 0, 0x320, 0x258, "", 0x1000000, 0, 0, 0);
   } else {
     origin_x_ = 0x77;
     origin_y_ = 0x50;
     set_rectangle_dimensions(&window_rect_, 0x77, 0x50, window_width_, window_height_);
-    GraphicWin::init(0, 0, 0x400, 0x300, QuayleWideCaption, 0x1000000, 0, 0, 0);
+    GraphicWin::init(0, 0, 0x400, 0x300, "", 0x1000000, 0, 0, 0);
   }
 
   line_advance_ = ReportIfGlobal.font12_->line_advance();
