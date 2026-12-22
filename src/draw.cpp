@@ -45,6 +45,7 @@
 #include "basewin.h"
 #include "alpha.h"
 #include "rectangle_operations.h"
+#include "video.h"
 
 // Temporary draw coordinates belong to the vehicle rendering state; -1 means
 // no override. veh_draw uses them only when the selected vehicle also agrees.

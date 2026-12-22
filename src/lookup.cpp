@@ -25,6 +25,7 @@
 #include "veh.h"
 #include "base.h"
 #include "map.h"
+#include "video.h"
 
 // Shared punctuation storage remains owned by socwin.cpp.
 

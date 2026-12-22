@@ -71,6 +71,7 @@
 #include <mmsystem.h>
 #include "designwin.h" // Crawler animation advances while the design window is visible.
 #include "aircraft_attrition.h"
+#include "video.h"
 
 /*
 Purpose: Calculate the movement penalty/cost.

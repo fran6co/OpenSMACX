@@ -26,6 +26,7 @@
 #include "map.h"
 #include "mapwin.h"
 #include "faction_inline.h"  // has_treaty and territory_dist expand in find
+#include "video.h"
 
 // Original 0x004E12D8/0x005C5A5E pass the shared Path receiver; no parent allocation or lifecycle claim.
 // Extent: compiled sizeof 0x2c; initial storage is eleven zero words; 0x945B2C unreferenced, probe globals from 0x945B30.

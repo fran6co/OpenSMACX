@@ -19,6 +19,7 @@
 #include "general.h"
 #include "veh.h"
 #include "technology.h"
+#include "video.h"
 
 // The prototype-cost unit: proto_cost 0x005A5A60, base_cost 0x005A5D00 and
 // make_proto 0x005A5D40 form one address band after probe's unit (whose

@@ -62,6 +62,7 @@
 #include "messagewin.h"
 #include "terraforming.h"
 #include "interlude.h"
+#include "video.h"
 
 // Score/ranking state: allocated in this TU's .bss, beside ReplayWin's.
 // rankings' max scans (5AC8F1..5AC904) walk 0x00945DDC up to the 0x00945DF8 end.

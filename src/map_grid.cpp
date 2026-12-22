@@ -43,6 +43,7 @@
 #include "xpops.h"
 #include "palette.h"
 #include "crt_random_inline.h"
+#include "video.h"
 
 // The paired diagonal steps are also the farm raster's one-based lookup
 // data at 0x66EF28/0x66EF3C. farm_get skips index zero and uses [index - 1].

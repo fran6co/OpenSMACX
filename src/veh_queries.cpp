@@ -27,6 +27,7 @@
 #include "console.h"
 #include "statuswin.h"
 #include "terraforming.h"
+#include "video.h"
 
 // Extent: compiled sizeof 0x4; next mapped object at 0x009B227C.
 // RECOVERY_OBJECT: v2 0x009B2278 0x009B227C ?VehLiftX@@3HA 0x004BF928
@@ -538,7 +539,7 @@ void __cdecl veh_kill(int veh_id) {
         NetDaemonNet.deletion_list_.add_deletion(veh_id);
     }
 
-// RECOVERY_LITERAL: v1 0x00691DC0 0x00691DDB $SG59786 0x005C08C0
+// RECOVERY_LITERAL: v1 0x00691DC0 0x00691DDB $SG62730 0x005C08C0
     log_say("Killing vehicle (v,who,v2)", veh_id, Vehs[veh_id].faction_id,
             Vehs[veh_id].proto_id);
 

@@ -17,6 +17,7 @@
  */
 #include "stdafx.h"
 #include "general.h"
+#include "video.h"
 
 /*
 Purpose: Use the min and max parameters to bound the input.

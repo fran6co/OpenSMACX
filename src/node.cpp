@@ -1,4 +1,5 @@
 #include "node.h"
+#include "video.h"
 
 // These are the source-owned counterparts of the pinned zero-initialized
 // endpoint words. Each original body reads/writes these four-byte cells;

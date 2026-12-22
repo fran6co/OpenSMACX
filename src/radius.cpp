@@ -19,6 +19,7 @@
 #include "general.h"
 #include "map.h"
 #include "alpha.h"
+#include "video.h"
 
 // In the Windows image the eight direction names lie between the prototype
 // sort IDs and the save state. The Mac build places the same 32-byte table
