@@ -15,55 +15,8 @@
  * You should have received a copy of the GNU General Public License
  * along with OpenSMACX. If not, see <http://www.gnu.org/licenses/>.
  */
-// WORKAROUND(decl): unit symbol-counter position (guide 2.5, "Bucket order of referenced
-// symbols"); declpad top sweep 2026-11-21 after the ClassList template. Re-tune after header batches.
-// After the set_specialist/say_num header batch (w4 r78), whole-unit fe sweep of this block: action_give
-// 0x004CEDE0, action_airdrop 0x004CC360 and every fe-exact marker exact at 14-18, 22, 24-27 and 43, so 43.
-// HEADER-PADS: function TerraformingActionsTopPad
-void TerraformingActionsTopPad0();
-void TerraformingActionsTopPad1();
-void TerraformingActionsTopPad2();
-void TerraformingActionsTopPad3();
-void TerraformingActionsTopPad4();
-void TerraformingActionsTopPad5();
-void TerraformingActionsTopPad6();
-void TerraformingActionsTopPad7();
-void TerraformingActionsTopPad8();
-void TerraformingActionsTopPad9();
-void TerraformingActionsTopPad10();
-void TerraformingActionsTopPad11();
-void TerraformingActionsTopPad12();
-void TerraformingActionsTopPad13();
-void TerraformingActionsTopPad14();
-void TerraformingActionsTopPad15();
-void TerraformingActionsTopPad16();
-void TerraformingActionsTopPad17();
-void TerraformingActionsTopPad18();
-void TerraformingActionsTopPad19();
-void TerraformingActionsTopPad20();
-void TerraformingActionsTopPad21();
-void TerraformingActionsTopPad22();
-void TerraformingActionsTopPad23();
-void TerraformingActionsTopPad24();
-void TerraformingActionsTopPad25();
-void TerraformingActionsTopPad26();
-void TerraformingActionsTopPad27();
-void TerraformingActionsTopPad28();
-void TerraformingActionsTopPad29();
-void TerraformingActionsTopPad30();
-void TerraformingActionsTopPad31();
-void TerraformingActionsTopPad32();
-void TerraformingActionsTopPad33();
-void TerraformingActionsTopPad34();
-void TerraformingActionsTopPad35();
-void TerraformingActionsTopPad36();
-void TerraformingActionsTopPad37();
-void TerraformingActionsTopPad38();
-void TerraformingActionsTopPad39();
-void TerraformingActionsTopPad40();
-void TerraformingActionsTopPad41();
-void TerraformingActionsTopPad42();
 #include "stdafx.h"
+#include "map.h"
 #include "popup.h"
 #include "basepop.h"
 #include "text.h"
@@ -85,7 +38,6 @@ void TerraformingActionsTopPad42();
 #include "general.h" // range
 #include "flic.h"
 #include "log.h"
-#include "map.h"
 #include "base_port.h"
 #include "strings.h"
 #include "palette.h"  // Reactor-zero naming observes the existing palette slot.
@@ -113,117 +65,7 @@ void TerraformingActionsTopPad42();
 #include "fx.h"
 #include <mmsystem.h>
 #include "designwin.h" // Crawler animation advances while the design window is visible.
-// WORKAROUND(decl): action_give (0x004CEDE0) is a canary whose two spill
-// reloads after owner_set flip with the unit's extern-name count; with
-// action_airdrop's image loop shape it stays exact with 1-3 or 6 extra names
-// (0, 4, 5, 8-24 flip it). With RulesTerraforming's name[2] one unused name
-// is exact (3 flips it). The tie-break is the front-end symbol counter modulo
-// 64 (guide 2.5); `recover canary src/terraforming_actions.cpp` computes the
-// pad count (none since the dead-declaration batch of 2026-11-19: fe sweep
-// exact for action_give and action_airdrop at 0, 4-5, 10, 29-32, 36, 45, 47-63).
-// After the par-3 literal sweep (70 stand-ins as literals): action_give exact at
-// 22, 29-32 pads, action_airdrop at those too, so 22.
-// After the par-5 header removals (2026-11-19): both exact at 0, 1, 8, 17, 19,
-// 25, 26, 35, 39, 40, 45, 46, 51, 53-56, 58, 63, so 19.
-// After the dead-helper batch (d64959c815), whole-unit fe sweep: both exact at 19, 21-24, 26 and 38, so 22.
-// Re-tuned 2026-11-19 against the sprite.h/popup.h headers (extern block swept with the function block at 26):
-// action_airdrop exact at 6, 8, 14-15, 24, 26-29, 34, 36, 40, 42-45, 47, 52-55, 59, 61-62, so 53.
-// After par-1's header batch (3974fcd826), whole-unit fe sweep of the extern block: every
-// fe-exact function of the unit stays exact at 2-4, 28, 39-44, 48, 50, 54, 56-61, so 58.
-// After MapWin::reset_cursor (mapwin.h, 358818d1c3), whole-unit fe sweep of the extern block (function block 42):
-// every fe-exact function stays exact at 15, 33, 36-38, 43-44, 49, 51-54, 56 and 61-63, so 53.
-// After the par-6 r24 orphan batch (basewin.h/path.h): every fe-exact function stays exact at 4-6, 22, 42-45, 50-51, 56, 58-61 and 63, so 44.
-// After veh_stack_top (veh.h, 2026-11-20): every fe-exact function stays exact at 13, 35-36, 43, 47, 49-52, 54 and 59-62, so 50.
-// Re-swept on 0534fe63f5 (50 flips action_airdrop): every fe-exact function stays exact at 0, 8, 17, 35, 37-39,
-// 45-46, 51, 53-56, 58 and 63, so 51.
-// CANARY: 0x004CEDE0 ?action_give@@YAXHH@Z residues 43-52
-// After the ListBox one-value setters (listbox.h set_list_field_8/2C, h1-w2), partial sweep: every fe-exact function of the unit stays exact at 53, 58 and 60-61, so 60.
-// After header batches H1-H4 (e3964f871c), whole-unit fe sweep of this block: action_airdrop 0x004CC360 exact at
-// 4, 14, 16-19, 24, 26, 30, 32-35, 37, 42-45, 49, 51-52 and 61-62 (3-7 rows elsewhere); 33, with the
-// function block below re-swept to keep action_give.
-// After header batches H5-H6 (8105bd4f63), whole-unit fe sweep of this block (function block below at 3): every
-// fe-exact marker exact at 28-30 and 32 (action_airdrop 0x004CC360 / action_give 0x004CEDE0 2-7 rows elsewhere), so 29.
-// After header H8 (24288565af), whole-unit fe sweep of this block (function block below at 16): every fe-exact
-// marker and action_airdrop 0x004CC360 exact at 2, 14-17, 21, 23, 32, 34, 41, 50, 52-55 and 60 (action_give
-// 0x004CEDE0 2-5 rows at 4-7, 40, 61), so 53.
-// After header H9 (184da4804b), whole-unit fe sweep of this block (function block below at 16): every fe-exact
-// marker and action_airdrop 0x004CC360 exact at 2, 10, 17, 19, 28, 30, 37, 46, 49-51, 56 and 62, so 50.
-// After header H10 (e154b5a33c), whole-unit fe sweep of this block (function block below at 16): every fe-exact
-// marker, action_airdrop 0x004CC360 and action_give 0x004CEDE0 exact at 6, 10, 13, 21, 23, 29-30, 41-44, 49, 55 and 59, so 42.
-// After header H11 (fe9d322807), whole-unit fe sweep of this block (function block below at 16): every fe-exact
-// marker, action_airdrop 0x004CC360 and action_give 0x004CEDE0 exact at 7, 9-10, 18, 20, 26-27, 38, 41, 46, 52 and 56, so 26.
-// After header H12 (74c245c22c), whole-unit fe sweep of this block (function block below at 16): every fe-exact
-// marker, action_airdrop 0x004CC360 and action_give 0x004CEDE0 exact at 3, 12, 14, 21-24, 28, 30, 41, 47-48, 50, 54
-// and 58-62, so 60.
-// After the header batch 28fe4fe002 (canary re-tune), whole-unit fe sweep of this block: every fe-exact marker,
-// action_airdrop 0x004CC360 and action_give 0x004CEDE0 included, exact at 36-38, 43, 49 and 54; so 38.
-// After 1c8dc191ac (map.h), whole-unit fe sweep of this block (function block below at 16): every fe-exact
-// marker, action_airdrop 0x004CC360 and action_give 0x004CEDE0 included, exact at 6, 15-18, 22, 24, 35, 41-42,
-// 47-48, 52-56 and 63; so 41.
-// After 316f67f4ce (map.h/dialog.h batch), whole-unit fe sweep of this block: every fe-exact marker,
-// action_airdrop 0x004CC360 and action_give 0x004CEDE0 included, exact at 7, 16-19, 23, 25, 36, 42-43, 47,
-// 53-57 and 62; so 42.
-// After batch 161 (GraphicWin::client_to_screen_fwd), whole-unit fe sweep of this block: every fe-exact marker,
-// action_airdrop 0x004CC360 and action_give 0x004CEDE0 included, exact at 17, 19, 28, 30, 36-37, 46, 48-51, 56
-// and 62; so 46.
-// After batch 177 (get_specialist writes its parameter, base.h), whole-unit fe sweep of this block: every
-// fe-exact marker, action_airdrop 0x004CC360 and action_give 0x004CEDE0 included, exact at 4, 16, 18, 27, 29,
-// 35-36, 45, 48-50, 55 and 61; so 49.
-// CANARY-PADS: extern TerraformingActionsExternPad
-
-extern int TerraformingActionsExternPad0;
-extern int TerraformingActionsExternPad1;
-extern int TerraformingActionsExternPad2;
-extern int TerraformingActionsExternPad3;
-extern int TerraformingActionsExternPad4;
-extern int TerraformingActionsExternPad5;
-extern int TerraformingActionsExternPad6;
-extern int TerraformingActionsExternPad7;
-extern int TerraformingActionsExternPad8;
-extern int TerraformingActionsExternPad9;
-extern int TerraformingActionsExternPad10;
-extern int TerraformingActionsExternPad11;
-extern int TerraformingActionsExternPad12;
-extern int TerraformingActionsExternPad13;
-extern int TerraformingActionsExternPad14;
-extern int TerraformingActionsExternPad15;
-extern int TerraformingActionsExternPad16;
-extern int TerraformingActionsExternPad17;
-extern int TerraformingActionsExternPad18;
-extern int TerraformingActionsExternPad19;
-extern int TerraformingActionsExternPad20;
-extern int TerraformingActionsExternPad21;
-extern int TerraformingActionsExternPad22;
-extern int TerraformingActionsExternPad23;
-extern int TerraformingActionsExternPad24;
-extern int TerraformingActionsExternPad25;
-extern int TerraformingActionsExternPad26;
-extern int TerraformingActionsExternPad27;
-extern int TerraformingActionsExternPad28;
-extern int TerraformingActionsExternPad29;
-extern int TerraformingActionsExternPad30;
-extern int TerraformingActionsExternPad31;
-extern int TerraformingActionsExternPad32;
-extern int TerraformingActionsExternPad33;
-extern int TerraformingActionsExternPad34;
-extern int TerraformingActionsExternPad35;
-extern int TerraformingActionsExternPad36;
-extern int TerraformingActionsExternPad37;
-extern int TerraformingActionsExternPad38;
-extern int TerraformingActionsExternPad39;
-extern int TerraformingActionsExternPad40;
-extern int TerraformingActionsExternPad41;
-extern int TerraformingActionsExternPad42;
-extern int TerraformingActionsExternPad43;
-extern int TerraformingActionsExternPad44;
-extern int TerraformingActionsExternPad45;
-extern int TerraformingActionsExternPad46;
-extern int TerraformingActionsExternPad47;
-extern int TerraformingActionsExternPad48;
 #include "vector.h"  // VOX_VectAdd operates on actual three-float arrays.
-
-extern void __cdecl unspot_stack(int veh_id);  // WORKAROUND(decl): unit-counter residue for action_give
-
 
 /*
 Purpose: Calculate the credit cost to lower or raise the tile's terrain for the specified faction.
@@ -360,9 +202,9 @@ int __cdecl action_build(int veh_id, char *base_name) {
     int x = Vehs[veh_id].x;
     int y = Vehs[veh_id].y;
     int faction_id = Vehs[veh_id].faction_id;
-// RECOVERY_LITERAL: v1 0x00687B60 0x00687B6C $SG61471 0x004C96E0
+// RECOVERY_LITERAL: v1 0x00687B60 0x00687B6C $SG61377 0x004C96E0
     log_say("Action Base", x, y, faction_id);
-// RECOVERY_LITERAL: v1 0x00687B6C 0x00687B7D $SG61472 0x004C96E0
+// RECOVERY_LITERAL: v1 0x00687B6C 0x00687B7D $SG61378 0x004C96E0
     log_say("Action Base Turn", GameDataStateStorage.fields_.turn_current_num_, 0, 0);
     if ((map_loc(x, y)->val3 >> 6) > 1) {
         rocky_set(x, y, 1);
@@ -707,7 +549,7 @@ int __cdecl action_terraform(int veh_id, int action, int do_it) {
         if (action == TERRA_THERMAL_BORE && faction == ConsoleGlobal.faction_id_
             && base_id >= 0 && Bases[base_id].faction_id_current == faction) {
             parse_says(0, Bases[base_id].name_string, -1, -1);
-// RECOVERY_LITERAL: v1 0x00687B80 0x00687B8D $SG61587 0x004C9B00
+// RECOVERY_LITERAL: v1 0x00687B80 0x00687B8D $SG61493 0x004C9B00
             NetMsgPrimary.pop("BOREHOLEMINE", 5000, 0, 0);
         }
     }
@@ -725,7 +567,7 @@ int __cdecl action_terraform(int veh_id, int action, int do_it) {
                 && Rules.minerals_harvesting_forest) {
                 parse_says(0, Bases[near_base].name_string, -1, -1);
                 parse_num(0, Rules.minerals_harvesting_forest);
-// RECOVERY_LITERAL: v1 0x00687B90 0x00687B9E $SG61593 0x004C9B00
+// RECOVERY_LITERAL: v1 0x00687B90 0x00687B9E $SG61499 0x004C9B00
                 NetMsgPrimary.pop("HARVESTFOREST", 5000, 0, 0);
             }
             TutWinBaseWindow.check_base(near_base);
@@ -747,10 +589,10 @@ int __cdecl action_terraform(int veh_id, int action, int do_it) {
             parse_says(0, Bases[TerraformDrownedBaseId].name_string, -1, -1);
             parse_says(1, get_adjective(faction), -1, -1);
             if (faction == ConsoleGlobal.faction_id_) {
-// RECOVERY_LITERAL: v1 0x00687BA0 0x00687BAA $SG61601 0x004C9B00
+// RECOVERY_LITERAL: v1 0x00687BA0 0x00687BAA $SG61507 0x004C9B00
                 NetMsgPrimary.pop("TERRAMINE", 5000, 0, 0);
             } else {
-// RECOVERY_LITERAL: v1 0x00687BAC 0x00687BB7 $SG61603 0x004C9B00
+// RECOVERY_LITERAL: v1 0x00687BAC 0x00687BB7 $SG61509 0x004C9B00
                 NetMsgPrimary.pop("TERRAYOURS", 5000, 0, 0);
             }
         }
@@ -760,10 +602,10 @@ int __cdecl action_terraform(int veh_id, int action, int do_it) {
             parse_says(0, Bases[MapBaseIdClosestSubmergedVeh[faction]].name_string, -1, -1);
             parse_says(1, get_adjective(faction), -1, -1);
             if (faction == ConsoleGlobal.faction_id_) {
-// RECOVERY_LITERAL: v1 0x00687BB8 0x00687BC2 $SG61606 0x004C9B00
+// RECOVERY_LITERAL: v1 0x00687BB8 0x00687BC2 $SG61512 0x004C9B00
                 NetMsgPrimary.pop("DROWNMINE", 5000, 0, 0);
             } else {
-// RECOVERY_LITERAL: v1 0x00687BC4 0x00687BCF $SG61608 0x004C9B00
+// RECOVERY_LITERAL: v1 0x00687BC4 0x00687BCF $SG61514 0x004C9B00
                 NetMsgPrimary.pop("DROWNYOURS", 5000, 0, 0);
             }
         }
@@ -787,47 +629,47 @@ int __cdecl action_terraform(int veh_id, int action, int do_it) {
                 if (!is_ocean) {
                     switch (action) {
                     case TERRA_FARM:
-// RECOVERY_LITERAL: v1 0x00687BD0 0x00687BD9 $SG61621 0x004C9B00
+// RECOVERY_LITERAL: v1 0x00687BD0 0x00687BD9 $SG61527 0x004C9B00
                         TutorialWindow.tut_map("MADEFARM", x, y, -1, &g_TER1_FARM_SPRITES[3], 1, -1, -1);
                         break;
                     case TERRA_SOIL_ENR:
-// RECOVERY_LITERAL: v1 0x00687BDC 0x00687BE5 $SG61623 0x004C9B00
+// RECOVERY_LITERAL: v1 0x00687BDC 0x00687BE5 $SG61529 0x004C9B00
                         TutorialWindow.tut_map("MADESOIL", x, y, -1, &g_TER1_SOIL_ENRICHER_SPRITES[3], 1, -1, -1);
                         break;
                     case TERRA_MINE:
-// RECOVERY_LITERAL: v1 0x00687BE8 0x00687BF1 $SG61625 0x004C9B00
+// RECOVERY_LITERAL: v1 0x00687BE8 0x00687BF1 $SG61531 0x004C9B00
                         TutorialWindow.tut_map("MADEMINE", x, y, -1, &g_TER1_MINE_SPRITE, 1, -1, -1);
                         break;
                     case TERRA_SOLAR_TIDAL:
-// RECOVERY_LITERAL: v1 0x00687BF4 0x00687BFE $SG61627 0x004C9B00
+// RECOVERY_LITERAL: v1 0x00687BF4 0x00687BFE $SG61533 0x004C9B00
                         TutorialWindow.tut_map("MADESOLAR", x, y, -1, &g_TER1_SOLAR_COLLECTOR_SPRITE, 1, -1, -1);
                         break;
                     case TERRA_FOREST:
-// RECOVERY_LITERAL: v1 0x00687C00 0x00687C0B $SG61629 0x004C9B00
+// RECOVERY_LITERAL: v1 0x00687C00 0x00687C0B $SG61535 0x004C9B00
                         TutorialWindow.tut_map("MADEFOREST", x, y, veh_id, 0, 1, -1, -1);
                         break;
                     case TERRA_ROAD:
-// RECOVERY_LITERAL: v1 0x00687C0C 0x00687C15 $SG61631 0x004C9B00
+// RECOVERY_LITERAL: v1 0x00687C0C 0x00687C15 $SG61537 0x004C9B00
                         TutorialWindow.tut_map("MADEROAD", x, y, veh_id, 0, 1, -1, -1);
                         break;
                     case TERRA_MAGTUBE:
-// RECOVERY_LITERAL: v1 0x00687C18 0x00687C21 $SG61633 0x004C9B00
+// RECOVERY_LITERAL: v1 0x00687C18 0x00687C21 $SG61539 0x004C9B00
                         TutorialWindow.tut_map("MADETUBE", x, y, veh_id, 0, 1, -1, -1);
                         break;
                     case TERRA_SENSOR:
-// RECOVERY_LITERAL: v1 0x00687C24 0x00687C2F $SG61635 0x004C9B00
+// RECOVERY_LITERAL: v1 0x00687C24 0x00687C2F $SG61541 0x004C9B00
                         TutorialWindow.tut_map("MADESENSOR", x, y, veh_id, 0, 1, -1, -1);
                         break;
                     case TERRA_AQUIFER:
-// RECOVERY_LITERAL: v1 0x00687C30 0x00687C3C $SG61637 0x004C9B00
+// RECOVERY_LITERAL: v1 0x00687C30 0x00687C3C $SG61543 0x004C9B00
                         TutorialWindow.tut_map("MADEAQUIFER", x, y, veh_id, 0, 1, -1, -1);
                         break;
                     case TERRA_CONDENSER:
-// RECOVERY_LITERAL: v1 0x00687C3C 0x00687C4A $SG61639 0x004C9B00
+// RECOVERY_LITERAL: v1 0x00687C3C 0x00687C4A $SG61545 0x004C9B00
                         TutorialWindow.tut_map("MADECONDENSER", x, y, veh_id, 0, 1, -1, -1);
                         break;
                     case TERRA_THERMAL_BORE:
-// RECOVERY_LITERAL: v1 0x00687C4C 0x00687C59 $SG61641 0x004C9B00
+// RECOVERY_LITERAL: v1 0x00687C4C 0x00687C59 $SG61547 0x004C9B00
                         TutorialWindow.tut_map("MADEBOREHOLE", x, y, veh_id, 0, 1, -1, -1);
                         break;
                     default:
@@ -837,15 +679,15 @@ int __cdecl action_terraform(int veh_id, int action, int do_it) {
                 } else {
                     switch (action) {
                     case TERRA_FARM:
-// RECOVERY_LITERAL: v1 0x00687C5C 0x00687C68 $SG61649 0x004C9B00
+// RECOVERY_LITERAL: v1 0x00687C5C 0x00687C68 $SG61555 0x004C9B00
                         TutorialWindow.tut_map("MADESEAFARM", x, y, -1, &g_TER1_FARM_SPRITES[3], 1, -1, -1);
                         break;
                     case TERRA_MINE:
-// RECOVERY_LITERAL: v1 0x00687C68 0x00687C74 $SG61651 0x004C9B00
+// RECOVERY_LITERAL: v1 0x00687C68 0x00687C74 $SG61557 0x004C9B00
                         TutorialWindow.tut_map("MADESEAMINE", x, y, -1, &g_TER1_MINE_SPRITE, 1, -1, -1);
                         break;
                     case TERRA_SOLAR_TIDAL:
-// RECOVERY_LITERAL: v1 0x00687C74 0x00687C81 $SG61653 0x004C9B00
+// RECOVERY_LITERAL: v1 0x00687C74 0x00687C81 $SG61559 0x004C9B00
                         TutorialWindow.tut_map("MADESEASOLAR", x, y, -1, &g_TER1_SOLAR_COLLECTOR_SPRITE, 1, -1, -1);
                         break;
                     default:
@@ -885,12 +727,12 @@ void __cdecl action_staple(int base_id) {
         if (Bases[base_id].faction_id_current == ConsoleGlobal.faction_id_) {
             parse_says(0, Bases[base_id].name_string, -1, -1);
             if ((Players[faction].rule_flags & RFLAG_ALIEN) != 0) {
-// RECOVERY_LITERAL: v1 0x00687C84 0x00687C93 $SG61668 0x004CA7F0
-// RECOVERY_LITERAL: v1 0x00687C94 0x00687CA4 $SG61669 0x004CA7F0
+// RECOVERY_LITERAL: v1 0x00687C84 0x00687C93 $SG61574 0x004CA7F0
+// RECOVERY_LITERAL: v1 0x00687C94 0x00687CA4 $SG61575 0x004CA7F0
                 popp(ScriptPopupFile, "NERVESTAPLEFAIL", 0, "ALdrone_sm.pcx", 0);
             } else {
-// RECOVERY_LITERAL: v1 0x00687CA4 0x00687CB1 $SG61671 0x004CA7F0
-// RECOVERY_LITERAL: v1 0x00687CB4 0x00687CC4 $SG61672 0x004CA7F0
+// RECOVERY_LITERAL: v1 0x00687CA4 0x00687CB1 $SG61577 0x004CA7F0
+// RECOVERY_LITERAL: v1 0x00687CB4 0x00687CC4 $SG61578 0x004CA7F0
                 popp(ScriptPopupFile, "NERVESTAPLEFAIL", 0, "drone_sm.pcx", 0);
             }
         }
@@ -903,12 +745,12 @@ void __cdecl action_staple(int base_id) {
             // The original retains this faction across draw_tile and does
             // not add an ExpansionEnabled test to the alien rule check.
             if ((Players[faction].rule_flags & RFLAG_ALIEN) != 0) {
-// RECOVERY_LITERAL: v1 0x00687CC4 0x00687CD3 $SG61676 0x004CA7F0
-// RECOVERY_LITERAL: v1 0x00687CD4 0x00687CE4 $SG61677 0x004CA7F0
+// RECOVERY_LITERAL: v1 0x00687CC4 0x00687CD3 $SG61582 0x004CA7F0
+// RECOVERY_LITERAL: v1 0x00687CD4 0x00687CE4 $SG61583 0x004CA7F0
                 popp(ScriptPopupFile, "NERVESTAPLEDONE", 0, "ALdrone_sm.pcx", 0);
             } else {
-// RECOVERY_LITERAL: v1 0x00687CE4 0x00687CF1 $SG61679 0x004CA7F0
-// RECOVERY_LITERAL: v1 0x00687CF4 0x00687D04 $SG61680 0x004CA7F0
+// RECOVERY_LITERAL: v1 0x00687CE4 0x00687CF1 $SG61585 0x004CA7F0
+// RECOVERY_LITERAL: v1 0x00687CF4 0x00687D04 $SG61586 0x004CA7F0
                 popp(ScriptPopupFile, "NERVESTAPLEDONE", 0, "drone_sm.pcx", 0);
             }
         } else {
@@ -919,7 +761,7 @@ void __cdecl action_staple(int base_id) {
             PluralityDefault = 0;
             GenderDefault = Players[Bases[base_id].faction_id_current].is_leader_female;
             parse_says(2, Players[Bases[base_id].faction_id_current].name_leader, -1, -1);
-// RECOVERY_LITERAL: v1 0x00687D04 0x00687D14 $SG61682 0x004CA7F0
+// RECOVERY_LITERAL: v1 0x00687D04 0x00687D14 $SG61588 0x004CA7F0
             NetMsgPrimary.pop("NERVESTAPLETHEM", 5000, 0, 0);
         }
     }
@@ -981,7 +823,7 @@ void __cdecl action_destroy(int veh_id, int bits, int x, int y) {
         && !Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].missile
         && !rnd(4, "ACTIONDESTBOMB")) {
         if (faction_id == ConsoleGlobal.faction_id_) {
-// RECOVERY_LITERAL: v1 0x00687D44 0x00687D4F $SG61717 0x004CAA50
+// RECOVERY_LITERAL: v1 0x00687D44 0x00687D4F $SG61623 0x004CAA50
             NetMsgPrimary.pop("BOMBFAILED", 5000, 0, 0);
         }
     } else {
@@ -1024,7 +866,7 @@ void __cdecl action_destroy(int veh_id, int bits, int x, int y) {
                 }
             } else if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_AIR
                 && faction_id == ConsoleGlobal.faction_id_) {
-// RECOVERY_LITERAL: v1 0x00687D7C 0x00687D87 $SG61741 0x004CAA50
+// RECOVERY_LITERAL: v1 0x00687D7C 0x00687D87 $SG61647 0x004CAA50
                 NetMsgPrimary.pop("BOMBFAILED", 5000, 0, 0);
             }
             goto finish_destroy;
@@ -1304,10 +1146,10 @@ void __cdecl action_road_to(int veh_id) {
                 say_loc(StringTemp, x_goal, y_goal, 0, 2, 0);
                 parse_says(0, StringTemp, -1, -1);
                 if (order == ORDER_ROAD_TO) {
-// RECOVERY_LITERAL: v1 0x00687E20 0x00687E2B $SG61840 0x004CB580
+// RECOVERY_LITERAL: v1 0x00687E20 0x00687E2B $SG61746 0x004CB580
                     NetMsgPrimary.pop("ROADTODONE", 5000, 0, 0);
                 } else {
-// RECOVERY_LITERAL: v1 0x00687E2C 0x00687E37 $SG61842 0x004CB580
+// RECOVERY_LITERAL: v1 0x00687E2C 0x00687E37 $SG61748 0x004CB580
                     NetMsgPrimary.pop("TUBETODONE", 5000, 0, 0);
                 }
             }
@@ -1565,13 +1407,13 @@ int __cdecl action_airdrop(int veh_id, int x, int y, int mode) {
         if (NetDaemonNet.action_mode_ & 1 && faction_id == ConsoleGlobal.faction_id_) {
             parse_num(0, Rules.max_airdrop_sans_orb_insert);
             if (Players[faction_id].rule_flags & 0x80u) {
-// RECOVERY_LITERAL: v1 0x00687E38 0x00687E47 $SG61953 0x004CC360
-// RECOVERY_LITERAL: v1 0x00687E48 0x00687E52 $SG61954 0x004CC360
+// RECOVERY_LITERAL: v1 0x00687E38 0x00687E47 $SG61859 0x004CC360
+// RECOVERY_LITERAL: v1 0x00687E48 0x00687E52 $SG61860 0x004CC360
                 NetMsgPrimary.pop("DROPRANGE", "al_drop_sm.pcx");
                 return 0;
             }
-// RECOVERY_LITERAL: v1 0x00687E54 0x00687E61 $SG61955 0x004CC360
-// RECOVERY_LITERAL: v1 0x00687E64 0x00687E6E $SG61956 0x004CC360
+// RECOVERY_LITERAL: v1 0x00687E54 0x00687E61 $SG61861 0x004CC360
+// RECOVERY_LITERAL: v1 0x00687E64 0x00687E6E $SG61862 0x004CC360
             NetMsgPrimary.pop("DROPRANGE", "airdp_sm.pcx");
         }
         return 0;
@@ -1579,13 +1421,13 @@ int __cdecl action_airdrop(int veh_id, int x, int y, int mode) {
     if ((map_loc(x, y)->climate & ~0x1F) < ALT_BIT_SHORE_LINE) {
         if (NetDaemonNet.action_mode_ & 1 && faction_id == ConsoleGlobal.faction_id_) {
             if (Players[faction_id].rule_flags & 0x80u) {
-// RECOVERY_LITERAL: v1 0x00687E70 0x00687E7F $SG61960 0x004CC360
-// RECOVERY_LITERAL: v1 0x00687E80 0x00687E88 $SG61961 0x004CC360
+// RECOVERY_LITERAL: v1 0x00687E70 0x00687E7F $SG61866 0x004CC360
+// RECOVERY_LITERAL: v1 0x00687E80 0x00687E88 $SG61867 0x004CC360
                 NetMsgPrimary.pop("DROPSEA", "al_drop_sm.pcx");
                 return 0;
             }
-// RECOVERY_LITERAL: v1 0x00687E88 0x00687E95 $SG61962 0x004CC360
-// RECOVERY_LITERAL: v1 0x00687E98 0x00687EA0 $SG61963 0x004CC360
+// RECOVERY_LITERAL: v1 0x00687E88 0x00687E95 $SG61868 0x004CC360
+// RECOVERY_LITERAL: v1 0x00687E98 0x00687EA0 $SG61869 0x004CC360
             NetMsgPrimary.pop("DROPSEA", "airdp_sm.pcx");
         }
         return 0;
@@ -1595,13 +1437,13 @@ int __cdecl action_airdrop(int veh_id, int x, int y, int mode) {
         && !(PlayersData[faction_id].diplo_treaties[owner] & DTREATY_PACT)) {
         if (NetDaemonNet.action_mode_ & 1 && faction_id == ConsoleGlobal.faction_id_) {
             if (Players[faction_id].rule_flags & 0x80u) {
-// RECOVERY_LITERAL: v1 0x00687EA0 0x00687EAF $SG61968 0x004CC360
-// RECOVERY_LITERAL: v1 0x00687EB0 0x00687EB9 $SG61969 0x004CC360
+// RECOVERY_LITERAL: v1 0x00687EA0 0x00687EAF $SG61874 0x004CC360
+// RECOVERY_LITERAL: v1 0x00687EB0 0x00687EB9 $SG61875 0x004CC360
                 NetMsgPrimary.pop("DROPUNIT", "al_drop_sm.pcx");
                 return 0;
             }
-// RECOVERY_LITERAL: v1 0x00687EBC 0x00687EC9 $SG61970 0x004CC360
-// RECOVERY_LITERAL: v1 0x00687ECC 0x00687ED5 $SG61971 0x004CC360
+// RECOVERY_LITERAL: v1 0x00687EBC 0x00687EC9 $SG61876 0x004CC360
+// RECOVERY_LITERAL: v1 0x00687ECC 0x00687ED5 $SG61877 0x004CC360
             NetMsgPrimary.pop("DROPUNIT", "airdp_sm.pcx");
         }
         return 0;
@@ -1609,13 +1451,13 @@ int __cdecl action_airdrop(int veh_id, int x, int y, int mode) {
     if (!(Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating) && zoc_move(x, y, faction_id)) {
         if (NetDaemonNet.action_mode_ & 1 && faction_id == ConsoleGlobal.faction_id_) {
             if (Players[faction_id].rule_flags & 0x80u) {
-// RECOVERY_LITERAL: v1 0x00687ED8 0x00687EE7 $SG61975 0x004CC360
-// RECOVERY_LITERAL: v1 0x00687EE8 0x00687EF3 $SG61976 0x004CC360
+// RECOVERY_LITERAL: v1 0x00687ED8 0x00687EE7 $SG61881 0x004CC360
+// RECOVERY_LITERAL: v1 0x00687EE8 0x00687EF3 $SG61882 0x004CC360
                 NetMsgPrimary.pop("NONCOMDROP", "al_drop_sm.pcx");
                 return 0;
             }
-// RECOVERY_LITERAL: v1 0x00687EF4 0x00687F01 $SG61977 0x004CC360
-// RECOVERY_LITERAL: v1 0x00687F04 0x00687F0F $SG61978 0x004CC360
+// RECOVERY_LITERAL: v1 0x00687EF4 0x00687F01 $SG61883 0x004CC360
+// RECOVERY_LITERAL: v1 0x00687F04 0x00687F0F $SG61884 0x004CC360
             NetMsgPrimary.pop("NONCOMDROP", "airdp_sm.pcx");
         }
         return 0;
@@ -1626,13 +1468,13 @@ int __cdecl action_airdrop(int veh_id, int x, int y, int mode) {
         if (!get_proto_offense_rating(Vehs[veh_id].proto_id)) {
             if (NetDaemonNet.action_mode_ & 1 && faction_id == ConsoleGlobal.faction_id_) {
                 if (Players[faction_id].rule_flags & 0x80u) {
-// RECOVERY_LITERAL: v1 0x00687F10 0x00687F1F $SG61983 0x004CC360
-// RECOVERY_LITERAL: v1 0x00687F20 0x00687F2B $SG61984 0x004CC360
+// RECOVERY_LITERAL: v1 0x00687F10 0x00687F1F $SG61889 0x004CC360
+// RECOVERY_LITERAL: v1 0x00687F20 0x00687F2B $SG61890 0x004CC360
                     NetMsgPrimary.pop("NONCOMDROP", "al_drop_sm.pcx");
                     return 0;
                 }
-// RECOVERY_LITERAL: v1 0x00687F2C 0x00687F39 $SG61985 0x004CC360
-// RECOVERY_LITERAL: v1 0x00687F3C 0x00687F47 $SG61986 0x004CC360
+// RECOVERY_LITERAL: v1 0x00687F2C 0x00687F39 $SG61891 0x004CC360
+// RECOVERY_LITERAL: v1 0x00687F3C 0x00687F47 $SG61892 0x004CC360
                 NetMsgPrimary.pop("NONCOMDROP", "airdp_sm.pcx");
             }
             return 0;
@@ -1657,13 +1499,13 @@ int __cdecl action_airdrop(int veh_id, int x, int y, int mode) {
                     if (NetDaemonNet.action_mode_ & 1 && faction_id == ConsoleGlobal.faction_id_) {
                         parse_says(0, Bases[mode].name_string, -1, -1);
                         if (Players[faction_id].rule_flags & 0x80u) {
-// RECOVERY_LITERAL: v1 0x00687F48 0x00687F55 $SG62000 0x004CC360
-// RECOVERY_LITERAL: v1 0x00687F58 0x00687F64 $SG62001 0x004CC360
+// RECOVERY_LITERAL: v1 0x00687F48 0x00687F55 $SG61906 0x004CC360
+// RECOVERY_LITERAL: v1 0x00687F58 0x00687F64 $SG61907 0x004CC360
                             NetMsgPrimary.pop("AIRDEFENSES", "alair_sm.pcx");
                             return 0;
                         }
-// RECOVERY_LITERAL: v1 0x00687F64 0x00687F6F $SG62002 0x004CC360
-// RECOVERY_LITERAL: v1 0x00687F70 0x00687F7C $SG62003 0x004CC360
+// RECOVERY_LITERAL: v1 0x00687F64 0x00687F6F $SG61908 0x004CC360
+// RECOVERY_LITERAL: v1 0x00687F70 0x00687F7C $SG61909 0x004CC360
                         NetMsgPrimary.pop("AIRDEFENSES", "air_sm.pcx");
                     }
                     return 0;
@@ -1731,15 +1573,15 @@ int __cdecl action_airdrop(int veh_id, int x, int y, int mode) {
             parse_says(1, get_noun(faction_id), -1, -1);
             if (Players[faction_id].rule_flags & 0x80u) {
                 popp(ScriptPopupFile, drop_range(faction_id) > Rules.max_airdrop_sans_orb_insert
-// RECOVERY_LITERAL: v1 0x00687F8C 0x00687F9B $SG62041 0x004CC360
-// RECOVERY_LITERAL: v1 0x00687F9C 0x00687FA8 $SG62042 0x004CC360
-// RECOVERY_LITERAL: v1 0x00687FA8 0x00687FB4 $SG62043 0x004CC360
+// RECOVERY_LITERAL: v1 0x00687F8C 0x00687F9B $SG61947 0x004CC360
+// RECOVERY_LITERAL: v1 0x00687F9C 0x00687FA8 $SG61948 0x004CC360
+// RECOVERY_LITERAL: v1 0x00687FA8 0x00687FB4 $SG61949 0x004CC360
                     ? "MADEORBITAL" : "MADEAIRDROP", 0, "al_drop_sm.pcx", 0);
             } else {
                 popp(ScriptPopupFile, drop_range(faction_id) > Rules.max_airdrop_sans_orb_insert
-// RECOVERY_LITERAL: v1 0x00687FB4 0x00687FC1 $SG62045 0x004CC360
-// RECOVERY_LITERAL: v1 0x00687FC4 0x00687FD0 $SG62046 0x004CC360
-// RECOVERY_LITERAL: v1 0x00687FD0 0x00687FDC $SG62047 0x004CC360
+// RECOVERY_LITERAL: v1 0x00687FB4 0x00687FC1 $SG61951 0x004CC360
+// RECOVERY_LITERAL: v1 0x00687FC4 0x00687FD0 $SG61952 0x004CC360
+// RECOVERY_LITERAL: v1 0x00687FD0 0x00687FDC $SG61953 0x004CC360
                     ? "MADEORBITAL" : "MADEAIRDROP", 0, "airdp_sm.pcx", 0);
             }
         }
@@ -1823,7 +1665,7 @@ Status: BYTE_EXACT.
 */
 void __cdecl action_feature() {
     if (IsMultiplayerNet) {
-// RECOVERY_LITERAL: v1 0x00687FDC 0x00687FE4 $SG62076 0x004CD060
+// RECOVERY_LITERAL: v1 0x00687FDC 0x00687FE4 $SG61982 0x004CD060
         NetMsgPrimary.pop("FEATURE", 0x1388, 0, 0);
     }
 }
@@ -2000,14 +1842,14 @@ void __cdecl action_oblit(int veh_id, int base_id) {
     draw_map(1);
 
     if ((int)veh_faction == ConsoleGlobal.faction_id_) {
-// RECOVERY_LITERAL: v1 0x0068800C 0x00688015 $SG62141 0x004CD4E0
+// RECOVERY_LITERAL: v1 0x0068800C 0x00688015 $SG62047 0x004CD4E0
         popp(ScriptPopupFile, "OBLITTED", 0,
-// RECOVERY_LITERAL: v1 0x00687FFC 0x0068800B $SG62140 0x004CD4E0
+// RECOVERY_LITERAL: v1 0x00687FFC 0x0068800B $SG62046 0x004CD4E0
              "baseobl_sm.pcx", 0);
     } else if ((int)base_former == ConsoleGlobal.faction_id_ || audible) {
-// RECOVERY_LITERAL: v1 0x00688028 0x00688032 $SG62147 0x004CD4E0
+// RECOVERY_LITERAL: v1 0x00688028 0x00688032 $SG62053 0x004CD4E0
         popp(ScriptPopupFile, "OBLITTED2", 0,
-// RECOVERY_LITERAL: v1 0x00688018 0x00688027 $SG62146 0x004CD4E0
+// RECOVERY_LITERAL: v1 0x00688018 0x00688027 $SG62052 0x004CD4E0
              "baseobl_sm.pcx", 0);
     }
 
