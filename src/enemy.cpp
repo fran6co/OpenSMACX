@@ -26,6 +26,9 @@
 #include <string.h>
 #include <stdlib.h>
 
+const uint32_t BombardableImprovements = BIT_MINE | BIT_SOLAR_TIDAL | BIT_BUNKER | BIT_FARM
+    | BIT_FOREST | BIT_THERMAL_BORE | BIT_SENSOR_ARRAY;
+
 /*
 Purpose: Direct the unit to start moving automatically towards the specified tile.
 // ORIGINAL: 0x00560AD0 ?go_to@@YAXHDHH@Z 0x00560AD0-0x00560B25 BYTE_EXACT
@@ -2816,14 +2819,14 @@ int __cdecl alien_base(int veh_id, int x, int y) {
 }
 
 
-// RECOVERY_LITERAL: v1 0x0068E834 0x0068E845 $SG58690 0x00566810
-// RECOVERY_LITERAL: v1 0x0068E848 0x0068E856 $SG58691 0x00566810
-// RECOVERY_LITERAL: v1 0x0068E858 0x0068E868 $SG58693 0x00566810
-// RECOVERY_LITERAL: v1 0x0068E868 0x0068E879 $SG58694 0x00566810
-// RECOVERY_LITERAL: v1 0x0068E87C 0x0068E88C $SG58695 0x00566810
-// RECOVERY_LITERAL: v1 0x0068E88C 0x0068E89A $SG58696 0x00566810
-// RECOVERY_LITERAL: v1 0x0068E89C 0x0068E8BA $SG58726 0x00566810
-// RECOVERY_LITERAL: v1 0x0068E8BC 0x0068E8D0 $SG58728 0x00566810
+// RECOVERY_LITERAL: v1 0x0068E834 0x0068E845 $SG58691 0x00566810
+// RECOVERY_LITERAL: v1 0x0068E848 0x0068E856 $SG58692 0x00566810
+// RECOVERY_LITERAL: v1 0x0068E858 0x0068E868 $SG58694 0x00566810
+// RECOVERY_LITERAL: v1 0x0068E868 0x0068E879 $SG58695 0x00566810
+// RECOVERY_LITERAL: v1 0x0068E87C 0x0068E88C $SG58696 0x00566810
+// RECOVERY_LITERAL: v1 0x0068E88C 0x0068E89A $SG58697 0x00566810
+// RECOVERY_LITERAL: v1 0x0068E89C 0x0068E8BA $SG58727 0x00566810
+// RECOVERY_LITERAL: v1 0x0068E8BC 0x0068E8D0 $SG58729 0x00566810
 // ORIGINAL: 0x00566810 ?alien_move@@YAHH@Z 0x00566810-0x005678B9 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["historical retired seed src/unrecovered/00566810.cpp", "recovery/tasks/alien-buster-owner-oct5.json", "pinned full native instruction/argument and directed-field review; compiler-observed current function symbol", "PlayerData sites[14].base_id alias: native addresses and compiler offsetof witness; original policy order checked by actual-product controls"], "reason": "Full vehicle-owner semantic recovery with actual Base, PlayerData, vehicle, map and callback relationships. Preserve original no-base adjacent-storage reads, native radius exits and uninitialized launch scratch; byte restoration and runtime fidelity remain unfinished."}
 // symbol    ?alien_move@@YAHH@Z
@@ -2963,7 +2966,7 @@ int __cdecl alien_move(int veh_id) {
                 continue;
             }
             if (anything_at(x2, y2) < 0) {
-                if (is_ocean(x2, y2) || !(map_loc(x2, y2)->bit & 0x81208854)) {
+                if (is_ocean(x2, y2) || !(map_loc(x2, y2)->bit & (BombardableImprovements | BIT_ROAD))) {
                     continue;
                 }
                 score = (map_loc(x2, y2)->bit & BIT_SENSOR_ARRAY) ? 32 : 2;
@@ -3665,7 +3668,7 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                     if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_AIR_SUPERIORITY
                         && Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range != 1
                         && base_who(target_x = Vehs[unit_id].x, target_y = Vehs[unit_id].y) < 0
-                        && !(map_loc(target_x, target_y)->bit & 0x40000)
+                        && !(map_loc(target_x, target_y)->bit & BIT_AIRBASE)
                         && !stack_check(escort_id = static_cast<const volatile int &>(unit_id),
                                         STACK_ABILITY, ABL_CARRIER, -1, -1)
                         && !range(speed(escort_id, false) - Vehs[unit_id].moves_expended, 0, max_moves)
@@ -3747,7 +3750,7 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                 } else {
                     if (VehPrototypes[Vehs[veh_id].proto_id].plan != PLAN_AIR_SUPERIORITY
                         || base_who(Vehs[unit_id].x, Vehs[unit_id].y) >= 0
-                        || (map_loc(Vehs[unit_id].x, Vehs[unit_id].y)->bit & 0x40000)) {
+                        || (map_loc(Vehs[unit_id].x, Vehs[unit_id].y)->bit & BIT_AIRBASE)) {
                         goto next_intercept_unit;
                     }
                 }
@@ -4380,12 +4383,9 @@ enum TravelWeight {
     LinkedPortPenalty = 1000
 };
 
-enum DiplomacyWeight {
-    TrucePenalty = 6,
-    TreatyPenalty = 12
-};
-
 enum EnemyMoveWeight {
+    TrucePenalty = 6,
+    TreatyPenalty = 12,
     ArtifactBoardingBonus = 99,
     BoardingBonus = 16,
     StayPenalty = 12,
@@ -5181,13 +5181,13 @@ L_56cf7a:
         int ok = 0;
         switch (Vehs[veh_id].order_auto_type) {
         case 0:
-            ok = !(map_loc(x, y)->bit & 0x8000) && rocky_at(x, y) < 2;
+            ok = !(map_loc(x, y)->bit & BIT_FARM) && rocky_at(x, y) < 2;
             break;
         case 1:
-            ok = !(map_loc(x, y)->bit & 0x10);
+            ok = !(map_loc(x, y)->bit & BIT_MINE);
             break;
         case 2:
-            ok = !(map_loc(x, y)->bit & 0x40) && sunny(temp_at(x, y), alt);
+            ok = !(map_loc(x, y)->bit & BIT_SOLAR_TIDAL) && sunny(temp_at(x, y), alt);
             break;
         }
         if (ok) {
@@ -5284,7 +5284,7 @@ L_56d762:
 L_56d7fc:
     // Damaged unit: try to heal / retreat.
     if (damage && (!retreat || damage > 3)) {
-        if (!near_dist || (triad == 2 && (map_loc(x, y)->bit & 0x40000))) {
+        if (!near_dist || (triad == 2 && (map_loc(x, y)->bit & BIT_AIRBASE))) {
             if ((!(Vehs[veh_id].state & 8) && !(Bases[nearby.near_base].state & 0x200000))
                 || (damage >= 4 && veh_moves(veh_id) <= Rules.move_rate_roads)) {
                 Vehs[veh_id].move_to_ai_type = 0x64;
@@ -5323,7 +5323,7 @@ L_56d7fc:
                 tx = xrange(x + RadiusOffsetX[rad]);
                 ty = y + RadiusOffsetY[rad];
                 if (on_map(tx, ty) && !is_ocean(tx, ty)
-                    && (map_loc(tx, ty)->bit & 0x2000)
+                    && (map_loc(tx, ty)->bit & BIT_MONOLITH)
                     && (!ExpansionEnabled
                         || (Vehs[veh_id].proto_id != 0x10 && Vehs[veh_id].proto_id != 0x11
                             && Vehs[veh_id].proto_id != 0x12))) {
@@ -5607,7 +5607,7 @@ L_56d7fc:
                                                     cand /= 2;
                                                 if (bit_at(tx, ty) & 0x1608050)
                                                     cand *= 2;
-                                                if (bit_at(tx, ty) & 4)
+                                                if (bit_at(tx, ty) & BIT_ROAD)
                                                     cand = cand * 4 / 3;
                                                 for (i = 0; i < 8; i++) {
                                                     int x2 = xrange(tx + VehMoveDeltaX[i]);
@@ -5812,20 +5812,20 @@ L_56e62d:
                 uint32_t bits = bit_at(tx, ty);
                 if (PlayersData[faction_id].region_total_bases[target_region]
                     && PlayersData[faction_id].region_base_plan[target_region] != 2
-                    && !triad && !(bits & 0x80000000)) {
+                    && !triad && !(bits & BIT_SENSOR_ARRAY)) {
                     continue;
                 }
-                if (!(bits & 0x80001000)) {
+                if (!(bits & (BIT_SENSOR_ARRAY | BIT_BASE_RADIUS))) {
                     continue;
                 }
-                if (!(bits & 0x80000000) && triad == TRIAD_SEA
+                if (!(bits & BIT_SENSOR_ARRAY) && triad == TRIAD_SEA
                     && Vehs[veh_id].order == ORDER_MOVE_TO) {
                     continue;
                 }
-                if (!(bits & 0x81208854)) {
+                if (!(bits & (BombardableImprovements | BIT_ROAD))) {
                     continue;
                 }
-                int val = (bits & 0x80000000) ? 32 : 2;
+                int val = (bits & BIT_SENSOR_ARRAY) ? 32 : 2;
                 if (val > best_score) {
                     best_score = val;
                     best_id = i;
@@ -5899,7 +5899,7 @@ L_56e62d:
     } else if (!home_dist && !retreat && region_plan
         && stack_check(veh_id, STACK_ARTILLERY, -1, -1, -1) <= 1
         && triad != TRIAD_SEA
-        && ((map_loc(x, y)->bit & 0x4000) || region_plan != 2)) {
+        && ((map_loc(x, y)->bit & BIT_UNK_4000) || region_plan != 2)) {
         goto L_578b34;
     }
 
@@ -5930,7 +5930,7 @@ L_56f8ad:
         if (is_ocean(tx, ty) != sea_unit) {
             continue;
         }
-        if ((map_loc(tx, ty)->bit & 0x20) && alt_at(tx, ty) >= ALT_OCEAN_SHELF) {
+        if ((map_loc(tx, ty)->bit & BIT_FUNGUS) && alt_at(tx, ty) >= ALT_OCEAN_SHELF) {
             continue;
         }
         if (rocky_at(tx, ty) > 1 && !is_ocean(tx, ty)) {
@@ -5939,7 +5939,7 @@ L_56f8ad:
         if (region_at(tx, ty) != region) {
             continue;
         }
-        if (map_loc(tx, ty)->bit & 0x2000) {
+        if (map_loc(tx, ty)->bit & BIT_MONOLITH) {
             continue;
         }
         if (base_territory(faction_id, tx, ty) >= 0) {
@@ -6072,7 +6072,7 @@ L_570002:
                 if (anything_at(tx, ty) >= 0) {
                     continue;
                 }
-                if ((map_loc(tx, ty)->bit & 0x20)
+                if ((map_loc(tx, ty)->bit & BIT_FUNGUS)
                     && alt_at(tx, ty) >= ALT_OCEAN_SHELF) {
                     continue;
                 }
@@ -6179,10 +6179,10 @@ L_570002:
                             if (is_ocean(tx, ty)) {
                                 continue;
                             }
-                            if ((map_loc(tx, ty)->bit & 0x20) && alt_at(tx, ty) >= ALT_OCEAN_SHELF) {
+                            if ((map_loc(tx, ty)->bit & BIT_FUNGUS) && alt_at(tx, ty) >= ALT_OCEAN_SHELF) {
                                 continue;
                             }
-                            if (map_loc(tx, ty)->bit & 0x2000) {
+                            if (map_loc(tx, ty)->bit & BIT_MONOLITH) {
                                 continue;
                             }
                             if (rocky_at(tx, ty) > 1) {
@@ -6247,10 +6247,10 @@ L_570002:
                                             if (region_at(nx, ny) != region) {
                                                 continue;
                                             }
-                                            if ((map_loc(nx, ny)->bit & 0x20) && alt_at(nx, ny) >= ALT_OCEAN_SHELF) {
+                                            if ((map_loc(nx, ny)->bit & BIT_FUNGUS) && alt_at(nx, ny) >= ALT_OCEAN_SHELF) {
                                                 continue;
                                             }
-                                            if (map_loc(nx, ny)->bit & 0x2000) {
+                                            if (map_loc(nx, ny)->bit & BIT_MONOLITH) {
                                                 continue;
                                             }
                                             if (rocky_at(nx, ny) > 1) {
@@ -6259,7 +6259,7 @@ L_570002:
                                             if (base_territory(faction_id, nx, ny) >= 0) {
                                                 continue;
                                             }
-                                            if (bit_at(nx, ny) & 0x1000) {
+                                            if (bit_at(nx, ny) & BIT_BASE_RADIUS) {
                                                 continue;
                                             }
                                             {
@@ -6348,64 +6348,64 @@ L_570002:
         }
     }
 L_570c89:
-    // Destroy our own/pact roads next to bases (0x800000 = road bit).
+    // Mirrors and condensers have separate demolition tests. Roads are handled below.
     if (speed(veh_id, 0) <= Rules.move_rate_roads &&
-        (map_loc(x, y)->bit & 0x800000) &&
-        Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad != 2 &&
+        (map_loc(x, y)->bit & BIT_ECH_MIRROR) &&
+        Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad != TRIAD_AIR &&
         nearby.near_base >= 0) {
         tx = xrange(x + 6);
         search.base_id = base_find(tx, y);
         if (search.base_id >= 0 && BaseFindDist <= 2) {
-            if (has_treaty(faction_id, Bases[search.base_id].faction_id_current, 0x10)) {
+            if (has_treaty(faction_id, Bases[search.base_id].faction_id_current, DTREATY_VENDETTA)) {
                 if (nearby.remote_own) {
-                    log_say("Auto sending DESTROY message", veh_id, 0x800000, 0);
-                    message_data(0x2406, veh_id, 0x800000, 0, 0, 0);
+                    log_say("Auto sending DESTROY message", veh_id, BIT_ECH_MIRROR, 0);
+                    message_data(0x2406, veh_id, BIT_ECH_MIRROR, 0, 0, 0);
                     NetDaemonNet.await_exec(1);
                     return 1;
                 }
-                action_destroy(veh_id, 0x800000, -1, -1);  // the image shares this call at 0x570DDF
+                action_destroy(veh_id, BIT_ECH_MIRROR, -1, -1);  // the image shares this call at 0x570DDF
                 return 0;
             }
         } else {
             if (Bases[nearby.near_base].faction_id_current == faction_id && near_dist <= 2) {
                 if (nearby.remote_own) {
-                    log_say("Auto sending DESTROY message", veh_id, 0x800000, 0);
-                    message_data(0x2406, veh_id, 0x800000, 0, 0, 0);
+                    log_say("Auto sending DESTROY message", veh_id, BIT_ECH_MIRROR, 0);
+                    message_data(0x2406, veh_id, BIT_ECH_MIRROR, 0, 0, 0);
                     NetDaemonNet.await_exec(1);
                     return 1;
                 }
-                action_destroy(veh_id, 0x800000, -1, -1);
+                action_destroy(veh_id, BIT_ECH_MIRROR, -1, -1);
                 return 0;
             }
         }
     }
     if (speed(veh_id, 0) <= Rules.move_rate_roads &&
-        (map_loc(x, y)->bit & 0x400000) &&
-        Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad != 2 &&
+        (map_loc(x, y)->bit & BIT_CONDENSER) &&
+        Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad != TRIAD_AIR &&
         nearby.near_base >= 0 && near_dist <= 2 &&
         Bases[nearby.near_base].faction_id_current != faction_id &&
         home_dist > 3 &&
-        (has_treaty(faction_id, Bases[nearby.near_base].faction_id_current, 0x10))) {
+        (has_treaty(faction_id, Bases[nearby.near_base].faction_id_current, DTREATY_VENDETTA))) {
         if (nearby.remote_own) {
-            log_say("Auto sending DESTROY message", veh_id, 0x400000, 0);
-            message_data(0x2406, veh_id, 0x400000, 0, 0, 0);
+            log_say("Auto sending DESTROY message", veh_id, BIT_CONDENSER, 0);
+            message_data(0x2406, veh_id, BIT_CONDENSER, 0, 0, 0);
             NetDaemonNet.await_exec(1);
             return 1;
         }
-        action_destroy(veh_id, 0x400000, -1, -1);
+        action_destroy(veh_id, BIT_CONDENSER, -1, -1);
         return 0;
     }
     if ((speed(veh_id, 0) <= Rules.move_rate_roads && nearby.near_base >= 0 &&
         (GameDataStateStorage.fields_.lock_masks_.human_mask_ &
          (1 << Bases[nearby.near_base].faction_id_current)) &&
-        (has_treaty(faction_id, Bases[nearby.near_base].faction_id_current, 0x10)) &&
-        triad != 2 &&
-        ((is_ocean(x, y)) == (triad == 1)) &&
+        (has_treaty(faction_id, Bases[nearby.near_base].faction_id_current, DTREATY_VENDETTA)) &&
+        triad != TRIAD_AIR &&
+        ((is_ocean(x, y)) == (triad == TRIAD_SEA)) &&
         get_proto_offense_rating(Vehs[veh_id].proto_id) &&
         !move_choice.hostile_or_ocean &&
         whose_territory(faction_id, x, y, NULL, 0) == Bases[nearby.near_base].faction_id_current &&
-        ((map_loc(x, y)->bit & 0x81208850) ||
-         ((map_loc(x, y)->bit & 4) && !PlayersData[faction_id].region_total_bases[region]))) != 0) {
+        ((map_loc(x, y)->bit & BombardableImprovements) ||
+         ((map_loc(x, y)->bit & BIT_ROAD) && !PlayersData[faction_id].region_total_bases[region]))) != 0) {
         if (nearby.remote_own) {
             log_say("Auto sending DESTROY message", veh_id, 0, 0);
             message_data(0x2406, veh_id, 0, 0, 0, 0);
@@ -6567,7 +6567,7 @@ L_571982:
                 dist = vector_dist(x, y, tx, ty);
                 other_id = stack_fix(veh_at(tx, ty));
                 if (other_id < 0 || Vehs[other_id].faction_id == faction_id) {
-                    if (!(map_loc(tx, ty)->bit & 0x2000) || (Vehs[veh_id].state & 0x100) ||
+                    if (!(map_loc(tx, ty)->bit & BIT_MONOLITH) || (Vehs[veh_id].state & 0x100) ||
                         !want_monolith(veh_id)) continue;
                     dist += MonolithDetourPenalty;
                 } else {
@@ -8259,13 +8259,13 @@ L_576d87:;
             }
             search.score = 0;
             if (PlayersData[faction_id].flags & PFLAG_STRAT_SEARCH_OBJECTIVES) {
-                if (!(bit_at(tx, ty) & 0x100000)) {
+                if (!(bit_at(tx, ty) & BIT_SUPPLY_REMOVE)) {
                     search.score = 1;
-                    if ((bit_at(tx, ty) & 0x20)
+                    if ((bit_at(tx, ty) & BIT_FUNGUS)
                         && alt_at(tx, ty) >= ALT_OCEAN_SHELF) {
                         search.score = 2;
                     }
-                    if (bit_at(tx, ty) & 0x2000) search.score++;
+                    if (bit_at(tx, ty) & BIT_MONOLITH) search.score++;
                 }
             }
             for (hint_or_count = 0; hint_or_count < 8; hint_or_count++) {
@@ -8273,7 +8273,7 @@ L_576d87:;
                 coord = ty + VehMoveDeltaY[hint_or_count];
                 if (!on_map(ax, coord)) continue;
                 if (PlayersData[faction_id].flags & PFLAG_STRAT_SEARCH_OBJECTIVES) {
-                    if ((bit_at(ax, coord) & 0x100000) && is_known(ax, coord, faction_id)) continue;
+                    if ((bit_at(ax, coord) & BIT_SUPPLY_REMOVE) && is_known(ax, coord, faction_id)) continue;
                 } else {
                     if (is_known(ax, coord, faction_id)) continue;
                 }
@@ -8683,7 +8683,7 @@ L_57717f:
                     continue;
                 if (stack_check(other_id, STACK_TRIAD, TRIAD_AIR, -1, -1)
                     && !has_abil(Vehs[veh_id].proto_id, 0x20) && search.base_id < 0
-                    && !(map_loc(tx, ty)->bit & 0x40000)
+                    && !(map_loc(tx, ty)->bit & BIT_AIRBASE)
                     && !stack_check(other_id, STACK_ABILITY, ABL_CARRIER, -1, -1))
                     continue;
                 if (plan == 11) {
@@ -8755,7 +8755,7 @@ L_57717f:
             fights = 1;
             search.score += EnemyBaseBonus;
         }
-        if ((map_loc(tx, ty)->bit & 0x2000) && want_monolith(veh_id))
+        if ((map_loc(tx, ty)->bit & BIT_MONOLITH) && want_monolith(veh_id))
             search.score += MonolithBonus;
     }
     // Exploration bonus along the ray through the candidate tile.
@@ -8782,11 +8782,11 @@ L_57717f:
                 if (!on_map(nx, ny))
                     continue;
                 if (PlayersData[faction_id].flags & 0x20000000) {
-                    if (!(bit_at(nx, ny) & 0x100000)) {
+                    if (!(bit_at(nx, ny) & BIT_SUPPLY_REMOVE)) {
                         search.score += 8;
-                        if ((bit_at(nx, ny) & 0x20) && alt_at(nx, ny) >= ALT_OCEAN_SHELF)
+                        if ((bit_at(nx, ny) & BIT_FUNGUS) && alt_at(nx, ny) >= ALT_OCEAN_SHELF)
                             search.score += 8;
-                        if (bit_at(nx, ny) & 0x2000)
+                        if (bit_at(nx, ny) & BIT_MONOLITH)
                             search.score += 8;
                     }
                 }
@@ -8854,7 +8854,7 @@ L_57717f:
                         && !triad)
                         continue;
                 }
-                if ((map_loc(x, y)->bit & 0x1000) && (map_loc(x, y)->bit & 0x81208854)) {
+                if ((map_loc(x, y)->bit & BIT_BASE_RADIUS) && (map_loc(x, y)->bit & (BombardableImprovements | BIT_ROAD))) {
                     if (nearby.remote_own) {
                         log_say("Auto sending DESTROY2 message", veh_id, tx, ty);
 L_578d5f:   // cross-jump entry (mid-call in the image); see notes
@@ -8893,7 +8893,7 @@ L_578f46:
     if (Vehs[veh_id].order < 0x18)
         Vehs[veh_id].state &= ~0x10000;
     if (!Vehs[veh_id].order || Vehs[veh_id].order == 2) {
-        if (triad == 2 && home_dist && !(map_loc(x, y)->bit & 0x40000)) {
+        if (triad == 2 && home_dist && !(map_loc(x, y)->bit & BIT_AIRBASE)) {
             action_home(veh_id, 0);
         } else {
             Vehs[veh_id].order =
