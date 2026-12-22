@@ -6482,6 +6482,7 @@ int Buffer::write_pcx(char *filename) {
     strcat(name, filename);
     const char *dot = memrchr(name, name + strlen(name), '.');
     if (dot == 0) {
+        // RECOVERY_LITERAL: v1 0x00696CE4 0x00696CE9 $SG45341 0x005DF590
         strcat(name, ".pcx");
     }
 
@@ -6600,7 +6601,9 @@ int Buffer::write_bmp(char *filename) {
     char name[80];
     name[0] = '\0';
     strcat(name, filename);
+    // RECOVERY_LITERAL: v1 0x00696CEC 0x00696CF1 $SG45386 0x005DF910
     strcat(name, ".bmp");
+    // RECOVERY_LITERAL: v1 0x00696CF4 0x00696CF8 $SG45388 0x005DF910
     FILE *file = env_open(name, "w+b");
     if (file == 0) {
         return 1;
@@ -6613,6 +6616,7 @@ int Buffer::write_bmp(char *filename) {
 
     BITMAPFILEHEADER file_header;
     BITMAPINFOHEADER info_header;
+    // RECOVERY_LITERAL: v1 0x00696CF8 0x00696CFB $SG45394 0x005DF910
     file_header.bfType = *reinterpret_cast<const WORD *>("BM");
     file_header.bfSize = static_cast<DWORD>(0x436 - stride_ * dib_.bmiHeader.biHeight);
     file_header.bfOffBits = 0x436;
@@ -8821,8 +8825,11 @@ int Buffer::get_pcx_dimensions(const char *filename, int *width, int *height) {
     }
     if (scan == path) {
         switch (Language) {
+            // RECOVERY_LITERAL: v1 0x00696CFC 0x00696D01 $SG46092 0x005E2480
             case 1: strcat(path, ".pcf"); break;
+            // RECOVERY_LITERAL: v1 0x00696D04 0x00696D09 $SG46094 0x005E2480
             case 2: strcat(path, ".pcg"); break;
+            // RECOVERY_LITERAL: v1 0x00696D0C 0x00696D11 $SG46096 0x005E2480
             default: strcat(path, ".pcx"); break;
         }
     }

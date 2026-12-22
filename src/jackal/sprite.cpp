@@ -412,14 +412,8 @@ int Sprite::extract(Buffer *buffer, int transparent, int left, int top,
     return 3;
 }
 
-// Sprite's first initialised object: 0x00696D14 runs straight into
-// SpriteScaleNumerator at 0x00696D18, while Buffer's .data ends at 0x00696CE4.
-// Not Buffer's: Buffer's readers load it from memory, which a const
-// definition in their own unit would fold to the immediate 9. win.h's extern
-// declaration gives this const definition external linkage.
-// The Buffer drawing family reads the one-byte default transparency key
-// at 696D14; its pinned initial value is 9. This is constant storage, not
-// a pointer to an original-image object or a mutable palette instance.
+// The fill key follows Buffer's final ".pcx" literal and immediately precedes
+// SpriteScaleNumerator. Buffer reads the key when the caller passes -1.
 // RECOVERY_OBJECT: v2 0x00696D14 0x00696D15 ?WinFillColour@@3EA 0x005D8650
 unsigned char WinFillColour = 9;  // 0x00696D14, read from the image
 
