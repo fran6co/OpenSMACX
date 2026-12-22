@@ -13,6 +13,7 @@
 #include "stdafx.h"
 #include "general.h"
 #include "veh.h"
+#include "stack_query.h"
 #include "map.h"
 #include "game.h"
 #include "log.h"
@@ -827,7 +828,7 @@ void __cdecl spot_all(int veh_id, int toggle) {
         // ? (could be the expanded predicate spelled out; the int16_t flags&0x400 test at
         //   0x5B77A7 is that function's exact spelling)
         if (veh_can_leave_stack(stack_id) && !sensor
-            && stack_check(stack_id, 1, -1, -1, -1) == 1
+            && stack_check(stack_id, STACK_COUNT, -1, -1, -1) == 1
             && (has_treaty(faction_id, Vehs[stack_id].faction_id, 8))) {
             continue;
         }
@@ -1478,48 +1479,48 @@ int __cdecl stack_check(int veh_id, int type, int cond1, int cond2, int cond3) {
     uint32_t chas;
     for (int i = veh_top(veh_id); i >= 0; i = Vehs[i].next_veh_id_stack) {
         switch (type) {
-          case 0:
+          case STACK_PROTOTYPE:
             if ((cond2 < 0 || Vehs[i].faction_id == cond2) && Vehs[i].proto_id == cond1) {
                 retn_val++;
             }
             break;
-          case 1:
+          case STACK_COUNT:
             if (cond1 < 0 || Vehs[i].faction_id == cond1) {
                 retn_val++;
             }
             break;
-          case 2:
+          case STACK_PLAN:
             if ((cond2 < 0 || Vehs[i].faction_id == cond2)
                 && VehPrototypes[Vehs[i].proto_id].plan == cond1) {
                 retn_val++;
             }
             break;
-          case 3:
+          case STACK_TRIAD:
             if ((cond2 < 0 || Vehs[i].faction_id == cond2) && get_triad(i) == cond1) {
                 retn_val++;
             }
             break;
-          case 4:
+          case STACK_OFFENSE:
             if (cond1 < 0 || Vehs[i].faction_id == cond1) {
                 retn_val += get_offense_rating(i);
             }
             break;
-          case 5:
+          case STACK_DEFENSE:
             if (cond1 < 0 || Vehs[i].faction_id == cond1) {
                 retn_val += get_defense_rating(i);
             }
             break;
-          case 6:
+          case STACK_ABILITY:
             if ((cond2 < 0 || Vehs[i].faction_id == cond2) && has_abil(Vehs[i].proto_id, cond1)) {
                 retn_val++;
             }
             break;
-          case 7:
+          case STACK_COST:
             if (cond1 < 0 || Vehs[i].faction_id == cond1) {
                 retn_val += VehPrototypes[Vehs[i].proto_id].cost;
             }
             break;
-          case 8:
+          case STACK_FREE_BERTHS:
             if (cond1 < 0 || Vehs[i].faction_id == cond1) {
                 switch (get_triad(i)) {
                   case TRIAD_LAND:
@@ -1532,23 +1533,23 @@ int __cdecl stack_check(int veh_id, int type, int cond1, int cond2, int cond3) {
                 }
             }
             break;
-          case 9:
+          case STACK_ORDER:
             if ((cond2 < 0 || Vehs[i].faction_id == cond2) && Vehs[i].order == cond1) {
                 retn_val++;
             }
             break;
-          case 10:
+          case STACK_FACTION:
             if (Vehs[i].faction_id == cond1) {
                 retn_val++;
             }
             break;
-          case 11:
+          case STACK_STATE:
             if ((cond3 < 0 || Vehs[i].faction_id == cond3)
                 && (Vehs[i].state & cond1) == (uint32_t)cond2) {
                 retn_val++;
             }
             break;
-          case 12:
+          case STACK_DEFENSE_FAVORED:
             if (cond1 < 0 || Vehs[i].faction_id == cond1) {
                 if (arm_strat(VehPrototypes[Vehs[i].proto_id].armor_id, Vehs[i].faction_id)
                     > weap_strat(VehPrototypes[Vehs[i].proto_id].weapon_id, Vehs[i].faction_id)) {
@@ -1556,44 +1557,44 @@ int __cdecl stack_check(int veh_id, int type, int cond1, int cond2, int cond3) {
                 }
             }
             break;
-          case 16:
+          case STACK_DEFENDERS_OR_RECON:
             if ((cond1 < 0 || Vehs[i].faction_id == cond1)
                 && (plan = VehPrototypes[Vehs[i].proto_id].plan, plan == PLAN_DEFENSIVE
                     || plan == PLAN_RECONNAISANCE || plan == PLAN_COMBAT)) {
                 retn_val++;
             }
             break;
-          case 13:
+          case STACK_MISSILES:
             if ((cond1 < 0 || Vehs[i].faction_id == cond1) && is_missile(i)) {
                 retn_val++;
             }
             break;
-          case 14:
+          case STACK_DEFENDERS:
             if ((cond1 < 0 || Vehs[i].faction_id == cond1)
                 && (plan = VehPrototypes[Vehs[i].proto_id].plan,
                     plan == PLAN_DEFENSIVE || plan == PLAN_COMBAT)) {
                 retn_val++;
             }
             break;
-          case 15:
+          case STACK_ARTILLERY:
             if ((cond1 < 0 || Vehs[i].faction_id == cond1) && can_arty(Vehs[i].proto_id, TRUE)) {
                 retn_val++;
             }
             break;
-          case 17:
+          case STACK_CATEGORY:
             if ((cond2 < 0 || Vehs[i].faction_id == cond2)
                 && VehPrototypes[Vehs[i].proto_id].category == cond1) {
                 retn_val++;
             }
             break;
-          case 18:
+          case STACK_LONG_RANGE_AIR:
             if ((cond1 < 0 || Vehs[i].faction_id == cond1)
                 && (chas = VehPrototypes[Vehs[i].proto_id].chassis_id,
                     Chassis[chas].triad == TRIAD_AIR && Chassis[chas].range > 1)) {
                 retn_val++;
             }
             break;
-          case 19:
+          case STACK_NO_OFFENSE:
             if ((cond1 < 0 || Vehs[i].faction_id == cond1) && !get_offense_rating(i)) {
                 retn_val++;
             }

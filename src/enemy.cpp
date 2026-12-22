@@ -13,6 +13,7 @@
 #include "map.h"
 #include "terraforming.h"
 #include "veh.h"
+#include "stack_query.h"
 #include "base_port.h"
 #include "xpops.h"
 #include "popup.h"
@@ -438,8 +439,8 @@ void __cdecl enemy_strategy(int faction_id) {
             PlayersData[faction_id].pop_total += Bases[search_id].population_size;
             // One statement: the Mac twin calls stack_fix straight after veh_at (0x18dec, 0x18df0).
             veh_id = stack_fix(veh_at(map_x, base_y));
-            if (!stack_check(veh_id, 0xE, faction_id, -1, -1)
-                && !stack_check(veh_id, 2, 3, faction_id, -1)) {
+            if (!stack_check(veh_id, STACK_DEFENDERS, faction_id, -1, -1)
+                && !stack_check(veh_id, STACK_PLAN, 3, faction_id, -1)) {
                 add_goal(faction_id, AI_GOAL_DEFEND, 4, map_x, base_y, -1);
             }
             for (i = 0; i <= Bases[search_id].queue_size; i++) {
@@ -559,7 +560,7 @@ void __cdecl enemy_strategy(int faction_id) {
                 && VehPrototypes[Vehs[veh_id].proto_id].plan != PlayersData[faction_id].region_base_plan[region]
                 && (VehPrototypes[Vehs[veh_id].proto_id].plan != 3 || PlayersData[faction_id].region_base_plan[region] != 8
                     || Vehs[veh_id].order == 2)
-                && (base_who(map_x, y) < 0 || stack_check(veh_id, 1, faction_id, -1, -1) > 1)
+                && (base_who(map_x, y) < 0 || stack_check(veh_id, STACK_COUNT, faction_id, -1, -1) > 1)
                 && !is_ocean(map_x, y)
                 && PlayersData[faction_id].region_base_plan[region] != 2
                 && !zoc_sea(map_x, y, faction_id)) {
@@ -608,7 +609,7 @@ void __cdecl enemy_strategy(int faction_id) {
             && GameDataStateStorage.fields_.turn_current_num_ > 25
             && proto_id == BSC_SCOUT_PATROL
             && (PlayersData[faction_id].region_base_plan[region] == 7 || Vehs[veh_id].order == 2)
-            && (base_who(map_x, y) < 0 || stack_check(veh_id, 0xE, faction_id, -1, -1) > 1)
+            && (base_who(map_x, y) < 0 || stack_check(veh_id, STACK_DEFENDERS, faction_id, -1, -1) > 1)
             && !is_ocean(map_x, y)
             && PlayersData[faction_id].region_base_plan[region] != 2
             && !zoc_sea(map_x, y, faction_id)
@@ -622,7 +623,7 @@ void __cdecl enemy_strategy(int faction_id) {
             Vehs[veh_id].order = 0;
         }
         if (j && !movement && base_who(map_x, y) < 0) {
-            if (stack_check(veh_id, 2, 7, -1, -1)) {
+            if (stack_check(veh_id, STACK_PLAN, 7, -1, -1)) {
                 if (Vehs[veh_id].order != 1) {
                     sleep(veh_id);
                 }
@@ -648,7 +649,7 @@ void __cdecl enemy_strategy(int faction_id) {
             if (base_id >= 0) {
                 int wanted = garrison_check(base_id);
                 value = defensive_check(base_id);
-                if (wanted > stack_check(veh_at(Bases[base_id].x, Bases[base_id].y), 0xB,
+                if (wanted > stack_check(veh_at(Bases[base_id].x, Bases[base_id].y), STACK_STATE,
                                          0x10000000, 0x10000000, faction_id) + value) {
                     Vehs[veh_id].state |= 0x10000000;
                 }
@@ -816,7 +817,7 @@ void __cdecl enemy_strategy(int faction_id) {
         if (base_id >= 0 && Bases[base_id].faction_id_current == faction_id) {
             i = stack_fix(veh_at(Bases[base_id].x, Bases[base_id].y));
             if (i >= 0) {
-                int count = stack_check(i, 0xB, 0x60000, 0x40000, -1);
+                int count = stack_check(i, STACK_STATE, 0x60000, 0x40000, -1);
                 int limit = range(PlayersData[faction_id].region_total_bases[search_id] * 2 / 3, 3, 8);
                 combat_count = count - bit_count(PlayersData[faction_id].target_assault_flags);
                 if (combat_count >= limit) {
@@ -827,12 +828,12 @@ void __cdecl enemy_strategy(int faction_id) {
                     y = 1;
                 }
                 if (PlayersData[faction_id].region_base_plan[search_id] > 2
-                    && stack_check(i, 2, 7, -1, -1)) {
+                    && stack_check(i, STACK_PLAN, 7, -1, -1)) {
                     if (count >= PlayersData[faction_id].naval_census_packed / 0x400000 * 2) {
                         y = 1;
                     }
-                    if (stack_check(i, 2, 7, -1, -1) > 1
-                        && count >= stack_check(i, 8, -1, -1, -1) + stack_check(i, 3, 0, -1, -1)) {
+                    if (stack_check(i, STACK_PLAN, 7, -1, -1) > 1
+                        && count >= stack_check(i, STACK_FREE_BERTHS, -1, -1, -1) + stack_check(i, STACK_TRIAD, 0, -1, -1)) {
                         y = 1;
                     }
                 }
@@ -1322,7 +1323,7 @@ void __cdecl enemy_strategy(int faction_id) {
                         || (base_who(map_x, y) == faction_id
                             && (PlayersData[faction_id].region_base_plan[region] == 2
                                 || (PlayersData[faction_id].region_flags[region] & 0x4000))
-                            && stack_check(veh_id, 0xB, 0x10000000, 0x10000000, -1) < 1))
+                            && stack_check(veh_id, STACK_STATE, 0x10000000, 0x10000000, -1) < 1))
                     && !(Vehs[veh_id].state & 0x60000)
                     && PlayersData[faction_id].region_total_offensive_vehs[region] < wanted) {
                     plan = 2;
@@ -1362,7 +1363,7 @@ void __cdecl enemy_strategy(int faction_id) {
                 go_to(veh_id, '0', PlayersData[faction_id].x_target, PlayersData[faction_id].y_target);
                 continue;
             }
-            if (plan == 7 && stack_check(veh_id, 8, -1, -1, -1) < veh_cargo(veh_id)) {
+            if (plan == 7 && stack_check(veh_id, STACK_FREE_BERTHS, -1, -1, -1) < veh_cargo(veh_id)) {
                 continue;
             }
             if (Vehs[veh_id].move_to_ai_type == 'F' && plan == 2) {
@@ -1375,12 +1376,12 @@ void __cdecl enemy_strategy(int faction_id) {
             }
             if (Vehs[veh_id].order == 2 && !retreat && base_who(map_x, y) >= 0) {
                 // One expression, as the Mac twin 0x1bba4-0x1bbc4 (stack_check(1) first, no local).
-                if (stack_check(veh_id, 1, -1, -1, -1) - stack_check(veh_id, 2, 12, -1, -1) <= 1) {
+                if (stack_check(veh_id, STACK_COUNT, -1, -1, -1) - stack_check(veh_id, STACK_PLAN, 12, -1, -1) <= 1) {
                     continue;
                 }
                 if (plan == 2 || plan == 3 || plan == 1) {
                     int base_id_here = base_at(map_x, y);
-                    if (stack_check(veh_id, 0x10, -1, -1, -1) < garrison_check(base_id_here)) {
+                    if (stack_check(veh_id, STACK_DEFENDERS_OR_RECON, -1, -1, -1) < garrison_check(base_id_here)) {
                         continue;
                     }
                 }
@@ -1505,7 +1506,7 @@ void __cdecl enemy_strategy(int faction_id) {
                     int other = veh_at(PlayersData[faction_id].goals[index].x,
                         PlayersData[faction_id].goals[index].y);
                     if (other >= 0
-                        && stack_check(other, 0xB, 0x10000000, 0x10000000, faction_id) > (movement == 0)) {
+                        && stack_check(other, STACK_STATE, 0x10000000, 0x10000000, faction_id) > (movement == 0)) {
                         continue;
                     }
                 }
@@ -1750,7 +1751,7 @@ void __cdecl assemble_passengers(int base_id, int mode, int priority) {
                       GameDataStateStorage.fields_.turn_current_num_ / 100 + 2,
                   0, 99)) {
             add_goal(faction_id, AI_GOAL_COLONIZE,
-                     stack_check(veh_at(x, y), 2, AI_GOAL_COLONIZE,
+                     stack_check(veh_at(x, y), STACK_PLAN, AI_GOAL_COLONIZE,
                                  faction_id, -1) != 0 ? 1 : priority,
                      x, y, -1);
         }
@@ -1798,7 +1799,7 @@ LEVER: veh_at nested in the stack_check call, an indexed Bases[i] loop, and
         x_dist plus vector_dist(int, int) as inline helpers.
 */
 int __cdecl can_convoy(int x, int y) {
-    if (stack_check(veh_at(x, y), 9, 3, -1, -1) != 0) {
+    if (stack_check(veh_at(x, y), STACK_ORDER, 3, -1, -1) != 0) {
         return 0;
     }
     for (int i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) {
@@ -2572,8 +2573,8 @@ int __cdecl compute_odds(int odds, int faction_id, int veh_id_atk, int veh_id_de
     if (base_id < 0) {
         const int cost_def = VehPrototypes[Vehs[veh_id_def].proto_id].cost;
         // The rest of the stack counts at one fifth; the defender itself counts in full.
-        odds = ((stack_check(veh_id_def, 7, -1, -1, -1) - cost_def) / 5 + cost_def) * odds;
-        if (stack_check(veh_id_def, 2, PLAN_ALIEN_ARTIFACT, -1, -1)) {
+        odds = ((stack_check(veh_id_def, STACK_COST, -1, -1, -1) - cost_def) / 5 + cost_def) * odds;
+        if (stack_check(veh_id_def, STACK_PLAN, PLAN_ALIEN_ARTIFACT, -1, -1)) {
             odds = odds * 3 / 2;
         }
     } else {
@@ -2591,8 +2592,8 @@ int __cdecl compute_odds(int odds, int faction_id, int veh_id_atk, int veh_id_de
         if ((triad_atk == TRIAD_SEA) == (is_ocean(x_def, y_def) != 0) && triad_atk != TRIAD_AIR) {
             odds *= 2;   // the attacker's own domain, and this returns before the next rule
         } else if (base_id >= 0) {
-            if (stack_check(veh_id_def, 1, -1, -1, -1)
-                    - stack_check(veh_id_def, 19, -1, -1, -1) <= 1) {
+            if (stack_check(veh_id_def, STACK_COUNT, -1, -1, -1)
+                    - stack_check(veh_id_def, STACK_NO_OFFENSE, -1, -1, -1) <= 1) {
                 odds *= 2;   // one real defender or none
             }
         }
@@ -2606,7 +2607,7 @@ int __cdecl compute_odds(int odds, int faction_id, int veh_id_atk, int veh_id_de
             && is_ocean(x_def, y_def) && base_id < 0) {
             odds *= 2;
         }
-        if (stack_check(veh_id_def, 2, PLAN_TERRAFORMING, -1, -1)) {
+        if (stack_check(veh_id_def, STACK_PLAN, PLAN_TERRAFORMING, -1, -1)) {
             if (!is_proto_missile(Vehs[veh_id_atk].proto_id)) {
                 odds *= 2;
             }
@@ -2634,12 +2635,12 @@ int __cdecl compute_odds(int odds, int faction_id, int veh_id_atk, int veh_id_de
                 if (Vehs[veh_id].faction_id != faction_id) {
                     continue;
                 }
-                if (stack_check(veh_id, 3, TRIAD_LAND, -1, -1)) {
+                if (stack_check(veh_id, STACK_TRIAD, TRIAD_LAND, -1, -1)) {
                     odds *= 2;   // somebody is already on the ground next to it
                     break;
                 }
             }
-            if (stack_check(veh_id_def, 1, -1, -1, -1) - stack_check(veh_id_def, 19, -1, -1, -1)
+            if (stack_check(veh_id_def, STACK_COUNT, -1, -1, -1) - stack_check(veh_id_def, STACK_NO_OFFENSE, -1, -1, -1)
                 <= PlayersData[faction_id].proto_id_active[Vehs[veh_id_atk].proto_id] / 10 + 1) {
                 for (int i = 0; i < MaxVehProtoFactionNum; i++) {
                     const int proto_id = faction_id * MaxVehProtoFactionNum + i;
@@ -2677,9 +2678,9 @@ int __cdecl compute_odds(int odds, int faction_id, int veh_id_atk, int veh_id_de
             if (Vehs[veh_id].faction_id != faction_id) {
                 continue;
             }
-            base_id += stack_check(veh_id, 3, TRIAD_LAND, -1, -1);
+            base_id += stack_check(veh_id, STACK_TRIAD, TRIAD_LAND, -1, -1);
         }
-        const int defenders = stack_check(veh_id_def, 16, -1, -1, -1);
+        const int defenders = stack_check(veh_id_def, STACK_DEFENDERS_OR_RECON, -1, -1, -1);
         if (defenders) {   // without this the subtraction below never terminates
             while (1) {
                 if (base_id <= defenders || odds >= 1000000) {
@@ -2791,7 +2792,7 @@ int __cdecl alien_base(int veh_id, int x, int y) {
         int value = vector_dist(x_dist(x, Bases[base_id].x), abs(y - base_y)) * 32
             / (Bases[base_id].intake_2[RSC_MINERALS] + Bases[base_id].intake_2[RSC_ENERGY] + 32);
         const int veh_id_at = veh_at(Bases[base_id].x, Bases[base_id].y);
-        if (stack_check(veh_id_at, 2, PLAN_ALIEN_ARTIFACT, -1, -1)) {
+        if (stack_check(veh_id_at, STACK_PLAN, PLAN_ALIEN_ARTIFACT, -1, -1)) {
             value /= 2;
         }
         if (base_id == Vehs[veh_id].home_base_id) {
@@ -2815,14 +2816,14 @@ int __cdecl alien_base(int veh_id, int x, int y) {
 }
 
 
-// RECOVERY_LITERAL: v1 0x0068E834 0x0068E845 $SG58668 0x00566810
-// RECOVERY_LITERAL: v1 0x0068E848 0x0068E856 $SG58669 0x00566810
-// RECOVERY_LITERAL: v1 0x0068E858 0x0068E868 $SG58671 0x00566810
-// RECOVERY_LITERAL: v1 0x0068E868 0x0068E879 $SG58672 0x00566810
-// RECOVERY_LITERAL: v1 0x0068E87C 0x0068E88C $SG58673 0x00566810
-// RECOVERY_LITERAL: v1 0x0068E88C 0x0068E89A $SG58674 0x00566810
-// RECOVERY_LITERAL: v1 0x0068E89C 0x0068E8BA $SG58704 0x00566810
-// RECOVERY_LITERAL: v1 0x0068E8BC 0x0068E8D0 $SG58706 0x00566810
+// RECOVERY_LITERAL: v1 0x0068E834 0x0068E845 $SG58690 0x00566810
+// RECOVERY_LITERAL: v1 0x0068E848 0x0068E856 $SG58691 0x00566810
+// RECOVERY_LITERAL: v1 0x0068E858 0x0068E868 $SG58693 0x00566810
+// RECOVERY_LITERAL: v1 0x0068E868 0x0068E879 $SG58694 0x00566810
+// RECOVERY_LITERAL: v1 0x0068E87C 0x0068E88C $SG58695 0x00566810
+// RECOVERY_LITERAL: v1 0x0068E88C 0x0068E89A $SG58696 0x00566810
+// RECOVERY_LITERAL: v1 0x0068E89C 0x0068E8BA $SG58726 0x00566810
+// RECOVERY_LITERAL: v1 0x0068E8BC 0x0068E8D0 $SG58728 0x00566810
 // ORIGINAL: 0x00566810 ?alien_move@@YAHH@Z 0x00566810-0x005678B9 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["historical retired seed src/unrecovered/00566810.cpp", "recovery/tasks/alien-buster-owner-oct5.json", "pinned full native instruction/argument and directed-field review; compiler-observed current function symbol", "PlayerData sites[14].base_id alias: native addresses and compiler offsetof witness; original policy order checked by actual-product controls"], "reason": "Full vehicle-owner semantic recovery with actual Base, PlayerData, vehicle, map and callback relationships. Preserve original no-base adjacent-storage reads, native radius exits and uninitialized launch scratch; byte restoration and runtime fidelity remain unfinished."}
 // symbol    ?alien_move@@YAHH@Z
@@ -2864,7 +2865,7 @@ int __cdecl alien_move(int veh_id) {
     // With no base this reads Bases[-1], as the original does.
     int region = region_at(Bases[base_id].x, Bases[base_id].y);
     Vehs[veh_id].terraforming_turns++;
-    if (veh_cargo(veh_id) && stack_check(veh_id, 3, TRIAD_LAND, -1, -1)) {
+    if (veh_cargo(veh_id) && stack_check(veh_id, STACK_TRIAD, TRIAD_LAND, -1, -1)) {
         if (Vehs[veh_id].terraforming_turns > 24) {
             kill(veh_id);
             return 1;
@@ -2978,10 +2979,10 @@ int __cdecl alien_move(int veh_id) {
                 if (veh_id_stack < 0) {
                     continue;
                 }
-                score = (stack_check(veh_id_stack, 2, 6, -1, -1)
-                    + stack_check(veh_id_stack, 6, ABL_ARTILLERY, -1, -1)) * 8;
+                score = (stack_check(veh_id_stack, STACK_PLAN, 6, -1, -1)
+                    + stack_check(veh_id_stack, STACK_ABILITY, ABL_ARTILLERY, -1, -1)) * 8;
                 if (!zoc_veh(x, y, 0) || i < 9) {
-                    score += stack_check(veh_id_stack, 4, -1, -1, -1);
+                    score += stack_check(veh_id_stack, STACK_OFFENSE, -1, -1, -1);
                 }
                 if (cursor_dist(x, y, x2, y2) > Rules.artillery_max_rng && score > 1) {
                     score = 1;
@@ -3022,7 +3023,7 @@ int __cdecl alien_move(int veh_id) {
             if (best_offset >= 25 && anything_at(x2, y2) >= 0) {
                 dir_selected = -1;
             }
-        } else if (stack_check(veh_id, 15, -1, -1, -1) <= 1 && map_loc(x, y)->bit & BIT_UNK_4000) {
+        } else if (stack_check(veh_id, STACK_ARTILLERY, -1, -1, -1) <= 1 && map_loc(x, y)->bit & BIT_UNK_4000) {
             dir_selected = -1;
         }
     }
@@ -3125,7 +3126,7 @@ int __cdecl alien_move(int veh_id) {
             dir_selected = -1;
         }
     }
-    if (best_score < 99 && veh_cargo(veh_id) && !stack_check(veh_id, 3, TRIAD_LAND, -1, -1)) {
+    if (best_score < 99 && veh_cargo(veh_id) && !stack_check(veh_id, STACK_TRIAD, TRIAD_LAND, -1, -1)) {
         kill(veh_id);
         return 1;
     }
@@ -3518,8 +3519,8 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                         // Positive test, the val = 2 arm first: b307 (the join) then takes the
                         // region of this arm in the re-split, as the image's i piece needs
                         // (BACKEND 84.6).
-                        if (!stack_check(i, 2, 7, -1, -1)
-                            && (!stack_check(i, 2, 9, -1, -1) || !is_ocean(Vehs[i].x, Vehs[i].y))
+                        if (!stack_check(i, STACK_PLAN, 7, -1, -1)
+                            && (!stack_check(i, STACK_PLAN, 9, -1, -1) || !is_ocean(Vehs[i].x, Vehs[i].y))
                             && whose_territory(faction_id, Vehs[i].x, Vehs[i].y, 0, 0) != faction_id) {
                             val = 2;
                             odds /= 2;
@@ -3532,8 +3533,8 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                     // `artifacts` local is a re-split trigger in edi that starves val and odds;
                     // as a temporary it is not, and the then-arm keeps odds/val/pods in registers
                     // with the else-edge reload block behind its jmp (0x568D3E, w1m r143).
-                    if (stack_check(i, 3, 2, -1, -1)
-                        >= stack_check(i, 1, -1, -1, -1) - stack_check(i, 0x13, -1, -1, -1)) {
+                    if (stack_check(i, STACK_TRIAD, 2, -1, -1)
+                        >= stack_check(i, STACK_COUNT, -1, -1, -1) - stack_check(i, STACK_NO_OFFENSE, -1, -1, -1)) {
                         val *= 2;
                         odds *= 2;
                         pods++;
@@ -3624,11 +3625,11 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
             }
         stockpile:
             // A missile in a stack of several moves to an own base holding fewer.
-            int stacked = stack_check(veh_id, 0xD, -1, -1, -1);
+            int stacked = stack_check(veh_id, STACK_MISSILES, -1, -1, -1);
             if (stacked > 1) {
                 for (i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) {
                     if (Bases[i].faction_id_current == faction_id
-                        && stack_check(veh_at(Bases[i].x, Bases[i].y), 0xD, -1, -1, -1) < stacked
+                        && stack_check(veh_at(Bases[i].x, Bases[i].y), STACK_MISSILES, -1, -1, -1) < stacked
                         && cursor_dist(*a4, *a5, Bases[i].x, Bases[i].y)
                             <= speed(veh_id, 0) / Rules.move_rate_roads - Rules.move_rate_roads) {
                         veh_put(veh_id, Bases[i].x, Bases[i].y);
@@ -3666,9 +3667,9 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                         && base_who(target_x = Vehs[unit_id].x, target_y = Vehs[unit_id].y) < 0
                         && !(map_loc(target_x, target_y)->bit & 0x40000)
                         && !stack_check(escort_id = static_cast<const volatile int &>(unit_id),
-                                        6, 0x80, -1, -1)
+                                        STACK_ABILITY, 0x80, -1, -1)
                         && !range(speed(escort_id, false) - Vehs[unit_id].moves_expended, 0, max_moves)
-                        && !stack_check(escort_id, 2, PLAN_AIR_SUPERIORITY, -1, -1)
+                        && !stack_check(escort_id, STACK_PLAN, PLAN_AIR_SUPERIORITY, -1, -1)
                         && ((Chassis[VehPrototypes[Vehs[unit_id].proto_id].chassis_id].triad == TRIAD_AIR
                              && VehPrototypes[Vehs[unit_id].proto_id].plan != PLAN_AIR_SUPERIORITY)
                             || VehPrototypes[Vehs[unit_id].proto_id].plan == 7)) {
@@ -3677,7 +3678,7 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                         if (speed(veh_id, 0) / Rules.move_rate_roads < dist) {
                             cost <<= 2;
                         }
-                        cost /= stack_check(unit_id, 1, -1, -1, -1) + 1;
+                        cost /= stack_check(unit_id, STACK_COUNT, -1, -1, -1) + 1;
                         if (cost > val2) {
                             goto next_intercept_unit;
                         }
@@ -3723,7 +3724,7 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                             // One expression, as the Mac twin (0x21544-0x21580: both results in registers, no
                             // local): VC6 calls the 0x13 count first and spills it as a temporary (image
                             // 0x56983F `mov edx,eax` / [ebp-0x44], reload ecx), with unit_id in ebx for both.
-                            if (stack_check(unit_id, 1, -1, -1, -1) - stack_check(unit_id, 0x13, -1, -1, -1) != 1) {
+                            if (stack_check(unit_id, STACK_COUNT, -1, -1, -1) - stack_check(unit_id, STACK_NO_OFFENSE, -1, -1, -1) != 1) {
                                 odds /= 2;
                             }
                         } else {
@@ -3874,7 +3875,7 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                 if (Chassis[VehPrototypes[Vehs[i].proto_id].chassis_id].triad == TRIAD_LAND) {
                     score *= 3;
                 }
-                if (is_ocean(x, target_y) && stack_check(i, 2, 9, -1, -1)) {
+                if (is_ocean(x, target_y) && stack_check(i, STACK_PLAN, 9, -1, -1)) {
                     score *= 2;
                     if (PlayersData[faction_id].flags & 0x80000) {
                         score *= 2;
@@ -3933,7 +3934,7 @@ base_attack:
                     odds /= 2;
                 } else {
                     // One expression, as the Mac twin 0x21f04-0x21f24 (stack_check(1) first, no local).
-                    if (stack_check(target, 1, -1, -1, -1) - stack_check(target, 0x13, -1, -1, -1) != 1) {
+                    if (stack_check(target, STACK_COUNT, -1, -1, -1) - stack_check(target, STACK_NO_OFFENSE, -1, -1, -1) != 1) {
                         odds /= 2;
                     }
                 }
@@ -3956,7 +3957,7 @@ base_attack:
             risky = 0;
             if (!friendly_nearby
                 && !((Vehs[veh_id].state & 0x200) && Vehs[veh_id].order_auto_type == ORDERA_BOMBING_RUN)) {
-                if (PlayersData[faction_id].extension_words_[PD_AIR_OFFENSIVE_UNITS] < stack_check(veh_at(Bases[i].x, Bases[i].y), 1, -1, -1, -1) * 2) {
+                if (PlayersData[faction_id].extension_words_[PD_AIR_OFFENSIVE_UNITS] < stack_check(veh_at(Bases[i].x, Bases[i].y), STACK_COUNT, -1, -1, -1) * 2) {
                     risky = 1;
                 }
                 if (!has_tech(Ability[abil_index(ABL_DROP_POD)].preq_tech, faction_id)) {
@@ -4204,9 +4205,9 @@ int __cdecl enemy_planet_buster(int vehicle_id) {
                 }
                 {
                     if (Vehs[veh_id_hit].faction_id == faction_id) {
-                        score -= stack_check(veh_id_hit, 7, -1, -1, -1) * PlayersData[faction_id].ranking;
+                        score -= stack_check(veh_id_hit, STACK_COST, -1, -1, -1) * PlayersData[faction_id].ranking;
                     } else {
-                        int value = stack_check(veh_id_hit, 7, -1, -1, -1)
+                        int value = stack_check(veh_id_hit, STACK_COST, -1, -1, -1)
                             * PlayersData[Vehs[veh_id_hit].faction_id].ranking;
                         int region = region_at(Vehs[veh_id_hit].x, Vehs[veh_id_hit].y);
                         if (region < 64) {
@@ -4360,28 +4361,11 @@ int __cdecl coast_or_border(int x_point_a, int y_point_a, int x_point_b,
 char EnemyBuildBaseMessageText[1] = {0};
 
 
-// Queries used by enemy_move, from the stack_check switch in stack.cpp.
-enum EnemyStackQuery {
-    STACK_COUNT = 1,
-    STACK_PLAN = 2,
-    STACK_TRIAD = 3,
-    STACK_OFFENSE = 4,
-    STACK_ABILITY = 6,
-    STACK_FREE_BERTHS = 8,
-    STACK_ORDER = 9,
-    STACK_STATE = 11,
-    STACK_DEFENDERS = 14,
-    STACK_ARTILLERY = 15,
-    STACK_DEFENDERS_OR_RECON = 16,
-    STACK_CATEGORY = 17
-};
-
 enum EnemyMoveWeight {
     RoadForeignPenalty = 100,
     RoadSeaZocPenalty = 10,
     MissingNodePenalty = 1000,
     NodeInUsePenalty = 2000,
-    CompetingArtifactPenalty = 2000,
     MonolithDetourPenalty = 1000,
     AwayFromHomePenalty = 1000,
     SameRegionBonus = 15,
@@ -4393,8 +4377,7 @@ enum EnemyMoveWeight {
     ReversePenalty = 256,
     TrucePenalty = 6,
     TreatyPenalty = 12,
-    PlanMatchBonus = 32,
-    NonTransportPlanBonus = 32,
+    RegionPlanBonus = 32,
     BaseProximityBonus = 32,
     PodBonus = 99,
     ColonyEscortBonus = 8,
@@ -4407,27 +4390,27 @@ enum EnemyMoveWeight {
 
 // Each enemy_move operand points to the same NUL-terminated text as its
 // compiler literal. The four identical DESTROY messages have distinct addresses.
-// RECOVERY_LITERAL: v1 0x0068E908 0x0068E916 $SG59615 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068E918 0x0068E926 $SG59617 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068E928 0x0068E933 $SG59944 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068E934 0x0068E952 $SG60066 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068E954 0x0068E972 $SG60067 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068E974 0x0068E98E $SG60071 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068E990 0x0068E9A4 $SG60072 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068E9A4 0x0068E9C4 $SG60126 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068E9C4 0x0068E9E1 $SG60270 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068E9E4 0x0068EA01 $SG60274 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068EA04 0x0068EA21 $SG60277 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068EA24 0x0068EA41 $SG60280 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068EA44 0x0068EA58 $SG60281 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068EA70 0x0068EA82 $SG60327 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068EA84 0x0068EA95 $SG60425 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068EA98 0x0068EAA2 $SG61271 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068EAA4 0x0068EAAB $SG61291 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068EAAC 0x0068EAB6 $SG61393 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068EAB8 0x0068EABF $SG61448 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068EAC0 0x0068EADE $SG61498 0x0056B5B0
-// RECOVERY_LITERAL: v1 0x0068EAE0 0x0068EAFB $SG61502 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068E908 0x0068E916 $SG59622 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068E918 0x0068E926 $SG59624 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068E928 0x0068E933 $SG59951 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068E934 0x0068E952 $SG60073 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068E954 0x0068E972 $SG60074 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068E974 0x0068E98E $SG60078 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068E990 0x0068E9A4 $SG60079 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068E9A4 0x0068E9C4 $SG60133 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068E9C4 0x0068E9E1 $SG60277 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068E9E4 0x0068EA01 $SG60281 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068EA04 0x0068EA21 $SG60284 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068EA24 0x0068EA41 $SG60287 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068EA44 0x0068EA58 $SG60288 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068EA70 0x0068EA82 $SG60334 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068EA84 0x0068EA95 $SG60432 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068EA98 0x0068EAA2 $SG61278 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068EAA4 0x0068EAAB $SG61298 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068EAAC 0x0068EAB6 $SG61400 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068EAB8 0x0068EABF $SG61455 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068EAC0 0x0068EADE $SG61505 0x0056B5B0
+// RECOVERY_LITERAL: v1 0x0068EAE0 0x0068EAFB $SG61509 0x0056B5B0
 
 // Complete owner assembly. Native stack words are stored only on proven edges.
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0056B5B0 0x00579208 0x00579238 0x00577DD3
@@ -5129,7 +5112,7 @@ L_56cf7a:
                         int stack_count
                             = stack_check(veh_at(Bases[search.base_id].x, Bases[search.base_id].y), STACK_PLAN, 0xC, -1, -1);
                         if (stack_count > (x == Bases[search.base_id].x && y == Bases[search.base_id].y)) {
-                            search.score += CompetingArtifactPenalty;
+                            search.score += NodeInUsePenalty;
                         }
                     }
                 }
@@ -8528,9 +8511,9 @@ L_57717f:
     if (at_sea && !triad && home_dist) {
         // mask_or_region holds the candidate tile's region here (set in chunk 6).
         if (PlayersData[faction_id].region_base_plan[mask_or_region] == plan)
-            search.score += PlanMatchBonus;
+            search.score += RegionPlanBonus;
         if (PlayersData[faction_id].region_base_plan[mask_or_region] != 7)
-            search.score += NonTransportPlanBonus;
+            search.score += RegionPlanBonus;
         base_find(tx, ty);
         search.score += BaseProximityBonus - BaseFindDist;
         search.score -= stack_check(other_id, STACK_COUNT, -1, -1, -1);
@@ -8958,9 +8941,9 @@ L_579201:
 // vehicle's move and reports whether the turn moved on.
 // ---------------------------------------------------------------------------
 
-// RECOVERY_LITERAL: v1 0x0068EAFC 0x0068EB0F $SG61572 0x00579240
-// RECOVERY_LITERAL: v1 0x0068EB10 0x0068EB25 $SG61580 0x00579240
-// RECOVERY_LITERAL: v1 0x0068EB28 0x0068EB36 $SG61583 0x00579240
+// RECOVERY_LITERAL: v1 0x0068EAFC 0x0068EB0F $SG61579 0x00579240
+// RECOVERY_LITERAL: v1 0x0068EB10 0x0068EB25 $SG61587 0x00579240
+// RECOVERY_LITERAL: v1 0x0068EB28 0x0068EB36 $SG61590 0x00579240
 // ORIGINAL: 0x00579240 ?enemy_veh@@YAHH@Z 0x00579240-0x005794C8 BYTE_EXACT
 // LEVER (2026-11-07, enemy TU): byte-exact once (1) the faction is an int
 //        local passed through two identity switches before zoc_any - the
@@ -9119,7 +9102,7 @@ void __cdecl enemy_turn(int faction_id) {
             } else if (priority == 1) {
                 if (VehPrototypes[Vehs[veh_id].proto_id].plan != 2) {
                     if (VehPrototypes[Vehs[veh_id].proto_id].plan != 7
-                            || !stack_check(veh_id, 3, 0, -1, -1)) {
+                            || !stack_check(veh_id, STACK_TRIAD, 0, -1, -1)) {
                         continue;
                     }
                 }
