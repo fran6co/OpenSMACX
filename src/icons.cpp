@@ -21,8 +21,6 @@
 
 #include "stdafx.h"
 
-typedef unsigned char VoxelRow[256];
-
 #include "infowin.h"
 #include "buffer.h"
 #include "graphicwin.h"
@@ -47,6 +45,8 @@ typedef unsigned char VoxelRow[256];
 #include "maininterface.h"
 #include "text.h"
 #include "worldwin.h"
+
+typedef unsigned char VoxelRow[256];
 
 static void extract_interface_box_sprite(Sprite &sprite, int x, int y, int width, int height) {
     sprite.extract(&g_PCX_PARSE_TEMP_BUFFER1, WinFillColour,
