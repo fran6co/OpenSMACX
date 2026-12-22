@@ -20,6 +20,7 @@
 // No direct popup.h include: world.cpp uses no Popup, and popup.h ahead of
 // map.h flips the x/y reload order in world_volcano (0x005C6DB0). It still
 // arrives later through netmsg.h, which is harmless.
+#include "worldwin.h"
 #include "general.h"
 #include "crt_random_inline.h"
 #include "win.h"
@@ -44,7 +45,6 @@
 #include "console.h"
 #include "netmsg.h"   // NetMsgPrimary - synch_display posts through it
 #include "mapwin.h"
-#include "worldwin.h"
 #include "xpops.h"
 #include "palette.h"
 
@@ -2760,18 +2760,6 @@ Purpose: Setup the 'Mount Planet' landmark.
 // kind      game
 // flags     frame;sp_ready;purged_ok
 // calls     0x00591BC0 0x00591D30 0x00591DB0 0x00591E00 0x00592600 0x005C2020 0x006169A0 0x0064601D
-// LEVER: same shape as world_crater (0x005C5C70) - both `rnd(bounds, NULL)`
-//        calls written out as guard clauses (`if (bounds - 1 <= 0) { x = 0;
-//        } else { x = rand() % bounds; }`), matching the image's call count
-//        and fall-through polarity. Needs /Oy- (the marker's own `frame`
-//        flag) for the comparison to even mean anything - best flag set
-//        (/O2 /Gy /GR- /Oy- /GX) is 20/206, 0.633 similar; without /Oy- the
-//        fuzzy similarity score is misleadingly higher (0.868) because the
-//        frame-omitted form shares more MNEMONICS despite matching 0 bytes
-//        from instruction 0.
-// TRIED: same xrange/on_map two-induction-variable loop family plateau as
-//            world_crater/world_monsoon. Not chased past this MISMATCH
-//            plateau (614-byte body, 206 image instructions).
 Return Value: n/a
 Status: Complete - testing
 */
@@ -2779,21 +2767,8 @@ void __cdecl world_volcano(int x, int y, BOOL is_not_landmark) {
     int loc_attempts = 0;
     if (!on_map(x, y)) {
         do {
-            int lat_bounds = MapLatitudeBounds - 16;
-            int rnd_y;
-            if (lat_bounds - 1 <= 0) {
-                rnd_y = 0;
-            } else {
-                rnd_y = rand() % lat_bounds;
-            }
-            y = rnd_y + 8;
-            int lon_bounds = MapLongitudeBounds;
-            int x_seed;
-            if (lon_bounds - 1 <= 0) {
-                x_seed = 0;
-            } else {
-                x_seed = rand() % lon_bounds;
-            }
+            y = bounded_crt_random(MapLatitudeBounds - 16) + 8;
+            int x_seed = bounded_crt_random(MapLongitudeBounds);
             x = ((x_seed ^ y) & 1) ^ x_seed;
             if (++loc_attempts >= 1000) {
                 return;
