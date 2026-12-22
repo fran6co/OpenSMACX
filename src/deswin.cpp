@@ -37,11 +37,11 @@
 // 0x00612A70, not the out-of-line copy 0x00558FE0).
 #define DIALOGS_DTOR_INLINE  // stand-in: see ~Dialogs in dialogs.h
 #include "stdafx.h"
+#include "designwin.h"
 #include "font_metrics.h"
 #include "interface_fonts.h"
 #include "map.h"
 #include "wave.h"
-#include "designwin.h"
 #include "selectpartwin.h"
 #include "win.h"
 #include "worldwin.h"
@@ -1055,9 +1055,6 @@ int SelectPartWin::exec(int x, int y, int faction, int kind, int selected,
 }
 
 
-extern uint32_t UpgradePromptAnswered; // base.cpp owns original90EA3C
-
-
 // DISCOVERY 0x00439D30: the retained seed's 0x009AB550 is
 // Ability[].preq_tech, 0x009A6490 is GamePreferences, 0x00949780 is
 // Rules.tech_two_spec_abilities and 0x00939284 is ConsoleGlobal.faction_id_.
@@ -1068,31 +1065,12 @@ extern uint32_t UpgradePromptAnswered; // base.cpp owns original90EA3C
 // reads exceed the complete Players[8] allocation. This remains an original
 // out-of-bounds/runtime obligation, not made defined by the typed owner.
 
-// ---- shared seams and bindings the recovered bodies reach -----------------
-extern int ProtoSortCount;
-extern int ProtoSortIds[128];
-void __cdecl name_proto(char *name, int prototype, int faction, int chassis,
-                       int weapon, int armor, int abilities, int reactor);
-extern int DesignGridButtonIndex;
-
 // Distinct mutable loader-zero name inputs at 0x00733978 and 0x0073397C.
 // Their containing extents and indirect writers remain unresolved.
 // RECOVERY_OBJECT: v1 0x00733978 ?DesignButtonName23@@3PADA
 char DesignButtonName23[1];
 // RECOVERY_OBJECT: v1 0x0073397C ?DesignButtonName24@@3PADA
 char DesignButtonName24[1];
-
-// The automatic-design exchange scalars, WorkshopFaction and
-// WorkshopPreviewZoom are defined in veh.cpp, whose .bss/.data blocks hold them.
-extern uint32_t DesignConsiderAbilities;
-extern int DesignConsiderPrototype;
-extern int DesignConsiderWeapon;
-extern int DesignConsiderChassis;
-extern int DesignConsiderReactor;
-extern int WorkshopFaction;
-extern int WorkshopPreviewZoom;
-extern int DesignConsiderArmor;
-extern int DesignConsiderOverride;
 
 // Three separate, four-byte zero-initialized string stores are passed to
 // strcpy on the original setup paths, at E679, E6A9 and E829 respectively.
@@ -1410,8 +1388,6 @@ void DesignWin::draw_info() {
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x00434BC0 ?draw_chassis@DesignWin@@QAEXH@Z 0x00434BC0-0x00434F36 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:434BC0..434F36", "historical seed git:f30e8c53a:src/recovered/units/00434bc0.cpp preserves the full renderer, palette sequence, imported uppercase call, title/name wrap branch, unchecked triad lookup and exact 0x90 chassis stride", "src/designwin.h:component_panel_rects_[component_panel_chassis], component fields, font1_/font2_, caviar_; src/veh.h:RulesChassis/Chassis/Triad; src/interface_palette.cpp:TextColourTable; src/strings.h:StringTemp/StringTable"], "reason": "Restore the complete chassis editor panel through the real DesignWin, Caviar, RulesChassis, string and palette owners. Preserve native callback order, line geometry, width-dependent wrapping and unchecked localized triad indexing; retain the original identity and span without a new byte claim."}
-extern int TextColourTable[195];
-
 void DesignWin::draw_chassis(int redraw) {
     (void)redraw;
     int width;
@@ -1476,10 +1452,6 @@ void DesignWin::draw_chassis(int redraw) {
     strcat(StringTemp, number);
     Buffer::write_cent_l(StringTemp, &area);
 }
-
-// Palette storage is owned by palette.cpp; VW00 is owned by caviar.cpp.
-extern int TextColourTable[195];
-
 
 // The image's shared design-window auto-build latch at 0x00733974. The
 // construct_vehicle seed brackets its automatic weapon construction with
@@ -1602,8 +1574,8 @@ void DesignWin::draw_armor(int redraw) {
     RECT title = area;
     title.bottom = area.top + font_line_advance(font2_);
     area.top = title.bottom;
-    StringTemp[0] = 0;
-    strcat(StringTemp, label_get(0x1F8 / 4));
+    ::clear();
+    say_label(0x1F8 / 4);
     CharUpperA(StringTemp);
     Buffer::set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
     if (StringTemp != 0) {
@@ -1620,7 +1592,7 @@ void DesignWin::draw_armor(int redraw) {
             protoArmorType_, 1, &caviar_);
         caviar_.set_scaling(0.07f);
         caviar_.set_scene_rotation(0.5233333706855774f, 0.0f, 0.0f);
-        if (protoArmorType_ == 5) {
+        if (protoArmorType_ == ARM_PROBABILITY_SHEATH) {
             caviar_.render_multi_table_dest(this, (area.left + area.right) / 2,
                 (area.top + area.bottom) / 2, 24,
                 ArmorTransparentColorTables, 6);
@@ -1634,8 +1606,8 @@ void DesignWin::draw_armor(int redraw) {
     area.top = area.bottom;
     area.bottom = area.top + font1_.pixel_height();
     Buffer::set_text_color(TextColourTable[158], TextColourTable[159], 1, 1);
-    StringTemp[0] = 0;
-    strcat(StringTemp, StringTable.get(protoArmorType_
+    ::clear();
+    says(table_text(protoArmorType_
         ? Armor[protoArmorType_].name : Labels.strings_ptr[0x64 / 4]));
     CharUpperA(StringTemp);
     width = area.right - area.left;
@@ -1656,15 +1628,13 @@ void DesignWin::draw_armor(int redraw) {
     area.bottom += advance;
     Buffer::set_text_color(TextColourTable[160], TextColourTable[161], 1, 1);
     if (Armor[protoArmorType_].mode < 3) {
-        StringTemp[0] = 0;
-        strcat(StringTemp, label_get(0xA6C / 4));
+        ::clear();
+        say_label(0xA6C / 4);
         space();
         if (Armor[protoArmorType_].defense_rating < 0) {
-            strcat(StringTemp, label_get(0x310 / 4));
+            say_label(0x310 / 4);
         } else {
-            char number[80];
-            itoa(Armor[protoArmorType_].defense_rating, number, 10);
-            strcat(StringTemp, number);
+            say_num(Armor[protoArmorType_].defense_rating);
         }
         Buffer::write_cent_l(StringTemp, &area);
     }
@@ -1746,7 +1716,7 @@ void DesignWin::draw_special_1(int redraw) {
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0x228 / 4));
     space();
-// RECOVERY_LITERAL: v1 0x00683554 0x00683556 $SG61176 0x00435B30
+// RECOVERY_LITERAL: v1 0x00683554 0x00683556 $SG61155 0x00435B30
     strcat(StringTemp, "1"); // Original first special-ability title numeral.
     CharUpperA(StringTemp);
     Buffer::set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
@@ -1792,7 +1762,7 @@ void DesignWin::draw_special_2(int redraw) {
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0x228 / 4));
     space();
-// RECOVERY_LITERAL: v1 0x00683560 0x00683562 $SG61189 0x00435DE0
+// RECOVERY_LITERAL: v1 0x00683560 0x00683562 $SG61168 0x00435DE0
     strcat(StringTemp, "2"); // Original second special-ability title numeral.
     CharUpperA(StringTemp);
     Buffer::set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
@@ -1868,7 +1838,7 @@ void DesignWin::draw_vehicle(int redraw) {
         // its bottom-then-top load order (a separate `cy` swaps the loads).
         n = (src.top + src.bottom) / 2;
         caviar_.render(this, cx, n, 0x17);
-        if (protoArmorType_ == 5) {
+        if (protoArmorType_ == ARM_PROBABILITY_SHEATH) {
             caviar_.reset_objects();                      // [esi+0x13b68] = 0
             vehdraw_construct_armor(ConsoleGlobal.faction_id_,  // [0x939284]
                                     protoChassisType_, protoWeaponType_,
@@ -2534,12 +2504,22 @@ settled:
 
 // ---- the interface table's own slots -------------------------------------
 
+// Shared with the automatic design pass in veh.cpp.
+extern uint32_t DesignConsiderAbilities;
+extern int DesignConsiderPrototype;
+extern int DesignConsiderWeapon;
+extern int DesignConsiderChassis;
+extern int DesignConsiderReactor;
+extern int DesignConsiderArmor;
+extern int DesignConsiderOverride;
+
 // Real slot44 workshop handler; compiler owns the local Popup lifetime.
 // ORIGINAL: 0x00438460 ?on_button_clicked@DesignWin@@QAEXH@Z 0x00438460-0x004395E1;0x00654010-0x006541FC BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["historical seed:src/unrecovered/00438460.cpp", "task:designwin-button-owner", "Front virtual slot44 dispatches here; real Players/PlayersData, VehPrototypes, Weapon/Armor, design-selection globals and NetDaemon own referenced state. Retire, upgrade and component branches retain native order; helper design selection remains unfinished."], "reason": "Recover the complete DesignWin button operation using actual C++ owners and automatic Popup lifetime. Original main/cold spans and seed lessons remain restoration evidence, not game acceptance."}
 // symbol    ?on_button_clicked@DesignWin@@UAEXH@Z
 // TRIED: fresh-temporary destructor sequencing for the Popup/Scroll/ BasePop/Dialogs teardown tail (same technique as Console::editor_diff, 0x004DD6F0) instead of hand-replaying the SEH funclet's exact interleave - compiles, MISMATCH #10 push/mov, sim ~0.59 on the framed row.
 void DesignWin::on_button_clicked(int button_id) {
+    extern uint32_t UpgradePromptAnswered;
     Popup popup;
     TutorialWindow.reset();
 
@@ -3847,7 +3827,7 @@ void DesignWin::select_name() {
     // The original prompt token at 0x006838F4 is DESIGNNAME.
 // The retained prototype-name prompt identifies DESIGNNAME independently of measurement.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x006838F4 0x006838FF $SG61999 0x0043BE30
+// RECOVERY_LITERAL: v1 0x006838F4 0x006838FF $SG61986 0x0043BE30
     if (X_pop_ask("DESIGNNAME", 31, name, 0, 0) == 0) {
         if (strlen(ParseStrBuffer[0].str) == 0) {
             prototype_name_[0] = 0;
