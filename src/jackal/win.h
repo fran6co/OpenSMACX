@@ -687,7 +687,8 @@ class Win : public AutoSound {
   // MapWin supplies a genuine override; this is not MainInterface's slot13.
   // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_resize@Win@@UAEXHH@Z 0x005EB3D0
   virtual void on_resize(int, int) {}
-  virtual void on_sys_close();  // 0x00404280
+// RECOVERY_SHARED: v1 0x00404280 0x00404281 ?on_sys_close@Win@@UAEXXZ 0x005D4CF0
+  virtual void on_sys_close() {}  // 0x00404280
 // RECOVERY_SHARED: v1 0x00404270 0x00404273 ?on_mousewheel@Win@@UAEXH@Z 0x005D4CF0
   virtual void on_mousewheel(int = 0) {}  // 0x00404270
   // The native tables require the router in slot 16 and the two-argument
@@ -758,9 +759,10 @@ class Win : public AutoSound {
   virtual void on_button_passover(int = 0, int = 0) {}  // 0x00404260
 // RECOVERY_SHARED: v1 0x00404250 0x00404255 ?on_button_pressed@Win@@UAEHH@Z 0x005D4CF0
   virtual int on_button_pressed(int = 0) { return 0; }  // 0x00404250
-  virtual void on_button_up(int = 0);  // 0x00404270
+// RECOVERY_SHARED: v1 0x00404270 0x00404273 ?on_button_up@Win@@UAEXH@Z 0x005D4CF0
+  virtual void on_button_up(int = 0) {}  // 0x00404270
   // 0x00404270 is mapped through AlphaMovie in amovie.cpp.
-  virtual void on_button_down(int = 0);  // 0x00404270
+  virtual void on_button_down(int = 0) {}  // 0x00404270
   // SLOTS 44 AND 45 HAVE NAMES. BaseWin's front table holds 0x0041D500 and
   // 0x0041B4E0 at 0x66A4BC/0x66A4C0 and MainInterface's holds 0x0045C800 and
   // 0x0045C870 at 0x66C648/0x66C64C - and every one of those four catalogue
@@ -771,7 +773,8 @@ class Win : public AutoSound {
   // button-clicked and button-toggled events both step the receiver back to
   // the front window and dispatch these two. `vslot_13` on the interface is
   // this one plus a name.
-  virtual void on_button_clicked(int = 0);       // slot 44  0x00404270
+// RECOVERY_SHARED: v1 0x00404270 0x00404273 ?on_button_clicked@Win@@UAEXH@Z 0x005D4CF0
+  virtual void on_button_clicked(int = 0) {}       // slot 44  0x00404270
 // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_button_toggled@Win@@UAEXHH@Z 0x005D4CF0
   virtual void on_button_toggled(int = 0, int = 0) {}  // slot 45  0x00404260
   // VC6 reverses declarations within this overload group. Physical tables
@@ -1454,12 +1457,3 @@ inline void Win::on_group_clicked(int, int, int) {}
 inline Scroll *Win::on_scroll_create() { return 0; }
 // RECOVERY_SHARED: v1 0x00406B30 0x00406B33 ?on_listbox_scroll_create@Win@@UAEPAVScroll@@XZ 0x005EB3D0
 inline Scroll *Win::on_listbox_scroll_create() { return 0; }
-
-// RECOVERY_SHARED: v1 0x00404270 0x00404273 ?on_button_up@Win@@UAEXH@Z 0x005D4CF0
-inline void Win::on_button_up(int) {}
-inline void Win::on_button_down(int) {}
-// RECOVERY_SHARED: v1 0x00404270 0x00404273 ?on_button_clicked@Win@@UAEXH@Z 0x005D4CF0
-inline void Win::on_button_clicked(int) {}
-
-// RECOVERY_SHARED: v1 0x00404280 0x00404281 ?on_sys_close@Win@@UAEXXZ 0x005D4CF0
-inline void Win::on_sys_close() {}

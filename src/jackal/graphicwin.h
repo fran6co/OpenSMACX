@@ -116,12 +116,12 @@ class GraphicWin : public Win, public Buffer {
   // Slot89 is invoked at5D6591 after the caption callback, with live text
   // and canvas pointers. All observed original derived tables inherit it.
   // 0x004042A0 is mapped through AlphaMovie in amovie.cpp.
-  virtual int on_link_clicked(int, char *) { return 1; }  // slot88,4042A0
+  virtual int on_link_clicked(int, char *);  // slot88,4042A0
   // One override serves Win slot 61 and Buffer slot 1. The secondary-base
   // entry adjusts Buffer's receiver back to this GraphicWin automatically.
-  virtual GraphicWin *is_graphicwin() { return this; }
+  virtual GraphicWin *is_graphicwin();
 // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_caption_draw@GraphicWin@@UAEXPADPAVBuffer@@@Z 0x005D4CF0
-  virtual void on_caption_draw(char *, Buffer *) {}       // slot89,404260
+  virtual void on_caption_draw(char *, Buffer *);       // slot89,404260
   // Original GraphicWin vtable slot 67 overrides Win's non-client painter.
   virtual void on_redraw_nc(RECT *area, int flags);
   // Focus and mouse-leave override Win slots51 and18 respectively. They
@@ -252,3 +252,9 @@ extern GraphicWinCaptionDraw GraphicWinFieldA0CDefault;
 
 // BasePop tests the top-left sprite before loading the default frame.
 extern Sprite *GraphicWinDefaultTopLeft;
+
+inline int GraphicWin::on_link_clicked(int, char *) { return 1; }
+
+inline GraphicWin *GraphicWin::is_graphicwin() { return this; }
+
+inline void GraphicWin::on_caption_draw(char *, Buffer *) {}
