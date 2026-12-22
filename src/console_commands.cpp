@@ -26,6 +26,7 @@
 // editor_reset_faction. The filename is ours.
 #define DIALOGS_DTOR_INLINE  // stand-in: see ~Dialogs in dialogs.h
 #include "stdafx.h"
+#include "technology.h"
 #include "console.h"
 #include "interface_fonts.h"
 // Original Console::edit_lock at 0x004E1F40 queries this USER32 export through its import pointer.
@@ -70,7 +71,6 @@
 #include "netdaemon.h"
 #include "netmsg.h"
 #include "tutwin.h"
-#include "technology.h"
 #include "random.h"
 #include "alpha.h"
 #include "terraforming.h"
