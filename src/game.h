@@ -32,11 +32,8 @@ class Net;
 class Win;
 class GraphicWin;
 
-int __cdecl game_data_plain_transfer(FILE *file, void *buffer, unsigned int byte_count, int write_mode);
-
-// Original save/load daemon entry points, implemented in game.cpp.
-int __cdecl save_daemon(char *save_path);
-int __cdecl load_daemon(const char *save_path, int linearize_contours);
+int __cdecl encrypt_read(void *buffer, unsigned int size, unsigned int count, FILE *file);
+int __cdecl encrypt_write(void *buffer, unsigned int size, unsigned int count, FILE *file);
  /*
   * Game related objects, variables and functions.
   */
@@ -509,7 +506,6 @@ int __cdecl map_menu(int quick_start);
 int __cdecl size_of_planet(int mode);
 int __cdecl config_game(int mode);
 int __cdecl change_opening(char *filename);
-int __cdecl load_map_daemon(char *filename);
 int __cdecl load_map();
 int __cdecl save_game(int mode);
 void __cdecl yearmotize(char *text);
@@ -526,15 +522,13 @@ int __cdecl next_player_turn();
 
 char *__cdecl uppercase_text(char *text, int mode);
 
-// Only NUL string starts945D80/84/88 and a9-byte minimum touched window
-// are proved. This provisional view is not an original aggregate-type or
-// full-capacity claim; larger allocation and indirect aliases remain unknown.
-struct SaveNameDefaultStorage {
-    char game_data_migration_default_[1];
-    char unassigned_1_[3];
-    char scenario_equal_default_[1];
-    char unassigned_2_[3];
-    char save_equal_default_[1];
-};
-extern SaveNameDefaultStorage SaveNameDefaultStorageGlobal;
+int __cdecl map_data(FILE *file, int write_mode, int transfer_map_header);
+int __cdecl game_data(FILE *file, int write_mode);
+
+// Original save/load daemon entry points, implemented in game.cpp.
+int __cdecl save_daemon(char *save_path);
+int __cdecl load_daemon(const char *save_path, int linearize_contours);
+int __cdecl save_map_daemon(char *path);
+int __cdecl load_map_daemon(char *filename);
+
 // The former UnkBitfield1 (0x0090D91C) is WorldClimateWorldWin.redraw_flags_.
