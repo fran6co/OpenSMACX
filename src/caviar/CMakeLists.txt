@@ -60,9 +60,9 @@ set(CAVIAR_VC5_SOURCES
 # spells out the VC5 optimizations so ordinary routines share a code section.
 set_property(SOURCE ${CAVIAR_VC5_SOURCES} APPEND PROPERTY COMPILE_OPTIONS "--compiler=vc5sp3" "$<$<CONFIG:Release,RelWithDebInfo>:/Ob1>")
 
-# The expansion retains the palette search and shadow-quality constants
-# while dropping both unused routines. VC5 /O2 normally enables /Gy.
-set_property(SOURCE caviar_loader.cpp caviar_scene.cpp APPEND PROPERTY COMPILE_OPTIONS
+# The expansion retains the inverse rotation, palette search and shadow
+# quality constants while dropping the routines. VC5 /O2 enables /Gy.
+set_property(SOURCE caviar_geometry.cpp caviar_loader.cpp caviar_scene.cpp APPEND PROPERTY COMPILE_OPTIONS
     "$<$<CONFIG:Release,RelWithDebInfo>:/Gy>")
 
 # Native member-reference verification needs these owners' CodeView types.

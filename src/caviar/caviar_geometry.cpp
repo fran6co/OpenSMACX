@@ -80,7 +80,7 @@ void __cdecl VOX_MatMult(const float (*left)[3], const float (*right)[3],
 // All cofactors are formed before any destination write. This preserves the
 // inverse's in-place/overlapping behavior, unlike the sequential multiply.
 // A zero determinant is not special-cased in the original arithmetic.
-// RECOVERY_LITERAL: v1 0x00670C08 0x00670C0C $T15110 0x00627F50
+// RECOVERY_LITERAL: v1 0x00670C08 0x00670C0C $T15146 0x00627F50
 // ORIGINAL: 0x00627F50 ?vox_matrix_inverse@@YAXPAY02$$CBMPAY02M@Z 0x00627F50-0x006280DF BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original body, complete seed extent, and fresh VC6 symbol observation; recovery/tests/test_caviar_geometry.py checks original expression trees and bounded host behavior.", "Inverse snapshots cofactor inputs before stores and has no singular guard; cross preserves sequential overlapping writes; rotation uses scoped x87 intrinsics and reads all angles before stores. Numerical spill precision is not established by these structural bindings."], "reason": "Source-owned voxel geometry with typed matrix rows and original arithmetic/store ordering."}
 void __cdecl vox_matrix_inverse(const float (*matrix)[3], float (*out)[3]) {
@@ -269,6 +269,36 @@ void __cdecl vox_cross_product(const float *left, const float *right, float *out
     out[2] = left[0] * right[1] - right[0] * left[1];
 }
 
+// The base game (terran.exe 0x00641A50) transforms the X and Z axes,
+// removes yaw and pitch, then reads roll from the remaining Y/Z plane.
+// The expansion retains the float and double zero literals between the
+// matrix unit's 1.0f and 128.0f but drops this inverse. Name inferred.
+#pragma intrinsic(sin, cos)
+void __cdecl vox_extract_rotation(const float (*matrix)[3], float *angles) {
+    float axis[3], x[3], z[3];
+    axis[0] = 1.0f;
+    axis[1] = 0.0f;
+    axis[2] = 0.0f;
+    VOX_MatVect(matrix, axis, x);
+    axis[0] = 0.0f;
+    axis[2] = 1.0f;
+    VOX_MatVect(matrix, axis, z);
+
+    float length = (float)sqrt(x[0] * x[0] + x[1] * x[1]);
+    if (length == 0.0) angles[0] = 0.0f;
+    else angles[0] = (float)atan2(x[1], x[0]);
+    angles[1] = -(float)atan2(x[2], length);
+    float cx = (float)cos(-angles[0]);
+    float sx = (float)sin(-angles[0]);
+    float cy = (float)cos(-angles[1]);
+    float sy = (float)sin(-angles[1]);
+    axis[0] = cx * z[0] - sx * z[1];
+    axis[1] = sx * z[0] + cx * z[1];
+    axis[2] = cy * z[2] - sy * axis[0];
+    angles[2] = (float)atan2(-axis[1], axis[2]);
+}
+#pragma function(sin, cos)
+
 // 0x006282E0. Three arguments, a byte answer - the draw tests `al` and skips
 // the part when it is non-zero.
 OPENSMACX_NOINLINE
@@ -281,7 +311,7 @@ OPENSMACX_NOINLINE
 // no prior push are three plain __cdecl arguments (float*, float, int),
 // matching the Ghidra hint's arity.
 // symbol    ?vox_part_behind@@YA_NPBUVOX_Vect@@MPBUVoxCameraBlock@@@Z
-// RECOVERY_LITERAL: v1 0x00670C18 0x00670C1C $T15111 0x006282E0
+// RECOVERY_LITERAL: v1 0x00670C18 0x00670C1C $T15158 0x006282E0
 // ORIGINAL: 0x006282E0 sub_6282e0 0x006282E0-0x00628377 BYTE_EXACT
 // symbol    ?VOX_ObjectOutView@@YA_NPBUVOX_Vect@@MPBUVoxCameraBlock@@@Z
 bool __cdecl VOX_ObjectOutView(const VOX_Vect *position, float extent,
