@@ -1218,6 +1218,8 @@ int DesignWin::UNK2(int proto_id) {
         && protoAbilityFlags_ == VehPrototypes[proto_id].ability_flags;
 }
 
+enum { PreviewPrototype = 63, PreviewZoom = 14 };
+
 // The six renderer scratch writes at 0x009AC554..0x009AC562 are the
 // fields of VehPrototypes[0x3f]: VehPrototypes begins at 0x009AB868 with a
 // measured 0x34 stride, so row 63 begins at 0x009AC534. Keep the signed
@@ -1290,12 +1292,12 @@ int DesignWin::UNK2(int proto_id) {
 
 
 void DesignWin::UNK3() {
-    VehPrototypes[0x3f].chassis_id = static_cast<uint8_t>(protoChassisType_);
-    VehPrototypes[0x3f].weapon_id = static_cast<uint8_t>(protoWeaponType_);
-    VehPrototypes[0x3f].armor_id = static_cast<uint8_t>(protoArmorType_);
-    VehPrototypes[0x3f].reactor_id = static_cast<uint8_t>(protoReactorType_);
-    VehPrototypes[0x3f].ability_flags = static_cast<uint32_t>(protoAbilityFlags_);
-    VehPrototypes[0x3f].icon_offset = static_cast<int8_t>(0xFF);
+    VehPrototypes[PreviewPrototype].chassis_id = static_cast<uint8_t>(protoChassisType_);
+    VehPrototypes[PreviewPrototype].weapon_id = static_cast<uint8_t>(protoWeaponType_);
+    VehPrototypes[PreviewPrototype].armor_id = static_cast<uint8_t>(protoArmorType_);
+    VehPrototypes[PreviewPrototype].reactor_id = static_cast<uint8_t>(protoReactorType_);
+    VehPrototypes[PreviewPrototype].ability_flags = static_cast<uint32_t>(protoAbilityFlags_);
+    VehPrototypes[PreviewPrototype].icon_offset = static_cast<int8_t>(0xFF);
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -1725,7 +1727,7 @@ void DesignWin::draw_special_1(int redraw) {
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0x228 / 4));
     space();
-// RECOVERY_LITERAL: v1 0x00683554 0x00683556 $SG63811 0x00435B30
+// RECOVERY_LITERAL: v1 0x00683554 0x00683556 $SG63814 0x00435B30
     strcat(StringTemp, "1"); // Original first special-ability title numeral.
     CharUpperA(StringTemp);
     Buffer::set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
@@ -1771,7 +1773,7 @@ void DesignWin::draw_special_2(int redraw) {
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0x228 / 4));
     space();
-// RECOVERY_LITERAL: v1 0x00683560 0x00683562 $SG63824 0x00435DE0
+// RECOVERY_LITERAL: v1 0x00683560 0x00683562 $SG63827 0x00435DE0
     strcat(StringTemp, "2"); // Original second special-ability title numeral.
     CharUpperA(StringTemp);
     Buffer::set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
@@ -1826,16 +1828,16 @@ void DesignWin::draw_vehicle(int redraw) {
         || (Weapon[protoWeaponType_].icon >= 0 && protoChassisType_ == 0)) {
         // 0x43618e
         UNK3();
-        VehPrototypes[0x3f].icon_offset = VehPrototypes[protoID_].icon_offset;
-        int veh_id = veh_fake(0x3f, factionID_);          // [ebp-0x28]
+        VehPrototypes[PreviewPrototype].icon_offset = VehPrototypes[protoID_].icon_offset;
+        int veh_id = veh_fake(PreviewPrototype, factionID_);          // [ebp-0x28]
         // Image: test scale; jle -> constant, so the computed arm comes first.
         // src.left is referenced first (MATCHING_GUIDE S4): the else arm's
         // centre then loads right before left, as the image does (0x4362C6).
-        const int x_offset = (-src.left + src.right - by_zoom(100, 14)) / 2;
-        const int y_offset = (src.bottom - by_zoom(0x4b, 14)
+        const int x_offset = (-src.left + src.right - by_zoom(100, PreviewZoom)) / 2;
+        const int y_offset = (src.bottom - by_zoom(75, PreviewZoom)
             - src.top) / 2;
         veh_draw(this, veh_id, src.left + x_offset, src.top + y_offset,
-                 0xe, 0x44, 0);
+                 PreviewZoom, 0x44, 0);
     } else {
         // 0x436289
         caviar_.set_scene_rotation(scene_rotation_, 0.0f, 0.0f);
@@ -1897,7 +1899,7 @@ void DesignWin::draw_vehicle(int redraw) {
     dest.bottom += n;
 
     StringTemp[0] = 0;
-    say_stats_3(StringTemp, 0x3f);
+    say_stats_3(StringTemp, PreviewPrototype);
     ability_names[0] = 0;
     for (i = 0; i < MaxAbilityNum; ++i) {
         if (protoAbilityFlags_ & (1 << i)) {
@@ -2177,7 +2179,7 @@ void DesignWin::draw_vehicle(int redraw) {
     strcat(StringTemp, table_text(Triad[Chassis[protoChassisType_].triad]));
     StringTemp[4] = 0;                                        // bug-for-bug truncation
     space();
-    const int speed = speed_proto(0x3f) / Rules.move_rate_roads;      // idiv [0x949738]
+    const int speed = speed_proto(PreviewPrototype) / Rules.move_rate_roads;      // idiv [0x949738]
     say_num(speed);
     Buffer::write_l(StringTemp, x, y);
 
@@ -3829,7 +3831,7 @@ void DesignWin::select_name() {
     // The original prompt token at 0x006838F4 is DESIGNNAME.
 // The retained prototype-name prompt identifies DESIGNNAME independently of measurement.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x006838F4 0x006838FF $SG64635 0x0043BE30
+// RECOVERY_LITERAL: v1 0x006838F4 0x006838FF $SG64638 0x0043BE30
     if (X_pop_ask("DESIGNNAME", 31, name, 0, 0) == 0) {
         if (strlen(ParseStrBuffer[0].str) == 0) {
             prototype_name_[0] = 0;
@@ -4177,8 +4179,8 @@ void DesignWin::close() {
 
 // The two empty captions at 43CF77 and 43CFB2 have separate VC6 .bss
 // labels. Each holds a single NUL before the next aligned literal.
-// RECOVERY_LITERAL: v1 0x00733978 0x00733979 $SG64723 0x0043C270
-// RECOVERY_LITERAL: v1 0x0073397C 0x0073397D $SG64725 0x0043C270
+// RECOVERY_LITERAL: v1 0x00733978 0x00733979 $SG64726 0x0043C270
+// RECOVERY_LITERAL: v1 0x0073397C 0x0073397D $SG64728 0x0043C270
 // ORIGINAL: 0x0043C270 ?init@DesignWin@@QAEXXZ 0x0043C270-0x0043D0B7;0x006546C5-0x006546DA FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["seed:src/unrecovered/0043c270.cpp", "image:0x0043c270; original call/rectangle/lifetime review"], "reason": "Restore the original ownership-group implementation through real tutorial/editor windows, declared members and normal C++ lifecycle; retained seed extents include the associated exception cleanup where present."}
 // symbol    ?init@DesignWin@@QAEHXZ
@@ -5195,9 +5197,9 @@ void DesignWin::draw_flash() {
 
 // The three empty strcpy sources at 43E67A, 43E6AA and 43E82A follow
 // the button captions in the same unpooled literal sequence.
-// RECOVERY_LITERAL: v1 0x00733980 0x00733981 $SG64972 0x0043E490
-// RECOVERY_LITERAL: v1 0x00733984 0x00733985 $SG64973 0x0043E490
-// RECOVERY_LITERAL: v1 0x00733988 0x00733989 $SG64989 0x0043E490
+// RECOVERY_LITERAL: v1 0x00733980 0x00733981 $SG64975 0x0043E490
+// RECOVERY_LITERAL: v1 0x00733984 0x00733985 $SG64976 0x0043E490
+// RECOVERY_LITERAL: v1 0x00733988 0x00733989 $SG64992 0x0043E490
 // ORIGINAL: 0x0043E490 ?setup_veh@DesignWin@@QAEXHH@Z 0x0043E490-0x0043E952 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x43E496,0x43E6D1;git:def4db5d8cde1ddd00c5735adc0e3cd230ec02b8:src/recovered/units/0043e490.cpp"], "reason": "Original first argument is the prototype and second enables automatic component selection; real prototype records, component tables and shared design state preserve each branch."}
 // Exact once VehPrototype::flags is a signed 16-bit field: the image narrows
