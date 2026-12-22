@@ -1088,4 +1088,4 @@ Return Value: the object
 Status: Complete
 */
 
-// RECOVERY_GENERATED: v1 vtable 0x006703FC ? ??_7Dialog@@6B@ 0x00608C10
+// RECOVERY_GENERATED: v1 vtable 0x006703FC 0x00670408 ??_7Dialog@@6B@ 0x00608C10

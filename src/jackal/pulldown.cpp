@@ -1549,5 +1549,5 @@ Return Value: the forwarded call's
 Status: Complete
 */
 
-// RECOVERY_GENERATED: v1 vtable 0x0066FF40 ? ??_7PullDown@@6BWin@@@ 0x005F8800
-// RECOVERY_GENERATED: v1 vtable 0x0066FF38 ? ??_7PullDown@@6BBuffer@@@ 0x005F8800
+// RECOVERY_GENERATED: v1 vtable 0x0066FF40 0x006700A8 ??_7PullDown@@6BWin@@@ 0x005F8800
+// RECOVERY_GENERATED: v1 vtable 0x0066FF38 0x0066FF40 ??_7PullDown@@6BBuffer@@@ 0x005F8800

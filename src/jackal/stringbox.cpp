@@ -521,4 +521,4 @@ void StringBox::on_scrolling(int code, int position) {
 #pragma auto_inline(on)
 
 // RECOVERY_GENERATED: v1 vtable 0x0066ADC8 0x0066AF30 ??_7StringBox@@6BWin@@@ 0x00629110
-// RECOVERY_GENERATED: v1 vtable 0x0066ADC0 ? ??_7StringBox@@6BBuffer@@@ 0x00629110
+// RECOVERY_GENERATED: v1 vtable 0x0066ADC0 0x0066ADC8 ??_7StringBox@@6BBuffer@@@ 0x00629110

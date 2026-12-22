@@ -36,7 +36,7 @@
 // The source-owned object at 0x7FD634 is set by the monument trigger before
 // init and read here; it is not a member of the MonuWin object.
 // Primary entries remain compiler-owned; complete original extent is unproved.
-// RECOVERY_GENERATED: v1 vtable 0x0066C880 ? ??_7MonuWin@@6BWin@@@ 0x00477C80
+// RECOVERY_GENERATED: v1 vtable 0x0066C880 0x0066C9E8 ??_7MonuWin@@6BWin@@@ 0x00477C80
 // RECOVERY_GENERATED: v1 vtable 0x0066C878 0x0066C880 ??_7MonuWin@@6BBuffer@@@ 0x00477C80
 
 // Trigger476AE1 supplies this complete singleton to init. The constructor

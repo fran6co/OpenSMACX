@@ -619,10 +619,10 @@ void NetSessionPickerWin::draw_frame() {
     } while (i < count);
   }
 }
-// RECOVERY_GENERATED: v1 vbtable 0x0066EAF0 ? ??_8SessionList@@7B@ 0x0063BB20
-// RECOVERY_GENERATED: v1 vtable 0x0066EAE4 ? ??_7SessionList@@6BHeapNew@@@ 0x0063BB20
-// RECOVERY_GENERATED: v1 vtable 0x00670DDC ? ??_7NetSessionPickerWin@@6BWin@@@ 0x0063BB20
-// RECOVERY_GENERATED: v1 vtable 0x00670DD4 ? ??_7NetSessionPickerWin@@6BBuffer@@@ 0x0063BB20
+// RECOVERY_GENERATED: v1 vbtable 0x0066EAF0 0x0066EAF8 ??_8SessionList@@7B@ 0x0063BB20
+// RECOVERY_GENERATED: v1 vtable 0x0066EAE4 0x0066EAE8 ??_7SessionList@@6BHeapNew@@@ 0x0063BB20
+// RECOVERY_GENERATED: v1 vtable 0x00670DDC 0x00670F44 ??_7NetSessionPickerWin@@6BWin@@@ 0x0063BB20
+// RECOVERY_GENERATED: v1 vtable 0x00670DD4 0x00670DDC ??_7NetSessionPickerWin@@6BBuffer@@@ 0x0063BB20
 
 // The blank-sprite class statics belong to this unit: sub_63cdc0,
 // Sprite::init_class and Sprite::close_class (0x0063CDC0..0x0063CEFA) follow

@@ -146,6 +146,8 @@ class HeapNew {
 // inside that subobject. The declaration owns the vbptr and the vbase pair;
 // the raw tearing-down walk (spritebox.cpp) indexes the
 // words numerically and are untouched by the spelling.
+// RECOVERY_GENERATED: v1 vtable 0x006693C4 0x006693C8 ??_7LinkListEntry@@6B@ 0x00401100
+// RECOVERY_GENERATED: v1 vbtable 0x006693C8 0x006693D0 ??_8LinkListEntry@@7B@ 0x00401100
 struct LinkListEntry : public virtual HeapNew {
   // RECOVERY_MEMBER: v1 LinkListEntry id 0x04 0x00402550
   int id;                        // 0x04
@@ -194,6 +196,8 @@ static_assert(offsetof(LinkListEntry, payload) == 0x8,
 // the image's consumers read the second word as the text (Caviar's
 // unit-list walk indexes payload[1] for the display name), which is the
 // string-related type the accessor family is named for.
+// RECOVERY_GENERATED: v1 vtable 0x006693B8 0x006693BC ??_7StringStruct@@6B@ 0x00401100
+// RECOVERY_GENERATED: v1 vbtable 0x006693BC 0x006693C4 ??_8StringStruct@@7B@ 0x00401100
 class StringStruct : public virtual HeapNew {
  public:
   char *text;      // 0x04 - the string this entry carries
@@ -245,7 +249,7 @@ class ClassList : public virtual HeapNew {
   // destructor is not a third primary slot.
   // RECOVERY_GENERATED: v1 vtable 0x006693A0 0x006693A4 ??_7?$ClassList@VStringStruct@@@@6BHeapNew@@@ 0x0040103B
   // RECOVERY_GENERATED: v1 vtable 0x006693A4 0x006693AC ??_7?$ClassList@VStringStruct@@@@6B0@@ 0x006086F0
-// RECOVERY_GENERATED: v1 vbtable 0x006693B0 ? ??_8?$ClassList@VStringStruct@@@@7B@ 0x00401000
+// RECOVERY_GENERATED: v1 vbtable 0x006693B0 0x006693B8 ??_8?$ClassList@VStringStruct@@@@7B@ 0x00401000
   virtual int fill_entry(T *entry);
   virtual void kill_entry(T *entry);
   // The list owners instantiate the shared constructor in their own units.

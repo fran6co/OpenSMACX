@@ -1007,7 +1007,7 @@ Status: Complete
 // primary slots select the deleting adjustor, attach adjustor and redraw
 // adjustor; Win slots +0x30/+0x44/+0x50/+0x68 select this owner's
 // redraw/move/left-down/key-down adjustors. Extents remain unclaimed.
-// RECOVERY_GENERATED: v1 vtable 0x0067059C ? ??_7CheckBox@@6B@ 0x0060E670
-// RECOVERY_GENERATED: v1 vtable 0x006705A8 ? ??_7CheckBox@@6BBuffer@@@ 0x0060E670
-// RECOVERY_GENERATED: v1 vtable 0x006705B0 ? ??_7CheckBox@@6BWin@@@ 0x0060E670
+// RECOVERY_GENERATED: v1 vtable 0x0067059C 0x006705A8 ??_7CheckBox@@6B@ 0x0060E670
+// RECOVERY_GENERATED: v1 vtable 0x006705A8 0x006705B0 ??_7CheckBox@@6BBuffer@@@ 0x0060E670
+// RECOVERY_GENERATED: v1 vtable 0x006705B0 0x00670718 ??_7CheckBox@@6BWin@@@ 0x0060E670
 // RECOVERY_LITERAL: v1 0x0069710C 0x00697117 $SG43159 0x0060FC60

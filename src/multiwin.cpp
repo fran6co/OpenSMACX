@@ -1084,5 +1084,5 @@ void MultiWin::init() {
 // body      src/jackal/buffer.h
 // BODY IN buffer.h, as `MEASURED inline`.
 
-// RECOVERY_GENERATED: v1 vtable 0x0066C9F0 ? ??_7MultiWin@@6BWin@@@ 0x0047A590
-// RECOVERY_GENERATED: v1 vtable 0x0066C9E8 ? ??_7MultiWin@@6BBuffer@@@ 0x0047A590
+// RECOVERY_GENERATED: v1 vtable 0x0066C9F0 0x0066CB58 ??_7MultiWin@@6BWin@@@ 0x0047A590
+// RECOVERY_GENERATED: v1 vtable 0x0066C9E8 0x0066C9F0 ??_7MultiWin@@6BBuffer@@@ 0x0047A590

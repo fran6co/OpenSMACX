@@ -1497,11 +1497,11 @@ int Dialogs::get_num_items() {
 
 // The constructor stores these table address points through the five direct
 // bases and the shared Win, Buffer and Dialog views. Bounds remain unclaimed.
-// RECOVERY_GENERATED: v1 vbtable 0x00670A78 ? ??_8Dialogs@@7BListBox@@@ 0x00612830
-// RECOVERY_GENERATED: v1 vbtable 0x00670A6C ? ??_8Dialogs@@7BRadioButton@@@ 0x00612830
-// RECOVERY_GENERATED: v1 vbtable 0x00670A60 ? ??_8Dialogs@@7BCheckBox@@@ 0x00612830
-// RECOVERY_GENERATED: v1 vbtable 0x00670A54 ? ??_8Dialogs@@7BSpriteBox@@@ 0x00612830
-// RECOVERY_GENERATED: v1 vbtable 0x00670A48 ? ??_8Dialogs@@7BEditGroup@@@ 0x00612830
+// RECOVERY_GENERATED: v1 vbtable 0x00670A78 0x00670A84 ??_8Dialogs@@7BListBox@@@ 0x00612830
+// RECOVERY_GENERATED: v1 vbtable 0x00670A6C 0x00670A78 ??_8Dialogs@@7BRadioButton@@@ 0x00612830
+// RECOVERY_GENERATED: v1 vbtable 0x00670A60 0x00670A6C ??_8Dialogs@@7BCheckBox@@@ 0x00612830
+// RECOVERY_GENERATED: v1 vbtable 0x00670A54 0x00670A60 ??_8Dialogs@@7BSpriteBox@@@ 0x00612830
+// RECOVERY_GENERATED: v1 vbtable 0x00670A48 0x00670A54 ??_8Dialogs@@7BEditGroup@@@ 0x00612830
 // RECOVERY_GENERATED: v1 vtable 0x00669BE8 0x00669D50 ??_7Dialogs@@6BWin@@@ 0x00612830
 // RECOVERY_GENERATED: v1 vtable 0x00669BE0 0x00669BE8 ??_7Dialogs@@6BBuffer@@@ 0x00612830
 // RECOVERY_GENERATED: v1 vtable 0x00669BD4 0x00669BE0 ??_7Dialogs@@6B@ 0x00612830

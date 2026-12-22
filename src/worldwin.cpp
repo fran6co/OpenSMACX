@@ -662,7 +662,7 @@ Status: Complete
 // receiver in ECX and subtracts 0x444 before forwarding to a ret4 destructor.
 // WEEE denotes adjustor{1092}; this is not a static operator delete overload.
 
-// RECOVERY_GENERATED: v1 vtable 0x0066DF30 ? ??_7WorldWin@@6BWin@@@ 0x004C4BF0
-// RECOVERY_GENERATED: v1 vtable 0x0066DF28 ? ??_7WorldWin@@6BBuffer@@@ 0x004C4BF0
+// RECOVERY_GENERATED: v1 vtable 0x0066DF30 0x0066E098 ??_7WorldWin@@6BWin@@@ 0x004C4BF0
+// RECOVERY_GENERATED: v1 vtable 0x0066DF28 0x0066DF30 ??_7WorldWin@@6BBuffer@@@ 0x004C4BF0
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x004C3AB0 0x004C3D0C 0x004C3D20 0x004C3C45
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x004C3AB0 0x004C3D20 0x004C3D34 0x004C3C3F

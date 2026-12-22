@@ -8282,5 +8282,5 @@ Purpose: Construct every sub-object in image order - a FlatButton[7] run, a
 */
 // The compiler supplies the default constructor.
 
-// RECOVERY_GENERATED: v1 vtable 0x0066D754 ? ??_7ReportWin@@6BWin@@@ 0x004AD6B0
-// RECOVERY_GENERATED: v1 vtable 0x0066D74C ? ??_7ReportWin@@6BBuffer@@@ 0x004AD6B0
+// RECOVERY_GENERATED: v1 vtable 0x0066D754 0x0066D8BC ??_7ReportWin@@6BWin@@@ 0x004AD6B0
+// RECOVERY_GENERATED: v1 vtable 0x0066D74C 0x0066D754 ??_7ReportWin@@6BBuffer@@@ 0x004AD6B0

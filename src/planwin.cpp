@@ -67,7 +67,7 @@
 
 // PlanWin constructor-installed Win branch: capture4, resize13, mouse17, update63.
 // Table start is observed in the original constructor; full extent remains unknown.
-// RECOVERY_GENERATED: v1 vtable 0x0066D2AC ? ??_7PlanWin@@6BWin@@@ 0x0048BCD0
+// RECOVERY_GENERATED: v1 vtable 0x0066D2AC 0x0066D414 ??_7PlanWin@@6BWin@@@ 0x0048BCD0
 #include "planwin.h"
 #include "faction.h"
 #include "console.h"
@@ -632,7 +632,7 @@ Status: Complete
 // symbol    ??_EPlanWin@@$4PPPPPLLI@EEE@AEPAXI@Z
 // kind      game
 // RECOVERY_GENERATED: v1 vbtable 0x0066D414 0x0066D41C ??_8PlanWin@@7B@ 0x0048BCD0
-// RECOVERY_GENERATED: v1 vtable 0x0066D2A4 ? ??_7PlanWin@@6BBuffer@@@ 0x0048BCD0
+// RECOVERY_GENERATED: v1 vtable 0x0066D2A4 0x0066D2AC ??_7PlanWin@@6BBuffer@@@ 0x0048BCD0
 
 /*
 Purpose: Build a plan window - attach its embedded GraphicWin, the MapWin

@@ -52,7 +52,7 @@
 
 // Console constructor-installed Win branch: capture4, resize13, mouse17, update63.
 // Table start is observed in the original constructor; full extent remains unknown.
-// RECOVERY_GENERATED: v1 vtable 0x0066EC18 ? ??_7Console@@6BWin@@@ 0x0050F460
+// RECOVERY_GENERATED: v1 vtable 0x0066EC18 0x0066ED80 ??_7Console@@6BWin@@@ 0x0050F460
 #include "console_commands.h"
 #include "reportif.h"
 #include "datalink.h"
@@ -7467,4 +7467,4 @@ Status: Complete
 // Console constructor 0x0050F56E stores this secondary table at Win+0x444;
 // its first slot is the mapped Buffer-view deleting adjustor 0x0051DF50.
 // The table address point is proven; its full extent remains unclaimed.
-// RECOVERY_GENERATED: v1 vtable 0x0066EC10 ? ??_7Console@@6BBuffer@@@ 0x0050F460
+// RECOVERY_GENERATED: v1 vtable 0x0066EC10 0x0066EC18 ??_7Console@@6BBuffer@@@ 0x0050F460

@@ -74,7 +74,7 @@ extern const int BaseRadiusOffsetY[21];  // 0x0066A1F4
 // RECOVERY_BASE: v1 BaseWin SubInterface 0xA14 0x00408490
 // Constructor installs this original interface table at the declared base.
 // Its nineteen observed slots do not independently establish its end bound.
-// RECOVERY_GENERATED: v1 vtable 0x0066A3B8 ? ??_7BaseWin@@6B@ 0x00408490
+// RECOVERY_GENERATED: v1 vtable 0x0066A3B8 0x0066A404 ??_7BaseWin@@6B@ 0x00408490
 class BaseWin : public GraphicWin, public SubInterface {
  public:
   // homed from 004103b0.cpp

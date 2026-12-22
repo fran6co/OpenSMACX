@@ -190,7 +190,7 @@ values, so their order is genuinely not observable.
 // 0x00404420 are independently mapped in graphicwin.cpp.
 inline GraphicWin *Buffer::is_graphicwin() { return nullptr; }
 
-// RECOVERY_GENERATED: v1 vtable 0x0066FDBC ? ??_7Buffer@@6B@ 0x005D7210
+// RECOVERY_GENERATED: v1 vtable 0x0066FDBC 0x0066FDC4 ??_7Buffer@@6B@ 0x005D7210
 Buffer::Buffer() {
     // `spot_` is constructed ahead of this body by declaration order, and
     // the vtable store the image makes here is the compiler's, not source.

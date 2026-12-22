@@ -26,6 +26,8 @@ extern uint32_t SpriteBoxDefaultField8;
 // A sprite payload is a separately allocated owner-bearing node. Its fields
 // come from 0x5EB29F and 0x402550; the unknown trailing words stay unnamed.
 struct Sprite;
+// RECOVERY_GENERATED: v1 vtable 0x00669444 0x00669448 ??_7SpriteStruct@@6B@ 0x00402550
+// RECOVERY_GENERATED: v1 vbtable 0x00669448 0x00669450 ??_8SpriteStruct@@7B@ 0x00402550
 struct SpriteStruct : public virtual HeapNew {
   // RECOVERY_MEMBER: v3 SpriteStruct sprite_ Sprite* 0x04 0x005EB29F
   Sprite *sprite_;

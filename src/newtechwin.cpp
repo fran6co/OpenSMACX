@@ -519,5 +519,5 @@ void NewTechWin::exec(int technology_id, int other_faction_id) {
 // ORIGINAL: 0x004849D0 ??0NewTechWin@@QAE@XZ 0x004849D0-0x00484A78;0x006575D0-0x00657626 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/unrecovered/004849d0.cpp retained primary and unwind spans; pinned instructions construct3FlatButtons and4StringBoxes before final StringBox"], "reason": "Ordinary GraphicWin inheritance and embedded FlatButton/ButtonGroup/StringBox members reproduce the original construction graph without duplicate placement construction."}
 // The compiler supplies the default constructor.
-// RECOVERY_GENERATED: v1 vtable 0x0066CE5C ? ??_7NewTechWin@@6BWin@@@ 0x004849D0
-// RECOVERY_GENERATED: v1 vtable 0x0066CE54 ? ??_7NewTechWin@@6BBuffer@@@ 0x004849D0
+// RECOVERY_GENERATED: v1 vtable 0x0066CE5C 0x0066CFC4 ??_7NewTechWin@@6BWin@@@ 0x004849D0
+// RECOVERY_GENERATED: v1 vtable 0x0066CE54 0x0066CE5C ??_7NewTechWin@@6BBuffer@@@ 0x004849D0

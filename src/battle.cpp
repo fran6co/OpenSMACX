@@ -4368,5 +4368,5 @@ Status: BYTE_EXACT.
 // kind      game
 // symbol    ?pop@NetMsg@@SAXPBD0@Z
 // BODY IN netmsg.h, as `MEASURED inline`.
-// RECOVERY_GENERATED: v1 vtable 0x0066CB60 ? ??_7NetMsg@@6BWin@@@ 0x0047ACF0
-// RECOVERY_GENERATED: v1 vtable 0x0066CB58 ? ??_7NetMsg@@6BBuffer@@@ 0x0047ACF0
+// RECOVERY_GENERATED: v1 vtable 0x0066CB60 0x0066CCE4 ??_7NetMsg@@6BWin@@@ 0x0047ACF0
+// RECOVERY_GENERATED: v1 vtable 0x0066CB58 0x0066CB60 ??_7NetMsg@@6BBuffer@@@ 0x0047ACF0

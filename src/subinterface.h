@@ -12,7 +12,7 @@
 class GraphicWin;
 
 // Abstract callback interface; concrete window owners supply the implementations.
-// RECOVERY_GENERATED: v1 vtable 0x0066A6E4 ? ??_7SubInterface@@6B@ 0x00422EE0
+// RECOVERY_GENERATED: v1 vtable 0x0066A6E4 0x0066A730 ??_7SubInterface@@6B@ 0x00422EE0
 // Nine pinned constructors install this base view (subobject offsets 0 or
 // 0xA14); the first nineteen pinned cells are relocated pointers to 0x645844.
 // This binds the start only; it does not assert an original table end or the

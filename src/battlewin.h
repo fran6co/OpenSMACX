@@ -42,7 +42,7 @@
 // RECOVERY_BASE: v1 BattleWin SubInterface 0x0 0x00422EE0
 // Constructor installs this original interface table at the declared base.
 // Its nineteen observed slots do not independently establish its end bound.
-// RECOVERY_GENERATED: v1 vtable 0x0066AA44 ? ??_7BattleWin@@6B@ 0x00422EE0
+// RECOVERY_GENERATED: v1 vtable 0x0066AA44 0x0066AA90 ??_7BattleWin@@6B@ 0x00422EE0
 class BattleWin : public SubInterface {
  public:
   // 0x00422EC0, the pulse timer's static callback (Mac

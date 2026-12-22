@@ -1935,6 +1935,6 @@ void __cdecl diplo(int faction_id, int faction_id_with) {
 // TRIED: plain constructor with raw pointer-offset writes (eax=ecx=this, returns this implicitly). Diverges at instr #2: original pushes ecx for a compiler-generated [ebp-4] unwind-context local (a partially-constructed-object marker) that a plain non-throwing body never allocates.
 */
 
-// RECOVERY_GENERATED: v1 vtable 0x0066B634 ? ??_7DiploWin@@6BWin@@@ 0x00444FC0
-// RECOVERY_GENERATED: v1 vtable 0x0066B62C ? ??_7DiploWin@@6BBuffer@@@ 0x00444FC0
-// RECOVERY_GENERATED: v1 vtable 0x0066B5E0 ? ??_7DiploWin@@6B@ 0x00444FC0
+// RECOVERY_GENERATED: v1 vtable 0x0066B634 0x0066B79C ??_7DiploWin@@6BWin@@@ 0x00444FC0
+// RECOVERY_GENERATED: v1 vtable 0x0066B62C 0x0066B634 ??_7DiploWin@@6BBuffer@@@ 0x00444FC0
+// RECOVERY_GENERATED: v1 vtable 0x0066B5E0 0x0066B62C ??_7DiploWin@@6B@ 0x00444FC0

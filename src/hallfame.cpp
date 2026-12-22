@@ -794,8 +794,8 @@ void __cdecl hall_of_fame(int add_current_player) {
 // Native constructor 0x0044B200 installs the Win and Buffer views at
 // complete-object +0 and +0x444. Table slots select the mapped FameWin
 // overrides and secondary adjustor; original table extents remain unknown.
-// RECOVERY_GENERATED: v1 vtable 0x0066C268 ? ??_7FameWin@@6BWin@@@ 0x0044B200
-// RECOVERY_GENERATED: v1 vtable 0x0066C260 ? ??_7FameWin@@6BBuffer@@@ 0x0044B200
+// RECOVERY_GENERATED: v1 vtable 0x0066C268 0x0066C3D0 ??_7FameWin@@6BWin@@@ 0x0044B200
+// RECOVERY_GENERATED: v1 vtable 0x0066C260 0x0066C268 ??_7FameWin@@6BBuffer@@@ 0x0044B200
 
 // Record cleanup: hof_load, hof_save and sub_44af90 expand it; only the
 // hof_load expansion inside hall_of_fame keeps a call (inline budget).

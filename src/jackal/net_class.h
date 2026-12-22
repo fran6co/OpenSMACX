@@ -40,6 +40,9 @@ void __cdecl check_net();
 // allocates 0x60 bytes, constructs VoiceRx at +0, then publishes primary
 // table 0x670F48 and virtual-base table 0x670FE0. The latter gives
 // HeapNew at +0x58. Ring nodes are the shared LinkListEntry.
+// RECOVERY_GENERATED: v1 vtable 0x00670F44 0x00670F48 ??_7JackalVoiceRx@@6BHeapNew@@@ 0x00633180
+// RECOVERY_GENERATED: v1 vtable 0x00670F48 0x00670FE0 ??_7JackalVoiceRx@@6BVoiceRx@@@ 0x00633180
+// RECOVERY_GENERATED: v1 vbtable 0x00670FE0 0x00670FE8 ??_8JackalVoiceRx@@7B@ 0x00633180
 class JackalVoiceRx : public VoiceRx,
                       public virtual HeapNew {
  public:
@@ -244,6 +247,8 @@ static_assert(sizeof(NetThreadInfo) == 0x40,
 // with its own dtor, fill_entry and kill_entry). Its ring nodes are the
 // shared LinkListEntry (the Mac's LinkListEntry): add 0x00401760
 // installs the same entry tables (vbtable 0x6693C8, deleting 0x00402C20).
+// RECOVERY_GENERATED: v1 vtable 0x006693E4 0x006693E8 ??_7ServiceStruct@@6B@ 0x00401760
+// RECOVERY_GENERATED: v1 vbtable 0x006693E8 0x006693F0 ??_8ServiceStruct@@7B@ 0x00401760
 struct ServiceStruct : public virtual HeapNew {
     char *name_;                 // +4
     GUID provider_guid_;         // +8
@@ -256,6 +261,7 @@ struct ServiceStruct : public virtual HeapNew {
         }
     }
 };
+// RECOVERY_GENERATED: v1 vbtable 0x0066EB28 0x0066EB30 ??_8ServiceList@@7B@ 0x004E26E0
 struct ServiceList : public ClassList<ServiceStruct> {
     // The Mac's ServiceList::fill_entry/kill_entry (0x24AD60/0x24AE68).
     virtual int fill_entry(ServiceStruct *);

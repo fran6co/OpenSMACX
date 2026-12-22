@@ -135,8 +135,8 @@ SelectPartWin::SelectPartWin() {
 
 // Constructor 0x4328B0 installs these two compiler-owned tables. Their
 // extents remain unproved; native table diagnostics are positional evidence.
-// RECOVERY_GENERATED: v1 vtable 0x0066B2B8 ? ??_7SelectPartWin@@6BWin@@@ 0x004328B0
-// RECOVERY_GENERATED: v1 vtable 0x0066B2B0 ? ??_7SelectPartWin@@6BBuffer@@@ 0x004328B0
+// RECOVERY_GENERATED: v1 vtable 0x0066B2B8 0x0066B420 ??_7SelectPartWin@@6BWin@@@ 0x004328B0
+// RECOVERY_GENERATED: v1 vtable 0x0066B2B0 0x0066B2B8 ??_7SelectPartWin@@6BBuffer@@@ 0x004328B0
 
 /*
 Purpose: Reset six fields, then close the window and its Buffer.

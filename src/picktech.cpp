@@ -40,7 +40,7 @@ extern Sprite g_TECH_ICON_SPRITES[MaxTechnologyNum];
 
 // Native484AC0 installs the primary table66CFCC and secondary table66CFC4.
 // C++ owns the entries; the primary complete original extent remains unproved.
-// RECOVERY_GENERATED: v1 vtable 0x0066CFCC ? ??_7PickTech@@6BWin@@@ 0x00484AC0
+// RECOVERY_GENERATED: v1 vtable 0x0066CFCC 0x0066D134 ??_7PickTech@@6BWin@@@ 0x00484AC0
 // RECOVERY_GENERATED: v1 vtable 0x0066CFC4 0x0066CFCC ??_7PickTech@@6BBuffer@@@ 0x00484AC0
 
 // Constructor evidence: the body calls GraphicWin::GraphicWin, constructs

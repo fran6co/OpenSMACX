@@ -1072,8 +1072,8 @@ void TutWin::tour1() {
     if (do_base(&TutWinBaseWindow.rect6_, "TOUR1OK", 2) == 0) return;
     TutWinBaseWindow.draw_farm(1);
 }
-// RECOVERY_GENERATED: v1 vtable 0x0066DD84 ? ??_7TutWin@@6BWin@@@ 0x004BA6B0
-// RECOVERY_GENERATED: v1 vtable 0x0066DD7C ? ??_7TutWin@@6BBuffer@@@ 0x004BA6B0
+// RECOVERY_GENERATED: v1 vtable 0x0066DD84 0x0066DF08 ??_7TutWin@@6BWin@@@ 0x004BA6B0
+// RECOVERY_GENERATED: v1 vtable 0x0066DD7C 0x0066DD84 ??_7TutWin@@6BBuffer@@@ 0x004BA6B0
 
 // The following eight mapped TutWin members were previously grouped in
 // tutwin_callouts.cpp as an investigative source split. That split did not

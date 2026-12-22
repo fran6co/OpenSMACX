@@ -377,5 +377,5 @@ inline Credits::~Credits() {
 // symbol    ??_ECredits@@WEEE@AEPAXI@Z
 // kind      game
 
-// RECOVERY_GENERATED: v1 vtable 0x0066AC58 ? ??_7Credits@@6BWin@@@ 0x00428E90
-// RECOVERY_GENERATED: v1 vtable 0x0066AC50 ? ??_7Credits@@6BBuffer@@@ 0x00428E90
+// RECOVERY_GENERATED: v1 vtable 0x0066AC58 0x0066ADC0 ??_7Credits@@6BWin@@@ 0x00428E90
+// RECOVERY_GENERATED: v1 vtable 0x0066AC50 0x0066AC58 ??_7Credits@@6BBuffer@@@ 0x00428E90

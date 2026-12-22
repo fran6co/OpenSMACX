@@ -1327,4 +1327,4 @@ void ProdPicker::UNK3(int) {
 }
 
 // RECOVERY_GENERATED: v1 vtable 0x0066A250 0x0066A3B8 ??_7ProdPicker@@6BWin@@@ 0x00492420
-// RECOVERY_GENERATED: v1 vtable 0x0066A248 ? ??_7ProdPicker@@6BBuffer@@@ 0x00492420
+// RECOVERY_GENERATED: v1 vtable 0x0066A248 0x0066A250 ??_7ProdPicker@@6BBuffer@@@ 0x00492420

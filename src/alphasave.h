@@ -85,4 +85,4 @@ extern AlphaSave *ActiveAlphaSave;
 static_assert(sizeof(AlphaSave) == 0x6058,
               "AlphaSave ownership layout must match the image");
 // RECOVERY_GENERATED: v1 vtable 0x00669EC0 0x00669EC8 ??_7AlphaSave@@6BBuffer@@@ 0x00407350
-// RECOVERY_GENERATED: v1 vtable 0x00669EC8 ? ??_7AlphaSave@@6BWin@@@ 0x00407350
+// RECOVERY_GENERATED: v1 vtable 0x00669EC8 0x0066A030 ??_7AlphaSave@@6BWin@@@ 0x00407350

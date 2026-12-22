@@ -110,5 +110,5 @@ void Interlude::on_left_down(int, int) { release_modal(); }
 // body src/interlude.h
 // symbol    ??1Interlude@@UAE@XZ
 
-// RECOVERY_GENERATED: v1 vtable 0x0066C708 ? ??_7Interlude@@6BWin@@@ 0x0045F200
-// RECOVERY_GENERATED: v1 vtable 0x0066C700 ? ??_7Interlude@@6BBuffer@@@ 0x0045F200
+// RECOVERY_GENERATED: v1 vtable 0x0066C708 0x0066C870 ??_7Interlude@@6BWin@@@ 0x0045F200
+// RECOVERY_GENERATED: v1 vtable 0x0066C700 0x0066C708 ??_7Interlude@@6BBuffer@@@ 0x0045F200

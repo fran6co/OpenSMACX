@@ -7451,8 +7451,8 @@ Return Value: the forwarded call's
 Status: Complete
 */
 
-// RECOVERY_GENERATED: v1 vtable 0x0066A40C ? ??_7BaseWin@@6BWin@@@ 0x00408490
-// RECOVERY_GENERATED: v1 vtable 0x0066A404 ? ??_7BaseWin@@6BBuffer@@@ 0x00408490
+// RECOVERY_GENERATED: v1 vtable 0x0066A40C 0x0066A574 ??_7BaseWin@@6BWin@@@ 0x00408490
+// RECOVERY_GENERATED: v1 vtable 0x0066A404 0x0066A40C ??_7BaseWin@@6BBuffer@@@ 0x00408490
 
 // The shared punctuation run closes this unit's .data contribution: the five
 // texts follow BaseWin::init's last literal ("interface.pcx", 0x00682E80) and

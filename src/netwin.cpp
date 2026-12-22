@@ -3559,5 +3559,5 @@ inline NetWinConstructedLobbyRow::NetWinConstructedLobbyRow() {
     payload_.field_4_ = 2;
 }
 
-// RECOVERY_GENERATED: v1 vtable 0x0066CCEC ? ??_7NetWin@@6BWin@@@ 0x00481C50
-// RECOVERY_GENERATED: v1 vtable 0x0066CCE4 ? ??_7NetWin@@6BBuffer@@@ 0x00481C50
+// RECOVERY_GENERATED: v1 vtable 0x0066CCEC 0x0066CE54 ??_7NetWin@@6BWin@@@ 0x00481C50
+// RECOVERY_GENERATED: v1 vtable 0x0066CCE4 0x0066CCEC ??_7NetWin@@6BBuffer@@@ 0x00481C50
