@@ -107,9 +107,9 @@
 // 0x0094C590 and g_PALETTE2 0x009523A0, so the run around them, after
 // technology's objects (..0x00945F44) and before veh_queries' (0x009B2278..),
 // is this unit's. TurnUpkeepPhase 0x00945F48 touches technology's last object
-// and could be either unit's (a unit's .bss is ordered by name, not by
-// definition). Definitions below are in image order, initialised first.
-
+// and could belong to either unit. VC6 emits explicitly zero-initialized
+// aggregates in declaration order. The two constructed palettes still
+// precede that group in the object, unlike their positions in the image.
 // The unit's leading pointer globals are initialised with literals: the image
 // holds the pointer cells among the globals (0x00691870..0x00691B3C) and
 // their texts as one block behind the last global, in the same order
@@ -270,8 +270,14 @@ LPCSTR MapFileExtension = "MP";
 // Remaining net_upkeep recovery must publish to this owner, not an old address.
 // RECOVERY_OBJECT: v2 0x00945F48 0x00945F4C ?TurnUpkeepPhase@@3HA 0x005BE940
 int TurnUpkeepPhase = 0;
+
+// Sync opcode 0x84 transfers 0x90 bytes at 0x533273, ending at PlansShortName.
+// RECOVERY_OBJECT: v2 0x00945F50 0x00945FE0 ?ResourceInfo@@3PAURulesResourceinfo@@A 0x00533A6A
+RulesResourceinfo ResourceInfo[MaxResourceInfoNum] = {0}; // 0x00945F50
+// RECOVERY_OBJECT: v1 0x00945FE0 ?PlansShortName@@3PAPADA
+LPSTR PlansShortName[MaxPlanNum] = {0};  // 0x00945FE0
 // RECOVERY_OBJECT: v2 0x00946020 0x00946138 ?Citizen@@3PAURulesCitizen@@A 0x005873C0
-RulesCitizen Citizen[MaxCitizenNum];                // 0x00946020
+RulesCitizen Citizen[MaxCitizenNum] = {0};                // 0x00946020
 // Original interlude reads/writes this complete story-mask word.
 // Historical object identity moved to GameDataStateStorage; see the transport manifest.
 
@@ -292,31 +298,40 @@ RulesCitizen Citizen[MaxCitizenNum];                // 0x00946020
 // Logical faction0..7 indexing is independently observed; original
 // containing allocation bounds are not asserted.
 // RECOVERY_OBJECT: v2 0x00946138 0x00946158 ?TectonicDetonationCount@@3PAHA 0x005B1243
-int TectonicDetonationCount[8];
+int TectonicDetonationCount[8] = {0};
 // Convoy 004D907E/004D90EF and the rules parser independently identify this
 // existing resource-table start; lifetime remains open.
 // Bound: the loader fills 4 x 8-byte records from +4 to `cmp esi, 0x94617c` (0x00587D75).
 // RECOVERY_OBJECT: v2 0x00946158 0x00946178 ?Resource@@3PAURulesResource@@A 0x00587D75
-RulesResource Resource[MaxResourceNum];             // 0x00946158
+RulesResource Resource[MaxResourceNum] = {0};             // 0x00946158
+// RECOVERY_OBJECT: v1 0x00946178 ?OffenseModes@@3PAURulesCombatMode@@A
+RulesCombatMode OffenseModes[MaxOffenseModeNum] = {0};  // 0x00946178
+// RECOVERY_OBJECT: v1 0x009461A8 ?BonusName@@3PAURulesBonusName@@A
+RulesBonusName BonusName[MaxBonusNameNum] = {0};                  // 0x009461A8
 // RECOVERY_OBJECT: v1 0x00946580 ?SocialEffects@@3PAURulesSocialEffect@@A
-RulesSocialEffect SocialEffects[MaxSocialEffectNum];        // 0x00946580
+RulesSocialEffect SocialEffects[MaxSocialEffectNum] = {0};        // 0x00946580
 // RECOVERY_OBJECT: v2 0x009469F8 0x009469FC ?ReplayEventBytes@@3HA 0x005ADE80
-int ReplayEventBytes;
+int ReplayEventBytes = 0;
 // RECOVERY_OBJECT: v1 0x009469FC ?PopupModalActive@@3HA
-int PopupModalActive;  // 0x009469FC
+int PopupModalActive = 0;  // 0x009469FC
+// RECOVERY_OBJECT: v1 0x00946A00 ?DefenseModes@@3PAURulesCombatMode@@A
+RulesCombatMode DefenseModes[MaxDefenseModeNum] = {0};  // 0x00946A00
+// setup_text operand field for Repute[] at 0x00457067 (8 pointers, ends at Players).
+// RECOVERY_OBJECT: v2 0x00946A30 0x00946A50 ?Repute@@3PAPADA 0x00456300
+LPSTR Repute[MaxReputeNum] = {0};                                 // 0x00946A30
 // read_faction(int) (0x00586050) computes its Player* argument as
 // `lea ecx, [eax*4 + 0x946A50]` (stride 1436); faction.h repeats the base
 // beside its extern declaration.
 // Bound: 8 x 0x59C records; loops end at `cmp esi, 0x949730` (0x00424A96), RulesStorage's start.
 // RECOVERY_OBJECT: v2 0x00946A50 0x00949730 ?Players@@3PAUPlayer@@A 0x00424A96
-Player Players[MaxPlayerNum];                               // 0x00946A50
+Player Players[MaxPlayerNum] = {0};                               // 0x00946A50
 // NetDaemon::synch sizes opcode 0x81, this whole window, as 0x13C bytes
 // (`mov esi, 0x13c` at 0x00533226; `mov esi, 0x949730` at 0x00533A5C).
 // RECOVERY_OBJECT: v2 0x00949730 0x0094986C ?RulesStorage@@3URulesStorageWindow@@A 0x00533226
 // RECOVERY_OBJECT: v3 0x00949738 ?Rules@@3URulesBasic@@A member ?RulesStorage@@3URulesStorageWindow@@A rules_
 // RECOVERY_OBJECT: v3 0x00949730 ?TechValidCount@@3HA member ?RulesStorage@@3URulesStorageWindow@@A tech_valid_count_
 // RECOVERY_OBJECT: v3 0x00949734 ?TechCommerceCount@@3HA member ?RulesStorage@@3URulesStorageWindow@@A tech_commerce_count_
-RulesStorageWindow RulesStorage;
+RulesStorageWindow RulesStorage = {0};
 // Metadata scalars formerly lived here; landmarks_ and file_path_ formerly
 // lived in init.cpp. All had static zero initialization. Their exact native
 // address/offset relationship is now declared in map.h in one real allocation.
@@ -331,34 +346,37 @@ RulesStorageWindow RulesStorage;
 // RECOVERY_OBJECT: v3 0x00949874 ?MapLatitudeBounds@@3HA member ?MapStorage@@3UMapStorageWindow@@A metadata_.latitude_bounds_
 // RECOVERY_OBJECT: v3 0x00949884 ?MapArea@@3IA member ?MapStorage@@3UMapStorageWindow@@A metadata_.area_
 // RECOVERY_OBJECT: v3 0x0094988C ?MapIsFlat@@3HA member ?MapStorage@@3UMapStorageWindow@@A metadata_.is_flat_
-MapStorageWindow MapStorage;
+MapStorageWindow MapStorage = {0};
+// setup_text operand fields for Energy[0..2] at 0x0045664C/0x004567A0/0x0045683A (3 x 8 bytes, ends at Chassis).
+// RECOVERY_OBJECT: v2 0x0094A318 0x0094A330 ?Energy@@3PAURulesEnergy@@A 0x00456300
+RulesEnergy Energy[MaxEnergyNum] = {0};                   // 0x0094A318
 // The rules loader fills entries0..8; original load_vehicles45446C..4546B4
 // additionally populates sprite metrics in entries9..18 at the same0x90 stride.
 // The full table ends at Natural's independent start0x0094ADE0.
 // RECOVERY_OBJECT: v2 0x0094A330 0x0094ADE0 ?Chassis@@3PAURulesChassis@@A 0x00454270
-RulesChassis Chassis[ChassisStorageCount];  // 0x0094A330
+RulesChassis Chassis[ChassisStorageCount] = {0};  // 0x0094A330
 // The original loader at 0x5881AB starts at 0x94ADE4 and fills name/name_short
 // at offsets -4/0 with stride8. Terrain consumers read those same pointer slots.
 // Lifetime remains open.
 // Bound: 16 x 8-byte records; loop ends at `cmp esi, 0x94ae60` (0x004E155B), Weapon's start.
 // RECOVERY_OBJECT: v2 0x0094ADE0 0x0094AE60 ?Natural@@3PAURulesNatural@@A 0x004E155B
-RulesNatural Natural[MaxNaturalNum];                        // 0x0094ADE0
+RulesNatural Natural[MaxNaturalNum] = {0};                        // 0x0094ADE0
 // Bound: 26 x 0x10 records; loop ends at `cmp esi, 0x94b000` (0x0044BE13), SocialCategories' start.
 // RECOVERY_OBJECT: v2 0x0094AE60 0x0094B000 ?Weapon@@3PAURulesWeapon@@A 0x0044BE13
-RulesWeapon Weapon[MaxWeaponNum];  // 0x0094AE60
+RulesWeapon Weapon[MaxWeaponNum] = {0};  // 0x0094AE60
 // THE FACTION/MAP RULES STORAGE (faction.h / map.h) - real zero-initialised
 // objects; the image's copies are uninitialised .data the rules walkers fill.
 // Original say_society at 0x00590A21 reads the category-row start at stride 0xD4; no full layout/extent claim.
 // RECOVERY_OBJECT: v2 0x0094B000 0x0094B350 ?SocialCategories@@3PAURulesSocialCategory@@A 0x005338D5
-RulesSocialCategory SocialCategories[MaxSocialCatNum];      // 0x0094B000
+RulesSocialCategory SocialCategories[MaxSocialCatNum] = {0};      // 0x0094B000
 // The menu defaults and INI settings form a single record. The original
 // prefs_load stores top_menu at +0x10 and preferences at +0x114. Its
 // custom_world loop stops at the end of the record (0x0059E4D9).
 // RECOVERY_OBJECT: v2 0x0094B350 0x0094B49C ?DefaultPrefs@@3UDefaultPref@@A 0x0059DE8E
 // RECOVERY_OBJECT: v3 0x0094B464 0x0094B49C ?AlphaIniPrefs@@3UAlphaIniPref@@A 0x0047D4A4 member ?DefaultPrefs@@3UDefaultPref@@A ini
-DefaultPref DefaultPrefs;
+DefaultPref DefaultPrefs = {0};
 // RECOVERY_OBJECT: v2 0x0094B4A0 0x0094B4C0 ?Mandate@@3PAURulesMandate@@A 0x005873C0
-RulesMandate Mandate[MaxMandateNum];                // 0x0094B4A0
+RulesMandate Mandate[MaxMandateNum] = {0};                // 0x0094B4A0
 // 0x009A6494
 // 0x009A6498
 // 0x009A649C
@@ -377,42 +395,70 @@ RulesMandate Mandate[MaxMandateNum];                // 0x0094B4A0
 // start and the next referenced storage is 0x0094B558.
 // RECOVERY_OBJECT: v2 0x0094B4C0 0x0094B558 ?ScenarioSave@@3UScenarioSaveState@@A 0x005A6AC0
 // RECOVERY_OBJECT: v3 0x0094B4D8 0x0094B558 ?GameWireOpaque_94B4D8@@3PAEA 0x005A6AC0 member ?ScenarioSave@@3UScenarioSaveState@@A reserved_tail
-ScenarioSaveState ScenarioSave;
+ScenarioSaveState ScenarioSave = {0};
 // The faction prototype-design list (ProtoBung, declared in veh.h). Eight
 // faction histories, 64 records each. Initial loaded storage is zero.
 // Native clear57DF00 uses base94B558+5 then stores at -5..+2; the former
 // address alias started five bytes too early and corrupted the preceding data.
 // RECOVERY_OBJECT: v4 0x0094B558 0x0094C558 _BungList 0x0057DF00 target ?BungList@@3PAY0EA@UProtoBung@@A
-ProtoBung BungList[8][64];
+ProtoBung BungList[8][64] = {0};
+// setup_text operand field for Might+0x38 (its end, 7 x 8 bytes) at 0x00457113; g_PALETTE1 follows.
+// RECOVERY_OBJECT: v2 0x0094C558 0x0094C590 ?Might@@3PAURulesMight@@A 0x00456300
+RulesMight Might[MaxMightNum] = {0};                              // 0x0094C558
+
+// ORIGINAL: 0x005BEC40 _$E21 0x005BEC40-0x005BEC56 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682660 selects initializer0x5bec40..0x5bec56, registering exit0x5bec60..0x5bec6a. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x94c590 bound to?g_PALETTE1@@3VPalette@@A.", "Original startup instruction evidence: [[\"0x5bec40\", \"mov\", \"ecx, 0x94c590\"], [\"0x5bec45\", \"call\", \"0x5fe2a0\"], [\"0x5bec4a\", \"push\", \"0x5bec60\"], [\"0x5bec4f\", \"call\", \"0x645398\"], [\"0x5bec54\", \"pop\", \"ecx\"], [\"0x5bec55\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x5bec60\", \"mov\", \"ecx, 0x94c590\"], [\"0x5bec65\", \"jmp\", \"0x5fe2e0\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/interface_palette.cpp COFF selects _$E21 via .CRT$XCU, registering _$E19. Startup relocation targets: [\"?g_PALETTE1@@3VPalette@@A\", \"??0Palette@@QAE@XZ\", \"_$E19\", \"_atexit\"]; exit targets: [\"?g_PALETTE1@@3VPalette@@A\", \"??1Palette@@QAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f53c; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned ?g_PALETTE1@@3VPalette@@A; preserve complete original identity and remaining restoration/structure obligations."}
+// symbol    _$E20
+// ORIGINAL: 0x005BEC60 _$E19 0x005BEC60-0x005BEC6A FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682660 selects initializer0x5bec40..0x5bec56, registering exit0x5bec60..0x5bec6a. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x94c590 bound to?g_PALETTE1@@3VPalette@@A.", "Original startup instruction evidence: [[\"0x5bec40\", \"mov\", \"ecx, 0x94c590\"], [\"0x5bec45\", \"call\", \"0x5fe2a0\"], [\"0x5bec4a\", \"push\", \"0x5bec60\"], [\"0x5bec4f\", \"call\", \"0x645398\"], [\"0x5bec54\", \"pop\", \"ecx\"], [\"0x5bec55\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x5bec60\", \"mov\", \"ecx, 0x94c590\"], [\"0x5bec65\", \"jmp\", \"0x5fe2e0\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/interface_palette.cpp COFF selects _$E21 via .CRT$XCU, registering _$E19. Startup relocation targets: [\"?g_PALETTE1@@3VPalette@@A\", \"??0Palette@@QAE@XZ\", \"_$E19\", \"_atexit\"]; exit targets: [\"?g_PALETTE1@@3VPalette@@A\", \"??1Palette@@QAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f53c; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned ?g_PALETTE1@@3VPalette@@A; preserve complete original identity and remaining restoration/structure obligations."}
+// symbol    _$E18
+// RECOVERY_OBJECT: v2 0x0094C590 0x0094C9E4 ?g_PALETTE1@@3VPalette@@A 0x0058E360
+Palette g_PALETTE1;
+// setup_text operand field for Mood[] at 0x00456E07 (9 pointers, between g_PALETTE1 and FactionMonuments).
+// RECOVERY_OBJECT: v2 0x0094C9E4 0x0094CA08 ?Mood@@3PAPADA 0x00456300
+LPSTR Mood[MaxMoodNum] = {0};                                     // 0x0094C9E4
 // Eight faction blocks begin at94CA08, with21records at38 stride and
 // latest-type at+498. Founding/secrets/victory consumers establish the
 // natural container; reset's previous94CA18 view began inside record0.
 // RECOVERY_OBJECT: v2 0x0094CA08 0x0094F1A8 ?FactionMonuments@@3PAUMonumentFaction@@A 0x00476DA0
-MonumentFaction FactionMonuments[MaxPlayerNum];
+MonumentFaction FactionMonuments[MaxPlayerNum] = {0};
+// RECOVERY_OBJECT: v2 0x0094F1A8 0x0094F1B4 ?Triad@@3PAPADA 0x0046D5D0
+LPSTR Triad[MaxTriadNum] = {0};  // 0x0094F1A8
 // RECOVERY_OBJECT: v2 0x0094F1B8 0x0094F278 ?TimeControl@@3PAURulesTimeControl@@A 0x00533841
-RulesTimeControl TimeControl[MaxTimeControlNum];    // 0x0094F1B8
+RulesTimeControl TimeControl[MaxTimeControlNum] = {0};    // 0x0094F1B8
 // Bound: 14 x 0x10 records; loop ends at `cmp esi, 0x94f358` (0x0044BFE0), Technology's start.
 // RECOVERY_OBJECT: v2 0x0094F278 0x0094F358 ?Armor@@3PAURulesArmor@@A 0x0044BFE0
-RulesArmor Armor[MaxArmorNum];  // 0x0094F278
+RulesArmor Armor[MaxArmorNum] = {0};  // 0x0094F278
 // MapFilePath at 0x0094A2BC is MapStorage.metadata_.file_path_ (map.cpp).
 // read_tech walks the array from `mov esi, 0x94F360` (&Technology[0].id,
 // base+8 over flags/name) with the 0x2C stride declared in technology.h.
 // Bound: 89 x 0x2C records; loops end at `cmp esi, 0x9502a4` (0x0059F7C0).
 // RECOVERY_OBJECT: v2 0x0094F358 0x009502A4 ?Technology@@3PAURulesTechnology@@A 0x0059F7C0
-RulesTechnology Technology[MaxTechnologyNum];       // 0x0094F358
+RulesTechnology Technology[MaxTechnologyNum] = {0};       // 0x0094F358
 // The parser walks the five ratio words at +0x64..+0x74. NetDaemon::synch
 // opcode 0x82 transfers 0x7C bytes from this start (0x00533230/0x00533A63).
 // That transfer size bounds the object; ReplayEvents starts at its end.
 // RECOVERY_OBJECT: v2 0x009502A8 0x00950324 ?WorldBuilder@@3URulesWorldbuilder@@A 0x00533230
-RulesWorldbuilder WorldBuilder;
+RulesWorldbuilder WorldBuilder = {0};
 // setup_game clears 0x800 dwords at 0x00950324 and timer_callback reads
 // eight-byte records from the same interval. The counter advances in bytes.
 // RECOVERY_OBJECT: v2 0x00950324 0x00952324 ?ReplayEvents@@3PADA 0x005ADE80
-char ReplayEvents[0x2000];
+char ReplayEvents[0x2000] = {0};
 // Seven records end at PlansFullName (0x00952360), which say_stats 0x0057DC76
 // and read_rules 0x00587CE8 index as a separate pointer table.
 // RECOVERY_OBJECT: v2 0x00952328 0x00952360 ?Morale@@3PAURulesMorale@@A 0x005A46D3
-RulesMorale Morale[MaxMoraleNum];  // 0x00952328
+RulesMorale Morale[MaxMoraleNum] = {0};  // 0x00952328
+// RECOVERY_OBJECT: v2 0x00952360 0x0095239C ?PlansFullName@@3PAPADA 0x0057DC76
+LPSTR PlansFullName[MaxPlanNum] = {0};  // 0x00952360
+
+// ORIGINAL: 0x005BEC70 _$E26 0x005BEC70-0x005BEC86 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682664 selects initializer0x5bec70..0x5bec86, registering exit0x5bec90..0x5bec9a. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x9523a0 bound to?g_PALETTE2@@3VPalette@@A.", "Original startup instruction evidence: [[\"0x5bec70\", \"mov\", \"ecx, 0x9523a0\"], [\"0x5bec75\", \"call\", \"0x5fe2a0\"], [\"0x5bec7a\", \"push\", \"0x5bec90\"], [\"0x5bec7f\", \"call\", \"0x645398\"], [\"0x5bec84\", \"pop\", \"ecx\"], [\"0x5bec85\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x5bec90\", \"mov\", \"ecx, 0x9523a0\"], [\"0x5bec95\", \"jmp\", \"0x5fe2e0\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/interface_palette.cpp COFF selects _$E26 via .CRT$XCU, registering _$E24. Startup relocation targets: [\"?g_PALETTE2@@3VPalette@@A\", \"??0Palette@@QAE@XZ\", \"_$E24\", \"_atexit\"]; exit targets: [\"?g_PALETTE2@@3VPalette@@A\", \"??1Palette@@QAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f540; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned ?g_PALETTE2@@3VPalette@@A; preserve complete original identity and remaining restoration/structure obligations."}
+// symbol    _$E25
+// ORIGINAL: 0x005BEC90 _$E24 0x005BEC90-0x005BEC9A FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682664 selects initializer0x5bec70..0x5bec86, registering exit0x5bec90..0x5bec9a. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x9523a0 bound to?g_PALETTE2@@3VPalette@@A.", "Original startup instruction evidence: [[\"0x5bec70\", \"mov\", \"ecx, 0x9523a0\"], [\"0x5bec75\", \"call\", \"0x5fe2a0\"], [\"0x5bec7a\", \"push\", \"0x5bec90\"], [\"0x5bec7f\", \"call\", \"0x645398\"], [\"0x5bec84\", \"pop\", \"ecx\"], [\"0x5bec85\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x5bec90\", \"mov\", \"ecx, 0x9523a0\"], [\"0x5bec95\", \"jmp\", \"0x5fe2e0\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/interface_palette.cpp COFF selects _$E26 via .CRT$XCU, registering _$E24. Startup relocation targets: [\"?g_PALETTE2@@3VPalette@@A\", \"??0Palette@@QAE@XZ\", \"_$E24\", \"_atexit\"]; exit targets: [\"?g_PALETTE2@@3VPalette@@A\", \"??1Palette@@QAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f540; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned ?g_PALETTE2@@3VPalette@@A; preserve complete original identity and remaining restoration/structure obligations."}
+// symbol    _$E23
+// RECOVERY_OBJECT: v2 0x009523A0 0x009527F4 ?g_PALETTE2@@3VPalette@@A 0x00491400
+Palette g_PALETTE2;  // 0x009523A0, the preferences gamma working palette
 // The original four 0xC-byte reactor records directly precede the 0x34-byte
 // vehicle table. Keep these independent, zero-initialized arrays together;
 // their original translation-unit name and any shared class remain unknown.
@@ -421,32 +467,34 @@ RulesMorale Morale[MaxMoraleNum];  // 0x00952328
 // Original 0x0042A910 selects the record base; best_reactor walks prerequisite fields.
 // Bound: 4 x 0xC records; loop ends at `cmp esi, 0x952828` (0x0044BAD6), Vehs' start.
 // RECOVERY_OBJECT: v2 0x009527F8 0x00952828 ?Reactor@@3PAURulesReactor@@A 0x0044BAD6
-RulesReactor Reactor[MaxReactorNum];  // 0x009527F8
+RulesReactor Reactor[MaxReactorNum] = {0};  // 0x009527F8
 // 2049 0x34-byte slots (veh_fake uses id 2048) end at 0x0096C85C, which the
 // image indexes as a separate table base (`[edx*4+0x96c85c]` at 0x00449978).
 // RECOVERY_OBJECT: v2 0x00952828 0x0096C85C ?Vehs@@3PAUVeh@@A 0x005C1D50
-Veh Vehs[2049];  // 0x00952828
+Veh Vehs[2049] = {0};  // 0x00952828
+// RECOVERY_OBJECT: v1 0x0096C85C ?Difficulty@@3PAPADA
+LPSTR Difficulty[MaxDiffNum] = {0};      // 0x0096C85C
 // 30 x 0xC records; PlayersData begins at the bound. 0x004316FD reads Order[4].order.
 // RECOVERY_OBJECT: v2 0x0096C878 0x0096C9E0 ?Order@@3PAURulesOrder@@A 0x004316FD
-RulesOrder Order[MaxOrderNum];  // 0x0096C878
+RulesOrder Order[MaxOrderNum] = {0};  // 0x0096C878
 // Eight 0x20CC-byte records end where Bases begins at 0x0097D040.
 // RECOVERY_OBJECT: v2 0x0096C9E0 0x0097D040 ?PlayersData@@3PAUPlayerData@@A 0x00458DC0
-PlayerData PlayersData[MaxPlayerNum];                       // 0x0096C9E0
+PlayerData PlayersData[MaxPlayerNum] = {0};                       // 0x0096C9E0
 // The pinned add-base path rejects when BaseCurrentCount reaches 512
 // (0x004E4B80); Base is 0x134 bytes, so the bounded array ends at 0x009A3840.
 // RECOVERY_OBJECT: v2 0x0097D040 0x009A3840 ?Bases@@3PAUBase@@A 0x004E4B80
-Base Bases[MaxBaseNum];                             // 0x0097D040
+Base Bases[MaxBaseNum] = {0};                             // 0x0097D040
 // hof_save/hof_load transfer this complete zero-initialized 0x1324-byte
 // block, and FameWin indexes it in 0x8C-byte records. The original address
 // is evidence of identity, not a pointer used by the product build.
 // RECOVERY_OBJECT: v2 0x009A3840 0x009A4B64 ?HallOfFameRecords@@3PAUHallOfFameRecord@@A 0x0044AF70
-HallOfFameRecord HallOfFameRecords[HallOfFameRecordCount];  // 0x009A3840
+HallOfFameRecord HallOfFameRecords[HallOfFameRecordCount] = {0};  // 0x009A3840
 // Secret projects are the final 64 records, beginning at Facility[70]
 // (original 0x009A5888). The parser and consumers share this real array;
 // there is no separately allocated secret-project table.
 // Bound: 134 x 0x30 records; loops end at `cmp edi, 0x9a6488` (0x0048553E).
 // RECOVERY_OBJECT: v2 0x009A4B68 0x009A6488 ?Facility@@3PAURulesFacility@@A 0x0048553E
-RulesFacility Facility[MaxFacilityNum];             // 0x009A4B68
+RulesFacility Facility[MaxFacilityNum] = {0};             // 0x009A4B68
 // The rainfall loader publishes three rows of four colors, one byte after
 // each get_pixel. The coast renderer consumes row 1 forward or backward.
 
@@ -473,7 +521,7 @@ RulesFacility Facility[MaxFacilityNum];             // 0x009A4B68
 
 // Bound: scalar; every original access is a dword at the start, never indexed, and the following bytes are never referenced.
 // RECOVERY_OBJECT: v2 0x009A6488 0x009A648C ?ExpansionEnabled@@3HA 0x004063FB
-BOOL ExpansionEnabled;  // 0x009A6488
+BOOL ExpansionEnabled = 0;  // 0x009A6488
 // RECOVERY_OBJECT: v3 0x009A64EC 0x009A650C ?FactionRankings@@3PAIA 0x005AC690 member ?GameDataStateStorage@@3UGameDataStateWindow@@A fields_.faction_rankings_
 // RECOVERY_OBJECT: v3 0x009A6514 0x009A6614 ?SecretProject@@3UBaseSecretProject@@A 0x005002E0 member ?GameDataStateStorage@@3UGameDataStateWindow@@A fields_.secret_project_
 // RECOVERY_OBJECT: v3 0x009A64CC 0x009A64D0 ?BaseCurrentCount@@3HA 0x004E68B0 member ?GameDataStateStorage@@3UGameDataStateWindow@@A fields_.base_current_count_
@@ -502,111 +550,52 @@ BOOL ExpansionEnabled;  // 0x009A6488
 // game_data transfers exactly 0x398 bytes from 0x009A6490 (0x005A6C24..
 // 0x005A6C9A), ending where the separately bounded Proposal table begins.
 // RECOVERY_OBJECT: v2 0x009A6490 0x009A6828 ?GameDataStateStorage@@3UGameDataStateWindow@@A 0x005A6AC0
-GameDataStateWindow GameDataStateStorage;
+GameDataStateWindow GameDataStateStorage = {0};
 // The council proposal table, 0x009A6828 in the shipped image - MaxProposalNum
 // entries of 0xc bytes. Was `RulesProposal *const Proposal =
 // (RulesProposal *)0x009A6828` in council.h, naming terranx.exe data that is
 // unmapped in a standalone build; see council.h. Zero at load there, as here:
 // init.cpp's PROPOSALS text load fills it before anything reads it.
 // RECOVERY_OBJECT: v2 0x009A6828 0x009A68AC ?Proposal@@3PAURulesProposal@@A 0x005873C0
-RulesProposal Proposal[MaxProposalNum];  // 0x009A6828, 0xc stride
+RulesProposal Proposal[MaxProposalNum] = {0};  // 0x009A6828, 0xc stride
+// setup_text operand fields for FactionRankingHistory+0x12/+0x20 at 0x00457C99/0x00457D94 (8000 x 2 bytes, after Proposal).
+// RECOVERY_OBJECT: v2 0x009A68AC 0x009AA72C ?FactionRankingHistory@@3PAGA 0x00456300
+uint16_t FactionRankingHistory[MaxPlayerNum * MaxRankingHistoryTurns] = {0};  // 0x009A68AC
 // MapLandmark at 0x00949894 is MapStorage.metadata_.landmarks_ (map.cpp).
 // Bound: 128 x 0x1C records; reset loop walks +4 to `cmp eax, 0x9ab534` (0x005C55D4).
 // RECOVERY_OBJECT: v2 0x009AA730 0x009AB530 ?Continents@@3PAUContinent@@A 0x005C55D4
-Continent Continents[MaxContinentNum];                      // 0x009AA730
+Continent Continents[MaxContinentNum] = {0};                      // 0x009AA730
 // Ability-model assembly reads the signed prerequisite at record +0x18;
 // the original indexes these existing rules with a 0x1C-byte stride.
 // Bound: 29 x 0x1C records; loops end at `cmp edi, 0x9ab864` (0x00485641).
 // RECOVERY_OBJECT: v2 0x009AB538 0x009AB864 ?Ability@@3PAURulesAbility@@A 0x00485641
-RulesAbility Ability[MaxAbilityNum];  // 0x009AB538
-// ===== MANAGED GLOBALS - the veh.h tables, homed here =====
-// Zero initialisation IS the image's initialisation: every base below reads
-// ZERO at run time (`image_data.py`, all past the file-backed end of .data),
-// and the alpha.txt / x.txt loaders fill them before use.
+RulesAbility Ability[MaxAbilityNum] = {0};  // 0x009AB538
 // The table ends where the next mapped object, ExitTurnLoop at 0x009B2068,
 // begins: 0x009AB868 + 512 * 0x34 = 0x009B2068.
 // RECOVERY_OBJECT: v2 0x009AB868 0x009B2068 ?VehPrototypes@@3PAUVehPrototype@@A 0x00493AF0
-VehPrototype VehPrototypes[MaxVehProtoNum];  // 0x009AB868
+VehPrototype VehPrototypes[MaxVehProtoNum] = {0};  // 0x009AB868
 // Original dword stop-loop flag, set by system-close and read by wait paths.
 // RECOVERY_OBJECT: v2 0x009B2068 0x009B206C ?ExitTurnLoop@@3HA 0x004050C7
-int ExitTurnLoop;       // 0x009B2068
+int ExitTurnLoop = 0;       // 0x009B2068
 // Earlier recovery interpreted 0x009A6504/0x009A6508 as independent
 // EndgameFactionSelectorA/B scalars. They are FactionRankings[6]/[7],
 // owned in init.cpp: rankings writes all eight slots, and setup_player
 // reads these slots at 0x005B231F/0x005B2300. Keep the historical
 // interpretation here; separate globals would sever producer/consumer state.
 // RECOVERY_OBJECT: v2 0x009B206C 0x009B2070 ?EndgameExitReason@@3HA 0x004F2FFE
-int EndgameExitReason;
+int EndgameExitReason = 0;
 // human_turn514263 writes this independent dword; draw_bases4671B5 reads it.
 // Loader-zero storage ends before the separately owned GameSessionActive.
 // RECOVERY_OBJECT: v2 0x009B2070 0x009B2074 ?ControlTurnPhase@@3HA 0x00514050
-int ControlTurnPhase;
+int ControlTurnPhase = 0;
 // Session lifecycle flag read by Console::load_proc and the new-game menu.
 // RECOVERY_OBJECT: v2 0x009B2074 0x009B2078 ?GameSessionActive@@3HA 0x0058E360
-int GameSessionActive;
+int GameSessionActive = 0;
 // Original serializer transfers two adjacent, independent256-byte records.
 // RECOVERY_OBJECT: v2 0x009B2078 0x009B2178 ?SaveNameBuffer@@3PADA 0x005A6AC0
-GameSaveName SaveNameBuffer;
+GameSaveName SaveNameBuffer = {0};
 // RECOVERY_OBJECT: v2 0x009B2178 0x009B2278 ?ScenarioSaveNameBuffer@@3PADA 0x005A6AC0
-GameSaveName ScenarioSaveNameBuffer;
-
-// Unbound rules tables of the same run (address comments only), in image order.
-// Each address is zero-initialised data in the shipped image (image_data.py:
-// all sixteen sit in .data past the bytes the file carries, ZERO at run
-// time), filled in by read_rules()/read_basic_rules()/read_tech() below.
-// They were typed-pointer bindings into the image's address space until
-// converted to the objects themselves; the folded absolute addressing of
-// every use site is unchanged, the immediate now a relocation.
-// Sync opcode 0x84 transfers 0x90 bytes at 0x533273, ending at PlansShortName.
-// RECOVERY_OBJECT: v2 0x00945F50 0x00945FE0 ?ResourceInfo@@3PAURulesResourceinfo@@A 0x00533A6A
-RulesResourceinfo ResourceInfo[MaxResourceInfoNum]; // 0x00945F50
-// RECOVERY_OBJECT: v1 0x00945FE0 ?PlansShortName@@3PAPADA
-LPSTR PlansShortName[MaxPlanNum];  // 0x00945FE0
-// RECOVERY_OBJECT: v1 0x00946178 ?OffenseModes@@3PAURulesCombatMode@@A
-RulesCombatMode OffenseModes[MaxOffenseModeNum];  // 0x00946178
-// RECOVERY_OBJECT: v1 0x009461A8 ?BonusName@@3PAURulesBonusName@@A
-RulesBonusName BonusName[MaxBonusNameNum];                  // 0x009461A8
-// RECOVERY_OBJECT: v1 0x00946A00 ?DefenseModes@@3PAURulesCombatMode@@A
-RulesCombatMode DefenseModes[MaxDefenseModeNum];  // 0x00946A00
-// setup_text operand field for Repute[] at 0x00457067 (8 pointers, ends at Players).
-// RECOVERY_OBJECT: v2 0x00946A30 0x00946A50 ?Repute@@3PAPADA 0x00456300
-LPSTR Repute[MaxReputeNum];                                 // 0x00946A30
-// setup_text operand fields for Energy[0..2] at 0x0045664C/0x004567A0/0x0045683A (3 x 8 bytes, ends at Chassis).
-// RECOVERY_OBJECT: v2 0x0094A318 0x0094A330 ?Energy@@3PAURulesEnergy@@A 0x00456300
-RulesEnergy Energy[MaxEnergyNum];                   // 0x0094A318
-// setup_text operand field for Might+0x38 (its end, 7 x 8 bytes) at 0x00457113; g_PALETTE1 follows.
-// RECOVERY_OBJECT: v2 0x0094C558 0x0094C590 ?Might@@3PAURulesMight@@A 0x00456300
-RulesMight Might[MaxMightNum];                              // 0x0094C558
-// setup_text operand field for Mood[] at 0x00456E07 (9 pointers, between g_PALETTE1 and FactionMonuments).
-// RECOVERY_OBJECT: v2 0x0094C9E4 0x0094CA08 ?Mood@@3PAPADA 0x00456300
-LPSTR Mood[MaxMoodNum];                                     // 0x0094C9E4
-// RECOVERY_OBJECT: v2 0x0094F1A8 0x0094F1B4 ?Triad@@3PAPADA 0x0046D5D0
-LPSTR Triad[MaxTriadNum];  // 0x0094F1A8
-// RECOVERY_OBJECT: v2 0x00952360 0x0095239C ?PlansFullName@@3PAPADA 0x0057DC76
-LPSTR PlansFullName[MaxPlanNum];  // 0x00952360
-// RECOVERY_OBJECT: v1 0x0096C85C ?Difficulty@@3PAPADA
-LPSTR Difficulty[MaxDiffNum];      // 0x0096C85C
-// setup_text operand fields for FactionRankingHistory+0x12/+0x20 at 0x00457C99/0x00457D94 (8000 x 2 bytes, after Proposal).
-// RECOVERY_OBJECT: v2 0x009A68AC 0x009AA72C ?FactionRankingHistory@@3PAGA 0x00456300
-uint16_t FactionRankingHistory[MaxPlayerNum * MaxRankingHistoryTurns];  // 0x009A68AC
-
-// ORIGINAL: 0x005BEC40 _$E21 0x005BEC40-0x005BEC56 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682660 selects initializer0x5bec40..0x5bec56, registering exit0x5bec60..0x5bec6a. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x94c590 bound to?g_PALETTE1@@3VPalette@@A.", "Original startup instruction evidence: [[\"0x5bec40\", \"mov\", \"ecx, 0x94c590\"], [\"0x5bec45\", \"call\", \"0x5fe2a0\"], [\"0x5bec4a\", \"push\", \"0x5bec60\"], [\"0x5bec4f\", \"call\", \"0x645398\"], [\"0x5bec54\", \"pop\", \"ecx\"], [\"0x5bec55\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x5bec60\", \"mov\", \"ecx, 0x94c590\"], [\"0x5bec65\", \"jmp\", \"0x5fe2e0\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/interface_palette.cpp COFF selects _$E21 via .CRT$XCU, registering _$E19. Startup relocation targets: [\"?g_PALETTE1@@3VPalette@@A\", \"??0Palette@@QAE@XZ\", \"_$E19\", \"_atexit\"]; exit targets: [\"?g_PALETTE1@@3VPalette@@A\", \"??1Palette@@QAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f53c; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned ?g_PALETTE1@@3VPalette@@A; preserve complete original identity and remaining restoration/structure obligations."}
-// symbol    _$E20
-// ORIGINAL: 0x005BEC60 _$E19 0x005BEC60-0x005BEC6A FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682660 selects initializer0x5bec40..0x5bec56, registering exit0x5bec60..0x5bec6a. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x94c590 bound to?g_PALETTE1@@3VPalette@@A.", "Original startup instruction evidence: [[\"0x5bec40\", \"mov\", \"ecx, 0x94c590\"], [\"0x5bec45\", \"call\", \"0x5fe2a0\"], [\"0x5bec4a\", \"push\", \"0x5bec60\"], [\"0x5bec4f\", \"call\", \"0x645398\"], [\"0x5bec54\", \"pop\", \"ecx\"], [\"0x5bec55\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x5bec60\", \"mov\", \"ecx, 0x94c590\"], [\"0x5bec65\", \"jmp\", \"0x5fe2e0\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/interface_palette.cpp COFF selects _$E21 via .CRT$XCU, registering _$E19. Startup relocation targets: [\"?g_PALETTE1@@3VPalette@@A\", \"??0Palette@@QAE@XZ\", \"_$E19\", \"_atexit\"]; exit targets: [\"?g_PALETTE1@@3VPalette@@A\", \"??1Palette@@QAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f53c; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned ?g_PALETTE1@@3VPalette@@A; preserve complete original identity and remaining restoration/structure obligations."}
-// symbol    _$E18
-// RECOVERY_OBJECT: v2 0x0094C590 0x0094C9E4 ?g_PALETTE1@@3VPalette@@A 0x0058E360
-Palette g_PALETTE1;
-
-// ORIGINAL: 0x005BEC70 _$E26 0x005BEC70-0x005BEC86 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682664 selects initializer0x5bec70..0x5bec86, registering exit0x5bec90..0x5bec9a. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x9523a0 bound to?g_PALETTE2@@3VPalette@@A.", "Original startup instruction evidence: [[\"0x5bec70\", \"mov\", \"ecx, 0x9523a0\"], [\"0x5bec75\", \"call\", \"0x5fe2a0\"], [\"0x5bec7a\", \"push\", \"0x5bec90\"], [\"0x5bec7f\", \"call\", \"0x645398\"], [\"0x5bec84\", \"pop\", \"ecx\"], [\"0x5bec85\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x5bec90\", \"mov\", \"ecx, 0x9523a0\"], [\"0x5bec95\", \"jmp\", \"0x5fe2e0\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/interface_palette.cpp COFF selects _$E26 via .CRT$XCU, registering _$E24. Startup relocation targets: [\"?g_PALETTE2@@3VPalette@@A\", \"??0Palette@@QAE@XZ\", \"_$E24\", \"_atexit\"]; exit targets: [\"?g_PALETTE2@@3VPalette@@A\", \"??1Palette@@QAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f540; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned ?g_PALETTE2@@3VPalette@@A; preserve complete original identity and remaining restoration/structure obligations."}
-// symbol    _$E25
-// ORIGINAL: 0x005BEC90 _$E24 0x005BEC90-0x005BEC9A FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682664 selects initializer0x5bec70..0x5bec86, registering exit0x5bec90..0x5bec9a. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x9523a0 bound to?g_PALETTE2@@3VPalette@@A.", "Original startup instruction evidence: [[\"0x5bec70\", \"mov\", \"ecx, 0x9523a0\"], [\"0x5bec75\", \"call\", \"0x5fe2a0\"], [\"0x5bec7a\", \"push\", \"0x5bec90\"], [\"0x5bec7f\", \"call\", \"0x645398\"], [\"0x5bec84\", \"pop\", \"ecx\"], [\"0x5bec85\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x5bec90\", \"mov\", \"ecx, 0x9523a0\"], [\"0x5bec95\", \"jmp\", \"0x5fe2e0\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/interface_palette.cpp COFF selects _$E26 via .CRT$XCU, registering _$E24. Startup relocation targets: [\"?g_PALETTE2@@3VPalette@@A\", \"??0Palette@@QAE@XZ\", \"_$E24\", \"_atexit\"]; exit targets: [\"?g_PALETTE2@@3VPalette@@A\", \"??1Palette@@QAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f540; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned ?g_PALETTE2@@3VPalette@@A; preserve complete original identity and remaining restoration/structure obligations."}
-// symbol    _$E23
-// RECOVERY_OBJECT: v2 0x009523A0 0x009527F4 ?g_PALETTE2@@3VPalette@@A 0x00491400
-Palette g_PALETTE2;  // 0x009523A0, the preferences gamma working palette
+GameSaveName ScenarioSaveNameBuffer = {0};
 
 // ORIGINAL: 0x005BECA0 ?X_text_open@@YAHPADPBD@Z 0x005BECA0-0x005BED17 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["the current helper calls only text_open and compares the requested file to the process script-file pointer", "ClimatePopupTitle aliases &ScriptPopupFile; 0x00939284 is ConsoleGlobal.faction_id_; 0x00946f58 is Players[0].rule_flags with 0x59c stride", "src/game.h, src/console.h, src/faction.h and src/popup.h declare the corresponding real objects and flags; unrelated leaf bodies still use the two TU-local aliases, which this transfer leaves in place", "the current function checks only the local faction's 0x80 rule bit and ExpansionEnabled, tries PopupStartAltFile1, then falls back to the original requested file"], "reason": "Home the original section-opening policy beside Text::open/text_open, replacing transitional pointer aliases with existing source-owned script, local-faction, player-rule, expansion, and alternate-file objects without changing branch order."}
