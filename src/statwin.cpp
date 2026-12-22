@@ -53,6 +53,7 @@
 #include "popmenu.h"
 #include "tutwin.h"
 #include "veh.h"
+#include <vfw.h>
 
 // The process-wide status window, 0x008C5568 in the image - REAL STORAGE, not
 // the `StatusWin *const ConsoleStatusWin` binding that named terranx.exe data

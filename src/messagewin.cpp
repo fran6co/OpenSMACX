@@ -41,6 +41,7 @@
 #include "pulldown.h"
 #include "strings.h"
 #include "tutwin.h"
+#include <vfw.h>
 
 // The Mac's add_message tests head_, then calls current_entry() (which tests
 // head_ again); VC6 folds the pair into the image's single test.

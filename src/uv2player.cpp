@@ -25,6 +25,7 @@
 #include "text.h"
 #include "stringstruct.h"
 #include "wave_device.h"
+#include <vfw.h>
 // WORKAROUND(inline): show_post_movie_text's early-return teardown calls
 // ~StringStruct out of line (0x004BEFD2) while the final teardown expands
 // it, and its StringList local's expanded constructor calls the ClassList
@@ -423,7 +424,7 @@ void UV2Player::close() {
         // Pinned 4BF43D passes the NUL-terminated preference key at 687AC8
         // to prefs_get. Its eleven literal bytes match the independent COFF
         // literal; this does not describe the surrounding allocation.
-        // RECOVERY_LITERAL: v1 0x00687AC8 0x00687AD3 $SG51368 0x004BF400
+        // RECOVERY_LITERAL: v1 0x00687AC8 0x00687AD3 $SG55558 0x004BF400
         if (prefs_get("DirectDraw", 1, 0) != 0) {
             if (WinScreenWidth >= 0x400) {
                 Win::set_display_mode(0x400, 0x300, 8, 0);

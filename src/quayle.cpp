@@ -26,9 +26,10 @@
 #include "netdaemon.h"
 #include "tutwin.h"
 #include "stringstruct.h"
+#include <vfw.h>
 
-// RECOVERY_LITERAL: v1 0x00876470 0x00876471 $SG58361 0x004951A0
-// RECOVERY_LITERAL: v1 0x00876474 0x00876475 $SG58363 0x004951A0
+// RECOVERY_LITERAL: v1 0x00876470 0x00876471 $SG61013 0x004951A0
+// RECOVERY_LITERAL: v1 0x00876474 0x00876475 $SG61015 0x004951A0
 
 // The constructor at496896/49689C installs these compiler-generated tables.
 // The +444 table belongs to GraphicWin's inherited Buffer subobject.

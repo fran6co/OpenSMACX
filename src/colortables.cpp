@@ -90,6 +90,7 @@
 #include "alphasave.h"
 #include "netwin.h"
 #include "deletionlist.h"
+#include <vfw.h>
 
 // Distinct writable string cells observed at the original call sites.
 // These role names do not claim original source names or allocation bounds.

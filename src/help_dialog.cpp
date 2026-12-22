@@ -19,6 +19,7 @@
 #include "stdafx.h"
 #include "popup.h"
 #include "xpops.h"
+#include <vfw.h>
 
 // Inferred boundary: the dialog loop follows the shared inline copy of
 // help_create_link, and its pending state follows the help builder globals.

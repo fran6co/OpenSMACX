@@ -17,6 +17,7 @@
  */
 #include "stdafx.h"
 #include "mapwin.h"
+#include <vfw.h>
 
 // Original4712D0..471316, historically claimed exact as mapwin_unk1.
 // The adapter itself is genuine code, with a nullable derived-to-base cast;

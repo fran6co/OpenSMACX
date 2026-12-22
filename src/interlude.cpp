@@ -19,6 +19,7 @@
 #include "xpops.h"
 #include "font.h"
 #include "popup_fonts.h"
+#include <vfw.h>
 extern char *InterludeTextFile;
 int __cdecl X_pop(char *caption, const char *label,
                                 int (__cdecl *callback)());

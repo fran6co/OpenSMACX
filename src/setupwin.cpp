@@ -35,6 +35,7 @@
 #include "general.h"
 #include "stringstruct.h"
 #include <cstring>
+#include <vfw.h>
 
 // The Popup overload passes an empty filename. The Mac string at 0x2B43C
 // ends immediately before "script.txt". The Windows address is in BSS,

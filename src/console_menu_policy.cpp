@@ -37,6 +37,7 @@
 #include "pulldown.h"
 #include "wave.h"
 #include "buffer.h"
+#include <vfw.h>
 
 extern char *MenuScriptFile;
 

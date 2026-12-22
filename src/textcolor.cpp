@@ -19,8 +19,9 @@
 #include "buffer.h"
 #include "palette.h"
 #include "interface_palette.h"
+#include <vfw.h>
 
-// RECOVERY_LITERAL: v1 0x00687504 0x0068750D $SG55066 0x004BA220
+// RECOVERY_LITERAL: v1 0x00687504 0x0068750D $SG43815 0x004BA220
 /*
 Purpose: Build the interface's text colours: load text.pcx into a scratch
          buffer, publish its palette as the process palette, then sample the

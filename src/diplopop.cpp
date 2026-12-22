@@ -37,6 +37,7 @@
 #include "game.h"
 #include "faction.h"  // spying() is owned by the faction API
 #include "console.h"
+#include <vfw.h>
 
 
 // SDK import identity; the pinned original IAT cell is 0x00669328.

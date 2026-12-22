@@ -26,6 +26,7 @@
 #include "technology.h"
 #include "alpha.h"
 #include "general.h"
+#include <vfw.h>
 
 // The report and social screens share this accounting block. The original
 // accesses a 512-entry per-base table immediately after the maintenance sum,

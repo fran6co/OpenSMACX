@@ -33,6 +33,7 @@
 #include "text.h"
 #include "strings.h"
 #include "game.h"
+#include <vfw.h>
 
 // Face name pointer owned by interface_fonts.cpp (0x00691B28).
 extern LPCSTR CreditsFontFace;

@@ -36,6 +36,7 @@
 #include "popup.h"     // Popup::alloc
 #include "sound.h"    // init_sound
 #include "win.h"
+#include <vfw.h>
 
 // The entrypoint owns this real font object: WinMain supplies it to Jackal
 // and initializes it. Its original CRT slot 0x0068253C precedes the two

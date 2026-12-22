@@ -81,6 +81,7 @@
 #include "net_class.h"
 #include "time.h"
 #include <cstring>
+#include <vfw.h>
 
 static inline bool planwin_base_known_to_faction(const Base &, int);
 

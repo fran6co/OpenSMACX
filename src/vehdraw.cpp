@@ -29,6 +29,7 @@
 #include "interface_palette.h"
 #include "vector.h"
 #include "technology.h"
+#include <vfw.h>
 
 // Vehicle renderer lifetime is later than model, terrain and sprite assets.
 // ORIGINAL: 0x004BF6E0 _$E21 0x004BF6E0-0x004BF6F6 FILE BYTE_EXACT

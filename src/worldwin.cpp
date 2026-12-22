@@ -30,6 +30,7 @@
 #include "statuswin.h"
 #include "strings.h"
 #include "tutwin.h"
+#include <vfw.h>
 
 // Initially zero; main_game's still-unfinished startup enables map input.
 // RECOVERY_OBJECT: v2 0x0090D938 0x0090D93C ?MapInputEnabled@@3HA 0x0046F000

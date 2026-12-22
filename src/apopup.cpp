@@ -74,6 +74,7 @@
 #include "sprite.h"
 #include "pulldown.h"
 #include "diplowin.h" // DiploKnownTechColor shares the original menu palette cell.
+#include <vfw.h>
 
 // ===== MANAGED GLOBALS - real objects, homed to their domain =====
 // In the shipped image these live at fixed data addresses and are
@@ -810,13 +811,13 @@ int Popup::on_link_clicked(int id, char *link) {
     if (link == 0) {
         return 1;
     }
-// RECOVERY_LITERAL: v1 0x006827B8 0x006827C1 $SG59970 0x004050A0
+// RECOVERY_LITERAL: v1 0x006827B8 0x006827C1 $SG62622 0x004050A0
     if (stricmp(link, "homelink") == 0) {
         ExitTurnLoop = 1;
         fallout();
         ShowWindow(HandleMain, 0);
-// RECOVERY_LITERAL: v1 0x006827DC 0x006827E1 $SG59972 0x004050A0
-// RECOVERY_LITERAL: v1 0x006827C4 0x006827DB $SG59971 0x004050A0
+// RECOVERY_LITERAL: v1 0x006827DC 0x006827E1 $SG62624 0x004050A0
+// RECOVERY_LITERAL: v1 0x006827C4 0x006827DB $SG62623 0x004050A0
         ::ShellExecuteA(0, "open", "http:\\\\www.firaxis.com", 0, 0, 1);
         return 1;
     }
@@ -1378,7 +1379,7 @@ Scroll *Popup::on_listbox_scroll_delete(Scroll *scroll) {
 int Popup::start(char *text_file, const char *text_label, int value,
                  char *override_text, int flags, GraphicWin *owner_window) {
     if (strcmp(text_file, ScriptPopupFile) != 0
-// RECOVERY_LITERAL: v1 0x006827E4 0x006827EF $SG60150 0x00406380
+// RECOVERY_LITERAL: v1 0x006827E4 0x006827EF $SG62802 0x00406380
         && strcmp(text_file, "SCRIPT.txt") != 0) {
         return BasePop::start(text_file, text_label, value, override_text, flags,
                               owner_window);
@@ -1386,8 +1387,8 @@ int Popup::start(char *text_file, const char *text_label, int value,
 
     if ((Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_ALIEN) != 0) {
         if (ExpansionEnabled == 0) goto fallback;
-// RECOVERY_LITERAL: v1 0x006827F4 0x00682805 $SG60157 0x00406380
-// RECOVERY_LITERAL: v1 0x006827F0 0x006827F3 $SG60156 0x00406380
+// RECOVERY_LITERAL: v1 0x006827F4 0x00682805 $SG62809 0x00406380
+// RECOVERY_LITERAL: v1 0x006827F0 0x006827F3 $SG62808 0x00406380
         FILE *const fp = fopen("alienIscript.txt", "rb");
         if (fp == 0) goto fallback;
         fclose(fp);
@@ -1401,8 +1402,8 @@ int Popup::start(char *text_file, const char *text_label, int value,
     if (PopupDialogFactionID <= 0 || PopupDialogFactionID >= 8) goto fallback;
     if ((Players[PopupDialogFactionID].rule_flags & RFLAG_ALIEN) == 0) goto fallback;
     {
-// RECOVERY_LITERAL: v1 0x0068280C 0x0068281D $SG60172 0x00406380
-// RECOVERY_LITERAL: v1 0x00682808 0x0068280B $SG60171 0x00406380
+// RECOVERY_LITERAL: v1 0x0068280C 0x0068281D $SG62824 0x00406380
+// RECOVERY_LITERAL: v1 0x00682808 0x0068280B $SG62823 0x00406380
         FILE *const fp = fopen("alienuscript.txt", "rb");
         if (fp == 0) goto fallback;
         fclose(fp);

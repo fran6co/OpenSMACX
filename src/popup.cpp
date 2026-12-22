@@ -67,6 +67,7 @@ void PopupTopPad19();
 #include "buffer.h"
 #include "netmsg.h"  // NetMsgPrimary - the sprite callbacks pop INJAIL
 #include "netdaemon.h"  // NetDaemonNet - the sprite callbacks lock and synch
+#include <vfw.h>
 
 
 

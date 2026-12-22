@@ -30,6 +30,7 @@
 #include "strings.h"
 #include "maininterface.h"
 #include "palette.h"
+#include <vfw.h>
 
 
 extern int TextColourTable[195];

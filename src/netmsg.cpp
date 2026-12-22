@@ -42,6 +42,7 @@
 #include "console.h"
 #include "game.h"
 #include "maininterface.h"
+#include <vfw.h>
 
 /*
 Purpose: Construct the Popup base and the embedded Time, then install
