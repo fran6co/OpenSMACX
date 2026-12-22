@@ -580,6 +580,32 @@ those nine decorated names to classlist.order on e53c6e714 puts the
 group at 0x00402F10 instead of 0x005A5880. The linker orders them next
 to the existing ordered contributions, outside their original unit.
 
+## Video for Windows and the four bytes before explicit zero initializers
+
+The VC6 SDK's `vfw.h` defines a file-local DWORD, `dwICValue`, for
+`ICGetDefaultQuality` and `ICGetDefaultKeyFrameRate`. It can consume four
+bytes even when neither macro is called and there is no corresponding
+symbol in the object table. Look at the relative offsets inside the COFF
+`.bss` contribution before extending a class or introducing a new global.
+
+With the sound.cpp compiler recipe at b8d1199ae, include stdafx.h and
+vfw.h, declare a global 0x53D8-byte class instance with a constructor and
+destructor, then define two explicitly zero-initialized 32-bit integers.
+VC6 places the integers at 0x53DC and 0x53E0, the offsets of the two flags
+from TutorialWindow in the image. Changing only the SDK declaration from
+static to extern in a disposable control gives 0x53D8 and 0x53DC.
+
+In an isolated build with vfw.h following windows.h in stdafx.h, 111 of
+184 compiled units gained four bytes of zero storage, six gained more
+through alignment and 67 were unchanged. From asave through deswin the
+first observed references in eight consecutive units all landed eight
+bytes late. The next 256-byte discrepancy at diplopop remained. StringTemp
+moved from 1024 to 700 bytes early. This supports a shared SDK dependency
+but does not establish exactly which historical units included it.
+The header also changes literal numbering and the code sizes of
+console_commands, enemy, probe and caviar_geometry. Recheck both the
+linked placement and the previously matched probe allocation.
+
 ## Initialized data and unreferenced literals
 
 Compare the operands that select individual literals as well as the bytes
