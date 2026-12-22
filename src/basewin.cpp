@@ -40,9 +40,9 @@
 // ~Dialogs in place (0x41D0xx: close@Dialogs, ~EditGroup, ~SpriteBox, ...).
 #define DIALOGS_DTOR_INLINE
 #include "stdafx.h"
+#include "font_metrics.h"
 #include "reportwin.h"
 #include "wave.h"
-#include "font_metrics.h"
 #include "interface_fonts.h"
 #include "basewin.h"
 #include "win.h"
@@ -89,7 +89,6 @@
 #include "reportif.h"
 #include "wave_device.h"
 
-extern Wave g_MENU_DOWN_WAVE;
 // The exception maps precede the constructor even though the linker
 // places the shared inline destructor bodies after the ordinary methods.
 // ~ProdPicker sits between ~BaseWin and the deleting destructors in the image,
@@ -131,8 +130,6 @@ BaseWin TutWinBaseWindow;  // 0x006A7628
 // RECOVERY_OBJECT: v1 0x006EEE68 ?g_BASEWIN_WAVE@@3VWave@@A
 Wave g_BASEWIN_WAVE;  // 0x006EEE68
 
-void __cdecl slide_show(GraphicWin *window, int mode);
-void __cdecl slide_hide(GraphicWin *window, int mode);
 
 /*
 // ORIGINAL: 0x00408410 ?load_inverts@@YAXXZ 0x00408410-0x0040846B FILE BYTE_EXACT
@@ -156,8 +153,8 @@ char InvertEntries[8][32];
 
 // BaseWin::init independently passes this same file/section pair at
 // 0x0041F2A6/0x0041F2AB; the two bounded literals are shared in this TU.
-// RECOVERY_LITERAL: v1 0x00682824 0x0068282F $SG61987 0x0041E8D0
-// RECOVERY_LITERAL: v1 0x00682830 0x00682839 $SG61988 0x0041E8D0
+// RECOVERY_LITERAL: v1 0x00682824 0x0068282F $SG61980 0x0041E8D0
+// RECOVERY_LITERAL: v1 0x00682830 0x00682839 $SG61981 0x0041E8D0
 void __cdecl load_inverts() {
     if (text_open("BASENAME", "INVERTLIST") == 0) {
         text_get();
@@ -757,10 +754,6 @@ void BaseWin::queue_click(int row, int x, int y, int right) {
     }
 }
 
-// WORKAROUND(inline): identity inline levels found by the vc6alloc search
-// (acc probes); the original accessors at these sites are unknown.
-template <class T> inline T acc_val_probe(const T &v) { return v; }
-
 // WORKAROUND(inline): identity inline level found by the vc6alloc search
 // (cw_id probe); the original helper at this site is unknown.
 template <class T> inline T cw_id(T v) { return v; }
@@ -881,24 +874,6 @@ void BaseWin::farm_click(int x, int y, int) {
     NetDaemonNet.unlock_base(BaseIDCurrentSelected);
 }
 
-// WORKAROUND(inline): dead budget probe (folds to no code). pop_click's five
-// ~Popup teardowns match the image (first return calls ~Scroll out of line,
-// the next two expand it, the lock_base return one FlatButton deeper) only
-// when about eight branchy units are spent between the `result == current`
-// return and the lock_base return; a sweep of separate three-if calls found
-// it (one long chain is itself refused and spends nothing). w4 r76-r77:
-// label_get, set_specialist, say_num and table_text spend most of it; two
-// probes remain stand-ins.
-static int pop_click_probe_sink;
-// The arm content is also a value-number-count stand-in (BACKEND 65.1).
-// Measured (w1 r12): emptying any arm (`{}`) changes the charge here too,
-// 174 -> 180 fe rows.
-static inline void pop_click_budget_probe(int x) {
-    if (x == 5) pop_click_probe_sink = 1;
-    if (x == 6) pop_click_probe_sink = 2;
-    if (x == 7) pop_click_probe_sink = 3;
-}
-
 // ORIGINAL: 0x0040A880 ?pop_click@BaseWin@@QAEXHHHH@Z 0x0040A880-0x0040B11A;0x006518EA-0x00651A78 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/unrecovered/0040a880.cpp", "source:src/basewin.h", "image:0x40a880"], "reason": "Recover the complete original operation through genuine owning C++ classes, members and natural lifetimes; preserve retained seed evidence and historical restoration obligations separately from fresh matching."}
 void BaseWin::pop_click(int position, int, int, int) {
@@ -909,12 +884,10 @@ void BaseWin::pop_click(int position, int, int, int) {
     if (BaseCurrent->faction_id_current != ConsoleGlobal.faction_id_
         && !(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) return;
     int current = position >= 0 ? get_specialist(position) : 999;
-    if (current < 0) current = 1;
+    if (current < 0) current = CITIZEN_DOCTOR;
     popup.start("CITIZEN", 0x40);
-    StringTemp[0] = 0;
-    // label_get: the image loads the label into eax (0x0040A9FD), label_get's
-    // named local taking the lowest free register, not the round robin.
-    strcat(StringTemp, label_get(0x2C8 / 4));
+    ::clear();
+    say_label(0x2C8 / 4);
     popup.item(StringTemp, 999);
     for (int i = 0; i < 7; ++i) {
         if (!has_tech(Citizen[i].preq_tech, BaseCurrent->faction_id_current)) continue;
@@ -925,9 +898,9 @@ void BaseWin::pop_click(int position, int, int, int) {
             too_small = 1;
             continue;
         }
-        StringTemp[0] = 0;
+        ::clear();
         strcat(StringTemp, table_text(Citizen[i].singular_name));
-        strcat(StringTemp, "|");
+        says("|");
         char text[256];
         text[0] = 0;
         for (int k = 0; k < 3; ++k) {
@@ -941,7 +914,7 @@ void BaseWin::pop_click(int position, int, int, int) {
                 strcat(text, table_text(Energy[k].abbrev));
             }
         }
-        strcat(StringTemp, text);
+        says(text);
         popup.item(StringTemp, i);
         if (i == current) selected = i;
     }
@@ -953,19 +926,9 @@ void BaseWin::pop_click(int position, int, int, int) {
     const int result = popup.exec();
     if (result < 0) return;
     if (result == current) return;
-    pop_click_budget_probe(0);  // WORKAROUND(inline): see pop_click_budget_probe
-    pop_click_budget_probe(1);  // WORKAROUND(inline): see pop_click_budget_probe
     if (NetDaemonNet.lock_base(BaseIDCurrentSelected, 0, -1, -1)) return;
-    if (BaseCurrent->governor & 0x40) BaseCurrent->governor &= ~0x40u;
-    // Image 0x0040AE2D: the `result == 999` arm (one fewer specialist) is laid first.
-    // The else arm's placement follows registers: the image gives result ebx,
-    // position esi and `this` edi, so `current` stays in memory
-    // (`cmp [ebp-0x10],999`); ours matches since w3 r99 / w4 r76.
-    // `if (result != 999)` inverts the image's `jne` and moves the 999 arm out.
-    // w4 r77: the join's reloads (`this` from [ebp-0x20] before position,
-    // 0x0040ABBE) are the last 3 rows and flip with the unit's front-end
-    // symbol counter only (two more symbols ahead of pop_click give the image
-    // order): a count-sensitive canary, not a source fact.
+    if (BaseCurrent->governor & GOV_MANAGES_CITIZENS_SPECS)
+        BaseCurrent->governor &= ~GOV_MANAGES_CITIZENS_SPECS;
     if (result == 999) {
         if (BaseCurrent->specialist_total) --BaseCurrent->specialist_total;
     } else {
@@ -1121,12 +1084,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
     // Cases in the image's block order (jump table 0x40BFE4).
     switch (action) {
     case 1:
-        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG62534 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG62518 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 0; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 2:
-        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG62538 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG62522 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].order = 0;
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
@@ -1154,12 +1117,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         zoom(Vehs[vehicle_id].home_base_id, 0);
         return;
     case 10:
-        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG62549 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG62533 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { sleep(vehicle_id); synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 11:
-        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG62553 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG62537 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 2; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
@@ -1170,7 +1133,7 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         else if (ReportWinGlobal.is_visible()) ReportWinGlobal.redraw();
         return;
     case 30:
-        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG62561 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG62545 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
         Vehs[vehicle_id].order = 24;
@@ -4709,10 +4672,10 @@ setup:
                     parse_num(2, BaseCurrent->minerals_accumulated - proposed);
 
                     StringTemp[0] = 0;
-                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG63951 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG63935 0x00417040
                     strcat(StringTemp, "RETOOLPENALTY");
                     say_num(Rules.retool_strictness);
-                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG63953 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG63937 0x00417040
                     if (Rules.retool_exemption != 0) strcat(StringTemp, "A");
 
                     popup.start(PopupStartCaption, StringTemp, -1, 0, 0, 0);
@@ -4751,7 +4714,7 @@ setup:
             }
         }
 
-        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG63973 0x00417040
+        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG63957 0x00417040
         log_say("BASE: changed production", BaseIDCurrentSelected, a1,
                 BaseCurrent->queue_production_id[a1]);
         if (a1 == 0) {
@@ -5085,7 +5048,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64130 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64114 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;
@@ -6310,6 +6273,10 @@ Purpose: Switch BaseWin panel visibility and audio state for an interface
 // RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/recovered/units/0041dad0.cpp", "source:src/basewin.h", "image:original instruction and dispatch evidence for the BaseWin owner"], "reason": "Recover this original base-window operation through the real BaseWin owner, existing typed members and source-owned shared dependencies; catalogue naming and original intervals remain distinct from current compiler symbols."}
 // symbol    ?on_status@BaseWin@@UAEXH@Z
 void BaseWin::on_status(int mode) {
+    extern Wave g_MENU_DOWN_WAVE;
+    void __cdecl slide_show(GraphicWin *window, int mode);
+    void __cdecl slide_hide(GraphicWin *window, int mode);
+
     if (mode) {
         WorldClimateWorldWin.hide_all();
         on_redraw();
