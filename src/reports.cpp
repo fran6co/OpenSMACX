@@ -1423,12 +1423,12 @@ void ReportWin::on_button_clicked(int id) {
         const int old_tech = selected_tech_;
         id -= 0x378;
         switch (id) {
-            case 1: selected_tech_ = Technology[old_tech].preq_tech_1; break;
-            case 2: selected_tech_ = Technology[old_tech].preq_tech_2; break;
+            case 1: selected_tech_ = Technology[old_tech].preq_tech[0]; break;
+            case 2: selected_tech_ = Technology[old_tech].preq_tech[1]; break;
             case 3: case 4: case 5: case 6: {
                 int count = 0;
-                for (int i = 0; i < 178; ++i) {
-                    if ((&Technology[i >> 1].preq_tech_1)[i & 1] == old_tech
+                for (int i = 0; i < MaxTechnologyNum * MaxTechPrerequisites; ++i) {
+                    if (Technology[i >> 1].preq_tech[i & 1] == old_tech
                         && ++count == id - 2) {
                         selected_tech_ = i >> 1;
                     }
@@ -1886,14 +1886,14 @@ void ReportWin::draw_labs() {
         // store, so a fifth match writes one past ids[] (into the
         // header RECT's left edge in the image frame); only four are drawn.
         ids[0] = tech;
-        ids[1] = Technology[tech].preq_tech_1;
-        ids[2] = Technology[tech].preq_tech_2;
+        ids[1] = Technology[tech].preq_tech[0];
+        ids[2] = Technology[tech].preq_tech[1];
         i = 0;
         int count = 0;
         // One index for the scan and the child loops: the image keeps the
         // scan counter in the children's i slot [ebp-0xc] (packrev).
-        for (; i < 0xB2 && count <= 4; i++) {
-            if ((&Technology[i >> 1].preq_tech_1)[i & 1] == tech) {
+        for (; i < MaxTechnologyNum * MaxTechPrerequisites && count <= 4; i++) {
+            if (Technology[i >> 1].preq_tech[i & 1] == tech) {
                 // UNSURE: the image carries both count and a pointer.
                 ids[3 + count] = i >> 1;
                 count++;
@@ -6543,7 +6543,7 @@ void ReportIF::draw_labs() {
     int conquer_owned = 0;
     // The prerequisite cursor stops before the last record (end 0x009502A0).
     for (tech = 0; tech < MaxTechnologyNum - 1; ++tech) {
-        if (Technology[tech].preq_tech_1 + 2 != 0 && Technology[tech].preq_tech_2 + 2 != 0) {
+        if (Technology[tech].preq_tech[0] + 2 != 0 && Technology[tech].preq_tech[1] + 2 != 0) {
             switch (tech_category(tech)) {
             case 0:
                 ++explore_total;

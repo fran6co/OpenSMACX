@@ -269,9 +269,9 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
     page_state_ = 1;
 
     // Typed RuleTechnology association scan. The native cursor is the
-    // preq_tech_2 word in record zero and advances by the 0x2c stride.
+    // preq_tech[1] word in record zero and advances by the 0x2c stride.
     for (i = 0; i < MaxTechnologyNum; ++i) {
-        if (Technology[i].preq_tech_1 == tech || Technology[i].preq_tech_2 == tech) {
+        if (Technology[i].preq_tech[0] == tech || Technology[i].preq_tech[1] == tech) {
             StringTemp[0] = '\0';
             // RECOVERY_LITERAL: v1 0x006869B8 0x006869BA $SG55121 0x00484C60
             strcat(StringTemp, "[");
@@ -750,8 +750,8 @@ int PickTech::pick(int faction, int mode, int count, char *section_id) {
             if (count >= 0) {
                 if (has_tech(tech_id, faction)) continue;
                 if (!has_tech(tech_id, count)) continue;
-                if (!has_tech(Technology[tech_id].preq_tech_1, faction) &&
-                    !has_tech(Technology[tech_id].preq_tech_2, faction))
+                if (!has_tech(Technology[tech_id].preq_tech[0], faction) &&
+                    !has_tech(Technology[tech_id].preq_tech[1], faction))
                     continue;
             } else {
                 if (!tech_avail(tech_id, faction)) continue;
@@ -790,8 +790,8 @@ int PickTech::pick(int faction, int mode, int count, char *section_id) {
                 say_num(PlayersData[faction].theory_of_everything + 1);
             }
             if (count == 0 &&
-                (!has_tech(Technology[tech_id].preq_tech_1, faction) ||
-                 !has_tech(Technology[tech_id].preq_tech_2, faction)))
+                (!has_tech(Technology[tech_id].preq_tech[0], faction) ||
+                 !has_tech(Technology[tech_id].preq_tech[1], faction)))
                 strcat(StringTemp, "(!)");
             if (tech_id < MaxTechnologyNum) {
                 strcat(StringTemp, "|");
@@ -962,8 +962,8 @@ int PickTech::pick(int faction, int mode, int count, char *section_id) {
                     }
                 }
                 for (i = 0; i < MaxTechnologyNum; ++i) {
-                    if ((Technology[i].preq_tech_1 == tech_id ||
-                         Technology[i].preq_tech_2 == tech_id) && !noted) {
+                    if ((Technology[i].preq_tech[0] == tech_id ||
+                         Technology[i].preq_tech[1] == tech_id) && !noted) {
                         noted = 1;
                         paren_on();
                         strcat(StringTemp, label_get(0x274 / 4));

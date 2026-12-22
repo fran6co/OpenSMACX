@@ -640,8 +640,8 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
         *buf = 0;
         for (ctr = 0; ctr < MaxTechnologyNum; ++ctr) {
             const RulesTechnology &record = Technology[ctr];
-            bool match = (record.preq_tech_1 == a2) ||
-                         (record.preq_tech_2 == a2);
+            bool match = (record.preq_tech[0] == a2) ||
+                         (record.preq_tech[1] == a2);
             if (!match) continue;
             if (a4 < 0) {
                 if (*buf == 0) {

@@ -132,6 +132,8 @@ enum TechnologyId {
     TECH_TRANT = 88,
 };
 
+static const int MaxTechPrerequisites = 2;
+
 struct RulesTechnology {
     uint32_t flags;
     LPSTR name;
@@ -141,8 +143,7 @@ struct RulesTechnology {
     int tech_value;
     int wealth_value;
     int power_value;
-    int preq_tech_1;
-    int preq_tech_2;
+    int preq_tech[MaxTechPrerequisites];
 };
 
 // THE STRIDE THE IMAGE INDEXES `Technology` (0x0094F358) BY, read off 87
@@ -215,7 +216,7 @@ BOOL __cdecl tech_is_preq(int preq_tech_id, int parent_tech_id, int range);
 //   which only happens when the field is named off the array; a pointer local
 //   materialises the address and the base ends up inside the lea chain
 //   instead (`mov esi, [edx*4 + 0x24]`, `lea edx, [edx*4]`). `preq_1` is read
-//   once and kept in esi across the third test, and preq_tech_2 is read from
+//   once and kept in esi across the third test, and preq_tech[1] is read from
 //   memory a second time. The same lever took tech_avail (which inlines this
 //   body three times) to BYTE_EXACT 130/130.
 // Canonical out-of-line prerequisite query, owned by tech.cpp.

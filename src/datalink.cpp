@@ -1503,7 +1503,7 @@ Status: Complete
 void Datalink::set_cat_tech() {
     int id = 140000;
     for (int i = 0; i < 0x59; ++i, ++id) {
-        if (Technology[i].preq_tech_1 >= -1 && Technology[i].preq_tech_2 >= -1) {
+        if (Technology[i].preq_tech[0] >= -1 && Technology[i].preq_tech[1] >= -1) {
             StringTemp[0] = '\0';
             category_entry_text(&listBox_, StringTable.get(Technology[i].name),
                                 DatalinkTechIdSeparator, id);

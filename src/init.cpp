@@ -574,10 +574,10 @@ Purpose: Parse the #TECHNOLOGY section inside the alpha(x).txt with a duplicate 
 // RECOVERY_LITERAL: v1 0x0068F30C 0x0068F317 $SG64006 0x00585E30
 // ORIGINAL: 0x00585E30 ?read_tech@@YAHXZ 0x00585E30-0x00585FDB BYTE_EXACT
 // LEVER: the `id` copy is `strncpy(dest, TextBufferItemPtr, 8)` at 0x00585E78 (3 args, no `strlen` call in the image's own call list) - the tree had `strncpy_s(Technology[i].id, 8, TextBufferItemPtr, strlen(TextBufferItemPtr))`, an extra call and a wrong count. Fixed to a literal 8; 13/139 -> 20/139 (best across every flag set).
-// LEVER: the TechValidCount guard was `preq_tech_1 != DisabledValue && preq_tech_2 != DisabledValue`
+// LEVER: the TechValidCount guard was `preq_tech[0] != DisabledValue && preq_tech[1] != DisabledValue`
 //   (an equality test against -2, which materialised -2 in a register and forced extra push/pop
 //   shuffles); the image is a SIGNED `>= -1` test (`or ecx,0xffffffff; cmp; jl`). Rewriting as
-//   `preq_tech_1 >= NoneValue && preq_tech_2 >= NoneValue` moved 20/139 -> 139/139, BYTE_EXACT.
+//   `preq_tech[0] >= NoneValue && preq_tech[1] >= NoneValue` moved 20/139 -> 139/139, BYTE_EXACT.
 // size      427 bytes
 // prototype 
 // callers   1   call targets   12
@@ -621,11 +621,11 @@ BOOL __cdecl read_tech() {
         Technology[i].tech_value = text_item_number();
         Technology[i].wealth_value = text_item_number();
         Technology[i].growth_value = text_item_number();
-        Technology[i].preq_tech_1 = tech_name(text_item());
-        Technology[i].preq_tech_2 = tech_name(text_item());
+        Technology[i].preq_tech[0] = tech_name(text_item());
+        Technology[i].preq_tech[1] = tech_name(text_item());
         Technology[i].flags = text_item_binary();
-        if (Technology[i].preq_tech_1 >= NoneValue
-            && Technology[i].preq_tech_2 >= NoneValue) {
+        if (Technology[i].preq_tech[0] >= NoneValue
+            && Technology[i].preq_tech[1] >= NoneValue) {
             TechValidCount += 1;
             if (Technology[i].flags & TFLAG_INC_COMMERCE) {
                 TechCommerceCount += 1;

@@ -1195,13 +1195,13 @@ reroll:
             // The roots count is its own variable: the image homes it at -0x24 (0x0057C0FA..0x0057C13F),
             // apart from the forest pick at -0x2C (0x0057C2A9..0x0057C525).
             int roots = 0;
-            for (int j = 0; j < 2; j++) {
-                const int preq = (&Technology[tech_id].preq_tech_1)[j];
-                if ((&Technology[tech_id].preq_tech_1)[j] == -1) {
+            for (int j = 0; j < MaxTechPrerequisites; j++) {
+                const int preq = Technology[tech_id].preq_tech[j];
+                if (Technology[tech_id].preq_tech[j] == -1) {
                     roots++;
                 }
-                if (preq >= 0 && Technology[preq].preq_tech_1 == -1
-                    && Technology[preq].preq_tech_2 == -1) {
+                if (preq >= 0 && Technology[preq].preq_tech[0] == -1
+                    && Technology[preq].preq_tech[1] == -1) {
                     roots++;
                     break;
                 }
@@ -1544,18 +1544,18 @@ Status: Complete
 //   body indexes the array again; a `RulesWeapon *weapon` local read the
 //   field off the pointer and lost the call/shl/add/movsx order.
 BOOL __cdecl valid_tech_leap(int tech_id, int faction_id) {
-    if (Technology[tech_id].preq_tech_1 >= 0
-        && (!has_tech(Technology[Technology[tech_id].preq_tech_1].preq_tech_1, faction_id)
-            || !has_tech(Technology[Technology[tech_id].preq_tech_1].preq_tech_2, faction_id))) {
+    if (Technology[tech_id].preq_tech[0] >= 0
+        && (!has_tech(Technology[Technology[tech_id].preq_tech[0]].preq_tech[0], faction_id)
+            || !has_tech(Technology[Technology[tech_id].preq_tech[0]].preq_tech[1], faction_id))) {
         return false; // missing a prerequisite of the 1st prerequisite
     }
-    if (Technology[tech_id].preq_tech_2 >= 0
-        && (!has_tech(Technology[Technology[tech_id].preq_tech_2].preq_tech_1, faction_id)
-            || !has_tech(Technology[Technology[tech_id].preq_tech_2].preq_tech_2, faction_id))) {
+    if (Technology[tech_id].preq_tech[1] >= 0
+        && (!has_tech(Technology[Technology[tech_id].preq_tech[1]].preq_tech[0], faction_id)
+            || !has_tech(Technology[Technology[tech_id].preq_tech[1]].preq_tech[1], faction_id))) {
         return false; // missing a prerequisite of the 2nd prerequisite
     }
-    if (Technology[tech_id].preq_tech_1 <= TechDisabled
-        || Technology[tech_id].preq_tech_2 <= TechDisabled) {
+    if (Technology[tech_id].preq_tech[0] <= TechDisabled
+        || Technology[tech_id].preq_tech[1] <= TechDisabled) {
         return false; // disabled
     }
     for (int i = 0; i < MaxReactorNum; i++) {
@@ -1616,8 +1616,8 @@ int __cdecl study_artifact(int veh_id) {
         if (has_tech(tech_id, faction_id) || !tech_avail(tech_id, faction_id)) {
             continue;
         }
-        BOOL has_prereq_1 = has_tech(Technology[tech_id].preq_tech_1, faction_id);
-        BOOL has_prereq_2 = has_tech(Technology[tech_id].preq_tech_2, faction_id);
+        BOOL has_prereq_1 = has_tech(Technology[tech_id].preq_tech[0], faction_id);
+        BOOL has_prereq_2 = has_tech(Technology[tech_id].preq_tech[1], faction_id);
         if (!has_prereq_1 && !has_prereq_2) {
             continue;
         }

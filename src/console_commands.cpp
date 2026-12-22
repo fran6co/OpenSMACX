@@ -5099,13 +5099,12 @@ void Console::editor_view() {
     ::draw_map(1);
 }
 
-// WORKAROUND(inline): dead /Ob2 budget probe for editor_tech (folds away,
-// spends budget). With the goto loop, editor_who and start(label, value) the
-// image's EH map (25 states) needs 10-12 chained ifs here: 7-9 let the
-// picker teardown grow one more state, 5-6 inline ~BasePop at the return
-// site, 16 regresses. The original spent this budget on something not yet
-// identified.
-static int editor_tech_budget_probe(int x);
+static inline void append_editor_tech_status(int tech_id) {
+    strcat(StringTemp, StringTable.get(
+        has_tech(tech_id, ScenarioTechFaction) ? Labels.strings_ptr[246] :
+        tech_avail(tech_id, ScenarioTechFaction) ? Labels.strings_ptr[247] :
+        Labels.strings_ptr[248]));
+}
 
 // Historical seed finding: original 65BFBC is a borrowed-frame Popup cleanup at EBP-0x5398, not a standalone function; the isolated constant-null Popup pointer scaffold diverged at instruction 0 (7/11 bytes). Preserve as a failed standalone experiment, not candidate implementation.
 // ORIGINAL: 0x0065BFBC sub_65bfbc 0x0065BFBC-0x0065BFC7 FILE BYTE_EXACT
@@ -5215,7 +5214,6 @@ static int editor_tech_budget_probe(int x);
 // TRIED: the SEH __try/__finally frame and its per-object unwind-state byte (tracked at ebp-4 in the original, one value per live local); a real nested class model for the two Popup dialogs and their widget cascades, since the scaffold's BasePop/Popup are missing the Dialogs/Dialog/Spot members this function's *second* popup actually has - a raw ebp-relative buffer addressed the same way the disassembly does instead, so every call lands on the right bytes without needing the class widened.
 void Console::editor_tech() {
     Popup popup;
-    editor_tech_budget_probe(2);  // WORKAROUND(inline): see editor_tech_budget_probe
     auto_undo();
     if (ScenarioTechFaction < 0) {
         ScenarioTechFaction = ConsoleGlobal.faction_id_;
@@ -5237,16 +5235,13 @@ again:
             const RulesTechnology &entry = Technology[tech_id];
             // The image re-tests the table bound inside the body (0x004DFBD8
             // cmp edi, end; jge) before the two prerequisite reads.
-            if (tech_id >= MaxTechnologyNum || entry.preq_tech_1 < TechNone || entry.preq_tech_2 < TechNone) {
+            if (tech_id >= MaxTechnologyNum || entry.preq_tech[0] < TechNone || entry.preq_tech[1] < TechNone) {
                 continue;
             }
             StringTemp[0] = 0;
             say_tech(StringTemp, tech_id, 0);
             strcat(StringTemp, "|");
-            strcat(StringTemp, StringTable.get(
-                has_tech(tech_id, ScenarioTechFaction) ? Labels.strings_ptr[246] :
-                tech_avail(tech_id, ScenarioTechFaction) ? Labels.strings_ptr[247] :
-                Labels.strings_ptr[248]));
+            append_editor_tech_status(tech_id);
             popup.dialogs().item(StringTemp, tech_id);
         }
         popup.dialogs().item_list_.sort(0);
@@ -5300,7 +5295,7 @@ again:
 /*
 Purpose: Ask the energy priority for one faction and refresh it - seeding the
          parser's per-faction defaults while the prompt loop runs.
-// RECOVERY_LITERAL: v1 0x006890E0 0x006890ED $SG64027 0x004E01D4
+// RECOVERY_LITERAL: v1 0x006890E0 0x006890ED $SG64028 0x004E01D4
 // ORIGINAL: 0x004E0120 ?editor_energy@Console@@QAEXXZ 0x004E0120-0x004E020E FILE BYTE_EXACT
 // TRIED (seed history): statement order for the two loop-body stores - the
 //        original interleaves `push edi` BETWEEN the two default stores
@@ -5342,7 +5337,7 @@ void Console::editor_energy() {
     }
 }
 
-// RECOVERY_LITERAL: v1 0x006890F0 0x006890FB $SG64034 0x004E0227
+// RECOVERY_LITERAL: v1 0x006890F0 0x006890FB $SG64035 0x004E0227
 // ORIGINAL: 0x004E0210 ?editor_date@Console@@QAEXXZ 0x004E0210-0x004E0282 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004e0210.cpp;image:0x006890F0;source:src/game.h:game_year;source:src/game.h:TurnCurrentNum;source:src/game.h:StartingMissionYear;source:src/general.h:ParseNumTable;source:src/mapwin.h:MapWinTable;source:src/win.h:Win::on_redraw;source:src/basewin.h:BaseWin::on_redraw;source:src/console.h:Console::update_data"], "reason": "Recover the editor year prompt from its named EDITORYEAR string, the current turn/year fields, and the existing Console, MapWin and BaseWin owners. The seed’s indirect call through the primary MapWin pointer reaches the virtual GraphicWin base at Win::on_redraw slot 12."}
 void Console::editor_date() {
@@ -5598,7 +5593,7 @@ void Console::editor_paints(int paint_id) {
     }
 }
 
-// RECOVERY_LITERAL: v1 0x00689120 0x0068912C $SG64108 0x004E0AD8
+// RECOVERY_LITERAL: v1 0x00689120 0x0068912C $SG64109 0x004E0AD8
 // ORIGINAL: 0x004E0AD0 ?editor_minor@Console@@QAEXXZ 0x004E0AD0-0x004E0AF5 FILE BYTE_EXACT
 // size      37 bytes
 // prototype void (__thiscall ?editor_minor@Console@@QAEXXZ)(Console* this)
@@ -5655,7 +5650,7 @@ void Console::editor_terrain() {
 /*
 Purpose: Ask which terrain-improvement brush the scenario editor paints with
          and refresh the interface panes around the answer.
-// RECOVERY_LITERAL: v1 0x00689140 0x00689146 $SG64131 0x004E0EAB
+// RECOVERY_LITERAL: v1 0x00689140 0x00689146 $SG64132 0x004E0EAB
 // ORIGINAL: 0x004E0EA0 ?editor_set_brush@Console@@QAEXXZ 0x004E0EA0-0x004E0F22 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["MainInterfaceGlobal original7AE820; header button_group_[4] begins1E878 with stride94. Element3 is7CD254, its selection field84 is7CD2D8, and the following MainInterface field1EAC8 is7CD2E8.", "Pinned MainInterface constructor45EF10 constructs four ButtonGroups at+1E878 with ctor62B7C0 and dtor4325B0; destructor45EB80 tears down that same owned array. Noncompact init populates group3 with brush buttons1036..1041.", "Pinned MainInterface init4596CD clears its+1EAC8 member; Console key517A0B/517A93 reads that same original cell. The former ConsoleModalState7CD2E8 symbol retains its unbounded identity as a member binding next to MainInterfaceGlobal."], "reason": "Use MainInterface's constructed editor button group and selection member rather than fixed original-address aliases, retaining dialog/redraw order, compact-view guard and conditional selection notification."}
 // size      130 bytes
@@ -5684,8 +5679,8 @@ void Console::editor_set_brush() {
     }
 }
 
-// RECOVERY_LITERAL: v1 0x00689150 0x00689159 $SG64143 0x004E0F70
-// RECOVERY_LITERAL: v1 0x00689148 0x00689150 $SG64141 0x004E0F62
+// RECOVERY_LITERAL: v1 0x00689150 0x00689159 $SG64144 0x004E0F70
+// RECOVERY_LITERAL: v1 0x00689148 0x00689150 $SG64142 0x004E0F62
 // ORIGINAL: 0x004E0F30 ?editor_flat@Console@@QAEXXZ 0x004E0F30-0x004E0F7D FILE BYTE_EXACT
 // size      77 bytes
 // prototype void (__thiscall ?editor_flat@Console@@QAEXXZ)(Console* this)
@@ -6064,8 +6059,8 @@ void Console::editor_clear_terrain() {
     ::draw_map(1);
 }
 
-// RECOVERY_LITERAL: v1 0x00689168 0x00689173 $SG64247 0x004E140B
-// RECOVERY_LITERAL: v1 0x0068915C 0x00689166 $SG64243 0x004E13EE
+// RECOVERY_LITERAL: v1 0x00689168 0x00689173 $SG64248 0x004E140B
+// RECOVERY_LITERAL: v1 0x0068915C 0x00689166 $SG64244 0x004E13EE
 // ORIGINAL: 0x004E13E0 ?editor_fungus@Console@@QAEXXZ 0x004E13E0-0x004E149B FILE BYTE_EXACT
 // LEVER: the FUNGMOTIZE answer is tested directly, not carried in a boolean.
 //        The archive body spelled `plant = (confirmed != 0)` and `if (plant)`,
@@ -6146,7 +6141,7 @@ void Console::editor_fungus() {
     }
 }
 
-// RECOVERY_LITERAL: v1 0x00689174 0x0068917E $SG64266 0x004E14AA
+// RECOVERY_LITERAL: v1 0x00689174 0x0068917E $SG64267 0x004E14AA
 // ORIGINAL: 0x004E14A0 ?editor_rockiness@Console@@QAEXXZ 0x004E14A0-0x004E14C8 BYTE_EXACT
 // size      40 bytes
 // prototype void (__thiscall ?editor_rockiness@Console@@QAEXXZ)(Console* this)
@@ -6198,8 +6193,8 @@ void Console::editor_rockiness() {
 // ORIGINAL: 0x004E14D0 ?editor_natural@Console@@QAEXH@Z 0x004E14D0-0x004E1E99;0x0065C38C-0x0065C564 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004e14d0.cpp records the original entry and full body/unwind spans; retained seed is not accepted source structure.", "Task console-scenario-owner-wave and its native grants authorize the thirteen owner methods, typed persistent editor state, existing Popup item sorting, and genuine technology-bit storage. Original instructions resolve callee argument roles and field ownership; dual configured compiler trials and host controls are diagnostics, not acceptance."], "reason": "Recover the selected scenario-editor operation in its existing typed Console owner, retaining its original spans, seed provenance and historical obligations."}
 // TRIED: `Popup popup;` RAII local with explicit business logic (world_* feature placement switch for a1!=0; landmark search/removal for a1==0, edx==7 vs the second switch->bit-index path) converging on popup.close(); diverges at instr #0 (alloca-probe prologue). RETURN TYPE: the 1/2/3/4/5 values set by the second jump table (0x4E18D2) are consumed immediately as an array index into 0x66F8C4 (never reach `ret` in EAX) - void stands, not a status return.
-// RECOVERY_LITERAL: v1 0x00689180 0x00689189 $SG64272 0x004E14D0
-// RECOVERY_LITERAL: v1 0x0068918C 0x00689197 $SG64273 0x004E14D0
+// RECOVERY_LITERAL: v1 0x00689180 0x00689189 $SG64273 0x004E14D0
+// RECOVERY_LITERAL: v1 0x0068918C 0x00689197 $SG64274 0x004E14D0
 void Console::editor_natural(int place) {
     Popup popup;
     auto_undo();
@@ -6403,8 +6398,8 @@ int Console::edit_lock() {
     return 0;
 }
 
-// RECOVERY_LITERAL: v1 0x006891A4 0x006891AE $SG64377 0x004E1FC4
-// RECOVERY_LITERAL: v1 0x00689198 0x006891A3 $SG64376 0x004E1F93
+// RECOVERY_LITERAL: v1 0x006891A4 0x006891AE $SG64378 0x004E1FC4
+// RECOVERY_LITERAL: v1 0x00689198 0x006891A3 $SG64377 0x004E1F93
 // ORIGINAL: 0x004E1F70 ?editor_lock2@Console@@QAEXXZ 0x004E1F70-0x004E1FF6 FILE BYTE_EXACT
 // TRIED: straightforward if/else on the bit-test, reusing the already declared NetMsg::pop / MainInterface::draw_edit_pane / this member set_view(1). MISMATCH #0 'push' vs 'mov' remains open (register allocation for `this`/esi differs from the start).
 // size      134 bytes
@@ -6585,20 +6580,6 @@ Return Value: the forwarded call's
 Status: Complete
 */
 
-
-static int editor_tech_budget_probe(int x) {
-    if (x == 0) x = 1;
-    if (x == 1) x = 4;
-    if (x == 2) x = 7;
-    if (x == 3) x = 10;
-    if (x == 4) x = 13;
-    if (x == 5) x = 16;
-    if (x == 6) x = 19;
-    if (x == 7) x = 22;
-    if (x == 8) x = 25;
-    if (x == 9) x = 28;
-    return x;
-}
 
 static inline int custom_my_faction_budget_probe(int x) {
     if (x == 0) x = 1;

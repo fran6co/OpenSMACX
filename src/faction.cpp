@@ -1045,8 +1045,8 @@ int __cdecl aah_ooga(int faction_id, int pact_faction_id) {
             // caller, not one of the 108 genuine inline sites.
             if ((has_tech(proposal_preq, faction_id)
                 || (proposal_preq >= 0
-                    && (has_tech(Technology[proposal_preq].preq_tech_1, faction_id)
-                    || has_tech(Technology[proposal_preq].preq_tech_2, faction_id))))
+                    && (has_tech(Technology[proposal_preq].preq_tech[0], faction_id)
+                    || has_tech(Technology[proposal_preq].preq_tech[1], faction_id))))
                 && votes * 2 >= votes_total && (!faction_id_ret || player == faction_id)) {
                 faction_id_ret = player;
             }
@@ -10140,7 +10140,7 @@ if (has_treaty(faction_id, faction_id_with, 1) != 0 &&
             }
             // 0x55825D..0x55827F is signed IDIV by 3. The image's split is
             // at MaxTechnologyNum (0x0055826B cmp [ebp-0x14], 0x009502CC:
-            // the &Technology[id].preq_tech_2 cursor that starts at
+            // the &Technology[id].preq_tech[1] cursor that starts at
             // 0x0094F380 against Technology[89]), so inside the loop it
             // always rejects remainder zero. Keep the native 32-bit wrapped
             // numerator.
@@ -10150,8 +10150,8 @@ if (has_treaty(faction_id, faction_id_with, 1) != 0 &&
                                                                  : alignment_remainder) {
                 continue;
             }
-            if (has_tech(candidate.preq_tech_1, faction_id) == 0 ||
-                has_tech(candidate.preq_tech_2, faction_id) == 0) {
+            if (has_tech(candidate.preq_tech[0], faction_id) == 0 ||
+                has_tech(candidate.preq_tech[1], faction_id) == 0) {
                 continue;
             }
             // No 9999 cut-off here: the image (0x5582AC) compares tech_val's

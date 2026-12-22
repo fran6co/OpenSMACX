@@ -6184,8 +6184,8 @@ int Console::on_key_click(int a1, int a2) {
             // ranking step with a test that is always true inside it.
             for (int tech_id = 0; tech_id < MaxTechnologyNum - 1; ++tech_id) {
                 if (has_tech(tech_id, ConsoleGlobal.faction_id_) == 0 &&
-                    Technology[tech_id].preq_tech_1 >= TechNone &&
-                    Technology[tech_id].preq_tech_2 >= TechNone) {
+                    Technology[tech_id].preq_tech[0] >= TechNone &&
+                    Technology[tech_id].preq_tech[1] >= TechNone) {
                     ++granted;
                     int bit_offset;
                     int bit_mask;

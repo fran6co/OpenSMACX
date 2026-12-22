@@ -241,15 +241,15 @@ Purpose: Check whether faction has a particular tech or not.
 // body      src/tech.cpp
 // LEVER: (2026-09-03, BYTE_EXACT 46/46) the pointer lever below was HALF right
 //   and the last 14 instructions were the other half: the two preq reads must
-//   be SUBSCRIPTS off the array - `Technology[tech_id].preq_tech_1` into a
-//   local, then `Technology[tech_id].preq_tech_2` read straight from memory -
+//   be SUBSCRIPTS off the array - `Technology[tech_id].preq_tech[0]` into a
+//   local, then `Technology[tech_id].preq_tech[1]` read straight from memory -
 //   so the compiler folds the ARRAY BASE into the displacements
 //   (`mov esi, [eax + 0x94f37c]`, `cmp dword ptr [eax + 0x94f380], -1`). A
 //   `RulesTechnology *tech = &Technology[tech_id]` local materialises the
 //   address and puts the base inside the lea chain instead, which costs four
 //   instructions at the first read and the shared tail after it. Full note on
 //   the body in technology.h, where it lives.
-// TRIED: `RulesTechnology *tech = &Technology[tech_id];` then `tech->preq_tech_1`/`tech->preq_tech_2`
+// TRIED: `RulesTechnology *tech = &Technology[tech_id];` then `tech->preq_tech[0]`/`tech->preq_tech[1]`
 //   forces the compiler to keep BOTH tech_id and faction_id live in callee-saved registers
 //   (matching the image's edi/esi) instead of re-deriving the field address per access;
 //   two direct `Technology[tech_id].field` reads in one condition compile to a completely
@@ -287,13 +287,13 @@ BOOL __cdecl has_tech(int tech_id, int faction_id) {
     // which only happens when the field is named off the array. A pointer local
     // materialises the address and the base ends up inside the lea chain instead.
     // `preq_1` is read once and held (the image keeps it in esi across the third
-    // test); preq_tech_2 is read from memory a second time.
-    int preq_1 = Technology[tech_id].preq_tech_1;
+    // test); preq_tech[1] is read from memory a second time.
+    int preq_1 = Technology[tech_id].preq_tech[0];
     if (preq_1 < TechNone) {
         // "none, disable" ; valid #TECH preq_tech entry
         return false;
     }
-    if (Technology[tech_id].preq_tech_2 < TechNone && preq_1 != TechNone) {
+    if (Technology[tech_id].preq_tech[1] < TechNone && preq_1 != TechNone) {
         return false;
     }
     return ((1 << faction_id) & GameDataStateStorage.fields_.game_tech_achieved_[tech_id]) != 0;
@@ -349,14 +349,14 @@ int __cdecl tech_recurse(int tech_id, int base_lvl) {
         return base_lvl;
     }
     const int next_lvl = base_lvl + 1;
-    int val1 = tech_recurse(Technology[tech_id].preq_tech_1, next_lvl);
-    int val2 = tech_recurse(Technology[tech_id].preq_tech_2, next_lvl);
+    int val1 = tech_recurse(Technology[tech_id].preq_tech[0], next_lvl);
+    int val2 = tech_recurse(Technology[tech_id].preq_tech[1], next_lvl);
     return (val1 > val2) ? val1 : val2;
 }
 // TRIED: (2026-09-03, after the has_tech fold discovery) `int preq_1 =
-//   Technology[tech_id].preq_tech_1; int preq_2 = ...` locals in place of the
+//   Technology[tech_id].preq_tech[0]; int preq_2 = ...` locals in place of the
 //   pointer - 22/36, WORSE than the pointer's 25/36, because both loads then
-//   happen before the first recursive call where the image reads preq_tech_2
+//   happen before the first recursive call where the image reads preq_tech[1]
 //   out of [esi + 0x94f380] only after it returns. The image's form wants the
 //   reads at the call sites AND the array base folded into the displacements;
 //   this compiler will not do both at once here. Left at the pointer form.
@@ -866,8 +866,8 @@ Purpose: Check to see whether provided faction can research a specific technolog
 // ORIGINAL: 0x005BAC20 ?tech_avail@@YAHHH@Z 0x005BAC20-0x005BADBF BYTE_EXACT
 // LEVER: (2026-09-03, 78/130 -> BYTE_EXACT 130/130) the pointer lever this
 //   marker credits below was the wrong half of the same discovery has_tech
-//   needed: the preq reads here are SUBSCRIPTS read IN ORDER - preq_tech_1
-//   into a local, tested, and only then preq_tech_2 - so the compiler keeps
+//   needed: the preq reads here are SUBSCRIPTS read IN ORDER - preq_tech[0]
+//   into a local, tested, and only then preq_tech[1] - so the compiler keeps
 //   `44 * tech_id` in a register with the array base folded into both
 //   displacements (`mov eax, [edx + 0x94f37c]`, `mov edi, [edx + 0x94f380]`).
 //   The pointer spelling materialised the address, and reading both preqs up
@@ -878,7 +878,7 @@ Purpose: Check to see whether provided faction can research a specific technolog
 //   for real in valid_tech_leap, which is defined ABOVE has_tech and so cannot see its body -
 //   matches the image's own "calls (none)" vs "calls ... 0x005B9F20" split exactly).
 //   Plus the same `RulesTechnology *tech = &Technology[tech_id];` pointer lever as has_tech,
-//   applied to this function's own preq_tech_1/preq_tech_2 reads. 6/130 -> 78/130 agreeing.
+//   applied to this function's own preq_tech[0]/preq_tech[1] reads. 6/130 -> 78/130 agreeing.
 // size      415 bytes
 // prototype int (__cdecl ?tech_avail@@YAHHH@Z)(int techID, int factionID)
 // callers   6   call targets   0
@@ -904,17 +904,17 @@ BOOL __cdecl tech_avail(int tech_id, int faction_id) {
             || tech_id == TECH_SECMANI || tech_id == TECH_NEWMISS || tech_id == TECH_BFG9000)) {
         return false;
     }
-    // Subscripts, and read IN ORDER: preq_tech_1 into a local, tested, and only
-    // then preq_tech_2. The image keeps `44 * tech_id` in a register with the
+    // Subscripts, and read IN ORDER: preq_tech[0] into a local, tested, and only
+    // then preq_tech[1]. The image keeps `44 * tech_id` in a register with the
     // array base folded into both displacements ([edx + 0x94f37c] / [edx +
     // 0x94f380]); a `RulesTechnology *tech` local materialises the address
     // instead, and reading both preqs up front puts the second load before the
     // first compare, where the image has it after.
-    int preq_tech_1 = Technology[tech_id].preq_tech_1;
+    int preq_tech_1 = Technology[tech_id].preq_tech[0];
     if (preq_tech_1 < TechNone) {
         return false; // prerequisite tech set to disabled (-2)
     }
-    int preq_tech_2 = Technology[tech_id].preq_tech_2;
+    int preq_tech_2 = Technology[tech_id].preq_tech[1];
     if (preq_tech_2 < TechNone) {
         return false; // prerequisite tech set to disabled (-2)
     }
@@ -1517,8 +1517,8 @@ BOOL __cdecl tech_is_preq(int preq_tech_id, int parent_tech_id, int range) {
     if (!range) {
         return false;
     }
-    return tech_is_preq(preq_tech_id, Technology[parent_tech_id].preq_tech_1, range - 1)
-        || tech_is_preq(preq_tech_id, Technology[parent_tech_id].preq_tech_2, range - 1);
+    return tech_is_preq(preq_tech_id, Technology[parent_tech_id].preq_tech[0], range - 1)
+        || tech_is_preq(preq_tech_id, Technology[parent_tech_id].preq_tech[1], range - 1);
 }
 
 
@@ -1798,7 +1798,7 @@ Purpose: Determine a tech the specified faction should research.
 //        int index where the image steps a pointer by 0x2C - strength reduction did not fall out
 // TRIED: (2026-09-03, re-read after the has_tech/tech_avail landings) the image's
 //        strength-reduced pointer lives in a STACK SLOT - `[ebp - 4] = 0x94f380`
-//        at 0x005BDC2F, the address of `Technology[0].preq_tech_2`, re-tested
+//        at 0x005BDC2F, the address of `Technology[0].preq_tech[1]`, re-tested
 //        against both array bounds (0x005BDCB0/0x005BDCB7) as the inlined
 //        tech_recurse's `tech_id < 0 || tech_id >= MaxTechnologyNum`. Same four
 //        locals, but the image spills search/is_human/the pointer while this

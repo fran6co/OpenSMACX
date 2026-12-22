@@ -4195,8 +4195,8 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
                     Technology[k].tech_value = stage->tech_value;
                     Technology[k].wealth_value = stage->wealth_value;
                     Technology[k].power_value = stage->power_value;
-                    Technology[k].preq_tech_1 = stage->preq_tech_1;
-                    Technology[k].preq_tech_2 = stage->preq_tech_2;
+                    Technology[k].preq_tech[0] = stage->preq_tech[0];
+                    Technology[k].preq_tech[1] = stage->preq_tech[1];
                 }
                 break;
             }
