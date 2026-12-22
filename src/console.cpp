@@ -4318,7 +4318,7 @@ void Console::chat(int target_faction) {
             if (target_faction > 0) {
                 if (faction != target_faction) continue;
             } else if (CommlinkPending) {
-                if (faction != DiploWindow.faction_id_with_) continue;
+                if (faction != DiplomacyWindow.faction_id_with_) continue;
             } else if (!TurnRedrawPending &&
                        !(network.field_1BD0_ & bit)) {
                 continue;

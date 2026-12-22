@@ -643,7 +643,7 @@ typedef char GameDataBaseV1Extent[sizeof(GameDataBaseV1) == 0x130 ? 1 : -1];
 
 // WORKAROUND(inline): game_data's two list loads go through one inline whose
 // StringList& parameter is the array element (the stores address
-// MessageWinDeferredBaseMessages[faction] / DiplomacyTranscriptLists[row][column]
+// MessageWinDeferredBaseMessages[faction] / DiplomacyChatHistory[row][column]
 // afresh while add() uses the list pointer). Written out, the zero and the
 // string_id loads take each other's scratch registers (0x5A89FB, 0x5A8C8D).
 // Same shape as diplowin.cpp transcript_add and apopup.cpp queue_message; the
@@ -1261,15 +1261,15 @@ int __cdecl game_data(FILE *file, int write_mode) {
         for (int column = 1; column < 8; ++column) {
             for (int row = 1; row < column; ++row) {
                 if (write_mode != 0) {
-                    string_count = DiplomacyTranscriptLists[row][column].num();
+                    string_count = DiplomacyChatHistory[row][column].num();
                     if (fwrite(&string_count, 4, 1, file) == 0)
                         return 1;
                     for (index = 0; index < string_count; ++index) {
-                        DiplomacyTranscriptLists[row][column].seek_pos(index);
-                        string_id = DiplomacyTranscriptLists[row][column].current_id();
+                        DiplomacyChatHistory[row][column].seek_pos(index);
+                        string_id = DiplomacyChatHistory[row][column].current_id();
                         if (fwrite(&string_id, 4, 1, file) == 0)
                             return 1;
-                        strcpy(StringTemp, DiplomacyTranscriptLists[row][column].current_text());
+                        strcpy(StringTemp, DiplomacyChatHistory[row][column].current_text());
                         string_length = static_cast<int>(strlen(StringTemp));
                         if (fwrite(&string_length, 4, 1, file) == 0)
                             return 1;
@@ -1278,7 +1278,7 @@ int __cdecl game_data(FILE *file, int write_mode) {
                             return 1;
                     }
                 } else {
-                    StringList *list = &DiplomacyTranscriptLists[row][column];
+                    StringList *list = &DiplomacyChatHistory[row][column];
                     list->init(0);
                     if (fread(&string_count, 4, 1, file) == 0)
                         return 1;
@@ -1290,7 +1290,7 @@ int __cdecl game_data(FILE *file, int write_mode) {
                         if (fread(StringTemp, string_length, 1, file) == 0)
                             return 1;
                         StringTemp[string_length] = '\0';
-                        gd_add(DiplomacyTranscriptLists[row][column], StringTemp, string_id);
+                        gd_add(DiplomacyChatHistory[row][column], StringTemp, string_id);
                     }
                 }
             }

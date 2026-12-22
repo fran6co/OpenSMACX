@@ -23,10 +23,10 @@
 // ORIGINAL: 0x00445120 ??_EDiploWin@@WEEE@AEPAXI@Z 0x00445120-0x0044512B FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned constructor at 0x00444FC0 installs Buffer table 0x0066B62C at this+0x444; its first slot points to 0x00445120.", "Pinned entry 0x00445120 has exactly eleven bytes: SUB ECX,0x444 then JMP to already mapped primary deleting destructor 0x00445080, followed by INT3 padding.", "Owner diplowin.cpp physical COFF emits eleven-byte COMDAT ??_EDiploWin@@WEEE@AEPAXI@Z; Buffer table ??_7DiploWin@@6BBuffer@@@ selects it, and its REL32 targets weak ??_EDiploWin@@UAEPAXI@Z with scalar ??_GDiploWin@@UAEPAXI@Z fallback.", "The genuine GraphicWin:Win,Buffer hierarchy provides the receiver adjustment. Independent original constructor/table/body and physical COFF review supports this binding; local equality does not prove full linked table selection or runtime acceptance."], "reason": "Bind the original Buffer-view deleting receiver adjustment to the genuine DiploWin compiler-emitted operation. The symbol names this tree emits, not an original debug name; no adapter body is authored."}
 // ORIGINAL: 0x00440F00 _$E21 0x00440F00-0x00440F16 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682084 selects initializer0x440f00..0x440f16, registering exit0x440f20..0x440f2a. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x73acd8 bound to?DiploWindow@@3VDiploWin@@A.", "Original startup instruction evidence: [[\"0x440f00\", \"mov\", \"ecx, 0x73acd8\"], [\"0x440f05\", \"call\", \"0x444fc0\"], [\"0x440f0a\", \"push\", \"0x440f20\"], [\"0x440f0f\", \"call\", \"0x645398\"], [\"0x440f14\", \"pop\", \"ecx\"], [\"0x440f15\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x440f20\", \"mov\", \"ecx, 0x73acd8\"], [\"0x440f25\", \"jmp\", \"0x444db0\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/diplowin.cpp COFF selects _$E21 via .CRT$XCU, registering _$E19. Startup relocation targets: [\"?DiploWindow@@3VDiploWin@@A\", \"??0DiploWin@@QAE@XZ\", \"_$E19\", \"_atexit\"]; exit targets: [\"?DiploWindow@@3VDiploWin@@A\", \"??1DiploWin@@UAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f2ec; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned ?DiploWindow@@3VDiploWin@@A; preserve complete original identity and remaining restoration/structure obligations."}
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682084 selects initializer0x440f00..0x440f16, registering exit0x440f20..0x440f2a. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x73acd8 bound to?DiplomacyWindow@@3VDiploWin@@A.", "Original startup instruction evidence: [[\"0x440f00\", \"mov\", \"ecx, 0x73acd8\"], [\"0x440f05\", \"call\", \"0x444fc0\"], [\"0x440f0a\", \"push\", \"0x440f20\"], [\"0x440f0f\", \"call\", \"0x645398\"], [\"0x440f14\", \"pop\", \"ecx\"], [\"0x440f15\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x440f20\", \"mov\", \"ecx, 0x73acd8\"], [\"0x440f25\", \"jmp\", \"0x444db0\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/diplowin.cpp COFF selects _$E21 via .CRT$XCU, registering _$E19. Startup relocation targets: [\"?DiplomacyWindow@@3VDiploWin@@A\", \"??0DiploWin@@QAE@XZ\", \"_$E19\", \"_atexit\"]; exit targets: [\"?DiplomacyWindow@@3VDiploWin@@A\", \"??1DiploWin@@UAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f2ec; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original startup operation to the genuine compiler-emitted lifetime of source-owned ?DiplomacyWindow@@3VDiploWin@@A; preserve complete original identity and remaining restoration/structure obligations."}
 // symbol    _$E16
 // ORIGINAL: 0x00440F20 _$E19 0x00440F20-0x00440F2A FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682084 selects initializer0x440f00..0x440f16, registering exit0x440f20..0x440f2a. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x73acd8 bound to?DiploWindow@@3VDiploWin@@A.", "Original startup instruction evidence: [[\"0x440f00\", \"mov\", \"ecx, 0x73acd8\"], [\"0x440f05\", \"call\", \"0x444fc0\"], [\"0x440f0a\", \"push\", \"0x440f20\"], [\"0x440f0f\", \"call\", \"0x645398\"], [\"0x440f14\", \"pop\", \"ecx\"], [\"0x440f15\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x440f20\", \"mov\", \"ecx, 0x73acd8\"], [\"0x440f25\", \"jmp\", \"0x444db0\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/diplowin.cpp COFF selects _$E21 via .CRT$XCU, registering _$E19. Startup relocation targets: [\"?DiploWindow@@3VDiploWin@@A\", \"??0DiploWin@@QAE@XZ\", \"_$E19\", \"_atexit\"]; exit targets: [\"?DiploWindow@@3VDiploWin@@A\", \"??1DiploWin@@UAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f2ec; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned ?DiploWindow@@3VDiploWin@@A; preserve complete original identity and remaining restoration/structure obligations."}
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682084 selects initializer0x440f00..0x440f16, registering exit0x440f20..0x440f2a. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x73acd8 bound to?DiplomacyWindow@@3VDiploWin@@A.", "Original startup instruction evidence: [[\"0x440f00\", \"mov\", \"ecx, 0x73acd8\"], [\"0x440f05\", \"call\", \"0x444fc0\"], [\"0x440f0a\", \"push\", \"0x440f20\"], [\"0x440f0f\", \"call\", \"0x645398\"], [\"0x440f14\", \"pop\", \"ecx\"], [\"0x440f15\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x440f20\", \"mov\", \"ecx, 0x73acd8\"], [\"0x440f25\", \"jmp\", \"0x444db0\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/diplowin.cpp COFF selects _$E21 via .CRT$XCU, registering _$E19. Startup relocation targets: [\"?DiplomacyWindow@@3VDiploWin@@A\", \"??0DiploWin@@QAE@XZ\", \"_$E19\", \"_atexit\"]; exit targets: [\"?DiplomacyWindow@@3VDiploWin@@A\", \"??1DiploWin@@UAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f2ec; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned ?DiplomacyWindow@@3VDiploWin@@A; preserve complete original identity and remaining restoration/structure obligations."}
 // symbol    _$E14
 #define DIALOGS_DTOR_INLINE  // stand-in: see ~Dialogs in dialogs.h; on_button_clicked
 #include "stdafx.h"
@@ -58,25 +58,17 @@ OfferResetCell OfferResetCells[MaxPlayerNum][MaxPlayerNum];
 // Set as a pair by commlink_attempt (0x00558C60): the flag and the faction
 // that asked. process_message tests both when a commlink reply arrives.
 // RECOVERY_OBJECT: v2 0x007492CC 0x007492D0 ?CommlinkPending@@3HA 0x00442740
-int CommlinkPending;   // 0x007492CC
+int CommlinkPending = 0;   // 0x007492CC
 // Shared original chat separators, also used by the general string formatter.
 
 void __cdecl slide_show(GraphicWin *window, int mode);
 void __cdecl slide_hide(GraphicWin *window, int mode);
 extern int DiploOffersDirty;
 
-// Native redraw passes these distinct addresses as C strings. Both initially
-// contain NUL. Only their first byte is established; producer and full string
-// extents remain unresolved, so these are provisional minimum storage owners.
-// RECOVERY_OBJECT: v2 0x007492D4 0x007492D5 ?DiploLocalizedTradeTitle@@3DA 0x004436C0
-char DiploLocalizedTradeTitle;
-// RECOVERY_OBJECT: v2 0x007492D8 0x007492D9 ?DiploLocalizedDiplomacyTitle@@3DA 0x004436C0
-char DiploLocalizedDiplomacyTitle;
-
 // Compiler-generated source-owned lifecycle entry; no handwritten wrapper.
 /*
 // ORIGINAL: 0x00440F30 sub_440f30 0x00440F30-0x00440F54 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["git:c02baa72365fcd4a910683a3dc9b3c39399a9191:src/recovered/00440f30.cpp", "pinned:terranx_original lifecycle0x440f30", "source:src/diplowin.cpp"], "reason": "Generated complete initializer for the genuine64-element DiplomacyTranscriptLists array composes array construction and registration of reverse array destruction. Preserve complete original spans, catalogue names, claims and historical lessons; current compiler emission is not a fresh grant or linked selection proof."}
+// RECOVERY_BINDING: v1 {"evidence": ["git:c02baa72365fcd4a910683a3dc9b3c39399a9191:src/recovered/00440f30.cpp", "pinned:terranx_original lifecycle0x440f30", "source:src/diplowin.cpp"], "reason": "Generated complete initializer for the genuine64-element DiplomacyChatHistory array composes array construction and registration of reverse array destruction. Preserve complete original spans, catalogue names, claims and historical lessons; current compiler emission is not a fresh grant or linked selection proof."}
 // symbol    _$E21
 */
 
@@ -93,13 +85,13 @@ char DiploLocalizedDiplomacyTitle;
 // The executable constructs the singleton and all 64 transcript lists with
 // static lifetime; their typed constructors/destructors own their storage.
 // Extent: compiled sizeof 0xe5f0; 0x7492C8 unreferenced; CommlinkPending is 0x7492CC.
-// RECOVERY_OBJECT: v2 0x0073ACD8 0x007492C8 ?DiploWindow@@3VDiploWin@@A 0x004253F3
+// RECOVERY_OBJECT: v4 0x0073ACD8 0x007492C8 ?DiploWindow@@3VDiploWin@@A 0x004253F3 target ?DiplomacyWindow@@3VDiploWin@@A
 // Original static initializer440F00 and teardown440F20 establish lifetime;
 // StringBox745060 and StringList747BD0 are embedded members, not extra globals.
-DiploWin DiploWindow;
-// RECOVERY_OBJECT: v1 0x00737CD8 ?DiplomacyTranscriptLists@@3PAY07VStringList@@A
+DiploWin DiplomacyWindow;
+// RECOVERY_OBJECT: v4 0x00737CD8 ?DiplomacyTranscriptLists@@3PAY07VStringList@@A target ?DiplomacyChatHistory@@3PAY07VStringList@@A
 // Initializer440F30 constructs 64 StringLists, stride0x30;440F60 destroys them.
-StringList DiplomacyTranscriptLists[8][8];
+StringList DiplomacyChatHistory[8][8];
 
 /*
 Purpose: Clear the hot-seat chat log: walk all 64 0x30-byte records (eight
@@ -110,7 +102,7 @@ Purpose: Clear the hot-seat chat log: walk all 64 0x30-byte records (eight
          record's head, count and trailing words.
 
 // ORIGINAL: 0x00440F80 ?clear_hotseat_chat@@YAXXZ 0x00440F80-0x00441033 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["diplowin.cpp owns the genuine DiplomacyTranscriptLists[8][8] StringList array whose first head is 0x00737CE0 (+8); game.cpp is its direct caller.", "StringStruct::remove_all performs the same count-reloaded on_remove/payload-delete/entry-delete traversal. For a nonempty head it also resets head/count/position; the source body then preserves the original unconditional position and allocator clears while leaving current_ untouched."], "reason": "Move this global cleanup beside its actual 64-list owner and use StringList::remove_all rather than a hand-indexed vtable thunk; keep the empty-head conditional and all per-record resets."}
+// RECOVERY_BINDING: v1 {"evidence": ["diplowin.cpp owns the genuine DiplomacyChatHistory[8][8] StringList array whose first head is 0x00737CE0 (+8); game.cpp is its direct caller.", "StringStruct::remove_all performs the same count-reloaded on_remove/payload-delete/entry-delete traversal. For a nonempty head it also resets head/count/position; the source body then preserves the original unconditional position and allocator clears while leaving current_ untouched."], "reason": "Move this global cleanup beside its actual 64-list owner and use StringList::remove_all rather than a hand-indexed vtable thunk; keep the empty-head conditional and all per-record resets."}
 // TRIED: member-fn-pointer+union thunk for the two vtable-adjusted "release" calls; raw pointer cast over fixed globals for record base/bound (address itself does read-modify-write via `rec += 0xc`). First divergence is #11 lea vs je.
 // size      179 bytes
 // prototype
@@ -119,7 +111,7 @@ Purpose: Clear the hot-seat chat log: walk all 64 0x30-byte records (eight
 // flags     frame;hidden;sp_ready;purged_ok
 // calls     (none)
 // indirect  0x00440FBA 0x00440FCC 0x00440FEA
-Status: Source body moved to the DiplomacyTranscriptLists owner;
+Status: Source body moved to the DiplomacyChatHistory owner;
         nonempty rows now use the real StringList::remove_all lifecycle.
         The old union-thunk spelling remains seed history and is
         superseded by the current source binding; its TRIED note stands.
@@ -128,7 +120,7 @@ Status: Source body moved to the DiplomacyTranscriptLists owner;
 void __cdecl clear_hotseat_chat() {
     for (int row = 0; row < 8; ++row) {
         for (int column = 0; column < 8; ++column) {
-            StringList &list = DiplomacyTranscriptLists[row][column];
+            StringList &list = DiplomacyChatHistory[row][column];
             if (list.head_ != 0) {
                 list.remove_all();
             }
@@ -147,7 +139,7 @@ Purpose: Publish the (a1,a2) id pair into the 0x30-byte dialog entry slot
          and add it under the payload id through StringStruct::add.
 
 // ORIGINAL: 0x00441040 sub_441040 0x00441040-0x004410F1 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["DiploWin owns stringBox_ at +0xA388; StringBox::stringList_ is at +0x2B70, giving the exact original StringList receiver at DiploWindow+0xCEF8 = 0x00747BD0.", "The pinned words 0x747BD8/BC/E0/E4 therefore map to StringList head_/current_/entry_count_/current_position_; 0x737CD8 is the typed 8x8 destination list table."], "reason": "Move the global callback into the owner of both the observed source StringList member and destination transcript array; preserve cursor caching, pair-index arithmetic, target-field writes and add order."}
+// RECOVERY_BINDING: v1 {"evidence": ["DiploWin owns stringBox_ at +0xA388; StringBox::stringList_ is at +0x2B70, giving the exact original StringList receiver at DiplomacyWindow+0xCEF8 = 0x00747BD0.", "The pinned words 0x747BD8/BC/E0/E4 therefore map to StringList head_/current_/entry_count_/current_position_; 0x737CD8 is the typed 8x8 destination list table."], "reason": "Move the global callback into the owner of both the observed source StringList member and destination transcript array; preserve cursor caching, pair-index arithmetic, target-field writes and add order."}
 // symbol    ?sub_441040@@YAXHH@Z
 // TRIED: void __cdecl(int a1, int a2), direct linked-list walk transcription; diverges at #29 mov vs cmp, not chased further
 // size      177 bytes
@@ -169,7 +161,7 @@ static inline void transcript_add(StringList *list, char *text, int id) {
 }
 
 void __cdecl sub_441040(int a1, int a2) {
-    StringList &source = DiploWindow.shared_string_box().strings();
+    StringList &source = DiplomacyWindow.shared_string_box().strings();
     if (a1 > a2) {
         swap(&a1, &a2);
     }
@@ -177,7 +169,7 @@ void __cdecl sub_441040(int a1, int a2) {
     for (int i = loopBound - 3; i < loopBound; ++i) {
         if (i >= 0) {
             source.seek_pos(i);
-            transcript_add(&DiplomacyTranscriptLists[a1][a2],
+            transcript_add(&DiplomacyChatHistory[a1][a2],
                            source.current_text(),
                            source.current_id());
         }
@@ -191,7 +183,7 @@ Purpose: Refill one hot-seat chat view: order the two record indices, clear
          entry's payload text added under its id.
 
 // ORIGINAL: 0x00441100 sub_441100 0x00441100-0x004411EC FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["diplowin.cpp owns the direct DiploWin::exec caller, the shared DiploWindow StringBox/EditBox and the typed DiplomacyTranscriptLists array.", "The original implementation clears both shared controls, normalizes the pair, then reads the last three entries from the selected list in its existing order."], "reason": "Move the complete externally named callback from the catch-all leaf TU into the owning diplomacy TU; retain normalization, clear order, loop bounds and typed list/control behavior."}
+// RECOVERY_BINDING: v1 {"evidence": ["diplowin.cpp owns the direct DiploWin::exec caller, the shared DiplomacyWindow StringBox/EditBox and the typed DiplomacyChatHistory array.", "The original implementation clears both shared controls, normalizes the pair, then reads the last three entries from the selected list in its existing order."], "reason": "Move the complete externally named callback from the catch-all leaf TU into the owning diplomacy TU; retain normalization, clear order, loop bounds and typed list/control behavior."}
 // symbol    ?sub_441100@@YAXHH@Z
 // TRIED: signature had no params in the fallback head (IDA guessed 2 stack ints, confirmed by [ebp+8]/[ebp+0xc] reads before any push, and no meaningful eax at ret so void not int - both changed). Landed at MISMATCH (90% mnemonic similarity, 11 edits).
 // size      236 bytes
@@ -200,26 +192,26 @@ Purpose: Refill one hot-seat chat view: order the two record indices, clear
 // kind      game
 // flags     frame;hidden;sp_ready;purged_ok
 // calls     0x006151E0 0x00628A50 0x00629710 0x00629780
-Status: The body now lives beside the real DiploWindow StringBox/EditBox
+Status: The body now lives beside the real DiplomacyWindow StringBox/EditBox
         and transcript-array owners. Its historical MISMATCH note stands;
         the former uncertainty about shared StringBox ownership is
         superseded by the current source binding.
 */
-// The shared window is the typed DiploWindow object; its saved entries are
+// The shared window is the typed DiplomacyWindow object; its saved entries are
 // held in the 8x8 StringList table at the observed 0x737CD8 storage region.
 void __cdecl sub_441100(int faction_id, int faction_id_with) {
   if (faction_id > faction_id_with)
     swap(&faction_id, &faction_id_with);
-  DiploWindow.shared_string_box().clear();
-  DiploWindow.shared_edit_box().set_text(0);
+  DiplomacyWindow.shared_string_box().clear();
+  DiplomacyWindow.shared_edit_box().set_text(0);
   const int saved_count =
-      DiplomacyTranscriptLists[faction_id][faction_id_with].num();
+      DiplomacyChatHistory[faction_id][faction_id_with].num();
   for (int index = saved_count - 3; index < saved_count; ++index) {
     if (index < 0) continue;
-    DiplomacyTranscriptLists[faction_id][faction_id_with].seek_pos(index);
-    int id = DiplomacyTranscriptLists[faction_id][faction_id_with].current_id();
-    char *text = DiplomacyTranscriptLists[faction_id][faction_id_with].current_text();
-    DiploWindow.shared_string_box().add(text, id, 1);
+    DiplomacyChatHistory[faction_id][faction_id_with].seek_pos(index);
+    int id = DiplomacyChatHistory[faction_id][faction_id_with].current_id();
+    char *text = DiplomacyChatHistory[faction_id][faction_id_with].current_text();
+    DiplomacyWindow.shared_string_box().add(text, id, 1);
   }
 }
 
@@ -258,14 +250,14 @@ void __cdecl clear_all_offers() {
 }
 
 // 0x004412A0 reads its first stack argument as the faction palette index and
-// writes to the shared DiploWindow StringBox at 0x745060 (DiploWindow+0xA388).
+// writes to the shared DiplomacyWindow StringBox at 0x745060 (DiplomacyWindow+0xA388).
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004412A0 ?string_callback@DiploWin@@QAAXHH@Z 0x004412A0-0x004412D0 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason":"Preserve the historical callback identity and claim while expressing its actual static cdecl receiver-free ABI.","evidence":["source:src/recovered/004412a0.cpp; historical obligation retained unchanged","Native4412A0 reads faction palette index from stack and writes the singleton embedded StringBox745060; candidate COFF emits ?string_callback@DiploWin@@SAXHH@Z."]}
 // symbol    ?string_callback@DiploWin@@SAXHH@Z
 void __cdecl DiploWin::string_callback(int faction_id, int unused) {
   (void)unused;
-  Buffer &canvas = static_cast<Buffer &>(DiploWindow.stringBox_);
+  Buffer &canvas = static_cast<Buffer &>(DiplomacyWindow.stringBox_);
   canvas.set_text_color(ChatItemIdTable[faction_id],
                         ChatShadowColors[faction_id], 1, 1);
 }
@@ -1146,10 +1138,10 @@ void DiploWin::draw_offers() {
                     // the image pushes this unit's own "(" (0x004434BF,
                     // .data 0x006839F4) and ")" (0x004434DF, 0x006839F8),
                     // which follow "VENDETTA" in diplowin's unpooled data.
-                    // RECOVERY_LITERAL: v1 0x006839F4 0x006839F6 $SG57203 0x00443170
+                    // RECOVERY_LITERAL: v1 0x006839F4 0x006839F6 $SG57201 0x00443170
                     strcat(StringTemp, "(");
                     say_tech(StringTemp, offer_value_[1][i], side);
-                    // RECOVERY_LITERAL: v1 0x006839F8 0x006839FA $SG57204 0x00443170
+                    // RECOVERY_LITERAL: v1 0x006839F8 0x006839FA $SG57202 0x00443170
                     strcat(StringTemp, ")");
                 } else {
                     say_tech(StringTemp, offer_value_[side][i], 1);
@@ -1194,7 +1186,7 @@ void DiploWin::draw_offers() {
 // The diplomacy window's redraw latch is writable application storage, not a
 // pointer into the original executable. on_key_click and the offer paths write it.
 // RECOVERY_OBJECT: v2 0x007492D0 0x007492D4 ?DiploOffersDirty@@3HA 0x00442590
-int DiploOffersDirty;
+int DiploOffersDirty = 0;
 
 // Original initialized .data and literal evidence, inspected from the pinned image.
 // DiploKnownTechColor (0x0068A5C4) is IfaceColorTable[9]; its identity moved
@@ -1232,8 +1224,8 @@ void DiploWin::on_redraw() {
   Buffer::set_font(find_font(14, 1), 0, 0, 0);
   Buffer::set_text_color(0x99, -1, 1, 1);
 
-  LPSTR title = Language == 0 ? "TRADE"
-                              : &DiploLocalizedTradeTitle;
+  // RECOVERY_LITERAL: v1 0x007492D4 0x007492D5 $SG57218 0x004436C0
+  LPSTR title = Language == 0 ? "TRADE" : "";
   Buffer::write_cent_l(title, &area);
 
   area = trade_group_rect_;
@@ -1242,8 +1234,8 @@ void DiploWin::on_redraw() {
   area = diplomacy_title_rect_;
   Buffer::box_sprite(&area, &InterfaceBoxStyles[6]);
   expand_rect(&area, -3, -3);
-  title = Language == 0 ? "DIPLOMACY"
-                        : &DiploLocalizedDiplomacyTitle;
+  // RECOVERY_LITERAL: v1 0x007492D8 0x007492D9 $SG57220 0x004436C0
+  title = Language == 0 ? "DIPLOMACY" : "";
   Buffer::write_cent_l(title, &area);
 
   area = diplomacy_group_rect_;
@@ -1904,7 +1896,7 @@ void DiploWin::exec(int faction_id, int faction_id_with) {
 // symbol    ?diplo@@YAXHH@Z
 // TRIED: homed into game.cpp (its real TU) 2026-09-03 - does not compile there: the body's only call is `DiploWin::exec` at 0x00443F10, which diplowin.h does not declare and no product TU defines yet. Declaring `void exec(int,int)` on DiploWin without a definition is a link error, so the body stays here until 0x00443F10 is homed into diplowin.cpp and `exec` declared on the class. The `#include "diplowin.h"` game.cpp needs for it is already added.
 void __cdecl diplo(int faction_id, int faction_id_with) {
-  DiploWindow.exec(faction_id, faction_id_with);
+  DiplomacyWindow.exec(faction_id, faction_id_with);
 }
 
 // DiploWin owns cleanup through its real typed subobjects. Its destructor

@@ -4645,7 +4645,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
 
     // The masked file-transfer response band; 0x1501 bypasses interception.
     if ((type & 0xF00) == 0x500 && type != 0x1501
-        && (!CommlinkPending || DiploWindow.faction_id_with_ != faction)) {
+        && (!CommlinkPending || DiplomacyWindow.faction_id_with_ != faction)) {
         if (type == 0x1505) {
             return;
         }
@@ -4832,7 +4832,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
             break;
         }
         if (CommlinkPending != 0) {
-            DiploWindow.new_chat(message + 0x10, packet->faction_);
+            DiplomacyWindow.new_chat(message + 0x10, packet->faction_);
             break;
         }
         StringTemp[0] = '\0';
@@ -5871,7 +5871,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
             message_data(0x1504, sender, 0, 0, 0, 0);
             break;
         }
-        if (CommlinkPending && sender == DiploWindow.faction_id_with_ && !DiploWindow.is_visible()) {
+        if (CommlinkPending && sender == DiplomacyWindow.faction_id_with_ && !DiplomacyWindow.is_visible()) {
             message_data(0x1502, sender, 0, 0, 0, 0);
             CommlinkPending = 1;
             diplo(ConsoleGlobal.faction_id_, sender);
@@ -5923,7 +5923,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         if (CommlinkPending == 0) {
             break;
         }
-        DiploWindow.release_modal();
+        DiplomacyWindow.release_modal();
         CommlinkPending = 0;
         if (Language != 0) {
             break;
@@ -5935,11 +5935,11 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
 
     case 0x1502:
         log_say("Received OPEN ACKNOWLEDGE", packet->faction_, 0, 0);
-        if (CommlinkPending && packet->faction_ != DiploWindow.faction_id_with_) {
+        if (CommlinkPending && packet->faction_ != DiplomacyWindow.faction_id_with_) {
             message_data(0x1505, packet->faction_, 0, 0, 0, 0);
             break;
         }
-        if (!DiploWindow.is_visible()) {
+        if (!DiplomacyWindow.is_visible()) {
             message_data(0x2441, 0, ConsoleGlobal.faction_id_, packet->faction_, 8, 0);
             diplo(ConsoleGlobal.faction_id_, packet->faction_);
         }
@@ -5978,36 +5978,36 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
     case 0x1506:
         log_say("Received OPEN OFFER", packet->faction_, packet->payload_10_,
                 packet->payload_14_);
-        DiploWindow.add_offer(1, packet->payload_10_, packet->payload_14_);
-        DiploWindow.redraw();
+        DiplomacyWindow.add_offer(1, packet->payload_10_, packet->payload_14_);
+        DiplomacyWindow.redraw();
         break;
 
     case 0x1507:
         log_say("Received KILL OFFER", packet->faction_, packet->payload_10_, 0);
-        DiploWindow.kill_offer(1, packet->payload_10_);
-        DiploWindow.redraw();
+        DiplomacyWindow.kill_offer(1, packet->payload_10_);
+        DiplomacyWindow.redraw();
         break;
 
     case 0x1508:
         log_say("Received CLEAR OFFER", packet->faction_, 0, 0);
-        DiploWindow.offer_count_[1] = 0;
-        DiploWindow.redraw();
+        DiplomacyWindow.offer_count_[1] = 0;
+        DiplomacyWindow.redraw();
         break;
 
     case 0x1509:
         log_say("Received CHANNEL STATUS", packet->faction_, packet->payload_10_, 0);
-        DiploWindow.offer_state_[1] = packet->payload_10_;
-        DiploWindow.check_done();
-        DiploWindow.redraw();
+        DiplomacyWindow.offer_state_[1] = packet->payload_10_;
+        DiplomacyWindow.check_done();
+        DiplomacyWindow.redraw();
         break;
 
     case 0x150A:
         log_say("Received MAYBE DEAL", packet->faction_, 0, 0);
-        if (DiploWindow.offer_state_[0] == 1 && DiploWindow.offer_state_[1] == 1) {
+        if (DiplomacyWindow.offer_state_[0] == 1 && DiplomacyWindow.offer_state_[1] == 1) {
             message_data(0x150B, packet->faction_, 0, 0, 0, 0);
         } else {
-            message_data(0x150C, packet->faction_, DiploWindow.offer_state_[0],
-                         DiploWindow.offer_state_[1], 0, 0);
+            message_data(0x150C, packet->faction_, DiplomacyWindow.offer_state_[0],
+                         DiplomacyWindow.offer_state_[1], 0, 0);
         }
         break;
 
@@ -6015,19 +6015,19 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         log_say("Received NO DEAL", packet->faction_, 0, 0);
         // 0x535A4F: two plain member stores (ecx, then edx); a selecting
         // `(side == 0 ? a : b) = v` helper rotated every later scratch register.
-        DiploWindow.offer_state_[0] = packet->payload_14_;
-        DiploWindow.offer_state_[1] = packet->payload_10_;
-        DiploWindow.redraw();
+        DiplomacyWindow.offer_state_[0] = packet->payload_14_;
+        DiplomacyWindow.offer_state_[1] = packet->payload_10_;
+        DiplomacyWindow.redraw();
         break;
 
     case 0x150B:
         log_say("Received YES DEAL", packet->faction_, 0, 0);
-        DiploWindow.do_it();
+        DiplomacyWindow.do_it();
         break;
 
     case 0x150D:
         log_say("Received DONE DEAL", packet->faction_, 0, 0);
-        DiploWindow.done_deal();
+        DiplomacyWindow.done_deal();
         break;
 
     case 0x150E:

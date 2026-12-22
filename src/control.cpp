@@ -4645,7 +4645,7 @@ void __cdecl net_upkeep() {
     int i;
 
     CommlinkPending = 0;
-    DiploWindow.close();
+    DiplomacyWindow.close();
     DiploDefaultFlag93A968 = 0;
     NetUpkeepPhase = 0;
     TurnUpkeepPhase = 1;

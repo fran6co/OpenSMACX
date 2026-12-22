@@ -608,7 +608,7 @@ check_selection:
         }
         if ((clicked_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_) != 0) {
             CommlinkPending = 1;
-            DiploWindow.faction_id_with_ = clicked_faction;
+            DiplomacyWindow.faction_id_with_ = clicked_faction;
             message_data(0x1501, clicked_faction, ConsoleGlobal.faction_id_,
                          clicked_faction, 0, 0);
             parse_says(0, get_title(clicked_faction), -1, -1);

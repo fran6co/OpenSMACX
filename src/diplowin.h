@@ -429,5 +429,5 @@ void __cdecl clear_hotseat_chat();
 void __cdecl sub_441040(int a1, int a2);
 void __cdecl sub_441100(int faction_id, int faction_id_with);
 
-extern DiploWin DiploWindow;
-extern StringList DiplomacyTranscriptLists[8][8];
+extern DiploWin DiplomacyWindow;
+extern StringList DiplomacyChatHistory[8][8];
