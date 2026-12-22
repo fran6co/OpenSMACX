@@ -93,17 +93,13 @@ class Win : public AutoSound {
   // The two scrollbar callback slots share Scroll's consumer signature.
   typedef void (__cdecl *ScrollCallback)(int, int);
 
-  const RECT &client_rect() const { return client_rect_; }
-  int client_width() const { return client_rect_.right - client_rect_.left; }
-  int client_height() const { return client_rect_.bottom - client_rect_.top; }
+  const RECT &client_rect() const;
+  int client_width() const;
+  int client_height() const;
   // Client height left below the caption and outside the outer frame.
-  int track_height() const {
-    return client_height() - outer_rect_.bottom - caption_height_ + outer_rect_.top;
-  }
-  int bottom_border() const {
-    return bottom_border_thickness_ < 0 ? border_thickness_ : bottom_border_thickness_;
-  }
-  const RECT &cached_outer_rect() const { return cached_outer_rect_; }
+  int track_height() const;
+  int bottom_border() const;
+  const RECT &cached_outer_rect() const;
 
  public:
   // FileWin's button callback restores the modal window's focus-list cursor
@@ -323,7 +319,7 @@ class Win : public AutoSound {
   // where the image emits `call rel32`. Body homed in `window.cpp`.
   ~Win();
   // Set only visibility state; unlike show(), no callbacks or z-order work.
-  void mark_visible() { iSomeFlag_ |= 1U; }
+  void mark_visible();
   // Returns `this`: the image's own real `??0Win@@QAE@XZ` sets `eax = this`
   // before its epilogue, which a void-returning method never emits.
   int move(int x, int y);
@@ -331,11 +327,8 @@ class Win : public AutoSound {
   // The production editor temporarily suppresses mouse/key input on the
   // desktop's flat buttons while its own modal controls are active. Preserve
   // the unrelated window-state bits when toggling that existing flag.
-  void set_input_suppressed(int value) {
-    if (value != 0) iSomeFlag_ |= 8U;
-    else iSomeFlag_ &= ~8U;
-  }
-  const RECT &outer_rect() const { return outer_rect_; }
+  void set_input_suppressed(int value);
+  const RECT &outer_rect() const;
   int is_descendant(Win *candidate);
   int is_dialog_focus();
   int set_cursor(int name);
@@ -400,7 +393,7 @@ class Win : public AutoSound {
   void client_to_screen(int *x, int *y);
   // Mac name Win::get_parent (client_to_screen/screen_to_client call it;
   // spelling those bodies with it changes their /Ob2 expansion in callers).
-  Win *get_parent() const { return win_parent_; }
+  Win *get_parent() const;
   // Drops pointer ownership held by this window.
   void release_pointer();
   // Takes pointer ownership; callers test that no window holds it.
@@ -1117,6 +1110,24 @@ extern Win *WinPointerOwner1;  // 0x009B7ACC
 extern Win *WinPointerOwner2;  // 0x009B7AD0
 extern Win *WinPointerOwner3;  // 0x009B7ABC
 extern Win *WinPointerOwner4;  // 0x009B7AC0
+
+inline const RECT &Win::client_rect() const { return client_rect_; }
+inline int Win::client_width() const { return client_rect_.right - client_rect_.left; }
+inline int Win::client_height() const { return client_rect_.bottom - client_rect_.top; }
+inline int Win::track_height() const {
+  return client_height() - outer_rect_.bottom - caption_height_ + outer_rect_.top;
+}
+inline int Win::bottom_border() const {
+  return bottom_border_thickness_ < 0 ? border_thickness_ : bottom_border_thickness_;
+}
+inline const RECT &Win::cached_outer_rect() const { return cached_outer_rect_; }
+inline const RECT &Win::outer_rect() const { return outer_rect_; }
+inline void Win::mark_visible() { iSomeFlag_ |= 1U; }
+inline Win *Win::get_parent() const { return win_parent_; }
+inline void Win::set_input_suppressed(int value) {
+  if (value != 0) iSomeFlag_ |= 8U;
+  else iSomeFlag_ &= ~8U;
+}
 
 inline void Win::release_pointer() {
   if (WinPointerOwner3 == this) {
