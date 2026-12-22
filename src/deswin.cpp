@@ -88,9 +88,32 @@ inline DesignWin::~DesignWin() {
     close();
 }
 
+// Original exec and shutdown share the writable tutor-state dword at
+// 0x0073396C, immediately before the separate DesignWindowSelf pointer.
+// The loader initializes this storage to zero. Its broader semantic role
+// and containing allocation are not established; do not infer a bounded
+// original object or a DesignWin member from the candidate's sizeof.
+// RECOVERY_OBJECT: v1 0x0073396C ?DesignTutorState@@3HA
+int DesignTutorState;
+extern int DesignGridButtonIndex;
+// exec stores its receiver here before starting time_; shutdown clears it.
+// RECOVERY_OBJECT: v2 0x00733970 0x00733974 ?DesignWindowSelf@@3PAVDesignWin@@A 0x0043C170
+DesignWin *DesignWindowSelf;
+
+// Shared with the automatic design pass in veh.cpp.
+extern uint32_t DesignConsiderAbilities;
+extern int DesignConsiderPrototype;
+extern int DesignConsiderWeapon;
+extern int DesignConsiderChassis;
+extern int DesignConsiderReactor;
+extern int DesignConsiderArmor;
+extern int DesignConsiderOverride;
+
 // The vehicle chassis animation queries this same window's Win base at
 // 0x004C2BE9; the original receiver is the complete object at 0x0071F2B0.
-// Extent: compiled sizeof 0x145b8; next mapped object 0x0073396C, gap unreferenced.
+// After font3_ the base Windows game leaves 0x100 bytes before the
+// tutor state. Both Carbon builds leave 0x100 before the destructor record.
+// The expansion leaves 0x104. No observed access identifies the owner.
 // RECOVERY_OBJECT: v2 0x0071F2B0 0x00733868 ?TutWinDesWindow@@3VDesignWin@@A 0x00417DFC
 DesignWin TutWinDesWindow;  // 0x0071F2B0
 // Original CRT slots 0x00682078/0x0068207C construct DesignWin before Wave;
@@ -1067,22 +1090,6 @@ int SelectPartWin::exec(int x, int y, int faction, int kind, int selected,
 // reads exceed the complete Players[8] allocation. This remains an original
 // out-of-bounds/runtime obligation, not made defined by the typed owner.
 
-// Distinct mutable loader-zero name inputs at 0x00733978 and 0x0073397C.
-// Their containing extents and indirect writers remain unresolved.
-// RECOVERY_OBJECT: v1 0x00733978 ?DesignButtonName23@@3PADA
-char DesignButtonName23[1];
-// RECOVERY_OBJECT: v1 0x0073397C ?DesignButtonName24@@3PADA
-char DesignButtonName24[1];
-
-// Three separate, four-byte zero-initialized string stores are passed to
-// strcpy on the original setup paths, at E679, E6A9 and E829 respectively.
-// RECOVERY_OBJECT: v2 0x00733980 0x00733984 ?DesignDefaultName@@3PADA 0x0043E490
-char DesignDefaultName[4];
-// RECOVERY_OBJECT: v2 0x00733984 0x00733988 ?DesignPredefinedName@@3PADA 0x0043E490
-char DesignPredefinedName[4];
-// RECOVERY_OBJECT: v2 0x00733988 0x0073398C ?DesignAutomaticName@@3PADA 0x0043E490
-char DesignAutomaticName[4];
-
 // ORIGINAL: 0x00434480 ??0DesignWin@@QAE@XZ 0x00434480-0x004345B5;0x00653F6F-0x00653FFE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:def4db5d8cde1ddd00c5735adc0e3cd230ec02b8:src/recovered/units/00434480.cpp"], "reason": "Natural bases and embedded members construct once; original initializes editor component state after their construction."}
 DesignWin::DesignWin() {
@@ -1718,7 +1725,7 @@ void DesignWin::draw_special_1(int redraw) {
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0x228 / 4));
     space();
-// RECOVERY_LITERAL: v1 0x00683554 0x00683556 $SG61155 0x00435B30
+// RECOVERY_LITERAL: v1 0x00683554 0x00683556 $SG61159 0x00435B30
     strcat(StringTemp, "1"); // Original first special-ability title numeral.
     CharUpperA(StringTemp);
     Buffer::set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
@@ -1764,7 +1771,7 @@ void DesignWin::draw_special_2(int redraw) {
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0x228 / 4));
     space();
-// RECOVERY_LITERAL: v1 0x00683560 0x00683562 $SG61168 0x00435DE0
+// RECOVERY_LITERAL: v1 0x00683560 0x00683562 $SG61172 0x00435DE0
     strcat(StringTemp, "2"); // Original second special-ability title numeral.
     CharUpperA(StringTemp);
     Buffer::set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
@@ -2506,14 +2513,7 @@ settled:
 
 // ---- the interface table's own slots -------------------------------------
 
-// Shared with the automatic design pass in veh.cpp.
-extern uint32_t DesignConsiderAbilities;
-extern int DesignConsiderPrototype;
-extern int DesignConsiderWeapon;
-extern int DesignConsiderChassis;
-extern int DesignConsiderReactor;
-extern int DesignConsiderArmor;
-extern int DesignConsiderOverride;
+
 
 // Real slot44 workshop handler; compiler owns the local Popup lifetime.
 // ORIGINAL: 0x00438460 ?on_button_clicked@DesignWin@@QAEXH@Z 0x00438460-0x004395E1;0x00654010-0x006541FC BYTE_EXACT
@@ -3829,7 +3829,7 @@ void DesignWin::select_name() {
     // The original prompt token at 0x006838F4 is DESIGNNAME.
 // The retained prototype-name prompt identifies DESIGNNAME independently of measurement.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x006838F4 0x006838FF $SG61986 0x0043BE30
+// RECOVERY_LITERAL: v1 0x006838F4 0x006838FF $SG61983 0x0043BE30
     if (X_pop_ask("DESIGNNAME", 31, name, 0, 0) == 0) {
         if (strlen(ParseStrBuffer[0].str) == 0) {
             prototype_name_[0] = 0;
@@ -4085,20 +4085,6 @@ void DesignWin::construct_reactor() {
                               protoReactorType_, protoAbilityFlags_, &caviar_);
 }
 
-
-
-// Original exec and shutdown share the writable tutor-state dword at
-// 0x0073396C, immediately before the separate DesignWindowSelf pointer.
-// The loader initializes this storage to zero. Its broader semantic role
-// and containing allocation are not established; do not infer a bounded
-// original object or a DesignWin member from the candidate's sizeof.
-// RECOVERY_OBJECT: v1 0x0073396C ?DesignTutorState@@3HA
-int DesignTutorState;
-extern int DesignGridButtonIndex;
-// exec stores its receiver here before starting time_; shutdown clears it.
-// RECOVERY_OBJECT: v2 0x00733970 0x00733974 ?DesignWindowSelf@@3PAVDesignWin@@A 0x0043C170
-DesignWin *DesignWindowSelf;
-
 // ORIGINAL: 0x0043C170 ?timer_function@DesignWin@@QAAXH@Z 0x0043C170-0x0043C19B BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:def4db5d8cde1ddd00c5735adc0e3cd230ec02b8:src/recovered/0043c170.cpp;Time cdecl callback interface"], "reason": "Receiver-free timer callback reloads the shared active design owner between preview drawing and rectangle update, then draws the tutorial arrow."}
 // symbol    ?timer_function@DesignWin@@SAXH@Z
@@ -4189,6 +4175,10 @@ void DesignWin::close() {
     font3_.close();
 }
 
+// The two empty captions at 43CF77 and 43CFB2 have separate VC6 .bss
+// labels. Each holds a single NUL before the next aligned literal.
+// RECOVERY_LITERAL: v1 0x00733978 0x00733979 $SG62071 0x0043C270
+// RECOVERY_LITERAL: v1 0x0073397C 0x0073397D $SG62073 0x0043C270
 // ORIGINAL: 0x0043C270 ?init@DesignWin@@QAEXXZ 0x0043C270-0x0043D0B7;0x006546C5-0x006546DA FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["seed:src/unrecovered/0043c270.cpp", "image:0x0043c270; original call/rectangle/lifetime review"], "reason": "Restore the original ownership-group implementation through real tutorial/editor windows, declared members and normal C++ lifecycle; retained seed extents include the associated exception cleanup where present."}
 // symbol    ?init@DesignWin@@QAEHXZ
@@ -4447,11 +4437,11 @@ int DesignWin::init() {
         static_cast<Win *>(this), 0);
     flatButtons_[5].set_bubble_text(StringTable.get(Labels.strings_ptr[0xC54 / 4]));
 
-    flatButtons_[23].init(DesignButtonName23, 0x17, stack_button_rect_.left,
+    flatButtons_[23].init("", 0x17, stack_button_rect_.left,
         stack_button_rect_.top, stack_button_rect_.right - stack_button_rect_.left,
         stack_button_rect_.bottom - stack_button_rect_.top,
         static_cast<Win *>(&MainInterfaceGlobal), 0);
-    flatButtons_[24].init(DesignButtonName24, 0x18, adjacent_button_rect_.left,
+    flatButtons_[24].init("", 0x18, adjacent_button_rect_.left,
         adjacent_button_rect_.top, adjacent_button_rect_.right - adjacent_button_rect_.left,
         adjacent_button_rect_.bottom - adjacent_button_rect_.top,
         static_cast<Win *>(&MainInterfaceGlobal), 0);
@@ -5203,6 +5193,11 @@ void DesignWin::draw_flash() {
     draw_stack();
 }
 
+// The three empty strcpy sources at 43E67A, 43E6AA and 43E82A follow
+// the button captions in the same unpooled literal sequence.
+// RECOVERY_LITERAL: v1 0x00733980 0x00733981 $SG62320 0x0043E490
+// RECOVERY_LITERAL: v1 0x00733984 0x00733985 $SG62321 0x0043E490
+// RECOVERY_LITERAL: v1 0x00733988 0x00733989 $SG62337 0x0043E490
 // ORIGINAL: 0x0043E490 ?setup_veh@DesignWin@@QAEXHH@Z 0x0043E490-0x0043E952 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x43E496,0x43E6D1;git:def4db5d8cde1ddd00c5735adc0e3cd230ec02b8:src/recovered/units/0043e490.cpp"], "reason": "Original first argument is the prototype and second enables automatic component selection; real prototype records, component tables and shared design state preserve each branch."}
 // Exact once VehPrototype::flags is a signed 16-bit field: the image narrows
@@ -5255,14 +5250,14 @@ void DesignWin::setup_veh(int proto_id, int automatic) {
                        protoWeaponType_, protoArmorType_, protoAbilityFlags_,
                        protoReactorType_);
             if (strcmp(prototype_name_, generated_name) == 0) {
-                strcpy(prototype_name_, DesignDefaultName);
+                strcpy(prototype_name_, "");
                 VehPrototypes[proto_id].flags &= ~2;
             }
             field_14210_ = 0;
             return;
         }
         VehPrototypes[proto_id].flags &= ~2;
-        strcpy(prototype_name_, DesignPredefinedName);
+        strcpy(prototype_name_, "");
         field_14210_ = 0;
         return;
     }
@@ -5303,7 +5298,7 @@ void DesignWin::setup_veh(int proto_id, int automatic) {
             }
         }
         protoArmorType_ = best;
-        strcpy(prototype_name_, DesignAutomaticName);
+        strcpy(prototype_name_, "");
         DesignConsiderWeapon = protoWeaponType_;
         DesignConsiderArmor = protoArmorType_;
         DesignConsiderChassis = protoChassisType_;
