@@ -671,8 +671,7 @@ L_5949b3:
                         NetDaemonNet.await_synch();
                         return 1;   // 5966f6
                     }
-                    const int current_count = GameDataStateStorage.fields_.vehicle_current_count_;
-                    if (current_count != group_count_at_entry)
+                    if (GameDataStateStorage.fields_.vehicle_current_count_ != group_count_at_entry)
                         goto done;
                     if (target_veh >= 0)
                         owner = Vehs[target_veh].faction_id;
@@ -1083,8 +1082,7 @@ check_combat:
                             if (!(native.flags & VFLAG_CAPTURE_FAILED)) {
                                 if ((int)rnd(4, "ORDER") < player.soc_effect_active.values_[SocialEffect::PLANET]) {
                                     int roll = rnd(GameDataStateStorage.fields_.turn_current_num_ / 5 + 100, "ORDER2");
-                                    const int proto = native.proto_id;
-                                    if (roll >= player.proto_id_active[proto] * 10
+                                    if (roll >= player.proto_id_active[native.proto_id] * 10
                                             || rand() % 10 == 0)
                                         capture = true;
                                 }
