@@ -5300,6 +5300,47 @@ void ReportIF::bl_anim() {
 }
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x004A41D0 0x004A5ED4 0x004A5EF8 0x004A5E12
+enum ReportAction {
+    SelectAllBasesButton = 0xCEF,
+    GovernorExploreButton = 0xCF0,
+    GovernorDiscoverButton = 0xCF1,
+    GovernorBuildButton = 0xCF2,
+    GovernorConquerButton = 0xCF3,
+    GovernorAdvancedButton = 0xCF4,
+    GovernorOffButton = 0xCF5,
+    SelectAllPrototypesButton = 0xCF6,
+    CancelOrdersButton = 0xCF7,
+    AutomateUnitsButton = 0xCF8
+};
+
+enum ReportActionLabel {
+    SelectAllLabel = 0x2EA,
+    GovernorLabel = 0x2EB,
+    ExploreLabel = 0x209,
+    DiscoverLabel = 0x20A,
+    BuildLabel = 0x20B,
+    ConquerLabel = 0x20C,
+    GovernorAdvancedLabel = 0x2EC,
+    GovernorOffLabel = 0x2ED,
+    CancelOrdersLabel = 0x2DB,
+    AutomateUnitsLabel = 0x3BB
+};
+
+enum ReportCategory {
+    LabsReportCategory = 2,
+    EnergyReportCategory = 3,
+    OpsReportCategory = 4,
+    ProjectsReportCategory = 5,
+    SatelliteReportCategory = 6,
+    SecurityReportCategory = 7,
+    ScoreReportCategory = 8
+};
+
+enum ReportMapItem {
+    WorldMapItem = 0x3EE,
+    DetailMapItem = 0x3EF
+};
+
 // ORIGINAL: 0x004A41D0 ?on_status@ReportIf@@QAEXH@Z 0x004A41D0-0x004A5ED2 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004a41d0.cpp retained original identity, full spans and seed history", "recovery/tasks/interface-contract-report-closure.json authorized coupled owner recovery", "original:0x4a41d0 complete control/data-access audit; ReportIf declarations and genuine ReportWin control storage"], "reason": "Recover ReportIf's status transition through its genuine SubInterface owner and ReportWin's embedded controls, following the retained original behavior. The source's emitted virtual symbol is recorded separately from the historical catalogue spelling."}
 // TRIED: full hand transcription from raw disassembly (not Ghidra, whose &DAT_x+idx*N pseudocode over-scales by 4x on 0x96cdac/0x96c9f8 - fixed here against the raw asm multiply chain and byte tests); covers close path (switch+jump table+loops), init path (7-button report loop, 4 button groups, single-column cef..cf8, has_tech/ bitmask channel grid, spying flags, 4-way spy-report geometry, scroll/report/slide tail). First divergence is instruction #3 (prologue 'mov'/'push' scheduling) - approximate throughout, not byte-verified block by block beyond the ones cited above.
@@ -5530,59 +5571,59 @@ void ReportIF::on_status(int mode) {
         draw_y_ = main_panel_rect_.top + 35;
         draw_width_ = rect_width(&main_panel_rect_) - 18;
         StringTemp[0] = 0;
-        strcat(StringTemp, label_get(0x2EA));
+        strcat(StringTemp, label_get(SelectAllLabel));
         set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
-        flatButton5_.init(StringTemp, 0xCEF, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
+        flatButton5_.init(StringTemp, SelectAllBasesButton, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
         flatButton5_.set_font_redraw(&TutWinBaseWindow.font1_);
         flatButton5_.hide();
         draw_y_ += 22;
         StringTemp[0] = 0;
-        strcat(StringTemp, label_get(0x2EB));
+        strcat(StringTemp, label_get(GovernorLabel));
         space();
-        strcat(StringTemp, label_get(0x209));
+        strcat(StringTemp, label_get(ExploreLabel));
         set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
-        flatButton6_.init(StringTemp, 0xCF0, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
+        flatButton6_.init(StringTemp, GovernorExploreButton, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
         flatButton6_.set_font_redraw(&TutWinBaseWindow.font1_);
         flatButton6_.hide();
         draw_y_ += 22;
         StringTemp[0] = 0;
-        strcat(StringTemp, label_get(0x2EB));
+        strcat(StringTemp, label_get(GovernorLabel));
         space();
-        strcat(StringTemp, label_get(0x20A));
+        strcat(StringTemp, label_get(DiscoverLabel));
         set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
-        flatButton7_.init(StringTemp, 0xCF1, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
+        flatButton7_.init(StringTemp, GovernorDiscoverButton, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
         flatButton7_.set_font_redraw(&TutWinBaseWindow.font1_);
         flatButton7_.hide();
         draw_y_ += 22;
         StringTemp[0] = 0;
-        strcat(StringTemp, label_get(0x2EB));
+        strcat(StringTemp, label_get(GovernorLabel));
         space();
-        strcat(StringTemp, label_get(0x20B));
+        strcat(StringTemp, label_get(BuildLabel));
         set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
-        flatButton8_.init(StringTemp, 0xCF2, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
+        flatButton8_.init(StringTemp, GovernorBuildButton, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
         flatButton8_.set_font_redraw(&TutWinBaseWindow.font1_);
         flatButton8_.hide();
         draw_y_ += 22;
         StringTemp[0] = 0;
-        says(label_get(0x2EB));
+        says(label_get(GovernorLabel));
         space();
-        strcat(StringTemp, label_get(0x20C));
+        strcat(StringTemp, label_get(ConquerLabel));
         set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
-        flatButton9_.init(StringTemp, 0xCF3, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
+        flatButton9_.init(StringTemp, GovernorConquerButton, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
         flatButton9_.set_font_redraw(&TutWinBaseWindow.font1_);
         flatButton9_.hide();
         draw_y_ += 22;
         StringTemp[0] = 0;
-        strcat(StringTemp, label_get(0x2EC));
+        strcat(StringTemp, label_get(GovernorAdvancedLabel));
         set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
-        flatButton10_.init(StringTemp, 0xCF4, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
+        flatButton10_.init(StringTemp, GovernorAdvancedButton, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
         flatButton10_.set_font_redraw(&TutWinBaseWindow.font1_);
         flatButton10_.hide();
         draw_y_ += 22;
         StringTemp[0] = 0;
-        strcat(StringTemp, label_get(0x2ED));
+        strcat(StringTemp, label_get(GovernorOffLabel));
         set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
-        flatButton11_.init(StringTemp, 0xCF5, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
+        flatButton11_.init(StringTemp, GovernorOffButton, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
         flatButton11_.set_font_redraw(&TutWinBaseWindow.font1_);
         flatButton11_.hide();
 
@@ -5591,24 +5632,24 @@ void ReportIF::on_status(int mode) {
         draw_y_ = right_frame_rect_.top + 32;
         draw_width_ = rect_width(&right_frame_rect_) - 18;
         StringTemp[0] = 0;
-        strcat(StringTemp, label_get(0x2EA));
+        strcat(StringTemp, label_get(SelectAllLabel));
         set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
-        flatButton12_.init(StringTemp, 0xCF6, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
+        flatButton12_.init(StringTemp, SelectAllPrototypesButton, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
         flatButton12_.set_font_redraw(&TutWinBaseWindow.font1_);
         flatButton12_.hide();
         draw_y_ += 22;
         StringTemp[0] = 0;
-        strcat(StringTemp, label_get(0x3BB));
+        strcat(StringTemp, label_get(AutomateUnitsLabel));
         set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
-        flatButton14_.init(StringTemp, 0xCF8, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
+        flatButton14_.init(StringTemp, AutomateUnitsButton, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
         flatButton14_.set_font_redraw(&TutWinBaseWindow.font1_);
         flatButton14_.hide();
         draw_y_ += 22;
         StringTemp[0] = 0;
-        strcat(StringTemp, label_get(0x2DB));
+        strcat(StringTemp, label_get(CancelOrdersLabel));
         CharUpperA(StringTemp);
         set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
-        flatButton13_.init(StringTemp, 0xCF7, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
+        flatButton13_.init(StringTemp, CancelOrdersButton, &draw_workspace_rect_, &MainInterfaceGlobal, 0);
         flatButton13_.set_font_redraw(&TutWinBaseWindow.font1_);
         flatButton13_.hide();
 
@@ -6047,9 +6088,9 @@ int ReportIF::on_iface_dialog_item_back_draw(::GraphicWin *, int, int, RECT *) {
 // The three log_say texts are this handler's own copies in the pinned image
 // (0x687280, 0x687298, 0x6872B8; on_left_click keeps a separate EDBC copy at
 // 0x686F04). The image's advanced-governor text ends in "set".
-// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG65735 0x004A6330
-// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG65750 0x004A6330
-// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG65761 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG65768 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG65783 0x004A6330
+// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG65794 0x004A6330
 // symbol    ?on_iface_button_clicked@ReportIF@@UAEXH@Z
 void ReportIF::on_iface_button_clicked(int button) {
     int row;
@@ -6063,9 +6104,9 @@ void ReportIF::on_iface_button_clicked(int button) {
         report(ReportIfGlobal.report_category_, button, report_selection_);
         return;
     }
-    if (report_category_ == 4 && report_faction_id_ == ConsoleGlobal.faction_id_) {
+    if (report_category_ == OpsReportCategory && report_faction_id_ == ConsoleGlobal.faction_id_) {
         switch (button) {
-        case 0xCEF: {
+        case SelectAllBasesButton: {
             // Selection covers the entire original 512-record base allocation,
             // not merely the currently populated prefix.
             for (int base = 0; base < 512; ++base) {
@@ -6085,10 +6126,10 @@ void ReportIF::on_iface_button_clicked(int button) {
             ReportWinGlobal.field_5A04_ = count == 1;
             break;
         }
-        case 0xCF0:
-        case 0xCF1:
-        case 0xCF2:
-        case 0xCF3: {
+        case GovernorExploreButton:
+        case GovernorDiscoverButton:
+        case GovernorBuildButton:
+        case GovernorConquerButton: {
             log_say("Global EDBC base set", 0, 0, 0);
             for (int base = 0; base < GameDataStateStorage.fields_.base_current_count_; ++base) {
                 if (Bases[base].faction_id_current == ConsoleGlobal.faction_id_
@@ -6098,10 +6139,10 @@ void ReportIF::on_iface_button_clicked(int button) {
                     BaseCurrent->governor |= 0x80000000;
                     BaseCurrent->governor &= 0xF0FFFFFF;
                     switch (button) {
-                    case 0xCF0: BaseCurrent->governor |= 0x1000000; break;
-                    case 0xCF1: BaseCurrent->governor |= 0x2000000; break;
-                    case 0xCF2: BaseCurrent->governor |= 0x4000000; break;
-                    case 0xCF3: BaseCurrent->governor |= 0x8000000; break;
+                    case GovernorExploreButton: BaseCurrent->governor |= GOV_PRIORITY_EXPLORE; break;
+                    case GovernorDiscoverButton: BaseCurrent->governor |= GOV_PRIORITY_DISCOVER; break;
+                    case GovernorBuildButton: BaseCurrent->governor |= GOV_PRIORITY_BUILD; break;
+                    case GovernorConquerButton: BaseCurrent->governor |= GOV_PRIORITY_CONQUER; break;
                     }
                     TutWinBaseWindow.gov_activate();
                     NetDaemonNet.unlock_base(base);
@@ -6109,7 +6150,7 @@ void ReportIF::on_iface_button_clicked(int button) {
             }
             break;
         }
-        case 0xCF4: {
+        case GovernorAdvancedButton: {
             log_say("Global governor advanced set", 0, 0, 0);
             int configured = 0;
             for (int base = 0; base < GameDataStateStorage.fields_.base_current_count_; ++base) {
@@ -6131,7 +6172,7 @@ void ReportIF::on_iface_button_clicked(int button) {
             }
             break;
         }
-        case 0xCF5: {
+        case GovernorOffButton: {
             log_say("Global governor off", 0, 0, 0);
             for (int base = 0; base < GameDataStateStorage.fields_.base_current_count_; ++base) {
                 if (Bases[base].faction_id_current == ConsoleGlobal.faction_id_
@@ -6147,10 +6188,10 @@ void ReportIF::on_iface_button_clicked(int button) {
         }
         ReportWinGlobal.redraw();
     }
-    if (report_category_ == 7 && report_faction_id_ == ConsoleGlobal.faction_id_) {
+    if (report_category_ == SecurityReportCategory && report_faction_id_ == ConsoleGlobal.faction_id_) {
         int proto_id;
         switch (button) {
-        case 0xCF8: {
+        case AutomateUnitsButton: {
             for (row = 0; row < 2 * MaxVehProtoFactionNum; ++row) {
                 proto_id = report_prototype_id(row, report_faction_id_);
                 if ((field_1E244_ < 3
@@ -6166,7 +6207,7 @@ void ReportIF::on_iface_button_clicked(int button) {
                                 Vehs[veh_id].order = 0;
                                 Vehs[veh_id].state &= 0xFCFFBFFF;
                                 Vehs[veh_id].order_auto_type = 0;
-                                Vehs[veh_id].state |= 0x200;
+                                Vehs[veh_id].state |= VSTATE_AUTOMATED;
                                 Vehs[veh_id].waypoint_count = 0;
                                 synch_veh(veh_id);
                             }
@@ -6177,7 +6218,7 @@ void ReportIF::on_iface_button_clicked(int button) {
             }
             break;
         }
-        case 0xCF7: {
+        case CancelOrdersButton: {
             for (row = 0; row < 2 * MaxVehProtoFactionNum; ++row) {
                 proto_id = report_prototype_id(row, report_faction_id_);
                 if ((field_1E244_ < 3
@@ -6202,7 +6243,7 @@ void ReportIF::on_iface_button_clicked(int button) {
             }
             break;
         }
-        case 0xCF6: {
+        case SelectAllPrototypesButton: {
             for (row = 0; row < 2 * MaxVehProtoFactionNum; ++row) {
                 proto_id = report_prototype_id(row, report_faction_id_);
                 if ((field_1E244_ < 3
@@ -6219,13 +6260,13 @@ void ReportIF::on_iface_button_clicked(int button) {
         ReportWinGlobal.redraw();
     }
     switch (button) {
-    case 2: report_labs(); break;
-    case 3: report_energy(); break;
-    case 4: report_ops(); break;
-    case 5: report_projects(); break;
-    case 6: report_sat(); break;
-    case 7: report_security(); break;
-    case 8: report_score(0); break;
+    case LabsReportCategory: report_labs(); break;
+    case EnergyReportCategory: report_energy(); break;
+    case OpsReportCategory: report_ops(); break;
+    case ProjectsReportCategory: report_projects(); break;
+    case SatelliteReportCategory: report_sat(); break;
+    case SecurityReportCategory: report_security(); break;
+    case ScoreReportCategory: report_score(0); break;
     }
 }
 
@@ -6274,8 +6315,8 @@ void ReportIF::on_iface_group_clicked(int group, int, int item) {
     } else if (group == 0xCE) {
         ReportWinGlobal.flatButton9_.Win::show(0);
     }
-    if (item == 0x3EE) WorldClimateWorldWin.set_world_map();
-    else if (item == 0x3EF) WorldClimateWorldWin.set_detail_map();
+    if (item == WorldMapItem) WorldClimateWorldWin.set_world_map();
+    else if (item == DetailMapItem) WorldClimateWorldWin.set_detail_map();
     if (field_1E234_ == 0) {
         on_redraw();
         MainInterfaceGlobal.soft_update();
@@ -6304,27 +6345,27 @@ void __cdecl scroll_small();
 // RECOVERY_LITERAL: v2 merged 0x00682E94 0x00682E97 ??_C@_02HFBK@?3?5?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG65884 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG65885 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG65886 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG65895 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG65896 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG65899 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG65908 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG65909 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG65912 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG65940 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG65941 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG65942 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG65945 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG65946 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG65947 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG65950 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG65951 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG65952 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG65955 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG65956 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG65957 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG65917 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG65918 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG65919 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG65928 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG65929 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG65932 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG65941 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG65942 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG65945 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG65973 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG65974 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG65975 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG65978 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG65979 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG65980 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG65983 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG65984 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG65985 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG65988 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG65989 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG65990 0x004A7000
 void ReportIF::draw_labs() {
     char lab_text[80];   // [ebp-0xC8]
     char text[80];       // [ebp-0x78]
@@ -7201,8 +7242,8 @@ void ReportIF::close_ops() {
     close_projects();
 }
 
-// RECOVERY_LITERAL: v1 0x008A624C 0x008A624D $SG66132 0x004AA0B0
-// RECOVERY_LITERAL: v1 0x008A6250 0x008A6251 $SG66133 0x004AA0B0
+// RECOVERY_LITERAL: v1 0x008A624C 0x008A624D $SG66165 0x004AA0B0
+// RECOVERY_LITERAL: v1 0x008A6250 0x008A6251 $SG66166 0x004AA0B0
 // ORIGINAL: 0x004AA0B0 ?draw_projects@ReportIf@@QAEXXZ 0x004AA0B0-0x004AA921;0x00659595-0x006595C9 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004aa0b0.cpp", "source:src/reportif.h", "source:src/base.h", "source:src/stringlist.h"], "reason": "Retained spans identify ReportIf's project renderer and its cleanup code. A real local StringList owns the selected-project description; source-owned project/base records, member rectangles and controls express the original panel relationships. Empty scratch-string starts do not establish their original bounds."}
 // symbol    ?draw_projects@ReportIF@@QAEXXZ
@@ -7345,10 +7386,10 @@ void ReportIF::close_projects() {
 // (cw_gt probe); the original helper at this site is unknown.
 template <class A, class B> inline int cw_gt(A a, B b) { return a > b; }
 
-// RECOVERY_LITERAL: v1 0x008A6254 0x008A6255 $SG66173 0x004AA970
-// RECOVERY_LITERAL: v1 0x008A6258 0x008A6259 $SG66174 0x004AA970
-// RECOVERY_LITERAL: v1 0x008A625C 0x008A625D $SG66212 0x004AA970
-// RECOVERY_LITERAL: v1 0x008A6260 0x008A6261 $SG66213 0x004AA970
+// RECOVERY_LITERAL: v1 0x008A6254 0x008A6255 $SG66206 0x004AA970
+// RECOVERY_LITERAL: v1 0x008A6258 0x008A6259 $SG66207 0x004AA970
+// RECOVERY_LITERAL: v1 0x008A625C 0x008A625D $SG66245 0x004AA970
+// RECOVERY_LITERAL: v1 0x008A6260 0x008A6261 $SG66246 0x004AA970
 // ORIGINAL: 0x004AA970 ?draw_sat@ReportIf@@QAEXXZ 0x004AA970-0x004AB54B BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004aa970.cpp", "source:src/reportif.h", "source:src/reportwin.h"], "reason": "Retained original identity maps to ReportIf's satellite panel, including its member rectangles and ReportWin help-selection control. Original scratch addresses are empty-string source starts, not writable destination arrays with inferred bounds."}
 // symbol    ?draw_sat@ReportIF@@QAEXXZ
