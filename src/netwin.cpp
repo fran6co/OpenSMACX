@@ -130,22 +130,6 @@ inline NetWin::~NetWin() {
 // RECOVERY_OBJECT: v2 0x0080A6F8 0x00811E2C ?NetWinDialog@@3VNetWin@@A 0x0047AFF0
 NetWin NetWinDialog;  // 0x0080A6F8
 
-// Native pick_pass passes these distinct zero-filled input bytes as X_pop_ask
-// initial text. Only one-byte start bindings are claimed; capacity and any
-// runtime writers remain unknown.
-// Image .bss order of this unit: PlanetSizeLabelCount 0x0080A6F0,
-// ExecAdjacentState 0x0080A6F4, NetWinDialog 0x0080A6F8 (ends 0x00811E2C),
-// an unreferenced zero dword at 0x00811E2C, then these two bytes and
-// WindowTitleInitialText at 0x00811E30/34/38, four bytes apart. The 4-byte
-// spacing puts all of them in VC6's name-ordered group of uninitialised
-// globals (zero-initialised chars would pack), so the original names fix this
-// order; ours (Title, PlanetSize, Exec, Prompt, Dialog, Verify) differ and the
-// 0x00811E2C dword has no definition yet. Left unnamed pending name evidence.
-// RECOVERY_OBJECT: v1 0x00811E30 ?NetWinPasswordPromptInitialText@@3DA
-char NetWinPasswordPromptInitialText;
-// RECOVERY_OBJECT: v1 0x00811E34 ?NetWinPasswordVerifyInitialText@@3DA
-char NetWinPasswordVerifyInitialText;
-
 // 0x0080A6F0 - the planet-size name count beside the fixed dialog (the
 // names occupy world_size_labels_: 32 rows at native 0x80-byte stride.
 // Original starts below are distinct objects; stores/accesses establish only
@@ -896,6 +880,8 @@ Status: Compiler-generated CheckBox complete-object destructor, emitted from
 // Native 0x0047C970 password flow. Popup and its owned members use ordinary
 // automatic lifetime; the native explicit close calls in the archived seed
 // are not duplicated over the recovered destructor chain.
+// RECOVERY_LITERAL: v1 0x00811E30 0x00811E31 $SG57175 0x0047C970
+// RECOVERY_LITERAL: v1 0x00811E34 0x00811E35 $SG57181 0x0047C970
 // ORIGINAL: 0x0047C970 ?pick_pass@NetWin@@QAEHH@Z 0x0047C970-0x0047CF32;0x006569C4-0x00656AED BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/0047c970.cpp", "recovery/tasks/netwin-owner-coverage.json", "Pinned47CEB9/47CED2/47CEDB..47CF03: slot dword, opcode word, explicit +8 zero, row at +10 of size17C; send18C. The opcode does not write +2..3 and +C..F is untouched."], "reason": "Recover full password dialog using genuine Popup lifecycle, input override text and shared parse output, faction validation and native sixteen-byte-header/full-row wire layout. No exactness or game acceptance claim."}
 // TRIED: MISMATCH #10 'push' vs 'mov' (framed build). SEH-frame password dialog: local `Popup popup;` is a real automatic object (BasePop fully laid out in the scaffold: embedded FlatButton x2 and Sprite, plus Popup's own `Scroll scroll_` which itself embeds two more FlatButtons at offsets 0xAAC/0x15F8 - matches the trailer thunks in the disassembly exactly), so ctor/dtor calls are emitted by the language rather than hand-modelled. Explicit popup.close()/ popup.scroll_.close() only where the disassembly names them, not at every scope exit. Did not attempt to reproduce the compiler's own SEH funclet layout - accepted as an "omitted as unreachable" divergence per the precedent in dialog.cpp/graphicwin.cpp.
@@ -922,7 +908,7 @@ int NetWin::pick_pass(int payload) {
     // image's 5,5,5,2,5,2) whatever the dead spend.
     NetWinConstructedLobbyRow updated;
     Popup popup;
-    const int slot = NetDaemonNet.pid_2_idx(NetDaemonNet.local_player_id());
+    int slot = NetDaemonNet.pid_2_idx(NetDaemonNet.local_player_id());
     // faction_mode is cleared in the else arm (0x0047CA00, after both mode
     // tests), and the session mode is read once into a local: the mode web
     // then outranks slot for eax (image: slot in edx) and payload stays in
@@ -967,7 +953,7 @@ int NetWin::pick_pass(int payload) {
             prompt = "ENTERPASSWORDNEW";
         }
 
-        if (X_pop_ask(prompt, 0x50, &NetWinPasswordPromptInitialText,
+        if (X_pop_ask(prompt, 0x50, "",
                       nullptr, 0x800040) == -1) {
             return 0;
         }
@@ -977,7 +963,7 @@ int NetWin::pick_pass(int payload) {
                 goto check;
             }
             X_pop_ask("VERIFYPASSWORD", 0x50,
-                      &NetWinPasswordVerifyInitialText, nullptr, 0x800000);
+                      "", nullptr, 0x800000);
             if (ParseStrBuffer[0].str[0] != 0) {
                 verify_hash = checksum_password(ParseStrBuffer[0].str);
             }
@@ -2755,8 +2741,6 @@ void NetWin::config_players() {
         NetWinLobbyRows.rows_[i].tail_[0] = static_cast<uint8_t>(Players[i].is_leader_female);
     }
 }
-// RECOVERY_OBJECT: v1 0x00811E38 ?NetWinWindowTitleInitialText@@3DA
-char NetWinWindowTitleInitialText;
 
 // setup_faction_data reads the same 0x00691AFC pointer slot as the rules
 // loader. AlphaxFileID in init.cpp owns it; this TU does not own an alias
@@ -2852,7 +2836,7 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
     // Slow path: rebuild the table from the localized faction text. The
     // CUSTOMFACTIONS count is discovered by walking until text_item is empty.
     int custom_count = 0;
-// RECOVERY_LITERAL: v1 0x00686908 0x00686917 $SG57719 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686908 0x00686917 $SG57718 0x00481FD0
     if (text_open(AlphaxFileID, "CUSTOMFACTIONS") == 0) {
         text_get();
         while (*text_item() != 0) {
@@ -2881,7 +2865,7 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
 
     faction_records_->record_count_ = static_cast<uint8_t>(record_count);
     faction_records_->record_type_ = 7;
-// RECOVERY_LITERAL: v1 0x00686918 0x00686921 $SG57732 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686918 0x00686921 $SG57731 0x00481FD0
     if (text_open(AlphaxFileID, "FACTIONS") != 0) {
         return;
     }
@@ -2894,7 +2878,7 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
         text_get();
         strcpy(faction_records_->records_[name_index++].filename_, text_item());
     }
-// RECOVERY_LITERAL: v1 0x00686924 0x00686930 $SG57739 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686924 0x00686930 $SG57738 0x00481FD0
     if (text_open(AlphaxFileID, "NEWFACTIONS") != 0) {
         return;
     }
@@ -2903,7 +2887,7 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
         text_get();
         strcpy(faction_records_->records_[name_index++].filename_, text_item());
     }
-// RECOVERY_LITERAL: v1 0x00686930 0x0068693F $SG57744 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686930 0x0068693F $SG57743 0x00481FD0
     if (text_open(AlphaxFileID, "CUSTOMFACTIONS") != 0) {
         return;
     }
@@ -2933,11 +2917,11 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
         faction_records_->records_[record_index].leader_name_[0x17] = 0;
 
         StringTemp[0] = 0;
-// RECOVERY_LITERAL: v1 0x00686940 0x00686945 $SG57754 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686940 0x00686945 $SG57753 0x00481FD0
         netwin_art_name(faction_records_->records_[record_index].filename_, ".pcx");
 
         if (buffer.load_pcx(StringTemp, 0, 0xa, 0xec) != 0) {
-// RECOVERY_LITERAL: v1 0x00686948 0x00686954 $SG57756 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686948 0x00686954 $SG57755 0x00481FD0
             buffer.load_pcx("faction.pcx", 0, 0xa, 0xec);
         }
         faction_records_->records_[record_index].color_ =
@@ -2966,6 +2950,7 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
     memcpy(faction_records_copy_, faction_records_, record_size);
 }
 
+// RECOVERY_LITERAL: v1 0x00811E38 0x00811E39 $SG57791 0x00482490
 // ORIGINAL: 0x00482490 ?exec@NetWin@@QAEHXZ 0x00482490-0x00482D84 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00482490.cpp; original identity and primary482490..482D84 span retained", "Pinned original 0x004824C2 pushes callback 0x00483820, count 7, stride 0x17C and the stack array at EBP-0xAB0 before calling 0x00402EE0; originally the helper calls the callback with each element as ECX. Current source uses a seven-element array of constructed payload wrappers; VC6 supplies its non-EH ??_H iterator and the wrapper constructor returns the receiver, matching the original 0x483820 ABI. 0x00483820 writes offsets 0, 1, 2, 3, 4 and 0x178, matching the constructed row payload. Global wire rows remain passive; this composition does not assert an original class hierarchy.", "recovery/tasks/netwin-owner-coverage.json; revisions1-3 authorize coupled ownership and consumer changes; no matching or runtime acceptance implied."], "reason": "Recover the complete lobby window lifecycle with typed setup rectangles, existing controls, stack-local lobby rows and real receiver-free callbacks."}
 // TRIED: full transcription treating `self` as `int *` (matches the original's word-indexed field layout exactly); vtable slot057 retyped to (int,int,int) in this file's VCall, verified against raw disasm; UnionRect/CharUpperA reached via the IAT slot pattern. Reaches MISMATCH #6 'xor' vs 'mov' (register allocation), not chased further given size (2292 bytes).
@@ -3034,7 +3019,7 @@ int NetWin::exec() {
         text_close();
     }
 
-    GraphicWin::init(0, 0, 0x320, 0x258, &NetWinWindowTitleInitialText,
+    GraphicWin::init(0, 0, 0x320, 0x258, "",
                      0x05000000, nullptr, nullptr, nullptr);
     Win::center();
     top_inset_ = 0x1A;
