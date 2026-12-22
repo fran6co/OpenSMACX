@@ -559,6 +559,27 @@ ordinary calls. This is inconclusive about the original movie helpers' register
 contracts. Neither register-only entry patterns nor a current analysis-generated
 symbol establish original C++ parameter types, linkage or compiler provenance.
 
+## Probe allocation and the nine following inline bodies
+
+At e53c6e714 all 14 scoped comparisons pass. Check two sites together
+when recovering the order of the inline bodies following probe.
+
+- At 0x005A001C the first multiplayer seed sum loads MapStorage + 8
+  into ECX, then GameDataStateStorage + 0x44 into EDX. Check the COFF
+  relocation names as well as the masked bytes. Moving random.h just
+  before reportif.h in the 9af87c700 version reverses those operands
+  and accumulates in EDX. Reordering the three summands did not change it.
+- At 0x005A27B6 the radius loop reloads the longitude bound into ECX
+  before reloading the index from [ebp-0x1C] into EDX. The 9af87c700
+  version reverses these loads. Moving the MapStorage declaration among
+  the adjacent map globals left this difference unchanged.
+
+The original order is say_label, space, probe_time, parse_set,
+BasePop::exec, vector_dist, Popup::start, veh_put, veh_health. Appending
+those nine decorated names to classlist.order on e53c6e714 puts the
+group at 0x00402F10 instead of 0x005A5880. The linker orders them next
+to the existing ordered contributions, outside their original unit.
+
 ## Initialized data and unreferenced literals
 
 Compare the operands that select individual literals as well as the bytes
