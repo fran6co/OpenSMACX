@@ -22,15 +22,15 @@
 // The first out-of-line Dialogs destructor belongs to the Popup COMDAT group.
 #define DIALOGS_DTOR_INLINE
 #include "stdafx.h"
-// VC6 emits the RadioButton adjustments first and Dialogs last with
-// the text and window declarations visible in this order.
-#include "text.h"
-#include "graphicwin.h"
+// StringList teardown precedes the Win modal default and Sprite teardown.
 #include "stringstruct.h"
+#include "buffer.h"
+#include "graphicwin.h"
+#include "sprite.h"
+#include "text.h"
 #include "basebutton.h"
 #include "flatbutton.h"
 #include "dialog.h"
-#include "sprite.h"
 #include "radiobutton.h"
 #include "dialogs.h"
 #include "interface_fonts.h"
@@ -40,7 +40,6 @@
 #include "popup.h"
 #include "basepop_defaults.h"
 #include "popup_fonts.h"
-#include "buffer.h"
 #include "diplopop.h"
 #include "main.h"  // PopupModalActive, shared modal width override.
 #include "wave.h"

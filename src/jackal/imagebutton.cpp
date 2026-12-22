@@ -25,6 +25,7 @@
 #include "palette.h"
 #include <cstring>
 #include "imagebutton.h"
+#include "sprite.h"
 
 // Constructor 6252E8 installs this Win table; slot12 paints, and slots62/63
 // retain GraphicWin redraw/update. Full table extent remains unestablished.

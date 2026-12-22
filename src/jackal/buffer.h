@@ -20,13 +20,13 @@
 #include "jackal/color_table.h"
 #include "font.h"
 #include "spot.h"
-#include "sprite.h"
 
 struct BufferSpecialText;
 
 int __cdecl sub_62d100();
 
 class Palette;
+class Sprite;
 class StringList;
 
 // Buffer::write_raw_l dispatches this optional four-argument cdecl hook.

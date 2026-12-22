@@ -22,9 +22,9 @@
 #include "palette.h"
 #include "heap.h"
 #include "spot.h"
-#include "sprite.h"
 
 class Menu; // forward declaration
+class Sprite;
 extern HWND HandleMain;
 class ImageButton;
 // The ninth Win::init / GraphicWin::init argument, spelled PAUBorderSizing@@

@@ -17,6 +17,7 @@
  */
 #include "stdafx.h"
 #include "texture.h"
+#include "sprite.h"  // TexHeap
 #include "buffer.h"
 #include "general.h"
 #include <new>

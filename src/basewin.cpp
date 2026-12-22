@@ -40,6 +40,7 @@
 // ~Dialogs in place (0x41D0xx: close@Dialogs, ~EditGroup, ~SpriteBox, ...).
 #define DIALOGS_DTOR_INLINE
 #include "stdafx.h"
+#include "sprite.h"
 // MapWin teardown precedes Caviar in the BaseWin contribution.
 #include "mapwin.h"
 #include "popmenu.h"

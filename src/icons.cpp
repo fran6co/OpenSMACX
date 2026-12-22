@@ -21,12 +21,13 @@
 
 #include "stdafx.h"
 
+#include "font.h"
+#include "sprite.h"
 #include "infowin.h"
 #include "buffer.h"
 #include "graphicwin.h"
 #include "palette.h"
 #include "texture.h"
-#include "sprite.h"
 #include "win.h"
 #include "caviar.h"
 #include "pushbutton.h"

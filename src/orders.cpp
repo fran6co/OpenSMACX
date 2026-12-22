@@ -20,6 +20,7 @@
 // boundary is inferred from the image (it follows the message/synch run and
 // ends at the path TU's initializer); the original file name is unknown.
 #include "stdafx.h"
+#include "sprite.h"
 #define DIALOGS_DTOR_INLINE  // stand-in: see ~Dialogs in dialogs.h
 #include "vehicle_text.h"
 #include "popup.h"
@@ -27,7 +28,6 @@
 #include "text.h"
 #include "basewin.h"
 #include "buffer.h"
-#include "sprite.h"
 #include "random.h"
 #include "interlude.h"
 #include "time.h"
