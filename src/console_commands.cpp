@@ -4038,6 +4038,11 @@ void DipEdit::init(int faction_index) {
     read_check();
 }
 
+// The inlined DipEdit constructor installs the Win and Buffer tables at
+// 0x004DB91E and 0x004DB928. AlphaNet's table follows the 90 Win slots.
+// RECOVERY_GENERATED: v1 vtable 0x0066E95C 0x0066E964 ??_7DipEdit@@6BBuffer@@@ 0x004DB870
+// RECOVERY_GENERATED: v1 vtable 0x0066E964 0x0066EACC ??_7DipEdit@@6BWin@@@ 0x004DB870
+
 /*
 Purpose: Open the diplomacy editor. A modal list popup asks which faction to
          edit - one item per playable faction, preselected to the faction the

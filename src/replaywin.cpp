@@ -514,6 +514,11 @@ void __cdecl ReplayWin::timer_callback_daemon(int context) {
     }
 }
 
+// The inlined ReplayWin constructor installs the Win and Buffer tables at
+// 0x005ADC4C and 0x005ADC56. The 90 Win slots end before the float constants.
+// RECOVERY_GENERATED: v1 vtable 0x0066F8E8 0x0066F8F0 ??_7ReplayWin@@6BBuffer@@@ 0x005ADBF0
+// RECOVERY_GENERATED: v1 vtable 0x0066F8F0 0x0066FA58 ??_7ReplayWin@@6BWin@@@ 0x005ADBF0
+
 // The original calls save_daemon with the bare autosave name, then reloads
 // its .SAV path after the replay window closes. Both image strings are at
 // 0x00691408 and 0x00691424 respectively: ordinary .data literals of this
