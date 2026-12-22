@@ -452,7 +452,10 @@ void __cdecl input_callback() {
 }
 
 
-// Superseded seed deleted; seed paths below are historical Git provenance.
+// load_music installs these final tables during inlined construction.
+// The UAmbience and AAmbience table operands are at 0x00445945 and 0x00445B57.
+// RECOVERY_GENERATED: v1 vtable 0x0066BCC0 0x0066BE28 ??_7UAmbience@@6B@ 0x004457E0
+// RECOVERY_GENERATED: v1 vtable 0x0066B888 0x0066B9F0 ??_7AAmbience@@6B@ 0x004457E0
 // ORIGINAL: 0x004457E0 ?load_music@@YAXH@Z 0x004457E0-0x00445BA4;0x00654CF0-0x00654D52 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:291c01ea:src/recovered/units/004457e0.cpp", "src/ambience.h", "src/midi.h", "src/fx.h"], "reason": "Original constructor staging, actual event tables and compiler-call contracts identify the genuine audio owner operation; compatible historical seed spans and claims remain available for restoration, not an acceptance verdict."}
 void __cdecl load_music(int faction_id) {
@@ -2015,7 +2018,7 @@ Purpose: As 004471F0, with the SAmbience vtable and two more fields.
 Return Value: `this`
 Status: Complete
 */
-// RECOVERY_GENERATED: v1 vtable 0x0066BB58 ? ??_7SAmbience@@6B@ 0x00447850
+// RECOVERY_GENERATED: v1 vtable 0x0066BB58 0x0066BCC0 ??_7SAmbience@@6B@ 0x00447850
 SAmbience::SAmbience() {
     // Historical construct-method notes above do not describe this real ctor.
     hostility_trackset_ = 0;
@@ -2764,7 +2767,7 @@ Status: Complete
 
 // The implicit Effect constructor at 0x004482D0 installs the derived table;
 // its Wave tail includes FX::init's virtual pitch target at slot 38.
-// RECOVERY_GENERATED: v1 vtable 0x0066B7A4 ? ??_7Effect@@6B@ 0x004482D0
+// RECOVERY_GENERATED: v1 vtable 0x0066B7A4 0x0066B888 ??_7Effect@@6B@ 0x004482D0
 
 /*
 Purpose: Construct the 97 contained Effect objects, including compiler-owned

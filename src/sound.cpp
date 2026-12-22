@@ -470,7 +470,7 @@ inline int Patch::set_fade(unsigned long interval) {
 // The first table publication in 0x004C6080 and final publication in
 // 0x004C6120 identify the base table. Its complete original extent remains
 // unclaimed; two observed slots are not a full linked-table proof.
-// RECOVERY_GENERATED: v1 vtable 0x0066E444 ? ??_7Patch@@6B@ 0x004C6080
+// RECOVERY_GENERATED: v1 vtable 0x0066E444 0x0066E44C ??_7Patch@@6B@ 0x004C6080
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // Historical seed observations (not fresh measurements or acceptance):
 // Historical SHARED_TAIL observation below predates the independent source identity for 0x004C8450; retain it as prior trial context, not a current span classification.
@@ -5218,7 +5218,7 @@ Status: Complete
 // Wave construction at 0x004C676E installs this table. Its derived slots
 // 33..56 are also present in Effect's table; inherited placeholders still
 // need recovery, so no complete-table acceptance is implied here.
-// RECOVERY_GENERATED: v1 vtable 0x0066E44C ? ??_7Wave@@6B@ 0x004C66E0
+// RECOVERY_GENERATED: v1 vtable 0x0066E44C 0x0066E530 ??_7Wave@@6B@ 0x004C66E0
 
 
 // ORIGINAL: 0x004C9330 ??_GAmbience@@UAEPAXI@Z 0x004C9330-0x004C9351 FILE BYTE_EXACT
@@ -5242,5 +5242,6 @@ Status: Complete
 // ORIGINAL: 0x004C93F0 ??_GVoiceTx@@UAEPAXI@Z 0x004C93F0-0x004C9411 FILE BYTE_EXACT
 // symbol    ??_GVoiceTx@@UAEPAXI@Z
 // Compiler-owned VoiceTx scalar deletion mapping.
-// RECOVERY_GENERATED: v1 vtable 0x0066E538 ? ??_7Midi@@6B@ 0x004C75B0
+// RECOVERY_GENERATED: v1 vtable 0x0066E538 0x0066E664 ??_7Midi@@6B@ 0x004C75B0
+// RECOVERY_GENERATED: v1 vtable 0x0066E664 0x0066E790 ??_7Ambience@@6B@ 0x004C8460
 
