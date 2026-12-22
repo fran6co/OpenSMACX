@@ -1860,9 +1860,9 @@ void PrefWin::get_preferences() {
 // symbol    ?on_scrolling@PrefWin@@UAEXHH@Z
 void PrefWin::on_scrolling(int control_id, int position) {
   switch (control_id) {
-    case 0x50: WaveDeviceGlobal.set_volume(position); break;
-    case 0x51: WaveDeviceGlobal.set_group_volume(0, position); break;
-    case 0x52: WaveDeviceGlobal.set_group_volume(1, position); break;
+    case 0x50: WaveOutput.set_volume(position); break;
+    case 0x51: WaveOutput.set_group_volume(0, position); break;
+    case 0x52: WaveOutput.set_group_volume(1, position); break;
     case 0x53: if (FactionMusic) FactionMusic->set_volume(position); break;
   }
 }
@@ -1913,11 +1913,11 @@ void PrefWin::on_button_clicked(int button_id) {
       volumeSFXToggle_.field_A18_ = 1;
       volumeMusicToggle_.field_A18_ = 1;
       volumeMainScroll_.set_pos(0x7F);
-      WaveDeviceGlobal.set_volume(0x7F);
+      WaveOutput.set_volume(0x7F);
       volumeVoiceScroll_.set_pos(0x7F);
-      WaveDeviceGlobal.set_group_volume(0, 0x7F);
+      WaveOutput.set_group_volume(0, 0x7F);
       volumeSFXScroll_.set_pos(0x5F);
-      WaveDeviceGlobal.set_group_volume(1, 0x5F);
+      WaveOutput.set_group_volume(1, 0x5F);
       volumeMusicScroll_.set_pos(0x3F);
       if (FactionMusic) FactionMusic->set_volume(0x3F);
       get_preferences();
@@ -1994,7 +1994,7 @@ void PrefWin::change_volume_button_state(int button_id) {
     case 0x57: {
       if (volumeVoiceToggle_.field_A18_) {
         volumeVoiceToggle_.field_A18_ = 0;
-        WaveDeviceGlobal.disable_group(0);
+        WaveOutput.disable_group(0);
         return;
       }
       const int main_selected = volumeMainToggle_.field_A18_;
@@ -2003,12 +2003,12 @@ void PrefWin::change_volume_button_state(int button_id) {
         volumeMainToggle_.field_A18_ = 1;
         change_volume_button_text(0x55);
       }
-      WaveDeviceGlobal.enable_group(0);
+      WaveOutput.enable_group(0);
       return;
     }
     case 0x56: {
       if (volumeSFXToggle_.field_A18_) {
-        WaveDeviceGlobal.disable_group(1);
+        WaveOutput.disable_group(1);
         volumeSFXToggle_.field_A18_ = 0;
         return;
       }
@@ -2018,7 +2018,7 @@ void PrefWin::change_volume_button_state(int button_id) {
         volumeMainToggle_.field_A18_ = 1;
         change_volume_button_text(0x55);
       }
-      WaveDeviceGlobal.enable_group(1);
+      WaveOutput.enable_group(1);
       return;
     }
     case 0x58: {
@@ -2047,7 +2047,7 @@ void PrefWin::change_volume_button_state(int button_id) {
         volumeMusicToggle_.field_A18_ = 0;
         volumeVoiceToggle_.field_A18_ = 0;
         volumeSFXToggle_.field_A18_ = 0;
-        WaveDeviceGlobal.disable();
+        WaveOutput.disable();
         GameDataStateStorage.fields_.game_preferences_ &= ~0xC00u;
         GameDataStateStorage.fields_.game_more_preferences_ &= ~0x4000u;
       } else {
@@ -2055,7 +2055,7 @@ void PrefWin::change_volume_button_state(int button_id) {
         volumeMusicToggle_.field_A18_ = 1;
         volumeVoiceToggle_.field_A18_ = 1;
         volumeSFXToggle_.field_A18_ = 1;
-        WaveDeviceGlobal.enable();
+        WaveOutput.enable();
       }
       change_volume_button_text(0x58);
       change_volume_button_text(0x57);

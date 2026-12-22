@@ -24,7 +24,7 @@
 // - WinBubbleWindow (0x009B22F0, the game's MultiDebug window): Win::on_char
 //   toggles it on the "mdebug" key sequence.
 // - The sound module (Sound, VoiceRx/VoiceTx, VideoSoundState, Wave_Device
-//   and WaveDeviceGlobal, get_sound_version). The game defines it, and
+//   and WaveOutput, get_sound_version). The game defines it, and
 //   JACKAL.LIB is compiled against the same sound.h / sound device.h; the
 //   image's own "sound header files used by jackal" checks say so.
 // Jackal sources that need them include this header rather than the game's

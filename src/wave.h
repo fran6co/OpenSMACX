@@ -193,24 +193,16 @@ static_assert(sizeof(Wave) == 0x6C, "Wave layout must match terranx.exe");
 
 
 // A wave holding one of the 0x10 device group slots is pulled from its
-// group by WaveDeviceGlobal. Its filename allocation is returned through
+// group by WaveOutput. Its filename allocation is returned through
 // operator delete, and its wrapped device through the loader-owned release
 // hook while the guard says it is live. The common Sound chain is declared
 // in sound.h; Wave does not allocate separate ends or narrow its neighbors.
-// The process Wave_Device and its release-hook guard are REAL OBJECTS - the
-// device defined in wave_device.cpp (it was `Wave_Device *const
-// WaveDeviceGlobal = (Wave_Device *)0x0090D978` there and a `g_WAVE_DEVICE`
-// object beside it; the object now carries the public name), the guard an
-// int defined in wave_device.cpp (it was `int *const WaveDeviceReleaseGuard
-// = (int *)0x0090DB7C`). Both named terranx.exe data that is unmapped in a
-// standalone build. Every `WaveDeviceGlobal->` receiver and every
-// `*WaveDeviceReleaseGuard` read keeps its folded form - the immediates and
-// disp32s become the same instructions against relocated symbols.
+// The output device and its release guard are owned by sound.cpp.
 // SoundX ordinal 2's callable contract is centralized in sound.h.
 extern int WaveDeviceReleaseGuard;  // 0x0090DB7C
 
 // Filename allocations use the game CRT heap. Group volume and disabled
-// state belong to WaveDeviceGlobal's real group records; play falls back
+// state belong to WaveOutput's real group records; play falls back
 // to the implemented no-argument Wave::load().
 // Filename and group allocations use the configured CRT operator new,
 // shared with the existing MIDI allocation path.

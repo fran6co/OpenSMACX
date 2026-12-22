@@ -232,7 +232,7 @@ Purpose: Release the wrapped device: its own vtable slot 0x10 winds it down,
 //   fixed-address cast compiles the same bytes with no relocation, which is
 //   what failed the reference check at offset 23. The slot is a real global
 //   (WaveDeviceDestroyHook, defined below with its 0x0090DB38 binding) - the
-//   same treatment as WaveDeviceGlobal and the release guard. The relocation
+//   same treatment as WaveOutput and the release guard. The relocation
 //   itself verifies as unknown rather than pass: the shipped image has no
 //   symbol on that dword, so nothing can prove link selection.
 // symbol    ?release@Wave_Device@@UAEHXZ

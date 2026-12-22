@@ -36,7 +36,7 @@ inline AlphaMovie::~AlphaMovie() {
 #include "console.h"  // flush_input
 #include "win.h"
 #include "text.h"
-#include "wave_device.h"  // WaveDeviceGlobal
+#include "wave_device.h"  // WaveOutput
 #include <mmsystem.h>
 #include <digitalv.h>
 

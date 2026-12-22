@@ -31,7 +31,7 @@
   * the original: these devices decline to be suspended, restarted, or polled.
   *
   * Neither layout is established. The fields below are those the constructors
-  * write, so the object extends at least to 0x20; g_MIDI_DEVICE's global slot
+  * write, so the object extends at least to 0x20; MidiOutput's global slot
   * bounds Midi_Device above at 0x28, which is a bound and not a size. Nothing
   * pins their sizeof and no field may be appended without deriving it first.
   * SoundDeviceBase now owns the original pure interface table and its
@@ -147,8 +147,8 @@ static_assert(sizeof(Wave_In_Device) == 0x20,
 // Genuine process-global objects, constructed before init_sound and destroyed
 // through compiler-generated atexit callbacks. Original starts and lifecycle
 // evidence live beside their definitions; complete original extents are unknown.
-extern Midi_Device g_MIDI_DEVICE;
-extern Wave_In_Device g_WAVE_IN_DEVICE;
+extern Midi_Device MidiOutput;
+extern Wave_In_Device InputWaveDevice;
 
 inline int SoundDeviceBase::release() {
     void *const device = device_14_;

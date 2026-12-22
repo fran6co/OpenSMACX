@@ -490,7 +490,7 @@ void NewTechWin::exec(int technology_id, int other_faction_id) {
         is_human(ConsoleGlobal.faction_id_)) {
         g_WAVE_GENERAL.unload();
         g_WAVE_GENERAL.load(StringTemp);
-        g_WAVE_GENERAL.set_volume(WaveDeviceGlobal.get_group_volume(0));
+        g_WAVE_GENERAL.set_volume(WaveOutput.get_group_volume(0));
         g_WAVE_GENERAL.play();
     }
 

@@ -17,7 +17,7 @@
  */
 #include "stdafx.h"
 #include "mci_video.h"
-#include "jackal_game.h"  // WaveDeviceGlobal
+#include "jackal_game.h"  // WaveOutput
 #include <mmsystem.h>
 #include <digitalv.h>
 
@@ -75,7 +75,7 @@ void MCIVideo::close() {
     window_handle_ = 0;
     palette_handle_ = 0;
     target_window_ = 0;
-    WaveDeviceGlobal.enable();
+    WaveOutput.enable();
 }
 
 // Superseded seed deleted; binding references retain historical provenance.
@@ -152,7 +152,7 @@ int MCIVideo::load(char *moviePath, Win *targetWindow, int x, int y) {
     target_window_ = targetWindow;
     blit_x_ = x;
     blit_y_ = y;
-    if (WaveDeviceGlobal.disable() != 0) {
+    if (WaveOutput.disable() != 0) {
         return 1;
     }
 

@@ -98,30 +98,17 @@
 // object declarations below follow that observed local sequence. This does not
 // establish wider CRT order or full object extents; bindings remain start-only.
 // ====================
-// The process wave device, 0x0090D978 in the image - REAL STORAGE carrying
-// the public name wave.h's consumers read. It was `Wave_Device g_WAVE_DEVICE`
-// beside the `Wave_Device *const WaveDeviceGlobal = (Wave_Device *)0x0090D978`
-// binding in wave.h naming terranx.exe data that is unmapped in a standalone
-// build; the object and the binding were the same address, so the object now
-// carries the public name and every `WaveDeviceGlobal->` call site reaches it
-// directly, the folded `mov ecx, imm32` receivers relocated.
+// Device names are provisional. Keep CRT construction order independent
+// of the storage order (MIDI, wave output, chain, DLL table, wave input).
 // The 0x1A4-byte device ends where SoundChainTail begins at 0x0090DB1C.
-// RECOVERY_OBJECT: v2 0x0090D978 0x0090DB1C ?WaveDeviceGlobal@@3VWave_Device@@A 0x00491380
-Wave_Device WaveDeviceGlobal;  // 0x0090D978
+// RECOVERY_OBJECT: v4 0x0090D978 0x0090DB1C ?WaveDeviceGlobal@@3VWave_Device@@A 0x00491380 target ?WaveOutput@@3VWave_Device@@A
+Wave_Device WaveOutput;  // 0x0090D978
 
 
-// RECOVERY_OBJECT: v1 0x0090D950 ?g_MIDI_DEVICE@@3VMidi_Device@@A
-Midi_Device g_MIDI_DEVICE;
-// RECOVERY_OBJECT: v1 0x0090DB50 ?g_WAVE_IN_DEVICE@@3VWave_In_Device@@A
-Wave_In_Device g_WAVE_IN_DEVICE;
-// The release-hook guard, 0x0090DB7C in the image: init_sound zeroes it when
-// the device fails to come up and sets it once the hook is live, and the
-// wave teardown paths run the release slot only while it reads nonzero. Was
-// `int *const WaveDeviceReleaseGuard = (int *)0x0090DB7C` (wave.h) and a
-// `g_0090db7c` static in sound.cpp - the same terranx.exe dword twice.
-// RECOVERY_OBJECT: v1 0x0090DB7C ?WaveDeviceReleaseGuard@@3HA
-int WaveDeviceReleaseGuard;  // 0x0090DB7C
-
+// RECOVERY_OBJECT: v4 0x0090D950 ?g_MIDI_DEVICE@@3VMidi_Device@@A target ?MidiOutput@@3VMidi_Device@@A
+Midi_Device MidiOutput;
+// RECOVERY_OBJECT: v4 0x0090DB50 ?g_WAVE_IN_DEVICE@@3VWave_In_Device@@A target ?InputWaveDevice@@3VWave_In_Device@@A
+Wave_In_Device InputWaveDevice;
 // The Midi, Ambience and Wave hooks call through the product-owned
 // SoundDllProcs table (sound.h), not wave.h's fixed-address accessors: the
 // image calls `dword ptr [0x90DB24]`/`[0x90DB28]` with a HIGHLOW fixup at each
@@ -228,7 +215,7 @@ int __cdecl init_sound(void *window, unsigned long backends) {
     if (SoundDllModule != 0) {
         SoundDllProcs.proc.init_timer(0, 0);
     }
-    int result = WaveDeviceGlobal.init(window, backends);
+    int result = WaveOutput.init(window, backends);
     if (result != 0) {
         // unload_sound_dll (0x004C5F70, no image caller) expanded at 0x004C5D21.
         unload_sound_dll();
@@ -239,10 +226,10 @@ int __cdecl init_sound(void *window, unsigned long backends) {
         // (`call 0x4c57a0` / `call 0x4c5a10`, receiver in ecx), not through
         // the vtables - an unqualified call virtual-dispatches and the
         // shapes diverge.
-        g_MIDI_DEVICE.Midi_Device::init(window, 2);
+        MidiOutput.Midi_Device::init(window, 2);
     }
     if ((backends & 8) != 0) {
-        g_WAVE_IN_DEVICE.Wave_In_Device::init(window, backends);
+        InputWaveDevice.Wave_In_Device::init(window, backends);
     }
     WaveDeviceReleaseGuard = 1;
     return 0;
@@ -273,9 +260,9 @@ int __cdecl release_sound() {
         sound->detach();
     }
 
-    g_MIDI_DEVICE.release();
-    WaveDeviceGlobal.release();
-    g_WAVE_IN_DEVICE.release();
+    MidiOutput.release();
+    WaveOutput.release();
+    InputWaveDevice.release();
     unload_sound_dll();
     return 0;
 }
@@ -315,7 +302,14 @@ void __cdecl sound_version_warning(const char *text, const char *caption);
 // timer wrapper reads it at 0x004C5FB3. This identifies the handle's start,
 // not a recovered allocation boundary or a separate initialization proof.
 // RECOVERY_OBJECT: v1 0x0090DB78 ?SoundDllModule@@3PAUHINSTANCE__@@A
-HMODULE SoundDllModule;
+HMODULE SoundDllModule = 0;
+// The release-hook guard, 0x0090DB7C in the image: init_sound zeroes it when
+// the device fails to come up and sets it once the hook is live, and the
+// wave teardown paths run the release slot only while it reads nonzero. Was
+// `int *const WaveDeviceReleaseGuard = (int *)0x0090DB7C` (wave.h) and a
+// `g_0090db7c` static in sound.cpp - the same terranx.exe dword twice.
+// RECOVERY_OBJECT: v1 0x0090DB7C ?WaveDeviceReleaseGuard@@3HA
+int WaveDeviceReleaseGuard = 0;  // 0x0090DB7C
 // Original loader 0x004C5E85 starts at 0x0090DB24, advances by four bytes
 // through ordinal 11, and stops at 0x0090DB50 (0x004C5EA8). Its failure
 // path clears the same eleven words. This is pre-loader storage, not a
@@ -1383,7 +1377,7 @@ Wave::~Wave() {
     // callback at 0x004C6886. Only the Wave stage belongs in this body;
     // the automatic base destructor owns that transition and cleanup.
     if (group_slot_ < 0x10) {
-        WaveDeviceGlobal.pull_from_group(this);
+        WaveOutput.pull_from_group(this);
     }
     char *const block = fname_;
     if (block) {
@@ -1477,7 +1471,7 @@ int Wave::play() {
     int result = 0;
     if (group_slot_ < 0x10) {
         if (static_cast<uint8_t>(
-                WaveDeviceGlobal.is_group_disabled(group_slot_))) {
+                WaveOutput.is_group_disabled(group_slot_))) {
             return 0x14;
         }
         if (flags_54_ & 0x10) {
@@ -2583,7 +2577,7 @@ void Wave::set_volume(int volume) {
         double scaled = static_cast<double>(volume);
         scaled *= reciprocal;
         level = static_cast<int>(static_cast<int64_t>(
-            scaled * static_cast<double>(WaveDeviceGlobal.groups_[group_slot_].volume)));
+            scaled * static_cast<double>(WaveOutput.groups_[group_slot_].volume)));
     }
     if (device_) {
         wave_playback_device(device_)->set_volume(level);
@@ -5004,9 +4998,9 @@ Return Value: 0, or the first failing stage's answer
 */
 int VoiceTx::start() {
     if ((flags_54_ & 1) == 0) {
-        int result = WaveDeviceGlobal.disable();
+        int result = WaveOutput.disable();
         if (result != 0) return result;
-        result = g_WAVE_IN_DEVICE.start_record();
+        result = InputWaveDevice.start_record();
         if (result != 0) return result;
         if (device_ != 0) {
             result = static_cast<VoiceTxDeviceInterface *>(device_)->start();
@@ -5038,10 +5032,10 @@ Return Value: 0, or the failing stage's answer
 */
 int VoiceTx::stop() {
     if ((flags_54_ & 1) != 0) {
-        int result = g_WAVE_IN_DEVICE.end_record();
+        int result = InputWaveDevice.end_record();
         if (result != 0) return result;
         flags_54_ &= ~1u;
-        WaveDeviceGlobal.enable();
+        WaveOutput.enable();
         if (device_ != 0) {
             return static_cast<VoiceTxDeviceInterface *>(device_)->stop();
         }

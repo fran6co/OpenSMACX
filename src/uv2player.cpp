@@ -98,9 +98,9 @@ int UV2Player::exec(char *movie_file, int width, int height, int flags) {
 
     field_104_ = flags;
     if (prefs_get("8BitMovieSound", 0, 0) == 0) {
-        WaveDeviceGlobal.suspend();
+        WaveOutput.suspend();
     } else {
-        WaveDeviceGlobal.disable();
+        WaveOutput.disable();
     }
 
     // The native body clears exactly the complete embedded descriptor after
@@ -126,7 +126,7 @@ int UV2Player::exec(char *movie_file, int width, int height, int flags) {
     // build before this proposal is integrated.
     media_.key_poll_member_b0 = &UV2Player::on_key;
 
-    media_.sound_device = WaveDeviceGlobal.get_ds();
+    media_.sound_device = WaveOutput.get_ds();
     media_.flags |= 0x00600000;
     media_.source_buffer_58 = 0;
     if ((flags & 0x0001) != 0) media_.flags |= 0x0001;
@@ -184,9 +184,9 @@ int UV2Player::exec(char *movie_file, int width, int height, int flags) {
     }
 
     if (prefs_get("8BitMovieSound", 0, 0) == 0) {
-        WaveDeviceGlobal.restart();
+        WaveOutput.restart();
     } else {
-        WaveDeviceGlobal.enable();
+        WaveOutput.enable();
     }
     return 0;
 }

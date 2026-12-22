@@ -7017,7 +7017,7 @@ void BaseWin::init() {
 
     hover_vehicle_ = -1;
     BaseWindowWave.load("fx\\menu2.wav", 16);
-    WaveDeviceGlobal.add_to_group(1, &BaseWindowWave);
+    WaveOutput.add_to_group(1, &BaseWindowWave);
     BaseWindowWave.set_volume(65);
     BaseWindowWave.set_pitch(300);
     const int expanded = WinScreenWidth != 800;
