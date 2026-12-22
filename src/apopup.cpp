@@ -25,6 +25,7 @@
 // StringList teardown precedes the button helpers here. The button vtables
 // still pull BaseButton and FlatButton from Jackal before StringList.
 #include "stringstruct.h"
+#include "buffer.h"
 #include "graphicwin.h"
 #include "basebutton.h"
 #include "flatbutton.h"
@@ -39,7 +40,6 @@
 #include "popup.h"
 #include "basepop_defaults.h"
 #include "popup_fonts.h"
-#include "buffer.h"
 #include "diplopop.h"
 #include "main.h"  // PopupModalActive, shared modal width override.
 #include "wave.h"
