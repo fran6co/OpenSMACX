@@ -77,7 +77,6 @@ inline SocialWin::~SocialWin() {
 // RECOVERY_OBJECT: v1 0x008A6270 ?TutWinSocWindow@@3VSocialWin@@A
 SocialWin TutWinSocWindow;  // 0x008A6270
 
-extern int BreakthroughTurnsGlobal;
 extern int NetIncomeGlobal;
 extern uint32_t Language;
 
@@ -177,7 +176,7 @@ void SocialWin::UNK1(int soc_category, int soc_model) {
 
     energy_compute(factionID_, 1);
 
-    breakthroughTurns_ = BreakthroughTurnsGlobal;
+    breakthroughTurns_ = TurnsToNextTech;
     netIncome_ = NetIncomeGlobal;
 
     social_calc(&PlayersData[factionID_].soc_category_pending,
@@ -224,7 +223,7 @@ void SocialWin::reset() {
     }
 
     energy_compute(factionID_, 1);
-    breakthroughTurns_ = BreakthroughTurnsGlobal;
+    breakthroughTurns_ = TurnsToNextTech;
     netIncome_ = NetIncomeGlobal;
     social_calc(&PlayersData[factionID_].soc_category_pending,
                 &PlayersData[factionID_].soc_effect_pending, factionID_, 0, 0);
@@ -660,7 +659,7 @@ void SocialWin::draw_info() {
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(150));
     say_colon();
-    itoa(BreakthroughTurnsGlobal, number, 10);
+    itoa(TurnsToNextTech, number, 10);
     strcat(StringTemp, number);
     space();
     strcat(StringTemp, label_get(49));
@@ -2013,7 +2012,7 @@ void SocialWin::on_iface_button_clicked(int button_id) {
                 factionID_, 0, 0);
     energy_compute(factionID_, 1);
 
-    breakthroughTurns_ = BreakthroughTurnsGlobal;
+    breakthroughTurns_ = TurnsToNextTech;
     netIncome_ = NetIncomeGlobal;
     social_calc(&PlayersData[factionID_].soc_category_pending,
                 &PlayersData[factionID_].soc_effect_pending, factionID_, 0, 0);

@@ -30,27 +30,29 @@
 
 // The report and social screens share this accounting block. The original
 // accesses a 512-entry per-base table immediately after the maintenance sum,
-// followed by three totals, 70 facility counters, and commerce/net totals.
+// followed by three totals, 70 facility counters, and loan payments. VC6 places the SDK
+// storage after these uninitialized globals and before the explicitly
+// zeroed net income. Both groups start at zero.
 // RECOVERY_OBJECT: v2 0x007492DC 0x007492E0 ?EnergyMaintenanceTotal@@3HA 0x00445130
-int EnergyMaintenanceTotal = 0;
+int EnergyMaintenanceTotal;
 
-// RECOVERY_OBJECT: v2 0x007492E0 0x00749AE0 ?EnergyBaseMaintenance@@3PAHA 0x00445130
-int EnergyBaseMaintenance[MaxBaseNum] = {0};
+// RECOVERY_OBJECT: v4 0x007492E0 0x00749AE0 ?EnergyBaseMaintenance@@3PAHA 0x00445130 target ?BaseFacilityMaintenance@@3PAHA
+int BaseFacilityMaintenance[MaxBaseNum];
 
 // RECOVERY_OBJECT: v2 0x00749AE0 0x00749AE4 ?EnergyLabsTotal@@3HA 0x00445130
-int EnergyLabsTotal = 0;
+int EnergyLabsTotal;
 
-// RECOVERY_OBJECT: v2 0x00749AE4 0x00749AE8 ?BreakthroughTurnsGlobal@@3HA 0x00445130
-int BreakthroughTurnsGlobal = 0;
+// RECOVERY_OBJECT: v4 0x00749AE4 0x00749AE8 ?BreakthroughTurnsGlobal@@3HA 0x00445130 target ?TurnsToNextTech@@3HA
+int TurnsToNextTech;
 
 // RECOVERY_OBJECT: v2 0x00749AE8 0x00749AEC ?EnergyEconomyTotal@@3HA 0x00445130
-int EnergyEconomyTotal = 0;
+int EnergyEconomyTotal;
 
-// RECOVERY_OBJECT: v2 0x00749AEC 0x00749C04 ?EnergyFacilityCounts@@3PAHA 0x00445130
-int EnergyFacilityCounts[70] = {0};
+// RECOVERY_OBJECT: v4 0x00749AEC 0x00749C04 ?EnergyFacilityCounts@@3PAHA 0x00445130 target ?EnergyFacilityInventory@@3PAHA
+int EnergyFacilityInventory[70];
 
-// RECOVERY_OBJECT: v2 0x00749C04 0x00749C08 ?EnergyCommerceDelta@@3HA 0x00445130
-int EnergyCommerceDelta = 0;
+// RECOVERY_OBJECT: v4 0x00749C04 0x00749C08 ?EnergyCommerceDelta@@3HA 0x00445130 target ?LoanPaymentDelta@@3HA
+int LoanPaymentDelta;
 
 // RECOVERY_OBJECT: v2 0x00749C0C 0x00749C10 ?NetIncomeGlobal@@3HA 0x00445130
 int NetIncomeGlobal = 0;
@@ -67,14 +69,14 @@ void __cdecl energy_compute(int faction_id, int recompute_bases) {
     NetIncomeGlobal = 0;
     EnergyMaintenanceTotal = 0;
     EnergyEconomyTotal = 0;
-    EnergyCommerceDelta = 0;
+    LoanPaymentDelta = 0;
     for (int i = 0; i < 70; i++) {
-        EnergyFacilityCounts[i] = 0;
+        EnergyFacilityInventory[i] = 0;
     }
 
     int discount_carry = 0;
     for (int base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; ++base_id) {
-        EnergyBaseMaintenance[base_id] = 0;
+        BaseFacilityMaintenance[base_id] = 0;
         if (Bases[base_id].faction_id_current != faction_id) continue;
         if (recompute_bases) {
             set_base(base_id);
@@ -84,7 +86,7 @@ void __cdecl energy_compute(int faction_id, int recompute_bases) {
         int maintenance = 0;
         for (int facility = 0; facility < 70; ++facility) {
             if (has_fac(facility, base_id, 0)) {
-                ++EnergyFacilityCounts[facility];
+                ++EnergyFacilityInventory[facility];
                 maintenance += fac_maint(facility, faction_id);
             }
         }
@@ -96,7 +98,7 @@ void __cdecl energy_compute(int faction_id, int recompute_bases) {
             maintenance /= 2;
         }
 
-        EnergyBaseMaintenance[base_id] = maintenance;
+        BaseFacilityMaintenance[base_id] = maintenance;
         EnergyLabsTotal += Bases[base_id].energy_total_[2];
         NetIncomeGlobal += Bases[base_id].energy_total_[0] - maintenance;
         EnergyMaintenanceTotal += maintenance;
@@ -107,9 +109,9 @@ void __cdecl energy_compute(int faction_id, int recompute_bases) {
     EnergyLabsTotal = (range(PlayersData[faction_id].soc_effect_pending.values_[SocialEffect::RESEARCH], -5, 5)
         + 10) * EnergyLabsTotal * 10;
     if (EnergyLabsTotal > 0) {
-        BreakthroughTurnsGlobal = (EnergyLabsTotal - 1 + research_cost * 100) / EnergyLabsTotal;
+        TurnsToNextTech = (EnergyLabsTotal - 1 + research_cost * 100) / EnergyLabsTotal;
     } else {
-        BreakthroughTurnsGlobal = 9999;
+        TurnsToNextTech = 9999;
     }
 
     for (int other = 1; other < 8; ++other) {
@@ -120,13 +122,13 @@ void __cdecl energy_compute(int faction_id, int recompute_bases) {
             !PlayersData[other].sanction_turns) {
             const int payment = PlayersData[faction_id].loan_payment[other];
             NetIncomeGlobal -= payment;
-            EnergyCommerceDelta -= payment;
+            LoanPaymentDelta -= payment;
         }
         if (PlayersData[other].loan_balance[faction_id] &&
             !PlayersData[faction_id].sanction_turns) {
             const int payment = PlayersData[other].loan_payment[faction_id];
             NetIncomeGlobal += payment;
-            EnergyCommerceDelta += payment;
+            LoanPaymentDelta += payment;
         }
     }
 }

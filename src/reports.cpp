@@ -79,8 +79,8 @@ enum ReportNavigation {
     ReportKeyOffset = VK_F2 - FirstReportCategory
 };
 
-extern int EnergyBaseMaintenance[MaxBaseNum];
-extern int EnergyFacilityCounts[70];
+extern int BaseFacilityMaintenance[MaxBaseNum];
+extern int EnergyFacilityInventory[70];
 
 // Popup's scroll lifecycle callbacks operate on ReportWin's embedded Scroll.
 void __cdecl scroll_hide(GraphicWin *window, Scroll *scroll);
@@ -1806,7 +1806,7 @@ void ReportWin::draw_labs() {
 
         // 0x499421..0x499521: discovery captions.
         Buffer::set_text_color3(0xE1, -1, 1, 1);
-        parse_num(0, BreakthroughTurnsGlobal);
+        parse_num(0, TurnsToNextTech);
         parse_it(ScriptPopupFile, "DISCOV");
         x = Buffer::write_l(StringTemp, x, y) + 4;
         int turns;
@@ -2933,10 +2933,10 @@ void ReportWin::draw_energy() {
     strcat(StringTemp, "}");
     StringTemp[0] = 0;
     strcat(StringTemp, "{");
-    if (EnergyCommerceDelta > 0) {
+    if (LoanPaymentDelta > 0) {
         strcat(StringTemp, "+");
     }
-    say_num(EnergyCommerceDelta);
+    say_num(LoanPaymentDelta);
     strcat(StringTemp, "}");
     Buffer::write_right(StringTemp, rect1_.left, rect1_.top, rect1_.right);
 
@@ -6761,11 +6761,11 @@ void ReportIF::draw_energy() {
             strcat(StringTemp, text_c);
             strcat(StringTemp, "/");
             strcat(StringTemp, "-");
-            itoa(EnergyBaseMaintenance[base], text_b, 10);
+            itoa(BaseFacilityMaintenance[base], text_b, 10);
             strcat(StringTemp, text_b);
             strcat(StringTemp, " = ");
-            if (Bases[base].energy_total_[0] >= EnergyBaseMaintenance[base]) strcat(StringTemp, "+");
-            itoa(Bases[base].energy_total_[0] - EnergyBaseMaintenance[base], text_a, 10);
+            if (Bases[base].energy_total_[0] >= BaseFacilityMaintenance[base]) strcat(StringTemp, "+");
+            itoa(Bases[base].energy_total_[0] - BaseFacilityMaintenance[base], text_a, 10);
             strcat(StringTemp, text_a);
             strcat(StringTemp, label_get(0x17B));
             bases->item(StringTemp, base + 0x400);
@@ -6847,11 +6847,11 @@ void ReportIF::draw_energy() {
     listBox2_.set_report_text_color(0xF2);
     for (int facility = 0; facility < 70; ++facility) {
         // Zero counts skip this row, not the remainder of the table.
-        if (EnergyFacilityCounts[facility]) {
+        if (EnergyFacilityInventory[facility]) {
             char text_b[80];
             char text_c[80];
             StringTemp[0] = 0;
-            itoa(EnergyFacilityCounts[facility], text_a, 10);
+            itoa(EnergyFacilityInventory[facility], text_a, 10);
             strcat(StringTemp, text_a);
             space();
             char *name = Facility[facility].name;
@@ -6859,13 +6859,13 @@ void ReportIF::draw_energy() {
             strcat(StringTemp, "|");
             strcat(StringTemp, "-");
             if (has_project(SP_SELF_AWARE_COLONY, report_faction_id_)) {
-                int odd = fac_maint(facility, report_faction_id_) * EnergyFacilityCounts[facility] & 1;
-                int cost = fac_maint(facility, report_faction_id_) * EnergyFacilityCounts[facility] / 2;
+                int odd = fac_maint(facility, report_faction_id_) * EnergyFacilityInventory[facility] & 1;
+                int cost = fac_maint(facility, report_faction_id_) * EnergyFacilityInventory[facility] / 2;
                 itoa(cost, text_b, 10);
                 strcat(StringTemp, text_b);
                 if (odd) strcat(StringTemp, ".5");
             } else {
-                int cost = fac_maint(facility, report_faction_id_) * EnergyFacilityCounts[facility];
+                int cost = fac_maint(facility, report_faction_id_) * EnergyFacilityInventory[facility];
                 itoa(cost, text_c, 10);
                 strcat(StringTemp, text_c);
             }

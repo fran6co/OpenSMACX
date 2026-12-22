@@ -271,11 +271,11 @@ void InfoWin::setup_text() {
             strcat(text, "{");
             infowin_append_number(text, PlayersData[faction].se_alloc_labs * 10);
             strcat_percent(text);
-            if (BreakthroughTurnsGlobal < 9000) {
+            if (TurnsToNextTech < 9000) {
                 strcat_space(text);
                 strcat_space(text);
                 paren_on(text);
-                infowin_append_number(text, BreakthroughTurnsGlobal);
+                infowin_append_number(text, TurnsToNextTech);
                 strcat_space(text);
                 strcat(text, label_get(0x31));
                 paren_off(text);
