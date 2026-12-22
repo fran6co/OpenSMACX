@@ -749,6 +749,20 @@ the shared return at 0x00406840 between StringList and Sprite. Check both
 folds together when reconstructing these inline definitions. The partition
 indices depend on the complete candidate sequence.
 
+For a shadow link, compare the unchanged apopup.cpp object byte for byte
+against the CMake object before interpreting ICF. Keep src/apopup.cpp,
+src/vc6_compat.h, cmake/vc6-include and build/recovery/preparation/terrain-data
+relative to the same reproduction root, including the /I and /FI arguments.
+Matching the COFF file name alone still changed COMDAT order at 080be482e.
+Using all four relative paths reproduced the object exactly.
+
+With that control, including stringstruct.h, win.h, sprite.h and graphicwin.h
+in that order restored the vector constructor at 0x006457C2, strrchr at
+0x006458A0 and __ld12tod at 0x0064D725. The shared Win::on_modal return
+still landed at 0x00406AF0. Check the start of .text$x independently.
+The early filter choice changes CRT alignment, and a later fold can still
+shift the unwind actions even when the ordinary CRT code is in place.
+
 The two Ambience addresses constrain both folding and destructor generation.
 At 0x00448396 the deleting destructor calls 0x004483C0. That target is
 exactly one five-byte jump to Midi::~Midi at 0x004C7670. An empty
