@@ -487,8 +487,8 @@ int __cdecl veh_pick(int veh_id, const char *label, int flags) {
     popup.set_sprite_click_callback(veh_sprite_click);
     popup.set_sprite_double_click_callback(veh_sprite_double_click);
 
-    PopupModalState = 6;
+    PopupStylePreset = 6;
     const int result = popup.exec();
-    PopupModalState = 0;
+    PopupStylePreset = 0;
     return result;
 }

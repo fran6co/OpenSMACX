@@ -4951,10 +4951,10 @@ void __cdecl load_interface(int mode) {
         + g_IFACE_GENERAL_WINDOWS_MID_LEFT_SPRITE.left_offset();
     InterfaceBottomBorderThickness = g_IFACE_GENERAL_WINDOWS_BOT_MID_SPRITE.height()
         - g_IFACE_GENERAL_WINDOWS_BOT_MID_SPRITE.top_offset();
-    InterfaceThirdCaptionHeight = g_UNUSED_SPRITE_VAR08.source_height() + g_UNUSED_SPRITE_VAR08.top_offset();
-    InterfaceFourthBorderThickness = g_UNUSED_SPRITE_VAR16.source_width() + g_UNUSED_SPRITE_VAR16.left_offset();
-    InterfaceThirdBottomBorderThickness = g_UNUSED_SPRITE_VAR04.height() - g_UNUSED_SPRITE_VAR04.top_offset();
-    InterfaceFourthBottomBorderThickness = g_UNUSED_SPRITE_VAR13.height() - g_UNUSED_SPRITE_VAR13.top_offset();
+    InterfaceThirdCaptionHeight = PopupFrameThirdTopEdge.source_height() + PopupFrameThirdTopEdge.top_offset();
+    InterfaceFourthBorderThickness = PopupWindowFourthSideFrame.source_width() + PopupWindowFourthSideFrame.left_offset();
+    InterfaceThirdBottomBorderThickness = PopupFrameThirdBottom.height() - PopupFrameThirdBottom.top_offset();
+    InterfaceFourthBottomBorderThickness = PopupFourthBottomBorder.height() - PopupFourthBottomBorder.top_offset();
     for (int window_id = 1; window_id < 8; ++window_id) {
         MapWin *window = MapWinTable[window_id];
         if (window != 0 && window->view_active_ != 0) {

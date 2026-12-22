@@ -1205,10 +1205,10 @@ int NetDaemon::send_files() {
 
             parse_says(0, NetDaemonNet.file_index_records_[file_index].filename, -1, -1);
             parse_num(0, ready_count--);
-            PopupModalState = 6;
+            PopupStylePreset = 6;
             pop_close();
             x_pop_caption_flags(ScriptPopupFile, "MPSENDFILE", 0x214200, 0);
-            PopupModalState = 0;
+            PopupStylePreset = 0;
             send_buffer->file_index = file_index;
 
             if (group_handle != 0) delete_group(group_handle);
@@ -4782,9 +4782,9 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
                 parse_says(0, NetDaemonNet.file_index_records_[packet->timestamp_].filename,
                            -1, -1);
                 parse_num(0, NetDaemonFileTransferProgress);
-                PopupModalState = 6;
+                PopupStylePreset = 6;
                 x_pop_caption_flags(ScriptPopupFile, "MPRECEIVEFILE", 0x214200, 0);
-                PopupModalState = 0;
+                PopupStylePreset = 0;
                 --NetDaemonFileTransferProgress;
             }
             if (NetDaemonNet.file_index_records_[packet->timestamp_].chunk_count ==

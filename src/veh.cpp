@@ -3058,7 +3058,7 @@ again:
     popups_medium();
     popup.start("DESIGNSHOP", 2);
     WorkshopFaction = faction_id;
-    PopupModalState = 5;
+    PopupStylePreset = 5;
     popup.dialogs().set_draw_callback(&hq_list_draw);
     const int zoom = WorkshopPreviewZoom;
     int width = by_zoom(132, WorkshopPreviewZoom);

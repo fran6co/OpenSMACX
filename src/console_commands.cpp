@@ -3281,14 +3281,14 @@ static inline void editor_message(char *label) {
 // TRIED: MISMATCH #11 'push' vs 'lea', not chased further (950B, heaviest object graph in this batch: Popup->BasePop-> {Scroll{2x FlatButton}, 2x FlatButton, Sprite, Heap} plus separate Dialogs/Spot locals and two `sub_4066c0`-typed objects the emitter could only give a nullary cdecl decl, handled via a `Sub4066c0Thunk` shim class for the thiscall). Exact interleaving of the inlined implicit-dtor chain against the separate Dialogs/Spot/mystery destructors is optimizer scheduling, not fully controlled from source.
 int Console::editor_who(int default_faction, int first_faction) {
     Popup popup;
-    PopupModalState = 6;
+    PopupStylePreset = 6;
     popup.start(PopupStartCaption, editor_who_title(), -1, 0, 0x40);
     popup_faction_items(popup, first_faction);
     if (default_faction >= 0) {
         popup.set_value(default_faction);
     }
     const int selected = popup.exec(0, 0);
-    PopupModalState = 0;
+    PopupStylePreset = 0;
     return selected;
 }
 
@@ -3298,7 +3298,7 @@ int Console::editor_who(int default_faction, int first_faction) {
 // member pointer forces that call) and its faction loop is expanded.
 static inline int editor_who_inline(int default_faction, int first_faction) {
     Popup popup;
-    PopupModalState = 6;
+    PopupStylePreset = 6;
     void (Popup::*const start5)(char *, const char *, int, char *, int) = &Popup::start;
     (popup.*start5)(PopupStartCaption, editor_who_title(), -1, 0, 0x40);
     for (int faction = first_faction; faction < MaxPlayerNum; ++faction) {
@@ -3309,7 +3309,7 @@ static inline int editor_who_inline(int default_faction, int first_faction) {
         popup.set_value(default_faction);
     }
     const int selected = popup.exec(0, 0);
-    PopupModalState = 0;
+    PopupStylePreset = 0;
     return selected;
 }
 
@@ -3360,7 +3360,7 @@ Purpose: The handler the diplomatic-edit window's FlatButtons share. The int is
          buttons, dialogs and all - so this frame is the one that pays
          __alloca_probe.
 
-         `PopupModalState` is the modal-popup flag: parked at 6 while the
+         `PopupStylePreset` is the modal-popup flag: parked at 6 while the
          popup runs, cleared as soon as exec returns. The -1 row returns
          WITHOUT clearing it, which the image does too (0x004DA45B is on the
          common exit path only).
@@ -3421,7 +3421,7 @@ Status: Complete
 void DipEdit::on_button_clicked(int button_id) {
     Popup popup;
 
-    PopupModalState = 6;
+    PopupStylePreset = 6;
 
     if (button_id == -1) {
         release_modal();
@@ -3503,7 +3503,7 @@ void DipEdit::on_button_clicked(int button_id) {
         }
     }
 
-    PopupModalState = 0;
+    PopupStylePreset = 0;
 }
 
 /*
@@ -4354,9 +4354,9 @@ void Console::editor_rules() {
         popup_set_write_check_bit(15, GameDataStateStorage.fields_.game_rules_ & 0x400u);
         popup_set_write_check_bit(16, GameDataStateStorage.fields_.game_state_ & 0x00800000u);
         popup_set_write_check_bit(17, GameDataStateStorage.fields_.game_state_ & 0x01000000u);
-        PopupModalState = 6;
+        PopupStylePreset = 6;
         const int result = x_pop_short("RULES", 0x41, nullptr);
-        PopupModalState = 0;
+        PopupStylePreset = 0;
         if (result < 0) {
             return;
         }
@@ -4920,7 +4920,7 @@ void Console::editor_veh() {
 
 again:
     {
-        PopupModalState = 6;
+        PopupStylePreset = 6;
         popup.start(PopupStartCaption, "EDITORUNIT", -1, nullptr, 0x40);
         for (int proto_idx = 0; proto_idx < MaxVehProtoNum; ++proto_idx) {
             if (!(VehPrototypes[proto_idx].flags & 1u)) continue;
@@ -4933,7 +4933,7 @@ again:
             }
         }
         const int selected_prototype = popup.exec();
-        PopupModalState = 0;
+        PopupStylePreset = 0;
         if (selected_prototype < 0) return;
         ScenarioPreviousPrototype = selected_prototype;
         switch (popup.input_poll_state()) {
@@ -4949,7 +4949,7 @@ again:
         }
         case 3:
         {
-            PopupModalState = 6;
+            PopupStylePreset = 6;
             popup.init(0, 0);
             for (int morale = 0; morale <= MORALE_ELITE; ++morale) {
                 ::clear();
@@ -5034,7 +5034,7 @@ static void focus_cursor_base(int selected) {
 // TRIED: same raw-buffer + AT(offset) reinterpret_cast approach as 0x005AB600 (Popup/BasePop/Scroll/FlatButton sizes uncertain in this scaffold); VCall::slot001 retyped to take an int (the disasm pushes one arg only on that branch, none on slot002). Compiles, right call order/args/ offsets, sim up to 0.60. No SEH frame, so byte-exact ruled out; not retried given size (1822 bytes).
 void Console::editor_view() {
     Popup popup;
-    PopupModalState = 6;
+    PopupStylePreset = 6;
     popup.start(PopupStartCaption, "EDITORWHO", -1, nullptr, 0x40);
     for (int faction = 1; faction < MaxPlayerNum; ++faction) {
         if (!is_alive(faction)) {
@@ -5064,19 +5064,19 @@ void Console::editor_view() {
         break;
     }
     const int selected = popup.exec(0, nullptr);
-    PopupModalState = 0;
+    PopupStylePreset = 0;
     if (selected < 0) {
         return;
     }
 
     if (selected == 0x63) {
-        PopupModalState = 6;
+        PopupStylePreset = 6;
         if (X_pop("EDITORCONTROLALL", nullptr) != 0) {
             GameDataStateStorage.fields_.lock_masks_.human_mask_ =
                 static_cast<uint8_t>(GameDataStateStorage.fields_.lock_masks_.alive_mask_ & 0xFEu);
         }
         GameDataStateStorage.fields_.game_state_ |= 0x80u;
-        PopupModalState = 0;
+        PopupStylePreset = 0;
         ::draw_map(1);
         desktop_update();
         return;
@@ -5088,14 +5088,14 @@ void Console::editor_view() {
     if (!is_human(selected)) {
         parse_set(Players[selected].noun_gender, Players[selected].is_noun_plural);
         parse_says(0, Players[selected].noun_faction, -1, -1);
-        PopupModalState = 6;
+        PopupStylePreset = 6;
         if (X_pop("EDITORCONTROL", nullptr) == 0) {
             GameDataStateStorage.fields_.lock_masks_.human_mask_ =
                 static_cast<uint8_t>(1u << selected);
         } else {
             GameDataStateStorage.fields_.lock_masks_.human_mask_ = 0;
         }
-        PopupModalState = 0;
+        PopupStylePreset = 0;
     }
 
     ConsoleGlobal.faction_id_ = selected;
@@ -5229,7 +5229,7 @@ void Console::editor_tech() {
     // last top-level statement is a jump; the image has none.
 again:
     {
-        PopupModalState = 6;
+        PopupStylePreset = 6;
         parse_set(Players[ScenarioTechFaction].noun_gender, Players[ScenarioTechFaction].is_noun_plural);
         parse_says(0, Players[ScenarioTechFaction].noun_faction, -1, -1);
         popup.start("EDITORTECH", 0x42);
@@ -5255,7 +5255,7 @@ again:
         }
 
         const int selected = popup.exec(0, nullptr);
-        PopupModalState = 0;
+        PopupStylePreset = 0;
         if (selected < 0) {
             see_map_check();
             return;
@@ -5365,7 +5365,7 @@ void Console::editor_date() {
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/004e0290.cpp records the original entry and full body/unwind spans; retained seed is not accepted source structure.", "Task console-scenario-owner-wave and its native grants authorize the thirteen owner methods, typed persistent editor state, existing Popup item sorting, and genuine technology-bit storage. Original instructions resolve callee argument roles and field ownership; dual configured compiler trials and host controls are diagnostics, not acceptance."], "reason": "Recover the selected scenario-editor operation in its existing typed Console owner, retaining its original spans, seed provenance and historical obligations."}
 void Console::editor_reload() {
     Popup popup;
-    PopupModalState = 6;
+    PopupStylePreset = 6;
     popup.start(PopupStartCaption, "EDITORWHO", -1, nullptr, 0x40);
     for (int faction_entry = 1; faction_entry < MaxPlayerNum; ++faction_entry) {
         parse_set(Players[faction_entry].noun_gender,
@@ -5373,7 +5373,7 @@ void Console::editor_reload() {
         popup.dialogs().item(Players[faction_entry].noun_faction, faction_entry);
     }
     const int faction = popup.exec(0, nullptr);
-    PopupModalState = 0;
+    PopupStylePreset = 0;
     if (faction < 0) {
         return;
     }
@@ -5402,7 +5402,7 @@ static void kill_faction_bases(int faction) {
 void Console::editor_eliminate() {
     Popup popup;
     auto_undo();
-    PopupModalState = 6;
+    PopupStylePreset = 6;
     popup.start(PopupStartCaption, "EDITORWHO", -1, nullptr, 0x40);
     for (int faction_entry = 1; faction_entry < MaxPlayerNum; ++faction_entry) {
         parse_set(Players[faction_entry].noun_gender,
@@ -5410,7 +5410,7 @@ void Console::editor_eliminate() {
         popup.dialogs().item(Players[faction_entry].noun_faction, faction_entry);
     }
     const int faction = popup.exec(0, nullptr);
-    PopupModalState = 0;
+    PopupStylePreset = 0;
     if (faction < 0) {
         return;
     }
@@ -5625,7 +5625,7 @@ void Console::editor_minor() {
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/004e0b00.cpp records the original entry and full body/unwind spans; retained seed is not accepted source structure.", "Task console-scenario-owner-wave and its native grants authorize the thirteen owner methods, typed persistent editor state, existing Popup item sorting, and genuine technology-bit storage. Original instructions resolve callee argument roles and field ownership; dual configured compiler trials and host controls are diagnostics, not acceptance."], "reason": "Recover the selected scenario-editor operation in its existing typed Console owner, retaining its original spans, seed provenance and historical obligations."}
 void Console::editor_terrain() {
     Popup popup;
-    PopupModalState = 6;
+    PopupStylePreset = 6;
     popup.start(PopupStartCaption, "EDITORTERRAIN", -1, nullptr, 0);
     for (int index = 0; index < MaxTerrainNum; ++index) {
         if (Terraforming[index].bit == 0) {
@@ -5649,7 +5649,7 @@ void Console::editor_terrain() {
     }
     const int result = popup.exec(0, nullptr);
     editor_paints(result + 6);
-    PopupModalState = 0;
+    PopupStylePreset = 0;
 }
 
 /*
@@ -5666,10 +5666,10 @@ Purpose: Ask which terrain-improvement brush the scenario editor paints with
 // calls     0x00458910 0x0045B550 0x005BF390 0x0062B870
 */
 void Console::editor_set_brush() {
-    PopupModalState = 6;
+    PopupStylePreset = 6;
     const int answer =
         x_pop_value_flags("BRUSH", MapEditorBrushId, 0x40, (NullCallback)0);
-    PopupModalState = 0;
+    PopupStylePreset = 0;
     if (answer >= 0) {
         MapEditorBrushId = answer;
     }

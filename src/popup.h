@@ -204,12 +204,9 @@ extern int PopupPendingLinkFlag;      // 0x007592C8
 
 // ShellExecuteA is a Windows API import; apopup.cpp uses the SDK declaration.
 
-// 0x006A721C. Set to 6 before a popup is started or exec'd and cleared to 0
-// as soon as exec returns, on every site that drives a modal popup
-// (0x004D9E1C/0x004DA45B here, 0x004DB966/0x004DB9CC in the DipEdit
-// constructor's caller, and fifty more). Read at 0x00404BED while a popup
-// handles a key. Defined in apopup.cpp.
-extern int PopupModalState;  // 0x006A721C
+// The popups_* presets in init.cpp select font and layout styles 0 through
+// 4. Modal callers temporarily select 6 and return to normal style 0.
+extern int PopupStylePreset;  // 0x006A721C
 
 
 class Wave;

@@ -5761,7 +5761,7 @@ void BaseWin::base_editor_fac() {
 again:
     {
         // Original41B7DD publishes the modal kind before parsing the name.
-        PopupModalState = 6;
+        PopupStylePreset = 6;
         parse_says(0, BaseCurrent->name_string, -1, -1);
         popup.start(PopupStartCaption, "EDITORFAC", -1, 0, 0x42, 0);
         popup.set_cancel_text(StringTable.get(Labels.strings_ptr[0x438 / 4]));
@@ -5804,7 +5804,7 @@ again:
         }
         if (previous >= 0) popup.set_value(previous);
         const int selected = popup.exec(0, 0);
-        PopupModalState = 0;
+        PopupStylePreset = 0;
         if (selected < 0) return;
         base_editor_fac_budget_probe(2);  // WORKAROUND(inline): see base_editor_fac_budget_probe
         // Query uses the live selected base; mutation uses this window's
@@ -5840,7 +5840,7 @@ again:
 // RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/unrecovered/0041bbc0.cpp", "source:src/basewin.h", "image:0x41bbc0"], "reason": "Recover the full base-editor callee in its actual BaseWin owner with one genuine Popup lifetime and original cancellation, menu IDs, typed data mutations and virtual redraw; preserve original seed evidence and outstanding structural/matching obligations."}
 void BaseWin::base_editor_proj() {
     Popup popup;
-    PopupModalState = 6;
+    PopupStylePreset = 6;
     popup.start("PICKAPROJ", 0x42);
     // Original41BC22..41BD0E walks Facility[70..133] at48-byte stride and
     // the64 SecretProject words at4-byte stride, independently of expansion.
@@ -5873,13 +5873,13 @@ void BaseWin::base_editor_proj() {
         popup.item(StringTemp, project_index);
     }
     const int project = popup.exec();
-    PopupModalState = 0;
+    PopupStylePreset = 0;
     if (project < 0) return;
     // A named facility id: in an EH function VC6 keeps the +70 in the scaled
     // index (0x0041BD85 lea edx,[esi+esi*2+0xD2]; MATCHING_GUIDE 3.4).
     const int facility_id = FacilitySPStart + project;
     parse_say(0, Facility[facility_id].name, -1, -1);
-    PopupModalState = 6;
+    PopupStylePreset = 6;
     popup.start("PICKAPLACE", 0x42);
     popup.item(label_text(0xD64 / 4), 9999);
     popup.item(label_text(0xD68 / 4), 9998);
@@ -5901,7 +5901,7 @@ void BaseWin::base_editor_proj() {
         }
     }
     int owner_base = popup.exec();
-    PopupModalState = 0;
+    PopupStylePreset = 0;
     if (owner_base < 0) return;
     if (owner_base >= 9000) owner_base -= 10000;
     // The owner word is stored on project_base directly: through the
@@ -5930,7 +5930,7 @@ static inline void base_editor_label_item(Popup &popup, int offset, int id) {
 void BaseWin::base_editor_copy(int copy_to) {
     Popup popup;
     parse_says(0, BaseCurrent->name_string, -1, -1);
-    PopupModalState = 6;
+    PopupStylePreset = 6;
     popup.start(copy_to ? "EDITORBASECOPYTO" : "EDITORBASECOPY", 0x42);
     if (copy_to) {
         base_editor_label_item(popup, 0xE64, 9998);
@@ -5955,7 +5955,7 @@ void BaseWin::base_editor_copy(int copy_to) {
         }
     }
     const int selection = popup.exec();
-    PopupModalState = 0;
+    PopupStylePreset = 0;
     if (selection < 0) return;
     for (int byte = 0; byte < 9; ++byte) {
         if (copy_to) {

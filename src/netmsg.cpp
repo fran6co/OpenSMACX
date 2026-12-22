@@ -188,7 +188,7 @@ void NetMsg::pop(const char *label, int duration, int channel,
             Popup::hide();
         }
 
-        PopupModalState = 6;
+        PopupStylePreset = 6;
         BasePop::init(0x100, 0);
         BasePop::set_loc(static_cast<int>(field_537C_),
                          static_cast<int>(field_5380_));
@@ -201,14 +201,14 @@ void NetMsg::pop(const char *label, int duration, int channel,
 
             field_5384_ = 1;
             BasePop::exec(0, 0);
-            PopupModalState = 0;
+            PopupStylePreset = 0;
 
             if (duration > 0) {
                 timer_.start(NetMsg::timer_daemon, field_5388_ + 0x46,
                              static_cast<uint32_t>(duration), 0x3c);
             }
         }
-        PopupModalState = 0;
+        PopupStylePreset = 0;
     } else {
         popup.start(PopupStartCaption, label, -1, nullptr, 0, nullptr);
 
