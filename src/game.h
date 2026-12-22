@@ -389,16 +389,16 @@ extern int ConsoleNoMapOverrideLatch;
 
 // Shared shadow palette-index remap, filled by colortables_init. MultiDebug
 // retains this table pointer; it is not storage for debug text.
-extern unsigned char ShadowColorTable[256];  // 0x006F107C
+extern unsigned char ShadowColorMap[256];  // 0x006F107C
 // Independent remap objects written by colortables_init. Extents come from
 // its cache copy sizes and bounded row loops, not neighbouring declarations.
-extern unsigned char ArmorTransparentColorTables[24][256]; // 0x006EEF7C, 0x1800 bytes
-extern unsigned char TerritoryColorTables[8][256];         // 0x006F077C, 0x800 bytes
-extern unsigned char ReddishColorTable[256];               // 0x006F0F7C
-extern unsigned char RedTintColorTable[256];               // 0x006F117C
-extern unsigned char FadeColorTables[8][256];              // 0x006F127C, 0x800 bytes
-extern unsigned char BlueTintColorTable[256];              // 0x006F1A7C
-extern unsigned char ExplosionColorTables[13][16][256];    // 0x006F1B7C, 0xD000 bytes
+extern unsigned char ArmorTransparentRemaps[24][256]; // 0x006EEF7C, 0x1800 bytes
+extern unsigned char TerritoryRemapTables[8][256];         // 0x006F077C, 0x800 bytes
+extern unsigned char ReddishRemap[256];               // 0x006F0F7C
+extern unsigned char RedTintColorRemapTable[256];               // 0x006F117C
+extern unsigned char FadeTables[8][256];              // 0x006F127C, 0x800 bytes
+extern unsigned char BlueTintColorRemapTable[256];              // 0x006F1A7C
+extern unsigned char ExplosionRemaps[13][16][256];    // 0x006F1B7C, 0xD000 bytes
 extern unsigned char SpotlightColorTable[256];             // 0x006FEB7C
 extern unsigned char ConstantColorTables[24][256];         // 0x00788250, 0x1800 bytes
 extern unsigned char ArmorTintColorTables[4][24][256];     // 0x00792664, 0x6000 bytes

@@ -331,9 +331,9 @@ int SetupWin::do_menu_rightside(char *filename, int flags) {
                      opening_window_snapshot_);
 
     if (ExpansionEnabled) {
-        color_table_ = RedTintColorTable;
+        color_table_ = RedTintColorRemapTable;
     } else {
-        color_table_ = BlueTintColorTable;
+        color_table_ = BlueTintColorRemapTable;
     }
     show(0);
     Buffer::set_text_color(0x41, -1, 1, 1);

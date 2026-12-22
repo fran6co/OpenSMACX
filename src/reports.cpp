@@ -4193,7 +4193,7 @@ void ReportWin::exp_anim() {
                       explosion_rect_.left, explosion_rect_.top);
         Sprite *const bank = &g_XI_BOOM_VEH_SPRITES[48];  // fourth 16-frame bank
         bank[attack_frame_].draw_multi_table_dest(static_cast<Buffer *>(this),
-            explosion_rect_.left, explosion_rect_.top, ExplosionColorTables[1]);
+            explosion_rect_.left, explosion_rect_.top, ExplosionRemaps[1]);
         if (++attack_frame_ >= 16) attack_done_ = 1;
         update(&explosion_rect_, 0);
     }

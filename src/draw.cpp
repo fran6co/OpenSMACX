@@ -306,7 +306,7 @@ int __cdecl veh_draw(Buffer * buffer, int veh_id, int screen_x, int screen_y, in
     if (!no_sprite) {
         if (category >= 9) {
             Sprite *sprite = &g_VEH_SPRITES[category * 8 + variation];
-            sprite->draw_dest(buffer, sprite->cTransparentIndex_, screen_x, screen_y, ShadowColorTable);
+            sprite->draw_dest(buffer, sprite->cTransparentIndex_, screen_x, screen_y, ShadowColorMap);
         }
         Sprite::set_global_scale(1, 1);
         if (!(flags & 0x80) && category < 9) {
@@ -768,7 +768,7 @@ void __cdecl base_draw(Buffer *target, int base_id, int pixel_x, int pixel_y,
         Sprite *sprite = FactionBaseSprites[Bases[base_id].faction_id_former]
                                            [is_ocean(x, y)][mode][danger];
         sprite->draw_dest(target, sprite->transparent_index(), pixel_x, pixel_y,
-                          ShadowColorTable);
+                          ShadowColorMap);
     }
 
     BaseDrawFont = g_FONTQUEUE_VAL1.get_zoom(style, 1, 3, 1);

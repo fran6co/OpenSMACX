@@ -492,7 +492,7 @@ int SelectPartWin::draw_armor(int a1, RECT *a2, int a3) {
                 caviar_.render_multi_table_dest(
                     this, (a2->right + a2->left) / 2,
                     (a2->bottom + a2->top) / 2, 0x18,
-                    ArmorTransparentColorTables, 6);
+                    ArmorTransparentRemaps, 6);
             } else {
                 caviar_.render(this, (a2->right + a2->left) / 2,
                                (a2->bottom + a2->top) / 2, 6);
@@ -1571,7 +1571,7 @@ void DesignWin::draw_weapon(int redraw) {
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x00435400 ?draw_armor@DesignWin@@QAEXH@Z 0x00435400-0x00435800 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["git:56b061ee:src/designwin.cpp preserves original identity and historical seed provenance", "Pinned435400..435800 reads live armor selection, signed defense at rule+8 and unsigned mode at+9", "src/caviar.h:Caviar::render_multi_table_dest and src/game.h:ArmorTransparentColorTables"], "reason": "Render the armor heading, transparent or ordinary preview, localized name and conditional defense detail through genuine source objects; preserve callback reads and native text geometry."}
+// RECOVERY_BINDING: v1 {"evidence": ["git:56b061ee:src/designwin.cpp preserves original identity and historical seed provenance", "Pinned435400..435800 reads live armor selection, signed defense at rule+8 and unsigned mode at+9", "src/caviar.h:Caviar::render_multi_table_dest and src/game.h:ArmorTransparentRemaps"], "reason": "Render the armor heading, transparent or ordinary preview, localized name and conditional defense detail through genuine source objects; preserve callback reads and native text geometry."}
 void DesignWin::draw_armor(int redraw) {
     (void)redraw;
     int width;
@@ -1603,7 +1603,7 @@ void DesignWin::draw_armor(int redraw) {
         if (protoArmorType_ == ARM_PROBABILITY_SHEATH) {
             caviar_.render_multi_table_dest(this, (area.left + area.right) / 2,
                 (area.top + area.bottom) / 2, 24,
-                ArmorTransparentColorTables, 6);
+                ArmorTransparentRemaps, 6);
         } else {
             caviar_.render(this, (area.left + area.right) / 2,
                            (area.bottom + area.top) / 2, 6);
@@ -1852,7 +1852,7 @@ void DesignWin::draw_vehicle(int redraw) {
                                     protoChassisType_, protoWeaponType_,
                                     protoArmorType_, 1, &caviar_);
             caviar_.render_multi_table_dest(this, cx, n, 0x18,
-                                            ArmorTransparentColorTables, 0x22);
+                                            ArmorTransparentRemaps, 0x22);
         } else {
             caviar_.clear_buffers(0);
         }

@@ -2013,13 +2013,13 @@ int __cdecl boom(int x, int y, int flags) {
                     pixel_x[slot], pixel_y[slot],
                     (MapWinTable[slot]->zoom_offset_ + 16) * size,
                     divisor << 4,
-                    ExplosionColorTables[faction_color_group[Vehs[veh_a].faction_id]]);
+                    ExplosionRemaps[faction_color_group[Vehs[veh_a].faction_id]]);
             } else if (play) {
                 // [C6] 0x505999..0x5059DE: the destination conversion is
                 // formed before the sprite address; no sprite local.
                 g_XI_BOOM_VEH_SPRITES[bank * framesPerBank + frame].draw_multi_table_dest(
                     MapWinTable[slot], pixel_x[slot], pixel_y[slot],
-                    ExplosionColorTables[palette_row]);
+                    ExplosionRemaps[palette_row]);
             } else {
                 const int bank = (flags & 0x100) ? nativeBank
                     : (flags & 0x80) ? 2
@@ -2027,7 +2027,7 @@ int __cdecl boom(int x, int y, int flags) {
                 // [C6] 0x505A20..0x505A4B: conversion, then sprite address.
                 g_XF_BOOM_VEH_SPRITES[bank * framesPerBank + frame].draw_multi_table_dest(
                     MapWinTable[slot], pixel_x[slot], pixel_y[slot],
-                    ExplosionColorTables[bank == nativeBank ? nativePalette : 0]);
+                    ExplosionRemaps[bank == nativeBank ? nativePalette : 0]);
             }
             MapWinTable[slot]->update(&rects[slot], 0);
             if (IsMultiplayerNet) {

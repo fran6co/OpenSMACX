@@ -4355,7 +4355,7 @@ int __cdecl system_init() {
 
     // The language performs the Console-to-Win virtual-base conversion.
     Win *console_window = &ConsoleGlobal;
-    WinBubbleWindow.init(&NetDaemonNet, console_window, ShadowColorTable);
+    WinBubbleWindow.init(&NetDaemonNet, console_window, ShadowColorMap);
 
     InterfaceMessageWin.init();
     DatalinkMain.init();

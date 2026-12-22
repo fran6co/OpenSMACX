@@ -100,25 +100,25 @@ static char PaletteCompareCreatePath[] = "palcheck.tmp";
 
 // colortables_init loads 256 palette indices from shadow.tmp or builds the
 // same remap with Palette::create_table(0, 256, -43), then caches all 256 bytes.
-// RECOVERY_OBJECT: v2 0x006F107C 0x006F117C ?ShadowColorTable@@3PAEA 0x004BF8D0
-unsigned char ShadowColorTable[256];
+// RECOVERY_OBJECT: v4 0x006F107C 0x006F117C ?ShadowColorTable@@3PAEA 0x004BF8D0 target ?ShadowColorMap@@3PAEA
+unsigned char ShadowColorMap[256];
 // Original 0x00423570 loads or writes these complete cache objects. Each
 // table starts as zero-filled storage in the pinned image. The tint rows
 // consume the model record's palette pointer, not memory after the record.
-// RECOVERY_OBJECT: v2 0x006EEF7C 0x006F077C ?ArmorTransparentColorTables@@3PAY0BAA@EA 0x00423570
-unsigned char ArmorTransparentColorTables[24][256];
-// RECOVERY_OBJECT: v2 0x006F077C 0x006F0F7C ?TerritoryColorTables@@3PAY0BAA@EA 0x00423570
-unsigned char TerritoryColorTables[8][256];
-// RECOVERY_OBJECT: v2 0x006F0F7C 0x006F107C ?ReddishColorTable@@3PAEA 0x00423570
-unsigned char ReddishColorTable[256];
-// RECOVERY_OBJECT: v2 0x006F117C 0x006F127C ?RedTintColorTable@@3PAEA 0x00423570
-unsigned char RedTintColorTable[256];
-// RECOVERY_OBJECT: v2 0x006F127C 0x006F1A7C ?FadeColorTables@@3PAY0BAA@EA 0x00423570
-unsigned char FadeColorTables[8][256];
-// RECOVERY_OBJECT: v2 0x006F1A7C 0x006F1B7C ?BlueTintColorTable@@3PAEA 0x00423570
-unsigned char BlueTintColorTable[256];
-// RECOVERY_OBJECT: v2 0x006F1B7C 0x006FEB7C ?ExplosionColorTables@@3PAY1BA@BAA@EA 0x00423570
-unsigned char ExplosionColorTables[13][16][256];
+// RECOVERY_OBJECT: v4 0x006EEF7C 0x006F077C ?ArmorTransparentColorTables@@3PAY0BAA@EA 0x00423570 target ?ArmorTransparentRemaps@@3PAY0BAA@EA
+unsigned char ArmorTransparentRemaps[24][256];
+// RECOVERY_OBJECT: v4 0x006F077C 0x006F0F7C ?TerritoryColorTables@@3PAY0BAA@EA 0x00423570 target ?TerritoryRemapTables@@3PAY0BAA@EA
+unsigned char TerritoryRemapTables[8][256];
+// RECOVERY_OBJECT: v4 0x006F0F7C 0x006F107C ?ReddishColorTable@@3PAEA 0x00423570 target ?ReddishRemap@@3PAEA
+unsigned char ReddishRemap[256];
+// RECOVERY_OBJECT: v4 0x006F117C 0x006F127C ?RedTintColorTable@@3PAEA 0x00423570 target ?RedTintColorRemapTable@@3PAEA
+unsigned char RedTintColorRemapTable[256];
+// RECOVERY_OBJECT: v4 0x006F127C 0x006F1A7C ?FadeColorTables@@3PAY0BAA@EA 0x00423570 target ?FadeTables@@3PAY0BAA@EA
+unsigned char FadeTables[8][256];
+// RECOVERY_OBJECT: v4 0x006F1A7C 0x006F1B7C ?BlueTintColorTable@@3PAEA 0x00423570 target ?BlueTintColorRemapTable@@3PAEA
+unsigned char BlueTintColorRemapTable[256];
+// RECOVERY_OBJECT: v4 0x006F1B7C 0x006FEB7C ?ExplosionColorTables@@3PAY1BA@BAA@EA 0x00423570 target ?ExplosionRemaps@@3PAY1BA@BAA@EA
+unsigned char ExplosionRemaps[13][16][256];
 // RECOVERY_OBJECT: v2 0x006FEB7C 0x006FEC7C ?SpotlightColorTable@@3PAEA 0x00423570
 unsigned char SpotlightColorTable[256];
 
@@ -269,9 +269,9 @@ create_tables:
         }
         if (view != nullptr) {
             g_PALETTE1.create_table_from_color(
-                territory_index_by_faction[faction_id], TerritoryColorTables[faction_id],
+                territory_index_by_faction[faction_id], TerritoryRemapTables[faction_id],
                 10, 0xEC, 100 - weight_by_faction[faction_id], weight_by_faction[faction_id]);
-            memcpy(view, TerritoryColorTables[faction_id], 0x100);
+            memcpy(view, TerritoryRemapTables[faction_id], 0x100);
             view += 0x100;
             // The tint index is a named value: the image loads it into the
             // lowest free register (eax, 0x004233E5) before the &hsv push.
@@ -301,7 +301,7 @@ create_tables:
         if (view == nullptr || GetFileSize(cache_file.get_handle(), 0) < 0xC100) {
             goto create_tables;
         }
-        memcpy(TerritoryColorTables[faction_id], view, 0x100);
+        memcpy(TerritoryRemapTables[faction_id], view, 0x100);
         view += 0x100;
         memcpy(BodyTintColorTables[faction_id], view, 0x100);
         cache_file.close();
@@ -347,33 +347,33 @@ void __cdecl colortables_init() {
     int palette_changed = compare_palettes();
     if (palette_changed) {
 make_basic:
-        g_PALETTE1.create_table(ShadowColorTable, 0, 256, -43);
+        g_PALETTE1.create_table(ShadowColorMap, 0, 256, -43);
         g_PALETTE1.create_table(SpotlightColorTable, 0, 256, 50);
-        g_PALETTE1.create_table_from_color(131, ReddishColorTable, 0, 256, 75, 50);
-        g_PALETTE1.create_table_from_color(34, RedTintColorTable, 0, 256, 20, 80);
-        g_PALETTE1.create_table_from_color(179, BlueTintColorTable, 0, 256, 20, 80);
+        g_PALETTE1.create_table_from_color(131, ReddishRemap, 0, 256, 75, 50);
+        g_PALETTE1.create_table_from_color(34, RedTintColorRemapTable, 0, 256, 20, 80);
+        g_PALETTE1.create_table_from_color(179, BlueTintColorRemapTable, 0, 256, 20, 80);
         for (i = 0; i < 8; ++i) {
-            g_PALETTE1.create_table_from_color(255, FadeColorTables[i], 0, 256, 100, 100 - 12 * i);
+            g_PALETTE1.create_table_from_color(255, FadeTables[i], 0, 256, 100, 100 - 12 * i);
         }
-        if ((cache = file.create("shadow.tmp", 256, 1)) != 0) memcpy(cache, ShadowColorTable, 256);
+        if ((cache = file.create("shadow.tmp", 256, 1)) != 0) memcpy(cache, ShadowColorMap, 256);
         if ((cache = file.create("spotlight.tmp", 256, 1)) != 0) memcpy(cache, SpotlightColorTable, 256);
-        if ((cache = file.create("reddish.tmp", 256, 1)) != 0) memcpy(cache, ReddishColorTable, 256);
-        if ((cache = file.create("redtint.tmp", 256, 1)) != 0) memcpy(cache, RedTintColorTable, 256);
-        if ((cache = file.create("bluetint.tmp", 256, 1)) != 0) memcpy(cache, BlueTintColorTable, 256);
-        if ((cache = file.create("fade.tmp", 2048, 1)) != 0) memcpy(cache, FadeColorTables, 2048);
+        if ((cache = file.create("reddish.tmp", 256, 1)) != 0) memcpy(cache, ReddishRemap, 256);
+        if ((cache = file.create("redtint.tmp", 256, 1)) != 0) memcpy(cache, RedTintColorRemapTable, 256);
+        if ((cache = file.create("bluetint.tmp", 256, 1)) != 0) memcpy(cache, BlueTintColorRemapTable, 256);
+        if ((cache = file.create("fade.tmp", 2048, 1)) != 0) memcpy(cache, FadeTables, 2048);
     } else {
         if ((cache = file.open("shadow.tmp", 1)) == 0) { palette_changed = 1; goto make_basic; }
-        memcpy(ShadowColorTable, cache, 256);
+        memcpy(ShadowColorMap, cache, 256);
         if ((cache = file.open("spotlight.tmp", 1)) == 0) { palette_changed = 1; goto make_basic; }
         memcpy(SpotlightColorTable, cache, 256);
         if ((cache = file.open("reddish.tmp", 1)) == 0) { palette_changed = 1; goto make_basic; }
-        memcpy(ReddishColorTable, cache, 256);
+        memcpy(ReddishRemap, cache, 256);
         if ((cache = file.open("redtint.tmp", 1)) == 0) { palette_changed = 1; goto make_basic; }
-        memcpy(RedTintColorTable, cache, 256);
+        memcpy(RedTintColorRemapTable, cache, 256);
         if ((cache = file.open("bluetint.tmp", 1)) == 0) { palette_changed = 1; goto make_basic; }
-        memcpy(BlueTintColorTable, cache, 256);
+        memcpy(BlueTintColorRemapTable, cache, 256);
         if ((cache = file.open("fade.tmp", 1)) == 0) { palette_changed = 1; goto make_basic; }
-        memcpy(FadeColorTables, cache, 2048);
+        memcpy(FadeTables, cache, 2048);
     }
 
     if (text_open("system", "energyglow") == 0) {
@@ -481,7 +481,7 @@ make_explosions:
     for (i = 0; i < 13; ++i) {
         for (j = 0; j < 16; ++j) {
             g_PALETTE1.create_table_from_color(explosion_colors[i][j] + 10,
-                ExplosionColorTables[i][j], 10, 236, 100 - explosion_weights[i][j],
+                ExplosionRemaps[i][j], 10, 236, 100 - explosion_weights[i][j],
                 explosion_weights[i][j]);
         }
         // The function-scope number buffer (image [ebp-0x188], its own 80
@@ -491,8 +491,8 @@ make_explosions:
         itoa(i, number, 10);
         strcat(StringTemp, number);
         strcat(StringTemp, ".tmp");
-        cache = file.create(StringTemp, sizeof(ExplosionColorTables[i]), 1);
-        memcpy(cache, ExplosionColorTables[i], sizeof(ExplosionColorTables[i]));
+        cache = file.create(StringTemp, sizeof(ExplosionRemaps[i]), 1);
+        memcpy(cache, ExplosionRemaps[i], sizeof(ExplosionRemaps[i]));
         file.close();
     }
     } else {
@@ -504,7 +504,7 @@ make_explosions:
         say_num(i);
         strcat(StringTemp, ".tmp");
         if ((cache = file.open(StringTemp, 1)) == 0) { regenerate = 1; goto make_explosions; }
-        memcpy(ExplosionColorTables[i], cache, sizeof(ExplosionColorTables[i]));
+        memcpy(ExplosionRemaps[i], cache, sizeof(ExplosionRemaps[i]));
         file.close();
         ++i;
     }
@@ -514,17 +514,17 @@ make_explosions:
     // A missing territory file alone does not invalidate body/armor tints.
     if (regenerate) {
 make_territory:
-        out = static_cast<unsigned char *>(file.create("territory.tmp", sizeof(TerritoryColorTables), 1));
+        out = static_cast<unsigned char *>(file.create("territory.tmp", sizeof(TerritoryRemapTables), 1));
         for (i = 0; i < 8; ++i) {
-            g_PALETTE1.create_table_from_color(territory_colors[i], TerritoryColorTables[i],
+            g_PALETTE1.create_table_from_color(territory_colors[i], TerritoryRemapTables[i],
                 10, 236, 100 - territory_weights[i], territory_weights[i]);
-            memcpy(out, TerritoryColorTables[i], sizeof(TerritoryColorTables[i]));
-            out += sizeof(TerritoryColorTables[i]);
+            memcpy(out, TerritoryRemapTables[i], sizeof(TerritoryRemapTables[i]));
+            out += sizeof(TerritoryRemapTables[i]);
         }
         file.close();
     } else {
         if ((cache = file.open("territory.tmp", 1)) == 0) goto make_territory;
-        memcpy(TerritoryColorTables, cache, sizeof(TerritoryColorTables));
+        memcpy(TerritoryRemapTables, cache, sizeof(TerritoryRemapTables));
         file.close();
     }
 
@@ -588,13 +588,13 @@ make_armor:
 make_transparent:
         for (i = 0; i < 24; ++i) {
             const int weight = ((24 - i) * transparent_weights[0] + i * transparent_weights[1]) / 24;
-            g_PALETTE1.create_table_from_color(transparent_color, ArmorTransparentColorTables[i], 10, 236, 100 - weight, weight);
+            g_PALETTE1.create_table_from_color(transparent_color, ArmorTransparentRemaps[i], 10, 236, 100 - weight, weight);
         }
-        cache = file.create("armorgrads_trans.tmp", sizeof(ArmorTransparentColorTables), 1);
-        memcpy(cache, ArmorTransparentColorTables, sizeof(ArmorTransparentColorTables));
+        cache = file.create("armorgrads_trans.tmp", sizeof(ArmorTransparentRemaps), 1);
+        memcpy(cache, ArmorTransparentRemaps, sizeof(ArmorTransparentRemaps));
     } else {
         if ((cache = file.open("armorgrads_trans.tmp", 1)) == 0) goto make_transparent;
-        memcpy(ArmorTransparentColorTables, cache, sizeof(ArmorTransparentColorTables));
+        memcpy(ArmorTransparentRemaps, cache, sizeof(ArmorTransparentRemaps));
     }
     file.close();
 }

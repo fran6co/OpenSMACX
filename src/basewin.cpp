@@ -2144,7 +2144,7 @@ draw_map:
             MapWin::gen_terrain_poly(this, 0, 0, BaseCurrent->faction_id_current,
                              radius, 0x4010621, x, y, px, py);
             if (FarmStatus[radius] & 0x20)
-                polygon_dest(this, MapCornerScratch, 4, ReddishColorTable);
+                polygon_dest(this, MapCornerScratch, 4, ReddishRemap);
             const unsigned status = FarmStatus[radius];
             // Mac twin (0x75C88..0x75D24): the base test comes first, then
             // the vehicle and border arms (same code as the negated form).
@@ -2155,7 +2155,7 @@ draw_map:
                 const int vehicle = veh_at(x, y);
                 if (vehicle >= 0) veh_draw(this, vehicle, px, py - half_tile, 0, 0, 0);
             } else if (status & 0x10) {
-                polygon_dest(this, MapCornerScratch, 4, ReddishColorTable);
+                polygon_dest(this, MapCornerScratch, 4, ReddishRemap);
                 g_RADIUS1_TEXTURE.draw_trans(this, MapCornerScratch, 0);
             }
         }

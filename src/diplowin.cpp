@@ -996,7 +996,7 @@ void DiploWin::draw_who() {
             break;
         }
         CharUpperA(StringTemp);
-        map_colors(&area, ShadowColorTable);
+        map_colors(&area, ShadowColorMap);
         expand_rect(&area, -3, -3);
         write_cent_l(StringTemp, &area);
     }
@@ -1068,7 +1068,7 @@ void DiploWin::draw_whom() {
             break;
         }
         CharUpperA(StringTemp);
-        map_colors(&area, ShadowColorTable);
+        map_colors(&area, ShadowColorMap);
         expand_rect(&area, -3, -3);
         write_cent_l(StringTemp, &area);
     }

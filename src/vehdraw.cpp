@@ -157,7 +157,7 @@ static void vehdraw_finish_frame(Buffer *buffer, int veh_id, int x, int y, int f
                                VehPrototypes[Vehs[veh_id].proto_id].weapon_id,
                                5, 1, &g_VEHDRAW_CAVIAR);
         g_VEHDRAW_CAVIAR.render_multi_table_dest(buffer, x, y, 24,
-            ArmorTransparentColorTables, flags);
+            ArmorTransparentRemaps, flags);
     } else {
         g_VEHDRAW_CAVIAR.clear_buffers(0);
     }
@@ -260,7 +260,7 @@ int __cdecl vehdraw_turn_start(int veh_id, int direction, int speed, int flags) 
     vox_matrix_inverse(camera.values, inverse.values);
     VOX_MatVect(inverse.values, shadow_direction.values, vector.values);
     g_VEHDRAW_CAVIAR.shadow_vector() = vector;
-    g_VEHDRAW_CAVIAR.set_shadow_table(ShadowColorTable);
+    g_VEHDRAW_CAVIAR.set_shadow_table(ShadowColorMap);
     vector.values[0] = camera.values[2][0] * -10000.0f;
     vector.values[1] = camera.values[2][1] * -10000.0f;
     vector.values[2] = camera.values[2][2] * -10000.0f;
@@ -531,7 +531,7 @@ void __cdecl vehdraw_scoot(Buffer *buffer, int x, int y, int frame, int zoom) {
     vox_matrix_inverse(camera.values, inverse.values);
     VOX_MatVect(inverse.values, shadow_direction.values, scratch.values);
     g_VEHDRAW_CAVIAR.shadow_vector() = scratch;
-    g_VEHDRAW_CAVIAR.set_shadow_table(ShadowColorTable);
+    g_VEHDRAW_CAVIAR.set_shadow_table(ShadowColorMap);
     scratch.values[0] = camera.values[2][0] * -10000.0f;
     scratch.values[1] = camera.values[2][1] * -10000.0f;
     scratch.values[2] = camera.values[2][2] * -10000.0f;
@@ -603,7 +603,7 @@ void __cdecl vehdraw_draw(Buffer *buffer, int veh_id, int x, int y, int flags,
     vox_matrix_inverse(camera.values, inverse.values);
     VOX_MatVect(inverse.values, shadow_direction.values, vector.values);
     g_VEHDRAW_CAVIAR.shadow_vector() = vector;
-    g_VEHDRAW_CAVIAR.set_shadow_table(ShadowColorTable);
+    g_VEHDRAW_CAVIAR.set_shadow_table(ShadowColorMap);
     vector.values[0] = camera.values[2][0] * -10000.0f;
     vector.values[1] = camera.values[2][1] * -10000.0f;
     vector.values[2] = camera.values[2][2] * -10000.0f;
@@ -622,7 +622,7 @@ void __cdecl vehdraw_draw(Buffer *buffer, int veh_id, int x, int y, int flags,
 
 
 // ORIGINAL: 0x004C1740 vehdraw_unk1 0x004C1740-0x004C1B05 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["source:src/unrecovered/004c1740.cpp: preserved original identity/span and retained 18 call targets", "seed history preserved in the parsed source record and this binding: FILE mode, IMPLEMENTED state, kind=game, empty prototype, 0 callers, flags=frame;hidden;sp_ready;purged_ok, VERBATIM recipe; formal LEVER/TRIED/UNRECOVERABLE/DEFERRED lessons remain empty", "original call-target set:0x0046FE00,0x004BF740,0x004C1D20,0x004C3090,0x005593E0,0x005D7670,0x005DE8F0,0x006171A0,0x00617230,0x006182A0,0x00618370,0x006183B0,0x00618430,0x00618470,0x00627F50,0x006280E0,0x00628150,0x00628220", "source:src/veh.h: Veh 0x34 layout, Vehs, four 2401-record facet tables and renderer declarations", "source:src/veh.cpp: pick_top_veh, compute_camera, current vehicle construction/armor owners and render helpers", "source:src/console.h: ConsoleGlobal is a real MapWin subtype with get_relative_alt", "source:src/map.h: MapTiles/MapLongitude and Map::climate typed ownership", "source:src/buffer.cpp: g_VEHDRAW_BUFFER at 0x008CC298; Buffer+0x50 is typed locked_bits_", "source:src/caviar.cpp: g_VEHDRAW_CAVIAR and camera/render/reset APIs", "source:src/game.cpp and src/interface_palette.cpp: ShadowColorTable, ArmorTransparentColorTables and g_PALETTE1 owners", "docs/recovery/agent-structure-observations.csv: 0x004C1740 four-table vector-chain observation remains open"], "reason": "Recover the retained vehicle-renderer identity through the genuine Veh, MapWin/Console, Buffer, Palette and Caviar owners. Preserve the seed's terrain table asymmetry, render flag derivation, post-render prototype reread, transparent-armor path and unchecked failure/invalid-index behavior. Original decorated symbol and exact caller boundary remain unverified; this proposal is semantic source ownership, not native acceptance."}
+// RECOVERY_BINDING: v1 {"evidence": ["source:src/unrecovered/004c1740.cpp: preserved original identity/span and retained 18 call targets", "seed history preserved in the parsed source record and this binding: FILE mode, IMPLEMENTED state, kind=game, empty prototype, 0 callers, flags=frame;hidden;sp_ready;purged_ok, VERBATIM recipe; formal LEVER/TRIED/UNRECOVERABLE/DEFERRED lessons remain empty", "original call-target set:0x0046FE00,0x004BF740,0x004C1D20,0x004C3090,0x005593E0,0x005D7670,0x005DE8F0,0x006171A0,0x00617230,0x006182A0,0x00618370,0x006183B0,0x00618430,0x00618470,0x00627F50,0x006280E0,0x00628150,0x00628220", "source:src/veh.h: Veh 0x34 layout, Vehs, four 2401-record facet tables and renderer declarations", "source:src/veh.cpp: pick_top_veh, compute_camera, current vehicle construction/armor owners and render helpers", "source:src/console.h: ConsoleGlobal is a real MapWin subtype with get_relative_alt", "source:src/map.h: MapTiles/MapLongitude and Map::climate typed ownership", "source:src/buffer.cpp: g_VEHDRAW_BUFFER at 0x008CC298; Buffer+0x50 is typed locked_bits_", "source:src/caviar.cpp: g_VEHDRAW_CAVIAR and camera/render/reset APIs", "source:src/game.cpp and src/interface_palette.cpp: ShadowColorMap, ArmorTransparentRemaps and g_PALETTE1 owners", "docs/recovery/agent-structure-observations.csv: 0x004C1740 four-table vector-chain observation remains open"], "reason": "Recover the retained vehicle-renderer identity through the genuine Veh, MapWin/Console, Buffer, Palette and Caviar owners. Preserve the seed's terrain table asymmetry, render flag derivation, post-render prototype reread, transparent-armor path and unchecked failure/invalid-index behavior. Original decorated symbol and exact caller boundary remain unverified; this proposal is semantic source ownership, not native acceptance."}
 // symbol    ?vehdraw_unk1@@YAXPAVBuffer@@HHHIHHH@Z
 void __cdecl vehdraw_unk1(Buffer *buffer, int vehicle_id, int x, int y,
                          unsigned int flags, int scale_numerator,
@@ -679,7 +679,7 @@ void __cdecl vehdraw_unk1(Buffer *buffer, int vehicle_id, int x, int y,
     VOX_MatVect(inverse_camera.values, camera_position.values,
                           vector.values);
     g_VEHDRAW_CAVIAR.shadow_vector() = vector;
-    g_VEHDRAW_CAVIAR.set_shadow_table(ShadowColorTable);
+    g_VEHDRAW_CAVIAR.set_shadow_table(ShadowColorMap);
 
     vector.values[0] = camera.values[2][0] * -10000.0f;
     vector.values[1] = camera.values[2][1] * -10000.0f;
@@ -717,7 +717,7 @@ void __cdecl vehdraw_unk1(Buffer *buffer, int vehicle_id, int x, int y,
         const unsigned int destination_flags = (original_flags >> 12) & 2;
         g_VEHDRAW_CAVIAR.render_multi_table_dest(
             buffer, x, y, 0x18,
-            ArmorTransparentColorTables,
+            ArmorTransparentRemaps,
             destination_flags);
         return;
     }

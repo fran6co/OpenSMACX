@@ -92,7 +92,7 @@
 #include "random.h"    // Random local_rand - gen_terrain_poly's per-tile roll
 #include "path.h"      // Paths.get and the route-preview pathfinder.
 #include "general.h"   // range - veh.h's inline needs it (already below)
-#include "game.h"      // ShadowColorTable/TerritoryColorTables/state globals
+#include "game.h"      // ShadowColorMap/TerritoryRemapTables/state globals
 #include "veh.h"       // Vehs/VehPrototypes - the visibility walk
 #include "base.h"      // Bases/base_at/crop_yield
 #include "faction.h"   // PlayersData - visibility and treaty reads
@@ -1440,7 +1440,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     // THE FRAME (image `sub esp, 0x5bc`, locals [ebp-0x5c8]..[ebp-0x10]):
     // coast_remap -0x5c8 and territory_mask -0x4c8 are whole 0x100-byte
     // colour-remap tables (draw_coast / draw_mask_dest take them beside the
-    // 256-entry TerritoryColorTables rows); rocky_uv -0x3c8, ocean_uv
+    // 256-entry TerritoryRemapTables rows); rocky_uv -0x3c8, ocean_uv
     // -0x368, edge_vertices -0x2e8, edge_uv -0x268, land_uv -0x1e8,
     // land_vertices -0x188 (12 Verts each side of the fans), an int[4] at
     // -0x128, local_11c -0x118, triangle_light -0x114, coastal_mask -0x104,
@@ -2458,7 +2458,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
                 overlay_uv[3].x = 0;
                 g_RAINFALL_SINGLE_TILE_TEXTURE.draw_mask_dest(
                     buffer, MapCornerScratch, territory_mask,
-                    reinterpret_cast<uint8_t *>(TerritoryColorTables), 4,
+                    reinterpret_cast<uint8_t *>(TerritoryRemapTables), 4,
                     overlay_uv);
             }
         }
@@ -2734,7 +2734,7 @@ LAB_00465605:;
                     [(((local_14 + a8 & 1U) - 4) +
                       ((uint32_t)(local_18 != 0) + iVar5 * 2) * 2)];
                 resource->draw_dest(buffer, resource->transparent_index(),
-                                    a9, a10, ShadowColorTable);
+                                    a9, a10, ShadowColorMap);
             }
         }
     }
@@ -2754,7 +2754,7 @@ LAB_00465605:;
         if ((tile_improvements & 0x80000000) != 0 && -8 < a3) {
             g_TER1_SENSOR_ARRAY_SPRITE.draw_dest(
                 buffer, g_TER1_SENSOR_ARRAY_SPRITE.transparent_index(),
-                a9, a10, ShadowColorTable);
+                a9, a10, ShadowColorMap);
         }
     }
     if (show_improvements != 0) {
@@ -2931,7 +2931,7 @@ LAB_00465605:;
         if ((MapTiles[MapLongitude * a8 + local_14].bit & 0x2000) != 0) {
             g_TER1_MONOLITH_SPRITE.draw_dest(
                 buffer, g_TER1_MONOLITH_SPRITE.transparent_index(), a9,
-                a10, ShadowColorTable);
+                a10, ShadowColorMap);
         }
     }
     if (local_18 == 0) {
