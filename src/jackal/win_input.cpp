@@ -35,7 +35,14 @@
 // RECOVERY_OBJECT: v2 0x009B7B9C 0x009B7BA0 ?MsgStatus@@3IA 0x005F0CC0
 uint32_t MsgStatus;  // 0x009B7B9C
 
+int __cdecl do_char();
 void __cdecl do_all_chars();
+BOOL __cdecl do_keyboard();
+void __cdecl do_all_keyboard();
+int __cdecl do_mouse();
+void __cdecl do_all_mouse();
+void __cdecl flush_keyboard();
+void __cdecl flush_mouse();
 
 // ORIGINAL: 0x005FC700 ?wait_task@@YAXXZ 0x005FC700-0x005FC7E4 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/005fc700.cpp", "image:terranx_original.exe:0x005FC700", "Pinned5FC74A..757 and5FC83A..847 both poll0xF..0xF. Only high-range402 messages route ActiveNet.handle_sys_msg; null network consumes them. do_all_tasks continues until empty and calls do_net after final MsgStatus=0.", "Coordinator-owned core-pump-secret-owner-20261001 scope; preserved original seeds and historical obligations, no matching/runtime claim from binding"], "reason": "Recover the native message pump using SDK MSG/USER32, existing MsgStatus and ActiveNet storage. Preserve paint-first and low/high queue priority, helper order and dedicated network notification dispatch."}
