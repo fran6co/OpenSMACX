@@ -17,6 +17,7 @@
  */
 #define DIALOG_LAYOUT_SETTERS  // Dialog setters used by design_workshop below
 #include "stdafx.h"
+#include "technology.h"
 #include "popup.h"
 #include "basepop.h"
 #include "text.h"
@@ -41,7 +42,6 @@
 #include "map.h"
 #include "strings.h"
 #include "palette.h"  // Reactor-zero naming observes the existing palette slot.
-#include "technology.h"
 #include "terraforming.h"
 #include "deletionlist.h"  // NetDaemonNet owns the embedded deletion queue
 #include "tutwin.h"  // TutWinBaseWindow, TutorialWindow
