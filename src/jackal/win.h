@@ -393,7 +393,7 @@ class Win : public AutoSound {
   void client_to_screen(int *x, int *y);
   // Mac name Win::get_parent (client_to_screen/screen_to_client call it;
   // spelling those bodies with it changes their /Ob2 expansion in callers).
-  Win *get_parent() const;
+  Win *get_parent() const { return win_parent_; }
   // Drops pointer ownership held by this window.
   void release_pointer();
   // Takes pointer ownership; callers test that no window holds it.
@@ -790,8 +790,7 @@ class Win : public AutoSound {
   virtual void on_menu(int = 0) {}  // 0x00404270
 // RECOVERY_SHARED: v1 0x00404270 0x00404273 ?on_dialog_focus@Win@@UAEXH@Z 0x005D4CF0
   virtual void on_dialog_focus(int = 0) {}  // 0x00404270
-// RECOVERY_SHARED: v1 0x00404280 0x00404281 ?on_closebox@Win@@UAEXXZ 0x005D4CF0
-  virtual void on_closebox() {}  // 0x00404280
+  virtual void on_closebox();
   // VC6 reverses this overload group: two arguments occupy slot53,
   // one argument slot54. ListBox dispatches each notification separately.
 // RECOVERY_SHARED: v1 0x00404270 0x00404273 ?on_selected@Win@@UAEXH@Z 0x005D4CF0
@@ -1126,7 +1125,6 @@ inline int Win::bottom_border() const {
 inline const RECT &Win::cached_outer_rect() const { return cached_outer_rect_; }
 inline const RECT &Win::outer_rect() const { return outer_rect_; }
 inline void Win::mark_visible() { iSomeFlag_ |= 1U; }
-inline Win *Win::get_parent() const { return win_parent_; }
 inline void Win::set_input_suppressed(int value) {
   if (value != 0) iSomeFlag_ |= 8U;
   else iSomeFlag_ &= ~8U;
@@ -1449,6 +1447,9 @@ void __cdecl do_net();
 BOOL __cdecl do_draw();
 
 void __cdecl do_all_non_input();
+
+// RECOVERY_SHARED: v1 0x00404280 0x00404281 ?on_closebox@Win@@UAEXXZ 0x005D4CF0
+inline void Win::on_closebox() {}
 
 // RECOVERY_SHARED: v1 0x00406B20 0x00406B23 ?on_group_clicked@Win@@UAEXHHH@Z 0x005D4CF0
 inline void Win::on_group_clicked(int, int, int) {}

@@ -41,17 +41,17 @@
 #define DIALOGS_DTOR_INLINE
 #include "stdafx.h"
 #include "wave.h"
+#include "apopup.h"
 #include "sprite.h"
+#include "popmenu.h"
 // MapWin teardown precedes Caviar in the BaseWin contribution.
 #include "mapwin.h"
 #include "prodpicker.h"
 #include "font_metrics.h"
-#include "popmenu.h"
 #include "reportwin.h"
 #include "interface_fonts.h"
 #include "basewin.h"
 #include "fx.h"
-#include "apopup.h"
 #include "win.h"
 #include "subinterface.h"
 #include "rectangle_operations.h"
@@ -158,8 +158,8 @@ char InvertEntries[8][32];
 
 // BaseWin::init independently passes this same file/section pair at
 // 0x0041F2A6/0x0041F2AB; the two bounded literals are shared in this TU.
-// RECOVERY_LITERAL: v1 0x00682824 0x0068282F $SG61980 0x0041E8D0
-// RECOVERY_LITERAL: v1 0x00682830 0x00682839 $SG61981 0x0041E8D0
+// RECOVERY_LITERAL: v1 0x00682824 0x0068282F $SG61972 0x0041E8D0
+// RECOVERY_LITERAL: v1 0x00682830 0x00682839 $SG61973 0x0041E8D0
 void __cdecl load_inverts() {
     if (text_open("BASENAME", "INVERTLIST") == 0) {
         text_get();
