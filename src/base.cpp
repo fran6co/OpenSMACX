@@ -99,12 +99,6 @@ int BaseCommerceReceipts[7];
 // RECOVERY_OBJECT: v2 0x0090E964 0x0090E980 ?BaseCommercePartnerReceipts@@3PAHA 0x004EB560
 int BaseCommercePartnerReceipts[7];
 
-// Defined beside base_claimed in base_build.cpp; base_reset uses them as the four
-// mutable candidate-site publications returned by base_build.
-extern int BaseSiteClaimX[4];
-extern int BaseSiteClaimY[4];
-
-
 // The scoring expressions use x86 low-word arithmetic followed by signed
 // division. Express that wrapping without signed overflow or negative shifts.
 static int base_yield_signed_bits(uint32_t value) {
@@ -258,7 +252,7 @@ int __cdecl base_at(int x, int y) {
     }
     if (!BaseAtErrorGuard) {
         // This base_at diagnostic passes its own format literal to log_say, with x and y as separate values.
-// RECOVERY_LITERAL: v1 0x00689390 0x006893A8 $SG61610 0x004E3A50
+// RECOVERY_LITERAL: v1 0x00689390 0x006893A8 $SG61608 0x004E3A50
         log_say("Base Bits Error  (x, y)", x, y, 0);
     }
     if (!(GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE)) {
@@ -273,7 +267,7 @@ int __cdecl base_at(int x, int y) {
         parse_num(0, x);
         parse_num(1, y);
         // This base_at popup key is a separate literal argument from the diagnostic format string above.
-// RECOVERY_LITERAL: v1 0x006893A8 0x006893B0 $SG61614 0x004E3A50
+// RECOVERY_LITERAL: v1 0x006893A8 0x006893B0 $SG61612 0x004E3A50
         X_pop("BASEBIT", NULL);
     }
     BaseAtErrorGuard = 0;
@@ -1472,6 +1466,11 @@ void __cdecl base_change(int base_id, int production_id) {
 // The governor prompt's result is popp's return (the image keeps it in esi
 // across the help loop), not parse_say's.
 void __cdecl base_reset(int base_id, int force) {
+    // Defined beside base_claimed in base_build.cpp; base_reset uses them as the four
+    // mutable candidate-site publications returned by base_build.
+    extern int BaseSiteClaimX[4];
+    extern int BaseSiteClaimY[4];
+
     int loop_count = 0;
     int faction = Bases[base_id].faction_id_current;
     if (((1 << faction) & GameDataStateStorage.fields_.lock_masks_.human_mask_)
